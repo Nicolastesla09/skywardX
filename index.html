@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SKYWARD — Bản Đồ Sao AR &amp; Tử Vi Đông Tây</title>
+  <meta name="application-name" content="SKYWARD" />
+  <meta name="apple-mobile-web-app-title" content="SKYWARD" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090B10" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#090B10',
+            surface: '#11151E',
+            elevated: '#181D29',
+            ivory: '#F2EFE9',
+            muted: '#9DA3B4',
+            gold: '#D8B56C',
+            jade: '#4AC29A',
+            vermilion: '#E05A47',
+          },
+          fontFamily: {
+            sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #05070B;
+      color: #F2EFE9;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .app-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 20%, #141A26 0%, #05070B 72%);
+    }
+    .phone-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #090B10;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      .phone-shell {
+        width: 420px;
+        max-width: 420px;
+        height: min(880px, 95vh);
+        border-radius: 34px;
+        border: 1px solid rgba(216, 181, 108, 0.28);
+        box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(242, 239, 233, 0.06);
+      }
+    }
+    .e-card {
+      background: #11151E;
+      border: 1px solid rgba(242, 239, 233, 0.1);
+      border-radius: 16px;
+    }
+    .e-card-gold {
+      background: linear-gradient(180deg, rgba(216, 181, 108, 0.11) 0%, #11151E 55%);
+      border: 1px solid rgba(216, 181, 108, 0.36);
+      border-radius: 16px;
+    }
+    #sky-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 260px;
+      background: #05070C;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+    #ar-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    #ar-video.active { opacity: 0.72; }
+    #sky-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #sky-canvas:active { cursor: grabbing; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .scroll-area {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(216, 181, 108, 0.3) transparent;
+    }
+    .tuvi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(92px, auto));
+      gap: 4px;
+    }
+    .palace-cell {
+      background: #11151E;
+      border: 1px solid rgba(242, 239, 233, 0.12);
+      border-radius: 10px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      transition: border-color 0.15s, background-color 0.15s;
+      cursor: pointer;
+    }
+    .palace-cell.is-selected {
+      border-color: #D8B56C;
+      background: rgba(216, 181, 108, 0.14);
+    }
+    .palace-cell.is-tamhop {
+      border-color: rgba(74, 194, 154, 0.65);
+      background: rgba(74, 194, 154, 0.08);
+    }
+    .palace-cell.is-xungchieu {
+      border-color: rgba(224, 90, 71, 0.65);
+      background: rgba(224, 90, 71, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-viewport">
+    <div class="phone-shell">
+
+      <!-- ===============================================================
+           STATUS BAR & BRAND HEADER
+           =============================================================== -->
+      <header class="shrink-0 px-3 py-2 bg-obsidian/95 flex items-center justify-between text-[11px] font-mono text-ivory/80 border-b border-[rgba(242,239,233,0.08)] z-30 gap-2">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="status-time">--:--</span>
+          <span id="status-catalog-dot" class="inline-flex items-center gap-1 text-[10px] text-jade" title="Star catalog status">
+            <span class="w-1.5 h-1.5 rounded-full bg-jade"></span>
+            <span id="status-catalog-label">LOCAL</span>
+          </span>
+        </div>
+
+        <div class="flex flex-col items-center leading-tight min-w-0">
+          <div class="flex items-center gap-1.5 text-xs text-gold font-bold tracking-[0.18em]">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#D8B56C" fill-opacity="0.22" stroke="#D8B56C" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M12 4.5L15.2 13.5L12 11.4L8.8 13.5L12 4.5Z" fill="#D8B56C"/>
+            </svg>
+            <span>SKYWARD</span>
+          </div>
+          <span id="brand-subtitle" class="text-[9px] font-sans text-muted tracking-wide truncate max-w-[170px]">Bản Đồ Sao AR • Đông Tây Hợp Nhất</span>
+        </div>
+
+        <!-- Compact VI | EN Pill Switcher -->
+        <div class="flex items-center gap-1 shrink-0">
+          <div class="inline-flex items-center p-0.5 rounded-full bg-surface border border-[rgba(216,181,108,0.38)]" role="group" aria-label="Language">
+            <button id="lang-pill-vi" type="button" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-gold text-obsidian transition">VI</button>
+            <button id="lang-pill-en" type="button" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold text-muted hover:text-ivory transition">EN</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ===============================================================
+           MAIN CONTENT AREA (4 TABS)
+           =============================================================== -->
+      <main class="relative flex-1 flex flex-col overflow-hidden">
+
+        <!-- =============================================================
+             TAB 1: BẦU TRỜI / SKY
+             ============================================================= -->
+        <section id="tab-panel-sky" class="flex-1 flex flex-col overflow-hidden relative">
+
+          <!-- Always-Visible Prominent Search Bar -->
+          <div class="shrink-0 px-3 py-2 bg-obsidian/95 border-b border-[rgba(242,239,233,0.1)] z-20">
+            <button id="btn-open-search" type="button"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-[rgba(216,181,108,0.45)] hover:border-gold transition flex items-center justify-between gap-2 text-left shadow-lg">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-gold text-sm shrink-0">🔍</span>
+                <span id="sky-search-placeholder" class="text-xs sm:text-[13px] text-ivory/85 truncate">Tìm Andromeda, M31, M42, chòm sao, hành tinh...</span>
+              </div>
+              <span id="sky-search-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-gold/15 text-gold font-mono text-[10px] font-semibold">TÌM</span>
+            </button>
+          </div>
+
+          <!-- SKY CANVAS STAGE -->
+          <div id="sky-stage">
+            <video id="ar-video" autoplay playsinline muted></video>
+            <canvas id="sky-canvas"></canvas>
+
+            <!-- Top-Left Coordinates & FOV HUD -->
+            <div class="absolute top-2.5 left-2.5 flex flex-col gap-1 pointer-events-none z-10">
+              <div class="px-2.5 py-1 rounded-lg bg-obsidian/75 backdrop-blur-md border border-[rgba(242,239,233,0.14)] text-[10px] font-mono text-ivory">
+                <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +30°</span> • <span id="hud-fov" class="text-gold">FOV 64°</span>
+              </div>
+              <div id="hud-sim-time-pill" class="px-2.5 py-0.5 rounded-lg bg-obsidian/70 backdrop-blur-md border border-[rgba(242,239,233,0.1)] text-[10px] font-mono text-muted w-fit">
+                LIVE • Đêm quang mây
+              </div>
+            </div>
+
+            <!-- Top-Right Quick Action Pills -->
+            <div class="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
+              <button id="btn-toggle-compass" type="button" title="AR Compass"
+                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(216,181,108,0.4)] text-[11px] font-mono text-gold hover:bg-gold/15 transition">
+                🧭 AR
+              </button>
+              <button id="btn-toggle-camera" type="button" title="Rear Camera"
+                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(242,239,233,0.16)] text-[11px] font-mono text-ivory hover:border-gold transition">
+                📷 Cam
+              </button>
+              <button id="btn-toggle-timemachine" type="button" title="Time Machine"
+                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(242,239,233,0.16)] text-[11px] font-mono text-ivory hover:border-gold transition">
+                ⏱ Giờ
+              </button>
+              <button id="btn-story-sky" type="button" title="Export 9:16 Story"
+                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(74,194,154,0.4)] text-[11px] font-mono text-jade hover:bg-jade/15 transition">
+                ⬇ 9:16
+              </button>
+            </div>
+
+            <!-- Locked Target Guidance HUD -->
+            <div id="target-hud" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/55 shadow-2xl z-20 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span id="thud-badge" class="px-1.5 py-0.5 rounded bg-gold/20 text-gold font-mono text-[9px] font-bold">GALAXY</span>
+                    <span id="thud-meta" class="text-[10px] font-mono text-muted truncate">--</span>
+                  </div>
+                  <p id="thud-title" class="text-xs font-bold text-ivory truncate mt-0.5">--</p>
+                  <p id="thud-coords" class="text-[10px] font-mono text-muted">--</p>
+                </div>
+                <button id="thud-close" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(242,239,233,0.14)] text-[11px] text-muted hover:text-ivory">✕</button>
+              </div>
+              <p id="thud-guidance" class="text-xs font-mono font-semibold text-gold">--</p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="thud-btn-rise" type="button" class="py-1.5 px-2 rounded-lg bg-gold/15 border border-gold/45 text-[11px] font-mono text-gold hover:bg-gold/25">⏩ Giờ đẹp nhất</button>
+                <button id="thud-btn-info" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-[rgba(242,239,233,0.14)] text-[11px] font-mono text-ivory hover:border-gold">ⓘ Chi tiết</button>
+              </div>
+            </div>
+
+            <!-- Time Machine Drawer -->
+            <div id="time-machine-bar" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-[rgba(242,239,233,0.16)] shadow-2xl z-20 space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-mono">
+                <span id="tm-display-time" class="text-gold font-semibold">--:--</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="tm-btn-live" type="button" class="px-2 py-0.5 rounded bg-jade/20 border border-jade/50 text-jade text-[10px]">LIVE</button>
+                  <button id="tm-btn-tonight" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(242,239,233,0.14)] text-ivory text-[10px]">21:00 Tối nay</button>
+                  <button id="tm-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[10px]">▶ 600x</button>
+                  <button id="tm-btn-close" type="button" class="px-1.5 py-0.5 rounded bg-surface text-muted text-[10px]">✕</button>
+                </div>
+              </div>
+              <input id="tm-slider" type="range" min="-720" max="720" step="10" value="0" class="w-full accent-gold" />
+            </div>
+
+            <!-- Bottom Quick-Lock & Toggles Bar -->
+            <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
+              <button id="btn-chip-andromeda" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-gold/20 border border-gold/60 text-[11px] font-medium text-gold backdrop-blur-md">
+                🌌 Andromeda (M31)
+              </button>
+              <button id="btn-chip-orion" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
+                🔥 Orion (M42)
+              </button>
+              <button id="btn-chip-saturn" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
+                🪐 Sao Thổ
+              </button>
+              <button id="btn-chip-moon" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
+                🌙 Mặt Trăng
+              </button>
+              <button id="btn-chip-focus" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[11px] font-medium text-jade backdrop-blur-md">
+                ⭐ Sao Chiếu Mệnh
+              </button>
+              <button id="btn-toggle-xray" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
+                👁 X-Ray: OFF
+              </button>
+              <button id="btn-toggle-const" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/40 text-[11px] font-mono text-gold backdrop-blur-md">
+                ✦ Chòm sao: ON
+              </button>
+              <button id="btn-toggle-labels" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/40 text-[11px] font-mono text-gold backdrop-blur-md">
+                🏷 Nhãn: ON
+              </button>
+              <button id="btn-toggle-atmo" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
+                🌤 Khí quyển: OFF
+              </button>
+            </div>
+          </div>
+
+          <!-- UNIVERSAL SEARCH DRAWER OVERLAY -->
+          <div id="search-drawer" class="hidden absolute inset-0 bg-obsidian/98 z-40 flex flex-col">
+            <div class="shrink-0 p-3 border-b border-[rgba(242,239,233,0.1)] space-y-2.5">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-surface border border-gold/50">
+                  <span class="text-gold text-sm">🔍</span>
+                  <input id="search-input" type="text" autocomplete="off"
+                    placeholder="Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ..."
+                    class="w-full bg-transparent text-sm text-ivory placeholder:text-muted focus:outline-none" />
+                  <button id="btn-clear-search" type="button" class="hidden text-xs text-muted hover:text-ivory px-1">✕</button>
+                </div>
+                <button id="btn-close-search" type="button" class="px-3 py-2 rounded-xl bg-surface border border-[rgba(242,239,233,0.12)] text-xs font-mono text-ivory">Đóng</button>
+              </div>
+              <div id="search-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              <div id="search-cat-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-muted">
+                <span id="search-count-label">--</span>
+                <span id="search-scope-note" class="text-gold">--</span>
+              </div>
+            </div>
+            <div id="search-results-list" class="flex-1 overflow-y-auto scroll-area p-3 space-y-2"></div>
+          </div>
+
+          <!-- OBJECT DETAIL BOTTOM SHEET -->
+          <div id="detail-sheet" class="hidden absolute inset-x-0 bottom-0 max-h-[76%] bg-surface border-t border-gold/45 rounded-t-3xl z-40 flex flex-col shadow-2xl">
+            <div class="p-4 space-y-3 overflow-y-auto scroll-area">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span id="det-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
+                  <h3 id="det-title" class="text-base font-bold text-ivory mt-1">--</h3>
+                  <p id="det-sub" class="text-xs text-muted">--</p>
+                </div>
+                <button id="btn-close-detail" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs text-muted hover:text-ivory">✕</button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                  <p id="det-lbl-mag" class="text-[10px] font-mono text-muted">CẤP SÁNG</p>
+                  <p id="det-mag" class="text-sm font-mono font-bold text-gold mt-0.5">--</p>
+                </div>
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                  <p id="det-lbl-az" class="text-[10px] font-mono text-muted">PHƯƠNG VỊ</p>
+                  <p id="det-az" class="text-sm font-mono font-bold text-ivory mt-0.5">--°</p>
+                </div>
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                  <p id="det-lbl-alt" class="text-[10px] font-mono text-muted">ĐỘ CAO</p>
+                  <p id="det-alt" class="text-sm font-mono font-bold text-jade mt-0.5">--°</p>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(242,239,233,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
+                <p><span id="det-lbl-dist" class="text-muted font-mono">Khoảng cách / Thông số:</span> <span id="det-dist" class="text-ivory">--</span></p>
+                <p><span class="text-muted font-mono">RA / Dec (J2000):</span> <span id="det-radec" class="font-mono text-gold">--</span></p>
+                <p id="det-desc" class="pt-1 text-ivory/85">--</p>
+              </div>
+
+              <button id="det-btn-lock" type="button" class="w-full py-2.5 rounded-xl bg-gold text-obsidian font-bold text-sm hover:brightness-110 transition">
+                ◎ Khóa &amp; Phóng tới mục tiêu này
+              </button>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- =============================================================
+             TAB 2: VÍA HÔM NAY / DAILY VIBE
+             ============================================================= -->
+        <section id="tab-panel-via" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3">
+          <div class="e-card-gold p-4 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span id="via-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-gold/15 text-gold border border-gold/40">--</span>
+                  <span id="via-date-str" class="text-[10px] font-mono text-muted">--</span>
+                </div>
+                <h2 id="via-headline" class="text-base font-bold text-ivory leading-snug">--</h2>
+              </div>
+              <div class="shrink-0 w-16 h-16 rounded-2xl bg-obsidian border border-gold/45 flex flex-col items-center justify-center">
+                <span id="via-score" class="text-2xl font-mono font-bold text-gold leading-none">--</span>
+                <span id="via-score-lbl" class="text-[9px] font-mono text-muted mt-0.5">ĐIỂM VÍA</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(242,239,233,0.08)]">
+              <p id="via-reading-lbl" class="text-[10px] font-mono uppercase tracking-wider text-gold mb-1">Luận giải Đông – Tây hôm nay</p>
+              <p id="via-reading" class="text-xs leading-relaxed text-ivory/90">--</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-via-lock-sky" type="button" class="py-2 px-3 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">◎ Soi sao chiếu mệnh</button>
+              <button id="btn-story-via" type="button" class="py-2 px-3 rounded-xl bg-obsidian border border-jade/45 text-jade font-mono text-xs hover:bg-jade/15 transition">⬇ Chụp Story 9:16</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="e-card p-3 border-l-2 border-l-jade">
+              <p id="via-do-lbl" class="text-[10px] font-mono font-bold text-jade mb-1">✓ 1 VIỆC NÊN CHỐT</p>
+              <p id="via-do" class="text-xs text-ivory/90 leading-relaxed">--</p>
+            </div>
+            <div class="e-card p-3 border-l-2 border-l-vermilion">
+              <p id="via-dont-lbl" class="text-[10px] font-mono font-bold text-vermilion mb-1">✕ 1 THỨ NÊN NÉ</p>
+              <p id="via-dont" class="text-xs text-ivory/90 leading-relaxed">--</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="e-card p-3">
+              <p id="via-color-lbl" class="text-[10px] font-mono text-muted uppercase">Màu hợp vía</p>
+              <div class="flex items-center gap-2.5 mt-2">
+                <div id="via-swatch" class="w-8 h-8 rounded-lg border border-white/25 shrink-0"></div>
+                <div class="min-w-0">
+                  <p id="via-color-name" class="text-xs font-bold text-ivory truncate">--</p>
+                  <p id="via-color-tip" class="text-[10px] text-muted leading-tight mt-0.5">--</p>
+                </div>
+              </div>
+            </div>
+            <div class="e-card p-3">
+              <p id="via-golden-lbl" class="text-[10px] font-mono text-muted uppercase">Giờ đẹp xuất hành</p>
+              <p id="via-golden-hour" class="text-sm font-mono font-bold text-gold mt-1.5">--:-- – --:--</p>
+              <p id="via-golden-note" class="text-[10px] text-muted mt-1 leading-tight">--</p>
+            </div>
+          </div>
+
+          <div class="e-card p-3.5 space-y-2.5">
+            <p id="via-merged-lbl" class="text-[10px] font-mono uppercase tracking-wider text-gold">Chỉ số Hợp Nhất (Tử Vi • Can Chi • Thần Số)</p>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                <p id="via-canchi-lbl" class="text-[9px] font-mono text-muted">NGÀY CAN CHI</p>
+                <p id="via-canchi" class="text-xs font-bold text-ivory mt-0.5">--</p>
+                <p id="via-nguhanh" class="text-[10px] font-mono text-jade">--</p>
+              </div>
+              <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                <p id="via-daivan-lbl" class="text-[9px] font-mono text-muted">ĐẠI VẬN TỬ VI</p>
+                <p id="via-daivan" class="text-xs font-bold text-gold mt-0.5">--</p>
+                <p id="via-cuc" class="text-[10px] font-mono text-muted">--</p>
+              </div>
+              <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                <p id="via-num-lbl" class="text-[9px] font-mono text-muted">THẦN SỐ HỌC</p>
+                <p id="via-lifepath" class="text-xs font-bold text-ivory mt-0.5">--</p>
+                <p id="via-pday" class="text-[10px] font-mono text-gold">--</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="e-card p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <p id="via-transits-lbl" class="text-[10px] font-mono uppercase tracking-wider text-ivory">Góc Chiếu Hành Tinh Real-Time</p>
+              <span class="text-[10px] font-mono text-jade">LIVE</span>
+            </div>
+            <div id="via-transits-list" class="space-y-1.5"></div>
+          </div>
+        </section>
+
+        <!-- =============================================================
+             TAB 3: LÁ SỐ TỬ VI / DESTINY CHART
+             ============================================================= -->
+        <section id="tab-panel-tuvi" class="hidden flex-1 overflow-y-auto scroll-area p-3 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 id="tuvi-title" class="text-sm font-bold text-ivory">Lá Số Tử Vi Đẩu Số</h2>
+              <p id="tuvi-sub-info" class="text-[11px] font-mono text-gold">--</p>
+            </div>
+            <div class="flex items-center bg-surface border border-[rgba(242,239,233,0.12)] rounded-xl p-0.5">
+              <button id="btn-tuvi-grid" type="button" class="px-2.5 py-1 rounded-lg bg-gold text-obsidian font-semibold text-[11px]">Lưới 4×4</button>
+              <button id="btn-tuvi-list" type="button" class="px-2.5 py-1 rounded-lg text-muted text-[11px]">Thẻ 1 tay</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 text-[10px] font-mono text-muted px-1">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-gold"></span> <span id="tuvi-leg-sel">Cung chọn</span></span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-jade"></span> <span id="tuvi-leg-th">Tam Hợp</span></span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-vermilion"></span> <span id="tuvi-leg-xc">Xung Chiếu</span></span>
+          </div>
+
+          <!-- 4x4 Classical Grid -->
+          <div id="tuvi-grid-container" class="tuvi-grid"></div>
+
+          <!-- 1-Hand Card List View -->
+          <div id="tuvi-list-container" class="hidden space-y-2"></div>
+
+          <!-- Selected Palace Inspector -->
+          <div id="tuvi-inspector" class="e-card-gold p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <p id="ti-chi" class="text-[10px] font-mono text-gold">--</p>
+                <h3 id="ti-name" class="text-sm font-bold text-ivory">--</h3>
+              </div>
+              <span id="ti-trangsinh" class="px-2 py-0.5 rounded-md bg-obsidian border border-gold/40 text-[10px] font-mono text-gold">--</span>
+            </div>
+            <div id="ti-stars" class="flex flex-wrap gap-1.5"></div>
+            <p id="ti-note" class="text-xs text-muted leading-relaxed">--</p>
+          </div>
+        </section>
+
+        <!-- =============================================================
+             TAB 4: HỒ SƠ & CÀI ĐẶT / PROFILE & SETTINGS
+             ============================================================= -->
+        <section id="tab-panel-profile" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5">
+          <!-- Dedicated Settings Card -->
+          <div class="e-card p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 id="set-title" class="text-sm font-bold text-ivory">Cài Đặt Ứng Dụng</h2>
+              <span class="text-[10px] font-mono text-gold">SKYWARD</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <p id="set-lang-lbl" class="text-[11px] font-mono text-muted">Ngôn ngữ / Language</p>
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.12)]">
+                <button id="set-lang-vi" type="button" class="py-2 rounded-lg text-xs font-bold bg-gold text-obsidian transition">🇻🇳 Tiếng Việt</button>
+                <button id="set-lang-en" type="button" class="py-2 rounded-lg text-xs font-semibold text-muted hover:text-ivory transition">🇬🇧 English</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="set-opt-xray" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
+                👁 X-Ray: OFF
+              </button>
+              <button id="set-opt-atmo" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
+                🌤 Khí quyển: OFF
+              </button>
+            </div>
+          </div>
+
+          <div class="e-card-gold p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 id="pf-title" class="text-sm font-bold text-ivory">Hồ Sơ Bản Mệnh</h2>
+              <span id="pf-autosave" class="text-[10px] font-mono text-jade">Lưu tự động</span>
+            </div>
+
+            <!-- Presets: ONLY Lê Ngọc Sơn + New Profile -->
+            <div class="grid grid-cols-2 gap-2">
+              <button id="preset-son" type="button" class="p-2.5 rounded-xl bg-obsidian border border-gold/45 text-left hover:bg-gold/10 transition">
+                <p class="text-xs font-bold text-gold">★ Lê Ngọc Sơn</p>
+                <p id="preset-son-sub" class="text-[10px] font-mono text-muted mt-0.5">03/09/1994 • Giờ Ngọ</p>
+              </button>
+              <button id="preset-new" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-left hover:border-gold transition">
+                <p id="preset-new-title" class="text-xs font-bold text-ivory">+ Nhập hồ sơ mới</p>
+                <p id="preset-new-sub" class="text-[10px] font-mono text-muted mt-0.5">Xóa trắng biểu mẫu</p>
+              </button>
+            </div>
+
+            <form id="profile-form" class="space-y-3">
+              <div>
+                <label id="pf-lbl-name" for="pf-name" class="block text-[11px] font-mono text-muted mb-1">Họ tên / Biệt danh</label>
+                <input id="pf-name" type="text" required placeholder="Nhập họ và tên..."
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-sm text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label id="pf-lbl-dob" for="pf-dob" class="block text-[11px] font-mono text-muted mb-1">Ngày sinh (Dương lịch)</label>
+                  <input id="pf-dob" type="date" required
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
+                </div>
+                <div>
+                  <label id="pf-lbl-hour" for="pf-hour" class="block text-[11px] font-mono text-muted mb-1">Giờ sinh (Địa Chi)</label>
+                  <select id="pf-hour"
+                    class="w-full px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                    <option value="0">Tý (23h–01h)</option>
+                    <option value="1">Sửu (01h–03h)</option>
+                    <option value="2">Dần (03h–05h)</option>
+                    <option value="3">Mão (05h–07h)</option>
+                    <option value="4">Thìn (07h–09h)</option>
+                    <option value="5">Tỵ (09h–11h)</option>
+                    <option value="6" selected>Ngọ (11h–13h)</option>
+                    <option value="7">Mùi (13h–15h)</option>
+                    <option value="8">Thân (15h–17h)</option>
+                    <option value="9">Dậu (17h–19h)</option>
+                    <option value="10">Tuất (19h–21h)</option>
+                    <option value="11">Hợi (21h–23h)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label id="pf-lbl-gender" for="pf-gender" class="block text-[11px] font-mono text-muted mb-1">Giới tính (An đại vận Tử Vi)</label>
+                <select id="pf-gender"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                  <option value="male">Nam</option>
+                  <option value="female">Nữ</option>
+                </select>
+              </div>
+
+              <div class="p-3 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.1)] flex items-center justify-between gap-2">
+                <div>
+                  <p id="pf-lbl-gps" class="text-[10px] font-mono text-muted">TỌA ĐỘ QUAN SÁT (GPS)</p>
+                  <p id="pf-coords" class="text-xs font-mono text-ivory mt-0.5">10.8231°N, 106.6297°E (HCM)</p>
+                </div>
+                <button id="btn-pf-gps" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-elevated border border-jade/40 text-xs font-mono text-jade hover:bg-jade/15">
+                  ◎ Khóa GPS
+                </button>
+              </div>
+
+              <button id="pf-btn-submit" type="submit"
+                class="w-full py-2.5 rounded-xl bg-gold text-obsidian font-bold text-sm hover:brightness-110 transition">
+                Lưu &amp; Cập Nhật Toàn Bộ Lá Số
+              </button>
+            </form>
+          </div>
+
+          <div class="e-card p-3.5 text-xs text-muted space-y-1.5">
+            <p id="pf-info-title" class="font-mono text-gold text-[11px]">✦ DỮ LIỆU THIÊN VĂN &amp; TỬ VI</p>
+            <p id="pf-info-1">• Danh mục bầu trời tích hợp sẵn 100% offline: 29 Deep Sky Objects (Andromeda M31, Orion M42, Pleiades M45...), 24 Chòm sao, 30 Sao sáng nhất &amp; 7 Hành tinh.</p>
+            <p id="pf-info-2">• Tự động tải bổ sung 4.900+ sao Hipparcos, 88 chòm sao IAU &amp; Dải Ngân Hà từ <span class="font-mono text-ivory">ofrohn/d3-celestial</span> khi có mạng.</p>
+            <p id="pf-info-3">• Lịch Âm Việt Nam (UTC+7) &amp; An sao Tử Vi Đẩu Số 12 cung.</p>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- TOAST NOTIFICATION (No alert/confirm) -->
+      <div id="toast" role="status" aria-live="polite"
+        class="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 translate-y-3 opacity-0 transition-all duration-200 z-50 px-3.5 py-2 rounded-xl bg-elevated/95 border border-gold/55 text-xs font-mono text-ivory shadow-2xl whitespace-nowrap max-w-[92%] truncate">
+      </div>
+
+      <!-- BOTTOM 4-TAB NAVIGATION BAR -->
+      <nav class="shrink-0 h-16 bg-obsidian/95 border-t border-[rgba(242,239,233,0.12)] grid grid-cols-4 z-30">
+        <button data-tab="sky" type="button"
+          class="nav-btn flex flex-col items-center justify-center gap-1 text-gold border-t-2 border-gold transition">
+          <span class="text-base leading-none">🌌</span>
+          <span id="nav-lbl-sky" class="text-[10px] font-semibold">Bầu Trời</span>
+        </button>
+        <button data-tab="via" type="button"
+          class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
+          <span class="text-base leading-none">✦</span>
+          <span id="nav-lbl-via" class="text-[10px] font-medium">Vía Hôm Nay</span>
+        </button>
+        <button data-tab="tuvi" type="button"
+          class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
+          <span class="text-base leading-none">☯</span>
+          <span id="nav-lbl-tuvi" class="text-[10px] font-medium">Lá Số Tử Vi</span>
+        </button>
+        <button data-tab="profile" type="button"
+          class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
+          <span class="text-base leading-none">◎</span>
+          <span id="nav-lbl-profile" class="text-[10px] font-medium">Hồ Sơ</span>
+        </button>
+      </nav>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =================================================================
+         1. NULL-SAFE DOM & STORAGE HELPERS
+         ================================================================= */
+      const $ = (id) => document.getElementById(id);
+      const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+      const setHtml = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+      const setCls = (id, v) => { const el = $(id); if (el) el.className = v; };
+      const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+
+      const storageGet = (key) => {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      };
+      const storageSet = (key, val) => {
+        try { window.localStorage.setItem(key, val); } catch (e) {}
+      };
+
+      const DEG = Math.PI / 180;
+      const RAD = 180 / Math.PI;
+      const STORAGE_KEY = "skyward_profile_v1";
+      const LEGACY_STORAGE_KEY = "via_sky_master_v3";
+      const LANG_STORAGE_KEY = "skyward_lang_v1";
+
+      /* =================================================================
+         2. CONSTANTS & BILINGUAL I18N DICTIONARY (DECLARED FIRST — ZERO TDZ)
+         ================================================================= */
+      const I18N = {
+        vi: {
+          title: "SKYWARD — Bản Đồ Sao AR & Tử Vi Đông Tây",
+          brandSub: "Bản Đồ Sao AR • Đông Tây Hợp Nhất",
+          navSky: "Bầu Trời", navVia: "Vía Hôm Nay", navTuvi: "Lá Số Tử Vi", navProfile: "Hồ Sơ",
+          searchPlaceholder: "Tìm Andromeda, M31, M42, chòm sao, hành tinh...",
+          searchBadge: "TÌM",
+          searchInputPlaceholder: "Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ...",
+          close: "Đóng",
+          btnTime: "⏱ Giờ",
+          tmTonight: "21:00 Tối nay",
+          chipSaturn: "🪐 Sao Thổ", chipMoon: "🌙 Mặt Trăng", chipFocus: "⭐ Sao Chiếu Mệnh",
+          xrayOn: "👁 X-Ray: ON", xrayOff: "👁 X-Ray: OFF",
+          constOn: "✦ Chòm sao: ON", constOff: "✦ Chòm sao: OFF",
+          lblOn: "🏷 Nhãn: ON", lblOff: "🏷 Nhãn: OFF",
+          atmoOn: "🌤 Khí quyển: ON", atmoOff: "🌤 Khí quyển: OFF",
+          clearNight: "Đêm quang mây", realAtmo: "Khí quyển thực",
+          thudRise: "⏩ Giờ đẹp nhất", thudInfo: "ⓘ Chi tiết",
+          targetLocked: "✓ ĐÃ KHÓA MỤC TIÊU TRONG TÂM",
+          turnRight: "Xoay phải", turnLeft: "Xoay trái", tiltUp: "Ngẩng lên", tiltDown: "Hạ xuống",
+          detMag: "CẤP SÁNG", detAz: "PHƯƠNG VỊ", detAlt: "ĐỘ CAO", detDist: "Khoảng cách / Thông số:",
+          detLock: "◎ Khóa & Phóng tới mục tiêu này",
+          searchScopeAll: "Đang tìm trên TOÀN BỘ danh mục",
+          searchAllCat: "Tất cả danh mục",
+          visUp: "● Đang trên trời", visDown: "○ Dưới chân trời (tự bật X-Ray)",
+          cardinals: ["BẮC (N)", "ĐÔNG (E)", "NAM (S)", "TÂY (W)"],
+          viaScoreLbl: "ĐIỂM VÍA",
+          viaReadingLbl: "Luận giải Đông – Tây hôm nay",
+          viaLockSky: "◎ Soi sao chiếu mệnh", viaStory: "⬇ Chụp Story 9:16",
+          viaDoLbl: "✓ 1 VIỆC NÊN CHỐT", viaDontLbl: "✕ 1 THỨ NÊN NÉ",
+          viaColorLbl: "Màu hợp vía", viaGoldenLbl: "Giờ đẹp xuất hành",
+          viaMergedLbl: "Chỉ số Hợp Nhất (Tử Vi • Can Chi • Thần Số)",
+          viaCanChiLbl: "NGÀY CAN CHI", viaDaiVanLbl: "ĐẠI VẬN TỬ VI", viaNumLbl: "THẦN SỐ HỌC",
+          viaTransitsLbl: "Góc Chiếu Hành Tinh Real-Time",
+          tierHigh: "VÍA CỰC SÁNG", tierMid: "VÍA ỔN ÁP", tierLow: "ĐI NHẸ NÓI KHẼ",
+          tuviTitle: "Lá Số Tử Vi Đẩu Số", tuviGrid: "Lưới 4×4", tuviList: "Thẻ 1 tay",
+          tuviLegSel: "Cung chọn", tuviLegTh: "Tam Hợp", tuviLegXc: "Xung Chiếu",
+          setTitle: "Cài Đặt Ứng Dụng", setLangLbl: "Ngôn ngữ / Language",
+          pfTitle: "Hồ Sơ Bản Mệnh", pfAutosave: "Lưu tự động",
+          presetSonSub: "03/09/1994 • Giờ Ngọ", presetNewTitle: "+ Nhập hồ sơ mới", presetNewSub: "Xóa trắng biểu mẫu",
+          pfLblName: "Họ tên / Biệt danh", pfPhName: "Nhập họ và tên...",
+          pfLblDob: "Ngày sinh (Dương lịch)", pfLblHour: "Giờ sinh (Địa Chi)",
+          pfLblGender: "Giới tính (An đại vận Tử Vi)", pfMale: "Nam", pfFemale: "Nữ",
+          pfLblGps: "TỌA ĐỘ QUAN SÁT (GPS)", pfBtnGps: "◎ Khóa GPS",
+          pfSubmit: "Lưu & Cập Nhật Toàn Bộ Lá Số",
+          pfInfoTitle: "✦ DỮ LIỆU THIÊN VĂN & TỬ VI",
+          storyTag: "VÍA ĐÔNG – TÂY HỢP NHẤT", storyLockPrefix: "ĐANG SOI:",
+          storySaved: "Đã lưu ảnh Story 9:16 (1080×1920)!",
+          langSwitched: "Đã chuyển sang Tiếng Việt.",
+          profileSaved: "Đã cập nhật hồ sơ & lá số!",
+          gpsOk: "Đã khóa tọa độ GPS!",
+          gpsFail: "Không lấy được GPS, giữ tọa độ hiện tại.",
+        },
+        en: {
+          title: "SKYWARD — AR Sky Map & East–West Astrology",
+          brandSub: "AR Sky Map • East–West Astrology",
+          navSky: "Sky", navVia: "Vibe", navTuvi: "Chart", navProfile: "Profile",
+          searchPlaceholder: "Search Andromeda, M31, M42, constellations, planets...",
+          searchBadge: "FIND",
+          searchInputPlaceholder: "Type Andromeda, M31, M42, Orion, Saturn...",
+          close: "Close",
+          btnTime: "⏱ Time",
+          tmTonight: "21:00 Tonight",
+          chipSaturn: "🪐 Saturn", chipMoon: "🌙 Moon", chipFocus: "⭐ Focus Planet",
+          xrayOn: "👁 X-Ray: ON", xrayOff: "👁 X-Ray: OFF",
+          constOn: "✦ Constellations: ON", constOff: "✦ Constellations: OFF",
+          lblOn: "🏷 Labels: ON", lblOff: "🏷 Labels: OFF",
+          atmoOn: "🌤 Atmosphere: ON", atmoOff: "🌤 Atmosphere: OFF",
+          clearNight: "Clear Night", realAtmo: "Real Atmosphere",
+          thudRise: "⏩ Best Viewing Time", thudInfo: "ⓘ Details",
+          targetLocked: "✓ TARGET LOCKED IN CENTER",
+          turnRight: "Turn right", turnLeft: "Turn left", tiltUp: "Tilt up", tiltDown: "Tilt down",
+          detMag: "MAGNITUDE", detAz: "AZIMUTH", detAlt: "ALTITUDE", detDist: "Distance / Info:",
+          detLock: "◎ Lock & Slew to Target",
+          searchScopeAll: "Searching ALL categories",
+          searchAllCat: "All categories",
+          visUp: "● Above horizon", visDown: "○ Below horizon (auto X-Ray)",
+          cardinals: ["NORTH (N)", "EAST (E)", "SOUTH (S)", "WEST (W)"],
+          viaScoreLbl: "VIBE SCORE",
+          viaReadingLbl: "East–West Daily Synthesis",
+          viaLockSky: "◎ Locate Focus Planet", viaStory: "⬇ Export 9:16 Story",
+          viaDoLbl: "✓ DO TODAY", viaDontLbl: "✕ AVOID TODAY",
+          viaColorLbl: "Lucky Color", viaGoldenLbl: "Golden Hour",
+          viaMergedLbl: "Merged Matrix (Tử Vi • Can Chi • Numerology)",
+          viaCanChiLbl: "DAY CAN CHI", viaDaiVanLbl: "MAJOR DECADE", viaNumLbl: "NUMEROLOGY",
+          viaTransitsLbl: "Live Planetary Transits",
+          tierHigh: "PEAK ALIGNMENT", tierMid: "STEADY FLOW", tierLow: "MOVE MINDFULLY",
+          tuviTitle: "Tử Vi Destiny Chart (12 Palaces)", tuviGrid: "4×4 Grid", tuviList: "1-Hand Cards",
+          tuviLegSel: "Selected", tuviLegTh: "Trine (Tam Hợp)", tuviLegXc: "Opposite (Xung Chiếu)",
+          setTitle: "App Settings", setLangLbl: "Language / Ngôn ngữ",
+          pfTitle: "Natal Profile", pfAutosave: "Auto-saved",
+          presetSonSub: "03/09/1994 • Horse Hour (12h)", presetNewTitle: "+ New Profile", presetNewSub: "Clear form fields",
+          pfLblName: "Full Name / Nickname", pfPhName: "Enter full name...",
+          pfLblDob: "Birth Date (Gregorian)", pfLblHour: "Birth Hour (Earthly Branch)",
+          pfLblGender: "Gender (Tử Vi Decade Flow)", pfMale: "Male", pfFemale: "Female",
+          pfLblGps: "OBSERVER COORDINATES (GPS)", pfBtnGps: "◎ Lock GPS",
+          pfSubmit: "Save & Recompute Full Chart",
+          pfInfoTitle: "✦ ASTRONOMY & TỬ VI ENGINE",
+          storyTag: "EAST–WEST DAILY VIBE", storyLockPrefix: "TRACKING:",
+          storySaved: "Saved 9:16 Story PNG (1080×1920)!",
+          langSwitched: "Switched to English.",
+          profileSaved: "Profile & charts updated!",
+          gpsOk: "GPS coordinates locked!",
+          gpsFail: "GPS unavailable, keeping current location.",
+        },
+      };
+
+      const PALACE_EN = {
+        "MỆNH": "Life (Mệnh)", "PHỤ MẪU": "Parents (Phụ Mẫu)", "PHÚC ĐỨC": "Fortune (Phúc Đức)",
+        "ĐIỀN TRẠCH": "Property (Điền Trạch)", "QUAN LỘC": "Career (Quan Lộc)", "NÔ BỘC": "Friends (Nô Bộc)",
+        "THIÊN DI": "Travel (Thiên Di)", "TẬT ÁCH": "Health (Tật Ách)", "TÀI BẠCH": "Wealth (Tài Bạch)",
+        "TỬ TỨC": "Children (Tử Tức)", "PHU THÊ": "Spouse (Phu Thê)", "HUYNH ĐỆ": "Siblings (Huynh Đệ)",
+      };
+
+      const CAN = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
+      const CHI = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
+      const NGU_HANH_CAN = ["Mộc", "Mộc", "Hỏa", "Hỏa", "Thổ", "Thổ", "Kim", "Kim", "Thủy", "Thủy"];
+
+      const ZODIAC_SIGNS = [
+        { name: "Bạch Dương", en: "Aries", symbol: "♈" },
+        { name: "Kim Ngưu", en: "Taurus", symbol: "♉" },
+        { name: "Song Tử", en: "Gemini", symbol: "♊" },
+        { name: "Cự Giải", en: "Cancer", symbol: "♋" },
+        { name: "Sư Tử", en: "Leo", symbol: "♌" },
+        { name: "Xử Nữ", en: "Virgo", symbol: "♍" },
+        { name: "Thiên Bình", en: "Libra", symbol: "♎" },
+        { name: "Bọ Cạp", en: "Scorpio", symbol: "♏" },
+        { name: "Nhân Mã", en: "Sagittarius", symbol: "♐" },
+        { name: "Ma Kết", en: "Capricorn", symbol: "♑" },
+        { name: "Bảo Bình", en: "Aquarius", symbol: "♒" },
+        { name: "Song Ngư", en: "Pisces", symbol: "♓" },
+      ];
+
+      const PLANETS_META = {
+        Sun: { vi: "Mặt Trời", en: "Sun", symbol: "☉", color: "#FFD98E", size: 9, mag: -26.7, dist: "1.00 AU", desc: "Ngôi sao trung tâm hệ Mặt Trời, đại diện cho bản ngã và sinh lực." },
+        Moon: { vi: "Mặt Trăng", en: "Moon", symbol: "☽", color: "#EDEAE2", size: 8.5, mag: -12.6, dist: "384,400 km", desc: "Vệ tinh tự nhiên của Trái Đất, chi phối cảm xúc và thủy triều." },
+        Mercury: { vi: "Sao Thủy", en: "Mercury", symbol: "☿", color: "#B8C4D4", size: 4.5, mag: -0.4, dist: "0.9–1.3 AU", desc: "Hành tinh gần Mặt Trời nhất, biểu tượng của tư duy và giao tiếp." },
+        Venus: { vi: "Sao Kim", en: "Venus", symbol: "♀", color: "#F7E7C4", size: 6.2, mag: -4.2, dist: "0.72 AU", desc: "Thiên thể sáng nhất bầu trời đêm sau Mặt Trăng, biểu tượng tình duyên & tài lộc." },
+        Mars: { vi: "Sao Hỏa", en: "Mars", symbol: "♂", color: "#E06A4E", size: 5.5, mag: -1.1, dist: "1.52 AU", desc: "Hành tinh Đỏ, đại diện cho hành động, ý chí và quyết đoán." },
+        Jupiter: { vi: "Sao Mộc", en: "Jupiter", symbol: "♃", color: "#E6C79C", size: 7.2, mag: -2.6, dist: "5.20 AU", desc: "Hành tinh lớn nhất hệ Mặt Trời với 4 mặt trăng Galileo, biểu tượng mở rộng & may mắn." },
+        Saturn: { vi: "Sao Thổ", en: "Saturn", symbol: "♄", color: "#DFC896", size: 6.8, mag: 0.4, dist: "9.54 AU", desc: "Chúa tể của những vành đai băng, đại diện cho kỷ luật và thành tựu bền vững." },
+      };
+
+      const LUCKY_COLORS = [
+        { name: "Vàng Champagne", en: "Champagne Gold", hex: "#D8B56C", tip: "Phụ kiện ánh vàng hoặc đồng hồ kéo tài lộc.", enTip: "Gold accents or a classic watch amplify momentum." },
+        { name: "Xanh Ngọc Bích", en: "Jade Green", hex: "#4AC29A", tip: "Túi tote / áo tông xanh giúp hạ nhiệt áp lực.", enTip: "Jade tones keep your nervous system grounded." },
+        { name: "Kem Ngà Ivory", en: "Lunar Ivory", hex: "#F2EFE9", tip: "Sơ mi sáng màu mở vía giao tiếp cực mượt.", enTip: "Crisp light layers sharpen communication." },
+        { name: "Đỏ Đất Vermilion", en: "Vermilion Clay", hex: "#E05A47", tip: "Điểm nhấn đỏ gạch tăng tự tin chốt kèo.", enTip: "A bold terracotta accent fuels decisive action." },
+        { name: "Đen Obsidian", en: "Obsidian Black", hex: "#1C2230", tip: "All-black tối giản giữ năng lượng vững vàng.", enTip: "Minimalist obsidian protects your focus." },
+      ];
+
+      /* =================================================================
+         3. 100% OFFLINE MASTER CATALOG (DSOs, CONSTELLATIONS, STARS)
+         ================================================================= */
+      const MASTER_DSOS = [
+        { id: "M31", ngc: "NGC 224", type: "galaxy", vi: "Thiên hà Tiên Nữ (Andromeda)", en: "Andromeda Galaxy", ra: 10.6847, dec: 41.2687, mag: 3.4, dist: "2.54 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc lớn gần Dải Ngân Hà nhất, có thể thấy bằng mắt thường ở nơi tối trời cùng 2 thiên hà vệ tinh M32 & M110." },
+        { id: "M42", ngc: "NGC 1976", type: "nebula", vi: "Tinh vân Lạp Hộ (Orion)", en: "Orion Nebula", ra: 83.8221, dec: -5.3911, mag: 4.0, dist: "1,344 năm ánh sáng", desc: "Vườn ươm sao sáng nhất bầu trời, nằm ngay thanh kiếm của chòm Lạp Hộ." },
+        { id: "M45", ngc: "Mel 22", type: "cluster", vi: "Cụm sao Thất Nữ (Pleiades)", en: "Pleiades (Seven Sisters)", ra: 56.75, dec: 24.1167, mag: 1.6, dist: "444 năm ánh sáng", desc: "Cụm sao mở xanh rực rỡ nổi tiếng nhất trong chòm Kim Ngưu." },
+        { id: "M33", ngc: "NGC 598", type: "galaxy", vi: "Thiên hà Tam Giác", en: "Triangulum Galaxy", ra: 23.4621, dec: 30.6599, mag: 5.7, dist: "2.73 triệu năm ánh sáng", desc: "Thành viên lớn thứ 3 của Nhóm Địa Phương sau Andromeda và Ngân Hà." },
+        { id: "M51", ngc: "NGC 5194", type: "galaxy", vi: "Thiên hà Xoáy Nước", en: "Whirlpool Galaxy", ra: 202.4696, dec: 47.1953, mag: 8.4, dist: "31 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc kinh điển đang tương tác với thiên hà đồng hành NGC 5195." },
+        { id: "M104", ngc: "NGC 4594", type: "galaxy", vi: "Thiên hà Mũ Mê-hi-cô", en: "Sombrero Galaxy", ra: 189.9976, dec: -11.6231, mag: 8.0, dist: "31 triệu năm ánh sáng", desc: "Nổi tiếng với dải bụi tối cắt ngang lõi sáng rực như chiếc mũ vành rộng." },
+        { id: "M81", ngc: "NGC 3031", type: "galaxy", vi: "Thiên hà Bode", en: "Bode's Galaxy", ra: 148.8882, dec: 69.0653, mag: 6.9, dist: "11.8 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc sáng rực trong chòm Đại Hùng." },
+        { id: "M82", ngc: "NGC 3034", type: "galaxy", vi: "Thiên hà Xì Gà", en: "Cigar Galaxy", ra: 148.9685, dec: 69.6797, mag: 8.4, dist: "12 triệu năm ánh sáng", desc: "Thiên hà bùng nổ sao mạnh mẽ ngay cạnh M81." },
+        { id: "M87", ngc: "NGC 4486", type: "galaxy", vi: "Thiên hà Virgo A (Hố đen M87*)", en: "Virgo A Galaxy", ra: 187.7059, dec: 12.3911, mag: 8.6, dist: "53.5 triệu năm ánh sáng", desc: "Thiên hà elip khổng lồ chứa hố đen siêu khối lượng đầu tiên từng được chụp ảnh." },
+        { id: "M101", ngc: "NGC 5457", type: "galaxy", vi: "Thiên hà Chong Chóng", en: "Pinwheel Galaxy", ra: 210.8024, dec: 54.3487, mag: 7.9, dist: "21 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc đối mặt trực diện cực lớn trong Đại Hùng." },
+        { id: "LMC", ngc: "ESO 56-115", type: "galaxy", vi: "Đám Mây Magellan Lớn", en: "Large Magellanic Cloud", ra: 80.8942, dec: -69.7561, mag: 0.9, dist: "163,000 năm ánh sáng", desc: "Thiên hà vệ tinh sáng nhất của Dải Ngân Hà ở bán cầu Nam." },
+        { id: "M1", ngc: "NGC 1952", type: "nebula", vi: "Tinh vân Con Cua", en: "Crab Nebula", ra: 83.6331, dec: 22.0145, mag: 8.4, dist: "6,500 năm ánh sáng", desc: "Tàn tích siêu tân tinh năm 1054 với sao neutron quay nhanh ở tâm." },
+        { id: "M8", ngc: "NGC 6523", type: "nebula", vi: "Tinh vân Đầm Phá", en: "Lagoon Nebula", ra: 270.925, dec: -24.3833, mag: 6.0, dist: "4,100 năm ánh sáng", desc: "Đám mây khí phát xạ khổng lồ trong chòm Nhân Mã." },
+        { id: "M16", ngc: "NGC 6611", type: "nebula", vi: "Tinh vân Đại Bàng (Cột Sáng Tạo)", en: "Eagle Nebula", ra: 274.7, dec: -13.8167, mag: 6.0, dist: "5,700 năm ánh sáng", desc: "Nơi chứa các Cột Sáng Tạo huyền thoại do kính Hubble chụp." },
+        { id: "M20", ngc: "NGC 6514", type: "nebula", vi: "Tinh vân Ba Thùy", en: "Trifid Nebula", ra: 270.675, dec: -23.0333, mag: 6.3, dist: "4,100 năm ánh sáng", desc: "Kết hợp cả tinh vân phát xạ đỏ, phản xạ xanh và tinh vân tối." },
+        { id: "M27", ngc: "NGC 6853", type: "nebula", vi: "Tinh vân Quả Tạ", en: "Dumbbell Nebula", ra: 299.9016, dec: 22.7212, mag: 7.5, dist: "1,360 năm ánh sáng", desc: "Tinh vân hành tinh đầu tiên từng được Charles Messier phát hiện." },
+        { id: "M57", ngc: "NGC 6720", type: "nebula", vi: "Tinh vân Chiếc Nhẫn", en: "Ring Nebula", ra: 283.3962, dec: 33.0292, mag: 8.8, dist: "2,570 năm ánh sáng", desc: "Vòng khí phát sáng hoàn hảo trong chòm Thiên Cầm." },
+        { id: "NGC3372", ngc: "Carina", type: "nebula", vi: "Tinh vân Thuyền Để (Carina)", en: "Carina Nebula", ra: 161.265, dec: -59.8678, mag: 1.0, dist: "8,500 năm ánh sáng", desc: "Một trong những vùng hình thành sao lớn và sáng nhất bầu trời." },
+        { id: "IC434", ngc: "B33", type: "nebula", vi: "Tinh vân Đầu Ngựa", en: "Horsehead Nebula", ra: 85.2458, dec: -2.4583, mag: 6.8, dist: "1,375 năm ánh sáng", desc: "Tinh vân tối hình đầu ngựa nổi tiếng ngay dưới ngôi sao Alnitak." },
+        { id: "NGC7000", ngc: "C20", type: "nebula", vi: "Tinh vân Bắc Mỹ", en: "North America Nebula", ra: 314.75, dec: 44.33, mag: 4.0, dist: "2,590 năm ánh sáng", desc: "Tinh vân phát xạ rộng lớn gần sao Deneb trong chòm Thiên Nga." },
+        { id: "M13", ngc: "NGC 6205", type: "cluster", vi: "Cụm sao cầu Vũ Tiên", en: "Hercules Globular Cluster", ra: 250.4235, dec: 36.4613, mag: 5.8, dist: "22,200 năm ánh sáng", desc: "Hơn 300,000 ngôi sao cổ đại kết tụ thành quả cầu ánh sáng." },
+        { id: "NGC5139", ngc: "Omega Cen", type: "cluster", vi: "Cụm sao cầu Omega Centauri", en: "Omega Centauri", ra: 201.697, dec: -47.4795, mag: 3.9, dist: "15,800 năm ánh sáng", desc: "Cụm sao cầu lớn nhất Ngân Hà với ~10 triệu ngôi sao." },
+        { id: "M44", ngc: "NGC 2632", type: "cluster", vi: "Cụm sao Tổ Ong", en: "Beehive Cluster", ra: 130.1, dec: 19.67, mag: 3.7, dist: "577 năm ánh sáng", desc: "Cụm sao mở sáng rõ ngay tâm chòm Cự Giải." },
+        { id: "M7", ngc: "NGC 6475", type: "cluster", vi: "Cụm sao Ptolemy", en: "Ptolemy Cluster", ra: 268.46, dec: -34.79, mag: 3.3, dist: "980 năm ánh sáng", desc: "Cụm sao mở rực rỡ ngay đuôi Bọ Cạp." },
+        { id: "NGC869", ngc: "Double Cl", type: "cluster", vi: "Cụm sao Đôi Anh Tiên", en: "Double Cluster in Perseus", ra: 34.75, dec: 57.13, mag: 3.7, dist: "7,500 năm ánh sáng", desc: "Cặp cụm sao mở song sinh cực đẹp qua ống nhòm." },
+      ];
+
+      const MASTER_STARS = [
+        { id: "Sirius", vi: "Sao Thiên Lang (Sirius)", en: "Sirius", ra: 101.287, dec: -16.716, mag: -1.46, bv: 0.0, dist: "8.6 ly", desc: "Ngôi sao sáng nhất bầu trời đêm." },
+        { id: "Canopus", vi: "Sao Lão Nhân (Canopus)", en: "Canopus", ra: 95.988, dec: -52.696, mag: -0.74, bv: 0.15, dist: "310 ly", desc: "Ngôi sao sáng thứ hai bầu trời đêm." },
+        { id: "RigilKent", vi: "Alpha Centauri", en: "Alpha Centauri", ra: 219.902, dec: -60.834, mag: -0.27, bv: 0.71, dist: "4.37 ly", desc: "Hệ sao gần Mặt Trời nhất." },
+        { id: "Arcturus", vi: "Sao Đại Giác (Arcturus)", en: "Arcturus", ra: 213.915, dec: 19.182, mag: -0.05, bv: 1.23, dist: "36.7 ly", desc: "Sao khổng lồ cam sáng nhất bán cầu Bắc." },
+        { id: "Vega", vi: "Sao Chức Nữ (Vega)", en: "Vega", ra: 279.235, dec: 38.784, mag: 0.03, bv: 0.0, dist: "25 ly", desc: "Ngôi sao chuẩn cấp sáng 0.0 trong chòm Thiên Cầm." },
+        { id: "Capella", vi: "Sao Ngũ Xa (Capella)", en: "Capella", ra: 79.172, dec: 45.998, mag: 0.08, bv: 0.8, dist: "42.9 ly", desc: "Hệ sao vàng sáng rực trong chòm Ngự Phu." },
+        { id: "Rigel", vi: "Sao Sâm Tú Tứ (Rigel)", en: "Rigel", ra: 78.634, dec: -8.202, mag: 0.13, bv: -0.03, dist: "863 ly", desc: "Siêu khổng lồ xanh sáng nhất chòm Lạp Hộ." },
+        { id: "Procyon", vi: "Sao Nam Hà Tam (Procyon)", en: "Procyon", ra: 114.825, dec: 5.225, mag: 0.34, bv: 0.42, dist: "11.5 ly", desc: "Ngôi sao sáng nhất chòm Tiểu Khuyển." },
+        { id: "Betelgeuse", vi: "Sao Sâm Tú Tứ Đỏ (Betelgeuse)", en: "Betelgeuse", ra: 88.793, dec: 7.407, mag: 0.42, bv: 1.85, dist: "548 ly", desc: "Siêu khổng lồ đỏ trên vai chòm Lạp Hộ." },
+        { id: "Achernar", vi: "Sao Thủy Ủy (Achernar)", en: "Achernar", ra: 24.429, dec: -57.237, mag: 0.46, bv: -0.16, dist: "139 ly", desc: "Ngôi sao quay cực nhanh ở chòm Ba Giang." },
+        { id: "Altair", vi: "Sao Ngưu Lang (Altair)", en: "Altair", ra: 297.696, dec: 8.868, mag: 0.76, bv: 0.22, dist: "16.7 ly", desc: "Đỉnh phía Nam của Tam Giác Mùa Hè." },
+        { id: "Aldebaran", vi: "Sao Tất Tú Ngũ (Aldebaran)", en: "Aldebaran", ra: 68.98, dec: 16.509, mag: 0.86, bv: 1.54, dist: "65 ly", desc: "Con mắt đỏ rực của chòm Kim Ngưu." },
+        { id: "Antares", vi: "Sao Tâm Tú Nhị (Antares)", en: "Antares", ra: 247.352, dec: -26.432, mag: 0.96, bv: 1.83, dist: "550 ly", desc: "Trái tim đỏ rực của chòm Bọ Cạp." },
+        { id: "Spica", vi: "Sao Giác Tú Nhất (Spica)", en: "Spica", ra: 201.298, dec: -11.161, mag: 0.97, bv: -0.23, dist: "250 ly", desc: "Ngôi sao xanh sáng nhất chòm Xử Nữ." },
+        { id: "Pollux", vi: "Sao Bắc Hà Tam (Pollux)", en: "Pollux", ra: 116.329, dec: 28.026, mag: 1.14, bv: 1.0, dist: "33.8 ly", desc: "Sao khổng lồ cam sáng nhất Song Tử." },
+        { id: "Fomalhaut", vi: "Sao Bắc Lạc Sư Môn", en: "Fomalhaut", ra: 344.413, dec: -29.622, mag: 1.16, bv: 0.09, dist: "25.1 ly", desc: "Ngôi sao cô độc sáng rực của bầu trời mùa Thu." },
+        { id: "Deneb", vi: "Sao Thiên Tân Tứ (Deneb)", en: "Deneb", ra: 310.358, dec: 45.28, mag: 1.25, bv: 0.09, dist: "2,615 ly", desc: "Siêu khổng lồ cực sáng ở đuôi Thiên Nga." },
+        { id: "Regulus", vi: "Sao Hiên Viên Thập Tứ", en: "Regulus", ra: 152.093, dec: 11.967, mag: 1.35, bv: -0.11, dist: "79 ly", desc: "Trái tim của chòm Sư Tử." },
+        { id: "Alpheratz", vi: "Sao Bích Tú Nhị (Alpheratz)", en: "Alpheratz", ra: 2.097, dec: 29.09, mag: 2.06, bv: -0.11, dist: "97 ly", desc: "Ngôi sao sáng nhất chòm Tiên Nữ (Andromeda)." },
+        { id: "Mirach", vi: "Sao Khuê Tú Cửu (Mirach)", en: "Mirach", ra: 17.433, dec: 35.62, mag: 2.05, bv: 1.58, dist: "197 ly", desc: "Ngôi sao dẫn đường chỉ thẳng tới Thiên hà Andromeda M31." },
+        { id: "Polaris", vi: "Sao Bắc Cực (Polaris)", en: "Polaris", ra: 37.954, dec: 89.264, mag: 1.98, bv: 0.6, dist: "433 ly", desc: "Ngôi sao định hướng phương Bắc tại Thiên cực Bắc." },
+        { id: "Bellatrix", vi: "Sao Sâm Tú Ngũ", en: "Bellatrix", ra: 81.283, dec: 6.35, mag: 1.64, bv: -0.22, dist: "250 ly", desc: "Ngôi sao vai trái của Lạp Hộ." },
+        { id: "Alnilam", vi: "Sao Sâm Tú Nhị", en: "Alnilam", ra: 84.053, dec: -1.202, mag: 1.69, bv: -0.19, dist: "2,000 ly", desc: "Ngôi sao trung tâm Đai Lạp Hộ." },
+        { id: "Alnitak", vi: "Sao Sâm Tú Nhất", en: "Alnitak", ra: 85.19, dec: -1.943, mag: 1.77, bv: -0.21, dist: "1,260 ly", desc: "Ngôi sao cực Đông của Đai Lạp Hộ." },
+        { id: "Mintaka", vi: "Sao Sâm Tú Tam", en: "Mintaka", ra: 83.002, dec: -0.299, mag: 2.23, bv: -0.22, dist: "1,200 ly", desc: "Ngôi sao cực Tây của Đai Lạp Hộ." },
+        { id: "Saiph", vi: "Sao Sâm Tú Lục", en: "Saiph", ra: 86.939, dec: -9.67, mag: 2.09, bv: -0.18, dist: "650 ly", desc: "Ngôi sao đầu gối Đông Nam của Lạp Hộ." },
+        { id: "Dubhe", vi: "Sao Thiên Xu (Dubhe)", en: "Dubhe", ra: 165.932, dec: 61.751, mag: 1.79, bv: 1.07, dist: "123 ly", desc: "Ngôi sao chỉ hướng Bắc Cực trong Bắc Đẩu." },
+        { id: "Merak", vi: "Sao Thiên Toàn (Merak)", en: "Merak", ra: 165.46, dec: 56.382, mag: 2.37, bv: -0.02, dist: "79.7 ly", desc: "Ngôi sao thứ hai của gầu Bắc Đẩu." },
+        { id: "Alkaid", vi: "Sao Diêu Quang (Alkaid)", en: "Alkaid", ra: 206.885, dec: 49.313, mag: 1.86, bv: -0.19, dist: "104 ly", desc: "Ngôi sao đầu cán gầu Bắc Đẩu." },
+        { id: "Castor", vi: "Sao Bắc Hà Nhị (Castor)", en: "Castor", ra: 113.65, dec: 31.888, mag: 1.58, bv: 0.03, dist: "51 ly", desc: "Hệ sáu sao nổi tiếng trong Song Tử." },
+      ];
+
+      const MASTER_CONSTELLATIONS = [
+        { id: "And", vi: "Chòm sao Tiên Nữ (Andromeda)", en: "Andromeda", ra: 12.0, dec: 38.0, lines: [[[2.1,29.1],[9.8,30.9],[17.4,35.6],[31.0,42.3]], [[17.4,35.6],[14.2,38.5],[10.7,41.3]]] },
+        { id: "Ori", vi: "Chòm sao Lạp Hộ (Orion)", en: "Orion", ra: 84.0, dec: 0.0, lines: [[[88.8,7.4],[81.3,6.3],[83.0,-0.3],[84.1,-1.2],[85.2,-1.9],[88.8,7.4]], [[83.0,-0.3],[78.6,-8.2],[86.9,-9.7],[85.2,-1.9]]] },
+        { id: "UMa", vi: "Chòm sao Đại Hùng (Bắc Đẩu)", en: "Ursa Major", ra: 185.0, dec: 55.0, lines: [[[165.9,61.8],[165.5,56.4],[178.5,53.7],[183.9,57.0],[165.9,61.8]], [[183.9,57.0],[193.5,56.0],[201.0,54.9],[206.9,49.3]]] },
+        { id: "Cas", vi: "Chòm sao Thiên Hậu", en: "Cassiopeia", ra: 15.0, dec: 60.0, lines: [[[2.3,59.1],[10.1,56.5],[14.2,60.7],[21.5,60.2],[28.6,63.7]]] },
+        { id: "Cyg", vi: "Chòm sao Thiên Nga", en: "Cygnus", ra: 306.0, dec: 42.0, lines: [[[310.4,45.3],[305.6,40.3],[292.7,28.0]], [[296.2,45.1],[305.6,40.3],[311.6,34.0]]] },
+        { id: "Lyr", vi: "Chòm sao Thiên Cầm", en: "Lyra", ra: 282.0, dec: 36.0, lines: [[[279.2,38.8],[281.1,37.6],[282.5,33.4],[284.7,32.7],[283.6,36.9],[281.1,37.6]]] },
+        { id: "Aql", vi: "Chòm sao Thiên Ưng", en: "Aquila", ra: 296.0, dec: 5.0, lines: [[[296.6,10.6],[297.7,8.9],[298.8,6.4]], [[297.7,8.9],[291.4,3.1],[286.4,13.9]]] },
+        { id: "Tau", vi: "Chòm sao Kim Ngưu", en: "Taurus", ra: 67.0, dec: 18.0, lines: [[[69.0,16.5],[65.0,15.6],[63.5,17.5],[67.2,19.2],[69.0,16.5]], [[69.0,16.5],[84.4,21.1]], [[67.2,19.2],[81.6,28.6]]] },
+        { id: "Gem", vi: "Chòm sao Song Tử", en: "Gemini", ra: 108.0, dec: 24.0, lines: [[[113.6,31.9],[106.0,27.0],[99.4,25.1]], [[116.3,28.0],[110.0,22.0],[99.4,16.4]]] },
+        { id: "Leo", vi: "Chòm sao Sư Tử", en: "Leo", ra: 158.0, dec: 16.0, lines: [[[152.1,12.0],[151.8,16.8],[155.0,19.8],[154.2,23.4],[148.2,26.0]], [[152.1,12.0],[168.5,15.4],[177.3,14.6],[168.5,20.5],[155.0,19.8]]] },
+        { id: "Vir", vi: "Chòm sao Xử Nữ", en: "Virgo", ra: 199.0, dec: -3.0, lines: [[[201.3,-11.2],[190.4,-1.4],[195.5,11.0]], [[190.4,-1.4],[177.7,1.8]]] },
+        { id: "Sco", vi: "Chòm sao Bọ Cạp", en: "Scorpius", ra: 251.0, dec: -31.0, lines: [[[240.1,-19.8],[241.4,-22.6],[247.4,-26.4],[252.5,-34.3],[258.0,-43.2],[263.4,-37.1],[265.6,-39.0]]] },
+        { id: "Sgr", vi: "Chòm sao Nhân Mã", en: "Sagittarius", ra: 282.0, dec: -28.0, lines: [[[275.2,-29.8],[277.0,-25.4],[283.8,-26.3],[285.7,-29.9],[275.2,-29.8]]] },
+        { id: "CMa", vi: "Chòm sao Đại Khuyển", en: "Canis Major", ra: 103.0, dec: -22.0, lines: [[[101.3,-16.7],[95.7,-18.0]], [[101.3,-16.7],[107.1,-26.4],[104.7,-29.0],[111.0,-29.3]]] },
+        { id: "Cru", vi: "Chòm sao Nam Thập Tự", en: "Crux", ra: 187.0, dec: -60.0, lines: [[[186.6,-63.1],[187.8,-57.1]], [[191.9,-59.7],[183.8,-58.7]]] },
+        { id: "Peg", vi: "Chòm sao Phi Mã", en: "Pegasus", ra: 345.0, dec: 20.0, lines: [[[346.2,15.2],[345.9,28.1],[2.1,29.1],[3.3,15.2],[346.2,15.2]]] },
+        { id: "Per", vi: "Chòm sao Anh Tiên", en: "Perseus", ra: 50.0, dec: 45.0, lines: [[[51.1,49.9],[47.0,40.9],[58.5,31.9]], [[51.1,49.9],[46.2,53.5]]] },
+        { id: "Ari", vi: "Chòm sao Bạch Dương", en: "Aries", ra: 32.0, dec: 21.0, lines: [[[31.8,23.5],[28.7,20.8],[27.9,19.3]]] },
+        { id: "Lib", vi: "Chòm sao Thiên Bình", en: "Libra", ra: 228.0, dec: -15.0, lines: [[[222.7,-16.0],[229.3,-9.4],[233.9,-14.8],[226.0,-25.3],[222.7,-16.0]]] },
+        { id: "Aqr", vi: "Chòm sao Bảo Bình", en: "Aquarius", ra: 336.0, dec: -8.0, lines: [[[331.4,-0.3],[322.9,-5.6],[335.4,-1.4],[342.4,-7.6]]] },
+        { id: "Psc", vi: "Chòm sao Song Ngư", en: "Pisces", ra: 12.0, dec: 12.0, lines: [[[30.5,2.8],[17.8,7.9],[10.0,15.0]], [[30.5,2.8],[15.7,21.5]]] },
+        { id: "Cnc", vi: "Chòm sao Cự Giải", en: "Cancer", ra: 130.0, dec: 20.0, lines: [[[130.8,21.5],[131.2,18.2],[124.1,9.2]], [[131.2,18.2],[134.6,11.9]]] },
+        { id: "Cap", vi: "Chòm sao Ma Kết", en: "Capricornus", ra: 315.0, dec: -18.0, lines: [[[304.5,-12.5],[312.0,-25.3],[326.8,-16.1],[304.5,-12.5]]] },
+        { id: "Boo", vi: "Chòm sao Mục Phu", en: "Bootes", ra: 218.0, dec: 28.0, lines: [[[213.9,19.2],[221.2,27.1],[225.5,40.4],[218.0,38.3],[213.9,19.2]]] },
+      ];
+
+      const QUICK_PICKS = [
+        { id: "M31", label: "🌌 Andromeda (M31)" },
+        { id: "M42", label: "🔥 Orion (M42)" },
+        { id: "M45", label: "✨ Pleiades (M45)" },
+        { id: "Saturn", label: "🪐 Saturn" },
+        { id: "Jupiter", label: "♃ Jupiter" },
+        { id: "M13", label: "✨ M13 Hercules" },
+      ];
+
+      const SEARCH_CATS = [
+        { id: "all", vi: "Tất cả", en: "All" },
+        { id: "tonight", vi: "✨ Đáng xem tối nay", en: "✨ Tonight's Best" },
+        { id: "galaxy", vi: "🌌 Thiên hà", en: "🌌 Galaxies" },
+        { id: "nebula", vi: "☁️ Tinh vân", en: "☁️ Nebulae" },
+        { id: "cluster", vi: "✨ Cụm sao", en: "✨ Clusters" },
+        { id: "constellation", vi: "✦ Chòm sao", en: "✦ Constellations" },
+        { id: "planet", vi: "🪐 Hành tinh", en: "🪐 Planets" },
+        { id: "star", vi: "★ Sao sáng", en: "★ Bright Stars" },
+      ];
+
+      /* =================================================================
+         4. APPLICATION STATE (DECLARED BEFORE ANY FUNCTION CALLS)
+         ================================================================= */
+      const state = {
+        lang: "vi",
+        activeTab: "sky",
+        profile: {
+          name: "Lê Ngọc Sơn",
+          dob: "1994-09-03",
+          hourChi: 6,
+          gender: "male",
+          lat: 10.8231,
+          lon: 106.6297,
+          locName: "HCM",
+        },
+        viewAz: 15,
+        viewAlt: 28,
+        velAz: 0,
+        velAlt: 0,
+        fov: 64,
+        compassOn: false,
+        cameraOn: false,
+        xrayMode: false,
+        showConstellations: true,
+        showLabels: true,
+        atmosphereOn: false,
+        timeOffsetMin: 0,
+        timelapseOn: false,
+        lastFrameTime: 0,
+        lockedTarget: null,
+        slewingTo: null,
+        searchQuery: "",
+        searchCat: "all",
+        tuviView: "grid",
+        tuviSelectedPalace: 2,
+        tuviChart: null,
+        solarSystem: null,
+        dailyVia: null,
+        projectedHits: [],
+        githubStars: [],
+        githubConstLines: [],
+        githubLoaded: false,
+      };
+
+      /* =================================================================
+         5. PURE HELPER FUNCTIONS
+         ================================================================= */
+      function t(key) {
+        const dict = I18N[state.lang] || I18N.vi;
+        return dict[key] !== undefined ? dict[key] : I18N.vi[key];
+      }
+
+      function objDisplayName(obj) {
+        if (!obj) return "";
+        return state.lang === "en" ? (obj.en || obj.vi || obj.id) : (obj.vi || obj.en || obj.id);
+      }
+
+      function palaceLabel(vnName) {
+        return state.lang === "en" ? (PALACE_EN[vnName] || vnName) : vnName;
+      }
+
+      function normalizeVi(str) {
+        return String(str || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/Đ/g, "D")
+          .toLowerCase()
+          .trim();
+      }
+
+      function mod360(x) { return ((x % 360) + 360) % 360; }
+
+      function shortAngleDiff(target, current) {
+        let d = mod360(target - current);
+        if (d > 180) d -= 360;
+        return d;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("opacity-0", "translate-y-3");
+        el.classList.add("opacity-100", "translate-y-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add("opacity-0", "translate-y-3");
+          el.classList.remove("opacity-100", "translate-y-0");
+        }, 2400);
+      }
+
+      /* =================================================================
+         6. ASTRONOMY ENGINE (JULIAN DATE, LST, KEPLER PLANETS, RA/DEC->ALT/AZ)
+         ================================================================= */
+      function toJulianDate(date) {
+        return date.getTime() / 86400000 + 2440587.5;
+      }
+
+      function getLST(jd, lonDeg) {
+        const d = jd - 2451545.0;
+        return mod360(280.46061837 + 360.98564736629 * d + lonDeg);
+      }
+
+      function raDecToAltAz(raDeg, decDeg, lstDeg, latDeg) {
+        const ha = (lstDeg - raDeg) * DEG;
+        const dec = decDeg * DEG;
+        const lat = latDeg * DEG;
+        const sinAlt = Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(ha);
+        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+        const cosAlt = Math.max(1e-6, Math.cos(alt));
+        const cosAz = (Math.sin(dec) - Math.sin(alt) * Math.sin(lat)) / (cosAlt * Math.cos(lat));
+        let az = Math.acos(Math.max(-1, Math.min(1, cosAz))) * RAD;
+        if (Math.sin(ha) > 0) az = 360 - az;
+        return { az: mod360(az), alt: alt * RAD };
+      }
+
+      function eclipticToRaDec(lonDeg, latDeg) {
+        const eps = 23.4393 * DEG;
+        const l = lonDeg * DEG;
+        const b = latDeg * DEG;
+        const sinDec = Math.sin(b) * Math.cos(eps) + Math.cos(b) * Math.sin(eps) * Math.sin(l);
+        const dec = Math.asin(Math.max(-1, Math.min(1, sinDec))) * RAD;
+        const y = Math.sin(l) * Math.cos(eps) - Math.tan(b) * Math.sin(eps);
+        const x = Math.cos(l);
+        const ra = mod360(Math.atan2(y, x) * RAD);
+        return { ra, dec };
+      }
+
+      function computeSolarSystem(date, latDeg, lonDeg) {
+        const jd = toJulianDate(date);
+        const d = jd - 2451545.0;
+        const lst = getLST(jd, lonDeg);
+
+        // Sun
+        const gSun = mod360(357.529 + 0.98560028 * d);
+        const qSun = mod360(280.459 + 0.98564736 * d);
+        const sunLon = mod360(qSun + 1.915 * Math.sin(gSun * DEG) + 0.020 * Math.sin(2 * gSun * DEG));
+        const sunEq = eclipticToRaDec(sunLon, 0);
+
+        // Moon
+        const lMoon = mod360(218.316 + 13.176396 * d);
+        const mMoon = mod360(134.963 + 13.064993 * d);
+        const fMoon = mod360(93.272 + 13.229350 * d);
+        const moonLon = mod360(lMoon + 6.289 * Math.sin(mMoon * DEG));
+        const moonLat = 5.128 * Math.sin(fMoon * DEG);
+        const moonEq = eclipticToRaDec(moonLon, moonLat);
+        const moonPhase = mod360(moonLon - sunLon) / 360;
+
+        // Simplified Keplerian Planets (geocentric ecliptic approximation)
+        const earthL = mod360(sunLon + 180);
+        const ex = Math.cos(earthL * DEG);
+        const ey = Math.sin(earthL * DEG);
+
+        const pElems = {
+          Mercury: { a: 0.387, l0: 252.25, n: 4.09233445 },
+          Venus:   { a: 0.723, l0: 181.98, n: 1.60213034 },
+          Mars:    { a: 1.524, l0: 355.43, n: 0.52403295 },
+          Jupiter: { a: 5.203, l0: 34.35,  n: 0.08309121 },
+          Saturn:  { a: 9.537, l0: 50.08,  n: 0.03345965 },
+        };
+
+        const bodies = {};
+        const makeBody = (key, lon, ra, dec) => {
+          const hor = raDecToAltAz(ra, dec, lst, latDeg);
+          const sign = ZODIAC_SIGNS[Math.floor(mod360(lon) / 30) % 12];
+          return Object.assign({}, PLANETS_META[key], {
+            id: key,
+            type: "planet",
+            lon: mod360(lon),
+            ra, dec,
+            az: hor.az,
+            alt: hor.alt,
+            sign,
+          });
+        };
+
+        bodies.Sun = makeBody("Sun", sunLon, sunEq.ra, sunEq.dec);
+        bodies.Moon = makeBody("Moon", moonLon, moonEq.ra, moonEq.dec);
+        bodies.Moon.phase = moonPhase;
+
+        Object.keys(pElems).forEach((k) => {
+          const el = pElems[k];
+          const L = mod360(el.l0 + el.n * d);
+          const px = el.a * Math.cos(L * DEG) - ex;
+          const py = el.a * Math.sin(L * DEG) - ey;
+          const geoLon = mod360(Math.atan2(py, px) * RAD);
+          const eq = eclipticToRaDec(geoLon, 0);
+          bodies[k] = makeBody(k, geoLon, eq.ra, eq.dec);
+        });
+
+        return { jd, lst, bodies };
+      }
+
+      function getSimDate() {
+        return new Date(Date.now() + state.timeOffsetMin * 60000);
+      }
+
+      function getObjHorizontal(obj, date) {
+        const jd = toJulianDate(date);
+        const lst = getLST(jd, state.profile.lon);
+        if (obj.type === "planet") {
+          const ss = computeSolarSystem(date, state.profile.lat, state.profile.lon);
+          const b = ss.bodies[obj.id];
+          if (b) return { az: b.az, alt: b.alt };
+        }
+        return raDecToAltAz(obj.ra, obj.dec, lst, state.profile.lat);
+      }
+
+      function getMasterCatalog() {
+        const list = [];
+        const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
+        Object.keys(ss.bodies).forEach((k) => {
+          const b = ss.bodies[k];
+          list.push(Object.assign({}, b, {
+            searchText: normalizeVi(`${b.id} ${b.vi} ${b.en} planet hanh tinh`),
+          }));
+        });
+        MASTER_DSOS.forEach((d) => {
+          list.push(Object.assign({}, d, {
+            searchText: normalizeVi(`${d.id} ${d.ngc || ""} ${d.vi} ${d.en} ${d.type}`),
+          }));
+        });
+        MASTER_CONSTELLATIONS.forEach((c) => {
+          list.push(Object.assign({}, c, {
+            type: "constellation",
+            mag: 2.0,
+            dist: "IAU Constellation",
+            desc: `${c.vi} (${c.en})`,
+            searchText: normalizeVi(`${c.id} ${c.vi} ${c.en} chom sao constellation`),
+          }));
+        });
+        MASTER_STARS.forEach((s) => {
+          list.push(Object.assign({}, s, {
+            type: "star",
+            searchText: normalizeVi(`${s.id} ${s.vi} ${s.en} star sao`),
+          }));
+        });
+        return list;
+      }
+
+      /* =================================================================
+         7. HỒ NGỌC ĐỨC VIETNAMESE LUNAR CALENDAR (UTC+7) & TỬ VI 12-PALACE
+         ================================================================= */
+      function jdFromDate(dd, mm, yy) {
+        const a = Math.floor((14 - mm) / 12);
+        const y = yy + 4800 - a;
+        const m = mm + 12 * a - 3;
+        let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+        if (jd < 2299161) {
+          jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+        }
+        return jd;
+      }
+
+      function getNewMoonDay(k, timeZone) {
+        const T = k / 1236.85;
+        const T2 = T * T;
+        const T3 = T2 * T;
+        const dr = Math.PI / 180;
+        let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+        Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+        const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+        const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+        const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+        let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+        C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
+        C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
+        C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
+        C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
+        C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+        C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+        const deltat = (T < -11) ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3) : (-0.000278 + 0.000265 * T + 0.000262 * T2);
+        return Math.floor(Jd1 + C1 - deltat + 0.5 + timeZone / 24);
+      }
+
+      function getSunLongitude(jdn, timeZone) {
+        const T = (jdn - 2451545.5 - timeZone / 24) / 36525;
+        const T2 = T * T;
+        const dr = Math.PI / 180;
+        const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+        const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+        let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+        DL += (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+        let L = (L0 + DL) * dr;
+        L = L - Math.PI * 2 * Math.floor(L / (Math.PI * 2));
+        return Math.floor(L / Math.PI * 6);
+      }
+
+      function getLunarMonth11(yy, timeZone) {
+        const off = jdFromDate(31, 12, yy) - 2415021;
+        const k = Math.floor(off / 29.530588853);
+        let nm = getNewMoonDay(k, timeZone);
+        if (getSunLongitude(nm, timeZone) >= 9) nm = getNewMoonDay(k - 1, timeZone);
+        return nm;
+      }
+
+      function getLeapMonthOffset(a11, timeZone) {
+        const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+        let last = 0;
+        let i = 1;
+        let arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
+        do {
+          last = arc;
+          i++;
+          arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
+        } while (arc !== last && i < 14);
+        return i - 1;
+      }
+
+      function convertSolar2Lunar(dd, mm, yy, timeZone) {
+        const dayNumber = jdFromDate(dd, mm, yy);
+        const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
+        let monthStart = getNewMoonDay(k + 1, timeZone);
+        if (monthStart > dayNumber) monthStart = getNewMoonDay(k, timeZone);
+        let a11 = getLunarMonth11(yy, timeZone);
+        let b11 = a11;
+        let lunarYear;
+        if (a11 >= monthStart) {
+          lunarYear = yy;
+          a11 = getLunarMonth11(yy - 1, timeZone);
+        } else {
+          lunarYear = yy + 1;
+          b11 = getLunarMonth11(yy + 1, timeZone);
+        }
+        const lunarDay = dayNumber - monthStart + 1;
+        const diff = Math.floor((monthStart - a11) / 29);
+        let lunarLeap = 0;
+        let lunarMonth = diff + 11;
+        if (b11 - a11 > 365) {
+          const leapMonthDiff = getLeapMonthOffset(a11, timeZone);
+          if (diff >= leapMonthDiff) {
+            lunarMonth = diff + 10;
+            if (diff === leapMonthDiff) lunarLeap = 1;
+          }
+        }
+        if (lunarMonth > 12) lunarMonth -= 12;
+        if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+        return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
+      }
+
+      function computeTuViChart(profile) {
+        const parts = (profile.dob || "1994-09-03").split("-").map(Number);
+        const yy = parts[0] || 1994;
+        const mm = parts[1] || 9;
+        const dd = parts[2] || 3;
+        const hourChi = Math.max(0, Math.min(11, Number(profile.hourChi) || 0));
+        const lunar = convertSolar2Lunar(dd, mm, yy, 7);
+
+        const yearCanIdx = (lunar.year + 6) % 10;
+        const yearChiIdx = (lunar.year + 8) % 12;
+        const menhIdx = (2 + (lunar.month - 1) - hourChi + 24) % 12;
+        const thanIdx = (2 + (lunar.month - 1) + hourChi) % 12;
+
+        // Cục (2=Thủy, 3=Mộc, 4=Kim, 5=Thổ, 6=Hỏa)
+        const canGroup = (yearCanIdx % 5) + 1;
+        const chiGroup = Math.floor(((menhIdx - 2 + 12) % 12) / 2) % 3;
+        const cucVal = [2, 6, 5, 3, 4][(canGroup + chiGroup) % 5];
+        const cucNames = { 2: "Thủy Nhị Cục", 3: "Mộc Tam Cục", 4: "Kim Tứ Cục", 5: "Thổ Ngũ Cục", 6: "Hỏa Lục Cục" };
+        const cucName = cucNames[cucVal] || "Hỏa Lục Cục";
+
+        const isYangYear = yearCanIdx % 2 === 0;
+        const isMale = profile.gender !== "female";
+        const dir = (isYangYear === isMale) ? 1 : -1;
+
+        const PALACE_NAMES = ["MỆNH", "PHỤ MẪU", "PHÚC ĐỨC", "ĐIỀN TRẠCH", "QUAN LỘC", "NÔ BỘC", "THIÊN DI", "TẬT ÁCH", "TÀI BẠCH", "TỬ TỨC", "PHU THÊ", "HUYNH ĐỆ"];
+        const TRANG_SINH = ["Tràng Sinh", "Mộc Dục", "Quan Đới", "Lâm Quan", "Đế Vượng", "Suy", "Bệnh", "Tử", "Mộ", "Tuyệt", "Thai", "Dưỡng"];
+        const tsStart = { 2: 8, 3: 11, 4: 5, 5: 8, 6: 2 }[cucVal] || 2;
+
+        const palaces = [];
+        for (let i = 0; i < 12; i++) {
+          const offsetFromMenh = (i - menhIdx + 12) % 12;
+          const dvStep = dir === 1 ? offsetFromMenh : (12 - offsetFromMenh) % 12;
+          const tsStep = dir === 1 ? (i - tsStart + 12) % 12 : (tsStart - i + 12) % 12;
+          palaces.push({
+            idx: i,
+            chi: CHI[i],
+            name: PALACE_NAMES[offsetFromMenh],
+            isMenh: i === menhIdx,
+            isThan: i === thanIdx,
+            daiVan: cucVal + dvStep * 10,
+            trangSinh: TRANG_SINH[tsStep],
+            chinhTinh: [],
+            phuTinh: [],
+          });
+        }
+
+        // An Tử Vi & 14 Chính Tinh
+        const q = Math.ceil(lunar.day / cucVal);
+        const rem = q * cucVal - lunar.day;
+        let tuViIdx = (2 + q - 1) % 12;
+        if (rem > 0) tuViIdx = (rem % 2 === 1) ? (tuViIdx - rem + 12) % 12 : (tuViIdx + rem) % 12;
+        const thienPhuIdx = (16 - tuViIdx) % 12;
+
+        const addMain = (idx, s) => palaces[(idx + 120) % 12].chinhTinh.push(s);
+        const addSub = (idx, s) => palaces[(idx + 120) % 12].phuTinh.push(s);
+
+        addMain(tuViIdx, "Tử Vi");
+        addMain(tuViIdx - 1, "Thiên Cơ");
+        addMain(tuViIdx - 3, "Thái Dương");
+        addMain(tuViIdx - 4, "Vũ Khúc");
+        addMain(tuViIdx - 5, "Thiên Đồng");
+        addMain(tuViIdx - 8, "Liêm Trinh");
+
+        addMain(thienPhuIdx, "Thiên Phủ");
+        addMain(thienPhuIdx + 1, "Thái Âm");
+        addMain(thienPhuIdx + 2, "Tham Lang");
+        addMain(thienPhuIdx + 3, "Cự Môn");
+        addMain(thienPhuIdx + 4, "Thiên Tướng");
+        addMain(thienPhuIdx + 5, "Thiên Lương");
+        addMain(thienPhuIdx + 6, "Thất Sát");
+        addMain(thienPhuIdx + 10, "Phá Quân");
+
+        // Key Phụ Tinh
+        const locTonPos = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0][yearCanIdx];
+        addSub(locTonPos, "Lộc Tồn");
+        addSub(locTonPos + 1, "Kình Dương");
+        addSub(locTonPos - 1, "Đà La");
+        addSub(4 + (lunar.month - 1), "Tả Phù");
+        addSub(10 - (lunar.month - 1), "Hữu Bật");
+        addSub(10 - hourChi, "Văn Xương");
+        addSub(4 + hourChi, "Văn Khúc");
+        addSub(11 - hourChi, "Địa Không");
+        addSub(11 + hourChi, "Địa Kiếp");
+        addSub([8, 5, 2, 11][yearChiIdx % 4], "Thiên Mã");
+        addSub([9, 6, 3, 0][yearChiIdx % 4], "Đào Hoa");
+        addSub((3 - yearChiIdx + 12) % 12, "Hồng Loan");
+
+        const ageNow = new Date().getFullYear() - lunar.year + 1;
+        let activeDV = palaces[menhIdx];
+        palaces.forEach((p) => {
+          if (ageNow >= p.daiVan && ageNow < p.daiVan + 10) activeDV = p;
+        });
+
+        return {
+          lunar,
+          yearCanChi: `${CAN[yearCanIdx]} ${CHI[yearChiIdx]}`,
+          cucName,
+          menhIdx,
+          thanIdx,
+          ageNow,
+          activeDV,
+          palaces,
+        };
+      }
+
+      /* =================================================================
+         8. MERGED DAILY VIBE ENGINE (WESTERN TRANSITS + TỬ VI + NUMEROLOGY)
+         ================================================================= */
+      function computeMergedVia() {
+        const now = new Date();
+        const isEn = state.lang === "en";
+        const parts = (state.profile.dob || "1994-09-03").split("-").map(Number);
+        const y = parts[0] || 1994;
+        const m = parts[1] || 9;
+        const d = parts[2] || 3;
+        const natalDate = new Date(y, m - 1, d, (Number(state.profile.hourChi) || 6) * 2, 0, 0);
+        const natalSS = computeSolarSystem(natalDate, state.profile.lat, state.profile.lon);
+        const liveSS = computeSolarSystem(now, state.profile.lat, state.profile.lon);
+        state.solarSystem = liveSS;
+
+        const aspects = [
+          { name: "Trùng tụ 0°", en: "Conjunction 0°", ang: 0, orb: 8, pts: 12, tone: "gold" },
+          { name: "Lục hợp 60°", en: "Sextile 60°", ang: 60, orb: 6, pts: 10, tone: "jade" },
+          { name: "Vuông góc 90°", en: "Square 90°", ang: 90, orb: 7, pts: -11, tone: "vermilion" },
+          { name: "Tam hợp 120°", en: "Trine 120°", ang: 120, orb: 7, pts: 14, tone: "jade" },
+          { name: "Đối xung 180°", en: "Opposition 180°", ang: 180, orb: 8, pts: -9, tone: "vermilion" },
+        ];
+        const hits = [];
+        ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"].forEach((tk) => {
+          ["Sun", "Moon", "Venus", "Mars"].forEach((nk) => {
+            const diff = Math.abs(shortAngleDiff(liveSS.bodies[tk].lon, natalSS.bodies[nk].lon));
+            aspects.forEach((a) => {
+              const orb = Math.abs(diff - a.ang);
+              if (orb <= a.orb) hits.push({ tk, nk, aspect: a, orb });
+            });
+          });
+        });
+        hits.sort((a, b) => a.orb - b.orb);
+
+        let score = 70;
+        hits.slice(0, 5).forEach((h) => { score += Math.round(h.aspect.pts * (1 - h.orb / h.aspect.orb)); });
+        score = Math.max(24, Math.min(97, score));
+
+        const top = hits[0] || { tk: "Jupiter", nk: "Sun", aspect: { name: "Tam hợp 120°", en: "Trine 120°", tone: "jade" }, orb: 1.8 };
+        const focusPlanet = liveSS.bodies[top.tk];
+        const tv = state.tuviChart || computeTuViChart(state.profile);
+
+        const jdDay = Math.floor(toJulianDate(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)) + 0.5);
+        const dayCan = CAN[(jdDay + 9) % 10];
+        const dayChi = CHI[(jdDay + 1) % 12];
+        const dayHanh = NGU_HANH_CAN[(jdDay + 9) % 10];
+
+        const red = (n) => {
+          let v = n;
+          while (v > 9 && v !== 11 && v !== 22) v = String(v).split("").reduce((a, b) => a + Number(b), 0);
+          return v;
+        };
+        const lifePath = red(y + m + d);
+        const personalDay = red(d + m + now.getDate() + (now.getMonth() + 1) + now.getFullYear());
+
+        const seed = now.getDate() + now.getMonth() * 31 + Math.floor(focusPlanet.lon);
+        const color = LUCKY_COLORS[seed % LUCKY_COLORS.length];
+        const gh = 8 + (seed % 10);
+        const goldenHour = `${String(gh).padStart(2, "0")}:00 – ${String(gh + 2).padStart(2, "0")}:00`;
+
+        state.dailyVia = { score, top, focusKey: top.tk, color, goldenHour, dayCan, dayChi, dayHanh, lifePath, personalDay, hits };
+
+        setTxt("via-score", String(score));
+        if (score >= 78) {
+          setTxt("via-badge", t("tierHigh"));
+          setCls("via-badge", "px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-jade/15 text-jade border border-jade/40");
+        } else if (score >= 55) {
+          setTxt("via-badge", t("tierMid"));
+          setCls("via-badge", "px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-gold/15 text-gold border border-gold/40");
+        } else {
+          setTxt("via-badge", t("tierLow"));
+          setCls("via-badge", "px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-vermilion/15 text-vermilion border border-vermilion/40");
+        }
+
+        setTxt("via-date-str", now.toLocaleDateString(isEn ? "en-US" : "vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }));
+        const aspName = isEn ? top.aspect.en : top.aspect.name;
+        const fpName = objDisplayName(focusPlanet);
+        const npName = isEn ? PLANETS_META[top.nk].en : PLANETS_META[top.nk].vi;
+        setTxt("via-headline", isEn ? `${fpName} ${aspName} Natal ${npName}` : `${fpName} chiếu ${npName} (${aspName})`);
+
+        setTxt("via-reading", isEn
+          ? `Day ${dayCan} ${dayChi} (${dayHanh} Element) meets ${state.profile.name}'s ${tv.activeDV.daiVan}y Major Decade in ${palaceLabel(tv.activeDV.name)}. ${fpName} transiting ${focusPlanet.sign.en} creates ${score >= 75 ? "high-leverage clarity—stop overthinking and lock in your key move" : score >= 55 ? "steady traction—finish open loops before starting anything new" : "subtle friction—keep reactions short and protect your calendar"}.`
+          : `Hôm nay ngày ${dayCan} ${dayChi} (Hành ${dayHanh}), kết hợp Đại Vận ${tv.activeDV.daiVan}t tại cung ${tv.activeDV.name} (${tv.activeDV.chi}) của ${state.profile.name}. ${fpName} đang đi qua ${focusPlanet.sign.name} tạo nhịp năng lượng ${score >= 75 ? "cực thuận lợi để chủ động chốt việc và mở rộng kết nối" : score >= 55 ? "ổn định, thích hợp xử lý dứt điểm việc cũ và giữ bình tĩnh" : "hơi căng thẳng nhẹ, nên đi chậm lại và tránh tranh luận không cần thiết"}.`
+        );
+
+        setTxt("via-do", isEn
+          ? (score >= 75 ? "Ship one high-impact decision or pitch during your Golden Hour." : "Close out one nagging task before sunset—momentum follows clarity.")
+          : (score >= 75 ? "Chốt gọn 1 mục tiêu quan trọng hoặc hẹn gặp đối tác trong khung giờ vàng." : "Rà soát kỹ kế hoạch, ưu tiên làm xong 1 đầu việc cốt lõi trước chiều.")
+        );
+        setTxt("via-dont", isEn
+          ? (score >= 75 ? "Don't hesitate when the green light is already right in front of you." : "Avoid impulse spending or reactive texts when energy dips.")
+          : (score >= 75 ? "Đừng chần chừ quá lâu khi cơ hội đã rõ ràng trước mắt." : "Né tranh cãi cảm tính và không quyết định tài chính lớn lúc đang mệt.")
+        );
+
+        const sw = $("via-swatch");
+        if (sw) sw.style.backgroundColor = color.hex;
+        setTxt("via-color-name", isEn ? color.en : color.name);
+        setTxt("via-color-tip", isEn ? color.enTip : color.tip);
+        setTxt("via-golden-hour", goldenHour);
+        setTxt("via-golden-note", isEn
+          ? (gh < 12 ? "Sharp morning focus—best window for departures." : "Afternoon peak—high synergy for meetings.")
+          : (gh < 12 ? "Sáng đầu óc minh mẫn, hợp xuất hành." : "Chiều năng lượng lên cao, dễ gặp quý nhân.")
+        );
+
+        setTxt("via-canchi", `${dayCan} ${dayChi}`);
+        setTxt("via-nguhanh", isEn ? `${dayHanh} Element` : `Hành ${dayHanh}`);
+        setTxt("via-daivan", `${tv.activeDV.daiVan}${isEn ? "y" : "t"} • ${palaceLabel(tv.activeDV.name)}`);
+        setTxt("via-cuc", tv.cucName);
+        setTxt("via-lifepath", isEn ? `Life Path ${lifePath}` : `Chủ đạo ${lifePath}`);
+        setTxt("via-pday", isEn ? `Day ${personalDay}` : `Ngày ${personalDay}`);
+
+        const tItems = (hits.length ? hits.slice(0, 5) : [top]).map((h) => `
+          <div class="flex items-center justify-between p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)] text-xs">
+            <span class="text-ivory">${PLANETS_META[h.tk].symbol} ${isEn ? PLANETS_META[h.tk].en : PLANETS_META[h.tk].vi} → ${isEn ? PLANETS_META[h.nk].en : PLANETS_META[h.nk].vi}</span>
+            <span class="font-mono text-[11px] text-${h.aspect.tone}">${isEn ? h.aspect.en : h.aspect.name} (±${h.orb.toFixed(1)}°)</span>
+          </div>
+        `).join("");
+        setHtml("via-transits-list", tItems);
+      }
+
+      /* =================================================================
+         9. TỬ VI UI RENDERER (4x4 GRID + 1-HAND CARD VIEW)
+         ================================================================= */
+      function renderTuViUI() {
+        const tv = state.tuviChart;
+        if (!tv) return;
+        const isEn = state.lang === "en";
+        setTxt("tuvi-sub-info", `${state.profile.name} • ${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi} • ${tv.cucName}`);
+
+        const sel = state.tuviSelectedPalace;
+        const tamHop = [(sel + 4) % 12, (sel + 8) % 12];
+        const xungChieu = (sel + 6) % 12;
+
+        // 4x4 grid layout positions for Earthly Branches (Tỵ=5 top-left -> Thìn=4)
+        const gridMap = [
+          [5, 6, 7, 8],
+          [4, -1, -1, 9],
+          [3, -1, -1, 10],
+          [2, 1, 0, 11],
+        ];
+
+        const gridEl = $("tuvi-grid-container");
+        if (gridEl) {
+          let html = "";
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              const idx = gridMap[r][c];
+              if (idx === -1) {
+                if (r === 1 && c === 1) {
+                  html += `
+                    <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2.5 flex flex-col justify-center items-center text-center space-y-1">
+                      <p class="text-[10px] font-mono text-gold uppercase tracking-widest">SKYWARD • TỬ VI</p>
+                      <p class="text-xs font-bold text-ivory">${state.profile.name}</p>
+                      <p class="text-[10px] font-mono text-muted">${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi}</p>
+                      <p class="text-[10px] font-mono text-jade">${tv.cucName}</p>
+                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${isEn ? "Hour" : "Giờ"} ${CHI[state.profile.hourChi]}</p>
+                    </div>
+                  `;
+                }
+                continue;
+              }
+              const p = tv.palaces[idx];
+              const cls = idx === sel ? "is-selected" : (tamHop.includes(idx) ? "is-tamhop" : (idx === xungChieu ? "is-xungchieu" : ""));
+              html += `
+                <button type="button" data-palace="${idx}" class="palace-cell ${cls}">
+                  <div class="flex items-center justify-between w-full gap-0.5">
+                    <span class="text-[9px] font-mono text-muted">${p.chi}</span>
+                    <span class="text-[9px] font-mono text-gold">${p.daiVan}</span>
+                  </div>
+                  <div class="my-0.5">
+                    <p class="text-[9px] font-bold text-ivory leading-tight truncate">${p.name}${p.isThan ? "•T" : ""}</p>
+                    <p class="text-[9px] text-gold/90 leading-tight truncate">${p.chinhTinh.join(", ") || "Vô Chính Diệu"}</p>
+                  </div>
+                  <p class="text-[8px] font-mono text-muted truncate">${p.trangSinh}</p>
+                </button>
+              `;
+            }
+          }
+          gridEl.innerHTML = html;
+          gridEl.querySelectorAll("[data-palace]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.tuviSelectedPalace = Number(btn.dataset.palace);
+              renderTuViUI();
+            });
+          });
+        }
+
+        const listEl = $("tuvi-list-container");
+        if (listEl) {
+          listEl.innerHTML = tv.palaces.map((p) => {
+            const active = p.idx === sel;
+            return `
+              <button type="button" data-palace-card="${p.idx}" class="w-full p-3 rounded-xl text-left border transition ${active ? "bg-gold/12 border-gold" : "bg-surface border-[rgba(242,239,233,0.1)]"}">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-ivory">${palaceLabel(p.name)} (${p.chi})${p.isThan ? " • THÂN" : ""}</span>
+                  <span class="text-[10px] font-mono text-gold">${isEn ? "Decade" : "Đại vận"} ${p.daiVan}</span>
+                </div>
+                <p class="text-[11px] text-gold mt-1">${p.chinhTinh.join(" • ") || (isEn ? "Empty Major Star" : "Vô Chính Diệu")}</p>
+                <p class="text-[10px] font-mono text-muted mt-0.5">${p.phuTinh.join(", ")}</p>
+              </button>
+            `;
+          }).join("");
+          listEl.querySelectorAll("[data-palace-card]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.tuviSelectedPalace = Number(btn.dataset.palaceCard);
+              renderTuViUI();
+            });
+          });
+        }
+
+        const sp = tv.palaces[sel];
+        setTxt("ti-chi", isEn
+          ? `BRANCH ${sp.chi.toUpperCase()} • MAJOR DECADE ${sp.daiVan}–${sp.daiVan + 9}Y`
+          : `CUNG ${sp.chi.toUpperCase()} • ĐẠI VẬN ${sp.daiVan} – ${sp.daiVan + 9} TUỔI`
+        );
+        setTxt("ti-name", `${palaceLabel(sp.name)}${sp.isThan ? (isEn ? " (BODY PALACE)" : " (ĐỒNG CUNG THÂN)") : ""}`);
+        setTxt("ti-trangsinh", sp.trangSinh);
+
+        const starsHtml = [
+          ...sp.chinhTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-gold/20 border border-gold/50 text-gold text-[11px] font-bold">★ ${s}</span>`),
+          ...sp.phuTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-obsidian border border-[rgba(242,239,233,0.12)] text-ivory/85 text-[11px] font-mono">${s}</span>`),
+        ].join("");
+        setHtml("ti-stars", starsHtml || `<span class="text-xs text-muted">${isEn ? `Empty Major Star Palace — borrows from Opposite (${tv.palaces[xungChieu].chi}).` : `Cung Vô Chính Diệu — mượn chính tinh cung Xung Chiếu (${tv.palaces[xungChieu].chi}).`}</span>`);
+        setTxt("ti-note", isEn
+          ? `Trine (Tam Hợp) from ${palaceLabel(tv.palaces[tamHop[0]].name)} (${tv.palaces[tamHop[0]].chi}) & ${palaceLabel(tv.palaces[tamHop[1]].name)} (${tv.palaces[tamHop[1]].chi}); Opposite (Xung Chiếu) from ${palaceLabel(tv.palaces[xungChieu].name)} (${tv.palaces[xungChieu].chi}).`
+          : `Tam Hợp chiếu từ cung ${tv.palaces[tamHop[0]].name} (${tv.palaces[tamHop[0]].chi}) và ${tv.palaces[tamHop[1]].name} (${tv.palaces[tamHop[1]].chi}); Xung Chiếu trực diện từ ${tv.palaces[xungChieu].name} (${tv.palaces[xungChieu].chi}).`
+        );
+      }
+
+      /* =================================================================
+         10. UNIVERSAL SEARCH & TARGET LOCKING
+         ================================================================= */
+      function typeMeta(tp) {
+        const isEn = state.lang === "en";
+        switch (tp) {
+          case "galaxy": return { icon: "🌌", label: isEn ? "GALAXY" : "THIÊN HÀ", cls: "text-gold bg-gold/15" };
+          case "nebula": return { icon: "☁️", label: isEn ? "NEBULA" : "TINH VÂN", cls: "text-vermilion bg-vermilion/15" };
+          case "cluster": return { icon: "✨", label: isEn ? "CLUSTER" : "CỤM SAO", cls: "text-jade bg-jade/15" };
+          case "constellation": return { icon: "✦", label: isEn ? "CONSTELLATION" : "CHÒM SAO", cls: "text-gold bg-gold/15" };
+          case "planet": return { icon: "🪐", label: isEn ? "PLANET" : "HÀNH TINH", cls: "text-ivory bg-elevated" };
+          default: return { icon: "★", label: isEn ? "BRIGHT STAR" : "SAO SÁNG", cls: "text-ivory bg-elevated" };
+        }
+      }
+
+      function renderSearchChips() {
+        const qBox = $("search-quick-chips");
+        if (qBox) {
+          qBox.innerHTML = QUICK_PICKS.map((q) => `
+            <button type="button" data-quick-id="${q.id}"
+              class="shrink-0 px-2.5 py-1 rounded-full bg-gold/12 border border-gold/40 text-[11px] font-medium text-gold hover:bg-gold/25 transition">
+              ${q.label}
+            </button>
+          `).join("");
+          qBox.querySelectorAll("button").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const found = getMasterCatalog().find((x) => x.id === btn.dataset.quickId);
+              if (found) lockOntoObject(found);
+            });
+          });
+        }
+
+        const cBox = $("search-cat-chips");
+        if (cBox) {
+          cBox.innerHTML = SEARCH_CATS.map((c) => {
+            const active = state.searchCat === c.id;
+            return `
+              <button type="button" data-cat-id="${c.id}"
+                class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono transition ${active ? "bg-ivory text-obsidian font-bold" : "bg-surface text-muted border border-[rgba(242,239,233,0.12)]"}">
+                ${state.lang === "en" ? c.en : c.vi}
+              </button>
+            `;
+          }).join("");
+          cBox.querySelectorAll("button").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.searchCat = btn.dataset.catId;
+              renderSearchChips();
+              renderSearchResults();
+            });
+          });
+        }
+      }
+
+      function renderSearchResults() {
+        const qNorm = normalizeVi(state.searchQuery);
+        const catalog = getMasterCatalog();
+        const now = getSimDate();
+        let filtered;
+
+        if (qNorm.length > 0) {
+          setTxt("search-scope-note", t("searchScopeAll"));
+          const tokens = qNorm.split(/\s+/).filter(Boolean);
+          filtered = catalog
+            .filter((item) => tokens.every((tk) => item.searchText.includes(tk)))
+            .map((item) => {
+              const idN = normalizeVi(item.id);
+              const enN = normalizeVi(item.en);
+              const viN = normalizeVi(item.vi);
+              let rank = 10;
+              if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
+              else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
+              else if (enN.includes(qNorm) || viN.includes(qNorm)) rank = 2;
+              if (item.id === "M31" && qNorm.includes("androm")) rank = -1;
+              return { item, rank };
+            })
+            .sort((a, b) => a.rank - b.rank || (a.item.mag != null ? a.item.mag : 9) - (b.item.mag != null ? b.item.mag : 9))
+            .map((x) => x.item);
+        } else {
+          const activeCatObj = SEARCH_CATS.find((c) => c.id === state.searchCat);
+          setTxt("search-scope-note", state.searchCat === "all" ? t("searchAllCat") : (state.lang === "en" ? (activeCatObj ? activeCatObj.en : "") : (activeCatObj ? activeCatObj.vi : "")));
+          if (state.searchCat === "tonight") {
+            filtered = catalog
+              .map((item) => ({ item, alt: getObjHorizontal(item, now).alt }))
+              .filter((x) => x.alt > 8)
+              .sort((a, b) => (b.alt * 0.4 - (b.item.mag != null ? b.item.mag : 6) * 5) - (a.alt * 0.4 - (a.item.mag != null ? a.item.mag : 6) * 5))
+              .map((x) => x.item);
+          } else {
+            filtered = state.searchCat === "all" ? catalog : catalog.filter((item) => item.type === state.searchCat);
+          }
+        }
+
+        setTxt("search-count-label", state.lang === "en" ? `Found ${filtered.length} celestial objects` : `Tìm thấy ${filtered.length} thiên thể`);
+
+        const listEl = $("search-results-list");
+        if (!listEl) return;
+        if (!filtered.length) {
+          listEl.innerHTML = `
+            <div class="p-6 text-center text-xs text-muted space-y-2">
+              <p>${state.lang === "en" ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${state.searchQuery}</span>".</p>
+              <p>${state.lang === "en" ? "Try:" : "Thử gõ:"} <span class="text-gold font-mono">Andromeda</span>, <span class="text-gold font-mono">M31</span>, <span class="text-gold font-mono">M42</span>, <span class="text-gold font-mono">Saturn</span>.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.slice(0, 60).map((item) => {
+          const hor = getObjHorizontal(item, now);
+          const tm = typeMeta(item.type);
+          const isUp = hor.alt >= 0;
+          const visBadge = isUp
+            ? `<span class="text-[10px] font-mono text-jade">${t("visUp")}</span>`
+            : `<span class="text-[10px] font-mono text-gold">${t("visDown")}</span>`;
+          const primaryName = state.lang === "en" ? item.en : item.vi;
+          const secondaryName = state.lang === "en" ? item.vi : item.en;
+          return `
+            <button type="button" data-pick-id="${item.id}" data-pick-type="${item.type}"
+              class="w-full p-3 rounded-xl bg-surface border border-[rgba(242,239,233,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.1)] flex items-center justify-center text-base shrink-0">
+                  ${tm.icon}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold ${tm.cls}">${tm.label}</span>
+                    <span class="text-[10px] font-mono text-muted">${item.id}${item.ngc ? " / " + item.ngc : ""}</span>
+                  </div>
+                  <p class="text-xs font-bold text-ivory truncate mt-0.5">${primaryName}</p>
+                  <p class="text-[11px] text-muted truncate">${secondaryName}</p>
+                  <div class="mt-0.5">${visBadge}</div>
+                </div>
+              </div>
+              <div class="shrink-0 text-right font-mono">
+                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°</p>
+                <p class="text-[10px] text-muted">AZ ${Math.round(hor.az)}°</p>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll("[data-pick-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const picked = catalog.find((x) => x.id === btn.dataset.pickId && x.type === btn.dataset.pickType);
+            if (picked) lockOntoObject(picked);
+          });
+        });
+      }
+
+      function lockOntoObject(obj) {
+        if (!obj) return;
+        state.lockedTarget = obj;
+        const drawer = $("search-drawer");
+        if (drawer) drawer.classList.add("hidden");
+        const det = $("detail-sheet");
+        if (det) det.classList.add("hidden");
+        const thud = $("target-hud");
+        if (thud) thud.classList.remove("hidden");
+
+        const hor = getObjHorizontal(obj, getSimDate());
+        if (hor.alt < 0 && !state.xrayMode) {
+          state.xrayMode = true;
+          syncSkyToggleButtons();
+        }
+        if (!state.compassOn) {
+          state.slewingTo = { az: hor.az, alt: hor.alt, fov: obj.type === "galaxy" || obj.type === "nebula" ? 36 : 52 };
+        }
+        updateTargetHudContent();
+      }
+
+      function jumpToBestViewingHour(obj) {
+        if (!obj) return;
+        let bestOffset = 0;
+        let bestAlt = -90;
+        for (let m = -720; m <= 720; m += 20) {
+          const d = new Date(Date.now() + m * 60000);
+          const hor = getObjHorizontal(obj, d);
+          if (hor.alt > bestAlt) {
+            bestAlt = hor.alt;
+            bestOffset = m;
+          }
+        }
+        state.timeOffsetMin = bestOffset;
+        const slider = $("tm-slider");
+        if (slider) slider.value = String(bestOffset);
+        const hor = getObjHorizontal(obj, getSimDate());
+        if (!state.compassOn) state.slewingTo = { az: hor.az, alt: hor.alt, fov: 38 };
+        updateTargetHudContent();
+      }
+
+      function openDetailSheet(obj) {
+        if (!obj) return;
+        const hor = getObjHorizontal(obj, getSimDate());
+        const tm = typeMeta(obj.type);
+        setTxt("det-badge", tm.label);
+        setTxt("det-title", `${obj.id} — ${objDisplayName(obj)}`);
+        setTxt("det-sub", state.lang === "en" ? (obj.vi || "") : (obj.en || ""));
+        setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "--");
+        setTxt("det-az", `${Math.round(hor.az)}°`);
+        setTxt("det-alt", `${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
+        setTxt("det-dist", obj.dist || "--");
+        setTxt("det-radec", `${(obj.ra / 15).toFixed(2)}h / ${obj.dec >= 0 ? "+" : ""}${obj.dec.toFixed(1)}°`);
+        setTxt("det-desc", obj.desc || "");
+        const det = $("detail-sheet");
+        if (det) {
+          det.dataset.objId = obj.id;
+          det.dataset.objType = obj.type;
+          det.classList.remove("hidden");
+        }
+      }
+
+      function updateTargetHudContent() {
+        const obj = state.lockedTarget;
+        if (!obj) return;
+        const hor = getObjHorizontal(obj, getSimDate());
+        const tm = typeMeta(obj.type);
+        setTxt("thud-badge", tm.label);
+        setTxt("thud-meta", `${obj.mag != null ? "mag " + obj.mag.toFixed(1) + " • " : ""}${obj.dist || ""}`);
+        setTxt("thud-title", `${obj.id} — ${objDisplayName(obj)}`);
+        setTxt("thud-coords", `AZ ${Math.round(hor.az)}° • ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
+
+        const dAz = shortAngleDiff(hor.az, state.viewAz);
+        const dAlt = hor.alt - state.viewAlt;
+        const gEl = $("thud-guidance");
+        if (gEl) {
+          if (Math.hypot(dAz, dAlt) < 4.5) {
+            gEl.textContent = t("targetLocked");
+            gEl.className = "text-xs font-mono font-semibold text-jade";
+          } else {
+            const lr = dAz > 0 ? `${t("turnRight")} ${Math.round(Math.abs(dAz))}°` : `${t("turnLeft")} ${Math.round(Math.abs(dAz))}°`;
+            const ud = dAlt > 0 ? `${t("tiltUp")} ${Math.round(Math.abs(dAlt))}°` : `${t("tiltDown")} ${Math.round(Math.abs(dAlt))}°`;
+            gEl.textContent = `${lr} • ${ud}`;
+            gEl.className = "text-xs font-mono font-semibold text-gold";
+          }
+        }
+      }
+
+      /* =================================================================
+         11. 60 FPS CANVAS 2D OPTICAL PLANETARIUM RENDERER
+         ================================================================= */
+      const canvas = $("sky-canvas");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+      let cw = 0;
+      let ch = 0;
+
+      function resizeCanvas() {
+        if (!canvas) return;
+        const stage = $("sky-stage");
+        if (!stage) return;
+        const rect = stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(1, Math.floor(rect.width));
+        ch = Math.max(1, Math.floor(rect.height));
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function projectAltAz(az, alt) {
+        if (cw <= 0 || ch <= 0) return null;
+        const az0 = state.viewAz * DEG;
+        const alt0 = state.viewAlt * DEG;
+        const a = az * DEG;
+        const h = alt * DEG;
+
+        const cosC = Math.sin(alt0) * Math.sin(h) + Math.cos(alt0) * Math.cos(h) * Math.cos(a - az0);
+        if (cosC <= 0.08) return null;
+
+        const scale = (Math.min(cw, ch) * 0.5) / Math.tan((state.fov * 0.5) * DEG);
+        const k = scale / cosC;
+        const x = cw * 0.5 + k * Math.cos(h) * Math.sin(a - az0);
+        const y = ch * 0.5 - k * (Math.cos(alt0) * Math.sin(h) - Math.sin(alt0) * Math.cos(h) * Math.cos(a - az0));
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+        return { x, y, visible: x >= -60 && x <= cw + 60 && y >= -60 && y <= ch + 60 };
+      }
+
+      function bvToColor(bv) {
+        if (bv < 0.0) return "#B9D4FF";
+        if (bv < 0.4) return "#EDF3FF";
+        if (bv < 0.8) return "#FFF4D6";
+        if (bv < 1.3) return "#FFD59A";
+        return "#FFAD7A";
+      }
+
+      function drawM31Optical(x, y, scaleFactor) {
+        const rMaj = Math.max(12, 34 * scaleFactor);
+        const rMin = Math.max(5, 11 * scaleFactor);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-0.55);
+
+        // Outer spiral halo
+        const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, rMaj);
+        grad.addColorStop(0, "rgba(255, 240, 200, 0.95)");
+        grad.addColorStop(0.28, "rgba(216, 181, 108, 0.55)");
+        grad.addColorStop(0.65, "rgba(140, 170, 210, 0.18)");
+        grad.addColorStop(1, "rgba(9, 11, 16, 0)");
+        ctx.scale(1, rMin / rMaj);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, rMaj, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle dust lane
+        ctx.strokeStyle = "rgba(9, 11, 16, 0.45)";
+        ctx.lineWidth = Math.max(1, rMaj * 0.09);
+        ctx.beginPath();
+        ctx.arc(0, rMaj * 0.18, rMaj * 0.62, 0.25, Math.PI - 0.25);
+        ctx.stroke();
+
+        // Companion galaxies M32 & M110
+        ctx.fillStyle = "rgba(242, 239, 233, 0.65)";
+        ctx.beginPath();
+        ctx.arc(rMaj * 0.22, rMaj * 0.55, Math.max(1.5, rMaj * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-rMaj * 0.35, -rMaj * 0.72, Math.max(2, rMaj * 0.11), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSkyFrame(ts) {
+        requestAnimationFrame(drawSkyFrame);
+        if (!ctx || cw <= 0 || ch <= 0) return;
+
+        const dt = state.lastFrameTime ? Math.min(0.05, (ts - state.lastFrameTime) / 1000) : 0.016;
+        state.lastFrameTime = ts;
+
+        if (state.timelapseOn) {
+          state.timeOffsetMin += dt * 10;
+          if (state.timeOffsetMin > 720) state.timeOffsetMin = -720;
+          const sl = $("tm-slider");
+          if (sl) sl.value = String(Math.round(state.timeOffsetMin));
+        }
+
+        // Smooth slew or momentum decay
+        if (state.slewingTo) {
+          const dAz = shortAngleDiff(state.slewingTo.az, state.viewAz);
+          const dAlt = state.slewingTo.alt - state.viewAlt;
+          const dFov = state.slewingTo.fov - state.fov;
+          state.viewAz = mod360(state.viewAz + dAz * 0.14);
+          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dAlt * 0.14));
+          state.fov += dFov * 0.14;
+          if (Math.hypot(dAz, dAlt) < 0.35 && Math.abs(dFov) < 0.5) state.slewingTo = null;
+        } else if (!state.compassOn) {
+          state.viewAz = mod360(state.viewAz + state.velAz);
+          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + state.velAlt));
+          state.velAz *= 0.9;
+          state.velAlt *= 0.9;
+        }
+
+        const simDate = getSimDate();
+        const ss = computeSolarSystem(simDate, state.profile.lat, state.profile.lon);
+        state.solarSystem = ss;
+        const lst = ss.lst;
+        state.projectedHits = [];
+
+        // Clear background
+        ctx.clearRect(0, 0, cw, ch);
+        if (!state.cameraOn) {
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
+          if (state.atmosphereOn && ss.bodies.Sun.alt > -6) {
+            skyGrad.addColorStop(0, "#102542");
+            skyGrad.addColorStop(1, "#2A4768");
+          } else {
+            skyGrad.addColorStop(0, "#05070C");
+            skyGrad.addColorStop(0.65, "#090D16");
+            skyGrad.addColorStop(1, "#111723");
+          }
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, cw, ch);
+        }
+
+        // Subtle Milky Way Band
+        const mwPts = [
+          { ra: 270, dec: -28 }, { ra: 285, dec: -10 }, { ra: 305, dec: 35 },
+          { ra: 15, dec: 60 }, { ra: 85, dec: 20 }, { ra: 130, dec: -40 },
+        ];
+        mwPts.forEach((mp) => {
+          const hor = raDecToAltAz(mp.ra, mp.dec, lst, state.profile.lat);
+          if (!state.xrayMode && hor.alt < -8) return;
+          const p = projectAltAz(hor.az, hor.alt);
+          if (!p || !p.visible) return;
+          const rad = Math.max(40, cw * 0.32);
+          const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad);
+          g.addColorStop(0, "rgba(180, 198, 224, 0.08)");
+          g.addColorStop(1, "rgba(9, 11, 16, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // GitHub Extra Background Stars (if loaded)
+        if (state.githubStars.length) {
+          ctx.fillStyle = "rgba(242, 239, 233, 0.55)";
+          for (let i = 0; i < state.githubStars.length; i++) {
+            const st = state.githubStars[i];
+            const hor = raDecToAltAz(st.ra, st.dec, lst, state.profile.lat);
+            if (!state.xrayMode && hor.alt < 0) continue;
+            const p = projectAltAz(hor.az, hor.alt);
+            if (!p || !p.visible) continue;
+            const r = Math.max(0.6, (5.8 - st.mag) * 0.35);
+            ctx.fillRect(p.x, p.y, r, r);
+          }
+        }
+
+        // Constellations
+        if (state.showConstellations) {
+          MASTER_CONSTELLATIONS.forEach((con) => {
+            const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
+            ctx.strokeStyle = isLocked ? "rgba(216, 181, 108, 0.85)" : "rgba(216, 181, 108, 0.28)";
+            ctx.lineWidth = isLocked ? 1.6 : 1;
+            con.lines.forEach((seg) => {
+              ctx.beginPath();
+              let started = false;
+              seg.forEach((pt) => {
+                const hor = raDecToAltAz(pt[0], pt[1], lst, state.profile.lat);
+                if (!state.xrayMode && hor.alt < -4) { started = false; return; }
+                const p = projectAltAz(hor.az, hor.alt);
+                if (!p) { started = false; return; }
+                if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                else ctx.lineTo(p.x, p.y);
+              });
+              ctx.stroke();
+            });
+            const chHor = raDecToAltAz(con.ra, con.dec, lst, state.profile.lat);
+            if (state.xrayMode || chHor.alt >= 0) {
+              const cp = projectAltAz(chHor.az, chHor.alt);
+              if (cp && cp.visible && (state.showLabels || isLocked)) {
+                ctx.font = isLocked ? '700 12px "Space Grotesk", sans-serif' : '500 10px "Space Grotesk", sans-serif';
+                ctx.fillStyle = isLocked ? "#D8B56C" : "rgba(216, 181, 108, 0.72)";
+                ctx.textAlign = "center";
+                const lbl = state.lang === "en" ? con.en : con.vi.replace("Chòm sao ", "");
+                ctx.fillText(lbl, cp.x, cp.y - 6);
+              }
+            }
+          });
+        }
+
+        // Bright Master Stars
+        MASTER_STARS.forEach((s) => {
+          const hor = raDecToAltAz(s.ra, s.dec, lst, state.profile.lat);
+          if (!state.xrayMode && hor.alt < 0) return;
+          const p = projectAltAz(hor.az, hor.alt);
+          if (!p || !p.visible) return;
+          const isLocked = state.lockedTarget && state.lockedTarget.id === s.id;
+          const rad = Math.max(1.4, (3.2 - s.mag) * 1.15);
+          const col = bvToColor(s.bv || 0);
+
+          const g = ctx.createRadialGradient(p.x, p.y, 0.4, p.x, p.y, Math.max(2, rad * 3.2));
+          g.addColorStop(0, col);
+          g.addColorStop(0.35, "rgba(242, 239, 233, 0.45)");
+          g.addColorStop(1, "rgba(9, 11, 16, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(2, rad * 3.2), 0, Math.PI * 2);
+          ctx.fill();
+
+          // Diffraction spikes on bright stars
+          if (s.mag < 0.8) {
+            ctx.strokeStyle = "rgba(242, 239, 233, 0.32)";
+            ctx.lineWidth = 0.8;
+            const sp = rad * 4.2;
+            ctx.beginPath();
+            ctx.moveTo(p.x - sp, p.y); ctx.lineTo(p.x + sp, p.y);
+            ctx.moveTo(p.x, p.y - sp); ctx.lineTo(p.x, p.y + sp);
+            ctx.stroke();
+          }
+
+          if (isLocked || (state.showLabels && s.mag < 1.3)) {
+            ctx.font = '500 10px "Space Grotesk", sans-serif';
+            ctx.fillStyle = isLocked ? "#D8B56C" : "rgba(242, 239, 233, 0.72)";
+            ctx.textAlign = "center";
+            ctx.fillText(objDisplayName(s), p.x, p.y + rad + 11);
+          }
+          state.projectedHits.push({ obj: Object.assign({}, s, { type: "star" }), x: p.x, y: p.y, r: 18 });
+        });
+
+        // Deep Sky Objects (M31 Andromeda optical spiral, M42, M45, etc.)
+        const zoomScale = 64 / Math.max(18, state.fov);
+        MASTER_DSOS.forEach((dso) => {
+          const hor = raDecToAltAz(dso.ra, dso.dec, lst, state.profile.lat);
+          if (!state.xrayMode && hor.alt < 0) return;
+          const p = projectAltAz(hor.az, hor.alt);
+          if (!p || !p.visible) return;
+          const isLocked = state.lockedTarget && state.lockedTarget.id === dso.id;
+
+          if (dso.id === "M31") {
+            drawM31Optical(p.x, p.y, zoomScale);
+          } else if (dso.type === "nebula") {
+            const nr = Math.max(7, 14 * zoomScale);
+            const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, nr);
+            g.addColorStop(0, "rgba(224, 90, 71, 0.75)");
+            g.addColorStop(0.55, "rgba(216, 181, 108, 0.25)");
+            g.addColorStop(1, "rgba(9, 11, 16, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, nr, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (dso.type === "galaxy") {
+            const gr = Math.max(6, 11 * zoomScale);
+            ctx.strokeStyle = "rgba(216, 181, 108, 0.7)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, gr, gr * 0.52, -0.4, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = "rgba(74, 194, 154, 0.8)";
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(6, 9 * zoomScale), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          if (state.showLabels || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45") {
+            ctx.font = isLocked ? '700 12px "Space Grotesk", sans-serif' : '600 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = isLocked ? "#D8B56C" : "rgba(242, 239, 233, 0.85)";
+            ctx.textAlign = "center";
+            ctx.fillText(isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id, p.x, p.y + (isLocked ? 32 : 19));
+          }
+          state.projectedHits.push({ obj: dso, x: p.x, y: p.y, r: 22 });
+        });
+
+        // Planets (with Saturn rings & Moon phase)
+        Object.keys(ss.bodies).forEach((k) => {
+          const b = ss.bodies[k];
+          if (!state.xrayMode && b.alt < 0) return;
+          const p = projectAltAz(b.az, b.alt);
+          if (!p || !p.visible) return;
+          const isLocked = state.lockedTarget && state.lockedTarget.id === b.id;
+          const r = Math.max(3.5, b.size);
+
+          if (b.id === "Saturn") {
+            ctx.strokeStyle = "rgba(223, 200, 150, 0.85)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, r * 2.3, r * 0.65, -0.35, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, r * 2.5);
+          g.addColorStop(0, b.color);
+          g.addColorStop(0.5, b.color);
+          g.addColorStop(1, "rgba(9, 11, 16, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (b.id === "Jupiter") {
+            ctx.fillStyle = "#F2EFE9";
+            [-1.8, -1.3, 1.4, 2.0].forEach((mOff) => {
+              ctx.beginPath();
+              ctx.arc(p.x + mOff * r, p.y + mOff * 1.2, 1.2, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+
+          ctx.font = '700 11px "Space Grotesk", sans-serif';
+          ctx.fillStyle = isLocked ? "#D8B56C" : "#F2EFE9";
+          ctx.textAlign = "center";
+          ctx.fillText(`${b.symbol} ${objDisplayName(b)}`, p.x, p.y - r - 6);
+          state.projectedHits.push({ obj: b, x: p.x, y: p.y, r: 22 });
+        });
+
+        // Horizon Line & Cardinals
+        ctx.strokeStyle = state.xrayMode ? "rgba(74, 194, 154, 0.45)" : "rgba(216, 181, 108, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        let hStarted = false;
+        for (let az = 0; az <= 360; az += 5) {
+          const hp = projectAltAz(az, 0);
+          if (!hp) { hStarted = false; continue; }
+          if (!hStarted) { ctx.moveTo(hp.x, hp.y); hStarted = true; }
+          else ctx.lineTo(hp.x, hp.y);
+        }
+        ctx.stroke();
+
+        const cNames = t("cardinals");
+        [{ az: 0, l: cNames[0] }, { az: 90, l: cNames[1] }, { az: 180, l: cNames[2] }, { az: 270, l: cNames[3] }].forEach((c) => {
+          const cp = projectAltAz(c.az, 0.8);
+          if (cp && cp.visible) {
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = "#D8B56C";
+            ctx.textAlign = "center";
+            ctx.fillText(c.l, cp.x, cp.y - 4);
+          }
+        });
+
+        // Locked Target Reticle & Offscreen Radar Arrow
+        if (state.lockedTarget) {
+          const hor = getObjHorizontal(state.lockedTarget, simDate);
+          const p = projectAltAz(hor.az, hor.alt);
+          if (p && p.visible) {
+            const pulse = 22 + Math.sin(ts * 0.005) * 4;
+            ctx.strokeStyle = "#D8B56C";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            const dAz = shortAngleDiff(hor.az, state.viewAz);
+            const dAlt = hor.alt - state.viewAlt;
+            const ang = Math.atan2(-dAlt, dAz);
+            const rx = cw * 0.5 + Math.cos(ang) * Math.min(cw, ch) * 0.36;
+            const ry = ch * 0.5 + Math.sin(ang) * Math.min(cw, ch) * 0.36;
+            ctx.save();
+            ctx.translate(rx, ry);
+            ctx.rotate(ang);
+            ctx.fillStyle = "#D8B56C";
+            ctx.beginPath();
+            ctx.moveTo(12, 0); ctx.lineTo(-8, -7); ctx.lineTo(-4, 0); ctx.lineTo(-8, 7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          updateTargetHudContent();
+        }
+
+        // Update HUD text
+        setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
+        setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
+        setTxt("hud-fov", `FOV ${Math.round(state.fov)}°`);
+        const tmStr = simDate.toLocaleTimeString(state.lang === "en" ? "en-US" : "vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
+        setTxt("hud-sim-time-pill", `${state.timeOffsetMin === 0 ? "LIVE" : tmStr} • ${state.atmosphereOn ? t("realAtmo") : t("clearNight")}`);
+        setTxt("tm-display-time", `${tmStr} • ${simDate.toLocaleDateString(state.lang === "en" ? "en-US" : "vi-VN", { day: "2-digit", month: "2-digit" })}`);
+      }
+
+      /* =================================================================
+         12. NON-BLOCKING GITHUB STAR CATALOG LOADER (SILENT FALLBACK)
+         ================================================================= */
+      async function loadGitHubCelestialData() {
+        try {
+          const res = await fetch("https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/stars.6.json");
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && Array.isArray(data.features)) {
+            state.githubStars = data.features
+              .filter((f) => f && f.geometry && Array.isArray(f.geometry.coordinates) && f.properties && f.properties.mag <= 5.4)
+              .map((f) => ({
+                ra: mod360(f.geometry.coordinates[0]),
+                dec: f.geometry.coordinates[1],
+                mag: f.properties.mag,
+              }));
+            state.githubLoaded = true;
+            setTxt("status-catalog-label", `HD ${state.githubStars.length}`);
+          }
+        } catch (e) {
+          // Silent fallback to built-in offline catalog
+        }
+      }
+
+      /* =================================================================
+         13. 9:16 STORY PNG EXPORTER (1080x1920)
+         ================================================================= */
+      function exportStoryPng() {
+        try {
+          const sc = document.createElement("canvas");
+          sc.width = 1080;
+          sc.height = 1920;
+          const sctx = sc.getContext("2d");
+          if (!sctx) return;
+
+          sctx.fillStyle = "#090B10";
+          sctx.fillRect(0, 0, 1080, 1920);
+
+          if (canvas && canvas.width > 0 && canvas.height > 0) {
+            sctx.drawImage(canvas, 0, 0, 1080, 1080);
+          }
+
+          const g = sctx.createLinearGradient(0, 820, 0, 1200);
+          g.addColorStop(0, "rgba(9,11,16,0)");
+          g.addColorStop(1, "#090B10");
+          sctx.fillStyle = g;
+          sctx.fillRect(0, 820, 1080, 380);
+
+          sctx.fillStyle = "#D8B56C";
+          sctx.font = '700 32px "JetBrains Mono", monospace';
+          sctx.fillText("SKYWARD • REAL-TIME SKY & DESTINY", 72, 100);
+
+          const v = state.dailyVia;
+          sctx.fillStyle = "#11151E";
+          sctx.strokeStyle = "#D8B56C";
+          sctx.lineWidth = 3;
+          sctx.beginPath();
+          sctx.roundRect(72, 1080, 936, 540, 36);
+          sctx.fill();
+          sctx.stroke();
+
+          sctx.fillStyle = "#D8B56C";
+          sctx.font = '700 120px "JetBrains Mono", monospace';
+          sctx.fillText(v ? String(v.score) : "88", 120, 1260);
+
+          sctx.fillStyle = "#4AC29A";
+          sctx.font = '700 28px "JetBrains Mono", monospace';
+          sctx.fillText(state.lockedTarget ? `${t("storyLockPrefix")} ${state.lockedTarget.id}` : t("storyTag"), 330, 1170);
+
+          sctx.fillStyle = "#F2EFE9";
+          sctx.font = '700 40px "Space Grotesk", sans-serif';
+          sctx.fillText(state.lockedTarget ? objDisplayName(state.lockedTarget) : state.profile.name, 330, 1235);
+
+          sctx.fillStyle = "#9DA3B4";
+          sctx.font = '400 26px "JetBrains Mono", monospace';
+          sctx.fillText(v ? `${v.dayCan} ${v.dayChi} • ${state.lang === "en" ? "Golden Hour" : "Giờ vàng"} ${v.goldenHour}` : "SKYWARD AR", 330, 1295);
+
+          sctx.fillStyle = "#D8B56C";
+          sctx.font = '700 28px "JetBrains Mono", monospace';
+          sctx.fillText("SKYWARD", 72, 1830);
+
+          const a = document.createElement("a");
+          a.download = `skyward-story-${new Date().toISOString().slice(0, 10)}.png`;
+          a.href = sc.toDataURL("image/png");
+          a.click();
+          showToast(t("storySaved"));
+        } catch (e) {
+          showToast(state.lang === "en" ? "Cannot export PNG on this browser." : "Không thể xuất PNG trên trình duyệt này.");
+        }
+      }
+
+      /* =================================================================
+         14. LANGUAGE, PROFILE, TABS & SENSORS
+         ================================================================= */
+      function syncSkyToggleButtons() {
+        const setChip = (id, txt, activeCls, idleCls, onFlag) => {
+          setTxt(id, txt);
+          setCls(id, `shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono backdrop-blur-md border ${onFlag ? activeCls : idleCls}`);
+        };
+        setChip("btn-toggle-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"), "bg-jade/20 border-jade text-jade", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-ivory", state.xrayMode);
+        setChip("btn-toggle-const", state.showConstellations ? t("constOn") : t("constOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-muted", state.showConstellations);
+        setChip("btn-toggle-labels", state.showLabels ? t("lblOn") : t("lblOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-muted", state.showLabels);
+        setChip("btn-toggle-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"), "bg-gold/20 border-gold text-gold", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-ivory", state.atmosphereOn);
+
+        setTxt("set-opt-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"));
+        setTxt("set-opt-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"));
+      }
+
+      function applyLanguageUI() {
+        const isEn = state.lang === "en";
+        document.documentElement.lang = state.lang;
+        document.title = t("title");
+
+        setTxt("brand-subtitle", t("brandSub"));
+        setTxt("nav-lbl-sky", t("navSky"));
+        setTxt("nav-lbl-via", t("navVia"));
+        setTxt("nav-lbl-tuvi", t("navTuvi"));
+        setTxt("nav-lbl-profile", t("navProfile"));
+
+        const activePill = "px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-gold text-obsidian transition";
+        const idlePill = "px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold text-muted hover:text-ivory transition";
+        setCls("lang-pill-vi", isEn ? idlePill : activePill);
+        setCls("lang-pill-en", isEn ? activePill : idlePill);
+
+        const activeSeg = "py-2 rounded-lg text-xs font-bold bg-gold text-obsidian transition";
+        const idleSeg = "py-2 rounded-lg text-xs font-semibold text-muted hover:text-ivory transition";
+        setCls("set-lang-vi", isEn ? idleSeg : activeSeg);
+        setCls("set-lang-en", isEn ? activeSeg : idleSeg);
+
+        setTxt("sky-search-placeholder", t("searchPlaceholder"));
+        setTxt("sky-search-badge", t("searchBadge"));
+        const sIn = $("search-input");
+        if (sIn) sIn.placeholder = t("searchInputPlaceholder");
+        setTxt("btn-close-search", t("close"));
+        setTxt("btn-toggle-timemachine", t("btnTime"));
+        setTxt("tm-btn-tonight", t("tmTonight"));
+        setTxt("btn-chip-saturn", t("chipSaturn"));
+        setTxt("btn-chip-moon", t("chipMoon"));
+        setTxt("btn-chip-focus", t("chipFocus"));
+        setTxt("thud-btn-rise", t("thudRise"));
+        setTxt("thud-btn-info", t("thudInfo"));
+        setTxt("det-lbl-mag", t("detMag"));
+        setTxt("det-lbl-az", t("detAz"));
+        setTxt("det-lbl-alt", t("detAlt"));
+        setTxt("det-lbl-dist", t("detDist"));
+        setTxt("det-btn-lock", t("detLock"));
+
+        setTxt("via-score-lbl", t("viaScoreLbl"));
+        setTxt("via-reading-lbl", t("viaReadingLbl"));
+        setTxt("btn-via-lock-sky", t("viaLockSky"));
+        setTxt("btn-story-via", t("viaStory"));
+        setTxt("via-do-lbl", t("viaDoLbl"));
+        setTxt("via-dont-lbl", t("viaDontLbl"));
+        setTxt("via-color-lbl", t("viaColorLbl"));
+        setTxt("via-golden-lbl", t("viaGoldenLbl"));
+        setTxt("via-merged-lbl", t("viaMergedLbl"));
+        setTxt("via-canchi-lbl", t("viaCanChiLbl"));
+        setTxt("via-daivan-lbl", t("viaDaiVanLbl"));
+        setTxt("via-num-lbl", t("viaNumLbl"));
+        setTxt("via-transits-lbl", t("viaTransitsLbl"));
+
+        setTxt("tuvi-title", t("tuviTitle"));
+        setTxt("btn-tuvi-grid", t("tuviGrid"));
+        setTxt("btn-tuvi-list", t("tuviList"));
+        setTxt("tuvi-leg-sel", t("tuviLegSel"));
+        setTxt("tuvi-leg-th", t("tuviLegTh"));
+        setTxt("tuvi-leg-xc", t("tuviLegXc"));
+
+        setTxt("set-title", t("setTitle"));
+        setTxt("set-lang-lbl", t("setLangLbl"));
+        setTxt("pf-title", t("pfTitle"));
+        setTxt("pf-autosave", t("pfAutosave"));
+        setTxt("preset-son-sub", t("presetSonSub"));
+        setTxt("preset-new-title", t("presetNewTitle"));
+        setTxt("preset-new-sub", t("presetNewSub"));
+        setTxt("pf-lbl-name", t("pfLblName"));
+        const pName = $("pf-name");
+        if (pName) pName.placeholder = t("pfPhName");
+        setTxt("pf-lbl-dob", t("pfLblDob"));
+        setTxt("pf-lbl-hour", t("pfLblHour"));
+        setTxt("pf-lbl-gender", t("pfLblGender"));
+        const gSel = $("pf-gender");
+        if (gSel && gSel.options.length >= 2) {
+          gSel.options[0].text = t("pfMale");
+          gSel.options[1].text = t("pfFemale");
+        }
+        setTxt("pf-lbl-gps", t("pfLblGps"));
+        setTxt("btn-pf-gps", t("pfBtnGps"));
+        setTxt("pf-btn-submit", t("pfSubmit"));
+        setTxt("pf-info-title", t("pfInfoTitle"));
+
+        syncSkyToggleButtons();
+        computeMergedVia();
+        renderTuViUI();
+        const drawer = $("search-drawer");
+        if (drawer && !drawer.classList.contains("hidden")) {
+          renderSearchChips();
+          renderSearchResults();
+        }
+        if (state.lockedTarget) updateTargetHudContent();
+      }
+
+      function setLanguage(lang) {
+        if (lang !== "vi" && lang !== "en") return;
+        state.lang = lang;
+        storageSet(LANG_STORAGE_KEY, lang);
+        applyLanguageUI();
+        showToast(t("langSwitched"));
+      }
+
+      function loadProfile() {
+        const savedLang = storageGet(LANG_STORAGE_KEY);
+        if (savedLang === "en" || savedLang === "vi") state.lang = savedLang;
+
+        let raw = storageGet(STORAGE_KEY) || storageGet(LEGACY_STORAGE_KEY);
+        if (raw) {
+          try {
+            const p = JSON.parse(raw);
+            if (p && typeof p.name === "string" && !normalizeVi(p.name).includes("minh anh")) {
+              state.profile = Object.assign({}, state.profile, p);
+            }
+          } catch (e) {}
+        }
+      }
+
+      function syncProfileForm() {
+        const n = $("pf-name"); if (n) n.value = state.profile.name || "";
+        const d = $("pf-dob"); if (d) d.value = state.profile.dob || "1994-09-03";
+        const h = $("pf-hour"); if (h) h.value = String(state.profile.hourChi != null ? state.profile.hourChi : 6);
+        const g = $("pf-gender"); if (g) g.value = state.profile.gender || "male";
+        setTxt("pf-coords", `${state.profile.lat.toFixed(4)}°N, ${state.profile.lon.toFixed(4)}°E (${state.profile.locName || "GPS"})`);
+      }
+
+      function syncProfileAndRecompute() {
+        syncProfileForm();
+        state.tuviChart = computeTuViChart(state.profile);
+        state.tuviSelectedPalace = state.tuviChart.menhIdx;
+        computeMergedVia();
+        renderTuViUI();
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ["sky", "via", "tuvi", "profile"].forEach((id) => {
+          const panel = $(`tab-panel-${id}`);
+          if (panel) panel.classList.toggle("hidden", id !== tab);
+        });
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle("text-gold", active);
+          btn.classList.toggle("border-gold", active);
+          btn.classList.toggle("text-muted", !active);
+          btn.classList.toggle("border-transparent", !active);
+        });
+        if (tab === "sky") setTimeout(resizeCanvas, 20);
+      }
+
+      function updateStatusClock() {
+        const now = new Date();
+        setTxt("status-time", now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false }));
+      }
+
+      /* =================================================================
+         15. INTERACTIONS (DRAG, PINCH ZOOM, COMPASS AR, CAMERA, EVENTS)
+         ================================================================= */
+      function bindEvents() {
+        // Bottom Nav
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        // Language Switchers
+        on("lang-pill-vi", "click", () => setLanguage("vi"));
+        on("lang-pill-en", "click", () => setLanguage("en"));
+        on("set-lang-vi", "click", () => setLanguage("vi"));
+        on("set-lang-en", "click", () => setLanguage("en"));
+        on("set-opt-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
+        on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
+
+        // Search Drawer
+        on("btn-open-search", "click", () => {
+          const drawer = $("search-drawer");
+          if (drawer) drawer.classList.remove("hidden");
+          renderSearchChips();
+          renderSearchResults();
+          const inp = $("search-input");
+          if (inp) setTimeout(() => inp.focus(), 40);
+        });
+        on("btn-close-search", "click", () => { const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
+        on("search-input", "input", (e) => {
+          state.searchQuery = e.target.value;
+          const clr = $("btn-clear-search");
+          if (clr) clr.classList.toggle("hidden", !state.searchQuery);
+          renderSearchResults();
+        });
+        on("btn-clear-search", "click", () => {
+          state.searchQuery = "";
+          const inp = $("search-input"); if (inp) { inp.value = ""; inp.focus(); }
+          const clr = $("btn-clear-search"); if (clr) clr.classList.add("hidden");
+          renderSearchResults();
+        });
+
+        // Target HUD & Detail Sheet
+        on("thud-close", "click", () => {
+          state.lockedTarget = null;
+          const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
+        });
+        on("thud-btn-rise", "click", () => jumpToBestViewingHour(state.lockedTarget));
+        on("thud-btn-info", "click", () => openDetailSheet(state.lockedTarget));
+        on("btn-close-detail", "click", () => { const d = $("detail-sheet"); if (d) d.classList.add("hidden"); });
+        on("det-btn-lock", "click", () => {
+          const d = $("detail-sheet");
+          if (!d) return;
+          const found = getMasterCatalog().find((x) => x.id === d.dataset.objId && x.type === d.dataset.objType);
+          if (found) lockOntoObject(found);
+        });
+
+        // Quick Lock Chips & Toggles
+        on("btn-chip-andromeda", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "M31")));
+        on("btn-chip-orion", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "M42")));
+        on("btn-chip-saturn", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Saturn" && x.type === "planet")));
+        on("btn-chip-moon", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Moon" && x.type === "planet")));
+        on("btn-chip-focus", "click", () => {
+          const key = state.dailyVia ? state.dailyVia.focusKey : "Jupiter";
+          lockOntoObject(getMasterCatalog().find((x) => x.id === key && x.type === "planet"));
+        });
+        on("btn-toggle-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
+        on("btn-toggle-const", "click", () => { state.showConstellations = !state.showConstellations; syncSkyToggleButtons(); });
+        on("btn-toggle-labels", "click", () => { state.showLabels = !state.showLabels; syncSkyToggleButtons(); });
+        on("btn-toggle-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
+
+        // Time Machine
+        on("btn-toggle-timemachine", "click", () => {
+          const bar = $("time-machine-bar");
+          if (bar) bar.classList.toggle("hidden");
+        });
+        on("tm-btn-close", "click", () => { const b = $("time-machine-bar"); if (b) b.classList.add("hidden"); });
+        on("tm-btn-live", "click", () => {
+          state.timeOffsetMin = 0;
+          state.timelapseOn = false;
+          const sl = $("tm-slider"); if (sl) sl.value = "0";
+        });
+        on("tm-btn-tonight", "click", () => {
+          const now = new Date();
+          const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 0);
+          state.timeOffsetMin = Math.round((target.getTime() - now.getTime()) / 60000);
+          const sl = $("tm-slider"); if (sl) sl.value = String(Math.max(-720, Math.min(720, state.timeOffsetMin)));
+        });
+        on("tm-btn-play", "click", () => {
+          state.timelapseOn = !state.timelapseOn;
+          setTxt("tm-btn-play", state.timelapseOn ? "⏸ Stop" : "▶ 600x");
+        });
+        on("tm-slider", "input", (e) => {
+          state.timeOffsetMin = Number(e.target.value) || 0;
+        });
+
+        // Story Export & Vibe Jump
+        on("btn-story-sky", "click", exportStoryPng);
+        on("btn-story-via", "click", exportStoryPng);
+        on("btn-via-lock-sky", "click", () => {
+          switchTab("sky");
+          const key = state.dailyVia ? state.dailyVia.focusKey : "Jupiter";
+          lockOntoObject(getMasterCatalog().find((x) => x.id === key && x.type === "planet"));
+        });
+
+        // Tử Vi View Toggle
+        on("btn-tuvi-grid", "click", () => {
+          state.tuviView = "grid";
+          const g = $("tuvi-grid-container"); if (g) g.classList.remove("hidden");
+          const l = $("tuvi-list-container"); if (l) l.classList.add("hidden");
+          setCls("btn-tuvi-grid", "px-2.5 py-1 rounded-lg bg-gold text-obsidian font-semibold text-[11px]");
+          setCls("btn-tuvi-list", "px-2.5 py-1 rounded-lg text-muted text-[11px]");
+        });
+        on("btn-tuvi-list", "click", () => {
+          state.tuviView = "list";
+          const g = $("tuvi-grid-container"); if (g) g.classList.add("hidden");
+          const l = $("tuvi-list-container"); if (l) l.classList.remove("hidden");
+          setCls("btn-tuvi-list", "px-2.5 py-1 rounded-lg bg-gold text-obsidian font-semibold text-[11px]");
+          setCls("btn-tuvi-grid", "px-2.5 py-1 rounded-lg text-muted text-[11px]");
+        });
+
+        // Profile Form & Presets
+        on("preset-son", "click", () => {
+          state.profile = Object.assign({}, state.profile, {
+            name: "Lê Ngọc Sơn", dob: "1994-09-03", hourChi: 6, gender: "male",
+          });
+          storageSet(STORAGE_KEY, JSON.stringify(state.profile));
+          syncProfileAndRecompute();
+          showToast(t("profileSaved"));
+        });
+        on("preset-new", "click", () => {
+          const n = $("pf-name"); if (n) { n.value = ""; n.focus(); }
+          const d = $("pf-dob"); if (d) d.value = "2000-01-01";
+        });
+        on("profile-form", "submit", (e) => {
+          e.preventDefault();
+          const n = $("pf-name");
+          const d = $("pf-dob");
+          const h = $("pf-hour");
+          const g = $("pf-gender");
+          state.profile.name = (n && n.value.trim()) ? n.value.trim() : "Lê Ngọc Sơn";
+          state.profile.dob = (d && d.value) ? d.value : "1994-09-03";
+          state.profile.hourChi = h ? Number(h.value) : 6;
+          state.profile.gender = g ? g.value : "male";
+          storageSet(STORAGE_KEY, JSON.stringify(state.profile));
+          syncProfileAndRecompute();
+          showToast(t("profileSaved"));
+        });
+        on("btn-pf-gps", "click", () => {
+          if (!navigator.geolocation) { showToast(t("gpsFail")); return; }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              state.profile.lat = pos.coords.latitude;
+              state.profile.lon = pos.coords.longitude;
+              state.profile.locName = "GPS";
+              storageSet(STORAGE_KEY, JSON.stringify(state.profile));
+              syncProfileAndRecompute();
+              showToast(t("gpsOk"));
+            },
+            () => showToast(t("gpsFail")),
+            { timeout: 6000 }
+          );
+        });
+
+        // AR Compass & Camera
+        on("btn-toggle-compass", "click", async () => {
+          if (state.compassOn) {
+            state.compassOn = false;
+            showToast(state.lang === "en" ? "AR Compass OFF" : "Đã tắt La bàn AR");
+            return;
+          }
+          try {
+            if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+              const perm = await DeviceOrientationEvent.requestPermission();
+              if (perm !== "granted") { showToast("Compass permission denied"); return; }
+            }
+            state.compassOn = true;
+            showToast(state.lang === "en" ? "AR Compass ON" : "Đã bật La bàn AR");
+          } catch (e) {
+            showToast(state.lang === "en" ? "Compass requires HTTPS on mobile." : "La bàn cần chạy trên HTTPS điện thoại.");
+          }
+        });
+
+        window.addEventListener("deviceorientation", (ev) => {
+          if (!state.compassOn) return;
+          const heading = typeof ev.webkitCompassHeading === "number" ? ev.webkitCompassHeading : (ev.alpha != null ? mod360(360 - ev.alpha) : null);
+          if (heading != null) {
+            const diff = shortAngleDiff(heading, state.viewAz);
+            state.viewAz = mod360(state.viewAz + diff * 0.22);
+          }
+          if (typeof ev.beta === "number") {
+            const targetAlt = Math.max(-85, Math.min(89, ev.beta - 90));
+            state.viewAlt += (targetAlt - state.viewAlt) * 0.22;
+          }
+        });
+
+        on("btn-toggle-camera", "click", async () => {
+          const vid = $("ar-video");
+          if (!vid) return;
+          if (state.cameraOn) {
+            if (vid.srcObject) vid.srcObject.getTracks().forEach((tr) => tr.stop());
+            vid.srcObject = null;
+            vid.classList.remove("active");
+            state.cameraOn = false;
+            return;
+          }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+            vid.srcObject = stream;
+            vid.classList.add("active");
+            state.cameraOn = true;
+          } catch (e) {
+            showToast(state.lang === "en" ? "Camera requires HTTPS permission." : "Camera cần quyền truy cập trên HTTPS.");
+          }
+        });
+
+        // Canvas Pointer Drag, Tap & Wheel Zoom
+        if (canvas) {
+          let dragging = false;
+          let moved = false;
+          let lastX = 0;
+          let lastY = 0;
+          let pinchDist = 0;
+
+          canvas.addEventListener("mousedown", (e) => {
+            dragging = true; moved = false; state.slewingTo = null;
+            lastX = e.clientX; lastY = e.clientY;
+          });
+          window.addEventListener("mousemove", (e) => {
+            if (!dragging) return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            if (Math.hypot(dx, dy) > 3) moved = true;
+            const sens = state.fov / Math.max(200, cw);
+            state.viewAz = mod360(state.viewAz - dx * sens);
+            state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dy * sens));
+            state.velAz = -dx * sens * 0.35;
+            state.velAlt = dy * sens * 0.35;
+            lastX = e.clientX; lastY = e.clientY;
+          });
+          window.addEventListener("mouseup", () => { dragging = false; });
+
+          canvas.addEventListener("click", (e) => {
+            if (moved) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            let best = null;
+            let bestD = 26;
+            state.projectedHits.forEach((h) => {
+              const d = Math.hypot(h.x - x, h.y - y);
+              if (d < bestD) { bestD = d; best = h.obj; }
+            });
+            if (best) openDetailSheet(best);
+          });
+
+          canvas.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            state.fov = Math.max(20, Math.min(92, state.fov + (e.deltaY > 0 ? 4 : -4)));
+          }, { passive: false });
+
+          canvas.addEventListener("touchstart", (e) => {
+            state.slewingTo = null;
+            if (e.touches.length === 1) {
+              dragging = true; moved = false;
+              lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+            } else if (e.touches.length === 2) {
+              dragging = false;
+              pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            }
+          }, { passive: true });
+
+          canvas.addEventListener("touchmove", (e) => {
+            if (e.touches.length === 1 && dragging) {
+              const dx = e.touches[0].clientX - lastX;
+              const dy = e.touches[0].clientY - lastY;
+              if (Math.hypot(dx, dy) > 4) moved = true;
+              const sens = state.fov / Math.max(200, cw);
+              state.viewAz = mod360(state.viewAz - dx * sens);
+              state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dy * sens));
+              lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+            } else if (e.touches.length === 2) {
+              const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+              if (pinchDist > 0) state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));
+              pinchDist = nd;
+            }
+          }, { passive: true });
+
+          canvas.addEventListener("touchend", () => { dragging = false; pinchDist = 0; });
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+      }
+
+      /* =================================================================
+         16. BOOTSTRAP
+         ================================================================= */
+      window.onload = function () {
+        loadProfile();
+        bindEvents();
+        syncProfileAndRecompute();
+        applyLanguageUI();
+        updateStatusClock();
+        setInterval(updateStatusClock, 15000);
+        resizeCanvas();
+        requestAnimationFrame(drawSkyFrame);
+        loadGitHubCelestialData();
+      };
+    })();
+  </script>
+</body>
+</html>

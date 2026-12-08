@@ -3,33 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SKYWARD — Bản Đồ Sao AR &amp; Tử Vi Đông Tây</title>
+  <title>SKYWARD — Bản Đồ Sao 3D AR &amp; Tử Vi Đông Tây</title>
+  <meta name="description" content="Bản đồ sao 3D tương tác, kính thiên văn AR thời gian thực, xem Vía Hôm Nay và Lá Số Tử Vi Đông Tây hợp nhất." />
   <meta name="application-name" content="SKYWARD" />
   <meta name="apple-mobile-web-app-title" content="SKYWARD" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#090B10" />
+  <meta name="theme-color" content="#07090F" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            obsidian: '#090B10',
-            surface: '#11151E',
-            elevated: '#181D29',
-            ivory: '#F2EFE9',
-            muted: '#9DA3B4',
-            gold: '#D8B56C',
+            obsidian: '#07090F',
+            sapphire: '#0E1525',
+            surface: '#101521',
+            elevated: '#171E2E',
+            ivory: '#F4F0E8',
+            muted: '#9AA3B5',
+            gold: '#DFBC72',
             jade: '#4AC29A',
             vermilion: '#E05A47',
           },
           fontFamily: {
-            sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+            display: ['"Cinzel"', 'serif'],
             mono: ['"JetBrains Mono"', 'monospace'],
           },
         },
@@ -43,9 +46,9 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #05070B;
-      color: #F2EFE9;
-      font-family: "Space Grotesk", system-ui, sans-serif;
+      background: #04060B;
+      color: #F4F0E8;
+      font-family: "Be Vietnam Pro", system-ui, sans-serif;
       overflow: hidden;
     }
     .app-viewport {
@@ -54,43 +57,75 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 20%, #141A26 0%, #05070B 72%);
+      background:
+        radial-gradient(circle at 50% 18%, rgba(28, 44, 78, 0.42) 0%, rgba(7, 9, 15, 0.92) 55%, #030509 100%);
     }
     .phone-shell {
       position: relative;
       width: 100%;
       height: 100%;
-      background: #090B10;
+      background: #07090F;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      transition: border-radius 0.22s ease;
     }
     @media (min-width: 640px) {
       .phone-shell {
-        width: 420px;
-        max-width: 420px;
-        height: min(880px, 95vh);
+        width: 430px;
+        max-width: 430px;
+        height: min(890px, 95vh);
         border-radius: 34px;
-        border: 1px solid rgba(216, 181, 108, 0.28);
-        box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(242, 239, 233, 0.06);
+        border: 1px solid rgba(223, 188, 114, 0.28);
+        box-shadow:
+          0 32px 96px rgba(0, 0, 0, 0.88),
+          0 0 60px rgba(14, 21, 37, 0.65),
+          inset 0 1px 0 rgba(244, 240, 232, 0.1),
+          inset 0 0 0 1px rgba(244, 240, 232, 0.05);
       }
     }
+    .phone-shell.is-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      max-width: none !important;
+      height: 100dvh !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      z-index: 9000 !important;
+    }
+    .phone-shell.is-fullscreen > header,
+    .phone-shell.is-fullscreen > nav,
+    .phone-shell.is-fullscreen #sky-search-bar-wrap {
+      display: none !important;
+    }
     .e-card {
-      background: #11151E;
-      border: 1px solid rgba(242, 239, 233, 0.1);
-      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(22, 29, 44, 0.72) 0%, rgba(16, 21, 33, 0.92) 100%);
+      border: 1px solid rgba(244, 240, 232, 0.1);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 rgba(244, 240, 232, 0.06), 0 8px 24px rgba(0, 0, 0, 0.28);
     }
     .e-card-gold {
-      background: linear-gradient(180deg, rgba(216, 181, 108, 0.11) 0%, #11151E 55%);
-      border: 1px solid rgba(216, 181, 108, 0.36);
-      border-radius: 16px;
+      background: linear-gradient(165deg, rgba(223, 188, 114, 0.14) 0%, rgba(18, 25, 40, 0.94) 48%, rgba(14, 20, 32, 0.98) 100%);
+      border: 1px solid rgba(223, 188, 114, 0.36);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 rgba(223, 188, 114, 0.22), 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .glass-hud {
+      background: rgba(9, 13, 22, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(244, 240, 232, 0.14);
+      box-shadow: inset 0 1px 0 rgba(244, 240, 232, 0.08), 0 6px 18px rgba(0, 0, 0, 0.38);
     }
     #sky-stage {
       position: relative;
       flex: 1;
       width: 100%;
       min-height: 260px;
-      background: #05070C;
+      background: #04070E;
       overflow: hidden;
       touch-action: none;
       user-select: none;
@@ -120,7 +155,7 @@
     .scroll-area {
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
-      scrollbar-color: rgba(216, 181, 108, 0.3) transparent;
+      scrollbar-color: rgba(223, 188, 114, 0.32) transparent;
     }
     .tuvi-grid {
       display: grid;
@@ -129,61 +164,68 @@
       gap: 4px;
     }
     .palace-cell {
-      background: #11151E;
-      border: 1px solid rgba(242, 239, 233, 0.12);
+      background: linear-gradient(180deg, rgba(20, 27, 42, 0.92) 0%, rgba(14, 19, 30, 0.96) 100%);
+      border: 1px solid rgba(244, 240, 232, 0.12);
       border-radius: 10px;
       padding: 5px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       text-align: left;
-      transition: border-color 0.15s, background-color 0.15s;
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
       cursor: pointer;
     }
+    .palace-cell:active { transform: scale(0.98); }
     .palace-cell.is-selected {
-      border-color: #D8B56C;
-      background: rgba(216, 181, 108, 0.14);
+      border-color: #DFBC72;
+      background: rgba(223, 188, 114, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(223, 188, 114, 0.25);
     }
     .palace-cell.is-tamhop {
       border-color: rgba(74, 194, 154, 0.65);
-      background: rgba(74, 194, 154, 0.08);
+      background: rgba(74, 194, 154, 0.09);
     }
     .palace-cell.is-xungchieu {
       border-color: rgba(224, 90, 71, 0.65);
-      background: rgba(224, 90, 71, 0.08);
+      background: rgba(224, 90, 71, 0.09);
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85) sepia(0.35) saturate(2) hue-rotate(5deg);
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
   <div class="app-viewport">
-    <div class="phone-shell">
+    <div class="phone-shell" id="phone-shell">
 
       <!-- ===============================================================
            STATUS BAR & BRAND HEADER
            =============================================================== -->
-      <header class="shrink-0 px-3 py-2 bg-obsidian/95 flex items-center justify-between text-[11px] font-mono text-ivory/80 border-b border-[rgba(242,239,233,0.08)] z-30 gap-2">
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span id="status-time">--:--</span>
-          <span id="status-catalog-dot" class="inline-flex items-center gap-1 text-[10px] text-jade" title="Star catalog status">
+      <header class="shrink-0 px-3.5 py-2 bg-obsidian/95 flex items-center justify-between text-[11px] font-mono text-ivory/80 border-b border-[rgba(244,240,232,0.08)] z-30 gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="status-time" class="text-ivory/90">--:--</span>
+          <span id="status-catalog-dot" class="inline-flex items-center gap-1 text-[10px] text-jade px-1.5 py-0.5 rounded-full bg-jade/10 border border-jade/25" title="Star catalog status">
             <span class="w-1.5 h-1.5 rounded-full bg-jade"></span>
             <span id="status-catalog-label">LOCAL</span>
           </span>
         </div>
 
         <div class="flex flex-col items-center leading-tight min-w-0">
-          <div class="flex items-center gap-1.5 text-xs text-gold font-bold tracking-[0.18em]">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
-              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#D8B56C" fill-opacity="0.22" stroke="#D8B56C" stroke-width="1.6" stroke-linejoin="round"/>
-              <path d="M12 4.5L15.2 13.5L12 11.4L8.8 13.5L12 4.5Z" fill="#D8B56C"/>
+          <div class="flex items-center gap-1.5 text-xs text-gold font-display font-bold tracking-[0.2em]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+              <circle cx="12" cy="12" r="9" stroke="#DFBC72" stroke-width="1.4" stroke-opacity="0.45"/>
+              <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="#DFBC72" fill-opacity="0.22" stroke="#DFBC72" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="1.8" fill="#DFBC72"/>
             </svg>
             <span>SKYWARD</span>
           </div>
-          <span id="brand-subtitle" class="text-[9px] font-sans text-muted tracking-wide truncate max-w-[170px]">Bản Đồ Sao AR • Đông Tây Hợp Nhất</span>
+          <span id="brand-subtitle" class="text-[9px] font-sans text-muted tracking-wide truncate max-w-[185px]">Bản Đồ Sao 3D AR • Đông Tây Hợp Nhất</span>
         </div>
 
         <!-- Compact VI | EN Pill Switcher -->
         <div class="flex items-center gap-1 shrink-0">
-          <div class="inline-flex items-center p-0.5 rounded-full bg-surface border border-[rgba(216,181,108,0.38)]" role="group" aria-label="Language">
+          <div class="inline-flex items-center p-0.5 rounded-full bg-surface border border-[rgba(223,188,114,0.38)]" role="group" aria-label="Language">
             <button id="lang-pill-vi" type="button" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-gold text-obsidian transition">VI</button>
             <button id="lang-pill-en" type="button" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold text-muted hover:text-ivory transition">EN</button>
           </div>
@@ -201,14 +243,17 @@
         <section id="tab-panel-sky" class="flex-1 flex flex-col overflow-hidden relative">
 
           <!-- Always-Visible Prominent Search Bar -->
-          <div class="shrink-0 px-3 py-2 bg-obsidian/95 border-b border-[rgba(242,239,233,0.1)] z-20">
+          <div id="sky-search-bar-wrap" class="shrink-0 px-3 py-2 bg-obsidian/95 border-b border-[rgba(244,240,232,0.09)] z-20">
             <button id="btn-open-search" type="button"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-[rgba(216,181,108,0.45)] hover:border-gold transition flex items-center justify-between gap-2 text-left shadow-lg">
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface/90 border border-[rgba(223,188,114,0.42)] hover:border-gold transition flex items-center justify-between gap-2 text-left shadow-lg">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="text-gold text-sm shrink-0">🔍</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DFBC72" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"/>
+                  <path d="M20 20l-3.5-3.5"/>
+                </svg>
                 <span id="sky-search-placeholder" class="text-xs sm:text-[13px] text-ivory/85 truncate">Tìm Andromeda, M31, M42, chòm sao, hành tinh...</span>
               </div>
-              <span id="sky-search-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-gold/15 text-gold font-mono text-[10px] font-semibold">TÌM</span>
+              <span id="sky-search-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/30 text-gold font-mono text-[10px] font-semibold">TÌM</span>
             </button>
           </div>
 
@@ -217,34 +262,82 @@
             <video id="ar-video" autoplay playsinline muted></video>
             <canvas id="sky-canvas"></canvas>
 
-            <!-- Top-Left Coordinates & FOV HUD -->
-            <div class="absolute top-2.5 left-2.5 flex flex-col gap-1 pointer-events-none z-10">
-              <div class="px-2.5 py-1 rounded-lg bg-obsidian/75 backdrop-blur-md border border-[rgba(242,239,233,0.14)] text-[10px] font-mono text-ivory">
-                <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +30°</span> • <span id="hud-fov" class="text-gold">FOV 64°</span>
+            <!-- Top-Left Coordinates, Mode Switcher & Fullscreen Floating Search -->
+            <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none">
+              <div class="px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory w-fit">
+                <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +26°</span> • <span id="hud-fov" class="text-gold">ZOOM 1.0×</span>
               </div>
-              <div id="hud-sim-time-pill" class="px-2.5 py-0.5 rounded-lg bg-obsidian/70 backdrop-blur-md border border-[rgba(242,239,233,0.1)] text-[10px] font-mono text-muted w-fit">
+              <div id="hud-sim-time-pill" class="px-2.5 py-0.5 rounded-lg glass-hud text-[10px] font-mono text-muted w-fit">
                 LIVE • Đêm quang mây
+              </div>
+              <div class="flex items-center gap-1.5 pointer-events-auto">
+                <div class="inline-flex items-center p-0.5 rounded-xl glass-hud w-fit" role="group" aria-label="Projection Mode">
+                  <button id="btn-mode-3d" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition">3D Tinh Cầu</button>
+                  <button id="btn-mode-2d" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition">Vòm Trời</button>
+                </div>
+                <button id="btn-fs-search" type="button" title="Search Celestial Objects"
+                  class="hidden px-2.5 py-1 rounded-xl glass-hud border border-[rgba(223,188,114,0.45)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center gap-1">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+                  </svg>
+                  <span id="fs-search-label">Tìm</span>
+                </button>
               </div>
             </div>
 
-            <!-- Top-Right Quick Action Pills -->
+            <!-- Top-Right Quick Action Pills (Including Fullscreen Zoom Button below 9:16) -->
             <div class="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
               <button id="btn-toggle-compass" type="button" title="AR Compass"
-                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(216,181,108,0.4)] text-[11px] font-mono text-gold hover:bg-gold/15 transition">
-                🧭 AR
+                class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.4)] text-[11px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" fill="currentColor" fill-opacity="0.25"/>
+                </svg>
+                <span>AR</span>
               </button>
               <button id="btn-toggle-camera" type="button" title="Rear Camera"
-                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(242,239,233,0.16)] text-[11px] font-mono text-ivory hover:border-gold transition">
-                📷 Cam
+                class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <span>Cam</span>
               </button>
               <button id="btn-toggle-timemachine" type="button" title="Time Machine"
-                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(242,239,233,0.16)] text-[11px] font-mono text-ivory hover:border-gold transition">
-                ⏱ Giờ
+                class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>
+                </svg>
+                <span id="tm-btn-label">Giờ</span>
               </button>
               <button id="btn-story-sky" type="button" title="Export 9:16 Story"
-                class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 backdrop-blur-md border border-[rgba(74,194,154,0.4)] text-[11px] font-mono text-jade hover:bg-jade/15 transition">
-                ⬇ 9:16
+                class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[11px] font-mono text-jade hover:bg-jade/15 transition flex items-center justify-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/>
+                </svg>
+                <span>9:16</span>
               </button>
+              <button id="btn-toggle-fullscreen" type="button" title="Zoom Fullscreen" aria-pressed="false"
+                class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                  <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <svg id="fs-icon-compress" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="hidden" aria-hidden="true">
+                  <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+                  <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <span id="fs-btn-label">Full</span>
+              </button>
+            </div>
+
+            <!-- Zoom Rocker & Reset Controls -->
+            <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
+              <button id="btn-zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
+                class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">+</button>
+              <button id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
+                class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">−</button>
+              <button id="btn-view-reset" type="button" title="Reset View" aria-label="Reset View"
+                class="w-8 h-8 flex items-center justify-center text-xs font-mono text-gold hover:bg-gold/15 transition">↺</button>
             </div>
 
             <!-- Locked Target Guidance HUD -->
@@ -258,22 +351,22 @@
                   <p id="thud-title" class="text-xs font-bold text-ivory truncate mt-0.5">--</p>
                   <p id="thud-coords" class="text-[10px] font-mono text-muted">--</p>
                 </div>
-                <button id="thud-close" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(242,239,233,0.14)] text-[11px] text-muted hover:text-ivory">✕</button>
+                <button id="thud-close" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-[11px] text-muted hover:text-ivory">✕</button>
               </div>
               <p id="thud-guidance" class="text-xs font-mono font-semibold text-gold">--</p>
               <div class="grid grid-cols-2 gap-1.5">
                 <button id="thud-btn-rise" type="button" class="py-1.5 px-2 rounded-lg bg-gold/15 border border-gold/45 text-[11px] font-mono text-gold hover:bg-gold/25">⏩ Giờ đẹp nhất</button>
-                <button id="thud-btn-info" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-[rgba(242,239,233,0.14)] text-[11px] font-mono text-ivory hover:border-gold">ⓘ Chi tiết</button>
+                <button id="thud-btn-info" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-[11px] font-mono text-ivory hover:border-gold">ⓘ Chi tiết</button>
               </div>
             </div>
 
             <!-- Time Machine Drawer -->
-            <div id="time-machine-bar" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-[rgba(242,239,233,0.16)] shadow-2xl z-20 space-y-2">
+            <div id="time-machine-bar" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-[rgba(244,240,232,0.16)] shadow-2xl z-20 space-y-2">
               <div class="flex items-center justify-between text-[11px] font-mono">
                 <span id="tm-display-time" class="text-gold font-semibold">--:--</span>
                 <div class="flex items-center gap-1.5">
                   <button id="tm-btn-live" type="button" class="px-2 py-0.5 rounded bg-jade/20 border border-jade/50 text-jade text-[10px]">LIVE</button>
-                  <button id="tm-btn-tonight" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(242,239,233,0.14)] text-ivory text-[10px]">21:00 Tối nay</button>
+                  <button id="tm-btn-tonight" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px]">21:00 Tối nay</button>
                   <button id="tm-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[10px]">▶ 600x</button>
                   <button id="tm-btn-close" type="button" class="px-1.5 py-0.5 rounded bg-surface text-muted text-[10px]">✕</button>
                 </div>
@@ -288,23 +381,27 @@
                 🌌 Andromeda (M31)
               </button>
               <button id="btn-chip-orion" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
                 🔥 Orion (M42)
               </button>
               <button id="btn-chip-saturn" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
                 🪐 Sao Thổ
               </button>
               <button id="btn-chip-moon" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
                 🌙 Mặt Trăng
               </button>
               <button id="btn-chip-focus" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[11px] font-medium text-jade backdrop-blur-md">
                 ⭐ Sao Chiếu Mệnh
               </button>
+              <button id="btn-toggle-ecliptic" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/45 text-[11px] font-mono text-gold backdrop-blur-md">
+                ☉ Hoàng Đạo: ON
+              </button>
               <button id="btn-toggle-xray" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
                 👁 X-Ray: OFF
               </button>
               <button id="btn-toggle-const" type="button"
@@ -316,7 +413,7 @@
                 🏷 Nhãn: ON
               </button>
               <button id="btn-toggle-atmo" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(242,239,233,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
+                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
                 🌤 Khí quyển: OFF
               </button>
             </div>
@@ -324,16 +421,18 @@
 
           <!-- UNIVERSAL SEARCH DRAWER OVERLAY -->
           <div id="search-drawer" class="hidden absolute inset-0 bg-obsidian/98 z-40 flex flex-col">
-            <div class="shrink-0 p-3 border-b border-[rgba(242,239,233,0.1)] space-y-2.5">
+            <div class="shrink-0 p-3 border-b border-[rgba(244,240,232,0.1)] space-y-2.5">
               <div class="flex items-center gap-2">
                 <div class="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-surface border border-gold/50">
-                  <span class="text-gold text-sm">🔍</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DFBC72" stroke-width="1.8" stroke-linecap="round" class="shrink-0" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+                  </svg>
                   <input id="search-input" type="text" autocomplete="off"
                     placeholder="Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ..."
                     class="w-full bg-transparent text-sm text-ivory placeholder:text-muted focus:outline-none" />
                   <button id="btn-clear-search" type="button" class="hidden text-xs text-muted hover:text-ivory px-1">✕</button>
                 </div>
-                <button id="btn-close-search" type="button" class="px-3 py-2 rounded-xl bg-surface border border-[rgba(242,239,233,0.12)] text-xs font-mono text-ivory">Đóng</button>
+                <button id="btn-close-search" type="button" class="px-3 py-2 rounded-xl bg-surface border border-[rgba(244,240,232,0.12)] text-xs font-mono text-ivory">Đóng</button>
               </div>
               <div id="search-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
               <div id="search-cat-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
@@ -354,25 +453,25 @@
                   <h3 id="det-title" class="text-base font-bold text-ivory mt-1">--</h3>
                   <p id="det-sub" class="text-xs text-muted">--</p>
                 </div>
-                <button id="btn-close-detail" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs text-muted hover:text-ivory">✕</button>
+                <button id="btn-close-detail" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
               </div>
 
               <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
                   <p id="det-lbl-mag" class="text-[10px] font-mono text-muted">CẤP SÁNG</p>
                   <p id="det-mag" class="text-sm font-mono font-bold text-gold mt-0.5">--</p>
                 </div>
-                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
                   <p id="det-lbl-az" class="text-[10px] font-mono text-muted">PHƯƠNG VỊ</p>
                   <p id="det-az" class="text-sm font-mono font-bold text-ivory mt-0.5">--°</p>
                 </div>
-                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
                   <p id="det-lbl-alt" class="text-[10px] font-mono text-muted">ĐỘ CAO</p>
                   <p id="det-alt" class="text-sm font-mono font-bold text-jade mt-0.5">--°</p>
                 </div>
               </div>
 
-              <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(242,239,233,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
                 <p><span id="det-lbl-dist" class="text-muted font-mono">Khoảng cách / Thông số:</span> <span id="det-dist" class="text-ivory">--</span></p>
                 <p><span class="text-muted font-mono">RA / Dec (J2000):</span> <span id="det-radec" class="font-mono text-gold">--</span></p>
                 <p id="det-desc" class="pt-1 text-ivory/85">--</p>
@@ -390,88 +489,115 @@
              TAB 2: VÍA HÔM NAY / DAILY VIBE
              ============================================================= -->
         <section id="tab-panel-via" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3">
-          <div class="e-card-gold p-4 space-y-3">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0 space-y-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span id="via-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-gold/15 text-gold border border-gold/40">--</span>
-                  <span id="via-date-str" class="text-[10px] font-mono text-muted">--</span>
+          <!-- Empty State when no profile entered -->
+          <div id="via-empty-state" class="e-card-gold p-6 text-center space-y-4 my-2">
+            <div class="w-16 h-16 mx-auto rounded-full bg-obsidian/90 border border-gold/45 flex items-center justify-center shadow-lg">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#DFBC72" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.35"/>
+                <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" fill="#DFBC72" fill-opacity="0.18"/>
+              </svg>
+            </div>
+            <div class="space-y-1.5">
+              <h2 id="via-empty-title" class="text-base font-bold text-ivory">Chưa có hồ sơ bản mệnh</h2>
+              <p id="via-empty-desc" class="text-xs text-muted leading-relaxed">Hãy tự nhập họ tên, ngày sinh và giờ sinh để tính Điểm Vía Đông – Tây, giờ vàng xuất hành và sao chiếu mệnh hôm nay.</p>
+            </div>
+            <button id="btn-via-setup-profile" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">
+              + Nhập Hồ Sơ Ngay
+            </button>
+          </div>
+
+          <div id="via-content" class="hidden space-y-3">
+            <div class="e-card-gold p-4 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span id="via-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-gold/15 text-gold border border-gold/40">--</span>
+                    <span id="via-date-str" class="text-[10px] font-mono text-muted">--</span>
+                  </div>
+                  <h2 id="via-headline" class="text-base font-bold text-ivory leading-snug">--</h2>
                 </div>
-                <h2 id="via-headline" class="text-base font-bold text-ivory leading-snug">--</h2>
-              </div>
-              <div class="shrink-0 w-16 h-16 rounded-2xl bg-obsidian border border-gold/45 flex flex-col items-center justify-center">
-                <span id="via-score" class="text-2xl font-mono font-bold text-gold leading-none">--</span>
-                <span id="via-score-lbl" class="text-[9px] font-mono text-muted mt-0.5">ĐIỂM VÍA</span>
-              </div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(242,239,233,0.08)]">
-              <p id="via-reading-lbl" class="text-[10px] font-mono uppercase tracking-wider text-gold mb-1">Luận giải Đông – Tây hôm nay</p>
-              <p id="via-reading" class="text-xs leading-relaxed text-ivory/90">--</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <button id="btn-via-lock-sky" type="button" class="py-2 px-3 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">◎ Soi sao chiếu mệnh</button>
-              <button id="btn-story-via" type="button" class="py-2 px-3 rounded-xl bg-obsidian border border-jade/45 text-jade font-mono text-xs hover:bg-jade/15 transition">⬇ Chụp Story 9:16</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="e-card p-3 border-l-2 border-l-jade">
-              <p id="via-do-lbl" class="text-[10px] font-mono font-bold text-jade mb-1">✓ 1 VIỆC NÊN CHỐT</p>
-              <p id="via-do" class="text-xs text-ivory/90 leading-relaxed">--</p>
-            </div>
-            <div class="e-card p-3 border-l-2 border-l-vermilion">
-              <p id="via-dont-lbl" class="text-[10px] font-mono font-bold text-vermilion mb-1">✕ 1 THỨ NÊN NÉ</p>
-              <p id="via-dont" class="text-xs text-ivory/90 leading-relaxed">--</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="e-card p-3">
-              <p id="via-color-lbl" class="text-[10px] font-mono text-muted uppercase">Màu hợp vía</p>
-              <div class="flex items-center gap-2.5 mt-2">
-                <div id="via-swatch" class="w-8 h-8 rounded-lg border border-white/25 shrink-0"></div>
-                <div class="min-w-0">
-                  <p id="via-color-name" class="text-xs font-bold text-ivory truncate">--</p>
-                  <p id="via-color-tip" class="text-[10px] text-muted leading-tight mt-0.5">--</p>
+                <div class="relative shrink-0 w-[68px] h-[68px] flex items-center justify-center">
+                  <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle cx="32" cy="32" r="28" fill="#07090F" stroke="rgba(223,188,114,0.18)" stroke-width="3.5"/>
+                    <circle id="via-score-ring" cx="32" cy="32" r="28" fill="none" stroke="#DFBC72" stroke-width="3.5" stroke-linecap="round"
+                      stroke-dasharray="175.93" stroke-dashoffset="44" class="transition-all duration-500"/>
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="via-score" class="text-xl font-mono font-bold text-gold leading-none">--</span>
+                    <span id="via-score-lbl" class="text-[8px] font-mono text-muted mt-0.5">ĐIỂM VÍA</span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="e-card p-3">
-              <p id="via-golden-lbl" class="text-[10px] font-mono text-muted uppercase">Giờ đẹp xuất hành</p>
-              <p id="via-golden-hour" class="text-sm font-mono font-bold text-gold mt-1.5">--:-- – --:--</p>
-              <p id="via-golden-note" class="text-[10px] text-muted mt-1 leading-tight">--</p>
-            </div>
-          </div>
 
-          <div class="e-card p-3.5 space-y-2.5">
-            <p id="via-merged-lbl" class="text-[10px] font-mono uppercase tracking-wider text-gold">Chỉ số Hợp Nhất (Tử Vi • Can Chi • Thần Số)</p>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
-                <p id="via-canchi-lbl" class="text-[9px] font-mono text-muted">NGÀY CAN CHI</p>
-                <p id="via-canchi" class="text-xs font-bold text-ivory mt-0.5">--</p>
-                <p id="via-nguhanh" class="text-[10px] font-mono text-jade">--</p>
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)]">
+                <p id="via-reading-lbl" class="text-[10px] font-mono uppercase tracking-wider text-gold mb-1">Luận giải Đông – Tây hôm nay</p>
+                <p id="via-reading" class="text-xs leading-relaxed text-ivory/90">--</p>
               </div>
-              <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
-                <p id="via-daivan-lbl" class="text-[9px] font-mono text-muted">ĐẠI VẬN TỬ VI</p>
-                <p id="via-daivan" class="text-xs font-bold text-gold mt-0.5">--</p>
-                <p id="via-cuc" class="text-[10px] font-mono text-muted">--</p>
-              </div>
-              <div class="p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)]">
-                <p id="via-num-lbl" class="text-[9px] font-mono text-muted">THẦN SỐ HỌC</p>
-                <p id="via-lifepath" class="text-xs font-bold text-ivory mt-0.5">--</p>
-                <p id="via-pday" class="text-[10px] font-mono text-gold">--</p>
-              </div>
-            </div>
-          </div>
 
-          <div class="e-card p-3.5 space-y-2">
-            <div class="flex items-center justify-between">
-              <p id="via-transits-lbl" class="text-[10px] font-mono uppercase tracking-wider text-ivory">Góc Chiếu Hành Tinh Real-Time</p>
-              <span class="text-[10px] font-mono text-jade">LIVE</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-via-lock-sky" type="button" class="py-2 px-3 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">◎ Soi sao chiếu mệnh</button>
+                <button id="btn-story-via" type="button" class="py-2 px-3 rounded-xl bg-obsidian border border-jade/45 text-jade font-mono text-xs hover:bg-jade/15 transition">⬇ Chụp Story 9:16</button>
+              </div>
             </div>
-            <div id="via-transits-list" class="space-y-1.5"></div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="e-card p-3 border-l-2 border-l-jade">
+                <p id="via-do-lbl" class="text-[10px] font-mono font-bold text-jade mb-1">✓ 1 VIỆC NÊN CHỐT</p>
+                <p id="via-do" class="text-xs text-ivory/90 leading-relaxed">--</p>
+              </div>
+              <div class="e-card p-3 border-l-2 border-l-vermilion">
+                <p id="via-dont-lbl" class="text-[10px] font-mono font-bold text-vermilion mb-1">✕ 1 THỨ NÊN NÉ</p>
+                <p id="via-dont" class="text-xs text-ivory/90 leading-relaxed">--</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="e-card p-3">
+                <p id="via-color-lbl" class="text-[10px] font-mono text-muted uppercase">Màu hợp vía</p>
+                <div class="flex items-center gap-2.5 mt-2">
+                  <div id="via-swatch" class="w-8 h-8 rounded-lg border border-white/25 shrink-0"></div>
+                  <div class="min-w-0">
+                    <p id="via-color-name" class="text-xs font-bold text-ivory truncate">--</p>
+                    <p id="via-color-tip" class="text-[10px] text-muted leading-tight mt-0.5">--</p>
+                  </div>
+                </div>
+              </div>
+              <div class="e-card p-3">
+                <p id="via-golden-lbl" class="text-[10px] font-mono text-muted uppercase">Giờ đẹp xuất hành</p>
+                <p id="via-golden-hour" class="text-sm font-mono font-bold text-gold mt-1.5">--:-- – --:--</p>
+                <p id="via-golden-note" class="text-[10px] text-muted mt-1 leading-tight">--</p>
+              </div>
+            </div>
+
+            <div class="e-card p-3.5 space-y-2.5">
+              <p id="via-merged-lbl" class="text-[10px] font-mono uppercase tracking-wider text-gold">Chỉ số Hợp Nhất (Tử Vi • Can Chi • Thần Số)</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
+                  <p id="via-canchi-lbl" class="text-[9px] font-mono text-muted">NGÀY CAN CHI</p>
+                  <p id="via-canchi" class="text-xs font-bold text-ivory mt-0.5">--</p>
+                  <p id="via-nguhanh" class="text-[10px] font-mono text-jade">--</p>
+                </div>
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
+                  <p id="via-daivan-lbl" class="text-[9px] font-mono text-muted">ĐẠI VẬN TỬ VI</p>
+                  <p id="via-daivan" class="text-xs font-bold text-gold mt-0.5">--</p>
+                  <p id="via-cuc" class="text-[10px] font-mono text-muted">--</p>
+                </div>
+                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
+                  <p id="via-num-lbl" class="text-[9px] font-mono text-muted">THẦN SỐ HỌC</p>
+                  <p id="via-lifepath" class="text-xs font-bold text-ivory mt-0.5">--</p>
+                  <p id="via-pday" class="text-[10px] font-mono text-gold">--</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="e-card p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <p id="via-transits-lbl" class="text-[10px] font-mono uppercase tracking-wider text-ivory">Góc Chiếu Hành Tinh Real-Time</p>
+                <span class="text-[10px] font-mono text-jade">LIVE</span>
+              </div>
+              <div id="via-transits-list" class="space-y-1.5"></div>
+            </div>
           </div>
         </section>
 
@@ -479,40 +605,62 @@
              TAB 3: LÁ SỐ TỬ VI / DESTINY CHART
              ============================================================= -->
         <section id="tab-panel-tuvi" class="hidden flex-1 overflow-y-auto scroll-area p-3 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 id="tuvi-title" class="text-sm font-bold text-ivory">Lá Số Tử Vi Đẩu Số</h2>
-              <p id="tuvi-sub-info" class="text-[11px] font-mono text-gold">--</p>
+          <!-- Empty State when no profile entered -->
+          <div id="tuvi-empty-state" class="e-card-gold p-6 text-center space-y-4 my-2">
+            <div class="w-16 h-16 mx-auto rounded-full bg-obsidian/90 border border-gold/45 flex items-center justify-center shadow-lg">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#DFBC72" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 3a4.5 4.5 0 0 0 0 9 4.5 4.5 0 0 1 0 9"/>
+                <circle cx="12" cy="7.5" r="1" fill="#DFBC72"/>
+                <circle cx="12" cy="16.5" r="1" fill="#DFBC72"/>
+              </svg>
             </div>
-            <div class="flex items-center bg-surface border border-[rgba(242,239,233,0.12)] rounded-xl p-0.5">
-              <button id="btn-tuvi-grid" type="button" class="px-2.5 py-1 rounded-lg bg-gold text-obsidian font-semibold text-[11px]">Lưới 4×4</button>
-              <button id="btn-tuvi-list" type="button" class="px-2.5 py-1 rounded-lg text-muted text-[11px]">Thẻ 1 tay</button>
+            <div class="space-y-1.5">
+              <h2 id="tuvi-empty-title" class="text-base font-bold text-ivory">Chưa có Lá Số Tử Vi</h2>
+              <p id="tuvi-empty-desc" class="text-xs text-muted leading-relaxed">Vui lòng nhập ngày sinh, giờ sinh Địa Chi và giới tính của bạn để hệ thống an 12 cung Tử Vi Đẩu Số theo Lịch Âm UTC+7.</p>
             </div>
+            <button id="btn-tuvi-setup-profile" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">
+              + Nhập Thông Tin Bản Mệnh
+            </button>
           </div>
 
-          <div class="flex items-center gap-3 text-[10px] font-mono text-muted px-1">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-gold"></span> <span id="tuvi-leg-sel">Cung chọn</span></span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-jade"></span> <span id="tuvi-leg-th">Tam Hợp</span></span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-vermilion"></span> <span id="tuvi-leg-xc">Xung Chiếu</span></span>
-          </div>
-
-          <!-- 4x4 Classical Grid -->
-          <div id="tuvi-grid-container" class="tuvi-grid"></div>
-
-          <!-- 1-Hand Card List View -->
-          <div id="tuvi-list-container" class="hidden space-y-2"></div>
-
-          <!-- Selected Palace Inspector -->
-          <div id="tuvi-inspector" class="e-card-gold p-3.5 space-y-2">
-            <div class="flex items-center justify-between">
+          <div id="tuvi-content" class="hidden space-y-3">
+            <div class="flex items-center justify-between gap-2">
               <div>
-                <p id="ti-chi" class="text-[10px] font-mono text-gold">--</p>
-                <h3 id="ti-name" class="text-sm font-bold text-ivory">--</h3>
+                <h2 id="tuvi-title" class="text-sm font-bold text-ivory">Lá Số Tử Vi Đẩu Số</h2>
+                <p id="tuvi-sub-info" class="text-[11px] font-mono text-gold">--</p>
               </div>
-              <span id="ti-trangsinh" class="px-2 py-0.5 rounded-md bg-obsidian border border-gold/40 text-[10px] font-mono text-gold">--</span>
+              <div class="flex items-center bg-surface border border-[rgba(244,240,232,0.12)] rounded-xl p-0.5">
+                <button id="btn-tuvi-grid" type="button" class="px-2.5 py-1 rounded-lg bg-gold text-obsidian font-semibold text-[11px]">Lưới 4×4</button>
+                <button id="btn-tuvi-list" type="button" class="px-2.5 py-1 rounded-lg text-muted text-[11px]">Thẻ 1 tay</button>
+              </div>
             </div>
-            <div id="ti-stars" class="flex flex-wrap gap-1.5"></div>
-            <p id="ti-note" class="text-xs text-muted leading-relaxed">--</p>
+
+            <div class="flex items-center gap-3 text-[10px] font-mono text-muted px-1">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-gold"></span> <span id="tuvi-leg-sel">Cung chọn</span></span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-jade"></span> <span id="tuvi-leg-th">Tam Hợp</span></span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-vermilion"></span> <span id="tuvi-leg-xc">Xung Chiếu</span></span>
+            </div>
+
+            <!-- 4x4 Classical Grid -->
+            <div id="tuvi-grid-container" class="tuvi-grid"></div>
+
+            <!-- 1-Hand Card List View -->
+            <div id="tuvi-list-container" class="hidden space-y-2"></div>
+
+            <!-- Selected Palace Inspector -->
+            <div id="tuvi-inspector" class="e-card-gold p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p id="ti-chi" class="text-[10px] font-mono text-gold">--</p>
+                  <h3 id="ti-name" class="text-sm font-bold text-ivory">--</h3>
+                </div>
+                <span id="ti-trangsinh" class="px-2 py-0.5 rounded-md bg-obsidian border border-gold/40 text-[10px] font-mono text-gold">--</span>
+              </div>
+              <div id="ti-stars" class="flex flex-wrap gap-1.5"></div>
+              <p id="ti-note" class="text-xs text-muted leading-relaxed">--</p>
+            </div>
           </div>
         </section>
 
@@ -524,69 +672,64 @@
           <div class="e-card p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h2 id="set-title" class="text-sm font-bold text-ivory">Cài Đặt Ứng Dụng</h2>
-              <span class="text-[10px] font-mono text-gold">SKYWARD</span>
+              <span class="text-[10px] font-mono text-gold">SKYWARD 3D</span>
             </div>
 
             <div class="space-y-1.5">
               <p id="set-lang-lbl" class="text-[11px] font-mono text-muted">Ngôn ngữ / Language</p>
-              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.12)]">
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)]">
                 <button id="set-lang-vi" type="button" class="py-2 rounded-lg text-xs font-bold bg-gold text-obsidian transition">🇻🇳 Tiếng Việt</button>
                 <button id="set-lang-en" type="button" class="py-2 rounded-lg text-xs font-semibold text-muted hover:text-ivory transition">🇬🇧 English</button>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2 pt-1">
-              <button id="set-opt-xray" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
+              <button id="set-opt-xray" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
                 👁 X-Ray: OFF
               </button>
-              <button id="set-opt-atmo" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
+              <button id="set-opt-atmo" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
                 🌤 Khí quyển: OFF
               </button>
             </div>
           </div>
 
           <div class="e-card-gold p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 id="pf-title" class="text-sm font-bold text-ivory">Hồ Sơ Bản Mệnh</h2>
-              <span id="pf-autosave" class="text-[10px] font-mono text-jade">Lưu tự động</span>
-            </div>
-
-            <!-- Presets: ONLY Lê Ngọc Sơn + New Profile -->
-            <div class="grid grid-cols-2 gap-2">
-              <button id="preset-son" type="button" class="p-2.5 rounded-xl bg-obsidian border border-gold/45 text-left hover:bg-gold/10 transition">
-                <p class="text-xs font-bold text-gold">★ Lê Ngọc Sơn</p>
-                <p id="preset-son-sub" class="text-[10px] font-mono text-muted mt-0.5">03/09/1994 • Giờ Ngọ</p>
-              </button>
-              <button id="preset-new" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-left hover:border-gold transition">
-                <p id="preset-new-title" class="text-xs font-bold text-ivory">+ Nhập hồ sơ mới</p>
-                <p id="preset-new-sub" class="text-[10px] font-mono text-muted mt-0.5">Xóa trắng biểu mẫu</p>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 id="pf-title" class="text-sm font-bold text-ivory">Hồ Sơ Bản Mệnh</h2>
+                <p id="pf-status-badge" class="text-[10px] font-mono text-muted mt-0.5">Chưa thiết lập • Tự nhập trên máy</p>
+              </div>
+              <button id="btn-clear-profile" type="button"
+                class="px-2.5 py-1.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.16)] text-[11px] font-mono text-muted hover:text-vermilion hover:border-vermilion/50 transition">
+                ↺ Nhập mới
               </button>
             </div>
 
             <form id="profile-form" class="space-y-3">
               <div>
                 <label id="pf-lbl-name" for="pf-name" class="block text-[11px] font-mono text-muted mb-1">Họ tên / Biệt danh</label>
-                <input id="pf-name" type="text" required placeholder="Nhập họ và tên..."
-                  class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-sm text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
+                <input id="pf-name" type="text" required placeholder="Nhập họ và tên của bạn..."
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-sm text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label id="pf-lbl-dob" for="pf-dob" class="block text-[11px] font-mono text-muted mb-1">Ngày sinh (Dương lịch)</label>
                   <input id="pf-dob" type="date" required
-                    class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
                 </div>
                 <div>
                   <label id="pf-lbl-hour" for="pf-hour" class="block text-[11px] font-mono text-muted mb-1">Giờ sinh (Địa Chi)</label>
-                  <select id="pf-hour"
-                    class="w-full px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                  <select id="pf-hour" required
+                    class="w-full px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                    <option value="">-- Chọn giờ sinh --</option>
                     <option value="0">Tý (23h–01h)</option>
                     <option value="1">Sửu (01h–03h)</option>
                     <option value="2">Dần (03h–05h)</option>
                     <option value="3">Mão (05h–07h)</option>
                     <option value="4">Thìn (07h–09h)</option>
                     <option value="5">Tỵ (09h–11h)</option>
-                    <option value="6" selected>Ngọ (11h–13h)</option>
+                    <option value="6">Ngọ (11h–13h)</option>
                     <option value="7">Mùi (13h–15h)</option>
                     <option value="8">Thân (15h–17h)</option>
                     <option value="9">Dậu (17h–19h)</option>
@@ -598,22 +741,30 @@
 
               <div>
                 <label id="pf-lbl-gender" for="pf-gender" class="block text-[11px] font-mono text-muted mb-1">Giới tính (An đại vận Tử Vi)</label>
-                <select id="pf-gender"
-                  class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                <select id="pf-gender" required
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                  <option value="">-- Chọn giới tính --</option>
                   <option value="male">Nam</option>
                   <option value="female">Nữ</option>
                 </select>
               </div>
 
-              <div class="p-3 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.1)] flex items-center justify-between gap-2">
-                <div>
-                  <p id="pf-lbl-gps" class="text-[10px] font-mono text-muted">TỌA ĐỘ QUAN SÁT (GPS)</p>
-                  <p id="pf-coords" class="text-xs font-mono text-ivory mt-0.5">10.8231°N, 106.6297°E (HCM)</p>
+              <div class="p-3 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p id="pf-lbl-gps" class="text-[10px] font-mono text-muted">TỌA ĐỘ QUAN SÁT (GPS)</p>
+                    <p id="pf-coords" class="text-xs font-mono text-ivory mt-0.5 truncate">10.8231°N, 106.6297°E (TP.HCM)</p>
+                  </div>
+                  <button id="btn-pf-gps" type="button"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-elevated border border-jade/40 text-xs font-mono text-jade hover:bg-jade/15 transition">
+                    ◎ Khóa GPS
+                  </button>
                 </div>
-                <button id="btn-pf-gps" type="button"
-                  class="px-3 py-1.5 rounded-lg bg-elevated border border-jade/40 text-xs font-mono text-jade hover:bg-jade/15">
-                  ◎ Khóa GPS
-                </button>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" data-city="hcm" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">TP.HCM</button>
+                  <button type="button" data-city="hn" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">Hà Nội</button>
+                  <button type="button" data-city="dn" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">Đà Nẵng</button>
+                </div>
               </div>
 
               <button id="pf-btn-submit" type="submit"
@@ -621,13 +772,19 @@
                 Lưu &amp; Cập Nhật Toàn Bộ Lá Số
               </button>
             </form>
+
+            <!-- Quick jump strip after profile is saved -->
+            <div id="pf-quick-links" class="hidden grid grid-cols-2 gap-2 pt-1">
+              <button id="btn-pf-go-via" type="button" class="py-2 px-3 rounded-xl bg-obsidian border border-gold/40 text-[11px] font-semibold text-gold hover:bg-gold/10 transition">✦ Xem Vía Hôm Nay</button>
+              <button id="btn-pf-go-tuvi" type="button" class="py-2 px-3 rounded-xl bg-obsidian border border-jade/40 text-[11px] font-semibold text-jade hover:bg-jade/10 transition">☯ Mở Lá Số Tử Vi</button>
+            </div>
           </div>
 
           <div class="e-card p-3.5 text-xs text-muted space-y-1.5">
             <p id="pf-info-title" class="font-mono text-gold text-[11px]">✦ DỮ LIỆU THIÊN VĂN &amp; TỬ VI</p>
-            <p id="pf-info-1">• Danh mục bầu trời tích hợp sẵn 100% offline: 29 Deep Sky Objects (Andromeda M31, Orion M42, Pleiades M45...), 24 Chòm sao, 30 Sao sáng nhất &amp; 7 Hành tinh.</p>
-            <p id="pf-info-2">• Tự động tải bổ sung 4.900+ sao Hipparcos, 88 chòm sao IAU &amp; Dải Ngân Hà từ <span class="font-mono text-ivory">ofrohn/d3-celestial</span> khi có mạng.</p>
-            <p id="pf-info-3">• Lịch Âm Việt Nam (UTC+7) &amp; An sao Tử Vi Đẩu Số 12 cung.</p>
+            <p id="pf-info-1">• Tinh cầu 3D &amp; Vòm trời offline: 25 Deep Sky Objects (Andromeda M31, Orion M42, Pleiades M45...), 24 Chòm sao, 30 Sao sáng nhất, ~420 sao nền &amp; 7 Hành tinh.</p>
+            <p id="pf-info-2">• Tự động tải bổ sung 4.900+ sao Hipparcos từ <span class="font-mono text-ivory">ofrohn/d3-celestial</span> khi có mạng.</p>
+            <p id="pf-info-3">• Lịch Âm Việt Nam (UTC+7) &amp; An sao Tử Vi Đẩu Số 12 cung (lưu cục bộ trên trình duyệt của bạn).</p>
           </div>
         </section>
 
@@ -639,25 +796,40 @@
       </div>
 
       <!-- BOTTOM 4-TAB NAVIGATION BAR -->
-      <nav class="shrink-0 h-16 bg-obsidian/95 border-t border-[rgba(242,239,233,0.12)] grid grid-cols-4 z-30">
+      <nav class="shrink-0 h-16 bg-obsidian/95 border-t border-[rgba(244,240,232,0.11)] grid grid-cols-4 z-30">
         <button data-tab="sky" type="button"
           class="nav-btn flex flex-col items-center justify-center gap-1 text-gold border-t-2 border-gold transition">
-          <span class="text-base leading-none">🌌</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-18 12 12)"/>
+            <ellipse cx="12" cy="12" rx="3.6" ry="9" transform="rotate(14 12 12)"/>
+          </svg>
           <span id="nav-lbl-sky" class="text-[10px] font-semibold">Bầu Trời</span>
         </button>
         <button data-tab="via" type="button"
           class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
-          <span class="text-base leading-none">✦</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
+          </svg>
           <span id="nav-lbl-via" class="text-[10px] font-medium">Vía Hôm Nay</span>
         </button>
         <button data-tab="tuvi" type="button"
           class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
-          <span class="text-base leading-none">☯</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="3"/>
+            <line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/>
+            <line x1="3.5" y1="14.5" x2="20.5" y2="14.5"/>
+            <line x1="9.5" y1="3.5" x2="9.5" y2="20.5"/>
+            <line x1="14.5" y1="3.5" x2="14.5" y2="20.5"/>
+          </svg>
           <span id="nav-lbl-tuvi" class="text-[10px] font-medium">Lá Số Tử Vi</span>
         </button>
         <button data-tab="profile" type="button"
           class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
-          <span class="text-base leading-none">◎</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="3.5"/>
+            <path d="M5 19.5c1.5-3.4 4.2-5 7-5s5.5 1.6 7 5"/>
+          </svg>
           <span id="nav-lbl-profile" class="text-[10px] font-medium">Hồ Sơ</span>
         </button>
       </nav>
@@ -684,28 +856,44 @@
       const storageSet = (key, val) => {
         try { window.localStorage.setItem(key, val); } catch (e) {}
       };
+      const storageRemove = (key) => {
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      };
 
       const DEG = Math.PI / 180;
       const RAD = 180 / Math.PI;
-      const STORAGE_KEY = "skyward_profile_v1";
+      const STORAGE_KEY = "skyward_profile_v2";
+      const LEGACY_V1_KEY = "skyward_profile_v1";
       const LEGACY_STORAGE_KEY = "via_sky_master_v3";
       const LANG_STORAGE_KEY = "skyward_lang_v1";
+
+      const CITIES = {
+        hcm: { lat: 10.8231, lon: 106.6297, name: "TP.HCM" },
+        hn:  { lat: 21.0285, lon: 105.8542, name: "Hà Nội" },
+        dn:  { lat: 16.0544, lon: 108.2022, name: "Đà Nẵng" },
+      };
 
       /* =================================================================
          2. CONSTANTS & BILINGUAL I18N DICTIONARY (DECLARED FIRST — ZERO TDZ)
          ================================================================= */
       const I18N = {
         vi: {
-          title: "SKYWARD — Bản Đồ Sao AR & Tử Vi Đông Tây",
-          brandSub: "Bản Đồ Sao AR • Đông Tây Hợp Nhất",
+          title: "SKYWARD — Bản Đồ Sao 3D AR & Tử Vi Đông Tây",
+          brandSub: "Bản Đồ Sao 3D AR • Đông Tây Hợp Nhất",
           navSky: "Bầu Trời", navVia: "Vía Hôm Nay", navTuvi: "Lá Số Tử Vi", navProfile: "Hồ Sơ",
           searchPlaceholder: "Tìm Andromeda, M31, M42, chòm sao, hành tinh...",
           searchBadge: "TÌM",
+          fsSearch: "Tìm",
           searchInputPlaceholder: "Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ...",
           close: "Đóng",
-          btnTime: "⏱ Giờ",
+          btnTime: "Giờ",
+          mode3d: "3D Tinh Cầu",
+          mode2d: "Vòm Trời",
+          fsFull: "Full",
+          fsExit: "Thu nhỏ",
           tmTonight: "21:00 Tối nay",
           chipSaturn: "🪐 Sao Thổ", chipMoon: "🌙 Mặt Trăng", chipFocus: "⭐ Sao Chiếu Mệnh",
+          eclipticOn: "☉ Hoàng Đạo: ON", eclipticOff: "☉ Hoàng Đạo: OFF",
           xrayOn: "👁 X-Ray: ON", xrayOff: "👁 X-Ray: OFF",
           constOn: "✦ Chòm sao: ON", constOff: "✦ Chòm sao: OFF",
           lblOn: "🏷 Nhãn: ON", lblOff: "🏷 Nhãn: OFF",
@@ -720,6 +908,10 @@
           searchAllCat: "Tất cả danh mục",
           visUp: "● Đang trên trời", visDown: "○ Dưới chân trời (tự bật X-Ray)",
           cardinals: ["BẮC (N)", "ĐÔNG (E)", "NAM (S)", "TÂY (W)"],
+          cardinalsShort: ["N", "E", "S", "W"],
+          viaEmptyTitle: "Chưa có hồ sơ bản mệnh",
+          viaEmptyDesc: "Hãy tự nhập họ tên, ngày sinh và giờ sinh để tính Điểm Vía Đông – Tây, giờ vàng xuất hành và sao chiếu mệnh hôm nay.",
+          viaEmptyBtn: "+ Nhập Hồ Sơ Ngay",
           viaScoreLbl: "ĐIỂM VÍA",
           viaReadingLbl: "Luận giải Đông – Tây hôm nay",
           viaLockSky: "◎ Soi sao chiếu mệnh", viaStory: "⬇ Chụp Story 9:16",
@@ -729,18 +921,36 @@
           viaCanChiLbl: "NGÀY CAN CHI", viaDaiVanLbl: "ĐẠI VẬN TỬ VI", viaNumLbl: "THẦN SỐ HỌC",
           viaTransitsLbl: "Góc Chiếu Hành Tinh Real-Time",
           tierHigh: "VÍA CỰC SÁNG", tierMid: "VÍA ỔN ÁP", tierLow: "ĐI NHẸ NÓI KHẼ",
+          tuviEmptyTitle: "Chưa có Lá Số Tử Vi",
+          tuviEmptyDesc: "Vui lòng nhập ngày sinh, giờ sinh Địa Chi và giới tính của bạn để hệ thống an 12 cung Tử Vi Đẩu Số theo Lịch Âm UTC+7.",
+          tuviEmptyBtn: "+ Nhập Thông Tin Bản Mệnh",
           tuviTitle: "Lá Số Tử Vi Đẩu Số", tuviGrid: "Lưới 4×4", tuviList: "Thẻ 1 tay",
           tuviLegSel: "Cung chọn", tuviLegTh: "Tam Hợp", tuviLegXc: "Xung Chiếu",
           setTitle: "Cài Đặt Ứng Dụng", setLangLbl: "Ngôn ngữ / Language",
-          pfTitle: "Hồ Sơ Bản Mệnh", pfAutosave: "Lưu tự động",
-          presetSonSub: "03/09/1994 • Giờ Ngọ", presetNewTitle: "+ Nhập hồ sơ mới", presetNewSub: "Xóa trắng biểu mẫu",
-          pfLblName: "Họ tên / Biệt danh", pfPhName: "Nhập họ và tên...",
+          pfTitle: "Hồ Sơ Bản Mệnh",
+          pfStatusEmpty: "Chưa thiết lập • Tự nhập trên máy",
+          pfStatusReady: "Đã lưu cục bộ • Sẵn sàng luận giải",
+          pfClearBtn: "↺ Nhập mới",
+          pfLblName: "Họ tên / Biệt danh", pfPhName: "Nhập họ và tên của bạn...",
           pfLblDob: "Ngày sinh (Dương lịch)", pfLblHour: "Giờ sinh (Địa Chi)",
-          pfLblGender: "Giới tính (An đại vận Tử Vi)", pfMale: "Nam", pfFemale: "Nữ",
+          pfHourPh: "-- Chọn giờ sinh --",
+          pfLblGender: "Giới tính (An đại vận Tử Vi)",
+          pfGenderPh: "-- Chọn giới tính --",
+          pfMale: "Nam", pfFemale: "Nữ",
           pfLblGps: "TỌA ĐỘ QUAN SÁT (GPS)", pfBtnGps: "◎ Khóa GPS",
           pfSubmit: "Lưu & Cập Nhật Toàn Bộ Lá Số",
+          pfGoVia: "✦ Xem Vía Hôm Nay",
+          pfGoTuvi: "☯ Mở Lá Số Tử Vi",
           pfInfoTitle: "✦ DỮ LIỆU THIÊN VĂN & TỬ VI",
+          pfInfo1: "• Tinh cầu 3D & Vòm trời offline: 25 Deep Sky Objects (Andromeda M31, Orion M42, Pleiades M45...), 24 Chòm sao, 30 Sao sáng nhất, ~420 sao nền & 7 Hành tinh.",
+          pfInfo2Html: "• Tự động tải bổ sung 4.900+ sao Hipparcos từ <span class=\"font-mono text-ivory\">ofrohn/d3-celestial</span> khi có mạng.",
+          pfInfo3: "• Lịch Âm Việt Nam (UTC+7) & An sao Tử Vi Đẩu Số 12 cung (lưu cục bộ trên trình duyệt của bạn).",
+          pfIncomplete: "Vui lòng nhập đầy đủ họ tên, ngày sinh, giờ sinh và giới tính!",
+          pfCleared: "Đã xóa hồ sơ cá nhân. Bạn có thể nhập thông tin mới.",
+          needProfileForFocus: "Hãy nhập hồ sơ ngày sinh để xem Sao Chiếu Mệnh của bạn!",
+          arSwitchedDome: "Đã chuyển sang Vòm Trời AR để khớp cảm biến.",
           storyTag: "VÍA ĐÔNG – TÂY HỢP NHẤT", storyLockPrefix: "ĐANG SOI:",
+          storyNoProfileTitle: "3D CELESTIAL SPHERE",
           storySaved: "Đã lưu ảnh Story 9:16 (1080×1920)!",
           langSwitched: "Đã chuyển sang Tiếng Việt.",
           profileSaved: "Đã cập nhật hồ sơ & lá số!",
@@ -748,16 +958,22 @@
           gpsFail: "Không lấy được GPS, giữ tọa độ hiện tại.",
         },
         en: {
-          title: "SKYWARD — AR Sky Map & East–West Astrology",
-          brandSub: "AR Sky Map • East–West Astrology",
+          title: "SKYWARD — 3D AR Sky Map & East–West Astrology",
+          brandSub: "3D AR Sky Map • East–West Astrology",
           navSky: "Sky", navVia: "Vibe", navTuvi: "Chart", navProfile: "Profile",
           searchPlaceholder: "Search Andromeda, M31, M42, constellations, planets...",
           searchBadge: "FIND",
+          fsSearch: "Search",
           searchInputPlaceholder: "Type Andromeda, M31, M42, Orion, Saturn...",
           close: "Close",
-          btnTime: "⏱ Time",
+          btnTime: "Time",
+          mode3d: "3D Sphere",
+          mode2d: "Sky Dome",
+          fsFull: "Full",
+          fsExit: "Exit",
           tmTonight: "21:00 Tonight",
           chipSaturn: "🪐 Saturn", chipMoon: "🌙 Moon", chipFocus: "⭐ Focus Planet",
+          eclipticOn: "☉ Ecliptic: ON", eclipticOff: "☉ Ecliptic: OFF",
           xrayOn: "👁 X-Ray: ON", xrayOff: "👁 X-Ray: OFF",
           constOn: "✦ Constellations: ON", constOff: "✦ Constellations: OFF",
           lblOn: "🏷 Labels: ON", lblOff: "🏷 Labels: OFF",
@@ -772,6 +988,10 @@
           searchAllCat: "All categories",
           visUp: "● Above horizon", visDown: "○ Below horizon (auto X-Ray)",
           cardinals: ["NORTH (N)", "EAST (E)", "SOUTH (S)", "WEST (W)"],
+          cardinalsShort: ["N", "E", "S", "W"],
+          viaEmptyTitle: "No Natal Profile Yet",
+          viaEmptyDesc: "Enter your name, birth date, and birth hour to compute your Daily East–West Vibe Score, Golden Hour, and Focus Planet.",
+          viaEmptyBtn: "+ Enter Profile Now",
           viaScoreLbl: "VIBE SCORE",
           viaReadingLbl: "East–West Daily Synthesis",
           viaLockSky: "◎ Locate Focus Planet", viaStory: "⬇ Export 9:16 Story",
@@ -781,18 +1001,36 @@
           viaCanChiLbl: "DAY CAN CHI", viaDaiVanLbl: "MAJOR DECADE", viaNumLbl: "NUMEROLOGY",
           viaTransitsLbl: "Live Planetary Transits",
           tierHigh: "PEAK ALIGNMENT", tierMid: "STEADY FLOW", tierLow: "MOVE MINDFULLY",
+          tuviEmptyTitle: "No Destiny Chart Yet",
+          tuviEmptyDesc: "Enter your birth date, Earthly Branch birth hour, and gender to generate your 12-Palace Tử Vi chart using UTC+7 Lunar Calendar.",
+          tuviEmptyBtn: "+ Enter Birth Details",
           tuviTitle: "Tử Vi Destiny Chart (12 Palaces)", tuviGrid: "4×4 Grid", tuviList: "1-Hand Cards",
           tuviLegSel: "Selected", tuviLegTh: "Trine (Tam Hợp)", tuviLegXc: "Opposite (Xung Chiếu)",
           setTitle: "App Settings", setLangLbl: "Language / Ngôn ngữ",
-          pfTitle: "Natal Profile", pfAutosave: "Auto-saved",
-          presetSonSub: "03/09/1994 • Horse Hour (12h)", presetNewTitle: "+ New Profile", presetNewSub: "Clear form fields",
-          pfLblName: "Full Name / Nickname", pfPhName: "Enter full name...",
+          pfTitle: "Natal Profile",
+          pfStatusEmpty: "Not configured • Local device input",
+          pfStatusReady: "Saved locally • Charts active",
+          pfClearBtn: "↺ Clear / New",
+          pfLblName: "Full Name / Nickname", pfPhName: "Enter your full name...",
           pfLblDob: "Birth Date (Gregorian)", pfLblHour: "Birth Hour (Earthly Branch)",
-          pfLblGender: "Gender (Tử Vi Decade Flow)", pfMale: "Male", pfFemale: "Female",
+          pfHourPh: "-- Select birth hour --",
+          pfLblGender: "Gender (Tử Vi Decade Flow)",
+          pfGenderPh: "-- Select gender --",
+          pfMale: "Male", pfFemale: "Female",
           pfLblGps: "OBSERVER COORDINATES (GPS)", pfBtnGps: "◎ Lock GPS",
           pfSubmit: "Save & Recompute Full Chart",
+          pfGoVia: "✦ View Daily Vibe",
+          pfGoTuvi: "☯ Open Destiny Chart",
           pfInfoTitle: "✦ ASTRONOMY & TỬ VI ENGINE",
+          pfInfo1: "• Offline 3D Sphere & Sky Dome: 25 Deep Sky Objects (M31, M42, M45...), 24 Constellations, 30 Bright Stars, ~420 background stars & 7 Planets.",
+          pfInfo2Html: "• Auto-loads 4,900+ Hipparcos stars from <span class=\"font-mono text-ivory\">ofrohn/d3-celestial</span> when online.",
+          pfInfo3: "• Vietnamese Lunar Calendar (UTC+7) & 12-Palace Tử Vi Chart (stored locally in your browser).",
+          pfIncomplete: "Please fill in your name, birth date, birth hour, and gender!",
+          pfCleared: "Profile cleared. Ready for new details.",
+          needProfileForFocus: "Please enter your birth profile to see your personal Focus Planet!",
+          arSwitchedDome: "Switched to Sky Dome mode to match AR sensors.",
           storyTag: "EAST–WEST DAILY VIBE", storyLockPrefix: "TRACKING:",
+          storyNoProfileTitle: "3D CELESTIAL SPHERE",
           storySaved: "Saved 9:16 Story PNG (1080×1920)!",
           langSwitched: "Switched to English.",
           profileSaved: "Profile & charts updated!",
@@ -963,16 +1201,23 @@
         lang: "vi",
         activeTab: "sky",
         profile: {
-          name: "Lê Ngọc Sơn",
-          dob: "1994-09-03",
-          hourChi: 6,
-          gender: "male",
+          name: "",
+          dob: "",
+          hourChi: "",
+          gender: "",
           lat: 10.8231,
           lon: 106.6297,
-          locName: "HCM",
+          locName: "TP.HCM",
         },
-        viewAz: 15,
-        viewAlt: 28,
+        skyMode: "globe3d",
+        globeZoom: 1.0,
+        targetGlobeZoom: 1.0,
+        showEcliptic: true,
+        isFullscreen: false,
+        fullscreenNativeActive: false,
+        fullscreenEnteredAt: 0,
+        viewAz: 102,
+        viewAlt: 26,
         velAz: 0,
         velAlt: 0,
         fov: 64,
@@ -1025,6 +1270,25 @@
           .replace(/Đ/g, "D")
           .toLowerCase()
           .trim();
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function hasCompleteProfile(p) {
+        if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
+        if (typeof p.dob !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.dob)) return false;
+        if (p.hourChi === "" || p.hourChi === null || p.hourChi === undefined) return false;
+        const hc = Number(p.hourChi);
+        if (!Number.isFinite(hc) || hc < 0 || hc > 11) return false;
+        if (p.gender !== "male" && p.gender !== "female") return false;
+        return true;
       }
 
       function mod360(x) { return ((x % 360) + 360) % 360; }
@@ -1299,11 +1563,12 @@
       }
 
       function computeTuViChart(profile) {
-        const parts = (profile.dob || "1994-09-03").split("-").map(Number);
-        const yy = parts[0] || 1994;
-        const mm = parts[1] || 9;
-        const dd = parts[2] || 3;
-        const hourChi = Math.max(0, Math.min(11, Number(profile.hourChi) || 0));
+        if (!hasCompleteProfile(profile)) return null;
+        const parts = profile.dob.split("-").map(Number);
+        const yy = parts[0];
+        const mm = parts[1];
+        const dd = parts[2];
+        const hourChi = Math.max(0, Math.min(11, Number(profile.hourChi)));
         const lunar = convertSolar2Lunar(dd, mm, yy, 7);
 
         const yearCanIdx = (lunar.year + 6) % 10;
@@ -1406,17 +1671,37 @@
       /* =================================================================
          8. MERGED DAILY VIBE ENGINE (WESTERN TRANSITS + TỬ VI + NUMEROLOGY)
          ================================================================= */
+      const TONE_TEXT_CLS = {
+        gold: "text-gold",
+        jade: "text-jade",
+        vermilion: "text-vermilion",
+      };
+
       function computeMergedVia() {
         const now = new Date();
-        const isEn = state.lang === "en";
-        const parts = (state.profile.dob || "1994-09-03").split("-").map(Number);
-        const y = parts[0] || 1994;
-        const m = parts[1] || 9;
-        const d = parts[2] || 3;
-        const natalDate = new Date(y, m - 1, d, (Number(state.profile.hourChi) || 6) * 2, 0, 0);
-        const natalSS = computeSolarSystem(natalDate, state.profile.lat, state.profile.lon);
         const liveSS = computeSolarSystem(now, state.profile.lat, state.profile.lon);
         state.solarSystem = liveSS;
+
+        const emptyEl = $("via-empty-state");
+        const contentEl = $("via-content");
+
+        if (!hasCompleteProfile(state.profile)) {
+          state.dailyVia = null;
+          if (emptyEl) emptyEl.classList.remove("hidden");
+          if (contentEl) contentEl.classList.add("hidden");
+          return;
+        }
+
+        if (emptyEl) emptyEl.classList.add("hidden");
+        if (contentEl) contentEl.classList.remove("hidden");
+
+        const isEn = state.lang === "en";
+        const parts = state.profile.dob.split("-").map(Number);
+        const y = parts[0];
+        const m = parts[1];
+        const d = parts[2];
+        const natalDate = new Date(y, m - 1, d, Number(state.profile.hourChi) * 2, 0, 0);
+        const natalSS = computeSolarSystem(natalDate, state.profile.lat, state.profile.lon);
 
         const aspects = [
           { name: "Trùng tụ 0°", en: "Conjunction 0°", ang: 0, orb: 8, pts: 12, tone: "gold" },
@@ -1444,6 +1729,7 @@
         const top = hits[0] || { tk: "Jupiter", nk: "Sun", aspect: { name: "Tam hợp 120°", en: "Trine 120°", tone: "jade" }, orb: 1.8 };
         const focusPlanet = liveSS.bodies[top.tk];
         const tv = state.tuviChart || computeTuViChart(state.profile);
+        if (!tv) return;
 
         const jdDay = Math.floor(toJulianDate(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)) + 0.5);
         const dayCan = CAN[(jdDay + 9) % 10];
@@ -1466,6 +1752,12 @@
         state.dailyVia = { score, top, focusKey: top.tk, color, goldenHour, dayCan, dayChi, dayHanh, lifePath, personalDay, hits };
 
         setTxt("via-score", String(score));
+        const ringEl = $("via-score-ring");
+        if (ringEl) {
+          const circ = 175.93;
+          ringEl.style.strokeDashoffset = (circ * (1 - score / 100)).toFixed(2);
+          ringEl.style.stroke = score >= 78 ? "#4AC29A" : (score >= 55 ? "#DFBC72" : "#E05A47");
+        }
         if (score >= 78) {
           setTxt("via-badge", t("tierHigh"));
           setCls("via-badge", "px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-jade/15 text-jade border border-jade/40");
@@ -1515,9 +1807,9 @@
         setTxt("via-pday", isEn ? `Day ${personalDay}` : `Ngày ${personalDay}`);
 
         const tItems = (hits.length ? hits.slice(0, 5) : [top]).map((h) => `
-          <div class="flex items-center justify-between p-2 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.08)] text-xs">
+          <div class="flex items-center justify-between p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)] text-xs">
             <span class="text-ivory">${PLANETS_META[h.tk].symbol} ${isEn ? PLANETS_META[h.tk].en : PLANETS_META[h.tk].vi} → ${isEn ? PLANETS_META[h.nk].en : PLANETS_META[h.nk].vi}</span>
-            <span class="font-mono text-[11px] text-${h.aspect.tone}">${isEn ? h.aspect.en : h.aspect.name} (±${h.orb.toFixed(1)}°)</span>
+            <span class="font-mono text-[11px] ${TONE_TEXT_CLS[h.aspect.tone] || "text-gold"}">${isEn ? h.aspect.en : h.aspect.name} (±${h.orb.toFixed(1)}°)</span>
           </div>
         `).join("");
         setHtml("via-transits-list", tItems);
@@ -1527,8 +1819,18 @@
          9. TỬ VI UI RENDERER (4x4 GRID + 1-HAND CARD VIEW)
          ================================================================= */
       function renderTuViUI() {
+        const emptyEl = $("tuvi-empty-state");
+        const contentEl = $("tuvi-content");
         const tv = state.tuviChart;
-        if (!tv) return;
+
+        if (!hasCompleteProfile(state.profile) || !tv) {
+          if (emptyEl) emptyEl.classList.remove("hidden");
+          if (contentEl) contentEl.classList.add("hidden");
+          return;
+        }
+        if (emptyEl) emptyEl.classList.add("hidden");
+        if (contentEl) contentEl.classList.remove("hidden");
+
         const isEn = state.lang === "en";
         setTxt("tuvi-sub-info", `${state.profile.name} • ${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi} • ${tv.cucName}`);
 
@@ -1555,10 +1857,10 @@
                   html += `
                     <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2.5 flex flex-col justify-center items-center text-center space-y-1">
                       <p class="text-[10px] font-mono text-gold uppercase tracking-widest">SKYWARD • TỬ VI</p>
-                      <p class="text-xs font-bold text-ivory">${state.profile.name}</p>
+                      <p class="text-xs font-bold text-ivory truncate max-w-full">${escapeHtml(state.profile.name)}</p>
                       <p class="text-[10px] font-mono text-muted">${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi}</p>
                       <p class="text-[10px] font-mono text-jade">${tv.cucName}</p>
-                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${isEn ? "Hour" : "Giờ"} ${CHI[state.profile.hourChi]}</p>
+                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${isEn ? "Hour" : "Giờ"} ${CHI[Number(state.profile.hourChi)]}</p>
                     </div>
                   `;
                 }
@@ -1595,7 +1897,7 @@
           listEl.innerHTML = tv.palaces.map((p) => {
             const active = p.idx === sel;
             return `
-              <button type="button" data-palace-card="${p.idx}" class="w-full p-3 rounded-xl text-left border transition ${active ? "bg-gold/12 border-gold" : "bg-surface border-[rgba(242,239,233,0.1)]"}">
+              <button type="button" data-palace-card="${p.idx}" class="w-full p-3 rounded-xl text-left border transition ${active ? "bg-gold/12 border-gold" : "bg-surface border-[rgba(244,240,232,0.1)]"}">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-ivory">${palaceLabel(p.name)} (${p.chi})${p.isThan ? " • THÂN" : ""}</span>
                   <span class="text-[10px] font-mono text-gold">${isEn ? "Decade" : "Đại vận"} ${p.daiVan}</span>
@@ -1623,7 +1925,7 @@
 
         const starsHtml = [
           ...sp.chinhTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-gold/20 border border-gold/50 text-gold text-[11px] font-bold">★ ${s}</span>`),
-          ...sp.phuTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-obsidian border border-[rgba(242,239,233,0.12)] text-ivory/85 text-[11px] font-mono">${s}</span>`),
+          ...sp.phuTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-obsidian border border-[rgba(244,240,232,0.12)] text-ivory/85 text-[11px] font-mono">${s}</span>`),
         ].join("");
         setHtml("ti-stars", starsHtml || `<span class="text-xs text-muted">${isEn ? `Empty Major Star Palace — borrows from Opposite (${tv.palaces[xungChieu].chi}).` : `Cung Vô Chính Diệu — mượn chính tinh cung Xung Chiếu (${tv.palaces[xungChieu].chi}).`}</span>`);
         setTxt("ti-note", isEn
@@ -1730,7 +2032,7 @@
         if (!filtered.length) {
           listEl.innerHTML = `
             <div class="p-6 text-center text-xs text-muted space-y-2">
-              <p>${state.lang === "en" ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${state.searchQuery}</span>".</p>
+              <p>${state.lang === "en" ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${escapeHtml(state.searchQuery)}</span>".</p>
               <p>${state.lang === "en" ? "Try:" : "Thử gõ:"} <span class="text-gold font-mono">Andromeda</span>, <span class="text-gold font-mono">M31</span>, <span class="text-gold font-mono">M42</span>, <span class="text-gold font-mono">Saturn</span>.</p>
             </div>
           `;
@@ -1748,9 +2050,9 @@
           const secondaryName = state.lang === "en" ? item.vi : item.en;
           return `
             <button type="button" data-pick-id="${item.id}" data-pick-type="${item.type}"
-              class="w-full p-3 rounded-xl bg-surface border border-[rgba(242,239,233,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5">
+              class="w-full p-3 rounded-xl bg-surface border border-[rgba(244,240,232,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5">
               <div class="flex items-start gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-obsidian border border-[rgba(242,239,233,0.1)] flex items-center justify-center text-base shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] flex items-center justify-center text-base shrink-0">
                   ${tm.icon}
                 </div>
                 <div class="min-w-0">
@@ -1779,6 +2081,15 @@
         });
       }
 
+      function syncZoomRockerPosition() {
+        const rocker = $("sky-zoom-rocker");
+        if (!rocker) return;
+        const thud = $("target-hud");
+        const tmBar = $("time-machine-bar");
+        const drawerOpen = (thud && !thud.classList.contains("hidden")) || (tmBar && !tmBar.classList.contains("hidden"));
+        rocker.style.bottom = drawerOpen ? "196px" : "";
+      }
+
       function lockOntoObject(obj) {
         if (!obj) return;
         state.lockedTarget = obj;
@@ -1786,8 +2097,11 @@
         if (drawer) drawer.classList.add("hidden");
         const det = $("detail-sheet");
         if (det) det.classList.add("hidden");
+        const tmBar = $("time-machine-bar");
+        if (tmBar) tmBar.classList.add("hidden");
         const thud = $("target-hud");
         if (thud) thud.classList.remove("hidden");
+        syncZoomRockerPosition();
 
         const hor = getObjHorizontal(obj, getSimDate());
         if (hor.alt < 0 && !state.xrayMode) {
@@ -1795,7 +2109,12 @@
           syncSkyToggleButtons();
         }
         if (!state.compassOn) {
-          state.slewingTo = { az: hor.az, alt: hor.alt, fov: obj.type === "galaxy" || obj.type === "nebula" ? 36 : 52 };
+          state.slewingTo = {
+            az: hor.az,
+            alt: hor.alt,
+            fov: obj.type === "galaxy" || obj.type === "nebula" ? 36 : 52,
+            globeZoom: obj.type === "galaxy" || obj.type === "nebula" ? 1.55 : 1.32,
+          };
         }
         updateTargetHudContent();
       }
@@ -1816,7 +2135,9 @@
         const slider = $("tm-slider");
         if (slider) slider.value = String(bestOffset);
         const hor = getObjHorizontal(obj, getSimDate());
-        if (!state.compassOn) state.slewingTo = { az: hor.az, alt: hor.alt, fov: 38 };
+        if (!state.compassOn) {
+          state.slewingTo = { az: hor.az, alt: hor.alt, fov: 38, globeZoom: 1.48 };
+        }
         updateTargetHudContent();
       }
 
@@ -1868,12 +2189,88 @@
       }
 
       /* =================================================================
-         11. 60 FPS CANVAS 2D OPTICAL PLANETARIUM RENDERER
+         11. 60 FPS 3D CELESTIAL SPHERE & 2D SKY DOME PLANETARIUM ENGINE
          ================================================================= */
       const canvas = $("sky-canvas");
       const ctx = canvas ? canvas.getContext("2d") : null;
       let cw = 0;
       let ch = 0;
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t0 = Math.imul(a ^ (a >>> 15), 1 | a);
+          t0 = (t0 + Math.imul(t0 ^ (t0 >>> 7), 61 | t0)) ^ t0;
+          return ((t0 ^ (t0 >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Deterministic deep-space backdrop stars & ~420 offline celestial sphere stars
+      const BG_SPACE_STARS = (() => {
+        const rand = mulberry32(918273);
+        const arr = [];
+        for (let i = 0; i < 150; i++) {
+          arr.push({
+            nx: rand() * 1.4 - 0.7,
+            ny: rand() * 1.4 - 0.7,
+            r: 0.45 + rand() * 1.15,
+            alpha: 0.14 + rand() * 0.45,
+            phase: rand() * Math.PI * 2,
+          });
+        }
+        return arr;
+      })();
+
+      const MILKY_WAY_WAYPOINTS = [
+        { ra: 295, dec: 28 }, { ra: 306, dec: 40 }, { ra: 322, dec: 50 }, { ra: 342, dec: 58 },
+        { ra: 4, dec: 62 }, { ra: 25, dec: 61 }, { ra: 46, dec: 55 }, { ra: 64, dec: 44 },
+        { ra: 78, dec: 30 }, { ra: 89, dec: 14 }, { ra: 100, dec: -3 }, { ra: 112, dec: -20 },
+        { ra: 126, dec: -36 }, { ra: 142, dec: -49 }, { ra: 162, dec: -58 }, { ra: 185, dec: -62 },
+        { ra: 208, dec: -60 }, { ra: 229, dec: -53 }, { ra: 247, dec: -44 }, { ra: 262, dec: -33 },
+        { ra: 274, dec: -22 }, { ra: 284, dec: -8 }, { ra: 290, dec: 8 },
+      ];
+
+      const OFFLINE_STARFIELD = (() => {
+        const rand = mulberry32(42199);
+        const stars = [];
+        for (let i = 0; i < 260; i++) {
+          const ra = rand() * 360;
+          const dec = Math.asin(2 * rand() - 1) * RAD;
+          stars.push({
+            ra, dec,
+            mag: 2.8 + rand() * 2.9,
+            bv: -0.2 + rand() * 1.6,
+            phase: rand() * Math.PI * 2,
+          });
+        }
+        // Extra stars clustered softly along galactic plane for richer Milky Way belt
+        for (let i = 0; i < 160; i++) {
+          const wp = MILKY_WAY_WAYPOINTS[i % MILKY_WAY_WAYPOINTS.length];
+          const ra = mod360(wp.ra + (rand() - 0.5) * 26);
+          const dec = Math.max(-88, Math.min(88, wp.dec + (rand() - 0.5) * 18));
+          stars.push({
+            ra, dec,
+            mag: 3.3 + rand() * 2.5,
+            bv: -0.15 + rand() * 1.2,
+            phase: rand() * Math.PI * 2,
+          });
+        }
+        return stars;
+      })();
+
+      const ECLIPTIC_RING_POINTS = (() => {
+        const pts = [];
+        for (let lon = 0; lon <= 360; lon += 5) {
+          pts.push(eclipticToRaDec(lon, 0));
+        }
+        return pts;
+      })();
+
+      const ECLIPTIC_ZODIAC_POINTS = ZODIAC_SIGNS.map((z, idx) => {
+        const eq = eclipticToRaDec(idx * 30 + 15, 0);
+        return { symbol: z.symbol, ra: eq.ra, dec: eq.dec };
+      });
 
       function resizeCanvas() {
         if (!canvas) return;
@@ -1886,6 +2283,52 @@
         canvas.width = Math.floor(cw * dpr);
         canvas.height = Math.floor(ch * dpr);
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function rotateCamVec(x, y, z) {
+        const az0 = state.viewAz * DEG;
+        const alt0 = state.viewAlt * DEG;
+        const cosA = Math.cos(az0);
+        const sinA = Math.sin(az0);
+        const x1 = x * cosA - z * sinA;
+        const y1 = y;
+        const z1 = x * sinA + z * cosA;
+        const cosH = Math.cos(alt0);
+        const sinH = Math.sin(alt0);
+        return {
+          cx: x1,
+          cy: y1 * cosH - z1 * sinH,
+          cz: y1 * sinH + z1 * cosH,
+        };
+      }
+
+      function project3DSphere(az, alt) {
+        if (cw <= 0 || ch <= 0) return null;
+        const a = az * DEG;
+        const h = alt * DEG;
+        const x = Math.cos(h) * Math.sin(a);
+        const y = Math.sin(h);
+        const z = Math.cos(h) * Math.cos(a);
+        const cam = rotateCamVec(x, y, z);
+
+        const camDist = 3.2;
+        const R_vis = Math.min(cw, ch) * (state.isFullscreen ? 0.42 : 0.405) * state.globeZoom;
+        const sphereScale = R_vis * Math.sqrt(camDist * camDist - 1) / camDist;
+        const persp = camDist / (camDist - cam.cz);
+        const sx = cw * 0.5 + cam.cx * sphereScale * persp;
+        const sy = ch * 0.5 - cam.cy * sphereScale * persp;
+        if (!Number.isFinite(sx) || !Number.isFinite(sy)) return null;
+        return {
+          x: sx,
+          y: sy,
+          cx: cam.cx,
+          cy: cam.cy,
+          cz: cam.cz,
+          persp,
+          R_vis,
+          isFront: cam.cz >= 0,
+          visible: sx >= -90 && sx <= cw + 90 && sy >= -90 && sy <= ch + 90,
+        };
       }
 
       function projectAltAz(az, alt) {
@@ -1903,7 +2346,7 @@
         const x = cw * 0.5 + k * Math.cos(h) * Math.sin(a - az0);
         const y = ch * 0.5 - k * (Math.cos(alt0) * Math.sin(h) - Math.sin(alt0) * Math.cos(h) * Math.cos(a - az0));
         if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-        return { x, y, visible: x >= -60 && x <= cw + 60 && y >= -60 && y <= ch + 60 };
+        return { x, y, isFront: true, cz: cosC, visible: x >= -60 && x <= cw + 60 && y >= -60 && y <= ch + 60 };
       }
 
       function bvToColor(bv) {
@@ -1914,19 +2357,19 @@
         return "#FFAD7A";
       }
 
-      function drawM31Optical(x, y, scaleFactor) {
-        const rMaj = Math.max(12, 34 * scaleFactor);
-        const rMin = Math.max(5, 11 * scaleFactor);
+      function drawM31Optical(x, y, scaleFactor, alpha) {
+        const rMaj = Math.max(11, 30 * scaleFactor);
+        const rMin = Math.max(4.5, 10 * scaleFactor);
         ctx.save();
+        ctx.globalAlpha *= alpha;
         ctx.translate(x, y);
         ctx.rotate(-0.55);
 
-        // Outer spiral halo
         const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, rMaj);
-        grad.addColorStop(0, "rgba(255, 240, 200, 0.95)");
-        grad.addColorStop(0.28, "rgba(216, 181, 108, 0.55)");
-        grad.addColorStop(0.65, "rgba(140, 170, 210, 0.18)");
-        grad.addColorStop(1, "rgba(9, 11, 16, 0)");
+        grad.addColorStop(0, "rgba(255, 244, 210, 0.96)");
+        grad.addColorStop(0.26, "rgba(223, 188, 114, 0.62)");
+        grad.addColorStop(0.62, "rgba(130, 168, 220, 0.24)");
+        grad.addColorStop(1, "rgba(7, 9, 15, 0)");
         ctx.scale(1, rMin / rMaj);
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -1934,98 +2377,982 @@
         ctx.fill();
 
         // Subtle dust lane
-        ctx.strokeStyle = "rgba(9, 11, 16, 0.45)";
+        ctx.strokeStyle = "rgba(7, 9, 15, 0.52)";
         ctx.lineWidth = Math.max(1, rMaj * 0.09);
         ctx.beginPath();
         ctx.arc(0, rMaj * 0.18, rMaj * 0.62, 0.25, Math.PI - 0.25);
         ctx.stroke();
 
         // Companion galaxies M32 & M110
-        ctx.fillStyle = "rgba(242, 239, 233, 0.65)";
+        ctx.fillStyle = "rgba(244, 240, 232, 0.68)";
         ctx.beginPath();
-        ctx.arc(rMaj * 0.22, rMaj * 0.55, Math.max(1.5, rMaj * 0.08), 0, Math.PI * 2);
+        ctx.arc(rMaj * 0.22, rMaj * 0.55, Math.max(1.4, rMaj * 0.08), 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(-rMaj * 0.35, -rMaj * 0.72, Math.max(2, rMaj * 0.11), 0, Math.PI * 2);
+        ctx.arc(-rMaj * 0.35, -rMaj * 0.72, Math.max(1.8, rMaj * 0.11), 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      function drawSkyFrame(ts) {
-        requestAnimationFrame(drawSkyFrame);
-        if (!ctx || cw <= 0 || ch <= 0) return;
+      function drawPlanetBody(b, x, y, r, alpha) {
+        ctx.save();
+        ctx.globalAlpha *= alpha;
 
-        const dt = state.lastFrameTime ? Math.min(0.05, (ts - state.lastFrameTime) / 1000) : 0.016;
-        state.lastFrameTime = ts;
+        // Soft planetary halo
+        const haloR = b.id === "Sun" ? r * 3.4 : r * 2.5;
+        const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, haloR);
+        g.addColorStop(0, b.color);
+        g.addColorStop(0.42, b.id === "Sun" ? "rgba(255, 200, 110, 0.45)" : "rgba(223, 188, 114, 0.24)");
+        g.addColorStop(1, "rgba(7, 9, 15, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, haloR, 0, Math.PI * 2);
+        ctx.fill();
 
-        if (state.timelapseOn) {
-          state.timeOffsetMin += dt * 10;
-          if (state.timeOffsetMin > 720) state.timeOffsetMin = -720;
-          const sl = $("tm-slider");
-          if (sl) sl.value = String(Math.round(state.timeOffsetMin));
+        // Saturn back ring half
+        if (b.id === "Saturn") {
+          ctx.strokeStyle = "rgba(223, 200, 150, 0.78)";
+          ctx.lineWidth = Math.max(1.6, r * 0.34);
+          ctx.beginPath();
+          ctx.ellipse(x, y, r * 2.35, r * 0.66, -0.32, Math.PI, Math.PI * 2);
+          ctx.stroke();
         }
 
-        // Smooth slew or momentum decay
-        if (state.slewingTo) {
-          const dAz = shortAngleDiff(state.slewingTo.az, state.viewAz);
-          const dAlt = state.slewingTo.alt - state.viewAlt;
-          const dFov = state.slewingTo.fov - state.fov;
-          state.viewAz = mod360(state.viewAz + dAz * 0.14);
-          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dAlt * 0.14));
-          state.fov += dFov * 0.14;
-          if (Math.hypot(dAz, dAlt) < 0.35 && Math.abs(dFov) < 0.5) state.slewingTo = null;
-        } else if (!state.compassOn) {
-          state.viewAz = mod360(state.viewAz + state.velAz);
-          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + state.velAlt));
-          state.velAz *= 0.9;
-          state.velAlt *= 0.9;
+        // 3D shaded sphere body
+        const sg = ctx.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.08, x, y, r);
+        if (b.id === "Mars") {
+          sg.addColorStop(0, "#FFB094");
+          sg.addColorStop(0.55, "#E06A4E");
+          sg.addColorStop(1, "#6E2316");
+        } else if (b.id === "Jupiter") {
+          sg.addColorStop(0, "#FFF2DA");
+          sg.addColorStop(0.6, "#DFBC88");
+          sg.addColorStop(1, "#705333");
+        } else if (b.id === "Saturn") {
+          sg.addColorStop(0, "#FFF4D2");
+          sg.addColorStop(0.58, "#DFC896");
+          sg.addColorStop(1, "#6C562C");
+        } else if (b.id === "Moon") {
+          sg.addColorStop(0, "#FFFFFF");
+          sg.addColorStop(0.68, "#E3DFD6");
+          sg.addColorStop(1, "#8A8D96");
+        } else if (b.id === "Sun") {
+          sg.addColorStop(0, "#FFFBE6");
+          sg.addColorStop(0.65, "#FFD98E");
+          sg.addColorStop(1, "#E59838");
+        } else {
+          sg.addColorStop(0, "#FFFFFF");
+          sg.addColorStop(0.5, b.color);
+          sg.addColorStop(1, "#2A3242");
         }
 
-        const simDate = getSimDate();
-        const ss = computeSolarSystem(simDate, state.profile.lat, state.profile.lon);
-        state.solarSystem = ss;
-        const lst = ss.lst;
-        state.projectedHits = [];
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Clear background
-        ctx.clearRect(0, 0, cw, ch);
-        if (!state.cameraOn) {
-          const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
-          if (state.atmosphereOn && ss.bodies.Sun.alt > -6) {
-            skyGrad.addColorStop(0, "#102542");
-            skyGrad.addColorStop(1, "#2A4768");
-          } else {
-            skyGrad.addColorStop(0, "#05070C");
-            skyGrad.addColorStop(0.65, "#090D16");
-            skyGrad.addColorStop(1, "#111723");
+        // Jupiter cloud bands + 4 Galilean moons
+        if (b.id === "Jupiter") {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = "rgba(135, 76, 40, 0.34)";
+          ctx.fillRect(x - r, y - r * 0.42, r * 2, r * 0.22);
+          ctx.fillRect(x - r, y + r * 0.12, r * 2, r * 0.2);
+          ctx.fillStyle = "rgba(255, 245, 224, 0.28)";
+          ctx.fillRect(x - r, y - r * 0.14, r * 2, r * 0.18);
+          ctx.restore();
+
+          ctx.fillStyle = "#F4F0E8";
+          [-1.85, -1.3, 1.4, 2.05].forEach((mOff) => {
+            ctx.beginPath();
+            ctx.arc(x + mOff * r, y + mOff * 1.1, Math.max(1.0, r * 0.16), 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // Moon real astronomical phase shadow
+        if (b.id === "Moon" && typeof b.phase === "number") {
+          const ph = b.phase; // 0 = New, 0.25 = First Quarter, 0.5 = Full, 0.75 = Last Quarter
+          const illum = 0.5 * (1 - Math.cos(ph * Math.PI * 2));
+          if (illum < 0.94) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+            const waxing = ph <= 0.5;
+            const shift = (illum - 0.5) * 2 * r * (waxing ? -1 : 1);
+            ctx.fillStyle = "rgba(7, 10, 18, 0.78)";
+            ctx.beginPath();
+            ctx.arc(x + shift * 1.25, y, r * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
           }
-          ctx.fillStyle = skyGrad;
-          ctx.fillRect(0, 0, cw, ch);
         }
 
-        // Subtle Milky Way Band
-        const mwPts = [
-          { ra: 270, dec: -28 }, { ra: 285, dec: -10 }, { ra: 305, dec: 35 },
-          { ra: 15, dec: 60 }, { ra: 85, dec: 20 }, { ra: 130, dec: -40 },
-        ];
-        mwPts.forEach((mp) => {
+        // Saturn front ring half
+        if (b.id === "Saturn") {
+          ctx.strokeStyle = "rgba(244, 225, 178, 0.92)";
+          ctx.lineWidth = Math.max(1.6, r * 0.34);
+          ctx.beginPath();
+          ctx.ellipse(x, y, r * 2.35, r * 0.66, -0.32, 0, Math.PI);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawDsoMarker(dso, x, y, zoomScale, alpha) {
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        if (dso.id === "M31") {
+          drawM31Optical(x, y, zoomScale, 1);
+        } else if (dso.type === "nebula") {
+          const nr = Math.max(7, 14 * zoomScale);
+          const g = ctx.createRadialGradient(x, y, 1, x, y, nr);
+          g.addColorStop(0, "rgba(224, 98, 76, 0.84)");
+          g.addColorStop(0.5, "rgba(223, 188, 114, 0.32)");
+          g.addColorStop(1, "rgba(7, 9, 15, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, nr, 0, Math.PI * 2);
+          ctx.fill();
+          if (dso.id === "M42") {
+            ctx.fillStyle = "#F4F0E8";
+            ctx.beginPath();
+            ctx.arc(x - 1.5, y - 1, 1.1, 0, Math.PI * 2);
+            ctx.arc(x + 1.5, y + 0.8, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (dso.type === "galaxy") {
+          const gr = Math.max(6, 11 * zoomScale);
+          ctx.strokeStyle = "rgba(223, 188, 114, 0.78)";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.ellipse(x, y, gr, gr * 0.5, -0.4, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          const cr = Math.max(6, 9 * zoomScale);
+          if (dso.id === "M45") {
+            const g = ctx.createRadialGradient(x, y, 1, x, y, cr * 1.4);
+            g.addColorStop(0, "rgba(155, 200, 255, 0.38)");
+            g.addColorStop(1, "rgba(7, 9, 15, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(x, y, cr * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = "rgba(74, 194, 154, 0.82)";
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.arc(x, y, cr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      function flushLabelQueue(queue) {
+        queue.sort((a, b) => b.priority - a.priority);
+        const placed = [];
+        const pad = 4;
+
+        for (let i = 0; i < queue.length; i++) {
+          const item = queue[i];
+          ctx.font = item.font;
+          const tw = ctx.measureText(item.text).width;
+          const th = item.h || 12;
+
+          const candidates = [
+            { x: item.x, y: item.y },
+            ...(item.altY != null ? [{ x: item.x, y: item.altY }] : []),
+            ...(item.altRightX != null ? [{ x: item.altRightX, y: item.altRightY }] : []),
+          ];
+
+          let chosen = null;
+          for (let c = 0; c < candidates.length; c++) {
+            const cx = candidates[c].x;
+            const cy = candidates[c].y;
+            if (cx - tw * 0.5 < 6 || cx + tw * 0.5 > cw - 6 || cy < th + 6 || cy > ch - 6) continue;
+            const box = { l: cx - tw * 0.5 - pad, r: cx + tw * 0.5 + pad, t: cy - th - 2, b: cy + 3 };
+            let hits = false;
+            for (let p = 0; p < placed.length; p++) {
+              const o = placed[p];
+              if (box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t) {
+                hits = true;
+                break;
+              }
+            }
+            if (!hits || item.force) {
+              chosen = { cx, cy, box };
+              break;
+            }
+          }
+
+          if (!chosen && item.force) {
+            chosen = {
+              cx: Math.max(tw * 0.5 + 8, Math.min(cw - tw * 0.5 - 8, item.x)),
+              cy: Math.max(th + 8, Math.min(ch - 8, item.y)),
+              box: { l: item.x - tw * 0.5, r: item.x + tw * 0.5, t: item.y - th, b: item.y },
+            };
+          }
+
+          if (chosen) {
+            placed.push(chosen.box);
+            ctx.save();
+            ctx.globalAlpha = item.alpha != null ? item.alpha : 1;
+            ctx.font = item.font;
+            ctx.textAlign = "center";
+            if (item.pillBg) {
+              const bw = tw + 10;
+              const bh = th + 4;
+              ctx.fillStyle = item.pillBg;
+              ctx.strokeStyle = item.pillBorder || "rgba(223, 188, 114, 0.5)";
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.roundRect(chosen.cx - bw * 0.5, chosen.cy - th - 1, bw, bh, 5);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              ctx.shadowColor = "rgba(4, 6, 11, 0.9)";
+              ctx.shadowBlur = 4;
+            }
+            ctx.fillStyle = item.color;
+            ctx.fillText(item.text, chosen.cx, chosen.cy);
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawEarthCore3D(cx0, cy0, R_vis) {
+        const er = Math.max(13, Math.min(34, R_vis * 0.125));
+
+        // Subtle Zenith-Nadir vertical celestial axis
+        const zTop = project3DSphere(0, 90);
+        const zBot = project3DSphere(0, -90);
+        if (zTop && zBot) {
+          ctx.save();
+          const axGrad = ctx.createLinearGradient(zBot.x, zBot.y, zTop.x, zTop.y);
+          axGrad.addColorStop(0, "rgba(130, 175, 235, 0.08)");
+          axGrad.addColorStop(0.5, "rgba(223, 188, 114, 0.22)");
+          axGrad.addColorStop(1, "rgba(223, 188, 114, 0.45)");
+          ctx.strokeStyle = axGrad;
+          ctx.setLineDash([3, 4]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(zBot.x, zBot.y);
+          ctx.lineTo(zTop.x, zTop.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Zenith beacon crown
+          ctx.fillStyle = "#DFBC72";
+          ctx.beginPath();
+          ctx.arc(zTop.x, zTop.y, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Earth atmosphere aura
+        const eAura = ctx.createRadialGradient(cx0, cy0, er * 0.6, cx0, cy0, er * 1.6);
+        eAura.addColorStop(0, "rgba(74, 194, 154, 0.18)");
+        eAura.addColorStop(0.65, "rgba(68, 138, 220, 0.14)");
+        eAura.addColorStop(1, "rgba(7, 9, 15, 0)");
+        ctx.fillStyle = eAura;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, er * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3D Earth body
+        const eg = ctx.createRadialGradient(cx0 - er * 0.32, cy0 - er * 0.32, er * 0.1, cx0, cy0, er);
+        eg.addColorStop(0, "#3D7FC4");
+        eg.addColorStop(0.42, "#194375");
+        eg.addColorStop(0.82, "#0B1E3B");
+        eg.addColorStop(1, "#050B18");
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, er, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating 3D wireframe meridians & parallels on miniature Earth
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, er, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.strokeStyle = "rgba(138, 214, 190, 0.28)";
+        ctx.lineWidth = 0.8;
+        // 3 longitude rings
+        [0, 60, 120].forEach((lonDeg) => {
+          ctx.beginPath();
+          let started = false;
+          for (let latDeg = -90; latDeg <= 90; latDeg += 10) {
+            const a = lonDeg * DEG;
+            const h = latDeg * DEG;
+            const v = rotateCamVec(Math.cos(h) * Math.sin(a), Math.sin(h), Math.cos(h) * Math.cos(a));
+            if (v.cz < -0.05) { started = false; continue; }
+            const px = cx0 + v.cx * er;
+            const py = cy0 - v.cy * er;
+            if (!started) { ctx.moveTo(px, py); started = true; }
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        });
+        // Equator + tropic parallels
+        [-35, 0, 35].forEach((latDeg) => {
+          ctx.strokeStyle = latDeg === 0 ? "rgba(223, 188, 114, 0.35)" : "rgba(138, 214, 190, 0.22)";
+          ctx.beginPath();
+          let started = false;
+          const h = latDeg * DEG;
+          for (let lonDeg = 0; lonDeg <= 360; lonDeg += 12) {
+            const a = lonDeg * DEG;
+            const v = rotateCamVec(Math.cos(h) * Math.sin(a), Math.sin(h), Math.cos(h) * Math.cos(a));
+            if (v.cz < -0.05) { started = false; continue; }
+            const px = cx0 + v.cx * er;
+            const py = cy0 - v.cy * er;
+            if (!started) { ctx.moveTo(px, py); started = true; }
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Earth rim highlight
+        ctx.strokeStyle = "rgba(145, 206, 255, 0.45)";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, er, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      function drawHorizonDisc3D() {
+        const pts = [];
+        for (let az = 0; az <= 360; az += 5) {
+          const p = project3DSphere(az, 0);
+          if (p) pts.push(p);
+        }
+        if (pts.length < 10) return;
+
+        ctx.save();
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = state.xrayMode ? "rgba(74, 194, 154, 0.055)" : "rgba(223, 188, 114, 0.045)";
+        ctx.fill();
+
+        ctx.strokeStyle = state.xrayMode ? "rgba(74, 194, 154, 0.55)" : "rgba(223, 188, 114, 0.52)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Compass degree ticks along horizon ring
+        ctx.strokeStyle = state.xrayMode ? "rgba(74, 194, 154, 0.48)" : "rgba(223, 188, 114, 0.45)";
+        ctx.lineWidth = 0.9;
+        for (let az = 0; az < 360; az += 15) {
+          const p1 = project3DSphere(az, 0);
+          const p2 = project3DSphere(az, az % 90 === 0 ? 3.5 : 1.8);
+          if (p1 && p2) {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawGlobe3DFrame(ts, simDate, ss, lst) {
+        const cx0 = cw * 0.5;
+        const cy0 = ch * 0.5;
+        const R_vis = Math.min(cw, ch) * (state.isFullscreen ? 0.42 : 0.405) * state.globeZoom;
+        const timeSec = ts * 0.001;
+        const labelQueue = [];
+
+        // LAYER 0: Deep Space Backdrop + Outer Parallax Stars
+        if (!state.cameraOn) {
+          const bgGrad = ctx.createRadialGradient(cx0, cy0 * 0.85, 10, cx0, cy0, Math.max(cw, ch) * 0.85);
+          if (state.atmosphereOn && ss.bodies.Sun.alt > -6) {
+            bgGrad.addColorStop(0, "#153257");
+            bgGrad.addColorStop(0.55, "#0D1E36");
+            bgGrad.addColorStop(1, "#050810");
+          } else {
+            bgGrad.addColorStop(0, "#0F192E");
+            bgGrad.addColorStop(0.48, "#070B14");
+            bgGrad.addColorStop(1, "#030509");
+          }
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, cw, ch);
+
+          const parX = ((state.viewAz % 360) / 360 - 0.5) * 28;
+          const parY = (state.viewAlt / 90) * 18;
+          for (let i = 0; i < BG_SPACE_STARS.length; i++) {
+            const st = BG_SPACE_STARS[i];
+            const sx = ((cx0 + st.nx * cw - parX) % cw + cw) % cw;
+            const sy = ((cy0 + st.ny * ch + parY) % ch + ch) % ch;
+            const dist = Math.hypot(sx - cx0, sy - cy0);
+            if (dist < R_vis * 0.98) continue;
+            const tw = 0.72 + 0.28 * Math.sin(timeSec * 1.4 + st.phase);
+            ctx.fillStyle = `rgba(244, 240, 232, ${(st.alpha * tw).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // LAYER 1: Outer Cosmic Aura & Brushed-Gold Astrolabe Bezel
+        const outerAura = ctx.createRadialGradient(cx0, cy0, R_vis * 0.88, cx0, cy0, R_vis * 1.22);
+        outerAura.addColorStop(0, "rgba(223, 188, 114, 0.14)");
+        outerAura.addColorStop(0.45, "rgba(75, 130, 210, 0.09)");
+        outerAura.addColorStop(1, "rgba(4, 6, 11, 0)");
+        ctx.fillStyle = outerAura;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, R_vis * 1.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        const bezelR = R_vis * 1.052;
+        ctx.save();
+        ctx.strokeStyle = "rgba(223, 188, 114, 0.24)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, bezelR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(223, 188, 114, 0.11)";
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, R_vis * 1.072, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const rotOff = state.viewAz * DEG;
+        for (let i = 0; i < 72; i++) {
+          const ang = (i * 5) * DEG - rotOff;
+          const isMajor = i % 6 === 0;
+          const isMid = i % 3 === 0;
+          const inner = bezelR - (isMajor ? 7 : (isMid ? 4.5 : 2.5));
+          ctx.strokeStyle = isMajor ? "rgba(223, 188, 114, 0.55)" : "rgba(223, 188, 114, 0.2)";
+          ctx.lineWidth = isMajor ? 1.2 : 0.7;
+          ctx.beginPath();
+          ctx.moveTo(cx0 + Math.cos(ang) * inner, cy0 + Math.sin(ang) * inner);
+          ctx.lineTo(cx0 + Math.cos(ang) * bezelR, cy0 + Math.sin(ang) * bezelR);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // LAYER 2: Clipped Translucent Celestial Sphere Interior
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, R_vis, 0, Math.PI * 2);
+        ctx.clip();
+
+        if (!state.cameraOn) {
+          const sphBg = ctx.createRadialGradient(cx0 - R_vis * 0.22, cy0 - R_vis * 0.26, R_vis * 0.05, cx0, cy0, R_vis);
+          sphBg.addColorStop(0, "rgba(18, 32, 62, 0.92)");
+          sphBg.addColorStop(0.6, "rgba(9, 15, 30, 0.96)");
+          sphBg.addColorStop(1, "rgba(5, 8, 16, 0.98)");
+          ctx.fillStyle = sphBg;
+          ctx.fillRect(cx0 - R_vis, cy0 - R_vis, R_vis * 2, R_vis * 2);
+        }
+
+        // LAYER 3: Back Hemisphere (cz < 0) — translucent glass depth
+        // Equatorial graticule back hemisphere
+        ctx.strokeStyle = "rgba(140, 175, 225, 0.09)";
+        ctx.lineWidth = 0.7;
+        for (let ra = 0; ra < 360; ra += 45) {
+          ctx.beginPath();
+          let started = false;
+          for (let dec = -80; dec <= 80; dec += 10) {
+            const hor = raDecToAltAz(ra, dec, lst, state.profile.lat);
+            const p = project3DSphere(hor.az, hor.alt);
+            if (!p || p.isFront) { started = false; continue; }
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+
+        // Back Milky Way ribbon
+        MILKY_WAY_WAYPOINTS.forEach((mp) => {
           const hor = raDecToAltAz(mp.ra, mp.dec, lst, state.profile.lat);
-          if (!state.xrayMode && hor.alt < -8) return;
-          const p = projectAltAz(hor.az, hor.alt);
-          if (!p || !p.visible) return;
-          const rad = Math.max(40, cw * 0.32);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || p.isFront) return;
+          const rad = Math.max(22, R_vis * 0.24);
           const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad);
-          g.addColorStop(0, "rgba(180, 198, 224, 0.08)");
-          g.addColorStop(1, "rgba(9, 11, 16, 0)");
+          g.addColorStop(0, "rgba(148, 182, 232, 0.045)");
+          g.addColorStop(1, "rgba(7, 9, 15, 0)");
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
           ctx.fill();
         });
 
-        // GitHub Extra Background Stars (if loaded)
+        // Back offline stars (subtle depth)
+        for (let i = 0; i < OFFLINE_STARFIELD.length; i += 2) {
+          const st = OFFLINE_STARFIELD[i];
+          const hor = raDecToAltAz(st.ra, st.dec, lst, state.profile.lat);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || p.isFront) continue;
+          ctx.fillStyle = "rgba(210, 225, 248, 0.16)";
+          ctx.fillRect(p.x, p.y, 1.1, 1.1);
+        }
+
+        // Back constellations
+        if (state.showConstellations) {
+          ctx.strokeStyle = "rgba(223, 188, 114, 0.13)";
+          ctx.lineWidth = 0.75;
+          MASTER_CONSTELLATIONS.forEach((con) => {
+            con.lines.forEach((seg) => {
+              ctx.beginPath();
+              let started = false;
+              seg.forEach((pt) => {
+                const hor = raDecToAltAz(pt[0], pt[1], lst, state.profile.lat);
+                const p = project3DSphere(hor.az, hor.alt);
+                if (!p || p.isFront) { started = false; return; }
+                if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                else ctx.lineTo(p.x, p.y);
+              });
+              ctx.stroke();
+            });
+          });
+        }
+
+        // LAYER 4: Local Horizon Disc + Miniature 3D Earth Core + Zenith-Nadir Axis
+        drawHorizonDisc3D();
+        drawEarthCore3D(cx0, cy0, R_vis);
+
+        // LAYER 5: Front Hemisphere (cz >= 0)
+        // Front Equatorial Graticule + Celestial Equator
+        ctx.strokeStyle = "rgba(140, 180, 230, 0.13)";
+        ctx.lineWidth = 0.75;
+        for (let ra = 0; ra < 360; ra += 45) {
+          ctx.beginPath();
+          let started = false;
+          for (let dec = -80; dec <= 80; dec += 8) {
+            const hor = raDecToAltAz(ra, dec, lst, state.profile.lat);
+            const p = project3DSphere(hor.az, hor.alt);
+            if (!p || !p.isFront) { started = false; continue; }
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+        // Celestial Equator (dec = 0)
+        ctx.strokeStyle = "rgba(140, 188, 240, 0.24)";
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        let eqStarted = false;
+        for (let ra = 0; ra <= 360; ra += 6) {
+          const hor = raDecToAltAz(ra, 0, lst, state.profile.lat);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || !p.isFront) { eqStarted = false; continue; }
+          if (!eqStarted) { ctx.moveTo(p.x, p.y); eqStarted = true; }
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Front Milky Way Band
+        MILKY_WAY_WAYPOINTS.forEach((mp) => {
+          const hor = raDecToAltAz(mp.ra, mp.dec, lst, state.profile.lat);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || !p.isFront) return;
+          const rad = Math.max(24, R_vis * 0.27);
+          const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad);
+          g.addColorStop(0, "rgba(168, 200, 245, 0.11)");
+          g.addColorStop(0.55, "rgba(223, 198, 150, 0.045)");
+          g.addColorStop(1, "rgba(7, 9, 15, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Front Ecliptic Ring (Hoàng Đạo) + Zodiac glyphs
+        if (state.showEcliptic) {
+          ctx.strokeStyle = "rgba(223, 188, 114, 0.44)";
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          let ecStarted = false;
+          for (let i = 0; i < ECLIPTIC_RING_POINTS.length; i++) {
+            const pt = ECLIPTIC_RING_POINTS[i];
+            const hor = raDecToAltAz(pt.ra, pt.dec, lst, state.profile.lat);
+            const p = project3DSphere(hor.az, hor.alt);
+            if (!p || !p.isFront) { ecStarted = false; continue; }
+            if (!ecStarted) { ctx.moveTo(p.x, p.y); ecStarted = true; }
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (state.showLabels) {
+            ctx.font = '500 10px "JetBrains Mono", monospace';
+            ctx.textAlign = "center";
+            ECLIPTIC_ZODIAC_POINTS.forEach((zp) => {
+              const hor = raDecToAltAz(zp.ra, zp.dec, lst, state.profile.lat);
+              const p = project3DSphere(hor.az, hor.alt);
+              if (!p || !p.isFront || p.cz < 0.16) return;
+              ctx.fillStyle = (!state.xrayMode && hor.alt < 0) ? "rgba(223, 188, 114, 0.25)" : "rgba(223, 188, 114, 0.58)";
+              ctx.fillText(zp.symbol, p.x, p.y + 3);
+            });
+          }
+        }
+
+        // Front Offline Starfield (~420 stars)
+        for (let i = 0; i < OFFLINE_STARFIELD.length; i++) {
+          const st = OFFLINE_STARFIELD[i];
+          const hor = raDecToAltAz(st.ra, st.dec, lst, state.profile.lat);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || !p.isFront) continue;
+          const below = !state.xrayMode && hor.alt < 0;
+          const tw = 0.78 + 0.22 * Math.sin(timeSec * 2.1 + st.phase);
+          const alpha = (below ? 0.22 : 0.72) * tw * Math.min(1, 0.4 + p.cz * 0.8);
+          const r = Math.max(0.7, (5.8 - st.mag) * 0.42);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = bvToColor(st.bv);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // GitHub Extra HD Stars (front hemisphere)
         if (state.githubStars.length) {
-          ctx.fillStyle = "rgba(242, 239, 233, 0.55)";
+          for (let i = 0; i < state.githubStars.length; i++) {
+            const st = state.githubStars[i];
+            const hor = raDecToAltAz(st.ra, st.dec, lst, state.profile.lat);
+            const p = project3DSphere(hor.az, hor.alt);
+            if (!p || !p.isFront) continue;
+            const below = !state.xrayMode && hor.alt < 0;
+            const r = Math.max(0.65, (5.8 - st.mag) * 0.34);
+            ctx.fillStyle = below ? "rgba(244, 240, 232, 0.16)" : "rgba(244, 240, 232, 0.55)";
+            ctx.fillRect(p.x, p.y, r, r);
+          }
+        }
+
+        // Front Constellations
+        if (state.showConstellations) {
+          MASTER_CONSTELLATIONS.forEach((con) => {
+            const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
+            con.lines.forEach((seg) => {
+              for (let j = 0; j < seg.length - 1; j++) {
+                const h1 = raDecToAltAz(seg[j][0], seg[j][1], lst, state.profile.lat);
+                const h2 = raDecToAltAz(seg[j + 1][0], seg[j + 1][1], lst, state.profile.lat);
+                const p1 = project3DSphere(h1.az, h1.alt);
+                const p2 = project3DSphere(h2.az, h2.alt);
+                if (!p1 || !p2 || !p1.isFront || !p2.isFront) continue;
+                const below = !state.xrayMode && h1.alt < -2 && h2.alt < -2;
+                ctx.strokeStyle = isLocked
+                  ? "rgba(223, 188, 114, 0.92)"
+                  : (below ? "rgba(223, 188, 114, 0.16)" : "rgba(223, 188, 114, 0.42)");
+                ctx.lineWidth = isLocked ? 1.8 : 1.05;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+              }
+            });
+
+            const chHor = raDecToAltAz(con.ra, con.dec, lst, state.profile.lat);
+            const cp = project3DSphere(chHor.az, chHor.alt);
+            if (cp && cp.isFront && cp.cz > 0.14 && (state.showLabels || isLocked)) {
+              const below = !state.xrayMode && chHor.alt < 0;
+              if (!below || isLocked || state.xrayMode) {
+                const lbl = state.lang === "en" ? con.en : con.vi.replace("Chòm sao ", "");
+                labelQueue.push({
+                  priority: isLocked ? 100 : 45,
+                  force: isLocked,
+                  text: lbl,
+                  x: cp.x,
+                  y: cp.y - 6,
+                  altY: cp.y + 14,
+                  font: isLocked ? '700 12px "Be Vietnam Pro", sans-serif' : '500 10px "Be Vietnam Pro", sans-serif',
+                  color: isLocked ? "#DFBC72" : "rgba(223, 188, 114, 0.78)",
+                  alpha: below && !isLocked ? 0.45 : 1,
+                });
+              }
+            }
+          });
+        }
+
+        // Front Bright Master Stars
+        MASTER_STARS.forEach((s) => {
+          const hor = raDecToAltAz(s.ra, s.dec, lst, state.profile.lat);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || !p.isFront) return;
+          const below = !state.xrayMode && hor.alt < 0;
+          const isLocked = state.lockedTarget && state.lockedTarget.id === s.id;
+          const alpha = below && !isLocked ? 0.28 : 1;
+          const rad = Math.max(1.4, (3.2 - s.mag) * 1.12);
+          const col = bvToColor(s.bv || 0);
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          const g = ctx.createRadialGradient(p.x, p.y, 0.4, p.x, p.y, Math.max(2, rad * 3.1));
+          g.addColorStop(0, col);
+          g.addColorStop(0.35, "rgba(244, 240, 232, 0.48)");
+          g.addColorStop(1, "rgba(7, 9, 15, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(2, rad * 3.1), 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.mag < 0.8) {
+            ctx.strokeStyle = "rgba(244, 240, 232, 0.36)";
+            ctx.lineWidth = 0.8;
+            const sp = rad * 4.1;
+            ctx.beginPath();
+            ctx.moveTo(p.x - sp, p.y); ctx.lineTo(p.x + sp, p.y);
+            ctx.moveTo(p.x, p.y - sp); ctx.lineTo(p.x, p.y + sp);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          if (isLocked || (state.showLabels && s.mag < 1.3 && !below)) {
+            labelQueue.push({
+              priority: isLocked ? 100 : 30,
+              force: isLocked,
+              text: objDisplayName(s),
+              x: p.x,
+              y: p.y + rad + 12,
+              altY: p.y - rad - 6,
+              font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '500 10px "Be Vietnam Pro", sans-serif',
+              color: isLocked ? "#DFBC72" : "rgba(244, 240, 232, 0.82)",
+            });
+          }
+          if (!below || isLocked || state.xrayMode) {
+            state.projectedHits.push({ obj: Object.assign({}, s, { type: "star" }), x: p.x, y: p.y, r: 18 });
+          }
+        });
+
+        // Front Deep Sky Objects
+        const zoomScale = 0.85 * Math.pow(state.globeZoom, 0.85);
+        MASTER_DSOS.forEach((dso) => {
+          const hor = raDecToAltAz(dso.ra, dso.dec, lst, state.profile.lat);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || !p.isFront) return;
+          const below = !state.xrayMode && hor.alt < 0;
+          const isLocked = state.lockedTarget && state.lockedTarget.id === dso.id;
+          const alpha = below && !isLocked ? 0.3 : 1;
+
+          drawDsoMarker(dso, p.x, p.y, zoomScale, alpha);
+
+          if ((state.showLabels && !below) || isLocked || (!below && (dso.id === "M31" || dso.id === "M42" || dso.id === "M45"))) {
+            labelQueue.push({
+              priority: isLocked ? 100 : 60,
+              force: isLocked,
+              text: isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id,
+              x: p.x,
+              y: p.y + (isLocked ? 28 : 18),
+              altY: p.y - (isLocked ? 22 : 14),
+              font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 10px "JetBrains Mono", monospace',
+              color: isLocked ? "#DFBC72" : "rgba(244, 240, 232, 0.88)",
+            });
+          }
+          if (!below || isLocked || state.xrayMode) {
+            state.projectedHits.push({ obj: dso, x: p.x, y: p.y, r: 22 });
+          }
+        });
+
+        // Front 3D-Shaded Planets
+        Object.keys(ss.bodies).forEach((k) => {
+          const b = ss.bodies[k];
+          const p = project3DSphere(b.az, b.alt);
+          if (!p || !p.isFront) return;
+          const below = !state.xrayMode && b.alt < 0;
+          const isLocked = state.lockedTarget && state.lockedTarget.id === b.id;
+          const alpha = below && !isLocked ? 0.32 : 1;
+          const r = Math.max(3.8, b.size * (0.85 + Math.min(0.6, (state.globeZoom - 1) * 0.35)));
+
+          drawPlanetBody(b, p.x, p.y, r, alpha);
+
+          if (!below || isLocked || state.xrayMode) {
+            labelQueue.push({
+              priority: isLocked ? 100 : 75,
+              force: isLocked,
+              text: `${b.symbol} ${objDisplayName(b)}`,
+              x: p.x,
+              y: p.y - r - 7,
+              altY: p.y + r + 14,
+              font: '700 11px "Be Vietnam Pro", sans-serif',
+              color: isLocked ? "#DFBC72" : "#F4F0E8",
+              alpha: below && !isLocked ? 0.55 : 1,
+            });
+            state.projectedHits.push({ obj: b, x: p.x, y: p.y, r: 22 });
+          }
+        });
+
+        // Crystal Glass Specular Sheen & Rim Fresnel inside clip
+        const specGrad = ctx.createRadialGradient(
+          cx0 - R_vis * 0.38, cy0 - R_vis * 0.42, R_vis * 0.04,
+          cx0 - R_vis * 0.2, cy0 - R_vis * 0.25, R_vis * 0.9
+        );
+        specGrad.addColorStop(0, "rgba(255, 255, 255, 0.055)");
+        specGrad.addColorStop(0.5, "rgba(180, 210, 255, 0.015)");
+        specGrad.addColorStop(1, "rgba(7, 9, 15, 0)");
+        ctx.fillStyle = specGrad;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, R_vis, 0, Math.PI * 2);
+        ctx.fill();
+
+        const rimGrad = ctx.createRadialGradient(cx0, cy0, R_vis * 0.84, cx0, cy0, R_vis);
+        rimGrad.addColorStop(0, "rgba(7, 9, 15, 0)");
+        rimGrad.addColorStop(0.82, "rgba(110, 165, 235, 0.07)");
+        rimGrad.addColorStop(1, "rgba(223, 188, 114, 0.28)");
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, R_vis, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore(); // End Sphere Clip
+
+        // Crisp Outer Rim Border of 3D Celestial Sphere
+        ctx.strokeStyle = "rgba(223, 188, 114, 0.52)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, R_vis, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Cardinal Beacons on 3D Horizon Ring
+        const cShort = t("cardinalsShort");
+        [{ az: 0, l: cShort[0] }, { az: 90, l: cShort[1] }, { az: 180, l: cShort[2] }, { az: 270, l: cShort[3] }].forEach((c) => {
+          const cp = project3DSphere(c.az, 1.5);
+          if (cp && cp.isFront && cp.visible) {
+            labelQueue.push({
+              priority: 85,
+              force: true,
+              text: c.l,
+              x: cp.x,
+              y: cp.y + 4,
+              h: 11,
+              font: '700 10px "JetBrains Mono", monospace',
+              color: "#DFBC72",
+              pillBg: "rgba(9, 13, 22, 0.88)",
+              pillBorder: "rgba(223, 188, 114, 0.52)",
+            });
+          }
+        });
+
+        // LAYER 6: Priority Collision-Free Labels & Targeting Reticle
+        flushLabelQueue(labelQueue);
+
+        if (state.lockedTarget) {
+          const hor = getObjHorizontal(state.lockedTarget, simDate);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (p && p.isFront && p.visible) {
+            const pulse = 20 + Math.sin(ts * 0.005) * 3.5;
+            ctx.save();
+            ctx.strokeStyle = "#DFBC72";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(223, 188, 114, 0.55)";
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, pulse + 6, ts * 0.001, ts * 0.001 + Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            const dAz = shortAngleDiff(hor.az, state.viewAz);
+            const dAlt = hor.alt - state.viewAlt;
+            const ang = Math.atan2(-dAlt, dAz);
+            const radarR = Math.min(R_vis * 0.92, Math.min(cw, ch) * 0.36);
+            const rx = cx0 + Math.cos(ang) * radarR;
+            const ry = cy0 + Math.sin(ang) * radarR;
+            ctx.save();
+            ctx.translate(rx, ry);
+            ctx.rotate(ang);
+            ctx.fillStyle = "#DFBC72";
+            ctx.beginPath();
+            ctx.moveTo(12, 0); ctx.lineTo(-8, -7); ctx.lineTo(-4, 0); ctx.lineTo(-8, 7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          updateTargetHudContent();
+        }
+      }
+
+      function drawDome2DFrame(ts, simDate, ss, lst) {
+        const timeSec = ts * 0.001;
+        const labelQueue = [];
+
+        // Background
+        if (!state.cameraOn) {
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
+          if (state.atmosphereOn && ss.bodies.Sun.alt > -6) {
+            skyGrad.addColorStop(0, "#102542");
+            skyGrad.addColorStop(1, "#2A4768");
+          } else {
+            skyGrad.addColorStop(0, "#05070D");
+            skyGrad.addColorStop(0.65, "#090E1A");
+            skyGrad.addColorStop(1, "#111827");
+          }
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, cw, ch);
+        }
+
+        // Milky Way Band
+        MILKY_WAY_WAYPOINTS.forEach((mp) => {
+          const hor = raDecToAltAz(mp.ra, mp.dec, lst, state.profile.lat);
+          if (!state.xrayMode && hor.alt < -12) return;
+          const p = projectAltAz(hor.az, hor.alt);
+          if (!p || !p.visible) return;
+          const rad = Math.max(45, cw * 0.3);
+          const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad);
+          g.addColorStop(0, "rgba(168, 200, 245, 0.085)");
+          g.addColorStop(1, "rgba(7, 9, 15, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Ecliptic Ring
+        if (state.showEcliptic) {
+          ctx.strokeStyle = "rgba(223, 188, 114, 0.32)";
+          ctx.setLineDash([4, 5]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          let ecStarted = false;
+          for (let i = 0; i < ECLIPTIC_RING_POINTS.length; i++) {
+            const pt = ECLIPTIC_RING_POINTS[i];
+            const hor = raDecToAltAz(pt.ra, pt.dec, lst, state.profile.lat);
+            if (!state.xrayMode && hor.alt < -4) { ecStarted = false; continue; }
+            const p = projectAltAz(hor.az, hor.alt);
+            if (!p) { ecStarted = false; continue; }
+            if (!ecStarted) { ctx.moveTo(p.x, p.y); ecStarted = true; }
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Offline Starfield
+        for (let i = 0; i < OFFLINE_STARFIELD.length; i++) {
+          const st = OFFLINE_STARFIELD[i];
+          const hor = raDecToAltAz(st.ra, st.dec, lst, state.profile.lat);
+          if (!state.xrayMode && hor.alt < 0) continue;
+          const p = projectAltAz(hor.az, hor.alt);
+          if (!p || !p.visible) continue;
+          const tw = 0.78 + 0.22 * Math.sin(timeSec * 2 + st.phase);
+          ctx.save();
+          ctx.globalAlpha = 0.65 * tw;
+          ctx.fillStyle = bvToColor(st.bv);
+          const r = Math.max(0.7, (5.8 - st.mag) * 0.42);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // GitHub Extra HD Stars
+        if (state.githubStars.length) {
+          ctx.fillStyle = "rgba(244, 240, 232, 0.55)";
           for (let i = 0; i < state.githubStars.length; i++) {
             const st = state.githubStars[i];
             const hor = raDecToAltAz(st.ra, st.dec, lst, state.profile.lat);
@@ -2041,8 +3368,8 @@
         if (state.showConstellations) {
           MASTER_CONSTELLATIONS.forEach((con) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
-            ctx.strokeStyle = isLocked ? "rgba(216, 181, 108, 0.85)" : "rgba(216, 181, 108, 0.28)";
-            ctx.lineWidth = isLocked ? 1.6 : 1;
+            ctx.strokeStyle = isLocked ? "rgba(223, 188, 114, 0.88)" : "rgba(223, 188, 114, 0.3)";
+            ctx.lineWidth = isLocked ? 1.7 : 1;
             con.lines.forEach((seg) => {
               ctx.beginPath();
               let started = false;
@@ -2060,11 +3387,17 @@
             if (state.xrayMode || chHor.alt >= 0) {
               const cp = projectAltAz(chHor.az, chHor.alt);
               if (cp && cp.visible && (state.showLabels || isLocked)) {
-                ctx.font = isLocked ? '700 12px "Space Grotesk", sans-serif' : '500 10px "Space Grotesk", sans-serif';
-                ctx.fillStyle = isLocked ? "#D8B56C" : "rgba(216, 181, 108, 0.72)";
-                ctx.textAlign = "center";
                 const lbl = state.lang === "en" ? con.en : con.vi.replace("Chòm sao ", "");
-                ctx.fillText(lbl, cp.x, cp.y - 6);
+                labelQueue.push({
+                  priority: isLocked ? 100 : 45,
+                  force: isLocked,
+                  text: lbl,
+                  x: cp.x,
+                  y: cp.y - 6,
+                  altY: cp.y + 14,
+                  font: isLocked ? '700 12px "Be Vietnam Pro", sans-serif' : '500 10px "Be Vietnam Pro", sans-serif',
+                  color: isLocked ? "#DFBC72" : "rgba(223, 188, 114, 0.74)",
+                });
               }
             }
           });
@@ -2082,16 +3415,15 @@
 
           const g = ctx.createRadialGradient(p.x, p.y, 0.4, p.x, p.y, Math.max(2, rad * 3.2));
           g.addColorStop(0, col);
-          g.addColorStop(0.35, "rgba(242, 239, 233, 0.45)");
-          g.addColorStop(1, "rgba(9, 11, 16, 0)");
+          g.addColorStop(0.35, "rgba(244, 240, 232, 0.45)");
+          g.addColorStop(1, "rgba(7, 9, 15, 0)");
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(p.x, p.y, Math.max(2, rad * 3.2), 0, Math.PI * 2);
           ctx.fill();
 
-          // Diffraction spikes on bright stars
           if (s.mag < 0.8) {
-            ctx.strokeStyle = "rgba(242, 239, 233, 0.32)";
+            ctx.strokeStyle = "rgba(244, 240, 232, 0.34)";
             ctx.lineWidth = 0.8;
             const sp = rad * 4.2;
             ctx.beginPath();
@@ -2101,15 +3433,21 @@
           }
 
           if (isLocked || (state.showLabels && s.mag < 1.3)) {
-            ctx.font = '500 10px "Space Grotesk", sans-serif';
-            ctx.fillStyle = isLocked ? "#D8B56C" : "rgba(242, 239, 233, 0.72)";
-            ctx.textAlign = "center";
-            ctx.fillText(objDisplayName(s), p.x, p.y + rad + 11);
+            labelQueue.push({
+              priority: isLocked ? 100 : 30,
+              force: isLocked,
+              text: objDisplayName(s),
+              x: p.x,
+              y: p.y + rad + 12,
+              altY: p.y - rad - 6,
+              font: '500 10px "Be Vietnam Pro", sans-serif',
+              color: isLocked ? "#DFBC72" : "rgba(244, 240, 232, 0.78)",
+            });
           }
           state.projectedHits.push({ obj: Object.assign({}, s, { type: "star" }), x: p.x, y: p.y, r: 18 });
         });
 
-        // Deep Sky Objects (M31 Andromeda optical spiral, M42, M45, etc.)
+        // Deep Sky Objects
         const zoomScale = 64 / Math.max(18, state.fov);
         MASTER_DSOS.forEach((dso) => {
           const hor = raDecToAltAz(dso.ra, dso.dec, lst, state.profile.lat);
@@ -2118,93 +3456,70 @@
           if (!p || !p.visible) return;
           const isLocked = state.lockedTarget && state.lockedTarget.id === dso.id;
 
-          if (dso.id === "M31") {
-            drawM31Optical(p.x, p.y, zoomScale);
-          } else if (dso.type === "nebula") {
-            const nr = Math.max(7, 14 * zoomScale);
-            const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, nr);
-            g.addColorStop(0, "rgba(224, 90, 71, 0.75)");
-            g.addColorStop(0.55, "rgba(216, 181, 108, 0.25)");
-            g.addColorStop(1, "rgba(9, 11, 16, 0)");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, nr, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (dso.type === "galaxy") {
-            const gr = Math.max(6, 11 * zoomScale);
-            ctx.strokeStyle = "rgba(216, 181, 108, 0.7)";
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, gr, gr * 0.52, -0.4, 0, Math.PI * 2);
-            ctx.stroke();
-          } else {
-            ctx.strokeStyle = "rgba(74, 194, 154, 0.8)";
-            ctx.setLineDash([2, 2]);
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, Math.max(6, 9 * zoomScale), 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
+          drawDsoMarker(dso, p.x, p.y, zoomScale, 1);
 
           if (state.showLabels || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45") {
-            ctx.font = isLocked ? '700 12px "Space Grotesk", sans-serif' : '600 10px "JetBrains Mono", monospace';
-            ctx.fillStyle = isLocked ? "#D8B56C" : "rgba(242, 239, 233, 0.85)";
-            ctx.textAlign = "center";
-            ctx.fillText(isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id, p.x, p.y + (isLocked ? 32 : 19));
+            labelQueue.push({
+              priority: isLocked ? 100 : 60,
+              force: isLocked,
+              text: isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id,
+              x: p.x,
+              y: p.y + (isLocked ? 32 : 19),
+              altY: p.y - (isLocked ? 22 : 14),
+              font: isLocked ? '700 12px "Be Vietnam Pro", sans-serif' : '600 10px "JetBrains Mono", monospace',
+              color: isLocked ? "#DFBC72" : "rgba(244, 240, 232, 0.88)",
+            });
           }
           state.projectedHits.push({ obj: dso, x: p.x, y: p.y, r: 22 });
         });
 
-        // Planets (with Saturn rings & Moon phase)
+        // 3D-Shaded Planets
         Object.keys(ss.bodies).forEach((k) => {
           const b = ss.bodies[k];
           if (!state.xrayMode && b.alt < 0) return;
           const p = projectAltAz(b.az, b.alt);
           if (!p || !p.visible) return;
           const isLocked = state.lockedTarget && state.lockedTarget.id === b.id;
-          const r = Math.max(3.5, b.size);
+          const r = Math.max(3.8, b.size * (64 / Math.max(24, state.fov)) * 0.9);
 
-          if (b.id === "Saturn") {
-            ctx.strokeStyle = "rgba(223, 200, 150, 0.85)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, r * 2.3, r * 0.65, -0.35, 0, Math.PI * 2);
-            ctx.stroke();
-          }
+          drawPlanetBody(b, p.x, p.y, r, 1);
 
-          const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, r * 2.5);
-          g.addColorStop(0, b.color);
-          g.addColorStop(0.5, b.color);
-          g.addColorStop(1, "rgba(9, 11, 16, 0)");
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, r * 2.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = b.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (b.id === "Jupiter") {
-            ctx.fillStyle = "#F2EFE9";
-            [-1.8, -1.3, 1.4, 2.0].forEach((mOff) => {
-              ctx.beginPath();
-              ctx.arc(p.x + mOff * r, p.y + mOff * 1.2, 1.2, 0, Math.PI * 2);
-              ctx.fill();
-            });
-          }
-
-          ctx.font = '700 11px "Space Grotesk", sans-serif';
-          ctx.fillStyle = isLocked ? "#D8B56C" : "#F2EFE9";
-          ctx.textAlign = "center";
-          ctx.fillText(`${b.symbol} ${objDisplayName(b)}`, p.x, p.y - r - 6);
+          labelQueue.push({
+            priority: isLocked ? 100 : 75,
+            force: isLocked,
+            text: `${b.symbol} ${objDisplayName(b)}`,
+            x: p.x,
+            y: p.y - r - 7,
+            altY: p.y + r + 15,
+            font: '700 11px "Be Vietnam Pro", sans-serif',
+            color: isLocked ? "#DFBC72" : "#F4F0E8",
+          });
           state.projectedHits.push({ obj: b, x: p.x, y: p.y, r: 22 });
         });
 
-        // Horizon Line & Cardinals
-        ctx.strokeStyle = state.xrayMode ? "rgba(74, 194, 154, 0.45)" : "rgba(216, 181, 108, 0.35)";
-        ctx.lineWidth = 1;
+        // Ground silhouette & Horizon Line
+        const hPts = [];
+        for (let az = 0; az <= 360; az += 5) {
+          const hp = projectAltAz(az, 0);
+          if (hp) hPts.push(hp);
+        }
+        if (!state.xrayMode && !state.cameraOn && hPts.length > 2) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(0, ch);
+          hPts.forEach((hp) => ctx.lineTo(hp.x, hp.y));
+          ctx.lineTo(cw, ch);
+          ctx.closePath();
+          const gndGrad = ctx.createLinearGradient(0, hPts[0].y, 0, ch);
+          gndGrad.addColorStop(0, "rgba(10, 14, 24, 0.72)");
+          gndGrad.addColorStop(1, "rgba(4, 6, 11, 0.94)");
+          ctx.fillStyle = gndGrad;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.strokeStyle = state.xrayMode ? "rgba(74, 194, 154, 0.48)" : "rgba(223, 188, 114, 0.42)";
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         let hStarted = false;
         for (let az = 0; az <= 360; az += 5) {
@@ -2219,12 +3534,19 @@
         [{ az: 0, l: cNames[0] }, { az: 90, l: cNames[1] }, { az: 180, l: cNames[2] }, { az: 270, l: cNames[3] }].forEach((c) => {
           const cp = projectAltAz(c.az, 0.8);
           if (cp && cp.visible) {
-            ctx.font = '700 10px "JetBrains Mono", monospace';
-            ctx.fillStyle = "#D8B56C";
-            ctx.textAlign = "center";
-            ctx.fillText(c.l, cp.x, cp.y - 4);
+            labelQueue.push({
+              priority: 85,
+              force: true,
+              text: c.l,
+              x: cp.x,
+              y: cp.y - 5,
+              font: '700 10px "JetBrains Mono", monospace',
+              color: "#DFBC72",
+            });
           }
         });
+
+        flushLabelQueue(labelQueue);
 
         // Locked Target Reticle & Offscreen Radar Arrow
         if (state.lockedTarget) {
@@ -2232,7 +3554,7 @@
           const p = projectAltAz(hor.az, hor.alt);
           if (p && p.visible) {
             const pulse = 22 + Math.sin(ts * 0.005) * 4;
-            ctx.strokeStyle = "#D8B56C";
+            ctx.strokeStyle = "#DFBC72";
             ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
@@ -2246,7 +3568,7 @@
             ctx.save();
             ctx.translate(rx, ry);
             ctx.rotate(ang);
-            ctx.fillStyle = "#D8B56C";
+            ctx.fillStyle = "#DFBC72";
             ctx.beginPath();
             ctx.moveTo(12, 0); ctx.lineTo(-8, -7); ctx.lineTo(-4, 0); ctx.lineTo(-8, 7);
             ctx.closePath();
@@ -2255,11 +3577,64 @@
           }
           updateTargetHudContent();
         }
+      }
+
+      function drawSkyFrame(ts) {
+        requestAnimationFrame(drawSkyFrame);
+        if (!ctx || cw <= 0 || ch <= 0) return;
+
+        const dt = state.lastFrameTime ? Math.min(0.05, (ts - state.lastFrameTime) / 1000) : 0.016;
+        state.lastFrameTime = ts;
+
+        if (state.timelapseOn) {
+          state.timeOffsetMin += dt * 10;
+          if (state.timeOffsetMin > 720) state.timeOffsetMin = -720;
+          const sl = $("tm-slider");
+          if (sl) sl.value = String(Math.round(state.timeOffsetMin));
+        }
+
+        // Smooth slew, zoom easing, or momentum decay
+        if (state.slewingTo) {
+          const dAz = shortAngleDiff(state.slewingTo.az, state.viewAz);
+          const dAlt = state.slewingTo.alt - state.viewAlt;
+          const dFov = (state.slewingTo.fov != null ? state.slewingTo.fov : state.fov) - state.fov;
+          state.viewAz = mod360(state.viewAz + dAz * 0.14);
+          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dAlt * 0.14));
+          state.fov += dFov * 0.14;
+          if (state.slewingTo.globeZoom != null) {
+            state.targetGlobeZoom = state.slewingTo.globeZoom;
+          }
+          if (Math.hypot(dAz, dAlt) < 0.35 && Math.abs(dFov) < 0.5) state.slewingTo = null;
+        } else if (!state.compassOn) {
+          state.viewAz = mod360(state.viewAz + state.velAz);
+          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + state.velAlt));
+          state.velAz *= 0.9;
+          state.velAlt *= 0.9;
+        }
+
+        // Smooth 3D globe zoom interpolation
+        state.globeZoom += (state.targetGlobeZoom - state.globeZoom) * 0.18;
+
+        const simDate = getSimDate();
+        const ss = computeSolarSystem(simDate, state.profile.lat, state.profile.lon);
+        state.solarSystem = ss;
+        const lst = ss.lst;
+        state.projectedHits = [];
+
+        ctx.clearRect(0, 0, cw, ch);
+
+        if (state.skyMode === "globe3d") {
+          drawGlobe3DFrame(ts, simDate, ss, lst);
+        } else {
+          drawDome2DFrame(ts, simDate, ss, lst);
+        }
 
         // Update HUD text
         setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
         setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
-        setTxt("hud-fov", `FOV ${Math.round(state.fov)}°`);
+        setTxt("hud-fov", state.skyMode === "globe3d"
+          ? `ZOOM ${state.globeZoom.toFixed(1)}×`
+          : `FOV ${Math.round(state.fov)}°`);
         const tmStr = simDate.toLocaleTimeString(state.lang === "en" ? "en-US" : "vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
         setTxt("hud-sim-time-pill", `${state.timeOffsetMin === 0 ? "LIVE" : tmStr} • ${state.atmosphereOn ? t("realAtmo") : t("clearNight")}`);
         setTxt("tm-display-time", `${tmStr} • ${simDate.toLocaleDateString(state.lang === "en" ? "en-US" : "vi-VN", { day: "2-digit", month: "2-digit" })}`);
@@ -2290,7 +3665,7 @@
       }
 
       /* =================================================================
-         13. 9:16 STORY PNG EXPORTER (1080x1920)
+         13. 9:16 STORY PNG EXPORTER (1080x1920, ASPECT-PRESERVING)
          ================================================================= */
       function exportStoryPng() {
         try {
@@ -2300,49 +3675,74 @@
           const sctx = sc.getContext("2d");
           if (!sctx) return;
 
-          sctx.fillStyle = "#090B10";
+          sctx.fillStyle = "#07090F";
           sctx.fillRect(0, 0, 1080, 1920);
 
           if (canvas && canvas.width > 0 && canvas.height > 0) {
-            sctx.drawImage(canvas, 0, 0, 1080, 1080);
+            // Preserve aspect ratio so the 3D Celestial Sphere stays perfectly circular
+            const scale = Math.min(1080 / canvas.width, 1080 / canvas.height);
+            const dw = canvas.width * scale;
+            const dh = canvas.height * scale;
+            const dx = (1080 - dw) * 0.5;
+            const dy = (1080 - dh) * 0.5;
+            sctx.drawImage(canvas, dx, dy, dw, dh);
           }
 
           const g = sctx.createLinearGradient(0, 820, 0, 1200);
-          g.addColorStop(0, "rgba(9,11,16,0)");
-          g.addColorStop(1, "#090B10");
+          g.addColorStop(0, "rgba(7,9,15,0)");
+          g.addColorStop(1, "#07090F");
           sctx.fillStyle = g;
           sctx.fillRect(0, 820, 1080, 380);
 
-          sctx.fillStyle = "#D8B56C";
+          sctx.fillStyle = "#DFBC72";
           sctx.font = '700 32px "JetBrains Mono", monospace';
-          sctx.fillText("SKYWARD • REAL-TIME SKY & DESTINY", 72, 100);
+          sctx.fillText("SKYWARD • 3D CELESTIAL SPHERE", 72, 100);
 
           const v = state.dailyVia;
-          sctx.fillStyle = "#11151E";
-          sctx.strokeStyle = "#D8B56C";
+          sctx.fillStyle = "#101521";
+          sctx.strokeStyle = "#DFBC72";
           sctx.lineWidth = 3;
           sctx.beginPath();
           sctx.roundRect(72, 1080, 936, 540, 36);
           sctx.fill();
           sctx.stroke();
 
-          sctx.fillStyle = "#D8B56C";
-          sctx.font = '700 120px "JetBrains Mono", monospace';
-          sctx.fillText(v ? String(v.score) : "88", 120, 1260);
+          if (v) {
+            sctx.fillStyle = "#DFBC72";
+            sctx.font = '700 120px "JetBrains Mono", monospace';
+            sctx.fillText(String(v.score), 120, 1260);
+          } else {
+            sctx.fillStyle = "#DFBC72";
+            sctx.font = '700 72px "JetBrains Mono", monospace';
+            sctx.fillText("✦ 3D", 118, 1245);
+          }
 
           sctx.fillStyle = "#4AC29A";
           sctx.font = '700 28px "JetBrains Mono", monospace';
-          sctx.fillText(state.lockedTarget ? `${t("storyLockPrefix")} ${state.lockedTarget.id}` : t("storyTag"), 330, 1170);
+          sctx.fillText(
+            state.lockedTarget ? `${t("storyLockPrefix")} ${state.lockedTarget.id}` : (v ? t("storyTag") : t("storyNoProfileTitle")),
+            330,
+            1170
+          );
 
-          sctx.fillStyle = "#F2EFE9";
-          sctx.font = '700 40px "Space Grotesk", sans-serif';
-          sctx.fillText(state.lockedTarget ? objDisplayName(state.lockedTarget) : state.profile.name, 330, 1235);
+          const headlineTitle = state.lockedTarget
+            ? objDisplayName(state.lockedTarget)
+            : (hasCompleteProfile(state.profile) ? state.profile.name : "SKYWARD");
+          sctx.fillStyle = "#F4F0E8";
+          sctx.font = '700 40px "Be Vietnam Pro", sans-serif';
+          sctx.fillText(headlineTitle, 330, 1235);
 
-          sctx.fillStyle = "#9DA3B4";
+          sctx.fillStyle = "#9AA3B5";
           sctx.font = '400 26px "JetBrains Mono", monospace';
-          sctx.fillText(v ? `${v.dayCan} ${v.dayChi} • ${state.lang === "en" ? "Golden Hour" : "Giờ vàng"} ${v.goldenHour}` : "SKYWARD AR", 330, 1295);
+          sctx.fillText(
+            v
+              ? `${v.dayCan} ${v.dayChi} • ${state.lang === "en" ? "Golden Hour" : "Giờ vàng"} ${v.goldenHour}`
+              : `AZ ${Math.round(state.viewAz)}° • ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`,
+            330,
+            1295
+          );
 
-          sctx.fillStyle = "#D8B56C";
+          sctx.fillStyle = "#DFBC72";
           sctx.font = '700 28px "JetBrains Mono", monospace';
           sctx.fillText("SKYWARD", 72, 1830);
 
@@ -2357,20 +3757,91 @@
       }
 
       /* =================================================================
-         14. LANGUAGE, PROFILE, TABS & SENSORS
+         14. LANGUAGE, MODE, FULLSCREEN, PROFILE, TABS & SENSORS
          ================================================================= */
       function syncSkyToggleButtons() {
         const setChip = (id, txt, activeCls, idleCls, onFlag) => {
           setTxt(id, txt);
           setCls(id, `shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono backdrop-blur-md border ${onFlag ? activeCls : idleCls}`);
         };
-        setChip("btn-toggle-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"), "bg-jade/20 border-jade text-jade", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-ivory", state.xrayMode);
-        setChip("btn-toggle-const", state.showConstellations ? t("constOn") : t("constOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-muted", state.showConstellations);
-        setChip("btn-toggle-labels", state.showLabels ? t("lblOn") : t("lblOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-muted", state.showLabels);
-        setChip("btn-toggle-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"), "bg-gold/20 border-gold text-gold", "bg-obsidian/80 border-[rgba(242,239,233,0.18)] text-ivory", state.atmosphereOn);
+        setChip("btn-toggle-ecliptic", state.showEcliptic ? t("eclipticOn") : t("eclipticOff"), "bg-gold/15 border-gold/55 text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-muted", state.showEcliptic);
+        setChip("btn-toggle-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"), "bg-jade/20 border-jade text-jade", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-ivory", state.xrayMode);
+        setChip("btn-toggle-const", state.showConstellations ? t("constOn") : t("constOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-muted", state.showConstellations);
+        setChip("btn-toggle-labels", state.showLabels ? t("lblOn") : t("lblOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-muted", state.showLabels);
+        setChip("btn-toggle-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"), "bg-gold/20 border-gold text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-ivory", state.atmosphereOn);
 
         setTxt("set-opt-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"));
         setTxt("set-opt-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"));
+
+        // 3D vs 2D mode buttons
+        const activeModeCls = "px-2 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition";
+        const idleModeCls = "px-2 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition";
+        setCls("btn-mode-3d", state.skyMode === "globe3d" ? activeModeCls : idleModeCls);
+        setCls("btn-mode-2d", state.skyMode === "dome2d" ? activeModeCls : idleModeCls);
+
+        // Fullscreen button & floating search button
+        const fsBtn = $("btn-toggle-fullscreen");
+        if (fsBtn) {
+          fsBtn.setAttribute("aria-pressed", state.isFullscreen ? "true" : "false");
+          fsBtn.className = state.isFullscreen
+            ? "px-2.5 py-1.5 rounded-lg glass-hud border-gold bg-gold/20 text-[11px] font-mono text-gold transition flex items-center justify-center gap-1.5"
+            : "px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5";
+        }
+        const fsExp = $("fs-icon-expand");
+        const fsCmp = $("fs-icon-compress");
+        if (fsExp) fsExp.classList.toggle("hidden", state.isFullscreen);
+        if (fsCmp) fsCmp.classList.toggle("hidden", !state.isFullscreen);
+        setTxt("fs-btn-label", state.isFullscreen ? t("fsExit") : t("fsFull"));
+
+        const fsSearch = $("btn-fs-search");
+        if (fsSearch) {
+          fsSearch.classList.toggle("hidden", !state.isFullscreen);
+          fsSearch.classList.toggle("flex", state.isFullscreen);
+        }
+      }
+
+      function setSkyMode(mode) {
+        if (mode !== "globe3d" && mode !== "dome2d") return;
+        state.skyMode = mode;
+        syncSkyToggleButtons();
+      }
+
+      function toggleFullscreen(forceState) {
+        const next = typeof forceState === "boolean" ? forceState : !state.isFullscreen;
+        state.isFullscreen = next;
+        const shell = $("phone-shell");
+        if (shell) shell.classList.toggle("is-fullscreen", next);
+        syncSkyToggleButtons();
+
+        if (next) {
+          state.fullscreenEnteredAt = Date.now();
+          state.fullscreenNativeActive = false;
+          try {
+            const canNative = document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+            const docEl = document.documentElement;
+            const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+            if (canNative && req) {
+              const p = req.call(docEl);
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            }
+          } catch (e) {}
+        } else {
+          state.fullscreenNativeActive = false;
+          try {
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+              const ex = document.exitFullscreen || document.webkitExitFullscreen;
+              if (ex) {
+                const p = ex.call(document);
+                if (p && typeof p.catch === "function") p.catch(() => {});
+              }
+            }
+          } catch (e) {}
+        }
+
+        resizeCanvas();
+        requestAnimationFrame(resizeCanvas);
+        setTimeout(resizeCanvas, 80);
+        setTimeout(resizeCanvas, 220);
       }
 
       function applyLanguageUI() {
@@ -2396,10 +3867,13 @@
 
         setTxt("sky-search-placeholder", t("searchPlaceholder"));
         setTxt("sky-search-badge", t("searchBadge"));
+        setTxt("fs-search-label", t("fsSearch"));
         const sIn = $("search-input");
         if (sIn) sIn.placeholder = t("searchInputPlaceholder");
         setTxt("btn-close-search", t("close"));
-        setTxt("btn-toggle-timemachine", t("btnTime"));
+        setTxt("tm-btn-label", t("btnTime"));
+        setTxt("btn-mode-3d", t("mode3d"));
+        setTxt("btn-mode-2d", t("mode2d"));
         setTxt("tm-btn-tonight", t("tmTonight"));
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-moon", t("chipMoon"));
@@ -2412,6 +3886,9 @@
         setTxt("det-lbl-dist", t("detDist"));
         setTxt("det-btn-lock", t("detLock"));
 
+        setTxt("via-empty-title", t("viaEmptyTitle"));
+        setTxt("via-empty-desc", t("viaEmptyDesc"));
+        setTxt("btn-via-setup-profile", t("viaEmptyBtn"));
         setTxt("via-score-lbl", t("viaScoreLbl"));
         setTxt("via-reading-lbl", t("viaReadingLbl"));
         setTxt("btn-via-lock-sky", t("viaLockSky"));
@@ -2426,6 +3903,9 @@
         setTxt("via-num-lbl", t("viaNumLbl"));
         setTxt("via-transits-lbl", t("viaTransitsLbl"));
 
+        setTxt("tuvi-empty-title", t("tuviEmptyTitle"));
+        setTxt("tuvi-empty-desc", t("tuviEmptyDesc"));
+        setTxt("btn-tuvi-setup-profile", t("tuviEmptyBtn"));
         setTxt("tuvi-title", t("tuviTitle"));
         setTxt("btn-tuvi-grid", t("tuviGrid"));
         setTxt("btn-tuvi-list", t("tuviList"));
@@ -2436,25 +3916,33 @@
         setTxt("set-title", t("setTitle"));
         setTxt("set-lang-lbl", t("setLangLbl"));
         setTxt("pf-title", t("pfTitle"));
-        setTxt("pf-autosave", t("pfAutosave"));
-        setTxt("preset-son-sub", t("presetSonSub"));
-        setTxt("preset-new-title", t("presetNewTitle"));
-        setTxt("preset-new-sub", t("presetNewSub"));
+        setTxt("pf-status-badge", hasCompleteProfile(state.profile) ? t("pfStatusReady") : t("pfStatusEmpty"));
+        setTxt("btn-clear-profile", t("pfClearBtn"));
         setTxt("pf-lbl-name", t("pfLblName"));
         const pName = $("pf-name");
         if (pName) pName.placeholder = t("pfPhName");
         setTxt("pf-lbl-dob", t("pfLblDob"));
         setTxt("pf-lbl-hour", t("pfLblHour"));
+        const hSel = $("pf-hour");
+        if (hSel && hSel.options.length > 0 && hSel.options[0].value === "") {
+          hSel.options[0].text = t("pfHourPh");
+        }
         setTxt("pf-lbl-gender", t("pfLblGender"));
         const gSel = $("pf-gender");
-        if (gSel && gSel.options.length >= 2) {
-          gSel.options[0].text = t("pfMale");
-          gSel.options[1].text = t("pfFemale");
+        if (gSel && gSel.options.length >= 3) {
+          gSel.options[0].text = t("pfGenderPh");
+          gSel.options[1].text = t("pfMale");
+          gSel.options[2].text = t("pfFemale");
         }
         setTxt("pf-lbl-gps", t("pfLblGps"));
         setTxt("btn-pf-gps", t("pfBtnGps"));
         setTxt("pf-btn-submit", t("pfSubmit"));
+        setTxt("btn-pf-go-via", t("pfGoVia"));
+        setTxt("btn-pf-go-tuvi", t("pfGoTuvi"));
         setTxt("pf-info-title", t("pfInfoTitle"));
+        setTxt("pf-info-1", t("pfInfo1"));
+        setHtml("pf-info-2", t("pfInfo2Html"));
+        setTxt("pf-info-3", t("pfInfo3"));
 
         syncSkyToggleButtons();
         computeMergedVia();
@@ -2479,29 +3967,54 @@
         const savedLang = storageGet(LANG_STORAGE_KEY);
         if (savedLang === "en" || savedLang === "vi") state.lang = savedLang;
 
-        let raw = storageGet(STORAGE_KEY) || storageGet(LEGACY_STORAGE_KEY);
+        // Purge legacy storage keys so stale hardcoded profiles never persist
+        storageRemove(LEGACY_V1_KEY);
+        storageRemove(LEGACY_STORAGE_KEY);
+
+        const raw = storageGet(STORAGE_KEY);
         if (raw) {
           try {
             const p = JSON.parse(raw);
-            if (p && typeof p.name === "string" && !normalizeVi(p.name).includes("minh anh")) {
-              state.profile = Object.assign({}, state.profile, p);
+            if (p && typeof p === "object") {
+              if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) {
+                state.profile.lat = p.lat;
+                state.profile.lon = p.lon;
+                state.profile.locName = typeof p.locName === "string" ? p.locName : "TP.HCM";
+              }
+              if (hasCompleteProfile(p)) {
+                state.profile.name = p.name.trim();
+                state.profile.dob = p.dob;
+                state.profile.hourChi = Number(p.hourChi);
+                state.profile.gender = p.gender;
+              }
             }
           } catch (e) {}
         }
       }
 
       function syncProfileForm() {
+        const complete = hasCompleteProfile(state.profile);
         const n = $("pf-name"); if (n) n.value = state.profile.name || "";
-        const d = $("pf-dob"); if (d) d.value = state.profile.dob || "1994-09-03";
-        const h = $("pf-hour"); if (h) h.value = String(state.profile.hourChi != null ? state.profile.hourChi : 6);
-        const g = $("pf-gender"); if (g) g.value = state.profile.gender || "male";
+        const d = $("pf-dob"); if (d) d.value = state.profile.dob || "";
+        const h = $("pf-hour"); if (h) h.value = (state.profile.hourChi !== "" && state.profile.hourChi != null) ? String(state.profile.hourChi) : "";
+        const g = $("pf-gender"); if (g) g.value = state.profile.gender || "";
         setTxt("pf-coords", `${state.profile.lat.toFixed(4)}°N, ${state.profile.lon.toFixed(4)}°E (${state.profile.locName || "GPS"})`);
+
+        const badge = $("pf-status-badge");
+        if (badge) {
+          badge.textContent = complete ? t("pfStatusReady") : t("pfStatusEmpty");
+          badge.className = complete
+            ? "text-[10px] font-mono text-jade mt-0.5"
+            : "text-[10px] font-mono text-muted mt-0.5";
+        }
+        const ql = $("pf-quick-links");
+        if (ql) ql.classList.toggle("hidden", !complete);
       }
 
       function syncProfileAndRecompute() {
         syncProfileForm();
         state.tuviChart = computeTuViChart(state.profile);
-        state.tuviSelectedPalace = state.tuviChart.menhIdx;
+        state.tuviSelectedPalace = state.tuviChart ? state.tuviChart.menhIdx : 0;
         computeMergedVia();
         renderTuViUI();
       }
@@ -2528,7 +4041,7 @@
       }
 
       /* =================================================================
-         15. INTERACTIONS (DRAG, PINCH ZOOM, COMPASS AR, CAMERA, EVENTS)
+         15. INTERACTIONS (DRAG, PINCH ZOOM, FULLSCREEN, COMPASS AR, CAMERA)
          ================================================================= */
       function bindEvents() {
         // Bottom Nav
@@ -2536,7 +4049,18 @@
           btn.addEventListener("click", () => switchTab(btn.dataset.tab));
         });
 
-        // Language Switchers
+        // Empty State CTAs & Quick Links
+        const goSetup = () => {
+          switchTab("profile");
+          const inp = $("pf-name");
+          if (inp) setTimeout(() => inp.focus(), 50);
+        };
+        on("btn-via-setup-profile", "click", goSetup);
+        on("btn-tuvi-setup-profile", "click", goSetup);
+        on("btn-pf-go-via", "click", () => switchTab("via"));
+        on("btn-pf-go-tuvi", "click", () => switchTab("tuvi"));
+
+        // Language & Settings Switchers
         on("lang-pill-vi", "click", () => setLanguage("vi"));
         on("lang-pill-en", "click", () => setLanguage("en"));
         on("set-lang-vi", "click", () => setLanguage("vi"));
@@ -2544,15 +4068,77 @@
         on("set-opt-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
 
+        // 3D Sphere vs 2D Dome & Fullscreen Controls
+        on("btn-mode-3d", "click", () => setSkyMode("globe3d"));
+        on("btn-mode-2d", "click", () => setSkyMode("dome2d"));
+        on("btn-toggle-fullscreen", "click", () => toggleFullscreen());
+
+        const onNativeFsChange = () => {
+          const nativeEl = document.fullscreenElement || document.webkitFullscreenElement;
+          if (nativeEl) {
+            if (state.isFullscreen) state.fullscreenNativeActive = true;
+          } else if (state.fullscreenNativeActive && state.isFullscreen && (Date.now() - state.fullscreenEnteredAt > 400)) {
+            state.fullscreenNativeActive = false;
+            toggleFullscreen(false);
+          }
+        };
+        document.addEventListener("fullscreenchange", onNativeFsChange);
+        document.addEventListener("webkitfullscreenchange", onNativeFsChange);
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            const drawer = $("search-drawer");
+            if (drawer && !drawer.classList.contains("hidden")) {
+              drawer.classList.add("hidden");
+              return;
+            }
+            const det = $("detail-sheet");
+            if (det && !det.classList.contains("hidden")) {
+              det.classList.add("hidden");
+              return;
+            }
+            if (state.isFullscreen) toggleFullscreen(false);
+          }
+        });
+
+        // Zoom Rocker (+ / - / Reset)
+        on("btn-zoom-in", "click", () => {
+          if (state.skyMode === "globe3d") {
+            state.targetGlobeZoom = Math.min(3.6, state.targetGlobeZoom * 1.22);
+          } else {
+            state.fov = Math.max(20, state.fov - 8);
+          }
+        });
+        on("btn-zoom-out", "click", () => {
+          if (state.skyMode === "globe3d") {
+            state.targetGlobeZoom = Math.max(0.72, state.targetGlobeZoom / 1.22);
+          } else {
+            state.fov = Math.min(92, state.fov + 8);
+          }
+        });
+        on("btn-view-reset", "click", () => {
+          state.velAz = 0;
+          state.velAlt = 0;
+          state.slewingTo = null;
+          if (state.skyMode === "globe3d") {
+            state.targetGlobeZoom = 1.0;
+            state.viewAlt = 26;
+          } else {
+            state.fov = 64;
+            state.viewAlt = 26;
+          }
+        });
+
         // Search Drawer
-        on("btn-open-search", "click", () => {
+        const openSearch = () => {
           const drawer = $("search-drawer");
           if (drawer) drawer.classList.remove("hidden");
           renderSearchChips();
           renderSearchResults();
           const inp = $("search-input");
           if (inp) setTimeout(() => inp.focus(), 40);
-        });
+        };
+        on("btn-open-search", "click", openSearch);
+        on("btn-fs-search", "click", openSearch);
         on("btn-close-search", "click", () => { const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
         on("search-input", "input", (e) => {
           state.searchQuery = e.target.value;
@@ -2571,6 +4157,7 @@
         on("thud-close", "click", () => {
           state.lockedTarget = null;
           const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
+          syncZoomRockerPosition();
         });
         on("thud-btn-rise", "click", () => jumpToBestViewingHour(state.lockedTarget));
         on("thud-btn-info", "click", () => openDetailSheet(state.lockedTarget));
@@ -2588,9 +4175,14 @@
         on("btn-chip-saturn", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Saturn" && x.type === "planet")));
         on("btn-chip-moon", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Moon" && x.type === "planet")));
         on("btn-chip-focus", "click", () => {
-          const key = state.dailyVia ? state.dailyVia.focusKey : "Jupiter";
-          lockOntoObject(getMasterCatalog().find((x) => x.id === key && x.type === "planet"));
+          if (!hasCompleteProfile(state.profile) || !state.dailyVia) {
+            showToast(t("needProfileForFocus"));
+            goSetup();
+            return;
+          }
+          lockOntoObject(getMasterCatalog().find((x) => x.id === state.dailyVia.focusKey && x.type === "planet"));
         });
+        on("btn-toggle-ecliptic", "click", () => { state.showEcliptic = !state.showEcliptic; syncSkyToggleButtons(); });
         on("btn-toggle-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("btn-toggle-const", "click", () => { state.showConstellations = !state.showConstellations; syncSkyToggleButtons(); });
         on("btn-toggle-labels", "click", () => { state.showLabels = !state.showLabels; syncSkyToggleButtons(); });
@@ -2600,11 +4192,17 @@
         on("btn-toggle-timemachine", "click", () => {
           const bar = $("time-machine-bar");
           if (bar) bar.classList.toggle("hidden");
+          syncZoomRockerPosition();
         });
-        on("tm-btn-close", "click", () => { const b = $("time-machine-bar"); if (b) b.classList.add("hidden"); });
+        on("tm-btn-close", "click", () => {
+          const b = $("time-machine-bar");
+          if (b) b.classList.add("hidden");
+          syncZoomRockerPosition();
+        });
         on("tm-btn-live", "click", () => {
           state.timeOffsetMin = 0;
           state.timelapseOn = false;
+          setTxt("tm-btn-play", "▶ 600x");
           const sl = $("tm-slider"); if (sl) sl.value = "0";
         });
         on("tm-btn-tonight", "click", () => {
@@ -2625,9 +4223,13 @@
         on("btn-story-sky", "click", exportStoryPng);
         on("btn-story-via", "click", exportStoryPng);
         on("btn-via-lock-sky", "click", () => {
+          if (!hasCompleteProfile(state.profile) || !state.dailyVia) {
+            showToast(t("needProfileForFocus"));
+            goSetup();
+            return;
+          }
           switchTab("sky");
-          const key = state.dailyVia ? state.dailyVia.focusKey : "Jupiter";
-          lockOntoObject(getMasterCatalog().find((x) => x.id === key && x.type === "planet"));
+          lockOntoObject(getMasterCatalog().find((x) => x.id === state.dailyVia.focusKey && x.type === "planet"));
         });
 
         // Tử Vi View Toggle
@@ -2646,33 +4248,61 @@
           setCls("btn-tuvi-grid", "px-2.5 py-1 rounded-lg text-muted text-[11px]");
         });
 
-        // Profile Form & Presets
-        on("preset-son", "click", () => {
-          state.profile = Object.assign({}, state.profile, {
-            name: "Lê Ngọc Sơn", dob: "1994-09-03", hourChi: 6, gender: "male",
-          });
-          storageSet(STORAGE_KEY, JSON.stringify(state.profile));
+        // Profile Form, Clear & Quick Cities
+        on("btn-clear-profile", "click", () => {
+          state.profile.name = "";
+          state.profile.dob = "";
+          state.profile.hourChi = "";
+          state.profile.gender = "";
+          storageRemove(STORAGE_KEY);
+          storageRemove(LEGACY_V1_KEY);
+          storageRemove(LEGACY_STORAGE_KEY);
           syncProfileAndRecompute();
-          showToast(t("profileSaved"));
+          showToast(t("pfCleared"));
+          const inp = $("pf-name");
+          if (inp) inp.focus();
         });
-        on("preset-new", "click", () => {
-          const n = $("pf-name"); if (n) { n.value = ""; n.focus(); }
-          const d = $("pf-dob"); if (d) d.value = "2000-01-01";
+
+        document.querySelectorAll(".pf-city-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const city = CITIES[btn.dataset.city];
+            if (!city) return;
+            state.profile.lat = city.lat;
+            state.profile.lon = city.lon;
+            state.profile.locName = city.name;
+            if (hasCompleteProfile(state.profile)) {
+              storageSet(STORAGE_KEY, JSON.stringify(state.profile));
+            }
+            syncProfileAndRecompute();
+            showToast(`${city.name} (${city.lat.toFixed(2)}°N, ${city.lon.toFixed(2)}°E)`);
+          });
         });
+
         on("profile-form", "submit", (e) => {
           e.preventDefault();
           const n = $("pf-name");
           const d = $("pf-dob");
           const h = $("pf-hour");
           const g = $("pf-gender");
-          state.profile.name = (n && n.value.trim()) ? n.value.trim() : "Lê Ngọc Sơn";
-          state.profile.dob = (d && d.value) ? d.value : "1994-09-03";
-          state.profile.hourChi = h ? Number(h.value) : 6;
-          state.profile.gender = g ? g.value : "male";
+          const candidate = {
+            name: n ? n.value.trim() : "",
+            dob: d ? d.value : "",
+            hourChi: h && h.value !== "" ? Number(h.value) : "",
+            gender: g ? g.value : "",
+            lat: state.profile.lat,
+            lon: state.profile.lon,
+            locName: state.profile.locName,
+          };
+          if (!hasCompleteProfile(candidate)) {
+            showToast(t("pfIncomplete"));
+            return;
+          }
+          state.profile = candidate;
           storageSet(STORAGE_KEY, JSON.stringify(state.profile));
           syncProfileAndRecompute();
           showToast(t("profileSaved"));
         });
+
         on("btn-pf-gps", "click", () => {
           if (!navigator.geolocation) { showToast(t("gpsFail")); return; }
           navigator.geolocation.getCurrentPosition(
@@ -2680,7 +4310,9 @@
               state.profile.lat = pos.coords.latitude;
               state.profile.lon = pos.coords.longitude;
               state.profile.locName = "GPS";
-              storageSet(STORAGE_KEY, JSON.stringify(state.profile));
+              if (hasCompleteProfile(state.profile)) {
+                storageSet(STORAGE_KEY, JSON.stringify(state.profile));
+              }
               syncProfileAndRecompute();
               showToast(t("gpsOk"));
             },
@@ -2702,7 +4334,12 @@
               if (perm !== "granted") { showToast("Compass permission denied"); return; }
             }
             state.compassOn = true;
-            showToast(state.lang === "en" ? "AR Compass ON" : "Đã bật La bàn AR");
+            if (state.skyMode === "globe3d") {
+              setSkyMode("dome2d");
+              showToast(t("arSwitchedDome"));
+            } else {
+              showToast(state.lang === "en" ? "AR Compass ON" : "Đã bật La bàn AR");
+            }
           } catch (e) {
             showToast(state.lang === "en" ? "Compass requires HTTPS on mobile." : "La bàn cần chạy trên HTTPS điện thoại.");
           }
@@ -2736,18 +4373,26 @@
             vid.srcObject = stream;
             vid.classList.add("active");
             state.cameraOn = true;
+            if (state.skyMode === "globe3d") {
+              setSkyMode("dome2d");
+              showToast(t("arSwitchedDome"));
+            }
           } catch (e) {
             showToast(state.lang === "en" ? "Camera requires HTTPS permission." : "Camera cần quyền truy cập trên HTTPS.");
           }
         });
 
-        // Canvas Pointer Drag, Tap & Wheel Zoom
+        // Canvas Pointer Drag, Tap & Wheel/Pinch Zoom
         if (canvas) {
           let dragging = false;
           let moved = false;
           let lastX = 0;
           let lastY = 0;
           let pinchDist = 0;
+
+          const dragSens = () => state.skyMode === "globe3d"
+            ? (56 / Math.max(0.7, state.globeZoom)) / Math.max(200, cw)
+            : state.fov / Math.max(200, cw);
 
           canvas.addEventListener("mousedown", (e) => {
             dragging = true; moved = false; state.slewingTo = null;
@@ -2758,7 +4403,7 @@
             const dx = e.clientX - lastX;
             const dy = e.clientY - lastY;
             if (Math.hypot(dx, dy) > 3) moved = true;
-            const sens = state.fov / Math.max(200, cw);
+            const sens = dragSens();
             state.viewAz = mod360(state.viewAz - dx * sens);
             state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dy * sens));
             state.velAz = -dx * sens * 0.35;
@@ -2783,7 +4428,11 @@
 
           canvas.addEventListener("wheel", (e) => {
             e.preventDefault();
-            state.fov = Math.max(20, Math.min(92, state.fov + (e.deltaY > 0 ? 4 : -4)));
+            if (state.skyMode === "globe3d") {
+              state.targetGlobeZoom = Math.max(0.72, Math.min(3.6, state.targetGlobeZoom * (e.deltaY > 0 ? 0.9 : 1.11)));
+            } else {
+              state.fov = Math.max(20, Math.min(92, state.fov + (e.deltaY > 0 ? 4 : -4)));
+            }
           }, { passive: false });
 
           canvas.addEventListener("touchstart", (e) => {
@@ -2802,13 +4451,21 @@
               const dx = e.touches[0].clientX - lastX;
               const dy = e.touches[0].clientY - lastY;
               if (Math.hypot(dx, dy) > 4) moved = true;
-              const sens = state.fov / Math.max(200, cw);
+              const sens = dragSens();
               state.viewAz = mod360(state.viewAz - dx * sens);
               state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dy * sens));
               lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
             } else if (e.touches.length === 2) {
               const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-              if (pinchDist > 0) state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));
+              if (pinchDist > 0) {
+                if (state.skyMode === "globe3d") {
+                  const nextZ = Math.max(0.72, Math.min(3.6, state.globeZoom * (nd / Math.max(10, pinchDist))));
+                  state.globeZoom = nextZ;
+                  state.targetGlobeZoom = nextZ;
+                } else {
+                  state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));
+                }
+              }
               pinchDist = nd;
             }
           }, { passive: true });

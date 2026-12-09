@@ -295,14 +295,8 @@
               <canvas id="compass-canvas" class="w-full h-full block"></canvas>
             </div>
 
-            <!-- Top-Left Coordinates, 3-Mode Switcher & Fullscreen Floating Search -->
-            <div class="absolute top-10 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-92px)]">
-              <div class="px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory w-fit max-w-full truncate">
-                <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +26°</span> • <span id="hud-fov" class="text-gold">ZOOM 1.0×</span>
-              </div>
-              <div id="hud-sim-time-pill" class="px-2.5 py-0.5 rounded-lg glass-hud text-[10px] font-mono text-muted w-fit max-w-full truncate">
-                LIVE • Đêm quang mây
-              </div>
+            <!-- Top-Left Minimal 2-Row HUD (Mode Switcher + Clickable Telemetry Pill) -->
+            <div class="absolute top-10 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-96px)]">
               <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap">
                 <div class="inline-flex items-center p-0.5 rounded-xl glass-hud w-fit flex-wrap" role="group" aria-label="Projection Mode">
                   <button id="btn-mode-3d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition">Tinh Cầu</button>
@@ -317,44 +311,49 @@
                   <span id="fs-search-label">Tìm</span>
                 </button>
               </div>
+              <button id="hud-status-pill" type="button"
+                class="pointer-events-auto px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory w-fit max-w-full truncate text-left hover:border-gold transition">
+                <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +26°</span> • <span id="hud-time-mini" class="text-gold">LIVE</span><span id="hud-fov" class="hidden">ZOOM 1.0×</span><span id="hud-sim-time-pill" class="hidden">LIVE</span>
+              </button>
             </div>
 
-            <!-- Top-Right Quick Action Pills -->
-            <div class="absolute top-10 right-2.5 flex flex-col gap-1.5 z-10">
-              <button id="btn-toggle-compass" type="button" title="AR Compass"
-                class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.4)] text-[11px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" fill="currentColor" fill-opacity="0.25"/>
-                </svg>
-                <span>AR</span>
-              </button>
-              <button id="btn-toggle-camera" type="button" title="Rear Camera"
-                class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                  <circle cx="12" cy="13" r="4"/>
-                </svg>
-                <span>Cam</span>
-              </button>
-              <button id="btn-toggle-timemachine" type="button" title="Deep Time Machine"
-                class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>
-                </svg>
-                <span id="tm-btn-label">Giờ</span>
-              </button>
-              <button id="btn-toggle-meteors" type="button" title="Meteor Shower Radar"
-                class="relative px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.35)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
-                <span>☄</span>
-                <span id="meteor-btn-badge" class="hidden w-1.5 h-1.5 rounded-full bg-jade"></span>
-              </button>
-              <button id="btn-story-sky" type="button" title="Export 9:16 Story"
-                class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[11px] font-mono text-jade hover:bg-jade/15 transition flex items-center justify-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/>
-                </svg>
-                <span>9:16</span>
-              </button>
+            <!-- Top-Right Mode-Aware Calm Action Rail -->
+            <div class="absolute top-10 right-2.5 flex flex-col gap-1.5 z-10 items-end">
+              <div id="sky-right-sky-group" class="flex flex-col gap-1.5 items-end">
+                <button id="btn-toggle-timemachine" type="button" title="Deep Time Machine"
+                  class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>
+                  </svg>
+                  <span id="tm-btn-label">Giờ</span>
+                </button>
+                <button id="btn-toggle-tools" type="button" title="Sky Tools & Layers"
+                  class="relative px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
+                    <circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="17" r="2" fill="currentColor"/>
+                  </svg>
+                  <span id="tools-lbl-btn">Công cụ</span>
+                  <span id="tools-meteor-dot" class="hidden w-1.5 h-1.5 rounded-full bg-jade"></span>
+                </button>
+              </div>
+              <div id="sky-right-cockpit-group" class="hidden flex flex-col gap-1.5 items-end">
+                <button id="ck-btn-gyro" type="button" title="Phone Gyroscope 360° Look"
+                  class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(244,240,232,0.22)] text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
+                  <span>📱</span>
+                  <span id="ck-gyro-lbl">Xoay ĐT</span>
+                </button>
+                <button id="ck-btn-route" type="button" title="Flight Route Planner"
+                  class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(223,188,114,0.42)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
+                  <span>🧭</span>
+                  <span id="ck-route-btn-lbl">Lộ trình</span>
+                </button>
+                <button id="ck-btn-habitable" type="button" title="Potentially Habitable Worlds"
+                  class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[10px] font-mono text-jade hover:bg-jade/15 transition flex items-center justify-center gap-1">
+                  <span>🌍</span>
+                  <span id="ck-hab-btn-lbl">Sự sống</span>
+                </button>
+              </div>
               <button id="btn-toggle-fullscreen" type="button" title="Zoom Fullscreen" aria-pressed="false"
                 class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
                 <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -368,6 +367,79 @@
                 <span id="fs-btn-label">Full</span>
               </button>
             </div>
+
+            <!-- Floating Sky Tools & Layers Popover -->
+            <div id="sky-tools-popover" class="hidden absolute top-10 right-24 w-64 max-w-[calc(100vw-7rem)] p-3 rounded-2xl glass-hud border border-gold/40 shadow-2xl z-30 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[rgba(244,240,232,0.12)]">
+                <span id="tools-title" class="text-[11px] font-mono font-bold uppercase tracking-wider text-gold">Công Cụ & Lớp Bầu Trời</span>
+                <button id="btn-close-tools" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory hover:border-gold">✕</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-toggle-compass" type="button" title="AR Compass"
+                  class="px-2 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.4)] text-[11px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" fill="currentColor" fill-opacity="0.25"/>
+                  </svg>
+                  <span>AR</span>
+                </button>
+                <button id="btn-toggle-camera" type="button" title="Rear Camera"
+                  class="px-2 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                  </svg>
+                  <span>Cam</span>
+                </button>
+                <button id="btn-toggle-meteors" type="button" title="Meteor Shower Radar"
+                  class="relative px-2 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.35)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
+                  <span>☄ Radar</span>
+                  <span id="meteor-btn-badge" class="hidden w-1.5 h-1.5 rounded-full bg-jade"></span>
+                </button>
+                <button id="btn-story-sky" type="button" title="Export 9:16 Story"
+                  class="px-2 py-1.5 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[11px] font-mono text-jade hover:bg-jade/15 transition flex items-center justify-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/>
+                  </svg>
+                  <span>9:16</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-toggle-satellites" type="button"
+                  class="px-2 py-1 rounded-lg bg-jade/15 border border-jade/50 text-[10px] font-mono text-jade truncate">
+                  🛰 Vệ tinh: ON
+                </button>
+                <button id="btn-toggle-ecliptic" type="button"
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/45 text-[10px] font-mono text-gold truncate">
+                  ☉ Hoàng Đạo: ON
+                </button>
+                <button id="btn-toggle-xray" type="button"
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[10px] font-mono text-ivory truncate">
+                  👁 X-Ray: OFF
+                </button>
+                <button id="btn-toggle-const" type="button"
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/40 text-[10px] font-mono text-gold truncate">
+                  ✦ Chòm sao: ON
+                </button>
+                <button id="btn-toggle-labels" type="button"
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/40 text-[10px] font-mono text-gold truncate">
+                  🏷 Nhãn: ON
+                </button>
+                <button id="btn-toggle-atmo" type="button"
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[10px] font-mono text-ivory truncate">
+                  🌤 Khí quyển: OFF
+                </button>
+              </div>
+              <button id="btn-toggle-clean-hud" type="button"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[11px] font-mono text-ivory hover:border-gold transition">
+                ✨ Chế độ tối giản: OFF
+              </button>
+            </div>
+
+            <!-- Floating Cockpit Off-Target Recenter Indicator -->
+            <button id="ck-offtarget-pill" type="button"
+              class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-obsidian/90 border border-gold/60 text-[11px] font-mono text-gold shadow-lg backdrop-blur-md hover:bg-gold/15 transition">
+              ⌖ Mục tiêu ngoài khung nhìn • Quay về
+            </button>
 
             <!-- Zoom Rocker & Reset Controls -->
             <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
@@ -492,89 +564,123 @@
               <div id="meteor-list" class="flex-1 overflow-y-auto scroll-area space-y-1.5 pr-0.5"></div>
             </div>
 
-            <!-- Bottom Quick-Lock & Toggles Bar (3D Sphere / Sky Dome) -->
+            <!-- Bottom Quick-Lock Bar (5 calm chips) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
+              <button id="btn-chip-habitable" type="button"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[11px] font-medium text-jade backdrop-blur-md">
+                🌍 Sự sống
+              </button>
               <button id="btn-chip-andromeda" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-gold/20 border border-gold/60 text-[11px] font-medium text-gold backdrop-blur-md">
-                🌌 Andromeda (M31)
+                🌌 Andromeda
               </button>
               <button id="btn-chip-orion" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
-                🔥 Orion (M42)
+                🔥 Orion
               </button>
               <button id="btn-chip-saturn" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
                 🪐 Sao Thổ
               </button>
-              <button id="btn-chip-moon" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-medium text-ivory backdrop-blur-md">
-                🌙 Mặt Trăng
-              </button>
-              <button id="btn-chip-focus" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[11px] font-medium text-jade backdrop-blur-md">
-                ⭐ Sao Chiếu Mệnh
-              </button>
               <button id="btn-chip-meteors" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/40 text-[11px] font-medium text-gold backdrop-blur-md">
                 ☄ Sao băng
               </button>
-              <button id="btn-toggle-satellites" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[11px] font-mono text-jade backdrop-blur-md">
-                🛰 Vệ tinh: ON
-              </button>
-              <button id="btn-toggle-ecliptic" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/45 text-[11px] font-mono text-gold backdrop-blur-md">
-                ☉ Hoàng Đạo: ON
-              </button>
-              <button id="btn-toggle-xray" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
-                👁 X-Ray: OFF
-              </button>
-              <button id="btn-toggle-const" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/40 text-[11px] font-mono text-gold backdrop-blur-md">
-                ✦ Chòm sao: ON
-              </button>
-              <button id="btn-toggle-labels" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/40 text-[11px] font-mono text-gold backdrop-blur-md">
-                🏷 Nhãn: ON
-              </button>
-              <button id="btn-toggle-atmo" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-full bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[11px] font-mono text-ivory backdrop-blur-md">
-                🌤 Khí quyển: OFF
-              </button>
             </div>
 
-            <!-- Mode 3: Space Cockpit Telemetry Controls -->
-            <div id="cockpit-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 p-2.5 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5 cockpit-scanline">
+            <!-- Mode 3: Minimal 2-Row Space Cockpit Telemetry Controls -->
+            <div id="cockpit-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5 cockpit-scanline">
               <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1 flex items-center gap-1.5 truncate">
                   <span id="ck-target-name" class="text-gold font-bold truncate">M31 • Andromeda</span>
-                  <span id="ck-lookback" class="text-muted ml-1.5">Look-back: --</span>
+                  <span id="ck-lookback" class="hidden">Look-back: --</span>
+                  <span id="ck-waypoint-status" class="hidden">Đang bay...</span>
                 </div>
-                <span id="ck-timer" class="text-jade shrink-0">⏳ --</span>
-              </div>
-              <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
-                <span id="ck-waypoint-status" class="text-ivory/90 truncate">Đang rời Trái Đất...</span>
-                <span id="ck-dist-rem" class="text-gold shrink-0">-- ly</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="ck-progress-slider" type="range" min="0" max="1000" step="2" value="80" class="flex-1 sky-range" />
-                <span id="ck-speed-readout" class="text-[10px] font-mono text-gold shrink-0">1×</span>
-              </div>
-              <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
-                <div class="flex items-center gap-1 shrink-0">
-                  <button id="ck-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold text-obsidian font-mono font-bold text-[10px]">⏸ Bay</button>
-                  <button id="ck-btn-speed" type="button" class="px-2 py-0.5 rounded bg-surface border border-gold/40 text-gold font-mono text-[10px]">Warp 1×</button>
-                  <button id="ck-btn-restart" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">↺</button>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" data-ck-target="M42" class="ck-dest-btn px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono">M42</button>
-                  <button type="button" data-ck-target="Alnilam" class="ck-dest-btn px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono">Alnilam</button>
-                  <button type="button" data-ck-target="Betelgeuse" class="ck-dest-btn px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono">Betelgeuse</button>
-                  <button type="button" data-ck-target="Sirius" class="ck-dest-btn px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono">Sirius</button>
-                  <button type="button" data-ck-target="M31" class="ck-dest-btn px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[10px] font-mono">M31</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span id="ck-dist-rem" class="text-gold font-semibold">-- ly</span>
+                  <span id="ck-timer" class="text-jade">⏳ --</span>
+                  <button id="ck-btn-info" type="button" title="Thông tin mục tiêu" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold hover:bg-gold/15 text-[10px] font-mono">ⓘ</button>
+                  <button id="ck-btn-recenter" type="button" title="Nhìn thẳng mục tiêu" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.18)] text-ivory hover:border-gold text-[10px] font-mono">⌖</button>
                 </div>
               </div>
+              <div class="flex items-center gap-1.5 text-[10px] font-mono">
+                <button id="ck-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold text-obsidian font-bold shrink-0">⏸ Bay</button>
+                <button id="ck-btn-speed" type="button" class="px-2 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0">Warp 1×</button>
+                <button id="ck-btn-restart" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory shrink-0">↺</button>
+                <input id="ck-progress-slider" type="range" min="0" max="1000" step="2" value="80" class="flex-1 min-w-0 sky-range" />
+                <span id="ck-speed-readout" class="text-gold shrink-0 w-7 text-right">1×</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cockpit Coordinate & Route Planner Overlay -->
+          <div id="cockpit-route-sheet" class="hidden absolute inset-0 z-40 bg-obsidian/92 backdrop-blur-md p-4 flex flex-col gap-3 overflow-y-auto no-scrollbar">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[rgba(244,240,232,0.12)]">
+              <h3 id="ck-route-title" class="font-display text-lg text-gold">🧭 Lập Lộ Trình Bay Tự Do</h3>
+              <button id="btn-close-route" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
+                <label id="ck-lbl-origin" for="ck-origin-mode" class="block text-[11px] font-mono uppercase tracking-wider text-gold">Điểm xuất phát (Origin)</label>
+                <select id="ck-origin-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
+                  <option value="gps">📍 Vị trí hiện tại (Trái Đất / GPS)</option>
+                  <option value="body">🪐 Thiên thể / Ngoại hành tinh bất kỳ</option>
+                  <option value="coords">📐 Tọa độ không gian tùy chỉnh (RA / Dec / ly)</option>
+                </select>
+                <div id="ck-origin-gps-panel" class="grid grid-cols-[1fr_1fr_auto] gap-2 pt-1">
+                  <input id="ck-orig-lat" type="number" step="0.01" min="-90" max="90" value="10.76" placeholder="Lat" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <input id="ck-orig-lon" type="number" step="0.01" min="-180" max="180" value="106.66" placeholder="Lon" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <button id="ck-btn-get-gps" type="button" class="px-2.5 py-1.5 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono text-[11px] hover:bg-jade/25">📍 GPS</button>
+                </div>
+                <div id="ck-origin-body-panel" class="hidden pt-1">
+                  <select id="ck-orig-body" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
+                </div>
+                <div id="ck-origin-coords-panel" class="hidden grid grid-cols-3 gap-2 pt-1">
+                  <input id="ck-orig-ra" type="number" step="0.1" min="0" max="360" value="0" placeholder="RA° (0-360)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <input id="ck-orig-dec" type="number" step="0.1" min="-90" max="90" value="0" placeholder="Dec° (-90..90)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <input id="ck-orig-dist" type="number" step="0.1" min="0" value="0" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
+                <label id="ck-lbl-dest" for="ck-dest-mode" class="block text-[11px] font-mono uppercase tracking-wider text-jade">Điểm đến (Destination)</label>
+                <select id="ck-dest-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
+                  <option value="body">✨ Hành tinh / Ngoại hành tinh / Ngôi sao</option>
+                  <option value="coords">📐 Tọa độ không gian bất kỳ (RA / Dec / ly)</option>
+                </select>
+                <div id="ck-dest-body-panel" class="pt-1">
+                  <select id="ck-dest-body" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
+                </div>
+                <div id="ck-dest-coords-panel" class="hidden space-y-2 pt-1">
+                  <input id="ck-dest-name" type="text" value="Custom Sector" placeholder="Tên điểm đến" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <div class="grid grid-cols-3 gap-2">
+                    <input id="ck-dest-ra" type="number" step="0.1" min="0" max="360" value="180" placeholder="RA°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                    <input id="ck-dest-dec" type="number" step="0.1" min="-90" max="90" value="25" placeholder="Dec°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                    <input id="ck-dest-dist" type="number" step="0.1" min="0.01" value="42" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  </div>
+                </div>
+              </div>
+
+              <div id="ck-route-preview" class="p-3 rounded-xl bg-obsidian/90 border border-gold/35 font-mono text-[11px] text-ivory/90 leading-relaxed">--</div>
+
+              <button id="ck-btn-launch-route" type="button" class="w-full py-2.5 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs tracking-wide hover:bg-gold/90 transition">
+                🚀 Bắt Đầu Chuyến Bay
+              </button>
+            </div>
+          </div>
+
+          <!-- Habitable Exoplanets Drawer Overlay -->
+          <div id="habitable-drawer" class="hidden absolute inset-0 z-40 bg-obsidian/92 backdrop-blur-md p-4 flex flex-col gap-3 overflow-hidden">
+            <div class="flex items-start justify-between gap-2 pb-2 border-b border-[rgba(244,240,232,0.12)]">
+              <div>
+                <h3 id="hab-title" class="font-display text-lg text-jade">🌍 Hành Tinh Tiềm Năng Sự Sống</h3>
+                <p id="hab-sub" class="text-[11px] text-muted">Xếp hạng theo Chỉ số Tương đồng Trái Đất (ESI)</p>
+              </div>
+              <button id="btn-close-habitable" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold shrink-0">✕</button>
+            </div>
+            <div class="flex-1 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5">
+              <div id="hab-list" class="space-y-2"></div>
+              <div id="hab-solar-note" class="p-3 rounded-xl bg-surface/75 border border-jade/25 text-[11px] text-ivory/80 leading-relaxed"></div>
             </div>
           </div>
 
@@ -643,6 +749,20 @@
                 <p id="det-desc" class="pt-1 text-ivory/85">--</p>
               </div>
 
+              <!-- Planetary Characteristics & Habitability (Planets / Exoplanets) -->
+              <div id="det-planet-card" class="hidden p-3 rounded-xl bg-obsidian/80 border border-[rgba(74,194,154,0.3)] space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <p id="det-lbl-planet" class="text-[10px] font-mono uppercase tracking-wider text-jade">🪐 Đặc tính hành tinh &amp; Sự sống</p>
+                  <span id="det-esi-badge" class="px-1.5 py-0.5 rounded bg-jade/20 border border-jade/45 text-jade font-mono text-[10px] font-bold">ESI --</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                  <p><span class="text-muted">Trọng lực:</span> <span id="det-gravity" class="font-mono text-ivory">--</span></p>
+                  <p><span class="text-muted">Chu kỳ:</span> <span id="det-orbit" class="font-mono text-ivory">--</span></p>
+                </div>
+                <p class="text-[11px]"><span class="text-muted">Khí quyển:</span> <span id="det-atmo" class="text-ivory/90">--</span></p>
+                <p class="text-[11px]"><span class="text-muted">Tiềm năng sự sống:</span> <span id="det-life-potential" class="text-jade/95">--</span></p>
+              </div>
+
               <!-- Physical Composition & Lifecycle Timer -->
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(223,188,114,0.22)] space-y-2 text-xs">
                 <div class="flex items-center justify-between">
@@ -663,6 +783,7 @@
                   <div class="w-full h-1.5 rounded-full bg-surface overflow-hidden">
                     <div id="det-life-bar" class="h-full rounded-full bg-gold transition-all" style="width: 45%"></div>
                   </div>
+                  <p class="text-[11px] text-gold font-semibold"><span id="det-lbl-shutdown" class="text-muted font-normal">Dự kiến tắt:</span> <span id="det-shutdown-est">--</span></p>
                   <p class="text-[11px] font-mono text-jade" id="det-life-countdown">⏳ T-Minus: --</p>
                   <p class="text-[11px] text-muted" id="det-life-fate">--</p>
                 </div>
@@ -1120,9 +1241,19 @@
           searchInputPlaceholder: "Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ...",
           close: "Đóng",
           btnTime: "Giờ",
+          btnTools: "Lớp",
+          toolsTitle: "Công cụ & Lớp hiển thị",
+          cleanHudOn: "✨ Ngắm sạch: ON", cleanHudOff: "✨ Ngắm sạch: OFF",
           mode3d: "Tinh Cầu",
           mode2d: "Vòm Trời",
           modeCockpit: "🚀 Lái",
+          ckGyroOn: "Xoay ĐT: ON", ckGyroOff: "Xoay ĐT",
+          ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
+          ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
+          ckOriginLbl: "Điểm xuất phát", ckDestLbl: "Điểm đến muốn tới",
+          ckLaunchRoute: "🚀 Khởi hành theo lộ trình",
+          habTitle: "🌍 Hành Tinh Tiềm Năng Có Sự Sống",
+          habSub: "Xếp hạng chỉ số giống Trái Đất (ESI) • Kèm dự kiến sao chủ tắt",
           fsFull: "Full",
           fsExit: "Thu nhỏ",
           tmTonight: "21:00 Tối nay",
@@ -1132,7 +1263,7 @@
           tmUnitMyr: "Triệu năm", tmUnitGyr: "Tỷ năm",
           tmAppliedToast: "Đã chuyển tới mốc thời gian tùy chọn!",
           tmInvalidInput: "Vui lòng nhập mốc thời gian hợp lệ!",
-          chipSaturn: "🪐 Sao Thổ", chipMoon: "🌙 Mặt Trăng", chipFocus: "⭐ Sao Chiếu Mệnh",
+          chipHabitable: "🌍 Sự sống", chipSaturn: "🪐 Sao Thổ",
           chipMeteors: "☄ Sao băng",
           satsOn: "🛰 Vệ tinh: ON", satsOff: "🛰 Vệ tinh: OFF",
           eclipticOn: "☉ Hoàng Đạo: ON", eclipticOff: "☉ Hoàng Đạo: OFF",
@@ -1147,6 +1278,7 @@
           detMag: "CẤP SÁNG", detAz: "PHƯƠNG VỊ", detAlt: "ĐỘ CAO", detDist: "Khoảng cách:",
           detLookback: "Look-back Time:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
+          detPlanetLbl: "🪐 Đặc tính hành tinh & Sự sống", detShutdownLbl: "Dự kiến tắt:",
           detSats: "🛰 Vệ tinh & Sao đồng hành", detBest: "🔭 Săn sao đẹp nhất (Theo GPS)",
           detLock: "◎ Khóa & Phóng tới", detFly: "🚀 Bay Buồng Lái",
           meteorTitle: "☄ Radar Mưa Sao Băng Real-Time", meteorBurst: "✨ Phóng thử",
@@ -1217,9 +1349,19 @@
           searchInputPlaceholder: "Type Andromeda, M31, M42, Orion, Saturn...",
           close: "Close",
           btnTime: "Time",
+          btnTools: "Layers",
+          toolsTitle: "Tools & Sky Layers",
+          cleanHudOn: "✨ Clean View: ON", cleanHudOff: "✨ Clean View: OFF",
           mode3d: "3D Sphere",
           mode2d: "Sky Dome",
           modeCockpit: "🚀 Cockpit",
+          ckGyroOn: "Gyro: ON", ckGyroOff: "Phone Gyro",
+          ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
+          ckRouteTitle: "🧭 3D Space Route Planner",
+          ckOriginLbl: "Departure Point", ckDestLbl: "Destination Target",
+          ckLaunchRoute: "🚀 Launch Space Route",
+          habTitle: "🌍 Potentially Habitable Worlds",
+          habSub: "Ranked by Earth Similarity Index (ESI) + host shutdown forecast",
           fsFull: "Full",
           fsExit: "Exit",
           tmTonight: "21:00 Tonight",
@@ -1229,7 +1371,7 @@
           tmUnitMyr: "Million yrs", tmUnitGyr: "Billion yrs",
           tmAppliedToast: "Jumped to custom time!",
           tmInvalidInput: "Please enter a valid time!",
-          chipSaturn: "🪐 Saturn", chipMoon: "🌙 Moon", chipFocus: "⭐ Focus Planet",
+          chipHabitable: "🌍 Habitable", chipSaturn: "🪐 Saturn",
           chipMeteors: "☄ Meteors",
           satsOn: "🛰 Satellites: ON", satsOff: "🛰 Satellites: OFF",
           eclipticOn: "☉ Ecliptic: ON", eclipticOff: "☉ Ecliptic: OFF",
@@ -1244,6 +1386,7 @@
           detMag: "MAGNITUDE", detAz: "AZIMUTH", detAlt: "ALTITUDE", detDist: "Distance:",
           detLookback: "Look-back Time:", detTravel: "Travel Time:", detDiscovery: "Discovered:",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
+          detPlanetLbl: "🪐 Planetary Profile & Habitability", detShutdownLbl: "Est. Shutdown:",
           detSats: "🛰 Moons & Companion Stars", detBest: "🔭 Best Viewing (GPS)",
           detLock: "◎ Lock & Slew", detFly: "🚀 Fly in Cockpit",
           meteorTitle: "☄ Real-Time Meteor Shower Radar", meteorBurst: "✨ Burst",
@@ -1428,7 +1571,9 @@
         Sun: {
           distLy: 0.0000158, spectralClass: "G2V", starTypeVi: "Sao Lùn Vàng", starTypeEn: "Yellow Dwarf", typeColor: "#FFD98E",
           tempK: "5,772 K", massRad: "1.0 M☉ • 1.0 R☉", coreVi: "73% Hydro • 25% Heli (tổng hợp hạt nhân H→He)", coreEn: "73% H • 25% He (Core H→He fusion)",
-          ageYears: 4.6e9, totalLifeYears: 10e9, remainingYears: 5.4e9, fateVi: "Phình to thành Khổng lồ Đỏ (~+5 tỷ năm), sau đó thành Sao Lùn Trắng", fateEn: "Expands to Red Giant (~+5 Gyr), then White Dwarf",
+          ageYears: 4.6e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "~5.4 tỷ năm nữa (phình thành Khổng lồ Đỏ rồi tàn thành Lùn Trắng)", shutdownEn: "In ~5.4 Billion yrs (Red Giant then White Dwarf)",
+          fateVi: "Phình to thành Khổng lồ Đỏ (~+5 tỷ năm), sau đó thành Sao Lùn Trắng", fateEn: "Expands to Red Giant (~+5 Gyr), then White Dwarf",
           discoveredYear: "Thời tiền sử", discovererVi: "Nhân loại cổ đại", discovererEn: "Prehistoric humanity",
           pmRA: 0, pmDec: 0, past4Gyr: "protostar", future4Gyr: "red_giant",
           satellites: [
@@ -1439,8 +1584,14 @@
         },
         Moon: {
           distLy: 0.0000000406, spectralClass: "Vệ tinh đá", starTypeVi: "Vệ tinh Tự nhiên", starTypeEn: "Natural Moon", typeColor: "#EDEAE2",
-          tempK: "100 – 390 K", massRad: "0.012 M⊕ • 1,737 km", coreVi: "Lõi sắt nhỏ • Lớp phủ Silicat • Bề mặt Anorthosit", coreEn: "Iron core • Silicate mantle • Basalt/Anorthosite crust",
-          ageYears: 4.51e9, totalLifeYears: 10e9, remainingYears: 5.4e9, fateVi: "Trôi xa Trái Đất 3.8 cm/năm; chịu ảnh hưởng khi Mặt Trời thành Khổng lồ Đỏ", fateEn: "Drifts away 3.8 cm/yr; engulfed or stripped at +5 Gyr",
+          tempK: "100 – 390 K", massRad: "0.012 M⊕ • 1,737 km", gravity: "0.165 g",
+          dayOrbitVi: "27.3 ngày quay quanh Trái Đất", dayOrbitEn: "27.3d orbit around Earth",
+          atmosphereVi: "Chân không gần như tuyệt đối (exosphere cực mỏng)", atmosphereEn: "Ultra-thin vacuum exosphere",
+          habitableScore: 0.12, lifeNoteVi: "Không có khí quyển & nước mặt, nhưng hố cực Nam có băng nước phục vụ căn cứ Artemis.", lifeNoteEn: "No atmosphere; polar shadowed craters harbor water ice for Artemis bases.",
+          coreVi: "Lõi sắt nhỏ • Lớp phủ Silicat • Bề mặt Anorthosit", coreEn: "Iron core • Silicate mantle • Basalt/Anorthosite crust",
+          ageYears: 4.51e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "~5.4 tỷ năm nữa (cùng số phận khi Mặt Trời thành Khổng lồ Đỏ)", shutdownEn: "In ~5.4 Billion yrs (solar Red Giant phase)",
+          fateVi: "Trôi xa Trái Đất 3.8 cm/năm; chịu ảnh hưởng khi Mặt Trời thành Khổng lồ Đỏ", fateEn: "Drifts away 3.8 cm/yr; engulfed or stripped at +5 Gyr",
           discoveredYear: "Thời tiền sử", discovererVi: "Vẽ bản đồ đầu tiên: Thomas Harriot (1609)", discovererEn: "First telescopic map: T. Harriot (1609)",
           pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "red_giant",
           satellites: [{ name: "Tàu quỹ đạo LRO & Chandrayaan", kindVi: "Vệ tinh nhân tạo", kindEn: "Orbiters", dist: "100 km" }],
@@ -1448,24 +1599,42 @@
         },
         Mercury: {
           distLy: 0.000011, spectralClass: "Hành tinh đá", starTypeVi: "Hành tinh Đất đá", starTypeEn: "Terrestrial", typeColor: "#B8C4D4",
-          tempK: "100 – 700 K", massRad: "0.055 M⊕ • 2,440 km", coreVi: "Lõi sắt khổng lồ (~85% bán kính)", coreEn: "Massive iron core (~85% radius)",
-          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9, fateVi: "Sẽ bị Mặt Trời Khổng lồ Đỏ nuốt chửng sau ~5 tỷ năm", fateEn: "Engulfed when Sun becomes a Red Giant",
+          tempK: "100 – 700 K", massRad: "0.055 M⊕ • 2,440 km", gravity: "0.38 g",
+          dayOrbitVi: "Ngày 58.6d • Năm 88d", dayOrbitEn: "Day 58.6d • Year 88d",
+          atmosphereVi: "Không có khí quyển thực thụ (ngoại quyển mỏng bay hơi dưới gió Mặt Trời)", atmosphereEn: "Negligible exosphere blasted by solar wind",
+          habitableScore: 0.08, lifeNoteVi: "Quá nóng ban ngày (430°C) và đóng băng ban đêm (-180°C) — không thích hợp cho sự sống.", lifeNoteEn: "Extreme +430°C to -180°C swings preclude surface life.",
+          coreVi: "Lõi sắt khổng lồ (~85% bán kính)", coreEn: "Massive iron core (~85% radius)",
+          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "~5.0 tỷ năm nữa (bị Mặt Trời Khổng lồ Đỏ nuốt chửng)", shutdownEn: "In ~5.0 Billion yrs (engulfed by Red Giant Sun)",
+          fateVi: "Sẽ bị Mặt Trời Khổng lồ Đỏ nuốt chửng sau ~5 tỷ năm", fateEn: "Engulfed when Sun becomes a Red Giant",
           discoveredYear: "Thiên niên kỷ 2 TCN", discovererVi: "Nhà thiên văn Babylon cổ đại", discovererEn: "Ancient Babylonian astronomers",
           pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "red_giant", satellites: [],
           bestSeasonVi: "Lúc hoàng hôn hoặc rạng đông khi đạt ly giác cực đại", bestSeasonEn: "Dawn or dusk at greatest elongation",
         },
         Venus: {
           distLy: 0.000006, spectralClass: "Hành tinh đá", starTypeVi: "Hành tinh Đất đá", starTypeEn: "Terrestrial", typeColor: "#F7E7C4",
-          tempK: "737 K", massRad: "0.815 M⊕ • 6,052 km", coreVi: "Lõi sắt-niken • Khí quyển 96% CO₂ hiệu ứng nhà kính cực hạn", coreEn: "Fe-Ni core • Super-greenhouse CO₂ atmosphere",
-          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9, fateVi: "Bị Mặt Trời phình to nuốt chửng sau ~5 tỷ năm", fateEn: "Engulfed during Sun's Red Giant phase",
+          tempK: "737 K (+464°C)", massRad: "0.815 M⊕ • 6,052 km", gravity: "0.90 g",
+          dayOrbitVi: "Ngày 243d (quay ngược) • Năm 224.7d", dayOrbitEn: "Day 243d (retrograde) • Year 224.7d",
+          atmosphereVi: "96.5% CO₂ áp suất 92 bar (gấp 92× Trái Đất) + mây axit sunfuric", atmosphereEn: "96.5% CO₂ at 92 bar crushing pressure + H₂SO₄ clouds",
+          habitableScore: 0.14, lifeNoteVi: "Bề mặt 464°C nóng chảy chì; tuy nhiên tầng mây cao 50–60 km có nhiệt độ 20–30°C từng được giả thuyết chứa vi sinh vật.", lifeNoteEn: "Surface 464°C melts lead, though temperate 50 km cloud decks remain an astrobiology curiosity.",
+          coreVi: "Lõi sắt-niken • Khí quyển 96% CO₂ hiệu ứng nhà kính cực hạn", coreEn: "Fe-Ni core • Super-greenhouse CO₂ atmosphere",
+          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "~5.0 tỷ năm nữa (bị Mặt Trời Khổng lồ Đỏ nuốt chửng)", shutdownEn: "In ~5.0 Billion yrs (engulfed by Red Giant Sun)",
+          fateVi: "Bị Mặt Trời phình to nuốt chửng sau ~5 tỷ năm", fateEn: "Engulfed during Sun's Red Giant phase",
           discoveredYear: "Thế kỷ 17 TCN", discovererVi: "Bảng Venus Ammisaduqa (Babylon); Galileo thấy pha (1610)", discovererEn: "Babylonian tablets; Galileo phases (1610)",
           pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "red_giant", satellites: [],
           bestSeasonVi: "Sao Hôm (Tây lúc chạng vạng) hoặc Sao Mai (Đông trước bình minh)", bestSeasonEn: "Evening Star (West) or Morning Star (East)",
         },
         Mars: {
           distLy: 0.000024, spectralClass: "Hành tinh Đỏ", starTypeVi: "Hành tinh Đất đá", starTypeEn: "Terrestrial", typeColor: "#E06A4E",
-          tempK: "210 K", massRad: "0.107 M⊕ • 3,390 km", coreVi: "Lõi Fe-Ni-S lỏng • Lớp vỏ oxit sắt (gỉ sắt)", coreEn: "Liquid Fe-Ni-S core • Iron-oxide dusty crust",
-          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.5e9, fateVi: "Vệ tinh Phobos vỡ thành vành đai sau ~40 triệu năm", fateEn: "Phobos shatters into ring in ~40 Myr",
+          tempK: "210 K (-63°C)", massRad: "0.107 M⊕ • 3,390 km", gravity: "0.38 g",
+          dayOrbitVi: "Ngày 24h 37m • Năm 687 ngày", dayOrbitEn: "Day 24h 37m • Year 687 days",
+          atmosphereVi: "95% CO₂ cực loãng (0.6% áp suất Trái Đất), nhiều bụi oxit sắt", atmosphereEn: "Thin 95% CO₂ (0.6% Earth sea-level pressure)",
+          habitableScore: 0.38, lifeNoteVi: "Có dấu vết sông hồ cổ đại & băng nước dưới lòng đất; xe tự hành Perseverance đang săn dấu vết vi sinh vật cổ.", lifeNoteEn: "Ancient river deltas & subsurface ice make Mars a prime target for ancient microbial biosignatures.",
+          coreVi: "Lõi Fe-Ni-S lỏng • Lớp vỏ oxit sắt (gỉ sắt)", coreEn: "Liquid Fe-Ni-S core • Iron-oxide dusty crust",
+          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.5e9,
+          shutdownVi: "~5.4 tỷ năm nữa (khi Mặt Trời mở rộng vào kỷ Khổng lồ Đỏ)", shutdownEn: "In ~5.4 Billion yrs (solar Red Giant warming/stripping)",
+          fateVi: "Vệ tinh Phobos vỡ thành vành đai sau ~40 triệu năm", fateEn: "Phobos shatters into ring in ~40 Myr",
           discoveredYear: "Thế kỷ 20 TCN", discovererVi: "Thiên văn Ai Cập & Babylon cổ đại", discovererEn: "Ancient Egyptian & Babylonian astronomers",
           pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "red_giant",
           satellites: [
@@ -1476,8 +1645,14 @@
         },
         Jupiter: {
           distLy: 0.000082, spectralClass: "Hành tinh Khí", starTypeVi: "Khí Khổng Lồ", starTypeEn: "Gas Giant", typeColor: "#E6C79C",
-          tempK: "165 K", massRad: "317.8 M⊕ • 69,911 km", coreVi: "90% Hydro • 10% Heli • Hydro kim loại lỏng tạo từ trường cực mạnh", coreEn: "90% H • 10% He • Metallic Hydrogen dynamo",
-          ageYears: 4.5e9, totalLifeYears: 15e9, remainingYears: 10e9, fateVi: "Tồn tại qua giai đoạn Khổng lồ Đỏ, nguội dần quanh Mặt Trời Lùn Trắng", fateEn: "Survives Sun's Red Giant phase orbiting White Dwarf",
+          tempK: "165 K (-108°C)", massRad: "317.8 M⊕ • 69,911 km", gravity: "2.53 g",
+          dayOrbitVi: "Ngày 9h 55m (nhanh nhất) • Năm 11.86 năm", dayOrbitEn: "Day 9h 55m • Year 11.86 yrs",
+          atmosphereVi: "89.8% H₂ • 10.2% He với dải mây amoniac & Đại Hồng Ban bão lớn gấp Trái Đất", atmosphereEn: "89.8% H₂ • 10.2% He ammonia bands & Great Red Spot",
+          habitableScore: 0.45, lifeNoteVi: "Bản thân Sao Mộc là khí khổng lồ không thể sống, nhưng vệ tinh EUROPA chứa đại dương nước lỏng ngầm dồi dào sự sống tiềm năng!", lifeNoteEn: "Gas giant uninhabitable, yet moon EUROPA hides a warm global subsurface ocean of huge astrobiology interest.",
+          coreVi: "90% Hydro • 10% Heli • Hydro kim loại lỏng tạo từ trường cực mạnh", coreEn: "90% H • 10% He • Metallic Hydrogen dynamo",
+          ageYears: 4.5e9, totalLifeYears: 15e9, remainingYears: 10e9,
+          shutdownVi: "~10 tỷ năm+ (tồn tại qua pha Khổng lồ Đỏ, băng Europa có thể tan thành biển mở!)", shutdownEn: "In ~10 Billion+ yrs (survives Red Giant Sun, cools over eons)",
+          fateVi: "Tồn tại qua giai đoạn Khổng lồ Đỏ, nguội dần quanh Mặt Trời Lùn Trắng", fateEn: "Survives Sun's Red Giant phase orbiting White Dwarf",
           discoveredYear: "Cổ đại / Vệ tinh: 1610", discovererVi: "Galileo Galilei (phát hiện 4 mặt trăng Galileo, 1610)", discovererEn: "Galileo Galilei (4 Galilean moons, 1610)",
           pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "normal",
           satellites: [
@@ -1490,8 +1665,14 @@
         },
         Saturn: {
           distLy: 0.000151, spectralClass: "Hành tinh Khí", starTypeVi: "Khí Khổng Lồ", starTypeEn: "Gas Giant", typeColor: "#DFC896",
-          tempK: "134 K", massRad: "95.2 M⊕ • 58,232 km", coreVi: "96% Hydro • 3% Heli • Hệ vành đai 99% băng nước tinh khiết", coreEn: "96% H • 3% He • Pure water-ice ring system",
-          ageYears: 4.5e9, totalLifeYears: 15e9, remainingYears: 10e9, fateVi: "Vành đai băng sẽ rơi dần hết trong ~100–300 triệu năm tới", fateEn: "Ring rain depletes rings in 100–300 Myr",
+          tempK: "134 K (-139°C)", massRad: "95.2 M⊕ • 58,232 km", gravity: "1.06 g",
+          dayOrbitVi: "Ngày 10h 33m • Năm 29.45 năm", dayOrbitEn: "Day 10h 33m • Year 29.45 yrs",
+          atmosphereVi: "96.3% H₂ • 3.25% He • Cơn bão lục giác cực Bắc kỳ bí", atmosphereEn: "96.3% H₂ • 3.25% He • North polar hexagonal jet stream",
+          habitableScore: 0.48, lifeNoteVi: "Vệ tinh ENCELADUS (phun mạch nước ấm chứa hữu cơ) & TITAN (hồ metan lỏng) là mục tiêu săn sự sống hàng đầu!", lifeNoteEn: "Moons ENCELADUS (warm hydrothermal plumes) & TITAN (prebiotic chemistry) are top astrobiology targets!",
+          coreVi: "96% Hydro • 3% Heli • Hệ vành đai 99% băng nước tinh khiết", coreEn: "96% H • 3% He • Pure water-ice ring system",
+          ageYears: 4.5e9, totalLifeYears: 15e9, remainingYears: 10e9,
+          shutdownVi: "Vành đai tan biến sau ~100–300 triệu năm; hành tinh nguội dần sau ~10 tỷ năm", shutdownEn: "Rings dissolve in ~100–300 Myr; planet cools in ~10 Billion+ yrs",
+          fateVi: "Vành đai băng sẽ rơi dần hết trong ~100–300 triệu năm tới", fateEn: "Ring rain depletes rings in 100–300 Myr",
           discoveredYear: "Cổ đại / Vành đai: 1610", discovererVi: "Galileo (1610) & Christiaan Huygens (1655 giải mã vành đai + Titan)", discovererEn: "Galileo (1610) & C. Huygens (rings & Titan, 1655)",
           pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "normal",
           satellites: [
@@ -1775,18 +1956,222 @@
         { id: "Boo", vi: "Chòm sao Mục Phu", en: "Bootes", ra: 218.0, dec: 28.0, lines: [[[213.9,19.2],[221.2,27.1],[225.5,40.4],[218.0,38.3],[213.9,19.2]]] },
       ];
 
+      const MASTER_EXOPLANETS = [
+        {
+          id: "Proxima_b", vi: "Proxima Centauri b (Gần nhất)", en: "Proxima Centauri b",
+          ra: 217.429, dec: -62.679, mag: 11.1, dist: "4.24 năm ánh sáng", distLy: 4.24, bv: 1.8, color: "#4AC29A",
+          esi: 0.87, gravity: "1.1 g", tempK: "234 K (-39°C cân bằng)", massRad: "1.07 M⊕ • 1.03 R⊕",
+          dayOrbitVi: "11.2 ngày / Quỹ đạo khóa thủy triều", dayOrbitEn: "11.2 days / Tidally locked",
+          atmosphereVi: "Có thể giữ khí quyển N₂/CO₂; vùng chạng vạng ôn hòa nếu có đại dương phân phối nhiệt",
+          atmosphereEn: "Potential N₂/CO₂ atmosphere; temperate terminator if oceans circulate heat",
+          coreVi: "Hành tinh đất đá lõi sắt-silicat lớn nằm giữa vùng ở được quanh sao lùn đỏ",
+          coreEn: "Rocky silicate-iron interior orbiting inside M-dwarf habitable zone",
+          lifeNoteVi: "Ứng viên số 1 gần Trái Đất nhất (4.24 ly)! Vùng ranh giới ngày–đêm có thể duy trì nước lỏng lâu dài dù sao chủ hay lóa tia X.",
+          lifeNoteEn: "Closest habitable-zone rocky exoplanet (4.24 ly); twilight belt could sustain liquid water oceans.",
+          shutdownVi: "~4.000 tỷ năm nữa (sao chủ Proxima sống lâu gấp 300× tuổi vũ trụ)",
+          shutdownEn: "In ~4 Trillion yrs (host Proxima Centauri outlives universe age 300×)",
+          ageYears: 4.85e9, totalLifeYears: 4.0e12, remainingYears: 3.995e12,
+          fateVi: "Sao chủ Proxima tàn lụi êm ái thành Lùn Trắng Heli sau ~4.000 tỷ năm",
+          fateEn: "Host red dwarf fades peacefully into Helium White Dwarf in ~4 Tyr",
+          discoveredYear: "2016", discovererVi: "Guillem Anglada-Escudé & ESO (HARPS)", discovererEn: "Guillem Anglada-Escudé & ESO (HARPS)",
+          hostStar: "Proxima Centauri", bestSeasonVi: "Tháng 4 – Tháng 7", bestSeasonEn: "April – July",
+          desc: "Ngoại hành tinh đất đá gần Trái Đất nhất nằm trong vùng có thể tồn tại nước lỏng.",
+        },
+        {
+          id: "Ross_128_b", vi: "Ross 128 b (Sao chủ hiền hòa)", en: "Ross 128 b",
+          ra: 176.935, dec: 0.805, mag: 11.1, dist: "11.0 năm ánh sáng", distLy: 11.0, bv: 1.7, color: "#68D8B5",
+          esi: 0.86, gravity: "1.12 g", tempK: "213–294 K (-60 đến +21°C)", massRad: "1.40 M⊕ • 1.11 R⊕",
+          dayOrbitVi: "9.9 ngày / Quay quanh sao lùn đỏ yên tĩnh", dayOrbitEn: "9.9 days / Quiet M-dwarf orbit",
+          atmosphereVi: "Ít bị bão bức xạ phá hủy vì sao chủ Ross 128 hoạt động cực kỳ ôn hòa",
+          atmosphereEn: "Shielded from violent flares by calm, magnetically quiet M-dwarf host",
+          coreVi: "Thế giới đất đá giàu khoáng chất có chu kỳ nhận bức xạ gần với Trái Đất (1.38 S⊕)",
+          coreEn: "Rocky silicate mantle receiving 1.38× Earth insolation",
+          lifeNoteVi: "Điểm sáng hàng đầu vì sao chủ Ross 128 RẤT ÍT bùng phát bức xạ chết chóc, bảo toàn tốt bầu khí quyển và nước bề mặt.",
+          lifeNoteEn: "Top habitability candidate due to calm host star preserving water & atmosphere.",
+          shutdownVi: "~1.000 tỷ năm nữa (khi Ross 128 cạn dần Hydro)",
+          shutdownEn: "In ~1 Trillion yrs (host Ross 128 hydrogen exhaustion)",
+          ageYears: 5.0e9, totalLifeYears: 1.0e12, remainingYears: 9.95e11,
+          fateVi: "Sao chủ hóa Lùn Trắng sau hàng trăm tỷ năm; hành tinh lạnh dần vĩnh viễn",
+          fateEn: "Host cools into White Dwarf in ~1 Tyr leaving frozen world",
+          discoveredYear: "2017", discovererVi: "Xavier Bonfils & ESO (HARPS)", discovererEn: "Xavier Bonfils & ESO (HARPS)",
+          hostStar: "Ross 128", bestSeasonVi: "Tháng 3 – Tháng 6", bestSeasonEn: "March – June",
+          desc: "Hành tinh đất đá nằm quanh một sao lùn đỏ cực kỳ ít bão từ — môi trường an toàn hiếm có cho sự sống.",
+        },
+        {
+          id: "TRAPPIST_1e", vi: "TRAPPIST-1e (Ngọc trai đại dương)", en: "TRAPPIST-1e",
+          ra: 346.622, dec: -5.041, mag: 18.8, dist: "40.7 năm ánh sáng", distLy: 40.7, bv: 1.9, color: "#4DA8FF",
+          esi: 0.85, gravity: "0.93 g", tempK: "251 K (-22°C cân bằng)", massRad: "0.69 M⊕ • 0.92 R⊕",
+          dayOrbitVi: "6.1 ngày / Trong hệ 7 hành tinh đất đá", dayOrbitEn: "6.1 days / 7-planet system",
+          atmosphereVi: "Trọng tâm quan sát hàng đầu của Kính James Webb (JWST) săn dấu vết H₂O, CH₄ & O₃",
+          atmosphereEn: "Prime JWST target searching for water vapor, methane & ozone biosignatures",
+          coreVi: "Lõi sắt mật độ cao nhất trong chuỗi 7 hành tinh TRAPPIST-1 — có thể tạo từ trường bảo vệ",
+          coreEn: "Dense iron-rich terrestrial core likely sustaining a magnetic shield",
+          lifeNoteVi: "Được NASA/JWST đánh giá là nơi GIỐNG TRÁI ĐẤT NHẤT từng biết với nhiệt độ lý tưởng để có đại dương lỏng rộng khắp.",
+          lifeNoteEn: "Leading JWST habitable-world benchmark with dense iron core & surface ocean potential.",
+          shutdownVi: "~12.000 tỷ năm nữa (sao lùn siêu lạnh sống lâu nhất vũ trụ)",
+          shutdownEn: "In ~12 Trillion yrs (ultra-cool M8V star longevity)",
+          ageYears: 7.6e9, totalLifeYears: 1.2e13, remainingYears: 1.199e13,
+          fateVi: "Hệ 7 hành tinh quay bền vững hơn 10.000 tỷ năm trước khi sao chủ tắt nguội",
+          fateEn: "7-planet system endures over 10 Trillion years",
+          discoveredYear: "2017", discovererVi: "Michaël Gillon & NASA Spitzer", discovererEn: "Michaël Gillon & NASA Spitzer",
+          hostStar: "TRAPPIST-1", bestSeasonVi: "Tháng 8 – Tháng 11", bestSeasonEn: "August – November",
+          desc: "Hành tinh thứ 4 trong hệ 7 thế giới đất đá TRAPPIST-1 — trọng điểm tìm dấu hiệu sinh học của JWST.",
+        },
+        {
+          id: "Kepler_442b", vi: "Kepler-442b (Siêu Trái Đất)", en: "Kepler-442b",
+          ra: 285.367, dec: 39.280, mag: 14.9, dist: "1,206 năm ánh sáng", distLy: 1206, bv: 1.1, color: "#58D6A4",
+          esi: 0.84, gravity: "1.3 g", tempK: "233 K (-40°C cân bằng)", massRad: "2.36 M⊕ • 1.34 R⊕",
+          dayOrbitVi: "112.3 ngày / Quanh sao lùn cam loại K ổn định", dayOrbitEn: "112.3 days / K-type orange dwarf",
+          atmosphereVi: "Sao chủ loại K không phát bão mạnh -> lý tưởng cho bầu khí quyển N₂/O₂ dày, ổn định",
+          atmosphereEn: "Quiet K-dwarf host favors thick long-lived temperate atmosphere",
+          coreVi: "Siêu Trái Đất đá-nước với lực hấp dẫn 1.3 g giữ khí quyển cực tốt",
+          coreEn: "Rocky Super-Earth (1.3g) ideal for retaining breathable gases",
+          lifeNoteVi: "Điểm số có thể cư trú vượt chuẩn 0.83: quay quanh sao lùn cam bền bỉ — không bị khóa thủy triều gắt như lùn đỏ!",
+          lifeNoteEn: "K-dwarf superhabitable candidate avoiding extreme tidal locking.",
+          shutdownVi: "~27 tỷ năm nữa (sao lùn cam Kepler-442 chuyển Khổng lồ Đỏ)",
+          shutdownEn: "In ~27 Billion yrs (K-type host swells to Red Giant)",
+          ageYears: 2.9e9, totalLifeYears: 30e9, remainingYears: 27.1e9,
+          fateVi: "Sao chủ sống tới ~30 tỷ năm mới cạn nhiên liệu Hydro",
+          fateEn: "Host orange dwarf thrives ~30 Gyr before becoming a Red Giant",
+          discoveredYear: "2015", discovererVi: "Kính không gian NASA Kepler", discovererEn: "NASA Kepler Mission",
+          hostStar: "Kepler-442", bestSeasonVi: "Tháng 6 – Tháng 9", bestSeasonEn: "June – September",
+          desc: "Siêu Trái Đất quay quanh sao lùn cam ở chòm Thiên Cầm, được đánh giá cao hơn cả Trái Đất về độ ổn định năng lượng.",
+        },
+        {
+          id: "Kepler_452b", vi: "Kepler-452b (Anh em Trái Đất 2.0)", en: "Kepler-452b (Earth 2.0)",
+          ra: 296.004, dec: 44.278, mag: 13.4, dist: "1,800 năm ánh sáng", distLy: 1800, bv: 0.65, color: "#76C7FF",
+          esi: 0.83, gravity: "1.9 g", tempK: "265 K (-8°C cân bằng)", massRad: "~5 M⊕ • 1.63 R⊕",
+          dayOrbitVi: "384.8 ngày (gần khớp 1 năm Trái Đất)", dayOrbitEn: "384.8 days (Earth-like year)",
+          atmosphereVi: "Dễ có khí quyển dày & mây hơi nước; đang bước vào giai đoạn ấm dần giống Trái Đất tương lai",
+          atmosphereEn: "Dense atmosphere; star brightens like our future Sun",
+          coreVi: "Siêu Trái Đất đá hoạt động núi lửa mạnh, quay quanh sao loại G giống hệt Mặt Trời",
+          coreEn: "Rocky volcanic Super-Earth orbiting a solar-twin G2 star",
+          lifeNoteVi: "Quay quanh một 'Mặt Trời chị em' già hơn ta 1.5 tỷ năm — cho thấy hình ảnh Trái Đất tương lai và tiềm năng sinh quyển lâu đời.",
+          lifeNoteEn: "Orbits a G2 Sun twin 1.5 Gyr older than Earth — a window into terrestrial evolution.",
+          shutdownVi: "~4.0 tỷ năm nữa (trước khi sao chủ thành Khổng lồ Đỏ)",
+          shutdownEn: "In ~4.0 Billion yrs (sun-like host Red Giant transition)",
+          ageYears: 6.0e9, totalLifeYears: 10.0e9, remainingYears: 4.0e9,
+          fateVi: "Hiệu ứng nhà kính ẩm tăng dần trong vài trăm triệu năm tới khi sao chủ sáng mạnh hơn",
+          fateEn: "Faces runaway moist greenhouse as solar twin ages toward Red Giant",
+          discoveredYear: "2015", discovererVi: "Jon Jenkins / NASA Kepler", discovererEn: "Jon Jenkins / NASA Kepler",
+          hostStar: "Kepler-452", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
+          desc: "Hành tinh đầu tiên cỡ cận Trái Đất quay trong vùng ở được của một ngôi sao loại G2 hệt Mặt Trời.",
+        },
+        {
+          id: "TOI_700_d", vi: "TOI-700 d (Vùng ôn đới TESS)", en: "TOI-700 d",
+          ra: 97.097, dec: -65.579, mag: 13.1, dist: "101.4 năm ánh sáng", distLy: 101.4, bv: 1.6, color: "#4AC29A",
+          esi: 0.82, gravity: "1.1 g", tempK: "268 K (-5°C cân bằng)", massRad: "1.72 M⊕ • 1.07 R⊕",
+          dayOrbitVi: "37.4 ngày / Hệ 4 hành tinh", dayOrbitEn: "37.4 days / 4-planet system",
+          atmosphereVi: "Mô hình khí hậu 3D NASA hỗ trợ khả năng giữ mây che chắn nhiệt và biển nước lỏng",
+          atmosphereEn: "NASA 3D climate models support cloud-cooled liquid oceans",
+          coreVi: "Kích thước gần như 1:1 với Trái Đất (1.07 R⊕)",
+          coreEn: "Near Earth-radius (1.07 R⊕) silicate world",
+          lifeNoteVi: "Hành tinh cỡ Trái Đất ĐẦU TIÊN trong vùng ở được được kính NASA TESS khám phá (chòm Kiếm Ngư).",
+          lifeNoteEn: "First Earth-sized habitable-zone exoplanet discovered by NASA TESS.",
+          shutdownVi: "~95 tỷ năm nữa (sao lùn đỏ TOI-700 cực kỳ trường thọ)",
+          shutdownEn: "In ~95 Billion yrs (long-lived M2V host star)",
+          ageYears: 1.5e9, totalLifeYears: 100e9, remainingYears: 98.5e9,
+          fateVi: "Sao chủ duy trì độ sáng ổn định hàng chục tỷ năm trước khi nguội thành Lùn Trắng",
+          fateEn: "Host stays steady ~95+ Gyr before cooling into White Dwarf",
+          discoveredYear: "2020", discovererVi: "Emily Gilbert & NASA TESS", discovererEn: "Emily Gilbert & NASA TESS",
+          hostStar: "TOI-700", bestSeasonVi: "Tháng 12 – Tháng 3", bestSeasonEn: "December – March",
+          desc: "Thế giới đất đá kích thước gần hệt Trái Đất, có chị em TOI-700 e cũng nằm sát vùng ở được.",
+        },
+        {
+          id: "LHS_1140_b", vi: "LHS 1140 b (Thế giới Đại dương Mắt Bò)", en: "LHS 1140 b",
+          ra: 11.247, dec: -15.272, mag: 14.1, dist: "48.8 năm ánh sáng", distLy: 48.8, bv: 1.75, color: "#5EC5FF",
+          esi: 0.78, gravity: "2.37 g", tempK: "226 K (-47°C cân bằng)", massRad: "5.6 M⊕ • 1.73 R⊕",
+          dayOrbitVi: "24.7 ngày / Chụp phổ bởi JWST 2024", dayOrbitEn: "24.7 days / JWST 2024 spectrum",
+          atmosphereVi: "Quan sát JWST (2024) gợi ý giàu Nitơ giống Trái Đất và ~10–20% khối lượng là NƯỚC!",
+          atmosphereEn: "2024 JWST observations suggest N₂-rich sky & 10–20% mass as water!",
+          coreVi: "Hành tinh đá – băng với 'biển mắt bò' đường kính ~4.000 km ấm áp dưới mặt trời vĩnh cửu",
+          coreEn: "Ice-ocean world featuring a 4,000 km warm substellar open sea",
+          lifeNoteVi: "Phát hiện chấn động năm 2024 từ JWST: rất có thể là 'Thế giới Đại Dương' thực sự với hồ biển nước lỏng ấm 20°C ở vùng dưới sao!",
+          lifeNoteEn: "Strong 2024 JWST water-world evidence: an open ~20°C ocean eye at substellar point.",
+          shutdownVi: "~1.000 tỷ năm nữa (sao chủ M4.5V đốt Hydro siêu chậm)",
+          shutdownEn: "In ~1 Trillion yrs (M4.5V ultra-slow fusion host)",
+          ageYears: 5.0e9, totalLifeYears: 1.0e12, remainingYears: 9.95e11,
+          fateVi: "Duy trì đại dương ngầm/mặt nước suốt hàng trăm tỷ năm",
+          fateEn: "Sustains ocean stability for hundreds of billions of years",
+          discoveredYear: "2017", discovererVi: "Jason Dittmann / MEarth Project", discovererEn: "Jason Dittmann / MEarth Project",
+          hostStar: "LHS 1140", bestSeasonVi: "Tháng 9 – Tháng 12", bestSeasonEn: "September – December",
+          desc: "Siêu Trái Đất đại dương hàng đầu được James Webb xác nhận tiềm năng chứa biển lỏng & khí quyển Nitơ.",
+        },
+        {
+          id: "K2_18b", vi: "K2-18 b (Hành tinh Hycean)", en: "K2-18 b",
+          ra: 172.560, dec: 7.588, mag: 13.5, dist: "124 năm ánh sáng", distLy: 124, bv: 1.5, color: "#4EB8E8",
+          esi: 0.73, gravity: "1.26 g", tempK: "255 K (-18°C cân bằng)", massRad: "8.6 M⊕ • 2.61 R⊕",
+          dayOrbitVi: "32.9 ngày / Phát hiện CO₂ & CH₄ bằng JWST", dayOrbitEn: "32.9 days / JWST CH₄ & CO₂ hit",
+          atmosphereVi: "JWST phát hiện khí Metan (CH₄) & CO₂ trong bầu khí quyển giàu Hydro trên đại dương nước",
+          atmosphereEn: "JWST detected CH₄ & CO₂ in H₂-rich sky above a global ocean (Hycean)",
+          coreVi: "Kiểu 'Hycean' — Đại dương nước toàn cầu được bao phủ dưới khí quyển Hydro dày",
+          coreEn: "Hycean class: global liquid ocean beneath H₂ atmosphere",
+          lifeNoteVi: "Điểm nóng săn dấu ấn sinh học (DMS) gây chú ý toàn cầu của James Webb (chòm Sư Tử).",
+          lifeNoteEn: "Famous JWST Hycean ocean candidate with confirmed methane and CO₂.",
+          shutdownVi: "~97 tỷ năm nữa (khi sao chủ K2-18 tàn lụi)",
+          shutdownEn: "In ~97 Billion yrs (M2.5V host exhaustion)",
+          ageYears: 2.4e9, totalLifeYears: 100e9, remainingYears: 97.6e9,
+          fateVi: "Tồn tại hàng chục tỷ năm trước khi sao chủ tắt nguội",
+          fateEn: "Persists tens of billions of years before host cools",
+          discoveredYear: "2015", discovererVi: "NASA K2 & Montet et al.", discovererEn: "NASA K2 / Montet et al.",
+          hostStar: "K2-18", bestSeasonVi: "Tháng 2 – Tháng 5", bestSeasonEn: "February – May",
+          desc: "Thế giới đại dương Hydro (Hycean) nổi tiếng với dấu vết khí hữu cơ được Kính James Webb ghi nhận.",
+        },
+        {
+          id: "TRAPPIST_1f", vi: "TRAPPIST-1f (Đại dương băng)", en: "TRAPPIST-1f",
+          ra: 346.622, dec: -5.041, mag: 18.8, dist: "40.7 năm ánh sáng", distLy: 40.7, bv: 1.9, color: "#80C8FF",
+          esi: 0.68, gravity: "0.95 g", tempK: "219 K (-54°C cân bằng)", massRad: "1.04 M⊕ • 1.045 R⊕",
+          dayOrbitVi: "9.2 ngày / Giàu băng & nước lỏng", dayOrbitEn: "9.2 days / Ice-water rich world",
+          atmosphereVi: "Nếu có hiệu ứng nhà kính CO₂ đủ dày -> toàn bộ vỏ băng tan thành đại dương sâu hàng trăm km",
+          atmosphereEn: "Dense CO₂ greenhouse would melt ice crust into a global ocean",
+          coreVi: "Khối lượng chứa tới 5% nước (gấp ~200 lần tổng lượng nước các đại dương Trái Đất!)",
+          coreEn: "Water-rich interior holding ~200× Earth's total ocean mass",
+          lifeNoteVi: "Kích thước hệt Trái Đất (1.04 R⊕) và chứa lượng nước khổng lồ — có thể có đại dương ngầm hoặc mặt nước nhờ hiệu ứng nhà kính.",
+          lifeNoteEn: "Earth-radius twin holding huge water inventory inside TRAPPIST-1 habitable zone.",
+          shutdownVi: "~12.000 tỷ năm nữa (theo sao lùn siêu lạnh TRAPPIST-1)",
+          shutdownEn: "In ~12 Trillion yrs (ultra-cool TRAPPIST-1 longevity)",
+          ageYears: 7.6e9, totalLifeYears: 1.2e13, remainingYears: 1.199e13,
+          fateVi: "Hệ sao cực thọ giúp nước lỏng ngầm duy trì ổn định hàng nghìn tỷ năm",
+          fateEn: "Subsurface or greenhoused ocean stays stable for trillions of years",
+          discoveredYear: "2017", discovererVi: "Michaël Gillon & ESO/NASA", discovererEn: "Michaël Gillon & ESO/NASA",
+          hostStar: "TRAPPIST-1", bestSeasonVi: "Tháng 8 – Tháng 11", bestSeasonEn: "August – November",
+          desc: "Hành tinh thứ 5 trong hệ TRAPPIST-1 với lượng nước ước tính lớn gấp hàng trăm lần Trái Đất.",
+        },
+        {
+          id: "Kepler_186f", vi: "Kepler-186f (Cột mốc lịch sử 2014)", en: "Kepler-186f",
+          ra: 298.653, dec: 43.955, mag: 14.6, dist: "582 năm ánh sáng", distLy: 582, bv: 1.5, color: "#7ED2A8",
+          esi: 0.64, gravity: "1.17 g", tempK: "188 K (-85°C nếu không khí quyển)", massRad: "~1.4 M⊕ • 1.17 R⊕",
+          dayOrbitVi: "129.9 ngày / Rìa ngoài vùng ở được", dayOrbitEn: "129.9 days / Outer habitable edge",
+          atmosphereVi: "Nếu có 0.5–5 bar CO₂ giữ nhiệt sẽ duy trì nhiệt độ ôn hòa >0°C",
+          atmosphereEn: "Needs moderate CO₂ warming to keep surface water unfrozen",
+          coreVi: "Hành tinh đất đá silicat kích thước tương đồng Trái Đất",
+          coreEn: "Earth-sized rocky planet orbiting stable M1 red dwarf",
+          lifeNoteVi: "Hành tinh cỡ Trái Đất ĐẦU TIÊN từng được phát hiện nằm gọn trong vùng ở được của ngôi sao khác (chòm Thiên Nga).",
+          lifeNoteEn: "Historic milestone: first Earth-sized exoplanet ever found inside a habitable zone.",
+          shutdownVi: "~66 tỷ năm nữa (sao lùn đỏ M1 Kepler-186)",
+          shutdownEn: "In ~66 Billion yrs (M1 red dwarf host)",
+          ageYears: 4.0e9, totalLifeYears: 70e9, remainingYears: 66e9,
+          fateVi: "Sao chủ duy trì chiếu sáng hàng chục tỷ năm ổn định",
+          fateEn: "Host M1 dwarf glows steadily for ~70 Billion years",
+          discoveredYear: "2014", discovererVi: "Elisa Quintana / NASA Kepler", discovererEn: "Elisa Quintana / NASA Kepler",
+          hostStar: "Kepler-186", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
+          desc: "Hành tinh lịch sử mở màn kỷ nguyên săn 'Trái Đất thứ hai' năm 2014 ở chòm Thiên Nga.",
+        },
+      ];
+
       const QUICK_PICKS = [
+        { id: "Proxima_b", label: "🌍 Proxima b (4.2 ly)" },
+        { id: "TRAPPIST_1e", label: "🌍 TRAPPIST-1e" },
         { id: "M31", label: "🌌 Andromeda (M31)" },
         { id: "M42", label: "🔥 Orion (M42)" },
-        { id: "Alnilam", label: "✨ Alnilam (2,000 ly)" },
-        { id: "Betelgeuse", label: "🔴 Betelgeuse" },
         { id: "Saturn", label: "🪐 Saturn" },
         { id: "Jupiter", label: "♃ Jupiter" },
-        { id: "M45", label: "✨ Pleiades (M45)" },
+        { id: "Moon", label: "🌙 Moon" },
       ];
 
       const SEARCH_CATS = [
         { id: "all", vi: "Tất cả", en: "All" },
+        { id: "exoplanet", vi: "🌍 Có thể có sự sống", en: "🌍 Habitable Worlds" },
         { id: "tonight", vi: "✨ Đáng xem tối nay", en: "✨ Tonight's Best" },
         { id: "galaxy", vi: "🌌 Thiên hà", en: "🌌 Galaxies" },
         { id: "nebula", vi: "☁️ Tinh vân", en: "☁️ Nebulae" },
@@ -1812,6 +2197,7 @@
           locName: "TP.HCM",
         },
         skyMode: "globe3d",
+        cleanHud: false,
         globeZoom: 1.0,
         targetGlobeZoom: 1.0,
         showEcliptic: true,
@@ -1841,13 +2227,30 @@
         meteors: [],
         meteorForecast: null,
         lastMeteorCalc: 0,
+        cockpitTargetHit: null,
         cockpit: {
-          targetId: "M31",
+          originType: "gps",
+          originId: "Earth",
+          originLat: null,
+          originLon: null,
+          originRa: 0,
+          originDec: 0,
+          originDistLy: 0,
+          destType: "body",
+          targetId: "Proxima_b",
+          destLabel: "",
+          destRa: 217.429,
+          destDec: -62.679,
+          destDistLy: 4.24,
           progress: 0.08,
           flying: true,
           speedMult: 1,
-          yawOff: 0,
-          pitchOff: 0,
+          lookYawDeg: 0,
+          lookPitchDeg: 0,
+          lookRollDeg: 0,
+          gyroOn: false,
+          gyroBaseAlpha: null,
+          gyroBaseBeta: null,
         },
         lastFrameTime: 0,
         lockedTarget: null,
@@ -2048,6 +2451,16 @@
 
       function getAstroProfile(obj) {
         if (!obj) return null;
+        if (obj.type === "exoplanet" || obj.shutdownVi) {
+          return Object.assign({
+            spectralClass: "Hành tinh vùng ở được",
+            starTypeVi: "Ngoại Hành Tinh Tiềm Năng Sự Sống",
+            starTypeEn: "Habitable Exoplanet",
+            typeColor: "#4AC29A",
+            pmRA: 0, pmDec: 0,
+            satellites: obj.hostStar ? [{ name: obj.hostStar, kindVi: "Sao chủ cung cấp năng lượng", kindEn: "Host Star", dist: "Vùng ở được" }] : [],
+          }, obj);
+        }
         const base = ASTRO_PROFILES[obj.id];
         if (base) return base;
         const bv = typeof obj.bv === "number" ? obj.bv : 0.4;
@@ -2056,6 +2469,9 @@
         const isMassive = obj.type === "star" && bv < 0.05;
         const totalLife = isMassive ? 18e6 : (obj.type === "galaxy" ? 50e9 : 2.5e9);
         const ageYears = totalLife * 0.42;
+        const remY = totalLife - ageYears;
+        const remLabelVi = remY >= 1e9 ? `~${(remY / 1e9).toFixed(1)} tỷ năm nữa` : `~${Math.round(remY / 1e6)} triệu năm nữa`;
+        const remLabelEn = remY >= 1e9 ? `In ~${(remY / 1e9).toFixed(1)} Gyr` : `In ~${Math.round(remY / 1e6)} Myr`;
         return {
           distLy,
           spectralClass: inf.spectralClass,
@@ -2068,7 +2484,9 @@
           coreEn: obj.type === "star" ? "Thermonuclear H → He core fusion" : "Stars, dust & ionized interstellar gas",
           ageYears,
           totalLifeYears: totalLife,
-          remainingYears: totalLife - ageYears,
+          remainingYears: remY,
+          shutdownVi: isMassive ? `${remLabelVi} (Nổ Siêu tân tinh)` : (obj.type === "star" ? `${remLabelVi} (Tàn thành Lùn Trắng)` : `${remLabelVi} (Tiến hóa chậm)`),
+          shutdownEn: isMassive ? `${remLabelEn} (Supernova)` : (obj.type === "star" ? `${remLabelEn} (White Dwarf fade)` : `${remLabelEn} (Gradual evolution)`),
           fateVi: isMassive ? "Kết thúc bằng Siêu tân tinh (Supernova)" : (obj.type === "star" ? "Hóa Khổng lồ Đỏ rồi Lùn Trắng" : "Tiến hóa chậm qua hàng tỷ năm"),
           fateEn: isMassive ? "Ends as a Supernova & Neutron Star" : (obj.type === "star" ? "Red Giant then White Dwarf" : "Evolves over billions of years"),
           discoveredYear: obj.type === "galaxy" || obj.type === "nebula" || obj.type === "cluster" ? "Thế kỷ 18–19 (Catalog Messier/NGC)" : "Thời cổ đại",
@@ -2429,6 +2847,12 @@
           list.push(Object.assign({}, s, {
             type: "star",
             searchText: normalizeVi(`${s.id} ${s.vi} ${s.en} star sao`),
+          }));
+        });
+        MASTER_EXOPLANETS.forEach((e) => {
+          list.push(Object.assign({}, e, {
+            type: "exoplanet",
+            searchText: normalizeVi(`${e.id} ${e.vi} ${e.en} ${e.hostStar} exoplanet habitable su song hanh tinh song ngoai hanh tinh esi`),
           }));
         });
         return list;
@@ -2917,6 +3341,7 @@
           case "cluster": return { icon: "✨", label: isEn ? "CLUSTER" : "CỤM SAO", cls: "text-jade bg-jade/15" };
           case "constellation": return { icon: "✦", label: isEn ? "CONSTELLATION" : "CHÒM SAO", cls: "text-gold bg-gold/15" };
           case "planet": return { icon: "🪐", label: isEn ? "PLANET" : "HÀNH TINH", cls: "text-ivory bg-elevated" };
+          case "exoplanet": return { icon: "🌍", label: isEn ? "HABITABLE WORLD" : "TIỀM NĂNG SỰ SỐNG", cls: "text-jade bg-jade/15" };
           default: return { icon: "★", label: isEn ? "BRIGHT STAR" : "SAO SÁNG", cls: "text-ivory bg-elevated" };
         }
       }
@@ -3030,7 +3455,8 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold ${tm.cls}">${tm.label}</span>
-                    <span class="text-[10px] font-mono text-muted">${item.id}${item.ngc ? " / " + item.ngc : ""}</span>
+                    ${item.esi ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-jade/20 text-jade border border-jade/40">ESI ${item.esi.toFixed(2)}</span>` : ""}
+                    <span class="text-[10px] font-mono text-muted">${item.id.replace(/_/g, " ")}${item.ngc ? " / " + item.ngc : ""}</span>
                   </div>
                   <p class="text-xs font-bold text-ivory truncate mt-0.5">${primaryName}</p>
                   <p class="text-[11px] text-muted truncate">${secondaryName}</p>
@@ -3064,12 +3490,14 @@
           || tmOpen
           || (mrDrawer && !mrDrawer.classList.contains("hidden"));
         if (state.skyMode === "cockpit3d") {
-          rocker.style.bottom = drawerOpen ? "246px" : "156px";
+          rocker.style.bottom = drawerOpen ? "226px" : "108px";
         } else if (tmOpen) {
           const needed = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
           rocker.style.bottom = `${needed}px`;
+        } else if (drawerOpen) {
+          rocker.style.bottom = "210px";
         } else {
-          rocker.style.bottom = drawerOpen ? "210px" : "";
+          rocker.style.bottom = state.cleanHud ? "14px" : "";
         }
       }
 
@@ -3088,6 +3516,10 @@
         if (tmBar) tmBar.classList.add("hidden");
         const mrDrawer = $("meteor-radar-drawer");
         if (mrDrawer) mrDrawer.classList.add("hidden");
+        const pop = $("sky-tools-popover");
+        if (pop) pop.classList.add("hidden");
+        const hd = $("habitable-drawer");
+        if (hd) hd.classList.add("hidden");
         const thud = $("target-hud");
         if (thud) thud.classList.remove("hidden");
         syncZoomRockerPosition();
@@ -3140,17 +3572,26 @@
 
       function startCockpitFlightTo(targetId) {
         if (!targetId) return;
-        state.cockpit.targetId = targetId;
+        const found = getMasterCatalog().find((x) => x.id === targetId);
+        if (found) {
+          state.cockpit.destType = "body";
+          state.cockpit.targetId = found.id;
+        }
         state.cockpit.progress = 0.04;
         state.cockpit.flying = true;
-        state.cockpit.yawOff = 0;
-        state.cockpit.pitchOff = 0;
+        state.cockpit.lookYawDeg = 0;
+        state.cockpit.lookPitchDeg = 0;
+        state.cockpit.lookRollDeg = 0;
         const det = $("detail-sheet");
         if (det) det.classList.add("hidden");
         const drawer = $("search-drawer");
         if (drawer) drawer.classList.add("hidden");
         const thud = $("target-hud");
         if (thud) thud.classList.add("hidden");
+        const hd = $("habitable-drawer");
+        if (hd) hd.classList.add("hidden");
+        const rt = $("cockpit-route-sheet");
+        if (rt) rt.classList.add("hidden");
         setSkyMode("cockpit3d");
         syncCockpitButtons();
       }
@@ -3170,7 +3611,7 @@
           tpPill.style.borderColor = ap.typeColor || "rgba(223,188,114,0.4)";
         }
 
-        setTxt("det-title", `${obj.id} — ${objDisplayName(obj)}`);
+        setTxt("det-title", `${obj.id.replace(/_/g, " ")} — ${objDisplayName(obj)}`);
         setTxt("det-sub", isEn ? (obj.vi || "") : (obj.en || ""));
         setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "--");
         setTxt("det-az", `${Math.round(hor.az)}°`);
@@ -3180,7 +3621,7 @@
         setTxt("det-dist", obj.dist || formatDistance(distLy, state.lang));
         setTxt("det-lookback", formatLookbackTime(distLy, state.lang));
         setTxt("det-travel", formatTravelTimes(distLy, state.lang));
-        setTxt("det-radec", `${(obj.ra / 15).toFixed(2)}h / ${obj.dec >= 0 ? "+" : ""}${obj.dec.toFixed(1)}°`);
+        setTxt("det-radec", `${((obj.ra || 0) / 15).toFixed(2)}h / ${(obj.dec || 0) >= 0 ? "+" : ""}${(obj.dec || 0).toFixed(1)}°`);
 
         if (ap) {
           setTxt("det-discovery", `${ap.discoveredYear} — ${isEn ? ap.discovererEn : ap.discovererVi}`);
@@ -3189,6 +3630,20 @@
           setTxt("det-mass-rad", ap.massRad || "--");
           setTxt("det-core", isEn ? ap.coreEn : ap.coreVi);
 
+          const pCard = $("det-planet-card");
+          if (pCard) {
+            const isPlanetary = (obj.type === "planet" && obj.id !== "Sun") || obj.type === "exoplanet";
+            pCard.classList.toggle("hidden", !isPlanetary);
+            if (isPlanetary) {
+              const esiVal = typeof ap.esi === "number" ? ap.esi : (typeof ap.habitableScore === "number" ? ap.habitableScore : 0.1);
+              setTxt("det-esi-badge", esiVal >= 0.6 ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Habitable Zone" : "Vùng ở được"}` : `ESI ${esiVal.toFixed(2)}`);
+              setTxt("det-gravity", ap.gravity || "--");
+              setTxt("det-orbit", isEn ? (ap.dayOrbitEn || "--") : (ap.dayOrbitVi || "--"));
+              setTxt("det-atmo", isEn ? (ap.atmosphereEn || "--") : (ap.atmosphereVi || "--"));
+              setTxt("det-life-potential", isEn ? (ap.lifeNoteEn || "--") : (ap.lifeNoteVi || "--"));
+            }
+          }
+
           const pct = Math.min(99.9, Math.max(0.1, (ap.ageYears / Math.max(1, ap.totalLifeYears)) * 100));
           setTxt("det-life-pct", `${pct.toFixed(pct < 1 ? 2 : 1)}%`);
           const bar = $("det-life-bar");
@@ -3196,6 +3651,7 @@
             bar.style.width = `${Math.max(3, pct)}%`;
             bar.style.backgroundColor = pct > 85 ? "#E05A47" : (pct > 60 ? "#FFD98E" : "#DFBC72");
           }
+          setTxt("det-shutdown-est", isEn ? (ap.shutdownEn || ap.fateEn || "--") : (ap.shutdownVi || ap.fateVi || "--"));
           setTxt("det-life-countdown", `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}`);
           setTxt("det-life-fate", isEn ? ap.fateEn : ap.fateVi);
 
@@ -3236,7 +3692,8 @@
         const det = $("detail-sheet");
         if (!det || det.classList.contains("hidden")) return;
         const id = det.dataset.objId;
-        const ap = ASTRO_PROFILES[id] || getAstroProfile({ id, type: det.dataset.objType, dist: "100 ly" });
+        const exo = MASTER_EXOPLANETS.find((x) => x.id === id);
+        const ap = exo ? getAstroProfile(Object.assign({}, exo, { type: "exoplanet" })) : (ASTRO_PROFILES[id] || getAstroProfile({ id, type: det.dataset.objType, dist: "100 ly" }));
         if (ap && ap.remainingYears) {
           setTxt("det-life-countdown", `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}`);
         }
@@ -3253,6 +3710,8 @@
 
         const badge = $("meteor-btn-badge");
         if (badge) badge.classList.toggle("hidden", !(fc.hero && fc.hero.active));
+        const tDot = $("tools-meteor-dot");
+        if (tDot) tDot.classList.toggle("hidden", !(fc.hero && fc.hero.active));
 
         const sub = isEn
           ? `Moon ${fc.moonPct}% illum • GPS ${state.profile.locName || "Local"}`
@@ -3864,13 +4323,48 @@
         ctx.restore();
       }
 
+      function drawExoplanetBody(ex, x, y, r, alpha) {
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        const glowR = r * 2.8;
+        const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, glowR);
+        g.addColorStop(0, "rgba(74, 194, 154, 0.5)");
+        g.addColorStop(0.5, "rgba(110, 195, 255, 0.16)");
+        g.addColorStop(1, "rgba(7, 9, 15, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.08, x, y, r);
+        sg.addColorStop(0, "#B8FFE8");
+        sg.addColorStop(0.45, ex.color || "#4AC29A");
+        sg.addColorStop(1, "#0B2938");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(140, 235, 210, 0.72)";
+        ctx.lineWidth = Math.max(0.9, r * 0.12);
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.48, r * 0.42, -0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       function flushLabelQueue(queue) {
         queue.sort((a, b) => b.priority - a.priority);
         const placed = [];
-        const pad = 4;
+        const pad = 8;
+        const zoomedIn = (state.skyMode === "globe3d" && state.globeZoom >= 1.35)
+          || (state.skyMode === "dome2d" && state.fov <= 52);
+        const maxOptional = zoomedIn ? 26 : 14;
+        let optionalCount = 0;
 
         for (let i = 0; i < queue.length; i++) {
           const item = queue[i];
+          if (!item.force && optionalCount >= maxOptional) continue;
           ctx.font = item.font;
           const tw = ctx.measureText(item.text).width;
           const th = item.h || 12;
@@ -3882,11 +4376,12 @@
           ];
 
           let chosen = null;
+          const topSafe = item.force ? th + 6 : th + 48;
           for (let c = 0; c < candidates.length; c++) {
             const cx = candidates[c].x;
             const cy = candidates[c].y;
-            if (cx - tw * 0.5 < 6 || cx + tw * 0.5 > cw - 6 || cy < th + 6 || cy > ch - 6) continue;
-            const box = { l: cx - tw * 0.5 - pad, r: cx + tw * 0.5 + pad, t: cy - th - 2, b: cy + 3 };
+            if (cx - tw * 0.5 < 6 || cx + tw * 0.5 > cw - 6 || cy < topSafe || cy > ch - 6) continue;
+            const box = { l: cx - tw * 0.5 - pad, r: cx + tw * 0.5 + pad, t: cy - th - 5, b: cy + 6 };
             let hits = false;
             for (let p = 0; p < placed.length; p++) {
               const o = placed[p];
@@ -3910,6 +4405,7 @@
           }
 
           if (chosen) {
+            if (!item.force) optionalCount++;
             placed.push(chosen.box);
             ctx.save();
             ctx.globalAlpha = item.alpha != null ? item.alpha : 1;
@@ -4265,191 +4761,608 @@
         }
       }
 
-      const COCKPIT_STARS = (() => {
+      const COCKPIT_SPHERE_STARS = (() => {
         const rand = mulberry32(77315);
         const arr = [];
-        for (let i = 0; i < 180; i++) {
+        for (let i = 0; i < 280; i++) {
+          const u = rand() * 2 - 1;
+          const phi = rand() * Math.PI * 2;
+          const s = Math.sqrt(Math.max(0, 1 - u * u));
           arr.push({
-            x: (rand() - 0.5) * 2,
-            y: (rand() - 0.5) * 2,
-            z: 0.05 + rand() * 0.95,
-            bv: -0.2 + rand() * 1.6,
+            ux: s * Math.cos(phi),
+            uy: u,
+            uz: s * Math.sin(phi),
+            bv: -0.2 + rand() * 1.65,
+            mag: 0.8 + rand() * 3.8,
           });
         }
         return arr;
       })();
 
+      const COCKPIT_WARP_PARTICLES = (() => {
+        const rand = mulberry32(99124);
+        const arr = [];
+        for (let i = 0; i < 130; i++) {
+          const ang = rand() * Math.PI * 2;
+          const rad = 0.16 + rand() * 1.15;
+          arr.push({
+            x: Math.cos(ang) * rad,
+            y: Math.sin(ang) * rad,
+            z: -1.0 + rand() * 2.4,
+            bv: -0.2 + rand() * 1.5,
+          });
+        }
+        return arr;
+      })();
+
+      function sphericalToCartesianLy(raDeg, decDeg, distLy) {
+        const r = (Number(raDeg) || 0) * DEG;
+        const d = (Number(decDeg) || 0) * DEG;
+        const dist = Math.max(0, Number(distLy) || 0);
+        return {
+          x: dist * Math.cos(d) * Math.cos(r),
+          y: dist * Math.sin(d),
+          z: dist * Math.cos(d) * Math.sin(r),
+        };
+      }
+
+      function getCockpitRouteInfo() {
+        const isEn = state.lang === "en";
+        const ck = state.cockpit;
+        const catalog = getMasterCatalog();
+
+        let origPos = { x: 0, y: 0, z: 0 };
+        let origLabel = isEn ? "Earth" : "Trái Đất";
+        let origShort = isEn ? "Earth" : "Trái Đất";
+        if (ck.originType === "gps") {
+          const lat = ck.originLat != null ? ck.originLat : state.profile.lat;
+          const lon = ck.originLon != null ? ck.originLon : state.profile.lon;
+          const ns = lat >= 0 ? "N" : "S";
+          const ew = lon >= 0 ? "E" : "W";
+          const coordBadge = `${Math.abs(lat).toFixed(2)}°${ns},${Math.abs(lon).toFixed(2)}°${ew}`;
+          origLabel = isEn ? `Earth (${coordBadge})` : `Trái Đất (${coordBadge})`;
+          origShort = state.profile.locName && ck.originLat == null ? state.profile.locName : (isEn ? "Earth" : "Trái Đất");
+        } else if (ck.originType === "body" && ck.originId && ck.originId !== "Earth") {
+          const ob = catalog.find((x) => x.id === ck.originId);
+          if (ob) {
+            const oAp = getAstroProfile(ob);
+            origPos = sphericalToCartesianLy(ob.ra || 0, ob.dec || 0, oAp ? oAp.distLy : 10);
+            origLabel = objDisplayName(ob);
+            origShort = ob.id;
+          }
+        } else if (ck.originType === "coords") {
+          origPos = sphericalToCartesianLy(ck.originRa, ck.originDec, ck.originDistLy);
+          origLabel = `RA ${Math.round(ck.originRa)}° • Dec ${Math.round(ck.originDec)}° (${formatDistance(ck.originDistLy, state.lang)})`;
+          origShort = "Origin";
+        }
+
+        let destObj = null;
+        let destPos = { x: 0, y: 0, z: 0 };
+        let destLabel = "";
+        let destShort = "";
+        if (ck.destType === "coords") {
+          const dDist = Math.max(0.0001, Number(ck.destDistLy) || 10);
+          const customName = (ck.destLabel || "").trim() || `RA ${Math.round(ck.destRa)}° Dec ${Math.round(ck.destDec)}°`;
+          destObj = {
+            id: customName,
+            vi: customName,
+            en: customName,
+            type: "star",
+            ra: mod360(Number(ck.destRa) || 0),
+            dec: Math.max(-89.9, Math.min(89.9, Number(ck.destDec) || 0)),
+            mag: 1.4,
+            bv: 0.15,
+            color: "#4AC29A",
+            dist: formatDistance(dDist, state.lang),
+            distLy: dDist,
+            desc: isEn
+              ? `Custom deep-space waypoint at RA ${Math.round(ck.destRa)}°, Dec ${Math.round(ck.destDec)}° (${formatDistance(dDist, "en")} from Earth).`
+              : `Tọa độ không gian tùy chọn tại RA ${Math.round(ck.destRa)}°, Dec ${Math.round(ck.destDec)}° (cách Trái Đất ${formatDistance(dDist, "vi")}).`,
+          };
+          destPos = sphericalToCartesianLy(destObj.ra, destObj.dec, dDist);
+          destLabel = customName;
+          destShort = customName.slice(0, 12);
+        } else {
+          destObj = catalog.find((x) => x.id === ck.targetId)
+            || catalog.find((x) => x.id === "Proxima_b")
+            || catalog.find((x) => x.id === "M31")
+            || catalog[0];
+          const dAp = getAstroProfile(destObj);
+          const dDist = Math.max(0.000001, dAp ? dAp.distLy : 100);
+          destPos = sphericalToCartesianLy(destObj.ra || 0, destObj.dec || 0, dDist);
+          destLabel = objDisplayName(destObj);
+          destShort = destObj.id.replace(/_/g, " ");
+        }
+
+        const routeDistLy = Math.max(0.000001, Math.hypot(destPos.x - origPos.x, destPos.y - origPos.y, destPos.z - origPos.z));
+        return { origPos, origLabel, origShort, destObj, destPos, destLabel, destShort, routeDistLy };
+      }
+
+      function projectCockpitVec(vx, vy, vz, yawDeg, pitchDeg, rollDeg) {
+        const yr = -(yawDeg || 0) * DEG;
+        const pr = -(pitchDeg || 0) * DEG;
+        const rr = -(rollDeg || 0) * DEG;
+
+        // Rotate around Y (Yaw)
+        const cy = Math.cos(yr), sy = Math.sin(yr);
+        const x1 = vx * cy - vz * sy;
+        const z1 = vx * sy + vz * cy;
+        const y1 = vy;
+
+        // Rotate around X (Pitch)
+        const cp = Math.cos(pr), sp = Math.sin(pr);
+        const y2 = y1 * cp - z1 * sp;
+        const z2 = y1 * sp + z1 * cp;
+        const x2 = x1;
+
+        // Rotate around Z (Roll)
+        const cr = Math.cos(rr), sr = Math.sin(rr);
+        const x3 = x2 * cr - y2 * sr;
+        const y3 = x2 * sr + y2 * cr;
+        const z3 = z2;
+
+        if (z3 <= 0.04) return { visible: false, depth: z3, x: cw * 0.5, y: ch * 0.45 };
+        const focal = Math.min(cw, ch) * 0.72;
+        return {
+          visible: true,
+          depth: z3,
+          x: cw * 0.5 + (x3 / z3) * focal,
+          y: ch * 0.45 - (y3 / z3) * focal,
+        };
+      }
+
       function syncCockpitButtons() {
         const ck = state.cockpit;
         const isEn = state.lang === "en";
-        setTxt("ck-btn-play", ck.flying ? (isEn ? "⏸ Cruise" : "⏸ Bay") : (isEn ? "▶ Fly" : "▶ Tiếp tục"));
-        setTxt("ck-btn-speed", `Warp ${ck.speedMult}×`);
-        setTxt("ck-speed-readout", `${ck.speedMult}×`);
+        setTxt("ck-btn-play", ck.flying ? "⏸" : "▶");
+        setTxt("ck-btn-speed", `${ck.speedMult}×`);
         const sl = $("ck-progress-slider");
         if (sl) sl.value = String(Math.round(ck.progress * 1000));
-        document.querySelectorAll(".ck-dest-btn").forEach((b) => {
-          const active = b.dataset.ckTarget === ck.targetId;
-          b.className = active
-            ? "ck-dest-btn px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[10px] font-mono font-bold"
-            : "ck-dest-btn px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono";
-        });
+        setTxt("ck-gyro-lbl", ck.gyroOn ? t("ckGyroOn") : t("ckGyroOff"));
+        const gBtn = $("ck-btn-gyro");
+        if (gBtn) {
+          gBtn.className = ck.gyroOn
+            ? "px-2.5 py-1.5 rounded-lg glass-hud border-gold bg-gold/25 text-[11px] font-mono text-gold transition flex items-center justify-center gap-1"
+            : "px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1";
+        }
+      }
+
+      function syncCockpitRouteFormVisibility() {
+        const oMode = $("ck-origin-mode") ? $("ck-origin-mode").value : "gps";
+        const gPan = $("ck-origin-gps-panel");
+        const bPan = $("ck-origin-body-panel");
+        const cPan = $("ck-origin-coords-panel");
+        if (gPan) gPan.classList.toggle("hidden", oMode !== "gps");
+        if (bPan) bPan.classList.toggle("hidden", oMode !== "body");
+        if (cPan) cPan.classList.toggle("hidden", oMode !== "coords");
+
+        const dMode = $("ck-dest-mode") ? $("ck-dest-mode").value : "body";
+        const dbPan = $("ck-dest-body-panel");
+        const dcPan = $("ck-dest-coords-panel");
+        if (dbPan) dbPan.classList.toggle("hidden", dMode !== "body");
+        if (dcPan) dcPan.classList.toggle("hidden", dMode !== "coords");
+      }
+
+      function populateCockpitRouteOptions() {
+        const isEn = state.lang === "en";
+        const ck = state.cockpit;
+        const origSel = $("ck-orig-body");
+        const destSel = $("ck-dest-body");
+        const cat = getMasterCatalog();
+        const planets = cat.filter((x) => x.type === "planet" && x.id !== "Moon");
+        const exo = cat.filter((x) => x.type === "exoplanet");
+        const stars = cat.filter((x) => x.type === "star").slice(0, 12);
+        const dsos = cat.filter((x) => ["galaxy", "nebula", "cluster"].includes(x.type)).slice(0, 10);
+
+        if (origSel) {
+          const curO = ck.originId || "Earth";
+          origSel.innerHTML = `<option value="Earth">🌍 ${isEn ? "Earth (Solar System)" : "Trái Đất (Hệ Mặt Trời)"}</option>`
+            + planets.map((p) => `<option value="${p.id}">${p.symbol || "🪐"} ${escapeHtml(objDisplayName(p))}</option>`).join("")
+            + exo.map((e) => `<option value="${e.id}">🌍 ${escapeHtml(objDisplayName(e))} (${e.distLy} ly)</option>`).join("")
+            + stars.map((s) => `<option value="${s.id}">★ ${escapeHtml(objDisplayName(s))}</option>`).join("");
+          origSel.value = curO;
+        }
+        if (destSel) {
+          const curD = ck.targetId || "Proxima_b";
+          destSel.innerHTML = `
+            <optgroup label="${isEn ? "🌍 Potentially Habitable Worlds" : "🌍 Hành tinh tiềm năng có sự sống"}">
+              ${exo.map((e) => `<option value="${e.id}">🌍 ${escapeHtml(objDisplayName(e))} (ESI ${e.esi.toFixed(2)} • ${e.distLy} ly)</option>`).join("")}
+            </optgroup>
+            <optgroup label="${isEn ? "🪐 Solar System" : "🪐 Hệ Mặt Trời"}">
+              ${cat.filter((x) => x.type === "planet").map((p) => `<option value="${p.id}">${p.symbol || "🪐"} ${escapeHtml(objDisplayName(p))}</option>`).join("")}
+            </optgroup>
+            <optgroup label="${isEn ? "★ Bright Stars" : "★ Sao sáng"}">
+              ${stars.map((s) => `<option value="${s.id}">★ ${escapeHtml(objDisplayName(s))}</option>`).join("")}
+            </optgroup>
+            <optgroup label="${isEn ? "🌌 Galaxies & Nebulae" : "🌌 Thiên hà & Tinh vân"}">
+              ${dsos.map((d) => `<option value="${d.id}">🌌 ${escapeHtml(d.id)} — ${escapeHtml(objDisplayName(d))}</option>`).join("")}
+            </optgroup>
+          `;
+          destSel.value = curD;
+        }
+      }
+
+      function computePreviewRouteFromForm() {
+        const isEn = state.lang === "en";
+        const cat = getMasterCatalog();
+        const oMode = $("ck-origin-mode") ? $("ck-origin-mode").value : "gps";
+        let oPos = { x: 0, y: 0, z: 0 };
+        let oLabel = isEn ? "Current GPS" : "Vị trí hiện tại";
+        if (oMode === "gps") {
+          const lat = parseFloat($("ck-orig-lat") && $("ck-orig-lat").value);
+          const lon = parseFloat($("ck-orig-lon") && $("ck-orig-lon").value);
+          const useLat = Number.isFinite(lat) ? lat : state.profile.lat;
+          const useLon = Number.isFinite(lon) ? lon : state.profile.lon;
+          oLabel = `Earth (${useLat.toFixed(2)}°, ${useLon.toFixed(2)}°)`;
+        } else if (oMode === "body") {
+          const oid = $("ck-orig-body") ? $("ck-orig-body").value : "Earth";
+          if (oid !== "Earth") {
+            const ob = cat.find((x) => x.id === oid);
+            if (ob) {
+              const ap = getAstroProfile(ob);
+              oPos = sphericalToCartesianLy(ob.ra || 0, ob.dec || 0, ap ? ap.distLy : 10);
+              oLabel = objDisplayName(ob);
+            }
+          } else {
+            oLabel = isEn ? "Earth" : "Trái Đất";
+          }
+        } else {
+          const ra = parseFloat($("ck-orig-ra") && $("ck-orig-ra").value) || 0;
+          const dec = parseFloat($("ck-orig-dec") && $("ck-orig-dec").value) || 0;
+          const dist = Math.max(0, parseFloat($("ck-orig-dist") && $("ck-orig-dist").value) || 0);
+          oPos = sphericalToCartesianLy(ra, dec, dist);
+          oLabel = `RA ${ra.toFixed(1)}° / Dec ${dec.toFixed(1)}°`;
+        }
+
+        const dMode = $("ck-dest-mode") ? $("ck-dest-mode").value : "body";
+        let dPos = { x: 0, y: 0, z: 0 };
+        let dLabel = "Proxima b";
+        let dAp = null;
+        if (dMode === "body") {
+          const did = $("ck-dest-body") ? $("ck-dest-body").value : "Proxima_b";
+          const db = cat.find((x) => x.id === did) || cat[0];
+          dAp = getAstroProfile(db);
+          dPos = sphericalToCartesianLy(db.ra || 0, db.dec || 0, dAp ? dAp.distLy : 10);
+          dLabel = objDisplayName(db);
+        } else {
+          const dra = parseFloat($("ck-dest-ra") && $("ck-dest-ra").value) || 0;
+          const ddec = parseFloat($("ck-dest-dec") && $("ck-dest-dec").value) || 0;
+          const ddist = Math.max(0.0001, parseFloat($("ck-dest-dist") && $("ck-dest-dist").value) || 10);
+          dPos = sphericalToCartesianLy(dra, ddec, ddist);
+          const nm = ($("ck-dest-name") && $("ck-dest-name").value.trim()) || `RA ${dra.toFixed(1)}° Dec ${ddec.toFixed(1)}°`;
+          dLabel = nm;
+          dAp = getAstroProfile({ id: nm, type: "star", ra: dra, dec: ddec, dist: `${ddist} ly`, distLy: ddist });
+        }
+        const distLy = Math.max(0.000001, Math.hypot(dPos.x - oPos.x, dPos.y - oPos.y, dPos.z - oPos.z));
+        return { oLabel, dLabel, distLy, dAp };
+      }
+
+      function updateCockpitRoutePreview() {
+        const isEn = state.lang === "en";
+        const { oLabel, dLabel, distLy, dAp } = computePreviewRouteFromForm();
+        const shutdownTxt = dAp ? (isEn ? (dAp.shutdownEn || dAp.fateEn) : (dAp.shutdownVi || dAp.fateVi)) : "--";
+        setHtml("ck-route-preview", `
+          <div class="flex items-center justify-between gap-2 text-[11px] font-mono">
+            <span class="text-ivory font-semibold truncate">${escapeHtml(oLabel)} → ${escapeHtml(dLabel)}</span>
+            <span class="text-gold font-bold shrink-0">${formatDistance(distLy, state.lang)}</span>
+          </div>
+          <p class="text-[10px] font-mono text-jade mt-1">${isEn ? "Light travel:" : "Ánh sáng bay:"} ${formatTravelTimes(distLy, state.lang)}</p>
+          <p class="text-[10px] text-muted mt-0.5">${isEn ? "Est. shutdown:" : "Dự kiến tắt:"} <span class="text-ivory/90">${escapeHtml(shutdownTxt)}</span></p>
+        `);
+      }
+
+      function openCockpitRouteSheet() {
+        const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
+        const hd = $("habitable-drawer"); if (hd) hd.classList.add("hidden");
+        const ck = state.cockpit;
+        populateCockpitRouteOptions();
+        if ($("ck-origin-mode")) $("ck-origin-mode").value = ck.originType || "gps";
+        if ($("ck-orig-lat")) $("ck-orig-lat").value = (ck.originLat != null ? ck.originLat : state.profile.lat).toFixed(4);
+        if ($("ck-orig-lon")) $("ck-orig-lon").value = (ck.originLon != null ? ck.originLon : state.profile.lon).toFixed(4);
+        if ($("ck-orig-body")) $("ck-orig-body").value = ck.originId || "Earth";
+        if ($("ck-orig-ra")) $("ck-orig-ra").value = String(ck.originRa || 0);
+        if ($("ck-orig-dec")) $("ck-orig-dec").value = String(ck.originDec || 0);
+        if ($("ck-orig-dist")) $("ck-orig-dist").value = String(ck.originDistLy || 0);
+
+        if ($("ck-dest-mode")) $("ck-dest-mode").value = ck.destType || "body";
+        if ($("ck-dest-body") && ck.targetId) $("ck-dest-body").value = ck.targetId;
+        if ($("ck-dest-name")) $("ck-dest-name").value = ck.destLabel || "";
+        if ($("ck-dest-ra")) $("ck-dest-ra").value = String(ck.destRa != null ? ck.destRa : 217.4);
+        if ($("ck-dest-dec")) $("ck-dest-dec").value = String(ck.destDec != null ? ck.destDec : -62.7);
+        if ($("ck-dest-dist")) $("ck-dest-dist").value = String(ck.destDistLy || 4.24);
+
+        syncCockpitRouteFormVisibility();
+        updateCockpitRoutePreview();
+        const sh = $("cockpit-route-sheet");
+        if (sh) sh.classList.remove("hidden");
+      }
+
+      function launchCockpitFromPlanner() {
+        const ck = state.cockpit;
+        const oMode = $("ck-origin-mode") ? $("ck-origin-mode").value : "gps";
+        ck.originType = oMode;
+        if (oMode === "gps") {
+          const lat = parseFloat($("ck-orig-lat") && $("ck-orig-lat").value);
+          const lon = parseFloat($("ck-orig-lon") && $("ck-orig-lon").value);
+          if (Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180) {
+            ck.originLat = lat;
+            ck.originLon = lon;
+            state.profile.lat = lat;
+            state.profile.lon = lon;
+            state.profile.locName = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+          }
+        } else if (oMode === "body") {
+          ck.originId = $("ck-orig-body") ? $("ck-orig-body").value : "Earth";
+        } else {
+          ck.originRa = mod360(parseFloat($("ck-orig-ra") && $("ck-orig-ra").value) || 0);
+          ck.originDec = Math.max(-90, Math.min(90, parseFloat($("ck-orig-dec") && $("ck-orig-dec").value) || 0));
+          ck.originDistLy = Math.max(0, parseFloat($("ck-orig-dist") && $("ck-orig-dist").value) || 0);
+        }
+
+        const dMode = $("ck-dest-mode") ? $("ck-dest-mode").value : "body";
+        ck.destType = dMode;
+        if (dMode === "body") {
+          ck.targetId = $("ck-dest-body") ? $("ck-dest-body").value : "Proxima_b";
+        } else {
+          ck.destLabel = ($("ck-dest-name") && $("ck-dest-name").value.trim()) || "";
+          ck.destRa = mod360(parseFloat($("ck-dest-ra") && $("ck-dest-ra").value) || 0);
+          ck.destDec = Math.max(-90, Math.min(90, parseFloat($("ck-dest-dec") && $("ck-dest-dec").value) || 0));
+          ck.destDistLy = Math.max(0.0001, parseFloat($("ck-dest-dist") && $("ck-dest-dist").value) || 10);
+        }
+
+        ck.progress = 0.02;
+        ck.flying = true;
+        ck.lookYawDeg = 0;
+        ck.lookPitchDeg = 0;
+        ck.lookRollDeg = 0;
+        const sh = $("cockpit-route-sheet");
+        if (sh) sh.classList.add("hidden");
+        setSkyMode("cockpit3d");
+        syncCockpitButtons();
+        const rInfo = getCockpitRouteInfo();
+        showToast(`🚀 ${rInfo.origShort} → ${rInfo.destLabel}`);
+      }
+
+      function renderHabitableDrawerUI() {
+        const isEn = state.lang === "en";
+        const sorted = [...MASTER_EXOPLANETS].sort((a, b) => b.esi - a.esi);
+        const listHtml = sorted.map((ex, idx) => `
+          <div class="p-3 rounded-2xl bg-obsidian/85 border border-[rgba(74,194,154,0.28)] space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-jade/20 border border-jade/45 text-jade font-mono text-[10px] font-bold">ESI ${ex.esi.toFixed(2)}</span>
+                  <span class="text-[10px] font-mono text-gold">${formatDistance(ex.distLy, state.lang)}</span>
+                  <span class="text-[10px] font-mono text-muted">#${idx + 1}</span>
+                </div>
+                <p class="text-xs font-bold text-ivory mt-1 truncate">${escapeHtml(objDisplayName(ex))}</p>
+                <p class="text-[10px] font-mono text-muted truncate">${ex.tempK} • ${ex.gravity} • ${escapeHtml(ex.hostStar)}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-hab-fly="${ex.id}" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px] hover:brightness-110">${isEn ? "🚀 Fly" : "🚀 Bay tới"}</button>
+                <button type="button" data-hab-info="${ex.id}" class="px-2 py-1 rounded-lg bg-surface border border-jade/40 text-jade font-mono text-[10px] hover:bg-jade/15">ℹ</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-ivory/90 leading-snug">${escapeHtml(isEn ? ex.lifeNoteEn : ex.lifeNoteVi)}</p>
+            <p class="text-[10px] font-mono text-gold/90">⏳ ${isEn ? "Host shutdown:" : "Dự kiến sao chủ tắt:"} ${escapeHtml(isEn ? ex.shutdownEn : ex.shutdownVi)}</p>
+          </div>
+        `).join("");
+        setHtml("hab-list", listHtml);
+        setTxt("hab-solar-note", isEn
+          ? "💡 Inside our Solar System: Europa (Jupiter) & Enceladus (Saturn) hide warm liquid subsurface oceans considered prime targets for microbial life."
+          : "💡 Ngay trong Hệ Mặt Trời: Vệ tinh Europa (Sao Mộc) & Enceladus (Sao Thổ) chứa đại dương nước lỏng ngầm dưới lớp băng — ứng viên sáng giá có vi sinh vật ngoài Trái Đất.");
+
+        const box = $("hab-list");
+        if (box) {
+          box.querySelectorAll("[data-hab-fly]").forEach((b) => {
+            b.addEventListener("click", () => {
+              const hd = $("habitable-drawer"); if (hd) hd.classList.add("hidden");
+              startCockpitFlightTo(b.dataset.habFly);
+            });
+          });
+          box.querySelectorAll("[data-hab-info]").forEach((b) => {
+            b.addEventListener("click", () => {
+              const hd = $("habitable-drawer"); if (hd) hd.classList.add("hidden");
+              const ex = getMasterCatalog().find((x) => x.id === b.dataset.habInfo);
+              if (ex) openDetailSheet(ex);
+            });
+          });
+        }
       }
 
       function drawCockpit3DFrame(ts, dt, simDate, ss) {
         const isEn = state.lang === "en";
         const ck = state.cockpit;
-        const catalog = getMasterCatalog();
-        const targetObj = catalog.find((x) => x.id === ck.targetId) || catalog.find((x) => x.id === "M31") || catalog[0];
+        const route = getCockpitRouteInfo();
+        const targetObj = route.destObj;
         const ap = getAstroProfile(targetObj);
-        const targetDistLy = Math.max(0.000001, ap ? ap.distLy : 1000);
+        const targetDistLy = route.routeDistLy;
 
         if (ck.flying) {
-          ck.progress = Math.min(1.0, ck.progress + dt * 0.055 * ck.speedMult);
+          ck.progress = Math.min(1.0, ck.progress + dt * 0.052 * ck.speedMult);
           if (ck.progress >= 1.0) ck.flying = false;
           syncCockpitButtons();
         }
 
         const minLy = 0.00000000002;
-        const logRatio = ck.progress;
-        const currentDistLy = minLy * Math.pow(targetDistLy / minLy, logRatio);
+        const ratio = Math.max(2, targetDistLy / minLy);
+        const currentDistLy = minLy * Math.pow(ratio, ck.progress);
         const remLy = Math.max(0, targetDistLy - currentDistLy);
 
-        const cx = cw * 0.5 + ck.yawOff;
-        const cy = ch * 0.45 + ck.pitchOff;
-
-        // Deep Space background
-        const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(cw, ch));
-        bg.addColorStop(0, "#0E1A32");
+        // Deep Space Gradient Background
+        const bg = ctx.createRadialGradient(cw * 0.5, ch * 0.45, 10, cw * 0.5, ch * 0.45, Math.max(cw, ch));
+        bg.addColorStop(0, "#0C182E");
         bg.addColorStop(0.55, "#060912");
         bg.addColorStop(1, "#020308");
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, cw, ch);
 
-        // Warp Starfield Streaks
-        const warpSpeed = ck.flying ? (0.45 * ck.speedMult) : 0.03;
-        for (let i = 0; i < COCKPIT_STARS.length; i++) {
-          const s = COCKPIT_STARS[i];
-          s.z -= dt * warpSpeed;
-          if (s.z <= 0.02) { s.z = 1.0; }
-          const k = 1 / s.z;
-          const kPrev = 1 / Math.min(1.0, s.z + dt * warpSpeed * (ck.flying ? 3.5 : 1.0));
-          const sx = cx + s.x * cw * 0.55 * k;
-          const sy = cy + s.y * ch * 0.55 * k;
-          const px = cx + s.x * cw * 0.55 * kPrev;
-          const py = cy + s.y * ch * 0.55 * kPrev;
-          if (sx < -40 || sx > cw + 40 || sy < -40 || sy > ch + 40) continue;
-          ctx.strokeStyle = bvToColor(s.bv);
-          ctx.lineWidth = Math.max(0.7, (1 - s.z) * 2.1);
-          ctx.globalAlpha = Math.min(1, (1 - s.z) * 1.2);
+        // True 360-degree Spherical Starfield Background
+        const yaw = ck.lookYawDeg || 0;
+        const pitch = ck.lookPitchDeg || 0;
+        const roll = ck.lookRollDeg || 0;
+        for (let i = 0; i < COCKPIT_SPHERE_STARS.length; i++) {
+          const s = COCKPIT_SPHERE_STARS[i];
+          const p = projectCockpitVec(s.ux, s.uy, s.uz, yaw, pitch, roll);
+          if (!p.visible || p.x < -10 || p.x > cw + 10 || p.y < -10 || p.y > ch + 10) continue;
+          const r = Math.max(0.7, (4.8 - s.mag) * 0.45);
+          ctx.fillStyle = bvToColor(s.bv);
+          ctx.globalAlpha = Math.min(0.95, 0.35 + (4.8 - s.mag) * 0.16);
           ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(px, py);
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 3D Warp Stream Particles rushing past the canopy in all 360° directions
+        const warpSpeed = ck.flying ? (0.48 * ck.speedMult) : 0.025;
+        for (let i = 0; i < COCKPIT_WARP_PARTICLES.length; i++) {
+          const s = COCKPIT_WARP_PARTICLES[i];
+          s.z -= dt * warpSpeed;
+          if (s.z <= -1.0) s.z += 2.4;
+          const pNow = projectCockpitVec(s.x, s.y, s.z, yaw, pitch, roll);
+          const pPrev = projectCockpitVec(s.x, s.y, s.z + dt * warpSpeed * (ck.flying ? 3.8 : 1.0), yaw, pitch, roll);
+          if (!pNow.visible || !pPrev.visible) continue;
+          if (pNow.x < -40 || pNow.x > cw + 40 || pNow.y < -40 || pNow.y > ch + 40) continue;
+          ctx.strokeStyle = bvToColor(s.bv);
+          ctx.lineWidth = Math.max(0.6, Math.min(2.2, 1.5 / Math.max(0.35, pNow.depth)));
+          ctx.globalAlpha = Math.min(0.85, Math.max(0.15, 1.15 - pNow.depth * 0.4));
+          ctx.beginPath();
+          ctx.moveTo(pNow.x, pNow.y);
+          ctx.lineTo(pPrev.x, pPrev.y);
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
 
-        // Flyby Route Waypoints passed along trajectory
-        const stops = SPACE_WAYPOINTS.filter((w) => w.distLy < targetDistLy * 0.92);
-        let activeBanner = isEn ? `Departing Earth toward ${objDisplayName(targetObj)}` : `Rời Trái Đất hướng về ${objDisplayName(targetObj)}`;
+        // Receding Origin Marker behind the ship (-Z axis, visible when looking backward!)
+        const origZ = -0.35 - ck.progress * 1.4;
+        const origP = projectCockpitVec(0, 0, origZ, yaw, pitch, roll);
+        if (origP.visible && origP.x > -40 && origP.x < cw + 40 && origP.y > -40 && origP.y < ch + 40) {
+          const origR = Math.max(4, (1 - ck.progress * 0.72) * 18);
+          ctx.save();
+          const og = ctx.createRadialGradient(origP.x - origR * 0.3, origP.y - origR * 0.3, 1, origP.x, origP.y, origR);
+          og.addColorStop(0, "#7BD1FF");
+          og.addColorStop(0.55, "#2C63B8");
+          og.addColorStop(1, "#0B1936");
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(origP.x, origP.y, origR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#8ED0FF";
+          ctx.font = '600 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = "center";
+          ctx.fillText(`◀ ${route.origShort}`, origP.x, origP.y + origR + 13);
+          ctx.restore();
+        }
+
+        // Flyby Waypoints passing along the 3D corridor
+        const stops = ck.originType === "gps" || ck.originId === "Earth"
+          ? SPACE_WAYPOINTS.filter((w) => w.distLy < targetDistLy * 0.9)
+          : [];
+        let activeBanner = isEn ? `Heading toward ${route.destLabel}` : `Đang hướng về ${route.destLabel}`;
         stops.forEach((w, idx) => {
-          const wProg = Math.log(w.distLy / minLy) / Math.log(targetDistLy / minLy);
-          const rel = logRatio - wProg;
+          const wProg = Math.log(Math.max(minLy * 2, w.distLy) / minLy) / Math.log(ratio);
+          const rel = ck.progress - wProg;
           if (Math.abs(rel) < 0.065) {
-            activeBanner = (isEn ? "Passing: " : "Đang đi ngang: ") + (isEn ? w.en : w.vi);
-          } else if (rel < 0 && rel > -0.14 && !activeBanner.startsWith("Đang") && !activeBanner.startsWith("Passing")) {
+            activeBanner = (isEn ? "Passing: " : "Đi ngang: ") + (isEn ? w.en : w.vi);
+          } else if (rel < 0 && rel > -0.14 && !activeBanner.startsWith("Đi") && !activeBanner.startsWith("Passing")) {
             activeBanner = (isEn ? "Next: " : "Kế tiếp: ") + (isEn ? w.en : w.vi);
           }
           if (rel > -0.14 && rel < 0.14) {
             const side = idx % 2 === 0 ? -1 : 1;
-            const tRel = (rel + 0.14) / 0.28; // 0 approaching -> 1 rushing past
-            const scale = 0.3 + Math.pow(tRel, 1.8) * 3.8;
-            const wx = cx + side * (22 + tRel * cw * 0.42);
-            const wy = cy + (idx % 3 === 0 ? -18 : 22) * tRel;
-            ctx.save();
-            const wg = ctx.createRadialGradient(wx, wy, 1, wx, wy, 16 * w.size * scale);
-            wg.addColorStop(0, w.color);
-            wg.addColorStop(0.5, "rgba(223, 188, 114, 0.24)");
-            wg.addColorStop(1, "rgba(7, 9, 15, 0)");
-            ctx.fillStyle = wg;
-            ctx.beginPath();
-            ctx.arc(wx, wy, 16 * w.size * scale, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = w.color;
-            ctx.beginPath();
-            ctx.arc(wx, wy, Math.max(2, 4 * w.size * scale * 0.4), 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "rgba(244, 240, 232, 0.88)";
-            ctx.font = '600 9px "JetBrains Mono", monospace';
-            ctx.textAlign = "center";
-            ctx.fillText(isEn ? w.en : w.vi, wx, wy - 10 * scale * 0.4 - 6);
-            ctx.restore();
+            const zDist = Math.max(0.18, 1.3 - (rel + 0.14) * 5.2);
+            const wpP = projectCockpitVec(side * 0.34, idx % 3 === 0 ? 0.12 : -0.12, zDist, yaw, pitch, roll);
+            if (wpP.visible && wpP.x > -40 && wpP.x < cw + 40 && wpP.y > -40 && wpP.y < ch + 40) {
+              const wr = Math.max(3, Math.min(18, (w.size * 5) / Math.max(0.25, zDist)));
+              ctx.save();
+              const wg = ctx.createRadialGradient(wpP.x, wpP.y, 1, wpP.x, wpP.y, wr * 2.5);
+              wg.addColorStop(0, w.color);
+              wg.addColorStop(1, "rgba(7, 9, 15, 0)");
+              ctx.fillStyle = wg;
+              ctx.beginPath();
+              ctx.arc(wpP.x, wpP.y, wr * 2.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "rgba(244, 240, 232, 0.85)";
+              ctx.font = '600 9px "JetBrains Mono", monospace';
+              ctx.textAlign = "center";
+              ctx.fillText(isEn ? w.en : w.vi, wpP.x, wpP.y - wr - 6);
+              ctx.restore();
+            }
           }
         });
         if (ck.progress >= 0.99) {
-          activeBanner = isEn ? `✓ Arrived at ${objDisplayName(targetObj)}!` : `✓ Đã tới đích ${objDisplayName(targetObj)}!`;
+          activeBanner = isEn ? `✓ Arrived at ${route.destLabel}!` : `✓ Đã tới ${route.destLabel}!`;
         }
 
-        // Render Target Destination Scaling Smoothly Ahead
-        const tgtSize = 8 + Math.pow(ck.progress, 2.2) * Math.min(cw, ch) * 0.22;
-        if (targetObj.id === "M31") {
-          drawM31Optical(cx, cy, tgtSize / 26, 1);
-        } else if (targetObj.type === "planet") {
-          drawPlanetBody(targetObj, cx, cy, tgtSize * 0.5, 1);
-        } else {
-          const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, tgtSize * 1.4);
-          glow.addColorStop(0, "#FFFFFF");
-          glow.addColorStop(0.25, ap ? ap.typeColor : "#DFBC72");
-          glow.addColorStop(1, "rgba(7, 9, 15, 0)");
-          ctx.fillStyle = glow;
+        // Destination Target ahead (+Z axis)
+        state.cockpitTargetHit = null;
+        const tgtP = projectCockpitVec(0, 0, 1.0, yaw, pitch, roll);
+        const tgtSize = 9 + Math.pow(ck.progress, 2.1) * Math.min(cw, ch) * 0.22;
+        if (tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
+          if (targetObj.id === "M31") {
+            drawM31Optical(tgtP.x, tgtP.y, tgtSize / 26, 1);
+          } else if (targetObj.type === "planet") {
+            drawPlanetBody(targetObj, tgtP.x, tgtP.y, tgtSize * 0.52, 1);
+          } else if (targetObj.type === "exoplanet") {
+            drawExoplanetBody(targetObj, tgtP.x, tgtP.y, tgtSize * 0.52, 1);
+          } else {
+            const glow = ctx.createRadialGradient(tgtP.x, tgtP.y, 1, tgtP.x, tgtP.y, tgtSize * 1.4);
+            glow.addColorStop(0, "#FFFFFF");
+            glow.addColorStop(0.25, ap ? ap.typeColor : "#DFBC72");
+            glow.addColorStop(1, "rgba(7, 9, 15, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(tgtP.x, tgtP.y, tgtSize * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          drawObjectSatellites(targetObj, tgtP.x, tgtP.y, Math.max(12, tgtSize * 0.45), ts * 0.001, 1, ck.progress > 0.45);
+          state.cockpitTargetHit = { x: tgtP.x, y: tgtP.y, r: Math.max(20, tgtSize) };
+
+          ctx.save();
+          const rRet = Math.max(24, tgtSize * 0.9);
+          ctx.strokeStyle = ck.progress >= 0.98 ? "#4AC29A" : "rgba(223, 188, 114, 0.72)";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([6, 6]);
           ctx.beginPath();
-          ctx.arc(cx, cy, tgtSize * 1.4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        drawObjectSatellites(targetObj, cx, cy, Math.max(12, tgtSize * 0.45), ts * 0.001, 1, ck.progress > 0.45);
-
-        // Target Reticle & HUD Canopy Struts
-        ctx.save();
-        const rRet = Math.max(24, tgtSize * 0.9);
-        ctx.strokeStyle = ck.progress >= 0.98 ? "#4AC29A" : "rgba(223, 188, 114, 0.72)";
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        ctx.arc(cx, cy, rRet, ts * 0.0005, ts * 0.0005 + Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Luxury Minimalist Canopy Frame Lines
-        ctx.strokeStyle = "rgba(223, 188, 114, 0.25)";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(0, ch * 0.14); ctx.lineTo(cw * 0.2, 0);
-        ctx.moveTo(cw, ch * 0.14); ctx.lineTo(cw * 0.8, 0);
-        ctx.moveTo(0, ch * 0.78); ctx.lineTo(cw * 0.16, ch);
-        ctx.moveTo(cw, ch * 0.78); ctx.lineTo(cw * 0.84, ch);
-        ctx.stroke();
-
-        // Thin pitch ladder around center
-        ctx.strokeStyle = "rgba(74, 194, 154, 0.35)";
-        ctx.lineWidth = 1;
-        [-45, 45].forEach((dx) => {
-          ctx.beginPath();
-          ctx.moveTo(cx + dx, cy - 12);
-          ctx.lineTo(cx + dx + (dx > 0 ? 8 : -8), cy - 12);
-          ctx.moveTo(cx + dx, cy + 12);
-          ctx.lineTo(cx + dx + (dx > 0 ? 8 : -8), cy + 12);
+          ctx.arc(tgtP.x, tgtP.y, rRet, ts * 0.0005, ts * 0.0005 + Math.PI * 2);
           ctx.stroke();
-        });
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // Minimalist Luxury Canopy Struts & Center Sight
+        ctx.save();
+        ctx.strokeStyle = "rgba(223, 188, 114, 0.2)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, ch * 0.14); ctx.lineTo(cw * 0.18, 0);
+        ctx.moveTo(cw, ch * 0.14); ctx.lineTo(cw * 0.82, 0);
+        ctx.moveTo(0, ch * 0.8); ctx.lineTo(cw * 0.14, ch);
+        ctx.moveTo(cw, ch * 0.8); ctx.lineTo(cw * 0.86, ch);
+        ctx.stroke();
         ctx.restore();
 
-        // Update Cockpit Telemetry HUD
-        setTxt("ck-target-name", `${targetObj.id} • ${ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : objDisplayName(targetObj)}`);
-        setTxt("ck-lookback", `Look-back: ${formatLookbackTime(targetDistLy, state.lang)}`);
-        setTxt("ck-timer", ap ? `⏳ ${formatLifecycleCountdown(ap.remainingYears, state.lang)}` : "");
-        setTxt("ck-waypoint-status", activeBanner);
-        setTxt("ck-dist-rem", `${isEn ? "Left:" : "Còn:"} ${formatDistance(remLy, state.lang)}`);
-        setTxt("hud-az", `DEST ${targetObj.id}`);
+        // Off-target orientation guide pill (shown when rotated > 36 deg away from destination)
+        const offAng = Math.round(Math.hypot(yaw, pitch));
+        const offPill = $("ck-offtarget-pill");
+        if (offPill) {
+          if (offAng > 36) {
+            const arrow = Math.abs(yaw) >= Math.abs(pitch) ? (yaw > 0 ? "◀" : "▶") : (pitch > 0 ? "▼" : "▲");
+            offPill.textContent = `${arrow} ${route.destShort} (${offAng}°) • ${isEn ? "Recenter" : "Về tâm"}`;
+            offPill.classList.remove("hidden");
+          } else {
+            offPill.classList.add("hidden");
+          }
+        }
+
+        // Update Streamlined 2-Row Cockpit Telemetry & Compact Top Pill
+        const shutdownEst = ap ? (isEn ? (ap.shutdownEn || ap.fateEn) : (ap.shutdownVi || ap.fateVi)) : "--";
+        setTxt("ck-target-name", `${route.destLabel} • ${ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : "Custom"}`);
+        setTxt("ck-waypoint-status", `${activeBanner} • ${isEn ? "Ends:" : "Tắt:"} ${shutdownEst}`);
+        setTxt("ck-dist-rem", formatDistance(remLy, state.lang));
+        setTxt("hud-az", `${route.origShort} → ${route.destShort}`);
         setTxt("hud-alt", `${Math.round(ck.progress * 100)}%`);
-        setTxt("hud-fov", `WARP ${ck.speedMult}×`);
+        setTxt("hud-time-mini", `WARP ${ck.speedMult}×`);
       }
 
       function drawHorizonDisc3D() {
@@ -4944,6 +5857,35 @@
           }
         });
 
+        // Habitable Exoplanets (shown when locked or zoomed in >= 1.5x)
+        MASTER_EXOPLANETS.forEach((ex) => {
+          const isLocked = state.lockedTarget && state.lockedTarget.id === ex.id;
+          if (!isLocked && state.globeZoom < 1.5) return;
+          const hor = getObjHorizontal(ex, simDate);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || !p.isFront) return;
+          const below = !state.xrayMode && hor.alt < 0;
+          if (below && !isLocked) return;
+          const exObj = Object.assign({}, ex, { type: "exoplanet" });
+          const r = isLocked ? 7.2 : 4.2;
+          const alpha = below && !isLocked ? 0.35 : 1;
+          drawExoplanetBody(exObj, p.x, p.y, r, alpha);
+          labelQueue.push({
+            priority: isLocked ? 100 : 58,
+            force: isLocked,
+            text: `🌍 ${objDisplayName(ex)} (ESI ${ex.esi.toFixed(2)})`,
+            x: p.x,
+            y: p.y - r - 7,
+            altY: p.y + r + 14,
+            font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 9.5px "JetBrains Mono", monospace',
+            color: "#4AC29A",
+            alpha,
+          });
+          if (!below || isLocked || state.xrayMode) {
+            state.projectedHits.push({ obj: exObj, x: p.x, y: p.y, r: 22 });
+          }
+        });
+
         // Real-time Meteor Shower Radiant & Shooting Stars inside 3D sphere
         drawMeteorsLayer(ts, dt, simDate, lst, project3DSphere, labelQueue, (mx, my) => Math.hypot(mx - cx0, my - cy0) <= R_vis);
 
@@ -5296,6 +6238,31 @@
           state.projectedHits.push({ obj: b, x: p.x, y: p.y, r: 22 });
         });
 
+        // Habitable Exoplanets (shown when locked or deeply zoomed)
+        MASTER_EXOPLANETS.forEach((ex) => {
+          const isLocked = state.lockedTarget && state.lockedTarget.id === ex.id;
+          if (!isLocked && state.fov > 48) return;
+          const hor = getObjHorizontal(ex, simDate);
+          const below = !state.xrayMode && hor.alt < 0;
+          if (below && !isLocked) return;
+          const p = projectAltAz(hor.az, hor.alt);
+          if (!p || !p.visible) return;
+          const exObj = Object.assign({}, ex, { type: "exoplanet" });
+          const r = isLocked ? 7.5 : 4.5;
+          drawExoplanetBody(exObj, p.x, p.y, r, below && !isLocked ? 0.45 : 1);
+          labelQueue.push({
+            priority: isLocked ? 100 : 58,
+            force: isLocked,
+            text: `🌍 ${objDisplayName(ex)} (ESI ${ex.esi.toFixed(2)})`,
+            x: p.x,
+            y: p.y - r - 7,
+            altY: p.y + r + 14,
+            font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 9.5px "JetBrains Mono", monospace',
+            color: "#4AC29A",
+          });
+          state.projectedHits.push({ obj: exObj, x: p.x, y: p.y, r: 22 });
+        });
+
         // Real-time Meteor Shower Radiant & Shooting Stars
         drawMeteorsLayer(ts, dt, simDate, lst, projectAltAz, labelQueue, null);
 
@@ -5427,13 +6394,11 @@
           drawCompassTape(ss);
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
-          setTxt("hud-fov", `ZOOM ${state.globeZoom.toFixed(1)}×`);
         } else if (state.skyMode === "dome2d") {
           drawDome2DFrame(ts, dt, simDate, ss, lst);
           drawCompassTape(ss);
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
-          setTxt("hud-fov", `FOV ${Math.round(state.fov)}°`);
         } else if (state.skyMode === "cockpit3d") {
           drawCockpit3DFrame(ts, dt, simDate, ss);
         }
@@ -5444,12 +6409,14 @@
         const dateStrFull = simDate.toLocaleDateString(isEn ? "en-US" : "vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
         let epochTag = isLive ? "LIVE" : (state.customBaseMs != null ? `${tmStr} • ${dateStrFull}` : tmStr);
         if (state.cosmicEpochYears !== 0 && state.cosmicEpoch !== "now") {
-          epochTag = isEn ? `EPOCH ${state.cosmicEpoch}` : `KỶ NGUYÊN ${state.cosmicEpoch}`;
+          epochTag = isEn ? `EPOCH ${state.cosmicEpoch}` : `${state.cosmicEpoch}`;
         } else if (state.yearOffset !== 0) {
           const sign = state.yearOffset > 0 ? "+" : "";
           epochTag = `${sign}${state.yearOffset.toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
         }
-        setTxt("hud-sim-time-pill", `${epochTag} • ${state.atmosphereOn ? t("realAtmo") : t("clearNight")}`);
+        if (state.skyMode !== "cockpit3d") {
+          setTxt("hud-time-mini", epochTag);
+        }
         if (state.timeTier === "realtime") {
           setTxt("tm-display-time", `${tmStr} • ${dateStrFull}`);
         } else if (state.timeTier === "millennia") {
@@ -5581,16 +6548,20 @@
          14. LANGUAGE, MODE, FULLSCREEN, PROFILE, TABS & SENSORS
          ================================================================= */
       function syncSkyToggleButtons() {
-        const setChip = (id, txt, activeCls, idleCls, onFlag) => {
+        const setGridOpt = (id, txt, activeCls, idleCls, onFlag) => {
           setTxt(id, txt);
-          setCls(id, `shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono backdrop-blur-md border ${onFlag ? activeCls : idleCls}`);
+          setCls(id, `px-2 py-1.5 rounded-lg text-[10px] font-mono border text-center truncate transition ${onFlag ? activeCls : idleCls}`);
         };
-        setChip("btn-toggle-satellites", state.showSatellites ? t("satsOn") : t("satsOff"), "bg-jade/15 border-jade/55 text-jade", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-muted", state.showSatellites);
-        setChip("btn-toggle-ecliptic", state.showEcliptic ? t("eclipticOn") : t("eclipticOff"), "bg-gold/15 border-gold/55 text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-muted", state.showEcliptic);
-        setChip("btn-toggle-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"), "bg-jade/20 border-jade text-jade", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-ivory", state.xrayMode);
-        setChip("btn-toggle-const", state.showConstellations ? t("constOn") : t("constOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-muted", state.showConstellations);
-        setChip("btn-toggle-labels", state.showLabels ? t("lblOn") : t("lblOff"), "bg-obsidian/80 border-gold/50 text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-muted", state.showLabels);
-        setChip("btn-toggle-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"), "bg-gold/20 border-gold text-gold", "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-ivory", state.atmosphereOn);
+        setGridOpt("btn-toggle-satellites", state.showSatellites ? t("satsOn") : t("satsOff"), "bg-jade/20 border-jade/55 text-jade", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showSatellites);
+        setGridOpt("btn-toggle-ecliptic", state.showEcliptic ? t("eclipticOn") : t("eclipticOff"), "bg-gold/20 border-gold/55 text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showEcliptic);
+        setGridOpt("btn-toggle-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"), "bg-jade/20 border-jade text-jade", "bg-surface border-[rgba(244,240,232,0.14)] text-ivory hover:border-gold", state.xrayMode);
+        setGridOpt("btn-toggle-const", state.showConstellations ? t("constOn") : t("constOff"), "bg-gold/15 border-gold/50 text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showConstellations);
+        setGridOpt("btn-toggle-labels", state.showLabels ? t("lblOn") : t("lblOff"), "bg-gold/15 border-gold/50 text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showLabels);
+        setGridOpt("btn-toggle-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"), "bg-gold/20 border-gold text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-ivory hover:border-gold", state.atmosphereOn);
+
+        setGridOpt("btn-toggle-clean-hud", state.cleanHud ? t("cleanHudOn") : t("cleanHudOff"), "bg-gold/25 border-gold text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.cleanHud);
+        const cleanBtn = $("btn-toggle-clean-hud");
+        if (cleanBtn) cleanBtn.classList.add("w-full");
 
         setTxt("set-opt-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"));
         setTxt("set-opt-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"));
@@ -5610,14 +6581,22 @@
         setCls("btn-mode-2d", state.skyMode === "dome2d" ? activeModeCls : idleModeCls);
         setCls("btn-mode-cockpit", state.skyMode === "cockpit3d" ? activeModeCls : idleModeCls);
 
-        // Mode-specific HUD containers
+        // Mode-specific HUD containers & minimal rails
         const isSkyView = state.skyMode === "globe3d" || state.skyMode === "dome2d";
+        const isCockpit = state.skyMode === "cockpit3d";
+        const skyGrp = $("sky-right-sky-group");
+        if (skyGrp) skyGrp.classList.toggle("hidden", isCockpit);
+        const ckGrp = $("sky-right-cockpit-group");
+        if (ckGrp) ckGrp.classList.toggle("hidden", !isCockpit);
+
         const compassBar = $("sky-compass-bar");
-        if (compassBar) compassBar.classList.toggle("hidden", !isSkyView);
+        if (compassBar) compassBar.classList.toggle("hidden", !isSkyView || state.cleanHud);
         const quickBar = $("sky-quick-bar");
-        if (quickBar) quickBar.classList.toggle("hidden", !isSkyView);
+        if (quickBar) quickBar.classList.toggle("hidden", !isSkyView || state.cleanHud);
         const ckBar = $("cockpit-controls");
-        if (ckBar) ckBar.classList.toggle("hidden", state.skyMode !== "cockpit3d");
+        if (ckBar) ckBar.classList.toggle("hidden", !isCockpit);
+        const offPill = $("ck-offtarget-pill");
+        if (offPill && !isCockpit) offPill.classList.add("hidden");
 
         // Fullscreen button & floating search button
         const fsBtn = $("btn-toggle-fullscreen");
@@ -5643,10 +6622,14 @@
       function setSkyMode(mode) {
         if (!["globe3d", "dome2d", "cockpit3d"].includes(mode)) return;
         state.skyMode = mode;
+        const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
         if (mode === "cockpit3d") {
           const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
           const mrDrawer = $("meteor-radar-drawer"); if (mrDrawer) mrDrawer.classList.add("hidden");
           const tmBar = $("time-machine-bar"); if (tmBar) tmBar.classList.add("hidden");
+        } else {
+          state.cockpit.gyroOn = false;
+          const rt = $("cockpit-route-sheet"); if (rt) rt.classList.add("hidden");
         }
         syncSkyToggleButtons();
         syncCockpitButtons();
@@ -5805,8 +6788,13 @@
           cInp.value = String(normalized === 0 ? 0 : (useMyr ? +(normalized / 1e6).toFixed(2) : +(normalized / 1e9).toFixed(3)));
         }
         const isEn = state.lang === "en";
+        const epochBtnLabels = isEn
+          ? { "-4Gyr": "-4 Gyr", "-100Myr": "-100 Myr", "now": "Now", "+100Myr": "+100 Myr", "+4Gyr": "+4 Gyr" }
+          : { "-4Gyr": "-4 Tỷ Năm", "-100Myr": "-100 Tr", "now": "Hiện Tại", "+100Myr": "+100 Tr", "+4Gyr": "+4 Tỷ Năm" };
         document.querySelectorAll(".tm-epoch-btn").forEach((b) => {
-          const match = b.dataset.epoch === tag;
+          const ep = b.dataset.epoch;
+          if (epochBtnLabels[ep]) b.textContent = epochBtnLabels[ep];
+          const match = ep === tag;
           b.className = match
             ? "tm-epoch-btn py-1 px-1 rounded bg-gold text-obsidian font-bold text-[10px] font-mono text-center"
             : "tm-epoch-btn py-1 px-1 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono text-center hover:border-gold";
@@ -5947,6 +6935,31 @@
         if (sIn) sIn.placeholder = t("searchInputPlaceholder");
         setTxt("btn-close-search", t("close"));
         setTxt("tm-btn-label", t("btnTime"));
+        setTxt("tools-lbl-btn", t("btnTools"));
+        setTxt("tools-title", t("toolsTitle"));
+        setTxt("ck-route-btn-lbl", t("ckRouteBtn"));
+        setTxt("ck-hab-btn-lbl", t("ckHabBtn"));
+        setTxt("ck-btn-info", t("ckInfoBtn"));
+        setTxt("ck-route-title", t("ckRouteTitle"));
+        setTxt("ck-lbl-origin", t("ckOriginLbl"));
+        setTxt("ck-lbl-dest", t("ckDestLbl"));
+        setTxt("ck-btn-launch-route", t("ckLaunchRoute"));
+        const oSel = $("ck-origin-mode");
+        if (oSel && oSel.options.length >= 3) {
+          oSel.options[0].text = isEn ? "📍 Current Location (GPS / Earth)" : "📍 Vị trí hiện tại (GPS / Trái Đất)";
+          oSel.options[1].text = isEn ? "🪐 Celestial Body" : "🪐 Thiên thể bất kỳ";
+          oSel.options[2].text = isEn ? "🎯 Custom Coords (RA/Dec/ly)" : "🎯 Tọa độ không gian (RA/Dec/ly)";
+        }
+        const dSel = $("ck-dest-mode");
+        if (dSel && dSel.options.length >= 2) {
+          dSel.options[0].text = isEn ? "🪐 Select Planet / Star / Galaxy" : "🪐 Chọn hành tinh / sao / thiên hà";
+          dSel.options[1].text = isEn ? "🎯 Enter Custom Target Coords" : "🎯 Nhập tọa độ đích bất kỳ";
+        }
+        setTxt("ck-btn-get-gps", isEn ? "◎ Use Current GPS" : "◎ Lấy GPS hiện tại");
+        const dnInp = $("ck-dest-name");
+        if (dnInp) dnInp.placeholder = isEn ? "Optional target name (e.g. Sector Alpha)" : "Tên điểm đến (VD: Sector Alpha)";
+        setTxt("hab-title", t("habTitle"));
+        setTxt("hab-sub", t("habSub"));
         setTxt("btn-mode-3d", t("mode3d"));
         setTxt("btn-mode-2d", t("mode2d"));
         setTxt("btn-mode-cockpit", t("modeCockpit"));
@@ -5973,9 +6986,8 @@
         if (yInp) yInp.placeholder = isEn ? "e.g. -2000, 1054, 3026..." : "VD: -2000, 1054, 3026...";
         const cInp = $("tm-cosmic-input");
         if (cInp) cInp.placeholder = isEn ? "e.g. -2.5, +0.5, +5..." : "VD: -2.5, +0.5, +5...";
+        setTxt("btn-chip-habitable", t("chipHabitable"));
         setTxt("btn-chip-saturn", t("chipSaturn"));
-        setTxt("btn-chip-moon", t("chipMoon"));
-        setTxt("btn-chip-focus", t("chipFocus"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
         setTxt("thud-btn-rise", t("thudRise"));
         setTxt("thud-btn-info", t("thudInfo"));
@@ -5989,6 +7001,8 @@
         setTxt("det-lbl-discovery", t("detDiscovery"));
         setTxt("det-lbl-struct", t("detStruct"));
         setTxt("det-lbl-life", t("detLife"));
+        setTxt("det-lbl-planet", t("detPlanetLbl"));
+        setTxt("det-lbl-shutdown", t("detShutdownLbl"));
         setTxt("det-lbl-sats", t("detSats"));
         setTxt("det-lbl-best", t("detBest"));
         setTxt("det-btn-lock", t("detLock"));
@@ -6069,6 +7083,10 @@
         computeMergedVia();
         renderTuViUI();
         renderMeteorRadarUI();
+        const hd = $("habitable-drawer");
+        if (hd && !hd.classList.contains("hidden")) renderHabitableDrawerUI();
+        const rt = $("cockpit-route-sheet");
+        if (rt && !rt.classList.contains("hidden")) populateCockpitRouteOptions();
         const drawer = $("search-drawer");
         if (drawer && !drawer.classList.contains("hidden")) {
           renderSearchChips();
@@ -6218,6 +7236,12 @@
             if (drawer && !drawer.classList.contains("hidden")) { drawer.classList.add("hidden"); return; }
             const det = $("detail-sheet");
             if (det && !det.classList.contains("hidden")) { det.classList.add("hidden"); return; }
+            const rt = $("cockpit-route-sheet");
+            if (rt && !rt.classList.contains("hidden")) { rt.classList.add("hidden"); return; }
+            const hd = $("habitable-drawer");
+            if (hd && !hd.classList.contains("hidden")) { hd.classList.add("hidden"); syncZoomRockerPosition(); return; }
+            const pop = $("sky-tools-popover");
+            if (pop && !pop.classList.contains("hidden")) { pop.classList.add("hidden"); return; }
             const mr = $("meteor-radar-drawer");
             if (mr && !mr.classList.contains("hidden")) { mr.classList.add("hidden"); syncZoomRockerPosition(); return; }
             if (state.isFullscreen) toggleFullscreen(false);
@@ -6253,8 +7277,13 @@
             state.targetGlobeZoom = 1.0;
             state.viewAlt = 26;
           } else if (state.skyMode === "cockpit3d") {
-            state.cockpit.yawOff = 0;
-            state.cockpit.pitchOff = 0;
+            state.cockpit.lookYawDeg = 0;
+            state.cockpit.lookPitchDeg = 0;
+            state.cockpit.lookRollDeg = 0;
+            if (state.cockpit.gyroOn) {
+              state.cockpit.gyroBaseAlpha = null;
+              state.cockpit.gyroBaseBeta = null;
+            }
             state.cockpit.progress = 0.02;
             state.cockpit.flying = true;
             syncCockpitButtons();
@@ -6310,14 +7339,22 @@
           startCockpitFlightTo(d.dataset.objId || "M31");
         });
 
-        // Meteor Shower Radar Controls
+        // Meteor Shower Radar Controls & Tools Popover
+        const closeAllSkyPopups = (exceptId) => {
+          ["time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "target-hud", "habitable-drawer", "cockpit-route-sheet"].forEach((id) => {
+            if (id !== exceptId) {
+              const el = $(id);
+              if (el) el.classList.add("hidden");
+            }
+          });
+        };
+
         const toggleMeteorDrawer = () => {
           const mr = $("meteor-radar-drawer");
           if (!mr) return;
           const opening = mr.classList.contains("hidden");
           if (opening) {
-            const tm = $("time-machine-bar"); if (tm) tm.classList.add("hidden");
-            const th = $("target-hud"); if (th) th.classList.add("hidden");
+            closeAllSkyPopups("meteor-radar-drawer");
             renderMeteorRadarUI();
           }
           mr.classList.toggle("hidden");
@@ -6340,19 +7377,39 @@
           showToast(state.lang === "en" ? "Meteor outburst launched!" : "Đã phóng đợt sao băng mô phỏng!");
         });
 
+        on("btn-toggle-tools", "click", (e) => {
+          e.stopPropagation();
+          const pop = $("sky-tools-popover");
+          if (!pop) return;
+          const opening = pop.classList.contains("hidden");
+          if (opening) {
+            const tm = $("time-machine-bar"); if (tm) tm.classList.add("hidden");
+            const mr = $("meteor-radar-drawer"); if (mr) mr.classList.add("hidden");
+          }
+          pop.classList.toggle("hidden");
+        });
+        on("btn-close-tools", "click", () => {
+          const pop = $("sky-tools-popover");
+          if (pop) pop.classList.add("hidden");
+        });
+        document.addEventListener("click", (e) => {
+          const pop = $("sky-tools-popover");
+          const btn = $("btn-toggle-tools");
+          if (!pop || pop.classList.contains("hidden")) return;
+          if (!pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+            pop.classList.add("hidden");
+          }
+        });
+        on("btn-toggle-clean-hud", "click", () => {
+          state.cleanHud = !state.cleanHud;
+          syncSkyToggleButtons();
+          syncZoomRockerPosition();
+        });
+
         // Quick Lock Chips & Toggles
         on("btn-chip-andromeda", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "M31")));
         on("btn-chip-orion", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "M42")));
         on("btn-chip-saturn", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Saturn" && x.type === "planet")));
-        on("btn-chip-moon", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Moon" && x.type === "planet")));
-        on("btn-chip-focus", "click", () => {
-          if (!hasCompleteProfile(state.profile) || !state.dailyVia) {
-            showToast(t("needProfileForFocus"));
-            goSetup();
-            return;
-          }
-          lockOntoObject(getMasterCatalog().find((x) => x.id === state.dailyVia.focusKey && x.type === "planet"));
-        });
         on("btn-toggle-satellites", "click", () => { state.showSatellites = !state.showSatellites; syncSkyToggleButtons(); });
         on("btn-toggle-ecliptic", "click", () => { state.showEcliptic = !state.showEcliptic; syncSkyToggleButtons(); });
         on("btn-toggle-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
@@ -6360,18 +7417,25 @@
         on("btn-toggle-labels", "click", () => { state.showLabels = !state.showLabels; syncSkyToggleButtons(); });
         on("btn-toggle-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
 
-        // 3-Tier Deep Time Machine
-        on("btn-toggle-timemachine", "click", () => {
+        // 3-Tier Deep Time Machine & Status Pill
+        const toggleTimeMachineBar = () => {
           const bar = $("time-machine-bar");
           if (!bar) return;
           const opening = bar.classList.contains("hidden");
           if (opening) {
-            const mr = $("meteor-radar-drawer"); if (mr) mr.classList.add("hidden");
-            const th = $("target-hud"); if (th) th.classList.add("hidden");
+            closeAllSkyPopups("time-machine-bar");
             syncCustomDateTimeInput();
           }
           bar.classList.toggle("hidden");
           syncZoomRockerPosition();
+        };
+        on("btn-toggle-timemachine", "click", toggleTimeMachineBar);
+        on("hud-status-pill", "click", () => {
+          if (state.skyMode === "cockpit3d") {
+            openCockpitRouteSheet();
+          } else {
+            toggleTimeMachineBar();
+          }
         });
         on("tm-btn-close", "click", () => {
           const b = $("time-machine-bar");
@@ -6462,11 +7526,6 @@
           state.cockpit.flying = !state.cockpit.flying;
           syncCockpitButtons();
         });
-        on("ck-btn-restart", "click", () => {
-          state.cockpit.progress = 0.02;
-          state.cockpit.flying = true;
-          syncCockpitButtons();
-        });
         on("ck-btn-speed", "click", () => {
           const speeds = [0.5, 1, 2.5, 5];
           const idx = (speeds.indexOf(state.cockpit.speedMult) + 1) % speeds.length;
@@ -6478,8 +7537,82 @@
           state.cockpit.flying = false;
           syncCockpitButtons();
         });
-        document.querySelectorAll(".ck-dest-btn").forEach((b) => {
-          b.addEventListener("click", () => startCockpitFlightTo(b.dataset.ckTarget));
+        on("ck-btn-info", "click", () => {
+          const route = getCockpitRouteInfo();
+          if (route && route.destObj) openDetailSheet(route.destObj);
+        });
+        const recenterCockpitView = () => {
+          state.cockpit.lookYawDeg = 0;
+          state.cockpit.lookPitchDeg = 0;
+          state.cockpit.lookRollDeg = 0;
+          if (state.cockpit.gyroOn) {
+            state.cockpit.gyroBaseAlpha = null;
+            state.cockpit.gyroBaseBeta = null;
+          }
+          syncCockpitButtons();
+        };
+        on("ck-btn-recenter", "click", recenterCockpitView);
+        on("ck-offtarget-pill", "click", recenterCockpitView);
+
+        // Cockpit Route Planner Sheet
+        on("ck-btn-route", "click", openCockpitRouteSheet);
+        on("btn-close-route", "click", () => {
+          const sh = $("cockpit-route-sheet");
+          if (sh) sh.classList.add("hidden");
+        });
+        on("ck-origin-mode", "change", () => {
+          syncCockpitRouteFormVisibility();
+          updateCockpitRoutePreview();
+        });
+        on("ck-dest-mode", "change", () => {
+          syncCockpitRouteFormVisibility();
+          updateCockpitRoutePreview();
+        });
+        ["ck-orig-body", "ck-orig-lat", "ck-orig-lon", "ck-orig-ra", "ck-orig-dec", "ck-orig-dist",
+         "ck-dest-body", "ck-dest-name", "ck-dest-ra", "ck-dest-dec", "ck-dest-dist"].forEach((id) => {
+          on(id, "input", updateCockpitRoutePreview);
+          on(id, "change", updateCockpitRoutePreview);
+        });
+        on("ck-btn-get-gps", "click", () => {
+          if (!navigator.geolocation) {
+            const latEl = $("ck-orig-lat"); const lonEl = $("ck-orig-lon");
+            if (latEl) latEl.value = state.profile.lat.toFixed(4);
+            if (lonEl) lonEl.value = state.profile.lon.toFixed(4);
+            updateCockpitRoutePreview();
+            showToast(t("gpsFail"));
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const latEl = $("ck-orig-lat"); const lonEl = $("ck-orig-lon");
+              if (latEl) latEl.value = pos.coords.latitude.toFixed(4);
+              if (lonEl) lonEl.value = pos.coords.longitude.toFixed(4);
+              updateCockpitRoutePreview();
+              showToast(t("gpsOk"));
+            },
+            () => showToast(t("gpsFail")),
+            { timeout: 6000 }
+          );
+        });
+        on("ck-btn-launch-route", "click", launchCockpitFromPlanner);
+
+        // Habitable Exoplanets Drawer
+        const openHabitableDrawer = () => {
+          const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
+          const tm = $("time-machine-bar"); if (tm) tm.classList.add("hidden");
+          const mr = $("meteor-radar-drawer"); if (mr) mr.classList.add("hidden");
+          const rt = $("cockpit-route-sheet"); if (rt) rt.classList.add("hidden");
+          renderHabitableDrawerUI();
+          const hd = $("habitable-drawer");
+          if (hd) hd.classList.remove("hidden");
+          syncZoomRockerPosition();
+        };
+        on("btn-chip-habitable", "click", openHabitableDrawer);
+        on("ck-btn-habitable", "click", openHabitableDrawer);
+        on("btn-close-habitable", "click", () => {
+          const hd = $("habitable-drawer");
+          if (hd) hd.classList.add("hidden");
+          syncZoomRockerPosition();
         });
 
         // Story Export & Vibe Jump
@@ -6584,7 +7717,43 @@
           );
         });
 
-        // AR Compass & Camera
+        // AR Compass, Cockpit Gyroscope & Camera
+        const toggleCockpitGyro = async () => {
+          const ck = state.cockpit;
+          if (ck.gyroOn) {
+            ck.gyroOn = false;
+            syncCockpitButtons();
+            showToast(state.lang === "en" ? "Phone Gyro Rotation OFF" : "Đã tắt xoay theo điện thoại");
+            return;
+          }
+          try {
+            if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+              const perm = await DeviceOrientationEvent.requestPermission();
+              if (perm !== "granted") {
+                showToast(state.lang === "en" ? "Gyroscope permission denied" : "Bạn đã từ chối quyền cảm biến xoay");
+                return;
+              }
+            }
+            ck.gyroOn = true;
+            ck.gyroBaseAlpha = null;
+            ck.gyroBaseBeta = null;
+            syncCockpitButtons();
+            showToast(state.lang === "en"
+              ? "Gyro ON — Rotate phone 360° to look around cockpit!"
+              : "Đã bật Xoay ĐT — Xoay điện thoại 360° để ngắm quanh buồng lái!");
+          } catch (e) {
+            ck.gyroOn = true;
+            ck.gyroBaseAlpha = null;
+            ck.gyroBaseBeta = null;
+            syncCockpitButtons();
+            showToast(state.lang === "en"
+              ? "Gyro mode enabled (requires HTTPS on mobile; drag also works)."
+              : "Đã bật Xoay ĐT (cần HTTPS trên điện thoại; có thể kéo tay để xoay).");
+          }
+        };
+
+        on("ck-btn-gyro", "click", toggleCockpitGyro);
+
         on("btn-toggle-compass", "click", async () => {
           if (state.compassOn) {
             state.compassOn = false;
@@ -6608,7 +7777,34 @@
           }
         });
 
-        window.addEventListener("deviceorientation", (ev) => {
+        let lastAbsOrientationAt = 0;
+        const handleDeviceOrientation = (ev, isAbs) => {
+          if (isAbs) lastAbsOrientationAt = Date.now();
+          else if (Date.now() - lastAbsOrientationAt < 500) return;
+
+          if (state.skyMode === "cockpit3d" && state.cockpit.gyroOn) {
+            const ck = state.cockpit;
+            const alpha = typeof ev.alpha === "number" ? ev.alpha : (typeof ev.webkitCompassHeading === "number" ? mod360(360 - ev.webkitCompassHeading) : null);
+            const beta = typeof ev.beta === "number" ? ev.beta : null;
+            if (alpha == null && beta == null) return;
+            if (ck.gyroBaseAlpha == null && alpha != null) ck.gyroBaseAlpha = alpha;
+            if (ck.gyroBaseBeta == null && beta != null) ck.gyroBaseBeta = beta;
+            const wrap180 = (d) => ((((d + 540) % 360) + 360) % 360) - 180;
+            if (alpha != null && ck.gyroBaseAlpha != null) {
+              const targetYaw = wrap180(-(alpha - ck.gyroBaseAlpha));
+              ck.lookYawDeg = wrap180(ck.lookYawDeg + wrap180(targetYaw - ck.lookYawDeg) * 0.28);
+            }
+            if (beta != null && ck.gyroBaseBeta != null) {
+              const targetPitch = Math.max(-78, Math.min(78, (beta - ck.gyroBaseBeta) * 0.9));
+              ck.lookPitchDeg += (targetPitch - ck.lookPitchDeg) * 0.28;
+            }
+            if (typeof ev.gamma === "number") {
+              const targetRoll = Math.max(-18, Math.min(18, ev.gamma * 0.22));
+              ck.lookRollDeg += (targetRoll - ck.lookRollDeg) * 0.22;
+            }
+            return;
+          }
+
           if (!state.compassOn) return;
           const heading = typeof ev.webkitCompassHeading === "number" ? ev.webkitCompassHeading : (ev.alpha != null ? mod360(360 - ev.alpha) : null);
           if (heading != null) {
@@ -6619,7 +7815,9 @@
             const targetAlt = Math.max(-85, Math.min(89, ev.beta - 90));
             state.viewAlt += (targetAlt - state.viewAlt) * 0.22;
           }
-        });
+        };
+        window.addEventListener("deviceorientationabsolute", (ev) => handleDeviceOrientation(ev, true));
+        window.addEventListener("deviceorientation", (ev) => handleDeviceOrientation(ev, false));
 
         on("btn-toggle-camera", "click", async () => {
           const vid = $("ar-video");
@@ -6645,7 +7843,7 @@
           }
         });
 
-        // Canvas Pointer Drag, Tap & Wheel/Pinch Zoom (all 4 modes)
+        // Canvas Pointer Drag, Tap & Wheel/Pinch Zoom
         if (canvas) {
           let dragging = false;
           let moved = false;
@@ -6653,14 +7851,19 @@
           let lastY = 0;
           let pinchDist = 0;
 
+          const wrap180 = (d) => ((((d + 540) % 360) + 360) % 360) - 180;
           const dragSens = () => state.skyMode === "globe3d"
             ? (56 / Math.max(0.7, state.globeZoom)) / Math.max(200, cw)
             : state.fov / Math.max(200, cw);
 
           const applyDrag = (dx, dy) => {
             if (state.skyMode === "cockpit3d") {
-              state.cockpit.yawOff = Math.max(-90, Math.min(90, state.cockpit.yawOff + dx * 0.45));
-              state.cockpit.pitchOff = Math.max(-60, Math.min(60, state.cockpit.pitchOff + dy * 0.45));
+              if (state.cockpit.gyroOn && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) {
+                state.cockpit.gyroOn = false;
+                syncCockpitButtons();
+              }
+              state.cockpit.lookYawDeg = wrap180(state.cockpit.lookYawDeg - dx * 0.42);
+              state.cockpit.lookPitchDeg = Math.max(-80, Math.min(80, state.cockpit.lookPitchDeg + dy * 0.35));
             } else {
               const sens = dragSens();
               state.viewAz = mod360(state.viewAz - dx * sens);
@@ -6685,10 +7888,18 @@
           window.addEventListener("mouseup", () => { dragging = false; });
 
           canvas.addEventListener("click", (e) => {
-            if (moved || state.skyMode === "cockpit3d") return;
+            if (moved) return;
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
+            if (state.skyMode === "cockpit3d") {
+              const hit = state.cockpitTargetHit;
+              if (hit && Math.hypot(hit.x - x, hit.y - y) <= Math.max(30, (hit.r || 16) + 14)) {
+                const route = getCockpitRouteInfo();
+                if (route && route.destObj) openDetailSheet(route.destObj);
+              }
+              return;
+            }
             let best = null;
             let bestD = 26;
             state.projectedHits.forEach((h) => {

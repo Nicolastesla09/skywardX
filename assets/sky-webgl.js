@@ -1,0 +1,1743 @@
+/* ==========================================================================
+   SKYWARD WebGL + GLSL Rendering Engine (Three.js r149 MIT)
+   - NASA SVS 4851 4K Milky Way skybox (Public Domain)
+   - GPU Airy-Disk + Exponential Bloom Starfield (~5,000+ stars in 1 draw call)
+   - Rayleigh/Mie Atmospheric Twilight + Horizon Shader
+   - 3D Textured Planets, Radial Saturn Rings, Animated Stellar Plasma & Exoplanets
+   - Volumetric 3D Spiral Galaxies & Nebulae in Space Cockpit (Mode 3)
+   ========================================================================== */
+(function (global) {
+  "use strict";
+
+  const DEG = Math.PI / 180;
+  const RAD = 180 / Math.PI;
+  const GLOBE_CAM_DIST = 3.2;
+
+  const engine = {
+    ready: false,
+    contextLost: false,
+    canvas: null,
+    snapshotCanvas: null,
+    cachedStarArgs: null,
+    lastParams: null,
+    renderer: null,
+    cw: 1,
+    ch: 1,
+    dpr: 1,
+    texturesLoaded: 0,
+    totalTextures: 0,
+    textures: {},
+    lastMode: "globe3d",
+    starCount: 0,
+    heroKey: "",
+    galaxyKey: "",
+
+    // Scenes & Cameras
+    globe: {},
+    dome: {},
+    cockpit: {},
+  };
+
+  function hashStr(str) {
+    let h = 2166136261 >>> 0;
+    const s = String(str || "SKYWARD");
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function seededRand(seed) {
+    let x = (seed >>> 0) || 1234567;
+    return function () {
+      x = (Math.imul(1664525, x) + 1013904223) >>> 0;
+      return x / 4294967296;
+    };
+  }
+
+  function bvToRgbArray(bv) {
+    const t = typeof bv === "number" ? bv : 0.4;
+    if (t < -0.05) return [0.64, 0.79, 1.0];
+    if (t < 0.15) return [0.78, 0.87, 1.0];
+    if (t < 0.45) return [0.94, 0.96, 1.0];
+    if (t < 0.80) return [1.0, 0.95, 0.84];
+    if (t < 1.25) return [1.0, 0.83, 0.58];
+    return [1.0, 0.67, 0.44];
+  }
+
+  function raDecToLocalVec(raDeg, decDeg) {
+    const r = (raDeg || 0) * DEG;
+    const d = (decDeg || 0) * DEG;
+    const cd = Math.cos(d);
+    return [cd * Math.cos(r), Math.sin(d), cd * Math.sin(r)];
+  }
+
+  function altAzToHorizVec(azDeg, altDeg, northSign) {
+    const a = (azDeg || 0) * DEG;
+    const h = (altDeg || 0) * DEG;
+    const ch = Math.cos(h);
+    return [
+      ch * Math.sin(a),
+      Math.sin(h),
+      northSign * ch * Math.cos(a),
+    ];
+  }
+
+  function remapRingRadialUVs(geo, innerR, outerR) {
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const span = Math.max(0.0001, outerR - innerR);
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const rad = Math.hypot(vx, vy);
+      const u = Math.max(0.0, Math.min(1.0, (rad - innerR) / span));
+      uv.setXY(i, u, 0.5);
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }
+
+  /* =================================================================
+     GLSL SHADERS
+     ================================================================= */
+
+  // Precess an equatorial unit vector v=(Xeq, Zeq, Yeq) by axial precession
+  const GLSL_PRECESS = `
+    vec3 precessEq(vec3 localEq, float yrOff) {
+      if (abs(yrOff) < 1.0) return localEq;
+      float x = localEq.x;
+      float y = localEq.z;
+      float z = localEq.y;
+      const float eps = 0.4090928;
+      float ce = cos(eps), se = sin(eps);
+      float yE = y * ce + z * se;
+      float zE = -y * se + z * ce;
+      float dLon = (6.28318530718 / 25772.0) * yrOff;
+      float cl = cos(dLon), sl = sin(dLon);
+      float x2 = x * cl - yE * sl;
+      float y2 = x * sl + yE * cl;
+      float yOut = y2 * ce - zE * se;
+      float zOut = y2 * se + zE * ce;
+      return normalize(vec3(x2, zOut, yOut));
+    }
+  `;
+
+  // 1. Equirectangular NASA Milky Way + Atmospheric Rayleigh/Mie Sky Shader
+  const SKY_VERT = `
+    varying vec3 vLocalDir;
+    varying vec3 vWorldDir;
+    void main() {
+      vLocalDir = normalize(position);
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldDir = normalize(wp.xyz);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+
+  const SKY_FRAG = `
+    uniform sampler2D uMilkyWayMap;
+    uniform float uHasMap;
+    uniform float uAlpha;
+    uniform float uExposure;
+    uniform float uModeGlobe;
+    uniform float uXray;
+    uniform float uAtmo;
+    uniform float uYearOffset;
+    uniform vec3 uSunDir;
+    uniform vec3 uCosmicTint;
+    varying vec3 vLocalDir;
+    varying vec3 vWorldDir;
+
+    void main() {
+      // Convert local (Xeq, Zeq, Yeq) into inverse-precessed J2000 for Milky Way lookup
+      vec3 d = normalize(vLocalDir);
+      if (abs(uYearOffset) >= 1.0) {
+        float x = d.x, y = d.z, z = d.y;
+        const float eps = 0.4090928;
+        float ce = cos(eps), se = sin(eps);
+        float yE = y * ce + z * se;
+        float zE = -y * se + z * ce;
+        float dLon = -(6.28318530718 / 25772.0) * uYearOffset;
+        float cl = cos(dLon), sl = sin(dLon);
+        float x2 = x * cl - yE * sl;
+        float y2 = x * sl + yE * cl;
+        float yOut = y2 * ce - zE * se;
+        float zOut = y2 * se + zE * ce;
+        d = normalize(vec3(x2, zOut, yOut));
+      }
+
+      // NASA SVS 4851 mapping: RA=0 at u=0.5, RA increases left
+      float ra = atan(d.z, d.x);
+      float u = fract(0.5 - ra / 6.28318530718);
+      float v = 0.5 + asin(clamp(d.y, -0.9995, 0.9995)) / 3.14159265359;
+
+      vec3 mwCol = vec3(0.015, 0.026, 0.058);
+      if (uHasMap > 0.5) {
+        vec3 tex = texture2D(uMilkyWayMap, vec2(u, v)).rgb;
+        mwCol = tex * uExposure * uCosmicTint;
+      }
+
+      vec3 wd = normalize(vWorldDir);
+      vec3 finalCol = mwCol;
+
+      if (uModeGlobe < 0.5) {
+        // Sky Dome horizon extinction & atmospheric twilight / daylight
+        float altSin = wd.y;
+        float sunAlt = uSunDir.y;
+        float daylight = smoothstep(-0.14, 0.18, sunAlt);
+        float twilight = smoothstep(-0.22, 0.02, sunAlt) * (1.0 - smoothstep(0.02, 0.25, sunAlt));
+
+        if (uAtmo > 0.5) {
+          float zenFactor = pow(max(0.0, altSin), 0.55);
+          vec3 nightZen = vec3(0.015, 0.026, 0.055);
+          vec3 dayZen = vec3(0.075, 0.21, 0.44);
+          vec3 dayHor = vec3(0.24, 0.44, 0.68);
+          vec3 twiHor = vec3(0.45, 0.22, 0.14);
+
+          vec3 daySky = mix(dayHor, dayZen, zenFactor);
+          float sunAlign = pow(max(0.0, dot(wd, normalize(uSunDir))), 5.0);
+          daySky += vec3(0.32, 0.18, 0.08) * twilight * (0.4 + 0.6 * sunAlign);
+          daySky = mix(daySky, twiHor, twilight * (1.0 - zenFactor) * 0.55);
+
+          finalCol = mix(mwCol, daySky + mwCol * 0.15, max(daylight * 0.92, twilight * 0.65));
+        }
+
+        if (altSin < 0.0) {
+          float below = smoothstep(0.0, -0.06, altSin);
+          vec3 groundCol = uXray > 0.5
+            ? mix(finalCol * 0.52, vec3(0.025, 0.085, 0.075), 0.32)
+            : mix(finalCol * 0.28, vec3(0.02, 0.032, 0.058), 0.85);
+          finalCol = mix(finalCol, groundCol, below);
+        } else if (altSin < 0.08) {
+          float haze = 1.0 - smoothstep(0.0, 0.08, altSin);
+          finalCol += vec3(0.05, 0.07, 0.12) * haze * (uXray > 0.5 ? 0.35 : 0.7);
+        }
+      }
+
+      gl_FragColor = vec4(finalCol, uAlpha);
+    }
+  `;
+
+  // 2. GPU Airy-Disk + Bloom + Diffraction Spikes Starfield Shader
+  const STAR_VERT = `
+    attribute float aMag;
+    attribute float aSeed;
+    attribute vec3 aColor;
+    attribute vec2 aPm;
+    uniform float uDpr;
+    uniform float uTime;
+    uniform float uSizeScale;
+    uniform float uYearOffset;
+    uniform float uGlobeMode;
+    uniform float uFadeDay;
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vBright;
+    varying float vSeed;
+
+    ${GLSL_PRECESS}
+
+    void main() {
+      vec3 baseEq = normalize(position);
+      float cosD = max(0.18, length(vec2(baseEq.x, baseEq.z)));
+      if (abs(uYearOffset) >= 1.0 && (abs(aPm.x) > 0.001 || abs(aPm.y) > 0.001)) {
+        float dRa = (aPm.x * uYearOffset) / (3600000.0 * cosD) * 0.0174532925;
+        float dDec = (aPm.y * uYearOffset) / 3600000.0 * 0.0174532925;
+        float ra = atan(baseEq.z, baseEq.x) + dRa;
+        float dec = clamp(asin(clamp(baseEq.y, -0.999, 0.999)) + dDec, -1.565, 1.565);
+        baseEq = vec3(cos(dec) * cos(ra), sin(dec), cos(dec) * sin(ra));
+      }
+      vec3 precessed = precessEq(baseEq, uYearOffset) * length(position);
+      vec4 mvPos = modelViewMatrix * vec4(precessed, 1.0);
+      gl_Position = projectionMatrix * mvPos;
+
+      float tw = 0.84 + 0.16 * sin(uTime * (1.7 + mod(aSeed * 3.1, 2.2)) + aSeed * 19.0);
+      float normBright = clamp((5.6 - aMag) / 6.8, 0.0, 1.0);
+      float px = (2.1 + pow(normBright, 1.55) * 16.5) * uSizeScale * uDpr * (0.94 + 0.08 * tw);
+      gl_PointSize = clamp(px, 1.8 * uDpr, 46.0 * uDpr);
+
+      float hemi = 1.0;
+      if (uGlobeMode > 0.5) {
+        vec4 worldPos = modelMatrix * vec4(precessed, 1.0);
+        vec3 toCam = normalize(cameraPosition);
+        float frontDot = dot(normalize(worldPos.xyz), toCam);
+        hemi = mix(0.24, 1.0, smoothstep(-0.22, 0.18, frontDot));
+      }
+
+      vColor = aColor;
+      vBright = normBright;
+      vSeed = aSeed;
+      vAlpha = clamp((0.36 + normBright * 0.64) * tw * hemi * uFadeDay, 0.03, 1.0);
+    }
+  `;
+
+  const STAR_FRAG = `
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vBright;
+    varying float vSeed;
+
+    void main() {
+      vec2 uv = gl_PointCoord - vec2(0.5);
+      float r2 = dot(uv, uv) * 4.0;
+      if (r2 > 1.0) discard;
+
+      float core = exp(-r2 * 26.0);
+      float bloom = exp(-r2 * 4.6) * (0.58 + 0.42 * vBright);
+      float spike = 0.0;
+      if (vBright > 0.56) {
+        float spX = exp(-abs(uv.x) * 34.0) * exp(-abs(uv.y) * 6.5);
+        float spY = exp(-abs(uv.y) * 34.0) * exp(-abs(uv.x) * 6.5);
+        spike = (spX + spY) * (vBright - 0.52) * 1.45;
+      }
+
+      vec3 col = vColor * (bloom + spike) + vec3(1.0) * (core * 1.15);
+      float a = clamp((core + bloom + spike) * vAlpha, 0.0, 1.0);
+      gl_FragColor = vec4(col, a);
+    }
+  `;
+
+  // 3. Fresnel Atmosphere Rim Shader (for 3D Sphere bezel & Earth/Exoplanet limb)
+  const FRESNEL_VERT = `
+    varying vec3 vNorm;
+    varying vec3 vView;
+    void main() {
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vNorm = normalize(normalMatrix * normal);
+      vView = normalize(-mvPos.xyz);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `;
+
+  const FRESNEL_FRAG = `
+    uniform vec3 uColor;
+    uniform float uPower;
+    uniform float uIntensity;
+    varying vec3 vNorm;
+    varying vec3 vView;
+    void main() {
+      float ndv = abs(dot(normalize(vNorm), normalize(vView)));
+      float fres = pow(clamp(1.0 - ndv, 0.0, 1.0), uPower) * uIntensity;
+      gl_FragColor = vec4(uColor * fres, fres);
+    }
+  `;
+
+  // 4. Illuminated Planet / LROC Moon Shader (sunlit day/night terminator)
+  const PLANET_VERT = `
+    varying vec2 vUv;
+    varying vec3 vWorldNorm;
+    void main() {
+      vUv = uv;
+      vWorldNorm = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+
+  const PLANET_FRAG = `
+    uniform sampler2D uMap;
+    uniform float uHasMap;
+    uniform vec3 uBaseColor;
+    uniform vec3 uSunDir;
+    uniform vec3 uRimColor;
+    uniform float uAmbient;
+    uniform float uEmissive;
+    varying vec2 vUv;
+    varying vec3 vWorldNorm;
+    void main() {
+      vec3 alb = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uBaseColor;
+      float ndl = dot(normalize(vWorldNorm), normalize(uSunDir));
+      float lit = mix(uAmbient, 1.08, smoothstep(-0.14, 0.42, ndl));
+      vec3 col = alb * mix(lit, 1.0, uEmissive) + uRimColor * 0.08 * max(0.0, lit);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  // 5. Animated GLSL Stellar Plasma Photosphere Shader (Sun & Bright Stars in Cockpit)
+  const STELLAR_VERT = `
+    varying vec3 vPos;
+    varying vec3 vNorm;
+    varying vec3 vView;
+    void main() {
+      vPos = normalize(position);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vNorm = normalize(normalMatrix * normal);
+      vView = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }
+  `;
+
+  const STELLAR_FRAG = `
+    uniform float uTime;
+    uniform vec3 uStarColor;
+    uniform sampler2D uMap;
+    uniform float uUseTex;
+    varying vec3 vPos;
+    varying vec3 vNorm;
+    varying vec3 vView;
+
+    float hash3(vec3 p) {
+      p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
+      p *= 17.0;
+      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float noise3(vec3 x) {
+      vec3 i = floor(x), f = fract(x);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x),
+            mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+        mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x),
+            mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y),
+        f.z
+      );
+    }
+    float fbm(vec3 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * noise3(p);
+        p = p * 2.05 + vec3(0.7, -0.4, 0.5);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      float n1 = fbm(vPos * 5.2 + vec3(uTime * 0.12, -uTime * 0.08, uTime * 0.05));
+      float n2 = fbm(vPos * 11.5 - vec3(uTime * 0.16, 0.0, uTime * 0.1));
+      float cells = smoothstep(0.28, 0.82, n1 * 0.65 + n2 * 0.45);
+      vec3 base = uStarColor;
+      if (uUseTex > 0.5) {
+        float u = fract(0.5 + atan(vPos.z, vPos.x) / 6.2831853 + uTime * 0.008);
+        float v = 0.5 + asin(clamp(vPos.y, -0.999, 0.999)) / 3.1415926;
+        vec3 tex = texture2D(uMap, vec2(u, v)).rgb;
+        base = mix(base, tex * 1.18, 0.65);
+      }
+      float ndv = clamp(dot(normalize(vNorm), normalize(vView)), 0.0, 1.0);
+      float limb = mix(0.45, 1.15, pow(ndv, 0.52));
+      vec3 coreCol = mix(base * 0.72, mix(base, vec3(1.0, 0.98, 0.92), 0.72), cells);
+      vec3 rimGlow = uStarColor * pow(1.0 - ndv, 2.5) * 0.95;
+      gl_FragColor = vec4(coreCol * limb + rimGlow, 1.0);
+    }
+  `;
+
+  // 6. Procedural GLSL Biosphere Exoplanet Shader (Habitable Worlds in Cockpit)
+  const EXO_FRAG = `
+    uniform float uTime;
+    uniform float uSeed;
+    uniform vec3 uOceanColor;
+    uniform vec3 uLandColor;
+    uniform vec3 uAtmoColor;
+    varying vec3 vPos;
+    varying vec3 vNorm;
+    varying vec3 vView;
+
+    float hash3(vec3 p) {
+      p = fract(p * 0.3183099 + vec3(0.13, 0.19, 0.29));
+      p *= 17.0;
+      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float noise3(vec3 x) {
+      vec3 i = floor(x), f = fract(x);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x),
+            mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+        mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x),
+            mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y),
+        f.z
+      );
+    }
+    float fbm(vec3 p) {
+      float v = 0.0, a = 0.52;
+      for (int i = 0; i < 4; i++) {
+        v += a * noise3(p);
+        p = p * 2.1 + vec3(1.3, 0.7, -0.9);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec3 p = normalize(vPos);
+      float spin = uTime * 0.08;
+      vec3 sp = vec3(p.x * cos(spin) - p.z * sin(spin), p.y, p.x * sin(spin) + p.z * cos(spin));
+      float cont = fbm(sp * 3.1 + vec3(uSeed * 1.7, uSeed * 0.9, uSeed * 2.3));
+      float landMask = smoothstep(0.49, 0.55, cont);
+      float clouds = smoothstep(0.54, 0.76, fbm(sp * 5.2 + vec3(uTime * 0.04, 0.0, uSeed * 4.1)));
+
+      vec3 nrm = normalize(vNorm);
+      vec3 vw = normalize(vView);
+      vec3 sunDir = normalize(vec3(0.62, 0.38, 0.68));
+      float ndl = dot(nrm, sunDir);
+      float dayLit = mix(0.14, 1.05, smoothstep(-0.18, 0.45, ndl));
+
+      vec3 surf = mix(uOceanColor * (0.72 + cont * 0.6), uLandColor * (0.75 + cont * 0.55), landMask);
+      // Specular ocean glint
+      vec3 halfV = normalize(sunDir + vw);
+      float spec = pow(max(0.0, dot(nrm, halfV)), 28.0) * (1.0 - landMask) * 0.45;
+      surf = mix(surf + vec3(spec), vec3(0.95, 0.98, 1.0), clouds * 0.78);
+
+      float fres = pow(clamp(1.0 - dot(nrm, vw), 0.0, 1.0), 3.0);
+      vec3 col = surf * dayLit + uAtmoColor * fres * (0.45 + 0.75 * max(0.0, ndl));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  // 7. 3D Cockpit Deep-Sky Particle Cloud Shader (M31 Spiral, M42 Nebula, M45 Cluster)
+  const CLOUD_VERT = `
+    attribute float aSize;
+    attribute vec3 aColor;
+    uniform float uDpr;
+    varying vec3 vColor;
+    void main() {
+      vColor = aColor;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float dist = max(0.35, -mv.z);
+      gl_PointSize = clamp((aSize * uDpr * 18.0) / dist, 1.5, 42.0 * uDpr);
+    }
+  `;
+
+  const CLOUD_FRAG = `
+    varying vec3 vColor;
+    void main() {
+      vec2 uv = gl_PointCoord - vec2(0.5);
+      float r2 = dot(uv, uv) * 4.0;
+      if (r2 > 1.0) discard;
+      float glow = exp(-r2 * 5.2);
+      gl_FragColor = vec4(vColor * glow, glow * 0.78);
+    }
+  `;
+
+  /* =================================================================
+     TEXTURE LOADER (SAME-ORIGIN, ZERO CORS ISSUES)
+     ================================================================= */
+  function loadTex(THREE, key, url, isMilkyWay) {
+    engine.totalTextures++;
+    const loader = new THREE.TextureLoader();
+    return loader.load(
+      url,
+      (tex) => {
+        if (isMilkyWay) {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.generateMipmaps = false;
+        } else {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+        }
+        tex.needsUpdate = true;
+        engine.textures[key] = tex;
+        engine.texturesLoaded++;
+        onTextureReady(key, tex);
+      },
+      undefined,
+      () => {
+        // Silent graceful fallback to procedural shader colors
+      }
+    );
+  }
+
+  function onTextureReady(key, tex) {
+    if (key === "milkyway") {
+      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms].forEach((u) => {
+        if (u) {
+          u.uMilkyWayMap.value = tex;
+          u.uHasMap.value = 1.0;
+        }
+      });
+    } else if (key === "earth") {
+      if (engine.globe.earthMat && engine.globe.earthMat.uniforms) {
+        engine.globe.earthMat.uniforms.uMap.value = tex;
+        engine.globe.earthMat.uniforms.uHasMap.value = 1.0;
+      }
+      if (engine.cockpit.origEarthMat && engine.cockpit.origEarthMat.uniforms) {
+        engine.cockpit.origEarthMat.uniforms.uMap.value = tex;
+        engine.cockpit.origEarthMat.uniforms.uHasMap.value = 1.0;
+      }
+    } else if (key === "earth_clouds") {
+      if (engine.globe.earthCloudMat) {
+        engine.globe.earthCloudMat.map = tex;
+        engine.globe.earthCloudMat.needsUpdate = true;
+      }
+      if (engine.cockpit.origCloudMat) {
+        engine.cockpit.origCloudMat.map = tex;
+        engine.cockpit.origCloudMat.needsUpdate = true;
+      }
+    } else if (key === "saturn_ring") {
+      if (engine.globe.saturnRingMat) {
+        engine.globe.saturnRingMat.map = tex;
+        engine.globe.saturnRingMat.opacity = 0.94;
+        engine.globe.saturnRingMat.needsUpdate = true;
+      }
+      if (engine.dome.saturnRingMat) {
+        engine.dome.saturnRingMat.map = tex;
+        engine.dome.saturnRingMat.opacity = 0.94;
+        engine.dome.saturnRingMat.needsUpdate = true;
+      }
+      if (engine.cockpit.saturnRingMat) {
+        engine.cockpit.saturnRingMat.map = tex;
+        engine.cockpit.saturnRingMat.opacity = 0.94;
+        engine.cockpit.saturnRingMat.needsUpdate = true;
+      }
+    } else {
+      // Planetary maps: sun, moon, mercury, venus, mars, jupiter, saturn
+      const cap = key.charAt(0).toUpperCase() + key.slice(1);
+      [engine.globe.planets[cap], engine.dome.planets[cap], engine.cockpit.planetMaterials[cap]].forEach((mat) => {
+        if (mat && mat.uniforms) {
+          mat.uniforms.uMap.value = tex;
+          if (mat.uniforms.uHasMap) mat.uniforms.uHasMap.value = 1.0;
+          if (mat.uniforms.uUseTex) mat.uniforms.uUseTex.value = 1.0;
+        }
+      });
+    }
+  }
+
+  /* =================================================================
+     STAR BUFFER BUILDER
+     ================================================================= */
+  function buildStarAttributes(masterStars, offlineStars, githubStars, randSeed) {
+    const seen = new Set();
+    const list = [];
+
+    const addStar = (ra, dec, mag, bv, pmRA, pmDec) => {
+      if (!Number.isFinite(ra) || !Number.isFinite(dec)) return;
+      const key = `${Math.round(((ra % 360) + 360) % 360 * 6)}_${Math.round(dec * 6)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push({
+        ra: ((ra % 360) + 360) % 360,
+        dec: Math.max(-89.9, Math.min(89.9, dec)),
+        mag: Number.isFinite(mag) ? mag : 4.2,
+        bv: Number.isFinite(bv) ? bv : 0.35,
+        pmRA: pmRA || 0,
+        pmDec: pmDec || 0,
+      });
+    };
+
+    if (Array.isArray(masterStars)) {
+      masterStars.forEach((s) => addStar(s.ra, s.dec, s.mag, s.bv, s.pmRA, s.pmDec));
+    }
+    if (Array.isArray(offlineStars)) {
+      offlineStars.forEach((s) => addStar(s.ra, s.dec, s.mag, s.bv, 0, 0));
+    }
+    if (Array.isArray(githubStars)) {
+      githubStars.forEach((s) => addStar(s.ra, s.dec, s.mag, s.bv != null ? s.bv : 0.25, 0, 0));
+    }
+
+    // Add 2,200 crisp galactic micro-stars for shimmering depth even offline
+    const rand = seededRand(randSeed || 90210);
+    for (let i = 0; i < 2200; i++) {
+      const ra = rand() * 360;
+      const dec = Math.asin(rand() * 2 - 1) * RAD;
+      const mag = 4.3 + rand() * 1.9;
+      const bv = -0.15 + rand() * 1.45;
+      addStar(ra, dec, mag, bv, 0, 0);
+    }
+
+    const n = list.length;
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    const mags = new Float32Array(n);
+    const seeds = new Float32Array(n);
+    const pms = new Float32Array(n * 2);
+
+    for (let i = 0; i < n; i++) {
+      const st = list[i];
+      const v = raDecToLocalVec(st.ra, st.dec);
+      positions[i * 3] = v[0];
+      positions[i * 3 + 1] = v[1];
+      positions[i * 3 + 2] = v[2];
+
+      const rgb = bvToRgbArray(st.bv);
+      colors[i * 3] = rgb[0];
+      colors[i * 3 + 1] = rgb[1];
+      colors[i * 3 + 2] = rgb[2];
+
+      mags[i] = st.mag;
+      seeds[i] = rand();
+      pms[i * 2] = st.pmRA;
+      pms[i * 2 + 1] = st.pmDec;
+    }
+
+    return { n, positions, colors, mags, seeds, pms };
+  }
+
+  function createPlanetMaterial(THREE, baseHex, rimHex, ambient, emissive) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: null },
+        uHasMap: { value: 0.0 },
+        uBaseColor: { value: new THREE.Color(baseHex) },
+        uSunDir: { value: new THREE.Vector3(0.6, 0.4, 0.7) },
+        uRimColor: { value: new THREE.Color(rimHex) },
+        uAmbient: { value: ambient },
+        uEmissive: { value: emissive || 0.0 },
+      },
+      vertexShader: PLANET_VERT,
+      fragmentShader: PLANET_FRAG,
+    });
+  }
+
+  function createPlanetRegistry(THREE, radiusBase, withSaturnRingMatTarget) {
+    const sphereGeo = new THREE.SphereGeometry(radiusBase, 32, 24);
+    const defs = {
+      Sun:     { base: "#FFD98E", rim: "#FFAA44", amb: 1.0, em: 1.0 },
+      Moon:    { base: "#E8E6DF", rim: "#D4D2CA", amb: 0.14, em: 0.0 },
+      Mercury: { base: "#B8C4D4", rim: "#96A2B4", amb: 0.25, em: 0.0 },
+      Venus:   { base: "#F7E7C4", rim: "#FFD99B", amb: 0.42, em: 0.0 },
+      Mars:    { base: "#E06A4E", rim: "#F08C6A", amb: 0.24, em: 0.0 },
+      Jupiter: { base: "#E6C79C", rim: "#F5DCBC", amb: 0.34, em: 0.0 },
+      Saturn:  { base: "#DFC896", rim: "#F0DFA8", amb: 0.36, em: 0.0 },
+    };
+    const mats = {};
+    const groups = {};
+    Object.keys(defs).forEach((k) => {
+      const d = defs[k];
+      const g = new THREE.Group();
+      const mat = createPlanetMaterial(THREE, d.base, d.rim, d.amb, d.em);
+      const mesh = new THREE.Mesh(sphereGeo, mat);
+      g.add(mesh);
+
+      if (k === "Saturn") {
+        const ringGeo = remapRingRadialUVs(new THREE.RingGeometry(radiusBase * 1.28, radiusBase * 2.35, 64, 1), radiusBase * 1.28, radiusBase * 2.35);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xf4e3b8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+        });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh.rotation.x = Math.PI * 0.5 - 26.7 * DEG;
+        ringMesh.rotation.y = 0.28;
+        g.add(ringMesh);
+        withSaturnRingMatTarget.saturnRingMat = ringMat;
+      }
+
+      if (k === "Sun") {
+        const coronaMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uColor: { value: new THREE.Color("#FFCC66") },
+            uPower: { value: 1.6 },
+            uIntensity: { value: 1.05 },
+          },
+          vertexShader: FRESNEL_VERT,
+          fragmentShader: FRESNEL_FRAG,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const corona = new THREE.Mesh(new THREE.SphereGeometry(radiusBase * 1.28, 24, 16), coronaMat);
+        g.add(corona);
+      }
+
+      mats[k] = mat;
+      groups[k] = g;
+    });
+    return { mats, groups };
+  }
+
+  /* =================================================================
+     INITIALIZE GLOBE (3D), DOME (2D) & COCKPIT SCENES
+     ================================================================= */
+  function initGlobeScene(THREE) {
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
+
+    // Outer parallax background starfield (radius 18)
+    const rand = seededRand(4411);
+    const bgN = 450;
+    const bgPos = new Float32Array(bgN * 3);
+    const bgCol = new Float32Array(bgN * 3);
+    const bgMag = new Float32Array(bgN);
+    const bgSeed = new Float32Array(bgN);
+    const bgPm = new Float32Array(bgN * 2);
+    for (let i = 0; i < bgN; i++) {
+      const th = rand() * Math.PI * 2;
+      const ph = Math.acos(rand() * 2 - 1);
+      const R = 14 + rand() * 8;
+      bgPos[i * 3] = R * Math.sin(ph) * Math.cos(th);
+      bgPos[i * 3 + 1] = R * Math.cos(ph);
+      bgPos[i * 3 + 2] = R * Math.sin(ph) * Math.sin(th);
+      bgCol[i * 3] = 0.85; bgCol[i * 3 + 1] = 0.90; bgCol[i * 3 + 2] = 1.0;
+      bgMag[i] = 2.8 + rand() * 2.5;
+      bgSeed[i] = rand();
+    }
+    const bgGeo = new THREE.BufferGeometry();
+    bgGeo.setAttribute("position", new THREE.BufferAttribute(bgPos, 3));
+    bgGeo.setAttribute("aColor", new THREE.BufferAttribute(bgCol, 3));
+    bgGeo.setAttribute("aMag", new THREE.BufferAttribute(bgMag, 1));
+    bgGeo.setAttribute("aSeed", new THREE.BufferAttribute(bgSeed, 1));
+    bgGeo.setAttribute("aPm", new THREE.BufferAttribute(bgPm, 2));
+    const bgMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uDpr: { value: 1 },
+        uTime: { value: 0 },
+        uSizeScale: { value: 0.72 },
+        uYearOffset: { value: 0 },
+        uGlobeMode: { value: 0 },
+        uFadeDay: { value: 0.65 },
+      },
+      vertexShader: STAR_VERT,
+      fragmentShader: STAR_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const bgStars = new THREE.Points(bgGeo, bgMat);
+    scene.add(bgStars);
+
+    // Outer Luxury Crystal Fresnel Rim
+    const rimGeo = new THREE.SphereGeometry(1.005, 64, 48);
+    const rimMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color("#9CC8FF") },
+        uPower: { value: 3.4 },
+        uIntensity: { value: 0.55 },
+      },
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: FRESNEL_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+    scene.add(rimMesh);
+
+    // Inner Equatorial Sky Group (matrixAutoUpdate = false)
+    const skyGroup = new THREE.Group();
+    skyGroup.matrixAutoUpdate = false;
+    scene.add(skyGroup);
+
+    const skyUniforms = {
+      uMilkyWayMap: { value: null },
+      uHasMap: { value: 0 },
+      uAlpha: { value: 0.72 },
+      uExposure: { value: 1.05 },
+      uModeGlobe: { value: 1.0 },
+      uXray: { value: 0 },
+      uAtmo: { value: 0 },
+      uYearOffset: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+      uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+    };
+    const milkyMat = new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      vertexShader: SKY_VERT,
+      fragmentShader: SKY_FRAG,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+    });
+    const milkyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 48), milkyMat);
+    skyGroup.add(milkyMesh);
+
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uDpr: { value: 1 },
+        uTime: { value: 0 },
+        uSizeScale: { value: 0.85 },
+        uYearOffset: { value: 0 },
+        uGlobeMode: { value: 1.0 },
+        uFadeDay: { value: 1.0 },
+      },
+      vertexShader: STAR_VERT,
+      fragmentShader: STAR_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const starPoints = new THREE.Points(new THREE.BufferGeometry(), starMat);
+    starPoints.scale.setScalar(0.968);
+    skyGroup.add(starPoints);
+
+    // 3D Textured Earth Core inside center of Celestial Sphere (radius 0.165)
+    const earthGroup = new THREE.Group();
+    const earthMat = createPlanetMaterial(THREE, "#2B74B8", "#6EB9FF", 0.36, 0.0);
+    const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(0.165, 36, 24), earthMat);
+    earthGroup.add(earthMesh);
+
+    const earthCloudMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const earthClouds = new THREE.Mesh(new THREE.SphereGeometry(0.169, 32, 20), earthCloudMat);
+    earthGroup.add(earthClouds);
+
+    const earthAtmoMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color("#68B6FF") },
+        uPower: { value: 2.8 },
+        uIntensity: { value: 0.92 },
+      },
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: FRESNEL_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.180, 32, 20), earthAtmoMat));
+    scene.add(earthGroup);
+
+    // Planets placed directly in horizontal world coords (det=+1) on radius 0.945
+    const globeObj = {
+      scene, cam, bgStars, bgMat, rimMesh, skyGroup, skyUniforms, milkyMesh, starPoints, starMat,
+      earthGroup, earthMesh, earthClouds, earthMat, earthCloudMat, planets: {}, planetGroups: {}, saturnRingMat: null,
+    };
+    const pReg = createPlanetRegistry(THREE, 1.0, globeObj);
+    globeObj.planets = pReg.mats;
+    globeObj.planetGroups = pReg.groups;
+    Object.keys(pReg.groups).forEach((k) => {
+      pReg.groups[k].visible = false;
+      scene.add(pReg.groups[k]);
+    });
+
+    engine.globe = globeObj;
+  }
+
+  function initDomeScene(THREE) {
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(64, 1, 0.5, 2500);
+    cam.position.set(0, 0, 0);
+
+    const skyGroup = new THREE.Group();
+    skyGroup.matrixAutoUpdate = false;
+    scene.add(skyGroup);
+
+    const skyUniforms = {
+      uMilkyWayMap: { value: null },
+      uHasMap: { value: 0 },
+      uAlpha: { value: 1.0 },
+      uExposure: { value: 1.15 },
+      uModeGlobe: { value: 0.0 },
+      uXray: { value: 0 },
+      uAtmo: { value: 0 },
+      uYearOffset: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+      uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+    };
+    const milkyMat = new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      vertexShader: SKY_VERT,
+      fragmentShader: SKY_FRAG,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+    });
+    const milkyMesh = new THREE.Mesh(new THREE.SphereGeometry(1000, 72, 48), milkyMat);
+    skyGroup.add(milkyMesh);
+
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uDpr: { value: 1 },
+        uTime: { value: 0 },
+        uSizeScale: { value: 1.18 },
+        uYearOffset: { value: 0 },
+        uGlobeMode: { value: 0.0 },
+        uFadeDay: { value: 1.0 },
+      },
+      vertexShader: STAR_VERT,
+      fragmentShader: STAR_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const starPoints = new THREE.Points(new THREE.BufferGeometry(), starMat);
+    starPoints.scale.setScalar(900);
+    skyGroup.add(starPoints);
+
+    const domeObj = {
+      scene, cam, skyGroup, skyUniforms, milkyMesh, starPoints, starMat,
+      planets: {}, planetGroups: {}, saturnRingMat: null,
+    };
+    const pReg = createPlanetRegistry(THREE, 1.0, domeObj);
+    domeObj.planets = pReg.mats;
+    domeObj.planetGroups = pReg.groups;
+    Object.keys(pReg.groups).forEach((k) => {
+      pReg.groups[k].visible = false;
+      scene.add(pReg.groups[k]);
+    });
+
+    engine.dome = domeObj;
+  }
+
+  function initCockpitScene(THREE) {
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(60, 1, 0.05, 3000);
+    cam.position.set(0, 0, 0);
+    cam.rotation.order = "YXZ";
+
+    const skyUniforms = {
+      uMilkyWayMap: { value: null },
+      uHasMap: { value: 0 },
+      uAlpha: { value: 0.96 },
+      uExposure: { value: 0.62 },
+      uModeGlobe: { value: 1.0 },
+      uXray: { value: 0 },
+      uAtmo: { value: 0 },
+      uYearOffset: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(0.5, 0.6, 0.4) },
+      uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+    };
+    const skyBox = new THREE.Mesh(
+      new THREE.SphereGeometry(1200, 64, 48),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        vertexShader: SKY_VERT,
+        fragmentShader: SKY_FRAG,
+        side: THREE.BackSide,
+        depthWrite: false,
+      })
+    );
+    scene.add(skyBox);
+
+    // 2,400 spherical deep stars in 3D space around ship
+    const rand = seededRand(7703);
+    const dsN = 2400;
+    const dsPos = new Float32Array(dsN * 3);
+    const dsCol = new Float32Array(dsN * 3);
+    const dsMag = new Float32Array(dsN);
+    const dsSeed = new Float32Array(dsN);
+    const dsPm = new Float32Array(dsN * 2);
+    for (let i = 0; i < dsN; i++) {
+      const th = rand() * Math.PI * 2;
+      const ph = Math.acos(rand() * 2 - 1);
+      const R = 700 + rand() * 350;
+      dsPos[i * 3] = R * Math.sin(ph) * Math.cos(th);
+      dsPos[i * 3 + 1] = R * Math.cos(ph);
+      dsPos[i * 3 + 2] = R * Math.sin(ph) * Math.sin(th);
+      const rgb = bvToRgbArray(-0.2 + rand() * 1.5);
+      dsCol[i * 3] = rgb[0]; dsCol[i * 3 + 1] = rgb[1]; dsCol[i * 3 + 2] = rgb[2];
+      dsMag[i] = 0.6 + rand() * 4.4;
+      dsSeed[i] = rand();
+    }
+    const dsGeo = new THREE.BufferGeometry();
+    dsGeo.setAttribute("position", new THREE.BufferAttribute(dsPos, 3));
+    dsGeo.setAttribute("aColor", new THREE.BufferAttribute(dsCol, 3));
+    dsGeo.setAttribute("aMag", new THREE.BufferAttribute(dsMag, 1));
+    dsGeo.setAttribute("aSeed", new THREE.BufferAttribute(dsSeed, 1));
+    dsGeo.setAttribute("aPm", new THREE.BufferAttribute(dsPm, 2));
+    const deepStarMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uDpr: { value: 1 },
+        uTime: { value: 0 },
+        uSizeScale: { value: 1.05 },
+        uYearOffset: { value: 0 },
+        uGlobeMode: { value: 0 },
+        uFadeDay: { value: 1.0 },
+      },
+      vertexShader: STAR_VERT,
+      fragmentShader: STAR_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    scene.add(new THREE.Points(dsGeo, deepStarMat));
+
+    // 260 3D Warp Streaks (LineSegments rushing along +Z)
+    const warpN = 260;
+    const warpMeta = [];
+    const warpPos = new Float32Array(warpN * 6);
+    const warpCol = new Float32Array(warpN * 6);
+    for (let i = 0; i < warpN; i++) {
+      const ang = rand() * Math.PI * 2;
+      const rad = 0.8 + rand() * 9.5;
+      const x = Math.cos(ang) * rad;
+      const y = Math.sin(ang) * rad;
+      const z = -22 + rand() * 38;
+      warpMeta.push({ x, y, z });
+      const rgb = bvToRgbArray(-0.2 + rand() * 1.4);
+      warpCol[i * 6] = rgb[0]; warpCol[i * 6 + 1] = rgb[1]; warpCol[i * 6 + 2] = rgb[2];
+      warpCol[i * 6 + 3] = rgb[0] * 0.2; warpCol[i * 6 + 4] = rgb[1] * 0.25; warpCol[i * 6 + 5] = rgb[2] * 0.35;
+    }
+    const warpGeo = new THREE.BufferGeometry();
+    warpGeo.setAttribute("position", new THREE.BufferAttribute(warpPos, 3));
+    warpGeo.setAttribute("color", new THREE.BufferAttribute(warpCol, 3));
+    const warpLines = new THREE.LineSegments(
+      warpGeo,
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+    );
+    scene.add(warpLines);
+
+    // Receding Origin Earth behind canopy (+Z axis)
+    const origGroup = new THREE.Group();
+    const origEarthMat = createPlanetMaterial(THREE, "#2B74B8", "#6EB9FF", 0.34, 0.0);
+    origGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 36, 24), origEarthMat));
+    const origCloudMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.36,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const origClouds = new THREE.Mesh(new THREE.SphereGeometry(1.022, 32, 20), origCloudMat);
+    origGroup.add(origClouds);
+    origGroup.add(new THREE.Mesh(
+      new THREE.SphereGeometry(1.07, 32, 20),
+      new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color("#68B6FF") }, uPower: { value: 2.6 }, uIntensity: { value: 0.95 } },
+        vertexShader: FRESNEL_VERT,
+        fragmentShader: FRESNEL_FRAG,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    ));
+    scene.add(origGroup);
+
+    // Destination Hero Holder (-Z axis ahead)
+    const heroGroup = new THREE.Group();
+    scene.add(heroGroup);
+
+    const cockpitObj = {
+      scene, cam, skyBox, skyUniforms, deepStarMat,
+      warpLines, warpPos, warpMeta,
+      origGroup, origEarthMat, origClouds, origCloudMat,
+      heroGroup,
+      planetMaterials: {},
+      planetMeshes: {},
+      saturnRingMat: null,
+      stellarMat: null,
+      stellarGroup: null,
+      exoMat: null,
+      exoMesh: null,
+      cloudMat: null,
+      cloudPoints: null,
+      cloudGeo: null,
+    };
+
+    // Planet meshes inside heroGroup
+    const pReg = createPlanetRegistry(THREE, 1.0, cockpitObj);
+    cockpitObj.planetMaterials = pReg.mats;
+    cockpitObj.planetMeshes = pReg.groups;
+    Object.keys(pReg.groups).forEach((k) => {
+      if (k === "Sun") return; // Sun uses animated plasma shader below
+      pReg.groups[k].visible = false;
+      heroGroup.add(pReg.groups[k]);
+    });
+
+    // Animated GLSL Stellar Plasma Photosphere (for Sun + Stars + Custom Destinations)
+    const stellarGroup = new THREE.Group();
+    const stellarMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uStarColor: { value: new THREE.Color("#FFCC66") },
+        uMap: { value: null },
+        uUseTex: { value: 0.0 },
+      },
+      vertexShader: STELLAR_VERT,
+      fragmentShader: STELLAR_FRAG,
+    });
+    cockpitObj.planetMaterials.Sun = stellarMat; // receive sun.webp texture when loaded
+    stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 32), stellarMat));
+    const starCoronaMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color("#FFCC66") },
+        uPower: { value: 1.9 },
+        uIntensity: { value: 1.35 },
+      },
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: FRESNEL_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.38, 32, 24), starCoronaMat));
+    stellarGroup.visible = false;
+    heroGroup.add(stellarGroup);
+    cockpitObj.stellarGroup = stellarGroup;
+    cockpitObj.stellarMat = stellarMat;
+    cockpitObj.starCoronaMat = starCoronaMat;
+
+    // Procedural GLSL Biosphere Exoplanet
+    const exoMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uSeed: { value: 1.0 },
+        uOceanColor: { value: new THREE.Color("#0F4E88") },
+        uLandColor: { value: new THREE.Color("#3D8B68") },
+        uAtmoColor: { value: new THREE.Color("#4AC29A") },
+      },
+      vertexShader: STELLAR_VERT,
+      fragmentShader: EXO_FRAG,
+    });
+    const exoMesh = new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 32), exoMat);
+    exoMesh.visible = false;
+    heroGroup.add(exoMesh);
+    cockpitObj.exoMat = exoMat;
+    cockpitObj.exoMesh = exoMesh;
+
+    // Volumetric GPU Particle Galaxy / Nebula Cloud
+    const cloudMat = new THREE.ShaderMaterial({
+      uniforms: { uDpr: { value: 1 } },
+      vertexShader: CLOUD_VERT,
+      fragmentShader: CLOUD_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const cloudGeo = new THREE.BufferGeometry();
+    const cloudPoints = new THREE.Points(cloudGeo, cloudMat);
+    cloudPoints.visible = false;
+    heroGroup.add(cloudPoints);
+    cockpitObj.cloudMat = cloudMat;
+    cockpitObj.cloudPoints = cloudPoints;
+    cockpitObj.cloudGeo = cloudGeo;
+
+    engine.cockpit = cockpitObj;
+  }
+
+  function populateGalaxyOrNebulaCloud(THREE, objType, objId, baseColorHex) {
+    const ck = engine.cockpit;
+    const key = `${objType}:${objId}`;
+    if (engine.galaxyKey === key && ck.cloudGeo.getAttribute("position")) return;
+    engine.galaxyKey = key;
+
+    const count = 4200;
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const sz = new Float32Array(count);
+    const rand = seededRand(hashStr(key));
+    const tint = new THREE.Color(baseColorHex || (objType === "nebula" ? "#E06A8E" : "#8BB8FF"));
+
+    for (let i = 0; i < count; i++) {
+      let x = 0, y = 0, z = 0;
+      let r = 1, g = 1, b = 1;
+      let size = 1.0;
+
+      if (objType === "galaxy") {
+        // 2-arm barred logarithmic spiral galaxy tilted cleanly toward viewer
+        const inCore = i < count * 0.24;
+        if (inCore) {
+          const rad = Math.pow(rand(), 1.8) * 0.42;
+          const th = rand() * Math.PI * 2;
+          const ph = Math.acos(rand() * 2 - 1);
+          x = rad * Math.sin(ph) * Math.cos(th);
+          y = rad * Math.cos(ph) * 0.45;
+          z = rad * Math.sin(ph) * Math.sin(th);
+          r = 1.0; g = 0.91; b = 0.68;
+          size = 0.9 + rand() * 1.1;
+        } else {
+          const arm = i % 2;
+          const rad = 0.18 + Math.pow(rand(), 0.72) * 1.55;
+          const ang = rad * 3.1 + arm * Math.PI + (rand() - 0.5) * (0.45 + rad * 0.25);
+          x = Math.cos(ang) * rad;
+          z = Math.sin(ang) * rad;
+          y = (rand() - 0.5) * 0.14 * Math.exp(-rad * 0.6);
+          const mixCore = Math.max(0, 1 - rad / 1.1);
+          r = 0.58 + 0.42 * mixCore;
+          g = 0.76 + 0.18 * mixCore;
+          b = 1.0;
+          size = 0.5 + rand() * 0.95;
+        }
+      } else if (objType === "nebula") {
+        // Ionized nebula knots & glowing pillars
+        const lobe = i % 4;
+        const ox = (lobe - 1.5) * 0.32;
+        const oy = ((lobe % 2) - 0.5) * 0.35;
+        const rad = Math.pow(rand(), 0.65) * 0.95;
+        const th = rand() * Math.PI * 2;
+        const ph = Math.acos(rand() * 2 - 1);
+        x = ox + rad * Math.sin(ph) * Math.cos(th);
+        y = oy + rad * Math.cos(ph) * 0.82;
+        z = rad * Math.sin(ph) * Math.sin(th) * 0.72;
+        if (rand() < 0.55) {
+          r = 0.94; g = 0.42; b = 0.58; // H-alpha rose
+        } else {
+          r = 0.35; g = 0.85; b = 0.82; // OIII teal
+        }
+        r = r * 0.7 + tint.r * 0.3;
+        g = g * 0.7 + tint.g * 0.3;
+        b = b * 0.7 + tint.b * 0.3;
+        size = 0.7 + rand() * 1.5;
+      } else {
+        // Open / Globular cluster: sparkling diamond stars
+        const rad = Math.pow(rand(), 1.35) * 1.25;
+        const th = rand() * Math.PI * 2;
+        const ph = Math.acos(rand() * 2 - 1);
+        x = rad * Math.sin(ph) * Math.cos(th);
+        y = rad * Math.cos(ph);
+        z = rad * Math.sin(ph) * Math.sin(th);
+        const bvCol = bvToRgbArray(-0.2 + rand() * 1.3);
+        r = bvCol[0]; g = bvCol[1]; b = bvCol[2];
+        size = 0.55 + rand() * 1.25;
+      }
+
+      pos[i * 3] = x;
+      pos[i * 3 + 1] = y;
+      pos[i * 3 + 2] = z;
+      col[i * 3] = r;
+      col[i * 3 + 1] = g;
+      col[i * 3 + 2] = b;
+      sz[i] = size;
+    }
+
+    ck.cloudGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    ck.cloudGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    ck.cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
+    ck.cloudPoints.rotation.set(objType === "galaxy" ? 0.55 : 0.18, 0.25, -0.45);
+  }
+
+  function updateHeroTarget(THREE, targetObj, typeColorHex, timeSec) {
+    const ck = engine.cockpit;
+    Object.keys(ck.planetMeshes).forEach((k) => { ck.planetMeshes[k].visible = false; });
+    ck.stellarGroup.visible = false;
+    ck.exoMesh.visible = false;
+    ck.cloudPoints.visible = false;
+
+    if (!targetObj) {
+      ck.stellarGroup.visible = true;
+      return;
+    }
+
+    const tType = targetObj.type;
+    if (tType === "planet" && targetObj.id === "Sun") {
+      ck.stellarGroup.visible = true;
+      ck.stellarMat.uniforms.uTime.value = timeSec;
+      ck.stellarMat.uniforms.uStarColor.value.set("#FFCE6B");
+      ck.stellarMat.uniforms.uUseTex.value = engine.textures.sun ? 1.0 : 0.0;
+      ck.starCoronaMat.uniforms.uColor.value.set("#FFA83A");
+    } else if (tType === "planet" && ck.planetMeshes[targetObj.id]) {
+      const m = ck.planetMeshes[targetObj.id];
+      m.visible = true;
+      m.rotation.y = timeSec * 0.14;
+      const mat = ck.planetMaterials[targetObj.id];
+      if (mat && mat.uniforms && mat.uniforms.uSunDir) {
+        mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
+      }
+    } else if (tType === "exoplanet") {
+      ck.exoMesh.visible = true;
+      ck.exoMat.uniforms.uTime.value = timeSec;
+      ck.exoMat.uniforms.uSeed.value = (hashStr(targetObj.id) % 1000) * 0.017;
+      const c = new THREE.Color(targetObj.color || "#4AC29A");
+      ck.exoMat.uniforms.uAtmoColor.value.copy(c);
+      ck.exoMat.uniforms.uOceanColor.value.set("#114B86");
+      ck.exoMat.uniforms.uLandColor.value.set("#3C8D64").lerp(c, 0.25);
+    } else if (tType === "galaxy" || tType === "nebula" || tType === "cluster") {
+      populateGalaxyOrNebulaCloud(THREE, tType, targetObj.id, targetObj.color || typeColorHex);
+      ck.cloudPoints.visible = true;
+      ck.cloudPoints.rotation.y = timeSec * (tType === "galaxy" ? 0.055 : 0.025);
+    } else {
+      ck.stellarGroup.visible = true;
+      ck.stellarMat.uniforms.uTime.value = timeSec;
+      const sc = typeColorHex || targetObj.color || "#9CC8FF";
+      ck.stellarMat.uniforms.uStarColor.value.set(sc);
+      ck.stellarMat.uniforms.uUseTex.value = 0.0;
+      ck.starCoronaMat.uniforms.uColor.value.set(sc);
+    }
+  }
+
+  /* =================================================================
+     PUBLIC ENGINE METHODS
+     ================================================================= */
+  engine.init = function (canvasEl) {
+    if (!canvasEl || !global.THREE) return false;
+    try {
+      const THREE = global.THREE;
+      engine.canvas = canvasEl;
+      engine.contextLost = false;
+      canvasEl.style.visibility = "visible";
+
+      if (!canvasEl.__skyGlListenersBound) {
+        canvasEl.__skyGlListenersBound = true;
+        canvasEl.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          engine.contextLost = true;
+          engine.ready = false;
+          canvasEl.style.visibility = "hidden";
+        }, false);
+        canvasEl.addEventListener("webglcontextrestored", () => {
+          if (engine.init(canvasEl)) {
+            if (engine.cachedStarArgs) engine.setStarCatalog(...engine.cachedStarArgs);
+            if (engine.cw > 1 && engine.ch > 1) engine.resize(engine.cw, engine.ch, engine.dpr);
+          }
+        }, false);
+      }
+
+      if (engine.renderer) {
+        try { engine.renderer.dispose(); } catch (_) {}
+      }
+      engine.texturesLoaded = 0;
+      engine.totalTextures = 0;
+      engine.textures = {};
+
+      engine.renderer = new THREE.WebGLRenderer({
+        canvas: canvasEl,
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: "high-performance",
+      });
+      engine.renderer.setClearColor(0x04070e, 1);
+
+      initGlobeScene(THREE);
+      initDomeScene(THREE);
+      initCockpitScene(THREE);
+
+      // Load NASA 4K Milky Way + Public Domain / CC BY 4.0 Solar System Maps
+      loadTex(THREE, "milkyway", "./assets/nasa_milkyway_4k.webp", true);
+      loadTex(THREE, "earth", "./assets/planets/earth.webp", false);
+      loadTex(THREE, "earth_clouds", "./assets/planets/earth_clouds.webp", false);
+      loadTex(THREE, "moon", "./assets/planets/moon.webp", false);
+      loadTex(THREE, "mars", "./assets/planets/mars.webp", false);
+      loadTex(THREE, "jupiter", "./assets/planets/jupiter.webp", false);
+      loadTex(THREE, "saturn", "./assets/planets/saturn.webp", false);
+      loadTex(THREE, "saturn_ring", "./assets/planets/saturn_ring.png", false);
+      loadTex(THREE, "venus", "./assets/planets/venus.webp", false);
+      loadTex(THREE, "mercury", "./assets/planets/mercury.webp", false);
+      loadTex(THREE, "sun", "./assets/planets/sun.webp", false);
+
+      engine.ready = true;
+      return true;
+    } catch (e) {
+      engine.ready = false;
+      return false;
+    }
+  };
+
+  engine.resize = function (cw, ch, dpr) {
+    if (!engine.ready || !engine.renderer) return;
+    engine.cw = Math.max(1, cw);
+    engine.ch = Math.max(1, ch);
+    engine.dpr = Math.max(1, Math.min(2, dpr || 1));
+    engine.renderer.setPixelRatio(engine.dpr);
+    engine.renderer.setSize(engine.cw, engine.ch, false);
+  };
+
+  engine.setStarCatalog = function (masterStars, offlineStars, githubStars) {
+    engine.cachedStarArgs = [masterStars, offlineStars, githubStars];
+    if (!engine.isReady() || !global.THREE) return;
+    const THREE = global.THREE;
+    const data = buildStarAttributes(masterStars, offlineStars, githubStars, 2026);
+    engine.starCount = data.n;
+
+    [engine.globe.starPoints, engine.dome.starPoints].forEach((pts) => {
+      if (!pts) return;
+      const oldGeo = pts.geometry;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(data.colors, 3));
+      geo.setAttribute("aMag", new THREE.BufferAttribute(data.mags, 1));
+      geo.setAttribute("aSeed", new THREE.BufferAttribute(data.seeds, 1));
+      geo.setAttribute("aPm", new THREE.BufferAttribute(data.pms, 2));
+      pts.geometry = geo;
+      if (oldGeo && oldGeo !== geo) oldGeo.dispose();
+    });
+  };
+
+  engine.isReady = function () {
+    if (!engine.ready || engine.contextLost || !engine.renderer) return false;
+    try {
+      const gl = engine.renderer.getContext();
+      if (!gl || gl.isContextLost()) {
+        engine.contextLost = true;
+        engine.ready = false;
+        if (engine.canvas) engine.canvas.style.visibility = "hidden";
+        return false;
+      }
+    } catch (_) {
+      return false;
+    }
+    return true;
+  };
+
+  engine.render = function (p) {
+    if (!engine.isReady() || !global.THREE || !p) return;
+    engine.lastParams = p;
+    const THREE = global.THREE;
+    const cw = Math.max(1, p.cw || engine.cw);
+    const ch = Math.max(1, p.ch || engine.ch);
+    const dpr = Math.max(1, Math.min(2, engine.dpr || 1));
+    const timeSec = (p.ts || 0) * 0.001;
+    const mode = p.skyMode || "globe3d";
+    engine.lastMode = mode;
+
+    // Transparent canvas clear when rear AR camera is active
+    engine.renderer.setClearColor(0x04070e, p.cameraOn ? 0.0 : 1.0);
+
+    const latR = (p.latDeg || 0) * DEG;
+    const lstR = (p.lstDeg || 0) * DEG;
+    const cosLat = Math.cos(latR), sinLat = Math.sin(latR);
+    const cosL = Math.cos(lstR), sinL = Math.sin(lstR);
+    const yrOff = p.yearOffset || 0;
+    const cosmicTint = p.cosmicTint || [1.0, 1.0, 1.0];
+
+    // Solar direction in horizontal coords
+    const sunObj = p.bodies && p.bodies.Sun ? p.bodies.Sun : { az: 180, alt: -30 };
+
+    if (mode === "globe3d") {
+      const g = engine.globe;
+      const R_vis = Math.min(cw, ch) * (p.isFullscreen ? 0.42 : 0.405) * (p.globeZoom || 1);
+      g.cam.aspect = cw / ch;
+      g.cam.fov = 2 * Math.atan(ch / (2 * R_vis * Math.sqrt(GLOBE_CAM_DIST * GLOBE_CAM_DIST - 1))) * RAD;
+      g.cam.updateProjectionMatrix();
+
+      const az0 = (p.viewAz || 0) * DEG;
+      const alt0 = Math.max(-89.5, Math.min(89.5, p.viewAlt || 0)) * DEG;
+      g.cam.position.set(
+        GLOBE_CAM_DIST * Math.cos(alt0) * Math.sin(az0),
+        GLOBE_CAM_DIST * Math.sin(alt0),
+        GLOBE_CAM_DIST * Math.cos(alt0) * Math.cos(az0)
+      );
+      g.cam.lookAt(0, 0, 0);
+
+      // Basis (East, Up, +North) matching project3DSphere
+      g.skyGroup.matrix.set(
+        -sinL,          0,       cosL,          0,
+        cosLat * cosL,  sinLat,  cosLat * sinL, 0,
+        -sinLat * cosL, cosLat, -sinLat * sinL, 0,
+        0,              0,       0,             1
+      );
+
+      const sVec = altAzToHorizVec(sunObj.az, sunObj.alt, +1);
+      g.milkyMesh.visible = !p.cameraOn;
+      g.rimMesh.visible = true;
+      g.skyUniforms.uAtmo.value = p.atmosphereOn ? 1.0 : 0.0;
+      g.skyUniforms.uXray.value = p.xrayMode ? 1.0 : 0.0;
+      g.skyUniforms.uYearOffset.value = yrOff;
+      g.skyUniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
+      g.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
+      g.skyUniforms.uExposure.value = p.atmosphereOn && sunObj.alt > -6 ? 0.52 : 1.02;
+
+      g.starMat.uniforms.uDpr.value = dpr;
+      g.starMat.uniforms.uTime.value = timeSec;
+      g.starMat.uniforms.uYearOffset.value = yrOff;
+      g.starMat.uniforms.uSizeScale.value = 0.78 * Math.sqrt(p.globeZoom || 1);
+      g.bgMat.uniforms.uDpr.value = dpr;
+      g.bgMat.uniforms.uTime.value = timeSec;
+      g.bgStars && (g.bgStars.visible = !p.cameraOn);
+
+      // Rotate Earth core subtly
+      g.earthMesh.rotation.y = (p.lstDeg || 0) * DEG + timeSec * 0.03;
+      g.earthClouds.rotation.y = g.earthMesh.rotation.y + timeSec * 0.015;
+      g.earthMat.uniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
+
+      // Position Solar System planets on radius 0.945 (visible front/above)
+      const camFwd = g.cam.position.clone().normalize();
+      const spherePxUnit = R_vis * Math.sqrt(GLOBE_CAM_DIST * GLOBE_CAM_DIST - 1) / GLOBE_CAM_DIST;
+      const globePxScales = { Sun: 9, Moon: 8.5, Mercury: 4.5, Venus: 6.2, Mars: 5.5, Jupiter: 7.2, Saturn: 6.8 };
+      Object.keys(g.planetGroups).forEach((k) => {
+        const grp = g.planetGroups[k];
+        const b = p.bodies && p.bodies[k];
+        if (!b) { grp.visible = false; return; }
+        const below = !p.xrayMode && b.alt < 0;
+        const isLocked = p.lockedId === k;
+        if (below && !isLocked) { grp.visible = false; return; }
+
+        const pos = altAzToHorizVec(b.az, b.alt, +1);
+        const vec = new THREE.Vector3(pos[0], pos[1], pos[2]).multiplyScalar(0.945);
+        const frontDot = vec.clone().normalize().dot(camFwd);
+        if (frontDot < -0.1 && !isLocked) { grp.visible = false; return; }
+
+        grp.visible = true;
+        grp.position.copy(vec);
+        const cz = frontDot * 0.945;
+        const persp = GLOBE_CAM_DIST / Math.max(0.5, GLOBE_CAM_DIST - cz);
+        const baseR = globePxScales[k] || 5.5;
+        const pxR = baseR * (isLocked ? 1.52 : 1.06) * Math.max(0.85, Math.sqrt(p.globeZoom || 1));
+        const worldR = Math.max(0.014, pxR / Math.max(40, spherePxUnit * persp));
+        grp.scale.setScalar(worldR);
+
+        if (k === "Saturn") {
+          grp.lookAt(g.cam.position);
+          grp.rotateY(timeSec * 0.12);
+        } else {
+          grp.rotation.y = timeSec * 0.15;
+        }
+        const mat = g.planets[k];
+        if (mat && mat.uniforms && mat.uniforms.uSunDir) {
+          mat.uniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
+        }
+      });
+
+      engine.renderer.render(g.scene, g.cam);
+      return;
+    }
+
+    if (mode === "dome2d") {
+      const d = engine.dome;
+      const fov = Math.max(20, Math.min(92, p.fov || 64));
+      const vFov = 2 * Math.atan((ch / Math.min(cw, ch)) * Math.tan(fov * 0.5 * DEG)) * RAD;
+      d.cam.aspect = cw / ch;
+      d.cam.fov = vFov;
+      d.cam.updateProjectionMatrix();
+
+      const lookVec = altAzToHorizVec(p.viewAz || 0, Math.max(-89.5, Math.min(89.5, p.viewAlt || 0)), -1);
+      d.cam.position.set(0, 0, 0);
+      d.cam.lookAt(lookVec[0] * 100, lookVec[1] * 100, lookVec[2] * 100);
+
+      // Horizontal basis (East, Up, -North) -> det = +1
+      d.skyGroup.matrix.set(
+        -sinL,         0,       cosL,         0,
+        cosLat * cosL, sinLat,  cosLat * sinL,0,
+        sinLat * cosL, -cosLat, sinLat * sinL,0,
+        0,             0,       0,            1
+      );
+
+      const sVec = altAzToHorizVec(sunObj.az, sunObj.alt, -1);
+      const dayFade = p.atmosphereOn && sunObj.alt > -6
+        ? Math.max(0.08, 1.0 - Math.min(1, (sunObj.alt + 6) / 18) * 0.92)
+        : 1.0;
+
+      d.milkyMesh.visible = !p.cameraOn;
+      d.skyUniforms.uAtmo.value = p.atmosphereOn ? 1.0 : 0.0;
+      d.skyUniforms.uXray.value = p.xrayMode ? 1.0 : 0.0;
+      d.skyUniforms.uYearOffset.value = yrOff;
+      d.skyUniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
+      d.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
+
+      d.starMat.uniforms.uDpr.value = dpr;
+      d.starMat.uniforms.uTime.value = timeSec;
+      d.starMat.uniforms.uYearOffset.value = yrOff;
+      d.starMat.uniforms.uFadeDay.value = dayFade;
+      d.starMat.uniforms.uSizeScale.value = 1.12 * Math.sqrt(64 / fov);
+
+      const domeR = 620;
+      const domePxFactor = (2 * domeR * Math.tan(fov * 0.5 * DEG)) / Math.min(cw, ch);
+      const domePxScales = { Sun: 9, Moon: 8.5, Mercury: 4.5, Venus: 6.2, Mars: 5.5, Jupiter: 7.2, Saturn: 6.8 };
+      Object.keys(d.planetGroups).forEach((k) => {
+        const grp = d.planetGroups[k];
+        const b = p.bodies && p.bodies[k];
+        if (!b) { grp.visible = false; return; }
+        const below = !p.xrayMode && b.alt < 0;
+        const isLocked = p.lockedId === k;
+        if (below && !isLocked) { grp.visible = false; return; }
+
+        const pos = altAzToHorizVec(b.az, b.alt, -1);
+        grp.visible = true;
+        grp.position.set(pos[0] * domeR, pos[1] * domeR, pos[2] * domeR);
+        const baseR = domePxScales[k] || 5.5;
+        const pxR = Math.max(4.5, baseR * (64 / fov)) * (isLocked ? 1.38 : 1.0);
+        grp.scale.setScalar(pxR * domePxFactor * 0.5);
+        grp.lookAt(0, 0, 0);
+        if (k === "Saturn") grp.rotateY(timeSec * 0.08);
+        const mat = d.planets[k];
+        if (mat && mat.uniforms && mat.uniforms.uSunDir) {
+          mat.uniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
+        }
+      });
+
+      engine.renderer.render(d.scene, d.cam);
+      return;
+    }
+
+    if (mode === "cockpit3d") {
+      const ck = engine.cockpit;
+      const focalPx = Math.min(cw, ch) * 0.72;
+      ck.cam.aspect = cw / ch;
+      ck.cam.fov = 2 * Math.atan(ch / (2 * focalPx)) * RAD;
+      ck.cam.setViewOffset(cw, ch, 0, Math.round(ch * 0.05), cw, ch);
+      ck.cam.updateProjectionMatrix();
+
+      ck.cam.position.set(0, 0, 0);
+      ck.cam.rotation.order = "YXZ";
+      ck.cam.rotation.set(
+        -(p.ckPitchDeg || 0) * DEG,
+        (p.ckYawDeg || 0) * DEG,
+        (p.ckRollDeg || 0) * DEG
+      );
+
+      ck.skyUniforms.uTime && (ck.skyUniforms.uTime.value = timeSec);
+      ck.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
+      ck.deepStarMat.uniforms.uDpr.value = dpr;
+      ck.deepStarMat.uniforms.uTime.value = timeSec;
+      ck.cloudMat.uniforms.uDpr.value = dpr;
+
+      // Orient background Milky Way toward destination RA/Dec
+      const tObj = p.ckTargetObj;
+      if (tObj) {
+        ck.skyBox.rotation.set(-(tObj.dec || 0) * DEG, -(tObj.ra || 0) * DEG, 0.35);
+      }
+
+      // Advance 3D warp lines
+      const dt = Math.min(0.05, Math.max(0.004, p.dt || 0.016));
+      const speed = p.ckFlying ? (11.5 * (p.ckSpeedMult || 1)) : 0.45;
+      const streakLen = p.ckFlying ? Math.min(4.8, 0.45 * (p.ckSpeedMult || 1)) : 0.14;
+      for (let i = 0; i < ck.warpMeta.length; i++) {
+        const m = ck.warpMeta[i];
+        m.z += dt * speed;
+        if (m.z > 16) m.z -= 38;
+        ck.warpPos[i * 6]     = m.x;
+        ck.warpPos[i * 6 + 1] = m.y;
+        ck.warpPos[i * 6 + 2] = m.z;
+        ck.warpPos[i * 6 + 3] = m.x;
+        ck.warpPos[i * 6 + 4] = m.y;
+        ck.warpPos[i * 6 + 5] = m.z - streakLen;
+      }
+      ck.warpLines.geometry.attributes.position.needsUpdate = true;
+
+      // Receding Origin Earth behind ship (+Z)
+      const prog = Math.max(0, Math.min(1, p.ckProgress || 0));
+      ck.origGroup.position.set(0, 0, 3.6 + prog * 18.0);
+      ck.origGroup.scale.setScalar(Math.max(0.28, 1.0 - prog * 0.65));
+      ck.origGroup.rotation.y = timeSec * 0.16;
+      ck.origClouds.rotation.y = timeSec * 0.06;
+
+      // Destination Hero Object ahead (-Z) matching projectCockpitVec framing
+      const tgtPx = 9 + Math.pow(prog, 2.1) * Math.min(cw, ch) * 0.22;
+      const distAhead = 22.0;
+      const heroR = (tgtPx * 0.65 * distAhead) / Math.max(120, focalPx);
+      ck.heroGroup.position.set(0, 0, -distAhead);
+      ck.heroGroup.scale.setScalar(heroR);
+      updateHeroTarget(THREE, tObj, p.ckTargetColor, timeSec);
+
+      engine.renderer.render(ck.scene, ck.cam);
+    }
+  };
+
+  engine.getCanvas = function () {
+    return engine.canvas;
+  };
+
+  engine.captureSnapshot = function () {
+    if (!engine.isReady() || !engine.canvas || engine.canvas.width < 2 || engine.canvas.height < 2) return null;
+    try {
+      if (engine.lastParams) engine.render(engine.lastParams);
+      if (!engine.snapshotCanvas) engine.snapshotCanvas = document.createElement("canvas");
+      if (engine.snapshotCanvas.width !== engine.canvas.width || engine.snapshotCanvas.height !== engine.canvas.height) {
+        engine.snapshotCanvas.width = engine.canvas.width;
+        engine.snapshotCanvas.height = engine.canvas.height;
+      }
+      const sctx = engine.snapshotCanvas.getContext("2d");
+      if (sctx) {
+        sctx.clearRect(0, 0, engine.snapshotCanvas.width, engine.snapshotCanvas.height);
+        sctx.drawImage(engine.canvas, 0, 0);
+        return engine.snapshotCanvas;
+      }
+    } catch (_) {}
+    return null;
+  };
+
+  engine.getCompositeSource = function (isSkyVisible) {
+    if (isSkyVisible && engine.isReady()) {
+      try {
+        if (engine.lastParams) engine.render(engine.lastParams);
+      } catch (_) {}
+      return engine.canvas;
+    }
+    if (engine.snapshotCanvas && engine.snapshotCanvas.width > 0 && engine.snapshotCanvas.height > 0) {
+      return engine.snapshotCanvas;
+    }
+    return engine.isReady() ? engine.canvas : null;
+  };
+
+  engine.getStats = function () {
+    return {
+      ready: engine.isReady(),
+      mode: engine.lastMode,
+      starCount: engine.starCount,
+      texturesLoaded: engine.texturesLoaded,
+      totalTextures: engine.totalTextures,
+    };
+  };
+
+  global.SkyWebGLEngine = engine;
+})(window);

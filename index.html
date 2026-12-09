@@ -295,7 +295,7 @@
               <canvas id="compass-canvas" class="w-full h-full block"></canvas>
             </div>
 
-            <!-- Top-Left Coordinates, 4-Mode Switcher & Fullscreen Floating Search -->
+            <!-- Top-Left Coordinates, 3-Mode Switcher & Fullscreen Floating Search -->
             <div class="absolute top-10 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-92px)]">
               <div class="px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory w-fit max-w-full truncate">
                 <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +26°</span> • <span id="hud-fov" class="text-gold">ZOOM 1.0×</span>
@@ -308,7 +308,6 @@
                   <button id="btn-mode-3d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition">Tinh Cầu</button>
                   <button id="btn-mode-2d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition">Vòm Trời</button>
                   <button id="btn-mode-cockpit" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition">🚀 Lái</button>
-                  <button id="btn-mode-parallax" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition">🧊 Góc 3D</button>
                 </div>
                 <button id="btn-fs-search" type="button" title="Search Celestial Objects"
                   class="hidden px-2.5 py-1 rounded-xl glass-hud border border-[rgba(223,188,114,0.45)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center gap-1">
@@ -401,41 +400,59 @@
             </div>
 
             <!-- 3-Tier Deep Time Machine Drawer -->
-            <div id="time-machine-bar" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/94 backdrop-blur-md border border-[rgba(244,240,232,0.18)] shadow-2xl z-20 space-y-2.5">
+            <div id="time-machine-bar" class="hidden absolute bottom-14 left-2.5 right-2.5 p-2.5 rounded-2xl bg-obsidian/94 backdrop-blur-md border border-[rgba(244,240,232,0.18)] shadow-2xl z-20 space-y-2">
               <div class="flex items-center justify-between gap-1.5 text-[11px] font-mono">
-                <span id="tm-display-time" class="text-gold font-semibold truncate">--:--</span>
+                <button id="tm-display-time" type="button" title="Nhấn để nhập thời gian tùy thích"
+                  class="text-gold font-semibold truncate cursor-pointer underline decoration-dotted decoration-gold/50 hover:text-ivory text-left">--:--</button>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button id="tm-tier-realtime" type="button" class="px-1.5 py-0.5 rounded bg-gold text-obsidian font-bold text-[10px]">24 Giờ</button>
+                  <button id="tm-tier-realtime" type="button" class="px-1.5 py-0.5 rounded bg-gold text-obsidian font-bold text-[10px]">Ngày &amp; Giờ</button>
                   <button id="tm-tier-millennia" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-muted text-[10px]">Thiên niên kỷ</button>
                   <button id="tm-tier-cosmic" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-muted text-[10px]">Kỷ nguyên</button>
                   <button id="tm-btn-close" type="button" class="px-1.5 py-0.5 rounded bg-surface text-muted text-[10px]">✕</button>
                 </div>
               </div>
 
-              <!-- Tier 1: Real-time ±12h -->
-              <div id="tm-panel-realtime" class="space-y-2">
+              <!-- Tier 1: Real-time ±12h & Custom Calendar Date/Time -->
+              <div id="tm-panel-realtime" class="space-y-1.5">
                 <div class="flex items-center gap-1.5">
                   <button id="tm-btn-live" type="button" class="px-2 py-0.5 rounded bg-jade/20 border border-jade/50 text-jade text-[10px] font-mono">LIVE</button>
                   <button id="tm-btn-tonight" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono">21:00 Tối nay</button>
                   <button id="tm-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[10px] font-mono">▶ 600x</button>
                 </div>
+                <div class="flex items-center gap-1.5">
+                  <input id="tm-custom-datetime" type="datetime-local" style="color-scheme: dark;"
+                    class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] focus:border-gold outline-none text-[11px] font-mono text-ivory" />
+                  <button id="tm-btn-apply-dt" type="button"
+                    class="shrink-0 px-2.5 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px] hover:brightness-110 transition">Đi tới</button>
+                </div>
                 <input id="tm-slider" type="range" min="-720" max="720" step="10" value="0" class="w-full sky-range" />
               </div>
 
-              <!-- Tier 2: Millennia (-10,000 to +100,000 years) -->
-              <div id="tm-panel-millennia" class="hidden space-y-2">
+              <!-- Tier 2: Millennia (-10,000 to +100,000+ years & Custom Year Input) -->
+              <div id="tm-panel-millennia" class="hidden space-y-1.5">
                 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   <button type="button" data-year="-4000" class="tm-year-btn shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono hover:border-gold">-4.000 năm (2000 TCN)</button>
                   <button type="button" data-year="0" class="tm-year-btn shrink-0 px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[10px] font-mono">Hiện tại</button>
                   <button type="button" data-year="12000" class="tm-year-btn shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono hover:border-gold">+12.000 năm (Vega)</button>
                   <button type="button" data-year="50000" class="tm-year-btn shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono hover:border-gold">+50.000 năm</button>
                 </div>
+                <div class="flex items-center gap-1.5">
+                  <select id="tm-year-input-mode"
+                    class="shrink-0 px-1.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-[10px] font-mono text-ivory outline-none focus:border-gold">
+                    <option value="calendar">Năm lịch</option>
+                    <option value="offset">± Số năm</option>
+                  </select>
+                  <input id="tm-year-input" type="number" step="1" placeholder="VD: -2000, 1054, 3026..."
+                    class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] focus:border-gold outline-none text-[11px] font-mono text-ivory" />
+                  <button id="tm-btn-apply-year" type="button"
+                    class="shrink-0 px-2.5 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px] hover:brightness-110 transition">Đi tới</button>
+                </div>
                 <input id="tm-year-slider" type="range" min="-10000" max="100000" step="200" value="0" class="w-full sky-range" />
-                <p id="tm-millennia-note" class="text-[10px] text-muted leading-snug">Mô phỏng Tuế sai trục Trái Đất (chu kỳ 25.772 năm) và chuyển động riêng thực tế của các ngôi sao.</p>
+                <p id="tm-millennia-note" class="text-[10px] text-muted leading-tight">Mô phỏng Tuế sai trục Trái Đất (chu kỳ 25.772 năm) và chuyển động riêng thực tế của các ngôi sao.</p>
               </div>
 
-              <!-- Tier 3: Cosmic Epochs (-4Gyr to +4Gyr) -->
-              <div id="tm-panel-cosmic" class="hidden space-y-2">
+              <!-- Tier 3: Cosmic Epochs (-4Gyr to +4Gyr & Custom Epoch Input) -->
+              <div id="tm-panel-cosmic" class="hidden space-y-1.5">
                 <div class="grid grid-cols-5 gap-1">
                   <button type="button" data-epoch="-4Gyr" class="tm-epoch-btn py-1 px-1 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono text-center hover:border-gold">-4 Tỷ Năm</button>
                   <button type="button" data-epoch="-100Myr" class="tm-epoch-btn py-1 px-1 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono text-center hover:border-gold">-100 Tr</button>
@@ -443,7 +460,18 @@
                   <button type="button" data-epoch="+100Myr" class="tm-epoch-btn py-1 px-1 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono text-center hover:border-gold">+100 Tr</button>
                   <button type="button" data-epoch="+4Gyr" class="tm-epoch-btn py-1 px-1 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono text-center hover:border-gold">+4 Tỷ Năm</button>
                 </div>
-                <p id="tm-cosmic-note" class="text-[10px] text-ivory/85 leading-snug bg-surface/80 p-2 rounded-lg border border-[rgba(244,240,232,0.1)]">Kỷ nguyên hiện tại: Bầu trời sao hiện đại với Đai Lạp Hộ, Sirius và Thiên hà Tiên Nữ cách 2,54 triệu năm ánh sáng.</p>
+                <div class="flex items-center gap-1.5">
+                  <input id="tm-cosmic-input" type="number" step="any" placeholder="VD: -2.5, +0.5, +5..."
+                    class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] focus:border-gold outline-none text-[11px] font-mono text-ivory" />
+                  <select id="tm-cosmic-unit"
+                    class="shrink-0 px-1.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-[10px] font-mono text-ivory outline-none focus:border-gold">
+                    <option value="Gyr">Tỷ năm</option>
+                    <option value="Myr">Triệu năm</option>
+                  </select>
+                  <button id="tm-btn-apply-cosmic" type="button"
+                    class="shrink-0 px-2.5 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px] hover:brightness-110 transition">Đi tới</button>
+                </div>
+                <p id="tm-cosmic-note" class="text-[10px] text-ivory/85 leading-tight bg-surface/80 p-1.5 rounded-lg border border-[rgba(244,240,232,0.1)]">Kỷ nguyên hiện tại: Bầu trời sao hiện đại với Đai Lạp Hộ, Sirius và Thiên hà Tiên Nữ cách 2,54 triệu năm ánh sáng.</p>
               </div>
             </div>
 
@@ -546,25 +574,6 @@
                   <button type="button" data-ck-target="Sirius" class="ck-dest-btn px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono">Sirius</button>
                   <button type="button" data-ck-target="M31" class="ck-dest-btn px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[10px] font-mono">M31</button>
                 </div>
-              </div>
-            </div>
-
-            <!-- Mode 4: True 3D Parallax Angle Switcher -->
-            <div id="parallax-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 p-2.5 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5">
-              <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
-                <span id="px-verdict" class="text-gold font-semibold truncate">Góc nhìn Trái Đất (0°): Thẳng hàng biểu kiến</span>
-                <span id="px-angle-val" class="text-jade font-bold shrink-0">0°</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="px-angle-slider" type="range" min="0" max="90" step="1" value="0" class="flex-1 sky-range" />
-                <button id="px-btn-animate" type="button" class="px-2 py-0.5 rounded bg-gold text-obsidian font-mono font-bold text-[10px] shrink-0">▶ Xoay 90°</button>
-                <button id="px-btn-reset" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] shrink-0">0°</button>
-              </div>
-              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                <button type="button" data-px-preset="orion_belt" class="px-preset-btn shrink-0 px-2.5 py-0.5 rounded-full bg-gold text-obsidian font-bold text-[10px]">✨ Đai Lạp Hộ (3 sao)</button>
-                <button type="button" data-px-preset="big_dipper" class="px-preset-btn shrink-0 px-2.5 py-0.5 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px]">🥄 Gầu Bắc Đẩu</button>
-                <button type="button" data-px-preset="cassiopeia" class="px-preset-btn shrink-0 px-2.5 py-0.5 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px]">👑 Thiên Hậu (W)</button>
-                <button type="button" data-px-preset="crux" class="px-preset-btn shrink-0 px-2.5 py-0.5 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px]">✝ Nam Thập Tự</button>
               </div>
             </div>
           </div>
@@ -682,9 +691,6 @@
                   🚀 Bay Buồng Lái
                 </button>
               </div>
-              <button id="det-btn-parallax" type="button" class="hidden w-full py-2 rounded-xl bg-obsidian border border-jade/50 text-jade font-mono text-xs hover:bg-jade/15 transition">
-                🧊 Xem 3D Ngoài Trái Đất (Phá ảo ảnh)
-              </button>
             </div>
           </div>
 
@@ -1117,11 +1123,15 @@
           mode3d: "Tinh Cầu",
           mode2d: "Vòm Trời",
           modeCockpit: "🚀 Lái",
-          modeParallax: "🧊 Góc 3D",
           fsFull: "Full",
           fsExit: "Thu nhỏ",
           tmTonight: "21:00 Tối nay",
-          tmTierRt: "24 Giờ", tmTierMil: "Thiên niên kỷ", tmTierCos: "Kỷ nguyên",
+          tmTierRt: "Ngày & Giờ", tmTierMil: "Thiên niên kỷ", tmTierCos: "Kỷ nguyên",
+          tmApply: "Đi tới",
+          tmYearModeCal: "Năm lịch", tmYearModeOff: "± Số năm",
+          tmUnitMyr: "Triệu năm", tmUnitGyr: "Tỷ năm",
+          tmAppliedToast: "Đã chuyển tới mốc thời gian tùy chọn!",
+          tmInvalidInput: "Vui lòng nhập mốc thời gian hợp lệ!",
           chipSaturn: "🪐 Sao Thổ", chipMoon: "🌙 Mặt Trăng", chipFocus: "⭐ Sao Chiếu Mệnh",
           chipMeteors: "☄ Sao băng",
           satsOn: "🛰 Vệ tinh: ON", satsOff: "🛰 Vệ tinh: OFF",
@@ -1138,9 +1148,8 @@
           detLookback: "Look-back Time:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
           detSats: "🛰 Vệ tinh & Sao đồng hành", detBest: "🔭 Săn sao đẹp nhất (Theo GPS)",
-          detLock: "◎ Khóa & Phóng tới", detFly: "🚀 Bay Buồng Lái", detParallax: "🧊 Xem 3D Ngoài Trái Đất (Phá ảo ảnh)",
+          detLock: "◎ Khóa & Phóng tới", detFly: "🚀 Bay Buồng Lái",
           meteorTitle: "☄ Radar Mưa Sao Băng Real-Time", meteorBurst: "✨ Phóng thử",
-          pxReset: "0°", pxAnimPlay: "▶ Xoay 90°", pxAnimPause: "⏸ Dừng",
           contactTitle: "✉ LIÊN HỆ & ĐÓNG GÓP",
           contactDesc: "Đề xuất tính năng mới, báo lỗi thiên văn hoặc đóng góp mã nguồn mở trực tiếp cho SKYWARD:",
           contactRepo: "★ GitHub Repo", contactIssues: "💬 Góp ý / Issues", contactCopy: "📋 Sao chép liên kết dự án",
@@ -1183,7 +1192,7 @@
           pfGoVia: "✦ Xem Vía Hôm Nay",
           pfGoTuvi: "☯ Mở Lá Số Tử Vi",
           pfInfoTitle: "✦ DỮ LIỆU THIÊN VĂN & TỬ VI",
-          pfInfo1: "• Tinh cầu 3D & Vòm trời offline: 25 Deep Sky Objects (Andromeda M31, Orion M42, Pleiades M45...), 24 Chòm sao, 35+ Sao sáng & preset 3D, vệ tinh, sao băng.",
+          pfInfo1: "• Tinh cầu 3D & Vòm trời offline: 25 Deep Sky Objects (Andromeda M31, Orion M42, Pleiades M45...), 24 Chòm sao, 35+ Sao sáng, vệ tinh, sao băng.",
           pfInfo2Html: "• Tự động tải bổ sung 4.900+ sao Hipparcos từ <span class=\"font-mono text-ivory\">ofrohn/d3-celestial</span> khi có mạng.",
           pfInfo3: "• Lịch Âm Việt Nam (UTC+7) & An sao Tử Vi Đẩu Số 12 cung (lưu cục bộ trên trình duyệt của bạn).",
           pfIncomplete: "Vui lòng nhập đầy đủ họ tên, ngày sinh, giờ sinh và giới tính!",
@@ -1211,11 +1220,15 @@
           mode3d: "3D Sphere",
           mode2d: "Sky Dome",
           modeCockpit: "🚀 Cockpit",
-          modeParallax: "🧊 3D View",
           fsFull: "Full",
           fsExit: "Exit",
           tmTonight: "21:00 Tonight",
-          tmTierRt: "24 Hours", tmTierMil: "Millennia", tmTierCos: "Cosmic Epoch",
+          tmTierRt: "Date & Time", tmTierMil: "Millennia", tmTierCos: "Epoch",
+          tmApply: "Go",
+          tmYearModeCal: "Year (AD/-BCE)", tmYearModeOff: "± Offset yrs",
+          tmUnitMyr: "Million yrs", tmUnitGyr: "Billion yrs",
+          tmAppliedToast: "Jumped to custom time!",
+          tmInvalidInput: "Please enter a valid time!",
           chipSaturn: "🪐 Saturn", chipMoon: "🌙 Moon", chipFocus: "⭐ Focus Planet",
           chipMeteors: "☄ Meteors",
           satsOn: "🛰 Satellites: ON", satsOff: "🛰 Satellites: OFF",
@@ -1232,9 +1245,8 @@
           detLookback: "Look-back Time:", detTravel: "Travel Time:", detDiscovery: "Discovered:",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
           detSats: "🛰 Moons & Companion Stars", detBest: "🔭 Best Viewing (GPS)",
-          detLock: "◎ Lock & Slew", detFly: "🚀 Fly in Cockpit", detParallax: "🧊 Off-Earth 3D Depth View",
+          detLock: "◎ Lock & Slew", detFly: "🚀 Fly in Cockpit",
           meteorTitle: "☄ Real-Time Meteor Shower Radar", meteorBurst: "✨ Burst",
-          pxReset: "0°", pxAnimPlay: "▶ Sweep 90°", pxAnimPause: "⏸ Pause",
           contactTitle: "✉ CONTACT & FEEDBACK",
           contactDesc: "Suggest features, report astronomy bugs, or contribute directly to SKYWARD open source:",
           contactRepo: "★ GitHub Repo", contactIssues: "💬 Feedback / Issues", contactCopy: "📋 Copy Project Link",
@@ -1277,7 +1289,7 @@
           pfGoVia: "✦ View Daily Vibe",
           pfGoTuvi: "☯ Open Destiny Chart",
           pfInfoTitle: "✦ ASTRONOMY & TỬ VI ENGINE",
-          pfInfo1: "• Offline 3D Sphere & Sky Dome: 25 Deep Sky Objects, 24 Constellations, 35+ Bright & 3D preset stars, satellites, and meteor radar.",
+          pfInfo1: "• Offline 3D Sphere & Sky Dome: 25 Deep Sky Objects, 24 Constellations, 35+ Bright stars, satellites, and meteor radar.",
           pfInfo2Html: "• Auto-loads 4,900+ Hipparcos stars from <span class=\"font-mono text-ivory\">ofrohn/d3-celestial</span> when online.",
           pfInfo3: "• Vietnamese Lunar Calendar (UTC+7) & 12-Palace Tử Vi Chart (stored locally in your browser).",
           pfIncomplete: "Please fill in your name, birth date, birth hour, and gender!",
@@ -1736,60 +1748,6 @@
         { distLy: 163000, vi: "Đám mây Magellan Lớn (163.000 ly)", en: "Large Magellanic Cloud (163,000 ly)", color: "#B9D4FF", size: 2.0 },
       ];
 
-      const PARALLAX_PRESETS = {
-        orion_belt: {
-          vi: "3 Sao Đai Lạp Hộ (Orion's Belt)", en: "Orion's Belt (3 Stars)",
-          noteVi: "Lệch sâu tới ~800 năm ánh sáng — Alnilam nằm xa gần gấp đôi Mintaka!",
-          noteEn: "~800 ly depth gap — Alnilam is nearly 2× farther than Mintaka!",
-          stars: [
-            { id: "Mintaka", vi: "Mintaka", en: "Mintaka", ra: 83.002, dec: -0.299, distLy: 1200, mag: 2.23, bv: -0.22 },
-            { id: "Alnilam", vi: "Alnilam", en: "Alnilam", ra: 84.053, dec: -1.202, distLy: 2000, mag: 1.69, bv: -0.19 },
-            { id: "Alnitak", vi: "Alnitak", en: "Alnitak", ra: 85.19, dec: -1.943, distLy: 1260, mag: 1.77, bv: -0.21 },
-          ],
-          links: [[0, 1], [1, 2]],
-        },
-        big_dipper: {
-          vi: "Gầu Bắc Đẩu (Big Dipper)", en: "Big Dipper (Ursa Major)",
-          noteVi: "Dubhe (123 ly) & Alkaid (104 ly) nằm xa hơn phần thân gầu (~80 ly).",
-          noteEn: "Dubhe (123 ly) & Alkaid (104 ly) sit much farther than the inner bowl (~80 ly).",
-          stars: [
-            { id: "Dubhe", vi: "Dubhe", en: "Dubhe", ra: 165.932, dec: 61.751, distLy: 123, mag: 1.79, bv: 1.07 },
-            { id: "Merak", vi: "Merak", en: "Merak", ra: 165.46, dec: 56.382, distLy: 79.7, mag: 2.37, bv: -0.02 },
-            { id: "Phecda", vi: "Phecda", en: "Phecda", ra: 178.458, dec: 53.695, distLy: 83.2, mag: 2.44, bv: 0.0 },
-            { id: "Megrez", vi: "Megrez", en: "Megrez", ra: 183.857, dec: 57.033, distLy: 80.5, mag: 3.31, bv: 0.08 },
-            { id: "Alioth", vi: "Alioth", en: "Alioth", ra: 193.507, dec: 55.96, distLy: 82.6, mag: 1.77, bv: -0.02 },
-            { id: "Mizar", vi: "Mizar", en: "Mizar", ra: 200.981, dec: 54.925, distLy: 82.9, mag: 2.04, bv: 0.06 },
-            { id: "Alkaid", vi: "Alkaid", en: "Alkaid", ra: 206.885, dec: 49.313, distLy: 104, mag: 1.86, bv: -0.19 },
-          ],
-          links: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]],
-        },
-        cassiopeia: {
-          vi: "Chòm Thiên Hậu (W)", en: "Cassiopeia (W)",
-          noteVi: "5 sao tạo chữ W nhưng Gamma Cas cách 550 ly — gấp 10 lần Caph (54.7 ly)!",
-          noteEn: "Forms a flat 'W' from Earth, yet Gamma Cas is 550 ly vs Caph at 54.7 ly!",
-          stars: [
-            { id: "Caph", vi: "Caph (β Cas)", en: "Caph", ra: 2.295, dec: 59.15, distLy: 54.7, mag: 2.28, bv: 0.34 },
-            { id: "Schedar", vi: "Schedar (α Cas)", en: "Schedar", ra: 10.127, dec: 56.537, distLy: 228, mag: 2.24, bv: 1.17 },
-            { id: "GammaCas", vi: "Gamma Cas", en: "Gamma Cas", ra: 14.177, dec: 60.717, distLy: 550, mag: 2.15, bv: -0.15 },
-            { id: "Ruchbah", vi: "Ruchbah (δ Cas)", en: "Ruchbah", ra: 21.454, dec: 60.235, distLy: 99.4, mag: 2.66, bv: 0.13 },
-            { id: "Segin", vi: "Segin (ε Cas)", en: "Segin", ra: 28.599, dec: 63.67, distLy: 410, mag: 3.35, bv: -0.15 },
-          ],
-          links: [[0, 1], [1, 2], [2, 3], [3, 4]],
-        },
-        crux: {
-          vi: "Nam Thập Tự (Crux)", en: "Southern Cross (Crux)",
-          noteVi: "Từ Gacrux (88.6 ly) tới Delta Crucis (345 ly) chênh lệch tới 256 ly!",
-          noteEn: "Spans 256 ly in depth from Gacrux (88.6 ly) to Delta Crucis (345 ly)!",
-          stars: [
-            { id: "Gacrux", vi: "Gacrux", en: "Gacrux", ra: 187.792, dec: -57.113, distLy: 88.6, mag: 1.64, bv: 1.59 },
-            { id: "Acrux", vi: "Acrux", en: "Acrux", ra: 186.65, dec: -63.099, distLy: 321, mag: 0.76, bv: -0.24 },
-            { id: "Mimosa", vi: "Mimosa", en: "Mimosa", ra: 191.93, dec: -59.689, distLy: 280, mag: 1.25, bv: -0.23 },
-            { id: "Imai", vi: "Imai (δ Cru)", en: "Delta Cru", ra: 183.786, dec: -58.749, distLy: 345, mag: 2.79, bv: -0.23 },
-          ],
-          links: [[0, 1], [2, 3]],
-        },
-      };
-
       const MASTER_CONSTELLATIONS = [
         { id: "And", vi: "Chòm sao Tiên Nữ (Andromeda)", en: "Andromeda", ra: 12.0, dec: 38.0, lines: [[[2.1,29.1],[9.8,30.9],[17.4,35.6],[31.0,42.3]], [[17.4,35.6],[14.2,38.5],[10.7,41.3]]] },
         { id: "Ori", vi: "Chòm sao Lạp Hộ (Orion)", en: "Orion", ra: 84.0, dec: 0.0, lines: [[[88.8,7.4],[81.3,6.3],[83.0,-0.3],[84.1,-1.2],[85.2,-1.9],[88.8,7.4]], [[83.0,-0.3],[78.6,-8.2],[86.9,-9.7],[85.2,-1.9]]] },
@@ -1874,10 +1832,12 @@
         showLabels: true,
         atmosphereOn: false,
         timeOffsetMin: 0,
+        customBaseMs: null,
         timelapseOn: false,
         timeTier: "realtime",
         yearOffset: 0,
         cosmicEpoch: "now",
+        cosmicEpochYears: 0,
         meteors: [],
         meteorForecast: null,
         lastMeteorCalc: 0,
@@ -1888,14 +1848,6 @@
           speedMult: 1,
           yawOff: 0,
           pitchOff: 0,
-        },
-        parallax: {
-          preset: "orion_belt",
-          angleDeg: 0,
-          elevDeg: 10,
-          zoom: 1.0,
-          animating: false,
-          animDir: 1,
         },
         lastFrameTime: 0,
         lockedTarget: null,
@@ -2132,29 +2084,34 @@
       }
 
       function getStarEpochVisualState(obj) {
-        const ep = state.cosmicEpoch;
-        if (!ep || ep === "now") return { mode: "normal", scale: 1 };
+        const epYr = state.cosmicEpochYears || 0;
+        if (!epYr) return { mode: "normal", scale: 1 };
         const ap = getAstroProfile(obj);
         if (!ap) return { mode: "normal", scale: 1 };
-        if (ep === "-4Gyr" || ep === "-100Myr") {
-          if (ap.past4Gyr === "unborn" && (ep === "-4Gyr" || obj.id === "Betelgeuse" || obj.id === "Alnilam" || obj.id === "Alnitak" || obj.id === "Mintaka" || obj.id === "Rigel" || obj.id === "M42")) {
+        if (epYr <= -50e6) {
+          const isOrionYoung = ["Betelgeuse", "Alnilam", "Alnitak", "Mintaka", "Rigel", "M42"].includes(obj.id);
+          if ((isOrionYoung && epYr <= -50e6) || (ap.past4Gyr === "unborn" && epYr <= -300e6)) {
             return { mode: "unborn_nebula", scale: 1.5, colorOverride: "#4AC29A" };
           }
-          if (ap.past4Gyr === "protostar" && ep === "-4Gyr") {
+          if (ap.past4Gyr === "protostar" && epYr <= -3.5e9) {
             return { mode: "protostar", scale: 1.35, colorOverride: "#FF9F5A" };
           }
         }
-        if (ep === "+4Gyr" || ep === "+100Myr") {
+        if (epYr >= 20e6) {
           if (ap.future4Gyr === "milkomeda") {
-            return { mode: "milkomeda", scale: ep === "+4Gyr" ? 4.2 : 1.7 };
+            const prog = Math.min(1, epYr / 4e9);
+            return { mode: "milkomeda", scale: Math.min(5.0, 1.3 + prog * 2.9) };
           }
           if (ap.future4Gyr === "supernova_remnant") {
             return { mode: "supernova_remnant", scale: 1.5, colorOverride: "#7B9EFF" };
           }
-          if (ap.future4Gyr === "white_dwarf" && ep === "+4Gyr") {
+          if (ap.future4Gyr === "red_giant" && epYr >= 5.5e9) {
+            return { mode: "white_dwarf", scale: 0.7, colorOverride: "#D9ECFF" };
+          }
+          if (ap.future4Gyr === "white_dwarf" && epYr >= 3e9) {
             return { mode: "white_dwarf", scale: 0.65, colorOverride: "#D9ECFF" };
           }
-          if (ap.future4Gyr === "red_giant" && ep === "+4Gyr") {
+          if (ap.future4Gyr === "red_giant" && epYr >= 3e9) {
             return { mode: "red_giant", scale: 2.3, colorOverride: "#FF6B42" };
           }
         }
@@ -2426,7 +2383,8 @@
       }
 
       function getSimDate() {
-        return new Date(Date.now() + state.timeOffsetMin * 60000);
+        const base = state.customBaseMs != null ? state.customBaseMs : Date.now();
+        return new Date(base + state.timeOffsetMin * 60000);
       }
 
       function getObjHorizontal(obj, date) {
@@ -3101,13 +3059,15 @@
         const thud = $("target-hud");
         const tmBar = $("time-machine-bar");
         const mrDrawer = $("meteor-radar-drawer");
+        const tmOpen = tmBar && !tmBar.classList.contains("hidden");
         const drawerOpen = (thud && !thud.classList.contains("hidden"))
-          || (tmBar && !tmBar.classList.contains("hidden"))
+          || tmOpen
           || (mrDrawer && !mrDrawer.classList.contains("hidden"));
         if (state.skyMode === "cockpit3d") {
           rocker.style.bottom = drawerOpen ? "246px" : "156px";
-        } else if (state.skyMode === "parallax3d") {
-          rocker.style.bottom = drawerOpen ? "230px" : "120px";
+        } else if (tmOpen) {
+          const needed = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
+          rocker.style.bottom = `${needed}px`;
         } else {
           rocker.style.bottom = drawerOpen ? "210px" : "";
         }
@@ -3128,9 +3088,6 @@
         if (tmBar) tmBar.classList.add("hidden");
         const mrDrawer = $("meteor-radar-drawer");
         if (mrDrawer) mrDrawer.classList.add("hidden");
-        if (state.skyMode === "parallax3d") {
-          setSkyMode("globe3d");
-        }
         const thud = $("target-hud");
         if (thud) thud.classList.remove("hidden");
         syncZoomRockerPosition();
@@ -3153,6 +3110,9 @@
 
       function jumpToBestViewingHour(obj) {
         if (!obj) return;
+        state.customBaseMs = null;
+        if (state.yearOffset !== 0) setMillenniaYear(0, true);
+        if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
         const base = new Date();
         let bestOffset = 0;
         let bestScore = -999;
@@ -3170,6 +3130,7 @@
         state.timeOffsetMin = bestOffset;
         const slider = $("tm-slider");
         if (slider) slider.value = String(bestOffset);
+        syncCustomDateTimeInput();
         const hor = getObjHorizontal(obj, getSimDate());
         if (!state.compassOn) {
           state.slewingTo = { az: hor.az, alt: hor.alt, fov: 38, globeZoom: 1.48 };
@@ -3192,16 +3153,6 @@
         if (thud) thud.classList.add("hidden");
         setSkyMode("cockpit3d");
         syncCockpitButtons();
-      }
-
-      function detectParallaxPresetForObj(obj) {
-        if (!obj) return null;
-        const id = obj.id;
-        if (["Ori", "Alnilam", "Alnitak", "Mintaka", "Betelgeuse", "Rigel", "M42", "Bellatrix", "Saiph"].includes(id)) return "orion_belt";
-        if (["UMa", "Dubhe", "Merak", "Phecda", "Megrez", "Alioth", "Mizar", "Alkaid"].includes(id)) return "big_dipper";
-        if (["Cas", "Caph", "Schedar", "GammaCas", "Ruchbah", "Segin"].includes(id)) return "cassiopeia";
-        if (["Cru", "Acrux", "Mimosa", "Gacrux", "Imai"].includes(id)) return "crux";
-        return obj.type === "star" || obj.type === "constellation" ? "orion_belt" : null;
       }
 
       function openDetailSheet(obj) {
@@ -3273,13 +3224,6 @@
 
         setTxt("det-desc", obj.desc || "");
 
-        const pxPreset = detectParallaxPresetForObj(obj);
-        const pxBtn = $("det-btn-parallax");
-        if (pxBtn) {
-          pxBtn.classList.toggle("hidden", !pxPreset);
-          pxBtn.dataset.pxPreset = pxPreset || "orion_belt";
-        }
-
         const det = $("detail-sheet");
         if (det) {
           det.dataset.objId = obj.id;
@@ -3350,7 +3294,7 @@
           on("btn-meteor-lock-radiant", "click", () => {
             const mrDrawer = $("meteor-radar-drawer");
             if (mrDrawer) mrDrawer.classList.add("hidden");
-            if (state.skyMode === "cockpit3d" || state.skyMode === "parallax3d") setSkyMode("globe3d");
+            if (state.skyMode === "cockpit3d") setSkyMode("globe3d");
             const hor = raDecToAltAz(hero.ra, hero.dec, ss.lst, state.profile.lat);
             if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
             state.slewingTo = { az: hor.az, alt: Math.max(-20, hor.alt), fov: 56, globeZoom: 1.18 };
@@ -3385,7 +3329,7 @@
               if (!found) return;
               const mrDrawer = $("meteor-radar-drawer");
               if (mrDrawer) mrDrawer.classList.add("hidden");
-              if (state.skyMode === "cockpit3d" || state.skyMode === "parallax3d") setSkyMode("globe3d");
+              if (state.skyMode === "cockpit3d") setSkyMode("globe3d");
               const hor = raDecToAltAz(found.ra, found.dec, ss.lst, state.profile.lat);
               if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
               state.slewingTo = { az: hor.az, alt: hor.alt, fov: 56, globeZoom: 1.15 };
@@ -4508,250 +4452,6 @@
         setTxt("hud-fov", `WARP ${ck.speedMult}×`);
       }
 
-      function syncParallaxButtons() {
-        const px = state.parallax;
-        const sl = $("px-angle-slider");
-        if (sl) sl.value = String(Math.round(px.angleDeg));
-        setTxt("px-angle-val", `${Math.round(px.angleDeg)}°`);
-        setTxt("px-btn-animate", px.animating ? t("pxAnimPause") : t("pxAnimPlay"));
-        document.querySelectorAll(".px-preset-btn").forEach((b) => {
-          const act = b.dataset.pxPreset === px.preset;
-          b.className = act
-            ? "px-preset-btn shrink-0 px-2.5 py-0.5 rounded-full bg-gold text-obsidian font-bold text-[10px]"
-            : "px-preset-btn shrink-0 px-2.5 py-0.5 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px]";
-        });
-      }
-
-      function drawParallax3DFrame(ts, dt) {
-        const isEn = state.lang === "en";
-        const pxState = state.parallax;
-        const preset = PARALLAX_PRESETS[pxState.preset] || PARALLAX_PRESETS.orion_belt;
-
-        if (pxState.animating) {
-          pxState.angleDeg += dt * 26 * pxState.animDir;
-          if (pxState.angleDeg >= 90) {
-            pxState.angleDeg = 90;
-            pxState.animating = false;
-            syncParallaxButtons();
-          } else if (pxState.angleDeg <= 0) {
-            pxState.angleDeg = 0;
-            pxState.animDir = 1;
-          }
-          const sl = $("px-angle-slider");
-          if (sl) sl.value = String(Math.round(pxState.angleDeg));
-          setTxt("px-angle-val", `${Math.round(pxState.angleDeg)}°`);
-        }
-
-        // Background
-        const bg = ctx.createRadialGradient(cw * 0.5, ch * 0.45, 20, cw * 0.5, ch * 0.45, Math.max(cw, ch));
-        bg.addColorStop(0, "#0F182D");
-        bg.addColorStop(0.65, "#070B14");
-        bg.addColorStop(1, "#03050A");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, cw, ch);
-
-        // Compute true 3D Cartesian light-year coordinates (Sun/Earth at origin)
-        const rawPts = preset.stars.map((s) => {
-          const rA = s.ra * DEG;
-          const dE = s.dec * DEG;
-          return {
-            x: s.distLy * Math.cos(dE) * Math.cos(rA),
-            y: s.distLy * Math.sin(dE),
-            z: s.distLy * Math.cos(dE) * Math.sin(rA),
-            star: s,
-          };
-        });
-
-        // Centroid & Line-of-Sight unit basis from Earth
-        const cent = rawPts.reduce((acc, p) => ({ x: acc.x + p.x / rawPts.length, y: acc.y + p.y / rawPts.length, z: acc.z + p.z / rawPts.length }), { x: 0, y: 0, z: 0 });
-        const cLen = Math.hypot(cent.x, cent.y, cent.z) || 1;
-        // Local orthonormal frame around group's sky center: fwd (Earth->Stars), right, up
-        const fwd = { x: cent.x / cLen, y: cent.y / cLen, z: cent.z / cLen };
-        let rx = fwd.z, ry = 0, rz = -fwd.x;
-        let rLen = Math.hypot(rx, ry, rz) || 1;
-        const right = { x: rx / rLen, y: ry / rLen, z: rz / rLen };
-        const up = {
-          x: right.y * fwd.z - right.z * fwd.y,
-          y: right.z * fwd.x - right.x * fwd.z,
-          z: right.x * fwd.y - right.y * fwd.x,
-        };
-
-        // Express each star in local frame relative to centroid (u=East/Right, v=North/Up, w=Depth_ly along sightline)
-        const localPts = rawPts.map((p) => {
-          const dx = p.x - cent.x;
-          const dy = p.y - cent.y;
-          const dz = p.z - cent.z;
-          return {
-            u: dx * right.x + dy * right.y + dz * right.z,
-            v: dx * up.x + dy * up.y + dz * up.z,
-            w: dx * fwd.x + dy * fwd.y + dz * fwd.z,
-            star: p.star,
-          };
-        });
-
-        let maxAbsW = 1, maxAbsUV = 1, minD = Infinity, maxD = 0;
-        localPts.forEach((lp) => {
-          maxAbsW = Math.max(maxAbsW, Math.abs(lp.w));
-          maxAbsUV = Math.max(maxAbsUV, Math.abs(lp.u), Math.abs(lp.v));
-          minD = Math.min(minD, lp.star.distLy);
-          maxD = Math.max(maxD, lp.star.distLy);
-        });
-        // Scale depth slightly more gently or keep proportional scale so at 0° sky projection matches real angular shape
-        const span = Math.max(maxAbsW, maxAbsUV * 1.4, 20);
-        const yaw = pxState.angleDeg * DEG;
-        const pitch = (pxState.elevDeg || 10) * DEG;
-
-        const projScale = (Math.min(cw, ch) * 0.25 * pxState.zoom) / span;
-        const scX = cw * 0.46;
-        const scY = ch * 0.45;
-
-        const projectLocal = (u, v, w) => {
-          // Rotate around vertical Up axis by yaw (0° => w is into screen, u is right; 90° => w becomes right axis!)
-          const rx1 = u * Math.cos(yaw) + w * Math.sin(yaw);
-          const rz1 = -u * Math.sin(yaw) + w * Math.cos(yaw);
-          // Tilt around Right axis by pitch
-          const ry2 = v * Math.cos(pitch) - rz1 * Math.sin(pitch);
-          const rz2 = v * Math.sin(pitch) + rz1 * Math.cos(pitch);
-          return {
-            x: scX + rx1 * projScale,
-            y: scY - ry2 * projScale,
-            depth: rz2,
-          };
-        };
-
-        // Subtle 3D reference depth grid lines
-        ctx.save();
-        ctx.strokeStyle = "rgba(138, 214, 190, 0.14)";
-        ctx.lineWidth = 0.8;
-        [-0.8, -0.4, 0, 0.4, 0.8].forEach((f) => {
-          const pA = projectLocal(-span * 0.8, -span * 0.45, f * span);
-          const pB = projectLocal(span * 0.8, -span * 0.45, f * span);
-          ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-          const pC = projectLocal(f * span, -span * 0.45, -span * 0.8);
-          const pD = projectLocal(f * span, -span * 0.45, span * 0.8);
-          ctx.beginPath(); ctx.moveTo(pC.x, pC.y); ctx.lineTo(pD.x, pD.y); ctx.stroke();
-        });
-
-        // Earth Sightline Reference Marker at w = -span * 1.15
-        const earthPos = projectLocal(0, 0, -span * 1.15);
-        const projectedStars = localPts.map((lp) => {
-          const p = projectLocal(lp.u, lp.v, lp.w);
-          const floor = projectLocal(lp.u, -span * 0.45, lp.w);
-          return Object.assign({}, p, { floor, star: lp.star });
-        });
-
-        // Faint golden sightlines from Earth direction
-        if (pxState.angleDeg > 8) {
-          ctx.strokeStyle = "rgba(223, 188, 114, 0.22)";
-          ctx.setLineDash([3, 4]);
-          projectedStars.forEach((ps) => {
-            ctx.beginPath();
-            ctx.moveTo(earthPos.x, earthPos.y);
-            ctx.lineTo(ps.x, ps.y);
-            ctx.stroke();
-          });
-          ctx.setLineDash([]);
-
-          ctx.fillStyle = "#4AC29A";
-          ctx.beginPath();
-          ctx.arc(earthPos.x, earthPos.y, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#4AC29A";
-          ctx.font = '700 9px "JetBrains Mono", monospace';
-          ctx.textAlign = "center";
-          const earthLblX = Math.max(66, Math.min(cw - 86, earthPos.x));
-          ctx.fillText(isEn ? "🌍 Earth Sightline" : "🌍 Hướng từ Trái Đất", earthLblX, earthPos.y + 15);
-        }
-
-        // Depth drop lines to grid plane
-        ctx.strokeStyle = "rgba(154, 163, 181, 0.25)";
-        ctx.lineWidth = 0.8;
-        projectedStars.forEach((ps) => {
-          ctx.beginPath();
-          ctx.moveTo(ps.x, ps.y);
-          ctx.lineTo(ps.floor.x, ps.floor.y);
-          ctx.stroke();
-        });
-
-        // Draw constellation sticks connecting stars
-        ctx.strokeStyle = "rgba(223, 188, 114, 0.72)";
-        ctx.lineWidth = 1.6;
-        preset.links.forEach((pair) => {
-          const a = projectedStars[pair[0]];
-          const b = projectedStars[pair[1]];
-          if (a && b) {
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
-          }
-        });
-
-        // Draw stars & distance labels with simple vertical collision avoidance
-        const placedPxLabels = [];
-        projectedStars.forEach((ps) => {
-          const epSt = getStarEpochVisualState({ id: ps.star.id, type: "star", bv: ps.star.bv });
-          const r = Math.max(4, (4.2 - ps.star.mag * 0.55) * 1.9);
-          const col = epSt.colorOverride || bvToColor(ps.star.bv);
-          if (!drawCosmicEpochMarker(epSt, ps.x, ps.y, r, 1)) {
-            const g = ctx.createRadialGradient(ps.x, ps.y, 0.5, ps.x, ps.y, r * 3.1);
-            g.addColorStop(0, "#FFFFFF");
-            g.addColorStop(0.35, col);
-            g.addColorStop(1, "rgba(7, 9, 15, 0)");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(ps.x, ps.y, r * 3.1, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          const lbl = `${ps.star.id} (${ps.star.distLy.toLocaleString("en-US")} ly)`;
-          ctx.font = '600 9.5px "JetBrains Mono", monospace';
-          const lw = ctx.measureText(lbl).width;
-          const maxRight = ps.y < 385 ? cw - 82 - lw * 0.5 : cw - 12 - lw * 0.5;
-          const lx = Math.max(12 + lw * 0.5, Math.min(maxRight, ps.x));
-          const offsets = [-(r + 9), +(r + 15), -(r + 22), +(r + 28)];
-          let ly = ps.y + offsets[0];
-          for (const dy of offsets) {
-            const candY = ps.y + dy;
-            const collides = placedPxLabels.some((p) =>
-              Math.abs(lx - p.x) < (lw + p.w) * 0.52 && Math.abs(candY - p.y) < 13
-            );
-            if (!collides) {
-              ly = candY;
-              break;
-            }
-          }
-          placedPxLabels.push({ x: lx, y: ly, w: lw });
-
-          ctx.fillStyle = "#F4F0E8";
-          ctx.textAlign = "center";
-          ctx.shadowColor = "rgba(4,6,11,0.95)";
-          ctx.shadowBlur = 4;
-          ctx.fillText(lbl, lx, ly);
-          ctx.shadowBlur = 0;
-        });
-
-        ctx.restore();
-
-        // Dynamic Verdict text
-        const depthGap = Math.round(maxD - minD);
-        const ang = Math.round(pxState.angleDeg);
-        let verdict;
-        if (ang < 12) {
-          verdict = isEn
-            ? `Earth View (${ang}°): Stars look flat/aligned together`
-            : `Góc nhìn Trái Đất (${ang}°): Các sao trông thẳng hàng (ảo ảnh 2D)`;
-        } else {
-          verdict = isEn
-            ? `Side 3D (${ang}°): Depth gap ${depthGap.toLocaleString("en-US")} ly — NOT aligned!`
-            : `Góc bên hông (${ang}°): Chênh sâu ${depthGap.toLocaleString("en-US")} ly — KHÔNG thẳng hàng!`;
-        }
-        setTxt("px-verdict", verdict);
-        setTxt("hud-az", isEn ? preset.en : preset.vi);
-        setTxt("hud-alt", `ANGLE ${ang}°`);
-        setTxt("hud-fov", `Δ ${depthGap.toLocaleString("en-US")} ly`);
-      }
-
       function drawHorizonDisc3D() {
         const pts = [];
         for (let az = 0; az <= 360; az += 5) {
@@ -5060,7 +4760,7 @@
         }
 
         if (state.showConstellations) {
-          const isPreOriMissing = (state.cosmicEpoch === "-4Gyr" || state.cosmicEpoch === "+4Gyr");
+          const isPreOriMissing = Math.abs(state.cosmicEpochYears || 0) >= 50e6;
           MASTER_CONSTELLATIONS.forEach((con) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";
@@ -5433,7 +5133,7 @@
 
         // Constellations
         if (state.showConstellations) {
-          const isPreOriMissing = (state.cosmicEpoch === "-4Gyr" || state.cosmicEpoch === "+4Gyr");
+          const isPreOriMissing = Math.abs(state.cosmicEpochYears || 0) >= 50e6;
           MASTER_CONSTELLATIONS.forEach((con) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";
@@ -5736,14 +5436,14 @@
           setTxt("hud-fov", `FOV ${Math.round(state.fov)}°`);
         } else if (state.skyMode === "cockpit3d") {
           drawCockpit3DFrame(ts, dt, simDate, ss);
-        } else if (state.skyMode === "parallax3d") {
-          drawParallax3DFrame(ts, dt);
         }
 
         const isEn = state.lang === "en";
+        const isLive = state.customBaseMs == null && state.timeOffsetMin === 0;
         const tmStr = simDate.toLocaleTimeString(isEn ? "en-US" : "vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
-        let epochTag = state.timeOffsetMin === 0 ? "LIVE" : tmStr;
-        if (state.cosmicEpoch !== "now") {
+        const dateStrFull = simDate.toLocaleDateString(isEn ? "en-US" : "vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+        let epochTag = isLive ? "LIVE" : (state.customBaseMs != null ? `${tmStr} • ${dateStrFull}` : tmStr);
+        if (state.cosmicEpochYears !== 0 && state.cosmicEpoch !== "now") {
           epochTag = isEn ? `EPOCH ${state.cosmicEpoch}` : `KỶ NGUYÊN ${state.cosmicEpoch}`;
         } else if (state.yearOffset !== 0) {
           const sign = state.yearOffset > 0 ? "+" : "";
@@ -5751,9 +5451,9 @@
         }
         setTxt("hud-sim-time-pill", `${epochTag} • ${state.atmosphereOn ? t("realAtmo") : t("clearNight")}`);
         if (state.timeTier === "realtime") {
-          setTxt("tm-display-time", `${tmStr} • ${simDate.toLocaleDateString(isEn ? "en-US" : "vi-VN", { day: "2-digit", month: "2-digit" })}`);
+          setTxt("tm-display-time", `${tmStr} • ${dateStrFull}`);
         } else if (state.timeTier === "millennia") {
-          const absYr = Math.round(2026 + state.yearOffset);
+          const absYr = Math.round(new Date().getFullYear() + state.yearOffset);
           const yrLabel = absYr >= 0 ? `${absYr.toLocaleString("en-US")} AD` : `${Math.abs(absYr).toLocaleString("en-US")} BCE`;
           setTxt("tm-display-time", `${state.yearOffset > 0 ? "+" : ""}${state.yearOffset.toLocaleString("en-US")} (${yrLabel})`);
         } else {
@@ -5903,13 +5603,12 @@
             : "px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-muted text-[10px] font-mono";
         }
 
-        // 4 Projection Mode Buttons
+        // 3 Projection Mode Buttons
         const activeModeCls = "px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition";
         const idleModeCls = "px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition";
         setCls("btn-mode-3d", state.skyMode === "globe3d" ? activeModeCls : idleModeCls);
         setCls("btn-mode-2d", state.skyMode === "dome2d" ? activeModeCls : idleModeCls);
         setCls("btn-mode-cockpit", state.skyMode === "cockpit3d" ? activeModeCls : idleModeCls);
-        setCls("btn-mode-parallax", state.skyMode === "parallax3d" ? activeModeCls : idleModeCls);
 
         // Mode-specific HUD containers
         const isSkyView = state.skyMode === "globe3d" || state.skyMode === "dome2d";
@@ -5919,8 +5618,6 @@
         if (quickBar) quickBar.classList.toggle("hidden", !isSkyView);
         const ckBar = $("cockpit-controls");
         if (ckBar) ckBar.classList.toggle("hidden", state.skyMode !== "cockpit3d");
-        const pxBar = $("parallax-controls");
-        if (pxBar) pxBar.classList.toggle("hidden", state.skyMode !== "parallax3d");
 
         // Fullscreen button & floating search button
         const fsBtn = $("btn-toggle-fullscreen");
@@ -5944,20 +5641,58 @@
       }
 
       function setSkyMode(mode) {
-        if (!["globe3d", "dome2d", "cockpit3d", "parallax3d"].includes(mode)) return;
+        if (!["globe3d", "dome2d", "cockpit3d"].includes(mode)) return;
         state.skyMode = mode;
-        if (mode === "cockpit3d" || mode === "parallax3d") {
+        if (mode === "cockpit3d") {
           const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
           const mrDrawer = $("meteor-radar-drawer"); if (mrDrawer) mrDrawer.classList.add("hidden");
-          if (mode === "cockpit3d") {
-            const tmBar = $("time-machine-bar"); if (tmBar) tmBar.classList.add("hidden");
-          }
+          const tmBar = $("time-machine-bar"); if (tmBar) tmBar.classList.add("hidden");
         }
         syncSkyToggleButtons();
         syncCockpitButtons();
-        syncParallaxButtons();
         syncZoomRockerPosition();
         resizeCanvas();
+      }
+
+      function toDateTimeLocalValue(d) {
+        const y = Math.max(1, Math.min(9999, d.getFullYear()));
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        const da = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${String(y).padStart(4, "0")}-${mo}-${da}T${hh}:${mm}`;
+      }
+
+      function syncCustomDateTimeInput() {
+        const inp = $("tm-custom-datetime");
+        if (inp && document.activeElement !== inp) {
+          inp.value = toDateTimeLocalValue(getSimDate());
+        }
+      }
+
+      function applyCustomDateTime() {
+        const inp = $("tm-custom-datetime");
+        const raw = String((inp && inp.value) || "").trim();
+        const m = raw.match(/^(\d{4,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+        if (!m) {
+          showToast(t("tmInvalidInput"));
+          return;
+        }
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0);
+        dt.setFullYear(Number(m[1]));
+        if (Number.isNaN(dt.getTime())) {
+          showToast(t("tmInvalidInput"));
+          return;
+        }
+        state.customBaseMs = dt.getTime();
+        state.timeOffsetMin = 0;
+        state.timelapseOn = false;
+        setTxt("tm-btn-play", "▶ 600x");
+        const sl = $("tm-slider"); if (sl) sl.value = "0";
+        if (state.yearOffset !== 0) setMillenniaYear(0, true);
+        if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
+        state.lastMeteorCalc = 0;
+        showToast(t("tmAppliedToast"));
       }
 
       function setTimeTier(tier) {
@@ -5971,12 +5706,26 @@
         const pRt = $("tm-panel-realtime"); if (pRt) pRt.classList.toggle("hidden", tier !== "realtime");
         const pMil = $("tm-panel-millennia"); if (pMil) pMil.classList.toggle("hidden", tier !== "millennia");
         const pCos = $("tm-panel-cosmic"); if (pCos) pCos.classList.toggle("hidden", tier !== "cosmic");
+        if (tier === "realtime") syncCustomDateTimeInput();
+        syncZoomRockerPosition();
       }
 
-      function setMillenniaYear(yr) {
-        state.yearOffset = Number(yr) || 0;
+      function setMillenniaYear(yr, preserveCosmic = false) {
+        const clamped = Math.max(-1000000, Math.min(1000000, Math.round(Number(yr) || 0)));
+        state.yearOffset = clamped;
+        if (!preserveCosmic && state.cosmicEpochYears !== 0) {
+          setCosmicEpoch("now", true);
+        }
         const sl = $("tm-year-slider");
-        if (sl) sl.value = String(state.yearOffset);
+        if (sl) sl.value = String(Math.max(-10000, Math.min(100000, state.yearOffset)));
+        const yInp = $("tm-year-input");
+        const modeEl = $("tm-year-input-mode");
+        if (yInp && document.activeElement !== yInp) {
+          const val = (!modeEl || modeEl.value === "calendar")
+            ? Math.round(new Date().getFullYear() + state.yearOffset)
+            : state.yearOffset;
+          yInp.value = String(val);
+        }
         const isEn = state.lang === "en";
         document.querySelectorAll(".tm-year-btn").forEach((b) => {
           const match = Number(b.dataset.year) === state.yearOffset;
@@ -5984,8 +5733,10 @@
             ? "tm-year-btn shrink-0 px-2 py-0.5 rounded bg-gold text-obsidian font-bold text-[10px] font-mono"
             : "tm-year-btn shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono hover:border-gold";
         });
+        const absYr = Math.round(new Date().getFullYear() + state.yearOffset);
+        const yrText = absYr >= 0 ? `${absYr.toLocaleString("en-US")} AD` : `${Math.abs(absYr).toLocaleString("en-US")} BCE`;
         let note;
-        if (state.yearOffset <= -3000) {
+        if (state.yearOffset <= -3000 && state.yearOffset >= -5500) {
           note = isEn
             ? "🕰 ~2000 BCE (4,000+ yrs ago): Thuban (α Dra) lies near the North Celestial Pole as the Pyramids were built! Orion stars visibly shifted."
             : "🕰 ~2000 TCN (4.000 năm trước): Sao Thuban (chòm Thiên Long) là Sao Bắc Cực thời Kim Tự Tháp Ai Cập! Các chòm sao dịch chuyển rõ rệt.";
@@ -5993,10 +5744,14 @@
           note = isEn
             ? "🕰 +12,000 AD: Axial precession brings bright star Vega to the North Celestial Pole!"
             : "🕰 +12.000 năm tới: Tuế sai đưa ngôi sao cực sáng Chức Nữ (Vega) lên làm Sao Bắc Cực mới!";
-        } else if (state.yearOffset >= 30000) {
+        } else if (Math.abs(state.yearOffset) >= 30000) {
           note = isEn
-            ? "🕰 Deep +50,000 yrs: Proper motions visibly warp the Big Dipper and Orion asterisms!"
-            : "🕰 +50.000 năm tới: Chuyển động riêng của các ngôi sao làm biến dạng hẳn hình dáng gầu Bắc Đẩu & Lạp Hộ!";
+            ? `🕰 Deep epoch (${yrText}): Proper motions & precession visibly reshape constellations.`
+            : `🕰 Mốc sâu (${yrText}): Tuế sai & chuyển động riêng làm biến dạng rõ hình dáng các chòm sao.`;
+        } else if (state.yearOffset !== 0) {
+          note = isEn
+            ? `🕰 Year ${yrText}: Simulating Earth's 25,772-year precession & stellar proper motion.`
+            : `🕰 Năm ${yrText}: Đang mô phỏng Tuế sai trục Trái Đất (25.772 năm) và chuyển động riêng các sao.`;
         } else {
           note = isEn
             ? "Simulating Earth's 25,772-year axial precession + individual stellar proper motion (pmRA, pmDec)."
@@ -6005,34 +5760,125 @@
         setTxt("tm-millennia-note", note);
       }
 
-      function setCosmicEpoch(epoch, preserveMillennia = false) {
-        if (!["-4Gyr", "-100Myr", "now", "+100Myr", "+4Gyr"].includes(epoch)) return;
-        state.cosmicEpoch = epoch;
+      function applyCustomYearInput() {
+        const yInp = $("tm-year-input");
+        const rawStr = String((yInp && yInp.value) || "").trim();
+        const raw = Number(rawStr);
+        if (!rawStr || !Number.isFinite(raw)) {
+          showToast(t("tmInvalidInput"));
+          return;
+        }
+        const modeEl = $("tm-year-input-mode");
+        const offset = (!modeEl || modeEl.value === "calendar")
+          ? Math.round(raw) - new Date().getFullYear()
+          : Math.round(raw);
+        setMillenniaYear(offset);
+        showToast(t("tmAppliedToast"));
+      }
+
+      function formatCosmicEpochTag(years) {
+        if (!years) return "now";
+        const sign = years > 0 ? "+" : "-";
+        const abs = Math.abs(years);
+        if (abs >= 1e9) return `${sign}${+(abs / 1e9).toFixed(2)}Gyr`;
+        if (abs >= 1e6) return `${sign}${+(abs / 1e6).toFixed(1)}Myr`;
+        if (abs >= 1e3) return `${sign}${+(abs / 1e3).toFixed(1)}kyr`;
+        return `${sign}${Math.round(abs)}yr`;
+      }
+
+      function setCosmicEpochYears(years, preserveMillennia = false) {
+        const num = Number(years);
+        if (!Number.isFinite(num)) return;
+        const clamped = Math.max(-13.8e9, Math.min(100e9, num));
+        const normalized = Math.abs(clamped) < 1000 ? 0 : clamped;
+        state.cosmicEpochYears = normalized;
+        const tag = formatCosmicEpochTag(normalized);
+        state.cosmicEpoch = tag;
         if (!preserveMillennia && state.yearOffset !== 0) {
-          setMillenniaYear(0);
+          setMillenniaYear(0, true);
+        }
+        const cInp = $("tm-cosmic-input");
+        const uSel = $("tm-cosmic-unit");
+        if (cInp && document.activeElement !== cInp) {
+          const useMyr = normalized !== 0 && Math.abs(normalized) < 1e9;
+          if (uSel) uSel.value = useMyr ? "Myr" : "Gyr";
+          cInp.value = String(normalized === 0 ? 0 : (useMyr ? +(normalized / 1e6).toFixed(2) : +(normalized / 1e9).toFixed(3)));
         }
         const isEn = state.lang === "en";
         document.querySelectorAll(".tm-epoch-btn").forEach((b) => {
-          const match = b.dataset.epoch === epoch;
+          const match = b.dataset.epoch === tag;
           b.className = match
             ? "tm-epoch-btn py-1 px-1 rounded bg-gold text-obsidian font-bold text-[10px] font-mono text-center"
             : "tm-epoch-btn py-1 px-1 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] font-mono text-center hover:border-gold";
         });
-        const notesVi = {
-          "-4Gyr": "🌋 4 TỶ NĂM TRƯỚC: Mặt Trời & Trái Đất mới sinh ra (tiền sao). 3 sao Đai Lạp Hộ, Betelgeuse, Rigel & Sirius CHƯA TỒN TẠI — chỉ có đám mây khí nguyên thủy!",
-          "-100Myr": "🦕 100 TRIỆU NĂM TRƯỚC: Kỷ Phấn trắng trên Trái Đất — các sao siêu khổng lồ trẻ Đai Lạp Hộ vẫn chưa được sinh ra; chỉ vài sao già như Arcturus hiện diện.",
-          "now": "🌌 KỶ NGUYÊN HIỆN TẠI: Đầy đủ Đai Lạp Hộ, Sirius, Dải Ngân Hà và Thiên hà Tiên Nữ M31 cách 2,54 triệu ly.",
-          "+100Myr": "💥 +100 TRIỆU NĂM SAU: Betelgeuse, Rigel và cả 3 sao Đai Lạp Hộ đã phát nổ Siêu tân tinh (Supernova), để lại sao Neutron & Tàn tích khí.",
-          "+4Gyr": "🌠 +4 TỶ NĂM SAU: Các sao khổng lồ đã thành tàn tích; Mặt Trời phồng to hóa Khổng Lồ Đỏ; Thiên hà Andromeda M31 áp sát chuẩn bị sáp nhập thành Milkomeda!",
-        };
-        const notesEn = {
-          "-4Gyr": "🌋 4 BILLION YEARS AGO: Young Earth & Protostar Sun. Orion's Belt stars, Betelgeuse, Rigel & Sirius DO NOT EXIST YET — only primordial gas clouds!",
-          "-100Myr": "🦕 100 MILLION YEARS AGO: Massive young Orion stars had not yet formed in our spiral arm.",
-          "now": "🌌 PRESENT EPOCH: Modern sky catalog with Orion's Belt, Sirius & Andromeda M31 (2.54M ly).",
-          "+100Myr": "💥 +100 MILLION YEARS: Betelgeuse, Rigel & Orion's Belt have all detonated as Supernovae leaving Neutron Stars & expanding remnants.",
-          "+4Gyr": "🌠 +4 BILLION YEARS: Sun swells into a Red Giant; Andromeda (M31) looms huge in the sky merging with Milky Way into Milkomeda!",
-        };
-        setTxt("tm-cosmic-note", (isEn ? notesEn : notesVi)[epoch] || "");
+        let note;
+        if (tag === "-4Gyr") {
+          note = isEn
+            ? "🌋 4 BILLION YEARS AGO: Young Earth & Protostar Sun. Orion's Belt stars, Betelgeuse, Rigel & Sirius DO NOT EXIST YET — only primordial gas clouds!"
+            : "🌋 4 TỶ NĂM TRƯỚC: Mặt Trời & Trái Đất mới sinh ra (tiền sao). 3 sao Đai Lạp Hộ, Betelgeuse, Rigel & Sirius CHƯA TỒN TẠI — chỉ có đám mây khí nguyên thủy!";
+        } else if (tag === "-100Myr") {
+          note = isEn
+            ? "🦕 100 MILLION YEARS AGO: Massive young Orion stars had not yet formed in our spiral arm."
+            : "🦕 100 TRIỆU NĂM TRƯỚC: Kỷ Phấn trắng trên Trái Đất — các sao siêu khổng lồ trẻ Đai Lạp Hộ vẫn chưa được sinh ra; chỉ vài sao già như Arcturus hiện diện.";
+        } else if (tag === "now") {
+          note = isEn
+            ? "🌌 PRESENT EPOCH: Modern sky catalog with Orion's Belt, Sirius & Andromeda M31 (2.54M ly)."
+            : "🌌 KỶ NGUYÊN HIỆN TẠI: Đầy đủ Đai Lạp Hộ, Sirius, Dải Ngân Hà và Thiên hà Tiên Nữ M31 cách 2,54 triệu ly.";
+        } else if (tag === "+100Myr") {
+          note = isEn
+            ? "💥 +100 MILLION YEARS: Betelgeuse, Rigel & Orion's Belt have all detonated as Supernovae leaving Neutron Stars & expanding remnants."
+            : "💥 +100 TRIỆU NĂM SAU: Betelgeuse, Rigel và cả 3 sao Đai Lạp Hộ đã phát nổ Siêu tân tinh (Supernova), để lại sao Neutron & Tàn tích khí.";
+        } else if (tag === "+4Gyr") {
+          note = isEn
+            ? "🌠 +4 BILLION YEARS: Sun swells into a Red Giant; Andromeda (M31) looms huge in the sky merging with Milky Way into Milkomeda!"
+            : "🌠 +4 TỶ NĂM SAU: Các sao khổng lồ đã thành tàn tích; Mặt Trời phồng to hóa Khổng Lồ Đỏ; Thiên hà Andromeda M31 áp sát chuẩn bị sáp nhập thành Milkomeda!";
+        } else if (normalized <= -4.6e9) {
+          note = isEn
+            ? `🌌 Deep cosmic past (${tag}): Before the Solar System formed — primordial molecular nebulae dominate the Milky Way.`
+            : `🌌 Thời sơ khai vũ trụ (${tag}): Hệ Mặt Trời chưa hình thành — các tinh vân phân tử nguyên thủy chiếm lĩnh Ngân Hà.`;
+        } else if (normalized <= -300e6) {
+          note = isEn
+            ? `🌋 Cosmic past (${tag}): Young Sun/Earth era; massive short-lived Orion giants have not been born yet.`
+            : `🌋 Quá khứ sâu (${tag}): Thời kỳ Mặt Trời/Trái Đất trẻ; các sao khổng lồ Đai Lạp Hộ hoàn toàn chưa ra đời.`;
+        } else if (normalized < 0) {
+          note = isEn
+            ? `🦕 Distant past (${tag}): Earth's prehistoric eras — young Orion OB stars have not yet ignited.`
+            : `🦕 Quá khứ (${tag}): Thời tiền sử Trái Đất — các sao trẻ Đai Lạp Hộ vẫn chưa xuất hiện.`;
+        } else if (normalized >= 5.5e9) {
+          note = isEn
+            ? `🕳️ Far cosmic future (${tag}): Sun has become a fading White Dwarf; Milky Way and Andromeda have merged into elliptical galaxy Milkomeda.`
+            : `🕳️ Tương lai cực xa (${tag}): Mặt Trời đã tàn thành Lùn Trắng; Ngân Hà & Andromeda đã hợp nhất hoàn toàn thành Milkomeda.`;
+        } else if (normalized >= 1e9) {
+          note = isEn
+            ? `🌠 Cosmic future (${tag}): Massive stars are supernova remnants; Andromeda approaches Milkomeda merger as the Sun ages toward Red Giant.`
+            : `🌠 Tương lai vũ trụ (${tag}): Sao nặng đã thành tàn tích Siêu tân tinh; Andromeda tiến gần Ngân Hà trong khi Mặt Trời già hóa.`;
+        } else {
+          note = isEn
+            ? `💥 Future (${tag}): Short-lived blue/red supergiants (Betelgeuse, Rigel, Orion's Belt) have already exploded.`
+            : `💥 Tương lai (${tag}): Các sao siêu khổng lồ (Betelgeuse, Rigel, Đai Lạp Hộ) đã phát nổ để lại tàn tích.`;
+        }
+        setTxt("tm-cosmic-note", note);
+      }
+
+      function setCosmicEpoch(epoch, preserveMillennia = false) {
+        const presetMap = { "-4Gyr": -4e9, "-100Myr": -100e6, "now": 0, "+100Myr": 100e6, "+4Gyr": 4e9 };
+        if (Object.prototype.hasOwnProperty.call(presetMap, epoch)) {
+          setCosmicEpochYears(presetMap[epoch], preserveMillennia);
+        }
+      }
+
+      function applyCustomCosmicInput() {
+        const cInp = $("tm-cosmic-input");
+        const uSel = $("tm-cosmic-unit");
+        const rawStr = String((cInp && cInp.value) || "").trim();
+        const raw = Number(rawStr);
+        if (!rawStr || !Number.isFinite(raw)) {
+          showToast(t("tmInvalidInput"));
+          return;
+        }
+        const mult = uSel && uSel.value === "Myr" ? 1e6 : 1e9;
+        setCosmicEpochYears(raw * mult);
+        showToast(t("tmAppliedToast"));
       }
 
       function toggleFullscreen(forceState) {
@@ -6104,11 +5950,29 @@
         setTxt("btn-mode-3d", t("mode3d"));
         setTxt("btn-mode-2d", t("mode2d"));
         setTxt("btn-mode-cockpit", t("modeCockpit"));
-        setTxt("btn-mode-parallax", t("modeParallax"));
         setTxt("tm-btn-tonight", t("tmTonight"));
         setTxt("tm-tier-realtime", t("tmTierRt"));
         setTxt("tm-tier-millennia", t("tmTierMil"));
         setTxt("tm-tier-cosmic", t("tmTierCos"));
+        setTxt("tm-btn-apply-dt", t("tmApply"));
+        setTxt("tm-btn-apply-year", t("tmApply"));
+        setTxt("tm-btn-apply-cosmic", t("tmApply"));
+        const ymSel = $("tm-year-input-mode");
+        if (ymSel && ymSel.options.length >= 2) {
+          ymSel.options[0].text = t("tmYearModeCal");
+          ymSel.options[1].text = t("tmYearModeOff");
+        }
+        const cuSel = $("tm-cosmic-unit");
+        if (cuSel && cuSel.options.length >= 2) {
+          cuSel.options[0].text = t("tmUnitGyr");
+          cuSel.options[1].text = t("tmUnitMyr");
+        }
+        const tmDisp = $("tm-display-time");
+        if (tmDisp) tmDisp.title = isEn ? "Click to enter custom time" : "Nhấn để nhập thời gian tùy thích";
+        const yInp = $("tm-year-input");
+        if (yInp) yInp.placeholder = isEn ? "e.g. -2000, 1054, 3026..." : "VD: -2000, 1054, 3026...";
+        const cInp = $("tm-cosmic-input");
+        if (cInp) cInp.placeholder = isEn ? "e.g. -2.5, +0.5, +5..." : "VD: -2.5, +0.5, +5...";
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-moon", t("chipMoon"));
         setTxt("btn-chip-focus", t("chipFocus"));
@@ -6129,11 +5993,9 @@
         setTxt("det-lbl-best", t("detBest"));
         setTxt("det-btn-lock", t("detLock"));
         setTxt("det-btn-fly", t("detFly"));
-        setTxt("det-btn-parallax", t("detParallax"));
 
         setTxt("meteor-title", t("meteorTitle"));
         setTxt("btn-meteor-burst", t("meteorBurst"));
-        setTxt("px-btn-reset", t("pxReset"));
 
         setTxt("via-empty-title", t("viaEmptyTitle"));
         setTxt("via-empty-desc", t("viaEmptyDesc"));
@@ -6201,9 +6063,9 @@
 
         syncSkyToggleButtons();
         syncCockpitButtons();
-        syncParallaxButtons();
-        setMillenniaYear(state.yearOffset);
-        setCosmicEpoch(state.cosmicEpoch, true);
+        syncCustomDateTimeInput();
+        setMillenniaYear(state.yearOffset, true);
+        setCosmicEpochYears(state.cosmicEpochYears, true);
         computeMergedVia();
         renderTuViUI();
         renderMeteorRadarUI();
@@ -6333,11 +6195,10 @@
           }
         });
 
-        // 4 Observation Modes + Fullscreen
+        // 3 Observation Modes + Fullscreen
         on("btn-mode-3d", "click", () => setSkyMode("globe3d"));
         on("btn-mode-2d", "click", () => setSkyMode("dome2d"));
         on("btn-mode-cockpit", "click", () => setSkyMode("cockpit3d"));
-        on("btn-mode-parallax", "click", () => setSkyMode("parallax3d"));
         on("btn-toggle-fullscreen", "click", () => toggleFullscreen());
 
         const onNativeFsChange = () => {
@@ -6367,8 +6228,6 @@
         on("btn-zoom-in", "click", () => {
           if (state.skyMode === "globe3d") {
             state.targetGlobeZoom = Math.min(3.6, state.targetGlobeZoom * 1.22);
-          } else if (state.skyMode === "parallax3d") {
-            state.parallax.zoom = Math.min(2.6, state.parallax.zoom * 1.2);
           } else if (state.skyMode === "cockpit3d") {
             state.cockpit.progress = Math.min(1, state.cockpit.progress + 0.08);
             syncCockpitButtons();
@@ -6379,8 +6238,6 @@
         on("btn-zoom-out", "click", () => {
           if (state.skyMode === "globe3d") {
             state.targetGlobeZoom = Math.max(0.72, state.targetGlobeZoom / 1.22);
-          } else if (state.skyMode === "parallax3d") {
-            state.parallax.zoom = Math.max(0.5, state.parallax.zoom / 1.2);
           } else if (state.skyMode === "cockpit3d") {
             state.cockpit.progress = Math.max(0, state.cockpit.progress - 0.08);
             syncCockpitButtons();
@@ -6395,12 +6252,6 @@
           if (state.skyMode === "globe3d") {
             state.targetGlobeZoom = 1.0;
             state.viewAlt = 26;
-          } else if (state.skyMode === "parallax3d") {
-            state.parallax.angleDeg = 0;
-            state.parallax.elevDeg = 10;
-            state.parallax.zoom = 1.0;
-            state.parallax.animating = false;
-            syncParallaxButtons();
           } else if (state.skyMode === "cockpit3d") {
             state.cockpit.yawOff = 0;
             state.cockpit.pitchOff = 0;
@@ -6458,16 +6309,6 @@
           if (!d) return;
           startCockpitFlightTo(d.dataset.objId || "M31");
         });
-        on("det-btn-parallax", "click", () => {
-          const btn = $("det-btn-parallax");
-          const det = $("detail-sheet");
-          if (det) det.classList.add("hidden");
-          state.parallax.preset = (btn && btn.dataset.pxPreset) ? btn.dataset.pxPreset : "orion_belt";
-          state.parallax.angleDeg = 0;
-          state.parallax.animating = true;
-          state.parallax.animDir = 1;
-          setSkyMode("parallax3d");
-        });
 
         // Meteor Shower Radar Controls
         const toggleMeteorDrawer = () => {
@@ -6494,7 +6335,7 @@
           syncSkyToggleButtons();
         });
         on("btn-meteor-burst", "click", () => {
-          if (state.skyMode === "cockpit3d" || state.skyMode === "parallax3d") setSkyMode("globe3d");
+          if (state.skyMode === "cockpit3d") setSkyMode("globe3d");
           spawnMeteorBurst(8);
           showToast(state.lang === "en" ? "Meteor outburst launched!" : "Đã phóng đợt sao băng mô phỏng!");
         });
@@ -6527,6 +6368,7 @@
           if (opening) {
             const mr = $("meteor-radar-drawer"); if (mr) mr.classList.add("hidden");
             const th = $("target-hud"); if (th) th.classList.add("hidden");
+            syncCustomDateTimeInput();
           }
           bar.classList.toggle("hidden");
           syncZoomRockerPosition();
@@ -6536,29 +6378,79 @@
           if (b) b.classList.add("hidden");
           syncZoomRockerPosition();
         });
+        on("tm-display-time", "click", () => {
+          const targetId = state.timeTier === "realtime"
+            ? "tm-custom-datetime"
+            : (state.timeTier === "millennia" ? "tm-year-input" : "tm-cosmic-input");
+          const el = $(targetId);
+          if (el) {
+            el.focus();
+            if (typeof el.select === "function") el.select();
+          }
+        });
         on("tm-tier-realtime", "click", () => setTimeTier("realtime"));
         on("tm-tier-millennia", "click", () => setTimeTier("millennia"));
         on("tm-tier-cosmic", "click", () => setTimeTier("cosmic"));
         on("tm-btn-live", "click", () => {
+          state.customBaseMs = null;
           state.timeOffsetMin = 0;
           state.timelapseOn = false;
           setTxt("tm-btn-play", "▶ 600x");
           const sl = $("tm-slider"); if (sl) sl.value = "0";
+          if (state.yearOffset !== 0) setMillenniaYear(0, true);
+          if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
+          state.lastMeteorCalc = 0;
+          syncCustomDateTimeInput();
         });
         on("tm-btn-tonight", "click", () => {
+          state.customBaseMs = null;
+          if (state.yearOffset !== 0) setMillenniaYear(0, true);
+          if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
           const now = new Date();
           const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 0);
           state.timeOffsetMin = Math.round((target.getTime() - now.getTime()) / 60000);
           const sl = $("tm-slider"); if (sl) sl.value = String(Math.max(-720, Math.min(720, state.timeOffsetMin)));
+          state.lastMeteorCalc = 0;
+          syncCustomDateTimeInput();
         });
         on("tm-btn-play", "click", () => {
           state.timelapseOn = !state.timelapseOn;
           setTxt("tm-btn-play", state.timelapseOn ? "⏸ Stop" : "▶ 600x");
         });
-        on("tm-slider", "input", (e) => { state.timeOffsetMin = Number(e.target.value) || 0; });
+        on("tm-slider", "input", (e) => {
+          state.timeOffsetMin = Number(e.target.value) || 0;
+          if (state.yearOffset !== 0) setMillenniaYear(0, true);
+          if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
+          syncCustomDateTimeInput();
+        });
+        on("tm-btn-apply-dt", "click", applyCustomDateTime);
+        on("tm-custom-datetime", "change", applyCustomDateTime);
+        on("tm-custom-datetime", "keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); applyCustomDateTime(); }
+        });
+
         on("tm-year-slider", "input", (e) => setMillenniaYear(Number(e.target.value) || 0));
+        on("tm-btn-apply-year", "click", applyCustomYearInput);
+        on("tm-year-input", "keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); applyCustomYearInput(); }
+        });
+        on("tm-year-input-mode", "change", () => {
+          const inp = $("tm-year-input");
+          const modeEl = $("tm-year-input-mode");
+          if (inp && modeEl) {
+            const val = modeEl.value === "calendar"
+              ? Math.round(new Date().getFullYear() + state.yearOffset)
+              : Math.round(state.yearOffset);
+            inp.value = String(val);
+          }
+        });
         document.querySelectorAll(".tm-year-btn").forEach((b) => {
           b.addEventListener("click", () => setMillenniaYear(Number(b.dataset.year) || 0));
+        });
+
+        on("tm-btn-apply-cosmic", "click", applyCustomCosmicInput);
+        on("tm-cosmic-input", "keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); applyCustomCosmicInput(); }
         });
         document.querySelectorAll(".tm-epoch-btn").forEach((b) => {
           b.addEventListener("click", () => setCosmicEpoch(b.dataset.epoch));
@@ -6588,31 +6480,6 @@
         });
         document.querySelectorAll(".ck-dest-btn").forEach((b) => {
           b.addEventListener("click", () => startCockpitFlightTo(b.dataset.ckTarget));
-        });
-
-        // True 3D Parallax Controls
-        on("px-angle-slider", "input", (e) => {
-          state.parallax.animating = false;
-          state.parallax.angleDeg = Math.max(0, Math.min(90, Number(e.target.value) || 0));
-          syncParallaxButtons();
-        });
-        on("px-btn-animate", "click", () => {
-          if (state.parallax.angleDeg >= 89) state.parallax.angleDeg = 0;
-          state.parallax.animDir = 1;
-          state.parallax.animating = !state.parallax.animating;
-          syncParallaxButtons();
-        });
-        on("px-btn-reset", "click", () => {
-          state.parallax.animating = false;
-          state.parallax.angleDeg = 0;
-          state.parallax.elevDeg = 10;
-          syncParallaxButtons();
-        });
-        document.querySelectorAll(".px-preset-btn").forEach((b) => {
-          b.addEventListener("click", () => {
-            state.parallax.preset = b.dataset.pxPreset;
-            syncParallaxButtons();
-          });
         });
 
         // Story Export & Vibe Jump
@@ -6794,11 +6661,6 @@
             if (state.skyMode === "cockpit3d") {
               state.cockpit.yawOff = Math.max(-90, Math.min(90, state.cockpit.yawOff + dx * 0.45));
               state.cockpit.pitchOff = Math.max(-60, Math.min(60, state.cockpit.pitchOff + dy * 0.45));
-            } else if (state.skyMode === "parallax3d") {
-              state.parallax.animating = false;
-              state.parallax.angleDeg = Math.max(0, Math.min(90, state.parallax.angleDeg - dx * 0.35));
-              state.parallax.elevDeg = Math.max(-35, Math.min(55, state.parallax.elevDeg + dy * 0.25));
-              syncParallaxButtons();
             } else {
               const sens = dragSens();
               state.viewAz = mod360(state.viewAz - dx * sens);
@@ -6823,7 +6685,7 @@
           window.addEventListener("mouseup", () => { dragging = false; });
 
           canvas.addEventListener("click", (e) => {
-            if (moved || state.skyMode === "cockpit3d" || state.skyMode === "parallax3d") return;
+            if (moved || state.skyMode === "cockpit3d") return;
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
@@ -6840,8 +6702,6 @@
             e.preventDefault();
             if (state.skyMode === "globe3d") {
               state.targetGlobeZoom = Math.max(0.72, Math.min(3.6, state.targetGlobeZoom * (e.deltaY > 0 ? 0.9 : 1.11)));
-            } else if (state.skyMode === "parallax3d") {
-              state.parallax.zoom = Math.max(0.5, Math.min(2.6, state.parallax.zoom * (e.deltaY > 0 ? 0.9 : 1.11)));
             } else if (state.skyMode === "cockpit3d") {
               state.cockpit.progress = Math.max(0, Math.min(1, state.cockpit.progress + (e.deltaY > 0 ? -0.04 : 0.04)));
               syncCockpitButtons();
@@ -6875,8 +6735,6 @@
                   const nextZ = Math.max(0.72, Math.min(3.6, state.globeZoom * (nd / Math.max(10, pinchDist))));
                   state.globeZoom = nextZ;
                   state.targetGlobeZoom = nextZ;
-                } else if (state.skyMode === "parallax3d") {
-                  state.parallax.zoom = Math.max(0.5, Math.min(2.6, state.parallax.zoom * (nd / Math.max(10, pinchDist))));
                 } else if (state.skyMode === "dome2d") {
                   state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));
                 }

@@ -2204,7 +2204,14 @@
 
     if (tType === "exoplanet") {
       const seed = (hashStr(id) % 1000) * 0.017;
-      const c = new THREE.Color((targetObj && targetObj.color) || "#4AC29A");
+      const exoticPalettes = {
+        HD_189733_b: { ocean: "#0B357A", land: "#1E66C8", atmo: "#3D98FF" },
+        WASP_76_b:   { ocean: "#240B08", land: "#E8561A", atmo: "#FF6A2B" },
+        "55_Cancri_e": { ocean: "#19090A", land: "#F06422", atmo: "#FF9048" },
+        Gliese_436_b: { ocean: "#245A88", land: "#8CC8E8", atmo: "#8AD4FF" },
+      };
+      const pal = exoticPalettes[id];
+      const c = new THREE.Color((pal && pal.atmo) || (targetObj && targetObj.color) || "#4AC29A");
       orb.exoMesh.visible = true;
       orb.exoCloudMesh.visible = true;
       orb.atmoMesh.visible = true;
@@ -2215,8 +2222,13 @@
       orb.exoMat.uniforms.uFullLight.value = fullLight;
       orb.exoMat.uniforms.uSunDir.value.set(sunX, sunY, sunZ);
       orb.exoMat.uniforms.uAtmoColor.value.copy(c);
-      orb.exoMat.uniforms.uOceanColor.value.set("#114B86");
-      orb.exoMat.uniforms.uLandColor.value.set("#3C8D64").lerp(c, 0.25);
+      if (pal) {
+        orb.exoMat.uniforms.uOceanColor.value.set(pal.ocean);
+        orb.exoMat.uniforms.uLandColor.value.set(pal.land);
+      } else {
+        orb.exoMat.uniforms.uOceanColor.value.set("#114B86");
+        orb.exoMat.uniforms.uLandColor.value.set("#3C8D64").lerp(c, 0.25);
+      }
 
       orb.exoCloudMat.uniforms.uTime.value = timeSec;
       orb.exoCloudMat.uniforms.uSeed.value = seed;
@@ -2225,7 +2237,7 @@
 
       orb.atmoMat.uniforms.uColor.value.copy(c);
       orb.atmoMat.uniforms.uPower.value = 3.0;
-      orb.atmoMat.uniforms.uIntensity.value = 0.78;
+      orb.atmoMat.uniforms.uIntensity.value = pal ? 0.90 : 0.78;
       configureOrbitMoons(orb, "", timeSec, fullLight, sunX, sunY, sunZ);
       return;
     }

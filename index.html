@@ -394,6 +394,10 @@
                   class="px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="orb-spin-lbl">↻ Tự xoay</span>
                 </button>
+                <button id="orb-btn-weather" type="button" title="Toggle Weather Simulation"
+                  class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(110,185,255,0.58)] text-[10px] font-mono text-[#8ED0FF] transition flex items-center justify-center gap-1">
+                  <span id="orb-weather-lbl">🌦 Thời tiết: ON</span>
+                </button>
                 <button id="orb-btn-to-cockpit" type="button" title="Fly to Planet in Cockpit"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(229,193,108,0.35)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
                   <span id="orb-to-cockpit-lbl">🚀 Bay tới</span>
@@ -464,6 +468,10 @@
                 <button id="btn-toggle-const" type="button"
                   class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/40 text-[10px] font-mono text-gold truncate">
                   ✦ Chòm sao: ON
+                </button>
+                <button id="btn-toggle-const-art" type="button"
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-jade/45 text-[10px] font-mono text-jade truncate">
+                  🎨 Hình chòm sao: ON
                 </button>
                 <button id="btn-toggle-labels" type="button"
                   class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/40 text-[10px] font-mono text-gold truncate">
@@ -666,7 +674,7 @@
             </div>
 
             <!-- ORBIT 3D PLANET PICKER & SURFACE ZOOM CONTROLS -->
-            <div id="orbit-picker-strip" class="hidden absolute bottom-[106px] left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-20"></div>
+            <div id="orbit-picker-strip" class="hidden absolute bottom-[138px] left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-20"></div>
             <div id="orbit-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-[11px] font-mono">
                 <button id="orb-btn-target-header" type="button" class="inline-flex items-center gap-1 font-serif font-bold text-ivory hover:text-gold transition truncate">
@@ -681,6 +689,10 @@
                   </button>
                 </div>
               </div>
+              <button id="orb-weather-bar" type="button" class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-surface/85 border border-[rgba(110,185,255,0.28)] text-[10px] font-mono text-left hover:border-gold transition">
+                <span id="orb-weather-summary" class="truncate text-[#BBE2FF]">--</span>
+                <span id="orb-weather-sim-hint" class="shrink-0 text-jade text-[9px]">Tương tự ▸</span>
+              </button>
               <div class="flex items-center gap-1.5 text-[10px] font-mono">
                 <button id="orb-preset-high" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">Quỹ đạo cao</button>
                 <button id="orb-preset-low" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory hover:border-gold shrink-0 whitespace-nowrap">Tầm thấp</button>
@@ -775,7 +787,7 @@
           </div>
 
           <!-- UNIVERSAL SEARCH DRAWER OVERLAY -->
-          <div id="search-drawer" class="hidden absolute inset-0 bg-obsidian/98 z-40 flex flex-col">
+          <div id="search-drawer" class="hidden absolute inset-0 bg-obsidian z-40 flex flex-col">
             <div class="shrink-0 p-3 border-b border-[rgba(244,240,232,0.1)] space-y-2.5">
               <div class="flex items-center gap-2">
                 <div class="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-surface border border-gold/50">
@@ -791,11 +803,13 @@
               </div>
               <div id="search-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
               <div id="search-cat-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              <div id="search-weather-chips" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
               <div class="flex items-center justify-between text-[10px] font-mono text-muted">
                 <span id="search-count-label">--</span>
                 <span id="search-scope-note" class="text-gold">--</span>
               </div>
             </div>
+            <div id="search-similar-banner" class="hidden mx-3 mt-2 p-2.5 rounded-xl bg-jade/10 border border-jade/35 space-y-1.5 shrink-0"></div>
             <div id="search-results-list" class="flex-1 overflow-y-auto scroll-area p-3 space-y-2"></div>
           </div>
 
@@ -837,6 +851,32 @@
                 <p><span class="text-muted font-mono">RA / Dec (J2000):</span> <span id="det-radec" class="font-mono text-gold">--</span></p>
                 <p><span id="det-lbl-discovery" class="text-muted font-mono">Phát hiện:</span> <span id="det-discovery" class="text-jade">--</span></p>
                 <p id="det-desc" class="pt-1 text-ivory/85">--</p>
+              </div>
+
+              <!-- Constellation Artwork & Mythology Card -->
+              <div id="det-const-art-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-gold/35 space-y-2 text-xs">
+                <p id="det-lbl-const-art" class="text-[10px] font-mono uppercase tracking-wider text-gold">✦ Hình minh họa &amp; Thần thoại chòm sao</p>
+                <canvas id="det-const-art-canvas" width="320" height="170" class="w-full h-[140px] rounded-lg border border-[rgba(244,240,232,0.1)] bg-[#060B16]"></canvas>
+                <p id="det-const-myth" class="text-[11px] text-ivory/85 leading-relaxed">--</p>
+              </div>
+
+              <!-- Planetary Weather & Similar Worlds Card -->
+              <div id="det-weather-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-[rgba(110,185,255,0.32)] space-y-2 text-xs">
+                <p id="det-weather-title" class="text-[11px] font-mono font-bold text-[#8ED0FF]">--</p>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                  <p><span class="text-muted">Gió:</span> <span id="det-weather-wind" class="font-mono text-ivory">--</span></p>
+                  <p><span class="text-muted">Mưa / Hiện tượng:</span> <span id="det-weather-precip" class="font-mono text-ivory/95">--</span></p>
+                </div>
+                <p id="det-weather-desc" class="text-[11px] text-ivory/85 leading-snug">--</p>
+                <div id="det-weather-similar-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+                <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                  <button id="det-btn-sim-weather" type="button" class="py-1.5 px-2 rounded-lg bg-jade/15 border border-jade/45 text-[10px] font-mono text-jade hover:bg-jade/25 transition truncate">
+                    🌦 Mô phỏng thời tiết 3D
+                  </button>
+                  <button id="det-btn-similar-weather" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-[rgba(110,185,255,0.35)] text-[10px] font-mono text-[#8ED0FF] hover:border-gold transition truncate">
+                    🔍 Tìm hành tinh tương tự
+                  </button>
+                </div>
               </div>
 
               <!-- Planetary Characteristics & Habitability (Planets / Exoplanets) -->
@@ -1337,6 +1377,8 @@
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/sky-webgl.js"></script>
+  <script src="./assets/constellation-art.js"></script>
+  <script src="./assets/planet-weather.js"></script>
   <script>
     (function () {
       "use strict";
@@ -1431,6 +1473,9 @@
           eclipticOn: "☉ Hoàng Đạo: ON", eclipticOff: "☉ Hoàng Đạo: OFF",
           xrayOn: "👁 X-Ray: ON", xrayOff: "👁 X-Ray: OFF",
           constOn: "✦ Chòm sao: ON", constOff: "✦ Chòm sao: OFF",
+          constArtOn: "🎨 Hình chòm sao: ON", constArtOff: "🎨 Hình chòm sao: OFF",
+          orbWeatherOn: "🌦 Thời tiết: ON", orbWeatherOff: "🌦 Thời tiết: OFF",
+          orbWeatherTapHint: "Tương tự ▸",
           lblOn: "🏷 Nhãn: ON", lblOff: "🏷 Nhãn: OFF",
           atmoOn: "🌤 Khí quyển: ON", atmoOff: "🌤 Khí quyển: OFF",
           clearNight: "Đêm quang mây", realAtmo: "Khí quyển thực",
@@ -1439,6 +1484,9 @@
           turnRight: "Xoay phải", turnLeft: "Xoay trái", tiltUp: "Ngẩng lên", tiltDown: "Hạ xuống",
           detMag: "CẤP SÁNG", detAz: "PHƯƠNG VỊ", detAlt: "ĐỘ CAO", detDist: "Khoảng cách:",
           detLookback: "Look-back Time:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
+          detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
+          detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
+          detWeatherSimBtn: "🌦 Mô phỏng thời tiết 3D", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
           detPlanetLbl: "🪐 Đặc tính hành tinh & Sự sống", detShutdownLbl: "Dự kiến tắt:",
           detSats: "🛰 Vệ tinh & Sao đồng hành", detBest: "🔭 Săn sao đẹp nhất (Theo GPS)",
@@ -1450,6 +1498,7 @@
           contactCopied: "Đã sao chép liên kết dự án GitHub!",
           searchScopeAll: "Đang tìm trên TOÀN BỘ danh mục",
           searchAllCat: "Tất cả danh mục",
+          searchWeatherHint: "Gợi ý hành tinh thời tiết tương tự",
           visUp: "● Đang trên trời", visDown: "○ Dưới chân trời (tự bật X-Ray)",
           cardinals: ["BẮC (N)", "ĐÔNG (E)", "NAM (S)", "TÂY (W)"],
           cardinalsShort: ["N", "E", "S", "W"],
@@ -1577,6 +1626,9 @@
           eclipticOn: "☉ Ecliptic: ON", eclipticOff: "☉ Ecliptic: OFF",
           xrayOn: "👁 X-Ray: ON", xrayOff: "👁 X-Ray: OFF",
           constOn: "✦ Constellations: ON", constOff: "✦ Constellations: OFF",
+          constArtOn: "🎨 Star Art: ON", constArtOff: "🎨 Star Art: OFF",
+          orbWeatherOn: "🌦 Weather: ON", orbWeatherOff: "🌦 Weather: OFF",
+          orbWeatherTapHint: "Similar worlds ▸",
           lblOn: "🏷 Labels: ON", lblOff: "🏷 Labels: OFF",
           atmoOn: "🌤 Atmosphere: ON", atmoOff: "🌤 Atmosphere: OFF",
           clearNight: "Clear Night", realAtmo: "Real Atmosphere",
@@ -1585,6 +1637,9 @@
           turnRight: "Turn right", turnLeft: "Turn left", tiltUp: "Tilt up", tiltDown: "Tilt down",
           detMag: "MAGNITUDE", detAz: "AZIMUTH", detAlt: "ALTITUDE", detDist: "Distance:",
           detLookback: "Look-back Time:", detTravel: "Travel Time:", detDiscovery: "Discovered:",
+          detConstArtTitle: "✦ Constellation Artwork & Mythology",
+          detWeatherTitle: "🌦 Planetary Weather & Climate",
+          detWeatherSimBtn: "🌦 Simulate Weather 3D", detWeatherSimMore: "🔍 Similar-Weather Worlds",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
           detPlanetLbl: "🪐 Planetary Profile & Habitability", detShutdownLbl: "Est. Shutdown:",
           detSats: "🛰 Moons & Companion Stars", detBest: "🔭 Best Viewing (GPS)",
@@ -1596,6 +1651,7 @@
           contactCopied: "GitHub project URL copied!",
           searchScopeAll: "Searching ALL categories",
           searchAllCat: "All categories",
+          searchWeatherHint: "Similar-weather planets",
           visUp: "● Above horizon", visDown: "○ Below horizon (auto X-Ray)",
           cardinals: ["NORTH (N)", "EAST (E)", "SOUTH (S)", "WEST (W)"],
           cardinalsShort: ["N", "E", "S", "W"],
@@ -1804,6 +1860,21 @@
             { name: "Vành đai Kuiper & Oort", kindVi: "Băng thiên hà", kindEn: "Icy Belts", dist: "30 – 50,000 AU" },
           ],
           bestSeasonVi: "Quanh năm (chỉ quan sát qua kính lọc Mặt Trời chuẩn)", bestSeasonEn: "Year-round (solar filter ONLY)",
+        },
+        Earth: {
+          distLy: 0, spectralClass: "Hành tinh Đất đá", starTypeVi: "Hành tinh Xanh (Sự sống)", starTypeEn: "Living Terrestrial World", typeColor: "#4DA8FF",
+          tempK: "288 K (+15°C)", massRad: "1.0 M⊕ • 6,371 km", gravity: "1.00 g", esi: 1.0,
+          dayOrbitVi: "Ngày 24h • Năm 365.25 ngày", dayOrbitEn: "Day 24h • Year 365.25 days",
+          atmosphereVi: "78% N₂ • 21% O₂ • chu trình mây mưa nước lỏng & tầng ozon", atmosphereEn: "78% N₂ • 21% O₂ • active liquid water cycle & ozone shield",
+          lifeNoteVi: "Thế giới chuẩn mực (ESI 1.00) với từ trường mạnh, đại dương nước lỏng rộng 71% và bầu khí quyển giàu Oxy.", lifeNoteEn: "Living benchmark (ESI 1.00) shielded by magnetosphere with 71% liquid water oceans.",
+          coreVi: "Lõi Fe-Ni rắn/lỏng tạo từ trường • Lớp phủ silicat kiến tạo mảng", coreEn: "Fe-Ni dynamo core • Plate-tectonic silicate mantle",
+          ageYears: 4.54e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "~1 tỷ năm (biển cạn dần do Mặt Trời sáng hơn) • ~5.4 tỷ năm (Khổng lồ Đỏ)", shutdownEn: "Oceans boil in ~1 Gyr • Red Giant phase ~5.4 Gyr",
+          fateVi: "Chuyển sang hiệu ứng nhà kính ẩm sau ~1 tỷ năm khi Mặt Trời sáng tăng 10%", fateEn: "Enters moist greenhouse in ~1 Gyr as solar luminosity rises 10%",
+          discoveredYear: "Quê hương nhân loại", discovererVi: "Ảnh toàn cầu Blue Marble — Apollo 17 (1972)", discovererEn: "Blue Marble full disk — Apollo 17 (1972)",
+          pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "red_giant",
+          satellites: [{ name: "Mặt Trăng (Moon)", kindVi: "Vệ tinh tự nhiên", kindEn: "Natural Moon", dist: "384,400 km" }],
+          bestSeasonVi: "Quanh năm (chế độ Soi 3D thấy ánh nắng ngày–đêm & đèn đô thị)", bestSeasonEn: "Year-round (Orbit 3D reveals ocean glint & night city lights)",
         },
         Moon: {
           distLy: 0.0000000406, spectralClass: "Vệ tinh đá", starTypeVi: "Vệ tinh Tự nhiên", starTypeEn: "Natural Moon", typeColor: "#EDEAE2",
@@ -2380,21 +2451,106 @@
           hostStar: "Kepler-186", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
           desc: "Hành tinh lịch sử mở màn kỷ nguyên săn 'Trái Đất thứ hai' năm 2014 ở chòm Thiên Nga.",
         },
+        {
+          id: "HD_189733_b", vi: "HD 189733 b (Mưa Thủy Tinh Siêu Thanh)", en: "HD 189733 b (Glass Rain)",
+          ra: 300.182, dec: 22.711, mag: 7.7, dist: "64.5 năm ánh sáng", distLy: 64.5, bv: 0.93, color: "#3D98FF",
+          esi: 0.14, gravity: "2.2 g", tempK: "1,200 K (+930°C)", massRad: "1.13 M♃ • 1.13 R♃",
+          extremeWeather: true,
+          dayOrbitVi: "2.2 ngày / Khí khổng lồ xanh coban cực cận sao", dayOrbitEn: "2.2 days / Hot Jupiter cobalt giant",
+          atmosphereVi: "Bão silicat thổi ngang 8.700 km/h (Mach 7) biến bụi thủy tinh nóng chảy thành cơn mưa dao lam.",
+          atmosphereEn: "8,700 km/h supersonic silicate jets whipping sideways molten glass rain.",
+          coreVi: "Sao Mộc Nóng màu xanh thẫm trong chòm Hồ Ly — mẫu hình kinh điển về thời tiết cực đoan vũ trụ",
+          coreEn: "Cobalt-blue Hot Jupiter in Vulpecula — textbook extreme weather gas giant",
+          lifeNoteVi: "Không có khả năng sống trên bề mặt vì nhiệt độ ~930°C và bão mưa thủy tinh bay ngang siêu thanh.",
+          lifeNoteEn: "Hostile 930°C supersonic glass storms preclude surface habitability.",
+          shutdownVi: "~4.5 tỷ năm nữa (bị sao chủ HD 189733 nuốt khi nở thành Khổng lồ Đỏ)",
+          shutdownEn: "In ~4.5 Billion yrs (host K1V Red Giant phase)",
+          ageYears: 1.5e9, totalLifeYears: 6.0e9, remainingYears: 4.5e9,
+          fateVi: "Khí quyển tiếp tục bị thổi bay dần bởi bức xạ sao chủ siêu cận",
+          fateEn: "Slow atmospheric photo-evaporation under intense close starlight",
+          discoveredYear: "2005", discovererVi: "Frédéric Pont & Đài Haute-Provence", discovererEn: "Pont et al. / Haute-Provence",
+          hostStar: "HD 189733", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
+          desc: "Hành tinh xanh thẫm nổi tiếng với những cơn gió 8.700 km/h và mưa thủy tinh nóng chảy bay ngang.",
+        },
+        {
+          id: "WASP_76_b", vi: "WASP-76 b (Mưa Sắt Nóng Chảy)", en: "WASP-76 b (Molten Iron Rain)",
+          ra: 26.633, dec: 2.701, mag: 9.5, dist: "640 năm ánh sáng", distLy: 640, bv: 0.45, color: "#FF6A2B",
+          esi: 0.08, gravity: "0.75 g", tempK: "2,670 K (+2,400°C)", massRad: "0.92 M♃ • 1.83 R♃",
+          extremeWeather: true,
+          dayOrbitVi: "1.8 ngày / Siêu Mộc Nóng khóa thủy triều ở chòm Song Ngư", dayOrbitEn: "1.8 days / Ultra-Hot Jupiter",
+          atmosphereVi: "Sắt bay hơi bên nửa ngày 2.400°C rồi theo gió 18.000 km/h ngưng tụ thành mưa sắt lỏng ban đêm!",
+          atmosphereEn: "Vaporized iron swept across the terminator condenses as molten iron rain.",
+          coreVi: "Hành tinh khí siêu nóng phồng to gấp 1.8× Sao Mộc với quang phổ sắt bay hơi được VLT ESPRESSO xác nhận",
+          coreEn: "Ultra-hot inflated gas giant confirmed by VLT ESPRESSO to drizzle liquid iron.",
+          lifeNoteVi: "Quá khắc nghiệt (~2.400°C ban ngày): kim loại và đá bốc hơi ngay trong khí quyển.",
+          lifeNoteEn: "Extreme 2,400°C ultra-hot giant where metals exist as atmospheric vapor.",
+          shutdownVi: "~2.0 tỷ năm nữa (bị sao loại F7 WASP-76 nở lớn nuốt chửng)",
+          shutdownEn: "In ~2.0 Billion yrs (engulfed by F7V host star)",
+          ageYears: 1.8e9, totalLifeYears: 3.8e9, remainingYears: 2.0e9,
+          fateVi: "Quỹ đạo cực cận dần xoắn vào sao chủ loại F",
+          fateEn: "Tidal spiral or engulfment as F-star leaves main sequence",
+          discoveredYear: "2013", discovererVi: "SuperWASP / VLT ESPRESSO (2020 mưa sắt)", discovererEn: "SuperWASP / VLT ESPRESSO",
+          hostStar: "WASP-76", bestSeasonVi: "Tháng 9 – Tháng 12", bestSeasonEn: "September – December",
+          desc: "Hành tinh địa ngục nơi bầu trời ban đêm trút xuống những cơn mưa sắt lỏng nung đỏ.",
+        },
+        {
+          id: "55_Cancri_e", vi: "55 Cancri e (Hành Tinh Kim Cương & Dung Nham)", en: "55 Cancri e (Lava & Diamond World)",
+          ra: 133.149, dec: 28.331, mag: 6.0, dist: "41 năm ánh sáng", distLy: 41.0, bv: 0.87, color: "#FF9048",
+          esi: 0.16, gravity: "2.1 g", tempK: "2,700 K (+2,400°C)", massRad: "8.0 M⊕ • 1.87 R⊕",
+          extremeWeather: true,
+          dayOrbitVi: "17.7 giờ / Siêu Trái Đất giàu Carbon ở chòm Cự Giải", dayOrbitEn: "17.7 hrs / Carbon Super-Earth",
+          atmosphereVi: "Khí quyển hơi đá silicat & CO trên đại dương dung nham sôi sục; lõi carbon nén thành kim cương.",
+          atmosphereEn: "Vaporized rock clouds above global magma oceans overlying diamond layers.",
+          coreVi: "Siêu Trái Đất đặc biệt giàu Carbon (~1/3 khối lượng có thể là kim cương áp suất cao)",
+          coreEn: "Carbon-rich Super-Earth interior theorized to hold massive diamond layers",
+          lifeNoteVi: "Không hỗ trợ sự sống sinh học truyền thống do bề mặt đại dương macma ~2.400°C.",
+          lifeNoteEn: "Surface magma seas (~2,400°C) prevent biological habitability.",
+          shutdownVi: "~1.4 tỷ năm nữa (sao chủ 55 Cancri già hơn Mặt Trời tiến vào kỷ Khổng lồ)",
+          shutdownEn: "In ~1.4 Billion yrs (solar-aging host swells)",
+          ageYears: 8.6e9, totalLifeYears: 10.0e9, remainingYears: 1.4e9,
+          fateVi: "Biển dung nham bốc hơi hoàn toàn khi sao chủ phình to",
+          fateEn: "Extreme thermal ablation when host evolves off main sequence",
+          discoveredYear: "2004", discovererVi: "Barbara McArthur / McDonald Observatory", discovererEn: "McArthur et al. (2004)",
+          hostStar: "55 Cancri", bestSeasonVi: "Tháng 1 – Tháng 4", bestSeasonEn: "January – April",
+          desc: "Siêu Trái Đất dung nham nổi tiếng giàu carbon và lớp kim cương khổng lồ bên dưới lớp vỏ đá.",
+        },
+        {
+          id: "Gliese_436_b", vi: "Gliese 436 b (Hành Tinh Băng Nóng Cháy 439°C)", en: "Gliese 436 b ('Burning Ice' World)",
+          ra: 175.546, dec: 26.707, mag: 10.7, dist: "31.8 năm ánh sáng", distLy: 31.8, bv: 1.52, color: "#8AD4FF",
+          esi: 0.18, gravity: "1.3 g", tempK: "712 K (+439°C)", massRad: "22.1 M⊕ • 4.17 R⊕",
+          extremeWeather: true,
+          dayOrbitVi: "2.64 ngày / Hải Vương Tinh Nóng ở chòm Sư Tử", dayOrbitEn: "2.64 days / Hot Neptune",
+          atmosphereVi: "Áp suất hấp dẫn cực đại nén chặt hơi nước 439°C thành tinh thể Băng Nóng 'Ice-VII' bốc khói Hydro.",
+          atmosphereEn: "Crushing gravity locks 439°C water into solid Ice-VII beneath swirling H₂ storms.",
+          coreVi: "Lớp phủ băng áp suất siêu cao bọc ngoài lõi đá, kéo theo đuôi khí Hydro khổng lồ",
+          coreEn: "Hot high-pressure Ice-VII mantle wrapped in evaporating hydrogen envelope",
+          lifeNoteVi: "Thế giới băng nóng nghịch lý phi thường, nhiệt độ 439°C quá cao cho sự sống thông thường.",
+          lifeNoteEn: "Extraordinary physics paradox ('burning ice') too hot for terrestrial life.",
+          shutdownVi: "~90 tỷ năm nữa (sao lùn đỏ Gliese 436 siêu bền bỉ)",
+          shutdownEn: "In ~90 Billion yrs (M2.5V host longevity)",
+          ageYears: 6.0e9, totalLifeYears: 96e9, remainingYears: 90e9,
+          fateVi: "Mất dần lớp vỏ Hydro, để lộ lõi băng đá nén chặt vĩnh viễn",
+          fateEn: "Gradually sheds outer H₂ gas leaving stripped high-pressure core",
+          discoveredYear: "2004", discovererVi: "R. Paul Butler & Geoffrey Marcy", discovererEn: "Butler & Marcy (2004)",
+          hostStar: "Gliese 436", bestSeasonVi: "Tháng 3 – Tháng 6", bestSeasonEn: "March – June",
+          desc: "Hải Vương Tinh nóng nghịch lý nơi băng nước tồn tại ở trạng thái rắn ở 439°C nhờ áp suất nén khổng lồ.",
+        },
       ];
 
       const QUICK_PICKS = [
-        { id: "Proxima_b", label: "🌍 Proxima b (4.2 ly)" },
-        { id: "TRAPPIST_1e", label: "🌍 TRAPPIST-1e" },
-        { id: "M31", label: "🌌 Andromeda (M31)" },
-        { id: "M42", label: "🔥 Orion (M42)" },
+        { id: "Ori", label: "✦ Thợ Săn (Orion)" },
+        { id: "UMa", label: "✦ Đại Hùng (Gấu Lớn)" },
+        { query: "Mưa kim cương", label: "💎 Mưa kim cương" },
+        { id: "HD_189733_b", label: "🔷 HD 189733 b (Thủy tinh)" },
         { id: "Saturn", label: "🪐 Saturn" },
-        { id: "Jupiter", label: "♃ Jupiter" },
-        { id: "Moon", label: "🌙 Moon" },
+        { id: "Proxima_b", label: "🌍 Proxima b" },
+        { id: "M31", label: "🌌 Andromeda (M31)" },
       ];
 
       const SEARCH_CATS = [
         { id: "all", vi: "Tất cả", en: "All" },
         { id: "exoplanet", vi: "🌍 Có thể có sự sống", en: "🌍 Habitable Worlds" },
+        { id: "weather", vi: "🌦 Thời tiết hành tinh", en: "🌦 Planet Weather" },
         { id: "tonight", vi: "✨ Đáng xem tối nay", en: "✨ Tonight's Best" },
         { id: "galaxy", vi: "🌌 Thiên hà", en: "🌌 Galaxies" },
         { id: "nebula", vi: "☁️ Tinh vân", en: "☁️ Nebulae" },
@@ -2443,6 +2599,7 @@
         cameraOn: false,
         xrayMode: false,
         showConstellations: true,
+        showConstellationArt: true,
         showLabels: true,
         atmosphereOn: false,
         timeOffsetMin: 0,
@@ -2491,6 +2648,7 @@
           targetDist: 2.85,
           autoSpin: true,
           fullLight: false,
+          weatherOn: true,
           spinPhase: 0.25,
           pickerOpen: false,
           isDragging: false,
@@ -2500,6 +2658,8 @@
         slewingTo: null,
         searchQuery: "",
         searchCat: "all",
+        searchWeatherTag: "",
+        searchSimilarTargetId: "",
         tuviView: "grid",
         tuviSelectedPalace: 2,
         tuviChart: null,
@@ -3256,13 +3416,14 @@
       function getAstroProfile(obj) {
         if (!obj) return null;
         if (obj.type === "exoplanet" || obj.shutdownVi) {
+          const isExt = Boolean(obj.extremeWeather);
           return Object.assign({
-            spectralClass: "Hành tinh vùng ở được",
-            starTypeVi: "Ngoại Hành Tinh Tiềm Năng Sự Sống",
-            starTypeEn: "Habitable Exoplanet",
-            typeColor: "#4AC29A",
+            spectralClass: isExt ? "Thời tiết cực đoan" : "Hành tinh vùng ở được",
+            starTypeVi: isExt ? "Ngoại Hành Tinh Cực Đoan" : "Ngoại Hành Tinh Tiềm Năng Sự Sống",
+            starTypeEn: isExt ? "Extreme Exoplanet" : "Habitable Exoplanet",
+            typeColor: isExt ? "#FF7B54" : "#4AC29A",
             pmRA: 0, pmDec: 0,
-            satellites: obj.hostStar ? [{ name: obj.hostStar, kindVi: "Sao chủ cung cấp năng lượng", kindEn: "Host Star", dist: "Vùng ở được" }] : [],
+            satellites: obj.hostStar ? [{ name: obj.hostStar, kindVi: "Sao chủ", kindEn: "Host Star", dist: isExt ? "Quỹ đạo cực cận" : "Vùng ở được" }] : [],
           }, obj);
         }
         const base = ASTRO_PROFILES[obj.id];
@@ -3660,6 +3821,7 @@
       }
 
       function getObjHorizontal(obj, date) {
+        if (obj && obj.id === "Earth") return { az: 180, alt: 90, isHomeWorld: true };
         const jd = toJulianDate(date);
         const lst = getLST(jd, state.profile.lon);
         if (obj.type === "planet") {
@@ -3676,12 +3838,30 @@
 
       function getMasterCatalog() {
         const list = [];
+        const PW = window.SkyPlanetWeather;
+        const CA = window.SkyConstellationArt;
         const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
         Object.keys(ss.bodies).forEach((k) => {
           const b = ss.bodies[k];
+          const wKw = PW ? PW.getSearchKeywords(b.id) : "";
           list.push(Object.assign({}, b, {
-            searchText: normalizeVi(`${b.id} ${b.vi} ${b.en} planet hanh tinh`),
+            searchText: normalizeVi(`${b.id} ${b.vi} ${b.en} planet hanh tinh ${wKw}`),
           }));
+        });
+        list.push({
+          id: "Earth",
+          type: "planet",
+          symbol: "🌍",
+          vi: "Trái Đất",
+          en: "Earth",
+          color: "#4DA8FF",
+          size: 7.5,
+          mag: -3.9,
+          dist: state.lang === "en" ? "0 ly (Home World)" : "0 ly (Hành tinh nhà)",
+          ra: 0,
+          dec: 0,
+          desc: "Hành tinh xanh có đại dương nước lỏng, mưa H₂O, bão nhiệt đới và cực quang từ trường.",
+          searchText: normalizeVi(`Earth Trai Dat home world planet hanh tinh ${PW ? PW.getSearchKeywords("Earth") : ""}`),
         });
         MASTER_DSOS.forEach((d) => {
           list.push(Object.assign({}, d, {
@@ -3689,12 +3869,14 @@
           }));
         });
         MASTER_CONSTELLATIONS.forEach((c) => {
+          const mm = CA ? CA.getMythMeta(c.id) : null;
+          const aliasTxt = mm ? `${mm.aliases || ""} ${mm.figureVi || ""} ${mm.figureEn || ""}` : "";
           list.push(Object.assign({}, c, {
             type: "constellation",
             mag: 2.0,
             dist: "IAU Constellation",
-            desc: `${c.vi} (${c.en})`,
-            searchText: normalizeVi(`${c.id} ${c.vi} ${c.en} chom sao constellation`),
+            desc: mm ? `${c.vi} — ${mm.figureVi}` : `${c.vi} (${c.en})`,
+            searchText: normalizeVi(`${c.id} ${c.vi} ${c.en} chom sao constellation ${aliasTxt}`),
           }));
         });
         MASTER_STARS.forEach((s) => {
@@ -3704,9 +3886,10 @@
           }));
         });
         MASTER_EXOPLANETS.forEach((e) => {
+          const wKw = PW ? PW.getSearchKeywords(e.id) : "";
           list.push(Object.assign({}, e, {
             type: "exoplanet",
-            searchText: normalizeVi(`${e.id} ${e.vi} ${e.en} ${e.hostStar} exoplanet habitable su song hanh tinh song ngoai hanh tinh esi`),
+            searchText: normalizeVi(`${e.id} ${e.vi} ${e.en} ${e.hostStar} exoplanet ${e.extremeWeather ? "extreme weather thoi tiet cuc doan" : "habitable su song hanh tinh song"} ngoai hanh tinh esi ${wKw}`),
           }));
         });
         return list;
@@ -4187,7 +4370,7 @@
       /* =================================================================
          10. UNIVERSAL SEARCH & TARGET LOCKING
          ================================================================= */
-      function typeMeta(tp) {
+      function typeMeta(tp, item) {
         const isEn = state.lang === "en";
         switch (tp) {
           case "galaxy": return { icon: "🌌", label: isEn ? "GALAXY" : "THIÊN HÀ", cls: "text-gold bg-gold/15" };
@@ -4195,22 +4378,52 @@
           case "cluster": return { icon: "✨", label: isEn ? "CLUSTER" : "CỤM SAO", cls: "text-jade bg-jade/15" };
           case "constellation": return { icon: "✦", label: isEn ? "CONSTELLATION" : "CHÒM SAO", cls: "text-gold bg-gold/15" };
           case "planet": return { icon: "🪐", label: isEn ? "PLANET" : "HÀNH TINH", cls: "text-ivory bg-elevated" };
-          case "exoplanet": return { icon: "🌍", label: isEn ? "HABITABLE WORLD" : "TIỀM NĂNG SỰ SỐNG", cls: "text-jade bg-jade/15" };
+          case "exoplanet":
+            if (item && item.extremeWeather) {
+              return { icon: "⚡", label: isEn ? "EXTREME WEATHER" : "THỜI TIẾT CỰC ĐOAN", cls: "text-vermilion bg-vermilion/15" };
+            }
+            return { icon: "🌍", label: isEn ? "HABITABLE WORLD" : "TIỀM NĂNG SỰ SỐNG", cls: "text-jade bg-jade/15" };
           default: return { icon: "★", label: isEn ? "BRIGHT STAR" : "SAO SÁNG", cls: "text-ivory bg-elevated" };
         }
+      }
+
+      function openSimilarWeatherSearch(bodyId) {
+        const drawer = $("search-drawer");
+        if (drawer) drawer.classList.remove("hidden");
+        state.searchCat = "weather";
+        state.searchWeatherTag = "";
+        state.searchQuery = "";
+        state.searchSimilarTargetId = bodyId || "Saturn";
+        const inp = $("search-input");
+        if (inp) inp.value = "";
+        const clr = $("btn-clear-search");
+        if (clr) clr.classList.add("hidden");
+        renderSearchChips();
+        renderSearchResults();
       }
 
       function renderSearchChips() {
         const qBox = $("search-quick-chips");
         if (qBox) {
           qBox.innerHTML = QUICK_PICKS.map((q) => `
-            <button type="button" data-quick-id="${q.id}"
+            <button type="button" data-quick-id="${q.id || ""}" data-quick-query="${escapeHtml(q.query || "")}"
               class="shrink-0 px-2.5 py-1 rounded-full bg-gold/12 border border-gold/40 text-[11px] font-medium text-gold hover:bg-gold/25 transition">
               ${q.label}
             </button>
           `).join("");
           qBox.querySelectorAll("button").forEach((btn) => {
             btn.addEventListener("click", () => {
+              const qq = btn.dataset.quickQuery;
+              if (qq) {
+                state.searchQuery = qq;
+                state.searchSimilarTargetId = "";
+                const inp = $("search-input");
+                if (inp) inp.value = qq;
+                const clr = $("btn-clear-search");
+                if (clr) clr.classList.remove("hidden");
+                renderSearchResults();
+                return;
+              }
               const found = getMasterCatalog().find((x) => x.id === btn.dataset.quickId);
               if (found) lockOntoObject(found);
             });
@@ -4231,24 +4444,86 @@
           cBox.querySelectorAll("button").forEach((btn) => {
             btn.addEventListener("click", () => {
               state.searchCat = btn.dataset.catId;
+              state.searchSimilarTargetId = "";
+              if (state.searchCat !== "weather") state.searchWeatherTag = "";
               renderSearchChips();
               renderSearchResults();
             });
           });
         }
+
+        const wBox = $("search-weather-chips");
+        if (wBox && window.SkyPlanetWeather) {
+          const showWeatherChips = state.searchCat === "weather" || state.searchCat === "planet" || state.searchCat === "exoplanet" || !!state.searchWeatherTag;
+          wBox.classList.toggle("hidden", !showWeatherChips);
+          if (showWeatherChips) {
+            const isEn = state.lang === "en";
+            wBox.innerHTML = window.SkyPlanetWeather.WEATHER_PRESETS.map((wp) => {
+              const active = state.searchWeatherTag === wp.id;
+              return `
+                <button type="button" data-wtag-id="${wp.id}"
+                  class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono transition ${active ? "bg-jade text-obsidian font-bold" : "bg-surface/90 text-ivory/90 border border-[rgba(74,194,154,0.32)] hover:border-gold"}">
+                  ${wp.icon} ${isEn ? wp.en : wp.vi}
+                </button>
+              `;
+            }).join("");
+            wBox.querySelectorAll("button").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const tid = btn.dataset.wtagId;
+                state.searchWeatherTag = state.searchWeatherTag === tid ? "" : tid;
+                if (state.searchWeatherTag) state.searchCat = "weather";
+                state.searchSimilarTargetId = "";
+                renderSearchChips();
+                renderSearchResults();
+              });
+            });
+          }
+        }
       }
 
       function renderSearchResults() {
+        const isEn = state.lang === "en";
         const qNorm = normalizeVi(state.searchQuery);
         const catalog = getMasterCatalog();
         const now = getSimDate();
-        let filtered;
+        const PW = window.SkyPlanetWeather;
+        const simBanner = $("search-similar-banner");
+        let filtered = [];
+        let simHintHtml = "";
 
-        if (qNorm.length > 0) {
+        if (state.searchSimilarTargetId && PW && !qNorm) {
+          const srcObj = catalog.find((x) => x.id === state.searchSimilarTargetId);
+          const srcW = PW.getWeather(state.searchSimilarTargetId);
+          const sims = PW.getSimilarPlanets(state.searchSimilarTargetId, 6);
+          const rankedIds = [state.searchSimilarTargetId, ...sims.map((s) => s.id)];
+          const simMap = Object.fromEntries(sims.map((s) => [s.id, s]));
+          filtered = rankedIds
+            .map((id) => catalog.find((x) => x.id === id))
+            .filter(Boolean);
+          if (srcW) {
+            const srcTitle = srcObj ? objDisplayName(srcObj) : state.searchSimilarTargetId;
+            const chips = sims.slice(0, 4).map((s) => {
+              const tObj = catalog.find((x) => x.id === s.id);
+              const tName = tObj ? objDisplayName(tObj) : s.id;
+              return `<button type="button" data-sim-jump="${s.id}" class="shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-jade/45 text-[10px] font-mono text-ivory hover:border-gold">${s.weather.icon} ${escapeHtml(tName)} <span class="text-jade">${s.scorePct}%</span></button>`;
+            }).join("");
+            simHintHtml = `
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[11px] font-mono text-jade font-semibold">🌦 ${isEn ? "Similar weather to" : "Hành tinh thời tiết giống"} <span class="text-gold">${escapeHtml(srcTitle)}</span> (${srcW.icon} ${escapeHtml(isEn ? srcW.titleEn : srcW.titleVi)})</p>
+                <button type="button" id="btn-clear-sim-banner" class="text-[10px] font-mono text-muted hover:text-ivory px-1">✕</button>
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
+            `;
+          }
+          setTxt("search-scope-note", t("searchWeatherHint"));
+        } else if (qNorm.length > 0) {
           setTxt("search-scope-note", t("searchScopeAll"));
           const tokens = qNorm.split(/\s+/).filter(Boolean);
+          const wMatch = PW ? PW.matchWeatherQuery(qNorm) : null;
+          const wIdsSet = wMatch ? new Set(wMatch.matchedIds) : new Set();
+
           filtered = catalog
-            .filter((item) => tokens.every((tk) => item.searchText.includes(tk)))
+            .filter((item) => tokens.every((tk) => item.searchText.includes(tk)) || wIdsSet.has(item.id))
             .map((item) => {
               const idN = normalizeVi(item.id);
               const enN = normalizeVi(item.en);
@@ -4257,34 +4532,97 @@
               if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
               else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
               else if (enN.includes(qNorm) || viN.includes(qNorm)) rank = 2;
+              else if (wIdsSet.has(item.id)) rank = 3 + wMatch.matchedIds.indexOf(item.id) * 0.1;
               if (item.id === "M31" && qNorm.includes("androm")) rank = -1;
+              if (item.id === "Ori" && (qNorm.includes("tho san") || qNorm.includes("hunter"))) rank = -1;
+              if (item.id === "UMa" && (qNorm.includes("dai hung") || qNorm.includes("bac dau"))) rank = -1;
               return { item, rank };
             })
             .sort((a, b) => a.rank - b.rank || (a.item.mag != null ? a.item.mag : 9) - (b.item.mag != null ? b.item.mag : 9))
             .map((x) => x.item);
+
+          // Suggest similar worlds if query matched a planet OR weather phenomenon
+          let recSourceId = "";
+          if (wMatch && wMatch.matchedIds.length) {
+            recSourceId = wMatch.matchedIds[0];
+          } else {
+            const firstWorld = filtered.find((x) => PW && PW.getWeather(x.id));
+            if (firstWorld) recSourceId = firstWorld.id;
+          }
+          if (PW && recSourceId) {
+            const recs = PW.getSimilarPlanets(recSourceId, 4);
+            if (recs.length) {
+              const bannerTitle = wMatch
+                ? (isEn ? wMatch.similarNoteEn : wMatch.similarNoteVi)
+                : (isEn ? `Worlds with weather similar to ${recSourceId.replace(/_/g, " ")}:` : `Gợi ý hành tinh thời tiết tương tự ${recSourceId.replace(/_/g, " ")}:`);
+              const chips = recs.map((r) => {
+                const tObj = catalog.find((x) => x.id === r.id);
+                const tName = tObj ? objDisplayName(tObj) : r.id;
+                return `<button type="button" data-sim-jump="${r.id}" class="shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-jade/45 text-[10px] font-mono text-ivory hover:border-gold">${r.weather.icon} ${escapeHtml(tName)} <span class="text-jade">${r.scorePct}%</span></button>`;
+              }).join("");
+              simHintHtml = `
+                <p class="text-[11px] font-mono text-jade font-semibold">🌦 ${escapeHtml(bannerTitle)}</p>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
+              `;
+            }
+          }
         } else {
           const activeCatObj = SEARCH_CATS.find((c) => c.id === state.searchCat);
-          setTxt("search-scope-note", state.searchCat === "all" ? t("searchAllCat") : (state.lang === "en" ? (activeCatObj ? activeCatObj.en : "") : (activeCatObj ? activeCatObj.vi : "")));
+          setTxt("search-scope-note", state.searchCat === "all" ? t("searchAllCat") : (isEn ? (activeCatObj ? activeCatObj.en : "") : (activeCatObj ? activeCatObj.vi : "")));
           if (state.searchCat === "tonight") {
             filtered = catalog
               .map((item) => ({ item, alt: getObjHorizontal(item, now).alt }))
               .filter((x) => x.alt > 8)
               .sort((a, b) => (b.alt * 0.4 - (b.item.mag != null ? b.item.mag : 6) * 5) - (a.alt * 0.4 - (a.item.mag != null ? a.item.mag : 6) * 5))
               .map((x) => x.item);
+          } else if (state.searchCat === "weather") {
+            filtered = catalog.filter((item) => {
+              const w = PW ? PW.getWeather(item.id) : null;
+              if (!w) return false;
+              return !state.searchWeatherTag || w.tags.includes(state.searchWeatherTag);
+            });
+            if (state.searchWeatherTag && PW) {
+              const pObj = PW.WEATHER_PRESETS.find((x) => x.id === state.searchWeatherTag);
+              if (pObj) {
+                simHintHtml = `<p class="text-[11px] font-mono text-jade font-semibold">${pObj.icon} ${isEn ? `Planets experiencing ${pObj.en}:` : `Các hành tinh có ${pObj.vi}:`} <span class="text-ivory">${filtered.length}</span></p>`;
+              }
+            }
           } else {
             filtered = state.searchCat === "all" ? catalog : catalog.filter((item) => item.type === state.searchCat);
           }
         }
 
-        setTxt("search-count-label", state.lang === "en" ? `Found ${filtered.length} celestial objects` : `Tìm thấy ${filtered.length} thiên thể`);
+        if (simBanner) {
+          simBanner.classList.toggle("hidden", !simHintHtml);
+          if (simHintHtml) {
+            simBanner.innerHTML = simHintHtml;
+            const clrSim = $("btn-clear-sim-banner");
+            if (clrSim) {
+              clrSim.addEventListener("click", () => {
+                state.searchSimilarTargetId = "";
+                renderSearchResults();
+              });
+            }
+            simBanner.querySelectorAll("[data-sim-jump]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const drawer = $("search-drawer");
+                if (drawer) drawer.classList.add("hidden");
+                state.orbit.weatherOn = true;
+                openPlanetOrbitMode(btn.dataset.simJump, 1.32);
+              });
+            });
+          }
+        }
+
+        setTxt("search-count-label", isEn ? `Found ${filtered.length} celestial objects` : `Tìm thấy ${filtered.length} thiên thể`);
 
         const listEl = $("search-results-list");
         if (!listEl) return;
         if (!filtered.length) {
           listEl.innerHTML = `
             <div class="p-6 text-center text-xs text-muted space-y-2">
-              <p>${state.lang === "en" ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${escapeHtml(state.searchQuery)}</span>".</p>
-              <p>${state.lang === "en" ? "Try:" : "Thử gõ:"} <span class="text-gold font-mono">Andromeda</span>, <span class="text-gold font-mono">M31</span>, <span class="text-gold font-mono">M42</span>, <span class="text-gold font-mono">Saturn</span>.</p>
+              <p>${isEn ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${escapeHtml(state.searchQuery)}</span>".</p>
+              <p>${isEn ? "Try:" : "Thử gõ:"} <span class="text-gold font-mono">${isEn ? "Orion, Ursa Major, Diamond Rain, Glass Rain" : "Thợ Săn, Đại Hùng, Mưa kim cương, Mưa thủy tinh"}</span>.</p>
             </div>
           `;
           return;
@@ -4292,43 +4630,69 @@
 
         listEl.innerHTML = filtered.slice(0, 60).map((item) => {
           const hor = getObjHorizontal(item, now);
-          const tm = typeMeta(item.type);
+          const tm = typeMeta(item.type, item);
+          const isHomeWorld = item.id === "Earth";
           const isUp = hor.alt >= 0;
-          const visBadge = isUp
-            ? `<span class="text-[10px] font-mono text-jade">${t("visUp")}</span>`
-            : `<span class="text-[10px] font-mono text-gold">${t("visDown")}</span>`;
-          const primaryName = state.lang === "en" ? item.en : item.vi;
-          const secondaryName = state.lang === "en" ? item.vi : item.en;
+          const visBadge = isHomeWorld
+            ? `<span class="text-[10px] font-mono text-jade">🌍 ${isEn ? "Home World (3D Orbit)" : "Hành tinh nhà (Soi 3D)"}</span>`
+            : (isUp
+                ? `<span class="text-[10px] font-mono text-jade">${t("visUp")}</span>`
+                : `<span class="text-[10px] font-mono text-gold">${t("visDown")}</span>`);
+          const primaryName = isEn ? item.en : item.vi;
+          const secondaryName = isEn ? item.vi : item.en;
+          const w = PW ? PW.getWeather(item.id) : null;
+          const weatherLine = w
+            ? `<p class="text-[10px] font-mono text-[#8ED0FF] truncate mt-0.5">${w.icon} ${escapeHtml(isEn ? w.titleEn : w.titleVi)}</p>`
+            : "";
+          const simBtn = w
+            ? `<button type="button" data-sim-weather-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-jade/15 border border-jade/45 text-[9px] font-mono text-jade hover:bg-jade/25 transition">${isEn ? "🌦 Simulate" : "🌦 Mô phỏng"}</button>`
+            : "";
           return `
-            <button type="button" data-pick-id="${item.id}" data-pick-type="${item.type}"
-              class="w-full p-3 rounded-xl bg-surface border border-[rgba(244,240,232,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5">
+            <div data-pick-id="${item.id}" data-pick-type="${item.type}" role="button" tabindex="0"
+              class="w-full p-3 rounded-xl bg-surface border border-[rgba(244,240,232,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
               <div class="flex items-start gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] flex items-center justify-center text-base shrink-0">
-                  ${tm.icon}
+                  ${w ? w.icon : tm.icon}
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold ${tm.cls}">${tm.label}</span>
-                    ${item.esi ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-jade/20 text-jade border border-jade/40">ESI ${item.esi.toFixed(2)}</span>` : ""}
+                    ${item.esi && !item.extremeWeather ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-jade/20 text-jade border border-jade/40">ESI ${item.esi.toFixed(2)}</span>` : ""}
                     <span class="text-[10px] font-mono text-muted">${item.id.replace(/_/g, " ")}${item.ngc ? " / " + item.ngc : ""}</span>
                   </div>
-                  <p class="text-xs font-bold text-ivory truncate mt-0.5">${primaryName}</p>
-                  <p class="text-[11px] text-muted truncate">${secondaryName}</p>
+                  <p class="text-xs font-bold text-ivory truncate mt-0.5">${escapeHtml(primaryName)}</p>
+                  <p class="text-[11px] text-muted truncate">${escapeHtml(secondaryName)}</p>
+                  ${weatherLine}
                   <div class="mt-0.5">${visBadge}</div>
                 </div>
               </div>
-              <div class="shrink-0 text-right font-mono">
-                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°</p>
-                <p class="text-[10px] text-muted">AZ ${Math.round(hor.az)}°</p>
+              <div class="shrink-0 text-right font-mono flex flex-col items-end">
+                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${isHomeWorld ? "0 ly" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`}</p>
+                <p class="text-[10px] text-muted">${isHomeWorld ? "LAT/LON" : `AZ ${Math.round(hor.az)}°`}</p>
+                ${simBtn}
               </div>
-            </button>
+            </div>
           `;
         }).join("");
 
-        listEl.querySelectorAll("[data-pick-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const picked = catalog.find((x) => x.id === btn.dataset.pickId && x.type === btn.dataset.pickType);
+        listEl.querySelectorAll("[data-sim-weather-id]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const drawer = $("search-drawer");
+            if (drawer) drawer.classList.add("hidden");
+            state.orbit.weatherOn = true;
+            openPlanetOrbitMode(btn.dataset.simWeatherId, 1.32);
+          });
+        });
+
+        listEl.querySelectorAll("[data-pick-id]").forEach((card) => {
+          const activate = () => {
+            const picked = catalog.find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
             if (picked) lockOntoObject(picked);
+          };
+          card.addEventListener("click", activate);
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); }
           });
         });
       }
@@ -4346,7 +4710,7 @@
         if (state.skyMode === "cockpit3d") {
           rocker.style.bottom = drawerOpen ? "226px" : "108px";
         } else if (state.skyMode === "orbit3d") {
-          rocker.style.bottom = drawerOpen ? "226px" : (state.orbit.pickerOpen ? "158px" : "116px");
+          rocker.style.bottom = drawerOpen ? "244px" : (state.orbit.pickerOpen ? "190px" : "148px");
         } else if (tmOpen) {
           const needed = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
           rocker.style.bottom = `${needed}px`;
@@ -4360,6 +4724,14 @@
       function lockOntoObject(obj) {
         if (!obj) return;
         state.lockedTarget = obj;
+        if (obj.id === "Earth") {
+          const drawer = $("search-drawer");
+          if (drawer) drawer.classList.add("hidden");
+          const det = $("detail-sheet");
+          if (det) det.classList.add("hidden");
+          openPlanetOrbitMode("Earth", 2.2);
+          return;
+        }
         if (state.skyMode === "cockpit3d") {
           startCockpitFlightTo(obj.id);
           return;
@@ -4490,17 +4862,68 @@
           setTxt("det-mass-rad", ap.massRad || "--");
           setTxt("det-core", isEn ? ap.coreEn : ap.coreVi);
 
+          const constCard = $("det-const-art-card");
+          if (constCard) {
+            const isCon = obj.type === "constellation";
+            constCard.classList.toggle("hidden", !isCon);
+            if (isCon && window.SkyConstellationArt) {
+              setTxt("det-lbl-const-art", t("detConstArtTitle"));
+              const mm = window.SkyConstellationArt.getMythMeta(obj.id);
+              setTxt("det-const-myth", isEn ? `${mm.figureEn} — ${mm.mythEn}` : `${mm.figureVi} — ${mm.mythVi}`);
+              const cv = $("det-const-art-canvas");
+              if (cv) window.SkyConstellationArt.renderPreviewCanvas(obj, cv);
+            }
+          }
+
           const pCard = $("det-planet-card");
           if (pCard) {
             const isPlanetary = (obj.type === "planet" && obj.id !== "Sun") || obj.type === "exoplanet";
             pCard.classList.toggle("hidden", !isPlanetary);
             if (isPlanetary) {
               const esiVal = typeof ap.esi === "number" ? ap.esi : (typeof ap.habitableScore === "number" ? ap.habitableScore : 0.1);
-              setTxt("det-esi-badge", esiVal >= 0.6 ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Habitable Zone" : "Vùng ở được"}` : `ESI ${esiVal.toFixed(2)}`);
+              setTxt(
+                "det-esi-badge",
+                esiVal >= 0.6
+                  ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Habitable Zone" : "Vùng ở được"}`
+                  : (obj.extremeWeather ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Extreme Weather" : "Thời tiết cực đoan"}` : `ESI ${esiVal.toFixed(2)}`)
+              );
               setTxt("det-gravity", ap.gravity || "--");
               setTxt("det-orbit", isEn ? (ap.dayOrbitEn || "--") : (ap.dayOrbitVi || "--"));
               setTxt("det-atmo", isEn ? (ap.atmosphereEn || "--") : (ap.atmosphereVi || "--"));
               setTxt("det-life-potential", isEn ? (ap.lifeNoteEn || "--") : (ap.lifeNoteVi || "--"));
+            }
+          }
+
+          const wCard = $("det-weather-card");
+          const wData = window.SkyPlanetWeather ? window.SkyPlanetWeather.getWeather(obj.id) : null;
+          if (wCard) {
+            wCard.classList.toggle("hidden", !wData);
+            if (wData) {
+              setTxt("det-weather-title", `${wData.icon} ${isEn ? wData.titleEn : wData.titleVi}`);
+              setTxt("det-weather-wind", isEn ? wData.windEn : wData.windVi);
+              setTxt("det-weather-precip", isEn ? wData.precipEn : wData.precipVi);
+              setTxt("det-weather-desc", isEn ? wData.summaryEn : wData.summaryVi);
+              const simList = window.SkyPlanetWeather.getSimilarPlanets(obj.id, 4);
+              const simEl = $("det-weather-similar-list");
+              if (simEl) {
+                if (simList.length) {
+                  const cat = getMasterCatalog();
+                  simEl.innerHTML = simList.map((s) => {
+                    const target = cat.find((x) => x.id === s.id);
+                    const tName = target ? objDisplayName(target) : s.id.replace(/_/g, " ");
+                    const reason = isEn ? (s.sharedTagLabelsEn[0] || "") : (s.sharedTagLabelsVi[0] || "");
+                    return `<button type="button" data-det-sim-pick="${s.id}" class="shrink-0 px-2 py-1 rounded-lg bg-surface border border-[rgba(74,194,154,0.38)] text-[10px] font-mono text-ivory hover:border-gold transition">${s.weather.icon} ${escapeHtml(tName)} <span class="text-jade">(${s.scorePct}%)</span>${reason ? ` • <span class="text-muted">${escapeHtml(reason)}</span>` : ""}</button>`;
+                  }).join("");
+                  simEl.querySelectorAll("[data-det-sim-pick]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                      const next = cat.find((x) => x.id === btn.dataset.detSimPick);
+                      if (next) openDetailSheet(next);
+                    });
+                  });
+                } else {
+                  simEl.innerHTML = "";
+                }
+              }
             }
           }
 
@@ -6006,7 +6429,7 @@
 
       function renderHabitableDrawerUI() {
         const isEn = state.lang === "en";
-        const sorted = [...MASTER_EXOPLANETS].sort((a, b) => b.esi - a.esi);
+        const sorted = MASTER_EXOPLANETS.filter((e) => e.esi >= 0.55).sort((a, b) => b.esi - a.esi);
         const listHtml = sorted.map((ex, idx) => `
           <div class="p-3 rounded-2xl bg-obsidian/85 border border-[rgba(74,194,154,0.28)] space-y-1.5">
             <div class="flex items-start justify-between gap-2">
@@ -6269,9 +6692,17 @@
         Jupiter: 69911,
         Saturn: 58232,
         Sun: 696340,
+        HD_189733_b: 79000,
+        WASP_76_b: 131000,
+        "55_Cancri_e": 11940,
+        Gliese_436_b: 26570,
+        Proxima_b: 6560,
+        TRAPPIST_1e: 5860,
+        Kepler_452b: 10380,
       };
       const ORBIT_QUICK_BODIES = [
         "Saturn", "Mars", "Jupiter", "Earth", "Moon", "Venus", "Mercury", "Sun",
+        "HD_189733_b", "WASP_76_b", "55_Cancri_e", "Gliese_436_b",
         "Proxima_b", "TRAPPIST_1e", "Kepler_452b"
       ];
 
@@ -6367,6 +6798,24 @@
             ? "px-2.5 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.68)] text-[10px] font-mono text-jade transition flex items-center justify-center gap-1"
             : "px-2.5 py-1 rounded-lg glass-hud border-[rgba(244,240,232,0.22)] text-[10px] font-mono text-muted hover:text-ivory transition flex items-center justify-center gap-1";
         }
+        setTxt("orb-weather-lbl", orb.weatherOn ? t("orbWeatherOn") : t("orbWeatherOff"));
+        const wBtn = $("orb-btn-weather");
+        if (wBtn) {
+          wBtn.className = orb.weatherOn
+            ? "px-2.5 py-1 rounded-lg glass-hud border-[rgba(110,185,255,0.68)] text-[10px] font-mono text-[#8ED0FF] transition flex items-center justify-center gap-1"
+            : "px-2.5 py-1 rounded-lg glass-hud border-[rgba(244,240,232,0.22)] text-[10px] font-mono text-muted hover:text-ivory transition flex items-center justify-center gap-1";
+        }
+        const wBar = $("orb-weather-bar");
+        const wInfo = window.SkyPlanetWeather ? window.SkyPlanetWeather.getWeather(obj ? obj.id : "") : null;
+        if (wBar) {
+          wBar.classList.toggle("hidden", !wInfo);
+          if (wInfo) {
+            const isEn = state.lang === "en";
+            setTxt("orb-weather-summary", `${wInfo.icon} ${isEn ? wInfo.titleEn : wInfo.titleVi}`);
+            wBar.title = `${isEn ? wInfo.windEn : wInfo.windVi} — ${isEn ? wInfo.precipEn : wInfo.precipVi}`;
+          }
+        }
+        setTxt("orb-weather-sim-hint", t("orbWeatherTapHint"));
         const tBtn = $("orb-btn-target");
         if (tBtn) {
           tBtn.className = orb.pickerOpen
@@ -6477,6 +6926,20 @@
           ctx.moveTo(cx0 + bRad - arm, cy0 + bRad); ctx.lineTo(cx0 + bRad, cy0 + bRad); ctx.lineTo(cx0 + bRad, cy0 + bRad - arm);
           ctx.stroke();
           ctx.restore();
+        }
+
+        if (orb.weatherOn && window.SkyPlanetWeather) {
+          window.SkyPlanetWeather.drawOverlay(ctx, cw, ch, obj ? obj.id : "Saturn", orb.dist, ts * 0.001, dt, state.lang);
+        }
+
+        const wInfo = window.SkyPlanetWeather ? window.SkyPlanetWeather.getWeather(obj ? obj.id : "") : null;
+        if (wInfo) {
+          const isEn = state.lang === "en";
+          setTxt("orb-weather-summary", `${wInfo.icon} ${isEn ? wInfo.titleEn : wInfo.titleVi}`);
+          const wBarEl = $("orb-weather-bar");
+          if (wBarEl) wBarEl.title = `${isEn ? wInfo.windEn : wInfo.windVi} — ${isEn ? wInfo.precipEn : wInfo.precipVi}`;
+        } else {
+          setTxt("orb-weather-summary", "--");
         }
 
         const rKm = ORBIT_RADII_KM[obj ? obj.id : ""] || 6371;
@@ -6812,9 +7275,28 @@
 
         if (state.showConstellations) {
           const isPreOriMissing = Math.abs(state.cosmicEpochYears || 0) >= 50e6;
+          const projGlobeArt = (state.showConstellationArt && window.SkyConstellationArt)
+            ? (ra, dec) => {
+                const eq = epPos(ra, dec, 0, 0);
+                const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+                const p = project3DSphere(hor.az, hor.alt);
+                if (!p || !p.isFront) return null;
+                return { x: p.x, y: p.y, visible: true, below: !state.xrayMode && hor.alt < 0 };
+              }
+            : null;
+          const globeZoomBoost = Math.max(0, (state.globeZoom - 1) * 0.8);
           MASTER_CONSTELLATIONS.forEach((con) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";
+            if (projGlobeArt) {
+              window.SkyConstellationArt.drawOnSky(ctx, con, projGlobeArt, {
+                isLocked,
+                ghost: ghostCon,
+                cw,
+                ch,
+                zoomBoost: globeZoomBoost,
+              });
+            }
             con.lines.forEach((seg) => {
               for (let j = 0; j < seg.length - 1; j++) {
                 const pm1 = yrOff ? lookupPmForCoord(seg[j][0], seg[j][1]) : { pmRA: 0, pmDec: 0 };
@@ -7219,9 +7701,29 @@
         // Constellations
         if (state.showConstellations) {
           const isPreOriMissing = Math.abs(state.cosmicEpochYears || 0) >= 50e6;
+          const projDomeArt = (state.showConstellationArt && window.SkyConstellationArt)
+            ? (ra, dec) => {
+                const eq = epPos(ra, dec, 0, 0);
+                const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+                if (!state.xrayMode && hor.alt < -12) return null;
+                const p = projectAltAz(hor.az, hor.alt);
+                if (!p || !p.visible) return null;
+                return { x: p.x, y: p.y, visible: true, below: hor.alt < 0 };
+              }
+            : null;
+          const domeZoomBoost = Math.max(0, (64 - state.fov) / 48);
           MASTER_CONSTELLATIONS.forEach((con) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";
+            if (projDomeArt) {
+              window.SkyConstellationArt.drawOnSky(ctx, con, projDomeArt, {
+                isLocked,
+                ghost: ghostCon,
+                cw,
+                ch,
+                zoomBoost: domeZoomBoost,
+              });
+            }
             ctx.save();
             if (ghostCon) {
               ctx.setLineDash([4, 5]);
@@ -7791,6 +8293,7 @@
         setGridOpt("btn-toggle-ecliptic", state.showEcliptic ? t("eclipticOn") : t("eclipticOff"), "bg-gold/20 border-gold/55 text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showEcliptic);
         setGridOpt("btn-toggle-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"), "bg-jade/20 border-jade text-jade", "bg-surface border-[rgba(244,240,232,0.14)] text-ivory hover:border-gold", state.xrayMode);
         setGridOpt("btn-toggle-const", state.showConstellations ? t("constOn") : t("constOff"), "bg-gold/15 border-gold/50 text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showConstellations);
+        setGridOpt("btn-toggle-const-art", state.showConstellationArt ? t("constArtOn") : t("constArtOff"), "bg-jade/15 border-jade/50 text-jade", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showConstellationArt);
         setGridOpt("btn-toggle-labels", state.showLabels ? t("lblOn") : t("lblOff"), "bg-gold/15 border-gold/50 text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showLabels);
         setGridOpt("btn-toggle-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"), "bg-gold/20 border-gold text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-ivory hover:border-gold", state.atmosphereOn);
 
@@ -8245,6 +8748,7 @@
         setTxt("orb-to-cockpit-lbl", t("orbToCockpit"));
         setTxt("orb-target-btn-lbl", isEn ? "Worlds" : "Đổi hành tinh");
         setTxt("orb-info-btn-lbl", isEn ? "Info" : "Hồ sơ");
+        setTxt("orb-weather-sim-hint", t("orbWeatherTapHint"));
         setTxt("tm-btn-tonight", t("tmTonight"));
         setTxt("tm-tier-realtime", t("tmTierRt"));
         setTxt("tm-tier-millennia", t("tmTierMil"));
@@ -8282,17 +8786,21 @@
         setTxt("det-lbl-lookback", t("detLookback"));
         setTxt("det-lbl-travel", t("detTravel"));
         setTxt("det-lbl-discovery", t("detDiscovery"));
+        setTxt("det-lbl-const-art", t("detConstArtTitle"));
         setTxt("det-lbl-struct", t("detStruct"));
         setTxt("det-lbl-life", t("detLife"));
         setTxt("det-lbl-planet", t("detPlanetLbl"));
         setTxt("det-lbl-shutdown", t("detShutdownLbl"));
         setTxt("det-lbl-sats", t("detSats"));
         setTxt("det-lbl-best", t("detBest"));
+        setTxt("det-btn-sim-weather", t("detWeatherSimBtn"));
+        setTxt("det-btn-similar-weather", t("detWeatherSimMore"));
         setTxt("det-btn-lock", t("detLock"));
         setTxt("det-btn-fly", t("detFly"));
         setTxt("det-btn-orbit", t("detOrbitBtn"));
         syncOrbitControlsUI();
         renderOrbitPickerStrip();
+        renderSearchChips();
 
         setTxt("meteor-title", t("meteorTitle"));
         setTxt("btn-meteor-burst", t("meteorBurst"));
@@ -8646,14 +9154,18 @@
         on("btn-close-search", "click", () => { const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
         on("search-input", "input", (e) => {
           state.searchQuery = e.target.value;
+          state.searchSimilarTargetId = "";
           const clr = $("btn-clear-search");
           if (clr) clr.classList.toggle("hidden", !state.searchQuery);
           renderSearchResults();
         });
         on("btn-clear-search", "click", () => {
           state.searchQuery = "";
+          state.searchSimilarTargetId = "";
+          state.searchWeatherTag = "";
           const inp = $("search-input"); if (inp) { inp.value = ""; inp.focus(); }
           const clr = $("btn-clear-search"); if (clr) clr.classList.add("hidden");
+          renderSearchChips();
           renderSearchResults();
         });
 
@@ -8685,6 +9197,19 @@
           if (!d) return;
           d.classList.add("hidden");
           openPlanetOrbitMode(d.dataset.objId || "Saturn");
+        });
+        on("det-btn-sim-weather", "click", () => {
+          const d = $("detail-sheet");
+          if (!d) return;
+          d.classList.add("hidden");
+          state.orbit.weatherOn = true;
+          openPlanetOrbitMode(d.dataset.objId || "Saturn", 1.32);
+        });
+        on("det-btn-similar-weather", "click", () => {
+          const d = $("detail-sheet");
+          if (!d) return;
+          d.classList.add("hidden");
+          openSimilarWeatherSearch(d.dataset.objId || "Saturn");
         });
 
         // Meteor Shower Radar Controls & Tools Popover
@@ -8762,6 +9287,7 @@
         on("btn-toggle-ecliptic", "click", () => { state.showEcliptic = !state.showEcliptic; syncSkyToggleButtons(); });
         on("btn-toggle-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("btn-toggle-const", "click", () => { state.showConstellations = !state.showConstellations; syncSkyToggleButtons(); });
+        on("btn-toggle-const-art", "click", () => { state.showConstellationArt = !state.showConstellationArt; syncSkyToggleButtons(); });
         on("btn-toggle-labels", "click", () => { state.showLabels = !state.showLabels; syncSkyToggleButtons(); });
         on("btn-toggle-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
 
@@ -8920,6 +9446,14 @@
         on("orb-btn-spin", "click", () => {
           state.orbit.autoSpin = !state.orbit.autoSpin;
           syncOrbitControlsUI();
+        });
+        on("orb-btn-weather", "click", () => {
+          state.orbit.weatherOn = !state.orbit.weatherOn;
+          syncOrbitControlsUI();
+        });
+        on("orb-weather-bar", "click", () => {
+          const obj = getOrbitTargetObj();
+          openSimilarWeatherSearch(obj ? obj.id : "Saturn");
         });
         on("orb-btn-to-cockpit", "click", () => {
           const curId = state.orbit.targetId || "Saturn";

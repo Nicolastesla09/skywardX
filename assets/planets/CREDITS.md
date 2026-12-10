@@ -23,3 +23,5 @@ The existing 1k textures used by the globe, dome and cockpit views are unchanged
 https://github.com/CelestiaProject/CelestiaContent. The repository carries no explicit license file for these images; they are used with the maintainers' and the user's approval and remain the property of their authors. Please open an issue if you are an author and want a change.
 
 Venus (cloud deck), Uranus and all weather effects are generated procedurally in shaders. The existing 1k textures used by the globe, dome and cockpit views are unchanged.
+
+The location picker (assets/location-map.js) reuses earth_day_2k.webp and earth_night_2k.webp as a flat world map; credit "Map © Solar System Scope (CC BY 4.0)" is shown on the map.

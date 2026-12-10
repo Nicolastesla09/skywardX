@@ -563,6 +563,7 @@
 
               <!-- Tier 1: Real-time ±12h & Custom Calendar Date/Time -->
               <div id="tm-panel-realtime" class="space-y-1.5">
+                <p id="tm-tz-line" class="text-[10px] font-mono text-muted truncate"></p>
                 <div class="flex items-center gap-1.5">
                   <button id="tm-btn-live" type="button" class="px-2 py-0.5 rounded bg-jade/20 border border-jade/50 text-jade text-[10px] font-mono">LIVE</button>
                   <button id="tm-btn-tonight" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[10px] font-mono">21:00 Tối nay</button>
@@ -748,6 +749,7 @@
                     <button id="ck-btn-search-orig-addr" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px] hover:brightness-110">🔍 Tìm</button>
                   </div>
                   <p id="ck-orig-addr-msg" class="hidden text-[10px] font-mono leading-snug"></p>
+                  <div id="ck-orig-geo-results" class="hidden space-y-1 pt-1"></div>
                   <div id="ck-orig-nearby-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
                   <div class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
                     <input id="ck-orig-lat" type="number" step="0.0001" min="-90" max="90" value="10.8231" placeholder="Lat" class="px-2 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[10px] outline-none focus:border-gold" />
@@ -1440,38 +1442,79 @@
             <button id="btn-close-location" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold shrink-0">✕</button>
           </div>
 
-          <!-- Section 1: Specific Location (Mandatory Address Input) -->
+          <!-- Section 1: worldwide search -->
           <div class="p-3.5 rounded-2xl bg-surface/90 border border-gold/30 space-y-2 shrink-0">
-            <label id="loc-lbl-specific" for="loc-address-input" class="block text-[11px] font-mono uppercase tracking-wider text-gold font-semibold">🏠 Vị trí cụ thể (Bắt buộc nhập địa chỉ)</label>
-            <p id="loc-addr-hint" class="text-[11px] text-muted leading-snug">Nhập số nhà, tên đường, phường/quận, thành phố để định vị chính xác bầu trời tại nơi bạn đứng.</p>
+            <label id="loc-lbl-specific" for="loc-address-input" class="block text-[11px] font-mono uppercase tracking-wider text-gold font-semibold">🔎 Tìm vị trí bất kỳ trên thế giới</label>
+            <p id="loc-addr-hint" class="text-[11px] text-muted leading-snug">Nhập thành phố, địa danh, địa chỉ hoặc tọa độ ở bất kỳ quốc gia nào.</p>
             <form id="loc-address-form" novalidate class="space-y-2">
               <div class="flex gap-1.5">
-                <input id="loc-address-input" type="text" required autocomplete="street-address"
-                  placeholder="VD: 123 Nguyễn Huệ, Quận 1, TP.HCM..."
+                <input id="loc-address-input" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+                  placeholder="Phoenix, Tokyo, Hà Giang, 33.45, -112.07…"
                   class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.18)] text-xs text-ivory placeholder:text-muted outline-none focus:border-gold" />
                 <button id="loc-btn-apply-address" type="submit"
-                  class="shrink-0 px-3 py-2 rounded-xl bg-gold text-obsidian font-mono font-bold text-[11px] hover:brightness-110 transition">🔍 Xác nhận</button>
+                  class="shrink-0 px-3 py-2 rounded-xl bg-gold text-obsidian font-mono font-bold text-[11px] hover:brightness-110 transition">🔍 Tìm</button>
+              </div>
+              <div class="flex gap-1.5">
+                <button id="loc-btn-map" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg bg-gold/15 border border-gold/45 text-gold font-mono text-[10px] hover:bg-gold/25 transition">🗺️ Chọn trên bản đồ</button>
+                <button id="loc-btn-gps" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono text-[10px] hover:bg-jade/25 transition">◎ Định vị GPS</button>
               </div>
               <p id="loc-address-msg" class="hidden text-[11px] font-mono leading-snug"></p>
               <div id="loc-geocode-results" class="hidden space-y-1.5 pt-1"></div>
+              <p id="loc-osm-attr" class="hidden text-[9px] font-mono text-muted">Kết quả tìm kiếm © OpenStreetMap contributors (ODbL) • Nominatim</p>
             </form>
           </div>
 
-          <!-- Section 2: Nearby Stargazing Suggestions -->
+          <!-- Section 2: curated spots worldwide -->
           <div class="p-3.5 rounded-2xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <h4 id="loc-lbl-nearby" class="text-[11px] font-mono uppercase tracking-wider text-jade font-semibold">✨ Gợi ý điểm ngắm gần bạn</h4>
-              <button id="loc-btn-gps" type="button"
-                class="shrink-0 px-2.5 py-1 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono text-[10px] hover:bg-jade/25 transition">◎ Định vị GPS gần tôi</button>
+              <h4 id="loc-lbl-nearby" class="text-[11px] font-mono uppercase tracking-wider text-jade font-semibold">✨ Điểm ngắm sao toàn cầu</h4>
+              <span id="loc-spot-count" class="text-[10px] font-mono text-muted"></span>
             </div>
             <p id="loc-nearby-anchor" class="text-[10px] font-mono text-muted"></p>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button id="loc-filter-all" type="button"
-                class="px-2.5 py-1 rounded-full bg-gold/20 border border-gold/55 text-gold text-[10px] font-mono font-semibold transition">Tất cả gần đây</button>
-              <button id="loc-filter-dark" type="button"
-                class="px-2.5 py-1 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-muted text-[10px] font-mono transition">🌌 Trời tối (Bortle ≤ 4)</button>
+            <input id="loc-spot-filter" type="search" autocomplete="off"
+              class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.16)] text-[11px] text-ivory placeholder:text-muted outline-none focus:border-gold" />
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button id="loc-filter-all" data-loc-mode="all" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/20 border border-gold/55 text-gold text-[10px] font-mono font-semibold transition whitespace-nowrap">Tất cả</button>
+              <button id="loc-filter-dark" data-loc-mode="dark" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-muted text-[10px] font-mono transition whitespace-nowrap">🌌 Trời tối (Bortle ≤ 3)</button>
+              <button id="loc-filter-obs" data-loc-mode="obs" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-muted text-[10px] font-mono transition whitespace-nowrap">🔭 Đài thiên văn</button>
+              <button id="loc-filter-ida" data-loc-mode="ida" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-muted text-[10px] font-mono transition whitespace-nowrap">⭐ DarkSky/IDA</button>
+            </div>
+            <div id="loc-cont-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+            <div class="flex items-center justify-end gap-1.5">
+              <label id="loc-sort-lbl" for="loc-sort" class="text-[10px] font-mono text-muted">Sắp xếp</label>
+              <select id="loc-sort" class="px-2 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory">
+                <option value="near">Gần nhất</option><option value="dark">Tối nhất</option><option value="az">A–Z</option>
+              </select>
             </div>
             <div id="loc-nearby-list" class="space-y-2"></div>
+            <p class="text-[9px] font-mono text-muted/80 leading-snug"><span id="loc-data-credits">Bortle là giá trị ước tính. Dữ liệu: OpenStreetMap (ODbL), Natural Earth (public domain), tz-lookup (CC0), bản đồ Solar System Scope (CC BY 4.0).</span> <a id="loc-credits-link" href="./assets/LOCATION_CREDITS.md" target="_blank" rel="noopener" class="underline">Chi tiết</a></p>
+          </div>
+        </div>
+
+        <!-- WORLD MAP LOCATION PICKER -->
+        <div id="loc-map-sheet" class="hidden absolute inset-0 z-[60] bg-obsidian flex flex-col">
+          <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-[rgba(244,240,232,0.12)] shrink-0">
+            <h3 id="loc-map-title" class="font-display text-base text-gold truncate">🗺️ Chạm để chọn vị trí</h3>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="loc-map-lights" type="button" aria-pressed="true" class="px-2 py-1 rounded-lg border bg-gold/15 border-gold/45 text-gold font-mono text-[10px]">💡 Đèn đêm</button>
+              <button id="loc-map-close" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory">✕</button>
+            </div>
+          </div>
+          <div id="loc-map-wrap" class="relative flex-1 min-h-0">
+            <canvas id="loc-map-canvas" class="absolute inset-0 w-full h-full" style="touch-action:none"></canvas>
+            <div class="absolute right-2 top-2 flex flex-col gap-1.5">
+              <button id="loc-map-zoom-in" type="button" aria-label="Zoom in" class="w-8 h-8 rounded-lg glass-hud text-ivory font-mono">＋</button>
+              <button id="loc-map-zoom-out" type="button" aria-label="Zoom out" class="w-8 h-8 rounded-lg glass-hud text-ivory font-mono">－</button>
+              <button id="loc-map-recenter" type="button" aria-label="Recenter" class="w-8 h-8 rounded-lg glass-hud text-jade font-mono">◎</button>
+            </div>
+            <p id="loc-map-hint" class="absolute left-2 bottom-2 max-w-[70%] px-2 py-1 rounded-lg bg-obsidian/80 text-[10px] font-mono text-muted pointer-events-none"></p>
+            <p class="absolute right-2 bottom-2 text-[8px] font-mono text-muted/80 pointer-events-none">Map © Solar System Scope (CC BY 4.0)</p>
+          </div>
+          <div id="loc-map-card" class="shrink-0 p-3 border-t border-[rgba(244,240,232,0.12)] space-y-1.5 bg-surface/95">
+            <p id="loc-map-pick-name" class="text-xs font-bold text-ivory truncate">—</p>
+            <p id="loc-map-pick-meta" class="text-[10px] font-mono text-muted leading-snug"></p>
+            <p id="loc-map-pick-est" class="text-[10px] font-mono text-jade leading-snug"></p>
+            <button id="loc-map-use" type="button" disabled class="w-full py-2 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs disabled:opacity-40">✓ Dùng vị trí này</button>
           </div>
         </div>
 
@@ -1533,6 +1576,9 @@
   <script src="./assets/constellation-art.js"></script>
   <script src="./assets/planet-weather.js"></script>
   <script src="./assets/tuvi-engine.js"></script>
+  <script src="./assets/vendor/tz-lookup.js"></script>
+  <script src="./assets/stargazing-spots.js"></script>
+  <script src="./assets/location-map.js"></script>
   <script>
     (function () {
       "use strict";
@@ -1739,14 +1785,6 @@
           gpsOk: "Đã khóa tọa độ GPS!",
           gpsFail: "Không lấy được GPS, giữ tọa độ hiện tại.",
           locTitle: "📍 Địa Điểm Ngắm Sao",
-          locLblSpecific: "🏠 Vị trí cụ thể (Bắt buộc nhập địa chỉ)",
-          locAddrHint: "Nhập số nhà, tên đường, phường/quận, thành phố để định vị chính xác bầu trời tại nơi bạn đứng.",
-          locAddrPh: "VD: 123 Nguyễn Huệ, Quận 1, TP.HCM...",
-          locAddrBtn: "🔍 Xác nhận",
-          locLblNearby: "✨ Gợi ý điểm ngắm gần bạn",
-          locBtnGps: "◎ Định vị GPS gần tôi",
-          locFilterAll: "Tất cả gần đây",
-          locFilterDark: "🌌 Trời tối (Bortle ≤ 4)",
           locBtnToolsPrefix: "Địa điểm",
           locChange: "Đổi",
           locPfBtn: "📍 Chọn địa điểm ngắm / Nhập địa chỉ cụ thể",
@@ -1754,13 +1792,73 @@
           ckPickLocBtn: "📍 Đổi địa điểm / Gợi ý",
           ckOrigAddrPh: "Nhập địa chỉ cụ thể (VD: Quận 1, TP.HCM)...",
           ckOrigAddrFind: "🔍 Tìm",
-          locAddrErrEmpty: "Vui lòng nhập địa chỉ cụ thể (số nhà/đường, quận, thành phố).",
-          locAddrErrDetail: "Vui lòng nhập địa chỉ rõ ràng hơn (gồm tên đường/phường, quận hoặc thành phố).",
-          locAddrNotFound: "Không tìm thấy địa chỉ này. Hãy thử ghi thêm quận/huyện và thành phố (VD: Quận 5, TP.HCM).",
-          locAddrSearching: "Đang định vị địa chỉ...",
           locAddrApplied: "Đã định vị tại:",
           locSpotSelected: "Đã chọn điểm ngắm:",
           locGpsUpdated: "Đã cập nhật vị trí GPS và gợi ý điểm ngắm gần bạn!",
+          locLblSpecific: "🔎 Tìm vị trí bất kỳ trên thế giới",
+          locAddrHint: "Nhập thành phố, địa danh, địa chỉ hoặc tọa độ ở bất kỳ quốc gia nào — VD: Phoenix, Núi Phú Sĩ, 123 Nguyễn Huệ Q1, 33.45, -112.07",
+          locAddrPh: "Phoenix, Tokyo, Hà Giang, 33.45, -112.07…",
+          locAddrBtn: "🔍 Tìm",
+          locAddrErrEmpty: "Vui lòng nhập tên địa điểm, địa chỉ hoặc tọa độ.",
+          locAddrTip: "Mẹo: thêm tên bang/tỉnh hoặc quốc gia để kết quả chính xác hơn (VD: Phoenix, Arizona).",
+          locAddrNotFound: "Không tìm thấy “{q}”. Thử tên khác, chọn trên bản đồ hoặc nhập tọa độ (VD: 33.45, -112.07).",
+          locAddrSearching: "Đang tìm vị trí…",
+          locSearchOffline: "⚠️ Không kết nối được máy chủ bản đồ OSM — đang hiện kết quả ngoại tuyến.",
+          locQuickTitle: "Gợi ý nhanh (ngoại tuyến) — nhấn 🔍 Tìm để tìm toàn cầu",
+          locSrcOsm: "OSM",
+          locSrcOffline: "Ngoại tuyến",
+          locSrcSpot: "Điểm ngắm",
+          locOsmAttr: "© OpenStreetMap contributors (ODbL)",
+          locCoordsDetected: "Đã nhận tọa độ:",
+          locBtnMap: "🗺️ Chọn trên bản đồ",
+          locBtnGps: "◎ Định vị GPS",
+          locLblNearby: "✨ Điểm ngắm sao toàn cầu",
+          locFilterAll: "Tất cả",
+          locFilterDark: "🌌 Trời tối (Bortle ≤ 3)",
+          locFilterObs: "🔭 Đài thiên văn",
+          locFilterIda: "⭐ DarkSky/IDA",
+          locContAll: "🌐 Toàn thế giới",
+          locContAS: "Châu Á",
+          locContEU: "Châu Âu",
+          locContNA: "Bắc Mỹ",
+          locContSA: "Nam Mỹ",
+          locContAF: "Châu Phi",
+          locContOC: "Úc – Đại Dương",
+          locContAN: "Nam Cực",
+          locSortLbl: "Sắp xếp",
+          locSortNear: "Gần nhất",
+          locSortDark: "Tối nhất",
+          locSortAz: "A–Z",
+          locSpotFilterPh: "Lọc theo tên, tỉnh, quốc gia…",
+          locListMore: "Xem thêm ({n})",
+          locListEmpty: "Không có điểm ngắm phù hợp bộ lọc.",
+          locCount: "{n} điểm",
+          locBortleApproxTitle: "Giá trị Bortle ước tính, có thể khác thực tế",
+          locIda_park: "Công viên",
+          locIda_reserve: "Khu bảo tồn",
+          locIda_sanctuary: "Khu biệt lập",
+          locIda_community: "Cộng đồng",
+          locIda_island: "Đảo",
+          locIda_place: "Địa điểm bầu trời tối",
+          locNearbyAnchor: "Khoảng cách tính từ {name} ({coords})",
+          locTzToast: "Giờ hiển thị theo giờ địa phương {place} ({utc})",
+          tmTzLine: "🕒 Giờ tại {place} ({utc})",
+          tmTzDevice: "máy bạn",
+          locMapTitle: "🗺️ Chạm để chọn vị trí",
+          locMapLights: "💡 Đèn đêm",
+          locMapHint: "Kéo để di chuyển • chụm 2 ngón để phóng to • chạm để đặt ghim",
+          locMapUse: "✓ Dùng vị trí này",
+          locMapLooking: "Đang tra tên địa điểm…",
+          locMapNoPick: "Chạm vào bản đồ để chọn",
+          locMapEst: "Độ sáng đèn đêm: {lvl} (≈ Bortle {range}, rất thô)",
+          locMapLvl1: "rất tối",
+          locMapLvl2: "tối",
+          locMapLvl3: "trung bình",
+          locMapLvl4: "sáng",
+          locMapLvl5: "rất sáng",
+          locMapNearest: "Điểm ngắm gần nhất: {name} ({km})",
+          locDataCredits: "Bortle là giá trị ước tính. Dữ liệu: OpenStreetMap (ODbL), Natural Earth (public domain), tz-lookup (CC0), bản đồ Solar System Scope (CC BY 4.0).",
+          locCreditsLink: "Chi tiết",
         },
         en: {
           title: "SKYWARD — Star Map & Destiny Astrology",
@@ -1926,14 +2024,6 @@
           gpsOk: "GPS coordinates locked!",
           gpsFail: "GPS unavailable, keeping current location.",
           locTitle: "📍 Observing Location",
-          locLblSpecific: "🏠 Specific Location (Address Required)",
-          locAddrHint: "Enter street number, street, district, and city for exact local sky coordinates.",
-          locAddrPh: "e.g. 123 Nguyen Hue, District 1, HCMC...",
-          locAddrBtn: "🔍 Confirm",
-          locLblNearby: "✨ Nearby Stargazing Spots",
-          locBtnGps: "◎ Find Near Me (GPS)",
-          locFilterAll: "All Nearby",
-          locFilterDark: "🌌 Dark Sky (Bortle ≤ 4)",
           locBtnToolsPrefix: "Location",
           locChange: "Change",
           locPfBtn: "📍 Observing Location / Specific Address",
@@ -1941,13 +2031,73 @@
           ckPickLocBtn: "📍 Change Spot / Nearby",
           ckOrigAddrPh: "Enter specific address (e.g. District 1, HCMC)...",
           ckOrigAddrFind: "🔍 Find",
-          locAddrErrEmpty: "Please enter a specific street address (street, district, city).",
-          locAddrErrDetail: "Please enter a more detailed address including street/district and city.",
-          locAddrNotFound: "Address not found. Try adding your district and city (e.g. District 5, HCMC).",
-          locAddrSearching: "Locating address...",
           locAddrApplied: "Location set:",
           locSpotSelected: "Selected observing spot:",
           locGpsUpdated: "GPS updated and nearby stargazing spots sorted!",
+          locLblSpecific: "🔎 Search anywhere in the world",
+          locAddrHint: "Enter a city, landmark, address or coordinates anywhere — e.g. Phoenix, Mount Fuji, 33.45, -112.07",
+          locAddrPh: "Phoenix, Tokyo, Hà Giang, 33.45, -112.07…",
+          locAddrBtn: "🔍 Search",
+          locAddrErrEmpty: "Please enter a place, address or coordinates.",
+          locAddrTip: "Tip: add a state or country for more precise results (e.g. Phoenix, Arizona).",
+          locAddrNotFound: "No match for “{q}”. Try another name, pick on the map, or enter coordinates (e.g. 33.45, -112.07).",
+          locAddrSearching: "Searching…",
+          locSearchOffline: "⚠️ Couldn't reach the OSM server — showing offline results.",
+          locQuickTitle: "Quick offline suggestions — press 🔍 Search for worldwide results",
+          locSrcOsm: "OSM",
+          locSrcOffline: "Offline",
+          locSrcSpot: "Spot",
+          locOsmAttr: "© OpenStreetMap contributors (ODbL)",
+          locCoordsDetected: "Coordinates set:",
+          locBtnMap: "🗺️ Pick on map",
+          locBtnGps: "◎ Use GPS",
+          locLblNearby: "✨ Stargazing spots worldwide",
+          locFilterAll: "All",
+          locFilterDark: "🌌 Dark (Bortle ≤ 3)",
+          locFilterObs: "🔭 Observatories",
+          locFilterIda: "⭐ DarkSky/IDA",
+          locContAll: "🌐 Worldwide",
+          locContAS: "Asia",
+          locContEU: "Europe",
+          locContNA: "N. America",
+          locContSA: "S. America",
+          locContAF: "Africa",
+          locContOC: "Oceania",
+          locContAN: "Antarctica",
+          locSortLbl: "Sort",
+          locSortNear: "Nearest",
+          locSortDark: "Darkest",
+          locSortAz: "A–Z",
+          locSpotFilterPh: "Filter by name, region, country…",
+          locListMore: "Show more ({n})",
+          locListEmpty: "No spots match these filters.",
+          locCount: "{n} spots",
+          locBortleApproxTitle: "Approximate Bortle value",
+          locIda_park: "Dark Sky Park",
+          locIda_reserve: "Reserve",
+          locIda_sanctuary: "Sanctuary",
+          locIda_community: "Community",
+          locIda_island: "Island",
+          locIda_place: "Place",
+          locNearbyAnchor: "Distances from {name} ({coords})",
+          locTzToast: "Times now shown in {place} local time ({utc})",
+          tmTzLine: "🕒 Local time at {place} ({utc})",
+          tmTzDevice: "your device",
+          locMapTitle: "🗺️ Tap to pick a location",
+          locMapLights: "💡 Night lights",
+          locMapHint: "Drag to pan • pinch to zoom • tap to drop a pin",
+          locMapUse: "✓ Use this location",
+          locMapLooking: "Looking up place name…",
+          locMapNoPick: "Tap the map to choose",
+          locMapEst: "Night-light level: {lvl} (≈ Bortle {range}, rough)",
+          locMapLvl1: "very dark",
+          locMapLvl2: "dark",
+          locMapLvl3: "moderate",
+          locMapLvl4: "bright",
+          locMapLvl5: "very bright",
+          locMapNearest: "Nearest spot: {name} ({km})",
+          locDataCredits: "Bortle values are approximate. Data: OpenStreetMap (ODbL), Natural Earth (public domain), tz-lookup (CC0), Solar System Scope maps (CC BY 4.0).",
+          locCreditsLink: "Details",
         },
       };
 
@@ -2891,8 +3041,15 @@
           locName: "TP.HCM",
           address: "",
           locSource: "preset",
+          tz: "Asia/Ho_Chi_Minh",
+          cc: "VN",
         },
-        locFilter: "all",
+        locUi: { mode: "all", cont: "all", sort: "near", q: "", limit: 20 },
+        locSearch: { seq: 0, candidates: [], searching: false, qt: 0 },
+        locMapPick: null,
+        locMapSeq: 0,
+        locMapTimer: 0,
+        locMapLights: true,
         locationPickerReturnTo: null,
         webglReady: false,
         skyMode: "globe3d",
@@ -3038,50 +3195,9 @@
       /* =================================================================
          5B. OBSERVING LOCATIONS, STARGAZING SPOTS & ADDRESS GEOCODER
          ================================================================= */
-      const STARGAZING_SPOTS = [
-        { id: "tp-hcm", vi: "TP.HCM (Trung tâm)", en: "Ho Chi Minh City Center", regionVi: "TP. Hồ Chí Minh", regionEn: "Ho Chi Minh City", lat: 10.8231, lon: 106.6297, bortle: 9, kind: "city", noteVi: "Đô thị nhiều đèn: rõ Trăng, Sao Kim, Sao Mộc, Sao Thổ & Orion.", noteEn: "Urban sky: Moon, Venus, Jupiter, Saturn & Orion." },
-        { id: "can-gio", vi: "Biển Cần Giờ", en: "Can Gio Coast", regionVi: "Cần Giờ • TP.HCM", regionEn: "Can Gio, HCMC", lat: 10.4114, lon: 106.9547, bortle: 4, kind: "dark", noteVi: "Chân trời Nam quang thoáng, ít ánh sáng đèn sát Sài Gòn.", noteEn: "Open southern sea horizon close to HCMC." },
-        { id: "ho-tri-an", vi: "Hồ Trị An", en: "Tri An Lake", regionVi: "Đồng Nai", regionEn: "Dong Nai", lat: 11.1012, lon: 107.0321, bortle: 3, kind: "dark", noteVi: "Bãi cắm trại ven hồ cực nổi tiếng để săn Dải Ngân Hà.", noteEn: "Popular lakeside camping spot for clear Milky Way views." },
-        { id: "nui-ba-den", vi: "Núi Bà Đen", en: "Ba Den Mountain", regionVi: "Tây Ninh", regionEn: "Tay Ninh", lat: 11.3752, lon: 106.1711, bortle: 4, kind: "dark", noteVi: "Độ cao ~986m giúp giảm mây ẩm tầng thấp, nhìn rõ sao phương Tây.", noteEn: "986m elevation reduces low haze with crisp horizon." },
-        { id: "nam-cat-tien", vi: "VQG Nam Cát Tiên", en: "Cat Tien National Park", regionVi: "Đồng Nai • Lâm Đồng", regionEn: "Dong Nai", lat: 11.4254, lon: 107.4282, bortle: 2, kind: "dark", noteVi: "Bầu trời rừng nguyên sinh siêu tối — thấy rõ M31 bằng mắt thường.", noteEn: "Ultra-dark rainforest sky — M31 visible naked-eye." },
-        { id: "vung-tau", vi: "Mũi Nghinh Phong • Vũng Tàu", en: "Vung Tau Cape", regionVi: "Bà Rịa – Vũng Tàu", regionEn: "Vung Tau", lat: 10.3315, lon: 107.0846, bortle: 6, kind: "viewpoint", noteVi: "Gió biển thoáng, chân trời Đông–Nam rất rộng để ngắm bình minh/hành tinh.", noteEn: "Sweeping SE sea horizon ideal for rising planets." },
-        { id: "ho-coc", vi: "Biển Hồ Cốc • Xuyên Mộc", en: "Ho Coc Beach", regionVi: "Bà Rịa – Vũng Tàu", regionEn: "Xuyen Moc", lat: 10.5177, lon: 107.4792, bortle: 4, kind: "dark", noteVi: "Bờ biển vắng đèn, thích hợp phơi sáng Dải Ngân Hà mùa khô.", noteEn: "Quiet coastline for Milky Way long exposures." },
-        { id: "phu-quoc", vi: "Bắc Đảo Phú Quốc", en: "North Phu Quoc", regionVi: "Kiên Giang", regionEn: "Phu Quoc Island", lat: 10.3519, lon: 103.8542, bortle: 3, kind: "dark", noteVi: "Mũi Gành Dầu / Bãi Thơm nhìn thấu phương Tây & Nam Bán Cầu.", noteEn: "Low southern latitude reveals deep Southern stars." },
-        { id: "con-dao", vi: "Côn Đảo (Bãi Nhát)", en: "Con Dao Island", regionVi: "Bà Rịa – Vũng Tàu", regionEn: "Con Dao Archipelago", lat: 8.6836, lon: 106.6062, bortle: 2, kind: "dark", noteVi: "Giữa biển khơi gần như không ô nhiễm ánh sáng, sao băng cực rực.", noteEn: "Remote island reserve with pristine Bortle 2 skies." },
-        { id: "dao-phu-quy", vi: "Đảo Phú Quý", en: "Phu Quy Island", regionVi: "Bình Thuận", regionEn: "Binh Thuan", lat: 10.5256, lon: 108.9436, bortle: 2, kind: "dark", noteVi: "Đỉnh Cao Cát tách biệt ngoài khơi, thấy rõ cụm sao Omega Centauri.", noteEn: "Offshore dark island great for Omega Centauri." },
-        { id: "da-lat", vi: "Đỉnh Langbiang • Đà Lạt", en: "Langbiang Peak • Da Lat", regionVi: "Lâm Đồng", regionEn: "Lam Dong", lat: 12.0472, lon: 108.4384, bortle: 3, kind: "dark", noteVi: "Cao nguyên 1.500–2.100m, không khí loãng trong vắt vào mùa khô.", noteEn: "Highland 1,500m+ crisp air and cold dry nights." },
-        { id: "ta-dung", vi: "Hồ Tà Đùng", en: "Ta Dung Lake", regionVi: "Đắk Nông", regionEn: "Dak Nong", lat: 11.8358, lon: 107.9885, bortle: 2, kind: "dark", noteVi: "Thiên đường săn Ngân Hà Nam Bộ – Tây Nguyên với mây biển.", noteEn: "High-altitude dark lake plateau for deep-sky viewing." },
-        { id: "mang-den", vi: "Măng Đen", en: "Mang Den Plateau", regionVi: "Kon Tum", regionEn: "Kon Tum", lat: 14.5944, lon: 108.2886, bortle: 3, kind: "dark", noteVi: "Rừng thông cao nguyên yên tĩnh, ít sương mù ánh sáng đô thị.", noteEn: "Peaceful pine plateau far from city glare." },
-        { id: "buon-ma-thuot", vi: "Hồ Lắk • Đắk Lắk", en: "Lak Lake • Dak Lak", regionVi: "Đắk Lắk", regionEn: "Dak Lak", lat: 12.4119, lon: 108.1742, bortle: 4, kind: "dark", noteVi: "Mặt hồ rộng phản chiếu sao đêm, thuận lợi chụp ảnh thiên văn.", noteEn: "Wide lake reflections and low light dome." },
-        { id: "mui-ne", vi: "Đồi Cát Trắng • Bàu Trắng", en: "White Sand Dunes • Mui Ne", regionVi: "Bình Thuận", regionEn: "Binh Thuan", lat: 11.0695, lon: 108.4267, bortle: 4, kind: "dark", noteVi: "Khí hậu khô ráo bậc nhất Việt Nam, ít mây che khuất.", noteEn: "Driest coastal microclimate in Vietnam with high clear-sky odds." },
-        { id: "vinh-hy", vi: "Vịnh Vĩnh Hy • Núi Chúa", en: "Vinh Hy • Nui Chua Reserve", regionVi: "Ninh Thuận", regionEn: "Ninh Thuan", lat: 11.7161, lon: 109.1932, bortle: 3, kind: "dark", noteVi: "Bờ vịnh hoang sơ, trời khô quanh năm cực hợp ngắm mưa sao băng.", noteEn: "Arid coastal national park ideal for meteor showers." },
-        { id: "nha-trang", vi: "Đài Thiên văn Nha Trang", en: "Nha Trang Observatory", regionVi: "Khánh Hòa (Hòn Chồng)", regionEn: "Khanh Hoa", lat: 12.2722, lon: 109.2044, bortle: 5, kind: "observatory", noteVi: "Đài thiên văn công lập đầu tiên tại Việt Nam thuộc VNSC.", noteEn: "Vietnam's first public astronomical observatory (VNSC)." },
-        { id: "quy-nhon", vi: "TT Khám phá Khoa học Quy Nhơn", en: "ExploraScience Quy Nhon Observatory", regionVi: "Bình Định (Ghềnh Ráng)", regionEn: "Binh Dinh", lat: 13.7501, lon: 109.2179, bortle: 5, kind: "observatory", noteVi: "Có kính thiên văn 60cm và nhà chiếu hình vũ trụ hiện đại.", noteEn: "Features 60cm telescope dome and planetarium." },
-        { id: "da-nang-son-tra", vi: "Đỉnh Bàn Cờ • Sơn Trà", en: "Ban Co Peak • Son Tra", regionVi: "Đà Nẵng", regionEn: "Da Nang", lat: 16.1202, lon: 108.2738, bortle: 5, kind: "viewpoint", noteVi: "Cao ~690m trên bán đảo Sơn Trà, tầm nhìn mở rộng ra biển Đông.", noteEn: "690m peninsula ridge overlooking city and East Sea." },
-        { id: "cu-lao-cham", vi: "Cù Lao Chàm", en: "Cham Islands", regionVi: "Quảng Nam", regionEn: "Quang Nam", lat: 15.9597, lon: 108.5142, bortle: 3, kind: "dark", noteVi: "Cách Hội An 15km đường biển, bầu trời đêm đen mịn rất sạch.", noteEn: "Offshore marine reserve with rich dark starfields." },
-        { id: "ly-son", vi: "Đảo Lý Sơn", en: "Ly Son Island", regionVi: "Quảng Ngãi", regionEn: "Quang Ngai", lat: 15.3821, lon: 109.1157, bortle: 2, kind: "dark", noteVi: "Đỉnh Thới Lới nhìn 360° giữa biển, ít ánh đèn nhân tạo.", noteEn: "Thoi Loi volcanic crater rim with 360° sea sky." },
-        { id: "bach-ma", vi: "Đỉnh Bạch Mã", en: "Bach Ma Summit", regionVi: "Thừa Thiên Huế", regionEn: "Hue", lat: 16.1972, lon: 107.8558, bortle: 3, kind: "dark", noteVi: "Hải Vọng Đài 1.450m tách biệt hoàn toàn với ánh sáng đô thị Huế.", noteEn: "1,450m mountain summit free of valley light glow." },
-        { id: "phong-nha", vi: "Phong Nha – Kẻ Bàng", en: "Phong Nha – Ke Bang", regionVi: "Quảng Bình", regionEn: "Quang Binh", lat: 17.5906, lon: 106.2833, bortle: 2, kind: "dark", noteVi: "Vùng lõi di sản đá vôi cực tối, lý tưởng quan sát thiên hà xa.", noteEn: "Protected karst valley with Bortle 2 deep-sky darkness." },
-        { id: "ha-noi", vi: "Hồ Tây • Hà Nội", en: "West Lake • Hanoi", regionVi: "Hà Nội (Nội thành)", regionEn: "Hanoi", lat: 21.0583, lon: 105.8266, bortle: 8, kind: "city", noteVi: "Mặt hồ thoáng rộng ngay nội thành: dễ ngắm Trăng, Mộc Tinh, Sao Kim.", noteEn: "Broad lakeside sky right in Hanoi for Moon & bright planets." },
-        { id: "hoa-lac", vi: "Đài Thiên văn Hòa Lạc", en: "Hoa Lac Observatory (VNSC)", regionVi: "Thạch Thất • Hà Nội", regionEn: "West Hanoi", lat: 21.0124, lon: 105.5248, bortle: 5, kind: "observatory", noteVi: "Khu Công nghệ cao Hòa Lạc, có mái vòm kính thiên văn 50cm.", noteEn: "Home to VNSC's 50cm research/public telescope dome." },
-        { id: "ba-vi", vi: "Vườn Quốc Gia Ba Vì", en: "Ba Vi National Park", regionVi: "Ba Vì • Hà Nội", regionEn: "Ba Vi, Hanoi", lat: 21.0598, lon: 105.3652, bortle: 4, kind: "dark", noteVi: "Điểm săn sao băng & Milky Way gần Hà Nội nhất (~55km).", noteEn: "Closest highland dark-sky site near Hanoi (~55km)." },
-        { id: "cuc-phuong", vi: "VQG Cúc Phương", en: "Cuc Phuong National Park", regionVi: "Ninh Bình", regionEn: "Ninh Binh", lat: 20.3491, lon: 105.5964, bortle: 3, kind: "dark", noteVi: "Thung lũng rừng già tối sâu, độ tương phản sao cực cao.", noteEn: "Ancient forest valley delivering crisp star contrast." },
-        { id: "tam-dao", vi: "Đỉnh Tam Đảo", en: "Tam Dao Ridge", regionVi: "Vĩnh Phúc", regionEn: "Vinh Phuc", lat: 21.4567, lon: 105.6438, bortle: 4, kind: "dark", noteVi: "Độ cao ~1.000m vượt lớp sương bụi đồng bằng sông Hồng.", noteEn: "Above the Red River delta haze layer." },
-        { id: "ha-long", vi: "Vịnh Bái Tử Long • Hạ Long", en: "Bai Tu Long • Ha Long Bay", regionVi: "Quảng Ninh", regionEn: "Quang Ninh", lat: 20.9599, lon: 107.1839, bortle: 4, kind: "dark", noteVi: "Ngắm sao trên vịnh đá vôi rất yên bình và thoáng chân trời.", noteEn: "Calm karst bay waters with wide eastern horizons." },
-        { id: "co-to", vi: "Đảo Cô Tô", en: "Co To Island", regionVi: "Quảng Ninh", regionEn: "Quang Ninh", lat: 20.9765, lon: 107.7676, bortle: 3, kind: "dark", noteVi: "Bãi Hồng Vàn xa đất liền, nhìn rõ các chòm sao phương Bắc.", noteEn: "Offshore northern island with clean Bortle 3 skies." },
-        { id: "ta-xua", vi: "Sống Lưng Khủng Long • Tà Xùa", en: "Ta Xua Cloud Ridge", regionVi: "Bắc Yên • Sơn La", regionEn: "Son La", lat: 21.3095, lon: 104.4608, bortle: 2, kind: "dark", noteVi: "Sống núi >1.800m săn Dải Ngân Hà trên biển mây huyền thoại.", noteEn: "1,800m ridge above the sea of clouds with pristine Milky Way." },
-        { id: "mu-cang-chai", vi: "Đèo Khau Phạ • Mù Cang Chải", en: "Khau Pha Pass • Mu Cang Chai", regionVi: "Yên Bái", regionEn: "Yen Bai", lat: 21.7586, lon: 104.2485, bortle: 2, kind: "dark", noteVi: "Thung lũng cao nguyên Tây Bắc cực tối, sao lấp lánh chi chít.", noteEn: "Remote northwest highlands with dramatic dark skies." },
-        { id: "sa-pa", vi: "Đèo Ô Quy Hồ • Sa Pa", en: "O Quy Ho Pass • Sa Pa", regionVi: "Lào Cai", regionEn: "Lao Cai", lat: 22.3526, lon: 103.7705, bortle: 3, kind: "dark", noteVi: "Độ cao ~2.000m, cực rõ chòm sao Thiên Nga & Tiên Nữ.", noteEn: "High 2,000m alpine pass with crystal-clear winter stars." },
-        { id: "dong-van", vi: "Cao nguyên Đá Đồng Văn", en: "Dong Van Karst Plateau", regionVi: "Hà Giang", regionEn: "Ha Giang", lat: 23.2777, lon: 105.3627, bortle: 2, kind: "dark", noteVi: "Cực Bắc Việt Nam, bầu trời Bortle 2 đẳng cấp quốc tế.", noteEn: "Northernmost Bortle 2 karst mountains." },
-        { id: "singapore", vi: "Science Centre Observatory", en: "Science Centre Observatory", regionVi: "Singapore", regionEn: "Singapore", lat: 1.3332, lon: 103.7356, bortle: 8, kind: "observatory", noteVi: "Đài thiên văn công cộng đường xích đạo ngắm cả Bắc & Nam Bán Cầu.", noteEn: "Equatorial public observatory viewing North & South skies." },
-        { id: "khao-yai", vi: "Khao Yai Dark Sky", en: "Khao Yai Dark Sky Reserve", regionVi: "Nakhon Ratchasima • Thái Lan", regionEn: "Thailand", lat: 14.4392, lon: 101.3724, bortle: 3, kind: "dark", noteVi: "Khu bảo tồn bầu trời tối chuẩn quốc tế tại Đông Nam Á.", noteEn: "Certified dark-sky reserve plateau in Thailand." },
-        { id: "fuji", vi: "Mt. Fuji 5th Station", en: "Mt. Fuji 5th Station", regionVi: "Yamanashi • Nhật Bản", regionEn: "Japan", lat: 35.3941, lon: 138.7330, bortle: 3, kind: "dark", noteVi: "Độ cao 2.300m trên sườn núi Phú Sĩ cực kỳ trong trẻo.", noteEn: "2,300m alpine dark-sky terrace above Tokyo haze." },
-        { id: "anbandegi", vi: "Anbandegi Ridge", en: "Anbandegi Starry Village", regionVi: "Gangwon • Hàn Quốc", regionEn: "South Korea", lat: 37.6242, lon: 128.7383, bortle: 3, kind: "dark", noteVi: "Làng ngắm Ngân Hà nổi tiếng nhất Hàn Quốc ở độ cao 1.100m.", noteEn: "Korea's famous 1,100m highland stargazing ridge." },
-        { id: "blue-mountains", vi: "Blue Mountains Dark Sky", en: "Blue Mountains Lookout", regionVi: "New South Wales • Úc", regionEn: "Australia", lat: -33.7150, lon: 150.3119, bortle: 3, kind: "dark", noteVi: "Nam Bán Cầu rực rỡ Thập Tự Phương Nam & Đám Mây Magellan.", noteEn: "Prime Southern Cross & Magellanic Clouds dark site." },
-        { id: "mt-tam", vi: "Mt. Tamalpais Observatory", en: "Mt. Tamalpais State Park", regionVi: "California • Hoa Kỳ", regionEn: "California, USA", lat: 37.9236, lon: -122.5965, bortle: 4, kind: "observatory", noteVi: "Nổi tiếng với các buổi ngắm sao công cộng trên mây vịnh San Francisco.", noteEn: "Famous astronomy ridge above marine fog." },
-        { id: "south-downs", vi: "South Downs Dark Sky", en: "South Downs Dark Sky Reserve", regionVi: "West Sussex • Anh", regionEn: "United Kingdom", lat: 50.9168, lon: -0.7834, bortle: 3, kind: "dark", noteVi: "Khu bảo tồn bầu trời tối quốc tế phía nam nước Anh.", noteEn: "IDA-certified International Dark Sky Reserve." },
-        { id: "fontainebleau", vi: "Rừng Fontainebleau", en: "Fontainebleau Forest", regionVi: "Île-de-France • Pháp", regionEn: "France", lat: 48.4047, lon: 2.7016, bortle: 5, kind: "dark", noteVi: "Khoảng rừng tối thoáng nhất vùng phụ cận Paris.", noteEn: "Best accessible dark woodland clearing south of Paris." },
-      ];
+      const STARGAZING_SPOTS = (Array.isArray(window.SKY_SPOTS) && window.SKY_SPOTS.length) ? window.SKY_SPOTS
+        : [{ id: "tp-hcm", vi: "TP.HCM (Trung tâm)", en: "Ho Chi Minh City Center", regionVi: "TP. Hồ Chí Minh", regionEn: "Ho Chi Minh City", cc: "VN", cont: "AS", lat: 10.8231, lon: 106.6297, bortle: 9, kind: "city", ida: null, noteVi: "", noteEn: "" }];
+      const COUNTRY_TZ = window.SKY_COUNTRY_TZ || { VN: "Asia/Ho_Chi_Minh" };
 
       const ADMIN_GEO_INDEX = [
         // Ho Chi Minh City districts & landmarks (tier 2)
@@ -3206,134 +3322,524 @@
           .sort((a, b) => a.distKm - b.distKm);
       }
 
-      function validateSpecificAddress(raw) {
+      /* ---------- Observer timezone core ---------- */
+      function tf(key, vars) {
+        let s = String(t(key));
+        if (vars) for (const k of Object.keys(vars)) s = s.split("{" + k + "}").join(String(vars[k]));
+        return s;
+      }
+
+      const _tzOkSet = new Set();
+      function isValidTz(z) {
+        if (!z || typeof z !== "string") return false;
+        if (_tzOkSet.has(z)) return true;
+        try { new Intl.DateTimeFormat("en-US", { timeZone: z }); _tzOkSet.add(z); return true; } catch (e) { return false; }
+      }
+
+      function resolveTz(lat, lon, cc, override) {
+        if (isValidTz(override)) return override;
+        const c = String(cc || "").toUpperCase();
+        if (c && COUNTRY_TZ[c] && isValidTz(COUNTRY_TZ[c])) return COUNTRY_TZ[c];
+        try {
+          if (typeof window.tzlookup === "function") {
+            const z = window.tzlookup(lat, lon);
+            if (isValidTz(z)) return z;
+          }
+        } catch (e) {}
+        if (Number.isFinite(lon)) {
+          const h = Math.max(-12, Math.min(12, Math.round(lon / 15)));
+          const z = h === 0 ? "Etc/GMT" : `Etc/GMT${h > 0 ? "-" : "+"}${Math.abs(h)}`;
+          if (isValidTz(z)) return z;
+        }
+        return "UTC";
+      }
+
+      function obsTz() {
+        const p = state.profile;
+        return p.tz && isValidTz(p.tz) ? p.tz : resolveTz(p.lat, p.lon, p.cc);
+      }
+
+      const _tzFmtCache = new Map();
+      const _tzOffCache = new Map();
+      function tzOffsetMin(tz, date) {
+        const fallback = () => Math.round((state.profile.lon || 0) / 15) * 60;
+        const ms = date.getTime();
+        if (!Number.isFinite(ms)) return fallback();
+        const yr = date.getUTCFullYear();
+        if (yr < 100 || yr > 9999) return fallback();
+        const key = tz + "|" + Math.floor(ms / 900000);
+        const hit = _tzOffCache.get(key);
+        if (hit !== undefined) return hit;
+        let off;
+        try {
+          let f = _tzFmtCache.get(tz);
+          if (!f) {
+            f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+            _tzFmtCache.set(tz, f);
+          }
+          const o = {};
+          for (const p of f.formatToParts(date)) if (p.type !== "literal") o[p.type] = Number(p.value);
+          const asUTC = Date.UTC(o.year, o.month - 1, o.day, o.hour % 24, o.minute, o.second);
+          off = Math.round((asUTC - Math.floor(ms / 1000) * 1000) / 60000);
+          if (!Number.isFinite(off)) return fallback();
+        } catch (e) { return fallback(); }
+        if (_tzOffCache.size > 200) _tzOffCache.clear();
+        _tzOffCache.set(key, off);
+        return off;
+      }
+
+      // Returns a Date whose getUTC* fields are the observer's wall-clock fields. Read it ONLY with getUTC*.
+      function obsWall(date) {
+        return new Date(date.getTime() + tzOffsetMin(obsTz(), date) * 60000);
+      }
+
+      function obsWallToUtcMs(y, mo, d, h, mi) {
+        const tz = obsTz();
+        const g = new Date(0);
+        g.setUTCFullYear(y, mo - 1, d);
+        g.setUTCHours(h, mi, 0, 0);
+        let tms = g.getTime() - tzOffsetMin(tz, g) * 60000;
+        const off2 = tzOffsetMin(tz, new Date(tms));
+        tms = g.getTime() - off2 * 60000;
+        return tms;
+      }
+
+      function fmtObsHM(date) {
+        const w = obsWall(date);
+        return `${String(w.getUTCHours()).padStart(2, "0")}:${String(w.getUTCMinutes()).padStart(2, "0")}`;
+      }
+
+      function fmtObsDate(date, lang) {
+        const w = obsWall(date);
+        const dd = String(w.getUTCDate()).padStart(2, "0");
+        const mm = String(w.getUTCMonth() + 1).padStart(2, "0");
+        const yy = String(w.getUTCFullYear());
+        return lang === "en" ? `${mm}/${dd}/${yy}` : `${dd}/${mm}/${yy}`;
+      }
+
+      function formatUtcOffset(min) {
+        const sign = min < 0 ? "−" : "+";
+        const a = Math.abs(Math.round(min));
+        const h = Math.floor(a / 60), m = a % 60;
+        return `UTC${sign}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
+      }
+
+      function deviceTzDiffers() {
+        const now = new Date();
+        return tzOffsetMin(obsTz(), now) !== -now.getTimezoneOffset();
+      }
+
+      /* ---------- Country names / flags ---------- */
+      const _dispNames = {};
+      function countryName(cc, lang) {
+        const c = String(cc || "").toUpperCase();
+        if (!c) return "";
+        const l = lang === "en" ? "en" : "vi";
+        try {
+          if (!_dispNames[l]) _dispNames[l] = new Intl.DisplayNames([l], { type: "region" });
+          return _dispNames[l].of(c) || c;
+        } catch (e) { return c; }
+      }
+
+      function ccFlag(cc) {
+        const c = String(cc || "").toUpperCase();
+        if (!/^[A-Z]{2}$/.test(c)) return "📍";
+        return String.fromCodePoint(...[...c].map((ch) => 127397 + ch.charCodeAt(0)));
+      }
+
+      /* ---------- Coordinate / query parsing ---------- */
+      function parseCoordinateInput(raw) {
+        let s = String(raw || "").trim();
+        if (!s) return null;
+        s = s.replace(/[′’‘`´]/g, "'").replace(/[″”“]/g, '"').replace(/[º˚]/g, "°").replace(/''/g, '"');
+        const ok = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180;
+        let m = s.match(/^\s*([+-]?\d{1,2}(?:\.\d+)?)\s*°?\s*[,;\s]\s*([+-]?\d{1,3}(?:\.\d+)?)\s*°?\s*$/);
+        if (m && ok(+m[1], +m[2])) return { lat: +m[1], lon: +m[2], label: "" };
+        m = s.match(/([+-]?\d{1,2}\.\d+)\s*,\s*([+-]?\d{1,3}\.\d+)/);
+        if (m && ok(+m[1], +m[2])) return { lat: +m[1], lon: +m[2], label: s.replace(m[0], "").replace(/^[\s,;:\-]+|[\s,;:\-]+$/g, "") };
+        const U = s.toUpperCase();
+        const DMS = String.raw`(\d{1,3}(?:\.\d+)?)(?:\s*°\s*(?:(\d{1,2}(?:\.\d+)?)\s*'\s*)?(?:(\d{1,2}(?:\.\d+)?)\s*"\s*)?)?`;
+        const prefix = /^[NSEW]/.test(U);
+        const re = prefix ? new RegExp(`([NSEW])\\s*${DMS}`, "g") : new RegExp(`${DMS}\\s*([NSEW])`, "g");
+        const parts = [];
+        let p;
+        while ((p = re.exec(U))) {
+          const hemi = prefix ? p[1] : p[4];
+          const d = +(prefix ? p[2] : p[1]);
+          const mi = +(prefix ? p[3] : p[2]) || 0;
+          const se = +(prefix ? p[4] : p[3]) || 0;
+          parts.push({ hemi, v: d + mi / 60 + se / 3600 });
+        }
+        if (parts.length !== 2 || U.replace(re, "").replace(/[\s,;\/]+/g, "") !== "") return null;
+        let lat = null, lon = null;
+        for (const x of parts) {
+          const sg = (x.hemi === "S" || x.hemi === "W") ? -1 : 1;
+          if (x.hemi === "N" || x.hemi === "S") lat = sg * x.v; else lon = sg * x.v;
+        }
+        return (lat != null && lon != null && ok(lat, lon)) ? { lat, lon, label: "" } : null;
+      }
+
+      function validateLocationQuery(raw) {
         const cleaned = String(raw || "").replace(/\s+/g, " ").trim();
         if (!cleaned) return { ok: false, key: "locAddrErrEmpty" };
-        if (cleaned.length < 5) return { ok: false, key: "locAddrErrDetail" };
-        if (!/[a-zA-ZÀ-ỹ]/.test(cleaned)) return { ok: false, key: "locAddrErrDetail" };
-        const parts = cleaned.split(/[\s,]+/).filter(Boolean);
-        if (!cleaned.includes(",") && parts.length < 2) {
-          return { ok: false, key: "locAddrErrDetail" };
-        }
         return { ok: true, cleaned };
       }
 
-      function resolveAddressOffline(raw) {
-        const cleaned = String(raw || "").replace(/\s+/g, " ").trim();
-        if (!cleaned) return null;
+      /* ---------- Lazy world-city data + offline search ---------- */
+      let _worldCitiesPromise = null;
+      let _worldIdx = null;
+      function normQ(str) {
+        return normalizeVi(str).replace(/[.,;:/\\()\-•–]+/g, " ").replace(/\s+/g, " ").trim();
+      }
 
-        // Check explicit decimal coordinates accompanied by place text
-        const coordMatch = cleaned.match(/(-?\d{1,2}\.\d{2,})\s*,\s*(-?\d{1,3}\.\d{2,})/);
-        if (coordMatch) {
-          const cLat = parseFloat(coordMatch[1]);
-          const cLon = parseFloat(coordMatch[2]);
-          if (Math.abs(cLat) <= 90 && Math.abs(cLon) <= 180) {
-            const labelPart = cleaned.replace(coordMatch[0], "").replace(/^[,\s-]+|[,\s-]+$/g, "");
-            return {
-              lat: cLat,
-              lon: cLon,
-              shortName: (labelPart || formatLatLon(cLat, cLon)).slice(0, 26),
-              displayName: cleaned,
-              source: "offline",
-            };
-          }
+      function buildWorldIndex() {
+        const rows = Array.isArray(window.SKY_WORLD_CITIES) ? window.SKY_WORLD_CITIES : [];
+        _worldIdx = rows.map((row) => ({ n: normQ(row[0]), nv: row[1] ? normQ(row[1]) : "", adm: normQ(row[3]), row }));
+      }
+
+      function ensureWorldCities() {
+        if (_worldCitiesPromise) return _worldCitiesPromise;
+        _worldCitiesPromise = new Promise((resolve) => {
+          if (Array.isArray(window.SKY_WORLD_CITIES)) { buildWorldIndex(); resolve(true); return; }
+          const sc = document.createElement("script");
+          sc.src = "./assets/world-cities.js";
+          sc.onload = () => { buildWorldIndex(); resolve(true); };
+          sc.onerror = () => { _worldIdx = []; resolve(false); };
+          document.head.appendChild(sc);
+        });
+        return _worldCitiesPromise;
+      }
+
+      const _spotSearch = {};
+      function spotSearchKey(sp, lang) {
+        if (!_spotSearch[lang]) _spotSearch[lang] = new Map();
+        let v = _spotSearch[lang].get(sp.id);
+        if (v === undefined) {
+          v = normQ([sp.vi, sp.en, sp.regionVi, sp.regionEn, countryName(sp.cc, "vi"), countryName(sp.cc, "en")].join(" "));
+          _spotSearch[lang].set(sp.id, v);
         }
+        return v;
+      }
 
-        let norm = normalizeVi(cleaned).replace(/[.,;:/\\()\-]+/g, " ").replace(/\s+/g, " ").trim();
-        // Expand common Vietnamese shorthand (e.g. "q5" -> "quan 5", "q.1" -> "quan 1", "tp hcm")
-        norm = norm.replace(/\bq\s*(\d{1,2})\b/g, "quan $1");
-        const padded = ` ${norm} `;
+      function adminEntryCc(e) {
+        const m = /,\s*(Thailand|Japan|South Korea|Australia|USA|UK|France)\s*$/.exec(e.nameEn || "");
+        if (!m) return "VN";
+        return { Thailand: "TH", Japan: "JP", "South Korea": "KR", Australia: "AU", USA: "US", UK: "GB", France: "FR" }[m[1]] || "";
+      }
 
+      function searchLocalPlaces(q, limit = 8) {
         const isEn = state.lang === "en";
-        let best = null;
-        let bestScore = -1;
-
-        for (const entry of ADMIN_GEO_INDEX) {
-          for (const rawAlias of entry.aliases) {
-            const alias = normalizeVi(rawAlias);
-            if (!alias) continue;
-            if (padded.includes(` ${alias} `)) {
-              const score = entry.tier * 100 + alias.length;
-              if (score > bestScore) {
-                bestScore = score;
-                best = {
-                  lat: entry.lat,
-                  lon: entry.lon,
-                  shortName: isEn ? entry.nameEn : entry.nameVi,
-                  displayName: cleaned,
-                  source: "offline",
-                };
-              }
-            }
-          }
-        }
+        let qn = normQ(q);
+        if (!qn) return [];
+        qn = qn.replace(/\bq\s*(\d{1,2})\b/g, "quan $1");
+        const padded = ` ${qn} `;
+        const out = [];
 
         for (const sp of STARGAZING_SPOTS) {
-          for (const rawAlias of [sp.vi, sp.en, sp.regionVi, sp.regionEn]) {
-            const alias = normalizeVi(rawAlias).replace(/[•–.,()]+/g, " ").replace(/\s+/g, " ").trim();
-            if (!alias) continue;
-            if (padded.includes(` ${alias} `)) {
-              const score = 260 + alias.length;
-              if (score > bestScore) {
-                bestScore = score;
-                best = {
-                  lat: sp.lat,
-                  lon: sp.lon,
-                  shortName: isEn ? sp.en : sp.vi,
-                  displayName: cleaned,
-                  source: "offline",
-                };
+          const names = [normQ(sp.vi), normQ(sp.en)];
+          let score = 0;
+          if (names.some((n) => n.startsWith(qn))) score = 300;
+          else {
+            const key = spotSearchKey(sp, "all");
+            if ((` ${key} `).includes(padded)) score = 220;
+            else if (qn.length >= 3 && key.includes(qn)) score = 150;
+          }
+          if (score) {
+            out.push({ lat: sp.lat, lon: sp.lon, name: isEn ? sp.en : sp.vi, region: isEn ? sp.regionEn : sp.regionVi,
+              country: countryName(sp.cc, state.lang), cc: sp.cc, tz: sp.tz || null, source: "spot", spotId: sp.id, score: score - sp.bortle });
+          }
+        }
+
+        for (const entry of ADMIN_GEO_INDEX) {
+          let best = 0;
+          for (const rawAlias of entry.aliases) {
+            const alias = normQ(rawAlias);
+            if (alias && padded.includes(` ${alias} `)) best = Math.max(best, 200 + entry.tier * 10 + alias.length);
+          }
+          if (best) {
+            out.push({ lat: entry.lat, lon: entry.lon, name: isEn ? entry.nameEn : entry.nameVi, region: "", country: "",
+              cc: adminEntryCc(entry), tz: null, source: "offline", score: best });
+          }
+        }
+
+        if (_worldIdx) {
+          const commaParts = String(q).split(",").map((x) => normQ(x)).filter(Boolean);
+          const head = commaParts.length > 1 ? commaParts[0] : "";
+          const tail = commaParts.length > 1 ? commaParts.slice(1).join(" ") : "";
+          for (const w of _worldIdx) {
+            let score = 0;
+            const names = w.nv ? [w.n, w.nv] : [w.n];
+            if (head) {
+              if (names.some((n) => n === head || n.startsWith(head))) {
+                const ctry = normQ(countryName(w.row[2], "en") + " " + countryName(w.row[2], "vi") + " " + w.row[2]);
+                if (w.adm.includes(tail) || ctry.includes(tail)) score = 260;
               }
+            }
+            if (!score) {
+              if (names.some((n) => n === qn)) score = 260;
+              else if (names.some((n) => n.startsWith(qn))) score = 180;
+              else if (qn.length >= 3 && names.some((n) => n.includes(qn))) score = 100;
+            }
+            if (score) {
+              const row = w.row;
+              const cc = row[2];
+              out.push({ lat: row[4], lon: row[5], name: isEn || !row[1] ? row[0] : row[1], region: row[3] || "",
+                country: countryName(cc, state.lang), cc, tz: row[7] >= 0 && window.SKY_WORLD_TZ ? (window.SKY_WORLD_TZ[row[7]] || null) : null,
+                source: "city", score: score + Math.log10(row[6] + 1) * 10 });
             }
           }
         }
 
-        return best;
+        out.sort((a, b) => b.score - a.score);
+        const dedup = [];
+        const seen = new Map();
+        for (const c of out) {
+          const k = `${Math.round(c.lat / 0.05)}|${Math.round(c.lon / 0.05)}`;
+          if (seen.has(k)) continue;
+          seen.set(k, true);
+          dedup.push(c);
+        }
+        return dedup.slice(0, limit);
       }
 
-      async function geocodeSpecificAddress(raw) {
-        const v = validateSpecificAddress(raw);
-        if (!v.ok) return v;
-        const offlineFirst = resolveAddressOffline(v.cleaned);
+      /* ---------- Nominatim client (usage policy: submit-only, <= 1 req/s, cached, attributed) ---------- */
+      const NOMI = { lastAt: 0, cache: new Map(), ctrl: null };
 
-        // Attempt live OSM Nominatim simple CORS request (no preflight headers)
-        if (typeof fetch === "function" && navigator.onLine !== false) {
-          try {
-            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
-            const url = `https://nominatim.openstreetmap.org/search?format=json&limit=4&addressdetails=1&accept-language=${state.lang === "en" ? "en" : "vi"}&q=${encodeURIComponent(v.cleaned)}`;
-            const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
-            if (timer) clearTimeout(timer);
-            if (res && res.ok) {
-              const data = await res.json();
-              if (Array.isArray(data) && data.length > 0) {
-                const candidates = data
-                  .map((item) => {
-                    const lat = parseFloat(item.lat);
-                    const lon = parseFloat(item.lon);
-                    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-                    const addr = item.address || {};
-                    const shortPart = addr.suburb || addr.city_district || addr.town || addr.city || addr.state || (item.display_name || "").split(",")[0];
-                    return {
-                      lat,
-                      lon,
-                      shortName: String(shortPart || v.cleaned).trim().slice(0, 26),
-                      displayName: item.display_name || v.cleaned,
-                      source: "nominatim",
-                    };
-                  })
-                  .filter(Boolean);
-                if (candidates.length > 0) return { ok: true, candidates };
-              }
-            }
-          } catch (e) {}
+      async function nomiThrottle() {
+        const w = 1100 - (Date.now() - NOMI.lastAt);
+        if (w > 0) await new Promise((r) => setTimeout(r, w));
+        NOMI.lastAt = Date.now();
+      }
+
+      function nomiLangParam() { return state.lang === "en" ? "en" : "vi,en"; }
+
+      async function nomiFetchJson(url) {
+        if (typeof fetch !== "function") return null;
+        if (NOMI.ctrl) { try { NOMI.ctrl.abort(); } catch (e) {} }
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        NOMI.ctrl = ctrl;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+        try {
+          await nomiThrottle();
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res || !res.ok) return null;
+          return await res.json();
+        } catch (e) {
+          return null;
+        } finally {
+          if (timer) clearTimeout(timer);
+          if (NOMI.ctrl === ctrl) NOMI.ctrl = null;
+        }
+      }
+
+      async function nominatimSearch(q) {
+        const key = `${state.lang}|${q.toLowerCase()}`;
+        if (NOMI.cache.has(key)) return NOMI.cache.get(key);
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&accept-language=${nomiLangParam()}&q=${encodeURIComponent(q)}`;
+        const data = await nomiFetchJson(url);
+        if (!Array.isArray(data)) return null;
+        const list = data.map((item) => {
+          const lat = parseFloat(item.lat);
+          const lon = parseFloat(item.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+          const addr = item.address || {};
+          const disp = String(item.display_name || "");
+          const name = String(item.name || addr.city || addr.town || addr.village || addr.hamlet || addr.suburb || addr.county || addr.state || disp.split(",")[0] || q).trim();
+          let region = addr.state || addr.region || addr.province || addr.county || "";
+          if (region === name) region = "";
+          return { lat, lon, name, region, country: addr.country || "", cc: String(addr.country_code || "").toUpperCase(),
+            displayName: disp || q, source: "nominatim", tz: null };
+        }).filter(Boolean);
+        NOMI.cache.set(key, list);
+        return list;
+      }
+
+      async function nominatimReverse(lat, lon) {
+        const key = `r|${state.lang}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
+        if (NOMI.cache.has(key)) return NOMI.cache.get(key);
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=${nomiLangParam()}&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`;
+        const item = await nomiFetchJson(url);
+        if (!item || item.error) return null;
+        const addr = item.address || {};
+        const disp = String(item.display_name || "");
+        const name = String(item.name || addr.city || addr.town || addr.village || addr.hamlet || addr.suburb || addr.county || addr.state || disp.split(",")[0] || "").trim();
+        let region = addr.state || addr.region || addr.province || addr.county || "";
+        if (region === name) region = "";
+        const res = { name, region, country: addr.country || "", cc: String(addr.country_code || "").toUpperCase(), displayName: disp };
+        NOMI.cache.set(key, res);
+        return res;
+      }
+
+      /* ---------- Candidate list + search flow ---------- */
+      function renderGeoCandidates(box, list, onPick, heading) {
+        if (!box) return;
+        box._geoList = list;
+        box._geoPick = onPick;
+        state.locSearch.candidates = list;
+        if (!box.dataset.bound) {
+          box.dataset.bound = "1";
+          box.addEventListener("click", (e) => {
+            const b = e.target.closest("[data-geo-idx]");
+            if (!b) return;
+            const c = box._geoList && box._geoList[Number(b.dataset.geoIdx)];
+            if (c && box._geoPick) box._geoPick(c);
+          });
+        }
+        if (!list || !list.length) { box.innerHTML = ""; box.classList.add("hidden"); return; }
+        const srcLabel = { nominatim: t("locSrcOsm"), offline: t("locSrcOffline"), city: t("locSrcOffline"), spot: t("locSrcSpot"), coords: "" };
+        const items = list.map((c, i) => {
+          const dist = haversineKm(state.profile.lat, state.profile.lon, c.lat, c.lon);
+          const sub = [c.region, c.country].filter(Boolean).join(" • ");
+          return `
+            <button type="button" data-geo-idx="${i}" class="w-full text-left px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] hover:border-gold transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-ivory truncate">${ccFlag(c.cc)} ${escapeHtml(c.name)}</span>
+                <span class="shrink-0 text-[10px] font-mono text-gold">${formatKm(dist, state.lang)}</span>
+              </div>
+              <p class="text-[10px] font-mono text-muted truncate">${escapeHtml(sub)}${sub ? " • " : ""}${formatLatLon(c.lat, c.lon)} <span class="text-jade/80">${escapeHtml(srcLabel[c.source] || "")}</span></p>
+            </button>`;
+        }).join("");
+        box.innerHTML = (heading ? `<p class="text-[10px] font-mono text-muted pb-0.5">${escapeHtml(heading)}</p>` : "") + items;
+        box.classList.remove("hidden");
+      }
+
+      const LOC_MSG_CLS = { crimson: "text-crimson", gold: "text-gold", jade: "text-jade" };
+      function setLocMsg(el, text, tone, compact) {
+        if (!el) return;
+        el.textContent = text;
+        el.className = `${compact ? "text-[10px]" : "text-[11px]"} font-mono leading-snug ${LOC_MSG_CLS[tone] || ""}`;
+        el.classList.remove("hidden");
+      }
+
+      function applyObservingLocation(c, opts) {
+        const o = opts || {};
+        const lat = Number(c.lat), lon = Number(c.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        const name = String(c.name || `${lat.toFixed(2)}, ${lon.toFixed(2)}`).trim().slice(0, 32) || "GPS";
+        const addr = c.displayName != null ? String(c.displayName) : [c.name, c.region, c.country].filter(Boolean).join(", ");
+        state.cockpit.originLat = lat;
+        state.cockpit.originLon = lon;
+        state.cockpit.originLocName = name;
+        if ($("ck-orig-lat")) $("ck-orig-lat").value = lat.toFixed(4);
+        if ($("ck-orig-lon")) $("ck-orig-lon").value = lon.toFixed(4);
+        if ($("ck-orig-address")) $("ck-orig-address").value = addr;
+        const msgEl = $("ck-orig-addr-msg");
+        if (msgEl && o.closeSheet) msgEl.classList.add("hidden");
+        saveObservingLocation({ lat, lon, locName: name, address: addr, locSource: c.source || "address", tz: c.tz, cc: c.cc });
+        renderLocationSheetUI();
+        renderCockpitOriginNearbyChips();
+        updateCockpitRoutePreview();
+        if (o.closeSheet) {
+          const ls = $("location-sheet"); if (ls) ls.classList.add("hidden");
+          const ms = $("loc-map-sheet"); if (ms) ms.classList.add("hidden");
+          if (window.SkyLocMap && SkyLocMap.isOpen()) SkyLocMap.close();
+          state.locationPickerReturnTo = null;
+        }
+        if (deviceTzDiffers()) {
+          showToast(tf("locTzToast", { place: name, utc: formatUtcOffset(tzOffsetMin(obsTz(), new Date())) }));
+        } else {
+          showToast(`${t(o.toastKey || "locAddrApplied")} ${name}`);
+        }
+      }
+
+      function spotToCandidate(sp) {
+        const isEn = state.lang === "en";
+        const reg = isEn ? sp.regionEn : sp.regionVi;
+        const nm = isEn ? sp.en : sp.vi;
+        return { lat: sp.lat, lon: sp.lon, name: nm, region: reg, country: countryName(sp.cc, state.lang), cc: sp.cc, tz: sp.tz || null,
+          source: "spot", displayName: `${nm}, ${reg}` };
+      }
+
+      async function runLocationSearch(raw, ctx) {
+        const c0 = ctx || {};
+        const compact = !!c0.compact;
+        const check = validateLocationQuery(raw);
+        if (!check.ok) {
+          if (c0.inputEl) { c0.inputEl.classList.add("border-crimson"); c0.inputEl.focus(); }
+          setLocMsg(c0.msgEl, t(check.key), "crimson", compact);
+          if (c0.boxEl) c0.boxEl.classList.add("hidden");
+          return;
+        }
+        if (c0.inputEl) c0.inputEl.classList.remove("border-crimson");
+        const seq = ++state.locSearch.seq;
+        state.locSearch.searching = true;
+        if (state.locSearch.qt) { clearTimeout(state.locSearch.qt); state.locSearch.qt = 0; }
+        const finish = () => { if (seq === state.locSearch.seq) state.locSearch.searching = false; };
+        const attr = $("loc-osm-attr");
+        if (attr && !compact) attr.classList.add("hidden");
+        const closeSheet = !compact;
+        const cleaned = check.cleaned;
+
+        const coords = parseCoordinateInput(cleaned);
+        if (coords) {
+          const name = coords.label || `${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)}`;
+          if (c0.boxEl) c0.boxEl.classList.add("hidden");
+          applyObservingLocation({ lat: coords.lat, lon: coords.lon, name, displayName: coords.label || "", cc: "", source: "coords" }, { closeSheet });
+          setLocMsg(c0.msgEl, `✓ ${t("locCoordsDetected")} ${formatLatLon(coords.lat, coords.lon)}`, "jade", compact);
+          finish();
+          return;
         }
 
-        if (offlineFirst) return { ok: true, candidates: [offlineFirst] };
-        return { ok: false, key: "locAddrNotFound" };
+        setLocMsg(c0.msgEl, t("locAddrSearching"), "gold", compact);
+        await ensureWorldCities();
+        if (seq !== state.locSearch.seq) return;
+        const online = await nominatimSearch(cleaned);
+        if (seq !== state.locSearch.seq) return;
+        const local = searchLocalPlaces(cleaned, 6);
+        let list = [];
+        let offline = false;
+        if (online && online.length) {
+          list = online.slice(0, 6);
+          let extra = 0;
+          for (const l of local) {
+            if (extra >= 3) break;
+            const ln = normQ(String(l.name).split(",")[0]);
+            if (list.some((o) => { const d = haversineKm(o.lat, o.lon, l.lat, l.lon); return d < 3 || (d < 30 && normQ(String(o.name).split(",")[0]) === ln); })) continue;
+            list.push(l);
+            extra++;
+          }
+          if (attr && !compact) attr.classList.remove("hidden");
+        } else if (online === null) {
+          list = local;
+          offline = true;
+        } else {
+          list = local;
+        }
+        if (!list.length) {
+          if (c0.inputEl) c0.inputEl.classList.add("border-crimson");
+          setLocMsg(c0.msgEl, tf("locAddrNotFound", { q: cleaned }), "crimson", compact);
+          if (c0.boxEl) c0.boxEl.classList.add("hidden");
+          finish();
+          return;
+        }
+        if (offline) setLocMsg(c0.msgEl, t("locSearchOffline"), "gold", compact);
+        const onPick = (cand) => {
+          applyObservingLocation(cand, { closeSheet });
+          setLocMsg(c0.msgEl, `✓ ${cand.name}`, "jade", compact);
+          if (c0.boxEl) c0.boxEl.classList.add("hidden");
+        };
+        if (list.length === 1 && !offline) {
+          if (c0.boxEl) c0.boxEl.classList.add("hidden");
+          applyObservingLocation(list[0], { closeSheet });
+          setLocMsg(c0.msgEl, `✓ ${list[0].name}`, "jade", compact);
+          finish();
+          return;
+        }
+        renderGeoCandidates(c0.boxEl, list, onPick);
+        if (compact && online && online.length && c0.boxEl) {
+          c0.boxEl.insertAdjacentHTML("beforeend", `<p class="text-[9px] font-mono text-muted">${escapeHtml(t("locOsmAttr"))}</p>`);
+        }
+        const single = !/[\s,]/.test(cleaned);
+        const countries = new Set(list.map((c) => c.cc || c.country).filter(Boolean));
+        if (single && countries.size >= 2) {
+          if (!offline) setLocMsg(c0.msgEl, t("locAddrTip"), "gold", compact);
+        } else if (!offline) {
+          if (c0.msgEl) c0.msgEl.classList.add("hidden");
+        }
+        finish();
       }
 
-      function saveObservingLocation({ lat, lon, locName, address, locSource }) {
+      function saveObservingLocation({ lat, lon, locName, address, locSource, tz, cc }) {
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
         const cleanName = String(locName || "GPS").trim() || "GPS";
         const cleanAddr = String(address || "").trim();
@@ -3342,6 +3848,8 @@
         state.profile.locName = cleanName;
         state.profile.address = cleanAddr;
         state.profile.locSource = locSource || "custom";
+        state.profile.cc = cc ? String(cc).toUpperCase() : "";
+        state.profile.tz = (tz && isValidTz(tz)) ? tz : resolveTz(lat, lon, state.profile.cc);
         state.lastMeteorCalc = 0;
 
         storageSet(LOC_STORAGE_KEY, JSON.stringify({
@@ -3350,6 +3858,8 @@
           locName: cleanName,
           address: cleanAddr,
           locSource: state.profile.locSource,
+          tz: state.profile.tz,
+          cc: state.profile.cc,
         }));
         if (hasCompleteProfile(state.profile)) {
           storageSet(STORAGE_KEY, JSON.stringify(state.profile));
@@ -3357,6 +3867,15 @@
 
         syncProfileAndRecompute();
         syncLocationUI();
+      }
+
+      function updateTmTzLine() {
+        const el = $("tm-tz-line");
+        if (!el) return;
+        const now = new Date();
+        let line = tf("tmTzLine", { place: state.profile.locName || "", utc: formatUtcOffset(tzOffsetMin(obsTz(), now)) });
+        if (deviceTzDiffers()) line += ` • ${t("tmTzDevice")} ${now.toTimeString().slice(0, 5)}`;
+        el.textContent = line;
       }
 
       function syncLocationUI() {
@@ -3405,7 +3924,7 @@
           return `
             <button type="button" data-ck-spot-id="${s.id}"
               class="shrink-0 px-2 py-1 rounded-full border ${isSelected ? "bg-jade/20 border-jade/60 text-jade" : "bg-obsidian/85 border-[rgba(244,240,232,0.16)] text-ivory/85 hover:border-gold"} text-[10px] font-mono transition">
-              ${s.bortle <= 4 ? "🌌" : "📍"} ${escapeHtml(lbl)} (${distStr})
+              ${ccFlag(s.cc)} ${s.bortle <= 4 ? "🌌" : "📍"} ${escapeHtml(lbl)} (${distStr})
             </button>
           `;
         }).join("");
@@ -3414,80 +3933,38 @@
           btn.addEventListener("click", () => {
             const sp = STARGAZING_SPOTS.find((x) => x.id === btn.dataset.ckSpotId);
             if (!sp) return;
-            const sName = isEn ? sp.en : sp.vi;
-            if ($("ck-orig-lat")) $("ck-orig-lat").value = sp.lat.toFixed(4);
-            if ($("ck-orig-lon")) $("ck-orig-lon").value = sp.lon.toFixed(4);
-            if ($("ck-orig-address")) $("ck-orig-address").value = `${sName}, ${isEn ? sp.regionEn : sp.regionVi}`;
             const msgEl = $("ck-orig-addr-msg");
             if (msgEl) msgEl.classList.add("hidden");
-            state.cockpit.originLat = sp.lat;
-            state.cockpit.originLon = sp.lon;
-            state.cockpit.originLocName = sName;
-            saveObservingLocation({
-              lat: sp.lat,
-              lon: sp.lon,
-              locName: sName,
-              address: `${sName}, ${isEn ? sp.regionEn : sp.regionVi}`,
-              locSource: "spot",
-            });
-            renderCockpitOriginNearbyChips();
-            updateCockpitRoutePreview();
-            showToast(`${t("locSpotSelected")} ${sName}`);
+            applyObservingLocation(spotToCandidate(sp), { toastKey: "locSpotSelected" });
           });
         });
       }
 
-      async function applyCockpitOriginAddressSearch() {
+      function applyCockpitOriginAddressSearch() {
         const inp = $("ck-orig-address");
-        const msgEl = $("ck-orig-addr-msg");
-        const raw = inp ? inp.value : "";
-        const check = validateSpecificAddress(raw);
-        if (!check.ok) {
-          if (inp) { inp.classList.add("border-crimson"); inp.focus(); }
-          if (msgEl) {
-            msgEl.textContent = t(check.key);
-            msgEl.className = "text-[10px] font-mono leading-snug text-crimson";
-            msgEl.classList.remove("hidden");
-          }
-          return;
-        }
-        if (inp) inp.classList.remove("border-crimson");
-        if (msgEl) {
-          msgEl.textContent = t("locAddrSearching");
-          msgEl.className = "text-[10px] font-mono leading-snug text-gold";
-          msgEl.classList.remove("hidden");
-        }
-        const geo = await geocodeSpecificAddress(raw);
-        if (!geo.ok || !geo.candidates || geo.candidates.length === 0) {
-          if (inp) { inp.classList.add("border-crimson"); inp.focus(); }
-          if (msgEl) {
-            msgEl.textContent = t(geo.key || "locAddrNotFound");
-            msgEl.className = "text-[10px] font-mono leading-snug text-crimson";
-            msgEl.classList.remove("hidden");
-          }
-          return;
-        }
-        const best = geo.candidates[0];
-        if ($("ck-orig-lat")) $("ck-orig-lat").value = best.lat.toFixed(4);
-        if ($("ck-orig-lon")) $("ck-orig-lon").value = best.lon.toFixed(4);
-        state.cockpit.originLat = best.lat;
-        state.cockpit.originLon = best.lon;
-        state.cockpit.originLocName = best.shortName;
-        saveObservingLocation({
-          lat: best.lat,
-          lon: best.lon,
-          locName: best.shortName,
-          address: best.displayName,
-          locSource: best.source || "address",
+        return runLocationSearch(inp ? inp.value : "", {
+          inputEl: inp, msgEl: $("ck-orig-addr-msg"), boxEl: $("ck-orig-geo-results"), compact: true,
         });
-        renderCockpitOriginNearbyChips();
-        updateCockpitRoutePreview();
-        if (msgEl) {
-          msgEl.textContent = `✓ ${best.shortName} (${formatLatLon(best.lat, best.lon)})`;
-          msgEl.className = "text-[10px] font-mono leading-snug text-jade";
-          msgEl.classList.remove("hidden");
-        }
-        showToast(`${t("locAddrApplied")} ${best.shortName}`);
+      }
+
+      const LOC_CONTS = ["all", "AS", "EU", "NA", "SA", "AF", "OC", "AN"];
+
+      function getFilteredSpots(curLat, curLon) {
+        const u = state.locUi;
+        const qn = normQ(u.q);
+        let arr = STARGAZING_SPOTS.filter((s) => {
+          if (u.mode === "dark" && s.bortle > 3) return false;
+          if (u.mode === "obs" && s.kind !== "observatory") return false;
+          if (u.mode === "ida" && !s.ida) return false;
+          if (u.cont !== "all" && s.cont !== u.cont) return false;
+          if (qn && !spotSearchKey(s, "all").includes(qn) && !normQ(s.noteVi + " " + s.noteEn).includes(qn)) return false;
+          return true;
+        }).map((s) => ({ ...s, distKm: haversineKm(curLat, curLon, s.lat, s.lon) }));
+        const isEn = state.lang === "en";
+        if (u.sort === "dark") arr.sort((a, b) => a.bortle - b.bortle || a.distKm - b.distKm);
+        else if (u.sort === "az") arr.sort((a, b) => (isEn ? a.en : a.vi).localeCompare(isEn ? b.en : b.vi, isEn ? "en" : "vi"));
+        else arr.sort((a, b) => a.distKm - b.distKm);
+        return arr;
       }
 
       function renderLocationSheetUI() {
@@ -3495,81 +3972,66 @@
         const curLat = state.profile.lat;
         const curLon = state.profile.lon;
         const curName = (state.profile.locName || "").trim() || "TP.HCM";
-        setTxt("loc-sheet-sub", `${curName} • ${formatLatLon(curLat, curLon)}`);
-        setTxt("loc-nearby-anchor", isEn
-          ? `Sorted nearest to ${curName} (${formatLatLon(curLat, curLon)}):`
-          : `Đang xếp gần vị trí ${curName} (${formatLatLon(curLat, curLon)}):`);
+        const nowD = new Date();
+        setTxt("loc-sheet-sub", `${curName} • ${formatLatLon(curLat, curLon)} • 🕒 ${fmtObsHM(nowD)} ${formatUtcOffset(tzOffsetMin(obsTz(), nowD))}`);
+        setTxt("loc-nearby-anchor", tf("locNearbyAnchor", { name: curName, coords: formatLatLon(curLat, curLon) }));
 
-        const fAll = $("loc-filter-all");
-        const fDark = $("loc-filter-dark");
-        if (fAll && fDark) {
-          const allActive = state.locFilter !== "dark";
-          fAll.className = `px-2.5 py-1 rounded-full border text-[10px] font-mono font-semibold transition ${allActive ? "bg-gold/20 border-gold/55 text-gold" : "bg-surface border-[rgba(244,240,232,0.16)] text-muted hover:text-ivory"}`;
-          fDark.className = `px-2.5 py-1 rounded-full border text-[10px] font-mono font-semibold transition ${!allActive ? "bg-jade/20 border-jade/55 text-jade" : "bg-surface border-[rgba(244,240,232,0.16)] text-muted hover:text-ivory"}`;
+        const u = state.locUi;
+        const chipOn = (jade) => (jade ? "bg-jade/20 border-jade/55 text-jade" : "bg-gold/20 border-gold/55 text-gold");
+        const chipOff = "bg-surface border-[rgba(244,240,232,0.16)] text-muted hover:text-ivory";
+        const chipBase = "shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-mono font-semibold transition whitespace-nowrap";
+        [["all", "loc-filter-all", false], ["dark", "loc-filter-dark", true], ["obs", "loc-filter-obs", false], ["ida", "loc-filter-ida", false]].forEach(([m, id, jade]) => {
+          const el = $(id);
+          if (el) { el.className = `${chipBase} ${u.mode === m ? chipOn(jade) : chipOff}`; el.setAttribute("aria-pressed", u.mode === m ? "true" : "false"); }
+        });
+        const contBox = $("loc-cont-chips");
+        if (contBox) {
+          const prev = contBox.scrollLeft;
+          contBox.innerHTML = LOC_CONTS.map((c) => `<button type="button" data-loc-cont="${c}" class="${chipBase} ${u.cont === c ? chipOn(false) : chipOff}">${escapeHtml(t("locCont" + (c === "all" ? "All" : c)))}</button>`).join("");
+          contBox.scrollLeft = prev;
         }
+        const sortEl = $("loc-sort");
+        if (sortEl && sortEl.value !== u.sort) sortEl.value = u.sort;
 
         const listEl = $("loc-nearby-list");
         if (!listEl) return;
-        const spots = getNearbyStargazingSpots(curLat, curLon, { darkOnly: state.locFilter === "dark" }).slice(0, 8);
-        listEl.innerHTML = spots.map((s) => {
+        const arr = getFilteredSpots(curLat, curLon);
+        const shown = arr.slice(0, u.limit);
+        setTxt("loc-spot-count", tf("locCount", { n: arr.length }));
+        listEl.innerHTML = shown.map((s) => {
           const sName = isEn ? s.en : s.vi;
           const sReg = isEn ? s.regionEn : s.regionVi;
           const sNote = isEn ? s.noteEn : s.noteVi;
           const bortleCls = s.bortle <= 3
             ? "bg-jade/20 border-jade/45 text-jade"
             : (s.bortle <= 4 ? "bg-gold/20 border-gold/45 text-gold" : "bg-surface border-[rgba(244,240,232,0.18)] text-muted");
-          const kindIcon = s.kind === "observatory" ? "🔭 " : (s.bortle <= 4 ? "🌌 " : "📍 ");
+          const kindIcon = s.kind === "observatory" ? "🔭 " : (s.kind === "park" ? "🏞️ " : (s.bortle <= 4 ? "🌌 " : "📍 "));
           const distLabel = s.distKm < 1.2 ? (isEn ? "Here" : "Ngay gần") : formatKm(s.distKm, state.lang);
+          const idaBadge = s.ida ? `<span class="px-1.5 py-0.5 rounded border border-jade/45 text-jade font-mono text-[10px]">⭐ ${escapeHtml(t("locIda_" + s.ida))}</span>` : "";
+          const elev = s.elev ? `<span class="text-[10px] font-mono text-muted">⛰ ${s.elev.toLocaleString(isEn ? "en-US" : "vi-VN")} m</span>` : "";
+          const unc = s.uncertain ? ` title="${escapeHtml(t("locBortleApproxTitle"))}"` : "";
           return `
-            <div class="p-3 rounded-2xl bg-obsidian/85 border border-[rgba(244,240,232,0.12)] hover:border-gold/45 transition space-y-1.5">
+            <div data-loc-spot-id="${s.id}" data-kind="${s.kind}" data-cont="${s.cont}" data-bortle="${s.bortle}" data-ida="${s.ida || ""}" class="p-3 rounded-2xl bg-obsidian/85 border border-[rgba(244,240,232,0.12)] hover:border-gold/45 transition space-y-1.5 cursor-pointer">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded bg-gold/15 border border-gold/35 text-gold font-mono text-[10px] font-bold">${distLabel}</span>
-                    <span class="px-1.5 py-0.5 rounded border ${bortleCls} font-mono text-[10px]">Bortle ${s.bortle}</span>
+                    <span class="px-1.5 py-0.5 rounded border ${bortleCls} font-mono text-[10px]" title="${escapeHtml(t("locBortleApproxTitle"))}">Bortle ~${s.bortle}</span>
+                    ${idaBadge}${elev}
                   </div>
-                  <p class="text-xs font-bold text-ivory mt-1 truncate">${kindIcon}${escapeHtml(sName)}</p>
-                  <p class="text-[10px] font-mono text-muted truncate">${escapeHtml(sReg)} • ${formatLatLon(s.lat, s.lon)}</p>
+                  <p class="text-xs font-bold text-ivory mt-1 truncate"${unc}>${kindIcon}${escapeHtml(sName)}</p>
+                  <p class="text-[10px] font-mono text-muted truncate">${ccFlag(s.cc)} ${escapeHtml(sReg)} • ${formatLatLon(s.lat, s.lon)}</p>
                 </div>
-                <button type="button" data-loc-spot-id="${s.id}"
-                  class="shrink-0 px-2.5 py-1.5 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono font-semibold text-[10px] hover:bg-jade/25 transition">
-                  ${isEn ? "Select" : "Chọn"}
-                </button>
+                <span class="shrink-0 px-2.5 py-1.5 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono font-semibold text-[10px]">${isEn ? "Select" : "Chọn"}</span>
               </div>
-              <p class="text-[11px] text-ivory/85 leading-snug">${escapeHtml(sNote)}</p>
+              <p class="text-[11px] text-ivory/85 leading-snug">${escapeHtml(sNote)}${s.uncertain ? " (~)" : ""}</p>
             </div>
           `;
         }).join("");
-
-        listEl.querySelectorAll("[data-loc-spot-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const sp = STARGAZING_SPOTS.find((x) => x.id === btn.dataset.locSpotId);
-            if (!sp) return;
-            const sName = isEn ? sp.en : sp.vi;
-            const fullAddr = `${sName}, ${isEn ? sp.regionEn : sp.regionVi}`;
-            state.cockpit.originLat = sp.lat;
-            state.cockpit.originLon = sp.lon;
-            state.cockpit.originLocName = sName;
-            if ($("ck-orig-lat")) $("ck-orig-lat").value = sp.lat.toFixed(4);
-            if ($("ck-orig-lon")) $("ck-orig-lon").value = sp.lon.toFixed(4);
-            if ($("ck-orig-address")) $("ck-orig-address").value = fullAddr;
-            saveObservingLocation({
-              lat: sp.lat,
-              lon: sp.lon,
-              locName: sName,
-              address: fullAddr,
-              locSource: "spot",
-            });
-            if (state.locationPickerReturnTo === "cockpit-route") {
-              renderCockpitOriginNearbyChips();
-              updateCockpitRoutePreview();
-            }
-            const ls = $("location-sheet");
-            if (ls) ls.classList.add("hidden");
-            state.locationPickerReturnTo = null;
-            showToast(`${t("locSpotSelected")} ${sName}`);
-          });
-        });
+        if (!arr.length) listEl.innerHTML = `<p class="text-[11px] text-muted">${escapeHtml(t("locListEmpty"))}</p>`;
+        else if (arr.length > shown.length) {
+          listEl.insertAdjacentHTML("beforeend", `<button id="loc-list-more" type="button" class="w-full py-2 rounded-xl bg-surface border border-[rgba(244,240,232,0.16)] text-[11px] font-mono text-gold">${escapeHtml(tf("locListMore", { n: arr.length - shown.length }))}</button>`);
+        }
       }
 
       function openLocationSheet(returnTo) {
@@ -3582,6 +4044,8 @@
         } else {
           const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
         }
+        ensureWorldCities();
+        state.locUi.limit = 20;
         const inp = $("loc-address-input");
         if (inp) {
           inp.classList.remove("border-crimson");
@@ -3590,10 +4054,96 @@
         const msgEl = $("loc-address-msg");
         if (msgEl) msgEl.classList.add("hidden");
         const resBox = $("loc-geocode-results");
-        if (resBox) resBox.classList.add("hidden");
+        if (resBox) { resBox.classList.add("hidden"); resBox.innerHTML = ""; }
+        const attr = $("loc-osm-attr"); if (attr) attr.classList.add("hidden");
         renderLocationSheetUI();
         const sh = $("location-sheet");
         if (sh) sh.classList.remove("hidden");
+        if (inp) { try { inp.select(); } catch (e) {} }
+      }
+
+      /* ---------- Map picker (canvas, see assets/location-map.js) ---------- */
+      function updateMapPickCard() {
+        const pk = state.locMapPick;
+        const useBtn = $("loc-map-use");
+        if (!pk) {
+          setTxt("loc-map-pick-name", t("locMapNoPick"));
+          setTxt("loc-map-pick-meta", "");
+          setTxt("loc-map-pick-est", "");
+          if (useBtn) useBtn.disabled = true;
+          return;
+        }
+        const now = new Date();
+        const off = tzOffsetMin(pk.tzResolved, now);
+        const w = new Date(now.getTime() + off * 60000);
+        const hm = `${String(w.getUTCHours()).padStart(2, "0")}:${String(w.getUTCMinutes()).padStart(2, "0")}`;
+        const where = pk.country && pk.region.includes(pk.country) ? pk.region : [pk.region, pk.country].filter(Boolean).join(" • ");
+        setTxt("loc-map-pick-name", pk.name || (pk.looking ? t("locMapLooking") : formatLatLon(pk.lat, pk.lon)));
+        setTxt("loc-map-pick-meta", `${where ? where + " • " : ""}${formatLatLon(pk.lat, pk.lon)} • ${formatUtcOffset(off)} • 🕒 ${hm}`);
+        let est = "";
+        const nl = window.SkyLocMap ? SkyLocMap.nightLevel(pk.lat, pk.lon) : null;
+        if (nl != null) {
+          const L = nl < 34 ? 1 : nl < 70 ? 2 : nl < 120 ? 3 : nl < 190 ? 4 : 5; // calibrated on curated spots: 97% land within +-2 Bortle of the range
+          const range = ["1–3", "3–4", "4–6", "6–8", "8–9"][L - 1];
+          est = tf("locMapEst", { lvl: t("locMapLvl" + L), range });
+        }
+        const near = getNearbyStargazingSpots(pk.lat, pk.lon).find((s) => !pk.spot || s.id !== pk.spot.id);
+        if (near) est += `${est ? " · " : ""}${tf("locMapNearest", { name: state.lang === "en" ? near.en : near.vi, km: formatKm(near.distKm, state.lang) })}`;
+        setTxt("loc-map-pick-est", est);
+        if (useBtn) useBtn.disabled = false;
+      }
+
+      function handleMapPick(p) {
+        const isEn = state.lang === "en";
+        const seq = ++state.locMapSeq;
+        if (state.locMapTimer) { clearTimeout(state.locMapTimer); state.locMapTimer = 0; }
+        const sp = p.spot || null;
+        const cc = sp ? sp.cc : "";
+        const pk = {
+          lat: p.lat, lon: p.lon, spot: sp, cc, region: sp ? (isEn ? sp.regionEn : sp.regionVi) : "", country: sp ? countryName(sp.cc, state.lang) : "",
+          name: sp ? (isEn ? sp.en : sp.vi) : null, displayName: sp ? `${isEn ? sp.en : sp.vi}, ${isEn ? sp.regionEn : sp.regionVi}` : "",
+          tz: sp ? (sp.tz || null) : null, looking: !sp,
+        };
+        pk.tzResolved = resolveTz(p.lat, p.lon, cc, pk.tz);
+        state.locMapPick = pk;
+        updateMapPickCard();
+        if (sp) return;
+        state.locMapTimer = setTimeout(async () => {
+          state.locMapTimer = 0;
+          const r = await nominatimReverse(p.lat, p.lon);
+          if (seq !== state.locMapSeq || state.locMapPick !== pk) return;
+          pk.looking = false;
+          if (r && r.name) {
+            pk.name = r.name; pk.region = r.region; pk.country = r.country; pk.cc = r.cc; pk.displayName = r.displayName;
+            pk.tzResolved = resolveTz(p.lat, p.lon, r.cc);
+            pk.tz = pk.tzResolved;
+          } else {
+            pk.name = null;
+          }
+          updateMapPickCard();
+        }, 900);
+      }
+
+      function openLocMap() {
+        const sh = $("loc-map-sheet");
+        if (!sh || !window.SkyLocMap) return;
+        sh.classList.remove("hidden");
+        state.locMapPick = null;
+        state.locMapSeq++;
+        updateMapPickCard();
+        SkyLocMap.open({
+          canvas: $("loc-map-canvas"), lat: state.profile.lat, lon: state.profile.lon, spots: STARGAZING_SPOTS,
+          lights: state.locMapLights !== false, onPick: handleMapPick, onView: () => {},
+        });
+        SkyLocMap.setCurrent && SkyLocMap.setCurrent(state.profile.lat, state.profile.lon);
+      }
+
+      function closeLocMap() {
+        const sh = $("loc-map-sheet");
+        if (sh) sh.classList.add("hidden");
+        if (window.SkyLocMap) SkyLocMap.close();
+        state.locMapSeq++;
+        if (state.locMapTimer) { clearTimeout(state.locMapTimer); state.locMapTimer = 0; }
       }
 
       function hasCompleteProfile(p) {
@@ -3947,7 +4497,7 @@
         const winOff = useNight ? bestNightOffset : bestAnyOffset;
         const winHor = useNight ? bestNightHor : bestAnyHor;
         const winDate = new Date(baseDate.getTime() + winOff * 60000);
-        const timeStr = winDate.toLocaleTimeString(isEn ? "en-US" : "vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
+        const timeStr = fmtObsHM(winDate);
         const dir = azimuthToCompassLabel(winHor.az, state.lang);
         const tonightTxt = winHor.alt < 2
           ? (isEn ? "Low/Below horizon tonight from this GPS" : "Quá thấp / dưới chân trời đêm nay tại GPS này")
@@ -3955,18 +4505,23 @@
 
         const mag = obj.mag != null ? obj.mag : 4;
         let equip, spots;
+        const nearSpots = (maxBortle, fallback) => {
+          const l = getNearbyStargazingSpots(state.profile.lat, state.profile.lon).filter((x) => x.bortle <= maxBortle).slice(0, 3);
+          if (!l.length) return fallback;
+          return `${l.map((x) => (isEn ? x.en : x.vi)).join(", ")} (${formatKm(l[0].distKm, state.lang)})`;
+        };
         if (obj.id === "Sun") {
           equip = isEn ? "Certified ISO 12312-2 Solar Filter REQUIRED" : "Bắt buộc Kính lọc Mặt Trời chuẩn ISO";
           spots = isEn ? "Open eastern/western horizon" : "Sân thượng thoáng hướng Đông/Tây";
         } else if (mag <= 2.5) {
           equip = isEn ? "Naked Eye (visible from city, Bortle ≤7)" : "Mắt thường (thấy ngay từ thành phố, Bortle ≤7)";
-          spots = isEn ? "City rooftop, Ba Vì, Hồ Trị An, Tà Năng" : "Sân thượng thoáng, Hồ Trị An, Ba Vì, Mũi Né";
+          spots = (isEn ? "City rooftop, " : "Sân thượng thoáng, ") + nearSpots(7, isEn ? "Ba Vì, Hồ Trị An, Tà Năng" : "Hồ Trị An, Ba Vì, Mũi Né");
         } else if (mag <= 5.5) {
           equip = isEn ? "Naked Eye (dark sky) or 10×50 Binoculars (Bortle ≤4)" : "Mắt thường vùng tối hoặc Ống nhòm 10×50 (Bortle ≤4)";
-          spots = "Hồ Trị An, Tà Năng, Măng Đen, Ba Vì, Côn Đảo";
+          spots = nearSpots(4, "Hồ Trị An, Tà Năng, Măng Đen, Ba Vì, Côn Đảo");
         } else {
           equip = isEn ? "Telescope ≥80–150mm under Dark Sky (Bortle ≤3)" : "Kính thiên văn ≥80–150mm tại vùng cực tối (Bortle ≤3)";
-          spots = "Tà Năng–Phan Dũng, Măng Đen, Côn Đảo, Bình Liêu";
+          spots = nearSpots(3, "Tà Năng–Phan Dũng, Măng Đen, Côn Đảo, Bình Liêu");
         }
         return {
           tonightTxt,
@@ -7081,6 +7636,7 @@
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
         const hd = $("habitable-drawer"); if (hd) hd.classList.add("hidden");
         const ls = $("location-sheet"); if (ls) ls.classList.add("hidden");
+        closeLocMap();
         const ck = state.cockpit;
         populateCockpitRouteOptions();
         if ($("ck-origin-mode")) $("ck-origin-mode").value = ck.originType || "gps";
@@ -7132,6 +7688,8 @@
               locName: keptName,
               address: sameAsProfile && !typedAddr ? state.profile.address : typedAddr,
               locSource: sameAsProfile ? state.profile.locSource : "custom",
+              tz: sameAsProfile ? state.profile.tz : null,
+              cc: sameAsProfile ? state.profile.cc : "",
             });
           }
         } else if (oMode === "body") {
@@ -7807,6 +8365,17 @@
           setCkZoom: (z) => { state.cockpit.camZoom = z; },
           getFlags: () => ({ autoSpin: state.orbit.autoSpin, targetDist: state.orbit.targetDist, spinPhase: state.orbit.spinPhase }),
           listFx: (b) => window.SkyPlanetWeather.getOrbitalFx(b).map((f) => f.id),
+          getLocation: () => { const p = state.profile; return { lat: p.lat, lon: p.lon, locName: p.locName, address: p.address, locSource: p.locSource, tz: p.tz, cc: p.cc }; },
+          getCockpitOrigin: () => ({ lat: state.cockpit.originLat, lon: state.cockpit.originLon, name: state.cockpit.originLocName }),
+          parseCoords: (s) => parseCoordinateInput(s),
+          setSimTime: (ms) => { state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput(); },
+          getSimMs: () => getSimDate().getTime(),
+          fmtObs: (ms) => fmtObsHM(new Date(ms)) + " " + fmtObsDate(new Date(ms), state.lang),
+          mapView: () => SkyLocMap.getView(),
+          mapSetView: (a, b, s) => SkyLocMap.setView(a, b, s),
+          mapProject: (a, b) => SkyLocMap.project(a, b),
+          mapNight: (a, b) => SkyLocMap.nightLevel(a, b),
+          getSpots: () => STARGAZING_SPOTS.map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, bortle: x.bortle })),
         };
       }
 
@@ -9125,8 +9694,8 @@
 
         const isEn = state.lang === "en";
         const isLive = state.customBaseMs == null && state.timeOffsetMin === 0;
-        const tmStr = simDate.toLocaleTimeString(isEn ? "en-US" : "vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
-        const dateStrFull = simDate.toLocaleDateString(isEn ? "en-US" : "vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+        const tmStr = fmtObsHM(simDate);
+        const dateStrFull = fmtObsDate(simDate, state.lang);
         let epochTag = isLive ? "LIVE" : (state.customBaseMs != null ? `${tmStr} • ${dateStrFull}` : tmStr);
         if (state.cosmicEpochYears !== 0 && state.cosmicEpoch !== "now") {
           epochTag = isEn ? `EPOCH ${state.cosmicEpoch}` : `${state.cosmicEpoch}`;
@@ -9139,6 +9708,7 @@
         }
         if (state.timeTier === "realtime") {
           setTxt("tm-display-time", `${tmStr} • ${dateStrFull}`);
+          if (!state._tzLineAt || ts - state._tzLineAt > 1000 || ts < state._tzLineAt) { state._tzLineAt = ts; updateTmTzLine(); }
         } else if (state.timeTier === "millennia") {
           const absYr = Math.round(new Date().getFullYear() + state.yearOffset);
           const yrLabel = absYr >= 0 ? `${absYr.toLocaleString("en-US")} AD` : `${Math.abs(absYr).toLocaleString("en-US")} BCE`;
@@ -9425,11 +9995,12 @@
       }
 
       function toDateTimeLocalValue(d) {
-        const y = Math.max(1, Math.min(9999, d.getFullYear()));
-        const mo = String(d.getMonth() + 1).padStart(2, "0");
-        const da = String(d.getDate()).padStart(2, "0");
-        const hh = String(d.getHours()).padStart(2, "0");
-        const mm = String(d.getMinutes()).padStart(2, "0");
+        const w = obsWall(d);
+        const y = Math.max(1, Math.min(9999, w.getUTCFullYear()));
+        const mo = String(w.getUTCMonth() + 1).padStart(2, "0");
+        const da = String(w.getUTCDate()).padStart(2, "0");
+        const hh = String(w.getUTCHours()).padStart(2, "0");
+        const mm = String(w.getUTCMinutes()).padStart(2, "0");
         return `${String(y).padStart(4, "0")}-${mo}-${da}T${hh}:${mm}`;
       }
 
@@ -9448,8 +10019,7 @@
           showToast(t("tmInvalidInput"));
           return;
         }
-        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0);
-        dt.setFullYear(Number(m[1]));
+        const dt = new Date(obsWallToUtcMs(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])));
         if (Number.isNaN(dt.getTime())) {
           showToast(t("tmInvalidInput"));
           return;
@@ -9760,8 +10330,30 @@
         setTxt("loc-btn-apply-address", t("locAddrBtn"));
         setTxt("loc-lbl-nearby", t("locLblNearby"));
         setTxt("loc-btn-gps", t("locBtnGps"));
+        setTxt("loc-btn-map", t("locBtnMap"));
         setTxt("loc-filter-all", t("locFilterAll"));
         setTxt("loc-filter-dark", t("locFilterDark"));
+        setTxt("loc-filter-obs", t("locFilterObs"));
+        setTxt("loc-filter-ida", t("locFilterIda"));
+        setTxt("loc-sort-lbl", t("locSortLbl"));
+        const sortSel = $("loc-sort");
+        if (sortSel && sortSel.options.length >= 3) {
+          sortSel.options[0].text = t("locSortNear");
+          sortSel.options[1].text = t("locSortDark");
+          sortSel.options[2].text = t("locSortAz");
+        }
+        const spf = $("loc-spot-filter");
+        if (spf) spf.placeholder = t("locSpotFilterPh");
+        setTxt("loc-data-credits", t("locDataCredits"));
+        setTxt("loc-credits-link", t("locCreditsLink"));
+        setTxt("loc-osm-attr", `${t("locOsmAttr")} • Nominatim`);
+        setTxt("loc-map-title", t("locMapTitle"));
+        setTxt("loc-map-lights", t("locMapLights"));
+        setTxt("loc-map-hint", t("locMapHint"));
+        setTxt("loc-map-use", t("locMapUse"));
+        if (!state.locMapPick) setTxt("loc-map-pick-name", t("locMapNoPick"));
+        else updateMapPickCard();
+        updateTmTzLine();
         setTxt("hab-title", t("habTitle"));
         setTxt("hab-sub", t("habSub"));
         setTxt("btn-mode-3d", t("mode3d"));
@@ -10031,6 +10623,8 @@
                 state.profile.locName = typeof p.locName === "string" ? p.locName : "TP.HCM";
                 state.profile.address = typeof p.address === "string" ? p.address : "";
                 state.profile.locSource = typeof p.locSource === "string" ? p.locSource : "preset";
+                state.profile.tz = typeof p.tz === "string" ? p.tz : "";
+                state.profile.cc = typeof p.cc === "string" ? p.cc : "";
               }
               if (!state.people.length && hasCompleteProfile(p)) {
                 const migrated = {
@@ -10063,8 +10657,16 @@
               }
               state.profile.address = typeof loc.address === "string" ? loc.address : "";
               state.profile.locSource = typeof loc.locSource === "string" ? loc.locSource : "custom";
+              state.profile.tz = typeof loc.tz === "string" ? loc.tz : "";
+              state.profile.cc = typeof loc.cc === "string" ? loc.cc : "";
             }
           } catch (e) {}
+        }
+        if (!isValidTz(state.profile.tz)) {
+          // Migrating a pre-timezone save: those were Vietnam-centric, so treat the Vietnam bounding box as VN (tz-lookup mislabels border areas).
+          const pl = state.profile;
+          if (!pl.cc && pl.lat >= 8 && pl.lat <= 23.4 && pl.lon >= 102.1 && pl.lon <= 109.6) pl.cc = "VN";
+          pl.tz = resolveTz(pl.lat, pl.lon, pl.cc);
         }
       }
 
@@ -10354,6 +10956,8 @@
             }
           }
           if (e.key === "Escape") {
+            const lmap = $("loc-map-sheet");
+            if (lmap && !lmap.classList.contains("hidden")) { closeLocMap(); return; }
             const loc = $("location-sheet");
             if (loc && !loc.classList.contains("hidden")) { loc.classList.add("hidden"); state.locationPickerReturnTo = null; return; }
             const drawer = $("search-drawer");
@@ -10505,7 +11109,7 @@
 
         // Meteor Shower Radar Controls & Tools Popover
         const closeAllSkyPopups = (exceptId) => {
-          ["time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "target-hud", "habitable-drawer", "cockpit-route-sheet", "location-sheet"].forEach((id) => {
+          ["time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "target-hud", "habitable-drawer", "cockpit-route-sheet", "location-sheet", "loc-map-sheet"].forEach((id) => {
             if (id !== exceptId) {
               const el = $(id);
               if (el) el.classList.add("hidden");
@@ -10636,8 +11240,9 @@
           if (state.yearOffset !== 0) setMillenniaYear(0, true);
           if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
           const now = new Date();
-          const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 0);
-          state.timeOffsetMin = Math.round((target.getTime() - now.getTime()) / 60000);
+          const w = obsWall(now);
+          const target = obsWallToUtcMs(w.getUTCFullYear(), w.getUTCMonth() + 1, w.getUTCDate(), 21, 0);
+          state.timeOffsetMin = Math.round((target - now.getTime()) / 60000);
           const sl = $("tm-slider"); if (sl) sl.value = String(Math.max(-720, Math.min(720, state.timeOffsetMin)));
           state.lastMeteorCalc = 0;
           syncCustomDateTimeInput();
@@ -10826,15 +11431,57 @@
         on("btn-close-location", "click", () => {
           const sh = $("location-sheet");
           if (sh) sh.classList.add("hidden");
+          closeLocMap();
           state.locationPickerReturnTo = null;
         });
-        on("loc-filter-all", "click", () => {
-          state.locFilter = "all";
+        // Spot-list filters (delegated; the list is re-rendered often)
+        const resetLocLimit = () => { state.locUi.limit = 20; };
+        [["loc-filter-all", "all"], ["loc-filter-dark", "dark"], ["loc-filter-obs", "obs"], ["loc-filter-ida", "ida"]].forEach(([id, mode]) => {
+          on(id, "click", () => { state.locUi.mode = mode; resetLocLimit(); renderLocationSheetUI(); });
+        });
+        on("loc-cont-chips", "click", (e) => {
+          const b = e.target.closest("[data-loc-cont]");
+          if (!b) return;
+          state.locUi.cont = b.dataset.locCont;
+          resetLocLimit();
           renderLocationSheetUI();
         });
-        on("loc-filter-dark", "click", () => {
-          state.locFilter = "dark";
-          renderLocationSheetUI();
+        on("loc-sort", "change", (e) => { state.locUi.sort = e.target.value; resetLocLimit(); renderLocationSheetUI(); });
+        let spotFilterTimer = 0;
+        on("loc-spot-filter", "input", (e) => {
+          const v = e.target.value;
+          clearTimeout(spotFilterTimer);
+          spotFilterTimer = setTimeout(() => { state.locUi.q = v; resetLocLimit(); renderLocationSheetUI(); }, 150);
+        });
+        on("loc-nearby-list", "click", (e) => {
+          if (e.target.closest("#loc-list-more")) { state.locUi.limit += 20; renderLocationSheetUI(); return; }
+          const card = e.target.closest("[data-loc-spot-id]");
+          if (!card) return;
+          const sp = STARGAZING_SPOTS.find((x) => x.id === card.dataset.locSpotId);
+          if (!sp) return;
+          applyObservingLocation(spotToCandidate(sp), { closeSheet: true, toastKey: "locSpotSelected" });
+        });
+        on("loc-btn-map", "click", openLocMap);
+        on("loc-map-close", "click", closeLocMap);
+        on("loc-map-lights", "click", () => {
+          state.locMapLights = !state.locMapLights;
+          const b = $("loc-map-lights");
+          if (b) b.setAttribute("aria-pressed", state.locMapLights ? "true" : "false");
+          if (b) b.className = `px-2 py-1 rounded-lg border font-mono text-[10px] ${state.locMapLights ? "bg-gold/15 border-gold/45 text-gold" : "bg-surface border-[rgba(244,240,232,0.16)] text-muted"}`;
+          if (window.SkyLocMap) SkyLocMap.setLights(state.locMapLights);
+        });
+        on("loc-map-zoom-in", "click", () => window.SkyLocMap && SkyLocMap.zoomBy(1.6));
+        on("loc-map-zoom-out", "click", () => window.SkyLocMap && SkyLocMap.zoomBy(1 / 1.6));
+        on("loc-map-recenter", "click", () => window.SkyLocMap && SkyLocMap.recenter(state.profile.lat, state.profile.lon));
+        on("loc-map-use", "click", () => {
+          const pk = state.locMapPick;
+          if (!pk) return;
+          state.locMapSeq++;
+          if (state.locMapTimer) { clearTimeout(state.locMapTimer); state.locMapTimer = 0; }
+          applyObservingLocation({
+            lat: pk.lat, lon: pk.lon, name: pk.name || `${pk.lat.toFixed(2)}, ${pk.lon.toFixed(2)}`, region: pk.region, country: pk.country,
+            cc: pk.cc, tz: pk.tz, source: pk.spot ? "spot" : "map", displayName: pk.displayName || "",
+          }, { closeSheet: true });
         });
         on("loc-btn-gps", "click", () => {
           if (!navigator.geolocation) {
@@ -10844,6 +11491,8 @@
               locName: state.profile.locName || "GPS",
               address: "",
               locSource: "gps",
+              tz: state.profile.tz,
+              cc: state.profile.cc,
             });
             renderLocationSheetUI();
             if (state.locationPickerReturnTo === "cockpit-route") renderCockpitOriginNearbyChips();
@@ -10855,127 +11504,36 @@
               const lat = pos.coords.latitude;
               const lon = pos.coords.longitude;
               const nearest = getNearbyStargazingSpots(lat, lon)[0];
-              const gpsLabel = nearest && nearest.distKm < 25
+              const near = nearest && nearest.distKm < 25;
+              const gpsLabel = near
                 ? (state.lang === "en" ? `Near ${nearest.en}` : `Gần ${nearest.vi}`)
                 : "GPS";
-              state.cockpit.originLat = lat;
-              state.cockpit.originLon = lon;
-              state.cockpit.originLocName = gpsLabel;
-              if ($("ck-orig-lat")) $("ck-orig-lat").value = lat.toFixed(4);
-              if ($("ck-orig-lon")) $("ck-orig-lon").value = lon.toFixed(4);
-              if ($("ck-orig-address")) $("ck-orig-address").value = "";
-              saveObservingLocation({
-                lat,
-                lon,
-                locName: gpsLabel,
-                address: "",
-                locSource: "gps",
-              });
-              renderLocationSheetUI();
-              renderCockpitOriginNearbyChips();
-              updateCockpitRoutePreview();
-              showToast(t("locGpsUpdated"));
+              applyObservingLocation({ lat, lon, name: gpsLabel, displayName: "", cc: near ? nearest.cc : "", source: "gps" }, { toastKey: "locGpsUpdated" });
             },
             () => showToast(t("gpsFail")),
             { timeout: 6000 }
           );
         });
-        on("loc-address-form", "submit", async (e) => {
+        on("loc-address-form", "submit", (e) => {
           e.preventDefault();
-          const inp = $("loc-address-input");
-          const msgEl = $("loc-address-msg");
-          const resBox = $("loc-geocode-results");
-          const raw = inp ? inp.value : "";
-          const check = validateSpecificAddress(raw);
-          if (!check.ok) {
-            if (inp) {
-              inp.classList.add("border-crimson");
-              inp.focus();
-            }
-            if (msgEl) {
-              msgEl.textContent = t(check.key);
-              msgEl.className = "text-[11px] font-mono leading-snug text-crimson";
-              msgEl.classList.remove("hidden");
-            }
-            if (resBox) resBox.classList.add("hidden");
-            return;
-          }
-          if (inp) inp.classList.remove("border-crimson");
-          if (msgEl) {
-            msgEl.textContent = t("locAddrSearching");
-            msgEl.className = "text-[11px] font-mono leading-snug text-gold";
-            msgEl.classList.remove("hidden");
-          }
-          const geo = await geocodeSpecificAddress(raw);
-          if (!geo.ok || !geo.candidates || geo.candidates.length === 0) {
-            if (inp) {
-              inp.classList.add("border-crimson");
-              inp.focus();
-            }
-            if (msgEl) {
-              msgEl.textContent = t(geo.key || "locAddrNotFound");
-              msgEl.className = "text-[11px] font-mono leading-snug text-crimson";
-              msgEl.classList.remove("hidden");
-            }
-            if (resBox) resBox.classList.add("hidden");
-            return;
-          }
-          const pickCandidate = (cand, closeAfter) => {
-            state.cockpit.originLat = cand.lat;
-            state.cockpit.originLon = cand.lon;
-            state.cockpit.originLocName = cand.shortName;
-            if ($("ck-orig-lat")) $("ck-orig-lat").value = cand.lat.toFixed(4);
-            if ($("ck-orig-lon")) $("ck-orig-lon").value = cand.lon.toFixed(4);
-            if ($("ck-orig-address")) $("ck-orig-address").value = cand.displayName;
-            saveObservingLocation({
-              lat: cand.lat,
-              lon: cand.lon,
-              locName: cand.shortName,
-              address: cand.displayName,
-              locSource: cand.source || "address",
+          runLocationSearch($("loc-address-input") ? $("loc-address-input").value : "", {
+            inputEl: $("loc-address-input"), msgEl: $("loc-address-msg"), boxEl: $("loc-geocode-results"),
+          });
+        });
+        // Offline-only quick suggestions while typing (never hits the network: Nominatim forbids client-side autocomplete)
+        on("loc-address-input", "input", (e) => {
+          const v = e.target.value;
+          const box = $("loc-geocode-results");
+          clearTimeout(state.locSearch.qt);
+          state.locSearch.qt = setTimeout(() => {
+            if (state.locSearch.searching || !box) return;
+            if (v.trim().length < 2 || parseCoordinateInput(v)) { box.classList.add("hidden"); return; }
+            ensureWorldCities().then(() => {
+              if (state.locSearch.searching || e.target.value !== v) return;
+              const msg = $("loc-address-msg"); if (msg) msg.classList.add("hidden");
+              renderGeoCandidates(box, searchLocalPlaces(v, 5), (cand) => applyObservingLocation(cand, { closeSheet: true }), t("locQuickTitle"));
             });
-            renderLocationSheetUI();
-            renderCockpitOriginNearbyChips();
-            updateCockpitRoutePreview();
-            showToast(`${t("locAddrApplied")} ${cand.shortName}`);
-            if (closeAfter) {
-              const sh = $("location-sheet");
-              if (sh) sh.classList.add("hidden");
-              state.locationPickerReturnTo = null;
-            }
-          };
-          const primary = geo.candidates[0];
-          if (geo.candidates.length === 1) {
-            if (msgEl) {
-              msgEl.textContent = `✓ ${primary.displayName}`;
-              msgEl.className = "text-[11px] font-mono leading-snug text-jade";
-              msgEl.classList.remove("hidden");
-            }
-            if (resBox) resBox.classList.add("hidden");
-            pickCandidate(primary, true);
-          } else {
-            pickCandidate(primary, false);
-            if (msgEl) {
-              msgEl.textContent = `✓ ${primary.displayName}`;
-              msgEl.className = "text-[11px] font-mono leading-snug text-jade";
-              msgEl.classList.remove("hidden");
-            }
-            if (resBox) {
-              resBox.innerHTML = geo.candidates.map((c, idx) => `
-                <button type="button" data-geo-idx="${idx}"
-                  class="w-full text-left px-2.5 py-1.5 rounded-lg bg-obsidian border ${idx === 0 ? "border-jade/60 text-jade" : "border-[rgba(244,240,232,0.14)] text-ivory/90"} text-[11px] hover:border-gold transition truncate">
-                  📍 ${escapeHtml(c.displayName)}
-                </button>
-              `).join("");
-              resBox.classList.remove("hidden");
-              resBox.querySelectorAll("[data-geo-idx]").forEach((btn) => {
-                btn.addEventListener("click", () => {
-                  const chosen = geo.candidates[Number(btn.dataset.geoIdx)];
-                  if (chosen) pickCandidate(chosen, true);
-                });
-              });
-            }
-          }
+          }, 250);
         });
 
         // Cockpit Route Planner Sheet
@@ -11053,6 +11611,7 @@
           const mr = $("meteor-radar-drawer"); if (mr) mr.classList.add("hidden");
           const rt = $("cockpit-route-sheet"); if (rt) rt.classList.add("hidden");
           const ls = $("location-sheet"); if (ls) ls.classList.add("hidden");
+          closeLocMap();
           renderHabitableDrawerUI();
           const hd = $("habitable-drawer");
           if (hd) hd.classList.remove("hidden");
@@ -11144,6 +11703,7 @@
               locName: city.name,
               address: "",
               locSource: "preset",
+              cc: "VN",
             });
             showToast(`${city.name} (${formatLatLon(city.lat, city.lon)})`);
           });

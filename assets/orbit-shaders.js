@@ -197,7 +197,10 @@
     uniform sampler2D uBrc;
     uniform sampler2D uNrm;
     uniform sampler2D uRingMap;
+    uniform sampler2D uLiveCloud;
     uniform float uHasMap, uHasNight, uHasBrc, uHasNrm, uHasRing;
+    uniform float uHasLive;
+    uniform float uSeasonal, uCapN, uCapS, uAcb;
     uniform vec4 uStorm0, uStorm1, uStorm2;
     uniform vec3 uHemi;
     uniform vec3 uBaseColor;
@@ -290,7 +293,9 @@
       if (uHasBrc > 0.5 && dayMask > 0.01) {
         float cosLat = max(0.12, sqrt(1.0 - p.y * p.y));
         vec2 shOff = vec2(dot(sDir, wT) / (6.2831853 * cosLat), dot(sDir, wB) / 3.1415927) * (uCloudHeight / max(0.15, dot(sDir, wN)));
-        float cl = smoothstep(0.2, 1.0, TEX(uBrc, vUv + vec2(uCloudDrift, 0.0) + shOff).b);
+        float cb = TEX(uBrc, vUv + vec2(uCloudDrift, 0.0) + shOff).b;
+        if (uHasLive > 0.5) { vec4 lc = TEX(uLiveCloud, vUv + shOff); cb = mix(cb, 0.2 + 0.8 * lc.r, lc.g); }
+        float cl = smoothstep(0.2, 1.0, cb);
         col *= 1.0 - 0.5 * cl;
         if (fx > 0.5 && fx < 1.5) {
           vec3 upR = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
@@ -375,7 +380,10 @@
         if (uHasMap < 0.5) alb = mix(alb, mix(darkBasalt, brightSed, basalt), 0.40 + 0.35 * zoomDetail);
         float capEdge = p.y > 0.0 ? 0.86 : 0.90;
         float frost = 0.0;
-        if (fx > 2.5 && fx < 3.5) {
+        if (uSeasonal > 0.5) {
+          capEdge = p.y > 0.0 ? uCapN : uCapS;
+          frost = 1.0;
+        } else if (fx > 2.5 && fx < 3.5) {
           float season = 0.5 - 0.5 * cos(uFxT * 0.2094395);
           capEdge = mix(capEdge, 0.56, season);
           frost = 1.0;
@@ -385,6 +393,12 @@
         vec3 iceC = toLin(vec3(0.95, 0.94, 0.93));
         if (frost > 0.5) iceC = toLin(vec3(0.90, 0.94, 1.0));
         if (uHasMap < 0.5 || frost > 0.5) alb = mix(alb, iceC, cap * 0.82);
+        if (uSeasonal > 0.5 && uAcb > 0.01) {
+          // aphelion cloud belt (Ls ~ 40-140): equatorial water-ice clouds
+          float lt = asin(clamp(p.y, -1.0, 1.0));
+          float belt = smoothstep(-0.26, -0.10, lt) * (1.0 - smoothstep(0.35, 0.55, lt));
+          alb = mix(alb, toLin(vec3(0.92, 0.94, 1.0)), uAcb * belt * smoothstep(0.45, 0.75, oFbm(p * 7.0)) * 0.35);
+        }
         float dustCov = 0.0;
         if (fx > 0.5 && fx < 2.5) {
           vec3 o = normalize(uDustO);
@@ -709,7 +723,8 @@
   const EARTH_CLOUD_FRAG = `
     uniform sampler2D uBrc;
     uniform sampler2D uCloudMap;
-    uniform float uHasBrc;
+    uniform sampler2D uLiveCloud;
+    uniform float uHasBrc, uHasLive;
     uniform float uCloudDrift, uTime, uFx, uFxT, uFullLight, uSunI;
     uniform vec3 uSunDir;
     uniform vec4 uStorm0, uStorm1, uStorm2;
@@ -725,6 +740,7 @@
       vec3 p = normalize(vObjPos);
       vec2 cuv = vUv + vec2(uCloudDrift, 0.0);
       float cc = uHasBrc > 0.5 ? textureGrad(uBrc, cuv, uvDx, uvDy).b : dot(textureGrad(uCloudMap, cuv, uvDx, uvDy).rgb, vec3(0.333));
+      if (uHasLive > 0.5) { vec4 lc = textureGrad(uLiveCloud, vUv, uvDx, uvDy); cc = mix(cc, 0.2 + 0.8 * lc.r, lc.g); }
       float alpha = smoothstep(0.2, 1.0, cc) * 0.92;
       vec3 sDir = normalize(uSunDir);
       float ndl = dot(normalize(vWorldNorm), sDir);
@@ -797,6 +813,8 @@
   const AURORA_FRAG = `
     uniform vec3 uSunDir, uPole, uColLow, uColHigh;
     uniform float uOvalLat, uTime, uIntensity, uNightBias;
+    uniform sampler2D uGrid;
+    uniform float uHasGrid;
     varying vec3 vObjPos;
     varying vec3 vWorldNorm;
     varying vec3 vWorldPos;
@@ -819,6 +837,15 @@
       float ext = mix(0.7, 1.9, oNoise(vec3(az * 12.0, uTime * 0.12, 5.0)));
       float green = (dl < 0.0 ? exp(-dl * dl / 0.30) : exp(-pow(dl / ext, 2.0))) * rays * bright;
       float red = exp(-pow((dl - 2.0 * ext) / 1.4, 2.0)) * (0.20 + 0.45 * oNoise(vec3(az * 9.0, uTime * 0.15, 8.0))) * bright * 0.7 * smoothstep(0.7, 1.3, ext);
+      if (uHasGrid > 0.5) {
+        // NOAA OVATION probability grid (body-fixed: lon east from +X, row j = lat -90+j)
+        float lonE = atan(-p.z, p.x), lat = asin(clamp(p.y, -1.0, 1.0));
+        vec2 g = vec2((mod(lonE * 57.29578 + 360.0, 360.0) + 0.5) / 360.0, (lat * 57.29578 + 90.5) / 181.0);
+        float prob = texture2D(uGrid, g).r;
+        float poleP = texture2D(uGrid, g + vec2(0.0, sign(lat) * 4.0 / 181.0)).r;
+        green = smoothstep(0.03, 0.5, prob) * rays * (0.6 + 0.6 * bright);
+        red = smoothstep(0.03, 0.4, poleP) * (1.0 - smoothstep(0.03, 0.5, prob)) * 0.5 * bright;
+      }
       float nightM = smoothstep(0.15, -0.25, dot(n, normalize(uSunDir)));
       float night = mix(1.0, nightM, uNightBias);
       float ndv = clamp(dot(n, v), 0.0, 1.0);

@@ -794,8 +794,248 @@
     return canvas;
   }
 
+
+  // ---------------------------------------------------------------------------
+  // Real artwork: Johan Meuris (Jomejome) for Stellarium, Free Art License 1.3.
+  // Images are grayscale WebP line art; tint + alpha are generated here.
+  // Anchors (3 per image) come from assets/constellations/art-index.js.
+  // ---------------------------------------------------------------------------
+  const ART_CREDIT_VI = "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3";
+  const ART_CREDIT_EN = "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3";
+  const _art = new Map(); // id -> {status, sprite, t0, waiters, sx}
+  let _artInflight = 0;
+  const _artQueue = [];
+  const IS_COARSE = (() => { try { return global.matchMedia && global.matchMedia("(pointer:coarse)").matches; } catch (e) { return false; } })();
+
+  function artEntry(id) {
+    const idx = global.SkyConstellationArtIndex;
+    return idx && idx[id] ? idx[id] : null;
+  }
+
+  function buildArtSprite(img, ent) {
+    const maxS = IS_COARSE ? 384 : 512;
+    const W = Math.max(8, Math.round(Math.min(ent.w, maxS)));
+    const H = Math.max(8, Math.round(W * ent.h / ent.w));
+    const src = document.createElement("canvas");
+    src.width = W; src.height = H;
+    const sctx = src.getContext("2d", { willReadFrequently: true });
+    sctx.drawImage(img, 0, 0, W, H);
+    const data = sctx.getImageData(0, 0, W, H); // throws when canvas is tainted (file://)
+    const px = data.data;
+    const top = [233, 215, 168], bot = [175, 200, 240];
+    // Stellarium art is dim line art (strokes rarely exceed ~50% grey): normalise to the
+    // 99.5th-percentile luminance so the strokes reach full strength on every figure.
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < px.length; i += 4) hist[px[i]]++;
+    let acc = 0, pRef = 255;
+    const target = (px.length / 4) * 0.005;
+    for (let v = 255; v > 0; v--) { acc += hist[v]; if (acc >= target) { pRef = v; break; } }
+    const norm = 1 / Math.max(48, pRef);
+    for (let y = 0; y < H; y++) {
+      const k = y / (H - 1);
+      const cr = top[0] + (bot[0] - top[0]) * k;
+      const cg = top[1] + (bot[1] - top[1]) * k;
+      const cb = top[2] + (bot[2] - top[2]) * k;
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const L = Math.min(1, px[i] * norm);
+        px[i] = cr; px[i + 1] = cg; px[i + 2] = cb;
+        px[i + 3] = Math.min(1, Math.pow(L, 2.0) * 1.15) * 255;
+      }
+    }
+    sctx.putImageData(data, 0, 0);
+    const out = document.createElement("canvas");
+    out.width = W; out.height = H;
+    const octx = out.getContext("2d");
+    // soft glow: 1/8-scale copy upscaled beneath the sharp layer
+    const small = document.createElement("canvas");
+    small.width = Math.max(2, W >> 3); small.height = Math.max(2, H >> 3);
+    const smctx = small.getContext("2d");
+    smctx.imageSmoothingEnabled = true;
+    smctx.drawImage(src, 0, 0, small.width, small.height);
+    octx.imageSmoothingEnabled = true;
+    octx.globalAlpha = 0.55;
+    octx.drawImage(small, 0, 0, W, H);
+    octx.globalAlpha = 1;
+    octx.drawImage(src, 0, 0);
+    out._sx = W / ent.w;
+    return out;
+  }
+
+  function pumpArtQueue() {
+    while (_artInflight < 4 && _artQueue.length) {
+      const id = _artQueue.shift();
+      const st = _art.get(id);
+      const ent = artEntry(id);
+      if (!st || !ent) continue;
+      _artInflight++;
+      const img = new Image();
+      img.onload = () => {
+        _artInflight--;
+        try {
+          st.sprite = buildArtSprite(img, ent);
+          st.status = "ready";
+          st.t0 = performance.now();
+        } catch (e) {
+          st.status = "error";
+        }
+        const w = st.waiters.splice(0);
+        w.forEach((fn) => { try { fn(st); } catch (e) { /* ignore */ } });
+        pumpArtQueue();
+      };
+      img.onerror = () => {
+        _artInflight--;
+        st.status = "error";
+        st.waiters.splice(0);
+        pumpArtQueue();
+      };
+      img.src = "./assets/constellations/" + ent.f;
+    }
+  }
+
+  function requestArt(id, waiter) {
+    const ent = artEntry(id);
+    if (!ent) return null;
+    let st = _art.get(id);
+    if (!st) {
+      st = { status: "loading", sprite: null, t0: 0, waiters: [] };
+      _art.set(id, st);
+      _artQueue.push(id);
+      pumpArtQueue();
+    }
+    if (waiter && st.status === "loading") st.waiters.push(waiter);
+    return st;
+  }
+
+  // Solve affine (x,y)->(X,Y) from three point pairs; returns [a,b,c,d,e,f] for ctx.transform.
+  function solveAffine(s, t) {
+    const [x1, y1] = s[0], [x2, y2] = s[1], [x3, y3] = s[2];
+    const [X1, Y1] = t[0], [X2, Y2] = t[1], [X3, Y3] = t[2];
+    const den = x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2);
+    if (!Number.isFinite(den) || Math.abs(den) < 1e-9) return null;
+    const a = (X1 * (y2 - y3) + X2 * (y3 - y1) + X3 * (y1 - y2)) / den;
+    const c = (X1 * (x3 - x2) + X2 * (x1 - x3) + X3 * (x2 - x1)) / den;
+    const e = (X1 * (x2 * y3 - x3 * y2) + X2 * (x3 * y1 - x1 * y3) + X3 * (x1 * y2 - x2 * y1)) / den;
+    const b = (Y1 * (y2 - y3) + Y2 * (y3 - y1) + Y3 * (y1 - y2)) / den;
+    const d = (Y1 * (x3 - x2) + Y2 * (x1 - x3) + Y3 * (x2 - x1)) / den;
+    const f = (Y1 * (x2 * y3 - x3 * y2) + Y2 * (x3 * y1 - x1 * y3) + Y3 * (x1 * y2 - x2 * y1)) / den;
+    return [a, b, c, d, e, f];
+  }
+
+  function drawArtOnSky(ctx, con, projectFn, opts) {
+    const ent = artEntry(con.id);
+    if (!ent) return false;
+    const st0 = _art.get(con.id);
+    if (st0 && st0.status === "error") return false;
+    // project the anchors first: only constellations with all anchors visible trigger a download
+    const proj = [];
+    let below = false;
+    for (let i = 0; i < 3; i++) {
+      const p = projectFn(ent.a[i][2], ent.a[i][3]);
+      if (!p || !p.visible) return true;
+      if (i === 0) below = Boolean(p.below);
+      proj.push(p);
+    }
+    const st = requestArt(con.id);
+    if (!st || st.status === "error") return false;
+    if (st.status !== "ready") return true; // loading: draw nothing yet
+    const cw = (opts && opts.cw) || 430;
+    const sx = st.sprite._sx;
+    const src = [], dst = [];
+    for (let i = 0; i < 3; i++) {
+      src.push([ent.a[i][0] * sx, ent.a[i][1] * sx]);
+      dst.push([proj[i].x, proj[i].y]);
+    }
+    const m = solveAffine(src, dst);
+    if (!m) return true;
+    const [a, b, c, d, e, f] = m;
+    if (!Number.isFinite(a + b + c + d + e + f) || Math.abs(a * d - b * c) < 1e-4) return true;
+    const spanPx = Math.hypot(a, b) * st.sprite.width;
+    const spanPy = Math.hypot(c, d) * st.sprite.height;
+    const span = Math.max(spanPx, spanPy);
+    if (span > cw * 8) return true;
+    const chv = (opts && opts.ch) || 900;
+    const SW = st.sprite.width, SH = st.sprite.height;
+    const bx = [e, a * SW + e, c * SH + e, a * SW + c * SH + e], by = [f, b * SW + f, d * SH + f, b * SW + d * SH + f];
+    if (Math.max(...bx) < 0 || Math.min(...bx) > cw || Math.max(...by) < 0 || Math.min(...by) > chv) return true;
+    const isLocked = Boolean(opts && opts.isLocked);
+    const zoomBoost = Math.max(0, Math.min(1, (opts && opts.zoomBoost) || 0));
+    let alpha = below && !isLocked ? 0.18 : (0.30 + 0.06 * zoomBoost);
+    if (isLocked) alpha = 0.45;
+    if (opts && opts.ghost) alpha *= 0.45;
+    alpha *= Math.min(1, span / 40);
+    alpha *= Math.min(1, (performance.now() - st.t0) / 450);
+    if (alpha < 0.01) return true;
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, alpha);
+    ctx.transform(a, b, c, d, e, f);
+    ctx.drawImage(st.sprite, 0, 0);
+    ctx.restore();
+    return true;
+  }
+
+  function renderArtPreview(ctx, con, w, h, st, ent) {
+    const frame = computeConstellationFrame(con);
+    if (!frame) return;
+    const C = raDecToVec(frame.p0.ra, frame.p0.dec);
+    const r0 = frame.p0.ra * DEG, d0 = frame.p0.dec * DEG;
+    const E = norm3([-Math.sin(r0), Math.cos(r0), 0]);
+    const N = norm3([-Math.sin(d0) * Math.cos(r0), -Math.sin(d0) * Math.sin(r0), Math.cos(d0)]);
+    // tangent-plane "sky view" coordinates in degrees: x to the right (east left), y down (north up)
+    const tp = (ra, dec) => {
+      const v = raDecToVec(ra, dec);
+      const den = Math.max(0.15, dot3(v, C));
+      return [-dot3(v, E) / den / DEG, -dot3(v, N) / den / DEG];
+    };
+    const sx = st.sprite._sx;
+    const src = ent.a.map((an) => [an[0] * sx, an[1] * sx]);
+    const tgt = ent.a.map((an) => tp(an[2], an[3]));
+    const m = solveAffine(src, tgt);
+    if (!m) return;
+    const SW = st.sprite.width, SH = st.sprite.height;
+    const ap = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    const pts = [ap(0, 0), ap(SW, 0), ap(0, SH), ap(SW, SH)];
+    const linePts = [];
+    (con.lines || []).forEach((seg) => seg.forEach((pt) => linePts.push(tp(pt[0], pt[1]))));
+    const all = pts.concat(linePts);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    all.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+    const bw = Math.max(1e-3, x1 - x0), bh = Math.max(1e-3, y1 - y0);
+    const k = Math.min(w * 0.88 / bw, h * 0.88 / bh);
+    const ox = w / 2 - (x0 + bw / 2) * k, oy = h / 2 - (y0 + bh / 2) * k;
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k + ox, m[5] * k + oy);
+    ctx.drawImage(st.sprite, 0, 0);
+    ctx.drawImage(st.sprite, 0, 0); // preview sits on a dark card: stack once for weight
+    ctx.restore();
+    // star lines + nodes on top
+    const P = (pt) => { const t = tp(pt[0], pt[1]); return [t[0] * k + ox, t[1] * k + oy]; };
+    ctx.save();
+    ctx.strokeStyle = "rgba(223, 188, 114, 0.72)";
+    ctx.lineWidth = 1.3;
+    const drawn = [];
+    (con.lines || []).forEach((seg) => {
+      ctx.beginPath();
+      seg.forEach((pt, i) => { const xy = P(pt); drawn.push(xy); if (i === 0) ctx.moveTo(xy[0], xy[1]); else ctx.lineTo(xy[0], xy[1]); });
+      ctx.stroke();
+    });
+    drawn.forEach(([px, py]) => {
+      const sg = ctx.createRadialGradient(px, py, 0, px, py, 5.5);
+      sg.addColorStop(0, "rgba(255, 252, 240, 0.98)");
+      sg.addColorStop(0.45, "rgba(229, 198, 128, 0.55)");
+      sg.addColorStop(1, "rgba(229, 198, 128, 0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function getArtCredit(isEn) { return isEn ? ART_CREDIT_EN : ART_CREDIT_VI; }
+
   function drawOnSky(ctx, con, projectFn, opts) {
     if (!ctx || !con || !projectFn) return;
+    if (drawArtOnSky(ctx, con, projectFn, opts)) return;
     const frame = computeConstellationFrame(con);
     if (!frame) return;
 
@@ -857,6 +1097,14 @@
       ctx.fillRect(sx, sy, 1.4, 1.4);
     }
 
+    const artEnt = artEntry(con.id);
+    if (artEnt) {
+      canvasEl._artCon = con.id;
+      const st = requestArt(con.id, () => {
+        if (canvasEl._artCon === con.id && canvasEl.isConnected) renderPreviewCanvas(con, canvasEl);
+      });
+      if (st && st.status === "ready") { renderArtPreview(ctx, con, w, h, st, artEnt); return; }
+    }
     const frame = computeConstellationFrame(con);
     if (!frame) return;
     const size = Math.min(w * 0.84, h * 0.94);
@@ -929,6 +1177,8 @@
     drawOnSky,
     renderPreviewCanvas,
     getMythMeta,
+    getArtCredit,
+    requestArt,
     getSpriteIds: () => Object.keys(MYTH_META),
   };
 })(window);

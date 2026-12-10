@@ -685,6 +685,20 @@
       col += emis;
     #endif
 
+      // faint cool ambient floor (2-4% albedo) so the night hemisphere keeps a dim silhouette and terrain
+      #if defined(SURF_EARTH)
+        vec3 ambA = dayC;
+      #else
+        vec3 ambA = alb;
+      #endif
+      #if defined(SURF_ROCKY) || defined(SURF_MARS)
+        float ambK = 0.30; // dark rock: earthshine / sky-light floor
+      #else
+        float ambK = 0.05;
+      #endif
+      col += ambA * ambK * vec3(0.62, 0.78, 1.0) * (0.15 + 0.85 * pow(max(dot(n, vw), 0.0), 3.0)) * (1.0 - uFullLight);
+      col += vec3(0.45, 0.60, 0.90) * 0.010 * pow(1.0 - mu, 3.0) * (1.0 - uFullLight);
+
       gl_FragColor = vec4(toSrgb(filmic(col * uExposure)), 1.0);
     }
   `;

@@ -367,6 +367,10 @@
                 </button>
               </div>
               <div id="sky-right-cockpit-group" class="hidden flex flex-col gap-1.5 items-end">
+                <button id="ck-btn-dragmode" type="button" title="Drag mode"
+                  class="px-2.5 py-1.5 rounded-lg glass-hud border-gold bg-gold/25 text-[11px] font-mono text-gold transition flex items-center justify-center gap-1">
+                  <span id="ck-dragmode-lbl">🪐 Xoay quanh</span>
+                </button>
                 <button id="ck-btn-gyro" type="button" title="Phone Gyroscope 360° Look"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(244,240,232,0.22)] text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span>📱</span>
@@ -500,6 +504,7 @@
                 ✨ Chế độ tối giản: OFF
               </button>
               <p class="text-[9px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+              <p class="text-[9px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
             </div>
 
             <!-- Floating Cockpit Off-Target Recenter Indicator -->
@@ -507,6 +512,10 @@
               class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-obsidian/90 border border-gold/60 text-[11px] font-mono text-gold shadow-lg backdrop-blur-md hover:bg-gold/15 transition">
               ⌖ Mục tiêu ngoài khung nhìn • Quay về
             </button>
+
+            <button id="ck-surface-chip" type="button"
+              class="hidden absolute left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-obsidian/90 border border-jade/60 text-[11px] font-mono text-jade shadow-lg backdrop-blur-md hover:bg-jade/15 transition"
+              style="bottom:96px">🪐 Xuống bề mặt</button>
 
             <!-- Zoom Rocker & Reset Controls -->
             <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
@@ -869,6 +878,7 @@
               <div id="det-const-art-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-gold/35 space-y-2 text-xs">
                 <p id="det-lbl-const-art" class="text-[10px] font-mono uppercase tracking-wider text-gold">✦ Hình minh họa &amp; Thần thoại chòm sao</p>
                 <canvas id="det-const-art-canvas" width="320" height="170" class="w-full h-[140px] rounded-lg border border-[rgba(244,240,232,0.1)] bg-[#060B16]"></canvas>
+                <p id="det-const-art-credit" class="text-[9px] leading-snug text-muted">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</p>
                 <p id="det-const-myth" class="text-[11px] text-ivory/85 leading-relaxed">--</p>
               </div>
 
@@ -1517,7 +1527,9 @@
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
+  <script src="./assets/blackhole-shaders.js"></script>
   <script src="./assets/sky-webgl.js"></script>
+  <script src="./assets/constellations/art-index.js"></script>
   <script src="./assets/constellation-art.js"></script>
   <script src="./assets/planet-weather.js"></script>
   <script src="./assets/tuvi-engine.js"></script>
@@ -1589,10 +1601,12 @@
           orbPresetLow: "Thấp",
           orbPresetSurface: "Sát bề mặt",
           orbZoneHigh: "Quỹ đạo cao",
+          orbZoneBhIsco: "ISCO (≤ 3 Rs)", orbZoneBhStrong: "Trường hấp dẫn mạnh", orbZoneBhFar: "Quỹ đạo xa",
           orbZoneLow: "Quỹ đạo thấp",
           orbZoneAtmo: "Tầng khí quyển",
           orbZoneSurface: "Sát bề mặt",
           orbToastEnter: "Đang quỹ đạo quanh:",
+          orbHint: "Kéo để xoay • Chụm/lăn chuột để phóng to",
           orbFxBtnOn: "🌦 Thời tiết",
           orbFxBtnOff: "🌦 Tắt thời tiết",
           orbFxPick: "🌦 Chọn hiện tượng thời tiết ▶",
@@ -1606,6 +1620,9 @@
           searchBodyCount: "thiên thể",
           texCredits: "Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0)",
           ckGyroOn: "Xoay ĐT: ON", ckGyroOff: "Xoay ĐT",
+          ckDragOrbit: "🪐 Xoay quanh", ckDragLook: "👀 Nhìn quanh",
+          ckHintOrbit: "☝ Vuốt để xoay quanh mục tiêu • 🤏 Chụm/mở 2 ngón để tiến gần/lùi xa",
+          ckSurfaceChip: "🪐 Xuống bề mặt",
           ckOrbitBtn: "Soi 3D",
           ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
           ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
@@ -1640,6 +1657,7 @@
           detMag: "CẤP SÁNG", detAz: "PHƯƠNG VỊ", detAlt: "ĐỘ CAO", detDist: "Khoảng cách:",
           detLookback: "Look-back Time:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
           detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
+          constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
           detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
           detWeatherSimBtn: "🌦 Xem thời tiết trên hành tinh (3D)", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
@@ -1770,10 +1788,12 @@
           orbPresetLow: "Low",
           orbPresetSurface: "Surface",
           orbZoneHigh: "High Orbit",
+          orbZoneBhIsco: "ISCO (≤ 3 Rs)", orbZoneBhStrong: "Strong gravity", orbZoneBhFar: "Far orbit",
           orbZoneLow: "Low Orbit",
           orbZoneAtmo: "Upper Atmo",
           orbZoneSurface: "Surface",
           orbToastEnter: "Orbiting:",
+          orbHint: "Drag to rotate • Pinch/scroll to zoom",
           orbFxBtnOn: "🌦 Weather",
           orbFxBtnOff: "🌦 Weather off",
           orbFxPick: "🌦 Pick a weather effect ▶",
@@ -1787,6 +1807,9 @@
           searchBodyCount: "objects",
           texCredits: "Maps: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0)",
           ckGyroOn: "Gyro: ON", ckGyroOff: "Phone Gyro",
+          ckDragOrbit: "🪐 Orbit", ckDragLook: "👀 Look around",
+          ckHintOrbit: "☝ Drag to orbit the target • 🤏 Pinch to move closer/farther",
+          ckSurfaceChip: "🪐 Go to surface",
           ckOrbitBtn: "3D Zoom",
           ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
           ckRouteTitle: "🧭 3D Space Route Planner",
@@ -1821,6 +1844,7 @@
           detMag: "MAGNITUDE", detAz: "AZIMUTH", detAlt: "ALTITUDE", detDist: "Distance:",
           detLookback: "Look-back Time:", detTravel: "Travel Time:", detDiscovery: "Discovered:",
           detConstArtTitle: "✦ Constellation Artwork & Mythology",
+          constArtCredit: "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3",
           detWeatherTitle: "🌦 Planetary Weather & Climate",
           detWeatherSimBtn: "🌦 View weather on the globe (3D)", detWeatherSimMore: "🔍 Similar-Weather Worlds",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
@@ -2449,6 +2473,91 @@
         { id: "Boo", vi: "Chòm sao Mục Phu", en: "Bootes", ra: 218.0, dec: 28.0, lines: [[[213.9,19.2],[221.2,27.1],[225.5,40.4],[218.0,38.3],[213.9,19.2]]] },
       ];
 
+      /* Black holes: coordinates J2000; masses/distances vary by paper, shown with "≈". bh.* drives the lensing renderer
+         (massSun, disk on/off via diskI, diskT peak temperature K, diskOut outer radius in Rs, incl = disk inclination deg). */
+      const MASTER_BLACKHOLES = [
+        { id: "SgrA", vi: "Hố đen Sagittarius A* (tâm Ngân Hà)", en: "Sagittarius A* (Milky Way centre)", ra: 266.41684, dec: -29.00781, mag: null,
+          dist: "≈ 26.700 năm ánh sáng", distLy: 26700, color: "#B79CFF", aliases: ["sgr a*", "sgr a", "sagittarius a*", "nhan ma a"],
+          bh: { massSun: 4.3e6, diskI: 0.8, diskT: 6000, diskOut: 12, incl: 30, jet: 0 },
+          massNoteVi: "≈ 4,3 triệu M☉ (GRAVITY/Keck)", massNoteEn: "≈ 4.3 million M☉ (GRAVITY/Keck)",
+          descVi: "Hố đen siêu khối lượng ở tâm Ngân Hà; Event Horizon Telescope công bố ảnh bóng của nó ngày 12/5/2022 (vòng sáng ≈ 52 µas).",
+          descEn: "The supermassive black hole at the Milky Way's centre; the Event Horizon Telescope imaged its shadow on 12 May 2022 (ring ≈ 52 µas).",
+          coreVi: "Đĩa bồi tụ rất mờ (RIAF), phát sáng yếu so với khối lượng", coreEn: "Very faint, radiatively inefficient accretion flow",
+          discoveredYear: "1974 (nguồn vô tuyến) • ảnh EHT 2022", discovererVi: "Balick & Brown (1974); EHT Collaboration (2022)", discovererEn: "Balick & Brown (1974); EHT Collaboration (2022)",
+          satellites: [{ name: "Sao S2", kindVi: "Sao quay quanh, chu kỳ ≈ 16 năm", kindEn: "Orbiting star, period ≈ 16 yr", dist: "≈ 1.000 AU" }] },
+        { id: "M87BH", vi: "Hố đen M87*", en: "M87* black hole", ra: 187.70593, dec: 12.39112, mag: null,
+          dist: "≈ 55 triệu năm ánh sáng", distLy: 5.48e7, color: "#B79CFF", aliases: ["m87*", "m87", "virgo a", "powehi", "pōwehi"],
+          bh: { massSun: 6.5e9, diskI: 1.0, diskT: 7500, diskOut: 14, incl: 17, jet: 1 },
+          massNoteVi: "≈ 6,5 tỷ M☉ (EHT 2019)", massNoteEn: "≈ 6.5 billion M☉ (EHT 2019)",
+          descVi: "Hố đen đầu tiên được chụp ảnh (10/4/2019, vòng sáng ≈ 42 µas) ở tâm thiên hà M87, phóng tia phản lực dài hàng nghìn năm ánh sáng.",
+          descEn: "First black hole ever imaged (10 Apr 2019, ring ≈ 42 µas) at the centre of galaxy M87, driving a jet thousands of light years long.",
+          coreVi: "Đĩa bồi tụ nóng gần mặt thẳng kèm tia phản lực", coreEn: "Hot, nearly face-on accretion flow with a relativistic jet",
+          discoveredYear: "Ảnh EHT 2019", discovererVi: "Hợp tác Event Horizon Telescope", discovererEn: "Event Horizon Telescope Collaboration",
+          satellites: [{ name: "Thiên hà M87", kindVi: "Thiên hà chủ (elip khổng lồ)", kindEn: "Host giant elliptical galaxy", dist: "Tâm thiên hà" }] },
+        { id: "CygX1", vi: "Hố đen Cygnus X-1", en: "Cygnus X-1", ra: 299.59032, dec: 35.20161, mag: 8.95,
+          dist: "≈ 7.200 năm ánh sáng", distLy: 7240, color: "#B79CFF", aliases: ["cygnus x-1", "cyg x-1", "x-1"],
+          bh: { massSun: 21.2, diskI: 0.6, diskT: 16000, diskOut: 16, incl: 27, jet: 0 },
+          massNoteVi: "≈ 21 M☉ (Miller-Jones 2021)", massNoteEn: "≈ 21 M☉ (Miller-Jones 2021)",
+          descVi: "Nguồn tia X được phát hiện năm 1964, một trong những hố đen khối lượng sao đầu tiên được xác nhận; hút vật chất từ sao đồng hành HDE 226868 (cấp sao ≈ 8,95).",
+          descEn: "X-ray source found in 1964 and one of the first confirmed stellar-mass black holes; it strips gas from companion HDE 226868 (mag ≈ 8.95).",
+          coreVi: "Đĩa bồi tụ từ gió sao siêu khổng lồ xanh O9.7 Iab", coreEn: "Accretion disk fed by the wind of an O9.7 Iab supergiant",
+          discoveredYear: "1964 (tia X) • xác nhận 1971–72", discovererVi: "Bowyer, Byram, Chubb & Friedman (1965); Webster & Murdin, Bolton (1972)", discovererEn: "Bowyer, Byram, Chubb & Friedman (1965); Webster & Murdin, Bolton (1972)",
+          satellites: [{ name: "HDE 226868", kindVi: "Sao đồng hành, chu kỳ ≈ 5,6 ngày", kindEn: "Companion star, period ≈ 5.6 d", dist: "≈ 0,2 AU" }] },
+        { id: "GaiaBH1", vi: "Gaia BH1 (hố đen gần nhất đã biết)", en: "Gaia BH1", ra: 262.17121, dec: -0.58109, mag: 13.8,
+          dist: "≈ 1.560 năm ánh sáng", distLy: 1560, color: "#B79CFF", aliases: ["gaia bh1"],
+          bh: { massSun: 9.62, diskI: 0, diskT: 0, diskOut: 0, incl: 0, jet: 0 },
+          massNoteVi: "≈ 9,6 M☉", massNoteEn: "≈ 9.6 M☉",
+          descVi: "Hố đen yên tĩnh trong chòm Xà Phu (Ophiuchus), phát hiện năm 2022 qua chuyển động lắc của sao đồng hành giống Mặt Trời (chu kỳ ≈ 186 ngày), không có đĩa bồi tụ.",
+          descEn: "Quiescent black hole in Ophiuchus found in 2022 from the wobble of a Sun-like companion (period ≈ 186 d); no accretion disk.",
+          coreVi: "Không có đĩa bồi tụ: chỉ có bóng đen và ánh sáng bị bẻ cong", coreEn: "No accretion disk: only the shadow and lensed starlight",
+          discoveredYear: "2022", discovererVi: "El-Badry và cộng sự (dữ liệu Gaia)", discovererEn: "El-Badry et al. (Gaia data)",
+          satellites: [{ name: "Sao đồng hành loại G", kindVi: "Sao lùn giống Mặt Trời", kindEn: "Sun-like G dwarf", dist: "≈ 1,4 AU" }] },
+        { id: "GaiaBH3", vi: "Gaia BH3", en: "Gaia BH3", ra: 294.828, dec: 14.93169, mag: 11.2,
+          dist: "≈ 1.930 năm ánh sáng", distLy: 1926, color: "#B79CFF", aliases: ["gaia bh3"],
+          bh: { massSun: 32.7, diskI: 0, diskT: 0, diskOut: 0, incl: 0, jet: 0 },
+          massNoteVi: "≈ 33 M☉", massNoteEn: "≈ 33 M☉",
+          descVi: "Hố đen sao khối lượng lớn nhất trong Ngân Hà được biết (công bố 4/2024), trong chòm Đại Bàng (Aquila), quay cùng một sao khổng lồ nghèo kim loại (chu kỳ ≈ 11,6 năm).",
+          descEn: "Most massive stellar black hole known in the Milky Way (announced Apr 2024), in Aquila, orbited by a metal-poor giant (period ≈ 11.6 yr).",
+          coreVi: "Không có đĩa bồi tụ: chỉ có bóng đen và ánh sáng bị bẻ cong", coreEn: "No accretion disk: only the shadow and lensed starlight",
+          discoveredYear: "2024", discovererVi: "Hợp tác Gaia (ESA)", discovererEn: "Gaia Collaboration (ESA)",
+          satellites: [{ name: "Sao khổng lồ nghèo kim loại", kindVi: "Sao đồng hành", kindEn: "Metal-poor giant companion", dist: "≈ 16 AU" }] },
+        { id: "V404Cyg", vi: "Hố đen V404 Cygni", en: "V404 Cygni", ra: 306.01592, dec: 33.8672, mag: null,
+          dist: "≈ 7.800 năm ánh sáng", distLy: 7800, color: "#B79CFF", aliases: ["v404 cygni", "v404 cyg", "gs 2023+338"],
+          bh: { massSun: 9, diskI: 0.6, diskT: 12000, diskOut: 14, incl: 67, jet: 0 },
+          massNoteVi: "≈ 9 M☉", massNoteEn: "≈ 9 M☉",
+          descVi: "Hệ nhị phân tia X với sao đồng hành loại K (chu kỳ ≈ 6,5 ngày); bùng nổ sáng các năm 1938, 1989 và 2015.",
+          descEn: "X-ray binary with a K-type companion (period ≈ 6.5 d); outbursts in 1938, 1989 and 2015.",
+          coreVi: "Đĩa bồi tụ nghiêng nhiều, bùng nổ theo từng đợt", coreEn: "Strongly inclined accretion disk that flares in outbursts",
+          discoveredYear: "1938 (nova) • xác nhận hố đen ≈ 1992", discovererVi: "Wachmann (1938); Casares và cộng sự (1992)", discovererEn: "Wachmann (1938); Casares et al. (1992)",
+          satellites: [{ name: "Sao đồng hành loại K", kindVi: "Sao cận kề", kindEn: "Close K-type companion", dist: "≈ 0,2 AU" }] },
+        { id: "TON618", vi: "Chuẩn tinh TON 618", en: "TON 618", ra: 187.10404, dec: 31.47731, mag: 15.9,
+          dist: "z ≈ 2,2 (≈ 10,8 tỷ năm ánh sáng)", distLy: 1.08e10, color: "#B79CFF", aliases: ["ton 618", "ton618", "quasar chuan tinh"],
+          bh: { massSun: 4.07e10, diskI: 1.0, diskT: 20000, diskOut: 18, incl: 30, jet: 0 },
+          massNoteVi: "≈ 41 tỷ M☉ (ước tính cũ ≈ 66 tỷ)", massNoteEn: "≈ 41 billion M☉ (older estimate ≈ 66 billion)",
+          descVi: "Chuẩn tinh cực sáng trong chòm Săn Khuyển (Canes Venatici), chứa một trong những hố đen lớn nhất từng được ước tính.",
+          descEn: "Hyperluminous quasar in Canes Venatici hosting one of the largest black holes ever estimated.",
+          coreVi: "Đĩa bồi tụ rất sáng, đường kính vượt xa Hệ Mặt Trời", coreEn: "Extremely luminous accretion disk, far larger than the Solar System",
+          discoveredYear: "1957", discovererVi: "Danh mục Tonantzintla (Mexico)", discovererEn: "Tonantzintla catalogue (Mexico)",
+          satellites: [] },
+      ].map((b) => Object.assign(b, { type: "blackhole", symbol: "🕳", size: 6, rsKm: 2.953 * b.bh.massSun }));
+      MASTER_BLACKHOLES.forEach((b) => {
+        ASTRO_PROFILES[b.id] = {
+          distLy: b.distLy, spectralClass: b.bh.massSun >= 1e5 ? "SMBH" : "BH",
+          starTypeVi: b.bh.massSun >= 1e5 ? "Hố đen siêu khối lượng" : "Hố đen khối lượng sao",
+          starTypeEn: b.bh.massSun >= 1e5 ? "Supermassive Black Hole" : "Stellar-mass Black Hole",
+          typeColor: "#B79CFF", tempK: "--",
+          massRad: `${b.massNoteVi} • Rs ≈ ${b.rsKm >= 1e6 ? b.rsKm.toExponential(1) : Math.round(b.rsKm)} km`,
+          coreVi: b.coreVi, coreEn: b.coreEn,
+          ageYears: 1e9, totalLifeYears: 1e67, remainingYears: 1e67,
+          shutdownVi: "Bay hơi Hawking sau ≈ 10⁶⁷ năm hoặc hơn", shutdownEn: "Hawking evaporation after ≈ 10⁶⁷ yr or more",
+          fateVi: "Gần như vĩnh cửu: chỉ bay hơi qua bức xạ Hawking sau thời gian cực dài", fateEn: "Nearly eternal: evaporates only via Hawking radiation over an immense time",
+          discoveredYear: b.discoveredYear, discovererVi: b.discovererVi, discovererEn: b.discovererEn,
+          pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "normal",
+          satellites: b.satellites,
+          bestSeasonVi: "Không quan sát được bằng mắt thường (xem mô phỏng thấu kính hấp dẫn)", bestSeasonEn: "Not visible to the eye (see the gravitational-lensing simulation)",
+        };
+      });
+
       const MASTER_EXOPLANETS = [
         {
           id: "Proxima_b", vi: "Proxima Centauri b (Gần nhất)", en: "Proxima Centauri b",
@@ -2748,6 +2857,7 @@
         { id: "Saturn", label: "🪐 Saturn" },
         { id: "Proxima_b", label: "🌍 Proxima b" },
         { id: "M31", label: "🌌 Andromeda (M31)" },
+        { id: "SgrA", label: "🕳 Hố đen Sgr A*" },
       ];
 
       const SEARCH_CATS = [
@@ -2761,6 +2871,7 @@
         { id: "constellation", vi: "✦ Chòm sao", en: "✦ Constellations" },
         { id: "planet", vi: "🪐 Hành tinh", en: "🪐 Planets" },
         { id: "star", vi: "★ Sao sáng", en: "★ Bright Stars" },
+        { id: "blackhole", vi: "🕳 Hố đen", en: "🕳 Black Holes" },
       ];
 
       /* =================================================================
@@ -2841,7 +2952,10 @@
           gyroOn: false,
           gyroBaseAlpha: null,
           gyroBaseBeta: null,
+          orbitLonDeg: 0, orbitLatDeg: 0, orbitVelLon: 0, orbitVelLat: 0, camZoom: 1,
+          dragMode: "orbit", isDragging: false,
         },
+        ckHintShown: false,
         orbit: {
           targetId: "Saturn",
           lonDeg: 28,
@@ -4121,6 +4235,12 @@
             searchText: normalizeVi(`${e.id} ${e.vi} ${e.en} ${e.hostStar} exoplanet ${e.extremeWeather ? "extreme weather thoi tiet cuc doan" : "habitable su song hanh tinh song"} ngoai hanh tinh esi ${wKw}`),
           }));
         });
+        MASTER_BLACKHOLES.forEach((b) => {
+          list.push(Object.assign({}, b, {
+            aliases: b.aliases.map((a) => normalizeVi(a)),
+            searchText: normalizeVi(`${b.id} ${b.vi} ${b.en} black hole ho den lo den ${b.aliases.join(" ")}`),
+          }));
+        });
         return list;
       }
 
@@ -4879,6 +4999,7 @@
           case "cluster": return { icon: "✨", label: isEn ? "CLUSTER" : "CỤM SAO", cls: "text-jade bg-jade/15" };
           case "constellation": return { icon: "✦", label: isEn ? "CONSTELLATION" : "CHÒM SAO", cls: "text-gold bg-gold/15" };
           case "planet": return { icon: "🪐", label: isEn ? "PLANET" : "HÀNH TINH", cls: "text-ivory bg-elevated" };
+          case "blackhole": return { icon: "🕳", label: isEn ? "BLACK HOLE" : "HỐ ĐEN", cls: "text-ivory bg-elevated" };
           case "exoplanet":
             if (item && item.extremeWeather) {
               return { icon: "⚡", label: isEn ? "EXTREME WEATHER" : "THỜI TIẾT CỰC ĐOAN", cls: "text-vermilion bg-vermilion/15" };
@@ -5037,6 +5158,10 @@
               else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
               else if (enN.includes(qNorm) || viN.includes(qNorm)) rank = 2;
               else if (wIdsSet.has(item.id)) rank = 3 + wMatch.matchedIds.indexOf(item.id) * 0.1;
+              if (item.type === "blackhole") {
+                if (item.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
+                if (qNorm.includes("ho den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
+              }
               if (item.id === "M31" && qNorm.includes("androm")) rank = -1;
               if (item.id === "Ori" && (qNorm.includes("tho san") || qNorm.includes("hunter"))) rank = -1;
               if (item.id === "UMa" && (qNorm.includes("dai hung") || qNorm.includes("bac dau"))) rank = -1;
@@ -5258,12 +5383,12 @@
       function lockOntoObject(obj) {
         if (!obj) return;
         state.lockedTarget = obj;
-        if (obj.id === "Earth" || obj.orbitOnly) {
+        if (obj.id === "Earth" || obj.orbitOnly || (obj.type === "blackhole" && state.skyMode !== "cockpit3d")) {
           const drawer = $("search-drawer");
           if (drawer) drawer.classList.add("hidden");
           const det = $("detail-sheet");
           if (det) det.classList.add("hidden");
-          openPlanetOrbitMode(obj.id, 2.2);
+          openPlanetOrbitMode(obj.id);
           return;
         }
         if (state.skyMode === "cockpit3d") {
@@ -5345,6 +5470,7 @@
         }
         state.cockpit.progress = 0.04;
         state.cockpit.flying = true;
+        ckResetOrbit(false);
         state.cockpit.lookYawDeg = 0;
         state.cockpit.lookPitchDeg = 0;
         state.cockpit.lookRollDeg = 0;
@@ -5402,6 +5528,7 @@
             constCard.classList.toggle("hidden", !isCon);
             if (isCon && window.SkyConstellationArt) {
               setTxt("det-lbl-const-art", t("detConstArtTitle"));
+              setTxt("det-const-art-credit", t("constArtCredit"));
               const mm = window.SkyConstellationArt.getMythMeta(obj.id);
               setTxt("det-const-myth", isEn ? `${mm.figureEn} — ${mm.mythEn}` : `${mm.figureVi} — ${mm.mythVi}`);
               const cv = $("det-const-art-canvas");
@@ -6142,6 +6269,22 @@
         ctx.restore();
       }
 
+      function drawBlackHoleMarker(x, y, r, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const gl = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 3.2);
+        gl.addColorStop(0, "rgba(183, 156, 255, 0.35)");
+        gl.addColorStop(1, "rgba(183, 156, 255, 0)");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#000";
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(183, 156, 255, 0.95)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x, y, r + 0.8, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
       function drawExoplanetBody(ex, x, y, r, alpha) {
         ctx.save();
         ctx.globalAlpha *= alpha;
@@ -6422,9 +6565,14 @@
           const ly = Math.sin(ang) * orbRy;
           const sx = x + lx * Math.cos(tilt) - ly * Math.sin(tilt);
           const sy = y + lx * Math.sin(tilt) + ly * Math.cos(tilt);
-          ctx.fillStyle = obj.type === "star" ? "#B9D4FF" : "#F4F0E8";
+          const satR = Math.max(1.3, Math.min(5, parentR * 0.06 + 1));
+          const lit = obj.type === "star" ? "#B9D4FF" : "#E8E2D4";
+          const sg = ctx.createRadialGradient(sx - satR * 0.4, sy - satR * 0.4, satR * 0.1, sx, sy, satR);
+          sg.addColorStop(0, lit);
+          sg.addColorStop(1, "rgba(60, 58, 64, 0.95)");
+          ctx.fillStyle = sg;
           ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(1.3, parentR * 0.2), 0, Math.PI * 2);
+          ctx.arc(sx, sy, satR, 0, Math.PI * 2);
           ctx.fill();
           if (state.showLabels && (forceShow || state.globeZoom >= 1.7 || state.fov <= 36)) {
             ctx.fillStyle = "rgba(74, 194, 154, 0.9)";
@@ -6698,6 +6846,52 @@
         return { origPos, origLabel, origShort, destObj, destPos, destLabel, destShort, routeDistLy };
       }
 
+      function ckHeroRadius() {
+        const m = Math.min(cw, ch), f = m * 0.72;
+        const px = 9 + Math.pow(state.cockpit.progress, 2.1) * m * 0.22;
+        return px * 0.65 * 22 / Math.max(120, f);
+      }
+      function ckMaxZoom() {
+        const r = getCockpitRouteInfo();
+        const bh = r && r.destObj && r.destObj.type === "blackhole";
+        return Math.max(1, Math.min(60, 22 / (ckHeroRadius() * (bh ? 4.0 : 1.35))));
+      }
+      /* f > 1 = closer. One "approach" axis: progress first, then dolly in; reverse for f < 1. */
+      function ckZoomBy(f) {
+        const ck = state.cockpit;
+        if (!(f > 0) || !Number.isFinite(f)) return;
+        if (f > 1) {
+          if (ck.progress < 0.995) {
+            ck.progress = Math.min(1, ck.progress + Math.log(f) * 0.35);
+            if (ck.progress >= 1) ck.flying = false;
+          } else {
+            ck.camZoom = Math.min(ckMaxZoom(), ck.camZoom * f);
+          }
+        } else if (ck.camZoom > 1.0001) {
+          ck.camZoom = Math.max(1, ck.camZoom * f);
+        } else {
+          ck.progress = Math.max(0, ck.progress + Math.log(f) * 0.35);
+        }
+        syncCockpitButtons();
+      }
+      /* world (three) vector -> ship (rig) frame used by the 2D overlay: x right, y up, z ahead */
+      function ckWorldToShip(x, y, z) {
+        const lo = state.cockpit.orbitLonDeg * DEG, la = state.cockpit.orbitLatDeg * DEG;
+        const x1 = x * Math.cos(-lo) + z * Math.sin(-lo), z1 = -x * Math.sin(-lo) + z * Math.cos(-lo);
+        const y2 = y * Math.cos(la) - z1 * Math.sin(la), z2 = y * Math.sin(la) + z1 * Math.cos(la);
+        return { x: x1, y: y2, z: -z2 };
+      }
+      function ckCamWorldPos() {
+        const ck = state.cockpit, lo = ck.orbitLonDeg * DEG, la = ck.orbitLatDeg * DEG;
+        const d = 22 / Math.max(1, ck.camZoom);
+        return { x: Math.cos(la) * Math.sin(lo) * d, y: Math.sin(la) * d, z: Math.cos(la) * Math.cos(lo) * d - 22 };
+      }
+      function ckResetOrbit(keepZoom) {
+        const ck = state.cockpit;
+        ck.orbitLonDeg = 0; ck.orbitLatDeg = 0; ck.orbitVelLon = 0; ck.orbitVelLat = 0;
+        if (!keepZoom) ck.camZoom = 1;
+      }
+
       function projectCockpitVec(vx, vy, vz, yawDeg, pitchDeg, rollDeg) {
         const yr = -(yawDeg || 0) * DEG;
         const pr = -(pitchDeg || 0) * DEG;
@@ -6739,6 +6933,14 @@
         const sl = $("ck-progress-slider");
         if (sl) sl.value = String(Math.round(ck.progress * 1000));
         setTxt("ck-gyro-lbl", ck.gyroOn ? t("ckGyroOn") : t("ckGyroOff"));
+        setTxt("ck-dragmode-lbl", ck.dragMode === "orbit" ? t("ckDragOrbit") : t("ckDragLook"));
+        const dmBtn = $("ck-btn-dragmode");
+        if (dmBtn) {
+          dmBtn.className = ck.dragMode === "orbit"
+            ? "px-2.5 py-1.5 rounded-lg glass-hud border-gold bg-gold/25 text-[11px] font-mono text-gold transition flex items-center justify-center gap-1"
+            : "px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1";
+        }
+        setTxt("ck-surface-chip", t("ckSurfaceChip"));
         const gBtn = $("ck-btn-gyro");
         if (gBtn) {
           gBtn.className = ck.gyroOn
@@ -6793,6 +6995,9 @@
             </optgroup>
             <optgroup label="${isEn ? "★ Bright Stars" : "★ Sao sáng"}">
               ${stars.map((s) => `<option value="${s.id}">★ ${escapeHtml(objDisplayName(s))}</option>`).join("")}
+            </optgroup>
+            <optgroup label="${isEn ? "🕳 Black Holes" : "🕳 Hố đen"}">
+              ${cat.filter((x) => x.type === "blackhole").map((b) => `<option value="${b.id}">🕳 ${escapeHtml(objDisplayName(b))}</option>`).join("")}
             </optgroup>
             <optgroup label="${isEn ? "🌌 Galaxies & Nebulae" : "🌌 Thiên hà & Tinh vân"}">
               ${dsos.map((d) => `<option value="${d.id}">🌌 ${escapeHtml(d.id)} — ${escapeHtml(objDisplayName(d))}</option>`).join("")}
@@ -7034,6 +7239,15 @@
         const currentDistLy = minLy * Math.pow(ratio, ck.progress);
         const remLy = Math.max(0, targetDistLy - currentDistLy);
 
+        if (!ck.isDragging) {
+          if (Math.abs(ck.orbitVelLon) > 0.01 || Math.abs(ck.orbitVelLat) > 0.01) {
+            ck.orbitLonDeg = ((((ck.orbitLonDeg + ck.orbitVelLon + 540) % 360) + 360) % 360) - 180;
+            ck.orbitLatDeg = Math.max(-85, Math.min(85, ck.orbitLatDeg + ck.orbitVelLat));
+            ck.orbitVelLon *= 0.9; ck.orbitVelLat *= 0.9;
+          } else { ck.orbitVelLon = 0; ck.orbitVelLat = 0; }
+        }
+        ck.camZoom = Math.max(1, Math.min(ckMaxZoom(), ck.camZoom));
+
         const yaw = ck.lookYawDeg || 0;
         const pitch = ck.lookPitchDeg || 0;
         const roll = ck.lookRollDeg || 0;
@@ -7083,8 +7297,9 @@
         }
 
         // Receding Origin Marker behind the ship (-Z axis, visible when looking backward!)
-        const origZ = -0.35 - ck.progress * 1.4;
-        const origP = projectCockpitVec(0, 0, origZ, yaw, pitch, roll);
+        const camW = ckCamWorldPos();
+        const origRel = ckWorldToShip(-camW.x, -camW.y, 3.6 + ck.progress * 18.0 - camW.z);
+        const origP = projectCockpitVec(origRel.x / 22, origRel.y / 22, origRel.z / 22, yaw, pitch, roll);
         if (origP.visible && origP.x > -40 && origP.x < cw + 40 && origP.y > -40 && origP.y < ch + 40) {
           const origR = Math.max(4, (1 - ck.progress * 0.72) * 18);
           ctx.save();
@@ -7147,7 +7362,7 @@
         // Destination Target ahead (+Z axis)
         state.cockpitTargetHit = null;
         const tgtP = projectCockpitVec(0, 0, 1.0, yaw, pitch, roll);
-        const tgtSize = 9 + Math.pow(ck.progress, 2.1) * Math.min(cw, ch) * 0.22;
+        const tgtSize = (9 + Math.pow(ck.progress, 2.1) * Math.min(cw, ch) * 0.22) * ck.camZoom;
         if (tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
           if (!state.webglReady) {
             if (targetObj.id === "M31") {
@@ -7207,6 +7422,13 @@
           }
         }
 
+        // Opt-in "go to surface" chip once fully zoomed on a planet
+        const chip = $("ck-surface-chip");
+        if (chip) {
+          const showChip = ck.progress >= 0.99 && ck.camZoom >= ckMaxZoom() * 0.97 && targetObj && targetObj.type === "planet" && targetObj.id !== "Sun";
+          chip.classList.toggle("hidden", !showChip);
+        }
+
         // Update Streamlined 2-Row Cockpit Telemetry & Compact Top Pill
         const shutdownEst = ap ? (isEn ? (ap.shutdownEn || ap.fateEn) : (ap.shutdownVi || ap.fateVi)) : "--";
         setTxt("ck-target-name", `${route.destLabel} • ${ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : "Custom"}`);
@@ -7242,15 +7464,37 @@
         "Proxima_b", "TRAPPIST_1e", "Kepler_452b"
       ];
 
+      const ORB_MIN_DIST = 1.03;
+      const orbBH = () => MASTER_BLACKHOLES.find((b) => b.id === (state.orbit && state.orbit.targetId)) || null;
+      const orbMinDist = () => (orbBH() ? 1.6 : ORB_MIN_DIST);
+      /* Camera distance (in planet radii) at which the whole disc spans `fill` of the smaller canvas side. */
+      function orbDistForFill(fill) {
+        const c = $("sky-canvas");
+        const w = (c && c.clientWidth) || 412, h2 = (c && c.clientHeight) || 700;
+        const T = Math.tan(23 * Math.PI / 180) * Math.min(1, w / h2); // fov is 46 deg when zoomed out
+        return 1 / Math.sin(Math.atan(Math.max(0.02, fill) * T));
+      }
+      const orbExtent = () => {
+        const bh = orbBH();
+        if (bh) return bh.bh.diskI > 0 ? 2.6 : 1.8;
+        return state.orbit.targetId === "Saturn" ? 2.2 : 1.0;
+      }; // Saturn: fit the rings, not just the globe
+      const orbHomeDist = () => Math.max(2.2, Math.min(60, orbDistForFill(0.8) * orbExtent()));
+      const orbMaxDist = () => Math.max(orbHomeDist() * 1.6, Math.min(60, orbDistForFill(0.35) * orbExtent()));
+      const orbClampDist = (d) => Math.max(orbMinDist(), Math.min(orbMaxDist(), d));
+      /* zoom step by a factor applied to the altitude above the surface (log-like feel at every range) */
+      const orbZoomBy = (d, f) => orbClampDist(1.0 + (d - 1.0) * f);
+
       function orbitSliderToDist(v) {
         const t = Math.max(0, Math.min(1, (Number(v) || 0) / 1000));
-        return 1.055 + (4.8 - 1.055) * Math.pow(1 - t, 2.75);
+        const lo = Math.log(orbMinDist()), hi = Math.log(orbMaxDist());
+        return Math.exp(hi + (lo - hi) * t);
       }
 
       function orbitDistToSlider(d) {
-        const norm = Math.max(0, Math.min(1, (d - 1.055) / (4.8 - 1.055)));
-        const u = Math.pow(norm, 1 / 2.75);
-        return Math.round((1 - u) * 1000);
+        const lo = Math.log(orbMinDist()), hi = Math.log(orbMaxDist());
+        const t = (Math.log(Math.max(orbMinDist(), d)) - hi) / (lo - hi);
+        return Math.round(Math.max(0, Math.min(1, t)) * 1000);
       }
 
       function getOrbitTargetObj() {
@@ -7281,6 +7525,7 @@
 
       function formatOrbitAltitude(dist, radiusKm, lang) {
         const isEn = lang === "en";
+        if (orbBH()) return `r = ${(dist * 2.598).toFixed(1)} Rs`;
         const rKm = radiusKm || 6371;
         const altKm = Math.max(5, Math.round((dist - 1.0) * rKm));
         if (altKm >= 1e6) return `${(altKm / 1e6).toFixed(2)}${isEn ? "M km" : " tr km"}`;
@@ -7289,6 +7534,12 @@
       }
 
       function getOrbitZoneInfo(dist) {
+        if (orbBH()) {
+          const rs = dist * 2.598;
+          if (rs <= 3) return { label: t("orbZoneBhIsco"), cls: "text-vermilion border-vermilion/55 bg-vermilion/15" };
+          if (rs <= 8) return { label: t("orbZoneBhStrong"), cls: "text-gold border-gold/55 bg-gold/15" };
+          return { label: t("orbZoneBhFar"), cls: "text-muted border-[rgba(244,240,232,0.18)] bg-surface/80" };
+        }
         if (dist <= 1.14) return { label: t("orbZoneSurface"), cls: "text-jade border-jade/55 bg-jade/15" };
         if (dist <= 1.38) return { label: t("orbZoneAtmo"), cls: "text-gold border-gold/55 bg-gold/15" };
         if (dist <= 2.15) return { label: t("orbZoneLow"), cls: "text-ivory border-[rgba(244,240,232,0.28)] bg-surface/85" };
@@ -7408,14 +7659,15 @@
         const nextId = targetId || orb.targetId || "Saturn";
         const changed = nextId !== orb.targetId;
         orb.targetId = nextId;
-        orb.targetDist = Math.max(1.055, Math.min(4.8, initialDist || 2.85));
+        orb.targetDist = orbClampDist(initialDist || orbHomeDist());
         if (changed) {
           orb.fxId = "";
           orb.fxFactOpen = false;
         }
         if (changed || state.skyMode !== "orbit3d") {
-          orb.dist = Math.max(orb.targetDist + 0.55, 3.3);
-          orb.latDeg = 14;
+          orb.dist = orbClampDist(orb.targetDist * 1.25 + 0.4);
+          const bhI = MASTER_BLACKHOLES.find((b) => b.id === nextId);
+          orb.latDeg = bhI ? (bhI.id === "M87BH" ? 90 - bhI.bh.incl : 16) : 14;
           orb.lonDeg = 28;
           orb.velLon = 0;
           orb.velLat = 0;
@@ -7424,6 +7676,20 @@
         setSkyMode("orbit3d");
         const obj = getOrbitTargetObj();
         showToast(`🪐 ${t("orbToastEnter")} ${objDisplayName(obj)}`);
+        if (!state.orbitHintShown) {
+          state.orbitHintShown = true;
+          let hn = $("orb-hint");
+          if (!hn) {
+            hn = document.createElement("div");
+            hn.id = "orb-hint";
+            hn.className = "fixed left-1/2 -translate-x-1/2 z-[60] px-3 py-1.5 rounded-full glass-hud text-[11px] text-white/90 pointer-events-none transition-opacity duration-500";
+            hn.style.top = "150px";
+            document.body.appendChild(hn);
+          }
+          hn.textContent = t("orbHint");
+          hn.style.opacity = "1";
+          setTimeout(() => { hn.style.opacity = "0"; }, 3000);
+        }
         syncOrbitControlsUI();
       }
 
@@ -7445,7 +7711,7 @@
         if (fxId) activateOrbitalFx(fxId);
         else {
           ["search-drawer", "detail-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
-          openPlanetOrbitMode(bodyId, 2.2);
+          openPlanetOrbitMode(bodyId);
         }
       }
 
@@ -7465,7 +7731,7 @@
         orb.velLat = 0;
         orb.fxFactOpen = true;
         orb.fxFactUntil = performance.now() + 9000;
-        orb.targetDist = Math.max(1.055, Math.min(4.8, view.dist || 2.2));
+        orb.targetDist = orbClampDist(view.dist || 2.2);
         // aim the camera one frame later so the engine already has this body's axial tilt / spin
         requestAnimationFrame(() => {
           const E = window.SkyWebGLEngine;
@@ -7501,7 +7767,7 @@
           } else {
             lon = modeLon;
           }
-          orb.tween = { lat: Math.max(-84, Math.min(84, lat)), lon: mod360(lon), dist: orb.targetDist };
+          orb.tween = { lat: Math.max(-89, Math.min(89, lat)), lon: mod360(lon), dist: orb.targetDist };
         });
         syncOrbitControlsUI();
         showToast(`${fx.icon} ${t("orbToastFx")} ${fxName(fx)}`);
@@ -7531,6 +7797,15 @@
           setSpin: (v) => { state.orbit.autoSpin = !!v; },
           setFull: (v) => { state.orbit.fullLight = !!v; },
           getOrbitState: () => ({ skyMode: state.skyMode, targetId: state.orbit.targetId, fxId: state.orbit.fxId, dist: state.orbit.dist, lat: state.orbit.latDeg, lon: state.orbit.lonDeg }),
+          getDistLimits: () => ({ min: orbMinDist(), home: orbHomeDist(), max: orbMaxDist() }),
+          setMode: (m) => setSkyMode(m),
+          lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
+          openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
+          startCockpit: (id, prog) => { startCockpitFlightTo(id); state.cockpit.progress = prog; state.cockpit.flying = false; syncCockpitButtons(); },
+          getCockpitState: () => { const c = state.cockpit; return { skyMode: state.skyMode, orbitLonDeg: c.orbitLonDeg, orbitLatDeg: c.orbitLatDeg, camZoom: c.camZoom, progress: c.progress, lookYawDeg: c.lookYawDeg, lookPitchDeg: c.lookPitchDeg, dragMode: c.dragMode, maxZoom: ckMaxZoom() }; },
+          setCkDragMode: (m) => { state.cockpit.dragMode = m; syncCockpitButtons(); },
+          setCkZoom: (z) => { state.cockpit.camZoom = z; },
+          getFlags: () => ({ autoSpin: state.orbit.autoSpin, targetDist: state.orbit.targetDist, spinPhase: state.orbit.spinPhase }),
           listFx: (b) => window.SkyPlanetWeather.getOrbitalFx(b).map((f) => f.id),
         };
       }
@@ -7564,11 +7839,11 @@
         if (!orb.isDragging) {
           if (Math.abs(orb.velLon) > 0.01 || Math.abs(orb.velLat) > 0.01) {
             orb.lonDeg = mod360(orb.lonDeg + orb.velLon);
-            orb.latDeg = Math.max(-84, Math.min(84, orb.latDeg + orb.velLat));
+            orb.latDeg = Math.max(-89, Math.min(89, orb.latDeg + orb.velLat));
             orb.velLon *= 0.90;
             orb.velLat *= 0.90;
           }
-          if (orb.autoSpin && orb.dist >= 1.38) {
+          if (orb.autoSpin && orb.dist >= 1.38 && performance.now() - (orb.lastInteract || 0) > 1500) {
             orb.spinPhase += dt * 0.14;
           }
         }
@@ -7581,7 +7856,7 @@
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, cw, ch);
 
-          const R_orb = Math.min(cw, ch) * (0.68 / Math.max(1.055, orb.dist));
+          const R_orb = Math.min(cw, ch) * 0.4 * orbHomeDist() / Math.max(1.03, orb.dist);
           const cx0 = cw * 0.5;
           const cy0 = ch * 0.48;
           const fbColor = (obj && obj.color) || "#DFC896";
@@ -8197,6 +8472,27 @@
           }
         });
 
+        // Black holes (markers)
+        MASTER_BLACKHOLES.forEach((bh) => {
+          const isLocked = state.lockedTarget && state.lockedTarget.id === bh.id;
+          const hor = getObjHorizontal(bh, simDate);
+          const p = project3DSphere(hor.az, hor.alt);
+          if (!p || !p.isFront) return;
+          const below = !state.xrayMode && hor.alt < 0;
+          if (below && !isLocked) return;
+          const r = isLocked ? 5 : 3.5;
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          if (state.showLabels || isLocked) {
+            labelQueue.push({
+              priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
+              x: p.x, y: p.y - r - 8, altY: p.y + r + 14,
+              font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 9.5px "JetBrains Mono", monospace',
+              color: "#B79CFF",
+            });
+          }
+          state.projectedHits.push({ obj: bh, x: p.x, y: p.y, r: 22 });
+        });
+
         // Real-time Meteor Shower Radiant & Shooting Stars inside 3D sphere
         drawMeteorsLayer(ts, dt, simDate, lst, project3DSphere, labelQueue, (mx, my) => Math.hypot(mx - cx0, my - cy0) <= R_vis);
 
@@ -8397,7 +8693,7 @@
                 const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
                 if (!state.xrayMode && hor.alt < -12) return null;
                 const p = projectAltAz(hor.az, hor.alt);
-                if (!p || !p.visible) return null;
+                if (!p) return null; // anchors may lie off-screen: the affine still holds
                 return { x: p.x, y: p.y, visible: true, below: hor.alt < 0 };
               }
             : null;
@@ -8599,6 +8895,27 @@
           state.projectedHits.push({ obj: exObj, x: p.x, y: p.y, r: 22 });
         });
 
+        // Black holes (markers)
+        MASTER_BLACKHOLES.forEach((bh) => {
+          const isLocked = state.lockedTarget && state.lockedTarget.id === bh.id;
+          const hor = getObjHorizontal(bh, simDate);
+          const below = !state.xrayMode && hor.alt < 0;
+          if (below && !isLocked) return;
+          const p = projectAltAz(hor.az, hor.alt);
+          if (!p || !p.visible) return;
+          const r = isLocked ? 5 : 3.5;
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          if (state.showLabels || isLocked) {
+            labelQueue.push({
+              priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
+              x: p.x, y: p.y - r - 8, altY: p.y + r + 14,
+              font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 9.5px "JetBrains Mono", monospace',
+              color: "#B79CFF",
+            });
+          }
+          state.projectedHits.push({ obj: bh, x: p.x, y: p.y, r: 22 });
+        });
+
         // Real-time Meteor Shower Radiant & Shooting Stars
         drawMeteorsLayer(ts, dt, simDate, lst, projectAltAz, labelQueue, null);
 
@@ -8786,6 +9103,9 @@
             ckYawDeg: state.cockpit.lookYawDeg || 0,
             ckPitchDeg: state.cockpit.lookPitchDeg || 0,
             ckRollDeg: state.cockpit.lookRollDeg || 0,
+            ckOrbitLonDeg: state.cockpit.orbitLonDeg || 0,
+            ckOrbitLatDeg: state.cockpit.orbitLatDeg || 0,
+            ckCamZoom: state.cockpit.camZoom || 1,
             ckProgress: state.cockpit.progress || 0,
             ckFlying: !!state.cockpit.flying,
             ckSpeedMult: state.cockpit.speedMult || 1,
@@ -8843,7 +9163,7 @@
                 ra: mod360(f.geometry.coordinates[0]),
                 dec: f.geometry.coordinates[1],
                 mag: f.properties.mag,
-                bv: typeof f.properties.bv === "number" ? f.properties.bv : 0.25,
+                bv: Number.isFinite(parseFloat(f.properties.bv)) ? parseFloat(f.properties.bv) : 0.25,
               }));
             state.githubLoaded = true;
             if (state.webglReady && window.SkyWebGLEngine) {
@@ -9081,6 +9401,21 @@
         }
         syncSkyToggleButtons();
         syncCockpitButtons();
+        if (mode === "cockpit3d" && !state.ckHintShown) {
+          state.ckHintShown = true;
+          let hn = $("ck-hint");
+          if (!hn) {
+            hn = document.createElement("div");
+            hn.id = "ck-hint";
+            hn.className = "fixed left-1/2 -translate-x-1/2 z-[60] px-3 py-1.5 rounded-full glass-hud text-[11px] text-white/90 pointer-events-none transition-opacity duration-500 text-center";
+            hn.style.top = "150px";
+            hn.style.maxWidth = "92vw";
+            document.body.appendChild(hn);
+          }
+          hn.textContent = t("ckHintOrbit");
+          hn.style.opacity = "1";
+          setTimeout(() => { hn.style.opacity = "0"; }, 4200);
+        }
         if (mode === "orbit3d") {
           renderOrbitPickerStrip();
           syncOrbitControlsUI();
@@ -9435,6 +9770,8 @@
         setTxt("btn-mode-orbit", t("modeOrbit"));
         setTxt("ck-btn-orbit-lbl", t("ckOrbitBtn"));
         setTxt("tex-credits", t("texCredits"));
+        setTxt("const-art-credits", t("constArtCredit"));
+        syncCockpitButtons();
         setTxt("orb-preset-high", t("orbPresetHigh"));
         setTxt("orb-preset-low", t("orbPresetLow"));
         setTxt("orb-preset-surface", t("orbPresetSurface"));
@@ -9992,6 +10329,30 @@
         document.addEventListener("fullscreenchange", onNativeFsChange);
         document.addEventListener("webkitfullscreenchange", onNativeFsChange);
         document.addEventListener("keydown", (e) => {
+          if (state.skyMode === "orbit3d" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const ae = document.activeElement;
+            const typing = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.isContentEditable);
+            if (!typing) {
+              const orb = state.orbit;
+              const step = Math.max(1.5, Math.min(14, (orb.dist - 1.0) * 5));
+              let handled = true;
+              if (e.key === "ArrowLeft") orb.lonDeg = mod360(orb.lonDeg - step);
+              else if (e.key === "ArrowRight") orb.lonDeg = mod360(orb.lonDeg + step);
+              else if (e.key === "ArrowUp") orb.latDeg = Math.min(89, orb.latDeg + step);
+              else if (e.key === "ArrowDown") orb.latDeg = Math.max(-89, orb.latDeg - step);
+              else if (e.key === "+" || e.key === "=") orb.targetDist = orbZoomBy(orb.targetDist, 0.72);
+              else if (e.key === "-" || e.key === "_") orb.targetDist = orbZoomBy(orb.targetDist, 1.39);
+              else if (e.key === "0") { orb.targetDist = orbHomeDist(); orb.latDeg = 14; orb.lonDeg = 28; orb.velLon = 0; orb.velLat = 0; }
+              else handled = false;
+              if (handled) {
+                e.preventDefault();
+                orb.tween = null; orb.velLon = 0; orb.velLat = 0;
+                orb.lastInteract = performance.now();
+                syncOrbitControlsUI();
+                return;
+              }
+            }
+          }
           if (e.key === "Escape") {
             const loc = $("location-sheet");
             if (loc && !loc.classList.contains("hidden")) { loc.classList.add("hidden"); state.locationPickerReturnTo = null; return; }
@@ -10016,15 +10377,10 @@
           if (state.skyMode === "globe3d") {
             state.targetGlobeZoom = Math.min(3.6, state.targetGlobeZoom * 1.22);
           } else if (state.skyMode === "cockpit3d") {
-            if (state.cockpit.progress >= 0.99) {
-              const r = getCockpitRouteInfo();
-              if (r && r.destObj) openPlanetOrbitMode(r.destObj.id, 2.2);
-              return;
-            }
-            state.cockpit.progress = Math.min(1, state.cockpit.progress + 0.08);
-            syncCockpitButtons();
+            ckZoomBy(1.3);
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = Math.max(1.055, 1.0 + (state.orbit.targetDist - 1.0) * 0.72);
+            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 0.68);
+            state.orbit.tween = null;
             syncOrbitControlsUI();
           } else {
             state.fov = Math.max(20, state.fov - 8);
@@ -10034,10 +10390,10 @@
           if (state.skyMode === "globe3d") {
             state.targetGlobeZoom = Math.max(0.72, state.targetGlobeZoom / 1.22);
           } else if (state.skyMode === "cockpit3d") {
-            state.cockpit.progress = Math.max(0, state.cockpit.progress - 0.08);
-            syncCockpitButtons();
+            ckZoomBy(1 / 1.3);
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * 1.38);
+            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 1.47);
+            state.orbit.tween = null;
             syncOrbitControlsUI();
           } else {
             state.fov = Math.min(92, state.fov + 8);
@@ -10060,9 +10416,10 @@
             }
             state.cockpit.progress = 0.02;
             state.cockpit.flying = true;
+            ckResetOrbit(false);
             syncCockpitButtons();
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = 2.85;
+            state.orbit.targetDist = orbHomeDist();
             state.orbit.latDeg = 14;
             state.orbit.lonDeg = 28;
             state.orbit.velLon = 0;
@@ -10131,7 +10488,7 @@
           const d = $("detail-sheet");
           if (!d) return;
           d.classList.add("hidden");
-          openPlanetOrbitMode(d.dataset.objId || "Saturn", 2.85);
+          openPlanetOrbitMode(d.dataset.objId || "Saturn");
         });
         on("det-btn-sim-weather", "click", () => {
           const d = $("detail-sheet");
@@ -10340,7 +10697,20 @@
           state.cockpit.speedMult = speeds[idx];
           syncCockpitButtons();
         });
+        on("ck-btn-dragmode", "click", () => {
+          state.cockpit.dragMode = state.cockpit.dragMode === "orbit" ? "look" : "orbit";
+          syncCockpitButtons();
+        });
+        on("ck-surface-chip", "click", () => {
+          const r = getCockpitRouteInfo();
+          if (!r || !r.destObj) return;
+          const lo = state.cockpit.orbitLonDeg, la = state.cockpit.orbitLatDeg;
+          openPlanetOrbitMode(r.destObj.id);
+          state.orbit.lonDeg = ((lo % 360) + 360) % 360;
+          state.orbit.latDeg = Math.max(-89, Math.min(89, la));
+        });
         on("ck-btn-restart", "click", () => {
+          ckResetOrbit(false);
           state.cockpit.progress = 0.02;
           state.cockpit.flying = true;
           syncCockpitButtons();
@@ -10356,6 +10726,7 @@
         });
         on("ck-btn-target-route", "click", openCockpitRouteSheet);
         const recenterCockpitView = () => {
+          ckResetOrbit(true);
           state.cockpit.lookYawDeg = 0;
           state.cockpit.lookPitchDeg = 0;
           state.cockpit.lookRollDeg = 0;
@@ -10426,11 +10797,11 @@
           syncOrbitControlsUI();
         });
         on("orb-preset-high", "click", () => {
-          state.orbit.targetDist = 3.2;
+          state.orbit.targetDist = orbHomeDist();
           syncOrbitControlsUI();
         });
         on("orb-preset-low", "click", () => {
-          state.orbit.targetDist = 1.55;
+          state.orbit.targetDist = orbClampDist(1.55);
           syncOrbitControlsUI();
         });
         on("orb-preset-surface", "click", () => {
@@ -10443,7 +10814,7 @@
             const btn = e.target && e.target.closest ? e.target.closest("[data-orb-id]") : null;
             if (!btn) return;
             state.orbit.pickerOpen = false;
-            openPlanetOrbitMode(btn.dataset.orbId, Math.max(state.orbit.dist, 2.85));
+            openPlanetOrbitMode(btn.dataset.orbId, Math.max(state.orbit.dist, orbHomeDist()));
           });
         }
 
@@ -10964,7 +11335,17 @@
             : state.fov / Math.max(200, cw);
 
           const applyDrag = (dx, dy) => {
-            if (state.skyMode === "cockpit3d") {
+            if (state.skyMode === "cockpit3d" && state.cockpit.dragMode === "orbit") {
+              // orbit the camera around the destination; the surface under the finger follows the finger
+              const ck = state.cockpit;
+              const heroPx = ckHeroRadius() * (Math.min(cw, ch) * 0.72) / 22 * ck.camZoom;
+              const degPerPx = Math.max(0.12, Math.min(0.45, 57.3 / Math.max(60, heroPx)));
+              const dLon = -dx * degPerPx, dLat = dy * degPerPx;
+              ck.orbitLonDeg = wrap180(ck.orbitLonDeg + dLon);
+              ck.orbitLatDeg = Math.max(-85, Math.min(85, ck.orbitLatDeg + dLat));
+              ck.orbitVelLon = dLon * 0.35;
+              ck.orbitVelLat = dLat * 0.35;
+            } else if (state.skyMode === "cockpit3d") {
               if (state.cockpit.gyroOn && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) {
                 state.cockpit.gyroOn = false;
                 syncCockpitButtons();
@@ -10973,11 +11354,20 @@
               state.cockpit.lookPitchDeg = Math.max(-80, Math.min(80, state.cockpit.lookPitchDeg + dy * 0.35));
             } else if (state.skyMode === "orbit3d") {
               state.orbit.tween = null;
-              const altScale = Math.max(0.14, Math.min(1.0, (state.orbit.dist - 1.0) / 1.8));
-              state.orbit.lonDeg = mod360(state.orbit.lonDeg - dx * 0.42 * altScale);
-              state.orbit.latDeg = Math.max(-84, Math.min(84, state.orbit.latDeg + dy * 0.34 * altScale));
-              state.orbit.velLon = -dx * 0.14 * altScale;
-              state.orbit.velLat = dy * 0.11 * altScale;
+              // the surface point under the finger follows the finger: degrees per pixel from the apparent scale
+              const od = state.orbit.dist;
+              const zT = Math.max(0, Math.min(1, (1.6 - od) / 0.545));
+              const tanH = Math.tan((46 - zT * 7) * Math.PI / 360);
+              const rect = canvas.getBoundingClientRect();
+              const degPerPx = ((od - 1.0) * tanH / Math.max(100, rect.height / 2)) * 180 / Math.PI;
+              const cosLat = Math.max(0.15, Math.cos(state.orbit.latDeg * Math.PI / 180));
+              const dLon = -dx * degPerPx / cosLat;
+              const dLat = dy * degPerPx;
+              state.orbit.lastInteract = performance.now();
+              state.orbit.lonDeg = mod360(state.orbit.lonDeg + dLon);
+              state.orbit.latDeg = Math.max(-89, Math.min(89, state.orbit.latDeg + dLat));
+              state.orbit.velLon = dLon * 0.35;
+              state.orbit.velLat = dLat * 0.35;
             } else {
               const sens = dragSens();
               state.viewAz = mod360(state.viewAz - dx * sens);
@@ -10990,6 +11380,7 @@
           canvas.addEventListener("mousedown", (e) => {
             dragging = true; moved = false; state.slewingTo = null;
             if (state.skyMode === "orbit3d") state.orbit.isDragging = true;
+            if (state.skyMode === "cockpit3d") { state.cockpit.isDragging = true; state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0; }
             lastX = e.clientX; lastY = e.clientY;
           });
           window.addEventListener("mousemove", (e) => {
@@ -11003,6 +11394,7 @@
           window.addEventListener("mouseup", () => {
             dragging = false;
             state.orbit.isDragging = false;
+            state.cockpit.isDragging = false;
           });
 
           canvas.addEventListener("click", (e) => {
@@ -11028,21 +11420,30 @@
             if (best) openDetailSheet(best);
           });
 
+          const orbitDoubleZoom = () => {
+            state.orbit.tween = null;
+            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 0.55);
+            state.orbit.lastInteract = performance.now();
+            syncOrbitControlsUI();
+          };
+          canvas.addEventListener("dblclick", () => { if (state.skyMode === "orbit3d") orbitDoubleZoom(); });
+          let lastTapTs = 0;
+          canvas.addEventListener("touchend", (e) => {
+            if (state.skyMode !== "orbit3d" || e.touches.length > 0 || moved) return;
+            const now = performance.now();
+            if (now - lastTapTs < 450) { lastTapTs = 0; orbitDoubleZoom(); } else lastTapTs = now;
+          });
+
           canvas.addEventListener("wheel", (e) => {
             e.preventDefault();
             if (state.skyMode === "globe3d") {
               state.targetGlobeZoom = Math.max(0.72, Math.min(3.6, state.targetGlobeZoom * (e.deltaY > 0 ? 0.9 : 1.11)));
             } else if (state.skyMode === "cockpit3d") {
-              if (e.deltaY < 0 && state.cockpit.progress >= 0.99) {
-                const r = getCockpitRouteInfo();
-                if (r && r.destObj) openPlanetOrbitMode(r.destObj.id, 2.2);
-                return;
-              }
-              state.cockpit.progress = Math.max(0, Math.min(1, state.cockpit.progress + (e.deltaY > 0 ? -0.04 : 0.04)));
-              syncCockpitButtons();
+              ckZoomBy(e.deltaY > 0 ? 0.87 : 1.15);
             } else if (state.skyMode === "orbit3d") {
               const factor = e.deltaY > 0 ? 1.15 : 0.87;
-              state.orbit.targetDist = Math.max(1.055, Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * factor));
+              state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, factor);
+              state.orbit.lastInteract = performance.now();
               if (state.orbit.tween) state.orbit.tween.dist = state.orbit.targetDist;
               syncOrbitControlsUI();
             } else {
@@ -11055,10 +11456,12 @@
             if (e.touches.length === 1) {
               dragging = true; moved = false;
               if (state.skyMode === "orbit3d") state.orbit.isDragging = true;
+              if (state.skyMode === "cockpit3d") { state.cockpit.isDragging = true; state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0; }
               lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
             } else if (e.touches.length === 2) {
               dragging = false;
               state.orbit.isDragging = false;
+              state.cockpit.isDragging = false;
               pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
             }
           }, { passive: true });
@@ -11078,11 +11481,13 @@
                   state.globeZoom = nextZ;
                   state.targetGlobeZoom = nextZ;
                 } else if (state.skyMode === "orbit3d") {
-                  const nextD = 1.0 + (state.orbit.targetDist - 1.0) * (pinchDist / Math.max(10, nd));
-                  state.orbit.targetDist = Math.max(1.055, Math.min(4.8, nextD));
+                  state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, pinchDist / Math.max(10, nd));
                   state.orbit.dist = state.orbit.targetDist;
+                  state.orbit.lastInteract = performance.now();
                   state.orbit.tween = null;
                   syncOrbitControlsUI();
+                } else if (state.skyMode === "cockpit3d") {
+                  ckZoomBy(nd / Math.max(10, pinchDist));
                 } else if (state.skyMode === "dome2d") {
                   state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));
                 }
@@ -11095,6 +11500,7 @@
             dragging = false;
             pinchDist = 0;
             state.orbit.isDragging = false;
+            state.cockpit.isDragging = false;
           });
         }
 

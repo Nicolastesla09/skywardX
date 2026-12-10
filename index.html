@@ -172,6 +172,19 @@
     #sky-canvas:active { cursor: grabbing; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .sel-chip {
+      appearance: none; -webkit-appearance: none; width: auto; max-width: 100%; min-height: 36px;
+      padding: 0 26px 0 10px; border-radius: 0.5rem; background-color: #101521; color: #F4F0E8;
+      border: 1px solid rgba(244,240,232,0.16); font-size: 12px; line-height: 1.2; cursor: pointer;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none' stroke='%23DFBC72' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M1 1l4 4 4-4'/></svg>");
+      background-repeat: no-repeat; background-position: right 9px center;
+      text-overflow: ellipsis;
+    }
+    .sel-chip.sel-gold { border-color: rgba(223,188,114,0.45); color: #DFBC72; }
+    .sel-chip.sel-jade { border-color: rgba(74,194,154,0.45); }
+    .sel-chip.sel-active { border-color: rgba(223,188,114,0.7); color: #DFBC72; font-weight: 600; }
+    .sel-chip:focus, .sel-chip:focus-visible { outline: none; border-color: #DFBC72; box-shadow: 0 0 0 2px rgba(223,188,114,0.45); }
+    .sel-chip option { background-color: #101521; color: #F4F0E8; }
     .scroll-area {
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
@@ -824,9 +837,11 @@
                 </div>
                 <button id="btn-close-search" type="button" class="px-3 py-2 rounded-xl bg-surface border border-[rgba(244,240,232,0.12)] text-xs font-mono text-ivory">Đóng</button>
               </div>
-              <div id="search-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-              <div id="search-cat-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-              <div id="search-weather-chips" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              <div id="search-filter-row" class="flex flex-wrap items-center gap-1.5">
+                <select id="search-quick-sel" class="sel-chip sel-gold" aria-label="Gợi ý nhanh"></select>
+                <select id="search-cat-sel" class="sel-chip" aria-label="Danh mục"></select>
+                <select id="search-weather-sel" class="sel-chip sel-jade hidden" aria-label="Loại thời tiết"></select>
+              </div>
               <div class="flex items-center justify-between text-[10px] font-mono text-muted">
                 <span id="search-count-label">--</span>
                 <span id="search-scope-note" class="text-gold">--</span>
@@ -1473,13 +1488,10 @@
             <p id="loc-nearby-anchor" class="text-[10px] font-mono text-muted"></p>
             <input id="loc-spot-filter" type="search" autocomplete="off"
               class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.16)] text-[11px] text-ivory placeholder:text-muted outline-none focus:border-gold" />
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <button id="loc-filter-all" data-loc-mode="all" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/20 border border-gold/55 text-gold text-[10px] font-mono font-semibold transition whitespace-nowrap">Tất cả</button>
-              <button id="loc-filter-dark" data-loc-mode="dark" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-muted text-[10px] font-mono transition whitespace-nowrap">🌌 Trời tối (Bortle ≤ 3)</button>
-              <button id="loc-filter-obs" data-loc-mode="obs" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-muted text-[10px] font-mono transition whitespace-nowrap">🔭 Đài thiên văn</button>
-              <button id="loc-filter-ida" data-loc-mode="ida" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-muted text-[10px] font-mono transition whitespace-nowrap">⭐ DarkSky/IDA</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="loc-filter-mode" class="sel-chip" aria-label="Loại địa điểm"></select>
+              <select id="loc-cont-sel" class="sel-chip" aria-label="Khu vực"></select>
             </div>
-            <div id="loc-cont-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
             <div class="flex items-center justify-end gap-1.5">
               <label id="loc-sort-lbl" for="loc-sort" class="text-[10px] font-mono text-muted">Sắp xếp</label>
               <select id="loc-sort" class="px-2 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory">
@@ -1813,6 +1825,8 @@
           locBtnMap: "🗺️ Chọn trên bản đồ",
           locBtnGps: "◎ Định vị GPS",
           locLblNearby: "✨ Điểm ngắm sao toàn cầu",
+          locFilterAria: "Lọc loại địa điểm",
+          locContAria: "Lọc theo khu vực",
           locFilterAll: "Tất cả",
           locFilterDark: "🌌 Trời tối (Bortle ≤ 3)",
           locFilterObs: "🔭 Đài thiên văn",
@@ -2052,6 +2066,8 @@
           locBtnMap: "🗺️ Pick on map",
           locBtnGps: "◎ Use GPS",
           locLblNearby: "✨ Stargazing spots worldwide",
+          locFilterAria: "Filter by location type",
+          locContAria: "Filter by region",
           locFilterAll: "All",
           locFilterDark: "🌌 Dark (Bortle ≤ 3)",
           locFilterObs: "🔭 Observatories",
@@ -2996,18 +3012,18 @@
       ];
 
       const QUICK_PICKS = [
-        { id: "Ori", label: "✦ Thợ Săn (Orion)" },
-        { id: "UMa", label: "✦ Đại Hùng (Gấu Lớn)" },
-        { query: "Mưa kim cương", label: "💎 Mưa kim cương" },
-        { query: "bão bụi sao hỏa", label: "🌪 Bão bụi Sao Hỏa" },
-        { query: "vết đỏ lớn", label: "🔴 Vết Đỏ Lớn" },
-        { query: "cực quang", label: "🌌 Cực quang" },
-        { query: "lục giác", label: "⬡ Lục giác Sao Thổ" },
-        { id: "HD_189733_b", label: "🔷 HD 189733 b (Thủy tinh)" },
-        { id: "Saturn", label: "🪐 Saturn" },
-        { id: "Proxima_b", label: "🌍 Proxima b" },
-        { id: "M31", label: "🌌 Andromeda (M31)" },
-        { id: "SgrA", label: "🕳 Hố đen Sgr A*" },
+        { id: "Ori", label: "✦ Thợ Săn (Orion)", labelEn: "✦ Orion (The Hunter)" },
+        { id: "UMa", label: "✦ Đại Hùng (Gấu Lớn)", labelEn: "✦ Ursa Major (Great Bear)" },
+        { query: "Mưa kim cương", label: "💎 Mưa kim cương", labelEn: "💎 Diamond rain" },
+        { query: "bão bụi sao hỏa", label: "🌪 Bão bụi Sao Hỏa", labelEn: "🌪 Mars dust storm" },
+        { query: "vết đỏ lớn", label: "🔴 Vết Đỏ Lớn", labelEn: "🔴 Great Red Spot" },
+        { query: "cực quang", label: "🌌 Cực quang", labelEn: "🌌 Aurora" },
+        { query: "lục giác", label: "⬡ Lục giác Sao Thổ", labelEn: "⬡ Saturn's hexagon" },
+        { id: "HD_189733_b", label: "🔷 HD 189733 b (Thủy tinh)", labelEn: "🔷 HD 189733 b (Glass rain)" },
+        { id: "Saturn", label: "🪐 Saturn", labelEn: "🪐 Saturn" },
+        { id: "Proxima_b", label: "🌍 Proxima b", labelEn: "🌍 Proxima b" },
+        { id: "M31", label: "🌌 Andromeda (M31)", labelEn: "🌌 Andromeda (M31)" },
+        { id: "SgrA", label: "🕳 Hố đen Sgr A*", labelEn: "🕳 Sgr A* black hole" },
       ];
 
       const SEARCH_CATS = [
@@ -3948,6 +3964,19 @@
       }
 
       const LOC_CONTS = ["all", "AS", "EU", "NA", "SA", "AF", "OC", "AN"];
+      const LOC_MODES = ["all", "dark", "obs", "ida"];
+      const LOC_MODE_KEYS = { all: "locFilterAll", dark: "locFilterDark", obs: "locFilterObs", ida: "locFilterIda" };
+
+      // Fill a native <select> in place (keeps focus/handlers); options = [{value,label}]
+      function fillSel(sel, options, value) {
+        if (!sel) return;
+        const sig = options.map((o) => o.value + "\u0001" + o.label).join("\u0002");
+        if (sel.dataset.sig !== sig) {
+          sel.innerHTML = options.map((o) => `<option value="${escapeHtml(String(o.value))}">${escapeHtml(o.label)}</option>`).join("");
+          sel.dataset.sig = sig;
+        }
+        if (sel.value !== String(value)) sel.value = String(value);
+      }
 
       function getFilteredSpots(curLat, curLon) {
         const u = state.locUi;
@@ -3980,16 +4009,10 @@
         const chipOn = (jade) => (jade ? "bg-jade/20 border-jade/55 text-jade" : "bg-gold/20 border-gold/55 text-gold");
         const chipOff = "bg-surface border-[rgba(244,240,232,0.16)] text-muted hover:text-ivory";
         const chipBase = "shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-mono font-semibold transition whitespace-nowrap";
-        [["all", "loc-filter-all", false], ["dark", "loc-filter-dark", true], ["obs", "loc-filter-obs", false], ["ida", "loc-filter-ida", false]].forEach(([m, id, jade]) => {
-          const el = $(id);
-          if (el) { el.className = `${chipBase} ${u.mode === m ? chipOn(jade) : chipOff}`; el.setAttribute("aria-pressed", u.mode === m ? "true" : "false"); }
-        });
-        const contBox = $("loc-cont-chips");
-        if (contBox) {
-          const prev = contBox.scrollLeft;
-          contBox.innerHTML = LOC_CONTS.map((c) => `<button type="button" data-loc-cont="${c}" class="${chipBase} ${u.cont === c ? chipOn(false) : chipOff}">${escapeHtml(t("locCont" + (c === "all" ? "All" : c)))}</button>`).join("");
-          contBox.scrollLeft = prev;
-        }
+        fillSel($("loc-filter-mode"), LOC_MODES.map((m) => ({ value: m, label: t(LOC_MODE_KEYS[m]) })), u.mode);
+        fillSel($("loc-cont-sel"), LOC_CONTS.map((c) => ({ value: c, label: t("locCont" + (c === "all" ? "All" : c)) })), u.cont);
+        const mSel = $("loc-filter-mode"); if (mSel) mSel.classList.toggle("sel-active", u.mode !== "all");
+        const cSel = $("loc-cont-sel"); if (cSel) cSel.classList.toggle("sel-active", u.cont !== "all");
         const sortEl = $("loc-sort");
         if (sortEl && sortEl.value !== u.sort) sortEl.value = u.sort;
 
@@ -5580,82 +5603,69 @@
       }
 
       function renderSearchChips() {
-        const qBox = $("search-quick-chips");
-        if (qBox) {
-          qBox.innerHTML = QUICK_PICKS.map((q) => `
-            <button type="button" data-quick-id="${q.id || ""}" data-quick-query="${escapeHtml(q.query || "")}"
-              class="shrink-0 px-2.5 py-1 rounded-full bg-gold/12 border border-gold/40 text-[11px] font-medium text-gold hover:bg-gold/25 transition">
-              ${q.label}
-            </button>
-          `).join("");
-          qBox.querySelectorAll("button").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const qq = btn.dataset.quickQuery;
-              if (qq) {
-                state.searchQuery = qq;
-                state.searchSimilarTargetId = "";
-                const inp = $("search-input");
-                if (inp) inp.value = qq;
-                const clr = $("btn-clear-search");
-                if (clr) clr.classList.remove("hidden");
-                renderSearchResults();
-                return;
-              }
-              const found = getMasterCatalog().find((x) => x.id === btn.dataset.quickId);
-              if (found) lockOntoObject(found);
-            });
-          });
+        const isEn = state.lang === "en";
+        const qSel = $("search-quick-sel");
+        if (qSel) {
+          qSel.setAttribute("aria-label", isEn ? "Quick picks" : "Gợi ý nhanh");
+          const opts = [{ value: "", label: isEn ? "⚡ Quick picks…" : "⚡ Gợi ý nhanh…" }]
+            .concat(QUICK_PICKS.map((q, i) => ({ value: String(i), label: isEn && q.labelEn ? q.labelEn : q.label })));
+          fillSel(qSel, opts, "");
         }
-
-        const cBox = $("search-cat-chips");
-        if (cBox) {
-          cBox.innerHTML = SEARCH_CATS.map((c) => {
-            const active = state.searchCat === c.id;
-            return `
-              <button type="button" data-cat-id="${c.id}"
-                class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono transition ${active ? "bg-ivory text-obsidian font-bold" : "bg-surface text-muted border border-[rgba(242,239,233,0.12)]"}">
-                ${state.lang === "en" ? c.en : c.vi}
-              </button>
-            `;
-          }).join("");
-          cBox.querySelectorAll("button").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              state.searchCat = btn.dataset.catId;
-              state.searchSimilarTargetId = "";
-              if (state.searchCat !== "weather") state.searchWeatherTag = "";
-              renderSearchChips();
-              renderSearchResults();
-            });
-          });
+        const cSel = $("search-cat-sel");
+        if (cSel) {
+          cSel.setAttribute("aria-label", isEn ? "Category" : "Danh mục");
+          fillSel(cSel, SEARCH_CATS.map((c) => ({ value: c.id, label: isEn ? c.en : c.vi })), state.searchCat);
+          cSel.classList.toggle("sel-active", state.searchCat !== "all");
         }
-
-        const wBox = $("search-weather-chips");
-        if (wBox && window.SkyPlanetWeather) {
-          const showWeatherChips = state.searchCat === "weather" || state.searchCat === "planet" || state.searchCat === "exoplanet" || !!state.searchWeatherTag;
-          wBox.classList.toggle("hidden", !showWeatherChips);
-          if (showWeatherChips) {
-            const isEn = state.lang === "en";
-            wBox.innerHTML = window.SkyPlanetWeather.WEATHER_PRESETS.map((wp) => {
-              const active = state.searchWeatherTag === wp.id;
-              return `
-                <button type="button" data-wtag-id="${wp.id}"
-                  class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono transition ${active ? "bg-jade text-obsidian font-bold" : "bg-surface/90 text-ivory/90 border border-[rgba(74,194,154,0.32)] hover:border-gold"}">
-                  ${wp.icon} ${isEn ? wp.en : wp.vi}
-                </button>
-              `;
-            }).join("");
-            wBox.querySelectorAll("button").forEach((btn) => {
-              btn.addEventListener("click", () => {
-                const tid = btn.dataset.wtagId;
-                state.searchWeatherTag = state.searchWeatherTag === tid ? "" : tid;
-                if (state.searchWeatherTag) state.searchCat = "weather";
-                state.searchSimilarTargetId = "";
-                renderSearchChips();
-                renderSearchResults();
-              });
-            });
+        const wSel = $("search-weather-sel");
+        if (wSel && window.SkyPlanetWeather) {
+          const showWeather = state.searchCat === "weather" || state.searchCat === "planet" || state.searchCat === "exoplanet" || !!state.searchWeatherTag;
+          wSel.classList.toggle("hidden", !showWeather);
+          wSel.setAttribute("aria-label", isEn ? "Weather type" : "Loại thời tiết");
+          if (showWeather) {
+            const opts = [{ value: "", label: isEn ? "All weather" : "Tất cả thời tiết" }]
+              .concat(window.SkyPlanetWeather.WEATHER_PRESETS.map((wp) => ({ value: wp.id, label: `${wp.icon} ${isEn ? wp.en : wp.vi}` })));
+            fillSel(wSel, opts, state.searchWeatherTag || "");
+            wSel.classList.toggle("sel-active", !!state.searchWeatherTag);
           }
         }
+      }
+
+      function bindSearchSelects() {
+        const qSel = $("search-quick-sel");
+        if (qSel) qSel.addEventListener("change", () => {
+          const q = QUICK_PICKS[+qSel.value];
+          qSel.value = "";
+          if (!q) return;
+          if (q.query) {
+            state.searchQuery = q.query;
+            state.searchSimilarTargetId = "";
+            const inp = $("search-input");
+            if (inp) inp.value = q.query;
+            const clr = $("btn-clear-search");
+            if (clr) clr.classList.remove("hidden");
+            renderSearchResults();
+            return;
+          }
+          const found = getMasterCatalog().find((x) => x.id === q.id);
+          if (found) lockOntoObject(found);
+        });
+        const cSel = $("search-cat-sel");
+        if (cSel) cSel.addEventListener("change", () => {
+          state.searchCat = cSel.value;
+          state.searchSimilarTargetId = "";
+          if (state.searchCat !== "weather") state.searchWeatherTag = "";
+          renderSearchChips();
+          renderSearchResults();
+        });
+        const wSel = $("search-weather-sel");
+        if (wSel) wSel.addEventListener("change", () => {
+          state.searchWeatherTag = wSel.value;
+          if (state.searchWeatherTag) state.searchCat = "weather";
+          state.searchSimilarTargetId = "";
+          renderSearchChips();
+          renderSearchResults();
+        });
       }
 
       function renderSearchResults() {
@@ -10331,10 +10341,8 @@
         setTxt("loc-lbl-nearby", t("locLblNearby"));
         setTxt("loc-btn-gps", t("locBtnGps"));
         setTxt("loc-btn-map", t("locBtnMap"));
-        setTxt("loc-filter-all", t("locFilterAll"));
-        setTxt("loc-filter-dark", t("locFilterDark"));
-        setTxt("loc-filter-obs", t("locFilterObs"));
-        setTxt("loc-filter-ida", t("locFilterIda"));
+        { const e = $("loc-filter-mode"); if (e) e.setAttribute("aria-label", t("locFilterAria")); }
+        { const e = $("loc-cont-sel"); if (e) e.setAttribute("aria-label", t("locContAria")); }
         setTxt("loc-sort-lbl", t("locSortLbl"));
         const sortSel = $("loc-sort");
         if (sortSel && sortSel.options.length >= 3) {
@@ -11045,6 +11053,7 @@
           const inp = $("search-input");
           if (inp) setTimeout(() => inp.focus(), 40);
         };
+        bindSearchSelects();
         on("btn-open-search", "click", openSearch);
         on("btn-fs-search", "click", openSearch);
         on("btn-close-search", "click", () => { const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
@@ -11436,16 +11445,8 @@
         });
         // Spot-list filters (delegated; the list is re-rendered often)
         const resetLocLimit = () => { state.locUi.limit = 20; };
-        [["loc-filter-all", "all"], ["loc-filter-dark", "dark"], ["loc-filter-obs", "obs"], ["loc-filter-ida", "ida"]].forEach(([id, mode]) => {
-          on(id, "click", () => { state.locUi.mode = mode; resetLocLimit(); renderLocationSheetUI(); });
-        });
-        on("loc-cont-chips", "click", (e) => {
-          const b = e.target.closest("[data-loc-cont]");
-          if (!b) return;
-          state.locUi.cont = b.dataset.locCont;
-          resetLocLimit();
-          renderLocationSheetUI();
-        });
+        on("loc-filter-mode", "change", (e) => { state.locUi.mode = e.target.value; resetLocLimit(); renderLocationSheetUI(); });
+        on("loc-cont-sel", "change", (e) => { state.locUi.cont = e.target.value; resetLocLimit(); renderLocationSheetUI(); });
         on("loc-sort", "change", (e) => { state.locUi.sort = e.target.value; resetLocLimit(); renderLocationSheetUI(); });
         let spotFilterTimer = 0;
         on("loc-spot-filter", "input", (e) => {

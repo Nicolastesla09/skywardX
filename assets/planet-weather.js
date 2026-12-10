@@ -70,6 +70,36 @@
   const PRESET_MAP = Object.fromEntries(WEATHER_PRESETS.map((p) => [p.id, p]));
 
   const PLANET_WEATHER_DB = {
+    Uranus: {
+      icon: "🧊",
+      simType: "ice_blizzard",
+      titleVi: "Hành Tinh Nghiêng Ngang & Mũ Mây Cực",
+      titleEn: "Sideways Ice Giant & Polar Haze Cap",
+      windVi: "Gió tới ~900 km/h",
+      windEn: "Winds up to ~900 km/h",
+      precipVi: "Mây băng mêtan, sương mù mêtan quanh cực",
+      precipEn: "Methane-ice clouds and polar methane haze",
+      tempShort: "~-195°C (tầng mây)",
+      tags: ["ice_blizzard", "super_storm"],
+      summaryVi: "Trục nghiêng 97,8° khiến mỗi cực lần lượt hướng thẳng về Mặt Trời hàng chục năm; mũ mây sáng xuất hiện ở cực được chiếu sáng.",
+      summaryEn: "A 97.8° axial tilt points each pole at the Sun for decades in turn; a bright haze cap forms over the sunlit pole.",
+      keywords: "sao thien vuong uranus bang lanh nghieng ngang mu may",
+    },
+    Neptune: {
+      icon: "🌑",
+      simType: "super_storm",
+      titleVi: "Gió Nhanh Nhất & Vết Tối Lớn",
+      titleEn: "Fastest Winds & Great Dark Spot",
+      windVi: "Gió tới ~2.100 km/h",
+      windEn: "Winds up to ~2,100 km/h",
+      precipVi: "Mây băng mêtan sáng trên nền xanh thẫm",
+      precipEn: "Bright methane-ice clouds on deep blue",
+      tempShort: "~-200°C (tầng mây)",
+      tags: ["super_storm", "ice_blizzard"],
+      summaryVi: "Voyager 2 chụp Vết Tối Lớn năm 1989; Sao Hải Vương có những cơn gió nhanh nhất Hệ Mặt Trời.",
+      summaryEn: "Voyager 2 imaged the Great Dark Spot in 1989; Neptune has the fastest winds in the Solar System.",
+      keywords: "sao hai vuong neptune vet toi lon gio manh methane",
+    },
     Saturn: {
       icon: "💎",
       simType: "diamond_rain",
@@ -413,7 +443,7 @@
       const p = PRESET_MAP[tid];
       return p ? `${p.vi} ${p.en} ${p.terms.join(" ")}` : tid;
     }).join(" ");
-    return `${w.titleVi} ${w.titleEn} ${w.precipVi} ${w.precipEn} ${w.keywords} ${presetTerms} thoi tiet weather`;
+    return `${w.titleVi} ${w.titleEn} ${w.precipVi} ${w.precipEn} ${w.keywords} ${presetTerms} ${getBodyFxKeywords(bodyId)} thoi tiet weather`;
   }
 
   function getSimilarPlanets(bodyId, limit) {
@@ -481,925 +511,388 @@
   }
 
   /* =================================================================
-     INSIDE-PLANET BIOMES & 360° ATMOSPHERIC / SURFACE SCENES (22 WORLDS)
+     ORBITAL WEATHER FX CATALOGUE (rendered on the 3D globe seen from orbit)
+     The renderer (sky-webgl.js) receives the FX id as a string; every id here
+     has a matching entry in ORBIT_FX_TABLE inside the engine.
      ================================================================= */
-  const PLANET_BIOMES = {
-    Saturn: {
-      surfaceType: "gas_clouds",
-      atmosphereThickness: 1.0,
-      maxAltKm: 140,
-      sky: ["#0B1024", "#322A1E", "#9C7B48"],
-      ground: ["#6E5532", "#4B3A22", "#2D2113", "#120D08"],
-      starColor: "#FFF2CE", starRadius: 9, starAz: 38, starAlt: 32, starGlow: "rgba(255, 224, 150, 0.45)",
-      hasRings: true,
-      hasAurora: true,
-      envVi: "Trong tầng mây amoniac vàng & vành đai rực rỡ trên cao",
-      envEn: "Inside golden ammonia cloud canyons beneath sweeping rings",
+  const FX_TIER_PRIO = { P0: 7, P1: 5 };
+
+  const ORBITAL_FX = [
+    // ---------------------------------------------------------------- Earth
+    {
+      id: "earth_hurricane", body: "Earth", preset: "super_storm", icon: "🌀", tier: "P0", prio: 10,
+      vi: "Siêu bão nhiệt đới (bão xoáy)", en: "Hurricanes & Typhoons",
+      terms: ["bao nhiet doi", "sieu bao", "bao xoay", "mat bao", "cuong phong", "xoay thuan", "hurricane", "typhoon", "cyclone", "tropical storm"],
+      captionVi: "Bão xoáy quay ngược chiều kim đồng hồ ở Bắc bán cầu, cùng chiều ở Nam bán cầu. Đường kính thường 300–1.000 km (kỷ lục ~2.200 km, bão Tip 1979); mắt bão 20–60 km.",
+      captionEn: "Spins counter-clockwise in the north, clockwise in the south. Typically 300–1,000 km across (record ~2,200 km, Typhoon Tip 1979); eye 20–60 km.",
+      view: { lat: 20, lonMode: "day", ll: [20, -78], dist: 1.7 },
     },
-    Jupiter: {
-      surfaceType: "gas_clouds",
-      atmosphereThickness: 1.0,
-      maxAltKm: 150,
-      sky: ["#101829", "#4B3429", "#AE6741"],
-      ground: ["#7D442B", "#522A1C", "#2E170E", "#120906"],
-      starColor: "#FFF0D0", starRadius: 11, starAz: 25, starAlt: 28, starGlow: "rgba(255, 210, 145, 0.42)",
-      hasAurora: true,
-      envVi: "Giữa cơn bão Vết Đỏ & tầng mây xoáy đa tầng",
-      envEn: "Deep inside Great Red Spot vortex cloud walls",
+    {
+      id: "earth_lightning", body: "Earth", preset: "super_storm", icon: "⚡", tier: "P0", prio: 9,
+      vi: "Sấm sét đêm (dông nhiệt đới)", en: "Night-side Lightning",
+      terms: ["set", "sam set", "tia set", "dong", "giong", "lightning", "thunderstorm"],
+      captionVi: "Khoảng 44 tia sét mỗi giây trên toàn cầu. Vệ tinh thấy rõ nhất ở mặt đêm, trên lục địa nhiệt đới như lưu vực Congo và hồ Maracaibo.",
+      captionEn: "About 44 flashes per second worldwide. From orbit they show best on the night side over tropical land such as the Congo Basin and Lake Maracaibo.",
+      view: { lat: 5, lonMode: "night", ll: [3, 22], dist: 2.0 },
     },
-    Mars: {
-      surfaceType: "rocky_canyon",
-      atmosphereThickness: 0.44,
-      maxAltKm: 36,
-      sky: ["#191624", "#6B412C", "#C56B41"],
-      ground: ["#8B4628", "#652F1A", "#461E11", "#200C07"],
-      starColor: "#FFE8CF", starRadius: 14, starAz: 45, starAlt: 24, starGlow: "rgba(255, 185, 130, 0.55)",
-      envVi: "Hẻm núi đá đỏ oxit sắt & gió bụi mù mịt",
-      envEn: "Inside crimson iron-oxide canyons & rust dust gales",
+    {
+      id: "earth_aurora", body: "Earth", preset: "aurora_flare", icon: "🌌", tier: "P0", prio: 10,
+      vi: "Cực quang hai cực", en: "Polar Aurora (Northern & Southern Lights)",
+      terms: ["cuc quang", "bac cuc quang", "nam cuc quang", "bao tu", "aurora", "northern lights", "southern lights", "aurora borealis", "aurora australis"],
+      captionVi: "Vòng cực quang nằm quanh vĩ độ từ ~65–75°. Màu xanh lục 557,7 nm do oxy ở độ cao ~100–250 km; viền đỏ 630 nm ở cao hơn.",
+      captionEn: "Auroral ovals sit near ~65–75° magnetic latitude. Green 557.7 nm light comes from oxygen at ~100–250 km; red 630 nm glows higher up.",
+      view: { lat: 62, lonMode: "night", ll: [66, -90], dist: 2.3 },
     },
-    Venus: {
-      surfaceType: "rocky_canyon",
-      atmosphereThickness: 1.0,
-      maxAltKm: 68,
-      sky: ["#2D260F", "#7E6723", "#C59E3A"],
-      ground: ["#6C4A1E", "#4A3013", "#2F1C0A", "#190E05"],
-      starColor: "#FFEBB0", starRadius: 24, starAz: 18, starAlt: 36, starGlow: "rgba(255, 226, 120, 0.42)",
-      hasVirgaEvap: true,
-      envVi: "Bầu trời axit H₂SO₄ đặc quánh & mặt đất bazan +464°C",
-      envEn: "Inside dense yellow H₂SO₄ acid clouds over +464°C basalt plains",
+    {
+      id: "earth_itcz", body: "Earth", preset: "water_rain", icon: "🌧", tier: "P1",
+      vi: "Dải mây mưa nhiệt đới (ITCZ)", en: "Tropical Rain Belt (ITCZ)",
+      terms: ["mua", "mua nhiet doi", "may mua", "dai hoi tu", "gio mua", "itcz", "rain belt", "monsoon"],
+      captionVi: "Dải hội tụ nhiệt đới (ITCZ): vành đai mây giông gần xích đạo, nơi gió mậu dịch hai bán cầu gặp nhau; dịch lên xuống theo mùa.",
+      captionEn: "The Intertropical Convergence Zone: a belt of thunderstorms near the equator where the trade winds meet; it shifts north and south with the seasons.",
+      view: { lat: 0, lonMode: "day", ll: [3, -30], dist: 2.4 },
     },
-    Earth: {
-      surfaceType: "ocean_coast",
-      atmosphereThickness: 0.78,
-      maxAltKm: 42,
-      sky: ["#0B1E42", "#1B487B", "#5289B8"],
-      ground: ["#1B3B5E", "#122943", "#0D2036", "#06111F"],
-      starColor: "#FFF8E4", starRadius: 20, starAz: 40, starAlt: 26, starGlow: "rgba(255, 240, 195, 0.65)",
-      hasAurora: true,
-      envVi: "Bầu khí quyển giàu O₂, mưa đại dương & cực quang",
-      envEn: "Inside nitrogen-oxygen sky above rolling oceans & polar aurora",
+    {
+      id: "earth_winter_storm", body: "Earth", preset: "ice_blizzard", icon: "❄️", tier: "P1",
+      vi: "Bão tuyết ngoại nhiệt đới", en: "Winter Storm (Extratropical Cyclone)",
+      terms: ["bao tuyet", "tuyet", "xoay thuan ngoai nhiet doi", "blizzard", "winter storm", "snowstorm", "noreaster"],
+      captionVi: "Xoáy thuận ngoại nhiệt đới có dải mây hình dấu phẩy rộng hàng nghìn km, mang mưa tuyết và gió mạnh tới vùng vĩ độ trung bình.",
+      captionEn: "Mid-latitude cyclones form comma-shaped cloud shields thousands of km long, bringing snow and gales to the mid-latitudes.",
+      view: { lat: 45, lonMode: "day", ll: [45, -40], dist: 2.1 },
     },
-    Moon: {
-      surfaceType: "rocky_canyon",
-      atmosphereThickness: 0.04,
-      maxAltKm: 18,
-      sky: ["#020307", "#05070E", "#141926"],
-      ground: ["#565B68", "#3F434F", "#2D313B", "#161920"],
-      starColor: "#FFFDF5", starRadius: 20, starAz: 58, starAlt: 30, starGlow: "rgba(255, 248, 224, 0.80)",
-      hasEarthInSky: true,
-      envVi: "Bề mặt hố va chạm tro xám tĩnh lặng dưới bầu trời đầy sao",
-      envEn: "On the airless gray regolith crater floor under starry black sky",
+    // ---------------------------------------------------------------- Mars
+    {
+      id: "mars_global_dust", body: "Mars", preset: "dust_storm", icon: "🌪", tier: "P0", prio: 10,
+      vi: "Bão bụi toàn cầu (như năm 2018)", en: "Global Dust Storm (2018-style)",
+      terms: ["bao bui", "bao cat", "bui", "bao bui toan cau", "dust storm", "global dust storm", "2018", "opportunity"],
+      captionVi: "Năm 2018, một cơn bão bụi bắt đầu từ cuối tháng 5 đã bao phủ toàn bộ Sao Hỏa trong nhiều tháng và chấm dứt sứ mệnh của tàu Opportunity.",
+      captionEn: "In 2018 a dust storm that began in late May wrapped all of Mars for months and ended NASA's Opportunity rover mission.",
+      view: { lat: 10, lonMode: "day", dist: 2.4 },
     },
-    Mercury: {
-      surfaceType: "rocky_canyon",
-      atmosphereThickness: 0.08,
-      maxAltKm: 20,
-      sky: ["#04050B", "#120F1C", "#2A2029"],
-      ground: ["#60544F", "#473D39", "#2E2724", "#171210"],
-      starColor: "#FFF6D8", starRadius: 36, starAz: 30, starAlt: 34, starGlow: "rgba(255, 210, 120, 0.85)",
-      hasAurora: true,
-      envVi: "Vách đá cháy nắng đối diện Mặt Trời khổng lồ & gió plasma",
-      envEn: "Scorched crater cliffs facing the huge Sun & plasma gusts",
+    {
+      id: "mars_regional_dust", body: "Mars", preset: "dust_storm", icon: "🌫", tier: "P1", prio: 6,
+      vi: "Bão bụi khu vực (Hellas)", en: "Regional Dust Storm",
+      terms: ["bao bui khu vuc", "regional dust", "hellas", "loc bui"],
+      captionVi: "Bão bụi khu vực xảy ra hằng năm, thường vào mùa xuân–hè phương Nam khi Sao Hỏa gần Mặt Trời nhất; lòng chảo Hellas là nơi khởi phát quen thuộc.",
+      captionEn: "Regional dust storms occur every Mars year, mostly in southern spring and summer near perihelion; the Hellas basin is a common source.",
+      view: { lat: -35, lonMode: "day", ll: [-38, 70], dist: 2.2 },
     },
-    Sun: {
-      surfaceType: "solar_corona",
-      atmosphereThickness: 0.92,
-      maxAltKm: 500,
-      sky: ["#2D0802", "#8A2407", "#F26E1B"],
-      ground: ["#FF8924", "#E6520B", "#B82A04", "#5E0E01"],
-      starColor: "#FFF4C8", starRadius: 48, starAz: 0, starAlt: 18, starGlow: "rgba(255, 195, 75, 0.82)",
-      hasAurora: true,
-      envVi: "Trong vành nhật hoa cuồn cuộn thác mưa plasma hàng triệu độ",
-      envEn: "Inside blazing magnetic coronal loops & cascading plasma rain",
+    {
+      id: "mars_polar_caps", body: "Mars", preset: "ice_blizzard", icon: "🧊", tier: "P0",
+      vi: "Chỏm băng cực & băng khô CO₂", en: "Polar Ice Caps & CO₂ Frost",
+      terms: ["chom bang", "bang cuc", "bang kho", "tuyet co2", "co2", "polar cap", "ice cap", "dry ice"],
+      captionVi: "Chỏm băng cực Bắc rộng ~1.000 km, chủ yếu là băng nước. Mỗi mùa đông, khoảng 25–30% CO₂ trong khí quyển đóng băng thành lớp băng khô phủ thêm lên hai cực.",
+      captionEn: "The north cap, ~1,000 km wide, is mostly water ice. Each winter about 25–30% of the atmosphere's CO₂ freezes onto the poles as dry-ice frost.",
+      view: { lat: 65, lonMode: "day", dist: 2.2 },
     },
-    HD_189733_b: {
-      surfaceType: "gas_clouds",
-      atmosphereThickness: 1.0,
-      maxAltKm: 110,
-      sky: ["#041236", "#0C3B88", "#2B7DE3"],
-      ground: ["#1356B0", "#0C397A", "#061D47", "#030D24"],
-      starColor: "#FFE2AD", starRadius: 28, starAz: -24, starAlt: 22, starGlow: "rgba(130, 200, 255, 0.55)",
-      envVi: "Giữa tầng mây xanh coban siêu bão 8.700 km/h mưa thủy tinh ngang",
-      envEn: "Inside cobalt silicate clouds lashed by 8,700 km/h glass rain",
+    {
+      id: "mars_arsia_cloud", body: "Mars", preset: null, icon: "☁️", tier: "P1",
+      vi: "Mây dài Arsia Mons", en: "Arsia Mons Elongated Cloud",
+      terms: ["may", "may bang", "arsia mons", "nui lua", "elongated cloud", "water ice cloud"],
+      captionVi: "Đám mây băng nước dài tới ~1.800 km hình thành mỗi sáng bên sườn núi lửa Arsia Mons vào khoảng hạ chí phương Nam (Mars Express quan sát năm 2018 và 2020).",
+      captionEn: "A water-ice cloud up to ~1,800 km long forms each morning beside Arsia Mons around southern solstice (seen by Mars Express in 2018 and 2020).",
+      view: { lat: -8, lonMode: "day", ll: [-8, -135], dist: 2.2 },
     },
-    WASP_76_b: {
-      surfaceType: "lava_ocean",
-      atmosphereThickness: 0.96,
-      maxAltKm: 95,
-      sky: ["#120408", "#4D1214", "#B83619"],
-      ground: ["#4A140C", "#2A0A06", "#C93D0E", "#4A0B03"],
-      starColor: "#FFF0C2", starRadius: 42, starAz: 14, starAlt: 20, starGlow: "rgba(255, 118, 46, 0.80)",
-      envVi: "Ranh giới ngày-đêm trên biển dung nham ngập mưa sắt nóng chảy",
-      envEn: "At the fiery terminator above molten magma & liquid iron rain",
+    // ---------------------------------------------------------------- Venus
+    {
+      id: "venus_superrotation", body: "Venus", preset: "super_storm", icon: "💨", tier: "P0",
+      vi: "Siêu xoay khí quyển 360 km/h", en: "Super-rotating Cloud Deck",
+      terms: ["sieu xoay", "gio", "gio 360", "may xoay", "super rotation", "superrotation", "wind"],
+      captionVi: "Tầng mây ở độ cao ~65–70 km chạy vòng quanh Sao Kim chỉ trong ~4 ngày (gió ~360 km/h), trong khi bản thân hành tinh tự quay một vòng mất 243 ngày.",
+      captionEn: "The cloud tops at ~65–70 km circle Venus in about 4 days (~360 km/h winds), while the planet itself takes 243 days to turn once.",
+      view: { lat: 5, lonMode: "day", dist: 2.2 },
     },
-    "55_Cancri_e": {
-      surfaceType: "lava_ocean",
-      atmosphereThickness: 0.88,
-      maxAltKm: 75,
-      sky: ["#160706", "#5E190C", "#D6561D"],
-      ground: ["#36140D", "#1E0B07", "#E65214", "#571204"],
-      starColor: "#FFE49E", starRadius: 38, starAz: -18, starAlt: 25, starGlow: "rgba(255, 148, 52, 0.82)",
-      envVi: "Bên trên đại dương dung nham rực lửa & lớp vỏ giàu kim cương",
-      envEn: "Inside scorching silicate skies over churning magma seas",
+    {
+      id: "venus_acid_clouds", body: "Venus", preset: "acid_rain", icon: "🧪", tier: "P0", prio: 10,
+      vi: "Mây axit sunfuric (ảnh UV, chữ Y)", en: "Sulfuric Acid Clouds (UV Y-feature)",
+      terms: ["mua axit", "axit", "sulfuric", "h2so4", "acid", "acid clouds", "uv", "chu y", "y feature"],
+      captionVi: "Mây axit sunfuric dày từ ~45 đến 70 km. Trong ảnh tia cực tím, một 'chất hấp thụ UV' chưa rõ bản chất vẽ nên hình chữ Y khổng lồ (ảnh màu giả).",
+      captionEn: "Sulfuric-acid clouds span ~45–70 km altitude. In ultraviolet, an unidentified 'UV absorber' paints a giant Y shape (false color).",
+      view: { lat: 0, lonMode: "day", dist: 2.2 },
     },
-    Gliese_436_b: {
-      surfaceType: "ice_glacier",
-      atmosphereThickness: 0.92,
-      maxAltKm: 85,
-      sky: ["#0B1A33", "#1F446E", "#658BA8"],
-      ground: ["#486F91", "#2A4763", "#1B334B", "#0D1A29"],
-      starColor: "#FF844B", starRadius: 34, starAz: 28, starAlt: 22, starGlow: "rgba(255, 120, 68, 0.58)",
-      hasHotIceGlow: true,
-      envVi: "Giữa bão hydro trên mặt băng nén siêu nóng +439°C phát sáng",
-      envEn: "Inside howling H₂ gales atop glowing +439°C pressurized Ice-VII",
+    {
+      id: "venus_polar_vortex", body: "Venus", preset: "super_storm", icon: "🌀", tier: "P1",
+      vi: "Xoáy cực đôi", en: "Polar Vortex",
+      terms: ["xoay cuc", "xoay doi", "polar vortex", "dipole"],
+      captionVi: "Venus Express (2006) phát hiện xoáy cực có hai tâm ở cực Nam; hình dạng của nó biến đổi liên tục chỉ trong vài ngày (hiển thị ánh sáng hồng ngoại, màu giả).",
+      captionEn: "Venus Express (2006) found a double-eyed vortex over the south pole whose shape changes within days (shown in infrared, false color).",
+      view: { lat: -70, lonMode: "day", dist: 2.1 },
     },
-    Proxima_b: {
-      surfaceType: "ocean_coast",
-      atmosphereThickness: 0.68,
-      maxAltKm: 44,
-      sky: ["#0D0D20", "#2F1936", "#8B3942"],
-      ground: ["#232234", "#171724", "#15253A", "#081220"],
-      starColor: "#FF5E42", starRadius: 32, starAz: 0, starAlt: 15, starGlow: "rgba(255, 88, 66, 0.68)",
-      hasAurora: true,
-      envVi: "Vành đai hoàng hôn vĩnh cửu ngập cực quang dưới ánh lùn đỏ Proxima",
-      envEn: "Inside the twilight sea belt ablaze with Proxima aurora curtains",
+    // -------------------------------------------------------------- Jupiter
+    {
+      id: "jupiter_grs", body: "Jupiter", preset: "super_storm", icon: "🔴", tier: "P0", prio: 10,
+      vi: "Vết Đỏ Lớn", en: "Great Red Spot",
+      terms: ["vet do", "vet do lon", "bao vet do", "xoay nghich", "great red spot", "grs", "red spot"],
+      captionVi: "Xoáy nghịch lớn nhất Hệ Mặt Trời, rộng khoảng 1,3 lần đường kính Trái Đất và đang co dần; được quan sát liên tục từ năm 1831, gió ở rìa vượt 400 km/h.",
+      captionEn: "The Solar System's largest anticyclone, about 1.3 Earth-diameters wide and slowly shrinking; observed continuously since 1831, with edge winds over 400 km/h.",
+      view: { lat: -20, lonMode: "feature", uv: [0.3518, 0.6113], dist: 2.9 },
     },
-    Ross_128_b: {
-      surfaceType: "ocean_coast",
-      atmosphereThickness: 0.72,
-      maxAltKm: 40,
-      sky: ["#161428", "#4A2A3B", "#A85950"],
-      ground: ["#272738", "#1B2133", "#142D46", "#081626"],
-      starColor: "#FF7852", starRadius: 27, starAz: 34, starAlt: 22, starGlow: "rgba(255, 130, 88, 0.58)",
-      envVi: "Bờ biển ôn hòa dưới bầu trời hồng cam dịu êm & mưa nước ngọt",
-      envEn: "Calm ocean shore beneath warm crimson-amber clouds & gentle rain",
+    {
+      id: "jupiter_lightning", body: "Jupiter", preset: "super_storm", icon: "⚡", tier: "P0",
+      vi: "Sét trên Sao Mộc", en: "Jovian Lightning",
+      terms: ["set", "sam set", "lightning", "set nong", "shallow lightning", "juno"],
+      captionVi: "Tàu Juno ghi nhận sét chủ yếu ở vĩ độ cao, kể cả 'sét nông' trong mây amoniac–nước – điều không xảy ra trên Trái Đất.",
+      captionEn: "NASA's Juno found Jovian lightning mostly at high latitudes, including 'shallow lightning' in ammonia-water clouds.",
+      view: { lat: 45, lonMode: "night", dist: 2.2 },
     },
-    TRAPPIST_1e: {
-      surfaceType: "ocean_coast",
-      atmosphereThickness: 0.76,
-      maxAltKm: 42,
-      sky: ["#171024", "#4A2036", "#A64B4A"],
-      ground: ["#242638", "#182135", "#13304D", "#071526"],
-      starColor: "#FF5238", starRadius: 36, starAz: 8, starAlt: 24, starGlow: "rgba(255, 92, 62, 0.65)",
-      hasSiblingMoons: true,
-      hasAurora: true,
-      envVi: "Đại dương ấm áp & dải mây đối lưu cùng các hành tinh chị em trên cao",
-      envEn: "Substellar ocean coast with sibling worlds visible in crimson sky",
+    {
+      id: "jupiter_polar_cyclones", body: "Jupiter", preset: "super_storm", icon: "🌀", tier: "P1",
+      vi: "Cụm xoáy cực (Juno)", en: "Polar Cyclone Clusters",
+      terms: ["xoay cuc", "bat giac", "polar cyclones", "cyclone cluster", "octagon", "juno"],
+      captionVi: "Juno phát hiện 8 xoáy thuận xếp quanh một xoáy trung tâm ở cực Bắc, và 5 xoáy quanh tâm ở cực Nam (thành 6 từ 2019).",
+      captionEn: "Juno found 8 cyclones circling a central one at the north pole, and 5 around the south pole (6 since 2019).",
+      view: { lat: 75, lonMode: "day", dist: 2.0 },
     },
-    Kepler_442b: {
-      surfaceType: "ocean_coast",
-      atmosphereThickness: 0.85,
-      maxAltKm: 46,
-      sky: ["#17182B", "#4B413C", "#BD8652"],
-      ground: ["#383430", "#222936", "#16354C", "#0A1B2A"],
-      starColor: "#FFB468", starRadius: 23, starAz: -32, starAlt: 28, starGlow: "rgba(255, 180, 102, 0.56)",
-      envVi: "Bầu khí quyển dày màu hổ phách & cơn mưa dịu nuôi đại dương rộng",
-      envEn: "Thick amber sky pouring gentle rain across broad deep oceans",
+    {
+      id: "jupiter_aurora", body: "Jupiter", preset: "aurora_flare", icon: "🌌", tier: "P1",
+      vi: "Cực quang Sao Mộc (UV)", en: "Jovian Aurora (UV)",
+      terms: ["cuc quang", "aurora", "uv", "io"],
+      captionVi: "Cực quang mạnh nhất Hệ Mặt Trời, phát sáng chủ yếu trong tia UV và tia X, được nuôi bởi vật chất từ núi lửa của vệ tinh Io (hiển thị màu giả).",
+      captionEn: "The Solar System's most powerful aurorae, shining mainly in UV and X-rays and fed by material from Io's volcanoes (false color).",
+      view: { lat: 62, lonMode: "night", dist: 2.1 },
     },
-    Kepler_452b: {
-      surfaceType: "ocean_coast",
-      atmosphereThickness: 0.86,
-      maxAltKm: 48,
-      sky: ["#0B2242", "#205482", "#6A9EC2"],
-      ground: ["#21465C", "#16384F", "#102B42", "#071524"],
-      starColor: "#FFF5D6", starRadius: 22, starAz: 42, starAlt: 29, starGlow: "rgba(255, 240, 190, 0.65)",
-      envVi: "Khí hậu nhiệt đới ẩm với tầng mây giông trắng xóa & mưa rào ấm",
-      envEn: "Humid tropical ocean under towering bright monsoon thunderheads",
+    // --------------------------------------------------------------- Saturn
+    {
+      id: "saturn_hexagon", body: "Saturn", preset: "super_storm", icon: "⬡", tier: "P0", prio: 10,
+      vi: "Lục giác cực Bắc", en: "North Polar Hexagon",
+      terms: ["luc giac", "hinh luc giac", "cuc bac", "xoay cuc", "hexagon", "polar hexagon"],
+      captionVi: "Dòng xiết hình lục giác bao quanh cực Bắc ở ~78°B, mỗi cạnh ~14.500 km – dài hơn đường kính Trái Đất; gió ~320 km/h. Lần đầu thấy trong ảnh Voyager (1980–81).",
+      captionEn: "A six-sided jet stream circles the north pole at ~78°N; each side is ~14,500 km, longer than Earth's diameter, with ~320 km/h winds. First seen in Voyager images (1980–81).",
+      view: { lat: 66, lonMode: "feature", uv: [0.5, 0.985], dist: 2.2 },
     },
-    TOI_700_d: {
-      surfaceType: "ocean_coast",
-      atmosphereThickness: 0.78,
-      maxAltKm: 42,
-      sky: ["#151326", "#44283D", "#9B5956"],
-      ground: ["#2B2A3A", "#1C293B", "#143049", "#081726"],
-      starColor: "#FF6B48", starRadius: 30, starAz: -12, starAlt: 26, starGlow: "rgba(255, 118, 82, 0.56)",
-      envVi: "Dưới chiếc ô mây trắng tản nhiệt che nắng & làn mưa biển ôn hòa",
-      envEn: "Beneath reflective sunlit anvil clouds feeding steady sea showers",
+    {
+      id: "saturn_white_spot", body: "Saturn", preset: "super_storm", icon: "⚪", tier: "P0",
+      vi: "Đốm Trắng Lớn (siêu bão 2010–2011)", en: "Great White Spot (2010–11 storm)",
+      terms: ["dom trang", "dom trang lon", "sieu bao 2010", "giong", "great white spot", "white spot", "storm"],
+      captionVi: "Cuối năm 2010, tàu Cassini theo dõi một siêu bão bùng lên ở Bắc bán cầu rồi quấn kín quanh hành tinh, kéo dài khoảng 200 ngày. Các 'Đốm Trắng Lớn' xuất hiện khoảng 20–30 năm một lần.",
+      captionEn: "In late 2010 Cassini watched a giant storm erupt in the north and wrap around the whole planet, lasting ~200 days. Great White Spots appear roughly every 20–30 years.",
+      view: { lat: 35, lonMode: "day", ll: [35, 52], dist: 2.6 },
     },
-    LHS_1140_b: {
-      surfaceType: "ice_glacier",
-      atmosphereThickness: 0.66,
-      maxAltKm: 38,
-      sky: ["#0D182C", "#2A364F", "#7E676E"],
-      ground: ["#7B96B2", "#4E6A85", "#19354F", "#0A1B2C"],
-      starColor: "#FF6848", starRadius: 28, starAz: 22, starAlt: 20, starGlow: "rgba(255, 118, 84, 0.54)",
-      envVi: "Vành đai núi băng tuyết trắng vây quanh hồ đại dương mắt bò 20°C",
-      envEn: "Glacial snow cliffs framing the warm open-ocean bullseye sea",
+    {
+      id: "saturn_aurora", body: "Saturn", preset: "aurora_flare", icon: "🌌", tier: "P1",
+      vi: "Cực quang Sao Thổ (UV)", en: "Saturn's Aurora (UV)",
+      terms: ["cuc quang", "aurora", "uv"],
+      captionVi: "Cực quang Sao Thổ phát sáng mạnh trong tia cực tím quanh hai cực, thay đổi theo gió Mặt Trời (hiển thị màu giả).",
+      captionEn: "Saturn's aurorae glow brightly in ultraviolet around both poles and respond to the solar wind (false color).",
+      view: { lat: 62, lonMode: "night", dist: 2.5 },
     },
-    K2_18b: {
-      surfaceType: "gas_clouds",
-      atmosphereThickness: 0.96,
-      maxAltKm: 105,
-      sky: ["#08162C", "#163B63", "#4E82A8"],
-      ground: ["#2C5A7D", "#1A3D59", "#0E283F", "#05121F"],
-      starColor: "#FF7852", starRadius: 26, starAz: -38, starAlt: 24, starGlow: "rgba(152, 210, 255, 0.45)",
-      envVi: "Trong khí quyển Hydro-Metan trên đại dương nước sâu toàn cầu",
-      envEn: "Inside H₂ cloud decks churning above a global Hycean ocean",
+    // ----------------------------------------------------- Uranus / Neptune
+    {
+      id: "neptune_dark_spot", body: "Neptune", preset: "super_storm", icon: "🌑", tier: "P1",
+      vi: "Vết Tối Lớn", en: "Great Dark Spot",
+      terms: ["vet toi", "vet toi lon", "bao sao hai vuong", "great dark spot", "dark spot", "voyager"],
+      captionVi: "Vết Tối Lớn do Voyager 2 chụp năm 1989, rộng ~13.000×6.600 km, đã biến mất vào năm 1994; Sao Hải Vương có gió nhanh nhất Hệ Mặt Trời ~2.100 km/h.",
+      captionEn: "The Great Dark Spot seen by Voyager 2 in 1989, ~13,000×6,600 km, had vanished by 1994; Neptune has the fastest winds in the Solar System, ~2,100 km/h.",
+      view: { lat: -22, lonMode: "day", ll: [-22, 34], dist: 3.2 },
     },
-    TRAPPIST_1f: {
-      surfaceType: "ice_glacier",
-      atmosphereThickness: 0.58,
-      maxAltKm: 36,
-      sky: ["#0F0D22", "#311C3B", "#784452"],
-      ground: ["#8DA9C4", "#5F7C9B", "#3C5775", "#1A2B3E"],
-      starColor: "#FF4E36", starRadius: 31, starAz: -15, starAlt: 19, starGlow: "rgba(255, 86, 62, 0.58)",
-      hasAurora: true,
-      hasSiblingMoons: true,
-      envVi: "Thế giới băng tuyết lấp lánh dưới dải cực quang & sao chị em",
-      envEn: "Frozen crystalline snowfields lit by aurorae & sibling worlds",
+    {
+      id: "neptune_bright_clouds", body: "Neptune", preset: "ice_blizzard", icon: "☁️", tier: "P1",
+      vi: "Mây băng mêtan sáng", en: "Bright Methane-ice Clouds",
+      terms: ["may metan", "may bang", "scooter", "methane clouds", "methane ice", "bright clouds"],
+      captionVi: "Những đám mây băng mêtan sáng, trong đó có 'Scooter' do Voyager 2 phát hiện, trôi nhanh quanh hành tinh và thay đổi chỉ trong vài ngày.",
+      captionEn: "Bright methane-ice clouds, including the 'Scooter' found by Voyager 2, race around the planet and change within days.",
+      view: { lat: -30, lonMode: "day", dist: 3.2 },
     },
-    Kepler_186f: {
-      surfaceType: "ice_glacier",
-      atmosphereThickness: 0.54,
-      maxAltKm: 36,
-      sky: ["#1A1021", "#542632", "#A44C42"],
-      ground: ["#785B63", "#4F3F49", "#373545", "#1A1B28"],
-      starColor: "#FF5C3E", starRadius: 24, starAz: 16, starAlt: 16, starGlow: "rgba(255, 102, 72, 0.62)",
-      envVi: "Buổi chiều hoàng hôn đỏ vĩnh cửu cùng bông tuyết lất phất",
-      envEn: "Perpetual crimson twilight casting cool frost across snowy hills",
+    {
+      id: "uranus_polar_cap", body: "Uranus", preset: "ice_blizzard", icon: "🧊", tier: "P1",
+      vi: "Mũ mây cực & trục nghiêng 97,8°", en: "Polar Haze Cap & 97.8° Tilt",
+      terms: ["mu may cuc", "truc nghieng", "polar cap", "polar haze", "axial tilt", "sideways"],
+      captionVi: "Trục nghiêng 97,8°, gió tới ~900 km/h. Khi một cực hướng về Mặt Trời, mũ mây sáng ở cực đó thể hiện rõ nhất (mô phỏng).",
+      captionEn: "97.8° axial tilt, winds up to ~900 km/h. When a pole faces the Sun, its bright haze cap shows most clearly (simulation).",
+      view: { lat: 60, lonMode: "feature", uv: [0.5, 0.93], dist: 3.0 },
     },
+    // ------------------------------------------------------------ Moon etc.
+    {
+      id: "moon_impact_flashes", body: "Moon", preset: null, icon: "☄️", tier: "P0",
+      vi: "Chớp sáng va chạm thiên thạch", en: "Meteoroid Impact Flashes",
+      terms: ["va cham", "thien thach", "chop sang", "chan khong", "impact flash", "meteoroid", "no weather"],
+      captionVi: "Mặt Trăng không có khí quyển nên không có thời tiết. Thiên thạch nhỏ lao vào với tốc độ 20–70 km/s tạo chớp sáng chỉ vài phần trăm giây ở nửa tối – hàng trăm vụ đã được ghi lại từ Trái Đất.",
+      captionEn: "With no air, the Moon has no weather. Meteoroids hitting at 20–70 km/s make flashes lasting fractions of a second on the night side; hundreds have been recorded from Earth.",
+      view: { lat: 0, lonMode: "terminator", dist: 2.4 },
+    },
+    {
+      id: "mercury_sodium_tail", body: "Mercury", preset: "aurora_flare", icon: "🟠", tier: "P1",
+      vi: "Đuôi natri (gió Mặt Trời)", en: "Sodium Tail (Solar Wind)",
+      terms: ["duoi natri", "natri", "gio mat troi", "ngoai quyen", "sodium", "sodium tail", "solar wind", "exosphere"],
+      captionVi: "Gió và ánh sáng Mặt Trời bứt nguyên tử natri khỏi bề mặt, đẩy thành một chiếc đuôi dài hàng triệu km phía sau hành tinh (màu giả, phóng đại).",
+      captionEn: "Sunlight and the solar wind knock sodium atoms off the surface and push them into a tail millions of km long (false color, exaggerated).",
+      view: { lat: 10, lonMode: "terminator", dist: 8.5 },
+    },
+    {
+      id: "sun_sunspots", body: "Sun", preset: null, icon: "⚫", tier: "P1",
+      vi: "Vết đen & hạt Mặt Trời", en: "Sunspots & Granulation",
+      terms: ["vet den", "vet den mat troi", "hat", "hat sang", "sunspot", "sunspots", "granulation"],
+      captionVi: "Vết đen Mặt Trời nguội hơn (~3.500–4.500 K) so với bề mặt 5.772 K. Các hạt sáng (granule) rộng ~1.000–1.500 km là đỉnh các cột đối lưu.",
+      captionEn: "Sunspots are cooler (~3,500–4,500 K) than the 5,772 K surface. Bright granules ~1,000–1,500 km wide are the tops of convection cells.",
+      view: { lat: 5, lonMode: "day", dist: 3.0 },
+    },
+    {
+      id: "sun_flare", body: "Sun", preset: "aurora_flare", icon: "💥", tier: "P0",
+      vi: "Bùng nổ & tai lửa Mặt Trời", en: "Solar Flare & Prominence",
+      terms: ["bung no mat troi", "tai lua", "phun trao", "flare", "solar flare", "prominence", "cme"],
+      captionVi: "Tai lửa là những vòng plasma treo theo đường sức từ; khi từ trường đứt gãy và nối lại, năng lượng giải phóng thành bùng nổ Mặt Trời và có thể phóng CME.",
+      captionEn: "Prominences are plasma loops held up by magnetic fields; when fields snap and reconnect the energy bursts out as a flare and can launch a CME.",
+      view: { lat: 5, lonMode: "day", dist: 3.6 },
+    },
+    {
+      id: "sun_coronal_rain", body: "Sun", preset: "iron_rain", icon: "🌧", tier: "P1",
+      vi: "Mưa plasma vành nhật hoa", en: "Coronal Rain",
+      terms: ["mua plasma", "mua vanh nhat hoa", "coronal rain", "plasma rain"],
+      captionVi: "Plasma nguội đi trên cao ngưng tụ thành 'giọt' và rơi trở lại bề mặt dọc các vòng từ trường – gọi là mưa vành nhật hoa.",
+      captionEn: "Plasma that cools high in the corona condenses into blobs that fall back along magnetic loops: coronal rain.",
+      view: { lat: 5, lonMode: "day", dist: 3.6 },
+    },
+    // ----------------------------------------------------------- Exoplanets
+    {
+      id: "hd189733b_glass_winds", body: "HD_189733_b", preset: "glass_rain", icon: "🔷", tier: "P1",
+      vi: "Gió siêu thanh & mưa thủy tinh", en: "Supersonic Winds & Glass Rain",
+      terms: ["mua thuy tinh", "thuy tinh", "sieu thanh", "glass rain", "supersonic"],
+      captionVi: "Gió đo được ~8.700 km/h thổi từ mặt ngày sang mặt đêm; mô hình cho rằng hạt silicat có thể ngưng tụ thành 'mưa thủy tinh' bay ngang (mô phỏng).",
+      captionEn: "Measured winds of ~8,700 km/h blow from day to night side; models suggest silicate particles could fall as sideways 'glass rain' (simulation).",
+      view: { lat: 10, lonMode: "day", dist: 2.3 },
+    },
+    {
+      id: "wasp76b_iron_rain", body: "WASP_76_b", preset: "iron_rain", icon: "🔥", tier: "P1",
+      vi: "Mưa sắt ở mặt đêm", en: "Iron Rain on the Night Side",
+      terms: ["mua sat", "hoi sat", "iron rain", "iron", "wasp 76"],
+      captionVi: "Mặt ngày nóng ~2.400°C làm sắt bốc hơi; gió mang hơi sắt sang mặt đêm mát hơn, nơi nó có thể ngưng tụ thành mưa sắt (công bố 2020, mô phỏng).",
+      captionEn: "The ~2,400°C day side vaporizes iron; winds carry it to the cooler night side where it may condense as iron rain (reported 2020; simulation).",
+      view: { lat: 5, lonMode: "terminator", dist: 2.3 },
+    },
+    {
+      id: "cancri55e_lava", body: "55_Cancri_e", preset: "iron_rain", icon: "🌋", tier: "P1",
+      vi: "Đại dương dung nham", en: "Lava Ocean",
+      terms: ["dung nham", "nui lua", "lava", "lava ocean", "magma"],
+      captionVi: "Siêu Trái Đất quay quanh sao chỉ trong ~18 giờ; mặt ngày nóng tới ~2.400°C có thể là đại dương dung nham (mô phỏng).",
+      captionEn: "A super-Earth on an ~18-hour orbit whose ~2,400°C day side may be a lava ocean (simulation).",
+      view: { lat: 10, lonMode: "day", dist: 2.2 },
+    },
+    {
+      id: "gj436b_hydrogen_tail", body: "Gliese_436_b", preset: null, icon: "☄️", tier: "P1",
+      vi: "Đuôi hydro thoát khí quyển", en: "Escaping Hydrogen Tail",
+      terms: ["duoi hydro", "hydro", "hydrogen", "comet tail", "duoi sao choi", "thoat khi quyen"],
+      captionVi: "Kính Hubble (2015) phát hiện một đám mây hydro khổng lồ bốc ra từ hành tinh, kéo thành đuôi như sao chổi (mô phỏng).",
+      captionEn: "Hubble (2015) found a giant hydrogen cloud escaping the planet in a comet-like tail (simulation).",
+      view: { lat: 10, lonMode: "terminator", dist: 8.5 },
+    },
+    {
+      id: "proxima_aurora", body: "Proxima_b", preset: "aurora_flare", icon: "🌌", tier: "P1",
+      vi: "Cực quang dưới bão sao lùn đỏ", en: "Flare-star Aurora",
+      terms: ["cuc quang", "aurora", "bung no", "flare star", "proxima"],
+      captionVi: "Sao Proxima Centauri thường xuyên bùng nổ; nếu Proxima b có từ trường, cực quang có thể sáng hơn Trái Đất nhiều lần (giả thuyết, mô phỏng).",
+      captionEn: "Proxima Centauri flares often; if Proxima b has a magnetic field, its aurorae could be far brighter than Earth's (hypothetical simulation).",
+      view: { lat: 62, lonMode: "night", dist: 2.2 },
+    },
+    {
+      id: "trappist1e_storms", body: "TRAPPIST_1e", preset: "water_rain", icon: "🌧", tier: "P1",
+      vi: "Xoáy bão & dải mưa", en: "Cyclones & Rain Bands",
+      terms: ["bao", "xoay bao", "dai mua", "storm", "cyclone", "rain bands", "trappist"],
+      captionVi: "Mô hình khí hậu cho thấy hành tinh này có thể có các xoáy bão và dải mây mưa (mô phỏng).",
+      captionEn: "Climate models suggest this world could host cyclones and rain bands (simulation).",
+      view: { lat: 20, lonMode: "day", dist: 2.2 },
+    },
+    {
+      id: "kepler452b_storms", body: "Kepler_452b", preset: "super_storm", icon: "🌀", tier: "P1",
+      vi: "Xoáy bão trên siêu Trái Đất", en: "Super-Earth Cyclones",
+      terms: ["bao", "xoay bao", "sieu bao", "storm", "cyclone", "kepler"],
+      captionVi: "Một thế giới giả định có đại dương và khí quyển dày; các xoáy bão lớn có thể hình thành (mô phỏng).",
+      captionEn: "A hypothetical ocean world with a thick atmosphere where large cyclones could form (simulation).",
+      view: { lat: 20, lonMode: "day", dist: 2.2 },
+    },
+  ];
+  ORBITAL_FX.forEach((fx) => {
+    if (typeof fx.prio !== "number") fx.prio = FX_TIER_PRIO[fx.tier] || 5;
+  });
+  const FX_BY_ID = Object.fromEntries(ORBITAL_FX.map((f) => [f.id, f]));
+
+  const BODY_ALIASES = {
+    Earth: "trai dat dia cau earth",
+    Mars: "sao hoa hoa tinh mars",
+    Venus: "sao kim kim tinh venus",
+    Jupiter: "sao moc moc tinh jupiter",
+    Saturn: "sao tho tho tinh saturn",
+    Uranus: "sao thien vuong thien vuong tinh uranus",
+    Neptune: "sao hai vuong hai vuong tinh neptune",
+    Moon: "mat trang moon",
+    Mercury: "sao thuy thuy tinh mercury",
+    Sun: "mat troi sun",
+    HD_189733_b: "hd 189733 b",
+    WASP_76_b: "wasp 76 b",
+    "55_Cancri_e": "55 cancri e",
+    Gliese_436_b: "gliese 436 b",
+    Proxima_b: "proxima centauri b",
+    TRAPPIST_1e: "trappist 1e",
+    Kepler_452b: "kepler 452b",
   };
 
-  function getBiomeInfo(bodyId, altFrac, lang) {
-    const b = PLANET_BIOMES[bodyId] || PLANET_BIOMES.Earth;
-    const isEn = lang === "en";
-    const frac = Math.max(0.02, Math.min(1.0, altFrac == null ? 0.42 : altFrac));
-    const maxKm = b.maxAltKm || 45;
-    const altKm = Math.max(0.2, +(frac * maxKm).toFixed(1));
-    let layerVi = "Giữa bão khí quyển";
-    let layerEn = "Mid Atmosphere";
-    if (frac >= 0.72) {
-      layerVi = "Tầng mây cao";
-      layerEn = "Upper Cloud Deck";
-    } else if (frac < 0.28) {
-      if (b.surfaceType === "gas_clouds") {
-        layerVi = "Tầng áp suất sâu";
-        layerEn = "Deep Pressure Layer";
-      } else if (b.surfaceType === "lava_ocean") {
-        layerVi = "Sát mặt dung nham";
-        layerEn = "Magma Surface";
-      } else {
-        layerVi = "Sát mặt đất";
-        layerEn = "Ground Surface";
-      }
-    }
-    return {
-      biome: b,
-      surfaceType: b.surfaceType,
-      maxAltKm: maxKm,
-      altKm,
-      layerVi,
-      layerEn,
-      layerLabel: isEn ? layerEn : layerVi,
-      envLabel: isEn ? b.envEn : b.envVi,
-    };
+  function normTxt(s) {
+    return String(s || "")
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
-  /* =================================================================
-     REAL-TIME PARTICLE & INSIDE-PLANET ATMOSPHERIC RENDERER (60 FPS SAFE)
-     ================================================================= */
-  const MAX_PARTICLES = 110;
-  const _pool = [];
-  const _splashes = [];
-  let _lastSimKey = "";
-  let _prevInsideYaw = null;
+  const FX_STOP_WORDS = ["sao", "cua", "tren", "the", "of", "on", "planet", "hanh", "tinh"];
+  const _fxHay = {};
+  function fxHaystack(fx) {
+    if (_fxHay[fx.id]) return _fxHay[fx.id];
+    const h = normTxt(`${fx.vi} ${fx.en} ${fx.terms.join(" ")} ${BODY_ALIASES[fx.body] || ""} ${normTxt(fx.body.replace(/_/g, " "))}`);
+    _fxHay[fx.id] = { text: h, words: h.split(" ") };
+    return _fxHay[fx.id];
+  }
 
-  function ensurePool(simType, cw, ch) {
-    const key = `${simType}|${Math.round(cw / 20)}|${Math.round(ch / 20)}`;
-    if (_pool.length === MAX_PARTICLES && _lastSimKey === key) return;
-    _lastSimKey = key;
-    if (_pool.length !== MAX_PARTICLES) {
-      _pool.length = 0;
-      for (let i = 0; i < MAX_PARTICLES; i++) {
-        _pool.push({
-          x: Math.random() * cw,
-          y: Math.random() * ch,
-          vx: 0,
-          vy: 0,
-          len: 10,
-          sz: 2,
-          phase: Math.random() * Math.PI * 2,
-          alpha: 0.6,
-          depth: 0.5 + (i % 5) * 0.14,
-        });
-      }
-    }
-    _pool.forEach((p, i) => {
-      p.x = ((i * 73 + Math.random() * 40) % Math.max(1, cw));
-      p.y = ((i * 41 + Math.random() * 40) % Math.max(1, ch));
-      p.phase = i * 0.61;
-      p.depth = 0.45 + (i % 5) * 0.14;
-      if (simType === "glass_rain") {
-        p.vx = 560 + (i % 5) * 95;
-        p.vy = 55 + (i % 4) * 18;
-        p.len = 30 + (i % 5) * 12;
-      } else if (simType === "iron_rain") {
-        p.vx = -90 - (i % 4) * 32;
-        p.vy = 320 + (i % 5) * 60;
-        p.len = 20 + (i % 4) * 9;
-      } else if (simType === "lava_storm") {
-        p.vx = (Math.random() - 0.5) * 65;
-        p.vy = -70 - (i % 5) * 30;
-        p.sz = 1.7 + (i % 4) * 0.9;
-      } else if (simType === "diamond_rain") {
-        p.vx = -48 - (i % 4) * 18;
-        p.vy = 135 + (i % 5) * 28;
-        p.sz = 2.2 + (i % 4) * 0.9;
-      } else if (simType === "acid_rain") {
-        p.vx = -115 - (i % 4) * 28;
-        p.vy = 250 + (i % 5) * 45;
-        p.len = 16 + (i % 4) * 8;
-      } else if (simType === "water_rain") {
-        p.vx = -72 - (i % 4) * 20;
-        p.vy = 310 + (i % 5) * 45;
-        p.len = 18 + (i % 4) * 8;
-      } else if (simType === "ice_blizzard") {
-        p.vx = -140 - (i % 5) * 28;
-        p.vy = 72 + (i % 4) * 24;
-        p.sz = 1.5 + (i % 4) * 0.8;
-      } else if (simType === "dust_storm") {
-        p.vx = 270 + (i % 6) * 58;
-        p.vy = -10 + (i % 3) * 14;
-        p.len = 26 + (i % 5) * 16;
-        p.sz = 1.6 + (i % 3) * 0.8;
-      } else if (simType === "super_storm") {
-        p.vx = 320 + (i % 5) * 70;
-        p.vy = 34 + Math.sin(i) * 24;
-        p.len = 28 + (i % 5) * 14;
-      } else if (simType === "aurora_flare") {
-        p.vx = -34 - (i % 4) * 14;
-        p.vy = 140 + (i % 5) * 32;
-        p.len = 11 + (i % 4) * 5;
-        p.sz = 1.4 + (i % 3) * 0.7;
-      } else if (simType === "solar_flare") {
-        p.vx = 185 + (i % 5) * 42;
-        p.vy = 95 + (i % 4) * 35;
-        p.len = 20 + (i % 4) * 10;
-      } else {
-        p.vx = (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6);
-        p.vy = -6 - (i % 3) * 4;
-        p.sz = 1.1 + (i % 3) * 0.5;
-      }
-      p.alpha = 0.38 + (i % 5) * 0.12;
+  function getOrbitalFxList() {
+    return ORBITAL_FX.slice();
+  }
+  function getOrbitalFx(bodyId) {
+    return ORBITAL_FX.filter((f) => f.body === bodyId).sort((a, b) => b.prio - a.prio);
+  }
+  function getOrbitalFxById(id) {
+    return FX_BY_ID[id] || null;
+  }
+
+  function matchOrbitalFx(normQuery, limit) {
+    const q = normTxt(normQuery);
+    if (!q || q.length < 2) return [];
+    const toks = q.split(" ").filter((w) => w && !FX_STOP_WORDS.includes(w));
+    if (!toks.length) return [];
+    const out = [];
+    ORBITAL_FX.forEach((fx) => {
+      const hay = fxHaystack(fx);
+      const ok = toks.every((tk) => hay.words.some((w) => w === tk || (tk.length >= 3 && w.startsWith(tk))));
+      if (!ok) return;
+      let score = 10;
+      if (hay.text.includes(q)) score += 5;
+      if (normTxt(fx.vi).includes(q) || normTxt(fx.en).includes(q)) score += 5;
+      score += fx.prio * 0.1;
+      out.push({ fx, score });
     });
+    out.sort((a, b) => b.score - a.score);
+    return out.slice(0, limit || 8).map((o) => o.fx);
   }
 
-  function wrapAngle180(deg) {
-    return ((((deg + 540) % 360) + 360) % 360) - 180;
+  function getBodyFxKeywords(bodyId) {
+    return getOrbitalFx(bodyId).map((f) => `${f.vi} ${f.en} ${f.terms.join(" ")}`).join(" ");
   }
 
-  function drawHorizonClouds(ctx, cw, horizonY, yawRad, timeSec, biome, simType, lightningAmp) {
-    const cloudCol = simType === "acid_rain"
-      ? "rgba(218, 184, 72, 0.34)"
-      : simType === "glass_rain"
-        ? "rgba(74, 152, 245, 0.36)"
-        : simType === "dust_storm"
-          ? "rgba(214, 118, 66, 0.36)"
-          : (simType === "iron_rain" || simType === "lava_storm")
-            ? "rgba(184, 72, 34, 0.32)"
-            : "rgba(214, 232, 255, 0.24)";
-    const thick = biome.atmosphereThickness || 0.7;
-    if (thick < 0.2) return;
 
-    const layers = [
-      { yOff: -0.34, amp: 24, spd: 0.18, freq: 4, alpha: 0.48 * thick },
-      { yOff: -0.20, amp: 18, spd: 0.32, freq: 6, alpha: 0.62 * thick },
-    ];
-    layers.forEach((L, li) => {
-      const yBase = horizonY * (1 + L.yOff);
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.95, L.alpha + lightningAmp * 0.25);
-      ctx.fillStyle = cloudCol;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(cw, 0);
-      for (let x = cw; x >= 0; x -= 18) {
-        const ang = (x / Math.max(1, cw)) * 1.45 + yawRad + timeSec * L.spd * 0.25;
-        const h = Math.sin(ang * L.freq) * L.amp + Math.cos(ang * (L.freq + 3) + li) * (L.amp * 0.55);
-        ctx.lineTo(x, yBase + h);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    });
-  }
-
-  function drawSeamlessRidge(ctx, cw, ch, baseY, amp, yawRad, freq1, freq2, phase, fillStyle, strokeStyle) {
-    ctx.save();
-    ctx.fillStyle = fillStyle;
-    ctx.beginPath();
-    ctx.moveTo(0, ch);
-    for (let x = 0; x <= cw; x += 12) {
-      const a = (x / Math.max(1, cw)) * 1.45 + yawRad;
-      const n = Math.sin(a * freq1 + phase) * 0.58 + Math.sin(a * freq2 - phase * 1.7) * 0.32 + Math.cos(a * (freq1 + freq2) + phase) * 0.16;
-      ctx.lineTo(x, baseY - n * amp);
-    }
-    ctx.lineTo(cw, ch);
-    ctx.closePath();
-    ctx.fill();
-    if (strokeStyle) {
-      ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawInsidePlanetScene(ctx, cw, ch, bodyId, cam, timeSec, dt, lang) {
-    if (!ctx) return;
-    const w = PLANET_WEATHER_DB[bodyId] || PLANET_WEATHER_DB.Saturn;
-    const biome = PLANET_BIOMES[bodyId] || PLANET_BIOMES.Saturn;
-    const simType = w.simType || "vacuum";
-    const yawDeg = (cam && Number.isFinite(cam.yawDeg)) ? cam.yawDeg : 0;
-    const pitchDeg = (cam && Number.isFinite(cam.pitchDeg)) ? cam.pitchDeg : 6;
-    const altFrac = Math.max(0.02, Math.min(1.0, (cam && Number.isFinite(cam.altFrac)) ? cam.altFrac : 0.42));
-    const yawRad = yawDeg * (Math.PI / 180);
-
-    const stepDt = Math.max(0.004, Math.min(0.05, dt || 0.016));
-    let dYawPx = 0;
-    if (_prevInsideYaw !== null) {
-      const dYaw = wrapAngle180(yawDeg - _prevInsideYaw);
-      dYawPx = -dYaw * (cw / 95);
-    }
-    _prevInsideYaw = yawDeg;
-
-    const horizonY = Math.max(ch * 0.20, Math.min(ch * 0.84, ch * (0.55 + (pitchDeg / 58) * 0.32)));
-    const stormDensity = Math.max(0.42, Math.min(1.15, 1.18 - altFrac * 0.65));
-
-    // Lightning timing inside clouds
-    let lightningAmp = 0;
-    if (simType === "super_storm" || simType === "acid_rain" || simType === "water_rain" || simType === "iron_rain") {
-      const pulse = Math.sin(timeSec * 3.9) * Math.sin(timeSec * 12.7);
-      if (pulse > 0.88) lightningAmp = (pulse - 0.88) / 0.12;
-    }
-
-    ctx.save();
-
-    // 1. Opaque Atmospheric Sky Dome
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 42);
-    skyGrad.addColorStop(0, biome.sky[0]);
-    skyGrad.addColorStop(0.55, biome.sky[1]);
-    skyGrad.addColorStop(1, biome.sky[2]);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, cw, ch);
-
-    if (lightningAmp > 0.05) {
-      ctx.fillStyle = `rgba(215, 236, 255, ${(lightningAmp * 0.26).toFixed(3)})`;
-      ctx.fillRect(0, 0, cw, horizonY + 30);
-    }
-
-    // 2. Crisp Upper Sky Stars on thin/airless worlds (Moon, Mercury, Mars upper sky)
-    if (biome.atmosphereThickness < 0.48) {
-      const starVis = (1 - biome.atmosphereThickness * 1.9) * (0.55 + altFrac * 0.45);
-      for (let i = 0; i < 42; i++) {
-        const sAz = (i * 83.7) % 360;
-        const rel = wrapAngle180(sAz - yawDeg);
-        if (Math.abs(rel) > 65) continue;
-        const sx = cw * 0.5 + (rel / 95) * cw;
-        const sy = Math.max(12, ((i * 37.3) % Math.max(40, horizonY - 24)));
-        const tw = 0.6 + 0.4 * Math.sin(timeSec * 2.2 + i);
-        ctx.fillStyle = `rgba(244, 240, 232, ${(Math.max(0.08, starVis) * tw).toFixed(3)})`;
-        ctx.fillRect(sx, sy, (i % 5 === 0 ? 2 : 1.3), (i % 5 === 0 ? 2 : 1.3));
-      }
-    }
-
-    // 3. Host Star (or Sun blazing corona) in sky
-    const relStarAz = wrapAngle180((biome.starAz || 30) - yawDeg);
-    if (Math.abs(relStarAz) < 88) {
-      const sx = cw * 0.5 + (relStarAz / 95) * cw;
-      const sy = horizonY - ((biome.starAlt || 24) / 60) * ch * 0.62;
-      if (sy > -60 && sy < horizonY + 45) {
-        const sr = biome.starRadius || 20;
-        const halo = ctx.createRadialGradient(sx, sy, sr * 0.25, sx, sy, sr * 4.4);
-        halo.addColorStop(0, biome.starGlow || "rgba(255,220,150,0.65)");
-        halo.addColorStop(1, "rgba(255,180,100,0)");
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr * 4.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = biome.starColor || "#FFF6DC";
-        ctx.globalAlpha = biome.atmosphereThickness > 0.85 ? 0.55 : 0.94;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-    }
-
-    // 4. Special Sky Landmarks (Saturn Overhead Rings, Earth from Moon, Sibling Moons, Aurorae)
-    if (biome.hasRings) {
-      ctx.save();
-      const ringShift = wrapAngle180(-yawDeg) * 0.7;
-      ctx.translate(cw * 0.5 + ringShift * 1.1, horizonY + ch * 0.16);
-      ctx.rotate(-0.34);
-      const rBands = [
-        { rx: cw * 1.18, ry: ch * 0.44, lw: 16, col: "rgba(232, 206, 152, 0.30)" },
-        { rx: cw * 1.07, ry: ch * 0.39, lw: 11, col: "rgba(218, 188, 134, 0.22)" },
-        { rx: cw * 0.94, ry: ch * 0.34, lw: 18, col: "rgba(242, 218, 166, 0.28)" },
-        { rx: cw * 0.81, ry: ch * 0.29, lw: 8,  col: "rgba(182, 162, 128, 0.16)" },
-      ];
-      rBands.forEach((rb) => {
-        ctx.strokeStyle = rb.col;
-        ctx.lineWidth = rb.lw;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rb.rx, rb.ry, 0, Math.PI * 1.02, Math.PI * 1.98);
-        ctx.stroke();
-      });
-      ctx.restore();
-    }
-
-    if (biome.hasEarthInSky) {
-      const relE = wrapAngle180(-38 - yawDeg);
-      if (Math.abs(relE) < 70) {
-        const ex = cw * 0.5 + (relE / 95) * cw;
-        const ey = Math.max(48, horizonY * 0.38);
-        const eg = ctx.createRadialGradient(ex, ey, 4, ex, ey, 34);
-        eg.addColorStop(0, "rgba(110, 190, 255, 0.55)");
-        eg.addColorStop(1, "rgba(70, 140, 255, 0)");
-        ctx.fillStyle = eg;
-        ctx.beginPath();
-        ctx.arc(ex, ey, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#4DA6FF";
-        ctx.beginPath();
-        ctx.arc(ex, ey, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "rgba(245, 250, 255, 0.65)";
-        ctx.beginPath();
-        ctx.arc(ex - 3, ey - 2, 7, 0.2, 2.2);
-        ctx.fill();
-      }
-    }
-
-    if (biome.hasSiblingMoons) {
-      [-48, 42].forEach((azOff, idx) => {
-        const relM = wrapAngle180(azOff - yawDeg);
-        if (Math.abs(relM) < 68) {
-          const mx = cw * 0.5 + (relM / 95) * cw;
-          const my = Math.max(44, horizonY * (0.28 + idx * 0.15));
-          ctx.fillStyle = idx === 0 ? "rgba(235, 168, 146, 0.72)" : "rgba(176, 206, 232, 0.65)";
-          ctx.beginPath();
-          ctx.arc(mx, my, idx === 0 ? 7.5 : 5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
-    }
-
-    if (biome.hasAurora) {
-      for (let b = 0; b < 3; b++) {
-        const yBase = Math.max(30, horizonY * (0.28 + b * 0.12));
-        const grad = ctx.createLinearGradient(0, yBase - 36, 0, yBase + 46);
-        grad.addColorStop(0, "rgba(74, 214, 158, 0)");
-        grad.addColorStop(0.5, b === 1
-          ? "rgba(164, 118, 255, 0.24)"
-          : "rgba(74, 224, 166, 0.28)");
-        grad.addColorStop(1, "rgba(74, 214, 158, 0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(0, yBase - 24);
-        for (let x = 0; x <= cw; x += 20) {
-          const ang = (x / Math.max(1, cw)) * 1.45 + yawRad;
-          const wave = Math.sin(ang * 3.5 + timeSec * (0.85 + b * 0.22) + b * 1.4) * 18;
-          ctx.lineTo(x, yBase + wave);
-        }
-        for (let x = cw; x >= 0; x -= 20) {
-          const ang = (x / Math.max(1, cw)) * 1.45 + yawRad;
-          const wave = Math.sin(ang * 3.5 + timeSec * (0.85 + b * 0.22) + b * 1.4) * 18;
-          ctx.lineTo(x, yBase + wave + 38);
-        }
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-
-    // 5. Drifting Cloud Ceiling & Storm Lightning Bolts
-    drawHorizonClouds(ctx, cw, horizonY, yawRad, timeSec, biome, simType, lightningAmp);
-    if (lightningAmp > 0.35) {
-      const bx = cw * (0.24 + ((Math.floor(timeSec * 3) * 37) % 52) / 100);
-      ctx.save();
-      ctx.strokeStyle = simType === "acid_rain" ? "rgba(255, 240, 150, 0.92)" : "rgba(218, 242, 255, 0.95)";
-      ctx.lineWidth = 2.0;
-      ctx.shadowColor = "#9CD6FF";
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.moveTo(bx, Math.max(16, horizonY * 0.14));
-      ctx.lineTo(bx - 12, horizonY * 0.36);
-      ctx.lineTo(bx + 10, horizonY * 0.50);
-      ctx.lineTo(bx - 6, horizonY * 0.78);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 6. Horizon Atmospheric Glow
-    const hGlow = ctx.createLinearGradient(0, horizonY - 38, 0, horizonY + 42);
-    hGlow.addColorStop(0, "rgba(0,0,0,0)");
-    hGlow.addColorStop(0.5, biome.sky[2]);
-    hGlow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.save();
-    ctx.globalAlpha = biome.atmosphereThickness < 0.2 ? 0.18 : 0.45;
-    ctx.fillStyle = hGlow;
-    ctx.fillRect(0, horizonY - 38, cw, 80);
-    ctx.restore();
-
-    // 7. Panoramic Ground / Ocean / Lava / Gas-Giant Cloud Canyons / Glacial Cliffs
-    if (biome.surfaceType === "gas_clouds") {
-      // Descending inside billowing multi-band cloud trenches (far -> mid -> foreground abyss)
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 8, 26, yawRad, 3, 5, 0.4, biome.ground[0]);
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 34, 34, yawRad * 1.15 + timeSec * 0.08, 4, 7, 1.7, biome.ground[1]);
-      const gFloor = ctx.createLinearGradient(0, horizonY + 24, 0, ch);
-      gFloor.addColorStop(0, biome.ground[2]);
-      gFloor.addColorStop(1, biome.ground[3]);
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 72, 32, yawRad * 1.35 + timeSec * 0.14, 5, 8, 3.1, gFloor);
-    } else if (biome.surfaceType === "ocean_coast") {
-      // Distant alien coastline + reflective ocean surface
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 2, 22, yawRad, 3, 6, 0.8, biome.ground[0]);
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 12, 12, yawRad * 1.1, 4, 8, 2.2, biome.ground[1]);
-      const seaG = ctx.createLinearGradient(0, horizonY + 10, 0, ch);
-      seaG.addColorStop(0, biome.ground[2]);
-      seaG.addColorStop(1, biome.ground[3]);
-      ctx.fillStyle = seaG;
-      ctx.fillRect(0, horizonY + 10, cw, ch - horizonY);
-      // Animated ocean wave glints
-      ctx.save();
-      ctx.strokeStyle = "rgba(186, 226, 255, 0.22)";
-      ctx.lineWidth = 1.1;
-      for (let r = 0; r < 14; r++) {
-        const yw = horizonY + 24 + ((r * r * 3.2) % Math.max(40, ch - horizonY - 30));
-        const xw = ((r * 97 + Math.sin(timeSec + r) * 18 - yawDeg * 2.1) % cw + cw) % cw;
-        const wl = 22 + (r % 4) * 14;
-        ctx.beginPath();
-        ctx.moveTo(xw, yw);
-        ctx.lineTo(xw + wl, yw);
-        ctx.stroke();
-      }
-      ctx.restore();
-    } else if (biome.surfaceType === "lava_ocean") {
-      // Basalt volcanic spires + pulsing incandescent magma sea
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 4, 30, yawRad, 4, 7, 1.1, biome.ground[0]);
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 16, 18, yawRad * 1.12, 5, 9, 2.4, biome.ground[1]);
-      const magG = ctx.createLinearGradient(0, horizonY + 14, 0, ch);
-      magG.addColorStop(0, biome.ground[2]);
-      magG.addColorStop(1, biome.ground[3]);
-      ctx.fillStyle = magG;
-      ctx.fillRect(0, horizonY + 14, cw, ch - horizonY);
-      // Magma crust cracks & glowing magma veins
-      ctx.save();
-      const glowPulse = 0.65 + 0.35 * Math.sin(timeSec * 2.5);
-      ctx.strokeStyle = `rgba(255, 198, 92, ${(0.55 * glowPulse).toFixed(3)})`;
-      ctx.lineWidth = 1.6;
-      for (let v = 0; v < 8; v++) {
-        const y0 = horizonY + 28 + v * ((ch - horizonY - 32) / 8);
-        ctx.beginPath();
-        ctx.moveTo(0, y0);
-        for (let x = 0; x <= cw; x += 28) {
-          const a = (x / Math.max(1, cw)) * 1.45 + yawRad * 1.25;
-          ctx.lineTo(x, y0 + Math.sin(a * 6 + v + timeSec * 0.9) * 5);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    } else if (biome.surfaceType === "ice_glacier") {
-      // Jagged crystalline ice cliffs & snowy valley
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 4, 34, yawRad, 4, 9, 0.5, biome.ground[0], "rgba(218, 244, 255, 0.25)");
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 24, 22, yawRad * 1.15, 5, 11, 1.9, biome.ground[1], "rgba(218, 244, 255, 0.32)");
-      const iceG = ctx.createLinearGradient(0, horizonY + 22, 0, ch);
-      iceG.addColorStop(0, biome.ground[2]);
-      iceG.addColorStop(1, biome.ground[3]);
-      ctx.fillStyle = iceG;
-      ctx.fillRect(0, horizonY + 22, cw, ch - horizonY);
-      if (biome.hasHotIceGlow) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(255, 146, 78, ${(0.35 + 0.2 * Math.sin(timeSec * 3.1)).toFixed(3)})`;
-        ctx.lineWidth = 1.5;
-        for (let k = 0; k < 6; k++) {
-          const yk = horizonY + 36 + k * ((ch - horizonY - 40) / 6);
-          ctx.beginPath();
-          ctx.moveTo(0, yk);
-          for (let x = 0; x <= cw; x += 30) {
-            ctx.lineTo(x, yk + Math.sin((x / cw) * 4 + yawRad + k) * 6);
-          }
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    } else if (biome.surfaceType === "solar_corona") {
-      // Boiling solar photosphere & arched magnetic prominence loops
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 4, 18, yawRad + timeSec * 0.2, 5, 9, 0.7, biome.ground[0]);
-      const sG = ctx.createLinearGradient(0, horizonY + 6, 0, ch);
-      sG.addColorStop(0, biome.ground[1]);
-      sG.addColorStop(1, biome.ground[3]);
-      ctx.fillStyle = sG;
-      ctx.fillRect(0, horizonY + 6, cw, ch - horizonY);
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 226, 128, 0.48)";
-      ctx.lineWidth = 3.2;
-      ctx.shadowColor = "#FF8424";
-      ctx.shadowBlur = 14;
-      [-28, 36].forEach((azOff, li) => {
-        const rel = wrapAngle180(azOff - yawDeg);
-        if (Math.abs(rel) < 78) {
-          const ax = cw * 0.5 + (rel / 95) * cw;
-          ctx.beginPath();
-          ctx.arc(ax, horizonY + 18, 65 + li * 26, Math.PI, 0);
-          ctx.stroke();
-        }
-      });
-      ctx.restore();
-    } else {
-      // Rocky canyon / crater terrain (Mars, Venus, Moon, Mercury)
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 4, 30, yawRad, 3, 7, 0.3, biome.ground[0]);
-      drawSeamlessRidge(ctx, cw, ch, horizonY + 26, 20, yawRad * 1.15, 5, 9, 2.0, biome.ground[1]);
-      const rG = ctx.createLinearGradient(0, horizonY + 24, 0, ch);
-      rG.addColorStop(0, biome.ground[2]);
-      rG.addColorStop(1, biome.ground[3]);
-      ctx.fillStyle = rG;
-      ctx.fillRect(0, horizonY + 24, cw, ch - horizonY);
-      if (biome.hasVirgaEvap) {
-        // Venus +464C super-heated ground vapor mist evaporating acid rain mid-air
-        const vMist = ctx.createLinearGradient(0, horizonY - 22, 0, ch);
-        vMist.addColorStop(0, "rgba(255, 198, 72, 0)");
-        vMist.addColorStop(0.45, "rgba(232, 168, 52, 0.24)");
-        vMist.addColorStop(1, "rgba(255, 132, 34, 0.38)");
-        ctx.fillStyle = vMist;
-        ctx.fillRect(0, horizonY - 22, cw, ch - horizonY + 22);
-      }
-    }
-
-    // 8. Grounded In-Atmosphere 110-Particle Weather System
-    ensurePool(simType, cw, ch);
-    const activeCount = Math.max(36, Math.round(MAX_PARTICLES * stormDensity));
-    const groundHitY = horizonY + 22;
-
-    for (let i = 0; i < activeCount; i++) {
-      const p = _pool[i];
-      p.x += p.vx * stepDt * p.depth + dYawPx * p.depth;
-      p.y += p.vy * stepDt * p.depth;
-      if (p.x > cw + 40) p.x = -35;
-      if (p.x < -40) p.x = cw + 35;
-      if (p.y > ch + 35) p.y = -30;
-      if (p.y < -35) p.y = ch + 30;
-
-      // Spawn surface splashes or sparks when precipitation strikes ocean/magma/ground
-      if ((simType === "water_rain" || simType === "iron_rain") && p.y > groundHitY && p.y < ch - 24 && (i % 7 === 0) && _splashes.length < 22) {
-        _splashes.push({ x: p.x, y: p.y, life: 0.35, maxLife: 0.35, hot: simType === "iron_rain" });
-      }
-
-      const a = Math.min(0.95, p.alpha * stormDensity);
-
-      if (simType === "diamond_rain") {
-        const glint = 0.65 + 0.35 * Math.sin(timeSec * 6.5 + p.phase);
-        const s = p.sz * 1.45;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(timeSec * 1.9 + p.phase);
-        ctx.fillStyle = `rgba(222, 248, 255, ${(a * glint).toFixed(3)})`;
-        ctx.strokeStyle = `rgba(255, 224, 152, ${(a * 0.88 * glint).toFixed(3)})`;
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(0, -s * 1.4);
-        ctx.lineTo(s, 0);
-        ctx.lineTo(0, s * 1.4);
-        ctx.lineTo(-s, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      } else if (simType === "glass_rain") {
-        ctx.strokeStyle = i % 3 === 0
-          ? `rgba(232, 246, 255, ${a.toFixed(3)})`
-          : `rgba(96, 192, 255, ${a.toFixed(3)})`;
-        ctx.lineWidth = i % 3 === 0 ? 1.85 : 1.15;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.len, p.y - p.len * 0.13);
-        ctx.stroke();
-      } else if (simType === "iron_rain") {
-        ctx.strokeStyle = i % 2 === 0
-          ? `rgba(255, 206, 98, ${a.toFixed(3)})`
-          : `rgba(255, 98, 38, ${a.toFixed(3)})`;
-        ctx.lineWidth = 1.7;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + p.len * 0.28, p.y - p.len);
-        ctx.stroke();
-      } else if (simType === "lava_storm") {
-        const flicker = 0.55 + 0.45 * Math.sin(timeSec * 8 + p.phase);
-        ctx.fillStyle = `rgba(255, ${114 + (i % 80)}, 38, ${(a * flicker).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (simType === "acid_rain") {
-        // Virga: sulfuric drops evaporate cleanly before touching the +464°C Venus surface
-        const evapFade = biome.hasVirgaEvap ? Math.max(0, Math.min(1, (horizonY + 46 - p.y) / 95)) : 1;
-        if (evapFade <= 0.04) continue;
-        ctx.strokeStyle = `rgba(232, 218, 86, ${(a * 0.85 * evapFade).toFixed(3)})`;
-        ctx.lineWidth = 1.35;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + p.len * 0.34, p.y - p.len);
-        ctx.stroke();
-      } else if (simType === "water_rain") {
-        ctx.strokeStyle = `rgba(182, 224, 255, ${(a * 0.78).toFixed(3)})`;
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + p.len * 0.22, p.y - p.len);
-        ctx.stroke();
-      } else if (simType === "ice_blizzard") {
-        const flutter = Math.sin(timeSec * 3.4 + p.phase) * 14;
-        ctx.fillStyle = `rgba(236, 250, 255, ${(a * 0.92).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(p.x + flutter, p.y, p.sz, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (simType === "dust_storm") {
-        ctx.strokeStyle = `rgba(238, 152, 92, ${(a * 0.68).toFixed(3)})`;
-        ctx.lineWidth = p.sz;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.len, p.y + 4);
-        ctx.stroke();
-      } else if (simType === "super_storm") {
-        ctx.strokeStyle = i % 2 === 0
-          ? `rgba(246, 216, 172, ${(a * 0.58).toFixed(3)})`
-          : `rgba(148, 208, 255, ${(a * 0.50).toFixed(3)})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.len, p.y - 3);
-        ctx.stroke();
-      } else if (simType === "aurora_flare") {
-        ctx.strokeStyle = `rgba(164, 228, 255, ${(a * 0.62).toFixed(3)})`;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + p.len * 0.25, p.y - p.len);
-        ctx.stroke();
-      } else if (simType === "solar_flare") {
-        ctx.strokeStyle = `rgba(255, 216, 122, ${(a * 0.74).toFixed(3)})`;
-        ctx.lineWidth = 1.45;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.len * 0.65, p.y - p.len * 0.55);
-        ctx.stroke();
-      } else {
-        // Moon exosphere electrostatic dust glinting near sunlit horizon
-        if (p.y < horizonY - 25) continue;
-        const spark = 0.5 + 0.5 * Math.sin(timeSec * 3.6 + p.phase);
-        ctx.fillStyle = `rgba(232, 236, 245, ${(a * 0.65 * spark).toFixed(3)})`;
-        ctx.fillRect(p.x, p.y, p.sz, p.sz);
-      }
-    }
-
-    // 9. Surface Splashes & Sparks (Water ripples / Molten Iron sparks)
-    for (let sIdx = _splashes.length - 1; sIdx >= 0; sIdx--) {
-      const sp = _splashes[sIdx];
-      sp.life -= stepDt;
-      if (sp.life <= 0) {
-        _splashes.splice(sIdx, 1);
-        continue;
-      }
-      const k = 1 - sp.life / sp.maxLife;
-      const alpha = (1 - k) * 0.75;
-      if (sp.hot) {
-        ctx.fillStyle = `rgba(255, 214, 118, ${alpha.toFixed(3)})`;
-        ctx.fillRect(sp.x - k * 8, sp.y - Math.sin(k * Math.PI) * 10, 2, 2);
-        ctx.fillRect(sp.x + k * 8, sp.y - Math.sin(k * Math.PI) * 9, 2, 2);
-      } else {
-        ctx.strokeStyle = `rgba(196, 232, 255, ${(alpha * 0.65).toFixed(3)})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(sp.x, sp.y, 4 + k * 10, 1.5 + k * 3.5, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    // 10. Helmet / Atmospheric Depth Vignette
-    const vig = ctx.createRadialGradient(cw * 0.5, ch * 0.5, Math.min(cw, ch) * 0.34, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.78);
-    vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(4, 7, 14, 0.42)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, cw, ch);
-
-    ctx.restore();
-  }
-
-  // Backward-compatible wrapper (draws only subtle rain/atmosphere cues if explicitly invoked)
-  function drawOverlay(ctx, cw, ch, bodyId, orbitDist, timeSec, dt, lang) {
-    drawInsidePlanetScene(ctx, cw, ch, bodyId, { yawDeg: 0, pitchDeg: 6, altFrac: 0.42 }, timeSec, dt, lang);
-  }
 
   global.SkyPlanetWeather = {
     WEATHER_PRESETS,
     PLANET_WEATHER_DB,
-    PLANET_BIOMES,
+    ORBITAL_FX,
     getWeather,
-    getBiomeInfo,
     getSearchKeywords,
     getSimilarPlanets,
     matchWeatherQuery,
-    drawInsidePlanetScene,
-    drawOverlay,
+    getOrbitalFxList,
+    getOrbitalFx,
+    getOrbitalFxById,
+    matchOrbitalFx,
     getAllWorldIds: () => Object.keys(PLANET_WEATHER_DB),
   };
 })(window);

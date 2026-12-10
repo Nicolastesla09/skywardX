@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>SKYWARD — Star Map &amp; Destiny Astrology</title>
-  <meta name="description" content="Interactive star map, inside-planet weather simulator, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
+  <meta name="description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SKYWARD" />
   <meta property="og:url" content="https://skywardx.netlify.app/" />
   <meta property="og:title" content="SKYWARD — Star Map &amp; Destiny Astrology" />
-  <meta property="og:description" content="Interactive star map, inside-planet weather simulator, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
+  <meta property="og:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="SKYWARD — Star Map &amp; Destiny Astrology" />
-  <meta name="twitter:description" content="Interactive star map, inside-planet weather simulator, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
+  <meta name="twitter:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta name="application-name" content="SKYWARD" />
   <meta name="apple-mobile-web-app-title" content="SKYWARD" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -402,9 +402,9 @@
                   class="px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="orb-spin-lbl">↻ Tự xoay</span>
                 </button>
-                <button id="orb-btn-weather" type="button" title="Enter/Exit Planet Atmosphere"
+                <button id="orb-btn-weather" type="button" title="Weather on globe"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(110,185,255,0.58)] text-[10px] font-mono text-[#8ED0FF] transition flex items-center justify-center gap-1">
-                  <span id="orb-weather-lbl">🌍 Vào khí quyển</span>
+                  <span id="orb-weather-lbl">🌦 Thời tiết</span>
                 </button>
                 <button id="orb-btn-to-cockpit" type="button" title="Fly to Planet in Cockpit"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(229,193,108,0.35)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
@@ -499,6 +499,7 @@
                 class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[11px] font-mono text-ivory hover:border-gold transition">
                 ✨ Chế độ tối giản: OFF
               </button>
+              <p class="text-[9px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
             </div>
 
             <!-- Floating Cockpit Off-Target Recenter Indicator -->
@@ -697,10 +698,13 @@
                   </button>
                 </div>
               </div>
-              <button id="orb-weather-bar" type="button" class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-surface/85 border border-[rgba(110,185,255,0.28)] text-[10px] font-mono text-left hover:border-gold transition">
-                <span id="orb-weather-summary" class="truncate text-[#BBE2FF]">--</span>
-                <span id="orb-weather-sim-hint" class="shrink-0 text-jade text-[9px]">Tương tự ▸</span>
-              </button>
+              <div id="orb-fx-bar" class="w-full flex items-center gap-1 px-1.5 py-1 rounded-lg bg-surface/85 border border-[rgba(110,185,255,0.28)] text-[10px] font-mono">
+                <button id="orb-fx-prev" type="button" class="px-1.5 text-[#8ED0FF] hover:text-gold">◀</button>
+                <button id="orb-fx-label" type="button" class="flex-1 min-w-0 truncate text-left text-[#BBE2FF] hover:text-gold">--</button>
+                <button id="orb-fx-next" type="button" class="px-1.5 text-[#8ED0FF] hover:text-gold">▶</button>
+                <button id="orb-weather-bar" type="button" class="shrink-0 px-1 text-jade text-[9px]"><span id="orb-weather-sim-hint">Tương tự ▸</span></button>
+              </div>
+              <p id="orb-fx-fact" class="hidden px-1 text-[10px] leading-snug text-ivory/85"></p>
               <div class="flex items-center gap-1.5 text-[10px] font-mono">
                 <button id="orb-preset-high" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">Quỹ đạo cao</button>
                 <button id="orb-preset-low" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory hover:border-gold shrink-0 whitespace-nowrap">Tầm thấp</button>
@@ -879,7 +883,7 @@
                 <div id="det-weather-similar-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
                 <div class="grid grid-cols-2 gap-1.5 pt-0.5">
                   <button id="det-btn-sim-weather" type="button" class="py-1.5 px-2 rounded-lg bg-jade/15 border border-jade/45 text-[10px] font-mono text-jade hover:bg-jade/25 transition truncate">
-                    🌦 Vào bên trong &amp; Thời tiết
+                    🌦 Xem thời tiết trên hành tinh (3D)
                   </button>
                   <button id="det-btn-similar-weather" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-[rgba(110,185,255,0.35)] text-[10px] font-mono text-[#8ED0FF] hover:border-gold transition truncate">
                     🔍 Tìm hành tinh tương tự
@@ -1512,6 +1516,7 @@
 
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
+  <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellation-art.js"></script>
   <script src="./assets/planet-weather.js"></script>
@@ -1588,13 +1593,18 @@
           orbZoneAtmo: "Tầng khí quyển",
           orbZoneSurface: "Sát bề mặt",
           orbToastEnter: "Đang quỹ đạo quanh:",
-          orbInsideEnter: "🌍 Vào khí quyển",
-          orbInsideExit: "🛰 Ra quỹ đạo",
-          orbInsideCloud: "Tầng mây",
-          orbInsideMid: "Giữa bão",
-          orbInsideFloor: "Mặt đất",
-          orbToastInside: "Đang ở bên trong:",
-          orbToastOutside: "Đã ra quỹ đạo:",
+          orbFxBtnOn: "🌦 Thời tiết",
+          orbFxBtnOff: "🌦 Tắt thời tiết",
+          orbFxPick: "🌦 Chọn hiện tượng thời tiết ▶",
+          orbFxNone: "Không có hiện tượng thời tiết",
+          orbToastFx: "Đang mô phỏng:",
+          searchFxSection: "🌦 Hiện tượng thời tiết 3D",
+          searchFxBadge: "THỜI TIẾT 3D",
+          searchFxView: "Xem ▸",
+          searchFxBodyBtn: "🌦 Thời tiết 3D",
+          searchFxCount: "hiện tượng",
+          searchBodyCount: "thiên thể",
+          texCredits: "Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0)",
           ckGyroOn: "Xoay ĐT: ON", ckGyroOff: "Xoay ĐT",
           ckOrbitBtn: "Soi 3D",
           ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
@@ -1631,7 +1641,7 @@
           detLookback: "Look-back Time:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
           detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
           detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
-          detWeatherSimBtn: "🌦 Vào bên trong & Thời tiết", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
+          detWeatherSimBtn: "🌦 Xem thời tiết trên hành tinh (3D)", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
           detPlanetLbl: "🪐 Đặc tính hành tinh & Sự sống", detShutdownLbl: "Dự kiến tắt:",
           detSats: "🛰 Vệ tinh & Sao đồng hành", detBest: "🔭 Săn sao đẹp nhất (Theo GPS)",
@@ -1764,13 +1774,18 @@
           orbZoneAtmo: "Upper Atmo",
           orbZoneSurface: "Surface",
           orbToastEnter: "Orbiting:",
-          orbInsideEnter: "🌍 Enter Inside",
-          orbInsideExit: "🛰 Exit to Orbit",
-          orbInsideCloud: "Clouds",
-          orbInsideMid: "Storm",
-          orbInsideFloor: "Ground",
-          orbToastInside: "Entered inside:",
-          orbToastOutside: "Exited to orbit:",
+          orbFxBtnOn: "🌦 Weather",
+          orbFxBtnOff: "🌦 Weather off",
+          orbFxPick: "🌦 Pick a weather effect ▶",
+          orbFxNone: "No weather phenomena here",
+          orbToastFx: "Simulating:",
+          searchFxSection: "🌦 3D weather phenomena",
+          searchFxBadge: "3D WEATHER",
+          searchFxView: "View ▸",
+          searchFxBodyBtn: "🌦 3D Weather",
+          searchFxCount: "phenomena",
+          searchBodyCount: "objects",
+          texCredits: "Maps: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0)",
           ckGyroOn: "Gyro: ON", ckGyroOff: "Phone Gyro",
           ckOrbitBtn: "3D Zoom",
           ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
@@ -1807,7 +1822,7 @@
           detLookback: "Look-back Time:", detTravel: "Travel Time:", detDiscovery: "Discovered:",
           detConstArtTitle: "✦ Constellation Artwork & Mythology",
           detWeatherTitle: "🌦 Planetary Weather & Climate",
-          detWeatherSimBtn: "🌦 Enter Inside & Weather", detWeatherSimMore: "🔍 Similar-Weather Worlds",
+          detWeatherSimBtn: "🌦 View weather on the globe (3D)", detWeatherSimMore: "🔍 Similar-Weather Worlds",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
           detPlanetLbl: "🪐 Planetary Profile & Habitability", detShutdownLbl: "Est. Shutdown:",
           detSats: "🛰 Moons & Companion Stars", detBest: "🔭 Best Viewing (GPS)",
@@ -2725,6 +2740,10 @@
         { id: "Ori", label: "✦ Thợ Săn (Orion)" },
         { id: "UMa", label: "✦ Đại Hùng (Gấu Lớn)" },
         { query: "Mưa kim cương", label: "💎 Mưa kim cương" },
+        { query: "bão bụi sao hỏa", label: "🌪 Bão bụi Sao Hỏa" },
+        { query: "vết đỏ lớn", label: "🔴 Vết Đỏ Lớn" },
+        { query: "cực quang", label: "🌌 Cực quang" },
+        { query: "lục giác", label: "⬡ Lục giác Sao Thổ" },
         { id: "HD_189733_b", label: "🔷 HD 189733 b (Thủy tinh)" },
         { id: "Saturn", label: "🪐 Saturn" },
         { id: "Proxima_b", label: "🌍 Proxima b" },
@@ -2833,14 +2852,12 @@
           targetDist: 2.85,
           autoSpin: true,
           fullLight: false,
-          weatherOn: true,
-          insideMode: false,
-          insideYawDeg: 0,
-          insidePitchDeg: 6,
-          insideVelYaw: 0,
-          insideVelPitch: 0,
-          insideAltFrac: 0.42,
-          insideTargetAltFrac: 0.42,
+          fxId: "",
+          fxStartTs: 0,
+          fxByBody: {},
+          fxFactOpen: false,
+          fxFactUntil: 0,
+          tween: null,
           spinPhase: 0.25,
           pickerOpen: false,
           isDragging: false,
@@ -4019,6 +4036,7 @@
 
       function getObjHorizontal(obj, date) {
         if (obj && obj.id === "Earth") return { az: 180, alt: 90, isHomeWorld: true };
+        if (obj && obj.orbitOnly) return { az: 0, alt: -90, orbitOnly: true };
         const jd = toJulianDate(date);
         const lst = getLST(jd, state.profile.lon);
         if (obj.type === "planet") {
@@ -4059,6 +4077,20 @@
           dec: 0,
           desc: "Hành tinh xanh có đại dương nước lỏng, mưa H₂O, bão nhiệt đới và cực quang từ trường.",
           searchText: normalizeVi(`Earth Trai Dat home world planet hanh tinh ${PW ? PW.getSearchKeywords("Earth") : ""}`),
+        });
+        // Ice giants: viewable in 3D orbit only (not part of the live sky ephemeris)
+        [
+          { id: "Uranus", symbol: "⛢", vi: "Sao Thiên Vương", en: "Uranus", color: "#9FE0E8", size: 5.0, mag: 5.7, ra: 56, dec: 19,
+            desc: "Hành tinh băng khổng lồ xanh lục nhạt, nằm nghiêng ~98° so với mặt phẳng quỹ đạo." },
+          { id: "Neptune", symbol: "♆", vi: "Sao Hải Vương", en: "Neptune", color: "#5C8CFF", size: 5.0, mag: 7.8, ra: 15, dec: 5,
+            desc: "Hành tinh băng khổng lồ xanh thẫm với những cơn gió nhanh nhất Hệ Mặt Trời." },
+        ].forEach((u) => {
+          list.push(Object.assign({}, u, {
+            type: "planet",
+            orbitOnly: true,
+            dist: state.lang === "en" ? "Outer Solar System (3D orbit view)" : "Rìa Hệ Mặt Trời (xem quỹ đạo 3D)",
+            searchText: normalizeVi(`${u.id} ${u.vi} ${u.en} planet hanh tinh ice giant ${PW ? PW.getSearchKeywords(u.id) : ""}`),
+          }));
         });
         MASTER_DSOS.forEach((d) => {
           list.push(Object.assign({}, d, {
@@ -4958,9 +4990,11 @@
         const PW = window.SkyPlanetWeather;
         const simBanner = $("search-similar-banner");
         let filtered = [];
+        let fxHits = [];
         let simHintHtml = "";
 
         if (state.searchSimilarTargetId && PW && !qNorm) {
+          fxHits = PW.getOrbitalFx(state.searchSimilarTargetId);
           const srcObj = catalog.find((x) => x.id === state.searchSimilarTargetId);
           const srcW = PW.getWeather(state.searchSimilarTargetId);
           const sims = PW.getSimilarPlanets(state.searchSimilarTargetId, 6);
@@ -4988,6 +5022,7 @@
         } else if (qNorm.length > 0) {
           setTxt("search-scope-note", t("searchScopeAll"));
           const tokens = qNorm.split(/\s+/).filter(Boolean);
+          fxHits = PW ? PW.matchOrbitalFx(qNorm, 8) : [];
           const wMatch = PW ? PW.matchWeatherQuery(qNorm) : null;
           const wIdsSet = wMatch ? new Set(wMatch.matchedIds) : new Set();
 
@@ -5045,6 +5080,7 @@
               .sort((a, b) => (b.alt * 0.4 - (b.item.mag != null ? b.item.mag : 6) * 5) - (a.alt * 0.4 - (a.item.mag != null ? a.item.mag : 6) * 5))
               .map((x) => x.item);
           } else if (state.searchCat === "weather") {
+            if (PW) fxHits = PW.getOrbitalFxList().filter((fx) => !state.searchWeatherTag || fx.preset === state.searchWeatherTag);
             filtered = catalog.filter((item) => {
               const w = PW ? PW.getWeather(item.id) : null;
               if (!w) return false;
@@ -5076,18 +5112,19 @@
               btn.addEventListener("click", () => {
                 const drawer = $("search-drawer");
                 if (drawer) drawer.classList.add("hidden");
-                state.orbit.weatherOn = true;
-                openPlanetOrbitMode(btn.dataset.simJump, 2.2, true);
+                openWeatherForBody(btn.dataset.simJump);
               });
             });
           }
         }
 
-        setTxt("search-count-label", isEn ? `Found ${filtered.length} celestial objects` : `Tìm thấy ${filtered.length} thiên thể`);
+        setTxt("search-count-label", isEn
+          ? `Found ${fxHits.length} ${t("searchFxCount")} • ${filtered.length} ${t("searchBodyCount")}`
+          : `Tìm thấy ${fxHits.length} ${t("searchFxCount")} • ${filtered.length} ${t("searchBodyCount")}`);
 
         const listEl = $("search-results-list");
         if (!listEl) return;
-        if (!filtered.length) {
+        if (!filtered.length && !fxHits.length) {
           listEl.innerHTML = `
             <div class="p-6 text-center text-xs text-muted space-y-2">
               <p>${isEn ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${escapeHtml(state.searchQuery)}</span>".</p>
@@ -5097,13 +5134,36 @@
           return;
         }
 
-        listEl.innerHTML = filtered.slice(0, 60).map((item) => {
+        const fxHtml = fxHits.length ? `
+          <p class="px-1 pt-0.5 text-[10px] font-mono font-semibold text-[#8ED0FF]">${t("searchFxSection")}</p>
+          ${fxHits.map((fx) => {
+            const bObj = catalog.find((x) => x.id === fx.body) || (fx.body === "Earth" ? { id: "Earth", vi: "Trái Đất", en: "Earth" } : null);
+            const bName = bObj ? objDisplayName(bObj) : fx.body.replace(/_/g, " ");
+            const cap = isEn ? fx.captionEn : fx.captionVi;
+            return `
+            <div data-fx-id="${fx.id}" role="button" tabindex="0"
+              class="w-full p-3 rounded-xl bg-[rgba(14,30,52,0.92)] border border-[rgba(110,185,255,0.38)] hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-obsidian border border-[rgba(110,185,255,0.3)] flex items-center justify-center text-base shrink-0">${fx.icon}</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-[rgba(110,185,255,0.18)] text-[#8ED0FF]">${t("searchFxBadge")}</span>
+                    <span class="text-[10px] font-mono text-muted">${escapeHtml(bName)}</span>
+                  </div>
+                  <p class="text-xs font-bold text-ivory truncate mt-0.5">${escapeHtml(isEn ? fx.en : fx.vi)}</p>
+                  <p class="text-[10px] text-muted truncate">${escapeHtml(cap)}</p>
+                </div>
+              </div>
+              <span class="shrink-0 text-[11px] font-mono text-jade">${t("searchFxView")}</span>
+            </div>`;
+          }).join("")}` : "";
+        listEl.innerHTML = fxHtml + filtered.slice(0, 60).map((item) => {
           const hor = getObjHorizontal(item, now);
           const tm = typeMeta(item.type, item);
-          const isHomeWorld = item.id === "Earth";
+          const isHomeWorld = item.id === "Earth" || !!item.orbitOnly;
           const isUp = hor.alt >= 0;
           const visBadge = isHomeWorld
-            ? `<span class="text-[10px] font-mono text-jade">🌍 ${isEn ? "Home World (3D Orbit)" : "Hành tinh nhà (Soi 3D)"}</span>`
+            ? `<span class="text-[10px] font-mono text-jade">${item.id === "Earth" ? "🌍" : "🪐"} ${item.id === "Earth" ? (isEn ? "Home World (3D Orbit)" : "Hành tinh nhà (Soi 3D)") : (isEn ? "3D Orbit view" : "Xem quỹ đạo 3D")}</span>`
             : (isUp
                 ? `<span class="text-[10px] font-mono text-jade">${t("visUp")}</span>`
                 : `<span class="text-[10px] font-mono text-gold">${t("visDown")}</span>`);
@@ -5113,8 +5173,8 @@
           const weatherLine = w
             ? `<p class="text-[10px] font-mono text-[#8ED0FF] truncate mt-0.5">${w.icon} ${escapeHtml(isEn ? w.titleEn : w.titleVi)}</p>`
             : "";
-          const simBtn = w
-            ? `<button type="button" data-sim-weather-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-jade/15 border border-jade/45 text-[9px] font-mono text-jade hover:bg-jade/25 transition">${isEn ? "🌦 Inside Sky" : "🌦 Vào bên trong"}</button>`
+          const simBtn = (w || (PW && PW.getOrbitalFx(item.id).length))
+            ? `<button type="button" data-sim-weather-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-jade/15 border border-jade/45 text-[9px] font-mono text-jade hover:bg-jade/25 transition">${t("searchFxBodyBtn")}</button>`
             : "";
           return `
             <div data-pick-id="${item.id}" data-pick-type="${item.type}" role="button" tabindex="0"
@@ -5136,8 +5196,8 @@
                 </div>
               </div>
               <div class="shrink-0 text-right font-mono flex flex-col items-end">
-                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${isHomeWorld ? "0 ly" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`}</p>
-                <p class="text-[10px] text-muted">${isHomeWorld ? "LAT/LON" : `AZ ${Math.round(hor.az)}°`}</p>
+                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${item.orbitOnly ? "3D" : isHomeWorld ? "0 ly" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`}</p>
+                <p class="text-[10px] text-muted">${item.orbitOnly ? "ORBIT" : isHomeWorld ? "LAT/LON" : `AZ ${Math.round(hor.az)}°`}</p>
                 ${simBtn}
               </div>
             </div>
@@ -5147,10 +5207,15 @@
         listEl.querySelectorAll("[data-sim-weather-id]").forEach((btn) => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            const drawer = $("search-drawer");
-            if (drawer) drawer.classList.add("hidden");
-            state.orbit.weatherOn = true;
-            openPlanetOrbitMode(btn.dataset.simWeatherId, 2.2, true);
+            openWeatherForBody(btn.dataset.simWeatherId);
+          });
+        });
+
+        listEl.querySelectorAll("[data-fx-id]").forEach((card) => {
+          const go = () => activateOrbitalFx(card.dataset.fxId);
+          card.addEventListener("click", go);
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
           });
         });
 
@@ -5193,12 +5258,12 @@
       function lockOntoObject(obj) {
         if (!obj) return;
         state.lockedTarget = obj;
-        if (obj.id === "Earth") {
+        if (obj.id === "Earth" || obj.orbitOnly) {
           const drawer = $("search-drawer");
           if (drawer) drawer.classList.add("hidden");
           const det = $("detail-sheet");
           if (det) det.classList.add("hidden");
-          openPlanetOrbitMode("Earth", 2.2);
+          openPlanetOrbitMode(obj.id, 2.2);
           return;
         }
         if (state.skyMode === "cockpit3d") {
@@ -7160,6 +7225,8 @@
         Mars: 3390,
         Jupiter: 69911,
         Saturn: 58232,
+        Uranus: 25362,
+        Neptune: 24622,
         Sun: 696340,
         HD_189733_b: 79000,
         WASP_76_b: 131000,
@@ -7170,7 +7237,7 @@
         Kepler_452b: 10380,
       };
       const ORBIT_QUICK_BODIES = [
-        "Saturn", "Mars", "Jupiter", "Earth", "Moon", "Venus", "Mercury", "Sun",
+        "Saturn", "Mars", "Jupiter", "Earth", "Moon", "Venus", "Mercury", "Uranus", "Neptune", "Sun",
         "HD_189733_b", "WASP_76_b", "55_Cancri_e", "Gliese_436_b",
         "Proxima_b", "TRAPPIST_1e", "Kepler_452b"
       ];
@@ -7248,10 +7315,19 @@
         box.innerHTML = html;
       }
 
+      function fxName(fx) {
+        return state.lang === "en" ? fx.en : fx.vi;
+      }
+
+      function currentBodyFx() {
+        const PW = window.SkyPlanetWeather;
+        return PW ? PW.getOrbitalFx(state.orbit.targetId) : [];
+      }
+
       function syncOrbitControlsUI() {
         const orb = state.orbit;
         const obj = getOrbitTargetObj();
-        const inside = !!orb.insideMode;
+        const isEn = state.lang === "en";
         const sym = obj && obj.symbol ? `${obj.symbol} ` : "";
         setTxt("orb-target-name", `${sym}${objDisplayName(obj)}`);
 
@@ -7261,7 +7337,6 @@
           lBtn.className = orb.fullLight
             ? "px-2.5 py-1 rounded-lg glass-hud border-[rgba(223,188,114,0.72)] text-[10px] font-mono text-gold transition flex items-center justify-center gap-1"
             : "px-2.5 py-1 rounded-lg glass-hud border-[rgba(244,240,232,0.22)] text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1";
-          lBtn.classList.toggle("hidden", inside);
         }
         setTxt("orb-spin-lbl", orb.autoSpin ? t("orbSpinOn") : t("orbSpinOff"));
         const sBtn = $("orb-btn-spin");
@@ -7269,32 +7344,44 @@
           sBtn.className = orb.autoSpin
             ? "px-2.5 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.68)] text-[10px] font-mono text-jade transition flex items-center justify-center gap-1"
             : "px-2.5 py-1 rounded-lg glass-hud border-[rgba(244,240,232,0.22)] text-[10px] font-mono text-muted hover:text-ivory transition flex items-center justify-center gap-1";
-          sBtn.classList.toggle("hidden", inside);
         }
 
-        setTxt("orb-weather-lbl", inside ? t("orbInsideExit") : t("orbInsideEnter"));
+        // ---- orbital weather FX controls
+        const fxList = currentBodyFx();
+        const curFx = orb.fxId && window.SkyPlanetWeather ? window.SkyPlanetWeather.getOrbitalFxById(orb.fxId) : null;
+        const fxOn = !!(curFx && curFx.body === orb.targetId);
+        setTxt("orb-weather-lbl", fxOn ? t("orbFxBtnOff") : t("orbFxBtnOn"));
         const wBtn = $("orb-btn-weather");
         if (wBtn) {
-          wBtn.className = inside
+          wBtn.classList.toggle("hidden", !fxList.length);
+          wBtn.className = (fxOn
             ? "px-2.5 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.72)] text-[10px] font-mono text-jade transition flex items-center justify-center gap-1"
-            : "px-2.5 py-1 rounded-lg glass-hud border-[rgba(110,185,255,0.62)] text-[10px] font-mono text-[#8ED0FF] hover:border-gold transition flex items-center justify-center gap-1";
+            : "px-2.5 py-1 rounded-lg glass-hud border-[rgba(110,185,255,0.62)] text-[10px] font-mono text-[#8ED0FF] hover:border-gold transition flex items-center justify-center gap-1")
+            + (fxList.length ? "" : " hidden");
         }
-
+        const fxBar = $("orb-fx-bar");
+        if (fxBar) fxBar.classList.toggle("hidden", !fxList.length);
+        setTxt("orb-fx-label", fxOn ? `${curFx.icon} ${fxName(curFx)}` : (fxList.length ? t("orbFxPick") : t("orbFxNone")));
+        const factEl = $("orb-fx-fact");
+        if (factEl) {
+          const showFact = fxOn && orb.fxFactOpen;
+          factEl.classList.toggle("hidden", !showFact);
+          if (showFact) {
+            factEl.textContent = `${isEn ? curFx.captionEn : curFx.captionVi}\n${t("texCredits")}`;
+            factEl.style.whiteSpace = "pre-line";
+          }
+        }
         const wBar = $("orb-weather-bar");
         const wInfo = window.SkyPlanetWeather ? window.SkyPlanetWeather.getWeather(obj ? obj.id : "") : null;
         if (wBar) {
           wBar.classList.toggle("hidden", !wInfo);
-          if (wInfo) {
-            const isEn = state.lang === "en";
-            setTxt("orb-weather-summary", `${wInfo.icon} ${isEn ? wInfo.titleEn : wInfo.titleVi}`);
-            wBar.title = `${isEn ? wInfo.windEn : wInfo.windVi} — ${isEn ? wInfo.precipEn : wInfo.precipVi}`;
-          }
+          if (wInfo) wBar.title = `${isEn ? wInfo.windEn : wInfo.windVi} — ${isEn ? wInfo.precipEn : wInfo.precipVi}`;
         }
         setTxt("orb-weather-sim-hint", t("orbWeatherTapHint"));
 
-        setTxt("orb-preset-high", inside ? t("orbInsideCloud") : t("orbPresetHigh"));
-        setTxt("orb-preset-low", inside ? t("orbInsideMid") : t("orbPresetLow"));
-        setTxt("orb-preset-surface", inside ? t("orbInsideFloor") : t("orbPresetSurface"));
+        setTxt("orb-preset-high", t("orbPresetHigh"));
+        setTxt("orb-preset-low", t("orbPresetLow"));
+        setTxt("orb-preset-surface", t("orbPresetSurface"));
 
         const tBtn = $("orb-btn-target");
         if (tBtn) {
@@ -7306,57 +7393,142 @@
         if (strip) strip.classList.toggle("hidden", state.skyMode !== "orbit3d" || !orb.pickerOpen);
 
         const sl = $("orb-zoom-slider");
-        if (sl && document.activeElement !== sl) {
-          sl.value = String(inside
-            ? Math.max(0, Math.min(1000, Math.round(((1.0 - (orb.insideTargetAltFrac || 0.42)) / 0.96) * 1000)))
-            : orbitDistToSlider(orb.targetDist));
-        }
+        if (sl && document.activeElement !== sl) sl.value = String(orbitDistToSlider(orb.targetDist));
 
-        if (inside && window.SkyPlanetWeather && window.SkyPlanetWeather.getBiomeInfo) {
-          const bInfo = window.SkyPlanetWeather.getBiomeInfo(obj ? obj.id : "Saturn", orb.insideAltFrac, state.lang);
-          setTxt("orb-alt-readout", `${bInfo.altKm} km`);
-          setTxt("orb-zone-badge", bInfo.layerLabel);
-          setCls("orb-zone-badge", "px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold shrink-0 text-jade border-jade/55 bg-jade/15");
-        } else {
-          const rKm = ORBIT_RADII_KM[obj ? obj.id : ""] || 6371;
-          setTxt("orb-alt-readout", formatOrbitAltitude(orb.dist, rKm, state.lang));
-          const zInfo = getOrbitZoneInfo(orb.dist);
-          setTxt("orb-zone-badge", zInfo.label);
-          setCls("orb-zone-badge", `px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold shrink-0 ${zInfo.cls}`);
-        }
+        const rKm = ORBIT_RADII_KM[obj ? obj.id : ""] || 6371;
+        setTxt("orb-alt-readout", formatOrbitAltitude(orb.dist, rKm, state.lang));
+        const zInfo = getOrbitZoneInfo(orb.dist);
+        setTxt("orb-zone-badge", zInfo.label);
+        setCls("orb-zone-badge", `px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold shrink-0 ${zInfo.cls}`);
         syncZoomRockerPosition();
       }
 
-      function openPlanetOrbitMode(targetId, initialDist, forceInside) {
+      function openPlanetOrbitMode(targetId, initialDist) {
         const orb = state.orbit;
         const nextId = targetId || orb.targetId || "Saturn";
         const changed = nextId !== orb.targetId;
         orb.targetId = nextId;
         orb.targetDist = Math.max(1.055, Math.min(4.8, initialDist || 2.85));
-        if (forceInside !== undefined) {
-          orb.insideMode = Boolean(forceInside);
+        if (changed) {
+          orb.fxId = "";
+          orb.fxFactOpen = false;
         }
-        if (orb.insideMode) {
-          if (changed || forceInside === true) {
-            orb.insideYawDeg = 0;
-            orb.insidePitchDeg = 6;
-            orb.insideVelYaw = 0;
-            orb.insideVelPitch = 0;
-            orb.insideTargetAltFrac = 0.42;
-            orb.insideAltFrac = 0.72;
-          }
-        } else if (changed || state.skyMode !== "orbit3d") {
+        if (changed || state.skyMode !== "orbit3d") {
           orb.dist = Math.max(orb.targetDist + 0.55, 3.3);
           orb.latDeg = 14;
           orb.lonDeg = 28;
           orb.velLon = 0;
           orb.velLat = 0;
+          orb.tween = null;
         }
         setSkyMode("orbit3d");
         const obj = getOrbitTargetObj();
-        showToast(orb.insideMode
-          ? `🌦 ${t("orbToastInside")} ${objDisplayName(obj)}`
-          : `🪐 ${t("orbToastEnter")} ${objDisplayName(obj)}`);
+        showToast(`🪐 ${t("orbToastEnter")} ${objDisplayName(obj)}`);
+        syncOrbitControlsUI();
+      }
+
+      /* ---- Orbital weather FX (rendered on the 3D globe) ---- */
+      function primaryFxFor(bodyId) {
+        const PW = window.SkyPlanetWeather;
+        if (!PW) return "";
+        const list = PW.getOrbitalFx(bodyId);
+        if (!list.length) return "";
+        if (state.searchWeatherTag) {
+          const m = list.find((f) => f.preset === state.searchWeatherTag);
+          if (m) return m.id;
+        }
+        return list[0].id;
+      }
+
+      function openWeatherForBody(bodyId) {
+        const fxId = primaryFxFor(bodyId);
+        if (fxId) activateOrbitalFx(fxId);
+        else {
+          ["search-drawer", "detail-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+          openPlanetOrbitMode(bodyId, 2.2);
+        }
+      }
+
+      function activateOrbitalFx(fxId) {
+        const PW = window.SkyPlanetWeather;
+        const fx = PW ? PW.getOrbitalFxById(fxId) : null;
+        if (!fx) return;
+        ["search-drawer", "detail-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+        const orb = state.orbit;
+        const view = fx.view || {};
+        openPlanetOrbitMode(fx.body, view.dist || 2.2);
+        orb.fxId = fxId;
+        orb.fxByBody[fx.body] = fxId;
+        orb.fxStartTs = state.lastFrameTime || performance.now();
+        orb.autoSpin = false;
+        orb.velLon = 0;
+        orb.velLat = 0;
+        orb.fxFactOpen = true;
+        orb.fxFactUntil = performance.now() + 9000;
+        orb.targetDist = Math.max(1.055, Math.min(4.8, view.dist || 2.2));
+        // aim the camera one frame later so the engine already has this body's axial tilt / spin
+        requestAnimationFrame(() => {
+          const E = window.SkyWebGLEngine;
+          if (state.orbit.fxId !== fxId) return;
+          let lat = view.lat || 0;
+          let lon = orb.lonDeg;
+          const sun = E && E.getOrbitSunLonLat ? E.getOrbitSunLonLat() : { lon: 64, lat: 16.3 };
+          const modeLon = view.lonMode === "night" ? sun.lon + 165
+            : (view.lonMode === "terminator" ? sun.lon + 100 : sun.lon - 15);
+          if (view.lonMode === "feature" && view.uv && E && E.getOrbitViewForUv) {
+            const r = E.getOrbitViewForUv(view.uv[0], view.uv[1], fx.body);
+            if (r) { lat = r.latDeg; lon = r.lonDeg; }
+          } else if (view.ll && E && E.getOrbitViewForUv) {
+            // rotate the planet so this lat/lon sits on the wanted meridian (day / night / terminator)
+            const uu = (view.ll[1] + 180) / 360, vv = view.ll[0] / 180 + 0.5;
+            const retro = fx.body === "Venus" ? -1 : 1;
+            let sp = orb.spinPhase || 0;
+            let r = null;
+            for (let k = 0; k < 5; k++) {
+              r = E.getOrbitViewForUv(uu, vv, fx.body, sp);
+              if (!r) break;
+              const err = ((modeLon - r.lonDeg + 540) % 360) - 180;
+              if (Math.abs(err) < 0.2) break;
+              sp += retro * err * DEG;
+            }
+            orb.spinPhase = sp;
+            lon = modeLon;
+            if (r) lat = r.latDeg;
+          } else {
+            lon = modeLon;
+          }
+          orb.tween = { lat: Math.max(-84, Math.min(84, lat)), lon: mod360(lon), dist: orb.targetDist };
+        });
+        syncOrbitControlsUI();
+        showToast(`${fx.icon} ${t("orbToastFx")} ${fxName(fx)}`);
+      }
+
+      function cycleOrbitalFx(dir) {
+        const list = currentBodyFx();
+        if (!list.length) return;
+        let i = list.findIndex((f) => f.id === state.orbit.fxId);
+        i = i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length;
+        activateOrbitalFx(list[i].id);
+      }
+
+      function clearOrbitalFx() {
+        state.orbit.fxId = "";
+        state.orbit.fxFactOpen = false;
+        state.orbit.tween = null;
+        syncOrbitControlsUI();
+      }
+
+      if (/[?&]debug=1\b/.test(location.search)) {
+        window.__skyDebug = {
+          openOrbit: (id, d) => openPlanetOrbitMode(id, d),
+          setFx: (id) => activateOrbitalFx(id),
+          clearFx: () => clearOrbitalFx(),
+          setView: (lat, lon, dist) => { state.orbit.tween = null; state.orbit.latDeg = lat; state.orbit.lonDeg = lon; if (dist) { state.orbit.targetDist = dist; state.orbit.dist = dist; } },
+          setSpin: (v) => { state.orbit.autoSpin = !!v; },
+          setFull: (v) => { state.orbit.fullLight = !!v; },
+          getOrbitState: () => ({ skyMode: state.skyMode, targetId: state.orbit.targetId, fxId: state.orbit.fxId, dist: state.orbit.dist, lat: state.orbit.latDeg, lon: state.orbit.lonDeg }),
+          listFx: (b) => window.SkyPlanetWeather.getOrbitalFx(b).map((f) => f.id),
+        };
       }
 
       function drawOrbit3DFrame(ts, dt, simDate, ss) {
@@ -7364,48 +7536,26 @@
         const obj = getOrbitTargetObj();
         const isEn = state.lang === "en";
 
-        if (orb.insideMode) {
-          orb.insideAltFrac += (orb.insideTargetAltFrac - orb.insideAltFrac) * 0.12;
-          if (!orb.isDragging) {
-            if (Math.abs(orb.insideVelYaw) > 0.01 || Math.abs(orb.insideVelPitch) > 0.01) {
-              orb.insideYawDeg = mod360(orb.insideYawDeg + orb.insideVelYaw);
-              orb.insidePitchDeg = Math.max(-35, Math.min(55, orb.insidePitchDeg + orb.insideVelPitch));
-              orb.insideVelYaw *= 0.89;
-              orb.insideVelPitch *= 0.89;
-            }
-          }
-          if (window.SkyPlanetWeather && window.SkyPlanetWeather.drawInsidePlanetScene) {
-            window.SkyPlanetWeather.drawInsidePlanetScene(
-              ctx, cw, ch,
-              obj ? obj.id : "Saturn",
-              { yawDeg: orb.insideYawDeg, pitchDeg: orb.insidePitchDeg, altFrac: orb.insideAltFrac },
-              ts * 0.001, dt, state.lang
-            );
-          }
-
-          const bInfo = (window.SkyPlanetWeather && window.SkyPlanetWeather.getBiomeInfo)
-            ? window.SkyPlanetWeather.getBiomeInfo(obj ? obj.id : "Saturn", orb.insideAltFrac, state.lang)
-            : { altKm: 18, layerLabel: "Inside" };
-          setTxt("orb-alt-readout", `${bInfo.altKm} km`);
-          setTxt("orb-zone-badge", bInfo.layerLabel);
-          setCls("orb-zone-badge", "px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold shrink-0 text-jade border-jade/55 bg-jade/15");
-          const wInfo = window.SkyPlanetWeather ? window.SkyPlanetWeather.getWeather(obj ? obj.id : "") : null;
-          if (wInfo) {
-            setTxt("orb-weather-summary", `${wInfo.icon} ${isEn ? wInfo.titleEn : wInfo.titleVi}`);
-          }
-          const sl = $("orb-zoom-slider");
-          if (sl && document.activeElement !== sl) {
-            sl.value = String(Math.max(0, Math.min(1000, Math.round(((1.0 - orb.insideTargetAltFrac) / 0.96) * 1000))));
-          }
-          const pSign = orb.insidePitchDeg >= 0 ? "+" : "";
-          setTxt("hud-az", `${isEn ? "INSIDE • HDG" : "BÊN TRONG • HDG"} ${Math.round(orb.insideYawDeg)}°`);
-          setTxt("hud-alt", `PITCH ${pSign}${Math.round(orb.insidePitchDeg)}°`);
-          setTxt("hud-time-mini", `${bInfo.altKm} km`);
-          return;
+        // Orbital globe inspection; weather FX are rendered on the globe by the WebGL engine
+        if (orb.tween && !orb.isDragging) {
+          const tw = orb.tween;
+          const dLon = ((tw.lon - orb.lonDeg + 540) % 360) - 180;
+          const dLat = tw.lat - orb.latDeg;
+          const twK = 1 - Math.exp(-Math.max(0.008, dt) * 7);
+          orb.lonDeg = mod360(orb.lonDeg + dLon * twK);
+          orb.latDeg += dLat * twK;
+          orb.velLon = 0;
+          orb.velLat = 0;
+          orb.targetDist = tw.dist;
+          if (Math.abs(dLon) < 0.3 && Math.abs(dLat) < 0.3) orb.tween = null;
         }
-
-        // Outer-space 3D orbital globe inspection (strictly ZERO weather floating in vacuum)
         orb.dist += (orb.targetDist - orb.dist) * 0.14;
+        if (orb.fxFactOpen && orb.fxFactUntil && performance.now() > orb.fxFactUntil) {
+          orb.fxFactOpen = false;
+          orb.fxFactUntil = 0;
+          const fe = $("orb-fx-fact");
+          if (fe) fe.classList.add("hidden");
+        }
 
         if (!orb.isDragging) {
           if (Math.abs(orb.velLon) > 0.01 || Math.abs(orb.velLat) > 0.01) {
@@ -7472,13 +7622,10 @@
           ctx.restore();
         }
 
-        const wInfo = window.SkyPlanetWeather ? window.SkyPlanetWeather.getWeather(obj ? obj.id : "") : null;
-        if (wInfo) {
-          setTxt("orb-weather-summary", `${wInfo.icon} ${isEn ? wInfo.titleEn : wInfo.titleVi}`);
-          const wBarEl = $("orb-weather-bar");
-          if (wBarEl) wBarEl.title = `${isEn ? wInfo.windEn : wInfo.windVi} — ${isEn ? wInfo.precipEn : wInfo.precipVi}`;
-        } else {
-          setTxt("orb-weather-summary", "--");
+        {
+          const fxCur = orb.fxId && window.SkyPlanetWeather ? window.SkyPlanetWeather.getOrbitalFxById(orb.fxId) : null;
+          const lblTxt = fxCur && fxCur.body === (obj ? obj.id : "") ? `${fxCur.icon} ${fxName(fxCur)}` : (currentBodyFx().length ? t("orbFxPick") : t("orbFxNone"));
+          setTxt("orb-fx-label", lblTxt);
         }
 
         const rKm = ORBIT_RADII_KM[obj ? obj.id : ""] || 6371;
@@ -8592,7 +8739,7 @@
           drawOrbit3DFrame(ts, dt, simDate, ss);
         }
 
-        if (state.webglReady && window.SkyWebGLEngine && !(state.skyMode === "orbit3d" && state.orbit.insideMode)) {
+        if (state.webglReady && window.SkyWebGLEngine) {
           const epYr = state.cosmicEpochYears || 0;
           const cosmicTint = epYr <= -3e9
             ? [1.12, 0.96, 1.15]
@@ -8647,6 +8794,8 @@
             orbitDist: state.orbit.dist || 2.85,
             orbitSpinRad: state.orbit.spinPhase || 0,
             orbitFullLight: !!state.orbit.fullLight,
+            orbitFxId: state.skyMode === "orbit3d" ? state.orbit.fxId : "",
+            orbitFxT: state.skyMode === "orbit3d" ? Math.max(0, (ts - (state.orbit.fxStartTs || ts)) / 1000) : 0,
           });
         }
 
@@ -9281,6 +9430,7 @@
         setTxt("btn-mode-cockpit", t("modeCockpit"));
         setTxt("btn-mode-orbit", t("modeOrbit"));
         setTxt("ck-btn-orbit-lbl", t("ckOrbitBtn"));
+        setTxt("tex-credits", t("texCredits"));
         setTxt("orb-preset-high", t("orbPresetHigh"));
         setTxt("orb-preset-low", t("orbPresetLow"));
         setTxt("orb-preset-surface", t("orbPresetSurface"));
@@ -9870,11 +10020,7 @@
             state.cockpit.progress = Math.min(1, state.cockpit.progress + 0.08);
             syncCockpitButtons();
           } else if (state.skyMode === "orbit3d") {
-            if (state.orbit.insideMode) {
-              state.orbit.insideTargetAltFrac = Math.max(0.04, state.orbit.insideTargetAltFrac - 0.14);
-            } else {
-              state.orbit.targetDist = Math.max(1.055, 1.0 + (state.orbit.targetDist - 1.0) * 0.72);
-            }
+            state.orbit.targetDist = Math.max(1.055, 1.0 + (state.orbit.targetDist - 1.0) * 0.72);
             syncOrbitControlsUI();
           } else {
             state.fov = Math.max(20, state.fov - 8);
@@ -9887,11 +10033,7 @@
             state.cockpit.progress = Math.max(0, state.cockpit.progress - 0.08);
             syncCockpitButtons();
           } else if (state.skyMode === "orbit3d") {
-            if (state.orbit.insideMode) {
-              state.orbit.insideTargetAltFrac = Math.min(1.0, state.orbit.insideTargetAltFrac + 0.14);
-            } else {
-              state.orbit.targetDist = Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * 1.38);
-            }
+            state.orbit.targetDist = Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * 1.38);
             syncOrbitControlsUI();
           } else {
             state.fov = Math.min(92, state.fov + 8);
@@ -9916,19 +10058,12 @@
             state.cockpit.flying = true;
             syncCockpitButtons();
           } else if (state.skyMode === "orbit3d") {
-            if (state.orbit.insideMode) {
-              state.orbit.insideYawDeg = 0;
-              state.orbit.insidePitchDeg = 6;
-              state.orbit.insideVelYaw = 0;
-              state.orbit.insideVelPitch = 0;
-              state.orbit.insideTargetAltFrac = 0.42;
-            } else {
-              state.orbit.targetDist = 2.85;
-              state.orbit.latDeg = 14;
-              state.orbit.lonDeg = 28;
-              state.orbit.velLon = 0;
-              state.orbit.velLat = 0;
-            }
+            state.orbit.targetDist = 2.85;
+            state.orbit.latDeg = 14;
+            state.orbit.lonDeg = 28;
+            state.orbit.velLon = 0;
+            state.orbit.velLat = 0;
+            state.orbit.tween = null;
             syncOrbitControlsUI();
           } else {
             state.fov = 64;
@@ -9992,14 +10127,13 @@
           const d = $("detail-sheet");
           if (!d) return;
           d.classList.add("hidden");
-          openPlanetOrbitMode(d.dataset.objId || "Saturn", 2.85, false);
+          openPlanetOrbitMode(d.dataset.objId || "Saturn", 2.85);
         });
         on("det-btn-sim-weather", "click", () => {
           const d = $("detail-sheet");
           if (!d) return;
           d.classList.add("hidden");
-          state.orbit.weatherOn = true;
-          openPlanetOrbitMode(d.dataset.objId || "Saturn", 2.2, true);
+          openWeatherForBody(d.dataset.objId || "Saturn");
         });
         on("det-btn-similar-weather", "click", () => {
           const d = $("detail-sheet");
@@ -10244,18 +10378,26 @@
           syncOrbitControlsUI();
         });
         on("orb-btn-weather", "click", () => {
-          state.orbit.insideMode = !state.orbit.insideMode;
-          state.orbit.insideYawDeg = 0;
-          state.orbit.insidePitchDeg = 6;
-          state.orbit.insideVelYaw = 0;
-          state.orbit.insideVelPitch = 0;
-          state.orbit.insideTargetAltFrac = 0.42;
-          state.orbit.insideAltFrac = 0.72;
+          const id = state.orbit.targetId;
+          if (state.orbit.fxId) {
+            clearOrbitalFx();
+          } else {
+            const list = currentBodyFx();
+            if (!list.length) return;
+            const prev = state.orbit.fxByBody[id];
+            activateOrbitalFx(prev && list.some((f) => f.id === prev) ? prev : list[0].id);
+          }
+        });
+        on("orb-fx-prev", "click", () => cycleOrbitalFx(-1));
+        on("orb-fx-next", "click", () => cycleOrbitalFx(1));
+        on("orb-fx-label", "click", () => {
+          if (!state.orbit.fxId) {
+            cycleOrbitalFx(1);
+            return;
+          }
+          state.orbit.fxFactOpen = !state.orbit.fxFactOpen;
+          state.orbit.fxFactUntil = state.orbit.fxFactOpen ? performance.now() + 15000 : 0;
           syncOrbitControlsUI();
-          const obj = getOrbitTargetObj();
-          showToast(state.orbit.insideMode
-            ? `🌦 ${t("orbToastInside")} ${objDisplayName(obj)}`
-            : `🛰 ${t("orbToastOutside")} ${objDisplayName(obj)}`);
         });
         on("orb-weather-bar", "click", () => {
           const obj = getOrbitTargetObj();
@@ -10275,42 +10417,20 @@
         on("orb-btn-info", "click", () => openDetailSheet(getOrbitTargetObj()));
         on("orb-zoom-slider", "input", (e) => {
           const v = Number(e.target.value) || 0;
-          if (state.orbit.insideMode) {
-            state.orbit.insideTargetAltFrac = Math.max(0.04, Math.min(1.0, 1.0 - (v / 1000) * 0.96));
-          } else {
-            state.orbit.targetDist = orbitSliderToDist(v);
-          }
+          state.orbit.targetDist = orbitSliderToDist(v);
+          if (state.orbit.tween) state.orbit.tween.dist = state.orbit.targetDist;
           syncOrbitControlsUI();
         });
         on("orb-preset-high", "click", () => {
-          if (state.orbit.insideMode) {
-            state.orbit.insideTargetAltFrac = 0.88;
-            state.orbit.insidePitchDeg = 14;
-          } else {
-            state.orbit.targetDist = 3.2;
-          }
+          state.orbit.targetDist = 3.2;
           syncOrbitControlsUI();
         });
         on("orb-preset-low", "click", () => {
-          if (state.orbit.insideMode) {
-            state.orbit.insideTargetAltFrac = 0.42;
-            state.orbit.insidePitchDeg = 6;
-          } else {
-            state.orbit.targetDist = 1.55;
-          }
+          state.orbit.targetDist = 1.55;
           syncOrbitControlsUI();
         });
         on("orb-preset-surface", "click", () => {
-          if (!state.orbit.insideMode) {
-            state.orbit.insideMode = true;
-            state.orbit.insideYawDeg = 0;
-            state.orbit.insidePitchDeg = 4;
-            state.orbit.insideTargetAltFrac = 0.16;
-            state.orbit.insideAltFrac = 0.65;
-          } else {
-            state.orbit.insideTargetAltFrac = 0.08;
-            state.orbit.insidePitchDeg = 2;
-          }
+          state.orbit.targetDist = 1.08;
           syncOrbitControlsUI();
         });
         const orbPicker = $("orbit-picker-strip");
@@ -10319,7 +10439,7 @@
             const btn = e.target && e.target.closest ? e.target.closest("[data-orb-id]") : null;
             if (!btn) return;
             state.orbit.pickerOpen = false;
-            openPlanetOrbitMode(btn.dataset.orbId, Math.max(state.orbit.dist, 2.85), state.orbit.insideMode);
+            openPlanetOrbitMode(btn.dataset.orbId, Math.max(state.orbit.dist, 2.85));
           });
         }
 
@@ -10848,18 +10968,12 @@
               state.cockpit.lookYawDeg = wrap180(state.cockpit.lookYawDeg - dx * 0.42);
               state.cockpit.lookPitchDeg = Math.max(-80, Math.min(80, state.cockpit.lookPitchDeg + dy * 0.35));
             } else if (state.skyMode === "orbit3d") {
-              if (state.orbit.insideMode) {
-                state.orbit.insideYawDeg = mod360(state.orbit.insideYawDeg - dx * 0.34);
-                state.orbit.insidePitchDeg = Math.max(-35, Math.min(55, state.orbit.insidePitchDeg + dy * 0.28));
-                state.orbit.insideVelYaw = -dx * 0.14;
-                state.orbit.insideVelPitch = dy * 0.10;
-              } else {
-                const altScale = Math.max(0.14, Math.min(1.0, (state.orbit.dist - 1.0) / 1.8));
-                state.orbit.lonDeg = mod360(state.orbit.lonDeg - dx * 0.42 * altScale);
-                state.orbit.latDeg = Math.max(-84, Math.min(84, state.orbit.latDeg + dy * 0.34 * altScale));
-                state.orbit.velLon = -dx * 0.14 * altScale;
-                state.orbit.velLat = dy * 0.11 * altScale;
-              }
+              state.orbit.tween = null;
+              const altScale = Math.max(0.14, Math.min(1.0, (state.orbit.dist - 1.0) / 1.8));
+              state.orbit.lonDeg = mod360(state.orbit.lonDeg - dx * 0.42 * altScale);
+              state.orbit.latDeg = Math.max(-84, Math.min(84, state.orbit.latDeg + dy * 0.34 * altScale));
+              state.orbit.velLon = -dx * 0.14 * altScale;
+              state.orbit.velLat = dy * 0.11 * altScale;
             } else {
               const sens = dragSens();
               state.viewAz = mod360(state.viewAz - dx * sens);
@@ -10923,12 +11037,9 @@
               state.cockpit.progress = Math.max(0, Math.min(1, state.cockpit.progress + (e.deltaY > 0 ? -0.04 : 0.04)));
               syncCockpitButtons();
             } else if (state.skyMode === "orbit3d") {
-              if (state.orbit.insideMode) {
-                state.orbit.insideTargetAltFrac = Math.max(0.04, Math.min(1.0, state.orbit.insideTargetAltFrac + (e.deltaY > 0 ? 0.08 : -0.08)));
-              } else {
-                const factor = e.deltaY > 0 ? 1.15 : 0.87;
-                state.orbit.targetDist = Math.max(1.055, Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * factor));
-              }
+              const factor = e.deltaY > 0 ? 1.15 : 0.87;
+              state.orbit.targetDist = Math.max(1.055, Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * factor));
+              if (state.orbit.tween) state.orbit.tween.dist = state.orbit.targetDist;
               syncOrbitControlsUI();
             } else {
               state.fov = Math.max(20, Math.min(92, state.fov + (e.deltaY > 0 ? 4 : -4)));
@@ -10963,15 +11074,10 @@
                   state.globeZoom = nextZ;
                   state.targetGlobeZoom = nextZ;
                 } else if (state.skyMode === "orbit3d") {
-                  if (state.orbit.insideMode) {
-                    const deltaF = (pinchDist - nd) * 0.0025;
-                    state.orbit.insideTargetAltFrac = Math.max(0.04, Math.min(1.0, state.orbit.insideTargetAltFrac + deltaF));
-                    state.orbit.insideAltFrac = state.orbit.insideTargetAltFrac;
-                  } else {
-                    const nextD = 1.0 + (state.orbit.targetDist - 1.0) * (pinchDist / Math.max(10, nd));
-                    state.orbit.targetDist = Math.max(1.055, Math.min(4.8, nextD));
-                    state.orbit.dist = state.orbit.targetDist;
-                  }
+                  const nextD = 1.0 + (state.orbit.targetDist - 1.0) * (pinchDist / Math.max(10, nd));
+                  state.orbit.targetDist = Math.max(1.055, Math.min(4.8, nextD));
+                  state.orbit.dist = state.orbit.targetDist;
+                  state.orbit.tween = null;
                   syncOrbitControlsUI();
                 } else if (state.skyMode === "dome2d") {
                   state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));

@@ -7475,24 +7475,28 @@
           const sun = E && E.getOrbitSunLonLat ? E.getOrbitSunLonLat() : { lon: 64, lat: 16.3 };
           const modeLon = view.lonMode === "night" ? sun.lon + 165
             : (view.lonMode === "terminator" ? sun.lon + 100 : sun.lon - 15);
-          if (view.lonMode === "feature" && view.uv && E && E.getOrbitViewForUv) {
-            const r = E.getOrbitViewForUv(view.uv[0], view.uv[1], fx.body);
-            if (r) { lat = r.latDeg; lon = r.lonDeg; }
-          } else if (view.ll && E && E.getOrbitViewForUv) {
+          let spinTarget = view.ll;
+          if (view.lonMode === "feature" && view.uv) spinTarget = [(view.uv[1] - 0.5) * 180, view.uv[0] * 360 - 180];
+          const spinMode = view.lonMode === "feature" ? sun.lon - 15 : modeLon;
+          if (view.lonMode === "feature" && view.uv && Math.abs(spinTarget[0]) > 80 && E && E.getOrbitViewForUv) {
+            // polar feature: longitude-agnostic, just look straight at the pole
+            const rp = E.getOrbitViewForUv(view.uv[0], view.uv[1], fx.body);
+            if (rp) { lat = rp.latDeg; lon = rp.lonDeg; }
+          } else if (spinTarget && E && E.getOrbitViewForUv) {
             // rotate the planet so this lat/lon sits on the wanted meridian (day / night / terminator)
-            const uu = (view.ll[1] + 180) / 360, vv = view.ll[0] / 180 + 0.5;
+            const uu = (spinTarget[1] + 180) / 360, vv = spinTarget[0] / 180 + 0.5;
             const retro = fx.body === "Venus" ? -1 : 1;
             let sp = orb.spinPhase || 0;
             let r = null;
             for (let k = 0; k < 5; k++) {
               r = E.getOrbitViewForUv(uu, vv, fx.body, sp);
               if (!r) break;
-              const err = ((modeLon - r.lonDeg + 540) % 360) - 180;
+              const err = ((spinMode - r.lonDeg + 540) % 360) - 180;
               if (Math.abs(err) < 0.2) break;
               sp += retro * err * DEG;
             }
             orb.spinPhase = sp;
-            lon = modeLon;
+            lon = spinMode;
             if (r) lat = r.latDeg;
           } else {
             lon = modeLon;

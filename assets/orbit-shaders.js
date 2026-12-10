@@ -124,28 +124,35 @@
       float wall = exp(-pow((r - 0.085) / 0.04, 2.0));
       return clamp((core * 0.75 + spiral * 0.7 + wall) * (0.6 + 0.6 * nz), 0.0, 1.0) * smoothstep(0.035, 0.065, r);
     }
+    float gHurr = 0.0;
     float hurricaneCover(vec3 p, vec3 c, float R, float hemi, float t){
       float d = acos(clamp(dot(p, c), -1.0, 1.0));
-      if (d > R * 1.7) return 0.0;
+      if (d > R * 2.0) return 0.0;
       vec3 e1 = normalize(cross(abs(c.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), c));
       vec3 e2 = cross(c, e1);
       float r = d / R, a = atan(dot(p, e2), dot(p, e1));
       float n1 = oFbm(p * 42.0 + c * 7.0);
       float n2 = oFbm(p * 105.0 + vec3(t * 0.02));
       float n3 = oFbm(p * 240.0);
-      // dense central overcast with a small clear eye
-      float cdo = (1.0 - smoothstep(0.16, 0.38, r + (n1 - 0.45) * 0.30));
-      cdo = smoothstep(0.35, 0.60, cdo * (0.55 + 0.9 * n2) + 0.35 * n3);
-      float eye = 1.0 - smoothstep(0.055, 0.105, r);
-      // curved feeder bands made of broken cumulus
-      float s1 = sin(3.0 * a - hemi * 5.0 * log(max(r, 0.05)) + hemi * t * 0.25 + (n1 - 0.5) * 1.6);
-      float bandMask = smoothstep(0.05, 0.70, s1) * smoothstep(0.22, 0.40, r) * (1.0 - smoothstep(0.80, 1.55, r));
-      float cumulus = smoothstep(0.38, 0.52, 0.55 * n2 + 0.35 * n3 + 0.3 * n1);
-      float bands = bandMask * cumulus;
-      // thin broken outer shield
-      float shield = (1.0 - smoothstep(0.35, 1.2, r)) * 0.8;
-      float sh = smoothstep(0.45, 0.62, shield * (0.45 + 0.7 * n1) + 0.15 * n3);
-      float cov = max(max(cdo, bands), sh * 0.55);
+      // dense overcast that brightens smoothly toward the eyewall
+      float dens = smoothstep(0.66, 0.10, r + (n1 - 0.45) * 0.30);
+      float cdo = 0.80 * smoothstep(0.15, 0.50, dens * (0.75 + 0.6 * n2) + 0.15 * n3) + 0.20 * smoothstep(0.5, 0.9, dens);
+      gHurr = max(gHurr, smoothstep(0.60, 0.12, r) * clamp(0.25 + 1.5 * n2 + 0.6 * n3 - 0.35, 0.0, 1.0));
+      // small dark eye with an irregular edge
+      float eyeR = 0.075 * (1.0 + 0.55 * (n2 - 0.45) + 0.25 * sin(a * 3.0 + n1 * 6.0));
+      float eye = 1.0 - smoothstep(0.80, 1.20, r / max(eyeR, 0.03));
+      // curved, broken, wispy rainbands
+      float s1 = sin(3.0 * a - hemi * 5.0 * log(max(r, 0.05)) + hemi * t * 0.25 + (n1 - 0.5) * 2.2);
+      float bandMask = smoothstep(0.1, 0.65, s1) * smoothstep(0.20, 0.40, r) * (1.0 - smoothstep(0.9, 1.9, r));
+      float thr = mix(0.30, 0.50, smoothstep(0.5, 1.7, r));
+      float cumulus = smoothstep(thr, thr + 0.13, 0.52 * n2 + 0.33 * n3 + 0.32 * n1);
+      float bands = bandMask * (0.25 + 0.75 * cumulus) * 0.95;
+      // asymmetric cirrus outflow, sheared downwind
+      vec3 cs = normalize(c + e1 * 0.9 * R);
+      float dc = acos(clamp(dot(p, cs), -1.0, 1.0)) / R;
+      float streak = oFbm(vec3(dot(p, e1) * 12.0, dot(p, e2) * 95.0, 1.7));
+      float cirrus = (1.0 - smoothstep(0.35, 1.8, dc)) * (0.20 + 0.80 * smoothstep(0.28, 0.62, streak));
+      float cov = max(max(cdo, bands), cirrus * 0.32);
       cov *= 1.0 - 0.97 * eye;
       return clamp(cov, 0.0, 1.0);
     }
@@ -191,6 +198,8 @@
     uniform sampler2D uNrm;
     uniform sampler2D uRingMap;
     uniform float uHasMap, uHasNight, uHasBrc, uHasNrm, uHasRing;
+    uniform vec4 uStorm0, uStorm1, uStorm2;
+    uniform vec3 uHemi;
     uniform vec3 uBaseColor;
     uniform vec3 uAtmoDay, uAtmoTwi;
     uniform float uAtmoAmt;
@@ -283,6 +292,17 @@
         vec2 shOff = vec2(dot(sDir, wT) / (6.2831853 * cosLat), dot(sDir, wB) / 3.1415927) * (uCloudHeight / max(0.15, dot(sDir, wN)));
         float cl = smoothstep(0.2, 1.0, TEX(uBrc, vUv + vec2(uCloudDrift, 0.0) + shOff).b);
         col *= 1.0 - 0.5 * cl;
+        if (fx > 0.5 && fx < 1.5) {
+          vec3 upR = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+          vec3 oT = normalize(cross(upR, p));
+          vec3 oB = cross(p, oT);
+          vec3 sh = (oT * dot(sDir, wT) + oB * dot(sDir, wB)) / max(0.15, dot(sDir, wN)) * 0.022;
+          vec3 ps = normalize(p + sh);
+          float sc = hurricaneCover(ps, uStorm0.xyz, uStorm0.w, uHemi.x, uFxT);
+          sc = max(sc, hurricaneCover(ps, uStorm1.xyz, uStorm1.w, uHemi.y, uFxT));
+          sc = max(sc, hurricaneCover(ps, uStorm2.xyz, uStorm2.w, uHemi.z, uFxT));
+          col *= 1.0 - 0.70 * sc * ocean;
+        }
       }
 
       // ocean sun glint (Blinn-Phong, Schlick Fresnel)
@@ -321,6 +341,8 @@
       float h0 = 0.5;
       if (uHasNrm > 0.5) {
         vec3 tn = TEX(uNrm, vUv).xyz * 2.0 - 1.0;
+        tn.y = -tn.y; // Celestia normal maps: +x east, green channel points to image-down (south)
+        tn.xy *= 1.4;
         n = normalize(wT * tn.x + wB * tn.y + wN * max(tn.z, 0.25));
       } else if (uCamDist < 2.2) {
         vec3 upRef = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
@@ -338,7 +360,8 @@
       }
       // procedural albedo detail stands in for sub-pixel texture resolution
       float detail = oFbm(p * 70.0 + vec3(uSeed)) - 0.5;
-      alb *= 1.0 + detail * 0.42 * smoothstep(2.9, 1.3, uCamDist) * (1.0 + 0.5 * (1.0 - uHasNrm));
+      if (uHasMap > 0.5) alb *= 1.0 + detail * 0.06 * smoothstep(1.6, 1.2, uCamDist);
+      else alb *= 1.0 + detail * 0.42 * smoothstep(2.9, 1.3, uCamDist) * (1.0 + 0.5 * (1.0 - uHasNrm));
       float ejecta = mix(0.80, 1.18, clamp(h0 * 0.9 + 0.35, 0.0, 1.0));
       alb *= mix(1.0, ejecta, 0.5 * zoomDetail);
       float ao = clamp(0.80 + 0.40 * h0, 0.62, 1.15);
@@ -349,7 +372,7 @@
         float basalt = smoothstep(0.28, 0.68, oFbm(p * 26.0 + vec3(uSeed * 2.7)));
         vec3 darkBasalt = alb * vec3(0.62, 0.52, 0.48);
         vec3 brightSed = mix(alb, toLin(vec3(0.96, 0.68, 0.45)), 0.30);
-        alb = mix(alb, mix(darkBasalt, brightSed, basalt), 0.40 + 0.35 * zoomDetail);
+        if (uHasMap < 0.5) alb = mix(alb, mix(darkBasalt, brightSed, basalt), 0.40 + 0.35 * zoomDetail);
         float capEdge = p.y > 0.0 ? 0.86 : 0.90;
         float frost = 0.0;
         if (fx > 2.5 && fx < 3.5) {
@@ -361,7 +384,7 @@
         float cap = smoothstep(capEdge, capEdge + 0.09, abs(p.y) + capN);
         vec3 iceC = toLin(vec3(0.95, 0.94, 0.93));
         if (frost > 0.5) iceC = toLin(vec3(0.90, 0.94, 1.0));
-        alb = mix(alb, iceC, cap * 0.82);
+        if (uHasMap < 0.5 || frost > 0.5) alb = mix(alb, iceC, cap * 0.82);
         float dustCov = 0.0;
         if (fx > 0.5 && fx < 2.5) {
           vec3 o = normalize(uDustO);
@@ -445,7 +468,9 @@
           float rr = length(dd);
           if (rr < 2.2) {
             bool on = fx > 0.5 && fx < 1.5;
-            float inside = 1.0 - smoothstep(0.78, 1.0, rr);
+            float eN = oFbm(vec3(dd * 2.6, 3.0)) - 0.44;
+            float rrD = rr * (1.0 + 0.30 * eN) + 0.12 * (oNoise(vec3(dd * 7.0, uTime * 0.03)) - 0.5);
+            float inside = 1.0 - smoothstep(0.55, 1.18, rrD);
             // slow anticyclonic (counter-clockwise, southern hemisphere) rotation inside the oval: small, bounded angle
             float ang = (0.30 * sin(uTime * 0.11) + 0.12) * (1.0 - smoothstep(0.0, 1.0, rr)) * (on ? 1.0 : 0.35) * uGrsSpin * 4.0;
             float ca = cos(ang), sa = sin(ang);
@@ -461,16 +486,16 @@
             if (on) {
               float lum = dot(colJ, vec3(0.299, 0.587, 0.114));
               float sw = oFbm(vec3(rd * 5.5, uTime * 0.04));
-              vec3 rich = mix(vec3(lum), colJ, 1.6) * vec3(1.06, 0.84, 0.76);
-              vec3 brick = vec3(0.80, 0.42, 0.31) * (0.62 + 0.85 * lum) * (0.80 + 0.40 * sw);
-              rich = mix(rich, brick, 0.22);
-              colJ = mix(colJ, rich, smoothstep(0.0, 1.0, inside) * 0.75);
-              float ring = exp(-pow((rr - 0.88) / 0.10, 2.0));
-              colJ *= 1.0 - 0.28 * ring;
-              float collar = exp(-pow((rr - 1.12) / 0.10, 2.0));
-              colJ = mix(colJ, vec3(0.96, 0.90, 0.80), collar * 0.30);
-              float spokes = oNoise(vec3(dd * 3.0, uTime * 0.05));
-              colJ *= 1.0 + 0.18 * (spokes - 0.5) * inside;
+              // modulate (not replace) the texture: muted salmon, keep its own detail
+              vec3 salmon = mix(vec3(lum), colJ, 1.6) * vec3(1.06, 0.88, 0.80);
+              salmon *= 0.92 + 0.16 * (sw - 0.4);
+              colJ = mix(colJ, salmon, inside * 0.80);
+              // pale collar (Red Spot Hollow) just outside the oval
+              float collar = exp(-pow((rrD - 1.22) / 0.20, 2.0)) * (0.55 + 0.9 * oNoise(vec3(dd * 4.0, 1.0)));
+              colJ = mix(colJ, colJ * 1.08 + vec3(0.07, 0.06, 0.04), clamp(collar, 0.0, 1.0) * 0.55);
+              // turbulent filamentary wake to the west, advected streaks
+              float streak = oNoise(vec3(vUv.x * 26.0 + uTime * 0.04, vUv.y * 240.0, 4.0)) - 0.45;
+              colJ *= 1.0 + 0.26 * streak * wk;
             }
             grsHit = true;
             grsRaw = colJ;
@@ -496,7 +521,7 @@
           vec3 cyan = toLin(vec3(0.62, 0.84, 0.88));
           alb = cyan * (0.90 + 0.14 * bands);
           float hood = smoothstep(0.55, 0.95, p.y);
-          alb = mix(alb, toLin(vec3(0.78, 0.92, 0.93)), hood * (0.35 + (fx > 0.5 && fx < 1.5 ? 0.65 : 0.0)));
+          alb = mix(alb, toLin(vec3(0.78, 0.92, 0.93)), hood * (0.55 + (fx > 0.5 && fx < 1.5 ? 0.25 : 0.0)));
           if (fx > 0.5 && fx < 1.5) alb *= 1.0 - 0.14 * exp(-pow((p.y - 0.52) / 0.06, 2.0));
           float lowHood = smoothstep(0.50, 0.40, p.y) * smoothstep(-0.2, -0.6, p.y);
           alb *= 1.0 - 0.06 * lowHood;
@@ -543,13 +568,30 @@
           float north = smoothstep(0.80, 0.9, p.y);
           alb = mix(alb, alb * 1.35 + 0.02, jetB * amt * north);
           float rq = length(q) / 0.100;
-          float hv = 0.75 + 0.5 * oFbm(vec3(q * 60.0, 2.0));
-          vec3 vortC = toLin(vec3(0.40, 0.52, 0.70)) * (0.45 + 0.65 * smoothstep(0.0, 1.0, rq)) * hv;
-          alb = mix(alb, vortC, inside * clamp(amt * 0.7, 0.0, 0.7) * north);
+          float am = clamp(amt * 1.15, 0.0, 1.0) * north;
+          // flow-sheared fbm: gently turbulent, no hard lines
+          float ang = atan(q.y, q.x);
+          float shear = oFbm(vec3(ang * 1.6 + rq * 3.0 + uTime * 0.01, rq * 9.0, 2.0));
+          float turb = oFbm(vec3(q * 55.0 + shear * 2.5, 4.0)) - 0.44;
+          // soft ~2 degree wide darker blue-grey/green band along the hexagon
+          float band = exp(-pow((hx + 0.002) / 0.012, 2.0));
+          vec3 bandC = toLin(vec3(0.66, 0.72, 0.70));
+          alb = mix(alb, alb * bandC * 1.25, band * 0.55 * am * (0.8 + 0.8 * turb));
+          // small eddies along the edge
+          float eddy = oNoise(vec3(ang * 9.0, hx * 120.0, 7.0)) * exp(-pow(hx / 0.02, 2.0));
+          alb *= 1.0 + 0.10 * (eddy - 0.3) * am;
+          // inside: soft concentric cloud bands with a little turbulence, slight cool tint
+          float inM = (1.0 - smoothstep(-0.012, 0.012, hx));
+          float cb = sin(rq * 22.0 + shear * 4.0) * 0.5 + 0.5;
+          alb *= 1.0 + inM * am * (0.07 * (cb - 0.5) + 0.12 * turb);
+          alb = mix(alb, alb * toLin(vec3(0.78, 0.85, 0.84)) * 1.25, inM * 0.30 * am);
+          // compact dark vortex with a faint lighter ring
+          float core = 1.0 - smoothstep(0.05, 0.16, rq + 0.04 * turb);
+          float rim = exp(-pow((rq - 0.20) / 0.06, 2.0));
+          alb *= 1.0 - 0.38 * core * am;
+          alb *= 1.0 + 0.10 * rim * am;
           if (fx > 0.5 && fx < 1.5) {
-            // small dark polar vortex with an eye
-            float eye = exp(-pow(rq / 0.16, 2.0));
-            alb *= 1.0 - 0.45 * eye * north;
+            alb *= 1.0 - 0.08 * (1.0 - smoothstep(0.0, 0.5, rq)) * north;
           }
           if (fx > 1.5 && fx < 2.5) {
             // Great White Spot: bright head with a tail that wraps the planet
@@ -707,7 +749,7 @@
       lit = mix(lit, vec3(0.9), uFullLight);
       alpha *= mix(0.16, 1.0, dayVis);
       alpha = mix(alpha, alpha * 0.9, uFullLight);
-      vec3 col = toSrgb(filmic(lit * 1.0));
+      vec3 col = toSrgb(filmic(lit * (0.72 + 0.16 * gHurr)));
       col += vec3(0.01, 0.014, 0.022) * (1.0 - dayVis);
       if (flash > 0.0) {
         col += vec3(0.78, 0.85, 1.0) * flash * 5.0;
@@ -754,21 +796,22 @@
       vec3 e1 = normalize(cross(abs(pl.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), pl));
       vec3 e2 = cross(pl, e1);
       float az = atan(dot(p, e2), dot(p, e1));
-      float wob = 0.022 * sin(az * 2.0 + oNoise(p * 2.0) * 5.0 + uTime * 0.15) + 0.012 * (oNoise(p * 6.0 + vec3(uTime * 0.12)) - 0.5);
-      float dl = (mlat - (uOvalLat + wob)) / 0.030;
-      float dl2 = dl < 0.0 ? dl / 0.6 : dl / 1.5;
-      float band = exp(-dl2 * dl2);
-      // vertical curtain rays: fine structure along the oval, constant across it
-      float rays = smoothstep(0.05, 0.95, 0.5 + 0.5 * sin(az * 120.0 + oNoise(vec3(az * 9.0, uTime * 0.3, 1.0)) * 10.0));
-      rays = mix(rays, 1.0, 0.38) * (0.45 + 0.9 * oNoise(vec3(az * 5.0, uTime * 0.22, 3.0)));
+      float wob = 0.035 * sin(az * 3.0 + oNoise(p * 2.0) * 5.0 + uTime * 0.12) + 0.018 * sin(az * 7.0 - uTime * 0.2 + oNoise(p * 4.0) * 4.0) + 0.014 * (oNoise(p * 6.0 + vec3(uTime * 0.1)) - 0.5);
+      float dl = (mlat - (uOvalLat + wob)) / 0.018;
+      // continuous curtains: noise-varying ray density, brightness and height
+      float r1 = 0.62 * oNoise(vec3(az * 38.0, uTime * 0.32, 1.0)) + 0.38 * oNoise(vec3(az * 105.0 + 3.0, uTime * 0.55, 2.0));
+      float rays = 0.25 + 0.95 * smoothstep(0.18, 0.78, r1);
+      float bright = 0.30 + 1.15 * oNoise(vec3(az * 3.5 + uTime * 0.02, uTime * 0.18, 3.0));
+      float ext = mix(0.7, 1.9, oNoise(vec3(az * 12.0, uTime * 0.12, 5.0)));
+      float green = (dl < 0.0 ? exp(-dl * dl / 0.30) : exp(-pow(dl / ext, 2.0))) * rays * bright;
+      float red = exp(-pow((dl - 2.0 * ext) / 1.4, 2.0)) * (0.20 + 0.45 * oNoise(vec3(az * 9.0, uTime * 0.15, 8.0))) * bright * 0.7 * smoothstep(0.7, 1.3, ext);
       float nightM = smoothstep(0.15, -0.25, dot(n, normalize(uSunDir)));
       float night = mix(1.0, nightM, uNightBias);
       float ndv = clamp(dot(n, v), 0.0, 1.0);
       float limb = 1.0 + 2.2 * pow(1.0 - ndv, 2.0);
-      float outer = smoothstep(0.2, 1.6, dl);
-      vec3 c = mix(uColLow, uColHigh, outer);
-      float a = band * rays * night * limb * uIntensity * mix(1.0, 0.7, outer);
-      gl_FragColor = vec4(c * a, clamp(a, 0.0, 1.0));
+      float tot = (green + red * 0.9) * night * limb * uIntensity;
+      vec3 c = (uColLow * green + uColHigh * red * 0.9) / max(green + red * 0.9, 1e-3);
+      gl_FragColor = vec4(c, clamp(tot, 0.0, 1.0));
     }
   `;
 
@@ -852,9 +895,7 @@
       float ringlet = 0.92 + 0.10 * sin(vUv.x * 240.0) * cos(vUv.x * 67.0);
       if (uHasMap > 0.5) {
         // the shipped profile is a grey opacity/brightness map: tint it cream/tan (B ring brightest, C faint, Cassini gap dark)
-        float rl = dot(ringTex.rgb, vec3(0.299, 0.587, 0.114));
-        ringTex.rgb = vec3(0.96, 0.86, 0.70) * clamp(0.30 + rl * 2.7, 0.0, 1.15);
-        ringTex.a = clamp(pow(ringTex.a, 0.8) * 1.05, 0.0, 1.0);
+        ringTex.rgb = clamp(ringTex.rgb * vec3(1.20, 1.05, 0.86) * 1.55, 0.0, 1.0);
       }
       vec3 sDir = normalize(uSunDir);
       float proj = dot(vWorldPos, sDir);

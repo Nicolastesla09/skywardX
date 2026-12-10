@@ -991,12 +991,12 @@
   const ORBIT_BODY_TEXTURES = {
     Earth:   { map: "./assets/planets/earth_day_2k.webp", night: "./assets/planets/earth_night_2k.webp", brc: "./assets/planets/earth_brc_2k.webp" },
     Jupiter: { map: "./assets/planets/jupiter_2k.webp" },
-    Saturn:  { map: "./assets/planets/saturn_2k.webp" },
+    Saturn:  { map: "./assets/planets/saturn_2k.webp", ring: "./assets/planets/saturn_ring_real.png" },
     Neptune: { map: "./assets/planets/neptune_2k.webp" },
-    // Moon:    { map: "./assets/planets/moon_2k.webp",    nrm: "./assets/planets/moon_nrm_1k.webp" },
-    // Mars:    { map: "./assets/planets/mars_2k.webp",    nrm: "./assets/planets/mars_nrm_1k.webp" },
-    // Mercury: { map: "./assets/planets/mercury_2k.webp", nrm: "./assets/planets/mercury_nrm_1k.webp" },
-    // Venus:   { map: "./assets/planets/venus_2k.webp" },
+    Moon:    { map: "./assets/planets/moon_2k.webp",    nrm: "./assets/planets/moon_nrm_1k.webp" },
+    Mars:    { map: "./assets/planets/mars_2k.webp",    nrm: "./assets/planets/mars_nrm_1k.webp" },
+    Mercury: { map: "./assets/planets/mercury_2k.webp", nrm: "./assets/planets/mercury_nrm_1k.webp" },
+    // Venus: the Celestia venus.jpg is a surface (radar) map, not cloud tops, so the shader keeps the 1k cloud-deck texture.
   };
   const ORBIT_HD_MAX_BODIES = 3;
   const hdKey = (bodyId, slot) => `${String(bodyId).toLowerCase()}_${slot}_hd`;
@@ -2062,7 +2062,7 @@
     const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(OS ? 1.0 : 1.045, 96, 64), atmoMat);
     planetRoot.add(atmoMesh);
 
-    const saturnRingGeo = remapRingRadialUVs(new THREE.RingGeometry(1.24, 2.38, 128, 1), 1.24, 2.38);
+    const saturnRingGeo = remapRingRadialUVs(new THREE.RingGeometry(1.24, 2.33, 128, 1), 1.24, 2.33);
     const saturnRingMat = new THREE.ShaderMaterial({
       uniforms: {
         uMap: { value: null },
@@ -2395,7 +2395,7 @@
     Saturn:  { kind: "saturn", sat: 1.3,  tilt: -26.73, exp: 0.9, sunI: 1.1,  seed: 8.3, base: "#DFC896", tex: "saturn",
                atmo: { day: "#F0DFAC", twi: "#C79A5A", int: 0.28, scale: 1.04, inner: 0.72 }, surfAtmo: 0.3,
                jet: { amp: 0.02, freq: 7, rate: 0.03 } },
-    Uranus:  { kind: "uranus",  tilt: 97.77, exp: 1.0, sunI: 1.15,  seed: 9.1, base: "#A8D8E0",
+    Uranus:  { kind: "uranus",  tilt: -97.77, exp: 1.0, sunI: 1.15,  seed: 9.1, base: "#A8D8E0",
                atmo: { day: "#9FE0E8", twi: "#5A8FA0", int: 0.35, scale: 1.04, inner: 0.72 }, surfAtmo: 0.4,
                jet: { amp: 0.0, freq: 5, rate: 0.02 } },
     Neptune: { kind: "neptune", tilt: 28.32, exp: 0.8, sunI: 1.15,  seed: 9.9, base: "#3A62C8", tex: "neptune", tint: [0.42, 0.58, 1.0], sat: 1.3,
@@ -2467,10 +2467,11 @@
         uBumpScale: { value: 3 }, uCloudDrift: { value: 0 }, uCloudHeight: { value: 0.006 }, uNightGain: { value: 1.6 },
         uFx: { value: 0 }, uFxT: { value: 0 },
         uDustO: { value: V3(0, 0, 1) }, uDustFront: { value: 0.3 },
-        uRingN: { value: V3(0, 1, 0) }, uRingR: { value: new THREE.Vector2(1.24, 2.38) },
+        uRingN: { value: V3(0, 1, 0) }, uRingR: { value: new THREE.Vector2(1.24, 2.33) },
         uJetAmp: { value: 0.015 }, uJetFreq: { value: 13 }, uFlowRate: { value: 0.04 },
         uGrs: { value: new THREE.Vector4(GRS_UV[0], GRS_UV[1], GRS_UV[2], GRS_UV[3]) },
         uGrsSpin: { value: 0.25 }, uHexAmp: { value: 0.35 },
+        uStorm0: { value: new THREE.Vector4(0, 1, 0, 0.001) }, uStorm1: { value: new THREE.Vector4(0, 1, 0, 0.001) }, uStorm2: { value: new THREE.Vector4(0, 1, 0, 0.001) }, uHemi: { value: new THREE.Vector3(-1, -1, 1) },
       },
       vertexShader: OS.VERT,
       fragmentShader: OS.PLANET_FRAG,
@@ -2624,6 +2625,7 @@
         cu.uFullLight.value = fullLight;
         cu.uSunI.value = look.sunI;
         cu.uSunDir.value.set(sunX, sunY, sunZ);
+        u.uStorm0.value = cu.uStorm0.value; u.uStorm1.value = cu.uStorm1.value; u.uStorm2.value = cu.uStorm2.value; u.uHemi.value = cu.uHemi.value;
         // storm tracks (object space), drifting west, looping every 40 s
         const HN = -1, HS = 1; // counter-clockwise in the north, clockwise in the south (seen from above)
         const setStorm = (vec4, lat0, lon0, R, dlon, ph0) => {
@@ -2661,10 +2663,11 @@
         u.uHexAmp.value = code === 1 ? 1.0 : 0.2;
         const ringMat = orb.saturnRingMat.uniforms;
         orb.saturnRingMesh.visible = true;
-        if (engine.textures.saturn_ring) {
-          ringMat.uMap.value = engine.textures.saturn_ring;
+        const ringTexHd = tex("saturn_ring_hd") || engine.textures.saturn_ring;
+        if (ringTexHd) {
+          ringMat.uMap.value = ringTexHd;
           ringMat.uHasMap.value = 1.0;
-          u.uRingMap.value = engine.textures.saturn_ring;
+          u.uRingMap.value = ringTexHd;
           u.uHasRing.value = 1.0;
         }
         orb.planetRoot.updateMatrixWorld(true);

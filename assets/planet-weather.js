@@ -698,7 +698,7 @@
       terms: ["mu may cuc", "truc nghieng", "polar cap", "polar haze", "axial tilt", "sideways"],
       captionVi: "Trục nghiêng 97,8°, gió tới ~900 km/h. Khi một cực hướng về Mặt Trời, mũ mây sáng ở cực đó thể hiện rõ nhất (mô phỏng).",
       captionEn: "97.8° axial tilt, winds up to ~900 km/h. When a pole faces the Sun, its bright haze cap shows most clearly (simulation).",
-      view: { lat: 60, lonMode: "day", dist: 3.2 },
+      view: { lat: 60, lonMode: "feature", uv: [0.5, 0.93], dist: 3.0 },
     },
     // ------------------------------------------------------------ Moon etc.
     {

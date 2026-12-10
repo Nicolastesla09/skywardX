@@ -148,6 +148,8 @@
     uniform float uYearOffset;
     uniform vec3 uSunDir;
     uniform vec3 uCosmicTint;
+    uniform float uGamma;
+    uniform vec3 uFloor;
     varying vec3 vLocalDir;
     varying vec3 vWorldDir;
 
@@ -177,6 +179,7 @@
       vec3 mwCol = vec3(0.015, 0.026, 0.058);
       if (uHasMap > 0.5) {
         vec3 tex = texture2D(uMilkyWayMap, vec2(u, v)).rgb;
+        tex = pow(tex, vec3(uGamma));
         mwCol = tex * uExposure * uCosmicTint;
       }
 
@@ -217,6 +220,7 @@
         }
       }
 
+      finalCol += uFloor;
       gl_FragColor = vec4(finalCol, uAlpha);
     }
   `;
@@ -1258,6 +1262,290 @@
   /* =================================================================
      INITIALIZE GLOBE (3D), DOME (2D) & COCKPIT SCENES
      ================================================================= */
+
+  // ---------------------------------------------------------------------------
+  // Realistic space starfield (cockpit + orbit): real HIP stars to mag 7 (hip7.bin)
+  // plus procedural faint stars concentrated along the galactic plane.
+  // ---------------------------------------------------------------------------
+  const SPACE_STAR_VERT = `
+    attribute vec3 aColor;
+    attribute float aMag;
+    uniform float uDpr, uExposure, uLimit, uLensOn, uLensRs;
+    uniform vec3 uLensPos;
+    varying vec3 vColor;
+    varying float vAlpha, vHalo;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      float gain = 1.0;
+      if (uLensOn > 0.5) {
+        vec3 toL = uLensPos - cameraPosition;
+        float D = length(toL);
+        vec3 l = toL / D;
+        vec3 s = normalize(wp.xyz - cameraPosition);
+        float cb = dot(s, l);
+        if (cb > 0.0) {
+          float beta = acos(clamp(cb, -1.0, 1.0));
+          float thE2 = 2.0 * uLensRs / D;
+          float th = min(3.1, 0.5 * (beta + sqrt(beta * beta + 4.0 * thE2)));
+          vec3 pp = s - l * cb;
+          float pl = length(pp);
+          pp = pl > 1e-6 ? pp / pl : vec3(0.0);
+          float u = beta / sqrt(thE2);
+          gain = min(6.0, (u * u + 2.0) / (u * sqrt(u * u + 4.0) + 1e-4));
+          if (th < asin(min(1.0, 2.598 * uLensRs / D)) * 1.02) gain = 0.0;
+          wp.xyz = cameraPosition + (l * cos(th) + pp * sin(th)) * 900.0;
+        }
+      }
+      gl_Position = projectionMatrix * viewMatrix * wp;
+      float flux = pow(10.0, -0.4 * (aMag - 6.0)) * uExposure * gain;
+      gl_PointSize = clamp((1.35 + 0.9 * log2(1.0 + flux)) * uDpr, 1.0 * uDpr, 14.0 * uDpr);
+      vAlpha = clamp(flux * 0.9, 0.05, 1.0) * smoothstep(uLimit + 0.5, uLimit - 0.5, aMag);
+      if (gain <= 0.0) vAlpha = 0.0;
+      vHalo = smoothstep(1.5, -1.0, aMag);
+      vColor = aColor;
+    }
+  `;
+  const SPACE_STAR_FRAG = `
+    varying vec3 vColor;
+    varying float vAlpha, vHalo;
+    void main() {
+      vec2 q = gl_PointCoord - 0.5;
+      float r2 = dot(q, q) * 4.0;
+      if (r2 > 1.0) discard;
+      float core = exp(-r2 * 16.0), halo = exp(-r2 * 3.5) * 0.22 * vHalo;
+      vec3 c = mix(vColor, vec3(1.0), core * 0.5);
+      gl_FragColor = vec4(c, (core + halo) * vAlpha);
+    }
+  `;
+
+  // Helland blackbody fit, T in K -> linear-ish rgb 0..1
+  function bbColorJS(T) {
+    const t = Math.max(1000, Math.min(40000, T)) / 100;
+    const r = t <= 66 ? 1 : Math.max(0, Math.min(1, 1.292936 * Math.pow(t - 60, -0.1332047)));
+    const g = t <= 66 ? Math.max(0, Math.min(1, 0.3900816 * Math.log(t) - 0.6318414))
+                      : Math.max(0, Math.min(1, 1.1298909 * Math.pow(t - 60, -0.0755148)));
+    const b = t >= 66 ? 1 : (t <= 19 ? 0 : Math.max(0, Math.min(1, 0.5432068 * Math.log(t - 10) - 1.1962541)));
+    return [r, g, b];
+  }
+  function bvToStarRgb(bv) {
+    const b = Math.max(-0.4, Math.min(2.0, bv));
+    const T = 4600 * (1 / (0.92 * b + 1.7) + 1 / (0.92 * b + 0.62));
+    const c = bbColorJS(T);
+    return [c[0] * 0.65 + 0.35, c[1] * 0.65 + 0.35, c[2] * 0.65 + 0.35];
+  }
+
+  function galToLocal(l, b, R) {
+    const cb = Math.cos(b);
+    const gx = cb * Math.cos(l), gy = cb * Math.sin(l), gz = Math.sin(b);
+    const x = -0.0548756 * gx + 0.4941094 * gy - 0.8676661 * gz;
+    const y = -0.8734371 * gx - 0.4448296 * gy - 0.1980764 * gz;
+    const z = -0.4838350 * gx + 0.7469822 * gy + 0.4559838 * gz;
+    return [x * R, z * R, y * R];
+  }
+
+  // realStars: array of [ra, dec, mag, bv] (flat Float32Array of 4*n or array of arrays)
+  function buildSpaceStarGeometry(THREE, realStars, nFaint, seed) {
+    const nReal = realStars ? realStars.length / 4 : 0;
+    const N = nReal + nFaint;
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), mag = new Float32Array(N);
+    const R = 900;
+    for (let i = 0; i < nReal; i++) {
+      const v = raDecToLocalVec(realStars[i * 4], realStars[i * 4 + 1]);
+      pos[i * 3] = v[0] * R; pos[i * 3 + 1] = v[1] * R; pos[i * 3 + 2] = v[2] * R;
+      mag[i] = realStars[i * 4 + 2];
+      const c = bvToStarRgb(realStars[i * 4 + 3]);
+      col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2];
+    }
+    const rand = seededRand(seed || 5521);
+    const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rand()))) * Math.cos(6.2831853 * rand());
+    const k = Math.pow(10, 0.42 * 1.5) - 1;
+    for (let j = 0; j < nFaint; j++) {
+      const i = nReal + j;
+      const sel = rand();
+      let l, b;
+      if (sel < 0.55) { l = rand() * 6.2831853; b = (rand() < 0.5 ? -1 : 1) * (-9 * Math.log(Math.max(1e-6, rand()))) * DEG; }
+      else if (sel < 0.65) { l = gauss() * 12 * DEG; b = gauss() * 8 * DEG; }
+      else { l = rand() * 6.2831853; b = Math.asin(rand() * 2 - 1); }
+      b = Math.max(-1.5, Math.min(1.5, b));
+      const v = galToLocal(l, b, R);
+      pos[i * 3] = v[0]; pos[i * 3 + 1] = v[1]; pos[i * 3 + 2] = v[2];
+      mag[i] = 7 + Math.log10(1 + rand() * k) / 0.42;
+      const q = rand();
+      const bv = q < 0.3 ? -0.1 + rand() * 0.5 : (q < 0.8 ? 0.5 + rand() * 0.6 : 1.1 + rand() * 0.5);
+      const c = bvToStarRgb(bv);
+      col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    g.setAttribute("aMag", new THREE.BufferAttribute(mag, 1));
+    return g;
+  }
+
+  function fallbackRealStars() {
+    const a = engine.cachedStarArgs;
+    const out = [];
+    if (a) {
+      [a[0], a[2]].forEach((arr) => {
+        if (Array.isArray(arr)) arr.forEach((s) => {
+          if (s && Number.isFinite(s.ra) && Number.isFinite(s.dec)) out.push(s.ra, s.dec, Number.isFinite(s.mag) ? s.mag : 5, Number.isFinite(s.bv) ? s.bv : 0.65);
+        });
+      });
+    }
+    return Float32Array.from(out);
+  }
+
+  function spaceFaintCount() {
+    try { return global.matchMedia && global.matchMedia("(pointer:coarse)").matches ? 14000 : 26000; } catch (e) { return 14000; }
+  }
+
+  function makeSpaceStarMaterial(THREE) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uDpr: { value: 1 }, uExposure: { value: 1.8 }, uLimit: { value: 8.3 },
+        uLensOn: { value: 0 }, uLensRs: { value: 0.4 }, uLensPos: { value: new THREE.Vector3() },
+      },
+      vertexShader: SPACE_STAR_VERT,
+      fragmentShader: SPACE_STAR_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }
+
+  function makeSpaceStarPoints(THREE) {
+    if (!engine._spaceGeo) engine._spaceGeo = buildSpaceStarGeometry(THREE, engine._hip7 || fallbackRealStars(), spaceFaintCount(), 5521);
+    const mat = makeSpaceStarMaterial(THREE);
+    const pts = new THREE.Points(engine._spaceGeo, mat);
+    pts.frustumCulled = false;
+    pts.renderOrder = -50;
+    (engine._spacePts = engine._spacePts || []).push(pts);
+    return { pts, mat };
+  }
+
+  function ensureHip7(THREE) {
+    if (engine._hip7State) return;
+    engine._hip7State = "loading";
+    try {
+      fetch("./assets/stars/hip7.bin").then((r) => { if (!r.ok) throw new Error("hip7 " + r.status); return r.arrayBuffer(); }).then((buf) => {
+        const dv = new DataView(buf);
+        const n = dv.getUint32(4, true);
+        const arr = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) {
+          const o = 8 + i * 8;
+          arr[i * 4] = (dv.getInt16(o, true) + 18000) / 100;
+          arr[i * 4 + 1] = dv.getInt16(o + 2, true) / 100;
+          arr[i * 4 + 2] = dv.getInt16(o + 4, true) / 1000;
+          arr[i * 4 + 3] = dv.getInt16(o + 6, true) / 1000;
+        }
+        engine._hip7 = arr;
+        engine._hip7State = "ready";
+        const old = engine._spaceGeo;
+        engine._spaceGeo = buildSpaceStarGeometry(THREE, arr, spaceFaintCount(), 5521);
+        (engine._spacePts || []).forEach((p) => { p.geometry = engine._spaceGeo; });
+        if (old) old.dispose();
+      }).catch(() => { engine._hip7State = "error"; });
+    } catch (e) { engine._hip7State = "error"; }
+  }
+
+  // Rotate a celestial root so that the target's real RA/Dec lies on -Z with celestial north up.
+  const _oc = {};
+  function orientCelestial(THREE, root, ra, dec) {
+    if (!_oc.v) { _oc.f = new THREE.Vector3(); _oc.pole = new THREE.Vector3(); _oc.r = new THREE.Vector3(); _oc.u = new THREE.Vector3(); _oc.m = new THREE.Matrix4(); }
+    const t = raDecToLocalVec(ra || 0, dec || 0);
+    const f = _oc.f.set(t[0], t[1], t[2]).normalize();
+    const pole = Math.abs(f.y) > 0.98 ? _oc.pole.set(1, 0, 0) : _oc.pole.set(0, 1, 0);
+    const r = _oc.r.crossVectors(f, pole).normalize();
+    const u = _oc.u.crossVectors(r, f).normalize();
+    _oc.m.set(r.x, r.y, r.z, 0, u.x, u.y, u.z, 0, -f.x, -f.y, -f.z, 0, 0, 0, 0, 1);
+    _oc.v = 1;
+    root.quaternion.setFromRotationMatrix(_oc.m);
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // Black hole full-screen lensing pass (see blackhole-shaders.js)
+  // ---------------------------------------------------------------------------
+  function makeBlackHolePass(THREE, skyUniforms) {
+    const BS = global.SkyBlackHoleShaders;
+    if (!BS) return null;
+    const coarse = (() => { try { return global.matchMedia && global.matchMedia("(pointer:coarse)").matches; } catch (e) { return false; } })();
+    const steps = coarse ? 56 : 120;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uMilkyWayMap: skyUniforms.uMilkyWayMap, uHasMap: skyUniforms.uHasMap,
+        uExposure: skyUniforms.uExposure, uGamma: skyUniforms.uGamma,
+        uCosmicTint: skyUniforms.uCosmicTint, uFloor: skyUniforms.uFloor,
+        uSteps: { value: steps }, uDtK: { value: 120 / steps },
+        uDiskI: { value: 0 }, uDiskT: { value: 9000 }, uDiskOut: { value: 14 }, uTime: { value: 0 }, uRs: { value: 0.4 },
+        uCamPos: { value: new THREE.Vector3() }, uBhPos: { value: new THREE.Vector3() },
+        uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
+        uToDisk: { value: new THREE.Matrix3() }, uFromDisk: { value: new THREE.Matrix3() }, uSkyInv: { value: new THREE.Matrix3() },
+      },
+      vertexShader: BS.VERT, fragmentShader: BS.FRAG,
+      depthTest: false, depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -100;
+    mesh.visible = false;
+    return mesh;
+  }
+
+  const _bh = {};
+  /* Feed the pass + star lens for the current frame. normal = disk normal (world). */
+  function setBlackHoleFrame(THREE, scene, pass, cam, spaceMat, skyBox, celestialRoot, bhPos, rs, bhData, normal, timeSec) {
+    if (!_bh.m4) { _bh.m4 = new THREE.Matrix4(); _bh.ex = new THREE.Vector3(); _bh.ez = new THREE.Vector3(); _bh.n = new THREE.Vector3(); _bh.m3 = new THREE.Matrix3(); _bh.m3b = new THREE.Matrix3(); }
+    cam.updateMatrixWorld(true);
+    const u = pass.material.uniforms;
+    u.uCamPos.value.copy(cam.position);
+    u.uInvProj.value.copy(cam.projectionMatrixInverse);
+    u.uCamWorld.value.copy(cam.matrixWorld);
+    u.uBhPos.value.copy(bhPos);
+    u.uRs.value = rs;
+    u.uTime.value = timeSec;
+    u.uDiskI.value = bhData.diskI || 0;
+    u.uDiskT.value = bhData.diskT || 9000;
+    u.uDiskOut.value = bhData.diskOut || 14;
+    const n = _bh.n.copy(normal).normalize();
+    const ref = Math.abs(n.x) < 0.9 ? _bh.ez.set(1, 0, 0) : _bh.ez.set(0, 0, 1);
+    const ex = _bh.ex.crossVectors(n, ref).normalize();
+    const ez = _bh.ez.crossVectors(ex, n).normalize();
+    u.uToDisk.value.set(ex.x, ex.y, ex.z, n.x, n.y, n.z, ez.x, ez.y, ez.z);
+    u.uFromDisk.value.copy(u.uToDisk.value).transpose();
+    _bh.m4.makeRotationFromQuaternion(celestialRoot.quaternion);
+    u.uSkyInv.value.setFromMatrix4(_bh.m4).transpose();
+    pass.visible = true;
+    skyBox.visible = false;
+    const sm = spaceMat.uniforms;
+    sm.uLensOn.value = 1;
+    sm.uLensPos.value.copy(bhPos);
+    sm.uLensRs.value = rs;
+  }
+  function clearBlackHoleFrame(pass, skyBox, spaceMat) {
+    if (pass) pass.visible = false;
+    skyBox.visible = true;
+    spaceMat.uniforms.uLensOn.value = 0;
+  }
+
+  // Adaptive resolution: drop pixel ratio when frames run slow, recover when fast
+  function adaptPixelRatio() {
+    const nowMs = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const dtMs = nowMs - (engine.orbPerfLast || nowMs);
+    engine.orbPerfLast = nowMs;
+    if (dtMs >= 6 && dtMs < 500) {
+      engine.orbEma = engine.orbEma ? engine.orbEma * 0.9 + dtMs * 0.1 : dtMs;
+      const pr = engine.renderer.getPixelRatio();
+      if (engine.orbEma > 25 && pr > 1.0) {
+        engine.orbSlow = (engine.orbSlow || 0) + dtMs;
+        if (engine.orbSlow > 1500) { engine.renderer.setPixelRatio(Math.max(1, pr - 0.25)); engine.orbSlow = 0; engine.orbFast = 0; }
+      } else if (engine.orbEma < 18 && pr < engine.dpr) {
+        engine.orbFast = (engine.orbFast || 0) + dtMs;
+        if (engine.orbFast > 4000) { engine.renderer.setPixelRatio(Math.min(engine.dpr, pr + 0.25)); engine.orbFast = 0; engine.orbSlow = 0; }
+      } else { engine.orbSlow = 0; engine.orbFast = 0; }
+    }
+  }
+
   function initGlobeScene(THREE) {
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
@@ -1338,6 +1626,8 @@
       uYearOffset: { value: 0 },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) },
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+      uGamma: { value: 1.0 },
+      uFloor: { value: new THREE.Vector3(0, 0, 0) },
     };
     const milkyMat = new THREE.ShaderMaterial({
       uniforms: skyUniforms,
@@ -1436,6 +1726,8 @@
       uYearOffset: { value: 0 },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) },
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+      uGamma: { value: 1.0 },
+      uFloor: { value: new THREE.Vector3(0, 0, 0) },
     };
     const milkyMat = new THREE.ShaderMaterial({
       uniforms: skyUniforms,
@@ -1492,13 +1784,15 @@
       uMilkyWayMap: { value: null },
       uHasMap: { value: 0 },
       uAlpha: { value: 0.96 },
-      uExposure: { value: 0.62 },
+      uExposure: { value: 0.72 },
       uModeGlobe: { value: 1.0 },
       uXray: { value: 0 },
       uAtmo: { value: 0 },
       uYearOffset: { value: 0 },
       uSunDir: { value: new THREE.Vector3(0.5, 0.6, 0.4) },
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+      uGamma: { value: 0.9 },
+      uFloor: { value: new THREE.Vector3(0.004, 0.006, 0.012) },
     };
     const skyBox = new THREE.Mesh(
       new THREE.SphereGeometry(1200, 64, 48),
@@ -1510,50 +1804,17 @@
         depthWrite: false,
       })
     );
-    scene.add(skyBox);
-
-    // 2,400 spherical deep stars in 3D space around ship
+    const celestialRoot = new THREE.Group();
+    celestialRoot.add(skyBox);
+    scene.add(celestialRoot);
+    const rig = new THREE.Group();
+    scene.add(rig);
     const rand = seededRand(7703);
-    const dsN = 2400;
-    const dsPos = new Float32Array(dsN * 3);
-    const dsCol = new Float32Array(dsN * 3);
-    const dsMag = new Float32Array(dsN);
-    const dsSeed = new Float32Array(dsN);
-    const dsPm = new Float32Array(dsN * 2);
-    for (let i = 0; i < dsN; i++) {
-      const th = rand() * Math.PI * 2;
-      const ph = Math.acos(rand() * 2 - 1);
-      const R = 700 + rand() * 350;
-      dsPos[i * 3] = R * Math.sin(ph) * Math.cos(th);
-      dsPos[i * 3 + 1] = R * Math.cos(ph);
-      dsPos[i * 3 + 2] = R * Math.sin(ph) * Math.sin(th);
-      const rgb = bvToRgbArray(-0.2 + rand() * 1.5);
-      dsCol[i * 3] = rgb[0]; dsCol[i * 3 + 1] = rgb[1]; dsCol[i * 3 + 2] = rgb[2];
-      dsMag[i] = 0.6 + rand() * 4.4;
-      dsSeed[i] = rand();
-    }
-    const dsGeo = new THREE.BufferGeometry();
-    dsGeo.setAttribute("position", new THREE.BufferAttribute(dsPos, 3));
-    dsGeo.setAttribute("aColor", new THREE.BufferAttribute(dsCol, 3));
-    dsGeo.setAttribute("aMag", new THREE.BufferAttribute(dsMag, 1));
-    dsGeo.setAttribute("aSeed", new THREE.BufferAttribute(dsSeed, 1));
-    dsGeo.setAttribute("aPm", new THREE.BufferAttribute(dsPm, 2));
-    const deepStarMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uDpr: { value: 1 },
-        uTime: { value: 0 },
-        uSizeScale: { value: 1.05 },
-        uYearOffset: { value: 0 },
-        uGlobeMode: { value: 0 },
-        uFadeDay: { value: 1.0 },
-      },
-      vertexShader: STAR_VERT,
-      fragmentShader: STAR_FRAG,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    scene.add(new THREE.Points(dsGeo, deepStarMat));
+    const ss = makeSpaceStarPoints(THREE);
+    const deepStarMat = ss.mat;
+    celestialRoot.add(ss.pts);
+    const bhPass = makeBlackHolePass(THREE, skyUniforms);
+    if (bhPass) scene.add(bhPass);
 
     // 260 3D Warp Streaks (LineSegments rushing along +Z)
     const warpN = 260;
@@ -1578,7 +1839,7 @@
       warpGeo,
       new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
     );
-    scene.add(warpLines);
+    rig.add(warpLines);
 
     // Receding Origin Earth behind canopy (+Z axis)
     const origGroup = new THREE.Group();
@@ -1611,7 +1872,7 @@
     scene.add(heroGroup);
 
     const cockpitObj = {
-      scene, cam, skyBox, skyUniforms, deepStarMat,
+      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, rig, spaceStars: ss.pts, bhPass,
       warpLines, warpPos, warpMeta,
       origGroup, origEarthMat, origClouds, origCloudMat,
       heroGroup,
@@ -1805,13 +2066,24 @@
     ck.stellarGroup.visible = false;
     ck.exoMesh.visible = false;
     ck.cloudPoints.visible = false;
+    ck.bhActive = false;
 
     if (!targetObj) {
+      clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
       ck.stellarGroup.visible = true;
       return;
     }
 
     const tType = targetObj.type;
+    if (tType === "blackhole" && ck.bhPass && targetObj.bh) {
+      const inc = (targetObj.bh.incl || 0) * DEG;
+      const rs = ck.heroGroup.scale.x / 2.598;
+      const n = (_bh.cn || (_bh.cn = new THREE.Vector3())).set(0, Math.sin(inc), Math.cos(inc));
+      setBlackHoleFrame(THREE, ck.scene, ck.bhPass, ck.cam, ck.deepStarMat, ck.skyBox, ck.celestialRoot, ck.heroGroup.position, rs, targetObj.bh, n, timeSec);
+      ck.bhActive = true;
+      return;
+    }
+    clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
     if (tType === "planet" && targetObj.id === "Sun") {
       ck.stellarGroup.visible = true;
       ck.stellarMat.uniforms.uTime.value = timeSec;
@@ -1857,13 +2129,15 @@
       uMilkyWayMap: { value: null },
       uHasMap: { value: 0 },
       uAlpha: { value: 0.96 },
-      uExposure: { value: 0.58 },
+      uExposure: { value: 0.72 },
       uModeGlobe: { value: 1.0 },
       uXray: { value: 0 },
       uAtmo: { value: 0 },
       uYearOffset: { value: 0 },
       uSunDir: { value: new THREE.Vector3(0.6, 0.3, 0.7) },
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+      uGamma: { value: 0.9 },
+      uFloor: { value: new THREE.Vector3(0.004, 0.006, 0.012) },
     };
     const skyBox = new THREE.Mesh(
       new THREE.SphereGeometry(1400, 64, 48),
@@ -1875,50 +2149,14 @@
         depthWrite: false,
       })
     );
-    scene.add(skyBox);
-
-    // 2,200 crisp deep background stars
-    const rand = seededRand(8807);
-    const dsN = 2200;
-    const dsPos = new Float32Array(dsN * 3);
-    const dsCol = new Float32Array(dsN * 3);
-    const dsMag = new Float32Array(dsN);
-    const dsSeed = new Float32Array(dsN);
-    const dsPm = new Float32Array(dsN * 2);
-    for (let i = 0; i < dsN; i++) {
-      const th = rand() * Math.PI * 2;
-      const ph = Math.acos(rand() * 2 - 1);
-      const R = 750 + rand() * 400;
-      dsPos[i * 3] = R * Math.sin(ph) * Math.cos(th);
-      dsPos[i * 3 + 1] = R * Math.cos(ph);
-      dsPos[i * 3 + 2] = R * Math.sin(ph) * Math.sin(th);
-      const rgb = bvToRgbArray(-0.2 + rand() * 1.5);
-      dsCol[i * 3] = rgb[0]; dsCol[i * 3 + 1] = rgb[1]; dsCol[i * 3 + 2] = rgb[2];
-      dsMag[i] = 0.7 + rand() * 4.3;
-      dsSeed[i] = rand();
-    }
-    const dsGeo = new THREE.BufferGeometry();
-    dsGeo.setAttribute("position", new THREE.BufferAttribute(dsPos, 3));
-    dsGeo.setAttribute("aColor", new THREE.BufferAttribute(dsCol, 3));
-    dsGeo.setAttribute("aMag", new THREE.BufferAttribute(dsMag, 1));
-    dsGeo.setAttribute("aSeed", new THREE.BufferAttribute(dsSeed, 1));
-    dsGeo.setAttribute("aPm", new THREE.BufferAttribute(dsPm, 2));
-    const deepStarMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uDpr: { value: 1 },
-        uTime: { value: 0 },
-        uSizeScale: { value: 0.92 },
-        uYearOffset: { value: 0 },
-        uGlobeMode: { value: 0 },
-        uFadeDay: { value: 1.0 },
-      },
-      vertexShader: STAR_VERT,
-      fragmentShader: STAR_FRAG,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    scene.add(new THREE.Points(dsGeo, deepStarMat));
+    const celestialRoot = new THREE.Group();
+    celestialRoot.add(skyBox);
+    scene.add(celestialRoot);
+    const ssO = makeSpaceStarPoints(THREE);
+    const deepStarMat = ssO.mat;
+    celestialRoot.add(ssO.pts);
+    const bhPass = makeBlackHolePass(THREE, skyUniforms);
+    if (bhPass) scene.add(bhPass);
 
     const OS = global.SkyOrbitShaders || null;
     const planetRoot = new THREE.Group();       // axial tilt (rotation.z)
@@ -2228,7 +2466,7 @@
     }
 
     engine.orbit = {
-      scene, cam, skyBox, skyUniforms, deepStarMat,
+      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, spaceStars: ssO.pts, bhPass,
       planetRoot, spinRoot, planetMat, planetMesh, planetMats: {}, useOS: !!OS,
       earthCloudMat, earthCloudMesh,
       exoMat, exoMesh, exoCloudMat, exoCloudMesh,
@@ -3212,25 +3450,29 @@
       ck.cam.setViewOffset(cw, ch, 0, Math.round(ch * 0.05), cw, ch);
       ck.cam.updateProjectionMatrix();
 
-      ck.cam.position.set(0, 0, 0);
-      ck.cam.rotation.order = "YXZ";
-      ck.cam.rotation.set(
-        -(p.ckPitchDeg || 0) * DEG,
-        (p.ckYawDeg || 0) * DEG,
-        (p.ckRollDeg || 0) * DEG
+      ensureHip7(THREE);
+      const T = engine._tmp || (engine._tmp = { v1: new THREE.Vector3(), v2: new THREE.Vector3(), e1: new THREE.Euler(), e2: new THREE.Euler(), q1: new THREE.Quaternion() });
+      // Orbit rig around the destination at (0,0,-22). At lon=lat=0, zoom=1 it equals the old fixed cockpit view.
+      const oLo = (p.ckOrbitLonDeg || 0) * DEG, oLa = (p.ckOrbitLatDeg || 0) * DEG;
+      const camD = 22 / Math.max(1, p.ckCamZoom || 1);
+      const rigP = T.v1.set(Math.cos(oLa) * Math.sin(oLo), Math.sin(oLa), Math.cos(oLa) * Math.cos(oLo)).multiplyScalar(camD).add(T.v2.set(0, 0, -22));
+      ck.rig.position.copy(rigP);
+      ck.rig.quaternion.setFromEuler(T.e1.set(-oLa, oLo, 0, "YXZ"));
+      ck.cam.position.copy(rigP);
+      ck.cam.quaternion.copy(ck.rig.quaternion).multiply(
+        T.q1.setFromEuler(T.e2.set(-(p.ckPitchDeg || 0) * DEG, (p.ckYawDeg || 0) * DEG, (p.ckRollDeg || 0) * DEG, "YXZ"))
       );
+      ck.cam.updateMatrixWorld(true);
+      ck.celestialRoot.position.copy(rigP);
 
       ck.skyUniforms.uTime && (ck.skyUniforms.uTime.value = timeSec);
       ck.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
       ck.deepStarMat.uniforms.uDpr.value = dpr;
-      ck.deepStarMat.uniforms.uTime.value = timeSec;
       ck.cloudMat.uniforms.uDpr.value = dpr;
 
       // Orient background Milky Way toward destination RA/Dec
       const tObj = p.ckTargetObj;
-      if (tObj) {
-        ck.skyBox.rotation.set(-(tObj.dec || 0) * DEG, -(tObj.ra || 0) * DEG, 0.35);
-      }
+      if (tObj) orientCelestial(THREE, ck.celestialRoot, tObj.ra, tObj.dec);
 
       // Advance 3D warp lines
       const dt = Math.min(0.05, Math.max(0.004, p.dt || 0.016));
@@ -3263,6 +3505,7 @@
       ck.heroGroup.position.set(0, 0, -distAhead);
       ck.heroGroup.scale.setScalar(heroR);
       updateHeroTarget(THREE, tObj, p.ckTargetColor, timeSec);
+      if (ck.bhActive) { adaptPixelRatio(); engine.orbPerfActive = true; }
 
       engine.renderer.render(ck.scene, ck.cam);
       return;
@@ -3290,13 +3533,12 @@
 
       orb.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
       orb.deepStarMat.uniforms.uDpr.value = dpr;
-      orb.deepStarMat.uniforms.uTime.value = timeSec;
       orb.cloudMat.uniforms.uDpr.value = dpr;
 
       const tObj = p.orbitTargetObj;
-      if (tObj) {
-        orb.skyBox.rotation.set(-(tObj.dec || 0) * 0.5 * DEG, -(tObj.ra || 0) * 0.5 * DEG, 0.25);
-      }
+      ensureHip7(THREE);
+      orb.celestialRoot.position.copy(orb.cam.position);
+      if (tObj) orientCelestial(THREE, orb.celestialRoot, tObj.ra, tObj.dec);
 
       const retro = tObj && tObj.id === "Venus" ? -1 : 1;
       orb.spinRoot.rotation.y = retro * (p.orbitSpinRad || 0);
@@ -3304,7 +3546,19 @@
 
       const sLen = Math.hypot(0.86, 0.28, 0.42);
       const sunX = 0.86 / sLen, sunY = 0.28 / sLen, sunZ = 0.42 / sLen;
-      updateOrbitTarget(THREE, tObj, p.orbitTargetColor, timeSec, dist, p.orbitFullLight ? 1.0 : 0.0, sunX, sunY, sunZ, p.orbitFxId || "", p.orbitFxT || 0);
+      if (tObj && tObj.type === "blackhole" && tObj.bh && orb.bhPass) {
+        ["planetMesh", "earthCloudMesh", "exoMesh", "exoCloudMesh", "atmoMesh", "saturnRingMesh", "stellarGroup", "cloudPoints", "auroraMesh", "tailMesh", "promMesh"].forEach((k) => { if (orb[k]) orb[k].visible = false; });
+        configureOrbitMoons(orb, "", timeSec, 0, sunX, sunY, sunZ);
+        orb.planetRoot.rotation.z = 0;
+        orb.celestialRoot.updateMatrixWorld(true);
+        setBlackHoleFrame(THREE, orb.scene, orb.bhPass, orb.cam, orb.deepStarMat, orb.skyBox, orb.celestialRoot,
+          (_bh.zero || (_bh.zero = new THREE.Vector3())), 1 / 2.598, tObj.bh, (_bh.up || (_bh.up = new THREE.Vector3(0, 1, 0))), timeSec);
+        orb.bhActive = true;
+      } else {
+        orb.bhActive = false;
+        clearBlackHoleFrame(orb.bhPass, orb.skyBox, orb.deepStarMat);
+        updateOrbitTarget(THREE, tObj, p.orbitTargetColor, timeSec, dist, p.orbitFullLight ? 1.0 : 0.0, sunX, sunY, sunZ, p.orbitFxId || "", p.orbitFxT || 0);
+      }
 
       // Solar prominence arch: sits on the limb, facing the camera
       if (orb.promMesh.visible) {
@@ -3316,20 +3570,7 @@
       }
 
       // Adaptive resolution (orbit only): drop pixel ratio when frames run slow, recover when fast
-      const nowMs = (typeof performance !== "undefined" ? performance.now() : Date.now());
-      const dtMs = nowMs - (engine.orbPerfLast || nowMs);
-      engine.orbPerfLast = nowMs;
-      if (dtMs >= 6 && dtMs < 500) {
-        engine.orbEma = engine.orbEma ? engine.orbEma * 0.9 + dtMs * 0.1 : dtMs;
-        const pr = engine.renderer.getPixelRatio();
-        if (engine.orbEma > 25 && pr > 1.0) {
-          engine.orbSlow = (engine.orbSlow || 0) + dtMs;
-          if (engine.orbSlow > 1500) { engine.renderer.setPixelRatio(Math.max(1, pr - 0.25)); engine.orbSlow = 0; engine.orbFast = 0; }
-        } else if (engine.orbEma < 18 && pr < engine.dpr) {
-          engine.orbFast = (engine.orbFast || 0) + dtMs;
-          if (engine.orbFast > 4000) { engine.renderer.setPixelRatio(Math.min(engine.dpr, pr + 0.25)); engine.orbFast = 0; engine.orbSlow = 0; }
-        } else { engine.orbSlow = 0; engine.orbFast = 0; }
-      }
+      adaptPixelRatio();
       engine.orbPerfActive = true;
 
       engine.renderer.render(orb.scene, orb.cam);

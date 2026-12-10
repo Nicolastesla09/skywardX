@@ -381,6 +381,8 @@
     uniform float uOrbit;
     uniform float uSpotN;
     uniform float uGran;
+    uniform vec4 uSpots[8];
+    uniform float uSpotsLive;
     varying vec3 vPos;
     varying vec3 vNorm;
     varying vec3 vView;
@@ -446,7 +448,11 @@
         float gran = 0.88 + 0.24 * (noise3(vPos * 120.0 + uTime * 0.1) * 0.6 + noise3(vPos * 260.0 - uTime * 0.15) * 0.4);
         vec3 c2 = coreCol * 1.12 * I * limbTint * mix(1.0, gran, uGran);
         float sp = 1.0;
-        if (uSpotN > 0.5) {
+        if (uSpotsLive > 0.5) {
+          for (int i = 0; i < 8; i++) {
+            if (uSpots[i].w > 0.0) sp = min(sp, sunSpot(vPos, uSpots[i].xyz, uSpots[i].w, uTime));
+          }
+        } else if (uSpotN > 0.5) {
           sp = min(sp, sunSpot(vPos, normalize(vec3(0.55, 0.30, 0.78)), 0.085, uTime));
           sp = min(sp, sunSpot(vPos, normalize(vec3(-0.35, -0.38, 0.86)), 0.065, uTime));
         }
@@ -1457,9 +1463,43 @@
     const pole = Math.abs(f.y) > 0.98 ? _oc.pole.set(1, 0, 0) : _oc.pole.set(0, 1, 0);
     const r = _oc.r.crossVectors(f, pole).normalize();
     const u = _oc.u.crossVectors(r, f).normalize();
-    _oc.m.set(r.x, r.y, r.z, 0, u.x, u.y, u.z, 0, -f.x, -f.y, -f.z, 0, 0, 0, 0, 1);
+    // The local sky frame (cos d cos a, sin d, cos d sin a) is the true EQJ frame with y/z swapped
+    // (det -1), so a proper rotation alone mirrors the sky. world = rows(-r, u, -f) . local gives the
+    // true sky (east to the left when looking out with north up): rows(-r,u,-f) . diag(1,1,-1) is a
+    // proper rotation and the scale (1,1,-1) restores the swap.
+    _oc.m.set(-r.x, -r.y, r.z, 0, u.x, u.y, -u.z, 0, -f.x, -f.y, f.z, 0, 0, 0, 0, 1);
     _oc.v = 1;
     root.quaternion.setFromRotationMatrix(_oc.m);
+    root.scale.set(1, 1, -1);
+  }
+
+  // Pure helper: EQJ vector -> orbit/cockpit world frame, for a sky anchored on (raDeg, decDeg).
+  // Returns a Matrix3 whose rows are (-r, u, -f) applied after the EQJ->local y/z swap (det +1).
+  function eqjToWorldMat(THREE, raDeg, decDeg, out) {
+    const t = raDecToLocalVec(raDeg || 0, decDeg || 0);
+    const f = new THREE.Vector3(t[0], t[1], t[2]).normalize();
+    const pole = Math.abs(f.y) > 0.98 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const r = new THREE.Vector3().crossVectors(f, pole).normalize();
+    const u = new THREE.Vector3().crossVectors(r, f).normalize();
+    const m = out || new THREE.Matrix3();
+    // rows(-r,u,-f) . PSWAP(x,y,z -> x,z,y)
+    m.set(-r.x, -r.z, -r.y, u.x, u.z, u.y, -f.x, -f.z, -f.y);
+    return m;
+  }
+  const _rtTmp = {};
+  function rtTmp(THREE) {
+    if (!_rtTmp.v) {
+      _rtTmp.v = new THREE.Vector3(); _rtTmp.a = new THREE.Vector3(); _rtTmp.b = new THREE.Vector3(); _rtTmp.c = new THREE.Vector3();
+      _rtTmp.m4 = new THREE.Matrix4(); _rtTmp.q = new THREE.Quaternion(); _rtTmp.q2 = new THREE.Quaternion();
+      _rtTmp.pswap = new THREE.Matrix3().set(1, 0, 0, 0, 0, 1, 0, 1, 0);
+      _rtTmp.up = new THREE.Vector3(0, 1, 0);
+    }
+    return _rtTmp;
+  }
+  /* planetRoot frame: real-time pole/node basis, or the stylised axial tilt about world Z */
+  function setPlanetFrame(orb, tiltDeg, rt) {
+    if (rt && orb.rtQuat) orb.planetRoot.quaternion.copy(orb.rtQuat);
+    else orb.planetRoot.rotation.set(0, 0, (tiltDeg || 0) * DEG);
   }
 
 
@@ -1513,8 +1553,8 @@
     const ez = _bh.ez.crossVectors(ex, n).normalize();
     u.uToDisk.value.set(ex.x, ex.y, ex.z, n.x, n.y, n.z, ez.x, ez.y, ez.z);
     u.uFromDisk.value.copy(u.uToDisk.value).transpose();
-    _bh.m4.makeRotationFromQuaternion(celestialRoot.quaternion);
-    u.uSkyInv.value.setFromMatrix4(_bh.m4).transpose();
+    celestialRoot.updateMatrixWorld(true);
+    u.uSkyInv.value.setFromMatrix4(celestialRoot.matrixWorld).transpose();
     pass.visible = true;
     skyBox.visible = false;
     const sm = spaceMat.uniforms;
@@ -2193,6 +2233,8 @@
         uniforms: {
           uBrc: { value: null },
           uCloudMap: { value: null },
+          uLiveCloud: { value: null },
+          uHasLive: { value: 0.0 },
           uHasBrc: { value: 0.0 },
           uCloudDrift: { value: 0.0 },
           uTime: { value: 0.0 },
@@ -2334,6 +2376,8 @@
         uTime: { value: 0.0 },
         uIntensity: { value: 1.4 },
         uNightBias: { value: 1.0 },
+        uGrid: { value: null },
+        uHasGrid: { value: 0.0 },
       },
       vertexShader: OS ? OS.VERT : ORBIT_PLANET_VERT,
       fragmentShader: OS ? OS.AURORA_FRAG : "void main(){ discard; }",
@@ -2396,6 +2440,8 @@
         uOrbit: { value: 1.0 },
         uSpotN: { value: 2.0 },
         uGran: { value: 0.0 },
+        uSpots: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 1, 0, 0)) },
+        uSpotsLive: { value: 0.0 },
       },
       vertexShader: STELLAR_VERT,
       fragmentShader: STELLAR_FRAG,
@@ -2465,7 +2511,23 @@
       moonTracks.push(tLine);
     }
 
+    // Observer pin (Earth, real-time): gold dot + zenith line + ring, child of spinRoot (body-fixed)
+    const pinGroup = new THREE.Group();
+    pinGroup.visible = false;
+    {
+      const pinMat = (o) => new THREE.MeshBasicMaterial({ color: 0xdfbc72, transparent: true, opacity: o, depthWrite: false });
+      pinGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12), new THREE.MeshBasicMaterial({ color: 0xdfbc72 })));
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0, 0, 0.25]), 3));
+      pinGroup.add(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xdfbc72, transparent: true, opacity: 0.8 })));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.024, 32), pinMat(0.9));
+      ring.material.side = THREE.DoubleSide;
+      pinGroup.add(ring);
+      spinRoot.add(pinGroup);
+    }
+
     engine.orbit = {
+      pinGroup, rtQuat: new THREE.Quaternion(), cEqj: new THREE.Matrix3(), lastSun: null, info: null,
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, spaceStars: ssO.pts, bhPass,
       planetRoot, spinRoot, planetMat, planetMesh, planetMats: {}, useOS: !!OS,
       earthCloudMat, earthCloudMesh,
@@ -2549,7 +2611,7 @@
     orb.cloudPoints.rotation.set(objType === "galaxy" ? 0.55 : 0.18, 0.25, -0.45);
   }
 
-  function configureOrbitMoons(orb, targetId, timeSec, fullLight, sunX, sunY, sunZ) {
+  function configureOrbitMoons(orb, targetId, timeSec, fullLight, sunX, sunY, sunZ, rt) {
     const specs = {
       Earth:   [{ dist: 2.35, r: 0.145, speed: 0.14, tilt: 0.09, phase0: 0.4, tex: "moon", base: "#DDDAD0" }],
       Mars:    [{ dist: 1.52, r: 0.044, speed: 0.42, tilt: 0.06, phase0: 1.1, base: "#B89A84" },
@@ -2577,12 +2639,36 @@
       const ang = sp.phase0 + timeSec * sp.speed;
       m.visible = true;
       m.scale.setScalar(sp.r);
-      m.position.set(
-        sp.dist * Math.cos(ang),
-        sp.dist * Math.sin(ang) * Math.sin(sp.tilt),
-        sp.dist * Math.sin(ang) * Math.cos(sp.tilt)
-      );
-      m.rotation.y = ang + Math.PI * 0.5;
+      const real = rt && rt.moons && rt.moons[i] && orb.cEqj && (targetId === "Earth" || targetId === "Jupiter");
+      if (real) {
+        // real direction + orbital plane, display radius compressed by (r / mean r)
+        const T = rtTmp(global.THREE), C = orb.cEqj, mo = rt.moons[i];
+        const ratio = Math.max(0.85, Math.min(1.15, mo.distRatio || 1));
+        T.v.set(mo.pos[0], mo.pos[1], mo.pos[2]).applyMatrix3(C).normalize().multiplyScalar(sp.dist * ratio);
+        m.position.copy(T.v);
+        if (targetId === "Earth" && rt.moonBasis) {
+          // tidally locked: the Moon's prime meridian faces Earth (lon 0 -> +X, north -> +Y, east -> -Z)
+          const mb = rt.moonBasis, cw = Math.cos(mb.W * DEG), sw = Math.sin(mb.W * DEG);
+          T.a.set(mb.Q[0] * cw + mb.PQ[0] * sw, mb.Q[1] * cw + mb.PQ[1] * sw, mb.Q[2] * cw + mb.PQ[2] * sw).applyMatrix3(C);
+          T.b.set(mb.P[0], mb.P[1], mb.P[2]).applyMatrix3(C);
+          T.c.set(-(-mb.Q[0] * sw + mb.PQ[0] * cw), -(-mb.Q[1] * sw + mb.PQ[1] * cw), -(-mb.Q[2] * sw + mb.PQ[2] * cw)).applyMatrix3(C);
+          T.m4.makeBasis(T.a, T.b, T.c);
+          m.quaternion.setFromRotationMatrix(T.m4);
+        } else {
+          m.rotation.set(0, 0, 0);
+        }
+      } else if (rt && orb.rtQuat && (targetId === "Mars" || targetId === "Saturn" || targetId === "Earth" || targetId === "Jupiter")) {
+        // stylised orbit placed in the body's real equatorial plane
+        m.position.set(sp.dist * Math.cos(ang), sp.dist * Math.sin(ang) * Math.sin(sp.tilt), sp.dist * Math.sin(ang) * Math.cos(sp.tilt)).applyQuaternion(orb.rtQuat);
+        m.rotation.set(0, ang + Math.PI * 0.5, 0);
+      } else {
+        m.position.set(
+          sp.dist * Math.cos(ang),
+          sp.dist * Math.sin(ang) * Math.sin(sp.tilt),
+          sp.dist * Math.sin(ang) * Math.cos(sp.tilt)
+        );
+        m.rotation.set(0, ang + Math.PI * 0.5, 0);
+      }
       if (sp.tex && engine.textures[sp.tex]) {
         mat.uniforms.uMap.value = engine.textures[sp.tex];
         mat.uniforms.uHasMap.value = 1.0;
@@ -2595,7 +2681,17 @@
 
       trk.visible = true;
       trk.scale.setScalar(sp.dist);
-      trk.rotation.x = sp.tilt;
+      if (real) {
+        const T = rtTmp(global.THREE), mo = rt.moons[i];
+        T.v.set(mo.normal[0], mo.normal[1], mo.normal[2]).applyMatrix3(orb.cEqj).normalize();
+        trk.quaternion.setFromUnitVectors(T.up, T.v);
+      } else if (rt && orb.rtQuat && (targetId === "Mars" || targetId === "Saturn" || targetId === "Earth" || targetId === "Jupiter")) {
+        const T = rtTmp(global.THREE);
+        T.q2.setFromAxisAngle(new global.THREE.Vector3(1, 0, 0), sp.tilt);
+        trk.quaternion.copy(orb.rtQuat).multiply(T.q2);
+      } else {
+        trk.rotation.set(sp.tilt, 0, 0);
+      }
     }
   }
 
@@ -2670,6 +2766,16 @@
     sun_sunspots:          { body: "Sun", code: 1 },
     sun_flare:             { body: "Sun", code: 2, prom: { rain: 0 } },
     sun_coronal_rain:      { body: "Sun", code: 3, prom: { rain: 1 } },
+    earth_live:            { body: "Earth", code: 0, live: true },
+    sun_live:              { body: "Sun", code: 0, live: true },
+    mars_live:             { body: "Mars", code: 0, live: true },
+    moon_live:             { body: "Moon", code: 0, live: true },
+    mercury_live:          { body: "Mercury", code: 0, live: true },
+    venus_live:            { body: "Venus", code: 0, live: true },
+    jupiter_live:          { body: "Jupiter", code: 0, live: true },
+    saturn_live:           { body: "Saturn", code: 0, live: true },
+    uranus_live:           { body: "Uranus", code: 0, live: true },
+    neptune_live:          { body: "Neptune", code: 0, live: true },
     hd189733b_glass_winds: { body: "HD_189733_b", code: 1 },
     wasp76b_iron_rain:     { body: "WASP_76_b", code: 2 },
     cancri55e_lava:        { body: "55_Cancri_e", code: 3 },
@@ -2695,6 +2801,8 @@
       uniforms: {
         uMap: { value: null }, uNight: { value: null }, uBrc: { value: null }, uNrm: { value: null }, uRingMap: { value: null },
         uHasMap: { value: 0 }, uHasNight: { value: 0 }, uHasBrc: { value: 0 }, uHasNrm: { value: 0 }, uHasRing: { value: 0 },
+        uLiveCloud: { value: null }, uHasLive: { value: 0 },
+        uSeasonal: { value: 0 }, uCapN: { value: 0.86 }, uCapS: { value: 0.9 }, uAcb: { value: 0 },
         uBaseColor: { value: new THREE.Color("#888888") },
         uAtmoDay: { value: new THREE.Color("#4DB2FF") }, uAtmoTwi: { value: new THREE.Color("#BC490B") },
         uAtmoAmt: { value: 0 },
@@ -2720,8 +2828,27 @@
   }
 
   function updateOrbitAux(THREE, orb, id, fxDef, timeSec, fxT, sunX, sunY, sunZ, camDist) {
+    // live aurora (NOAA OVATION grid and/or Kp) on Earth
+    if (fxDef && fxDef.live && id === "Earth") {
+      const la = engine.liveAurora, u = orb.auroraMat.uniforms;
+      if (la && (la.tex || la.kp != null)) {
+        const kp = la.kp != null ? la.kp : 3;
+        orb.auroraMesh.visible = true;
+        latLonToObj(THREE, 80.7, -72.7, u.uPole.value);
+        u.uColLow.value.set("#36FF7A"); u.uColHigh.value.set("#FF4A6A");
+        u.uNightBias.value = 1.0;
+        u.uOvalLat.value = (67 - 1.8 * kp) * DEG;
+        u.uIntensity.value = Math.min(2.4, 0.6 + 0.25 * kp);
+        u.uTime.value = timeSec;
+        u.uSunDir.value.set(sunX, sunY, sunZ);
+        u.uGrid.value = la.tex || null;
+        u.uHasGrid.value = la.tex ? 1.0 : 0.0;
+      }
+      return;
+    }
     // aurora shell
     if (fxDef && fxDef.aurora) {
+      orb.auroraMat.uniforms.uHasGrid.value = 0.0;
       const a = fxDef.aurora, u = orb.auroraMat.uniforms;
       orb.auroraMesh.visible = true;
       latLonToObj(THREE, a.pole[0], a.pole[1], u.uPole.value);
@@ -2747,7 +2874,7 @@
     }
   }
 
-  function updateOrbitTarget(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ, fxId, fxT) {
+  function updateOrbitTarget(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ, fxId, fxT, rt) {
     const orb = engine.orbit;
     if (!orb.useOS) {
       updateOrbitTargetLegacy(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ);
@@ -2765,7 +2892,7 @@
     orb.auroraMesh.visible = false;
     orb.tailMesh.visible = false;
     orb.promMesh.visible = false;
-    orb.planetRoot.rotation.z = 0;
+    setPlanetFrame(orb, 0, null);
 
     const id = targetObj ? targetObj.id : "Saturn";
     const tType = targetObj ? targetObj.type : "planet";
@@ -2774,7 +2901,7 @@
     const tex = (k) => engine.textures[k] || null;
 
     if (tType === "planet" && id === "Sun") {
-      orb.planetRoot.rotation.z = 7.25 * DEG;
+      setPlanetFrame(orb, 7.25, rt);
       orb.stellarGroup.visible = true;
       const u = orb.stellarMat.uniforms;
       u.uTime.value = timeSec;
@@ -2798,6 +2925,28 @@
         orb.promMat.uniforms.uRain.value = fxDef.prom.rain;
         orb.promMat.uniforms.uIntensity.value = (code === 2 ? 1.4 + 0.9 * ph : 1.1) * Math.min(1, 0.2 + fxT * 0.6);
       }
+      // live Sun: real active regions (NOAA SWPC) and flare level (X-ray flux), only with data in hand
+      const sl = engine.sunLive;
+      if (fxDef && fxDef.live && sl && sl.spots) {
+        u.uSpotsLive.value = 1.0;
+        u.uSpotN.value = 2.0;
+        const sp = u.uSpots.value;
+        for (let i = 0; i < 8; i++) {
+          const s0 = sl.spots[i];
+          if (s0) { latLonToObj(THREE, s0.lat, s0.lon - (rt ? (rt.texLon0 || 0) : 0), _tmpV.v || (_tmpV.v = new THREE.Vector3())); sp[i].set(_tmpV.v.x, _tmpV.v.y, _tmpV.v.z, s0.r); }
+          else sp[i].set(0, 1, 0, 0);
+        }
+        const lvl = sl.level || 0;
+        coronaI = 1.25 + (lvl === 1 ? 0.15 : lvl === 2 ? 0.5 : lvl >= 3 ? 0.95 : 0);
+        if (lvl >= 2) {
+          orb.promMesh.visible = true;
+          orb.promMat.uniforms.uTime.value = timeSec;
+          orb.promMat.uniforms.uRain.value = 0;
+          orb.promMat.uniforms.uIntensity.value = lvl >= 3 ? 1.9 : 1.3;
+        }
+      } else {
+        u.uSpotsLive.value = 0.0;
+      }
       orb.starCoronaMat.uniforms.uIntensity.value = coronaI;
       configureOrbitMoons(orb, "", timeSec, fullLight, sunX, sunY, sunZ);
       return;
@@ -2806,7 +2955,7 @@
     if (tType === "planet") {
       const look = BODY_LOOK[id] || BODY_LOOK.Mars;
       engine.ensureOrbitTextures(id);
-      orb.planetRoot.rotation.z = look.tilt * DEG;
+      setPlanetFrame(orb, look.tilt, rt);
       const mat = getOrbitPlanetMaterial(THREE, look.kind);
       if (orb.planetMesh.material !== mat) orb.planetMesh.material = mat;
       orb.planetMesh.visible = true;
@@ -2850,13 +2999,17 @@
         u.uBrc.value = brc; u.uHasBrc.value = brc ? 1.0 : 0.0;
         if (brc && brc.image) u.uTexel.value.set(1 / brc.image.width, 1 / brc.image.height);
         u.uBumpScale.value = 3.0;
-        const drift = timeSec * 0.0015;
+        let drift = timeSec * 0.0015;
+        const liveTex = fxDef && fxDef.live ? engine.textures.earth_live_clouds : null;
+        if (liveTex) drift = 0;
+        u.uLiveCloud.value = liveTex || null; u.uHasLive.value = liveTex ? 1.0 : 0.0;
         u.uCloudDrift.value = drift;
         orb.earthCloudMesh.visible = true;
         const cu = orb.earthCloudMat.uniforms;
         cu.uBrc.value = brc; cu.uHasBrc.value = brc ? 1.0 : 0.0;
         cu.uCloudMap.value = tex("earth_clouds");
         cu.uCloudDrift.value = drift;
+        cu.uLiveCloud.value = liveTex || null; cu.uHasLive.value = liveTex ? 1.0 : 0.0;
         cu.uTime.value = timeSec;
         cu.uFx.value = code;
         cu.uFxT.value = fxT;
@@ -2884,6 +3037,11 @@
           cu.uStorm0.value.set(_tmpV.v.x, _tmpV.v.y, _tmpV.v.z, 0.18 * Math.min(1, 0.2 + fxT * 0.3));
           cu.uHemi.value.set(HN, HN, HS);
         }
+      }
+      u.uSeasonal.value = 0.0;
+      if (id === "Mars" && fxDef && fxDef.live && engine.marsSeason) {
+        const ms = engine.marsSeason;
+        u.uSeasonal.value = 1.0; u.uCapN.value = ms.capN; u.uCapS.value = ms.capS; u.uAcb.value = ms.acb || 0;
       }
       if (id === "Mars") {
         if (code === 1) {
@@ -2930,16 +3088,19 @@
         if (id === "Mars" && (code === 1 || code === 2)) {
           au.uDay.value.lerp(new THREE.Color("#D9A878"), Math.min(1, fxT / 8));
           ai *= 1 + 0.6 * Math.min(1, fxT / 10);
+        } else if (id === "Mars" && fxDef && fxDef.live && engine.marsSeason && engine.marsSeason.dust) {
+          au.uDay.value.lerp(new THREE.Color("#D9A878"), 0.3);
+          ai *= 1.2;
         }
         au.uIntensity.value = ai;
       }
       updateOrbitAux(THREE, orb, id, fxDef, timeSec, fxT, sunX, sunY, sunZ, camDist);
-      configureOrbitMoons(orb, id, timeSec, fullLight, sunX, sunY, sunZ);
+      configureOrbitMoons(orb, id, timeSec, fullLight, sunX, sunY, sunZ, rt);
       return;
     }
 
     if (tType === "exoplanet") {
-      orb.planetRoot.rotation.z = 0;
+      setPlanetFrame(orb, 0, null);
       const seed = (hashStr(id) % 1000) * 0.017;
       const exoticPalettes = {
         HD_189733_b: { ocean: "#0B357A", land: "#1E66C8", atmo: "#3D98FF" },
@@ -3538,18 +3699,40 @@
       const tObj = p.orbitTargetObj;
       ensureHip7(THREE);
       orb.celestialRoot.position.copy(orb.cam.position);
-      if (tObj) orientCelestial(THREE, orb.celestialRoot, tObj.ra, tObj.dec);
+      const skyRD = p.orbitSkyRaDec || (tObj ? [tObj.ra, tObj.dec] : null);
+      if (skyRD) orientCelestial(THREE, orb.celestialRoot, skyRD[0], skyRD[1]);
+      orb.celestialRoot.updateMatrixWorld(true);
+      const T = rtTmp(THREE);
+      orb.cEqj.setFromMatrix4(orb.celestialRoot.matrixWorld).multiply(T.pswap);   // EQJ -> world, det +1
 
+      const rt = p.orbitRt && tObj && p.orbitRt.bodyId === tObj.id ? p.orbitRt : null;
       const retro = tObj && tObj.id === "Venus" ? -1 : 1;
-      orb.spinRoot.rotation.y = retro * (p.orbitSpinRad || 0);
       orb.exoCloudMesh.rotation.y = timeSec * 0.012;
 
       const sLen = Math.hypot(0.86, 0.28, 0.42);
-      const sunX = 0.86 / sLen, sunY = 0.28 / sLen, sunZ = 0.42 / sLen;
+      let sunX = 0.86 / sLen, sunY = 0.28 / sLen, sunZ = 0.42 / sLen;
+      orb.rtActive = !!rt;
+      if (rt) {
+        const C = orb.cEqj;
+        if (rt.sun) {
+          T.v.set(rt.sun[0], rt.sun[1], rt.sun[2]).applyMatrix3(C).normalize();
+          sunX = T.v.x; sunY = T.v.y; sunZ = T.v.z;
+        }
+        // planetRoot basis: X = node (lon 0 at W=0), Y = pole, Z = -PQ (east = -Z); spin = W about Y
+        T.a.set(rt.Q[0], rt.Q[1], rt.Q[2]).applyMatrix3(C);
+        T.b.set(rt.P[0], rt.P[1], rt.P[2]).applyMatrix3(C);
+        T.c.set(-rt.PQ[0], -rt.PQ[1], -rt.PQ[2]).applyMatrix3(C);
+        T.m4.makeBasis(T.a, T.b, T.c);
+        orb.rtQuat.setFromRotationMatrix(T.m4);
+        orb.spinRoot.rotation.set(0, ((rt.W || 0) + (rt.texLon0 || 0)) * DEG, 0);
+      } else {
+        orb.spinRoot.rotation.set(0, retro * (p.orbitSpinRad || 0), 0);
+      }
+      orb.lastSun = { x: sunX, y: sunY, z: sunZ };
       if (tObj && tObj.type === "blackhole" && tObj.bh && orb.bhPass) {
         ["planetMesh", "earthCloudMesh", "exoMesh", "exoCloudMesh", "atmoMesh", "saturnRingMesh", "stellarGroup", "cloudPoints", "auroraMesh", "tailMesh", "promMesh"].forEach((k) => { if (orb[k]) orb[k].visible = false; });
         configureOrbitMoons(orb, "", timeSec, 0, sunX, sunY, sunZ);
-        orb.planetRoot.rotation.z = 0;
+        setPlanetFrame(orb, 0, null);
         orb.celestialRoot.updateMatrixWorld(true);
         setBlackHoleFrame(THREE, orb.scene, orb.bhPass, orb.cam, orb.deepStarMat, orb.skyBox, orb.celestialRoot,
           (_bh.zero || (_bh.zero = new THREE.Vector3())), 1 / 2.598, tObj.bh, (_bh.up || (_bh.up = new THREE.Vector3(0, 1, 0))), timeSec);
@@ -3557,7 +3740,35 @@
       } else {
         orb.bhActive = false;
         clearBlackHoleFrame(orb.bhPass, orb.skyBox, orb.deepStarMat);
-        updateOrbitTarget(THREE, tObj, p.orbitTargetColor, timeSec, dist, p.orbitFullLight ? 1.0 : 0.0, sunX, sunY, sunZ, p.orbitFxId || "", p.orbitFxT || 0);
+        updateOrbitTarget(THREE, tObj, p.orbitTargetColor, timeSec, dist, p.orbitFullLight ? 1.0 : 0.0, sunX, sunY, sunZ, p.orbitFxId || "", p.orbitFxT || 0, rt);
+      }
+
+      // Observer pin (Earth + real-time only)
+      if (rt && tObj && tObj.id === "Earth" && p.orbitPin && !orb.bhActive) {
+        latLonToObj(THREE, p.orbitPin.lat, p.orbitPin.lon - (rt.texLon0 || 0), T.v).multiplyScalar(1.003);
+        orb.pinGroup.position.copy(T.v);
+        orb.pinGroup.quaternion.setFromUnitVectors(T.a.set(0, 0, 1), T.v.normalize());
+        orb.pinGroup.scale.setScalar(Math.max(0.35, Math.min(1.8, (dist - 1) * 0.45)));
+        orb.pinGroup.visible = true;
+      } else {
+        orb.pinGroup.visible = false;
+      }
+
+      // Per-frame info for the HUD / picking / debug (world sun, pole, camera + subsolar in body coordinates)
+      orb.planetRoot.updateMatrixWorld(true);
+      {
+        const q = orb.spinRoot.getWorldQuaternion(T.q).invert();
+        const lon0 = rt ? (rt.texLon0 || 0) : 0;
+        const toBody = (vec, out) => {
+          T.c.copy(vec).applyQuaternion(q);
+          out.lat = Math.asin(Math.max(-1, Math.min(1, T.c.y))) * RAD;
+          out.lon = Math.atan2(-T.c.z, T.c.x) * RAD + lon0;
+          return out;
+        };
+        const camBody = toBody(T.b.copy(orb.cam.position).normalize(), {});
+        const subsolarBody = toBody(T.b.set(sunX, sunY, sunZ), {});
+        const pole = T.b.set(0, 1, 0).applyQuaternion(orb.planetRoot.getWorldQuaternion(T.q2));
+        orb.info = { rt: !!rt, sunWorld: [sunX, sunY, sunZ], poleWorld: [pole.x, pole.y, pole.z], camBody, subsolarBody };
       }
 
       // Solar prominence arch: sits on the limb, facing the camera
@@ -3579,6 +3790,8 @@
 
   /* Sun direction used by the orbit renderer, in the camera lon/lat convention */
   engine.getOrbitSunLonLat = function () {
+    const ls = engine.orbit && engine.orbit.lastSun;
+    if (ls) return { lon: Math.atan2(ls.x, ls.z) * RAD, lat: Math.asin(Math.max(-1, Math.min(1, ls.y))) * RAD };
     const sLen = Math.hypot(0.86, 0.28, 0.42);
     return { lon: Math.atan2(0.86, 0.42) * RAD, lat: Math.asin(0.28 / sLen) * RAD };
   };
@@ -3594,12 +3807,145 @@
     const lat = (v - 0.5) * 180;
     const lon = u * 360 - 180;
     const d = latLonToObj(THREE, lat, lon, new THREE.Vector3());
+    if (p.orbitRt && engine.orbit && engine.orbit.rtActive && typeof spinRadOverride !== "number") {
+      engine.orbit.spinRoot.updateMatrixWorld(true);
+      const w = engine.orbit.spinRoot.localToWorld(d);
+      return { latDeg: Math.asin(Math.max(-1, Math.min(1, w.y))) * RAD, lonDeg: Math.atan2(w.x, w.z) * RAD };
+    }
     const spin = typeof spinRadOverride === "number" ? spinRadOverride : (p.orbitSpinRad || 0);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, retro * spin, 0));
     const qt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, look.tilt * DEG));
     d.applyQuaternion(q).applyQuaternion(qt);
     return { latDeg: Math.asin(Math.max(-1, Math.min(1, d.y))) * RAD, lonDeg: Math.atan2(d.x, d.z) * RAD };
   };
+
+  /* ---- real-time orbit helpers (see assets/orbit-realtime.js) ---- */
+  engine.getOrbitInfo = function () {
+    const o = engine.orbit;
+    return o && o.info ? JSON.parse(JSON.stringify(o.info)) : null;
+  };
+  /* camera lat/lon (deg, orbit convention) that looks at the body-fixed point (lat, lon) given the current spin */
+  engine.worldDirForBodyLatLon = function (lat, lon) {
+    const THREE = global.THREE, o = engine.orbit;
+    if (!THREE || !o) return null;
+    o.spinRoot.updateMatrixWorld(true);
+    const lon0 = (engine.lastParams && engine.lastParams.orbitRt && engine.lastParams.orbitRt.texLon0) || 0;
+    const w = o.spinRoot.localToWorld(latLonToObj(THREE, lat, lon - lon0, new THREE.Vector3()));
+    return { latDeg: Math.asin(Math.max(-1, Math.min(1, w.y))) * RAD, lonDeg: Math.atan2(w.x, w.z) * RAD };
+  };
+  /* ray from the camera through NDC (x, y) against the unit sphere -> body-fixed {lat, lon} or null */
+  engine.pickOrbitSurface = function (ndcX, ndcY) {
+    const THREE = global.THREE, o = engine.orbit;
+    if (!THREE || !o || !o.info || !o.info.rt) return null;
+    o.cam.updateMatrixWorld(true);
+    o.spinRoot.updateMatrixWorld(true);
+    const ray = new THREE.Ray(o.cam.position.clone(), new THREE.Vector3(ndcX, ndcY, 0.5).unproject(o.cam).sub(o.cam.position).normalize());
+    const hit = ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), 1), new THREE.Vector3());
+    if (!hit) return null;
+    const l = o.spinRoot.worldToLocal(hit.clone()).normalize();
+    const lon0 = (engine.lastParams && engine.lastParams.orbitRt && engine.lastParams.orbitRt.texLon0) || 0;
+    return { lat: Math.asin(Math.max(-1, Math.min(1, l.y))) * RAD, lon: Math.atan2(-l.z, l.x) * RAD + lon0 };
+  };
+  /* camera lat/lon that looks at EQJ unit vector v when the sky is anchored on (raA, decA) */
+  engine.orbitViewForEqj = function (raA, decA, v) {
+    const THREE = global.THREE;
+    if (!THREE) return null;
+    const m = eqjToWorldMat(THREE, raA, decA);
+    const w = new THREE.Vector3(v[0] != null ? v[0] : v.x, v[1] != null ? v[1] : v.y, v[2] != null ? v[2] : v.z).applyMatrix3(m).normalize();
+    return { latDeg: Math.asin(Math.max(-1, Math.min(1, w.y))) * RAD, lonDeg: Math.atan2(w.x, w.z) * RAD };
+  };
+  /* debug: NDC of the J2000 direction (ra, dec in degrees) in the last rendered orbit frame */
+  engine.debugProjectRaDec = function (ra, dec) {
+    const THREE = global.THREE, o = engine.orbit;
+    if (!THREE || !o) return null;
+    const r = ra * DEG, d = dec * DEG;
+    const w = new THREE.Vector3(Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)).applyMatrix3(o.cEqj).normalize();
+    const pr = o.cam.position.clone().add(w.clone().multiplyScalar(1000)).project(o.cam);
+    return { x: pr.x, y: pr.y, z: pr.z, world: [w.x, w.y, w.z] };
+  };
+  /* debug: NDC of a J2000 direction in the last rendered cockpit frame */
+  engine.debugProjectRaDecCk = function (ra, dec) {
+    const THREE = global.THREE, ck = engine.cockpit;
+    if (!THREE || !ck) return null;
+    const T = rtTmp(THREE), r = ra * DEG, d = dec * DEG;
+    const m = new THREE.Matrix3().setFromMatrix4(ck.celestialRoot.matrixWorld).multiply(T.pswap);
+    const w = new THREE.Vector3(Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)).applyMatrix3(m).normalize();
+    const pr = ck.cam.getWorldPosition(new THREE.Vector3()).add(w.multiplyScalar(1000)).project(ck.cam);
+    return { x: pr.x, y: pr.y, z: pr.z };
+  };
+  /* debug: dome2d horizon-frame vector (x east?, y up, z) of a catalogue RA/Dec using the last dome skyGroup matrix */
+  engine.debugDomeLocalToWorld = function (ra, dec) {
+    const THREE = global.THREE, d = engine.dome;
+    if (!THREE || !d) return null;
+    const l = raDecToLocalVec(ra, dec);
+    const w = new THREE.Vector3(l[0], l[1], l[2]).applyMatrix4(d.skyGroup.matrix);
+    return [w.x, w.y, w.z];
+  };
+  engine.getOrbitCamDir = function () {
+    const o = engine.orbit; if (!o) return null;
+    const d = o.cam.position.clone().normalize();
+    return [d.x, d.y, d.z];
+  };
+  /* project a body-fixed point (lat, lon) / a moon to NDC for debugging */
+  engine.debugProjectBody = function (lat, lon) {
+    const THREE = global.THREE, o = engine.orbit; if (!THREE || !o) return null;
+    o.spinRoot.updateMatrixWorld(true);
+    const w = o.spinRoot.localToWorld(latLonToObj(THREE, lat, lon, new THREE.Vector3()));
+    const pr = w.clone().project(o.cam);
+    return { x: pr.x, y: pr.y, z: pr.z, world: [w.x, w.y, w.z] };
+  };
+  engine.debugMoonNdc = function () {
+    const o = engine.orbit; if (!o) return [];
+    return o.moonMeshes.map((m, i) => { if (!m.visible) return null; const pr = m.position.clone().project(o.cam); return { x: pr.x, y: pr.y, wp: [m.position.x, m.position.y, m.position.z] }; });
+  };
+  engine.debugOrbitUniforms = function () {
+    const o = engine.orbit; if (!o) return null;
+    const out = { planet: {}, aurora: {}, cloud: {}, stellar: {}, ring: null, aurVisible: o.auroraMesh.visible, promVisible: o.promMesh.visible };
+    Object.keys(o.planetMats).forEach((k) => { const u = o.planetMats[k].uniforms; out.planet[k] = { uHasLive: u.uHasLive.value, uSeasonal: u.uSeasonal.value, uCapN: u.uCapN.value, uCapS: u.uCapS.value, uAcb: u.uAcb.value, uCloudDrift: u.uCloudDrift.value, uSunDir: u.uSunDir.value.toArray() }; });
+    const a = o.auroraMat.uniforms; out.aurora = { uHasGrid: a.uHasGrid.value, uIntensity: a.uIntensity.value, uOvalLat: a.uOvalLat.value };
+    out.cloud = { uHasLive: o.earthCloudMat.uniforms.uHasLive.value };
+    const s = o.stellarMat.uniforms; out.stellar = { uSpotsLive: s.uSpotsLive.value, uSpots: s.uSpots.value.map((v) => [v.x, v.y, v.z, v.w]) };
+    out.ringN = o.saturnRingMat.uniforms.uRingN.value.toArray();
+    return out;
+  };
+
+  /* ---- live data setters (textures / small state pushed from index.html) ---- */
+  engine.setEarthLiveClouds = function (canvas, meta) {
+    const THREE = global.THREE;
+    if (!THREE || !canvas) return;
+    engine.textures = engine.textures || {};
+    const old = engine.textures.earth_live_clouds;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    engine.textures.earth_live_clouds = tex;
+    engine.liveClouds = meta || {};
+    if (old && old.dispose) old.dispose();
+  };
+  engine.setEarthLiveAurora = function (d) {
+    const THREE = global.THREE;
+    if (!THREE) return;
+    const old = engine.liveAurora && engine.liveAurora.tex;
+    if (!d || (!d.grid && d.kp == null)) { engine.liveAurora = null; if (old) old.dispose(); return; }
+    let tex = null;
+    if (d.grid) {
+      tex = new THREE.DataTexture(d.grid.data, d.grid.w, d.grid.h, THREE.RGBAFormat);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+    }
+    engine.liveAurora = { tex, kp: d.kp != null ? d.kp : null, obsTime: d.obsTime || null };
+    if (old) old.dispose();
+  };
+  engine.setSunLive = function (d) { engine.sunLive = d && d.spots ? d : null; };
+  engine.setMarsSeason = function (d) { engine.marsSeason = d || null; };
 
   engine.getOrbitPerf = function () {
     return { emaMs: engine.orbEma || 0, pixelRatio: engine.renderer ? engine.renderer.getPixelRatio() : 0, hdLru: (engine.hdLru || []).slice() };

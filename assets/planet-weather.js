@@ -798,6 +798,88 @@
       captionEn: "A hypothetical ocean world with a thick atmosphere where large cyclones could form (simulation).",
       view: { lat: 20, lonMode: "day", dist: 2.2 },
     },
+
+    // ---------------------------------------------------------------- LIVE / real-time entries (no search terms; excluded from matchOrbitalFx)
+    {
+      id: "earth_live", body: "Earth", preset: null, live: true, icon: "🛰", tier: "LIVE", prio: 100,
+      vi: "Thời tiết thực: mây & cực quang", en: "Live: clouds & aurora",
+      terms: [],
+      captionVi: "Mây lấy từ ảnh vệ tinh VIIRS (NASA GIBS) trong ngày; vành cực quang theo mô hình OVATION của NOAA SWPC khi có dữ liệu.",
+      captionEn: "Clouds come from today's VIIRS satellite imagery (NASA GIBS); the auroral oval follows NOAA SWPC OVATION when available.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "sun_live", body: "Sun", preset: null, live: true, icon: "🛰", tier: "LIVE", prio: 100,
+      vi: "Mặt Trời thực: vết đen & bùng phát", en: "Live Sun: spots & flares",
+      terms: [],
+      captionVi: "Vết đen theo các vùng hoạt động NOAA SWPC; mức bùng phát từ cường độ tia X GOES.",
+      captionEn: "Sunspots follow NOAA SWPC active regions; flare level comes from GOES X-ray flux.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "mars_live", body: "Mars", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Mùa trên sao Hỏa (mô hình)", en: "Mars seasons (model)",
+      terms: [],
+      captionVi: "Chỏm băng cực và vành đai mây điểm viễn nhật theo kinh độ Mặt Trời Ls hiện tại (mô hình theo mùa, không phải ảnh thực).",
+      captionEn: "Polar caps and aphelion cloud belt follow the current areocentric solar longitude Ls (seasonal model, not live imagery).",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "moon_live", body: "Moon", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Pha & cung Mặt Trăng (mô hình)", en: "Moon phase & libration (model)",
+      terms: [],
+      captionVi: "Pha, độ sáng và dao động (libration) tính từ lịch thiên văn.",
+      captionEn: "Phase, illumination and libration computed from the ephemeris.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "mercury_live", body: "Mercury", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Ánh sáng thực trên sao Thủy (mô hình)", en: "Mercury real lighting (model)",
+      terms: [],
+      captionVi: "Hướng Mặt Trời và góc quay tính từ lịch thiên văn; sao Thủy hầu như không có mùa.",
+      captionEn: "Sun direction and spin from the ephemeris; Mercury has virtually no seasons.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "venus_live", body: "Venus", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Ánh sáng thực trên sao Kim (mô hình)", en: "Venus real lighting (model)",
+      terms: [],
+      captionVi: "Hướng Mặt Trời và pha tính từ lịch thiên văn; sao Kim hầu như không có mùa.",
+      captionEn: "Sun direction and phase from the ephemeris; Venus has virtually no seasons.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "jupiter_live", body: "Jupiter", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Sao Mộc & 4 vệ tinh Galilê (mô hình)", en: "Jupiter & Galilean moons (model)",
+      terms: [],
+      captionVi: "Vị trí Io, Europa, Ganymede, Callisto theo lịch thiên văn; kinh độ chi tiết trên bề mặt chỉ là ước lượng.",
+      captionEn: "Io, Europa, Ganymede and Callisto follow the ephemeris; longitudes of cloud features are approximate.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "saturn_live", body: "Saturn", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Sao Thổ: độ mở vành đai (mô hình)", en: "Saturn ring opening (model)",
+      terms: [],
+      captionVi: "Độ nghiêng vành đai thấy từ Trái Đất và mùa theo kinh độ Mặt Trời Ls.",
+      captionEn: "Ring tilt as seen from Earth and the season from solar longitude Ls.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "uranus_live", body: "Uranus", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Sao Thiên Vương: mùa cực (mô hình)", en: "Uranus polar seasons (model)",
+      terms: [],
+      captionVi: "Trục nghiêng ~98°: mỗi cực có mùa hè/đông dài ~21 năm; hướng Mặt Trời tính từ lịch thiên văn.",
+      captionEn: "~98° axial tilt: each pole has a ~21-year summer/winter; sun direction from the ephemeris.",
+      view: { lonMode: "live" },
+    },
+    {
+      id: "neptune_live", body: "Neptune", preset: null, live: true, icon: "📐", tier: "LIVE", prio: 100,
+      vi: "Sao Hải Vương: mùa (mô hình)", en: "Neptune seasons (model)",
+      terms: [],
+      captionVi: "Mỗi mùa dài ~41 năm; hướng Mặt Trời tính từ lịch thiên văn.",
+      captionEn: "Each season lasts ~41 years; sun direction from the ephemeris.",
+      view: { lonMode: "live" },
+    },
   ];
   ORBITAL_FX.forEach((fx) => {
     if (typeof fx.prio !== "number") fx.prio = FX_TIER_PRIO[fx.tier] || 5;
@@ -845,8 +927,12 @@
     return _fxHay[fx.id];
   }
 
-  function getOrbitalFxList() {
-    return ORBITAL_FX.slice();
+  function getOrbitalFxList(opts) {
+    return ORBITAL_FX.filter((f) => !f.live || (opts && opts.includeLive));
+  }
+  function getLiveFxId(bodyId) {
+    const f = ORBITAL_FX.find((x) => x.live && x.body === bodyId);
+    return f ? f.id : "";
   }
   function getOrbitalFx(bodyId) {
     return ORBITAL_FX.filter((f) => f.body === bodyId).sort((a, b) => b.prio - a.prio);
@@ -862,6 +948,7 @@
     if (!toks.length) return [];
     const out = [];
     ORBITAL_FX.forEach((fx) => {
+      if (fx.live) return;
       const hay = fxHaystack(fx);
       const ok = toks.every((tk) => hay.words.some((w) => w === tk || (tk.length >= 3 && w.startsWith(tk))));
       if (!ok) return;
@@ -890,6 +977,7 @@
     getSimilarPlanets,
     matchWeatherQuery,
     getOrbitalFxList,
+    getLiveFxId,
     getOrbitalFx,
     getOrbitalFxById,
     matchOrbitalFx,

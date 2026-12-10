@@ -1593,6 +1593,7 @@
           orbZoneAtmo: "Tầng khí quyển",
           orbZoneSurface: "Sát bề mặt",
           orbToastEnter: "Đang quỹ đạo quanh:",
+          orbHint: "Kéo để xoay • Chụm/lăn chuột để phóng to",
           orbFxBtnOn: "🌦 Thời tiết",
           orbFxBtnOff: "🌦 Tắt thời tiết",
           orbFxPick: "🌦 Chọn hiện tượng thời tiết ▶",
@@ -1774,6 +1775,7 @@
           orbZoneAtmo: "Upper Atmo",
           orbZoneSurface: "Surface",
           orbToastEnter: "Orbiting:",
+          orbHint: "Drag to rotate • Pinch/scroll to zoom",
           orbFxBtnOn: "🌦 Weather",
           orbFxBtnOff: "🌦 Weather off",
           orbFxPick: "🌦 Pick a weather effect ▶",
@@ -5263,7 +5265,7 @@
           if (drawer) drawer.classList.add("hidden");
           const det = $("detail-sheet");
           if (det) det.classList.add("hidden");
-          openPlanetOrbitMode(obj.id, 2.2);
+          openPlanetOrbitMode(obj.id);
           return;
         }
         if (state.skyMode === "cockpit3d") {
@@ -7242,15 +7244,31 @@
         "Proxima_b", "TRAPPIST_1e", "Kepler_452b"
       ];
 
+      const ORB_MIN_DIST = 1.03;
+      /* Camera distance (in planet radii) at which the whole disc spans `fill` of the smaller canvas side. */
+      function orbDistForFill(fill) {
+        const c = $("sky-canvas");
+        const w = (c && c.clientWidth) || 412, h2 = (c && c.clientHeight) || 700;
+        const T = Math.tan(23 * Math.PI / 180) * Math.min(1, w / h2); // fov is 46 deg when zoomed out
+        return 1 / Math.sin(Math.atan(Math.max(0.02, fill) * T));
+      }
+      const orbExtent = () => (state.orbit.targetId === "Saturn" ? 2.2 : 1.0); // Saturn: fit the rings, not just the globe
+      const orbHomeDist = () => Math.max(2.2, Math.min(60, orbDistForFill(0.8) * orbExtent()));
+      const orbMaxDist = () => Math.max(orbHomeDist() * 1.6, Math.min(60, orbDistForFill(0.35) * orbExtent()));
+      const orbClampDist = (d) => Math.max(ORB_MIN_DIST, Math.min(orbMaxDist(), d));
+      /* zoom step by a factor applied to the altitude above the surface (log-like feel at every range) */
+      const orbZoomBy = (d, f) => orbClampDist(1.0 + (d - 1.0) * f);
+
       function orbitSliderToDist(v) {
         const t = Math.max(0, Math.min(1, (Number(v) || 0) / 1000));
-        return 1.055 + (4.8 - 1.055) * Math.pow(1 - t, 2.75);
+        const lo = Math.log(ORB_MIN_DIST), hi = Math.log(orbMaxDist());
+        return Math.exp(hi + (lo - hi) * t);
       }
 
       function orbitDistToSlider(d) {
-        const norm = Math.max(0, Math.min(1, (d - 1.055) / (4.8 - 1.055)));
-        const u = Math.pow(norm, 1 / 2.75);
-        return Math.round((1 - u) * 1000);
+        const lo = Math.log(ORB_MIN_DIST), hi = Math.log(orbMaxDist());
+        const t = (Math.log(Math.max(ORB_MIN_DIST, d)) - hi) / (lo - hi);
+        return Math.round(Math.max(0, Math.min(1, t)) * 1000);
       }
 
       function getOrbitTargetObj() {
@@ -7408,13 +7426,13 @@
         const nextId = targetId || orb.targetId || "Saturn";
         const changed = nextId !== orb.targetId;
         orb.targetId = nextId;
-        orb.targetDist = Math.max(1.055, Math.min(4.8, initialDist || 2.85));
+        orb.targetDist = orbClampDist(initialDist || orbHomeDist());
         if (changed) {
           orb.fxId = "";
           orb.fxFactOpen = false;
         }
         if (changed || state.skyMode !== "orbit3d") {
-          orb.dist = Math.max(orb.targetDist + 0.55, 3.3);
+          orb.dist = orbClampDist(orb.targetDist * 1.25 + 0.4);
           orb.latDeg = 14;
           orb.lonDeg = 28;
           orb.velLon = 0;
@@ -7424,6 +7442,20 @@
         setSkyMode("orbit3d");
         const obj = getOrbitTargetObj();
         showToast(`🪐 ${t("orbToastEnter")} ${objDisplayName(obj)}`);
+        if (!state.orbitHintShown) {
+          state.orbitHintShown = true;
+          let hn = $("orb-hint");
+          if (!hn) {
+            hn = document.createElement("div");
+            hn.id = "orb-hint";
+            hn.className = "fixed left-1/2 -translate-x-1/2 z-[60] px-3 py-1.5 rounded-full glass-hud text-[11px] text-white/90 pointer-events-none transition-opacity duration-500";
+            hn.style.top = "150px";
+            document.body.appendChild(hn);
+          }
+          hn.textContent = t("orbHint");
+          hn.style.opacity = "1";
+          setTimeout(() => { hn.style.opacity = "0"; }, 3000);
+        }
         syncOrbitControlsUI();
       }
 
@@ -7445,7 +7477,7 @@
         if (fxId) activateOrbitalFx(fxId);
         else {
           ["search-drawer", "detail-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
-          openPlanetOrbitMode(bodyId, 2.2);
+          openPlanetOrbitMode(bodyId);
         }
       }
 
@@ -7465,7 +7497,7 @@
         orb.velLat = 0;
         orb.fxFactOpen = true;
         orb.fxFactUntil = performance.now() + 9000;
-        orb.targetDist = Math.max(1.055, Math.min(4.8, view.dist || 2.2));
+        orb.targetDist = orbClampDist(view.dist || 2.2);
         // aim the camera one frame later so the engine already has this body's axial tilt / spin
         requestAnimationFrame(() => {
           const E = window.SkyWebGLEngine;
@@ -7501,7 +7533,7 @@
           } else {
             lon = modeLon;
           }
-          orb.tween = { lat: Math.max(-84, Math.min(84, lat)), lon: mod360(lon), dist: orb.targetDist };
+          orb.tween = { lat: Math.max(-89, Math.min(89, lat)), lon: mod360(lon), dist: orb.targetDist };
         });
         syncOrbitControlsUI();
         showToast(`${fx.icon} ${t("orbToastFx")} ${fxName(fx)}`);
@@ -7531,6 +7563,8 @@
           setSpin: (v) => { state.orbit.autoSpin = !!v; },
           setFull: (v) => { state.orbit.fullLight = !!v; },
           getOrbitState: () => ({ skyMode: state.skyMode, targetId: state.orbit.targetId, fxId: state.orbit.fxId, dist: state.orbit.dist, lat: state.orbit.latDeg, lon: state.orbit.lonDeg }),
+          getDistLimits: () => ({ min: ORB_MIN_DIST, home: orbHomeDist(), max: orbMaxDist() }),
+          getFlags: () => ({ autoSpin: state.orbit.autoSpin, targetDist: state.orbit.targetDist, spinPhase: state.orbit.spinPhase }),
           listFx: (b) => window.SkyPlanetWeather.getOrbitalFx(b).map((f) => f.id),
         };
       }
@@ -7564,11 +7598,11 @@
         if (!orb.isDragging) {
           if (Math.abs(orb.velLon) > 0.01 || Math.abs(orb.velLat) > 0.01) {
             orb.lonDeg = mod360(orb.lonDeg + orb.velLon);
-            orb.latDeg = Math.max(-84, Math.min(84, orb.latDeg + orb.velLat));
+            orb.latDeg = Math.max(-89, Math.min(89, orb.latDeg + orb.velLat));
             orb.velLon *= 0.90;
             orb.velLat *= 0.90;
           }
-          if (orb.autoSpin && orb.dist >= 1.38) {
+          if (orb.autoSpin && orb.dist >= 1.38 && performance.now() - (orb.lastInteract || 0) > 1500) {
             orb.spinPhase += dt * 0.14;
           }
         }
@@ -7581,7 +7615,7 @@
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, cw, ch);
 
-          const R_orb = Math.min(cw, ch) * (0.68 / Math.max(1.055, orb.dist));
+          const R_orb = Math.min(cw, ch) * 0.4 * orbHomeDist() / Math.max(1.03, orb.dist);
           const cx0 = cw * 0.5;
           const cy0 = ch * 0.48;
           const fbColor = (obj && obj.color) || "#DFC896";
@@ -9992,6 +10026,30 @@
         document.addEventListener("fullscreenchange", onNativeFsChange);
         document.addEventListener("webkitfullscreenchange", onNativeFsChange);
         document.addEventListener("keydown", (e) => {
+          if (state.skyMode === "orbit3d" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const ae = document.activeElement;
+            const typing = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.isContentEditable);
+            if (!typing) {
+              const orb = state.orbit;
+              const step = Math.max(1.5, Math.min(14, (orb.dist - 1.0) * 5));
+              let handled = true;
+              if (e.key === "ArrowLeft") orb.lonDeg = mod360(orb.lonDeg - step);
+              else if (e.key === "ArrowRight") orb.lonDeg = mod360(orb.lonDeg + step);
+              else if (e.key === "ArrowUp") orb.latDeg = Math.min(89, orb.latDeg + step);
+              else if (e.key === "ArrowDown") orb.latDeg = Math.max(-89, orb.latDeg - step);
+              else if (e.key === "+" || e.key === "=") orb.targetDist = orbZoomBy(orb.targetDist, 0.72);
+              else if (e.key === "-" || e.key === "_") orb.targetDist = orbZoomBy(orb.targetDist, 1.39);
+              else if (e.key === "0") { orb.targetDist = orbHomeDist(); orb.latDeg = 14; orb.lonDeg = 28; orb.velLon = 0; orb.velLat = 0; }
+              else handled = false;
+              if (handled) {
+                e.preventDefault();
+                orb.tween = null; orb.velLon = 0; orb.velLat = 0;
+                orb.lastInteract = performance.now();
+                syncOrbitControlsUI();
+                return;
+              }
+            }
+          }
           if (e.key === "Escape") {
             const loc = $("location-sheet");
             if (loc && !loc.classList.contains("hidden")) { loc.classList.add("hidden"); state.locationPickerReturnTo = null; return; }
@@ -10018,13 +10076,14 @@
           } else if (state.skyMode === "cockpit3d") {
             if (state.cockpit.progress >= 0.99) {
               const r = getCockpitRouteInfo();
-              if (r && r.destObj) openPlanetOrbitMode(r.destObj.id, 2.2);
+              if (r && r.destObj) openPlanetOrbitMode(r.destObj.id);
               return;
             }
             state.cockpit.progress = Math.min(1, state.cockpit.progress + 0.08);
             syncCockpitButtons();
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = Math.max(1.055, 1.0 + (state.orbit.targetDist - 1.0) * 0.72);
+            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 0.68);
+            state.orbit.tween = null;
             syncOrbitControlsUI();
           } else {
             state.fov = Math.max(20, state.fov - 8);
@@ -10037,7 +10096,8 @@
             state.cockpit.progress = Math.max(0, state.cockpit.progress - 0.08);
             syncCockpitButtons();
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * 1.38);
+            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 1.47);
+            state.orbit.tween = null;
             syncOrbitControlsUI();
           } else {
             state.fov = Math.min(92, state.fov + 8);
@@ -10062,7 +10122,7 @@
             state.cockpit.flying = true;
             syncCockpitButtons();
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = 2.85;
+            state.orbit.targetDist = orbHomeDist();
             state.orbit.latDeg = 14;
             state.orbit.lonDeg = 28;
             state.orbit.velLon = 0;
@@ -10131,7 +10191,7 @@
           const d = $("detail-sheet");
           if (!d) return;
           d.classList.add("hidden");
-          openPlanetOrbitMode(d.dataset.objId || "Saturn", 2.85);
+          openPlanetOrbitMode(d.dataset.objId || "Saturn");
         });
         on("det-btn-sim-weather", "click", () => {
           const d = $("detail-sheet");
@@ -10426,11 +10486,11 @@
           syncOrbitControlsUI();
         });
         on("orb-preset-high", "click", () => {
-          state.orbit.targetDist = 3.2;
+          state.orbit.targetDist = orbHomeDist();
           syncOrbitControlsUI();
         });
         on("orb-preset-low", "click", () => {
-          state.orbit.targetDist = 1.55;
+          state.orbit.targetDist = orbClampDist(1.55);
           syncOrbitControlsUI();
         });
         on("orb-preset-surface", "click", () => {
@@ -10443,7 +10503,7 @@
             const btn = e.target && e.target.closest ? e.target.closest("[data-orb-id]") : null;
             if (!btn) return;
             state.orbit.pickerOpen = false;
-            openPlanetOrbitMode(btn.dataset.orbId, Math.max(state.orbit.dist, 2.85));
+            openPlanetOrbitMode(btn.dataset.orbId, Math.max(state.orbit.dist, orbHomeDist()));
           });
         }
 
@@ -10973,11 +11033,20 @@
               state.cockpit.lookPitchDeg = Math.max(-80, Math.min(80, state.cockpit.lookPitchDeg + dy * 0.35));
             } else if (state.skyMode === "orbit3d") {
               state.orbit.tween = null;
-              const altScale = Math.max(0.14, Math.min(1.0, (state.orbit.dist - 1.0) / 1.8));
-              state.orbit.lonDeg = mod360(state.orbit.lonDeg - dx * 0.42 * altScale);
-              state.orbit.latDeg = Math.max(-84, Math.min(84, state.orbit.latDeg + dy * 0.34 * altScale));
-              state.orbit.velLon = -dx * 0.14 * altScale;
-              state.orbit.velLat = dy * 0.11 * altScale;
+              // the surface point under the finger follows the finger: degrees per pixel from the apparent scale
+              const od = state.orbit.dist;
+              const zT = Math.max(0, Math.min(1, (1.6 - od) / 0.545));
+              const tanH = Math.tan((46 - zT * 7) * Math.PI / 360);
+              const rect = canvas.getBoundingClientRect();
+              const degPerPx = ((od - 1.0) * tanH / Math.max(100, rect.height / 2)) * 180 / Math.PI;
+              const cosLat = Math.max(0.15, Math.cos(state.orbit.latDeg * Math.PI / 180));
+              const dLon = -dx * degPerPx / cosLat;
+              const dLat = dy * degPerPx;
+              state.orbit.lastInteract = performance.now();
+              state.orbit.lonDeg = mod360(state.orbit.lonDeg + dLon);
+              state.orbit.latDeg = Math.max(-89, Math.min(89, state.orbit.latDeg + dLat));
+              state.orbit.velLon = dLon * 0.35;
+              state.orbit.velLat = dLat * 0.35;
             } else {
               const sens = dragSens();
               state.viewAz = mod360(state.viewAz - dx * sens);
@@ -11028,6 +11097,20 @@
             if (best) openDetailSheet(best);
           });
 
+          const orbitDoubleZoom = () => {
+            state.orbit.tween = null;
+            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 0.55);
+            state.orbit.lastInteract = performance.now();
+            syncOrbitControlsUI();
+          };
+          canvas.addEventListener("dblclick", () => { if (state.skyMode === "orbit3d") orbitDoubleZoom(); });
+          let lastTapTs = 0;
+          canvas.addEventListener("touchend", (e) => {
+            if (state.skyMode !== "orbit3d" || e.touches.length > 0 || moved) return;
+            const now = performance.now();
+            if (now - lastTapTs < 450) { lastTapTs = 0; orbitDoubleZoom(); } else lastTapTs = now;
+          });
+
           canvas.addEventListener("wheel", (e) => {
             e.preventDefault();
             if (state.skyMode === "globe3d") {
@@ -11035,14 +11118,15 @@
             } else if (state.skyMode === "cockpit3d") {
               if (e.deltaY < 0 && state.cockpit.progress >= 0.99) {
                 const r = getCockpitRouteInfo();
-                if (r && r.destObj) openPlanetOrbitMode(r.destObj.id, 2.2);
+                if (r && r.destObj) openPlanetOrbitMode(r.destObj.id);
                 return;
               }
               state.cockpit.progress = Math.max(0, Math.min(1, state.cockpit.progress + (e.deltaY > 0 ? -0.04 : 0.04)));
               syncCockpitButtons();
             } else if (state.skyMode === "orbit3d") {
               const factor = e.deltaY > 0 ? 1.15 : 0.87;
-              state.orbit.targetDist = Math.max(1.055, Math.min(4.8, 1.0 + (state.orbit.targetDist - 1.0) * factor));
+              state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, factor);
+              state.orbit.lastInteract = performance.now();
               if (state.orbit.tween) state.orbit.tween.dist = state.orbit.targetDist;
               syncOrbitControlsUI();
             } else {
@@ -11078,9 +11162,9 @@
                   state.globeZoom = nextZ;
                   state.targetGlobeZoom = nextZ;
                 } else if (state.skyMode === "orbit3d") {
-                  const nextD = 1.0 + (state.orbit.targetDist - 1.0) * (pinchDist / Math.max(10, nd));
-                  state.orbit.targetDist = Math.max(1.055, Math.min(4.8, nextD));
+                  state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, pinchDist / Math.max(10, nd));
                   state.orbit.dist = state.orbit.targetDist;
+                  state.orbit.lastInteract = performance.now();
                   state.orbit.tween = null;
                   syncOrbitControlsUI();
                 } else if (state.skyMode === "dome2d") {

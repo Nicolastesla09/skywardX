@@ -3270,11 +3270,11 @@
 
     if (mode === "orbit3d") {
       const orb = engine.orbit;
-      const dist = Math.max(1.055, Math.min(4.8, p.orbitDist || 2.85));
-      const latR = Math.max(-84, Math.min(84, p.orbitLatDeg || 0)) * DEG;
+      const dist = Math.max(1.03, Math.min(60, p.orbitDist || 2.85));
+      const latR = Math.max(-89, Math.min(89, p.orbitLatDeg || 0)) * DEG;
       const lonR = (p.orbitLonDeg || 0) * DEG;
 
-      orb.cam.near = dist < 1.35 ? 0.004 : 0.02;
+      orb.cam.near = dist < 1.35 ? 0.004 : (dist < 6 ? 0.02 : 0.2);
       orb.cam.far = 4000;
       const zoomT = Math.max(0, Math.min(1, (1.6 - dist) / 0.545));
       orb.cam.fov = 46 - zoomT * 7;

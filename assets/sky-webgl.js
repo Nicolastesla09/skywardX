@@ -359,6 +359,56 @@
     }
   `;
 
+  // ---- Solar System orrery (system3d) shaders: Sun at the world origin is the only light ----
+  const SYS_PLANET_VERT = `
+    varying vec2 vUv;
+    varying vec3 vN;
+    varying vec3 vP;
+    void main() {
+      vUv = uv;
+      vN = normalize(mat3(modelMatrix) * normal);
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vP = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+  const SYS_PLANET_FRAG = `
+    uniform sampler2D uMap;
+    uniform float uHasMap;
+    uniform float uAmbient;
+    uniform float uEmissive;
+    uniform vec3 uBaseColor;
+    varying vec2 vUv;
+    varying vec3 vN;
+    varying vec3 vP;
+    void main() {
+      vec3 alb = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uBaseColor;
+      float ndl = dot(normalize(vN), normalize(-vP));
+      float lit = mix(uAmbient, 1.1, smoothstep(-0.08, 0.3, ndl));
+      gl_FragColor = vec4(alb * mix(lit, 1.35, uEmissive), 1.0);
+    }
+  `;
+  const SYS_ORBIT_VERT = `
+    attribute float aPhase;
+    uniform float uHead;
+    uniform float uDir;
+    uniform float uTrail;
+    varying float vTr;
+    void main() {
+      float behind = fract(uDir * (uHead - aPhase));
+      vTr = uTrail * (1.0 - smoothstep(0.0, 0.12, behind));
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+  const SYS_ORBIT_FRAG = `
+    uniform vec3 uColor;
+    uniform float uAlpha;
+    varying float vTr;
+    void main() {
+      gl_FragColor = vec4(uColor * (1.0 + 0.5 * vTr), clamp(uAlpha + 0.7 * vTr, 0.0, 1.0));
+    }
+  `;
+
   // 5. Animated GLSL Stellar Plasma Photosphere Shader (Sun & Bright Stars in Cockpit)
   const STELLAR_VERT = `
     varying vec3 vPos;
@@ -1055,7 +1105,7 @@
   function onTextureReady(key, tex) {
     if (key.endsWith("_hd")) return;
     if (key === "milkyway") {
-      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms, engine.orbit.skyUniforms].forEach((u) => {
+      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms, engine.orbit.skyUniforms, engine.system && engine.system.skyUniforms].forEach((u) => {
         if (u) {
           u.uMilkyWayMap.value = tex;
           u.uHasMap.value = 1.0;
@@ -1069,6 +1119,10 @@
       if (engine.cockpit.origEarthMat && engine.cockpit.origEarthMat.uniforms) {
         engine.cockpit.origEarthMat.uniforms.uMap.value = tex;
         engine.cockpit.origEarthMat.uniforms.uHasMap.value = 1.0;
+      }
+      if (engine.system && engine.system.mats.Earth) {
+        engine.system.mats.Earth.uniforms.uMap.value = tex;
+        engine.system.mats.Earth.uniforms.uHasMap.value = 1.0;
       }
     } else if (key === "earth_clouds") {
       if (engine.globe.earthCloudMat) {
@@ -1103,6 +1157,10 @@
         engine.orbit.saturnRingMat.uniforms.uMap.value = tex;
         engine.orbit.saturnRingMat.uniforms.uHasMap.value = 1.0;
       }
+      if (engine.system && engine.system.saturnRingMat) {
+        engine.system.saturnRingMat.map = tex;
+        engine.system.saturnRingMat.needsUpdate = true;
+      }
     } else {
       // Planetary maps: sun, moon, mercury, venus, mars, jupiter, saturn
       const cap = key.charAt(0).toUpperCase() + key.slice(1);
@@ -1113,6 +1171,10 @@
           if (mat.uniforms.uUseTex) mat.uniforms.uUseTex.value = 1.0;
         }
       });
+      if (engine.system && engine.system.mats[cap] && engine.system.mats[cap].uniforms) {
+        engine.system.mats[cap].uniforms.uMap.value = tex;
+        engine.system.mats[cap].uniforms.uHasMap.value = 1.0;
+      }
       if (key === "sun" && engine.orbit.stellarMat && engine.orbit.stellarMat.uniforms) {
         engine.orbit.stellarMat.uniforms.uMap.value = tex;
         engine.orbit.stellarMat.uniforms.uUseTex.value = 1.0;
@@ -1569,7 +1631,8 @@
   }
 
   // Adaptive resolution: drop pixel ratio when frames run slow, recover when fast
-  function adaptPixelRatio() {
+  function adaptPixelRatio(maxPr) {
+    const prCap = maxPr || engine.dpr;
     const nowMs = (typeof performance !== "undefined" ? performance.now() : Date.now());
     const dtMs = nowMs - (engine.orbPerfLast || nowMs);
     engine.orbPerfLast = nowMs;
@@ -1579,9 +1642,9 @@
       if (engine.orbEma > 25 && pr > 1.0) {
         engine.orbSlow = (engine.orbSlow || 0) + dtMs;
         if (engine.orbSlow > 1500) { engine.renderer.setPixelRatio(Math.max(1, pr - 0.25)); engine.orbSlow = 0; engine.orbFast = 0; }
-      } else if (engine.orbEma < 18 && pr < engine.dpr) {
+      } else if (engine.orbEma < 18 && pr < prCap) {
         engine.orbFast = (engine.orbFast || 0) + dtMs;
-        if (engine.orbFast > 4000) { engine.renderer.setPixelRatio(Math.min(engine.dpr, pr + 0.25)); engine.orbFast = 0; engine.orbSlow = 0; }
+        if (engine.orbFast > 4000) { engine.renderer.setPixelRatio(Math.min(prCap, pr + 0.25)); engine.orbFast = 0; engine.orbSlow = 0; }
       } else { engine.orbSlow = 0; engine.orbFast = 0; }
     }
   }
@@ -2541,6 +2604,342 @@
     };
   }
 
+  /* =================================================================
+     SOLAR SYSTEM ORRERY (system3d)
+     World frame: Y = ecliptic north, X = vernal equinox. Radial scale mapping keeps directions.
+     ================================================================= */
+  function initSystemScene(THREE) {
+    const SS = global.SkySolarSystem;
+    if (!SS) { engine.system = null; return; }
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 4000);
+    cam.position.set(0, 120, 300);
+
+    const skyUniforms = {
+      uMilkyWayMap: { value: null },
+      uHasMap: { value: 0 },
+      uAlpha: { value: 0.96 },
+      uExposure: { value: 0.6 },
+      uModeGlobe: { value: 1.0 },
+      uXray: { value: 0 },
+      uAtmo: { value: 0 },
+      uYearOffset: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(0.6, 0.3, 0.7) },
+      uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
+      uGamma: { value: 0.9 },
+      uFloor: { value: new THREE.Vector3(0.004, 0.006, 0.012) },
+    };
+    const skyBox = new THREE.Mesh(
+      new THREE.SphereGeometry(1400, 48, 32),
+      new THREE.ShaderMaterial({ uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })
+    );
+    const celestialRoot = new THREE.Group();
+    celestialRoot.add(skyBox);
+    const ssS = makeSpaceStarPoints(THREE);
+    const deepStarMat = ssS.mat;
+    celestialRoot.add(ssS.pts);
+    // Fixed registration of the EQJ sky in the ecliptic world frame: M3(root) . PSWAP = Wmap . R(EQJ->ECL)
+    celestialRoot.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -SS.OBL);
+    celestialRoot.scale.set(1, 1, -1);
+    scene.add(celestialRoot);
+
+    // ecliptic grid: 7 rings + 12 spokes
+    const GR = SS.GRID_AU.log.length, GSEG = 128;
+    const gridPos = new Float32Array((GR * GSEG * 2 + 12 * 2) * 3);
+    const gridGeo = new THREE.BufferGeometry();
+    gridGeo.setAttribute("position", new THREE.BufferAttribute(gridPos, 3));
+    const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color: 0x6f88b8, transparent: true, opacity: 0.16, depthWrite: false }));
+    grid.frustumCulled = false;
+    scene.add(grid);
+
+    // orbit lines
+    const N = SS.ORBIT_N;
+    const orbits = [];
+    const orbitById = {};
+    SS.ORBITERS.forEach((id) => {
+      const def = SS.byId[id];
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(N * 3);
+      const ph = new Float32Array(N);
+      for (let i = 0; i < N; i++) ph[i] = i / N;
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
+      const base = id === "Earth" ? 0.42 : 0.32;
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 } },
+        vertexShader: SYS_ORBIT_VERT, fragmentShader: SYS_ORBIT_FRAG, transparent: true, depthWrite: false,
+      });
+      const line = new THREE.LineLoop(geo, mat);
+      line.visible = false; line.frustumCulled = false;
+      scene.add(line);
+      const o = { id, line, geo, pos, raw: new Float32Array(N * 3), mat, base, ready: false, scale: "" };
+      orbits.push(o); orbitById[id] = o;
+    });
+
+    // bodies
+    const sphereGeo = new THREE.SphereGeometry(1, 32, 20);
+    const bodies = [];
+    const mats = {};
+    const byBody = {};
+    SS.BODIES.forEach((def) => {
+      const group = new THREE.Group();
+      const orient = new THREE.Group();
+      const spin = new THREE.Group();
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: null }, uHasMap: { value: 0 }, uBaseColor: { value: new THREE.Color(def.color) },
+          uAmbient: { value: 0.06 }, uEmissive: { value: def.id === "Sun" ? 1.0 : 0.0 },
+        },
+        vertexShader: SYS_PLANET_VERT, fragmentShader: SYS_PLANET_FRAG,
+      });
+      const mesh = new THREE.Mesh(sphereGeo, mat);
+      spin.add(mesh); orient.add(spin); group.add(orient);
+      group.visible = false;
+      scene.add(group);
+      const tex = def.tex && engine.textures ? engine.textures[def.tex] : null;
+      if (tex) { mat.uniforms.uMap.value = tex; mat.uniforms.uHasMap.value = 1; }
+      mats[def.id] = mat;
+      const b = { id: def.id, def, group, orient, spin, mesh, mat, world: new THREE.Vector3(), pxR: def.pxR };
+      bodies.push(b); byBody[def.id] = b;
+    });
+    // Saturn ring (child of orient: equatorial plane, not spinning)
+    const ringGeo = remapRingRadialUVs(new THREE.RingGeometry(1.24, 2.33, 96, 1), 1.24, 2.33);
+    const saturnRingMat = new THREE.MeshBasicMaterial({ color: 0xE8D8B0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    const saturnRing = new THREE.Mesh(ringGeo, saturnRingMat);
+    saturnRing.rotation.x = -Math.PI / 2;
+    byBody.Saturn.orient.add(saturnRing);
+    if (engine.textures && engine.textures.saturn_ring) { saturnRingMat.map = engine.textures.saturn_ring; saturnRingMat.needsUpdate = true; }
+
+    // Sun glow sprite
+    const gc = document.createElement("canvas");
+    gc.width = gc.height = 128;
+    const gx = gc.getContext("2d");
+    const grad = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, "rgba(255,226,160,1)");
+    grad.addColorStop(0.35, "rgba(255,170,60,0.35)");
+    grad.addColorStop(1, "rgba(255,150,40,0)");
+    gx.fillStyle = grad; gx.fillRect(0, 0, 128, 128);
+    const glowTex = new THREE.CanvasTexture(gc);
+    const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    sunGlow.frustumCulled = false;
+    scene.add(sunGlow);
+
+    // Moon ring (unit circle in XZ)
+    const mrPos = new Float32Array(64 * 3);
+    for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; mrPos[i * 3] = Math.cos(a); mrPos[i * 3 + 2] = Math.sin(a); }
+    const mrGeo = new THREE.BufferGeometry();
+    mrGeo.setAttribute("position", new THREE.BufferAttribute(mrPos, 3));
+    const moonRing = new THREE.LineLoop(mrGeo, new THREE.LineBasicMaterial({ color: 0xbdc7da, transparent: true, opacity: 0.25, depthWrite: false }));
+    moonRing.frustumCulled = false; moonRing.visible = false;
+    scene.add(moonRing);
+
+    const screen = SS.BODIES.map((b) => ({ id: b.id, x: 0, y: 0, r: 0, vis: false }));
+    const screenById = {};
+    screen.forEach((e) => { screenById[e.id] = e; });
+    const aux = { gamma: { x: 0, y: 0, vis: false }, rings: [] };
+    for (let k = 0; k < GR; k++) aux.rings.push({ au: SS.GRID_AU.log[k], x: 0, y: 0, vis: false, rpx: 0 });
+    let coarse = false;
+    try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
+
+    engine.system = {
+      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "",
+      orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse,
+      focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
+      moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
+      f3: new Float64Array(3),
+      T: { v: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), m4: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0) },
+    };
+  }
+
+  function sysRemapOrbit(SS, o, scale) {
+    const raw = o.raw, pos = o.pos, f3 = engine.system.f3;
+    for (let i = 0; i < SS.ORBIT_N; i++) {
+      SS.mapEclToWorld(scale, raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2], f3, 0);
+      pos[i * 3] = f3[0]; pos[i * 3 + 1] = f3[1]; pos[i * 3 + 2] = f3[2];
+    }
+    o.geo.attributes.position.needsUpdate = true;
+    o.scale = scale;
+  }
+
+  function sysBuildGrid(SS, S, scale) {
+    const rings = SS.GRID_AU[scale] || SS.GRID_AU.log;
+    const pos = S.gridPos;
+    const SEG = 128;
+    let k = 0;
+    let R0 = 0, R6 = 0;
+    for (let r = 0; r < rings.length; r++) {
+      const R = SS.mapRadius(scale, rings[r]);
+      if (r === 0) R0 = R;
+      R6 = R;
+      for (let i = 0; i < SEG; i++) {
+        const a0 = (i / SEG) * Math.PI * 2, a1 = ((i + 1) / SEG) * Math.PI * 2;
+        pos[k++] = R * Math.cos(a0); pos[k++] = 0; pos[k++] = -R * Math.sin(a0);
+        pos[k++] = R * Math.cos(a1); pos[k++] = 0; pos[k++] = -R * Math.sin(a1);
+      }
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = i * 30 * DEG, c = Math.cos(a), sn = Math.sin(a);
+      pos[k++] = R0 * c; pos[k++] = 0; pos[k++] = -R0 * sn;
+      pos[k++] = R6 * c; pos[k++] = 0; pos[k++] = -R6 * sn;
+    }
+    S.gridGeo.attributes.position.needsUpdate = true;
+    S.gridScale = scale;
+  }
+
+  function sysProject(S, cam, wx, wy, wz, cw, ch, out) {
+    const v = S.T.v;
+    v.set(wx, wy, wz).project(cam);
+    const d = S.T.d;
+    out.x = (v.x + 1) * 0.5 * cw;
+    out.y = (1 - v.y) * 0.5 * ch;
+    out.vis = v.z < 1 && v.z > -1 && ((wx - cam.position.x) * d.x + (wy - cam.position.y) * d.y + (wz - cam.position.z) * d.z) > 0;
+    return out;
+  }
+
+  function renderSystem(THREE, p, cw, ch) {
+    const S = engine.system, f = p.sysFrame, SS = global.SkySolarSystem;
+    if (!S || !f || !SS) { engine.renderer.clear(); return; }
+    const T = S.T, cam = S.cam, f3 = S.f3;
+    ensureHip7(THREE);
+    const scale = f.scale;
+    S.lastScale = scale;
+    if (S.gridScale !== scale) sysBuildGrid(SS, S, scale);
+    for (let i = 0; i < S.orbits.length; i++) {
+      const o = S.orbits[i];
+      if (o.ready && o.scale !== scale) sysRemapOrbit(SS, o, scale);
+    }
+    const ts = p.ts || 0;
+    const dt = S.lastTs ? Math.min(0.1, Math.max(0, (ts - S.lastTs) / 1000)) : 0;
+    S.lastTs = ts;
+
+    // world positions of the Sun and planets
+    const bs = S.byBody;
+    bs.Sun.world.set(0, 0, 0);
+    for (let i = 0; i < SS.ORBITERS.length; i++) {
+      const id = SS.ORBITERS[i], pp = f.pos[id];
+      SS.mapEclToWorld(scale, pp[0], pp[1], pp[2], f3, 0);
+      bs[id].world.set(f3[0], f3[1], f3[2]);
+    }
+
+    // focus target (the Moon uses last frame's position: its offset depends on the camera)
+    const fid = f.focusId || "Sun";
+    const tgt = fid === "Moon" ? S.moonWorld : (bs[fid] ? bs[fid].world : bs.Sun.world);
+    if (fid !== S.focusId) { S.focusId = fid; S.focusSnapAt = ts + 700; }
+    if (ts < S.focusSnapAt) S.focus.lerp(tgt, 1 - Math.exp(-dt * 6));
+    else S.focus.copy(tgt);
+
+    // camera
+    const camDist = f.camDist, latR = f.camLat * DEG, lonR = f.camLon * DEG;
+    cam.fov = 50; cam.aspect = cw / ch;
+    cam.near = Math.max(0.02, camDist * 0.004); cam.far = 4000;
+    cam.updateProjectionMatrix();
+    const cl = Math.cos(latR);
+    cam.position.set(S.focus.x + camDist * cl * Math.sin(lonR), S.focus.y + camDist * Math.sin(latR), S.focus.z + camDist * cl * Math.cos(lonR));
+    cam.lookAt(S.focus);
+    cam.updateMatrixWorld();
+    cam.getWorldDirection(T.d);
+    S.celestialRoot.position.copy(cam.position);
+    S.celestialRoot.updateMatrixWorld(true);
+
+    // Moon: fixed pixel offset from Earth along the real geocentric direction
+    const wpp = (2 * Math.tan(25 * DEG)) / ch;
+    const earth = bs.Earth;
+    {
+      const mv = f.moon;
+      const mx = mv[0], my = mv[2], mz = -mv[1];
+      const ml = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
+      const off = (earth.pxR * f.gain + 9) * wpp * earth.world.distanceTo(cam.position);
+      S.moonOff = off;
+      bs.Moon.world.set(earth.world.x + (mx / ml) * off, earth.world.y + (my / ml) * off, earth.world.z + (mz / ml) * off);
+      S.moonWorld.copy(bs.Moon.world);
+    }
+
+    // sizes, visibility
+    for (let i = 0; i < S.bodies.length; i++) {
+      const b = S.bodies[i];
+      let vis = !!f.vis[b.id];
+      if (b.id === "Moon") vis = vis && !!f.vis.Earth;
+      b.group.visible = vis;
+      b.group.position.copy(b.world);
+      b.group.scale.setScalar(b.pxR * f.gain * wpp * b.world.distanceTo(cam.position));
+    }
+    {
+      const sg = 2 * 26 * f.gain * wpp * cam.position.length();
+      S.sunGlow.scale.set(sg, sg, 1);
+      S.sunGlow.visible = !!f.vis.Sun;
+    }
+    {
+      const mr = S.moonRing;
+      mr.position.copy(earth.world);
+      mr.scale.setScalar(S.moonOff);
+      T.a.set(f.moonN[0], f.moonN[2], -f.moonN[1]).normalize();
+      mr.quaternion.setFromUnitVectors(T.up, T.a);
+      mr.visible = !!f.show.orbits && !!f.vis.Earth;
+    }
+
+    // orientation basis (EQJ -> world), refreshed when the sampler resamples
+    if (f.basisSeq !== S.basisSeq) {
+      for (let i = 0; i < S.bodies.length; i++) {
+        const b = S.bodies[i], fb = f.bases[b.id];
+        if (!fb) continue;
+        SS.eqjToWorld(fb.Q[0], fb.Q[1], fb.Q[2], f3, 0); T.a.set(f3[0], f3[1], f3[2]);
+        SS.eqjToWorld(fb.P[0], fb.P[1], fb.P[2], f3, 0); T.b.set(f3[0], f3[1], f3[2]);
+        SS.eqjToWorld(fb.PQ[0], fb.PQ[1], fb.PQ[2], f3, 0); T.c.set(-f3[0], -f3[1], -f3[2]);
+        T.m4.makeBasis(T.a, T.b, T.c);
+        b.orient.quaternion.setFromRotationMatrix(T.m4);
+      }
+      S.basisSeq = f.basisSeq;
+    }
+    const RT = global.SkyOrbitRealtime;
+    for (let i = 0; i < S.bodies.length; i++) {
+      const b = S.bodies[i];
+      const w = f.W[b.id];
+      if (w !== undefined) b.spin.rotation.y = (w + ((RT && RT.TEX_LON0 && RT.TEX_LON0[b.id]) || 0)) * DEG;
+    }
+
+    // orbits and grid
+    for (let i = 0; i < S.orbits.length; i++) {
+      const o = S.orbits[i], u = o.mat.uniforms;
+      o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id];
+      u.uHead.value = f.heads[o.id] || 0;
+      u.uDir.value = f.trailDir;
+      u.uTrail.value = f.show.trails ? 1 : 0;
+      u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
+    }
+    S.grid.visible = !!f.show.grid;
+
+    // pixel-ratio cap (engine.resize resets it, so re-apply every frame)
+    const cap = engine.isSoftwareGL ? 1 : (S.coarse ? 1.5 : 2);
+    const maxPr = Math.min(engine.dpr, cap);
+    if (engine.renderer.getPixelRatio() > maxPr) engine.renderer.setPixelRatio(maxPr);
+    adaptPixelRatio(maxPr);
+    engine.orbPerfActive = true;
+    S.deepStarMat.uniforms.uDpr.value = engine.renderer.getPixelRatio();
+
+    engine.renderer.render(S.scene, cam);
+
+    // screen positions (CSS px) for the 2D overlay and picking
+    for (let i = 0; i < S.bodies.length; i++) {
+      const b = S.bodies[i], e = S.screen[i];
+      sysProject(S, cam, b.world.x, b.world.y, b.world.z, cw, ch, e);
+      e.vis = e.vis && b.group.visible;
+      e.r = b.pxR * f.gain;
+    }
+    const sunE = S.screenById.Sun;
+    const rings = SS.GRID_AU[scale] || SS.GRID_AU.log;
+    const c315 = Math.cos(315 * DEG), s315 = Math.sin(315 * DEG);
+    for (let k = 0; k < S.aux.rings.length; k++) {
+      const a = S.aux.rings[k], R = SS.mapRadius(scale, rings[k]);
+      a.au = rings[k];
+      sysProject(S, cam, R * c315, 0, -R * s315, cw, ch, a);
+      a.rpx = Math.hypot(a.x - sunE.x, a.y - sunE.y);
+    }
+    {
+      const R6 = SS.mapRadius(scale, rings[rings.length - 1]) * 1.07;
+      sysProject(S, cam, R6, 0, 0, cw, ch, S.aux.gamma);
+    }
+  }
+
   function populateOrbitCloud(THREE, objType, objId, baseColorHex) {
     const orb = engine.orbit;
     const key = `${objType}:${objId}`;
@@ -3349,6 +3748,8 @@
       initDomeScene(THREE);
       initCockpitScene(THREE);
       initOrbitScene(THREE);
+      engine.system = null;
+      try { initSystemScene(THREE); } catch (e) { engine.system = null; }
 
       // Load NASA 4K Milky Way + Public Domain / CC BY 4.0 Solar System Maps
       loadTex(THREE, "milkyway", "./assets/nasa_milkyway_4k.webp", true);
@@ -3428,7 +3829,7 @@
     const timeSec = (p.ts || 0) * 0.001;
     const mode = p.skyMode || "globe3d";
     engine.lastMode = mode;
-    if (mode !== "orbit3d" && engine.orbPerfActive) {
+    if (mode !== "orbit3d" && mode !== "system3d" && engine.orbPerfActive) {
       engine.orbPerfActive = false;
       engine.orbPerfLast = 0;
       if (engine.renderer.getPixelRatio() !== engine.dpr) engine.renderer.setPixelRatio(engine.dpr);
@@ -3672,6 +4073,11 @@
       return;
     }
 
+    if (mode === "system3d") {
+      renderSystem(THREE, p, cw, ch);
+      return;
+    }
+
     if (mode === "orbit3d") {
       const orb = engine.orbit;
       const dist = Math.max(1.03, Math.min(60, p.orbitDist || 2.85));
@@ -3853,6 +4259,45 @@
     const m = eqjToWorldMat(THREE, raA, decA);
     const w = new THREE.Vector3(v[0] != null ? v[0] : v.x, v[1] != null ? v[1] : v.y, v[2] != null ? v[2] : v.z).applyMatrix3(m).normalize();
     return { latDeg: Math.asin(Math.max(-1, Math.min(1, w.y))) * RAD, lonDeg: Math.atan2(w.x, w.z) * RAD };
+  };
+  /* ---- Solar System orrery API ---- */
+  engine.setSystemOrbit = function (id, buf) {
+    const S = engine.system, SS = global.SkySolarSystem;
+    if (!S || !SS || !S.orbitById[id]) return false;
+    const o = S.orbitById[id];
+    o.raw.set(buf);
+    sysRemapOrbit(SS, o, S.lastScale || (engine.lastParams && engine.lastParams.sysFrame && engine.lastParams.sysFrame.scale) || "log");
+    o.ready = true;
+    return true;
+  };
+  engine.getSystemScreen = function () {
+    const S = engine.system;
+    if (!S) return { bodies: [], aux: null };
+    return S.screenOut || (S.screenOut = { bodies: S.screen, aux: S.aux });
+  };
+  engine.debugSystem = function () {
+    const S = engine.system, SS = global.SkySolarSystem;
+    if (!S || !SS) return null;
+    const f = engine.lastParams && engine.lastParams.sysFrame;
+    const bodies = {};
+    S.bodies.forEach((b) => {
+      const pole = new global.THREE.Vector3(0, 1, 0).applyQuaternion(b.orient.quaternion);
+      bodies[b.id] = { world: [b.world.x, b.world.y, b.world.z], r: b.group.scale.x, visible: b.group.visible, pole: [pole.x, pole.y, pole.z] };
+    });
+    return {
+      scale: S.gridScale, pr: engine.renderer.getPixelRatio(), focus: [S.focus.x, S.focus.y, S.focus.z],
+      cam: { pos: [S.cam.position.x, S.cam.position.y, S.cam.position.z], fov: S.cam.fov },
+      bodies, orbitsReady: S.orbits.filter((o) => o.ready).map((o) => o.id), gridVisible: S.grid.visible, frameScale: f ? f.scale : null,
+    };
+  };
+  engine.debugProjectRaDecSys = function (ra, dec) {
+    const THREE = global.THREE, S = engine.system;
+    if (!THREE || !S) return null;
+    const T = rtTmp(THREE), r = ra * DEG, d = dec * DEG;
+    const m = new THREE.Matrix3().setFromMatrix4(S.celestialRoot.matrixWorld).multiply(T.pswap);
+    const w = new THREE.Vector3(Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)).applyMatrix3(m).normalize();
+    const pr = S.cam.position.clone().add(w.clone().multiplyScalar(1000)).project(S.cam);
+    return { x: pr.x, y: pr.y, z: pr.z, world: [w.x, w.y, w.z] };
   };
   /* debug: NDC of the J2000 direction (ra, dec in degrees) in the last rendered orbit frame */
   engine.debugProjectRaDec = function (ra, dec) {

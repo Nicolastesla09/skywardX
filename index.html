@@ -557,6 +557,7 @@
               </button>
               <p class="text-[9px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               <p class="text-[9px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+              <p class="text-[9px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
             </div>
 
             <!-- Floating Cockpit Off-Target Recenter Indicator -->
@@ -1687,6 +1688,7 @@
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/blackhole-shaders.js"></script>
   <script src="./assets/sky-webgl.js"></script>
+  <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
   <script src="./assets/constellation-art.js"></script>
   <script src="./assets/planet-weather.js"></script>
@@ -1961,6 +1963,7 @@
           detLookback: "Look-back Time:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
           detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
           constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
+          conDataCredit: "Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
           detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
           detWeatherSimBtn: "🌦 Xem thời tiết trên hành tinh (3D)", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
@@ -2327,6 +2330,7 @@
           detLookback: "Look-back Time:", detTravel: "Travel Time:", detDiscovery: "Discovered:",
           detConstArtTitle: "✦ Constellation Artwork & Mythology",
           constArtCredit: "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3",
+          conDataCredit: "88-constellation data: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
           detWeatherTitle: "🌦 Planetary Weather & Climate",
           detWeatherSimBtn: "🌦 View weather on the globe (3D)", detWeatherSimMore: "🔍 Similar-Weather Worlds",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
@@ -2952,16 +2956,16 @@
       ];
 
       const METEOR_SHOWERS = [
-        { id: "Qua", nameVi: "Quadrantids", nameEn: "Quadrantids", startMd: [1, 1], peakMd: [1, 4], endMd: [1, 10], ra: 230, dec: 49, zhr: 110, velKms: 41, parent: "2003 EH1" },
-        { id: "Lyr", nameVi: "Lyrids (Thiên Cầm)", nameEn: "Lyrids", startMd: [4, 14], peakMd: [4, 22], endMd: [4, 30], ra: 271, dec: 34, zhr: 18, velKms: 49, parent: "Comet Thatcher" },
-        { id: "Eta", nameVi: "Eta Aquariids", nameEn: "Eta Aquariids", startMd: [4, 19], peakMd: [5, 6], endMd: [5, 28], ra: 338, dec: -1, zhr: 50, velKms: 66, parent: "1P/Halley" },
-        { id: "Sda", nameVi: "Southern Delta Aquariids", nameEn: "Delta Aquariids", startMd: [7, 12], peakMd: [7, 30], endMd: [8, 23], ra: 340, dec: -16, zhr: 25, velKms: 41, parent: "96P/Machholz" },
-        { id: "Per", nameVi: "Perseids (Anh Tiên)", nameEn: "Perseids", startMd: [7, 17], peakMd: [8, 12], endMd: [8, 24], ra: 48, dec: 58, zhr: 100, velKms: 59, parent: "109P/Swift-Tuttle" },
-        { id: "Dra", nameVi: "Draconids", nameEn: "Draconids", startMd: [10, 6], peakMd: [10, 8], endMd: [10, 10], ra: 262, dec: 54, zhr: 10, velKms: 20, parent: "21P/Giacobini-Zinner" },
-        { id: "Ori", nameVi: "Orionids (Lạp Hộ)", nameEn: "Orionids", startMd: [10, 2], peakMd: [10, 21], endMd: [11, 7], ra: 95, dec: 16, zhr: 20, velKms: 66, parent: "1P/Halley" },
-        { id: "Leo", nameVi: "Leonids (Sư Tử)", nameEn: "Leonids", startMd: [11, 6], peakMd: [11, 17], endMd: [11, 30], ra: 152, dec: 22, zhr: 15, velKms: 71, parent: "55P/Tempel-Tuttle" },
-        { id: "Gem", nameVi: "Geminids (Song Tử)", nameEn: "Geminids", startMd: [12, 4], peakMd: [12, 14], endMd: [12, 20], ra: 112, dec: 33, zhr: 150, velKms: 35, parent: "3200 Phaethon" },
-        { id: "Urs", nameVi: "Ursids (Tiểu Hùng)", nameEn: "Ursids", startMd: [12, 17], peakMd: [12, 22], endMd: [12, 26], ra: 217, dec: 76, zhr: 10, velKms: 33, parent: "8P/Tuttle" },
+        { id: "MS_QUA", nameVi: "Quadrantids", nameEn: "Quadrantids", startMd: [1, 1], peakMd: [1, 4], endMd: [1, 10], ra: 230, dec: 49, zhr: 110, velKms: 41, parent: "2003 EH1" },
+        { id: "MS_LYR", nameVi: "Lyrids (Thiên Cầm)", nameEn: "Lyrids", startMd: [4, 14], peakMd: [4, 22], endMd: [4, 30], ra: 271, dec: 34, zhr: 18, velKms: 49, parent: "Comet Thatcher" },
+        { id: "MS_ETA", nameVi: "Eta Aquariids", nameEn: "Eta Aquariids", startMd: [4, 19], peakMd: [5, 6], endMd: [5, 28], ra: 338, dec: -1, zhr: 50, velKms: 66, parent: "1P/Halley" },
+        { id: "MS_SDA", nameVi: "Southern Delta Aquariids", nameEn: "Delta Aquariids", startMd: [7, 12], peakMd: [7, 30], endMd: [8, 23], ra: 340, dec: -16, zhr: 25, velKms: 41, parent: "96P/Machholz" },
+        { id: "MS_PER", nameVi: "Perseids (Anh Tiên)", nameEn: "Perseids", startMd: [7, 17], peakMd: [8, 12], endMd: [8, 24], ra: 48, dec: 58, zhr: 100, velKms: 59, parent: "109P/Swift-Tuttle" },
+        { id: "MS_DRA", nameVi: "Draconids (Thiên Long)", nameEn: "Draconids", startMd: [10, 6], peakMd: [10, 8], endMd: [10, 10], ra: 262, dec: 54, zhr: 10, velKms: 20, parent: "21P/Giacobini-Zinner" },
+        { id: "MS_ORI", nameVi: "Orionids (Lạp Hộ)", nameEn: "Orionids", startMd: [10, 2], peakMd: [10, 21], endMd: [11, 7], ra: 95, dec: 16, zhr: 20, velKms: 66, parent: "1P/Halley" },
+        { id: "MS_LEO", nameVi: "Leonids (Sư Tử)", nameEn: "Leonids", startMd: [11, 6], peakMd: [11, 17], endMd: [11, 30], ra: 152, dec: 22, zhr: 15, velKms: 71, parent: "55P/Tempel-Tuttle" },
+        { id: "MS_GEM", nameVi: "Geminids (Song Tử)", nameEn: "Geminids", startMd: [12, 4], peakMd: [12, 14], endMd: [12, 20], ra: 112, dec: 33, zhr: 150, velKms: 35, parent: "3200 Phaethon" },
+        { id: "MS_URS", nameVi: "Ursids (Tiểu Hùng)", nameEn: "Ursids", startMd: [12, 17], peakMd: [12, 22], endMd: [12, 26], ra: 217, dec: 76, zhr: 10, velKms: 33, parent: "8P/Tuttle" },
       ];
 
       const SPACE_WAYPOINTS = [
@@ -3008,6 +3012,85 @@
         { id: "Cap", vi: "Chòm sao Ma Kết", en: "Capricornus", ra: 315.0, dec: -18.0, lines: [[[304.5,-12.5],[312.0,-25.3],[326.8,-16.1],[304.5,-12.5]]] },
         { id: "Boo", vi: "Chòm sao Mục Phu", en: "Bootes", ra: 218.0, dec: 28.0, lines: [[[213.9,19.2],[221.2,27.1],[225.5,40.4],[218.0,38.3],[213.9,19.2]]] },
       ];
+
+      /* All 88 IAU constellations. The 24 hand-made entries above keep their own figures/art; the data file
+         (assets/constellations-88.js, d3-celestial BSD-3) adds Latin/genitive/meaning/rank/bounding radius to
+         them and supplies the remaining 64 complete records. */
+      const CON_ALIASES = {
+        Dra: "rồng, con rồng, dragon",
+        Sco: "Thiên Yết, Thiên Hạt, Hổ Cáp",
+        Cas: "Tiên Hậu",
+        UMi: "Bắc Cực Tinh, sao Bắc Đẩu nhỏ, Little Dipper",
+      };
+      const USE_D3_LINES_FOR_ALL = false;
+      (function mergeConstellations88() {
+        const D = window.SkyConstellations88;
+        if (!Array.isArray(D)) return;
+        const unitV = (ra, dec) => { const r = ra * DEG, d = dec * DEG; return [Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)]; };
+        const byId = {};
+        MASTER_CONSTELLATIONS.forEach((c) => { byId[c.id] = c; });
+        const finish = (c, d) => {
+          c.la = d.la; c.gen = d.gen; c.mean = d.mean; c.rank = d.rank; c.viS = d.vi;
+          c.aliases = CON_ALIASES[c.id] || "";
+          const cu = unitV(c.ra, c.dec);
+          let br = d.br;
+          if (byId[c.id] === c && !c.isNew) { // hand-made figure: own centre and own extent
+            br = 0;
+            c.lines.forEach((seg) => seg.forEach((pt) => {
+              const u = unitV(pt[0], pt[1]);
+              br = Math.max(br, Math.acos(Math.max(-1, Math.min(1, cu[0] * u[0] + cu[1] * u[1] + cu[2] * u[2]))) / DEG);
+            }));
+            const du = unitV(d.ra, d.dec); // art spans the full real figure, so also cover d3's extent around its own centre
+            br = Math.max(br, d.br + Math.acos(Math.max(-1, Math.min(1, cu[0] * du[0] + cu[1] * du[1] + cu[2] * du[2]))) / DEG) + 1;
+          }
+          c.br = br;
+          c.vec = c.lines.map((seg) => { const f = new Float64Array(seg.length * 3); seg.forEach((pt, i) => { const u = unitV(pt[0], pt[1]); f[i * 3] = u[0]; f[i * 3 + 1] = u[1]; f[i * 3 + 2] = u[2]; }); return f; });
+          const keys = new Set();
+          [c.id, d.la, d.vi, d.mean].concat(c.aliases ? c.aliases.split(",") : []).forEach((k) => {
+            const n = normalizeVi(k);
+            if (n) { keys.add(n); keys.add(n.replace(/\s+/g, "")); }
+          });
+          c.exactKeys = keys;
+        };
+        D.forEach((d) => {
+          const ex = byId[d.id];
+          if (ex) {
+            if (USE_D3_LINES_FOR_ALL) ex.lines = d.lines;
+            finish(ex, d);
+          } else {
+            const c = {
+              id: d.id, vi: "Chòm sao " + d.vi, en: d.la + " (" + d.mean + ")", enShort: d.la, short: d.vi,
+              ra: d.ra, dec: d.dec, lines: d.lines, isNew: true,
+            };
+            MASTER_CONSTELLATIONS.push(c);
+            byId[c.id] = c;
+            finish(c, d);
+          }
+        });
+      })();
+      /* Fast constellation vertex path: J2000 unit vector -> the "x east-ish, y up, z" frame shared by
+         project3DSphere/projectAltAz (same maths as raDecToAltAz + rotateCamVec, minus the per-vertex trig). */
+      function conCamFrame(lstDeg) {
+        const lat = state.profile.lat * DEG, lstR = lstDeg * DEG, va = state.viewAz * DEG, vh = state.viewAlt * DEG;
+        return {
+          sinLat: Math.sin(lat), cosLat: Math.cos(lat), sL: Math.sin(lstR), cL: Math.cos(lstR),
+          cA: Math.cos(va), sA: Math.sin(va), cH: Math.cos(vh), sH: Math.sin(vh),
+        };
+      }
+      function conCam(v, o, F, out) {
+        const ex = v[o], ey = v[o + 1], ez = v[o + 2];
+        const sa = ez * F.sinLat + (F.cL * ex + F.sL * ey) * F.cosLat;
+        const x = -(F.sL * ex - F.cL * ey);
+        const z = (ez - sa * F.sinLat) / F.cosLat;
+        const x1 = x * F.cA - z * F.sA, z1 = x * F.sA + z * F.cA;
+        out.cx = x1; out.cy = sa * F.cH - z1 * F.sH; out.cz = sa * F.sH + z1 * F.cH; out.sa = sa;
+        return out;
+      }
+      function conLabelText(con) {
+        return state.lang === "en" ? (con.enShort || con.en) : (con.short || con.vi.replace("Chòm sao ", ""));
+      }
+      function conRankAlpha(con) { return con.rank === 3 ? 0.6 : con.rank === 2 ? 0.8 : 1; }
+      function conLabelPriority(con) { return con.rank === 3 ? 20 : con.rank === 2 ? 28 : 45; }
 
       /* Black holes: coordinates J2000; masses/distances vary by paper, shown with "≈". bh.* drives the lensing renderer
          (massSun, disk on/off via diskI, diskT peak temperature K, diskOut outer radius in Rs, incl = disk inclination deg). */
@@ -3441,6 +3524,7 @@
         webglReady: false,
         skyMode: "globe3d",
         cleanHud: false,
+        perf: { on: false, n: 0, ms: 0 }, // debug frame-time probe (globe/dome 2D draw)
         showMarkers: storageGet(MARKERS_KEY) === "1",
         globeZoom: 1.0,
         targetGlobeZoom: 1.0,
@@ -5187,15 +5271,17 @@
             searchText: normalizeVi(`${d.id} ${d.ngc || ""} ${d.vi} ${d.en} ${d.type}`),
           }));
         });
+        const mythIds = CA ? new Set(CA.getSpriteIds()) : new Set();
         MASTER_CONSTELLATIONS.forEach((c) => {
           const mm = CA ? CA.getMythMeta(c.id) : null;
           const aliasTxt = mm ? `${mm.aliases || ""} ${mm.figureVi || ""} ${mm.figureEn || ""}` : "";
+          const hasMeta = mythIds.has(c.id);
           list.push(Object.assign({}, c, {
             type: "constellation",
-            mag: 2.0,
+            mag: 2.0 + (c.isNew ? (c.rank || 1) - 1 : 0),
             dist: "IAU Constellation",
-            desc: mm ? `${c.vi} — ${mm.figureVi}` : `${c.vi} (${c.en})`,
-            searchText: normalizeVi(`${c.id} ${c.vi} ${c.en} chom sao constellation ${aliasTxt}`),
+            desc: hasMeta ? `${c.vi} — ${mm.figureVi}` : (c.la ? `${c.vi} — ${c.la} (${c.mean})` : `${c.vi} (${c.en})`),
+            searchText: normalizeVi(`${c.id} ${c.vi} ${c.en} chom sao constellation ${hasMeta ? aliasTxt : ""} ${c.la || ""} ${c.gen || ""} ${c.mean || ""} ${c.viS || ""} ${c.aliases || ""}`),
           }));
         });
         MASTER_STARS.forEach((s) => {
@@ -6184,6 +6270,7 @@
                 if (item.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
                 if (qNorm.includes("ho den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
               }
+              if (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = Math.min(rank, 0);
               if (item.id === "M31" && qNorm.includes("androm")) rank = -1;
               if (item.id === "Ori" && (qNorm.includes("tho san") || qNorm.includes("hunter"))) rank = -1;
               if (item.id === "UMa" && (qNorm.includes("dai hung") || qNorm.includes("bac dau"))) rank = -1;
@@ -9291,6 +9378,7 @@
         Hya: "Trường Xà", Peg: "Phi Mã", Aur: "Ngự Phu", Ser: "Cự Xà", Sct: "Thuẫn Bài", Aql: "Thiên Ưng",
         Eri: "Ba Giang", Mon: "Kỳ Lân", CMi: "Tiểu Khuyển",
       };
+      MASTER_CONSTELLATIONS.forEach(function (c) { if (c.viS && !CON_VI_EXTRA[c.id]) CON_VI_EXTRA[c.id] = c.viS; });
       var _sysLbl = { lang: "", names: {}, widths: {}, au: {} };
       var _sysRects = [];
       var _sysFrameNo = 0;
@@ -9305,7 +9393,7 @@
       }
       function sysConName(sym, name) {
         const mc = MASTER_CONSTELLATIONS.find((c) => c.id === sym);
-        if (state.lang === "en") return (mc && mc.en) || name || sym;
+        if (state.lang === "en") return (mc && (mc.enShort || mc.en)) || name || sym;
         if (mc && mc.vi) return mc.vi.replace(/^Chòm sao\s+/i, "");
         return CON_VI_EXTRA[sym] || name || sym;
       }
@@ -9901,6 +9989,28 @@
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
           startCockpit: (id, prog) => { startCockpitFlightTo(id); state.cockpit.progress = prog; state.cockpit.flying = false; syncCockpitButtons(); },
+          conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
+          catalogIds: () => getMasterCatalog().map((x) => x.id),
+          meteorIds: () => METEOR_SHOWERS.map((x) => x.id),
+          conFastCheck: () => {
+            // max pixel difference between the fast constellation vertex path and the reference projections
+            const lst = state.solarSystem.lst, F = conCamFrame(lst), cc = { cx: 0, cy: 0, cz: 0, sa: 0 };
+            const camD = 3.2, Rv = Math.min(cw, ch) * (state.isFullscreen ? 0.42 : 0.405) * state.globeZoom, sph = Rv * Math.sqrt(camD * camD - 1) / camD;
+            const scale = (Math.min(cw, ch) * 0.5) / Math.tan((state.fov * 0.5) * DEG);
+            let dg = 0, dd = 0, n = 0;
+            MASTER_CONSTELLATIONS.forEach((con) => con.lines.forEach((seg, si) => seg.forEach((pt, j) => {
+              const h = raDecToAltAz(pt[0], pt[1], lst, state.profile.lat);
+              conCam(con.vec[si], j * 3, F, cc);
+              const pr = project3DSphere(h.az, h.alt);
+              if (pr && Math.abs(cc.cz - pr.cz) < 1e-6) { const pe = camD / (camD - cc.cz); dg = Math.max(dg, Math.abs(cw * 0.5 + cc.cx * sph * pe - pr.x), Math.abs(ch * 0.5 - cc.cy * sph * pe - pr.y)); n++; } else dg = Math.max(dg, 999);
+              const pa = projectAltAz(h.az, h.alt);
+              if (pa) dd = Math.max(dd, Math.abs(cw * 0.5 + scale * cc.cx / cc.cz - pa.x), Math.abs(ch * 0.5 - scale * cc.cy / cc.cz - pa.y));
+              else if (cc.cz > 0.08) dd = Math.max(dd, 999);
+            })));
+            return { globe: dg, dome: dd, n };
+          },
+          perfStart: () => { state.perf.on = true; state.perf.n = 0; state.perf.ms = 0; },
+          perfStop: () => { state.perf.on = false; return { n: state.perf.n, mean: state.perf.n ? state.perf.ms / state.perf.n : 0 }; },
           ckTargetHit: () => (state.cockpitTargetHit ? { ...state.cockpitTargetHit } : null),
           setMarkers: (b) => { state.showMarkers = !!b; storageSet(MARKERS_KEY, b ? "1" : "0"); syncSkyToggleButtons(); },
           getCockpitState: () => { const c = state.cockpit; return { skyMode: state.skyMode, orbitLonDeg: c.orbitLonDeg, orbitLatDeg: c.orbitLatDeg, camZoom: c.camZoom, progress: c.progress, lookYawDeg: c.lookYawDeg, lookPitchDeg: c.lookPitchDeg, dragMode: c.dragMode, maxZoom: ckMaxZoom() }; },
@@ -10116,6 +10226,45 @@
         const labelQueue = [];
         const yrOff = state.yearOffset || 0;
         const epPos = (ra, dec, pmRA, pmDec) => yrOff ? getApparentRaDecAtEpoch(ra, dec, pmRA || 0, pmDec || 0, yrOff) : { ra, dec };
+        // per-frame constellation centres (horizontal coords + sphere projection), used for culling and labels
+        // Fast vertex path (no proper motion, non-polar latitude): equatorial unit vector -> sphere camera frame directly.
+        // Same maths as raDecToAltAz + project3DSphere, without the per-vertex trig.
+        const _F = conCamFrame(lst);
+        const _camD = 3.2, _sphS = R_vis * Math.sqrt(_camD * _camD - 1) / _camD;
+        const conFast = !yrOff && Math.abs(_F.cosLat) > 1e-3;
+        const SIN_M2 = Math.sin(-2 * DEG);
+        const _cc = { cx: 0, cy: 0, cz: 0, sa: 0 };
+        const conOut = { x: 0, y: 0, front: false, sa: 0 };
+        const conVertex = (con, si, j) => {
+          if (conFast) {
+            conCam(con.vec[si], j * 3, _F, _cc);
+            const persp = _camD / (_camD - _cc.cz);
+            conOut.x = cw * 0.5 + _cc.cx * _sphS * persp;
+            conOut.y = ch * 0.5 - _cc.cy * _sphS * persp;
+            conOut.front = _cc.cz >= 0;
+            conOut.sa = _cc.sa;
+            return conOut;
+          }
+          const pt = con.lines[si][j];
+          const pm = yrOff ? lookupPmForCoord(pt[0], pt[1]) : { pmRA: 0, pmDec: 0 };
+          const e = epPos(pt[0], pt[1], pm.pmRA, pm.pmDec);
+          const h = raDecToAltAz(e.ra, e.dec, lst, state.profile.lat);
+          const pr = project3DSphere(h.az, h.alt);
+          if (!pr) { conOut.front = false; conOut.x = conOut.y = 0; conOut.sa = 0; conOut.none = true; return null; }
+          conOut.x = pr.x; conOut.y = pr.y; conOut.front = pr.isFront; conOut.sa = Math.sin(h.alt * DEG);
+          return conOut;
+        };
+        const conCen = new Array(MASTER_CONSTELLATIONS.length);
+        const conCenter = (ci) => {
+          let c = conCen[ci];
+          if (!c) {
+            const con = MASTER_CONSTELLATIONS[ci];
+            const ceq = epPos(con.ra, con.dec, 0, 0);
+            const hor = raDecToAltAz(ceq.ra, ceq.dec, lst, state.profile.lat);
+            c = conCen[ci] = { hor, p: project3DSphere(hor.az, hor.alt) };
+          }
+          return c;
+        };
 
         // LAYER 0: Deep Space Backdrop + Outer Parallax Stars
         if (!state.cameraOn && !state.webglReady) {
@@ -10247,22 +10396,25 @@
         if (state.showConstellations) {
           ctx.strokeStyle = "rgba(223, 188, 114, 0.13)";
           ctx.lineWidth = 0.75;
-          MASTER_CONSTELLATIONS.forEach((con) => {
-            con.lines.forEach((seg) => {
-              ctx.beginPath();
+          const ga0 = ctx.globalAlpha;
+          MASTER_CONSTELLATIONS.forEach((con, ci) => {
+            const cen = conCenter(ci);
+            if (cen.p && Math.acos(Math.max(-1, Math.min(1, cen.p.cz))) / DEG < 90 - con.br - 5) return; // wholly on the front side
+            ctx.beginPath();
+            for (let si = 0; si < con.lines.length; si++) {
+              const n = con.lines[si].length;
               let started = false;
-              seg.forEach((pt) => {
-                const pm = yrOff ? lookupPmForCoord(pt[0], pt[1]) : { pmRA: 0, pmDec: 0 };
-                const eq = epPos(pt[0], pt[1], pm.pmRA, pm.pmDec);
-                const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
-                const p = project3DSphere(hor.az, hor.alt);
-                if (!p || p.isFront) { started = false; return; }
+              for (let j = 0; j < n; j++) {
+                const p = conVertex(con, si, j);
+                if (!p || p.front) { started = false; continue; }
                 if (!started) { ctx.moveTo(p.x, p.y); started = true; }
                 else ctx.lineTo(p.x, p.y);
-              });
-              ctx.stroke();
-            });
+              }
+            }
+            ctx.globalAlpha = ga0 * conRankAlpha(con);
+            ctx.stroke();
           });
+          ctx.globalAlpha = ga0;
         }
 
         // LAYER 4: Local Horizon Disc + Miniature 3D Earth Core + Earth Satellites
@@ -10396,9 +10548,14 @@
               }
             : null;
           const globeZoomBoost = Math.max(0, (state.globeZoom - 1) * 0.8);
-          MASTER_CONSTELLATIONS.forEach((con) => {
+          MASTER_CONSTELLATIONS.forEach((con, ci) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";
+            const cen = conCenter(ci);
+            const cp = cen.p, chHor = cen.hor;
+            // cull: nothing of this constellation can lie on the front hemisphere
+            if (!isLocked && cp && Math.acos(Math.max(-1, Math.min(1, cp.cz))) / DEG > 90 + con.br + 5) return;
+            const rk = conRankAlpha(con);
             if (projGlobeArt) {
               window.SkyConstellationArt.drawOnSky(ctx, con, projGlobeArt, {
                 isLocked,
@@ -10408,45 +10565,53 @@
                 zoomBoost: globeZoomBoost,
               });
             }
-            con.lines.forEach((seg) => {
-              for (let j = 0; j < seg.length - 1; j++) {
-                const pm1 = yrOff ? lookupPmForCoord(seg[j][0], seg[j][1]) : { pmRA: 0, pmDec: 0 };
-                const pm2 = yrOff ? lookupPmForCoord(seg[j + 1][0], seg[j + 1][1]) : { pmRA: 0, pmDec: 0 };
-                const e1 = epPos(seg[j][0], seg[j][1], pm1.pmRA, pm1.pmDec);
-                const e2 = epPos(seg[j + 1][0], seg[j + 1][1], pm2.pmRA, pm2.pmDec);
-                const h1 = raDecToAltAz(e1.ra, e1.dec, lst, state.profile.lat);
-                const h2 = raDecToAltAz(e2.ra, e2.dec, lst, state.profile.lat);
-                const p1 = project3DSphere(h1.az, h1.alt);
-                const p2 = project3DSphere(h2.az, h2.alt);
-                if (!p1 || !p2 || !p1.isFront || !p2.isFront) continue;
-                const below = !state.xrayMode && h1.alt < -2 && h2.alt < -2;
-                ctx.save();
-                if (ghostCon) {
-                  ctx.setLineDash([3, 5]);
-                  ctx.strokeStyle = "rgba(74, 194, 154, 0.25)";
+            // one path for the visible part, one for the part below the horizon; no save/restore per segment
+            const pa = new Path2D();
+            const pb = new Path2D();
+            const oneStyle = isLocked || ghostCon;
+            for (let si = 0; si < con.lines.length; si++) {
+              const seg = con.lines[si];
+              let hasPrev = false, px = 0, py = 0, psa = 0;
+              for (let j = 0; j < seg.length; j++) {
+                const pr = conVertex(con, si, j);
+                if (pr && pr.front) {
+                  if (hasPrev) {
+                    const below = !state.xrayMode && psa < SIN_M2 && pr.sa < SIN_M2;
+                    const path = (below && !oneStyle) ? pb : pa;
+                    path.moveTo(px, py);
+                    path.lineTo(pr.x, pr.y);
+                  }
+                  hasPrev = true; px = pr.x; py = pr.y; psa = pr.sa;
                 } else {
-                  ctx.strokeStyle = isLocked
-                    ? "rgba(223, 188, 114, 0.92)"
-                    : (below ? "rgba(223, 188, 114, 0.16)" : "rgba(223, 188, 114, 0.42)");
+                  hasPrev = false;
                 }
-                ctx.lineWidth = isLocked ? 1.8 : 1.05;
-                ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.stroke();
-                ctx.restore();
               }
-            });
+            }
+            ctx.save();
+            if (ghostCon) {
+              ctx.setLineDash([3, 5]);
+              ctx.strokeStyle = "rgba(74, 194, 154, 0.25)";
+              ctx.lineWidth = 1.05;
+              ctx.stroke(pa);
+            } else if (isLocked) {
+              ctx.strokeStyle = "rgba(223, 188, 114, 0.92)";
+              ctx.lineWidth = 1.8;
+              ctx.stroke(pa);
+            } else {
+              ctx.lineWidth = 1.05;
+              ctx.strokeStyle = `rgba(223, 188, 114, ${(0.42 * rk).toFixed(3)})`;
+              ctx.stroke(pa);
+              ctx.strokeStyle = `rgba(223, 188, 114, ${(0.16 * rk).toFixed(3)})`;
+              ctx.stroke(pb);
+            }
+            ctx.restore();
 
-            const ceq = epPos(con.ra, con.dec, 0, 0);
-            const chHor = raDecToAltAz(ceq.ra, ceq.dec, lst, state.profile.lat);
-            const cp = project3DSphere(chHor.az, chHor.alt);
             if (cp && cp.isFront && cp.cz > 0.14 && (state.showLabels || isLocked)) {
               const below = !state.xrayMode && chHor.alt < 0;
               if (!below || isLocked || state.xrayMode) {
-                const lbl = state.lang === "en" ? con.en : con.vi.replace("Chòm sao ", "");
+                const lbl = conLabelText(con);
                 labelQueue.push({
-                  priority: isLocked ? 100 : 45,
+                  priority: isLocked ? 100 : conLabelPriority(con),
                   force: isLocked,
                   text: ghostCon ? `${lbl} (${state.cosmicEpoch})` : lbl,
                   x: cp.x,
@@ -10846,9 +11011,23 @@
               }
             : null;
           const domeZoomBoost = Math.max(0, (64 - state.fov) / 48);
+          // cull radius: half the screen diagonal as an angle, plus the constellation's own extent
+          const domeScale = (Math.min(cw, ch) * 0.5) / Math.tan((state.fov * 0.5) * DEG);
+          const domeHalfDiag = Math.atan((Math.hypot(cw, ch) * 0.5) / domeScale) / DEG;
+          const va0 = state.viewAz * DEG, vh0 = state.viewAlt * DEG;
+          const domeF = conCamFrame(lst), domeCc = { cx: 0, cy: 0, cz: 0, sa: 0 };
+          const domeFast = !yrOff && Math.abs(domeF.cosLat) > 1e-3;
+          const SIN_M4 = Math.sin(-4 * DEG);
           MASTER_CONSTELLATIONS.forEach((con) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";
+            const ceq = epPos(con.ra, con.dec, 0, 0);
+            const chHor = raDecToAltAz(ceq.ra, ceq.dec, lst, state.profile.lat);
+            if (!isLocked) {
+              const cosA = Math.sin(vh0) * Math.sin(chHor.alt * DEG) + Math.cos(vh0) * Math.cos(chHor.alt * DEG) * Math.cos(chHor.az * DEG - va0);
+              if (Math.acos(Math.max(-1, Math.min(1, cosA))) / DEG > domeHalfDiag + con.br + 5) return;
+            }
+            const rk = conRankAlpha(con);
             if (projDomeArt) {
               window.SkyConstellationArt.drawOnSky(ctx, con, projDomeArt, {
                 isLocked,
@@ -10863,34 +11042,44 @@
               ctx.setLineDash([4, 5]);
               ctx.strokeStyle = "rgba(74, 194, 154, 0.28)";
             } else {
-              ctx.strokeStyle = isLocked ? "rgba(223, 188, 114, 0.88)" : "rgba(223, 188, 114, 0.3)";
+              ctx.strokeStyle = isLocked ? "rgba(223, 188, 114, 0.88)" : `rgba(223, 188, 114, ${(0.3 * rk).toFixed(3)})`;
             }
             ctx.lineWidth = isLocked ? 1.7 : 1;
-            con.lines.forEach((seg) => {
-              ctx.beginPath();
+            ctx.beginPath();
+            for (let si = 0; si < con.lines.length; si++) {
+              const seg = con.lines[si];
               let started = false;
-              seg.forEach((pt) => {
-                const pm = yrOff ? lookupPmForCoord(pt[0], pt[1]) : { pmRA: 0, pmDec: 0 };
-                const eq = epPos(pt[0], pt[1], pm.pmRA, pm.pmDec);
-                const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
-                if (!state.xrayMode && hor.alt < -4) { started = false; return; }
-                const p = projectAltAz(hor.az, hor.alt);
-                if (!p) { started = false; return; }
-                if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-                else ctx.lineTo(p.x, p.y);
-              });
-              ctx.stroke();
-            });
+              for (let j = 0; j < seg.length; j++) {
+                let px, py;
+                if (domeFast) {
+                  conCam(con.vec[si], j * 3, domeF, domeCc);
+                  if (!state.xrayMode && domeCc.sa < SIN_M4) { started = false; continue; }
+                  if (domeCc.cz <= 0.08) { started = false; continue; }
+                  px = cw * 0.5 + domeScale * domeCc.cx / domeCc.cz;
+                  py = ch * 0.5 - domeScale * domeCc.cy / domeCc.cz;
+                } else {
+                  const pt = seg[j];
+                  const pm = yrOff ? lookupPmForCoord(pt[0], pt[1]) : { pmRA: 0, pmDec: 0 };
+                  const eq = epPos(pt[0], pt[1], pm.pmRA, pm.pmDec);
+                  const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+                  if (!state.xrayMode && hor.alt < -4) { started = false; continue; }
+                  const p = projectAltAz(hor.az, hor.alt);
+                  if (!p) { started = false; continue; }
+                  px = p.x; py = p.y;
+                }
+                if (!started) { ctx.moveTo(px, py); started = true; }
+                else ctx.lineTo(px, py);
+              }
+            }
+            ctx.stroke();
             ctx.restore();
 
-            const ceq = epPos(con.ra, con.dec, 0, 0);
-            const chHor = raDecToAltAz(ceq.ra, ceq.dec, lst, state.profile.lat);
             if (state.xrayMode || chHor.alt >= 0) {
               const cp = projectAltAz(chHor.az, chHor.alt);
               if (cp && cp.visible && (state.showLabels || isLocked)) {
-                const lbl = state.lang === "en" ? con.en : con.vi.replace("Chòm sao ", "");
+                const lbl = conLabelText(con);
                 labelQueue.push({
-                  priority: isLocked ? 100 : 45,
+                  priority: isLocked ? 100 : conLabelPriority(con),
                   force: isLocked,
                   text: ghostCon ? `${lbl} (${state.cosmicEpoch})` : lbl,
                   x: cp.x,
@@ -11202,12 +11391,16 @@
         ctx.clearRect(0, 0, cw, ch);
 
         if (state.skyMode === "globe3d") {
+          const _pt0 = state.perf.on ? performance.now() : 0;
           drawGlobe3DFrame(ts, dt, simDate, ss, lst);
+          if (_pt0) { state.perf.n++; state.perf.ms += performance.now() - _pt0; }
           drawCompassTape(ss);
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "dome2d") {
+          const _pt1 = state.perf.on ? performance.now() : 0;
           drawDome2DFrame(ts, dt, simDate, ss, lst);
+          if (_pt1) { state.perf.n++; state.perf.ms += performance.now() - _pt1; }
           drawCompassTape(ss);
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
@@ -11983,6 +12176,7 @@
         setTxt("ck-btn-orbit-lbl", t("ckOrbitBtn"));
         setTxt("tex-credits", t("texCredits"));
         setTxt("const-art-credits", t("constArtCredit"));
+        setTxt("con-data-credits", t("conDataCredit"));
         syncCockpitButtons();
         setTxt("orb-preset-high", t("orbPresetHigh"));
         setTxt("orb-preset-low", t("orbPresetLow"));

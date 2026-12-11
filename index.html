@@ -912,18 +912,37 @@
               <button id="btn-close-route" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold">✕</button>
             </div>
             <div id="ck-pick-block" class="p-3 rounded-xl bg-surface/85 border border-jade/35 space-y-2 text-xs">
-              <div class="flex items-center gap-1.5">
-                <input id="ck-pick-search" type="search" autocomplete="off" placeholder="Tìm điểm đến (sao, hành tinh, thiên hà…)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+              <div class="flex items-center justify-end gap-1.5">
                 <div class="flex shrink-0 rounded-lg overflow-hidden border border-gold/40 text-[10px] font-mono">
                   <button id="ck-pick-single" type="button" class="px-2 py-1.5 bg-gold text-obsidian font-bold">Một điểm</button>
                   <button id="ck-pick-multi" type="button" class="px-2 py-1.5 bg-obsidian text-gold">Nhiều chặng</button>
                 </div>
               </div>
-              <div id="ck-pick-results" class="space-y-1"></div>
               <div id="ck-stops" class="hidden flex flex-wrap gap-1.5"></div>
               <p id="ck-pick-summary" class="text-[11px] font-mono text-gold leading-snug"></p>
             </div>
             <div class="space-y-3 text-xs">
+              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
+                <label id="ck-lbl-dest" for="ck-dest-mode" class="block text-[11px] font-mono uppercase tracking-wider text-jade">Điểm đến (Destination)</label>
+                <select id="ck-dest-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
+                  <option value="body">✨ Hành tinh / Ngoại hành tinh / Ngôi sao</option>
+                  <option value="coords">📐 Tọa độ không gian bất kỳ (RA / Dec / ly)</option>
+                </select>
+                <div id="ck-dest-body-panel" class="pt-1 space-y-1.5">
+                  <input id="ck-pick-search" type="search" autocomplete="off" placeholder="🔎 Gõ tên: Sao Hỏa, Sirius, M31, hố đen…" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <div id="ck-pick-results" class="space-y-1 max-h-72 overflow-y-auto no-scrollbar"></div>
+                  <select id="ck-dest-body" aria-hidden="true" tabindex="-1" class="hidden w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
+                </div>
+                <div id="ck-dest-coords-panel" class="hidden space-y-2 pt-1">
+                  <input id="ck-dest-name" type="text" value="Custom Sector" placeholder="Tên điểm đến" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <div class="grid grid-cols-3 gap-2">
+                    <input id="ck-dest-ra" type="number" step="0.1" min="0" max="360" value="180" placeholder="RA°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                    <input id="ck-dest-dec" type="number" step="0.1" min="-90" max="90" value="25" placeholder="Dec°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                    <input id="ck-dest-dist" type="number" step="0.1" min="0.01" value="42" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  </div>
+                </div>
+              </div>
+
               <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
                 <label id="ck-lbl-origin" for="ck-origin-mode" class="block text-[11px] font-mono uppercase tracking-wider text-gold">Điểm xuất phát (Origin)</label>
                 <select id="ck-origin-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
@@ -956,25 +975,6 @@
                   <input id="ck-orig-ra" type="number" step="0.1" min="0" max="360" value="0" placeholder="RA° (0-360)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
                   <input id="ck-orig-dec" type="number" step="0.1" min="-90" max="90" value="0" placeholder="Dec° (-90..90)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
                   <input id="ck-orig-dist" type="number" step="0.1" min="0" value="0" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                </div>
-              </div>
-
-              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
-                <label id="ck-lbl-dest" for="ck-dest-mode" class="block text-[11px] font-mono uppercase tracking-wider text-jade">Điểm đến (Destination)</label>
-                <select id="ck-dest-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
-                  <option value="body">✨ Hành tinh / Ngoại hành tinh / Ngôi sao</option>
-                  <option value="coords">📐 Tọa độ không gian bất kỳ (RA / Dec / ly)</option>
-                </select>
-                <div id="ck-dest-body-panel" class="pt-1">
-                  <select id="ck-dest-body" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
-                </div>
-                <div id="ck-dest-coords-panel" class="hidden space-y-2 pt-1">
-                  <input id="ck-dest-name" type="text" value="Custom Sector" placeholder="Tên điểm đến" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  <div class="grid grid-cols-3 gap-2">
-                    <input id="ck-dest-ra" type="number" step="0.1" min="0" max="360" value="180" placeholder="RA°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                    <input id="ck-dest-dec" type="number" step="0.1" min="-90" max="90" value="25" placeholder="Dec°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                    <input id="ck-dest-dist" type="number" step="0.1" min="0.01" value="42" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  </div>
                 </div>
               </div>
 
@@ -7378,7 +7378,7 @@
       }
 
       /* Pure destination search used by the cockpit picker (same rank rules as the main search). */
-      const CK_DEST_TYPES = new Set(["planet", "exoplanet", "star", "galaxy", "nebula", "cluster", "blackhole"]);
+      const CK_DEST_TYPES = new Set(["planet", "exoplanet", "star", "galaxy", "nebula", "cluster", "blackhole", "spacecraft"]);
       function searchCatalog(q, opts) {
         const qNorm = normalizeVi(q || "");
         if (!qNorm) return [];
@@ -7438,16 +7438,43 @@
         setTxt("ck-pick-select", isEn ? "Select only" : "Chỉ chọn");
         syncCockpitLaunchEnabled();
         const inp = $("ck-pick-search");
-        if (inp) inp.placeholder = isEn ? "Search destination (star, planet, galaxy…)" : "Tìm điểm đến (sao, hành tinh, thiên hà…)";
+        if (inp) inp.placeholder = isEn ? "🔎 Type a name: Mars, Sirius, M31, black hole…" : "🔎 Gõ tên: Sao Hỏa, Sirius, M31, hố đen…";
+        try { renderCockpitPickResults(); } catch (e) {}
       }
+      /* A constellation is a patch of sky (its stars lie at very different distances), so it is not a flight target. */
+      function ckNoMatchHint(q, isEn) {
+        const qn = normalizeVi(q);
+        const con = getMasterCatalog().find((x) => x.type === "constellation" && qn && x.searchText && x.searchText.includes(qn));
+        if (con) {
+          const nm = escapeHtml(objDisplayName(con));
+          return `<p class="text-[11px] font-mono text-gold leading-snug">${isEn
+            ? `${nm} is a constellation — a region of sky whose stars lie at very different distances, so there is no single point to fly to. Pick one of its stars instead.`
+            : `${nm} là một chòm sao — một vùng trời gồm nhiều ngôi sao ở khoảng cách rất khác nhau, nên không có một điểm để bay tới. Hãy chọn một ngôi sao trong chòm.`}</p>`;
+        }
+        return `<p class="text-[11px] font-mono text-muted">${isEn ? "No match — try another spelling (accents optional)" : "Không tìm thấy — thử cách viết khác (gõ không dấu cũng được)"}</p>`;
+      }
+      var CK_DEST_SUGGEST = ["Moon", "Mars", "Jupiter", "Saturn", "Proxima_b", "TRAPPIST_1e", "Sirius", "M31", "SgrA"];
       function renderCockpitPickResults() {
         const isEn = state.lang === "en";
         const box = $("ck-pick-results");
         const inp = $("ck-pick-search");
         if (!box || !inp) return;
-        const res = searchCatalog(inp.value, { limit: 8, exclude: ["ourGalaxy", "Earth"] });
-        box.innerHTML = res.map((o) => `<button type="button" data-ck-pick="${escapeHtml(o.id)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.14)] hover:border-gold text-[11px] font-mono text-ivory flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(o.symbol || "✦")} ${escapeHtml(objDisplayName(o))}</span><span class="text-muted text-[10px] shrink-0">${escapeHtml(o.type)}</span></button>`).join("")
-          || (inp.value.trim() ? `<p class="text-[10px] font-mono text-muted">${isEn ? "No match" : "Không tìm thấy"}</p>` : "");
+        const q = inp.value.trim();
+        const cat = getMasterCatalog();
+        let res, head = "";
+        if (q) {
+          res = searchCatalog(q, { limit: 12, exclude: ["ourGalaxy", "Earth"] });
+        } else {
+          res = CK_DEST_SUGGEST.map((id) => cat.find((x) => x.id === id)).filter(Boolean);
+          head = `<p class="text-[10px] font-mono uppercase tracking-wider text-muted pt-0.5">${isEn ? "Suggestions — or type any name above" : "Gợi ý — hoặc gõ tên bất kỳ ở trên"}</p>`;
+        }
+        const sel = $("ck-dest-body");
+        const chosenId = state.ckPick.multi ? null : (sel && sel.value);
+        const chosen = chosenId ? cat.find((x) => x.id === chosenId) : null;
+        const chosenHtml = chosen && !q ? `<p class="text-[11px] font-mono text-jade">✓ ${isEn ? "Selected" : "Đã chọn"}: <span class="text-ivory">${escapeHtml(objDisplayName(chosen))}</span></p>` : "";
+        const typeLbl = (o) => { if (o.id === "Moon") return isEn ? "Natural satellite" : "Vệ tinh tự nhiên"; try { return typeMeta(o.type, o).label; } catch (e) { return o.type; } };
+        box.innerHTML = chosenHtml + head + (res.map((o) => `<button type="button" data-ck-pick="${escapeHtml(o.id)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-obsidian/80 border ${o.id === chosenId ? "border-gold" : "border-[rgba(244,240,232,0.14)]"} hover:border-gold text-[12px] font-mono text-ivory flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(o.symbol || "✦")} ${escapeHtml(objDisplayName(o))}</span><span class="text-muted text-[10px] shrink-0">${escapeHtml(typeLbl(o))}</span></button>`).join("")
+          || (q ? ckNoMatchHint(q, isEn) : ""));
       }
       function ensureDestOption(id) {
         const sel = $("ck-dest-body");
@@ -7474,10 +7501,10 @@
         const sel = $("ck-dest-body");
         if (sel && !pk.multi) sel.value = id;
         else if (sel && pk.stops.length) sel.value = pk.stops[0];
-        const inp = $("ck-pick-search"); if (inp) inp.value = "";
-        const box = $("ck-pick-results"); if (box) box.innerHTML = "";
+        const inp = $("ck-pick-search"); if (inp) { inp.value = ""; inp.blur(); }
         updateCockpitRoutePreview();
         renderCockpitPicker();
+        renderCockpitPickResults();
       }
 
       function openDetailSheet(obj) {
@@ -9165,7 +9192,7 @@
         if (ckHasDest) ensureDestOption(ck.targetId);
         if ($("ck-dest-body")) $("ck-dest-body").value = ckHasDest ? ck.targetId : "";
         state.ckPick.multi = false; state.ckPick.stops = [];
-        { const si = $("ck-pick-search"); if (si) si.value = ""; const sr = $("ck-pick-results"); if (sr) sr.innerHTML = ""; }
+        { const si = $("ck-pick-search"); if (si) si.value = ""; }
         setTxt("ck-route-title", confirmMode
           ? (state.lang === "en" ? "Confirm trip" : "Xác nhận chuyến bay")
           : (state.lang === "en" ? "Choose destination" : "Chọn điểm đến"));

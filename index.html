@@ -1034,8 +1034,14 @@
                 <p class="text-[11px]"><span class="text-muted">Tiềm năng sự sống:</span> <span id="det-life-potential" class="text-jade/95">--</span></p>
               </div>
 
+              <!-- Milky Way facts (only for the Milky Way entry) -->
+              <div id="det-mw-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-gold/35 space-y-1.5 text-xs">
+                <p id="det-lbl-mw" class="text-[10px] font-mono uppercase tracking-wider text-gold">🌌 Thiên hà của chúng ta</p>
+                <ul id="det-mw-list" class="space-y-1 text-[11px] text-ivory/90 leading-snug"></ul>
+              </div>
+
               <!-- Physical Composition & Lifecycle Timer -->
-              <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(223,188,114,0.22)] space-y-2 text-xs">
+              <div id="det-phys-card" class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(223,188,114,0.22)] space-y-2 text-xs">
                 <div class="flex items-center justify-between">
                   <p id="det-lbl-struct" class="text-[10px] font-mono uppercase tracking-wider text-gold">⚛ Cấu tạo &amp; Vòng đời</p>
                   <span id="det-spectral" class="text-[10px] font-mono text-ivory/90">--</span>
@@ -1083,6 +1089,10 @@
                   🚀 Bay Buồng Lái
                 </button>
               </div>
+              <!-- WP6 hook: stays hidden until the universe map (window.SkyCosmicMap) exists -->
+              <button id="det-btn-map" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-surface border border-gold/45 text-gold font-bold text-xs hover:bg-gold/15 transition">
+                🗺 Xem trên bản đồ vũ trụ
+              </button>
               <button id="det-btn-orbit" type="button" class="w-full py-2 px-3 rounded-xl bg-jade/15 border border-jade/45 text-jade font-bold text-xs hover:bg-jade/25 transition">
                 🪐 Quỹ đạo &amp; Zoom Bề Mặt 3D
               </button>
@@ -1769,6 +1779,7 @@
           toolsTitle: "Công cụ & Lớp hiển thị",
           cleanHudOn: "✨ Ngắm sạch: ON", cleanHudOff: "✨ Ngắm sạch: OFF",
           markersOn: "◎ Vòng chỉ báo: BẬT", markersOff: "◎ Vòng chỉ báo: TẮT",
+          mwLook: "🔭 Nhìn về tâm Ngân Hà", mwMap: "🗺 Xem trên bản đồ vũ trụ", mwTitle: "🌌 Thiên hà của chúng ta",
           mode3d: "Tinh Cầu",
           mode2d: "Vòm Trời",
           modeCockpit: "🚀 Lái",
@@ -2136,6 +2147,7 @@
           toolsTitle: "Tools & Sky Layers",
           cleanHudOn: "✨ Clean View: ON", cleanHudOff: "✨ Clean View: OFF",
           markersOn: "◎ Target rings: ON", markersOff: "◎ Target rings: OFF",
+          mwLook: "🔭 Look toward the galactic centre", mwMap: "🗺 Open in universe map", mwTitle: "🌌 Our galaxy",
           mode3d: "3D Sphere",
           mode2d: "Sky Dome",
           modeCockpit: "🚀 Cockpit",
@@ -5216,6 +5228,20 @@
       }
 
       const _ephRaDecCache = {};
+      /* Our own galaxy: searchable and has a facts card, but it is NOT in MASTER_DSOS (that would plot a marker at
+         Sagittarius) and not a black hole. Sgr A* mass/distance agree with MASTER_BLACKHOLES.SgrA. */
+      const MILKY_WAY = { id: "MilkyWay", type: "galaxy", ra: 266.405, dec: -28.936, ourGalaxy: true, vi: "Dải Ngân Hà (thiên hà của chúng ta)", en: "Milky Way (our galaxy)" };
+      const MW_KEYS = ["dai ngan ha", "ngan ha", "milky way", "our galaxy", "thien ha cua chung ta", "via lactea", "song ngan", "milkyway"];
+      const MILKY_WAY_FACTS = [
+        { vi: "Loại: thiên hà xoắn ốc có thanh (SBbc)", en: "Type: barred spiral galaxy (SBbc)" },
+        { vi: "Đường kính đĩa: ~100.000 năm ánh sáng", en: "Disk diameter: ~100,000 light-years" },
+        { vi: "Số sao: khoảng 100–400 tỉ", en: "Stars: about 100–400 billion" },
+        { vi: "Mặt Trời cách tâm ~26.000–27.000 năm ánh sáng, nằm trong Nhánh Lạp Hộ (Orion Spur)", en: "The Sun is ~26,000–27,000 ly from the centre, in the Orion Spur" },
+        { vi: "Một vòng quanh tâm: ~230 triệu năm (một 'năm thiên hà')", en: "One orbit around the centre: ~230 million years (a 'galactic year')" },
+        { vi: "Lỗ đen trung tâm Sgr A*: ~4,3 triệu lần khối lượng Mặt Trời", en: "Central black hole Sgr A*: ~4.3 million solar masses" },
+        { vi: "Nhìn từ bên trong, Ngân Hà là dải sáng vắt ngang bầu trời; tâm nằm hướng chòm Nhân Mã.", en: "From inside, we see it as a bright band across the sky; its centre lies toward Sagittarius." },
+      ];
+
       function getMasterCatalog() {
         const list = [];
         const PW = window.SkyPlanetWeather;
@@ -5303,6 +5329,12 @@
             searchText: normalizeVi(`${b.id} ${b.vi} ${b.en} black hole ho den lo den ${b.aliases.join(" ")}`),
           }));
         });
+        list.push(Object.assign({}, MILKY_WAY, {
+          dist: state.lang === "en" ? "You are inside it (centre ~26,700 ly away)" : "Bạn đang ở bên trong (tâm cách ~26.700 ly)",
+          distLy: 26700,
+          desc: state.lang === "en" ? "Our home galaxy: a barred spiral of hundreds of billions of stars." : "Thiên hà nhà của chúng ta: một xoắn ốc có thanh với hàng trăm tỉ ngôi sao.",
+          searchText: normalizeVi(`${MILKY_WAY.id} ${MILKY_WAY.vi} ${MILKY_WAY.en} ${MW_KEYS.join(" ")} galaxy thien ha`),
+        }));
         return list;
       }
 
@@ -6271,6 +6303,7 @@
                 if (qNorm.includes("ho den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
               }
               if (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = Math.min(rank, 0);
+              if (item.ourGalaxy && MW_KEYS.some((k) => qNorm.includes(k))) rank = -1;
               if (item.id === "M31" && qNorm.includes("androm")) rank = -1;
               if (item.id === "Ori" && (qNorm.includes("tho san") || qNorm.includes("hunter"))) rank = -1;
               if (item.id === "UMa" && (qNorm.includes("dai hung") || qNorm.includes("bac dau"))) rank = -1;
@@ -6484,6 +6517,11 @@
         listEl.querySelectorAll("[data-pick-id]").forEach((card) => {
           const activate = () => {
             const picked = catalog.find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
+            if (picked && picked.ourGalaxy) {
+              const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
+              openDetailSheet(picked);
+              return;
+            }
             if (picked) lockOntoObject(picked);
           };
           card.addEventListener("click", activate);
@@ -6527,8 +6565,24 @@
         }
       }
 
+      /* The Milky Way is not a point source: "lock" turns the sky view toward the galactic centre (Sgr A*) and widens the field. */
+      function lookTowardGalacticCentre(obj) {
+        state.lockedTarget = obj;
+        ["search-drawer", "detail-sheet", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        const thud = $("target-hud");
+        if (thud) thud.classList.remove("hidden");
+        syncZoomRockerPosition();
+        const hor = getObjHorizontal(obj, getSimDate());
+        if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
+        // widest view: smallest globe zoom (0.72) / largest dome field of view (92 deg)
+        if (!state.compassOn) state.slewingTo = { az: hor.az, alt: hor.alt, fov: 92, globeZoom: 0.72 };
+        updateTargetHudContent();
+      }
+
       function lockOntoObject(obj) {
         if (!obj) return;
+        if (obj.ourGalaxy) { lookTowardGalacticCentre(obj); return; }
         state.lockedTarget = obj;
         if (state.skyMode === "system3d" && SYS_IDS.has(obj.id)) {
           const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
@@ -6777,6 +6831,25 @@
         setTxt("det-best-spots", bestInfo.spots);
 
         setTxt("det-desc", obj.desc || "");
+
+        // Milky Way card: facts instead of the star/lifecycle blocks; fly-to hidden; lock looks at the galactic centre
+        const isMW = !!obj.ourGalaxy;
+        const mwCard = $("det-mw-card");
+        if (mwCard) mwCard.classList.toggle("hidden", !isMW);
+        ["det-phys-card", "det-sat-card"].forEach((id) => { const e = $(id); if (e) e.classList.toggle("hidden", isMW); });
+        const flyBtn = $("det-btn-fly"), lockBtn = $("det-btn-lock"), mapBtn = $("det-btn-map");
+        if (flyBtn) flyBtn.classList.toggle("hidden", isMW);
+        if (lockBtn) lockBtn.classList.toggle("col-span-2", isMW);
+        if (mapBtn) mapBtn.classList.toggle("hidden", !(isMW && window.SkyCosmicMap));
+        setTxt("det-btn-lock", isMW ? t("mwLook") : t("detLock"));
+        setTxt("det-btn-map", t("mwMap"));
+        if (isMW) {
+          setTxt("det-lbl-mw", t("mwTitle"));
+          setHtml("det-mw-list", MILKY_WAY_FACTS.map((f) => `<li>• ${escapeHtml(isEn ? f.en : f.vi)}</li>`).join(""));
+          setTxt("det-lookback", "—");
+          setTxt("det-travel", "—");
+          setTxt("det-discovery", isEn ? "Known since antiquity; spiral structure mapped in the 20th century" : "Biết từ thời cổ đại; cấu trúc xoắn ốc được vẽ lại ở thế kỷ 20");
+        }
 
         const det = $("detail-sheet");
         if (det) {
@@ -9990,6 +10063,7 @@
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
           startCockpit: (id, prog) => { startCockpitFlightTo(id); state.cockpit.progress = prog; state.cockpit.flying = false; syncCockpitButtons(); },
           conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
+          skyProject: (ra, dec) => { const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, state.profile.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
           catalogIds: () => getMasterCatalog().map((x) => x.id),
           meteorIds: () => METEOR_SHOWERS.map((x) => x.id),
           conFastCheck: () => {
@@ -12947,6 +13021,13 @@
           const d = $("detail-sheet");
           if (!d) return;
           startCockpitFlightTo(d.dataset.objId || "M31");
+        });
+        on("det-btn-map", "click", () => {
+          // WP6 hook: the universe map will open its galaxy level here. No-op until window.SkyCosmicMap exists.
+          if (window.SkyCosmicMap && typeof openSystemView === "function") {
+            const d = $("detail-sheet"); if (d) d.classList.add("hidden");
+            openSystemView({ level: "galaxy" });
+          }
         });
         on("det-btn-orbit", "click", () => {
           const d = $("detail-sheet");

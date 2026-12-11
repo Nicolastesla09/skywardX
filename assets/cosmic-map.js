@@ -294,8 +294,8 @@
     { id: "earth", frame: "geo", radiusLy: 4.5e-8, vi: "🌍 Trái Đất & Mặt Trăng", en: "🌍 Earth & Moon" },
     { id: "solar", frame: "helio-ecl", radiusLy: 30.5 * LY_PER_AU, vi: "☀️ Hệ Mặt Trời", en: "☀️ Solar System" },
     { id: "neigh", frame: "helio-gal", radiusLy: 22, vi: "✨ Láng giềng Mặt Trời (20 năm ánh sáng)", en: "✨ Solar neighbourhood (20 ly)" },
-    { id: "galaxy", frame: "galacto", radiusLy: 75000, vi: "🌌 Dải Ngân Hà", en: "🌌 Milky Way" },
-    { id: "local", frame: "helio-gal", radiusLy: 3.2e6, vi: "🌀 Nhóm Thiên hà Địa phương", en: "🌀 Local Group" },
+    { id: "galaxy", frame: "galacto", radiusLy: 56000, vi: "🌌 Dải Ngân Hà", en: "🌌 Milky Way" },
+    { id: "local", frame: "helio-gal", radiusLy: 2.0e6, vi: "🌀 Nhóm Thiên hà Địa phương", en: "🌀 Local Group" },
     { id: "lani", frame: "helio-gal", radiusLy: 7.0e8, vi: "🕸 Siêu đám Laniakea", en: "🕸 Laniakea Supercluster" },
     { id: "universe", frame: "helio-gal", radiusLy: 5.0e10, vi: "🔭 Vũ trụ quan sát được", en: "🔭 Observable universe" },
   ];

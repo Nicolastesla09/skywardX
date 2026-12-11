@@ -1810,6 +1810,7 @@
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
+  <script src="./assets/catalog/near-stars.js"></script>
   <script src="./assets/cosmic-map.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
@@ -5471,8 +5472,9 @@
         const blocked = new Set();
         MASTER_CONSTELLATIONS.forEach((c) => { conById.set(c.id, c); if (c.exactKeys) c.exactKeys.forEach((k) => blocked.add(k)); });
         const taken = new Set();
-        getMasterCatalog().forEach((x) => { taken.add(x.id); blocked.add(normalizeVi(x.id)); });
-        return { normalize: normalizeVi, conById, blocked, taken, warn: (m) => console.warn(m) };
+        const names = new Set();
+        getMasterCatalog().forEach((x) => { taken.add(x.id); blocked.add(normalizeVi(x.id)); if (!x.catSrc) { if (x.en) names.add(normalizeVi(x.en)); if (x.vi) names.add(normalizeVi(x.vi)); } });
+        return { normalize: normalizeVi, conById, blocked, taken, names, warn: (m) => console.warn(m) };
       }
       function buildExtCatalog() {
         const SC = window.SkyCatalog;
@@ -5492,7 +5494,7 @@
           const takenHip = new Set();
           MASTER_STARS.forEach((s) => { const h = SC.MASTER_HIP[s.id]; if (h) takenHip.add(h); });
           const built = SC.buildStarEntries(window.SkyNamedStarData, names, cx).filter((d) => {
-            if (cx.taken.has(d.id) || (d.hip && takenHip.has(d.hip))) { console.warn("catalogue star collides, dropped: " + d.id); return false; }
+            if (cx.taken.has(d.id) || (d.hip && takenHip.has(d.hip)) || cx.names.has(normalizeVi(d.en))) { console.warn("catalogue star collides, dropped: " + d.id); return false; }
             return true;
           });
           const v = SC.buildDsoVectors(built);
@@ -5508,6 +5510,8 @@
       async function loadCatalogExtras() {
         const SC = window.SkyCatalog;
         try { if (!window.SkyDsoData) await SC.loadScript("./assets/catalog/dso.js"); } catch (e) { /* optional */ }
+        try { buildExtCatalog(); } catch (e) { console.warn("catalogue build failed", e); }
+        try { if (!window.SkyNamedStarData) await SC.loadScript("./assets/catalog/stars-named.js"); } catch (e) { /* optional */ }
         try { buildExtCatalog(); } catch (e) { console.warn("catalogue build failed", e); }
       }
 
@@ -6567,7 +6571,7 @@
           const wIdsSet = wMatch ? new Set(wMatch.matchedIds) : new Set();
 
           filtered = catalog
-            .filter((item) => tokens.every((tk) => item.searchText.includes(tk)) || wIdsSet.has(item.id) || (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))))
+            .filter((item) => tokens.every((tk) => item.searchText.includes(tk) || (item.conText && item.conText.includes(tk))) || wIdsSet.has(item.id) || (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))))
             .map((item) => {
               const idN = item._idN != null ? item._idN : normalizeVi(item.id);
               const enN = item._enN != null ? item._enN : normalizeVi(item.en);
@@ -8451,8 +8455,10 @@
         _dsoSprites[kind] = c;
         return c;
       }
-      function catEpochVec(arrN, getRaDec, yr) {
-        if (DSOL.vec && DSOL.yr === yr && DSOL.n === arrN) return DSOL.vec;
+      const STARL = { vec: null, yr: NaN, n: 0, drawn: 0, labels: 0 };
+      function catEpochVec(arrN, getRaDec, yr, cache) {
+        const C = cache || DSOL;
+        if (C.vec && C.yr === yr && C.n === arrN) return C.vec;
         const out = new Float64Array(arrN * 3);
         for (let i = 0; i < arrN; i++) {
           const rd = getRaDec(i);
@@ -8460,7 +8466,7 @@
           const r = e.ra * DEG, d = e.dec * DEG, cd = Math.cos(d);
           out[i * 3] = cd * Math.cos(r); out[i * 3 + 1] = cd * Math.sin(r); out[i * 3 + 2] = Math.sin(d);
         }
-        DSOL.vec = out; DSOL.yr = yr; DSOL.n = arrN;
+        C.vec = out; C.yr = yr; C.n = arrN;
         return out;
       }
       // Project a J2000 (or epoch) unit vector; fills _dsoP. G = {F, camD, sphS, dScale, lst}.
@@ -8615,6 +8621,51 @@
         }
         ctx.setLineDash([]);
         ctx.restore();
+      }
+
+      // Labels and hit targets for catalogue stars (the points themselves are drawn by WebGL).
+      function drawCatalogStarLabels(mode, G) {
+        STARL.drawn = 0; STARL.labels = 0;
+        if (state.immersive || !EXT_STARS.length || !STAR_VEC) return;
+        const lim = state.skyLim, Z = lim.Z;
+        const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
+        const yr = state.yearOffset || 0;
+        const globe = mode === "globe";
+        const fast = Math.abs(G.F.cosLat) > 1e-3;
+        const vec = yr ? catEpochVec(EXT_STARS.length, (i) => EXT_STARS[i], yr, STARL) : STAR_VEC;
+        const xray = state.xrayMode, lq = G.labelQueue;
+        const lblLim = state.showLabels ? lim.starLbl : -99;
+        const hitLim = Z < 1.6 ? 3.5 : Math.min(lim.star, 4.5);
+        const top = Math.max(lblLim, hitLim);
+        const one = (i, locked) => {
+          const d = EXT_STARS[i];
+          catProject(vec, i * 3, G, globe, fast);
+          if (!_dsoP.ok) return;
+          const below = !xray && _dsoP.sa < 0;
+          if (below && !locked) return;
+          const x = _dsoP.x, y = _dsoP.y;
+          if (!locked && (x < -20 || x > cw + 20 || y < -20 || y > ch + 20)) return;
+          STARL.drawn++;
+          if (d.mag <= hitLim || locked) state.projectedHits.push({ obj: d, x, y, r: 14 });
+          if (locked || d.mag <= lblLim) {
+            STARL.labels++;
+            lq.push({
+              spot: locked, force: locked, priority: locked ? 100 : 10 + Math.max(0, Math.min(4, 4 - d.mag)),
+              text: locked ? objDisplayName(d) : (d.proper || d.designation || d.id),
+              x, y: y + (locked ? 22 : 12), altY: y - (locked ? 18 : 10),
+              font: locked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 10px "JetBrains Mono", monospace',
+              color: locked ? "#DFBC72" : "rgba(244, 240, 232, 0.7)",
+            });
+          }
+        };
+        const lockedIdx = lockedId ? STAR_IDX.get(lockedId) : undefined;
+        if (lockedIdx !== undefined) one(lockedIdx, true);
+        for (let q = 0; q < STAR_ORDER.length; q++) {
+          const i = STAR_ORDER[q];
+          if (EXT_STARS[i].mag > top) break;
+          if (i === lockedIdx) continue;
+          one(i, false);
+        }
       }
 
       function drawDsoMarker(dso, x, y, zoomScale, alpha) {
@@ -11614,6 +11665,8 @@
           skyStats: () => Object.assign({}, window.SkyWebGLEngine.skyStarStats(), { lim: Object.assign({}, state.skyLim), pill: ($("status-catalog-label") || {}).textContent || "" }),
           catalogReady: () => Object.assign({}, state.catReady),
           dsoLayer: () => ({ drawn: DSOL.drawn, labels: DSOL.labels, lim: Object.assign({}, state.skyLim) }),
+          uniLabels: () => _sysNr,
+          starLayer: () => ({ drawn: STARL.drawn, labels: STARL.labels, lim: Object.assign({}, state.skyLim) }),
           dsoRec: (id) => (DSOL.recs[id] ? Object.assign({}, DSOL.recs[id]) : null),
           search: (q) => { state.searchQuery = q; state.searchCat = "all"; state.searchSimilarTargetId = ""; const inp = $("search-input"); if (inp) inp.value = q; renderSearchResults(); return [...document.querySelectorAll("#search-results-list [data-pick-id]")].map((e) => e.dataset.pickId); },
           skyView: (o) => { o = o || {}; state.slewingTo = null; if (o.az != null) state.viewAz = o.az; if (o.alt != null) state.viewAlt = o.alt; if (o.fov != null) state.fov = o.fov; if (o.globeZoom != null) { state.globeZoom = o.globeZoom; state.targetGlobeZoom = o.globeZoom; } if (o.xray != null) state.xrayMode = !!o.xray; if (o.atmosphere != null) state.atmosphereOn = !!o.atmosphere; if (o.year != null) state.yearOffset = o.year; if (o.immersive != null) state.immersive = !!o.immersive; if (o.cons != null) { state.showConstellations = !!o.cons; state.showConstellationArt = !!o.cons; } },
@@ -12415,6 +12468,7 @@
         });
 
         drawCatalogDsoLayer("globe", { F: _F, camD: _camD, sphS: _sphS, lst, labelQueue });
+        drawCatalogStarLabels("globe", { F: _F, camD: _camD, sphS: _sphS, lst, labelQueue });
 
         // Front 3D-Shaded Planets + Moon & Planetary Satellites
         Object.keys(ss.bodies).forEach((k) => {
@@ -12678,7 +12732,7 @@
             ctx.restore();
           }
 
-          // GitHub Extra HD Stars
+          // Catalogue stars (2D fallback)
           if (state.catStars2d.length) {
             ctx.fillStyle = "rgba(244, 240, 232, 0.55)";
             for (let i = 0; i < state.catStars2d.length; i++) {
@@ -12901,6 +12955,7 @@
         });
 
         drawCatalogDsoLayer("dome", { F: _dF, dScale: _dScale, lst, labelQueue });
+        drawCatalogStarLabels("dome", { F: _dF, dScale: _dScale, lst, labelQueue });
 
         // 3D-Shaded Planets + Moon & Satellites
         Object.keys(ss.bodies).forEach((k) => {

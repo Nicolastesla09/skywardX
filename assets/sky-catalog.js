@@ -251,7 +251,7 @@
         if (blocked.has(n) || blocked.has(n.replace(/\s+/g, ""))) { if (ctx.warn) ctx.warn("catalogue alias dropped (collides): " + a + " -> " + row.id); return; }
         aliases.push(a); addAll(a);
       });
-      textParts.push(meta.vi, meta.en, conLa, conVi, g("con"), meta.type);
+      textParts.push(meta.vi, meta.en, meta.type);
       out.push({
         id: row.id, type: meta.type, sub, catSrc: "openngc", ra: g("ra"), dec: g("dec"), mag, magSrc: g("magSrc"),
         vi, en, ngc: secondary.join(" / "), m: row.m, c: row.c, desigPrimary: dz.primary, designations: dz.all,
@@ -260,7 +260,7 @@
         subVi: meta.vi, subEn: meta.en, sizeTxt, virgo, disputed: row.id === "M102",
         desc: descVi, descVi, descEn,
         dist: fmtCatDistance(Number.isFinite(distLy) ? distLy : null, dsrc, "vi"),
-        searchText: norm(textParts.join(" ")), exactKeys: keys,
+        searchText: norm(textParts.join(" ")), conText: norm([conVi, conLa, g("con")].join(" ")), exactKeys: keys,
         _idN: norm(row.id), _enN: norm(en), _viN: norm(vi),
       });
     });
@@ -319,7 +319,7 @@
         if (!sn) { add(ab + " " + conAbbr); } else { add(ab + " " + sn + " " + conAbbr); }
       }
       if (flam) { add(flam + " " + conAbbr); add(flam + " " + gen); }
-      text.push("sao star", conVi, con ? con.la : "", gen);
+      text.push("sao star");
       out.push({
         id: g("id"), type: "star", catSrc: "hyg", ra: g("ra"), dec: g("dec"), mag, bv: g("bv") == null ? 0.65 : g("bv"), spect: g("spect"),
         vi, en, ngc: designation, hip, hd, proper, greek, sup, flam, con: conAbbr, conVi, conLa: con ? con.la : conAbbr,
@@ -329,7 +329,7 @@
         desc: "", descVi: "Sao" + (g("spect") ? " quang phổ " + g("spect") : "") + " trong chòm " + conVi + ", cấp sáng " + mag.toFixed(1) + ".",
         descEn: (g("spect") ? g("spect") + " star" : "Star") + " in " + (con ? con.la : conAbbr) + ", magnitude " + mag.toFixed(1) + ".",
         dist: fmtCatDistance(Number.isFinite(distLy) ? distLy : null, "star", "vi"),
-        searchText: norm(text.join(" ")), exactKeys: keys,
+        searchText: norm(text.join(" ")), conText: norm([conVi, con ? con.la : "", gen].join(" ")), exactKeys: keys,
         _idN: norm(g("id")), _enN: norm(en), _viN: norm(vi),
       });
     });

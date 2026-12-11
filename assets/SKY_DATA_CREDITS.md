@@ -58,3 +58,23 @@ See `assets/constellations/CREDITS.md` (Johan Meuris for Stellarium, Free Art Li
   `sky-b.bin` are distributed under **CC BY-SA 4.0** as separate data files; the application code stays
   Apache-2.0. Rebuild with `python3 -I tools/build_sky_catalog.py --stars <fresh empty dir>`, which prints the
   sha256 of every input (stars.8.json e3ec6cde..., hygdata_v41.csv d9f69fd8...).
+
+## Deep-sky objects, named stars, solar neighbourhood (`assets/catalog/`)
+
+- `dso.js` (425 objects: all 110 Messier, the Caldwell objects and bright NGC/IC objects): positions, types,
+  sizes, position angles, V/B magnitudes, Hubble types and cross identifications from **OpenNGC**,
+  (c) Mattia Verga (<https://github.com/mattiaverga/OpenNGC>), **CC BY-SA 4.0**, itself compiled from NED, HyperLEDA,
+  SIMBAD, HEASARC and the NGC/IC data of H. Corwin. This research has made use of the NASA/IPAC Extragalactic
+  Database (NED), operated by the Jet Propulsion Laboratory, Caltech, under contract with NASA; of the SIMBAD
+  database and VizieR, operated at CDS, Strasbourg, France; and of HyperLEDA. Fallback magnitudes and sizes come from
+  **d3-celestial** `messier.json` and `dsos.14.json` (BSD 3-Clause, as above). Distances are literature values
+  (`lit`), Hipparcos parallaxes (`px`) or redshift estimates (`z`) and are marked as such in the card. The file is
+  distributed under **CC BY-SA 4.0**.
+- `stars-named.js` (661 named and Bayer-designated stars) and `near-stars.js` (109 stars within 20 light-years):
+  from the **HYG Database v4.1**, (c) David Nash / astronexus, **CC BY-SA 4.0**; both files are CC BY-SA 4.0.
+- `names-vi.js`: Vietnamese names and aliases written by the project. The Han characters of the traditional star
+  names were checked against Stellarium's Chinese sky culture (GPL, not redistributed here); only readings that
+  could be verified are included.
+- The app loads all of these from its own `assets/` folder; nothing is fetched from GitHub at run time.
+- Rebuild: `python3 -I tools/build_sky_catalog.py --dso|--names|--near <fresh empty dir>` (prints the sha256 of every
+  input). See `assets/catalog/CREDITS.md`.

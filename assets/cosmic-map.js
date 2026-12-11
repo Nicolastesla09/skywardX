@@ -111,6 +111,28 @@
   ];
   // all NB rows are typed from memory (approx)
   const NEARBY_STARS = NB.map((r) => ({ id: r[0], vi: r[1], en: r[2], ra: r[3], dec: r[4], ly: r[5], spec: r[6], catId: r[7] || "" }));
+  // Merge the HYG v4.1 stars within 20 ly (assets/catalog/near-stars.js, CC BY-SA 4.0) when that file was loaded.
+  // Rows: [name, ra, dec, ly, spectral, mag, hip]. A row is the same star as an existing one when it is within 0.3 ly
+  // in distance and 1 degree on the sky, so the 32 hand-typed rows above are kept and only new stars are added.
+  (function mergeHygNeighbours() {
+    const rows = global.SkyNearStarsHYG;
+    if (!Array.isArray(rows)) return;
+    const sep = (a, b) => {
+      const r = Math.PI / 180, d = Math.sin(a.dec * r) * Math.sin(b.dec * r) + Math.cos(a.dec * r) * Math.cos(b.dec * r) * Math.cos((a.ra - b.ra) * r);
+      return Math.acos(Math.max(-1, Math.min(1, d))) / r;
+    };
+    const used = new Set(NEARBY_STARS.map((x) => x.id));
+    const base = NEARBY_STARS.slice();
+    rows.slice().sort((x, y) => x[5] - y[5]).forEach((r) => {
+      if (!(r[3] > 0.5 && r[3] <= 20.5)) return;
+      const s = { id: "", vi: String(r[0]).replace(/\s+/g, " "), en: String(r[0]).replace(/\s+/g, " "), ra: r[1], dec: r[2], ly: r[3], spec: r[4] || "", catId: "", mag: r[5], approx: false, src: "hyg" };
+      if (base.some((x) => Math.abs(x.ly - s.ly) <= 0.3 && sep(x, s) <= 1)) return;
+      let id = r[6] ? "NHIP" + r[6] : "HYG_" + String(r[0]).replace(/[^A-Za-z0-9]+/g, "_");
+      while (used.has(id)) id += "_";
+      s.id = id; used.add(id);
+      NEARBY_STARS.push(s);
+    });
+  })();
 
   // Local Group members: galactic l, b (deg) and distance (ly). LMC, SMC, M31, M33 verified; rest approx, from memory.
   const LG = [
@@ -337,7 +359,7 @@
       pushItem(A, { id: "Sun", kind: "star", vi: "Mặt Trời", en: "Sun", p: [0, 0, 0], dist: 0, spec: "G2V" });
       NEARBY_STARS.forEach((s) => {
         const v = raDecToGalVec(s.ra, s.dec);
-        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, approx: true });
+        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, approx: s.approx !== false, mag: s.mag });
       });
       [5, 10, 15, 20].forEach((r) => {
         const a = 225 * DEG;

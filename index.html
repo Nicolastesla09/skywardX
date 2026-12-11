@@ -7121,7 +7121,7 @@
         for (let i = 0; i < sc.n && i < list.length; i++) {
           const o = sc.items[i];
           if (!o.vis || o.x < -20 || o.x > cw + 20 || o.y < -20 || o.y > ch + 20) continue;
-          if (o.sel) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
+          if (o.sel && state.showMarkers) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
           drawCraftLabel(craftShortName(o.id) + (list[i].heo ? "*" : ""), o.x + 9, o.y + 3, o.sel ? "#FFE9A8" : "#F4F0E8");
         }
         ctx.restore();
@@ -7139,7 +7139,7 @@
         for (let i = 0; i < sc.n && i < cs.items.length; i++) {
           const o = sc.items[i], it = cs.items[i];
           if (!o.vis || o.x < -30 || o.x > cw + 30 || o.y < -30 || o.y > ch + 30) continue;
-          if (it.sel) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
+          if (it.sel && state.showMarkers) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
           if (it.kind === "l2" && cs.level === "solar") { l2.push(it.id); cx += o.x; cy += o.y; continue; }
           if (state.sys.prefs.labels) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8");
         }

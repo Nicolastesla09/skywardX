@@ -375,7 +375,7 @@
                   <button id="btn-mode-2d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">Vòm Trời</button>
                   <button id="btn-mode-cockpit" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">🚀 Lái</button>
                   <button id="btn-mode-orbit" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">🪐 Bề Mặt</button>
-                  <button id="btn-mode-system" type="button" title="Hệ Mặt Trời" aria-label="Hệ Mặt Trời" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">☀️<span id="btn-mode-system-lbl"> Hệ MT</span></button>
+                  <button id="btn-mode-system" type="button" title="Bản đồ vũ trụ" aria-label="Bản đồ vũ trụ" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">🗺<span id="btn-mode-system-lbl"> Vũ trụ</span></button>
                 </div>
                 <button id="btn-fs-search" type="button" title="Search Celestial Objects"
                   class="hidden px-2.5 py-1 rounded-xl glass-hud border border-[rgba(223,188,114,0.45)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center gap-1">
@@ -855,6 +855,10 @@
               </div>
             </div>
             <div id="system-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5">
+              <p id="uni-crumb" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
+              <select id="sys-level-sel" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
+              <p id="uni-note" class="hidden text-[9px] font-mono text-muted leading-snug"></p>
+              <div id="sys-time-block" class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <button id="sys-date-btn" type="button" class="min-w-0 flex-1 text-left">
                   <span id="sys-date" class="block text-[15px] font-mono font-bold text-gold leading-tight truncate">--</span>
@@ -873,7 +877,8 @@
                 <button id="sys-rate-month" type="button" data-sys-speed="month" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 tháng/s</button>
                 <button id="sys-rate-year" type="button" data-sys-speed="year" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 năm/s</button>
               </div>
-              <div class="flex items-center gap-1.5">
+              </div>
+              <div id="sys-focus-row" class="flex items-center gap-1.5">
                 <select id="sys-focus-sel" class="sel-chip flex-1 min-w-0" aria-label="Tâm nhìn"></select>
                 <select id="sys-scale-sel" class="sel-chip sel-gold flex-1 min-w-0" aria-label="Tỉ lệ khoảng cách"></select>
               </div>
@@ -1748,6 +1753,7 @@
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
+  <script src="./assets/cosmic-map.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/blackhole-shaders.js"></script>
@@ -1799,12 +1805,13 @@
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
-        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true };
+        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, level: "solar" };
         try {
           const o = JSON.parse(window.localStorage.getItem(SYS_STORE_KEY) || "null");
           if (o && typeof o === "object") {
             ["orbits", "grid", "labels", "trails", "pluto"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
             if (o.scale === "log" || o.scale === "true" || o.scale === "inner") d.scale = o.scale;
+            if (["earth", "solar", "neigh", "galaxy", "local", "lani", "universe"].indexOf(o.level) >= 0) d.level = o.level;
           }
         } catch (e) {}
         return d;
@@ -1840,8 +1847,17 @@
           mode2d: "Vòm Trời",
           modeCockpit: "🚀 Lái",
           modeOrbit: "🪐 Bề Mặt",
-          modeSystem: "☀️ Hệ MT",
-          modeSystemFull: "Hệ Mặt Trời",
+          modeSystem: "🗺 Vũ trụ",
+          modeSystemFull: "Bản đồ vũ trụ",
+          uniLevelAria: "Cấp bản đồ",
+          uniNote: "Minh họa: nhánh xoắn và mạng vũ trụ là mô phỏng; vị trí sao và thiên hà dùng tọa độ thật.",
+          uniDist: "Khoảng cách", uniType: "Loại", uniFromSun: "Cách Mặt Trời",
+          uniTypeStar: "Sao", uniTypeGalaxy: "Thiên hà", uniTypeBh: "Hố đen siêu khối lượng", uniTypeCluster: "Đám thiên hà",
+          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên",
+          uniApprox: "Giá trị gần đúng.", uniIllus: "Minh họa, không phải số đo.",
+          uniUnitLy: "năm ánh sáng", uniUnitMly: "triệu năm ánh sáng", uniUnitGly: "tỉ năm ánh sáng", uniUnitKm: "km",
+          uniFail: "Không hiển thị được cấp bản đồ này. Quay về Hệ Mặt Trời.",
+          uniYouHere: "Bạn ở đây",
           sysToastEnter: "☀️ Hệ Mặt Trời — quỹ đạo theo thời gian thực",
           sysHint: "Kéo để xoay • Chụm để phóng • Chạm hành tinh để xem • Chạm đúp để bám theo",
           sysScaleLog: "Thu gọn (log)",
@@ -2210,8 +2226,17 @@
           mode2d: "Sky Dome",
           modeCockpit: "🚀 Cockpit",
           modeOrbit: "🪐 Surface",
-          modeSystem: "☀️ Solar",
-          modeSystemFull: "Solar System",
+          modeSystem: "🗺 Universe",
+          modeSystemFull: "Universe map",
+          uniLevelAria: "Map level",
+          uniNote: "Illustrative: spiral arms and the cosmic web are procedural; star and galaxy positions use real coordinates.",
+          uniDist: "Distance", uniType: "Type", uniFromSun: "From the Sun",
+          uniTypeStar: "Star", uniTypeGalaxy: "Galaxy", uniTypeBh: "Supermassive black hole", uniTypeCluster: "Galaxy cluster",
+          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite",
+          uniApprox: "Approximate value.", uniIllus: "Illustrative, not a measurement.",
+          uniUnitLy: "light-years", uniUnitMly: "million light-years", uniUnitGly: "billion light-years", uniUnitKm: "km",
+          uniFail: "This map level could not be drawn. Back to the Solar System.",
+          uniYouHere: "You are here",
           sysToastEnter: "☀️ Solar System — orbits in real time",
           sysHint: "Drag to rotate • Pinch to zoom • Tap a planet • Double-tap to follow",
           sysScaleLog: "Compressed (log)",
@@ -3693,6 +3718,7 @@
           camLon: 0, camLat: 32, dist: 0, targetDist: 0, velLon: 0, velLat: 0, isDragging: false,
           focusId: "Sun", selectedId: "", cardAt: 0, evCache: {}, orbitMeta: {}, build: null, buildBuf: null,
           dateOpen: false, hintShown: false, ssAt: 0, uiAt: 0, frame: null,
+          level: "solar", fade: 1, fadeStart: 0, zoomAcc: 1, zoomAccAt: 0, uniSel: null,
         },
         lastFrameTime: 0,
         lockedTarget: null,
@@ -6268,7 +6294,7 @@
           const q = QUICK_PICKS[+qSel.value];
           qSel.value = "";
           if (!q) return;
-          if (q.sys) { openSystemView({}); return; }
+          if (q.sys) { openSystemView({ level: "solar" }); return; }
           if (q.query) {
             state.searchQuery = q.query;
             state.searchSimilarTargetId = "";
@@ -6549,14 +6575,14 @@
         }).join("");
 
         listEl.querySelectorAll("[data-sys-open]").forEach((card) => {
-          const go = () => openSystemView({});
+          const go = () => openSystemView({ level: "solar" });
           card.addEventListener("click", go);
           card.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
           });
         });
         listEl.querySelectorAll("[data-sys-show-id]").forEach((btn) => {
-          const go = (e) => { e.stopPropagation(); openSystemView({ select: btn.dataset.sysShowId, focus: true }); };
+          const go = (e) => { e.stopPropagation(); openSystemView({ select: btn.dataset.sysShowId, focus: true, level: "solar" }); };
           btn.addEventListener("click", go);
           btn.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); }
@@ -9752,7 +9778,7 @@
       var _sysFrameNo = 0;
       var _sysOrder = ["Sun", "Earth", "Jupiter", "Saturn", "Mars", "Venus", "Mercury", "Uranus", "Neptune", "Pluto", "Moon"];
       var _sysLastDbl = 0;
-      for (var _i = 0; _i < 16; _i++) _sysRects.push({ x: 0, y: 0, w: 0, h: 0 });
+      for (var _i = 0; _i < 48; _i++) _sysRects.push({ x: 0, y: 0, w: 0, h: 0 });
 
       function sysName(id) {
         const m = PLANETS_META[id] || SYS_NAMES[id];
@@ -9771,20 +9797,97 @@
         const s = state.sys;
         return s.paused ? 0 : (s.speed === "live" ? 1 : s.dir * SYS_SPEEDS[s.speed]);
       }
+      function sysCM() { return window.SkyCosmicMap || null; }
+      function sysLevelHome() {
+        const SS = sysSS();
+        const R = SS.mapRadius("log", SS.SCALES.log.frameAU);
+        const tv = Math.tan(25 * DEG), th = tv * (Math.max(1, cw) / Math.max(1, ch));
+        return 1.2 * Math.max(R / th, R * 0.62 / tv);
+      }
       function sysHomeDist() {
         const SS = sysSS();
+        const lv = state.sys.level;
+        if (lv !== "solar") return sysLevelHome();
         const sc = state.sys.prefs.scale;
         const R = SS.mapRadius(sc, SS.SCALES[sc].frameAU);
         const tv = Math.tan(25 * DEG), th = tv * (Math.max(1, cw) / Math.max(1, ch));
         return 1.2 * Math.max(R / th, R * 0.62 / tv);
       }
-      function sysMinDist() { return 1.2; }
+      function sysMinDist() { return state.sys.level === "earth" ? 3 : 1.2; }
       function sysMaxDist() { return 3 * sysHomeDist(); }
+      /* universe levels: neighbours in the zoom chain (earth <-> solar only through focus Earth or the selector) */
+      function uniNextLevel(lv) {
+        const CM = sysCM(); if (!CM) return "";
+        if (lv === "earth") return "solar";
+        const i = CM.levelIndex(lv);
+        return i >= 1 && i < CM.LEVELS.length - 1 ? CM.LEVELS[i + 1].id : "";
+      }
+      function uniPrevLevel(lv) {
+        const CM = sysCM(); if (!CM) return "";
+        if (lv === "solar") return state.sys.focusId === "Earth" ? "earth" : "";
+        const i = CM.levelIndex(lv);
+        return i >= 2 ? CM.LEVELS[i - 1].id : "";
+      }
       function sysZoomBy(factor, instant) {
         const s = state.sys;
         if (!s.dist) { s.dist = s.targetDist = sysHomeDist(); }
-        s.targetDist = Math.max(sysMinDist(), Math.min(sysMaxDist(), s.targetDist * factor));
+        const nxt = s.targetDist * factor, mx = sysMaxDist(), mn = sysMinDist();
+        // pushing past a limit by a cumulative 1.25x moves one level out / in (single choke point for pinch, wheel, buttons)
+        const out = factor > 1 && nxt > mx, inn = factor < 1 && nxt < mn;
+        if (out || inn) {
+          const dest = out ? uniNextLevel(s.level) : uniPrevLevel(s.level);
+          if (dest) {
+            const now = performance.now();
+            if (now - s.zoomAccAt > 700) s.zoomAcc = 1;
+            s.zoomAccAt = now;
+            s.zoomAcc *= out ? factor : 1 / factor;
+            s.targetDist = out ? mx : mn;
+            if (instant) s.dist = s.targetDist;
+            if (s.zoomAcc >= 1.25) { s.zoomAcc = 1; setSysLevel(dest, { from: s.level, zoom: out ? "out" : "in" }); }
+            return;
+          }
+        }
+        s.zoomAcc = 1;
+        s.targetDist = Math.max(mn, Math.min(mx, nxt));
         if (instant) s.dist = s.targetDist;
+      }
+
+      /* ---- universe map levels ---- */
+      function setSysLevel(id, o) {
+        const s = state.sys, CM = sysCM();
+        if (!CM || !CM.levelById[id]) return false;
+        o = o || {};
+        const prev = s.level;
+        if (id === prev && !o.force) return false;
+        s.level = id;
+        s.prefs.level = id;
+        saveSysPrefs();
+        s.uniSel = null; s.selectedId = "";
+        const cd = $("sys-card"); if (cd) cd.classList.add("hidden");
+        s.velLon = 0; s.velLat = 0; s.zoomAcc = 1;
+        s.fade = id === "solar" ? 1 : 0; s.fadeStart = performance.now();
+        if (id === "solar") {
+          if (prev === "earth" && o.zoom === "out") { s.focusId = "Earth"; s.dist = s.targetDist = Math.max(3, Math.min(40, 0.2 * sysHomeDist())); }
+          else { s.focusId = "Sun"; s.dist = s.targetDist = o.zoom === "in" ? sysMaxDist() * 0.8 : sysHomeDist(); }
+        } else {
+          let d = sysHomeDist();
+          if (o.zoom === "out" && prev) {
+            // the previous level's content appears at about 1/6 of the view
+            const a = CM.levelById[prev], b = CM.levelById[id], SS = sysSS();
+            const Rf = SS.mapRadius("log", SS.SCALES.log.frameAU);
+            d = Math.max(0.35 * d, Math.min(d, 6 * Rf * (a.radiusLy / b.radiusLy) / Math.tan(25 * DEG)));
+          } else if (o.zoom === "in") d = sysMaxDist() * 0.6;
+          s.dist = s.targetDist = d;
+          if (id === "galaxy") s.camLat = 55;   // look down on the disc
+        }
+        syncSystemUI();
+        return true;
+      }
+      function uniFmtLy(ly) {
+        const f = (v) => (v >= 100 ? Math.round(v) : (v >= 10 ? v.toFixed(1) : v.toFixed(2))).toLocaleString("en-US");
+        if (ly < 1e5) return (ly < 100 ? ly.toFixed(ly < 10 ? 2 : 1) : Math.round(ly).toLocaleString("en-US")) + " " + t("uniUnitLy");
+        if (ly < 1e9) return f(ly / 1e6) + " " + t("uniUnitMly");
+        return f(ly / 1e9) + " " + t("uniUnitGly");
       }
 
       function sysAdvanceTime(ts) {
@@ -9865,6 +9968,9 @@
         for (let i = 0; i < SS.BODIES.length; i++) { const id = SS.BODIES[i].id; f.vis[id] = SS.visibleIn(pf.scale, id, pf.pluto); }
         f.focusId = s.focusId; f.selectedId = s.selectedId;
         f.trailDir = rate < 0 ? -1 : 1;
+        f.level = s.level;
+        s.fade = s.fadeStart ? Math.min(1, Math.max(0, (performance.now() - s.fadeStart) / 400)) : 1;
+        f.fade = s.fade;
 
         const home = sysHomeDist();
         if (!s.dist) { s.dist = s.targetDist = home; }
@@ -9881,13 +9987,21 @@
 
         if (!s.uiAt || ts - s.uiAt > 250 || ts < s.uiAt) {
           s.uiAt = ts;
+          const CMh = sysCM();
+          if (s.level !== "solar" && CMh) {
+            setTxt("hud-az", CMh.levelName(s.level, state.lang));
+            setTxt("hud-alt", "📍 " + t("uniYouHere"));
+            const E0 = sysEngine(), st = E0 && E0.uniStatus ? E0.uniStatus() : null;
+            if (st && st.failed) { E0.uniClearFail(); setSysLevel("solar", { force: true }); showToast(t("uniFail")); }
+          } else {
           setTxt("hud-az", "☀ " + t(pf.scale === "log" ? "sysScaleLog" : (pf.scale === "true" ? "sysScaleTrue" : "sysScaleInner")));
           setTxt("hud-alt", "◎ " + sysName(s.focusId));
+          }
           setTxt("sys-date", fmtObsDate(simDate, state.lang) + " • " + fmtObsHM(simDate));
           setTxt("sys-rate-lbl", sysRateText());
           if (!s.syncAt || ts - s.syncAt > 1000 || ts < s.syncAt) { s.syncAt = ts; syncCustomDateTimeInput(); }
         }
-        if (s.selectedId && (!s.cardAt || ts - s.cardAt > 500 || ts < s.cardAt)) {
+        if (s.selectedId && !s.uniSel && (!s.cardAt || ts - s.cardAt > 500 || ts < s.cardAt)) {
           s.cardAt = ts;
           const cd = $("sys-card");
           if (cd && !cd.classList.contains("hidden")) sysUpdateCard();
@@ -9957,6 +10071,7 @@
         if (state.immersive) return;
         const E = sysEngine(), SS = sysSS(), s = state.sys;
         if (!E || !SS || !s.frame) return;
+        if (s.level !== "solar") { drawUniverseOverlay(E, s); return; }
         const sc = E.getSystemScreen();
         if (!sc.aux) return;
         const bodies = sc.bodies, aux = sc.aux, pf = s.prefs;
@@ -9997,7 +10112,121 @@
           sysTryLabel(bodies, s.focusId, s, gainHi);
           for (let i = 0; i < _sysOrder.length; i++) sysTryLabel(bodies, _sysOrder[i], s, gainHi);
         }
+        // "You are here": a pin above Earth
+        try {
+          const u = E.getUniverseScreen(), ea = sysScreenOf(bodies, "Earth");
+          if (u && u.level === "solar" && u.n > 0 && u.items[0].vis && ea && ea.vis) uniDrawPin(u.items[0].x, u.items[0].y - ea.r - 2, t("uniYouHere"));
+        } catch (e) { /* pin is optional */ }
         ctx.restore();
+      }
+
+      /* ---- universe map overlay: labels, "You are here" pin, tap picking ---- */
+      var _uniW = {}, _uniPinW = {};
+      var UNI_KIND_ORDER = ["bh", "galaxy", "group", "cluster", "region", "arm", "star", "moon", "ring"];
+      var UNI_KIND_COLOR = { bh: "#DFBC72", galaxy: "#A9D4FF", group: "#7FE0C0", cluster: "#CFE0FF", region: "#9DB8FF", arm: "#B6C6EA", star: "#F4F0E8", moon: "#D8D5CC", ring: "rgba(160,178,214,0.7)" };
+      function uniDrawPin(x, y, label) {
+        ctx.save();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(7,9,15,0.92)"; ctx.fillStyle = "#DFBC72";
+        ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x - 10, y - 11, x - 8, y - 26, x, y - 26);
+        ctx.bezierCurveTo(x + 8, y - 26, x + 10, y - 11, x, y);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#07090F"; ctx.beginPath(); ctx.arc(x, y - 17, 2.8, 0, Math.PI * 2); ctx.fill();
+        if (label && !state.immersive) {
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.9)"; ctx.fillStyle = "#DFBC72";
+          let w = _uniPinW[label]; if (w === undefined) { w = ctx.measureText(label).width; _uniPinW[label] = w; }
+          const left = x + 12 + w > cw - 4;
+          const tx = left ? x - 12 - w : x + 12;
+          ctx.strokeText(label, tx, y - 14); ctx.fillText(label, tx, y - 14);
+          if (_sysNr < _sysRects.length) { const q = _sysRects[_sysNr++]; q.x = tx; q.y = y - 24; q.w = w; q.h = 12; }
+        }
+        ctx.restore();
+      }
+      function uniItemText(it) { return state.lang === "en" ? it.en : it.vi; }
+      function drawUniverseOverlay(E, s) {
+        const sc = E.getUniverseScreen(), CM = sysCM();
+        if (!sc || !CM || sc.level !== s.level || !sc.n) return;
+        const items = CM.levelItems(s.level), pf = s.prefs;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, s.fade));
+        ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+        _sysNr = 0;
+        for (let i = 0; i < sc.n; i++) {
+          const o = sc.items[i];
+          if (o.you && o.vis && o.x > -30 && o.x < cw + 30 && o.y > -30 && o.y < ch + 30) { uniDrawPin(o.x, o.y, t("uniYouHere")); break; }
+        }
+        if (pf.labels) {
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
+          const sel = s.uniSel ? s.uniSel.id : "";
+          for (let kk = 0; kk < UNI_KIND_ORDER.length && _sysNr < 44; kk++) {
+            const kind = UNI_KIND_ORDER[kk];
+            if (kind === "ring" && !pf.grid) continue;
+            for (let i = 0; i < sc.n && _sysNr < 44; i++) {
+              const o = sc.items[i];
+              if (!o.vis || o.you || o.kind !== kind) continue;
+              const it = items[o.k]; if (!it) continue;
+              const txt = uniItemText(it);
+              let w = _uniW[txt]; if (w === undefined) { w = ctx.measureText(txt).width; _uniW[txt] = w; }
+              const ry = o.y - 6;
+              if (ry < 4 || ry > ch - 4) continue;
+              let rx = 0, hit = true;
+              for (let side = 0; side < 2 && hit; side++) {   // right of the marker first, then left
+                rx = side === 0 ? o.x + 7 : o.x - 7 - w;
+                if (rx < 2 || rx + w > cw - 2) continue;
+                hit = false;
+                for (let j = 0; j < _sysNr; j++) { const q = _sysRects[j]; if (rx < q.x + q.w && rx + w > q.x && ry - 10 < q.y + q.h && ry + 4 > q.y) { hit = true; break; } }
+              }
+              if (hit && it.id !== sel) continue;
+              if (rx < 2) rx = 2;
+              const q = _sysRects[_sysNr++]; q.x = rx; q.y = ry - 10; q.w = w; q.h = 14;
+              ctx.fillStyle = UNI_KIND_COLOR[kind] || "#fff";
+              if (kind !== "arm" && kind !== "region" && kind !== "ring") { ctx.beginPath(); ctx.arc(o.x, o.y, 2, 0, Math.PI * 2); ctx.fill(); }
+              ctx.strokeText(txt, rx, ry + 4);
+              ctx.fillText(txt, rx, ry + 4);
+            }
+          }
+        }
+        ctx.restore();
+      }
+      function uniHitAt(clientX, clientY) {
+        const E = sysEngine(), CM = sysCM();
+        if (!E || !CM || !canvas) return null;
+        const sc = E.getUniverseScreen();
+        if (!sc || sc.level !== state.sys.level) return null;
+        const items = CM.levelItems(state.sys.level), rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
+        let best = null, bd = 1e9;
+        for (let i = 0; i < sc.n; i++) {
+          const o = sc.items[i];
+          if (!o.vis || o.kind === "ring") continue;
+          const d = Math.hypot(o.x - x, (o.you ? o.y - 12 : o.y) - y);
+          if (d <= 26 && d < bd) { bd = d; best = items[o.k] || null; }
+        }
+        return best;
+      }
+      function showUniCard(it) {
+        const s = state.sys, c = $("sys-card"), CM = sysCM();
+        if (!c || !it || !CM) return;
+        s.uniSel = it; s.selectedId = "";
+        const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
+        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon" }[it.kind] || "uniTypeStar";
+        setTxt("sys-card-name", it.you ? t("uniYouHere") : uniItemText(it));
+        setTxt("sys-card-con", t(kindKey) + (it.spec ? " • " + it.spec : ""));
+        const hasDist = !it.you && it.dist > 0 && s.level !== "earth";
+        show(["sys-card-l-helio", "sys-card-helio"], hasDist);
+        show(["sys-card-l-earth", "sys-card-earth", "sys-card-l-light", "sys-card-light", "sys-card-l-period", "sys-card-period", "sys-card-l-speed", "sys-card-speed"], false);
+        setTxt("sys-card-l-helio", t("uniFromSun"));
+        setTxt("sys-card-helio", hasDist ? uniFmtLy(it.dist) : "");
+        setTxt("sys-card-events", it.illustrative ? t("uniIllus") : (it.approx ? t("uniApprox") : ""));
+        show(["sys-card-surface", "sys-card-follow"], false);
+        const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId);
+        show(["sys-card-fly"], canFly);
+        c.classList.remove("hidden");
+        const ctl = $("system-controls");
+        c.style.bottom = ((ctl ? ctl.offsetHeight : 120) + 18) + "px";
+        syncZoomRockerPosition();
       }
 
       function sysHitAt(clientX, clientY) {
@@ -10018,6 +10247,7 @@
       }
       function sysSelect(id, opts) {
         const s = state.sys;
+        s.uniSel = null;
         s.selectedId = id;
         if (opts && opts.focus) sysFocus(id);
         showSysCard();
@@ -10032,6 +10262,11 @@
         if (!$("sys-card").classList.contains("hidden")) sysUpdateCard();
       }
       function sysTapAt(x, y) {
+        if (state.sys.level !== "solar") {
+          const u = uniHitAt(x, y);
+          if (u) showUniCard(u); else hideSysCard();
+          return;
+        }
         const hit = sysHitAt(x, y);
         if (hit) sysSelect(hit.id, { focus: false });
         else hideSysCard();
@@ -10040,7 +10275,9 @@
         const now = performance.now();
         if (now - _sysLastDbl < 400) return;
         _sysLastDbl = now;
-        const s = state.sys, hit = sysHitAt(x, y);
+        const s = state.sys;
+        if (s.level !== "solar") { sysZoomBy(0.55); return; }
+        const hit = sysHitAt(x, y);
         if (hit) sysSelect(hit.id, { focus: true });
         else if (s.focusId !== "Sun") sysFocus("Sun");
         else sysZoomBy(0.55);
@@ -10079,11 +10316,13 @@
         const c = $("sys-card");
         if (c) c.classList.add("hidden");
         state.sys.selectedId = "";
+        state.sys.uniSel = null;
         syncZoomRockerPosition();
       }
       function sysUpdateCard() {
         const s = state.sys, SS = sysSS(), id = s.selectedId, card = $("sys-card");
         if (!SS || !card || !id) return;
+        setTxt("sys-card-l-helio", t("sysLHelio"));
         const date = getSimDate(), simMs = date.getTime();
         let c;
         try { c = SS.bodyCard(id, date); } catch (e) { return; }
@@ -10224,8 +10463,39 @@
         }
         setTxt("sys-note", t(pf.scale === "log" ? "sysNoteLog" : (pf.scale === "true" ? "sysNoteTrue" : "sysNoteInner")));
         setTxt("sys-rate-lbl", sysRateText());
+        // universe map: level selector, breadcrumb, note, which control groups apply to the level
+        try {
+          const CM = sysCM(), lv = s.level;
+          const lsel = $("sys-level-sel");
+          if (lsel) {
+            lsel.classList.toggle("hidden", !CM);
+            if (CM) {
+              fillSel(lsel, CM.LEVELS.map((l) => ({ value: l.id, label: state.lang === "en" ? l.en : l.vi })), lv);
+              lsel.setAttribute("aria-label", t("uniLevelAria"));
+            }
+          }
+          const hide = (id, h) => { const el = $(id); if (el) el.classList.toggle("hidden", h); };
+          const timeOn = lv === "solar" || lv === "earth";
+          hide("sys-time-block", !timeOn);
+          hide("sys-focus-row", lv !== "solar");
+          hide("sys-note", lv !== "solar");
+          hide("sys-tgl-trails", lv !== "solar");
+          hide("sys-tgl-pluto", lv !== "solar");
+          hide("sys-btn-surface", !timeOn);
+          const cr = $("uni-crumb");
+          if (cr) {
+            cr.classList.toggle("hidden", !CM);
+            if (CM) { const nm = (state.profile.locName || "").trim() || (state.lang === "en" ? "You" : "Bạn"); cr.textContent = CM.breadcrumb(lv, nm.split(",")[0], state.lang); }
+          }
+          const nt = $("uni-note");
+          if (nt) {
+            const show = !!CM && CM.levelIndex(lv) >= CM.levelIndex("galaxy");
+            nt.classList.toggle("hidden", !show);
+            if (show) nt.textContent = t("uniNote");
+          }
+        } catch (e) { /* universe UI is optional */ }
         const cardOn = !$("sys-card").classList.contains("hidden");
-        if (cardOn) sysUpdateCard();
+        if (cardOn) { if (s.uniSel) showUniCard(s.uniSel); else sysUpdateCard(); }
         syncZoomRockerPosition();
       }
 
@@ -10248,8 +10518,18 @@
         if (entering) {
           s.speed = "live"; s.paused = false; s.dir = 1;
           s.dist = 0; s.camLat = 32; s.camLon = 0; s.velLon = 0; s.velLat = 0;
-          s.focusId = "Sun"; s.selectedId = ""; s.lastTs = 0;
+          s.focusId = "Sun"; s.selectedId = ""; s.lastTs = 0; s.uniSel = null;
+          s.level = "solar"; s.fade = 1; s.fadeStart = 0;
           const c = $("sys-card"); if (c) c.classList.add("hidden");
+        }
+        {
+          // universe level: explicit, else (when entering) the last one used; a planet to show means the orrery
+          const CM = sysCM();
+          let want = o.level || (o.select ? "solar" : (entering ? s.prefs.level : s.level));
+          if (!CM || !CM.levelById[want]) want = "solar";
+          if (want !== s.level) {
+            setSysLevel(want, { force: true });
+          }
         }
         if (o.select && SYS_IDS.has(o.select)) sysSelect(o.select, { focus: o.focus !== false });
         if (entering) showToast(t("sysToastEnter"));
@@ -10304,11 +10584,15 @@
         on("sys-date-input", "keydown", (e) => { if (e.key === "Enter") sysApplyDate(); });
         on("sys-scale-sel", "change", (e) => setSysScale(e.target.value));
         on("sys-focus-sel", "change", (e) => sysFocus(e.target.value));
+        on("sys-level-sel", "change", (e) => { setSysLevel(e.target.value, {}); });
         on("sys-card-close", "click", hideSysCard);
         on("sys-card-surface", "click", () => { if (s.selectedId) openPlanetOrbitMode(s.selectedId); });
         on("sys-card-follow", "click", () => { if (!s.selectedId) return; sysFocus(s.focusId === s.selectedId ? "Sun" : s.selectedId); });
-        on("sys-card-fly", "click", () => { if (s.selectedId) startCockpitFlightTo(s.selectedId === "Earth" ? "Moon" : s.selectedId); });
-        on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true }));
+        on("sys-card-fly", "click", () => {
+          if (s.uniSel) { if (s.uniSel.catId) armCockpitDestination(s.uniSel.catId); return; }
+          if (s.selectedId) startCockpitFlightTo(s.selectedId === "Earth" ? "Moon" : s.selectedId);
+        });
+        on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }));
         window.addEventListener("resize", fitModeBar);
       }
 
@@ -10317,6 +10601,12 @@
           openSystem: (o) => openSystemView(o || {}),
           sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
+          uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
+          uniSetLevel: (id, o) => setSysLevel(id, Object.assign({ force: true }, o || {})),
+          uniScreen: () => { const sc = window.SkyWebGLEngine.getUniverseScreen(); const out = []; for (let i = 0; i < sc.n; i++) { const o = sc.items[i]; out.push({ id: o.id, k: o.k, x: o.x, y: o.y, vis: o.vis, you: o.you, kind: o.kind }); } return { level: sc.level, cw, ch, items: out }; },
+          uniWorldOf: (ra, dec) => { const r = window.SkyWebGLEngine.debugProjectRaDecSys(ra, dec); return r ? r.world : null; },
+          uniTap: (x, y) => sysTapAt(x, y),
+          uniZoom: (f) => sysZoomBy(f, true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
           sysSetView: (lat, lon, dist) => { const s = state.sys; s.velLon = s.velLat = 0; s.camLat = lat; s.camLon = lon; if (dist) { s.dist = s.targetDist = dist; } },
           sysSetSpeed: (sp, dir, paused) => { const s = state.sys; s.speed = sp; s.dir = dir < 0 ? -1 : 1; s.paused = !!paused; syncSystemUI(); },
@@ -10364,6 +10654,7 @@
           conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
           skyProject: (ra, dec) => { const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, state.profile.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
           catalogIds: () => getMasterCatalog().map((x) => x.id),
+          catalogObj: (id) => { const c = getMasterCatalog().find((x) => x.id === id); return c ? { id: c.id, ra: c.ra, dec: c.dec, dist: c.dist } : null; },
           meteorIds: () => METEOR_SHOWERS.map((x) => x.id),
           conFastCheck: () => {
             // max pixel difference between the fast constellation vertex path and the reference projections
@@ -12618,7 +12909,7 @@
         setTxt("btn-mode-cockpit", t("modeCockpit"));
         setTxt("btn-mode-orbit", t("modeOrbit"));
         try {
-          setTxt("btn-mode-system-lbl", " " + t("modeSystem").replace(/^☀️\s*/, ""));
+          setTxt("btn-mode-system-lbl", " " + t("modeSystem").replace(/^(☀️|🗺)\s*/, ""));
           const msb = $("btn-mode-system");
           if (msb) { msb.title = t("modeSystemFull"); msb.setAttribute("aria-label", t("modeSystemFull")); }
           _sysLbl.lang = "";

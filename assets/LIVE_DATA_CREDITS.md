@@ -32,6 +32,18 @@ Acknowledgement text required by NASA GIBS: "We acknowledge the use of imagery p
 - Mars seasons: solar longitude Ls by Allison & McEwen (2000), checked against Ls = 38.8 on 2026-12-21. Polar-cap edges and the aphelion cloud belt are a coarse table after MGS TES / MOC cap-recession work (Piqueux et al. 2015); the dust-storm season (Ls 180-330) is shown as "likely", never as an observed storm.
 - Moons other than the Moon and the Galilean moons (Mars, Saturn) have no ephemeris in Astronomy Engine and are drawn in the real equatorial plane at illustrative positions. Moon distances are compressed to keep the view readable; directions and phases are real.
 
+## Spacecraft and observatories (WP7)
+
+| Data | Source | Cadence | Credit |
+|---|---|---|---|
+| Satellite orbital elements (ISS, Tiangong, Hubble, Fermi, Chandra, XMM-Newton, TESS) | `https://celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=TLE` (CelesTrak GP, TLE format) | On demand only (craft layer on, or a craft card opened); never at startup. Cached 6 h in `skyward_tle_v1`; after a network or 403/429 failure no retry for 24 h (`skyward_tle_block_v1`). Fetches are sequential, 1.5 s apart. | CelesTrak (T.S. Kelso) |
+
+Status: **unverified in browser** (CORS of celestrak.org was not tested from a real browser; the fetch fails silently and the app falls back to the cache, then to a two-body + J2 Kepler estimate labelled "approximate"). No fallback TLE is embedded because none could be fetched from an allowed host; an embedded TLE must be a real, dated record.
+
+- Propagation: satellite.js 5.0.0 (MIT, SGP4/SDP4), vendored in `assets/vendor/satellite.min.js` with `LICENSE-satellite.js.txt`; npm tarball integrity verified against the registry.
+- L2 (JWST, Euclid, Gaia), Voyager, New Horizons, Parker: mean elements / linear extrapolation from memory, marked approximate in `assets/spacecraft.js`. Halo orbits are illustrative.
+- Observatory coordinates and mission facts are approximate reference values.
+
 ## Not used
 
 - matteason/live-cloud-maps (CC BY-NC-SA, EUMETSAT derived): not shipped. Add only if the owner confirms non-commercial use and verifies the URL and licence.

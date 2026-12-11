@@ -786,8 +786,11 @@
       const painter = PAINTERS[conId];
       if (painter) {
         painter(ctx);
-      } else {
+      } else if (artEntry(conId)) {
         starAura(ctx, HALF, HALF, 76, "rgba(130, 178, 245, 0.30)");
+      } else {
+        _spriteCache.set(conId, null); // no art for this constellation: draw only its lines
+        return null;
       }
     }
     _spriteCache.set(conId, canvas);
@@ -1067,6 +1070,7 @@
     if (opts && opts.ghost) alpha *= 0.45;
 
     const sprite = getSprite(con.id);
+    if (!sprite) return;
     ctx.save();
     ctx.globalAlpha = Math.max(0.12, Math.min(0.95, alpha));
     ctx.transform(a, b, c, d, e, f);
@@ -1113,10 +1117,12 @@
     const scale = size / SPRITE_SIZE;
 
     const sprite = getSprite(con.id);
-    ctx.save();
-    ctx.globalAlpha = 0.94;
-    ctx.drawImage(sprite, ox, oy, size, size);
-    ctx.restore();
+    if (sprite) {
+      ctx.save();
+      ctx.globalAlpha = 0.94;
+      ctx.drawImage(sprite, ox, oy, size, size);
+      ctx.restore();
+    }
 
     // Project star lines & star nodes identically into preview box
     const C = raDecToVec(frame.p0.ra, frame.p0.dec);

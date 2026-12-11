@@ -139,6 +139,13 @@
     .phone-shell.immersive #ck-next-leg {
       display: none !important;
     }
+    /* the rail box is as wide as its widest button: only real controls may catch taps, not the empty box */
+    #sky-right-rail, #sky-right-rail > div { pointer-events: none; }
+    #sky-right-rail button, #sky-right-rail select, #sky-right-rail input, #sky-right-rail a, #sky-right-rail label { pointer-events: auto; }
+    .mb-ic-opt { display: none; }
+    .mode-compact .mb-ic-opt { display: inline; }
+    .mode-compact button:not(.bg-gold) .mb-lbl { display: none; }
+    .mode-compact button.bg-gold .mb-ic-opt { display: none; }
     #btn-immersive-show {
       position: absolute;
       right: calc(10px + env(safe-area-inset-right, 0px));
@@ -371,11 +378,11 @@
             <div class="absolute top-10 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-96px)]">
               <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap">
                 <div class="inline-flex items-center p-0.5 rounded-xl glass-hud w-fit flex-nowrap" role="group" aria-label="Projection Mode">
-                  <button id="btn-mode-3d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition whitespace-nowrap">Tinh Cầu</button>
-                  <button id="btn-mode-2d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">Vòm Trời</button>
-                  <button id="btn-mode-cockpit" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">🚀 Lái</button>
-                  <button id="btn-mode-orbit" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">🪐 Bề Mặt</button>
-                  <button id="btn-mode-system" type="button" title="Bản đồ vũ trụ" aria-label="Bản đồ vũ trụ" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap">🗺<span id="btn-mode-system-lbl"> Vũ trụ</span></button>
+                  <button id="btn-mode-3d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition whitespace-nowrap"><span class="mb-ic mb-ic-opt">🌐</span><span class="mb-lbl">Tinh Cầu</span></button>
+                  <button id="btn-mode-2d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic mb-ic-opt">🌌</span><span class="mb-lbl">Vòm Trời</span></button>
+                  <button id="btn-mode-cockpit" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic">🚀</span><span class="mb-lbl"> Lái</span></button>
+                  <button id="btn-mode-orbit" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic">🪐</span><span class="mb-lbl"> Bề Mặt</span></button>
+                  <button id="btn-mode-system" type="button" title="Bản đồ vũ trụ" aria-label="Bản đồ vũ trụ" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic">🗺</span><span id="btn-mode-system-lbl" class="mb-lbl"> Vũ trụ</span></button>
                 </div>
                 <button id="btn-fs-search" type="button" title="Search Celestial Objects"
                   class="hidden px-2.5 py-1 rounded-xl glass-hud border border-[rgba(223,188,114,0.45)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center gap-1">
@@ -399,7 +406,7 @@
             </div>
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
-            <div class="absolute top-10 right-2.5 flex flex-col gap-1.5 z-10 items-end">
+            <div id="sky-right-rail" class="absolute top-10 right-2.5 flex flex-col gap-1.5 z-10 items-end">
               <div id="sky-right-sky-group" class="flex flex-col gap-1.5 items-end">
                 <button id="btn-toggle-timemachine" type="button" title="Deep Time Machine"
                   class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
@@ -6735,6 +6742,17 @@
         } else {
           rocker.style.bottom = state.cleanHud ? "14px" : "";
         }
+        // Short screens (fullscreen orbit/universe rails are tall): if the rail reaches the +/- rocker, hide the
+        // rocker rather than stack buttons on top of each other; pinch/wheel zoom still works.
+        rocker.style.visibility = "";
+        try {
+          const fsb = $("btn-toggle-fullscreen"), rail = fsb && fsb.parentElement;
+          if (rail && rocker.offsetParent) {
+            const vis = [...rail.querySelectorAll("button")].filter((b) => b.offsetParent);
+            const railBottom = vis.length ? Math.max(...vis.map((b) => b.getBoundingClientRect().bottom)) : 0;
+            if (railBottom > rocker.getBoundingClientRect().top - 4) rocker.style.visibility = "hidden";
+          }
+        } catch (e) {}
       }
 
       /* The Milky Way is not a point source: "lock" turns the sky view toward the galactic centre (Sgr A*) and widens the field. */
@@ -11093,15 +11111,39 @@
         syncSystemUI();
       }
 
+      /* Keep every mode button tappable: drop the 🗺 label first, then push the right rail below the mode bar
+         if any visible rail button still overlaps it (narrow phones, large system font, fullscreen). */
       function fitModeBar() {
         const lbl = $("btn-mode-system-lbl"), btn = $("btn-mode-system");
         if (!lbl || !btn) return;
+        const fs = $("btn-toggle-fullscreen"), grp0 = btn.parentElement;
+        const rail = fs && fs.parentElement; // the top-right action rail (holds every mode group)
         lbl.style.display = "";
-        requestAnimationFrame(() => {
-          const grp = btn.parentElement, fs = $("btn-toggle-fullscreen"), rail = fs && fs.parentElement;
+        if (rail) rail.style.top = "";
+        const bar = btn.parentElement;
+        if (bar) bar.classList.remove("mode-compact");
+        requestAnimationFrame(() => { fitModeBarNow(); try { syncZoomRockerPosition(); } catch (e) {} });
+        function fitModeBarNow() {
+          const grp = grp0;
           if (!grp || !rail) return;
-          if (grp.getBoundingClientRect().right > rail.getBoundingClientRect().left - 2) lbl.style.display = "none";
-        });
+          const collides = () => {
+            const g = grp.getBoundingClientRect();
+            return [...rail.querySelectorAll("button")].some((b) => {
+              if (!b.offsetParent) return false;
+              const r = b.getBoundingClientRect();
+              return r.width > 0 && r.top < g.bottom && r.bottom > g.top && r.left < g.right + 2;
+            });
+          };
+          if (!collides()) return;
+          lbl.style.display = "none";
+          if (!collides()) return;
+          lbl.style.display = "";
+          grp.classList.add("mode-compact");
+          if (!collides()) return;
+          const host = rail.offsetParent;
+          const hostTop = host ? host.getBoundingClientRect().top : 0;
+          rail.style.top = `${Math.round(grp.getBoundingClientRect().bottom - hostTop + 6)}px`;
+        }
       }
 
       function bindSystemControls() {
@@ -11137,6 +11179,7 @@
         });
         on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }));
         window.addEventListener("resize", fitModeBar);
+        try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitModeBar()); } catch (e) {}
       }
 
       if (/[?&]debug=1\b/.test(location.search)) {
@@ -13380,6 +13423,7 @@
         }
 
         resizeCanvas();
+        try { fitModeBar(); } catch (e) {}
         requestAnimationFrame(resizeCanvas);
         setTimeout(resizeCanvas, 80);
         setTimeout(resizeCanvas, 220);
@@ -13475,10 +13519,13 @@
         updateTmTzLine();
         setTxt("hab-title", t("habTitle"));
         setTxt("hab-sub", t("habSub"));
-        setTxt("btn-mode-3d", t("mode3d"));
-        setTxt("btn-mode-2d", t("mode2d"));
-        setTxt("btn-mode-cockpit", t("modeCockpit"));
-        setTxt("btn-mode-orbit", t("modeOrbit"));
+        [["btn-mode-3d", "mode3d"], ["btn-mode-2d", "mode2d"], ["btn-mode-cockpit", "modeCockpit"], ["btn-mode-orbit", "modeOrbit"]].forEach(([id, key]) => {
+          const b = $(id); if (!b) return;
+          const full = t(key), ic = b.querySelector(".mb-ic"), lb = b.querySelector(".mb-lbl");
+          const bare = full.replace(/^(🚀|🪐)\s*/, "");
+          if (lb) lb.textContent = ic && !ic.classList.contains("mb-ic-opt") ? " " + bare : bare; else b.textContent = full;
+          b.title = bare; b.setAttribute("aria-label", bare);
+        });
         try {
           setTxt("btn-mode-system-lbl", " " + t("modeSystem").replace(/^(☀️|🗺)\s*/, ""));
           const msb = $("btn-mode-system");

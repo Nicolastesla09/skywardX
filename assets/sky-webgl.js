@@ -2163,12 +2163,119 @@
     ck.cloudPoints.rotation.set(objType === "galaxy" ? 0.55 : 0.18, 0.25, -0.45);
   }
 
+  /* =================================================================
+     WP7 spacecraft: small gold diamond sprites (+ one optional track line) for orbit3d / system3d,
+     projected every frame for the 2D label overlay. Index.html passes plain arrays; nothing here is required.
+     ================================================================= */
+  const CRAFT_MAX = 24;
+  function makeCraftLayer(THREE, scene, trackN) {
+    const pos = new Float32Array(CRAFT_MAX * 3), col = new Float32Array(CRAFT_MAX * 3), sz = new Float32Array(CRAFT_MAX);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
+    geo.setDrawRange(0, 0);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uPx: { value: 1 } },
+      vertexShader: "attribute vec3 aColor; attribute float aSize; uniform float uPx; varying vec3 vC; void main(){ vC = aColor; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(1.0, aSize * uPx); }",
+      fragmentShader: "varying vec3 vC; void main(){ vec2 q = abs(gl_PointCoord - 0.5) * 2.0; float d = q.x + q.y; if (d > 1.0) discard; gl_FragColor = vec4(vC * (1.15 - 0.45 * d), 1.0); }",
+      depthWrite: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 5;
+    scene.add(pts);
+    const L = { pts, geo, pos, col, sz, mat, colors: {}, out: { n: 0, items: [] }, line: null, linePos: null };
+    for (let i = 0; i < CRAFT_MAX; i++) L.out.items.push({ id: "", x: 0, y: 0, vis: false, sel: false });
+    if (trackN) {
+      L.linePos = new Float32Array(trackN * 3);
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute("position", new THREE.BufferAttribute(L.linePos, 3));
+      lg.setDrawRange(0, 0);
+      L.line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xdfbc72, transparent: true, opacity: 0.35, depthWrite: false }));
+      L.line.frustumCulled = false; L.line.visible = false;
+      scene.add(L.line);
+    }
+    return L;
+  }
+  /* list: [{ id, p:[x,y,z], c:"#hex", sel }], xf: optional Matrix3 applied to p (EQJ -> world) */
+  function craftLayerUpdate(THREE, L, list, xf, track) {
+    const n = Math.min(CRAFT_MAX, list ? list.length : 0), T = rtTmp(THREE);
+    for (let i = 0; i < n; i++) {
+      const it = list[i];
+      T.v.set(it.p[0], it.p[1], it.p[2]);
+      if (xf) T.v.applyMatrix3(xf);
+      L.pos[i * 3] = T.v.x; L.pos[i * 3 + 1] = T.v.y; L.pos[i * 3 + 2] = T.v.z;
+      let c = L.colors[it.c];
+      if (!c) { c = L.colors[it.c] = new THREE.Color(it.c || "#DFBC72"); }
+      L.col[i * 3] = c.r; L.col[i * 3 + 1] = c.g; L.col[i * 3 + 2] = c.b;
+      L.sz[i] = it.sel ? 13 : 9;
+    }
+    L.geo.attributes.position.needsUpdate = true; L.geo.attributes.aColor.needsUpdate = true; L.geo.attributes.aSize.needsUpdate = true;
+    L.geo.setDrawRange(0, n);
+    L.mat.uniforms.uPx.value = engine.renderer.getPixelRatio();
+    L.pts.visible = n > 0 && !immersiveOn;
+    if (L.line) {
+      const m = track && !immersiveOn ? Math.min(track.length / 3, L.linePos.length / 3) : 0;
+      for (let i = 0; i < m; i++) {
+        T.v.set(track[i * 3], track[i * 3 + 1], track[i * 3 + 2]);
+        if (xf) T.v.applyMatrix3(xf);
+        L.linePos[i * 3] = T.v.x; L.linePos[i * 3 + 1] = T.v.y; L.linePos[i * 3 + 2] = T.v.z;
+      }
+      L.line.geometry.attributes.position.needsUpdate = true;
+      L.line.geometry.setDrawRange(0, m);
+      L.line.visible = m > 1;
+    }
+    L.out.n = n;
+  }
+  /* screen positions after the render; sphereR > 0 hides craft behind a body of that radius centred at the origin */
+  function craftLayerProject(THREE, L, list, cam, cw, ch, sphereR) {
+    const n = L.out.n;
+    for (let i = 0; i < n; i++) {
+      const o = L.out.items[i], it = list[i];
+      const px = L.pos[i * 3], py = L.pos[i * 3 + 1], pz = L.pos[i * 3 + 2];
+      const v = rtTmp(THREE).v.set(px, py, pz).project(cam);
+      o.id = it.id; o.sel = !!it.sel;
+      o.x = (v.x + 1) * 0.5 * cw; o.y = (1 - v.y) * 0.5 * ch;
+      let vis = v.z > -1 && v.z < 1 && !immersiveOn;
+      if (vis && sphereR > 0) {
+        const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+        const dx = px - cx, dy = py - cy, dz = pz - cz;
+        const a = dx * dx + dy * dy + dz * dz, b = 2 * (cx * dx + cy * dy + cz * dz), c = cx * cx + cy * cy + cz * cz - sphereR * sphereR;
+        const disc = b * b - 4 * a * c;
+        if (disc > 0) { const t1 = (-b - Math.sqrt(disc)) / (2 * a); if (t1 > 0 && t1 < 1) vis = false; }
+      }
+      o.vis = vis;
+    }
+  }
+  /* cockpit hero for spacecraft: gold-foil box body + two solar panels + a dish, lit by its own lights */
+  function buildCraftHero(THREE) {
+    const g = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.85, roughness: 0.32 });
+    const panel = new THREE.MeshStandardMaterial({ color: 0x2a4a8c, metalness: 0.4, roughness: 0.45, side: THREE.DoubleSide });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.7), gold);
+    g.add(body);
+    [-1, 1].forEach((s) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.03), gold);
+      arm.position.set(s * 0.4, 0, 0); g.add(arm);
+      const pn = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.012, 0.5), panel);
+      pn.position.set(s * 0.97, 0, 0); g.add(pn);
+    });
+    const dish = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.12, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e4da, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide }));
+    dish.rotation.x = -Math.PI / 2; dish.position.set(0, 0.04, -0.46); g.add(dish);
+    const sun = new THREE.DirectionalLight(0xfff4e0, 2.4); sun.position.set(0.7, 0.5, 0.9); g.add(sun);
+    g.add(new THREE.AmbientLight(0x6f86b8, 0.8));
+    g.scale.setScalar(0.62);
+    g.visible = false;
+    return g;
+  }
+
   function updateHeroTarget(THREE, targetObj, typeColorHex, timeSec) {
     const ck = engine.cockpit;
     Object.keys(ck.planetMeshes).forEach((k) => { ck.planetMeshes[k].visible = false; });
     ck.stellarGroup.visible = false;
     ck.exoMesh.visible = false;
     ck.cloudPoints.visible = false;
+    if (ck.craftHero) ck.craftHero.visible = false;
     ck.bhActive = false;
 
     if (!targetObj) {
@@ -2201,6 +2308,10 @@
       if (mat && mat.uniforms && mat.uniforms.uSunDir) {
         mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
       }
+    } else if (tType === "spacecraft") {
+      if (!ck.craftHero) { ck.craftHero = buildCraftHero(THREE); ck.heroGroup.add(ck.craftHero); }
+      ck.craftHero.visible = true;
+      ck.craftHero.rotation.set(0.35, timeSec * 0.35, 0.12);
     } else if (tType === "exoplanet") {
       ck.exoMesh.visible = true;
       ck.exoMat.uniforms.uTime.value = timeSec;
@@ -2589,8 +2700,11 @@
       spinRoot.add(pinGroup);
     }
 
+    let craftL = null;
+    try { craftL = makeCraftLayer(THREE, scene, 181); } catch (e) { craftL = null; }
+
     engine.orbit = {
-      pinGroup, rtQuat: new THREE.Quaternion(), cEqj: new THREE.Matrix3(), lastSun: null, info: null,
+      craft: craftL, pinGroup, rtQuat: new THREE.Quaternion(), cEqj: new THREE.Matrix3(), lastSun: null, info: null,
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, spaceStars: ssO.pts, bhPass,
       planetRoot, spinRoot, planetMat, planetMesh, planetMats: {}, useOS: !!OS,
       earthCloudMat, earthCloudMesh,
@@ -2743,6 +2857,7 @@
 
     engine.system = {
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "",
+      craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
       orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse,
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
       moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
@@ -3258,7 +3373,13 @@
       if (lv !== "solar") { try { uniFrame(THREE, S, U, f, lv, SS); } catch (e) { U.failed = lv; U.failMsg = String(e && e.message || e); U.root.visible = false; } }
     }
 
+    if (S.craft) {
+      try { S.craftList = Array.isArray(f.craft) && f.craft.length ? f.craft : null; craftLayerUpdate(THREE, S.craft, S.craftList, null, null); }
+      catch (e) { S.craft.pts.visible = false; S.craft.out.n = 0; S.craftList = null; }
+    }
     engine.renderer.render(S.scene, cam);
+    if (S.craft && S.craftList) { try { craftLayerProject(THREE, S.craft, S.craftList, cam, cw, ch, 0); } catch (e) { S.craft.out.n = 0; } }
+    else if (S.craft) S.craft.out.n = 0;
 
     // screen positions (CSS px) for the 2D overlay and picking
     for (let i = 0; i < S.bodies.length; i++) {
@@ -4519,6 +4640,15 @@
         orb.pinGroup.visible = false;
       }
 
+      // Spacecraft sprites (Earth + real-time only): EQJ positions in Earth radii -> world through the same cEqj the Moon uses
+      if (orb.craft) {
+        try {
+          const cl = rt && tObj && tObj.id === "Earth" && !orb.bhActive && Array.isArray(p.orbitCraft) ? p.orbitCraft : null;
+          craftLayerUpdate(THREE, orb.craft, cl, orb.cEqj, cl ? p.orbitCraftTrack : null);
+          orb.craftList = cl;
+        } catch (e) { orb.craft.pts.visible = false; if (orb.craft.line) orb.craft.line.visible = false; orb.craft.out.n = 0; orb.craftList = null; }
+      }
+
       // Per-frame info for the HUD / picking / debug (world sun, pole, camera + subsolar in body coordinates)
       orb.planetRoot.updateMatrixWorld(true);
       {
@@ -4550,6 +4680,8 @@
       engine.orbPerfActive = true;
 
       engine.renderer.render(orb.scene, orb.cam);
+      if (orb.craft && orb.craftList) { try { craftLayerProject(THREE, orb.craft, orb.craftList, orb.cam, cw, ch, 1); } catch (e) { orb.craft.out.n = 0; } }
+      else if (orb.craft) orb.craft.out.n = 0;
     }
   };
 
@@ -4633,6 +4765,19 @@
     const S = engine.system;
     if (!S) return { bodies: [], aux: null };
     return S.screenOut || (S.screenOut = { bodies: S.screen, aux: S.aux });
+  };
+  /* WP7: projected spacecraft sprites of the active scene ("orbit" | "system"), CSS px */
+  engine.getCraftScreen = function (scope) {
+    const L = scope === "orbit" ? (engine.orbit && engine.orbit.craft) : (engine.system && engine.system.craft);
+    return L ? L.out : { n: 0, items: [] };
+  };
+  engine.debugCraft = function () {
+    const o = engine.orbit, S = engine.system, ck = engine.cockpit;
+    return {
+      orbit: o && o.craft ? { n: o.craft.out.n, visible: o.craft.pts.visible, line: !!(o.craft.line && o.craft.line.visible), pin: !!(o.pinGroup && o.pinGroup.visible) } : null,
+      system: S && S.craft ? { n: S.craft.out.n, visible: S.craft.pts.visible } : null,
+      hero: ck ? { craft: !!(ck.craftHero && ck.craftHero.visible), stellar: !!(ck.stellarGroup && ck.stellarGroup.visible) } : null,
+    };
   };
   engine.getUniverseScreen = function () {
     const S = engine.system;

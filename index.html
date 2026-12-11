@@ -466,6 +466,10 @@
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(110,185,255,0.58)] text-[10px] font-mono text-[#8ED0FF] transition flex items-center justify-center gap-1">
                   <span id="orb-weather-lbl">🌦 Thời tiết</span>
                 </button>
+                <button id="orb-btn-craft" type="button" title="🛰 Tàu" aria-pressed="false"
+                  class="hidden px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
+                  <span id="orb-craft-lbl">🛰 Tàu</span>
+                </button>
                 <button id="orb-btn-to-cockpit" type="button" title="Fly to Planet in Cockpit"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(229,193,108,0.35)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
                   <span id="orb-to-cockpit-lbl">🚀 Bay tới</span>
@@ -495,6 +499,10 @@
                 <button id="sys-tgl-pluto" type="button" title="♇ Pluto" aria-pressed="true"
                   class="px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="sys-tgl-pluto-lbl">♇ Pluto</span>
+                </button>
+                <button id="sys-tgl-craft" type="button" title="🛰 Tàu" aria-pressed="false"
+                  class="px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
+                  <span id="sys-tgl-craft-lbl">🛰 Tàu</span>
                 </button>
                 <button id="sys-btn-surface" type="button" title="Bề mặt"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(229,193,108,0.35)] text-[10px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
@@ -556,6 +564,10 @@
                 <button id="btn-toggle-satellites" type="button"
                   class="px-2 py-1 rounded-lg bg-jade/15 border border-jade/50 text-[10px] font-mono text-jade truncate">
                   🛰 Vệ tinh: ON
+                </button>
+                <button id="btn-toggle-craft" type="button" aria-pressed="false"
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[10px] font-mono text-ivory truncate">
+                  🛰 Tàu: OFF
                 </button>
                 <button id="btn-toggle-ecliptic" type="button"
                   class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/45 text-[10px] font-mono text-gold truncate">
@@ -1155,6 +1167,38 @@
               <button id="det-btn-orbit" type="button" class="w-full py-2 px-3 rounded-xl bg-jade/15 border border-jade/45 text-jade font-bold text-xs hover:bg-jade/25 transition">
                 🪐 Quỹ đạo &amp; Zoom Bề Mặt 3D
               </button>
+            </div>
+          </div>
+
+          <!-- WP7: spacecraft / space telescope / probe / ground observatory card -->
+          <div id="craft-sheet" class="hidden absolute inset-x-0 bottom-0 max-h-[84%] bg-surface border-t border-gold/45 rounded-t-3xl z-40 flex flex-col shadow-2xl">
+            <div class="p-4 space-y-3 overflow-y-auto scroll-area">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="craft-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
+                    <span id="craft-kind" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold text-ivory/90">--</span>
+                  </div>
+                  <h3 id="craft-title" class="text-base font-bold text-ivory mt-1">--</h3>
+                  <p id="craft-sub" class="text-xs text-muted">--</p>
+                </div>
+                <button id="btn-close-craft" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory shrink-0">✕</button>
+              </div>
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
+                <p id="craft-meta" class="text-muted font-mono">--</p>
+                <p id="craft-orbit" class="hidden text-gold font-mono">--</p>
+                <p><span id="craft-acc" class="hidden px-2 py-0.5 rounded-full border text-[10px] font-mono">--</span></p>
+                <p id="craft-pass" class="hidden text-jade font-mono text-[11px]">--</p>
+                <ul id="craft-facts" class="list-disc pl-4 space-y-1 text-ivory/85"></ul>
+                <p id="craft-credit" class="hidden text-[9px] text-muted">--</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="craft-btn-pos" type="button" class="py-2.5 px-2 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">📍 Xem vị trí</button>
+                <button id="craft-btn-sky" type="button" class="py-2.5 px-2 rounded-xl bg-obsidian border border-gold/55 text-gold font-bold text-xs hover:bg-gold/15 transition">🔭 Tìm trên bầu trời</button>
+                <button id="craft-btn-fly" type="button" class="py-2.5 px-2 rounded-xl bg-obsidian border border-gold/55 text-gold font-bold text-xs hover:bg-gold/15 transition">🚀 Bay tới</button>
+                <button id="craft-btn-setloc" type="button" class="hidden py-2.5 px-2 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">📍 Đặt làm vị trí quan sát</button>
+                <button id="craft-btn-earth" type="button" class="hidden py-2.5 px-2 rounded-xl bg-obsidian border border-gold/55 text-gold font-bold text-xs hover:bg-gold/15 transition">🌍 Xem trên Trái Đất</button>
+              </div>
             </div>
           </div>
 
@@ -1763,6 +1807,7 @@
   <script src="./assets/constellation-art.js"></script>
   <script src="./assets/planet-weather.js"></script>
   <script src="./assets/live-data.js"></script>
+  <script src="./assets/spacecraft.js"></script>
   <script src="./assets/tuvi-engine.js"></script>
   <script src="./assets/vendor/tz-lookup.js"></script>
   <script src="./assets/stargazing-spots.js"></script>
@@ -1858,6 +1903,19 @@
           uniUnitLy: "năm ánh sáng", uniUnitMly: "triệu năm ánh sáng", uniUnitGly: "tỉ năm ánh sáng", uniUnitKm: "km",
           uniFail: "Không hiển thị được cấp bản đồ này. Quay về Hệ Mặt Trời.",
           uniYouHere: "Bạn ở đây",
+          craftTglOn: "🛰 Tàu: ON", craftTglOff: "🛰 Tàu: OFF", craftTgl: "🛰 Tàu",
+          tcStation: "TRẠM VŨ TRỤ", tcTelescope: "KÍNH THIÊN VĂN VŨ TRỤ", tcProbe: "TÀU THĂM DÒ", tcObservatory: "ĐÀI THIÊN VĂN",
+          ckLeo: "Quỹ đạo thấp quanh Trái Đất", ckHeo: "Quỹ đạo elip cao quanh Trái Đất", ckL2: "Gần điểm Lagrange L2", ckEscape: "Đang rời Hệ Mặt Trời", ckHelio: "Quỹ đạo quanh Mặt Trời", ckGround: "Mặt đất",
+          craftLaunch: "Phóng", craftAgency: "Cơ quan", craftStatus: "Tình trạng", craftElev: "Độ cao",
+          craftOrbitNear: "Độ cao ~{h} km • chu kỳ {p} • nghiêng {i}°", craftOrbitHelio: "Cách Mặt Trời {r} AU • ánh sáng mất {lt}", craftOrbitL2: "Cách Trái Đất ~1,5 triệu km • cách Mặt Trời {r} AU",
+          craftCompressed: "Trên hình dùng khoảng cách nén.",
+          craftPass: "Lần bay qua tới: {hm}, cao nhất {alt}°, từ {d1} đến {d2}", craftPassNow: "Đang bay qua (đến {hm}): cao nhất {alt}°, từ {d1} đến {d2}", craftPassVis: " • có thể nhìn thấy",
+          craftPassNone: "Không có lần bay qua trong 24 giờ tới.", craftPassNoTle: "Cần dữ liệu TLE để tính lần bay qua (chưa tải được).",
+          craftBtnPos: "📍 Xem vị trí", craftBtnSky: "🔭 Tìm trên bầu trời", craftBtnFly: "🚀 Bay tới", obsBtnSet: "📍 Đặt làm vị trí quan sát", obsBtnEarth: "🌍 Xem trên Trái Đất",
+          craftSkyNone: "Chưa có TLE nên chưa định vị được trên bầu trời.", craftSkyFound: "Đang hướng tới {name}.", craftSkyBelow: "{name} đang ở dưới đường chân trời.",
+          craftL2Group: "L2: {names}", craftCredit: "Dữ liệu quỹ đạo: CelesTrak (T.S. Kelso).", craftClose: "Đóng", obsSetToast: "📍 Vị trí quan sát: {name}",
+          craftDirs: ["Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc"],
+          craftLoading: "Đang tải dữ liệu quỹ đạo…",
           sysToastEnter: "☀️ Hệ Mặt Trời — quỹ đạo theo thời gian thực",
           sysHint: "Kéo để xoay • Chụm để phóng • Chạm hành tinh để xem • Chạm đúp để bám theo",
           sysScaleLog: "Thu gọn (log)",
@@ -2237,6 +2295,19 @@
           uniUnitLy: "light-years", uniUnitMly: "million light-years", uniUnitGly: "billion light-years", uniUnitKm: "km",
           uniFail: "This map level could not be drawn. Back to the Solar System.",
           uniYouHere: "You are here",
+          craftTglOn: "🛰 Craft: ON", craftTglOff: "🛰 Craft: OFF", craftTgl: "🛰 Craft",
+          tcStation: "SPACE STATION", tcTelescope: "SPACE TELESCOPE", tcProbe: "SPACE PROBE", tcObservatory: "OBSERVATORY",
+          ckLeo: "Low Earth orbit", ckHeo: "High elliptical Earth orbit", ckL2: "Near the Lagrange point L2", ckEscape: "Leaving the Solar System", ckHelio: "Orbiting the Sun", ckGround: "Ground",
+          craftLaunch: "Launched", craftAgency: "Agency", craftStatus: "Status", craftElev: "Elevation",
+          craftOrbitNear: "Altitude ~{h} km • period {p} • inclination {i}°", craftOrbitHelio: "{r} AU from the Sun • light takes {lt}", craftOrbitL2: "~1.5 million km from Earth • {r} AU from the Sun",
+          craftCompressed: "Distances on the map are compressed.",
+          craftPass: "Next pass: {hm}, max {alt}°, {d1} to {d2}", craftPassNow: "Passing now (until {hm}): max {alt}°, {d1} to {d2}", craftPassVis: " • visible",
+          craftPassNone: "No pass in the next 24 hours.", craftPassNoTle: "Pass times need TLE data (could not be loaded).",
+          craftBtnPos: "📍 Show position", craftBtnSky: "🔭 Find in sky", craftBtnFly: "🚀 Fly to", obsBtnSet: "📍 Set as observing location", obsBtnEarth: "🌍 Show on Earth",
+          craftSkyNone: "No TLE yet, so it cannot be placed in the sky.", craftSkyFound: "Pointing at {name}.", craftSkyBelow: "{name} is below the horizon.",
+          craftL2Group: "L2: {names}", craftCredit: "Orbit data: CelesTrak (T.S. Kelso).", craftClose: "Close", obsSetToast: "📍 Observing location: {name}",
+          craftDirs: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
+          craftLoading: "Loading orbit data…",
           sysToastEnter: "☀️ Solar System — orbits in real time",
           sysHint: "Drag to rotate • Pinch to zoom • Tap a planet • Double-tap to follow",
           sysScaleLog: "Compressed (log)",
@@ -3588,6 +3659,8 @@
         { id: "planet", vi: "🪐 Hành tinh", en: "🪐 Planets" },
         { id: "star", vi: "★ Sao sáng", en: "★ Bright Stars" },
         { id: "blackhole", vi: "🕳 Hố đen", en: "🕳 Black Holes" },
+        { id: "spacecraft", vi: "🛰 Tàu & kính vũ trụ", en: "🛰 Spacecraft & telescopes" },
+        { id: "observatory", vi: "🔭 Đài thiên văn mặt đất", en: "🔭 Ground observatories" },
       ];
 
       /* =================================================================
@@ -3627,6 +3700,8 @@
         targetGlobeZoom: 1.0,
         showEcliptic: true,
         showSatellites: true,
+        showCraft: false,          // WP7: craft layer (orbit / orrery / sky). Off at startup; turning it on may fetch TLEs
+        craft: { sel: "", obj: null, passId: "", pass: null, passAt: 0, loading: false, orbTrackAt: 0, orbTrack: null, orbTrackId: "" },
         showMeteors: true,
         isFullscreen: false,
         fullscreenNativeActive: false,
@@ -3712,6 +3787,7 @@
           rtInfoAt: 0,
           liveAt: 0,
           pick: null,
+          pinOverride: null,   // WP7: { lat, lon, label } set by "Show on Earth" for an observatory; cleared on leaving orbit3d
         },
         sys: {
           prefs: loadSysPrefs(), speed: "live", dir: 1, paused: false, lastTs: 0,
@@ -5303,6 +5379,7 @@
       function getObjHorizontal(obj, date) {
         if (obj && obj.id === "Earth") return { az: 180, alt: 90, isHomeWorld: true };
         if (obj && obj.orbitOnly) return { az: 0, alt: -90, orbitOnly: true };
+        if (obj && obj.craftOnly) return { az: 0, alt: -90, craftOnly: true };
         const jd = toJulianDate(date);
         const lst = getLST(jd, state.profile.lon);
         if (obj.type === "planet") {
@@ -5425,6 +5502,7 @@
           desc: state.lang === "en" ? "Our home galaxy: a barred spiral of hundreds of billions of stars." : "Thiên hà nhà của chúng ta: một xoắn ốc có thanh với hàng trăm tỉ ngôi sao.",
           searchText: normalizeVi(`${MILKY_WAY.id} ${MILKY_WAY.vi} ${MILKY_WAY.en} ${MW_KEYS.join(" ")} galaxy thien ha`),
         }));
+        try { craftCatalogEntries().forEach((x) => list.push(Object.assign({}, x))); } catch (e) { /* craft catalogue is optional */ }
         return list;
       }
 
@@ -6235,6 +6313,8 @@
           case "constellation": return { icon: "✦", label: isEn ? "CONSTELLATION" : "CHÒM SAO", cls: "text-gold bg-gold/15" };
           case "planet": return { icon: "🪐", label: isEn ? "PLANET" : "HÀNH TINH", cls: "text-ivory bg-elevated" };
           case "blackhole": return { icon: "🕳", label: isEn ? "BLACK HOLE" : "HỐ ĐEN", cls: "text-ivory bg-elevated" };
+          case "spacecraft": return { icon: "🛰", label: item ? craftRoleLabel(item) : t("tcTelescope"), cls: "text-jade bg-jade/15" };
+          case "observatory": return { icon: "🔭", label: t("tcObservatory"), cls: "text-gold bg-gold/15" };
           case "exoplanet":
             if (item && item.extremeWeather) {
               return { icon: "⚡", label: isEn ? "EXTREME WEATHER" : "THỜI TIẾT CỰC ĐOAN", cls: "text-vermilion bg-vermilion/15" };
@@ -6532,7 +6612,9 @@
           const tm = typeMeta(item.type, item);
           const isHomeWorld = item.id === "Earth" || !!item.orbitOnly;
           const isUp = hor.alt >= 0;
-          const visBadge = isHomeWorld
+          const visBadge = item.craftOnly
+            ? `<span class="text-[10px] font-mono text-jade">${item.type === "observatory" ? "🔭" : "🛰"} ${escapeHtml(craftKindLabel(item))}</span>`
+            : isHomeWorld
             ? `<span class="text-[10px] font-mono text-jade">${item.id === "Earth" ? "🌍" : "🪐"} ${item.id === "Earth" ? (isEn ? "Home World (3D Orbit)" : "Hành tinh nhà (Soi 3D)") : (isEn ? "3D Orbit view" : "Xem quỹ đạo 3D")}</span>`
             : (isUp
                 ? `<span class="text-[10px] font-mono text-jade">${t("visUp")}</span>`
@@ -6566,8 +6648,8 @@
                 </div>
               </div>
               <div class="shrink-0 text-right font-mono flex flex-col items-end">
-                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${item.orbitOnly ? "3D" : isHomeWorld ? "0 ly" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`}</p>
-                <p class="text-[10px] text-muted">${item.orbitOnly ? "ORBIT" : isHomeWorld ? "LAT/LON" : `AZ ${Math.round(hor.az)}°`}</p>
+                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : item.orbitOnly ? "3D" : isHomeWorld ? "0 ly" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`}</p>
+                <p class="text-[10px] text-muted">${item.craftOnly ? (isEn ? "CARD" : "THẺ") : item.orbitOnly ? "ORBIT" : isHomeWorld ? "LAT/LON" : `AZ ${Math.round(hor.az)}°`}</p>
                 ${simBtn}${SYS_IDS.has(item.id) ? `<button type="button" data-sys-show-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[9px] font-mono text-gold hover:bg-gold/25 transition">${t("sysSearchShowBtn")}</button>` : ""}
               </div>
             </div>
@@ -6670,8 +6752,462 @@
         updateTargetHudContent();
       }
 
+      /* =================================================================
+         WP7: SPACECRAFT, SPACE TELESCOPES, DEEP-SPACE PROBES AND GROUND OBSERVATORIES
+         Data + maths: assets/spacecraft.js (pure). satellite.js is loaded lazily, TLEs only on demand
+         (craft layer switched on, or a card opened). A failure here must never affect the other modes.
+         ================================================================= */
+      const _craftCatCache = {};
+      const CRAFT_SKY_IDS = ["ISS", "CSS", "HST"];
+      const CRAFT_LEO_ALT = { ISS: 420, CSS: 390, HST: 540, Fermi: 530 };   // approx, km (display only)
+      function spacecraftApi() { return window.SkySpacecraft || null; }
+      function craftObsCoords(o) {
+        if (o.spotId) {
+          const sp = (STARGAZING_SPOTS || []).find((x) => x.id === o.spotId);
+          return sp ? { lat: sp.lat, lon: sp.lon, elev: sp.elev || o.elev || 0, cc: sp.cc, tz: sp.tz || null } : null;
+        }
+        return { lat: o.lat, lon: o.lon, elev: o.elev || 0, cc: o.cc || "", tz: null };
+      }
+      function craftDistString(c, now, isEn) {
+        const SC = spacecraftApi();
+        if (c.kind === "leo") return `≈ ${CRAFT_LEO_ALT[c.id] || 500} km`;
+        if (c.id === "Chandra") return "≈ 16,000–133,000 km";      // approx
+        if (c.id === "XMM") return "≈ 7,000–114,000 km";           // approx
+        if (c.id === "TESS") return "≈ 108,000–375,000 km";        // approx
+        if (c.kind === "l2") return "≈ 1,500,000 km (L2)";
+        if (c.kind === "escape") return `≈ ${Math.round(SC.craftState(c.id, now).rAU)} AU`;
+        return "0.05–0.73 AU";
+      }
+      function craftCatalogEntries() {
+        const SC = spacecraftApi();
+        if (!SC) return [];
+        const key = state.lang;
+        if (_craftCatCache[key]) return _craftCatCache[key];
+        const isEn = key === "en", now = new Date(), list = [];
+        SC.CRAFT.forEach((c) => {
+          const role = c.role === "telescope" ? "kinh thien van kinh vien vong space telescope" : (c.role === "probe" ? "tau tham do probe" : "tram vu tru space station");
+          list.push({
+            id: c.id, type: "spacecraft", craftOnly: true, craftKind: c.kind, role: c.role, vi: c.vi, en: c.en, symbol: "🛰", color: c.color, size: 5,
+            ra: c.probe ? c.probe.ra : 0, dec: c.probe ? c.probe.dec : 0, dist: craftDistString(c, now, isEn),
+            desc: (isEn ? c.factsEn : c.factsVi)[0],
+            searchText: normalizeVi(`${c.id} ${c.vi} ${c.en} ${c.alias} ${c.agencyEn} ve tinh tau vu tru spacecraft satellite ${role}`),
+          });
+        });
+        SC.OBSERVATORIES.forEach((o) => {
+          const co = craftObsCoords(o);
+          if (!co) return;
+          list.push({
+            id: o.id, type: "observatory", craftOnly: true, vi: o.vi, en: o.en, symbol: "🔭", color: "#DFBC72", size: 5, ra: 0, dec: 0,
+            lat: co.lat, lon: co.lon, elev: co.elev, cc: co.cc, tzHint: co.tz, planned: !!o.planned, historic: !!o.historic,
+            dist: isEn ? "On Earth" : "Trên Trái Đất", desc: (isEn ? o.factsEn : o.factsVi)[0],
+            searchText: normalizeVi(`${o.id} ${o.vi} ${o.en} ${o.alias} dai thien van kinh thien van observatory telescope`),
+          });
+        });
+        _craftCatCache[key] = list;
+        return list;
+      }
+      function craftFmtPeriod(min) {
+        const en = state.lang === "en";
+        if (min >= 2880) return (min / 1440).toFixed(1) + (en ? " days" : " ngày");
+        if (min >= 180) return (min / 60).toFixed(1) + (en ? " h" : " giờ");
+        return min.toFixed(1) + (en ? " min" : " phút");
+      }
+      function craftRoleLabel(item) {
+        if (item.type === "observatory") return t("tcObservatory");
+        return t(item.role === "station" ? "tcStation" : (item.role === "probe" ? "tcProbe" : "tcTelescope"));
+      }
+      function craftKindLabel(item) {
+        if (item.type === "observatory") return t("ckGround");
+        return t({ leo: "ckLeo", heo: "ckHeo", l2: "ckL2", escape: "ckEscape", helio: "ckHelio" }[item.craftKind] || "ckLeo");
+      }
+      function craftShortName(id) {
+        const SC = spacecraftApi(), c = SC && SC.CRAFT_BY_ID[id];
+        return c ? (state.lang === "en" ? c.shortEn : c.shortVi) : id;
+      }
+      function craftObjById(id) { return getMasterCatalog().find((x) => x.id === id) || null; }
+
+      /* On-demand TLE loading: satellite.js (lazy) then CelesTrak through the manager. Silent on any failure. */
+      function ensureCraftLive(ids) {
+        const SC = spacecraftApi();
+        if (!SC) return Promise.resolve(false);
+        const want = (ids || []).filter((id) => SC.CRAFT_BY_ID[id] && SC.CRAFT_BY_ID[id].norad);
+        if (!want.length) return Promise.resolve(false);
+        const cs = state.craft;
+        cs.loading = true;
+        const store = { getItem: (k) => storageGet(k), setItem: (k, v) => storageSet(k, v) };
+        return SC.ensureSgp4().then((ok) => (ok ? SC.loadTles(want, { storage: store }) : null))
+          .then(() => { cs.loading = false; craftAfterLoad(); return true; })
+          .catch(() => { cs.loading = false; craftAfterLoad(); return false; });
+      }
+      function craftAfterLoad() {
+        try {
+          const cs = state.craft;
+          cs.passId = ""; cs.pass = null; cs.orbTrackId = "";
+          const sh = $("craft-sheet");
+          if (sh && !sh.classList.contains("hidden")) renderCraftSheet();
+        } catch (e) { /* card is optional */ }
+      }
+      function craftComputePass(id) {
+        const SC = spacecraftApi(), cs = state.craft;
+        if (!SC || !SC.CRAFT_BY_ID[id] || SC.CRAFT_BY_ID[id].kind !== "leo") return null;
+        const now = getSimDate().getTime();
+        if (cs.passId === id && Math.abs(now - cs.passAt) < 60000) return cs.pass;
+        let pass = null;
+        try { pass = SC.nextPass(id, { lat: state.profile.lat, lon: state.profile.lon, heightKm: 0 }, new Date(now)); } catch (e) { pass = null; }
+        cs.passId = id; cs.pass = pass; cs.passAt = now;
+        return pass;
+      }
+      function craftPassText(id) {
+        const SC = spacecraftApi();
+        if (!SC || !SC.tleFor(id)) return t("craftPassNoTle");
+        const p = craftComputePass(id);
+        if (!p) return t("craftPassNone");
+        const dirs = t("craftDirs"), idx = (d) => Math.max(0, ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].indexOf(d));
+        const hm = fmtObsHM(new Date(p.inProgress ? (p.set || p.max) : p.rise));
+        const s = t(p.inProgress ? "craftPassNow" : "craftPass").replace("{hm}", hm).replace("{alt}", String(Math.round(p.maxAlt)))
+          .replace("{d1}", dirs[idx(p.dirRise)] || "").replace("{d2}", dirs[idx(p.dirSet)] || "");
+        return s + (p.visible ? t("craftPassVis") : "");
+      }
+
+      function openCraftSheet(obj) {
+        if (!obj) return;
+        const cs = state.craft;
+        cs.obj = obj; cs.sel = obj.type === "spacecraft" ? obj.id : cs.sel;
+        ["detail-sheet", "search-drawer", "target-hud", "habitable-drawer", "sky-tools-popover", "time-machine-bar", "meteor-radar-drawer"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+        cs.passId = ""; cs.pass = null;
+        renderCraftSheet();
+        const sh = $("craft-sheet");
+        if (sh) { sh.classList.remove("hidden"); sh.scrollTop = 0; const sa = sh.firstElementChild; if (sa) sa.scrollTop = 0; }
+        syncZoomRockerPosition();
+        if (obj.type === "spacecraft") {
+          const SC = spacecraftApi(), c = SC && SC.CRAFT_BY_ID[obj.id];
+          if (c && c.norad) ensureCraftLive([obj.id]);
+        }
+      }
+      function closeCraftSheet() {
+        const sh = $("craft-sheet");
+        if (sh) sh.classList.add("hidden");
+        state.craft.obj = null;
+        try { syncZoomRockerPosition(); } catch (e) { /* ignore */ }
+      }
+      function renderCraftSheet() {
+        const cs = state.craft, obj = cs.obj, SC = spacecraftApi();
+        if (!obj || !SC) return;
+        const isEn = state.lang === "en";
+        const show = (id, on) => { const e = $(id); if (e) e.classList.toggle("hidden", !on); };
+        const isObs = obj.type === "observatory";
+        setTxt("craft-badge", craftRoleLabel(obj));
+        setTxt("craft-kind", craftKindLabel(obj));
+        setTxt("craft-title", objTitleWithId(obj));
+        setTxt("craft-sub", isEn ? (obj.vi || "") : (obj.en || ""));
+        const closeBtn = $("btn-close-craft"); if (closeBtn) closeBtn.setAttribute("aria-label", t("craftClose"));
+        const ul = $("craft-facts");
+        let facts = [], metaHtml = "", orbitTxt = "", acc = null, pass = "", credit = "";
+        if (isObs) {
+          const o = SC.OBS_BY_ID[obj.id];
+          facts = isEn ? o.factsEn : o.factsVi;
+          metaHtml = `${escapeHtml(formatLatLon(obj.lat, obj.lon))} • ${escapeHtml(t("craftElev"))} ${Math.round(obj.elev || 0)} m`;
+        } else {
+          const c = SC.CRAFT_BY_ID[obj.id];
+          facts = isEn ? c.factsEn : c.factsVi;
+          metaHtml = `${escapeHtml(t("craftLaunch"))}: <span class="text-ivory">${escapeHtml(c.launch)}</span> • ${escapeHtml(t("craftAgency"))}: <span class="text-ivory">${escapeHtml(isEn ? c.agencyEn : c.agencyVi)}</span><br>${escapeHtml(t("craftStatus"))}: <span class="text-ivory">${escapeHtml(isEn ? c.statusEn : c.statusVi)}</span>`;
+          const st = SC.craftState(c.id, getSimDate());
+          if (st) {
+            if (c.kind === "leo" || c.kind === "heo") {
+              orbitTxt = t("craftOrbitNear").replace("{h}", Math.round(st.altKm).toLocaleString("en-US")).replace("{p}", craftFmtPeriod(st.periodMin)).replace("{i}", st.incDeg.toFixed(1));
+              if (c.kind === "heo") orbitTxt += " " + t("craftCompressed");
+            } else if (c.kind === "l2") orbitTxt = t("craftOrbitL2").replace("{r}", st.rAU.toFixed(2));
+            else orbitTxt = t("craftOrbitHelio").replace("{r}", st.rAU.toFixed(st.rAU >= 100 ? 1 : 3)).replace("{lt}", SC.lightTimeText(st.rAU, state.lang));
+            acc = SC.badgeInfo(st, state.lang);
+            if (cs.loading && (c.kind === "leo" || c.kind === "heo")) acc = { key: acc.key, text: acc.text + " • " + t("craftLoading") };
+            if (st.accuracy === "live" || st.accuracy === "cached") credit = t("craftCredit");
+          }
+          if (c.kind === "leo" && !cs.loading) pass = craftPassText(c.id);
+        }
+        const mp = $("craft-meta"); if (mp) mp.innerHTML = metaHtml;
+        setTxt("craft-orbit", orbitTxt);
+        show("craft-orbit", !!orbitTxt);
+        const ab = $("craft-acc");
+        if (ab) {
+          ab.textContent = acc ? acc.text : "";
+          const tone = !acc ? "" : (acc.key === "live" ? "border-jade/55 text-jade bg-jade/10" : (acc.key === "fallback" ? "border-vermilion/55 text-vermilion bg-vermilion/10" : (acc.key === "cached" ? "border-gold/55 text-gold bg-gold/10" : "border-[rgba(110,185,255,0.45)] text-[#8ED0FF] bg-[rgba(110,185,255,0.08)]")));
+          ab.className = `inline-block px-2 py-0.5 rounded-full border text-[10px] font-mono ${tone}`;
+          ab.classList.toggle("hidden", !acc);
+        }
+        setTxt("craft-pass", pass);
+        show("craft-pass", !!pass);
+        if (ul) ul.innerHTML = facts.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
+        setTxt("craft-credit", credit);
+        show("craft-credit", !!credit);
+        const sp = !isObs ? SC.CRAFT_BY_ID[obj.id] : null;
+        show("craft-btn-pos", !isObs);
+        show("craft-btn-sky", !!sp && sp.kind === "leo");
+        show("craft-btn-fly", !isObs);
+        show("craft-btn-setloc", isObs);
+        show("craft-btn-earth", isObs);
+        setTxt("craft-btn-pos", t("craftBtnPos"));
+        setTxt("craft-btn-sky", t("craftBtnSky"));
+        setTxt("craft-btn-fly", t("craftBtnFly"));
+        setTxt("craft-btn-setloc", t("obsBtnSet"));
+        setTxt("craft-btn-earth", t("obsBtnEarth"));
+      }
+
+      function craftHideSheetsForView() {
+        ["craft-sheet", "detail-sheet", "search-drawer", "target-hud", "sky-tools-popover"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+        state.craft.obj = null;
+      }
+      function orbitCenterOnLatLon(lat, lon, animate) {
+        const RT = window.SkyOrbitRealtime, E = window.SkyWebGLEngine;
+        if (!RT || !E || !E.orbitViewForEqj || state.orbit.targetId !== "Earth") return;
+        const v = RT.bodyToEqj(RT.bodyBasis("Earth", getSimDate()), lat, lon);
+        setOrbitCamera(E.orbitViewForEqj(0, 0, [v.x, v.y, v.z]), animate);
+      }
+      function craftSetLayer(on) {
+        state.showCraft = !!on;
+        syncCraftToggles();
+        if (on) {
+          const ids = state.skyMode === "orbit3d" || state.skyMode === "system3d" ? ["ISS", "CSS", "HST", "Fermi", "Chandra", "XMM", "TESS"] : CRAFT_SKY_IDS;
+          ensureCraftLive(ids);
+        }
+      }
+      function craftShowPosition(obj) {
+        const SC = spacecraftApi(), c = SC && obj ? SC.CRAFT_BY_ID[obj.id] : null;
+        if (!c) return;
+        state.craft.sel = obj.id;
+        craftHideSheetsForView();
+        state.showCraft = true;
+        if (c.kind === "leo" || c.kind === "heo") {
+          openPlanetOrbitMode("Earth", c.kind === "leo" ? 2.6 : 14);
+          ensureCraftLive([c.id]);
+          const st = SC.craftState(c.id, getSimDate()), E = window.SkyWebGLEngine;
+          if (st && E && E.orbitViewForEqj) { const l = len3d(st.eqj); setOrbitCamera(E.orbitViewForEqj(0, 0, [st.eqj[0] / l, st.eqj[1] / l, st.eqj[2] / l]), true); }
+        } else if (c.kind === "l2") {
+          openSystemView({ select: "Earth", focus: true, level: "solar" });
+          const s = state.sys; s.dist = s.targetDist = Math.max(sysMinDist(), 3.2);
+        } else {
+          openSystemView({ level: "solar" });
+          const s = state.sys;
+          s.focusId = "Sun"; s.camLat = 38;
+          s.dist = s.targetDist = Math.min(sysMaxDist(), sysHomeDist() * (c.kind === "escape" ? 1.9 : 0.5));
+          if (c.kind === "helio") s.dist = s.targetDist = Math.max(sysMinDist(), 8);
+          if (c.kind === "escape") {
+            // turn the camera so the probe sits to one side of the Sun instead of behind it (measured: camLon = ecliptic lon + 180)
+            try { const st = SC.craftState(c.id, getSimDate()), e = SC.eqj2ecl(st.eqj); s.velLon = s.velLat = 0; s.camLon = mod360(Math.atan2(e[1], e[0]) * 180 / Math.PI + 180); } catch (err) { /* keep default view */ }
+          }
+        }
+        syncCraftToggles();
+      }
+      function len3d(v) { return Math.hypot(v[0], v[1], v[2]) || 1; }
+      function craftFindInSky(obj) {
+        const SC = spacecraftApi();
+        if (!SC || !obj) return;
+        state.showCraft = true;
+        craftHideSheetsForView();
+        syncCraftToggles();
+        ensureCraftLive([obj.id]).then(() => {
+          let tp = null;
+          try { tp = SC.topocentric(obj.id, getSimDate(), state.profile.lat, state.profile.lon, 0); } catch (e) { tp = null; }
+          if (!tp) { showToast(t("craftSkyNone")); return; }
+          if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+          if (tp.el < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
+          if (!state.compassOn) state.slewingTo = { az: tp.az, alt: tp.el, fov: 52, globeZoom: 1.32 };
+          showToast(t(tp.el < 0 ? "craftSkyBelow" : "craftSkyFound").replace("{name}", craftShortName(obj.id)));
+        });
+      }
+      function craftFly(obj) {
+        if (!obj) return;
+        craftHideSheetsForView();
+        armCockpitDestination(obj.id);
+      }
+      function obsSetLocation(obj) {
+        if (!obj || !Number.isFinite(obj.lat)) return;
+        const name = objDisplayName(obj);
+        applyObservingLocation({ lat: obj.lat, lon: obj.lon, name, displayName: name, cc: obj.cc || "", source: "observatory", tz: resolveTz(obj.lat, obj.lon, obj.cc || "", obj.tzHint) }, {});
+        showToast(t("obsSetToast").replace("{name}", name));
+      }
+      function obsShowOnEarth(obj) {
+        if (!obj || !Number.isFinite(obj.lat)) return;
+        craftHideSheetsForView();
+        openPlanetOrbitMode("Earth", 2.2, { pin: { lat: obj.lat, lon: obj.lon, label: objDisplayName(obj) } });
+        orbitCenterOnLatLon(obj.lat, obj.lon, true);
+      }
+
+      /* per-frame craft data for the engine (orbit3d: Earth radii, compressed for HEO) */
+      function craftOrbitFrame(simDate) {
+        const SC = spacecraftApi(), cs = state.craft, out = { list: null, track: null };
+        if (!SC || !state.showCraft || state.immersive || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth") return out;
+        const list = [];
+        SC.CRAFT.forEach((c) => {
+          if (c.kind !== "leo" && c.kind !== "heo") return;
+          const st = SC.craftState(c.id, simDate);
+          if (st) list.push({ id: c.id, p: SC.orbitViewPos(st), c: c.color, sel: c.id === cs.sel, heo: c.kind === "heo" });
+        });
+        out.list = list;
+        const sel = cs.sel && SC.CRAFT_BY_ID[cs.sel];
+        if (sel && (sel.kind === "leo" || sel.kind === "heo")) {
+          const key = cs.sel + ":" + Math.floor(simDate.getTime() / 4000);
+          if (cs.orbTrackId !== key) { cs.orbTrackId = key; try { cs.orbTrack = SC.trackPoints(cs.sel, simDate, 180); } catch (e) { cs.orbTrack = null; } }
+          out.track = cs.orbTrack;
+        }
+        state.craftOrbList = list;
+        return out;
+      }
+      /* orrery / earth-level craft: world positions of the current universe level */
+      function craftSysFrame(simDate, f) {
+        const SC = spacecraftApi(), SS = sysSS(), CM = sysCM(), s = state.sys;
+        state.craftSys = null;
+        if (!SC || !SS || !state.showCraft || state.immersive) return null;
+        const lv = s.level, items = [], o3 = [0, 0, 0];
+        if (lv === "solar") {
+          const scale = f.scale, Rmax = 2.4 * SS.mapRadius(scale, SS.SCALES[scale].frameAU);
+          SC.CRAFT.forEach((c) => {
+            if (c.kind === "leo" || c.kind === "heo") return;
+            const st = SC.craftState(c.id, simDate);
+            if (!st) return;
+            const e = SC.eqj2ecl(st.eqj);
+            SS.mapEclToWorld(scale, e[0], e[1], e[2], o3, 0);
+            if (Math.hypot(o3[0], o3[1], o3[2]) > Rmax) return;
+            items.push({ id: c.id, p: [o3[0], o3[1], o3[2]], c: c.color, sel: c.id === s.craftSel || c.id === state.craft.sel, kind: c.kind });
+          });
+        } else if (lv === "earth" && CM) {
+          const L = CM.levelById.earth, Rf = SS.mapRadius("log", SS.SCALES.log.frameAU), kmRf = Rf / (L.radiusLy * 9.4607304725808e12);
+          SC.CRAFT.forEach((c) => {
+            if (c.kind === "escape" || c.kind === "helio") return;
+            const st = SC.craftState(c.id, simDate);
+            if (!st) return;
+            let km;
+            if (st.frame === "geo") km = st.eqj;
+            else km = [(st.eqj[0] - st.earthAU[0]) * SC.CONST.AU_KM, (st.eqj[1] - st.earthAU[1]) * SC.CONST.AU_KM, (st.eqj[2] - st.earthAU[2]) * SC.CONST.AU_KM];
+            SS.eqjToWorld(km[0] * kmRf, km[1] * kmRf, km[2] * kmRf, o3, 0);
+            items.push({ id: c.id, p: [o3[0], o3[1], o3[2]], c: c.color, sel: c.id === state.craft.sel, kind: c.kind });
+          });
+        }
+        if (!items.length) return null;
+        state.craftSys = { level: lv, items };
+        return items;
+      }
+
+      function craftHitAt(scope, clientX, clientY) {
+        const E = window.SkyWebGLEngine;
+        if (!E || !E.getCraftScreen || !canvas || !state.showCraft || state.immersive) return null;
+        const sc = E.getCraftScreen(scope);
+        if (!sc || !sc.n) return null;
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
+        let best = null, bd = 24;
+        for (let i = 0; i < sc.n; i++) {
+          const o = sc.items[i];
+          if (!o.vis) continue;
+          const d = Math.hypot(o.x - x, o.y - y);
+          if (d < bd) { bd = d; best = o.id; }
+        }
+        return best ? craftObjById(best) : null;
+      }
+      function drawCraftLabel(txt, x, y, color) {
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.88)"; ctx.fillStyle = color || "#FFE9A8";
+        let rx = x;
+        const w = ctx.measureText(txt).width;
+        if (rx + w > cw - 3) rx = Math.max(3, x - w - 14);
+        ctx.strokeText(txt, rx, y); ctx.fillText(txt, rx, y);
+      }
+      function drawCraftOrbitOverlay() {
+        const E = window.SkyWebGLEngine, list = state.craftOrbList;
+        if (!E || !state.showCraft || state.immersive || !list || state.orbit.targetId !== "Earth") return;
+        const sc = E.getCraftScreen("orbit");
+        if (!sc || !sc.n) return;
+        ctx.save();
+        ctx.textBaseline = "alphabetic";
+        for (let i = 0; i < sc.n && i < list.length; i++) {
+          const o = sc.items[i];
+          if (!o.vis || o.x < -20 || o.x > cw + 20 || o.y < -20 || o.y > ch + 20) continue;
+          if (o.sel) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
+          drawCraftLabel(craftShortName(o.id) + (list[i].heo ? "*" : ""), o.x + 9, o.y + 3, o.sel ? "#FFE9A8" : "#F4F0E8");
+        }
+        ctx.restore();
+      }
+      function drawCraftSysOverlay() {
+        const E = window.SkyWebGLEngine, cs = state.craftSys;
+        if (!E || !state.showCraft || state.immersive || !cs || cs.level !== state.sys.level) return;
+        const sc = E.getCraftScreen("system");
+        if (!sc || !sc.n) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, state.sys.fade === undefined ? 1 : state.sys.fade));
+        ctx.textBaseline = "alphabetic";
+        const l2 = [];
+        let cx = 0, cy = 0;
+        for (let i = 0; i < sc.n && i < cs.items.length; i++) {
+          const o = sc.items[i], it = cs.items[i];
+          if (!o.vis || o.x < -30 || o.x > cw + 30 || o.y < -30 || o.y > ch + 30) continue;
+          if (it.sel) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
+          if (it.kind === "l2" && cs.level === "solar") { l2.push(it.id); cx += o.x; cy += o.y; continue; }
+          if (state.sys.prefs.labels) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8");
+        }
+        if (l2.length && state.sys.prefs.labels) {
+          cx /= l2.length; cy /= l2.length;
+          drawCraftLabel(t("craftL2Group").replace("{names}", l2.map(craftShortName).join(" • ")), cx + 10, cy + 20, "#FFD98E");
+        }
+        ctx.restore();
+      }
+      var _craftSunAlt = { k: -1, v: 0 };
+      function craftSunAlt(simDate) {
+        const SC = spacecraftApi(), k = Math.floor(simDate.getTime() / 5000);
+        if (_craftSunAlt.k !== k) { _craftSunAlt.k = k; try { _craftSunAlt.v = SC.sunAltDeg(simDate, state.profile.lat, state.profile.lon); } catch (e) { _craftSunAlt.v = 0; } }
+        return _craftSunAlt.v;
+      }
+      /* sky layer (globe3d / dome2d): craft with a live / cached TLE only, above the horizon (or X-ray on). Priority-58 labels. */
+      function drawCraftSky(projectFn, labelQueue, simDate, globe) {
+        const SC = spacecraftApi();
+        if (!SC || !state.showCraft || state.immersive || state.cosmicEpochYears || state.yearOffset) return;
+        const lat = state.profile.lat, lon = state.profile.lon;
+        for (let i = 0; i < CRAFT_SKY_IDS.length; i++) {
+          const id = CRAFT_SKY_IDS[i];
+          let tp = null;
+          try { tp = SC.topocentric(id, simDate, lat, lon, 0); } catch (e) { tp = null; }
+          if (!tp || Math.abs(tp.ageDays) > 30) continue;
+          const below = tp.el < 0;
+          if (below && !state.xrayMode) continue;
+          const p = projectFn(tp.az, tp.el);
+          if (!p || (globe ? !p.isFront : !p.visible)) continue;
+          let lit = false;
+          try { lit = craftSunAlt(simDate) < -6 && SC.sunlit(tp.eci, simDate); } catch (e) { lit = false; }
+          const r = lit ? 4.4 : 3.2;
+          ctx.save();
+          ctx.globalAlpha = below ? 0.45 : (lit ? 1 : 0.7);
+          ctx.fillStyle = lit ? "#FFE9A8" : "#9fb3c8";
+          ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x + r, p.y); ctx.lineTo(p.x, p.y + r); ctx.lineTo(p.x - r, p.y); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+          labelQueue.push({
+            priority: 58, text: `🛰 ${craftShortName(id)}`, x: p.x, y: p.y - r - 7, altY: p.y + r + 14,
+            font: '600 9.5px "JetBrains Mono", monospace', color: lit ? "#FFE9A8" : "#B7C6D8", alpha: below ? 0.55 : 1,
+          });
+          const o = craftObjById(id);
+          if (o) state.projectedHits.push({ obj: o, x: p.x, y: p.y, r: 22 });
+        }
+      }
+      function syncCraftToggles() {
+        const on = !!state.showCraft;
+        try {
+          const b = $("btn-toggle-craft");
+          if (b) {
+            b.textContent = t(on ? "craftTglOn" : "craftTglOff");
+            b.className = `px-2 py-1 rounded-lg border text-[10px] font-mono truncate ${on ? "bg-jade/15 border-jade/50 text-jade" : "bg-obsidian/80 border-[rgba(244,240,232,0.18)] text-ivory"}`;
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          }
+          [["sys-tgl-craft", "sys-tgl-craft-lbl", state.sys.level !== "solar" && state.sys.level !== "earth"], ["orb-btn-craft", "orb-craft-lbl", state.orbit.targetId !== "Earth"]].forEach(([id, lbl, hid]) => {
+            const e = $(id); if (!e) return;
+            setTxt(lbl, t("craftTgl"));
+            e.setAttribute("aria-pressed", on ? "true" : "false");
+            e.className = "px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono transition flex items-center justify-center gap-1 " + (on ? "text-jade border-jade/55" : "text-muted hover:text-ivory") + (hid ? " hidden" : "");
+          });
+        } catch (e) { /* toggles are optional */ }
+      }
+
       function lockOntoObject(obj) {
         if (!obj) return;
+        if (obj.craftOnly) { openCraftSheet(obj); return; }
         if (obj.ourGalaxy) { lookTowardGalacticCentre(obj); return; }
         state.lockedTarget = obj;
         if (state.skyMode === "system3d" && SYS_IDS.has(obj.id)) {
@@ -6928,6 +7464,7 @@
 
       function openDetailSheet(obj) {
         if (!obj) return;
+        if (obj.craftOnly) { openCraftSheet(obj); return; }
         const isEn = state.lang === "en";
         const hor = getObjHorizontal(obj, getSimDate());
         const tm = typeMeta(obj.type);
@@ -9133,6 +9670,7 @@
         const orb = state.orbit;
         const obj = getOrbitTargetObj();
         const isEn = state.lang === "en";
+        try { syncCraftToggles(); } catch (e) { /* optional */ }
         const sym = obj && obj.symbol ? `${obj.symbol} ` : "";
         setTxt("orb-target-name", `${sym}${objDisplayName(obj)}`);
 
@@ -9604,6 +10142,8 @@
         const nextId = targetId || orb.targetId || "Saturn";
         const changed = nextId !== orb.targetId;
         const entering = changed || state.skyMode !== "orbit3d";
+        if (op.pin && Number.isFinite(op.pin.lat) && Number.isFinite(op.pin.lon)) orb.pinOverride = { lat: op.pin.lat, lon: op.pin.lon, label: op.pin.label || "" };
+        else if (changed || entering) orb.pinOverride = null;
         orb.targetId = nextId;
         orb.targetDist = orbClampDist(initialDist || orbHomeDist());
         if (changed) {
@@ -9969,6 +10509,7 @@
         f.focusId = s.focusId; f.selectedId = s.selectedId;
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
+        try { f.craft = craftSysFrame(simDate, f); } catch (e) { f.craft = null; state.craftSys = null; }
         s.fade = s.fadeStart ? Math.min(1, Math.max(0, (performance.now() - s.fadeStart) / 400)) : 1;
         f.fade = s.fade;
 
@@ -10262,6 +10803,7 @@
         if (!$("sys-card").classList.contains("hidden")) sysUpdateCard();
       }
       function sysTapAt(x, y) {
+        try { const co = craftHitAt("system", x, y); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
         if (state.sys.level !== "solar") {
           const u = uniHitAt(x, y);
           if (u) showUniCard(u); else hideSysCard();
@@ -10481,6 +11023,7 @@
           hide("sys-note", lv !== "solar");
           hide("sys-tgl-trails", lv !== "solar");
           hide("sys-tgl-pluto", lv !== "solar");
+          syncCraftToggles();
           hide("sys-btn-surface", !timeOn);
           const cr = $("uni-crumb");
           if (cr) {
@@ -10693,6 +11236,25 @@
           mapProject: (a, b) => SkyLocMap.project(a, b),
           mapNight: (a, b) => SkyLocMap.nightLevel(a, b),
           getSpots: () => STARGAZING_SPOTS.map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, bortle: x.bortle })),
+          craft: {
+            state: () => { const cs = state.craft; const sh = $("craft-sheet"); return { showCraft: state.showCraft, sel: cs.sel, loading: cs.loading, open: !!(sh && !sh.classList.contains("hidden")), objId: cs.obj ? cs.obj.id : "", pinOverride: state.orbit.pinOverride, skyMode: state.skyMode, level: state.sys.level }; },
+            sheet: () => { const g = (id) => { const e = $(id); return e ? e.textContent : ""; }; const vis = (id) => { const e = $(id); return !!e && !e.classList.contains("hidden"); }; return { badge: g("craft-badge"), kind: g("craft-kind"), title: g("craft-title"), sub: g("craft-sub"), meta: g("craft-meta"), orbit: g("craft-orbit"), acc: g("craft-acc"), accVisible: vis("craft-acc"), pass: g("craft-pass"), passVisible: vis("craft-pass"), facts: [...document.querySelectorAll("#craft-facts li")].map((x) => x.textContent), credit: g("craft-credit"), btns: ["pos", "sky", "fly", "setloc", "earth"].filter((k) => vis("craft-btn-" + k)) }; },
+            open: (id) => { const o = craftObjById(id); if (o) openCraftSheet(o); return !!o; },
+            click: (k) => { const e = $("craft-btn-" + k); if (e) e.click(); return !!e; },
+            setLayer: (b) => craftSetLayer(!!b),
+            orbitScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getCraftScreen("orbit"))),
+            sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getCraftScreen("system"))),
+            sysItems: () => (state.craftSys ? JSON.parse(JSON.stringify(state.craftSys)) : null),
+            engine: () => window.SkyWebGLEngine.debugCraft(),
+            stateOf: (id, ms) => { const SC = spacecraftApi(); const st = SC.craftState(id, new Date(ms || getSimDate().getTime())); return st ? Object.assign({}, st, { teme: undefined }) : null; },
+            pass: (id) => craftComputePass(id),
+            passText: (id) => craftPassText(id),
+            skyHits: () => state.projectedHits.filter((h) => h.obj && h.obj.craftOnly).map((h) => ({ id: h.obj.id, x: h.x, y: h.y })),
+            catalog: () => getMasterCatalog().filter((x) => x.craftOnly).map((x) => ({ id: x.id, type: x.type })),
+            search: (q) => { state.searchQuery = q; state.searchCat = "all"; state.searchSimilarTargetId = ""; const inp = $("search-input"); if (inp) inp.value = q; renderSearchResults(); return [...document.querySelectorAll("#search-results-list [data-pick-id]")].map((e) => e.dataset.pickId); },
+            hit: (scope, x, y) => { const o = craftHitAt(scope, x, y); return o ? o.id : null; },
+            tleKeys: () => ({ cache: storageGet("skyward_tle_v1"), block: storageGet("skyward_tle_block_v1") }),
+          },
         };
       }
 
@@ -11481,6 +12043,7 @@
         });
 
         // Real-time Meteor Shower Radiant & Shooting Stars inside 3D sphere
+        try { drawCraftSky(project3DSphere, labelQueue, simDate, true); } catch (e) { /* craft layer is optional */ }
         drawMeteorsLayer(ts, dt, simDate, lst, project3DSphere, labelQueue, (mx, my) => Math.hypot(mx - cx0, my - cy0) <= R_vis);
 
         // Crystal Glass Specular Sheen & Rim Fresnel inside clip
@@ -11941,6 +12504,7 @@
         });
 
         // Real-time Meteor Shower Radiant & Shooting Stars
+        try { drawCraftSky(projectAltAz, labelQueue, simDate, false); } catch (e) { /* craft layer is optional */ }
         drawMeteorsLayer(ts, dt, simDate, lst, projectAltAz, labelQueue, null);
 
         // Ground silhouette & Horizon Line
@@ -12127,6 +12691,8 @@
             const ckAp = ckObj ? getAstroProfile(ckObj) : null;
             ckColor = (ckAp && ckAp.typeColor) || (ckObj && ckObj.color) || "#DFBC72";
           }
+          let _cf = { list: null, track: null };
+          try { _cf = craftOrbitFrame(simDate); } catch (e) { _cf = { list: null, track: null }; }
           let orbObj = null;
           let orbColor = "#DFBC72";
           if (state.skyMode === "orbit3d") {
@@ -12176,13 +12742,15 @@
             orbitSpinRad: state.orbit.spinPhase || 0,
             orbitRt: state.skyMode === "orbit3d" && orbitRtEffective() ? state.orbit.rtFrame : null,
             orbitSkyRaDec: state.skyMode === "orbit3d" && orbitRtEffective() && state.orbit.rtAnchor ? [state.orbit.rtAnchor.ra, state.orbit.rtAnchor.dec] : null,
-            orbitPin: state.skyMode === "orbit3d" && state.orbit.targetId === "Earth" && orbitRtEffective() ? { lat: state.profile.lat, lon: state.profile.lon } : null,
+            orbitPin: state.skyMode === "orbit3d" && state.orbit.targetId === "Earth" && orbitRtEffective() ? (state.orbit.pinOverride ? { lat: state.orbit.pinOverride.lat, lon: state.orbit.pinOverride.lon } : { lat: state.profile.lat, lon: state.profile.lon }) : null,
+            orbitCraft: _cf.list, orbitCraftTrack: _cf.track,
             orbitFullLight: !!state.orbit.fullLight,
             orbitFxId: state.skyMode === "orbit3d" ? state.orbit.fxId : "",
             orbitFxT: state.skyMode === "orbit3d" ? Math.max(0, (ts - (state.orbit.fxStartTs || ts)) / 1000) : 0,
             sysFrame: state.skyMode === "system3d" ? state.sys.frame : null,
           });
-          if (state.skyMode === "system3d") { try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } }
+          if (state.skyMode === "system3d") { try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } try { drawCraftSysOverlay(); } catch (e) { /* overlay is optional */ } }
+          else if (state.skyMode === "orbit3d") { try { drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
         }
         immRestoreFlags();
 
@@ -12365,6 +12933,7 @@
           setTxt(id, txt);
           setCls(id, `px-2 py-1.5 rounded-lg text-[10px] font-mono border text-center truncate transition ${onFlag ? activeCls : idleCls}`);
         };
+        syncCraftToggles();
         setGridOpt("btn-toggle-satellites", state.showSatellites ? t("satsOn") : t("satsOff"), "bg-jade/20 border-jade/55 text-jade", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showSatellites);
         setGridOpt("btn-toggle-ecliptic", state.showEcliptic ? t("eclipticOn") : t("eclipticOff"), "bg-gold/20 border-gold/55 text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showEcliptic);
         setGridOpt("btn-toggle-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"), "bg-jade/20 border-jade text-jade", "bg-surface border-[rgba(244,240,232,0.14)] text-ivory hover:border-gold", state.xrayMode);
@@ -12471,7 +13040,9 @@
         }
         if (mode !== "orbit3d") {
           state.orbit.pickerOpen = false;
+          state.orbit.pinOverride = null;
         }
+        if (mode !== "orbit3d" && mode !== "system3d" && mode !== "globe3d" && mode !== "dome2d") { const cr = $("craft-sheet"); if (cr) cr.classList.add("hidden"); }
         if (mode !== "system3d") {
           try {
             hideSysCard(); state.sys.isDragging = false;
@@ -12927,6 +13498,7 @@
         setTxt("orb-preset-low", t("orbPresetLow"));
         setTxt("orb-preset-surface", t("orbPresetSurface"));
         setTxt("orb-to-cockpit-lbl", t("orbToCockpit"));
+        try { syncCraftToggles(); const cr = $("craft-sheet"); if (cr && !cr.classList.contains("hidden")) renderCraftSheet(); } catch (e) { /* optional */ }
         setTxt("orb-target-btn-lbl", isEn ? "Worlds" : "Đổi hành tinh");
         setTxt("orb-info-btn-lbl", isEn ? "Info" : "Hồ sơ");
         setTxt("orb-weather-sim-hint", t("orbWeatherTapHint"));
@@ -13783,6 +14355,15 @@
         on("btn-chip-orion", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "M42")));
         on("btn-chip-saturn", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Saturn" && x.type === "planet")));
         on("btn-toggle-satellites", "click", () => { state.showSatellites = !state.showSatellites; syncSkyToggleButtons(); });
+        on("btn-toggle-craft", "click", () => craftSetLayer(!state.showCraft));
+        on("sys-tgl-craft", "click", () => craftSetLayer(!state.showCraft));
+        on("orb-btn-craft", "click", () => craftSetLayer(!state.showCraft));
+        on("btn-close-craft", "click", () => closeCraftSheet());
+        on("craft-btn-pos", "click", () => craftShowPosition(state.craft.obj));
+        on("craft-btn-sky", "click", () => craftFindInSky(state.craft.obj));
+        on("craft-btn-fly", "click", () => craftFly(state.craft.obj));
+        on("craft-btn-setloc", "click", () => obsSetLocation(state.craft.obj));
+        on("craft-btn-earth", "click", () => obsShowOnEarth(state.craft.obj));
         on("btn-toggle-ecliptic", "click", () => { state.showEcliptic = !state.showEcliptic; syncSkyToggleButtons(); });
         on("btn-toggle-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("btn-toggle-const", "click", () => { state.showConstellations = !state.showConstellations; syncSkyToggleButtons(); });
@@ -14601,7 +15182,7 @@
           canvas.addEventListener("click", (e) => {
             if (moved || state.immersive) return;
             if (state.skyMode === "system3d") { sysTapAt(e.clientX, e.clientY); return; }
-            if (state.skyMode === "orbit3d") return;
+            if (state.skyMode === "orbit3d") { try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) openCraftSheet(co); } catch (err) { /* optional */ } return; }
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;

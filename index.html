@@ -10235,6 +10235,7 @@
         const SIN_M2 = Math.sin(-2 * DEG);
         const _cc = { cx: 0, cy: 0, cz: 0, sa: 0 };
         const conOut = { x: 0, y: 0, front: false, sa: 0 };
+        const _artV = new Float64Array(3);
         const conVertex = (con, si, j) => {
           if (conFast) {
             conCam(con.vec[si], j * 3, _F, _cc);
@@ -10540,6 +10541,14 @@
           const isPreOriMissing = Math.abs(state.cosmicEpochYears || 0) >= 50e6;
           const projGlobeArt = (state.showConstellationArt && window.SkyConstellationArt)
             ? (ra, dec) => {
+                if (conFast) {
+                  const r = ra * DEG, d = dec * DEG, cd = Math.cos(d);
+                  _artV[0] = cd * Math.cos(r); _artV[1] = cd * Math.sin(r); _artV[2] = Math.sin(d);
+                  conCam(_artV, 0, _F, _cc);
+                  if (_cc.cz < 0) return null;
+                  const persp = _camD / (_camD - _cc.cz);
+                  return { x: cw * 0.5 + _cc.cx * _sphS * persp, y: ch * 0.5 - _cc.cy * _sphS * persp, visible: true, below: !state.xrayMode && _cc.sa < 0 };
+                }
                 const eq = epPos(ra, dec, 0, 0);
                 const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
                 const p = project3DSphere(hor.az, hor.alt);
@@ -11002,6 +11011,14 @@
           const isPreOriMissing = Math.abs(state.cosmicEpochYears || 0) >= 50e6;
           const projDomeArt = (state.showConstellationArt && window.SkyConstellationArt)
             ? (ra, dec) => {
+                if (domeFast) {
+                  const r = ra * DEG, d = dec * DEG, cd = Math.cos(d);
+                  domeArtV[0] = cd * Math.cos(r); domeArtV[1] = cd * Math.sin(r); domeArtV[2] = Math.sin(d);
+                  conCam(domeArtV, 0, domeF, domeCc);
+                  if (!state.xrayMode && domeCc.sa < SIN_M12) return null;
+                  if (domeCc.cz <= 0.08) return null; // anchors may lie off-screen: the affine still holds
+                  return { x: cw * 0.5 + domeScale * domeCc.cx / domeCc.cz, y: ch * 0.5 - domeScale * domeCc.cy / domeCc.cz, visible: true, below: domeCc.sa < 0 };
+                }
                 const eq = epPos(ra, dec, 0, 0);
                 const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
                 if (!state.xrayMode && hor.alt < -12) return null;
@@ -11018,6 +11035,7 @@
           const domeF = conCamFrame(lst), domeCc = { cx: 0, cy: 0, cz: 0, sa: 0 };
           const domeFast = !yrOff && Math.abs(domeF.cosLat) > 1e-3;
           const SIN_M4 = Math.sin(-4 * DEG);
+          const SIN_M12 = Math.sin(-12 * DEG), domeArtV = new Float64Array(3);
           MASTER_CONSTELLATIONS.forEach((con) => {
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";

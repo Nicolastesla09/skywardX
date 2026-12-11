@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Build constellation art (Stellarium, Johan Meuris, Free Art License 1.3),
 anchor index and the real-star binary (d3-celestial, BSD-3).
-Usage: python3 -I tools/build_sky_assets.py <download_dir (fresh, empty)>
+Usage: python3 -I tools/build_sky_assets.py [--all] <download_dir (fresh, empty)>
+  default: art for the 24 original constellations; --all: every modern-culture
+  constellation that has an illustration in Stellarium (85 of 88).
 Needs network access to raw.githubusercontent.com and Pillow.
 """
 import json, os, struct, sys, urllib.request
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DL = sys.argv[1]
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+ALL = "--all" in sys.argv[1:]
+DL = ARGS[0]
 os.makedirs(DL, exist_ok=True)
 STELL = "https://raw.githubusercontent.com/Stellarium/stellarium/master/skycultures/modern/"
 STARS8 = "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/stars.8.json"
@@ -32,7 +36,7 @@ index = {}
 total = 0
 for c in idx["constellations"]:
     cid = c["id"].split()[-1]
-    if cid not in IDS or "image" not in c:
+    if "image" not in c or (not ALL and cid not in IDS):
         continue
     im = c["image"]
     src = get(STELL + im["file"], os.path.join(DL, im["file"]))
@@ -47,7 +51,7 @@ for c in idx["constellations"]:
         dec = ft["geometry"]["coordinates"][1]
         anchors.append([a["pos"][0], a["pos"][1], round(ra, 5), round(dec, 5)])
     index[cid] = {"f": cid + ".webp", "w": im["size"][0], "h": im["size"][1], "a": anchors}
-missing = [i for i in IDS if i not in index]
+missing = [i for i in IDS if i not in index]  # (with --all the index holds more than IDS)
 print("art:", len(index), "missing:", missing, "bytes:", total)
 
 hdr = ("/* Constellation art anchor index.\n"

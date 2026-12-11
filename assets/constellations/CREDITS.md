@@ -8,6 +8,7 @@ released under the **Free Art License 1.3** (https://artlibre.org/licence/lal/en
 Source: https://github.com/Stellarium/stellarium/tree/master/skycultures/modern/illustrations
 (see also http://www.johanmeuris.eu/ and Stellarium `CREDITS.md`).
 Downloaded from raw.githubusercontent.com on 2026-12-10 (commit SHA not recorded).
+Extended from 24 to 85 illustrated constellations on 2026-12-11 (`tools/build_sky_assets.py --all`; Pup, Ser and Vel have no Stellarium illustration).
 
 **Modified**: the original grayscale PNGs were re-encoded as grayscale WebP (quality 75);
 colour tint and transparency are generated at runtime in the browser.

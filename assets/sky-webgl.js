@@ -4059,8 +4059,13 @@
 
       // Receding Origin Earth behind ship (+Z)
       const prog = Math.max(0, Math.min(1, p.ckProgress || 0));
+      if (p.ckParked) {
+        ck.origGroup.position.set(0, -2.7, -4.6);
+        ck.origGroup.scale.setScalar(2.4);
+      } else {
       ck.origGroup.position.set(0, 0, 3.6 + prog * 18.0);
       ck.origGroup.scale.setScalar(Math.max(0.28, 1.0 - prog * 0.65));
+      }
       ck.origGroup.rotation.y = timeSec * 0.16;
       ck.origClouds.rotation.y = timeSec * 0.06;
 
@@ -4070,7 +4075,14 @@
       const heroR = (tgtPx * 0.65 * distAhead) / Math.max(120, focalPx);
       ck.heroGroup.position.set(0, 0, -distAhead);
       ck.heroGroup.scale.setScalar(heroR);
-      updateHeroTarget(THREE, tObj, p.ckTargetColor, timeSec);
+      if (p.ckParked) {
+        clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
+        ck.bhActive = false;
+        ck.heroGroup.visible = false;
+      } else {
+        ck.heroGroup.visible = true;
+        updateHeroTarget(THREE, tObj, p.ckTargetColor, timeSec);
+      }
       if (ck.bhActive) { adaptPixelRatio(); engine.orbPerfActive = true; }
 
       engine.renderer.render(ck.scene, ck.cam);

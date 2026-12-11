@@ -760,6 +760,7 @@
             </div>
 
             <!-- Mode 3: Minimal 2-Row Space Cockpit Telemetry Controls -->
+            <button id="ck-next-leg" type="button" class="hidden absolute left-1/2 -translate-x-1/2 bottom-[124px] z-30 px-3 py-1.5 rounded-full bg-gold text-obsidian font-mono font-bold text-[11px] shadow-xl max-w-[92%] truncate"></button>
             <div id="cockpit-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5 cockpit-scanline">
               <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
                 <button id="ck-btn-target-route" type="button" title="Nhấn để đổi nơi đi & nơi đến"
@@ -886,6 +887,18 @@
               <h3 id="ck-route-title" class="font-display text-lg text-gold">🧭 Lập Lộ Trình Bay Tự Do</h3>
               <button id="btn-close-route" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold">✕</button>
             </div>
+            <div id="ck-pick-block" class="p-3 rounded-xl bg-surface/85 border border-jade/35 space-y-2 text-xs">
+              <div class="flex items-center gap-1.5">
+                <input id="ck-pick-search" type="search" autocomplete="off" placeholder="Tìm điểm đến (sao, hành tinh, thiên hà…)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                <div class="flex shrink-0 rounded-lg overflow-hidden border border-gold/40 text-[10px] font-mono">
+                  <button id="ck-pick-single" type="button" class="px-2 py-1.5 bg-gold text-obsidian font-bold">Một điểm</button>
+                  <button id="ck-pick-multi" type="button" class="px-2 py-1.5 bg-obsidian text-gold">Nhiều chặng</button>
+                </div>
+              </div>
+              <div id="ck-pick-results" class="space-y-1"></div>
+              <div id="ck-stops" class="hidden flex flex-wrap gap-1.5"></div>
+              <p id="ck-pick-summary" class="text-[11px] font-mono text-gold leading-snug"></p>
+            </div>
             <div class="space-y-3 text-xs">
               <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
                 <label id="ck-lbl-origin" for="ck-origin-mode" class="block text-[11px] font-mono uppercase tracking-wider text-gold">Điểm xuất phát (Origin)</label>
@@ -944,8 +957,9 @@
               <div id="ck-route-preview" class="p-3 rounded-xl bg-obsidian/90 border border-gold/35 font-mono text-[11px] text-ivory/90 leading-relaxed">--</div>
 
               <button id="ck-btn-launch-route" type="button" class="w-full py-2.5 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs tracking-wide hover:bg-gold/90 transition">
-                🚀 Bắt Đầu Chuyến Bay
+                🚀 Phóng
               </button>
+              <button id="ck-pick-select" type="button" class="w-full py-2 rounded-xl bg-surface border border-gold/45 text-gold font-mono text-xs hover:bg-gold/15 transition">Chỉ chọn</button>
             </div>
           </div>
 
@@ -1985,7 +1999,8 @@
           ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
           ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
           ckOriginLbl: "Điểm xuất phát", ckDestLbl: "Điểm đến muốn tới",
-          ckLaunchRoute: "🚀 Khởi hành theo lộ trình",
+          ckLaunchRoute: "🚀 Phóng",
+          ckHintParked: "Bạn đang ở quỹ đạo Trái Đất — chọn điểm đến rồi bấm 🚀 Phóng",
           habTitle: "🌍 Hành Tinh Tiềm Năng Có Sự Sống",
           habSub: "Xếp hạng chỉ số giống Trái Đất (ESI) • Kèm dự kiến sao chủ tắt",
           fsFull: "Full",
@@ -2354,7 +2369,8 @@
           ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
           ckRouteTitle: "🧭 3D Space Route Planner",
           ckOriginLbl: "Departure Point", ckDestLbl: "Destination Target",
-          ckLaunchRoute: "🚀 Launch Space Route",
+          ckLaunchRoute: "🚀 Launch",
+          ckHintParked: "You're parked in Earth orbit — pick a destination, then tap 🚀 Launch",
           habTitle: "🌍 Potentially Habitable Worlds",
           habSub: "Ranked by Earth Similarity Index (ESI) + host shutdown forecast",
           fsFull: "Full",
@@ -3628,8 +3644,11 @@
           destRa: 217.429,
           destDec: -62.679,
           destDistLy: 4.24,
-          progress: 0.08,
-          flying: true,
+          progress: 0,
+          flying: false,
+          phase: "parked", // parked | armed | flying | paused | arrived
+          route: [],
+          legIndex: 0,
           speedMult: 1,
           lookYawDeg: 0,
           lookPitchDeg: 0,
@@ -3641,6 +3660,7 @@
           dragMode: "orbit", isDragging: false,
         },
         ckHintShown: false,
+        ckPick: { multi: false, stops: [] },
         orbit: {
           targetId: "Saturn",
           lonDeg: 28,
@@ -6713,31 +6733,170 @@
         updateTargetHudContent();
       }
 
-      function startCockpitFlightTo(targetId) {
+      /* The cockpit never auto-flies: choosing a destination only arms it; the user launches explicitly. */
+      function armCockpitDestination(targetId, opts) {
         if (!targetId) return;
+        const ck = state.cockpit;
         const found = getMasterCatalog().find((x) => x.id === targetId);
         if (found) {
-          state.cockpit.destType = "body";
-          state.cockpit.targetId = found.id;
+          ck.destType = "body";
+          ck.targetId = found.id;
         }
-        state.cockpit.progress = 0.04;
-        state.cockpit.flying = true;
+        if (ck.legIndex > 0 || (ck.route && ck.route.length > 1) || ck.originType === "body") {
+          ck.originType = "gps"; ck.originId = "Earth";
+        }
+        ck.route = [ck.targetId];
+        ck.legIndex = 0;
+        ck.progress = 0;
+        ck.flying = false;
+        ck.phase = "armed";
         ckResetOrbit(false);
-        state.cockpit.lookYawDeg = 0;
-        state.cockpit.lookPitchDeg = 0;
-        state.cockpit.lookRollDeg = 0;
-        const det = $("detail-sheet");
-        if (det) det.classList.add("hidden");
-        const drawer = $("search-drawer");
-        if (drawer) drawer.classList.add("hidden");
-        const thud = $("target-hud");
-        if (thud) thud.classList.add("hidden");
-        const hd = $("habitable-drawer");
-        if (hd) hd.classList.add("hidden");
-        const rt = $("cockpit-route-sheet");
-        if (rt) rt.classList.add("hidden");
+        ck.lookYawDeg = 0;
+        ck.lookPitchDeg = 0;
+        ck.lookRollDeg = 0;
+        ["detail-sheet", "search-drawer", "target-hud", "habitable-drawer", "cockpit-route-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
         setSkyMode("cockpit3d");
         syncCockpitButtons();
+        if (!(opts && opts.silent)) openCockpitRouteSheet({ confirm: true });
+      }
+      function startCockpitFlightTo(targetId) { armCockpitDestination(targetId); }
+
+      function launchCockpitTrip() {
+        const ck = state.cockpit;
+        ck.phase = "flying";
+        ck.flying = true;
+        ck.progress = Math.max(ck.progress, 0.02);
+        ck.lookYawDeg = 0; ck.lookPitchDeg = 0; ck.lookRollDeg = 0;
+        const sh = $("cockpit-route-sheet");
+        if (sh) sh.classList.add("hidden");
+        setSkyMode("cockpit3d");
+        syncCockpitButtons();
+        const rInfo = getCockpitRouteInfo();
+        showToast(`🚀 ${rInfo.origShort} → ${rInfo.destLabel}`);
+      }
+
+      function nextCockpitLeg() {
+        const ck = state.cockpit;
+        if (ck.legIndex >= ck.route.length - 1) return;
+        ck.legIndex++;
+        ck.originType = "body";
+        ck.originId = ck.route[ck.legIndex - 1];
+        ck.destType = "body";
+        ck.targetId = ck.route[ck.legIndex];
+        ck.progress = 0;
+        ckResetOrbit(false);
+        launchCockpitTrip();
+      }
+
+      function onCockpitArrived() {
+        const ck = state.cockpit;
+        ck.flying = false;
+        ck.phase = "arrived";
+        const r = getCockpitRouteInfo();
+        showToast(state.lang === "en" ? `Arrived at ${r.destLabel}` : `Đã tới ${r.destLabel}`);
+        syncCockpitButtons();
+      }
+
+      /* Pure destination search used by the cockpit picker (same rank rules as the main search). */
+      const CK_DEST_TYPES = new Set(["planet", "exoplanet", "star", "galaxy", "nebula", "cluster", "blackhole"]);
+      function searchCatalog(q, opts) {
+        const qNorm = normalizeVi(q || "");
+        if (!qNorm) return [];
+        const limit = (opts && opts.limit) || 8;
+        const exclude = new Set((opts && opts.exclude) || []);
+        const tokens = qNorm.split(/\s+/).filter(Boolean);
+        return getMasterCatalog()
+          .filter((it) => !exclude.has(it.id) && !it.ourGalaxy && CK_DEST_TYPES.has(it.type) && tokens.every((tk) => it.searchText.includes(tk)))
+          .map((it) => {
+            const idN = normalizeVi(it.id), enN = normalizeVi(it.en), viN = normalizeVi(it.vi);
+            let rank = 10;
+            if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
+            else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
+            else if (enN.includes(qNorm) || viN.includes(qNorm)) rank = 2;
+            if (it.type === "blackhole" && it.aliases && it.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
+            if (it.exactKeys && (it.exactKeys.has(qNorm) || it.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = 0;
+            if (it.id === "M31" && qNorm.includes("androm")) rank = -1;
+            return { it, rank };
+          })
+          .sort((a, b) => a.rank - b.rank || (a.it.mag != null ? a.it.mag : 9) - (b.it.mag != null ? b.it.mag : 9))
+          .slice(0, limit)
+          .map((x) => x.it);
+      }
+
+      function ckPickNames() {
+        const cat = getMasterCatalog();
+        return state.ckPick.stops.map((id) => { const o = cat.find((x) => x.id === id); return o ? objDisplayName(o) : id; });
+      }
+      function renderCockpitPicker() {
+        const isEn = state.lang === "en";
+        const pk = state.ckPick;
+        const single = $("ck-pick-single"), multi = $("ck-pick-multi");
+        const on_ = "px-2 py-1.5 bg-gold text-obsidian font-bold", off_ = "px-2 py-1.5 bg-obsidian text-gold";
+        if (single) { single.className = pk.multi ? off_ : on_; single.textContent = isEn ? "Single" : "Một điểm"; }
+        if (multi) { multi.className = pk.multi ? on_ : off_; multi.textContent = isEn ? "Multi-stop" : "Nhiều chặng"; }
+        const stopsEl = $("ck-stops");
+        if (stopsEl) {
+          stopsEl.classList.toggle("hidden", !pk.multi);
+          const names = ckPickNames();
+          stopsEl.innerHTML = names.map((n, i) => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-obsidian border border-gold/45 text-[10px] font-mono text-ivory">${i + 1}. ${escapeHtml(n)}
+            <button type="button" data-stop-up="${i}" class="text-gold px-0.5">↑</button><button type="button" data-stop-down="${i}" class="text-gold px-0.5">↓</button><button type="button" data-stop-rm="${i}" class="text-jade px-0.5">✕</button></span>`).join("")
+            + (names.length ? "" : `<span class="text-[10px] font-mono text-muted">${isEn ? "Search and tap results to add stops (max 6)" : "Tìm và chạm kết quả để thêm điểm dừng (tối đa 6)"}</span>`);
+        }
+        const sum = $("ck-pick-summary");
+        if (sum) {
+          const orig = isEn ? "Earth" : "Trái Đất";
+          let names = [];
+          if (pk.multi && pk.stops.length) names = ckPickNames();
+          else {
+            const sel = $("ck-dest-body");
+            const cat = getMasterCatalog();
+            const o = cat.find((x) => x.id === (sel && sel.value));
+            if (o) names = [objDisplayName(o)];
+          }
+          sum.textContent = names.length ? `${[orig].concat(names).join(" → ")} • ${names.length} ${isEn ? (names.length > 1 ? "legs" : "leg") : "chặng"}` : "";
+        }
+        setTxt("ck-pick-select", isEn ? "Select only" : "Chỉ chọn");
+        const inp = $("ck-pick-search");
+        if (inp) inp.placeholder = isEn ? "Search destination (star, planet, galaxy…)" : "Tìm điểm đến (sao, hành tinh, thiên hà…)";
+      }
+      function renderCockpitPickResults() {
+        const isEn = state.lang === "en";
+        const box = $("ck-pick-results");
+        const inp = $("ck-pick-search");
+        if (!box || !inp) return;
+        const res = searchCatalog(inp.value, { limit: 8, exclude: ["ourGalaxy", "Earth"] });
+        box.innerHTML = res.map((o) => `<button type="button" data-ck-pick="${escapeHtml(o.id)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.14)] hover:border-gold text-[11px] font-mono text-ivory flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(o.symbol || "✦")} ${escapeHtml(objDisplayName(o))}</span><span class="text-muted text-[10px] shrink-0">${escapeHtml(o.type)}</span></button>`).join("")
+          || (inp.value.trim() ? `<p class="text-[10px] font-mono text-muted">${isEn ? "No match" : "Không tìm thấy"}</p>` : "");
+      }
+      function ensureDestOption(id) {
+        const sel = $("ck-dest-body");
+        if (!sel || !id) return;
+        if (![...sel.options].some((o) => o.value === id)) {
+          const o = getMasterCatalog().find((x) => x.id === id);
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = o ? objDisplayName(o) : id;
+          sel.appendChild(opt);
+        }
+      }
+      function ckPickChoose(id) {
+        const pk = state.ckPick;
+        const dm = $("ck-dest-mode");
+        if (pk.multi) {
+          if (pk.stops.length < 6) pk.stops.push(id);
+        } else {
+          pk.stops = [id];
+        }
+        if (dm) dm.value = "body";
+        syncCockpitRouteFormVisibility();
+        ensureDestOption(id);
+        const sel = $("ck-dest-body");
+        if (sel && !pk.multi) sel.value = id;
+        else if (sel && pk.stops.length) sel.value = pk.stops[0];
+        const inp = $("ck-pick-search"); if (inp) inp.value = "";
+        const box = $("ck-pick-results"); if (box) box.innerHTML = "";
+        updateCockpitRoutePreview();
+        renderCockpitPicker();
       }
 
       function openDetailSheet(obj) {
@@ -8134,6 +8293,10 @@
       function ckZoomBy(f) {
         const ck = state.cockpit;
         if (!(f > 0) || !Number.isFinite(f)) return;
+        if (ck.phase === "parked") {
+          ck.camZoom = Math.max(1, Math.min(ckMaxZoom(), ck.camZoom * f));
+          return;
+        }
         if (f > 1) {
           if (ck.progress < 0.995) {
             ck.progress = Math.min(1, ck.progress + Math.log(f) * 0.35);
@@ -8202,7 +8365,17 @@
       function syncCockpitButtons() {
         const ck = state.cockpit;
         const isEn = state.lang === "en";
-        setTxt("ck-btn-play", ck.flying ? "⏸" : "▶");
+        setTxt("ck-btn-play", { parked: "🎯", armed: "🚀", flying: "⏸", paused: "▶", arrived: "🎯" }[ck.phase] || "▶");
+        { const nl = $("ck-next-leg");
+          if (nl) {
+            const more = ck.phase === "arrived" && ck.legIndex < (ck.route || []).length - 1 && state.skyMode === "cockpit3d";
+            nl.classList.toggle("hidden", !more);
+            if (more) {
+              const o = getMasterCatalog().find((x) => x.id === ck.route[ck.legIndex + 1]);
+              const nm = o ? objDisplayName(o) : ck.route[ck.legIndex + 1];
+              nl.textContent = isEn ? `Next leg: ${nm} ▶` : `Chặng tiếp: ${nm} ▶`;
+            }
+          } }
         setTxt("ck-btn-speed", `${ck.speedMult}×`);
         const sl = $("ck-progress-slider");
         if (sl) sl.value = String(Math.round(ck.progress * 1000));
@@ -8351,7 +8524,8 @@
         `);
       }
 
-      function openCockpitRouteSheet() {
+      function openCockpitRouteSheet(opts) {
+        const confirmMode = !!(opts && opts.confirm === true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
         const hd = $("habitable-drawer"); if (hd) hd.classList.add("hidden");
         const ls = $("location-sheet"); if (ls) ls.classList.add("hidden");
@@ -8373,7 +8547,14 @@
         if ($("ck-orig-dist")) $("ck-orig-dist").value = String(ck.originDistLy || 0);
 
         if ($("ck-dest-mode")) $("ck-dest-mode").value = ck.destType || "body";
+        if (ck.targetId) ensureDestOption(ck.targetId);
         if ($("ck-dest-body") && ck.targetId) $("ck-dest-body").value = ck.targetId;
+        state.ckPick.multi = false; state.ckPick.stops = [];
+        { const si = $("ck-pick-search"); if (si) si.value = ""; const sr = $("ck-pick-results"); if (sr) sr.innerHTML = ""; }
+        setTxt("ck-route-title", confirmMode
+          ? (state.lang === "en" ? "Confirm trip" : "Xác nhận chuyến bay")
+          : (state.lang === "en" ? "Choose destination" : "Chọn điểm đến"));
+        setTxt("ck-btn-launch-route", t("ckLaunchRoute"));
         if ($("ck-dest-name")) $("ck-dest-name").value = ck.destLabel || "";
         if ($("ck-dest-ra")) $("ck-dest-ra").value = String(ck.destRa != null ? ck.destRa : 217.4);
         if ($("ck-dest-dec")) $("ck-dest-dec").value = String(ck.destDec != null ? ck.destDec : -62.7);
@@ -8383,11 +8564,12 @@
         syncLocationUI();
         renderCockpitOriginNearbyChips();
         updateCockpitRoutePreview();
+        renderCockpitPicker();
         const sh = $("cockpit-route-sheet");
         if (sh) sh.classList.remove("hidden");
       }
 
-      function launchCockpitFromPlanner() {
+      function applyCockpitPlannerForm() {
         const ck = state.cockpit;
         const oMode = $("ck-origin-mode") ? $("ck-origin-mode").value : "gps";
         ck.originType = oMode;
@@ -8430,17 +8612,35 @@
           ck.destDistLy = Math.max(0.0001, parseFloat($("ck-dest-dist") && $("ck-dest-dist").value) || 10);
         }
 
-        ck.progress = 0.02;
-        ck.flying = true;
+        const pk = state.ckPick;
+        if (pk.multi && pk.stops.length) {
+          ck.destType = "body";
+          ck.route = pk.stops.slice();
+          ck.targetId = ck.route[0];
+        } else {
+          ck.route = ck.destType === "body" ? [ck.targetId] : [];
+        }
+        ck.legIndex = 0;
+        ck.progress = 0;
+        ck.flying = false;
+        ck.phase = "armed";
         ck.lookYawDeg = 0;
         ck.lookPitchDeg = 0;
         ck.lookRollDeg = 0;
+        ckResetOrbit(false);
+      }
+      function launchCockpitFromPlanner() {
+        applyCockpitPlannerForm();
+        launchCockpitTrip();
+      }
+      function selectCockpitFromPlanner() {
+        applyCockpitPlannerForm();
         const sh = $("cockpit-route-sheet");
         if (sh) sh.classList.add("hidden");
         setSkyMode("cockpit3d");
         syncCockpitButtons();
         const rInfo = getCockpitRouteInfo();
-        showToast(`🚀 ${rInfo.origShort} → ${rInfo.destLabel}`);
+        showToast(`🎯 ${rInfo.origShort} → ${rInfo.destLabel}`);
       }
 
       function renderHabitableDrawerUI() {
@@ -8510,6 +8710,8 @@
           if (ck.progress >= 1.0) ck.flying = false;
           syncCockpitButtons();
         }
+        const parked = ck.phase === "parked";
+        if (!parked && ck.progress >= 1.0 && ck.phase !== "arrived") onCockpitArrived();
 
         const minLy = 0.00000000002;
         const ratio = Math.max(2, targetDistLy / minLy);
@@ -8577,7 +8779,7 @@
         const camW = ckCamWorldPos();
         const origRel = ckWorldToShip(-camW.x, -camW.y, 3.6 + ck.progress * 18.0 - camW.z);
         const origP = projectCockpitVec(origRel.x / 22, origRel.y / 22, origRel.z / 22, yaw, pitch, roll);
-        if (origP.visible && origP.x > -40 && origP.x < cw + 40 && origP.y > -40 && origP.y < ch + 40) {
+        if (!parked && origP.visible && origP.x > -40 && origP.x < cw + 40 && origP.y > -40 && origP.y < ch + 40) {
           const origR = Math.max(4, (1 - ck.progress * 0.72) * 18);
           ctx.save();
           if (!state.webglReady) {
@@ -8598,7 +8800,7 @@
         }
 
         // Flyby Waypoints passing along the 3D corridor
-        const stops = ck.originType === "gps" || ck.originId === "Earth"
+        const stops = !parked && (ck.originType === "gps" || ck.originId === "Earth")
           ? SPACE_WAYPOINTS.filter((w) => w.distLy < targetDistLy * 0.9)
           : [];
         let activeBanner = isEn ? `Heading toward ${route.destLabel}` : `Đang hướng về ${route.destLabel}`;
@@ -8640,7 +8842,7 @@
         state.cockpitTargetHit = null;
         const tgtP = projectCockpitVec(0, 0, 1.0, yaw, pitch, roll);
         const tgtSize = (9 + Math.pow(ck.progress, 2.1) * Math.min(cw, ch) * 0.22) * ck.camZoom;
-        if (tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
+        if (!parked && tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
           if (!state.webglReady) {
             if (targetObj.id === "M31") {
               drawM31Optical(tgtP.x, tgtP.y, tgtSize / 26, 1);
@@ -8694,7 +8896,7 @@
         const offAng = Math.round(Math.hypot(yaw, pitch));
         const offPill = $("ck-offtarget-pill");
         if (offPill) {
-          if (offAng > 36) {
+          if (offAng > 36 && !parked) {
             const arrow = Math.abs(yaw) >= Math.abs(pitch) ? (yaw > 0 ? "◀" : "▶") : (pitch > 0 ? "▼" : "▲");
             offPill.textContent = `${arrow} ${route.destShort} (${offAng}°) • ${isEn ? "Recenter" : "Về tâm"}`;
             offPill.classList.remove("hidden");
@@ -8715,9 +8917,18 @@
         setTxt("ck-target-name", `${route.destLabel} • ${ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : "Custom"}`);
         setTxt("ck-waypoint-status", `${activeBanner} • ${isEn ? "Ends:" : "Tắt:"} ${shutdownEst}`);
         setTxt("ck-dist-rem", formatDistance(remLy, state.lang));
+        if (parked) {
+          setTxt("ck-target-name", isEn ? "🛰 Earth orbit" : "🛰 Quỹ đạo Trái Đất");
+          setTxt("ck-waypoint-status", isEn ? "Choose destination" : "Chọn điểm đến");
+          setTxt("ck-dist-rem", "—");
+          setTxt("hud-az", isEn ? "🛰 Earth orbit" : "🛰 Quỹ đạo Trái Đất");
+          setTxt("hud-alt", "—");
+          setTxt("hud-time-mini", isEn ? "Choose destination" : "Chọn điểm đến");
+        } else {
         setTxt("hud-az", `${route.origShort} → ${route.destShort}`);
         setTxt("hud-alt", `${Math.round(ck.progress * 100)}%`);
         setTxt("hud-time-mini", `WARP ${ck.speedMult}×`);
+        }
       }
 
       const ORBIT_RADII_KM = {
@@ -10110,7 +10321,10 @@
           setMode: (m) => setSkyMode(m),
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
-          startCockpit: (id, prog) => { startCockpitFlightTo(id); state.cockpit.progress = prog; state.cockpit.flying = false; syncCockpitButtons(); },
+          startCockpit: (id, prog) => { armCockpitDestination(id, { silent: true }); const ck = state.cockpit; ck.progress = prog; ck.flying = false; ck.phase = prog > 0 ? "paused" : "armed"; syncCockpitButtons(); },
+          sysSelect: (id) => sysSelect(id, { focus: true }),
+          setCkProgress: (v) => { state.cockpit.progress = v; },
+          ckInfo: () => { const c = state.cockpit; const sh = $("cockpit-route-sheet"); const nl = $("ck-next-leg"); return { phase: c.phase, flying: c.flying, progress: c.progress, route: c.route.slice(), legIndex: c.legIndex, originType: c.originType, originId: c.originId, targetId: c.targetId, sheetVisible: !!sh && !sh.classList.contains("hidden"), title: ($("ck-route-title") || {}).textContent, nextLegVisible: !!nl && !nl.classList.contains("hidden"), summary: ($("ck-pick-summary") || {}).textContent, play: ($("ck-btn-play") || {}).textContent }; },
           conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
           skyProject: (ra, dec) => { const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, state.profile.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
           catalogIds: () => getMasterCatalog().map((x) => x.id),
@@ -10136,7 +10350,7 @@
           perfStop: () => { state.perf.on = false; return { n: state.perf.n, mean: state.perf.n ? state.perf.ms / state.perf.n : 0 }; },
           ckTargetHit: () => (state.cockpitTargetHit ? { ...state.cockpitTargetHit } : null),
           setMarkers: (b) => { state.showMarkers = !!b; storageSet(MARKERS_KEY, b ? "1" : "0"); syncSkyToggleButtons(); },
-          getCockpitState: () => { const c = state.cockpit; return { skyMode: state.skyMode, orbitLonDeg: c.orbitLonDeg, orbitLatDeg: c.orbitLatDeg, camZoom: c.camZoom, progress: c.progress, lookYawDeg: c.lookYawDeg, lookPitchDeg: c.lookPitchDeg, dragMode: c.dragMode, maxZoom: ckMaxZoom() }; },
+          getCockpitState: () => { const c = state.cockpit; return { phase: c.phase, flying: c.flying, skyMode: state.skyMode, orbitLonDeg: c.orbitLonDeg, orbitLatDeg: c.orbitLatDeg, camZoom: c.camZoom, progress: c.progress, lookYawDeg: c.lookYawDeg, lookPitchDeg: c.lookPitchDeg, dragMode: c.dragMode, maxZoom: ckMaxZoom() }; },
           setCkDragMode: (m) => { state.cockpit.dragMode = m; syncCockpitButtons(); },
           setCkZoom: (z) => { state.cockpit.camZoom = z; },
           getFlags: () => ({ autoSpin: state.orbit.autoSpin, targetDist: state.orbit.targetDist, spinPhase: state.orbit.spinPhase }),
@@ -11620,6 +11834,7 @@
             ckCamZoom: state.cockpit.camZoom || 1,
             ckProgress: state.cockpit.progress || 0,
             ckFlying: !!state.cockpit.flying,
+            ckParked: state.cockpit.phase === "parked",
             orbitAids: !!state.showMarkers,
             immersive: !!state.immersive,
             ckSpeedMult: state.cockpit.speedMult || 1,
@@ -11938,6 +12153,7 @@
         }
         syncSkyToggleButtons();
         syncCockpitButtons();
+        if (mode === "cockpit3d" && state.cockpit.phase === "parked" && !state.immersive) openCockpitRouteSheet({});
         if (mode === "cockpit3d" && !state.ckHintShown) {
           state.ckHintShown = true;
           let hn = $("ck-hint");
@@ -11949,7 +12165,7 @@
             hn.style.maxWidth = "92vw";
             document.body.appendChild(hn);
           }
-          hn.textContent = t("ckHintOrbit");
+          hn.textContent = state.cockpit.phase === "parked" ? t("ckHintParked") : t("ckHintOrbit");
           hn.style.opacity = "1";
           setTimeout(() => { hn.style.opacity = "0"; }, 4200);
         }
@@ -13061,8 +13277,6 @@
               state.cockpit.gyroBaseAlpha = null;
               state.cockpit.gyroBaseBeta = null;
             }
-            state.cockpit.progress = 0.02;
-            state.cockpit.flying = true;
             ckResetOrbit(false);
             syncCockpitButtons();
           } else if (state.skyMode === "system3d") {
@@ -13347,10 +13561,18 @@
 
         // Space Cockpit Controls
         on("ck-btn-play", "click", () => {
-          if (state.cockpit.progress >= 0.99 && !state.cockpit.flying) state.cockpit.progress = 0.02;
-          state.cockpit.flying = !state.cockpit.flying;
+          const ck = state.cockpit;
+          if (ck.phase === "parked") { openCockpitRouteSheet({}); return; }
+          if (ck.phase === "armed") { launchCockpitTrip(); return; }
+          if (ck.phase === "flying") { ck.flying = false; ck.phase = "paused"; }
+          else if (ck.phase === "paused") { ck.flying = true; ck.phase = "flying"; }
+          else if (ck.phase === "arrived") {
+            if (ck.legIndex < ck.route.length - 1) nextCockpitLeg(); else openCockpitRouteSheet({});
+            return;
+          }
           syncCockpitButtons();
         });
+        on("ck-next-leg", "click", nextCockpitLeg);
         on("ck-btn-speed", "click", () => {
           const speeds = [0.5, 1, 2.5, 5];
           const idx = (speeds.indexOf(state.cockpit.speedMult) + 1) % speeds.length;
@@ -13371,11 +13593,16 @@
         });
         on("ck-btn-restart", "click", () => {
           ckResetOrbit(false);
-          state.cockpit.progress = 0.02;
-          state.cockpit.flying = true;
+          if (state.cockpit.phase !== "parked") {
+            state.cockpit.progress = 0;
+            state.cockpit.phase = "armed";
+          }
+          state.cockpit.flying = false;
           syncCockpitButtons();
         });
         on("ck-progress-slider", "input", (e) => {
+          if (state.cockpit.phase === "parked") { syncCockpitButtons(); return; }
+          if (state.cockpit.phase === "flying" || state.cockpit.phase === "arrived") state.cockpit.phase = "paused";
           state.cockpit.progress = Math.max(0, Math.min(1, (Number(e.target.value) || 0) / 1000));
           state.cockpit.flying = false;
           syncCockpitButtons();
@@ -13666,6 +13893,20 @@
           );
         });
         on("ck-btn-launch-route", "click", launchCockpitFromPlanner);
+        on("ck-pick-select", "click", selectCockpitFromPlanner);
+        on("ck-pick-search", "input", renderCockpitPickResults);
+        on("ck-pick-single", "click", () => { state.ckPick.multi = false; state.ckPick.stops = state.ckPick.stops.slice(0, 1); renderCockpitPicker(); });
+        on("ck-pick-multi", "click", () => { state.ckPick.multi = true; renderCockpitPicker(); });
+        on("ck-pick-results", "click", (e) => { const b = e.target.closest("[data-ck-pick]"); if (b) ckPickChoose(b.dataset.ckPick); });
+        on("ck-stops", "click", (e) => {
+          const pk = state.ckPick;
+          const rm = e.target.closest("[data-stop-rm]"), up = e.target.closest("[data-stop-up]"), dn = e.target.closest("[data-stop-down]");
+          if (rm) pk.stops.splice(Number(rm.dataset.stopRm), 1);
+          else if (up) { const i = Number(up.dataset.stopUp); if (i > 0) [pk.stops[i - 1], pk.stops[i]] = [pk.stops[i], pk.stops[i - 1]]; }
+          else if (dn) { const i = Number(dn.dataset.stopDown); if (i < pk.stops.length - 1) [pk.stops[i + 1], pk.stops[i]] = [pk.stops[i], pk.stops[i + 1]]; }
+          else return;
+          renderCockpitPicker();
+        });
 
         // Habitable Exoplanets Drawer
         const openHabitableDrawer = () => {

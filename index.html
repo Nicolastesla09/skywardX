@@ -403,6 +403,7 @@
                   <span id="sky-loc-label" class="truncate">TP.HCM</span>
                 </button>
               </div>
+              <button id="spot-chip" type="button" aria-label="Bỏ làm nổi bật mục tiêu" class="hidden w-fit pointer-events-auto px-2.5 py-1 rounded-lg glass-hud border border-gold/60 text-[11px] font-mono font-semibold text-gold hover:bg-gold/15 transition">✕ Bỏ làm nổi bật</button>
             </div>
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
@@ -650,7 +651,7 @@
                   <p id="thud-title" class="text-xs font-bold text-ivory truncate mt-0.5">--</p>
                   <p id="thud-coords" class="text-[10px] font-mono text-muted">--</p>
                 </div>
-                <button id="thud-close" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-[11px] text-muted hover:text-ivory">✕</button>
+                <button id="thud-close" type="button" aria-label="Đóng và bỏ làm nổi bật" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/60 text-xs font-bold text-gold hover:bg-gold/25">✕</button>
               </div>
               <p id="thud-guidance" class="text-xs font-mono font-semibold text-gold">--</p>
               <div class="grid grid-cols-3 gap-1.5">
@@ -912,18 +913,37 @@
               <button id="btn-close-route" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold">✕</button>
             </div>
             <div id="ck-pick-block" class="p-3 rounded-xl bg-surface/85 border border-jade/35 space-y-2 text-xs">
-              <div class="flex items-center gap-1.5">
-                <input id="ck-pick-search" type="search" autocomplete="off" placeholder="Tìm điểm đến (sao, hành tinh, thiên hà…)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+              <div class="flex items-center justify-end gap-1.5">
                 <div class="flex shrink-0 rounded-lg overflow-hidden border border-gold/40 text-[10px] font-mono">
                   <button id="ck-pick-single" type="button" class="px-2 py-1.5 bg-gold text-obsidian font-bold">Một điểm</button>
                   <button id="ck-pick-multi" type="button" class="px-2 py-1.5 bg-obsidian text-gold">Nhiều chặng</button>
                 </div>
               </div>
-              <div id="ck-pick-results" class="space-y-1"></div>
               <div id="ck-stops" class="hidden flex flex-wrap gap-1.5"></div>
               <p id="ck-pick-summary" class="text-[11px] font-mono text-gold leading-snug"></p>
             </div>
             <div class="space-y-3 text-xs">
+              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
+                <label id="ck-lbl-dest" for="ck-dest-mode" class="block text-[11px] font-mono uppercase tracking-wider text-jade">Điểm đến (Destination)</label>
+                <select id="ck-dest-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
+                  <option value="body">✨ Hành tinh / Ngoại hành tinh / Ngôi sao</option>
+                  <option value="coords">📐 Tọa độ không gian bất kỳ (RA / Dec / ly)</option>
+                </select>
+                <div id="ck-dest-body-panel" class="pt-1 space-y-1.5">
+                  <input id="ck-pick-search" type="search" autocomplete="off" placeholder="🔎 Gõ tên: Sao Hỏa, Sirius, M31, hố đen…" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <div id="ck-pick-results" class="space-y-1 max-h-72 overflow-y-auto no-scrollbar"></div>
+                  <select id="ck-dest-body" aria-hidden="true" tabindex="-1" class="hidden w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
+                </div>
+                <div id="ck-dest-coords-panel" class="hidden space-y-2 pt-1">
+                  <input id="ck-dest-name" type="text" value="Custom Sector" placeholder="Tên điểm đến" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  <div class="grid grid-cols-3 gap-2">
+                    <input id="ck-dest-ra" type="number" step="0.1" min="0" max="360" value="180" placeholder="RA°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                    <input id="ck-dest-dec" type="number" step="0.1" min="-90" max="90" value="25" placeholder="Dec°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                    <input id="ck-dest-dist" type="number" step="0.1" min="0.01" value="42" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                  </div>
+                </div>
+              </div>
+
               <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
                 <label id="ck-lbl-origin" for="ck-origin-mode" class="block text-[11px] font-mono uppercase tracking-wider text-gold">Điểm xuất phát (Origin)</label>
                 <select id="ck-origin-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
@@ -956,25 +976,6 @@
                   <input id="ck-orig-ra" type="number" step="0.1" min="0" max="360" value="0" placeholder="RA° (0-360)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
                   <input id="ck-orig-dec" type="number" step="0.1" min="-90" max="90" value="0" placeholder="Dec° (-90..90)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
                   <input id="ck-orig-dist" type="number" step="0.1" min="0" value="0" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                </div>
-              </div>
-
-              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
-                <label id="ck-lbl-dest" for="ck-dest-mode" class="block text-[11px] font-mono uppercase tracking-wider text-jade">Điểm đến (Destination)</label>
-                <select id="ck-dest-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
-                  <option value="body">✨ Hành tinh / Ngoại hành tinh / Ngôi sao</option>
-                  <option value="coords">📐 Tọa độ không gian bất kỳ (RA / Dec / ly)</option>
-                </select>
-                <div id="ck-dest-body-panel" class="pt-1">
-                  <select id="ck-dest-body" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
-                </div>
-                <div id="ck-dest-coords-panel" class="hidden space-y-2 pt-1">
-                  <input id="ck-dest-name" type="text" value="Custom Sector" placeholder="Tên điểm đến" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  <div class="grid grid-cols-3 gap-2">
-                    <input id="ck-dest-ra" type="number" step="0.1" min="0" max="360" value="180" placeholder="RA°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                    <input id="ck-dest-dec" type="number" step="0.1" min="-90" max="90" value="25" placeholder="Dec°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                    <input id="ck-dest-dist" type="number" step="0.1" min="0.01" value="42" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  </div>
                 </div>
               </div>
 
@@ -1894,6 +1895,7 @@
           cleanHudOn: "✨ Ngắm sạch: ON", cleanHudOff: "✨ Ngắm sạch: OFF",
           markersOn: "◎ Vòng chỉ báo: BẬT", markersOff: "◎ Vòng chỉ báo: TẮT",
           immLabel: "Chế độ đắm chìm (ẩn giao diện)", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Chạm 👁 để hiện lại giao diện",
+          spotChip: "✕ Bỏ làm nổi bật", spotChipAria: "Bỏ làm nổi bật mục tiêu", thudCloseAria: "Đóng và bỏ làm nổi bật",
           mwLook: "🔭 Nhìn về tâm Ngân Hà", mwMap: "🗺 Xem trên bản đồ vũ trụ", mwTitle: "🌌 Thiên hà của chúng ta",
           mode3d: "Tinh Cầu",
           mode2d: "Vòm Trời",
@@ -2286,6 +2288,7 @@
           cleanHudOn: "✨ Clean View: ON", cleanHudOff: "✨ Clean View: OFF",
           markersOn: "◎ Target rings: ON", markersOff: "◎ Target rings: OFF",
           immLabel: "Immersive view (hide interface)", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Tap 👁 to show the interface",
+          spotChip: "✕ Clear highlight", spotChipAria: "Clear the target highlight", thudCloseAria: "Close and clear highlight",
           mwLook: "🔭 Look toward the galactic centre", mwMap: "🗺 Open in universe map", mwTitle: "🌌 Our galaxy",
           mode3d: "3D Sphere",
           mode2d: "Sky Dome",
@@ -6760,6 +6763,7 @@
         state.lockedTarget = obj;
         ["search-drawer", "detail-sheet", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
         if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        spotSet(obj);
         const thud = $("target-hud");
         if (thud) thud.classList.remove("hidden");
         syncZoomRockerPosition();
@@ -7029,6 +7033,7 @@
           if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
           if (tp.el < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
           if (!state.compassOn) state.slewingTo = { az: tp.az, alt: tp.el, fov: 52, globeZoom: 1.32 };
+          spotSet(obj);
           showToast(t(tp.el < 0 ? "craftSkyBelow" : "craftSkyFound").replace("{name}", craftShortName(obj.id)));
         });
       }
@@ -7225,7 +7230,7 @@
 
       function lockOntoObject(obj) {
         if (!obj) return;
-        if (obj.craftOnly) { openCraftSheet(obj); return; }
+        if (obj.craftOnly) { spotClear(false); openCraftSheet(obj); return; }
         if (obj.ourGalaxy) { lookTowardGalacticCentre(obj); return; }
         state.lockedTarget = obj;
         if (state.skyMode === "system3d" && SYS_IDS.has(obj.id)) {
@@ -7251,6 +7256,7 @@
           return;
         }
         if (state.skyMode === "system3d") setSkyMode("globe3d");
+        spotSet(obj);
         const drawer = $("search-drawer");
         if (drawer) drawer.classList.add("hidden");
         const det = $("detail-sheet");
@@ -7378,7 +7384,7 @@
       }
 
       /* Pure destination search used by the cockpit picker (same rank rules as the main search). */
-      const CK_DEST_TYPES = new Set(["planet", "exoplanet", "star", "galaxy", "nebula", "cluster", "blackhole"]);
+      const CK_DEST_TYPES = new Set(["planet", "exoplanet", "star", "galaxy", "nebula", "cluster", "blackhole", "spacecraft"]);
       function searchCatalog(q, opts) {
         const qNorm = normalizeVi(q || "");
         if (!qNorm) return [];
@@ -7438,16 +7444,43 @@
         setTxt("ck-pick-select", isEn ? "Select only" : "Chỉ chọn");
         syncCockpitLaunchEnabled();
         const inp = $("ck-pick-search");
-        if (inp) inp.placeholder = isEn ? "Search destination (star, planet, galaxy…)" : "Tìm điểm đến (sao, hành tinh, thiên hà…)";
+        if (inp) inp.placeholder = isEn ? "🔎 Type a name: Mars, Sirius, M31, black hole…" : "🔎 Gõ tên: Sao Hỏa, Sirius, M31, hố đen…";
+        try { renderCockpitPickResults(); } catch (e) {}
       }
+      /* A constellation is a patch of sky (its stars lie at very different distances), so it is not a flight target. */
+      function ckNoMatchHint(q, isEn) {
+        const qn = normalizeVi(q);
+        const con = getMasterCatalog().find((x) => x.type === "constellation" && qn && x.searchText && x.searchText.includes(qn));
+        if (con) {
+          const nm = escapeHtml(objDisplayName(con));
+          return `<p class="text-[11px] font-mono text-gold leading-snug">${isEn
+            ? `${nm} is a constellation — a region of sky whose stars lie at very different distances, so there is no single point to fly to. Pick one of its stars instead.`
+            : `${nm} là một chòm sao — một vùng trời gồm nhiều ngôi sao ở khoảng cách rất khác nhau, nên không có một điểm để bay tới. Hãy chọn một ngôi sao trong chòm.`}</p>`;
+        }
+        return `<p class="text-[11px] font-mono text-muted">${isEn ? "No match — try another spelling (accents optional)" : "Không tìm thấy — thử cách viết khác (gõ không dấu cũng được)"}</p>`;
+      }
+      var CK_DEST_SUGGEST = ["Moon", "Mars", "Jupiter", "Saturn", "Proxima_b", "TRAPPIST_1e", "Sirius", "M31", "SgrA"];
       function renderCockpitPickResults() {
         const isEn = state.lang === "en";
         const box = $("ck-pick-results");
         const inp = $("ck-pick-search");
         if (!box || !inp) return;
-        const res = searchCatalog(inp.value, { limit: 8, exclude: ["ourGalaxy", "Earth"] });
-        box.innerHTML = res.map((o) => `<button type="button" data-ck-pick="${escapeHtml(o.id)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.14)] hover:border-gold text-[11px] font-mono text-ivory flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(o.symbol || "✦")} ${escapeHtml(objDisplayName(o))}</span><span class="text-muted text-[10px] shrink-0">${escapeHtml(o.type)}</span></button>`).join("")
-          || (inp.value.trim() ? `<p class="text-[10px] font-mono text-muted">${isEn ? "No match" : "Không tìm thấy"}</p>` : "");
+        const q = inp.value.trim();
+        const cat = getMasterCatalog();
+        let res, head = "";
+        if (q) {
+          res = searchCatalog(q, { limit: 12, exclude: ["ourGalaxy", "Earth"] });
+        } else {
+          res = CK_DEST_SUGGEST.map((id) => cat.find((x) => x.id === id)).filter(Boolean);
+          head = `<p class="text-[10px] font-mono uppercase tracking-wider text-muted pt-0.5">${isEn ? "Suggestions — or type any name above" : "Gợi ý — hoặc gõ tên bất kỳ ở trên"}</p>`;
+        }
+        const sel = $("ck-dest-body");
+        const chosenId = state.ckPick.multi ? null : (sel && sel.value);
+        const chosen = chosenId ? cat.find((x) => x.id === chosenId) : null;
+        const chosenHtml = chosen && !q ? `<p class="text-[11px] font-mono text-jade">✓ ${isEn ? "Selected" : "Đã chọn"}: <span class="text-ivory">${escapeHtml(objDisplayName(chosen))}</span></p>` : "";
+        const typeLbl = (o) => { if (o.id === "Moon") return isEn ? "Natural satellite" : "Vệ tinh tự nhiên"; try { return typeMeta(o.type, o).label; } catch (e) { return o.type; } };
+        box.innerHTML = chosenHtml + head + (res.map((o) => `<button type="button" data-ck-pick="${escapeHtml(o.id)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-obsidian/80 border ${o.id === chosenId ? "border-gold" : "border-[rgba(244,240,232,0.14)]"} hover:border-gold text-[12px] font-mono text-ivory flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(o.symbol || "✦")} ${escapeHtml(objDisplayName(o))}</span><span class="text-muted text-[10px] shrink-0">${escapeHtml(typeLbl(o))}</span></button>`).join("")
+          || (q ? ckNoMatchHint(q, isEn) : ""));
       }
       function ensureDestOption(id) {
         const sel = $("ck-dest-body");
@@ -7474,10 +7507,10 @@
         const sel = $("ck-dest-body");
         if (sel && !pk.multi) sel.value = id;
         else if (sel && pk.stops.length) sel.value = pk.stops[0];
-        const inp = $("ck-pick-search"); if (inp) inp.value = "";
-        const box = $("ck-pick-results"); if (box) box.innerHTML = "";
+        const inp = $("ck-pick-search"); if (inp) { inp.value = ""; inp.blur(); }
         updateCockpitRoutePreview();
         renderCockpitPicker();
+        renderCockpitPickResults();
       }
 
       function openDetailSheet(obj) {
@@ -8391,6 +8424,7 @@
           if (chosen) {
             if (!item.force) optionalCount++;
             placed.push(chosen.box);
+            if (item.spot && SPOT.a > 0.001 && !SPOT.bypass) { SPOT_LBL.on = true; SPOT_LBL.text = item.text; SPOT_LBL.font = item.font; SPOT_LBL.color = item.color; SPOT_LBL.x = chosen.cx; SPOT_LBL.y = chosen.cy; continue; }
             ctx.save();
             ctx.globalAlpha = item.alpha != null ? item.alpha : 1;
             ctx.font = item.font;
@@ -9165,7 +9199,7 @@
         if (ckHasDest) ensureDestOption(ck.targetId);
         if ($("ck-dest-body")) $("ck-dest-body").value = ckHasDest ? ck.targetId : "";
         state.ckPick.multi = false; state.ckPick.stops = [];
-        { const si = $("ck-pick-search"); if (si) si.value = ""; const sr = $("ck-pick-results"); if (sr) sr.innerHTML = ""; }
+        { const si = $("ck-pick-search"); if (si) si.value = ""; }
         setTxt("ck-route-title", confirmMode
           ? (state.lang === "en" ? "Confirm trip" : "Xác nhận chuyến bay")
           : (state.lang === "en" ? "Choose destination" : "Chọn điểm đến"));
@@ -11260,6 +11294,15 @@
             return { globe: dg, dome: dd, n };
           },
           perfStart: () => { state.perf.on = true; state.perf.n = 0; state.perf.ms = 0; },
+          spot: {
+            state: () => ({ on: SPOT.on, a: Math.round(SPOT.a * 1000) / 1000, id: SPOT.obj ? SPOT.obj.id : null, type: SPOT.obj ? SPOT.obj.type : null, kind: SPOT.kind,
+              pending: SPOT.pending ? SPOT.pending.id : null, waitSlew: SPOT.waitSlew, off: SPOT.off, below: SPOT.below, dim: Math.round(SPOT.dim * 1000) / 1000,
+              n: SPOT.n, R: SPOT.R, cw, ch, lbl: SPOT.lblDrawn, chip: SPOT.chipShown, mode: state.skyMode, lockedId: state.lockedTarget ? state.lockedTarget.id : null,
+              holes: Array.from({ length: SPOT.n }, (_, i) => ({ x: SPOT.holes[i * 3], y: SPOT.holes[i * 3 + 1], r: SPOT.holes[i * 3 + 2] })),
+              verts: Array.from({ length: SPOT.nv }, (_, i) => ({ x: SPOT.vx[i], y: SPOT.vy[i], ok: !!SPOT.vok[i], first: !!SPOT.vfirst[i] })) }),
+            bypass: (b) => { SPOT.bypass = !!b; return SPOT.bypass; },
+            unlock: () => spotUnlock(),
+          },
           perfStop: () => { state.perf.on = false; return { n: state.perf.n, mean: state.perf.n ? state.perf.ms / state.perf.n : 0 }; },
           ckTargetHit: () => (state.cockpitTargetHit ? { ...state.cockpitTargetHit } : null),
           setMarkers: (b) => { state.showMarkers = !!b; storageSet(MARKERS_KEY, b ? "1" : "0"); syncSkyToggleButtons(); },
@@ -11837,7 +11880,7 @@
             // cull: nothing of this constellation can lie on the front hemisphere
             if (!isLocked && cp && Math.acos(Math.max(-1, Math.min(1, cp.cz))) / DEG > 90 + con.br + 5) return;
             const rk = conRankAlpha(con);
-            if (projGlobeArt) {
+            if (projGlobeArt && !(SPOT.ci === ci && SPOT.a > 0.001 && !SPOT.bypass)) {
               window.SkyConstellationArt.drawOnSky(ctx, con, projGlobeArt, {
                 isLocked,
                 ghost: ghostCon,
@@ -11892,7 +11935,7 @@
               if (!below || isLocked || state.xrayMode) {
                 const lbl = conLabelText(con);
                 labelQueue.push({
-                  priority: isLocked ? 100 : conLabelPriority(con),
+                  spot: isLocked, priority: isLocked ? 100 : conLabelPriority(con),
                   force: isLocked,
                   text: ghostCon ? `${lbl} (${state.cosmicEpoch})` : lbl,
                   x: cp.x,
@@ -11954,7 +11997,7 @@
             if (forceShowMillennia && s.id === "Thuban" && yrOff <= -2000) lblTxt = "★ Thuban (Bắc Cực 2000 TCN)";
             else if (forceShowMillennia && s.id === "Vega" && yrOff >= 8000) lblTxt = "★ Vega (Bắc Cực +12.000)";
             labelQueue.push({
-              priority: isLocked ? 100 : (forceShowMillennia ? 65 : 30),
+              spot: isLocked, priority: isLocked ? 100 : (forceShowMillennia ? 65 : 30),
               force: isLocked || forceShowMillennia,
               text: lblTxt,
               x: p.x,
@@ -11989,7 +12032,7 @@
           if ((state.showLabels && !below) || isLocked || (!below && (dso.id === "M31" || dso.id === "M42" || dso.id === "M45"))) {
             const lbl = epSt.mode === "milkomeda" ? "M31 Milkomeda!" : (isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id);
             labelQueue.push({
-              priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
+              spot: isLocked, priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
               force: isLocked || epSt.mode === "milkomeda",
               text: lbl,
               x: p.x,
@@ -12021,7 +12064,7 @@
 
           if (!below || isLocked || state.xrayMode) {
             labelQueue.push({
-              priority: isLocked ? 100 : 75,
+              spot: isLocked, priority: isLocked ? 100 : 75,
               force: isLocked,
               text: `${b.symbol} ${objDisplayName(b)}${epSt.mode === "red_giant" ? " (Khổng lồ Đỏ)" : ""}`,
               x: p.x,
@@ -12049,7 +12092,7 @@
           const alpha = below && !isLocked ? 0.35 : 1;
           drawExoplanetBody(exObj, p.x, p.y, r, alpha);
           labelQueue.push({
-            priority: isLocked ? 100 : 58,
+            spot: isLocked, priority: isLocked ? 100 : 58,
             force: isLocked,
             text: `🌍 ${objDisplayName(ex)} (ESI ${ex.esi.toFixed(2)})`,
             x: p.x,
@@ -12076,7 +12119,7 @@
           if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
-              priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
+              spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
               x: p.x, y: p.y - r - 8, altY: p.y + r + 14,
               font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 9.5px "JetBrains Mono", monospace',
               color: "#B79CFF",
@@ -12143,6 +12186,7 @@
         });
 
         flushLabelQueue(labelQueue);
+        try { drawSpotlight(ss, simDate, lst, R_vis); } catch (e) { if (!SPOT.err) { SPOT.err = 1; console.warn("spotlight", e); } }
 
         if (state.lockedTarget) {
           const hor = getObjHorizontal(state.lockedTarget, simDate);
@@ -12321,7 +12365,7 @@
               if (Math.acos(Math.max(-1, Math.min(1, cosA))) / DEG > domeHalfDiag + con.br + 5) return;
             }
             const rk = conRankAlpha(con);
-            if (projDomeArt) {
+            if (projDomeArt && !(SPOT.con === con && SPOT.a > 0.001 && !SPOT.bypass)) {
               window.SkyConstellationArt.drawOnSky(ctx, con, projDomeArt, {
                 isLocked,
                 ghost: ghostCon,
@@ -12372,7 +12416,7 @@
               if (cp && cp.visible && (state.showLabels || isLocked)) {
                 const lbl = conLabelText(con);
                 labelQueue.push({
-                  priority: isLocked ? 100 : conLabelPriority(con),
+                  spot: isLocked, priority: isLocked ? 100 : conLabelPriority(con),
                   force: isLocked,
                   text: ghostCon ? `${lbl} (${state.cosmicEpoch})` : lbl,
                   x: cp.x,
@@ -12428,7 +12472,7 @@
             if (forceShowMillennia && s.id === "Thuban" && yrOff <= -2000) lblTxt = "★ Thuban (Bắc Cực 2000 TCN)";
             else if (forceShowMillennia && s.id === "Vega" && yrOff >= 8000) lblTxt = "★ Vega (Bắc Cực +12.000)";
             labelQueue.push({
-              priority: isLocked ? 100 : (forceShowMillennia ? 65 : 30),
+              spot: isLocked, priority: isLocked ? 100 : (forceShowMillennia ? 65 : 30),
               force: isLocked || forceShowMillennia,
               text: lblTxt,
               x: p.x,
@@ -12460,7 +12504,7 @@
           if (state.showLabels || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45") {
             const lbl = epSt.mode === "milkomeda" ? "M31 Milkomeda!" : (isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id);
             labelQueue.push({
-              priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
+              spot: isLocked, priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
               force: isLocked || epSt.mode === "milkomeda",
               text: lbl,
               x: p.x,
@@ -12488,7 +12532,7 @@
           drawObjectSatellites(b, p.x, p.y, r, timeSec, 1, isLocked);
 
           labelQueue.push({
-            priority: isLocked ? 100 : 75,
+            spot: isLocked, priority: isLocked ? 100 : 75,
             force: isLocked,
             text: `${b.symbol} ${objDisplayName(b)}${epSt.mode === "red_giant" ? " (Khổng lồ Đỏ)" : ""}`,
             x: p.x,
@@ -12513,7 +12557,7 @@
           const r = isLocked ? 7.5 : 4.5;
           drawExoplanetBody(exObj, p.x, p.y, r, below && !isLocked ? 0.45 : 1);
           labelQueue.push({
-            priority: isLocked ? 100 : 58,
+            spot: isLocked, priority: isLocked ? 100 : 58,
             force: isLocked,
             text: `🌍 ${objDisplayName(ex)} (ESI ${ex.esi.toFixed(2)})`,
             x: p.x,
@@ -12537,7 +12581,7 @@
           if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
-              priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
+              spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
               x: p.x, y: p.y - r - 8, altY: p.y + r + 14,
               font: isLocked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 9.5px "JetBrains Mono", monospace',
               color: "#B79CFF",
@@ -12600,6 +12644,7 @@
         });
 
         flushLabelQueue(labelQueue);
+        try { drawSpotlight(ss, simDate, lst, 0); } catch (e) { if (!SPOT.err) { SPOT.err = 1; console.warn("spotlight", e); } }
 
         if (state.lockedTarget) {
           const hor = getObjHorizontal(state.lockedTarget, simDate);
@@ -12633,6 +12678,227 @@
         }
       }
 
+      /* SEARCH SPOTLIGHT: a locked target lights up, the rest of the sky dims until ✕ / chip / Escape. globe3d + dome2d only. */
+      const SPOT_MAX = 192, SPOT_VMAX = 64, SPOT_K = 0.25;
+      const SPOT_D_FULL = 0.64, SPOT_D_BELOW = 0.42, SPOT_D_OFF = 0.22, SPOT_FADE_IN = 0.30, SPOT_FADE_OUT = 0.25;
+      const SPOT = {
+        on: false, obj: null, pending: null, kind: "", con: null, ci: -1, viaLock: true,
+        a: 0, lastTs: 0, waitSlew: false, bypass: false, chipShown: false, err: 0,
+        holes: new Float32Array(SPOT_MAX * 3), n: 0,
+        vx: new Float32Array(SPOT_VMAX), vy: new Float32Array(SPOT_VMAX), vok: new Uint8Array(SPOT_VMAX), vfirst: new Uint8Array(SPOT_VMAX), nv: 0,
+        off: true, below: false, dim: 0, R: 0, lst: 0, lx: 0, ly: 0, lok: false, lblDrawn: false,
+        mask: null, mctx: null, mw: 0, mh: 0, grad: null, sum: -1,
+      };
+      const SPOT_LBL = { on: false, text: "", font: "", color: "", x: 0, y: 0 };
+      const _spP = { x: 0, y: 0, ok: false, below: false, alt: 0 };
+      function spotSame(a, b) { return !!a && !!b && a.id === b.id && a.type === b.type; }
+      function spotAdopt(obj) {
+        SPOT.waitSlew = !(spotSame(SPOT.obj, obj) && SPOT.a > 0.02);
+        SPOT.obj = obj; SPOT.pending = null; SPOT.on = true; SPOT.viaLock = !obj.craftOnly;
+        SPOT.con = obj.type === "constellation" ? (MASTER_CONSTELLATIONS.find((c) => c.id === obj.id) || null) : null;
+        SPOT.ci = SPOT.con ? MASTER_CONSTELLATIONS.indexOf(SPOT.con) : -1;
+        SPOT.kind = SPOT.con ? "con" : obj.ourGalaxy ? "mw" : obj.craftOnly ? "craft" : "pt";
+      }
+      function spotSet(obj) {
+        if (!obj || (state.skyMode !== "globe3d" && state.skyMode !== "dome2d")) return;
+        if (SPOT.obj && !spotSame(SPOT.obj, obj) && SPOT.a > 0.02) { SPOT.pending = obj; SPOT.on = false; return; }
+        spotAdopt(obj);
+      }
+      function spotRelease() { SPOT.a = 0; SPOT.on = false; SPOT.obj = null; SPOT.pending = null; SPOT.con = null; SPOT.ci = -1; SPOT.kind = ""; SPOT.n = 0; SPOT.nv = 0; SPOT_LBL.on = false; }
+      function spotClear(instant) { SPOT.on = false; SPOT.pending = null; if (instant) spotRelease(); }
+      function spotUnlock() {
+        state.lockedTarget = null;
+        const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
+        spotClear(false);
+        syncZoomRockerPosition();
+      }
+      function spotTick(ts) {
+        const dt = SPOT.lastTs && ts > SPOT.lastTs ? Math.min(0.1, (ts - SPOT.lastTs) / 1000) : 0.016;
+        SPOT.lastTs = ts;
+        if (!SPOT.obj) return;
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") { spotClear(true); return; }
+        if (SPOT.on && SPOT.viaLock && !spotSame(state.lockedTarget, SPOT.obj)) SPOT.on = false;
+        if (SPOT.waitSlew) { const s = state.slewingTo; if (!s || Math.hypot(shortAngleDiff(s.az, state.viewAz), s.alt - state.viewAlt) < 4) SPOT.waitSlew = false; }
+        const goal = SPOT.on && !SPOT.waitSlew ? 1 : 0;
+        if (SPOT.a < goal) SPOT.a = Math.min(1, SPOT.a + dt / SPOT_FADE_IN);
+        else if (SPOT.a > goal) SPOT.a = Math.max(0, SPOT.a - dt / SPOT_FADE_OUT);
+        if (SPOT.a === 0 && !SPOT.on) { const p = SPOT.pending; SPOT.pending = null; if (p && (p.craftOnly || spotSame(state.lockedTarget, p))) spotAdopt(p); else spotRelease(); }
+      }
+      function syncSpotChip() {
+        const el = $("spot-chip"); if (!el) return;
+        const thud = $("target-hud");
+        const want = SPOT.on && !state.immersive && (state.skyMode === "globe3d" || state.skyMode === "dome2d") && (!thud || thud.classList.contains("hidden"));
+        if (want !== SPOT.chipShown) { SPOT.chipShown = want; el.classList.toggle("hidden", !want); }
+      }
+      function spotProjHor(az, alt, out, domeMinAlt) {
+        out.ok = false; out.alt = alt; out.below = !state.xrayMode && alt < 0;
+        if (state.skyMode === "dome2d") {
+          if (!state.xrayMode && alt < domeMinAlt) return out;
+          const p = projectAltAz(az, alt); if (!p) return out;
+          out.x = p.x; out.y = p.y; out.ok = true; return out;
+        }
+        const p = project3DSphere(az, alt); if (!p || !p.isFront) return out;
+        out.x = p.x; out.y = p.y; out.ok = true; return out;
+      }
+      function spotProjRaDec(ra, dec, out, domeMinAlt, usePm) {
+        const yr = state.yearOffset || 0;
+        if (yr) { const pm = usePm ? lookupPmForCoord(ra, dec) : null; const e = getApparentRaDecAtEpoch(ra, dec, pm ? pm.pmRA : 0, pm ? pm.pmDec : 0, yr); ra = e.ra; dec = e.dec; }
+        const h = raDecToAltAz(ra, dec, SPOT.lst, state.profile.lat);
+        return spotProjHor(h.az, h.alt, out, domeMinAlt);
+      }
+      function spotArtProj(ra, dec) {   // same contract as projGlobeArt / projDomeArt
+        const yr = state.yearOffset || 0;
+        if (yr) { const e = getApparentRaDecAtEpoch(ra, dec, 0, 0, yr); ra = e.ra; dec = e.dec; }
+        const h = raDecToAltAz(ra, dec, SPOT.lst, state.profile.lat);
+        if (state.skyMode === "dome2d") {
+          if (!state.xrayMode && h.alt < -12) return null;
+          const p = projectAltAz(h.az, h.alt);
+          return p ? { x: p.x, y: p.y, visible: true, below: h.alt < 0 } : null;
+        }
+        const p = project3DSphere(h.az, h.alt);
+        return p && p.isFront ? { x: p.x, y: p.y, visible: true, below: !state.xrayMode && h.alt < 0 } : null;
+      }
+      function spotAddHole(x, y, r) {
+        if (SPOT.n >= SPOT_MAX) return;
+        const o = SPOT.n * 3; SPOT.holes[o] = x; SPOT.holes[o + 1] = y; SPOT.holes[o + 2] = r; SPOT.n++;
+        if (x > -r && x < cw + r && y > -r && y < ch + r) SPOT.off = false;
+      }
+      function spotAddPolyline(r) {
+        const step = 0.6 * r, lim = 2 * Math.max(cw, ch);
+        for (let i = 1; i < SPOT.nv; i++) {
+          if (SPOT.vfirst[i] || !SPOT.vok[i] || !SPOT.vok[i - 1]) continue;
+          const x0 = SPOT.vx[i - 1], y0 = SPOT.vy[i - 1], dx = SPOT.vx[i] - x0, dy = SPOT.vy[i] - y0, len = Math.hypot(dx, dy);
+          if (len > lim) continue;
+          const k = Math.floor(len / step);
+          for (let s = 1; s <= k; s++) spotAddHole(x0 + dx * s / (k + 1), y0 + dy * s / (k + 1), r);
+        }
+      }
+      function spotBuildCon(ppd) {
+        const con = SPOT.con; let nv = 0, sx = 0, sy = 0, nOk = 0;
+        for (let si = 0; si < con.lines.length; si++) {
+          const seg = con.lines[si];
+          for (let j = 0; j < seg.length && nv < SPOT_VMAX; j++, nv++) {
+            spotProjRaDec(seg[j][0], seg[j][1], _spP, -4, true);
+            SPOT.vfirst[nv] = j === 0 ? 1 : 0; SPOT.vok[nv] = _spP.ok ? 1 : 0;
+            if (_spP.ok) { SPOT.vx[nv] = _spP.x; SPOT.vy[nv] = _spP.y; sx += _spP.x; sy += _spP.y; nOk++; }
+          }
+        }
+        SPOT.nv = nv;
+        const r = Math.max(22, Math.min(100, 11 + ppd * 2.2));
+        for (let i = 0; i < nv; i++) if (SPOT.vok[i]) spotAddHole(SPOT.vx[i], SPOT.vy[i], r);
+        spotAddPolyline(r);
+        if (nOk >= 3) {
+          const mx = sx / nOk, my = sy / nOk; let bR = 0;
+          for (let i = 0; i < nv; i++) if (SPOT.vok[i]) bR = Math.max(bR, Math.hypot(SPOT.vx[i] - mx, SPOT.vy[i] - my));
+          if (bR < 3 * r) spotAddHole(mx, my, Math.max(r, Math.min(2.2 * r, bR)));
+        }
+        spotProjRaDec(con.ra, con.dec, _spP, 0, false);
+        SPOT.below = !state.xrayMode && _spP.alt < 0; SPOT.lok = _spP.ok; SPOT.lx = _spP.x; SPOT.ly = _spP.y;
+      }
+      function spotBuildMw(ppd) {
+        const r = Math.max(30, Math.min(170, 12 + ppd * 8)), W = MILKY_WAY_WAYPOINTS; let nv = 0;
+        for (let i = 0; i <= W.length && nv < SPOT_VMAX; i++, nv++) {
+          const w = W[i % W.length];
+          spotProjRaDec(w.ra, w.dec, _spP, -12, false);
+          SPOT.vfirst[nv] = i === 0 ? 1 : 0; SPOT.vok[nv] = _spP.ok ? 1 : 0;
+          if (_spP.ok) { SPOT.vx[nv] = _spP.x; SPOT.vy[nv] = _spP.y; }
+        }
+        SPOT.nv = nv;
+        for (let i = 0; i < nv; i++) if (SPOT.vok[i]) spotAddHole(SPOT.vx[i], SPOT.vy[i], r);
+        spotAddPolyline(r);
+        spotProjRaDec(MILKY_WAY.ra, MILKY_WAY.dec, _spP, 0, false);
+        SPOT.below = !state.xrayMode && _spP.alt < 0;
+        if (_spP.ok) spotAddHole(_spP.x, _spP.y, r * 1.5);
+      }
+      function spotBuildPoint(ss, simDate, ppd) {
+        const o = SPOT.obj; let az, alt;
+        if (o.craftOnly) {
+          const SC = spacecraftApi(); let tp = null;
+          try { tp = SC ? SC.topocentric(o.id, simDate, state.profile.lat, state.profile.lon, 0) : null; } catch (e) { tp = null; }
+          if (!tp) return;
+          az = tp.az; alt = tp.el;
+        } else {
+          const b = ss && ss.bodies ? ss.bodies[o.id] : null;
+          if (b && o.type === "planet") { az = b.az; alt = b.alt; } else { const h = getObjHorizontal(o, simDate); az = h.az; alt = h.alt; }
+        }
+        spotProjHor(az, alt, _spP, 0);
+        SPOT.below = !state.xrayMode && alt < 0;
+        if (!_spP.ok) return;
+        const big = o.type === "galaxy" || o.type === "nebula" || o.type === "cluster";
+        spotAddHole(_spP.x, _spP.y, Math.max(48, Math.min(180, 24 + ppd * (big ? 6 : 4))));
+      }
+      function spotBlitMask(alpha) {
+        const mw = Math.max(8, Math.ceil(cw * SPOT_K)), mh = Math.max(8, Math.ceil(ch * SPOT_K));
+        if (!SPOT.mask) { SPOT.mask = document.createElement("canvas"); SPOT.mctx = SPOT.mask.getContext("2d"); }
+        if (SPOT.mw !== mw || SPOT.mh !== mh) { SPOT.mask.width = mw; SPOT.mask.height = mh; SPOT.mw = mw; SPOT.mh = mh; SPOT.grad = null; }
+        const m = SPOT.mctx;
+        let sum = SPOT.n * 7 + mw * 31 + mh;
+        for (let i = 0; i < SPOT.n; i++) { const o = i * 3; sum += Math.round(SPOT.holes[o]) * (i + 3) + Math.round(SPOT.holes[o + 1]) * (i + 5) + Math.round(SPOT.holes[o + 2]) * (i + 7); }
+        if (sum !== SPOT.sum || !SPOT.grad) {
+          SPOT.sum = sum;
+          if (!SPOT.grad) { const g = m.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.5, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)"); SPOT.grad = g; }
+          m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-over";
+          m.clearRect(0, 0, mw, mh); m.fillStyle = "#000"; m.fillRect(0, 0, mw, mh);
+          m.globalCompositeOperation = "destination-out"; m.fillStyle = SPOT.grad;
+          for (let i = 0; i < SPOT.n; i++) {
+            const o = i * 3, x = SPOT.holes[o], y = SPOT.holes[o + 1], r = SPOT.holes[o + 2];
+            if (x < -r || x > cw + r || y < -r || y > ch + r) continue;
+            m.setTransform(r * SPOT_K, 0, 0, r * SPOT_K, x * SPOT_K, y * SPOT_K);
+            m.beginPath(); m.arc(0, 0, 1, 0, Math.PI * 2); m.fill();
+          }
+          m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-over";
+        }
+        ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(SPOT.mask, 0, 0, mw, mh, 0, 0, mw / SPOT_K, mh / SPOT_K);
+      }
+      function spotDrawCon(e, globe) {
+        const con = SPOT.con;
+        if (!state.immersive && window.SkyConstellationArt) {
+          try { window.SkyConstellationArt.drawOnSky(ctx, con, spotArtProj, { isLocked: true, spot: true, alphaMul: e, cw, ch,
+            zoomBoost: globe ? Math.max(0, (state.globeZoom - 1) * 0.8) : Math.max(0, (64 - state.fov) / 48) }); } catch (err) { /* art is optional */ }
+        }
+        ctx.save(); ctx.globalAlpha = e; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (let i = 1; i < SPOT.nv; i++) { if (SPOT.vfirst[i] || !SPOT.vok[i] || !SPOT.vok[i - 1]) continue; ctx.moveTo(SPOT.vx[i - 1], SPOT.vy[i - 1]); ctx.lineTo(SPOT.vx[i], SPOT.vy[i]); }
+        ctx.strokeStyle = "rgba(255, 214, 130, 0.22)"; ctx.lineWidth = 7; ctx.stroke();
+        ctx.strokeStyle = "rgba(255, 228, 160, 0.95)"; ctx.lineWidth = 2.2; ctx.stroke();
+        for (let pass = 0; pass < 2; pass++) {
+          const rr = pass ? 2.3 : 5.5; ctx.beginPath();
+          for (let i = 0; i < SPOT.nv; i++) if (SPOT.vok[i]) { ctx.moveTo(SPOT.vx[i] + rr, SPOT.vy[i]); ctx.arc(SPOT.vx[i], SPOT.vy[i], rr, 0, Math.PI * 2); }
+          ctx.fillStyle = pass ? "rgba(255, 248, 225, 0.95)" : "rgba(255, 214, 130, 0.22)"; ctx.fill();
+        }
+        ctx.restore();
+      }
+      function spotDrawLabel(e) {
+        const conFont = '700 13px "Be Vietnam Pro", sans-serif';
+        let txt, x, y, font, color, alpha = 1;
+        if (SPOT_LBL.on) {
+          txt = SPOT_LBL.text; x = SPOT_LBL.x; y = SPOT_LBL.y; font = SPOT_LBL.font; color = SPOT_LBL.color;
+          if (SPOT.kind === "con" && spotSame(state.lockedTarget, SPOT.obj)) { font = conFont; color = "#FFE3A3"; }
+        } else if (SPOT.kind === "con" && SPOT.lok && SPOT.lx > -40 && SPOT.lx < cw + 40 && SPOT.ly > -40 && SPOT.ly < ch + 40) {
+          txt = conLabelText(SPOT.con); font = conFont; color = "#FFE3A3"; alpha = e;
+          ctx.font = font; const hw = ctx.measureText(txt).width * 0.5 + 8;
+          x = Math.max(hw, Math.min(cw - hw, SPOT.lx)); y = Math.max(22, Math.min(ch - 8, SPOT.ly - 6));
+        } else return;
+        ctx.save(); ctx.globalAlpha = alpha; ctx.font = font; ctx.textAlign = "center";
+        ctx.shadowColor = "rgba(4, 6, 11, 0.9)"; ctx.shadowBlur = 4; ctx.fillStyle = color; ctx.fillText(txt, x, y); ctx.restore();
+        SPOT.lblDrawn = true;
+      }
+      function drawSpotlight(ss, simDate, lst, R_vis) {
+        SPOT.dim = 0; SPOT.lblDrawn = false;
+        if (!SPOT.obj || SPOT.a <= 0.001 || SPOT.bypass) { SPOT_LBL.on = false; return; }
+        const globe = state.skyMode === "globe3d", e = SPOT.a * SPOT.a * (3 - 2 * SPOT.a);
+        const ppd = (globe ? 1.382 * R_vis : (Math.min(cw, ch) * 0.5) / Math.tan(state.fov * 0.5 * DEG)) * DEG;
+        SPOT.lst = lst; SPOT.R = globe ? R_vis : 0; SPOT.n = 0; SPOT.nv = 0; SPOT.off = true; SPOT.below = false; SPOT.lok = false;
+        if (SPOT.kind === "con") spotBuildCon(ppd); else if (SPOT.kind === "mw") spotBuildMw(ppd); else spotBuildPoint(ss, simDate, ppd);
+        SPOT.dim = (SPOT.off ? SPOT_D_OFF : SPOT.below ? SPOT_D_BELOW : SPOT_D_FULL) * e;
+        ctx.save();
+        if (SPOT.off) { ctx.globalAlpha = SPOT.dim; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); } else spotBlitMask(SPOT.dim);
+        ctx.restore();
+        if (!SPOT.off && SPOT.kind === "con") spotDrawCon(e, globe);
+        if (!state.immersive) spotDrawLabel(e);
+        SPOT_LBL.on = false;
+      }
       const IMM_FLAGS = ["showLabels", "showConstellations", "showConstellationArt", "showEcliptic", "showSatellites", "showMarkers"];
       function immRestoreFlags() {
         const sv = state._immSaved;
@@ -12682,6 +12948,7 @@
         }
 
         state.globeZoom += (state.targetGlobeZoom - state.globeZoom) * 0.18;
+        spotTick(ts);
 
         if (state.skyMode === "system3d") { try { sysAdvanceTime(ts); } catch (e) { /* orrery is optional */ } }
         const simDate = getSimDate();
@@ -12796,6 +13063,7 @@
           else if (state.skyMode === "orbit3d") { try { drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
         }
         immRestoreFlags();
+        syncSpotChip();
 
         const isEn = state.lang === "en";
         const isLive = state.customBaseMs == null && state.timeOffsetMin === 0;
@@ -13071,6 +13339,7 @@
       function setSkyMode(mode) {
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         state.skyMode = mode;
+        if (mode !== "globe3d" && mode !== "dome2d") spotClear(true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
         if (mode === "cockpit3d" || mode === "orbit3d" || mode === "system3d") {
           const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
@@ -13540,6 +13809,8 @@
         setTxt("con-data-credits", t("conDataCredit"));
         { const ib = $("btn-immersive"); if (ib) { ib.title = t("immLabel"); ib.setAttribute("aria-label", t("immLabel")); }
           const sb = $("btn-immersive-show"); if (sb) { sb.textContent = t("immShow"); sb.setAttribute("aria-label", t("immShowAria")); } }
+        { const sc = $("spot-chip"); if (sc) { sc.textContent = t("spotChip"); sc.setAttribute("aria-label", t("spotChipAria")); sc.title = t("spotChipAria"); }
+          const tc = $("thud-close"); if (tc) { tc.setAttribute("aria-label", t("thudCloseAria")); tc.title = t("thudCloseAria"); } }
         syncCockpitButtons();
         setTxt("orb-preset-high", t("orbPresetHigh"));
         setTxt("orb-preset-low", t("orbPresetLow"));
@@ -14102,7 +14373,7 @@
         on("btn-immersive-show", "click", () => setImmersive(false, { gesture: true }));
         if (storageGet(IMM_KEY) === "1") setImmersive(true);
         window.addEventListener("popstate", () => { if (state.immersive) { state.immHist = false; setImmersive(false); } });
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.immersive) setImmersive(false); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.immersive) { e.preventDefault(); setImmersive(false); } });
 
         const onNativeFsChange = () => {
           const nativeEl = document.fullscreenElement || document.webkitFullscreenElement;
@@ -14175,6 +14446,7 @@
             if (pop && !pop.classList.contains("hidden")) { pop.classList.add("hidden"); return; }
             const mr = $("meteor-radar-drawer");
             if (mr && !mr.classList.contains("hidden")) { mr.classList.add("hidden"); syncZoomRockerPosition(); return; }
+            if (!e.defaultPrevented && SPOT.on && state.activeTab === "sky" && (state.skyMode === "globe3d" || state.skyMode === "dome2d")) { spotUnlock(); return; }
             if (state.isFullscreen) toggleFullscreen(false);
           }
         });
@@ -14275,17 +14547,20 @@
         });
 
         // Target HUD & Enriched Detail Sheet
-        on("thud-close", "click", () => {
-          state.lockedTarget = null;
-          const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
-          syncZoomRockerPosition();
-        });
+        on("thud-close", "click", () => spotUnlock());
+        on("spot-chip", "click", () => spotUnlock());
         on("thud-btn-rise", "click", () => jumpToBestViewingHour(state.lockedTarget));
         on("thud-btn-info", "click", () => openDetailSheet(state.lockedTarget));
         on("thud-btn-orbit", "click", () => {
           if (state.lockedTarget) openPlanetOrbitMode(state.lockedTarget.id);
         });
-        on("btn-close-detail", "click", () => { const d = $("detail-sheet"); if (d) d.classList.add("hidden"); });
+        on("btn-close-detail", "click", () => {
+          const d = $("detail-sheet"); if (!d) return;
+          const thud = $("target-hud");
+          const mine = SPOT.on && SPOT.obj && d.dataset.objId === SPOT.obj.id && d.dataset.objType === SPOT.obj.type;
+          d.classList.add("hidden");
+          if (mine && (!thud || thud.classList.contains("hidden"))) spotUnlock();
+        });
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
           if (!d) return;

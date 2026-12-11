@@ -3078,7 +3078,7 @@
       mat.uniforms.uAmbient.value = fullLight > 0.5 ? 0.96 : 0.18;
       mat.uniforms.uSunDir.value.set(sunX, sunY, sunZ);
 
-      trk.visible = true;
+      trk.visible = orbitAidsOn;
       trk.scale.setScalar(sp.dist);
       if (real) {
         const T = rtTmp(global.THREE), mo = rt.moons[i];
@@ -3819,9 +3819,11 @@
     return true;
   };
 
+  let orbitAidsOn = false; // optional gold moon-track rings in orbit3d (pref: target rings)
   engine.render = function (p) {
     if (!engine.isReady() || !global.THREE || !p) return;
     engine.lastParams = p;
+    orbitAidsOn = !!p.orbitAids;
     const THREE = global.THREE;
     const cw = Math.max(1, p.cw || engine.cw);
     const ch = Math.max(1, p.ch || engine.ch);

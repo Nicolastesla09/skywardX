@@ -551,6 +551,10 @@
                 class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[11px] font-mono text-ivory hover:border-gold transition">
                 ✨ Chế độ tối giản: OFF
               </button>
+              <button id="btn-toggle-markers" type="button"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[11px] font-mono text-ivory hover:border-gold transition">
+                ◎ Vòng chỉ báo: TẮT
+              </button>
               <p class="text-[9px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               <p class="text-[9px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
             </div>
@@ -1724,6 +1728,7 @@
       const LOC_STORAGE_KEY = "skyward_location_v1";
       const ORB_RT_KEY = "skyward_orbit_rt_v1";
       const SYS_STORE_KEY = "skyward_system_v1";
+      const MARKERS_KEY = "skyward_markers_v1";
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
@@ -1761,6 +1766,7 @@
           btnTools: "Lớp",
           toolsTitle: "Công cụ & Lớp hiển thị",
           cleanHudOn: "✨ Ngắm sạch: ON", cleanHudOff: "✨ Ngắm sạch: OFF",
+          markersOn: "◎ Vòng chỉ báo: BẬT", markersOff: "◎ Vòng chỉ báo: TẮT",
           mode3d: "Tinh Cầu",
           mode2d: "Vòm Trời",
           modeCockpit: "🚀 Lái",
@@ -2126,6 +2132,7 @@
           btnTools: "Layers",
           toolsTitle: "Tools & Sky Layers",
           cleanHudOn: "✨ Clean View: ON", cleanHudOff: "✨ Clean View: OFF",
+          markersOn: "◎ Target rings: ON", markersOff: "◎ Target rings: OFF",
           mode3d: "3D Sphere",
           mode2d: "Sky Dome",
           modeCockpit: "🚀 Cockpit",
@@ -3434,6 +3441,7 @@
         webglReady: false,
         skyMode: "globe3d",
         cleanHud: false,
+        showMarkers: storageGet(MARKERS_KEY) === "1",
         globeZoom: 1.0,
         targetGlobeZoom: 1.0,
         showEcliptic: true,
@@ -7611,13 +7619,15 @@
           const orbRx = parentR * (1.85 + i * 0.72);
           const orbRy = orbRx * 0.42;
           const tilt = (i % 2 === 0 ? -0.22 : 0.18);
-          ctx.strokeStyle = "rgba(74, 194, 154, 0.28)";
-          ctx.lineWidth = 0.75;
-          ctx.setLineDash([2, 3]);
-          ctx.beginPath();
-          ctx.ellipse(x, y, orbRx, orbRy, tilt, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
+          if (state.showMarkers) {
+            ctx.strokeStyle = "rgba(74, 194, 154, 0.28)";
+            ctx.lineWidth = 0.75;
+            ctx.setLineDash([2, 3]);
+            ctx.beginPath();
+            ctx.ellipse(x, y, orbRx, orbRy, tilt, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
 
           const ang = (timeSec || 0) * (1.15 / (1 + i * 0.65)) + i * 1.9;
           const lx = Math.cos(ang) * orbRx;
@@ -8447,16 +8457,18 @@
           drawObjectSatellites(targetObj, tgtP.x, tgtP.y, Math.max(12, tgtSize * 0.45), ts * 0.001, 1, ck.progress > 0.45);
           state.cockpitTargetHit = { x: tgtP.x, y: tgtP.y, r: Math.max(20, tgtSize) };
 
-          ctx.save();
-          const rRet = Math.max(24, tgtSize * 0.9);
-          ctx.strokeStyle = ck.progress >= 0.98 ? "#4AC29A" : "rgba(223, 188, 114, 0.72)";
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([6, 6]);
-          ctx.beginPath();
-          ctx.arc(tgtP.x, tgtP.y, rRet, ts * 0.0005, ts * 0.0005 + Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.restore();
+          if (state.showMarkers) {
+            ctx.save();
+            const rRet = Math.max(24, tgtSize * 0.9);
+            ctx.strokeStyle = ck.progress >= 0.98 ? "#4AC29A" : "rgba(223, 188, 114, 0.72)";
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.arc(tgtP.x, tgtP.y, rRet, ts * 0.0005, ts * 0.0005 + Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
         }
 
         // Minimalist Luxury Canopy Struts & Center Sight
@@ -9513,7 +9525,7 @@
           }
         }
         const sel = s.selectedId ? sysScreenOf(bodies, s.selectedId) : null;
-        if (sel && sel.vis) {
+        if (sel && sel.vis && state.showMarkers) {
           ctx.strokeStyle = "rgba(223,188,114,0.95)";
           ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.arc(sel.x, sel.y, sel.r + 5, 0, Math.PI * 2); ctx.stroke();
@@ -9889,6 +9901,8 @@
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
           startCockpit: (id, prog) => { startCockpitFlightTo(id); state.cockpit.progress = prog; state.cockpit.flying = false; syncCockpitButtons(); },
+          ckTargetHit: () => (state.cockpitTargetHit ? { ...state.cockpitTargetHit } : null),
+          setMarkers: (b) => { state.showMarkers = !!b; storageSet(MARKERS_KEY, b ? "1" : "0"); syncSkyToggleButtons(); },
           getCockpitState: () => { const c = state.cockpit; return { skyMode: state.skyMode, orbitLonDeg: c.orbitLonDeg, orbitLatDeg: c.orbitLatDeg, camZoom: c.camZoom, progress: c.progress, lookYawDeg: c.lookYawDeg, lookPitchDeg: c.lookPitchDeg, dragMode: c.dragMode, maxZoom: ckMaxZoom() }; },
           setCkDragMode: (m) => { state.cockpit.dragMode = m; syncCockpitButtons(); },
           setCkZoom: (z) => { state.cockpit.camZoom = z; },
@@ -10005,7 +10019,7 @@
             ctx.stroke();
           }
           ctx.restore();
-        } else if (orb.dist <= 1.45) {
+        } else if (state.showMarkers && orb.dist <= 1.45) {
           const cx0 = cw * 0.5;
           const cy0 = ch * 0.5;
           const bRad = Math.min(cw, ch) * 0.34;
@@ -10685,19 +10699,21 @@
           const hor = getObjHorizontal(state.lockedTarget, simDate);
           const p = project3DSphere(hor.az, hor.alt);
           if (p && p.isFront && p.visible) {
-            const pulse = 20 + Math.sin(ts * 0.005) * 3.5;
-            ctx.save();
-            ctx.strokeStyle = "#DFBC72";
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.strokeStyle = "rgba(223, 188, 114, 0.55)";
-            ctx.setLineDash([4, 4]);
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, pulse + 6, ts * 0.001, ts * 0.001 + Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
+            if (state.showMarkers) {
+              const pulse = 20 + Math.sin(ts * 0.005) * 3.5;
+              ctx.save();
+              ctx.strokeStyle = "#DFBC72";
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.strokeStyle = "rgba(223, 188, 114, 0.55)";
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, pulse + 6, ts * 0.001, ts * 0.001 + Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
           } else {
             const dAz = shortAngleDiff(hor.az, state.viewAz);
             const dAlt = hor.alt - state.viewAlt;
@@ -11106,12 +11122,14 @@
           const hor = getObjHorizontal(state.lockedTarget, simDate);
           const p = projectAltAz(hor.az, hor.alt);
           if (p && p.visible) {
-            const pulse = 22 + Math.sin(ts * 0.005) * 4;
-            ctx.strokeStyle = "#DFBC72";
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
-            ctx.stroke();
+            if (state.showMarkers) {
+              const pulse = 22 + Math.sin(ts * 0.005) * 4;
+              ctx.strokeStyle = "#DFBC72";
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+              ctx.stroke();
+            }
           } else {
             const dAz = shortAngleDiff(hor.az, state.viewAz);
             const dAlt = hor.alt - state.viewAlt;
@@ -11249,6 +11267,7 @@
             ckCamZoom: state.cockpit.camZoom || 1,
             ckProgress: state.cockpit.progress || 0,
             ckFlying: !!state.cockpit.flying,
+            orbitAids: !!state.showMarkers,
             ckSpeedMult: state.cockpit.speedMult || 1,
             ckTargetObj: ckObj,
             ckTargetColor: ckColor,
@@ -11459,6 +11478,9 @@
         setGridOpt("btn-toggle-clean-hud", state.cleanHud ? t("cleanHudOn") : t("cleanHudOff"), "bg-gold/25 border-gold text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.cleanHud);
         const cleanBtn = $("btn-toggle-clean-hud");
         if (cleanBtn) cleanBtn.classList.add("w-full");
+        setGridOpt("btn-toggle-markers", state.showMarkers ? t("markersOn") : t("markersOff"), "bg-gold/25 border-gold text-gold", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showMarkers);
+        const markersBtn = $("btn-toggle-markers");
+        if (markersBtn) markersBtn.classList.add("w-full");
 
         setTxt("set-opt-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"));
         setTxt("set-opt-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"));
@@ -12798,6 +12820,13 @@
           state.cleanHud = !state.cleanHud;
           syncSkyToggleButtons();
           syncZoomRockerPosition();
+        });
+
+        on("btn-toggle-markers", "click", () => {
+          state.showMarkers = !state.showMarkers;
+          storageSet(MARKERS_KEY, state.showMarkers ? "1" : "0");
+          syncSkyToggleButtons();
+          showToast(state.showMarkers ? t("markersOn") : t("markersOff"));
         });
 
         // Quick Lock Chips & Toggles

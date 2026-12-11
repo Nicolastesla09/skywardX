@@ -6856,6 +6856,7 @@
           sum.textContent = names.length ? `${[orig].concat(names).join(" → ")} • ${names.length} ${isEn ? (names.length > 1 ? "legs" : "leg") : "chặng"}` : "";
         }
         setTxt("ck-pick-select", isEn ? "Select only" : "Chỉ chọn");
+        syncCockpitLaunchEnabled();
         const inp = $("ck-pick-search");
         if (inp) inp.placeholder = isEn ? "Search destination (star, planet, galaxy…)" : "Tìm điểm đến (sao, hành tinh, thiên hà…)";
       }
@@ -6914,7 +6915,7 @@
           tpPill.style.borderColor = ap.typeColor || "rgba(223,188,114,0.4)";
         }
 
-        setTxt("det-title", `${obj.id.replace(/_/g, " ")} — ${objDisplayName(obj)}`);
+        setTxt("det-title", objTitleWithId(obj));
         setTxt("det-sub", isEn ? (obj.vi || "") : (obj.en || ""));
         setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "--");
         setTxt("det-az", `${Math.round(hor.az)}°`);
@@ -7203,6 +7204,14 @@
         }
       }
 
+      /* "M31 — Andromeda" for catalogue ids; just the name when the id adds nothing (MilkyWay, Proxima_b…). */
+      function objTitleWithId(obj) {
+        const nm = objDisplayName(obj);
+        const idTxt = String(obj.id || "").replace(/_/g, " ");
+        const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (!idTxt || obj.ourGalaxy || norm(nm).includes(norm(idTxt))) return nm;
+        return `${idTxt} — ${nm}`;
+      }
       function updateTargetHudContent() {
         const obj = state.lockedTarget;
         if (!obj) return;
@@ -7212,7 +7221,7 @@
         const distLy = ap ? ap.distLy : parseDistLyFromString(obj.dist);
         setTxt("thud-badge", tm.label);
         setTxt("thud-meta", `${obj.mag != null ? "mag " + obj.mag.toFixed(1) + " • " : ""}${formatDistance(distLy, state.lang)}`);
-        setTxt("thud-title", `${obj.id} — ${objDisplayName(obj)}`);
+        setTxt("thud-title", objTitleWithId(obj));
         setTxt("thud-coords", `AZ ${Math.round(hor.az)}° • ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
 
         const dAz = shortAngleDiff(hor.az, state.viewAz);
@@ -7650,6 +7659,7 @@
       }
 
       function drawDsoMarker(dso, x, y, zoomScale, alpha) {
+        if (state.immersive) return;
         ctx.save();
         ctx.globalAlpha *= alpha;
         if (dso.id === "M31") {
@@ -8432,8 +8442,8 @@
           origSel.value = curO;
         }
         if (destSel) {
-          const curD = ck.targetId || "Proxima_b";
-          destSel.innerHTML = `
+          const curD = ck.phase === "parked" ? "" : (ck.targetId || "");
+          destSel.innerHTML = `<option value="">${isEn ? "— Choose a destination —" : "— Chọn điểm đến —"}</option>
             <optgroup label="${isEn ? "🌍 Potentially Habitable Worlds" : "🌍 Hành tinh tiềm năng có sự sống"}">
               ${exo.map((e) => `<option value="${e.id}">🌍 ${escapeHtml(objDisplayName(e))} (ESI ${e.esi.toFixed(2)} • ${e.distLy} ly)</option>`).join("")}
             </optgroup>
@@ -8510,8 +8520,31 @@
         return { oLabel, dLabel, distLy, dAp };
       }
 
+      function ckPlannerHasDest() {
+        const pk = state.ckPick;
+        if (pk && pk.multi) return pk.stops.length > 0;
+        const dMode = $("ck-dest-mode") ? $("ck-dest-mode").value : "body";
+        if (dMode !== "body") return true;
+        const sel = $("ck-dest-body");
+        return !!(sel && sel.value);
+      }
+      function syncCockpitLaunchEnabled() {
+        const ok = ckPlannerHasDest();
+        ["ck-btn-launch-route", "ck-pick-select"].forEach((id) => {
+          const b = $(id);
+          if (!b) return;
+          b.disabled = !ok;
+          b.classList.toggle("opacity-40", !ok);
+          b.classList.toggle("pointer-events-none", !ok);
+        });
+        return ok;
+      }
       function updateCockpitRoutePreview() {
         const isEn = state.lang === "en";
+        if (!syncCockpitLaunchEnabled()) {
+          setHtml("ck-route-preview", `<p class="text-[11px] font-mono text-muted">${isEn ? "No destination yet — search above or pick from the list, then press 🚀 Launch." : "Chưa chọn điểm đến — tìm ở trên hoặc chọn trong danh sách, rồi bấm 🚀 Phóng."}</p>`);
+          return;
+        }
         const { oLabel, dLabel, distLy, dAp } = computePreviewRouteFromForm();
         const shutdownTxt = dAp ? (isEn ? (dAp.shutdownEn || dAp.fateEn) : (dAp.shutdownVi || dAp.fateVi)) : "--";
         setHtml("ck-route-preview", `
@@ -8547,8 +8580,9 @@
         if ($("ck-orig-dist")) $("ck-orig-dist").value = String(ck.originDistLy || 0);
 
         if ($("ck-dest-mode")) $("ck-dest-mode").value = ck.destType || "body";
-        if (ck.targetId) ensureDestOption(ck.targetId);
-        if ($("ck-dest-body") && ck.targetId) $("ck-dest-body").value = ck.targetId;
+        const ckHasDest = ck.phase !== "parked" && !!ck.targetId;
+        if (ckHasDest) ensureDestOption(ck.targetId);
+        if ($("ck-dest-body")) $("ck-dest-body").value = ckHasDest ? ck.targetId : "";
         state.ckPick.multi = false; state.ckPick.stops = [];
         { const si = $("ck-pick-search"); if (si) si.value = ""; const sr = $("ck-pick-results"); if (sr) sr.innerHTML = ""; }
         setTxt("ck-route-title", confirmMode
@@ -8630,10 +8664,12 @@
         ckResetOrbit(false);
       }
       function launchCockpitFromPlanner() {
+        if (!ckPlannerHasDest()) { showToast(state.lang === "en" ? "Choose a destination first" : "Hãy chọn điểm đến trước"); return; }
         applyCockpitPlannerForm();
         launchCockpitTrip();
       }
       function selectCockpitFromPlanner() {
+        if (!ckPlannerHasDest()) { showToast(state.lang === "en" ? "Choose a destination first" : "Hãy chọn điểm đến trước"); return; }
         applyCockpitPlannerForm();
         const sh = $("cockpit-route-sheet");
         if (sh) sh.classList.add("hidden");
@@ -10519,6 +10555,7 @@
       }
 
       function drawHorizonDisc3D() {
+        if (state.immersive) return;
         const pts = [];
         for (let az = 0; az <= 360; az += 5) {
           const p = project3DSphere(az, 0);
@@ -10693,7 +10730,7 @@
         // LAYER 3: Back Hemisphere (cz < 0)
         ctx.strokeStyle = "rgba(140, 175, 225, 0.09)";
         ctx.lineWidth = 0.7;
-        for (let ra = 0; ra < 360; ra += 45) {
+        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 10) {
@@ -10764,7 +10801,7 @@
         // LAYER 5: Front Hemisphere (cz >= 0)
         ctx.strokeStyle = "rgba(140, 180, 230, 0.13)";
         ctx.lineWidth = 0.75;
-        for (let ra = 0; ra < 360; ra += 45) {
+        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 8) {
@@ -10781,7 +10818,7 @@
         ctx.lineWidth = 0.9;
         ctx.beginPath();
         let eqStarted = false;
-        for (let ra = 0; ra <= 360; ra += 6) {
+        for (let ra = 0; !state.immersive && ra <= 360; ra += 6) {
           const hor = raDecToAltAz(ra, 0, lst, state.profile.lat);
           const p = project3DSphere(hor.az, hor.alt);
           if (!p || !p.isFront) { eqStarted = false; continue; }
@@ -12166,7 +12203,8 @@
             document.body.appendChild(hn);
           }
           hn.textContent = state.cockpit.phase === "parked" ? t("ckHintParked") : t("ckHintOrbit");
-          hn.style.opacity = "1";
+          const rsOpen = $("cockpit-route-sheet") && !$("cockpit-route-sheet").classList.contains("hidden");
+          hn.style.opacity = rsOpen ? "0" : "1";
           setTimeout(() => { hn.style.opacity = "0"; }, 4200);
         }
         if (mode === "orbit3d") {

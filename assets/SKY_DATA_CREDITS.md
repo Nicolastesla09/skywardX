@@ -43,3 +43,18 @@ Chosen by the project (Sino-Vietnamese astronomical names).
 ## Constellation illustrations (`assets/constellations/`)
 
 See `assets/constellations/CREDITS.md` (Johan Meuris for Stellarium, Free Art License 1.3).
+
+## Real stars (`assets/stars/`)
+
+- `hip7.bin` (15,544 Hipparcos stars to magnitude 7, used by the cockpit and orbit starfield): positions,
+  magnitudes and B-V from **d3-celestial** `stars.8.json`, (c) 2015 Olaf Frohn, BSD 3-Clause (the notice above
+  applies). Built by `tools/build_sky_assets.py`.
+- `sky-a.bin` (8,874 stars, magnitude 6.5 and brighter) and `sky-b.bin` (32,537 stars, 6.5 to 8.0), the star
+  field of the globe and dome views (format "SKS2", see `assets/sky-catalog.js`): positions, magnitudes and B-V
+  from **d3-celestial** `stars.8.json` (BSD 3-Clause, as above); proper motions (mu_alpha cos delta and
+  mu_delta, mas/yr) from the **HYG Database v4.1**, (c) David Nash / astronexus
+  (<https://github.com/astronexus/HYG-Database>), licensed **CC BY-SA 4.0**
+  (<https://creativecommons.org/licenses/by-sa/4.0/>). Because they incorporate HYG data, `sky-a.bin` and
+  `sky-b.bin` are distributed under **CC BY-SA 4.0** as separate data files; the application code stays
+  Apache-2.0. Rebuild with `python3 -I tools/build_sky_catalog.py --stars <fresh empty dir>`, which prints the
+  sha256 of every input (stars.8.json e3ec6cde..., hygdata_v41.csv d9f69fd8...).

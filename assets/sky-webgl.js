@@ -19,6 +19,11 @@
     canvas: null,
     snapshotCanvas: null,
     cachedStarArgs: null,
+    cachedSkyStars: null,
+    skyStarMode: "legacy",
+    _skyMags: null,
+    _skyLimit: 0,
+    _skyDrawn: 0,
     lastParams: null,
     renderer: null,
     cw: 1,
@@ -301,6 +306,114 @@
       vec3 col = vColor * (bloom + spike) + vec3(1.0) * (core * 1.15);
       float a = clamp((core + bloom + spike) * vAlpha, 0.0, 1.0);
       gl_FragColor = vec4(col, a);
+    }
+  `;
+
+  // 2b. Catalogue starfield (real HIP stars): flux model with a limiting magnitude, horizon cut,
+  // extinction near the horizon and subtle scintillation. Used for globe3d and dome2d.
+  const SKYSTAR_VERT = `
+    attribute float aMag;
+    attribute float aSeed;
+    attribute vec3 aColor;
+    attribute vec2 aPm;
+    uniform float uLimit;
+    uniform float uDpr;
+    uniform float uTime;
+    uniform float uYearOffset;
+    uniform float uGlobeMode;
+    uniform float uFadeDay;
+    uniform float uSizeK;
+    uniform float uHorizonMode;
+    uniform float uBelowDim;
+    uniform float uExtK;
+    uniform float uTwinkle;
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vHalo;
+    varying float vSpike;
+    varying float vSize;
+
+    ${GLSL_PRECESS}
+
+    void main() {
+      vec3 baseEq = normalize(position);
+      float cosD = max(0.18, length(vec2(baseEq.x, baseEq.z)));
+      if (abs(uYearOffset) >= 1.0 && (abs(aPm.x) > 0.001 || abs(aPm.y) > 0.001)) {
+        float dRa = (aPm.x * uYearOffset) / (3600000.0 * cosD) * 0.0174532925;
+        float dDec = (aPm.y * uYearOffset) / 3600000.0 * 0.0174532925;
+        float ra = atan(baseEq.z, baseEq.x) + dRa;
+        float dec = clamp(asin(clamp(baseEq.y, -0.999, 0.999)) + dDec, -1.565, 1.565);
+        baseEq = vec3(cos(dec) * cos(ra), sin(dec), cos(dec) * sin(ra));
+      }
+      vec3 precessed = precessEq(baseEq, uYearOffset) * length(position);
+      vec4 mvPos = modelViewMatrix * vec4(precessed, 1.0);
+      gl_Position = projectionMatrix * mvPos;
+
+      vec4 wp = modelMatrix * vec4(precessed, 1.0);
+      float sa = normalize(wp.xyz).y; // sin(altitude): row 1 of the sky basis is Up in globe and dome
+      float sp = max(sa, 0.0);
+      float X = 1.0 / (sp + 0.025 * exp(-11.0 * sp));
+      float mEff = aMag + uExtK * min(X - 1.0, 16.0);
+      float rel = uLimit - mEff;
+      float vis = smoothstep(-0.25, 0.35, rel);
+      float flux = pow(10.0, 0.4 * rel);
+      float lg = log2(1.0 + flux);
+      float px = (1.3 + 1.0 * lg) * uSizeK * uDpr;
+      px = clamp(px, 1.0 * uDpr, 26.0 * uDpr);
+      gl_PointSize = px;
+      vSize = px;
+
+      float a = vis * clamp(0.18 + 0.20 * lg, 0.0, 1.0);
+
+      if (uHorizonMode > 0.5 && uHorizonMode < 1.5) {
+        a *= smoothstep(-0.005, 0.02, sa);
+      } else if (uHorizonMode > 1.5) {
+        float below = 1.0 - smoothstep(-0.012, 0.012, sa);
+        a *= mix(1.0, smoothstep(1.5, 2.5, rel) * uBelowDim, below);
+      }
+
+      if (uGlobeMode > 0.5) {
+        vec3 toCam = normalize(cameraPosition);
+        float frontDot = dot(normalize(wp.xyz), toCam);
+        float back = smoothstep(3.0, 4.0, rel) * 0.18;
+        a *= mix(back, 1.0, smoothstep(-0.22, 0.18, frontDot)) * mix(0.35, 1.0, smoothstep(0.0, 0.6, frontDot));
+      }
+
+      float tw = 1.0 + uTwinkle * 0.10 * smoothstep(0.5, 0.05, sa) * sin(uTime * (1.7 + aSeed * 2.2) + aSeed * 19.0);
+      vec3 c = aColor;
+      if (uExtK > 0.001) c = mix(c, c * vec3(1.0, 0.82, 0.62), clamp((X - 1.0) / 20.0, 0.0, 0.6));
+
+      vColor = c;
+      vAlpha = clamp(a * tw * uFadeDay, 0.0, 1.0);
+      vHalo = smoothstep(4.0, 7.0, rel);
+      vSpike = smoothstep(7.0, 9.0, rel) * 0.6;
+    }
+  `;
+
+  const SKYSTAR_FRAG = `
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vHalo;
+    varying float vSpike;
+    varying float vSize;
+
+    void main() {
+      if (vAlpha < 0.004) discard;
+      vec2 uv = gl_PointCoord - vec2(0.5);
+      float r2 = dot(uv, uv) * 4.0;
+      if (r2 > 1.0) discard;
+      float dpx2 = r2 * 0.25 * vSize * vSize; // squared distance from the centre in device px
+      float core = exp(-dpx2 / (0.5 + 0.10 * vSize));
+      float body = exp(-dpx2 / (1.0 + 0.45 * vSize)) * 0.55 * clamp((vSize - 3.0) / 6.0, 0.0, 1.0);
+      float halo = exp(-r2 * 4.0) * 0.5 * vHalo;
+      float spike = 0.0;
+      if (vSpike > 0.001) {
+        float spX = exp(-abs(uv.x) * 40.0) * exp(-abs(uv.y) * 5.0);
+        float spY = exp(-abs(uv.y) * 40.0) * exp(-abs(uv.x) * 5.0);
+        spike = (spX + spY) * vSpike * 0.5;
+      }
+      vec3 col = mix(vColor, vec3(1.0), core * 0.45);
+      gl_FragColor = vec4(col, clamp((core + body + halo + spike) * vAlpha, 0.0, 1.0));
     }
   `;
 
@@ -1185,6 +1298,15 @@
   /* =================================================================
      STAR BUFFER BUILDER
      ================================================================= */
+  function upperBoundMags(sorted, m) {
+    let lo = 0, hi = sorted ? sorted.length : 0;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid] <= m) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  }
+
   function buildStarAttributes(masterStars, offlineStars, githubStars, randSeed) {
     const seen = new Set();
     const list = [];
@@ -4176,6 +4298,8 @@
         canvasEl.addEventListener("webglcontextrestored", () => {
           if (engine.init(canvasEl)) {
             if (engine.cachedStarArgs) engine.setStarCatalog(...engine.cachedStarArgs);
+            if (engine.cachedSkyStars) engine.setSkyStars(engine.cachedSkyStars);
+            try { global.dispatchEvent(new Event("skyglrestored")); } catch (_) {}
             if (engine.cw > 1 && engine.ch > 1) engine.resize(engine.cw, engine.ch, engine.dpr);
           }
         }, false);
@@ -4249,6 +4373,7 @@
   engine.setStarCatalog = function (masterStars, offlineStars, githubStars) {
     engine.cachedStarArgs = [masterStars, offlineStars, githubStars];
     if (!engine.isReady() || !global.THREE) return;
+    if (engine.skyStarMode === "catalog") return; // real catalogue already installed
     const THREE = global.THREE;
     const data = buildStarAttributes(masterStars, offlineStars, githubStars, 2026);
     engine.starCount = data.n;
@@ -4265,6 +4390,119 @@
       pts.geometry = geo;
       if (oldGeo && oldGeo !== geo) oldGeo.dispose();
     });
+  };
+
+  // Real catalogue stars (SKS2 columns, mag-ascending). Replaces the procedural starfield in globe3d / dome2d.
+  let skyStarColorLut = null;
+  function skyStarColor(bv) {
+    if (!skyStarColorLut) {
+      skyStarColorLut = new Float32Array(241 * 3);
+      for (let k = 0; k <= 240; k++) {
+        const c = bvToStarRgb(-0.4 + k * 0.01);
+        skyStarColorLut[k * 3] = c[0]; skyStarColorLut[k * 3 + 1] = c[1]; skyStarColorLut[k * 3 + 2] = c[2];
+      }
+    }
+    const k = Math.max(0, Math.min(240, Math.round((bv + 0.4) * 100)));
+    return k * 3;
+  }
+
+  function makeSkyStarMaterial(THREE, globeMode) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uLimit: { value: 6.3 },
+        uDpr: { value: 1 },
+        uTime: { value: 0 },
+        uYearOffset: { value: 0 },
+        uGlobeMode: { value: globeMode ? 1.0 : 0.0 },
+        uFadeDay: { value: 1.0 },
+        uSizeK: { value: 1.0 },
+        uHorizonMode: { value: globeMode ? 2.0 : 1.0 },
+        uBelowDim: { value: 0.28 },
+        uExtK: { value: 0.0 },
+        uTwinkle: { value: 0.0 },
+      },
+      vertexShader: SKYSTAR_VERT,
+      fragmentShader: SKYSTAR_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }
+
+  engine.setSkyStars = function (cols) {
+    if (!cols || !(cols.n > 0)) return;
+    engine.cachedSkyStars = cols;
+    if (!engine.isReady() || !global.THREE) return;
+    const THREE = global.THREE;
+    const n = cols.n;
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    const mags = new Float32Array(n);
+    const seeds = new Float32Array(n);
+    const pms = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const r = cols.ra[i] * DEG, d = cols.dec[i] * DEG, cd = Math.cos(d);
+      positions[i * 3] = cd * Math.cos(r);
+      positions[i * 3 + 1] = Math.sin(d);
+      positions[i * 3 + 2] = cd * Math.sin(r);
+      const k = skyStarColor(cols.bv[i]);
+      colors[i * 3] = skyStarColorLut[k]; colors[i * 3 + 1] = skyStarColorLut[k + 1]; colors[i * 3 + 2] = skyStarColorLut[k + 2];
+      mags[i] = cols.mag[i];
+      seeds[i] = (i * 0.6180339887) % 1;
+      pms[i * 2] = cols.pmra[i];
+      pms[i * 2 + 1] = cols.pmdec[i];
+    }
+    const attrs = {
+      position: new THREE.BufferAttribute(positions, 3),
+      aColor: new THREE.BufferAttribute(colors, 3),
+      aMag: new THREE.BufferAttribute(mags, 1),
+      aSeed: new THREE.BufferAttribute(seeds, 1),
+      aPm: new THREE.BufferAttribute(pms, 2),
+    };
+    [["globe", true], ["dome", false]].forEach(([k, isGlobe]) => {
+      const sc = engine[k];
+      if (!sc || !sc.starPoints) return;
+      const pts = sc.starPoints;
+      const oldGeo = pts.geometry;
+      const geo = new THREE.BufferGeometry();
+      Object.keys(attrs).forEach((a) => geo.setAttribute(a, attrs[a]));
+      geo.setDrawRange(0, n);
+      pts.geometry = geo;
+      if (!sc.skyStarMat) sc.skyStarMat = makeSkyStarMaterial(THREE, isGlobe);
+      pts.material = sc.skyStarMat;
+      pts.frustumCulled = false;
+      if (oldGeo && oldGeo !== geo) oldGeo.dispose();
+    });
+    engine.skyStarMode = "catalog";
+    engine.starCount = n;
+    engine._skyMags = mags;
+  };
+
+  engine.skyStarStats = function () {
+    return {
+      mode: engine.skyStarMode,
+      loaded: engine.skyStarMode === "catalog" ? engine.starCount : 0,
+      drawn: engine._skyDrawn,
+      limit: engine._skyLimit,
+    };
+  };
+
+  // Nearest catalogue star to (ra, dec) within rDeg (default 0.5), or null.
+  engine.debugStarNear = function (ra, dec, rDeg) {
+    const c = engine.cachedSkyStars;
+    if (!c) return null;
+    const lim = rDeg || 0.5;
+    const d0 = dec * DEG;
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < c.n; i++) {
+      const dd = c.dec[i] * DEG;
+      let dra = Math.abs(c.ra[i] - ra); if (dra > 180) dra = 360 - dra;
+      const cs = Math.sin(d0) * Math.sin(dd) + Math.cos(d0) * Math.cos(dd) * Math.cos(dra * DEG);
+      const ang = Math.acos(Math.max(-1, Math.min(1, cs))) * RAD;
+      if (ang < bd) { bd = ang; best = i; }
+    }
+    if (best < 0 || bd > lim) return null;
+    return { ra: c.ra[best], dec: c.dec[best], mag: c.mag[best], bv: c.bv[best], pmra: c.pmra[best], pmdec: c.pmdec[best], sep: bd };
   };
 
   engine.isReady = function () {
@@ -4354,6 +4592,23 @@
       g.starMat.uniforms.uTime.value = timeSec;
       g.starMat.uniforms.uYearOffset.value = yrOff;
       g.starMat.uniforms.uSizeScale.value = 0.78 * Math.sqrt(p.globeZoom || 1);
+      if (engine.skyStarMode === "catalog" && g.skyStarMat) {
+        const u = g.skyStarMat.uniforms;
+        const L = Number.isFinite(p.starLimit) ? p.starLimit : 6.0;
+        const gz = p.globeZoom || 1;
+        u.uLimit.value = L;
+        u.uDpr.value = dpr;
+        u.uTime.value = timeSec;
+        u.uYearOffset.value = yrOff;
+        u.uHorizonMode.value = p.xrayMode ? 0.0 : 2.0;
+        u.uSizeK.value = 0.85 + 0.15 * Math.min(1, Math.max(0, gz - 1));
+        u.uExtK.value = 0.0;
+        u.uTwinkle.value = 0.0;
+        const nd = upperBoundMags(engine._skyMags, L + 0.3);
+        g.starPoints.geometry.setDrawRange(0, nd);
+        engine._skyLimit = L;
+        engine._skyDrawn = nd;
+      }
       g.bgMat.uniforms.uDpr.value = dpr;
       g.bgMat.uniforms.uTime.value = timeSec;
       g.bgStars && (g.bgStars.visible = !p.cameraOn);
@@ -4442,6 +4697,23 @@
       d.starMat.uniforms.uYearOffset.value = yrOff;
       d.starMat.uniforms.uFadeDay.value = dayFade;
       d.starMat.uniforms.uSizeScale.value = 1.12 * Math.sqrt(64 / fov);
+      if (engine.skyStarMode === "catalog" && d.skyStarMat) {
+        const u = d.skyStarMat.uniforms;
+        const L = Number.isFinite(p.starLimit) ? p.starLimit : 6.3;
+        u.uLimit.value = L;
+        u.uDpr.value = dpr;
+        u.uTime.value = timeSec;
+        u.uYearOffset.value = yrOff;
+        u.uFadeDay.value = dayFade;
+        u.uHorizonMode.value = p.xrayMode ? 0.0 : 1.0;
+        u.uSizeK.value = 1.0;
+        u.uExtK.value = p.atmosphereOn ? 0.25 : 0.0;
+        u.uTwinkle.value = p.atmosphereOn ? 1.0 : 0.0;
+        const nd = upperBoundMags(engine._skyMags, L + 0.3);
+        d.starPoints.geometry.setDrawRange(0, nd);
+        engine._skyLimit = L;
+        engine._skyDrawn = nd;
+      }
 
       const domeR = 620;
       const domePxFactor = (2 * domeR * Math.tan(fov * 0.5 * DEG)) / Math.min(cw, ch);

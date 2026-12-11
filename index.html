@@ -1809,6 +1809,7 @@
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/blackhole-shaders.js"></script>
+  <script src="./assets/sky-catalog.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -2751,7 +2752,7 @@
         { id: "Arcturus", vi: "Sao Đại Giác (Arcturus)", en: "Arcturus", ra: 213.915, dec: 19.182, mag: -0.05, bv: 1.23, dist: "36.7 ly", desc: "Sao khổng lồ cam sáng nhất bán cầu Bắc." },
         { id: "Vega", vi: "Sao Chức Nữ (Vega)", en: "Vega", ra: 279.235, dec: 38.784, mag: 0.03, bv: 0.0, dist: "25 ly", desc: "Ngôi sao chuẩn cấp sáng 0.0 trong chòm Thiên Cầm, sẽ là Sao Bắc Cực vào năm +12.000." },
         { id: "Capella", vi: "Sao Ngũ Xa (Capella)", en: "Capella", ra: 79.172, dec: 45.998, mag: 0.08, bv: 0.8, dist: "42.9 ly", desc: "Hệ sao vàng sáng rực trong chòm Ngự Phu." },
-        { id: "Rigel", vi: "Sao Sâm Tú Tứ (Rigel)", en: "Rigel", ra: 78.634, dec: -8.202, mag: 0.13, bv: -0.03, dist: "863 ly", desc: "Siêu khổng lồ xanh sáng nhất chòm Lạp Hộ." },
+        { id: "Rigel", vi: "Sao Sâm Tú Thất (Rigel)", en: "Rigel", ra: 78.634, dec: -8.202, mag: 0.13, bv: -0.03, dist: "863 ly", desc: "Siêu khổng lồ xanh sáng nhất chòm Lạp Hộ." },
         { id: "Procyon", vi: "Sao Nam Hà Tam (Procyon)", en: "Procyon", ra: 114.825, dec: 5.225, mag: 0.34, bv: 0.42, dist: "11.5 ly", desc: "Ngôi sao sáng nhất chòm Tiểu Khuyển." },
         { id: "Betelgeuse", vi: "Sao Sâm Tú Tứ Đỏ (Betelgeuse)", en: "Betelgeuse", ra: 88.793, dec: 7.407, mag: 0.42, bv: 1.85, dist: "548 ly", desc: "Siêu khổng lồ đỏ sắp nổ Siêu tân tinh trên vai chòm Lạp Hộ." },
         { id: "Achernar", vi: "Sao Thủy Ủy (Achernar)", en: "Achernar", ra: 24.429, dec: -57.237, mag: 0.46, bv: -0.16, dist: "139 ly", desc: "Ngôi sao quay cực nhanh ở chòm Ba Giang." },
@@ -3824,9 +3825,11 @@
         solarSystem: null,
         dailyVia: null,
         projectedHits: [],
-        githubStars: [],
+        catStars2d: [],
+        catStars2dTotal: 0,
         githubConstLines: [],
-        githubLoaded: false,
+        catReady: { starsA: false, starsB: false, dso: false, names: false },
+        skyLim: { star: 6.0, dso: 5.5, starLbl: -99, dsoLbl: -99, Z: 1 },
       };
 
       /* =================================================================
@@ -5399,7 +5402,7 @@
         }
         const ap = ASTRO_PROFILES[obj.id];
         const coords = state.yearOffset
-          ? getApparentRaDecAtEpoch(obj.ra, obj.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0, state.yearOffset)
+          ? getApparentRaDecAtEpoch(obj.ra, obj.dec, ap ? ap.pmRA : (obj.pmRA || 0), ap ? ap.pmDec : (obj.pmDec || 0), state.yearOffset)
           : { ra: obj.ra, dec: obj.dec };
         return raDecToAltAz(coords.ra, coords.dec, lst, state.profile.lat);
       }
@@ -11273,6 +11276,21 @@
           ckInfo: () => { const c = state.cockpit; const sh = $("cockpit-route-sheet"); const nl = $("ck-next-leg"); return { phase: c.phase, flying: c.flying, progress: c.progress, route: c.route.slice(), legIndex: c.legIndex, originType: c.originType, originId: c.originId, targetId: c.targetId, sheetVisible: !!sh && !sh.classList.contains("hidden"), title: ($("ck-route-title") || {}).textContent, nextLegVisible: !!nl && !nl.classList.contains("hidden"), summary: ($("ck-pick-summary") || {}).textContent, play: ($("ck-btn-play") || {}).textContent }; },
           conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
           skyProject: (ra, dec) => { const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, state.profile.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
+          skyStats: () => Object.assign({}, window.SkyWebGLEngine.skyStarStats(), { lim: Object.assign({}, state.skyLim), pill: ($("status-catalog-label") || {}).textContent || "" }),
+          catalogReady: () => Object.assign({}, state.catReady),
+          skyView: (o) => { o = o || {}; state.slewingTo = null; if (o.az != null) state.viewAz = o.az; if (o.alt != null) state.viewAlt = o.alt; if (o.fov != null) state.fov = o.fov; if (o.globeZoom != null) { state.globeZoom = o.globeZoom; state.targetGlobeZoom = o.globeZoom; } if (o.xray != null) state.xrayMode = !!o.xray; if (o.atmosphere != null) state.atmosphereOn = !!o.atmosphere; if (o.year != null) state.yearOffset = o.year; if (o.immersive != null) state.immersive = !!o.immersive; if (o.cons != null) { state.showConstellations = !!o.cons; state.showConstellationArt = !!o.cons; } },
+          starNear: (ra, dec, r) => window.SkyWebGLEngine.debugStarNear(ra, dec, r),
+          starsInView: (x0, y0, x1, y1) => {
+            const c = window.SkyWebGLEngine.cachedSkyStars; if (!c) return 0;
+            const lst = state.solarSystem.lst, lim = state.skyLim.star; let n = 0;
+            for (let i = 0; i < c.n && c.mag[i] <= lim; i++) {
+              const hor = raDecToAltAz(c.ra[i], c.dec[i], lst, state.profile.lat);
+              if (!state.xrayMode && hor.alt < 0) continue;
+              const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt);
+              if (p && p.isFront !== false && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) n++;
+            }
+            return n;
+          },
           catalogIds: () => getMasterCatalog().map((x) => x.id),
           catalogObj: (id) => { const c = getMasterCatalog().find((x) => x.id === id); return c ? { id: c.id, ra: c.ra, dec: c.dec, dist: c.dist } : null; },
           meteorIds: () => METEOR_SHOWERS.map((x) => x.id),
@@ -11698,7 +11716,7 @@
             ctx.fill();
           });
 
-          for (let i = 0; i < OFFLINE_STARFIELD.length; i += 2) {
+          for (let i = 0; i < (state.catStars2d.length ? 0 : OFFLINE_STARFIELD.length); i += 2) {
             const st = OFFLINE_STARFIELD[i];
             const eq = epPos(st.ra, st.dec, 0, 0);
             const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
@@ -11818,7 +11836,7 @@
         }
 
         if (!state.webglReady) {
-          for (let i = 0; i < OFFLINE_STARFIELD.length; i++) {
+          for (let i = 0; i < (state.catStars2d.length ? 0 : OFFLINE_STARFIELD.length); i++) {
             const st = OFFLINE_STARFIELD[i];
             const eq = epPos(st.ra, st.dec, 0, 0);
             const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
@@ -11837,9 +11855,9 @@
             ctx.restore();
           }
 
-          if (state.githubStars.length) {
-            for (let i = 0; i < state.githubStars.length; i++) {
-              const st = state.githubStars[i];
+          if (state.catStars2d.length) {
+            for (let i = 0; i < state.catStars2d.length; i++) {
+              const st = state.catStars2d[i];
               const eq = epPos(st.ra, st.dec, 0, 0);
               const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
               const p = project3DSphere(hor.az, hor.alt);
@@ -12291,7 +12309,7 @@
 
         if (!state.webglReady) {
           // Offline Starfield
-          for (let i = 0; i < OFFLINE_STARFIELD.length; i++) {
+          for (let i = 0; i < (state.catStars2d.length ? 0 : OFFLINE_STARFIELD.length); i++) {
             const st = OFFLINE_STARFIELD[i];
             const eq = epPos(st.ra, st.dec, 0, 0);
             const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
@@ -12310,10 +12328,10 @@
           }
 
           // GitHub Extra HD Stars
-          if (state.githubStars.length) {
+          if (state.catStars2d.length) {
             ctx.fillStyle = "rgba(244, 240, 232, 0.55)";
-            for (let i = 0; i < state.githubStars.length; i++) {
-              const st = state.githubStars[i];
+            for (let i = 0; i < state.catStars2d.length; i++) {
+              const st = state.catStars2d[i];
               const eq = epPos(st.ra, st.dec, 0, 0);
               const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
               if (!state.xrayMode && hor.alt < 0) continue;
@@ -12962,6 +12980,7 @@
         state.solarSystem = ss;
         const lst = ss.lst;
         state.projectedHits = [];
+        state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 });
 
         ctx.clearRect(0, 0, cw, ch);
         if (state.immersive) immApplyFlags();
@@ -13040,6 +13059,7 @@
             ckFlying: !!state.cockpit.flying,
             ckParked: state.cockpit.phase === "parked",
             orbitAids: !!state.showMarkers,
+            starLimit: state.skyLim.star,
             immersive: !!state.immersive,
             ckSpeedMult: state.cockpit.speedMult || 1,
             ckTargetObj: ckObj,
@@ -13092,31 +13112,48 @@
       }
 
       /* =================================================================
-         12. NON-BLOCKING GITHUB STAR CATALOG LOADER (SILENT FALLBACK)
+         12. REAL-SKY CATALOGUE LOADER (LOCAL ASSETS, SILENT FALLBACK)
          ================================================================= */
-      async function loadGitHubCelestialData() {
-        try {
-          const res = await fetch("https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/stars.6.json");
-          if (!res.ok) return;
-          const data = await res.json();
-          if (data && Array.isArray(data.features)) {
-            state.githubStars = data.features
-              .filter((f) => f && f.geometry && Array.isArray(f.geometry.coordinates) && f.properties && f.properties.mag <= 5.4)
-              .map((f) => ({
-                ra: mod360(f.geometry.coordinates[0]),
-                dec: f.geometry.coordinates[1],
-                mag: f.properties.mag,
-                bv: Number.isFinite(parseFloat(f.properties.bv)) ? parseFloat(f.properties.bv) : 0.25,
-              }));
-            state.githubLoaded = true;
-            if (state.webglReady && window.SkyWebGLEngine) {
-              window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, state.githubStars);
-            }
-            setTxt("status-catalog-label", state.webglReady ? `WEBGL • HD ${state.githubStars.length}` : `HD ${state.githubStars.length}`);
+      function fmtStarCount(n) { return window.SkyCatalog.fmtStarCount(n); }
+      function updateCatalogPill() {
+        const cr = state.catReady;
+        const n = window.SkyWebGLEngine && window.SkyWebGLEngine.skyStarStats ? window.SkyWebGLEngine.skyStarStats().loaded : 0;
+        const cnt = state.webglReady && n > 0 ? n : (state.catStars2dTotal || 0);
+        if (state.webglReady) setTxt("status-catalog-label", cnt > 0 ? `WEBGL • ${fmtStarCount(cnt)} ★` : "WEBGL • LOCAL");
+        else setTxt("status-catalog-label", cnt > 0 ? `${fmtStarCount(cnt)} ★` : "LOCAL");
+      }
+      function loadSkyTier(name) {
+        return fetch("./assets/stars/" + name).then((r) => { if (!r.ok) throw new Error(name + " " + r.status); return r.arrayBuffer(); }).then((b) => window.SkyCatalog.parseSks2(b));
+      }
+      function scheduleSkyCatalogLoad() {
+        const run = async () => {
+          try {
+            const SC = window.SkyCatalog;
+            const a = await loadSkyTier("sky-a.bin");
+            let all = a;
+            const take2d = (cols) => {
+              const out = [];
+              for (let i = 0; i < cols.n && cols.mag[i] <= 5.0; i++) out.push({ ra: cols.ra[i], dec: cols.dec[i], mag: cols.mag[i], bv: cols.bv[i] });
+              return out;
+            };
+            state.catStars2d = take2d(a);
+            state.catStars2dTotal = a.n;
+            if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.setSkyStars(all);
+            state.catReady.starsA = true;
+            updateCatalogPill();
+            try {
+              const b = await loadSkyTier("sky-b.bin");
+              all = SC.concatTiers(a, b);
+              state.catStars2dTotal = all.n;
+              if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.setSkyStars(all);
+              state.catReady.starsB = true;
+              updateCatalogPill();
+            } catch (e) { /* tier B is optional */ }
+          } catch (e) {
+            /* keep the legacy procedural sky when the catalogue cannot be fetched (e.g. file://) */
           }
-        } catch (e) {
-          // Silent fallback to built-in offline catalog
-        }
+        };
+        requestAnimationFrame(() => (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(run, { timeout: 1200 }));
       }
 
       /* =================================================================
@@ -15666,12 +15703,13 @@
         setInterval(updateDetailCountdown, 1000);
         state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.init($("sky-webgl-canvas")));
         if (state.webglReady) {
-          window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, state.githubStars);
-          setTxt("status-catalog-label", state.githubLoaded ? `WEBGL • HD ${state.githubStars.length}` : "WEBGL • LOCAL");
+          window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
+          updateCatalogPill();
         }
         resizeCanvas();
         requestAnimationFrame(drawSkyFrame);
-        loadGitHubCelestialData();
+        window.addEventListener("skyglrestored", updateCatalogPill);
+        scheduleSkyCatalogLoad();
       };
     })();
   </script>

@@ -2874,7 +2874,7 @@
       mr.scale.setScalar(S.moonOff);
       T.a.set(f.moonN[0], f.moonN[2], -f.moonN[1]).normalize();
       mr.quaternion.setFromUnitVectors(T.up, T.a);
-      mr.visible = !!f.show.orbits && !!f.vis.Earth;
+      mr.visible = !!f.show.orbits && !!f.vis.Earth && !immersiveOn;
     }
 
     // orientation basis (EQJ -> world), refreshed when the sampler resamples
@@ -2900,13 +2900,13 @@
     // orbits and grid
     for (let i = 0; i < S.orbits.length; i++) {
       const o = S.orbits[i], u = o.mat.uniforms;
-      o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id];
+      o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id] && !immersiveOn;
       u.uHead.value = f.heads[o.id] || 0;
       u.uDir.value = f.trailDir;
       u.uTrail.value = f.show.trails ? 1 : 0;
       u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
     }
-    S.grid.visible = !!f.show.grid;
+    S.grid.visible = !!f.show.grid && !immersiveOn;
 
     // pixel-ratio cap (engine.resize resets it, so re-apply every frame)
     const cap = engine.isSoftwareGL ? 1 : (S.coarse ? 1.5 : 2);
@@ -3078,7 +3078,7 @@
       mat.uniforms.uAmbient.value = fullLight > 0.5 ? 0.96 : 0.18;
       mat.uniforms.uSunDir.value.set(sunX, sunY, sunZ);
 
-      trk.visible = orbitAidsOn;
+      trk.visible = orbitAidsOn && !immersiveOn;
       trk.scale.setScalar(sp.dist);
       if (real) {
         const T = rtTmp(global.THREE), mo = rt.moons[i];
@@ -3819,11 +3819,13 @@
     return true;
   };
 
+  let immersiveOn = false; // immersive view: no scene aids (orbit lines, grid, tracks, pin)
   let orbitAidsOn = false; // optional gold moon-track rings in orbit3d (pref: target rings)
   engine.render = function (p) {
     if (!engine.isReady() || !global.THREE || !p) return;
     engine.lastParams = p;
     orbitAidsOn = !!p.orbitAids;
+    immersiveOn = !!p.immersive;
     const THREE = global.THREE;
     const cw = Math.max(1, p.cw || engine.cw);
     const ch = Math.max(1, p.ch || engine.ch);
@@ -4152,7 +4154,7 @@
       }
 
       // Observer pin (Earth + real-time only)
-      if (rt && tObj && tObj.id === "Earth" && p.orbitPin && !orb.bhActive) {
+      if (rt && tObj && tObj.id === "Earth" && p.orbitPin && !orb.bhActive && !immersiveOn) {
         latLonToObj(THREE, p.orbitPin.lat, p.orbitPin.lon - (rt.texLon0 || 0), T.v).multiplyScalar(1.003);
         orb.pinGroup.position.copy(T.v);
         orb.pinGroup.quaternion.setFromUnitVectors(T.a.set(0, 0, 1), T.v.normalize());

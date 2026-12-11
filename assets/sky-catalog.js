@@ -174,10 +174,173 @@
     return n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
   }
 
+  /* ---------------- catalogue entries (deep-sky objects, named stars) ---------------- */
+  const GREEK_NAME = { "α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "ζ": "zeta", "η": "eta", "θ": "theta",
+    "ι": "iota", "κ": "kappa", "λ": "lambda", "μ": "mu", "ν": "nu", "ξ": "xi", "ο": "omicron", "π": "pi", "ρ": "rho", "σ": "sigma",
+    "τ": "tau", "υ": "upsilon", "φ": "phi", "χ": "chi", "ψ": "psi", "ω": "omega" };
+  const GREEK_ABBR = { "α": "alp", "β": "bet", "γ": "gam", "δ": "del", "ε": "eps", "ζ": "zet", "η": "eta", "θ": "the", "ι": "iot", "κ": "kap",
+    "λ": "lam", "μ": "mu", "ν": "nu", "ξ": "xi", "ο": "omi", "π": "pi", "ρ": "rho", "σ": "sig", "τ": "tau", "υ": "ups", "φ": "phi",
+    "χ": "chi", "ψ": "psi", "ω": "ome" };
+  const SUP = { "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  const VIRGO = new Set("M49 M58 M59 M60 M61 M84 M85 M86 M88 M89 M90 M91 M98 M99 M100".split(" "));
+
+  function desigOf(row) {
+    // returns {primary, all[]}; primary prefers Messier, then NGC/IC, then Caldwell
+    const all = [];
+    if (row.m) all.push("M" + row.m);
+    if (row.ngc) all.push("NGC " + row.ngc);
+    if (row.ic) all.push("IC " + row.ic);
+    if (row.c) all.push("C " + row.c);
+    let primary = row.m ? "M" + row.m : (row.ngc ? "NGC " + row.ngc : (row.ic ? "IC " + row.ic : (row.c ? "C " + row.c : row.id)));
+    return { primary, all };
+  }
+
+  function addKeys(set, k, normalize) {
+    const n = normalize(k);
+    if (!n) return;
+    set.add(n);
+    set.add(n.replace(/\s+/g, ""));
+  }
+
+  // data = window.SkyDsoData ({fields, rows}); names = window.SkyNamesVi; ctx = {normalize, conById (Map id->{la,viS}), blocked:Set of normalized keys}
+  function buildDsoEntries(data, names, ctx) {
+    const F = {}; data.fields.forEach((f, i) => { F[f] = i; });
+    const dsoNames = (names && names.dso) || {};
+    const norm = ctx.normalize;
+    const blocked = ctx.blocked || new Set();
+    const out = [];
+    data.rows.forEach((r) => {
+      const g = (k) => r[F[k]];
+      const sub = g("sub");
+      const meta = DSO_SUB[sub];
+      if (!meta) return;
+      const row = { id: g("id"), m: g("m"), c: g("c"), ngc: g("ngc"), ic: g("ic") };
+      const dz = desigOf(row);
+      const nm = dsoNames[row.id] || {};
+      const con = ctx.conById && ctx.conById.get(g("con"));
+      const conVi = con ? con.viS : g("con");
+      const conLa = con ? con.la : g("con");
+      const common = g("en");
+      const aka = (g("akaEn") || []).slice();
+      const en = nm.en || common || (dz.primary + " (" + meta.en + ")");
+      const vi = nm.vi || (meta.vi + " " + dz.primary);
+      const mag = g("mag");
+      const distLy = g("distLy");
+      const dsrc = g("distSrc") || "";
+      const hubble = g("hubble") || "";
+      const maj = g("majAx"), min = g("minAx");
+      const secondary = dz.all.filter((x) => x !== dz.primary && x !== row.id && x.replace(/\s+/g, "") !== row.id);
+      const virgo = VIRGO.has(row.id);
+      const sizeTxt = fmtArcmin(maj, min);
+      const hv = hubbleVi(hubble, "vi"), he = hubbleVi(hubble, "en");
+      const descVi = meta.vi + (hv ? " (" + hv + ")" : "") + " trong chòm " + conVi + (mag != null ? ", cấp sáng " + mag.toFixed(1) : "") + "." + (virgo ? " Thuộc Đám thiên hà Xử Nữ." : "");
+      const descEn = meta.en + (he ? " (" + he + ")" : "") + " in " + conLa + (mag != null ? ", magnitude " + mag.toFixed(1) : "") + "." + (virgo ? " Member of the Virgo Cluster." : "");
+      const keys = new Set();
+      const textParts = [row.id];
+      const addAll = (k) => { addKeys(keys, k, norm); textParts.push(k); };
+      addAll(row.id);
+      if (row.m) { addAll("M " + row.m); addAll("Messier " + row.m); }
+      if (row.c) { addAll("C " + row.c); addAll("Caldwell " + row.c); }
+      if (row.ngc) addAll("NGC " + row.ngc);
+      if (row.ic) addAll("IC " + row.ic);
+      [en, vi, common].concat(aka).forEach((k) => { if (k) addAll(k); });
+      const aliases = [];
+      (nm.al || []).forEach((a) => {
+        const n = norm(a);
+        if (!n) return;
+        if (blocked.has(n) || blocked.has(n.replace(/\s+/g, ""))) { if (ctx.warn) ctx.warn("catalogue alias dropped (collides): " + a + " -> " + row.id); return; }
+        aliases.push(a); addAll(a);
+      });
+      textParts.push(meta.vi, meta.en, conLa, conVi, g("con"), meta.type);
+      out.push({
+        id: row.id, type: meta.type, sub, catSrc: "openngc", ra: g("ra"), dec: g("dec"), mag, magSrc: g("magSrc"),
+        vi, en, ngc: secondary.join(" / "), m: row.m, c: row.c, desigPrimary: dz.primary, designations: dz.all,
+        majAx: maj, minAx: min, pa: g("pa"), con: g("con"), conVi, conLa, hubble, akaEn: aka, aliases,
+        distLy: Number.isFinite(distLy) ? distLy : null, distSrc: dsrc, noFly: !Number.isFinite(distLy),
+        subVi: meta.vi, subEn: meta.en, sizeTxt, virgo, disputed: row.id === "M102",
+        desc: descVi, descVi, descEn,
+        dist: fmtCatDistance(Number.isFinite(distLy) ? distLy : null, dsrc, "vi"),
+        searchText: norm(textParts.join(" ")), exactKeys: keys,
+        _idN: norm(row.id), _enN: norm(en), _viN: norm(vi),
+      });
+    });
+    return out;
+  }
+
+  function buildDsoVectors(entries) {
+    const n = entries.length, vec = new Float64Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const r = entries[i].ra * Math.PI / 180, d = entries[i].dec * Math.PI / 180, cd = Math.cos(d);
+      vec[i * 3] = cd * Math.cos(r); vec[i * 3 + 1] = cd * Math.sin(r); vec[i * 3 + 2] = Math.sin(d);
+    }
+    const order = [];
+    for (let i = 0; i < n; i++) order.push(i);
+    order.sort((a, b) => {
+      const ma = entries[a].mag, mb = entries[b].mag;
+      if (ma == null && mb == null) return a - b;
+      if (ma == null) return 1;
+      if (mb == null) return -1;
+      return ma - mb || a - b;
+    });
+    return { vec, order: Int32Array.from(order) };
+  }
+
+  // data = window.SkyNamedStarData; names = window.SkyNamesVi; ctx as above (+ conById has gen)
+  function buildStarEntries(data, names, ctx) {
+    const F = {}; data.fields.forEach((f, i) => { F[f] = i; });
+    const norm = ctx.normalize;
+    const viOk = new Set(data.viOk || []);
+    const trads = (names && names.star) || {};
+    const out = [];
+    data.rows.forEach((r) => {
+      const g = (k) => r[F[k]];
+      const proper = g("proper"), greek = g("greek"), sup = g("sup"), flam = g("flam");
+      const con = ctx.conById && ctx.conById.get(g("con"));
+      const conAbbr = g("con");
+      const gen = con ? con.gen : conAbbr;
+      const conVi = con ? con.viS : conAbbr;
+      const bayer = greek ? greek + (sup ? SUP[sup] || sup : "") : "";
+      const tr = proper && viOk.has(proper) && trads[proper] ? trads[proper].vn : "";
+      const designation = bayer ? bayer + " " + conAbbr : (flam ? flam + " " + conAbbr : "");
+      const en = proper || (bayer ? bayer + " " + gen : (flam ? flam + " " + gen : g("id")));
+      const vi = tr ? "Sao " + tr + " (" + proper + ")" : (proper || (bayer ? bayer + " " + conVi : (flam ? flam + " " + conVi : g("id"))));
+      const hip = g("hip"), hd = g("hd");
+      const mag = g("mag"), distLy = g("distLy");
+      const keys = new Set();
+      const text = [g("id")];
+      const add = (k) => { if (k) { addKeys(keys, k, norm); text.push(k); } };
+      add(proper); add(tr); add(g("id"));
+      if (hip) add("HIP " + hip);
+      if (hd) add("HD " + hd);
+      if (greek) {
+        const nm = GREEK_NAME[greek], ab = GREEK_ABBR[greek], sn = sup || "";
+        add(nm + sn + " " + conAbbr); add(nm + " " + sn + " " + conAbbr); add(ab + sn + " " + conAbbr);
+        add(nm + sn + " " + gen); add(nm + " " + conAbbr);
+        if (!sn) { add(ab + " " + conAbbr); } else { add(ab + " " + sn + " " + conAbbr); }
+      }
+      if (flam) { add(flam + " " + conAbbr); add(flam + " " + gen); }
+      text.push("sao star", conVi, con ? con.la : "", gen);
+      out.push({
+        id: g("id"), type: "star", catSrc: "hyg", ra: g("ra"), dec: g("dec"), mag, bv: g("bv") == null ? 0.65 : g("bv"), spect: g("spect"),
+        vi, en, ngc: designation, hip, hd, proper, greek, sup, flam, con: conAbbr, conVi, conLa: con ? con.la : conAbbr,
+        distLy: Number.isFinite(distLy) ? distLy : null, distSrc: "star", absmag: g("absmag"), trad: tr, designation: designation,
+        pmRA: g("pmra") || 0, pmDec: g("pmdec") || 0,
+        subVi: "Sao", subEn: "Star",
+        desc: "", descVi: "Sao" + (g("spect") ? " quang phổ " + g("spect") : "") + " trong chòm " + conVi + ", cấp sáng " + mag.toFixed(1) + ".",
+        descEn: (g("spect") ? g("spect") + " star" : "Star") + " in " + (con ? con.la : conAbbr) + ", magnitude " + mag.toFixed(1) + ".",
+        dist: fmtCatDistance(Number.isFinite(distLy) ? distLy : null, "star", "vi"),
+        searchText: norm(text.join(" ")), exactKeys: keys,
+        _idN: norm(g("id")), _enN: norm(en), _viN: norm(vi),
+      });
+    });
+    return out;
+  }
+  const MASTER_HIP = {Sirius:32349,Canopus:30438,RigilKent:71683,Proxima:70890,Arcturus:69673,Vega:91262,Capella:24608,Rigel:24436,Procyon:37279,Betelgeuse:27989,Achernar:7588,Altair:97649,Aldebaran:21421,Antares:80763,Spica:65474,Pollux:37826,Fomalhaut:113368,Deneb:102098,Regulus:49669,Alpheratz:677,Mirach:5447,Polaris:11767,Thuban:68756,Bellatrix:25336,Alnilam:26311,Alnitak:26727,Mintaka:25930,Saiph:27366,Dubhe:54061,Merak:53910,Phecda:58001,Megrez:59774,Alioth:62956,Mizar:65378,Alkaid:67301,Acrux:60718,Mimosa:62434,Gacrux:61084,Castor:36850};
   const api = {
     BASE_LIMIT_GLOBE, BASE_LIMIT_DOME, MAX_STAR_LIMIT,
     parseSks2, concatTiers, upperBound, zoomFactor, limits,
     DSO_SUB, hubbleVi, fmtArcmin, fmtLy, fmtCatDistance, loadScript, fmtStarCount, smoothstep,
+    MASTER_HIP, buildDsoEntries, buildDsoVectors, buildStarEntries,
   };
   global.SkyCatalog = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

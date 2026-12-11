@@ -1118,6 +1118,11 @@
                 <p id="det-lbl-mw" class="text-[10px] font-mono uppercase tracking-wider text-gold">🌌 Thiên hà của chúng ta</p>
                 <ul id="det-mw-list" class="space-y-1 text-[11px] text-ivory/90 leading-snug"></ul>
               </div>
+              <div id="det-cat-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-gold/35 space-y-1.5 text-xs">
+                <p id="det-lbl-cat" class="text-[10px] font-mono uppercase tracking-wider text-gold">📚 Thông tin danh mục</p>
+                <ul id="det-cat-list" class="space-y-1 text-[11px] text-ivory/90 leading-snug"></ul>
+                <p id="det-cat-credit" class="text-[9px] leading-snug text-muted"></p>
+              </div>
 
               <!-- Physical Composition & Lifecycle Timer -->
               <div id="det-phys-card" class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(223,188,114,0.22)] space-y-2 text-xs">
@@ -1810,6 +1815,7 @@
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/blackhole-shaders.js"></script>
   <script src="./assets/sky-catalog.js"></script>
+  <script src="./assets/catalog/names-vi.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -1898,6 +1904,11 @@
           immLabel: "Chế độ đắm chìm (ẩn giao diện)", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Chạm 👁 để hiện lại giao diện",
           spotChip: "✕ Bỏ làm nổi bật", spotChipAria: "Bỏ làm nổi bật mục tiêu", thudCloseAria: "Đóng và bỏ làm nổi bật",
           mwLook: "🔭 Nhìn về tâm Ngân Hà", mwMap: "🗺 Xem trên bản đồ vũ trụ", mwTitle: "🌌 Thiên hà của chúng ta",
+          catTitle: "📚 Thông tin danh mục", catType: "Loại", catMag: "Cấp sáng", catAbsMag: "Cấp sáng tuyệt đối", catSize: "Kích thước biểu kiến",
+          catPa: "Góc vị trí", catDist: "Khoảng cách", catCon: "Chòm sao", catIds: "Danh mục", catAka: "Tên khác", catSpec: "Quang phổ",
+          catBv: "Chỉ số màu B−V", catTrad: "Tên Hán-Việt", distUnknown: "Chưa rõ", virgoMember: "Thuộc Đám thiên hà Xử Nữ",
+          m102Note: "M102 thường được đồng nhất với NGC 5866 (còn tranh cãi)", catCreditDso: "Dữ liệu: OpenNGC (Mattia Verga, CC BY-SA 4.0)",
+          catCreditStar: "Dữ liệu: HYG v4.1 (CC BY-SA 4.0), d3-celestial (BSD-3)",
           mode3d: "Tinh Cầu",
           mode2d: "Vòm Trời",
           modeCockpit: "🚀 Lái",
@@ -2291,6 +2302,11 @@
           immLabel: "Immersive view (hide interface)", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Tap 👁 to show the interface",
           spotChip: "✕ Clear highlight", spotChipAria: "Clear the target highlight", thudCloseAria: "Close and clear highlight",
           mwLook: "🔭 Look toward the galactic centre", mwMap: "🗺 Open in universe map", mwTitle: "🌌 Our galaxy",
+          catTitle: "📚 Catalogue facts", catType: "Type", catMag: "Magnitude", catAbsMag: "Absolute magnitude", catSize: "Apparent size",
+          catPa: "Position angle", catDist: "Distance", catCon: "Constellation", catIds: "Catalogue IDs", catAka: "Also known as", catSpec: "Spectral type",
+          catBv: "Colour index B−V", catTrad: "Traditional Chinese name (Sino-Vietnamese)", distUnknown: "Unknown", virgoMember: "Member of the Virgo Cluster",
+          m102Note: "M102 is usually identified with NGC 5866 (disputed)", catCreditDso: "Data: OpenNGC (Mattia Verga, CC BY-SA 4.0)",
+          catCreditStar: "Data: HYG v4.1 (CC BY-SA 4.0), d3-celestial (BSD-3)",
           mode3d: "3D Sphere",
           mode2d: "Sky Dome",
           modeCockpit: "🚀 Cockpit",
@@ -3263,6 +3279,10 @@
         const x1 = x * F.cA - z * F.sA, z1 = x * F.sA + z * F.cA;
         out.cx = x1; out.cy = sa * F.cH - z1 * F.sH; out.cz = sa * F.sH + z1 * F.cH; out.sa = sa;
         return out;
+      }
+      function raDecUnit(ra, dec) {
+        const r = ra * DEG, d = dec * DEG, cd = Math.cos(d);
+        return new Float64Array([cd * Math.cos(r), cd * Math.sin(r), Math.sin(d)]);
       }
       function conLabelText(con) {
         return state.lang === "en" ? (con.enShort || con.en) : (con.short || con.vi.replace("Chòm sao ", ""));
@@ -4994,7 +5014,7 @@
         if (base) return base;
         const bv = typeof obj.bv === "number" ? obj.bv : 0.4;
         const inf = inferSpectralFromBV(bv, obj.type);
-        const distLy = parseDistLyFromString(obj.dist);
+        const distLy = Number.isFinite(obj.distLy) ? obj.distLy : (obj.catSrc ? NaN : parseDistLyFromString(obj.dist));
         const isMassive = obj.type === "star" && bv < 0.05;
         const totalLife = isMassive ? 18e6 : (obj.type === "galaxy" ? 50e9 : 2.5e9);
         const ageYears = totalLife * 0.42;
@@ -5422,6 +5442,75 @@
         { vi: "Nhìn từ bên trong, Ngân Hà là dải sáng vắt ngang bầu trời; tâm nằm hướng chòm Nhân Mã.", en: "From inside, we see it as a bright band across the sky; its centre lies toward Sagittarius." },
       ];
 
+      /* =================================================================
+         REAL-SKY CATALOGUE ENTRIES (OpenNGC deep-sky objects, HYG named stars): data is loaded lazily from assets/catalog,
+         entries are built once and shared by reference.
+         ================================================================= */
+      let EXT_DSO = [], EXT_STARS = [];
+      let DSO_VEC = null, DSO_ORDER = null, STAR_VEC = null, STAR_ORDER = null;
+      const DSO_IDX = new Map(), STAR_IDX = new Map();
+      const EXISTING_EXTRA = new Map();
+      function existingExtra(item) {
+        let e = EXISTING_EXTRA.get(item.id);
+        if (e) return e;
+        const nv = window.SkyNamesVi || {};
+        const al = (nv.existing && nv.existing[item.id]) || [];
+        const keys = new Set();
+        const add = (k) => { const n = normalizeVi(k); if (n) { keys.add(n); keys.add(n.replace(/\s+/g, "")); } };
+        add(item.id);
+        if (/^(NGC|IC)\s*\d+$/i.test(item.ngc || "")) add(item.ngc);
+        const mm = /^M(\d+)$/.exec(item.id);
+        if (mm) { add("M " + mm[1]); add("Messier " + mm[1]); }
+        al.forEach(add);
+        e = { text: al.length ? " " + normalizeVi(al.join(" ")) : "", keys };
+        EXISTING_EXTRA.set(item.id, e);
+        return e;
+      }
+      function extContext() {
+        const conById = new Map();
+        const blocked = new Set();
+        MASTER_CONSTELLATIONS.forEach((c) => { conById.set(c.id, c); if (c.exactKeys) c.exactKeys.forEach((k) => blocked.add(k)); });
+        const taken = new Set();
+        getMasterCatalog().forEach((x) => { taken.add(x.id); blocked.add(normalizeVi(x.id)); });
+        return { normalize: normalizeVi, conById, blocked, taken, warn: (m) => console.warn(m) };
+      }
+      function buildExtCatalog() {
+        const SC = window.SkyCatalog;
+        const names = window.SkyNamesVi || {};
+        const cx = extContext();
+        if (window.SkyDsoData && !EXT_DSO.length) {
+          const built = SC.buildDsoEntries(window.SkyDsoData, names, cx).filter((d) => {
+            if (cx.taken.has(d.id)) { console.warn("catalogue id collides, dropped: " + d.id); return false; }
+            return true;
+          });
+          const v = SC.buildDsoVectors(built);
+          built.forEach((d, i) => DSO_IDX.set(d.id, i));
+          DSO_VEC = v.vec; DSO_ORDER = v.order; EXT_DSO = built;
+          state.catReady.dso = true;
+        }
+        if (window.SkyNamedStarData && !EXT_STARS.length) {
+          const takenHip = new Set();
+          MASTER_STARS.forEach((s) => { const h = SC.MASTER_HIP[s.id]; if (h) takenHip.add(h); });
+          const built = SC.buildStarEntries(window.SkyNamedStarData, names, cx).filter((d) => {
+            if (cx.taken.has(d.id) || (d.hip && takenHip.has(d.hip))) { console.warn("catalogue star collides, dropped: " + d.id); return false; }
+            return true;
+          });
+          const v = SC.buildDsoVectors(built);
+          built.forEach((d, i) => STAR_IDX.set(d.id, i));
+          STAR_VEC = v.vec; STAR_ORDER = v.order; EXT_STARS = built;
+          state.catReady.names = true;
+        }
+        const dr = $("search-drawer");
+        if (dr && !dr.classList.contains("hidden")) renderSearchResults();
+        const ckp = $("cockpit-route-sheet");
+        if (ckp && !ckp.classList.contains("hidden") && typeof renderCockpitPicker === "function") { try { renderCockpitPicker(); } catch (e) { /* picker is optional */ } }
+      }
+      async function loadCatalogExtras() {
+        const SC = window.SkyCatalog;
+        try { if (!window.SkyDsoData) await SC.loadScript("./assets/catalog/dso.js"); } catch (e) { /* optional */ }
+        try { buildExtCatalog(); } catch (e) { console.warn("catalogue build failed", e); }
+      }
+
       function getMasterCatalog() {
         const list = [];
         const PW = window.SkyPlanetWeather;
@@ -5473,8 +5562,10 @@
           }));
         });
         MASTER_DSOS.forEach((d) => {
+          const xe = existingExtra(d);
           list.push(Object.assign({}, d, {
-            searchText: normalizeVi(`${d.id} ${d.ngc || ""} ${d.vi} ${d.en} ${d.type}`),
+            searchText: normalizeVi(`${d.id} ${d.ngc || ""} ${d.vi} ${d.en} ${d.type}`) + xe.text,
+            exactKeys: xe.keys,
           }));
         });
         const mythIds = CA ? new Set(CA.getSpriteIds()) : new Set();
@@ -5491,9 +5582,11 @@
           }));
         });
         MASTER_STARS.forEach((s) => {
+          const xe = existingExtra(s);
           list.push(Object.assign({}, s, {
             type: "star",
-            searchText: normalizeVi(`${s.id} ${s.vi} ${s.en} star sao`),
+            searchText: normalizeVi(`${s.id} ${s.vi} ${s.en} star sao`) + xe.text,
+            exactKeys: xe.keys,
           }));
         });
         MASTER_EXOPLANETS.forEach((e) => {
@@ -5516,6 +5609,9 @@
           searchText: normalizeVi(`${MILKY_WAY.id} ${MILKY_WAY.vi} ${MILKY_WAY.en} ${MW_KEYS.join(" ")} galaxy thien ha`),
         }));
         try { craftCatalogEntries().forEach((x) => list.push(Object.assign({}, x))); } catch (e) { /* craft catalogue is optional */ }
+        // real-sky catalogue entries are shared by reference (built once, never mutated); appended last so the curated order is unchanged
+        for (let i = 0; i < EXT_DSO.length; i++) list.push(EXT_DSO[i]);
+        for (let i = 0; i < EXT_STARS.length; i++) list.push(EXT_STARS[i]);
         return list;
       }
 
@@ -6471,11 +6567,11 @@
           const wIdsSet = wMatch ? new Set(wMatch.matchedIds) : new Set();
 
           filtered = catalog
-            .filter((item) => tokens.every((tk) => item.searchText.includes(tk)) || wIdsSet.has(item.id))
+            .filter((item) => tokens.every((tk) => item.searchText.includes(tk)) || wIdsSet.has(item.id) || (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))))
             .map((item) => {
-              const idN = normalizeVi(item.id);
-              const enN = normalizeVi(item.en);
-              const viN = normalizeVi(item.vi);
+              const idN = item._idN != null ? item._idN : normalizeVi(item.id);
+              const enN = item._enN != null ? item._enN : normalizeVi(item.en);
+              const viN = item._viN != null ? item._viN : normalizeVi(item.vi);
               let rank = 10;
               if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
               else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
@@ -6525,6 +6621,7 @@
           setTxt("search-scope-note", state.searchCat === "all" ? t("searchAllCat") : (isEn ? (activeCatObj ? activeCatObj.en : "") : (activeCatObj ? activeCatObj.vi : "")));
           if (state.searchCat === "tonight") {
             filtered = catalog
+              .filter((it) => !it.catSrc || (it.catSrc === "openngc" && it.m && it.mag != null && it.mag <= 6) || (it.catSrc === "hyg" && it.mag <= 1.5))
               .map((item) => ({ item, alt: getObjHorizontal(item, now).alt }))
               .filter((x) => x.alt > 8)
               .sort((a, b) => (b.alt * 0.4 - (b.item.mag != null ? b.item.mag : 6) * 5) - (a.alt * 0.4 - (a.item.mag != null ? a.item.mag : 6) * 5))
@@ -7395,9 +7492,9 @@
         const exclude = new Set((opts && opts.exclude) || []);
         const tokens = qNorm.split(/\s+/).filter(Boolean);
         return getMasterCatalog()
-          .filter((it) => !exclude.has(it.id) && !it.ourGalaxy && CK_DEST_TYPES.has(it.type) && tokens.every((tk) => it.searchText.includes(tk)))
+          .filter((it) => !exclude.has(it.id) && !it.ourGalaxy && !it.noFly && CK_DEST_TYPES.has(it.type) && (tokens.every((tk) => it.searchText.includes(tk)) || (it.exactKeys && (it.exactKeys.has(qNorm) || it.exactKeys.has(qNorm.replace(/\s+/g, ""))))))
           .map((it) => {
-            const idN = normalizeVi(it.id), enN = normalizeVi(it.en), viN = normalizeVi(it.vi);
+            const idN = it._idN != null ? it._idN : normalizeVi(it.id), enN = it._enN != null ? it._enN : normalizeVi(it.en), viN = it._viN != null ? it._viN : normalizeVi(it.vi);
             let rank = 10;
             if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
             else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
@@ -7657,9 +7754,10 @@
         const isMW = !!obj.ourGalaxy;
         const mwCard = $("det-mw-card");
         if (mwCard) mwCard.classList.toggle("hidden", !isMW);
-        ["det-phys-card", "det-sat-card"].forEach((id) => { const e = $(id); if (e) e.classList.toggle("hidden", isMW); });
+        const isCat = !!obj.catSrc;
+        ["det-phys-card", "det-sat-card"].forEach((id) => { const e = $(id); if (e) e.classList.toggle("hidden", isMW || isCat); });
         const flyBtn = $("det-btn-fly"), lockBtn = $("det-btn-lock"), mapBtn = $("det-btn-map");
-        if (flyBtn) flyBtn.classList.toggle("hidden", isMW);
+        if (flyBtn) flyBtn.classList.toggle("hidden", isMW || !!obj.noFly);
         if (lockBtn) lockBtn.classList.toggle("col-span-2", isMW);
         if (mapBtn) mapBtn.classList.toggle("hidden", !(isMW && window.SkyCosmicMap));
         setTxt("det-btn-lock", isMW ? t("mwLook") : t("detLock"));
@@ -7670,6 +7768,54 @@
           setTxt("det-lookback", "—");
           setTxt("det-travel", "—");
           setTxt("det-discovery", isEn ? "Known since antiquity; spiral structure mapped in the 20th century" : "Biết từ thời cổ đại; cấu trúc xoắn ốc được vẽ lại ở thế kỷ 20");
+        }
+
+        // Catalogue facts card (OpenNGC deep-sky objects, HYG named stars)
+        const catCard = $("det-cat-card");
+        if (catCard) catCard.classList.toggle("hidden", !isCat);
+        if (isCat) {
+          const SC = window.SkyCatalog;
+          const lang = state.lang;
+          const rows = [];
+          const row = (k, v) => { if (v !== "" && v != null) rows.push(`<li>• <span class="text-muted">${escapeHtml(t(k))}:</span> ${escapeHtml(String(v))}</li>`); };
+          const isDso = !!obj.sub;
+          const conTxt = obj.con ? `${isEn ? obj.conLa : obj.conVi} (${obj.con})` : "";
+          const distTxt = SC.fmtCatDistance(obj.distLy, obj.distSrc, lang);
+          if (isDso) {
+            const hv = SC.hubbleVi(obj.hubble, lang);
+            row("catType", (isEn ? obj.subEn : obj.subVi) + (hv ? ` — ${hv}${obj.hubble ? " (" + obj.hubble + ")" : ""}` : ""));
+            row("catMag", obj.mag != null ? obj.mag.toFixed(1) + (obj.magSrc === "B" ? (isEn ? " (estimated from B band)" : " (ước tính từ dải B)") : "") : "");
+            row("catSize", obj.sizeTxt);
+            row("catPa", obj.sub === "gx" && obj.pa != null ? obj.pa + "°" : "");
+            row("catDist", distTxt);
+            row("catCon", conTxt);
+            row("catIds", obj.designations.join(" • "));
+            const aka = (obj.akaEn || []).slice();
+            if (!isEn && obj.en && obj.en !== obj.vi) aka.unshift(obj.en);
+            row("catAka", aka.join(", "));
+            if (obj.virgo) rows.push(`<li>• ${escapeHtml(t("virgoMember"))}</li>`);
+            if (obj.disputed) rows.push(`<li>• ${escapeHtml(t("m102Note"))}</li>`);
+          } else {
+            row("catSpec", obj.spect);
+            row("catBv", Number.isFinite(obj.bv) ? obj.bv.toFixed(2) : "");
+            row("catMag", obj.mag != null ? obj.mag.toFixed(2) : "");
+            row("catAbsMag", Number.isFinite(obj.absmag) ? obj.absmag.toFixed(2) : "");
+            row("catDist", distTxt);
+            row("catCon", conTxt);
+            row("catIds", [obj.designation, obj.hip ? "HIP " + obj.hip : "", obj.hd ? "HD " + obj.hd : ""].filter(Boolean).join(" • "));
+            row("catTrad", obj.trad);
+          }
+          setTxt("det-lbl-cat", t("catTitle"));
+          setHtml("det-cat-list", rows.join(""));
+          setTxt("det-cat-credit", t(isDso ? "catCreditDso" : "catCreditStar"));
+          const pill = $("det-type-pill");
+          if (pill) pill.textContent = isDso ? (isEn ? obj.subEn : obj.subVi) : (isEn ? "Star" : "Sao");
+          setTxt("det-dist", distTxt);
+          const hasD = Number.isFinite(obj.distLy) && obj.distLy > 0;
+          setTxt("det-lookback", hasD ? formatLookbackTime(obj.distLy, lang) : "—");
+          setTxt("det-travel", hasD ? formatTravelTimes(obj.distLy, lang) : "—");
+          setTxt("det-discovery", isDso ? obj.designations.join(" • ") : [obj.designation, obj.hip ? "HIP " + obj.hip : "", obj.hd ? "HD " + obj.hd : ""].filter(Boolean).join(" • "));
+          setTxt("det-desc", isEn ? obj.descEn : obj.descVi);
         }
 
         const det = $("detail-sheet");
@@ -8275,6 +8421,202 @@
         ctx.restore();
       }
 
+      /* =================================================================
+         CATALOGUE DEEP-SKY LAYER (2D canvas): Messier / Caldwell / bright NGC-IC objects from assets/catalog/dso.js.
+         Magnitude-sorted with an early exit, so the default view only touches the ~20 brightest objects.
+         ================================================================= */
+      const DSOL = { drawn: 0, labels: 0, recs: {}, vec: null, yr: NaN, n: 0 };
+      const _dsoCc = { cx: 0, cy: 0, cz: 0, sa: 0 };
+      const _dsoP = { x: 0, y: 0, sa: 0, cz: 0, ok: false };
+      const _dsoV = new Float64Array(3);
+      const _dsoSprites = {};
+      function dsoSprite(kind) {
+        let c = _dsoSprites[kind];
+        if (c) return c;
+        c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g = c.getContext("2d");
+        const gr = g.createRadialGradient(32, 32, 1, 32, 32, 32);
+        if (kind === "rn") {
+          gr.addColorStop(0, "rgba(120, 170, 255, 0.78)");
+          gr.addColorStop(0.5, "rgba(150, 190, 255, 0.30)");
+          gr.addColorStop(1, "rgba(7, 9, 15, 0)");
+        } else {
+          gr.addColorStop(0, "rgba(224, 98, 76, 0.84)");
+          gr.addColorStop(0.5, "rgba(223, 188, 114, 0.32)");
+          gr.addColorStop(1, "rgba(7, 9, 15, 0)");
+        }
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 64, 64);
+        _dsoSprites[kind] = c;
+        return c;
+      }
+      function catEpochVec(arrN, getRaDec, yr) {
+        if (DSOL.vec && DSOL.yr === yr && DSOL.n === arrN) return DSOL.vec;
+        const out = new Float64Array(arrN * 3);
+        for (let i = 0; i < arrN; i++) {
+          const rd = getRaDec(i);
+          const e = getApparentRaDecAtEpoch(rd.ra, rd.dec, rd.pmRA || 0, rd.pmDec || 0, yr);
+          const r = e.ra * DEG, d = e.dec * DEG, cd = Math.cos(d);
+          out[i * 3] = cd * Math.cos(r); out[i * 3 + 1] = cd * Math.sin(r); out[i * 3 + 2] = Math.sin(d);
+        }
+        DSOL.vec = out; DSOL.yr = yr; DSOL.n = arrN;
+        return out;
+      }
+      // Project a J2000 (or epoch) unit vector; fills _dsoP. G = {F, camD, sphS, dScale, lst}.
+      function catProject(arr, o, G, globe, fast) {
+        if (fast) {
+          conCam(arr, o, G.F, _dsoCc);
+          const cz = _dsoCc.cz;
+          _dsoP.sa = _dsoCc.sa; _dsoP.cz = cz;
+          if (globe) {
+            if (cz < 0) { _dsoP.ok = false; return _dsoP; }
+            const persp = G.camD / (G.camD - cz);
+            _dsoP.x = cw * 0.5 + _dsoCc.cx * G.sphS * persp; _dsoP.y = ch * 0.5 - _dsoCc.cy * G.sphS * persp;
+          } else {
+            if (cz <= 0.08) { _dsoP.ok = false; return _dsoP; }
+            _dsoP.x = cw * 0.5 + G.dScale * _dsoCc.cx / cz; _dsoP.y = ch * 0.5 - G.dScale * _dsoCc.cy / cz;
+          }
+          _dsoP.ok = true;
+          return _dsoP;
+        }
+        const ra = Math.atan2(arr[o + 1], arr[o]) / DEG, dec = Math.asin(Math.max(-1, Math.min(1, arr[o + 2]))) / DEG;
+        const hor = raDecToAltAz(ra, dec, G.lst, state.profile.lat);
+        const pr = globe ? project3DSphere(hor.az, hor.alt) : projectAltAz(hor.az, hor.alt);
+        _dsoP.sa = Math.sin(hor.alt * DEG); _dsoP.cz = 1;
+        if (!pr || (globe && !pr.isFront)) { _dsoP.ok = false; return _dsoP; }
+        _dsoP.x = pr.x; _dsoP.y = pr.y; _dsoP.ok = true;
+        return _dsoP;
+      }
+      function drawCatalogDsoLayer(mode, G) {
+        DSOL.drawn = 0; DSOL.labels = 0;
+        if (state.immersive || !EXT_DSO.length || !DSO_VEC) return;
+        const lim = state.skyLim, Z = lim.Z;
+        const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
+        const yr = state.yearOffset || 0;
+        const globe = mode === "globe";
+        const fast = Math.abs(G.F.cosLat) > 1e-3;
+        const vec = yr ? catEpochVec(EXT_DSO.length, (i) => EXT_DSO[i], yr) : DSO_VEC;
+        const xray = state.xrayMode, lq = G.labelQueue;
+        const capR = 0.45 * Math.min(cw, ch);
+        const dbg = !!window.__skyDebug;
+        ctx.save();
+        ctx.lineWidth = 1;
+        const one = (i) => {
+          const d = EXT_DSO[i];
+          const locked = d.id === lockedId;
+          catProject(vec, i * 3, G, globe, fast);
+          if (!_dsoP.ok) return;
+          const below = !xray && _dsoP.sa < 0;
+          if (below && !locked) return;
+          const x = _dsoP.x, y = _dsoP.y;
+          const maj = d.majAx || 0;
+          const ppdA = (globe ? G.sphS * 1.1 : G.dScale) * DEG;
+          const mg = 6 + Math.min(capR, maj / 120 * ppdA * 1.6);
+          if (!locked && (x < -mg || x > cw + mg || y < -mg || y > ch + mg)) return;
+          // local scale (px per degree) and orientation from a second point 0.2 deg away along the position angle
+          let rot = 0, k = ppdA / DEG;
+          if (maj > 4 || locked) {
+          const o3 = i * 3, vx = vec[o3], vy = vec[o3 + 1], vz = vec[o3 + 2];
+          const cd = Math.hypot(vx, vy) || 1e-9, ca = vx / cd, sa_ = vy / cd, sdl = vz;
+          const pa = (d.pa == null ? 0 : d.pa) * DEG, cpa = Math.cos(pa), spa = Math.sin(pa);
+          // N = (-sin d cos a, -sin d sin a, cos d), E = (-sin a, cos a, 0)
+          let ux = cpa * (-sdl * ca) + spa * (-sa_), uy = cpa * (-sdl * sa_) + spa * ca, uz = cpa * cd;
+          let wx = vx + 0.0035 * ux, wy = vy + 0.0035 * uy, wz = vz + 0.0035 * uz;
+          const wl = Math.hypot(wx, wy, wz) || 1;
+          _dsoV[0] = wx / wl; _dsoV[1] = wy / wl; _dsoV[2] = wz / wl;
+          const px0 = x, py0 = y;
+          catProject(_dsoV, 0, G, globe, fast);
+          if (_dsoP.ok) {
+            const dx = _dsoP.x - px0, dy = _dsoP.y - py0, dl = Math.hypot(dx, dy);
+            if (dl > 1e-6) { rot = Math.atan2(dy, dx); k = dl / (0.0035 / DEG); }
+          }
+          }
+          const sub = d.sub;
+          const minR = sub === "gx" ? 2.5 : sub === "oc" || sub === "ast" || sub === "sc" ? 3 : sub === "gc" ? 2.5 : sub === "pn" ? 2 : sub === "ds" ? 1.2 : sub === "dn" ? 3 : sub === "snr" ? 3 : 4;
+          let rx = Math.min(capR, Math.max(minR, maj / 120 * k));
+          let ratio = 1;
+          if (maj && d.minAx) ratio = Math.max(0.15, Math.min(1, d.minAx / maj));
+          else if (sub === "gx") ratio = 0.6;
+          if (d.pa == null && sub !== "gx") ratio = 1;
+          const ry = Math.max(minR * 0.6, rx * ratio);
+          const m = d.mag;
+          let a = m == null ? 0.5 : Math.max(0.35, Math.min(0.9, 0.35 + 0.25 * (lim.dso - m)));
+          if (below && !locked) a *= 0.3;
+          const A = a.toFixed(3);
+          switch (sub) {
+            case "gx":
+              ctx.setLineDash([]); ctx.strokeStyle = "rgba(223,188,114," + A + ")";
+              ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, 6.2832); ctx.stroke();
+              break;
+            case "oc": case "ast": case "sc":
+              ctx.setLineDash([2, 2]); ctx.strokeStyle = "rgba(74,194,154," + A + ")";
+              ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832); ctx.stroke();
+              break;
+            case "gc":
+              ctx.setLineDash([]); ctx.strokeStyle = "rgba(74,194,154," + A + ")";
+              ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832); ctx.stroke();
+              ctx.strokeStyle = "rgba(244,240,232," + (a * 0.8).toFixed(3) + ")";
+              ctx.beginPath(); ctx.moveTo(x - rx * 1.4, y); ctx.lineTo(x + rx * 1.4, y); ctx.moveTo(x, y - rx * 1.4); ctx.lineTo(x, y + rx * 1.4); ctx.stroke();
+              break;
+            case "pn":
+              ctx.setLineDash([]); ctx.strokeStyle = "rgba(110,220,200," + A + ")";
+              ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832);
+              ctx.moveTo(x - rx - 3, y); ctx.lineTo(x - rx - 1, y); ctx.moveTo(x + rx + 1, y); ctx.lineTo(x + rx + 3, y);
+              ctx.moveTo(x, y - rx - 3); ctx.lineTo(x, y - rx - 1); ctx.moveTo(x, y + rx + 1); ctx.lineTo(x, y + rx + 3);
+              ctx.stroke();
+              break;
+            case "en": case "cn": case "rn": {
+              const spr = dsoSprite(sub === "rn" ? "rn" : "en");
+              const ga = ctx.globalAlpha;
+              ctx.globalAlpha = ga * Math.min(1, a * 1.1);
+              if (ratio < 0.95 && d.pa != null) {
+                ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(spr, -rx, -ry, rx * 2, ry * 2); ctx.restore();
+              } else ctx.drawImage(spr, x - rx, y - rx, rx * 2, rx * 2);
+              ctx.globalAlpha = ga;
+              break;
+            }
+            case "snr":
+              ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(224,98,76," + A + ")";
+              ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832); ctx.stroke();
+              break;
+            case "dn":
+              ctx.setLineDash([2, 3]); ctx.strokeStyle = "rgba(150,160,180," + A + ")";
+              ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, 6.2832); ctx.stroke();
+              break;
+            default:
+              ctx.fillStyle = "rgba(244,240,232," + A + ")";
+              ctx.beginPath(); ctx.arc(x - 1.6, y, 1.2, 0, 6.2832); ctx.arc(x + 1.6, y, 1.2, 0, 6.2832); ctx.fill();
+          }
+          DSOL.drawn++;
+          if (dbg) { const r = DSOL.recs[d.id] || (DSOL.recs[d.id] = {}); r.x = x; r.y = y; r.rot = rot; r.rx = rx; r.ry = ry; r.k = k; r.t = performance.now(); }
+          if (!below || locked || xray) state.projectedHits.push({ obj: d, x, y, r: Math.max(14, rx + 6) });
+          const lblOk = state.showLabels && !below && m != null && (m <= lim.dsoLbl || (d.m && Z >= 2.2));
+          if (locked || lblOk) {
+            DSOL.labels++;
+            lq.push({
+              spot: locked, priority: locked ? 100 : 12 + Math.max(0, Math.min(7, 8 - (m == null ? 8 : m))),
+              force: locked,
+              text: locked ? d.desigPrimary + " " + objDisplayName(d) : d.desigPrimary,
+              x, y: y + (locked ? 28 : 16) + Math.min(rx, 40), altY: y - (locked ? 22 : 12) - Math.min(rx, 40),
+              font: locked ? '700 11px "Be Vietnam Pro", sans-serif' : '600 10px "JetBrains Mono", monospace',
+              color: locked ? "#DFBC72" : "rgba(244, 240, 232, 0.78)",
+            });
+          }
+        };
+        const lockedIdx = lockedId ? DSO_IDX.get(lockedId) : undefined;
+        if (lockedIdx !== undefined) one(lockedIdx);
+        for (let q = 0; q < DSO_ORDER.length; q++) {
+          const i = DSO_ORDER[q];
+          const mg0 = EXT_DSO[i].mag;
+          if (mg0 == null ? Z < 2.2 : mg0 > lim.dso) { if (Z >= 2.2 && !(mg0 == null)) { if (!EXT_DSO[i].m) continue; } else if (!(Z >= 2.2 && EXT_DSO[i].m)) break; }
+          if (i === lockedIdx) continue;
+          one(i);
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
       function drawDsoMarker(dso, x, y, zoomScale, alpha) {
         if (state.immersive) return;
         ctx.save();
@@ -8283,14 +8625,7 @@
           drawM31Optical(x, y, zoomScale, 1);
         } else if (dso.type === "nebula") {
           const nr = Math.max(7, 14 * zoomScale);
-          const g = ctx.createRadialGradient(x, y, 1, x, y, nr);
-          g.addColorStop(0, "rgba(224, 98, 76, 0.84)");
-          g.addColorStop(0.5, "rgba(223, 188, 114, 0.32)");
-          g.addColorStop(1, "rgba(7, 9, 15, 0)");
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(x, y, nr, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.drawImage(dsoSprite("en"), x - nr, y - nr, nr * 2, nr * 2);
           if (dso.id === "M42") {
             ctx.fillStyle = "#F4F0E8";
             ctx.beginPath();
@@ -11278,6 +11613,9 @@
           skyProject: (ra, dec) => { const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, state.profile.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
           skyStats: () => Object.assign({}, window.SkyWebGLEngine.skyStarStats(), { lim: Object.assign({}, state.skyLim), pill: ($("status-catalog-label") || {}).textContent || "" }),
           catalogReady: () => Object.assign({}, state.catReady),
+          dsoLayer: () => ({ drawn: DSOL.drawn, labels: DSOL.labels, lim: Object.assign({}, state.skyLim) }),
+          dsoRec: (id) => (DSOL.recs[id] ? Object.assign({}, DSOL.recs[id]) : null),
+          search: (q) => { state.searchQuery = q; state.searchCat = "all"; state.searchSimilarTargetId = ""; const inp = $("search-input"); if (inp) inp.value = q; renderSearchResults(); return [...document.querySelectorAll("#search-results-list [data-pick-id]")].map((e) => e.dataset.pickId); },
           skyView: (o) => { o = o || {}; state.slewingTo = null; if (o.az != null) state.viewAz = o.az; if (o.alt != null) state.viewAlt = o.alt; if (o.fov != null) state.fov = o.fov; if (o.globeZoom != null) { state.globeZoom = o.globeZoom; state.targetGlobeZoom = o.globeZoom; } if (o.xray != null) state.xrayMode = !!o.xray; if (o.atmosphere != null) state.atmosphereOn = !!o.atmosphere; if (o.year != null) state.yearOffset = o.year; if (o.immersive != null) state.immersive = !!o.immersive; if (o.cons != null) { state.showConstellations = !!o.cons; state.showConstellationArt = !!o.cons; } },
           starNear: (ra, dec, r) => window.SkyWebGLEngine.debugStarNear(ra, dec, r),
           starsInView: (x0, y0, x1, y1) => {
@@ -11291,6 +11629,7 @@
             }
             return n;
           },
+          extCounts: () => ({ dso: EXT_DSO.length, stars: EXT_STARS.length }),
           catalogIds: () => getMasterCatalog().map((x) => x.id),
           catalogObj: (id) => { const c = getMasterCatalog().find((x) => x.id === id); return c ? { id: c.id, ra: c.ra, dec: c.dec, dist: c.dist } : null; },
           meteorIds: () => METEOR_SHOWERS.map((x) => x.id),
@@ -12007,7 +12346,7 @@
             ctx.restore();
           }
 
-          drawObjectSatellites(Object.assign({}, s, { type: "star" }), p.x, p.y, Math.max(4, rad * 1.6), timeSec, alpha, isLocked);
+          drawObjectSatellites(s._asStar || (s._asStar = Object.assign({}, s, { type: "star" })), p.x, p.y, Math.max(4, rad * 1.6), timeSec, alpha, isLocked);
 
           const forceShowMillennia = Math.abs(yrOff) >= 2000 && (s.id === "Thuban" || s.id === "Polaris" || s.id === "Vega");
           if (isLocked || forceShowMillennia || (state.showLabels && s.mag < 1.3 && !below)) {
@@ -12026,19 +12365,29 @@
             });
           }
           if (!below || isLocked || state.xrayMode) {
-            state.projectedHits.push({ obj: Object.assign({}, s, { type: "star" }), x: p.x, y: p.y, r: 18 });
+            state.projectedHits.push({ obj: s._asStar || (s._asStar = Object.assign({}, s, { type: "star" })), x: p.x, y: p.y, r: 18 });
           }
         });
 
         // Front Deep Sky Objects
         const zoomScale = 0.85 * Math.pow(state.globeZoom, 0.85);
         MASTER_DSOS.forEach((dso) => {
-          const ap = ASTRO_PROFILES[dso.id];
-          const eq = epPos(dso.ra, dso.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
-          const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
-          const p = project3DSphere(hor.az, hor.alt);
-          if (!p || !p.isFront) return;
-          const below = !state.xrayMode && hor.alt < 0;
+          let p, below;
+          if (conFast) {
+            if (!dso._v) dso._v = raDecUnit(dso.ra, dso.dec);
+            conCam(dso._v, 0, _F, _cc);
+            if (_cc.cz < 0) return;
+            const persp = _camD / (_camD - _cc.cz);
+            _dsoP.x = cw * 0.5 + _cc.cx * _sphS * persp; _dsoP.y = ch * 0.5 - _cc.cy * _sphS * persp;
+            p = _dsoP; below = !state.xrayMode && _cc.sa < 0;
+          } else {
+            const ap = ASTRO_PROFILES[dso.id];
+            const eq = epPos(dso.ra, dso.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            p = project3DSphere(hor.az, hor.alt);
+            if (!p || !p.isFront) return;
+            below = !state.xrayMode && hor.alt < 0;
+          }
           const isLocked = state.lockedTarget && state.lockedTarget.id === dso.id;
           const alpha = below && !isLocked ? 0.3 : 1;
           const epSt = getStarEpochVisualState(dso);
@@ -12064,6 +12413,8 @@
             state.projectedHits.push({ obj: dso, x: p.x, y: p.y, r: 22 });
           }
         });
+
+        drawCatalogDsoLayer("globe", { F: _F, camD: _camD, sphS: _sphS, lst, labelQueue });
 
         // Front 3D-Shaded Planets + Moon & Planetary Satellites
         Object.keys(ss.bodies).forEach((k) => {
@@ -12482,7 +12833,7 @@
               ctx.stroke();
             }
           }
-          drawObjectSatellites(Object.assign({}, s, { type: "star" }), p.x, p.y, Math.max(4, rad * 1.6), timeSec, 1, isLocked);
+          drawObjectSatellites(s._asStar || (s._asStar = Object.assign({}, s, { type: "star" })), p.x, p.y, Math.max(4, rad * 1.6), timeSec, 1, isLocked);
 
           const forceShowMillennia = Math.abs(yrOff) >= 2000 && (s.id === "Thuban" || s.id === "Polaris" || s.id === "Vega");
           if (isLocked || forceShowMillennia || (state.showLabels && s.mag < 1.3)) {
@@ -12500,18 +12851,32 @@
               color: isLocked ? "#DFBC72" : (forceShowMillennia ? "#4AC29A" : "rgba(244, 240, 232, 0.78)"),
             });
           }
-          state.projectedHits.push({ obj: Object.assign({}, s, { type: "star" }), x: p.x, y: p.y, r: 18 });
+          state.projectedHits.push({ obj: s._asStar || (s._asStar = Object.assign({}, s, { type: "star" })), x: p.x, y: p.y, r: 18 });
         });
 
         // Deep Sky Objects
         const zoomScale = 64 / Math.max(18, state.fov);
+        const _dF = conCamFrame(lst), _dScale = (Math.min(cw, ch) * 0.5) / Math.tan((state.fov * 0.5) * DEG);
+        const _dFast = !yrOff && Math.abs(_dF.cosLat) > 1e-3;
+        const _dCc = { cx: 0, cy: 0, cz: 0, sa: 0 }, _dP = { x: 0, y: 0 };
         MASTER_DSOS.forEach((dso) => {
-          const ap = ASTRO_PROFILES[dso.id];
-          const eq = epPos(dso.ra, dso.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
-          const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
-          if (!state.xrayMode && hor.alt < 0) return;
-          const p = projectAltAz(hor.az, hor.alt);
-          if (!p || !p.visible) return;
+          let p;
+          if (_dFast) {
+            if (!dso._v) dso._v = raDecUnit(dso.ra, dso.dec);
+            conCam(dso._v, 0, _dF, _dCc);
+            if (!state.xrayMode && _dCc.sa < 0) return;
+            if (_dCc.cz <= 0.08) return;
+            _dP.x = cw * 0.5 + _dScale * _dCc.cx / _dCc.cz; _dP.y = ch * 0.5 - _dScale * _dCc.cy / _dCc.cz;
+            if (_dP.x < -60 || _dP.x > cw + 60 || _dP.y < -60 || _dP.y > ch + 60) return;
+            p = _dP;
+          } else {
+            const ap = ASTRO_PROFILES[dso.id];
+            const eq = epPos(dso.ra, dso.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            if (!state.xrayMode && hor.alt < 0) return;
+            p = projectAltAz(hor.az, hor.alt);
+            if (!p || !p.visible) return;
+          }
           const isLocked = state.lockedTarget && state.lockedTarget.id === dso.id;
           const epSt = getStarEpochVisualState(dso);
 
@@ -12534,6 +12899,8 @@
           }
           state.projectedHits.push({ obj: dso, x: p.x, y: p.y, r: 22 });
         });
+
+        drawCatalogDsoLayer("dome", { F: _dF, dScale: _dScale, lst, labelQueue });
 
         // 3D-Shaded Planets + Moon & Satellites
         Object.keys(ss.bodies).forEach((k) => {
@@ -13141,6 +13508,7 @@
             if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.setSkyStars(all);
             state.catReady.starsA = true;
             updateCatalogPill();
+            loadCatalogExtras();
             try {
               const b = await loadSkyTier("sky-b.bin");
               all = SC.concatTiers(a, b);

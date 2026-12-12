@@ -106,7 +106,7 @@
     const getRate = o.getRate || (() => 1), getPrefVoice = o.getPrefVoice || (() => "");
     const P = {
       state: "idle", key: "", lang: "vi", queue: [], sentences: [], idx: 0, complete: true, voice: null, captionsOnly: false,
-      _refs: [], _cur: null, _timer: null, _wd: null, _vc: null, _vcT: null, _noticed: false, _seq: 0,
+      _refs: [], _cur: null, _timer: null, _wd: null, _vc: null, _vcT: null, _noticed: false, _seq: 0, lastEnd: "",
     };
     const setState = (s) => { if (P.state !== s) { P.state = s; onState(s, P); } };
     const clearTimers = () => { if (P._timer != null) { ct(P._timer); P._timer = null; } if (P._wd != null) { ct(P._wd); P._wd = null; } };
@@ -177,6 +177,7 @@
     }
 
     function finish() {
+      P.lastEnd = "done";
       clearTimers(); P._cur = null; P._refs.length = 0; P.queue = []; P.sentences = []; P.idx = 0;
       setState("idle");
       onCaption(-1, "", 0, P);
@@ -206,7 +207,7 @@
       opts = opts || {};
       P.stop("restart", true);
       P.lang = opts.lang === "en" ? "en" : "vi"; P.key = opts.key || "";
-      P.queue = []; P.sentences = []; P.idx = 0; P.voice = null; P.captionsOnly = false; P._noticed = false;
+      P.queue = []; P.sentences = []; P.idx = 0; P.voice = null; P.captionsOnly = false; P._noticed = false; P._jumpSi = null;
       P.complete = !opts.loading;
       load(sentences || []);
       setState("loading");
@@ -215,6 +216,7 @@
     P.append = function (sentences, done) {
       if (P.state === "idle") return;
       load(sentences || []);
+      if (P._jumpSi != null) { const q = P.queue.findIndex((it) => it.si >= P._jumpSi); if (q >= 0) { P.idx = q; P._jumpSi = null; } }
       if (done !== false) P.complete = true;
       if (P.state === "loading" && P._vc == null) speakCurrent();
     };
@@ -225,6 +227,17 @@
       if (P.idx < P.queue.length) { const si = P.queue[P.idx].si; while (P.idx > 0 && P.queue[P.idx - 1].si === si) P.idx--; }   // resume re-speaks the sentence
       setState("paused");
     }
+    /* jumpTo(si): continue from sentence si (the next one that exists); past the end of a complete story it ends with lastEnd "end" */
+    P.jumpTo = function (si) {
+      if (P.state === "idle") return false;
+      let q = P.queue.findIndex((it) => it.si >= si);
+      if (q < 0) { if (P.complete) { P.stop("end"); return true; } q = P.queue.length; P._jumpSi = si; }   // the rest has not arrived yet
+      clearTimers(); P._seq++; P._cur = null;
+      if (synth && !P.captionsOnly && typeof synth.cancel === "function") { try { synth.cancel(); } catch (e) { /* ignore */ } }
+      P.idx = q;
+      if (P.state === "paused") { if (q < P.queue.length) onCaption(P.queue[q].si, P.sentences[P.queue[q].si], P.sentences.length, P); return true; }
+      setState("loading"); speakCurrent(); return true;
+    };
     P.pause = pauseKeep;
     P.resume = function () {
       if (P.state !== "paused") return;
@@ -237,6 +250,7 @@
       if (P._vc && synth && synth.removeEventListener) synth.removeEventListener("voiceschanged", P._vc);
       P._vc = null; P._seq++; P._cur = null;
       const was = P.state !== "idle";
+      if (was) P.lastEnd = reason || "stop";
       if (was && synth && typeof synth.cancel === "function") { try { synth.cancel(); } catch (e) { /* ignore */ } }
       P._refs.length = 0; P.queue = []; P.sentences = []; P.idx = 0;
       if (was) { P.state = "idle"; if (!quiet) { onState("idle", P); onCaption(-1, "", 0, P); } }

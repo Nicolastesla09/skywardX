@@ -137,6 +137,7 @@
     .phone-shell.immersive #cockpit-route-sheet,
     .phone-shell.immersive #habitable-drawer,
     .phone-shell.immersive #craft-sheet,
+    .phone-shell.immersive #story-lib,
     .phone-shell.immersive #ck-next-leg {
       display: none !important;
     }
@@ -171,11 +172,19 @@
     .sk-sheet[data-snap="peek"]:not([data-drag]) .sk-body,
     .sk-sheet[data-snap="closed"]:not([data-drag]) .sk-body { visibility: hidden; }
     .sk-sheet[data-snap="mid"]:not([data-drag]) .sk-body [data-tier="full"] { visibility: hidden; }
+    #detail-sheet.sk-sheet, #craft-sheet.sk-sheet, #story-lib.sk-sheet { max-height: 84%; }
+    .lib-row[aria-current="true"] { border-color: #DFBC72; background: rgba(223,188,114,.12); }
+    .lib-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+    #story-bar #story-next[hidden] { display: none; }
+    .sk-modal .sk-grab { margin: -4px 0 2px; }
+    #det-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .sk-x { flex: none; min-width: 28px; height: 24px; border-radius: 8px; background: #101521; border: 1px solid rgba(244,240,232,.16); color: #F4F0E8; font-size: 11px; }
     .sk-tab { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: none; height: 28px; padding: 0 14px;
       border-radius: 14px; font: 600 11px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,.45); max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sk-tab.on { display: inline-flex; align-items: center; gap: 6px; }
     #sky-stage { --sk-h: 0px; }
+    #sys-card[data-fold] #sys-card-more, #sys-card[data-fold] #sys-card-con { display: none; }
+    #sys-card-head { touch-action: none; }
     #cockpit-controls .sk-head > button { flex: 1 1 64px; min-width: 0; }
     #cockpit-controls .sk-head > div { flex: 0 1 auto; min-width: 0; }
     #ck-btn-info, #ck-timer, #cockpit-controls .sk-x { white-space: nowrap; flex-shrink: 0; }
@@ -276,7 +285,7 @@
     #story-bar { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-radius: 12px; background: rgba(223,188,114,0.1); border: 1px solid rgba(223,188,114,0.4); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     #story-bar button { flex: none; min-width: 32px; height: 30px; padding: 0 6px; border-radius: 9px; border: 1px solid rgba(244,240,232,0.18); background: rgba(7,9,15,0.7); color: #F4F0E8; font-size: 12px; line-height: 1; }
     #story-bar button:focus-visible { outline: 2px solid #DFBC72; outline-offset: 1px; }
-    #story-cap { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 10px; line-height: 1.3; color: #B9B4A8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+    #story-cap { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 10px; line-height: 1.3; color: #B9B4A8; display: block; max-height: 2.6em; overflow: hidden; overflow-wrap: anywhere; }
     #story-cap mark { background: transparent; color: #F4F0E8; }
     .story-btn { flex: none; }
     .sel-chip.btn-chip { background-image: none; padding: 0 10px; white-space: nowrap; }
@@ -698,6 +707,7 @@
 
             <!-- Locked Target Guidance HUD -->
             <div id="target-hud" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/55 shadow-2xl z-20 space-y-2">
+              <div data-story-slot="thud" class="sk-story-slot"></div>
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
@@ -707,7 +717,10 @@
                   <p id="thud-title" class="text-xs font-bold text-ivory truncate mt-0.5">--</p>
                   <p id="thud-coords" class="text-[10px] font-mono text-muted">--</p>
                 </div>
-                <button id="thud-close" type="button" aria-label="Đóng và bỏ làm nổi bật" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/60 text-xs font-bold text-gold hover:bg-gold/25">✕</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="thud-btn-story" type="button" class="story-btn hidden px-2.5 py-1 rounded-lg bg-surface border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
+                  <button id="thud-close" type="button" aria-label="Đóng và bỏ làm nổi bật" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/60 text-xs font-bold text-gold hover:bg-gold/25">✕</button>
+                </div>
               </div>
               <p id="thud-guidance" class="text-xs font-mono font-semibold text-gold">--</p>
               <div class="grid grid-cols-3 gap-1.5">
@@ -813,6 +826,7 @@
 
             <!-- Bottom Quick-Lock Bar (5 calm chips) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
+              <button id="btn-chip-stories" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[11px] font-medium text-gold backdrop-blur-md">📖 Chuyện vũ trụ</button>
               <button id="btn-chip-habitable" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[11px] font-medium text-jade backdrop-blur-md">
                 🌍 Sự sống
@@ -922,10 +936,12 @@
             </div>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[11px] font-mono space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0"><span id="sys-card-name" class="font-bold text-ivory truncate block">--</span><span id="sys-card-con" class="text-gold text-[10px] block truncate"></span></div>
+              <div id="sys-card-head" class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1"><span id="sys-card-name" class="font-bold text-ivory truncate block">--</span><span id="sys-card-con" class="text-gold text-[10px] block truncate"></span></div>
+                <button id="sys-card-fold" type="button" aria-expanded="true" aria-controls="sys-card-more" aria-label="Thu gọn thẻ" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">▾</button>
                 <button id="sys-card-close" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">✕</button>
               </div>
+              <div id="sys-card-more" class="space-y-1">
               <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
                 <span id="sys-card-l-helio" class="text-muted">Cách Mặt Trời</span><span id="sys-card-helio" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-earth" class="text-muted">Cách Trái Đất</span><span id="sys-card-earth" class="text-ivory text-right">--</span>
@@ -942,17 +958,22 @@
                 <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🚀 Bay tới</button>
                 <button id="sys-card-story" type="button" class="story-btn hidden px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🔊 Kể chuyện</button>
               </div>
+              </div>
             </div>
             <div id="system-controls" data-sheet="system" role="region" aria-label="Bảng bản đồ vũ trụ" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20">
               <button type="button" class="sk-grab" aria-controls="system-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
               <div data-story-slot="system" class="sk-story-slot"></div>
               <div class="sk-head flex items-center gap-2 text-[11px] font-mono">
                 <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
+                <button id="sys-level-story" type="button" class="story-btn hidden shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-gold/45 text-gold text-[11px]" aria-label="Nghe chuyện">🔊</button>
                 <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
               </div>
               <div id="system-controls-body" class="sk-body space-y-1.5">
               <p id="uni-crumb" data-tier="mid" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
-              <select id="sys-level-sel" data-tier="mid" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
+              <div data-tier="mid" class="flex items-center gap-1.5">
+                <select id="sys-level-sel" class="sel-chip sel-gold flex-1 min-w-0 min-h-[36px]" aria-label="Cấp bản đồ"></select>
+                <button id="sys-lib-btn" type="button" class="sel-chip btn-chip shrink-0" aria-label="Mở thư viện chuyện vũ trụ">📖</button>
+              </div>
               <div id="uni-epoch-row" data-tier="mid" class="hidden space-y-1">
                 <div class="flex items-center gap-1.5">
                   <button id="uni-epoch-play" type="button" class="sel-chip btn-chip shrink-0" aria-pressed="false">▶</button>
@@ -1136,25 +1157,22 @@
           </div>
 
           <!-- OBJECT DETAIL BOTTOM SHEET -->
-          <div id="detail-sheet" class="hidden absolute inset-x-0 bottom-0 max-h-[84%] bg-surface border-t border-gold/45 rounded-t-3xl z-40 flex flex-col shadow-2xl">
-            <div data-story-slot="detail" class="sk-story-slot shrink-0 px-4 pt-3"></div>
-            <div class="p-4 space-y-3 overflow-y-auto scroll-area">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="det-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
-                    <span id="det-type-pill" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold">--</span>
-                  </div>
-                  <h3 id="det-title" class="text-base font-bold text-ivory mt-1">--</h3>
-                  <p id="det-sub" class="text-xs text-muted">--</p>
+          <div id="detail-sheet" data-sheet="detail" role="dialog" aria-modal="false" aria-labelledby="det-title" class="sk-sheet sk-modal hidden absolute inset-x-0 bottom-0 bg-surface border-t border-gold/45 rounded-t-3xl z-40 shadow-2xl px-4 pt-2 pb-3">
+            <button type="button" class="sk-grab" aria-controls="detail-body" aria-expanded="true" aria-label="Kéo hoặc chạm để thu gọn"></button>
+            <div data-story-slot="detail" class="sk-story-slot"></div>
+            <div class="sk-head flex items-center gap-2">
+              <h3 id="det-title" class="flex-1 min-w-0 text-sm font-bold text-ivory leading-snug">--</h3>
+              <button id="det-btn-story" type="button" class="story-btn hidden shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
+              <button id="btn-close-detail" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
+            </div>
+            <div id="detail-body" class="sk-body space-y-3">
+              <div data-tier="mid" class="space-y-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="det-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
+                  <span id="det-type-pill" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold">--</span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button id="det-btn-story" type="button" class="story-btn hidden px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
-                  <button id="btn-close-detail" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory shrink-0">✕</button>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-3 gap-2 text-center">
+                <p id="det-sub" class="text-xs text-muted">--</p>
+                <div class="grid grid-cols-3 gap-2 text-center">
                 <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
                   <p id="det-lbl-mag" class="text-[10px] font-mono text-muted">CẤP SÁNG</p>
                   <p id="det-mag" class="text-sm font-mono font-bold text-gold mt-0.5">--</p>
@@ -1168,7 +1186,8 @@
                   <p id="det-alt" class="text-sm font-mono font-bold text-jade mt-0.5">--°</p>
                 </div>
               </div>
-
+              </div>
+              <div data-tier="full" class="space-y-3">
               <!-- Distance & Look-back Time + Discovery -->
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
                 <p><span id="det-lbl-dist" class="text-muted font-mono">Khoảng cách:</span> <span id="det-dist" class="text-ivory font-semibold">--</span></p>
@@ -1287,23 +1306,23 @@
               <button id="det-btn-orbit" type="button" class="w-full py-2 px-3 rounded-xl bg-jade/15 border border-jade/45 text-jade font-bold text-xs hover:bg-jade/25 transition">
                 🪐 Quỹ đạo &amp; Zoom Bề Mặt 3D
               </button>
+              </div>
             </div>
           </div>
 
           <!-- WP7: spacecraft / space telescope / probe / ground observatory card -->
-          <div id="craft-sheet" class="hidden absolute inset-x-0 bottom-0 max-h-[84%] bg-surface border-t border-gold/45 rounded-t-3xl z-40 flex flex-col shadow-2xl">
-            <div class="p-4 space-y-3 overflow-y-auto scroll-area">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="craft-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
-                    <span id="craft-kind" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold text-ivory/90">--</span>
-                  </div>
-                  <h3 id="craft-title" class="text-base font-bold text-ivory mt-1">--</h3>
-                  <p id="craft-sub" class="text-xs text-muted">--</p>
-                </div>
-                <button id="btn-close-craft" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory shrink-0">✕</button>
+          <div id="craft-sheet" data-sheet="craft" role="dialog" aria-modal="false" aria-labelledby="craft-title" class="sk-sheet sk-modal hidden absolute inset-x-0 bottom-0 bg-surface border-t border-gold/45 rounded-t-3xl z-40 shadow-2xl px-4 pt-2 pb-3">
+            <button type="button" class="sk-grab" aria-controls="craft-body" aria-expanded="true" aria-label="Kéo hoặc chạm để thu gọn"></button>
+            <div class="sk-head flex items-center gap-2">
+              <h3 id="craft-title" class="flex-1 min-w-0 truncate text-sm font-bold text-ivory leading-snug">--</h3>
+              <button id="btn-close-craft" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
+            </div>
+            <div id="craft-body" class="sk-body space-y-3">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="craft-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
+                <span id="craft-kind" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold text-ivory/90">--</span>
               </div>
+              <p id="craft-sub" class="text-xs text-muted">--</p>
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
                 <p id="craft-meta" class="text-muted font-mono">--</p>
                 <p id="craft-orbit" class="hidden text-gold font-mono">--</p>
@@ -1319,6 +1338,21 @@
                 <button id="craft-btn-setloc" type="button" class="hidden py-2.5 px-2 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">📍 Đặt làm vị trí quan sát</button>
                 <button id="craft-btn-earth" type="button" class="hidden py-2.5 px-2 rounded-xl bg-obsidian border border-gold/55 text-gold font-bold text-xs hover:bg-gold/15 transition">🌍 Xem trên Trái Đất</button>
               </div>
+            </div>
+          </div>
+
+          <!-- cosmic stories library -->
+          <div id="story-lib" data-sheet="lib" role="dialog" aria-modal="false" aria-labelledby="lib-title" class="sk-sheet sk-modal hidden absolute inset-x-0 bottom-0 bg-surface border-t border-gold/45 rounded-t-3xl z-40 shadow-2xl px-4 pt-2 pb-3">
+            <button type="button" class="sk-grab" aria-controls="story-lib-body" aria-expanded="true" aria-label="Kéo hoặc chạm để thu gọn"></button>
+            <div data-story-slot="lib" class="sk-story-slot"></div>
+            <div class="sk-head flex items-center gap-2">
+              <h3 id="lib-title" class="flex-1 min-w-0 truncate text-sm font-bold text-gold">📖 Chuyện vũ trụ</h3>
+              <button id="lib-play-all" type="button" class="shrink-0 px-2 py-1 rounded-lg bg-gold text-obsidian text-[11px] font-bold">▶ Nghe tất cả</button>
+              <button id="lib-close" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory" aria-label="Đóng">✕</button>
+            </div>
+            <div id="story-lib-body" class="sk-body space-y-1.5">
+              <ul id="lib-list" class="space-y-1.5"></ul>
+              <p id="lib-note" class="text-[9px] text-muted leading-snug"></p>
             </div>
           </div>
 
@@ -1535,6 +1569,15 @@
 
             <!-- INDIVIDUAL TỬ VI VIEW -->
             <div id="tuvi-single-view" class="space-y-3">
+              <div id="tuvi-time-note" class="hidden space-y-1.5 px-3 py-2 rounded-xl bg-surface border border-gold/35 text-[11px] font-mono leading-snug" aria-live="polite">
+                <p id="tuvi-time-late" class="hidden text-gold"></p>
+                <p id="tuvi-time-warn" class="hidden text-vermilion"></p>
+                <p id="tuvi-time-alt" class="hidden text-gold"></p>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btn-tuvi-alt" type="button" class="hidden px-3 py-2 min-h-[40px] rounded-xl bg-gold text-obsidian font-semibold text-[11px]"></button>
+                  <button id="btn-tuvi-alt-back" type="button" class="hidden px-3 py-2 min-h-[40px] rounded-xl bg-obsidian border border-gold/50 text-gold text-[11px]"></button>
+                </div>
+              </div>
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-3 text-[10px] font-mono text-muted px-1">
                   <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-gold"></span> <span id="tuvi-leg-sel">Cung chọn</span></span>
@@ -1686,8 +1729,29 @@
                     class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
                 </div>
                 <div>
+                  <label id="pf-lbl-time" for="pf-time" class="block text-[11px] font-mono text-muted mb-1">Giờ sinh (giờ:phút)</label>
+                  <input id="pf-time" type="time"
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-2 min-h-[36px] text-[11px] font-mono text-ivory/90 cursor-pointer">
+                  <input id="pf-time-unknown" type="checkbox" class="w-4 h-4 shrink-0 accent-[#DFBC72]" />
+                  <span id="pf-lbl-unknown">Không nhớ giờ chính xác</span>
+                </label>
+                <div id="pf-time-info" aria-live="polite" class="hidden space-y-1.5 text-[11px] font-mono leading-snug">
+                  <p id="pf-time-chi" class="text-jade"></p>
+                  <p id="pf-time-conv" class="hidden text-muted"></p>
+                  <p id="pf-time-late" class="hidden text-gold"></p>
+                  <p id="pf-time-warn" class="hidden text-vermilion"></p>
+                </div>
+                <label id="pf-south-wrap" class="hidden flex items-start gap-2 min-h-[36px] text-[11px] font-mono text-ivory/90 cursor-pointer">
+                  <input id="pf-south" type="checkbox" class="w-4 h-4 mt-0.5 shrink-0 accent-[#DFBC72]" />
+                  <span id="pf-lbl-south">Sinh ở miền Nam (đồng hồ UTC+8 thời đó) – quy về UTC+7</span>
+                </label>
+                <div id="pf-hour-wrap" class="hidden">
                   <label id="pf-lbl-hour" for="pf-hour" class="block text-[11px] font-mono text-muted mb-1">Giờ sinh (Địa Chi)</label>
-                  <select id="pf-hour" required
+                  <select id="pf-hour"
                     class="w-full px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
                     <option value="">-- Chọn giờ sinh --</option>
                     <option value="0">Tý (23h–01h)</option>
@@ -2280,6 +2344,23 @@
           fsAria: "Toàn màn hình",
           skGrabExpand: "Kéo lên hoặc chạm để mở rộng bảng",
           skGrabCollapse: "Thu gọn bảng",
+          sysCardFold: "Thu gọn thẻ",
+          sysCardUnfold: "Mở rộng thẻ",
+          chipStories: "📖 Chuyện vũ trụ",
+          storyLibTitle: "📖 Chuyện vũ trụ",
+          storyLibAria: "Thư viện chuyện vũ trụ",
+          storyLibPlayAll: "▶ Nghe tất cả",
+          storyLibPlayAllAria: "Nghe lần lượt tất cả {n} câu chuyện",
+          storyLibRowAria: "Nghe: {t}",
+          storyLibOpenAria: "Mở thư viện chuyện vũ trụ",
+          storyLibNote: "Kiến thức khoa học đã được kiểm chứng; mỗi con số đều có nguồn ghi trong mã. Câu hỏi còn mở được nói rõ là chưa chắc chắn.",
+          storyNext: "Tiếp theo: {t}.",
+          storyNextTopic: "Chuyện tiếp theo",
+          storyLevelAria: "Nghe chuyện về {level}",
+          searchTopicBadge: "📖 Chuyện vũ trụ",
+          searchTopicListen: "🔊 Nghe",
+          skDetailAria: "Thông tin thiên thể",
+          skCraftAria: "Thông tin tàu và đài quan sát",
           skClose: "Đóng bảng (chọn thiên thể khác để mở lại)",
           skTab: "Thông tin",
           skTabAria: "Hiện lại bảng thông tin",
@@ -2374,6 +2455,14 @@
           pfLblName: "Họ tên / Biệt danh", pfPhName: "Nhập họ và tên...",
           pfLblDob: "Ngày sinh (Dương lịch)", pfLblHour: "Giờ sinh (Địa Chi)",
           pfHourPh: "-- Chọn giờ sinh --",
+          pfLblTime: "Giờ sinh (giờ:phút)", pfTimeUnknown: "Không nhớ giờ chính xác",
+          pfTimeChi: "→ giờ {chi} ({range})", pfTimeConv: "Quy về UTC+7: {time}{day}", pfTimeConvPrev: " (ngày hôm trước)", pfTimeConvNext: " (ngày hôm sau)",
+          pfTimeSouth: "Sinh ở miền Nam (đồng hồ UTC+8 thời đó) – quy về UTC+7",
+          pfTimeLate: "Sinh từ 23h đến 23h59: lá số tính theo ngày âm lịch của ngày kế tiếp ({date}).",
+          pfTimeWarn: "Giờ sinh cách ranh giới giờ {x}/{y} chỉ {n} phút. Nếu giờ thật lệch tới 30 phút, lá số sẽ đổi sang giờ {to}.",
+          pfTimeAltBtn: "Xem lá số giờ {to}", pfTimeAltNote: "Đang xem thử lá số giờ {to} (chưa lưu, hồ sơ giữ nguyên).", pfTimeAltBack: "Về lá số đã lưu",
+          pfTimeNeed: "Vui lòng nhập giờ sinh (giờ:phút) hoặc chọn ô “Không nhớ giờ chính xác”.",
+          tvLeapTag: "nhuận", tvHourWord: "Giờ",
           pfLblGender: "Giới tính (An đại vận Tử Vi)",
           pfGenderPh: "-- Chọn giới tính --",
           pfMale: "Nam", pfFemale: "Nữ",
@@ -2755,6 +2844,23 @@
           fsAria: "Full screen",
           skGrabExpand: "Drag up or tap to expand the panel",
           skGrabCollapse: "Collapse the panel",
+          sysCardFold: "Collapse the card",
+          sysCardUnfold: "Expand the card",
+          chipStories: "📖 Cosmic stories",
+          storyLibTitle: "📖 Cosmic stories",
+          storyLibAria: "Cosmic stories library",
+          storyLibPlayAll: "▶ Play all",
+          storyLibPlayAllAria: "Play all {n} stories in order",
+          storyLibRowAria: "Listen: {t}",
+          storyLibOpenAria: "Open the cosmic stories library",
+          storyLibNote: "Well-established science; every number has a source noted in the code. Open questions are marked as uncertain.",
+          storyNext: "Next: {t}.",
+          storyNextTopic: "Next story",
+          storyLevelAria: "Listen to the story of {level}",
+          searchTopicBadge: "📖 Cosmic story",
+          searchTopicListen: "🔊 Listen",
+          skDetailAria: "Object details",
+          skCraftAria: "Spacecraft and observatory details",
           skClose: "Close the panel (pick another body to reopen it)",
           skTab: "Info",
           skTabAria: "Show the info panel again",
@@ -2849,6 +2955,14 @@
           pfLblName: "Full Name / Nickname", pfPhName: "Enter name...",
           pfLblDob: "Birth Date (Gregorian)", pfLblHour: "Birth Hour (Earthly Branch)",
           pfHourPh: "-- Select birth hour --",
+          pfLblTime: "Birth time (hh:mm)", pfTimeUnknown: "I don't know the exact time",
+          pfTimeChi: "→ hour of {chi} ({range})", pfTimeConv: "Converted to UTC+7: {time}{day}", pfTimeConvPrev: " (previous day)", pfTimeConvNext: " (next day)",
+          pfTimeSouth: "Born in the South (clocks were UTC+8 then): convert to UTC+7",
+          pfTimeLate: "Born 23:00 to 23:59: the chart uses the lunar date of the next day ({date}).",
+          pfTimeWarn: "Birth time is only {n} min from the {x}/{y} hour boundary. If the real time is off by up to 30 minutes, the chart changes to the hour of {to}.",
+          pfTimeAltBtn: "View the {to}-hour chart", pfTimeAltNote: "Previewing the {to}-hour chart (not saved, the profile is unchanged).", pfTimeAltBack: "Back to the saved chart",
+          pfTimeNeed: "Please enter the birth time (hh:mm) or tick “I don't know the exact time”.",
+          tvLeapTag: "leap", tvHourWord: "Hour",
           pfLblGender: "Gender (Tử Vi Decade Flow)",
           pfGenderPh: "-- Select gender --",
           pfMale: "Male", pfFemale: "Female",
@@ -3036,7 +3150,7 @@
         { id: "Capella", vi: "Sao Ngũ Xa (Capella)", en: "Capella", ra: 79.172, dec: 45.998, mag: 0.08, bv: 0.8, dist: "42.9 ly", desc: "Hệ sao vàng sáng rực trong chòm Ngự Phu." },
         { id: "Rigel", vi: "Sao Sâm Tú Thất (Rigel)", en: "Rigel", ra: 78.634, dec: -8.202, mag: 0.13, bv: -0.03, dist: "863 ly", desc: "Siêu khổng lồ xanh sáng nhất chòm Lạp Hộ." },
         { id: "Procyon", vi: "Sao Nam Hà Tam (Procyon)", en: "Procyon", ra: 114.825, dec: 5.225, mag: 0.34, bv: 0.42, dist: "11.5 ly", desc: "Ngôi sao sáng nhất chòm Tiểu Khuyển." },
-        { id: "Betelgeuse", vi: "Sao Sâm Tú Tứ Đỏ (Betelgeuse)", en: "Betelgeuse", ra: 88.793, dec: 7.407, mag: 0.42, bv: 1.85, dist: "548 ly", desc: "Siêu khổng lồ đỏ sắp nổ Siêu tân tinh trên vai chòm Lạp Hộ." },
+        { id: "Betelgeuse", vi: "Sao Sâm Tú Tứ (Betelgeuse)", en: "Betelgeuse", ra: 88.793, dec: 7.407, mag: 0.42, bv: 1.85, dist: "548 ly", desc: "Siêu khổng lồ đỏ sắp nổ Siêu tân tinh trên vai chòm Lạp Hộ." },
         { id: "Achernar", vi: "Sao Thủy Ủy (Achernar)", en: "Achernar", ra: 24.429, dec: -57.237, mag: 0.46, bv: -0.16, dist: "139 ly", desc: "Ngôi sao quay cực nhanh ở chòm Ba Giang." },
         { id: "Altair", vi: "Sao Ngưu Lang (Altair)", en: "Altair", ra: 297.696, dec: 8.868, mag: 0.76, bv: 0.22, dist: "16.7 ly", desc: "Đỉnh phía Nam của Tam Giác Mùa Hè." },
         { id: "Aldebaran", vi: "Sao Tất Tú Ngũ (Aldebaran)", en: "Aldebaran", ra: 68.98, dec: 16.509, mag: 0.86, bv: 1.54, dist: "65 ly", desc: "Con mắt đỏ rực của chòm Kim Ngưu." },
@@ -3971,6 +4085,8 @@
           relation: "self",
           dob: "",
           hourChi: "",
+          birthTime: "",
+          birthSouth: false,
           gender: "",
           lat: 10.8231,
           lon: 106.6297,
@@ -4109,6 +4225,7 @@
         tuviView: "grid",
         tuviSelectedPalace: 2,
         tuviChart: null,
+        tuviAltChart: null,
         solarSystem: null,
         dailyVia: null,
         projectedHits: [],
@@ -5122,9 +5239,11 @@
       function hasCompleteProfile(p) {
         if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
         if (typeof p.dob !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.dob)) return false;
-        if (p.hourChi === "" || p.hourChi === null || p.hourChi === undefined) return false;
-        const hc = Number(p.hourChi);
-        if (!Number.isFinite(hc) || hc < 0 || hc > 11) return false;
+        if (!(typeof btParse === "function" && btParse(p.birthTime) !== null)) {
+          if (p.hourChi === "" || p.hourChi === null || p.hourChi === undefined) return false;
+          const hc = Number(p.hourChi);
+          if (!Number.isFinite(hc) || hc < 0 || hc > 11) return false;
+        }
         if (p.gender !== "male" && p.gender !== "female") return false;
         return true;
       }
@@ -6009,24 +6128,104 @@
         return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
       }
 
-      function computeTuViChart(profile) {
+      /* BIRTHTIME_BEGIN */
+      // Exact birth time -> Earthly Branch hour. Chi h covers [120h-60, 120h+60) minutes of the day (Ty = 23:00-00:59).
+      function btParse(s) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(String(s == null ? "" : s).trim());
+        if (!m) return null;
+        const h = Number(m[1]), mi = Number(m[2]);
+        return (h < 24 && mi < 60) ? h * 60 + mi : null;
+      }
+      function btChi(total) { return Math.floor(((((total % 1440) + 1440) % 1440) + 60) / 120) % 12; }
+      function btRange(chi) {
+        const a = (chi * 2 + 23) % 24, b = (chi * 2 + 1) % 24;
+        const f = (x) => String(x).padStart(2, "0") + "h";
+        return f(a) + "–" + f(b);
+      }
+      function btAddDays(y, m, d, n) {
+        const x = new Date(Date.UTC(y, m - 1, d + n));
+        return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate() };
+      }
+      let _btFmt;
+      // UTC offset (minutes) the Vietnamese clock used at this wall time, assuming it read +8 (southern clock). 480 or 420 or null (no Intl support).
+      function btOffsetMin(y, mo, d, h, mi) {
+        try {
+          if (_btFmt === undefined) _btFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Ho_Chi_Minh", timeZoneName: "shortOffset" });
+          if (!_btFmt) return null;
+          const inst = new Date(Date.UTC(y, mo - 1, d, h, mi) - 480 * 60000);
+          const part = _btFmt.formatToParts(inst).find((p) => p.type === "timeZoneName");
+          if (!part) return null;
+          if (part.value === "GMT") return 0;
+          const m = /^GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(part.value);
+          if (!m) return null;
+          const off = (Number(m[2]) * 60 + Number(m[3] || 0)) * (m[1] === "-" ? -1 : 1);
+          return off === 480 ? 480 : 420;
+        } catch (e) { _btFmt = null; return null; }
+      }
+      // true when the clock of that date was UTC+8 (then the "born in the South" option is offered)
+      function btSouthOffered(dob, birthTime) {
+        const tm = btParse(birthTime), dp = /^\d{4}-\d{2}-\d{2}$/.test(dob || "") ? dob.split("-").map(Number) : null;
+        if (tm === null || !dp) return false;
+        return btOffsetMin(dp[0], dp[1], dp[2], Math.floor(tm / 60), tm % 60) === 480;
+      }
+      // The one place that turns a person (dob + birthTime/birthSouth, or legacy hourChi) into chi, civil date and chart date.
+      // shiftMin moves the clock time (used for the "what if the real time was a bit different" chart).
+      function btResolve(p, shiftMin) {
+        const dp = String(p.dob).split("-").map(Number);
+        const tm = btParse(p.birthTime);
+        if (tm === null) {
+          const day = { y: dp[0], m: dp[1], d: dp[2] };
+          return { timed: false, hourChi: Number(p.hourChi), lateTy: false, civil: day, chart: day, conv: false, total: null, h: Number(p.hourChi) * 2, mi: 0, shiftedDay: 0 };
+        }
+        let total = tm + (shiftMin || 0), conv = false;
+        if (p.birthSouth && btSouthOffered(p.dob, p.birthTime)) { total -= 60; conv = true; }
+        let dd = 0;
+        if (total < 0) { total += 1440; dd = -1; } else if (total >= 1440) { total -= 1440; dd = 1; }
+        const civil = btAddDays(dp[0], dp[1], dp[2], dd);
+        const lateTy = total >= 1380;
+        const chart = lateTy ? btAddDays(civil.y, civil.m, civil.d, 1) : civil;
+        return { timed: true, hourChi: btChi(total), lateTy, civil, chart, conv, total, h: Math.floor(total / 60), mi: total % 60, shiftedDay: dd };
+      }
+      // Within 30 minutes of a Chi boundary? n = the smallest clock error that flips the hour; shift = signed minutes to reach the other hour.
+      function btBoundary(p) {
+        const r = btResolve(p);
+        if (!r.timed) return null;
+        const pos = (r.total + 60) % 120;
+        if (pos >= 90) { const n = 120 - pos; return { n, dir: 1, shift: n, from: r.hourChi, to: (r.hourChi + 1) % 12 }; }
+        if (pos < 30) { const n = pos + 1; return { n, dir: -1, shift: -n, from: r.hourChi, to: (r.hourChi + 11) % 12 }; }
+        return null;
+      }
+      // Normalised birth fields of a stored/typed person: birthTime ("" when absent), birthSouth, hourChi (derived when a time exists).
+      function btNormalize(p) {
+        const bt = btParse(p && p.birthTime) !== null ? String(p.birthTime).trim().replace(/^(\d):/, "0$1:") : "";
+        if (!bt) return { birthTime: "", birthSouth: false, hourChi: Number(p && p.hourChi) };
+        const south = !!(p && p.birthSouth);
+        return { birthTime: bt, birthSouth: south, hourChi: btResolve({ dob: p.dob, birthTime: bt, birthSouth: south }).hourChi };
+      }
+      /* BIRTHTIME_END */
+
+      function computeTuViChart(profile, shiftMin) {
         if (!hasCompleteProfile(profile)) return null;
-        const parts = profile.dob.split("-").map(Number);
-        const yy = parts[0];
-        const mm = parts[1];
-        const dd = parts[2];
-        const hourChi = Math.max(0, Math.min(11, Number(profile.hourChi)));
+        const bi = btResolve(profile, shiftMin);
+        const yy = bi.chart.y;
+        const mm = bi.chart.m;
+        const dd = bi.chart.d;
+        const hourChi = Math.max(0, Math.min(11, bi.hourChi));
         const lunar = convertSolar2Lunar(dd, mm, yy, 7);
+        // leap month: day 1-15 belongs to the leap month's own number, day 16+ counts as the next month (iztro fixLeap)
+        const lm = (lunar.leap && lunar.day > 15 && lunar.month < 12) ? lunar.month + 1 : lunar.month;
 
         const yearCanIdx = (lunar.year + 6) % 10;
         const yearChiIdx = (lunar.year + 8) % 12;
-        const menhIdx = (2 + (lunar.month - 1) - hourChi + 24) % 12;
-        const thanIdx = (2 + (lunar.month - 1) + hourChi) % 12;
+        const menhIdx = (2 + (lm - 1) - hourChi + 24) % 12;
+        const thanIdx = (2 + (lm - 1) + hourChi) % 12;
 
-        // Cục (2=Thủy, 3=Mộc, 4=Kim, 5=Thổ, 6=Hỏa)
-        const canGroup = (yearCanIdx % 5) + 1;
-        const chiGroup = Math.floor(((menhIdx - 2 + 12) % 12) / 2) % 3;
-        const cucVal = [2, 6, 5, 3, 4][(canGroup + chiGroup) % 5];
+        // Cục (2=Thủy, 3=Mộc, 4=Kim, 5=Thổ, 6=Hỏa) = Nạp Âm hành of the Mệnh palace's Can-Chi.
+        // Palace stems by Ngũ Hổ Độn: Dần takes Bính/Mậu/Canh/Nhâm/Giáp for Giáp-Kỷ/Ất-Canh/Bính-Tân/Đinh-Nhâm/Mậu-Quý years.
+        const menhCan = ((yearCanIdx % 5) * 2 + 2 + ((menhIdx - 2 + 12) % 12)) % 10;
+        const menhSexag = (6 * menhCan - 5 * menhIdx + 600) % 60;   // 60 Hoa Giáp index with Can = menhCan, Chi = menhIdx
+        const NAP_AM_CUC = [4, 6, 3, 5, 4, 6, 2, 5, 4, 3, 2, 5, 6, 3, 2, 4, 6, 3, 5, 4, 6, 2, 5, 4, 3, 2, 5, 6, 3, 2];
+        const cucVal = NAP_AM_CUC[Math.floor(menhSexag / 2)];
         const cucNames = { 2: "Thủy Nhị Cục", 3: "Mộc Tam Cục", 4: "Kim Tứ Cục", 5: "Thổ Ngũ Cục", 6: "Hỏa Lục Cục" };
         const cucName = cucNames[cucVal] || "Hỏa Lục Cục";
 
@@ -6087,13 +6286,13 @@
         addSub(locTonPos, "Lộc Tồn");
         addSub(locTonPos + 1, "Kình Dương");
         addSub(locTonPos - 1, "Đà La");
-        addSub(4 + (lunar.month - 1), "Tả Phù");
-        addSub(10 - (lunar.month - 1), "Hữu Bật");
+        addSub(4 + (lm - 1), "Tả Phù");
+        addSub(10 - (lm - 1), "Hữu Bật");
         addSub(10 - hourChi, "Văn Xương");
         addSub(4 + hourChi, "Văn Khúc");
         addSub(11 - hourChi, "Địa Không");
         addSub(11 + hourChi, "Địa Kiếp");
-        addSub([8, 5, 2, 11][yearChiIdx % 4], "Thiên Mã");
+        addSub([2, 11, 8, 5][yearChiIdx % 4], "Thiên Mã");   // Thân Tý Thìn→Dần, Tỵ Dậu Sửu→Hợi, Dần Ngọ Tuất→Thân, Hợi Mão Mùi→Tỵ
         addSub([9, 6, 3, 0][yearChiIdx % 4], "Đào Hoa");
         addSub((3 - yearChiIdx + 12) % 12, "Hồng Loan");
 
@@ -6105,6 +6304,9 @@
 
         return {
           lunar,
+          lunarMonthUsed: lm,
+          birth: bi,
+          hourChi,
           yearCanChi: `${CAN[yearCanIdx]} ${CHI[yearChiIdx]}`,
           cucName,
           menhIdx,
@@ -6147,7 +6349,8 @@
         const y = parts[0];
         const m = parts[1];
         const d = parts[2];
-        const natalDate = new Date(y, m - 1, d, Number(state.profile.hourChi) * 2, 0, 0);
+        const nb = btResolve(state.profile);
+        const natalDate = nb.timed ? new Date(nb.civil.y, nb.civil.m - 1, nb.civil.d, nb.h, nb.mi, 0) : new Date(y, m - 1, d, Number(state.profile.hourChi) * 2, 0, 0);
         const natalSS = computeSolarSystem(natalDate, state.profile.lat, state.profile.lon);
 
         const aspects = [
@@ -6525,15 +6728,40 @@
         }
       }
 
+      function tuviTimeNoteUI(saved) {
+        const box = $("tuvi-time-note"); if (!box) return;
+        const alt = state.tuviAltChart, p = state.profile;
+        const set = (id, txt) => { const el = $(id); if (!el) return; el.textContent = txt || ""; el.classList.toggle("hidden", !txt); };
+        const b = saved && saved.birth && saved.birth.timed ? btBoundary(p) : null;
+        const b0 = saved && saved.birth;
+        set("tuvi-time-late", b0 && b0.lateTy ? btFmt(t("pfTimeLate"), { date: btLunarStr(saved.lunar) }) : "");
+        set("tuvi-time-warn", b && !alt ? btFmt(t("pfTimeWarn"), { x: CHI[b.dir > 0 ? b.from : b.to], y: CHI[b.dir > 0 ? b.to : b.from], n: b.n, to: CHI[b.to] }) : "");
+        set("tuvi-time-alt", alt ? btFmt(t("pfTimeAltNote"), { to: CHI[alt.hourChi] }) : "");
+        const ba = $("btn-tuvi-alt"), bb = $("btn-tuvi-alt-back");
+        if (ba) { ba.textContent = b ? btFmt(t("pfTimeAltBtn"), { to: CHI[b.to] }) : ""; ba.classList.toggle("hidden", !b || !!alt); }
+        if (bb) { bb.textContent = t("pfTimeAltBack"); bb.classList.toggle("hidden", !alt); }
+        box.classList.toggle("hidden", !(b0 && b0.lateTy) && !b && !alt);
+      }
+      function tuviSetAlt(on) {
+        if (on) {
+          const b = btBoundary(state.profile); if (!b) return;
+          state.tuviAltChart = computeEnhancedForPerson(state.profile, b.shift);
+        } else state.tuviAltChart = null;
+        const tv = state.tuviAltChart || state.tuviChart;
+        state.tuviSelectedPalace = tv ? tv.menhIdx : 0;
+        renderTuViUI();
+      }
+
       function renderTuViUI() {
         const emptyEl = $("tuvi-empty-state");
         const contentEl = $("tuvi-content");
         const singleView = $("tuvi-single-view");
         const relView = $("tuvi-rel-view");
-        const tv = (state.tuviChart && state.tuviChart.napAm)
+        const tvSaved = (state.tuviChart && state.tuviChart.napAm)
           ? state.tuviChart
           : computeEnhancedForPerson(state.profile);
-        state.tuviChart = tv;
+        state.tuviChart = tvSaved;
+        const tv = state.tuviAltChart || tvSaved;
 
         if (!hasCompleteProfile(state.profile) || !tv) {
           if (emptyEl) emptyEl.classList.remove("hidden");
@@ -6555,7 +6783,8 @@
         const eng = window.SkyTuViEngine;
         const relMeta = eng ? eng.getRelationMeta(state.profile.relation) : null;
         const relTag = relMeta ? `${relMeta.icon} ${isEn ? relMeta.en : relMeta.vi}` : "";
-        setTxt("tuvi-sub-info", `${state.profile.name}${relTag ? ` (${relTag})` : ""} • ${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi} • ${tv.cucName}`);
+        setTxt("tuvi-sub-info", `${state.profile.name}${relTag ? ` (${relTag})` : ""} • ${btLunarStr(tv.lunar)} ${tv.yearCanChi} • ${tv.cucName}`);
+        tuviTimeNoteUI(tvSaved);
 
         if (isRel) {
           renderTuViRelationshipUI();
@@ -6585,10 +6814,10 @@
                     <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2 flex flex-col justify-center items-center text-center space-y-0.5">
                       <p class="text-[9px] font-mono text-gold uppercase tracking-widest">SKYWARD • TỬ VI</p>
                       <p class="text-xs font-bold text-ivory truncate max-w-full">${escapeHtml(state.profile.name)}</p>
-                      <p class="text-[10px] font-mono text-muted">${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi}</p>
+                      <p class="text-[10px] font-mono text-muted">${btLunarStr(tv.lunar)} ${tv.yearCanChi}</p>
                       ${tv.napAm ? `<p class="text-[10px] font-mono text-[#8ED0FF]">${isEn ? tv.napAm.en : tv.napAm.vi}</p>` : ""}
                       <p class="text-[10px] font-mono text-jade">${tv.cucName}</p>
-                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${isEn ? "Hour" : "Giờ"} ${CHI[Number(state.profile.hourChi)]}</p>
+                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${t("tvHourWord")} ${tv.birth && tv.birth.timed ? `${btPad(tv.birth.h)}:${btPad(tv.birth.mi)} ` : ""}${tv.birth && tv.birth.timed ? "(" + CHI[tv.hourChi] + ")" : CHI[tv.hourChi]}</p>
                     </div>
                   `;
                 }
@@ -6819,6 +7048,7 @@
       function renderSearchResults() {
         const isEn = state.lang === "en";
         const qNorm = normalizeVi(state.searchQuery);
+        const topicHits = !state.searchSimilarTargetId && qNorm.length >= 2 ? storyTopicSearch(qNorm).slice(0, 2) : [];
         const catalog = getMasterCatalog();
         const now = getSimDate();
         const PW = window.SkyPlanetWeather;
@@ -6873,7 +7103,7 @@
               else if (wIdsSet.has(item.id)) rank = 3 + wMatch.matchedIds.indexOf(item.id) * 0.1;
               if (item.type === "blackhole") {
                 if (item.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
-                if (qNorm.includes("ho den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
+                if (qNorm.includes("ho den") || qNorm.includes("lo den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
               }
               if (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = Math.min(rank, 0);
               if (item.ourGalaxy && MW_KEYS.some((k) => qNorm.includes(k))) rank = -1;
@@ -6966,7 +7196,7 @@
         const listEl = $("search-results-list");
         if (!listEl) return;
         const sysHit = !state.searchSimilarTargetId && (sysSearchMatch(qNorm) || (!qNorm && state.searchCat === "planet"));
-        if (!filtered.length && !fxHits.length && !sysHit) {
+        if (!filtered.length && !fxHits.length && !sysHit && !topicHits.length) {
           listEl.innerHTML = `
             <div class="p-6 text-center text-xs text-muted space-y-2">
               <p>${isEn ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${escapeHtml(state.searchQuery)}</span>".</p>
@@ -7011,7 +7241,22 @@
             </div>
             <span class="shrink-0 text-[11px] font-mono text-jade">${escapeHtml(t("sysSearchOpen"))}</span>
           </div>` : "";
-        listEl.innerHTML = sysHtml + fxHtml + filtered.slice(0, 60).map((item) => {
+        const topicHtml = topicHits.map((h) => {
+          const m = STORY_TOPICS.find((x) => x.id === h.id), nm = isEn ? m.en : m.vi;
+          return `
+          <div data-topic-play="${m.id}" role="button" tabindex="0"
+            class="w-full p-3 rounded-xl bg-[rgba(34,28,12,0.92)] border border-gold/60 hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-obsidian border border-gold/40 flex items-center justify-center text-base shrink-0">${m.icon}</div>
+              <div class="min-w-0">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-gold/20 text-gold">${escapeHtml(t("searchTopicBadge"))}</span>
+                <p class="text-xs font-bold text-ivory mt-0.5">${escapeHtml(nm)}</p>
+              </div>
+            </div>
+            <span class="shrink-0 text-[11px] font-mono text-jade">${escapeHtml(t("searchTopicListen"))}</span>
+          </div>`;
+        }).join("");
+        listEl.innerHTML = topicHtml + sysHtml + fxHtml + filtered.slice(0, 60).map((item) => {
           const hor = getObjHorizontal(item, now);
           const tm = typeMeta(item.type, item);
           const isHomeWorld = item.id === "Earth" || !!item.orbitOnly;
@@ -7060,6 +7305,11 @@
           `;
         }).join("");
 
+        listEl.querySelectorAll("[data-topic-play]").forEach((card) => {
+          const go = (e) => storyPlayList([storyTargetTopic(card.dataset.topicPlay)], e, "search");
+          card.addEventListener("click", go);
+          card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); go(e); } });
+        });
         listEl.querySelectorAll("[data-sys-open]").forEach((card) => {
           const go = () => openSystemView({ level: "solar" });
           card.addEventListener("click", go);
@@ -7152,7 +7402,8 @@
         } else if (tmOpen) {
           rb = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
         } else if (drawerOpen) {
-          rb = 210;
+          const dEl = [thud, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          rb = Math.max(210, dEl ? 56 + dEl.offsetHeight + 8 : 0); // a card that carries the story bar is taller
         } else if (state.cleanHud) {
           rb = 14;
         }
@@ -7200,6 +7451,7 @@
         // widest view: smallest globe zoom (0.72) / largest dome field of view (92 deg)
         if (!state.compassOn) state.slewingTo = { az: hor.az, alt: hor.alt, fov: 92, globeZoom: 0.72 };
         updateTargetHudContent();
+        storyRefreshBtns();
       }
 
       /* =================================================================
@@ -7327,16 +7579,16 @@
         cs.passId = ""; cs.pass = null;
         renderCraftSheet();
         const sh = $("craft-sheet");
-        if (sh) { sh.classList.remove("hidden"); sh.scrollTop = 0; const sa = sh.firstElementChild; if (sa) sa.scrollTop = 0; }
+        if (sh) { if (SHEETS.craft) { SHEETS.craft.body.scrollTop = 0; SHEETS.craft.open("full"); } else sh.classList.remove("hidden"); }
         syncZoomRockerPosition();
         if (obj.type === "spacecraft") {
           const SC = spacecraftApi(), c = SC && SC.CRAFT_BY_ID[obj.id];
           if (c && c.norad) ensureCraftLive([obj.id]);
         }
       }
-      function closeCraftSheet() {
+      function closeCraftSheet(anim) {
         const sh = $("craft-sheet");
-        if (sh) sh.classList.add("hidden");
+        if (sh) { if (SHEETS.craft) SHEETS.craft.dismiss(!!anim); else sh.classList.add("hidden"); }
         state.craft.obj = null;
         try { syncZoomRockerPosition(); } catch (e) { /* ignore */ }
       }
@@ -7658,6 +7910,7 @@
 
       function lockOntoObject(obj) {
         if (!obj) return;
+        if (storyCur && storyCur.src === "thud" && storyCur.key !== obj.id) storyStop("target");
         if (obj.craftOnly) { spotClear(false); openCraftSheet(obj); return; }
         if (obj.ourGalaxy) { lookTowardGalacticCentre(obj); return; }
         state.lockedTarget = obj;
@@ -7726,6 +7979,7 @@
           };
         }
         updateTargetHudContent();
+        storyRefreshBtns();
       }
 
       function jumpToBestViewingHour(obj) {
@@ -7954,7 +8208,7 @@
       }
 
       /* ---------------- spoken stories ---------------- */
-      var storyP = null, storyBar = null, storyCur = null, storyPrefs = null, storyLoadP = null, storyDocked = "";
+      var storyP = null, storyBar = null, storyCur = null, storyPrefs = null, storyLoadP = null, storyDocked = "", storyPageT = 0;
       const STORY_RATES = [0.8, 1, 1.25, 1.5];
       const STORY_KEY = "skyward_story_v1";
       function storyPrefsGet() {
@@ -7980,6 +8234,58 @@
         }
         return null;
       }
+      /* STORY_TOPICS_BEGIN */
+      const STORY_TOPICS = [
+        { id: "bigbang", icon: "💥", vi: "Vụ Nổ Lớn", en: "The Big Bang", kw: ["big bang", "bigbang", "vu no lon", "khoi nguyen vu tru", "nguon goc vu tru", "origin of the universe", "beginning of the universe"] },
+        { id: "expansion", icon: "🎈", vi: "Vũ trụ giãn nở", en: "The expanding universe", kw: ["gian no", "vu tru gian no", "expansion", "expanding universe", "lemaitre", "tuoi vu tru", "age of the universe", "dich chuyen do", "redshift"] },
+        { id: "cmb", icon: "📡", vi: "Bức xạ nền vi sóng", en: "The cosmic microwave background", kw: ["cmb", "buc xa nen", "buc xa nen vi song", "vi song", "cosmic microwave background", "microwave background", "penzias"] },
+        { id: "firststars", icon: "🌟", vi: "Những ngôi sao đầu tiên và kính James Webb", en: "The first stars and the James Webb telescope", kw: ["sao dau tien", "first stars", "thien ha dau tien", "first galaxies", "jwst", "james webb", "kinh webb"] },
+        { id: "darkmatter", icon: "👻", vi: "Vật chất tối", en: "Dark matter", kw: ["vat chat toi", "dark matter", "zwicky", "vera rubin"] },
+        { id: "darkenergy", icon: "🌀", vi: "Năng lượng tối", en: "Dark energy", kw: ["nang luong toi", "dark energy", "gian no tang toc", "accelerating universe"] },
+        { id: "observable", icon: "🔭", vi: "Vũ trụ quan sát được", en: "The observable universe", kw: ["vu tru quan sat duoc", "observable universe", "kich thuoc vu tru", "size of the universe", "vu tru rong bao nhieu", "chan troi hat", "particle horizon"] },
+        { id: "cosmicweb", icon: "🕸", vi: "Mạng lưới vũ trụ", en: "The cosmic web", kw: ["mang luoi vu tru", "cosmic web", "laniakea", "sieu dam", "supercluster", "khoang trong vu tru", "cosmic void", "filament"] },
+        { id: "lookback", icon: "🔦", vi: "Năm ánh sáng và nhìn về quá khứ", en: "Light-years and looking back in time", kw: ["nam anh sang", "light year", "light-year", "nhin ve qua khu", "look back time", "lookback"] },
+        { id: "starlife", icon: "⭐", vi: "Vòng đời các ngôi sao", en: "The life of a star", kw: ["vong doi sao", "vong doi ngoi sao", "life of a star", "stellar evolution", "tien hoa sao", "sao khong lo do", "red giant", "sao lun trang", "white dwarf"] },
+        { id: "supernova", icon: "💫", vi: "Siêu tân tinh và nguồn gốc các nguyên tố", en: "Supernovae and the origin of the elements", kw: ["sieu tan tinh", "supernova", "nguon goc nguyen to", "origin of the elements", "nguyen to", "star stuff"] },
+        { id: "neutronstar", icon: "💠", vi: "Sao neutron và sao xung", en: "Neutron stars and pulsars", kw: ["sao neutron", "neutron star", "pulsar", "sao xung", "jocelyn bell"] },
+        { id: "blackholes", icon: "⚫", vi: "Hố đen", en: "Black holes", kw: ["ho den", "lo den", "black hole", "black holes", "eht", "event horizon", "chan troi su kien"] },
+        { id: "gw", icon: "〰️", vi: "Sóng hấp dẫn", en: "Gravitational waves", kw: ["song hap dan", "gravitational wave", "gravitational waves", "ligo"] },
+        { id: "solarform", icon: "☀️", vi: "Hệ Mặt Trời ra đời", en: "How the solar system formed", kw: ["he mat troi ra doi", "he mat troi hinh thanh", "nguon goc he mat troi", "solar system formation", "formation of the solar system"] },
+        { id: "moonorigin", icon: "🌙", vi: "Mặt Trăng từ đâu mà có", en: "Where the Moon came from", kw: ["nguon goc mat trang", "origin of the moon", "theia", "giant impact", "va cham khong lo"] },
+        { id: "exoplanets", icon: "🪐", vi: "Hành tinh quanh những ngôi sao khác", en: "Planets around other stars", kw: ["ngoai hanh tinh", "hanh tinh ngoai he mat troi", "exoplanet", "exoplanets", "51 peg", "51 pegasi"] },
+        { id: "life", icon: "🧬", vi: "Đi tìm sự sống", en: "The search for life", kw: ["tim su song", "su song ngoai trai dat", "nguoi ngoai hanh tinh", "alien", "search for life", "life in the universe", "seti"] },
+        { id: "voyager", icon: "🛰", vi: "Hành trình Voyager", en: "The Voyager journey", kw: ["voyager", "tau voyager", "heliopause", "nhat quyen", "golden record", "dia vang", "pale blue dot"] },
+        { id: "sunfuture", icon: "🌅", vi: "Tương lai của Mặt Trời", en: "The future of the Sun", kw: ["tuong lai mat troi", "future of the sun", "mat troi chet", "mat troi se ra sao", "sun will die"] },
+        { id: "fate", icon: "♾️", vi: "Số phận của vũ trụ", en: "The fate of the universe", kw: ["so phan vu tru", "fate of the universe", "ket thuc vu tru", "end of the universe", "big freeze", "big rip", "big crunch"] },
+        { id: "hubbletension", icon: "❓", vi: "Câu hỏi mở: căng thẳng Hubble", en: "Open question: the Hubble tension", kw: ["hubble tension", "cang thang hubble", "hang so hubble", "hubble constant"] },
+      ];
+      /* STORY_TOPICS_END */
+      const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", Laniakea: "cosmicweb", RealData: "cosmicweb" };
+      const LEVEL_STORY = {
+        earth: ["t:moonorigin"], solar: ["t:solarform"], neigh: ["t:lookback"],
+        galaxy: [{ o: "MilkyWay", vi: "Dải Ngân Hà", en: "The Milky Way" }],
+        local: [{ o: "LocalGroup", vi: "Nhóm Địa Phương", en: "The Local Group" }],
+        lani: ["t:cosmicweb"], universe: ["t:bigbang", "t:observable"],
+      };
+      /* TOPIC_SEARCH_BEGIN */
+      // topic results for the search box: q is already normalised (no diacritics, lower case); short queries never match loosely
+      function storyTopicSearch(q) {
+        const out = [];
+        STORY_TOPICS.forEach((m) => {
+          const keys = m._k || (m._k = [normalizeVi(m.vi), normalizeVi(m.en)].concat(m.kw));
+          let best = 9;
+          keys.forEach((k) => {
+            let r = 9;
+            if (k === q) r = 0;
+            else if (q.length >= 4 && k.startsWith(q)) r = 1;
+            else if ((q.length >= 5 && k.includes(q)) || (k.length >= 4 && q.includes(k))) r = 2;
+            if (r < best) best = r;
+          });
+          if (best < 9) out.push({ id: m.id, r: best });
+        });
+        return out.sort((a, b) => a.r - b.r);
+      }
+      /* TOPIC_SEARCH_END */
       const STORY_BODIES = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const STORY_FREE = new Set(["star", "galaxy", "nebula", "cluster"]);     // catalogue types the template can narrate
       function storyCanTellCat(obj) {
@@ -8006,7 +8312,16 @@
       }
       function storyTargetBody(id) { return { id, vi: SS_NAME_VI(id), en: id, kind: "star", body: true, distLy: null }; }
       function SS_NAME_VI(id) { try { return sysName(id); } catch (e) { return id; } }
+      function storyTargetTopic(id) {
+        const m = STORY_TOPICS.find((x) => x.id === id); if (!m) return null;
+        return { id: "topic:" + id, topic: id, vi: m.vi, en: m.en, kind: "topic" };
+      }
+      // the stories of a universe-map level: a topic id ("t:x") or a curated region story
+      function levelEntries(level) {
+        return (LEVEL_STORY[level] || []).map((x) => (typeof x === "string" ? storyTargetTopic(x.slice(2)) : { id: x.o, vi: x.vi, en: x.en, kind: "region" })).filter(Boolean);
+      }
       function storyTargetUni(it) {
+        if (TOPIC_FOR_UNI[it.id]) return storyTargetTopic(TOPIC_FOR_UNI[it.id]);
         const CM = sysCM();
         const k = it.kind;
         const base = { id: it.id, alt: it.catId || "", vi: it.vi, en: it.en, distLy: it.dist > 0 ? it.dist : null };
@@ -8026,6 +8341,14 @@
       }
       function storyCtx(tg, lang) {
         const SSt = window.SkyStory, ctx = {};
+        if (tg.topic) {
+          try { // Voyager 1 light time from its deep-space track (derived at run time)
+            const SC = spacecraftApi(), p = SC.deepProbe(SC.CRAFT_BY_ID.Voyager1.probe, getSimDate());
+            if (p && p.rAU > 0) ctx.v1Light = sysFmtLight(p.rAU * sysSS().AU_LIGHT_SEC);
+          } catch (e) { /* the sentence is skipped when unknown */ }
+          try { const st = sysCM().galaxyStats(); if (st) ctx.galCount = SSt.fmtNum(st.ngc + st.lv, lang); } catch (e) { /* skipped */ }
+          return ctx;
+        }
         const d = tg.distLy;
         if (tg.body || STORY_BODIES.has(tg.id)) {
           try { const c = sysSS().bodyCard(tg.id, getSimDate()); if (c && c.lightSec != null) ctx.lightTime = sysFmtLight(c.lightSec); } catch (e) { /* ignore */ }
@@ -8060,7 +8383,9 @@
           typeVi: tg.typeVi, typeEn: tg.typeEn, gtypeVi: tg.gtypeVi, gtypeEn: tg.gtypeEn, dSrc: tg.dSrc, cz: tg.cz, cluster: tg.cluster, decDeg: tg.decDeg, lat: state.profile.lat, city: city || null, year: storyYearNow() };
       }
       function storySentences(tg, lang) {
-        const S = window.SkyStories, key = storyResolve(tg.id, tg.alt);
+        const S = window.SkyStories;
+        if (tg.topic) { const tp = S && S.topics && S.topics[tg.topic]; return tp && tp[lang] ? storyFill(tp[lang], storyCtx(tg, lang)) : []; }
+        const key = storyResolve(tg.id, tg.alt);
         if (key && S.items[key][lang] && S.items[key][lang].length) {
           const filled = storyFill(S.items[key][lang], storyCtx(tg, lang));
           if (filled.length) return filled;
@@ -8077,18 +8402,123 @@
         });
         return storyP;
       }
-      function storyPlay(tg, e, src) {
-        if (!tg || !window.SkyStory) return;
+      function storyPlay(tg, e, src) { storyPlayList([tg], e, src); }
+      // one story, or a playlist ("play all"): topics are joined by "Next: ..." sentences and marks for the skip button
+      function storyPlayList(list, e, src) {
+        list = (list || []).filter(Boolean);
+        if (!list.length || !window.SkyStory) return;
         const P = storyPlayer(), lang = state.lang;
-        if (storyCur && storyCur.key === tg.id && P.state !== "idle") { storyStop("toggle"); return; }
-        const cur = storyCur = { key: tg.id, tg, lang, src: src || "" };
-        if (window.SkyStories) { P.play(storySentences(tg, lang), { lang, key: tg.id }); return; }
-        P.play([storyNameOf(tg) + "."], { lang, key: tg.id, loading: true });
+        const key = list.length === 1 ? list[0].id : "list:" + list.map((x) => x.id).join(",");
+        if (storyCur && storyCur.key === key && P.state !== "idle") { storyStop("toggle"); return; }
+        const cur = storyCur = { key, tg: list[0], list, lang, src: src || "", marks: [] };
+        const build = () => {
+          const out = []; cur.marks = [];
+          list.forEach((tg, i) => {
+            if (i > 0) { cur.marks.push([out.length, tg.id]); out.push(t("storyNext").replace("{t}", storyNameOf(tg))); }
+            else cur.marks.push([0, tg.id]);
+            storySentences(tg, lang).forEach((s) => out.push(s));
+          });
+          return out;
+        };
+        if (window.SkyStories) { P.play(build(), { lang, key }); storyCompactFor(src); return; }
+        const nm = storyNameOf(list[0]);
+        P.play([/[.!?…]$/.test(nm) ? nm : nm + "."], { lang, key, loading: true });
         storyEnsure().then(() => {
           if (storyCur !== cur || P.state === "idle") return;
-          const rest = storySentences(tg, lang);
-          P.append(rest, true);
+          const all = build();
+          cur.marks = cur.marks.map((m, i) => (i === 0 ? m : [m[0] + 1, m[1]]));   // sentence 0 is the title already spoken
+          P.append(all, true);
+          storySync();   // the skip button appears once the marks are known
         });
+        storyCompactFor(src);
+      }
+      function storyNextTopic() {
+        const P = storyP; if (!P || P.state === "idle" || !storyCur || !storyCur.marks) return;
+        const it = P.queue[P.idx], si = it ? it.si : 0;
+        const nx = storyCur.marks.find((m) => m[0] > si);
+        if (nx) P.jumpTo(nx[0]); else storyStop("end");
+      }
+      // ---- the cosmic stories library (a modal sheet)
+      function renderStoryLib() {
+        const ul = $("lib-list"), isEn = state.lang === "en"; if (!ul) return;
+        setTxt("lib-title", t("storyLibTitle"));
+        setTxt("lib-play-all", t("storyLibPlayAll"));
+        const pa = $("lib-play-all"); if (pa) pa.setAttribute("aria-label", t("storyLibPlayAllAria").replace("{n}", String(STORY_TOPICS.length)));
+        const cl = $("lib-close"); if (cl) { cl.setAttribute("aria-label", t("skClose").split(" (")[0]); cl.title = cl.getAttribute("aria-label"); }
+        setTxt("lib-note", t("storyLibNote"));
+        if (ul._lang === state.lang) return;
+        ul._lang = state.lang;
+        ul.innerHTML = STORY_TOPICS.map((m) => {
+          const nm = isEn ? m.en : m.vi;
+          return `<li><button type="button" class="lib-row w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] text-left text-xs text-ivory" data-topic="${m.id}" aria-label="${escapeHtml(t("storyLibRowAria").replace("{t}", nm))}"><span aria-hidden="true">${m.icon}</span><span class="lib-t flex-1 min-w-0">${escapeHtml(nm)}</span><span class="text-gold" aria-hidden="true">▶</span></button></li>`;
+        }).join("");
+        ul.querySelectorAll(".lib-row").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); storyPlayList([storyTargetTopic(b.dataset.topic)], e, "lib"); }));
+      }
+      function openStoryLib() {
+        const S = SHEETS.lib; if (!S) return;
+        closeDetailSheet("lib");
+        const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
+        closeCraftSheet();
+        ["target-hud", "habitable-drawer", "sky-tools-popover", "time-machine-bar", "meteor-radar-drawer"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+        renderStoryLib(); storyEnsure();
+        S.returnFocus = document.activeElement; S.body.scrollTop = 0; S.open("full");
+        syncZoomRockerPosition();
+      }
+      function closeStoryLib(why) {
+        const el = $("story-lib"); if (!el || el.classList.contains("hidden")) return;
+        if (storyCur && storyCur.src === "lib") storyStop("close");
+        if (SHEETS.lib) SHEETS.lib.dismiss(why === "swipe"); else el.classList.add("hidden");
+        const rf = SHEETS.lib && SHEETS.lib.returnFocus;
+        if (rf && rf.isConnected && rf.offsetParent && why !== "mode") rf.focus();
+      }
+      // 🔊 in the universe-map sheet: the story of the current level (diffed: only touches the DOM when the level or language changes)
+      function levelStoryBtnSync() {
+        const b = $("sys-level-story"); if (!b) return;
+        const CM = sysCM(), lv = state.sys.level, ents = CM ? levelEntries(lv) : [];
+        const key = lv + "|" + state.lang + "|" + ents.length;
+        if (b._k === key) return;
+        b._k = key;
+        b.classList.toggle("hidden", !ents.length);
+        if (ents.length) b.setAttribute("aria-label", t("storyLevelAria").replace("{level}", CM.levelName(lv, state.lang)));
+      }
+      // while a story plays the host sheet sinks to its compact size so the sky stays visible
+      function storyCompactFor(src) {
+        const sinks = { detail: "detail", lib: "lib" };
+        const S = sinks[src] && SHEETS[sinks[src]];
+        if (S && !S.el.classList.contains("hidden") && S.eff() !== "peek") S.set("peek");
+        if ((src === "sys" || src === "level") && state.skyMode === "system3d") {
+          const SY = SHEETS.system; if (SY && (SY.eff() === "mid" || SY.eff() === "full")) SY.set("peek");
+          const c = $("sys-card"); if (c && !c.classList.contains("hidden") && !c.hasAttribute("data-fold")) sysCardFold(true, "auto");
+        }
+      }
+      // #sys-card folds to its header line; a story that starts from it folds it for the duration (why "auto")
+      function sysCardFoldUI() {
+        const c = $("sys-card"), b = $("sys-card-fold"); if (!c || !b) return;
+        const on = c.hasAttribute("data-fold"), lbl = t(on ? "sysCardUnfold" : "sysCardFold"), tx = on ? "▴" : "▾";
+        if (b.textContent !== tx) b.textContent = tx;
+        b.setAttribute("aria-expanded", on ? "false" : "true");
+        if (b.getAttribute("aria-label") !== lbl) b.setAttribute("aria-label", lbl);
+      }
+      function sysCardFold(on, why) {
+        const c = $("sys-card"); if (!c) return;
+        if (why === "auto") c.dataset.autoFold = "1"; else delete c.dataset.autoFold;
+        if (c.hasAttribute("data-fold") !== !!on) { c.toggleAttribute("data-fold", !!on); syncZoomRockerPosition(); }
+        sysCardFoldUI();
+      }
+      function sysCardFoldInit() {
+        const head = $("sys-card-head"), btn = $("sys-card-fold"), c = $("sys-card"); if (!head || !btn || !c) return;
+        const toggle = () => sysCardFold(!c.hasAttribute("data-fold"));
+        btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+        let d = null, swiped = false;
+        head.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; swiped = false; });
+        head.addEventListener("pointermove", (e) => {
+          if (!d || e.pointerId !== d.id) return;
+          const dy = e.clientY - d.y, dx = e.clientX - d.x;
+          if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { sysCardFold(dy > 0); swiped = true; d = null; }
+        });
+        const up = () => { d = null; };
+        head.addEventListener("pointerup", up); head.addEventListener("pointercancel", up);
+        head.addEventListener("click", (e) => { if (e.target.closest("button")) return; if (swiped) { swiped = false; return; } toggle(); });
       }
       function storyStop(why) {
         if (storyP && storyP.state !== "idle") storyP.stop(why || "stop");
@@ -8098,11 +8528,12 @@
         if (storyBar) return storyBar;
         const b = document.createElement("div");
         b.id = "story-bar"; b.setAttribute("role", "group");
-        b.innerHTML = '<button type="button" id="story-pp"></button><button type="button" id="story-stop">■</button><button type="button" id="story-rate"></button><p id="story-cap" aria-live="off"><mark></mark></p>';
+        b.innerHTML = '<button type="button" id="story-pp"></button><button type="button" id="story-stop">■</button><button type="button" id="story-next" hidden>⏭</button><button type="button" id="story-rate"></button><p id="story-cap" aria-live="off"><mark></mark></p>';
         const stop = (e) => e.stopPropagation();
         b.addEventListener("pointerdown", stop); b.addEventListener("click", stop); b.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
         b.querySelector("#story-pp").addEventListener("click", () => { const P = storyP; if (!P) return; if (P.state === "paused") P.resume(); else P.pause(); });
         b.querySelector("#story-stop").addEventListener("click", () => storyStop("stop"));
+        b.querySelector("#story-next").addEventListener("click", () => storyNextTopic());
         b.querySelector("#story-rate").addEventListener("click", () => {
           const pr = storyPrefsGet(), i = STORY_RATES.indexOf(pr.rate);
           pr.rate = STORY_RATES[(i + 1) % STORY_RATES.length];
@@ -8114,8 +8545,10 @@
       }
       function storySlotName() {
         const vis = (id) => { const el = $(id); return !!el && !el.classList.contains("hidden"); };
+        if (vis("story-lib")) return "lib";
         if (vis("detail-sheet")) return "detail";
         if (vis("search-drawer")) return "search";
+        if ((state.skyMode === "globe3d" || state.skyMode === "dome2d") && vis("target-hud")) return "thud";
         if (state.skyMode === "orbit3d" && SHEETS.orbit && vis("orbit-controls")) return "orbit";
         if (state.skyMode === "system3d" && SHEETS.system && vis("system-controls")) return "system";
         return "";
@@ -8133,6 +8566,7 @@
         slot.appendChild(b); slot.classList.add("sk-story-on");
         storyDocked = want;
         storyRelayout(prev); storyRelayout(want);
+        if (want === "thud" || prev === "thud") syncZoomRockerPosition();
       }
       function storyRelayout(name) {
         const S = name && SHEETS[name];
@@ -8146,16 +8580,41 @@
         slot.removeChild(b);
         storyDocked = "";
         storyRelayout(prev);
+        if (prev === "thud") syncZoomRockerPosition();
       }
       function storyCaption(i, txt) {
         const b = storyBar; if (!b) return;
         const m = b.querySelector("#story-cap mark");
         const v = i < 0 ? "" : txt;
         if (m && m.textContent !== v) m.textContent = v;
+        storyCapPage(v);
+        if (storyCur && storyCur.marks && storyCur.marks.length >= 1 && i >= 0) {
+          let id = storyCur.marks[0][1];
+          storyCur.marks.forEach((mk) => { if (mk[0] <= i) id = mk[1]; });
+          document.querySelectorAll("#lib-list .lib-row").forEach((r) => { const on = "topic:" + r.dataset.topic === id; if ((r.getAttribute("aria-current") === "true") !== on) { if (on) r.setAttribute("aria-current", "true"); else r.removeAttribute("aria-current"); } });
+        }
+      }
+      // the caption box shows at most 2 lines: a longer sentence scrolls one line at a time, paced to the speech (read once per sentence)
+      function storyCapPage(txt) {
+        clearTimeout(storyPageT);
+        const cap = storyBar && storyBar.querySelector("#story-cap"); if (!cap) return;
+        if (cap.scrollTop) cap.scrollTop = 0;
+        if (!txt) return;
+        const lh = parseFloat(getComputedStyle(cap).lineHeight) || 13;
+        const lines = Math.round(cap.scrollHeight / lh);
+        if (lines <= 2) return;
+        const rate = storyPrefsGet().rate || 1, step = (txt.length * 70 / rate) / (lines - 1);
+        let k = 0;
+        const next = () => { storyPageT = setTimeout(() => { k++; cap.scrollTop = Math.min(k * lh, cap.scrollHeight - cap.clientHeight); if (k < lines - 2) next(); }, step); };
+        next();
       }
       function storySync() {
         const P = storyP;
-        if (!P || P.state === "idle") { storyCur = null; storyUndock(); return; }
+        if (!P || P.state === "idle") {
+          storyCur = null; storyUndock();
+          const sc = $("sys-card"); if (sc && sc.dataset.autoFold) sysCardFold(false, "auto-end");
+          return;
+        }
         const b = storyBarEl();
         const pp = b.querySelector("#story-pp"), rt = b.querySelector("#story-rate"), cap = b.querySelector("#story-cap");
         const paused = P.state === "paused";
@@ -8167,6 +8626,9 @@
         const r = storyPrefsGet().rate, rTxt = r + "×", rLbl = t("storyRate").replace("{r}", r);
         if (rt.textContent !== rTxt) rt.textContent = rTxt;
         if (rt.getAttribute("aria-label") !== rLbl) rt.setAttribute("aria-label", rLbl);
+        const nx = b.querySelector("#story-next"), showNx = !!(storyCur && storyCur.marks && storyCur.marks.length > 1);
+        if (nx.hidden === showNx) nx.hidden = !showNx;
+        if (showNx) { const nl = t("storyNextTopic"); if (nx.getAttribute("aria-label") !== nl) nx.setAttribute("aria-label", nl); }
         const live = P.captionsOnly ? "polite" : "off";
         if (cap.getAttribute("aria-live") !== live) cap.setAttribute("aria-live", live);
         const m = cap.querySelector("mark");
@@ -8194,6 +8656,8 @@
           }
           const d = $("detail-sheet");
           if (d && !d.classList.contains("hidden")) { const o = storyDetailObj(); vis("det-btn-story", o ? storyTargetCat(o) : null, !!o && storyCanTellCat(o)); }
+          const th = $("target-hud");
+          if ((state.skyMode === "globe3d" || state.skyMode === "dome2d") && th && !th.classList.contains("hidden")) { const o = state.lockedTarget; vis("thud-btn-story", o ? storyTargetCat(o) : null, !!o && storyCanTellCat(o)); }
         } catch (e) { /* the story buttons are optional */ }
       }
       function storyDetailObj() { const d = $("detail-sheet"); return d ? getMasterCatalog().find((x) => x.id === d.dataset.objId && x.type === d.dataset.objType) || null : null; }
@@ -8205,18 +8669,35 @@
           if (s.uniSel) storyPlay(storyTargetUni(s.uniSel), e, "sys");
           else if (s.selectedId) storyPlay(storyTargetBody(s.selectedId), e, "sys");
         });
-        on("det-btn-story", "click", (e) => { e.stopPropagation(); const o = storyDetailObj(); if (o) storyPlay(storyTargetCat(o), e); });
+        on("det-btn-story", "click", (e) => { e.stopPropagation(); const o = storyDetailObj(); if (o) storyPlay(storyTargetCat(o), e, "detail"); });
+        on("sys-level-story", "click", (e) => { e.stopPropagation(); storyPlayList(levelEntries(state.sys.level), e, "level"); });
+        on("sys-lib-btn", "click", () => openStoryLib());
+        on("btn-chip-stories", "click", () => openStoryLib());
+        on("lib-play-all", "click", (e) => { e.stopPropagation(); storyPlayList(STORY_TOPICS.map((m) => storyTargetTopic(m.id)), e, "lib"); });
+        on("lib-close", "click", () => closeStoryLib("btn"));
+        on("thud-btn-story", "click", (e) => { e.stopPropagation(); const o = state.lockedTarget; if (o) storyPlay(storyTargetCat(o), e, "thud"); });
         try {
           const mo = new MutationObserver(() => { if (storyP && storyP.state !== "idle") storyDock(); });
-          ["detail-sheet", "search-drawer", "orbit-controls", "system-controls"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+          ["detail-sheet", "search-drawer", "orbit-controls", "system-controls", "target-hud", "craft-sheet", "story-lib"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
         } catch (e) { /* optional */ }
         document.addEventListener("visibilitychange", () => { if (document.hidden) storyStop("hidden"); });
         window.addEventListener("pagehide", () => storyStop("pagehide"));
       }
-      function openDetailSheet(obj) {
+      function closeDetailSheet(why) {
+        const d = $("detail-sheet"); if (!d || d.classList.contains("hidden")) return;
+        const thud = $("target-hud");
+        const mine = SPOT.on && SPOT.obj && d.dataset.objId === SPOT.obj.id && d.dataset.objType === SPOT.obj.type;
+        if (storyCur && (storyCur.src === "detail" || !storyCur.src)) storyStop("close");
+        if (SHEETS.detail) SHEETS.detail.dismiss(why === "swipe"); else d.classList.add("hidden");
+        if (mine && (!thud || thud.classList.contains("hidden"))) spotUnlock();
+        const rf = SHEETS.detail && SHEETS.detail.returnFocus;
+        if (rf && rf.isConnected && rf.offsetParent) rf.focus();
+      }
+      function openDetailSheet(obj, opts) {
         if (!obj) return;
         if (obj.craftOnly) { openCraftSheet(obj); return; }
         if (storyCur && storyCur.key !== obj.id) storyStop("detail");
+        { const lib = $("story-lib"); if (lib && !lib.classList.contains("hidden")) closeStoryLib("detail"); }
         const isEn = state.lang === "en";
         const hor = getObjHorizontal(obj, getSimDate());
         const tm = typeMeta(obj.type);
@@ -8231,6 +8712,7 @@
         }
 
         setTxt("det-title", objTitleWithId(obj));
+        { const dt = $("det-title"); if (dt) dt.title = objTitleWithId(obj); }
         setTxt("det-sub", isEn ? (obj.vi || "") : (obj.en || ""));
         setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "--");
         setTxt("det-az", `${Math.round(hor.az)}°`);
@@ -8421,9 +8903,13 @@
 
         const det = $("detail-sheet");
         if (det) {
+          const SD = SHEETS.detail, wasOpen = !det.classList.contains("hidden");
           det.dataset.objId = obj.id;
           det.dataset.objType = obj.type;
-          det.classList.remove("hidden");
+          const playingSame = !!(storyP && storyP.state !== "idle" && storyCur && storyCur.key === obj.id);
+          const snap = (opts && opts.snap) || (playingSame ? "peek" : (wasOpen && SD && SD.snap !== "closed" ? SD.eff() : "full"));
+          if (SD) { if (!wasOpen) SD.returnFocus = document.activeElement; SD.body.scrollTop = 0; SD.open(snap); }
+          else det.classList.remove("hidden");
         }
         storyRefreshBtns();
         if (storyP && storyP.state !== "idle") storyDock();
@@ -11549,6 +12035,8 @@
         saveSysPrefs();
         s.uniSel = null; s.selectedId = "";
         const cd = $("sys-card"); if (cd) cd.classList.add("hidden");
+        if (storyCur && (storyCur.src === "sys" || storyCur.src === "level")) storyStop("level");
+        sysCardFold(false);
         s.velLon = 0; s.velLat = 0; s.zoomAcc = 1;
         s.fade = id === "solar" ? 1 : 0; s.fadeStart = performance.now();
         const fromGal = prev && prev !== "solar" && prev !== "earth", toGal = id !== "solar" && id !== "earth";
@@ -12160,6 +12648,7 @@
         const prevUni = s.uniSel && s.uniSel.id;
         if (it.id !== prevUni && storyCur && storyCur.src === "sys") storyStop("select");
         s.uniSel = it; s.selectedId = "";
+        sysCardFold(false);
         if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
         const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon" }[it.kind] || "uniTypeStar";
@@ -12226,6 +12715,7 @@
         s.selectedId = id;
         if (id !== prevSel && storyCur && storyCur.src === "sys") storyStop("select");
         if (opts && opts.focus) sysFocus(id);
+        sysCardFold(false);
         showSysCard();
         if (id !== prevSel && SHEETS.system) SHEETS.system.reveal();
       }
@@ -12295,6 +12785,7 @@
         const c = $("sys-card");
         if (c) c.classList.add("hidden");
         if (storyCur && storyCur.src === "sys") storyStop("card");
+        sysCardFold(false);
         state.sys.selectedId = "";
         state.sys.uniSel = null;
         syncZoomRockerPosition();
@@ -12525,6 +13016,7 @@
               nt.textContent = t(key).replace("{n}", n.toLocaleString("en-US"));
             }
           }
+          levelStoryBtnSync();
         } catch (e) { /* universe UI is optional */ }
         const cardOn = !$("sys-card").classList.contains("hidden");
         if (cardOn) { if (s.uniSel) showUniCard(s.uniSel); else sysUpdateCard(); }
@@ -12601,11 +13093,12 @@
         if (st._skh !== v) { st._skh = v; st.style.setProperty("--sk-h", v + "px"); syncZoomRockerPosition(); }
       }
       function makeSheet(el, o) {
-        const grab = el.querySelector(".sk-grab"), head = el.querySelector(".sk-head"), body = el.querySelector(".sk-body"), xb = el.querySelector(".sk-x");
+        const grab = el.querySelector(".sk-grab"), head = el.querySelector(".sk-head"), body = el.querySelector(".sk-body"), xb = el.querySelector(o.xSel || ".sk-x");
         const tab = document.createElement("button");
         tab.type = "button"; tab.className = "sk-tab glass-hud"; tab.dataset.sheet = o.name;
-        $("sky-stage").appendChild(tab);
-        const S = { name: o.name, el, tab, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
+        if (!o.modal) $("sky-stage").appendChild(tab); // modal sheets (detail, craft, library) have no re-open tab
+        // (a modal sheet is closed by its own close button / swipe, it never parks as a tab)
+        const S = { name: o.name, el, tab, body, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
         S.hOf = (s) => (s === "closed" ? 0 : S.h[s]);
         S.eff = () => (S.snap === "mid" && S.h.mid == null ? "full" : S.snap);
         const list = () => (S.h.mid != null ? ["closed", "peek", "mid", "full"] : ["closed", "peek", "full"]);
@@ -12622,6 +13115,7 @@
         }
         function apply(anim) {
           const sn = S.eff(); S.ty = tyOf(sn);
+          if (sn !== "full" && body.scrollTop) body.scrollTop = 0; // a scrolled body must not show deep content at mid / peek
           if (!anim || skReduced()) el.setAttribute("data-noanim", "");
           el.dataset.snap = sn; el.style.transform = `translate3d(0,${S.ty}px,0)`;
           el.toggleAttribute("data-scroll", sn === "full" && body.scrollHeight > body.clientHeight + 1);
@@ -12635,14 +13129,23 @@
         S.reveal = () => S.set(o.reopen || "peek");
         S.step = (d) => { const L = list().filter((s) => s !== "closed"); const i = Math.max(0, L.indexOf(S.eff())); S.set(L[Math.max(0, Math.min(L.length - 1, i + d))]); };
         S.cycle = () => { const L = list().filter((s) => s !== "closed"); const i = L.indexOf(S.eff()); S.set(i >= L.length - 1 ? "peek" : L[i + 1]); };
+        // modal sheets: open / dismiss without a tab
+        S.open = (snap) => { el.classList.remove("hidden"); clearTimeout(S._hideT); S.snap = snap; if (measure()) apply(false); };
+        S.dismiss = (animate) => {
+          clearTimeout(S._hideT);
+          if (animate && !skReduced() && !el.classList.contains("hidden")) {
+            S.snap = "closed"; if (measure()) apply(true);
+            S._hideT = setTimeout(() => { el.classList.add("hidden"); el.style.transform = ""; }, 260);
+          } else { S.snap = "closed"; el.classList.add("hidden"); el.style.transform = ""; }
+        };
         S.syncTab = () => {
-          tab.classList.toggle("on", S.snap === "closed" && !el.classList.contains("hidden"));
+          tab.classList.toggle("on", !o.modal && S.snap === "closed" && !el.classList.contains("hidden"));
           const tt = "▴ " + (o.tabText ? o.tabText() : t("skTab"));
           if (tab._t !== tt) { tab._t = tt; tab.textContent = tt; }
         };
         S.onShown = () => { if (measure()) apply(false); };
         S.labels = () => {
-          xb.setAttribute("aria-label", t("skClose")); xb.title = t("skClose");
+          if (!o.modal) { xb.setAttribute("aria-label", t("skClose")); xb.title = t("skClose"); }
           tab.setAttribute("aria-label", t("skTabAria")); el.setAttribute("aria-label", t(o.ariaKey));
           S.syncTab(); if (measure()) apply(false);
         };
@@ -12686,6 +13189,7 @@
           else to = L.reduce((p, s) => (Math.abs(S.hOf(s) - vis) < Math.abs(S.hOf(p) - vis) ? s : p), L[0]);
           S.lastV = v; S.last = { from: d.from, to, v };
           S.set(to);
+          if (o.modal && to === "closed") o.onDismiss("swipe");
         };
         el.addEventListener("pointerup", (e) => end(e, false));
         el.addEventListener("pointercancel", (e) => end(e, true));
@@ -12693,9 +13197,10 @@
         // buttons and keyboard
         grab.addEventListener("click", () => S.cycle());
         head.addEventListener("click", (e) => { if (!e.target.closest("button, a, select, input")) S.cycle(); });
-        xb.addEventListener("click", () => { S.set("closed"); tab.focus(); });
+        if (!o.modal) xb.addEventListener("click", () => { S.set("closed"); tab.focus(); });
         tab.addEventListener("click", () => { S.set("peek"); grab.focus(); });
         el.addEventListener("keydown", (e) => {
+          if (o.modal && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); o.onDismiss("esc"); return; }
           if (e.key === "Escape" && S.eff() !== "peek" && S.snap !== "closed") { e.preventDefault(); e.stopPropagation(); S.set("peek"); grab.focus(); return; }
           if (e.target !== grab) return;
           if (e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); S.step(1); }
@@ -12713,6 +13218,9 @@
         const mk = (id, name, o) => { const el = $(id); if (el) SHEETS[name] = makeSheet(el, Object.assign({ name }, o)); };
         mk("orbit-controls", "orbit", { reopen: "peek", ariaKey: "skOrbitAria", tabText: () => objDisplayName(getOrbitTargetObj()) });
         mk("system-controls", "system", { reopen: "peek", ariaKey: "skSystemAria", tabText: () => { const CM = sysCM(); return CM ? CM.levelName(state.sys.level || "solar", state.lang) : t("skTab"); } });
+        mk("detail-sheet", "detail", { modal: true, xSel: "#btn-close-detail", ariaKey: "skDetailAria", onDismiss: (w) => closeDetailSheet(w) });
+        mk("craft-sheet", "craft", { modal: true, xSel: "#btn-close-craft", ariaKey: "skCraftAria", onDismiss: () => closeCraftSheet(true) });
+        mk("story-lib", "lib", { modal: true, xSel: "#lib-close", ariaKey: "storyLibAria", onDismiss: (w) => closeStoryLib(w) });
         mk("cockpit-controls", "cockpit", { reopen: "full", ariaKey: "skCockpitAria", tabText: () => (($("ck-target-name") || {}).textContent || "").trim() || t("skTab") });
       }
 
@@ -12815,8 +13323,14 @@
           sysMotion: (on, o) => { if (o) { if (o.frame) setSysMotionOpt("frame", o.frame); if (o.span) setSysMotionOpt("span", o.span); } if (on !== undefined) setSysMotion(on); return { on: state.sys.prefs.motion, scale: state.sys.prefs.scale, vE: state.sys.motF.vE.slice(), note: ($("sys-motion-note") || {}).textContent }; },
           sysMotionVel: (fr) => sysMotionVelEcl(fr, [0, 0, 0]),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
-          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
+          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
+          storyTopic: (id) => storyPlayList([storyTargetTopic(id)], null, "dbg"),
+          tuvi: () => ({ btOffsetMin, btResolve, btBoundary, state, selectActivePerson, startNewPersonForm, switchTab }),
+          storyLib: (open) => (open ? openStoryLib() : closeStoryLib("dbg")),
+          levelStory: (lv) => levelEntries(lv || state.sys.level).map((x) => x.id),
+          topics: () => STORY_TOPICS.map((m) => m.id),
+          sysCard: () => { const c = $("sys-card"); return { fold: c.hasAttribute("data-fold"), auto: !!c.dataset.autoFold, h: c.offsetHeight }; },
           storyPlayId: (id, type) => { const o = getMasterCatalog().find((x) => x.id === id && (!type || x.type === type)); if (o) storyPlay(storyTargetCat(o)); return !!o; },
           sysCamInertial: () => window.SkyWebGLEngine.debugSysCamInertial(),
           sysUp: () => window.SkyWebGLEngine.debugSystem().up,
@@ -12866,6 +13380,7 @@
           setTimelapse: (b) => { state.timelapseOn = !!b; syncOrbitControlsUI(); },
           getDistLimits: () => ({ min: orbMinDist(), home: orbHomeDist(), max: orbMaxDist() }),
           setMode: (m) => setSkyMode(m),
+          projectedHits: () => { const r = canvas.getBoundingClientRect(); return state.projectedHits.map((h) => ({ id: h.obj.id, x: h.x + r.left, y: h.y + r.top })).sort((a, b) => Math.hypot(a.x - r.left - r.width / 2, a.y - r.top - r.height * 0.35) - Math.hypot(b.x - r.left - r.width / 2, b.y - r.top - r.height * 0.35)); },
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
           startCockpit: (id, prog) => { armCockpitDestination(id, { silent: true }); const ck = state.cockpit; ck.progress = prog; ck.flying = false; ck.phase = prog > 0 ? "paused" : "armed"; syncCockpitButtons(); },
@@ -14365,6 +14880,7 @@
       function spotRelease() { SPOT.a = 0; SPOT.on = false; SPOT.obj = null; SPOT.pending = null; SPOT.con = null; SPOT.ci = -1; SPOT.kind = ""; SPOT.n = 0; SPOT.nv = 0; SPOT_LBL.on = false; }
       function spotClear(instant) { SPOT.on = false; SPOT.pending = null; if (instant) spotRelease(); }
       function spotUnlock() {
+        if (storyCur && storyCur.src === "thud") storyStop("close");
         state.lockedTarget = null;
         const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
         spotClear(false);
@@ -15023,7 +15539,7 @@
       function setSkyMode(mode) {
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
-        if (prevMode !== mode) storyStop("mode");
+        if (prevMode !== mode) { storyStop("mode"); closeStoryLib("mode"); }
         state.skyMode = mode;
         if (mode !== "globe3d" && mode !== "dome2d") spotClear(true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
@@ -15387,7 +15903,7 @@
 
       function applyLanguageUI() {
         const isEn = state.lang === "en";
-        storyStop("lang");
+        storyStop("lang"); closeStoryLib("mode");
         setTimeout(storyRefreshBtns, 0);
         Object.values(SHEETS).forEach((S) => S.labels());
         { const cmp = $("sky-compass-bar"); if (cmp) cmp.setAttribute("aria-label", t("cmpAria")); }
@@ -15535,6 +16051,8 @@
         const cInp = $("tm-cosmic-input");
         if (cInp) cInp.placeholder = isEn ? "e.g. -2.5, +0.5, +5..." : "VD: -2.5, +0.5, +5...";
         setTxt("btn-chip-habitable", t("chipHabitable"));
+        setTxt("btn-chip-stories", t("chipStories"));
+        { const lb = $("sys-lib-btn"); if (lb) { lb.setAttribute("aria-label", t("storyLibOpenAria")); lb.title = t("storyLibOpenAria"); } }
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
         setTxt("thud-btn-rise", t("thudRise"));
@@ -15631,6 +16149,10 @@
         if (pName) pName.placeholder = t("pfPhName");
         setTxt("pf-lbl-dob", t("pfLblDob"));
         setTxt("pf-lbl-hour", t("pfLblHour"));
+        setTxt("pf-lbl-time", t("pfLblTime"));
+        setTxt("pf-lbl-unknown", t("pfTimeUnknown"));
+        setTxt("pf-lbl-south", t("pfTimeSouth"));
+        pfTimeUI();
         const hSel = $("pf-hour");
         if (hSel && hSel.options.length > 0 && hSel.options[0].value === "") {
           hSel.options[0].text = t("pfHourPh");
@@ -15684,7 +16206,8 @@
           renderSearchChips();
           renderSearchResults();
         }
-        if (state.lockedTarget) updateTargetHudContent();
+        if (state.lockedTarget) { updateTargetHudContent(); storyRefreshBtns(); }
+        sysCardFoldUI();
       }
 
       function setLanguage(lang) {
@@ -15710,6 +16233,8 @@
           state.profile.name = "";
           state.profile.dob = "";
           state.profile.hourChi = "";
+          state.profile.birthTime = "";
+          state.profile.birthSouth = false;
           state.profile.gender = "";
           state.profile.relation = "self";
           return;
@@ -15717,6 +16242,8 @@
         state.profile.name = personObj.name || "";
         state.profile.dob = personObj.dob || "";
         state.profile.hourChi = (personObj.hourChi !== "" && personObj.hourChi != null) ? Number(personObj.hourChi) : "";
+        state.profile.birthTime = personObj.birthTime || "";
+        state.profile.birthSouth = !!personObj.birthSouth;
         state.profile.gender = personObj.gender || "";
         state.profile.relation = personObj.relation || "self";
       }
@@ -15738,7 +16265,7 @@
               name: String(p.name).trim(),
               relation: p.relation || "self",
               dob: p.dob,
-              hourChi: Number(p.hourChi),
+              ...btNormalize(p),
               gender: p.gender,
             }));
             const wantedActive = parsed && parsed.activeId;
@@ -15772,7 +16299,7 @@
                   name: p.name.trim(),
                   relation: p.relation || "self",
                   dob: p.dob,
-                  hourChi: Number(p.hourChi),
+                  ...btNormalize(p),
                   gender: p.gender,
                 };
                 state.people = [migrated];
@@ -15810,9 +16337,9 @@
         }
       }
 
-      function computeEnhancedForPerson(personObj) {
+      function computeEnhancedForPerson(personObj, shiftMin) {
         if (!hasCompleteProfile(personObj)) return null;
-        const base = computeTuViChart(personObj);
+        const base = computeTuViChart(personObj, shiftMin);
         if (!base) return null;
         return window.SkyTuViEngine ? window.SkyTuViEngine.computeEnhancedChart(personObj, base) : base;
       }
@@ -15823,6 +16350,10 @@
         const n = $("pf-name"); if (n) n.value = "";
         const d = $("pf-dob"); if (d) d.value = "";
         const h = $("pf-hour"); if (h) h.value = "";
+        const tm = $("pf-time"); if (tm) tm.value = "";
+        const tu = $("pf-time-unknown"); if (tu) tu.checked = false;
+        const sw0 = $("pf-south"); if (sw0) sw0.checked = false;
+        pfTimeUI();
         const g = $("pf-gender"); if (g) g.value = "";
         const r = $("pf-relation"); if (r) r.value = state.people.length ? "partner" : "self";
         setTxt("pf-status-badge", state.lang === "en" ? "Adding new person to list" : "Đang thêm hồ sơ người mới");
@@ -15847,7 +16378,7 @@
           name: candidate.name,
           relation: candidate.relation || "self",
           dob: candidate.dob,
-          hourChi: Number(candidate.hourChi),
+          ...btNormalize(candidate),
           gender: candidate.gender,
         };
         if (idx >= 0) {
@@ -15908,7 +16439,7 @@
                     ${isActive ? `<span class="text-[9px] font-mono text-jade">● ${isEn ? "Active" : "Đang xem"}</span>` : ""}
                   </div>
                   <p class="text-xs font-bold text-ivory truncate mt-1">${escapeHtml(p.name)}</p>
-                  <p class="text-[10px] font-mono text-muted">${p.dob} • ${CHI[Number(p.hourChi)] || ""} • ${p.gender === "female" ? (isEn ? "Female" : "Nữ") : (isEn ? "Male" : "Nam")}</p>
+                  <p class="text-[10px] font-mono text-muted">${p.dob} • ${p.birthTime ? p.birthTime + " " : ""}${CHI[Number(p.hourChi)] || ""} • ${p.gender === "female" ? (isEn ? "Female" : "Nữ") : (isEn ? "Male" : "Nam")}</p>
                 </button>
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" data-person-edit="${p.id}" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory hover:border-gold">${isEn ? "Edit" : "Sửa"}</button>
@@ -15962,11 +16493,60 @@
         });
       }
 
+      // ---- birth time form: live derived Chi, late-Ty note, boundary warning, South clock option ----
+      function btFmt(s, o) { return String(s).replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m)); }
+      function btLunarStr(l) { return `${l.day}/${l.month}${l.leap ? ` (${t("tvLeapTag")})` : ""}`; }
+      function btPad(n) { return String(n).padStart(2, "0"); }
+      function pfReadBirth() {
+        const unk = !!($("pf-time-unknown") && $("pf-time-unknown").checked);
+        const hv = $("pf-hour") ? $("pf-hour").value : "";
+        if (unk) return { birthTime: "", birthSouth: false, hourChi: hv !== "" ? Number(hv) : "", ok: hv !== "" };
+        const tv = $("pf-time") ? $("pf-time").value : "", dob = $("pf-dob") ? $("pf-dob").value : "";
+        if (btParse(tv) === null) return { birthTime: "", birthSouth: false, hourChi: "", ok: false };
+        const south = !!($("pf-south") && $("pf-south").checked) && btSouthOffered(dob, tv);
+        const nb = btNormalize({ dob: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : "2000-01-01", birthTime: tv, birthSouth: south });
+        return { birthTime: nb.birthTime, birthSouth: nb.birthSouth, hourChi: nb.hourChi, ok: true };
+      }
+      function pfTimeUI() {
+        const unk = !!($("pf-time-unknown") && $("pf-time-unknown").checked);
+        const tIn = $("pf-time"), wrap = $("pf-hour-wrap"), info = $("pf-time-info");
+        if (!tIn || !info) return;
+        tIn.disabled = unk;
+        if (wrap) wrap.classList.toggle("hidden", !unk);
+        const dob = $("pf-dob") ? $("pf-dob").value : "", tv = tIn.value;
+        const valid = !unk && btParse(tv) !== null;
+        const sw = $("pf-south-wrap"), hasDob = /^\d{4}-\d{2}-\d{2}$/.test(dob);
+        const offered = valid && hasDob && btSouthOffered(dob, tv);
+        if (sw) sw.classList.toggle("hidden", !offered);
+        if (!offered && $("pf-south")) $("pf-south").checked = false;
+        const show = (id, txt) => { const el = $(id); if (!el) return; el.textContent = txt || ""; el.classList.toggle("hidden", !txt); };
+        if (!valid) { info.classList.add("hidden"); ["pf-time-chi", "pf-time-conv", "pf-time-late", "pf-time-warn"].forEach((i) => show(i, "")); return; }
+        info.classList.remove("hidden");
+        const p = { dob: hasDob ? dob : "2000-01-01", birthTime: tv, birthSouth: !!($("pf-south") && $("pf-south").checked) };
+        const r = btResolve(p);
+        show("pf-time-chi", btFmt(t("pfTimeChi"), { chi: CHI[r.hourChi], range: btRange(r.hourChi) }));
+        show("pf-time-conv", r.conv ? btFmt(t("pfTimeConv"), { time: `${btPad(r.h)}:${btPad(r.mi)}`, day: r.shiftedDay < 0 ? t("pfTimeConvPrev") : r.shiftedDay > 0 ? t("pfTimeConvNext") : "" }) : "");
+        let late = "";
+        if (r.lateTy) { const l = convertSolar2Lunar(r.chart.d, r.chart.m, r.chart.y, 7); late = btFmt(t("pfTimeLate"), { date: btLunarStr(l) }); }
+        show("pf-time-late", late);
+        const b = btBoundary(p);
+        let warn = "";
+        if (b) {
+          const fwd = b.dir > 0;
+          warn = btFmt(t("pfTimeWarn"), { x: CHI[fwd ? b.from : b.to], y: CHI[fwd ? b.to : b.from], n: b.n, to: CHI[b.to] });
+        }
+        show("pf-time-warn", warn);
+      }
+
       function syncProfileForm() {
         const complete = hasCompleteProfile(state.profile);
         const n = $("pf-name"); if (n) n.value = state.profile.name || "";
         const d = $("pf-dob"); if (d) d.value = state.profile.dob || "";
         const h = $("pf-hour"); if (h) h.value = (state.profile.hourChi !== "" && state.profile.hourChi != null) ? String(state.profile.hourChi) : "";
+        const tm = $("pf-time"); if (tm) tm.value = state.profile.birthTime || "";
+        const tu = $("pf-time-unknown"); if (tu) tu.checked = !state.profile.birthTime && state.profile.hourChi !== "" && state.profile.hourChi != null;
+        const sw0 = $("pf-south"); if (sw0) sw0.checked = !!state.profile.birthSouth;
+        pfTimeUI();
         const g = $("pf-gender"); if (g) g.value = state.profile.gender || "";
         const r = $("pf-relation"); if (r) r.value = state.profile.relation || "self";
         syncLocationUI();
@@ -15985,6 +16565,7 @@
 
       function syncProfileAndRecompute() {
         syncProfileForm();
+        state.tuviAltChart = null;
         state.tuviChart = computeEnhancedForPerson(state.profile);
         state.tuviSelectedPalace = state.tuviChart ? state.tuviChart.menhIdx : 0;
         computeMergedVia();
@@ -16128,8 +16709,10 @@
             if (loc && !loc.classList.contains("hidden")) { loc.classList.add("hidden"); state.locationPickerReturnTo = null; return; }
             const drawer = $("search-drawer");
             if (drawer && !drawer.classList.contains("hidden")) { drawer.classList.add("hidden"); return; }
+            const lib = $("story-lib");
+            if (lib && !lib.classList.contains("hidden")) { closeStoryLib("esc"); return; }
             const det = $("detail-sheet");
-            if (det && !det.classList.contains("hidden")) { det.classList.add("hidden"); return; }
+            if (det && !det.classList.contains("hidden")) { closeDetailSheet("esc"); return; }
             const rt = $("cockpit-route-sheet");
             if (rt && !rt.classList.contains("hidden")) { rt.classList.add("hidden"); return; }
             const hd = $("habitable-drawer");
@@ -16246,15 +16829,9 @@
         on("thud-btn-orbit", "click", () => {
           if (state.lockedTarget) openPlanetOrbitMode(state.lockedTarget.id);
         });
-        on("btn-close-detail", "click", () => {
-          const d = $("detail-sheet"); if (!d) return;
-          const thud = $("target-hud");
-          const mine = SPOT.on && SPOT.obj && d.dataset.objId === SPOT.obj.id && d.dataset.objType === SPOT.obj.type;
-          d.classList.add("hidden");
-          storyStop("close");
-          if (mine && (!thud || thud.classList.contains("hidden"))) spotUnlock();
-        });
+        on("btn-close-detail", "click", () => closeDetailSheet("btn"));
         storyBtnsInit();
+        sysCardFoldInit();
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
           if (!d) return;
@@ -16902,11 +17479,16 @@
         });
 
         // Profile Form, Multi-Person Roster, Clear & Quick Cities
+        ["pf-time", "pf-dob", "pf-time-unknown", "pf-south"].forEach((id) => { on(id, "input", pfTimeUI); on(id, "change", pfTimeUI); });
+        on("btn-tuvi-alt", "click", () => tuviSetAlt(true));
+        on("btn-tuvi-alt-back", "click", () => tuviSetAlt(false));
         on("btn-clear-profile", "click", () => {
           state.editingPersonId = "";
           state.profile.name = "";
           state.profile.dob = "";
           state.profile.hourChi = "";
+          state.profile.birthTime = "";
+          state.profile.birthSouth = false;
           state.profile.gender = "";
           state.profile.relation = "self";
           if (!state.people.length) {
@@ -16943,15 +17525,17 @@
           e.preventDefault();
           const n = $("pf-name");
           const d = $("pf-dob");
-          const h = $("pf-hour");
           const g = $("pf-gender");
           const relEl = $("pf-relation");
+          const birth = pfReadBirth();
           const candidate = {
             id: state.editingPersonId || ("p_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
             name: n ? n.value.trim() : "",
             relation: relEl ? (relEl.value || "self") : "self",
             dob: d ? d.value : "",
-            hourChi: h && h.value !== "" ? Number(h.value) : "",
+            hourChi: birth.hourChi,
+            birthTime: birth.birthTime,
+            birthSouth: birth.birthSouth,
             gender: g ? g.value : "",
             lat: state.profile.lat,
             lon: state.profile.lon,
@@ -16959,6 +17543,7 @@
             address: state.profile.address || "",
             locSource: state.profile.locSource || "preset",
           };
+          if (!birth.ok && n && n.value.trim() && d && d.value && g && g.value) { showToast(t("pfTimeNeed")); return; }
           if (!hasCompleteProfile(candidate)) {
             showToast(t("pfIncomplete"));
             return;
@@ -17217,7 +17802,7 @@
               const d = Math.hypot(h.x - x, h.y - y);
               if (d < bestD) { bestD = d; best = h.obj; }
             });
-            if (best) openDetailSheet(best);
+            if (best) openDetailSheet(best, { snap: "mid" });
           });
 
           const orbitDoubleZoom = () => {

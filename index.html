@@ -179,6 +179,8 @@
       border-radius: 14px; font: 600 11px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,.45); max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sk-tab.on { display: inline-flex; align-items: center; gap: 6px; }
     #sky-stage { --sk-h: 0px; }
+    #sys-card[data-fold] #sys-card-more, #sys-card[data-fold] #sys-card-con { display: none; }
+    #sys-card-head { touch-action: none; }
     #cockpit-controls .sk-head > button { flex: 1 1 64px; min-width: 0; }
     #cockpit-controls .sk-head > div { flex: 0 1 auto; min-width: 0; }
     #ck-btn-info, #ck-timer, #cockpit-controls .sk-x { white-space: nowrap; flex-shrink: 0; }
@@ -929,10 +931,12 @@
             </div>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[11px] font-mono space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0"><span id="sys-card-name" class="font-bold text-ivory truncate block">--</span><span id="sys-card-con" class="text-gold text-[10px] block truncate"></span></div>
+              <div id="sys-card-head" class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1"><span id="sys-card-name" class="font-bold text-ivory truncate block">--</span><span id="sys-card-con" class="text-gold text-[10px] block truncate"></span></div>
+                <button id="sys-card-fold" type="button" aria-expanded="true" aria-controls="sys-card-more" aria-label="Thu gọn thẻ" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">▾</button>
                 <button id="sys-card-close" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">✕</button>
               </div>
+              <div id="sys-card-more" class="space-y-1">
               <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
                 <span id="sys-card-l-helio" class="text-muted">Cách Mặt Trời</span><span id="sys-card-helio" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-earth" class="text-muted">Cách Trái Đất</span><span id="sys-card-earth" class="text-ivory text-right">--</span>
@@ -948,6 +952,7 @@
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">◎ Bám theo</button>
                 <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🚀 Bay tới</button>
                 <button id="sys-card-story" type="button" class="story-btn hidden px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🔊 Kể chuyện</button>
+              </div>
               </div>
             </div>
             <div id="system-controls" data-sheet="system" role="region" aria-label="Bảng bản đồ vũ trụ" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20">
@@ -2285,6 +2290,8 @@
           fsAria: "Toàn màn hình",
           skGrabExpand: "Kéo lên hoặc chạm để mở rộng bảng",
           skGrabCollapse: "Thu gọn bảng",
+          sysCardFold: "Thu gọn thẻ",
+          sysCardUnfold: "Mở rộng thẻ",
           skDetailAria: "Thông tin thiên thể",
           skCraftAria: "Thông tin tàu và đài quan sát",
           skClose: "Đóng bảng (chọn thiên thể khác để mở lại)",
@@ -2762,6 +2769,8 @@
           fsAria: "Full screen",
           skGrabExpand: "Drag up or tap to expand the panel",
           skGrabCollapse: "Collapse the panel",
+          sysCardFold: "Collapse the card",
+          sysCardUnfold: "Expand the card",
           skDetailAria: "Object details",
           skCraftAria: "Spacecraft and observatory details",
           skClose: "Close the panel (pick another body to reopen it)",
@@ -8111,6 +8120,39 @@
         const sinks = { detail: "detail", lib: "lib" };
         const S = sinks[src] && SHEETS[sinks[src]];
         if (S && !S.el.classList.contains("hidden") && S.eff() !== "peek") S.set("peek");
+        if ((src === "sys" || src === "level") && state.skyMode === "system3d") {
+          const SY = SHEETS.system; if (SY && (SY.eff() === "mid" || SY.eff() === "full")) SY.set("peek");
+          const c = $("sys-card"); if (c && !c.classList.contains("hidden") && !c.hasAttribute("data-fold")) sysCardFold(true, "auto");
+        }
+      }
+      // #sys-card folds to its header line; a story that starts from it folds it for the duration (why "auto")
+      function sysCardFoldUI() {
+        const c = $("sys-card"), b = $("sys-card-fold"); if (!c || !b) return;
+        const on = c.hasAttribute("data-fold"), lbl = t(on ? "sysCardUnfold" : "sysCardFold"), tx = on ? "▴" : "▾";
+        if (b.textContent !== tx) b.textContent = tx;
+        b.setAttribute("aria-expanded", on ? "false" : "true");
+        if (b.getAttribute("aria-label") !== lbl) b.setAttribute("aria-label", lbl);
+      }
+      function sysCardFold(on, why) {
+        const c = $("sys-card"); if (!c) return;
+        if (why === "auto") c.dataset.autoFold = "1"; else delete c.dataset.autoFold;
+        if (c.hasAttribute("data-fold") !== !!on) { c.toggleAttribute("data-fold", !!on); syncZoomRockerPosition(); }
+        sysCardFoldUI();
+      }
+      function sysCardFoldInit() {
+        const head = $("sys-card-head"), btn = $("sys-card-fold"), c = $("sys-card"); if (!head || !btn || !c) return;
+        const toggle = () => sysCardFold(!c.hasAttribute("data-fold"));
+        btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+        let d = null, swiped = false;
+        head.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; swiped = false; });
+        head.addEventListener("pointermove", (e) => {
+          if (!d || e.pointerId !== d.id) return;
+          const dy = e.clientY - d.y, dx = e.clientX - d.x;
+          if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { sysCardFold(dy > 0); swiped = true; d = null; }
+        });
+        const up = () => { d = null; };
+        head.addEventListener("pointerup", up); head.addEventListener("pointercancel", up);
+        head.addEventListener("click", (e) => { if (e.target.closest("button")) return; if (swiped) { swiped = false; return; } toggle(); });
       }
       function storyStop(why) {
         if (storyP && storyP.state !== "idle") storyP.stop(why || "stop");
@@ -8195,7 +8237,11 @@
       }
       function storySync() {
         const P = storyP;
-        if (!P || P.state === "idle") { storyCur = null; storyUndock(); return; }
+        if (!P || P.state === "idle") {
+          storyCur = null; storyUndock();
+          const sc = $("sys-card"); if (sc && sc.dataset.autoFold) sysCardFold(false, "auto-end");
+          return;
+        }
         const b = storyBarEl();
         const pp = b.querySelector("#story-pp"), rt = b.querySelector("#story-rate"), cap = b.querySelector("#story-cap");
         const paused = P.state === "paused";
@@ -11607,6 +11653,8 @@
         saveSysPrefs();
         s.uniSel = null; s.selectedId = "";
         const cd = $("sys-card"); if (cd) cd.classList.add("hidden");
+        if (storyCur && (storyCur.src === "sys" || storyCur.src === "level")) storyStop("level");
+        sysCardFold(false);
         s.velLon = 0; s.velLat = 0; s.zoomAcc = 1;
         s.fade = id === "solar" ? 1 : 0; s.fadeStart = performance.now();
         const fromGal = prev && prev !== "solar" && prev !== "earth", toGal = id !== "solar" && id !== "earth";
@@ -12218,6 +12266,7 @@
         const prevUni = s.uniSel && s.uniSel.id;
         if (it.id !== prevUni && storyCur && storyCur.src === "sys") storyStop("select");
         s.uniSel = it; s.selectedId = "";
+        sysCardFold(false);
         if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
         const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon" }[it.kind] || "uniTypeStar";
@@ -12284,6 +12333,7 @@
         s.selectedId = id;
         if (id !== prevSel && storyCur && storyCur.src === "sys") storyStop("select");
         if (opts && opts.focus) sysFocus(id);
+        sysCardFold(false);
         showSysCard();
         if (id !== prevSel && SHEETS.system) SHEETS.system.reveal();
       }
@@ -12353,6 +12403,7 @@
         const c = $("sys-card");
         if (c) c.classList.add("hidden");
         if (storyCur && storyCur.src === "sys") storyStop("card");
+        sysCardFold(false);
         state.sys.selectedId = "";
         state.sys.uniSel = null;
         syncZoomRockerPosition();
@@ -12890,6 +12941,7 @@
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
           story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
+          sysCard: () => { const c = $("sys-card"); return { fold: c.hasAttribute("data-fold"), auto: !!c.dataset.autoFold, h: c.offsetHeight }; },
           storyPlayId: (id, type) => { const o = getMasterCatalog().find((x) => x.id === id && (!type || x.type === type)); if (o) storyPlay(storyTargetCat(o)); return !!o; },
           sysCamInertial: () => window.SkyWebGLEngine.debugSysCamInertial(),
           sysUp: () => window.SkyWebGLEngine.debugSystem().up,
@@ -15760,6 +15812,7 @@
           renderSearchResults();
         }
         if (state.lockedTarget) { updateTargetHudContent(); storyRefreshBtns(); }
+        sysCardFoldUI();
       }
 
       function setLanguage(lang) {
@@ -16323,6 +16376,7 @@
         });
         on("btn-close-detail", "click", () => closeDetailSheet("btn"));
         storyBtnsInit();
+        sysCardFoldInit();
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
           if (!d) return;

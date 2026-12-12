@@ -8004,6 +8004,58 @@
         }
         return null;
       }
+      /* STORY_TOPICS_BEGIN */
+      const STORY_TOPICS = [
+        { id: "bigbang", icon: "💥", vi: "Vụ Nổ Lớn", en: "The Big Bang", kw: ["big bang", "bigbang", "vu no lon", "khoi nguyen vu tru", "nguon goc vu tru", "origin of the universe", "beginning of the universe"] },
+        { id: "expansion", icon: "🎈", vi: "Vũ trụ giãn nở", en: "The expanding universe", kw: ["gian no", "vu tru gian no", "expansion", "expanding universe", "lemaitre", "tuoi vu tru", "age of the universe", "dich chuyen do", "redshift"] },
+        { id: "cmb", icon: "📡", vi: "Bức xạ nền vi sóng", en: "The cosmic microwave background", kw: ["cmb", "buc xa nen", "buc xa nen vi song", "vi song", "cosmic microwave background", "microwave background", "penzias"] },
+        { id: "firststars", icon: "🌟", vi: "Những ngôi sao đầu tiên và kính James Webb", en: "The first stars and the James Webb telescope", kw: ["sao dau tien", "first stars", "thien ha dau tien", "first galaxies", "jwst", "james webb", "kinh webb"] },
+        { id: "darkmatter", icon: "👻", vi: "Vật chất tối", en: "Dark matter", kw: ["vat chat toi", "dark matter", "zwicky", "vera rubin"] },
+        { id: "darkenergy", icon: "🌀", vi: "Năng lượng tối", en: "Dark energy", kw: ["nang luong toi", "dark energy", "gian no tang toc", "accelerating universe"] },
+        { id: "observable", icon: "🔭", vi: "Vũ trụ quan sát được", en: "The observable universe", kw: ["vu tru quan sat duoc", "observable universe", "kich thuoc vu tru", "size of the universe", "vu tru rong bao nhieu", "chan troi hat", "particle horizon"] },
+        { id: "cosmicweb", icon: "🕸", vi: "Mạng lưới vũ trụ", en: "The cosmic web", kw: ["mang luoi vu tru", "cosmic web", "laniakea", "sieu dam", "supercluster", "khoang trong vu tru", "cosmic void", "filament"] },
+        { id: "lookback", icon: "🔦", vi: "Năm ánh sáng và nhìn về quá khứ", en: "Light-years and looking back in time", kw: ["nam anh sang", "light year", "light-year", "nhin ve qua khu", "look back time", "lookback"] },
+        { id: "starlife", icon: "⭐", vi: "Vòng đời các ngôi sao", en: "The life of a star", kw: ["vong doi sao", "vong doi ngoi sao", "life of a star", "stellar evolution", "tien hoa sao", "sao khong lo do", "red giant", "sao lun trang", "white dwarf"] },
+        { id: "supernova", icon: "💫", vi: "Siêu tân tinh và nguồn gốc các nguyên tố", en: "Supernovae and the origin of the elements", kw: ["sieu tan tinh", "supernova", "nguon goc nguyen to", "origin of the elements", "nguyen to", "star stuff"] },
+        { id: "neutronstar", icon: "💠", vi: "Sao neutron và sao xung", en: "Neutron stars and pulsars", kw: ["sao neutron", "neutron star", "pulsar", "sao xung", "jocelyn bell"] },
+        { id: "blackholes", icon: "⚫", vi: "Hố đen", en: "Black holes", kw: ["ho den", "lo den", "black hole", "black holes", "eht", "event horizon", "chan troi su kien"] },
+        { id: "gw", icon: "〰️", vi: "Sóng hấp dẫn", en: "Gravitational waves", kw: ["song hap dan", "gravitational wave", "gravitational waves", "ligo"] },
+        { id: "solarform", icon: "☀️", vi: "Hệ Mặt Trời ra đời", en: "How the solar system formed", kw: ["he mat troi ra doi", "he mat troi hinh thanh", "nguon goc he mat troi", "solar system formation", "formation of the solar system"] },
+        { id: "moonorigin", icon: "🌙", vi: "Mặt Trăng từ đâu mà có", en: "Where the Moon came from", kw: ["nguon goc mat trang", "origin of the moon", "theia", "giant impact", "va cham khong lo"] },
+        { id: "exoplanets", icon: "🪐", vi: "Hành tinh quanh những ngôi sao khác", en: "Planets around other stars", kw: ["ngoai hanh tinh", "hanh tinh ngoai he mat troi", "exoplanet", "exoplanets", "51 peg", "51 pegasi"] },
+        { id: "life", icon: "🧬", vi: "Đi tìm sự sống", en: "The search for life", kw: ["tim su song", "su song ngoai trai dat", "nguoi ngoai hanh tinh", "alien", "search for life", "life in the universe", "seti"] },
+        { id: "voyager", icon: "🛰", vi: "Hành trình Voyager", en: "The Voyager journey", kw: ["voyager", "tau voyager", "heliopause", "nhat quyen", "golden record", "dia vang", "pale blue dot"] },
+        { id: "sunfuture", icon: "🌅", vi: "Tương lai của Mặt Trời", en: "The future of the Sun", kw: ["tuong lai mat troi", "future of the sun", "mat troi chet", "mat troi se ra sao", "sun will die"] },
+        { id: "fate", icon: "♾️", vi: "Số phận của vũ trụ", en: "The fate of the universe", kw: ["so phan vu tru", "fate of the universe", "ket thuc vu tru", "end of the universe", "big freeze", "big rip", "big crunch"] },
+        { id: "hubbletension", icon: "❓", vi: "Câu hỏi mở: căng thẳng Hubble", en: "Open question: the Hubble tension", kw: ["hubble tension", "cang thang hubble", "hang so hubble", "hubble constant"] },
+      ];
+      /* STORY_TOPICS_END */
+      const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", Laniakea: "cosmicweb", RealData: "cosmicweb" };
+      const LEVEL_STORY = {
+        earth: ["t:moonorigin"], solar: ["t:solarform"], neigh: ["t:lookback"],
+        galaxy: [{ o: "MilkyWay", vi: "Dải Ngân Hà", en: "The Milky Way" }],
+        local: [{ o: "LocalGroup", vi: "Nhóm Địa Phương", en: "The Local Group" }],
+        lani: ["t:cosmicweb"], universe: ["t:bigbang", "t:observable"],
+      };
+      /* TOPIC_SEARCH_BEGIN */
+      // topic results for the search box: q is already normalised (no diacritics, lower case); short queries never match loosely
+      function storyTopicSearch(q) {
+        const out = [];
+        STORY_TOPICS.forEach((m) => {
+          const keys = m._k || (m._k = [normalizeVi(m.vi), normalizeVi(m.en)].concat(m.kw));
+          let best = 9;
+          keys.forEach((k) => {
+            let r = 9;
+            if (k === q) r = 0;
+            else if (q.length >= 4 && k.startsWith(q)) r = 1;
+            else if ((q.length >= 5 && k.includes(q)) || (k.length >= 4 && q.includes(k))) r = 2;
+            if (r < best) best = r;
+          });
+          if (best < 9) out.push({ id: m.id, r: best });
+        });
+        return out.sort((a, b) => a.r - b.r);
+      }
+      /* TOPIC_SEARCH_END */
       const STORY_BODIES = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const STORY_FREE = new Set(["star", "galaxy", "nebula", "cluster"]);     // catalogue types the template can narrate
       function storyCanTellCat(obj) {

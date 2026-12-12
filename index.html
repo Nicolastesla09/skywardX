@@ -279,7 +279,7 @@
     #story-bar { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-radius: 12px; background: rgba(223,188,114,0.1); border: 1px solid rgba(223,188,114,0.4); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     #story-bar button { flex: none; min-width: 32px; height: 30px; padding: 0 6px; border-radius: 9px; border: 1px solid rgba(244,240,232,0.18); background: rgba(7,9,15,0.7); color: #F4F0E8; font-size: 12px; line-height: 1; }
     #story-bar button:focus-visible { outline: 2px solid #DFBC72; outline-offset: 1px; }
-    #story-cap { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 10px; line-height: 1.3; color: #B9B4A8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+    #story-cap { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 10px; line-height: 1.3; color: #B9B4A8; display: block; max-height: 2.6em; overflow: hidden; overflow-wrap: anywhere; }
     #story-cap mark { background: transparent; color: #F4F0E8; }
     .story-btn { flex: none; }
     .sel-chip.btn-chip { background-image: none; padding: 0 10px; white-space: nowrap; }
@@ -701,6 +701,7 @@
 
             <!-- Locked Target Guidance HUD -->
             <div id="target-hud" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/55 shadow-2xl z-20 space-y-2">
+              <div data-story-slot="thud" class="sk-story-slot"></div>
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
@@ -710,7 +711,10 @@
                   <p id="thud-title" class="text-xs font-bold text-ivory truncate mt-0.5">--</p>
                   <p id="thud-coords" class="text-[10px] font-mono text-muted">--</p>
                 </div>
-                <button id="thud-close" type="button" aria-label="Đóng và bỏ làm nổi bật" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/60 text-xs font-bold text-gold hover:bg-gold/25">✕</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="thud-btn-story" type="button" class="story-btn hidden px-2.5 py-1 rounded-lg bg-surface border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
+                  <button id="thud-close" type="button" aria-label="Đóng và bỏ làm nổi bật" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/60 text-xs font-bold text-gold hover:bg-gold/25">✕</button>
+                </div>
               </div>
               <p id="thud-guidance" class="text-xs font-mono font-semibold text-gold">--</p>
               <div class="grid grid-cols-3 gap-1.5">
@@ -7159,7 +7163,8 @@
         } else if (tmOpen) {
           rb = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
         } else if (drawerOpen) {
-          rb = 210;
+          const dEl = [thud, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          rb = Math.max(210, dEl ? 56 + dEl.offsetHeight + 8 : 0); // a card that carries the story bar is taller
         } else if (state.cleanHud) {
           rb = 14;
         }
@@ -7207,6 +7212,7 @@
         // widest view: smallest globe zoom (0.72) / largest dome field of view (92 deg)
         if (!state.compassOn) state.slewingTo = { az: hor.az, alt: hor.alt, fov: 92, globeZoom: 0.72 };
         updateTargetHudContent();
+        storyRefreshBtns();
       }
 
       /* =================================================================
@@ -7665,6 +7671,7 @@
 
       function lockOntoObject(obj) {
         if (!obj) return;
+        if (storyCur && storyCur.src === "thud" && storyCur.key !== obj.id) storyStop("target");
         if (obj.craftOnly) { spotClear(false); openCraftSheet(obj); return; }
         if (obj.ourGalaxy) { lookTowardGalacticCentre(obj); return; }
         state.lockedTarget = obj;
@@ -7733,6 +7740,7 @@
           };
         }
         updateTargetHudContent();
+        storyRefreshBtns();
       }
 
       function jumpToBestViewingHour(obj) {
@@ -7961,7 +7969,7 @@
       }
 
       /* ---------------- spoken stories ---------------- */
-      var storyP = null, storyBar = null, storyCur = null, storyPrefs = null, storyLoadP = null, storyDocked = "";
+      var storyP = null, storyBar = null, storyCur = null, storyPrefs = null, storyLoadP = null, storyDocked = "", storyPageT = 0;
       const STORY_RATES = [0.8, 1, 1.25, 1.5];
       const STORY_KEY = "skyward_story_v1";
       function storyPrefsGet() {
@@ -8089,13 +8097,20 @@
         const P = storyPlayer(), lang = state.lang;
         if (storyCur && storyCur.key === tg.id && P.state !== "idle") { storyStop("toggle"); return; }
         const cur = storyCur = { key: tg.id, tg, lang, src: src || "" };
-        if (window.SkyStories) { P.play(storySentences(tg, lang), { lang, key: tg.id }); return; }
+        if (window.SkyStories) { P.play(storySentences(tg, lang), { lang, key: tg.id }); storyCompactFor(src); return; }
         P.play([storyNameOf(tg) + "."], { lang, key: tg.id, loading: true });
         storyEnsure().then(() => {
           if (storyCur !== cur || P.state === "idle") return;
           const rest = storySentences(tg, lang);
           P.append(rest, true);
         });
+        storyCompactFor(src);
+      }
+      // while a story plays the host sheet sinks to its compact size so the sky stays visible
+      function storyCompactFor(src) {
+        const sinks = { detail: "detail", lib: "lib" };
+        const S = sinks[src] && SHEETS[sinks[src]];
+        if (S && !S.el.classList.contains("hidden") && S.eff() !== "peek") S.set("peek");
       }
       function storyStop(why) {
         if (storyP && storyP.state !== "idle") storyP.stop(why || "stop");
@@ -8123,6 +8138,7 @@
         const vis = (id) => { const el = $(id); return !!el && !el.classList.contains("hidden"); };
         if (vis("detail-sheet")) return "detail";
         if (vis("search-drawer")) return "search";
+        if ((state.skyMode === "globe3d" || state.skyMode === "dome2d") && vis("target-hud")) return "thud";
         if (state.skyMode === "orbit3d" && SHEETS.orbit && vis("orbit-controls")) return "orbit";
         if (state.skyMode === "system3d" && SHEETS.system && vis("system-controls")) return "system";
         return "";
@@ -8140,6 +8156,7 @@
         slot.appendChild(b); slot.classList.add("sk-story-on");
         storyDocked = want;
         storyRelayout(prev); storyRelayout(want);
+        if (want === "thud" || prev === "thud") syncZoomRockerPosition();
       }
       function storyRelayout(name) {
         const S = name && SHEETS[name];
@@ -8153,12 +8170,28 @@
         slot.removeChild(b);
         storyDocked = "";
         storyRelayout(prev);
+        if (prev === "thud") syncZoomRockerPosition();
       }
       function storyCaption(i, txt) {
         const b = storyBar; if (!b) return;
         const m = b.querySelector("#story-cap mark");
         const v = i < 0 ? "" : txt;
         if (m && m.textContent !== v) m.textContent = v;
+        storyCapPage(v);
+      }
+      // the caption box shows at most 2 lines: a longer sentence scrolls one line at a time, paced to the speech (read once per sentence)
+      function storyCapPage(txt) {
+        clearTimeout(storyPageT);
+        const cap = storyBar && storyBar.querySelector("#story-cap"); if (!cap) return;
+        if (cap.scrollTop) cap.scrollTop = 0;
+        if (!txt) return;
+        const lh = parseFloat(getComputedStyle(cap).lineHeight) || 13;
+        const lines = Math.round(cap.scrollHeight / lh);
+        if (lines <= 2) return;
+        const rate = storyPrefsGet().rate || 1, step = (txt.length * 70 / rate) / (lines - 1);
+        let k = 0;
+        const next = () => { storyPageT = setTimeout(() => { k++; cap.scrollTop = Math.min(k * lh, cap.scrollHeight - cap.clientHeight); if (k < lines - 2) next(); }, step); };
+        next();
       }
       function storySync() {
         const P = storyP;
@@ -8201,6 +8234,8 @@
           }
           const d = $("detail-sheet");
           if (d && !d.classList.contains("hidden")) { const o = storyDetailObj(); vis("det-btn-story", o ? storyTargetCat(o) : null, !!o && storyCanTellCat(o)); }
+          const th = $("target-hud");
+          if ((state.skyMode === "globe3d" || state.skyMode === "dome2d") && th && !th.classList.contains("hidden")) { const o = state.lockedTarget; vis("thud-btn-story", o ? storyTargetCat(o) : null, !!o && storyCanTellCat(o)); }
         } catch (e) { /* the story buttons are optional */ }
       }
       function storyDetailObj() { const d = $("detail-sheet"); return d ? getMasterCatalog().find((x) => x.id === d.dataset.objId && x.type === d.dataset.objType) || null : null; }
@@ -8212,10 +8247,11 @@
           if (s.uniSel) storyPlay(storyTargetUni(s.uniSel), e, "sys");
           else if (s.selectedId) storyPlay(storyTargetBody(s.selectedId), e, "sys");
         });
-        on("det-btn-story", "click", (e) => { e.stopPropagation(); const o = storyDetailObj(); if (o) storyPlay(storyTargetCat(o), e); });
+        on("det-btn-story", "click", (e) => { e.stopPropagation(); const o = storyDetailObj(); if (o) storyPlay(storyTargetCat(o), e, "detail"); });
+        on("thud-btn-story", "click", (e) => { e.stopPropagation(); const o = state.lockedTarget; if (o) storyPlay(storyTargetCat(o), e, "thud"); });
         try {
           const mo = new MutationObserver(() => { if (storyP && storyP.state !== "idle") storyDock(); });
-          ["detail-sheet", "search-drawer", "orbit-controls", "system-controls"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+          ["detail-sheet", "search-drawer", "orbit-controls", "system-controls", "target-hud", "craft-sheet"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
         } catch (e) { /* optional */ }
         document.addEventListener("visibilitychange", () => { if (document.hidden) storyStop("hidden"); });
         window.addEventListener("pagehide", () => storyStop("pagehide"));
@@ -12852,7 +12888,7 @@
           sysMotion: (on, o) => { if (o) { if (o.frame) setSysMotionOpt("frame", o.frame); if (o.span) setSysMotionOpt("span", o.span); } if (on !== undefined) setSysMotion(on); return { on: state.sys.prefs.motion, scale: state.sys.prefs.scale, vE: state.sys.motF.vE.slice(), note: ($("sys-motion-note") || {}).textContent }; },
           sysMotionVel: (fr) => sysMotionVelEcl(fr, [0, 0, 0]),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
-          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
+          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
           storyPlayId: (id, type) => { const o = getMasterCatalog().find((x) => x.id === id && (!type || x.type === type)); if (o) storyPlay(storyTargetCat(o)); return !!o; },
           sysCamInertial: () => window.SkyWebGLEngine.debugSysCamInertial(),
@@ -14403,6 +14439,7 @@
       function spotRelease() { SPOT.a = 0; SPOT.on = false; SPOT.obj = null; SPOT.pending = null; SPOT.con = null; SPOT.ci = -1; SPOT.kind = ""; SPOT.n = 0; SPOT.nv = 0; SPOT_LBL.on = false; }
       function spotClear(instant) { SPOT.on = false; SPOT.pending = null; if (instant) spotRelease(); }
       function spotUnlock() {
+        if (storyCur && storyCur.src === "thud") storyStop("close");
         state.lockedTarget = null;
         const thud = $("target-hud"); if (thud) thud.classList.add("hidden");
         spotClear(false);
@@ -15722,7 +15759,7 @@
           renderSearchChips();
           renderSearchResults();
         }
-        if (state.lockedTarget) updateTargetHudContent();
+        if (state.lockedTarget) { updateTargetHudContent(); storyRefreshBtns(); }
       }
 
       function setLanguage(lang) {

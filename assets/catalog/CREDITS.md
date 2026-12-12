@@ -5,12 +5,14 @@
 | `dso.js` | 425 deep-sky objects | OpenNGC (Mattia Verga), d3-celestial fallbacks | CC BY-SA 4.0 (OpenNGC), BSD-3-Clause (d3-celestial) |
 | `stars-named.js` | 661 named / Bayer stars | HYG Database v4.1 (David Nash) | CC BY-SA 4.0 |
 | `near-stars.js` | 109 stars within 20 ly | HYG Database v4.1 (David Nash) | CC BY-SA 4.0 |
+| `near-motion.js` | 981 stars within 50 ly with proper motion and radial velocity | HYG Database v4.1 (David Nash) | CC BY-SA 4.0 |
+| `stories.js` | 55 spoken stories (vi, en) | written for this project; numbers are standard textbook values or are computed by the app | not part of the CC BY-SA files |
 | `galaxies.js` | 681 Local Volume + 10,111 NGC/IC galaxies | Local Volume Database v1.1.3 (A. Pace, CC0), OpenNGC | CC BY-SA 4.0 (OpenNGC), CC0 (LVDB) |
 | `names-vi.js` | Vietnamese names and aliases | project-authored | project licence |
 
 ## Notice
 
-`dso.js`, `galaxies.js`, `stars-named.js` and `near-stars.js` are adapted material derived from OpenNGC and the HYG Database and are
+`dso.js`, `galaxies.js`, `stars-named.js`, `near-stars.js` and `near-motion.js` are adapted material derived from OpenNGC and the HYG Database and are
 therefore shared under the **Creative Commons Attribution-ShareAlike 4.0 International** licence
 (<https://creativecommons.org/licenses/by-sa/4.0/>). You may copy, redistribute and adapt them under the same
 licence, giving credit as above and indicating changes (selection of rows, unit conversion, rounding, distance
@@ -27,6 +29,7 @@ Download the inputs into a fresh empty directory and run, with the Python isolat
     python3 -I tools/build_sky_catalog.py --dso   <dir>
     python3 -I tools/build_sky_catalog.py --names <dir>
     python3 -I tools/build_sky_catalog.py --near  <dir>
+    python3 -I tools/build_sky_catalog.py --near --motion <dir>
     python3 -I tools/build_sky_catalog.py --stars <dir>
     python3 -I tools/build_sky_catalog.py --galaxies <dir>   # needs dso.js and network (LVDB, pinned to v1.1.3)
 

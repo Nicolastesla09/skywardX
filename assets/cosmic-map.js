@@ -140,13 +140,98 @@
       if (!(r[3] > 0.5 && r[3] <= 20.5)) return;
       const s = { id: "", vi: String(r[0]).replace(/\s+/g, " "), en: String(r[0]).replace(/\s+/g, " "), ra: r[1], dec: r[2], ly: r[3], spec: r[4] || "", catId: "", mag: r[5], approx: false, src: "hyg" };
       // same star: within 0.3 ly and 1 degree, or within 0.3 degree and 3 ly (old parallaxes differ by a light-year or two)
-      if (base.some((x) => { const dl = Math.abs(x.ly - s.ly); if (dl > 3) return false; const sp = sep(x, s); return (sp <= 0.3) || (dl <= 0.3 && sp <= 1); })) { MERGE_DROPPED.push(s.vi + " (" + r[3] + " ly)"); return; }
+      const twin = base.find((x) => { const dl = Math.abs(x.ly - s.ly); if (dl > 3) return false; const sp = sep(x, s); return (sp <= 0.3) || (dl <= 0.3 && sp <= 1); });
+      if (twin) { MERGE_DROPPED.push(s.vi + " (" + r[3] + " ly)"); if (r[6] && !twin.hip) twin.hip = r[6]; return; }
+      s.hip = r[6] || 0;
       let id = r[6] ? "NHIP" + r[6] : "HYG_" + String(r[0]).replace(/[^A-Za-z0-9]+/g, "_");
       while (used.has(id)) id += "_";
       s.id = id; used.add(id);
       NEARBY_STARS.push(s);
     });
   })();
+
+
+  /* ---- space motion of the stars within 50 ly (assets/catalog/near-motion.js, HYG v4.1; loaded lazily) ---- */
+  const KMS_PER_AUYR_PC = 4.740470;            // km/s per (arcsec/yr x parsec) [V: IAU constant]
+  const KMS_TO_LYYR = 365.25 * 86400 / 9.4607304725808e12;   // 1 km/s in light-years per year = 3.3357e-6 [V: Julian year, IAU light-year]
+  /* the Sun's peculiar motion relative to the local standard of rest, galactic (U, V, W) km/s [R: Schoenrich et al. 2010] */
+  const SUN_LSR_KMS = [11.1, 12.24, 7.25];
+  /* velocity in galactic Cartesian (ly/yr) from position (ra, dec deg), distance (ly), proper motion (mas/yr; pmra includes cos dec) and radial velocity (km/s) */
+  function starVelGal(ra, dec, ly, pmra, pmdec, rv, out) {
+    const r = ra * DEG, d = dec * DEG, cr = Math.cos(r), sr = Math.sin(r), cd = Math.cos(d), sd = Math.sin(d);
+    const dpc = ly / LY_PER_PC, vra = KMS_PER_AUYR_PC * (pmra / 1000) * dpc, vde = KMS_PER_AUYR_PC * (pmdec / 1000) * dpc;
+    const ex = rv * cd * cr - vra * sr - vde * sd * cr;
+    const ey = rv * cd * sr + vra * cr - vde * sd * sr;
+    const ez = rv * sd + vde * cd;
+    const M = ICRS_TO_GAL;
+    out = out || [0, 0, 0];
+    out[0] = (M[0][0] * ex + M[0][1] * ey + M[0][2] * ez) * KMS_TO_LYYR;
+    out[1] = (M[1][0] * ex + M[1][1] * ey + M[1][2] * ez) * KMS_TO_LYYR;
+    out[2] = (M[2][0] * ex + M[2][1] * ey + M[2][2] * ez) * KMS_TO_LYYR;
+    return out;
+  }
+  let _mot = null;
+  function setNearMotion(rows) {
+    if (!Array.isArray(rows) || !rows.length) return false;
+    const n = rows.length, m = { n, p0: new Float32Array(n * 3), v: new Float32Array(n * 3), flag: new Uint8Array(n), spec: new Array(n), name: new Array(n), hip: new Int32Array(n), ra: new Float32Array(n), dec: new Float32Array(n), ly: new Float32Array(n), unknown: 0 };
+    const t = [0, 0, 0], v = [0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const r = rows[i];
+      raDecToGalVec(r[1], r[2], t);
+      m.p0[i * 3] = t[0] * r[3]; m.p0[i * 3 + 1] = t[1] * r[3]; m.p0[i * 3 + 2] = t[2] * r[3];
+      starVelGal(r[1], r[2], r[3], r[7] || 0, r[8] || 0, r[9] || 0, v);
+      m.v[i * 3] = v[0]; m.v[i * 3 + 1] = v[1]; m.v[i * 3 + 2] = v[2];
+      m.flag[i] = r[10] | 0; if (m.flag[i] === 2) m.unknown++;
+      m.spec[i] = r[4] || ""; m.name[i] = r[0]; m.hip[i] = r[6] | 0; m.ra[i] = r[1]; m.dec[i] = r[2]; m.ly[i] = r[3];
+    }
+    _mot = m; _motIdx = null;
+    return true;
+  }
+  function nearMotion() { return _mot; }
+  let _motIdx = null;
+  /* index of the motion row for a neighbourhood item (by HIP, otherwise the same-star test of the merge); -1 when none */
+  function motionIndex(it) {
+    const m = _mot;
+    if (!m || !it) return -1;
+    if (!_motIdx) { _motIdx = new Map(); for (let i = 0; i < m.n; i++) if (m.hip[i] && !_motIdx.has(m.hip[i])) _motIdx.set(m.hip[i], i); }
+    if (it.mi !== undefined && it.miFor === m) return it.mi;
+    let k = -1;
+    if (it.hip && _motIdx.has(it.hip)) k = _motIdx.get(it.hip);
+    else if (it.ra != null && it.dec != null && it.ly > 0) {
+      let best = 1e9;
+      for (let i = 0; i < m.n; i++) {
+        const dl = Math.abs(m.ly[i] - it.ly); if (dl > 3) continue;
+        const dd = Math.sin(it.dec * DEG) * Math.sin(m.dec[i] * DEG) + Math.cos(it.dec * DEG) * Math.cos(m.dec[i] * DEG) * Math.cos((it.ra - m.ra[i]) * DEG);
+        const sp = Math.acos(Math.max(-1, Math.min(1, dd))) * RAD;
+        if ((sp <= 0.3 || (dl <= 0.3 && sp <= 1)) && sp + dl < best) { best = sp + dl; k = i; }
+      }
+    }
+    it.mi = k; it.miFor = m;
+    return k;
+  }
+  /* position (ly, galactic Cartesian) of motion row i after t years. frame "lsr": the nearby stars keep their own motion and the Sun moves instead */
+  function motionPos(i, t, frame, out) {
+    const m = _mot; out = out || [0, 0, 0];
+    let ux = 0, uy = 0, uz = 0;
+    if (frame === "lsr") { ux = SUN_LSR_KMS[0] * KMS_TO_LYYR; uy = SUN_LSR_KMS[1] * KMS_TO_LYYR; uz = SUN_LSR_KMS[2] * KMS_TO_LYYR; }
+    out[0] = m.p0[i * 3] + (m.v[i * 3] + ux) * t; out[1] = m.p0[i * 3 + 1] + (m.v[i * 3 + 1] + uy) * t; out[2] = m.p0[i * 3 + 2] + (m.v[i * 3 + 2] + uz) * t;
+    return out;
+  }
+  function sunPos(t, frame, out) {
+    out = out || [0, 0, 0];
+    const k = frame === "lsr" ? KMS_TO_LYYR * t : 0;
+    out[0] = SUN_LSR_KMS[0] * k; out[1] = SUN_LSR_KMS[1] * k; out[2] = SUN_LSR_KMS[2] * k;
+    return out;
+  }
+  /* closest approach to the Sun for a straight-line path: {t (yr from now, may be negative), d (ly)} */
+  function closestApproach(i) {
+    const m = _mot;
+    const px = m.p0[i * 3], py = m.p0[i * 3 + 1], pz = m.p0[i * 3 + 2], vx = m.v[i * 3], vy = m.v[i * 3 + 1], vz = m.v[i * 3 + 2];
+    const vv = vx * vx + vy * vy + vz * vz;
+    if (vv < 1e-18) return { t: 0, d: Math.hypot(px, py, pz) };
+    const t = -(px * vx + py * vy + pz * vz) / vv;
+    return { t, d: Math.hypot(px + vx * t, py + vy * t, pz + vz * t) };
+  }
 
   // Local Group members: galactic l, b (deg) and distance (ly). LMC, SMC, M31, M33 verified; rest approx, from memory.
   const LG = [
@@ -569,7 +654,7 @@
       NEARBY_STARS.forEach((s) => {
         const v = raDecToGalVec(s.ra, s.dec);
         const imp = s.catId ? 90 : (s.src !== "hyg" ? 80 - s.ly / 2 : (DESIGNATION.test(s.vi) ? 20 - s.ly / 2 : 50 - s.ly / 2));
-        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, approx: s.approx !== false, mag: s.mag, imp });
+        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, hip: s.hip || 0, ly: s.ly, approx: s.approx !== false, mag: s.mag, imp });
       });
       pushItem(A, { id: "EclPlane", kind: "region", vi: "Hoàng đạo (mặt phẳng quỹ đạo các hành tinh)", en: "The ecliptic (plane of the planets' orbits)", p: [ECL_TO_GAL[0][0] * 1.5, ECL_TO_GAL[1][0] * 1.5, ECL_TO_GAL[2][0] * 1.5], dist: 1.5, illustrative: true, eclRing: true, imp: 30 });
       [5, 10, 15, 20].forEach((r) => {
@@ -660,6 +745,7 @@
   global.SkyCosmicMap = {
     ICRS_TO_GAL, ECL_TO_GAL, galNormalEcl, eclGalTiltDeg, R0_LY, Z_SUN_LY, K_PITCH, R_REF,
     raDecToGal, raDecToGalVec, galToCart, helioToGalacto, toWorld, mulberry32, gauss,
+    starVelGal, setNearMotion, nearMotion, motionIndex, motionPos, sunPos, closestApproach, SUN_LSR_KMS, KMS_TO_LYYR,
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
     armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,
     LEVELS, LEVEL_IDS, levelById, levelIndex, levelName, breadcrumb, youAreHere, levelItems, itemName, YOU, YOU_LABEL,

@@ -953,6 +953,18 @@
               <div id="system-controls-body" class="sk-body space-y-1.5">
               <p id="uni-crumb" data-tier="mid" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
               <select id="sys-level-sel" data-tier="mid" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
+              <div id="uni-epoch-row" data-tier="mid" class="hidden space-y-1">
+                <div class="flex items-center gap-1.5">
+                  <button id="uni-epoch-play" type="button" class="sel-chip btn-chip shrink-0" aria-pressed="false">▶</button>
+                  <input id="uni-epoch" type="range" min="-100000" max="100000" step="500" value="0" class="flex-1 min-w-0 sky-range" aria-label="Năm">
+                  <button id="uni-epoch-now" type="button" class="sel-chip btn-chip shrink-0">⟲</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span id="uni-epoch-lbl" class="flex-1 min-w-0 truncate text-[10px] font-mono text-gold" aria-live="off"></span>
+                  <select id="uni-epoch-frame" class="sel-chip shrink-0 max-w-[55%]" aria-label="Khung quy chiếu"></select>
+                </div>
+                <p id="uni-epoch-warn" data-tier="full" class="text-[9px] font-mono text-muted leading-snug"></p>
+              </div>
               <div id="sys-time-block" data-tier="mid" class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <button id="sys-date-btn" type="button" class="min-w-0 flex-1 text-left">
@@ -2073,6 +2085,20 @@
           edgeAlignLbl: "📐 Đặt mặt phẳng nằm ngang",
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
+          epochLbl: "Năm {y} ({d})",
+          epochYearBC: "{n} TCN",
+          epochNowBtn: "Về hiện tại",
+          epochPlayLbl: "Chạy thời gian",
+          epochPauseLbl: "Dừng thời gian",
+          epochSlider: "Năm, từ −100.000 đến +100.000 so với hiện nay",
+          epochFrameSun: "Mặt Trời đứng yên",
+          epochFrameLsr: "Sao lân cận đứng yên",
+          epochFrameAria: "Khung quy chiếu của chuyển động",
+          epochLoading: "Đang tải dữ liệu chuyển động…",
+          neighMotionWarn: "Mỗi sao chuyển động theo đường thẳng với tốc độ hiện nay, trong ±100.000 năm. {k} sao chưa đo được vận tốc dọc tầm nhìn nên chỉ tính chuyển động ngang (vẽ mờ). Quỹ đạo của các hệ sao đôi bị bỏ qua, và sao hiện xa hơn 50 năm ánh sáng không có trên bản đồ.",
+          epochClosest: "Đến gần Mặt Trời nhất sau khoảng {t} năm, còn cách khoảng {d} năm ánh sáng.",
+          epochClosestPast: "Đã gần Mặt Trời nhất cách đây khoảng {t} năm, khi cách khoảng {d} năm ánh sáng.",
+          epochNoRv: "Chưa có vận tốc dọc tầm nhìn nên giá trị chỉ là ước tính.",
           tiltNote: "Hoàng đạo nghiêng {deg}° so với mặt phẳng Ngân Hà, nên cảnh nhìn xoay theo.",
           eclRing: "Vòng này nằm trong mặt phẳng hoàng đạo, nghiêng khoảng {deg}° so với mặt phẳng Ngân Hà. Mũi tên chỉ cực bắc hoàng đạo.",
           sysLLat: "Vĩ độ hoàng đạo",
@@ -2522,6 +2548,20 @@
           edgeAlignLbl: "📐 Level the plane",
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
+          epochLbl: "Year {y} ({d})",
+          epochYearBC: "{n} BC",
+          epochNowBtn: "Back to now",
+          epochPlayLbl: "Run time",
+          epochPauseLbl: "Stop time",
+          epochSlider: "Year, from −100,000 to +100,000 relative to now",
+          epochFrameSun: "Sun stays fixed",
+          epochFrameLsr: "Nearby stars stay fixed",
+          epochFrameAria: "Reference frame of the motion",
+          epochLoading: "Loading motion data…",
+          neighMotionWarn: "Each star moves in a straight line at its present speed, within ±100,000 years. {k} stars have no measured line-of-sight speed, so only their sideways motion is used (drawn dim). Orbits inside multiple star systems are ignored, and stars now farther than 50 light-years are not on the map.",
+          epochClosest: "Comes closest to the Sun in about {t} years, at about {d} light-years.",
+          epochClosestPast: "Was closest to the Sun about {t} years ago, at about {d} light-years.",
+          epochNoRv: "No line-of-sight speed is known, so this is only an estimate.",
           tiltNote: "The ecliptic is tilted {deg}° to the Galactic plane, so the view rolls to match.",
           eclRing: "This ring lies in the ecliptic plane, tilted about {deg}° to the Galactic plane. The arrow points to the north ecliptic pole.",
           sysLLat: "Ecliptic latitude",
@@ -4018,7 +4058,7 @@
           focusId: "Sun", selectedId: "", cardAt: 0, evCache: {}, orbitMeta: {}, build: null, buildBuf: null,
           dateOpen: false, hintShown: false, ssAt: 0, uiAt: 0, frame: null,
           level: "solar", fade: 1, fadeStart: 0, zoomAcc: 1, zoomAccAt: 0, uniSel: null,
-          planeW: [0, 1, 0], upT: null, upV: [0, 1, 0], camTw: null, edge: 0, tiltUntil: 0, tiltDeg: 60.19, tiltTimer: 0,
+          planeW: [0, 1, 0], upT: null, upV: [0, 1, 0], camTw: null, edge: 0, neighT: 0, neighFrame: "sun", neighPlay: 0, neighTick: 0, tiltUntil: 0, tiltDeg: 60.19, tiltTimer: 0,
         },
         lastFrameTime: 0,
         lockedTarget: null,
@@ -11630,6 +11670,72 @@
         }
         syncSystemUI();
       }
+      /* ---- neighbourhood deep time (near-motion.js loaded on first use) ---- */
+      var _motPromise = null;
+      function ensureNearMotion() {
+        const CM = window.SkyCosmicMap, SCa = window.SkyCatalog;
+        if (!CM || !SCa || !CM.setNearMotion) return Promise.resolve(false);
+        if (CM.nearMotion()) return Promise.resolve(true);
+        if (_motPromise) return _motPromise;
+        _motPromise = (async () => {
+          if (!window.SkyNearMotionHYG) await SCa.loadScript("./assets/catalog/near-motion.js");
+          if (!CM.setNearMotion(window.SkyNearMotionHYG)) return false;
+          const E = window.SkyWebGLEngine;
+          if (E && E.uniInvalidate) E.uniInvalidate(["neigh"]);
+          const s = state.sys;
+          if (s.uniSel && s.level === "neigh") { const id = s.uniSel.id, f = CM.levelItems("neigh").find((x) => x.id === id); if (f) s.uniSel = f; }
+          uniEpochSync();
+          return true;
+        })().catch(() => { _motPromise = null; return false; });
+        return _motPromise;
+      }
+      function uniEpochYearText(T) {
+        const y = new Date().getFullYear() + Math.round(T);
+        return y > 0 ? y.toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US", { useGrouping: true }) : t("epochYearBC").replace("{n}", (1 - y).toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US"));
+      }
+      function uniEpochSync() {
+        const s = state.sys, CM = sysCM();
+        const lbl = $("uni-epoch-lbl");
+        if (lbl) {
+          const dT = Math.round(s.neighT), dtx = (dT > 0 ? "+" : (dT < 0 ? "−" : "")) + Math.abs(dT).toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US");
+          const tx = CM && CM.nearMotion() ? t("epochLbl").replace("{y}", uniEpochYearText(s.neighT)).replace("{d}", dtx) : t("epochLoading");
+          if (lbl.textContent !== tx) lbl.textContent = tx;
+        }
+        const sl = $("uni-epoch");
+        if (sl && Number(sl.value) !== Math.round(s.neighT / 500) * 500 && document.activeElement !== sl) sl.value = String(Math.round(s.neighT / 500) * 500);
+        const pl = $("uni-epoch-play"), pt = s.neighPlay ? "⏸" : "▶";
+        if (pl) { if (pl.textContent !== pt) pl.textContent = pt; pl.setAttribute("aria-pressed", s.neighPlay ? "true" : "false"); pl.setAttribute("aria-label", t(s.neighPlay ? "epochPauseLbl" : "epochPlayLbl")); }
+        if (s.uniSel && s.level === "neigh" && !$("sys-card").classList.contains("hidden")) uniEpochCard(s.uniSel);
+      }
+      function uniEpochCard(it) {
+        const CM = sysCM(), s = state.sys;
+        if (!CM || !CM.nearMotion() || it.kind !== "star" || it.you) return false;
+        const k = CM.motionIndex(it);
+        if (k < 0 && it.id !== "Sun") return false;
+        let d;
+        if (it.id === "Sun") d = 0; else { const p = CM.motionPos(k, s.neighT, "sun"); d = Math.hypot(p[0], p[1], p[2]); }
+        setTxt("sys-card-helio", uniFmtLy(d));
+        let ev = "";
+        if (k >= 0) {
+          const a = CM.closestApproach(k), M = CM.nearMotion();
+          if (Math.abs(a.t) >= 100 && Math.abs(a.t) <= 100000) {
+            const tx = Math.round(Math.abs(a.t) / (Math.abs(a.t) >= 1000 ? 100 : 10)) * (Math.abs(a.t) >= 1000 ? 100 : 10);
+            ev = t(a.t > 0 ? "epochClosest" : "epochClosestPast").replace("{t}", tx.toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US")).replace("{d}", fmtDec(a.d, 1));
+          }
+          if (M.flag[k] === 2) ev += (ev ? " " : "") + t("epochNoRv");
+        }
+        setTxt("sys-card-events", ev);
+        return true;
+      }
+      function uniEpochBind() {
+        const s = state.sys;
+        const first = () => { ensureNearMotion(); };
+        on("uni-epoch", "pointerdown", first);
+        on("uni-epoch", "input", (e) => { first(); s.neighT = Number(e.target.value) || 0; s.neighPlay = 0; uniEpochSync(); });
+        on("uni-epoch-play", "click", () => { first(); s.neighPlay = s.neighPlay ? 0 : (s.neighT >= 100000 ? -1 : 1); uniEpochSync(); });
+        on("uni-epoch-now", "click", () => { s.neighT = 0; s.neighPlay = 0; uniEpochSync(); });
+        on("uni-epoch-frame", "change", (e) => { first(); s.neighFrame = e.target.value === "lsr" ? "lsr" : "sun"; });
+      }
       function sysEdgeReset() {   // the user took the camera: give the up vector back to Y
         const s = state.sys;
         if (s.edge) { s.edge = 0; if (s.upT && s.upT.hold) sysUpTo([0, 1, 0], 300, false); syncSystemUI(); }
@@ -11664,6 +11770,7 @@
         f.focusId = s.focusId; f.selectedId = s.selectedId;
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
+        f.neighT = s.neighT; f.neighFrame = s.neighFrame;
         f.plane = pf.plane; f.drop = pf.drop; f.planeN = sysPlaneNormalWorld(pf.plane, s.planeW);
         f.up = s.upT ? sysUpNow(performance.now()) : (s.upV[1] === 1 ? null : null);
         if (s.camTw) {
@@ -11683,6 +11790,12 @@
             s.camLat = Math.max(-89.5, Math.min(89.5, s.camLat + s.velLat));
             s.velLon *= 0.9; s.velLat *= 0.9;
           }
+        }
+        if (s.neighPlay && s.level === "neigh") {
+          let nt = s.neighT + s.neighPlay * 20000 * Math.min(0.1, dt);
+          if (nt >= 100000) { nt = 100000; s.neighPlay = -1; } else if (nt <= -100000) { nt = -100000; s.neighPlay = 1; }
+          s.neighT = nt; f.neighT = nt;
+          if (!s.neighTick || ts - s.neighTick > 100) { s.neighTick = ts; uniEpochSync(); }
         }
         s.dist += (s.targetDist - s.dist) * (1 - Math.exp(-dt * 8));
         f.camLon = s.camLon; f.camLat = s.camLat; f.camDist = s.dist;
@@ -11986,8 +12099,9 @@
         if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString("en-US")) + (ev ? " • " + ev : "");
         if (it.zoa) ev = t("uniZoa");
         if (it.realData) ev = t("uniGalCredit");
+        const motionCard = s.level === "neigh" && uniEpochCard(it);
         if (it.eclRing) ev = t("eclRing").replace("{deg}", fmtDec(CM.eclGalTiltDeg(), 1));
-        setTxt("sys-card-events", ev);
+        if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
         const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
         show(["sys-card-fly"], canFly);
@@ -12266,6 +12380,16 @@
           hide("sys-time-block", !timeOn);
           hide("sys-focus-row", lv !== "solar");
           hide("sys-real-row", lv !== "solar");
+          hide("uni-epoch-row", lv !== "neigh");
+          if (lv === "neigh") {
+            fillSel($("uni-epoch-frame"), [{ value: "sun", label: t("epochFrameSun") }, { value: "lsr", label: t("epochFrameLsr") }], s.neighFrame);
+            const ef = $("uni-epoch-frame"); if (ef) ef.setAttribute("aria-label", t("epochFrameAria"));
+            const es = $("uni-epoch"); if (es) es.setAttribute("aria-label", t("epochSlider"));
+            const en = $("uni-epoch-now"); if (en) { en.textContent = "⟲ " + t("epochNowBtn"); }
+            const M = CM && CM.nearMotion();
+            const wn = $("uni-epoch-warn"); if (wn) { const wt = M ? t("neighMotionWarn").replace("{k}", String(M.unknown)) : ""; if (wn.textContent !== wt) wn.textContent = wt; wn.classList.toggle("hidden", !M); }
+            uniEpochSync();
+          } else if (s.neighPlay) { s.neighPlay = 0; }
           hide("sys-note", lv !== "solar");
           hide("sys-tgl-trails", lv !== "solar");
           hide("sys-tgl-pluto", lv !== "solar");
@@ -12529,6 +12653,7 @@
         on("sys-plane-sel", "change", (e) => setSysPlane(e.target.value));
         on("sys-btn-drop", "click", () => sysToggle("drop"));
         on("sys-btn-edge", "click", sysEdgeStep);
+        uniEpochBind();
         on("sys-tgl-labels", "click", () => sysToggle("labels"));
         on("sys-tgl-trails", "click", () => sysToggle("trails"));
         on("sys-tgl-pluto", "click", () => sysToggle("pluto"));
@@ -12576,6 +12701,8 @@
           uniZoom: (f) => sysZoomBy(f, true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
           uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },
+          uniSetEpoch: async (T, frame) => { const s = state.sys; await ensureNearMotion(); s.neighT = T; if (frame) s.neighFrame = frame; s.neighPlay = 0; uniEpochSync(); return !!sysCM().nearMotion(); },
+          uniMotionInfo: () => { const E = window.SkyWebGLEngine; return E.debugUniMotion ? E.debugUniMotion() : null; },
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
           story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },

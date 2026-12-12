@@ -3279,18 +3279,37 @@
       L.earth = { RE, eMat, mMat, eOrient, eSpin, mMesh, mring, dPos, dSz, dGeo, kmRf: U.Rf / (lv.radiusLy * UNI_KM_PER_LY) };
     } else if (id === "neigh") {
       const items = L.items, sc = s;
-      const glows = [{ p: [0, 0, 0], c: [1, 0.85, 0.5], size: 20 * (1 + 0.0) }];
+      const MOT = CM.nearMotion && CM.nearMotion();
+      let mi = null;
+      if (MOT) { mi = new Int32Array(items.length).fill(-1); items.forEach((it, k) => { if (it.kind === "star" && it.id !== "Sun") mi[k] = CM.motionIndex(it); }); }
+      const glows = MOT ? [] : [{ p: [0, 0, 0], c: [1, 0.85, 0.5], size: 20 * (1 + 0.0) }];
       const stalk = new Float32Array(items.length * 6);
       let sk = 0;
-      items.forEach((it) => {
+      items.forEach((it, k) => {
         if (it.kind !== "star" || it.id === "Sun") return;
+        if (mi && mi[k] >= 0) return;          // drawn by the motion layer
         const c = uniSpecColor(it.spec);
         glows.push({ p: it.p, c, size: it.dist < 10 ? 9 : 7 });
         stalk[sk++] = it.p[0] * sc; stalk[sk++] = it.p[2] * sc; stalk[sk++] = -it.p[1] * sc;
         stalk[sk++] = it.p[0] * sc; stalk[sk++] = 0; stalk[sk++] = -it.p[1] * sc;
       });
-      uniGlows(THREE, U, g, glows, s);
+      if (glows.length) uniGlows(THREE, U, g, glows, s);
       uniLines(THREE, U, g, stalk.subarray(0, sk), 0x7f95c8, 0.28, "orbits");
+      if (MOT) {
+        // every star within 50 ly with its space motion; positions are rewritten when the epoch changes (uniMotionUpdate)
+        const N = MOT.n + 1, mpos = new Float32Array(N * 3), mcol = new Float32Array(N * 3), msz = new Float32Array(N), base = new Float32Array(N * 3);
+        for (let i = 0; i < MOT.n; i++) { const c = uniSpecColor(MOT.spec[i]), k = MOT.flag[i] === 2 ? 0.45 : 1; base[i * 3] = c[0] * k; base[i * 3 + 1] = c[1] * k; base[i * 3 + 2] = c[2] * k; }
+        base[MOT.n * 3] = 1; base[MOT.n * 3 + 1] = 0.85; base[MOT.n * 3 + 2] = 0.5;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(mpos, 3));
+        geo.setAttribute("aColor", new THREE.BufferAttribute(mcol, 3));
+        geo.setAttribute("aSize", new THREE.BufferAttribute(msz, 1));
+        const pts = new THREE.Points(geo, U.pointMat);
+        pts.frustumCulled = false; g.add(pts); U.pointCount += N;
+        const spos = new Float32Array(N * 6);
+        const sln = uniLines(THREE, U, g, spos, 0x7f95c8, 0.28, "orbits");
+        L.mot = { N, mpos, mcol, msz, base, geo, spos, sln, mi, s: sc, T: NaN, F: "", tmp: [0, 0, 0], MOT, sunIdx: items.findIndex((x) => x.id === "Sun") };
+      }
       const rp = new Float32Array(4 * 96 * 6);
       let k = 0;
       [5, 10, 15, 20].forEach((r) => { k = uniCircle(rp, k, r * s, 0); });
@@ -3419,6 +3438,32 @@
   }
 
   /* per-frame universe update: builds the level on first use, sets visibility, fades and the Earth/Moon pair */
+  /* neighbourhood epoch: positions p0 + v t of the 50 ly sample (no allocations; runs only when the epoch or frame changes) */
+  function uniMotionUpdate(L, t, frame) {
+    const M = L.mot, CM = global.SkyCosmicMap, MOT = M.MOT, s = M.s, tmp = M.tmp, mp = M.mpos, mc = M.mcol, ms = M.msz, sp = M.spos, wp = L.wpos;
+    M.T = t; M.F = frame;
+    const n = MOT.n;
+    for (let i = 0; i <= n; i++) {
+      if (i < n) CM.motionPos(i, t, frame, tmp); else CM.sunPos(t, frame, tmp);
+      const x = tmp[0], y = tmp[1], z = tmp[2], r = Math.sqrt(x * x + y * y + z * z), on = r <= 22;
+      const wx = x * s, wy = z * s, wz = -y * s;
+      mp[i * 3] = wx; mp[i * 3 + 1] = wy; mp[i * 3 + 2] = wz;
+      const k = on ? 1 : 0;
+      mc[i * 3] = M.base[i * 3] * k; mc[i * 3 + 1] = M.base[i * 3 + 1] * k; mc[i * 3 + 2] = M.base[i * 3 + 2] * k;
+      ms[i] = i === n ? 20 : (r < 10 ? 9 : 7);
+      if (i < n && on) { sp[i * 6] = wx; sp[i * 6 + 1] = wy; sp[i * 6 + 2] = wz; sp[i * 6 + 3] = wx; sp[i * 6 + 4] = 0; sp[i * 6 + 5] = wz; }
+      else { sp[i * 6] = sp[i * 6 + 1] = sp[i * 6 + 2] = sp[i * 6 + 3] = sp[i * 6 + 4] = sp[i * 6 + 5] = 0; }
+    }
+    if (wp && M.mi) {
+      for (let k = 0; k < M.mi.length; k++) {
+        const j = M.mi[k] >= 0 ? M.mi[k] : (k === M.sunIdx ? n : -1);
+        if (j < 0) continue;
+        wp[k * 3] = mp[j * 3]; wp[k * 3 + 1] = mp[j * 3 + 1]; wp[k * 3 + 2] = mp[j * 3 + 2];
+      }
+    }
+    M.geo.attributes.position.needsUpdate = true; M.geo.attributes.aColor.needsUpdate = true; M.geo.attributes.aSize.needsUpdate = true;
+    M.sln.geometry.attributes.position.needsUpdate = true;
+  }
   function uniFrame(THREE, S, U, f, lv, SS) {
     let L = U.levels[lv];
     if (!L) {
@@ -3434,6 +3479,7 @@
     U.galMat.uniforms.uFade.value = fade;
     U.galMat.uniforms.uPx.value = prr;
     U.galMat.uniforms.uProj.value = (engine.renderer.domElement.height / prr) / (2 * DEG_WORLD_TAN25);
+    if (L.mot && lv === "neigh" && ((f.neighT || 0) !== L.mot.T || (f.neighFrame || "sun") !== L.mot.F)) uniMotionUpdate(L, f.neighT || 0, f.neighFrame || "sun");
     if (L.bg) L.bg.position.copy(S.cam.position);   // direction-only backdrop follows the camera
     const aidsOn = !immersiveOn;
     for (let i = L.fadeStart; i < L.fadeEnd; i++) {
@@ -5306,6 +5352,13 @@
     };
   };
   /* debug: the system camera's view direction as an ICRS unit vector (the backdrop is registered to the EQJ sky) */
+  engine.debugUniMotion = function () {
+    const U = engine.system && engine.system.uni, L = U && U.levels.neigh;
+    if (!L || !L.mot) return null;
+    const M = L.mot; let lit = 0;
+    for (let i = 0; i < M.N; i++) if (M.mcol[i * 3] + M.mcol[i * 3 + 1] + M.mcol[i * 3 + 2] > 0) lit++;
+    return { N: M.N, lit, T: M.T, F: M.F, matched: M.mi ? M.mi.filter((x) => x >= 0).length : 0 };
+  };
   engine.debugSysCamInertial = function () {
     const THREE = global.THREE, S = engine.system;
     if (!THREE || !S) return null;

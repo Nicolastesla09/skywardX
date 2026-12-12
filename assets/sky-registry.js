@@ -136,6 +136,8 @@
       const ws = new Set();
       keys.forEach((k) => k.split(" ").forEach((w) => { if (w) ws.add(w); }));
       e._w = Array.from(ws);
+      const pws = new Set(); e._p.forEach((k) => k.split(" ").forEach((w) => { if (w) pws.add(w); }));
+      e._pw = Array.from(pws);
       e._c = new Set(keys.map(cz));
       e._kt = normalize(e.kindText || "");
       e._kw = e._kt ? e._kt.split(" ") : [];
@@ -275,7 +277,8 @@
           let all = true;
           for (let t = 0; t < tokens.length; t++) if (kj.indexOf(tokens[t]) < 0) { all = false; break; }
           if (all) {
-            if (tokens.every((tk) => wordPrefix(e._w, tk))) tier = 2;
+            if (tokens.every((tk) => wordPrefix(e._pw, tk))) tier = 2;
+            else if (tokens.every((tk) => wordPrefix(e._w, tk))) tier = 2.5;
             else if (tokens.every((tk) => (tk.length >= 3 ? kj.indexOf(tk) >= 0 : wordPrefix(e._w, tk)))) tier = 3;
           }
         }

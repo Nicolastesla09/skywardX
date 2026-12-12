@@ -6149,8 +6149,9 @@
         let f = null;
         if (k === "sun" || k === "planet" || k === "dwarf" || k === "moon") f = 100;
         else if (o && o.ourGalaxy) f = 95;
-        else if (k === "constellation") f = 70;
-        else if (k === "blackhole" || k === "exoplanet" || k === "spacecraft" || k === "observatory") f = 60;
+        else if (k === "constellation") f = 92;
+        else if (k === "spacecraft" || k === "observatory") f = 75;
+        else if (k === "blackhole" || k === "exoplanet") f = 60;
         else if (k === "star") {
           if (o && o.catSrc === "hyg") f = o.proper ? (regNum(o.mag) && o.mag < 1.5 ? 80 : 70) : 40;
           else f = regNum(o && o.mag) && o.mag < 1.5 ? 80 : 70;
@@ -8622,6 +8623,8 @@
         const out = [];
         // the registry ranks; only entries that are real catalogue objects (with a position and a distance) can be flown to
         const hits = regSearch(qNorm, { limit: 60 });
+        // a constellation name is not a flight target and its stars only match through it: leave the "pick a star" hint to the caller
+        if (hits.length && hits[0].e.kind === "constellation" && hits[0].tier <= 1 && !hits.some((x) => x.e.kind !== "constellation" && x.e.kind !== "meteor" && x.tier <= 1)) return [];
         for (let i = 0; i < hits.length && out.length < limit; i++) {
           const ref = hits[i].e.ref;
           if (!ref || ref.regOnly || exclude.has(ref.id) || ref.ourGalaxy || ref.noFly || !CK_DEST_TYPES.has(ref.type)) continue;
@@ -9284,6 +9287,7 @@
         if (storyCur && storyCur.marks && storyCur.marks.length >= 1 && i >= 0) {
           let id = storyCur.marks[0][1];
           storyCur.marks.forEach((mk) => { if (mk[0] <= i) id = mk[1]; });
+          id = String(id).split("#")[0];   // single stories mark their sections as id#section
           document.querySelectorAll("#lib-list .lib-row").forEach((r) => { const on = "topic:" + r.dataset.topic === id; if ((r.getAttribute("aria-current") === "true") !== on) { if (on) r.setAttribute("aria-current", "true"); else r.removeAttribute("aria-current"); } });
         }
       }

@@ -22,6 +22,18 @@
     [-0.8676661490, -0.1980763734, 0.4559837762],
   ];
 
+  /* ecliptic J2000 -> galactic (3x3): ecl -> eq is Rx(+obliquity), eq -> gal is ICRS_TO_GAL. The ecliptic pole in galactic coordinates is column 2. */
+  const OBL_ECL = 23.439279444 * DEG;
+  const ECL_TO_GAL = (function () {
+    const c = Math.cos(OBL_ECL), s = Math.sin(OBL_ECL), M = ICRS_TO_GAL, out = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < 3; i++) { out[i][0] = M[i][0]; out[i][1] = M[i][1] * c + M[i][2] * s; out[i][2] = -M[i][1] * s + M[i][2] * c; }
+    return out;
+  })();
+  /* north galactic pole in ecliptic coordinates (unit vector): row 2 of ECL_TO_GAL. [V: lon 180.02, lat 29.81] */
+  function galNormalEcl() { return ECL_TO_GAL[2].slice(); }
+  /* angle between the ecliptic and the galactic plane, degrees [V: 60.19] */
+  function eclGalTiltDeg() { return Math.acos(Math.max(-1, Math.min(1, ECL_TO_GAL[2][2]))) * RAD; }
+
   function raDecToGalVec(ra, dec, out) {
     const r = ra * DEG, d = dec * DEG, cd = Math.cos(d);
     const x = cd * Math.cos(r), y = cd * Math.sin(r), z = Math.sin(d), M = ICRS_TO_GAL;
@@ -128,13 +140,175 @@
       if (!(r[3] > 0.5 && r[3] <= 20.5)) return;
       const s = { id: "", vi: String(r[0]).replace(/\s+/g, " "), en: String(r[0]).replace(/\s+/g, " "), ra: r[1], dec: r[2], ly: r[3], spec: r[4] || "", catId: "", mag: r[5], approx: false, src: "hyg" };
       // same star: within 0.3 ly and 1 degree, or within 0.3 degree and 3 ly (old parallaxes differ by a light-year or two)
-      if (base.some((x) => { const dl = Math.abs(x.ly - s.ly); if (dl > 3) return false; const sp = sep(x, s); return (sp <= 0.3) || (dl <= 0.3 && sp <= 1); })) { MERGE_DROPPED.push(s.vi + " (" + r[3] + " ly)"); return; }
+      const twin = base.find((x) => { const dl = Math.abs(x.ly - s.ly); if (dl > 3) return false; const sp = sep(x, s); return (sp <= 0.3) || (dl <= 0.3 && sp <= 1); });
+      if (twin) { MERGE_DROPPED.push(s.vi + " (" + r[3] + " ly)"); if (r[6] && !twin.hip) twin.hip = r[6]; return; }
+      s.hip = r[6] || 0;
       let id = r[6] ? "NHIP" + r[6] : "HYG_" + String(r[0]).replace(/[^A-Za-z0-9]+/g, "_");
       while (used.has(id)) id += "_";
       s.id = id; used.add(id);
       NEARBY_STARS.push(s);
     });
   })();
+
+
+  /* ---- planes of structure, computed from the data ---- */
+  /* best-fit plane through a point cloud (list of [x, y, z]): centroid, unit normal (eigenvector of the smallest eigenvalue of the covariance, Jacobi), rms distance to the plane, and the ordered eigenvalues */
+  function planeFit(pts) {
+    const n = pts.length;
+    const c = [0, 0, 0];
+    for (let i = 0; i < n; i++) { c[0] += pts[i][0]; c[1] += pts[i][1]; c[2] += pts[i][2]; }
+    c[0] /= n; c[1] /= n; c[2] /= n;
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < n; i++) {
+      const d = [pts[i][0] - c[0], pts[i][1] - c[1], pts[i][2] - c[2]];
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[a][b] += d[a] * d[b];
+    }
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[a][b] /= n;
+    const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let sweep = 0; sweep < 30; sweep++) {
+      let off = Math.abs(A[0][1]) + Math.abs(A[0][2]) + Math.abs(A[1][2]);
+      if (off < 1e-14 * (Math.abs(A[0][0]) + Math.abs(A[1][1]) + Math.abs(A[2][2]) + 1e-300)) break;
+      for (let p = 0; p < 2; p++) for (let q = p + 1; q < 3; q++) {
+        if (Math.abs(A[p][q]) < 1e-300) continue;
+        const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), cs = 1 / Math.sqrt(t * t + 1), sn = t * cs;
+        for (let k = 0; k < 3; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = cs * akp - sn * akq; A[k][q] = sn * akp + cs * akq; }
+        for (let k = 0; k < 3; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = cs * apk - sn * aqk; A[q][k] = sn * apk + cs * aqk; }
+        for (let k = 0; k < 3; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = cs * vkp - sn * vkq; V[k][q] = sn * vkp + cs * vkq; }
+      }
+    }
+    const ev = [A[0][0], A[1][1], A[2][2]], idx = [0, 1, 2].sort((a, b) => ev[a] - ev[b]);
+    const k = idx[0], nrm = [V[0][k], V[1][k], V[2][k]];
+    return { c, n: nrm, rms: Math.sqrt(Math.max(0, ev[k])), eig: idx.map((i) => ev[i]), count: n };
+  }
+  function normToLB(n) {   // pole direction as galactic (l, b), the hemisphere with b >= 0 first
+    let x = n[0], y = n[1], z = n[2];
+    if (z < 0) { x = -x; y = -y; z = -z; }
+    return { l: (Math.atan2(y, x) * RAD + 360) % 360, b: Math.asin(Math.max(-1, Math.min(1, z))) * RAD };
+  }
+  /* the plane of the Milky Way's satellites: LVDB galaxies hosted by the Milky Way within 1 Mly, galactocentric positions [V computed from the data] */
+  let _sat = null;
+  function satPlane() {
+    if (_sat && _sat.src === _gal) return _sat.r;
+    if (!_gal) return null;
+    const pts = [];
+    _gal.lv.forEach((o) => { if (o.host === "mw" && o.dLy < 1e6) pts.push(helioToGalacto(o.p)); });
+    if (pts.length < 8) return null;
+    const f = planeFit(pts), lb = normToLB(f.n);
+    const r = { n: f.n, c: f.c, rms: f.rms, count: pts.length, pole: lb, eig: f.eig };
+    _sat = { src: _gal, r };
+    return r;
+  }
+  /* supergalactic plane: pole at galactic (l, b) = (47.37, 6.32) [R: de Vaucouleurs et al. 1991] */
+  const SG_POLE_LB = [47.37, 6.32];
+  const SG_N = galToCart(SG_POLE_LB[0], SG_POLE_LB[1], 1);
+  /* flattening of the galaxy distribution inside radius R (ly): ratio of the rms distance from the supergalactic plane to the rms an isotropic ball would give, sqrt(<r^2>/3).
+     Values near 1 mean no plane; the real galaxies within 10 Mly give about 0.4 */
+  function sgStats(Rly) {
+    if (!_gal) return null;
+    const N = _gal.ngc, tmp = [0, 0, 0];
+    let n = 0, sz = 0, sr = 0;
+    const add = (x, y, z) => { const r2 = x * x + y * y + z * z; if (r2 > Rly * Rly || r2 < 1) return; const h = x * SG_N[0] + y * SG_N[1] + z * SG_N[2]; sz += h * h; sr += r2; n++; };
+    for (let i = 0; i < N.n; i++) { if (N.dLy[i] > Rly) continue; galToCart(N.l[i], N.b[i], N.dLy[i], tmp); add(tmp[0], tmp[1], tmp[2]); }
+    _gal.lv.forEach((o) => { if (o.dLy > Rly || o.host === "mw" || o.host === "lmc" || o.host === "smc") return; add(o.p[0], o.p[1], o.p[2]); });
+    if (n < 20) return null;
+    return { n, ratio: Math.sqrt(sz / n) / Math.sqrt(sr / n / 3), rmsLy: Math.sqrt(sz / n) };
+  }
+
+  /* ---- space motion of the stars within 50 ly (assets/catalog/near-motion.js, HYG v4.1; loaded lazily) ---- */
+  const KMS_PER_AUYR_PC = 4.740470;            // km/s per (arcsec/yr x parsec) [V: IAU constant]
+  const KMS_TO_LYYR = 365.25 * 86400 / 9.4607304725808e12;   // 1 km/s in light-years per year = 3.3357e-6 [V: Julian year, IAU light-year]
+  /* the Sun's peculiar motion relative to the local standard of rest, galactic (U, V, W) km/s [R: Schoenrich et al. 2010] */
+  const SUN_LSR_KMS = [11.1, 12.24, 7.25];
+  /* velocity in galactic Cartesian (ly/yr) from position (ra, dec deg), distance (ly), proper motion (mas/yr; pmra includes cos dec) and radial velocity (km/s) */
+  function starVelGal(ra, dec, ly, pmra, pmdec, rv, out) {
+    const r = ra * DEG, d = dec * DEG, cr = Math.cos(r), sr = Math.sin(r), cd = Math.cos(d), sd = Math.sin(d);
+    const dpc = ly / LY_PER_PC, vra = KMS_PER_AUYR_PC * (pmra / 1000) * dpc, vde = KMS_PER_AUYR_PC * (pmdec / 1000) * dpc;
+    const ex = rv * cd * cr - vra * sr - vde * sd * cr;
+    const ey = rv * cd * sr + vra * cr - vde * sd * sr;
+    const ez = rv * sd + vde * cd;
+    const M = ICRS_TO_GAL;
+    out = out || [0, 0, 0];
+    out[0] = (M[0][0] * ex + M[0][1] * ey + M[0][2] * ez) * KMS_TO_LYYR;
+    out[1] = (M[1][0] * ex + M[1][1] * ey + M[1][2] * ez) * KMS_TO_LYYR;
+    out[2] = (M[2][0] * ex + M[2][1] * ey + M[2][2] * ez) * KMS_TO_LYYR;
+    return out;
+  }
+  /* the Sun's velocity in two frames, galactic (U, V, W) km/s: [R] relative to the local standard of rest (Schoenrich et al. 2010),
+     and around the Galactic centre (about 220-250 km/s depending on the adopted circular speed; 245 used) */
+  const SUN_VEL_KMS = { gc: [11.1, 245, 7.25], lsr: [11.1, 12.24, 7.25] };
+  const AU_PER_KMS_YR = 0.21095;   // 1 km/s = 0.21095 AU/yr [V]
+  /* ecliptic Cartesian velocity in AU/yr: v_ecl = ECL_TO_GAL^T * v_gal */
+  function sunVelEcl(frame, out) {
+    const M = ECL_TO_GAL, v = SUN_VEL_KMS[frame] || SUN_VEL_KMS.gc;
+    out = out || [0, 0, 0];
+    for (let i = 0; i < 3; i++) out[i] = (M[0][i] * v[0] + M[1][i] * v[1] + M[2][i] * v[2]) * AU_PER_KMS_YR;
+    return out;
+  }
+  /* angle between the direction of travel and the ecliptic plane, degrees */
+  function sunVelTiltDeg(frame) { const v = sunVelEcl(frame), s = Math.hypot(v[0], v[1], v[2]); return 90 - Math.acos(Math.min(1, Math.abs(v[2]) / s)) * RAD; }
+
+  let _mot = null;
+  function setNearMotion(rows) {
+    if (!Array.isArray(rows) || !rows.length) return false;
+    const n = rows.length, m = { n, p0: new Float32Array(n * 3), v: new Float32Array(n * 3), flag: new Uint8Array(n), spec: new Array(n), name: new Array(n), hip: new Int32Array(n), ra: new Float32Array(n), dec: new Float32Array(n), ly: new Float32Array(n), unknown: 0 };
+    const t = [0, 0, 0], v = [0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const r = rows[i];
+      raDecToGalVec(r[1], r[2], t);
+      m.p0[i * 3] = t[0] * r[3]; m.p0[i * 3 + 1] = t[1] * r[3]; m.p0[i * 3 + 2] = t[2] * r[3];
+      starVelGal(r[1], r[2], r[3], r[7] || 0, r[8] || 0, r[9] || 0, v);
+      m.v[i * 3] = v[0]; m.v[i * 3 + 1] = v[1]; m.v[i * 3 + 2] = v[2];
+      m.flag[i] = r[10] | 0; if (m.flag[i] === 2) m.unknown++;
+      m.spec[i] = r[4] || ""; m.name[i] = r[0]; m.hip[i] = r[6] | 0; m.ra[i] = r[1]; m.dec[i] = r[2]; m.ly[i] = r[3];
+    }
+    _mot = m; _motIdx = null;
+    return true;
+  }
+  function nearMotion() { return _mot; }
+  let _motIdx = null;
+  /* index of the motion row for a neighbourhood item (by HIP, otherwise the same-star test of the merge); -1 when none */
+  function motionIndex(it) {
+    const m = _mot;
+    if (!m || !it) return -1;
+    if (!_motIdx) { _motIdx = new Map(); for (let i = 0; i < m.n; i++) if (m.hip[i] && !_motIdx.has(m.hip[i])) _motIdx.set(m.hip[i], i); }
+    if (it.mi !== undefined && it.miFor === m) return it.mi;
+    let k = -1;
+    if (it.hip && _motIdx.has(it.hip)) k = _motIdx.get(it.hip);
+    else if (it.ra != null && it.dec != null && it.ly > 0) {
+      let best = 1e9;
+      for (let i = 0; i < m.n; i++) {
+        const dl = Math.abs(m.ly[i] - it.ly); if (dl > 3) continue;
+        const dd = Math.sin(it.dec * DEG) * Math.sin(m.dec[i] * DEG) + Math.cos(it.dec * DEG) * Math.cos(m.dec[i] * DEG) * Math.cos((it.ra - m.ra[i]) * DEG);
+        const sp = Math.acos(Math.max(-1, Math.min(1, dd))) * RAD;
+        if ((sp <= 0.3 || (dl <= 0.3 && sp <= 1)) && sp + dl < best) { best = sp + dl; k = i; }
+      }
+    }
+    it.mi = k; it.miFor = m;
+    return k;
+  }
+  /* position (ly, galactic Cartesian) of motion row i after t years. frame "lsr": the nearby stars keep their own motion and the Sun moves instead */
+  function motionPos(i, t, frame, out) {
+    const m = _mot; out = out || [0, 0, 0];
+    let ux = 0, uy = 0, uz = 0;
+    if (frame === "lsr") { ux = SUN_LSR_KMS[0] * KMS_TO_LYYR; uy = SUN_LSR_KMS[1] * KMS_TO_LYYR; uz = SUN_LSR_KMS[2] * KMS_TO_LYYR; }
+    out[0] = m.p0[i * 3] + (m.v[i * 3] + ux) * t; out[1] = m.p0[i * 3 + 1] + (m.v[i * 3 + 1] + uy) * t; out[2] = m.p0[i * 3 + 2] + (m.v[i * 3 + 2] + uz) * t;
+    return out;
+  }
+  function sunPos(t, frame, out) {
+    out = out || [0, 0, 0];
+    const k = frame === "lsr" ? KMS_TO_LYYR * t : 0;
+    out[0] = SUN_LSR_KMS[0] * k; out[1] = SUN_LSR_KMS[1] * k; out[2] = SUN_LSR_KMS[2] * k;
+    return out;
+  }
+  /* closest approach to the Sun for a straight-line path: {t (yr from now, may be negative), d (ly)} */
+  function closestApproach(i) {
+    const m = _mot;
+    const px = m.p0[i * 3], py = m.p0[i * 3 + 1], pz = m.p0[i * 3 + 2], vx = m.v[i * 3], vy = m.v[i * 3 + 1], vz = m.v[i * 3 + 2];
+    const vv = vx * vx + vy * vy + vz * vz;
+    if (vv < 1e-18) return { t: 0, d: Math.hypot(px, py, pz) };
+    const t = -(px * vx + py * vy + pz * vz) / vv;
+    return { t, d: Math.hypot(px + vx * t, py + vy * t, pz + vz * t) };
+  }
 
   // Local Group members: galactic l, b (deg) and distance (ly). LMC, SMC, M31, M33 verified; rest approx, from memory.
   const LG = [
@@ -543,6 +717,10 @@
   function pushItem(arr, o) { arr.push(o); return o; }
   function cartOf(l, b, d) { return galToCart(l, b, d); }
   const DESIGNATION = /^(Gl|GJ|HD|HIP|HYG|LHS|LP|G \d)/;
+  function sgItem(R) {   // point on the supergalactic plane, on the side towards Virgo's longitude-free axis: u = SG_N x Z
+    const u = [SG_N[1], -SG_N[0], 0], ul = Math.hypot(u[0], u[1]) || 1;
+    return { id: "SGPlane", kind: "region", vi: "Mặt phẳng Siêu Thiên hà", en: "Supergalactic plane", p: [u[0] / ul * R, u[1] / ul * R, 0], dist: R, illustrative: true, sgPlane: true, imp: 40 };
+  }
   function levelItems(id) {
     if (_items[id]) return _items[id];
     const A = [];
@@ -557,8 +735,9 @@
       NEARBY_STARS.forEach((s) => {
         const v = raDecToGalVec(s.ra, s.dec);
         const imp = s.catId ? 90 : (s.src !== "hyg" ? 80 - s.ly / 2 : (DESIGNATION.test(s.vi) ? 20 - s.ly / 2 : 50 - s.ly / 2));
-        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, approx: s.approx !== false, mag: s.mag, imp });
+        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, hip: s.hip || 0, ly: s.ly, approx: s.approx !== false, mag: s.mag, imp });
       });
+      pushItem(A, { id: "EclPlane", kind: "region", vi: "Hoàng đạo (mặt phẳng quỹ đạo các hành tinh)", en: "The ecliptic (plane of the planets' orbits)", p: [ECL_TO_GAL[0][0] * 1.5, ECL_TO_GAL[1][0] * 1.5, ECL_TO_GAL[2][0] * 1.5], dist: 1.5, illustrative: true, eclRing: true, imp: 30 });
       [5, 10, 15, 20].forEach((r) => {
         const a = 225 * DEG;
         pushItem(A, { id: "ring" + r, kind: "ring", vi: r + " ly", en: r + " ly", p: [r * Math.cos(a), r * Math.sin(a), 0], dist: r, tappable: false, imp: 5 });
@@ -566,6 +745,19 @@
     } else if (id === "galaxy") {
       const sun = helioToGalacto([0, 0, 0]);
       pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: sun, dist: 0, imp: 100 });
+      pushItem(A, { id: "EclPlane", kind: "region", vi: "Hoàng đạo (mặt phẳng quỹ đạo các hành tinh)", en: "The ecliptic (plane of the planets' orbits)", p: [sun[0] + ECL_TO_GAL[0][0] * 1500, sun[1] + ECL_TO_GAL[1][0] * 1500, sun[2] + ECL_TO_GAL[2][0] * 1500], dist: 1500, illustrative: true, eclRing: true, imp: 30 });
+      if (_gal) {
+        const sp = satPlane();
+        if (sp) {
+          const u = [-sp.n[1], sp.n[0], 0], ul = Math.hypot(u[0], u[1]) || 1;
+          pushItem(A, { id: "SatPlane", kind: "region", vi: "Mặt phẳng vệ tinh (khớp từ " + sp.count + " vệ tinh)", en: "Satellite plane (fitted to " + sp.count + " satellites)", p: [sp.c[0] + u[0] / ul * 250000, sp.c[1] + u[1] / ul * 250000, sp.c[2]], dist: 250000, illustrative: true, debated: true, satPlane: true, imp: 35 });
+        }
+      }
+      { // the Sun's orbit around the Galactic centre: radius R0, a circle (a simplification), period from 2 pi R0 / v for 220-245 km/s [D]
+        const per = (v) => 2 * Math.PI * R0_LY / (v * KMS_TO_LYYR) / 1e6, r5 = (x) => Math.round(x / 5) * 5, lo = r5(per(245)), hi = r5(per(220));
+        const a = Math.atan2(sun[1], sun[0]) + 0.5;
+        pushItem(A, { id: "SunOrbit", kind: "region", vi: "Quỹ đạo Mặt Trời quanh Ngân Hà (≈ " + lo + "–" + hi + " triệu năm/vòng)", en: "The Sun's orbit around the Galaxy (≈ " + lo + "–" + hi + " million years per lap)", p: [R0_LY * Math.cos(a), R0_LY * Math.sin(a), sun[2]], dist: R0_LY, illustrative: true, sunOrbit: true, imp: 30 });
+      }
       pushItem(A, { id: "SgrA", kind: "bh", vi: "Sagittarius A* (tâm Ngân Hà)", en: "Sagittarius A* (galactic centre)", p: [0, 0, 0], dist: R0_LY, catId: "SgrA", imp: 95 });
       ARM_NAMES.forEach((a, i) => {
         const p = armPoint(i, (i % 2 ? 1.5 : 0.5) * Math.PI + 0.35 * i);
@@ -590,6 +782,7 @@
     } else if (id === "local") {
       pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
       pushItem(A, { id: "MilkyWay", kind: "galaxy", vi: "Dải Ngân Hà", en: "Milky Way", p: [R0_LY, 0, -Z_SUN_LY], dist: R0_LY, catId: "MilkyWay", imp: 100 });
+      if (_gal) pushItem(A, sgItem(0.6 * levelById.local.radiusLy));
       if (_gal) {
         const fixed = { M31: 99, M33: 96, LMC: 95, SMC: 94 };
         _gal.lv.forEach((o) => {
@@ -607,6 +800,7 @@
     } else if (id === "lani") {
       pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
       pushItem(A, { id: "LocalGroup", kind: "group", vi: "Nhóm Địa Phương", en: "Local Group", p: [0, 0, 0], dist: 0, imp: 98 });
+      if (_gal) pushItem(A, sgItem(0.6 * levelById.lani.radiusLy));
       CLUSTERS.forEach((c) => {
         const it = pushItem(A, { id: c.id, kind: "cluster", vi: c.vi, en: c.en, p: cartOf(c.l, c.b, c.dist), dist: c.dist, approx: true, imp: c.id === "Virgo" ? 92 : 90 });
         if (_gal) { it.members = _gal.stats.collapsed[c.id] || 0; if (c.id === "Norma") it.zoa = true; }
@@ -644,8 +838,9 @@
   function itemName(it, lang) { return lang === "en" ? it.en : it.vi; }
 
   global.SkyCosmicMap = {
-    ICRS_TO_GAL, R0_LY, Z_SUN_LY, K_PITCH, R_REF,
+    ICRS_TO_GAL, ECL_TO_GAL, galNormalEcl, eclGalTiltDeg, R0_LY, Z_SUN_LY, K_PITCH, R_REF,
     raDecToGal, raDecToGalVec, galToCart, helioToGalacto, toWorld, mulberry32, gauss,
+    planeFit, satPlane, sgStats, SG_N, normToLB, sunVelEcl, sunVelTiltDeg, starVelGal, setNearMotion, nearMotion, motionIndex, motionPos, sunPos, closestApproach, SUN_LSR_KMS, KMS_TO_LYYR,
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
     armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,
     LEVELS, LEVEL_IDS, levelById, levelIndex, levelName, breadcrumb, youAreHere, levelItems, itemName, YOU, YOU_LABEL,

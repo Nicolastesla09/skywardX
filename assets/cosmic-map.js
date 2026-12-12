@@ -111,6 +111,30 @@
   ];
   // all NB rows are typed from memory (approx)
   const NEARBY_STARS = NB.map((r) => ({ id: r[0], vi: r[1], en: r[2], ra: r[3], dec: r[4], ly: r[5], spec: r[6], catId: r[7] || "" }));
+  // Merge the HYG v4.1 stars within 20 ly (assets/catalog/near-stars.js, CC BY-SA 4.0) when that file was loaded.
+  // Rows: [name, ra, dec, ly, spectral, mag, hip]. A row is the same star as an existing one when it is within 0.3 ly
+  // in distance and 1 degree on the sky, or within 0.3 degree and 3 ly (Gliese 1061: 11.98 ly by hand, 14 ly in HYG), so the 32 hand-typed rows above are kept and only new stars are added.
+  const MERGE_DROPPED = [];
+  (function mergeHygNeighbours() {
+    const rows = global.SkyNearStarsHYG;
+    if (!Array.isArray(rows)) return;
+    const sep = (a, b) => {
+      const r = Math.PI / 180, d = Math.sin(a.dec * r) * Math.sin(b.dec * r) + Math.cos(a.dec * r) * Math.cos(b.dec * r) * Math.cos((a.ra - b.ra) * r);
+      return Math.acos(Math.max(-1, Math.min(1, d))) / r;
+    };
+    const used = new Set(NEARBY_STARS.map((x) => x.id));
+    const base = NEARBY_STARS.slice();
+    rows.slice().sort((x, y) => x[5] - y[5]).forEach((r) => {
+      if (!(r[3] > 0.5 && r[3] <= 20.5)) return;
+      const s = { id: "", vi: String(r[0]).replace(/\s+/g, " "), en: String(r[0]).replace(/\s+/g, " "), ra: r[1], dec: r[2], ly: r[3], spec: r[4] || "", catId: "", mag: r[5], approx: false, src: "hyg" };
+      // same star: within 0.3 ly and 1 degree, or within 0.3 degree and 3 ly (old parallaxes differ by a light-year or two)
+      if (base.some((x) => { const dl = Math.abs(x.ly - s.ly); if (dl > 3) return false; const sp = sep(x, s); return (sp <= 0.3) || (dl <= 0.3 && sp <= 1); })) { MERGE_DROPPED.push(s.vi + " (" + r[3] + " ly)"); return; }
+      let id = r[6] ? "NHIP" + r[6] : "HYG_" + String(r[0]).replace(/[^A-Za-z0-9]+/g, "_");
+      while (used.has(id)) id += "_";
+      s.id = id; used.add(id);
+      NEARBY_STARS.push(s);
+    });
+  })();
 
   // Local Group members: galactic l, b (deg) and distance (ly). LMC, SMC, M31, M33 verified; rest approx, from memory.
   const LG = [
@@ -127,7 +151,8 @@
   ];
   const LOCAL_GROUP = LG.map((r) => ({ id: r[0], vi: r[1], en: r[2], l: r[3], b: r[4], dist: r[5], type: r[6], catId: r[7], approx: !!r[8] }));
 
-  // Galaxy clusters (l, b deg; distance in Mly). approx, from memory.
+  // Galaxy clusters (l, b deg; distance in Mly). Checked against OpenNGC redshift centroids (WP4): l, b within 0.6 deg
+  // (Shapley 3.4 deg, the NGC sample is its foreground), distances within 15%; Norma lies in the zone of avoidance.
   const CL = [
     ["Virgo", "Đám Xử Nữ (Virgo)", "Virgo Cluster", 283.8, 74.5, 54],
     ["Fornax", "Đám Lò Nung (Fornax)", "Fornax Cluster", 236.7, -53.6, 62],
@@ -295,7 +320,7 @@
     { id: "solar", frame: "helio-ecl", radiusLy: 30.5 * LY_PER_AU, vi: "☀️ Hệ Mặt Trời", en: "☀️ Solar System" },
     { id: "neigh", frame: "helio-gal", radiusLy: 22, vi: "✨ Láng giềng Mặt Trời (20 năm ánh sáng)", en: "✨ Solar neighbourhood (20 ly)" },
     { id: "galaxy", frame: "galacto", radiusLy: 56000, vi: "🌌 Dải Ngân Hà", en: "🌌 Milky Way" },
-    { id: "local", frame: "helio-gal", radiusLy: 2.0e6, vi: "🌀 Nhóm Thiên hà Địa phương", en: "🌀 Local Group" },
+    { id: "local", frame: "helio-gal", radiusLy: 3.0e6, vi: "🌀 Nhóm Thiên hà Địa phương", en: "🌀 Local Group" },
     { id: "lani", frame: "helio-gal", radiusLy: 7.0e8, vi: "🕸 Siêu đám Laniakea", en: "🕸 Laniakea Supercluster" },
     { id: "universe", frame: "helio-gal", radiusLy: 5.0e10, vi: "🔭 Vũ trụ quan sát được", en: "🔭 Observable universe" },
   ];
@@ -319,60 +344,292 @@
   const YOU = { vi: "Bạn ở đây", en: "You are here" };
   const YOU_LABEL = { vi: "📍 Bạn ở đây", en: "📍 You are here" };
 
+  /* ---------------- real galaxies (assets/catalog/galaxies.js, loaded on demand) ---------------- */
+  const H0 = 70, MLY_PER_MPC = 3.26156, LY_PER_PC = 3.26156;
+  /* velocity relative to the Local Group centroid (Yahil, Tammann & Sandage 1977), km/s */
+  function vLG(vh, l, b) {
+    const lr = l * DEG, br = b * DEG;
+    return vh - 79 * Math.cos(lr) * Math.cos(br) + 296 * Math.sin(lr) * Math.cos(br) - 36 * Math.sin(br);
+  }
+  const GAL_TYPES = {
+    E: { vi: "Thiên hà elip", en: "Elliptical galaxy", col: [1, 0.72, 0.45] },
+    S0: { vi: "Thiên hà dạng thấu kính", en: "Lenticular galaxy", col: [1, 0.84, 0.6] },
+    Sab: { vi: "Thiên hà xoắn ốc", en: "Spiral galaxy", col: [1, 0.93, 0.8] },
+    SBab: { vi: "Thiên hà xoắn ốc có thanh", en: "Barred spiral galaxy", col: [1, 0.93, 0.8] },
+    Scd: { vi: "Thiên hà xoắn ốc", en: "Spiral galaxy", col: [0.72, 0.84, 1] },
+    SBcd: { vi: "Thiên hà xoắn ốc có thanh", en: "Barred spiral galaxy", col: [0.72, 0.84, 1] },
+    Irr: { vi: "Thiên hà vô định hình", en: "Irregular galaxy", col: [0.55, 0.72, 1] },
+    dE: { vi: "Thiên hà elip lùn", en: "Dwarf elliptical galaxy", col: [1, 0.78, 0.55] },
+    cE: { vi: "Thiên hà elip đặc", en: "Compact elliptical galaxy", col: [1, 0.75, 0.5] },
+    dSph: { vi: "Thiên hà lùn hình cầu", en: "Dwarf spheroidal galaxy", col: [0.8, 0.76, 0.92] },
+    dTr: { vi: "Thiên hà lùn chuyển tiếp", en: "Transition-type dwarf galaxy", col: [0.7, 0.76, 0.98] },
+    dIrr: { vi: "Thiên hà lùn vô định hình", en: "Dwarf irregular galaxy", col: [0.55, 0.75, 1] },
+    UFD: { vi: "Thiên hà lùn siêu mờ", en: "Ultra-faint dwarf galaxy", col: [0.7, 0.68, 0.8] },
+    unk: { vi: "Thiên hà", en: "Galaxy", col: [0.78, 0.8, 0.86] },
+  };
+  const HUBBLE_CODE = {};
+  [["E", "E E? E-S0"], ["S0", "S0 S0-a"], ["Sab", "Sa Sab Sb SABa SABb S?"], ["SBab", "SBa SBab SBb"],
+    ["Scd", "Sbc Sc Scd Sd SABc SABd"], ["SBcd", "SBbc SBc SBcd SBd"], ["Irr", "Sm SBm SABm I IB IAB"],
+    ["dE", "dE"], ["cE", "cE"], ["dSph", "dSph"], ["dTr", "dTr"], ["dIrr", "dIrr"], ["UFD", "UFD"]]
+    .forEach((e) => e[1].split(" ").forEach((h) => { HUBBLE_CODE[h] = e[0]; }));
+  /* OpenNGC Hubble string or Local Volume Database type code -> GAL_TYPES key */
+  function hubbleType(h) { return (h && HUBBLE_CODE[h]) || "unk"; }
+
+  const LV_VI = { LMC: ["Đám mây Magellan Lớn", "Large Magellanic Cloud"], SMC: ["Đám mây Magellan Nhỏ", "Small Magellanic Cloud"],
+    M31: ["Thiên hà Tiên Nữ (M31)", "Andromeda Galaxy (M31)"], M33: ["Thiên hà Tam Giác (M33)", "Triangulum Galaxy (M33)"],
+    NGC6822: ["NGC 6822 (Thiên hà Barnard)", "NGC 6822 (Barnard's Galaxy)"], SgrDSph: ["Sagittarius dSph", "Sagittarius Dwarf"] };
+  const CLUSTER_NAMES = { Virgo: 0, Fornax: 1, Centaurus: 2, Hydra: 3, Norma: 4, Perseus: 5, Coma: 6, Shapley: 7 };
+  const LOCAL_MAX_LY = 4 * 1e6 * MLY_PER_MPC;     // Local level shows the Local Volume to 4 Mpc
+  let _gal = null;                                // null until setGalaxyData() succeeds
+  const _pts = {}, _bd = {};
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  const normKey = (q) => String(q || "").toLowerCase().replace(/\s+/g, "").replace(/^(ngc|ic)0+(?=\d)/, "$1");
+
+  function hasGalaxyData() { return !!_gal; }
+  function galaxyData() { return _gal; }
+  function ngcDisplayName(nm) { return nm.replace(/^N(?=\d)/, "NGC ").replace(/^I(?=\d)/, "IC "); }
+  function setGalaxyData(D) {
+    ["galaxy", "local", "lani", "universe"].forEach((k) => { delete _items[k]; delete _pts[k]; delete _bd[k]; });
+    _gal = null;
+    if (!D || !D.lv || !D.ngc || !D.ngc.n) return false;
+    const F = D.lvFields, ix = {};
+    F.forEach((f, i) => { ix[f] = i; });
+    const lv = D.lv.map((r, idx) => {
+      const l = r[ix.l], b = r[ix.b], dLy = r[ix.dKly] * 1000;
+      return { id: r[ix.id], name: r[ix.name], l, b, dLy, type: r[ix.type], hubble: r[ix.hubble], mv: r[ix.MV], rPc: r[ix.rPc], host: r[ix.host],
+        lg: !!r[ix.lg], catId: r[ix.catId] || "", ngc: r[ix.ngc] || "", p: galToCart(l, b, dLy), idx };
+    });
+    const N = D.ngc, n = N.n, nl = new Float32Array(n), nb = new Float32Array(n), nd = new Float32Array(n), nm = new Float32Array(n), nv = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      nl[i] = N.l[i] / 100; nb[i] = N.b[i] / 100; nd[i] = N.d[i] / 10 * 1e6; nm[i] = N.m[i] ? N.m[i] / 10 : NaN; nv[i] = N.v ? N.v[i] : NaN;
+    }
+    const names = N.names.split("|");
+    const g = { D, lv, ngc: { n, l: nl, b: nb, dLy: nd, m: nm, v: nv, h: Int16Array.from(N.h), f: Int16Array.from(N.f), names, hubble: N.hubble, cat: N.cat || {} },
+      clusters: D.clusters || [], index: new Map(), stats: null };
+    const put = (k, v) => { const key = normKey(k); if (key && !g.index.has(key)) g.index.set(key, v); };
+    lv.forEach((o, i) => {
+      put(o.id, [1, i]); put(o.name, [1, i]); put(o.catId, [1, i]); put(o.ngc, [1, i]); put("G:" + o.id, [1, i]);
+      if (/ dSph$/.test(o.name)) put(o.name.replace(/ dSph$/, ""), [1, i]);
+    });
+    for (let i = 0; i < n; i++) { put(ngcDisplayName(names[i]), [0, i]); put("G:" + names[i], [0, i]); }
+    Object.keys(g.ngc.cat).forEach((k) => put(g.ngc.cat[k], [0, +k]));
+    // stats
+    const collapsed = {}, cl = g.clusters;
+    cl.forEach((c) => { collapsed[c[0]] = 0; });
+    let lit = 0, unc = 0, zoa = 0;
+    for (let i = 0; i < n; i++) {
+      const f = g.ngc.f[i], c = (f >> 2) & 15;
+      if (c && cl[c - 1]) collapsed[cl[c - 1][0]]++;
+      if (f & 64) lit++;
+      if (f & 1) unc++;
+      if (Math.abs(nb[i]) < 10) zoa++;
+    }
+    g.stats = { lv: lv.length, lg: lv.filter((o) => o.lg).length, ngc: n, sats: lv.filter((o) => o.host === "mw" || o.host === "lmc" || o.host === "smc").length,
+      collapsed, lit, uncertain: unc, zoa: zoa / n };
+    _gal = g;
+    return true;
+  }
+  function galaxyStats() { return _gal ? _gal.stats : null; }
+
+  function lvItem(o, imp) {
+    const ov = LV_VI[o.id];
+    return { id: o.id, kind: "galaxy", vi: ov ? ov[0] : o.name, en: ov ? ov[1] : o.name, p: o.p.slice(), dist: o.dLy, catId: o.catId, lg: o.lg, gtype: hubbleType(o.type),
+      hubble: o.hubble && o.hubble !== o.type ? o.hubble : (/^(dE|cE|dSph|dTr|dIrr|UFD)$/.test(o.type) ? "" : o.type), mv: o.mv, dSrc: "lvdb", approx: false, imp: imp === undefined ? 10 : imp, src: 1, ref: o.idx };
+  }
+  function ngcName(i) { return ngcDisplayName(_gal.ngc.names[i]); }
+  function ngcDSrc(f) { return (f & 64) ? "lit" : (((f >> 2) & 15) ? "cluster" : ((f & 1) ? "zu" : "z")); }
+  function ngcItem(i, imp) {
+    const N = _gal.ngc, f = N.f[i], c = (f >> 2) & 15, name = ngcName(i), cat = N.cat[i] || "";
+    const v = N.v[i], dSrc = ngcDSrc(f), mag = N.m[i];
+    const it = { id: "G:" + N.names[i], kind: "galaxy", vi: cat || name, en: cat || name, p: galToCart(N.l[i], N.b[i], N.dLy[i]), dist: N.dLy[i], catId: cat,
+      gtype: hubbleType(N.hubble[N.h[i]]), hubble: N.hubble[N.h[i]], dSrc, approx: dSrc !== "lvdb", cz: Number.isFinite(v) ? v : 0, src: 0, ref: i, imp: imp === undefined ? 5 : imp };
+    if (cat && cat !== name) { it.vi = cat + " (" + name + ")"; it.en = it.vi; }
+    if (c && _gal.clusters[c - 1]) it.cluster = _gal.clusters[c - 1][0];
+    if (Number.isFinite(mag)) it.mag = mag;
+    return it;
+  }
+  /* item for a point returned by levelPoints()/uniPick(): src 0 = NGC/IC, 1 = Local Volume Database */
+  function galaxyItem(src, i) {
+    if (!_gal) return null;
+    if (src === 1) return _gal.lv[i] ? lvItem(_gal.lv[i]) : null;
+    return i >= 0 && i < _gal.ngc.n ? ngcItem(i) : null;
+  }
+  function findGalaxy(q) {
+    if (!_gal) return null;
+    const hit = _gal.index.get(normKey(q));
+    if (!hit) return null;
+    const item = galaxyItem(hit[0], hit[1]);
+    if (!item) return null;
+    const level = hit[0] === 1 && item.dist <= LOCAL_MAX_LY ? "local" : "lani";
+    return { level, src: hit[0], i: hit[1], item };
+  }
+
+  const typeColor = (code) => (GAL_TYPES[code] || GAL_TYPES.unk).col;
+  /* absolute magnitude of an NGC/IC galaxy from its catalogue magnitude and map distance; null when unknown */
+  function ngcAbsMag(i) {
+    const N = _gal.ngc, m = N.m[i];
+    if (!Number.isFinite(m)) return null;
+    return m - 5 * Math.log10(N.dLy[i] / LY_PER_PC) + 5;
+  }
+  /* brightness-scaled points of a level: positions in ly (level frame), colour already multiplied by a gain
+     (blending is additive), min pixel size, glow radius in ly, source (0 NGC, 1 LV) and index into that source */
+  function levelPoints(level) {
+    if (!_gal) return null;
+    if (_pts[level]) return _pts[level];
+    const N = _gal.ngc, LV = _gal.lv, list = [];
+    if (level === "galaxy") {
+      LV.forEach((o, i) => { if (o.host === "mw" || o.host === "lmc" || o.host === "smc") list.push([1, i]); });
+    } else if (level === "local") {
+      LV.forEach((o, i) => { if (o.id !== "M31" && o.id !== "M33") list.push([1, i]); });
+    } else if (level === "lani" || level === "universe") {
+      for (let i = 0; i < N.n; i++) list.push([0, i]);
+      LV.forEach((o, i) => { if (o.dLy > 6e5) list.push([1, i]); });   // satellites of the Milky Way would sit on the pin
+    } else return null;
+    const n = list.length, pos = new Float64Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), rad = new Float32Array(n);
+    const src = new Uint8Array(n), ref = new Int32Array(n), tmp = [0, 0, 0];
+    for (let k = 0; k < n; k++) {
+      const s = list[k][0], i = list[k][1];
+      let c, gain, px, rd = 0;
+      if (s === 0) {
+        galToCart(N.l[i], N.b[i], N.dLy[i], tmp);
+        const M = ngcAbsMag(i);
+        c = typeColor(hubbleType(N.hubble[N.h[i]]));
+        px = M === null ? 1.2 : clamp(1.0 + 0.4 * (-M - 17), 1.0, 3.2);
+        gain = M === null ? 0.3 : clamp(0.3 + 0.1 * (-M - 17), 0.2, 0.75);
+        gain *= 0.7;   // ~10k additive points overlap near the Local Group: keep the core from clipping to white
+      } else {
+        const o = LV[i];
+        if (level === "galaxy") helioToGalacto(o.p, tmp); else { tmp[0] = o.p[0]; tmp[1] = o.p[1]; tmp[2] = o.p[2]; }
+        c = typeColor(hubbleType(o.type));
+        const mv = o.mv === null ? -8 : o.mv;
+        px = clamp(1.3 + 0.28 * (-mv - 6), 1.2, 6);
+        gain = clamp(0.5 + 0.05 * (-mv - 6), 0.5, 1.0);
+        rd = Math.max(2 * (o.rPc || 0), 300) * LY_PER_PC;
+      }
+      pos[k * 3] = tmp[0]; pos[k * 3 + 1] = tmp[1]; pos[k * 3 + 2] = tmp[2];
+      col[k * 3] = c[0] * gain; col[k * 3 + 1] = c[1] * gain; col[k * 3 + 2] = c[2] * gain;
+      size[k] = px; rad[k] = rd; src[k] = s; ref[k] = i;
+    }
+    return (_pts[level] = { n, pos, col, size, rad, src, ref });
+  }
+  /* direction-only backdrop (unit vectors, galactic Cartesian) of the galaxies a level looks out to */
+  function galaxyBackdrop(level) {
+    if (!_gal) return null;
+    if (_bd[level]) return _bd[level];
+    const N = _gal.ngc, LV = _gal.lv, list = [];
+    if (level === "galaxy") {
+      for (let i = 0; i < N.n; i++) list.push([0, i]);
+      LV.forEach((o, i) => { if (o.dLy > 1e6) list.push([1, i]); });
+    } else if (level === "local") {
+      for (let i = 0; i < N.n; i++) if (N.dLy[i] > 35e6) list.push([0, i]);
+    } else return null;
+    const n = list.length, dir = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), tmp = [0, 0, 0];
+    for (let k = 0; k < n; k++) {
+      const s = list[k][0], i = list[k][1];
+      let l, b, c, px = 1.0;
+      if (s === 0) { l = N.l[i]; b = N.b[i]; c = typeColor(hubbleType(N.hubble[N.h[i]])); const M = ngcAbsMag(i); px = M === null ? 1.0 : clamp(1.0 + 0.1 * (-M - 17), 1.0, 1.6); }
+      else { l = LV[i].l; b = LV[i].b; c = typeColor(hubbleType(LV[i].type)); px = 1.4; }
+      galToCart(l, b, 1, tmp);
+      dir[k * 3] = tmp[0]; dir[k * 3 + 1] = tmp[1]; dir[k * 3 + 2] = tmp[2];
+      col[k * 3] = c[0] * 0.3; col[k * 3 + 1] = c[1] * 0.3; col[k * 3 + 2] = c[2] * 0.3; size[k] = px;
+    }
+    return (_bd[level] = { n, dir, col, size });
+  }
+
   /* ---------------- level items (labelled, tappable anchors) ---------------- */
-  // position p is in the level frame (ly), galactic Cartesian axes; dist = ly from the Sun (info line).
+  // position p is in the level frame (ly), galactic Cartesian axes; dist = ly from the Sun (info line);
+  // imp = importance (0-100): the overlay labels the most important visible items first.
   const _items = {};
   function pushItem(arr, o) { arr.push(o); return o; }
   function cartOf(l, b, d) { return galToCart(l, b, d); }
+  const DESIGNATION = /^(Gl|GJ|HD|HIP|HYG|LHS|LP|G \d)/;
   function levelItems(id) {
     if (_items[id]) return _items[id];
     const A = [];
     if (id === "earth") {
-      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0 });
-      pushItem(A, { id: "Moon", kind: "moon", vi: "Mặt Trăng", en: "Moon", p: [0, 0, 0], dist: 0, dynamic: true }); // position updated by the engine
+      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
+      pushItem(A, { id: "Moon", kind: "moon", vi: "Mặt Trăng", en: "Moon", p: [0, 0, 0], dist: 0, dynamic: true, imp: 90 }); // position updated by the engine
     } else if (id === "solar") {
       // the orrery draws its own bodies; only the pin is added (at Earth) by the engine
     } else if (id === "neigh") {
-      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0 });
-      pushItem(A, { id: "Sun", kind: "star", vi: "Mặt Trời", en: "Sun", p: [0, 0, 0], dist: 0, spec: "G2V" });
+      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
+      pushItem(A, { id: "Sun", kind: "star", vi: "Mặt Trời", en: "Sun", p: [0, 0, 0], dist: 0, spec: "G2V", imp: 100 });
       NEARBY_STARS.forEach((s) => {
         const v = raDecToGalVec(s.ra, s.dec);
-        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, approx: true });
+        const imp = s.catId ? 90 : (s.src !== "hyg" ? 80 - s.ly / 2 : (DESIGNATION.test(s.vi) ? 20 - s.ly / 2 : 50 - s.ly / 2));
+        pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, approx: s.approx !== false, mag: s.mag, imp });
       });
       [5, 10, 15, 20].forEach((r) => {
         const a = 225 * DEG;
-        pushItem(A, { id: "ring" + r, kind: "ring", vi: r + " ly", en: r + " ly", p: [r * Math.cos(a), r * Math.sin(a), 0], dist: r, tappable: false });
+        pushItem(A, { id: "ring" + r, kind: "ring", vi: r + " ly", en: r + " ly", p: [r * Math.cos(a), r * Math.sin(a), 0], dist: r, tappable: false, imp: 5 });
       });
     } else if (id === "galaxy") {
       const sun = helioToGalacto([0, 0, 0]);
-      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: sun, dist: 0 });
-      pushItem(A, { id: "SgrA", kind: "bh", vi: "Sagittarius A* (tâm Ngân Hà)", en: "Sagittarius A* (galactic centre)", p: [0, 0, 0], dist: R0_LY, catId: "SgrA" });
+      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: sun, dist: 0, imp: 100 });
+      pushItem(A, { id: "SgrA", kind: "bh", vi: "Sagittarius A* (tâm Ngân Hà)", en: "Sagittarius A* (galactic centre)", p: [0, 0, 0], dist: R0_LY, catId: "SgrA", imp: 95 });
       ARM_NAMES.forEach((a, i) => {
         const p = armPoint(i, (i % 2 ? 1.5 : 0.5) * Math.PI + 0.35 * i);
-        pushItem(A, { id: "arm" + a.id, kind: "arm", vi: a.vi, en: a.en, p, dist: Math.hypot(p[0] + R0_LY, p[1], p[2]), illustrative: true });
+        pushItem(A, { id: "arm" + a.id, kind: "arm", vi: a.vi, en: a.en, p, dist: Math.hypot(p[0] + R0_LY, p[1], p[2]), illustrative: true, imp: 45 });
       });
       const sp = spurPoint(0.85);
-      pushItem(A, { id: "armOrion", kind: "arm", vi: ORION_SPUR.vi, en: ORION_SPUR.en, p: sp, dist: Math.hypot(sp[0] + R0_LY, sp[1]), illustrative: true });
-      ["LMC", "SMC", "SgrDSph"].forEach((k) => {
-        const g = LOCAL_GROUP.find((x) => x.id === k), v = cartOf(g.l, g.b, g.dist);
-        pushItem(A, { id: g.id, kind: "galaxy", vi: g.vi, en: g.en, p: helioToGalacto(v), dist: g.dist, catId: g.catId });
-      });
+      pushItem(A, { id: "armOrion", kind: "arm", vi: ORION_SPUR.vi, en: ORION_SPUR.en, p: sp, dist: Math.hypot(sp[0] + R0_LY, sp[1]), illustrative: true, imp: 45 });
+      if (_gal) {
+        _gal.lv.forEach((o) => {
+          if (o.host !== "mw" && o.host !== "lmc" && o.host !== "smc") return;
+          const keep = o.id === "LMC" || o.id === "SMC" || o.id === "SgrDSph";
+          const it = lvItem(o, keep ? 70 : (o.mv !== null && o.mv <= -8 ? 40 - o.mv : 5));
+          it.p = helioToGalacto(o.p);
+          pushItem(A, it);
+        });
+      } else {
+        ["LMC", "SMC", "SgrDSph"].forEach((k) => {
+          const g = LOCAL_GROUP.find((x) => x.id === k), v = cartOf(g.l, g.b, g.dist);
+          pushItem(A, { id: g.id, kind: "galaxy", vi: g.vi, en: g.en, p: helioToGalacto(v), dist: g.dist, catId: g.catId, imp: 60 });
+        });
+      }
     } else if (id === "local") {
-      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0 });
-      pushItem(A, { id: "MilkyWay", kind: "galaxy", vi: "Dải Ngân Hà", en: "Milky Way", p: [R0_LY, 0, -Z_SUN_LY], dist: R0_LY, catId: "MilkyWay" });
-      LOCAL_GROUP.forEach((g) => {
-        pushItem(A, { id: g.id, kind: "galaxy", vi: g.vi, en: g.en, p: cartOf(g.l, g.b, g.dist), dist: g.dist, catId: g.catId, approx: g.approx });
-      });
+      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
+      pushItem(A, { id: "MilkyWay", kind: "galaxy", vi: "Dải Ngân Hà", en: "Milky Way", p: [R0_LY, 0, -Z_SUN_LY], dist: R0_LY, catId: "MilkyWay", imp: 100 });
+      if (_gal) {
+        const fixed = { M31: 99, M33: 96, LMC: 95, SMC: 94 };
+        _gal.lv.forEach((o) => {
+          if (o.dLy > LOCAL_MAX_LY) return;
+          const mv = o.mv === null ? -8 : o.mv;
+          const imp = fixed[o.id] || (o.lg ? 30 + clamp(-mv, 0, 20) : (mv <= -17 ? 70 + (-mv - 20) : 10 - mv / 2));
+          pushItem(A, lvItem(o, imp));
+        });
+      } else {
+        const fix = { M31: 99, M33: 96, LMC: 95, SMC: 94 };
+        LOCAL_GROUP.forEach((g) => {
+          pushItem(A, { id: g.id, kind: "galaxy", vi: g.vi, en: g.en, p: cartOf(g.l, g.b, g.dist), dist: g.dist, catId: g.catId, approx: g.approx, imp: fix[g.id] || 50 });
+        });
+      }
     } else if (id === "lani") {
-      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0 });
-      pushItem(A, { id: "LocalGroup", kind: "group", vi: "Nhóm Địa Phương", en: "Local Group", p: [0, 0, 0], dist: 0 });
-      CLUSTERS.forEach((c) => { pushItem(A, { id: c.id, kind: "cluster", vi: c.vi, en: c.en, p: cartOf(c.l, c.b, c.dist), dist: c.dist, approx: true }); });
+      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
+      pushItem(A, { id: "LocalGroup", kind: "group", vi: "Nhóm Địa Phương", en: "Local Group", p: [0, 0, 0], dist: 0, imp: 98 });
+      CLUSTERS.forEach((c) => {
+        const it = pushItem(A, { id: c.id, kind: "cluster", vi: c.vi, en: c.en, p: cartOf(c.l, c.b, c.dist), dist: c.dist, approx: true, imp: c.id === "Virgo" ? 92 : 90 });
+        if (_gal) { it.members = _gal.stats.collapsed[c.id] || 0; if (c.id === "Norma") it.zoa = true; }
+      });
       const cn = CLUSTERS.find((c) => c.id === LANIAKEA.toward), cv = cartOf(cn.l, cn.b, LANIAKEA.centreLy);
-      pushItem(A, { id: "Laniakea", kind: "region", vi: "Laniakea (ranh giới minh họa)", en: "Laniakea (illustrative boundary)", p: [cv[0], cv[1], cv[2] + LANIAKEA.radiusLy * 0.55], dist: LANIAKEA.centreLy, illustrative: true });
+      pushItem(A, { id: "Laniakea", kind: "region", vi: "Laniakea (ranh giới minh họa)", en: "Laniakea (illustrative boundary)", p: [cv[0], cv[1], cv[2] + LANIAKEA.radiusLy * 0.55], dist: LANIAKEA.centreLy, illustrative: true, imp: 60 });
+      if (_gal) {
+        const N = _gal.ngc, MLY15 = 15e6;
+        for (let i = 0; i < N.n; i++) {
+          const cat = N.cat[i];
+          if (cat && /^M\d+$/.test(cat) && N.dLy[i] > MLY15) pushItem(A, ngcItem(i, 20 + (10 - (Number.isFinite(N.m[i]) ? N.m[i] : 10))));
+        }
+        _gal.lv.forEach((o, i) => { if (/^M\d+$/.test(o.catId) && o.dLy > MLY15) pushItem(A, lvItem(o, 30)); });
+      }
     } else if (id === "universe") {
-      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0 });
-      pushItem(A, { id: "CMB", kind: "region", vi: "Vỏ bức xạ nền vi sóng (CMB, ước lượng)", en: "CMB last-scattering shell (approx.)", p: [UNIVERSE.cmbLy * 0.7, UNIVERSE.cmbLy * 0.0, UNIVERSE.cmbLy * 0.71], dist: UNIVERSE.cmbLy, illustrative: true });
-      pushItem(A, { id: "Horizon", kind: "region", vi: "Chân trời hạt: 46,5 tỉ năm ánh sáng", en: "Particle horizon: 46.5 billion ly", p: [-UNIVERSE.horizonLy * 0.72, UNIVERSE.horizonLy * 0.2, -UNIVERSE.horizonLy * 0.66], dist: UNIVERSE.horizonLy, illustrative: true });
+      pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
+      pushItem(A, { id: "CMB", kind: "region", vi: "Vỏ bức xạ nền vi sóng (CMB, ước lượng)", en: "CMB last-scattering shell (approx.)", p: [UNIVERSE.cmbLy * 0.7, UNIVERSE.cmbLy * 0.0, UNIVERSE.cmbLy * 0.71], dist: UNIVERSE.cmbLy, illustrative: true, imp: 60 });
+      pushItem(A, { id: "Horizon", kind: "region", vi: "Chân trời hạt: 46,5 tỉ năm ánh sáng", en: "Particle horizon: 46.5 billion ly", p: [-UNIVERSE.horizonLy * 0.72, UNIVERSE.horizonLy * 0.2, -UNIVERSE.horizonLy * 0.66], dist: UNIVERSE.horizonLy, illustrative: true, imp: 60 });
+      if (_gal) {
+        let dmax = 0;
+        for (let i = 0; i < _gal.ngc.n; i++) if (_gal.ngc.dLy[i] > dmax) dmax = _gal.ngc.dLy[i];
+        pushItem(A, { id: "RealData", kind: "region", vi: "Thiên hà thật trên bản đồ", en: "Real galaxies on this map", p: cartOf(0, 90, 1.2e9), dist: dmax, imp: 90, realData: true });
+      }
     }
     _items[id] = A;
     return A;
@@ -392,6 +649,7 @@
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
     armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,
     LEVELS, LEVEL_IDS, levelById, levelIndex, levelName, breadcrumb, youAreHere, levelItems, itemName, YOU, YOU_LABEL,
+    vLG, GAL_TYPES, hubbleType, setGalaxyData, hasGalaxyData, galaxyData, galaxyStats, levelPoints, galaxyBackdrop, galaxyItem, findGalaxy, MERGE_DROPPED,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = global.SkyCosmicMap;
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

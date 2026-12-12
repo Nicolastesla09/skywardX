@@ -19,6 +19,11 @@
     canvas: null,
     snapshotCanvas: null,
     cachedStarArgs: null,
+    cachedSkyStars: null,
+    skyStarMode: "legacy",
+    _skyMags: null,
+    _skyLimit: 0,
+    _skyDrawn: 0,
     lastParams: null,
     renderer: null,
     cw: 1,
@@ -301,6 +306,114 @@
       vec3 col = vColor * (bloom + spike) + vec3(1.0) * (core * 1.15);
       float a = clamp((core + bloom + spike) * vAlpha, 0.0, 1.0);
       gl_FragColor = vec4(col, a);
+    }
+  `;
+
+  // 2b. Catalogue starfield (real HIP stars): flux model with a limiting magnitude, horizon cut,
+  // extinction near the horizon and subtle scintillation. Used for globe3d and dome2d.
+  const SKYSTAR_VERT = `
+    attribute float aMag;
+    attribute float aSeed;
+    attribute vec3 aColor;
+    attribute vec2 aPm;
+    uniform float uLimit;
+    uniform float uDpr;
+    uniform float uTime;
+    uniform float uYearOffset;
+    uniform float uGlobeMode;
+    uniform float uFadeDay;
+    uniform float uSizeK;
+    uniform float uHorizonMode;
+    uniform float uBelowDim;
+    uniform float uExtK;
+    uniform float uTwinkle;
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vHalo;
+    varying float vSpike;
+    varying float vSize;
+
+    ${GLSL_PRECESS}
+
+    void main() {
+      vec3 baseEq = normalize(position);
+      float cosD = max(0.18, length(vec2(baseEq.x, baseEq.z)));
+      if (abs(uYearOffset) >= 1.0 && (abs(aPm.x) > 0.001 || abs(aPm.y) > 0.001)) {
+        float dRa = (aPm.x * uYearOffset) / (3600000.0 * cosD) * 0.0174532925;
+        float dDec = (aPm.y * uYearOffset) / 3600000.0 * 0.0174532925;
+        float ra = atan(baseEq.z, baseEq.x) + dRa;
+        float dec = clamp(asin(clamp(baseEq.y, -0.999, 0.999)) + dDec, -1.565, 1.565);
+        baseEq = vec3(cos(dec) * cos(ra), sin(dec), cos(dec) * sin(ra));
+      }
+      vec3 precessed = precessEq(baseEq, uYearOffset) * length(position);
+      vec4 mvPos = modelViewMatrix * vec4(precessed, 1.0);
+      gl_Position = projectionMatrix * mvPos;
+
+      vec4 wp = modelMatrix * vec4(precessed, 1.0);
+      float sa = normalize(wp.xyz).y; // sin(altitude): row 1 of the sky basis is Up in globe and dome
+      float sp = max(sa, 0.0);
+      float X = 1.0 / (sp + 0.025 * exp(-11.0 * sp));
+      float mEff = aMag + uExtK * min(X - 1.0, 16.0);
+      float rel = uLimit - mEff;
+      float vis = smoothstep(-0.25, 0.35, rel);
+      float flux = pow(10.0, 0.4 * rel);
+      float lg = log2(1.0 + flux);
+      float px = (1.3 + 1.0 * lg) * uSizeK * uDpr;
+      px = clamp(px, 1.0 * uDpr, 26.0 * uDpr);
+      gl_PointSize = px;
+      vSize = px;
+
+      float a = vis * clamp(0.18 + 0.20 * lg, 0.0, 1.0);
+
+      if (uHorizonMode > 0.5 && uHorizonMode < 1.5) {
+        a *= smoothstep(-0.005, 0.02, sa);
+      } else if (uHorizonMode > 1.5) {
+        float below = 1.0 - smoothstep(-0.012, 0.012, sa);
+        a *= mix(1.0, smoothstep(1.5, 2.5, rel) * uBelowDim, below);
+      }
+
+      if (uGlobeMode > 0.5) {
+        vec3 toCam = normalize(cameraPosition);
+        float frontDot = dot(normalize(wp.xyz), toCam);
+        float back = smoothstep(3.0, 4.0, rel) * 0.18;
+        a *= mix(back, 1.0, smoothstep(-0.22, 0.18, frontDot)) * mix(0.35, 1.0, smoothstep(0.0, 0.6, frontDot));
+      }
+
+      float tw = 1.0 + uTwinkle * 0.10 * smoothstep(0.5, 0.05, sa) * sin(uTime * (1.7 + aSeed * 2.2) + aSeed * 19.0);
+      vec3 c = aColor;
+      if (uExtK > 0.001) c = mix(c, c * vec3(1.0, 0.82, 0.62), clamp((X - 1.0) / 20.0, 0.0, 0.6));
+
+      vColor = c;
+      vAlpha = clamp(a * tw * uFadeDay, 0.0, 1.0);
+      vHalo = smoothstep(4.0, 7.0, rel);
+      vSpike = smoothstep(7.0, 9.0, rel) * 0.6;
+    }
+  `;
+
+  const SKYSTAR_FRAG = `
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vHalo;
+    varying float vSpike;
+    varying float vSize;
+
+    void main() {
+      if (vAlpha < 0.004) discard;
+      vec2 uv = gl_PointCoord - vec2(0.5);
+      float r2 = dot(uv, uv) * 4.0;
+      if (r2 > 1.0) discard;
+      float dpx2 = r2 * 0.25 * vSize * vSize; // squared distance from the centre in device px
+      float core = exp(-dpx2 / (0.5 + 0.10 * vSize));
+      float body = exp(-dpx2 / (1.0 + 0.45 * vSize)) * 0.55 * clamp((vSize - 3.0) / 6.0, 0.0, 1.0);
+      float halo = exp(-r2 * 4.0) * 0.5 * vHalo;
+      float spike = 0.0;
+      if (vSpike > 0.001) {
+        float spX = exp(-abs(uv.x) * 40.0) * exp(-abs(uv.y) * 5.0);
+        float spY = exp(-abs(uv.y) * 40.0) * exp(-abs(uv.x) * 5.0);
+        spike = (spX + spY) * vSpike * 0.5;
+      }
+      vec3 col = mix(vColor, vec3(1.0), core * 0.45);
+      gl_FragColor = vec4(col, clamp((core + body + halo + spike) * vAlpha, 0.0, 1.0));
     }
   `;
 
@@ -1185,6 +1298,15 @@
   /* =================================================================
      STAR BUFFER BUILDER
      ================================================================= */
+  function upperBoundMags(sorted, m) {
+    let lo = 0, hi = sorted ? sorted.length : 0;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid] <= m) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  }
+
   function buildStarAttributes(masterStars, offlineStars, githubStars, randSeed) {
     const seen = new Set();
     const list = [];
@@ -2916,7 +3038,8 @@
      Each level is a group built lazily in world units (Wmap: galactic (x,y,z) -> world (x,z,-y)),
      scaled so that the level's radiusLy maps to the orrery frame radius. Maths/data: assets/cosmic-map.js.
      ================================================================= */
-  const UNI_ITEMS_MAX = 64;
+  const UNI_ITEMS_CAP = 1024;   // projected items per level (the neighbourhood has 110, the local volume about 300)
+  const DEG_WORLD_TAN25 = Math.tan(25 * Math.PI / 180);
   const UNI_KM_PER_LY = 9.4607304725808e12;
   function uniMakePointMat(THREE) {
     return new THREE.ShaderMaterial({
@@ -2925,6 +3048,63 @@
       fragmentShader: "uniform float uFade; varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = clamp(1.0 - r, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a); gl_FragColor = vec4(vC, a * uFade); }",
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
+  }
+  /* real galaxies: soft Gaussian discs. aSize = minimum diameter in px, aRad = physical diameter in world units
+     (grows on zoom-in, so a dwarf galaxy becomes a visible glow instead of staying a dot); additive blending */
+  function uniMakeGalMat(THREE) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uFade: { value: 1 }, uPx: { value: 1 }, uProj: { value: 500 } },
+      vertexShader: "attribute vec3 aColor; attribute float aSize; attribute float aRad; uniform float uPx; uniform float uProj; varying vec3 vC; varying float vK; void main(){ vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float px = aRad * uProj / max(-mv.z, 1e-4); float s = max(aSize, px); vK = clamp(aSize / max(s, 1e-3), 0.2, 1.0); gl_PointSize = clamp(s, 1.0, 96.0) * uPx; }",
+      fragmentShader: "uniform float uFade; varying vec3 vC; varying float vK; void main(){ vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0; if (r2 > 1.0) discard; float a = exp(-r2 * 3.5) * vK; gl_FragColor = vec4(vC, a * uFade); }",
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+  }
+  /* galaxy points of a level (CM.levelPoints) as a Points object; world = ly * s (or Mly when asked for the shared geometry) */
+  function uniGalaxyPoints(THREE, U, g, P, s, withRad) {
+    const n = P.n, pos = new Float32Array(n * 3), rad = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = P.pos[i * 3] * s; pos[i * 3 + 1] = P.pos[i * 3 + 2] * s; pos[i * 3 + 2] = -P.pos[i * 3 + 1] * s;
+      rad[i] = P.rad[i] * s;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(P.col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(P.size, 1));
+    let pts;
+    if (withRad) { geo.setAttribute("aRad", new THREE.BufferAttribute(rad, 1)); pts = new THREE.Points(geo, U.galMat); } else pts = new THREE.Points(geo, U.pointMat);
+    pts.frustumCulled = false;
+    g.add(pts);
+    U.pointCount += n;
+    return { pts, pos, geo };
+  }
+  /* galaxies of lani/universe: one geometry in Mly shared by both levels (positions are scaled by the Points object) */
+  function uniSharedGalaxies(THREE, U, g, CM, P, s) {
+    if (!U.galGeo) {
+      const r = uniGalaxyPoints(THREE, U, new THREE.Group(), P, 1e-6, false);
+      r.geo._shared = true; r.pts.geometry = r.geo;
+      U.galGeo = r;
+      U.pointCount -= P.n;
+    }
+    const pts = new THREE.Points(U.galGeo.geo, U.pointMat);
+    pts.frustumCulled = false;
+    pts.scale.setScalar(s * 1e6);
+    g.add(pts);
+    U.pointCount += P.n;
+    return { pts, pos: U.galGeo.pos, k: s * 1e6 };
+  }
+  /* direction-only backdrop: unit vectors placed 1000 world units from the camera (the group follows the camera each frame) */
+  function uniBackdrop(THREE, U, g, B) {
+    const n = B.n, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = B.dir[i * 3] * 1000; pos[i * 3 + 1] = B.dir[i * 3 + 2] * 1000; pos[i * 3 + 2] = -B.dir[i * 3 + 1] * 1000; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(B.col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(B.size, 1));
+    const pts = new THREE.Points(geo, U.pointMat);
+    pts.frustumCulled = false;
+    g.add(pts);
+    U.pointCount += n;
+    return pts;
   }
   function uniEarthMat(THREE, color) {
     return new THREE.ShaderMaterial({
@@ -3020,8 +3200,9 @@
     const galQuat = new THREE.Quaternion().setFromRotationMatrix(m4);
     const eclQuat = new THREE.Quaternion().copy(S.celestialRoot.quaternion);
     const out = { level: "solar", n: 0, items: [] };
-    for (let i = 0; i < UNI_ITEMS_MAX; i++) out.items.push({ id: "", k: -1, x: 0, y: 0, vis: false, you: false, kind: "" });
-    return { root, Rf, galQuat, eclQuat, pointMat: uniMakePointMat(THREE), fades: [], levels: {}, out, pointCount: 0, cur: "", failed: "" };
+    for (let i = 0; i < 128; i++) out.items.push({ id: "", k: -1, x: 0, y: 0, vis: false, you: false, kind: "" });
+    out.src = null;
+    return { root, Rf, galQuat, eclQuat, pointMat: uniMakePointMat(THREE), galMat: uniMakeGalMat(THREE), galGeo: null, fades: [], levels: {}, out, pointCount: 0, cur: "", failed: "", buildMs: {}, cw: 1, ch: 1 };
   }
 
   function uniBuildLevel(THREE, S, U, id) {
@@ -3029,9 +3210,16 @@
     const g = new THREE.Group();
     g.visible = false;
     U.root.add(g);
-    const L = { id, group: g, wpos: null, items: CM.levelItems(id), earth: null, fadeStart: U.fades.length };
+    const L = { id, group: g, wpos: null, items: CM.levelItems(id), earth: null, fadeStart: U.fades.length, bg: null, pick: null, points: 0, layers: { ngc: 0, lv: 0, bg: 0 } };
     const s = U.Rf / lv.radiusLy;               // ly -> world units
     const coarse = !!S.coarse;
+    const t0 = performance.now(), pc0 = U.pointCount;
+    const real = CM.hasGalaxyData();            // real galaxy catalogue loaded (assets/catalog/galaxies.js)
+    const addLayer = (P, r, k) => {              // register a galaxy layer for picking
+      const nl = P.src.reduce((a, v) => a + (v === 0 ? 1 : 0), 0);
+      L.layers.ngc += nl; L.layers.lv += P.n - nl;
+      L.pick = { pos: r.pos, k, n: P.n, src: P.src, ref: P.ref, size: P.size, idx: null };
+    };
     if (id === "earth") {
       const RE = U.Rf * 6371 / (lv.radiusLy * UNI_KM_PER_LY);
       const sph = new THREE.SphereGeometry(1, 48, 32);
@@ -3084,10 +3272,18 @@
         { p: [0, 0, 0], c: [1, 0.8, 0.45], size: 26 },
         { p: CM.helioToGalacto([0, 0, 0]), c: [1, 0.95, 0.7], size: 9 },
       ];
-      ["LMC", "SMC", "SgrDSph"].forEach((k) => {
-        const q = CM.LOCAL_GROUP.find((x) => x.id === k), v = CM.helioToGalacto(CM.galToCart(q.l, q.b, q.dist));
-        glows.push({ p: v, c: k === "SgrDSph" ? [1, 0.85, 0.6] : [0.7, 0.85, 1], size: k === "LMC" ? 30 : (k === "SMC" ? 22 : 12) });
-      });
+      if (real) {
+        const P = CM.levelPoints("galaxy"), r = uniGalaxyPoints(THREE, U, g, P, s, true);
+        addLayer(P, r, 1);
+        const B = CM.galaxyBackdrop("galaxy");
+        L.bg = uniBackdrop(THREE, U, g, B);
+        L.layers.bg = B.n;
+      } else {
+        ["LMC", "SMC", "SgrDSph"].forEach((k) => {
+          const q = CM.LOCAL_GROUP.find((x) => x.id === k), v = CM.helioToGalacto(CM.galToCart(q.l, q.b, q.dist));
+          glows.push({ p: v, c: k === "SgrDSph" ? [1, 0.85, 0.6] : [0.7, 0.85, 1], size: k === "LMC" ? 30 : (k === "SMC" ? 22 : 12) });
+        });
+      }
       uniGlows(THREE, U, g, glows, s);
       const rp = new Float32Array(5 * 96 * 6);
       let k = 0;
@@ -3098,8 +3294,8 @@
       const mw = CM.buildGalaxy(coarse ? 2200 : 3000, 99);
       uniPoints(THREE, U, g, mw, s, off, 0.7);
       const glows = [{ p: off, c: [1, 0.9, 0.7], size: 16 }];
-      CM.LOCAL_GROUP.forEach((q) => {
-        const v = CM.galToCart(q.l, q.b, q.dist);
+      const discs = (list) => list.forEach((q) => {   // M31 and M33 keep their illustrative discs; positions are real
+        const v = q.p;
         if (q.id === "M31" || q.id === "M33") {
           const d = CM.buildDisc(q.id === "M31" ? 2600 : 900, q.id === "M31" ? 31 : 32, q.id === "M31" ? 110000 : 30000, 2);
           if (q.id === "M31") uniTilt(d, 77, 38); else uniTilt(d, 56, 23); // illustrative inclination / position angle
@@ -3107,13 +3303,29 @@
           glows.push({ p: v, c: [1, 0.9, 0.7], size: q.id === "M31" ? 20 : 13 });
         } else glows.push({ p: v, c: [0.75, 0.85, 1], size: q.type === "dwarf" && q.dist > 200000 ? 6 : 8 });
       });
+      if (real) {
+        discs(L.items.filter((q) => q.id === "M31" || q.id === "M33"));
+        const P = CM.levelPoints("local"), r = uniGalaxyPoints(THREE, U, g, P, s, true);
+        addLayer(P, r, 1);
+        const B = CM.galaxyBackdrop("local");
+        L.bg = uniBackdrop(THREE, U, g, B);
+        L.layers.bg = B.n;
+      } else {
+        discs(CM.LOCAL_GROUP.map((q) => ({ id: q.id, type: q.type, dist: q.dist, p: CM.galToCart(q.l, q.b, q.dist) })));
+      }
       uniGlows(THREE, U, g, glows, s);
     } else if (id === "lani") {
-      const web = CM.buildWeb(coarse ? 2200 : 3000, 4242, lv.radiusLy * 0.75);
-      uniPoints(THREE, U, g, web, s, null, 0.9);
       const cn = CM.CLUSTERS.find((c) => c.id === CM.LANIAKEA.toward), cv = CM.galToCart(cn.l, cn.b, CM.LANIAKEA.centreLy);
       const glows = [{ p: [0, 0, 0], c: [1, 0.9, 0.6], size: 12 }];
-      CM.CLUSTERS.forEach((c) => { glows.push({ p: CM.galToCart(c.l, c.b, c.dist), c: c.id === "Shapley" ? [1, 0.7, 0.5] : [0.8, 0.88, 1], size: 12 }); });
+      if (real) {
+        // the data is the content: the real galaxies replace the procedural web and the cluster glows
+        const P = CM.levelPoints("lani"), r = uniSharedGalaxies(THREE, U, g, CM, P, s);
+        addLayer(P, r, r.k);
+      } else {
+        const web = CM.buildWeb(coarse ? 2200 : 3000, 4242, lv.radiusLy * 0.75);
+        uniPoints(THREE, U, g, web, s, null, 0.9);
+        CM.CLUSTERS.forEach((c) => { glows.push({ p: CM.galToCart(c.l, c.b, c.dist), c: c.id === "Shapley" ? [1, 0.7, 0.5] : [0.8, 0.88, 1], size: 12 }); });
+      }
       uniGlows(THREE, U, g, glows, s);
       // illustrative Laniakea boundary: faint translucent ellipsoid (no hard ring)
       const ax = CM.LANIAKEA.axes, rr = CM.LANIAKEA.radiusLy * s;
@@ -3141,6 +3353,10 @@
       const web = CM.buildWeb(coarse ? 6500 : 8000, 1313, CM.UNIVERSE.horizonLy);
       uniPoints(THREE, U, g, web, s, null, 1);
       uniGlows(THREE, U, g, [{ p: [0, 0, 0], c: [1, 0.9, 0.6], size: 8 }], s);
+      if (real) {   // the whole real catalogue (< 6% of the radius) is the bright dot at the centre
+        const P = CM.levelPoints("universe"), r = uniSharedGalaxies(THREE, U, g, CM, P, s);
+        addLayer(P, r, r.k);
+      }
       // CMB shell: translucent sphere with a deterministic noise colouring (illustrative anisotropies)
       const geo = new THREE.SphereGeometry(CM.UNIVERSE.cmbLy * s, 64, 32);
       const pa = geo.attributes.position, cols = new Float32Array(pa.count * 3);
@@ -3164,6 +3380,8 @@
       wp[i * 3] = p[0] * s; wp[i * 3 + 1] = p[2] * s; wp[i * 3 + 2] = -p[1] * s;
     }
     L.wpos = wp;
+    L.points = U.pointCount - pc0;
+    U.buildMs[id] = Math.round((performance.now() - t0) * 10) / 10;
     U.levels[id] = L;
     return L;
   }
@@ -3179,7 +3397,12 @@
     for (let i = 0; i < list.length; i++) list[i].group.visible = list[i] === L;
     const fade = f.fade === undefined ? 1 : Math.max(0, Math.min(1, f.fade));
     U.pointMat.uniforms.uFade.value = fade;
-    U.pointMat.uniforms.uPx.value = engine.renderer.getPixelRatio();
+    const prr = engine.renderer.getPixelRatio();
+    U.pointMat.uniforms.uPx.value = prr;
+    U.galMat.uniforms.uFade.value = fade;
+    U.galMat.uniforms.uPx.value = prr;
+    U.galMat.uniforms.uProj.value = (engine.renderer.domElement.height / prr) / (2 * DEG_WORLD_TAN25);
+    if (L.bg) L.bg.position.copy(S.cam.position);   // direction-only backdrop follows the camera
     const aidsOn = !immersiveOn;
     for (let i = L.fadeStart; i < L.fadeEnd; i++) {
       const e = U.fades[i];
@@ -3214,16 +3437,20 @@
   function uniProject(S, U, f, lv, cw, ch) {
     const out = U.out;
     out.level = lv;
+    U.cw = cw; U.ch = ch;
     let n = 0;
     if (lv === "solar") {
+      out.src = null;
       const e = S.screenById.Earth, o = out.items[0];
       o.id = "you"; o.k = 0; o.x = e.x; o.y = e.y; o.vis = !!e.vis; o.you = true; o.kind = "you";
       n = 1;
     } else {
       const L = U.levels[lv];
       if (L && L.wpos) {
-        const items = L.items, wp = L.wpos;
-        for (let k = 0; k < items.length && n < UNI_ITEMS_MAX; k++) {
+        const items = L.items, wp = L.wpos, m = Math.min(items.length, UNI_ITEMS_CAP);
+        while (out.items.length < m) out.items.push({ id: "", k: -1, x: 0, y: 0, vis: false, you: false, kind: "" });
+        out.src = items;   // the overlay and the hit test index into this array (it stays valid if the level is rebuilt later)
+        for (let k = 0; k < m; k++) {
           const o = out.items[n++], it = items[k];
           sysProject(S, S.cam, wp[k * 3], wp[k * 3 + 1], wp[k * 3 + 2], cw, ch, o);
           o.id = it.id; o.k = k; o.you = !!it.you; o.kind = it.kind;
@@ -4176,6 +4403,8 @@
         canvasEl.addEventListener("webglcontextrestored", () => {
           if (engine.init(canvasEl)) {
             if (engine.cachedStarArgs) engine.setStarCatalog(...engine.cachedStarArgs);
+            if (engine.cachedSkyStars) engine.setSkyStars(engine.cachedSkyStars);
+            try { global.dispatchEvent(new Event("skyglrestored")); } catch (_) {}
             if (engine.cw > 1 && engine.ch > 1) engine.resize(engine.cw, engine.ch, engine.dpr);
           }
         }, false);
@@ -4249,6 +4478,7 @@
   engine.setStarCatalog = function (masterStars, offlineStars, githubStars) {
     engine.cachedStarArgs = [masterStars, offlineStars, githubStars];
     if (!engine.isReady() || !global.THREE) return;
+    if (engine.skyStarMode === "catalog") return; // real catalogue already installed
     const THREE = global.THREE;
     const data = buildStarAttributes(masterStars, offlineStars, githubStars, 2026);
     engine.starCount = data.n;
@@ -4265,6 +4495,119 @@
       pts.geometry = geo;
       if (oldGeo && oldGeo !== geo) oldGeo.dispose();
     });
+  };
+
+  // Real catalogue stars (SKS2 columns, mag-ascending). Replaces the procedural starfield in globe3d / dome2d.
+  let skyStarColorLut = null;
+  function skyStarColor(bv) {
+    if (!skyStarColorLut) {
+      skyStarColorLut = new Float32Array(241 * 3);
+      for (let k = 0; k <= 240; k++) {
+        const c = bvToStarRgb(-0.4 + k * 0.01);
+        skyStarColorLut[k * 3] = c[0]; skyStarColorLut[k * 3 + 1] = c[1]; skyStarColorLut[k * 3 + 2] = c[2];
+      }
+    }
+    const k = Math.max(0, Math.min(240, Math.round((bv + 0.4) * 100)));
+    return k * 3;
+  }
+
+  function makeSkyStarMaterial(THREE, globeMode) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uLimit: { value: 6.3 },
+        uDpr: { value: 1 },
+        uTime: { value: 0 },
+        uYearOffset: { value: 0 },
+        uGlobeMode: { value: globeMode ? 1.0 : 0.0 },
+        uFadeDay: { value: 1.0 },
+        uSizeK: { value: 1.0 },
+        uHorizonMode: { value: globeMode ? 2.0 : 1.0 },
+        uBelowDim: { value: 0.28 },
+        uExtK: { value: 0.0 },
+        uTwinkle: { value: 0.0 },
+      },
+      vertexShader: SKYSTAR_VERT,
+      fragmentShader: SKYSTAR_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }
+
+  engine.setSkyStars = function (cols) {
+    if (!cols || !(cols.n > 0)) return;
+    engine.cachedSkyStars = cols;
+    if (!engine.isReady() || !global.THREE) return;
+    const THREE = global.THREE;
+    const n = cols.n;
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    const mags = new Float32Array(n);
+    const seeds = new Float32Array(n);
+    const pms = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const r = cols.ra[i] * DEG, d = cols.dec[i] * DEG, cd = Math.cos(d);
+      positions[i * 3] = cd * Math.cos(r);
+      positions[i * 3 + 1] = Math.sin(d);
+      positions[i * 3 + 2] = cd * Math.sin(r);
+      const k = skyStarColor(cols.bv[i]);
+      colors[i * 3] = skyStarColorLut[k]; colors[i * 3 + 1] = skyStarColorLut[k + 1]; colors[i * 3 + 2] = skyStarColorLut[k + 2];
+      mags[i] = cols.mag[i];
+      seeds[i] = (i * 0.6180339887) % 1;
+      pms[i * 2] = cols.pmra[i];
+      pms[i * 2 + 1] = cols.pmdec[i];
+    }
+    const attrs = {
+      position: new THREE.BufferAttribute(positions, 3),
+      aColor: new THREE.BufferAttribute(colors, 3),
+      aMag: new THREE.BufferAttribute(mags, 1),
+      aSeed: new THREE.BufferAttribute(seeds, 1),
+      aPm: new THREE.BufferAttribute(pms, 2),
+    };
+    [["globe", true], ["dome", false]].forEach(([k, isGlobe]) => {
+      const sc = engine[k];
+      if (!sc || !sc.starPoints) return;
+      const pts = sc.starPoints;
+      const oldGeo = pts.geometry;
+      const geo = new THREE.BufferGeometry();
+      Object.keys(attrs).forEach((a) => geo.setAttribute(a, attrs[a]));
+      geo.setDrawRange(0, n);
+      pts.geometry = geo;
+      if (!sc.skyStarMat) sc.skyStarMat = makeSkyStarMaterial(THREE, isGlobe);
+      pts.material = sc.skyStarMat;
+      pts.frustumCulled = false;
+      if (oldGeo && oldGeo !== geo) oldGeo.dispose();
+    });
+    engine.skyStarMode = "catalog";
+    engine.starCount = n;
+    engine._skyMags = mags;
+  };
+
+  engine.skyStarStats = function () {
+    return {
+      mode: engine.skyStarMode,
+      loaded: engine.skyStarMode === "catalog" ? engine.starCount : 0,
+      drawn: engine._skyDrawn,
+      limit: engine._skyLimit,
+    };
+  };
+
+  // Nearest catalogue star to (ra, dec) within rDeg (default 0.5), or null.
+  engine.debugStarNear = function (ra, dec, rDeg) {
+    const c = engine.cachedSkyStars;
+    if (!c) return null;
+    const lim = rDeg || 0.5;
+    const d0 = dec * DEG;
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < c.n; i++) {
+      const dd = c.dec[i] * DEG;
+      let dra = Math.abs(c.ra[i] - ra); if (dra > 180) dra = 360 - dra;
+      const cs = Math.sin(d0) * Math.sin(dd) + Math.cos(d0) * Math.cos(dd) * Math.cos(dra * DEG);
+      const ang = Math.acos(Math.max(-1, Math.min(1, cs))) * RAD;
+      if (ang < bd) { bd = ang; best = i; }
+    }
+    if (best < 0 || bd > lim) return null;
+    return { ra: c.ra[best], dec: c.dec[best], mag: c.mag[best], bv: c.bv[best], pmra: c.pmra[best], pmdec: c.pmdec[best], sep: bd };
   };
 
   engine.isReady = function () {
@@ -4354,6 +4697,23 @@
       g.starMat.uniforms.uTime.value = timeSec;
       g.starMat.uniforms.uYearOffset.value = yrOff;
       g.starMat.uniforms.uSizeScale.value = 0.78 * Math.sqrt(p.globeZoom || 1);
+      if (engine.skyStarMode === "catalog" && g.skyStarMat) {
+        const u = g.skyStarMat.uniforms;
+        const L = Number.isFinite(p.starLimit) ? p.starLimit : 6.0;
+        const gz = p.globeZoom || 1;
+        u.uLimit.value = L;
+        u.uDpr.value = dpr;
+        u.uTime.value = timeSec;
+        u.uYearOffset.value = yrOff;
+        u.uHorizonMode.value = p.xrayMode ? 0.0 : 2.0;
+        u.uSizeK.value = 0.85 + 0.15 * Math.min(1, Math.max(0, gz - 1));
+        u.uExtK.value = 0.0;
+        u.uTwinkle.value = 0.0;
+        const nd = upperBoundMags(engine._skyMags, L + 0.3);
+        g.starPoints.geometry.setDrawRange(0, nd);
+        engine._skyLimit = L;
+        engine._skyDrawn = nd;
+      }
       g.bgMat.uniforms.uDpr.value = dpr;
       g.bgMat.uniforms.uTime.value = timeSec;
       g.bgStars && (g.bgStars.visible = !p.cameraOn);
@@ -4442,6 +4802,23 @@
       d.starMat.uniforms.uYearOffset.value = yrOff;
       d.starMat.uniforms.uFadeDay.value = dayFade;
       d.starMat.uniforms.uSizeScale.value = 1.12 * Math.sqrt(64 / fov);
+      if (engine.skyStarMode === "catalog" && d.skyStarMat) {
+        const u = d.skyStarMat.uniforms;
+        const L = Number.isFinite(p.starLimit) ? p.starLimit : 6.3;
+        u.uLimit.value = L;
+        u.uDpr.value = dpr;
+        u.uTime.value = timeSec;
+        u.uYearOffset.value = yrOff;
+        u.uFadeDay.value = dayFade;
+        u.uHorizonMode.value = p.xrayMode ? 0.0 : 1.0;
+        u.uSizeK.value = 1.0;
+        u.uExtK.value = p.atmosphereOn ? 0.25 : 0.0;
+        u.uTwinkle.value = p.atmosphereOn ? 1.0 : 0.0;
+        const nd = upperBoundMags(engine._skyMags, L + 0.3);
+        d.starPoints.geometry.setDrawRange(0, nd);
+        engine._skyLimit = L;
+        engine._skyDrawn = nd;
+      }
 
       const domeR = 620;
       const domePxFactor = (2 * domeR * Math.tan(fov * 0.5 * DEG)) / Math.min(cw, ch);
@@ -4787,7 +5164,69 @@
   engine.uniStatus = function () {
     const S = engine.system, U = S && S.uni;
     if (!U) return { ready: false, failed: "", level: "solar" };
-    return { ready: true, failed: U.failed || "", failMsg: U.failMsg || "", level: U.out.level, points: U.pointCount, built: Object.keys(U.levels), pr: engine.renderer.getPixelRatio() };
+    const L = U.levels[U.out.level];
+    return { ready: true, failed: U.failed || "", failMsg: U.failMsg || "", level: U.out.level, points: U.pointCount, built: Object.keys(U.levels), pr: engine.renderer.getPixelRatio(),
+      buildMs: U.buildMs, layers: L && L.layers ? L.layers : { ngc: 0, lv: 0, bg: 0 } };
+  };
+  /* drop the built levels in `ids` (their data changed); they are rebuilt on the next frame that shows them. Returns the count. */
+  engine.uniInvalidate = function (ids) {
+    const S = engine.system, U = S && S.uni;
+    if (!U) return 0;
+    let n = 0;
+    (ids || []).forEach((id) => {
+      const L = U.levels[id];
+      if (!L) return;
+      if (L.group) {
+        U.root.remove(L.group);
+        L.group.traverse((o) => {
+          if (o.geometry && !o.geometry._shared) o.geometry.dispose();
+          const m = o.material;
+          if (m && m !== U.pointMat && m !== U.galMat) m.dispose();
+        });
+      }
+      U.pointCount -= L.points || 0;
+      delete U.levels[id];
+      delete U.buildMs[id];
+      U.levelList = (U.levelList || []).filter((x) => x !== L);
+      n++;
+    });
+    if (U.galGeo && (ids || []).some((id) => id === "lani" || id === "universe")) { U.galGeo.geo.dispose(); U.galGeo = null; }
+    return n;
+  };
+  /* nearest galaxy point of the current level within rPx CSS px of (x, y); null if none. Costs one projection per point: taps only. */
+  function uniPointXY(S, U, pk, j, out) {
+    const cam = S.cam, e = cam.matrixWorldInverse.elements, k = pk.k, pos = pk.pos;
+    const x = pos[j * 3] * k, y = pos[j * 3 + 1] * k, z = pos[j * 3 + 2] * k;
+    const cx = e[0] * x + e[4] * y + e[8] * z + e[12], cy = e[1] * x + e[5] * y + e[9] * z + e[13], cz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    if (cz >= -1e-6) { out.vis = false; return false; }
+    const P = cam.projectionMatrix.elements, w = -cz;
+    const nx = (P[0] * cx) / w, ny = (P[5] * cy) / w;
+    out.x = (nx * 0.5 + 0.5) * U.cw; out.y = (0.5 - ny * 0.5) * U.ch;
+    out.vis = Math.abs(nx) <= 1.05 && Math.abs(ny) <= 1.05 && w < cam.far;
+    return true;
+  }
+  engine.uniPick = function (x, y, rPx) {
+    const S = engine.system, U = S && S.uni, L = U && U.levels[U.out.level], pk = L && L.pick;
+    if (!pk) return null;
+    const o = { x: 0, y: 0, vis: false };
+    let best = -1, bd = 1e9, bs = 0;
+    for (let j = 0; j < pk.n; j++) {
+      if (!uniPointXY(S, U, pk, j, o) || !o.vis) continue;
+      const d = Math.hypot(o.x - x, o.y - y);
+      if (d > rPx) continue;
+      if (d < bd - 1 || (d <= bd + 1 && pk.size[j] > bs)) { best = j; bd = d; bs = pk.size[j]; }
+    }
+    return best < 0 ? null : { src: pk.src[best], i: pk.ref[best], x: 0, y: 0, d: bd };
+  };
+  engine.uniPointScreen = function (src, i) {
+    const S = engine.system, U = S && S.uni, L = U && U.levels[U.out.level], pk = L && L.pick;
+    if (!pk) return null;
+    if (!pk.idx) { pk.idx = new Map(); for (let j = 0; j < pk.n; j++) pk.idx.set(pk.src[j] * 1e7 + pk.ref[j], j); }
+    const j = pk.idx.get(src * 1e7 + i);
+    if (j === undefined) return null;
+    const o = { x: 0, y: 0, vis: false };
+    if (!uniPointXY(S, U, pk, j, o)) return { x: 0, y: 0, vis: false };
+    return o;
   };
   engine.debugSystem = function () {
     const S = engine.system, SS = global.SkySolarSystem;

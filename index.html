@@ -140,8 +140,17 @@
       display: none !important;
     }
     /* the rail box is as wide as its widest button: only real controls may catch taps, not the empty box */
-    #sky-right-rail, #sky-right-rail > div { pointer-events: none; }
+    #sky-right-rail, #sky-right-rail > div, #sky-rail-scroll > div { pointer-events: none; }
     #sky-right-rail button, #sky-right-rail select, #sky-right-rail input, #sky-right-rail a, #sky-right-rail label { pointer-events: auto; }
+    /* right rail: a pinned row (eye + full screen) over a scroller that is bounded by the zoom rocker */
+    #sky-right-rail { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: end; align-items: start; gap: 6px; }
+    #sky-rail-scroll { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: 1px 1px 2px; }
+    #sky-rail-scroll::-webkit-scrollbar { display: none; }
+    #sky-rail-scroll.is-overflow { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+    #sky-rail-scroll > div:not(.hidden) { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    .sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     .mb-ic-opt { display: none; }
     .mode-compact .mb-ic-opt { display: inline; }
     .mode-compact button:not(.bg-gold) .mb-lbl { display: none; }
@@ -369,13 +378,8 @@
             <canvas id="sky-canvas"></canvas>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
 
-            <!-- Top Horizontal Azimuth Compass Tape -->
-            <div id="sky-compass-bar" class="absolute top-1.5 left-2.5 right-2.5 h-7 rounded-xl glass-hud z-10 overflow-hidden pointer-events-none flex items-center">
-              <canvas id="compass-canvas" class="w-full h-full block"></canvas>
-            </div>
-
             <!-- Top-Left Minimal 2-Row HUD (Mode Switcher + Clickable Telemetry Pill) -->
-            <div class="absolute top-10 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-96px)]">
+            <div id="sky-hud-left" class="absolute top-1.5 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-96px)]">
               <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap">
                 <div class="inline-flex items-center p-0.5 rounded-xl glass-hud w-fit flex-nowrap" role="group" aria-label="Projection Mode">
                   <button id="btn-mode-3d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition whitespace-nowrap"><span class="mb-ic mb-ic-opt">🌐</span><span class="mb-lbl">Tinh Cầu</span></button>
@@ -392,7 +396,7 @@
                   <span id="fs-search-label">Tìm</span>
                 </button>
               </div>
-              <div class="flex items-center gap-1.5 pointer-events-auto max-w-full">
+              <div id="sky-hud-status-row" class="flex items-center gap-1.5 pointer-events-auto max-w-full">
                 <button id="hud-status-pill" type="button"
                   class="min-w-0 shrink px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory truncate text-left hover:border-gold transition">
                   <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +26°</span> • <span id="hud-time-mini" class="text-gold">LIVE</span><span id="hud-fov" class="hidden">ZOOM 1.0×</span><span id="hud-sim-time-pill" class="hidden">LIVE</span>
@@ -407,7 +411,22 @@
             </div>
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
-            <div id="sky-right-rail" class="absolute top-10 right-2.5 flex flex-col gap-1.5 z-10 items-end">
+            <div id="sky-right-rail" class="absolute top-1.5 right-2.5 z-10">
+              <button id="btn-immersive" type="button" title="Chế độ đắm chìm (ẩn giao diện)" aria-label="Chế độ đắm chìm (ẩn giao diện)" aria-pressed="false"
+                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center">👁</button>
+              <button id="btn-toggle-fullscreen" type="button" title="Toàn màn hình" aria-pressed="false"
+                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center" aria-label="Toàn màn hình">
+                <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                  <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <svg id="fs-icon-compress" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="hidden" aria-hidden="true">
+                  <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+                  <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <span id="fs-btn-label" class="sk-sr">Full</span>
+              </button>
+              <div id="sky-rail-scroll">
               <div id="sky-right-sky-group" class="flex flex-col gap-1.5 items-end">
                 <button id="btn-toggle-timemachine" type="button" title="Deep Time Machine"
                   class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
@@ -517,20 +536,7 @@
                   <span id="sys-btn-surface-lbl">🔭 Bề mặt</span>
                 </button>
               </div>
-              <button id="btn-immersive" type="button" title="Chế độ đắm chìm (ẩn giao diện)" aria-label="Chế độ đắm chìm (ẩn giao diện)" aria-pressed="false"
-                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center">👁</button>
-              <button id="btn-toggle-fullscreen" type="button" title="Zoom Fullscreen" aria-pressed="false"
-                class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
-                <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-                  <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-                </svg>
-                <svg id="fs-icon-compress" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="hidden" aria-hidden="true">
-                  <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
-                  <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
-                </svg>
-                <span id="fs-btn-label">Full</span>
-              </button>
+              </div>
             </div>
 
             <!-- Floating Sky Tools & Layers Popover -->
@@ -2111,6 +2117,8 @@
           habSub: "Xếp hạng chỉ số giống Trái Đất (ESI) • Kèm dự kiến sao chủ tắt",
           fsFull: "Full",
           fsExit: "Thu nhỏ",
+          fsAria: "Toàn màn hình",
+          fsExitAria: "Thoát toàn màn hình",
           tmTonight: "21:00 Tối nay",
           tmTierRt: "Ngày & Giờ", tmTierMil: "Thiên niên kỷ", tmTierCos: "Kỷ nguyên",
           tmApply: "Đi tới",
@@ -2519,6 +2527,8 @@
           habSub: "Ranked by Earth Similarity Index (ESI) + host shutdown forecast",
           fsFull: "Full",
           fsExit: "Exit",
+          fsAria: "Full screen",
+          fsExitAria: "Exit full screen",
           tmTonight: "21:00 Tonight",
           tmTierRt: "Date & Time", tmTierMil: "Millennia", tmTierCos: "Epoch",
           tmApply: "Go",
@@ -6861,49 +6871,52 @@
         });
       }
 
+      /* One layout pass per frame for everything that stacks above the stage bottom: the zoom rocker, the left HUD column
+         bound and the right rail scroller (bounded by the rocker so the rail never covers it). */
+      let _lcRaf = 0;
       function syncZoomRockerPosition() {
-        const rocker = $("sky-zoom-rocker");
-        if (!rocker) return;
-        const thud = $("target-hud");
-        const tmBar = $("time-machine-bar");
-        const mrDrawer = $("meteor-radar-drawer");
+        if (_lcRaf) return;
+        _lcRaf = requestAnimationFrame(() => { _lcRaf = 0; try { layoutStageChrome(); } catch (e) { console.warn("layoutStageChrome", e); } });
+      }
+      function layoutStageChrome() {
+        const stage = $("sky-stage"), rocker = $("sky-zoom-rocker"), rail = $("sky-right-rail"), sc = $("sky-rail-scroll");
+        if (!stage || !rocker || !rail || !sc || state.immersive) return;
+        const H = stage.clientHeight;
+        if (!H) return;
+        const thud = $("target-hud"), tmBar = $("time-machine-bar"), mrDrawer = $("meteor-radar-drawer");
         const tmOpen = tmBar && !tmBar.classList.contains("hidden");
-        const drawerOpen = (thud && !thud.classList.contains("hidden"))
-          || tmOpen
-          || (mrDrawer && !mrDrawer.classList.contains("hidden"));
+        const drawerOpen = (thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden"));
+        let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         if (state.skyMode === "cockpit3d") {
-          rocker.style.bottom = drawerOpen ? "226px" : "108px";
+          rb = drawerOpen ? 226 : 108;
         } else if (state.skyMode === "system3d") {
-          const sc = $("system-controls");
-          const cd = $("sys-card");
-          const sch = sc && sc.offsetHeight > 0 ? sc.offsetHeight : 120;
+          const sc0 = $("system-controls"), cd = $("sys-card");
+          const sch = sc0 && sc0.offsetHeight > 0 ? sc0.offsetHeight : 120;
           const cardOn = cd && !cd.classList.contains("hidden");
-          rocker.style.bottom = `${sch + 20 + (cardOn ? (cd.offsetHeight || 150) + 10 : 0)}px`;
+          rb = sch + 20 + (cardOn ? (cd.offsetHeight || 150) + 10 : 0);
         } else if (state.skyMode === "orbit3d") {
-          const oc = $("orbit-controls");
-          const ps = $("orbit-picker-strip");
+          const oc = $("orbit-controls"), ps = $("orbit-picker-strip");
           const ch0 = oc && oc.offsetHeight > 0 ? oc.offsetHeight : 128;
           if (ps) ps.style.bottom = `${ch0 + 10}px`;
-          rocker.style.bottom = drawerOpen ? `${Math.max(244, ch0 + 116)}px` : `${ch0 + 20 + (state.orbit.pickerOpen ? 42 : 0)}px`;
+          rb = drawerOpen ? Math.max(244, ch0 + 116) : ch0 + 20 + (state.orbit.pickerOpen ? 42 : 0);
         } else if (tmOpen) {
-          const needed = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
-          rocker.style.bottom = `${needed}px`;
+          rb = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
         } else if (drawerOpen) {
-          rocker.style.bottom = "210px";
-        } else {
-          rocker.style.bottom = state.cleanHud ? "14px" : "";
+          rb = 210;
+        } else if (state.cleanHud) {
+          rb = 14;
         }
-        // Short screens (fullscreen orbit/universe rails are tall): if the rail reaches the +/- rocker, hide the
-        // rocker rather than stack buttons on top of each other; pinch/wheel zoom still works.
-        rocker.style.visibility = "";
-        try {
-          const fsb = $("btn-toggle-fullscreen"), rail = fsb && fsb.parentElement;
-          if (rail && rocker.offsetParent) {
-            const vis = [...rail.querySelectorAll("button")].filter((b) => b.offsetParent);
-            const railBottom = vis.length ? Math.max(...vis.map((b) => b.getBoundingClientRect().bottom)) : 0;
-            if (railBottom > rocker.getBoundingClientRect().top - 4) rocker.style.visibility = "hidden";
-          }
-        } catch (e) {}
+        rocker.style.bottom = rb == null ? "" : rb + "px";
+        rocker.style.visibility = ""; // the rocker is never hidden: the rail scroller is bounded above it instead
+        const rkH = rocker.offsetHeight || 104;
+        const rkTop = H - (rb == null ? 56 : rb) - rkH;
+        const scTop = rail.offsetTop + sc.offsetTop;
+        sc.style.maxHeight = Math.max(32, Math.floor(rkTop - 8 - scTop)) + "px";
+        const over = sc.scrollHeight > sc.clientHeight + 1;
+        sc.classList.toggle("is-overflow", over && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2);
+        // the status pill row must stop before the rail column
+        const row = $("sky-hud-status-row");
+        if (row) row.style.maxWidth = Math.max(120, stage.clientWidth - rail.offsetWidth - 28) + "px";
       }
 
       /* The Milky Way is not a point source: "lock" turns the sky view toward the galactic centre (Sgr A*) and widens the field. */
@@ -11667,7 +11680,7 @@
         const lbl = $("btn-mode-system-lbl"), btn = $("btn-mode-system");
         if (!lbl || !btn) return;
         const fs = $("btn-toggle-fullscreen"), grp0 = btn.parentElement;
-        const rail = fs && fs.parentElement; // the top-right action rail (holds every mode group)
+        const rail = $("sky-right-rail"); // the top-right action rail (pinned row + scroller)
         lbl.style.display = "";
         if (rail) rail.style.top = "";
         const bar = btn.parentElement;
@@ -11729,6 +11742,8 @@
         });
         on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }));
         window.addEventListener("resize", fitModeBar);
+        const railSc = $("sky-rail-scroll");
+        if (railSc) railSc.addEventListener("scroll", () => railSc.classList.toggle("is-overflow", railSc.scrollHeight > railSc.clientHeight + 1 && railSc.scrollTop + railSc.clientHeight < railSc.scrollHeight - 2), { passive: true });
         try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitModeBar()); } catch (e) {}
       }
 
@@ -13914,8 +13929,11 @@
         if (fsBtn) {
           fsBtn.setAttribute("aria-pressed", state.isFullscreen ? "true" : "false");
           fsBtn.className = state.isFullscreen
-            ? "px-2.5 py-1.5 rounded-lg glass-hud border-gold bg-gold/20 text-[11px] font-mono text-gold transition flex items-center justify-center gap-1.5"
-            : "px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5";
+            ? "w-8 h-8 rounded-lg glass-hud border-gold bg-gold/20 text-[11px] font-mono text-gold transition flex items-center justify-center"
+            : "w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center";
+          const fsLbl = t(state.isFullscreen ? "fsExitAria" : "fsAria");
+          fsBtn.setAttribute("aria-label", fsLbl);
+          fsBtn.title = fsLbl;
         }
         const fsExp = $("fs-icon-expand");
         const fsCmp = $("fs-icon-compress");

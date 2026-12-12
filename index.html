@@ -2054,6 +2054,8 @@
           edgeAlignLbl: "📐 Đặt mặt phẳng nằm ngang",
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
+          tiltNote: "Hoàng đạo nghiêng {deg}° so với mặt phẳng Ngân Hà, nên cảnh nhìn xoay theo.",
+          eclRing: "Vòng này nằm trong mặt phẳng hoàng đạo, nghiêng khoảng {deg}° so với mặt phẳng Ngân Hà. Mũi tên chỉ cực bắc hoàng đạo.",
           sysLLat: "Vĩ độ hoàng đạo",
           sysTglLabels: "🏷 Nhãn",
           sysTglTrails: "〰 Vệt",
@@ -2489,6 +2491,8 @@
           edgeAlignLbl: "📐 Level the plane",
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
+          tiltNote: "The ecliptic is tilted {deg}° to the Galactic plane, so the view rolls to match.",
+          eclRing: "This ring lies in the ecliptic plane, tilted about {deg}° to the Galactic plane. The arrow points to the north ecliptic pole.",
           sysLLat: "Ecliptic latitude",
           sysTglLabels: "🏷 Labels",
           sysTglTrails: "〰 Trails",
@@ -3971,7 +3975,7 @@
           focusId: "Sun", selectedId: "", cardAt: 0, evCache: {}, orbitMeta: {}, build: null, buildBuf: null,
           dateOpen: false, hintShown: false, ssAt: 0, uiAt: 0, frame: null,
           level: "solar", fade: 1, fadeStart: 0, zoomAcc: 1, zoomAccAt: 0, uniSel: null,
-          planeW: [0, 1, 0], upT: null, upV: [0, 1, 0], camTw: null, edge: 0,
+          planeW: [0, 1, 0], upT: null, upV: [0, 1, 0], camTw: null, edge: 0, tiltUntil: 0, tiltDeg: 60.19, tiltTimer: 0,
         },
         lastFrameTime: 0,
         lockedTarget: null,
@@ -11113,6 +11117,36 @@
       }
 
       /* ---- universe map levels ---- */
+      /* ecliptic <-> galactic frame change: keep the camera pointing at the same place in inertial space and roll the
+         up vector from the old frame's north to the new frame's north (60.19 deg apart) */
+      function sysKeepViewAcrossFrames(CM, toGal) {
+        const s = state.sys, M = CM.ECL_TO_GAL;
+        const lr = s.camLat * DEG, nr = s.camLon * DEG, cl = Math.cos(lr);
+        const wx = cl * Math.sin(nr), wy = Math.sin(lr), wz = cl * Math.cos(nr);     // camera offset, old world
+        let ex, ey, ez;                                                                // world (x,z,-y) -> frame vector
+        ex = wx; ey = -wz; ez = wy;
+        let gx, gy, gz;
+        if (toGal) { gx = M[0][0] * ex + M[0][1] * ey + M[0][2] * ez; gy = M[1][0] * ex + M[1][1] * ey + M[1][2] * ez; gz = M[2][0] * ex + M[2][1] * ey + M[2][2] * ez; }
+        else { gx = M[0][0] * ex + M[1][0] * ey + M[2][0] * ez; gy = M[0][1] * ex + M[1][1] * ey + M[2][1] * ez; gz = M[0][2] * ex + M[1][2] * ey + M[2][2] * ez; }
+        const nx = gx, ny = gz, nz = -gy;                                              // new world
+        s.camLat = Math.max(-89.5, Math.min(89.5, Math.asin(Math.max(-1, Math.min(1, ny))) / DEG));
+        s.camLon = mod360(Math.atan2(nx, nz) / DEG);
+        // old north (world Y) expressed in the new world frame
+        let ux, uy, uz;
+        if (toGal) { ux = M[0][2]; uy = M[1][2]; uz = M[2][2]; } else { ux = M[2][0]; uy = M[2][1]; uz = M[2][2]; }
+        // old frame north = (0,0,1) in the old frame; to new frame: toGal -> column 2 of M, else row 2 of M
+        s.edge = 0;
+        s.camTw = null;
+        s.upT = { from: [ux, uz, -uy], to: [0, 1, 0], t0: performance.now(), ms: skReduced() ? 0 : 1500, hold: false };
+        return true;
+      }
+      function sysTiltNote(CM) {
+        const s = state.sys;
+        s.tiltUntil = performance.now() + 4000;
+        s.tiltDeg = CM.eclGalTiltDeg();
+        clearTimeout(s.tiltTimer);
+        s.tiltTimer = setTimeout(() => { s.tiltTimer = 0; syncSystemUI(); }, 4100);
+      }
       function setSysLevel(id, o) {
         const s = state.sys, CM = sysCM();
         if (!CM || !CM.levelById[id]) return false;
@@ -11126,6 +11160,11 @@
         const cd = $("sys-card"); if (cd) cd.classList.add("hidden");
         s.velLon = 0; s.velLat = 0; s.zoomAcc = 1;
         s.fade = id === "solar" ? 1 : 0; s.fadeStart = performance.now();
+        const fromGal = prev && prev !== "solar" && prev !== "earth", toGal = id !== "solar" && id !== "earth";
+        const frameChange = !!prev && fromGal !== toGal;
+        let keepDir = false;
+        if (frameChange && id !== "galaxy") keepDir = sysKeepViewAcrossFrames(CM, toGal);
+        if (frameChange && id === "neigh") sysTiltNote(CM);
         if (id === "solar") {
           if (prev === "earth" && o.zoom === "out") { s.focusId = "Earth"; s.dist = s.targetDist = Math.max(3, Math.min(40, 0.2 * sysHomeDist())); }
           else { s.focusId = "Sun"; s.dist = s.targetDist = o.zoom === "in" ? sysMaxDist() * 0.8 : sysHomeDist(); }
@@ -11140,6 +11179,7 @@
           s.dist = s.targetDist = d;
           if (id === "galaxy") s.camLat = 55;   // look down on the disc
         }
+        if (keepDir) s.camTw = null;
         syncSystemUI();
         return true;
       }
@@ -11628,6 +11668,7 @@
         if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString("en-US")) + (ev ? " • " + ev : "");
         if (it.zoa) ev = t("uniZoa");
         if (it.realData) ev = t("uniGalCredit");
+        if (it.eclRing) ev = t("eclRing").replace("{deg}", fmtDec(CM.eclGalTiltDeg(), 1));
         setTxt("sys-card-events", ev);
         show(["sys-card-surface", "sys-card-follow"], false);
         const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
@@ -11915,9 +11956,13 @@
           }
           const nt = $("uni-note");
           if (nt) {
-            const show = !!CM && CM.levelIndex(lv) >= CM.levelIndex("galaxy");
+            const tiltOn = !!CM && state.sys.tiltUntil > performance.now();
+            const show = !!CM && (tiltOn || CM.levelIndex(lv) >= CM.levelIndex("galaxy"));
             nt.classList.toggle("hidden", !show);
-            if (show) {
+            if (show && tiltOn) {
+              const tx = t("tiltNote").replace("{deg}", fmtDec(state.sys.tiltDeg, 1));
+              if (nt.textContent !== tx) nt.textContent = tx;
+            } else if (show) {
               let key = "uniNote", n = 0;
               if (CM.hasGalaxyData()) {
                 if (lv === "galaxy") { key = "uniNoteGalaxy"; n = CM.galaxyStats().sats; }

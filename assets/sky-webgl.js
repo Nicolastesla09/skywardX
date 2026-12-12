@@ -3170,6 +3170,28 @@
     }
     return k;
   }
+  /* the ecliptic as a ring in the galactic frame: radius R (ly) around c (galactic Cartesian), plus an arrow towards the north ecliptic pole */
+  function uniEclRing(THREE, U, g, CM, c, R, s, arrowLen) {
+    const M = CM.ECL_TO_GAL, SEG = 96;
+    const ux = M[0][0], uy = M[1][0], uz = M[2][0], vx = M[0][1], vy = M[1][1], vz = M[2][1], nx = M[0][2], ny = M[1][2], nz = M[2][2];
+    const pos = new Float32Array((SEG + 3) * 6);
+    let k = 0;
+    const put = (x, y, z) => { pos[k++] = (c[0] + x) * s; pos[k++] = (c[2] + z) * s; pos[k++] = -(c[1] + y) * s; };   // galactic -> world
+    const pt = (a, o) => {
+      const ca = Math.cos(a) * R, sa = Math.sin(a) * R;
+      o[0] = ca * ux + sa * vx; o[1] = ca * uy + sa * vy; o[2] = ca * uz + sa * vz;
+    };
+    const q = [0, 0, 0], q2 = [0, 0, 0];
+    for (let i = 0; i < SEG; i++) {
+      pt((i / SEG) * Math.PI * 2, q); pt(((i + 1) / SEG) * Math.PI * 2, q2);
+      put(q[0], q[1], q[2]); put(q2[0], q2[1], q2[2]);
+    }
+    const L = arrowLen, hx = nx * L, hy = ny * L, hz = nz * L, b = L * 0.12;
+    put(0, 0, 0); put(hx, hy, hz);                                   // shaft
+    put(hx, hy, hz); put(hx * 0.88 + ux * b, hy * 0.88 + uy * b, hz * 0.88 + uz * b);
+    put(hx, hy, hz); put(hx * 0.88 - ux * b, hy * 0.88 - uy * b, hz * 0.88 - uz * b);
+    return uniLines(THREE, U, g, pos, 0xe8b25a, 0.55, "grid");
+  }
   function uniSpecColor(spec) {
     const c = String(spec || "M").charAt(0);
     if (c === "O" || c === "B") return [0.65, 0.78, 1.0];
@@ -3273,6 +3295,7 @@
       let k = 0;
       [5, 10, 15, 20].forEach((r) => { k = uniCircle(rp, k, r * s, 0); });
       uniLines(THREE, U, g, rp, 0x6f88b8, 0.3, "grid");
+      uniEclRing(THREE, U, g, CM, [0, 0, 0], 1.5, s, 2);
     } else if (id === "galaxy") {
       const gal = CM.buildGalaxy(coarse ? 12000 : 14000, 20240607);
       uniPoints(THREE, U, g, gal, s, null, 1);
@@ -3297,6 +3320,7 @@
       let k = 0;
       [10000, 20000, 30000, 40000, 50000].forEach((r) => { k = uniCircle(rp, k, r * s, 0); });
       uniLines(THREE, U, g, rp, 0x6f88b8, 0.22, "grid");
+      uniEclRing(THREE, U, g, CM, CM.helioToGalacto([0, 0, 0]), 1500, s, 2000);
     } else if (id === "local") {
       const off = [CM.R0_LY, 0, -CM.Z_SUN_LY];
       const mw = CM.buildGalaxy(coarse ? 2200 : 3000, 99);

@@ -571,6 +571,7 @@
         const imp = s.catId ? 90 : (s.src !== "hyg" ? 80 - s.ly / 2 : (DESIGNATION.test(s.vi) ? 20 - s.ly / 2 : 50 - s.ly / 2));
         pushItem(A, { id: s.id, kind: "star", vi: s.vi, en: s.en, p: [v[0] * s.ly, v[1] * s.ly, v[2] * s.ly], dist: s.ly, spec: s.spec, catId: s.catId, ra: s.ra, dec: s.dec, approx: s.approx !== false, mag: s.mag, imp });
       });
+      pushItem(A, { id: "EclPlane", kind: "region", vi: "Hoàng đạo (mặt phẳng quỹ đạo các hành tinh)", en: "The ecliptic (plane of the planets' orbits)", p: [ECL_TO_GAL[0][0] * 1.5, ECL_TO_GAL[1][0] * 1.5, ECL_TO_GAL[2][0] * 1.5], dist: 1.5, illustrative: true, eclRing: true, imp: 30 });
       [5, 10, 15, 20].forEach((r) => {
         const a = 225 * DEG;
         pushItem(A, { id: "ring" + r, kind: "ring", vi: r + " ly", en: r + " ly", p: [r * Math.cos(a), r * Math.sin(a), 0], dist: r, tappable: false, imp: 5 });
@@ -578,6 +579,7 @@
     } else if (id === "galaxy") {
       const sun = helioToGalacto([0, 0, 0]);
       pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: sun, dist: 0, imp: 100 });
+      pushItem(A, { id: "EclPlane", kind: "region", vi: "Hoàng đạo (mặt phẳng quỹ đạo các hành tinh)", en: "The ecliptic (plane of the planets' orbits)", p: [sun[0] + ECL_TO_GAL[0][0] * 1500, sun[1] + ECL_TO_GAL[1][0] * 1500, sun[2] + ECL_TO_GAL[2][0] * 1500], dist: 1500, illustrative: true, eclRing: true, imp: 30 });
       pushItem(A, { id: "SgrA", kind: "bh", vi: "Sagittarius A* (tâm Ngân Hà)", en: "Sagittarius A* (galactic centre)", p: [0, 0, 0], dist: R0_LY, catId: "SgrA", imp: 95 });
       ARM_NAMES.forEach((a, i) => {
         const p = armPoint(i, (i % 2 ? 1.5 : 0.5) * Math.PI + 0.35 * i);

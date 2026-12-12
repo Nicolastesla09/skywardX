@@ -137,6 +137,7 @@
     .phone-shell.immersive #cockpit-route-sheet,
     .phone-shell.immersive #habitable-drawer,
     .phone-shell.immersive #craft-sheet,
+    .phone-shell.immersive #story-lib,
     .phone-shell.immersive #ck-next-leg {
       display: none !important;
     }
@@ -171,7 +172,10 @@
     .sk-sheet[data-snap="peek"]:not([data-drag]) .sk-body,
     .sk-sheet[data-snap="closed"]:not([data-drag]) .sk-body { visibility: hidden; }
     .sk-sheet[data-snap="mid"]:not([data-drag]) .sk-body [data-tier="full"] { visibility: hidden; }
-    #detail-sheet.sk-sheet, #craft-sheet.sk-sheet { max-height: 84%; }
+    #detail-sheet.sk-sheet, #craft-sheet.sk-sheet, #story-lib.sk-sheet { max-height: 84%; }
+    .lib-row[aria-current="true"] { border-color: #DFBC72; background: rgba(223,188,114,.12); }
+    .lib-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+    #story-bar #story-next[hidden] { display: none; }
     .sk-modal .sk-grab { margin: -4px 0 2px; }
     #det-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .sk-x { flex: none; min-width: 28px; height: 24px; border-radius: 8px; background: #101521; border: 1px solid rgba(244,240,232,.16); color: #F4F0E8; font-size: 11px; }
@@ -822,6 +826,7 @@
 
             <!-- Bottom Quick-Lock Bar (5 calm chips) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
+              <button id="btn-chip-stories" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[11px] font-medium text-gold backdrop-blur-md">📖 Chuyện vũ trụ</button>
               <button id="btn-chip-habitable" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[11px] font-medium text-jade backdrop-blur-md">
                 🌍 Sự sống
@@ -960,11 +965,15 @@
               <div data-story-slot="system" class="sk-story-slot"></div>
               <div class="sk-head flex items-center gap-2 text-[11px] font-mono">
                 <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
+                <button id="sys-level-story" type="button" class="story-btn hidden shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-gold/45 text-gold text-[11px]" aria-label="Nghe chuyện">🔊</button>
                 <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
               </div>
               <div id="system-controls-body" class="sk-body space-y-1.5">
               <p id="uni-crumb" data-tier="mid" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
-              <select id="sys-level-sel" data-tier="mid" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
+              <div data-tier="mid" class="flex items-center gap-1.5">
+                <select id="sys-level-sel" class="sel-chip sel-gold flex-1 min-w-0 min-h-[36px]" aria-label="Cấp bản đồ"></select>
+                <button id="sys-lib-btn" type="button" class="sel-chip btn-chip shrink-0" aria-label="Mở thư viện chuyện vũ trụ">📖</button>
+              </div>
               <div id="uni-epoch-row" data-tier="mid" class="hidden space-y-1">
                 <div class="flex items-center gap-1.5">
                   <button id="uni-epoch-play" type="button" class="sel-chip btn-chip shrink-0" aria-pressed="false">▶</button>
@@ -1329,6 +1338,21 @@
                 <button id="craft-btn-setloc" type="button" class="hidden py-2.5 px-2 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">📍 Đặt làm vị trí quan sát</button>
                 <button id="craft-btn-earth" type="button" class="hidden py-2.5 px-2 rounded-xl bg-obsidian border border-gold/55 text-gold font-bold text-xs hover:bg-gold/15 transition">🌍 Xem trên Trái Đất</button>
               </div>
+            </div>
+          </div>
+
+          <!-- cosmic stories library -->
+          <div id="story-lib" data-sheet="lib" role="dialog" aria-modal="false" aria-labelledby="lib-title" class="sk-sheet sk-modal hidden absolute inset-x-0 bottom-0 bg-surface border-t border-gold/45 rounded-t-3xl z-40 shadow-2xl px-4 pt-2 pb-3">
+            <button type="button" class="sk-grab" aria-controls="story-lib-body" aria-expanded="true" aria-label="Kéo hoặc chạm để thu gọn"></button>
+            <div data-story-slot="lib" class="sk-story-slot"></div>
+            <div class="sk-head flex items-center gap-2">
+              <h3 id="lib-title" class="flex-1 min-w-0 truncate text-sm font-bold text-gold">📖 Chuyện vũ trụ</h3>
+              <button id="lib-play-all" type="button" class="shrink-0 px-2 py-1 rounded-lg bg-gold text-obsidian text-[11px] font-bold">▶ Nghe tất cả</button>
+              <button id="lib-close" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory" aria-label="Đóng">✕</button>
+            </div>
+            <div id="story-lib-body" class="sk-body space-y-1.5">
+              <ul id="lib-list" class="space-y-1.5"></ul>
+              <p id="lib-note" class="text-[9px] text-muted leading-snug"></p>
             </div>
           </div>
 
@@ -2292,6 +2316,19 @@
           skGrabCollapse: "Thu gọn bảng",
           sysCardFold: "Thu gọn thẻ",
           sysCardUnfold: "Mở rộng thẻ",
+          chipStories: "📖 Chuyện vũ trụ",
+          storyLibTitle: "📖 Chuyện vũ trụ",
+          storyLibAria: "Thư viện chuyện vũ trụ",
+          storyLibPlayAll: "▶ Nghe tất cả",
+          storyLibPlayAllAria: "Nghe lần lượt tất cả {n} câu chuyện",
+          storyLibRowAria: "Nghe: {t}",
+          storyLibOpenAria: "Mở thư viện chuyện vũ trụ",
+          storyLibNote: "Kiến thức khoa học đã được kiểm chứng; mỗi con số đều có nguồn ghi trong mã. Câu hỏi còn mở được nói rõ là chưa chắc chắn.",
+          storyNext: "Tiếp theo: {t}.",
+          storyNextTopic: "Chuyện tiếp theo",
+          storyLevelAria: "Nghe chuyện về {level}",
+          searchTopicBadge: "📖 Chuyện vũ trụ",
+          searchTopicListen: "🔊 Nghe",
           skDetailAria: "Thông tin thiên thể",
           skCraftAria: "Thông tin tàu và đài quan sát",
           skClose: "Đóng bảng (chọn thiên thể khác để mở lại)",
@@ -2771,6 +2808,19 @@
           skGrabCollapse: "Collapse the panel",
           sysCardFold: "Collapse the card",
           sysCardUnfold: "Expand the card",
+          chipStories: "📖 Cosmic stories",
+          storyLibTitle: "📖 Cosmic stories",
+          storyLibAria: "Cosmic stories library",
+          storyLibPlayAll: "▶ Play all",
+          storyLibPlayAllAria: "Play all {n} stories in order",
+          storyLibRowAria: "Listen: {t}",
+          storyLibOpenAria: "Open the cosmic stories library",
+          storyLibNote: "Well-established science; every number has a source noted in the code. Open questions are marked as uncertain.",
+          storyNext: "Next: {t}.",
+          storyNextTopic: "Next story",
+          storyLevelAria: "Listen to the story of {level}",
+          searchTopicBadge: "📖 Cosmic story",
+          searchTopicListen: "🔊 Listen",
           skDetailAria: "Object details",
           skCraftAria: "Spacecraft and observatory details",
           skClose: "Close the panel (pick another body to reopen it)",
@@ -6839,6 +6889,7 @@
       function renderSearchResults() {
         const isEn = state.lang === "en";
         const qNorm = normalizeVi(state.searchQuery);
+        const topicHits = !state.searchSimilarTargetId && qNorm.length >= 2 ? storyTopicSearch(qNorm).slice(0, 2) : [];
         const catalog = getMasterCatalog();
         const now = getSimDate();
         const PW = window.SkyPlanetWeather;
@@ -6893,7 +6944,7 @@
               else if (wIdsSet.has(item.id)) rank = 3 + wMatch.matchedIds.indexOf(item.id) * 0.1;
               if (item.type === "blackhole") {
                 if (item.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
-                if (qNorm.includes("ho den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
+                if (qNorm.includes("ho den") || qNorm.includes("lo den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
               }
               if (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = Math.min(rank, 0);
               if (item.ourGalaxy && MW_KEYS.some((k) => qNorm.includes(k))) rank = -1;
@@ -6986,7 +7037,7 @@
         const listEl = $("search-results-list");
         if (!listEl) return;
         const sysHit = !state.searchSimilarTargetId && (sysSearchMatch(qNorm) || (!qNorm && state.searchCat === "planet"));
-        if (!filtered.length && !fxHits.length && !sysHit) {
+        if (!filtered.length && !fxHits.length && !sysHit && !topicHits.length) {
           listEl.innerHTML = `
             <div class="p-6 text-center text-xs text-muted space-y-2">
               <p>${isEn ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${escapeHtml(state.searchQuery)}</span>".</p>
@@ -7031,7 +7082,22 @@
             </div>
             <span class="shrink-0 text-[11px] font-mono text-jade">${escapeHtml(t("sysSearchOpen"))}</span>
           </div>` : "";
-        listEl.innerHTML = sysHtml + fxHtml + filtered.slice(0, 60).map((item) => {
+        const topicHtml = topicHits.map((h) => {
+          const m = STORY_TOPICS.find((x) => x.id === h.id), nm = isEn ? m.en : m.vi;
+          return `
+          <div data-topic-play="${m.id}" role="button" tabindex="0"
+            class="w-full p-3 rounded-xl bg-[rgba(34,28,12,0.92)] border border-gold/60 hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-obsidian border border-gold/40 flex items-center justify-center text-base shrink-0">${m.icon}</div>
+              <div class="min-w-0">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-gold/20 text-gold">${escapeHtml(t("searchTopicBadge"))}</span>
+                <p class="text-xs font-bold text-ivory mt-0.5">${escapeHtml(nm)}</p>
+              </div>
+            </div>
+            <span class="shrink-0 text-[11px] font-mono text-jade">${escapeHtml(t("searchTopicListen"))}</span>
+          </div>`;
+        }).join("");
+        listEl.innerHTML = topicHtml + sysHtml + fxHtml + filtered.slice(0, 60).map((item) => {
           const hor = getObjHorizontal(item, now);
           const tm = typeMeta(item.type, item);
           const isHomeWorld = item.id === "Earth" || !!item.orbitOnly;
@@ -7080,6 +7146,11 @@
           `;
         }).join("");
 
+        listEl.querySelectorAll("[data-topic-play]").forEach((card) => {
+          const go = (e) => storyPlayList([storyTargetTopic(card.dataset.topicPlay)], e, "search");
+          card.addEventListener("click", go);
+          card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); go(e); } });
+        });
         listEl.querySelectorAll("[data-sys-open]").forEach((card) => {
           const go = () => openSystemView({ level: "solar" });
           card.addEventListener("click", go);
@@ -8082,7 +8153,16 @@
       }
       function storyTargetBody(id) { return { id, vi: SS_NAME_VI(id), en: id, kind: "star", body: true, distLy: null }; }
       function SS_NAME_VI(id) { try { return sysName(id); } catch (e) { return id; } }
+      function storyTargetTopic(id) {
+        const m = STORY_TOPICS.find((x) => x.id === id); if (!m) return null;
+        return { id: "topic:" + id, topic: id, vi: m.vi, en: m.en, kind: "topic" };
+      }
+      // the stories of a universe-map level: a topic id ("t:x") or a curated region story
+      function levelEntries(level) {
+        return (LEVEL_STORY[level] || []).map((x) => (typeof x === "string" ? storyTargetTopic(x.slice(2)) : { id: x.o, vi: x.vi, en: x.en, kind: "region" })).filter(Boolean);
+      }
       function storyTargetUni(it) {
+        if (TOPIC_FOR_UNI[it.id]) return storyTargetTopic(TOPIC_FOR_UNI[it.id]);
         const CM = sysCM();
         const k = it.kind;
         const base = { id: it.id, alt: it.catId || "", vi: it.vi, en: it.en, distLy: it.dist > 0 ? it.dist : null };
@@ -8102,6 +8182,14 @@
       }
       function storyCtx(tg, lang) {
         const SSt = window.SkyStory, ctx = {};
+        if (tg.topic) {
+          try { // Voyager 1 light time from its deep-space track (derived at run time)
+            const SC = spacecraftApi(), p = SC.deepProbe(SC.CRAFT_BY_ID.Voyager1.probe, getSimDate());
+            if (p && p.rAU > 0) ctx.v1Light = sysFmtLight(p.rAU * sysSS().AU_LIGHT_SEC);
+          } catch (e) { /* the sentence is skipped when unknown */ }
+          try { const st = sysCM().galaxyStats(); if (st) ctx.galCount = SSt.fmtNum(st.ngc + st.lv, lang); } catch (e) { /* skipped */ }
+          return ctx;
+        }
         const d = tg.distLy;
         if (tg.body || STORY_BODIES.has(tg.id)) {
           try { const c = sysSS().bodyCard(tg.id, getSimDate()); if (c && c.lightSec != null) ctx.lightTime = sysFmtLight(c.lightSec); } catch (e) { /* ignore */ }
@@ -8136,7 +8224,9 @@
           typeVi: tg.typeVi, typeEn: tg.typeEn, gtypeVi: tg.gtypeVi, gtypeEn: tg.gtypeEn, dSrc: tg.dSrc, cz: tg.cz, cluster: tg.cluster, decDeg: tg.decDeg, lat: state.profile.lat, city: city || null, year: storyYearNow() };
       }
       function storySentences(tg, lang) {
-        const S = window.SkyStories, key = storyResolve(tg.id, tg.alt);
+        const S = window.SkyStories;
+        if (tg.topic) { const tp = S && S.topics && S.topics[tg.topic]; return tp && tp[lang] ? storyFill(tp[lang], storyCtx(tg, lang)) : []; }
+        const key = storyResolve(tg.id, tg.alt);
         if (key && S.items[key][lang] && S.items[key][lang].length) {
           const filled = storyFill(S.items[key][lang], storyCtx(tg, lang));
           if (filled.length) return filled;
@@ -8153,19 +8243,84 @@
         });
         return storyP;
       }
-      function storyPlay(tg, e, src) {
-        if (!tg || !window.SkyStory) return;
+      function storyPlay(tg, e, src) { storyPlayList([tg], e, src); }
+      // one story, or a playlist ("play all"): topics are joined by "Next: ..." sentences and marks for the skip button
+      function storyPlayList(list, e, src) {
+        list = (list || []).filter(Boolean);
+        if (!list.length || !window.SkyStory) return;
         const P = storyPlayer(), lang = state.lang;
-        if (storyCur && storyCur.key === tg.id && P.state !== "idle") { storyStop("toggle"); return; }
-        const cur = storyCur = { key: tg.id, tg, lang, src: src || "" };
-        if (window.SkyStories) { P.play(storySentences(tg, lang), { lang, key: tg.id }); storyCompactFor(src); return; }
-        P.play([storyNameOf(tg) + "."], { lang, key: tg.id, loading: true });
+        const key = list.length === 1 ? list[0].id : "list:" + list.map((x) => x.id).join(",");
+        if (storyCur && storyCur.key === key && P.state !== "idle") { storyStop("toggle"); return; }
+        const cur = storyCur = { key, tg: list[0], list, lang, src: src || "", marks: [] };
+        const build = () => {
+          const out = []; cur.marks = [];
+          list.forEach((tg, i) => {
+            if (i > 0) { cur.marks.push([out.length, tg.id]); out.push(t("storyNext").replace("{t}", storyNameOf(tg))); }
+            else cur.marks.push([0, tg.id]);
+            storySentences(tg, lang).forEach((s) => out.push(s));
+          });
+          return out;
+        };
+        if (window.SkyStories) { P.play(build(), { lang, key }); storyCompactFor(src); return; }
+        const nm = storyNameOf(list[0]);
+        P.play([/[.!?…]$/.test(nm) ? nm : nm + "."], { lang, key, loading: true });
         storyEnsure().then(() => {
           if (storyCur !== cur || P.state === "idle") return;
-          const rest = storySentences(tg, lang);
-          P.append(rest, true);
+          const all = build();
+          cur.marks = cur.marks.map((m, i) => (i === 0 ? m : [m[0] + 1, m[1]]));   // sentence 0 is the title already spoken
+          P.append(all, true);
+          storySync();   // the skip button appears once the marks are known
         });
         storyCompactFor(src);
+      }
+      function storyNextTopic() {
+        const P = storyP; if (!P || P.state === "idle" || !storyCur || !storyCur.marks) return;
+        const it = P.queue[P.idx], si = it ? it.si : 0;
+        const nx = storyCur.marks.find((m) => m[0] > si);
+        if (nx) P.jumpTo(nx[0]); else storyStop("end");
+      }
+      // ---- the cosmic stories library (a modal sheet)
+      function renderStoryLib() {
+        const ul = $("lib-list"), isEn = state.lang === "en"; if (!ul) return;
+        setTxt("lib-title", t("storyLibTitle"));
+        setTxt("lib-play-all", t("storyLibPlayAll"));
+        const pa = $("lib-play-all"); if (pa) pa.setAttribute("aria-label", t("storyLibPlayAllAria").replace("{n}", String(STORY_TOPICS.length)));
+        const cl = $("lib-close"); if (cl) { cl.setAttribute("aria-label", t("skClose").split(" (")[0]); cl.title = cl.getAttribute("aria-label"); }
+        setTxt("lib-note", t("storyLibNote"));
+        if (ul._lang === state.lang) return;
+        ul._lang = state.lang;
+        ul.innerHTML = STORY_TOPICS.map((m) => {
+          const nm = isEn ? m.en : m.vi;
+          return `<li><button type="button" class="lib-row w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] text-left text-xs text-ivory" data-topic="${m.id}" aria-label="${escapeHtml(t("storyLibRowAria").replace("{t}", nm))}"><span aria-hidden="true">${m.icon}</span><span class="lib-t flex-1 min-w-0">${escapeHtml(nm)}</span><span class="text-gold" aria-hidden="true">▶</span></button></li>`;
+        }).join("");
+        ul.querySelectorAll(".lib-row").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); storyPlayList([storyTargetTopic(b.dataset.topic)], e, "lib"); }));
+      }
+      function openStoryLib() {
+        const S = SHEETS.lib; if (!S) return;
+        closeDetailSheet("lib");
+        const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
+        closeCraftSheet();
+        ["target-hud", "habitable-drawer", "sky-tools-popover", "time-machine-bar", "meteor-radar-drawer"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+        renderStoryLib(); storyEnsure();
+        S.returnFocus = document.activeElement; S.body.scrollTop = 0; S.open("full");
+        syncZoomRockerPosition();
+      }
+      function closeStoryLib(why) {
+        const el = $("story-lib"); if (!el || el.classList.contains("hidden")) return;
+        if (storyCur && storyCur.src === "lib") storyStop("close");
+        if (SHEETS.lib) SHEETS.lib.dismiss(why === "swipe"); else el.classList.add("hidden");
+        const rf = SHEETS.lib && SHEETS.lib.returnFocus;
+        if (rf && rf.isConnected && rf.offsetParent && why !== "mode") rf.focus();
+      }
+      // 🔊 in the universe-map sheet: the story of the current level (diffed: only touches the DOM when the level or language changes)
+      function levelStoryBtnSync() {
+        const b = $("sys-level-story"); if (!b) return;
+        const CM = sysCM(), lv = state.sys.level, ents = CM ? levelEntries(lv) : [];
+        const key = lv + "|" + state.lang + "|" + ents.length;
+        if (b._k === key) return;
+        b._k = key;
+        b.classList.toggle("hidden", !ents.length);
+        if (ents.length) b.setAttribute("aria-label", t("storyLevelAria").replace("{level}", CM.levelName(lv, state.lang)));
       }
       // while a story plays the host sheet sinks to its compact size so the sky stays visible
       function storyCompactFor(src) {
@@ -8214,11 +8369,12 @@
         if (storyBar) return storyBar;
         const b = document.createElement("div");
         b.id = "story-bar"; b.setAttribute("role", "group");
-        b.innerHTML = '<button type="button" id="story-pp"></button><button type="button" id="story-stop">■</button><button type="button" id="story-rate"></button><p id="story-cap" aria-live="off"><mark></mark></p>';
+        b.innerHTML = '<button type="button" id="story-pp"></button><button type="button" id="story-stop">■</button><button type="button" id="story-next" hidden>⏭</button><button type="button" id="story-rate"></button><p id="story-cap" aria-live="off"><mark></mark></p>';
         const stop = (e) => e.stopPropagation();
         b.addEventListener("pointerdown", stop); b.addEventListener("click", stop); b.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
         b.querySelector("#story-pp").addEventListener("click", () => { const P = storyP; if (!P) return; if (P.state === "paused") P.resume(); else P.pause(); });
         b.querySelector("#story-stop").addEventListener("click", () => storyStop("stop"));
+        b.querySelector("#story-next").addEventListener("click", () => storyNextTopic());
         b.querySelector("#story-rate").addEventListener("click", () => {
           const pr = storyPrefsGet(), i = STORY_RATES.indexOf(pr.rate);
           pr.rate = STORY_RATES[(i + 1) % STORY_RATES.length];
@@ -8230,6 +8386,7 @@
       }
       function storySlotName() {
         const vis = (id) => { const el = $(id); return !!el && !el.classList.contains("hidden"); };
+        if (vis("story-lib")) return "lib";
         if (vis("detail-sheet")) return "detail";
         if (vis("search-drawer")) return "search";
         if ((state.skyMode === "globe3d" || state.skyMode === "dome2d") && vis("target-hud")) return "thud";
@@ -8272,6 +8429,11 @@
         const v = i < 0 ? "" : txt;
         if (m && m.textContent !== v) m.textContent = v;
         storyCapPage(v);
+        if (storyCur && storyCur.marks && storyCur.marks.length >= 1 && i >= 0) {
+          let id = storyCur.marks[0][1];
+          storyCur.marks.forEach((mk) => { if (mk[0] <= i) id = mk[1]; });
+          document.querySelectorAll("#lib-list .lib-row").forEach((r) => { const on = "topic:" + r.dataset.topic === id; if ((r.getAttribute("aria-current") === "true") !== on) { if (on) r.setAttribute("aria-current", "true"); else r.removeAttribute("aria-current"); } });
+        }
       }
       // the caption box shows at most 2 lines: a longer sentence scrolls one line at a time, paced to the speech (read once per sentence)
       function storyCapPage(txt) {
@@ -8305,6 +8467,9 @@
         const r = storyPrefsGet().rate, rTxt = r + "×", rLbl = t("storyRate").replace("{r}", r);
         if (rt.textContent !== rTxt) rt.textContent = rTxt;
         if (rt.getAttribute("aria-label") !== rLbl) rt.setAttribute("aria-label", rLbl);
+        const nx = b.querySelector("#story-next"), showNx = !!(storyCur && storyCur.marks && storyCur.marks.length > 1);
+        if (nx.hidden === showNx) nx.hidden = !showNx;
+        if (showNx) { const nl = t("storyNextTopic"); if (nx.getAttribute("aria-label") !== nl) nx.setAttribute("aria-label", nl); }
         const live = P.captionsOnly ? "polite" : "off";
         if (cap.getAttribute("aria-live") !== live) cap.setAttribute("aria-live", live);
         const m = cap.querySelector("mark");
@@ -8346,10 +8511,15 @@
           else if (s.selectedId) storyPlay(storyTargetBody(s.selectedId), e, "sys");
         });
         on("det-btn-story", "click", (e) => { e.stopPropagation(); const o = storyDetailObj(); if (o) storyPlay(storyTargetCat(o), e, "detail"); });
+        on("sys-level-story", "click", (e) => { e.stopPropagation(); storyPlayList(levelEntries(state.sys.level), e, "level"); });
+        on("sys-lib-btn", "click", () => openStoryLib());
+        on("btn-chip-stories", "click", () => openStoryLib());
+        on("lib-play-all", "click", (e) => { e.stopPropagation(); storyPlayList(STORY_TOPICS.map((m) => storyTargetTopic(m.id)), e, "lib"); });
+        on("lib-close", "click", () => closeStoryLib("btn"));
         on("thud-btn-story", "click", (e) => { e.stopPropagation(); const o = state.lockedTarget; if (o) storyPlay(storyTargetCat(o), e, "thud"); });
         try {
           const mo = new MutationObserver(() => { if (storyP && storyP.state !== "idle") storyDock(); });
-          ["detail-sheet", "search-drawer", "orbit-controls", "system-controls", "target-hud", "craft-sheet"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+          ["detail-sheet", "search-drawer", "orbit-controls", "system-controls", "target-hud", "craft-sheet", "story-lib"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
         } catch (e) { /* optional */ }
         document.addEventListener("visibilitychange", () => { if (document.hidden) storyStop("hidden"); });
         window.addEventListener("pagehide", () => storyStop("pagehide"));
@@ -8368,6 +8538,7 @@
         if (!obj) return;
         if (obj.craftOnly) { openCraftSheet(obj); return; }
         if (storyCur && storyCur.key !== obj.id) storyStop("detail");
+        { const lib = $("story-lib"); if (lib && !lib.classList.contains("hidden")) closeStoryLib("detail"); }
         const isEn = state.lang === "en";
         const hor = getObjHorizontal(obj, getSimDate());
         const tm = typeMeta(obj.type);
@@ -12686,6 +12857,7 @@
               nt.textContent = t(key).replace("{n}", n.toLocaleString("en-US"));
             }
           }
+          levelStoryBtnSync();
         } catch (e) { /* universe UI is optional */ }
         const cardOn = !$("sys-card").classList.contains("hidden");
         if (cardOn) { if (s.uniSel) showUniCard(s.uniSel); else sysUpdateCard(); }
@@ -12889,6 +13061,7 @@
         mk("system-controls", "system", { reopen: "peek", ariaKey: "skSystemAria", tabText: () => { const CM = sysCM(); return CM ? CM.levelName(state.sys.level || "solar", state.lang) : t("skTab"); } });
         mk("detail-sheet", "detail", { modal: true, xSel: "#btn-close-detail", ariaKey: "skDetailAria", onDismiss: (w) => closeDetailSheet(w) });
         mk("craft-sheet", "craft", { modal: true, xSel: "#btn-close-craft", ariaKey: "skCraftAria", onDismiss: () => closeCraftSheet(true) });
+        mk("story-lib", "lib", { modal: true, xSel: "#lib-close", ariaKey: "storyLibAria", onDismiss: (w) => closeStoryLib(w) });
         mk("cockpit-controls", "cockpit", { reopen: "full", ariaKey: "skCockpitAria", tabText: () => (($("ck-target-name") || {}).textContent || "").trim() || t("skTab") });
       }
 
@@ -12993,6 +13166,10 @@
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
           story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
+          storyTopic: (id) => storyPlayList([storyTargetTopic(id)], null, "dbg"),
+          storyLib: (open) => (open ? openStoryLib() : closeStoryLib("dbg")),
+          levelStory: (lv) => levelEntries(lv || state.sys.level).map((x) => x.id),
+          topics: () => STORY_TOPICS.map((m) => m.id),
           sysCard: () => { const c = $("sys-card"); return { fold: c.hasAttribute("data-fold"), auto: !!c.dataset.autoFold, h: c.offsetHeight }; },
           storyPlayId: (id, type) => { const o = getMasterCatalog().find((x) => x.id === id && (!type || x.type === type)); if (o) storyPlay(storyTargetCat(o)); return !!o; },
           sysCamInertial: () => window.SkyWebGLEngine.debugSysCamInertial(),
@@ -15202,7 +15379,7 @@
       function setSkyMode(mode) {
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
-        if (prevMode !== mode) storyStop("mode");
+        if (prevMode !== mode) { storyStop("mode"); closeStoryLib("mode"); }
         state.skyMode = mode;
         if (mode !== "globe3d" && mode !== "dome2d") spotClear(true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
@@ -15566,7 +15743,7 @@
 
       function applyLanguageUI() {
         const isEn = state.lang === "en";
-        storyStop("lang");
+        storyStop("lang"); closeStoryLib("mode");
         setTimeout(storyRefreshBtns, 0);
         Object.values(SHEETS).forEach((S) => S.labels());
         { const cmp = $("sky-compass-bar"); if (cmp) cmp.setAttribute("aria-label", t("cmpAria")); }
@@ -15714,6 +15891,8 @@
         const cInp = $("tm-cosmic-input");
         if (cInp) cInp.placeholder = isEn ? "e.g. -2.5, +0.5, +5..." : "VD: -2.5, +0.5, +5...";
         setTxt("btn-chip-habitable", t("chipHabitable"));
+        setTxt("btn-chip-stories", t("chipStories"));
+        { const lb = $("sys-lib-btn"); if (lb) { lb.setAttribute("aria-label", t("storyLibOpenAria")); lb.title = t("storyLibOpenAria"); } }
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
         setTxt("thud-btn-rise", t("thudRise"));
@@ -16308,6 +16487,8 @@
             if (loc && !loc.classList.contains("hidden")) { loc.classList.add("hidden"); state.locationPickerReturnTo = null; return; }
             const drawer = $("search-drawer");
             if (drawer && !drawer.classList.contains("hidden")) { drawer.classList.add("hidden"); return; }
+            const lib = $("story-lib");
+            if (lib && !lib.classList.contains("hidden")) { closeStoryLib("esc"); return; }
             const det = $("detail-sheet");
             if (det && !det.classList.contains("hidden")) { closeDetailSheet("esc"); return; }
             const rt = $("cockpit-route-sheet");

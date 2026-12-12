@@ -268,10 +268,8 @@
         if (filter && !filter(e)) continue;
         let tier = 99;
         if (e.top) { for (let a = 0; a < e.top.length; a++) if (qn.indexOf(e.top[a][0]) >= 0 && e.top[a][1] < tier) tier = e.top[a][1]; }
-        if (tier === 99) {
-          if (e._c.has(qc) || e._k.indexOf(qn) >= 0) tier = 0;
-          else if (qn.length >= 2 && startsAny(e._p, qn)) tier = 1;
-        }
+        if (tier > 0 && (e._c.has(qc) || e._k.indexOf(qn) >= 0)) tier = 0;     // an exact name is at least tier 0, also when a "top" rule gave a weaker tier (the query "Hố đen V404 Cygni" must not rank V404 below the other black holes)
+        else if (tier === 99 && qn.length >= 2 && startsAny(e._p, qn)) tier = 1;
         if (tier === 99) {
           const kj = e._kj;
           let all = true;
@@ -297,7 +295,9 @@
         }
       }
       if (out.length < 5 && qn.length >= 4) {
-        const maxd = qn.length >= 8 ? 2 : 1, cap = Math.min(n, 3000);
+        // an exact name or alias match exists: only a near-identical fuzzy hit (1 edit) may sit beside it ("diem vuong" must not offer Cepheus / "Tiên Vương" next to Pluto)
+        const exact = out.some((x) => x.tier === 0);
+        const maxd = exact ? 1 : (qn.length >= 8 ? 2 : 1), cap = Math.min(n, 3000);
         const single = tokens.length === 1;
         for (let i = 0; i < cap; i++) {
           const e = list[i];

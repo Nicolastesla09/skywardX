@@ -103,7 +103,7 @@
     { id: "NewHorizons", vi: "Tàu New Horizons", en: "New Horizons", kind: "escape", norad: 0, launch: "2006-01-19",
       agencyVi: "NASA", agencyEn: "NASA", statusVi: "Đang hoạt động (vành đai Kuiper)", statusEn: "Operating (Kuiper belt)", color: "#FFB0A0", alias: "new horizons pluto tau tham do dien vuong",
       probe: { r0: 60.8, v: 2.9, ra: 288.25, dec: -20.5 }, // approx, from memory: 19h13m -20.5 deg
-      factsVi: ["Phóng ngày 19/1/2006; bay qua Diêm Vương Tinh ngày 14/7/2015.", "Năm 2019 bay qua Arrokoth, thiên thể xa nhất từng được tàu vũ trụ ghé thăm lúc đó.", "Hiện còn tiếp tục khảo sát vành đai Kuiper."],
+      factsVi: ["Phóng ngày 19/1/2006; bay qua Sao Diêm Vương ngày 14/7/2015.", "Năm 2019 bay qua Arrokoth, thiên thể xa nhất từng được tàu vũ trụ ghé thăm lúc đó.", "Hiện còn tiếp tục khảo sát vành đai Kuiper."],
       factsEn: ["Launched 19 Jan 2006; flew past Pluto on 14 Jul 2015.", "In 2019 it passed Arrokoth, the most distant object a spacecraft had visited at the time.", "It continues to survey the Kuiper belt."] },
     { id: "Parker", vi: "Tàu thăm dò Mặt Trời Parker", en: "Parker Solar Probe", kind: "helio", norad: 0, launch: "2018-08-12",
       agencyVi: "NASA / APL", agencyEn: "NASA / APL", statusVi: "Đang hoạt động", statusEn: "Operational", color: "#FFA860", alias: "parker solar probe mat troi tham do",

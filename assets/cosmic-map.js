@@ -571,6 +571,11 @@
   function hasGalaxyData() { return !!_gal; }
   function galaxyData() { return _gal; }
   function ngcDisplayName(nm) { return nm.replace(/^N(?=\d)/, "NGC ").replace(/^I(?=\d)/, "IC "); }
+  /* Distance choices where galaxies.js (Local Volume Database) and the hand-written rows above disagree. The app shows one value per object
+   * (detail sheet, universe card, story {distLy}), so the LVDB row is overridden here and galaxies.js stays as generated:
+   *   Sagittarius dSph: 70,000 ly from the Sun (the widely cited ~26 kpc; LVDB has 85.8 kly)
+   *   NGC 6822:         1.6 Mly (the same value as dso.js row C57; LVDB has 1.86 Mly) */
+  const LV_DIST_OVERRIDE = { SgrDSph: 70000, NGC6822: 1600000 };
   function setGalaxyData(D) {
     ["galaxy", "local", "lani", "universe"].forEach((k) => { delete _items[k]; delete _pts[k]; delete _bd[k]; });
     _gal = null;
@@ -578,7 +583,7 @@
     const F = D.lvFields, ix = {};
     F.forEach((f, i) => { ix[f] = i; });
     const lv = D.lv.map((r, idx) => {
-      const l = r[ix.l], b = r[ix.b], dLy = r[ix.dKly] * 1000;
+      const l = r[ix.l], b = r[ix.b], dLy = LV_DIST_OVERRIDE[r[ix.id]] || r[ix.dKly] * 1000;
       return { id: r[ix.id], name: r[ix.name], l, b, dLy, type: r[ix.type], hubble: r[ix.hubble], mv: r[ix.MV], rPc: r[ix.rPc], host: r[ix.host],
         lg: !!r[ix.lg], catId: r[ix.catId] || "", ngc: r[ix.ngc] || "", p: galToCart(l, b, dLy), idx };
     });

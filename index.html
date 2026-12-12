@@ -6295,9 +6295,14 @@
         if (CM) { try { regAddCosmic(R, CM); } catch (err) { console.warn("registry: cosmic items", err); } try { regAddNear(R, CM); } catch (err) { console.warn("registry: near stars", err); } }
         regAddMeteors(R);
         const SI = window.SkyStoryIndex;
-        if (SI && SI.aliases) Object.keys(SI.aliases).forEach((a) => { const tgt = R.resolve(a); const own = R.get(SI.aliases[a]); if (own && !tgt) R.addAlias(own.id, [a]); });
+        // story aliases (names of a curated story) become search names of its object; the story key is not always the registry id (U:Perseus, SMC), so look it up by story too
+        if (SI && SI.aliases) {
+          const byStory = new Map();
+          R.all().forEach((e) => { const k = storyKeyFor(e.id, e.catId); if (k && !byStory.has(k)) byStory.set(k, e); });
+          Object.keys(SI.aliases).forEach((a) => { const to = SI.aliases[a]; if (/^topic:/.test(to)) return; const tgt = R.resolve(a); const own = R.get(to) || byStory.get(to); if (own && !tgt) R.addAlias(own.id, [a]); });
+        }
         // curated stories lift an object in the ranking
-        R.all().forEach((e) => { if (storyKeyFor(e.id, e.catId) && (e.fame || 0) < 90) e.fame = 90; });
+        R.all().forEach((e) => { const lift = e.kind === "star" ? 91 : 90; if (storyKeyFor(e.id, e.catId) && (e.fame || 0) < lift) e.fame = lift; });   // a star beats a galaxy that shares its short name (Barnard's Star / Barnard's Galaxy)
         REG.r = R; REG.sig = regSig(); REG.builds++; REG.ms = performance.now() - t0;
         return R;
       }
@@ -7748,7 +7753,7 @@
           const storyBtn = storyCanTellCat(item) ? `<button type="button" data-story-id="${escapeHtml(item.id)}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[10px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(storyBtnAria(item, isEn))}">🔊${storyDurLabel(item)}</button>` : "";
           const rt1 = item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : isHomeWorld ? "0 ly" : noPos ? "🌌" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`;
           const rt2 = item.craftOnly ? (isEn ? "CARD" : "THẺ") : isHomeWorld ? "LAT/LON" : noPos ? (isEn ? "MAP" : "BẢN ĐỒ") : `AZ ${Math.round(hor.az)}°`;
-          const idShow = item.id.replace(/_/g, " ").replace(/^NM:/, "").replace(/^G:/, "").replace(/^U:/, "");
+          const idShow = /^HYG[_\d]/.test(item.id) ? (item.hip ? "HIP " + item.hip : "") : item.id.replace(/_/g, " ").replace(/^NM:/, "").replace(/^G:/, "").replace(/^U:/, "");   // an internal HYG row id is not a name: show the HIP number or nothing
           return `
             <div data-pick-id="${escapeHtml(item.id)}" data-pick-type="${item.type}" role="button" tabindex="0"
               class="w-full p-3 rounded-xl bg-surface border border-[rgba(244,240,232,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
@@ -7760,7 +7765,7 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold ${tm.cls}">${tm.label}</span>
                     ${item.esi && !item.extremeWeather ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-jade/20 text-jade border border-jade/40">ESI ${item.esi.toFixed(2)}</span>` : ""}
-                    <span class="text-[10px] font-mono text-muted">${escapeHtml(idShow)}${item.ngc ? " / " + escapeHtml(item.ngc) : ""}</span>
+                    ${idShow || item.ngc ? `<span class="text-[10px] font-mono text-muted">${escapeHtml(idShow)}${item.ngc ? (idShow ? " / " : "") + escapeHtml(item.ngc) : ""}</span>` : ""}
                   </div>
                   <p class="text-xs font-bold text-ivory truncate mt-0.5">${escapeHtml(primaryName)}</p>
                   <p class="text-[11px] text-muted truncate">${escapeHtml(secondaryName)}</p>
@@ -8862,7 +8867,7 @@
         { id: "hubbletension", icon: "❓", vi: "Câu hỏi mở: căng thẳng Hubble", en: "Open question: the Hubble tension", kw: ["hubble tension", "cang thang hubble", "hang so hubble", "hubble constant"] },
       ];
       /* STORY_TOPICS_END */
-      const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", Laniakea: "cosmicweb", RealData: "cosmicweb" };
+      const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", RealData: "cosmicweb" };   // Laniakea has its own curated story (the item), the cosmic-web topic is on the library and the lani level
       const LEVEL_STORY = {
         earth: ["t:moonorigin"], solar: ["t:solarform"], neigh: ["t:lookback"],
         galaxy: [{ o: "MilkyWay", vi: "Dải Ngân Hà", en: "The Milky Way" }],
@@ -9066,6 +9071,8 @@
       // -> {sentences, secs:[[index, name]...]}; curated stories carry their own section starts (secs.vi / secs.en), generated ones come from the template
       function storySentences(tg, lang) {
         const S = window.SkyStories;
+        // an object whose alias names a topic (Voyager 1, CMB, the horizon) plays that topic's story
+        if (!tg.topic && S && S.aliases) { for (const k of [tg.id, tg.alt]) { const a = k && S.aliases[k]; if (a && /^topic:/.test(a) && !(S.items && S.items[k]) && S.topics && S.topics[a.slice(6)]) return storySentences({ id: tg.id, topic: a.slice(6) }, lang); } }
         if (tg.topic) { const tp = S && S.topics && S.topics[tg.topic]; return tp && tp[lang] ? { sentences: storyFill(tp[lang], storyCtx(tg, lang)).out, secs: [] } : { sentences: [], secs: [] }; }
         const key = storyResolve(tg.id, tg.alt);
         if (key && S.items[key][lang] && S.items[key][lang].length) {
@@ -14044,9 +14051,10 @@
           sysMotion: (on, o) => { if (o) { if (o.frame) setSysMotionOpt("frame", o.frame); if (o.span) setSysMotionOpt("span", o.span); } if (on !== undefined) setSysMotion(on); return { on: state.sys.prefs.motion, scale: state.sys.prefs.scale, vE: state.sys.motF.vE.slice(), note: ($("sys-motion-note") || {}).textContent }; },
           sysMotionVel: (fr) => sysMotionVelEcl(fr, [0, 0, 0]),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
-          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
+          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, si: P && P.queue[P.idx] ? P.queue[P.idx].si : -1, markSi: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[0]) : [], n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           lockState: () => { const th = $("target-hud"), fn = $("thud-faint"), ob = $("thud-btn-orbit"); return { id: state.lockedTarget ? state.lockedTarget.id : "", mode: state.skyMode, hud: !!th && !th.classList.contains("hidden"), faintVisible: !!fn && !fn.classList.contains("hidden"), faint: fn ? fn.textContent : "", orbitBtn: !!ob && !ob.classList.contains("hidden"), spot: { on: !!SPOT.on, a: SPOT.a, ring: !!SPOT.ring, id: SPOT.obj ? SPOT.obj.id : "" }, craftOpen: !!$("craft-sheet") && !$("craft-sheet").classList.contains("hidden"), meteorOpen: !!$("meteor-radar-drawer") && !$("meteor-radar-drawer").classList.contains("hidden"), detailOpen: !!$("detail-sheet") && !$("detail-sheet").classList.contains("hidden"), searchOpen: !!$("search-drawer") && !$("search-drawer").classList.contains("hidden") }; },
           regSize: () => { const R = registryEnsure(); return R ? R.size() : 0; },
+          regStoryOf: (k) => { const R = registryEnsure(), e = R && (R.get(k) || R.resolve(k)); return e ? { id: e.id, catId: e.catId || null, kind: e.kind, vi: e.vi, en: e.en, story: storyKeyFor(e.id, e.catId) } : null; },
           regHas: (id) => { const R = registryEnsure(); return !!(regEntryFor(id) || (R && R.resolve(id))); },
           regResolve: (id) => { const R = registryEnsure(); const e = regEntryFor(id) || (R && R.resolve(id)); return e ? e.id : null; },
           regSearch: (q, o) => regSearch(q, o).map((x) => ({ id: x.e.id, vi: x.e.vi, en: x.e.en, kind: x.e.kind, tier: x.tier, route: x.e.route, fame: x.e.fame, src: x.e.src })),
@@ -14058,6 +14066,8 @@
           searchMs: () => REG.searchMs,
           searchNow: () => searchNow(),
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
+          // the sentences the 🔊 button of a search row would speak (live placeholders filled), without any speech: {key, sentences, secs}
+          storyText: (id, lang) => { const R = registryEnsure(), en = regEntryFor(id) || (R && R.resolve(id)); const obj = en ? regRefOf(en) : getCat().find((x) => x.id === id); if (!obj) return Promise.resolve(null); const tg = storyTargetCat(obj); return storyEnsureFor([tg]).then(() => { const r = storySentences(tg, lang || state.lang); return { key: storyKeyFor(tg.id, tg.alt), sentences: r.sentences, secs: r.secs }; }); },
           storyTopic: (id) => storyPlayList([storyTargetTopic(id)], null, "dbg"),
           tuvi: () => ({ btOffsetMin, btResolve, btBoundary, state, selectActivePerson, startNewPersonForm, switchTab }),
           storyLib: (open) => (open ? openStoryLib() : closeStoryLib("dbg")),

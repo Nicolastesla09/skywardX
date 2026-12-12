@@ -6023,10 +6023,12 @@
         const menhIdx = (2 + (lunar.month - 1) - hourChi + 24) % 12;
         const thanIdx = (2 + (lunar.month - 1) + hourChi) % 12;
 
-        // Cục (2=Thủy, 3=Mộc, 4=Kim, 5=Thổ, 6=Hỏa)
-        const canGroup = (yearCanIdx % 5) + 1;
-        const chiGroup = Math.floor(((menhIdx - 2 + 12) % 12) / 2) % 3;
-        const cucVal = [2, 6, 5, 3, 4][(canGroup + chiGroup) % 5];
+        // Cục (2=Thủy, 3=Mộc, 4=Kim, 5=Thổ, 6=Hỏa) = Nạp Âm hành of the Mệnh palace's Can-Chi.
+        // Palace stems by Ngũ Hổ Độn: Dần takes Bính/Mậu/Canh/Nhâm/Giáp for Giáp-Kỷ/Ất-Canh/Bính-Tân/Đinh-Nhâm/Mậu-Quý years.
+        const menhCan = ((yearCanIdx % 5) * 2 + 2 + ((menhIdx - 2 + 12) % 12)) % 10;
+        const menhSexag = (6 * menhCan - 5 * menhIdx + 600) % 60;   // 60 Hoa Giáp index with Can = menhCan, Chi = menhIdx
+        const NAP_AM_CUC = [4, 6, 3, 5, 4, 6, 2, 5, 4, 3, 2, 5, 6, 3, 2, 4, 6, 3, 5, 4, 6, 2, 5, 4, 3, 2, 5, 6, 3, 2];
+        const cucVal = NAP_AM_CUC[Math.floor(menhSexag / 2)];
         const cucNames = { 2: "Thủy Nhị Cục", 3: "Mộc Tam Cục", 4: "Kim Tứ Cục", 5: "Thổ Ngũ Cục", 6: "Hỏa Lục Cục" };
         const cucName = cucNames[cucVal] || "Hỏa Lục Cục";
 
@@ -6093,7 +6095,7 @@
         addSub(4 + hourChi, "Văn Khúc");
         addSub(11 - hourChi, "Địa Không");
         addSub(11 + hourChi, "Địa Kiếp");
-        addSub([8, 5, 2, 11][yearChiIdx % 4], "Thiên Mã");
+        addSub([2, 11, 8, 5][yearChiIdx % 4], "Thiên Mã");   // Thân Tý Thìn→Dần, Tỵ Dậu Sửu→Hợi, Dần Ngọ Tuất→Thân, Hợi Mão Mùi→Tỵ
         addSub([9, 6, 3, 0][yearChiIdx % 4], "Đào Hoa");
         addSub((3 - yearChiIdx + 12) % 12, "Hồng Loan");
 

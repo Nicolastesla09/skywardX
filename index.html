@@ -1918,6 +1918,16 @@
           modeSystemFull: "Bản đồ vũ trụ",
           uniLevelAria: "Cấp bản đồ",
           uniNote: "Minh họa: nhánh xoắn và mạng vũ trụ là mô phỏng; vị trí sao và thiên hà dùng tọa độ thật.",
+          uniNoteGalaxy: "Minh họa: nhánh xoắn và thanh là mô hình; tâm Ngân Hà, Mặt Trời và {n} thiên hà vệ tinh dùng số đo thật.",
+          uniNoteLocal: "Dữ liệu thật: {n} thiên hà có khoảng cách đo trực tiếp (Local Volume Database), sai số ~5–10%. Hình đĩa Ngân Hà, M31, M33 là minh họa.",
+          uniNoteLani: "Dữ liệu thật: {n} thiên hà (OpenNGC và Local Volume Database). Khoảng cách ≈ cz/H₀, H₀ = 70; dưới ~50 triệu năm ánh sáng sai số lớn. Danh mục chỉ có thiên hà sáng: càng xa càng thưa, sau mặt phẳng Ngân Hà gần như trống.",
+          uniNoteUniverse: "Minh họa: mạng vũ trụ và vỏ CMB là mô phỏng. Chấm sáng ở tâm chứa toàn bộ {n} thiên hà thật của bản đồ (< 6% bán kính).",
+          uniDistLv: "Khoảng cách đo trực tiếp (Local Volume Database).", uniDistLit: "Khoảng cách: giá trị tham khảo.", uniDistCluster: "Khoảng cách lấy theo {c}.",
+          uniDistZ: "Khoảng cách ước tính từ dịch chuyển đỏ (cz/H₀).", uniDistZu: "Ước tính từ dịch chuyển đỏ, không chắc chắn: chuyển động riêng lớn so với tốc độ giãn nở.",
+          uniCz: "Vận tốc lùi xa", uniLookback: "Ánh sáng đi mất", uniLookbackFmt: "≈ {t}", uniClusterN: "{n} thiên hà NGC/IC trên bản đồ",
+          uniZoa: "Nằm sau mặt phẳng Ngân Hà nên gần như không có thiên hà NGC/IC.", uniRealData: "Thiên hà thật trên bản đồ", uniRealCount: "{n} thiên hà",
+          uniGalCredit: "Nguồn: LVDB (Pace 2025, CC0) • OpenNGC (CC BY-SA 4.0)",
+          uniUnitYr: "năm", uniUnitMyr: "triệu năm", uniUnitGyr: "tỉ năm",
           uniDist: "Khoảng cách", uniType: "Loại", uniFromSun: "Cách Mặt Trời",
           uniTypeStar: "Sao", uniTypeGalaxy: "Thiên hà", uniTypeBh: "Hố đen siêu khối lượng", uniTypeCluster: "Đám thiên hà",
           uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên",
@@ -2316,6 +2326,16 @@
           modeSystemFull: "Universe map",
           uniLevelAria: "Map level",
           uniNote: "Illustrative: spiral arms and the cosmic web are procedural; star and galaxy positions use real coordinates.",
+          uniNoteGalaxy: "Illustrative: arms and bar are a model; the galactic centre, the Sun and {n} satellite galaxies use real measurements.",
+          uniNoteLocal: "Real data: {n} galaxies with directly measured distances (Local Volume Database), typically 5–10% uncertain. The Milky Way, M31 and M33 discs are illustrative.",
+          uniNoteLani: "Real data: {n} galaxies (OpenNGC and Local Volume Database). Distance ≈ cz/H₀, H₀ = 70; unreliable within ~50 million ly. Only bright galaxies are listed, so the map thins with distance and is nearly empty behind the Milky Way's plane.",
+          uniNoteUniverse: "Illustrative: the cosmic web and CMB shell are simulated. The bright dot at the centre holds all {n} real galaxies on this map (< 6% of the radius).",
+          uniDistLv: "Directly measured distance (Local Volume Database).", uniDistLit: "Distance: literature value.", uniDistCluster: "Distance taken from the {c}.",
+          uniDistZ: "Distance estimated from redshift (cz/H₀).", uniDistZu: "Estimated from redshift; uncertain because peculiar motion is large compared to the expansion.",
+          uniCz: "Recession velocity", uniLookback: "Light travel time", uniLookbackFmt: "≈ {t}", uniClusterN: "{n} NGC/IC galaxies on the map",
+          uniZoa: "Hidden behind the Milky Way's plane, so almost no NGC/IC galaxies are listed.", uniRealData: "Real galaxies on this map", uniRealCount: "{n} galaxies",
+          uniGalCredit: "Data: LVDB (Pace 2025, CC0) • OpenNGC (CC BY-SA 4.0)",
+          uniUnitYr: "years", uniUnitMyr: "million years", uniUnitGyr: "billion years",
           uniDist: "Distance", uniType: "Type", uniFromSun: "From the Sun",
           uniTypeStar: "Star", uniTypeGalaxy: "Galaxy", uniTypeBh: "Supermassive black hole", uniTypeCluster: "Galaxy cluster",
           uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite",
@@ -3849,7 +3869,7 @@
         catStars2d: [],
         catStars2dTotal: 0,
         githubConstLines: [],
-        catReady: { starsA: false, starsB: false, dso: false, names: false },
+        catReady: { starsA: false, starsB: false, dso: false, names: false, galaxies: false },
         skyLim: { star: 6.0, dso: 5.5, starLbl: -99, dsoLbl: -99, Z: 1 },
       };
 
@@ -5513,6 +5533,30 @@
         try { buildExtCatalog(); } catch (e) { console.warn("catalogue build failed", e); }
         try { if (!window.SkyNamedStarData) await SC.loadScript("./assets/catalog/stars-named.js"); } catch (e) { /* optional */ }
         try { buildExtCatalog(); } catch (e) { console.warn("catalogue build failed", e); }
+      }
+
+      /* real galaxies for the universe map (assets/catalog/galaxies.js, ~420 kB): loaded when the map opens, never at start-up.
+         Until it arrives (or if it fails) the map keeps its illustrative fallback. */
+      var _galPromise = null;
+      function ensureGalaxyCatalog() {
+        const CM = window.SkyCosmicMap, SC = window.SkyCatalog;
+        if (!CM || !SC || !CM.setGalaxyData) return Promise.resolve(false);
+        if (_galPromise) return _galPromise;
+        _galPromise = (async () => {
+          if (!window.SkyGalaxyData) await SC.loadScript("./assets/catalog/galaxies.js");
+          if (!CM.setGalaxyData(window.SkyGalaxyData)) return false;
+          const E = window.SkyWebGLEngine;
+          if (E && E.uniInvalidate) E.uniInvalidate(["galaxy", "local", "lani", "universe"]);   // same tick: no frame sees new items with old levels
+          state.catReady.galaxies = true;
+          const s = state.sys;
+          if (s.uniSel) {   // re-resolve the open card against the rebuilt items
+            const id = s.uniSel.id, f = CM.levelItems(s.level).find((x) => x.id === id) || ((CM.findGalaxy(id) || {}).item) || null;
+            if (f) s.uniSel = f; else hideSysCard();
+          }
+          syncSystemUI();
+          return true;
+        })().catch(() => false);
+        return _galPromise;
       }
 
       function getMasterCatalog() {
@@ -7337,6 +7381,17 @@
         if (obj.craftOnly) { spotClear(false); openCraftSheet(obj); return; }
         if (obj.ourGalaxy) { lookTowardGalacticCentre(obj); return; }
         state.lockedTarget = obj;
+        if (state.skyMode === "system3d" && ["galaxy", "local", "lani", "universe"].includes(state.sys.level) && sysCM() && sysCM().hasGalaxyData()) {
+          // the universe map knows real galaxies: show the card (switching to the right level) instead of leaving the map
+          const hit = sysCM().findGalaxy(obj.id) || (obj.type === "galaxy" && obj.en ? sysCM().findGalaxy(obj.en) : null);
+          if (hit) {
+            const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
+            const dt0 = $("detail-sheet"); if (dt0) dt0.classList.add("hidden");
+            if (hit.level !== state.sys.level) setSysLevel(hit.level, { force: true });
+            showUniCard(hit.item);
+            return;
+          }
+        }
         if (state.skyMode === "system3d" && SYS_IDS.has(obj.id)) {
           const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
           const dt0 = $("detail-sheet"); if (dt0) dt0.classList.add("hidden");
@@ -11126,10 +11181,42 @@
         ctx.restore();
       }
       function uniItemText(it) { return state.lang === "en" ? it.en : it.vi; }
+      var _uniOrder = { src: null, order: null };
+      /* item indices, most important first (cached per items array) */
+      function uniOrderOf(items) {
+        if (_uniOrder.src === items) return _uniOrder.order;
+        const idx = new Array(items.length);
+        for (let i = 0; i < idx.length; i++) idx[i] = i;
+        idx.sort((a, b) => (items[b].imp || 0) - (items[a].imp || 0) || a - b);
+        _uniOrder = { src: items, order: idx };
+        return idx;
+      }
+      function uniLabelAt(o, it, kind, forced) {
+        const txt = uniItemText(it);
+        let w = _uniW[txt]; if (w === undefined) { w = ctx.measureText(txt).width; _uniW[txt] = w; }
+        const ry = o.y - 6;
+        if (ry < 4 || ry > ch - 4) return false;
+        let rx = 0, hit = true;
+        for (let side = 0; side < 2 && hit; side++) {   // right of the marker first, then left
+          rx = side === 0 ? o.x + 7 : o.x - 7 - w;
+          if (rx < 2 || rx + w > cw - 2) continue;
+          hit = false;
+          for (let j = 0; j < _sysNr; j++) { const q = _sysRects[j]; if (rx < q.x + q.w && rx + w > q.x && ry - 10 < q.y + q.h && ry + 4 > q.y) { hit = true; break; } }
+        }
+        if (hit && !forced) return false;
+        if (rx < 2) rx = 2;
+        if (_sysNr >= _sysRects.length) return false;
+        const q = _sysRects[_sysNr++]; q.x = rx; q.y = ry - 10; q.w = w; q.h = 14;
+        ctx.fillStyle = UNI_KIND_COLOR[kind] || "#fff";
+        if (kind !== "arm" && kind !== "region" && kind !== "ring") { ctx.beginPath(); ctx.arc(o.x, o.y, 2, 0, Math.PI * 2); ctx.fill(); }
+        ctx.strokeText(txt, rx, ry + 4);
+        ctx.fillText(txt, rx, ry + 4);
+        return true;
+      }
       function drawUniverseOverlay(E, s) {
         const sc = E.getUniverseScreen(), CM = sysCM();
-        if (!sc || !CM || sc.level !== s.level || !sc.n) return;
-        const items = CM.levelItems(s.level), pf = s.prefs;
+        if (!sc || !CM || sc.level !== s.level || !sc.n || !sc.src) return;
+        const items = sc.src, pf = s.prefs;   // the items the engine projected (not levelItems: they may have been rebuilt since)
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, s.fade));
         ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
@@ -11138,36 +11225,35 @@
           const o = sc.items[i];
           if (o.you && o.vis && o.x > -30 && o.x < cw + 30 && o.y > -30 && o.y < ch + 30) { uniDrawPin(o.x, o.y, t("uniYouHere")); break; }
         }
+        const cap = Math.min(44, Math.max(14, Math.round(cw * ch / 14000)));
+        const sel = s.uniSel || null;
+        let selDrawn = false;
+        if (sel) {   // the selected galaxy: gold ring and a forced label, wherever it is in the items list
+          let so = null, k0 = -1;
+          for (let i = 0; i < sc.n; i++) if (items[i] && items[i].id === sel.id) { so = sc.items[i]; k0 = i; break; }
+          if (!so && sel.src !== undefined && sel.ref !== undefined && E.uniPointScreen) so = E.uniPointScreen(sel.src, sel.ref);
+          if (so && so.vis && so.x > 0 && so.x < cw && so.y > 0 && so.y < ch && !sel.you) {
+            ctx.strokeStyle = "rgba(223,188,114,0.95)"; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(so.x, so.y, 9, 0, Math.PI * 2); ctx.stroke();
+            if (pf.labels) {
+              ctx.font = '600 10px "JetBrains Mono", monospace';
+              ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
+              selDrawn = uniLabelAt(so, sel, sel.kind || "galaxy", true);
+              if (selDrawn) selDrawn = k0 >= 0 ? k0 : -2;
+            }
+          }
+        }
         if (pf.labels) {
           ctx.font = '600 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
-          const sel = s.uniSel ? s.uniSel.id : "";
-          for (let kk = 0; kk < UNI_KIND_ORDER.length && _sysNr < 44; kk++) {
-            const kind = UNI_KIND_ORDER[kk];
-            if (kind === "ring" && !pf.grid) continue;
-            for (let i = 0; i < sc.n && _sysNr < 44; i++) {
-              const o = sc.items[i];
-              if (!o.vis || o.you || o.kind !== kind) continue;
-              const it = items[o.k]; if (!it) continue;
-              const txt = uniItemText(it);
-              let w = _uniW[txt]; if (w === undefined) { w = ctx.measureText(txt).width; _uniW[txt] = w; }
-              const ry = o.y - 6;
-              if (ry < 4 || ry > ch - 4) continue;
-              let rx = 0, hit = true;
-              for (let side = 0; side < 2 && hit; side++) {   // right of the marker first, then left
-                rx = side === 0 ? o.x + 7 : o.x - 7 - w;
-                if (rx < 2 || rx + w > cw - 2) continue;
-                hit = false;
-                for (let j = 0; j < _sysNr; j++) { const q = _sysRects[j]; if (rx < q.x + q.w && rx + w > q.x && ry - 10 < q.y + q.h && ry + 4 > q.y) { hit = true; break; } }
-              }
-              if (hit && it.id !== sel) continue;
-              if (rx < 2) rx = 2;
-              const q = _sysRects[_sysNr++]; q.x = rx; q.y = ry - 10; q.w = w; q.h = 14;
-              ctx.fillStyle = UNI_KIND_COLOR[kind] || "#fff";
-              if (kind !== "arm" && kind !== "region" && kind !== "ring") { ctx.beginPath(); ctx.arc(o.x, o.y, 2, 0, Math.PI * 2); ctx.fill(); }
-              ctx.strokeText(txt, rx, ry + 4);
-              ctx.fillText(txt, rx, ry + 4);
-            }
+          const order = uniOrderOf(items);
+          for (let oi = 0; oi < order.length && _sysNr < cap; oi++) {
+            const k = order[oi];
+            if (k >= sc.n || k === selDrawn) continue;
+            const o = sc.items[k], it = items[k];
+            if (!o.vis || o.you || !it) continue;
+            if (it.kind === "ring" && !pf.grid) continue;
+            uniLabelAt(o, it, it.kind, false);
           }
         }
         ctx.restore();
@@ -11176,8 +11262,8 @@
         const E = sysEngine(), CM = sysCM();
         if (!E || !CM || !canvas) return null;
         const sc = E.getUniverseScreen();
-        if (!sc || sc.level !== state.sys.level) return null;
-        const items = CM.levelItems(state.sys.level), rect = canvas.getBoundingClientRect();
+        if (!sc || sc.level !== state.sys.level || !sc.src) return null;
+        const items = sc.src, rect = canvas.getBoundingClientRect();
         const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
         let best = null, bd = 1e9;
         for (let i = 0; i < sc.n; i++) {
@@ -11186,7 +11272,17 @@
           const d = Math.hypot(o.x - x, (o.you ? o.y - 12 : o.y) - y);
           if (d <= 26 && d < bd) { bd = d; best = items[o.k] || null; }
         }
+        if (!best && state.sys.level !== "solar" && state.sys.level !== "earth" && E.uniPick && CM.hasGalaxyData()) {
+          const pk = E.uniPick(x, y, 16);   // a galaxy point that has no label item
+          if (pk) best = CM.galaxyItem(pk.src, pk.i);
+        }
         return best;
+      }
+      function uniFmtYears(ly) {
+        const f = (v) => (v >= 100 ? Math.round(v) : (v >= 10 ? v.toFixed(1) : v.toFixed(2))).toLocaleString("en-US");
+        if (ly < 1e6) return (ly < 100 ? ly.toFixed(ly < 10 ? 2 : 1) : Math.round(ly).toLocaleString("en-US")) + " " + t("uniUnitYr");
+        if (ly < 1e9) return f(ly / 1e6) + " " + t("uniUnitMyr");
+        return f(ly / 1e9) + " " + t("uniUnitGyr");
       }
       function showUniCard(it) {
         const s = state.sys, c = $("sys-card"), CM = sysCM();
@@ -11194,16 +11290,35 @@
         s.uniSel = it; s.selectedId = "";
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
         const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon" }[it.kind] || "uniTypeStar";
+        const gt = it.kind === "galaxy" && it.gtype ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
+        const st = CM.hasGalaxyData() ? CM.galaxyStats() : null;
         setTxt("sys-card-name", it.you ? t("uniYouHere") : uniItemText(it));
-        setTxt("sys-card-con", t(kindKey) + (it.spec ? " • " + it.spec : ""));
-        const hasDist = !it.you && it.dist > 0 && s.level !== "earth";
+        if (gt) setTxt("sys-card-con", gt[state.lang === "en" ? "en" : "vi"] + (it.hubble ? " • " + it.hubble : ""));
+        else if (it.realData && st) setTxt("sys-card-con", t("uniRealCount").replace("{n}", (st.ngc + st.lv).toLocaleString("en-US")));
+        else setTxt("sys-card-con", t(kindKey) + (it.spec ? " • " + it.spec : ""));
+        const hasDist = !it.you && !it.realData && it.dist > 0 && s.level !== "earth";
         show(["sys-card-l-helio", "sys-card-helio"], hasDist);
-        show(["sys-card-l-earth", "sys-card-earth", "sys-card-l-light", "sys-card-light", "sys-card-l-period", "sys-card-period", "sys-card-l-speed", "sys-card-speed"], false);
+        const hasCz = !!gt && it.cz > 0, hasLb = !!gt && it.dist > 0;
+        show(["sys-card-l-earth", "sys-card-earth"], hasCz);
+        show(["sys-card-l-light", "sys-card-light"], hasLb);
+        show(["sys-card-l-period", "sys-card-period", "sys-card-l-speed", "sys-card-speed"], false);
         setTxt("sys-card-l-helio", t("uniFromSun"));
         setTxt("sys-card-helio", hasDist ? uniFmtLy(it.dist) : "");
-        setTxt("sys-card-events", it.illustrative ? t("uniIllus") : (it.approx ? t("uniApprox") : ""));
+        setTxt("sys-card-l-earth", t("uniCz"));
+        setTxt("sys-card-earth", hasCz ? Math.round(it.cz).toLocaleString("en-US") + " km/s" : "");
+        setTxt("sys-card-l-light", t("uniLookback"));
+        setTxt("sys-card-light", hasLb ? t("uniLookbackFmt").replace("{t}", uniFmtYears(it.dist)) : "");
+        let ev = it.illustrative ? t("uniIllus") : (it.approx ? t("uniApprox") : "");
+        if (gt && it.dSrc) {
+          const cn = it.cluster ? ((CM.CLUSTERS.find((x) => x.id === it.cluster) || {})[state.lang === "en" ? "en" : "vi"] || it.cluster) : "";
+          ev = { lvdb: t("uniDistLv"), lit: t("uniDistLit"), cluster: t("uniDistCluster").replace("{c}", cn), z: t("uniDistZ"), zu: t("uniDistZu") }[it.dSrc] || ev;
+        }
+        if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString("en-US")) + (ev ? " • " + ev : "");
+        if (it.zoa) ev = t("uniZoa");
+        if (it.realData) ev = t("uniGalCredit");
+        setTxt("sys-card-events", ev);
         show(["sys-card-surface", "sys-card-follow"], false);
-        const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId);
+        const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
         show(["sys-card-fly"], canFly);
         c.classList.remove("hidden");
         const ctl = $("system-controls");
@@ -11306,6 +11421,8 @@
         const s = state.sys, SS = sysSS(), id = s.selectedId, card = $("sys-card");
         if (!SS || !card || !id) return;
         setTxt("sys-card-l-helio", t("sysLHelio"));
+        setTxt("sys-card-l-earth", t("sysLEarth"));
+        setTxt("sys-card-l-light", t("sysLLight"));
         const date = getSimDate(), simMs = date.getTime();
         let c;
         try { c = SS.bodyCard(id, date); } catch (e) { return; }
@@ -11475,7 +11592,16 @@
           if (nt) {
             const show = !!CM && CM.levelIndex(lv) >= CM.levelIndex("galaxy");
             nt.classList.toggle("hidden", !show);
-            if (show) nt.textContent = t("uniNote");
+            if (show) {
+              let key = "uniNote", n = 0;
+              if (CM.hasGalaxyData()) {
+                if (lv === "galaxy") { key = "uniNoteGalaxy"; n = CM.galaxyStats().sats; }
+                else if (lv === "local") { key = "uniNoteLocal"; n = CM.levelPoints("local").n + 2; }
+                else if (lv === "lani") { key = "uniNoteLani"; n = CM.levelPoints("lani").n; }
+                else if (lv === "universe") { key = "uniNoteUniverse"; n = CM.levelPoints("universe").n; }
+              }
+              nt.textContent = t(key).replace("{n}", n.toLocaleString("en-US"));
+            }
           }
         } catch (e) { /* universe UI is optional */ }
         const cardOn = !$("sys-card").classList.contains("hidden");
@@ -11499,6 +11625,7 @@
         setTxt("tm-btn-play", "▶ 600x");
         const entering = state.skyMode !== "system3d";
         setSkyMode("system3d");
+        ensureGalaxyCatalog();
         if (entering) {
           s.speed = "live"; s.paused = false; s.dir = 1;
           s.dist = 0; s.camLat = 32; s.camLon = 0; s.velLon = 0; s.velLat = 0;
@@ -11666,6 +11793,13 @@
           catalogReady: () => Object.assign({}, state.catReady),
           dsoLayer: () => ({ drawn: DSOL.drawn, labels: DSOL.labels, lim: Object.assign({}, state.skyLim) }),
           uniLabels: () => _sysNr,
+          uniPick: (x, y) => { const E = window.SkyWebGLEngine; const r = E.uniPick ? E.uniPick(x, y, 16) : null; if (!r) return null; const it = sysCM().galaxyItem(r.src, r.i); return { src: r.src, i: r.i, id: it ? it.id : "", name: it ? it.en : "" }; },
+          uniPointScreen: (q) => { const CM = sysCM(), E = window.SkyWebGLEngine, f = CM.findGalaxy(q); if (!f) return null; const sc = E.getUniverseScreen(); for (let i = 0; i < sc.n; i++) if (sc.src && sc.src[i] && sc.src[i].id === f.item.id) { const o = sc.items[i]; if (o.vis) return { x: o.x, y: o.y, vis: o.vis, via: "item" }; } const r = E.uniPointScreen(f.src, f.i); return r ? { x: r.x, y: r.y, vis: r.vis, via: "point" } : null; },
+          uniFind: (q) => { const f = sysCM().findGalaxy(q); return f ? { level: f.level, src: f.src, i: f.i, id: f.item.id, vi: f.item.vi, en: f.item.en, dist: f.item.dist, dSrc: f.item.dSrc, catId: f.item.catId, gtype: f.item.gtype } : null; },
+          galaxyStats: () => sysCM().galaxyStats(),
+          uniCards: () => { const c = $("sys-card"), v = (id) => { const el = $(id); return el && !el.classList.contains("hidden") ? el.textContent : ""; }; return { visible: !!c && !c.classList.contains("hidden"), name: v("sys-card-name"), con: v("sys-card-con"), helio: v("sys-card-helio"), earthLbl: v("sys-card-l-earth"), earth: v("sys-card-earth"), light: v("sys-card-light"), events: v("sys-card-events"), fly: !!$("sys-card-fly") && !$("sys-card-fly").classList.contains("hidden") }; },
+          uniNoteText: () => { const e = $("uni-note"); return e && !e.classList.contains("hidden") ? e.textContent : ""; },
+          uniItems: () => { const CM = sysCM(); return CM.levelItems(state.sys.level).length; },
           starLayer: () => ({ drawn: STARL.drawn, labels: STARL.labels, lim: Object.assign({}, state.skyLim) }),
           dsoRec: (id) => (DSOL.recs[id] ? Object.assign({}, DSOL.recs[id]) : null),
           search: (q) => { state.searchQuery = q; state.searchCat = "all"; state.searchSimilarTargetId = ""; const inp = $("search-input"); if (inp) inp.value = q; renderSearchResults(); return [...document.querySelectorAll("#search-results-list [data-pick-id]")].map((e) => e.dataset.pickId); },
@@ -13501,7 +13635,7 @@
             orbitFxT: state.skyMode === "orbit3d" ? Math.max(0, (ts - (state.orbit.fxStartTs || ts)) / 1000) : 0,
             sysFrame: state.skyMode === "system3d" ? state.sys.frame : null,
           });
-          if (state.skyMode === "system3d") { try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } try { drawCraftSysOverlay(); } catch (e) { /* overlay is optional */ } }
+          if (state.skyMode === "system3d") { const _pt2 = state.perf.on ? performance.now() : 0; try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } if (_pt2) { state.perf.n++; state.perf.ms += performance.now() - _pt2; } try { drawCraftSysOverlay(); } catch (e) { /* overlay is optional */ } }
           else if (state.skyMode === "orbit3d") { try { drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
         }
         immRestoreFlags();

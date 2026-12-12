@@ -3038,7 +3038,8 @@
      Each level is a group built lazily in world units (Wmap: galactic (x,y,z) -> world (x,z,-y)),
      scaled so that the level's radiusLy maps to the orrery frame radius. Maths/data: assets/cosmic-map.js.
      ================================================================= */
-  const UNI_ITEMS_MAX = 64;
+  const UNI_ITEMS_CAP = 1024;   // projected items per level (the neighbourhood has 110, the local volume about 300)
+  const DEG_WORLD_TAN25 = Math.tan(25 * Math.PI / 180);
   const UNI_KM_PER_LY = 9.4607304725808e12;
   function uniMakePointMat(THREE) {
     return new THREE.ShaderMaterial({
@@ -3047,6 +3048,63 @@
       fragmentShader: "uniform float uFade; varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = clamp(1.0 - r, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a); gl_FragColor = vec4(vC, a * uFade); }",
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
+  }
+  /* real galaxies: soft Gaussian discs. aSize = minimum diameter in px, aRad = physical diameter in world units
+     (grows on zoom-in, so a dwarf galaxy becomes a visible glow instead of staying a dot); additive blending */
+  function uniMakeGalMat(THREE) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uFade: { value: 1 }, uPx: { value: 1 }, uProj: { value: 500 } },
+      vertexShader: "attribute vec3 aColor; attribute float aSize; attribute float aRad; uniform float uPx; uniform float uProj; varying vec3 vC; varying float vK; void main(){ vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float px = aRad * uProj / max(-mv.z, 1e-4); float s = max(aSize, px); vK = clamp(aSize / max(s, 1e-3), 0.2, 1.0); gl_PointSize = clamp(s, 1.0, 96.0) * uPx; }",
+      fragmentShader: "uniform float uFade; varying vec3 vC; varying float vK; void main(){ vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0; if (r2 > 1.0) discard; float a = exp(-r2 * 3.5) * vK; gl_FragColor = vec4(vC, a * uFade); }",
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+  }
+  /* galaxy points of a level (CM.levelPoints) as a Points object; world = ly * s (or Mly when asked for the shared geometry) */
+  function uniGalaxyPoints(THREE, U, g, P, s, withRad) {
+    const n = P.n, pos = new Float32Array(n * 3), rad = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = P.pos[i * 3] * s; pos[i * 3 + 1] = P.pos[i * 3 + 2] * s; pos[i * 3 + 2] = -P.pos[i * 3 + 1] * s;
+      rad[i] = P.rad[i] * s;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(P.col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(P.size, 1));
+    let pts;
+    if (withRad) { geo.setAttribute("aRad", new THREE.BufferAttribute(rad, 1)); pts = new THREE.Points(geo, U.galMat); } else pts = new THREE.Points(geo, U.pointMat);
+    pts.frustumCulled = false;
+    g.add(pts);
+    U.pointCount += n;
+    return { pts, pos, geo };
+  }
+  /* galaxies of lani/universe: one geometry in Mly shared by both levels (positions are scaled by the Points object) */
+  function uniSharedGalaxies(THREE, U, g, CM, P, s) {
+    if (!U.galGeo) {
+      const r = uniGalaxyPoints(THREE, U, new THREE.Group(), P, 1e-6, false);
+      r.geo._shared = true; r.pts.geometry = r.geo;
+      U.galGeo = r;
+      U.pointCount -= P.n;
+    }
+    const pts = new THREE.Points(U.galGeo.geo, U.pointMat);
+    pts.frustumCulled = false;
+    pts.scale.setScalar(s * 1e6);
+    g.add(pts);
+    U.pointCount += P.n;
+    return { pts, pos: U.galGeo.pos, k: s * 1e6 };
+  }
+  /* direction-only backdrop: unit vectors placed 1000 world units from the camera (the group follows the camera each frame) */
+  function uniBackdrop(THREE, U, g, B) {
+    const n = B.n, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = B.dir[i * 3] * 1000; pos[i * 3 + 1] = B.dir[i * 3 + 2] * 1000; pos[i * 3 + 2] = -B.dir[i * 3 + 1] * 1000; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(B.col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(B.size, 1));
+    const pts = new THREE.Points(geo, U.pointMat);
+    pts.frustumCulled = false;
+    g.add(pts);
+    U.pointCount += n;
+    return pts;
   }
   function uniEarthMat(THREE, color) {
     return new THREE.ShaderMaterial({
@@ -3142,8 +3200,9 @@
     const galQuat = new THREE.Quaternion().setFromRotationMatrix(m4);
     const eclQuat = new THREE.Quaternion().copy(S.celestialRoot.quaternion);
     const out = { level: "solar", n: 0, items: [] };
-    for (let i = 0; i < UNI_ITEMS_MAX; i++) out.items.push({ id: "", k: -1, x: 0, y: 0, vis: false, you: false, kind: "" });
-    return { root, Rf, galQuat, eclQuat, pointMat: uniMakePointMat(THREE), fades: [], levels: {}, out, pointCount: 0, cur: "", failed: "" };
+    for (let i = 0; i < 128; i++) out.items.push({ id: "", k: -1, x: 0, y: 0, vis: false, you: false, kind: "" });
+    out.src = null;
+    return { root, Rf, galQuat, eclQuat, pointMat: uniMakePointMat(THREE), galMat: uniMakeGalMat(THREE), galGeo: null, fades: [], levels: {}, out, pointCount: 0, cur: "", failed: "", buildMs: {}, cw: 1, ch: 1 };
   }
 
   function uniBuildLevel(THREE, S, U, id) {
@@ -3151,9 +3210,16 @@
     const g = new THREE.Group();
     g.visible = false;
     U.root.add(g);
-    const L = { id, group: g, wpos: null, items: CM.levelItems(id), earth: null, fadeStart: U.fades.length };
+    const L = { id, group: g, wpos: null, items: CM.levelItems(id), earth: null, fadeStart: U.fades.length, bg: null, pick: null, points: 0, layers: { ngc: 0, lv: 0, bg: 0 } };
     const s = U.Rf / lv.radiusLy;               // ly -> world units
     const coarse = !!S.coarse;
+    const t0 = performance.now(), pc0 = U.pointCount;
+    const real = CM.hasGalaxyData();            // real galaxy catalogue loaded (assets/catalog/galaxies.js)
+    const addLayer = (P, r, k) => {              // register a galaxy layer for picking
+      const nl = P.src.reduce((a, v) => a + (v === 0 ? 1 : 0), 0);
+      L.layers.ngc += nl; L.layers.lv += P.n - nl;
+      L.pick = { pos: r.pos, k, n: P.n, src: P.src, ref: P.ref, size: P.size, idx: null };
+    };
     if (id === "earth") {
       const RE = U.Rf * 6371 / (lv.radiusLy * UNI_KM_PER_LY);
       const sph = new THREE.SphereGeometry(1, 48, 32);
@@ -3206,10 +3272,18 @@
         { p: [0, 0, 0], c: [1, 0.8, 0.45], size: 26 },
         { p: CM.helioToGalacto([0, 0, 0]), c: [1, 0.95, 0.7], size: 9 },
       ];
-      ["LMC", "SMC", "SgrDSph"].forEach((k) => {
-        const q = CM.LOCAL_GROUP.find((x) => x.id === k), v = CM.helioToGalacto(CM.galToCart(q.l, q.b, q.dist));
-        glows.push({ p: v, c: k === "SgrDSph" ? [1, 0.85, 0.6] : [0.7, 0.85, 1], size: k === "LMC" ? 30 : (k === "SMC" ? 22 : 12) });
-      });
+      if (real) {
+        const P = CM.levelPoints("galaxy"), r = uniGalaxyPoints(THREE, U, g, P, s, true);
+        addLayer(P, r, 1);
+        const B = CM.galaxyBackdrop("galaxy");
+        L.bg = uniBackdrop(THREE, U, g, B);
+        L.layers.bg = B.n;
+      } else {
+        ["LMC", "SMC", "SgrDSph"].forEach((k) => {
+          const q = CM.LOCAL_GROUP.find((x) => x.id === k), v = CM.helioToGalacto(CM.galToCart(q.l, q.b, q.dist));
+          glows.push({ p: v, c: k === "SgrDSph" ? [1, 0.85, 0.6] : [0.7, 0.85, 1], size: k === "LMC" ? 30 : (k === "SMC" ? 22 : 12) });
+        });
+      }
       uniGlows(THREE, U, g, glows, s);
       const rp = new Float32Array(5 * 96 * 6);
       let k = 0;
@@ -3220,8 +3294,8 @@
       const mw = CM.buildGalaxy(coarse ? 2200 : 3000, 99);
       uniPoints(THREE, U, g, mw, s, off, 0.7);
       const glows = [{ p: off, c: [1, 0.9, 0.7], size: 16 }];
-      CM.LOCAL_GROUP.forEach((q) => {
-        const v = CM.galToCart(q.l, q.b, q.dist);
+      const discs = (list) => list.forEach((q) => {   // M31 and M33 keep their illustrative discs; positions are real
+        const v = q.p;
         if (q.id === "M31" || q.id === "M33") {
           const d = CM.buildDisc(q.id === "M31" ? 2600 : 900, q.id === "M31" ? 31 : 32, q.id === "M31" ? 110000 : 30000, 2);
           if (q.id === "M31") uniTilt(d, 77, 38); else uniTilt(d, 56, 23); // illustrative inclination / position angle
@@ -3229,13 +3303,29 @@
           glows.push({ p: v, c: [1, 0.9, 0.7], size: q.id === "M31" ? 20 : 13 });
         } else glows.push({ p: v, c: [0.75, 0.85, 1], size: q.type === "dwarf" && q.dist > 200000 ? 6 : 8 });
       });
+      if (real) {
+        discs(L.items.filter((q) => q.id === "M31" || q.id === "M33"));
+        const P = CM.levelPoints("local"), r = uniGalaxyPoints(THREE, U, g, P, s, true);
+        addLayer(P, r, 1);
+        const B = CM.galaxyBackdrop("local");
+        L.bg = uniBackdrop(THREE, U, g, B);
+        L.layers.bg = B.n;
+      } else {
+        discs(CM.LOCAL_GROUP.map((q) => ({ id: q.id, type: q.type, dist: q.dist, p: CM.galToCart(q.l, q.b, q.dist) })));
+      }
       uniGlows(THREE, U, g, glows, s);
     } else if (id === "lani") {
-      const web = CM.buildWeb(coarse ? 2200 : 3000, 4242, lv.radiusLy * 0.75);
-      uniPoints(THREE, U, g, web, s, null, 0.9);
       const cn = CM.CLUSTERS.find((c) => c.id === CM.LANIAKEA.toward), cv = CM.galToCart(cn.l, cn.b, CM.LANIAKEA.centreLy);
       const glows = [{ p: [0, 0, 0], c: [1, 0.9, 0.6], size: 12 }];
-      CM.CLUSTERS.forEach((c) => { glows.push({ p: CM.galToCart(c.l, c.b, c.dist), c: c.id === "Shapley" ? [1, 0.7, 0.5] : [0.8, 0.88, 1], size: 12 }); });
+      if (real) {
+        // the data is the content: the real galaxies replace the procedural web and the cluster glows
+        const P = CM.levelPoints("lani"), r = uniSharedGalaxies(THREE, U, g, CM, P, s);
+        addLayer(P, r, r.k);
+      } else {
+        const web = CM.buildWeb(coarse ? 2200 : 3000, 4242, lv.radiusLy * 0.75);
+        uniPoints(THREE, U, g, web, s, null, 0.9);
+        CM.CLUSTERS.forEach((c) => { glows.push({ p: CM.galToCart(c.l, c.b, c.dist), c: c.id === "Shapley" ? [1, 0.7, 0.5] : [0.8, 0.88, 1], size: 12 }); });
+      }
       uniGlows(THREE, U, g, glows, s);
       // illustrative Laniakea boundary: faint translucent ellipsoid (no hard ring)
       const ax = CM.LANIAKEA.axes, rr = CM.LANIAKEA.radiusLy * s;
@@ -3263,6 +3353,10 @@
       const web = CM.buildWeb(coarse ? 6500 : 8000, 1313, CM.UNIVERSE.horizonLy);
       uniPoints(THREE, U, g, web, s, null, 1);
       uniGlows(THREE, U, g, [{ p: [0, 0, 0], c: [1, 0.9, 0.6], size: 8 }], s);
+      if (real) {   // the whole real catalogue (< 6% of the radius) is the bright dot at the centre
+        const P = CM.levelPoints("universe"), r = uniSharedGalaxies(THREE, U, g, CM, P, s);
+        addLayer(P, r, r.k);
+      }
       // CMB shell: translucent sphere with a deterministic noise colouring (illustrative anisotropies)
       const geo = new THREE.SphereGeometry(CM.UNIVERSE.cmbLy * s, 64, 32);
       const pa = geo.attributes.position, cols = new Float32Array(pa.count * 3);
@@ -3286,6 +3380,8 @@
       wp[i * 3] = p[0] * s; wp[i * 3 + 1] = p[2] * s; wp[i * 3 + 2] = -p[1] * s;
     }
     L.wpos = wp;
+    L.points = U.pointCount - pc0;
+    U.buildMs[id] = Math.round((performance.now() - t0) * 10) / 10;
     U.levels[id] = L;
     return L;
   }
@@ -3301,7 +3397,12 @@
     for (let i = 0; i < list.length; i++) list[i].group.visible = list[i] === L;
     const fade = f.fade === undefined ? 1 : Math.max(0, Math.min(1, f.fade));
     U.pointMat.uniforms.uFade.value = fade;
-    U.pointMat.uniforms.uPx.value = engine.renderer.getPixelRatio();
+    const prr = engine.renderer.getPixelRatio();
+    U.pointMat.uniforms.uPx.value = prr;
+    U.galMat.uniforms.uFade.value = fade;
+    U.galMat.uniforms.uPx.value = prr;
+    U.galMat.uniforms.uProj.value = (engine.renderer.domElement.height / prr) / (2 * DEG_WORLD_TAN25);
+    if (L.bg) L.bg.position.copy(S.cam.position);   // direction-only backdrop follows the camera
     const aidsOn = !immersiveOn;
     for (let i = L.fadeStart; i < L.fadeEnd; i++) {
       const e = U.fades[i];
@@ -3336,16 +3437,20 @@
   function uniProject(S, U, f, lv, cw, ch) {
     const out = U.out;
     out.level = lv;
+    U.cw = cw; U.ch = ch;
     let n = 0;
     if (lv === "solar") {
+      out.src = null;
       const e = S.screenById.Earth, o = out.items[0];
       o.id = "you"; o.k = 0; o.x = e.x; o.y = e.y; o.vis = !!e.vis; o.you = true; o.kind = "you";
       n = 1;
     } else {
       const L = U.levels[lv];
       if (L && L.wpos) {
-        const items = L.items, wp = L.wpos;
-        for (let k = 0; k < items.length && n < UNI_ITEMS_MAX; k++) {
+        const items = L.items, wp = L.wpos, m = Math.min(items.length, UNI_ITEMS_CAP);
+        while (out.items.length < m) out.items.push({ id: "", k: -1, x: 0, y: 0, vis: false, you: false, kind: "" });
+        out.src = items;   // the overlay and the hit test index into this array (it stays valid if the level is rebuilt later)
+        for (let k = 0; k < m; k++) {
           const o = out.items[n++], it = items[k];
           sysProject(S, S.cam, wp[k * 3], wp[k * 3 + 1], wp[k * 3 + 2], cw, ch, o);
           o.id = it.id; o.k = k; o.you = !!it.you; o.kind = it.kind;
@@ -5059,7 +5164,69 @@
   engine.uniStatus = function () {
     const S = engine.system, U = S && S.uni;
     if (!U) return { ready: false, failed: "", level: "solar" };
-    return { ready: true, failed: U.failed || "", failMsg: U.failMsg || "", level: U.out.level, points: U.pointCount, built: Object.keys(U.levels), pr: engine.renderer.getPixelRatio() };
+    const L = U.levels[U.out.level];
+    return { ready: true, failed: U.failed || "", failMsg: U.failMsg || "", level: U.out.level, points: U.pointCount, built: Object.keys(U.levels), pr: engine.renderer.getPixelRatio(),
+      buildMs: U.buildMs, layers: L && L.layers ? L.layers : { ngc: 0, lv: 0, bg: 0 } };
+  };
+  /* drop the built levels in `ids` (their data changed); they are rebuilt on the next frame that shows them. Returns the count. */
+  engine.uniInvalidate = function (ids) {
+    const S = engine.system, U = S && S.uni;
+    if (!U) return 0;
+    let n = 0;
+    (ids || []).forEach((id) => {
+      const L = U.levels[id];
+      if (!L) return;
+      if (L.group) {
+        U.root.remove(L.group);
+        L.group.traverse((o) => {
+          if (o.geometry && !o.geometry._shared) o.geometry.dispose();
+          const m = o.material;
+          if (m && m !== U.pointMat && m !== U.galMat) m.dispose();
+        });
+      }
+      U.pointCount -= L.points || 0;
+      delete U.levels[id];
+      delete U.buildMs[id];
+      U.levelList = (U.levelList || []).filter((x) => x !== L);
+      n++;
+    });
+    if (U.galGeo && (ids || []).some((id) => id === "lani" || id === "universe")) { U.galGeo.geo.dispose(); U.galGeo = null; }
+    return n;
+  };
+  /* nearest galaxy point of the current level within rPx CSS px of (x, y); null if none. Costs one projection per point: taps only. */
+  function uniPointXY(S, U, pk, j, out) {
+    const cam = S.cam, e = cam.matrixWorldInverse.elements, k = pk.k, pos = pk.pos;
+    const x = pos[j * 3] * k, y = pos[j * 3 + 1] * k, z = pos[j * 3 + 2] * k;
+    const cx = e[0] * x + e[4] * y + e[8] * z + e[12], cy = e[1] * x + e[5] * y + e[9] * z + e[13], cz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    if (cz >= -1e-6) { out.vis = false; return false; }
+    const P = cam.projectionMatrix.elements, w = -cz;
+    const nx = (P[0] * cx) / w, ny = (P[5] * cy) / w;
+    out.x = (nx * 0.5 + 0.5) * U.cw; out.y = (0.5 - ny * 0.5) * U.ch;
+    out.vis = Math.abs(nx) <= 1.05 && Math.abs(ny) <= 1.05 && w < cam.far;
+    return true;
+  }
+  engine.uniPick = function (x, y, rPx) {
+    const S = engine.system, U = S && S.uni, L = U && U.levels[U.out.level], pk = L && L.pick;
+    if (!pk) return null;
+    const o = { x: 0, y: 0, vis: false };
+    let best = -1, bd = 1e9, bs = 0;
+    for (let j = 0; j < pk.n; j++) {
+      if (!uniPointXY(S, U, pk, j, o) || !o.vis) continue;
+      const d = Math.hypot(o.x - x, o.y - y);
+      if (d > rPx) continue;
+      if (d < bd - 1 || (d <= bd + 1 && pk.size[j] > bs)) { best = j; bd = d; bs = pk.size[j]; }
+    }
+    return best < 0 ? null : { src: pk.src[best], i: pk.ref[best], x: 0, y: 0, d: bd };
+  };
+  engine.uniPointScreen = function (src, i) {
+    const S = engine.system, U = S && S.uni, L = U && U.levels[U.out.level], pk = L && L.pick;
+    if (!pk) return null;
+    if (!pk.idx) { pk.idx = new Map(); for (let j = 0; j < pk.n; j++) pk.idx.set(pk.src[j] * 1e7 + pk.ref[j], j); }
+    const j = pk.idx.get(src * 1e7 + i);
+    if (j === undefined) return null;
+    const o = { x: 0, y: 0, vis: false };
+    if (!uniPointXY(S, U, pk, j, o)) return { x: 0, y: 0, vis: false };
+    return o;
   };
   engine.debugSystem = function () {
     const S = engine.system, SS = global.SkySolarSystem;

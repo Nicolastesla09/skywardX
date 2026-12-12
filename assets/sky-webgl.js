@@ -2888,6 +2888,14 @@
     grid.frustumCulled = false;
     scene.add(grid);
 
+    // drop-lines: one segment per orbiter from its world position to its foot on the reference plane
+    const dropPos = new Float32Array(SS.ORBITERS.length * 6);
+    const dropGeo = new THREE.BufferGeometry();
+    dropGeo.setAttribute("position", new THREE.BufferAttribute(dropPos, 3));
+    const drop = new THREE.LineSegments(dropGeo, new THREE.LineBasicMaterial({ color: 0xb4c6f0, transparent: true, opacity: 0.6, depthWrite: false }));
+    drop.frustumCulled = false; drop.visible = false;
+    scene.add(drop);
+
     // orbit lines
     const N = SS.ORBIT_N;
     const orbits = [];
@@ -2978,13 +2986,13 @@
     try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
 
     engine.system = {
-      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "",
+      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
       orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse,
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
       moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
       f3: new Float64Array(3),
-      T: { v: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), m4: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0) },
+      T: { v: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), n: new THREE.Vector3(), m4: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0) },
     };
   }
 
@@ -3503,6 +3511,12 @@
     cam.updateProjectionMatrix();
     const cl = Math.cos(latR);
     cam.position.set(S.focus.x + camDist * cl * Math.sin(lonR), S.focus.y + camDist * Math.sin(latR), S.focus.z + camDist * cl * Math.cos(lonR));
+    cam.up.set(0, 1, 0);
+    if (f.up) {   // rolled camera (level change / plane alignment); fall back to Y when looking along it
+      T.a.set(f.up[0], f.up[1], f.up[2]).normalize();
+      T.b.set(S.focus.x - cam.position.x, S.focus.y - cam.position.y, S.focus.z - cam.position.z).normalize();
+      if (T.c.crossVectors(T.a, T.b).length() > 0.05) cam.up.copy(T.a);
+    }
     cam.lookAt(S.focus);
     cam.updateMatrixWorld();
     cam.getWorldDirection(T.d);
@@ -3580,6 +3594,26 @@
       u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
     }
     S.grid.visible = !!f.show.grid && !immersiveOn;
+    {
+      const pn = f.planeN, sp = S.pn;
+      if (pn && (Math.abs(pn[0] - sp[0]) + Math.abs(pn[1] - sp[1]) + Math.abs(pn[2] - sp[2]) > 1e-9)) {
+        sp[0] = pn[0]; sp[1] = pn[1]; sp[2] = pn[2];
+        S.grid.quaternion.setFromUnitVectors(T.up, T.n.set(sp[0], sp[1], sp[2]).normalize());
+      } else if (!pn && (sp[0] !== 0 || sp[1] !== 1 || sp[2] !== 0)) { sp[0] = 0; sp[1] = 1; sp[2] = 0; S.grid.quaternion.set(0, 0, 0, 1); }
+      const dv = !!f.drop && !!f.show.grid && lv === "solar" && !immersiveOn;
+      if (dv) {
+        const dp = S.dropPos;
+        for (let i = 0; i < SS.ORBITERS.length; i++) {
+          const id = SS.ORBITERS[i], w = bs[id].world, o = i * 6;
+          if (!f.vis[id]) { dp[o] = dp[o + 3] = 0; dp[o + 1] = dp[o + 4] = 0; dp[o + 2] = dp[o + 5] = 0; continue; }
+          const h = w.x * sp[0] + w.y * sp[1] + w.z * sp[2];
+          dp[o] = w.x; dp[o + 1] = w.y; dp[o + 2] = w.z;
+          dp[o + 3] = w.x - h * sp[0]; dp[o + 4] = w.y - h * sp[1]; dp[o + 5] = w.z - h * sp[2];
+        }
+        S.dropGeo.attributes.position.needsUpdate = true;
+      }
+      S.drop.visible = dv;
+    }
 
     // universe levels: the orrery is hidden, the level group is shown
     if (lv !== "solar") {
@@ -5241,7 +5275,21 @@
       scale: S.gridScale, pr: engine.renderer.getPixelRatio(), focus: [S.focus.x, S.focus.y, S.focus.z],
       cam: { pos: [S.cam.position.x, S.cam.position.y, S.cam.position.z], fov: S.cam.fov },
       bodies, orbitsReady: S.orbits.filter((o) => o.ready).map((o) => o.id), gridVisible: S.grid.visible, frameScale: f ? f.scale : null,
+      gridAngleDeg: new global.THREE.Vector3(0, 1, 0).applyQuaternion(S.grid.quaternion).angleTo(new global.THREE.Vector3(0, 1, 0)) / DEG,
+      gridNormal: (function () { const v = new global.THREE.Vector3(0, 1, 0).applyQuaternion(S.grid.quaternion); return [v.x, v.y, v.z]; })(),
+      drop: { visible: S.drop.visible, seg: Array.from(S.dropPos) },
+      up: [S.cam.up.x, S.cam.up.y, S.cam.up.z], farPlane: S.cam.far,
     };
+  };
+  /* debug: the system camera's view direction as an ICRS unit vector (the backdrop is registered to the EQJ sky) */
+  engine.debugSysCamInertial = function () {
+    const THREE = global.THREE, S = engine.system;
+    if (!THREE || !S) return null;
+    const T = rtTmp(THREE);
+    const m = new THREE.Matrix3().setFromMatrix4(S.celestialRoot.matrixWorld).multiply(T.pswap);
+    const w = new THREE.Vector3(); S.cam.getWorldDirection(w);
+    const v = w.applyMatrix3(m.clone().invert()).normalize();
+    return [v.x, v.y, v.z];
   };
   engine.debugProjectRaDecSys = function (ra, dec) {
     const THREE = global.THREE, S = engine.system;

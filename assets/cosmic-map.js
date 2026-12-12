@@ -22,6 +22,18 @@
     [-0.8676661490, -0.1980763734, 0.4559837762],
   ];
 
+  /* ecliptic J2000 -> galactic (3x3): ecl -> eq is Rx(+obliquity), eq -> gal is ICRS_TO_GAL. The ecliptic pole in galactic coordinates is column 2. */
+  const OBL_ECL = 23.439279444 * DEG;
+  const ECL_TO_GAL = (function () {
+    const c = Math.cos(OBL_ECL), s = Math.sin(OBL_ECL), M = ICRS_TO_GAL, out = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < 3; i++) { out[i][0] = M[i][0]; out[i][1] = M[i][1] * c + M[i][2] * s; out[i][2] = -M[i][1] * s + M[i][2] * c; }
+    return out;
+  })();
+  /* north galactic pole in ecliptic coordinates (unit vector): row 2 of ECL_TO_GAL. [V: lon 180.02, lat 29.81] */
+  function galNormalEcl() { return ECL_TO_GAL[2].slice(); }
+  /* angle between the ecliptic and the galactic plane, degrees [V: 60.19] */
+  function eclGalTiltDeg() { return Math.acos(Math.max(-1, Math.min(1, ECL_TO_GAL[2][2]))) * RAD; }
+
   function raDecToGalVec(ra, dec, out) {
     const r = ra * DEG, d = dec * DEG, cd = Math.cos(d);
     const x = cd * Math.cos(r), y = cd * Math.sin(r), z = Math.sin(d), M = ICRS_TO_GAL;
@@ -644,7 +656,7 @@
   function itemName(it, lang) { return lang === "en" ? it.en : it.vi; }
 
   global.SkyCosmicMap = {
-    ICRS_TO_GAL, R0_LY, Z_SUN_LY, K_PITCH, R_REF,
+    ICRS_TO_GAL, ECL_TO_GAL, galNormalEcl, eclGalTiltDeg, R0_LY, Z_SUN_LY, K_PITCH, R_REF,
     raDecToGal, raDecToGalVec, galToCart, helioToGalacto, toWorld, mulberry32, gauss,
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
     armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,

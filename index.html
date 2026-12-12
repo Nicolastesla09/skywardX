@@ -270,6 +270,7 @@
       background-repeat: no-repeat; background-position: right 9px center;
       text-overflow: ellipsis;
     }
+    .sel-chip.btn-chip { background-image: none; padding: 0 10px; white-space: nowrap; }
     .sel-chip.sel-gold { border-color: rgba(223,188,114,0.45); color: #DFBC72; }
     .sel-chip.sel-jade { border-color: rgba(74,194,154,0.45); }
     .sel-chip.sel-active { border-color: rgba(223,188,114,0.7); color: #DFBC72; font-weight: 600; }
@@ -920,6 +921,8 @@
                 <span id="sys-card-l-light" class="text-muted">Ánh sáng đi mất</span><span id="sys-card-light" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-period" class="text-muted">Chu kỳ quỹ đạo</span><span id="sys-card-period" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-speed" class="text-muted">Vận tốc quỹ đạo</span><span id="sys-card-speed" class="text-ivory text-right">--</span>
+                <span id="sys-card-l-incl" class="text-muted">Nghiêng</span><span id="sys-card-incl" class="text-ivory text-right">--</span>
+                <span id="sys-card-l-lat" class="text-muted">Vĩ độ hoàng đạo</span><span id="sys-card-lat" class="text-ivory text-right">--</span>
               </div>
               <p id="sys-card-events" class="text-[10px] text-jade leading-snug"></p>
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
@@ -960,6 +963,11 @@
               <div id="sys-focus-row" data-tier="full" class="flex items-center gap-1.5">
                 <select id="sys-focus-sel" class="sel-chip flex-1 min-w-0" aria-label="Tâm nhìn"></select>
                 <select id="sys-scale-sel" class="sel-chip sel-gold flex-1 min-w-0" aria-label="Tỉ lệ khoảng cách"></select>
+              </div>
+              <div id="sys-real-row" data-tier="full" class="flex items-center gap-1.5 flex-wrap">
+                <select id="sys-plane-sel" class="sel-chip flex-1 min-w-0" aria-label="Mặt phẳng tham chiếu"></select>
+                <button id="sys-btn-drop" type="button" aria-pressed="true" class="sel-chip btn-chip shrink-0">⟂ Chiếu</button>
+                <button id="sys-btn-edge" type="button" class="sel-chip btn-chip shrink-0">👁 Nhìn ngang</button>
               </div>
               <p id="uni-note" data-tier="full" class="hidden text-[9px] font-mono text-muted leading-snug"></p>
               <p id="sys-note" data-tier="full" class="text-[9px] font-mono text-muted truncate"></p>
@@ -1927,11 +1935,12 @@
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
-        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, level: "solar" };
+        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, level: "solar", plane: "ecl", drop: true };
         try {
           const o = JSON.parse(window.localStorage.getItem(SYS_STORE_KEY) || "null");
           if (o && typeof o === "object") {
-            ["orbits", "grid", "labels", "trails", "pluto"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
+            ["orbits", "grid", "labels", "trails", "pluto", "drop"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
+            if (o.plane === "ecl" || o.plane === "inv" || o.plane === "gal") d.plane = o.plane;
             if (o.scale === "log" || o.scale === "true" || o.scale === "inner") d.scale = o.scale;
             if (["earth", "solar", "neigh", "galaxy", "local", "lani", "universe"].indexOf(o.level) >= 0) d.level = o.level;
           }
@@ -2031,6 +2040,21 @@
           sysUnitYear: "1 năm",
           sysTglOrbits: "🪐 Quỹ đạo",
           sysTglGrid: "◎ Hoàng đạo",
+          sysTglGridInv: "◎ Bất biến",
+          sysTglGridGal: "◎ Ngân Hà",
+          planeLbl: "Mặt phẳng tham chiếu",
+          planeEcl: "Hoàng đạo (quỹ đạo Trái Đất)",
+          planeInv: "Mặt phẳng bất biến (cả hệ)",
+          planeGal: "Mặt phẳng Ngân Hà",
+          planeEclS: "hoàng đạo",
+          planeInvS: "mặt phẳng bất biến",
+          planeGalS: "mặt phẳng Ngân Hà",
+          dropLbl: "⟂ Chiếu",
+          edgeLbl: "👁 Nhìn ngang",
+          edgeAlignLbl: "📐 Đặt mặt phẳng nằm ngang",
+          edgeResetLbl: "↺ Góc nhìn thường",
+          sysLIncl: "Nghiêng so với {p}",
+          sysLLat: "Vĩ độ hoàng đạo",
           sysTglLabels: "🏷 Nhãn",
           sysTglTrails: "〰 Vệt",
           sysTglPluto: "♇ Pluto",
@@ -2451,6 +2475,21 @@
           sysUnitYear: "1 year",
           sysTglOrbits: "🪐 Orbits",
           sysTglGrid: "◎ Ecliptic",
+          sysTglGridInv: "◎ Invariable",
+          sysTglGridGal: "◎ Galactic",
+          planeLbl: "Reference plane",
+          planeEcl: "Ecliptic (Earth's orbit)",
+          planeInv: "Invariable plane (whole system)",
+          planeGal: "Galactic plane",
+          planeEclS: "the ecliptic",
+          planeInvS: "the invariable plane",
+          planeGalS: "the galactic plane",
+          dropLbl: "⟂ Drop lines",
+          edgeLbl: "👁 Edge-on",
+          edgeAlignLbl: "📐 Level the plane",
+          edgeResetLbl: "↺ Normal view",
+          sysLIncl: "Tilt to {p}",
+          sysLLat: "Ecliptic latitude",
           sysTglLabels: "🏷 Labels",
           sysTglTrails: "〰 Trails",
           sysTglPluto: "♇ Pluto",
@@ -3932,6 +3971,7 @@
           focusId: "Sun", selectedId: "", cardAt: 0, evCache: {}, orbitMeta: {}, build: null, buildBuf: null,
           dateOpen: false, hintShown: false, ssAt: 0, uiAt: 0, frame: null,
           level: "solar", fade: 1, fadeStart: 0, zoomAcc: 1, zoomAccAt: 0, uniSel: null,
+          planeW: [0, 1, 0], upT: null, upV: [0, 1, 0], camTw: null, edge: 0,
         },
         lastFrameTime: 0,
         lockedTarget: null,
@@ -11177,6 +11217,75 @@
         return t("sysRateFmt").replace("{arrow}", s.dir > 0 ? "▶▶" : "◀◀").replace("{n}", unit);
       }
 
+      /* ---- reference planes, edge-on view, up-vector tween ---- */
+      const _vz = [0, 0, 1];
+      function sysPlaneNormalEcl(plane, out) {
+        const CM = sysCM(), f = state.sys.frame;
+        const n = plane === "gal" && CM ? CM.ECL_TO_GAL[2] : (plane === "inv" && f ? f.invN : _vz);
+        out[0] = n[0]; out[1] = n[1]; out[2] = n[2];
+        return out;
+      }
+      const _pe = [0, 0, 1];
+      function sysPlaneNormalWorld(plane, out) {
+        sysPlaneNormalEcl(plane, _pe);
+        out[0] = _pe[0]; out[1] = _pe[2]; out[2] = -_pe[1];   // world = (x, z, -y) of the ecliptic vector
+        return out;
+      }
+      const _easeIO = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+      /* up vector of the camera: null = world Y. Tweens from -> to; "hold" keeps `to` when it is not Y. */
+      function sysUpTo(to, ms, hold) {
+        const s = state.sys, cur = s.upT ? sysUpNow(performance.now()) : null;
+        const from = cur ? cur.slice() : [0, 1, 0];
+        s.upT = { from, to: to.slice(), t0: performance.now(), ms: skReduced() ? 0 : ms, hold: !!hold };
+      }
+      function sysUpNow(now) {
+        const s = state.sys, u = s.upT;
+        if (!u) return null;
+        const k = u.ms <= 0 ? 1 : Math.min(1, Math.max(0, (now - u.t0) / u.ms)), e = _easeIO(k), v = s.upV;
+        v[0] = u.from[0] + (u.to[0] - u.from[0]) * e; v[1] = u.from[1] + (u.to[1] - u.from[1]) * e; v[2] = u.from[2] + (u.to[2] - u.from[2]) * e;
+        if (k >= 1 && !(u.hold && !(u.to[0] === 0 && u.to[1] === 1 && u.to[2] === 0))) s.upT = null;
+        return v;
+      }
+      function sysCamTo(lat, lon, ms) {
+        const s = state.sys;
+        s.velLon = 0; s.velLat = 0;
+        let dl = ((lon - s.camLon + 540) % 360) - 180;
+        if (ms <= 0 || skReduced()) { s.camLat = lat; s.camLon = mod360(lon); s.camTw = null; return; }
+        s.camTw = { lat0: s.camLat, lon0: s.camLon, dLat: lat - s.camLat, dLon: dl, t0: performance.now(), ms };
+      }
+      /* 👁 button: 1st tap = edge-on to the plane, 2nd = roll so the plane is level, 3rd = back to the normal view */
+      function sysEdgeStep() {
+        const s = state.sys, pf = s.prefs;
+        if (s.level !== "solar") return;
+        s.edge = (s.edge + 1) % 3;
+        if (s.edge === 1) {
+          sysPlaneNormalWorld(pf.plane, s.planeW);
+          let dx = -s.planeW[2], dz = s.planeW[0];
+          const l = Math.hypot(dx, dz);
+          if (l < 1e-3) { dx = 1; dz = 0; } else { dx /= l; dz /= l; }
+          sysCamTo(0, Math.atan2(dx, dz) / DEG, 450);
+        } else if (s.edge === 2) {
+          sysPlaneNormalWorld(pf.plane, s.planeW);
+          sysUpTo(s.planeW[1] < 0 ? [-s.planeW[0], -s.planeW[1], -s.planeW[2]] : s.planeW, 900, true);
+        } else {
+          sysUpTo([0, 1, 0], 600, false);
+          sysCamTo(32, s.camLon, 450);
+        }
+        syncSystemUI();
+      }
+      function sysEdgeReset() {   // the user took the camera: give the up vector back to Y
+        const s = state.sys;
+        if (s.edge) { s.edge = 0; if (s.upT && s.upT.hold) sysUpTo([0, 1, 0], 300, false); syncSystemUI(); }
+        s.camTw = null;
+      }
+      function setSysPlane(pl) {
+        const s = state.sys;
+        if (pl !== "ecl" && pl !== "inv" && pl !== "gal") return;
+        s.prefs.plane = pl; s.edge = 0; saveSysPrefs(); syncSystemUI();
+        if (!$("sys-card").classList.contains("hidden") && s.selectedId) sysUpdateCard();
+      }
+      function fmtDec(x, d) { const v = Number(x).toFixed(d); return state.lang === "vi" ? v.replace(".", ",") : v; }
+
       function drawSystem3DFrame(ts, dt, simDate) {
         const s = state.sys, SS = sysSS();
         if (!SS) return;
@@ -11198,6 +11307,13 @@
         f.focusId = s.focusId; f.selectedId = s.selectedId;
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
+        f.plane = pf.plane; f.drop = pf.drop; f.planeN = sysPlaneNormalWorld(pf.plane, s.planeW);
+        f.up = s.upT ? sysUpNow(performance.now()) : (s.upV[1] === 1 ? null : null);
+        if (s.camTw) {
+          const w = s.camTw, k = Math.min(1, (performance.now() - w.t0) / w.ms), e = _easeIO(k);
+          s.camLat = w.lat0 + w.dLat * e; s.camLon = mod360(w.lon0 + w.dLon * e);
+          if (k >= 1) s.camTw = null;
+        }
         try { f.craft = craftSysFrame(simDate, f); } catch (e) { f.craft = null; state.craftSys = null; }
         s.fade = s.fadeStart ? Math.min(1, Math.max(0, (performance.now() - s.fadeStart) / 400)) : 1;
         f.fade = s.fade;
@@ -11497,7 +11613,7 @@
         const hasCz = !!gt && it.cz > 0, hasLb = !!gt && it.dist > 0;
         show(["sys-card-l-earth", "sys-card-earth"], hasCz);
         show(["sys-card-l-light", "sys-card-light"], hasLb);
-        show(["sys-card-l-period", "sys-card-period", "sys-card-l-speed", "sys-card-speed"], false);
+        show(["sys-card-l-period", "sys-card-period", "sys-card-l-speed", "sys-card-speed", "sys-card-l-incl", "sys-card-incl", "sys-card-l-lat", "sys-card-lat"], false);
         setTxt("sys-card-l-helio", t("uniFromSun"));
         setTxt("sys-card-helio", hasDist ? uniFmtLy(it.dist) : "");
         setTxt("sys-card-l-earth", t("uniCz"));
@@ -11644,6 +11760,16 @@
         }
         setTxt("sys-card-l-speed", t(id === "Moon" ? "sysLSpeedMoon" : "sysLSpeed"));
         setTxt("sys-card-speed", c.speedKms.toFixed(2) + " km/s");
+        {   // tilt of the orbit to the reference plane (the Moon: to the ecliptic) and the current ecliptic latitude
+          const fr = s.frame, pf = s.prefs, nE = [0, 0, 1];
+          let incl = null, pl = pf.plane;
+          if (id === "Moon" && fr) incl = Math.acos(Math.max(-1, Math.min(1, fr.moonN[2]))) * 180 / Math.PI, pl = "ecl";
+          else if (fr && fr.orbN[id]) { sysPlaneNormalEcl(pf.plane, nE); const o = fr.orbN[id]; incl = Math.acos(Math.max(-1, Math.min(1, Math.abs(o[0] * nE[0] + o[1] * nE[1] + o[2] * nE[2])))) * 180 / Math.PI; }
+          show(["sys-card-l-incl", "sys-card-incl"], incl != null);
+          show(["sys-card-l-lat", "sys-card-lat"], id !== "Sun");
+          if (incl != null) { setTxt("sys-card-l-incl", t("sysLIncl").replace("{p}", t(pl === "inv" ? "planeInvS" : (pl === "gal" ? "planeGalS" : "planeEclS")))); setTxt("sys-card-incl", fmtDec(incl, 2) + "°"); }
+          if (id !== "Sun") { setTxt("sys-card-l-lat", t("sysLLat")); let la = 0; try { la = SS.eclLatDeg(id, date); } catch (e) { /* ignore */ } setTxt("sys-card-lat", (la >= 0 ? "+" : "−") + fmtDec(Math.abs(la), 2) + "°"); }
+        }
         let ec = s.evCache[id];
         if (!ec || Math.abs(simMs - ec.at) > 30 * 864e5 || (ec.list[0] && simMs > ec.list[0].date.getTime())) {
           ec = { at: simMs, list: SS.nextEvents(id, date) };
@@ -11725,7 +11851,11 @@
           b.className = "px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono transition flex items-center justify-center gap-1 " + (on ? "text-jade border-jade/55" : "text-muted hover:text-ivory");
         };
         tg("sys-tgl-orbits", "orbits", "sysTglOrbits", pf.orbits);
-        tg("sys-tgl-grid", "grid", "sysTglGrid", pf.grid);
+        tg("sys-tgl-grid", "grid", pf.plane === "inv" ? "sysTglGridInv" : (pf.plane === "gal" ? "sysTglGridGal" : "sysTglGrid"), pf.grid);
+        fillSel($("sys-plane-sel"), [{ value: "ecl", label: t("planeEcl") }, { value: "inv", label: t("planeInv") }, { value: "gal", label: t("planeGal") }], pf.plane);
+        { const ps = $("sys-plane-sel"); if (ps) ps.setAttribute("aria-label", t("planeLbl")); }
+        { const b = $("sys-btn-drop"); if (b) { b.textContent = t("dropLbl"); b.setAttribute("aria-pressed", pf.drop ? "true" : "false"); b.classList.toggle("sel-active", !!pf.drop); } }
+        { const b = $("sys-btn-edge"); if (b) { b.textContent = s.edge === 1 ? t("edgeAlignLbl") : (s.edge === 2 ? t("edgeResetLbl") : t("edgeLbl")); b.setAttribute("aria-pressed", s.edge ? "true" : "false"); } }
         tg("sys-tgl-labels", "labels", "sysTglLabels", pf.labels);
         tg("sys-tgl-trails", "trails", "sysTglTrails", pf.trails);
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
@@ -11772,6 +11902,7 @@
           const timeOn = lv === "solar" || lv === "earth";
           hide("sys-time-block", !timeOn);
           hide("sys-focus-row", lv !== "solar");
+          hide("sys-real-row", lv !== "solar");
           hide("sys-note", lv !== "solar");
           hide("sys-tgl-trails", lv !== "solar");
           hide("sys-tgl-pluto", lv !== "solar");
@@ -12028,6 +12159,9 @@
         const s = state.sys;
         on("sys-tgl-orbits", "click", () => sysToggle("orbits"));
         on("sys-tgl-grid", "click", () => sysToggle("grid"));
+        on("sys-plane-sel", "change", (e) => setSysPlane(e.target.value));
+        on("sys-btn-drop", "click", () => sysToggle("drop"));
+        on("sys-btn-edge", "click", sysEdgeStep);
         on("sys-tgl-labels", "click", () => sysToggle("labels"));
         on("sys-tgl-trails", "click", () => sysToggle("trails"));
         on("sys-tgl-pluto", "click", () => sysToggle("pluto"));
@@ -12074,6 +12208,11 @@
           uniTap: (x, y) => sysTapAt(x, y),
           uniZoom: (f) => sysZoomBy(f, true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
+          sysCamInertial: () => window.SkyWebGLEngine.debugSysCamInertial(),
+          sysUp: () => window.SkyWebGLEngine.debugSystem().up,
+          sysPlane: (pl) => { if (pl) setSysPlane(pl); return state.sys.prefs.plane; },
+          sysEdge: () => sysEdgeStep(),
+          sysFrameInfo: () => { const f = state.sys.frame; return f ? { incl: Object.assign({}, f.incl), invIncl: f.invIncl, planeN: Array.from(f.planeN || []), up: f.up ? Array.from(f.up) : null, edge: state.sys.edge, upT: !!state.sys.upT } : null; },
           sysSetView: (lat, lon, dist) => { const s = state.sys; s.velLon = s.velLat = 0; s.camLat = lat; s.camLon = lon; if (dist) { s.dist = s.targetDist = dist; } },
           sysSetSpeed: (sp, dir, paused) => { const s = state.sys; s.speed = sp; s.dir = dir < 0 ? -1 : 1; s.paused = !!paused; syncSystemUI(); },
           sysSetScale: (sc) => setSysScale(sc),
@@ -16389,6 +16528,7 @@
               state.cockpit.lookPitchDeg = Math.max(-80, Math.min(80, state.cockpit.lookPitchDeg + dy * 0.35));
             } else if (state.skyMode === "system3d") {
               const sy = state.sys, k = 0.28;
+              if (sy.edge || sy.camTw) sysEdgeReset();
               sy.camLon = mod360(sy.camLon - dx * k);
               sy.camLat = Math.max(-89.5, Math.min(89.5, sy.camLat + dy * k));
               sy.velLon = -dx * k * 0.35;

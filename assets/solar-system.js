@@ -192,12 +192,13 @@
   function createFrame() {
     const f = {
       pos: {}, moon: new Float64Array(3), moonN: new Float64Array(3),
+      orbN: {}, incl: {}, invN: new Float64Array([0, 0, 1]), invIncl: 0, invSeq: 0,
       W: {}, bases: {}, basisSeq: 0, heads: {}, vis: {},
       scale: "log", focusId: "Sun", selectedId: "",
       camLon: 0, camLat: 32, camDist: 400, gain: 1, trailDir: 1,
       show: { orbits: true, grid: true, labels: true, trails: true },
     };
-    ORBITERS.forEach((id) => { f.pos[id] = new Float64Array(3); f.heads[id] = 0; });
+    ORBITERS.forEach((id) => { f.pos[id] = new Float64Array(3); f.heads[id] = 0; f.orbN[id] = new Float64Array([0, 0, 1]); f.incl[id] = 0; });
     ["Sun", "Moon"].concat(ORBITERS).forEach((id) => {
       f.W[id] = 0;
       f.bases[id] = { P: [0, 1, 0], Q: [1, 0, 0], PQ: [0, 0, -1] };
@@ -221,13 +222,21 @@
     function resample(simMs, wallMs, frame) {
       const Ast = A();
       const t = new Ast.AstroTime(new Date(simMs));
+      let Lx = 0, Ly = 0, Lz = 0;
       for (let i = 0; i < ORBITERS.length; i++) {
         const id = ORBITERS[i];
         const s = Ast.HelioState(id, t);
         eqjToEcl(s.x, s.y, s.z, r, 0);
         eqjToEcl(s.vx, s.vy, s.vz, v, 0);
-        elementsFromState(r, v, GM_SUN * (1 + (byId[id].mr || 0)), el[id]);
+        const e1 = elementsFromState(r, v, GM_SUN * (1 + (byId[id].mr || 0)), el[id]);
+        // orbit normal (P x Q, ecliptic) and its inclination to the ecliptic
+        const nx = e1.Py * e1.Qz - e1.Pz * e1.Qy, ny = e1.Pz * e1.Qx - e1.Px * e1.Qz, nz = e1.Px * e1.Qy - e1.Py * e1.Qx;
+        const on = frame.orbN[id];
+        if (on) { on[0] = nx; on[1] = ny; on[2] = nz; frame.incl[id] = Math.acos(Math.max(-1, Math.min(1, nz))) * RAD; }
+        const m = byId[id].mr || 0;           // invariable plane: total angular momentum, sum of m (r x v)
+        Lx += m * (r[1] * v[2] - r[2] * v[1]); Ly += m * (r[2] * v[0] - r[0] * v[2]); Lz += m * (r[0] * v[1] - r[1] * v[0]);
       }
+      { const ll = Math.sqrt(Lx * Lx + Ly * Ly + Lz * Lz) || 1; frame.invN[0] = Lx / ll; frame.invN[1] = Ly / ll; frame.invN[2] = Lz / ll; frame.invIncl = Math.acos(Math.max(-1, Math.min(1, Lz / ll))) * RAD; frame.invSeq++; }
       const ms = Ast.GeoMoonState(t);
       eqjToEcl(ms.x, ms.y, ms.z, r, 0);
       eqjToEcl(ms.vx, ms.vy, ms.vz, v, 0);
@@ -374,12 +383,36 @@
     return out.slice(0, 2);
   }
 
+  /* ---------------- orbit planes ---------------- */
+  /* {inclDeg, nodeDeg, nEcl:[x,y,z]} of a planet's osculating orbit at `date` (ecliptic J2000). normal = P x Q. */
+  function orbitElements(id, date) {
+    const t = toTime(date), s = A().HelioState(id, t), r = [0, 0, 0], v = [0, 0, 0];
+    eqjToEcl(s.x, s.y, s.z, r, 0); eqjToEcl(s.vx, s.vy, s.vz, v, 0);
+    const e = elementsFromState(r, v, GM_SUN * (1 + (byId[id].mr || 0)));
+    const nx = e.Py * e.Qz - e.Pz * e.Qy, ny = e.Pz * e.Qx - e.Px * e.Qz, nz = e.Px * e.Qy - e.Py * e.Qx;
+    return { inclDeg: Math.acos(Math.max(-1, Math.min(1, nz))) * RAD, nodeDeg: mod(Math.atan2(nx, -ny) * RAD, 360), nEcl: [nx, ny, nz] };
+  }
+  /* unit normal of the invariable plane (ecliptic J2000): sum over the planets of m (r x v) */
+  function invariableNormal(date) {
+    const t = toTime(date), Ast = A(), r = [0, 0, 0], v = [0, 0, 0];
+    let Lx = 0, Ly = 0, Lz = 0;
+    for (let i = 0; i < ORBITERS.length; i++) {
+      const id = ORBITERS[i], m = byId[id].mr || 0;
+      if (!m) continue;
+      const s = Ast.HelioState(id, t);
+      eqjToEcl(s.x, s.y, s.z, r, 0); eqjToEcl(s.vx, s.vy, s.vz, v, 0);
+      Lx += m * (r[1] * v[2] - r[2] * v[1]); Ly += m * (r[2] * v[0] - r[0] * v[2]); Lz += m * (r[0] * v[1] - r[1] * v[0]);
+    }
+    const l = Math.sqrt(Lx * Lx + Ly * Ly + Lz * Lz) || 1;
+    return { n: [Lx / l, Ly / l, Lz / l], inclDeg: Math.acos(Lz / l) * RAD, nodeDeg: mod(Math.atan2(Lx / l, -Ly / l) * RAD, 360) };
+  }
+
   const api = {
-    DEG, RAD, KM_PER_AU, AU_LIGHT_SEC, KMS_PER_AUD, OBL, GM_SUN, ORBIT_N, PLUTO_SPIN,
+    DEG, RAD, CO, SO, KM_PER_AU, AU_LIGHT_SEC, KMS_PER_AUD, OBL, GM_SUN, ORBIT_N, PLUTO_SPIN,
     BODIES, ORBITERS, SCALES, GRID_AU, byId, SIM_MIN_MS, SIM_MAX_MS,
     mapRadius, mapEclToWorld, eqjToEcl, eqjToWorld, visibleIn, periodDays,
     helioEcl, eclLonDeg, eclLatDeg, elementsFromState, newElements, propagate, basisOf,
-    createFrame, createSampler, sampleOrbitPoint, sampleOrbit, orbitPhase, bodyCard, nextEvents,
+    orbitElements, invariableNormal, createFrame, createSampler, sampleOrbitPoint, sampleOrbit, orbitPhase, bodyCard, nextEvents,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkySolarSystem = api;

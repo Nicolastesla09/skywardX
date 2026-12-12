@@ -270,6 +270,15 @@
       background-repeat: no-repeat; background-position: right 9px center;
       text-overflow: ellipsis;
     }
+    /* spoken story bar (docked into a sheet / drawer slot) */
+    .sk-story-slot { display: none; }
+    .sk-story-slot.sk-story-on { display: block; margin: 0 0 4px; }
+    #story-bar { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-radius: 12px; background: rgba(223,188,114,0.1); border: 1px solid rgba(223,188,114,0.4); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    #story-bar button { flex: none; min-width: 32px; height: 30px; padding: 0 6px; border-radius: 9px; border: 1px solid rgba(244,240,232,0.18); background: rgba(7,9,15,0.7); color: #F4F0E8; font-size: 12px; line-height: 1; }
+    #story-bar button:focus-visible { outline: 2px solid #DFBC72; outline-offset: 1px; }
+    #story-cap { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 10px; line-height: 1.3; color: #B9B4A8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+    #story-cap mark { background: transparent; color: #F4F0E8; }
+    .story-btn { flex: none; }
     .sel-chip.btn-chip { background-image: none; padding: 0 10px; white-space: nowrap; }
     .sel-chip.sel-gold { border-color: rgba(223,188,114,0.45); color: #DFBC72; }
     .sel-chip.sel-jade { border-color: rgba(74,194,154,0.45); }
@@ -869,6 +878,7 @@
             </div>
             <div id="orbit-controls" data-sheet="orbit" role="region" aria-label="Bảng điều khiển bề mặt" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20">
               <button type="button" class="sk-grab" aria-controls="orbit-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
+              <div data-story-slot="orbit" class="sk-story-slot"></div>
               <div class="sk-head flex items-center justify-between gap-2 text-[11px] font-mono">
                 <button id="orb-btn-target-header" type="button" class="inline-flex items-center gap-1 min-w-0 font-serif font-bold text-ivory hover:text-gold transition truncate">
                   <span id="orb-target-name" class="truncate">Sao Thổ</span>
@@ -876,6 +886,7 @@
                 </button>
                 <div class="flex items-center gap-1.5 min-w-0 shrink">
                   <span id="orb-peek-meta" class="min-w-0 truncate text-[10px] whitespace-nowrap text-muted">--</span>
+                  <button id="orb-btn-story" type="button" class="story-btn hidden px-2 py-0.5 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[11px] hover:border-gold transition" aria-label="Kể chuyện">🔊</button>
                   <button id="orb-btn-info" type="button" class="px-2 py-0.5 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] hover:border-gold transition inline-flex items-center gap-1 shrink-0">
                     <span>ⓘ</span>
                     <span id="orb-info-btn-lbl">Chi tiết</span>
@@ -929,10 +940,12 @@
                 <button id="sys-card-surface" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[10px]">🪐 Xem bề mặt</button>
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">◎ Bám theo</button>
                 <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🚀 Bay tới</button>
+                <button id="sys-card-story" type="button" class="story-btn hidden px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🔊 Kể chuyện</button>
               </div>
             </div>
             <div id="system-controls" data-sheet="system" role="region" aria-label="Bảng bản đồ vũ trụ" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20">
               <button type="button" class="sk-grab" aria-controls="system-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
+              <div data-story-slot="system" class="sk-story-slot"></div>
               <div class="sk-head flex items-center gap-2 text-[11px] font-mono">
                 <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
                 <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
@@ -1097,12 +1110,14 @@
                 <span id="search-scope-note" class="text-gold">--</span>
               </div>
             </div>
+            <div data-story-slot="search" class="sk-story-slot shrink-0 px-3 pt-2"></div>
             <div id="search-similar-banner" class="hidden mx-3 mt-2 p-2.5 rounded-xl bg-jade/10 border border-jade/35 space-y-1.5 shrink-0"></div>
             <div id="search-results-list" class="flex-1 overflow-y-auto scroll-area p-3 space-y-2"></div>
           </div>
 
           <!-- OBJECT DETAIL BOTTOM SHEET -->
           <div id="detail-sheet" class="hidden absolute inset-x-0 bottom-0 max-h-[84%] bg-surface border-t border-gold/45 rounded-t-3xl z-40 flex flex-col shadow-2xl">
+            <div data-story-slot="detail" class="sk-story-slot shrink-0 px-4 pt-3"></div>
             <div class="p-4 space-y-3 overflow-y-auto scroll-area">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
@@ -1113,7 +1128,10 @@
                   <h3 id="det-title" class="text-base font-bold text-ivory mt-1">--</h3>
                   <p id="det-sub" class="text-xs text-muted">--</p>
                 </div>
-                <button id="btn-close-detail" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory shrink-0">✕</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="det-btn-story" type="button" class="story-btn hidden px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
+                  <button id="btn-close-detail" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory shrink-0">✕</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-3 gap-2 text-center">
@@ -1885,6 +1903,7 @@
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/blackhole-shaders.js"></script>
   <script src="./assets/sky-catalog.js"></script>
+  <script src="./assets/story-player.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
@@ -2128,6 +2147,18 @@
           searchFxBadge: "THỜI TIẾT 3D",
           searchFxView: "Xem ▸",
           searchFxBodyBtn: "🌦 Thời tiết 3D",
+          storyBtn: "🔊 Kể chuyện",
+          storyAria: "Nghe câu chuyện về {name}",
+          storyPause: "Tạm dừng",
+          storyResume: "Nghe tiếp",
+          storyStop: "Dừng",
+          storyRate: "Tốc độ đọc {r}×",
+          storyLoading: "Đang tải câu chuyện…",
+          storyNoVoice: "Máy chưa có giọng đọc tiếng Việt nên đang hiện phụ đề. Thêm giọng trong Cài đặt › Ngôn ngữ › Chuyển văn bản thành giọng nói.",
+          storyNoVoiceEn: "Máy chưa có giọng đọc tiếng Anh nên đang hiện phụ đề.",
+          storyNoApi: "Trình duyệt không hỗ trợ đọc thành tiếng nên đang hiện phụ đề.",
+          storyTapToHear: "Chạm ▶ để nghe",
+          storyGenerated: "(tạo tự động từ dữ liệu)",
           searchFxCount: "hiện tượng",
           searchBodyCount: "thiên thể",
           texCredits: "Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0) • Dữ liệu thực: NASA GIBS, NOAA SWPC, NASA SDO",
@@ -2565,6 +2596,18 @@
           searchFxBadge: "3D WEATHER",
           searchFxView: "View ▸",
           searchFxBodyBtn: "🌦 3D Weather",
+          storyBtn: "🔊 Story",
+          storyAria: "Listen to the story of {name}",
+          storyPause: "Pause",
+          storyResume: "Resume",
+          storyStop: "Stop",
+          storyRate: "Reading speed {r}×",
+          storyLoading: "Loading the story…",
+          storyNoVoice: "No Vietnamese voice on this device, so captions are shown.",
+          storyNoVoiceEn: "No English voice on this device: showing captions. Add one in Settings › Language › Text-to-speech.",
+          storyNoApi: "This browser cannot speak: showing captions.",
+          storyTapToHear: "Tap ▶ to listen",
+          storyGenerated: "(generated from catalogue data)",
           searchFxCount: "phenomena",
           searchBodyCount: "objects",
           texCredits: "Maps: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0) • Live data: NASA GIBS, NOAA SWPC, NASA SDO",
@@ -6937,7 +6980,7 @@
               <div class="shrink-0 text-right font-mono flex flex-col items-end">
                 <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : item.orbitOnly ? "3D" : isHomeWorld ? "0 ly" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`}</p>
                 <p class="text-[10px] text-muted">${item.craftOnly ? (isEn ? "CARD" : "THẺ") : item.orbitOnly ? "ORBIT" : isHomeWorld ? "LAT/LON" : `AZ ${Math.round(hor.az)}°`}</p>
-                ${simBtn}${SYS_IDS.has(item.id) ? `<button type="button" data-sys-show-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[9px] font-mono text-gold hover:bg-gold/25 transition">${t("sysSearchShowBtn")}</button>` : ""}
+                ${storyCanTellCat(item) ? `<button type="button" data-story-id="${item.id}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[10px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(t("storyAria").replace("{name}", isEn ? item.en : item.vi))}">🔊</button>` : ""}${simBtn}${SYS_IDS.has(item.id) ? `<button type="button" data-sys-show-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[9px] font-mono text-gold hover:bg-gold/25 transition">${t("sysSearchShowBtn")}</button>` : ""}
               </div>
             </div>
           `;
@@ -6956,6 +6999,15 @@
           btn.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); }
           });
+        });
+
+        listEl.querySelectorAll("[data-story-id]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const obj = catalog.find((x) => x.id === btn.dataset.storyId && x.type === btn.dataset.storyType);
+            if (obj) storyPlay(storyTargetCat(obj), e);
+          });
+          btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
         });
 
         listEl.querySelectorAll("[data-sim-weather-id]").forEach((btn) => {
@@ -7827,9 +7879,270 @@
         renderCockpitPickResults();
       }
 
+      /* ---------------- spoken stories ---------------- */
+      var storyP = null, storyBar = null, storyCur = null, storyPrefs = null, storyLoadP = null, storyDocked = "";
+      const STORY_RATES = [0.8, 1, 1.25, 1.5];
+      const STORY_KEY = "skyward_story_v1";
+      function storyPrefsGet() {
+        if (!storyPrefs) {
+          storyPrefs = { rate: 1, voiceVi: "", voiceEn: "" };
+          try { const o = JSON.parse(storageGet(STORY_KEY) || "null"); if (o && typeof o === "object") { if (STORY_RATES.includes(o.rate)) storyPrefs.rate = o.rate; storyPrefs.voiceVi = String(o.voiceVi || ""); storyPrefs.voiceEn = String(o.voiceEn || ""); } } catch (e) { /* ignore */ }
+        }
+        return storyPrefs;
+      }
+      function storyEnsure() {
+        if (window.SkyStories) return Promise.resolve(window.SkyStories);
+        if (!storyLoadP) storyLoadP = window.SkyCatalog.loadScript("./assets/catalog/stories.js").then(() => window.SkyStories || null).catch(() => null);
+        return storyLoadP;
+      }
+      function storyResolve(id, alt) {
+        const S = window.SkyStories;
+        if (!S || !S.items) return null;
+        for (const k of [id, alt]) {
+          if (!k) continue;
+          if (S.items[k]) return k;
+          const a = S.aliases && S.aliases[k];
+          if (a && S.items[a]) return a;
+        }
+        return null;
+      }
+      const STORY_BODIES = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
+      const STORY_FREE = new Set(["star", "galaxy", "nebula", "cluster"]);     // catalogue types the template can narrate
+      function storyCanTellCat(obj) {
+        if (!obj || obj.craftOnly) return false;
+        if (STORY_BODIES.has(obj.id)) return true;
+        if (!window.SkyStories) { storyEnsure().then(() => storyRefreshBtns()); }
+        if (storyResolve(obj.id, obj.catId)) return true;
+        return !!obj.type && STORY_FREE.has(obj.type) && !(obj.type === "star" && obj.symbol === "🚀");
+      }
+      function storyYearNow() { return new Date().getFullYear(); }
+      function storyNameOf(tg) { return state.lang === "en" ? (tg.en || tg.vi || tg.id) : (tg.vi || tg.en || tg.id); }
+      function distLyOfCat(obj) {
+        if (Number.isFinite(obj.distLy) && obj.distLy > 0) return obj.distLy;
+        const str = String(obj.dist || "");
+        return /\d/.test(str) ? parseDistLyFromString(str) : null;
+      }
+      function storyTargetCat(obj) {
+        const tp = obj.type;
+        const kind = tp === "star" || !tp ? "star" : "dso";
+        const tm = typeMeta(tp, obj);
+        const ap = (tm.label || "").toLowerCase();
+        return { id: obj.id, alt: obj.catId || "", vi: obj.vi, en: obj.en, kind, spect: obj.spect, distLy: STORY_BODIES.has(obj.id) ? null : distLyOfCat(obj), mag: obj.mag, decDeg: obj.dec,
+          conVi: obj.conVi, conEn: obj.con, majAx: obj.majAx, typeVi: state.lang === "vi" ? ap : "", typeEn: state.lang === "en" ? ap : "", body: STORY_BODIES.has(obj.id) };
+      }
+      function storyTargetBody(id) { return { id, vi: SS_NAME_VI(id), en: id, kind: "star", body: true, distLy: null }; }
+      function SS_NAME_VI(id) { try { return sysName(id); } catch (e) { return id; } }
+      function storyTargetUni(it) {
+        const CM = sysCM();
+        const k = it.kind;
+        const base = { id: it.id, alt: it.catId || "", vi: it.vi, en: it.en, distLy: it.dist > 0 ? it.dist : null };
+        if (k === "star") return Object.assign(base, { kind: "star", spect: it.spec, decDeg: it.dec });
+        if (k === "galaxy") {
+          const gt = it.gtype && CM ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
+          return Object.assign(base, { kind: "galaxy", gtypeVi: gt && gt.vi, gtypeEn: gt && gt.en, dSrc: it.dSrc, cz: it.cz, cluster: it.cluster ? ((CM.CLUSTERS.find((x) => x.id === it.cluster) || {})[state.lang === "en" ? "en" : "vi"] || it.cluster) : "" });
+        }
+        const T = { arm: ["một nhánh xoắn của Ngân Hà", "a spiral arm of the Milky Way"], cluster: ["một đám thiên hà", "a galaxy cluster"], group: ["một nhóm thiên hà", "a galaxy group"], region: ["một vùng trên bản đồ vũ trụ", "a region of the universe map"] }[k];
+        return Object.assign(base, { kind: "region", typeVi: T && T[0], typeEn: T && T[1] });
+      }
+      function storyCanTellUni(it) {
+        if (!it || it.you || it.kind === "moon" || it.kind === "ring") return false;
+        if (!window.SkyStories) { storyEnsure().then(() => storyRefreshBtns()); }
+        if (storyResolve(it.id, it.catId)) return true;
+        return ["star", "galaxy", "arm", "cluster", "group", "region"].includes(it.kind) && !it.eclRing;
+      }
+      function storyCtx(tg, lang) {
+        const SSt = window.SkyStory, ctx = {};
+        const d = tg.distLy;
+        if (tg.body || STORY_BODIES.has(tg.id)) {
+          try { const c = sysSS().bodyCard(tg.id, getSimDate()); if (c && c.lightSec != null) ctx.lightTime = sysFmtLight(c.lightSec); } catch (e) { /* ignore */ }
+        }
+        if (d > 0) {
+          ctx.distLy = SSt.fmtNum(SSt.roundDist(d), lang);
+          ctx.yearLeft = SSt.lookbackYear(storyYearNow(), d, lang);
+          const m = d / 1e6; ctx.distMly = SSt.fmtNum(m < 10 ? Math.round(m * 10) / 10 : (m < 100 ? Math.round(m) : Math.round(m / 10) * 10), lang);
+        }
+        const city = (state.profile.locName || "").split(",")[0].trim();
+        if (city) ctx.city = city;
+        if (Number.isFinite(tg.decDeg) && Number.isFinite(state.profile.lat)) {
+          const a = 90 - Math.abs(state.profile.lat - tg.decDeg);
+          if (a > 0) ctx.maxAlt = String(Math.round(a));
+        }
+        const CM = sysCM();
+        if (CM && CM.LOCAL_GROUP) ctx.lgCount = String(CM.LOCAL_GROUP.length + 2);
+        return ctx;
+      }
+      function storyFill(list, ctx) {
+        const out = [];
+        list.forEach((sen) => {
+          let bad = false;
+          const r = sen.replace(/\{(\w+)\}/g, (m, k) => { if (ctx[k] == null) { bad = true; return m; } return ctx[k]; });
+          if (!bad) out.push(r);
+        });
+        return out;
+      }
+      function storyDescOf(tg, lang) {
+        const city = (state.profile.locName || "").split(",")[0].trim();
+        return { kind: tg.kind, name: lang === "en" ? (tg.en || tg.vi || tg.id) : (tg.vi || tg.en || tg.id), spect: tg.spect, conVi: tg.conVi, conEn: tg.conEn, distLy: tg.distLy, mag: tg.mag, majAx: tg.majAx,
+          typeVi: tg.typeVi, typeEn: tg.typeEn, gtypeVi: tg.gtypeVi, gtypeEn: tg.gtypeEn, dSrc: tg.dSrc, cz: tg.cz, cluster: tg.cluster, decDeg: tg.decDeg, lat: state.profile.lat, city: city || null, year: storyYearNow() };
+      }
+      function storySentences(tg, lang) {
+        const S = window.SkyStories, key = storyResolve(tg.id, tg.alt);
+        if (key && S.items[key][lang] && S.items[key][lang].length) {
+          const filled = storyFill(S.items[key][lang], storyCtx(tg, lang));
+          if (filled.length) return filled;
+        }
+        return window.SkyStory.template(storyDescOf(tg, lang), lang);
+      }
+      function storyPlayer() {
+        if (storyP) return storyP;
+        const SSt = window.SkyStory;
+        storyP = SSt.createPlayer({
+          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null,
+          onState: () => storySync(), onCaption: (i, txt) => storyCaption(i, txt), onNotice: (k) => showToast(t(k)),
+          getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
+        });
+        return storyP;
+      }
+      function storyPlay(tg, e, src) {
+        if (!tg || !window.SkyStory) return;
+        const P = storyPlayer(), lang = state.lang;
+        if (storyCur && storyCur.key === tg.id && P.state !== "idle") { storyStop("toggle"); return; }
+        const cur = storyCur = { key: tg.id, tg, lang, src: src || "" };
+        if (window.SkyStories) { P.play(storySentences(tg, lang), { lang, key: tg.id }); return; }
+        P.play([storyNameOf(tg) + "."], { lang, key: tg.id, loading: true });
+        storyEnsure().then(() => {
+          if (storyCur !== cur || P.state === "idle") return;
+          const rest = storySentences(tg, lang);
+          P.append(rest, true);
+        });
+      }
+      function storyStop(why) {
+        if (storyP && storyP.state !== "idle") storyP.stop(why || "stop");
+        else storySync();
+      }
+      function storyBarEl() {
+        if (storyBar) return storyBar;
+        const b = document.createElement("div");
+        b.id = "story-bar"; b.setAttribute("role", "group");
+        b.innerHTML = '<button type="button" id="story-pp"></button><button type="button" id="story-stop">■</button><button type="button" id="story-rate"></button><p id="story-cap" aria-live="off"><mark></mark></p>';
+        const stop = (e) => e.stopPropagation();
+        b.addEventListener("pointerdown", stop); b.addEventListener("click", stop); b.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
+        b.querySelector("#story-pp").addEventListener("click", () => { const P = storyP; if (!P) return; if (P.state === "paused") P.resume(); else P.pause(); });
+        b.querySelector("#story-stop").addEventListener("click", () => storyStop("stop"));
+        b.querySelector("#story-rate").addEventListener("click", () => {
+          const pr = storyPrefsGet(), i = STORY_RATES.indexOf(pr.rate);
+          pr.rate = STORY_RATES[(i + 1) % STORY_RATES.length];
+          storageSet(STORY_KEY, JSON.stringify(pr));
+          storySync();
+        });
+        storyBar = b;
+        return b;
+      }
+      function storySlotName() {
+        const vis = (id) => { const el = $(id); return !!el && !el.classList.contains("hidden"); };
+        if (vis("detail-sheet")) return "detail";
+        if (vis("search-drawer")) return "search";
+        if (state.skyMode === "orbit3d" && SHEETS.orbit && vis("orbit-controls")) return "orbit";
+        if (state.skyMode === "system3d" && SHEETS.system && vis("system-controls")) return "system";
+        return "";
+      }
+      function storyDock() {
+        const b = storyBar;
+        if (!storyP || storyP.state === "idle") return;
+        const want = storySlotName();
+        if (!want) { storyStop("nowhere"); return; }
+        const slot = document.querySelector('[data-story-slot="' + want + '"]');
+        if (!slot) return;
+        if (b.parentNode === slot && storyDocked === want) return;
+        const prev = storyDocked;
+        if (b.parentNode) b.parentNode.classList.remove("sk-story-on");
+        slot.appendChild(b); slot.classList.add("sk-story-on");
+        storyDocked = want;
+        storyRelayout(prev); storyRelayout(want);
+      }
+      function storyRelayout(name) {
+        const S = name && SHEETS[name];
+        if (S && !S.el.classList.contains("hidden")) S.set(S.snap === "closed" ? "peek" : S.snap, { animate: false });
+      }
+      function storyUndock() {
+        const b = storyBar;
+        if (!b || !b.parentNode) { storyDocked = ""; return; }
+        const slot = b.parentNode, prev = storyDocked;
+        slot.classList.remove("sk-story-on");
+        slot.removeChild(b);
+        storyDocked = "";
+        storyRelayout(prev);
+      }
+      function storyCaption(i, txt) {
+        const b = storyBar; if (!b) return;
+        const m = b.querySelector("#story-cap mark");
+        const v = i < 0 ? "" : txt;
+        if (m && m.textContent !== v) m.textContent = v;
+      }
+      function storySync() {
+        const P = storyP;
+        if (!P || P.state === "idle") { storyCur = null; storyUndock(); return; }
+        const b = storyBarEl();
+        const pp = b.querySelector("#story-pp"), rt = b.querySelector("#story-rate"), cap = b.querySelector("#story-cap");
+        const paused = P.state === "paused";
+        const ppTxt = paused ? "▶" : "⏸", ppLbl = t(paused ? "storyResume" : "storyPause");
+        if (pp.textContent !== ppTxt) pp.textContent = ppTxt;
+        if (pp.getAttribute("aria-label") !== ppLbl) pp.setAttribute("aria-label", ppLbl);
+        const sb = b.querySelector("#story-stop"), sl = t("storyStop");
+        if (sb.getAttribute("aria-label") !== sl) sb.setAttribute("aria-label", sl);
+        const r = storyPrefsGet().rate, rTxt = r + "×", rLbl = t("storyRate").replace("{r}", r);
+        if (rt.textContent !== rTxt) rt.textContent = rTxt;
+        if (rt.getAttribute("aria-label") !== rLbl) rt.setAttribute("aria-label", rLbl);
+        const live = P.captionsOnly ? "polite" : "off";
+        if (cap.getAttribute("aria-live") !== live) cap.setAttribute("aria-live", live);
+        const m = cap.querySelector("mark");
+        if (P.state === "loading" && !m.textContent) m.textContent = t("storyLoading");
+        b.dataset.state = P.state;
+        storyDock();
+      }
+      function storyRefreshBtns() {
+        const vis = (id, tg, can) => {
+          const el = $(id); if (!el) return;
+          const on = !!tg && can;
+          el.classList.toggle("hidden", !on);
+          if (on) { const nm = storyNameOf(tg), lbl = t("storyAria").replace("{name}", nm); if (el.getAttribute("aria-label") !== lbl) el.setAttribute("aria-label", lbl); }
+        };
+        try {
+          if (state.skyMode === "orbit3d") { const o = getOrbitTargetObj(); vis("orb-btn-story", o ? storyTargetCat(o) : null, !!o && storyCanTellCat(o)); }
+          const sc = $("sys-card");
+          if (sc && !sc.classList.contains("hidden")) {
+            const s = state.sys;
+            let tg = null, can = false;
+            if (s.uniSel) { tg = storyTargetUni(s.uniSel); can = storyCanTellUni(s.uniSel); }
+            else if (s.selectedId && STORY_BODIES.has(s.selectedId)) { tg = storyTargetBody(s.selectedId); can = true; }
+            vis("sys-card-story", tg, can);
+            const sb = $("sys-card-story"); if (sb && sb.textContent !== t("storyBtn")) sb.textContent = t("storyBtn");
+          }
+          const d = $("detail-sheet");
+          if (d && !d.classList.contains("hidden")) { const o = storyDetailObj(); vis("det-btn-story", o ? storyTargetCat(o) : null, !!o && storyCanTellCat(o)); }
+        } catch (e) { /* the story buttons are optional */ }
+      }
+      function storyDetailObj() { const d = $("detail-sheet"); return d ? getMasterCatalog().find((x) => x.id === d.dataset.objId && x.type === d.dataset.objType) || null : null; }
+      function storyBtnsInit() {
+        on("orb-btn-story", "click", (e) => { e.stopPropagation(); const o = getOrbitTargetObj(); if (o) storyPlay(storyTargetCat(o), e); });
+        on("sys-card-story", "click", (e) => {
+          e.stopPropagation();
+          const s = state.sys;
+          if (s.uniSel) storyPlay(storyTargetUni(s.uniSel), e, "sys");
+          else if (s.selectedId) storyPlay(storyTargetBody(s.selectedId), e, "sys");
+        });
+        on("det-btn-story", "click", (e) => { e.stopPropagation(); const o = storyDetailObj(); if (o) storyPlay(storyTargetCat(o), e); });
+        try {
+          const mo = new MutationObserver(() => { if (storyP && storyP.state !== "idle") storyDock(); });
+          ["detail-sheet", "search-drawer", "orbit-controls", "system-controls"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+        } catch (e) { /* optional */ }
+        document.addEventListener("visibilitychange", () => { if (document.hidden) storyStop("hidden"); });
+        window.addEventListener("pagehide", () => storyStop("pagehide"));
+      }
       function openDetailSheet(obj) {
         if (!obj) return;
         if (obj.craftOnly) { openCraftSheet(obj); return; }
+        if (storyCur && storyCur.key !== obj.id) storyStop("detail");
         const isEn = state.lang === "en";
         const hor = getObjHorizontal(obj, getSimDate());
         const tm = typeMeta(obj.type);
@@ -8038,6 +8351,8 @@
           det.dataset.objType = obj.type;
           det.classList.remove("hidden");
         }
+        storyRefreshBtns();
+        if (storyP && storyP.state !== "idle") storyDock();
       }
 
       function updateDetailCountdown() {
@@ -10864,6 +11179,7 @@
         const op = opts || {};
         const nextId = targetId || orb.targetId || "Saturn";
         const changed = nextId !== orb.targetId;
+        if (changed) storyStop("target");
         const entering = changed || state.skyMode !== "orbit3d";
         if (op.pin && Number.isFinite(op.pin.lat) && Number.isFinite(op.pin.lon)) orb.pinOverride = { lat: op.pin.lat, lon: op.pin.lon, label: op.pin.label || "" };
         else if (changed || entering) orb.pinOverride = null;
@@ -10907,6 +11223,7 @@
           setTimeout(() => { hn.style.opacity = "0"; }, 3000);
         }
         syncOrbitControlsUI();
+        storyRefreshBtns();
       }
 
       /* ---- Orbital weather FX (rendered on the 3D globe) ---- */
@@ -11638,6 +11955,7 @@
         const s = state.sys, c = $("sys-card"), CM = sysCM();
         if (!c || !it || !CM) return;
         const prevUni = s.uniSel && s.uniSel.id;
+        if (it.id !== prevUni && storyCur && storyCur.src === "sys") storyStop("select");
         s.uniSel = it; s.selectedId = "";
         if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
@@ -11674,6 +11992,7 @@
         const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
         show(["sys-card-fly"], canFly);
         c.classList.remove("hidden");
+        storyRefreshBtns();
         syncZoomRockerPosition();
       }
 
@@ -11698,6 +12017,7 @@
         const prevSel = s.selectedId;
         s.uniSel = null;
         s.selectedId = id;
+        if (id !== prevSel && storyCur && storyCur.src === "sys") storyStop("select");
         if (opts && opts.focus) sysFocus(id);
         showSysCard();
         if (id !== prevSel && SHEETS.system) SHEETS.system.reveal();
@@ -11762,10 +12082,12 @@
         if (!c) return;
         c.classList.remove("hidden");
         sysUpdateCard();
+        storyRefreshBtns();
       }
       function hideSysCard() {
         const c = $("sys-card");
         if (c) c.classList.add("hidden");
+        if (storyCur && storyCur.src === "sys") storyStop("card");
         state.sys.selectedId = "";
         state.sys.uniSel = null;
         syncZoomRockerPosition();
@@ -12253,6 +12575,11 @@
           uniTap: (x, y) => sysTapAt(x, y),
           uniZoom: (f) => sysZoomBy(f, true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
+          uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },
+          openOrbit: (id, d) => openPlanetOrbitMode(id, d),
+          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
+          storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
+          storyPlayId: (id, type) => { const o = getMasterCatalog().find((x) => x.id === id && (!type || x.type === type)); if (o) storyPlay(storyTargetCat(o)); return !!o; },
           sysCamInertial: () => window.SkyWebGLEngine.debugSysCamInertial(),
           sysUp: () => window.SkyWebGLEngine.debugSystem().up,
           sysPlane: (pl) => { if (pl) setSysPlane(pl); return state.sys.prefs.plane; },
@@ -14426,6 +14753,7 @@
         const orbStrip = $("orbit-picker-strip");
         if (orbStrip) orbStrip.classList.toggle("hidden", !isOrbit || !state.orbit.pickerOpen);
         Object.values(SHEETS).forEach((S) => { const vis = !S.el.classList.contains("hidden"); if (vis && !S._vis) S.onShown(); S._vis = vis; S.syncTab(); });
+        if (storyP && storyP.state !== "idle") storyDock();
         skSyncVar();
         const offPill = $("ck-offtarget-pill");
         if (offPill && !isCockpit) offPill.classList.add("hidden");
@@ -14457,6 +14785,7 @@
       function setSkyMode(mode) {
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
+        if (prevMode !== mode) storyStop("mode");
         state.skyMode = mode;
         if (mode !== "globe3d" && mode !== "dome2d") spotClear(true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
@@ -14820,6 +15149,8 @@
 
       function applyLanguageUI() {
         const isEn = state.lang === "en";
+        storyStop("lang");
+        setTimeout(storyRefreshBtns, 0);
         Object.values(SHEETS).forEach((S) => S.labels());
         { const cmp = $("sky-compass-bar"); if (cmp) cmp.setAttribute("aria-label", t("cmpAria")); }
         document.documentElement.lang = state.lang;
@@ -15682,8 +16013,10 @@
           const thud = $("target-hud");
           const mine = SPOT.on && SPOT.obj && d.dataset.objId === SPOT.obj.id && d.dataset.objType === SPOT.obj.type;
           d.classList.add("hidden");
+          storyStop("close");
           if (mine && (!thud || thud.classList.contains("hidden"))) spotUnlock();
         });
+        storyBtnsInit();
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
           if (!d) return;

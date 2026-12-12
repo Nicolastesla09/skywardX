@@ -3208,6 +3208,17 @@
     }
     return k;
   }
+  /* a faint translucent disc of radius R (ly) centred at c (galactic Cartesian) lying in the plane with unit normal n (galactic) */
+  function uniPlaneDisc(THREE, U, g, c, n, R, s, color, opacity) {
+    const geo = new THREE.CircleGeometry(R * s, 96), mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(c[0] * s, c[2] * s, -c[1] * s);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(n[0], n[2], -n[1]).normalize());   // galactic -> world (x, z, -y)
+    m.renderOrder = -1;
+    g.add(m);
+    U.fades.push({ obj: m, mat, base: opacity, kind: "grid" });
+    return m;
+  }
   /* the ecliptic as a ring in the galactic frame: radius R (ly) around c (galactic Cartesian), plus an arrow towards the north ecliptic pole */
   function uniEclRing(THREE, U, g, CM, c, R, s, arrowLen) {
     const M = CM.ECL_TO_GAL, SEG = 96;
@@ -3378,6 +3389,7 @@
       [10000, 20000, 30000, 40000, 50000].forEach((r) => { k = uniCircle(rp, k, r * s, 0); });
       uniLines(THREE, U, g, rp, 0x6f88b8, 0.22, "grid");
       uniEclRing(THREE, U, g, CM, CM.helioToGalacto([0, 0, 0]), 1500, s, 2000);
+      if (real) { const sp = CM.satPlane(); if (sp) uniPlaneDisc(THREE, U, g, sp.c, sp.n, 300000, s, 0x9fc4ff, 0.06); }
       {   // the Sun's orbit around the centre (circle of radius R0 at the Sun's height) and its direction of travel (towards l = 90 deg)
         const sun = CM.helioToGalacto([0, 0, 0]), R = CM.R0_LY, SEG = 128, pos = new Float32Array((SEG + 3) * 6);
         let k = 0;
@@ -3414,6 +3426,19 @@
         discs(CM.LOCAL_GROUP.map((q) => ({ id: q.id, type: q.type, dist: q.dist, p: CM.galToCart(q.l, q.b, q.dist) })));
       }
       uniGlows(THREE, U, g, glows, s);
+      if (real) {
+        uniPlaneDisc(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.05);
+        const m31 = L.items.find((x) => x.id === "M31");   // M31 approaches: illustrative arrow towards the Milky Way's centre
+        if (m31) {
+          const gc = [CM.R0_LY, 0, -CM.Z_SUN_LY], dx = gc[0] - m31.p[0], dy = gc[1] - m31.p[1], dz = gc[2] - m31.p[2], dl = Math.hypot(dx, dy, dz) || 1, A = 450000;
+          const ux = dx / dl, uy = dy / dl, uz = dz / dl, p0 = m31.p, p1 = [p0[0] + ux * A, p0[1] + uy * A, p0[2] + uz * A];
+          const pos = new Float32Array(18), put = (k, q) => { pos[k] = q[0] * s; pos[k + 1] = q[2] * s; pos[k + 2] = -q[1] * s; };
+          // arrow head: two short barbs rotated about the vertical (galactic z) axis
+          const bx = (ang) => [p1[0] - A * 0.16 * (ux * Math.cos(ang) - uy * Math.sin(ang)), p1[1] - A * 0.16 * (ux * Math.sin(ang) + uy * Math.cos(ang)), p1[2] - A * 0.16 * uz];
+          put(0, p0); put(3, p1); put(6, p1); put(9, bx(0.4)); put(12, p1); put(15, bx(-0.4));
+          uniLines(THREE, U, g, pos, 0xe8b25a, 0.55, "grid");
+        }
+      }
     } else if (id === "lani") {
       const cn = CM.CLUSTERS.find((c) => c.id === CM.LANIAKEA.toward), cv = CM.galToCart(cn.l, cn.b, CM.LANIAKEA.centreLy);
       const glows = [{ p: [0, 0, 0], c: [1, 0.9, 0.6], size: 12 }];
@@ -3427,6 +3452,7 @@
         CM.CLUSTERS.forEach((c) => { glows.push({ p: CM.galToCart(c.l, c.b, c.dist), c: c.id === "Shapley" ? [1, 0.7, 0.5] : [0.8, 0.88, 1], size: 12 }); });
       }
       uniGlows(THREE, U, g, glows, s);
+      if (real) uniPlaneDisc(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.05);
       // illustrative Laniakea boundary: faint translucent ellipsoid (no hard ring)
       const ax = CM.LANIAKEA.axes, rr = CM.LANIAKEA.radiusLy * s;
       const bm = new THREE.MeshBasicMaterial({ color: 0x7fb0ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });

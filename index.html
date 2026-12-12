@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SKYWARD — Star Map &amp; Destiny Astrology</title>
   <meta name="description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta property="og:type" content="website" />
@@ -50,6 +50,7 @@
   </script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { touch-action: manipulation; } /* page pinch-zoom works outside the sky stage; no double-tap zoom */
     html, body {
       margin: 0;
       padding: 0;
@@ -140,8 +141,54 @@
       display: none !important;
     }
     /* the rail box is as wide as its widest button: only real controls may catch taps, not the empty box */
-    #sky-right-rail, #sky-right-rail > div { pointer-events: none; }
+    #sky-right-rail, #sky-right-rail > div, #sky-rail-scroll > div { pointer-events: none; }
     #sky-right-rail button, #sky-right-rail select, #sky-right-rail input, #sky-right-rail a, #sky-right-rail label { pointer-events: auto; }
+    /* right rail: a pinned row (eye + full screen) over a scroller that is bounded by the zoom rocker */
+    #sky-right-rail { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: end; align-items: start; gap: 6px; }
+    #sky-rail-scroll { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: 1px 1px 2px; }
+    #sky-rail-scroll::-webkit-scrollbar { display: none; }
+    #sky-rail-scroll.is-overflow { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+    #sky-rail-scroll > div:not(.hidden) { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    /* vertical heading ruler on the left (globe / dome only); no display rule here so .hidden keeps working */
+    #sky-hud-left { bottom: var(--hud-bottom, 48px); }
+    #sky-compass-bar { position: relative; width: 40px; flex: 0 1 300px; min-height: 0; align-self: flex-start; border-radius: 12px;
+      overflow: hidden; pointer-events: auto; touch-action: none; cursor: ns-resize; }
+    #sky-compass-bar.cmp-tiny { visibility: hidden; }
+    #sky-compass-bar canvas { width: 100%; height: 100%; display: block; }
+    #sky-compass-bar:focus-visible { outline: 2px solid #DFBC72; outline-offset: 1px; }
+    /* bottom sheets (peek / mid / full / closed): transform only, natural height measured on content change */
+    .sk-sheet { will-change: transform; transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility 0s; max-height: min(64%, calc(100% - 110px)); }
+    .sk-sheet:not(.hidden) { display: flex; flex-direction: column; }
+    .sk-sheet[data-drag], .sk-sheet[data-noanim] { transition: none; }
+    .sk-sheet[data-snap="closed"]:not([data-drag]) { visibility: hidden; transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility 0s linear .26s; }
+    .sk-grab { display: block; position: relative; width: 100%; height: 14px; margin: -6px 0 2px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; flex: none; }
+    .sk-grab::before { content: ""; position: absolute; left: 50%; top: 5px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: rgba(244,240,232,.32); }
+    .sk-grab:focus-visible::before { background: #DFBC72; box-shadow: 0 0 0 2px rgba(223,188,114,.45); }
+    .sk-head { flex: none; touch-action: none; }
+    .sk-head + .sk-body { margin-top: 6px; }
+    .sk-body { flex: 1 1 auto; min-height: 0; overflow: hidden; touch-action: none; }
+    .sk-sheet[data-scroll] .sk-body { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+    .sk-sheet[data-snap="peek"]:not([data-drag]) .sk-body,
+    .sk-sheet[data-snap="closed"]:not([data-drag]) .sk-body { visibility: hidden; }
+    .sk-sheet[data-snap="mid"]:not([data-drag]) .sk-body [data-tier="full"] { visibility: hidden; }
+    .sk-x { flex: none; min-width: 28px; height: 24px; border-radius: 8px; background: #101521; border: 1px solid rgba(244,240,232,.16); color: #F4F0E8; font-size: 11px; }
+    .sk-tab { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: none; height: 28px; padding: 0 14px;
+      border-radius: 14px; font: 600 11px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,.45); max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sk-tab.on { display: inline-flex; align-items: center; gap: 6px; }
+    #sky-stage { --sk-h: 0px; }
+    #cockpit-controls .sk-head > button { flex: 1 1 64px; min-width: 0; }
+    #cockpit-controls .sk-head > div { flex: 0 1 auto; min-width: 0; }
+    #ck-btn-info, #ck-timer, #cockpit-controls .sk-x { white-space: nowrap; flex-shrink: 0; }
+    #ck-dist-rem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #sys-card, #orb-pick-card { bottom: calc(var(--sk-h) + 8px); max-height: calc(100% - var(--sk-h) - 72px); overflow-y: auto; }
+    #sky-stage[data-sk-tuck] #sys-card, #sky-stage[data-sk-tuck] #orb-pick-card { visibility: hidden; pointer-events: none; }
+    #orbit-picker-strip { bottom: calc(var(--sk-h) + 6px); }
+    #ck-surface-chip { bottom: calc(var(--sk-h) + 12px); }
+    #ck-next-leg { bottom: calc(var(--sk-h) + 44px); }
+    @media (prefers-reduced-motion: reduce) { .sk-sheet, .sk-tab, #sky-zoom-rocker, #sys-card, #orb-pick-card { transition: none !important; } }
+    .sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     .mb-ic-opt { display: none; }
     .mode-compact .mb-ic-opt { display: inline; }
     .mode-compact button:not(.bg-gold) .mb-lbl { display: none; }
@@ -369,13 +416,8 @@
             <canvas id="sky-canvas"></canvas>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
 
-            <!-- Top Horizontal Azimuth Compass Tape -->
-            <div id="sky-compass-bar" class="absolute top-1.5 left-2.5 right-2.5 h-7 rounded-xl glass-hud z-10 overflow-hidden pointer-events-none flex items-center">
-              <canvas id="compass-canvas" class="w-full h-full block"></canvas>
-            </div>
-
             <!-- Top-Left Minimal 2-Row HUD (Mode Switcher + Clickable Telemetry Pill) -->
-            <div class="absolute top-10 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-96px)]">
+            <div id="sky-hud-left" class="absolute top-1.5 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-96px)]">
               <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap">
                 <div class="inline-flex items-center p-0.5 rounded-xl glass-hud w-fit flex-nowrap" role="group" aria-label="Projection Mode">
                   <button id="btn-mode-3d" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-gold text-obsidian transition whitespace-nowrap"><span class="mb-ic mb-ic-opt">🌐</span><span class="mb-lbl">Tinh Cầu</span></button>
@@ -392,7 +434,7 @@
                   <span id="fs-search-label">Tìm</span>
                 </button>
               </div>
-              <div class="flex items-center gap-1.5 pointer-events-auto max-w-full">
+              <div id="sky-hud-status-row" class="flex items-center gap-1.5 pointer-events-auto max-w-full">
                 <button id="hud-status-pill" type="button"
                   class="min-w-0 shrink px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory truncate text-left hover:border-gold transition">
                   <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +26°</span> • <span id="hud-time-mini" class="text-gold">LIVE</span><span id="hud-fov" class="hidden">ZOOM 1.0×</span><span id="hud-sim-time-pill" class="hidden">LIVE</span>
@@ -404,10 +446,29 @@
                 </button>
               </div>
               <button id="spot-chip" type="button" aria-label="Bỏ làm nổi bật mục tiêu" class="hidden w-fit pointer-events-auto px-2.5 py-1 rounded-lg glass-hud border border-gold/60 text-[11px] font-mono font-semibold text-gold hover:bg-gold/15 transition">✕ Bỏ làm nổi bật</button>
+              <div id="sky-compass-bar" class="glass-hud" role="slider" tabindex="0" aria-orientation="vertical"
+                aria-valuemin="0" aria-valuemax="359" aria-valuenow="180" aria-valuetext="180° Nam" aria-label="La bàn hướng nhìn: kéo lên/xuống để xoay, chạm để quay về hướng đó">
+                <canvas id="compass-canvas"></canvas>
+              </div>
             </div>
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
-            <div id="sky-right-rail" class="absolute top-10 right-2.5 flex flex-col gap-1.5 z-10 items-end">
+            <div id="sky-right-rail" class="absolute top-1.5 right-2.5 z-10">
+              <button id="btn-immersive" type="button" title="Chế độ đắm chìm (ẩn giao diện)" aria-label="Chế độ đắm chìm (ẩn giao diện)" aria-pressed="false"
+                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center">👁</button>
+              <button id="btn-toggle-fullscreen" type="button" title="Toàn màn hình" aria-pressed="false"
+                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center" aria-label="Toàn màn hình">
+                <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                  <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <svg id="fs-icon-compress" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="hidden" aria-hidden="true">
+                  <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+                  <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <span id="fs-btn-label" class="sk-sr">Full</span>
+              </button>
+              <div id="sky-rail-scroll">
               <div id="sky-right-sky-group" class="flex flex-col gap-1.5 items-end">
                 <button id="btn-toggle-timemachine" type="button" title="Deep Time Machine"
                   class="px-2.5 py-1.5 rounded-lg glass-hud text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
@@ -517,20 +578,7 @@
                   <span id="sys-btn-surface-lbl">🔭 Bề mặt</span>
                 </button>
               </div>
-              <button id="btn-immersive" type="button" title="Chế độ đắm chìm (ẩn giao diện)" aria-label="Chế độ đắm chìm (ẩn giao diện)" aria-pressed="false"
-                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center">👁</button>
-              <button id="btn-toggle-fullscreen" type="button" title="Zoom Fullscreen" aria-pressed="false"
-                class="px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
-                <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-                  <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-                </svg>
-                <svg id="fs-icon-compress" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="hidden" aria-hidden="true">
-                  <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
-                  <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
-                </svg>
-                <span id="fs-btn-label">Full</span>
-              </button>
+              </div>
             </div>
 
             <!-- Floating Sky Tools & Layers Popover -->
@@ -627,8 +675,7 @@
             </button>
 
             <button id="ck-surface-chip" type="button"
-              class="hidden absolute left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-obsidian/90 border border-jade/60 text-[11px] font-mono text-jade shadow-lg backdrop-blur-md hover:bg-jade/15 transition"
-              style="bottom:96px">🪐 Xuống bề mặt</button>
+              class="hidden absolute left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-obsidian/90 border border-jade/60 text-[11px] font-mono text-jade shadow-lg backdrop-blur-md hover:bg-jade/15 transition">🪐 Xuống bề mặt</button>
 
             <!-- Zoom Rocker & Reset Controls -->
             <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
@@ -780,9 +827,10 @@
             </div>
 
             <!-- Mode 3: Minimal 2-Row Space Cockpit Telemetry Controls -->
-            <button id="ck-next-leg" type="button" class="hidden absolute left-1/2 -translate-x-1/2 bottom-[124px] z-30 px-3 py-1.5 rounded-full bg-gold text-obsidian font-mono font-bold text-[11px] shadow-xl max-w-[92%] truncate"></button>
-            <div id="cockpit-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5 cockpit-scanline">
-              <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
+            <button id="ck-next-leg" type="button" class="hidden absolute left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-full bg-gold text-obsidian font-mono font-bold text-[11px] shadow-xl max-w-[92%] truncate"></button>
+            <div id="cockpit-controls" data-sheet="cockpit" role="region" aria-label="Bảng điều khiển bay" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 cockpit-scanline">
+              <button type="button" class="sk-grab" aria-controls="cockpit-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
+              <div class="sk-head flex items-center justify-between gap-2 text-[10px] font-mono">
                 <button id="ck-btn-target-route" type="button" title="Nhấn để đổi nơi đi & nơi đến"
                   class="min-w-0 flex-1 flex items-center gap-1 px-1.5 py-0.5 -ml-1.5 rounded-lg border border-transparent hover:border-gold/45 hover:bg-gold/10 transition text-left cursor-pointer group">
                   <span id="ck-target-name" class="text-gold font-bold truncate">M31 • Andromeda</span>
@@ -795,19 +843,22 @@
                   <span id="ck-timer" class="text-jade">⏳ --</span>
                   <button id="ck-btn-info" type="button" title="Thông tin mục tiêu" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold hover:bg-gold/15 text-[10px] font-mono">ⓘ</button>
                   <button id="ck-btn-recenter" type="button" title="Nhìn thẳng mục tiêu" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.18)] text-ivory hover:border-gold text-[10px] font-mono">⌖</button>
+                  <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 text-[10px] font-mono">
+              <div id="cockpit-controls-body" class="sk-body">
+              <div data-tier="full" class="flex items-center gap-1.5 text-[10px] font-mono">
                 <button id="ck-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold text-obsidian font-bold shrink-0">⏸ Bay</button>
                 <button id="ck-btn-speed" type="button" class="px-2 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0">Warp 1×</button>
                 <button id="ck-btn-restart" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory shrink-0">↺</button>
                 <input id="ck-progress-slider" type="range" min="0" max="1000" step="2" value="80" class="flex-1 min-w-0 sky-range" />
                 <span id="ck-speed-readout" class="text-gold shrink-0 w-7 text-right">1×</span>
               </div>
+              </div>
             </div>
 
             <!-- ORBIT 3D PLANET PICKER & SURFACE ZOOM CONTROLS -->
-            <div id="orbit-picker-strip" class="hidden absolute bottom-[138px] left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-20"></div>
+            <div id="orbit-picker-strip" class="hidden absolute left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-20"></div>
             <div id="orb-pick-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[11px] font-mono space-y-1">
               <div class="flex items-center justify-between gap-2"><span id="orb-pick-name" class="font-bold text-ivory truncate">--</span><button id="orb-pick-close" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">✕</button></div>
               <p id="orb-pick-meta" class="text-[10px] text-muted leading-snug"></p>
@@ -816,42 +867,46 @@
                 <button id="orb-pick-set" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]"><span id="orb-pick-set-lbl">📍 Đặt làm vị trí</span></button>
               </div>
             </div>
-            <div id="orbit-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5">
-              <div class="flex items-center justify-between gap-2 text-[11px] font-mono">
-                <button id="orb-btn-target-header" type="button" class="inline-flex items-center gap-1 font-serif font-bold text-ivory hover:text-gold transition truncate">
-                  <span id="orb-target-name">Sao Thổ</span>
+            <div id="orbit-controls" data-sheet="orbit" role="region" aria-label="Bảng điều khiển bề mặt" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20">
+              <button type="button" class="sk-grab" aria-controls="orbit-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
+              <div class="sk-head flex items-center justify-between gap-2 text-[11px] font-mono">
+                <button id="orb-btn-target-header" type="button" class="inline-flex items-center gap-1 min-w-0 font-serif font-bold text-ivory hover:text-gold transition truncate">
+                  <span id="orb-target-name" class="truncate">Sao Thổ</span>
                   <span class="text-gold/75 text-[10px]">▾</span>
                 </button>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span id="orb-zone-badge" class="px-2 py-0.5 rounded-full bg-jade/15 border border-jade/40 text-jade text-[10px] whitespace-nowrap">Quỹ đạo cao</span>
+                <div class="flex items-center gap-1.5 min-w-0 shrink">
+                  <span id="orb-peek-meta" class="min-w-0 truncate text-[10px] whitespace-nowrap text-muted">--</span>
                   <button id="orb-btn-info" type="button" class="px-2 py-0.5 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[10px] hover:border-gold transition inline-flex items-center gap-1 shrink-0">
                     <span>ⓘ</span>
                     <span id="orb-info-btn-lbl">Chi tiết</span>
                   </button>
+                  <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
                 </div>
               </div>
-              <div id="orb-fx-bar" class="w-full flex items-center gap-1 px-1.5 py-1 rounded-lg bg-surface/85 border border-[rgba(110,185,255,0.28)] text-[10px] font-mono">
-                <button id="orb-fx-prev" type="button" class="px-1.5 text-[#8ED0FF] hover:text-gold">◀</button>
-                <button id="orb-fx-label" type="button" class="flex-1 min-w-0 truncate text-left text-[#BBE2FF] hover:text-gold">--</button>
-                <button id="orb-fx-next" type="button" class="px-1.5 text-[#8ED0FF] hover:text-gold">▶</button>
-                <button id="orb-weather-bar" type="button" class="shrink-0 px-1 text-jade text-[9px]"><span id="orb-weather-sim-hint">Tương tự ▸</span></button>
+              <div id="orbit-controls-body" class="sk-body space-y-1.5">
+              <div data-tier="mid" class="flex items-center gap-1.5 text-[10px] font-mono">
+                <button id="orb-preset-high" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">Quỹ đạo cao</button>
+                <button id="orb-preset-low" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory hover:border-gold shrink-0 whitespace-nowrap">Tầm thấp</button>
+                <button id="orb-preset-surface" type="button" class="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/45 text-jade hover:bg-jade/25 shrink-0 whitespace-nowrap">Sát bề mặt</button>
+                <input id="orb-zoom-slider" type="range" min="0" max="1000" step="2" value="200" class="flex-1 min-w-0 sky-range" />
+                <span id="orb-alt-readout" class="text-gold shrink-0 min-w-[54px] text-right">--</span>
               </div>
-              <p id="orb-fx-fact" class="hidden px-1 text-[10px] leading-snug text-ivory/85"></p>
-              <div id="orb-rt-row" class="hidden w-full flex items-center gap-1 text-[10px] font-mono">
+              <div id="orb-rt-row" data-tier="mid" class="hidden w-full flex items-center gap-1 text-[10px] font-mono">
                 <span id="orb-rt-line" class="flex-1 min-w-0 text-[9px] leading-tight text-gold/90" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden"></span>
                 <button id="orb-btn-now" type="button" title="LIVE" class="shrink-0 px-1.5 py-0.5 rounded bg-surface border border-jade/45 text-jade">⟲ LIVE</button>
                 <button id="orb-btn-earthview" type="button" title="Earth view" class="shrink-0 px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">🌍</button>
                 <button id="orb-btn-mypin" type="button" title="My location" class="hidden shrink-0 px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold">📍</button>
                 <button id="orb-btn-skyhere" type="button" title="Sky from here" class="hidden shrink-0 px-1.5 py-0.5 rounded bg-gold text-obsidian font-bold">🔭<span id="orb-skyhere-lbl" class="ml-1">Bầu trời tại đây</span></button>
               </div>
-              <p id="orb-live-line" class="hidden px-1 text-[9px] leading-snug text-[#8ED0FF]"></p>
-              <img id="orb-sdo-img" class="hidden w-24 h-24 rounded-lg" referrerpolicy="no-referrer" alt="SDO HMI">
-              <div class="flex items-center gap-1.5 text-[10px] font-mono">
-                <button id="orb-preset-high" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">Quỹ đạo cao</button>
-                <button id="orb-preset-low" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory hover:border-gold shrink-0 whitespace-nowrap">Tầm thấp</button>
-                <button id="orb-preset-surface" type="button" class="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/45 text-jade hover:bg-jade/25 shrink-0 whitespace-nowrap">Sát bề mặt</button>
-                <input id="orb-zoom-slider" type="range" min="0" max="1000" step="2" value="200" class="flex-1 min-w-0 sky-range" />
-                <span id="orb-alt-readout" class="text-gold shrink-0 min-w-[54px] text-right">--</span>
+              <div id="orb-fx-bar" data-tier="full" class="w-full flex items-center gap-1 px-1.5 py-1 rounded-lg bg-surface/85 border border-[rgba(110,185,255,0.28)] text-[10px] font-mono">
+                <button id="orb-fx-prev" type="button" class="px-1.5 text-[#8ED0FF] hover:text-gold">◀</button>
+                <button id="orb-fx-label" type="button" class="flex-1 min-w-0 truncate text-left text-[#BBE2FF] hover:text-gold">--</button>
+                <button id="orb-fx-next" type="button" class="px-1.5 text-[#8ED0FF] hover:text-gold">▶</button>
+                <button id="orb-weather-bar" type="button" class="shrink-0 px-1 text-jade text-[9px]"><span id="orb-weather-sim-hint">Tương tự ▸</span></button>
+              </div>
+              <p id="orb-fx-fact" data-tier="full" class="hidden px-1 text-[10px] leading-snug text-ivory/85"></p>
+              <p id="orb-live-line" data-tier="full" class="hidden px-1 text-[9px] leading-snug text-[#8ED0FF]"></p>
+              <img id="orb-sdo-img" data-tier="full" class="hidden w-24 h-24 rounded-lg" referrerpolicy="no-referrer" alt="SDO HMI">
               </div>
             </div>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
@@ -874,11 +929,16 @@
                 <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🚀 Bay tới</button>
               </div>
             </div>
-            <div id="system-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5">
-              <p id="uni-crumb" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
-              <select id="sys-level-sel" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
-              <p id="uni-note" class="hidden text-[9px] font-mono text-muted leading-snug"></p>
-              <div id="sys-time-block" class="space-y-1.5">
+            <div id="system-controls" data-sheet="system" role="region" aria-label="Bảng bản đồ vũ trụ" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20">
+              <button type="button" class="sk-grab" aria-controls="system-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
+              <div class="sk-head flex items-center gap-2 text-[11px] font-mono">
+                <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
+                <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
+              </div>
+              <div id="system-controls-body" class="sk-body space-y-1.5">
+              <p id="uni-crumb" data-tier="mid" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
+              <select id="sys-level-sel" data-tier="mid" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
+              <div id="sys-time-block" data-tier="mid" class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <button id="sys-date-btn" type="button" class="min-w-0 flex-1 text-left">
                   <span id="sys-date" class="block text-[15px] font-mono font-bold text-gold leading-tight truncate">--</span>
@@ -898,11 +958,13 @@
                 <button id="sys-rate-year" type="button" data-sys-speed="year" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 năm/s</button>
               </div>
               </div>
-              <div id="sys-focus-row" class="flex items-center gap-1.5">
+              <div id="sys-focus-row" data-tier="full" class="flex items-center gap-1.5">
                 <select id="sys-focus-sel" class="sel-chip flex-1 min-w-0" aria-label="Tâm nhìn"></select>
                 <select id="sys-scale-sel" class="sel-chip sel-gold flex-1 min-w-0" aria-label="Tỉ lệ khoảng cách"></select>
               </div>
-              <p id="sys-note" class="text-[9px] font-mono text-muted truncate"></p>
+              <p id="uni-note" data-tier="full" class="hidden text-[9px] font-mono text-muted leading-snug"></p>
+              <p id="sys-note" data-tier="full" class="text-[9px] font-mono text-muted truncate"></p>
+              </div>
             </div>
           </div>
 
@@ -2111,6 +2173,18 @@
           habSub: "Xếp hạng chỉ số giống Trái Đất (ESI) • Kèm dự kiến sao chủ tắt",
           fsFull: "Full",
           fsExit: "Thu nhỏ",
+          fsAria: "Toàn màn hình",
+          skGrabExpand: "Kéo lên hoặc chạm để mở rộng bảng",
+          skGrabCollapse: "Thu gọn bảng",
+          skClose: "Đóng bảng (chọn thiên thể khác để mở lại)",
+          skTab: "Thông tin",
+          skTabAria: "Hiện lại bảng thông tin",
+          skOrbitAria: "Bảng điều khiển bề mặt",
+          skSystemAria: "Bảng bản đồ vũ trụ",
+          skCockpitAria: "Bảng điều khiển bay",
+          cmpAria: "La bàn hướng nhìn: kéo lên/xuống để xoay, chạm để quay về hướng đó",
+          cmpArOn: "La bàn AR đang bật: tắt nó để xoay bằng tay",
+          fsExitAria: "Thoát toàn màn hình",
           tmTonight: "21:00 Tối nay",
           tmTierRt: "Ngày & Giờ", tmTierMil: "Thiên niên kỷ", tmTierCos: "Kỷ nguyên",
           tmApply: "Đi tới",
@@ -2519,6 +2593,18 @@
           habSub: "Ranked by Earth Similarity Index (ESI) + host shutdown forecast",
           fsFull: "Full",
           fsExit: "Exit",
+          fsAria: "Full screen",
+          skGrabExpand: "Drag up or tap to expand the panel",
+          skGrabCollapse: "Collapse the panel",
+          skClose: "Close the panel (pick another body to reopen it)",
+          skTab: "Info",
+          skTabAria: "Show the info panel again",
+          skOrbitAria: "Surface controls",
+          skSystemAria: "Universe map controls",
+          skCockpitAria: "Flight controls",
+          cmpAria: "Heading compass: drag up/down to turn, tap to face that direction",
+          cmpArOn: "AR compass is on: turn it off to rotate by hand",
+          fsExitAria: "Exit full screen",
           tmTonight: "21:00 Tonight",
           tmTierRt: "Date & Time", tmTierMil: "Millennia", tmTierCos: "Epoch",
           tmApply: "Go",
@@ -6861,49 +6947,63 @@
         });
       }
 
+      /* One layout pass per frame for everything that stacks above the stage bottom: the zoom rocker, the left HUD column
+         bound and the right rail scroller (bounded by the rocker so the rail never covers it). */
+      let _lcRaf = 0;
       function syncZoomRockerPosition() {
-        const rocker = $("sky-zoom-rocker");
-        if (!rocker) return;
-        const thud = $("target-hud");
-        const tmBar = $("time-machine-bar");
-        const mrDrawer = $("meteor-radar-drawer");
+        if (_lcRaf) return;
+        _lcRaf = requestAnimationFrame(() => { _lcRaf = 0; try { layoutStageChrome(); } catch (e) { console.warn("layoutStageChrome", e); } });
+      }
+      function layoutStageChrome() {
+        const stage = $("sky-stage"), rocker = $("sky-zoom-rocker"), rail = $("sky-right-rail"), sc = $("sky-rail-scroll");
+        if (!stage || !rocker || !rail || !sc || state.immersive) return;
+        const H = stage.clientHeight;
+        if (!H) return;
+        const thud = $("target-hud"), tmBar = $("time-machine-bar"), mrDrawer = $("meteor-radar-drawer");
         const tmOpen = tmBar && !tmBar.classList.contains("hidden");
-        const drawerOpen = (thud && !thud.classList.contains("hidden"))
-          || tmOpen
-          || (mrDrawer && !mrDrawer.classList.contains("hidden"));
-        if (state.skyMode === "cockpit3d") {
-          rocker.style.bottom = drawerOpen ? "226px" : "108px";
-        } else if (state.skyMode === "system3d") {
-          const sc = $("system-controls");
-          const cd = $("sys-card");
-          const sch = sc && sc.offsetHeight > 0 ? sc.offsetHeight : 120;
-          const cardOn = cd && !cd.classList.contains("hidden");
-          rocker.style.bottom = `${sch + 20 + (cardOn ? (cd.offsetHeight || 150) + 10 : 0)}px`;
-        } else if (state.skyMode === "orbit3d") {
-          const oc = $("orbit-controls");
-          const ps = $("orbit-picker-strip");
-          const ch0 = oc && oc.offsetHeight > 0 ? oc.offsetHeight : 128;
-          if (ps) ps.style.bottom = `${ch0 + 10}px`;
-          rocker.style.bottom = drawerOpen ? `${Math.max(244, ch0 + 116)}px` : `${ch0 + 20 + (state.orbit.pickerOpen ? 42 : 0)}px`;
+        const drawerOpen = (thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden"));
+        let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
+        const SK = skActive();
+        if (SK && !SK.el.classList.contains("hidden")) {
+          const skH = stage._skh || 0;
+          rb = skH + 8;
+          const card = state.skyMode === "system3d" ? $("sys-card") : (state.skyMode === "orbit3d" ? $("orb-pick-card") : null);
+          const cardOn = !!card && !card.classList.contains("hidden");
+          const cardH = cardOn ? (card.offsetHeight || 150) : 0;
+          const railMin = rail.offsetTop + sc.offsetTop + 34; // pinned row + one rail row must stay above the rocker
+          const rkH0 = rocker.offsetHeight || 104;
+          const tuck = cardOn && (SK.eff() === "mid" || SK.eff() === "full") && SK.snap !== "closed" && (H - (rb + cardH + 8) - rkH0 < railMin + 8);
+          stage.toggleAttribute("data-sk-tuck", !!tuck);
+          if (cardOn && !tuck) rb += cardH + 8;
+          if (state.skyMode === "orbit3d" && state.orbit.pickerOpen) rb += 42;
+          if (drawerOpen) rb = Math.max(rb + 106, 244);
+        } else if (state.skyMode === "cockpit3d" || state.skyMode === "system3d" || state.skyMode === "orbit3d") {
+          stage.removeAttribute("data-sk-tuck");
+          rb = 108;
         } else if (tmOpen) {
-          const needed = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
-          rocker.style.bottom = `${needed}px`;
+          rb = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
         } else if (drawerOpen) {
-          rocker.style.bottom = "210px";
-        } else {
-          rocker.style.bottom = state.cleanHud ? "14px" : "";
+          rb = 210;
+        } else if (state.cleanHud) {
+          rb = 14;
         }
-        // Short screens (fullscreen orbit/universe rails are tall): if the rail reaches the +/- rocker, hide the
-        // rocker rather than stack buttons on top of each other; pinch/wheel zoom still works.
-        rocker.style.visibility = "";
-        try {
-          const fsb = $("btn-toggle-fullscreen"), rail = fsb && fsb.parentElement;
-          if (rail && rocker.offsetParent) {
-            const vis = [...rail.querySelectorAll("button")].filter((b) => b.offsetParent);
-            const railBottom = vis.length ? Math.max(...vis.map((b) => b.getBoundingClientRect().bottom)) : 0;
-            if (railBottom > rocker.getBoundingClientRect().top - 4) rocker.style.visibility = "hidden";
-          }
-        } catch (e) {}
+        rocker.style.bottom = rb == null ? "" : rb + "px";
+        rocker.style.visibility = ""; // the rocker is never hidden: the rail scroller is bounded above it instead
+        if (state.skyMode === "globe3d" || state.skyMode === "dome2d") {
+          const drawer = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          const qb = $("sky-quick-bar");
+          const hb = drawer ? 56 + drawer.offsetHeight + 8 : (qb && !qb.classList.contains("hidden") ? 10 + qb.offsetHeight + 8 : 14);
+          stage.style.setProperty("--hud-bottom", hb + "px");
+        }
+        const rkH = rocker.offsetHeight || 104;
+        const rkTop = H - (rb == null ? 56 : rb) - rkH;
+        const scTop = rail.offsetTop + sc.offsetTop;
+        sc.style.maxHeight = Math.max(32, Math.floor(rkTop - 8 - scTop)) + "px";
+        const over = sc.scrollHeight > sc.clientHeight + 1;
+        sc.classList.toggle("is-overflow", over && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2);
+        // the status pill row must stop before the rail column
+        const row = $("sky-hud-status-row");
+        if (row) row.style.maxWidth = Math.max(120, stage.clientWidth - rail.offsetWidth - 28) + "px";
       }
 
       /* The Milky Way is not a point source: "lock" turns the sky view toward the galactic centre (Sgr A*) and widens the field. */
@@ -7502,6 +7602,7 @@
         ["detail-sheet", "search-drawer", "target-hud", "habitable-drawer", "cockpit-route-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
         setSkyMode("cockpit3d");
         syncCockpitButtons();
+        if (SHEETS.cockpit) SHEETS.cockpit.reveal();
         if (!(opts && opts.silent)) openCockpitRouteSheet({ confirm: true });
       }
       function startCockpitFlightTo(targetId) { armCockpitDestination(targetId); }
@@ -8150,6 +8251,24 @@
       const cctx = compassCanvas ? compassCanvas.getContext("2d") : null;
       let ccw = 0;
       let cch = 0;
+      let _cmpKey = "";
+      let _cmpN = -1;
+      const CMP_SPAN = 100; // degrees shown over the strip height
+
+      /* Size the compass backing store to the strip. Reads layout, so it only runs from resize and the strip's own observer. */
+      function sizeCompassCanvas() {
+        const cb = $("sky-compass-bar");
+        if (!compassCanvas || !cctx || !cb || cb.classList.contains("hidden")) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.floor(cb.clientWidth), h = Math.floor(cb.clientHeight);
+        if (w < 2 || h < 2) { ccw = w; cch = h; return; }
+        ccw = w; cch = h;
+        compassCanvas.width = Math.floor(ccw * dpr);
+        compassCanvas.height = Math.floor(cch * dpr);
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        _cmpKey = "";
+        cb.classList.toggle("cmp-tiny", cch < 96);
+      }
 
       function resizeCanvas() {
         if (!canvas) return;
@@ -8165,101 +8284,145 @@
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.resize(cw, ch, dpr);
 
-        if (compassCanvas && cctx) {
-          const cb = $("sky-compass-bar");
-          const crect = cb ? cb.getBoundingClientRect() : { width: Math.max(200, cw - 20), height: 28 };
-          ccw = Math.max(1, Math.floor(crect.width || Math.max(200, cw - 20)));
-          cch = Math.max(1, Math.floor(crect.height || 28));
-          compassCanvas.width = Math.floor(ccw * dpr);
-          compassCanvas.height = Math.floor(cch * dpr);
-          cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
+        sizeCompassCanvas();
       }
 
-      function drawCompassTape(ss) {
+      /* Vertical heading ruler. Degrees increase downward; the ruler follows the finger, so dragging up turns the view clockwise. */
+      function drawCompassStrip() {
         if (!cctx || ccw <= 0 || cch <= 0) return;
-        cctx.clearRect(0, 0, ccw, cch);
-
+        const bar = $("sky-compass-bar");
+        if (bar && bar.classList.contains("cmp-tiny") !== (cch < 96)) bar.classList.toggle("cmp-tiny", cch < 96);
+        if (cch < 96) return;
         const viewAz = mod360(state.viewAz);
-        const spanDeg = 140;
-        const pxPerDeg = ccw / spanDeg;
-        const cx = ccw * 0.5;
-        const labels = {
-          0: "N", 45: "NE", 90: "E", 135: "SE",
-          180: "S", 225: "SW", 270: "W", 315: "NW",
-        };
-
-        const startDeg = Math.floor((viewAz - spanDeg * 0.5) / 5) * 5;
-        const endDeg = Math.ceil((viewAz + spanDeg * 0.5) / 5) * 5;
-
+        let lockAz = null;
+        if (state.lockedTarget) lockAz = getObjHorizontal(state.lockedTarget, getSimDate()).az;
+        const key = Math.round(viewAz * 10) + "|" + (lockAz == null ? "" : Math.round(lockAz * 10)) + "|" + ccw + "x" + cch;
+        if (key === _cmpKey) return;
+        _cmpKey = key;
+        const n = Math.round(viewAz) % 360;
+        if (bar && n !== _cmpN) {
+          _cmpN = n;
+          bar.setAttribute("aria-valuenow", String(n));
+          bar.setAttribute("aria-valuetext", `${n}° ${azimuthToCompassLabel(viewAz, state.lang)}`);
+        }
+        cctx.clearRect(0, 0, ccw, cch);
+        const ppd = cch / CMP_SPAN, cy = cch * 0.5;
+        const labels = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
+        const startDeg = Math.floor((viewAz - CMP_SPAN * 0.5) / 5) * 5, endDeg = Math.ceil((viewAz + CMP_SPAN * 0.5) / 5) * 5;
         for (let d = startDeg; d <= endDeg; d += 5) {
           const az = mod360(d);
-          const diff = d - viewAz;
-          const x = cx + diff * pxPerDeg;
-          if (x < 6 || x > ccw - 6) continue;
-          const isCard = az % 45 === 0;
-          const isMid = az % 15 === 0;
-          const tickTop = isCard ? 4 : (isMid ? 7 : 10);
-          const tickBot = isCard ? 12 : 13;
-
+          const y = cy + (d - viewAz) * ppd;
+          if (y < 2 || y > cch - 2) continue;
+          const isCard = az % 45 === 0, isMid = az % 15 === 0;
+          const len = isCard ? 12 : (isMid ? 8 : 4);
           cctx.strokeStyle = isCard ? "rgba(223, 188, 114, 0.9)" : (isMid ? "rgba(244, 240, 232, 0.45)" : "rgba(244, 240, 232, 0.2)");
           cctx.lineWidth = isCard ? 1.4 : 0.9;
           cctx.beginPath();
-          cctx.moveTo(x, tickTop);
-          cctx.lineTo(x, tickBot);
+          cctx.moveTo(ccw, y);
+          cctx.lineTo(ccw - len, y);
           cctx.stroke();
-
+          cctx.textAlign = "left";
           if (labels[az]) {
             cctx.fillStyle = az === 0 ? "#E05A47" : "#DFBC72";
-            cctx.font = '700 9px "JetBrains Mono", monospace';
-            cctx.textAlign = "center";
-            cctx.fillText(labels[az], x, 24);
+            cctx.font = '700 10px "JetBrains Mono", monospace';
+            cctx.fillText(labels[az], 4, y + 3.5);
           } else if (az % 30 === 0) {
             cctx.fillStyle = "rgba(154, 163, 181, 0.78)";
             cctx.font = '500 8px "JetBrains Mono", monospace';
-            cctx.textAlign = "center";
-            cctx.fillText(`${az}°`, x, 24);
+            cctx.fillText(String(az), 4, y + 3);
           }
         }
-
-        // Locked target marker on compass tape
-        if (state.lockedTarget) {
-          const hor = getObjHorizontal(state.lockedTarget, getSimDate());
-          const dAz = shortAngleDiff(hor.az, viewAz);
-          const tx = Math.max(8, Math.min(ccw - 8, cx + dAz * pxPerDeg));
+        // fade the ends so ticks do not hard-cut
+        const gr = cctx.createLinearGradient(0, 0, 0, cch);
+        gr.addColorStop(0, "rgba(7,9,15,0.85)"); gr.addColorStop(0.16, "rgba(7,9,15,0)");
+        gr.addColorStop(0.84, "rgba(7,9,15,0)"); gr.addColorStop(1, "rgba(7,9,15,0.85)");
+        cctx.fillStyle = gr;
+        cctx.fillRect(0, 0, ccw, cch);
+        // locked target marker
+        if (lockAz != null) {
+          const dAz = shortAngleDiff(lockAz, viewAz);
+          const ty = cy + dAz * ppd;
           cctx.fillStyle = Math.abs(dAz) < 5 ? "#4AC29A" : "#DFBC72";
           cctx.beginPath();
-          cctx.moveTo(tx, 3);
-          cctx.lineTo(tx + 4, 7.5);
-          cctx.lineTo(tx, 12);
-          cctx.lineTo(tx - 4, 7.5);
+          if (ty < 10) { cctx.moveTo(ccw - 6, 3); cctx.lineTo(ccw - 2, 9); cctx.lineTo(ccw - 10, 9); }
+          else if (ty > cch - 10) { cctx.moveTo(ccw - 6, cch - 3); cctx.lineTo(ccw - 2, cch - 9); cctx.lineTo(ccw - 10, cch - 9); }
+          else { cctx.moveTo(ccw - 6, ty - 5); cctx.lineTo(ccw - 2, ty); cctx.lineTo(ccw - 6, ty + 5); cctx.lineTo(ccw - 10, ty); }
           cctx.closePath();
           cctx.fill();
         }
-
-        // Center lubber needle & heading readout pill
-        cctx.fillStyle = "#DFBC72";
-        cctx.beginPath();
-        cctx.moveTo(cx, 1);
-        cctx.lineTo(cx - 3.5, 6);
-        cctx.lineTo(cx + 3.5, 6);
-        cctx.closePath();
-        cctx.fill();
-
-        const hTxt = `${Math.round(viewAz)}° ${azimuthToCompassLabel(viewAz, "en")}`;
-        const bw = 56;
-        cctx.fillStyle = "rgba(7, 9, 15, 0.88)";
-        cctx.strokeStyle = "rgba(223, 188, 114, 0.55)";
+        // centre window with the heading
+        cctx.fillStyle = "rgba(7, 9, 15, 0.92)";
+        cctx.strokeStyle = "rgba(223, 188, 114, 0.7)";
         cctx.lineWidth = 1;
         cctx.beginPath();
-        cctx.roundRect(cx - bw * 0.5, 13, bw, 13, 4);
+        cctx.roundRect(1.5, cy - 13, ccw - 3, 26, 5);
         cctx.fill();
         cctx.stroke();
-
-        cctx.fillStyle = "#F4F0E8";
-        cctx.font = '700 9px "JetBrains Mono", monospace';
         cctx.textAlign = "center";
-        cctx.fillText(hTxt, cx, 22.5);
+        cctx.fillStyle = "#DFBC72";
+        cctx.font = '700 10px "JetBrains Mono", monospace';
+        cctx.fillText(`${n}°`, ccw * 0.5, cy - 1.5);
+        const lab = azimuthToCompassLabel(viewAz, "en");
+        cctx.fillStyle = lab === "N" ? "#E05A47" : "#F4F0E8";
+        cctx.font = '700 8px "JetBrains Mono", monospace';
+        cctx.fillText(lab, ccw * 0.5, cy + 9);
+      }
+
+      /* Drag, fling, tap and keys on the ruler. Pointers that start here never reach the sky canvas. */
+      function bindVerticalCompass() {
+        const bar = $("sky-compass-bar");
+        if (!bar) return;
+        const ppd = () => Math.max(0.5, cch / CMP_SPAN);
+        let g = null;
+        bar.addEventListener("pointerdown", (e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          if (state.compassOn) { showToast(t("cmpArOn")); return; }
+          try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+          state.slewingTo = null; state.velAz = 0;
+          g = { id: e.pointerId, y0: e.clientY, y: e.clientY, moved: false, pts: [[e.timeStamp, e.clientY]] };
+          e.preventDefault();
+        });
+        bar.addEventListener("pointermove", (e) => {
+          if (!g || e.pointerId !== g.id) return;
+          const dy = e.clientY - g.y;
+          g.y = e.clientY;
+          if (Math.abs(e.clientY - g.y0) > 4) g.moved = true;
+          if (!g.moved) return;
+          state.viewAz = mod360(state.viewAz - dy / ppd());
+          g.pts.push([e.timeStamp, e.clientY]);
+          while (g.pts.length > 2 && e.timeStamp - g.pts[0][0] > 100) g.pts.shift();
+        });
+        const end = (e, cancel) => {
+          if (!g || e.pointerId !== g.id) return;
+          const d = g; g = null;
+          if (cancel) return;
+          if (!d.moved) {
+            const r = bar.getBoundingClientRect();
+            state.slewingTo = { az: mod360(state.viewAz + (e.clientY - (r.top + r.height / 2)) / ppd()), alt: state.viewAlt };
+            return;
+          }
+          const a = d.pts[0], b = d.pts[d.pts.length - 1];
+          const v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms, + = down
+          const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          state.velAz = reduced ? 0 : Math.max(-8, Math.min(8, -v * 16.7 / ppd()));
+        };
+        bar.addEventListener("pointerup", (e) => end(e, false));
+        bar.addEventListener("pointercancel", (e) => end(e, true));
+        bar.addEventListener("keydown", (e) => {
+          if (state.compassOn) return;
+          const steps = { ArrowDown: 5, ArrowRight: 5, ArrowUp: -5, ArrowLeft: -5, PageDown: 45, PageUp: -45 };
+          let tgt = null;
+          if (e.key in steps) tgt = mod360((state.slewingTo ? state.slewingTo.az : state.viewAz) + steps[e.key]);
+          else if (e.key === "Home") tgt = 0;
+          if (tgt == null) return;
+          e.preventDefault(); e.stopPropagation();
+          state.velAz = 0;
+          state.slewingTo = { az: tgt, alt: state.viewAlt };
+        });
+        if (window.ResizeObserver) {
+          let raf = 0;
+          new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; sizeCompassCanvas(); }); }).observe(bar);
+        }
       }
 
       function rotateCamVec(x, y, z) {
@@ -10282,8 +10445,7 @@
         const rKm = ORBIT_RADII_KM[obj ? obj.id : ""] || 6371;
         setTxt("orb-alt-readout", formatOrbitAltitude(orb.dist, rKm, state.lang));
         const zInfo = getOrbitZoneInfo(orb.dist);
-        setTxt("orb-zone-badge", zInfo.label);
-        setCls("orb-zone-badge", `px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold shrink-0 ${zInfo.cls}`);
+        updateOrbPeekMeta(formatOrbitAltitude(orb.dist, rKm, state.lang), zInfo);
         syncZoomRockerPosition();
       }
 
@@ -10298,6 +10460,17 @@
       function orbitRtAvailable(id) {
         const RT = window.SkyOrbitRealtime;
         return !!(RT && _orbRtSampler && RT.supports(id) && !state.yearOffset && !state.cosmicEpochYears);
+      }
+      /* The one-line summary shown while the sheet is at peek: altitude and live state. Diffed, because it runs per frame. */
+      function updateOrbPeekMeta(altTxt, zInfo) {
+        const el = $("orb-peek-meta"), orb = state.orbit;
+        if (!el) return;
+        const rtEff = orbitRtEffective();
+        const txt = altTxt + (rtEff ? " • " + (state.timelapseOn ? "⏩ ×600" : (orb.rtSuspended ? t("orbRtPaused") : "LIVE")) : "");
+        if (el._t !== txt) { el._t = txt; el.textContent = txt; }
+        const m = /text-\S+/.exec(zInfo && zInfo.cls || "");
+        const cls = "min-w-0 truncate text-[10px] whitespace-nowrap " + (m ? m[0] : "text-muted");
+        if (el._c !== cls) { el._c = cls; el.className = cls; }
       }
       function orbitRtEffective() {
         const orb = state.orbit;
@@ -10572,6 +10745,7 @@
       function hideOrbitPickCard() {
         state.orbit.pick = null;
         const c = $("orb-pick-card"); if (c) c.classList.add("hidden");
+        syncZoomRockerPosition();
       }
       function showOrbitPickCard(pk) {
         const card = $("orb-pick-card"); if (!card) return;
@@ -10592,8 +10766,7 @@
         setTxt("orb-pick-sky-lbl", t("orbSkyHere"));
         setTxt("orb-pick-set-lbl", t("orbPickSet"));
         card.classList.remove("hidden");
-        const oc = $("orbit-controls");
-        card.style.bottom = `${(oc ? oc.offsetHeight : 120) + 18}px`;
+        syncZoomRockerPosition();
       }
       function orbitLongPressAt(clientX, clientY) {
         const orb = state.orbit, E = window.SkyWebGLEngine;
@@ -10657,6 +10830,7 @@
           orb.tween = null;
         }
         setSkyMode("orbit3d");
+        if (entering && SHEETS.orbit) SHEETS.orbit.reveal();
         if (entering && !op.fromFx && orbitRtEffective()) {
           const lf = liveFxIdFor(nextId);
           if (lf) { orb.fxId = lf; orb.fxByBody[nextId] = lf; }
@@ -10976,6 +11150,15 @@
         }
       }
 
+      /* One-line summary shown while the system sheet is at peek (diffed: it is written from the frame loop). */
+      function updateSysPeek(simDate) {
+        const el = $("sys-peek"), s = state.sys, CM = sysCM();
+        if (!el) return;
+        const lv = s.level || "solar";
+        let txt = CM ? CM.levelName(lv, state.lang) : "";
+        if (lv === "solar" || lv === "earth") { const d = simDate || getSimDate(); txt += " • " + (!s.paused && s.speed === "live" ? "LIVE" : sysRateText()) + " • " + fmtObsDate(d, state.lang) + " " + fmtObsHM(d); }
+        if (el._t !== txt) { el._t = txt; el.textContent = txt; }
+      }
       function sysRateText() {
         const s = state.sys;
         if (s.paused) return t("sysRatePaused");
@@ -11036,6 +11219,7 @@
           }
           setTxt("sys-date", fmtObsDate(simDate, state.lang) + " • " + fmtObsHM(simDate));
           setTxt("sys-rate-lbl", sysRateText());
+          updateSysPeek(simDate);
           if (!s.syncAt || ts - s.syncAt > 1000 || ts < s.syncAt) { s.syncAt = ts; syncCustomDateTimeInput(); }
         }
         if (s.selectedId && !s.uniSel && (!s.cardAt || ts - s.cardAt > 500 || ts < s.cardAt)) {
@@ -11287,7 +11471,9 @@
       function showUniCard(it) {
         const s = state.sys, c = $("sys-card"), CM = sysCM();
         if (!c || !it || !CM) return;
+        const prevUni = s.uniSel && s.uniSel.id;
         s.uniSel = it; s.selectedId = "";
+        if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
         const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon" }[it.kind] || "uniTypeStar";
         const gt = it.kind === "galaxy" && it.gtype ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
@@ -11321,8 +11507,6 @@
         const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
         show(["sys-card-fly"], canFly);
         c.classList.remove("hidden");
-        const ctl = $("system-controls");
-        c.style.bottom = ((ctl ? ctl.offsetHeight : 120) + 18) + "px";
         syncZoomRockerPosition();
       }
 
@@ -11344,10 +11528,12 @@
       }
       function sysSelect(id, opts) {
         const s = state.sys;
+        const prevSel = s.selectedId;
         s.uniSel = null;
         s.selectedId = id;
         if (opts && opts.focus) sysFocus(id);
         showSysCard();
+        if (id !== prevSel && SHEETS.system) SHEETS.system.reveal();
       }
       function sysFocus(id) {
         const s = state.sys;
@@ -11458,8 +11644,6 @@
         const fl = $("sys-card-fly"); if (fl) fl.classList.toggle("hidden", id === "Pluto");
         const fo = $("sys-card-follow");
         if (fo) { fo.classList.toggle("hidden", id === "Sun" && s.focusId === "Sun"); fo.textContent = s.focusId === id && id !== "Sun" ? t("sysCardUnfollow") : (id === "Sun" ? t("sysCardUnfollow") : t("sysCardFollow")); }
-        const ctl = $("system-controls");
-        card.style.bottom = ((ctl ? ctl.offsetHeight : 120) + 18) + "px";
         syncZoomRockerPosition();
       }
 
@@ -11606,6 +11790,7 @@
         } catch (e) { /* universe UI is optional */ }
         const cardOn = !$("sys-card").classList.contains("hidden");
         if (cardOn) { if (s.uniSel) showUniCard(s.uniSel); else sysUpdateCard(); }
+        updateSysPeek();
         syncZoomRockerPosition();
       }
 
@@ -11661,13 +11846,146 @@
         syncSystemUI();
       }
 
+      /* =================================================================
+         BOTTOM SHEETS (orbit3d / system3d / cockpit3d panels)
+         Snaps: closed (a small tab) / peek (grabber + one line) / mid / full. Only a transform moves; the natural
+         height is measured when content changes, never per frame. All listeners live on the sheet itself, so a
+         touch that starts here never reaches the sky canvas gestures.
+         ================================================================= */
+      const SHEETS = {};
+      const SK_MODE = { orbit3d: "orbit", system3d: "system", cockpit3d: "cockpit" };
+      const skReduced = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const skActive = () => { const n = SK_MODE[state.skyMode]; return n ? SHEETS[n] : null; };
+      function skSyncVar() {
+        const st = $("sky-stage"), S = skActive();
+        if (!st) return;
+        const v = !S || S.el.classList.contains("hidden") ? 0 : (S.snap === "closed" ? 44 : S.hOf(S.eff()) + 10);
+        if (st._skh !== v) { st._skh = v; st.style.setProperty("--sk-h", v + "px"); syncZoomRockerPosition(); }
+      }
+      function makeSheet(el, o) {
+        const grab = el.querySelector(".sk-grab"), head = el.querySelector(".sk-head"), body = el.querySelector(".sk-body"), xb = el.querySelector(".sk-x");
+        const tab = document.createElement("button");
+        tab.type = "button"; tab.className = "sk-tab glass-hud"; tab.dataset.sheet = o.name;
+        $("sky-stage").appendChild(tab);
+        const S = { name: o.name, el, tab, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
+        S.hOf = (s) => (s === "closed" ? 0 : S.h[s]);
+        S.eff = () => (S.snap === "mid" && S.h.mid == null ? "full" : S.snap);
+        const list = () => (S.h.mid != null ? ["closed", "peek", "mid", "full"] : ["closed", "peek", "full"]);
+        const tyOf = (s) => (s === "closed" ? S.H + 14 : S.H - S.h[s]);
+        function measure() { // layout reads only; on show / content change / resize
+          if (el.classList.contains("hidden")) return false;
+          const pb = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+          S.H = el.offsetHeight; S.h.full = S.H;
+          S.h.peek = Math.min(S.H, head.offsetTop + head.offsetHeight + pb);
+          const mids = [...body.querySelectorAll('[data-tier="mid"]')].filter((e) => e.offsetParent);
+          const m = mids.length ? Math.min(S.H, mids[mids.length - 1].offsetTop + mids[mids.length - 1].offsetHeight + pb) : null;
+          S.h.mid = m != null && m - S.h.peek >= 24 && S.H - m >= 28 ? m : null;
+          return true;
+        }
+        function apply(anim) {
+          const sn = S.eff(); S.ty = tyOf(sn);
+          if (!anim || skReduced()) el.setAttribute("data-noanim", "");
+          el.dataset.snap = sn; el.style.transform = `translate3d(0,${S.ty}px,0)`;
+          el.toggleAttribute("data-scroll", sn === "full" && body.scrollHeight > body.clientHeight + 1);
+          grab.setAttribute("aria-expanded", sn === "mid" || sn === "full" ? "true" : "false");
+          const gl = t(sn === "full" ? "skGrabCollapse" : "skGrabExpand");
+          if (grab._l !== gl) { grab._l = gl; grab.setAttribute("aria-label", gl); }
+          S.syncTab(); skSyncVar(); syncZoomRockerPosition();
+          if (el.hasAttribute("data-noanim")) requestAnimationFrame(() => el.removeAttribute("data-noanim"));
+        }
+        S.set = (snap, opt) => { S.snap = snap; if (measure()) apply(!(opt && opt.animate === false)); else { S.syncTab(); skSyncVar(); } };
+        S.reveal = () => S.set(o.reopen || "peek");
+        S.step = (d) => { const L = list().filter((s) => s !== "closed"); const i = Math.max(0, L.indexOf(S.eff())); S.set(L[Math.max(0, Math.min(L.length - 1, i + d))]); };
+        S.cycle = () => { const L = list().filter((s) => s !== "closed"); const i = L.indexOf(S.eff()); S.set(i >= L.length - 1 ? "peek" : L[i + 1]); };
+        S.syncTab = () => {
+          tab.classList.toggle("on", S.snap === "closed" && !el.classList.contains("hidden"));
+          const tt = "▴ " + (o.tabText ? o.tabText() : t("skTab"));
+          if (tab._t !== tt) { tab._t = tt; tab.textContent = tt; }
+        };
+        S.onShown = () => { if (measure()) apply(false); };
+        S.labels = () => {
+          xb.setAttribute("aria-label", t("skClose")); xb.title = t("skClose");
+          tab.setAttribute("aria-label", t("skTabAria")); el.setAttribute("aria-label", t(o.ariaKey));
+          S.syncTab(); if (measure()) apply(false);
+        };
+        // gesture core: pointer events on the sheet only
+        el.addEventListener("pointerdown", (e) => {
+          if (S.drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+          if (e.target.closest("input, select, textarea, [data-no-drag]")) return; // slider, selects, inputs keep native behaviour
+          if (el.hasAttribute("data-scroll") && body.contains(e.target) && e.pointerType !== "mouse") return; // scrolling body: drag from the head only
+          S.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ty0: S.ty, from: S.eff(), on: false, pts: [[e.timeStamp, e.clientY]], raf: 0 };
+        });
+        el.addEventListener("pointermove", (e) => {
+          const d = S.drag; if (!d || e.pointerId !== d.id) return;
+          const dy = e.clientY - d.y0, dx = e.clientX - d.x0;
+          if (!d.on) {
+            const th = e.pointerType === "mouse" ? 4 : 8;
+            if (Math.abs(dy) < th) { if (Math.abs(dx) > th) S.drag = null; return; }
+            if (Math.abs(dx) > Math.abs(dy)) { S.drag = null; return; }
+            d.on = true; S.suppress = true; el.setAttribute("data-drag", "");
+            try { el.setPointerCapture(d.id); } catch (_) {}
+          }
+          d.pts.push([e.timeStamp, e.clientY]);
+          while (d.pts.length > 2 && e.timeStamp - d.pts[0][0] > 100) d.pts.shift();
+          const top = tyOf("full"); let ty = d.ty0 + dy;
+          if (ty < top) ty = top - Math.min(24, (top - ty) * 0.35); // rubber band above full
+          S.ty = Math.min(tyOf("closed"), ty);
+          if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; el.style.transform = `translate3d(0,${S.ty}px,0)`; });
+        });
+        const end = (e, cancel) => {
+          const d = S.drag; if (!d || e.pointerId !== d.id) return;
+          S.drag = null;
+          if (d.raf) cancelAnimationFrame(d.raf);
+          if (!d.on) return; // a plain tap: let the click through
+          el.removeAttribute("data-drag"); setTimeout(() => { S.suppress = false; }, 0);
+          if (cancel) { S.set(d.from); return; }
+          const a = d.pts[0], b = d.pts[d.pts.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms, + = down
+          const vis = S.H - S.ty;
+          const L = list().filter((s) => s !== "closed" || d.from === "peek"); // a swipe down closes only if it started at peek
+          let to;
+          if (v > 0.45) to = v > 1.6 && d.from !== "peek" ? "peek" : ([...L].reverse().find((s) => S.hOf(s) < vis - 4) || L[0]);
+          else if (v < -0.45) to = v < -1.6 ? "full" : (L.find((s) => S.hOf(s) > vis + 4) || "full");
+          else to = L.reduce((p, s) => (Math.abs(S.hOf(s) - vis) < Math.abs(S.hOf(p) - vis) ? s : p), L[0]);
+          S.lastV = v; S.last = { from: d.from, to, v };
+          S.set(to);
+        };
+        el.addEventListener("pointerup", (e) => end(e, false));
+        el.addEventListener("pointercancel", (e) => end(e, true));
+        el.addEventListener("click", (e) => { if (S.suppress) { S.suppress = false; e.stopPropagation(); e.preventDefault(); } }, true);
+        // buttons and keyboard
+        grab.addEventListener("click", () => S.cycle());
+        head.addEventListener("click", (e) => { if (!e.target.closest("button, a, select, input")) S.cycle(); });
+        xb.addEventListener("click", () => { S.set("closed"); tab.focus(); });
+        tab.addEventListener("click", () => { S.set("peek"); grab.focus(); });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && S.eff() !== "peek" && S.snap !== "closed") { e.preventDefault(); e.stopPropagation(); S.set("peek"); grab.focus(); return; }
+          if (e.target !== grab) return;
+          if (e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); S.step(1); }
+          else if (e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); S.step(-1); }
+          else if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); S.cycle(); }
+        });
+        if (window.ResizeObserver) { // read in the callback, write in rAF (no "loop" errors)
+          let raf = 0;
+          const ro = new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (!S.drag && measure()) apply(false); }); });
+          ro.observe(body); ro.observe(head);
+        }
+        return S;
+      }
+      function initSheets() {
+        const mk = (id, name, o) => { const el = $(id); if (el) SHEETS[name] = makeSheet(el, Object.assign({ name }, o)); };
+        mk("orbit-controls", "orbit", { reopen: "peek", ariaKey: "skOrbitAria", tabText: () => objDisplayName(getOrbitTargetObj()) });
+        mk("system-controls", "system", { reopen: "peek", ariaKey: "skSystemAria", tabText: () => { const CM = sysCM(); return CM ? CM.levelName(state.sys.level || "solar", state.lang) : t("skTab"); } });
+        mk("cockpit-controls", "cockpit", { reopen: "full", ariaKey: "skCockpitAria", tabText: () => (($("ck-target-name") || {}).textContent || "").trim() || t("skTab") });
+      }
+
+
       /* Keep every mode button tappable: drop the 🗺 label first, then push the right rail below the mode bar
          if any visible rail button still overlaps it (narrow phones, large system font, fullscreen). */
       function fitModeBar() {
         const lbl = $("btn-mode-system-lbl"), btn = $("btn-mode-system");
         if (!lbl || !btn) return;
         const fs = $("btn-toggle-fullscreen"), grp0 = btn.parentElement;
-        const rail = fs && fs.parentElement; // the top-right action rail (holds every mode group)
+        const rail = $("sky-right-rail"); // the top-right action rail (pinned row + scroller)
         lbl.style.display = "";
         if (rail) rail.style.top = "";
         const bar = btn.parentElement;
@@ -11729,6 +12047,8 @@
         });
         on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }));
         window.addEventListener("resize", fitModeBar);
+        const railSc = $("sky-rail-scroll");
+        if (railSc) railSc.addEventListener("scroll", () => railSc.classList.toggle("is-overflow", railSc.scrollHeight > railSc.clientHeight + 1 && railSc.scrollTop + railSc.clientHeight < railSc.scrollHeight - 2), { passive: true });
         try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitModeBar()); } catch (e) {}
       }
 
@@ -11751,6 +12071,11 @@
           sysTapAt: (x, y) => sysTapAt(x, y),
           projectRaDecSys: (ra, dec) => window.SkyWebGLEngine.debugProjectRaDecSys(ra, dec),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
+          sheet: (name, snap) => { const S = name ? SHEETS[name] : skActive(); if (!S) return null; if (snap) S.set(snap, { animate: false });
+            return { name: S.name, snap: S.snap, eff: S.eff(), h: Object.assign({}, S.h), H: S.H, ty: S.ty, visibleH: S.snap === "closed" ? 0 : S.hOf(S.eff()),
+              tab: S.tab.classList.contains("on"), dragging: !!(S.drag && S.drag.on), last: S.last, skVar: $("sky-stage")._skh, tuck: $("sky-stage").hasAttribute("data-sk-tuck") }; },
+          compass: () => { const b = $("sky-compass-bar"), r = b.getBoundingClientRect(); return { hidden: b.classList.contains("hidden") || b.classList.contains("cmp-tiny"), x: r.left, y: r.top, w: r.width, h: r.height, ppd: cch / CMP_SPAN, az: state.viewAz, velAz: state.velAz, aria: b.getAttribute("aria-valuenow") }; },
+          setArCompass: (b) => { state.compassOn = !!b; },
           setFx: (id) => activateOrbitalFx(id),
           clearFx: () => clearOrbitalFx(),
           setView: (lat, lon, dist) => { state.orbit.tween = null; state.orbit.latDeg = lat; state.orbit.lonDeg = lon; if (dist) { state.orbit.targetDist = dist; state.orbit.dist = dist; } },
@@ -12012,8 +12337,7 @@
         const altTxt = formatOrbitAltitude(orb.dist, rKm, state.lang);
         const zInfo = getOrbitZoneInfo(orb.dist);
         setTxt("orb-alt-readout", altTxt);
-        setTxt("orb-zone-badge", zInfo.label);
-        setCls("orb-zone-badge", `px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold shrink-0 ${zInfo.cls}`);
+        updateOrbPeekMeta(altTxt, zInfo);
 
         const sl = $("orb-zoom-slider");
         if (sl && document.activeElement !== sl) {
@@ -13545,14 +13869,14 @@
           const _pt0 = state.perf.on ? performance.now() : 0;
           drawGlobe3DFrame(ts, dt, simDate, ss, lst);
           if (_pt0) { state.perf.n++; state.perf.ms += performance.now() - _pt0; }
-          drawCompassTape(ss);
+          drawCompassStrip();
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "dome2d") {
           const _pt1 = state.perf.on ? performance.now() : 0;
           drawDome2DFrame(ts, dt, simDate, ss, lst);
           if (_pt1) { state.perf.n++; state.perf.ms += performance.now() - _pt1; }
-          drawCompassTape(ss);
+          drawCompassStrip();
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "cockpit3d") {
@@ -13906,6 +14230,8 @@
         if (orbBar) orbBar.classList.toggle("hidden", !isOrbit);
         const orbStrip = $("orbit-picker-strip");
         if (orbStrip) orbStrip.classList.toggle("hidden", !isOrbit || !state.orbit.pickerOpen);
+        Object.values(SHEETS).forEach((S) => { const vis = !S.el.classList.contains("hidden"); if (vis && !S._vis) S.onShown(); S._vis = vis; S.syncTab(); });
+        skSyncVar();
         const offPill = $("ck-offtarget-pill");
         if (offPill && !isCockpit) offPill.classList.add("hidden");
 
@@ -13914,8 +14240,11 @@
         if (fsBtn) {
           fsBtn.setAttribute("aria-pressed", state.isFullscreen ? "true" : "false");
           fsBtn.className = state.isFullscreen
-            ? "px-2.5 py-1.5 rounded-lg glass-hud border-gold bg-gold/20 text-[11px] font-mono text-gold transition flex items-center justify-center gap-1.5"
-            : "px-2.5 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5";
+            ? "w-8 h-8 rounded-lg glass-hud border-gold bg-gold/20 text-[11px] font-mono text-gold transition flex items-center justify-center"
+            : "w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[11px] font-mono text-ivory hover:border-gold transition flex items-center justify-center";
+          const fsLbl = t(state.isFullscreen ? "fsExitAria" : "fsAria");
+          fsBtn.setAttribute("aria-label", fsLbl);
+          fsBtn.title = fsLbl;
         }
         const fsExp = $("fs-icon-expand");
         const fsCmp = $("fs-icon-compress");
@@ -13932,6 +14261,7 @@
 
       function setSkyMode(mode) {
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
+        const prevMode = state.skyMode;
         state.skyMode = mode;
         if (mode !== "globe3d" && mode !== "dome2d") spotClear(true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
@@ -13958,6 +14288,7 @@
         }
         syncSkyToggleButtons();
         syncCockpitButtons();
+        if (prevMode !== mode && SHEETS[SK_MODE[mode]]) SHEETS[SK_MODE[mode]].reveal();
         if (mode === "cockpit3d" && state.cockpit.phase === "parked" && !state.immersive) openCockpitRouteSheet({});
         if (mode === "cockpit3d" && !state.ckHintShown) {
           state.ckHintShown = true;
@@ -14294,6 +14625,8 @@
 
       function applyLanguageUI() {
         const isEn = state.lang === "en";
+        Object.values(SHEETS).forEach((S) => S.labels());
+        { const cmp = $("sky-compass-bar"); if (cmp) cmp.setAttribute("aria-label", t("cmpAria")); }
         document.documentElement.lang = state.lang;
         document.title = t("title");
 
@@ -14925,6 +15258,7 @@
          15. INTERACTIONS (4 MODES, TIME TIERS, METEOR RADAR, SENSORS)
          ================================================================= */
       function bindEvents() {
+        bindVerticalCompass();
         document.querySelectorAll(".nav-btn").forEach((btn) => {
           btn.addEventListener("click", () => switchTab(btn.dataset.tab));
         });
@@ -16125,20 +16459,22 @@
             state.orbit.lastInteract = performance.now();
             syncOrbitControlsUI();
           };
+          let lastTapTs = 0, lastTouchDblTs = -1e9;
           canvas.addEventListener("dblclick", (e) => {
+            if (performance.now() - lastTouchDblTs < 500) return; // the touch double tap already acted; Android also sends dblclick
             if (state.skyMode === "orbit3d") orbitDoubleZoom();
             else if (state.skyMode === "system3d") sysDoubleTapAt(e.clientX, e.clientY);
           });
-          let lastTapTs = 0;
-          canvas.addEventListener("touchend", (e) => {
-            if ((state.skyMode !== "orbit3d" && state.skyMode !== "system3d") || e.touches.length > 0 || moved) return;
+          // touch double tap (orbit3d: zoom in; system3d: focus or zoom), called when the last finger lifts after a plain tap
+          const touchDoubleTap = (x, y) => {
+            if ((state.skyMode !== "orbit3d" && state.skyMode !== "system3d") || moved) return;
             const now = performance.now();
             if (now - lastTapTs < 450) {
-              lastTapTs = 0;
-              if (state.skyMode === "system3d") { const ct = e.changedTouches && e.changedTouches[0]; if (ct) sysDoubleTapAt(ct.clientX, ct.clientY); }
+              lastTapTs = 0; lastTouchDblTs = now;
+              if (state.skyMode === "system3d") sysDoubleTapAt(x, y);
               else orbitDoubleZoom();
             } else lastTapTs = now;
-          });
+          };
 
           canvas.addEventListener("wheel", (e) => {
             e.preventDefault();
@@ -16159,63 +16495,6 @@
             }
           }, { passive: false });
 
-          canvas.addEventListener("touchstart", (e) => {
-            state.slewingTo = null;
-            if (e.touches.length === 1) {
-              dragging = true; moved = false;
-              if (state.skyMode === "orbit3d") state.orbit.isDragging = true;
-              if (state.skyMode === "system3d") { state.sys.isDragging = true; state.sys.velLon = 0; state.sys.velLat = 0; }
-              if (state.skyMode === "cockpit3d") { state.cockpit.isDragging = true; state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0; }
-              lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-            } else if (e.touches.length === 2) {
-              dragging = false;
-              state.orbit.isDragging = false;
-              state.sys.isDragging = false;
-              state.cockpit.isDragging = false;
-              pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-            }
-          }, { passive: true });
-
-          canvas.addEventListener("touchmove", (e) => {
-            if (e.touches.length === 1 && dragging) {
-              const dx = e.touches[0].clientX - lastX;
-              const dy = e.touches[0].clientY - lastY;
-              if (Math.hypot(dx, dy) > 4) moved = true;
-              applyDrag(dx, dy);
-              lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-            } else if (e.touches.length === 2) {
-              const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-              if (pinchDist > 0) {
-                if (state.skyMode === "globe3d") {
-                  const nextZ = Math.max(0.72, Math.min(3.6, state.globeZoom * (nd / Math.max(10, pinchDist))));
-                  state.globeZoom = nextZ;
-                  state.targetGlobeZoom = nextZ;
-                } else if (state.skyMode === "system3d") {
-                  sysZoomBy(pinchDist / Math.max(10, nd), true);
-                } else if (state.skyMode === "orbit3d") {
-                  state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, pinchDist / Math.max(10, nd));
-                  state.orbit.dist = state.orbit.targetDist;
-                  state.orbit.lastInteract = performance.now();
-                  state.orbit.tween = null;
-                  syncOrbitControlsUI();
-                } else if (state.skyMode === "cockpit3d") {
-                  ckZoomBy(nd / Math.max(10, pinchDist));
-                } else if (state.skyMode === "dome2d") {
-                  state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));
-                }
-              }
-              pinchDist = nd;
-            }
-          }, { passive: true });
-
-          canvas.addEventListener("touchend", () => {
-            dragging = false;
-            pinchDist = 0;
-            state.sys.isDragging = false;
-            state.orbit.isDragging = false;
-            state.cockpit.isDragging = false;
-          });
-
           // Long-press on Earth (orbit3d, real-time) -> pick a viewing spot; desktop: right-click
           let lpTimer = 0, lpX = 0, lpY = 0, lpFiredAt = 0;
           const lpCancel = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; } };
@@ -16223,18 +16502,173 @@
             lpTimer = 0;
             if (orbitLongPressAt(x, y)) { moved = true; lpFiredAt = performance.now(); lastTapTs = 0; dragging = false; }
           };
-          canvas.addEventListener("touchstart", (e) => {
+          const lpStart = (x, y) => {
             lpCancel();
-            if (e.touches.length !== 1 || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth" || !orbitRtEffective()) return;
-            lpX = e.touches[0].clientX; lpY = e.touches[0].clientY;
+            if (state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth" || !orbitRtEffective()) return;
+            lpX = x; lpY = y;
             lpTimer = setTimeout(() => lpFire(lpX, lpY), 550);
-          }, { passive: true });
-          canvas.addEventListener("touchmove", (e) => {
-            if (!lpTimer) return;
-            if (e.touches.length !== 1 || Math.hypot(e.touches[0].clientX - lpX, e.touches[0].clientY - lpY) > 8) lpCancel();
-          }, { passive: true });
-          canvas.addEventListener("touchend", lpCancel);
-          canvas.addEventListener("touchcancel", lpCancel);
+          };
+
+          /* ---- Touch and pen: one pointer-event layer. One finger drags; two fingers pinch (zoom), twist and pan
+             together. Each component latches on once it passes its own dead zone (so a pinch never turns the view
+             and a twist never zooms), and applies only the change since the last sample. Mouse keeps its own
+             handlers above. Gestures that start on a panel, sheet, rail or rocker never reach this canvas. ---- */
+          const GP = new Map(); // pointerId -> { x, y }
+          const GT = { multi: false, base: null, last: null, act: { pan: false, zoom: false, rot: false }, lastK: 1, lastRot: 0 };
+          const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+          const two = () => {
+            const [a, b] = [...GP.values()];
+            return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, d: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), ang: Math.atan2(b.y - a.y, b.x - a.x) };
+          };
+          const setDragFlags = (on) => {
+            state.orbit.isDragging = on && state.skyMode === "orbit3d";
+            state.sys.isDragging = on && state.skyMode === "system3d";
+            state.cockpit.isDragging = on && state.skyMode === "cockpit3d";
+          };
+          const zeroVel = () => {
+            state.velAz = 0; state.velAlt = 0;
+            state.orbit.velLon = 0; state.orbit.velLat = 0;
+            state.sys.velLon = 0; state.sys.velLat = 0;
+            state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0;
+          };
+          // keep the content under the pinch midpoint: after zooming about the centre by apparent scale s, drag it back
+          const gAnchor = (s0, mx, my) => {
+            if (!(s0 > 0) || Math.abs(s0 - 1) < 1e-4) return;
+            const r = canvas.getBoundingClientRect();
+            const ox = mx - r.left - r.width / 2, oy = my - r.top - r.height / 2;
+            applyDrag((1 - s0) * ox, (1 - s0) * oy);
+            zeroVel();
+          };
+          const gZoom = (k, mx, my) => {
+            GT.lastK = k;
+            const mode = state.skyMode;
+            if (mode === "globe3d") {
+              const z0 = state.globeZoom, z1 = Math.max(0.72, Math.min(3.6, z0 * k));
+              state.globeZoom = z1; state.targetGlobeZoom = z1;
+              const r = canvas.getBoundingClientRect();
+              const Rvis = Math.min(cw, ch) * (state.isFullscreen ? 0.42 : 0.405) * z1;
+              if (Math.hypot(mx - r.left - r.width / 2, my - r.top - r.height / 2) < Rvis) gAnchor(z1 / z0, mx, my);
+            } else if (mode === "dome2d") {
+              // exact: find the sky direction under the midpoint (inverse tangent-plane projection), change the field of
+              // view, then nudge the view until that direction projects at the midpoint again
+              const f0 = state.fov, f1 = Math.max(20, Math.min(92, f0 / k));
+              const r = canvas.getBoundingClientRect();
+              const tx = mx - r.left, ty = my - r.top;
+              const sc0 = (Math.min(cw, ch) * 0.5) / Math.tan(f0 * 0.5 * DEG);
+              const u = (tx - cw * 0.5) / sc0, v = (ch * 0.5 - ty) / sc0;
+              const a0 = state.viewAz * DEG, h0 = state.viewAlt * DEG;
+              const fw = [Math.cos(h0) * Math.sin(a0), Math.sin(h0), Math.cos(h0) * Math.cos(a0)];
+              const rt = [Math.cos(a0), 0, -Math.sin(a0)];
+              const up = [-Math.sin(h0) * Math.sin(a0), Math.cos(h0), -Math.sin(h0) * Math.cos(a0)];
+              const dv = [0, 1, 2].map((i) => fw[i] + u * rt[i] + v * up[i]);
+              const dn = Math.hypot(dv[0], dv[1], dv[2]) || 1;
+              const dAz = Math.atan2(dv[0], dv[2]) * RAD, dAlt = Math.asin(Math.max(-1, Math.min(1, dv[1] / dn))) * RAD;
+              state.fov = f1;
+              for (let i = 0; i < 4; i++) {
+                const pr = projectAltAz(dAz, dAlt);
+                if (!pr) break;
+                const ppd = ((Math.min(cw, ch) * 0.5) / Math.tan(f1 * 0.5 * DEG)) * DEG;
+                const ex = tx - pr.x, ey = ty - pr.y;
+                state.viewAz = mod360(state.viewAz - ex / (ppd * Math.max(0.25, Math.cos(dAlt * DEG))));
+                state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + ey / ppd));
+              }
+              zeroVel();
+            } else if (mode === "orbit3d") {
+              const o = state.orbit, d0 = o.dist;
+              o.targetDist = orbZoomBy(o.targetDist, 1 / k);
+              o.dist = o.targetDist; o.tween = null; o.lastInteract = performance.now();
+              syncOrbitControlsUI();
+              const E = window.SkyWebGLEngine;
+              if (E && E.pickOrbitSurface && d0 > 1.001 && o.dist > 1.001) {
+                const r = canvas.getBoundingClientRect();
+                if (E.pickOrbitSurface(((mx - r.left) / r.width) * 2 - 1, -(((my - r.top) / r.height) * 2 - 1))) gAnchor((d0 - 1) / (o.dist - 1), mx, my);
+              }
+            } else if (mode === "system3d") {
+              sysZoomBy(1 / k, true);
+            } else if (mode === "cockpit3d") {
+              ckZoomBy(k);
+            }
+          };
+          const gTwist = (deg) => {
+            GT.lastRot += deg;
+            const mode = state.skyMode;
+            if (mode === "globe3d" || mode === "dome2d") {
+              if (!state.compassOn) state.viewAz = mod360(state.viewAz + deg);
+            } else if (mode === "orbit3d") {
+              state.orbit.tween = null; state.orbit.lastInteract = performance.now();
+              state.orbit.lonDeg = mod360(state.orbit.lonDeg - deg);
+            } else if (mode === "system3d") {
+              state.sys.camLon = mod360(state.sys.camLon + deg);
+            } else if (mode === "cockpit3d") {
+              const ck = state.cockpit;
+              if (ck.gyroOn) { ck.gyroOn = false; syncCockpitButtons(); }
+              ck.lookRollDeg = Math.max(-45, Math.min(45, (ck.lookRollDeg || 0) + deg));
+            }
+          };
+          canvas.addEventListener("pointerdown", (e) => {
+            if (e.pointerType === "mouse" || GP.size >= 2) return;
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            GP.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            state.slewingTo = null;
+            if (GP.size === 1) {
+              dragging = true; moved = false; GT.multi = false; GT.lastK = 1; GT.lastRot = 0;
+              setDragFlags(true); zeroVel();
+              lastX = e.clientX; lastY = e.clientY;
+              lpStart(e.clientX, e.clientY);
+            } else {
+              lpCancel(); dragging = false; moved = true; GT.multi = true;
+              GT.base = GT.last = two(); GT.act = { pan: false, zoom: false, rot: false }; GT.lastK = 1; GT.lastRot = 0; GT.debt = 0;
+              setDragFlags(true); zeroVel();
+            }
+          });
+          canvas.addEventListener("pointermove", (e) => {
+            const p = GP.get(e.pointerId);
+            if (!p) return;
+            p.x = e.clientX; p.y = e.clientY;
+            if (GP.size === 1 && dragging) {
+              const dx = e.clientX - lastX, dy = e.clientY - lastY;
+              if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 8) lpCancel();
+              if (Math.hypot(dx, dy) > 4) moved = true;
+              applyDrag(dx, dy);
+              lastX = e.clientX; lastY = e.clientY;
+              return;
+            }
+            if (GP.size < 2) return;
+            const c = two(), b = GT.base, L = GT.last, A = GT.act;
+            if (!A.zoom) A.zoom = Math.abs(Math.log(c.d / b.d)) > Math.log(A.rot ? 1.12 : 1.06);
+            const wasRot = A.rot;
+            if (!A.rot) A.rot = Math.abs(wrapPi(c.ang - b.ang)) > (A.zoom ? 18 : 10) * DEG;
+            if (!A.pan) A.pan = Math.hypot(c.mx - b.mx, c.my - b.my) > 10;
+            if (A.zoom && c.d !== L.d) gZoom(c.d / L.d, c.mx, c.my);
+            if (A.rot) {
+              let r = wrapPi(c.ang - L.ang) * RAD;
+              // the dead-zone turn is not applied at once (no jump); it is paid back over the next samples
+              if (!wasRot) GT.debt = wrapPi(c.ang - b.ang) * RAD - r;
+              else if (GT.debt) { const pay = GT.debt * 0.25; GT.debt -= pay; r += pay; }
+              if (r) gTwist(r);
+            }
+            if (A.pan && (c.mx !== L.mx || c.my !== L.my)) applyDrag(c.mx - L.mx, c.my - L.my);
+            GT.last = c;
+          });
+          const gEnd = (e) => {
+            if (!GP.delete(e.pointerId)) return;
+            if (GP.size === 1) { // two -> one: re-baseline on the remaining finger, no jump and no tap
+              const [r] = [...GP.values()];
+              dragging = true; lastX = r.x; lastY = r.y; moved = true;
+              return;
+            }
+            if (GP.size > 0) return;
+            dragging = false; setDragFlags(false); lpCancel();
+            if (GT.multi) { zeroVel(); GT.multi = false; return; } // no fling and no tap after multi-touch
+            touchDoubleTap(e.clientX, e.clientY);
+          };
+          canvas.addEventListener("pointerup", gEnd);
+          canvas.addEventListener("pointercancel", gEnd);
+          canvas.addEventListener("lostpointercapture", gEnd);
+          if (window.__skyDebug) window.__skyDebug.gesture = () => ({ ptrs: GP.size, multi: GT.multi, act: Object.assign({}, GT.act), lastK: GT.lastK, lastRot: GT.lastRot,
+            v: { gz: state.globeZoom, fov: state.fov, az: state.viewAz, alt: state.viewAlt, od: state.orbit.dist, olon: state.orbit.lonDeg, olat: state.orbit.latDeg, otd: state.orbit.targetDist,
+              sd: state.sys.targetDist, slon: state.sys.camLon, slat: state.sys.camLat, roll: state.cockpit.lookRollDeg, ckp: state.cockpit.progress, ckz: state.cockpit.camZoom } });
+
           canvas.addEventListener("contextmenu", (e) => {
             if (state.skyMode !== "orbit3d") return;
             e.preventDefault();
@@ -16249,9 +16683,12 @@
       /* =================================================================
          16. BOOTSTRAP
          ================================================================= */
+      // iOS Safari pinch-zooms the page on gesture events; keep the sky stage and the location map for their own gestures
+      document.addEventListener("gesturestart", (e) => { if (e.target && e.target.closest && e.target.closest("#sky-stage, #loc-map-sheet")) e.preventDefault(); });
       window.onload = function () {
         loadProfile();
         bindEvents();
+        initSheets();
         syncProfileAndRecompute();
         applyLanguageUI();
         syncLocationUI();

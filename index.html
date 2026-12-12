@@ -151,9 +151,8 @@
     #sky-rail-scroll.is-overflow { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
     #sky-rail-scroll > div:not(.hidden) { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
     /* vertical heading ruler on the left (globe / dome only); no display rule here so .hidden keeps working */
-    #sky-hud-left { bottom: var(--hud-bottom, 48px); }
-    #sky-compass-bar { position: relative; width: 40px; flex: 0 1 300px; min-height: 0; align-self: flex-start; border-radius: 12px;
-      overflow: hidden; pointer-events: auto; touch-action: none; cursor: ns-resize; }
+    #sky-compass-bar { position: absolute; left: 10px; bottom: var(--hud-bottom, 50px); width: 40px; height: var(--cmp-h, 144px);
+      z-index: 10; border-radius: 12px; overflow: hidden; pointer-events: auto; touch-action: none; cursor: ns-resize; }
     #sky-compass-bar.cmp-tiny { visibility: hidden; }
     #sky-compass-bar canvas { width: 100%; height: 100%; display: block; }
     #sky-compass-bar:focus-visible { outline: 2px solid #DFBC72; outline-offset: 1px; }
@@ -446,10 +445,10 @@
                 </button>
               </div>
               <button id="spot-chip" type="button" aria-label="Bỏ làm nổi bật mục tiêu" class="hidden w-fit pointer-events-auto px-2.5 py-1 rounded-lg glass-hud border border-gold/60 text-[11px] font-mono font-semibold text-gold hover:bg-gold/15 transition">✕ Bỏ làm nổi bật</button>
-              <div id="sky-compass-bar" class="glass-hud" role="slider" tabindex="0" aria-orientation="vertical"
-                aria-valuemin="0" aria-valuemax="359" aria-valuenow="180" aria-valuetext="180° Nam" aria-label="La bàn hướng nhìn: kéo lên/xuống để xoay, chạm để quay về hướng đó">
-                <canvas id="compass-canvas"></canvas>
-              </div>
+            </div>
+            <div id="sky-compass-bar" class="glass-hud" role="slider" tabindex="0" aria-orientation="vertical"
+              aria-valuemin="0" aria-valuemax="359" aria-valuenow="180" aria-valuetext="180° Nam" aria-label="La bàn hướng nhìn: kéo lên/xuống để xoay, chạm để quay về hướng đó">
+              <canvas id="compass-canvas"></canvas>
             </div>
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
@@ -6994,6 +6993,17 @@
           const qb = $("sky-quick-bar");
           const hb = drawer ? 56 + drawer.offsetHeight + 8 : (qb && !qb.classList.contains("hidden") ? 10 + qb.offsetHeight + 8 : 14);
           stage.style.setProperty("--hud-bottom", hb + "px");
+          /* compass strip: bottom-left, at most 144 px, clear of the status rows and of the globe disc (bezel at 1.072 R, default zoom) */
+          const hl = $("sky-hud-left"), W = stage.clientWidth;
+          let topMin = hl ? hl.offsetTop + hl.offsetHeight + 8 : 60;
+          if (state.skyMode === "globe3d") {
+            const Rb = Math.min(W, H) * (state.isFullscreen ? 0.42 : 0.405) * 1.072;
+            const dx = W / 2 - 50;
+            topMin = Math.max(topMin, H / 2 + (dx >= Rb ? 0 : Math.sqrt(Rb * Rb - dx * dx)) + 6);
+          }
+          const cmpH = Math.min(144, Math.floor(H - hb - topMin));
+          const cb = $("sky-compass-bar");
+          if (cb && cb._h !== cmpH) { cb._h = cmpH; stage.style.setProperty("--cmp-h", Math.max(0, cmpH) + "px"); cb.classList.toggle("cmp-tiny", cmpH < 96); }
         }
         const rkH = rocker.offsetHeight || 104;
         const rkTop = H - (rb == null ? 56 : rb) - rkH;
@@ -8253,7 +8263,7 @@
       let cch = 0;
       let _cmpKey = "";
       let _cmpN = -1;
-      const CMP_SPAN = 100; // degrees shown over the strip height
+      const CMP_SPAN = 80; // degrees shown over the strip height
 
       /* Size the compass backing store to the strip. Reads layout, so it only runs from resize and the strip's own observer. */
       function sizeCompassCanvas() {
@@ -12074,6 +12084,7 @@
           sheet: (name, snap) => { const S = name ? SHEETS[name] : skActive(); if (!S) return null; if (snap) S.set(snap, { animate: false });
             return { name: S.name, snap: S.snap, eff: S.eff(), h: Object.assign({}, S.h), H: S.H, ty: S.ty, visibleH: S.snap === "closed" ? 0 : S.hOf(S.eff()),
               tab: S.tab.classList.contains("on"), dragging: !!(S.drag && S.drag.on), last: S.last, skVar: $("sky-stage")._skh, tuck: $("sky-stage").hasAttribute("data-sk-tuck") }; },
+          globeDisc: () => { const r = canvas.getBoundingClientRect(), R = Math.min(cw, ch) * (state.isFullscreen ? 0.42 : 0.405) * state.globeZoom; return { cx: r.left + cw / 2, cy: r.top + ch / 2, R, Rb: R * 1.072 }; },
           compass: () => { const b = $("sky-compass-bar"), r = b.getBoundingClientRect(); return { hidden: b.classList.contains("hidden") || b.classList.contains("cmp-tiny"), x: r.left, y: r.top, w: r.width, h: r.height, ppd: cch / CMP_SPAN, az: state.viewAz, velAz: state.velAz, aria: b.getAttribute("aria-valuenow") }; },
           setArCompass: (b) => { state.compassOn = !!b; },
           setFx: (id) => activateOrbitalFx(id),

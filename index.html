@@ -705,6 +705,17 @@
                 class="w-8 h-8 flex items-center justify-center text-xs font-mono text-gold hover:bg-gold/15 transition">↺</button>
             </div>
 
+            <!-- Dome compass rose (dome2d only): rotates by -azimuth, tap = face North -->
+            <button id="sky-dome-compass" type="button" aria-label="La bàn — chạm để quay về hướng Bắc" title="La bàn — chạm để quay về hướng Bắc"
+              class="hidden absolute right-2.5 z-20 w-14 h-14 rounded-full bg-obsidian/80 border border-gold/50 backdrop-blur-sm p-0 transition-shadow" style="bottom:46px">
+              <svg viewBox="0 0 60 60" width="100%" height="100%" aria-hidden="true">
+                <g id="dome-compass-rot" style="transform-origin:30px 30px"><line x1="30.0" y1="2.0" x2="30.0" y2="8.0" stroke="#DFBC72" stroke-width="1.4" /><line x1="49.8" y1="10.2" x2="47.7" y2="12.3" stroke="rgba(244,240,232,0.45)" stroke-width="1" /><line x1="58.0" y1="30.0" x2="52.0" y2="30.0" stroke="#DFBC72" stroke-width="1.4" /><line x1="49.8" y1="49.8" x2="47.7" y2="47.7" stroke="rgba(244,240,232,0.45)" stroke-width="1" /><line x1="30.0" y1="58.0" x2="30.0" y2="52.0" stroke="#DFBC72" stroke-width="1.4" /><line x1="10.2" y1="49.8" x2="12.3" y2="47.7" stroke="rgba(244,240,232,0.45)" stroke-width="1" /><line x1="2.0" y1="30.0" x2="8.0" y2="30.0" stroke="#DFBC72" stroke-width="1.4" /><line x1="10.2" y1="10.2" x2="12.3" y2="12.3" stroke="rgba(244,240,232,0.45)" stroke-width="1" />
+                  <text id="dc-n" x="30" y="14" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace" fill="#E05A47">B</text><text id="dc-e" x="46" y="30" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace" fill="#F4F0E8">Đ</text><text id="dc-s" x="30" y="46" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace" fill="#F4F0E8">N</text><text id="dc-w" x="14" y="30" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace" fill="#F4F0E8">T</text>
+                </g>
+                <path d="M30 0.5 L34 7 L26 7 Z" fill="#DFBC72" />
+              </svg>
+            </button>
+
             <!-- Locked Target Guidance HUD -->
             <div id="target-hud" class="hidden absolute bottom-14 left-2.5 right-2.5 p-3 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/55 shadow-2xl z-20 space-y-2">
               <div data-story-slot="thud" class="sk-story-slot"></div>
@@ -2053,6 +2064,7 @@
       const ORB_RT_KEY = "skyward_orbit_rt_v1";
       const SYS_STORE_KEY = "skyward_system_v1";
       const MARKERS_KEY = "skyward_markers_v1";
+      const DC = { rot: 0, shown: false, az: null };
       const IMM_KEY = "skyward_immersive_v1";
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
@@ -2424,6 +2436,7 @@
           detLock: "◎ Khóa & Phóng tới", detFly: "🚀 Bay Buồng Lái", detOrbitBtn: "🪐 Quỹ đạo & Zoom Bề Mặt 3D",
           meteorTitle: "☄ Radar Mưa Sao Băng Real-Time", meteorBurst: "✨ Phóng thử",
           contactTitle: "✉ LIÊN HỆ & ĐÓNG GÓP",
+          domeCompassAria: "La bàn — chạm để quay về hướng Bắc", domeCmpN: "B", domeCmpE: "Đ", domeCmpS: "N", domeCmpW: "T",
                     contactDesc: "Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:",
           fbKind: "Loại góp ý",
           fbIdea: "Góp ý tính năng",
@@ -2939,6 +2952,7 @@
           detLock: "◎ Lock & Slew", detFly: "🚀 Fly in Cockpit", detOrbitBtn: "🪐 3D Orbit & Surface Zoom",
           meteorTitle: "☄ Real-Time Meteor Shower Radar", meteorBurst: "✨ Burst",
           contactTitle: "✉ CONTACT & FEEDBACK",
+          domeCompassAria: "Compass — tap to face North", domeCmpN: "N", domeCmpE: "E", domeCmpS: "S", domeCmpW: "W",
           contactDesc: "Suggest a feature or report a bug — it goes straight to the developer:",
           fbKind: "Type",
           fbIdea: "Feature idea",
@@ -7455,6 +7469,19 @@
           rb = Math.max(210, dEl ? 56 + dEl.offsetHeight + 8 : 0); // a card that carries the story bar is taller
         } else if (state.cleanHud) {
           rb = 14;
+        }
+        /* dome compass rose: sits above the chip row (or the sheet / drawer), the zoom rocker is lifted above it; hidden while a target card or drawer owns the bottom */
+        const dcEl = $("sky-dome-compass");
+        if (dcEl && DC.shown) {
+          if (drawerOpen) {
+            dcEl.style.visibility = "hidden";
+          } else {
+            dcEl.style.visibility = "";
+            const qb0 = $("sky-quick-bar");
+            const dcb = rb != null ? rb : (qb0 && !qb0.classList.contains("hidden") ? 10 + qb0.offsetHeight + 6 : 14);
+            dcEl.style.bottom = dcb + "px";
+            rb = dcb + (dcEl.offsetHeight || 56) + 6;
+          }
         }
         rocker.style.bottom = rb == null ? "" : rb + "px";
         rocker.style.visibility = ""; // the rocker is never hidden: the rail scroller is bounded above it instead
@@ -15189,6 +15216,7 @@
 
         ctx.clearRect(0, 0, cw, ch);
         if (state.immersive) immApplyFlags();
+        syncDomeCompassVisibility();
 
         if (state.skyMode === "globe3d") {
           const _pt0 = state.perf.on ? performance.now() : 0;
@@ -15198,6 +15226,7 @@
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "dome2d") {
+          updateDomeCompass();
           const _pt1 = state.perf.on ? performance.now() : 0;
           drawDome2DFrame(ts, dt, simDate, ss, lst);
           if (_pt1) { state.perf.n++; state.perf.ms += performance.now() - _pt1; }
@@ -15549,6 +15578,7 @@
         if (compassBar) compassBar.classList.toggle("hidden", !isSkyView || state.cleanHud);
         const quickBar = $("sky-quick-bar");
         if (quickBar) quickBar.classList.toggle("hidden", !isSkyView || state.cleanHud);
+        syncDomeCompassVisibility();
         const ckBar = $("cockpit-controls");
         if (ckBar) ckBar.classList.toggle("hidden", !isCockpit);
         const orbBar = $("orbit-controls");
@@ -16016,6 +16046,43 @@
         });
       }
 
+      // ---------- Dome compass rose (dome2d) ----------
+      function applyDomeCompassLang() {
+        setTxt("dc-n", t("domeCmpN")); setTxt("dc-e", t("domeCmpE")); setTxt("dc-s", t("domeCmpS")); setTxt("dc-w", t("domeCmpW"));
+        const b = $("sky-dome-compass");
+        if (b) { b.setAttribute("aria-label", t("domeCompassAria")); b.setAttribute("title", t("domeCompassAria")); }
+      }
+      function syncDomeCompassVisibility() {
+        const b = $("sky-dome-compass"); if (!b) return;
+        const show = state.skyMode === "dome2d" && !state.immersive && !state.cleanHud;
+        if (show !== DC.shown) { DC.shown = show; b.classList.toggle("hidden", !show); DC.az = null; syncZoomRockerPosition(); }
+      }
+      function updateDomeCompass() {
+        if (!DC.shown) return;
+        const az = state.viewAz;
+        if (az === DC.az) return;
+        DC.az = az;
+        const target = -az;
+        const d = ((target - DC.rot) % 360 + 540) % 360 - 180; // shortest way round: 359 -> 0 never spins back
+        DC.rot += d;
+        const g = $("dome-compass-rot");
+        if (g) { g.style.transform = "rotate(" + DC.rot.toFixed(2) + "deg)"; g.dataset.az = mod360(az).toFixed(1); }
+      }
+      function initDomeCompass() {
+        const b = $("sky-dome-compass"); if (!b) return;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (state.compassOn) { // sensor drives the view: just flash the rose
+            b.style.boxShadow = "0 0 0 2px #DFBC72";
+            setTimeout(() => { b.style.boxShadow = ""; }, 350);
+            return;
+          }
+          state.velAz = 0; state.velAlt = 0;
+          state.slewingTo = { az: 0, alt: state.viewAlt };
+        });
+        b.addEventListener("pointerdown", (e) => e.stopPropagation());
+      }
+
       function applyLanguageUI() {
         const isEn = state.lang === "en";
         storyStop("lang"); closeStoryLib("mode");
@@ -16294,6 +16361,7 @@
         setTxt("contact-title", t("contactTitle"));
         setTxt("contact-desc", t("contactDesc"));
         applyFeedbackLang();
+        applyDomeCompassLang();
 
         syncSkyToggleButtons();
         syncCockpitButtons();
@@ -16739,6 +16807,7 @@
         on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
 
         initFeedbackForm();
+        initDomeCompass();
 
         // 3 Observation Modes + Fullscreen
         on("btn-mode-3d", "click", () => setSkyMode("globe3d"));

@@ -16458,20 +16458,22 @@
             state.orbit.lastInteract = performance.now();
             syncOrbitControlsUI();
           };
+          let lastTapTs = 0, lastTouchDblTs = -1e9;
           canvas.addEventListener("dblclick", (e) => {
+            if (performance.now() - lastTouchDblTs < 500) return; // the touch double tap already acted; Android also sends dblclick
             if (state.skyMode === "orbit3d") orbitDoubleZoom();
             else if (state.skyMode === "system3d") sysDoubleTapAt(e.clientX, e.clientY);
           });
-          let lastTapTs = 0;
-          canvas.addEventListener("touchend", (e) => {
-            if ((state.skyMode !== "orbit3d" && state.skyMode !== "system3d") || e.touches.length > 0 || moved) return;
+          // touch double tap (orbit3d: zoom in; system3d: focus or zoom), called when the last finger lifts after a plain tap
+          const touchDoubleTap = (x, y) => {
+            if ((state.skyMode !== "orbit3d" && state.skyMode !== "system3d") || moved) return;
             const now = performance.now();
             if (now - lastTapTs < 450) {
-              lastTapTs = 0;
-              if (state.skyMode === "system3d") { const ct = e.changedTouches && e.changedTouches[0]; if (ct) sysDoubleTapAt(ct.clientX, ct.clientY); }
+              lastTapTs = 0; lastTouchDblTs = now;
+              if (state.skyMode === "system3d") sysDoubleTapAt(x, y);
               else orbitDoubleZoom();
             } else lastTapTs = now;
-          });
+          };
 
           canvas.addEventListener("wheel", (e) => {
             e.preventDefault();
@@ -16492,63 +16494,6 @@
             }
           }, { passive: false });
 
-          canvas.addEventListener("touchstart", (e) => {
-            state.slewingTo = null;
-            if (e.touches.length === 1) {
-              dragging = true; moved = false;
-              if (state.skyMode === "orbit3d") state.orbit.isDragging = true;
-              if (state.skyMode === "system3d") { state.sys.isDragging = true; state.sys.velLon = 0; state.sys.velLat = 0; }
-              if (state.skyMode === "cockpit3d") { state.cockpit.isDragging = true; state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0; }
-              lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-            } else if (e.touches.length === 2) {
-              dragging = false;
-              state.orbit.isDragging = false;
-              state.sys.isDragging = false;
-              state.cockpit.isDragging = false;
-              pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-            }
-          }, { passive: true });
-
-          canvas.addEventListener("touchmove", (e) => {
-            if (e.touches.length === 1 && dragging) {
-              const dx = e.touches[0].clientX - lastX;
-              const dy = e.touches[0].clientY - lastY;
-              if (Math.hypot(dx, dy) > 4) moved = true;
-              applyDrag(dx, dy);
-              lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-            } else if (e.touches.length === 2) {
-              const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-              if (pinchDist > 0) {
-                if (state.skyMode === "globe3d") {
-                  const nextZ = Math.max(0.72, Math.min(3.6, state.globeZoom * (nd / Math.max(10, pinchDist))));
-                  state.globeZoom = nextZ;
-                  state.targetGlobeZoom = nextZ;
-                } else if (state.skyMode === "system3d") {
-                  sysZoomBy(pinchDist / Math.max(10, nd), true);
-                } else if (state.skyMode === "orbit3d") {
-                  state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, pinchDist / Math.max(10, nd));
-                  state.orbit.dist = state.orbit.targetDist;
-                  state.orbit.lastInteract = performance.now();
-                  state.orbit.tween = null;
-                  syncOrbitControlsUI();
-                } else if (state.skyMode === "cockpit3d") {
-                  ckZoomBy(nd / Math.max(10, pinchDist));
-                } else if (state.skyMode === "dome2d") {
-                  state.fov = Math.max(20, Math.min(92, state.fov * (pinchDist / Math.max(10, nd))));
-                }
-              }
-              pinchDist = nd;
-            }
-          }, { passive: true });
-
-          canvas.addEventListener("touchend", () => {
-            dragging = false;
-            pinchDist = 0;
-            state.sys.isDragging = false;
-            state.orbit.isDragging = false;
-            state.cockpit.isDragging = false;
-          });
-
           // Long-press on Earth (orbit3d, real-time) -> pick a viewing spot; desktop: right-click
           let lpTimer = 0, lpX = 0, lpY = 0, lpFiredAt = 0;
           const lpCancel = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; } };
@@ -16556,18 +16501,173 @@
             lpTimer = 0;
             if (orbitLongPressAt(x, y)) { moved = true; lpFiredAt = performance.now(); lastTapTs = 0; dragging = false; }
           };
-          canvas.addEventListener("touchstart", (e) => {
+          const lpStart = (x, y) => {
             lpCancel();
-            if (e.touches.length !== 1 || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth" || !orbitRtEffective()) return;
-            lpX = e.touches[0].clientX; lpY = e.touches[0].clientY;
+            if (state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth" || !orbitRtEffective()) return;
+            lpX = x; lpY = y;
             lpTimer = setTimeout(() => lpFire(lpX, lpY), 550);
-          }, { passive: true });
-          canvas.addEventListener("touchmove", (e) => {
-            if (!lpTimer) return;
-            if (e.touches.length !== 1 || Math.hypot(e.touches[0].clientX - lpX, e.touches[0].clientY - lpY) > 8) lpCancel();
-          }, { passive: true });
-          canvas.addEventListener("touchend", lpCancel);
-          canvas.addEventListener("touchcancel", lpCancel);
+          };
+
+          /* ---- Touch and pen: one pointer-event layer. One finger drags; two fingers pinch (zoom), twist and pan
+             together. Each component latches on once it passes its own dead zone (so a pinch never turns the view
+             and a twist never zooms), and applies only the change since the last sample. Mouse keeps its own
+             handlers above. Gestures that start on a panel, sheet, rail or rocker never reach this canvas. ---- */
+          const GP = new Map(); // pointerId -> { x, y }
+          const GT = { multi: false, base: null, last: null, act: { pan: false, zoom: false, rot: false }, lastK: 1, lastRot: 0 };
+          const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+          const two = () => {
+            const [a, b] = [...GP.values()];
+            return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, d: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), ang: Math.atan2(b.y - a.y, b.x - a.x) };
+          };
+          const setDragFlags = (on) => {
+            state.orbit.isDragging = on && state.skyMode === "orbit3d";
+            state.sys.isDragging = on && state.skyMode === "system3d";
+            state.cockpit.isDragging = on && state.skyMode === "cockpit3d";
+          };
+          const zeroVel = () => {
+            state.velAz = 0; state.velAlt = 0;
+            state.orbit.velLon = 0; state.orbit.velLat = 0;
+            state.sys.velLon = 0; state.sys.velLat = 0;
+            state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0;
+          };
+          // keep the content under the pinch midpoint: after zooming about the centre by apparent scale s, drag it back
+          const gAnchor = (s0, mx, my) => {
+            if (!(s0 > 0) || Math.abs(s0 - 1) < 1e-4) return;
+            const r = canvas.getBoundingClientRect();
+            const ox = mx - r.left - r.width / 2, oy = my - r.top - r.height / 2;
+            applyDrag((1 - s0) * ox, (1 - s0) * oy);
+            zeroVel();
+          };
+          const gZoom = (k, mx, my) => {
+            GT.lastK = k;
+            const mode = state.skyMode;
+            if (mode === "globe3d") {
+              const z0 = state.globeZoom, z1 = Math.max(0.72, Math.min(3.6, z0 * k));
+              state.globeZoom = z1; state.targetGlobeZoom = z1;
+              const r = canvas.getBoundingClientRect();
+              const Rvis = Math.min(cw, ch) * (state.isFullscreen ? 0.42 : 0.405) * z1;
+              if (Math.hypot(mx - r.left - r.width / 2, my - r.top - r.height / 2) < Rvis) gAnchor(z1 / z0, mx, my);
+            } else if (mode === "dome2d") {
+              // exact: find the sky direction under the midpoint (inverse tangent-plane projection), change the field of
+              // view, then nudge the view until that direction projects at the midpoint again
+              const f0 = state.fov, f1 = Math.max(20, Math.min(92, f0 / k));
+              const r = canvas.getBoundingClientRect();
+              const tx = mx - r.left, ty = my - r.top;
+              const sc0 = (Math.min(cw, ch) * 0.5) / Math.tan(f0 * 0.5 * DEG);
+              const u = (tx - cw * 0.5) / sc0, v = (ch * 0.5 - ty) / sc0;
+              const a0 = state.viewAz * DEG, h0 = state.viewAlt * DEG;
+              const fw = [Math.cos(h0) * Math.sin(a0), Math.sin(h0), Math.cos(h0) * Math.cos(a0)];
+              const rt = [Math.cos(a0), 0, -Math.sin(a0)];
+              const up = [-Math.sin(h0) * Math.sin(a0), Math.cos(h0), -Math.sin(h0) * Math.cos(a0)];
+              const dv = [0, 1, 2].map((i) => fw[i] + u * rt[i] + v * up[i]);
+              const dn = Math.hypot(dv[0], dv[1], dv[2]) || 1;
+              const dAz = Math.atan2(dv[0], dv[2]) * RAD, dAlt = Math.asin(Math.max(-1, Math.min(1, dv[1] / dn))) * RAD;
+              state.fov = f1;
+              for (let i = 0; i < 4; i++) {
+                const pr = projectAltAz(dAz, dAlt);
+                if (!pr) break;
+                const ppd = ((Math.min(cw, ch) * 0.5) / Math.tan(f1 * 0.5 * DEG)) * DEG;
+                const ex = tx - pr.x, ey = ty - pr.y;
+                state.viewAz = mod360(state.viewAz - ex / (ppd * Math.max(0.25, Math.cos(dAlt * DEG))));
+                state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + ey / ppd));
+              }
+              zeroVel();
+            } else if (mode === "orbit3d") {
+              const o = state.orbit, d0 = o.dist;
+              o.targetDist = orbZoomBy(o.targetDist, 1 / k);
+              o.dist = o.targetDist; o.tween = null; o.lastInteract = performance.now();
+              syncOrbitControlsUI();
+              const E = window.SkyWebGLEngine;
+              if (E && E.pickOrbitSurface && d0 > 1.001 && o.dist > 1.001) {
+                const r = canvas.getBoundingClientRect();
+                if (E.pickOrbitSurface(((mx - r.left) / r.width) * 2 - 1, -(((my - r.top) / r.height) * 2 - 1))) gAnchor((d0 - 1) / (o.dist - 1), mx, my);
+              }
+            } else if (mode === "system3d") {
+              sysZoomBy(1 / k, true);
+            } else if (mode === "cockpit3d") {
+              ckZoomBy(k);
+            }
+          };
+          const gTwist = (deg) => {
+            GT.lastRot += deg;
+            const mode = state.skyMode;
+            if (mode === "globe3d" || mode === "dome2d") {
+              if (!state.compassOn) state.viewAz = mod360(state.viewAz + deg);
+            } else if (mode === "orbit3d") {
+              state.orbit.tween = null; state.orbit.lastInteract = performance.now();
+              state.orbit.lonDeg = mod360(state.orbit.lonDeg - deg);
+            } else if (mode === "system3d") {
+              state.sys.camLon = mod360(state.sys.camLon + deg);
+            } else if (mode === "cockpit3d") {
+              const ck = state.cockpit;
+              if (ck.gyroOn) { ck.gyroOn = false; syncCockpitButtons(); }
+              ck.lookRollDeg = Math.max(-45, Math.min(45, (ck.lookRollDeg || 0) + deg));
+            }
+          };
+          canvas.addEventListener("pointerdown", (e) => {
+            if (e.pointerType === "mouse" || GP.size >= 2) return;
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            GP.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            state.slewingTo = null;
+            if (GP.size === 1) {
+              dragging = true; moved = false; GT.multi = false; GT.lastK = 1; GT.lastRot = 0;
+              setDragFlags(true); zeroVel();
+              lastX = e.clientX; lastY = e.clientY;
+              lpStart(e.clientX, e.clientY);
+            } else {
+              lpCancel(); dragging = false; moved = true; GT.multi = true;
+              GT.base = GT.last = two(); GT.act = { pan: false, zoom: false, rot: false }; GT.lastK = 1; GT.lastRot = 0; GT.debt = 0;
+              setDragFlags(true); zeroVel();
+            }
+          });
+          canvas.addEventListener("pointermove", (e) => {
+            const p = GP.get(e.pointerId);
+            if (!p) return;
+            p.x = e.clientX; p.y = e.clientY;
+            if (GP.size === 1 && dragging) {
+              const dx = e.clientX - lastX, dy = e.clientY - lastY;
+              if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 8) lpCancel();
+              if (Math.hypot(dx, dy) > 4) moved = true;
+              applyDrag(dx, dy);
+              lastX = e.clientX; lastY = e.clientY;
+              return;
+            }
+            if (GP.size < 2) return;
+            const c = two(), b = GT.base, L = GT.last, A = GT.act;
+            if (!A.zoom) A.zoom = Math.abs(Math.log(c.d / b.d)) > Math.log(A.rot ? 1.12 : 1.06);
+            const wasRot = A.rot;
+            if (!A.rot) A.rot = Math.abs(wrapPi(c.ang - b.ang)) > (A.zoom ? 18 : 10) * DEG;
+            if (!A.pan) A.pan = Math.hypot(c.mx - b.mx, c.my - b.my) > 10;
+            if (A.zoom && c.d !== L.d) gZoom(c.d / L.d, c.mx, c.my);
+            if (A.rot) {
+              let r = wrapPi(c.ang - L.ang) * RAD;
+              // the dead-zone turn is not applied at once (no jump); it is paid back over the next samples
+              if (!wasRot) GT.debt = wrapPi(c.ang - b.ang) * RAD - r;
+              else if (GT.debt) { const pay = GT.debt * 0.25; GT.debt -= pay; r += pay; }
+              if (r) gTwist(r);
+            }
+            if (A.pan && (c.mx !== L.mx || c.my !== L.my)) applyDrag(c.mx - L.mx, c.my - L.my);
+            GT.last = c;
+          });
+          const gEnd = (e) => {
+            if (!GP.delete(e.pointerId)) return;
+            if (GP.size === 1) { // two -> one: re-baseline on the remaining finger, no jump and no tap
+              const [r] = [...GP.values()];
+              dragging = true; lastX = r.x; lastY = r.y; moved = true;
+              return;
+            }
+            if (GP.size > 0) return;
+            dragging = false; setDragFlags(false); lpCancel();
+            if (GT.multi) { zeroVel(); GT.multi = false; return; } // no fling and no tap after multi-touch
+            touchDoubleTap(e.clientX, e.clientY);
+          };
+          canvas.addEventListener("pointerup", gEnd);
+          canvas.addEventListener("pointercancel", gEnd);
+          canvas.addEventListener("lostpointercapture", gEnd);
+          if (window.__skyDebug) window.__skyDebug.gesture = () => ({ ptrs: GP.size, multi: GT.multi, act: Object.assign({}, GT.act), lastK: GT.lastK, lastRot: GT.lastRot,
+            v: { gz: state.globeZoom, fov: state.fov, az: state.viewAz, alt: state.viewAlt, od: state.orbit.dist, olon: state.orbit.lonDeg, olat: state.orbit.latDeg, otd: state.orbit.targetDist,
+              sd: state.sys.targetDist, slon: state.sys.camLon, slat: state.sys.camLat, roll: state.cockpit.lookRollDeg, ckp: state.cockpit.progress, ckz: state.cockpit.camZoom } });
+
           canvas.addEventListener("contextmenu", (e) => {
             if (state.skyMode !== "orbit3d") return;
             e.preventDefault();

@@ -149,6 +149,13 @@
     #sky-rail-scroll::-webkit-scrollbar { display: none; }
     #sky-rail-scroll.is-overflow { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
     #sky-rail-scroll > div:not(.hidden) { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    /* vertical heading ruler on the left (globe / dome only); no display rule here so .hidden keeps working */
+    #sky-hud-left { bottom: var(--hud-bottom, 48px); }
+    #sky-compass-bar { position: relative; width: 40px; flex: 0 1 300px; min-height: 0; align-self: flex-start; border-radius: 12px;
+      overflow: hidden; pointer-events: auto; touch-action: none; cursor: ns-resize; }
+    #sky-compass-bar.cmp-tiny { visibility: hidden; }
+    #sky-compass-bar canvas { width: 100%; height: 100%; display: block; }
+    #sky-compass-bar:focus-visible { outline: 2px solid #DFBC72; outline-offset: 1px; }
     .sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     .mb-ic-opt { display: none; }
@@ -408,6 +415,10 @@
                 </button>
               </div>
               <button id="spot-chip" type="button" aria-label="Bỏ làm nổi bật mục tiêu" class="hidden w-fit pointer-events-auto px-2.5 py-1 rounded-lg glass-hud border border-gold/60 text-[11px] font-mono font-semibold text-gold hover:bg-gold/15 transition">✕ Bỏ làm nổi bật</button>
+              <div id="sky-compass-bar" class="glass-hud" role="slider" tabindex="0" aria-orientation="vertical"
+                aria-valuemin="0" aria-valuemax="359" aria-valuenow="180" aria-valuetext="180° Nam" aria-label="La bàn hướng nhìn: kéo lên/xuống để xoay, chạm để quay về hướng đó">
+                <canvas id="compass-canvas"></canvas>
+              </div>
             </div>
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
@@ -2118,6 +2129,8 @@
           fsFull: "Full",
           fsExit: "Thu nhỏ",
           fsAria: "Toàn màn hình",
+          cmpAria: "La bàn hướng nhìn: kéo lên/xuống để xoay, chạm để quay về hướng đó",
+          cmpArOn: "La bàn AR đang bật: tắt nó để xoay bằng tay",
           fsExitAria: "Thoát toàn màn hình",
           tmTonight: "21:00 Tối nay",
           tmTierRt: "Ngày & Giờ", tmTierMil: "Thiên niên kỷ", tmTierCos: "Kỷ nguyên",
@@ -2528,6 +2541,8 @@
           fsFull: "Full",
           fsExit: "Exit",
           fsAria: "Full screen",
+          cmpAria: "Heading compass: drag up/down to turn, tap to face that direction",
+          cmpArOn: "AR compass is on: turn it off to rotate by hand",
           fsExitAria: "Exit full screen",
           tmTonight: "21:00 Tonight",
           tmTierRt: "Date & Time", tmTierMil: "Millennia", tmTierCos: "Epoch",
@@ -6908,6 +6923,12 @@
         }
         rocker.style.bottom = rb == null ? "" : rb + "px";
         rocker.style.visibility = ""; // the rocker is never hidden: the rail scroller is bounded above it instead
+        if (state.skyMode === "globe3d" || state.skyMode === "dome2d") {
+          const drawer = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          const qb = $("sky-quick-bar");
+          const hb = drawer ? 56 + drawer.offsetHeight + 8 : (qb && !qb.classList.contains("hidden") ? 10 + qb.offsetHeight + 8 : 14);
+          stage.style.setProperty("--hud-bottom", hb + "px");
+        }
         const rkH = rocker.offsetHeight || 104;
         const rkTop = H - (rb == null ? 56 : rb) - rkH;
         const scTop = rail.offsetTop + sc.offsetTop;
@@ -8163,6 +8184,24 @@
       const cctx = compassCanvas ? compassCanvas.getContext("2d") : null;
       let ccw = 0;
       let cch = 0;
+      let _cmpKey = "";
+      let _cmpN = -1;
+      const CMP_SPAN = 100; // degrees shown over the strip height
+
+      /* Size the compass backing store to the strip. Reads layout, so it only runs from resize and the strip's own observer. */
+      function sizeCompassCanvas() {
+        const cb = $("sky-compass-bar");
+        if (!compassCanvas || !cctx || !cb || cb.classList.contains("hidden")) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.floor(cb.clientWidth), h = Math.floor(cb.clientHeight);
+        if (w < 2 || h < 2) { ccw = w; cch = h; return; }
+        ccw = w; cch = h;
+        compassCanvas.width = Math.floor(ccw * dpr);
+        compassCanvas.height = Math.floor(cch * dpr);
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        _cmpKey = "";
+        cb.classList.toggle("cmp-tiny", cch < 96);
+      }
 
       function resizeCanvas() {
         if (!canvas) return;
@@ -8178,101 +8217,145 @@
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.resize(cw, ch, dpr);
 
-        if (compassCanvas && cctx) {
-          const cb = $("sky-compass-bar");
-          const crect = cb ? cb.getBoundingClientRect() : { width: Math.max(200, cw - 20), height: 28 };
-          ccw = Math.max(1, Math.floor(crect.width || Math.max(200, cw - 20)));
-          cch = Math.max(1, Math.floor(crect.height || 28));
-          compassCanvas.width = Math.floor(ccw * dpr);
-          compassCanvas.height = Math.floor(cch * dpr);
-          cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
+        sizeCompassCanvas();
       }
 
-      function drawCompassTape(ss) {
+      /* Vertical heading ruler. Degrees increase downward; the ruler follows the finger, so dragging up turns the view clockwise. */
+      function drawCompassStrip() {
         if (!cctx || ccw <= 0 || cch <= 0) return;
-        cctx.clearRect(0, 0, ccw, cch);
-
+        const bar = $("sky-compass-bar");
+        if (bar && bar.classList.contains("cmp-tiny") !== (cch < 96)) bar.classList.toggle("cmp-tiny", cch < 96);
+        if (cch < 96) return;
         const viewAz = mod360(state.viewAz);
-        const spanDeg = 140;
-        const pxPerDeg = ccw / spanDeg;
-        const cx = ccw * 0.5;
-        const labels = {
-          0: "N", 45: "NE", 90: "E", 135: "SE",
-          180: "S", 225: "SW", 270: "W", 315: "NW",
-        };
-
-        const startDeg = Math.floor((viewAz - spanDeg * 0.5) / 5) * 5;
-        const endDeg = Math.ceil((viewAz + spanDeg * 0.5) / 5) * 5;
-
+        let lockAz = null;
+        if (state.lockedTarget) lockAz = getObjHorizontal(state.lockedTarget, getSimDate()).az;
+        const key = Math.round(viewAz * 10) + "|" + (lockAz == null ? "" : Math.round(lockAz * 10)) + "|" + ccw + "x" + cch;
+        if (key === _cmpKey) return;
+        _cmpKey = key;
+        const n = Math.round(viewAz) % 360;
+        if (bar && n !== _cmpN) {
+          _cmpN = n;
+          bar.setAttribute("aria-valuenow", String(n));
+          bar.setAttribute("aria-valuetext", `${n}° ${azimuthToCompassLabel(viewAz, state.lang)}`);
+        }
+        cctx.clearRect(0, 0, ccw, cch);
+        const ppd = cch / CMP_SPAN, cy = cch * 0.5;
+        const labels = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
+        const startDeg = Math.floor((viewAz - CMP_SPAN * 0.5) / 5) * 5, endDeg = Math.ceil((viewAz + CMP_SPAN * 0.5) / 5) * 5;
         for (let d = startDeg; d <= endDeg; d += 5) {
           const az = mod360(d);
-          const diff = d - viewAz;
-          const x = cx + diff * pxPerDeg;
-          if (x < 6 || x > ccw - 6) continue;
-          const isCard = az % 45 === 0;
-          const isMid = az % 15 === 0;
-          const tickTop = isCard ? 4 : (isMid ? 7 : 10);
-          const tickBot = isCard ? 12 : 13;
-
+          const y = cy + (d - viewAz) * ppd;
+          if (y < 2 || y > cch - 2) continue;
+          const isCard = az % 45 === 0, isMid = az % 15 === 0;
+          const len = isCard ? 12 : (isMid ? 8 : 4);
           cctx.strokeStyle = isCard ? "rgba(223, 188, 114, 0.9)" : (isMid ? "rgba(244, 240, 232, 0.45)" : "rgba(244, 240, 232, 0.2)");
           cctx.lineWidth = isCard ? 1.4 : 0.9;
           cctx.beginPath();
-          cctx.moveTo(x, tickTop);
-          cctx.lineTo(x, tickBot);
+          cctx.moveTo(ccw, y);
+          cctx.lineTo(ccw - len, y);
           cctx.stroke();
-
+          cctx.textAlign = "left";
           if (labels[az]) {
             cctx.fillStyle = az === 0 ? "#E05A47" : "#DFBC72";
-            cctx.font = '700 9px "JetBrains Mono", monospace';
-            cctx.textAlign = "center";
-            cctx.fillText(labels[az], x, 24);
+            cctx.font = '700 10px "JetBrains Mono", monospace';
+            cctx.fillText(labels[az], 4, y + 3.5);
           } else if (az % 30 === 0) {
             cctx.fillStyle = "rgba(154, 163, 181, 0.78)";
             cctx.font = '500 8px "JetBrains Mono", monospace';
-            cctx.textAlign = "center";
-            cctx.fillText(`${az}°`, x, 24);
+            cctx.fillText(String(az), 4, y + 3);
           }
         }
-
-        // Locked target marker on compass tape
-        if (state.lockedTarget) {
-          const hor = getObjHorizontal(state.lockedTarget, getSimDate());
-          const dAz = shortAngleDiff(hor.az, viewAz);
-          const tx = Math.max(8, Math.min(ccw - 8, cx + dAz * pxPerDeg));
+        // fade the ends so ticks do not hard-cut
+        const gr = cctx.createLinearGradient(0, 0, 0, cch);
+        gr.addColorStop(0, "rgba(7,9,15,0.85)"); gr.addColorStop(0.16, "rgba(7,9,15,0)");
+        gr.addColorStop(0.84, "rgba(7,9,15,0)"); gr.addColorStop(1, "rgba(7,9,15,0.85)");
+        cctx.fillStyle = gr;
+        cctx.fillRect(0, 0, ccw, cch);
+        // locked target marker
+        if (lockAz != null) {
+          const dAz = shortAngleDiff(lockAz, viewAz);
+          const ty = cy + dAz * ppd;
           cctx.fillStyle = Math.abs(dAz) < 5 ? "#4AC29A" : "#DFBC72";
           cctx.beginPath();
-          cctx.moveTo(tx, 3);
-          cctx.lineTo(tx + 4, 7.5);
-          cctx.lineTo(tx, 12);
-          cctx.lineTo(tx - 4, 7.5);
+          if (ty < 10) { cctx.moveTo(ccw - 6, 3); cctx.lineTo(ccw - 2, 9); cctx.lineTo(ccw - 10, 9); }
+          else if (ty > cch - 10) { cctx.moveTo(ccw - 6, cch - 3); cctx.lineTo(ccw - 2, cch - 9); cctx.lineTo(ccw - 10, cch - 9); }
+          else { cctx.moveTo(ccw - 6, ty - 5); cctx.lineTo(ccw - 2, ty); cctx.lineTo(ccw - 6, ty + 5); cctx.lineTo(ccw - 10, ty); }
           cctx.closePath();
           cctx.fill();
         }
-
-        // Center lubber needle & heading readout pill
-        cctx.fillStyle = "#DFBC72";
-        cctx.beginPath();
-        cctx.moveTo(cx, 1);
-        cctx.lineTo(cx - 3.5, 6);
-        cctx.lineTo(cx + 3.5, 6);
-        cctx.closePath();
-        cctx.fill();
-
-        const hTxt = `${Math.round(viewAz)}° ${azimuthToCompassLabel(viewAz, "en")}`;
-        const bw = 56;
-        cctx.fillStyle = "rgba(7, 9, 15, 0.88)";
-        cctx.strokeStyle = "rgba(223, 188, 114, 0.55)";
+        // centre window with the heading
+        cctx.fillStyle = "rgba(7, 9, 15, 0.92)";
+        cctx.strokeStyle = "rgba(223, 188, 114, 0.7)";
         cctx.lineWidth = 1;
         cctx.beginPath();
-        cctx.roundRect(cx - bw * 0.5, 13, bw, 13, 4);
+        cctx.roundRect(1.5, cy - 13, ccw - 3, 26, 5);
         cctx.fill();
         cctx.stroke();
-
-        cctx.fillStyle = "#F4F0E8";
-        cctx.font = '700 9px "JetBrains Mono", monospace';
         cctx.textAlign = "center";
-        cctx.fillText(hTxt, cx, 22.5);
+        cctx.fillStyle = "#DFBC72";
+        cctx.font = '700 10px "JetBrains Mono", monospace';
+        cctx.fillText(`${n}°`, ccw * 0.5, cy - 1.5);
+        const lab = azimuthToCompassLabel(viewAz, "en");
+        cctx.fillStyle = lab === "N" ? "#E05A47" : "#F4F0E8";
+        cctx.font = '700 8px "JetBrains Mono", monospace';
+        cctx.fillText(lab, ccw * 0.5, cy + 9);
+      }
+
+      /* Drag, fling, tap and keys on the ruler. Pointers that start here never reach the sky canvas. */
+      function bindVerticalCompass() {
+        const bar = $("sky-compass-bar");
+        if (!bar) return;
+        const ppd = () => Math.max(0.5, cch / CMP_SPAN);
+        let g = null;
+        bar.addEventListener("pointerdown", (e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          if (state.compassOn) { showToast(t("cmpArOn")); return; }
+          try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+          state.slewingTo = null; state.velAz = 0;
+          g = { id: e.pointerId, y0: e.clientY, y: e.clientY, moved: false, pts: [[e.timeStamp, e.clientY]] };
+          e.preventDefault();
+        });
+        bar.addEventListener("pointermove", (e) => {
+          if (!g || e.pointerId !== g.id) return;
+          const dy = e.clientY - g.y;
+          g.y = e.clientY;
+          if (Math.abs(e.clientY - g.y0) > 4) g.moved = true;
+          if (!g.moved) return;
+          state.viewAz = mod360(state.viewAz - dy / ppd());
+          g.pts.push([e.timeStamp, e.clientY]);
+          while (g.pts.length > 2 && e.timeStamp - g.pts[0][0] > 100) g.pts.shift();
+        });
+        const end = (e, cancel) => {
+          if (!g || e.pointerId !== g.id) return;
+          const d = g; g = null;
+          if (cancel) return;
+          if (!d.moved) {
+            const r = bar.getBoundingClientRect();
+            state.slewingTo = { az: mod360(state.viewAz + (e.clientY - (r.top + r.height / 2)) / ppd()), alt: state.viewAlt };
+            return;
+          }
+          const a = d.pts[0], b = d.pts[d.pts.length - 1];
+          const v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms, + = down
+          const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          state.velAz = reduced ? 0 : Math.max(-8, Math.min(8, -v * 16.7 / ppd()));
+        };
+        bar.addEventListener("pointerup", (e) => end(e, false));
+        bar.addEventListener("pointercancel", (e) => end(e, true));
+        bar.addEventListener("keydown", (e) => {
+          if (state.compassOn) return;
+          const steps = { ArrowDown: 5, ArrowRight: 5, ArrowUp: -5, ArrowLeft: -5, PageDown: 45, PageUp: -45 };
+          let tgt = null;
+          if (e.key in steps) tgt = mod360((state.slewingTo ? state.slewingTo.az : state.viewAz) + steps[e.key]);
+          else if (e.key === "Home") tgt = 0;
+          if (tgt == null) return;
+          e.preventDefault(); e.stopPropagation();
+          state.velAz = 0;
+          state.slewingTo = { az: tgt, alt: state.viewAlt };
+        });
+        if (window.ResizeObserver) {
+          let raf = 0;
+          new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; sizeCompassCanvas(); }); }).observe(bar);
+        }
       }
 
       function rotateCamVec(x, y, z) {
@@ -11766,6 +11849,8 @@
           sysTapAt: (x, y) => sysTapAt(x, y),
           projectRaDecSys: (ra, dec) => window.SkyWebGLEngine.debugProjectRaDecSys(ra, dec),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
+          compass: () => { const b = $("sky-compass-bar"), r = b.getBoundingClientRect(); return { hidden: b.classList.contains("hidden") || b.classList.contains("cmp-tiny"), x: r.left, y: r.top, w: r.width, h: r.height, ppd: cch / CMP_SPAN, az: state.viewAz, velAz: state.velAz, aria: b.getAttribute("aria-valuenow") }; },
+          setArCompass: (b) => { state.compassOn = !!b; },
           setFx: (id) => activateOrbitalFx(id),
           clearFx: () => clearOrbitalFx(),
           setView: (lat, lon, dist) => { state.orbit.tween = null; state.orbit.latDeg = lat; state.orbit.lonDeg = lon; if (dist) { state.orbit.targetDist = dist; state.orbit.dist = dist; } },
@@ -13560,14 +13645,14 @@
           const _pt0 = state.perf.on ? performance.now() : 0;
           drawGlobe3DFrame(ts, dt, simDate, ss, lst);
           if (_pt0) { state.perf.n++; state.perf.ms += performance.now() - _pt0; }
-          drawCompassTape(ss);
+          drawCompassStrip();
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "dome2d") {
           const _pt1 = state.perf.on ? performance.now() : 0;
           drawDome2DFrame(ts, dt, simDate, ss, lst);
           if (_pt1) { state.perf.n++; state.perf.ms += performance.now() - _pt1; }
-          drawCompassTape(ss);
+          drawCompassStrip();
           setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
           setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "cockpit3d") {
@@ -14312,6 +14397,7 @@
 
       function applyLanguageUI() {
         const isEn = state.lang === "en";
+        { const cmp = $("sky-compass-bar"); if (cmp) cmp.setAttribute("aria-label", t("cmpAria")); }
         document.documentElement.lang = state.lang;
         document.title = t("title");
 
@@ -14943,6 +15029,7 @@
          15. INTERACTIONS (4 MODES, TIME TIERS, METEOR RADAR, SENSORS)
          ================================================================= */
       function bindEvents() {
+        bindVerticalCompass();
         document.querySelectorAll(".nav-btn").forEach((btn) => {
           btn.addEventListener("click", () => switchTab(btn.dataset.tab));
         });

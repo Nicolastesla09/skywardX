@@ -1828,21 +1828,40 @@
               <p id="contact-title" class="font-mono text-gold text-[11px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
               <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[10px]">SKYWARD v2.0</span>
             </div>
-            <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới, báo lỗi thiên văn hoặc đóng góp mã nguồn mở trực tiếp cho SKYWARD:</p>
-            <div class="grid grid-cols-2 gap-2">
-              <a id="contact-link-repo" href="https://github.com/Nicolastesla09/skywardX" target="_blank" rel="noopener noreferrer"
-                class="py-2 px-2.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.16)] text-center font-mono text-[11px] text-ivory hover:border-gold transition">
-                ★ GitHub Repo
-              </a>
-              <a id="contact-link-issues" href="https://github.com/Nicolastesla09/skywardX/issues/new" target="_blank" rel="noopener noreferrer"
-                class="py-2 px-2.5 rounded-xl bg-obsidian border border-jade/40 text-center font-mono text-[11px] text-jade hover:bg-jade/10 transition">
-                💬 Góp ý / Issues
-              </a>
-            </div>
-            <button id="btn-copy-contact" type="button"
-              class="w-full py-2 px-3 rounded-xl bg-surface border border-[rgba(223,188,114,0.32)] text-[11px] font-mono text-gold hover:bg-gold/10 transition">
-              📋 Sao chép liên kết dự án
-            </button>
+            <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
+            <form id="feedback-form" name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/?feedback=sent" class="space-y-2.5" novalidate>
+              <input type="hidden" name="form-name" value="feedback" />
+              <input type="hidden" name="lang" id="fb-lang" value="vi" />
+              <input type="hidden" name="app_context" id="fb-context" value="" />
+              <p class="hidden"><label>Don't fill: <input name="bot-field" id="fb-bot" tabindex="-1" autocomplete="off" /></label></p>
+              <div>
+                <label id="fb-lbl-kind" for="fb-kind" class="block text-[11px] font-mono text-muted mb-1">Loại góp ý</label>
+                <select id="fb-kind" name="kind" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold">
+                  <option id="fb-opt-idea" value="idea">Góp ý tính năng</option>
+                  <option id="fb-opt-bug" value="bug">Báo lỗi</option>
+                  <option id="fb-opt-other" value="other">Khác</option>
+                </select>
+              </div>
+              <div>
+                <label id="fb-lbl-message" for="fb-message" class="block text-[11px] font-mono text-muted mb-1">Nội dung</label>
+                <textarea id="fb-message" name="message" required minlength="5" maxlength="2000" rows="4" placeholder="Bạn muốn góp ý hoặc gặp lỗi gì?" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold resize-y"></textarea>
+              </div>
+              <div>
+                <label id="fb-lbl-name" for="fb-name" class="block text-[11px] font-mono text-muted mb-1">Tên (không bắt buộc)</label>
+                <input id="fb-name" name="name" type="text" maxlength="80" autocomplete="name" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
+              </div>
+              <div>
+                <label id="fb-lbl-contact" for="fb-contact" class="block text-[11px] font-mono text-muted mb-1">Email (không bắt buộc)</label>
+                <input id="fb-contact" name="contact" type="email" maxlength="120" autocomplete="email" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
+                <p id="fb-hint-contact" class="text-[10px] text-muted mt-1">để mình có thể phản hồi bạn</p>
+              </div>
+              <button id="fb-submit" type="submit"
+                class="w-full py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition disabled:opacity-60">
+                Gửi góp ý
+              </button>
+              <p id="fb-status" role="status" aria-live="polite" class="hidden text-[11px] leading-snug"></p>
+              <p id="fb-privacy" class="text-[10px] text-muted leading-snug">Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn.</p>
+            </form>
           </div>
         </section>
 
@@ -2405,9 +2424,24 @@
           detLock: "◎ Khóa & Phóng tới", detFly: "🚀 Bay Buồng Lái", detOrbitBtn: "🪐 Quỹ đạo & Zoom Bề Mặt 3D",
           meteorTitle: "☄ Radar Mưa Sao Băng Real-Time", meteorBurst: "✨ Phóng thử",
           contactTitle: "✉ LIÊN HỆ & ĐÓNG GÓP",
-          contactDesc: "Đề xuất tính năng mới, báo lỗi thiên văn hoặc đóng góp mã nguồn mở trực tiếp cho SKYWARD:",
-          contactRepo: "★ GitHub Repo", contactIssues: "💬 Góp ý / Issues", contactCopy: "📋 Sao chép liên kết dự án",
-          contactCopied: "Đã sao chép liên kết dự án GitHub!",
+                    contactDesc: "Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:",
+          fbKind: "Loại góp ý",
+          fbIdea: "Góp ý tính năng",
+          fbBug: "Báo lỗi",
+          fbOther: "Khác",
+          fbMessage: "Nội dung",
+          fbMessagePh: "Bạn muốn góp ý hoặc gặp lỗi gì?",
+          fbName: "Tên (không bắt buộc)",
+          fbContact: "Email (không bắt buộc)",
+          fbContactHint: "để mình có thể phản hồi bạn",
+          fbSubmit: "Gửi góp ý",
+          fbSending: "Đang gửi…",
+          fbSent: "Cảm ơn bạn! Góp ý đã được gửi.",
+          fbFail: "Chưa gửi được. Kiểm tra mạng rồi thử lại.",
+          fbShort: "Nội dung quá ngắn (tối thiểu 5 ký tự).",
+          fbBadEmail: "Email chưa hợp lệ.",
+          fbWait: "Vui lòng chờ vài giây trước khi gửi tiếp.",
+          fbPrivacy: "Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn.",
           searchScopeAll: "Đang tìm trên TOÀN BỘ danh mục",
           searchAllCat: "Tất cả danh mục",
           searchWeatherHint: "Gợi ý hành tinh thời tiết tương tự",
@@ -2905,9 +2939,24 @@
           detLock: "◎ Lock & Slew", detFly: "🚀 Fly in Cockpit", detOrbitBtn: "🪐 3D Orbit & Surface Zoom",
           meteorTitle: "☄ Real-Time Meteor Shower Radar", meteorBurst: "✨ Burst",
           contactTitle: "✉ CONTACT & FEEDBACK",
-          contactDesc: "Suggest features, report astronomy bugs, or contribute directly to SKYWARD open source:",
-          contactRepo: "★ GitHub Repo", contactIssues: "💬 Feedback / Issues", contactCopy: "📋 Copy Project Link",
-          contactCopied: "GitHub project URL copied!",
+          contactDesc: "Suggest a feature or report a bug — it goes straight to the developer:",
+          fbKind: "Type",
+          fbIdea: "Feature idea",
+          fbBug: "Bug report",
+          fbOther: "Other",
+          fbMessage: "Message",
+          fbMessagePh: "What would you like to suggest, or what went wrong?",
+          fbName: "Name (optional)",
+          fbContact: "Email (optional)",
+          fbContactHint: "so I can reply to you",
+          fbSubmit: "Send feedback",
+          fbSending: "Sending…",
+          fbSent: "Thank you! Your feedback has been sent.",
+          fbFail: "Could not send. Check your connection and try again.",
+          fbShort: "Message is too short (at least 5 characters).",
+          fbBadEmail: "Invalid email address.",
+          fbWait: "Please wait a few seconds before sending again.",
+          fbPrivacy: "Feedback goes straight to the development team, with browser info and screen size to help reproduce bugs. Email is optional.",
           searchScopeAll: "Searching ALL categories",
           searchAllCat: "All categories",
           searchWeatherHint: "Similar-weather planets",
@@ -15901,6 +15950,72 @@
         setTimeout(resizeCanvas, 220);
       }
 
+      // ---------- Feedback form (Netlify Forms; delivered by the host, no address in the page) ----------
+      const FB = { busy: false, lastOk: 0, state: "" };
+      function fbSetStatus(kind, key) {
+        const el = $("fb-status"); if (!el) return;
+        FB.state = key || "";
+        el.classList.toggle("hidden", !key);
+        el.classList.remove("text-jade", "text-vermilion", "text-gold");
+        el.classList.add(kind === "ok" ? "text-jade" : kind === "err" ? "text-vermilion" : "text-gold");
+        el.textContent = key ? t(key) : "";
+      }
+      function applyFeedbackLang() {
+        setTxt("fb-lbl-kind", t("fbKind"));
+        setTxt("fb-opt-idea", t("fbIdea"));
+        setTxt("fb-opt-bug", t("fbBug"));
+        setTxt("fb-opt-other", t("fbOther"));
+        setTxt("fb-lbl-message", t("fbMessage"));
+        setTxt("fb-lbl-name", t("fbName"));
+        setTxt("fb-lbl-contact", t("fbContact"));
+        setTxt("fb-hint-contact", t("fbContactHint"));
+        setTxt("fb-privacy", t("fbPrivacy"));
+        setTxt("fb-submit", t(FB.busy ? "fbSending" : "fbSubmit"));
+        const m = $("fb-message"); if (m) m.setAttribute("placeholder", t("fbMessagePh"));
+        const l = $("fb-lang"); if (l) l.value = state.lang;
+        const st = $("fb-status"); if (st && FB.state) st.textContent = t(FB.state);
+      }
+      function fbContext() {
+        const ua = (navigator.userAgent || "").slice(0, 200);
+        return [
+          "mode=" + state.skyMode, "tab=" + state.activeTab,
+          "viewport=" + window.innerWidth + "x" + window.innerHeight,
+          "dpr=" + (window.devicePixelRatio || 1),
+          "ua=" + ua, "app=SKYWARD v2.0", "at=" + new Date().toISOString()
+        ].join(" | ");
+      }
+      function initFeedbackForm() {
+        const form = $("feedback-form"); if (!form) return;
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (FB.busy) return;
+          if (($("fb-bot") || {}).value) { fbSetStatus("ok", "fbSent"); form.reset(); return; }
+          if (Date.now() - FB.lastOk < 20000) { fbSetStatus("warn", "fbWait"); return; }
+          const msg = $("fb-message").value.trim();
+          if (msg.length < 5) { fbSetStatus("err", "fbShort"); $("fb-message").focus(); return; }
+          const mail = $("fb-contact");
+          if (mail.value && !mail.checkValidity()) { fbSetStatus("err", "fbBadEmail"); mail.focus(); return; }
+          $("fb-lang").value = state.lang;
+          $("fb-context").value = fbContext();
+          FB.busy = true;
+          const btn = $("fb-submit"); btn.disabled = true; setTxt("fb-submit", t("fbSending"));
+          fbSetStatus("warn", "fbSending");
+          try {
+            const body = new URLSearchParams(new FormData(form)).toString();
+            const res = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+            if (!res.ok) throw new Error("http " + res.status);
+            FB.lastOk = Date.now();
+            form.reset();
+            fbSetStatus("ok", "fbSent");
+            showToast(t("fbSent"));
+          } catch (err) {
+            fbSetStatus("err", "fbFail");
+          } finally {
+            FB.busy = false; btn.disabled = false; setTxt("fb-submit", t("fbSubmit"));
+          }
+        });
+      }
+
       function applyLanguageUI() {
         const isEn = state.lang === "en";
         storyStop("lang"); closeStoryLib("mode");
@@ -16178,9 +16293,7 @@
 
         setTxt("contact-title", t("contactTitle"));
         setTxt("contact-desc", t("contactDesc"));
-        setTxt("contact-link-repo", t("contactRepo"));
-        setTxt("contact-link-issues", t("contactIssues"));
-        setTxt("btn-copy-contact", t("contactCopy"));
+        applyFeedbackLang();
 
         syncSkyToggleButtons();
         syncCockpitButtons();
@@ -16625,14 +16738,7 @@
         on("set-opt-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
 
-        on("btn-copy-contact", "click", () => {
-          const url = "https://github.com/Nicolastesla09/skywardX";
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).then(() => showToast(t("contactCopied"))).catch(() => showToast(url));
-          } else {
-            showToast(url);
-          }
-        });
+        initFeedbackForm();
 
         // 3 Observation Modes + Fullscreen
         on("btn-mode-3d", "click", () => setSkyMode("globe3d"));

@@ -171,6 +171,9 @@
     .sk-sheet[data-snap="peek"]:not([data-drag]) .sk-body,
     .sk-sheet[data-snap="closed"]:not([data-drag]) .sk-body { visibility: hidden; }
     .sk-sheet[data-snap="mid"]:not([data-drag]) .sk-body [data-tier="full"] { visibility: hidden; }
+    #detail-sheet.sk-sheet, #craft-sheet.sk-sheet { max-height: 84%; }
+    .sk-modal .sk-grab { margin: -4px 0 2px; }
+    #det-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .sk-x { flex: none; min-width: 28px; height: 24px; border-radius: 8px; background: #101521; border: 1px solid rgba(244,240,232,.16); color: #F4F0E8; font-size: 11px; }
     .sk-tab { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: none; height: 28px; padding: 0 14px;
       border-radius: 14px; font: 600 11px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,.45); max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1136,25 +1139,22 @@
           </div>
 
           <!-- OBJECT DETAIL BOTTOM SHEET -->
-          <div id="detail-sheet" class="hidden absolute inset-x-0 bottom-0 max-h-[84%] bg-surface border-t border-gold/45 rounded-t-3xl z-40 flex flex-col shadow-2xl">
-            <div data-story-slot="detail" class="sk-story-slot shrink-0 px-4 pt-3"></div>
-            <div class="p-4 space-y-3 overflow-y-auto scroll-area">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="det-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
-                    <span id="det-type-pill" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold">--</span>
-                  </div>
-                  <h3 id="det-title" class="text-base font-bold text-ivory mt-1">--</h3>
-                  <p id="det-sub" class="text-xs text-muted">--</p>
+          <div id="detail-sheet" data-sheet="detail" role="dialog" aria-modal="false" aria-labelledby="det-title" class="sk-sheet sk-modal hidden absolute inset-x-0 bottom-0 bg-surface border-t border-gold/45 rounded-t-3xl z-40 shadow-2xl px-4 pt-2 pb-3">
+            <button type="button" class="sk-grab" aria-controls="detail-body" aria-expanded="true" aria-label="Kéo hoặc chạm để thu gọn"></button>
+            <div data-story-slot="detail" class="sk-story-slot"></div>
+            <div class="sk-head flex items-center gap-2">
+              <h3 id="det-title" class="flex-1 min-w-0 text-sm font-bold text-ivory leading-snug">--</h3>
+              <button id="det-btn-story" type="button" class="story-btn hidden shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
+              <button id="btn-close-detail" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
+            </div>
+            <div id="detail-body" class="sk-body space-y-3">
+              <div data-tier="mid" class="space-y-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="det-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
+                  <span id="det-type-pill" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold">--</span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button id="det-btn-story" type="button" class="story-btn hidden px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
-                  <button id="btn-close-detail" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory shrink-0">✕</button>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-3 gap-2 text-center">
+                <p id="det-sub" class="text-xs text-muted">--</p>
+                <div class="grid grid-cols-3 gap-2 text-center">
                 <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
                   <p id="det-lbl-mag" class="text-[10px] font-mono text-muted">CẤP SÁNG</p>
                   <p id="det-mag" class="text-sm font-mono font-bold text-gold mt-0.5">--</p>
@@ -1168,7 +1168,8 @@
                   <p id="det-alt" class="text-sm font-mono font-bold text-jade mt-0.5">--°</p>
                 </div>
               </div>
-
+              </div>
+              <div data-tier="full" class="space-y-3">
               <!-- Distance & Look-back Time + Discovery -->
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
                 <p><span id="det-lbl-dist" class="text-muted font-mono">Khoảng cách:</span> <span id="det-dist" class="text-ivory font-semibold">--</span></p>
@@ -1287,23 +1288,23 @@
               <button id="det-btn-orbit" type="button" class="w-full py-2 px-3 rounded-xl bg-jade/15 border border-jade/45 text-jade font-bold text-xs hover:bg-jade/25 transition">
                 🪐 Quỹ đạo &amp; Zoom Bề Mặt 3D
               </button>
+              </div>
             </div>
           </div>
 
           <!-- WP7: spacecraft / space telescope / probe / ground observatory card -->
-          <div id="craft-sheet" class="hidden absolute inset-x-0 bottom-0 max-h-[84%] bg-surface border-t border-gold/45 rounded-t-3xl z-40 flex flex-col shadow-2xl">
-            <div class="p-4 space-y-3 overflow-y-auto scroll-area">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="craft-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
-                    <span id="craft-kind" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold text-ivory/90">--</span>
-                  </div>
-                  <h3 id="craft-title" class="text-base font-bold text-ivory mt-1">--</h3>
-                  <p id="craft-sub" class="text-xs text-muted">--</p>
-                </div>
-                <button id="btn-close-craft" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory shrink-0">✕</button>
+          <div id="craft-sheet" data-sheet="craft" role="dialog" aria-modal="false" aria-labelledby="craft-title" class="sk-sheet sk-modal hidden absolute inset-x-0 bottom-0 bg-surface border-t border-gold/45 rounded-t-3xl z-40 shadow-2xl px-4 pt-2 pb-3">
+            <button type="button" class="sk-grab" aria-controls="craft-body" aria-expanded="true" aria-label="Kéo hoặc chạm để thu gọn"></button>
+            <div class="sk-head flex items-center gap-2">
+              <h3 id="craft-title" class="flex-1 min-w-0 truncate text-sm font-bold text-ivory leading-snug">--</h3>
+              <button id="btn-close-craft" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
+            </div>
+            <div id="craft-body" class="sk-body space-y-3">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="craft-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
+                <span id="craft-kind" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold text-ivory/90">--</span>
               </div>
+              <p id="craft-sub" class="text-xs text-muted">--</p>
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
                 <p id="craft-meta" class="text-muted font-mono">--</p>
                 <p id="craft-orbit" class="hidden text-gold font-mono">--</p>
@@ -2280,6 +2281,8 @@
           fsAria: "Toàn màn hình",
           skGrabExpand: "Kéo lên hoặc chạm để mở rộng bảng",
           skGrabCollapse: "Thu gọn bảng",
+          skDetailAria: "Thông tin thiên thể",
+          skCraftAria: "Thông tin tàu và đài quan sát",
           skClose: "Đóng bảng (chọn thiên thể khác để mở lại)",
           skTab: "Thông tin",
           skTabAria: "Hiện lại bảng thông tin",
@@ -2755,6 +2758,8 @@
           fsAria: "Full screen",
           skGrabExpand: "Drag up or tap to expand the panel",
           skGrabCollapse: "Collapse the panel",
+          skDetailAria: "Object details",
+          skCraftAria: "Spacecraft and observatory details",
           skClose: "Close the panel (pick another body to reopen it)",
           skTab: "Info",
           skTabAria: "Show the info panel again",
@@ -7329,16 +7334,16 @@
         cs.passId = ""; cs.pass = null;
         renderCraftSheet();
         const sh = $("craft-sheet");
-        if (sh) { sh.classList.remove("hidden"); sh.scrollTop = 0; const sa = sh.firstElementChild; if (sa) sa.scrollTop = 0; }
+        if (sh) { if (SHEETS.craft) { SHEETS.craft.body.scrollTop = 0; SHEETS.craft.open("full"); } else sh.classList.remove("hidden"); }
         syncZoomRockerPosition();
         if (obj.type === "spacecraft") {
           const SC = spacecraftApi(), c = SC && SC.CRAFT_BY_ID[obj.id];
           if (c && c.norad) ensureCraftLive([obj.id]);
         }
       }
-      function closeCraftSheet() {
+      function closeCraftSheet(anim) {
         const sh = $("craft-sheet");
-        if (sh) sh.classList.add("hidden");
+        if (sh) { if (SHEETS.craft) SHEETS.craft.dismiss(!!anim); else sh.classList.add("hidden"); }
         state.craft.obj = null;
         try { syncZoomRockerPosition(); } catch (e) { /* ignore */ }
       }
@@ -8215,7 +8220,17 @@
         document.addEventListener("visibilitychange", () => { if (document.hidden) storyStop("hidden"); });
         window.addEventListener("pagehide", () => storyStop("pagehide"));
       }
-      function openDetailSheet(obj) {
+      function closeDetailSheet(why) {
+        const d = $("detail-sheet"); if (!d || d.classList.contains("hidden")) return;
+        const thud = $("target-hud");
+        const mine = SPOT.on && SPOT.obj && d.dataset.objId === SPOT.obj.id && d.dataset.objType === SPOT.obj.type;
+        if (storyCur && (storyCur.src === "detail" || !storyCur.src)) storyStop("close");
+        if (SHEETS.detail) SHEETS.detail.dismiss(why === "swipe"); else d.classList.add("hidden");
+        if (mine && (!thud || thud.classList.contains("hidden"))) spotUnlock();
+        const rf = SHEETS.detail && SHEETS.detail.returnFocus;
+        if (rf && rf.isConnected && rf.offsetParent) rf.focus();
+      }
+      function openDetailSheet(obj, opts) {
         if (!obj) return;
         if (obj.craftOnly) { openCraftSheet(obj); return; }
         if (storyCur && storyCur.key !== obj.id) storyStop("detail");
@@ -8233,6 +8248,7 @@
         }
 
         setTxt("det-title", objTitleWithId(obj));
+        { const dt = $("det-title"); if (dt) dt.title = objTitleWithId(obj); }
         setTxt("det-sub", isEn ? (obj.vi || "") : (obj.en || ""));
         setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "--");
         setTxt("det-az", `${Math.round(hor.az)}°`);
@@ -8423,9 +8439,13 @@
 
         const det = $("detail-sheet");
         if (det) {
+          const SD = SHEETS.detail, wasOpen = !det.classList.contains("hidden");
           det.dataset.objId = obj.id;
           det.dataset.objType = obj.type;
-          det.classList.remove("hidden");
+          const playingSame = !!(storyP && storyP.state !== "idle" && storyCur && storyCur.key === obj.id);
+          const snap = (opts && opts.snap) || (playingSame ? "peek" : (wasOpen && SD && SD.snap !== "closed" ? SD.eff() : "full"));
+          if (SD) { if (!wasOpen) SD.returnFocus = document.activeElement; SD.body.scrollTop = 0; SD.open(snap); }
+          else det.classList.remove("hidden");
         }
         storyRefreshBtns();
         if (storyP && storyP.state !== "idle") storyDock();
@@ -12603,11 +12623,12 @@
         if (st._skh !== v) { st._skh = v; st.style.setProperty("--sk-h", v + "px"); syncZoomRockerPosition(); }
       }
       function makeSheet(el, o) {
-        const grab = el.querySelector(".sk-grab"), head = el.querySelector(".sk-head"), body = el.querySelector(".sk-body"), xb = el.querySelector(".sk-x");
+        const grab = el.querySelector(".sk-grab"), head = el.querySelector(".sk-head"), body = el.querySelector(".sk-body"), xb = el.querySelector(o.xSel || ".sk-x");
         const tab = document.createElement("button");
         tab.type = "button"; tab.className = "sk-tab glass-hud"; tab.dataset.sheet = o.name;
-        $("sky-stage").appendChild(tab);
-        const S = { name: o.name, el, tab, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
+        if (!o.modal) $("sky-stage").appendChild(tab); // modal sheets (detail, craft, library) have no re-open tab
+        // (a modal sheet is closed by its own close button / swipe, it never parks as a tab)
+        const S = { name: o.name, el, tab, body, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
         S.hOf = (s) => (s === "closed" ? 0 : S.h[s]);
         S.eff = () => (S.snap === "mid" && S.h.mid == null ? "full" : S.snap);
         const list = () => (S.h.mid != null ? ["closed", "peek", "mid", "full"] : ["closed", "peek", "full"]);
@@ -12624,6 +12645,7 @@
         }
         function apply(anim) {
           const sn = S.eff(); S.ty = tyOf(sn);
+          if (sn !== "full" && body.scrollTop) body.scrollTop = 0; // a scrolled body must not show deep content at mid / peek
           if (!anim || skReduced()) el.setAttribute("data-noanim", "");
           el.dataset.snap = sn; el.style.transform = `translate3d(0,${S.ty}px,0)`;
           el.toggleAttribute("data-scroll", sn === "full" && body.scrollHeight > body.clientHeight + 1);
@@ -12637,14 +12659,23 @@
         S.reveal = () => S.set(o.reopen || "peek");
         S.step = (d) => { const L = list().filter((s) => s !== "closed"); const i = Math.max(0, L.indexOf(S.eff())); S.set(L[Math.max(0, Math.min(L.length - 1, i + d))]); };
         S.cycle = () => { const L = list().filter((s) => s !== "closed"); const i = L.indexOf(S.eff()); S.set(i >= L.length - 1 ? "peek" : L[i + 1]); };
+        // modal sheets: open / dismiss without a tab
+        S.open = (snap) => { el.classList.remove("hidden"); clearTimeout(S._hideT); S.snap = snap; if (measure()) apply(false); };
+        S.dismiss = (animate) => {
+          clearTimeout(S._hideT);
+          if (animate && !skReduced() && !el.classList.contains("hidden")) {
+            S.snap = "closed"; if (measure()) apply(true);
+            S._hideT = setTimeout(() => { el.classList.add("hidden"); el.style.transform = ""; }, 260);
+          } else { S.snap = "closed"; el.classList.add("hidden"); el.style.transform = ""; }
+        };
         S.syncTab = () => {
-          tab.classList.toggle("on", S.snap === "closed" && !el.classList.contains("hidden"));
+          tab.classList.toggle("on", !o.modal && S.snap === "closed" && !el.classList.contains("hidden"));
           const tt = "▴ " + (o.tabText ? o.tabText() : t("skTab"));
           if (tab._t !== tt) { tab._t = tt; tab.textContent = tt; }
         };
         S.onShown = () => { if (measure()) apply(false); };
         S.labels = () => {
-          xb.setAttribute("aria-label", t("skClose")); xb.title = t("skClose");
+          if (!o.modal) { xb.setAttribute("aria-label", t("skClose")); xb.title = t("skClose"); }
           tab.setAttribute("aria-label", t("skTabAria")); el.setAttribute("aria-label", t(o.ariaKey));
           S.syncTab(); if (measure()) apply(false);
         };
@@ -12688,6 +12719,7 @@
           else to = L.reduce((p, s) => (Math.abs(S.hOf(s) - vis) < Math.abs(S.hOf(p) - vis) ? s : p), L[0]);
           S.lastV = v; S.last = { from: d.from, to, v };
           S.set(to);
+          if (o.modal && to === "closed") o.onDismiss("swipe");
         };
         el.addEventListener("pointerup", (e) => end(e, false));
         el.addEventListener("pointercancel", (e) => end(e, true));
@@ -12695,9 +12727,10 @@
         // buttons and keyboard
         grab.addEventListener("click", () => S.cycle());
         head.addEventListener("click", (e) => { if (!e.target.closest("button, a, select, input")) S.cycle(); });
-        xb.addEventListener("click", () => { S.set("closed"); tab.focus(); });
+        if (!o.modal) xb.addEventListener("click", () => { S.set("closed"); tab.focus(); });
         tab.addEventListener("click", () => { S.set("peek"); grab.focus(); });
         el.addEventListener("keydown", (e) => {
+          if (o.modal && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); o.onDismiss("esc"); return; }
           if (e.key === "Escape" && S.eff() !== "peek" && S.snap !== "closed") { e.preventDefault(); e.stopPropagation(); S.set("peek"); grab.focus(); return; }
           if (e.target !== grab) return;
           if (e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); S.step(1); }
@@ -12715,6 +12748,8 @@
         const mk = (id, name, o) => { const el = $(id); if (el) SHEETS[name] = makeSheet(el, Object.assign({ name }, o)); };
         mk("orbit-controls", "orbit", { reopen: "peek", ariaKey: "skOrbitAria", tabText: () => objDisplayName(getOrbitTargetObj()) });
         mk("system-controls", "system", { reopen: "peek", ariaKey: "skSystemAria", tabText: () => { const CM = sysCM(); return CM ? CM.levelName(state.sys.level || "solar", state.lang) : t("skTab"); } });
+        mk("detail-sheet", "detail", { modal: true, xSel: "#btn-close-detail", ariaKey: "skDetailAria", onDismiss: (w) => closeDetailSheet(w) });
+        mk("craft-sheet", "craft", { modal: true, xSel: "#btn-close-craft", ariaKey: "skCraftAria", onDismiss: () => closeCraftSheet(true) });
         mk("cockpit-controls", "cockpit", { reopen: "full", ariaKey: "skCockpitAria", tabText: () => (($("ck-target-name") || {}).textContent || "").trim() || t("skTab") });
       }
 
@@ -12868,6 +12903,7 @@
           setTimelapse: (b) => { state.timelapseOn = !!b; syncOrbitControlsUI(); },
           getDistLimits: () => ({ min: orbMinDist(), home: orbHomeDist(), max: orbMaxDist() }),
           setMode: (m) => setSkyMode(m),
+          projectedHits: () => { const r = canvas.getBoundingClientRect(); return state.projectedHits.map((h) => ({ id: h.obj.id, x: h.x + r.left, y: h.y + r.top })).sort((a, b) => Math.hypot(a.x - r.left - r.width / 2, a.y - r.top - r.height * 0.35) - Math.hypot(b.x - r.left - r.width / 2, b.y - r.top - r.height * 0.35)); },
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
           startCockpit: (id, prog) => { armCockpitDestination(id, { silent: true }); const ck = state.cockpit; ck.progress = prog; ck.flying = false; ck.phase = prog > 0 ? "paused" : "armed"; syncCockpitButtons(); },
@@ -16131,7 +16167,7 @@
             const drawer = $("search-drawer");
             if (drawer && !drawer.classList.contains("hidden")) { drawer.classList.add("hidden"); return; }
             const det = $("detail-sheet");
-            if (det && !det.classList.contains("hidden")) { det.classList.add("hidden"); return; }
+            if (det && !det.classList.contains("hidden")) { closeDetailSheet("esc"); return; }
             const rt = $("cockpit-route-sheet");
             if (rt && !rt.classList.contains("hidden")) { rt.classList.add("hidden"); return; }
             const hd = $("habitable-drawer");
@@ -16248,14 +16284,7 @@
         on("thud-btn-orbit", "click", () => {
           if (state.lockedTarget) openPlanetOrbitMode(state.lockedTarget.id);
         });
-        on("btn-close-detail", "click", () => {
-          const d = $("detail-sheet"); if (!d) return;
-          const thud = $("target-hud");
-          const mine = SPOT.on && SPOT.obj && d.dataset.objId === SPOT.obj.id && d.dataset.objType === SPOT.obj.type;
-          d.classList.add("hidden");
-          storyStop("close");
-          if (mine && (!thud || thud.classList.contains("hidden"))) spotUnlock();
-        });
+        on("btn-close-detail", "click", () => closeDetailSheet("btn"));
         storyBtnsInit();
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
@@ -17219,7 +17248,7 @@
               const d = Math.hypot(h.x - x, h.y - y);
               if (d < bestD) { bestD = d; best = h.obj; }
             });
-            if (best) openDetailSheet(best);
+            if (best) openDetailSheet(best, { snap: "mid" });
           });
 
           const orbitDoubleZoom = () => {

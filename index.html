@@ -7392,21 +7392,46 @@
         } else if (state.cleanHud) {
           rb = 14;
         }
-        /* dome compass rose: sits above the chip row (or the sheet / drawer), the zoom rocker is lifted above it; hidden while a target card or drawer owns the bottom */
+        /* dome compass rose: above the chip row by default; above whatever owns the bottom (target card, time-machine bar, meteor drawer,
+           detail sheet at peek) otherwise, with the zoom stack lifted above it. Too little room: rose 56 -> 44 px, then the zoom stack
+           is hidden (pinch still zooms), and only with no room at all is the rose hidden. */
         const dcEl = $("sky-dome-compass");
+        let rkHide = false;
         if (dcEl && DC.shown) {
-          if (drawerOpen) {
-            dcEl.style.visibility = "hidden";
-          } else {
-            dcEl.style.visibility = "";
+          const dEl0 = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          let occ = null; // bottom offset of the top edge of the thing that owns the bottom
+          if (dEl0) occ = Math.max(0, H - (dEl0.getBoundingClientRect().top - stage.getBoundingClientRect().top));
+          else if (SK && !SK.el.classList.contains("hidden")) occ = stage._skh || 0;
+          dcEl.style.visibility = "";
+          if (occ == null) {
             const qb0 = $("sky-quick-bar");
             const dcb = rb != null ? rb : (qb0 && !qb0.classList.contains("hidden") ? 10 + qb0.offsetHeight + 6 : 14);
+            if (dcEl.style.width) { dcEl.style.width = ""; dcEl.style.height = ""; }
             dcEl.style.bottom = dcb + "px";
             rb = dcb + (dcEl.offsetHeight || 56) + 6;
+          } else {
+            const G = 8, rkH1 = rocker.offsetHeight || 104;
+            const topLimit = rail.offsetTop + sc.offsetTop + 34 + 8; // pinned row + one rail row stay clear
+            const avail = H - occ - topLimit;
+            let size = 56, showRk = true, showDc = true;
+            if (avail < G + 56 + G + rkH1) { size = 44; }
+            if (avail < G + 44 + G + rkH1) { showRk = false; size = avail >= G + 56 ? 56 : 44; }
+            if (avail < G + 44) showDc = false;
+            if (!showDc) {
+              dcEl.style.visibility = "hidden";
+              rkHide = !(avail >= rkH1 + 8); // keep the zoom stack if it alone fits above the card
+              rb = Math.max(occ + 8, 0);
+            } else {
+              const px = size === 56 ? "" : size + "px";
+              dcEl.style.width = px; dcEl.style.height = px;
+              dcEl.style.bottom = (occ + G) + "px";
+              rkHide = !showRk;
+              rb = occ + G + size + G;
+            }
           }
         }
         rocker.style.bottom = rb == null ? "" : rb + "px";
-        rocker.style.visibility = ""; // the rocker is never hidden: the rail scroller is bounded above it instead
+        rocker.style.visibility = rkHide ? "hidden" : ""; // hidden only when the dome rose and the zoom stack cannot both fit above a card
         if (state.skyMode === "globe3d" || state.skyMode === "dome2d") {
           const drawer = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
           const qb = $("sky-quick-bar");
@@ -7424,7 +7449,7 @@
           const cb = $("sky-compass-bar");
           if (cb && cb._h !== cmpH) { cb._h = cmpH; stage.style.setProperty("--cmp-h", Math.max(0, cmpH) + "px"); cb.classList.toggle("cmp-tiny", cmpH < 96); }
         }
-        const rkH = rocker.offsetHeight || 104;
+        const rkH = rkHide ? 0 : (rocker.offsetHeight || 104);
         const rkTop = H - (rb == null ? 56 : rb) - rkH;
         const scTop = rail.offsetTop + sc.offsetTop;
         sc.style.maxHeight = Math.max(32, Math.floor(rkTop - 8 - scTop)) + "px";
@@ -15951,6 +15976,14 @@
           state.slewingTo = { az: 0, alt: state.viewAlt };
         });
         b.addEventListener("pointerdown", (e) => e.stopPropagation());
+        // re-layout whenever a card / drawer changes height (1-2 line titles, story caption row) or the stage is resized
+        if (window.ResizeObserver) {
+          try {
+            const ro = new ResizeObserver(() => syncZoomRockerPosition());
+            ["target-hud", "time-machine-bar", "meteor-radar-drawer", "sky-stage", "sky-quick-bar"].forEach((id) => { const e = $(id); if (e) ro.observe(e); });
+          } catch (e) { /* optional */ }
+        }
+        window.addEventListener("resize", syncZoomRockerPosition);
       }
 
       function applyLanguageUI() {

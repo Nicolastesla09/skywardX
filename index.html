@@ -176,7 +176,11 @@
       border-radius: 14px; font: 600 11px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,.45); max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sk-tab.on { display: inline-flex; align-items: center; gap: 6px; }
     #sky-stage { --sk-h: 0px; }
-    #orb-pick-card { bottom: calc(var(--sk-h) + 8px); max-height: calc(100% - var(--sk-h) - 72px); overflow-y: auto; }
+    #cockpit-controls .sk-head > button { flex: 1 1 64px; min-width: 0; }
+    #cockpit-controls .sk-head > div { flex: 0 1 auto; min-width: 0; }
+    #ck-btn-info, #ck-timer, #cockpit-controls .sk-x { white-space: nowrap; flex-shrink: 0; }
+    #ck-dist-rem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #sys-card, #orb-pick-card { bottom: calc(var(--sk-h) + 8px); max-height: calc(100% - var(--sk-h) - 72px); overflow-y: auto; }
     #sky-stage[data-sk-tuck] #sys-card, #sky-stage[data-sk-tuck] #orb-pick-card { visibility: hidden; pointer-events: none; }
     #orbit-picker-strip { bottom: calc(var(--sk-h) + 6px); }
     #ck-surface-chip { bottom: calc(var(--sk-h) + 12px); }
@@ -670,8 +674,7 @@
             </button>
 
             <button id="ck-surface-chip" type="button"
-              class="hidden absolute left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-obsidian/90 border border-jade/60 text-[11px] font-mono text-jade shadow-lg backdrop-blur-md hover:bg-jade/15 transition"
-              style="bottom:96px">🪐 Xuống bề mặt</button>
+              class="hidden absolute left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-obsidian/90 border border-jade/60 text-[11px] font-mono text-jade shadow-lg backdrop-blur-md hover:bg-jade/15 transition">🪐 Xuống bề mặt</button>
 
             <!-- Zoom Rocker & Reset Controls -->
             <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
@@ -823,9 +826,10 @@
             </div>
 
             <!-- Mode 3: Minimal 2-Row Space Cockpit Telemetry Controls -->
-            <button id="ck-next-leg" type="button" class="hidden absolute left-1/2 -translate-x-1/2 bottom-[124px] z-30 px-3 py-1.5 rounded-full bg-gold text-obsidian font-mono font-bold text-[11px] shadow-xl max-w-[92%] truncate"></button>
-            <div id="cockpit-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5 cockpit-scanline">
-              <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
+            <button id="ck-next-leg" type="button" class="hidden absolute left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-full bg-gold text-obsidian font-mono font-bold text-[11px] shadow-xl max-w-[92%] truncate"></button>
+            <div id="cockpit-controls" data-sheet="cockpit" role="region" aria-label="Bảng điều khiển bay" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 cockpit-scanline">
+              <button type="button" class="sk-grab" aria-controls="cockpit-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
+              <div class="sk-head flex items-center justify-between gap-2 text-[10px] font-mono">
                 <button id="ck-btn-target-route" type="button" title="Nhấn để đổi nơi đi & nơi đến"
                   class="min-w-0 flex-1 flex items-center gap-1 px-1.5 py-0.5 -ml-1.5 rounded-lg border border-transparent hover:border-gold/45 hover:bg-gold/10 transition text-left cursor-pointer group">
                   <span id="ck-target-name" class="text-gold font-bold truncate">M31 • Andromeda</span>
@@ -838,14 +842,17 @@
                   <span id="ck-timer" class="text-jade">⏳ --</span>
                   <button id="ck-btn-info" type="button" title="Thông tin mục tiêu" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold hover:bg-gold/15 text-[10px] font-mono">ⓘ</button>
                   <button id="ck-btn-recenter" type="button" title="Nhìn thẳng mục tiêu" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.18)] text-ivory hover:border-gold text-[10px] font-mono">⌖</button>
+                  <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 text-[10px] font-mono">
+              <div id="cockpit-controls-body" class="sk-body">
+              <div data-tier="full" class="flex items-center gap-1.5 text-[10px] font-mono">
                 <button id="ck-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold text-obsidian font-bold shrink-0">⏸ Bay</button>
                 <button id="ck-btn-speed" type="button" class="px-2 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0">Warp 1×</button>
                 <button id="ck-btn-restart" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory shrink-0">↺</button>
                 <input id="ck-progress-slider" type="range" min="0" max="1000" step="2" value="80" class="flex-1 min-w-0 sky-range" />
                 <span id="ck-speed-readout" class="text-gold shrink-0 w-7 text-right">1×</span>
+              </div>
               </div>
             </div>
 
@@ -921,11 +928,16 @@
                 <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[10px]">🚀 Bay tới</button>
               </div>
             </div>
-            <div id="system-controls" class="hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20 space-y-1.5">
-              <p id="uni-crumb" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
-              <select id="sys-level-sel" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
-              <p id="uni-note" class="hidden text-[9px] font-mono text-muted leading-snug"></p>
-              <div id="sys-time-block" class="space-y-1.5">
+            <div id="system-controls" data-sheet="system" role="region" aria-label="Bảng bản đồ vũ trụ" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.92)] backdrop-blur-md border border-gold/45 shadow-2xl z-20">
+              <button type="button" class="sk-grab" aria-controls="system-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
+              <div class="sk-head flex items-center gap-2 text-[11px] font-mono">
+                <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
+                <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
+              </div>
+              <div id="system-controls-body" class="sk-body space-y-1.5">
+              <p id="uni-crumb" data-tier="mid" class="text-[10px] font-mono text-gold truncate" aria-live="polite"></p>
+              <select id="sys-level-sel" data-tier="mid" class="sel-chip sel-gold w-full min-h-[36px]" aria-label="Cấp bản đồ"></select>
+              <div id="sys-time-block" data-tier="mid" class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <button id="sys-date-btn" type="button" class="min-w-0 flex-1 text-left">
                   <span id="sys-date" class="block text-[15px] font-mono font-bold text-gold leading-tight truncate">--</span>
@@ -945,11 +957,13 @@
                 <button id="sys-rate-year" type="button" data-sys-speed="year" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 năm/s</button>
               </div>
               </div>
-              <div id="sys-focus-row" class="flex items-center gap-1.5">
+              <div id="sys-focus-row" data-tier="full" class="flex items-center gap-1.5">
                 <select id="sys-focus-sel" class="sel-chip flex-1 min-w-0" aria-label="Tâm nhìn"></select>
                 <select id="sys-scale-sel" class="sel-chip sel-gold flex-1 min-w-0" aria-label="Tỉ lệ khoảng cách"></select>
               </div>
-              <p id="sys-note" class="text-[9px] font-mono text-muted truncate"></p>
+              <p id="uni-note" data-tier="full" class="hidden text-[9px] font-mono text-muted leading-snug"></p>
+              <p id="sys-note" data-tier="full" class="text-[9px] font-mono text-muted truncate"></p>
+              </div>
             </div>
           </div>
 
@@ -6962,14 +6976,9 @@
           if (cardOn && !tuck) rb += cardH + 8;
           if (state.skyMode === "orbit3d" && state.orbit.pickerOpen) rb += 42;
           if (drawerOpen) rb = Math.max(rb + 106, 244);
-        } else if (state.skyMode === "cockpit3d") {
+        } else if (state.skyMode === "cockpit3d" || state.skyMode === "system3d" || state.skyMode === "orbit3d") {
           stage.removeAttribute("data-sk-tuck");
-          rb = drawerOpen ? 226 : 108;
-        } else if (state.skyMode === "system3d") {
-          const sc0 = $("system-controls"), cd = $("sys-card");
-          const sch = sc0 && sc0.offsetHeight > 0 ? sc0.offsetHeight : 120;
-          const cardOn = cd && !cd.classList.contains("hidden");
-          rb = sch + 20 + (cardOn ? (cd.offsetHeight || 150) + 10 : 0);
+          rb = 108;
         } else if (tmOpen) {
           rb = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
         } else if (drawerOpen) {
@@ -7592,6 +7601,7 @@
         ["detail-sheet", "search-drawer", "target-hud", "habitable-drawer", "cockpit-route-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
         setSkyMode("cockpit3d");
         syncCockpitButtons();
+        if (SHEETS.cockpit) SHEETS.cockpit.reveal();
         if (!(opts && opts.silent)) openCockpitRouteSheet({ confirm: true });
       }
       function startCockpitFlightTo(targetId) { armCockpitDestination(targetId); }
@@ -11139,6 +11149,15 @@
         }
       }
 
+      /* One-line summary shown while the system sheet is at peek (diffed: it is written from the frame loop). */
+      function updateSysPeek(simDate) {
+        const el = $("sys-peek"), s = state.sys, CM = sysCM();
+        if (!el) return;
+        const lv = s.level || "solar";
+        let txt = CM ? CM.levelName(lv, state.lang) : "";
+        if (lv === "solar" || lv === "earth") { const d = simDate || getSimDate(); txt += " • " + (!s.paused && s.speed === "live" ? "LIVE" : sysRateText()) + " • " + fmtObsDate(d, state.lang) + " " + fmtObsHM(d); }
+        if (el._t !== txt) { el._t = txt; el.textContent = txt; }
+      }
       function sysRateText() {
         const s = state.sys;
         if (s.paused) return t("sysRatePaused");
@@ -11199,6 +11218,7 @@
           }
           setTxt("sys-date", fmtObsDate(simDate, state.lang) + " • " + fmtObsHM(simDate));
           setTxt("sys-rate-lbl", sysRateText());
+          updateSysPeek(simDate);
           if (!s.syncAt || ts - s.syncAt > 1000 || ts < s.syncAt) { s.syncAt = ts; syncCustomDateTimeInput(); }
         }
         if (s.selectedId && !s.uniSel && (!s.cardAt || ts - s.cardAt > 500 || ts < s.cardAt)) {
@@ -11450,7 +11470,9 @@
       function showUniCard(it) {
         const s = state.sys, c = $("sys-card"), CM = sysCM();
         if (!c || !it || !CM) return;
+        const prevUni = s.uniSel && s.uniSel.id;
         s.uniSel = it; s.selectedId = "";
+        if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
         const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon" }[it.kind] || "uniTypeStar";
         const gt = it.kind === "galaxy" && it.gtype ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
@@ -11484,8 +11506,6 @@
         const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
         show(["sys-card-fly"], canFly);
         c.classList.remove("hidden");
-        const ctl = $("system-controls");
-        c.style.bottom = ((ctl ? ctl.offsetHeight : 120) + 18) + "px";
         syncZoomRockerPosition();
       }
 
@@ -11507,10 +11527,12 @@
       }
       function sysSelect(id, opts) {
         const s = state.sys;
+        const prevSel = s.selectedId;
         s.uniSel = null;
         s.selectedId = id;
         if (opts && opts.focus) sysFocus(id);
         showSysCard();
+        if (id !== prevSel && SHEETS.system) SHEETS.system.reveal();
       }
       function sysFocus(id) {
         const s = state.sys;
@@ -11621,8 +11643,6 @@
         const fl = $("sys-card-fly"); if (fl) fl.classList.toggle("hidden", id === "Pluto");
         const fo = $("sys-card-follow");
         if (fo) { fo.classList.toggle("hidden", id === "Sun" && s.focusId === "Sun"); fo.textContent = s.focusId === id && id !== "Sun" ? t("sysCardUnfollow") : (id === "Sun" ? t("sysCardUnfollow") : t("sysCardFollow")); }
-        const ctl = $("system-controls");
-        card.style.bottom = ((ctl ? ctl.offsetHeight : 120) + 18) + "px";
         syncZoomRockerPosition();
       }
 
@@ -11769,6 +11789,7 @@
         } catch (e) { /* universe UI is optional */ }
         const cardOn = !$("sys-card").classList.contains("hidden");
         if (cardOn) { if (s.uniSel) showUniCard(s.uniSel); else sysUpdateCard(); }
+        updateSysPeek();
         syncZoomRockerPosition();
       }
 
@@ -11952,6 +11973,8 @@
       function initSheets() {
         const mk = (id, name, o) => { const el = $(id); if (el) SHEETS[name] = makeSheet(el, Object.assign({ name }, o)); };
         mk("orbit-controls", "orbit", { reopen: "peek", ariaKey: "skOrbitAria", tabText: () => objDisplayName(getOrbitTargetObj()) });
+        mk("system-controls", "system", { reopen: "peek", ariaKey: "skSystemAria", tabText: () => { const CM = sysCM(); return CM ? CM.levelName(state.sys.level || "solar", state.lang) : t("skTab"); } });
+        mk("cockpit-controls", "cockpit", { reopen: "full", ariaKey: "skCockpitAria", tabText: () => (($("ck-target-name") || {}).textContent || "").trim() || t("skTab") });
       }
 
 

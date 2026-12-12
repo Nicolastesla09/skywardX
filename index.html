@@ -1569,6 +1569,15 @@
 
             <!-- INDIVIDUAL TỬ VI VIEW -->
             <div id="tuvi-single-view" class="space-y-3">
+              <div id="tuvi-time-note" class="hidden space-y-1.5 px-3 py-2 rounded-xl bg-surface border border-gold/35 text-[11px] font-mono leading-snug" aria-live="polite">
+                <p id="tuvi-time-late" class="hidden text-gold"></p>
+                <p id="tuvi-time-warn" class="hidden text-vermilion"></p>
+                <p id="tuvi-time-alt" class="hidden text-gold"></p>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btn-tuvi-alt" type="button" class="hidden px-3 py-2 min-h-[40px] rounded-xl bg-gold text-obsidian font-semibold text-[11px]"></button>
+                  <button id="btn-tuvi-alt-back" type="button" class="hidden px-3 py-2 min-h-[40px] rounded-xl bg-obsidian border border-gold/50 text-gold text-[11px]"></button>
+                </div>
+              </div>
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-3 text-[10px] font-mono text-muted px-1">
                   <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-gold"></span> <span id="tuvi-leg-sel">Cung chọn</span></span>
@@ -1720,8 +1729,29 @@
                     class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
                 </div>
                 <div>
+                  <label id="pf-lbl-time" for="pf-time" class="block text-[11px] font-mono text-muted mb-1">Giờ sinh (giờ:phút)</label>
+                  <input id="pf-time" type="time"
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-2 min-h-[36px] text-[11px] font-mono text-ivory/90 cursor-pointer">
+                  <input id="pf-time-unknown" type="checkbox" class="w-4 h-4 shrink-0 accent-[#DFBC72]" />
+                  <span id="pf-lbl-unknown">Không nhớ giờ chính xác</span>
+                </label>
+                <div id="pf-time-info" aria-live="polite" class="hidden space-y-1.5 text-[11px] font-mono leading-snug">
+                  <p id="pf-time-chi" class="text-jade"></p>
+                  <p id="pf-time-conv" class="hidden text-muted"></p>
+                  <p id="pf-time-late" class="hidden text-gold"></p>
+                  <p id="pf-time-warn" class="hidden text-vermilion"></p>
+                </div>
+                <label id="pf-south-wrap" class="hidden flex items-start gap-2 min-h-[36px] text-[11px] font-mono text-ivory/90 cursor-pointer">
+                  <input id="pf-south" type="checkbox" class="w-4 h-4 mt-0.5 shrink-0 accent-[#DFBC72]" />
+                  <span id="pf-lbl-south">Sinh ở miền Nam (đồng hồ UTC+8 thời đó) – quy về UTC+7</span>
+                </label>
+                <div id="pf-hour-wrap" class="hidden">
                   <label id="pf-lbl-hour" for="pf-hour" class="block text-[11px] font-mono text-muted mb-1">Giờ sinh (Địa Chi)</label>
-                  <select id="pf-hour" required
+                  <select id="pf-hour"
                     class="w-full px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
                     <option value="">-- Chọn giờ sinh --</option>
                     <option value="0">Tý (23h–01h)</option>
@@ -2425,6 +2455,14 @@
           pfLblName: "Họ tên / Biệt danh", pfPhName: "Nhập họ và tên...",
           pfLblDob: "Ngày sinh (Dương lịch)", pfLblHour: "Giờ sinh (Địa Chi)",
           pfHourPh: "-- Chọn giờ sinh --",
+          pfLblTime: "Giờ sinh (giờ:phút)", pfTimeUnknown: "Không nhớ giờ chính xác",
+          pfTimeChi: "→ giờ {chi} ({range})", pfTimeConv: "Quy về UTC+7: {time}{day}", pfTimeConvPrev: " (ngày hôm trước)", pfTimeConvNext: " (ngày hôm sau)",
+          pfTimeSouth: "Sinh ở miền Nam (đồng hồ UTC+8 thời đó) – quy về UTC+7",
+          pfTimeLate: "Sinh từ 23h đến 23h59: lá số tính theo ngày âm lịch của ngày kế tiếp ({date}).",
+          pfTimeWarn: "Giờ sinh cách ranh giới giờ {x}/{y} chỉ {n} phút. Nếu giờ thật lệch tới 30 phút, lá số sẽ đổi sang giờ {to}.",
+          pfTimeAltBtn: "Xem lá số giờ {to}", pfTimeAltNote: "Đang xem thử lá số giờ {to} (chưa lưu, hồ sơ giữ nguyên).", pfTimeAltBack: "Về lá số đã lưu",
+          pfTimeNeed: "Vui lòng nhập giờ sinh (giờ:phút) hoặc chọn ô “Không nhớ giờ chính xác”.",
+          tvLeapTag: "nhuận", tvHourWord: "Giờ",
           pfLblGender: "Giới tính (An đại vận Tử Vi)",
           pfGenderPh: "-- Chọn giới tính --",
           pfMale: "Nam", pfFemale: "Nữ",
@@ -2917,6 +2955,14 @@
           pfLblName: "Full Name / Nickname", pfPhName: "Enter name...",
           pfLblDob: "Birth Date (Gregorian)", pfLblHour: "Birth Hour (Earthly Branch)",
           pfHourPh: "-- Select birth hour --",
+          pfLblTime: "Birth time (hh:mm)", pfTimeUnknown: "I don't know the exact time",
+          pfTimeChi: "→ hour of {chi} ({range})", pfTimeConv: "Converted to UTC+7: {time}{day}", pfTimeConvPrev: " (previous day)", pfTimeConvNext: " (next day)",
+          pfTimeSouth: "Born in the South (clocks were UTC+8 then): convert to UTC+7",
+          pfTimeLate: "Born 23:00 to 23:59: the chart uses the lunar date of the next day ({date}).",
+          pfTimeWarn: "Birth time is only {n} min from the {x}/{y} hour boundary. If the real time is off by up to 30 minutes, the chart changes to the hour of {to}.",
+          pfTimeAltBtn: "View the {to}-hour chart", pfTimeAltNote: "Previewing the {to}-hour chart (not saved, the profile is unchanged).", pfTimeAltBack: "Back to the saved chart",
+          pfTimeNeed: "Please enter the birth time (hh:mm) or tick “I don't know the exact time”.",
+          tvLeapTag: "leap", tvHourWord: "Hour",
           pfLblGender: "Gender (Tử Vi Decade Flow)",
           pfGenderPh: "-- Select gender --",
           pfMale: "Male", pfFemale: "Female",
@@ -4039,6 +4085,8 @@
           relation: "self",
           dob: "",
           hourChi: "",
+          birthTime: "",
+          birthSouth: false,
           gender: "",
           lat: 10.8231,
           lon: 106.6297,
@@ -4177,6 +4225,7 @@
         tuviView: "grid",
         tuviSelectedPalace: 2,
         tuviChart: null,
+        tuviAltChart: null,
         solarSystem: null,
         dailyVia: null,
         projectedHits: [],
@@ -5190,9 +5239,11 @@
       function hasCompleteProfile(p) {
         if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
         if (typeof p.dob !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.dob)) return false;
-        if (p.hourChi === "" || p.hourChi === null || p.hourChi === undefined) return false;
-        const hc = Number(p.hourChi);
-        if (!Number.isFinite(hc) || hc < 0 || hc > 11) return false;
+        if (!(typeof btParse === "function" && btParse(p.birthTime) !== null)) {
+          if (p.hourChi === "" || p.hourChi === null || p.hourChi === undefined) return false;
+          const hc = Number(p.hourChi);
+          if (!Number.isFinite(hc) || hc < 0 || hc > 11) return false;
+        }
         if (p.gender !== "male" && p.gender !== "female") return false;
         return true;
       }
@@ -6077,19 +6128,97 @@
         return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
       }
 
-      function computeTuViChart(profile) {
+      /* BIRTHTIME_BEGIN */
+      // Exact birth time -> Earthly Branch hour. Chi h covers [120h-60, 120h+60) minutes of the day (Ty = 23:00-00:59).
+      function btParse(s) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(String(s == null ? "" : s).trim());
+        if (!m) return null;
+        const h = Number(m[1]), mi = Number(m[2]);
+        return (h < 24 && mi < 60) ? h * 60 + mi : null;
+      }
+      function btChi(total) { return Math.floor(((((total % 1440) + 1440) % 1440) + 60) / 120) % 12; }
+      function btRange(chi) {
+        const a = (chi * 2 + 23) % 24, b = (chi * 2 + 1) % 24;
+        const f = (x) => String(x).padStart(2, "0") + "h";
+        return f(a) + "–" + f(b);
+      }
+      function btAddDays(y, m, d, n) {
+        const x = new Date(Date.UTC(y, m - 1, d + n));
+        return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate() };
+      }
+      let _btFmt;
+      // UTC offset (minutes) the Vietnamese clock used at this wall time, assuming it read +8 (southern clock). 480 or 420 or null (no Intl support).
+      function btOffsetMin(y, mo, d, h, mi) {
+        try {
+          if (_btFmt === undefined) _btFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Ho_Chi_Minh", timeZoneName: "shortOffset" });
+          if (!_btFmt) return null;
+          const inst = new Date(Date.UTC(y, mo - 1, d, h, mi) - 480 * 60000);
+          const part = _btFmt.formatToParts(inst).find((p) => p.type === "timeZoneName");
+          if (!part) return null;
+          if (part.value === "GMT") return 0;
+          const m = /^GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(part.value);
+          if (!m) return null;
+          const off = (Number(m[2]) * 60 + Number(m[3] || 0)) * (m[1] === "-" ? -1 : 1);
+          return off === 480 ? 480 : 420;
+        } catch (e) { _btFmt = null; return null; }
+      }
+      // true when the clock of that date was UTC+8 (then the "born in the South" option is offered)
+      function btSouthOffered(dob, birthTime) {
+        const tm = btParse(birthTime), dp = /^\d{4}-\d{2}-\d{2}$/.test(dob || "") ? dob.split("-").map(Number) : null;
+        if (tm === null || !dp) return false;
+        return btOffsetMin(dp[0], dp[1], dp[2], Math.floor(tm / 60), tm % 60) === 480;
+      }
+      // The one place that turns a person (dob + birthTime/birthSouth, or legacy hourChi) into chi, civil date and chart date.
+      // shiftMin moves the clock time (used for the "what if the real time was a bit different" chart).
+      function btResolve(p, shiftMin) {
+        const dp = String(p.dob).split("-").map(Number);
+        const tm = btParse(p.birthTime);
+        if (tm === null) {
+          const day = { y: dp[0], m: dp[1], d: dp[2] };
+          return { timed: false, hourChi: Number(p.hourChi), lateTy: false, civil: day, chart: day, conv: false, total: null, h: Number(p.hourChi) * 2, mi: 0, shiftedDay: 0 };
+        }
+        let total = tm + (shiftMin || 0), conv = false;
+        if (p.birthSouth && btSouthOffered(p.dob, p.birthTime)) { total -= 60; conv = true; }
+        let dd = 0;
+        if (total < 0) { total += 1440; dd = -1; } else if (total >= 1440) { total -= 1440; dd = 1; }
+        const civil = btAddDays(dp[0], dp[1], dp[2], dd);
+        const lateTy = total >= 1380;
+        const chart = lateTy ? btAddDays(civil.y, civil.m, civil.d, 1) : civil;
+        return { timed: true, hourChi: btChi(total), lateTy, civil, chart, conv, total, h: Math.floor(total / 60), mi: total % 60, shiftedDay: dd };
+      }
+      // Within 30 minutes of a Chi boundary? n = the smallest clock error that flips the hour; shift = signed minutes to reach the other hour.
+      function btBoundary(p) {
+        const r = btResolve(p);
+        if (!r.timed) return null;
+        const pos = (r.total + 60) % 120;
+        if (pos >= 90) { const n = 120 - pos; return { n, dir: 1, shift: n, from: r.hourChi, to: (r.hourChi + 1) % 12 }; }
+        if (pos < 30) { const n = pos + 1; return { n, dir: -1, shift: -n, from: r.hourChi, to: (r.hourChi + 11) % 12 }; }
+        return null;
+      }
+      // Normalised birth fields of a stored/typed person: birthTime ("" when absent), birthSouth, hourChi (derived when a time exists).
+      function btNormalize(p) {
+        const bt = btParse(p && p.birthTime) !== null ? String(p.birthTime).trim().replace(/^(\d):/, "0$1:") : "";
+        if (!bt) return { birthTime: "", birthSouth: false, hourChi: Number(p && p.hourChi) };
+        const south = !!(p && p.birthSouth);
+        return { birthTime: bt, birthSouth: south, hourChi: btResolve({ dob: p.dob, birthTime: bt, birthSouth: south }).hourChi };
+      }
+      /* BIRTHTIME_END */
+
+      function computeTuViChart(profile, shiftMin) {
         if (!hasCompleteProfile(profile)) return null;
-        const parts = profile.dob.split("-").map(Number);
-        const yy = parts[0];
-        const mm = parts[1];
-        const dd = parts[2];
-        const hourChi = Math.max(0, Math.min(11, Number(profile.hourChi)));
+        const bi = btResolve(profile, shiftMin);
+        const yy = bi.chart.y;
+        const mm = bi.chart.m;
+        const dd = bi.chart.d;
+        const hourChi = Math.max(0, Math.min(11, bi.hourChi));
         const lunar = convertSolar2Lunar(dd, mm, yy, 7);
+        // leap month: day 1-15 belongs to the leap month's own number, day 16+ counts as the next month (iztro fixLeap)
+        const lm = (lunar.leap && lunar.day > 15 && lunar.month < 12) ? lunar.month + 1 : lunar.month;
 
         const yearCanIdx = (lunar.year + 6) % 10;
         const yearChiIdx = (lunar.year + 8) % 12;
-        const menhIdx = (2 + (lunar.month - 1) - hourChi + 24) % 12;
-        const thanIdx = (2 + (lunar.month - 1) + hourChi) % 12;
+        const menhIdx = (2 + (lm - 1) - hourChi + 24) % 12;
+        const thanIdx = (2 + (lm - 1) + hourChi) % 12;
 
         // Cục (2=Thủy, 3=Mộc, 4=Kim, 5=Thổ, 6=Hỏa) = Nạp Âm hành of the Mệnh palace's Can-Chi.
         // Palace stems by Ngũ Hổ Độn: Dần takes Bính/Mậu/Canh/Nhâm/Giáp for Giáp-Kỷ/Ất-Canh/Bính-Tân/Đinh-Nhâm/Mậu-Quý years.
@@ -6157,8 +6286,8 @@
         addSub(locTonPos, "Lộc Tồn");
         addSub(locTonPos + 1, "Kình Dương");
         addSub(locTonPos - 1, "Đà La");
-        addSub(4 + (lunar.month - 1), "Tả Phù");
-        addSub(10 - (lunar.month - 1), "Hữu Bật");
+        addSub(4 + (lm - 1), "Tả Phù");
+        addSub(10 - (lm - 1), "Hữu Bật");
         addSub(10 - hourChi, "Văn Xương");
         addSub(4 + hourChi, "Văn Khúc");
         addSub(11 - hourChi, "Địa Không");
@@ -6175,6 +6304,9 @@
 
         return {
           lunar,
+          lunarMonthUsed: lm,
+          birth: bi,
+          hourChi,
           yearCanChi: `${CAN[yearCanIdx]} ${CHI[yearChiIdx]}`,
           cucName,
           menhIdx,
@@ -6217,7 +6349,8 @@
         const y = parts[0];
         const m = parts[1];
         const d = parts[2];
-        const natalDate = new Date(y, m - 1, d, Number(state.profile.hourChi) * 2, 0, 0);
+        const nb = btResolve(state.profile);
+        const natalDate = nb.timed ? new Date(nb.civil.y, nb.civil.m - 1, nb.civil.d, nb.h, nb.mi, 0) : new Date(y, m - 1, d, Number(state.profile.hourChi) * 2, 0, 0);
         const natalSS = computeSolarSystem(natalDate, state.profile.lat, state.profile.lon);
 
         const aspects = [
@@ -6595,15 +6728,40 @@
         }
       }
 
+      function tuviTimeNoteUI(saved) {
+        const box = $("tuvi-time-note"); if (!box) return;
+        const alt = state.tuviAltChart, p = state.profile;
+        const set = (id, txt) => { const el = $(id); if (!el) return; el.textContent = txt || ""; el.classList.toggle("hidden", !txt); };
+        const b = saved && saved.birth && saved.birth.timed ? btBoundary(p) : null;
+        const b0 = saved && saved.birth;
+        set("tuvi-time-late", b0 && b0.lateTy ? btFmt(t("pfTimeLate"), { date: btLunarStr(saved.lunar) }) : "");
+        set("tuvi-time-warn", b && !alt ? btFmt(t("pfTimeWarn"), { x: CHI[b.dir > 0 ? b.from : b.to], y: CHI[b.dir > 0 ? b.to : b.from], n: b.n, to: CHI[b.to] }) : "");
+        set("tuvi-time-alt", alt ? btFmt(t("pfTimeAltNote"), { to: CHI[alt.hourChi] }) : "");
+        const ba = $("btn-tuvi-alt"), bb = $("btn-tuvi-alt-back");
+        if (ba) { ba.textContent = b ? btFmt(t("pfTimeAltBtn"), { to: CHI[b.to] }) : ""; ba.classList.toggle("hidden", !b || !!alt); }
+        if (bb) { bb.textContent = t("pfTimeAltBack"); bb.classList.toggle("hidden", !alt); }
+        box.classList.toggle("hidden", !(b0 && b0.lateTy) && !b && !alt);
+      }
+      function tuviSetAlt(on) {
+        if (on) {
+          const b = btBoundary(state.profile); if (!b) return;
+          state.tuviAltChart = computeEnhancedForPerson(state.profile, b.shift);
+        } else state.tuviAltChart = null;
+        const tv = state.tuviAltChart || state.tuviChart;
+        state.tuviSelectedPalace = tv ? tv.menhIdx : 0;
+        renderTuViUI();
+      }
+
       function renderTuViUI() {
         const emptyEl = $("tuvi-empty-state");
         const contentEl = $("tuvi-content");
         const singleView = $("tuvi-single-view");
         const relView = $("tuvi-rel-view");
-        const tv = (state.tuviChart && state.tuviChart.napAm)
+        const tvSaved = (state.tuviChart && state.tuviChart.napAm)
           ? state.tuviChart
           : computeEnhancedForPerson(state.profile);
-        state.tuviChart = tv;
+        state.tuviChart = tvSaved;
+        const tv = state.tuviAltChart || tvSaved;
 
         if (!hasCompleteProfile(state.profile) || !tv) {
           if (emptyEl) emptyEl.classList.remove("hidden");
@@ -6625,7 +6783,8 @@
         const eng = window.SkyTuViEngine;
         const relMeta = eng ? eng.getRelationMeta(state.profile.relation) : null;
         const relTag = relMeta ? `${relMeta.icon} ${isEn ? relMeta.en : relMeta.vi}` : "";
-        setTxt("tuvi-sub-info", `${state.profile.name}${relTag ? ` (${relTag})` : ""} • ${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi} • ${tv.cucName}`);
+        setTxt("tuvi-sub-info", `${state.profile.name}${relTag ? ` (${relTag})` : ""} • ${btLunarStr(tv.lunar)} ${tv.yearCanChi} • ${tv.cucName}`);
+        tuviTimeNoteUI(tvSaved);
 
         if (isRel) {
           renderTuViRelationshipUI();
@@ -6655,10 +6814,10 @@
                     <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2 flex flex-col justify-center items-center text-center space-y-0.5">
                       <p class="text-[9px] font-mono text-gold uppercase tracking-widest">SKYWARD • TỬ VI</p>
                       <p class="text-xs font-bold text-ivory truncate max-w-full">${escapeHtml(state.profile.name)}</p>
-                      <p class="text-[10px] font-mono text-muted">${tv.lunar.day}/${tv.lunar.month} ${tv.yearCanChi}</p>
+                      <p class="text-[10px] font-mono text-muted">${btLunarStr(tv.lunar)} ${tv.yearCanChi}</p>
                       ${tv.napAm ? `<p class="text-[10px] font-mono text-[#8ED0FF]">${isEn ? tv.napAm.en : tv.napAm.vi}</p>` : ""}
                       <p class="text-[10px] font-mono text-jade">${tv.cucName}</p>
-                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${isEn ? "Hour" : "Giờ"} ${CHI[Number(state.profile.hourChi)]}</p>
+                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${t("tvHourWord")} ${tv.birth && tv.birth.timed ? `${btPad(tv.birth.h)}:${btPad(tv.birth.mi)} ` : ""}${tv.birth && tv.birth.timed ? "(" + CHI[tv.hourChi] + ")" : CHI[tv.hourChi]}</p>
                     </div>
                   `;
                 }
@@ -13167,6 +13326,7 @@
           story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
           storyTopic: (id) => storyPlayList([storyTargetTopic(id)], null, "dbg"),
+          tuvi: () => ({ btOffsetMin, btResolve, btBoundary, state, selectActivePerson, startNewPersonForm, switchTab }),
           storyLib: (open) => (open ? openStoryLib() : closeStoryLib("dbg")),
           levelStory: (lv) => levelEntries(lv || state.sys.level).map((x) => x.id),
           topics: () => STORY_TOPICS.map((m) => m.id),
@@ -15989,6 +16149,10 @@
         if (pName) pName.placeholder = t("pfPhName");
         setTxt("pf-lbl-dob", t("pfLblDob"));
         setTxt("pf-lbl-hour", t("pfLblHour"));
+        setTxt("pf-lbl-time", t("pfLblTime"));
+        setTxt("pf-lbl-unknown", t("pfTimeUnknown"));
+        setTxt("pf-lbl-south", t("pfTimeSouth"));
+        pfTimeUI();
         const hSel = $("pf-hour");
         if (hSel && hSel.options.length > 0 && hSel.options[0].value === "") {
           hSel.options[0].text = t("pfHourPh");
@@ -16069,6 +16233,8 @@
           state.profile.name = "";
           state.profile.dob = "";
           state.profile.hourChi = "";
+          state.profile.birthTime = "";
+          state.profile.birthSouth = false;
           state.profile.gender = "";
           state.profile.relation = "self";
           return;
@@ -16076,6 +16242,8 @@
         state.profile.name = personObj.name || "";
         state.profile.dob = personObj.dob || "";
         state.profile.hourChi = (personObj.hourChi !== "" && personObj.hourChi != null) ? Number(personObj.hourChi) : "";
+        state.profile.birthTime = personObj.birthTime || "";
+        state.profile.birthSouth = !!personObj.birthSouth;
         state.profile.gender = personObj.gender || "";
         state.profile.relation = personObj.relation || "self";
       }
@@ -16097,7 +16265,7 @@
               name: String(p.name).trim(),
               relation: p.relation || "self",
               dob: p.dob,
-              hourChi: Number(p.hourChi),
+              ...btNormalize(p),
               gender: p.gender,
             }));
             const wantedActive = parsed && parsed.activeId;
@@ -16131,7 +16299,7 @@
                   name: p.name.trim(),
                   relation: p.relation || "self",
                   dob: p.dob,
-                  hourChi: Number(p.hourChi),
+                  ...btNormalize(p),
                   gender: p.gender,
                 };
                 state.people = [migrated];
@@ -16169,9 +16337,9 @@
         }
       }
 
-      function computeEnhancedForPerson(personObj) {
+      function computeEnhancedForPerson(personObj, shiftMin) {
         if (!hasCompleteProfile(personObj)) return null;
-        const base = computeTuViChart(personObj);
+        const base = computeTuViChart(personObj, shiftMin);
         if (!base) return null;
         return window.SkyTuViEngine ? window.SkyTuViEngine.computeEnhancedChart(personObj, base) : base;
       }
@@ -16182,6 +16350,10 @@
         const n = $("pf-name"); if (n) n.value = "";
         const d = $("pf-dob"); if (d) d.value = "";
         const h = $("pf-hour"); if (h) h.value = "";
+        const tm = $("pf-time"); if (tm) tm.value = "";
+        const tu = $("pf-time-unknown"); if (tu) tu.checked = false;
+        const sw0 = $("pf-south"); if (sw0) sw0.checked = false;
+        pfTimeUI();
         const g = $("pf-gender"); if (g) g.value = "";
         const r = $("pf-relation"); if (r) r.value = state.people.length ? "partner" : "self";
         setTxt("pf-status-badge", state.lang === "en" ? "Adding new person to list" : "Đang thêm hồ sơ người mới");
@@ -16206,7 +16378,7 @@
           name: candidate.name,
           relation: candidate.relation || "self",
           dob: candidate.dob,
-          hourChi: Number(candidate.hourChi),
+          ...btNormalize(candidate),
           gender: candidate.gender,
         };
         if (idx >= 0) {
@@ -16267,7 +16439,7 @@
                     ${isActive ? `<span class="text-[9px] font-mono text-jade">● ${isEn ? "Active" : "Đang xem"}</span>` : ""}
                   </div>
                   <p class="text-xs font-bold text-ivory truncate mt-1">${escapeHtml(p.name)}</p>
-                  <p class="text-[10px] font-mono text-muted">${p.dob} • ${CHI[Number(p.hourChi)] || ""} • ${p.gender === "female" ? (isEn ? "Female" : "Nữ") : (isEn ? "Male" : "Nam")}</p>
+                  <p class="text-[10px] font-mono text-muted">${p.dob} • ${p.birthTime ? p.birthTime + " " : ""}${CHI[Number(p.hourChi)] || ""} • ${p.gender === "female" ? (isEn ? "Female" : "Nữ") : (isEn ? "Male" : "Nam")}</p>
                 </button>
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" data-person-edit="${p.id}" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory hover:border-gold">${isEn ? "Edit" : "Sửa"}</button>
@@ -16321,11 +16493,60 @@
         });
       }
 
+      // ---- birth time form: live derived Chi, late-Ty note, boundary warning, South clock option ----
+      function btFmt(s, o) { return String(s).replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m)); }
+      function btLunarStr(l) { return `${l.day}/${l.month}${l.leap ? ` (${t("tvLeapTag")})` : ""}`; }
+      function btPad(n) { return String(n).padStart(2, "0"); }
+      function pfReadBirth() {
+        const unk = !!($("pf-time-unknown") && $("pf-time-unknown").checked);
+        const hv = $("pf-hour") ? $("pf-hour").value : "";
+        if (unk) return { birthTime: "", birthSouth: false, hourChi: hv !== "" ? Number(hv) : "", ok: hv !== "" };
+        const tv = $("pf-time") ? $("pf-time").value : "", dob = $("pf-dob") ? $("pf-dob").value : "";
+        if (btParse(tv) === null) return { birthTime: "", birthSouth: false, hourChi: "", ok: false };
+        const south = !!($("pf-south") && $("pf-south").checked) && btSouthOffered(dob, tv);
+        const nb = btNormalize({ dob: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : "2000-01-01", birthTime: tv, birthSouth: south });
+        return { birthTime: nb.birthTime, birthSouth: nb.birthSouth, hourChi: nb.hourChi, ok: true };
+      }
+      function pfTimeUI() {
+        const unk = !!($("pf-time-unknown") && $("pf-time-unknown").checked);
+        const tIn = $("pf-time"), wrap = $("pf-hour-wrap"), info = $("pf-time-info");
+        if (!tIn || !info) return;
+        tIn.disabled = unk;
+        if (wrap) wrap.classList.toggle("hidden", !unk);
+        const dob = $("pf-dob") ? $("pf-dob").value : "", tv = tIn.value;
+        const valid = !unk && btParse(tv) !== null;
+        const sw = $("pf-south-wrap"), hasDob = /^\d{4}-\d{2}-\d{2}$/.test(dob);
+        const offered = valid && hasDob && btSouthOffered(dob, tv);
+        if (sw) sw.classList.toggle("hidden", !offered);
+        if (!offered && $("pf-south")) $("pf-south").checked = false;
+        const show = (id, txt) => { const el = $(id); if (!el) return; el.textContent = txt || ""; el.classList.toggle("hidden", !txt); };
+        if (!valid) { info.classList.add("hidden"); ["pf-time-chi", "pf-time-conv", "pf-time-late", "pf-time-warn"].forEach((i) => show(i, "")); return; }
+        info.classList.remove("hidden");
+        const p = { dob: hasDob ? dob : "2000-01-01", birthTime: tv, birthSouth: !!($("pf-south") && $("pf-south").checked) };
+        const r = btResolve(p);
+        show("pf-time-chi", btFmt(t("pfTimeChi"), { chi: CHI[r.hourChi], range: btRange(r.hourChi) }));
+        show("pf-time-conv", r.conv ? btFmt(t("pfTimeConv"), { time: `${btPad(r.h)}:${btPad(r.mi)}`, day: r.shiftedDay < 0 ? t("pfTimeConvPrev") : r.shiftedDay > 0 ? t("pfTimeConvNext") : "" }) : "");
+        let late = "";
+        if (r.lateTy) { const l = convertSolar2Lunar(r.chart.d, r.chart.m, r.chart.y, 7); late = btFmt(t("pfTimeLate"), { date: btLunarStr(l) }); }
+        show("pf-time-late", late);
+        const b = btBoundary(p);
+        let warn = "";
+        if (b) {
+          const fwd = b.dir > 0;
+          warn = btFmt(t("pfTimeWarn"), { x: CHI[fwd ? b.from : b.to], y: CHI[fwd ? b.to : b.from], n: b.n, to: CHI[b.to] });
+        }
+        show("pf-time-warn", warn);
+      }
+
       function syncProfileForm() {
         const complete = hasCompleteProfile(state.profile);
         const n = $("pf-name"); if (n) n.value = state.profile.name || "";
         const d = $("pf-dob"); if (d) d.value = state.profile.dob || "";
         const h = $("pf-hour"); if (h) h.value = (state.profile.hourChi !== "" && state.profile.hourChi != null) ? String(state.profile.hourChi) : "";
+        const tm = $("pf-time"); if (tm) tm.value = state.profile.birthTime || "";
+        const tu = $("pf-time-unknown"); if (tu) tu.checked = !state.profile.birthTime && state.profile.hourChi !== "" && state.profile.hourChi != null;
+        const sw0 = $("pf-south"); if (sw0) sw0.checked = !!state.profile.birthSouth;
+        pfTimeUI();
         const g = $("pf-gender"); if (g) g.value = state.profile.gender || "";
         const r = $("pf-relation"); if (r) r.value = state.profile.relation || "self";
         syncLocationUI();
@@ -16344,6 +16565,7 @@
 
       function syncProfileAndRecompute() {
         syncProfileForm();
+        state.tuviAltChart = null;
         state.tuviChart = computeEnhancedForPerson(state.profile);
         state.tuviSelectedPalace = state.tuviChart ? state.tuviChart.menhIdx : 0;
         computeMergedVia();
@@ -17257,11 +17479,16 @@
         });
 
         // Profile Form, Multi-Person Roster, Clear & Quick Cities
+        ["pf-time", "pf-dob", "pf-time-unknown", "pf-south"].forEach((id) => { on(id, "input", pfTimeUI); on(id, "change", pfTimeUI); });
+        on("btn-tuvi-alt", "click", () => tuviSetAlt(true));
+        on("btn-tuvi-alt-back", "click", () => tuviSetAlt(false));
         on("btn-clear-profile", "click", () => {
           state.editingPersonId = "";
           state.profile.name = "";
           state.profile.dob = "";
           state.profile.hourChi = "";
+          state.profile.birthTime = "";
+          state.profile.birthSouth = false;
           state.profile.gender = "";
           state.profile.relation = "self";
           if (!state.people.length) {
@@ -17298,15 +17525,17 @@
           e.preventDefault();
           const n = $("pf-name");
           const d = $("pf-dob");
-          const h = $("pf-hour");
           const g = $("pf-gender");
           const relEl = $("pf-relation");
+          const birth = pfReadBirth();
           const candidate = {
             id: state.editingPersonId || ("p_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
             name: n ? n.value.trim() : "",
             relation: relEl ? (relEl.value || "self") : "self",
             dob: d ? d.value : "",
-            hourChi: h && h.value !== "" ? Number(h.value) : "",
+            hourChi: birth.hourChi,
+            birthTime: birth.birthTime,
+            birthSouth: birth.birthSouth,
             gender: g ? g.value : "",
             lat: state.profile.lat,
             lon: state.profile.lon,
@@ -17314,6 +17543,7 @@
             address: state.profile.address || "",
             locSource: state.profile.locSource || "preset",
           };
+          if (!birth.ok && n && n.value.trim() && d && d.value && g && g.value) { showToast(t("pfTimeNeed")); return; }
           if (!hasCompleteProfile(candidate)) {
             showToast(t("pfIncomplete"));
             return;

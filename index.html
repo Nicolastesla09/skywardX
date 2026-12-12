@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SKYWARD — Star Map &amp; Destiny Astrology</title>
   <meta name="description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta property="og:type" content="website" />
@@ -50,6 +50,7 @@
   </script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { touch-action: manipulation; } /* page pinch-zoom works outside the sky stage; no double-tap zoom */
     html, body {
       margin: 0;
       padding: 0;
@@ -16682,6 +16683,8 @@
       /* =================================================================
          16. BOOTSTRAP
          ================================================================= */
+      // iOS Safari pinch-zooms the page on gesture events; keep the sky stage and the location map for their own gestures
+      document.addEventListener("gesturestart", (e) => { if (e.target && e.target.closest && e.target.closest("#sky-stage, #loc-map-sheet")) e.preventDefault(); });
       window.onload = function () {
         loadProfile();
         bindEvents();

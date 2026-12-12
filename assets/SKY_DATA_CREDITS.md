@@ -78,3 +78,24 @@ See `assets/constellations/CREDITS.md` (Johan Meuris for Stellarium, Free Art Li
 - The app loads all of these from its own `assets/` folder; nothing is fetched from GitHub at run time.
 - Rebuild: `python3 -I tools/build_sky_catalog.py --dso|--names|--near <fresh empty dir>` (prints the sha256 of every
   input). See `assets/catalog/CREDITS.md`.
+
+## Galaxies for the universe map (`assets/catalog/galaxies.js`)
+
+- **Local Group and Local Volume** (681 galaxies to 10 Mpc, including the Milky Way satellites): the **Local Volume
+  Database** v1.1.3, Andrew B. Pace (2025, Open Journal of Astrophysics 8, 142, arXiv:2411.07424;
+  <https://github.com/apace7/local_volume_database>), released under **CC0 1.0**. Please cite Pace 2025 and the
+  repository; the measurements themselves are compiled by LVDB from the references it lists. The large host
+  galaxies (M31, M33, M81, NGC 5128 ...) come from its `data_input/<host>.yaml` files. Types follow the OpenNGC
+  Hubble type where a match exists, otherwise a rule on M_V and H I mass (see `tools/build_sky_catalog.py`).
+- **NGC/IC galaxies with a redshift** (10,111 rows): positions, magnitudes and Hubble types from **OpenNGC**,
+  (c) Mattia Verga, **CC BY-SA 4.0**, as in the deep-sky section above. Distance = v_LG / H0 with
+  v_LG = v_h - 79 cos l cos b + 296 sin l cos b - 36 sin b (Yahil, Tammann & Sandage 1977) and H0 = 70 km/s/Mpc,
+  floored at 350 km/s and flagged uncertain below 1100 km/s. Members of eight named clusters (Virgo, Fornax,
+  Centaurus, Hydra, Norma, Perseus, Coma, Shapley) are collapsed to the cluster distance with a small deterministic
+  scatter, which removes the "finger of God" streaks; literature distances from `dso.js` take priority. This is a
+  modelling choice and is stated on each card. The catalogue is magnitude-limited: it thins with distance and is
+  almost empty behind the Milky Way's plane (the zone of avoidance).
+- The derived file `galaxies.js` is distributed under **CC BY-SA 4.0** (it contains OpenNGC data). It is loaded
+  only when the universe map opens, from the app's own `assets/` folder; nothing is fetched from GitHub at run time.
+- Rebuild: `python3 -I tools/build_sky_catalog.py --galaxies <fresh empty dir>` (needs `dso.js`; prints sha256 of every input).
+

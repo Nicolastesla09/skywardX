@@ -2896,6 +2896,18 @@
     drop.frustumCulled = false; drop.visible = false;
     scene.add(drop);
 
+    // galactic-motion trails (one polyline per planet); positions are filled by sysBuildMotion when the frame's motion seq changes
+    const MOT_N = 1536, motLines = [], motPos = [];
+    for (let i = 0; i < SS.ORBITERS.length; i++) {
+      const g = new THREE.BufferGeometry(), a = new Float32Array(MOT_N * 3);
+      g.setAttribute("position", new THREE.BufferAttribute(a, 3));
+      const col = (SS.BODIES.find((b) => b.id === SS.ORBITERS[i]) || {}).color || "#ffffff";
+      const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color(col), transparent: true, opacity: 0.85, depthWrite: false }));
+      ln.frustumCulled = false; ln.visible = false;
+      scene.add(ln);
+      motLines.push(ln); motPos.push(a);
+    }
+
     // orbit lines
     const N = SS.ORBIT_N;
     const orbits = [];
@@ -2986,7 +2998,7 @@
     try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
 
     engine.system = {
-      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0,
+      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motN: MOT_N, motSeq: -1, motOn: false,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
       orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse,
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
@@ -2996,6 +3008,32 @@
     };
   }
 
+  /* galactic-motion trails: where each planet was over the last `span` years in a frame that does not move with the Sun.
+     Planet position then = orbit sample at its phase (no ephemeris calls), minus the Sun's displacement v * age. */
+  function sysBuildMotion(SS, S, f, M) {
+    const N = Math.min(S.motN, M.n || S.motN), f3 = S.f3, spanMs = M.spanYr * 365.25 * 864e5, vE = M.vE, scale = f.scale;
+    for (let i = 0; i < SS.ORBITERS.length; i++) {
+      const id = SS.ORBITERS[i], o = S.orbitById[id], meta = M.meta && M.meta[id], a = S.motPos[i], ln = S.motLines[i];
+      if (!o || !o.ready || !meta || !f.pos[id]) { ln.userData.ok = false; continue; }
+      const raw = o.raw, RN = SS.ORBIT_N, pn = f.pos[id];
+      // trail end aligned with the planet's drawn position
+      let ph = SS.orbitPhase(meta, M.simMs) * RN, i0 = Math.floor(ph) % RN, fr = ph - Math.floor(ph), i1 = (i0 + 1) % RN;
+      const ex = pn[0] - (raw[i0 * 3] + (raw[i1 * 3] - raw[i0 * 3]) * fr), ey = pn[1] - (raw[i0 * 3 + 1] + (raw[i1 * 3 + 1] - raw[i0 * 3 + 1]) * fr), ez = pn[2] - (raw[i0 * 3 + 2] + (raw[i1 * 3 + 2] - raw[i0 * 3 + 2]) * fr);
+      for (let j = 0; j < N; j++) {
+        const age = spanMs * (1 - j / (N - 1));               // ms before now
+        ph = SS.orbitPhase(meta, M.simMs - age) * RN; i0 = Math.floor(ph) % RN; fr = ph - Math.floor(ph); i1 = (i0 + 1) % RN;
+        const ay = age / (365.25 * 864e5);
+        const x = raw[i0 * 3] + (raw[i1 * 3] - raw[i0 * 3]) * fr + ex - vE[0] * ay;
+        const y = raw[i0 * 3 + 1] + (raw[i1 * 3 + 1] - raw[i0 * 3 + 1]) * fr + ey - vE[1] * ay;
+        const z = raw[i0 * 3 + 2] + (raw[i1 * 3 + 2] - raw[i0 * 3 + 2]) * fr + ez - vE[2] * ay;
+        SS.mapEclToWorld(scale, x, y, z, f3, 0);
+        a[j * 3] = f3[0]; a[j * 3 + 1] = f3[1]; a[j * 3 + 2] = f3[2];
+      }
+      ln.geometry.attributes.position.needsUpdate = true;
+      ln.geometry.setDrawRange(0, N);
+      ln.userData.ok = true;
+    }
+  }
   function sysRemapOrbit(SS, o, scale) {
     const raw = o.raw, pos = o.pos, f3 = engine.system.f3;
     for (let i = 0; i < SS.ORBIT_N; i++) {
@@ -3340,6 +3378,17 @@
       [10000, 20000, 30000, 40000, 50000].forEach((r) => { k = uniCircle(rp, k, r * s, 0); });
       uniLines(THREE, U, g, rp, 0x6f88b8, 0.22, "grid");
       uniEclRing(THREE, U, g, CM, CM.helioToGalacto([0, 0, 0]), 1500, s, 2000);
+      {   // the Sun's orbit around the centre (circle of radius R0 at the Sun's height) and its direction of travel (towards l = 90 deg)
+        const sun = CM.helioToGalacto([0, 0, 0]), R = CM.R0_LY, SEG = 128, pos = new Float32Array((SEG + 3) * 6);
+        let k = 0;
+        const put = (x, y, z) => { pos[k++] = x * s; pos[k++] = z * s; pos[k++] = -y * s; };
+        for (let i = 0; i < SEG; i++) { const a0 = (i / SEG) * Math.PI * 2, a1 = ((i + 1) / SEG) * Math.PI * 2; put(R * Math.cos(a0), R * Math.sin(a0), sun[2]); put(R * Math.cos(a1), R * Math.sin(a1), sun[2]); }
+        const L = 4000;
+        put(sun[0], sun[1], sun[2]); put(sun[0], sun[1] + L, sun[2]);
+        put(sun[0], sun[1] + L, sun[2]); put(sun[0] + 500, sun[1] + L - 800, sun[2]);
+        put(sun[0], sun[1] + L, sun[2]); put(sun[0] - 500, sun[1] + L - 800, sun[2]);
+        uniLines(THREE, U, g, pos, 0xe8b25a, 0.4, "grid");
+      }
     } else if (id === "local") {
       const off = [CM.R0_LY, 0, -CM.Z_SUN_LY];
       const mw = CM.buildGalaxy(coarse ? 2200 : 3000, 99);
@@ -3577,7 +3626,7 @@
     // camera
     const camDist = f.camDist, latR = f.camLat * DEG, lonR = f.camLon * DEG;
     cam.fov = 50; cam.aspect = cw / ch;
-    cam.near = Math.max(0.02, camDist * 0.004); cam.far = 4000;
+    cam.near = Math.max(0.02, camDist * 0.004); cam.far = f.motion && f.motion.on && f.motion.trackWorld ? Math.max(4000, 1.2 * f.motion.trackWorld + camDist) : 4000;
     cam.updateProjectionMatrix();
     const cl = Math.cos(latR);
     cam.position.set(S.focus.x + camDist * cl * Math.sin(lonR), S.focus.y + camDist * Math.sin(latR), S.focus.z + camDist * cl * Math.cos(lonR));
@@ -3665,6 +3714,12 @@
     }
     S.grid.visible = !!f.show.grid && !immersiveOn;
     {
+      const M = f.motion, on = !!(M && M.on) && lv === "solar" && !immersiveOn && f.scale === "true";
+      if (on && (M.seq !== S.motSeq || !S.motOn)) { sysBuildMotion(SS, S, f, M); S.motSeq = M.seq; }
+      if (on !== S.motOn || on) { for (let i = 0; i < S.motLines.length; i++) S.motLines[i].visible = on && !!S.motLines[i].userData.ok && !!f.vis[SS.ORBITERS[i]]; }
+      S.motOn = on;
+    }
+    {
       const pn = f.planeN, sp = S.pn;
       if (pn && (Math.abs(pn[0] - sp[0]) + Math.abs(pn[1] - sp[1]) + Math.abs(pn[2] - sp[2]) > 1e-9)) {
         sp[0] = pn[0]; sp[1] = pn[1]; sp[2] = pn[2];
@@ -3690,6 +3745,7 @@
       for (let i = 0; i < S.bodies.length; i++) S.bodies[i].group.visible = false;
       S.sunGlow.visible = false; S.moonRing.visible = false; S.grid.visible = false;
       for (let i = 0; i < S.orbits.length; i++) S.orbits[i].line.visible = false;
+      for (let i = 0; i < S.motLines.length; i++) S.motLines[i].visible = false;
     }
 
     // pixel-ratio cap (engine.resize resets it, so re-apply every frame)
@@ -5344,6 +5400,8 @@
     return {
       scale: S.gridScale, pr: engine.renderer.getPixelRatio(), focus: [S.focus.x, S.focus.y, S.focus.z],
       cam: { pos: [S.cam.position.x, S.cam.position.y, S.cam.position.z], fov: S.cam.fov },
+      mot: S.motLines ? { on: S.motOn, seq: S.motSeq, visible: S.motLines.filter((l) => l.visible).length, n: S.motN, drawN: S.motLines[2].geometry.drawRange.count, first: Array.from(S.motPos[2].subarray(0, 3)), last: Array.from(S.motPos[2].subarray(S.motLines[2].geometry.drawRange.count * 3 - 3, S.motLines[2].geometry.drawRange.count * 3)) } : null, far: S.cam.far,
+      orbitsVisible: S.orbits.filter((o) => o.line.visible).length,
       bodies, orbitsReady: S.orbits.filter((o) => o.ready).map((o) => o.id), gridVisible: S.grid.visible, frameScale: f ? f.scale : null,
       gridAngleDeg: new global.THREE.Vector3(0, 1, 0).applyQuaternion(S.grid.quaternion).angleTo(new global.THREE.Vector3(0, 1, 0)) / DEG,
       gridNormal: (function () { const v = new global.THREE.Vector3(0, 1, 0).applyQuaternion(S.grid.quaternion); return [v.x, v.y, v.z]; })(),

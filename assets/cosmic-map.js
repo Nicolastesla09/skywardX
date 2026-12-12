@@ -170,6 +170,20 @@
     out[2] = (M[2][0] * ex + M[2][1] * ey + M[2][2] * ez) * KMS_TO_LYYR;
     return out;
   }
+  /* the Sun's velocity in two frames, galactic (U, V, W) km/s: [R] relative to the local standard of rest (Schoenrich et al. 2010),
+     and around the Galactic centre (about 220-250 km/s depending on the adopted circular speed; 245 used) */
+  const SUN_VEL_KMS = { gc: [11.1, 245, 7.25], lsr: [11.1, 12.24, 7.25] };
+  const AU_PER_KMS_YR = 0.21095;   // 1 km/s = 0.21095 AU/yr [V]
+  /* ecliptic Cartesian velocity in AU/yr: v_ecl = ECL_TO_GAL^T * v_gal */
+  function sunVelEcl(frame, out) {
+    const M = ECL_TO_GAL, v = SUN_VEL_KMS[frame] || SUN_VEL_KMS.gc;
+    out = out || [0, 0, 0];
+    for (let i = 0; i < 3; i++) out[i] = (M[0][i] * v[0] + M[1][i] * v[1] + M[2][i] * v[2]) * AU_PER_KMS_YR;
+    return out;
+  }
+  /* angle between the direction of travel and the ecliptic plane, degrees */
+  function sunVelTiltDeg(frame) { const v = sunVelEcl(frame), s = Math.hypot(v[0], v[1], v[2]); return 90 - Math.acos(Math.min(1, Math.abs(v[2]) / s)) * RAD; }
+
   let _mot = null;
   function setNearMotion(rows) {
     if (!Array.isArray(rows) || !rows.length) return false;
@@ -665,6 +679,11 @@
       const sun = helioToGalacto([0, 0, 0]);
       pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: sun, dist: 0, imp: 100 });
       pushItem(A, { id: "EclPlane", kind: "region", vi: "Hoàng đạo (mặt phẳng quỹ đạo các hành tinh)", en: "The ecliptic (plane of the planets' orbits)", p: [sun[0] + ECL_TO_GAL[0][0] * 1500, sun[1] + ECL_TO_GAL[1][0] * 1500, sun[2] + ECL_TO_GAL[2][0] * 1500], dist: 1500, illustrative: true, eclRing: true, imp: 30 });
+      { // the Sun's orbit around the Galactic centre: radius R0, a circle (a simplification), period from 2 pi R0 / v for 220-245 km/s [D]
+        const per = (v) => 2 * Math.PI * R0_LY / (v * KMS_TO_LYYR) / 1e6, r5 = (x) => Math.round(x / 5) * 5, lo = r5(per(245)), hi = r5(per(220));
+        const a = Math.atan2(sun[1], sun[0]) + 0.5;
+        pushItem(A, { id: "SunOrbit", kind: "region", vi: "Quỹ đạo Mặt Trời quanh Ngân Hà (≈ " + lo + "–" + hi + " triệu năm/vòng)", en: "The Sun's orbit around the Galaxy (≈ " + lo + "–" + hi + " million years per lap)", p: [R0_LY * Math.cos(a), R0_LY * Math.sin(a), sun[2]], dist: R0_LY, illustrative: true, sunOrbit: true, imp: 30 });
+      }
       pushItem(A, { id: "SgrA", kind: "bh", vi: "Sagittarius A* (tâm Ngân Hà)", en: "Sagittarius A* (galactic centre)", p: [0, 0, 0], dist: R0_LY, catId: "SgrA", imp: 95 });
       ARM_NAMES.forEach((a, i) => {
         const p = armPoint(i, (i % 2 ? 1.5 : 0.5) * Math.PI + 0.35 * i);
@@ -745,7 +764,7 @@
   global.SkyCosmicMap = {
     ICRS_TO_GAL, ECL_TO_GAL, galNormalEcl, eclGalTiltDeg, R0_LY, Z_SUN_LY, K_PITCH, R_REF,
     raDecToGal, raDecToGalVec, galToCart, helioToGalacto, toWorld, mulberry32, gauss,
-    starVelGal, setNearMotion, nearMotion, motionIndex, motionPos, sunPos, closestApproach, SUN_LSR_KMS, KMS_TO_LYYR,
+    sunVelEcl, sunVelTiltDeg, starVelGal, setNearMotion, nearMotion, motionIndex, motionPos, sunPos, closestApproach, SUN_LSR_KMS, KMS_TO_LYYR,
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
     armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,
     LEVELS, LEVEL_IDS, levelById, levelIndex, levelName, breadcrumb, youAreHere, levelItems, itemName, YOU, YOU_LABEL,

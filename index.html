@@ -993,6 +993,14 @@
                 <select id="sys-plane-sel" class="sel-chip flex-1 min-w-0" aria-label="Mặt phẳng tham chiếu"></select>
                 <button id="sys-btn-drop" type="button" aria-pressed="true" class="sel-chip btn-chip shrink-0">⟂ Chiếu</button>
                 <button id="sys-btn-edge" type="button" class="sel-chip btn-chip shrink-0">👁 Nhìn ngang</button>
+                <button id="sys-btn-motion" type="button" aria-pressed="false" class="sel-chip btn-chip shrink-0">🌀 Chuyển động</button>
+              </div>
+              <div id="sys-motion-row" data-tier="full" class="hidden space-y-1">
+                <div class="flex items-center gap-1.5">
+                  <select id="sys-motion-span" class="sel-chip flex-1 min-w-0" aria-label="Khoảng thời gian"></select>
+                  <select id="sys-motion-frame" class="sel-chip flex-1 min-w-0" aria-label="Khung chuyển động"></select>
+                </div>
+                <p id="sys-motion-note" class="text-[9px] font-mono text-muted leading-snug"></p>
               </div>
               <p id="uni-note" data-tier="full" class="hidden text-[9px] font-mono text-muted leading-snug"></p>
               <p id="sys-note" data-tier="full" class="text-[9px] font-mono text-muted truncate"></p>
@@ -1966,12 +1974,14 @@
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
-        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, level: "solar", plane: "ecl", drop: true };
+        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 1 };
         try {
           const o = JSON.parse(window.localStorage.getItem(SYS_STORE_KEY) || "null");
           if (o && typeof o === "object") {
             ["orbits", "grid", "labels", "trails", "pluto", "drop"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
             if (o.plane === "ecl" || o.plane === "inv" || o.plane === "gal") d.plane = o.plane;
+            if (o.motionFrame === "gc" || o.motionFrame === "lsr") d.motionFrame = o.motionFrame;
+            if (o.motionSpan === 1 || o.motionSpan === 12 || o.motionSpan === 30) d.motionSpan = o.motionSpan;
             if (o.scale === "log" || o.scale === "true" || o.scale === "inner") d.scale = o.scale;
             if (["earth", "solar", "neigh", "galaxy", "local", "lani", "universe"].indexOf(o.level) >= 0) d.level = o.level;
           }
@@ -2085,6 +2095,15 @@
           edgeAlignLbl: "📐 Đặt mặt phẳng nằm ngang",
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
+          motionBtn: "🌀 Chuyển động",
+          motionBtnOff: "🌀 Thoát chuyển động",
+          motionSpanLbl: "Khoảng thời gian vẽ vệt",
+          motionSpan1: "1 năm", motionSpan12: "12 năm", motionSpan30: "30 năm",
+          motionFrameLbl: "Chuyển động so với",
+          motionGc: "Tâm Ngân Hà (khoảng {v} AU/năm)",
+          motionLsr: "Sao lân cận (khoảng {v} AU/năm)",
+          motionNote: "Mặt Trời đi với vận tốc khoảng {au} AU mỗi năm so với khung này, theo hướng nghiêng khoảng {deg}° so với mặt phẳng hoàng đạo. Mỗi vệt là đường các hành tinh đã đi trong khoảng thời gian chọn. Tốc độ quanh tâm Ngân Hà là ước lượng, các nghiên cứu cho khoảng 220 đến 250 km/s.",
+          vortexNote: "Video lan truyền về \"xoáy ốc\" vẽ các hành tinh lẽo đẽo theo sau Mặt Trời như đuôi sao chổi. Thực tế chúng quay quanh Mặt Trời ở mọi phía, kể cả phía trước, và góc nghiêng của hướng đi phụ thuộc vào việc bạn đo chuyển động so với cái gì.",
           epochLbl: "Năm {y} ({d})",
           epochYearBC: "{n} TCN",
           epochNowBtn: "Về hiện tại",
@@ -2548,6 +2567,15 @@
           edgeAlignLbl: "📐 Level the plane",
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
+          motionBtn: "🌀 Motion",
+          motionBtnOff: "🌀 Leave motion",
+          motionSpanLbl: "Length of the trails",
+          motionSpan1: "1 year", motionSpan12: "12 years", motionSpan30: "30 years",
+          motionFrameLbl: "Motion relative to",
+          motionGc: "Galactic centre (about {v} AU/yr)",
+          motionLsr: "Nearby stars (about {v} AU/yr)",
+          motionNote: "The Sun moves at about {au} AU per year in this frame, in a direction tilted about {deg}° from the ecliptic plane. Each trail is the path a planet followed over the chosen time. The speed around the Galactic centre is an estimate; studies give roughly 220 to 250 km/s.",
+          vortexNote: "The viral \"vortex\" video draws the planets trailing behind the Sun like a comet's tail. In reality they circle all around it, also ahead of it, and the tilt of the direction of travel depends on what you measure the motion against.",
           epochLbl: "Year {y} ({d})",
           epochYearBC: "{n} BC",
           epochNowBtn: "Back to now",
@@ -4058,7 +4086,7 @@
           focusId: "Sun", selectedId: "", cardAt: 0, evCache: {}, orbitMeta: {}, build: null, buildBuf: null,
           dateOpen: false, hintShown: false, ssAt: 0, uiAt: 0, frame: null,
           level: "solar", fade: 1, fadeStart: 0, zoomAcc: 1, zoomAccAt: 0, uniSel: null,
-          planeW: [0, 1, 0], upT: null, upV: [0, 1, 0], camTw: null, edge: 0, neighT: 0, neighFrame: "sun", neighPlay: 0, neighTick: 0, tiltUntil: 0, tiltDeg: 60.19, tiltTimer: 0,
+          planeW: [0, 1, 0], upT: null, upV: [0, 1, 0], camTw: null, edge: 0, neighT: 0, neighFrame: "sun", motF: { on: false, seq: 0, n: 512, simMs: 0, spanYr: 1, vE: [0, 0, 0], meta: null, trackWorld: 0 }, motKey: "", motLast: 0, motPrevScale: "", motPrevOrbits: true, neighPlay: 0, neighTick: 0, tiltUntil: 0, tiltDeg: 60.19, tiltTimer: 0,
         },
         lastFrameTime: 0,
         lockedTarget: null,
@@ -11435,7 +11463,6 @@
         return 1.2 * Math.max(R / th, R * 0.62 / tv);
       }
       function sysMinDist() { return state.sys.level === "earth" ? 3 : 1.2; }
-      function sysMaxDist() { return 3 * sysHomeDist(); }
       /* universe levels: neighbours in the zoom chain (earth <-> solar only through focus Earth or the selector) */
       function uniNextLevel(lv) {
         const CM = sysCM(); if (!CM) return "";
@@ -11510,6 +11537,7 @@
         o = o || {};
         const prev = s.level;
         if (id === prev && !o.force) return false;
+        if (s.prefs.motion && id !== "solar") setSysMotion(false);
         s.level = id;
         s.prefs.level = id;
         saveSysPrefs();
@@ -11736,6 +11764,61 @@
         on("uni-epoch-now", "click", () => { s.neighT = 0; s.neighPlay = 0; uniEpochSync(); });
         on("uni-epoch-frame", "change", (e) => { first(); s.neighFrame = e.target.value === "lsr" ? "lsr" : "sun"; });
       }
+      /* ---- galactic-motion helix view ---- */
+      function sysMotionVelEcl(frame, out) { return sysCM().sunVelEcl(frame, out); }
+      function sysMotionNoteText() {
+        const s = state.sys, ve = sysMotionVelEcl(s.prefs.motionFrame, [0, 0, 0]), sp = Math.hypot(ve[0], ve[1], ve[2]);
+        const deg = sysCM().sunVelTiltDeg(s.prefs.motionFrame);
+        return t("motionNote").replace("{au}", fmtDec(sp, 1)).replace("{deg}", String(Math.round(deg))) + " " + t("vortexNote");
+      }
+      function sysMaxDist() { const s = state.sys; return Math.max(3 * sysHomeDist(), s.prefs.motion && s.motF.trackWorld ? s.motF.trackWorld * 2.4 : 0); }
+      function setSysMotion(on) {
+        const s = state.sys, pf = s.prefs, SS = sysSS();
+        on = !!on;
+        if (on === !!pf.motion || !SS || s.level !== "solar") return;
+        pf.motion = on;
+        if (on) {
+          s.motPrevScale = pf.scale; s.motPrevOrbits = pf.orbits;
+          if (pf.scale !== "true") { pf.scale = "true"; if (!SS.visibleIn("true", s.focusId, pf.pluto)) s.focusId = "Sun"; }
+          s.focusId = "Sun"; s.edge = 0; s.upT = null;
+          s.selectedId = ""; const cd = $("sys-card"); if (cd) cd.classList.add("hidden");
+          sysMotionAim();
+        } else {
+          if (s.motPrevScale && s.motPrevScale !== pf.scale) { pf.scale = s.motPrevScale; }
+          s.motPrevScale = "";
+          s.dist = s.targetDist = Math.min(s.dist, sysHomeDist());
+        }
+        s.motKey = ""; saveSysPrefs(); syncSystemUI();
+      }
+      function sysMotionAim() {   // view the trails from the side: perpendicular to the direction of travel, far enough to show the whole track
+        const s = state.sys, pf = s.prefs, ve = sysMotionVelEcl(pf.motionFrame, [0, 0, 0]);
+        const sp = Math.hypot(ve[0], ve[1], ve[2]), k = 2.75;   // world units per AU at true scale
+        const track = sp * pf.motionSpan * k;
+        s.motF.trackWorld = track;
+        const vx = ve[0], vy = ve[2], vz = -ve[1];             // ecliptic -> world (x, z, -y)
+        const hl = Math.hypot(vx, vz);
+        s.velLon = 0; s.velLat = 0;
+        s.camLat = 12; s.camLon = hl > 1e-6 ? mod360(Math.atan2(vz, -vx) / DEG) : s.camLon;
+        s.dist = s.targetDist = Math.max(sysHomeDist(), 1.25 * track);
+      }
+      function setSysMotionOpt(key, val) {
+        const s = state.sys, pf = s.prefs;
+        if (key === "frame" && (val === "gc" || val === "lsr")) pf.motionFrame = val;
+        else if (key === "span" && (val === 1 || val === 12 || val === 30)) pf.motionSpan = val;
+        else return;
+        if (pf.motion) sysMotionAim();
+        s.motKey = ""; saveSysPrefs(); syncSystemUI();
+      }
+      function sysMotionFrame(simMs) {   // per frame, no allocation: updates s.motF
+        const s = state.sys, pf = s.prefs, M = s.motF;
+        if (!pf.motion || s.level !== "solar") { M.on = false; return M; }
+        const key = pf.motionFrame + ":" + pf.motionSpan;
+        const stepMs = pf.motionSpan * 365.25 * 864e5 / (pf.motionSpan === 1 ? 512 : (pf.motionSpan === 12 ? 1024 : 1536));
+        if (key !== s.motKey) { s.motKey = key; sysMotionVelEcl(pf.motionFrame, M.vE); M.spanYr = pf.motionSpan; M.seq++; s.motLast = simMs; M.trackWorld = Math.hypot(M.vE[0], M.vE[1], M.vE[2]) * pf.motionSpan * 2.75; }
+        else if (Math.abs(simMs - s.motLast) > stepMs) { s.motLast = simMs; M.seq++; }
+        M.on = true; M.simMs = simMs; M.meta = s.orbitMeta; M.n = pf.motionSpan === 1 ? 512 : (pf.motionSpan === 12 ? 1024 : 1536);
+        return M;
+      }
       function sysEdgeReset() {   // the user took the camera: give the up vector back to Y
         const s = state.sys;
         if (s.edge) { s.edge = 0; if (s.upT && s.upT.hold) sysUpTo([0, 1, 0], 300, false); syncSystemUI(); }
@@ -11765,11 +11848,12 @@
         }
         const pf = s.prefs;
         f.scale = pf.scale;
-        f.show.orbits = pf.orbits; f.show.grid = pf.grid; f.show.labels = pf.labels; f.show.trails = pf.trails;
+        f.show.orbits = pf.orbits && !pf.motion; f.show.grid = pf.grid; f.show.labels = pf.labels; f.show.trails = pf.trails;
         for (let i = 0; i < SS.BODIES.length; i++) { const id = SS.BODIES[i].id; f.vis[id] = SS.visibleIn(pf.scale, id, pf.pluto); }
         f.focusId = s.focusId; f.selectedId = s.selectedId;
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
+        f.motion = sysMotionFrame(simMs);
         f.neighT = s.neighT; f.neighFrame = s.neighFrame;
         f.plane = pf.plane; f.drop = pf.drop; f.planeN = sysPlaneNormalWorld(pf.plane, s.planeW);
         f.up = s.upT ? sysUpNow(performance.now()) : (s.upV[1] === 1 ? null : null);
@@ -12264,6 +12348,7 @@
       function setSysScale(sc) {
         const s = state.sys;
         if (sc !== "log" && sc !== "true" && sc !== "inner") return;
+        if (s.prefs.motion && sc !== "true") { s.prefs.motion = false; s.motPrevScale = ""; s.motKey = ""; }
         s.prefs.scale = sc;
         saveSysPrefs();
         const SS = sysSS();
@@ -12332,6 +12417,18 @@
         fillSel($("sys-plane-sel"), [{ value: "ecl", label: t("planeEcl") }, { value: "inv", label: t("planeInv") }, { value: "gal", label: t("planeGal") }], pf.plane);
         { const ps = $("sys-plane-sel"); if (ps) ps.setAttribute("aria-label", t("planeLbl")); }
         { const b = $("sys-btn-drop"); if (b) { b.textContent = t("dropLbl"); b.setAttribute("aria-pressed", pf.drop ? "true" : "false"); b.classList.toggle("sel-active", !!pf.drop); } }
+        { const b = $("sys-btn-motion"); if (b) { b.textContent = t(pf.motion ? "motionBtnOff" : "motionBtn"); b.setAttribute("aria-pressed", pf.motion ? "true" : "false"); b.classList.toggle("sel-active", !!pf.motion); } }
+        {
+          const mr = $("sys-motion-row"); if (mr) mr.classList.toggle("hidden", !pf.motion || s.level !== "solar");
+          if (pf.motion) {
+            fillSel($("sys-motion-span"), [1, 12, 30].map((n) => ({ value: n, label: t("motionSpan" + n) })), pf.motionSpan);
+            const v = (fr) => fmtDec(Math.hypot(...sysMotionVelEcl(fr, [0, 0, 0])), 1);
+            fillSel($("sys-motion-frame"), [{ value: "gc", label: t("motionGc").replace("{v}", v("gc")) }, { value: "lsr", label: t("motionLsr").replace("{v}", v("lsr")) }], pf.motionFrame);
+            const sa = $("sys-motion-span"); if (sa) sa.setAttribute("aria-label", t("motionSpanLbl"));
+            const fa = $("sys-motion-frame"); if (fa) fa.setAttribute("aria-label", t("motionFrameLbl"));
+            const nt = $("sys-motion-note"), tx = sysMotionNoteText(); if (nt && nt.textContent !== tx) nt.textContent = tx;
+          }
+        }
         { const b = $("sys-btn-edge"); if (b) { b.textContent = s.edge === 1 ? t("edgeAlignLbl") : (s.edge === 2 ? t("edgeResetLbl") : t("edgeLbl")); b.setAttribute("aria-pressed", s.edge ? "true" : "false"); } }
         tg("sys-tgl-labels", "labels", "sysTglLabels", pf.labels);
         tg("sys-tgl-trails", "trails", "sysTglTrails", pf.trails);
@@ -12390,7 +12487,7 @@
             const wn = $("uni-epoch-warn"); if (wn) { const wt = M ? t("neighMotionWarn").replace("{k}", String(M.unknown)) : ""; if (wn.textContent !== wt) wn.textContent = wt; wn.classList.toggle("hidden", !M); }
             uniEpochSync();
           } else if (s.neighPlay) { s.neighPlay = 0; }
-          hide("sys-note", lv !== "solar");
+          hide("sys-note", lv !== "solar" || pf.motion);
           hide("sys-tgl-trails", lv !== "solar");
           hide("sys-tgl-pluto", lv !== "solar");
           syncCraftToggles();
@@ -12653,6 +12750,9 @@
         on("sys-plane-sel", "change", (e) => setSysPlane(e.target.value));
         on("sys-btn-drop", "click", () => sysToggle("drop"));
         on("sys-btn-edge", "click", sysEdgeStep);
+        on("sys-btn-motion", "click", () => setSysMotion(!state.sys.prefs.motion));
+        on("sys-motion-span", "change", (e) => setSysMotionOpt("span", Number(e.target.value)));
+        on("sys-motion-frame", "change", (e) => setSysMotionOpt("frame", e.target.value));
         uniEpochBind();
         on("sys-tgl-labels", "click", () => sysToggle("labels"));
         on("sys-tgl-trails", "click", () => sysToggle("trails"));
@@ -12703,6 +12803,8 @@
           uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },
           uniSetEpoch: async (T, frame) => { const s = state.sys; await ensureNearMotion(); s.neighT = T; if (frame) s.neighFrame = frame; s.neighPlay = 0; uniEpochSync(); return !!sysCM().nearMotion(); },
           uniMotionInfo: () => { const E = window.SkyWebGLEngine; return E.debugUniMotion ? E.debugUniMotion() : null; },
+          sysMotion: (on, o) => { if (o) { if (o.frame) setSysMotionOpt("frame", o.frame); if (o.span) setSysMotionOpt("span", o.span); } if (on !== undefined) setSysMotion(on); return { on: state.sys.prefs.motion, scale: state.sys.prefs.scale, vE: state.sys.motF.vE.slice(), note: ($("sys-motion-note") || {}).textContent }; },
+          sysMotionVel: (fr) => sysMotionVelEcl(fr, [0, 0, 0]),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
           story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },

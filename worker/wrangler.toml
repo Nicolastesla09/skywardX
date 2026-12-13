@@ -21,6 +21,17 @@ binding = "DB"
 database_name = "skywardx-licenses"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.05
+
 # Server-only secrets (set via `wrangler secret put`):
 #   JWT_SECRET
 #   GOOGLE_WEB_CLIENT_SECRET

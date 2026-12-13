@@ -1,8 +1,10 @@
-const CACHE_NAME = "skywardx-v3.1-static-2";
+const CACHE_NAME = "skywardx-v3.2-accounts-1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./assets/skyward.css",
+  "./assets/account.css",
+  "./assets/account.js",
   "./assets/vendor/astronomy.browser.min.js",
   "./assets/orbit-realtime.js",
   "./assets/solar-system.js",

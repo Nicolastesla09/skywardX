@@ -19,6 +19,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#07090F" />
+  <link rel="icon" href="./assets/planets/earth.webp" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -308,7 +309,7 @@
       background: rgba(224, 90, 71, 0.09);
     }
     input[type="date"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.85) sepia(0.35) saturate(2) hue-rotate(5deg);
+      opacity: .86;
       cursor: pointer;
     }
     input[type="range"].sky-range {
@@ -388,7 +389,15 @@
     .phone-shell.presentation-mode #equations-modal div {
       font-size: 13px !important;
     }
+    #app-bottom-nav button span { font-size: 11px; }
+    #app-mode-bar button, #lang-pill-vi, #lang-pill-en { min-height: 26px; font-size: 11px; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+    #app-mode-bar button { padding-inline: 8px; }
+    @media (max-width: 359px) {
+      #app-mode-bar button { padding-inline: 5px; font-size: 10px; }
+      #brand-subtitle { max-width: 105px; }
+    }
   </style>
+  <link rel="stylesheet" href="./assets/account.css" />
 </head>
 <body>
   <div class="app-viewport">
@@ -1828,62 +1837,55 @@
              TAB 4: HỒ SƠ & CÀI ĐẶT / PROFILE & SETTINGS
              ============================================================= -->
         <section id="tab-panel-profile" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5">
-          <!-- Dedicated Settings Card -->
-          <div class="e-card p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 id="set-title" class="text-sm font-bold text-ivory">Cài Đặt Ứng Dụng</h2>
-              <span class="text-[10px] font-mono text-gold">SKYWARD 3D</span>
+          <section id="account-card" aria-labelledby="set-lic-title">
+            <svg class="account-sky" viewBox="0 0 160 100" fill="none" aria-hidden="true">
+              <path d="M40 15 106 28 94 53 114 87 45 78 68 48Z M68 48 80 51 94 53" stroke="currentColor" stroke-width="1" opacity=".52"/>
+              <g fill="currentColor">
+                <circle cx="40" cy="15" r="3"/><circle cx="106" cy="28" r="2.4"/><circle cx="45" cy="78" r="2.1"/>
+                <circle cx="68" cy="48" r="2.1"/><circle cx="80" cy="51" r="2.2"/><circle cx="94" cy="53" r="2.1"/>
+                <path d="m114 77 1.6 8.4L124 87l-8.4 1.6L114 97l-1.6-8.4L104 87l8.4-1.6Z"/>
+                <circle cx="40" cy="15" r="6" opacity=".15"/><circle cx="114" cy="87" r="6" opacity=".15"/>
+                <path d="M18 50h2v2h-2zm121-9h2v2h-2zM79 75h2v2h-2zm-3-65h2v2h-2zM27 91h1v1h-1zm96-74h1v1h-1zM59 34h1v1h-1zm73 45h1v1h-1z"/>
+              </g>
+            </svg>
+            <h2 id="set-lic-title"></h2>
+            <strong id="set-lic-status">Explorer</strong>
+            <p id="set-lic-sub"></p>
+            <div class="account-actions">
+              <button type="button" id="btn-set-license" class="account-primary"></button>
+              <button type="button" id="btn-account-login" class="account-secondary"></button>
             </div>
+          </section>
 
-            <div class="space-y-1.5">
-              <p id="set-lang-lbl" class="text-[11px] font-mono text-muted">Ngôn ngữ / Language</p>
-              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)]">
-                <button id="set-lang-vi" type="button" data-i18n-allow-vi="lang" class="py-2 rounded-lg text-xs font-bold bg-gold text-obsidian transition">🇻🇳 Tiếng Việt</button>
-                <button id="set-lang-en" type="button" class="py-2 rounded-lg text-xs font-semibold text-muted hover:text-ivory transition">🇬🇧 English</button>
+          <section id="app-settings" class="e-card" aria-labelledby="set-title">
+            <h2 id="set-title">Cài đặt</h2>
+            <div class="settings-row">
+              <span id="set-lang-lbl">Ngôn ngữ</span>
+              <div class="setting-options" role="group" aria-labelledby="set-lang-lbl">
+                <button id="set-lang-vi" type="button" data-i18n-allow-vi="lang">Tiếng Việt</button>
+                <button id="set-lang-en" type="button">English</button>
               </div>
             </div>
-
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button id="set-opt-xray" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
-                👁 X-Ray: OFF
-              </button>
-              <button id="set-opt-atmo" type="button" class="p-2.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)] text-left text-xs font-mono text-ivory hover:border-gold transition">
-                🌤 Khí quyển: OFF
-              </button>
-            </div>
-
-            <div class="space-y-1.5 pt-1 border-t border-[rgba(244,240,232,0.08)]">
-              <p id="set-mode-lbl" class="text-[11px] font-mono text-muted">Chế Độ Trải Nghiệm</p>
-              <div class="grid grid-cols-3 gap-1.5">
-                <button id="set-mode-astro" type="button" class="py-2 px-2 rounded-lg text-[11px] font-bold bg-gold text-obsidian transition">⚛ Thuần Vật Lý</button>
-                <button id="set-mode-eastern" type="button" class="py-2 px-2 rounded-lg text-[11px] font-semibold bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory transition">☯ + Tử Vi &amp; Vía</button>
-                <button id="set-mode-ceiling" type="button" class="py-2 px-2 rounded-lg text-[11px] font-semibold bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory transition">🌌 Chiếu Trần</button>
+            <div class="mode-options">
+              <p id="set-mode-lbl"></p>
+              <div class="setting-options" role="group" aria-labelledby="set-mode-lbl">
+                <button id="set-mode-astro" type="button"></button>
+                <button id="set-mode-eastern" type="button"></button>
+                <button id="set-mode-ceiling" type="button"></button>
               </div>
             </div>
-          </div>
-
-          <!-- Blueprint v3.1: License & Pricing Card -->
-          <div class="e-card p-4 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <h2 id="set-lic-title" class="text-sm font-bold text-gold truncate">Bản Quyền SkywardX Pro &amp; Physics Lab</h2>
-                <p id="set-lic-sub" class="text-[11px] text-muted mt-0.5">Mua đứt 1 lần • 3 thiết bị • Tài nguyên KTX2 bảo mật R2</p>
-              </div>
-              <span id="set-lic-status" class="shrink-0 px-2 py-0.5 rounded bg-gold/15 border border-gold/40 text-[10px] font-mono text-gold">EXPLORER</span>
-            </div>
-            <button id="btn-set-license" type="button" class="w-full py-2 px-3 rounded-xl bg-gold/15 border border-gold/50 text-gold font-mono font-bold text-xs hover:bg-gold/25 transition">
-              Quản Lý Bản Quyền / Nâng Cấp
-            </button>
-          </div>
+            <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
+            <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
+          </section>
 
           <div id="pf-people-card" class="e-card p-4 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 id="pf-people-title" class="text-sm font-bold text-ivory">👥 Danh Sách Bản Mệnh Đã Lưu</h2>
+                  <h2 id="pf-people-title" class="text-sm font-bold text-ivory">Hồ sơ đã lưu</h2>
                   <span id="pf-people-count" class="px-1.5 py-0.5 rounded bg-gold/15 border border-gold/35 text-[10px] font-mono text-gold">0 người</span>
                 </div>
-                <p id="pf-people-sub" class="text-[11px] text-muted mt-0.5">Hỗ trợ luận cá nhân hoặc tương quan nhiều người</p>
+                <p id="pf-people-sub" class="text-[11px] text-muted mt-0.5">Lưu trên thiết bị này</p>
               </div>
               <button id="btn-pf-add-person" type="button"
                 class="shrink-0 px-2.5 py-1.5 rounded-xl bg-jade/15 border border-jade/45 text-[11px] font-mono text-jade hover:bg-jade/25 transition">
@@ -1901,7 +1903,7 @@
           <div class="e-card-gold p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <h2 id="pf-title" class="text-sm font-bold text-ivory">Hồ Sơ Bản Mệnh</h2>
+                <h2 id="pf-title" class="text-sm font-bold text-ivory">Hồ sơ bản mệnh</h2>
                 <p id="pf-status-badge" class="text-[10px] font-mono text-muted mt-0.5">Chưa thiết lập • Tự nhập trên máy</p>
               </div>
               <button id="btn-clear-profile" type="button"
@@ -2145,75 +2147,82 @@
           <div id="eq-modal-body" class="flex-1 overflow-y-auto scroll-area py-3 space-y-2.5"></div>
         </div>
 
-        <!-- Blueprint v3.1: 3-Tier Pricing, D1 License & Local Preview Modal -->
-        <div id="pricing-modal" class="hidden absolute inset-0 z-50 bg-obsidian/94 backdrop-blur-md flex flex-col p-3.5 overflow-hidden">
-          <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[rgba(223,188,114,0.28)] shrink-0">
-            <div class="min-w-0">
-              <h2 id="pr-title" class="text-sm font-bold text-gold truncate">SkywardX Pro &amp; Physics Lab</h2>
-              <p id="pr-sub" class="text-[10px] font-mono text-muted leading-snug">One-time purchase • Up to 3 devices via D1 • R2 Signed Assets</p>
-            </div>
-            <button id="btn-close-pricing" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-xs font-mono text-ivory hover:border-gold">✕</button>
+        <dialog id="pricing-modal" aria-labelledby="pr-title">
+          <div class="account-top">
+            <h2 id="pr-title" tabindex="-1" autofocus></h2>
+            <button id="btn-close-pricing" type="button">
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
           </div>
-          <div class="flex-1 overflow-y-auto scroll-area py-3 space-y-3 text-xs">
-            <div id="pr-ctx-banner" class="hidden p-2.5 rounded-xl bg-gold/15 border border-gold/55 text-[11px] font-semibold text-gold leading-snug"></div>
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span id="pr-status-pill" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-[10px] font-mono text-jade">EXPLORER</span>
-              <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)]">
-                <button id="pr-btn-usd" type="button" class="px-2.5 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">USD ($)</button>
-                <button id="pr-btn-vnd" type="button" class="px-2.5 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">VND (VietQR)</button>
-              </div>
-            </div>
+          <div class="account-content scroll-area">
+            <section id="pr-plans" hidden>
+              <p id="pr-ctx-banner" hidden></p>
+              <p id="pr-sub"></p>
+              <form id="pr-checkout">
+                <fieldset class="plan-choice" aria-labelledby="pr-title">
+                  <label>
+                    <input type="radio" name="plan" value="founder" checked>
+                    <span><b>Founder</b><span id="pr-fnd-desc"></span></span>
+                    <strong id="pr-founder-price"></strong>
+                  </label>
+                  <label>
+                    <input type="radio" name="plan" value="educator">
+                    <span><b>Educator</b><span id="pr-edu-desc"></span></span>
+                    <strong id="pr-educator-price"></strong>
+                  </label>
+                </fieldset>
+                <fieldset class="payment-choice">
+                  <legend id="pr-methods"></legend>
+                  <label>
+                    <input type="radio" name="provider" value="stripe">
+                    <span><b id="pr-card"></b><span id="pr-wallet"></span></span>
+                  </label>
+                  <label><input type="radio" name="provider" value="paypal"><span><b>PayPal</b></span></label>
+                  <label><input type="radio" name="provider" value="payos"><span><b>VietQR</b><span id="pr-qr"></span></span></label>
+                </fieldset>
+                <p id="pr-payment-note"></p>
+                <button id="pr-pay" type="submit" class="account-primary"></button>
+              </form>
+              <button id="pr-go-login" type="button" class="account-link"></button>
+            </section>
 
-            <div class="p-3 rounded-xl bg-surface/80 border border-[rgba(244,240,232,0.14)] space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-ivory">Explorer</span>
-                <span class="font-mono font-bold text-jade">FREE</span>
+            <section id="pr-login" hidden>
+              <div class="setting-options" role="group" aria-labelledby="pr-title">
+                <button type="button" id="pr-use-email">Email</button>
+                <button type="button" id="pr-use-key"></button>
               </div>
-              <p id="pr-exp-desc" class="text-[11px] text-muted leading-snug">3D Sky &amp; AR • CMB Spectrum • Max 0.85c Flight • 3 Free Missions • Eastern Sky (Free) • Watermarked Export</p>
-            </div>
+              <form id="pr-login-form" method="post" action="/api/login">
+                <p id="pr-login-note" hidden></p>
+                <label for="pr-email">Email</label>
+                <input type="email" id="pr-email" name="email" maxlength="254" autocomplete="username" required autocapitalize="none" spellcheck="false">
+                <label id="pr-password-label" for="pr-password"></label>
+                <div class="password-wrap">
+                  <input type="password" id="pr-password" name="password" maxlength="256" autocomplete="current-password" required>
+                  <button id="pr-reveal" type="button"></button>
+                </div>
+                <button type="submit" id="pr-btn-login" class="account-primary"></button>
+              </form>
+              <form id="pr-key-form" hidden>
+                <label for="pr-key-input" id="pr-key-lbl"></label>
+                <input id="pr-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="SKYW-XXXX-XXXX-XXXX" required maxlength="32">
+                <button id="pr-btn-activate" type="submit" class="account-primary"></button>
+              </form>
+              <button id="pr-go-plans" type="button" class="account-link"></button>
+            </section>
 
-            <div class="p-3 rounded-xl bg-obsidian/90 border border-gold/60 space-y-2 shadow-lg">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-gold">Founder Pass</span>
-                <span id="pr-founder-price" class="font-mono font-bold text-gold">$20 USD</span>
+            <section id="pr-manage" hidden>
+              <strong id="pr-status-pill"></strong>
+              <p id="pr-device-info"></p>
+              <div id="pr-receipt" hidden>
+                <p id="pr-save-key"></p>
+                <code id="pr-receipt-key"></code>
               </div>
-              <p id="pr-fnd-desc" class="text-[11px] text-ivory/90 leading-snug">All 5 Multi-Wavelength R2 Maps • 0.9999c + 1g Rocket • Custom BH + Hawking • Ceiling Mode • Clean 4K PNG &amp; 1080p Clip</p>
-              <button id="pr-btn-buy-founder" type="button" class="w-full py-2 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs hover:brightness-110 transition">Unlock Founder (Polar)</button>
-            </div>
-
-            <div class="p-3 rounded-xl bg-obsidian/90 border border-jade/50 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-jade">Educator &amp; Creator</span>
-                <span id="pr-educator-price" class="font-mono font-bold text-jade">$59 USD</span>
-              </div>
-              <p id="pr-edu-desc" class="text-[11px] text-ivory/90 leading-snug">Everything in Founder + Lecture Presentation Mode + Shareable View Preset URLs</p>
-              <button id="pr-btn-buy-educator" type="button" class="w-full py-2 rounded-xl bg-jade/20 border border-jade text-jade font-mono font-bold text-xs hover:bg-jade/30 transition">Unlock Educator ($59)</button>
-            </div>
-
-            <p id="pr-east-note" class="text-[10px] font-mono text-ivory/75 px-1">Eastern Sky (Daily Vibe &amp; Purple Star Chart) is always FREE in 1 tap from the Mode Switcher.</p>
-
-            <div class="p-3 rounded-xl bg-surface/90 border border-[rgba(244,240,232,0.14)] space-y-2">
-              <p id="pr-key-lbl" class="text-[10px] font-mono text-gold uppercase">Activate Purchased License Key (D1 Verified)</p>
-              <div class="flex items-center gap-1.5">
-                <input id="pr-key-input" type="text" placeholder="SKYW-XXXX-XXXX-XXXX"
-                  class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.2)] focus:border-gold outline-none text-[11px] font-mono text-ivory uppercase" />
-                <button id="pr-btn-activate" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[11px]">Activate Key</button>
-              </div>
-              <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                <button id="pr-btn-deactivate" type="button" class="hidden px-2.5 py-1 rounded-lg bg-obsidian border border-crimson/50 text-crimson text-[10px] font-mono">Deactivate This Device</button>
-                <a id="pr-portal-link" href="https://polar.sh/skywardx/portal" target="_blank" rel="noopener" class="text-[10px] font-mono text-gold underline ml-auto">Customer Portal (Manage 3 Devices) ↗</a>
-              </div>
-            </div>
-
-            <div class="p-2.5 rounded-xl bg-obsidian/80 border border-[rgba(223,188,114,0.28)] space-y-1.5">
-              <p id="pr-demo-lbl" class="text-[10px] font-mono text-muted">Offline Demo / Local Preview (No Worker Required):</p>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button id="pr-btn-demo-founder" type="button" class="py-1.5 px-2 rounded-lg bg-gold/15 border border-gold/45 text-gold text-[10px] font-mono font-bold hover:bg-gold/25">Try Founder Preview</button>
-                <button id="pr-btn-demo-edu" type="button" class="py-1.5 px-2 rounded-lg bg-jade/15 border border-jade/45 text-jade text-[10px] font-mono font-bold hover:bg-jade/25">Try Educator Preview</button>
-              </div>
-            </div>
+              <button id="pr-btn-deactivate" type="button" class="account-secondary"></button>
+            </section>
+            <p id="pr-message" role="status" aria-live="polite"></p>
+            <button id="pr-retry" class="account-secondary" type="button" hidden></button>
           </div>
-        </div>
+        </dialog>
 
       </main>
 
@@ -2275,6 +2284,7 @@
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
   <script src="./assets/license-client.js"></script>
+  <script src="./assets/account.js"></script>
   <script src="./assets/blackhole-shaders.js"></script>
   <script src="./assets/sky-catalog.js"></script>
   <script src="./assets/story-player.js"></script>
@@ -2740,13 +2750,13 @@
           tuviRelNeedMore: "Hãy thêm ít nhất 2 người (Ba / Mẹ / Vợ / Chồng / Con trai / Con gái / Đối tác / Người yêu / Đối thủ...) để hệ thống luận giải tương quan chi tiết!",
           tuviRelGoAdd: "+ Thêm người vào danh sách",
           tuviLegSel: "Cung chọn", tuviLegTh: "Tam Hợp", tuviLegXc: "Xung Chiếu",
-          setTitle: "Cài Đặt Ứng Dụng", setLangLbl: "Ngôn ngữ",
-          pfPeopleTitle: "👥 Danh Sách Bản Mệnh Đã Lưu",
-          pfPeopleSub: "Hỗ trợ luận cá nhân hoặc tương quan nhiều người",
+          setTitle: "Cài đặt ứng dụng", setLangLbl: "Ngôn ngữ",
+          pfPeopleTitle: "Hồ sơ đã lưu",
+          pfPeopleSub: "Lưu trên thiết bị này",
           pfAddPersonBtn: "+ Thêm người",
           pfGoRelBtn: "👥 Luận Tương Quan",
           pfPeopleEmpty: "Chưa lưu ai. Hãy nhập thông tin bên dưới để bắt đầu.",
-          pfTitle: "Hồ Sơ Bản Mệnh",
+          pfTitle: "Hồ sơ bản mệnh",
           pfStatusEmpty: "Chưa thiết lập • Tự nhập trên máy",
           pfStatusReady: "Đã lưu cục bộ • Sẵn sàng luận giải",
           pfClearBtn: "↺ Nhập mới",
@@ -2774,12 +2784,9 @@
           detLblAtmo: "Khí quyển:", detLblLifePot: "Tiềm năng sự sống:",
           detLblTemp: "Nhiệt độ:", detLblMassRad: "Khối lượng / R:", detLblCore: "Cấu tạo lõi:",
           detLblTonight: "Đêm nay:", detLblSeason: "Mùa lý tưởng:", detLblEquip: "Thiết bị & Bầu trời:", detLblSpots: "Điểm ngắm gợi ý:",
-          setLicTitle: "Bản Quyền SkywardX Pro & Physics Lab",
-          setLicSub: "Mua đứt 1 lần • 3 thiết bị • Tài nguyên KTX2 bảo mật R2",
-          btnSetLicense: "Quản Lý Bản Quyền / Nâng Cấp",
           detBtnEquations: "∑ Xem Công Thức & Mô Hình",
           detLblQuantum: "⚛ LÕI LƯỢNG TỬ & GIỚI HẠN SUY BIẾN",
-          setModeLbl: "Chế Độ Trải Nghiệm",
+          setModeLbl: "Chế độ quan sát",
           pfLblGps: "TỌA ĐỘ QUAN SÁT (GPS)", pfBtnGps: "◎ Khóa GPS",
           pfSubmit: "Lưu & Cập Nhật Toàn Bộ Lá Số",
           pfGoVia: "✦ Xem Vía Hôm Nay",
@@ -3257,8 +3264,8 @@
           tuviRelGoAdd: "+ Add Another Person",
           tuviLegSel: "Selected", tuviLegTh: "Trine", tuviLegXc: "Opposite",
           setTitle: "App Settings", setLangLbl: "Language",
-          pfPeopleTitle: "👥 Saved People & Relationships",
-          pfPeopleSub: "Read individual charts or multi-person synastry",
+          pfPeopleTitle: "Saved profiles",
+          pfPeopleSub: "Stored on this device",
           pfAddPersonBtn: "+ Add Person",
           pfGoRelBtn: "👥 Compare Bonds",
           pfPeopleEmpty: "No profiles saved yet. Enter details below to start.",
@@ -3290,9 +3297,6 @@
           detLblAtmo: "Atmosphere:", detLblLifePot: "Life Potential:",
           detLblTemp: "Temperature:", detLblMassRad: "Mass / R:", detLblCore: "Core Structure:",
           detLblTonight: "Tonight:", detLblSeason: "Best Season:", detLblEquip: "Gear & Sky:", detLblSpots: "Suggested Spots:",
-          setLicTitle: "SkywardX Pro & Physics Lab",
-          setLicSub: "One-time purchase • 3 devices • R2 Signed Assets",
-          btnSetLicense: "Manage License / Upgrade",
           detBtnEquations: "∑ Inspect Equations & Models",
           detLblQuantum: "⚛ QUANTUM CORE & DEGENERACY LIMITS",
           setModeLbl: "Experience Mode",
@@ -4630,7 +4634,7 @@
         tuviAltChart: null,
         _tuviReportKey: "",
         _tuviDvStepsAll: false,
-        appMode: storageGet("skyward_v31_app_mode") || "astrophysics",
+        appMode: storageGet("skyward_v31_app_mode") === "eastern" ? "eastern" : "astrophysics",
         nightVision: false,
         bloomBoost: 1.0,
         presentationMode: false,
@@ -4640,7 +4644,6 @@
         ceilingEndsAt: 0,
         ceilingTimerHandle: null,
         ceilingTimerInterval: null,
-        pricingCurrency: "USD",
         detailTargetObj: null,
         physics: { specOn: false, specLogEv: 0.35, specBandId: "visible", relOn: false, relBeta: 0.85, relVisibleOnly: true, rel1gRocket: false, bhMassSolar: 4.3e6 },
         solarSystem: null,
@@ -17075,8 +17078,10 @@
         const markersBtn = $("btn-toggle-markers");
         if (markersBtn) markersBtn.classList.add("w-full");
 
-        setTxt("set-opt-xray", state.xrayMode ? t("xrayOn") : t("xrayOff"));
-        setTxt("set-opt-atmo", state.atmosphereOn ? t("atmoOn") : t("atmoOff"));
+        setTxt("set-opt-xray", state.lang === "en" ? "X-ray view" : "Chế độ X-Ray");
+        setTxt("set-opt-atmo", state.lang === "en" ? "Atmosphere" : "Khí quyển");
+        $("set-opt-xray").setAttribute("aria-checked", String(state.xrayMode));
+        $("set-opt-atmo").setAttribute("aria-checked", String(state.atmosphereOn));
         if (typeof syncV31HudVisibility === "function") syncV31HudVisibility();
 
         const mBtn = $("btn-meteor-canvas-toggle");
@@ -17160,6 +17165,7 @@
       }
 
       function setSkyMode(mode) {
+        if (mode !== "system3d") $("sys-hint")?.remove();
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
         if (prevMode !== mode) { storyStop("mode"); closeStoryLib("mode"); }
@@ -17602,9 +17608,6 @@
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
         if (typeof syncPricingUI === "function") syncPricingUI();
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
-        setTxt("set-lic-title", t("setLicTitle"));
-        setTxt("set-lic-sub", t("setLicSub"));
-        setTxt("btn-set-license", t("btnSetLicense"));
         setTxt("det-btn-equations", t("detBtnEquations"));
         setTxt("det-lbl-quantum", t("detLblQuantum"));
 
@@ -17613,10 +17616,8 @@
         setCls("lang-pill-vi", isEn ? idlePill : activePill);
         setCls("lang-pill-en", isEn ? activePill : idlePill);
 
-        const activeSeg = "py-2 rounded-lg text-xs font-bold bg-gold text-obsidian transition";
-        const idleSeg = "py-2 rounded-lg text-xs font-semibold text-muted hover:text-ivory transition";
-        setCls("set-lang-vi", isEn ? idleSeg : activeSeg);
-        setCls("set-lang-en", isEn ? activeSeg : idleSeg);
+        $("set-lang-vi").setAttribute("aria-pressed", String(!isEn));
+        $("set-lang-en").setAttribute("aria-pressed", String(isEn));
 
         setTxt("sky-search-placeholder", t("searchPlaceholder"));
         setTxt("sky-search-badge", t("searchBadge"));
@@ -18320,6 +18321,7 @@
       }
 
       function switchTab(tab) {
+        if (tab !== "sky") $("sys-hint")?.remove();
         if ((tab === "via" || tab === "tuvi") && state.appMode !== "eastern") {
           state.appMode = "eastern";
           if (typeof syncAppModeUI === "function") syncAppModeUI();
@@ -18334,6 +18336,7 @@
         });
         document.querySelectorAll(".nav-btn").forEach((btn) => {
           const active = btn.dataset.tab === tab;
+          btn.setAttribute("aria-current", active ? "page" : "false");
           btn.classList.toggle("text-gold", active);
           btn.classList.toggle("border-gold", active);
           btn.classList.toggle("text-muted", !active);
@@ -19810,7 +19813,7 @@
         if (on && v31License() && !v31License().can("presentation_mode")) {
           openPricingModal(state.lang === "en"
             ? "Educator & Creator ($59) unlocks Lecture Presentation Mode & Shareable Presets."
-            : "Gói Educator & Creator ($59) mở khóa Chế độ Thuyết trình Giảng đường & Link chia sẻ Preset.");
+            : "Gói Educator cho phép thuyết trình và chia sẻ góc nhìn.");
           return;
         }
         state.presentationMode = !!on;
@@ -19856,8 +19859,8 @@
         const mode = ["astrophysics", "eastern", "ceiling"].includes(modeRaw) ? modeRaw : "astrophysics";
         if (mode === "ceiling" && v31License() && !v31License().can("ceiling_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Unlock Ceiling / Planetarium Projector Mode + Sleep Timer with Founder Pass ($20)."
-            : "Mở khóa Chế độ Chiếu trần (Ceiling Mode) + Hẹn giờ ngủ với Founder Pass (189k / $20).");
+            ? "Ceiling mode and the sleep timer are included in Founder."
+            : "Gói Founder có chế độ chiếu trần và hẹn giờ ngủ.");
           return;
         }
         state.appMode = mode;
@@ -19911,12 +19914,15 @@
         setTxt("btn-ceiling-exit", isEn ? "Exit" : "Thoát");
         setTxt("set-mode-lbl", t("setModeLbl"));
 
-        const pfAst = $("set-mode-astro"), pfEst = $("set-mode-eastern"), pfCeil = $("set-mode-ceiling");
-        const sAct = "py-2 px-2 rounded-lg text-[11px] font-bold bg-gold text-obsidian transition";
-        const sIdl = "py-2 px-2 rounded-lg text-[11px] font-semibold bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory transition";
-        if (pfAst) { pfAst.className = mode === "astrophysics" ? sAct : sIdl; pfAst.textContent = isEn ? "⚛ Astrophysics" : "⚛ Thuần Vật Lý"; }
-        if (pfEst) { pfEst.className = mode === "eastern" ? sAct : sIdl; pfEst.textContent = isEn ? "☯ + Eastern Sky (Free)" : "☯ + Tử Vi & Vía (Miễn phí)"; }
-        if (pfCeil) { pfCeil.className = mode === "ceiling" ? sAct : sIdl; pfCeil.textContent = isEn ? "🌌 Ceiling Mode" : "🌌 Chiếu Trần"; }
+        for (const [id, value, vi, en] of [
+          ["astro", "astrophysics", "Vật lý", "Astro"],
+          ["eastern", "eastern", "Đông phương", "Eastern"],
+          ["ceiling", "ceiling", "Chiếu trần", "Ceiling"],
+        ]) {
+          const button = $("set-mode-" + id);
+          button.textContent = isEn ? en : vi;
+          button.setAttribute("aria-pressed", String(mode === value));
+        }
 
         syncV31HudVisibility();
       }
@@ -20163,8 +20169,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with Founder Pass ($20). Preview FREE missions or try Local Preview Unlock!`
-            : `Mở khóa nhiệm vụ Pro này với gói Founder Pass (189k / $20), hoặc dùng chế độ Trải nghiệm thử trong thẻ Cấp phép!`);
+            ? `Unlock "${m.titleEn}" with Founder Pass ($20).`
+            : `Mở khóa nhiệm vụ Pro này với gói Founder Pass (189k / $20).`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -20259,65 +20265,11 @@
       }
 
       function syncPricingUI() {
-        const isEn = state.lang === "en";
-        const L = v31License();
-        const info = L ? L.getInfo() : { tier: "explorer", previewDemo: false, maskedKey: "", devicesUsed: 0, maxDevices: 3 };
-        const cur = state.pricingCurrency || "USD";
-
-        setTxt("pr-title", isEn ? "SkywardX Pro & Physics Lab" : "Gói SkywardX Pro & Physics Lab");
-        setTxt("pr-sub", isEn ? "One-time purchase • Up to 3 devices via D1 • R2 Signed Assets" : "Mua đứt 1 lần • Tối đa 3 thiết bị • Tài nguyên KTX2 bảo mật R2");
-        setTxt("pr-btn-usd", "USD ($)");
-        setTxt("pr-btn-vnd", "VND (VietQR)");
-        setCls("pr-btn-usd", cur === "USD" ? "px-2.5 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]" : "px-2.5 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]");
-        setCls("pr-btn-vnd", cur === "VND" ? "px-2.5 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]" : "px-2.5 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]");
-
-        setTxt("pr-founder-price", cur === "VND" ? "189k VND" : "$20 USD");
-        setTxt("pr-educator-price", cur === "VND" ? "1.39M VND" : "$59 USD");
-        setTxt("pr-exp-desc", isEn
-          ? "3D Sky & AR • CMB Spectrum • Max 0.85c Flight • 3 Free Missions • Eastern Sky (Free) • Watermarked Export"
-          : "Bầu Trời 3D & AR • Phổ CMB • Bay 0.85c • 3 Thám Hiểm Free • Tử Vi & Vía (Free) • Xuất ảnh có Watermark");
-        setTxt("pr-fnd-desc", isEn
-          ? "All 5 Multi-Wavelength R2 Maps (HI 21cm, X-Ray, Gamma) • 0.9999c + 1g Rocket • Custom BH + Hawking • Ceiling Mode • Clean 4K PNG & 1080p Clip"
-          : "Trọn 5 dải phổ R2 (HI 21cm, Tia X, Gamma) • Bay 0.9999c & Tên lửa 1g • Hố đen & Hawking • Chiếu Trần • Xuất 4K PNG & Clip 1080p Sạch");
-        setTxt("pr-edu-desc", isEn
-          ? "Everything in Founder + Lecture Presentation Mode (large desktop/projector HUD) + Shareable View Preset URLs"
-          : "Gồm trọn Founder + Chế độ Thuyết trình Giảng đường + Link chia sẻ Preset góc nhìn");
-        setTxt("pr-east-note", isEn
-          ? "Eastern Sky (Daily Vibe & Purple Star Chart) is always FREE in 1 tap from the Mode Switcher."
-          : "Ghi chú: Tử Vi & Vía Hôm Nay luôn MIỄN PHÍ chỉ với 1 chạm tại thanh Chuyển Chế Độ.");
-        setTxt("pr-btn-buy-founder", cur === "VND" ? (isEn ? "Pay via VietQR (PayOS)" : "Thanh toán VietQR (PayOS)") : (isEn ? "Unlock Founder (Polar)" : "Mua Founder Pass ($20)"));
-        setTxt("pr-btn-buy-educator", isEn ? "Unlock Educator ($59)" : "Mua Educator ($59)");
-
-        const actBadge = info.previewDemo
-          ? (isEn ? `LOCAL PREVIEW (${info.tier.toUpperCase()})` : `TRẢI NGHIỆM THỬ (${info.tier.toUpperCase()})`)
-          : info.isPro
-          ? `${info.tier.toUpperCase()} • ${info.maskedKey} (${info.devicesUsed}/${info.maxDevices})`
-          : (isEn ? "FREE TIER: EXPLORER (Max 0.85c • CMB • Watermarked Export)" : "GÓI HIỆN TẠI: EXPLORER (Tối đa 0.85c • Phổ CMB • Watermark)");
-        setTxt("pr-status-pill", actBadge);
-        setTxt("set-lic-status", actBadge);
-
-        const deact = $("pr-btn-deactivate");
-        if (deact) deact.classList.toggle("hidden", !info.isPro);
-        setTxt("pr-key-lbl", isEn ? "Activate Purchased License Key (D1 Verified)" : "Kích hoạt Mã Bản Quyền đã mua (Xác thực D1)");
-        const keyInp = $("pr-key-input");
-        if (keyInp) keyInp.placeholder = isEn ? "Paste SKYW-XXXX-XXXX-XXXX..." : "Dán mã SKYW-XXXX-XXXX-XXXX...";
-        setTxt("pr-btn-activate", isEn ? "Activate Key" : "Kích hoạt Mã");
-        setTxt("pr-btn-deactivate", isEn ? "Deactivate This Device" : "Hủy kích hoạt máy này");
-        setTxt("pr-demo-lbl", isEn ? "Offline Demo / Local Preview (No Worker Required):" : "Dùng thử cục bộ (Khi chưa kết nối API thanh toán):");
-        setTxt("pr-btn-demo-founder", info.previewDemo && info.tier === "founder" ? (isEn ? "✓ Preview Active (Founder)" : "✓ Đang dùng thử Founder") : (isEn ? "Try Founder Physics Preview (Local)" : "Mở khóa trải nghiệm thử Founder (Local)"));
-        setTxt("pr-btn-demo-edu", info.previewDemo && info.tier === "educator" ? (isEn ? "✓ Preview Active (Educator)" : "✓ Đang dùng thử Educator") : (isEn ? "Try Educator Preview" : "Thử gói Educator"));
-        setTxt("pr-portal-link", isEn ? "Customer Portal (Manage 3 Devices) ↗" : "Customer Portal (Quản lý 3 thiết bị) ↗");
+        window.SkyAccount.render(state.lang);
       }
 
       function openPricingModal(contextMsg) {
-        const ctx = $("pr-ctx-banner");
-        if (ctx) {
-          ctx.textContent = contextMsg || "";
-          ctx.classList.toggle("hidden", !contextMsg);
-        }
-        syncPricingUI();
-        const m = $("pricing-modal");
-        if (m) m.classList.remove("hidden");
+        window.SkyAccount.open("plans", contextMsg);
       }
 
       function applyPresetFromHash() {
@@ -20325,7 +20277,7 @@
         if (!L || !L.decodePresetHash) return;
         const p = L.decodePresetHash(location.hash);
         if (!p || typeof p !== "object") return;
-        if (p.appMode) state.appMode = p.appMode;
+        if (["astrophysics", "eastern"].includes(p.appMode)) state.appMode = p.appMode;
         if (p.skyMode) setSkyMode(p.skyMode);
         if (typeof p.az === "number") state.viewAz = p.az;
         if (typeof p.alt === "number") state.viewAlt = p.alt;
@@ -20333,7 +20285,7 @@
         if (p.specOn != null) state.physics.specOn = !!p.specOn;
         if (typeof p.specLogEv === "number") state.physics.specLogEv = p.specLogEv;
         if (p.relOn != null) state.physics.relOn = !!p.relOn;
-        if (typeof p.relBeta === "number") state.physics.relBeta = p.relBeta;
+        if (typeof p.relBeta === "number") state.physics.relBeta = Math.max(0, Math.min(p.relBeta, L.getMaxBeta()));
         if (p.targetId) {
           const obj = getMasterCatalog().find((x) => x.id === p.targetId);
           if (obj) lockOntoObject(obj);
@@ -20348,8 +20300,21 @@
         }
         const L = v31License(), P = v31Core(), A = v31Audio();
         if (L) {
-          L.onChange(() => { syncPhysicsLabUI(); syncPricingUI(); syncV31HudVisibility(); });
-          L.checkSession().catch(() => {});
+          L.onChange(info => {
+            if (!info.isPro && state.appMode === "ceiling") setAppMode("astrophysics");
+            if (!info.isEducator && state.presentationMode) setPresentationMode(false);
+            if (!info.isPro) {
+              state.physics.relBeta = Math.min(state.physics.relBeta, L.getMaxBeta());
+              state.physics.rel1gRocket = false;
+              state.physics.bhMassSolar = 4.3e6;
+              if (!L.isBandAllowed(state.physics.specBandId)) {
+                state.physics.specBandId = "visible";
+                state.physics.specOn = false;
+                state.physics.specLogEv = 0.35;
+              }
+            }
+            syncPhysicsLabUI(); syncPricingUI(); syncV31HudVisibility();
+          });
         }
         // Populate spectrum quick pills metadata once
         document.querySelectorAll("[data-spec-band]").forEach((b) => {
@@ -20358,8 +20323,8 @@
             if (!P) return;
             if (L && !L.isBandAllowed(bid)) {
               openPricingModal(state.lang === "en"
-                ? `Unlock ${bid.toUpperCase()} Survey & R2 Signed KTX2 Textures — Founder Pass $20.`
-                : `Mở khóa phổ ${bid.toUpperCase()} & dữ liệu R2 — gói Founder Pass 189k / $20.`);
+                ? `Explore the ${bid.toUpperCase()} spectrum with Founder.`
+                : `Khám phá dải phổ ${bid.toUpperCase()} với gói Founder.`);
               return;
             }
             const band = P.SPECTRUM_BANDS.find((x) => x.id === bid);
@@ -20563,52 +20528,7 @@
         on("det-btn-equations", "click", () => openEquationsModal(state.detailTargetObj));
         on("btn-close-eq-modal", "click", () => { const m = $("equations-modal"); if (m) m.classList.add("hidden"); });
 
-        on("btn-open-pricing", "click", () => openPricingModal(""));
-        on("btn-set-license", "click", () => openPricingModal(""));
-        on("btn-close-pricing", "click", () => { const m = $("pricing-modal"); if (m) m.classList.add("hidden"); });
-        on("pr-btn-usd", "click", () => { state.pricingCurrency = "USD"; syncPricingUI(); });
-        on("pr-btn-vnd", "click", () => { state.pricingCurrency = "VND"; syncPricingUI(); });
-        on("pr-btn-buy-founder", "click", () => {
-          if (!L) return;
-          window.open(L.getCheckoutUrl("founder", state.pricingCurrency || "USD"), "_blank", "noopener");
-        });
-        on("pr-btn-buy-educator", "click", () => {
-          if (!L) return;
-          window.open(L.getCheckoutUrl("educator", state.pricingCurrency || "USD"), "_blank", "noopener");
-        });
-        on("pr-btn-activate", "click", async () => {
-          if (!L) return;
-          const inp = $("pr-key-input");
-          const k = inp ? inp.value : "";
-          const r = await L.activateKey(k);
-          if (r.ok) {
-            syncPricingUI(); syncPhysicsLabUI(); syncV31HudVisibility();
-            showToast(state.lang === "en" ? `License active (${r.tier})!` : `Đã kích hoạt gói ${r.tier}!`);
-          } else {
-            const msg = r.error === "network_unreachable"
-              ? (state.lang === "en" ? "Worker API offline — use Local Preview Unlock below to test Pro features." : "Chưa kết nối API Worker — hãy dùng nút Mở khóa thử bên dưới để test tính năng.")
-              : (state.lang === "en" ? `Activation error: ${r.error}` : `Lỗi kích hoạt: ${r.error}`);
-            showToast(msg);
-          }
-        });
-        on("pr-btn-deactivate", "click", async () => {
-          if (!L) return;
-          await L.deactivateDevice();
-          syncPricingUI(); syncPhysicsLabUI(); syncV31HudVisibility();
-          showToast(state.lang === "en" ? "Device deactivated & slot freed." : "Đã hủy kích hoạt máy này.");
-        });
-        on("pr-btn-demo-founder", "click", () => {
-          if (!L) return;
-          L.enablePreviewDemo("founder");
-          syncPricingUI(); syncPhysicsLabUI(); syncV31HudVisibility();
-          showToast(state.lang === "en" ? "Founder Preview unlocked locally!" : "Đã mở khóa trải nghiệm thử Founder!");
-        });
-        on("pr-btn-demo-edu", "click", () => {
-          if (!L) return;
-          L.enablePreviewDemo("educator");
-          syncPricingUI(); syncPhysicsLabUI(); syncV31HudVisibility();
-          showToast(state.lang === "en" ? "Educator Preview unlocked locally!" : "Đã mở khóa trải nghiệm thử Educator!");
-        });
+        window.SkyAccount.init(state.lang);
 
         applyPresetFromHash();
         syncAppModeUI();

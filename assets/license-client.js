@@ -6,16 +6,10 @@
   "use strict";
 
   const ACT_KEY = "skyward_v31_activation_id";
-  const LIC_CACHE_KEY = "skyward_v31_license_cache";
-  const PORTAL_URL = "https://polar.sh/purchases";
-
   function defaultApiBase() {
-    if (global && global.SKYWARD_API_BASE) return String(global.SKYWARD_API_BASE).replace(/\/+$/, "");
-    try {
-      const h = global.location && global.location.hostname || "";
-      if (h === "skywardx.app" || h.endsWith(".skywardx.app")) return "https://api.skywardx.app";
-    } catch (_) {}
-    return "https://api.skywardx.app";
+    // Production uses the Netlify /api rewrite and a first-party HttpOnly cookie.
+    const dev = global.location?.origin === "http://127.0.0.1:3000";
+    return String(global.SKYWARD_API_BASE || (dev ? "http://127.0.0.1:8787" : "")).replace(/\/+$/, "");
   }
 
   function randomUuid() {
@@ -54,39 +48,13 @@
     ]),
   };
 
+  // Never restore privileges from localStorage, including legacy "preview" tiers.
+  storageDel("skyward_v31_license_cache");
   const state = {
-    tier: "explorer",
-    maskedKey: "",
-    previewDemo: false,
-    devicesUsed: 0,
-    maxDevices: 3,
-    expiresAt: 0,
-    signedAssetCache: {},
-    renewTimers: {},
-    listeners: [],
+    tier: "explorer", owner: false, maskedKey: "", devicesUsed: 0, maxDevices: 3,
+    methods: [], loginReady: false, signedAssetCache: {}, renewTimers: {}, listeners: [],
   };
-
-  function loadInitialCache() {
-    try {
-      const raw = storageGet(LIC_CACHE_KEY);
-      if (!raw) return;
-      const p = JSON.parse(raw);
-      if (p && p.previewDemo && (p.tier === "founder" || p.tier === "educator")) {
-        state.tier = p.tier;
-        state.previewDemo = true;
-        state.maskedKey = p.maskedKey || "PREVIEW-LOCAL";
-      } else if (p && (p.tier === "founder" || p.tier === "educator")) {
-        state.tier = p.tier;
-        state.maskedKey = p.maskedKey || "";
-        state.devicesUsed = p.devicesUsed || 1;
-      }
-    } catch (_) {}
-  }
-  loadInitialCache();
-
-  function emitChange() {
-    state.listeners.forEach((fn) => { try { fn(getInfo()); } catch (_) {} });
-  }
+  let revision = 0;
 
   function onChange(fn) {
     if (typeof fn === "function") state.listeners.push(fn);
@@ -94,16 +62,29 @@
 
   function getInfo() {
     return {
-      tier: state.tier,
+      tier: state.tier, owner: state.owner, loginReady: state.loginReady, methods: [...state.methods],
       isPro: state.tier === "founder" || state.tier === "educator",
-      isEducator: state.tier === "educator",
-      previewDemo: state.previewDemo,
-      maskedKey: state.maskedKey,
-      activationId: getOrCreateActivationId(),
-      devicesUsed: state.devicesUsed,
-      maxDevices: state.maxDevices,
-      portalUrl: PORTAL_URL,
+      isEducator: state.tier === "educator", maskedKey: state.maskedKey,
+      devicesUsed: state.devicesUsed, maxDevices: state.maxDevices,
     };
+  }
+
+  function applySession(data) {
+    revision++;
+    const active = data.active && ["founder", "educator"].includes(data.tier);
+    state.tier = active ? data.tier : "explorer";
+    state.owner = !!(active && data.owner);
+    state.maskedKey = active ? data.maskedKey || "" : "";
+    state.devicesUsed = active ? data.devicesUsed || 0 : 0;
+    state.maxDevices = data.maxDevices || 3;
+    if (typeof data.loginReady === "boolean") state.loginReady = data.loginReady;
+    if (Array.isArray(data.methods)) state.methods = data.methods;
+    if (!active) {
+      Object.values(state.renewTimers).forEach(clearTimeout);
+      state.signedAssetCache = {};
+      state.renewTimers = {};
+    }
+    for (const fn of state.listeners) fn(getInfo());
   }
 
   function can(feature) {
@@ -121,119 +102,56 @@
     return can("spec_pro");
   }
 
-  function saveCache() {
-    storageSet(LIC_CACHE_KEY, JSON.stringify({
-      tier: state.tier,
-      previewDemo: state.previewDemo,
-      maskedKey: state.maskedKey,
-      devicesUsed: state.devicesUsed,
-    }));
-  }
-
-  function enablePreviewDemo(tierRaw) {
-    const tier = tierRaw === "educator" ? "educator" : "founder";
-    state.tier = tier;
-    state.previewDemo = true;
-    state.maskedKey = tier === "educator" ? "DEMO-EDUCATOR" : "DEMO-FOUNDER";
-    state.devicesUsed = 1;
-    saveCache();
-    emitChange();
-    return { ok: true, tier, previewDemo: true };
-  }
-
-  function disablePreviewDemo() {
-    state.tier = "explorer";
-    state.previewDemo = false;
-    state.maskedKey = "";
-    state.devicesUsed = 0;
-    storageDel(LIC_CACHE_KEY);
-    emitChange();
+  async function callApi(path, body) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      const res = await fetch(defaultApiBase() + "/api/" + path, {
+        credentials: "include", cache: "no-store", signal: controller.signal, redirect: "error",
+        ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+      });
+      const data = await res.json();
+      return res.ok && data?.ok === true ? data : { ok: false, error: data?.error || "unavailable" };
+    } catch {
+      return { ok: false, error: "network_unreachable" };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function checkSession() {
-    if (state.previewDemo) return getInfo();
-    try {
-      const res = await fetch(`${defaultApiBase()}/api/session`, { credentials: "include" });
-      if (!res.ok) return getInfo();
-      const data = await res.json();
-      if (data && data.active && (data.tier === "founder" || data.tier === "educator")) {
-        state.tier = data.tier;
-        state.maskedKey = data.maskedKey || "";
-        state.devicesUsed = data.devicesUsed || 1;
-        state.maxDevices = data.maxDevices || 3;
-        state.previewDemo = false;
-        saveCache();
-        emitChange();
-      } else if (data && data.active === false && !state.previewDemo) {
-        state.tier = "explorer";
-        state.maskedKey = "";
-        storageDel(LIC_CACHE_KEY);
-        emitChange();
-      }
-      return getInfo();
-    } catch (_) {
-      return getInfo();
-    }
+    const stamp = revision;
+    const data = await callApi("session");
+    if (stamp === revision && data.ok) applySession(data);
+    return getInfo();
   }
+
+  async function changeSession(path, body) {
+    ++revision;
+    const data = await callApi(path, body);
+    if (data.ok) applySession(data);
+    return data;
+  }
+
+  function device() {
+    return { activation_id: getOrCreateActivationId(), label: global.navigator?.platform || "Web" };
+  }
+  const login = (email, password) => changeSession("login", { email, password });
+  const deactivateDevice = () => changeSession("deactivate", {});
+  const startCheckout = (plan, provider) => callApi("checkout", { plan, provider });
+  const finishCheckout = order => changeSession("checkout/complete", { order, ...device() });
 
   async function activateKey(rawKey) {
     const key = String(rawKey || "").trim().toUpperCase();
     if (!/^SKYW-[A-Z0-9]{4,8}-[A-Z0-9]{4,8}(-[A-Z0-9]{4,8})?$/.test(key)) {
       return { ok: false, error: "invalid_format" };
     }
-    const actId = getOrCreateActivationId();
-    try {
-      const res = await fetch(`${defaultApiBase()}/api/activate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ key, activation_id: actId, label: (global.navigator && global.navigator.platform) || "Web" }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        return { ok: false, error: data.error || `http_${res.status}`, status: res.status };
-      }
-      state.tier = data.tier || "founder";
-      state.previewDemo = false;
-      state.maskedKey = data.maskedKey || `${key.slice(0, 9)}****`;
-      state.devicesUsed = data.devicesUsed || 1;
-      state.maxDevices = data.maxDevices || 3;
-      saveCache();
-      emitChange();
-      return { ok: true, tier: state.tier, devicesUsed: state.devicesUsed, maxDevices: state.maxDevices };
-    } catch (e) {
-      return { ok: false, error: "network_unreachable" };
-    }
-  }
-
-  async function deactivateDevice() {
-    if (state.previewDemo) {
-      disablePreviewDemo();
-      return { ok: true, previewDemo: true };
-    }
-    const actId = getOrCreateActivationId();
-    try {
-      const res = await fetch(`${defaultApiBase()}/api/deactivate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ activation_id: actId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      state.tier = "explorer";
-      state.maskedKey = "";
-      state.devicesUsed = 0;
-      storageDel(LIC_CACHE_KEY);
-      emitChange();
-      return { ok: res.ok && data.ok !== false, remainingDevices: data.remainingDevices };
-    } catch (_) {
-      return { ok: false, error: "network_unreachable" };
-    }
+    return changeSession("activate", { key, ...device() });
   }
 
   async function getSignedAssetUrl(assetKey, onRenewed) {
-    if (!assetKey) return null;
-    if (state.previewDemo) return null; // Local preview renders high-precision procedural Galactic shader without R2 bucket
+    if (!assetKey || !getInfo().isPro) return null;
+    const stamp = revision;
     const now = Date.now();
     const cached = state.signedAssetCache[assetKey];
     if (cached && cached.expiresAt - now > 45000) return cached.url;
@@ -241,7 +159,7 @@
       const res = await fetch(`${defaultApiBase()}/api/asset-url?asset=${encodeURIComponent(assetKey)}`, { credentials: "include" });
       if (!res.ok) return null;
       const data = await res.json();
-      if (data && data.url) {
+      if (stamp === revision && data && data.url) {
         const ttlMs = (data.expiresIn || 300) * 1000;
         state.signedAssetCache[assetKey] = { url: data.url, expiresAt: now + ttlMs };
         if (state.renewTimers[assetKey]) clearTimeout(state.renewTimers[assetKey]);
@@ -254,13 +172,6 @@
     } catch (_) {
       return null;
     }
-  }
-
-  function getCheckoutUrl(planRaw, currencyRaw, providerRaw) {
-    const plan = planRaw === "educator" ? "educator" : "founder";
-    const currency = currencyRaw === "VND" ? "VND" : "USD";
-    const provider = currency === "VND" ? "payos" : (providerRaw || "polar");
-    return `${defaultApiBase()}/api/checkout?plan=${plan}&currency=${currency}&provider=${provider}&activation_id=${encodeURIComponent(getOrCreateActivationId())}`;
   }
 
   // Clean Export 4K PNG (respecting aspect ratio around 3840 wide; watermark if Explorer)
@@ -403,13 +314,13 @@
     can,
     getMaxBeta,
     isBandAllowed,
-    enablePreviewDemo,
-    disablePreviewDemo,
+    login,
+    startCheckout,
+    finishCheckout,
     checkSession,
     activateKey,
     deactivateDevice,
     getSignedAssetUrl,
-    getCheckoutUrl,
     export4kPng,
     record1080pClip,
     encodePresetHash,

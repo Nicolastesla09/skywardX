@@ -30,3 +30,21 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   count INTEGER NOT NULL DEFAULT 0,
   window_start INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS founder_sessions (
+  sid TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL
+);
+
+-- The browser holds a separate HttpOnly receipt cookie. The return URL alone
+-- never proves payment or confers access to the resulting license.
+CREATE TABLE IF NOT EXISTS checkout_orders (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL CHECK (provider IN ('stripe', 'paypal', 'payos')),
+  provider_id TEXT NOT NULL,
+  tier TEXT NOT NULL CHECK (tier IN ('founder', 'educator')),
+  amount INTEGER NOT NULL,
+  currency TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE (provider, provider_id)
+);

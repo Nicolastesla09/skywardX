@@ -1,0 +1,175 @@
+/* First-party profile and checkout surfaces inside Skyward's 430px shell. */
+#tab-panel-profile, #pricing-modal {
+  --line: rgba(176,193,221,.16);
+  --muted: #b0b9ca;
+  --gold: #e8c580;
+  --surface: #101622;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f6f3eb;
+  scrollbar-width: thin;
+  scrollbar-color: #363e50 transparent;
+}
+#tab-panel-profile { overflow-wrap: anywhere; }
+#tab-panel-profile :is(input, select, button) { min-width: 0; max-width: 100%; }
+#tab-panel-profile :is(input:not([type=checkbox]), select) { font-size: 16px; min-height: 44px; }
+#tab-panel-profile :is(button, input, select):focus-visible,
+#pricing-modal :is(button, input):focus-visible {
+  outline: 2px solid #89d7fb;
+  outline-offset: 2px;
+}
+#account-card, #app-settings, #pricing-modal {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 16px;
+}
+#account-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-color: #544932;
+  background: radial-gradient(ellipse at 88% 10%, #243450, #101826 58%, #101520);
+}
+.account-sky { position: absolute; z-index: -1; top: 6px; right: 3px; width: 38%; color: var(--gold); }
+#set-lic-title { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+#set-lic-status { display: block; font-size: 26px; font-weight: 650; letter-spacing: -.025em; margin: 1px 0; }
+#set-lic-sub { color: #cad3e4; font-size: 13px; width: 66%; }
+.account-actions { display: flex; gap: 10px; margin-top: 16px; }
+.account-actions button { flex: 1; }
+.account-primary, .account-secondary, .account-link {
+  width: 100%;
+  padding: 9px 10px;
+  min-height: 44px;
+  border-radius: 11px;
+  line-height: 1.4;
+  font-size: 14px;
+  font-weight: 600;
+}
+.account-primary { background: var(--gold); color: #111622; }
+.account-secondary { background: #141c2b; color: #f4f0e8; border: 1px solid #465168; }
+.account-link { color: var(--gold); margin-top: 6px; font-weight: 500; }
+.account-primary:hover { background: #f4d59a; }
+.account-secondary:hover { border-color: var(--gold); }
+#app-settings { padding-block: 14px 5px; box-shadow: none; }
+#set-title, #pf-people-title, #pf-title { font-size: 16px; font-weight: 650; }
+.settings-row, #app-settings [role=switch] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  min-height: 48px;
+  text-align: left;
+}
+.settings-row { margin: 7px 0 10px; flex-wrap: wrap; }
+.setting-options { display: flex; padding: 3px; gap: 2px; background: #080d17; border: 1px solid var(--line); border-radius: 12px; }
+.setting-options button { flex: 1 1 auto; min-height: 38px; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 550; color: var(--muted); }
+.setting-options [aria-pressed=true] { background: #303d55; color: #fff; box-shadow: inset 0 0 0 1px #45536c; }
+.mode-options { margin-bottom: 14px; }
+#set-mode-lbl { margin: 0 0 8px; }
+.mode-options button { padding-inline: 4px; }
+#app-settings [role=switch] { border-top: 1px solid var(--line); }
+#app-settings [role=switch]::after {
+  content: "";
+  width: 40px;
+  height: 24px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 12px 50%, #fff 8.5px, transparent 9px) #465066;
+}
+#app-settings [aria-checked=true]::after { background: radial-gradient(circle at 28px 50%, #101521 8.5px, transparent 9px) var(--gold); }
+#pf-people-card { border-color: var(--line); background: var(--surface); box-shadow: none; }
+#pf-people-count { background: transparent; border: none; padding: 0; color: var(--muted); font: inherit; font-size: 12px; }
+#pf-people-empty, #pf-people-sub { font: inherit; font-size: 13px; color: var(--muted); }
+#btn-pf-add-person { min-height: 40px; font: inherit; font-size: 13px; }
+#pricing-modal {
+  position: fixed;
+  inset: 0;
+  width: min(420px, 100% - 20px);
+  max-width: none;
+  max-height: min(92vh, 820px);
+  max-height: min(92dvh, 820px);
+  padding: 0;
+  margin: auto;
+  box-shadow: 0 20px 90px #000b;
+  color-scheme: dark;
+}
+#pricing-modal[open] { display: flex; flex-direction: column; }
+#pricing-modal::backdrop { background: #02050ade; backdrop-filter: blur(5px); }
+#pricing-modal [hidden], .account-actions [hidden] { display: none; }
+#pricing-modal button:disabled { cursor: wait; opacity: .65; }
+.account-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 12px 10px 12px 20px; border-bottom: 1px solid var(--line); }
+#pr-title { font-size: 20px; font-weight: 650; line-height: 1.25; outline: none; }
+#btn-close-pricing { display: grid; place-items: center; width: 44px; height: 44px; color: var(--muted); flex-shrink: 0; }
+.account-content { overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 14px; }
+#pr-sub, #pr-device-info { color: var(--muted); margin-bottom: 14px; }
+#pr-ctx-banner, #pr-receipt { padding: 12px; margin-bottom: 16px; background: #202a3b; border-radius: 10px; }
+#pr-checkout fieldset { min-width: 0; }
+#pr-checkout label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 50px;
+  padding: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+#pr-checkout input { width: 17px; height: 17px; accent-color: var(--gold); flex-shrink: 0; }
+#pr-checkout label > span { flex: 1; }
+#pr-checkout span span, #pr-payment-note { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+#pr-checkout b { font-weight: 600; font-size: 15px; }
+#pr-checkout strong { align-self: flex-start; font-size: 15px; font-variant-numeric: tabular-nums; }
+#pr-checkout .plan-choice label { align-items: baseline; border-radius: 12px; border-color: #374153; margin-bottom: 10px; flex-wrap: wrap; }
+#pr-checkout .plan-choice label:has(:checked) { border-color: var(--gold); background: #242329; }
+#pr-checkout .plan-choice input { align-self: flex-start; margin-top: 3px; }
+#pr-checkout .plan-choice span span { margin-top: 3px; }
+#pr-checkout legend { font-size: 15px; font-weight: 600; padding: 10px 0 6px; }
+#pr-checkout .payment-choice label { border-bottom: 1px solid var(--line); padding-inline: 2px; }
+#pr-checkout .payment-choice label:has(:disabled) { cursor: default; color: #c6cedf; }
+#pr-payment-note { margin: 12px 0; }
+#pr-login form label { display: block; margin: 18px 0 6px; font-weight: 550; }
+#pr-login input {
+  background: #090e19;
+  border-radius: 10px;
+  border: 1px solid #48546a;
+  font-size: 16px;
+  min-height: 46px;
+  padding: 10px 12px;
+  width: 100%;
+}
+.password-wrap { position: relative; }
+#pr-login #pr-password { padding-right: 68px; }
+#pr-reveal { position: absolute; inset: 0 0 0 auto; color: var(--gold); width: 64px; font-size: 13px; }
+#pr-login button[type=submit] { margin-top: 22px; }
+#pr-message:not(:empty) { margin-block: 12px; color: #ffd296; }
+#pr-status-pill { font-size: 22px; color: var(--gold); }
+#pr-receipt-key { display: block; user-select: all; color: var(--gold); margin-top: 10px; overflow-wrap: anywhere; }
+#pr-btn-deactivate { margin: 6px 0; }
+@media (max-width: 389px) {
+  .phone-shell #status-time { display: none; }
+  #tab-panel-profile { padding: 10px; }
+  .settings-row .setting-options { flex: 1 0 100%; }
+  .account-content { padding: 14px; }
+  .mode-options button { font-size: 12px; }
+  #pr-checkout .plan-choice label { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; }
+  #pr-checkout .plan-choice strong { grid-column: 2; color: var(--gold); }
+}
+#pf-coords, #pf-address-line { white-space: normal; overflow-wrap: anywhere; }
+#profile-form { color-scheme: dark; }
+#profile-form > div > label, #profile-form .grid label, #pf-status-badge {
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+}
+#profile-form .grid { grid-template-columns: 1fr; }
+#profile-form :is(input, select) { font-family: inherit; }
+#profile-form :is(button, .pf-city-btn) { min-height: 40px; font-size: 13px; }
+#profile-form #pf-btn-submit { min-height: 46px; font-size: 14px; }
+#pf-time-warn, #pf-time-late { color: #ffc288; font: inherit; font-size: 13px; }
+#pf-time-chi, #pf-time-conv { font-size: 13px; }
+#btn-clear-profile { min-height: 40px; }
+@media (min-width: 400px) {
+  #profile-form .grid:has(#pf-dob) { grid-template-columns: 1.15fr 1fr; }
+}
+#pr-login-note { margin-top: 14px; color: var(--muted); }
+#pricing-modal #pr-login-form :disabled { opacity: .55; cursor: not-allowed; }

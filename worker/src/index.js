@@ -3,6 +3,9 @@
    Zero npm dependencies: runs natively on Cloudflare Workers & testable in Node WebCrypto.
    ========================================================================== */
 
+import * as founder from "./founder.js";
+import * as billing from "./billing.js";
+
 const ENC = new TextEncoder();
 
 function base64UrlEncode(bytes) {
@@ -67,7 +70,7 @@ export async function verifyJwt(token, secret) {
   if (!timingSafeEqual(sig, expected)) return null;
   try {
     const claims = JSON.parse(new TextDecoder().decode(base64UrlDecode(body)));
-    if (!claims || (claims.exp && claims.exp < Math.floor(Date.now() / 1000))) return null;
+    if (!Number.isFinite(claims?.exp) || claims.exp <= Math.floor(Date.now() / 1000)) return null;
     return claims;
   } catch (_) {
     return null;
@@ -76,10 +79,10 @@ export async function verifyJwt(token, secret) {
 
 export function parseCookies(req) {
   const raw = req.headers.get("Cookie") || "";
-  const map = {};
+  const map = Object.create(null);
   raw.split(";").forEach((pair) => {
     const idx = pair.indexOf("=");
-    if (idx > 0) map[pair.slice(0, idx).trim()] = decodeURIComponent(pair.slice(idx + 1).trim());
+    if (idx > 0) map[pair.slice(0, idx).trim()] = pair.slice(idx + 1).trim();
   });
   return map;
 }
@@ -155,14 +158,12 @@ async function verifyPayOSWebhook(bodyObj, secret) {
 
 async function checkRateLimit(db, key, limit = 15, windowSec = 60) {
   const now = Math.floor(Date.now() / 1000);
-  const row = await db.prepare("SELECT count, window_start FROM rate_limits WHERE rl_key = ?").bind(key).first();
-  if (!row || now - row.window_start >= windowSec) {
-    await db.prepare("INSERT INTO rate_limits (rl_key, count, window_start) VALUES (?, 1, ?) ON CONFLICT(rl_key) DO UPDATE SET count = 1, window_start = excluded.window_start").bind(key, now).run();
-    return true;
-  }
-  if (row.count >= limit) return false;
-  await db.prepare("UPDATE rate_limits SET count = count + 1 WHERE rl_key = ?").bind(key).run();
-  return true;
+  const windowStart = now - now % windowSec;
+  const row = await db.prepare(`INSERT INTO rate_limits (rl_key, count, window_start) VALUES (?, 1, ?)
+    ON CONFLICT(rl_key) DO UPDATE SET
+      count = CASE WHEN window_start = excluded.window_start THEN count + 1 ELSE 1 END,
+      window_start = excluded.window_start RETURNING count`).bind(key, windowStart).first();
+  return row.count <= limit;
 }
 
 const ALLOWED_ASSETS = new Set([
@@ -174,10 +175,8 @@ const ALLOWED_ASSETS = new Set([
 
 function corsHeaders(req, env) {
   const allowed = env.ALLOWED_ORIGIN || "https://skywardx.app";
-  const reqOrigin = req.headers.get("Origin") || "";
-  const isOk = reqOrigin === allowed;
   return {
-    "Access-Control-Allow-Origin": isOk ? allowed : allowed,
+    "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
@@ -193,172 +192,208 @@ function jsonResp(req, env, data, status = 200, extraHeaders = {}) {
   });
 }
 
-function buildCookie(token, env, maxAgeSec = 86400 * 30) {
-  const dom = env.COOKIE_DOMAIN ? `; Domain=${env.COOKIE_DOMAIN}` : "";
-  return `skyw_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}${dom}`;
+const month = 30 * 86400;
+const cookie = (token, age = month, name = "skyw_session") =>
+  `${name}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+
+async function issueLicense(db, provider, orderId, tier, now, email = "", key = generateLicenseKey()) {
+  // One order can be confirmed concurrently by the browser and a webhook.
+  const ref = provider + ":" + orderId;
+  await db.prepare(`INSERT INTO licenses (license_key, tier, provider, order_id, customer_email, created_at)
+    VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(order_id) DO NOTHING`).bind(key, tier, provider, ref, email, now).run();
+  return db.prepare("SELECT * FROM licenses WHERE order_id = ?").bind(ref).first();
+}
+
+async function activate(env, lic, body, ip, now, reply, purchased = false) {
+  if (!lic || lic.revoked) return reply({ error: "invalid_key" }, 403);
+  if (!env.JWT_SECRET) return reply({ error: "unavailable" }, 503);
+  const key = lic.license_key;
+  const device = body?.activation_id;
+  if (typeof device !== "string" || device.length < 8 || device.length > 128) return reply({ error: "bad_request" }, 400);
+  const label = String(body.label || "Web").slice(0, 48);
+  // Enforce the device cap inside one SQLite statement, even on concurrent requests.
+  const row = await env.DB.prepare(`INSERT INTO activations
+      (license_key, activation_id, device_label, last_ip, activated_at, last_seen_at)
+    SELECT ?, ?, ?, ?, ?, ?
+    WHERE EXISTS (SELECT 1 FROM activations WHERE license_key = ? AND activation_id = ?)
+       OR (SELECT COUNT(*) FROM activations WHERE license_key = ?) < ?
+    ON CONFLICT(license_key, activation_id) DO UPDATE SET last_seen_at = excluded.last_seen_at, last_ip = excluded.last_ip
+    RETURNING id`).bind(key, device, label, ip, now, now, key, device, key, lic.max_devices).first();
+  if (!row) return reply({ error: "device_limit_reached" }, 409);
+  const token = await signJwt({ sub: key, act: device, slot: row.id }, env.JWT_SECRET, month);
+  return reply({
+    active: true, tier: lic.tier, maskedKey: key.slice(0, 9) + "****",
+    devicesUsed: await countDevices(env.DB, key), maxDevices: lic.max_devices,
+    ...(purchased ? { licenseKey: key } : {}),
+  }, 200, { "Set-Cookie": cookie(token) });
+}
+
+async function countDevices(db, key) {
+  return (await db.prepare("SELECT COUNT(*) AS n FROM activations WHERE license_key = ?").bind(key).first()).n;
+}
+
+async function currentSession(env, claims, now) {
+  if (await founder.validSession(env, claims, now)) return { active: true, owner: true, tier: "founder" };
+  if (!claims?.sub || !claims.act) return null;
+  const lic = await env.DB.prepare(`SELECT l.tier, l.max_devices FROM activations a
+    JOIN licenses l ON l.license_key = a.license_key
+    WHERE l.revoked = 0 AND a.license_key = ? AND a.activation_id = ? AND a.id = ?`)
+    .bind(claims.sub, claims.act, claims.slot ?? -1).first();
+  if (!lic) return null;
+  return {
+    active: true, tier: lic.tier, maskedKey: claims.sub.slice(0, 9) + "****",
+    devicesUsed: await countDevices(env.DB, claims.sub), maxDevices: lic.max_devices,
+  };
+}
+
+async function verifyStripe(req, raw, secret, now) {
+  if (!secret) return false;
+  const fields = (req.headers.get("Stripe-Signature") || "").split(",").map(x => x.trim());
+  const time = fields.find(x => x.startsWith("t="))?.slice(2);
+  if (!/^\d+$/.test(time || "") || Math.abs(now - Number(time)) > 300) return false;
+  const expected = await hmacSha256Hex(secret, time + "." + raw);
+  return fields.some(x => x.startsWith("v1=") && timingSafeEqual(x.slice(3), expected));
+}
+
+async function webhook(req, env, provider, reply, now) {
+  if (provider !== "polar" && !billing.methods(env).includes(provider)) return reply({ error: "unavailable" }, 503);
+  const raw = await req.text();
+  let event;
+  try { event = JSON.parse(raw); } catch { return reply({ error: "bad_request" }, 400); }
+  const invalid = () => reply({ error: "invalid_signature" }, 401);
+  const ignored = () => reply({ ignored: true });
+  const lookup = id => env.DB.prepare("SELECT * FROM checkout_orders WHERE provider = ? AND provider_id = ?")
+    .bind(provider, String(id)).first();
+  let order;
+  if (provider === "stripe") {
+    if (!await verifyStripe(req, raw, env.STRIPE_WEBHOOK_SECRET, now)) return invalid();
+    if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event?.type)) return ignored();
+    const session = event.data?.object;
+    order = await lookup(session?.id);
+    if (!order || !billing.stripePaid(order, session)) return ignored();
+  } else if (provider === "payos") {
+    if (!await verifyPayOSWebhook(event, env.PAYOS_CHECKSUM_KEY)) return invalid();
+    const data = event.data;
+    order = await lookup(data?.orderCode);
+    if (!order || event.code !== "00" || data.code !== "00" || data.amount !== order.amount || data.currency !== order.currency) return ignored();
+  } else if (provider === "polar") {
+    // Existing Polar links only. Do not grant access for an unpaid order.created event.
+    if (!await verifyPolarWebhook(req, raw, env.POLAR_WEBHOOK_SECRET)) return invalid();
+    const data = event?.data;
+    if (event?.type !== "order.paid" || !data?.id || !data.product_id) return ignored();
+    const tier = data.product_id === env.POLAR_FOUNDER_PRODUCT_ID ? "founder"
+      : data.product_id === env.POLAR_EDUCATOR_PRODUCT_ID ? "educator" : null;
+    if (!tier) return ignored();
+    const key = String(data.license_key || "").toUpperCase();
+    await issueLicense(env.DB, provider, data.id, tier, now, data.customer?.email || "", key || undefined);
+    return reply({});
+  } else {
+    return reply({ error: "not_found" }, 404);
+  }
+  await issueLicense(env.DB, provider, order.id, order.tier, now);
+  return reply({});
 }
 
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url);
-    const cors = corsHeaders(req, env);
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-
-    // Strict origin check on state-changing browser routes (webhooks use HMAC auth instead)
-    const reqOrigin = req.headers.get("Origin");
-    const allowedOrigin = env.ALLOWED_ORIGIN || "https://skywardx.app";
-    if (reqOrigin && reqOrigin !== allowedOrigin) {
-      return jsonResp(req, env, { ok: false, error: "forbidden_origin" }, 403);
-    }
-
+    const path = new URL(req.url).pathname;
+    const reply = (data, status = 200, headers) => jsonResp(req, env, { ok: status < 400, ...data }, status, headers);
+    const origin = env.ALLOWED_ORIGIN || "https://skywardx.app";
     const db = env.DB;
     const now = Math.floor(Date.now() / 1000);
     const ip = req.headers.get("CF-Connecting-IP") || "0.0.0.0";
+    const post = req.method === "POST";
+    const get = req.method === "GET";
+    const limited = () => reply({ error: "rate_limited" }, 429);
+    const unavailable = () => reply({ error: "unavailable" }, 503);
+    if (post && path.startsWith("/api/webhooks/")) {
+      return webhook(req, env, path.slice("/api/webhooks/".length), reply, now);
+    }
+    if (req.headers.has("Origin") && req.headers.get("Origin") !== origin) return reply({ error: "forbidden_origin" }, 403);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req, env) });
+    if (post && req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return reply({ error: "bad_request" }, 415);
+    const cookies = parseCookies(req);
+    const claims = await verifyJwt(cookies.skyw_session, env.JWT_SECRET);
 
-    // 1. Activate License (3-Device D1 Enforcement + Rate Limiting + HttpOnly JWT)
-    if (url.pathname === "/api/activate" && req.method === "POST") {
-      const okRl = await checkRateLimit(db, `act:${ip}`, 15, 60);
-      if (!okRl) return jsonResp(req, env, { ok: false, error: "rate_limited" }, 429);
+    if (get && path === "/api/session") {
+      const info = await currentSession(env, claims, now);
+      return reply({ ...(info || { active: false, tier: "explorer" }), methods: billing.methods(env), loginReady: founder.configured(env) },
+        200, !info && cookies.skyw_session ? { "Set-Cookie": cookie("", 0) } : {});
+    }
 
+    if (post && path === "/api/login") {
+      if (Number(req.headers.get("Content-Length")) > 4096) return reply({ error: "bad_request" }, 413);
+      if (!founder.configured(env)) return unavailable();
+      if (!await checkRateLimit(db, "login:" + ip, 6, 300)) return limited();
+      const body = await req.json().catch(() => null);
+      if (!await founder.authenticate(env, body)) return reply({ error: "invalid_credentials" }, 401);
+      const session = await founder.startSession(env, now);
+      const token = await signJwt(session, env.JWT_SECRET, founder.lifetime);
+      return reply({ active: true, owner: true, tier: "founder" }, 200, { "Set-Cookie": cookie(token, founder.lifetime) });
+    }
+
+    if (post && path === "/api/activate") {
+      if (!await checkRateLimit(db, "act:" + ip)) return limited();
       const body = await req.json().catch(() => null);
       const key = String(body?.key || "").trim().toUpperCase();
-      const activationId = String(body?.activation_id || "").trim();
-      const label = String(body?.label || "Web").slice(0, 48);
-      if (!key || activationId.length < 8) return jsonResp(req, env, { ok: false, error: "bad_request" }, 400);
-
-      const lic = await db.prepare("SELECT license_key, tier, max_devices, revoked FROM licenses WHERE license_key = ?").bind(key).first();
-      if (!lic || lic.revoked) return jsonResp(req, env, { ok: false, error: "invalid_key" }, 403);
-
-      const existing = await db.prepare("SELECT id FROM activations WHERE license_key = ? AND activation_id = ?").bind(key, activationId).first();
-      if (!existing) {
-        const cntRow = await db.prepare("SELECT COUNT(*) AS n FROM activations WHERE license_key = ?").bind(key).first();
-        if ((cntRow?.n || 0) >= (lic.max_devices || 3)) {
-          return jsonResp(req, env, { ok: false, error: "device_limit_reached", maxDevices: lic.max_devices || 3 }, 409);
-        }
-        await db.prepare("INSERT INTO activations (license_key, activation_id, device_label, last_ip, activated_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)").bind(key, activationId, label, ip, now, now).run();
-      } else {
-        await db.prepare("UPDATE activations SET last_seen_at = ?, last_ip = ? WHERE id = ?").bind(now, ip, existing.id).run();
-      }
-
-      const usedRow = await db.prepare("SELECT COUNT(*) AS n FROM activations WHERE license_key = ?").bind(key).first();
-      const token = await signJwt({ sub: key, act: activationId, tier: lic.tier }, env.JWT_SECRET, 86400 * 30);
-      return jsonResp(req, env, {
-        ok: true,
-        tier: lic.tier,
-        maskedKey: `${key.slice(0, 9)}****`,
-        devicesUsed: usedRow?.n || 1,
-        maxDevices: lic.max_devices || 3,
-      }, 200, { "Set-Cookie": buildCookie(token, env) });
+      const lic = await db.prepare("SELECT * FROM licenses WHERE license_key = ?").bind(key).first();
+      return activate(env, lic, body, ip, now, reply);
     }
 
-    // 2. Deactivate Current Device Slot ("Hủy kích hoạt máy này")
-    if (url.pathname === "/api/deactivate" && req.method === "POST") {
-      const cookies = parseCookies(req);
-      const claims = await verifyJwt(cookies.skyw_session, env.JWT_SECRET);
+    if (post && path === "/api/deactivate") {
+      if (claims?.sid && claims.sub === "owner") {
+        await db.prepare("DELETE FROM founder_sessions WHERE sid = ?").bind(claims.sid).run();
+      } else if (claims?.slot && claims.act) {
+        await db.prepare("DELETE FROM activations WHERE license_key = ? AND activation_id = ? AND id = ?")
+          .bind(claims.sub, claims.act, claims.slot).run();
+      }
+      return reply({}, 200, { "Set-Cookie": cookie("", 0) });
+    }
+
+    if (get && path === "/api/asset-url") {
+      if (!await currentSession(env, claims, now)) return reply({ error: "unauthorized" }, 401);
+      const asset = new URL(req.url).searchParams.get("asset");
+      if (!ALLOWED_ASSETS.has(asset)) return reply({ error: "unknown_asset" }, 404);
+      if (!env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY || !env.R2_ENDPOINT || env.R2_ENDPOINT.includes("<")) return unavailable();
+      const url = await createPresignedR2Url({
+        endpoint: env.R2_ENDPOINT, bucket: env.R2_BUCKET || "skywardx-pro-assets",
+        key: asset, accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+      });
+      return reply({ url, expiresIn: 300 });
+    }
+
+    if (post && path === "/api/checkout") {
+      if (!await checkRateLimit(db, "checkout:" + ip, 10)) return limited();
       const body = await req.json().catch(() => null);
-      const actId = claims?.act || String(body?.activation_id || "").trim();
-      const key = claims?.sub || String(body?.key || "").trim().toUpperCase();
-      if (!actId) return jsonResp(req, env, { ok: false, error: "missing_activation" }, 400);
-
-      if (key) {
-        await db.prepare("DELETE FROM activations WHERE license_key = ? AND activation_id = ?").bind(key, actId).run();
-      } else {
-        await db.prepare("DELETE FROM activations WHERE activation_id = ?").bind(actId).run();
-      }
-      const rem = key ? (await db.prepare("SELECT COUNT(*) AS n FROM activations WHERE license_key = ?").bind(key).first())?.n || 0 : 0;
-      return jsonResp(req, env, { ok: true, remainingDevices: rem }, 200, {
-        "Set-Cookie": buildCookie("", env, 0),
-      });
+      if (!["founder", "educator"].includes(body?.plan)) return reply({ error: "bad_request" }, 400);
+      if (!billing.methods(env).includes(body.provider)) return unavailable();
+      let order;
+      try {
+        order = await billing.createCheckout(env, body.plan, body.provider, origin, now, hmacSha256Hex);
+      } catch { return reply({ error: "provider_error" }, 502); }
+      const token = await signJwt({ order: order.id }, env.JWT_SECRET, 86400);
+      return reply(order, 200, { "Set-Cookie": cookie(token, 86400, "skyw_order_" + order.id) });
     }
 
-    // 3. Check Active HttpOnly Session
-    if (url.pathname === "/api/session" && req.method === "GET") {
-      const cookies = parseCookies(req);
-      const claims = await verifyJwt(cookies.skyw_session, env.JWT_SECRET);
-      if (!claims?.sub || !claims?.act) return jsonResp(req, env, { ok: true, active: false, tier: "explorer" });
-
-      const valid = await db.prepare("SELECT l.tier, l.max_devices, l.revoked FROM activations a JOIN licenses l ON l.license_key = a.license_key WHERE a.license_key = ? AND a.activation_id = ?").bind(claims.sub, claims.act).first();
-      if (!valid || valid.revoked) {
-        return jsonResp(req, env, { ok: true, active: false, tier: "explorer" }, 200, { "Set-Cookie": buildCookie("", env, 0) });
+    if (post && path === "/api/checkout/complete") {
+      const body = await req.json().catch(() => null);
+      const id = body?.order;
+      if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id)) return reply({ error: "bad_request" }, 400);
+      const receipt = await verifyJwt(cookies["skyw_order_" + id], env.JWT_SECRET);
+      if (receipt?.order !== id) return reply({ error: "missing_receipt" }, 403);
+      if (!await checkRateLimit(db, "receipt:" + id, 15)) return limited();
+      const order = await db.prepare("SELECT * FROM checkout_orders WHERE id = ?").bind(id).first();
+      if (!order) return reply({ error: "not_found" }, 404);
+      let lic = await db.prepare("SELECT * FROM licenses WHERE order_id = ?").bind(order.provider + ":" + id).first();
+      if (!lic) {
+        if (!billing.methods(env).includes(order.provider)) return unavailable();
+        try {
+          if (!await billing.paid(env, order)) return reply({ error: "payment_pending" }, 409);
+        } catch { return reply({ error: "provider_error" }, 502); }
+        lic = await issueLicense(db, order.provider, id, order.tier, now);
       }
-      const cnt = (await db.prepare("SELECT COUNT(*) AS n FROM activations WHERE license_key = ?").bind(claims.sub).first())?.n || 1;
-      return jsonResp(req, env, {
-        ok: true,
-        active: true,
-        tier: valid.tier,
-        maskedKey: `${claims.sub.slice(0, 9)}****`,
-        devicesUsed: cnt,
-        maxDevices: valid.max_devices || 3,
-      });
+      return activate(env, lic, body, ip, now, reply, true);
     }
-
-    // 4. R2 Presigned Asset URL (5-Minute TTL, Pro/Educator Only)
-    if (url.pathname === "/api/asset-url" && req.method === "GET") {
-      const cookies = parseCookies(req);
-      const claims = await verifyJwt(cookies.skyw_session, env.JWT_SECRET);
-      if (!claims?.sub || !claims?.act) return jsonResp(req, env, { ok: false, error: "unauthorized" }, 401);
-
-      const asset = url.searchParams.get("asset") || "";
-      if (!ALLOWED_ASSETS.has(asset)) return jsonResp(req, env, { ok: false, error: "unknown_asset" }, 404);
-
-      const valid = await db.prepare("SELECT l.tier, l.revoked FROM activations a JOIN licenses l ON l.license_key = a.license_key WHERE a.license_key = ? AND a.activation_id = ?").bind(claims.sub, claims.act).first();
-      if (!valid || valid.revoked) return jsonResp(req, env, { ok: false, error: "license_revoked" }, 403);
-
-      const presigned = await createPresignedR2Url({
-        endpoint: env.R2_ENDPOINT,
-        bucket: env.R2_BUCKET || "skywardx-pro-assets",
-        key: asset,
-        accessKeyId: env.R2_ACCESS_KEY_ID,
-        secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-        expiresIn: 300,
-      });
-      return jsonResp(req, env, { ok: true, url: presigned, expiresIn: 300 });
-    }
-
-    // 5. Checkout Redirect Helper (Polar.sh USD / PayOS VietQR VND)
-    if (url.pathname === "/api/checkout" && req.method === "GET") {
-      const plan = url.searchParams.get("plan") === "educator" ? "educator" : "founder";
-      const currency = url.searchParams.get("currency") === "VND" ? "VND" : "USD";
-      const target = currency === "VND"
-        ? (env.PAYOS_CHECKOUT_URL || "https://pay.payos.vn")
-        : (plan === "educator" ? (env.POLAR_CHECKOUT_EDUCATOR_URL || "https://polar.sh") : (env.POLAR_CHECKOUT_FOUNDER_URL || "https://polar.sh"));
-      return Response.redirect(target, 302);
-    }
-
-    // 6. Polar.sh Webhook (Timing-Safe HMAC Verification)
-    if (url.pathname === "/api/webhooks/polar" && req.method === "POST") {
-      const rawBody = await req.text();
-      if (!(await verifyPolarWebhook(req, rawBody, env.POLAR_WEBHOOK_SECRET))) {
-        return jsonResp(req, env, { ok: false, error: "invalid_signature" }, 401);
-      }
-      const ev = JSON.parse(rawBody);
-      if (ev.type === "order.paid" || ev.type === "order.created" || ev.type === "benefit_grant.created") {
-        const orderId = String(ev.data?.id || "");
-        const tier = /educator/i.test(String(ev.data?.product?.name || "")) ? "educator" : "founder";
-        const key = String(ev.data?.license_key || "").toUpperCase() || generateLicenseKey();
-        const email = ev.data?.customer?.email || "";
-        await db.prepare("INSERT OR IGNORE INTO licenses (license_key, tier, provider, order_id, customer_email, max_devices, created_at) VALUES (?, ?, 'polar', ?, ?, 3, ?)").bind(key, tier, orderId, email, now).run();
-        return jsonResp(req, env, { ok: true, license_key: key, tier });
-      }
-      return jsonResp(req, env, { ok: true, ignored: true });
-    }
-
-    // 7. PayOS VietQR Webhook (Timing-Safe HMAC-SHA256)
-    if (url.pathname === "/api/webhooks/payos" && req.method === "POST") {
-      const bodyObj = await req.json().catch(() => null);
-      if (!(await verifyPayOSWebhook(bodyObj, env.PAYOS_CHECKSUM_KEY))) {
-        return jsonResp(req, env, { ok: false, error: "invalid_signature" }, 401);
-      }
-      if (bodyObj.code === "00" && bodyObj.data) {
-        const orderId = String(bodyObj.data.orderCode || "");
-        const tier = Number(bodyObj.data.amount || 0) >= 900000 ? "educator" : "founder";
-        const key = generateLicenseKey();
-        await db.prepare("INSERT OR IGNORE INTO licenses (license_key, tier, provider, order_id, customer_email, max_devices, created_at) VALUES (?, ?, 'payos', ?, '', 3, ?)").bind(key, tier, orderId, now).run();
-        return jsonResp(req, env, { ok: true, license_key: key, tier });
-      }
-      return jsonResp(req, env, { ok: true, ignored: true });
-    }
-
-    return jsonResp(req, env, { ok: false, error: "not_found" }, 404);
+    return reply({ error: "not_found" }, 404);
   },
 };

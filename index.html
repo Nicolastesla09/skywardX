@@ -444,8 +444,8 @@
         <!-- Blueprint v3.1: 1-Tap Mode Switcher + PRO Badge Row -->
         <div id="app-mode-bar" class="flex items-center justify-between gap-2 w-full" role="group" aria-label="Experience Mode">
           <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-surface/90 border border-[rgba(223,188,114,0.28)]">
+            <button id="mode-pill-eastern" type="button" class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-semibold text-muted hover:text-ivory transition">Bầu Trời</button>
             <button id="mode-pill-astro" type="button" class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-gold text-obsidian transition">Vật Lý</button>
-            <button id="mode-pill-eastern" type="button" class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-semibold text-muted hover:text-ivory transition">Đông Phương</button>
             <button id="mode-pill-ceiling" type="button" class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-semibold text-muted hover:text-ivory transition">Chiếu Trần</button>
           </div>
           <button id="btn-open-pricing" type="button" class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/45 text-[9px] font-mono font-bold text-gold hover:bg-gold/25 transition shrink-0">GÓI PRO</button>
@@ -494,110 +494,134 @@
               <button id="btn-ceiling-exit" type="button" class="px-2 py-0.5 rounded-full bg-gold text-obsidian font-bold">Thoát</button>
             </div>
 
-            <!-- Blueprint v3.1: Physics Lab Dock (Multi-Wavelength, Relativity, Black Hole, Audio/Export) -->
-            <div id="physics-lab-dock" class="hidden absolute bottom-14 left-2.5 right-2.5 max-h-[64%] overflow-y-auto scroll-area p-3 rounded-2xl bg-obsidian/94 backdrop-blur-md border border-gold/50 shadow-2xl z-30 space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <p id="pl-title" class="text-xs font-bold text-gold truncate">Physics Lab Dock</p>
-                <button id="btn-close-physics-lab" type="button" class="px-2 py-0.5 rounded bg-surface text-muted text-[10px] hover:text-ivory">✕</button>
-              </div>
-              <div class="grid grid-cols-4 gap-1">
-                <button id="pl-tab-spectrum" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">Spectrum</button>
-                <button id="pl-tab-relativity" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Relativity</button>
-                <button id="pl-tab-bh" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Black Hole</button>
-                <button id="pl-tab-media" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Audio/Export</button>
-              </div>
-              <div id="pl-ux-controls" class="pl-ux-bar">
-                <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
-                  <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
-                  <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
-                  <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
-                </div>
-                <div id="pl-ux-actions" class="pl-ux-actions">
-                  <button id="pl-btn-explain" type="button" class="pl-ux-action-btn is-primary">💡 Giải thích hiện tượng</button>
-                  <button id="pl-btn-next-exp" type="button" class="pl-ux-action-btn">⏭ Thử nghiệm tiếp theo</button>
-                </div>
-              </div>
-              <div id="pl-exp-goal" class="hidden pl-exp-goal"></div>
-              <div id="pl-explain-card" class="hidden pl-explain-card">
-                <div class="pl-explain-head">
-                  <span id="pl-exp-badge" class="pl-explain-badge">Cơ bản</span>
-                  <span id="pl-exp-eq" class="pl-explain-eq"></span>
-                </div>
-                <h4 id="pl-exp-title" class="pl-explain-title"></h4>
-                <p id="pl-exp-body" class="pl-explain-body"></p>
-                <p id="pl-exp-obs" class="pl-explain-obs"></p>
-              </div>
-
-              <!-- Pane 1: Multi-Wavelength Spectrum -->
-              <div id="pl-pane-spectrum" class="space-y-2">
+            <!-- Blueprint v3.6: 3-Snap Draggable Physics Lab Sheet + Live 60FPS Simulation Canvas -->
+            <div id="physics-lab-dock" data-snap="half" class="hidden lab-snap-half absolute bottom-14 left-2.5 right-2.5 rounded-2xl bg-obsidian/94 backdrop-blur-md border border-gold/50 shadow-2xl z-30">
+              <div id="pl-dock-head" class="pl-dock-head">
+                <button id="pl-drag-handle" type="button" class="pl-drag-handle" aria-label="Drag Physics Lab sheet" title="Kéo để thu gọn hoặc mở rộng">
+                  <span class="pl-drag-pill" aria-hidden="true"></span>
+                </button>
                 <div class="flex items-center justify-between gap-2">
-                  <p id="pl-spec-title" class="text-xs font-bold text-ivory truncate">Visible / Optical</p>
-                  <button id="pl-spec-reset" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-gold">↺ Visible Sky</button>
+                  <p id="pl-title" class="text-xs font-bold text-gold truncate">Physics Lab Dock</p>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="pl-btn-snap" type="button" class="pl-snap-btn" data-snap="half" aria-expanded="true">⇕ Mở rộng</button>
+                    <button id="btn-close-physics-lab" type="button" class="px-2 py-1 rounded bg-surface text-muted text-[10px] hover:text-ivory min-h-[28px] min-w-[28px]">✕</button>
+                  </div>
                 </div>
-                <p id="pl-spec-readout" class="text-[10px] font-mono text-jade">E = 2.24 eV • λ = 554 nm</p>
-                <p id="pl-spec-survey" class="text-[10px] font-mono text-muted">Gaia DR3 + NASA SVS Optical</p>
-                <input id="pl-spec-slider" type="range" min="-6" max="12" step="0.05" value="0.35" class="w-full accent-[#DFBC72]" />
-                <div class="grid grid-cols-5 gap-1">
-                  <button type="button" data-spec-band="hi21" data-spec-label="HI 21cm" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">HI 21cm</button>
-                  <button type="button" data-spec-band="cmb" data-spec-label="CMB" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">CMB</button>
-                  <button type="button" data-spec-band="visible" data-spec-label="Optical" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Optical</button>
-                  <button type="button" data-spec-band="xray" data-spec-label="X-Ray" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">X-Ray</button>
-                  <button type="button" data-spec-band="gamma" data-spec-label="Gamma" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Gamma</button>
-                </div>
-                <p id="pl-spec-desc" class="text-[11px] text-ivory/85 leading-snug"></p>
-                <button id="pl-spec-equations" type="button" class="w-full px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[11px]">∑ Xem công thức</button>
-              </div>
-
-              <!-- Pane 2: Special Relativity -->
-              <div id="pl-pane-relativity" class="hidden space-y-2">
-                <div class="flex items-center justify-between gap-1.5">
-                  <button id="pl-rel-on" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Relativity Optics: OFF</button>
-                  <button id="pl-rel-1g" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">1g Rocket</button>
-                </div>
-                <input id="pl-rel-beta" type="range" min="0" max="0.9999" step="0.0005" value="0.85" class="w-full accent-[#DFBC72]" />
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button id="pl-rel-vis" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">Visible Band (Eye)</button>
-                  <button id="pl-rel-bol" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Bolometric (All)</button>
-                </div>
-                <p id="pl-rel-readout" class="text-[10px] font-mono text-jade"></p>
-                <p id="pl-rel-note" class="text-[11px] text-ivory/80 leading-snug"></p>
-                <button id="pl-rel-equations" type="button" class="w-full px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[11px]">∑ Xem công thức</button>
-              </div>
-
-              <!-- Pane 3: Black Hole 1D LUT & Hawking -->
-              <div id="pl-pane-bh" class="hidden space-y-2">
-                <input id="pl-bh-mass" type="range" min="-20" max="10" step="0.2" value="6.63" class="w-full accent-[#DFBC72]" />
                 <div class="grid grid-cols-4 gap-1">
-                  <button type="button" data-bh-preset="10" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">10 M☉</button>
-                  <button type="button" data-bh-preset="4300000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">Sgr A*</button>
-                  <button type="button" data-bh-preset="6500000000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">M87*</button>
-                  <button type="button" data-bh-preset="1e-18" class="px-1.5 py-1 rounded-lg bg-obsidian border border-gold/40 text-gold font-mono text-[10px] hover:border-gold">Primordial</button>
-                </div>
-                <p id="pl-bh-readout" class="text-[10px] font-mono text-jade"></p>
-                <p id="pl-bh-hawking" class="text-[10px] font-mono text-ivory/90"></p>
-                <p id="pl-bh-optics-warn" class="hidden p-1.5 rounded-lg bg-crimson/15 border border-crimson/55 text-[10px] font-mono text-crimson"></p>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button id="pl-bh-open-orbit" type="button" class="px-2 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">🕳 Orbit Sgr A*</button>
-                  <button id="pl-bh-equations" type="button" class="px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[10px]">∑ Inspect Equations</button>
+                  <button id="pl-tab-spectrum" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">Spectrum</button>
+                  <button id="pl-tab-relativity" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Relativity</button>
+                  <button id="pl-tab-bh" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Black Hole</button>
+                  <button id="pl-tab-media" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Audio/Export</button>
                 </div>
               </div>
 
-              <!-- Pane 4: Physics Audio, Export & Educator Tools -->
-              <div id="pl-pane-media" class="hidden space-y-2">
-                <button id="pl-aud-ambient" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">🌌 Ambient Pad: OFF</button>
-                <div class="grid grid-cols-4 gap-1">
-                  <button id="pl-aud-crab" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">🦀 Crab 30.2Hz</button>
-                  <button id="pl-aud-msp" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">⚡ MSP 716Hz</button>
-                  <button id="pl-aud-gw" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">〰 GW Chirp</button>
-                  <button id="pl-aud-off" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">Mute Physics</button>
+              <div id="pl-scroll-body" class="pl-scroll-body scroll-area">
+                <!-- Live 60 FPS Simulation Viewport -->
+                <div class="pl-live-viz-wrap">
+                  <canvas id="pl-live-viz" class="pl-live-viz-canvas" aria-label="Interactive physics simulation viewport"></canvas>
+                  <div class="pl-live-viz-hud">
+                    <span id="pl-viz-chip" class="pl-viz-chip">OPTICAL WAVE</span>
+                    <span id="pl-viz-badge" class="pl-viz-badge">10^0.4 eV</span>
+                  </div>
                 </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button id="pl-exp-png" type="button" class="py-1.5 px-2 rounded-lg bg-gold/20 border border-gold text-gold font-mono text-[10px]">📸 Export 4K PNG</button>
-                  <button id="pl-exp-clip" type="button" class="py-1.5 px-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-[10px]">🎬 Record 1080p</button>
+
+                <!-- Pane 1: Multi-Wavelength Spectrum -->
+                <div id="pl-pane-spectrum" class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <p id="pl-spec-title" class="text-xs font-bold text-ivory truncate">Visible / Optical</p>
+                    <button id="pl-spec-reset" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-gold">↺ Visible Sky</button>
+                  </div>
+                  <p id="pl-spec-readout" class="text-[10px] font-mono text-jade">E = 2.24 eV • λ = 554 nm</p>
+                  <p id="pl-spec-survey" class="text-[10px] font-mono text-muted">Gaia DR3 + NASA SVS Optical</p>
+                  <input id="pl-spec-slider" type="range" min="-6" max="12" step="0.05" value="0.35" class="w-full accent-[#DFBC72]" />
+                  <div class="grid grid-cols-5 gap-1">
+                    <button type="button" data-spec-band="hi21" data-spec-label="HI 21cm" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">HI 21cm</button>
+                    <button type="button" data-spec-band="cmb" data-spec-label="CMB" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">CMB</button>
+                    <button type="button" data-spec-band="visible" data-spec-label="Optical" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Optical</button>
+                    <button type="button" data-spec-band="xray" data-spec-label="X-Ray" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">X-Ray</button>
+                    <button type="button" data-spec-band="gamma" data-spec-label="Gamma" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Gamma</button>
+                  </div>
+                  <p id="pl-spec-desc" class="text-[11px] text-ivory/85 leading-snug"></p>
+                  <button id="pl-spec-equations" type="button" class="w-full px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[11px]">∑ Xem công thức</button>
                 </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button id="pl-pres-mode" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-jade/45 text-jade font-mono text-[10px]">🎓 Presentation</button>
-                  <button id="pl-share-preset" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-[10px]">🔗 Share Preset</button>
+
+                <!-- Pane 2: Special Relativity -->
+                <div id="pl-pane-relativity" class="hidden space-y-2">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <button id="pl-rel-on" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Relativity Optics: OFF</button>
+                    <button id="pl-rel-1g" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">1g Rocket</button>
+                  </div>
+                  <input id="pl-rel-beta" type="range" min="0" max="0.9999" step="0.0005" value="0.85" class="w-full accent-[#DFBC72]" />
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="pl-rel-vis" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">Visible Band (Eye)</button>
+                    <button id="pl-rel-bol" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Bolometric (All)</button>
+                  </div>
+                  <p id="pl-rel-readout" class="text-[10px] font-mono text-jade"></p>
+                  <p id="pl-rel-note" class="text-[11px] text-ivory/80 leading-snug"></p>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="pl-rel-launch-cockpit" type="button" class="px-2 py-1.5 rounded-lg bg-jade text-obsidian font-mono font-bold text-[10px]">🚀 Bay Cockpit 3D</button>
+                    <button id="pl-rel-equations" type="button" class="px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[10px]">∑ Xem công thức</button>
+                  </div>
+                </div>
+
+                <!-- Pane 3: Black Hole 1D LUT & Hawking -->
+                <div id="pl-pane-bh" class="hidden space-y-2">
+                  <input id="pl-bh-mass" type="range" min="-20" max="10" step="0.2" value="6.63" class="w-full accent-[#DFBC72]" />
+                  <div class="grid grid-cols-4 gap-1">
+                    <button type="button" data-bh-preset="10" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">10 M☉</button>
+                    <button type="button" data-bh-preset="4300000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">Sgr A*</button>
+                    <button type="button" data-bh-preset="6500000000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">M87*</button>
+                    <button type="button" data-bh-preset="1e-18" class="px-1.5 py-1 rounded-lg bg-obsidian border border-gold/40 text-gold font-mono text-[10px] hover:border-gold">Primordial</button>
+                  </div>
+                  <p id="pl-bh-readout" class="text-[10px] font-mono text-jade"></p>
+                  <p id="pl-bh-hawking" class="text-[10px] font-mono text-ivory/90"></p>
+                  <p id="pl-bh-optics-warn" class="hidden p-1.5 rounded-lg bg-crimson/15 border border-crimson/55 text-[10px] font-mono text-crimson"></p>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="pl-bh-open-orbit" type="button" class="px-2 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">🕳 Orbit Sgr A*</button>
+                    <button id="pl-bh-equations" type="button" class="px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[10px]">∑ Inspect Equations</button>
+                  </div>
+                </div>
+
+                <!-- Pane 4: Physics Audio, Export & Educator Tools -->
+                <div id="pl-pane-media" class="hidden space-y-2">
+                  <button id="pl-aud-ambient" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">🌌 Ambient Pad: OFF</button>
+                  <div class="grid grid-cols-4 gap-1">
+                    <button id="pl-aud-crab" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">🦀 Crab 30.2Hz</button>
+                    <button id="pl-aud-msp" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">⚡ MSP 716Hz</button>
+                    <button id="pl-aud-gw" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">〰 GW Chirp</button>
+                    <button id="pl-aud-off" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">Mute Physics</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="pl-exp-png" type="button" class="py-1.5 px-2 rounded-lg bg-gold/20 border border-gold text-gold font-mono text-[10px]">📸 Export 4K PNG</button>
+                    <button id="pl-exp-clip" type="button" class="py-1.5 px-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-[10px]">🎬 Record 1080p</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="pl-pres-mode" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-jade/45 text-jade font-mono text-[10px]">🎓 Presentation</button>
+                    <button id="pl-share-preset" type="button" class="py-1.5 px-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-[10px]">🔗 Share Preset</button>
+                  </div>
+                </div>
+
+                <!-- Level Selector, Experiment Goal & Explanation Card (after interactive controls) -->
+                <div id="pl-ux-controls" class="pl-ux-bar">
+                  <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
+                    <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
+                    <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
+                    <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
+                  </div>
+                  <div id="pl-ux-actions" class="pl-ux-actions">
+                    <button id="pl-btn-explain" type="button" class="pl-ux-action-btn is-primary">💡 Giải thích hiện tượng</button>
+                    <button id="pl-btn-next-exp" type="button" class="pl-ux-action-btn">⏭ Thử nghiệm tiếp theo</button>
+                  </div>
+                </div>
+                <div id="pl-exp-goal" class="hidden pl-exp-goal"></div>
+                <div id="pl-explain-card" class="hidden pl-explain-card">
+                  <div class="pl-explain-head">
+                    <span id="pl-exp-badge" class="pl-explain-badge">Cơ bản</span>
+                    <span id="pl-exp-eq" class="pl-exp-eq"></span>
+                  </div>
+                  <h4 id="pl-exp-title" class="pl-exp-title"></h4>
+                  <p id="pl-exp-body" class="pl-exp-body"></p>
+                  <p id="pl-exp-obs" class="pl-exp-obs"></p>
                 </div>
               </div>
             </div>
@@ -1915,8 +1939,8 @@
               <div class="mode-options">
                 <p id="set-mode-lbl"></p>
                 <div class="setting-options" role="group" aria-labelledby="set-mode-lbl">
-                  <button id="set-mode-astro" type="button"></button>
                   <button id="set-mode-eastern" type="button"></button>
+                  <button id="set-mode-astro" type="button"></button>
                   <button id="set-mode-ceiling" type="button"></button>
                 </div>
                 <p id="set-mode-desc" class="set-mode-desc"></p>
@@ -2362,6 +2386,8 @@
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
   <script src="./app/physics/lab-ui.js"></script>
+  <script src="./app/physics/lab-sheet.js"></script>
+  <script src="./app/physics/live-sim-canvas.js"></script>
   <script src="./app/localization/i18n-v32.js"></script>
   <script src="./app/ui/ux-controls.js"></script>
   <script src="./app/core/storage.js"></script>
@@ -4663,13 +4689,14 @@
         bloomBoost: 1.0,
         presentationMode: false,
         physicsLabOpen: false,
+        physicsLabSnap: "half",
         physicsLabTab: "spectrum",
         ceilingTimerMin: 0,
         ceilingEndsAt: 0,
         ceilingTimerHandle: null,
         ceilingTimerInterval: null,
         detailTargetObj: null,
-        physics: { specOn: false, specLogEv: 0.35, specBandId: "visible", relOn: false, relBeta: 0.85, relVisibleOnly: true, rel1gRocket: false, bhMassSolar: 4.3e6 },
+        physics: { specOn: false, specLogEv: 0.35, specBandId: "visible", relOn: false, relBeta: 0.85, relVisibleOnly: true, rel1gRocket: false, bhId: "SgrA", bhMassSolar: 4.3e6 },
         solarSystem: null,
         dailyVia: null,
         projectedHits: [],
@@ -19963,12 +19990,12 @@
 
         const actCls = "px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-gold text-obsidian transition";
         const idlCls = "px-1.5 py-0.5 rounded-full text-[9px] font-mono font-semibold text-muted hover:text-ivory transition";
-        setCls("mode-pill-astro", mode === "astrophysics" ? actCls : idlCls);
         setCls("mode-pill-eastern", mode === "eastern" ? actCls : idlCls);
+        setCls("mode-pill-astro", mode === "astrophysics" ? actCls : idlCls);
         setCls("mode-pill-ceiling", mode === "ceiling" ? actCls : idlCls);
 
+        setTxt("mode-pill-eastern", isEn ? "Sky" : "Bầu Trời");
         setTxt("mode-pill-astro", isEn ? "Astro" : "Vật Lý");
-        setTxt("mode-pill-eastern", isEn ? "East" : "Đông Phương");
         setTxt("mode-pill-ceiling", isEn ? "Ceiling" : "Chiếu Trần");
 
         const ceilBar = $("ceiling-exit-bar");
@@ -19978,8 +20005,8 @@
         setTxt("set-mode-lbl", t("setModeLbl"));
 
         for (const [id, value, vi, en] of [
+          ["eastern", "eastern", "Bầu trời", "Sky"],
           ["astro", "astrophysics", "Vật lý", "Astro"],
-          ["eastern", "eastern", "Đông phương", "Eastern"],
           ["ceiling", "ceiling", "Chiếu trần", "Ceiling"],
         ]) {
           const button = $("set-mode-" + id);
@@ -20055,9 +20082,110 @@
         setTxt("tm-ephemeris-note", ep.note);
       }
 
+      let plSheetCtrl = null;
+      let plLiveSimCtrl = null;
+
+      function syncLabSheetSnapLabel(snap) {
+        const btn = $("pl-btn-snap");
+        const handle = $("pl-drag-handle");
+        const I = window.SkyI18nV32;
+        const t32 = (k, fb) => (I ? I.t(k, state.lang) : fb);
+        const s = snap || state.physicsLabSnap || "half";
+        state.physicsLabSnap = s;
+        if (handle) {
+          const hint = t32("labDragHint", state.lang === "en" ? "Drag handle to collapse or expand Physics Lab" : "Kéo thanh này để thu gọn hoặc mở rộng Phòng Thí Nghiệm");
+          handle.setAttribute("title", hint);
+          handle.setAttribute("aria-label", hint);
+        }
+        if (!btn) return;
+        if (s === "peek") {
+          btn.textContent = "▲ " + t32("labSnapHalf", state.lang === "en" ? "Half View" : "Vừa màn hình");
+        } else if (s === "half") {
+          btn.textContent = "⇕ " + t32("labSnapFull", state.lang === "en" ? "Expand" : "Mở rộng");
+        } else {
+          btn.textContent = "▼ " + t32("labSnapPeek", state.lang === "en" ? "Collapse" : "Thu gọn");
+        }
+      }
+
+      function setLabSheetSnap(nextSnap) {
+        const norm = window.SkyPhysicsLabSheet ? window.SkyPhysicsLabSheet.normalizeSnap(nextSnap) : nextSnap;
+        state.physicsLabSnap = norm;
+        if (plSheetCtrl) {
+          plSheetCtrl.setSnap(norm);
+        } else {
+          const dock = $("physics-lab-dock");
+          if (dock && window.SkyPhysicsLabSheet) window.SkyPhysicsLabSheet.applySnapClasses(dock, norm);
+        }
+        syncLabSheetSnapLabel(norm);
+      }
+
+      function getLabSimSnapshot() {
+        const ph = state.physics || {};
+        const aud = v31Audio() ? v31Audio().getState() : { physicsMode: "off" };
+        const orbitId = state.orbit && state.orbit.targetId;
+        let bhId = ph.bhId || "SgrA";
+        if (orbitId && MASTER_BLACKHOLES.some((b) => b.id === orbitId)) {
+          bhId = orbitId;
+        } else if (ph.bhMassSolar >= 1e9) {
+          bhId = "M87BH";
+        } else if (ph.bhMassSolar > 1 && ph.bhMassSolar <= 100) {
+          bhId = "CygX1";
+        } else if (ph.bhMassSolar >= 1e6) {
+          bhId = "SgrA";
+        }
+        const bhPresetObj = MASTER_BLACKHOLES.find((b) => b.id === bhId);
+        return {
+          tab: state.physicsLabTab || "spectrum",
+          specOn: !!ph.specOn,
+          specLogEv: ph.specLogEv != null ? ph.specLogEv : 0.35,
+          relOn: !!ph.relOn,
+          relBeta: ph.relBeta != null ? ph.relBeta : 0.85,
+          bhId,
+          bhMassSolar: ph.bhMassSolar || 4.3e6,
+          bhSpin: bhId === "CygX1" ? 0.99 : bhId === "M87BH" ? 0.9 : 0.72,
+          bhIncl: (bhPresetObj && bhPresetObj.bh && bhPresetObj.bh.incl) || 70,
+          bhPhotonSphere: true,
+          sonifyOn: !!(aud && aud.physicsMode && aud.physicsMode !== "off"),
+          sonifySource: (aud && aud.physicsMode && aud.physicsMode !== "off") ? aud.physicsMode : "crab",
+          nightVision: !!state.nightVision,
+        };
+      }
+
+      function tuckSceneSheetsForLab() {
+        if (typeof SHEETS !== "object" || !SHEETS) return;
+        if (SHEETS.orbit) SHEETS.orbit.set("closed", { animate: false });
+        if (SHEETS.cockpit) SHEETS.cockpit.set("closed", { animate: false });
+      }
+
+      function ensureLabControllers() {
+        if (!plSheetCtrl && window.SkyPhysicsLabSheet && $("physics-lab-dock")) {
+          plSheetCtrl = window.SkyPhysicsLabSheet.createLabSheet({
+            dockEl: $("physics-lab-dock"),
+            handleEl: $("pl-drag-handle"),
+            headEl: $("pl-dock-head"),
+            bodyEl: $("pl-scroll-body"),
+            snapBtnEl: $("pl-btn-snap"),
+            initialSnap: state.physicsLabSnap || "half",
+            onSnapChange(nextSnap) {
+              state.physicsLabSnap = nextSnap;
+              syncLabSheetSnapLabel(nextSnap);
+            },
+          });
+        }
+        if (!plLiveSimCtrl && window.SkyPhysicsLiveSim && $("pl-live-viz")) {
+          plLiveSimCtrl = window.SkyPhysicsLiveSim.createLiveSimController({
+            canvas: $("pl-live-viz"),
+            chipEl: $("pl-viz-chip"),
+            badgeEl: $("pl-viz-badge"),
+            getState: getLabSimSnapshot,
+          });
+        }
+      }
+
       function openPhysicsLab(open, tabOverride) {
         const dock = $("physics-lab-dock");
         if (!dock) return;
+        ensureLabControllers();
         const nextOpen = open !== undefined ? !!open : dock.classList.contains("hidden");
         state.physicsLabOpen = nextOpen;
         dock.classList.toggle("hidden", !nextOpen);
@@ -20068,7 +20196,16 @@
           if (state.skyMode === "cockpit3d") state.physicsLabTab = "relativity";
           else if (state.skyMode === "orbit3d" && state.orbit && MASTER_BLACKHOLES.some((b) => b.id === state.orbit.targetId)) state.physicsLabTab = "bh";
         }
-        if (nextOpen) syncPhysicsLabUI();
+        if (nextOpen) {
+          tuckSceneSheetsForLab();
+          state.physicsExplainOpen = false;
+          setLabSheetSnap("half");
+          syncPhysicsLabUI();
+          if (plSheetCtrl) plSheetCtrl.scrollToTop();
+          if (plLiveSimCtrl) plLiveSimCtrl.start();
+        } else if (plLiveSimCtrl) {
+          plLiveSimCtrl.stop();
+        }
         syncV31HudVisibility();
       }
 
@@ -20172,6 +20309,7 @@
             : ph.relVisibleOnly
               ? (isEn ? "Eye band integrates V(λ)B_λ(δT) with solid-angle aberration δ⁻²; at 0.9999c forward stars fade into UV/X-ray." : "Mắt người tích phân V(λ)B_λ(δT) kèm quang sai góc khối δ⁻²; ở 0.9999c sao phía trước mờ dần khi dịch sang UV.")
               : (isEn ? "Bolometric detector captures full spectrum: I′ = δ⁴I, point stars F′ = δ²F." : "Toàn phổ thu toàn bộ năng lượng: I′ = δ⁴I, nguồn điểm F′ = δ²F."));
+          setTxt("pl-rel-launch-cockpit", t32("labLaunchCockpit", isEn ? "🚀 Launch Cockpit 3D (Relativity)" : "🚀 Bay Cockpit 3D (Tương Đối Tính)"));
           setTxt("pl-rel-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
         }
 
@@ -20228,6 +20366,8 @@
         if (presBtn) presBtn.textContent = state.presentationMode ? t32("presOn", isEn ? "🎓 Presentation: ON" : "🎓 Thuyết trình: BẬT") : t32("presOff", isEn ? "🎓 Lecture Presentation" : "🎓 Chế độ Thuyết trình");
         setTxt("pl-share-preset", t32("sharePreset", isEn ? "🔗 Share View Preset Link" : "🔗 Chia sẻ Góc Nhìn"));
         syncPhysicsLabUX(P, aud);
+        syncLabSheetSnapLabel(state.physicsLabSnap);
+        if (plLiveSimCtrl && state.physicsLabOpen) plLiveSimCtrl.renderNow();
       }
 
       function syncCulturalNatureBanners() {
@@ -20532,8 +20672,8 @@
           });
         });
 
+        on("mode-pill-eastern", "click", () => setAppMode("eastern"));
         on("mode-pill-astro", "click", () => setAppMode("astrophysics"));
-        on("mode-pill-eastern", "click", () => setAppMode(state.appMode === "eastern" ? "astrophysics" : "eastern"));
         on("mode-pill-ceiling", "click", () => setAppMode(state.appMode === "ceiling" ? "astrophysics" : "ceiling"));
         on("set-mode-astro", "click", () => setAppMode("astrophysics"));
         on("set-mode-eastern", "click", () => setAppMode("eastern"));
@@ -20564,22 +20704,40 @@
             : (state.lang === "en" ? "Aligned view to Sun/Moon reference." : "Đã căn góc nhìn khớp Mặt Trời / Trăng."));
         });
 
+        ensureLabControllers();
         on("btn-physics-lab", "click", () => openPhysicsLab());
         on("btn-close-physics-lab", "click", () => openPhysicsLab(false));
         ["spectrum", "relativity", "bh", "media"].forEach((k) => {
-          on(`pl-tab-${k}`, "click", () => { state.physicsLabTab = k; syncPhysicsLabUI(); });
+          on(`pl-tab-${k}`, "click", () => {
+            state.physicsLabTab = k;
+            if (state.physicsLabSnap === "peek") setLabSheetSnap("half");
+            if (plSheetCtrl) plSheetCtrl.scrollToTop();
+            syncPhysicsLabUI();
+          });
         });
         ["basic", "advanced", "deep"].forEach((lvl) => {
           on(`pl-lvl-${lvl}`, "click", () => {
             if (window.SkyPhysicsLabUI) state.physicsLabLevel = window.SkyPhysicsLabUI.setLevel(lvl);
             else state.physicsLabLevel = lvl;
             state.physicsExplainOpen = true;
+            if (state.physicsLabSnap !== "full") setLabSheetSnap("full");
             syncPhysicsLabUI();
+            const card = $("pl-explain-card");
+            if (card && typeof card.scrollIntoView === "function") {
+              setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+            }
           });
         });
         on("pl-btn-explain", "click", () => {
           state.physicsExplainOpen = !state.physicsExplainOpen;
+          if (state.physicsExplainOpen && state.physicsLabSnap !== "full") setLabSheetSnap("full");
           syncPhysicsLabUI();
+          if (state.physicsExplainOpen) {
+            const card = $("pl-explain-card");
+            if (card && typeof card.scrollIntoView === "function") {
+              setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+            }
+          }
         });
         on("pl-btn-next-exp", "click", () => {
           const UX = window.SkyPhysicsLabUI;
@@ -20601,7 +20759,25 @@
           if (typeof app.rel1gRocket === "boolean") state.physics.rel1gRocket = app.rel1gRocket;
           if (typeof app.bhMassSolar === "number") state.physics.bhMassSolar = app.bhMassSolar;
           if (app.audioMode && A) A.playPhysicsMode(app.audioMode);
-          state.physicsExplainOpen = true;
+
+          // Automatically transition WebGL 3D stage to match the active experiment
+          if (app.tab === "relativity") {
+            armCockpitDestination((state.cockpit && state.cockpit.targetId) || "Proxima", { silent: true });
+            state.cockpit.flying = true;
+            state.cockpit.phase = "flying";
+            state.cockpit.progress = 0.14;
+            syncCockpitButtons();
+          } else if (app.tab === "bh") {
+            state.physics.bhId = "SgrA";
+            openPlanetOrbitMode("SgrA");
+          } else if (app.tab === "spectrum") {
+            if (state.skyMode === "cockpit3d" || state.skyMode === "orbit3d") setSkyMode("globe3d");
+          }
+
+          state.physicsExplainOpen = false;
+          tuckSceneSheetsForLab();
+          setLabSheetSnap("half");
+          if (plSheetCtrl) plSheetCtrl.scrollToTop();
           syncPhysicsLabUI();
           syncV31HudVisibility();
         });
@@ -20665,6 +20841,20 @@
           syncPhysicsLabUI();
           syncV31HudVisibility();
         });
+        on("pl-rel-launch-cockpit", "click", () => {
+          state.physics.relOn = true;
+          if (!state.physics.relBeta || state.physics.relBeta < 0.1) state.physics.relBeta = 0.85;
+          state.physicsLabTab = "relativity";
+          armCockpitDestination((state.cockpit && state.cockpit.targetId) || "Proxima", { silent: true });
+          state.cockpit.flying = true;
+          state.cockpit.phase = "flying";
+          state.cockpit.progress = Math.max(0.14, state.cockpit.progress || 0);
+          syncCockpitButtons();
+          tuckSceneSheetsForLab();
+          setLabSheetSnap("half");
+          syncPhysicsLabUI();
+          syncV31HudVisibility();
+        });
 
         on("pl-bh-mass", "input", (e) => {
           if (L && !L.can("bh_custom")) {
@@ -20684,11 +20874,21 @@
               openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Skyward Pro ($20)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Skyward Pro ($20).");
               return;
             }
+            const orbTarget = m >= 1e9 ? "M87BH" : (m > 1 && m <= 100 ? "CygX1" : "SgrA");
             state.physics.bhMassSolar = m;
+            state.physics.bhId = orbTarget;
+            openPlanetOrbitMode(orbTarget);
+            tuckSceneSheetsForLab();
+            setLabSheetSnap("half");
             syncPhysicsLabUI();
           });
         });
-        on("pl-bh-open-orbit", "click", () => openPlanetOrbitMode("SgrA"));
+        on("pl-bh-open-orbit", "click", () => {
+          const orbTarget = state.physics.bhId || "SgrA";
+          openPlanetOrbitMode(orbTarget);
+          tuckSceneSheetsForLab();
+          setLabSheetSnap("half");
+        });
         on("pl-bh-equations", "click", () => openEquationsModal(null, "lab"));
         on("pl-spec-equations", "click", () => openEquationsModal(null, "lab"));
         on("pl-rel-equations", "click", () => openEquationsModal(null, "lab"));

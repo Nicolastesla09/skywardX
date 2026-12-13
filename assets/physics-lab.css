@@ -175,3 +175,200 @@
   line-height: 1.5;
   color: rgba(244, 240, 232, 0.84);
 }
+
+/* Blueprint v3.6: 3-Snap Draggable Physics Lab Bottom Sheet & Live Simulation Frame */
+#physics-lab-dock {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  max-height: 41%;
+  transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+  touch-action: pan-y;
+}
+
+#physics-lab-dock.hidden {
+  display: none;
+}
+
+#physics-lab-dock.is-dragging {
+  transition: none;
+}
+
+#physics-lab-dock.lab-snap-peek {
+  max-height: 132px;
+}
+
+#physics-lab-dock.lab-snap-half {
+  max-height: 46%;
+}
+
+#physics-lab-dock.lab-snap-full {
+  max-height: 76%;
+}
+
+.pl-dock-head {
+  flex: 0 0 auto;
+  padding: 2px 10px 7px;
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0.98) 0%, rgba(10, 14, 24, 0.92) 100%);
+  border-bottom: 1px solid rgba(223, 188, 114, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 2;
+  touch-action: none;
+}
+
+.pl-dock-head button:not(.pl-drag-handle) {
+  touch-action: manipulation;
+}
+
+#physics-lab-dock .pl-drag-handle {
+  width: 100%;
+  min-height: 20px;
+  height: 20px;
+  padding: 6px 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#physics-lab-dock .pl-drag-handle:active {
+  cursor: grabbing;
+}
+
+.pl-drag-pill {
+  width: 44px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(223, 188, 114, 0.55), rgba(65, 200, 168, 0.72), rgba(223, 188, 114, 0.55));
+  box-shadow: 0 0 10px rgba(223, 188, 114, 0.25);
+  transition: width 0.18s ease, background 0.18s ease;
+}
+
+#physics-lab-dock.is-dragging .pl-drag-pill {
+  width: 58px;
+  background: #41c8a8;
+}
+
+.pl-snap-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(65, 200, 168, 0.36);
+  background: rgba(65, 200, 168, 0.1);
+  color: #7ee9cf;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.pl-snap-btn:hover {
+  border-color: rgba(65, 200, 168, 0.72);
+  background: rgba(65, 200, 168, 0.2);
+}
+
+.pl-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 8px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.2s ease;
+}
+
+#physics-lab-dock.lab-snap-peek:not(.is-dragging) .pl-scroll-body {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pl-live-viz-wrap {
+  position: relative;
+  width: 100%;
+  height: 104px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(65, 200, 168, 0.3);
+  background: radial-gradient(circle at 50% 45%, rgba(18, 28, 52, 0.96), rgba(5, 8, 16, 0.99));
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+.pl-live-viz-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pl-live-viz-hud {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  right: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pl-viz-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(7, 9, 15, 0.72);
+  border: 1px solid rgba(223, 188, 114, 0.38);
+  color: #f3d799;
+  backdrop-filter: blur(4px);
+}
+
+.pl-viz-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(65, 200, 168, 0.16);
+  border: 1px solid rgba(65, 200, 168, 0.45);
+  color: #7ee9cf;
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 375px), (max-height: 660px) {
+  #physics-lab-dock.lab-snap-half {
+    max-height: 58%;
+  }
+  #physics-lab-dock.lab-snap-full {
+    max-height: 80%;
+  }
+  .pl-live-viz-wrap {
+    height: 78px;
+  }
+  .pl-level-btn,
+  .pl-ux-action-btn {
+    min-height: 40px;
+    font-size: 11px;
+  }
+}
+

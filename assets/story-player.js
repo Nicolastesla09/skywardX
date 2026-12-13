@@ -324,7 +324,7 @@
     if (mag <= 9) return vi ? "Bạn cần ống nhòm để thấy nó." : "You need binoculars to see it.";
     return vi ? "Bạn cần kính thiên văn để thấy nó." : "You need a telescope to see it.";
   }
-  const FOOT = { vi: "Thông tin được tổng hợp tự động từ dữ liệu danh mục.", en: "This story was compiled from catalogue data." };
+  const FOOT = { vi: "", en: "" };
 
   /* The generated stories live in story-templates.js (window.SkyStoryT); template() keeps the old entry point and returns the sentences only. */
   function templateT() {

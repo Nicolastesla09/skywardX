@@ -1,3 +1,8 @@
+#native-auth-section { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid rgba(176, 193, 221, .16); }
+#native-auth-section[hidden], #native-store-section[hidden], #native-auth-signedout[hidden], #native-auth-signedin[hidden] { display: none; }
+#native-tier-pill { display: block; font-size: 24px; color: var(--gold); margin-top: 2px; }
+#native-user-line { color: var(--gold); font-size: 13px; margin: 4px 0 10px; word-break: break-word; }
+#native-auth-note { color: var(--muted); font-size: 13px; text-align: center; margin-top: 10px; }
 #native-intro { font-size: 16px; font-weight: 600; }
 #native-benefits { margin: 18px 0; padding-left: 20px; list-style: disc; }
 #native-benefits li { margin-block: 10px; }
@@ -6,5 +11,4 @@
 #native-renew, #native-status { color: var(--muted); margin-block: 8px 18px; }
 #native-status:not(:empty) { color: #ffda93; }
 #native-manage { display: block; text-align: center; }
-#pl-pres-mode, #pl-share-preset { display: none; }
 .phone-shell:not(.is-fullscreen):not(.immersive) { width: 100%; height: 100%; max-width: none; border-radius: 0; border: 0; }

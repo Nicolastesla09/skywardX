@@ -24,6 +24,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="./assets/equations.css" />
   <link rel="stylesheet" href="./assets/skyward.css" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -520,6 +522,7 @@
                   <button type="button" data-spec-band="gamma" data-spec-label="Gamma" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Gamma</button>
                 </div>
                 <p id="pl-spec-desc" class="text-[11px] text-ivory/85 leading-snug"></p>
+                <button id="pl-spec-equations" type="button" class="w-full px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[11px]">∑ Xem công thức</button>
               </div>
 
               <!-- Pane 2: Special Relativity -->
@@ -535,6 +538,7 @@
                 </div>
                 <p id="pl-rel-readout" class="text-[10px] font-mono text-jade"></p>
                 <p id="pl-rel-note" class="text-[11px] text-ivory/80 leading-snug"></p>
+                <button id="pl-rel-equations" type="button" class="w-full px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[11px]">∑ Xem công thức</button>
               </div>
 
               <!-- Pane 3: Black Hole 1D LUT & Hawking -->
@@ -2297,6 +2301,8 @@
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/physics-core.js"></script>
+  <script src="./assets/vendor/katex/katex.min.js"></script>
+  <script src="./assets/equations-ui.js"></script>
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
   <script src="./assets/license-client.js"></script>
@@ -17637,6 +17643,7 @@
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
         if (typeof syncPricingUI === "function") syncPricingUI();
+        { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
         setTxt("det-btn-equations", t("detBtnEquations"));
         setTxt("det-lbl-quantum", t("detLblQuantum"));
@@ -20062,9 +20069,14 @@
           ph.specBandId = spec.band.id;
           const sl = $("pl-spec-slider"); if (sl) sl.value = String(ph.specLogEv);
           setTxt("pl-spec-title", isEn ? spec.band.nameEn : spec.band.nameVi);
-          setTxt("pl-spec-readout", `E = ${spec.energyLabel} • λ = ${spec.wavelengthLabel} • ν = ${spec.freqLabel}`);
+          if (window.SkyEquationsUI) {
+            setHtml("pl-spec-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("spectrum", spec, state.lang, P));
+          } else {
+            setTxt("pl-spec-readout", `E = ${spec.energyLabel} • λ = ${spec.wavelengthLabel} • ν = ${spec.freqLabel}`);
+          }
           setTxt("pl-spec-survey", `${spec.band.survey} • ICRS↔Galactic`);
           setTxt("pl-spec-desc", isEn ? spec.band.descEn : spec.band.descVi);
+          setTxt("pl-spec-equations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức");
           document.querySelectorAll("[data-spec-band]").forEach((b) => {
             const bid = b.dataset.specBand;
             const locked = L && !L.isBandAllowed(bid);
@@ -20105,17 +20117,22 @@
         if (P) {
           const route = getCockpitRouteInfo();
           const fl = P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, ph.relBeta, ph.rel1gRocket);
-          const gStr = fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : (fl.beta === 0 ? "1" : fl.gamma.toFixed(3));
-          const bStr = fl.beta === 0 ? "0" : fl.beta.toFixed(4);
-          const durTxt = fl.stationary
-            ? (isEn ? "Stationary (v = 0, cannot reach target)" : "Đứng yên (v = 0, chưa thể đến đích)")
-            : `τ=${P.formatDurationShort(fl.shipYears, state.lang)} / t=${P.formatDurationShort(fl.earthYears, state.lang)}`;
-          setTxt("pl-rel-readout", `β=${bStr} • γ=${gStr} • ${durTxt}`);
+          if (window.SkyEquationsUI) {
+            setHtml("pl-rel-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("relativity", fl, state.lang, P));
+          } else {
+            const gStr = fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : (fl.beta === 0 ? "1" : fl.gamma.toFixed(3));
+            const bStr = fl.beta === 0 ? "0" : fl.beta.toFixed(4);
+            const durTxt = fl.stationary
+              ? (isEn ? "Stationary (v = 0, cannot reach target)" : "Đứng yên (v = 0, chưa thể đến đích)")
+              : `τ=${P.formatDurationShort(fl.shipYears, state.lang)} / t=${P.formatDurationShort(fl.earthYears, state.lang)}`;
+            setTxt("pl-rel-readout", `β=${bStr} • γ=${gStr} • ${durTxt}`);
+          }
           setTxt("pl-rel-note", fl.stationary
             ? (isEn ? "At β = 0: γ = 1, δ = 1 (rest frame; drag slider > 0c to simulate relativistic optics)." : "Tại β = 0: γ = 1, δ = 1 (hệ đứng yên; kéo thanh trượt > 0c để bật hiệu ứng tương đối).")
             : ph.relVisibleOnly
               ? (isEn ? "Eye band integrates V(λ)B_λ(δT) with solid-angle aberration δ⁻²; at 0.9999c forward stars fade into UV/X-ray." : "Mắt người tích phân V(λ)B_λ(δT) kèm quang sai góc khối δ⁻²; ở 0.9999c sao phía trước mờ dần khi dịch sang UV.")
               : (isEn ? "Bolometric detector captures full spectrum: I′ = δ⁴I, point stars F′ = δ²F." : "Toàn phổ thu toàn bộ năng lượng: I′ = δ⁴I, nguồn điểm F′ = δ²F."));
+          setTxt("pl-rel-equations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức");
         }
 
         // Pane 3: Black Hole 1D LUT & Hawking
@@ -20123,8 +20140,13 @@
           const mSl = $("pl-bh-mass");
           if (mSl) mSl.value = String(Math.log10(Math.max(1e-24, ph.bhMassSolar)));
           const hk = P.computeHawking(ph.bhMassSolar);
-          setTxt("pl-bh-readout", `M=${P.formatSci(hk.massSolar, 3)} M☉ • Rs=${P.formatSci(hk.rsMeters, 3)} m • r_ph=1.5Rs • b_c=2.598Rs`);
-          setTxt("pl-bh-hawking", `T_H = ${P.formatSci(hk.hawkingTempK, 3)} K • λ_peak ≈ ${hk.peakWavelengthLabel}`);
+          if (window.SkyEquationsUI) {
+            setHtml("pl-bh-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_geom", hk, state.lang, P));
+            setHtml("pl-bh-hawking", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_hawking", hk, state.lang, P));
+          } else {
+            setTxt("pl-bh-readout", `M=${P.formatSci(hk.massSolar, 3)} M☉ • Rs=${P.formatSci(hk.rsMeters, 3)} m • r_ph=1.5Rs • b_c=2.598Rs`);
+            setTxt("pl-bh-hawking", `T_H = ${P.formatSci(hk.hawkingTempK, 3)} K • λ_peak ≈ ${hk.peakWavelengthLabel}`);
+          }
           const warn = $("pl-bh-optics-warn");
           if (warn) {
             warn.classList.toggle("hidden", !hk.exceedsGeometricOptics);
@@ -20278,7 +20300,7 @@
       let lastEqContext = { obj: null, source: "lab" };
       function openEquationsModal(objOverride, source = "object") {
         const P = v31Core();
-        if (!P || !P.getEquationsPayload) return;
+        if (!P) return;
         const resolvedSource = source === "lab" ? "lab" : (objOverride ? "object" : "lab");
         const obj = objOverride !== undefined
           ? objOverride
@@ -20286,7 +20308,7 @@
               ? null
               : (state.detailTargetObj || getMasterCatalog().find((x) => x.id === "SgrA") || { id: "Sun", type: "planet", vi: "Mặt Trời", en: "Sun" }));
         lastEqContext = { obj, source: resolvedSource };
-        const eq = P.getEquationsPayload(obj, {
+        const physState = {
           relBeta: state.physics.relBeta,
           relVisibleOnly: state.physics.relVisibleOnly,
           rel1gRocket: state.physics.rel1gRocket,
@@ -20295,25 +20317,18 @@
           specLogEv: state.physics.specLogEv,
           yearOffset: state.yearOffset,
           cosmicEpochYears: state.cosmicEpochYears,
-        }, state.lang);
-        setTxt("eq-modal-title", eq.title);
+        };
         const body = $("eq-modal-body");
-        if (body) {
-          body.innerHTML = eq.blocks.map((b) => `
-            <div class="p-3 rounded-xl bg-obsidian/90 border border-[rgba(223,188,114,0.28)] space-y-1.5">
-              <p class="text-xs font-bold text-gold">${escapeHtml(b.title)}</p>
-              <p class="text-[11px] text-ivory/80 italic">${escapeHtml(b.convention)}</p>
-              <div class="p-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.1)] font-mono text-[11px] text-jade space-y-1 overflow-x-auto">
-                ${b.formulas.map((f) => `<div>${escapeHtml(f)}</div>`).join("")}
-              </div>
-              <p class="text-[10px] font-mono text-muted">${state.lang === "en" ? "Source:" : "Nguồn:"} ${escapeHtml(b.source)}</p>
-            </div>
-          `).join("") + `
-            <div class="p-2.5 rounded-xl bg-surface/80 border border-jade/30 text-[11px]">
-              <p class="font-mono text-jade font-bold">${escapeHtml(eq.epoch.badge)}</p>
-              <p class="text-ivory/85 mt-0.5">${escapeHtml(eq.epoch.note)}</p>
-            </div>
-          `;
+        if (window.SkyEquationsUI && body) {
+          window.SkyEquationsUI.renderModal({
+            container: body,
+            titleEl: $("eq-modal-title"),
+            obj,
+            physState,
+            lang: state.lang,
+            core: P,
+          });
+          body.scrollTop = 0;
         }
         const m = $("equations-modal");
         if (m) m.classList.remove("hidden");
@@ -20517,6 +20532,8 @@
         });
         on("pl-bh-open-orbit", "click", () => openPlanetOrbitMode("SgrA"));
         on("pl-bh-equations", "click", () => openEquationsModal(null, "lab"));
+        on("pl-spec-equations", "click", () => openEquationsModal(null, "lab"));
+        on("pl-rel-equations", "click", () => openEquationsModal(null, "lab"));
 
         on("pl-aud-ambient", "click", () => {
           if (!A) return;

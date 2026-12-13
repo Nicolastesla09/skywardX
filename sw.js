@@ -1,9 +1,32 @@
-const CACHE_NAME = "skywardx-v3.2-refresh-1";
+const CACHE_NAME = "skywardx-v3.3-p0-1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./assets/skyward.css",
   "./assets/account.css",
+  "./assets/equations.css",
+  "./assets/vendor/katex/katex.min.css",
+  "./assets/vendor/katex/katex.min.js",
+  "./assets/vendor/katex/fonts/KaTeX_AMS-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Fraktur-Bold.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Fraktur-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Main-Bold.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Main-BoldItalic.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Main-Italic.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Main-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Math-BoldItalic.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Math-Italic.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_SansSerif-Bold.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_SansSerif-Italic.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_SansSerif-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Script-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Size1-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Size2-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Size3-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Size4-Regular.woff2",
+  "./assets/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
   "./assets/account.js",
   "./assets/vendor/astronomy.browser.min.js",
   "./assets/orbit-realtime.js",
@@ -13,6 +36,7 @@ const CORE_ASSETS = [
   "./assets/vendor/three.min.js",
   "./assets/orbit-shaders.js",
   "./assets/physics-core.js",
+  "./assets/equations-ui.js",
   "./assets/physics-audio.js",
   "./assets/ar-quaternion.js",
   "./assets/license-client.js",
@@ -58,7 +82,7 @@ self.addEventListener("fetch", (event) => {
 
   const home = url.pathname === "/" || url.pathname === "/index.html";
   const code = /\.(js|css|html|json)$/.test(url.pathname);
-  const data = /\.(webp|bin)$/.test(url.pathname);
+  const data = /\.(webp|bin|woff2)$/.test(url.pathname);
   if (!home && !code && !data) return;
 
   event.respondWith((async () => {

@@ -1,0 +1,266 @@
+/* ==========================================================================
+   SkywardX — Textbook Physics Equations UI & Bundled KaTeX Styles
+   Responsive 320px–desktop typography, Night Vision Red, Presentation Mode
+   ========================================================================== */
+
+#equations-modal {
+  background: rgba(7, 9, 15, 0.96);
+  color: #f4f0e8;
+}
+
+#equations-modal .eq-modal-header {
+  min-height: 48px;
+}
+
+#btn-close-eq-modal {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+#eq-modal-title {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.eq-context-banner {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(20, 28, 43, 0.85);
+  border: 1px solid rgba(223, 188, 114, 0.25);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #cad3e4;
+}
+
+.eq-card {
+  border-radius: 16px;
+  background: rgba(12, 17, 28, 0.94);
+  border: 1px solid rgba(223, 188, 114, 0.28);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eq-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eq-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #dfbc72;
+}
+
+.eq-provenance {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(110, 231, 183, 0.35);
+  background: rgba(110, 231, 183, 0.12);
+  color: #9be8c3;
+  white-space: nowrap;
+}
+
+.eq-provenance[data-kind="observed"] {
+  border-color: rgba(137, 215, 251, 0.4);
+  background: rgba(137, 215, 251, 0.12);
+  color: #9edfff;
+}
+
+.eq-provenance[data-kind="illustrative"] {
+  border-color: rgba(255, 194, 136, 0.45);
+  background: rgba(255, 194, 136, 0.12);
+  color: #ffd09b;
+}
+
+.eq-math-display,
+.eq-live-math {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #080c15;
+  border: 1px solid rgba(244, 240, 232, 0.12);
+  color: #f6f3eb;
+}
+
+.eq-math-display .katex-display,
+.eq-live-math .katex-display {
+  margin: 0.25em 0;
+}
+
+.eq-math-display .katex {
+  font-size: clamp(16px, 4.4vw, 20px);
+  line-height: 1.35;
+}
+
+.eq-live-math .katex {
+  font-size: clamp(16px, 4.1vw, 19px);
+  line-height: 1.35;
+  color: #a9edd0;
+}
+
+.eq-legend {
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: 10px;
+  background: rgba(16, 22, 34, 0.72);
+  border: 1px solid rgba(176, 193, 221, 0.14);
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d6dde9;
+}
+
+.eq-legend li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.eq-sym {
+  font-family: "Be Vietnam Pro", system-ui, serif;
+  font-weight: 700;
+  color: #dfbc72;
+  min-width: 44px;
+  flex-shrink: 0;
+}
+
+.eq-live-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(16, 30, 32, 0.72);
+  border: 1px solid rgba(110, 231, 183, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eq-section-lbl {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9be8c3;
+}
+
+.eq-live-explain {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f4f0e8;
+}
+
+.eq-live-warn {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(220, 74, 74, 0.14);
+  border: 1px solid rgba(220, 74, 74, 0.45);
+  color: #ffb0b0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.eq-footer {
+  padding-top: 6px;
+  border-top: 1px solid rgba(244, 240, 232, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #b0b9ca;
+}
+
+.eq-footer strong {
+  color: #e4e8f2;
+  font-weight: 600;
+}
+
+/* Touch targets inside Physics Lab equation triggers */
+#pl-rel-equations,
+#pl-spec-equations,
+#pl-bh-equations,
+#det-btn-equations {
+  min-height: 44px;
+  font-size: 12px;
+}
+
+/* Presentation Mode: scale equations for classroom projection */
+.phone-shell.presentation-mode #equations-modal .eq-card-title {
+  font-size: 18px !important;
+}
+.phone-shell.presentation-mode #equations-modal .eq-math-display .katex {
+  font-size: clamp(20px, 2.5vw, 24px) !important;
+}
+.phone-shell.presentation-mode #equations-modal .eq-live-math .katex {
+  font-size: clamp(18px, 2.2vw, 22px) !important;
+}
+.phone-shell.presentation-mode #equations-modal .eq-live-explain,
+.phone-shell.presentation-mode #equations-modal .eq-legend,
+.phone-shell.presentation-mode #equations-modal .eq-footer {
+  font-size: 15px !important;
+}
+
+/* Night Vision Red Support */
+.phone-shell.night-vision #equations-modal,
+.phone-shell.night-vision #equations-modal .eq-card,
+.phone-shell.night-vision #equations-modal .eq-context-banner,
+.phone-shell.night-vision #equations-modal .eq-math-display,
+.phone-shell.night-vision #equations-modal .eq-live-math,
+.phone-shell.night-vision #equations-modal .eq-live-box,
+.phone-shell.night-vision #equations-modal .eq-legend {
+  background-color: rgba(14, 2, 2, 0.96) !important;
+  border-color: rgba(255, 64, 64, 0.45) !important;
+  color: #ff6262 !important;
+}
+
+.phone-shell.night-vision #equations-modal .eq-card-title,
+.phone-shell.night-vision #equations-modal .eq-sym,
+.phone-shell.night-vision #equations-modal .eq-section-lbl,
+.phone-shell.night-vision #equations-modal .eq-live-explain,
+.phone-shell.night-vision #equations-modal .eq-footer,
+.phone-shell.night-vision #equations-modal .eq-footer strong,
+.phone-shell.night-vision #equations-modal .eq-provenance,
+.phone-shell.night-vision #equations-modal .katex,
+.phone-shell.night-vision #equations-modal .katex * {
+  color: #ff6b6b !important;
+  border-color: rgba(255, 64, 64, 0.48) !important;
+}
+
+.phone-shell.night-vision #equations-modal .eq-provenance {
+  background-color: rgba(255, 42, 42, 0.14) !important;
+}
+
+@media (max-width: 359px) {
+  .eq-card {
+    padding: 11px;
+  }
+  .eq-math-display,
+  .eq-live-math {
+    padding: 8px 9px;
+  }
+}

@@ -107,3 +107,46 @@ test("mobile Pro unlocks local features without owner or cloud permissions", asy
   change(false);
   assert.equal(api.can("ceiling_mode"), false);
 });
+
+test("native Founder Google session persists even when RevenueCat reports no subscription", async () => {
+  let change;
+  const window = {
+    Capacitor: { isNativePlatform: () => true },
+    SkyAccount: { onAccess(fn) { change = fn; } },
+    SKYWARD_API_BASE: "https://api.example.test",
+  };
+  const fetchMock = async (url) => {
+    assert.ok(String(url).endsWith("/api/auth/google/native"));
+    return {
+      ok: true,
+      async json() {
+        return {
+          ok: true,
+          active: true,
+          authenticated: true,
+          owner: true,
+          tier: "founder",
+          entitlementSource: "founder_owner",
+          user: { id: "usr_1", email: "lengocson0309@gmail.com", name: "Founder", picture: "" },
+          sessionToken: "jwt-123",
+        };
+      },
+    };
+  };
+  vm.runInNewContext(readFileSync(new URL("../assets/license-client.js", import.meta.url), "utf8"), {
+    window,
+    clearTimeout,
+    setTimeout,
+    AbortController,
+    fetch: fetchMock,
+  });
+  const api = window.SkyLicense;
+  await api.signInWithGoogleNative("google-id-token", "n1", "android");
+  assert.equal(api.getInfo().owner, true);
+  assert.equal(api.getInfo().tier, "founder");
+  // RevenueCat reports no active subscription: Founder remains intact
+  change(false);
+  assert.equal(api.getInfo().owner, true);
+  assert.equal(api.getInfo().tier, "founder");
+  assert.equal(api.can("ceiling_mode"), true);
+});

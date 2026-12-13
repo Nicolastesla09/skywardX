@@ -1851,6 +1851,8 @@
             <h2 id="set-lic-title"></h2>
             <strong id="set-lic-status">Explorer</strong>
             <p id="set-lic-sub"></p>
+            <p id="set-lic-user" hidden></p>
+            <ul id="set-founder-perks" class="founder-perks" hidden></ul>
             <div class="account-actions">
               <button type="button" id="btn-set-license" class="account-primary"></button>
               <button type="button" id="btn-account-login" class="account-secondary"></button>
@@ -2162,8 +2164,8 @@
               <form id="pr-checkout">
                 <fieldset class="plan-choice" aria-labelledby="pr-title">
                   <label>
-                    <input type="radio" name="plan" value="founder" checked>
-                    <span><b>Founder</b><span id="pr-fnd-desc"></span></span>
+                    <input type="radio" name="plan" value="pro" checked>
+                    <span><b>Pro</b><span id="pr-fnd-desc"></span></span>
                     <strong id="pr-founder-price"></strong>
                   </label>
                   <label>
@@ -2188,21 +2190,22 @@
             </section>
 
             <section id="pr-login" hidden>
-              <div class="setting-options" role="group" aria-labelledby="pr-title">
-                <button type="button" id="pr-use-email">Email</button>
-                <button type="button" id="pr-use-key"></button>
+              <div class="auth-hero">
+                <p class="auth-brand">✦ SKYWARD</p>
+                <p id="pr-auth-tagline" class="auth-tagline"></p>
               </div>
-              <form id="pr-login-form" method="post" action="/api/login">
-                <p id="pr-login-note" hidden></p>
-                <label for="pr-email">Email</label>
-                <input type="email" id="pr-email" name="email" maxlength="254" autocomplete="username" required autocapitalize="none" spellcheck="false">
-                <label id="pr-password-label" for="pr-password"></label>
-                <div class="password-wrap">
-                  <input type="password" id="pr-password" name="password" maxlength="256" autocomplete="current-password" required>
-                  <button id="pr-reveal" type="button"></button>
-                </div>
-                <button type="submit" id="pr-btn-login" class="account-primary"></button>
-              </form>
+              <button type="button" id="pr-btn-google" class="auth-google-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.87-3c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/>
+                  <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.37-2.29v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.86 8.87 4.75 12 4.75z"/>
+                </svg>
+                <span id="pr-btn-google-lbl"></span>
+              </button>
+              <p id="pr-login-note" hidden></p>
+              <button type="button" id="pr-btn-guest" class="account-secondary auth-guest-btn"></button>
+              <button type="button" id="pr-toggle-key" class="account-link"></button>
               <form id="pr-key-form" hidden>
                 <label for="pr-key-input" id="pr-key-lbl"></label>
                 <input id="pr-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="SKYW-XXXX-XXXX-XXXX" required maxlength="32">
@@ -2212,13 +2215,25 @@
             </section>
 
             <section id="pr-manage" hidden>
+              <p id="pr-brand-mark" class="auth-brand" hidden>✦ SKYWARD</p>
               <strong id="pr-status-pill"></strong>
+              <p id="pr-user-line" hidden></p>
               <p id="pr-device-info"></p>
+              <ul id="pr-founder-perks" class="founder-perks" hidden></ul>
               <div id="pr-receipt" hidden>
                 <p id="pr-save-key"></p>
                 <code id="pr-receipt-key"></code>
               </div>
+              <button id="pr-manage-upgrade" type="button" class="account-primary" hidden></button>
               <button id="pr-btn-deactivate" type="button" class="account-secondary"></button>
+              <button id="pr-btn-delete" type="button" class="account-link account-danger" hidden></button>
+              <div id="pr-delete-confirm" class="auth-confirm" hidden>
+                <p id="pr-delete-warn"></p>
+                <div class="account-actions">
+                  <button id="pr-delete-cancel" type="button" class="account-secondary"></button>
+                  <button id="pr-delete-yes" type="button" class="account-primary account-danger-btn"></button>
+                </div>
+              </div>
             </section>
             <p id="pr-message" role="status" aria-live="polite"></p>
             <button id="pr-retry" class="account-secondary" type="button" hidden></button>
@@ -19861,8 +19876,8 @@
         const mode = ["astrophysics", "eastern", "ceiling"].includes(modeRaw) ? modeRaw : "astrophysics";
         if (mode === "ceiling" && v31License() && !v31License().can("ceiling_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Ceiling mode and the sleep timer are included in Founder."
-            : "Gói Founder có chế độ chiếu trần và hẹn giờ ngủ.");
+            ? "Ceiling mode and the sleep timer are included in Skyward Pro."
+            : "Gói Skyward Pro có chế độ chiếu trần và hẹn giờ ngủ.");
           return;
         }
         state.appMode = mode;
@@ -20171,8 +20186,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with Founder Pass ($20).`
-            : `Mở khóa nhiệm vụ Pro này với gói Founder Pass (189k / $20).`);
+            ? `Unlock "${m.titleEn}" with Skyward Pro ($20).`
+            : `Mở khóa nhiệm vụ Pro này với gói Skyward Pro (189k / $20).`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -20325,8 +20340,8 @@
             if (!P) return;
             if (L && !L.isBandAllowed(bid)) {
               openPricingModal(state.lang === "en"
-                ? `Explore the ${bid.toUpperCase()} spectrum with Founder.`
-                : `Khám phá dải phổ ${bid.toUpperCase()} với gói Founder.`);
+                ? `Explore the ${bid.toUpperCase()} spectrum with Skyward Pro.`
+                : `Khám phá dải phổ ${bid.toUpperCase()} với gói Skyward Pro.`);
               return;
             }
             const band = P.SPECTRUM_BANDS.find((x) => x.id === bid);
@@ -20387,8 +20402,8 @@
           const sp = P.spectrumFromLogEv(val);
           if (L && !L.isBandAllowed(sp.band.id)) {
             openPricingModal(state.lang === "en"
-              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Founder Pass $20.`
-              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Founder Pass 189k / $20.`);
+              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Skyward Pro $20.`
+              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Skyward Pro 189k / $20.`);
             state.physics.specLogEv = -3.18;
             state.physics.specOn = true;
             syncPhysicsLabUI();
@@ -20414,8 +20429,8 @@
             state.physics.relBeta = maxB;
             e.target.value = String(maxB);
             openPricingModal(state.lang === "en"
-              ? "Unlock 0.9999c & Relativistic Beaming — Founder Pass $20"
-              : "Mở khóa 0.9999c & Relativistic Beaming — Founder Pass 189k / $20");
+              ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro $20"
+              : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro 189k / $20");
             syncPhysicsLabUI();
             return;
           }
@@ -20430,8 +20445,8 @@
         on("pl-rel-1g", "click", () => {
           if (L && !L.can("rocket_1g")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Founder Pass $20"
-              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Founder Pass $20");
+              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Skyward Pro $20"
+              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Skyward Pro $20");
             return;
           }
           state.physics.rel1gRocket = !state.physics.rel1gRocket;
@@ -20443,8 +20458,8 @@
         on("pl-bh-mass", "input", (e) => {
           if (L && !L.can("bh_custom")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Founder Pass $20"
-              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Founder Pass $20");
+              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Skyward Pro $20"
+              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Skyward Pro $20");
             e.target.value = String(Math.log10(4.3e6));
             return;
           }
@@ -20455,7 +20470,7 @@
           b.addEventListener("click", () => {
             const m = Number(b.dataset.bhPreset);
             if (L && !L.can("bh_custom") && m !== 4.3e6) {
-              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Founder Pass ($20)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Founder Pass ($20).");
+              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Skyward Pro ($20)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Skyward Pro ($20).");
               return;
             }
             state.physics.bhMassSolar = m;
@@ -20487,7 +20502,7 @@
         });
         on("pl-exp-clip", "click", () => {
           if (L && !L.can("clean_export")) {
-            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Founder Pass $20" : "Mở khóa Quay Clip 1080p Sạch Watermark — Founder Pass $20");
+            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Skyward Pro $20" : "Mở khóa Quay Clip 1080p Sạch Watermark — Skyward Pro $20");
             return;
           }
           if (!L) return;

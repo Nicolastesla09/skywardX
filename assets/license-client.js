@@ -1,15 +1,34 @@
 /* ==========================================================================
-   SKYWARD v3.1 — Client License Gatekeeper, Signed R2 Asset Loader,
+   SKYWARD v3.2 — Client License & Identity Gatekeeper, Signed R2 Asset Loader,
    Clean 4K PNG / 1080p Clip Exporter & Shareable Preset Encoder
    ========================================================================== */
 (function (global) {
   "use strict";
 
   const ACT_KEY = "skyward_v31_activation_id";
+  let apiBaseOverride = "";
+  let nativeTokenProvider = null;
+
+  function isNativePlatform() {
+    return Boolean(global.Capacitor?.isNativePlatform?.());
+  }
+
   function defaultApiBase() {
-    // Production uses the Netlify /api rewrite and a first-party HttpOnly cookie.
-    const dev = global.location?.origin === "http://127.0.0.1:3000";
-    return String(global.SKYWARD_API_BASE || (dev ? "http://127.0.0.1:8787" : "")).replace(/\/+$/, "");
+    if (apiBaseOverride) return apiBaseOverride;
+    const explicit = String(global.SKYWARD_API_BASE || "").trim().replace(/\/+$/, "");
+    if (explicit) return explicit;
+    if (isNativePlatform()) return "";
+    const origin = global.location?.origin || "";
+    const dev = origin === "http://127.0.0.1:3000" || origin === "http://localhost:3000";
+    return dev ? "http://127.0.0.1:8787" : "";
+  }
+
+  function setApiBase(url) {
+    apiBaseOverride = String(url || "").trim().replace(/\/+$/, "");
+  }
+
+  function setNativeSessionTokenProvider(fn) {
+    nativeTokenProvider = typeof fn === "function" ? fn : null;
   }
 
   function randomUuid() {
@@ -37,6 +56,10 @@
 
   const TIER_CAPS = {
     explorer: new Set(["eastern_sky", "spec_cmb", "spec_visible", "bh_default", "guided_free"]),
+    pro: new Set([
+      "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
+      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro",
+    ]),
     founder: new Set([
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
       "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro",
@@ -48,14 +71,39 @@
     ]),
   };
 
-  const nativeStore = global.Capacitor?.isNativePlatform?.() && global.SkyAccount?.onAccess;
-  if (nativeStore) TIER_CAPS.pro = TIER_CAPS.founder;
+  const nativeStore = Boolean(isNativePlatform() && global.SkyAccount?.onAccess);
 
   // Never restore privileges from localStorage, including legacy "preview" tiers.
   storageDel("skyward_v31_license_cache");
+
   const state = {
-    tier: "explorer", owner: false, maskedKey: "", devicesUsed: 0, maxDevices: 3,
-    methods: [], loginReady: false, signedAssetCache: {}, renewTimers: {}, listeners: [],
+    tier: "explorer",
+    owner: false,
+    authenticated: false,
+    user: null,
+    entitlementSource: "guest",
+    maskedKey: "",
+    devicesUsed: 0,
+    maxDevices: 3,
+    methods: [],
+    loginReady: false,
+    googleAuthReady: false,
+    nativeGoogleReady: false,
+    signedAssetCache: {},
+    renewTimers: {},
+    listeners: [],
+    backendSession: {
+      active: false,
+      authenticated: false,
+      owner: false,
+      tier: "explorer",
+      user: null,
+      entitlementSource: "guest",
+      maskedKey: "",
+      devicesUsed: 0,
+      maxDevices: 3,
+    },
+    nativeStorePro: false,
   };
   let revision = 0;
 
@@ -65,29 +113,102 @@
 
   function getInfo() {
     return {
-      tier: state.tier, owner: state.owner, loginReady: state.loginReady, methods: [...state.methods],
+      tier: state.tier,
+      owner: state.owner,
+      authenticated: state.authenticated,
+      user: state.user ? { ...state.user } : null,
+      entitlementSource: state.entitlementSource,
+      loginReady: state.loginReady,
+      googleAuthReady: state.googleAuthReady,
+      nativeGoogleReady: state.nativeGoogleReady,
+      methods: [...state.methods],
       isPro: state.tier !== "explorer",
-      isEducator: state.tier === "educator", maskedKey: state.maskedKey,
-      devicesUsed: state.devicesUsed, maxDevices: state.maxDevices,
+      isEducator: state.tier === "educator",
+      maskedKey: state.maskedKey,
+      devicesUsed: state.devicesUsed,
+      maxDevices: state.maxDevices,
     };
   }
 
-  function applySession(data) {
-    revision++;
-    const active = data.active && (nativeStore ? data.tier === "pro" : ["founder", "educator"].includes(data.tier));
-    state.tier = active ? data.tier : "explorer";
-    state.owner = !!(active && data.owner);
-    state.maskedKey = active ? data.maskedKey || "" : "";
-    state.devicesUsed = active ? data.devicesUsed || 0 : 0;
-    state.maxDevices = data.maxDevices || 3;
-    if (typeof data.loginReady === "boolean") state.loginReady = data.loginReady;
-    if (Array.isArray(data.methods)) state.methods = data.methods;
-    if (!active) {
+  function recomputeEffectiveState() {
+    const b = state.backendSession;
+    if (b.owner) {
+      state.tier = "founder";
+      state.owner = true;
+      state.authenticated = true;
+      state.user = b.user;
+      state.entitlementSource = b.entitlementSource || "founder_owner";
+      state.maskedKey = "";
+      state.devicesUsed = 0;
+      state.maxDevices = b.maxDevices || 3;
+    } else if (b.active && ["pro", "founder", "educator"].includes(b.tier)) {
+      state.tier = b.tier;
+      state.owner = false;
+      state.authenticated = Boolean(b.authenticated);
+      state.user = b.user;
+      state.entitlementSource = b.entitlementSource || "account";
+      state.maskedKey = b.maskedKey || "";
+      state.devicesUsed = b.devicesUsed || 0;
+      state.maxDevices = b.maxDevices || 3;
+    } else if (nativeStore && state.nativeStorePro) {
+      state.tier = "pro";
+      state.owner = false;
+      state.authenticated = Boolean(b.authenticated);
+      state.user = b.user;
+      state.entitlementSource = "revenuecat";
+      state.maskedKey = "";
+      state.devicesUsed = 0;
+      state.maxDevices = 3;
+    } else {
+      state.tier = "explorer";
+      state.owner = false;
+      state.authenticated = Boolean(b.authenticated);
+      state.user = b.user;
+      state.entitlementSource = b.authenticated ? "free" : "guest";
+      state.maskedKey = "";
+      state.devicesUsed = 0;
+      state.maxDevices = b.maxDevices || 3;
+    }
+
+    if (state.tier === "explorer") {
       Object.values(state.renewTimers).forEach(clearTimeout);
       state.signedAssetCache = {};
       state.renewTimers = {};
     }
-    for (const fn of state.listeners) fn(getInfo());
+    const info = getInfo();
+    for (const fn of state.listeners) fn(info);
+  }
+
+  function applySession(data) {
+    revision++;
+    const validPaidTier = data?.active && ["pro", "founder", "educator"].includes(data.tier);
+    state.backendSession = {
+      active: Boolean(validPaidTier),
+      authenticated: Boolean(data?.authenticated),
+      owner: Boolean(validPaidTier && data?.owner),
+      tier: validPaidTier ? data.tier : "explorer",
+      user: data?.user && typeof data.user === "object" ? {
+        id: String(data.user.id || ""),
+        email: String(data.user.email || ""),
+        name: String(data.user.name || ""),
+        picture: String(data.user.picture || ""),
+      } : null,
+      entitlementSource: data?.entitlementSource || (data?.authenticated ? "free" : "guest"),
+      maskedKey: validPaidTier ? data.maskedKey || "" : "",
+      devicesUsed: validPaidTier ? data.devicesUsed || 0 : 0,
+      maxDevices: data?.maxDevices || 3,
+    };
+    if (typeof data?.loginReady === "boolean") state.loginReady = data.loginReady;
+    if (typeof data?.googleAuthReady === "boolean") state.googleAuthReady = data.googleAuthReady;
+    if (typeof data?.nativeGoogleReady === "boolean") state.nativeGoogleReady = data.nativeGoogleReady;
+    if (Array.isArray(data?.methods)) state.methods = data.methods;
+    recomputeEffectiveState();
+  }
+
+  function applyNativeStoreAccess(active) {
+    revision++;
+    state.nativeStorePro = Boolean(active);
+    recomputeEffectiveState();
   }
 
   function can(feature) {
@@ -105,13 +226,34 @@
     return can("spec_pro");
   }
 
+  async function authHeaders(hasBody) {
+    const headers = {};
+    if (hasBody) headers["Content-Type"] = "application/json";
+    if (nativeTokenProvider) {
+      try {
+        const tok = await nativeTokenProvider();
+        if (tok) headers.Authorization = `Bearer ${tok}`;
+      } catch (_) {}
+    }
+    return headers;
+  }
+
   async function callApi(path, body) {
+    const base = defaultApiBase();
+    if (isNativePlatform() && !base) {
+      return { ok: false, error: "unavailable" };
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const res = await fetch(defaultApiBase() + "/api/" + path, {
-        credentials: "include", cache: "no-store", signal: controller.signal, redirect: "error",
-        ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+      const headers = await authHeaders(Boolean(body));
+      const res = await fetch(`${base}/api/${path}`, {
+        credentials: isNativePlatform() ? "omit" : "include",
+        cache: "no-store",
+        signal: controller.signal,
+        redirect: "error",
+        headers,
+        ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
       });
       const data = await res.json();
       return res.ok && data?.ok === true ? data : { ok: false, error: data?.error || "unavailable" };
@@ -139,8 +281,41 @@
   function device() {
     return { activation_id: getOrCreateActivationId(), label: global.navigator?.platform || "Web" };
   }
+
+  function startGoogleWebLogin() {
+    const base = defaultApiBase();
+    if (global.location?.assign) {
+      global.location.assign(`${base}/api/auth/google/start`);
+    }
+  }
+
+  async function signInWithGoogleNative(idToken, nonce, platform = "android") {
+    return changeSession("auth/google/native", {
+      id_token: idToken,
+      ...(nonce ? { nonce } : {}),
+      platform,
+      label: global.navigator?.platform || platform,
+    });
+  }
+
+  async function logout() {
+    const res = await changeSession("auth/logout", {});
+    if (res.ok) {
+      applySession({ active: false, authenticated: false, owner: false, tier: "explorer", user: null });
+    }
+    return res;
+  }
+
+  async function deleteAccount() {
+    const res = await changeSession("auth/account/delete", {});
+    if (res.ok) {
+      applySession({ active: false, authenticated: false, owner: false, tier: "explorer", user: null });
+    }
+    return res;
+  }
+
   const login = (email, password) => changeSession("login", { email, password });
-  const deactivateDevice = () => changeSession("deactivate", {});
+  const deactivateDevice = () => logout();
   const startCheckout = (plan, provider) => callApi("checkout", { plan, provider });
   const finishCheckout = order => changeSession("checkout/complete", { order, ...device() });
 
@@ -154,12 +329,20 @@
 
   async function getSignedAssetUrl(assetKey, onRenewed) {
     if (!assetKey || !getInfo().isPro) return null;
+    // On native builds without an authenticated backend session, never request cloud R2 URLs.
+    if (nativeStore && !state.authenticated && !state.backendSession.active) return null;
+    const base = defaultApiBase();
+    if (isNativePlatform() && !base) return null;
     const stamp = revision;
     const now = Date.now();
     const cached = state.signedAssetCache[assetKey];
     if (cached && cached.expiresAt - now > 45000) return cached.url;
     try {
-      const res = await fetch(`${defaultApiBase()}/api/asset-url?asset=${encodeURIComponent(assetKey)}`, { credentials: "include" });
+      const headers = await authHeaders(false);
+      const res = await fetch(`${base}/api/asset-url?asset=${encodeURIComponent(assetKey)}`, {
+        credentials: isNativePlatform() ? "omit" : "include",
+        headers,
+      });
       if (!res.ok) return null;
       const data = await res.json();
       if (stamp === revision && data && data.url) {
@@ -317,6 +500,12 @@
     can,
     getMaxBeta,
     isBandAllowed,
+    setApiBase,
+    setNativeSessionTokenProvider,
+    startGoogleWebLogin,
+    signInWithGoogleNative,
+    logout,
+    deleteAccount,
     login,
     startCheckout,
     finishCheckout,
@@ -330,11 +519,11 @@
     decodePresetHash,
     onChange,
   };
-  // On native builds only RevenueCat's verified Pro entitlement drives device features.
+
+  // On native builds RevenueCat's verified Pro entitlement drives device features
+  // unless an authenticated Founder/account backend session grants higher privileges.
   if (nativeStore) {
-    global.SkyAccount.onAccess(active => applySession({ active, tier: active ? "pro" : "explorer" }));
-    // Cloud assets need a separately authenticated backend session.
-    api.getSignedAssetUrl = async () => null;
+    global.SkyAccount.onAccess(active => applyNativeStoreAccess(active));
   }
   if (global) global.SkyLicense = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

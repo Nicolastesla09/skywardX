@@ -1,4 +1,4 @@
-/* First-party profile and checkout surfaces inside Skyward's 430px shell. */
+/* First-party profile, Google Sign-In, and checkout surfaces inside Skyward's 430px shell. */
 #tab-panel-profile, #pricing-modal {
   --line: rgba(176,193,221,.16);
   --muted: #b0b9ca;
@@ -34,12 +34,25 @@
 .account-sky { position: absolute; z-index: -1; top: 6px; right: 3px; width: 38%; color: var(--gold); }
 #set-lic-title { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
 #set-lic-status { display: block; font-size: 26px; font-weight: 650; letter-spacing: -.025em; margin: 1px 0; }
-#set-lic-sub { color: #cad3e4; font-size: 13px; width: 66%; }
+#set-lic-sub { color: #cad3e4; font-size: 13px; width: 68%; }
+#set-lic-user, #pr-user-line { color: var(--gold); font-size: 13px; margin-top: 6px; word-break: break-word; }
+.founder-perks {
+  margin: 12px 0 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(8, 13, 23, 0.72);
+  border: 1px solid rgba(232, 197, 128, 0.25);
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: #dfe9dc;
+}
 .account-actions { display: flex; gap: 10px; margin-top: 16px; }
 .account-actions button { flex: 1; }
 .account-primary, .account-secondary, .account-link {
   width: 100%;
-  padding: 9px 10px;
+  padding: 9px 12px;
   min-height: 44px;
   border-radius: 11px;
   line-height: 1.4;
@@ -48,9 +61,40 @@
 }
 .account-primary { background: var(--gold); color: #111622; }
 .account-secondary { background: #141c2b; color: #f4f0e8; border: 1px solid #465168; }
-.account-link { color: var(--gold); margin-top: 6px; font-weight: 500; }
+.account-link { color: var(--gold); margin-top: 6px; font-weight: 500; text-align: center; }
+.account-danger { color: #ff9a9a; }
+.account-danger-btn { background: #dc4a4a; color: #fff; }
 .account-primary:hover { background: #f4d59a; }
 .account-secondary:hover { border-color: var(--gold); }
+.auth-hero { text-align: center; padding: 6px 0 18px; }
+.auth-brand { font-size: 15px; font-weight: 700; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; }
+.auth-tagline { margin-top: 6px; font-size: 16px; font-weight: 600; color: #f6f3eb; }
+.auth-google-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #141821;
+  font-size: 15px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.auth-google-btn:hover { background: #f3f6fb; }
+.auth-guest-btn { margin-top: 12px; }
+.auth-confirm {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #22141a;
+  border: 1px solid rgba(255, 110, 110, 0.4);
+  font-size: 13px;
+}
 #app-settings { padding-block: 14px 5px; box-shadow: none; }
 #set-title, #pf-people-title, #pf-title { font-size: 16px; font-weight: 650; }
 .settings-row, #app-settings [role=switch] {
@@ -127,7 +171,7 @@
 #pr-checkout .payment-choice label { border-bottom: 1px solid var(--line); padding-inline: 2px; }
 #pr-checkout .payment-choice label:has(:disabled) { cursor: default; color: #c6cedf; }
 #pr-payment-note { margin: 12px 0; }
-#pr-login form label { display: block; margin: 18px 0 6px; font-weight: 550; }
+#pr-login form label { display: block; margin: 14px 0 6px; font-weight: 550; }
 #pr-login input {
   background: #090e19;
   border-radius: 10px;
@@ -137,14 +181,11 @@
   padding: 10px 12px;
   width: 100%;
 }
-.password-wrap { position: relative; }
-#pr-login #pr-password { padding-right: 68px; }
-#pr-reveal { position: absolute; inset: 0 0 0 auto; color: var(--gold); width: 64px; font-size: 13px; }
-#pr-login button[type=submit] { margin-top: 22px; }
+#pr-login button[type=submit] { margin-top: 14px; }
 #pr-message:not(:empty) { margin-block: 12px; color: #ffd296; }
-#pr-status-pill { font-size: 22px; color: var(--gold); }
+#pr-status-pill { font-size: 24px; color: var(--gold); display: block; }
 #pr-receipt-key { display: block; user-select: all; color: var(--gold); margin-top: 10px; overflow-wrap: anywhere; }
-#pr-btn-deactivate { margin: 6px 0; }
+#pr-btn-deactivate, #pr-manage-upgrade { margin: 8px 0; }
 @media (max-width: 389px) {
   .phone-shell #status-time { display: none; }
   #tab-panel-profile { padding: 10px; }
@@ -171,5 +212,4 @@
 @media (min-width: 400px) {
   #profile-form .grid:has(#pf-dob) { grid-template-columns: 1.15fr 1fr; }
 }
-#pr-login-note { margin-top: 14px; color: var(--muted); }
-#pricing-modal #pr-login-form :disabled { opacity: .55; cursor: not-allowed; }
+#pr-login-note { margin-top: 12px; color: var(--muted); font-size: 13px; text-align: center; }

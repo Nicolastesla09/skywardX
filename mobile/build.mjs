@@ -10,6 +10,13 @@ function publicKey(name, prefix) {
   }
   return JSON.stringify(value);
 }
+function originEnv(name) {
+  const value = (process.env[name] || "").trim().replace(/\/+$/, "");
+  if (value && (!value.startsWith("https://") || new URL(value).origin !== value)) {
+    throw Error(name + " must be an HTTPS origin without a trailing slash");
+  }
+  return JSON.stringify(value);
+}
 cpSync("../assets", "www/assets", { recursive: true });
 cpSync("../feedback.html", "www/feedback.html");
 cpSync("mobile.css", "www/mobile.css");
@@ -29,5 +36,7 @@ await build({
   define: {
     REVENUECAT_ANDROID_PUBLIC_KEY: publicKey("RC_ANDROID_PUBLIC_KEY", "goog"),
     REVENUECAT_IOS_PUBLIC_KEY: publicKey("RC_IOS_PUBLIC_KEY", "appl"),
+    SKYWARD_API_ORIGIN: originEnv("SKYWARD_API_ORIGIN"),
+    GOOGLE_WEB_CLIENT_ID: JSON.stringify((process.env.GOOGLE_WEB_CLIENT_ID || "").trim()),
   },
 });

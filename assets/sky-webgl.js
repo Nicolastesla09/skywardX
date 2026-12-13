@@ -4860,6 +4860,7 @@
           engine.contextLost = true;
           engine.ready = false;
           canvasEl.style.visibility = "hidden";
+          try { global.dispatchEvent(new Event("skyglcontextlost")); } catch (_) {}
         }, false);
         canvasEl.addEventListener("webglcontextrestored", () => {
           if (engine.init(canvasEl)) {
@@ -4932,11 +4933,14 @@
     }
   };
 
+  engine.qualityTier = "high";
+
   engine.resize = function (cw, ch, dpr) {
     if (!engine.ready || !engine.renderer) return;
     engine.cw = Math.max(1, cw);
     engine.ch = Math.max(1, ch);
-    const maxDpr = engine.isSoftwareGL ? 1.0 : 2.0;
+    const tierCap = engine.qualityTier === "low" ? 1.0 : (engine.qualityTier === "medium" ? 1.5 : 2.0);
+    const maxDpr = engine.isSoftwareGL ? 1.0 : tierCap;
     engine.dpr = Math.max(1, Math.min(maxDpr, dpr || 1));
     engine.renderer.setPixelRatio(engine.dpr);
     engine.renderer.setSize(engine.cw, engine.ch, false);
@@ -6002,6 +6006,39 @@
       return engine.snapshotCanvas;
     }
     return engine.isReady() ? engine.canvas : null;
+  };
+
+  engine.setQualityTier = function (tier) {
+    const normalized = tier === "low" || tier === "medium" ? tier : "high";
+    if (engine.qualityTier === normalized) return normalized;
+    engine.qualityTier = normalized;
+    if (engine.ready && engine.cw > 1 && engine.ch > 1) {
+      engine.resize(engine.cw, engine.ch, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    }
+    return normalized;
+  };
+
+  engine.getPerformanceReport = function () {
+    return {
+      ready: engine.isReady(),
+      contextLost: !!engine.contextLost,
+      qualityTier: engine.qualityTier || "high",
+      dpr: engine.dpr || 1,
+      isSoftwareGL: !!engine.isSoftwareGL,
+      glBackend: engine.glBackend || "WebGL1",
+      starCount: engine.starCount || 0,
+    };
+  };
+
+  engine.disposeResources = function () {
+    try {
+      Object.values(engine.textures || {}).forEach((t) => { if (t && t.dispose) t.dispose(); });
+      Object.values(engine.specTextures || {}).forEach((t) => { if (t && t.dispose) t.dispose(); });
+      if (engine.renderer) engine.renderer.dispose();
+    } catch (_) {}
+    engine.textures = {};
+    engine.specTextures = {};
+    engine.ready = false;
   };
 
   engine.getStats = function () {

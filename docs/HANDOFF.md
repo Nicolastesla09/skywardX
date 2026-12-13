@@ -4,7 +4,7 @@
 - **Last Updated**: 2026-12-13
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
 
-## 1. Completed Items (`SKY-001` .. `SKY-009`)
+## 1. Completed Items (`SKY-001` .. `SKY-010`)
 
 | Ticket | Commit SHA | Summary |
 |---|---|---|
@@ -16,22 +16,23 @@
 | `SKY-006` | `7de2bfe` | Fixed 5 scientific defects (`0c` stationary, dimensionless Binet equation, dynamic mission durations, computed Sgr A* Galactic coords, CIE $V(\lambda)$ quadrature + $\delta^{-2}$ flux, Sirius White Dwarf fate) |
 | `SKY-007` | `b731fdf` | Offline bundled KaTeX `0.19.1` (`assets/vendor/katex/`), `sw.js` cache registration, `assets/equations-ui.js` & `assets/equations.css` |
 | `docs` | `d57c67f` | Synced `docs/PLAN.md`, `docs/HANDOFF.md`, and Single-Writer & Anti-Conflict Protocol in `AGENTS.md` |
-| `SKY-008` | `1ef2b93` | Physics Lab UX upgrade (`app/physics/lab-ui.js`, `assets/physics-lab.css`, 3 levels `basic`/`advanced`/`deep`, Phenomenon Explainer, Next Experiment stepper, cultural separation banners, SW/build parity) |
-| `SKY-009` | *(committing now)* | App-wide UI/UX upgrade (`assets/ui-upgrade.css` >=44x44 touch targets & 14px body text, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js` Basic/Advanced toggle, `#account-section-heading`, 100% VI/EN parity, fixed `lab-ui.js` draft copy + guard test) |
+| `SKY-008` | `1ef2b93` | Physics Lab UX upgrade (`app/physics/lab-ui.js`, `assets/physics-lab.css`, 3 levels, Phenomenon Explainer, Next Experiment stepper, cultural separation banners) |
+| `SKY-009` | `f230c5b` | App-wide UI/UX upgrade (`assets/ui-upgrade.css` >=44x44 touch targets & 14px body text, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js`, `#account-section-heading`, 100% VI/EN parity) |
+| `SKY-010` | *(committing now)* | `app/core/lifecycle.js` & `assets/sky-webgl.js`: background/inactive-tab rAF pause, EMA adaptive DPR governor (`high`/`medium`/`low`), WebGL context-loss banner, and safe boot recovery preserving `skyward_profile*` |
 
-### Latest Verification Results (`SKY-009`)
-- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **41/41 passed**
+### Latest Verification Results (`SKY-010`)
+- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **45/45 passed**
 - `node tools/lint_stories.js`: **passed** (`lint ok`)
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
 - `cd mobile && npm test && npm run build`: **8/8 passed**, build succeeded
 
 ## 2. Current Exact File / Task in Progress
-- `SKY-009` verified and committed cleanly.
-- **Next Task**: `SKY-010` — WebGL context loss recovery overlay, adaptive quality governor (`high`/`medium`/`low`), background battery render pause (`document.hidden` / inactive tab), and safe startup boot recovery screen preserving `skyward_profile*` local data (`app/core/lifecycle.js`, `assets/sky-webgl.js`, `index.html`, `sw.js`, `tests/lifecycle-webgl.test.mjs`).
+- `SKY-010` verified and committed cleanly.
+- **Next Task**: `SKY-011` — Incremental modularization (`app/core/storage.js` + `app/astronomy/catalog-blackholes.js`), SW `CORE_ASSETS` full parity check, and `tests/modules-parity.test.mjs`.
 
 ## 3. Exact Next Command / Test to Run
-After implementing `SKY-010`:
+After implementing `SKY-011`:
 ```bash
 node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs
 node tools/build-site.mjs

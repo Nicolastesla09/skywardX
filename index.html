@@ -2359,6 +2359,7 @@
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
+  <script src="./app/core/lifecycle.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -16769,8 +16770,9 @@
         for (const k of IMM_FLAGS) if (k in state) { sv[k] = state[k]; state[k] = false; }
         state._immSaved = sv;
       }
+      let skyRenderLoop = null;
       function drawSkyFrame(ts) {
-        requestAnimationFrame(drawSkyFrame);
+        if (!skyRenderLoop) requestAnimationFrame(drawSkyFrame);
         immRestoreFlags();
         if (state.activeTab !== "sky") return;
         state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.isReady && window.SkyWebGLEngine.isReady());
@@ -18433,6 +18435,9 @@
         if (tab === "sky") {
           requestAnimationFrame(resizeCanvas);
           setTimeout(resizeCanvas, 40);
+          if (skyRenderLoop && skyRenderLoop.wake) skyRenderLoop.wake();
+        } else if (skyRenderLoop && skyRenderLoop.stop) {
+          skyRenderLoop.stop();
         }
       }
 
@@ -20813,25 +20818,66 @@
       // iOS Safari pinch-zooms the page on gesture events; keep the sky stage and the location map for their own gestures
       document.addEventListener("gesturestart", (e) => { if (e.target && e.target.closest && e.target.closest("#sky-stage, #loc-map-sheet")) e.preventDefault(); });
       window.onload = function () {
-        loadProfile();
-        bindEvents();
-        initV31System();
-        initSheets();
-        syncProfileAndRecompute();
-        applyLanguageUI();
-        syncLocationUI();
-        updateStatusClock();
-        setInterval(updateStatusClock, 15000);
-        setInterval(updateDetailCountdown, 1000);
-        state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.init($("sky-webgl-canvas")));
-        if (state.webglReady) {
-          window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
-          updateCatalogPill();
+        const bootApp = () => {
+          loadProfile();
+          bindEvents();
+          initV31System();
+          initSheets();
+          syncProfileAndRecompute();
+          applyLanguageUI();
+          syncLocationUI();
+          updateStatusClock();
+          setInterval(updateStatusClock, 15000);
+          setInterval(updateDetailCountdown, 1000);
+          state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.init($("sky-webgl-canvas")));
+          if (state.webglReady) {
+            window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
+            updateCatalogPill();
+          }
+          resizeCanvas();
+          if (window.SkyLifecycle) {
+            window.SkyLifecycle.attachWebGLRecovery({
+              win: window,
+              doc: document,
+              getLang: () => state.lang,
+              onRetry: () => {
+                const cv = $("sky-webgl-canvas");
+                if (cv && window.SkyWebGLEngine && window.SkyWebGLEngine.init(cv)) {
+                  state.webglReady = true;
+                  window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
+                  if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("skyglrestored"));
+                  updateCatalogPill();
+                  resizeCanvas();
+                }
+              },
+            });
+            skyRenderLoop = window.SkyLifecycle.createRenderLoop({
+              onFrame: drawSkyFrame,
+              isActive: () => state.activeTab === "sky",
+              onQualityChange: (tier) => {
+                if (window.SkyWebGLEngine && window.SkyWebGLEngine.setQualityTier) {
+                  window.SkyWebGLEngine.setQualityTier(tier);
+                }
+              },
+              doc: document,
+              win: window,
+            });
+            skyRenderLoop.start();
+          } else {
+            requestAnimationFrame(drawSkyFrame);
+          }
+          window.addEventListener("skyglrestored", updateCatalogPill);
+          scheduleSkyCatalogLoad();
+        };
+
+        if (window.SkyLifecycle && window.SkyLifecycle.runSafeBoot) {
+          window.SkyLifecycle.runSafeBoot(bootApp, {
+            doc: document,
+            getLang: () => state.lang || "vi",
+          });
+        } else {
+          bootApp();
         }
-        resizeCanvas();
-        requestAnimationFrame(drawSkyFrame);
-        window.addEventListener("skyglrestored", updateCatalogPill);
-        scheduleSkyCatalogLoad();
       };
     })();
   </script>

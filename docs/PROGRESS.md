@@ -17,7 +17,7 @@
 | 7 | `SKY-007` | Bundle offline KaTeX + redesign 5-component textbook physics equations UI | P0 | Done | Offline KaTeX 0.19.1 + 20 woff2 fonts + MathML + sw.js + equations-katex tests |
 | 8 | `SKY-008` | Upgrade Physics Lab UX (3 knowledge levels: Basic / Advanced / Deep-dive) | P1 | Done | `app/physics/lab-ui.js`, `assets/physics-lab.css`, Phenomenon Explainer, Next Experiment stepper, cultural separation banners, 4 new tests (37/37 total) |
 | 9 | `SKY-009` | App-wide UI/UX upgrade (44×44 touch targets, 14–16px body, i18n parity) | P1 | Done | `assets/ui-upgrade.css`, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js`, Basic/Advanced UI mode, `#account-section-heading`, 100% VI/EN parity (41/41 total) |
-| 10 | `SKY-010` | WebGL context loss recovery, adaptive quality, battery/cache optimization | P1 | Backlog | — |
+| 10 | `SKY-010` | WebGL context loss recovery, adaptive quality, battery/cache optimization | P1 | Done | `app/core/lifecycle.js`, `assets/sky-webgl.js`, background render pause, DPR governor, `#webgl-recovery-banner`, `#boot-recovery-screen` (45/45 total) |
 | 11 | `SKY-011` | Modularize `index.html` (>20k lines) into `app/` modules | P1 | Backlog | — |
 | 12 | `SKY-012` | Sync RevenueCat entitlements with Skyward backend account ID | P1 | Backlog | — |
 | 13 | `SKY-013` | Real Android device verification & signed APK/AAB packaging | P1 | Backlog | — |

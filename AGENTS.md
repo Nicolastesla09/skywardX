@@ -37,7 +37,12 @@ GitHub
 - Both exhausted → Antigravity Gemini Neon High takes over orchestration.
 - Antigravity Gemini Hydrogen High remains the implementation engineer across all cases.
 - **Never switch the coding model without explicit approval from the project owner.**
-- Every session must maintain `docs/PROGRESS.md` and `docs/ADR-*.md` so handoffs never rely on ephemeral chat memory.
+- Every session must maintain `docs/PROGRESS.md`, `docs/HANDOFF.md`, and `docs/ADR-*.md` so handoffs never rely on ephemeral chat memory.
+
+### Single-Writer & Anti-Conflict Protocol
+- **Single-writer rule**: Never modify code while another agent session is active on this branch.
+- **Pre-flight read**: Before starting ANY task, read `AGENTS.md`, `docs/PLAN.md`, `docs/HANDOFF.md`, and run `git status`.
+- **Clean checkpointing**: Commit cleanly after each `SKY-xxx` ticket and update `docs/HANDOFF.md` with: (1) Completed items & commit SHAs, (2) Current exact file/line in progress, and (3) Exact next command/test to run.
 
 ## 3. Repository & Engineering Rules
 

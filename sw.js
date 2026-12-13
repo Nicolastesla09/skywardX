@@ -1,24 +1,49 @@
-const CACHE_NAME = "skywardx-v3.1-static";
+const CACHE_NAME = "skywardx-v3.1-static-2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./assets/skyward.css",
+  "./assets/vendor/astronomy.browser.min.js",
+  "./assets/orbit-realtime.js",
+  "./assets/solar-system.js",
+  "./assets/catalog/near-stars.js",
+  "./assets/cosmic-map.js",
+  "./assets/vendor/three.min.js",
+  "./assets/orbit-shaders.js",
   "./assets/physics-core.js",
   "./assets/physics-audio.js",
   "./assets/ar-quaternion.js",
   "./assets/license-client.js",
   "./assets/blackhole-shaders.js",
+  "./assets/sky-catalog.js",
+  "./assets/stars/sky-a.bin",
+  "./assets/stars/sky-b.bin",
+  "./assets/story-player.js",
+  "./assets/story-templates.js",
+  "./assets/sky-registry.js",
+  "./assets/catalog/names-vi.js",
   "./assets/sky-webgl.js",
+  "./assets/constellations-88.js",
+  "./assets/constellations/art-index.js",
+  "./assets/constellation-art.js",
+  "./assets/planet-weather.js",
+  "./assets/live-data.js",
+  "./assets/spacecraft.js",
+  "./assets/tuvi-engine.js",
+  "./assets/vendor/tz-lookup.js",
+  "./assets/stargazing-spots.js",
+  "./assets/location-map.js",
 ];
 
 self.addEventListener("install", (ev) => {
   ev.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS).catch(() => {})).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (ev) => {
   ev.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("skywardx-") && k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 

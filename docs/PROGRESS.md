@@ -13,7 +13,7 @@
 | 3 | `SKY-003` | Cloudflare Worker, D1 `users`/`user_sessions`, Google OAuth PKCE + native ID token verify | P0 | Done | Worker PKCE + JWKS RS256 + D1 single-owner tests passing |
 | 4 | `SKY-004` | Google Sign-In UI on Web + Android Credential Manager & AndroidKeyStore | P0 | Done | Web PKCE modal, Credential Manager plugin, Keystore storage, Pro tier copy |
 | 5 | `SKY-005` | Full Founder entitlements (Pro + Educator + Owner) & server-verified badge UI | P0 | Done | Founder unlocks Pro+Educator+Owner; tests/entitlements.test.mjs passing |
-| 6 | `SKY-006` | Fix 5 scientific bugs (BH mass sync, `0c`, Binet, Proxima Centauri, provenance/photometry) | P0 | Pending | — |
+| 6 | `SKY-006` | Fix 5 scientific bugs (BH mass sync, `0c`, Binet, Proxima Centauri, provenance/photometry) | P0 | Done | All 9 physics regression tests actively passing (0 TODOs) |
 | 7 | `SKY-007` | Bundle offline KaTeX + redesign 5-component textbook physics equations UI | P0 | Pending | — |
 | 8 | `SKY-008` | Upgrade Physics Lab UX (3 knowledge levels: Basic / Advanced / Deep-dive) | P1 | Backlog | — |
 | 9 | `SKY-009` | App-wide UI/UX upgrade (44×44 touch targets, 14–16px body, i18n parity) | P1 | Backlog | — |

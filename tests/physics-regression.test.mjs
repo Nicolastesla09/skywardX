@@ -72,40 +72,67 @@ test("IAU 1958 equatorial-to-galactic matrix places Sgr A* at l ≈ 359.944°, b
   assert.ok(Math.abs(back.decDeg - -29.00781) < 1e-6);
 });
 
-test("Bug 01 baseline: Physics Lab bhMassSolar=10 must override Sgr A* default when source='lab'", { todo: "SKY-006: unify black hole state across simulation, lab, and equations modal" }, () => {
-  const payload = P.getEquationsPayload(sgrAObj, { bhMassSolar: 10, bhMassSource: "lab" }, "en");
-  const bhBlock = payload.blocks.find((b) => b.id === "schwarzschild");
-  assert.ok(bhBlock.formulas.join(" ").includes("6.17"), "Expected Hawking temp for 10 Msun (6.17e-9 K)");
+test("Bug 01 fixed: Lab bhMassSolar=10 overrides Sgr A* default when source='lab', while source='object' uses celestial body mass", () => {
+  const labPayload = P.getEquationsPayload(sgrAObj, { bhMassSolar: 10, bhMassSource: "lab" }, "en");
+  const labBh = labPayload.blocks.find((b) => b.id === "schwarzschild");
+  assert.ok(labBh.formulas.join(" ").includes("6.17"), "Expected 6.17e-9 K for 10 Msun Lab slider");
+  assert.ok(Math.abs(labPayload.data.schwarzschild.hawkingTempK - 6.17007e-9) < 1e-12);
+
+  const objPayload = P.getEquationsPayload(sgrAObj, { bhMassSolar: 10, bhMassSource: "object" }, "en");
+  const objBh = objPayload.blocks.find((b) => b.id === "schwarzschild");
+  assert.ok(objBh.formulas.join(" ").includes("1.43"), "Expected 1.43e-14 K for Sgr A* object");
+  assert.ok(Math.abs(objPayload.data.schwarzschild.hawkingTempK - 1.4349e-14) < 1e-17);
 });
 
-test("Bug 02 baseline: beta=0 must yield stationary state with beta=0, gamma=1, delta=1", { todo: "SKY-006: preserve zero velocity instead of defaulting to 0.5c or 0.9c" }, () => {
+test("Bug 02 fixed: beta=0 yields exact stationary state with beta=0, gamma=1, delta=1", () => {
   const flight = P.computeRelativisticFlight(4.24, 0, false);
   assert.equal(flight.beta, 0);
   assert.equal(flight.gamma, 1);
   assert.equal(flight.stationary, true);
   assert.equal(flight.earthYears, Infinity);
+  assert.equal(flight.shipYears, Infinity);
+  assert.match(P.formatDurationShort(flight.earthYears, "vi"), /đứng yên/);
+
+  const metrics = P.computeRelativisticMetrics(0, 1.0, 5800, true);
+  assert.equal(metrics.beta, 0);
+  assert.equal(metrics.gamma, 1);
+  assert.equal(metrics.delta, 1);
+  assert.equal(metrics.surfaceIntensityRatio, 1);
+  assert.equal(metrics.pointFluxRatio, 1);
 
   const eq = P.getEquationsPayload(sgrAObj, { relBeta: 0 }, "en");
   const relBlock = eq.blocks.find((b) => b.id === "relativity");
-  assert.ok(relBlock.formulas.some((f) => f.includes("β = 0.0000") || f.includes("β = 0")));
+  assert.equal(eq.data.relativity.beta, 0);
+  assert.equal(eq.data.relativity.gamma, 1);
+  assert.equal(eq.data.relativity.deltaNose, 1);
+  assert.equal(eq.data.relativity.stationary, true);
+  assert.ok(relBlock.formulas.some((f) => f.includes("β = 0")));
 });
 
-test("Bug 03 baseline: dimensionless Schwarzschild Binet equation must not carry an extra R_s factor", { todo: "SKY-006: fix Binet equation to d²u/dφ² + u = (3/2)u² for u = R_s/r" }, () => {
+test("Bug 03 fixed: dimensionless Schwarzschild Binet equation has no extra R_s factor", () => {
   const eq = P.getEquationsPayload(sgrAObj, { bhMassSolar: 4.3e6 }, "en");
   const bhBlock = eq.blocks.find((b) => b.id === "schwarzschild");
   assert.equal(bhBlock.convention.includes("R_s u²"), false);
-  assert.ok(bhBlock.convention.includes("u²"));
+  assert.ok(bhBlock.convention.includes("d²u/dφ² + u = (3/2)u²"));
+  assert.ok(bhBlock.formulas.some((f) => f.includes("Δφ(b̃)")));
 });
 
-test("Bug 04 baseline: Proxima Centauri mission copy must match active velocity (0.85c vs 0.99c)", { todo: "SKY-006: compute mission title and durations dynamically per speed" }, () => {
+test("Bug 04 fixed: Proxima Centauri mission copy matches active velocity (0.85c vs 0.99c) and distinguishes ship/Earth frames", () => {
   const m = P.GUIDED_MISSIONS.find((x) => x.id === "proxima_rel");
   assert.equal(typeof P.getMissionDisplay, "function");
   const freeInfo = P.getMissionDisplay(m, false, "vi");
+  assert.equal(freeInfo.effectiveBeta, 0.85);
   assert.equal(freeInfo.title.includes("7 tháng"), false);
-  assert.ok(freeInfo.title.includes("0.85c") || freeInfo.title.includes("0,85c"));
+  assert.ok(freeInfo.title.includes("0.85c"));
+  assert.ok(freeInfo.title.includes("2.6 năm") && freeInfo.title.includes("5.0 năm"));
+
+  const proInfo = P.getMissionDisplay(m, true, "en");
+  assert.equal(proInfo.effectiveBeta, 0.99);
+  assert.ok(proInfo.title.includes("0.99c"));
+  assert.ok(proInfo.title.includes("7.3 mo") && proInfo.title.includes("4.3 yr"));
 });
 
-test("Bug 05 baseline: provenance, computed Sgr A* coords, unmodeled stars, Sirius fate, and visible flux", { todo: "SKY-006: audit data provenance, Sgr A* coordinates, stellar core limits, and photometry" }, () => {
+test("Bug 05 fixed: provenance, computed Sgr A* coords, unmodeled stars, Sirius White Dwarf fate, Rigel/Antares, and CIE visible flux", () => {
   const eq = P.getEquationsPayload(sgrAObj, { specLogEv: 0.35 }, "vi");
   const specBlock = eq.blocks.find((b) => b.id === "spectrum");
   assert.equal(specBlock.convention.includes("100%"), false);
@@ -114,7 +141,24 @@ test("Bug 05 baseline: provenance, computed Sgr A* coords, unmodeled stars, Siri
 
   const unknownStar = P.getQuantumCoreData({ id: "Vega", type: "star", vi: "Vega", en: "Vega" }, "en");
   assert.equal(unknownStar.hasSpecificModel, false);
+  assert.equal(unknownStar.massSun, null);
+  assert.equal(unknownStar.coreTempMK, null);
+  assert.equal(unknownStar.dataKind, "illustrative");
 
   const sirius = P.getQuantumCoreData({ id: "Sirius", type: "star", vi: "Sirius", en: "Sirius" }, "en");
+  assert.equal(sirius.hasSpecificModel, true);
   assert.equal(sirius.thresholdNote.includes("Neutron Star"), false);
+  assert.ok(sirius.thresholdNote.includes("White Dwarf"));
+  assert.equal(sirius.z2, 7);
+
+  const rigel = P.getQuantumCoreData({ id: "Rigel", type: "star", vi: "Rigel", en: "Rigel" }, "en");
+  const antares = P.getQuantumCoreData({ id: "Antares", type: "star", vi: "Antares", en: "Antares" }, "en");
+  assert.notEqual(rigel.coreTempMK, 600);
+  assert.equal(antares.massSun, 12.0);
+
+  // Visible-band point-star flux dims at extreme blueshift via solid-angle aberration delta^-2 without ad-hoc uvFade
+  const m99 = P.computeRelativisticMetrics(0.99, 1.0, 5800, true);
+  const m9999 = P.computeRelativisticMetrics(0.9999, 1.0, 5800, true);
+  assert.ok(Math.abs(m99.pointFluxRatio - m99.surfaceIntensityRatio / (m99.delta * m99.delta)) < 1e-12);
+  assert.ok(m9999.pointFluxRatio < m99.pointFluxRatio, "Forward star visible flux dims as peak leaves optical band into EUV/X-ray");
 });

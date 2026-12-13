@@ -1655,8 +1655,7 @@
           float num = 0.28 * planckChannel(610e-9, Tp) + 0.50 * planckChannel(545e-9, Tp) + 0.22 * planckChannel(450e-9, Tp);
           float den = 0.28 * planckChannel(610e-9, T0) + 0.50 * planckChannel(545e-9, T0) + 0.22 * planckChannel(450e-9, T0);
           float visRatio = num / max(1e-25, den);
-          float uvFade = Tp > 16000.0 ? max(0.015, pow(16000.0 / Tp, 2.5)) : 1.0;
-          gain *= min(3.2, visRatio * uvFade);
+          gain *= clamp(visRatio / max(1e-4, delta * delta), 0.0, 6.0);
         } else {
           gain *= clamp(delta * delta, 0.0, 40.0);
         }

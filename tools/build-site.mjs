@@ -1,7 +1,7 @@
 // Publish only static UI files, never Worker sources or local credentials.
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 mkdirSync("dist", { recursive: true });
-for (const path of ["index.html", "feedback.html", "assets", "manifest.json", "sw.js", "LICENSE", "_headers"]) {
+for (const path of ["index.html", "refresh.html", "feedback.html", "assets", "manifest.json", "sw.js", "LICENSE", "_headers"]) {
   cpSync(path, "dist/" + path, { recursive: true });
 }
 

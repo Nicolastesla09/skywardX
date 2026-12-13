@@ -4,3 +4,16 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), gyroscope=(self), magnetometer=(self), accelerometer=(self)
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com https://hpiers.obspm.fr https://svs.gsfc.nasa.gov https://sdo.gsfc.nasa.gov https://services.swpc.noaa.gov; connect-src 'self' https://*.r2.cloudflarestorage.com https://services.swpc.noaa.gov https://sdo.gsfc.nasa.gov; frame-ancestors 'none'
+
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/sw.js
+  Cache-Control: no-cache, must-revalidate
+/refresh.html
+  Cache-Control: no-cache, must-revalidate
+/assets/*.js
+  Cache-Control: no-cache, must-revalidate
+/assets/*.css
+  Cache-Control: no-cache, must-revalidate

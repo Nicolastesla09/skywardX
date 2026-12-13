@@ -1876,6 +1876,7 @@
             </div>
             <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
             <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
+            <a id="check-update" href="./refresh.html" class="account-link block text-center">Kiểm tra cập nhật</a>
           </section>
 
           <div id="pf-people-card" class="e-card p-4 space-y-2.5">
@@ -17840,6 +17841,7 @@
 
         setTxt("set-title", t("setTitle"));
         setTxt("set-lang-lbl", t("setLangLbl"));
+        setTxt("check-update", isEn ? "Check for updates" : "Kiểm tra cập nhật");
         setTxt("pf-people-title", t("pfPeopleTitle"));
         setTxt("pf-people-sub", t("pfPeopleSub"));
         setTxt("btn-pf-add-person", t("pfAddPersonBtn"));
@@ -20295,8 +20297,8 @@
       }
 
       function initV31System() {
-        if ("serviceWorker" in navigator) {
-          try { navigator.serviceWorker.register("./sw.js").catch(() => {}); } catch (_) {}
+        if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()) {
+          try { navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {}); } catch (_) {}
         }
         const L = v31License(), P = v31Core(), A = v31Audio();
         if (L) {

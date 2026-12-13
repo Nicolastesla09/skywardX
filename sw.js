@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.2-accounts-1";
+const CACHE_NAME = "skywardx-v3.2-refresh-1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -39,7 +39,7 @@ const CORE_ASSETS = [
 
 self.addEventListener("install", (ev) => {
   ev.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "reload" })))).then(() => self.skipWaiting())
   );
 });
 
@@ -49,19 +49,37 @@ self.addEventListener("activate", (ev) => {
   );
 });
 
-self.addEventListener("fetch", (ev) => {
-  const url = new URL(ev.request.url);
-  // NEVER cache Worker auth/licensing API responses or time-limited R2 signed URLs
-  if (url.pathname.startsWith("/api/") || url.hostname.endsWith(".r2.cloudflarestorage.com") || ev.request.method !== "GET") {
-    return;
-  }
-  ev.respondWith(
-    caches.match(ev.request).then((cached) => cached || fetch(ev.request).then((res) => {
-      if (res && res.status === 200 && url.origin === self.location.origin && /\.(js|css|webp|bin|json)$/.test(url.pathname)) {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(ev.request, clone)).catch(() => {});
-      }
-      return res;
-    }).catch(() => cached))
-  );
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  // Only intercept our own static files. Leave accounts, checkout and signed URLs alone.
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      url.pathname.startsWith("/api/") || url.pathname === "/refresh.html") return;
+
+  const home = url.pathname === "/" || url.pathname === "/index.html";
+  const code = /\.(js|css|html|json)$/.test(url.pathname);
+  const data = /\.(webp|bin)$/.test(url.pathname);
+  if (!home && !code && !data) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Checkout parameters are read by the app, never persisted as cache keys.
+    const key = home ? "./index.html" : request;
+    const cached = await cache.match(key);
+    if (data && cached && request.cache !== "reload") return cached;
+    let response;
+    try {
+      response = await fetch(request, { cache: "no-cache" });
+    } catch (error) {
+      if (cached) return cached;
+      throw error;
+    }
+    if (response.status >= 500 && cached) return cached;
+    if (response.status === 200 && !response.redirected && !url.search &&
+        !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
+      // Cache writes must never make a good response fail on a full phone.
+      await cache.put(key, response.clone()).catch(() => {});
+    }
+    return response;
+  })());
 });

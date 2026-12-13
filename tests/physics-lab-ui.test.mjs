@@ -80,3 +80,28 @@ test("SKY-008: cultural vs science separation banners are pure VI/EN", () => {
   assert.match(tuviEn.badge, /Cultural Heritage/);
   assert.match(tuviEn.body, /IAU-verified astrophysics/);
 });
+
+test("SKY-008: all tabs x knowledge levels x languages render clean copy without draft markers", () => {
+  const tabs = ["spectrum", "relativity", "bh", "media"];
+  const ctx = {
+    spec: { band: { nameVi: "Quang học", nameEn: "Optical", survey: "Gaia" }, energyLabel: "2.2 eV", wavelengthLabel: "550 nm", freqLabel: "5.4e14 Hz" },
+    relBeta: 0.9,
+    relVisibleOnly: true,
+    rel1gRocket: false,
+    flight: { beta: 0.9, gamma: 2.294, stationary: false },
+    hawking: { massSolar: 4.3e6, rsMeters: 1.27e10, hawkingTempK: 1.4e-14, peakWavelengthLabel: "2e11 m", exceedsGeometricOptics: false },
+    audioState: { physicsMode: "crab" },
+  };
+  for (const tab of tabs) {
+    for (const lvl of LabUI.LEVELS) {
+      for (const lang of ["vi", "en"]) {
+        const res = LabUI.getExplanation({ ...ctx, tab }, lvl, lang);
+        for (const field of [res.badge, res.title, res.summary, res.observation, res.equationHint]) {
+          assert.equal(typeof field, "string");
+          assert.ok(field.trim().length > 0, `Empty field for ${tab}/${lvl}/${lang}`);
+          assert.doesNotMatch(field, /Wait:|\?!|TODO|FIXME/);
+        }
+      }
+    }
+  }
+});

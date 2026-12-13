@@ -1,0 +1,98 @@
+/* SkywardX P1 UI/UX Upgrade (SKY-009): Touch targets >= 44px, 14-15px body typography, progressive disclosure */
+
+#bottom-nav button,
+#app-settings button,
+#app-settings a,
+#account-card button,
+#account-card a,
+#physics-lab-dock button,
+#missions-drawer button,
+#equations-modal button,
+#pricing-modal button,
+#auth-modal button,
+#set-ui-mode-row button,
+.eq-close-btn,
+.account-btn,
+.account-google-btn,
+.account-link {
+  min-height: 44px;
+}
+
+#btn-close-physics-lab,
+#btn-close-eq-modal,
+#btn-close-missions,
+#btn-close-pricing,
+#btn-close-auth,
+#lang-pill-vi,
+#lang-pill-en {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#tab-panel-via p,
+#tab-panel-tuvi p,
+#tab-panel-profile p,
+#app-settings,
+#account-card p,
+#pl-pane-spectrum p,
+#pl-pane-relativity p,
+#pl-pane-bh p,
+#pl-pane-media p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.account-section-heading {
+  margin: 0 0 8px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #dfbc72;
+}
+
+.set-ui-mode-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(244, 240, 232, 0.1);
+}
+
+.set-ui-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.set-ui-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 240, 232, 0.18);
+  background: rgba(7, 9, 15, 0.8);
+  color: #cdd5e3;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.set-ui-btn[aria-pressed="true"] {
+  background: #dfbc72;
+  border-color: #dfbc72;
+  color: #07090f;
+  font-weight: 700;
+}
+
+.set-mode-desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(244, 240, 232, 0.78);
+}
+
+/* Progressive disclosure: hide expert telemetry/export items in Basic UI mode */
+html.ui-basic .ux-advanced-only {
+  display: none !important;
+}

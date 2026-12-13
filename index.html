@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="./assets/equations.css" />
   <link rel="stylesheet" href="./assets/physics-lab.css" />
+  <link rel="stylesheet" href="./assets/ui-upgrade.css" />
   <link rel="stylesheet" href="./assets/skyward.css" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1873,6 +1874,7 @@
              TAB 4: HỒ SƠ & CÀI ĐẶT / PROFILE & SETTINGS
              ============================================================= -->
         <section id="tab-panel-profile" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5">
+          <h2 id="account-section-heading" class="account-section-heading">Tài khoản &amp; Gói thành viên</h2>
           <section id="account-card" aria-labelledby="set-lic-title">
             <svg class="account-sky" viewBox="0 0 160 100" fill="none" aria-hidden="true">
               <path d="M40 15 106 28 94 53 114 87 45 78 68 48Z M68 48 80 51 94 53" stroke="currentColor" stroke-width="1" opacity=".52"/>
@@ -1911,6 +1913,15 @@
                 <button id="set-mode-eastern" type="button"></button>
                 <button id="set-mode-ceiling" type="button"></button>
               </div>
+              <p id="set-mode-desc" class="set-mode-desc"></p>
+            </div>
+            <div id="set-ui-mode-row" class="set-ui-mode-row">
+              <span id="set-ui-lbl" class="text-sm font-semibold text-ivory">Mức hiển thị giao diện</span>
+              <div class="set-ui-seg" role="group" aria-labelledby="set-ui-lbl">
+                <button id="set-ui-basic" type="button" class="set-ui-btn" aria-pressed="true">Cơ bản (Gọn)</button>
+                <button id="set-ui-advanced" type="button" class="set-ui-btn" aria-pressed="false">Nâng cao (Đầy đủ)</button>
+              </div>
+              <p id="set-ui-desc" class="set-mode-desc"></p>
             </div>
             <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
             <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
@@ -2336,6 +2347,8 @@
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
   <script src="./app/physics/lab-ui.js"></script>
+  <script src="./app/localization/i18n-v32.js"></script>
+  <script src="./app/ui/ux-controls.js"></script>
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
   <script src="./assets/license-client.js"></script>
@@ -17676,6 +17689,9 @@
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
         if (typeof syncCulturalNatureBanners === "function") syncCulturalNatureBanners();
+        if (window.SkyUXControls && window.SkyI18nV32) {
+          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, state.appMode, window.SkyI18nV32);
+        }
         if (typeof syncPricingUI === "function") syncPricingUI();
         { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
@@ -19996,6 +20012,9 @@
           button.setAttribute("aria-pressed", String(mode === value));
         }
 
+        if (window.SkyUXControls && window.SkyI18nV32) {
+          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, mode, window.SkyI18nV32);
+        }
         syncV31HudVisibility();
       }
 
@@ -20027,9 +20046,10 @@
 
         const nvBtn = $("btn-toggle-nightvis");
         if (nvBtn) {
+          const I = window.SkyI18nV32;
           nvBtn.textContent = state.nightVision
-            ? (isEn ? "🔴 Night Vision: ON" : "🔴 Đèn Đỏ Đêm: ON")
-            : (isEn ? "🔴 Night Vision: OFF" : "🔴 Đèn Đỏ Đêm: OFF");
+            ? (I ? I.t("nightVisOn", state.lang) : (isEn ? "🔴 Night Vision: ON" : "🔴 Đèn Đỏ Đêm: BẬT"))
+            : (I ? I.t("nightVisOff", state.lang) : (isEn ? "🔴 Night Vision: OFF" : "🔴 Đèn Đỏ Đêm: TẮT"));
           nvBtn.className = state.nightVision
             ? "w-full px-2.5 py-1.5 rounded-lg bg-[#FF2A2A]/20 border border-[#FF2A2A] text-[11px] font-mono text-[#FF6B6B] transition"
             : "w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[11px] font-mono text-ivory hover:border-gold transition";
@@ -20081,11 +20101,18 @@
         const isEn = state.lang === "en";
         const P = v31Core();
         const L = v31License();
+        const I = window.SkyI18nV32;
+        const t32 = (k, fb) => (I ? I.t(k, state.lang) : fb);
         const ph = state.physics;
         const tab = state.physicsLabTab || "spectrum";
 
-        setTxt("pl-title", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý");
-        [["spectrum", isEn ? "Spectrum" : "Đa Phổ"], ["relativity", isEn ? "Relativity" : "Tương Đối"], ["bh", isEn ? "Black Hole" : "Hố Đen"], ["media", isEn ? "Audio/Export" : "Âm/Xuất"]].forEach(([k, lbl]) => {
+        setTxt("pl-title", t32("labTitle", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý"));
+        [
+          ["spectrum", t32("labTabSpectrum", isEn ? "Spectrum" : "Đa Phổ")],
+          ["relativity", t32("labTabRelativity", isEn ? "Relativity" : "Tương Đối")],
+          ["bh", t32("labTabBh", isEn ? "Black Hole" : "Hố Đen")],
+          ["media", t32("labTabMedia", isEn ? "Audio/Export" : "Âm / Xuất")],
+        ].forEach(([k, lbl]) => {
           const btn = $(`pl-tab-${k}`);
           const pan = $(`pl-pane-${k}`);
           if (btn) {
@@ -20110,7 +20137,7 @@
           }
           setTxt("pl-spec-survey", `${spec.band.survey} • ICRS↔Galactic`);
           setTxt("pl-spec-desc", isEn ? spec.band.descEn : spec.band.descVi);
-          setTxt("pl-spec-equations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức");
+          setTxt("pl-spec-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
           document.querySelectorAll("[data-spec-band]").forEach((b) => {
             const bid = b.dataset.specBand;
             const locked = L && !L.isBandAllowed(bid);
@@ -20121,13 +20148,15 @@
             const baseLbl = b.dataset.specLabel || bid.toUpperCase();
             b.textContent = locked ? `${baseLbl} 🔒` : baseLbl;
           });
-          setTxt("pl-spec-reset", isEn ? "↺ Visible Sky" : "↺ Về Ánh Sáng Thấy");
+          setTxt("pl-spec-reset", t32("specReset", isEn ? "↺ Visible Sky" : "↺ Về Ánh Sáng Thấy"));
         }
 
         // Pane 2: Relativity
         const onRelBtn = $("pl-rel-on");
         if (onRelBtn) {
-          onRelBtn.textContent = ph.relOn ? (isEn ? "Relativity Optics: ON" : "Quang học Tương đối: ON") : (isEn ? "Relativity Optics: OFF" : "Quang học Tương đối: OFF");
+          onRelBtn.textContent = ph.relOn
+            ? t32("relOn", isEn ? "Relativity Optics: ON" : "Quang học Tương đối: BẬT")
+            : t32("relOff", isEn ? "Relativity Optics: OFF" : "Quang học Tương đối: TẮT");
           onRelBtn.className = ph.relOn
             ? "px-2.5 py-1 rounded-lg bg-jade text-obsidian font-mono font-bold text-[10px]"
             : "px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
@@ -20136,16 +20165,18 @@
         if (bSl) bSl.value = String(ph.relBeta);
         const visBtn = $("pl-rel-vis"), bolBtn = $("pl-rel-bol"), r1gBtn = $("pl-rel-1g");
         if (visBtn) {
-          visBtn.textContent = isEn ? "Visible Band (Eye)" : "Visible (Mắt người)";
+          visBtn.textContent = t32("relVis", isEn ? "Visible Band (Eye)" : "Ánh sáng thấy (Mắt người)");
           visBtn.className = ph.relVisibleOnly ? "px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]" : "px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[10px]";
         }
         if (bolBtn) {
-          bolBtn.textContent = isEn ? "Bolometric (All)" : "Bolometric (Toàn phổ)";
+          bolBtn.textContent = t32("relBol", isEn ? "Bolometric (All)" : "Toàn phổ (Mọi bước sóng)");
           bolBtn.className = !ph.relVisibleOnly ? "px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]" : "px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[10px]";
         }
         if (r1gBtn) {
           const locked1g = L && !L.can("rocket_1g");
-          r1gBtn.textContent = (ph.rel1gRocket ? (isEn ? "1g Rocket: ON" : "Tên lửa 1g: ON") : (isEn ? "1g Rocket" : "Tên lửa 1g")) + (locked1g ? " 🔒" : "");
+          r1gBtn.textContent = (ph.rel1gRocket
+            ? t32("relRocket1gOn", isEn ? "1g Rocket: ON" : "Tên lửa 1g: BẬT")
+            : t32("relRocket1g", isEn ? "1g Rocket" : "Tên lửa 1g")) + (locked1g ? " 🔒" : "");
           r1gBtn.className = ph.rel1gRocket ? "px-2 py-1 rounded-lg bg-jade text-obsidian font-mono font-bold text-[10px]" : "px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
         }
         if (P) {
@@ -20166,7 +20197,7 @@
             : ph.relVisibleOnly
               ? (isEn ? "Eye band integrates V(λ)B_λ(δT) with solid-angle aberration δ⁻²; at 0.9999c forward stars fade into UV/X-ray." : "Mắt người tích phân V(λ)B_λ(δT) kèm quang sai góc khối δ⁻²; ở 0.9999c sao phía trước mờ dần khi dịch sang UV.")
               : (isEn ? "Bolometric detector captures full spectrum: I′ = δ⁴I, point stars F′ = δ²F." : "Toàn phổ thu toàn bộ năng lượng: I′ = δ⁴I, nguồn điểm F′ = δ²F."));
-          setTxt("pl-rel-equations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức");
+          setTxt("pl-rel-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
         }
 
         // Pane 3: Black Hole 1D LUT & Hawking
@@ -20188,18 +20219,25 @@
               ? "⚠ Exceeds geometric optics limit (R_s < 400 nm Primordial Black Hole regime!)"
               : "⚠ Vượt ngưỡng quang học hình học (R_s < 400 nm — Lỗ đen Nguyên thủy!)";
           }
-          setTxt("pl-bh-open-orbit", isEn ? "🕳 Orbit Sgr A* Lens" : "🕳 Soi Lỗ Đen Sgr A*");
-          setTxt("pl-bh-equations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức");
+          setTxt("pl-bh-open-orbit", t32("bhOpenOrbit", isEn ? "🕳 Orbit Sgr A* Lens" : "🕳 Soi Lỗ Đen Sgr A*"));
+          setTxt("pl-bh-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
         }
 
         // Pane 4: Audio, Clean Export & Educator Tools
         const aud = v31Audio() ? v31Audio().getState() : { ambientOn: false, physicsMode: "off" };
         const ambBtn = $("pl-aud-ambient");
         if (ambBtn) {
-          ambBtn.textContent = aud.ambientOn ? (isEn ? "🌌 Ambient Pad: ON" : "🌌 Nhạc Nền: ON") : (isEn ? "🌌 Ambient Pad: OFF" : "🌌 Nhạc Nền: OFF");
+          ambBtn.textContent = aud.ambientOn
+            ? t32("audAmbientOn", isEn ? "🌌 Ambient Pad: ON" : "🌌 Nhạc Nền: BẬT")
+            : t32("audAmbientOff", isEn ? "🌌 Ambient Pad: OFF" : "🌌 Nhạc Nền: TẮT");
           ambBtn.className = aud.ambientOn ? "w-full py-1.5 px-2.5 rounded-lg bg-jade/20 border border-jade text-jade font-mono text-[10px]" : "w-full py-1.5 px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
         }
-        [["crab", "🦀 Crab 30.2Hz"], ["msp", "⚡ MSP 716Hz"], ["gw", "〰 GW Chirp"], ["off", isEn ? "Mute Physics" : "Tắt"]].forEach(([k, lbl]) => {
+        [
+          ["crab", t32("audCrab", isEn ? "🦀 Crab 30.2Hz" : "🦀 Crab 30,2 Hz")],
+          ["msp", t32("audMsp", isEn ? "⚡ MSP 716Hz" : "⚡ MSP 716 Hz")],
+          ["gw", t32("audGw", isEn ? "〰 GW Chirp" : "〰 Sóng Hấp Dẫn")],
+          ["off", t32("audMute", isEn ? "Mute Physics" : "Tắt âm")],
+        ].forEach(([k, lbl]) => {
           const b = $(`pl-aud-${k}`);
           if (b) {
             b.textContent = lbl;
@@ -20209,11 +20247,11 @@
           }
         });
         const cleanOk = !L || L.can("clean_export");
-        setTxt("pl-exp-png", cleanOk ? (isEn ? "📸 Export 4K PNG (Clean)" : "📸 Xuất Ảnh 4K (Sạch)") : (isEn ? "📸 Export 4K PNG (Watermark)" : "📸 Xuất Ảnh 4K (Watermark)"));
-        setTxt("pl-exp-clip", cleanOk ? (isEn ? "🎬 Record 1080p Clip (10s)" : "🎬 Quay Clip 1080p (10s)") : (isEn ? "🎬 Clip 1080p 🔒" : "🎬 Clip 1080p 🔒"));
+        setTxt("pl-exp-png", cleanOk ? t32("expPngClean", isEn ? "📸 Export 4K PNG (Clean)" : "📸 Xuất Ảnh 4K (Sạch)") : t32("expPngWatermark", isEn ? "📸 Export 4K PNG (Watermark)" : "📸 Xuất Ảnh 4K (Có dấu)"));
+        setTxt("pl-exp-clip", cleanOk ? t32("expClip", isEn ? "🎬 Record 1080p Clip (10s)" : "🎬 Quay Clip 1080p (10 giây)") : t32("expClipLocked", isEn ? "🎬 Clip 1080p 🔒" : "🎬 Clip 1080p 🔒"));
         const presBtn = $("pl-pres-mode");
-        if (presBtn) presBtn.textContent = state.presentationMode ? (isEn ? "🎓 Presentation: ON" : "🎓 Thuyết trình: ON") : (isEn ? "🎓 Lecture Presentation" : "🎓 Thuyết trình Giảng đường");
-        setTxt("pl-share-preset", isEn ? "🔗 Share View Preset Link" : "🔗 Chia sẻ Preset Góc Nhìn");
+        if (presBtn) presBtn.textContent = state.presentationMode ? t32("presOn", isEn ? "🎓 Presentation: ON" : "🎓 Thuyết trình: BẬT") : t32("presOff", isEn ? "🎓 Lecture Presentation" : "🎓 Chế độ Thuyết trình");
+        setTxt("pl-share-preset", t32("sharePreset", isEn ? "🔗 Share View Preset Link" : "🔗 Chia sẻ Góc Nhìn"));
         syncPhysicsLabUX(P, aud);
       }
 
@@ -20746,6 +20784,24 @@
         on("btn-close-eq-modal", "click", () => { const m = $("equations-modal"); if (m) m.classList.add("hidden"); });
 
         window.SkyAccount.init(state.lang);
+
+        ["pl-pres-mode", "pl-share-preset", "pl-exp-clip"].forEach((id) => {
+          const el = $(id);
+          if (el && el.classList) el.classList.add("ux-advanced-only");
+        });
+        if (window.SkyUXControls) {
+          state.uiComplexity = window.SkyUXControls.getUiMode();
+          window.SkyUXControls.applyUiMode(document, state.uiComplexity);
+          if (window.SkyI18nV32) window.SkyUXControls.syncSettingsUXStrings(document, state.lang, state.appMode, window.SkyI18nV32);
+          on("set-ui-basic", "click", () => {
+            state.uiComplexity = window.SkyUXControls.setUiMode("basic");
+            window.SkyUXControls.applyUiMode(document, state.uiComplexity);
+          });
+          on("set-ui-advanced", "click", () => {
+            state.uiComplexity = window.SkyUXControls.setUiMode("advanced");
+            window.SkyUXControls.applyUiMode(document, state.uiComplexity);
+          });
+        }
 
         applyPresetFromHash();
         syncAppModeUI();

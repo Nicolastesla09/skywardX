@@ -223,7 +223,7 @@
           ? "1g hyperbolic motion solves d = (c²/a)[cosh(aτ/2c) − 1]×2 for flip-and-burn relativistic trajectories."
           : "Chuyển động hyperbol 1g giải nghiệm d = 2(c²/a)[cosh(aτ/2c) − 1] cho quỹ đạo tăng tốc rồi hãm đối xứng.")
         : (isEn
-          ? "Point sources pick up a net δ² relativistic flux factor from ΔE·Δt⁻¹·ΔΩ⁻¹ = δ·δ·δ⁻² = 1? Wait: ΔΩ' = δ⁻²ΔΩ amplifies flux F'_ν = δ³ I_ν dΩ'?! Numerically integrated flux F'_bol = ∫I'dΩ' scales as δ² for unresolved point stars (I'∝δ⁴, dΩ'∝δ⁻²)."
+          ? "For unresolved point stars, specific intensity scales as I' = δ⁴I while relativistic aberration shrinks subtended solid angle by dΩ' = δ⁻²dΩ, yielding bolometric flux F' = δ²F."
           : "Nguồn điểm chịu tổ hợp biến thiên cường độ riêng I' = δ⁴I và co hẹp góc khối dΩ' = δ⁻²dΩ, cho tổng thông lượng nhiệt hỏa kế F' = δ²F."),
       equationHint: "cos θ' = (cos θ − β)/(1 − β cos θ), dΩ' = δ⁻² dΩ",
     };

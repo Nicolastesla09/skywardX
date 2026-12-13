@@ -1,5 +1,6 @@
 // Prices are fixed on the server, in minor currency units. No card data crosses this API.
 const prices = {
+  pro: { USD: 2000, VND: 189000 },
   founder: { USD: 2000, VND: 189000 },
   educator: { USD: 5900, VND: 1390000 },
 };
@@ -47,7 +48,7 @@ export async function createCheckout(env, tier, provider, origin, now, hmacHex) 
   const amount = prices[tier][currency];
   const success = origin + "/?purchase=return&order=" + id;
   const cancel = origin + "/?purchase=cancel";
-  const name = tier === "founder" ? "SkywardX Founder" : "SkywardX Educator";
+  const name = tier === "educator" ? "SkywardX Educator" : tier === "pro" ? "Skyward Pro" : "SkywardX Founder";
   let providerId, redirect, host;
   if (provider === "stripe") {
     const session = await request(stripe, {

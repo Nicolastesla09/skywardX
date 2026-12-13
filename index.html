@@ -24,6 +24,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="./assets/equations.css" />
+  <link rel="stylesheet" href="./assets/physics-lab.css" />
+  <link rel="stylesheet" href="./assets/ui-upgrade.css" />
   <link rel="stylesheet" href="./assets/skyward.css" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -502,6 +506,27 @@
                 <button id="pl-tab-bh" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Black Hole</button>
                 <button id="pl-tab-media" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Audio/Export</button>
               </div>
+              <div id="pl-ux-controls" class="pl-ux-bar">
+                <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
+                  <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
+                  <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
+                  <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
+                </div>
+                <div id="pl-ux-actions" class="pl-ux-actions">
+                  <button id="pl-btn-explain" type="button" class="pl-ux-action-btn is-primary">💡 Giải thích hiện tượng</button>
+                  <button id="pl-btn-next-exp" type="button" class="pl-ux-action-btn">⏭ Thử nghiệm tiếp theo</button>
+                </div>
+              </div>
+              <div id="pl-exp-goal" class="hidden pl-exp-goal"></div>
+              <div id="pl-explain-card" class="hidden pl-explain-card">
+                <div class="pl-explain-head">
+                  <span id="pl-exp-badge" class="pl-explain-badge">Cơ bản</span>
+                  <span id="pl-exp-eq" class="pl-explain-eq"></span>
+                </div>
+                <h4 id="pl-exp-title" class="pl-explain-title"></h4>
+                <p id="pl-exp-body" class="pl-explain-body"></p>
+                <p id="pl-exp-obs" class="pl-explain-obs"></p>
+              </div>
 
               <!-- Pane 1: Multi-Wavelength Spectrum -->
               <div id="pl-pane-spectrum" class="space-y-2">
@@ -520,6 +545,7 @@
                   <button type="button" data-spec-band="gamma" data-spec-label="Gamma" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Gamma</button>
                 </div>
                 <p id="pl-spec-desc" class="text-[11px] text-ivory/85 leading-snug"></p>
+                <button id="pl-spec-equations" type="button" class="w-full px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[11px]">∑ Xem công thức</button>
               </div>
 
               <!-- Pane 2: Special Relativity -->
@@ -535,6 +561,7 @@
                 </div>
                 <p id="pl-rel-readout" class="text-[10px] font-mono text-jade"></p>
                 <p id="pl-rel-note" class="text-[11px] text-ivory/80 leading-snug"></p>
+                <button id="pl-rel-equations" type="button" class="w-full px-2 py-1.5 rounded-lg bg-surface border border-gold/45 text-gold font-mono text-[11px]">∑ Xem công thức</button>
               </div>
 
               <!-- Pane 3: Black Hole 1D LUT & Hawking -->
@@ -1558,6 +1585,11 @@
              TAB 2: VÍA HÔM NAY / DAILY VIBE
              ============================================================= -->
         <section id="tab-panel-via" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3">
+          <aside id="via-nature-banner" class="nature-banner" aria-label="Cultural heritage context">
+            <span id="via-nature-badge" class="nature-banner-badge">Văn hóa Truyền thống • Chiêm nghiệm</span>
+            <h3 id="via-nature-title" class="nature-banner-title">Điểm Vía &amp; Lịch Tiết Khí (Góc nhìn Văn hóa)</h3>
+            <p id="via-nature-body" class="nature-banner-body">Truyền thống dân gian tính cục bộ trên máy, độc lập hoàn toàn với số liệu quan trắc sao và mô phỏng Vật lý Thiên văn.</p>
+          </aside>
           <!-- Empty State when no profile entered -->
           <div id="via-empty-state" class="e-card-gold p-6 text-center space-y-4 my-2">
             <div class="w-16 h-16 mx-auto rounded-full bg-obsidian/90 border border-gold/45 flex items-center justify-center shadow-lg">
@@ -1726,6 +1758,11 @@
              TAB 3: LÁ SỐ TỬ VI / DESTINY CHART
              ============================================================= -->
         <section id="tab-panel-tuvi" class="hidden flex-1 overflow-y-auto scroll-area p-3 space-y-3">
+          <aside id="tuvi-nature-banner" class="nature-banner" aria-label="Cultural heritage context">
+            <span id="tuvi-nature-badge" class="nature-banner-badge">Di sản Văn hóa • Truyền thống</span>
+            <h3 id="tuvi-nature-title" class="nature-banner-title">Lá Số Tử Vi Đông Phương (Chiêm nghiệm Văn hóa)</h3>
+            <p id="tuvi-nature-body" class="nature-banner-body">Tính toán hoàn toàn cục bộ trên thiết bị cho mục đích văn hóa &amp; chiêm nghiệm cá nhân. Tách biệt độc lập với mô-đun Vật lý Thiên văn chuẩn IAU của SkywardX.</p>
+          </aside>
           <!-- Empty State when no profile entered -->
           <div id="tuvi-empty-state" class="e-card-gold p-6 text-center space-y-4 my-2">
             <div class="w-16 h-16 mx-auto rounded-full bg-obsidian/90 border border-gold/45 flex items-center justify-center shadow-lg">
@@ -1837,6 +1874,7 @@
              TAB 4: HỒ SƠ & CÀI ĐẶT / PROFILE & SETTINGS
              ============================================================= -->
         <section id="tab-panel-profile" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5">
+          <h2 id="account-section-heading" class="account-section-heading">Tài khoản &amp; Gói thành viên</h2>
           <section id="account-card" aria-labelledby="set-lic-title">
             <svg class="account-sky" viewBox="0 0 160 100" fill="none" aria-hidden="true">
               <path d="M40 15 106 28 94 53 114 87 45 78 68 48Z M68 48 80 51 94 53" stroke="currentColor" stroke-width="1" opacity=".52"/>
@@ -1851,6 +1889,8 @@
             <h2 id="set-lic-title"></h2>
             <strong id="set-lic-status">Explorer</strong>
             <p id="set-lic-sub"></p>
+            <p id="set-lic-user" hidden></p>
+            <ul id="set-founder-perks" class="founder-perks" hidden></ul>
             <div class="account-actions">
               <button type="button" id="btn-set-license" class="account-primary"></button>
               <button type="button" id="btn-account-login" class="account-secondary"></button>
@@ -1873,6 +1913,15 @@
                 <button id="set-mode-eastern" type="button"></button>
                 <button id="set-mode-ceiling" type="button"></button>
               </div>
+              <p id="set-mode-desc" class="set-mode-desc"></p>
+            </div>
+            <div id="set-ui-mode-row" class="set-ui-mode-row">
+              <span id="set-ui-lbl" class="text-sm font-semibold text-ivory">Mức hiển thị giao diện</span>
+              <div class="set-ui-seg" role="group" aria-labelledby="set-ui-lbl">
+                <button id="set-ui-basic" type="button" class="set-ui-btn" aria-pressed="true">Cơ bản (Gọn)</button>
+                <button id="set-ui-advanced" type="button" class="set-ui-btn" aria-pressed="false">Nâng cao (Đầy đủ)</button>
+              </div>
+              <p id="set-ui-desc" class="set-mode-desc"></p>
             </div>
             <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
             <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
@@ -2162,8 +2211,8 @@
               <form id="pr-checkout">
                 <fieldset class="plan-choice" aria-labelledby="pr-title">
                   <label>
-                    <input type="radio" name="plan" value="founder" checked>
-                    <span><b>Founder</b><span id="pr-fnd-desc"></span></span>
+                    <input type="radio" name="plan" value="pro" checked>
+                    <span><b>Pro</b><span id="pr-fnd-desc"></span></span>
                     <strong id="pr-founder-price"></strong>
                   </label>
                   <label>
@@ -2188,21 +2237,22 @@
             </section>
 
             <section id="pr-login" hidden>
-              <div class="setting-options" role="group" aria-labelledby="pr-title">
-                <button type="button" id="pr-use-email">Email</button>
-                <button type="button" id="pr-use-key"></button>
+              <div class="auth-hero">
+                <p class="auth-brand">✦ SKYWARD</p>
+                <p id="pr-auth-tagline" class="auth-tagline"></p>
               </div>
-              <form id="pr-login-form" method="post" action="/api/login">
-                <p id="pr-login-note" hidden></p>
-                <label for="pr-email">Email</label>
-                <input type="email" id="pr-email" name="email" maxlength="254" autocomplete="username" required autocapitalize="none" spellcheck="false">
-                <label id="pr-password-label" for="pr-password"></label>
-                <div class="password-wrap">
-                  <input type="password" id="pr-password" name="password" maxlength="256" autocomplete="current-password" required>
-                  <button id="pr-reveal" type="button"></button>
-                </div>
-                <button type="submit" id="pr-btn-login" class="account-primary"></button>
-              </form>
+              <button type="button" id="pr-btn-google" class="auth-google-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.87-3c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/>
+                  <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.37-2.29v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.86 8.87 4.75 12 4.75z"/>
+                </svg>
+                <span id="pr-btn-google-lbl"></span>
+              </button>
+              <p id="pr-login-note" hidden></p>
+              <button type="button" id="pr-btn-guest" class="account-secondary auth-guest-btn"></button>
+              <button type="button" id="pr-toggle-key" class="account-link"></button>
               <form id="pr-key-form" hidden>
                 <label for="pr-key-input" id="pr-key-lbl"></label>
                 <input id="pr-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="SKYW-XXXX-XXXX-XXXX" required maxlength="32">
@@ -2212,13 +2262,25 @@
             </section>
 
             <section id="pr-manage" hidden>
+              <p id="pr-brand-mark" class="auth-brand" hidden>✦ SKYWARD</p>
               <strong id="pr-status-pill"></strong>
+              <p id="pr-user-line" hidden></p>
               <p id="pr-device-info"></p>
+              <ul id="pr-founder-perks" class="founder-perks" hidden></ul>
               <div id="pr-receipt" hidden>
                 <p id="pr-save-key"></p>
                 <code id="pr-receipt-key"></code>
               </div>
+              <button id="pr-manage-upgrade" type="button" class="account-primary" hidden></button>
               <button id="pr-btn-deactivate" type="button" class="account-secondary"></button>
+              <button id="pr-btn-delete" type="button" class="account-link account-danger" hidden></button>
+              <div id="pr-delete-confirm" class="auth-confirm" hidden>
+                <p id="pr-delete-warn"></p>
+                <div class="account-actions">
+                  <button id="pr-delete-cancel" type="button" class="account-secondary"></button>
+                  <button id="pr-delete-yes" type="button" class="account-primary account-danger-btn"></button>
+                </div>
+              </div>
             </section>
             <p id="pr-message" role="status" aria-live="polite"></p>
             <button id="pr-retry" class="account-secondary" type="button" hidden></button>
@@ -2282,6 +2344,13 @@
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/physics-core.js"></script>
+  <script src="./assets/vendor/katex/katex.min.js"></script>
+  <script src="./assets/equations-ui.js"></script>
+  <script src="./app/physics/lab-ui.js"></script>
+  <script src="./app/localization/i18n-v32.js"></script>
+  <script src="./app/ui/ux-controls.js"></script>
+  <script src="./app/core/storage.js"></script>
+  <script src="./app/astronomy/catalog-blackholes.js"></script>
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
   <script src="./assets/license-client.js"></script>
@@ -2292,6 +2361,7 @@
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
+  <script src="./app/core/lifecycle.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -2317,12 +2387,15 @@
       const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
 
       const storageGet = (key) => {
+        if (window.SkyStorage && typeof window.SkyStorage.get === "function") return window.SkyStorage.get(key);
         try { return window.localStorage.getItem(key); } catch (e) { return null; }
       };
       const storageSet = (key, val) => {
+        if (window.SkyStorage && typeof window.SkyStorage.set === "function") { window.SkyStorage.set(key, val); return; }
         try { window.localStorage.setItem(key, val); } catch (e) {}
       };
       const storageRemove = (key) => {
+        if (window.SkyStorage && typeof window.SkyStorage.remove === "function") { window.SkyStorage.remove(key); return; }
         try { window.localStorage.removeItem(key); } catch (e) {}
       };
 
@@ -4057,73 +4130,8 @@
       function conRankAlpha(con) { return con.rank === 3 ? 0.6 : con.rank === 2 ? 0.8 : 1; }
       function conLabelPriority(con) { return con.rank === 3 ? 20 : con.rank === 2 ? 28 : 45; }
 
-      /* Black holes: coordinates J2000; masses/distances vary by paper, shown with "≈". bh.* drives the lensing renderer
-         (massSun, disk on/off via diskI, diskT peak temperature K, diskOut outer radius in Rs, incl = disk inclination deg). */
-      const MASTER_BLACKHOLES = [
-        { id: "SgrA", vi: "Hố đen Sagittarius A* (tâm Ngân Hà)", en: "Sagittarius A* (Milky Way centre)", ra: 266.41684, dec: -29.00781, mag: null,
-          dist: "≈ 26.700 năm ánh sáng", distLy: 26700, color: "#B79CFF", aliases: ["sgr a*", "sgr a", "sagittarius a*", "nhan ma a"],
-          bh: { massSun: 4.3e6, diskI: 0.8, diskT: 6000, diskOut: 12, incl: 30, jet: 0 },
-          massNoteVi: "≈ 4,3 triệu M☉ (GRAVITY/Keck)", massNoteEn: "≈ 4.3 million M☉ (GRAVITY/Keck)",
-          descVi: "Hố đen siêu khối lượng ở tâm Ngân Hà; Event Horizon Telescope công bố ảnh bóng của nó ngày 12/5/2022 (vòng sáng ≈ 52 µas).",
-          descEn: "The supermassive black hole at the Milky Way's centre; the Event Horizon Telescope imaged its shadow on 12 May 2022 (ring ≈ 52 µas).",
-          coreVi: "Đĩa bồi tụ rất mờ (RIAF), phát sáng yếu so với khối lượng", coreEn: "Very faint, radiatively inefficient accretion flow",
-          discoveredYear: "1974 (nguồn vô tuyến) • ảnh EHT 2022", discovererVi: "Balick & Brown (1974); EHT Collaboration (2022)", discovererEn: "Balick & Brown (1974); EHT Collaboration (2022)",
-          satellites: [{ name: "Sao S2", kindVi: "Sao quay quanh, chu kỳ ≈ 16 năm", kindEn: "Orbiting star, period ≈ 16 yr", dist: "≈ 1.000 AU" }] },
-        { id: "M87BH", vi: "Hố đen M87*", en: "M87* black hole", ra: 187.70593, dec: 12.39112, mag: null,
-          dist: "≈ 55 triệu năm ánh sáng", distLy: 5.48e7, color: "#B79CFF", aliases: ["m87*", "m87", "virgo a", "powehi", "pōwehi"],
-          bh: { massSun: 6.5e9, diskI: 1.0, diskT: 7500, diskOut: 14, incl: 17, jet: 1 },
-          massNoteVi: "≈ 6,5 tỷ M☉ (EHT 2019)", massNoteEn: "≈ 6.5 billion M☉ (EHT 2019)",
-          descVi: "Hố đen đầu tiên được chụp ảnh (10/4/2019, vòng sáng ≈ 42 µas) ở tâm thiên hà M87, phóng tia phản lực dài hàng nghìn năm ánh sáng.",
-          descEn: "First black hole ever imaged (10 Apr 2019, ring ≈ 42 µas) at the centre of galaxy M87, driving a jet thousands of light years long.",
-          coreVi: "Đĩa bồi tụ nóng gần mặt thẳng kèm tia phản lực", coreEn: "Hot, nearly face-on accretion flow with a relativistic jet",
-          discoveredYear: "Ảnh EHT 2019", discovererVi: "Hợp tác Event Horizon Telescope", discovererEn: "Event Horizon Telescope Collaboration",
-          satellites: [{ name: "Thiên hà M87", kindVi: "Thiên hà chủ (elip khổng lồ)", kindEn: "Host giant elliptical galaxy", dist: "Tâm thiên hà" }] },
-        { id: "CygX1", vi: "Hố đen Cygnus X-1", en: "Cygnus X-1", ra: 299.59032, dec: 35.20161, mag: 8.95,
-          dist: "≈ 7.200 năm ánh sáng", distLy: 7240, color: "#B79CFF", aliases: ["cygnus x-1", "cyg x-1", "x-1"],
-          bh: { massSun: 21.2, diskI: 0.6, diskT: 16000, diskOut: 16, incl: 27, jet: 0 },
-          massNoteVi: "≈ 21 M☉ (Miller-Jones 2021)", massNoteEn: "≈ 21 M☉ (Miller-Jones 2021)",
-          descVi: "Nguồn tia X được phát hiện năm 1964, một trong những hố đen khối lượng sao đầu tiên được xác nhận; hút vật chất từ sao đồng hành HDE 226868 (cấp sao ≈ 8,95).",
-          descEn: "X-ray source found in 1964 and one of the first confirmed stellar-mass black holes; it strips gas from companion HDE 226868 (mag ≈ 8.95).",
-          coreVi: "Đĩa bồi tụ từ gió sao siêu khổng lồ xanh O9.7 Iab", coreEn: "Accretion disk fed by the wind of an O9.7 Iab supergiant",
-          discoveredYear: "1964 (tia X) • xác nhận 1971–72", discovererVi: "Bowyer, Byram, Chubb & Friedman (1965); Webster & Murdin, Bolton (1972)", discovererEn: "Bowyer, Byram, Chubb & Friedman (1965); Webster & Murdin, Bolton (1972)",
-          satellites: [{ name: "HDE 226868", kindVi: "Sao đồng hành, chu kỳ ≈ 5,6 ngày", kindEn: "Companion star, period ≈ 5.6 d", dist: "≈ 0,2 AU" }] },
-        { id: "GaiaBH1", vi: "Gaia BH1 (hố đen gần nhất đã biết)", en: "Gaia BH1", ra: 262.17121, dec: -0.58109, mag: 13.8,
-          dist: "≈ 1.560 năm ánh sáng", distLy: 1560, color: "#B79CFF", aliases: ["gaia bh1"],
-          bh: { massSun: 9.62, diskI: 0, diskT: 0, diskOut: 0, incl: 0, jet: 0 },
-          massNoteVi: "≈ 9,6 M☉", massNoteEn: "≈ 9.6 M☉",
-          descVi: "Hố đen yên tĩnh trong chòm Xà Phu (Ophiuchus), phát hiện năm 2022 qua chuyển động lắc của sao đồng hành giống Mặt Trời (chu kỳ ≈ 186 ngày), không có đĩa bồi tụ.",
-          descEn: "Quiescent black hole in Ophiuchus found in 2022 from the wobble of a Sun-like companion (period ≈ 186 d); no accretion disk.",
-          coreVi: "Không có đĩa bồi tụ: chỉ có bóng đen và ánh sáng bị bẻ cong", coreEn: "No accretion disk: only the shadow and lensed starlight",
-          discoveredYear: "2022", discovererVi: "El-Badry và cộng sự (dữ liệu Gaia)", discovererEn: "El-Badry et al. (Gaia data)",
-          satellites: [{ name: "Sao đồng hành loại G", kindVi: "Sao lùn giống Mặt Trời", kindEn: "Sun-like G dwarf", dist: "≈ 1,4 AU" }] },
-        { id: "GaiaBH3", vi: "Gaia BH3", en: "Gaia BH3", ra: 294.828, dec: 14.93169, mag: 11.2,
-          dist: "≈ 1.930 năm ánh sáng", distLy: 1926, color: "#B79CFF", aliases: ["gaia bh3"],
-          bh: { massSun: 32.7, diskI: 0, diskT: 0, diskOut: 0, incl: 0, jet: 0 },
-          massNoteVi: "≈ 33 M☉", massNoteEn: "≈ 33 M☉",
-          descVi: "Hố đen sao khối lượng lớn nhất trong Ngân Hà được biết (công bố 4/2024), trong chòm Đại Bàng (Aquila), quay cùng một sao khổng lồ nghèo kim loại (chu kỳ ≈ 11,6 năm).",
-          descEn: "Most massive stellar black hole known in the Milky Way (announced Apr 2024), in Aquila, orbited by a metal-poor giant (period ≈ 11.6 yr).",
-          coreVi: "Không có đĩa bồi tụ: chỉ có bóng đen và ánh sáng bị bẻ cong", coreEn: "No accretion disk: only the shadow and lensed starlight",
-          discoveredYear: "2024", discovererVi: "Hợp tác Gaia (ESA)", discovererEn: "Gaia Collaboration (ESA)",
-          satellites: [{ name: "Sao khổng lồ nghèo kim loại", kindVi: "Sao đồng hành", kindEn: "Metal-poor giant companion", dist: "≈ 16 AU" }] },
-        { id: "V404Cyg", vi: "Hố đen V404 Cygni", en: "V404 Cygni", ra: 306.01592, dec: 33.8672, mag: null,
-          dist: "≈ 7.800 năm ánh sáng", distLy: 7800, color: "#B79CFF", aliases: ["v404 cygni", "v404 cyg", "gs 2023+338"],
-          bh: { massSun: 9, diskI: 0.6, diskT: 12000, diskOut: 14, incl: 67, jet: 0 },
-          massNoteVi: "≈ 9 M☉", massNoteEn: "≈ 9 M☉",
-          descVi: "Hệ nhị phân tia X với sao đồng hành loại K (chu kỳ ≈ 6,5 ngày); bùng nổ sáng các năm 1938, 1989 và 2015.",
-          descEn: "X-ray binary with a K-type companion (period ≈ 6.5 d); outbursts in 1938, 1989 and 2015.",
-          coreVi: "Đĩa bồi tụ nghiêng nhiều, bùng nổ theo từng đợt", coreEn: "Strongly inclined accretion disk that flares in outbursts",
-          discoveredYear: "1938 (nova) • xác nhận hố đen ≈ 1992", discovererVi: "Wachmann (1938); Casares và cộng sự (1992)", discovererEn: "Wachmann (1938); Casares et al. (1992)",
-          satellites: [{ name: "Sao đồng hành loại K", nameEn: "Close K-type companion", kindVi: "Sao cận kề", kindEn: "Close K-type companion", dist: "≈ 0,2 AU" }] },
-        { id: "TON618", vi: "Chuẩn tinh TON 618", en: "TON 618", ra: 187.10404, dec: 31.47731, mag: 15.9,
-          dist: "z ≈ 2,2 (≈ 10,8 tỷ năm ánh sáng)", distLy: 1.08e10, color: "#B79CFF", aliases: ["ton 618", "ton618", "quasar chuan tinh"],
-          bh: { massSun: 4.07e10, diskI: 1.0, diskT: 20000, diskOut: 18, incl: 30, jet: 0 },
-          massNoteVi: "≈ 41 tỷ M☉ (ước tính cũ ≈ 66 tỷ)", massNoteEn: "≈ 41 billion M☉ (older estimate ≈ 66 billion)",
-          descVi: "Chuẩn tinh cực sáng trong chòm Săn Khuyển (Canes Venatici), chứa một trong những hố đen lớn nhất từng được ước tính.",
-          descEn: "Hyperluminous quasar in Canes Venatici hosting one of the largest black holes ever estimated.",
-          coreVi: "Đĩa bồi tụ rất sáng, đường kính vượt xa Hệ Mặt Trời", coreEn: "Extremely luminous accretion disk, far larger than the Solar System",
-          discoveredYear: "1957", discovererVi: "Danh mục Tonantzintla (Mexico)", discovererEn: "Tonantzintla catalogue (Mexico)",
-          satellites: [] },
-      ].map((b) => Object.assign(b, { type: "blackhole", symbol: "🕳", size: 6, rsKm: 2.953 * b.bh.massSun }));
+      /* Black holes extracted into app/astronomy/catalog-blackholes.js */
+      const MASTER_BLACKHOLES = Array.isArray(window.SKY_BLACKHOLES) ? window.SKY_BLACKHOLES : [];
       MASTER_BLACKHOLES.forEach((b) => {
         ASTRO_PROFILES[b.id] = {
           distLy: b.distLy, spectralClass: b.bh.massSun >= 1e5 ? "SMBH" : "BH",
@@ -10367,17 +10375,31 @@
         if (qCard) qCard.classList.toggle("hidden", !qd);
         if (qd && qBody) {
           setTxt("det-lbl-quantum", t("detLblQuantum"));
-          const gamowLine = qd.gamowKev > 0
-            ? (isEn
-                ? `Gamow Peak E₀ = ${qd.gamowKev.toFixed(1)} keV vs Thermal k_B T = ${qd.thermalKev.toFixed(2)} keV (${qd.tunnelRatio.toFixed(1)}× tunneling)`
-                : `Đỉnh Gamow E₀ = ${qd.gamowKev.toFixed(1)} keV vs Nhiệt k_B T = ${qd.thermalKev.toFixed(2)} keV (Xuyên hầm ${qd.tunnelRatio.toFixed(1)}×)`)
-            : (isEn ? "Relativistic horizon (no thermal nuclear fusion core)" : "Chân trời sự kiện tương đối tính (không có phản ứng nhiệt hạch)");
-          qBody.innerHTML = [
-            `<p><span class="text-muted">${isEn ? "Fusion / State:" : "Cơ chế:"}</span> <span class="text-ivory font-semibold">${escapeHtml(qd.reaction)}</span></p>`,
-            `<p class="font-mono text-[10px] text-jade">${escapeHtml(gamowLine)}</p>`,
-            `<p class="text-[10px] font-mono text-gold">Chandrasekhar: ${qd.chandrasekharMsun} M☉ • TOV: ${escapeHtml(qd.tovRangeMsun)}</p>`,
-            `<p class="text-[11px] text-ivory/85">${escapeHtml(qd.thresholdNote)}</p>`,
-          ].join("");
+          const kindLbl = qd.dataKind === "observed"
+            ? (isEn ? "Observed" : "Quan sát")
+            : qd.dataKind === "theoretical_model"
+              ? (isEn ? "Theoretical model" : "Mô hình lý thuyết")
+              : (isEn ? "Illustrative model" : "Minh họa");
+          if (!qd.hasSpecificModel) {
+            qBody.innerHTML = [
+              `<p class="text-[10px] font-mono text-gold">[${escapeHtml(kindLbl)}]</p>`,
+              `<p class="text-ivory/90">${escapeHtml(qd.reaction)}</p>`,
+              `<p class="text-[10px] font-mono text-gold">Chandrasekhar: ${qd.chandrasekharMsun} M☉ • TOV: ${escapeHtml(qd.tovRangeMsun)}</p>`,
+              `<p class="text-[11px] text-ivory/85">${escapeHtml(qd.thresholdNote)}</p>`,
+            ].join("");
+          } else {
+            const gamowLine = qd.gamowKev > 0
+              ? (isEn
+                  ? `Gamow Peak E₀ = ${qd.gamowKev.toFixed(1)} keV vs Thermal k_B T = ${qd.thermalKev.toFixed(2)} keV (${qd.tunnelRatio.toFixed(1)}× tunneling)`
+                  : `Đỉnh Gamow E₀ = ${qd.gamowKev.toFixed(1)} keV vs Nhiệt k_B T = ${qd.thermalKev.toFixed(2)} keV (Xuyên hầm ${qd.tunnelRatio.toFixed(1)}×)`)
+              : (isEn ? "Relativistic horizon (no thermal nuclear fusion core)" : "Chân trời sự kiện tương đối tính (không có phản ứng nhiệt hạch)");
+            qBody.innerHTML = [
+              `<p><span class="text-[10px] font-mono text-gold">[${escapeHtml(kindLbl)}]</span> <span class="text-muted">${isEn ? "Mechanism:" : "Cơ chế:"}</span> <span class="text-ivory font-semibold">${escapeHtml(qd.reaction)}</span></p>`,
+              `<p class="font-mono text-[10px] text-jade">${escapeHtml(gamowLine)}</p>`,
+              `<p class="text-[10px] font-mono text-gold">Chandrasekhar: ${qd.chandrasekharMsun} M☉ • TOV: ${escapeHtml(qd.tovRangeMsun)}</p>`,
+              `<p class="text-[11px] text-ivory/85">${escapeHtml(qd.thresholdNote)}</p>`,
+            ].join("");
+          }
         }
         setTxt("det-btn-equations", t("detBtnEquations"));
 
@@ -16688,8 +16710,9 @@
         for (const k of IMM_FLAGS) if (k in state) { sv[k] = state[k]; state[k] = false; }
         state._immSaved = sv;
       }
+      let skyRenderLoop = null;
       function drawSkyFrame(ts) {
-        requestAnimationFrame(drawSkyFrame);
+        if (!skyRenderLoop) requestAnimationFrame(drawSkyFrame);
         immRestoreFlags();
         if (state.activeTab !== "sky") return;
         state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.isReady && window.SkyWebGLEngine.isReady());
@@ -16792,7 +16815,7 @@
           const ph = state.physics || {};
           let effRelBeta = 0;
           if (ph.relOn) {
-            effRelBeta = ph.relBeta || 0;
+            effRelBeta = Number.isFinite(ph.relBeta) ? ph.relBeta : 0;
             if (ph.rel1gRocket && state.skyMode === "cockpit3d" && window.SkyPhysicsCore) {
               const _fl = window.SkyPhysicsCore.computeRelativisticFlight((getCockpitRouteInfo() || {}).routeDistLy || 4.24, effRelBeta, true);
               effRelBeta = Math.sin(Math.PI * Math.min(0.99, Math.max(0.05, state.cockpit.progress || 0.5))) * _fl.peakBeta;
@@ -17607,7 +17630,12 @@
         setTxt("nav-lbl-profile", t("navProfile"));
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
+        if (typeof syncCulturalNatureBanners === "function") syncCulturalNatureBanners();
+        if (window.SkyUXControls && window.SkyI18nV32) {
+          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, state.appMode, window.SkyI18nV32);
+        }
         if (typeof syncPricingUI === "function") syncPricingUI();
+        { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
         setTxt("det-btn-equations", t("detBtnEquations"));
         setTxt("det-lbl-quantum", t("detLblQuantum"));
@@ -18347,6 +18375,9 @@
         if (tab === "sky") {
           requestAnimationFrame(resizeCanvas);
           setTimeout(resizeCanvas, 40);
+          if (skyRenderLoop && skyRenderLoop.wake) skyRenderLoop.wake();
+        } else if (skyRenderLoop && skyRenderLoop.stop) {
+          skyRenderLoop.stop();
         }
       }
 
@@ -19861,8 +19892,8 @@
         const mode = ["astrophysics", "eastern", "ceiling"].includes(modeRaw) ? modeRaw : "astrophysics";
         if (mode === "ceiling" && v31License() && !v31License().can("ceiling_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Ceiling mode and the sleep timer are included in Founder."
-            : "Gói Founder có chế độ chiếu trần và hẹn giờ ngủ.");
+            ? "Ceiling mode and the sleep timer are included in Skyward Pro."
+            : "Gói Skyward Pro có chế độ chiếu trần và hẹn giờ ngủ.");
           return;
         }
         state.appMode = mode;
@@ -19926,6 +19957,9 @@
           button.setAttribute("aria-pressed", String(mode === value));
         }
 
+        if (window.SkyUXControls && window.SkyI18nV32) {
+          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, mode, window.SkyI18nV32);
+        }
         syncV31HudVisibility();
       }
 
@@ -19957,9 +19991,10 @@
 
         const nvBtn = $("btn-toggle-nightvis");
         if (nvBtn) {
+          const I = window.SkyI18nV32;
           nvBtn.textContent = state.nightVision
-            ? (isEn ? "🔴 Night Vision: ON" : "🔴 Đèn Đỏ Đêm: ON")
-            : (isEn ? "🔴 Night Vision: OFF" : "🔴 Đèn Đỏ Đêm: OFF");
+            ? (I ? I.t("nightVisOn", state.lang) : (isEn ? "🔴 Night Vision: ON" : "🔴 Đèn Đỏ Đêm: BẬT"))
+            : (I ? I.t("nightVisOff", state.lang) : (isEn ? "🔴 Night Vision: OFF" : "🔴 Đèn Đỏ Đêm: TẮT"));
           nvBtn.className = state.nightVision
             ? "w-full px-2.5 py-1.5 rounded-lg bg-[#FF2A2A]/20 border border-[#FF2A2A] text-[11px] font-mono text-[#FF6B6B] transition"
             : "w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[11px] font-mono text-ivory hover:border-gold transition";
@@ -19974,7 +20009,7 @@
         const licBtn = $("btn-open-pricing");
         const licInfo = v31License() ? v31License().getInfo() : { tier: "explorer", isPro: false };
         if (licBtn) {
-          licBtn.textContent = licInfo.tier === "educator" ? "EDU" : (licInfo.isPro ? "PRO" : (isEn ? "PRO" : "GÓI PRO"));
+          licBtn.textContent = licInfo.owner ? "FOUNDER" : licInfo.isEducator ? "EDU" : (licInfo.isPro ? "PRO" : (isEn ? "PRO" : "GÓI PRO"));
           licBtn.className = licInfo.isPro
             ? "px-2 py-0.5 rounded-full bg-jade/20 border border-jade/55 text-[9px] font-mono font-bold text-jade hover:brightness-110 transition"
             : "px-2 py-0.5 rounded-full bg-gold/15 border border-gold/45 text-[9px] font-mono font-bold text-gold hover:bg-gold/25 transition";
@@ -20011,11 +20046,18 @@
         const isEn = state.lang === "en";
         const P = v31Core();
         const L = v31License();
+        const I = window.SkyI18nV32;
+        const t32 = (k, fb) => (I ? I.t(k, state.lang) : fb);
         const ph = state.physics;
         const tab = state.physicsLabTab || "spectrum";
 
-        setTxt("pl-title", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý");
-        [["spectrum", isEn ? "Spectrum" : "Đa Phổ"], ["relativity", isEn ? "Relativity" : "Tương Đối"], ["bh", isEn ? "Black Hole" : "Hố Đen"], ["media", isEn ? "Audio/Export" : "Âm/Xuất"]].forEach(([k, lbl]) => {
+        setTxt("pl-title", t32("labTitle", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý"));
+        [
+          ["spectrum", t32("labTabSpectrum", isEn ? "Spectrum" : "Đa Phổ")],
+          ["relativity", t32("labTabRelativity", isEn ? "Relativity" : "Tương Đối")],
+          ["bh", t32("labTabBh", isEn ? "Black Hole" : "Hố Đen")],
+          ["media", t32("labTabMedia", isEn ? "Audio/Export" : "Âm / Xuất")],
+        ].forEach(([k, lbl]) => {
           const btn = $(`pl-tab-${k}`);
           const pan = $(`pl-pane-${k}`);
           if (btn) {
@@ -20033,9 +20075,14 @@
           ph.specBandId = spec.band.id;
           const sl = $("pl-spec-slider"); if (sl) sl.value = String(ph.specLogEv);
           setTxt("pl-spec-title", isEn ? spec.band.nameEn : spec.band.nameVi);
-          setTxt("pl-spec-readout", `E = ${spec.energyLabel} • λ = ${spec.wavelengthLabel} • ν = ${spec.freqLabel}`);
+          if (window.SkyEquationsUI) {
+            setHtml("pl-spec-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("spectrum", spec, state.lang, P));
+          } else {
+            setTxt("pl-spec-readout", `E = ${spec.energyLabel} • λ = ${spec.wavelengthLabel} • ν = ${spec.freqLabel}`);
+          }
           setTxt("pl-spec-survey", `${spec.band.survey} • ICRS↔Galactic`);
           setTxt("pl-spec-desc", isEn ? spec.band.descEn : spec.band.descVi);
+          setTxt("pl-spec-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
           document.querySelectorAll("[data-spec-band]").forEach((b) => {
             const bid = b.dataset.specBand;
             const locked = L && !L.isBandAllowed(bid);
@@ -20046,13 +20093,15 @@
             const baseLbl = b.dataset.specLabel || bid.toUpperCase();
             b.textContent = locked ? `${baseLbl} 🔒` : baseLbl;
           });
-          setTxt("pl-spec-reset", isEn ? "↺ Visible Sky" : "↺ Về Ánh Sáng Thấy");
+          setTxt("pl-spec-reset", t32("specReset", isEn ? "↺ Visible Sky" : "↺ Về Ánh Sáng Thấy"));
         }
 
         // Pane 2: Relativity
         const onRelBtn = $("pl-rel-on");
         if (onRelBtn) {
-          onRelBtn.textContent = ph.relOn ? (isEn ? "Relativity Optics: ON" : "Quang học Tương đối: ON") : (isEn ? "Relativity Optics: OFF" : "Quang học Tương đối: OFF");
+          onRelBtn.textContent = ph.relOn
+            ? t32("relOn", isEn ? "Relativity Optics: ON" : "Quang học Tương đối: BẬT")
+            : t32("relOff", isEn ? "Relativity Optics: OFF" : "Quang học Tương đối: TẮT");
           onRelBtn.className = ph.relOn
             ? "px-2.5 py-1 rounded-lg bg-jade text-obsidian font-mono font-bold text-[10px]"
             : "px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
@@ -20061,26 +20110,39 @@
         if (bSl) bSl.value = String(ph.relBeta);
         const visBtn = $("pl-rel-vis"), bolBtn = $("pl-rel-bol"), r1gBtn = $("pl-rel-1g");
         if (visBtn) {
-          visBtn.textContent = isEn ? "Visible Band (Eye)" : "Visible (Mắt người)";
+          visBtn.textContent = t32("relVis", isEn ? "Visible Band (Eye)" : "Ánh sáng thấy (Mắt người)");
           visBtn.className = ph.relVisibleOnly ? "px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]" : "px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[10px]";
         }
         if (bolBtn) {
-          bolBtn.textContent = isEn ? "Bolometric (All)" : "Bolometric (Toàn phổ)";
+          bolBtn.textContent = t32("relBol", isEn ? "Bolometric (All)" : "Toàn phổ (Mọi bước sóng)");
           bolBtn.className = !ph.relVisibleOnly ? "px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]" : "px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[10px]";
         }
         if (r1gBtn) {
           const locked1g = L && !L.can("rocket_1g");
-          r1gBtn.textContent = (ph.rel1gRocket ? (isEn ? "1g Rocket: ON" : "Tên lửa 1g: ON") : (isEn ? "1g Rocket" : "Tên lửa 1g")) + (locked1g ? " 🔒" : "");
+          r1gBtn.textContent = (ph.rel1gRocket
+            ? t32("relRocket1gOn", isEn ? "1g Rocket: ON" : "Tên lửa 1g: BẬT")
+            : t32("relRocket1g", isEn ? "1g Rocket" : "Tên lửa 1g")) + (locked1g ? " 🔒" : "");
           r1gBtn.className = ph.rel1gRocket ? "px-2 py-1 rounded-lg bg-jade text-obsidian font-mono font-bold text-[10px]" : "px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
         }
         if (P) {
           const route = getCockpitRouteInfo();
           const fl = P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, ph.relBeta, ph.rel1gRocket);
-          const m = P.computeRelativisticMetrics(fl.beta, 1.0, 5800, ph.relVisibleOnly);
-          setTxt("pl-rel-readout", `β=${fl.beta.toFixed(4)} • γ=${fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : fl.gamma.toFixed(2)} • τ=${P.formatDurationShort(fl.shipYears, state.lang)} / t=${P.formatDurationShort(fl.earthYears, state.lang)}`);
-          setTxt("pl-rel-note", ph.relVisibleOnly
-            ? (isEn ? "Eye band integrates B_λ(δT) without double δ⁴; at 0.9999c forward stars shift to UV/X-ray & dim." : "Mắt người tích phân B_λ(δT) không nhân đè δ⁴; ở 0.9999c sao phía trước dịch sang UV/Tia X và mờ dần.")
-            : (isEn ? "Bolometric detector captures full spectrum: I′ = δ⁴I, point stars F′ = δ²F." : "Toàn phổ thu toàn bộ năng lượng: I′ = δ⁴I, nguồn điểm F′ = δ²F."));
+          if (window.SkyEquationsUI) {
+            setHtml("pl-rel-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("relativity", fl, state.lang, P));
+          } else {
+            const gStr = fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : (fl.beta === 0 ? "1" : fl.gamma.toFixed(3));
+            const bStr = fl.beta === 0 ? "0" : fl.beta.toFixed(4);
+            const durTxt = fl.stationary
+              ? (isEn ? "Stationary (v = 0, cannot reach target)" : "Đứng yên (v = 0, chưa thể đến đích)")
+              : `τ=${P.formatDurationShort(fl.shipYears, state.lang)} / t=${P.formatDurationShort(fl.earthYears, state.lang)}`;
+            setTxt("pl-rel-readout", `β=${bStr} • γ=${gStr} • ${durTxt}`);
+          }
+          setTxt("pl-rel-note", fl.stationary
+            ? (isEn ? "At β = 0: γ = 1, δ = 1 (rest frame; drag slider > 0c to simulate relativistic optics)." : "Tại β = 0: γ = 1, δ = 1 (hệ đứng yên; kéo thanh trượt > 0c để bật hiệu ứng tương đối).")
+            : ph.relVisibleOnly
+              ? (isEn ? "Eye band integrates V(λ)B_λ(δT) with solid-angle aberration δ⁻²; at 0.9999c forward stars fade into UV/X-ray." : "Mắt người tích phân V(λ)B_λ(δT) kèm quang sai góc khối δ⁻²; ở 0.9999c sao phía trước mờ dần khi dịch sang UV.")
+              : (isEn ? "Bolometric detector captures full spectrum: I′ = δ⁴I, point stars F′ = δ²F." : "Toàn phổ thu toàn bộ năng lượng: I′ = δ⁴I, nguồn điểm F′ = δ²F."));
+          setTxt("pl-rel-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
         }
 
         // Pane 3: Black Hole 1D LUT & Hawking
@@ -20088,8 +20150,13 @@
           const mSl = $("pl-bh-mass");
           if (mSl) mSl.value = String(Math.log10(Math.max(1e-24, ph.bhMassSolar)));
           const hk = P.computeHawking(ph.bhMassSolar);
-          setTxt("pl-bh-readout", `M=${P.formatSci(hk.massSolar, 3)} M☉ • Rs=${P.formatSci(hk.rsMeters, 3)} m • r_ph=1.5Rs • b_c=2.598Rs`);
-          setTxt("pl-bh-hawking", `T_H = ${P.formatSci(hk.hawkingTempK, 3)} K • λ_peak ≈ ${hk.peakWavelengthLabel}`);
+          if (window.SkyEquationsUI) {
+            setHtml("pl-bh-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_geom", hk, state.lang, P));
+            setHtml("pl-bh-hawking", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_hawking", hk, state.lang, P));
+          } else {
+            setTxt("pl-bh-readout", `M=${P.formatSci(hk.massSolar, 3)} M☉ • Rs=${P.formatSci(hk.rsMeters, 3)} m • r_ph=1.5Rs • b_c=2.598Rs`);
+            setTxt("pl-bh-hawking", `T_H = ${P.formatSci(hk.hawkingTempK, 3)} K • λ_peak ≈ ${hk.peakWavelengthLabel}`);
+          }
           const warn = $("pl-bh-optics-warn");
           if (warn) {
             warn.classList.toggle("hidden", !hk.exceedsGeometricOptics);
@@ -20097,18 +20164,25 @@
               ? "⚠ Exceeds geometric optics limit (R_s < 400 nm Primordial Black Hole regime!)"
               : "⚠ Vượt ngưỡng quang học hình học (R_s < 400 nm — Lỗ đen Nguyên thủy!)";
           }
-          setTxt("pl-bh-open-orbit", isEn ? "🕳 Orbit Sgr A* Lens" : "🕳 Soi Lỗ Đen Sgr A*");
-          setTxt("pl-bh-equations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức");
+          setTxt("pl-bh-open-orbit", t32("bhOpenOrbit", isEn ? "🕳 Orbit Sgr A* Lens" : "🕳 Soi Lỗ Đen Sgr A*"));
+          setTxt("pl-bh-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
         }
 
         // Pane 4: Audio, Clean Export & Educator Tools
         const aud = v31Audio() ? v31Audio().getState() : { ambientOn: false, physicsMode: "off" };
         const ambBtn = $("pl-aud-ambient");
         if (ambBtn) {
-          ambBtn.textContent = aud.ambientOn ? (isEn ? "🌌 Ambient Pad: ON" : "🌌 Nhạc Nền: ON") : (isEn ? "🌌 Ambient Pad: OFF" : "🌌 Nhạc Nền: OFF");
+          ambBtn.textContent = aud.ambientOn
+            ? t32("audAmbientOn", isEn ? "🌌 Ambient Pad: ON" : "🌌 Nhạc Nền: BẬT")
+            : t32("audAmbientOff", isEn ? "🌌 Ambient Pad: OFF" : "🌌 Nhạc Nền: TẮT");
           ambBtn.className = aud.ambientOn ? "w-full py-1.5 px-2.5 rounded-lg bg-jade/20 border border-jade text-jade font-mono text-[10px]" : "w-full py-1.5 px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
         }
-        [["crab", "🦀 Crab 30.2Hz"], ["msp", "⚡ MSP 716Hz"], ["gw", "〰 GW Chirp"], ["off", isEn ? "Mute Physics" : "Tắt"]].forEach(([k, lbl]) => {
+        [
+          ["crab", t32("audCrab", isEn ? "🦀 Crab 30.2Hz" : "🦀 Crab 30,2 Hz")],
+          ["msp", t32("audMsp", isEn ? "⚡ MSP 716Hz" : "⚡ MSP 716 Hz")],
+          ["gw", t32("audGw", isEn ? "〰 GW Chirp" : "〰 Sóng Hấp Dẫn")],
+          ["off", t32("audMute", isEn ? "Mute Physics" : "Tắt âm")],
+        ].forEach(([k, lbl]) => {
           const b = $(`pl-aud-${k}`);
           if (b) {
             b.textContent = lbl;
@@ -20118,11 +20192,85 @@
           }
         });
         const cleanOk = !L || L.can("clean_export");
-        setTxt("pl-exp-png", cleanOk ? (isEn ? "📸 Export 4K PNG (Clean)" : "📸 Xuất Ảnh 4K (Sạch)") : (isEn ? "📸 Export 4K PNG (Watermark)" : "📸 Xuất Ảnh 4K (Watermark)"));
-        setTxt("pl-exp-clip", cleanOk ? (isEn ? "🎬 Record 1080p Clip (10s)" : "🎬 Quay Clip 1080p (10s)") : (isEn ? "🎬 Clip 1080p 🔒" : "🎬 Clip 1080p 🔒"));
+        setTxt("pl-exp-png", cleanOk ? t32("expPngClean", isEn ? "📸 Export 4K PNG (Clean)" : "📸 Xuất Ảnh 4K (Sạch)") : t32("expPngWatermark", isEn ? "📸 Export 4K PNG (Watermark)" : "📸 Xuất Ảnh 4K (Có dấu)"));
+        setTxt("pl-exp-clip", cleanOk ? t32("expClip", isEn ? "🎬 Record 1080p Clip (10s)" : "🎬 Quay Clip 1080p (10 giây)") : t32("expClipLocked", isEn ? "🎬 Clip 1080p 🔒" : "🎬 Clip 1080p 🔒"));
         const presBtn = $("pl-pres-mode");
-        if (presBtn) presBtn.textContent = state.presentationMode ? (isEn ? "🎓 Presentation: ON" : "🎓 Thuyết trình: ON") : (isEn ? "🎓 Lecture Presentation" : "🎓 Thuyết trình Giảng đường");
-        setTxt("pl-share-preset", isEn ? "🔗 Share View Preset Link" : "🔗 Chia sẻ Preset Góc Nhìn");
+        if (presBtn) presBtn.textContent = state.presentationMode ? t32("presOn", isEn ? "🎓 Presentation: ON" : "🎓 Thuyết trình: BẬT") : t32("presOff", isEn ? "🎓 Lecture Presentation" : "🎓 Chế độ Thuyết trình");
+        setTxt("pl-share-preset", t32("sharePreset", isEn ? "🔗 Share View Preset Link" : "🔗 Chia sẻ Góc Nhìn"));
+        syncPhysicsLabUX(P, aud);
+      }
+
+      function syncCulturalNatureBanners() {
+        const UX = window.SkyPhysicsLabUI;
+        if (!UX) return;
+        const via = UX.getNatureBanner("eastern_via", state.lang);
+        setTxt("via-nature-badge", via.badge);
+        setTxt("via-nature-title", via.title);
+        setTxt("via-nature-body", via.body);
+        const tuvi = UX.getNatureBanner("eastern_tuvi", state.lang);
+        setTxt("tuvi-nature-badge", tuvi.badge);
+        setTxt("tuvi-nature-title", tuvi.title);
+        setTxt("tuvi-nature-body", tuvi.body);
+      }
+
+      function syncPhysicsLabUX(P, aud) {
+        const UX = window.SkyPhysicsLabUI;
+        if (!UX) return;
+        const isEn = state.lang === "en";
+        const level = state.physicsLabLevel || UX.getLevel();
+        state.physicsLabLevel = level;
+        ["basic", "advanced", "deep"].forEach((lvl) => {
+          const btn = $(`pl-lvl-${lvl}`);
+          if (!btn) return;
+          btn.textContent = UX.getLevelLabel(lvl, state.lang);
+          btn.classList.toggle("is-active", lvl === level);
+          btn.setAttribute("aria-pressed", lvl === level ? "true" : "false");
+        });
+        const expOpen = Boolean(state.physicsExplainOpen);
+        const explainBtn = $("pl-btn-explain");
+        if (explainBtn) {
+          explainBtn.textContent = isEn
+            ? (expOpen ? "💡 Hide Explanation" : "💡 Explain Phenomenon")
+            : (expOpen ? "💡 Ẩn Giải Thích" : "💡 Giải thích hiện tượng");
+          explainBtn.classList.toggle("is-active", expOpen);
+        }
+        const nextBtn = $("pl-btn-next-exp");
+        if (nextBtn) {
+          nextBtn.textContent = isEn ? "⏭ Next Experiment" : "⏭ Thử nghiệm tiếp theo";
+        }
+        const goalBox = $("pl-exp-goal");
+        if (goalBox) {
+          if (state.physicsExpGoalText) {
+            goalBox.textContent = state.physicsExpGoalText;
+            goalBox.classList.remove("hidden");
+          } else {
+            goalBox.classList.add("hidden");
+          }
+        }
+        const card = $("pl-explain-card");
+        if (card) {
+          card.classList.toggle("hidden", !expOpen);
+          if (expOpen) {
+            const ph = state.physics;
+            const route = getCockpitRouteInfo();
+            const expData = UX.getExplanation({
+              tab: state.physicsLabTab || "spectrum",
+              spec: P ? P.spectrumFromLogEv(ph.specLogEv) : null,
+              flight: P ? P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, ph.relBeta, ph.rel1gRocket) : null,
+              hawking: P ? P.computeHawking(ph.bhMassSolar) : null,
+              relBeta: ph.relBeta,
+              relVisibleOnly: ph.relVisibleOnly,
+              rel1gRocket: ph.rel1gRocket,
+              bhMassSolar: ph.bhMassSolar,
+              audioState: aud || { physicsMode: "off" },
+            }, level, state.lang);
+            setTxt("pl-exp-badge", expData.badge);
+            setTxt("pl-exp-eq", expData.equationHint || "");
+            setTxt("pl-exp-title", expData.title);
+            setTxt("pl-exp-body", expData.summary);
+            setTxt("pl-exp-obs", expData.observation);
+          }
+        }
       }
 
       function updateCkRelHud(route, ss) {
@@ -20130,32 +20278,40 @@
         const P = v31Core();
         if (!pill || !P || state.skyMode !== "cockpit3d" || !state.physics.relOn) return;
         const fl = P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, state.physics.relBeta, state.physics.rel1gRocket);
-        const curBeta = state.physics.rel1gRocket ? (Math.sin(Math.PI * Math.min(0.99, Math.max(0.05, state.cockpit.progress || 0.5))) * fl.peakBeta) : fl.beta;
-        const gShow = fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : fl.gamma.toFixed(2);
-        const nose = P.computeRelativisticMetrics(Math.max(0.1, curBeta), 1.0, 5800, state.physics.relVisibleOnly);
-        const dShow = nose.delta >= 1000 ? P.formatSci(nose.delta, 3) : nose.delta.toFixed(2);
-        setTxt("ck-rel-hud-txt", `β=${fl.beta.toFixed(4)} • γ=${gShow} • δ=${dShow} | τ=${P.formatDurationShort(fl.shipYears, state.lang)} / t=${P.formatDurationShort(fl.earthYears, state.lang)}`);
+        const curBeta = state.physics.rel1gRocket
+          ? (Math.sin(Math.PI * Math.min(0.99, Math.max(0.05, state.cockpit.progress || 0.5))) * fl.peakBeta)
+          : fl.beta;
+        const gShow = fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : (fl.beta === 0 ? "1" : fl.gamma.toFixed(3));
+        const nose = P.computeRelativisticMetrics(curBeta, 1.0, 5800, state.physics.relVisibleOnly);
+        const dShow = nose.delta >= 1000 ? P.formatSci(nose.delta, 3) : (nose.beta === 0 ? "1" : nose.delta.toFixed(2));
+        const bShow = fl.beta === 0 ? "0" : fl.beta.toFixed(4);
+        const durShow = fl.stationary
+          ? (state.lang === "en" ? "Stationary" : "Đứng yên")
+          : `τ=${P.formatDurationShort(fl.shipYears, state.lang)} / t=${P.formatDurationShort(fl.earthYears, state.lang)}`;
+        setTxt("ck-rel-hud-txt", `β=${bShow} • γ=${gShow} • δ=${dShow} | ${durShow}`);
       }
 
       function renderMissionsDrawer() {
         const isEn = state.lang === "en";
         const P = v31Core(), L = v31License();
         if (!P || !P.GUIDED_MISSIONS) return;
+        const isPro = !L || L.getInfo().isPro;
         setTxt("missions-title", isEn ? "⚛ 5 Guided Physics Expeditions" : "⚛ 5 Chuyến Thám Hiểm Vật Lý");
         setTxt("missions-sub", isEn ? "1-tap real relativistic & astrophysics simulations" : "Khởi chạy mô phỏng vật lý thực chỉ với 1 chạm");
         const box = $("missions-list");
         if (!box) return;
         box.innerHTML = P.GUIDED_MISSIONS.map((m) => {
           const locked = m.tier === "pro" && L && !L.can("guided_pro");
+          const disp = P.getMissionDisplay ? P.getMissionDisplay(m, isPro, state.lang) : { title: isEn ? m.titleEn : m.titleVi, sub: isEn ? m.subEn : m.subVi, badge: isEn ? m.badgeEn : m.badgeVi };
           return `
             <button type="button" data-launch-mission="${m.id}"
               class="w-full p-3 rounded-xl bg-obsidian/90 border border-[rgba(223,188,114,0.3)] hover:border-gold text-left space-y-1 transition">
               <div class="flex items-center justify-between gap-2">
-                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${locked ? "bg-gold/20 text-gold" : "bg-jade/20 text-jade"}">${escapeHtml(isEn ? m.badgeEn : m.badgeVi)}${locked ? " 🔒" : ""}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${locked ? "bg-gold/20 text-gold" : "bg-jade/20 text-jade"}">${escapeHtml(disp.badge)}${locked ? " 🔒" : ""}</span>
                 <span class="text-[10px] font-mono text-gold">${isEn ? "Launch →" : "Bay ngay →"}</span>
               </div>
-              <p class="text-xs font-bold text-ivory leading-snug">${escapeHtml(isEn ? m.titleEn : m.titleVi)}</p>
-              <p class="text-[11px] text-muted leading-snug">${escapeHtml(isEn ? m.subEn : m.subVi)}</p>
+              <p class="text-xs font-bold text-ivory leading-snug">${escapeHtml(disp.title)}</p>
+              <p class="text-[11px] text-muted leading-snug">${escapeHtml(disp.sub)}</p>
             </button>
           `;
         }).join("");
@@ -20171,8 +20327,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with Founder Pass ($20).`
-            : `Mở khóa nhiệm vụ Pro này với gói Founder Pass (189k / $20).`);
+            ? `Unlock "${m.titleEn}" with Skyward Pro ($20).`
+            : `Mở khóa nhiệm vụ Pro này với gói Skyward Pro (189k / $20).`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -20228,39 +20384,42 @@
         }
         syncPhysicsLabUI();
         syncV31HudVisibility();
-        showToast(isEn ? `Mission active: ${m.titleEn}` : `Đang chạy: ${m.titleVi}`);
+        const disp = P.getMissionDisplay ? P.getMissionDisplay(m, isPro, state.lang) : { title: isEn ? m.titleEn : m.titleVi };
+        showToast(isEn ? `Mission active: ${disp.title}` : `Đang chạy: ${disp.title}`);
       }
 
-      function openEquationsModal(objOverride) {
+      let lastEqContext = { obj: null, source: "lab" };
+      function openEquationsModal(objOverride, source = "object") {
         const P = v31Core();
-        if (!P || !P.getEquationsPayload) return;
-        const obj = objOverride || state.detailTargetObj || getMasterCatalog().find((x) => x.id === "SgrA") || { id: "Sun", type: "planet", vi: "Mặt Trời", en: "Sun" };
-        const eq = P.getEquationsPayload(obj, {
+        if (!P) return;
+        const resolvedSource = source === "lab" ? "lab" : (objOverride ? "object" : "lab");
+        const obj = objOverride !== undefined
+          ? objOverride
+          : (resolvedSource === "lab"
+              ? null
+              : (state.detailTargetObj || getMasterCatalog().find((x) => x.id === "SgrA") || { id: "Sun", type: "planet", vi: "Mặt Trời", en: "Sun" }));
+        lastEqContext = { obj, source: resolvedSource };
+        const physState = {
           relBeta: state.physics.relBeta,
           relVisibleOnly: state.physics.relVisibleOnly,
+          rel1gRocket: state.physics.rel1gRocket,
           bhMassSolar: state.physics.bhMassSolar,
+          bhMassSource: resolvedSource,
           specLogEv: state.physics.specLogEv,
           yearOffset: state.yearOffset,
           cosmicEpochYears: state.cosmicEpochYears,
-        }, state.lang);
-        setTxt("eq-modal-title", eq.title);
+        };
         const body = $("eq-modal-body");
-        if (body) {
-          body.innerHTML = eq.blocks.map((b) => `
-            <div class="p-3 rounded-xl bg-obsidian/90 border border-[rgba(223,188,114,0.28)] space-y-1.5">
-              <p class="text-xs font-bold text-gold">${escapeHtml(b.title)}</p>
-              <p class="text-[11px] text-ivory/80 italic">${escapeHtml(b.convention)}</p>
-              <div class="p-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.1)] font-mono text-[11px] text-jade space-y-1 overflow-x-auto">
-                ${b.formulas.map((f) => `<div>${escapeHtml(f)}</div>`).join("")}
-              </div>
-              <p class="text-[10px] font-mono text-muted">${state.lang === "en" ? "Source:" : "Nguồn:"} ${escapeHtml(b.source)}</p>
-            </div>
-          `).join("") + `
-            <div class="p-2.5 rounded-xl bg-surface/80 border border-jade/30 text-[11px]">
-              <p class="font-mono text-jade font-bold">${escapeHtml(eq.epoch.badge)}</p>
-              <p class="text-ivory/85 mt-0.5">${escapeHtml(eq.epoch.note)}</p>
-            </div>
-          `;
+        if (window.SkyEquationsUI && body) {
+          window.SkyEquationsUI.renderModal({
+            container: body,
+            titleEl: $("eq-modal-title"),
+            obj,
+            physState,
+            lang: state.lang,
+            core: P,
+          });
+          body.scrollTop = 0;
         }
         const m = $("equations-modal");
         if (m) m.classList.remove("hidden");
@@ -20325,8 +20484,8 @@
             if (!P) return;
             if (L && !L.isBandAllowed(bid)) {
               openPricingModal(state.lang === "en"
-                ? `Explore the ${bid.toUpperCase()} spectrum with Founder.`
-                : `Khám phá dải phổ ${bid.toUpperCase()} với gói Founder.`);
+                ? `Explore the ${bid.toUpperCase()} spectrum with Skyward Pro.`
+                : `Khám phá dải phổ ${bid.toUpperCase()} với gói Skyward Pro.`);
               return;
             }
             const band = P.SPECTRUM_BANDS.find((x) => x.id === bid);
@@ -20380,6 +20539,43 @@
         ["spectrum", "relativity", "bh", "media"].forEach((k) => {
           on(`pl-tab-${k}`, "click", () => { state.physicsLabTab = k; syncPhysicsLabUI(); });
         });
+        ["basic", "advanced", "deep"].forEach((lvl) => {
+          on(`pl-lvl-${lvl}`, "click", () => {
+            if (window.SkyPhysicsLabUI) state.physicsLabLevel = window.SkyPhysicsLabUI.setLevel(lvl);
+            else state.physicsLabLevel = lvl;
+            state.physicsExplainOpen = true;
+            syncPhysicsLabUI();
+          });
+        });
+        on("pl-btn-explain", "click", () => {
+          state.physicsExplainOpen = !state.physicsExplainOpen;
+          syncPhysicsLabUI();
+        });
+        on("pl-btn-next-exp", "click", () => {
+          const UX = window.SkyPhysicsLabUI;
+          if (!UX) return;
+          const canPro = !L || (L.getInfo && L.getInfo().isPro);
+          const next = UX.getNextExperiment({ currentId: state.physicsExpId, canPro, lang: state.lang });
+          const app = next.apply || {};
+          state.physicsExpId = next.id;
+          state.physicsExpGoalText = `${next.index}/${next.total} • ${next.title} — ${next.goal}`;
+          if (app.tab) state.physicsLabTab = app.tab;
+          if (typeof app.specOn === "boolean") state.physics.specOn = app.specOn;
+          if (typeof app.specLogEv === "number" && P) {
+            state.physics.specLogEv = app.specLogEv;
+            state.physics.specBandId = P.spectrumFromLogEv(app.specLogEv).band.id;
+          }
+          if (typeof app.relOn === "boolean") state.physics.relOn = app.relOn;
+          if (typeof app.relBeta === "number") state.physics.relBeta = app.relBeta;
+          if (typeof app.relVisibleOnly === "boolean") state.physics.relVisibleOnly = app.relVisibleOnly;
+          if (typeof app.rel1gRocket === "boolean") state.physics.rel1gRocket = app.rel1gRocket;
+          if (typeof app.bhMassSolar === "number") state.physics.bhMassSolar = app.bhMassSolar;
+          if (app.audioMode && A) A.playPhysicsMode(app.audioMode);
+          state.physicsExplainOpen = true;
+          syncPhysicsLabUI();
+          syncV31HudVisibility();
+        });
+        syncCulturalNatureBanners();
 
         on("pl-spec-slider", "input", (e) => {
           const val = parseFloat(e.target.value);
@@ -20387,8 +20583,8 @@
           const sp = P.spectrumFromLogEv(val);
           if (L && !L.isBandAllowed(sp.band.id)) {
             openPricingModal(state.lang === "en"
-              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Founder Pass $20.`
-              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Founder Pass 189k / $20.`);
+              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Skyward Pro $20.`
+              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Skyward Pro 189k / $20.`);
             state.physics.specLogEv = -3.18;
             state.physics.specOn = true;
             syncPhysicsLabUI();
@@ -20414,8 +20610,8 @@
             state.physics.relBeta = maxB;
             e.target.value = String(maxB);
             openPricingModal(state.lang === "en"
-              ? "Unlock 0.9999c & Relativistic Beaming — Founder Pass $20"
-              : "Mở khóa 0.9999c & Relativistic Beaming — Founder Pass 189k / $20");
+              ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro $20"
+              : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro 189k / $20");
             syncPhysicsLabUI();
             return;
           }
@@ -20430,8 +20626,8 @@
         on("pl-rel-1g", "click", () => {
           if (L && !L.can("rocket_1g")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Founder Pass $20"
-              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Founder Pass $20");
+              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Skyward Pro $20"
+              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Skyward Pro $20");
             return;
           }
           state.physics.rel1gRocket = !state.physics.rel1gRocket;
@@ -20443,8 +20639,8 @@
         on("pl-bh-mass", "input", (e) => {
           if (L && !L.can("bh_custom")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Founder Pass $20"
-              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Founder Pass $20");
+              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Skyward Pro $20"
+              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Skyward Pro $20");
             e.target.value = String(Math.log10(4.3e6));
             return;
           }
@@ -20455,7 +20651,7 @@
           b.addEventListener("click", () => {
             const m = Number(b.dataset.bhPreset);
             if (L && !L.can("bh_custom") && m !== 4.3e6) {
-              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Founder Pass ($20)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Founder Pass ($20).");
+              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Skyward Pro ($20)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Skyward Pro ($20).");
               return;
             }
             state.physics.bhMassSolar = m;
@@ -20463,7 +20659,9 @@
           });
         });
         on("pl-bh-open-orbit", "click", () => openPlanetOrbitMode("SgrA"));
-        on("pl-bh-equations", "click", () => openEquationsModal(getMasterCatalog().find((x) => x.id === "SgrA")));
+        on("pl-bh-equations", "click", () => openEquationsModal(null, "lab"));
+        on("pl-spec-equations", "click", () => openEquationsModal(null, "lab"));
+        on("pl-rel-equations", "click", () => openEquationsModal(null, "lab"));
 
         on("pl-aud-ambient", "click", () => {
           if (!A) return;
@@ -20487,7 +20685,7 @@
         });
         on("pl-exp-clip", "click", () => {
           if (L && !L.can("clean_export")) {
-            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Founder Pass $20" : "Mở khóa Quay Clip 1080p Sạch Watermark — Founder Pass $20");
+            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Skyward Pro $20" : "Mở khóa Quay Clip 1080p Sạch Watermark — Skyward Pro $20");
             return;
           }
           if (!L) return;
@@ -20527,10 +20725,28 @@
         });
         on("btn-close-missions", "click", () => { const d = $("missions-drawer"); if (d) d.classList.add("hidden"); });
 
-        on("det-btn-equations", "click", () => openEquationsModal(state.detailTargetObj));
+        on("det-btn-equations", "click", () => openEquationsModal(state.detailTargetObj, "object"));
         on("btn-close-eq-modal", "click", () => { const m = $("equations-modal"); if (m) m.classList.add("hidden"); });
 
         window.SkyAccount.init(state.lang);
+
+        ["pl-pres-mode", "pl-share-preset", "pl-exp-clip"].forEach((id) => {
+          const el = $(id);
+          if (el && el.classList) el.classList.add("ux-advanced-only");
+        });
+        if (window.SkyUXControls) {
+          state.uiComplexity = window.SkyUXControls.getUiMode();
+          window.SkyUXControls.applyUiMode(document, state.uiComplexity);
+          if (window.SkyI18nV32) window.SkyUXControls.syncSettingsUXStrings(document, state.lang, state.appMode, window.SkyI18nV32);
+          on("set-ui-basic", "click", () => {
+            state.uiComplexity = window.SkyUXControls.setUiMode("basic");
+            window.SkyUXControls.applyUiMode(document, state.uiComplexity);
+          });
+          on("set-ui-advanced", "click", () => {
+            state.uiComplexity = window.SkyUXControls.setUiMode("advanced");
+            window.SkyUXControls.applyUiMode(document, state.uiComplexity);
+          });
+        }
 
         applyPresetFromHash();
         syncAppModeUI();
@@ -20542,25 +20758,66 @@
       // iOS Safari pinch-zooms the page on gesture events; keep the sky stage and the location map for their own gestures
       document.addEventListener("gesturestart", (e) => { if (e.target && e.target.closest && e.target.closest("#sky-stage, #loc-map-sheet")) e.preventDefault(); });
       window.onload = function () {
-        loadProfile();
-        bindEvents();
-        initV31System();
-        initSheets();
-        syncProfileAndRecompute();
-        applyLanguageUI();
-        syncLocationUI();
-        updateStatusClock();
-        setInterval(updateStatusClock, 15000);
-        setInterval(updateDetailCountdown, 1000);
-        state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.init($("sky-webgl-canvas")));
-        if (state.webglReady) {
-          window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
-          updateCatalogPill();
+        const bootApp = () => {
+          loadProfile();
+          bindEvents();
+          initV31System();
+          initSheets();
+          syncProfileAndRecompute();
+          applyLanguageUI();
+          syncLocationUI();
+          updateStatusClock();
+          setInterval(updateStatusClock, 15000);
+          setInterval(updateDetailCountdown, 1000);
+          state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.init($("sky-webgl-canvas")));
+          if (state.webglReady) {
+            window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
+            updateCatalogPill();
+          }
+          resizeCanvas();
+          if (window.SkyLifecycle) {
+            window.SkyLifecycle.attachWebGLRecovery({
+              win: window,
+              doc: document,
+              getLang: () => state.lang,
+              onRetry: () => {
+                const cv = $("sky-webgl-canvas");
+                if (cv && window.SkyWebGLEngine && window.SkyWebGLEngine.init(cv)) {
+                  state.webglReady = true;
+                  window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
+                  if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("skyglrestored"));
+                  updateCatalogPill();
+                  resizeCanvas();
+                }
+              },
+            });
+            skyRenderLoop = window.SkyLifecycle.createRenderLoop({
+              onFrame: drawSkyFrame,
+              isActive: () => state.activeTab === "sky",
+              onQualityChange: (tier) => {
+                if (window.SkyWebGLEngine && window.SkyWebGLEngine.setQualityTier) {
+                  window.SkyWebGLEngine.setQualityTier(tier);
+                }
+              },
+              doc: document,
+              win: window,
+            });
+            skyRenderLoop.start();
+          } else {
+            requestAnimationFrame(drawSkyFrame);
+          }
+          window.addEventListener("skyglrestored", updateCatalogPill);
+          scheduleSkyCatalogLoad();
+        };
+
+        if (window.SkyLifecycle && window.SkyLifecycle.runSafeBoot) {
+          window.SkyLifecycle.runSafeBoot(bootApp, {
+            doc: document,
+            getLang: () => state.lang || "vi",
+          });
+        } else {
+          bootApp();
         }
-        resizeCanvas();
-        requestAnimationFrame(drawSkyFrame);
-        window.addEventListener("skyglrestored", updateCatalogPill);
-        scheduleSkyCatalogLoad();
       };
     })();
   </script>

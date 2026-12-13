@@ -4,7 +4,7 @@
 - **Last Updated**: 2026-12-13
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
 
-## 1. Completed Items (`SKY-001` .. `SKY-007`)
+## 1. Completed Items (`SKY-001` .. `SKY-008`)
 
 | Ticket | Commit SHA | Summary |
 |---|---|---|
@@ -15,20 +15,22 @@
 | `SKY-005` | `c6fa81d` | Verified Founder (`owner: true`) full `pro` + `educator` + `owner` entitlements, `FOUNDER` badge, capability checklist |
 | `SKY-006` | `7de2bfe` | Fixed 5 scientific defects (`0c` stationary, dimensionless Binet equation, dynamic mission durations, computed Sgr A* Galactic coords, CIE $V(\lambda)$ quadrature + $\delta^{-2}$ flux, Sirius White Dwarf fate) |
 | `SKY-007` | `b731fdf` | Offline bundled KaTeX `0.19.1` (`assets/vendor/katex/`), `sw.js` cache registration, `assets/equations-ui.js` & `assets/equations.css` |
+| `docs` | `d57c67f` | Synced `docs/PLAN.md`, `docs/HANDOFF.md`, and Single-Writer & Anti-Conflict Protocol in `AGENTS.md` |
+| `SKY-008` | *(committing now)* | Physics Lab UX upgrade (`app/physics/lab-ui.js`, `assets/physics-lab.css`, 3 levels `basic`/`advanced`/`deep`, Phenomenon Explainer, Next Experiment stepper, cultural separation banners, SW/build parity) |
 
-### Latest Baseline Verification Results
-- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **33/33 passed** (Worker 9/9, Mobile 8/8, Entitlements 4/4, Physics 9/9, KaTeX Equations 3/3)
+### Latest Verification Results (`SKY-008`)
+- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **37/37 passed** (Worker 9, Mobile 8, Entitlements 4, Physics 9, KaTeX Equations 3, Physics Lab UI 4)
 - `node tools/lint_stories.js`: **passed**
 - `node tools/check_location_data.js`: **passed** (165 spots)
-- `node tools/build-site.mjs`: **passed**
-- `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, synced cleanly
+- `node tools/build-site.mjs`: **passed** (`dist/` includes `app/`)
+- `cd mobile && npm test && npm run build`: **8/8 passed** (`mobile/www/` includes `app/`)
 
 ## 2. Current Exact File / Task in Progress
-- Just synced canonical docs: `docs/PLAN.md`, `AGENTS.md` (Single-Writer & Anti-Conflict Protocol), and `docs/HANDOFF.md`.
-- **Next Task**: `SKY-008` — Upgrade Physics Lab UX (`app/physics/lab-ui.js`, `assets/physics-lab.css`, `index.html` `#physics-lab-dock` & `#tab-panel-via` / `#tab-panel-tuvi` cultural separation banners, `tools/build-site.mjs`, `mobile/build.mjs`, `_headers`, `sw.js`, `tests/physics-lab-ui.test.mjs`).
+- `SKY-008` verified and committed cleanly.
+- **Next Task**: `SKY-009` — App-wide UI/UX upgrade (`assets/ui-upgrade.css` >=44x44 touch targets & 14-15px body typography, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js` Basic/Advanced progressive UI mode, `#account-section-heading`, 100% VI/EN parity with zero mixed labels, `tests/ui-i18n-ux.test.mjs`).
 
 ## 3. Exact Next Command / Test to Run
-After implementing `SKY-008`:
+After implementing `SKY-009`:
 ```bash
 node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs
 node tools/build-site.mjs

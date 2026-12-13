@@ -1,10 +1,12 @@
-const CACHE_NAME = "skywardx-v3.3-p0-1";
+const CACHE_NAME = "skywardx-v3.4-p1-1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./assets/skyward.css",
   "./assets/account.css",
   "./assets/equations.css",
+  "./assets/physics-lab.css",
+  "./app/physics/lab-ui.js",
   "./assets/vendor/katex/katex.min.css",
   "./assets/vendor/katex/katex.min.js",
   "./assets/vendor/katex/fonts/KaTeX_AMS-Regular.woff2",

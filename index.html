@@ -26,6 +26,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="./assets/equations.css" />
+  <link rel="stylesheet" href="./assets/physics-lab.css" />
   <link rel="stylesheet" href="./assets/skyward.css" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -503,6 +504,27 @@
                 <button id="pl-tab-relativity" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Relativity</button>
                 <button id="pl-tab-bh" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Black Hole</button>
                 <button id="pl-tab-media" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Audio/Export</button>
+              </div>
+              <div id="pl-ux-controls" class="pl-ux-bar">
+                <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
+                  <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
+                  <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
+                  <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
+                </div>
+                <div id="pl-ux-actions" class="pl-ux-actions">
+                  <button id="pl-btn-explain" type="button" class="pl-ux-action-btn is-primary">💡 Giải thích hiện tượng</button>
+                  <button id="pl-btn-next-exp" type="button" class="pl-ux-action-btn">⏭ Thử nghiệm tiếp theo</button>
+                </div>
+              </div>
+              <div id="pl-exp-goal" class="hidden pl-exp-goal"></div>
+              <div id="pl-explain-card" class="hidden pl-explain-card">
+                <div class="pl-explain-head">
+                  <span id="pl-exp-badge" class="pl-explain-badge">Cơ bản</span>
+                  <span id="pl-exp-eq" class="pl-explain-eq"></span>
+                </div>
+                <h4 id="pl-exp-title" class="pl-explain-title"></h4>
+                <p id="pl-exp-body" class="pl-explain-body"></p>
+                <p id="pl-exp-obs" class="pl-explain-obs"></p>
               </div>
 
               <!-- Pane 1: Multi-Wavelength Spectrum -->
@@ -1562,6 +1584,11 @@
              TAB 2: VÍA HÔM NAY / DAILY VIBE
              ============================================================= -->
         <section id="tab-panel-via" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3">
+          <aside id="via-nature-banner" class="nature-banner" aria-label="Cultural heritage context">
+            <span id="via-nature-badge" class="nature-banner-badge">Văn hóa Truyền thống • Chiêm nghiệm</span>
+            <h3 id="via-nature-title" class="nature-banner-title">Điểm Vía &amp; Lịch Tiết Khí (Góc nhìn Văn hóa)</h3>
+            <p id="via-nature-body" class="nature-banner-body">Truyền thống dân gian tính cục bộ trên máy, độc lập hoàn toàn với số liệu quan trắc sao và mô phỏng Vật lý Thiên văn.</p>
+          </aside>
           <!-- Empty State when no profile entered -->
           <div id="via-empty-state" class="e-card-gold p-6 text-center space-y-4 my-2">
             <div class="w-16 h-16 mx-auto rounded-full bg-obsidian/90 border border-gold/45 flex items-center justify-center shadow-lg">
@@ -1730,6 +1757,11 @@
              TAB 3: LÁ SỐ TỬ VI / DESTINY CHART
              ============================================================= -->
         <section id="tab-panel-tuvi" class="hidden flex-1 overflow-y-auto scroll-area p-3 space-y-3">
+          <aside id="tuvi-nature-banner" class="nature-banner" aria-label="Cultural heritage context">
+            <span id="tuvi-nature-badge" class="nature-banner-badge">Di sản Văn hóa • Truyền thống</span>
+            <h3 id="tuvi-nature-title" class="nature-banner-title">Lá Số Tử Vi Đông Phương (Chiêm nghiệm Văn hóa)</h3>
+            <p id="tuvi-nature-body" class="nature-banner-body">Tính toán hoàn toàn cục bộ trên thiết bị cho mục đích văn hóa &amp; chiêm nghiệm cá nhân. Tách biệt độc lập với mô-đun Vật lý Thiên văn chuẩn IAU của SkywardX.</p>
+          </aside>
           <!-- Empty State when no profile entered -->
           <div id="tuvi-empty-state" class="e-card-gold p-6 text-center space-y-4 my-2">
             <div class="w-16 h-16 mx-auto rounded-full bg-obsidian/90 border border-gold/45 flex items-center justify-center shadow-lg">
@@ -2303,6 +2335,7 @@
   <script src="./assets/physics-core.js"></script>
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
+  <script src="./app/physics/lab-ui.js"></script>
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
   <script src="./assets/license-client.js"></script>
@@ -17642,6 +17675,7 @@
         setTxt("nav-lbl-profile", t("navProfile"));
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
+        if (typeof syncCulturalNatureBanners === "function") syncCulturalNatureBanners();
         if (typeof syncPricingUI === "function") syncPricingUI();
         { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
@@ -20180,6 +20214,80 @@
         const presBtn = $("pl-pres-mode");
         if (presBtn) presBtn.textContent = state.presentationMode ? (isEn ? "🎓 Presentation: ON" : "🎓 Thuyết trình: ON") : (isEn ? "🎓 Lecture Presentation" : "🎓 Thuyết trình Giảng đường");
         setTxt("pl-share-preset", isEn ? "🔗 Share View Preset Link" : "🔗 Chia sẻ Preset Góc Nhìn");
+        syncPhysicsLabUX(P, aud);
+      }
+
+      function syncCulturalNatureBanners() {
+        const UX = window.SkyPhysicsLabUI;
+        if (!UX) return;
+        const via = UX.getNatureBanner("eastern_via", state.lang);
+        setTxt("via-nature-badge", via.badge);
+        setTxt("via-nature-title", via.title);
+        setTxt("via-nature-body", via.body);
+        const tuvi = UX.getNatureBanner("eastern_tuvi", state.lang);
+        setTxt("tuvi-nature-badge", tuvi.badge);
+        setTxt("tuvi-nature-title", tuvi.title);
+        setTxt("tuvi-nature-body", tuvi.body);
+      }
+
+      function syncPhysicsLabUX(P, aud) {
+        const UX = window.SkyPhysicsLabUI;
+        if (!UX) return;
+        const isEn = state.lang === "en";
+        const level = state.physicsLabLevel || UX.getLevel();
+        state.physicsLabLevel = level;
+        ["basic", "advanced", "deep"].forEach((lvl) => {
+          const btn = $(`pl-lvl-${lvl}`);
+          if (!btn) return;
+          btn.textContent = UX.getLevelLabel(lvl, state.lang);
+          btn.classList.toggle("is-active", lvl === level);
+          btn.setAttribute("aria-pressed", lvl === level ? "true" : "false");
+        });
+        const expOpen = Boolean(state.physicsExplainOpen);
+        const explainBtn = $("pl-btn-explain");
+        if (explainBtn) {
+          explainBtn.textContent = isEn
+            ? (expOpen ? "💡 Hide Explanation" : "💡 Explain Phenomenon")
+            : (expOpen ? "💡 Ẩn Giải Thích" : "💡 Giải thích hiện tượng");
+          explainBtn.classList.toggle("is-active", expOpen);
+        }
+        const nextBtn = $("pl-btn-next-exp");
+        if (nextBtn) {
+          nextBtn.textContent = isEn ? "⏭ Next Experiment" : "⏭ Thử nghiệm tiếp theo";
+        }
+        const goalBox = $("pl-exp-goal");
+        if (goalBox) {
+          if (state.physicsExpGoalText) {
+            goalBox.textContent = state.physicsExpGoalText;
+            goalBox.classList.remove("hidden");
+          } else {
+            goalBox.classList.add("hidden");
+          }
+        }
+        const card = $("pl-explain-card");
+        if (card) {
+          card.classList.toggle("hidden", !expOpen);
+          if (expOpen) {
+            const ph = state.physics;
+            const route = getCockpitRouteInfo();
+            const expData = UX.getExplanation({
+              tab: state.physicsLabTab || "spectrum",
+              spec: P ? P.spectrumFromLogEv(ph.specLogEv) : null,
+              flight: P ? P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, ph.relBeta, ph.rel1gRocket) : null,
+              hawking: P ? P.computeHawking(ph.bhMassSolar) : null,
+              relBeta: ph.relBeta,
+              relVisibleOnly: ph.relVisibleOnly,
+              rel1gRocket: ph.rel1gRocket,
+              bhMassSolar: ph.bhMassSolar,
+              audioState: aud || { physicsMode: "off" },
+            }, level, state.lang);
+            setTxt("pl-exp-badge", expData.badge);
+            setTxt("pl-exp-eq", expData.equationHint || "");
+            setTxt("pl-exp-title", expData.title);
+            setTxt("pl-exp-body", expData.summary);
+            setTxt("pl-exp-obs", expData.observation);
+          }
+        }
       }
 
       function updateCkRelHud(route, ss) {
@@ -20448,6 +20556,43 @@
         ["spectrum", "relativity", "bh", "media"].forEach((k) => {
           on(`pl-tab-${k}`, "click", () => { state.physicsLabTab = k; syncPhysicsLabUI(); });
         });
+        ["basic", "advanced", "deep"].forEach((lvl) => {
+          on(`pl-lvl-${lvl}`, "click", () => {
+            if (window.SkyPhysicsLabUI) state.physicsLabLevel = window.SkyPhysicsLabUI.setLevel(lvl);
+            else state.physicsLabLevel = lvl;
+            state.physicsExplainOpen = true;
+            syncPhysicsLabUI();
+          });
+        });
+        on("pl-btn-explain", "click", () => {
+          state.physicsExplainOpen = !state.physicsExplainOpen;
+          syncPhysicsLabUI();
+        });
+        on("pl-btn-next-exp", "click", () => {
+          const UX = window.SkyPhysicsLabUI;
+          if (!UX) return;
+          const canPro = !L || (L.getInfo && L.getInfo().isPro);
+          const next = UX.getNextExperiment({ currentId: state.physicsExpId, canPro, lang: state.lang });
+          const app = next.apply || {};
+          state.physicsExpId = next.id;
+          state.physicsExpGoalText = `${next.index}/${next.total} • ${next.title} — ${next.goal}`;
+          if (app.tab) state.physicsLabTab = app.tab;
+          if (typeof app.specOn === "boolean") state.physics.specOn = app.specOn;
+          if (typeof app.specLogEv === "number" && P) {
+            state.physics.specLogEv = app.specLogEv;
+            state.physics.specBandId = P.spectrumFromLogEv(app.specLogEv).band.id;
+          }
+          if (typeof app.relOn === "boolean") state.physics.relOn = app.relOn;
+          if (typeof app.relBeta === "number") state.physics.relBeta = app.relBeta;
+          if (typeof app.relVisibleOnly === "boolean") state.physics.relVisibleOnly = app.relVisibleOnly;
+          if (typeof app.rel1gRocket === "boolean") state.physics.rel1gRocket = app.rel1gRocket;
+          if (typeof app.bhMassSolar === "number") state.physics.bhMassSolar = app.bhMassSolar;
+          if (app.audioMode && A) A.playPhysicsMode(app.audioMode);
+          state.physicsExplainOpen = true;
+          syncPhysicsLabUI();
+          syncV31HudVisibility();
+        });
+        syncCulturalNatureBanners();
 
         on("pl-spec-slider", "input", (e) => {
           const val = parseFloat(e.target.value);

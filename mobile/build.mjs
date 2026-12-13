@@ -18,6 +18,7 @@ function originEnv(name) {
   return JSON.stringify(value);
 }
 cpSync("../assets", "www/assets", { recursive: true });
+cpSync("../app", "www/app", { recursive: true });
 cpSync("../feedback.html", "www/feedback.html");
 cpSync("mobile.css", "www/mobile.css");
 const html = readFileSync("../index.html", "utf8")

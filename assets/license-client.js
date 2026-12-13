@@ -41,9 +41,18 @@
     });
   }
 
-  function storageGet(k) { try { return global.localStorage ? global.localStorage.getItem(k) : null; } catch (_) { return null; } }
-  function storageSet(k, v) { try { if (global.localStorage) global.localStorage.setItem(k, v); } catch (_) {} }
-  function storageDel(k) { try { if (global.localStorage) global.localStorage.removeItem(k); } catch (_) {} }
+  function storageGet(k) {
+    if (global.SkyStorage && typeof global.SkyStorage.get === "function") return global.SkyStorage.get(k);
+    try { return global.localStorage ? global.localStorage.getItem(k) : null; } catch (_) { return null; }
+  }
+  function storageSet(k, v) {
+    if (global.SkyStorage && typeof global.SkyStorage.set === "function") { global.SkyStorage.set(k, v); return; }
+    try { if (global.localStorage) global.localStorage.setItem(k, v); } catch (_) {}
+  }
+  function storageDel(k) {
+    if (global.SkyStorage && typeof global.SkyStorage.remove === "function") { global.SkyStorage.remove(k); return; }
+    try { if (global.localStorage) global.localStorage.removeItem(k); } catch (_) {}
+  }
 
   function getOrCreateActivationId() {
     let id = storageGet(ACT_KEY);

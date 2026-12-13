@@ -4,7 +4,7 @@
 - **Last Updated**: 2026-12-13
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
 
-## 1. Completed Items (`SKY-001` .. `SKY-010`)
+## 1. Completed Items (`SKY-001` .. `SKY-011`)
 
 | Ticket | Commit SHA | Summary |
 |---|---|---|
@@ -18,23 +18,26 @@
 | `docs` | `d57c67f` | Synced `docs/PLAN.md`, `docs/HANDOFF.md`, and Single-Writer & Anti-Conflict Protocol in `AGENTS.md` |
 | `SKY-008` | `1ef2b93` | Physics Lab UX upgrade (`app/physics/lab-ui.js`, `assets/physics-lab.css`, 3 levels, Phenomenon Explainer, Next Experiment stepper, cultural separation banners) |
 | `SKY-009` | `f230c5b` | App-wide UI/UX upgrade (`assets/ui-upgrade.css` >=44x44 touch targets & 14px body text, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js`, `#account-section-heading`, 100% VI/EN parity) |
-| `SKY-010` | *(committing now)* | `app/core/lifecycle.js` & `assets/sky-webgl.js`: background/inactive-tab rAF pause, EMA adaptive DPR governor (`high`/`medium`/`low`), WebGL context-loss banner, and safe boot recovery preserving `skyward_profile*` |
+| `SKY-010` | `3150ef4` | `app/core/lifecycle.js` & `assets/sky-webgl.js`: background/inactive-tab rAF pause, EMA adaptive DPR governor, WebGL context-loss banner, and safe boot recovery preserving `skyward_profile*` |
+| `SKY-011` | *(committing now)* | Extracted `app/core/storage.js` (`SkyStorage`) and `app/astronomy/catalog-blackholes.js` (`SKY_BLACKHOLES`), SW `CORE_ASSETS` & mobile build parity tests |
 
-### Latest Verification Results (`SKY-010`)
-- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **45/45 passed**
+### Latest Verification Results (`SKY-011`)
+- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **48/48 passed**
 - `node tools/lint_stories.js`: **passed** (`lint ok`)
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
 - `cd mobile && npm test && npm run build`: **8/8 passed**, build succeeded
 
 ## 2. Current Exact File / Task in Progress
-- `SKY-010` verified and committed cleanly.
-- **Next Task**: `SKY-011` — Incremental modularization (`app/core/storage.js` + `app/astronomy/catalog-blackholes.js`), SW `CORE_ASSETS` full parity check, and `tests/modules-parity.test.mjs`.
+- `SKY-011` verified and committed cleanly.
+- **Next Task**: `SKY-012` — Server-side RevenueCat ↔ Skyward account entitlement sync (`worker/schema.sql` `user_entitlements`, `worker/src/revenuecat.js`, `worker/src/google-auth.js`, `worker/src/index.js`, `worker/wrangler.toml`, `worker/README.md`, `assets/license-client.js`, `mobile/app.mjs`, `worker/test/account.test.mjs`).
 
 ## 3. Exact Next Command / Test to Run
-After implementing `SKY-011`:
+After implementing `SKY-012`:
 ```bash
 node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs
+node tools/lint_stories.js
+node tools/check_location_data.js
 node tools/build-site.mjs
-cd mobile && npm test && npm run build
+cd mobile && npm test && npm run build && npx cap sync android
 ```

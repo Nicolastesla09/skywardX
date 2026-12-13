@@ -421,7 +421,7 @@
                   <circle cx="11" cy="11" r="7"/>
                   <path d="M20 20l-3.5-3.5"/>
                 </svg>
-                <span id="sky-search-placeholder" class="text-xs sm:text-[13px] text-ivory/85 truncate">Tìm Andromeda, M31, M42, chòm sao, hành tinh...</span>
+                <span id="sky-search-placeholder" class="text-xs sm:text-[13px] text-ivory/85 truncate">Tìm Andromeda, M31, Diêm Vương, Laniakea, chòm sao…</span>
               </div>
               <span id="sky-search-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/30 text-gold font-mono text-[10px] font-semibold">TÌM</span>
             </button>
@@ -734,6 +734,7 @@
                 </div>
               </div>
               <p id="thud-guidance" class="text-xs font-mono font-semibold text-gold">--</p>
+              <p id="thud-faint" class="hidden text-[10px] font-mono text-muted leading-snug"></p>
               <div class="grid grid-cols-3 gap-1.5">
                 <button id="thud-btn-rise" type="button" class="py-1.5 px-1.5 rounded-lg bg-gold/15 border border-gold/45 text-[11px] font-mono text-gold hover:bg-gold/25 whitespace-nowrap truncate">⏩ Giờ đẹp</button>
                 <button id="thud-btn-info" type="button" class="py-1.5 px-1.5 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-[11px] font-mono text-ivory hover:border-gold whitespace-nowrap truncate">ⓘ Chi tiết</button>
@@ -1827,52 +1828,14 @@
             </div>
           </div>
 
-          <div class="e-card p-3.5 text-xs text-muted space-y-1.5">
-            <p id="pf-info-title" class="font-mono text-gold text-[11px]">✦ DỮ LIỆU THIÊN VĂN &amp; TỬ VI</p>
-            <p id="pf-info-1">• WebGL + NASA 4K Dải Ngân Hà, trường sao GPU Airy-disk, kết cấu 3D các hành tinh &amp; lịch thiên văn chính xác cao Astronomy Engine (chạy offline).</p>
-            <p id="pf-info-2">• Tự động tải bổ sung 4.900+ sao Hipparcos từ <span class="font-mono text-ivory">ofrohn/d3-celestial</span> + Hệ Mặt Trời &amp; 25 Deep Sky Objects.</p>
-            <p id="pf-info-3">• Lịch Âm Việt Nam (UTC+7) &amp; An sao Tử Vi Đẩu Số 12 cung (lưu cục bộ trên trình duyệt của bạn).</p>
-          </div>
-
           <div id="contact-card" class="e-card p-4 text-xs space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <p id="contact-title" class="font-mono text-gold text-[11px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
               <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[10px]">SKYWARD v2.0</span>
             </div>
             <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
-            <form id="feedback-form" name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/?feedback=sent" class="space-y-2.5" novalidate>
-              <input type="hidden" name="form-name" value="feedback" />
-              <input type="hidden" name="lang" id="fb-lang" value="vi" />
-              <input type="hidden" name="app_context" id="fb-context" value="" />
-              <p class="hidden"><label>Don't fill: <input name="bot-field" id="fb-bot" tabindex="-1" autocomplete="off" /></label></p>
-              <div>
-                <label id="fb-lbl-kind" for="fb-kind" class="block text-[11px] font-mono text-muted mb-1">Loại góp ý</label>
-                <select id="fb-kind" name="kind" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold">
-                  <option id="fb-opt-idea" value="idea">Góp ý tính năng</option>
-                  <option id="fb-opt-bug" value="bug">Báo lỗi</option>
-                  <option id="fb-opt-other" value="other">Khác</option>
-                </select>
-              </div>
-              <div>
-                <label id="fb-lbl-message" for="fb-message" class="block text-[11px] font-mono text-muted mb-1">Nội dung</label>
-                <textarea id="fb-message" name="message" required minlength="5" maxlength="2000" rows="4" placeholder="Bạn muốn góp ý hoặc gặp lỗi gì?" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold resize-y"></textarea>
-              </div>
-              <div>
-                <label id="fb-lbl-name" for="fb-name" class="block text-[11px] font-mono text-muted mb-1">Tên (không bắt buộc)</label>
-                <input id="fb-name" name="name" type="text" maxlength="80" autocomplete="name" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
-              </div>
-              <div>
-                <label id="fb-lbl-contact" for="fb-contact" class="block text-[11px] font-mono text-muted mb-1">Email (không bắt buộc)</label>
-                <input id="fb-contact" name="contact" type="email" maxlength="120" autocomplete="email" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-base text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
-                <p id="fb-hint-contact" class="text-[10px] text-muted mt-1">để mình có thể phản hồi bạn</p>
-              </div>
-              <button id="fb-submit" type="submit"
-                class="w-full py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition disabled:opacity-60">
-                Gửi góp ý
-              </button>
-              <p id="fb-status" role="status" aria-live="polite" class="hidden text-[11px] leading-snug"></p>
-              <p id="fb-privacy" class="text-[10px] text-muted leading-snug">Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn.</p>
-            </form>
+            <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
+              class="block w-full text-center py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition">💬 Gửi góp ý / Báo lỗi</a>
           </div>
         </section>
 
@@ -2018,6 +1981,8 @@
   <script src="./assets/blackhole-shaders.js"></script>
   <script src="./assets/sky-catalog.js"></script>
   <script src="./assets/story-player.js"></script>
+  <script src="./assets/story-templates.js"></script>
+  <script src="./assets/sky-registry.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
@@ -2066,6 +2031,7 @@
       const MARKERS_KEY = "skyward_markers_v1";
       const DC = { rot: 0, shown: false, az: null };
       const IMM_KEY = "skyward_immersive_v1";
+      const ORBIT_IDS = new Set(["Mercury", "Venus", "Earth", "Moon", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]);   // bodies the 3D surface view (orbit3d) can show; Pluto has no surface view
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
@@ -2098,7 +2064,7 @@
           title: "SKYWARD — Star Map & Destiny Astrology",
           brandSub: "Bản Đồ Sao & Tử Vi",
           navSky: "Bầu Trời", navVia: "Vía Hôm Nay", navTuvi: "Lá Số Tử Vi", navProfile: "Hồ Sơ",
-          searchPlaceholder: "Tìm Andromeda, M31, M42, chòm sao, hành tinh...",
+          searchPlaceholder: "Tìm Andromeda, M31, Diêm Vương, Laniakea, chòm sao…",
           searchBadge: "TÌM",
           fsSearch: "Tìm",
           searchInputPlaceholder: "Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ...",
@@ -2387,6 +2353,12 @@
           storyLibNote: "Kiến thức khoa học đã được kiểm chứng; mỗi con số đều có nguồn ghi trong mã. Câu hỏi còn mở được nói rõ là chưa chắc chắn.",
           storyNext: "Tiếp theo: {t}.",
           storyNextTopic: "Chuyện tiếp theo",
+          storyNextSection: "Phần tiếp theo",
+          storyAriaDur: "Nghe chuyện về {name}, khoảng {dur}",
+          faintNote: "Cấp sáng {mag}: quá mờ để thấy bằng mắt; cần kính thiên văn lớn (khoảng 25 cm trở lên).",
+          faintNoteBino: "Cấp sáng {mag}: ngoài tầm mắt thường; cần ống nhòm hoặc kính thiên văn.",
+          searchShowMore: "Hiện thêm {n} kết quả",
+          searchLoadingMore: "⏳ Đang tải thêm dữ liệu thiên hà và sao lân cận…",
           storyLevelAria: "Nghe chuyện về {level}",
           searchTopicBadge: "📖 Chuyện vũ trụ",
           searchTopicListen: "🔊 Nghe",
@@ -2437,24 +2409,8 @@
           meteorTitle: "☄ Radar Mưa Sao Băng Real-Time", meteorBurst: "✨ Phóng thử",
           contactTitle: "✉ LIÊN HỆ & ĐÓNG GÓP",
           domeCompassAria: "La bàn — chạm để quay về hướng Bắc", domeCmpN: "B", domeCmpE: "Đ", domeCmpS: "N", domeCmpW: "T",
-                    contactDesc: "Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:",
-          fbKind: "Loại góp ý",
-          fbIdea: "Góp ý tính năng",
-          fbBug: "Báo lỗi",
-          fbOther: "Khác",
-          fbMessage: "Nội dung",
-          fbMessagePh: "Bạn muốn góp ý hoặc gặp lỗi gì?",
-          fbName: "Tên (không bắt buộc)",
-          fbContact: "Email (không bắt buộc)",
-          fbContactHint: "để mình có thể phản hồi bạn",
-          fbSubmit: "Gửi góp ý",
-          fbSending: "Đang gửi…",
-          fbSent: "Cảm ơn bạn! Góp ý đã được gửi.",
-          fbFail: "Chưa gửi được. Kiểm tra mạng rồi thử lại.",
-          fbShort: "Nội dung quá ngắn (tối thiểu 5 ký tự).",
-          fbBadEmail: "Email chưa hợp lệ.",
-          fbWait: "Vui lòng chờ vài giây trước khi gửi tiếp.",
-          fbPrivacy: "Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn.",
+                    contactDesc: "Đề xuất tính năng mới hoặc báo lỗi — mở trang góp ý:",
+          fbOpen: "💬 Gửi góp ý / Báo lỗi",
           searchScopeAll: "Đang tìm trên TOÀN BỘ danh mục",
           searchAllCat: "Tất cả danh mục",
           searchWeatherHint: "Gợi ý hành tinh thời tiết tương tự",
@@ -2517,10 +2473,6 @@
           pfSubmit: "Lưu & Cập Nhật Toàn Bộ Lá Số",
           pfGoVia: "✦ Xem Vía Hôm Nay",
           pfGoTuvi: "☯ Mở Lá Số Tử Vi",
-          pfInfoTitle: "✦ DỮ LIỆU THIÊN VĂN & TỬ VI",
-          pfInfo1: "• WebGL + NASA 4K Dải Ngân Hà, trường sao GPU Airy-disk, kết cấu 3D các hành tinh & lịch thiên văn chính xác cao Astronomy Engine (chạy offline).",
-          pfInfo2Html: "• Tự động tải bổ sung 4.900+ sao Hipparcos từ <span class=\"font-mono text-ivory\">ofrohn/d3-celestial</span> + Hệ Mặt Trời & 25 Deep Sky Objects.",
-          pfInfo3: "• Lịch Âm Việt Nam (UTC+7) & An sao Tử Vi Đẩu Số 12 cung (lưu cục bộ trên trình duyệt của bạn).",
           pfIncomplete: "Vui lòng nhập đầy đủ họ tên, ngày sinh, giờ sinh và giới tính!",
           pfCleared: "Đã xóa hồ sơ cá nhân. Bạn có thể nhập thông tin mới.",
           needProfileForFocus: "Hãy nhập hồ sơ ngày sinh để xem Sao Chiếu Mệnh của bạn!",
@@ -2614,7 +2566,7 @@
           title: "SKYWARD — Star Map & Destiny Astrology",
           brandSub: "Star Map & Astrology",
           navSky: "Sky", navVia: "Vibe", navTuvi: "Chart", navProfile: "Profile",
-          searchPlaceholder: "Search Andromeda, M31, M42, constellations, planets...",
+          searchPlaceholder: "Search Andromeda, M31, Pluto, Laniakea, constellations…",
           searchBadge: "FIND",
           fsSearch: "Search",
           searchInputPlaceholder: "Type Andromeda, M31, M42, Orion, Saturn...",
@@ -2903,6 +2855,12 @@
           storyLibNote: "Well-established science; every number has a source noted in the code. Open questions are marked as uncertain.",
           storyNext: "Next: {t}.",
           storyNextTopic: "Next story",
+          storyNextSection: "Next section",
+          storyAriaDur: "Listen to the story of {name}, about {dur}",
+          faintNote: "Magnitude {mag}: far too faint for the eye; needs a large telescope (about 25 cm or more).",
+          faintNoteBino: "Magnitude {mag}: beyond the naked eye; needs binoculars or a telescope.",
+          searchShowMore: "Show {n} more results",
+          searchLoadingMore: "⏳ Loading more galaxies and nearby stars…",
           storyLevelAria: "Listen to the story of {level}",
           searchTopicBadge: "📖 Cosmic story",
           searchTopicListen: "🔊 Listen",
@@ -2953,24 +2911,8 @@
           meteorTitle: "☄ Real-Time Meteor Shower Radar", meteorBurst: "✨ Burst",
           contactTitle: "✉ CONTACT & FEEDBACK",
           domeCompassAria: "Compass — tap to face North", domeCmpN: "N", domeCmpE: "E", domeCmpS: "S", domeCmpW: "W",
-          contactDesc: "Suggest a feature or report a bug — it goes straight to the developer:",
-          fbKind: "Type",
-          fbIdea: "Feature idea",
-          fbBug: "Bug report",
-          fbOther: "Other",
-          fbMessage: "Message",
-          fbMessagePh: "What would you like to suggest, or what went wrong?",
-          fbName: "Name (optional)",
-          fbContact: "Email (optional)",
-          fbContactHint: "so I can reply to you",
-          fbSubmit: "Send feedback",
-          fbSending: "Sending…",
-          fbSent: "Thank you! Your feedback has been sent.",
-          fbFail: "Could not send. Check your connection and try again.",
-          fbShort: "Message is too short (at least 5 characters).",
-          fbBadEmail: "Invalid email address.",
-          fbWait: "Please wait a few seconds before sending again.",
-          fbPrivacy: "Feedback goes straight to the development team, with browser info and screen size to help reproduce bugs. Email is optional.",
+          contactDesc: "Suggest a feature or report a bug — opens the feedback page:",
+          fbOpen: "💬 Send feedback / Report a bug",
           searchScopeAll: "Searching ALL categories",
           searchAllCat: "All categories",
           searchWeatherHint: "Similar-weather planets",
@@ -3033,10 +2975,6 @@
           pfSubmit: "Save & Compute Full Chart",
           pfGoVia: "✦ View Daily Vibe",
           pfGoTuvi: "☯ Open Destiny Chart",
-          pfInfoTitle: "✦ ASTRONOMY & TỬ VI ENGINE",
-          pfInfo1: "• WebGL + NASA 4K Milky Way, GPU Airy-disk starfield, 3D planet textures & Astronomy Engine ephemeris (offline-ready).",
-          pfInfo2Html: "• Auto-loads 4,900+ Hipparcos stars from <span class=\"font-mono text-ivory\">ofrohn/d3-celestial</span> + Solar System & 25 Deep Sky Objects.",
-          pfInfo3: "• Vietnamese Lunar Calendar (UTC+7) & 12-Palace Tử Vi Chart (stored locally in your browser).",
           pfIncomplete: "Please fill in your name, birth date, birth hour, and gender!",
           pfCleared: "Profile cleared. Ready for new details.",
           needProfileForFocus: "Please enter your birth profile to see your personal Focus Planet!",
@@ -3162,6 +3100,9 @@
         Mars: { vi: "Sao Hỏa", en: "Mars", symbol: "♂", color: "#E06A4E", size: 5.5, mag: -1.1, dist: "1.52 AU", desc: "Hành tinh Đỏ, đại diện cho hành động, ý chí và quyết đoán." },
         Jupiter: { vi: "Sao Mộc", en: "Jupiter", symbol: "♃", color: "#E6C79C", size: 7.2, mag: -2.6, dist: "5.20 AU", desc: "Hành tinh lớn nhất hệ Mặt Trời với 4 mặt trăng Galileo, biểu tượng mở rộng & may mắn." },
         Saturn: { vi: "Sao Thổ", en: "Saturn", symbol: "♄", color: "#DFC896", size: 6.8, mag: 0.4, dist: "9.54 AU", desc: "Chúa tể của những vành đai băng, đại diện cho kỷ luật và thành tựu bền vững." },
+        Uranus: { vi: "Sao Thiên Vương", en: "Uranus", symbol: "⛢", color: "#9FE0E8", size: 5, mag: 5.7, dist: "19.2 AU", desc: "Hành tinh băng khổng lồ xanh lục nhạt, nằm nghiêng ~98° so với mặt phẳng quỹ đạo." },
+        Neptune: { vi: "Sao Hải Vương", en: "Neptune", symbol: "♆", color: "#5C8CFF", size: 5, mag: 7.8, dist: "30.1 AU", desc: "Hành tinh băng khổng lồ xanh thẫm với những cơn gió nhanh nhất Hệ Mặt Trời." },
+        Pluto: { vi: "Sao Diêm Vương", en: "Pluto", symbol: "♇", color: "#C9B8A6", size: 3.5, mag: 14.4, dist: "39.5 AU", dwarf: true, desc: "Hành tinh lùn băng giá ở rìa Hệ Mặt Trời, có năm mặt trăng; tàu New Horizons bay qua năm 2015." },
       };
 
       const LUCKY_COLORS = [
@@ -3375,6 +3316,59 @@
             { name: "Rhea & Iapetus", kindVi: "Mặt trăng băng cổ đại", kindEn: "Icy moons", dist: "527k – 3.56M km" },
           ],
           bestSeasonVi: "Tháng 8 – Tháng 11 hàng năm", bestSeasonEn: "August – November annually",
+        },
+        Uranus: {
+          distLy: 0.000304, spectralClass: "Hành tinh Băng", starTypeVi: "Băng Khổng Lồ", starTypeEn: "Ice Giant", typeColor: "#9FE0E8",
+          tempK: "76 K (-197°C)", massRad: "14.5 M⊕ • 25,362 km", gravity: "0.89 g",
+          dayOrbitVi: "Ngày 17h 14m (quay ngược) • Năm 84 năm", dayOrbitEn: "Day 17h 14m (retrograde) • Year 84 yrs",
+          atmosphereVi: "83% H₂ • 15% He • 2% CH₄ (metan làm hành tinh xanh lục nhạt)", atmosphereEn: "83% H₂ • 15% He • 2% CH₄ (methane gives the pale blue-green colour)",
+          lifeNoteVi: "Không có bề mặt rắn và quá lạnh để có sự sống như ta biết.", lifeNoteEn: "No solid surface and far too cold for life as we know it.",
+          coreVi: "Lớp phủ băng nước, amoniac và metan quanh một lõi đá nhỏ • Trục quay nghiêng ~98°", coreEn: "Mantle of water, ammonia and methane ices around a small rocky core • Axis tilted ~98°",
+          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "Số phận gắn với Mặt Trời: ~5.4 tỷ năm nữa khi Mặt Trời phình thành Khổng lồ Đỏ", shutdownEn: "Tied to the Sun: ~5.4 Gyr from now, when the Sun swells into a Red Giant",
+          fateVi: "Tồn tại ổn định cho tới khi Mặt Trời tiến hóa", fateEn: "Stable until the Sun evolves",
+          discoveredYear: "1781", discovererVi: "William Herschel (hành tinh đầu tiên tìm ra bằng kính thiên văn)", discovererEn: "William Herschel (first planet found with a telescope)",
+          pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "normal",
+          satellites: [
+            { name: "Titania & Oberon", kindVi: "Hai mặt trăng lớn nhất", kindEn: "The two largest moons", dist: "436k – 583k km" },
+            { name: "Miranda", kindVi: "Mặt trăng nhỏ với địa hình hỗn loạn", kindEn: "Small moon with chaotic terrain", dist: "129,900 km" },
+          ],
+          bestSeasonVi: "Cuối năm, khi ở gần vị trí đối nghịch Mặt Trời (cần ống nhòm hoặc kính thiên văn)", bestSeasonEn: "Around opposition (binoculars or a telescope needed)",
+        },
+        Neptune: {
+          distLy: 0.000475, spectralClass: "Hành tinh Băng", starTypeVi: "Băng Khổng Lồ", starTypeEn: "Ice Giant", typeColor: "#5C8CFF",
+          tempK: "72 K (-201°C)", massRad: "17.1 M⊕ • 24,622 km", gravity: "1.14 g",
+          dayOrbitVi: "Ngày 16h 6m • Năm 164.8 năm", dayOrbitEn: "Day 16h 6m • Year 164.8 yrs",
+          atmosphereVi: "80% H₂ • 19% He • 1.5% CH₄ • Gió nhanh nhất Hệ Mặt Trời", atmosphereEn: "80% H₂ • 19% He • 1.5% CH₄ • Fastest winds in the Solar System",
+          lifeNoteVi: "Không có bề mặt rắn và quá lạnh để có sự sống như ta biết.", lifeNoteEn: "No solid surface and far too cold for life as we know it.",
+          coreVi: "Lớp phủ băng nước, amoniac và metan quanh một lõi đá nhỏ", coreEn: "Mantle of water, ammonia and methane ices around a small rocky core",
+          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "Số phận gắn với Mặt Trời: ~5.4 tỷ năm nữa khi Mặt Trời phình thành Khổng lồ Đỏ", shutdownEn: "Tied to the Sun: ~5.4 Gyr from now, when the Sun swells into a Red Giant",
+          fateVi: "Tồn tại ổn định cho tới khi Mặt Trời tiến hóa", fateEn: "Stable until the Sun evolves",
+          discoveredYear: "1846", discovererVi: "Johann Galle, dựa trên phép tính của Urbain Le Verrier", discovererEn: "Johann Galle, from the calculations of Urbain Le Verrier",
+          pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "normal",
+          satellites: [
+            { name: "Triton", kindVi: "Mặt trăng lớn nhất, quay ngược chiều", kindEn: "Largest moon, orbits backwards", dist: "354,800 km" },
+          ],
+          bestSeasonVi: "Cuối năm, khi ở gần vị trí đối nghịch Mặt Trời (cần kính thiên văn)", bestSeasonEn: "Around opposition (a telescope is needed)",
+        },
+        Pluto: {
+          distLy: 0.000625, spectralClass: "Hành tinh lùn", starTypeVi: "Hành tinh Lùn Băng", starTypeEn: "Icy Dwarf Planet", typeColor: "#C9B8A6",
+          tempK: "44 K (-229°C)", massRad: "0.0022 M⊕ • 1,188 km", gravity: "0.06 g",
+          dayOrbitVi: "Ngày 6.4 ngày Trái Đất (quay ngược) • Năm 248 năm", dayOrbitEn: "Day 6.4 Earth days (retrograde) • Year 248 yrs",
+          atmosphereVi: "Khí quyển rất mỏng: N₂ • CH₄ • CO (loãng hơn khí quyển Trái Đất hàng chục nghìn lần)", atmosphereEn: "Very thin atmosphere: N₂ • CH₄ • CO (tens of thousands of times thinner than Earth's)",
+          lifeNoteVi: "Bề mặt băng giá khoảng -230°C; có thể có đại dương nước ngầm dưới lớp băng (chưa chắc chắn).", lifeNoteEn: "An icy surface at about -230°C; a subsurface water ocean may exist (uncertain).",
+          coreVi: "Lõi đá bao quanh bởi lớp băng nước • Bề mặt phủ băng nitơ (vùng Sputnik Planitia)", coreEn: "Rocky core under a water-ice mantle • Surface covered in nitrogen ice (Sputnik Planitia)",
+          ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
+          shutdownVi: "Số phận gắn với Mặt Trời: ~5.4 tỷ năm nữa khi Mặt Trời phình thành Khổng lồ Đỏ", shutdownEn: "Tied to the Sun: ~5.4 Gyr from now, when the Sun swells into a Red Giant",
+          fateVi: "Tồn tại ổn định cho tới khi Mặt Trời tiến hóa", fateEn: "Stable until the Sun evolves",
+          discoveredYear: "1930", discovererVi: "Clyde Tombaugh (Đài thiên văn Lowell); thành hành tinh lùn năm 2006", discovererEn: "Clyde Tombaugh (Lowell Observatory); reclassified a dwarf planet in 2006",
+          pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "normal",
+          satellites: [
+            { name: "Charon", kindVi: "Mặt trăng lớn nhất; hai thiên thể quay quanh một điểm ngoài Pluto", kindEn: "Largest moon; the pair orbit a point outside Pluto", dist: "19,600 km" },
+            { name: "Nix, Hydra, Kerberos, Styx", kindVi: "Bốn mặt trăng nhỏ", kindEn: "Four small moons", dist: "42k – 65k km" },
+          ],
+          bestSeasonVi: "Quanh vùng đối nghịch Mặt Trời; chỉ thấy bằng kính thiên văn lớn (khoảng 25 cm trở lên)", bestSeasonEn: "Around opposition; only a large telescope (about 25 cm or more) shows it",
         },
         Sirius: {
           distLy: 8.6, spectralClass: "A1V + DA2", starTypeVi: "Sao Trắng + Lùn Trắng", starTypeEn: "White Star + White Dwarf", typeColor: "#EDF3FF",
@@ -4135,6 +4129,9 @@
         { id: "blackhole", vi: "🕳 Hố đen", en: "🕳 Black Holes" },
         { id: "spacecraft", vi: "🛰 Tàu & kính vũ trụ", en: "🛰 Spacecraft & telescopes" },
         { id: "observatory", vi: "🔭 Đài thiên văn mặt đất", en: "🔭 Ground observatories" },
+        { id: "cosmic", vi: "🕸 Cấu trúc vũ trụ", en: "🕸 Cosmic structures" },
+        { id: "nearby", vi: "✨ Sao lân cận (≤ 50 năm ánh sáng)", en: "✨ Nearby stars (≤ 50 ly)" },
+        { id: "meteor", vi: "☄️ Mưa sao băng", en: "☄️ Meteor showers" },
       ];
 
       /* =================================================================
@@ -5772,7 +5769,7 @@
             const A = window.Astronomy;
             const obs = new A.Observer(latDeg, lonDeg, 10);
             const bodies = {};
-            const keys = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
+            const keys = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];   // the outer three are not in the Kepler fallback: consumers tolerate their absence
             for (let i = 0; i < keys.length; i++) {
               const key = keys[i];
               const eq = A.Equator(key, date, obs, true, true);
@@ -5961,6 +5958,7 @@
         try { buildExtCatalog(); } catch (e) { console.warn("catalogue build failed", e); }
         try { if (!window.SkyNamedStarData) await SC.loadScript("./assets/catalog/stars-named.js"); } catch (e) { /* optional */ }
         try { buildExtCatalog(); } catch (e) { console.warn("catalogue build failed", e); }
+        try { await storyIndexEnsure(); storyRefreshBtns(); } catch (e) { /* the index is optional: stories fall back to generated ones */ }
       }
 
       /* real galaxies for the universe map (assets/catalog/galaxies.js, ~420 kB): loaded when the map opens, never at start-up.
@@ -5987,6 +5985,21 @@
         return _galPromise;
       }
 
+      /* Search aliases of the solar-system bodies (Hán Việt and folk names, designations, kind words). */
+      const SOLAR_ALIASES = {
+        Sun: ["Thái Dương", "Nhật", "Sol"],
+        Moon: ["Nguyệt", "Thái Âm", "Hằng Nga", "Chị Hằng", "Luna"],
+        Mercury: ["Thủy tinh"],
+        Venus: ["Sao Mai", "Sao Hôm", "Kim tinh", "Sao Bánh", "Evening star", "Morning star"],
+        Earth: ["Địa Cầu", "Blue Marble", "Home world"],
+        Mars: ["Hỏa tinh", "Huỳnh Hoặc"],
+        Jupiter: ["Mộc tinh", "Tuế tinh"],
+        Saturn: ["Thổ tinh", "Trấn tinh"],
+        Uranus: ["Thiên Vương tinh"],
+        Neptune: ["Hải Vương tinh"],
+        Pluto: ["Diêm Vương", "Diêm Vương tinh", "Minh Vương tinh", "134340 Pluto", "Hành tinh lùn", "Dwarf planet"],
+      };
+      const solarAliasText = (id) => (SOLAR_ALIASES[id] || []).join(" ");
       function getMasterCatalog() {
         const list = [];
         const PW = window.SkyPlanetWeather;
@@ -5996,7 +6009,7 @@
           const b = ss.bodies[k];
           const wKw = PW ? PW.getSearchKeywords(b.id) : "";
           list.push(Object.assign({}, b, {
-            searchText: normalizeVi(`${b.id} ${b.vi} ${b.en} planet hanh tinh ${wKw}`),
+            searchText: normalizeVi(`${b.id} ${b.vi} ${b.en} planet hanh tinh ${solarAliasText(b.id)} ${wKw}`),
           }));
         });
         list.push({
@@ -6012,30 +6025,17 @@
           ra: 0,
           dec: 0,
           desc: "Hành tinh xanh có đại dương nước lỏng, mưa H₂O, bão nhiệt đới và cực quang từ trường.",
-          searchText: normalizeVi(`Earth Trai Dat home world planet hanh tinh ${PW ? PW.getSearchKeywords("Earth") : ""}`),
+          searchText: normalizeVi(`Earth Trai Dat home world planet hanh tinh ${solarAliasText("Earth")} ${PW ? PW.getSearchKeywords("Earth") : ""}`),
         });
-        // Ice giants: viewable in 3D orbit only (not part of the live sky ephemeris)
-        [
-          { id: "Uranus", symbol: "⛢", vi: "Sao Thiên Vương", en: "Uranus", color: "#9FE0E8", size: 5.0, mag: 5.7, ra: 56, dec: 19,
-            desc: "Hành tinh băng khổng lồ xanh lục nhạt, nằm nghiêng ~98° so với mặt phẳng quỹ đạo." },
-          { id: "Neptune", symbol: "♆", vi: "Sao Hải Vương", en: "Neptune", color: "#5C8CFF", size: 5.0, mag: 7.8, ra: 15, dec: 5,
-            desc: "Hành tinh băng khổng lồ xanh thẫm với những cơn gió nhanh nhất Hệ Mặt Trời." },
-        ].forEach((u) => {
-          // geocentric J2000 RA/Dec from the ephemeris (cached per UTC day) instead of the static placeholder
+        // The outer three come from the ephemeris with the other bodies. Only the Kepler fallback lacks them: keep them findable there.
+        ["Uranus", "Neptune", "Pluto"].forEach((k) => {
+          if (ss.bodies[k] || !PLANETS_META[k]) return;
+          let ra = 0, dec = 0;
           try {
             const RT = window.SkyOrbitRealtime;
-            if (RT && RT.supports(u.id)) {
-              const dk = new Date().toISOString().slice(0, 10) + u.id;
-              if (!_ephRaDecCache[dk]) _ephRaDecCache[dk] = RT.geoRaDecJ2000(u.id, new Date());
-              u = Object.assign({}, u, { ra: _ephRaDecCache[dk].ra, dec: _ephRaDecCache[dk].dec });
-            }
-          } catch (e) { /* keep the static values */ }
-          list.push(Object.assign({}, u, {
-            type: "planet",
-            orbitOnly: true,
-            dist: state.lang === "en" ? "Outer Solar System (3D orbit view)" : "Rìa Hệ Mặt Trời (xem quỹ đạo 3D)",
-            searchText: normalizeVi(`${u.id} ${u.vi} ${u.en} planet hanh tinh ice giant ${PW ? PW.getSearchKeywords(u.id) : ""}`),
-          }));
+            if (RT && RT.supports(k)) { const dk = new Date().toISOString().slice(0, 10) + k; if (!_ephRaDecCache[dk]) _ephRaDecCache[dk] = RT.geoRaDecJ2000(k, new Date()); ra = _ephRaDecCache[dk].ra; dec = _ephRaDecCache[dk].dec; }
+          } catch (e) { /* keep zeros */ }
+          list.push(Object.assign({}, PLANETS_META[k], { id: k, type: "planet", ra, dec, az: 0, alt: -90, searchText: normalizeVi(`${k} ${PLANETS_META[k].vi} ${PLANETS_META[k].en} planet hanh tinh ${solarAliasText(k)}`) }));
         });
         MASTER_DSOS.forEach((d) => {
           const xe = existingExtra(d);
@@ -6089,6 +6089,380 @@
         for (let i = 0; i < EXT_DSO.length; i++) list.push(EXT_DSO[i]);
         for (let i = 0; i < EXT_STARS.length; i++) list.push(EXT_STARS[i]);
         return list;
+      }
+
+      /* =================================================================
+         UNIFIED REGISTRY: every searchable object in one ranked list (assets/sky-registry.js).
+         getMasterCatalog() keeps feeding the sky draw loops; the registry adds the cosmic map, nearby stars, meteor showers
+         and aliases on top, removes duplicates, and ranks the search. It is rebuilt when a source changes (REG.sig).
+         ================================================================= */
+      const REG = { r: null, sig: "", builds: 0, ms: 0, synth: new Map(), lazyAsked: false, loading: false, designation: false };
+      const BAYER_HAND = {
+        Sirius: ["alpha", "CMa"], Canopus: ["alpha", "Car"], RigilKent: ["alpha", "Cen"], Arcturus: ["alpha", "Boo"], Vega: ["alpha", "Lyr"], Capella: ["alpha", "Aur"], Rigel: ["beta", "Ori"],
+        Procyon: ["alpha", "CMi"], Betelgeuse: ["alpha", "Ori"], Achernar: ["alpha", "Eri"], Altair: ["alpha", "Aql"], Aldebaran: ["alpha", "Tau"], Antares: ["alpha", "Sco"], Spica: ["alpha", "Vir"],
+        Pollux: ["beta", "Gem"], Fomalhaut: ["alpha", "PsA"], Deneb: ["alpha", "Cyg"], Regulus: ["alpha", "Leo"], Alpheratz: ["alpha", "And"], Mirach: ["beta", "And"], Polaris: ["alpha", "UMi"],
+        Thuban: ["alpha", "Dra"], Bellatrix: ["gamma", "Ori"], Alnilam: ["epsilon", "Ori"], Alnitak: ["zeta", "Ori"], Mintaka: ["delta", "Ori"], Saiph: ["kappa", "Ori"], Dubhe: ["alpha", "UMa"],
+        Merak: ["beta", "UMa"], Phecda: ["gamma", "UMa"], Megrez: ["delta", "UMa"], Alioth: ["epsilon", "UMa"], Mizar: ["zeta", "UMa"], Alkaid: ["eta", "UMa"], Acrux: ["alpha", "Cru"],
+        Mimosa: ["beta", "Cru"], Gacrux: ["gamma", "Cru"], Castor: ["alpha", "Gem"], Proxima: ["alpha", "Cen"],
+      };
+      const REG_GREEK_CH = { Alp: "alpha", Bet: "beta", Gam: "gamma", Del: "delta", Eps: "epsilon", Zet: "zeta", Eta: "eta", The: "theta", Iot: "iota", Kap: "kappa", Lam: "lambda", Mu: "mu", Nu: "nu", Xi: "xi", Omi: "omicron", Pi: "pi", Rho: "rho", Sig: "sigma", Tau: "tau", Ups: "upsilon", Phi: "phi", Chi: "chi", Psi: "psi", Ome: "omega" };
+      const REG_GREEK_SYM = { "α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "ζ": "zeta", "η": "eta", "θ": "theta", "ι": "iota", "κ": "kappa", "λ": "lambda", "μ": "mu", "ν": "nu", "ξ": "xi", "ο": "omicron", "π": "pi", "ρ": "rho", "σ": "sigma", "τ": "tau", "υ": "upsilon", "φ": "phi", "χ": "chi", "ψ": "psi", "ω": "omega" };
+      const REG_KIND_TEXT = {
+        sun: "mat troi ngoi sao sun star", moon: "mat trang ve tinh tu nhien moon natural satellite", planet: "hanh tinh planet", dwarf: "hanh tinh lun dwarf planet", star: "sao star", nm: "sao lan can nearby star",
+        galaxy: "thien ha galaxy", lvgalaxy: "thien ha lun dwarf galaxy thien ha ve tinh satellite galaxy", nebula: "tinh van nebula", cluster: "cum sao cluster", constellation: "chom sao constellation",
+        blackhole: "ho den lo den black hole", exoplanet: "ngoai hanh tinh exoplanet su song habitable", spacecraft: "tau vu tru ve tinh spacecraft satellite kinh vien vong telescope space telescope",
+        observatory: "dai thien van kinh thien van observatory telescope", meteor: "mua sao bang sao bang meteor shower", arm: "nhanh ngan ha nhanh xoan spiral arm", region: "vung vu tru cosmic region",
+        galaxycluster: "dam thien ha galaxy cluster cau truc vu tru", galaxygroup: "nhom thien ha galaxy group cau truc vu tru", supercluster: "sieu dam supercluster cau truc vu tru",
+      };
+      const REG_COSMIC_KINDS = new Set(["galaxycluster", "galaxygroup", "supercluster", "arm", "region", "lvgalaxy"]);
+      const REG_HELPERS = new Set(["EclPlane", "SatPlane", "SGPlane", "RealData"]);
+      const REG_UNI_ALIASES = {
+        Laniakea: ["Laniakea Supercluster", "Siêu đám Laniakea", "Đại Cấu Trúc Laniakea"], LocalGroup: ["Local Group", "Nhóm Địa Phương", "Nhóm thiên hà địa phương", "Nhóm Thiên Hà Cục Bộ"],
+        Virgo: ["Virgo Cluster", "Đám Xử Nữ", "Đám thiên hà Xử Nữ", "Virgo Supercluster core"], CMB: ["CMB", "Cosmic Microwave Background", "Bức xạ nền vũ trụ", "Bức xạ nền vi sóng"],
+        Horizon: ["Particle horizon", "Observable universe", "Chân trời hạt", "Vũ trụ quan sát được"], armOrion: ["Orion Spur", "Orion Arm", "Local Arm", "Nhánh Lạp Hộ", "Nhánh Địa Phương"],
+        SunOrbit: ["Sun's orbit", "Galactic year", "Năm thiên hà", "Quỹ đạo Mặt Trời"], RealData: ["Real galaxies", "Thiên hà thật"],
+        Norma: ["Great Attractor", "Vật Hút Lớn", "Norma cluster"], Shapley: ["Shapley Supercluster", "Siêu đám Shapley"],
+      };
+      const REG_BH_TOP = [["ho den", 0.5], ["lo den", 0.5], ["black hole", 0.5]];
+      let _regConMap = null;
+      function regConMap() {
+        if (!_regConMap) { _regConMap = new Map(); MASTER_CONSTELLATIONS.forEach((c) => _regConMap.set(c.id, c)); }
+        return _regConMap;
+      }
+      const regNum = (x) => typeof x === "number" && isFinite(x);
+      function regKindOfLegacy(o) {
+        if (o.craftOnly) return o.type === "observatory" ? "observatory" : "spacecraft";
+        if (o.type === "planet") return o.id === "Sun" ? "sun" : o.id === "Moon" ? "moon" : o.dwarf ? "dwarf" : "planet";
+        return o.type || "star";
+      }
+      function regBayerOf(o) {
+        const cons = regConMap();
+        if (BAYER_HAND[o.id]) { const c = cons.get(BAYER_HAND[o.id][1]); return { greek: BAYER_HAND[o.id][0], con: BAYER_HAND[o.id][1], conLa: c && c.la, gen: c && c.gen }; }
+        if (o.greek) {
+          const c = cons.get(o.con);
+          return { greek: REG_GREEK_SYM[o.greek] || REG_GREEK_CH[o.greek] || o.greek, sup: o.sup || "", con: o.con, conLa: o.conLa || (c && c.la), gen: c && c.gen };
+        }
+        return null;
+      }
+      function regFameOf(e, o) {
+        const k = e.kind;
+        let f = null;
+        if (k === "sun" || k === "planet" || k === "dwarf" || k === "moon") f = 100;
+        else if (o && o.ourGalaxy) f = 95;
+        else if (k === "constellation") f = 92;
+        else if (k === "spacecraft" || k === "observatory") f = 75;
+        else if (k === "blackhole" || k === "exoplanet") f = 60;
+        else if (k === "star") {
+          if (o && o.catSrc === "hyg") f = o.proper ? (regNum(o.mag) && o.mag < 1.5 ? 80 : 70) : 40;
+          else f = regNum(o && o.mag) && o.mag < 1.5 ? 80 : 70;
+        } else if (k === "galaxy" || k === "nebula" || k === "cluster") {
+          if (o && (/^M\d+$/.test(o.id) || (o.m && o.catSrc === "openngc"))) f = 80;
+          else if (o && o.catSrc === "openngc") f = o.c ? 70 : 50;
+          else f = 80;       // the hand-made deep-sky list is all famous objects
+        }
+        return f;
+      }
+      function regLegacyAliases(o, kind) {
+        const al = [];
+        const nv = window.SkyNamesVi || {};
+        const ex = (nv.existing && nv.existing[o.id]) || [];
+        ex.forEach((a) => al.push(a));
+        if (kind === "sun" || kind === "moon" || kind === "planet" || kind === "dwarf") (SOLAR_ALIASES[o.id] || []).forEach((a) => al.push(a));
+        if (o.id === "Earth") (SOLAR_ALIASES.Earth || []).forEach((a) => al.push(a));
+        if (kind === "constellation") {
+          [o.la, o.gen, o.mean, o.viS].forEach((x) => { if (x) al.push(x); });
+          const CA = window.SkyConstellationArt, mm = CA ? CA.getMythMeta(o.id) : null;
+          if (o.aliases) al.push(String(o.aliases));
+          if (mm) { if (mm.aliases) al.push(String(mm.aliases)); if (mm.figureVi) al.push(mm.figureVi); if (mm.figureEn) al.push(mm.figureEn); }
+        }
+        if (kind === "blackhole") (o.aliases || []).forEach((a) => al.push(a));
+        if (kind === "exoplanet") { if (o.hostStar) al.push(o.hostStar); al.push(String(o.id).replace(/_/g, " ")); }
+        if (kind === "spacecraft" || kind === "observatory") { if (o.alias) al.push(String(o.alias)); if (o.agencyEn) al.push(o.agencyEn); }
+        if (o.catSrc === "hyg") { [o.proper, o.trad, o.designation].forEach((x) => { if (x) al.push(x); }); if (o.flam) al.push(o.flam + " " + o.con); }
+        if (o.catSrc === "openngc") { (o.akaEn || []).forEach((x) => al.push(x)); (o.aliases || []).forEach((x) => al.push(x)); }
+        if (o.ourGalaxy) MW_KEYS.forEach((k) => al.push(k));
+        return al;
+      }
+      function regFromLegacy(o) {
+        const kind = regKindOfLegacy(o);
+        const SC = window.SkyCatalog || {};
+        const e = { id: o.id, kind, type: o.type, vi: o.vi, en: o.en, ref: o, aliases: regLegacyAliases(o, kind), desig: [], kindText: REG_KIND_TEXT[kind] || "" };
+        const ss = kind === "sun" || kind === "moon" || kind === "planet" || kind === "dwarf";
+        if (o.id !== "Earth" && !o.craftOnly) { if (regNum(o.ra)) e.ra = o.ra; if (regNum(o.dec)) e.dec = o.dec; }
+        if (regNum(o.mag)) e.mag = o.mag;
+        if (regNum(o.distLy)) e.distLy = o.distLy;
+        if (o.con) e.con = o.con;
+        if (o.catSrc === "hyg") { if (o.hip) e.hip = o.hip; if (o.hd) e.desig.push("HD " + o.hd); if (o.hip) e.desig.push("HIP " + o.hip); if (o.designation) e.desig.push(o.designation); if (o.spect) e.spect = o.spect; if (regNum(o.absmag)) e.absmag = o.absmag; }
+        if (o.catSrc === "openngc") { (o.designations || []).forEach((d) => e.desig.push(d)); if (o.m) { e.desig.push("M " + o.m); } if (o.c) e.desig.push("C " + o.c); }
+        if (o.ngc && !o.catSrc) e.desig.push(o.ngc);
+        if (kind === "star" && !o.catSrc) { const h = SC.MASTER_HIP && SC.MASTER_HIP[o.id]; if (h) { e.hip = h; e.desig.push("HIP " + h); } }
+        if (kind === "star") { const b = regBayerOf(o); if (b) { e.bayer = b; e.con = e.con || b.con; } }
+        if (kind === "constellation") { e.desig.push(o.id); e.con = o.id; }
+        const fame = regFameOf(e, o);
+        if (fame != null) e.fame = fame;
+        const top = [];
+        if (o.ourGalaxy) MW_KEYS.forEach((k) => top.push([k, -1]));
+        if (o.id === "M31") top.push(["androm", -1]);
+        if (o.id === "Ori") { top.push(["tho san", -1]); top.push(["hunter", -1]); }
+        if (o.id === "UMa") { top.push(["dai hung", -1]); top.push(["bac dau", -1]); }
+        if (kind === "blackhole") { const idx = MASTER_BLACKHOLES.findIndex((b) => b.id === o.id); REG_BH_TOP.forEach((t) => top.push([t[0], t[1] + idx * 0.001])); }
+        if (top.length) e.top = top;
+        e.modes = {
+          sky: (!o.craftOnly && o.id !== "Earth") || !!o.ourGalaxy,
+          cockpit: CK_DEST_TYPES.has(o.type) && !o.noFly && !o.ourGalaxy && !o.craftOnly,
+          orbit: ORBIT_IDS.has(o.id) || o.type === "blackhole",
+          sys: SYS_IDS.has(o.id) ? o.id : null,
+          craft: !!o.craftOnly,
+        };
+        if (ss) e.eph = o.id;
+        e.route = o.craftOnly ? "craft" : o.id === "Earth" ? "orbit" : "sky";
+        e.src = [o.craftOnly ? "craft" : ss || o.id === "Earth" ? "ss" : o.catSrc === "hyg" ? "stars" : o.catSrc === "openngc" ? "dso" : "master"];
+        return e;
+      }
+      function regUniKind(it, CM) {
+        switch (it.kind) {
+          case "star": return it.id === "Sun" ? "sun" : "star";
+          case "moon": return "moon";
+          case "galaxy": return it.src === 1 || (!it.src && it.id !== "MilkyWay") ? "lvgalaxy" : "galaxy";
+          case "cluster": return "galaxycluster";
+          case "group": return "galaxygroup";
+          case "arm": return "arm";
+          case "bh": return "blackhole";
+          case "region": return it.id === "Laniakea" ? "supercluster" : "region";
+          default: return "region";
+        }
+      }
+      function regFromCosmic(it, level, CM) {
+        const kind = regUniKind(it, CM);
+        const e = { id: it.id, kind, type: kind === "lvgalaxy" || kind === "galaxy" ? "galaxy" : kind === "star" ? "star" : kind, vi: it.vi, en: it.en, aliases: (REG_UNI_ALIASES[it.id] || []).slice(), desig: [], kindText: REG_KIND_TEXT[kind] || "", src: ["uni"] };
+        if (it.catId) { e.catId = it.catId; e.desig.push(it.catId); }
+        if (it.ngc) e.desig.push(it.ngc);
+        if (it.hip) e.hip = it.hip;
+        if (regNum(it.dist) && it.dist > 0) e.distLy = it.dist;
+        if (kind === "star") { if (regNum(it.ra)) e.ra = it.ra; if (regNum(it.dec)) e.dec = it.dec; if (it.spec) e.spect = it.spec; if (regNum(it.mag)) e.mag = it.mag; if (regNum(it.ly)) e.distLy = it.ly; }
+        if (kind === "lvgalaxy" && regNum(it.l) && regNum(it.b) && CM.galToRaDec) { const q = CM.galToRaDec(it.l, it.b); e.ra = q.ra; e.dec = q.dec; }
+        if (it.id === "Laniakea" || it.id === "LocalGroup") e.fame = 95;
+        else if (REG_HELPERS.has(it.id)) e.fame = 10;
+        else if (kind === "galaxycluster") e.fame = 55;
+        else if (kind === "lvgalaxy") e.fame = it.lg ? 50 : 40;
+        e.modes = { sky: regNum(e.ra) && regNum(e.dec), uni: level };
+        e.uni = { level, id: it.id };
+        e.route = kind === "star" || kind === "sun" || kind === "moon" ? "sky" : "uni";
+        return e;
+      }
+      function regAddCosmic(R, CM) {
+        CM.LEVEL_IDS.forEach((level) => {
+          if (level === "solar") return;
+          let items = [];
+          try { items = CM.levelItems(level) || []; } catch (err) { items = []; }
+          items.forEach((it) => {
+            if (it.you || it.kind === "ring" || it.tappable === false) return;
+            const e = regFromCosmic(it, level, CM);
+            if (e) R.add(e, "uni");
+          });
+        });
+      }
+      function regAddNear(R, CM) {
+        const rows = window.SkyNearMotionHYG;
+        if (!(CM && CM.nearMotion && CM.nearMotion() && Array.isArray(rows))) return;
+        rows.forEach((r) => {
+          const hip = r[6] | 0;
+          const nm = String(r[0]).replace(/\s+/g, " ");
+          const id = hip ? "NM:HIP" + hip : "NM:" + nm.toLowerCase().replace(/[^a-z0-9]+/g, "");
+          const e = { id, kind: "star", type: "star", vi: nm, en: nm, ra: r[1], dec: r[2], distLy: r[3], spect: r[4] || "", mag: r[5], rv: regNum(r[9]) && r[10] !== 2 ? r[9] : undefined, hip: hip || undefined,
+            desig: hip ? ["HIP " + hip] : [], kindText: REG_KIND_TEXT.nm, src: ["motion"], fame: 20, modes: { sky: true }, route: "sky" };
+          R.add(e, "motion");
+        });
+      }
+      function regAddMeteors(R) {
+        METEOR_SHOWERS.forEach((m) => {
+          const al = [m.nameEn, "Mưa sao băng " + m.nameEn, m.parent];
+          R.add({ id: m.id, kind: "meteor", type: "meteor", vi: m.nameVi, en: m.nameEn, aliases: al, ra: m.ra, dec: m.dec, kindText: REG_KIND_TEXT.meteor, fame: 30, src: ["meteor"], modes: { sky: true }, route: "meteor" }, "meteor");
+        });
+      }
+      function regSig() {
+        const CM = window.SkyCosmicMap;
+        let craft = 0; try { craft = craftCatalogEntries().length; } catch (err) { craft = 0; }
+        return [EXT_DSO.length, EXT_STARS.length, CM && CM.hasGalaxyData && CM.hasGalaxyData() ? 1 : 0, CM && CM.nearMotion && CM.nearMotion() ? 1 : 0, window.SkyStoryIndex ? 1 : 0, craft, state.lang].join("|");
+      }
+      function registryBuild() {
+        const SR = window.SkyRegistry;
+        if (!SR) return null;
+        const t0 = performance.now();
+        const R = SR.create();
+        const CM = window.SkyCosmicMap;
+        getMasterCatalog().forEach((o) => { const e = regFromLegacy(o); if (e) R.add(e, e.src[0]); });
+        if (CM) { try { regAddCosmic(R, CM); } catch (err) { console.warn("registry: cosmic items", err); } try { regAddNear(R, CM); } catch (err) { console.warn("registry: near stars", err); } }
+        regAddMeteors(R);
+        const SI = window.SkyStoryIndex;
+        // story aliases (names of a curated story) become search names of its object; the story key is not always the registry id (U:Perseus, SMC), so look it up by story too
+        if (SI && SI.aliases) {
+          const byStory = new Map();
+          R.all().forEach((e) => { const k = storyKeyFor(e.id, e.catId); if (k && !byStory.has(k)) byStory.set(k, e); });
+          Object.keys(SI.aliases).forEach((a) => { const to = SI.aliases[a]; if (/^topic:/.test(to)) return; const tgt = R.resolve(a); const own = R.get(to) || byStory.get(to); if (own && !tgt) R.addAlias(own.id, [a]); });
+        }
+        // curated stories lift an object in the ranking
+        R.all().forEach((e) => { const lift = e.kind === "star" ? 91 : 90; if (storyKeyFor(e.id, e.catId) && (e.fame || 0) < lift) e.fame = lift; });   // a star beats a galaxy that shares its short name (Barnard's Star / Barnard's Galaxy)
+        REG.r = R; REG.sig = regSig(); REG.builds++; REG.ms = performance.now() - t0;
+        return R;
+      }
+      function registryEnsure() {
+        if (!window.SkyRegistry) return null;
+        if (!REG.r || REG.sig !== regSig()) registryBuild();
+        return REG.r;
+      }
+      /* NGC/IC galaxies are not entries (10,000 of them): they are resolved on demand once galaxies.js is loaded */
+      function regGalaxyResolver(q, qn) {
+        const CM = window.SkyCosmicMap;
+        if (!CM || !CM.hasGalaxyData || !CM.hasGalaxyData()) return [];
+        const hit = CM.findGalaxy(q.replace(/^\s*(ngc|ic)\s*0*/i, (m, a) => a.toUpperCase() + " "));
+        if (!hit || !hit.item) return [];
+        const it = hit.item;
+        if (REG.r && (REG.r.get(it.id) || REG.r.resolve(q))) return [];
+        let e = REG.synth.get(it.id);
+        if (!e) {
+          const D = CM.galaxyData();
+          let ra = null, dec = null;
+          try {
+            const l = hit.src === 1 ? D.lv[hit.i].l : D.ngc.l[hit.i], b = hit.src === 1 ? D.lv[hit.i].b : D.ngc.b[hit.i];
+            const c = CM.galToRaDec(l, b); ra = c.ra; dec = c.dec;
+          } catch (err) { /* position stays unknown */ }
+          e = { id: it.id, kind: hit.src === 1 ? "lvgalaxy" : "galaxy", type: "galaxy", vi: it.vi, en: it.en, ra, dec, distLy: it.dist, mag: it.mag, uni: { level: hit.level, id: it.id }, route: "uni", fame: 30, resolved: true, src: ["resolver"], modes: { uni: hit.level, sky: ra != null }, aliases: [], desig: [] };
+          e.ref = regRefOf(e);
+          REG.synth.set(it.id, e);
+        }
+        e._tier = 0.9;
+        return [e];
+      }
+      const REG_LEGACY_TYPE = { star: "star", nm: "star", galaxy: "galaxy", lvgalaxy: "galaxy", nebula: "nebula", cluster: "cluster", sun: "planet", moon: "planet", planet: "planet", dwarf: "planet", constellation: "constellation", blackhole: "blackhole", exoplanet: "exoplanet" };
+      /* a legacy-shaped object for entries that have none (lockOntoObject, the detail sheet and the story code read these fields) */
+      function regRefOf(e) {
+        if (e.ref) return e.ref;
+        const o = { id: e.id, type: REG_LEGACY_TYPE[e.kind] || "region", vi: e.vi, en: e.en, regOnly: true, regKind: e.kind, noFly: true, uniRef: e.uni || null,
+          ra: regNum(e.ra) ? e.ra : 0, dec: regNum(e.dec) ? e.dec : 0, hasPos: regNum(e.ra) && regNum(e.dec), mag: regNum(e.mag) ? e.mag : null, distLy: regNum(e.distLy) ? e.distLy : null,
+          spect: e.spect, hip: e.hip, rv: e.rv, desc: "" };
+        e.ref = o;
+        return o;
+      }
+      function regEntryFor(id) {
+        const R = registryEnsure();
+        return (R && R.get(id)) || REG.synth.get(id) || null;
+      }
+      function regSearch(q, opts) {
+        const R = registryEnsure();
+        if (!R) return [];
+        opts = Object.assign({ extraResolvers: [regGalaxyResolver] }, opts || {});
+        return R.search(q, opts);
+      }
+
+      /* every id a user can reach by tapping somewhere in the app, grouped by surface (used by the consistency test) */
+      function regSelectableIds() {
+        const S = { sky: [], sys: [...SYS_IDS], cockpit: [], meteor: METEOR_SHOWERS.map((x) => x.id), uni: {} };
+        getMasterCatalog().forEach((o) => { if (o.type === "constellation" || (o.hasPos !== false && Number.isFinite(o.ra))) S.sky.push(o.id); if (CK_DEST_TYPES.has(o.type) && !o.noFly && !o.ourGalaxy) S.cockpit.push(o.id); });
+        const CM = sysCM();
+        if (CM) CM.LEVEL_IDS.forEach((lv) => { try { S.uni[lv] = CM.levelItems(lv).filter((x) => !x.you && x.kind !== "ring").map((x) => x.id); } catch (err) { S.uni[lv] = []; } });
+        return S;
+      }
+      /* ---------------- search rows and routing ---------------- */
+      const _regAUCache = { min: -1, v: {} };
+      function regSsAU(id) {
+        const m = Math.floor(Date.now() / 60000);
+        if (_regAUCache.min !== m) { _regAUCache.min = m; _regAUCache.v = {}; }
+        if (id in _regAUCache.v) return _regAUCache.v[id];
+        let au = null;
+        try { const SS = sysSS(); const c = SS && SS.bodyCard(id, getSimDate()); au = c && c.earthAU != null ? c.earthAU : null; } catch (err) { au = null; }
+        _regAUCache.v[id] = au;
+        return au;
+      }
+      function regDistText(ly, isEn) {
+        if (!regNum(ly) || ly <= 0) return "";
+        if (ly < 20) return (Math.round(ly * 10) / 10).toString().replace(".", isEn ? "." : ",") + (isEn ? " ly" : " năm ánh sáng");
+        const SC = window.SkyCatalog;
+        const s = SC && SC.fmtLy ? SC.fmtLy(ly, isEn ? "en" : "vi") : Math.round(ly) + " ly";
+        return isEn ? s : s.replace(/(\d)\.(\d)/, "$1,$2");
+      }
+      /* the one-line "where is it" text of a search row: sky position, solar-system distance, cosmic-map location */
+      function regRowInfo(ent, item, hor, isEn) {
+        const kind = ent ? ent.kind : (item.type || "");
+        const cls = "text-[10px] font-mono";
+        const noPos = !!item.regOnly && !item.hasPos;
+        const dist = ent && regNum(ent.distLy) ? regDistText(ent.distLy, isEn) : "";
+        const skyPart = () => (hor.alt >= 0
+          ? `<span class="${cls} text-jade">🌐 ${isEn ? "In the sky" : "Trên trời"} ↑${Math.round(hor.alt)}°</span>`
+          : `<span class="${cls} text-gold">🌐 ${isEn ? "Below the horizon" : "Dưới chân trời"}</span>`);
+        const tail = (txt) => (txt ? `<span class="${cls} text-muted"> · ${escapeHtml(txt)}</span>` : "");
+        if (kind === "sun" || kind === "moon" || kind === "planet" || kind === "dwarf") {
+          const au = item.id === "Earth" ? null : regSsAU(item.id);
+          const auTxt = au != null && kind !== "moon" ? "☀ " + (isEn ? "Solar System" : "Hệ Mặt Trời") + " · " + (au >= 10 ? au.toFixed(1) : au.toFixed(2)).replace(".", isEn ? "." : ",") + " AU" : "";
+          return skyPart() + tail(auTxt);
+        }
+        if (kind === "meteor") return `<span class="${cls} text-jade">☄ ${isEn ? "Peak" : "Đỉnh"} ${String(item.peakMd ? item.peakMd[1] : "").padStart(2, "0")}</span>`.replace(/<span[^>]*>☄ [^<]*<\/span>/, `<span class="${cls} text-jade">☄ ${isEn ? "Meteor shower" : "Mưa sao băng"}</span>`);
+        if (noPos || (ent && ent.route === "uni")) {
+          const CM = sysCM();
+          const lvl = ent && ent.uni && CM ? CM.levelName(ent.uni.level, isEn ? "en" : "vi") : "";
+          return `<span class="${cls} text-jade">🌌 ${isEn ? "Universe" : "Vũ trụ"}${lvl ? " › " + escapeHtml(lvl) : ""}</span>` + tail(dist);
+        }
+        return skyPart() + tail(dist);
+      }
+      function storyBtnAria(item, isEn) {
+        const nm = isEn ? item.en : item.vi;
+        const d = storyDurSec(item);
+        return d ? t("storyAriaDur").replace("{name}", nm).replace("{dur}", storyDurSpoken(d, isEn)) : t("storyAria").replace("{name}", nm);
+      }
+      function storyDurLabel(item) {
+        const d = storyDurSec(item);
+        return d ? " " + (window.SkyStory ? window.SkyStory.fmtDur(d) : "") : "";
+      }
+      /* galaxies.js (420 kB) and near-motion.js (70 kB) load only when a query needs them; the results refresh on arrival */
+      function regLazyKick() {
+        if (REG.lazyAsked) return;
+        REG.lazyAsked = true; REG.loading = true;
+        const done = () => { REG.loading = false; const dr = $("search-drawer"); if (dr && !dr.classList.contains("hidden")) renderSearchResults(); };
+        Promise.all([ensureGalaxyCatalog().catch(() => false), ensureNearMotion().catch(() => false)]).then(done, done);
+      }
+      /* open the universe map at a level and show the card of one item */
+      function openUniEntry(level, id) {
+        openSystemView({ level });
+        const CM = sysCM();
+        if (!CM) return false;
+        const it = CM.levelItems(level).find((x) => x.id === id) || ((CM.findGalaxy(id) || {}).item);
+        if (it) { showUniCard(it); return true; }
+        return false;
+      }
+      function openMeteorEntry(e) {
+        const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
+        const det = $("detail-sheet"); if (det) det.classList.add("hidden");
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        const mr = $("meteor-radar-drawer");
+        if (mr) { try { renderMeteorRadarUI(); } catch (err) { /* forecast is optional */ } mr.classList.remove("hidden"); }
+        const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
+        const hor = raDecToAltAz(e.ra, e.dec, ss.lst, state.profile.lat);
+        if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
+        state.slewingTo = { az: hor.az, alt: hor.alt, fov: 56, globeZoom: 1.15 };
+        syncZoomRockerPosition();
+      }
+      /* one entry point for search results. how: "primary" | "sys" | "orbit" | "uni" | "sky" */
+      function openRegEntry(e, how) {
+        if (!e) return false;
+        how = how || "primary";
+        const hide = (id) => { const el = $(id); if (el) el.classList.add("hidden"); };
+        const ref = regRefOf(e);
+        if (how === "sys") { hide("search-drawer"); openSystemView({ select: e.id, focus: true, level: "solar" }); return true; }
+        if (how === "orbit") { hide("search-drawer"); hide("detail-sheet"); openPlanetOrbitMode(e.id); return true; }
+        if (how === "uni") { if (!e.uni) return false; hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
+        if (e.kind === "meteor") { openMeteorEntry(e); return true; }
+        const skyable = regNum(e.ra) && regNum(e.dec);
+        if (how === "sky") { if (!skyable) return false; ref.hasPos = true; lockOntoObject(ref); return true; }
+        // primary route by kind
+        if (e.route === "uni" && e.uni) { hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
+        if (ref.regOnly) {        // a star known only to the cosmic map / near-motion list: system view selects it there, the sky locks it
+          if (state.skyMode === "system3d" && e.uni) { hide("search-drawer"); return openUniEntry(e.uni.level, e.uni.id); }
+          if (!skyable) return false;
+          ref.hasPos = true; lockOntoObject(ref); return true;
+        }
+        if (ref.ourGalaxy) { hide("search-drawer"); openDetailSheet(ref); return true; }
+        lockOntoObject(ref);
+        return true;
       }
 
       /* =================================================================
@@ -6999,8 +7373,15 @@
       /* =================================================================
          10. UNIVERSAL SEARCH & TARGET LOCKING
          ================================================================= */
+      const REG_KIND_META = {
+        dwarf: ["♇", "HÀNH TINH LÙN", "DWARF PLANET"], lvgalaxy: ["🌌", "THIÊN HÀ LÙN", "DWARF GALAXY"], galaxycluster: ["🕸", "ĐÁM THIÊN HÀ", "GALAXY CLUSTER"],
+        galaxygroup: ["🌀", "NHÓM THIÊN HÀ", "GALAXY GROUP"], supercluster: ["🕸", "SIÊU ĐÁM", "SUPERCLUSTER"], arm: ["🌀", "NHÁNH NGÂN HÀ", "SPIRAL ARM"],
+        region: ["🔭", "VÙNG VŨ TRỤ", "COSMIC REGION"], meteor: ["☄️", "MƯA SAO BĂNG", "METEOR SHOWER"], nm: ["★", "SAO LÂN CẬN", "NEARBY STAR"],
+      };
       function typeMeta(tp, item) {
         const isEn = state.lang === "en";
+        const rk = item && (item.regKind || (item.dwarf ? "dwarf" : (item.nearby ? "nm" : "")));
+        if (rk && REG_KIND_META[rk]) { const m = REG_KIND_META[rk]; return { icon: m[0], label: isEn ? m[2] : m[1], cls: "text-ivory bg-elevated" }; }
         switch (tp) {
           case "galaxy": return { icon: "🌌", label: isEn ? "GALAXY" : "THIÊN HÀ", cls: "text-gold bg-gold/15" };
           case "nebula": return { icon: "☁️", label: isEn ? "NEBULA" : "TINH VÂN", cls: "text-vermilion bg-vermilion/15" };
@@ -7112,28 +7493,30 @@
         const isEn = state.lang === "en";
         const qNorm = normalizeVi(state.searchQuery);
         const topicHits = !state.searchSimilarTargetId && qNorm.length >= 2 ? storyTopicSearch(qNorm).slice(0, 2) : [];
-        const catalog = getMasterCatalog();
+        let _catC = null; const getCat = () => _catC || (_catC = getMasterCatalog());   // rebuilt only when a branch really needs the legacy list
         const now = getSimDate();
         const PW = window.SkyPlanetWeather;
         const simBanner = $("search-similar-banner");
         let filtered = [];
         let fxHits = [];
         let simHintHtml = "";
+        let lazyNeeded = false;
+        const _t0 = performance.now();
 
         if (state.searchSimilarTargetId && PW && !qNorm) {
           fxHits = PW.getOrbitalFx(state.searchSimilarTargetId).filter((f) => !f.live);
-          const srcObj = catalog.find((x) => x.id === state.searchSimilarTargetId);
+          const srcObj = getCat().find((x) => x.id === state.searchSimilarTargetId);
           const srcW = PW.getWeather(state.searchSimilarTargetId);
           const sims = PW.getSimilarPlanets(state.searchSimilarTargetId, 6);
           const rankedIds = [state.searchSimilarTargetId, ...sims.map((s) => s.id)];
           const simMap = Object.fromEntries(sims.map((s) => [s.id, s]));
           filtered = rankedIds
-            .map((id) => catalog.find((x) => x.id === id))
+            .map((id) => getCat().find((x) => x.id === id))
             .filter(Boolean);
           if (srcW) {
             const srcTitle = srcObj ? objDisplayName(srcObj) : state.searchSimilarTargetId;
             const chips = sims.slice(0, 4).map((s) => {
-              const tObj = catalog.find((x) => x.id === s.id);
+              const tObj = getCat().find((x) => x.id === s.id);
               const tName = tObj ? objDisplayName(tObj) : s.id;
               return `<button type="button" data-sim-jump="${s.id}" class="shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-jade/45 text-[10px] font-mono text-ivory hover:border-gold">${s.weather.icon} ${escapeHtml(tName)} <span class="text-jade">${s.scorePct}%</span></button>`;
             }).join("");
@@ -7153,30 +7536,45 @@
           const wMatch = PW ? PW.matchWeatherQuery(qNorm) : null;
           const wIdsSet = wMatch ? new Set(wMatch.matchedIds) : new Set();
 
-          filtered = catalog
-            .filter((item) => tokens.every((tk) => item.searchText.includes(tk) || (item.conText && item.conText.includes(tk))) || wIdsSet.has(item.id) || (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))))
-            .map((item) => {
-              const idN = item._idN != null ? item._idN : normalizeVi(item.id);
-              const enN = item._enN != null ? item._enN : normalizeVi(item.en);
-              const viN = item._viN != null ? item._viN : normalizeVi(item.vi);
-              let rank = 10;
-              if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
-              else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
-              else if (enN.includes(qNorm) || viN.includes(qNorm)) rank = 2;
-              else if (wIdsSet.has(item.id)) rank = 3 + wMatch.matchedIds.indexOf(item.id) * 0.1;
-              if (item.type === "blackhole") {
-                if (item.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
-                if (qNorm.includes("ho den") || qNorm.includes("lo den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
-              }
-              if (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = Math.min(rank, 0);
-              if (item.ourGalaxy && MW_KEYS.some((k) => qNorm.includes(k))) rank = -1;
-              if (item.id === "M31" && qNorm.includes("androm")) rank = -1;
-              if (item.id === "Ori" && (qNorm.includes("tho san") || qNorm.includes("hunter"))) rank = -1;
-              if (item.id === "UMa" && (qNorm.includes("dai hung") || qNorm.includes("bac dau"))) rank = -1;
-              return { item, rank };
-            })
-            .sort((a, b) => a.rank - b.rank || (a.item.mag != null ? a.item.mag : 9) - (b.item.mag != null ? b.item.mag : 9))
-            .map((x) => x.item);
+          const R = registryEnsure();
+          if (R) {
+            // weather phrases still lift their planets, but a topic card (Big Bang ...) owns the query when it matches
+            const boost = {};
+            if (wMatch && !topicHits.length) wMatch.matchedIds.forEach((id, i) => { boost[id] = 3 + i * 0.01; });
+            const hits = regSearch(qNorm, { limit: 120, boost });
+            filtered = hits.map((x) => regRefOf(x.e));
+            const strongN = hits.filter((x) => x.tier <= 2).length;
+            if (topicHits.length && !strongN) filtered = [];   // a topic card owns the query; fuzzy look-alikes would only add noise
+            lazyNeeded = qNorm.length >= 3 && (strongN < 3 || R.looksLikeDesignation(qNorm));
+            if (lazyNeeded) regLazyKick();
+          } else {
+            filtered = getCat()
+              .filter((item) => tokens.every((tk) => item.searchText.includes(tk) || (item.conText && item.conText.includes(tk))) || wIdsSet.has(item.id) || (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))))
+              .map((item) => {
+                const idN = item._idN != null ? item._idN : normalizeVi(item.id);
+                const enN = item._enN != null ? item._enN : normalizeVi(item.en);
+                const viN = item._viN != null ? item._viN : normalizeVi(item.vi);
+                let rank = 10;
+                if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
+                else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
+                else if (enN.includes(qNorm) || viN.includes(qNorm)) rank = 2;
+                else if (wIdsSet.has(item.id)) rank = 3 + wMatch.matchedIds.indexOf(item.id) * 0.1;
+                if (item.type === "blackhole") {
+                  if (item.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
+                  if (qNorm.includes("ho den") || qNorm.includes("lo den") || qNorm.includes("black hole")) rank = Math.min(rank, 0.5 + MASTER_BLACKHOLES.findIndex((b) => b.id === item.id) * 0.01);
+                }
+                if (item.exactKeys && (item.exactKeys.has(qNorm) || item.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = Math.min(rank, 0);
+                if (item.ourGalaxy && MW_KEYS.some((k) => qNorm.includes(k))) rank = -1;
+                if (item.id === "M31" && qNorm.includes("androm")) rank = -1;
+                if (item.id === "Ori" && (qNorm.includes("tho san") || qNorm.includes("hunter"))) rank = -1;
+                if (item.id === "UMa" && (qNorm.includes("dai hung") || qNorm.includes("bac dau"))) rank = -1;
+                return { item, rank };
+              })
+              .sort((a, b) => a.rank - b.rank || (a.item.mag != null ? a.item.mag : 9) - (b.item.mag != null ? b.item.mag : 9))
+              .map((x) => x.item);
+
+
+          }
 
           // Suggest similar worlds if query matched a planet OR weather phenomenon
           let recSourceId = "";
@@ -7193,7 +7591,7 @@
                 ? (isEn ? wMatch.similarNoteEn : wMatch.similarNoteVi)
                 : (isEn ? `Worlds with weather similar to ${recSourceId.replace(/_/g, " ")}:` : `Gợi ý hành tinh thời tiết tương tự ${recSourceId.replace(/_/g, " ")}:`);
               const chips = recs.map((r) => {
-                const tObj = catalog.find((x) => x.id === r.id);
+                const tObj = getCat().find((x) => x.id === r.id);
                 const tName = tObj ? objDisplayName(tObj) : r.id;
                 return `<button type="button" data-sim-jump="${r.id}" class="shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-jade/45 text-[10px] font-mono text-ivory hover:border-gold">${r.weather.icon} ${escapeHtml(tName)} <span class="text-jade">${r.scorePct}%</span></button>`;
               }).join("");
@@ -7207,15 +7605,15 @@
           const activeCatObj = SEARCH_CATS.find((c) => c.id === state.searchCat);
           setTxt("search-scope-note", state.searchCat === "all" ? t("searchAllCat") : (isEn ? (activeCatObj ? activeCatObj.en : "") : (activeCatObj ? activeCatObj.vi : "")));
           if (state.searchCat === "tonight") {
-            filtered = catalog
-              .filter((it) => !it.catSrc || (it.catSrc === "openngc" && it.m && it.mag != null && it.mag <= 6) || (it.catSrc === "hyg" && it.mag <= 1.5))
+            filtered = getCat()
+              .filter((it) => (!it.catSrc && (it.type !== "planet" || !regNum(it.mag) || it.mag <= 6)) || (it.catSrc === "openngc" && it.m && it.mag != null && it.mag <= 6) || (it.catSrc === "hyg" && it.mag <= 1.5))
               .map((item) => ({ item, alt: getObjHorizontal(item, now).alt }))
               .filter((x) => x.alt > 8)
               .sort((a, b) => (b.alt * 0.4 - (b.item.mag != null ? b.item.mag : 6) * 5) - (a.alt * 0.4 - (a.item.mag != null ? a.item.mag : 6) * 5))
               .map((x) => x.item);
           } else if (state.searchCat === "weather") {
             if (PW) fxHits = PW.getOrbitalFxList().filter((fx) => !state.searchWeatherTag || fx.preset === state.searchWeatherTag);
-            filtered = catalog.filter((item) => {
+            filtered = getCat().filter((item) => {
               const w = PW ? PW.getWeather(item.id) : null;
               if (!w) return false;
               return !state.searchWeatherTag || w.tags.includes(state.searchWeatherTag);
@@ -7226,8 +7624,13 @@
                 simHintHtml = `<p class="text-[11px] font-mono text-jade font-semibold">${pObj.icon} ${isEn ? `Planets experiencing ${pObj.en}:` : `Các hành tinh có ${pObj.vi}:`} <span class="text-ivory">${filtered.length}</span></p>`;
               }
             }
+          } else if (state.searchCat === "cosmic" || state.searchCat === "nearby" || state.searchCat === "meteor") {
+            if (state.searchCat !== "meteor") { lazyNeeded = true; regLazyKick(); }
+            const R = registryEnsure();
+            const pick = state.searchCat === "cosmic" ? (e) => REG_COSMIC_KINDS.has(e.kind) : state.searchCat === "nearby" ? (e) => (e.src || []).indexOf("motion") >= 0 || (e.uni && e.uni.level === "neigh" && e.kind === "star") : (e) => e.kind === "meteor";
+            filtered = R ? R.all().filter(pick).sort((a, b) => (b.fame || 0) - (a.fame || 0) || (regNum(a.distLy) ? a.distLy : 1e12) - (regNum(b.distLy) ? b.distLy : 1e12)).map(regRefOf) : [];
           } else {
-            filtered = state.searchCat === "all" ? catalog : catalog.filter((item) => item.type === state.searchCat);
+            filtered = state.searchCat === "all" ? getCat() : getCat().filter((item) => item.type === state.searchCat);
           }
         }
 
@@ -7272,7 +7675,7 @@
         const fxHtml = fxHits.length ? `
           <p class="px-1 pt-0.5 text-[10px] font-mono font-semibold text-[#8ED0FF]">${t("searchFxSection")}</p>
           ${fxHits.map((fx) => {
-            const bObj = catalog.find((x) => x.id === fx.body) || (fx.body === "Earth" ? { id: "Earth", vi: "Trái Đất", en: "Earth" } : null);
+            const bObj = getCat().find((x) => x.id === fx.body) || (fx.body === "Earth" ? { id: "Earth", vi: "Trái Đất", en: "Earth" } : null);
             const bName = bObj ? objDisplayName(bObj) : fx.body.replace(/_/g, " ");
             const cap = isEn ? fx.captionEn : fx.captionVi;
             return `
@@ -7319,18 +7722,20 @@
             <span class="shrink-0 text-[11px] font-mono text-jade">${escapeHtml(t("searchTopicListen"))}</span>
           </div>`;
         }).join("");
-        listEl.innerHTML = topicHtml + sysHtml + fxHtml + filtered.slice(0, 60).map((item) => {
-          const hor = getObjHorizontal(item, now);
+        const loadingHtml = lazyNeeded && REG.loading ? `<p class="px-2 py-2 text-[11px] font-mono text-muted" data-reg-loading="1">${escapeHtml(t("searchLoadingMore"))}</p>` : "";
+        listEl.innerHTML = topicHtml + sysHtml + fxHtml + filtered.slice(0, state.searchQuery ? (state.searchMore || 20) : 60).map((item) => {
+          const ent = regEntryFor(item.id);
+          const noPos = !!item.regOnly && !item.hasPos;
+          const hor = noPos ? { az: 0, alt: -90 } : getObjHorizontal(item, now);
           const tm = typeMeta(item.type, item);
-          const isHomeWorld = item.id === "Earth" || !!item.orbitOnly;
-          const isUp = hor.alt >= 0;
+          const isHomeWorld = item.id === "Earth";
+          const isUp = !noPos && hor.alt >= 0;
+          const info = regRowInfo(ent, item, hor, isEn);
           const visBadge = item.craftOnly
             ? `<span class="text-[10px] font-mono text-jade">${item.type === "observatory" ? "🔭" : "🛰"} ${escapeHtml(craftKindLabel(item))}</span>`
             : isHomeWorld
-            ? `<span class="text-[10px] font-mono text-jade">${item.id === "Earth" ? "🌍" : "🪐"} ${item.id === "Earth" ? (isEn ? "Home World (3D Orbit)" : "Hành tinh nhà (Soi 3D)") : (isEn ? "3D Orbit view" : "Xem quỹ đạo 3D")}</span>`
-            : (isUp
-                ? `<span class="text-[10px] font-mono text-jade">${t("visUp")}</span>`
-                : `<span class="text-[10px] font-mono text-gold">${t("visDown")}</span>`);
+            ? `<span class="text-[10px] font-mono text-jade">🌍 ${isEn ? "Home World (3D Orbit)" : "Hành tinh nhà (Soi 3D)"}</span>`
+            : info;
           const primaryName = isEn ? item.en : item.vi;
           const secondaryName = isEn ? item.vi : item.en;
           const w = PW ? PW.getWeather(item.id) : null;
@@ -7340,8 +7745,17 @@
           const simBtn = (w || (PW && PW.getOrbitalFx(item.id).some((f) => !f.live)))
             ? `<button type="button" data-sim-weather-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-jade/15 border border-jade/45 text-[9px] font-mono text-jade hover:bg-jade/25 transition">${t("searchFxBodyBtn")}</button>`
             : "";
+          const miniBtn = (attr, lbl) => `<button type="button" ${attr} class="mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[9px] font-mono text-gold hover:bg-gold/25 transition">${lbl}</button>`;
+          const extraBtns = (SYS_IDS.has(item.id) ? miniBtn(`data-sys-show-id="${item.id}"`, t("sysSearchShowBtn")) : "")
+            + (ORBIT_IDS.has(item.id) && item.id !== "Earth" ? miniBtn(`data-orbit-id="${item.id}"`, "🪐 3D") : "")
+            + (ent && ent.uni && ent.route !== "uni" && ent.kind !== "sun" && ent.kind !== "moon" ? miniBtn(`data-uni-id="${escapeHtml(item.id)}"`, "🌌 " + (isEn ? "Cosmic map" : "Bản đồ vũ trụ")) : "")
+            + (ent && ent.route === "uni" && item.hasPos !== false && regNum(ent.ra) ? miniBtn(`data-sky-id="${escapeHtml(item.id)}"`, "🌐 " + (isEn ? "In the sky" : "Trên bầu trời")) : "");
+          const storyBtn = storyCanTellCat(item) ? `<button type="button" data-story-id="${escapeHtml(item.id)}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[10px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(storyBtnAria(item, isEn))}">🔊${storyDurLabel(item)}</button>` : "";
+          const rt1 = item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : isHomeWorld ? "0 ly" : noPos ? "🌌" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`;
+          const rt2 = item.craftOnly ? (isEn ? "CARD" : "THẺ") : isHomeWorld ? "LAT/LON" : noPos ? (isEn ? "MAP" : "BẢN ĐỒ") : `AZ ${Math.round(hor.az)}°`;
+          const idShow = /^HYG[_\d]/.test(item.id) ? (item.hip ? "HIP " + item.hip : "") : item.id.replace(/_/g, " ").replace(/^NM:/, "").replace(/^G:/, "").replace(/^U:/, "");   // an internal HYG row id is not a name: show the HIP number or nothing
           return `
-            <div data-pick-id="${item.id}" data-pick-type="${item.type}" role="button" tabindex="0"
+            <div data-pick-id="${escapeHtml(item.id)}" data-pick-type="${item.type}" role="button" tabindex="0"
               class="w-full p-3 rounded-xl bg-surface border border-[rgba(244,240,232,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
               <div class="flex items-start gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] flex items-center justify-center text-base shrink-0">
@@ -7351,22 +7765,24 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold ${tm.cls}">${tm.label}</span>
                     ${item.esi && !item.extremeWeather ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-jade/20 text-jade border border-jade/40">ESI ${item.esi.toFixed(2)}</span>` : ""}
-                    <span class="text-[10px] font-mono text-muted">${item.id.replace(/_/g, " ")}${item.ngc ? " / " + item.ngc : ""}</span>
+                    ${idShow || item.ngc ? `<span class="text-[10px] font-mono text-muted">${escapeHtml(idShow)}${item.ngc ? (idShow ? " / " : "") + escapeHtml(item.ngc) : ""}</span>` : ""}
                   </div>
                   <p class="text-xs font-bold text-ivory truncate mt-0.5">${escapeHtml(primaryName)}</p>
                   <p class="text-[11px] text-muted truncate">${escapeHtml(secondaryName)}</p>
                   ${weatherLine}
-                  <div class="mt-0.5">${visBadge}</div>
+                  <div class="mt-0.5 truncate">${visBadge}</div>
                 </div>
               </div>
               <div class="shrink-0 text-right font-mono flex flex-col items-end">
-                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : item.orbitOnly ? "3D" : isHomeWorld ? "0 ly" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`}</p>
-                <p class="text-[10px] text-muted">${item.craftOnly ? (isEn ? "CARD" : "THẺ") : item.orbitOnly ? "ORBIT" : isHomeWorld ? "LAT/LON" : `AZ ${Math.round(hor.az)}°`}</p>
-                ${storyCanTellCat(item) ? `<button type="button" data-story-id="${item.id}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[10px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(t("storyAria").replace("{name}", isEn ? item.en : item.vi))}">🔊</button>` : ""}${simBtn}${SYS_IDS.has(item.id) ? `<button type="button" data-sys-show-id="${item.id}" class="mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[9px] font-mono text-gold hover:bg-gold/25 transition">${t("sysSearchShowBtn")}</button>` : ""}
+                <p class="text-[11px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${rt1}</p>
+                <p class="text-[10px] text-muted">${rt2}</p>
+                ${storyBtn}${simBtn}${extraBtns}
               </div>
             </div>
           `;
-        }).join("");
+        }).join("") + (state.searchQuery && filtered.length > (state.searchMore || 20) ? `<button type="button" data-search-more="1" class="w-full py-2 rounded-xl border border-gold/40 text-[11px] font-mono text-gold">${escapeHtml(t("searchShowMore").replace("{n}", String(filtered.length - (state.searchMore || 20))))}</button>` : "") + loadingHtml;
+        const moreBtn = listEl.querySelector("[data-search-more]");
+        if (moreBtn) moreBtn.addEventListener("click", () => { state.searchMore = (state.searchMore || 20) + 40; renderSearchResults(); });
 
         listEl.querySelectorAll("[data-topic-play]").forEach((card) => {
           const go = (e) => storyPlayList([storyTargetTopic(card.dataset.topicPlay)], e, "search");
@@ -7388,10 +7804,23 @@
           });
         });
 
+        listEl.querySelectorAll("[data-orbit-id]").forEach((btn) => {
+          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.orbitId); if (en) openRegEntry(en, "orbit"); });
+          btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
+        });
+        listEl.querySelectorAll("[data-uni-id]").forEach((btn) => {
+          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.uniId); if (en) openRegEntry(en, "uni"); });
+          btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
+        });
+        listEl.querySelectorAll("[data-sky-id]").forEach((btn) => {
+          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.skyId); if (en) openRegEntry(en, "sky"); });
+          btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
+        });
         listEl.querySelectorAll("[data-story-id]").forEach((btn) => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            const obj = catalog.find((x) => x.id === btn.dataset.storyId && x.type === btn.dataset.storyType);
+            const en = regEntryFor(btn.dataset.storyId);
+            const obj = en ? regRefOf(en) : getCat().find((x) => x.id === btn.dataset.storyId && x.type === btn.dataset.storyType);
             if (obj) storyPlay(storyTargetCat(obj), e);
           });
           btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
@@ -7414,7 +7843,9 @@
 
         listEl.querySelectorAll("[data-pick-id]").forEach((card) => {
           const activate = () => {
-            const picked = catalog.find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
+            const en = regEntryFor(card.dataset.pickId);
+            if (en) { openRegEntry(en, "primary"); return; }
+            const picked = getCat().find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
             if (picked && picked.ourGalaxy) {
               const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
               openDetailSheet(picked);
@@ -7427,6 +7858,7 @@
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); }
           });
         });
+        REG.searchMs = performance.now() - _t0;
       }
 
       /* One layout pass per frame for everything that stacks above the stage bottom: the zoom rocker, the left HUD column
@@ -7470,21 +7902,46 @@
         } else if (state.cleanHud) {
           rb = 14;
         }
-        /* dome compass rose: sits above the chip row (or the sheet / drawer), the zoom rocker is lifted above it; hidden while a target card or drawer owns the bottom */
+        /* dome compass rose: above the chip row by default; above whatever owns the bottom (target card, time-machine bar, meteor drawer,
+           detail sheet at peek) otherwise, with the zoom stack lifted above it. Too little room: rose 56 -> 44 px, then the zoom stack
+           is hidden (pinch still zooms), and only with no room at all is the rose hidden. */
         const dcEl = $("sky-dome-compass");
+        let rkHide = false;
         if (dcEl && DC.shown) {
-          if (drawerOpen) {
-            dcEl.style.visibility = "hidden";
-          } else {
-            dcEl.style.visibility = "";
+          const dEl0 = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          let occ = null; // bottom offset of the top edge of the thing that owns the bottom
+          if (dEl0) occ = Math.max(0, H - (dEl0.getBoundingClientRect().top - stage.getBoundingClientRect().top));
+          else if (SK && !SK.el.classList.contains("hidden")) occ = stage._skh || 0;
+          dcEl.style.visibility = "";
+          if (occ == null) {
             const qb0 = $("sky-quick-bar");
             const dcb = rb != null ? rb : (qb0 && !qb0.classList.contains("hidden") ? 10 + qb0.offsetHeight + 6 : 14);
+            if (dcEl.style.width) { dcEl.style.width = ""; dcEl.style.height = ""; }
             dcEl.style.bottom = dcb + "px";
             rb = dcb + (dcEl.offsetHeight || 56) + 6;
+          } else {
+            const G = 8, rkH1 = rocker.offsetHeight || 104;
+            const topLimit = rail.offsetTop + sc.offsetTop + 34 + 8; // pinned row + one rail row stay clear
+            const avail = H - occ - topLimit;
+            let size = 56, showRk = true, showDc = true;
+            if (avail < G + 56 + G + rkH1) { size = 44; }
+            if (avail < G + 44 + G + rkH1) { showRk = false; size = avail >= G + 56 ? 56 : 44; }
+            if (avail < G + 44) showDc = false;
+            if (!showDc) {
+              dcEl.style.visibility = "hidden";
+              rkHide = !(avail >= rkH1 + 8); // keep the zoom stack if it alone fits above the card
+              rb = Math.max(occ + 8, 0);
+            } else {
+              const px = size === 56 ? "" : size + "px";
+              dcEl.style.width = px; dcEl.style.height = px;
+              dcEl.style.bottom = (occ + G) + "px";
+              rkHide = !showRk;
+              rb = occ + G + size + G;
+            }
           }
         }
         rocker.style.bottom = rb == null ? "" : rb + "px";
-        rocker.style.visibility = ""; // the rocker is never hidden: the rail scroller is bounded above it instead
+        rocker.style.visibility = rkHide ? "hidden" : ""; // hidden only when the dome rose and the zoom stack cannot both fit above a card
         if (state.skyMode === "globe3d" || state.skyMode === "dome2d") {
           const drawer = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
           const qb = $("sky-quick-bar");
@@ -7502,7 +7959,7 @@
           const cb = $("sky-compass-bar");
           if (cb && cb._h !== cmpH) { cb._h = cmpH; stage.style.setProperty("--cmp-h", Math.max(0, cmpH) + "px"); cb.classList.toggle("cmp-tiny", cmpH < 96); }
         }
-        const rkH = rocker.offsetHeight || 104;
+        const rkH = rkHide ? 0 : (rocker.offsetHeight || 104);
         const rkTop = H - (rb == null ? 56 : rb) - rkH;
         const scTop = rail.offsetTop + sc.offsetTop;
         sc.style.maxHeight = Math.max(32, Math.floor(rkTop - 8 - scTop)) + "px";
@@ -8002,12 +8459,13 @@
           }
         }
         if (state.skyMode === "system3d" && SYS_IDS.has(obj.id)) {
+          if (obj.id === "Pluto" && !state.sys.prefs.pluto) { state.sys.prefs.pluto = true; saveSysPrefs(); }   // the orrery hides Pluto when the toggle is off
           const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
           const dt0 = $("detail-sheet"); if (dt0) dt0.classList.add("hidden");
           sysSelect(obj.id, { focus: true });
           return;
         }
-        if (obj.id === "Earth" || obj.orbitOnly || (obj.type === "blackhole" && state.skyMode !== "cockpit3d")) {
+        if (obj.id === "Earth" || (obj.type === "blackhole" && state.skyMode !== "cockpit3d")) {
           const drawer = $("search-drawer");
           if (drawer) drawer.classList.add("hidden");
           const det = $("detail-sheet");
@@ -8155,28 +8613,29 @@
 
       /* Pure destination search used by the cockpit picker (same rank rules as the main search). */
       const CK_DEST_TYPES = new Set(["planet", "exoplanet", "star", "galaxy", "nebula", "cluster", "blackhole", "spacecraft"]);
+      /* typing is debounced: one render per ~80 ms burst, never more than one per frame */
+      let _searchT = 0;
+      function searchSoon() {
+        if (_searchT) clearTimeout(_searchT);
+        _searchT = setTimeout(() => { _searchT = 0; renderSearchResults(); }, 80);
+      }
+      function searchNow() { if (_searchT) { clearTimeout(_searchT); _searchT = 0; } renderSearchResults(); }
       function searchCatalog(q, opts) {
         const qNorm = normalizeVi(q || "");
         if (!qNorm) return [];
         const limit = (opts && opts.limit) || 8;
         const exclude = new Set((opts && opts.exclude) || []);
-        const tokens = qNorm.split(/\s+/).filter(Boolean);
-        return getMasterCatalog()
-          .filter((it) => !exclude.has(it.id) && !it.ourGalaxy && !it.noFly && CK_DEST_TYPES.has(it.type) && (tokens.every((tk) => it.searchText.includes(tk)) || (it.exactKeys && (it.exactKeys.has(qNorm) || it.exactKeys.has(qNorm.replace(/\s+/g, ""))))))
-          .map((it) => {
-            const idN = it._idN != null ? it._idN : normalizeVi(it.id), enN = it._enN != null ? it._enN : normalizeVi(it.en), viN = it._viN != null ? it._viN : normalizeVi(it.vi);
-            let rank = 10;
-            if (idN === qNorm || enN === qNorm || viN === qNorm) rank = 0;
-            else if (enN.startsWith(qNorm) || viN.startsWith(qNorm) || idN.startsWith(qNorm)) rank = 1;
-            else if (enN.includes(qNorm) || viN.includes(qNorm)) rank = 2;
-            if (it.type === "blackhole" && it.aliases && it.aliases.some((a) => a === qNorm || a.startsWith(qNorm))) rank = 0;
-            if (it.exactKeys && (it.exactKeys.has(qNorm) || it.exactKeys.has(qNorm.replace(/\s+/g, "")))) rank = 0;
-            if (it.id === "M31" && qNorm.includes("androm")) rank = -1;
-            return { it, rank };
-          })
-          .sort((a, b) => a.rank - b.rank || (a.it.mag != null ? a.it.mag : 9) - (b.it.mag != null ? b.it.mag : 9))
-          .slice(0, limit)
-          .map((x) => x.it);
+        const out = [];
+        // the registry ranks; only entries that are real catalogue objects (with a position and a distance) can be flown to
+        const hits = regSearch(qNorm, { limit: 60 });
+        // a constellation name is not a flight target and its stars only match through it: leave the "pick a star" hint to the caller
+        if (hits.length && hits[0].e.kind === "constellation" && hits[0].tier <= 1 && !hits.some((x) => x.e.kind !== "constellation" && x.e.kind !== "meteor" && x.tier <= 1)) return [];
+        for (let i = 0; i < hits.length && out.length < limit; i++) {
+          const ref = hits[i].e.ref;
+          if (!ref || ref.regOnly || exclude.has(ref.id) || ref.ourGalaxy || ref.noFly || !CK_DEST_TYPES.has(ref.type)) continue;
+          if (out.indexOf(ref) < 0) out.push(ref);
+        }
+        return out;
       }
 
       function ckPickNames() {
@@ -8284,6 +8743,7 @@
       }
 
       /* ---------------- spoken stories ---------------- */
+      /* STORY_GLUE_BEGIN */
       var storyP = null, storyBar = null, storyCur = null, storyPrefs = null, storyLoadP = null, storyDocked = "", storyPageT = 0;
       const STORY_RATES = [0.8, 1, 1.25, 1.5];
       const STORY_KEY = "skyward_story_v1";
@@ -8294,10 +8754,38 @@
         }
         return storyPrefs;
       }
-      function storyEnsure() {
-        if (window.SkyStories) return Promise.resolve(window.SkyStories);
-        if (!storyLoadP) storyLoadP = window.SkyCatalog.loadScript("./assets/catalog/stories.js").then(() => window.SkyStories || null).catch(() => null);
-        return storyLoadP;
+      /* the story data is split in three part files plus a small index; a part is fetched when a story of it is first played */
+      const STORY_PART_FILE = { core: "stories.js", stars: "stories-stars.js", deep: "stories-deep.js" };
+      var storyPartP = {}, storyIdxP = null, storyPartsDone = {};
+      function storyIndexEnsure() {
+        if (window.SkyStoryIndex) return Promise.resolve(window.SkyStoryIndex);
+        if (!storyIdxP) storyIdxP = window.SkyCatalog.loadScript("./assets/catalog/stories-index.js").then(() => window.SkyStoryIndex || null).catch(() => null);
+        return storyIdxP;
+      }
+      // the part that holds a story: "core" for topics, from the index for an object, null when the object has no curated story
+      function storyPartFor(id, alt) {
+        if (/^topic:/.test(id || "")) return "core";
+        const X = window.SkyStoryIndex, k = storyKeyFor(id, alt);
+        return k && X && X.part ? X.part[k] || null : null;
+      }
+      function storyEnsure(part) {
+        part = STORY_PART_FILE[part] ? part : "core";
+        if (storyPartsDone[part] && window.SkyStories) return Promise.resolve(window.SkyStories);
+        if (!storyPartP[part]) {
+          storyPartP[part] = window.SkyCatalog.loadScript("./assets/catalog/" + STORY_PART_FILE[part]).then(() => { storyPartsDone[part] = true; return window.SkyStory.mergeParts(window); }).catch(() => null);
+        }
+        return storyPartP[part];
+      }
+      function storyEnsureFor(list) {
+        return storyIndexEnsure().then(() => {
+          const need = new Set();
+          list.forEach((tg) => { const p = tg.topic ? "core" : storyPartFor(tg.id, tg.alt); if (p && !storyPartsDone[p]) need.add(p); });
+          return Promise.all([...need].map((p) => storyEnsure(p)));
+        });
+      }
+      function storyListReady(list) {
+        if (!window.SkyStoryIndex) return false;
+        return list.every((tg) => { const p = tg.topic ? "core" : storyPartFor(tg.id, tg.alt); return !p || storyPartsDone[p]; });
       }
       function storyResolve(id, alt) {
         const S = window.SkyStories;
@@ -8309,6 +8797,49 @@
           if (a && S.items[a]) return a;
         }
         return null;
+      }
+      /* story key and duration lookups: they work from the small story index before any part file is loaded */
+      function storyKeyFor(id, alt) {
+        const S = window.SkyStories, X = window.SkyStoryIndex;
+        for (const k of [id, alt]) {
+          if (!k) continue;
+          if (S && S.items && S.items[k]) return k;
+          if (S && S.aliases && S.aliases[k] && S.items && S.items[S.aliases[k]]) return S.aliases[k];
+          if (X && X.part && X.part[k]) return k;
+          if (X && X.aliases && X.aliases[k]) return X.aliases[k];
+        }
+        return null;
+      }
+      // seconds of speech at rate 1: curated stories from the index, generated ones estimated from their own sentences (cached per object and place)
+      const _storyGenDur = new Map();
+      function storyDurOfTg(tg) {
+        if (!tg || !window.SkyStory) return 0;
+        const lang = state.lang, X = window.SkyStoryIndex;
+        const key = tg.topic ? "topic:" + tg.topic : storyKeyFor(tg.id, tg.alt);
+        if (key && X && X.dur && X.dur[key]) { const d = X.dur[key]; return (lang === "en" ? d.en : d.vi) || 0; }
+        if (tg.topic) return 0;
+        const ck = [tg.id, lang, state.profile.lat, state.profile.locName, storyYearNow(), X ? 1 : 0].join("|");
+        if (_storyGenDur.has(ck)) return _storyGenDur.get(ck);
+        if (_storyGenDur.size > 400) _storyGenDur.clear();
+        let sec = 0;
+        try { sec = window.SkyStory.estimateSec(storySentences(tg, lang).sentences, lang, 1, 160); } catch (e) { sec = 0; }
+        _storyGenDur.set(ck, sec);
+        return sec;
+      }
+      function storyDurSec(item) {
+        if (!item || !window.SkyStory || !storyCanTellCat(item)) return 0;
+        const key = storyKeyFor(item.id, item.catId), X = window.SkyStoryIndex;
+        if (key) { const d = X && X.dur && X.dur[key]; return d ? (state.lang === "en" ? d.en : d.vi) || 0 : 0; }
+        return storyDurOfTg(storyTargetCat(item));
+      }
+      function storyAriaTg(tg) {
+        const nm = storyNameOf(tg), d = storyDurOfTg(tg);
+        return d ? t("storyAriaDur").replace("{name}", nm).replace("{dur}", storyDurSpoken(d, state.lang === "en")) : t("storyAria").replace("{name}", nm);
+      }
+      function storyDurSpoken(sec, isEn) {
+        const s = Math.max(5, Math.round(sec / 5) * 5), m = Math.floor(s / 60), r = s % 60;
+        if (isEn) return (m ? m + (m === 1 ? " minute" : " minutes") : "") + (m && r ? " " : "") + (r ? r + " seconds" : "");
+        return (m ? m + " phút" : "") + (m && r ? " " : "") + (r ? r + " giây" : "");
       }
       /* STORY_TOPICS_BEGIN */
       const STORY_TOPICS = [
@@ -8336,7 +8867,7 @@
         { id: "hubbletension", icon: "❓", vi: "Câu hỏi mở: căng thẳng Hubble", en: "Open question: the Hubble tension", kw: ["hubble tension", "cang thang hubble", "hang so hubble", "hubble constant"] },
       ];
       /* STORY_TOPICS_END */
-      const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", Laniakea: "cosmicweb", RealData: "cosmicweb" };
+      const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", RealData: "cosmicweb" };   // Laniakea has its own curated story (the item), the cosmic-web topic is on the library and the lani level
       const LEVEL_STORY = {
         earth: ["t:moonorigin"], solar: ["t:solarform"], neigh: ["t:lookback"],
         galaxy: [{ o: "MilkyWay", vi: "Dải Ngân Hà", en: "The Milky Way" }],
@@ -8363,13 +8894,14 @@
       }
       /* TOPIC_SEARCH_END */
       const STORY_BODIES = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
-      const STORY_FREE = new Set(["star", "galaxy", "nebula", "cluster"]);     // catalogue types the template can narrate
+      // every registry kind can be narrated (curated or generated) except the user marker, rings and illustrative helper planes
+      const STORY_DENY = new Set(["EclPlane", "SatPlane", "SGPlane", "RealData", "ring", "you", "meteor"]);
       function storyCanTellCat(obj) {
-        if (!obj || obj.craftOnly) return false;
+        if (!obj) return false;
         if (STORY_BODIES.has(obj.id)) return true;
-        if (!window.SkyStories) { storyEnsure().then(() => storyRefreshBtns()); }
-        if (storyResolve(obj.id, obj.catId)) return true;
-        return !!obj.type && STORY_FREE.has(obj.type) && !(obj.type === "star" && obj.symbol === "🚀");
+        if (STORY_DENY.has(obj.id) || STORY_DENY.has(obj.type) || STORY_DENY.has(obj.regKind)) return false;
+        if (!window.SkyStoryIndex) storyIndexEnsure().then(() => storyRefreshBtns());
+        return !!(obj.vi || obj.en) && !(obj.type === "star" && obj.symbol === "🚀");
       }
       function storyYearNow() { return new Date().getFullYear(); }
       function storyNameOf(tg) { return state.lang === "en" ? (tg.en || tg.vi || tg.id) : (tg.vi || tg.en || tg.id); }
@@ -8378,13 +8910,77 @@
         const str = String(obj.dist || "");
         return /\d/.test(str) ? parseDistLyFromString(str) : null;
       }
+      // a story target from a catalogue object (or a registry-only stand-in): the numbers a generated story may use are plain fields here, never read from ASTRO_PROFILES
+      const STORY_CRAFT_ROLE = { telescope: ["kính thiên văn không gian", "space telescope"], probe: ["tàu thăm dò", "space probe"], station: ["trạm vũ trụ", "space station"] };
+      function storyConOf(code) {
+        const c = code ? regConMap().get(code) : null;
+        return c ? { vi: c.vi, la: c.la || c.en, id: c.id } : null;
+      }
       function storyTargetCat(obj) {
-        const tp = obj.type;
-        const kind = tp === "star" || !tp ? "star" : "dso";
-        const tm = typeMeta(tp, obj);
-        const ap = (tm.label || "").toLowerCase();
-        return { id: obj.id, alt: obj.catId || "", vi: obj.vi, en: obj.en, kind, spect: obj.spect, distLy: STORY_BODIES.has(obj.id) ? null : distLyOfCat(obj), mag: obj.mag, decDeg: obj.dec,
-          conVi: obj.conVi, conEn: obj.con, majAx: obj.majAx, typeVi: state.lang === "vi" ? ap : "", typeEn: state.lang === "en" ? ap : "", body: STORY_BODIES.has(obj.id) };
+        const ent = regEntryFor(obj.id), rk = obj.regKind || (ent && ent.kind) || "", tp = obj.type, body = STORY_BODIES.has(obj.id);
+        let kind = "dso";
+        if (body || rk === "star" || rk === "nm" || tp === "star" || !tp) kind = "star";
+        else if (tp === "constellation") kind = "constellation";
+        else if (obj.craftOnly || tp === "spacecraft" || tp === "observatory" || rk === "spacecraft" || rk === "observatory") kind = "craft";
+        else if (tp === "exoplanet") kind = "exoplanet";
+        else if (tp === "blackhole" || rk === "blackhole") kind = "blackhole";
+        else if (rk === "lvgalaxy" || rk === "galaxy") kind = "galaxy";
+        else if (["galaxycluster", "galaxygroup", "supercluster", "arm", "region"].includes(rk)) kind = "structure";
+        const tm = typeMeta(tp, obj), ap = (tm.label || "").toLowerCase();
+        const bayer = ent && ent.bayer ? ent.bayer : null;
+        const con = storyConOf(obj.con || (ent && ent.con) || (bayer && bayer.con));
+        const tg = { id: obj.id, alt: obj.catId || "", vi: obj.vi, en: obj.en, kind, spect: obj.spect, absmag: Number.isFinite(obj.absmag) ? obj.absmag : undefined,
+          distLy: body ? null : distLyOfCat(obj), mag: Number.isFinite(obj.mag) ? obj.mag : undefined, decDeg: Number.isFinite(obj.dec) && obj.hasPos !== false ? obj.dec : undefined, ra: Number.isFinite(obj.ra) && obj.hasPos !== false ? obj.ra : undefined,
+          conVi: obj.conVi || (con && con.vi), conEn: obj.conEn || (con && con.la), majAx: obj.majAx, typeVi: state.lang === "vi" ? ap : "", typeEn: state.lang === "en" ? ap : "", body,
+          trad: obj.trad, hip: ent && ent.hip ? ent.hip : obj.hip, sub: obj.sub, subVi: obj.subVi, subEn: obj.subEn, hubble: obj.hubble };
+        if (obj.id === "Earth" || obj.ourGalaxy) { tg.ra = undefined; tg.decDeg = undefined; }
+        if (bayer) tg.bayer = { greek: bayer.greek, conLa: bayer.conLa, gen: bayer.gen };
+        if (kind === "star" && !body) {
+          try {
+            const CM = sysCM();
+            if (CM && CM.nearMotion && CM.nearMotion() && ent) {
+              const k = CM.motionIndex({ hip: ent.hip, ra: ent.ra, dec: ent.dec, ly: ent.distLy });
+              if (k >= 0) { const M = CM.nearMotion(), a = CM.closestApproach(k); if (M.flag[k] !== 2 && Number.isFinite(M.rv && M.rv[k])) tg.rv = M.rv[k]; tg.tMin = a.t; tg.dMin = a.d; }
+            }
+          } catch (e) { /* motion data is optional */ }
+          if (ent && Number.isFinite(ent.rv) && tg.rv == null) tg.rv = ent.rv;
+        }
+        if (kind === "dso") {
+          const ids = []; (ent && ent.desig || []).forEach((x) => { if (!/^(HD|HIP)\b/.test(x) && ids.indexOf(x) < 0 && x !== obj.id) ids.push(x); });
+          ids.sort((a, b) => (/^M\s?\d/.test(b) ? 1 : 0) - (/^M\s?\d/.test(a) ? 1 : 0));
+          tg.ids = ids;
+        }
+        if (kind === "constellation") {
+          tg.la = obj.la; tg.mean = obj.mean; tg.ra = Number.isFinite(obj.ra) ? obj.ra : undefined; tg.decDeg = Number.isFinite(obj.dec) ? obj.dec : undefined;
+          tg.conVi = tg.conEn = undefined;
+          try {
+            const mm = window.SkyConstellationArt && window.SkyConstellationArt.getMythMeta(obj.id);
+            if (mm) { tg.figureVi = mm.figureVi; tg.figureEn = mm.figureEn; tg.mythVi = mm.dataVi || mm.mythVi; tg.mythEn = mm.dataEn || mm.mythEn; }
+          } catch (e) { /* myth meta is optional */ }
+          const all = (registryEnsure() || { all: () => [] }).all();
+          const inCon = all.filter((x) => x.kind === "star" && x.con === obj.id && Number.isFinite(x.mag)).sort((a, b) => a.mag - b.mag);
+          if (inCon.length) { const b0 = inCon[0]; tg.brightest = { name: state.lang === "en" ? (b0.en || b0.vi) : (b0.vi || b0.en), mag: b0.mag }; tg.nNamed = inCon.filter((x) => x.src && x.src.indexOf("master") >= 0).length || undefined; }
+          const ds = all.filter((x) => (x.kind === "galaxy" || x.kind === "nebula" || x.kind === "cluster") && x.con === obj.id && x.src && x.src.indexOf("master") >= 0 && Number.isFinite(x.mag)).sort((a, b) => a.mag - b.mag).slice(0, 3);
+          if (ds.length) tg.dsos = ds.map((x) => (state.lang === "en" ? x.en : x.vi) || x.id);
+        }
+        if (kind === "craft") {
+          try {
+            const SC = spacecraftApi(), c = SC && SC.CRAFT_BY_ID && SC.CRAFT_BY_ID[obj.id];
+            if (c) {
+              const r = STORY_CRAFT_ROLE[c.role || (c.kind === "leo" ? "station" : "probe")] || [];
+              const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.launch || "");
+              Object.assign(tg, { agencyVi: c.agencyVi, agencyEn: c.agencyEn, statusVi: c.statusVi, statusEn: c.statusEn, factsVi: c.factsVi, factsEn: c.factsEn, roleVi: r[0], roleEn: r[1], launch: m ? { y: +m[1], m: +m[2], d: +m[3] } : null });
+              if (c.probe) { const p = SC.deepProbe(c.probe, getSimDate()); if (p && p.rAU > 0) { tg.liveDist = fmtDec(p.rAU, 1).replace(".", state.lang === "en" ? "." : ",") + (state.lang === "en" ? " astronomical units" : " đơn vị thiên văn"); tg.lightTime = sysFmtLight(p.rAU * sysSS().AU_LIGHT_SEC); } }
+            }
+          } catch (e) { /* craft facts are optional */ }
+        }
+        if (kind === "exoplanet") Object.assign(tg, { hostStar: obj.hostStar, esi: obj.esi, tempK: obj.tempK, dayOrbitVi: obj.dayOrbitVi, dayOrbitEn: obj.dayOrbitEn, descVi: obj.atmosphereVi, descEn: obj.atmosphereEn });
+        if (kind === "blackhole") Object.assign(tg, { massNoteVi: obj.massNoteVi, massNoteEn: obj.massNoteEn, descVi: obj.descVi, descEn: obj.descEn, coreVi: obj.coreVi, coreEn: obj.coreEn });
+        if (kind === "galaxy" || kind === "structure") {
+          const u = ent && ent.uni && sysCM() ? sysCM().levelItems(ent.uni.level).find((x) => x.id === ent.uni.id) : null;
+          if (u) return storyTargetUni(u);
+        }
+        return tg;
       }
       function storyTargetBody(id) { return { id, vi: SS_NAME_VI(id), en: id, kind: "star", body: true, distLy: null }; }
       function SS_NAME_VI(id) { try { return sysName(id); } catch (e) { return id; } }
@@ -8401,19 +8997,23 @@
         const CM = sysCM();
         const k = it.kind;
         const base = { id: it.id, alt: it.catId || "", vi: it.vi, en: it.en, distLy: it.dist > 0 ? it.dist : null };
-        if (k === "star") return Object.assign(base, { kind: "star", spect: it.spec, decDeg: it.dec });
+        if (k === "star") {
+          const o = it.id === "Sun" ? null : getMasterCatalog().find((x) => x.id === it.id || (it.catId && x.id === it.catId));
+          if (o) return storyTargetCat(o);
+          return Object.assign(base, { kind: "star", spect: it.spec, decDeg: it.dec, ra: it.ra, mag: it.mag, hip: it.hip, distLy: it.ly > 0 ? it.ly : base.distLy });
+        }
         if (k === "galaxy") {
           const gt = it.gtype && CM ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
-          return Object.assign(base, { kind: "galaxy", gtypeVi: gt && gt.vi, gtypeEn: gt && gt.en, dSrc: it.dSrc, cz: it.cz, cluster: it.cluster ? ((CM.CLUSTERS.find((x) => x.id === it.cluster) || {})[state.lang === "en" ? "en" : "vi"] || it.cluster) : "" });
+          return Object.assign(base, { kind: "galaxy", gtypeVi: gt && gt.vi, gtypeEn: gt && gt.en, dSrc: it.dSrc, cz: it.cz, lvType: it.lvType, mv: it.mv, rPc: it.rPc, host: it.host, mag: it.mag,
+            cluster: it.cluster ? ((CM.CLUSTERS.find((x) => x.id === it.cluster) || {})[state.lang === "en" ? "en" : "vi"] || it.cluster) : "" });
         }
         const T = { arm: ["một nhánh xoắn của Ngân Hà", "a spiral arm of the Milky Way"], cluster: ["một đám thiên hà", "a galaxy cluster"], group: ["một nhóm thiên hà", "a galaxy group"], region: ["một vùng trên bản đồ vũ trụ", "a region of the universe map"] }[k];
-        return Object.assign(base, { kind: "region", typeVi: T && T[0], typeEn: T && T[1] });
+        return Object.assign(base, { kind: "structure", typeVi: T && T[0], typeEn: T && T[1], arm: k === "arm", members: it.members > 0 ? it.members : undefined, illustrative: k === "arm" || k === "region" || !!it.approx });
       }
       function storyCanTellUni(it) {
-        if (!it || it.you || it.kind === "moon" || it.kind === "ring") return false;
-        if (!window.SkyStories) { storyEnsure().then(() => storyRefreshBtns()); }
-        if (storyResolve(it.id, it.catId)) return true;
-        return ["star", "galaxy", "arm", "cluster", "group", "region"].includes(it.kind) && !it.eclRing;
+        if (!it || it.you || it.kind === "moon" || it.kind === "ring" || it.eclRing || STORY_DENY.has(it.id)) return false;
+        if (!window.SkyStoryIndex) storyIndexEnsure().then(() => storyRefreshBtns());
+        return ["star", "galaxy", "arm", "cluster", "group", "region", "bh"].includes(it.kind) || !!storyKeyFor(it.id, it.catId);
       }
       function storyCtx(tg, lang) {
         const SSt = window.SkyStory, ctx = {};
@@ -8427,7 +9027,17 @@
         }
         const d = tg.distLy;
         if (tg.body || STORY_BODIES.has(tg.id)) {
-          try { const c = sysSS().bodyCard(tg.id, getSimDate()); if (c && c.lightSec != null) ctx.lightTime = sysFmtLight(c.lightSec); } catch (e) { /* ignore */ }
+          try {
+            const c = sysSS().bodyCard(tg.id, getSimDate());
+            if (c && c.lightSec != null) ctx.lightTime = sysFmtLight(c.lightSec);
+            if (c && c.earthAU != null && tg.id !== "Earth") ctx.distAU = fmtDec(c.earthAU, 1);
+          } catch (e) { /* ignore */ }
+          try {
+            const b = state.solarSystem && state.solarSystem.bodies[tg.id];
+            if (b && Number.isFinite(b.mag)) ctx.mag = fmtDec(b.mag, 1);
+            if (b && Number.isFinite(b.dec) && Number.isFinite(state.profile.lat)) { const a = 90 - Math.abs(state.profile.lat - b.dec); if (a > 0) ctx.maxAlt = String(Math.round(a)); }
+            const cc = regConMap().get(b && b.con && (b.con.symbol || b.con.id || b.con)); if (cc) ctx.conVi = cc.vi;
+          } catch (e) { /* ignore */ }
         }
         if (d > 0) {
           ctx.distLy = SSt.fmtNum(SSt.roundDist(d), lang);
@@ -8436,7 +9046,7 @@
         }
         const city = (state.profile.locName || "").split(",")[0].trim();
         if (city) ctx.city = city;
-        if (Number.isFinite(tg.decDeg) && Number.isFinite(state.profile.lat)) {
+        if (ctx.maxAlt == null && Number.isFinite(tg.decDeg) && Number.isFinite(state.profile.lat)) {
           const a = 90 - Math.abs(state.profile.lat - tg.decDeg);
           if (a > 0) ctx.maxAlt = String(Math.round(a));
         }
@@ -8444,35 +9054,43 @@
         if (CM && CM.LOCAL_GROUP) ctx.lgCount = String(CM.LOCAL_GROUP.length + 2);
         return ctx;
       }
+      // fills the live placeholders; a sentence whose placeholder has no value is dropped. keep = the original index of every sentence that survived
       function storyFill(list, ctx) {
-        const out = [];
-        list.forEach((sen) => {
+        const out = [], keep = [];
+        list.forEach((sen, i) => {
           let bad = false;
           const r = sen.replace(/\{(\w+)\}/g, (m, k) => { if (ctx[k] == null) { bad = true; return m; } return ctx[k]; });
-          if (!bad) out.push(r);
+          if (!bad) { out.push(r); keep.push(i); }
         });
-        return out;
+        return { out, keep };
       }
       function storyDescOf(tg, lang) {
         const city = (state.profile.locName || "").split(",")[0].trim();
-        return { kind: tg.kind, name: lang === "en" ? (tg.en || tg.vi || tg.id) : (tg.vi || tg.en || tg.id), spect: tg.spect, conVi: tg.conVi, conEn: tg.conEn, distLy: tg.distLy, mag: tg.mag, majAx: tg.majAx,
-          typeVi: tg.typeVi, typeEn: tg.typeEn, gtypeVi: tg.gtypeVi, gtypeEn: tg.gtypeEn, dSrc: tg.dSrc, cz: tg.cz, cluster: tg.cluster, decDeg: tg.decDeg, lat: state.profile.lat, city: city || null, year: storyYearNow() };
+        return Object.assign({}, tg, { name: lang === "en" ? (tg.en || tg.vi || tg.id) : (tg.vi || tg.en || tg.id), lat: state.profile.lat, city: city || null, year: storyYearNow() });
       }
+      // -> {sentences, secs:[[index, name]...]}; curated stories carry their own section starts (secs.vi / secs.en), generated ones come from the template
       function storySentences(tg, lang) {
         const S = window.SkyStories;
-        if (tg.topic) { const tp = S && S.topics && S.topics[tg.topic]; return tp && tp[lang] ? storyFill(tp[lang], storyCtx(tg, lang)) : []; }
+        // an object whose alias names a topic (Voyager 1, CMB, the horizon) plays that topic's story
+        if (!tg.topic && S && S.aliases) { for (const k of [tg.id, tg.alt]) { const a = k && S.aliases[k]; if (a && /^topic:/.test(a) && !(S.items && S.items[k]) && S.topics && S.topics[a.slice(6)]) return storySentences({ id: tg.id, topic: a.slice(6) }, lang); } }
+        if (tg.topic) { const tp = S && S.topics && S.topics[tg.topic]; return tp && tp[lang] ? { sentences: storyFill(tp[lang], storyCtx(tg, lang)).out, secs: [] } : { sentences: [], secs: [] }; }
         const key = storyResolve(tg.id, tg.alt);
         if (key && S.items[key][lang] && S.items[key][lang].length) {
-          const filled = storyFill(S.items[key][lang], storyCtx(tg, lang));
-          if (filled.length) return filled;
+          const it = S.items[key], f = storyFill(it[lang], storyCtx(tg, lang));
+          if (f.out.length) {
+            const SECN = ["hook", "find", "facts", "name", "wonder", "close"], st = it.secs && it.secs[lang], secs = [];
+            if (Array.isArray(st)) st.forEach((orig, si) => { const j = f.keep.findIndex((k) => k >= orig); if (j >= 0 && (!secs.length || secs[secs.length - 1][0] < j)) secs.push([j, SECN[si] || "s" + si]); });
+            return { sentences: f.out, secs };
+          }
         }
-        return window.SkyStory.template(storyDescOf(tg, lang), lang);
+        const r = window.SkyStory.build(storyDescOf(tg, lang), lang);
+        return { sentences: r.sentences, secs: r.secs };
       }
       function storyPlayer() {
         if (storyP) return storyP;
         const SSt = window.SkyStory;
         storyP = SSt.createPlayer({
-          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null,
+          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
           onState: () => storySync(), onCaption: (i, txt) => storyCaption(i, txt), onNotice: (k) => showToast(t(k)),
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
         });
@@ -8484,22 +9102,25 @@
         list = (list || []).filter(Boolean);
         if (!list.length || !window.SkyStory) return;
         const P = storyPlayer(), lang = state.lang;
+        P.maxChunk = /Android/i.test(navigator.userAgent || "") ? 120 : 160;
         const key = list.length === 1 ? list[0].id : "list:" + list.map((x) => x.id).join(",");
         if (storyCur && storyCur.key === key && P.state !== "idle") { storyStop("toggle"); return; }
-        const cur = storyCur = { key, tg: list[0], list, lang, src: src || "", marks: [] };
+        const cur = storyCur = { key, tg: list[0], list, lang, src: src || "", marks: [], secMarks: false };
         const build = () => {
           const out = []; cur.marks = [];
           list.forEach((tg, i) => {
             if (i > 0) { cur.marks.push([out.length, tg.id]); out.push(t("storyNext").replace("{t}", storyNameOf(tg))); }
-            else cur.marks.push([0, tg.id]);
-            storySentences(tg, lang).forEach((s) => out.push(s));
+            else if (list.length > 1) cur.marks.push([0, tg.id]);
+            const r = storySentences(tg, lang);
+            if (list.length === 1) { cur.secMarks = true; r.secs.forEach((s) => cur.marks.push([out.length + s[0], tg.id + "#" + s[1]])); if (!cur.marks.length || cur.marks[0][0] !== 0) cur.marks.unshift([0, tg.id + "#hook"]); }
+            r.sentences.forEach((s) => out.push(s));
           });
           return out;
         };
-        if (window.SkyStories) { P.play(build(), { lang, key }); storyCompactFor(src); return; }
+        if (storyListReady(list)) { P.play(build(), { lang, key }); storyCompactFor(src); return; }
         const nm = storyNameOf(list[0]);
         P.play([/[.!?…]$/.test(nm) ? nm : nm + "."], { lang, key, loading: true });
-        storyEnsure().then(() => {
+        storyEnsureFor(list).then(() => {
           if (storyCur !== cur || P.state === "idle") return;
           const all = build();
           cur.marks = cur.marks.map((m, i) => (i === 0 ? m : [m[0] + 1, m[1]]));   // sentence 0 is the title already spoken
@@ -8514,7 +9135,13 @@
         const nx = storyCur.marks.find((m) => m[0] > si);
         if (nx) P.jumpTo(nx[0]); else storyStop("end");
       }
+      /* STORY_GLUE_END */
       // ---- the cosmic stories library (a modal sheet)
+      function libDur(id) {
+        const X = window.SkyStoryIndex, d = X && X.dur && X.dur["topic:" + id];
+        const s = d ? (state.lang === "en" ? d.en : d.vi) : 0;
+        return s && window.SkyStory ? `<span class="lib-dur text-muted font-mono text-[10px] shrink-0">${window.SkyStory.fmtDur(s)}</span>` : "";
+      }
       function renderStoryLib() {
         const ul = $("lib-list"), isEn = state.lang === "en"; if (!ul) return;
         setTxt("lib-title", t("storyLibTitle"));
@@ -8526,7 +9153,7 @@
         ul._lang = state.lang;
         ul.innerHTML = STORY_TOPICS.map((m) => {
           const nm = isEn ? m.en : m.vi;
-          return `<li><button type="button" class="lib-row w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] text-left text-xs text-ivory" data-topic="${m.id}" aria-label="${escapeHtml(t("storyLibRowAria").replace("{t}", nm))}"><span aria-hidden="true">${m.icon}</span><span class="lib-t flex-1 min-w-0">${escapeHtml(nm)}</span><span class="text-gold" aria-hidden="true">▶</span></button></li>`;
+          return `<li><button type="button" class="lib-row w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] text-left text-xs text-ivory" data-topic="${m.id}" aria-label="${escapeHtml(t("storyLibRowAria").replace("{t}", nm))}"><span aria-hidden="true">${m.icon}</span><span class="lib-t flex-1 min-w-0">${escapeHtml(nm)}</span>${libDur(m.id)}<span class="text-gold" aria-hidden="true">▶</span></button></li>`;
         }).join("");
         ul.querySelectorAll(".lib-row").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); storyPlayList([storyTargetTopic(b.dataset.topic)], e, "lib"); }));
       }
@@ -8667,6 +9294,7 @@
         if (storyCur && storyCur.marks && storyCur.marks.length >= 1 && i >= 0) {
           let id = storyCur.marks[0][1];
           storyCur.marks.forEach((mk) => { if (mk[0] <= i) id = mk[1]; });
+          id = String(id).split("#")[0];   // single stories mark their sections as id#section
           document.querySelectorAll("#lib-list .lib-row").forEach((r) => { const on = "topic:" + r.dataset.topic === id; if ((r.getAttribute("aria-current") === "true") !== on) { if (on) r.setAttribute("aria-current", "true"); else r.removeAttribute("aria-current"); } });
         }
       }
@@ -8704,7 +9332,7 @@
         if (rt.getAttribute("aria-label") !== rLbl) rt.setAttribute("aria-label", rLbl);
         const nx = b.querySelector("#story-next"), showNx = !!(storyCur && storyCur.marks && storyCur.marks.length > 1);
         if (nx.hidden === showNx) nx.hidden = !showNx;
-        if (showNx) { const nl = t("storyNextTopic"); if (nx.getAttribute("aria-label") !== nl) nx.setAttribute("aria-label", nl); }
+        if (showNx) { const nl = t(storyCur.secMarks ? "storyNextSection" : "storyNextTopic"); if (nx.getAttribute("aria-label") !== nl) nx.setAttribute("aria-label", nl); }
         const live = P.captionsOnly ? "polite" : "off";
         if (cap.getAttribute("aria-live") !== live) cap.setAttribute("aria-live", live);
         const m = cap.querySelector("mark");
@@ -8717,7 +9345,7 @@
           const el = $(id); if (!el) return;
           const on = !!tg && can;
           el.classList.toggle("hidden", !on);
-          if (on) { const nm = storyNameOf(tg), lbl = t("storyAria").replace("{name}", nm); if (el.getAttribute("aria-label") !== lbl) el.setAttribute("aria-label", lbl); }
+          if (on) { const lbl = storyAriaTg(tg); if (el.getAttribute("aria-label") !== lbl) el.setAttribute("aria-label", lbl); }
         };
         try {
           if (state.skyMode === "orbit3d") { const o = getOrbitTargetObj(); vis("orb-btn-story", o ? storyTargetCat(o) : null, !!o && storyCanTellCat(o)); }
@@ -8756,7 +9384,7 @@
           const mo = new MutationObserver(() => { if (storyP && storyP.state !== "idle") storyDock(); });
           ["detail-sheet", "search-drawer", "orbit-controls", "system-controls", "target-hud", "craft-sheet", "story-lib"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
         } catch (e) { /* optional */ }
-        document.addEventListener("visibilitychange", () => { if (document.hidden) storyStop("hidden"); });
+        document.addEventListener("visibilitychange", () => { if (document.hidden && storyP && storyP.state !== "idle" && storyP.state !== "paused") storyP.pause(); });
         window.addEventListener("pagehide", () => storyStop("pagehide"));
       }
       function closeDetailSheet(why) {
@@ -8776,8 +9404,11 @@
         { const lib = $("story-lib"); if (lib && !lib.classList.contains("hidden")) closeStoryLib("detail"); }
         const isEn = state.lang === "en";
         const hor = getObjHorizontal(obj, getSimDate());
-        const tm = typeMeta(obj.type);
+        const tm = typeMeta(obj.type, obj);
         const ap = getAstroProfile(obj);
+        /* getAstroProfile invents age, mass, fate and discoverer for objects without a real profile: show a dash for those fields. */
+        const real = !!(ASTRO_PROFILES[obj.id] || obj.type === "exoplanet" || obj.shutdownVi);
+        const DASH = "—";
 
         setTxt("det-badge", tm.label);
         const tpPill = $("det-type-pill");
@@ -8801,11 +9432,11 @@
         setTxt("det-radec", `${((obj.ra || 0) / 15).toFixed(2)}h / ${(obj.dec || 0) >= 0 ? "+" : ""}${(obj.dec || 0).toFixed(1)}°`);
 
         if (ap) {
-          setTxt("det-discovery", `${ap.discoveredYear} — ${isEn ? ap.discovererEn : ap.discovererVi}`);
+          setTxt("det-discovery", real ? `${ap.discoveredYear} — ${isEn ? ap.discovererEn : ap.discovererVi}` : DASH);
           setTxt("det-spectral", ap.spectralClass || "--");
           setTxt("det-temp", ap.tempK || "--");
-          setTxt("det-mass-rad", ap.massRad || "--");
-          setTxt("det-core", isEn ? ap.coreEn : ap.coreVi);
+          setTxt("det-mass-rad", real ? (ap.massRad || "--") : DASH);
+          setTxt("det-core", real ? (isEn ? ap.coreEn : ap.coreVi) : DASH);
 
           const constCard = $("det-const-art-card");
           if (constCard) {
@@ -8826,10 +9457,10 @@
             const isPlanetary = (obj.type === "planet" && obj.id !== "Sun") || obj.type === "exoplanet";
             pCard.classList.toggle("hidden", !isPlanetary);
             if (isPlanetary) {
-              const esiVal = typeof ap.esi === "number" ? ap.esi : (typeof ap.habitableScore === "number" ? ap.habitableScore : 0.1);
+              const esiVal = typeof ap.esi === "number" ? ap.esi : (typeof ap.habitableScore === "number" ? ap.habitableScore : null);
               setTxt(
                 "det-esi-badge",
-                esiVal >= 0.6
+                esiVal == null ? "ESI —" : esiVal >= 0.6
                   ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Habitable Zone" : "Vùng ở được"}`
                   : (obj.extremeWeather ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Extreme Weather" : "Thời tiết cực đoan"}` : `ESI ${esiVal.toFixed(2)}`)
               );
@@ -8874,15 +9505,15 @@
           }
 
           const pct = Math.min(99.9, Math.max(0.1, (ap.ageYears / Math.max(1, ap.totalLifeYears)) * 100));
-          setTxt("det-life-pct", `${pct.toFixed(pct < 1 ? 2 : 1)}%`);
+          setTxt("det-life-pct", real ? `${pct.toFixed(pct < 1 ? 2 : 1)}%` : DASH);
           const bar = $("det-life-bar");
           if (bar) {
-            bar.style.width = `${Math.max(3, pct)}%`;
+            bar.style.width = real ? `${Math.max(3, pct)}%` : "0%";
             bar.style.backgroundColor = pct > 85 ? "#E05A47" : (pct > 60 ? "#FFD98E" : "#DFBC72");
           }
-          setTxt("det-shutdown-est", isEn ? (ap.shutdownEn || ap.fateEn || "--") : (ap.shutdownVi || ap.fateVi || "--"));
-          setTxt("det-life-countdown", `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}`);
-          setTxt("det-life-fate", isEn ? ap.fateEn : ap.fateVi);
+          setTxt("det-shutdown-est", real ? (isEn ? (ap.shutdownEn || ap.fateEn || "--") : (ap.shutdownVi || ap.fateVi || "--")) : DASH);
+          setTxt("det-life-countdown", real ? `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}` : DASH);
+          setTxt("det-life-fate", real ? (isEn ? ap.fateEn : ap.fateVi) : DASH);
 
           const satCard = $("det-sat-card");
           const satList = $("det-sat-list");
@@ -8996,7 +9627,7 @@
         if (!det || det.classList.contains("hidden")) return;
         const id = det.dataset.objId;
         const exo = MASTER_EXOPLANETS.find((x) => x.id === id);
-        const ap = exo ? getAstroProfile(Object.assign({}, exo, { type: "exoplanet" })) : (ASTRO_PROFILES[id] || getAstroProfile({ id, type: det.dataset.objType, dist: "100 ly" }));
+        const ap = exo ? getAstroProfile(Object.assign({}, exo, { type: "exoplanet" })) : ASTRO_PROFILES[id];   // no real profile: the sheet shows a dash, nothing to tick
         if (ap && ap.remainingYears) {
           setTxt("det-life-countdown", `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}`);
         }
@@ -9144,13 +9775,22 @@
         const obj = state.lockedTarget;
         if (!obj) return;
         const hor = getObjHorizontal(obj, getSimDate());
-        const tm = typeMeta(obj.type);
+        const tm = typeMeta(obj.type, obj);
         const ap = getAstroProfile(obj);
         const distLy = ap ? ap.distLy : parseDistLyFromString(obj.dist);
         setTxt("thud-badge", tm.label);
         setTxt("thud-meta", `${obj.mag != null ? "mag " + obj.mag.toFixed(1) + " • " : ""}${formatDistance(distLy, state.lang)}`);
         setTxt("thud-title", objTitleWithId(obj));
         setTxt("thud-coords", `AZ ${Math.round(hor.az)}° • ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
+        { const ob = $("thud-btn-orbit"); if (ob) ob.classList.toggle("hidden", obj.id === "Pluto"); }
+        {   // planets beyond the naked eye (Neptune, Pluto): say what it takes to see them
+          const fEl = $("thud-faint"), mg = obj.type === "planet" && typeof obj.mag === "number" ? obj.mag : null;
+          if (fEl) {
+            const txt = mg != null && mg > 6.5 ? t(mg > 10 ? "faintNote" : "faintNoteBino").replace("{mag}", mg.toFixed(1).replace(".", state.lang === "en" ? "." : ",")) : "";
+            fEl.classList.toggle("hidden", !txt);
+            if (fEl.textContent !== txt) fEl.textContent = txt;
+          }
+        }
 
         const dAz = shortAngleDiff(hor.az, state.viewAz);
         const dAlt = hor.alt - state.viewAlt;
@@ -9539,6 +10179,17 @@
         ctx.restore();
       }
 
+      /* Bodies the WebGL engine does not draw itself (Uranus, Neptune, Pluto): a small canvas disc, only when locked or bright enough
+         for the current sky limit (in practice Pluto is shown only when you pick it). */
+      const ENGINE_BODY = new Set(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"]);
+      function outerBodyShown(b) {
+        if (state.lockedTarget && state.lockedTarget.id === b.id) return true;
+        return !!state.skyLim && typeof b.mag === "number" && b.mag <= state.skyLim.star;
+      }
+      function outerBodyLabel(b) {
+        const isEn = state.lang === "en";
+        return b.id === "Pluto" && typeof b.mag === "number" ? ` (${isEn ? "mag" : "cấp"} ${b.mag.toFixed(1).replace(".", isEn ? "." : ",")})` : "";
+      }
       function drawPlanetBody(b, x, y, r, alpha) {
         ctx.save();
         ctx.globalAlpha *= alpha;
@@ -13133,6 +13784,7 @@
             setSysLevel(want, { force: true });
           }
         }
+        if (o.select === "Pluto" && !s.prefs.pluto) { s.prefs.pluto = true; saveSysPrefs(); }
         if (o.select && SYS_IDS.has(o.select)) sysSelect(o.select, { focus: o.focus !== false });
         if (entering) showToast(t("sysToastEnter"));
         if (!s.hintShown) {
@@ -13399,8 +14051,23 @@
           sysMotion: (on, o) => { if (o) { if (o.frame) setSysMotionOpt("frame", o.frame); if (o.span) setSysMotionOpt("span", o.span); } if (on !== undefined) setSysMotion(on); return { on: state.sys.prefs.motion, scale: state.sys.prefs.scale, vE: state.sys.motF.vE.slice(), note: ($("sys-motion-note") || {}).textContent }; },
           sysMotionVel: (fr) => sysMotionVelEcl(fr, [0, 0, 0]),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
-          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
+          story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, si: P && P.queue[P.idx] ? P.queue[P.idx].si : -1, markSi: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[0]) : [], n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
+          lockState: () => { const th = $("target-hud"), fn = $("thud-faint"), ob = $("thud-btn-orbit"); return { id: state.lockedTarget ? state.lockedTarget.id : "", mode: state.skyMode, hud: !!th && !th.classList.contains("hidden"), faintVisible: !!fn && !fn.classList.contains("hidden"), faint: fn ? fn.textContent : "", orbitBtn: !!ob && !ob.classList.contains("hidden"), spot: { on: !!SPOT.on, a: SPOT.a, ring: !!SPOT.ring, id: SPOT.obj ? SPOT.obj.id : "" }, craftOpen: !!$("craft-sheet") && !$("craft-sheet").classList.contains("hidden"), meteorOpen: !!$("meteor-radar-drawer") && !$("meteor-radar-drawer").classList.contains("hidden"), detailOpen: !!$("detail-sheet") && !$("detail-sheet").classList.contains("hidden"), searchOpen: !!$("search-drawer") && !$("search-drawer").classList.contains("hidden") }; },
+          regSize: () => { const R = registryEnsure(); return R ? R.size() : 0; },
+          regStoryOf: (k) => { const R = registryEnsure(), e = R && (R.get(k) || R.resolve(k)); return e ? { id: e.id, catId: e.catId || null, kind: e.kind, vi: e.vi, en: e.en, story: storyKeyFor(e.id, e.catId) } : null; },
+          regHas: (id) => { const R = registryEnsure(); return !!(regEntryFor(id) || (R && R.resolve(id))); },
+          regResolve: (id) => { const R = registryEnsure(); const e = regEntryFor(id) || (R && R.resolve(id)); return e ? e.id : null; },
+          regSearch: (q, o) => regSearch(q, o).map((x) => ({ id: x.e.id, vi: x.e.vi, en: x.e.en, kind: x.e.kind, tier: x.tier, route: x.e.route, fame: x.e.fame, src: x.e.src })),
+          regEntry: (id) => { const e = regEntryFor(id); return e ? Object.assign({}, e, { ref: undefined }) : null; },
+          regOpen: (id, how) => openRegEntry(regEntryFor(id), how),
+          regLazy: () => { regLazyKick(); return Promise.all([ensureGalaxyCatalog().catch(() => false), ensureNearMotion().catch(() => false)]).then(() => { registryEnsure(); return REG.r ? REG.r.size() : 0; }); },
+          regKinds: () => { const R = registryEnsure(), o = {}; R.all().forEach((e) => { o[e.kind] = (o[e.kind] || 0) + 1; }); return o; },
+          regSelectable: () => regSelectableIds(),
+          searchMs: () => REG.searchMs,
+          searchNow: () => searchNow(),
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
+          // the sentences the 🔊 button of a search row would speak (live placeholders filled), without any speech: {key, sentences, secs}
+          storyText: (id, lang) => { const R = registryEnsure(), en = regEntryFor(id) || (R && R.resolve(id)); const obj = en ? regRefOf(en) : getCat().find((x) => x.id === id); if (!obj) return Promise.resolve(null); const tg = storyTargetCat(obj); return storyEnsureFor([tg]).then(() => { const r = storySentences(tg, lang || state.lang); return { key: storyKeyFor(tg.id, tg.alt), sentences: r.sentences, secs: r.secs }; }); },
           storyTopic: (id) => storyPlayList([storyTargetTopic(id)], null, "dbg"),
           tuvi: () => ({ btOffsetMin, btResolve, btBoundary, state, selectActivePerson, startNewPersonForm, switchTab }),
           storyLib: (open) => (open ? openStoryLib() : closeStoryLib("dbg")),
@@ -14282,23 +14949,26 @@
         // Front 3D-Shaded Planets + Moon & Planetary Satellites
         Object.keys(ss.bodies).forEach((k) => {
           const b = ss.bodies[k];
+          const outer = !ENGINE_BODY.has(k);
+          if (outer && !outerBodyShown(b)) return;
           const p = project3DSphere(b.az, b.alt);
           if (!p || !p.isFront) return;
           const below = !state.xrayMode && b.alt < 0;
           const isLocked = state.lockedTarget && state.lockedTarget.id === b.id;
           const alpha = below && !isLocked ? 0.32 : 1;
           const epSt = b.id === "Sun" ? getStarEpochVisualState(b) : { mode: "normal", scale: 1 };
-          const r = Math.max(3.8, b.size * (0.85 + Math.min(0.6, (state.globeZoom - 1) * 0.35))) * (epSt.scale || 1);
+          const r0 = Math.max(3.8, b.size * (0.85 + Math.min(0.6, (state.globeZoom - 1) * 0.35))) * (epSt.scale || 1);
+          const r = outer ? Math.max(2.2, r0 * 0.45) : r0;
           const bodyDraw = epSt.mode === "red_giant" ? Object.assign({}, b, { color: "#FF6B42" }) : b;
 
-          if (!state.webglReady || epSt.mode === "red_giant") drawPlanetBody(bodyDraw, p.x, p.y, r, alpha);
+          if (!state.webglReady || outer || epSt.mode === "red_giant") drawPlanetBody(bodyDraw, p.x, p.y, r, alpha);
           drawObjectSatellites(b, p.x, p.y, r, timeSec, alpha, isLocked);
 
           if (!below || isLocked || state.xrayMode) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 75,
               force: isLocked,
-              text: `${b.symbol} ${objDisplayName(b)}${epSt.mode === "red_giant" ? " (Khổng lồ Đỏ)" : ""}`,
+              text: `${b.symbol} ${objDisplayName(b)}${epSt.mode === "red_giant" ? " (Khổng lồ Đỏ)" : ""}${outer ? outerBodyLabel(b) : ""}`,
               x: p.x,
               y: p.y - r - 7,
               altY: p.y + r + 14,
@@ -14769,21 +15439,24 @@
         // 3D-Shaded Planets + Moon & Satellites
         Object.keys(ss.bodies).forEach((k) => {
           const b = ss.bodies[k];
+          const outer = !ENGINE_BODY.has(k);
+          if (outer && !outerBodyShown(b)) return;
           if (!state.xrayMode && b.alt < 0) return;
           const p = projectAltAz(b.az, b.alt);
           if (!p || !p.visible) return;
           const isLocked = state.lockedTarget && state.lockedTarget.id === b.id;
           const epSt = b.id === "Sun" ? getStarEpochVisualState(b) : { mode: "normal", scale: 1 };
-          const r = Math.max(3.8, b.size * (64 / Math.max(24, state.fov)) * 0.9) * (epSt.scale || 1);
+          const r0 = Math.max(3.8, b.size * (64 / Math.max(24, state.fov)) * 0.9) * (epSt.scale || 1);
+          const r = outer ? Math.max(2.2, r0 * 0.45) : r0;
           const bodyDraw = epSt.mode === "red_giant" ? Object.assign({}, b, { color: "#FF6B42" }) : b;
 
-          if (!state.webglReady || epSt.mode === "red_giant") drawPlanetBody(bodyDraw, p.x, p.y, r, 1);
+          if (!state.webglReady || outer || epSt.mode === "red_giant") drawPlanetBody(bodyDraw, p.x, p.y, r, 1);
           drawObjectSatellites(b, p.x, p.y, r, timeSec, 1, isLocked);
 
           labelQueue.push({
             spot: isLocked, priority: isLocked ? 100 : 75,
             force: isLocked,
-            text: `${b.symbol} ${objDisplayName(b)}${epSt.mode === "red_giant" ? " (Khổng lồ Đỏ)" : ""}`,
+            text: `${b.symbol} ${objDisplayName(b)}${epSt.mode === "red_giant" ? " (Khổng lồ Đỏ)" : ""}${outer ? outerBodyLabel(b) : ""}`,
             x: p.x,
             y: p.y - r - 7,
             altY: p.y + r + 15,
@@ -15076,6 +15749,7 @@
         if (!_spP.ok) return;
         const big = o.type === "galaxy" || o.type === "nebula" || o.type === "cluster";
         spotAddHole(_spP.x, _spP.y, Math.max(48, Math.min(180, 24 + ppd * (big ? 6 : 4))));
+        if (o.regOnly) { SPOT.ringX = _spP.x; SPOT.ringY = _spP.y; SPOT.ring = true; }   // a faint star nothing else draws: a ring and its name mark it
       }
       function spotBlitMask(alpha) {
         const mw = Math.max(8, Math.ceil(cw * SPOT_K)), mh = Math.max(8, Math.ceil(ch * SPOT_K));
@@ -15140,12 +15814,21 @@
         const globe = state.skyMode === "globe3d", e = SPOT.a * SPOT.a * (3 - 2 * SPOT.a);
         const ppd = (globe ? 1.382 * R_vis : (Math.min(cw, ch) * 0.5) / Math.tan(state.fov * 0.5 * DEG)) * DEG;
         SPOT.lst = lst; SPOT.R = globe ? R_vis : 0; SPOT.n = 0; SPOT.nv = 0; SPOT.off = true; SPOT.below = false; SPOT.lok = false;
+        SPOT.ring = false;
         if (SPOT.kind === "con") spotBuildCon(ppd); else if (SPOT.kind === "mw") spotBuildMw(ppd); else spotBuildPoint(ss, simDate, ppd);
         SPOT.dim = (SPOT.off ? SPOT_D_OFF : SPOT.below ? SPOT_D_BELOW : SPOT_D_FULL) * e;
         ctx.save();
         if (SPOT.off) { ctx.globalAlpha = SPOT.dim; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); } else spotBlitMask(SPOT.dim);
         ctx.restore();
         if (!SPOT.off && SPOT.kind === "con") spotDrawCon(e, globe);
+        if (SPOT.ring && !SPOT.off && !state.immersive) {
+          const o = SPOT.obj, nm = state.lang === "en" ? (o.en || o.vi) : (o.vi || o.en);
+          ctx.save(); ctx.globalAlpha = e * (SPOT.below ? 0.6 : 1); ctx.strokeStyle = "#DFBC72"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(SPOT.ringX, SPOT.ringY, 13, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = "600 11px 'JetBrains Mono', monospace"; ctx.textAlign = SPOT.ringX > cw * 0.62 ? "right" : "left"; ctx.textBaseline = "bottom"; ctx.fillStyle = "#F4F0E8"; ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 4;
+          ctx.fillText(nm, SPOT.ringX + (ctx.textAlign === "right" ? -17 : 17), SPOT.ringY - 12);
+          ctx.restore();
+        }
         if (!state.immersive) spotDrawLabel(e);
         SPOT_LBL.on = false;
       }
@@ -15980,70 +16663,18 @@
         setTimeout(resizeCanvas, 220);
       }
 
-      // ---------- Feedback form (Netlify Forms; delivered by the host, no address in the page) ----------
-      const FB = { busy: false, lastOk: 0, state: "" };
-      function fbSetStatus(kind, key) {
-        const el = $("fb-status"); if (!el) return;
-        FB.state = key || "";
-        el.classList.toggle("hidden", !key);
-        el.classList.remove("text-jade", "text-vermilion", "text-gold");
-        el.classList.add(kind === "ok" ? "text-jade" : kind === "err" ? "text-vermilion" : "text-gold");
-        el.textContent = key ? t(key) : "";
+      // ---------- Feedback link (opens the standalone /feedback.html page) ----------
+      function applyFeedbackLink() {
+        const a = $("contact-feedback-btn"); if (!a) return;
+        a.setAttribute("href", "/feedback.html?lang=" + encodeURIComponent(state.lang) + "&from=" + encodeURIComponent(state.skyMode || ""));
+        setTxt("contact-feedback-btn", t("fbOpen"));
       }
-      function applyFeedbackLang() {
-        setTxt("fb-lbl-kind", t("fbKind"));
-        setTxt("fb-opt-idea", t("fbIdea"));
-        setTxt("fb-opt-bug", t("fbBug"));
-        setTxt("fb-opt-other", t("fbOther"));
-        setTxt("fb-lbl-message", t("fbMessage"));
-        setTxt("fb-lbl-name", t("fbName"));
-        setTxt("fb-lbl-contact", t("fbContact"));
-        setTxt("fb-hint-contact", t("fbContactHint"));
-        setTxt("fb-privacy", t("fbPrivacy"));
-        setTxt("fb-submit", t(FB.busy ? "fbSending" : "fbSubmit"));
-        const m = $("fb-message"); if (m) m.setAttribute("placeholder", t("fbMessagePh"));
-        const l = $("fb-lang"); if (l) l.value = state.lang;
-        const st = $("fb-status"); if (st && FB.state) st.textContent = t(FB.state);
-      }
-      function fbContext() {
-        const ua = (navigator.userAgent || "").slice(0, 200);
-        return [
-          "mode=" + state.skyMode, "tab=" + state.activeTab,
-          "viewport=" + window.innerWidth + "x" + window.innerHeight,
-          "dpr=" + (window.devicePixelRatio || 1),
-          "ua=" + ua, "app=SKYWARD v2.0", "at=" + new Date().toISOString()
-        ].join(" | ");
-      }
-      function initFeedbackForm() {
-        const form = $("feedback-form"); if (!form) return;
-        form.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          if (FB.busy) return;
-          if (($("fb-bot") || {}).value) { fbSetStatus("ok", "fbSent"); form.reset(); return; }
-          if (Date.now() - FB.lastOk < 20000) { fbSetStatus("warn", "fbWait"); return; }
-          const msg = $("fb-message").value.trim();
-          if (msg.length < 5) { fbSetStatus("err", "fbShort"); $("fb-message").focus(); return; }
-          const mail = $("fb-contact");
-          if (mail.value && !mail.checkValidity()) { fbSetStatus("err", "fbBadEmail"); mail.focus(); return; }
-          $("fb-lang").value = state.lang;
-          $("fb-context").value = fbContext();
-          FB.busy = true;
-          const btn = $("fb-submit"); btn.disabled = true; setTxt("fb-submit", t("fbSending"));
-          fbSetStatus("warn", "fbSending");
-          try {
-            const body = new URLSearchParams(new FormData(form)).toString();
-            const res = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
-            if (!res.ok) throw new Error("http " + res.status);
-            FB.lastOk = Date.now();
-            form.reset();
-            fbSetStatus("ok", "fbSent");
-            showToast(t("fbSent"));
-          } catch (err) {
-            fbSetStatus("err", "fbFail");
-          } finally {
-            FB.busy = false; btn.disabled = false; setTxt("fb-submit", t("fbSubmit"));
-          }
-        });
+      function initFeedbackLink() {
+        const a = $("contact-feedback-btn"); if (!a) return;
+        const upd = () => applyFeedbackLink();
+        a.addEventListener("pointerdown", upd);
+        a.addEventListener("focus", upd);
+        a.addEventListener("click", upd);
       }
 
       // ---------- Dome compass rose (dome2d) ----------
@@ -16081,6 +16712,14 @@
           state.slewingTo = { az: 0, alt: state.viewAlt };
         });
         b.addEventListener("pointerdown", (e) => e.stopPropagation());
+        // re-layout whenever a card / drawer changes height (1-2 line titles, story caption row) or the stage is resized
+        if (window.ResizeObserver) {
+          try {
+            const ro = new ResizeObserver(() => syncZoomRockerPosition());
+            ["target-hud", "time-machine-bar", "meteor-radar-drawer", "sky-stage", "sky-quick-bar"].forEach((id) => { const e = $(id); if (e) ro.observe(e); });
+          } catch (e) { /* optional */ }
+        }
+        window.addEventListener("resize", syncZoomRockerPosition);
       }
 
       function applyLanguageUI() {
@@ -16352,15 +16991,11 @@
         setTxt("pf-btn-submit", t("pfSubmit"));
         setTxt("btn-pf-go-via", t("pfGoVia"));
         setTxt("btn-pf-go-tuvi", t("pfGoTuvi"));
-        setTxt("pf-info-title", t("pfInfoTitle"));
-        setTxt("pf-info-1", t("pfInfo1"));
-        setHtml("pf-info-2", t("pfInfo2Html"));
-        setTxt("pf-info-3", t("pfInfo3"));
         renderPeopleRosterUI();
 
         setTxt("contact-title", t("contactTitle"));
         setTxt("contact-desc", t("contactDesc"));
-        applyFeedbackLang();
+        applyFeedbackLink();
         applyDomeCompassLang();
 
         syncSkyToggleButtons();
@@ -16806,7 +17441,7 @@
         on("set-opt-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
 
-        initFeedbackForm();
+        initFeedbackLink();
         initDomeCompass();
 
         // 3 Observation Modes + Fullscreen
@@ -16981,10 +17616,10 @@
         on("btn-close-search", "click", () => { const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
         on("search-input", "input", (e) => {
           state.searchQuery = e.target.value;
-          state.searchSimilarTargetId = "";
+          state.searchSimilarTargetId = ""; state.searchMore = 0;
           const clr = $("btn-clear-search");
           if (clr) clr.classList.toggle("hidden", !state.searchQuery);
-          renderSearchResults();
+          searchSoon();
         });
         on("btn-clear-search", "click", () => {
           state.searchQuery = "";

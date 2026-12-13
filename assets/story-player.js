@@ -115,7 +115,7 @@
     function load(list) {
       list.forEach((sen) => {
         const si = P.sentences.length; P.sentences.push(sen);
-        chunk(sen, 200).forEach((c) => P.queue.push({ text: c, si }));
+        chunk(sen, P.maxChunk || o.maxChunk || 160).forEach((c) => P.queue.push({ text: c, si }));
       });
     }
     function notice(k) { if (!P._noticed) { P._noticed = true; onNotice(k); } }
@@ -324,81 +324,41 @@
     if (mag <= 9) return vi ? "Bạn cần ống nhòm để thấy nó." : "You need binoculars to see it.";
     return vi ? "Bạn cần kính thiên văn để thấy nó." : "You need a telescope to see it.";
   }
-  const FOOT = { vi: "Câu chuyện này được tạo tự động từ dữ liệu danh mục.", en: "This story was generated from catalogue data." };
+  const FOOT = { vi: "Thông tin được tổng hợp tự động từ dữ liệu danh mục.", en: "This story was compiled from catalogue data." };
 
-  /* desc: {kind, name, spect, conVi, conEn, distLy, mag, absmag, majAx, typeVi, typeEn, gtypeVi, gtypeEn, dSrc, cz, cluster,
-     decDeg, lat, city, year, rv, tMin, dMin}. A sentence is skipped when one of its inputs is missing. */
-  function template(d, lang) {
-    const vi = lang === "vi";
-    const out = [];
-    if (!d || !ok(d.name)) return out;
-    const con = vi ? d.conVi : d.conEn;
-    const inCon = ok(con) ? (vi ? " trong chòm sao " + con : " in " + con) : "";
-    const kind = d.kind || "star";
-    if (kind === "star") {
-      const lc = lumClass(d.spect), cls = CLS[lc][vi ? 0 : 1];
-      const cc = COL[String(d.spect || "").trim().charAt(0)];
-      const col = cc && lc !== "D" ? cc[vi ? 0 : 1] : "";
-      out.push(vi ? d.name + " là một " + cls + (col ? " " + col : "") + inCon + "."
-        : d.name + " is a " + (col ? col + " " : "") + cls + inCon + ".");
-      if (ok(d.distLy) && d.distLy > 0 && d.distLy < 15000) out.push((vi ? "Nó " : "It lies ") + distText(d.distLy, lang, d.year) + ".");
-      const ms = magSentence(d.mag, lang); if (ms) out.push(ms);
-      if (ok(d.absmag) && ok(d.distLy) && d.distLy < 1500) {
-        const L = Math.pow(10, 0.4 * (4.83 - d.absmag));
-        if (L >= 2) out.push(vi ? "Nó sáng gấp khoảng " + fmtNum(sig2(L), lang) + " lần Mặt Trời trong ánh sáng nhìn thấy." : "It shines about " + fmtNum(sig2(L), lang) + " times brighter than the Sun in visible light.");
-        else if (L <= 0.5) out.push(vi ? "Nó chỉ sáng bằng khoảng một phần " + fmtNum(sig2(1 / L), lang) + " Mặt Trời." : "It gives out only about one " + fmtNum(sig2(1 / L), lang) + "th of the Sun's light.");
-        else out.push(vi ? "Nó sáng gần bằng Mặt Trời." : "It shines about as brightly as the Sun.");
-      }
-      if (ok(d.lat) && ok(d.decDeg) && ok(d.city)) {
-        const a = 90 - Math.abs(d.lat - d.decDeg);
-        out.push(a <= 0 ? (vi ? "Từ " + d.city + ", nó không bao giờ mọc." : "From " + d.city + " it never rises.")
-          : (vi ? "Từ " + d.city + ", nó lên cao nhất khoảng " + Math.round(a) + " độ." : "From " + d.city + " it climbs to about " + Math.round(a) + " degrees at most."));
-      }
-      if (ok(d.rv) && Math.abs(d.rv) >= 1) {
-        const v = fmtNum(Math.round(Math.abs(d.rv)), lang);
-        out.push(d.rv < 0 ? (vi ? "Nó đang tiến lại gần Mặt Trời với vận tốc khoảng " + v + " ki-lô-mét mỗi giây." : "It is moving towards the Sun at about " + v + " kilometres per second.")
-          : (vi ? "Nó đang rời xa Mặt Trời với vận tốc khoảng " + v + " ki-lô-mét mỗi giây." : "It is moving away from the Sun at about " + v + " kilometres per second."));
-      }
-      if (ok(d.tMin) && ok(d.dMin) && d.tMin > 0 && d.tMin < 100000 && d.dMin < 10) {
-        out.push(vi ? "Khoảng " + fmtNum(sig2(d.tMin), lang) + " năm nữa nó đến gần Mặt Trời nhất, cách chừng " + fmtNum(Math.round(d.dMin * 10) / 10, lang) + " năm ánh sáng."
-          : "In about " + fmtNum(sig2(d.tMin), lang) + " years it comes closest to the Sun, at about " + fmtNum(Math.round(d.dMin * 10) / 10, lang) + " light-years.");
-      }
-    } else if (kind === "dso") {
-      const ty = vi ? d.typeVi : d.typeEn;
-      out.push(ok(ty) ? (vi ? d.name + " là một " + ty + inCon + "." : d.name + " is a " + ty + inCon + ".") : (vi ? d.name + " là một thiên thể bầu trời sâu" + inCon + "." : d.name + " is a deep-sky object" + inCon + "."));
-      if (ok(d.majAx) && d.majAx > 0) {
-        const k = d.majAx / 31;
-        if (k >= 1.5) out.push(vi ? "Trên bầu trời nó rộng gấp khoảng " + fmtNum(k < 10 ? Math.round(k * 10) / 10 : Math.round(k), lang) + " lần Mặt Trăng tròn." : "On the sky it is about " + fmtNum(k < 10 ? Math.round(k * 10) / 10 : Math.round(k), lang) + " times wider than the full Moon.");
-        else if (k <= 1 / 1.5) { const q = Math.round(1 / k); out.push(vi ? "Trên bầu trời nó nhỏ hơn Mặt Trăng tròn khoảng " + fmtNum(q, lang) + " lần." : "On the sky it is about " + fmtNum(q, lang) + " times smaller than the full Moon."); }
-        else out.push(vi ? "Trên bầu trời nó có cỡ gần bằng Mặt Trăng tròn." : "On the sky it is about as wide as the full Moon.");
-        if (ok(d.distLy) && d.distLy > 0) {
-          const s = d.distLy * d.majAx * Math.PI / 10800;
-          out.push(vi ? "Bề ngang thực của nó khoảng " + fmtNum(s < 10 ? Math.round(s * 10) / 10 : sig2(s), lang) + " năm ánh sáng." : "Its true width is about " + fmtNum(s < 10 ? Math.round(s * 10) / 10 : sig2(s), lang) + " light-years.");
-        }
-      }
-      if (ok(d.distLy) && d.distLy > 0) out.push((vi ? "Nó " : "It lies ") + distText(d.distLy, lang, d.distLy < 15000 ? d.year : null) + ".");
-      const ms = magSentence(d.mag, lang); if (ms) out.push(ms);
-    } else if (kind === "galaxy") {
-      const ty = vi ? d.gtypeVi : d.gtypeEn;
-      out.push(ok(ty) ? (vi ? d.name + " là một " + ty + "." : d.name + " is a " + ty + ".") : (vi ? d.name + " là một thiên hà." : d.name + " is a galaxy."));
-      if (ok(d.distLy) && d.distLy > 0) {
-        const src = { lvdb: [" (khoảng cách đo trực tiếp)", " (a directly measured distance)"], z: [" (ước tính từ dịch chuyển đỏ, sai số lớn)", " (estimated from redshift, with a large error)"], zu: [" (ước tính từ dịch chuyển đỏ, sai số lớn)", " (estimated from redshift, with a large error)"], cluster: [ok(d.cluster) ? " (lấy theo đám " + d.cluster + ")" : "", ok(d.cluster) ? " (taken from the " + d.cluster + " cluster)" : ""] }[d.dSrc];
-        out.push((vi ? "Nó " : "It lies ") + distText(d.distLy, lang, null) + (src ? src[vi ? 0 : 1] : "") + ".");
-      }
-      if (ok(d.cz) && d.cz > 1000) {
-        const v = fmtNum(sig2(d.cz), lang);
-        out.push(vi ? "Nó đang lùi xa với vận tốc biểu kiến khoảng " + v + " ki-lô-mét mỗi giây, phần lớn do vũ trụ giãn nở." : "It is receding at an apparent speed of about " + v + " kilometres per second, mostly because the universe is expanding.");
-      }
-    } else {   // arm, region, group...
-      const ty = vi ? d.typeVi : d.typeEn;
-      out.push(ok(ty) ? (vi ? d.name + " là " + ty + "." : d.name + " is " + ty + ".") : (vi ? d.name + "." : d.name + "."));
-      out.push(vi ? "Hình dạng trên bản đồ chỉ là minh họa." : "Its shape on the map is only illustrative.");
-    }
-    out.push(FOOT[vi ? "vi" : "en"]);
-    return out;
+  /* The generated stories live in story-templates.js (window.SkyStoryT); template() keeps the old entry point and returns the sentences only. */
+  function templateT() {
+    if (global.SkyStoryT) return global.SkyStoryT;
+    try { return typeof require === "function" ? require("./story-templates.js") : null; } catch (e) { return null; }
+  }
+  function build(d, lang) { const T = templateT(); return T ? T.build(d, lang) : { sentences: [], secs: [] }; }
+  function template(d, lang) { return build(d, lang).sentences; }
+
+  /* ---------------- durations ---------------- */
+  const WPS = { vi: 2.5, en: 2.5 };   // spoken words per second at rate 1; calibrate here
+  /* estimated speaking time in seconds: words / WPS / rate + 0.3 s per spoken chunk */
+  function estimateSec(sentences, lang, rate, maxChunk) {
+    const r = rate > 0 ? rate : 1, mc = maxChunk || 160;
+    let words = 0, chunks = 0;
+    (sentences || []).forEach((s) => { const t = String(s || "").trim(); if (!t) return; words += t.split(/\s+/).length; chunks += chunk(t, mc).length; });
+    return words / (WPS[lang === "en" ? "en" : "vi"]) / r + 0.3 * chunks;
+  }
+  /* "0:45", "1:25": rounded to 5 seconds */
+  function fmtDur(sec) {
+    const s = Math.max(0, Math.round(sec / 5) * 5), m = Math.floor(s / 60), r = s % 60;
+    return m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  /* merge the part files (window.SkyStoriesParts) into window.SkyStories = {v:3, items, topics, aliases}; safe to call again as parts arrive */
+  function mergeParts(win) {
+    win = win || global;
+    const parts = win.SkyStoriesParts || [];
+    const M = { v: 3, items: {}, topics: {}, aliases: {} };
+    parts.forEach((p) => { ["items", "topics", "aliases"].forEach((k) => Object.assign(M[k], p[k] || {})); });
+    win.SkyStories = M;
+    return M;
   }
 
-  const api = { splitSentences, chunk, pickVoice, speechText, createPlayer, template, lumClass, roundDist, fmtNum, lookbackYear, FOOT };
+  const api = { splitSentences, chunk, pickVoice, speechText, createPlayer, template, build, lumClass, roundDist, fmtNum, lookbackYear, distText, sig2, CLS, COL, FOOT, WPS, estimateSec, fmtDur, mergeParts };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkyStory = api;
 })(typeof window !== "undefined" ? window : globalThis);

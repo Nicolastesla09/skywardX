@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0B0D12" />
+<title>Góp ý — SKYWARD</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #0B0D12; color: #F4F0E8; }
+  body { font-family: "Be Vietnam Pro", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; min-height: 100vh; overflow-x: hidden; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
+  .brand { font-family: Cinzel, Georgia, serif; font-size: 22px; letter-spacing: .12em; color: #DFBC72; margin: 0; }
+  .sub { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 11px; color: #9AA3B5; margin: 2px 0 0; }
+  .lang { display: inline-flex; border: 1px solid rgba(244,240,232,.18); border-radius: 999px; overflow: hidden; flex-shrink: 0; }
+  .lang button { background: transparent; color: #9AA3B5; border: 0; padding: 7px 12px; font: 600 12px ui-monospace, monospace; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: #DFBC72; color: #0B0D12; }
+  a.back { display: inline-block; color: #DFBC72; text-decoration: none; font-size: 14px; padding: 6px 0; margin-bottom: 10px; }
+  .card { background: #131722; border: 1px solid rgba(244,240,232,.1); border-radius: 18px; padding: 16px; }
+  label { display: block; font: 12px ui-monospace, "JetBrains Mono", monospace; color: #9AA3B5; margin: 14px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px; color: #F4F0E8; background: #0B0D12; border: 1px solid rgba(244,240,232,.16); border-radius: 12px; padding: 11px 12px; }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #DFBC72; }
+  .hint { font-size: 12px; color: #9AA3B5; margin: 6px 0 0; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .btn { display: block; width: 100%; text-align: center; text-decoration: none; margin-top: 18px; padding: 13px 14px; border-radius: 12px; border: 0; background: #DFBC72; color: #0B0D12; font: 700 15px ui-monospace, "JetBrains Mono", monospace; cursor: pointer; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  #fb-status { margin: 12px 0 0; font-size: 14px; min-height: 0; }
+  #fb-status.ok { color: #4AC29A; } #fb-status.err { color: #E05A47; } #fb-status.warn { color: #DFBC72; }
+  .privacy { font-size: 12px; color: #9AA3B5; margin: 14px 0 0; }
+  #sent { display: none; text-align: center; padding: 8px 0 4px; }
+  #sent p { color: #4AC29A; font-size: 17px; margin: 0 0 6px; }
+  body.done #sent { display: block; } body.done #fb-form-wrap { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 class="brand">✦ SKYWARD</h1>
+      <p class="sub" id="t-sub">Góp ý &amp; báo lỗi</p>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="lang-vi" aria-pressed="true">VI</button>
+      <button type="button" id="lang-en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <a class="back" id="back-top" href="/">← Quay lại SKYWARD</a>
+
+  <div class="card">
+    <div id="sent" role="status" aria-live="polite">
+      <p id="t-sent">Cảm ơn bạn! Góp ý đã được gửi.</p>
+      <a class="btn" id="back-sent" href="/">← Quay lại SKYWARD</a>
+    </div>
+    <div id="fb-form-wrap">
+    <form id="feedback-form" name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/feedback.html?sent=1" novalidate>
+      <input type="hidden" name="form-name" value="feedback" />
+      <input type="hidden" name="lang" id="fb-lang" value="vi" />
+      <input type="hidden" name="app_context" id="fb-context" value="" />
+      <p class="hp"><label>Don't fill: <input name="bot-field" id="fb-bot" tabindex="-1" autocomplete="off" /></label></p>
+
+      <label id="fb-lbl-kind" for="fb-kind">Loại góp ý</label>
+      <select id="fb-kind" name="kind">
+        <option id="fb-opt-idea" value="idea">Góp ý tính năng</option>
+        <option id="fb-opt-bug" value="bug">Báo lỗi</option>
+        <option id="fb-opt-other" value="other">Khác</option>
+      </select>
+
+      <label id="fb-lbl-message" for="fb-message">Nội dung</label>
+      <textarea id="fb-message" name="message" required minlength="5" maxlength="2000" rows="5" placeholder="Bạn muốn góp ý hoặc gặp lỗi gì?"></textarea>
+
+      <label id="fb-lbl-name" for="fb-name">Tên (không bắt buộc)</label>
+      <input id="fb-name" name="name" type="text" maxlength="80" autocomplete="name" />
+
+      <label id="fb-lbl-contact" for="fb-contact">Email (không bắt buộc)</label>
+      <input id="fb-contact" name="contact" type="email" maxlength="120" autocomplete="email" />
+      <p class="hint" id="fb-hint-contact">để mình có thể phản hồi bạn</p>
+
+      <button id="fb-submit" class="btn" type="submit">Gửi góp ý</button>
+      <p id="fb-status" role="status" aria-live="polite" hidden></p>
+      <p class="privacy" id="fb-privacy">Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn.</p>
+    </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var I18N = {
+    vi: {
+      title: "Góp ý — SKYWARD", sub: "Góp ý & báo lỗi", back: "← Quay lại SKYWARD",
+      kind: "Loại góp ý", idea: "Góp ý tính năng", bug: "Báo lỗi", other: "Khác",
+      message: "Nội dung", messagePh: "Bạn muốn góp ý hoặc gặp lỗi gì?",
+      name: "Tên (không bắt buộc)", contact: "Email (không bắt buộc)", contactHint: "để mình có thể phản hồi bạn",
+      submit: "Gửi góp ý", sending: "Đang gửi…", sent: "Cảm ơn bạn! Góp ý đã được gửi.",
+      fail: "Chưa gửi được. Kiểm tra mạng rồi thử lại.", short: "Nội dung quá ngắn (tối thiểu 5 ký tự).",
+      badEmail: "Email chưa hợp lệ.", wait: "Vui lòng chờ vài giây trước khi gửi tiếp.",
+      privacy: "Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn."
+    },
+    en: {
+      title: "Feedback — SKYWARD", sub: "Feedback & bug reports", back: "← Back to SKYWARD",
+      kind: "Type", idea: "Feature idea", bug: "Bug report", other: "Other",
+      message: "Message", messagePh: "What would you like to suggest, or what went wrong?",
+      name: "Name (optional)", contact: "Email (optional)", contactHint: "so I can reply to you",
+      submit: "Send feedback", sending: "Sending…", sent: "Thank you! Your feedback has been sent.",
+      fail: "Could not send. Check your connection and try again.", short: "Message is too short (at least 5 characters).",
+      badEmail: "Invalid email address.", wait: "Please wait a few seconds before sending again.",
+      privacy: "Feedback goes straight to the development team, with browser info and screen size to help reproduce bugs. Email is optional."
+    }
+  };
+  var q = new URLSearchParams(location.search);
+  var lang = q.get("lang") === "en" ? "en" : "vi";
+  var from = (q.get("from") || "").replace(/[^\w.-]/g, "").slice(0, 40);
+  var FB = { busy: false, lastOk: 0, state: "" };
+  var t = function (k) { return I18N[lang][k]; };
+  var setTxt = function (id, v) { var e = $(id); if (e) e.textContent = v; };
+
+  function status(kind, key) {
+    var el = $("fb-status"); FB.state = key || "";
+    el.hidden = !key; el.className = kind || "";
+    el.textContent = key ? t(key) : "";
+  }
+  function applyLang() {
+    document.documentElement.lang = lang; document.title = t("title");
+    setTxt("t-sub", t("sub")); setTxt("back-top", t("back")); setTxt("back-sent", t("back")); setTxt("t-sent", t("sent"));
+    setTxt("fb-lbl-kind", t("kind")); setTxt("fb-opt-idea", t("idea")); setTxt("fb-opt-bug", t("bug")); setTxt("fb-opt-other", t("other"));
+    setTxt("fb-lbl-message", t("message")); setTxt("fb-lbl-name", t("name")); setTxt("fb-lbl-contact", t("contact"));
+    setTxt("fb-hint-contact", t("contactHint")); setTxt("fb-privacy", t("privacy"));
+    setTxt("fb-submit", t(FB.busy ? "sending" : "submit"));
+    $("fb-message").setAttribute("placeholder", t("messagePh"));
+    $("fb-lang").value = lang;
+    $("lang-vi").setAttribute("aria-pressed", String(lang === "vi"));
+    $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
+    if (FB.state) $("fb-status").textContent = t(FB.state);
+    var back = "/";
+    $("back-top").setAttribute("href", back); $("back-sent").setAttribute("href", back);
+  }
+  function context() {
+    var ua = (navigator.userAgent || "").slice(0, 200);
+    return ["from=" + (from || "-"), "viewport=" + window.innerWidth + "x" + window.innerHeight,
+      "dpr=" + (window.devicePixelRatio || 1), "ua=" + ua, "app=SKYWARD v2.0", "at=" + new Date().toISOString()].join(" | ");
+  }
+  $("lang-vi").addEventListener("click", function () { lang = "vi"; applyLang(); });
+  $("lang-en").addEventListener("click", function () { lang = "en"; applyLang(); });
+
+  var form = $("feedback-form");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (FB.busy) return;
+    if ($("fb-bot").value) { status("ok", "sent"); form.reset(); document.body.classList.add("done"); return; }
+    if (Date.now() - FB.lastOk < 20000) { status("warn", "wait"); return; }
+    var msg = $("fb-message").value.trim();
+    if (msg.length < 5) { status("err", "short"); $("fb-message").focus(); return; }
+    var mail = $("fb-contact");
+    if (mail.value && !mail.checkValidity()) { status("err", "badEmail"); mail.focus(); return; }
+    $("fb-lang").value = lang; $("fb-context").value = context();
+    FB.busy = true;
+    var btn = $("fb-submit"); btn.disabled = true; setTxt("fb-submit", t("sending")); status("warn", "sending");
+    var body = new URLSearchParams(new FormData(form)).toString();
+    fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body })
+      .then(function (res) {
+        if (!res.ok) throw new Error("http " + res.status);
+        FB.lastOk = Date.now(); form.reset(); status("ok", "sent");
+        document.body.classList.add("done"); window.scrollTo(0, 0);
+      })
+      .catch(function () { status("err", "fail"); })
+      .then(function () { FB.busy = false; btn.disabled = false; setTxt("fb-submit", t("submit")); });
+  });
+  applyLang();
+  if (q.get("sent") === "1") document.body.classList.add("done");
+})();
+</script>
+</body>
+</html>

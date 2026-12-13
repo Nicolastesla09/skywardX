@@ -49,6 +49,15 @@
     if (l < 0) l += 360;
     return { l, b: Math.asin(Math.max(-1, Math.min(1, v[2]))) * RAD };
   }
+  /* inverse of raDecToGal: galactic (l, b) degrees -> J2000 { ra, dec } degrees (the matrix is orthonormal: use its transpose) */
+  function galToRaDec(l, b) {
+    const lr = l * DEG, br = b * DEG, cb = Math.cos(br), M = ICRS_TO_GAL;
+    const g0 = cb * Math.cos(lr), g1 = cb * Math.sin(lr), g2 = Math.sin(br);
+    const x = M[0][0] * g0 + M[1][0] * g1 + M[2][0] * g2, y = M[0][1] * g0 + M[1][1] * g1 + M[2][1] * g2, z = M[0][2] * g0 + M[1][2] * g1 + M[2][2] * g2;
+    let ra = Math.atan2(y, x) * RAD;
+    if (ra < 0) ra += 360;
+    return { ra, dec: Math.asin(Math.max(-1, Math.min(1, z))) * RAD };
+  }
   function galToCart(l, b, d, out) {
     const lr = l * DEG, br = b * DEG, cb = Math.cos(br);
     out = out || [0, 0, 0];
@@ -562,6 +571,11 @@
   function hasGalaxyData() { return !!_gal; }
   function galaxyData() { return _gal; }
   function ngcDisplayName(nm) { return nm.replace(/^N(?=\d)/, "NGC ").replace(/^I(?=\d)/, "IC "); }
+  /* Distance choices where galaxies.js (Local Volume Database) and the hand-written rows above disagree. The app shows one value per object
+   * (detail sheet, universe card, story {distLy}), so the LVDB row is overridden here and galaxies.js stays as generated:
+   *   Sagittarius dSph: 70,000 ly from the Sun (the widely cited ~26 kpc; LVDB has 85.8 kly)
+   *   NGC 6822:         1.6 Mly (the same value as dso.js row C57; LVDB has 1.86 Mly) */
+  const LV_DIST_OVERRIDE = { SgrDSph: 70000, NGC6822: 1600000 };
   function setGalaxyData(D) {
     ["galaxy", "local", "lani", "universe"].forEach((k) => { delete _items[k]; delete _pts[k]; delete _bd[k]; });
     _gal = null;
@@ -569,7 +583,7 @@
     const F = D.lvFields, ix = {};
     F.forEach((f, i) => { ix[f] = i; });
     const lv = D.lv.map((r, idx) => {
-      const l = r[ix.l], b = r[ix.b], dLy = r[ix.dKly] * 1000;
+      const l = r[ix.l], b = r[ix.b], dLy = LV_DIST_OVERRIDE[r[ix.id]] || r[ix.dKly] * 1000;
       return { id: r[ix.id], name: r[ix.name], l, b, dLy, type: r[ix.type], hubble: r[ix.hubble], mv: r[ix.MV], rPc: r[ix.rPc], host: r[ix.host],
         lg: !!r[ix.lg], catId: r[ix.catId] || "", ngc: r[ix.ngc] || "", p: galToCart(l, b, dLy), idx };
     });
@@ -608,7 +622,7 @@
   function lvItem(o, imp) {
     const ov = LV_VI[o.id];
     return { id: o.id, kind: "galaxy", vi: ov ? ov[0] : o.name, en: ov ? ov[1] : o.name, p: o.p.slice(), dist: o.dLy, catId: o.catId, lg: o.lg, gtype: hubbleType(o.type),
-      hubble: o.hubble && o.hubble !== o.type ? o.hubble : (/^(dE|cE|dSph|dTr|dIrr|UFD)$/.test(o.type) ? "" : o.type), mv: o.mv, dSrc: "lvdb", approx: false, imp: imp === undefined ? 10 : imp, src: 1, ref: o.idx };
+      hubble: o.hubble && o.hubble !== o.type ? o.hubble : (/^(dE|cE|dSph|dTr|dIrr|UFD)$/.test(o.type) ? "" : o.type), mv: o.mv, rPc: o.rPc, lvType: o.type, host: o.host, l: o.l, b: o.b, ngc: o.ngc, dSrc: "lvdb", approx: false, imp: imp === undefined ? 10 : imp, src: 1, ref: o.idx };
   }
   function ngcName(i) { return ngcDisplayName(_gal.ngc.names[i]); }
   function ngcDSrc(f) { return (f & 64) ? "lit" : (((f >> 2) & 15) ? "cluster" : ((f & 1) ? "zu" : "z")); }
@@ -839,7 +853,7 @@
 
   global.SkyCosmicMap = {
     ICRS_TO_GAL, ECL_TO_GAL, galNormalEcl, eclGalTiltDeg, R0_LY, Z_SUN_LY, K_PITCH, R_REF,
-    raDecToGal, raDecToGalVec, galToCart, helioToGalacto, toWorld, mulberry32, gauss,
+    raDecToGal, raDecToGalVec, galToRaDec, galToCart, helioToGalacto, toWorld, mulberry32, gauss,
     planeFit, satPlane, sgStats, SG_N, normToLB, sunVelEcl, sunVelTiltDeg, starVelGal, setNearMotion, nearMotion, motionIndex, motionPos, sunPos, closestApproach, SUN_LSR_KMS, KMS_TO_LYYR,
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
     armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,

@@ -1,0 +1,17 @@
+{
+  "name": "SKYWARD — Astrophysics & Night Sky",
+  "short_name": "SKYWARD",
+  "description": "Pocket 3D star map backed by real Special Relativity, Multi-Wavelength Surveys, Schwarzschild Black Hole Lensing, and Quantum Stellar Core physics.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#07090F",
+  "theme_color": "#07090F",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/planets/earth.webp",
+      "sizes": "512x512",
+      "type": "image/webp"
+    }
+  ]
+}

@@ -33,13 +33,13 @@
 
   const EXPERIMENTS = [
     {
-      id: "spec-ir",
+      id: "spec-cmb",
       proOnly: false,
-      titleVi: "1. Phổ Hồng ngoại — Xuyên mây bụi tinh vân",
-      titleEn: "1. Infrared Sky — Peering Through Cosmic Dust",
-      goalVi: "Quan sát sao nguội & vùng hình thành sao trong dải hồng ngoại (~0.5 eV).",
-      goalEn: "Inspect cool stars & star-forming clouds in the infrared band (~0.5 eV).",
-      apply: { tab: "spectrum", specOn: true, specLogEv: -0.3 },
+      titleVi: "1. Phổ Vi sóng CMB — Ánh sáng hóa thạch Big Bang",
+      titleEn: "1. Cosmic Microwave Background — Big Bang Relic Light",
+      goalVi: "Chuyển dải phổ sang 660 μeV (~1.87 mm) để quan sát nền vi sóng vũ trụ 2.725 K từ Planck 2018.",
+      goalEn: "Tune to 660 μeV (~1.87 mm) to inspect the 2.725 K CMB dipole mapped by ESA Planck 2018.",
+      apply: { tab: "spectrum", specOn: true, specLogEv: -3.18 },
     },
     {
       id: "spec-xray",

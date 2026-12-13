@@ -61,6 +61,8 @@ test("SKY-008: experiment stepper respects Pro gating and cycles cleanly", () =>
   const freeSteps = LabUI.getExperimentsForTier(false);
   assert.ok(freeSteps.every((e) => !e.proOnly));
   const firstFree = LabUI.getNextExperiment({ canPro: false, lang: "vi" });
+  assert.equal(firstFree.id, "spec-cmb");
+  assert.equal(firstFree.apply.specLogEv, -3.18);
   assert.equal(firstFree.index, 1);
   assert.equal(firstFree.total, freeSteps.length);
   const secondFree = LabUI.getNextExperiment({ canPro: false, currentId: firstFree.id, lang: "en" });

@@ -22,11 +22,15 @@
 #btn-close-eq-modal,
 #btn-close-missions,
 #btn-close-pricing,
-#btn-close-auth,
-#lang-pill-vi,
-#lang-pill-en {
+#btn-close-auth {
   min-width: 44px;
   min-height: 44px;
+}
+
+@media (max-width: 430px) {
+  #brand-subtitle {
+    max-width: 145px;
+  }
 }
 
 #tab-panel-via p,

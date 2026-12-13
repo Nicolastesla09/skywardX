@@ -20,20 +20,22 @@
 | `SKY-009` | `f230c5b` | App-wide UI/UX upgrade (`assets/ui-upgrade.css` >=44x44 touch targets & 14px body text, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js`, `#account-section-heading`, 100% VI/EN parity) |
 | `SKY-010` | `3150ef4` | `app/core/lifecycle.js` & `assets/sky-webgl.js`: background/inactive-tab rAF pause, EMA adaptive DPR governor, WebGL context-loss banner, and safe boot recovery preserving `skyward_profile*` |
 | `SKY-011` | `0311500` | Extracted `app/core/storage.js` (`SkyStorage`) and `app/astronomy/catalog-blackholes.js` (`SKY_BLACKHOLES`), SW `CORE_ASSETS` & mobile build parity tests |
-| `SKY-012` | *(committing now)* | Server-side RevenueCat ↔ Skyward account entitlement sync (`worker/schema.sql` `user_entitlements`, `worker/src/revenuecat.js`, `/api/webhooks/revenuecat`, `/api/entitlements/revenuecat/sync`, `assets/license-client.js`, `mobile/app.mjs`, Founder priority preserved) |
+| `SKY-012` | `c7fdb85` | Server-side RevenueCat ↔ Skyward account entitlement sync (`worker/schema.sql` `user_entitlements`, `worker/src/revenuecat.js`, `/api/webhooks/revenuecat`, `/api/entitlements/revenuecat/sync`, `assets/license-client.js`, `mobile/app.mjs`, Founder priority preserved) |
+| `polish` | *(current commit)* | Aligned Step 1 experiment with Free CMB band (`logEv = -3.18`) and prevented header `[VI \| EN]` pill from crowding `#brand-subtitle` at `320px`/`390px` after live browser audit |
 
-### Latest Verification Results (`SKY-012`)
-- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **49/49 passed**
+### Latest Verification Results
+- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **49/49 passed** (0 failed, 0 skipped, 0 TODO)
 - `node tools/lint_stories.js`: **passed** (`lint ok`)
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
-- `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean (`0.173s`)
+- `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean (`0.163s`)
+- **Live Browser Audit** (`http://127.0.0.1:3000/`, `320x568`, `360x800`, `390x844`, `430x932`, `1280x800`): 0 uncaught JS errors, zero horizontal overflow across all 5 widths, KaTeX equations modal renders 14 formulas cleanly, Physics Lab 3-level switcher + Explainer + Experiment Stepper verified, VI/EN parity verified with cultural banners separated cleanly.
 
 ## 2. Current Exact File / Task in Progress
-- `SKY-012` verified and committed cleanly. All P0 (`SKY-001`..`SKY-007`) and code-based P1 (`SKY-008`..`SKY-012`) software tasks in `docs/PLAN.md` are complete.
-- **Next Task**: Browser UI/UX & responsive audit (`320px`..`1280px`), final `git push`, and GitHub PR targeting `feature/android-revenuecat` (`aedaefd`). Hardware P1/P2 (`SKY-013` real device APK test & `SKY-014` Google Play store release) await owner device/Cloudflare provisioning.
+- All P0 (`SKY-001`..`SKY-007`) and code-based P1 (`SKY-008`..`SKY-012`) software tasks in `docs/PLAN.md` are implemented, verified, pushed to `feat/sky-p0-auth-physics-katex`, and opened as a Pull Request against `feature/android-revenuecat` (`aedaefd`).
+- `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
 
 ## 3. Exact Next Command / Test to Run
-Owner device / Worker provisioning next steps:
-1. Provision Cloudflare D1 + set `REVENUECAT_WEBHOOK_AUTH` / `REVENUECAT_SECRET_API_KEY` / Google OAuth IDs and Secrets (`worker/README.md`).
-2. Verify signed Android build on physical device (`SKY-013`).
+Owner device / Cloudflare provisioning (`SKY-013` / `SKY-014`):
+1. Provision Cloudflare D1 (`wrangler d1 create skywardx-licenses`), apply `worker/schema.sql`, and configure secrets (`JWT_SECRET`, `GOOGLE_WEB_CLIENT_SECRET`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `ALLOWED_ORIGIN`) per `worker/README.md`.
+2. Build and test signed Android APK/AAB on a physical Android device (`SKY-013`) before enabling store release (`SKY-014`).

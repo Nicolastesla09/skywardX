@@ -48,6 +48,9 @@
     ]),
   };
 
+  const nativeStore = global.Capacitor?.isNativePlatform?.() && global.SkyAccount?.onAccess;
+  if (nativeStore) TIER_CAPS.pro = TIER_CAPS.founder;
+
   // Never restore privileges from localStorage, including legacy "preview" tiers.
   storageDel("skyward_v31_license_cache");
   const state = {
@@ -63,7 +66,7 @@
   function getInfo() {
     return {
       tier: state.tier, owner: state.owner, loginReady: state.loginReady, methods: [...state.methods],
-      isPro: state.tier === "founder" || state.tier === "educator",
+      isPro: state.tier !== "explorer",
       isEducator: state.tier === "educator", maskedKey: state.maskedKey,
       devicesUsed: state.devicesUsed, maxDevices: state.maxDevices,
     };
@@ -71,7 +74,7 @@
 
   function applySession(data) {
     revision++;
-    const active = data.active && ["founder", "educator"].includes(data.tier);
+    const active = data.active && (nativeStore ? data.tier === "pro" : ["founder", "educator"].includes(data.tier));
     state.tier = active ? data.tier : "explorer";
     state.owner = !!(active && data.owner);
     state.maskedKey = active ? data.maskedKey || "" : "";
@@ -327,6 +330,12 @@
     decodePresetHash,
     onChange,
   };
+  // On native builds only RevenueCat's verified Pro entitlement drives device features.
+  if (nativeStore) {
+    global.SkyAccount.onAccess(active => applySession({ active, tier: active ? "pro" : "explorer" }));
+    // Cloud assets need a separately authenticated backend session.
+    api.getSignedAssetUrl = async () => null;
+  }
   if (global) global.SkyLicense = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

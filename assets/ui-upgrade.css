@@ -100,3 +100,73 @@
 html.ui-basic .ux-advanced-only {
   display: none !important;
 }
+
+.pf-subtabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(7, 9, 15, 0.85);
+  border: 1px solid rgba(223, 188, 114, 0.25);
+}
+
+.pf-subtab-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cdd5e3;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.pf-subtab-btn:hover {
+  color: #f4f0e8;
+}
+
+.pf-subtab-btn.is-active {
+  background: #dfbc72;
+  border-color: #dfbc72;
+  color: #07090f;
+  font-weight: 700;
+}
+
+.natal-privacy-banner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(65, 200, 168, 0.12), rgba(15, 21, 36, 0.92));
+  border: 1px solid rgba(65, 200, 168, 0.35);
+  border-left: 4px solid #41c8a8;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.natal-privacy-badge {
+  align-self: flex-start;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(65, 200, 168, 0.16);
+  color: #8bf0d5;
+}
+
+.natal-privacy-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f4f0e8;
+}
+
+.natal-privacy-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(244, 240, 232, 0.86);
+}

@@ -1874,61 +1874,85 @@
              TAB 4: HỒ SƠ & CÀI ĐẶT / PROFILE & SETTINGS
              ============================================================= -->
         <section id="tab-panel-profile" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5">
-          <h2 id="account-section-heading" class="account-section-heading">Tài khoản &amp; Gói thành viên</h2>
-          <section id="account-card" aria-labelledby="set-lic-title">
-            <svg class="account-sky" viewBox="0 0 160 100" fill="none" aria-hidden="true">
-              <path d="M40 15 106 28 94 53 114 87 45 78 68 48Z M68 48 80 51 94 53" stroke="currentColor" stroke-width="1" opacity=".52"/>
-              <g fill="currentColor">
-                <circle cx="40" cy="15" r="3"/><circle cx="106" cy="28" r="2.4"/><circle cx="45" cy="78" r="2.1"/>
-                <circle cx="68" cy="48" r="2.1"/><circle cx="80" cy="51" r="2.2"/><circle cx="94" cy="53" r="2.1"/>
-                <path d="m114 77 1.6 8.4L124 87l-8.4 1.6L114 97l-1.6-8.4L104 87l8.4-1.6Z"/>
-                <circle cx="40" cy="15" r="6" opacity=".15"/><circle cx="114" cy="87" r="6" opacity=".15"/>
-                <path d="M18 50h2v2h-2zm121-9h2v2h-2zM79 75h2v2h-2zm-3-65h2v2h-2zM27 91h1v1h-1zm96-74h1v1h-1zM59 34h1v1h-1zm73 45h1v1h-1z"/>
-              </g>
-            </svg>
-            <h2 id="set-lic-title"></h2>
-            <strong id="set-lic-status">Explorer</strong>
-            <p id="set-lic-sub"></p>
-            <p id="set-lic-user" hidden></p>
-            <ul id="set-founder-perks" class="founder-perks" hidden></ul>
-            <div class="account-actions">
-              <button type="button" id="btn-set-license" class="account-primary"></button>
-              <button type="button" id="btn-account-login" class="account-secondary"></button>
-            </div>
-          </section>
+          <div id="profile-subtabs" class="pf-subtabs" role="tablist" aria-label="Profile sections">
+            <button id="pf-subtab-account" type="button" role="tab" aria-selected="true" aria-controls="pf-pane-account" class="pf-subtab-btn is-active">Tài khoản &amp; Cài đặt</button>
+            <button id="pf-subtab-natal" type="button" role="tab" aria-selected="false" aria-controls="pf-pane-natal" class="pf-subtab-btn">Hồ sơ bản mệnh</button>
+          </div>
 
-          <section id="app-settings" class="e-card" aria-labelledby="set-title">
-            <h2 id="set-title">Cài đặt</h2>
-            <div class="settings-row">
-              <span id="set-lang-lbl">Ngôn ngữ</span>
-              <div class="setting-options" role="group" aria-labelledby="set-lang-lbl">
-                <button id="set-lang-vi" type="button" data-i18n-allow-vi="lang">Tiếng Việt</button>
-                <button id="set-lang-en" type="button">English</button>
+          <div id="pf-pane-account" role="tabpanel" aria-labelledby="pf-subtab-account" class="space-y-3.5">
+            <h2 id="account-section-heading" class="account-section-heading">Tài khoản &amp; Gói thành viên</h2>
+            <section id="account-card" aria-labelledby="set-lic-title">
+              <svg class="account-sky" viewBox="0 0 160 100" fill="none" aria-hidden="true">
+                <path d="M40 15 106 28 94 53 114 87 45 78 68 48Z M68 48 80 51 94 53" stroke="currentColor" stroke-width="1" opacity=".52"/>
+                <g fill="currentColor">
+                  <circle cx="40" cy="15" r="3"/><circle cx="106" cy="28" r="2.4"/><circle cx="45" cy="78" r="2.1"/>
+                  <circle cx="68" cy="48" r="2.1"/><circle cx="80" cy="51" r="2.2"/><circle cx="94" cy="53" r="2.1"/>
+                  <path d="m114 77 1.6 8.4L124 87l-8.4 1.6L114 97l-1.6-8.4L104 87l8.4-1.6Z"/>
+                  <circle cx="40" cy="15" r="6" opacity=".15"/><circle cx="114" cy="87" r="6" opacity=".15"/>
+                  <path d="M18 50h2v2h-2zm121-9h2v2h-2zM79 75h2v2h-2zm-3-65h2v2h-2zM27 91h1v1h-1zm96-74h1v1h-1zM59 34h1v1h-1zm73 45h1v1h-1z"/>
+                </g>
+              </svg>
+              <h2 id="set-lic-title"></h2>
+              <strong id="set-lic-status">Explorer</strong>
+              <p id="set-lic-sub"></p>
+              <p id="set-lic-user" hidden></p>
+              <ul id="set-founder-perks" class="founder-perks" hidden></ul>
+              <div class="account-actions">
+                <button type="button" id="btn-set-license" class="account-primary"></button>
+                <button type="button" id="btn-account-login" class="account-secondary"></button>
               </div>
-            </div>
-            <div class="mode-options">
-              <p id="set-mode-lbl"></p>
-              <div class="setting-options" role="group" aria-labelledby="set-mode-lbl">
-                <button id="set-mode-astro" type="button"></button>
-                <button id="set-mode-eastern" type="button"></button>
-                <button id="set-mode-ceiling" type="button"></button>
-              </div>
-              <p id="set-mode-desc" class="set-mode-desc"></p>
-            </div>
-            <div id="set-ui-mode-row" class="set-ui-mode-row">
-              <span id="set-ui-lbl" class="text-sm font-semibold text-ivory">Mức hiển thị giao diện</span>
-              <div class="set-ui-seg" role="group" aria-labelledby="set-ui-lbl">
-                <button id="set-ui-basic" type="button" class="set-ui-btn" aria-pressed="true">Cơ bản (Gọn)</button>
-                <button id="set-ui-advanced" type="button" class="set-ui-btn" aria-pressed="false">Nâng cao (Đầy đủ)</button>
-              </div>
-              <p id="set-ui-desc" class="set-mode-desc"></p>
-            </div>
-            <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
-            <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
-            <a id="check-update" href="./refresh.html" class="account-link block text-center">Kiểm tra cập nhật</a>
-          </section>
+            </section>
 
-          <div id="pf-people-card" class="e-card p-4 space-y-2.5">
+            <section id="app-settings" class="e-card" aria-labelledby="set-title">
+              <h2 id="set-title">Cài đặt</h2>
+              <div class="settings-row">
+                <span id="set-lang-lbl">Ngôn ngữ</span>
+                <div class="setting-options" role="group" aria-labelledby="set-lang-lbl">
+                  <button id="set-lang-vi" type="button" data-i18n-allow-vi="lang">Tiếng Việt</button>
+                  <button id="set-lang-en" type="button">English</button>
+                </div>
+              </div>
+              <div class="mode-options">
+                <p id="set-mode-lbl"></p>
+                <div class="setting-options" role="group" aria-labelledby="set-mode-lbl">
+                  <button id="set-mode-astro" type="button"></button>
+                  <button id="set-mode-eastern" type="button"></button>
+                  <button id="set-mode-ceiling" type="button"></button>
+                </div>
+                <p id="set-mode-desc" class="set-mode-desc"></p>
+              </div>
+              <div id="set-ui-mode-row" class="set-ui-mode-row">
+                <span id="set-ui-lbl" class="text-sm font-semibold text-ivory">Mức hiển thị giao diện</span>
+                <div class="set-ui-seg" role="group" aria-labelledby="set-ui-lbl">
+                  <button id="set-ui-basic" type="button" class="set-ui-btn" aria-pressed="true">Cơ bản (Gọn)</button>
+                  <button id="set-ui-advanced" type="button" class="set-ui-btn" aria-pressed="false">Nâng cao (Đầy đủ)</button>
+                </div>
+                <p id="set-ui-desc" class="set-mode-desc"></p>
+              </div>
+              <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
+              <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
+              <a id="check-update" href="./refresh.html" class="account-link block text-center">Kiểm tra cập nhật</a>
+            </section>
+
+            <div id="contact-card" class="e-card p-4 text-xs space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p id="contact-title" class="font-mono text-gold text-[11px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
+                <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[10px]">SKYWARD v2.0</span>
+              </div>
+              <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
+              <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
+                class="block w-full text-center py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition">💬 Gửi góp ý / Báo lỗi</a>
+            </div>
+          </div>
+
+          <div id="pf-pane-natal" role="tabpanel" aria-labelledby="pf-subtab-natal" class="hidden space-y-3.5">
+            <aside id="natal-privacy-banner" class="natal-privacy-banner" aria-label="Local natal profile privacy">
+              <span id="natal-privacy-badge" class="natal-privacy-badge">Lưu cục bộ • Riêng tư</span>
+              <h3 id="natal-privacy-title" class="natal-privacy-title">Hồ sơ bản mệnh (Tách biệt Tài khoản)</h3>
+              <p id="natal-privacy-body" class="natal-privacy-body">Thông tin ngày giờ sinh chỉ lưu trên thiết bị để tính Vía Hôm Nay &amp; Lá Số Tử Vi — không đồng bộ lên tài khoản Google.</p>
+            </aside>
+
+            <div id="pf-people-card" class="e-card p-4 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -2092,16 +2116,7 @@
               <button id="btn-pf-go-via" type="button" class="py-2 px-3 rounded-xl bg-obsidian border border-gold/40 text-[11px] font-semibold text-gold hover:bg-gold/10 transition">✦ Xem Vía Hôm Nay</button>
               <button id="btn-pf-go-tuvi" type="button" class="py-2 px-3 rounded-xl bg-obsidian border border-jade/40 text-[11px] font-semibold text-jade hover:bg-jade/10 transition">☯ Mở Lá Số Tử Vi</button>
             </div>
-          </div>
-
-          <div id="contact-card" class="e-card p-4 text-xs space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <p id="contact-title" class="font-mono text-gold text-[11px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
-              <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[10px]">SKYWARD v2.0</span>
             </div>
-            <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
-            <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
-              class="block w-full text-center py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition">💬 Gửi góp ý / Báo lỗi</a>
           </div>
         </section>
 
@@ -8077,6 +8092,7 @@
         secBox.querySelectorAll("[data-go-profile-occ]").forEach((btn) => {
           btn.addEventListener("click", () => {
             switchTab("profile");
+            setProfileSubtab("natal");
             const occ = $("pf-occupation");
             if (occ) setTimeout(() => { occ.scrollIntoView({ behavior: "smooth", block: "center" }); occ.focus(); }, 80);
           });
@@ -18112,6 +18128,7 @@
 
       function startNewPersonForm() {
         switchTab("profile");
+        setProfileSubtab("natal");
         state.editingPersonId = "";
         const n = $("pf-name"); if (n) n.value = "";
         const d = $("pf-dob"); if (d) d.value = "";
@@ -18389,6 +18406,18 @@
       /* =================================================================
          15. INTERACTIONS (4 MODES, TIME TIERS, METEOR RADAR, SENSORS)
          ================================================================= */
+      function setProfileSubtab(tab) {
+        const next = tab === "natal" ? "natal" : "account";
+        state.profileSubtab = next;
+        if (window.SkyUXControls && window.SkyUXControls.applyProfileSubtab) {
+          return window.SkyUXControls.applyProfileSubtab(document, next);
+        }
+        const acc = $("pf-pane-account"), nat = $("pf-pane-natal");
+        if (acc) acc.classList.toggle("hidden", next !== "account");
+        if (nat) nat.classList.toggle("hidden", next !== "natal");
+        return next;
+      }
+
       function bindEvents() {
         bindVerticalCompass();
         document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -18397,6 +18426,7 @@
 
         const goSetup = () => {
           switchTab("profile");
+          setProfileSubtab("natal");
           const inp = $("pf-name");
           if (inp) setTimeout(() => inp.focus(), 50);
         };
@@ -20747,6 +20777,9 @@
             window.SkyUXControls.applyUiMode(document, state.uiComplexity);
           });
         }
+        on("pf-subtab-account", "click", () => setProfileSubtab("account"));
+        on("pf-subtab-natal", "click", () => setProfileSubtab("natal"));
+        setProfileSubtab("account");
 
         applyPresetFromHash();
         syncAppModeUI();

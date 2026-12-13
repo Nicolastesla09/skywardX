@@ -31,6 +31,10 @@
   border-color: #544932;
   background: radial-gradient(ellipse at 88% 10%, #243450, #101826 58%, #101520);
 }
+#account-card.is-owner {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px rgba(232, 197, 128, 0.25);
+}
 .account-sky { position: absolute; z-index: -1; top: 6px; right: 3px; width: 38%; color: var(--gold); }
 #set-lic-title { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
 #set-lic-status { display: block; font-size: 26px; font-weight: 650; letter-spacing: -.025em; margin: 1px 0; }

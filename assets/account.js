@@ -117,6 +117,8 @@
       userEl.hidden = !info.user?.email;
       userEl.textContent = info.user ? [info.user.name, info.user.email].filter(Boolean).join(" · ") : "";
     }
+    const card = $("account-card");
+    if (card) card.classList.toggle("is-owner", Boolean(info.owner));
     fillFounderPerks($("set-founder-perks"), info.owner);
 
     const primaryBtn = $("btn-set-license");

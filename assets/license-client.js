@@ -55,7 +55,7 @@
   }
 
   const TIER_CAPS = {
-    explorer: new Set(["eastern_sky", "spec_cmb", "spec_visible", "bh_default", "guided_free"]),
+    explorer: new Set(["eastern_sky", "spec_cmb", "spec_visible", "bh_default", "guided_free", "equations_full"]),
     pro: new Set([
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
       "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro",
@@ -123,7 +123,7 @@
       nativeGoogleReady: state.nativeGoogleReady,
       methods: [...state.methods],
       isPro: state.tier !== "explorer",
-      isEducator: state.tier === "educator",
+      isEducator: state.owner || state.tier === "educator",
       maskedKey: state.maskedKey,
       devicesUsed: state.devicesUsed,
       maxDevices: state.maxDevices,
@@ -213,6 +213,7 @@
 
   function can(feature) {
     if (feature === "eastern_sky") return true; // Always 1-tap FREE per project policy
+    if (state.owner) return true; // Verified Founder owns all Pro, Educator, and Owner features
     const set = TIER_CAPS[state.tier] || TIER_CAPS.explorer;
     return set.has(feature);
   }

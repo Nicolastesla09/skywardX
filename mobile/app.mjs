@@ -78,6 +78,8 @@ function render(language) {
     userEl.hidden = !lic.user?.email;
     userEl.textContent = lic.user ? [lic.user.name, lic.user.email].filter(Boolean).join(" · ") : "";
   }
+  const card = $("account-card");
+  if (card) card.classList.toggle("is-owner", owner);
   const cardPerks = $("set-founder-perks");
   const modalPerks = $("native-founder-perks");
   const perkItems = lang === "en"

@@ -25,4 +25,6 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 #   JWT_SECRET
 #   GOOGLE_WEB_CLIENT_SECRET
 #   FOUNDER_GOOGLE_SUB (optional pin after first Founder Google login)
-# See README.md for complete D1, Google OAuth, and payment setup instructions.
+#   REVENUECAT_WEBHOOK_AUTH (shared Authorization header secret for RevenueCat webhooks)
+#   REVENUECAT_SECRET_API_KEY (RevenueCat v1 REST secret key for subscriber sync)
+# See README.md for complete D1, Google OAuth, RevenueCat sync, and payment setup instructions.

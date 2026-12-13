@@ -505,6 +505,29 @@
     } catch (_) { return null; }
   }
 
+  async function syncRevenueCatEntitlement() {
+    const base = defaultApiBase();
+    if (isNativePlatform() && !base) return { ok: false, error: "missing_api_base" };
+    try {
+      const headers = await authHeaders(true);
+      const res = await fetch(`${base}/api/entitlements/revenuecat/sync`, {
+        method: "POST",
+        credentials: isNativePlatform() ? "omit" : "include",
+        headers,
+        body: "{}",
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data) {
+        if (data.session) applySession(data.session);
+        else await checkSession();
+        return { ok: true, ...(data || {}) };
+      }
+      return { ok: false, status: res.status, error: (data && data.error) || "sync_failed" };
+    } catch (_) {
+      return { ok: false, error: "network_unreachable" };
+    }
+  }
+
   const api = {
     getInfo,
     can,
@@ -522,6 +545,7 @@
     checkSession,
     activateKey,
     deactivateDevice,
+    syncRevenueCatEntitlement,
     getSignedAssetUrl,
     export4kPng,
     record1080pClip,

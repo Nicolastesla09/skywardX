@@ -32,7 +32,7 @@ Kiểm thử tự động dùng SQLite trong bộ nhớ và cặp khóa RSA tạ
    ```bash
    wrangler d1 execute skywardx-licenses --remote --file schema.sql
    ```
-   Schema tạo các bảng `users` (ràng buộc duy nhất tối đa một tài khoản `is_owner = 1`), `user_sessions`, `licenses`, `activations`, `rate_limits`, `founder_sessions` và `checkout_orders`.
+   Schema tạo các bảng `users` (ràng buộc duy nhất tối đa một tài khoản `is_owner = 1`), `user_sessions`, `user_entitlements` (đồng bộ gói RevenueCat theo `user_id`), `licenses`, `activations`, `rate_limits`, `founder_sessions` và `checkout_orders`.
 
 ### 2. Tạo Google Cloud OAuth 2.0 Client IDs
 1. Mở Google Cloud Console → **APIs & Services → OAuth consent screen**:
@@ -59,6 +59,8 @@ Kiểm thử tự động dùng SQLite trong bộ nhớ và cặp khóa RSA tạ
    cd worker
    wrangler secret put JWT_SECRET                 # chuỗi ngẫu nhiên >= 32 byte
    wrangler secret put GOOGLE_WEB_CLIENT_SECRET   # Client Secret của Web OAuth
+   wrangler secret put REVENUECAT_WEBHOOK_AUTH    # header Authorization cho /api/webhooks/revenuecat
+   wrangler secret put REVENUECAT_SECRET_API_KEY  # khóa bí mật RevenueCat v1 cho /api/entitlements/revenuecat/sync
    ```
    *(Khuyến nghị)* Sau lần đăng nhập Google đầu tiên của `lengocson0309@gmail.com`, đọc `google_sub` trong D1 (`SELECT google_sub FROM users WHERE is_owner = 1`) và khóa cứng bằng `wrangler secret put FOUNDER_GOOGLE_SUB`.
 3. Triển khai Worker:

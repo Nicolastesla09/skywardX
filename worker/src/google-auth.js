@@ -4,6 +4,7 @@
    ========================================================================== */
 
 import { digest } from "./founder.js";
+import { getActiveEntitlements } from "./revenuecat.js";
 
 const ENC = new TextEncoder();
 const DEC = new TextDecoder();
@@ -311,16 +312,38 @@ export async function createUserSession(env, user, platform, deviceLabel, now) {
   return { typ: "user", sid, uid: user.id, plt };
 }
 
-export function formatUserSession(userRow, platform = "web") {
+export function formatUserSession(userRow, platform = "web", entitlements = []) {
   const owner = Boolean(userRow?.is_owner);
-  const tier = owner ? "founder" : (userRow?.tier || "explorer");
+  const ents = Array.isArray(entitlements) ? entitlements : [];
+  const activeEdu = ents.find((e) => e?.entitlement === "educator" && e?.status === "active");
+  const activePro = ents.find((e) => e?.entitlement === "pro" && e?.status === "active");
+
+  let tier = "explorer";
+  let entitlementSource = "free";
+  if (owner) {
+    tier = "founder";
+    entitlementSource = "founder_owner";
+  } else if (userRow?.tier === "educator") {
+    tier = "educator";
+    entitlementSource = "account";
+  } else if (activeEdu) {
+    tier = "educator";
+    entitlementSource = activeEdu.provider || "revenuecat";
+  } else if (userRow?.tier === "pro") {
+    tier = "pro";
+    entitlementSource = "account";
+  } else if (activePro) {
+    tier = "pro";
+    entitlementSource = activePro.provider || "revenuecat";
+  }
+
   const active = owner || tier !== "explorer";
   return {
     active,
     authenticated: true,
     owner,
     tier,
-    entitlementSource: owner ? "founder_owner" : (tier === "explorer" ? "free" : "account"),
+    entitlementSource,
     platform,
     user: {
       id: userRow.user_id || userRow.id,
@@ -351,7 +374,8 @@ export async function loadUserSession(env, claims, now) {
   if (now - Number(row.last_seen_at || 0) >= 300) {
     await env.DB.prepare("UPDATE user_sessions SET last_seen_at = ? WHERE sid = ?").bind(now, row.sid).run();
   }
-  return formatUserSession(row, row.platform);
+  const entitlements = await getActiveEntitlements(env.DB, row.user_id, now);
+  return formatUserSession(row, row.platform, entitlements);
 }
 
 export async function revokeUserSession(env, claims, now) {
@@ -367,6 +391,7 @@ export async function deleteUserAccount(env, userId) {
   if (!user) return { ok: false, status: 404, error: "not_found" };
   if (user.is_owner) return { ok: false, status: 403, error: "owner_protected" };
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM user_entitlements WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM user_sessions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);

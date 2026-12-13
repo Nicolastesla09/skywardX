@@ -19,7 +19,7 @@
 | 9 | `SKY-009` | App-wide UI/UX upgrade (44×44 touch targets, 14–16px body, i18n parity) | P1 | Done | `assets/ui-upgrade.css`, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js`, Basic/Advanced UI mode, `#account-section-heading`, 100% VI/EN parity (41/41 total) |
 | 10 | `SKY-010` | WebGL context loss recovery, adaptive quality, battery/cache optimization | P1 | Done | `app/core/lifecycle.js`, `assets/sky-webgl.js`, background render pause, DPR governor, `#webgl-recovery-banner`, `#boot-recovery-screen` (45/45 total) |
 | 11 | `SKY-011` | Modularize `index.html` (>20k lines) into `app/` modules | P1 | Done | Extracted `app/core/storage.js` (`SkyStorage`) and `app/astronomy/catalog-blackholes.js` (`SKY_BLACKHOLES`) + SW/disk/mobile marker parity tests (48/48 total) |
-| 12 | `SKY-012` | Sync RevenueCat entitlements with Skyward backend account ID | P1 | Backlog | — |
+| 12 | `SKY-012` | Sync RevenueCat entitlements with Skyward backend account ID | P1 | Done | `worker/schema.sql` (`user_entitlements`), `worker/src/revenuecat.js`, webhook + `/api/entitlements/revenuecat/sync`, `license-client.js`, `mobile/app.mjs`, Founder invariant preserved (49/49 total) |
 | 13 | `SKY-013` | Real Android device verification & signed APK/AAB packaging | P1 | Backlog | — |
 | 14 | `SKY-014` | Google Play Store release readiness | P2 | Backlog | — |
 

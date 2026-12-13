@@ -7,6 +7,7 @@
 import * as founder from "./founder.js";
 import * as billing from "./billing.js";
 import * as googleAuth from "./google-auth.js";
+import * as revenuecat from "./revenuecat.js";
 
 const ENC = new TextEncoder();
 
@@ -185,6 +186,7 @@ const NATIVE_API_PATHS = new Set([
   "/api/auth/google/native",
   "/api/auth/logout",
   "/api/auth/account/delete",
+  "/api/entitlements/revenuecat/sync",
   "/api/activate",
   "/api/deactivate",
   "/api/asset-url",
@@ -307,6 +309,17 @@ async function verifyStripe(req, raw, secret, now) {
 }
 
 async function webhook(req, env, provider, reply, now) {
+  if (provider === "revenuecat") {
+    const auth = revenuecat.verifyWebhookAuth(req, env);
+    if (!auth.configured) return reply({ error: "unavailable" }, 503);
+    if (!auth.ok) return reply({ error: "invalid_signature" }, 401);
+    const payload = await req.json().catch(() => null);
+    if (!payload) return reply({ error: "bad_request" }, 400);
+    const parsed = revenuecat.parseWebhookEvent(payload, now);
+    if (parsed.ignored) return reply({ ignored: true });
+    const res = await revenuecat.upsertRevenueCatEntitlement(env.DB, parsed.userIds, parsed, now);
+    return reply({ matched: res.matched, status: parsed.status });
+  }
   if (provider !== "polar" && !billing.methods(env).includes(provider)) return reply({ error: "unavailable" }, 503);
   const raw = await req.text();
   let event;
@@ -472,8 +485,9 @@ export default {
         const platform = body.platform === "ios" ? "ios" : "android";
         const sessClaims = await googleAuth.createUserSession(env, user, platform, body.label || platform, now);
         const sessionToken = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.USER_SESSION_TTL);
+        const ents = await revenuecat.getActiveEntitlements(env.DB, user.id, now);
         return reply({
-          ...googleAuth.formatUserSession(user, platform),
+          ...googleAuth.formatUserSession(user, platform, ents),
           sessionToken,
         });
       } catch {
@@ -500,6 +514,16 @@ export default {
       const res = await googleAuth.deleteUserAccount(env, sess.user.id);
       if (!res.ok) return reply({ error: res.error }, res.status);
       return reply({ deleted: true }, 200, { "Set-Cookie": cookie("", 0) });
+    }
+
+    if (post && path === "/api/entitlements/revenuecat/sync") {
+      if (!await checkRateLimit(db, "rcsync:" + ip, 15, 60)) return limited();
+      const sess = await googleAuth.loadUserSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized" }, 401);
+      const syncRes = await revenuecat.syncSubscriberFromRevenueCat(env, sess.user.id, now);
+      if (!syncRes.ok) return reply({ error: syncRes.error }, syncRes.status);
+      const updated = await googleAuth.loadUserSession(env, claims, now);
+      return reply({ synced: true, status: syncRes.status, session: updated || sess });
     }
 
     if (post && path === "/api/login") {

@@ -43,7 +43,7 @@ function setup(t, extra = {}) {
   const DB = {
     prepare(query) {
       const statement = sql.prepare(query);
-      return { bind: (...args) => ({ first: () => statement.get(...args), run: () => statement.run(...args) }) };
+      return { bind: (...args) => ({ first: () => statement.get(...args), run: () => statement.run(...args), all: () => ({ results: statement.all(...args) }) }) };
     },
     batch: statements => statements.map(s => s.run()),
   };
@@ -401,3 +401,141 @@ test("Google native Android ID token auth verifies JWKS signature, aud, exp, ema
   assert.equal((await (await call("session", null, custBody.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
   assert.equal(sql.prepare("SELECT COUNT(*) n FROM users WHERE email = 'customer@example.com'").get().n, 0);
 });
+
+test("RevenueCat webhook & /api/entitlements/revenuecat/sync enforce auth, grant/revoke Pro, and keep Founder independent", async t => {
+  const founderEmail = "lengocson0309@gmail.com";
+  const kp = makeKeypair("kid-rc");
+  const jwksUrl = "https://oauth.test/jwks";
+  const webClientId = "web-rc-client";
+  const androidClientId = "android-rc-client";
+  const rcWebhookSecret = "rc-secret-123";
+  const rcApiSecret = "sk_rc_test_key";
+  const rcApiBase = "https://api.revenuecat.test";
+  const rcNow = Math.floor(Date.now() / 1000);
+
+  let rcSubscriberState = { pro: { expires_date: new Date((rcNow + 3600) * 1000).toISOString(), product_identifier: "skyward_pro_annual" } };
+
+  // Unconfigured webhook returns 503
+  {
+    const unconf = setup(t);
+    const res = await unconf.call("webhooks/revenuecat", { event: { type: "INITIAL_PURCHASE", app_user_id: "usr_x" } }, "", { Origin: "" });
+    assert.equal(res.status, 503);
+  }
+
+  const { call, env, mock } = setup(t, {
+    FOUNDER_EMAIL_SHA256: await digest(founderEmail),
+    GOOGLE_WEB_CLIENT_ID: webClientId,
+    GOOGLE_ANDROID_CLIENT_ID: androidClientId,
+    GOOGLE_JWKS_URL: jwksUrl,
+    R2_ACCESS_KEY_ID: "test-r2-id",
+    R2_SECRET_ACCESS_KEY: "test-r2-secret",
+    R2_ENDPOINT: "https://r2.example.test",
+    REVENUECAT_WEBHOOK_AUTH: rcWebhookSecret,
+    REVENUECAT_SECRET_API_KEY: rcApiSecret,
+    REVENUECAT_API_BASE: rcApiBase,
+  });
+
+  mock(async (url, init) => {
+    const u = String(url);
+    if (u === jwksUrl) {
+      return new Response(JSON.stringify({ keys: [kp.jwk] }), { headers: { "Content-Type": "application/json" } });
+    }
+    if (u.startsWith(`${rcApiBase}/v1/subscribers/`)) {
+      const auth = init?.headers?.Authorization || init?.headers?.authorization || "";
+      assert.equal(auth, `Bearer ${rcApiSecret}`);
+      return new Response(JSON.stringify({ subscriber: { entitlements: rcSubscriberState } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    throw new Error("Unexpected URL: " + u);
+  });
+
+  const makeToken = (sub, email) => signRs256Jwt({
+    iss: "https://accounts.google.com",
+    aud: androidClientId,
+    azp: androidClientId,
+    sub,
+    email,
+    email_verified: true,
+    name: email,
+    iat: rcNow - 5,
+    exp: rcNow + 300,
+  }, kp);
+
+  const custLogin = await (await call("auth/google/native", { id_token: makeToken("sub-cust-rc", "buyer@example.com") }, "", { Origin: nativeOrigin })).json();
+  const fndLogin = await (await call("auth/google/native", { id_token: makeToken("sub-fnd-rc", founderEmail) }, "", { Origin: nativeOrigin })).json();
+  const custId = custLogin.user.id;
+  const fndId = fndLogin.user.id;
+
+  // Reject bad webhook secret (401)
+  const badHook = await worker.fetch(new Request(origin + "/api/webhooks/revenuecat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer wrong-secret" },
+    body: JSON.stringify({ event: { type: "INITIAL_PURCHASE", app_user_id: custId } }),
+  }), env);
+  assert.equal(badHook.status, 401);
+
+  // Guest / unauthenticated sync returns 401
+  assert.equal((await call("entitlements/revenuecat/sync", {})).status, 401);
+
+  // Valid INITIAL_PURCHASE webhook promotes customer to Pro (never Owner) and grants /api/asset-url
+  const okHook = await worker.fetch(new Request(origin + "/api/webhooks/revenuecat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${rcWebhookSecret}` },
+    body: JSON.stringify({
+      event: {
+        id: "evt-1",
+        type: "INITIAL_PURCHASE",
+        app_user_id: custId,
+        entitlement_id: "pro",
+        expiration_at_ms: (rcNow + 7200) * 1000,
+        store: "PLAY_STORE",
+        product_id: "skyward_pro_annual",
+      },
+    }),
+  }), env);
+  assert.equal(okHook.status, 200);
+  const custProSess = await (await call("session", null, custLogin.sessionToken, { Origin: nativeOrigin })).json();
+  assert.equal(custProSess.tier, "pro");
+  assert.equal(custProSess.active, true);
+  assert.equal(custProSess.owner, false);
+  assert.equal(custProSess.entitlementSource, "revenuecat");
+  assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, custLogin.sessionToken, { Origin: nativeOrigin })).status, 200);
+
+  // EXPIRATION webhook revokes Pro back to Explorer and blocks /api/asset-url (403)
+  const expHook = await worker.fetch(new Request(origin + "/api/webhooks/revenuecat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: rcWebhookSecret },
+    body: JSON.stringify({
+      event: { id: "evt-2", type: "EXPIRATION", app_user_id: custId, entitlement_id: "pro" },
+    }),
+  }), env);
+  assert.equal(expHook.status, 200);
+  const custRevokedSess = await (await call("session", null, custLogin.sessionToken, { Origin: nativeOrigin })).json();
+  assert.equal(custRevokedSess.tier, "explorer");
+  assert.equal(custRevokedSess.active, false);
+  assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, custLogin.sessionToken, { Origin: nativeOrigin })).status, 403);
+
+  // POST /api/entitlements/revenuecat/sync queries RevenueCat REST API and restores Pro
+  const syncRes = await call("entitlements/revenuecat/sync", {}, custLogin.sessionToken, { Origin: nativeOrigin });
+  assert.equal(syncRes.status, 200);
+  const syncBody = await syncRes.json();
+  assert.equal(syncBody.session.tier, "pro");
+  assert.equal(syncBody.session.active, true);
+  assert.equal(syncBody.session.owner, false);
+
+  // Founder remains independent & top-priority even if RevenueCat reports expired/no entitlements
+  rcSubscriberState = {};
+  await worker.fetch(new Request(origin + "/api/webhooks/revenuecat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: rcWebhookSecret },
+    body: JSON.stringify({ event: { id: "evt-f", type: "EXPIRATION", app_user_id: fndId, entitlement_id: "pro" } }),
+  }), env);
+  const fndSync = await (await call("entitlements/revenuecat/sync", {}, fndLogin.sessionToken, { Origin: nativeOrigin })).json();
+  assert.equal(fndSync.session.owner, true);
+  assert.equal(fndSync.session.tier, "founder");
+  assert.equal(fndSync.session.entitlementSource, "founder_owner");
+  assert.equal(fndSync.session.active, true);
+});
+

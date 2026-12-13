@@ -205,6 +205,7 @@ async function signInWithGoogle() {
       if (apiKey && resp.user?.id && Capacitor.isNativePlatform()) {
         try { await Purchases.logIn({ appUserID: resp.user.id }); } catch {}
       }
+      try { await L.syncRevenueCatEntitlement?.(); } catch {}
     }
   } catch (err) {
     const code = String(err?.code || err?.message || "");
@@ -275,8 +276,15 @@ function init(language) {
   $("native-delete-btn").onclick = () => { $("native-delete-confirm").hidden = false; };
   $("native-delete-cancel").onclick = () => { $("native-delete-confirm").hidden = true; };
   $("native-delete-yes").onclick = deleteNativeAccount;
-  $("native-buy").onclick = billing.purchase;
-  $("native-restore").onclick = billing.restore;
+  const syncAfterStore = async fn => {
+    await fn();
+    const info = window.SkyLicense?.getInfo?.();
+    if (info?.authenticated && !info?.owner) {
+      try { await window.SkyLicense?.syncRevenueCatEntitlement?.(); } catch {}
+    }
+  };
+  $("native-buy").onclick = () => syncAfterStore(() => billing.purchase());
+  $("native-restore").onclick = () => syncAfterStore(() => billing.restore());
   $("native-retry").onclick = billing.refresh;
   $("native-manage").href = ios ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions";
   window.SkyLicense?.onChange?.(() => render(lang));

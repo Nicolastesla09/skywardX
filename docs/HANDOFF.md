@@ -4,7 +4,7 @@
 - **Last Updated**: 2026-12-13
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
 
-## 1. Completed Items (`SKY-001` .. `SKY-011`)
+## 1. Completed Items (`SKY-001` .. `SKY-012`)
 
 | Ticket | Commit SHA | Summary |
 |---|---|---|
@@ -19,25 +19,21 @@
 | `SKY-008` | `1ef2b93` | Physics Lab UX upgrade (`app/physics/lab-ui.js`, `assets/physics-lab.css`, 3 levels, Phenomenon Explainer, Next Experiment stepper, cultural separation banners) |
 | `SKY-009` | `f230c5b` | App-wide UI/UX upgrade (`assets/ui-upgrade.css` >=44x44 touch targets & 14px body text, `app/localization/i18n-v32.js`, `app/ui/ux-controls.js`, `#account-section-heading`, 100% VI/EN parity) |
 | `SKY-010` | `3150ef4` | `app/core/lifecycle.js` & `assets/sky-webgl.js`: background/inactive-tab rAF pause, EMA adaptive DPR governor, WebGL context-loss banner, and safe boot recovery preserving `skyward_profile*` |
-| `SKY-011` | *(committing now)* | Extracted `app/core/storage.js` (`SkyStorage`) and `app/astronomy/catalog-blackholes.js` (`SKY_BLACKHOLES`), SW `CORE_ASSETS` & mobile build parity tests |
+| `SKY-011` | `0311500` | Extracted `app/core/storage.js` (`SkyStorage`) and `app/astronomy/catalog-blackholes.js` (`SKY_BLACKHOLES`), SW `CORE_ASSETS` & mobile build parity tests |
+| `SKY-012` | *(committing now)* | Server-side RevenueCat ↔ Skyward account entitlement sync (`worker/schema.sql` `user_entitlements`, `worker/src/revenuecat.js`, `/api/webhooks/revenuecat`, `/api/entitlements/revenuecat/sync`, `assets/license-client.js`, `mobile/app.mjs`, Founder priority preserved) |
 
-### Latest Verification Results (`SKY-011`)
-- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **48/48 passed**
+### Latest Verification Results (`SKY-012`)
+- `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **49/49 passed**
 - `node tools/lint_stories.js`: **passed** (`lint ok`)
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
-- `cd mobile && npm test && npm run build`: **8/8 passed**, build succeeded
+- `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean (`0.173s`)
 
 ## 2. Current Exact File / Task in Progress
-- `SKY-011` verified and committed cleanly.
-- **Next Task**: `SKY-012` — Server-side RevenueCat ↔ Skyward account entitlement sync (`worker/schema.sql` `user_entitlements`, `worker/src/revenuecat.js`, `worker/src/google-auth.js`, `worker/src/index.js`, `worker/wrangler.toml`, `worker/README.md`, `assets/license-client.js`, `mobile/app.mjs`, `worker/test/account.test.mjs`).
+- `SKY-012` verified and committed cleanly. All P0 (`SKY-001`..`SKY-007`) and code-based P1 (`SKY-008`..`SKY-012`) software tasks in `docs/PLAN.md` are complete.
+- **Next Task**: Browser UI/UX & responsive audit (`320px`..`1280px`), final `git push`, and GitHub PR targeting `feature/android-revenuecat` (`aedaefd`). Hardware P1/P2 (`SKY-013` real device APK test & `SKY-014` Google Play store release) await owner device/Cloudflare provisioning.
 
 ## 3. Exact Next Command / Test to Run
-After implementing `SKY-012`:
-```bash
-node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/*.test.mjs
-node tools/lint_stories.js
-node tools/check_location_data.js
-node tools/build-site.mjs
-cd mobile && npm test && npm run build && npx cap sync android
-```
+Owner device / Worker provisioning next steps:
+1. Provision Cloudflare D1 + set `REVENUECAT_WEBHOOK_AUTH` / `REVENUECAT_SECRET_API_KEY` / Google OAuth IDs and Secrets (`worker/README.md`).
+2. Verify signed Android build on physical device (`SKY-013`).

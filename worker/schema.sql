@@ -32,6 +32,23 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);
 
+CREATE TABLE IF NOT EXISTS user_entitlements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  external_customer_id TEXT,
+  entitlement TEXT NOT NULL CHECK (entitlement IN ('pro', 'educator')),
+  status TEXT NOT NULL CHECK (status IN ('active', 'expired', 'revoked', 'billing_issue')),
+  expires_at INTEGER,
+  store TEXT,
+  product_id TEXT,
+  raw_event_id TEXT,
+  updated_at INTEGER NOT NULL,
+  UNIQUE(user_id, provider, entitlement)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_entitlements_user ON user_entitlements(user_id, status, expires_at);
+
 CREATE TABLE IF NOT EXISTS licenses (
   license_key TEXT PRIMARY KEY,
   tier TEXT NOT NULL CHECK (tier IN ('pro', 'founder', 'educator')),

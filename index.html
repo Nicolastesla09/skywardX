@@ -1183,7 +1183,7 @@
                   <span id="det-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[10px] font-bold">--</span>
                   <span id="det-type-pill" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[10px] font-semibold">--</span>
                 </div>
-                <p id="det-sub" class="text-xs text-muted">--</p>
+                <p id="det-sub" data-i18n-allow-vi="glossary" class="text-xs text-muted">--</p>
                 <div class="grid grid-cols-3 gap-2 text-center">
                 <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
                   <p id="det-lbl-mag" class="text-[10px] font-mono text-muted">CẤP SÁNG</p>
@@ -1222,8 +1222,8 @@
               <div id="det-weather-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-[rgba(110,185,255,0.32)] space-y-2 text-xs">
                 <p id="det-weather-title" class="text-[11px] font-mono font-bold text-[#8ED0FF]">--</p>
                 <div class="grid grid-cols-2 gap-2 text-[11px]">
-                  <p><span class="text-muted">Gió:</span> <span id="det-weather-wind" class="font-mono text-ivory">--</span></p>
-                  <p><span class="text-muted">Mưa / Hiện tượng:</span> <span id="det-weather-precip" class="font-mono text-ivory/95">--</span></p>
+                  <p><span id="det-lbl-wind" class="text-muted">Gió:</span> <span id="det-weather-wind" class="font-mono text-ivory">--</span></p>
+                  <p><span id="det-lbl-precip" class="text-muted">Mưa / Hiện tượng:</span> <span id="det-weather-precip" class="font-mono text-ivory/95">--</span></p>
                 </div>
                 <p id="det-weather-desc" class="text-[11px] text-ivory/85 leading-snug">--</p>
                 <div id="det-weather-similar-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
@@ -1244,11 +1244,11 @@
                   <span id="det-esi-badge" class="px-1.5 py-0.5 rounded bg-jade/20 border border-jade/45 text-jade font-mono text-[10px] font-bold">ESI --</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 text-[11px]">
-                  <p><span class="text-muted">Trọng lực:</span> <span id="det-gravity" class="font-mono text-ivory">--</span></p>
-                  <p><span class="text-muted">Chu kỳ:</span> <span id="det-orbit" class="font-mono text-ivory">--</span></p>
+                  <p><span id="det-lbl-gravity" class="text-muted">Trọng lực:</span> <span id="det-gravity" class="font-mono text-ivory">--</span></p>
+                  <p><span id="det-lbl-orbit" class="text-muted">Chu kỳ:</span> <span id="det-orbit" class="font-mono text-ivory">--</span></p>
                 </div>
-                <p class="text-[11px]"><span class="text-muted">Khí quyển:</span> <span id="det-atmo" class="text-ivory/90">--</span></p>
-                <p class="text-[11px]"><span class="text-muted">Tiềm năng sự sống:</span> <span id="det-life-potential" class="text-jade/95">--</span></p>
+                <p class="text-[11px]"><span id="det-lbl-atmo" class="text-muted">Khí quyển:</span> <span id="det-atmo" class="text-ivory/90">--</span></p>
+                <p class="text-[11px]"><span id="det-lbl-life-pot" class="text-muted">Tiềm năng sự sống:</span> <span id="det-life-potential" class="text-jade/95">--</span></p>
               </div>
 
               <!-- Milky Way facts (only for the Milky Way entry) -->
@@ -1269,10 +1269,10 @@
                   <span id="det-spectral" class="text-[10px] font-mono text-ivory/90">--</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 text-[11px]">
-                  <p><span class="text-muted">Nhiệt độ:</span> <span id="det-temp" class="font-mono text-ivory">--</span></p>
-                  <p><span class="text-muted">Khối lượng / R:</span> <span id="det-mass-rad" class="font-mono text-ivory">--</span></p>
+                  <p><span id="det-lbl-temp" class="text-muted">Nhiệt độ:</span> <span id="det-temp" class="font-mono text-ivory">--</span></p>
+                  <p><span id="det-lbl-mass-rad" class="text-muted">Khối lượng / R:</span> <span id="det-mass-rad" class="font-mono text-ivory">--</span></p>
                 </div>
-                <p class="text-[11px]"><span class="text-muted">Cấu tạo lõi:</span> <span id="det-core" class="text-ivory/90">--</span></p>
+                <p class="text-[11px]"><span id="det-lbl-core" class="text-muted">Cấu tạo lõi:</span> <span id="det-core" class="text-ivory/90">--</span></p>
 
                 <div id="det-lifecycle-card" class="pt-1.5 border-t border-[rgba(244,240,232,0.08)] space-y-1.5">
                   <div class="flex items-center justify-between text-[10px] font-mono">
@@ -1297,10 +1297,10 @@
               <!-- Best Viewing Time & Locations -->
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1 text-xs">
                 <p id="det-lbl-best" class="text-[10px] font-mono uppercase tracking-wider text-gold">🔭 Săn sao đẹp nhất (Theo GPS)</p>
-                <p><span class="text-muted">Đêm nay:</span> <span id="det-best-tonight" class="text-ivory font-semibold">--</span></p>
-                <p><span class="text-muted">Mùa lý tưởng:</span> <span id="det-best-season" class="text-ivory">--</span></p>
-                <p><span class="text-muted">Thiết bị &amp; Bầu trời:</span> <span id="det-best-equip" class="text-jade">--</span></p>
-                <p><span class="text-muted">Điểm ngắm gợi ý:</span> <span id="det-best-spots" class="text-ivory/85">--</span></p>
+                <p><span id="det-lbl-tonight" class="text-muted">Đêm nay:</span> <span id="det-best-tonight" class="text-ivory font-semibold">--</span></p>
+                <p><span id="det-lbl-season" class="text-muted">Mùa lý tưởng:</span> <span id="det-best-season" class="text-ivory">--</span></p>
+                <p><span id="det-lbl-equip" class="text-muted">Thiết bị &amp; Bầu trời:</span> <span id="det-best-equip" class="text-jade">--</span></p>
+                <p><span id="det-lbl-spots" class="text-muted">Điểm ngắm gợi ý:</span> <span id="det-best-spots" class="text-ivory/85">--</span></p>
               </div>
 
               <div class="grid grid-cols-2 gap-2">
@@ -1614,6 +1614,7 @@
                   <div>
                     <p id="ti-chi" class="text-[10px] font-mono text-gold">--</p>
                     <h3 id="ti-name" class="text-sm font-bold text-ivory">--</h3>
+                    <p id="ti-orig-term" data-i18n-allow-vi="glossary" class="hidden text-[10px] font-mono text-muted"></p>
                   </div>
                   <span id="ti-trangsinh" class="px-2 py-0.5 rounded-md bg-obsidian border border-gold/40 text-[10px] font-mono text-gold">--</span>
                 </div>
@@ -1622,7 +1623,7 @@
                 <div id="ti-detail-body"></div>
               </div>
 
-              <!-- Deep 6-Section Individual Reading -->
+              <!-- 4-Part Lifetime Tử Vi Reading -->
               <div id="tuvi-deep-report" class="space-y-2.5">
                 <div class="e-card-gold p-3.5 space-y-1.5">
                   <p id="tuvi-deep-title" class="text-[11px] font-mono font-bold text-gold tracking-wider">☯ LUẬN GIẢI CHUYÊN SÂU BẢN MỆNH</p>
@@ -1662,7 +1663,7 @@
             <div class="space-y-1.5">
               <p id="set-lang-lbl" class="text-[11px] font-mono text-muted">Ngôn ngữ / Language</p>
               <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)]">
-                <button id="set-lang-vi" type="button" class="py-2 rounded-lg text-xs font-bold bg-gold text-obsidian transition">🇻🇳 Tiếng Việt</button>
+                <button id="set-lang-vi" type="button" data-i18n-allow-vi="lang" class="py-2 rounded-lg text-xs font-bold bg-gold text-obsidian transition">🇻🇳 Tiếng Việt</button>
                 <button id="set-lang-en" type="button" class="py-2 rounded-lg text-xs font-semibold text-muted hover:text-ivory transition">🇬🇧 English</button>
               </div>
             </div>
@@ -1792,6 +1793,21 @@
                 </select>
               </div>
 
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label id="pf-lbl-occ" for="pf-occupation" class="block text-[11px] font-mono text-muted mb-1">Nghề nghiệp / Lĩnh vực (tùy chọn)</label>
+                  <select id="pf-occupation"
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                    <option value="">-- Không chọn / Bỏ qua --</option>
+                  </select>
+                </div>
+                <div>
+                  <label id="pf-lbl-occ-detail" for="pf-occupation-detail" class="block text-[11px] font-mono text-muted mb-1">Chuyên môn cụ thể (tùy chọn)</label>
+                  <input id="pf-occupation-detail" type="text" maxlength="60" placeholder="VD: Kỹ sư phần mềm, bác sĩ..."
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-ivory placeholder:text-muted focus:outline-none focus:border-gold" />
+                </div>
+              </div>
+
               <div class="p-3 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
@@ -1805,9 +1821,9 @@
                   </button>
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <button type="button" data-city="hcm" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">TP.HCM</button>
-                  <button type="button" data-city="hn" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">Hà Nội</button>
-                  <button type="button" data-city="dn" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">Đà Nẵng</button>
+                  <button type="button" data-city="hcm" data-i18n-allow-vi="place" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">TP.HCM</button>
+                  <button type="button" data-city="hn" data-i18n-allow-vi="place" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">Hà Nội</button>
+                  <button type="button" data-city="dn" data-i18n-allow-vi="place" class="pf-city-btn px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-muted hover:text-ivory hover:border-gold transition">Đà Nẵng</button>
                 </div>
                 <button id="btn-pf-open-location" type="button"
                   class="w-full py-1.5 px-2.5 rounded-lg bg-surface border border-gold/40 text-[11px] font-mono text-gold hover:bg-gold/10 transition">
@@ -2267,7 +2283,6 @@
           storyNoVoiceEn: "Máy chưa có giọng đọc tiếng Anh nên đang hiện phụ đề.",
           storyNoApi: "Trình duyệt không hỗ trợ đọc thành tiếng nên đang hiện phụ đề.",
           storyTapToHear: "Chạm ▶ để nghe",
-          storyGenerated: "(tạo tự động từ dữ liệu)",
           searchFxCount: "hiện tượng",
           searchBodyCount: "thiên thể",
           texCredits: "Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0) • Dữ liệu thực: NASA GIBS, NOAA SWPC, NASA SDO",
@@ -2439,12 +2454,12 @@
           tuviTitle: "Lá Số Tử Vi Đẩu Số", tuviGrid: "Lưới 4×4", tuviList: "Thẻ 1 tay",
           tuviModeSingle: "👤 Cá nhân", tuviModeRel: "👥 Tương quan",
           tuviAddPersonBtn: "+ Thêm người",
-          tuviDeepTitle: "☯ LUẬN GIẢI CHUYÊN SÂU BẢN MỆNH",
+          tuviDeepTitle: "☯ LUẬN GIẢI TỬ VI TRỌN ĐỜI",
           tuviRelPickerLbl: "Chọn 2 hoặc nhiều người để luận tương quan:",
           tuviRelNeedMore: "Hãy thêm ít nhất 2 người (Ba / Mẹ / Vợ / Chồng / Con trai / Con gái / Đối tác / Người yêu / Đối thủ...) để hệ thống luận giải tương quan chi tiết!",
           tuviRelGoAdd: "+ Thêm người vào danh sách",
           tuviLegSel: "Cung chọn", tuviLegTh: "Tam Hợp", tuviLegXc: "Xung Chiếu",
-          setTitle: "Cài Đặt Ứng Dụng", setLangLbl: "Ngôn ngữ / Language",
+          setTitle: "Cài Đặt Ứng Dụng", setLangLbl: "Ngôn ngữ",
           pfPeopleTitle: "👥 Danh Sách Bản Mệnh Đã Lưu",
           pfPeopleSub: "Hỗ trợ luận cá nhân hoặc tương quan nhiều người",
           pfAddPersonBtn: "+ Thêm người",
@@ -2469,6 +2484,15 @@
           pfLblGender: "Giới tính (An đại vận Tử Vi)",
           pfGenderPh: "-- Chọn giới tính --",
           pfMale: "Nam", pfFemale: "Nữ",
+          pfLblOcc: "Nghề nghiệp / Lĩnh vực (tùy chọn)",
+          pfOccPh: "-- Không chọn / Bỏ qua --",
+          pfLblOccDetail: "Chuyên môn cụ thể (tùy chọn)",
+          pfPhOccDetail: "VD: Kỹ sư phần mềm, bác sĩ...",
+          detLblWind: "Gió:", detLblPrecip: "Mưa / Hiện tượng:",
+          detLblGravity: "Trọng lực:", detLblOrbit: "Chu kỳ:",
+          detLblAtmo: "Khí quyển:", detLblLifePot: "Tiềm năng sự sống:",
+          detLblTemp: "Nhiệt độ:", detLblMassRad: "Khối lượng / R:", detLblCore: "Cấu tạo lõi:",
+          detLblTonight: "Đêm nay:", detLblSeason: "Mùa lý tưởng:", detLblEquip: "Thiết bị & Bầu trời:", detLblSpots: "Điểm ngắm gợi ý:",
           pfLblGps: "TỌA ĐỘ QUAN SÁT (GPS)", pfBtnGps: "◎ Khóa GPS",
           pfSubmit: "Lưu & Cập Nhật Toàn Bộ Lá Số",
           pfGoVia: "✦ Xem Vía Hôm Nay",
@@ -2769,7 +2793,6 @@
           storyNoVoiceEn: "No English voice on this device: showing captions. Add one in Settings › Language › Text-to-speech.",
           storyNoApi: "This browser cannot speak: showing captions.",
           storyTapToHear: "Tap ▶ to listen",
-          storyGenerated: "(generated from catalogue data)",
           searchFxCount: "phenomena",
           searchBodyCount: "objects",
           texCredits: "Maps: Solar System Scope (CC BY 4.0), Björn Jónsson & Askaniy Anpilogov/NASA-JPL (CC BY 3.0) • Live data: NASA GIBS, NOAA SWPC, NASA SDO",
@@ -2931,22 +2954,22 @@
           viaWindowsLbl: "Today's Auspicious & Caution Hours",
           viaUpcomingLbl: "Best Upcoming Days (Next 7 Days)",
           viaColorLbl: "Lucky Color", viaGoldenLbl: "Golden Hour",
-          viaMergedLbl: "Merged Matrix (Tử Vi • Can Chi • Numerology)",
+          viaMergedLbl: "Merged Matrix (Purple Star • Stem–Branch • Numerology)",
           viaCanChiLbl: "DAY CAN CHI", viaDaiVanLbl: "MAJOR DECADE", viaNumLbl: "NUMEROLOGY",
           viaTransitsLbl: "Live Planetary Transits",
           tierHigh: "PEAK ALIGNMENT", tierMid: "STEADY FLOW", tierLow: "MOVE MINDFULLY",
           tuviEmptyTitle: "No Destiny Chart Yet",
-          tuviEmptyDesc: "Enter your birth date, Earthly Branch birth hour, and gender to generate an in-depth 12-Palace Tử Vi reading using UTC+7 Lunar Calendar.",
+          tuviEmptyDesc: "Enter your birth date, Earthly Branch birth hour, and gender to generate an in-depth 12-Palace Purple Star chart using UTC+7 Lunar Calendar.",
           tuviEmptyBtn: "+ Enter Birth Details",
-          tuviTitle: "Tử Vi Destiny Chart (12 Palaces)", tuviGrid: "4×4 Grid", tuviList: "1-Hand Cards",
+          tuviTitle: "Purple Star Chart (12 Palaces)", tuviGrid: "4×4 Grid", tuviList: "1-Hand Cards",
           tuviModeSingle: "👤 Individual", tuviModeRel: "👥 Relationships",
           tuviAddPersonBtn: "+ Add Person",
-          tuviDeepTitle: "☯ IN-DEPTH NATAL DESTINY READING",
+          tuviDeepTitle: "☯ LIFETIME PURPLE STAR READING",
           tuviRelPickerLbl: "Select 2 or more people to compare bonds:",
           tuviRelNeedMore: "Add at least 2 people (Father / Mother / Wife / Husband / Son / Daughter / Partner / Lover / Rival) to view relationship synastry!",
           tuviRelGoAdd: "+ Add Another Person",
-          tuviLegSel: "Selected", tuviLegTh: "Trine (Tam Hợp)", tuviLegXc: "Opposite (Xung Chiếu)",
-          setTitle: "App Settings", setLangLbl: "Language / Ngôn ngữ",
+          tuviLegSel: "Selected", tuviLegTh: "Trine", tuviLegXc: "Opposite",
+          setTitle: "App Settings", setLangLbl: "Language",
           pfPeopleTitle: "👥 Saved People & Relationships",
           pfPeopleSub: "Read individual charts or multi-person synastry",
           pfAddPersonBtn: "+ Add Person",
@@ -2968,9 +2991,18 @@
           pfTimeAltBtn: "View the {to}-hour chart", pfTimeAltNote: "Previewing the {to}-hour chart (not saved, the profile is unchanged).", pfTimeAltBack: "Back to the saved chart",
           pfTimeNeed: "Please enter the birth time (hh:mm) or tick “I don't know the exact time”.",
           tvLeapTag: "leap", tvHourWord: "Hour",
-          pfLblGender: "Gender (Tử Vi Decade Flow)",
+          pfLblGender: "Gender (Major Decade Direction)",
           pfGenderPh: "-- Select gender --",
           pfMale: "Male", pfFemale: "Female",
+          pfLblOcc: "Occupation / Field (optional)",
+          pfOccPh: "-- None / Skip --",
+          pfLblOccDetail: "Specific Role (optional)",
+          pfPhOccDetail: "e.g. Software engineer, ICU nurse, teacher...",
+          detLblWind: "Wind:", detLblPrecip: "Rain / Phenomena:",
+          detLblGravity: "Gravity:", detLblOrbit: "Period:",
+          detLblAtmo: "Atmosphere:", detLblLifePot: "Life Potential:",
+          detLblTemp: "Temperature:", detLblMassRad: "Mass / R:", detLblCore: "Core Structure:",
+          detLblTonight: "Tonight:", detLblSeason: "Best Season:", detLblEquip: "Gear & Sky:", detLblSpots: "Suggested Spots:",
           pfLblGps: "OBSERVER COORDINATES (GPS)", pfBtnGps: "◎ Lock GPS",
           pfSubmit: "Save & Compute Full Chart",
           pfGoVia: "✦ View Daily Vibe",
@@ -2999,7 +3031,7 @@
           locGpsUpdated: "GPS updated and nearby stargazing spots sorted!",
           locLblSpecific: "🔎 Search anywhere in the world",
           locAddrHint: "Enter a city, landmark, address or coordinates anywhere — e.g. Phoenix, Mount Fuji, 33.45, -112.07",
-          locAddrPh: "Phoenix, Tokyo, Hà Giang, 33.45, -112.07…",
+          locAddrPh: "Phoenix, Tokyo, Ha Giang, 33.45, -112.07…",
           locAddrBtn: "🔍 Search",
           locAddrErrEmpty: "Please enter a place, address or coordinates.",
           locAddrTip: "Tip: add a state or country for more precise results (e.g. Phoenix, Arizona).",
@@ -3093,16 +3125,16 @@
       ];
 
       const PLANETS_META = {
-        Sun: { vi: "Mặt Trời", en: "Sun", symbol: "☉", color: "#FFD98E", size: 9, mag: -26.7, dist: "1.00 AU", desc: "Ngôi sao trung tâm hệ Mặt Trời, đại diện cho bản ngã và sinh lực." },
-        Moon: { vi: "Mặt Trăng", en: "Moon", symbol: "☽", color: "#EDEAE2", size: 8.5, mag: -12.6, dist: "384,400 km", desc: "Vệ tinh tự nhiên của Trái Đất, chi phối cảm xúc và thủy triều." },
-        Mercury: { vi: "Sao Thủy", en: "Mercury", symbol: "☿", color: "#B8C4D4", size: 4.5, mag: -0.4, dist: "0.9–1.3 AU", desc: "Hành tinh gần Mặt Trời nhất, biểu tượng của tư duy và giao tiếp." },
-        Venus: { vi: "Sao Kim", en: "Venus", symbol: "♀", color: "#F7E7C4", size: 6.2, mag: -4.2, dist: "0.72 AU", desc: "Thiên thể sáng nhất bầu trời đêm sau Mặt Trăng, biểu tượng tình duyên & tài lộc." },
-        Mars: { vi: "Sao Hỏa", en: "Mars", symbol: "♂", color: "#E06A4E", size: 5.5, mag: -1.1, dist: "1.52 AU", desc: "Hành tinh Đỏ, đại diện cho hành động, ý chí và quyết đoán." },
-        Jupiter: { vi: "Sao Mộc", en: "Jupiter", symbol: "♃", color: "#E6C79C", size: 7.2, mag: -2.6, dist: "5.20 AU", desc: "Hành tinh lớn nhất hệ Mặt Trời với 4 mặt trăng Galileo, biểu tượng mở rộng & may mắn." },
-        Saturn: { vi: "Sao Thổ", en: "Saturn", symbol: "♄", color: "#DFC896", size: 6.8, mag: 0.4, dist: "9.54 AU", desc: "Chúa tể của những vành đai băng, đại diện cho kỷ luật và thành tựu bền vững." },
-        Uranus: { vi: "Sao Thiên Vương", en: "Uranus", symbol: "⛢", color: "#9FE0E8", size: 5, mag: 5.7, dist: "19.2 AU", desc: "Hành tinh băng khổng lồ xanh lục nhạt, nằm nghiêng ~98° so với mặt phẳng quỹ đạo." },
-        Neptune: { vi: "Sao Hải Vương", en: "Neptune", symbol: "♆", color: "#5C8CFF", size: 5, mag: 7.8, dist: "30.1 AU", desc: "Hành tinh băng khổng lồ xanh thẫm với những cơn gió nhanh nhất Hệ Mặt Trời." },
-        Pluto: { vi: "Sao Diêm Vương", en: "Pluto", symbol: "♇", color: "#C9B8A6", size: 3.5, mag: 14.4, dist: "39.5 AU", dwarf: true, desc: "Hành tinh lùn băng giá ở rìa Hệ Mặt Trời, có năm mặt trăng; tàu New Horizons bay qua năm 2015." },
+        Sun: { vi: "Mặt Trời", en: "Sun", symbol: "☉", color: "#FFD98E", size: 9, mag: -26.7, dist: "1.00 AU", desc: "Ngôi sao trung tâm hệ Mặt Trời, đại diện cho bản ngã và sinh lực.", descEn: "Central star of the Solar System, symbolizing vitality and core radiance." },
+        Moon: { vi: "Mặt Trăng", en: "Moon", symbol: "☽", color: "#EDEAE2", size: 8.5, mag: -12.6, dist: "384,400 km", desc: "Vệ tinh tự nhiên của Trái Đất, chi phối cảm xúc và thủy triều.", descEn: "Earth's natural satellite, governing ocean tides and subtle night light." },
+        Mercury: { vi: "Sao Thủy", en: "Mercury", symbol: "☿", color: "#B8C4D4", size: 4.5, mag: -0.4, dist: "0.9–1.3 AU", desc: "Hành tinh gần Mặt Trời nhất, biểu tượng của tư duy và giao tiếp.", descEn: "Innermost planet of the Solar System with extreme day–night temperature swings." },
+        Venus: { vi: "Sao Kim", en: "Venus", symbol: "♀", color: "#F7E7C4", size: 6.2, mag: -4.2, dist: "0.72 AU", desc: "Thiên thể sáng nhất bầu trời đêm sau Mặt Trăng, biểu tượng tình duyên & tài lộc.", descEn: "Brightest planet in our sky after the Moon, veiled under thick sulfuric clouds." },
+        Mars: { vi: "Sao Hỏa", en: "Mars", symbol: "♂", color: "#E06A4E", size: 5.5, mag: -1.1, dist: "1.52 AU", desc: "Hành tinh Đỏ, đại diện cho hành động, ý chí và quyết đoán.", descEn: "The Red Planet, sculpted by ancient canyons, giant volcanoes, and iron-oxide dust." },
+        Jupiter: { vi: "Sao Mộc", en: "Jupiter", symbol: "♃", color: "#E6C79C", size: 7.2, mag: -2.6, dist: "5.20 AU", desc: "Hành tinh lớn nhất hệ Mặt Trời với 4 mặt trăng Galileo, biểu tượng mở rộng & may mắn.", descEn: "Largest planet in the Solar System, famed for the Great Red Spot and four Galilean moons." },
+        Saturn: { vi: "Sao Thổ", en: "Saturn", symbol: "♄", color: "#DFC896", size: 6.8, mag: 0.4, dist: "9.54 AU", desc: "Chúa tể của những vành đai băng, đại diện cho kỷ luật và thành tựu bền vững.", descEn: "Ringed gas giant crowned by gleaming belts of water ice and rocky fragments." },
+        Uranus: { vi: "Sao Thiên Vương", en: "Uranus", symbol: "⛢", color: "#9FE0E8", size: 5, mag: 5.7, dist: "19.2 AU", desc: "Hành tinh băng khổng lồ xanh lục nhạt, nằm nghiêng ~98° so với mặt phẳng quỹ đạo.", descEn: "Cyan ice giant tilted ~98° on its side, rolling around the Sun with vertical seasons." },
+        Neptune: { vi: "Sao Hải Vương", en: "Neptune", symbol: "♆", color: "#5C8CFF", size: 5, mag: 7.8, dist: "30.1 AU", desc: "Hành tinh băng khổng lồ xanh thẫm với những cơn gió nhanh nhất Hệ Mặt Trời.", descEn: "Deep-blue ice giant swept by the fastest supersonic winds in the Solar System." },
+        Pluto: { vi: "Sao Diêm Vương", en: "Pluto", symbol: "♇", color: "#C9B8A6", size: 3.5, mag: 14.4, dist: "39.5 AU", dwarf: true, desc: "Hành tinh lùn băng giá ở rìa Hệ Mặt Trời, có năm mặt trăng; tàu New Horizons bay qua năm 2015.", descEn: "Icy Kuiper Belt dwarf planet with five moons and nitrogen glaciers mapped by New Horizons in 2015." },
       };
 
       const LUCKY_COLORS = [
@@ -3117,73 +3149,73 @@
          3. 100% OFFLINE MASTER CATALOG (DSOs, CONSTELLATIONS, STARS)
          ================================================================= */
       const MASTER_DSOS = [
-        { id: "M31", ngc: "NGC 224", type: "galaxy", vi: "Thiên hà Tiên Nữ (Andromeda)", en: "Andromeda Galaxy", ra: 10.6847, dec: 41.2687, mag: 3.4, dist: "2.54 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc lớn gần Dải Ngân Hà nhất, có thể thấy bằng mắt thường ở nơi tối trời cùng 2 thiên hà vệ tinh M32 & M110." },
-        { id: "M42", ngc: "NGC 1976", type: "nebula", vi: "Tinh vân Lạp Hộ (Orion)", en: "Orion Nebula", ra: 83.8221, dec: -5.3911, mag: 4.0, dist: "1,344 năm ánh sáng", desc: "Vườn ươm sao sáng nhất bầu trời, nằm ngay thanh kiếm của chòm Lạp Hộ." },
-        { id: "M45", ngc: "Mel 22", type: "cluster", vi: "Cụm sao Thất Nữ (Pleiades)", en: "Pleiades (Seven Sisters)", ra: 56.75, dec: 24.1167, mag: 1.6, dist: "444 năm ánh sáng", desc: "Cụm sao mở xanh rực rỡ nổi tiếng nhất trong chòm Kim Ngưu." },
-        { id: "M33", ngc: "NGC 598", type: "galaxy", vi: "Thiên hà Tam Giác", en: "Triangulum Galaxy", ra: 23.4621, dec: 30.6599, mag: 5.7, dist: "2.73 triệu năm ánh sáng", desc: "Thành viên lớn thứ 3 của Nhóm Địa Phương sau Andromeda và Ngân Hà." },
-        { id: "M51", ngc: "NGC 5194", type: "galaxy", vi: "Thiên hà Xoáy Nước", en: "Whirlpool Galaxy", ra: 202.4696, dec: 47.1953, mag: 8.4, dist: "31 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc kinh điển đang tương tác với thiên hà đồng hành NGC 5195." },
-        { id: "M104", ngc: "NGC 4594", type: "galaxy", vi: "Thiên hà Mũ Mê-hi-cô", en: "Sombrero Galaxy", ra: 189.9976, dec: -11.6231, mag: 8.0, dist: "31 triệu năm ánh sáng", desc: "Nổi tiếng với dải bụi tối cắt ngang lõi sáng rực như chiếc mũ vành rộng." },
-        { id: "M81", ngc: "NGC 3031", type: "galaxy", vi: "Thiên hà Bode", en: "Bode's Galaxy", ra: 148.8882, dec: 69.0653, mag: 6.9, dist: "11.8 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc sáng rực trong chòm Đại Hùng." },
-        { id: "M82", ngc: "NGC 3034", type: "galaxy", vi: "Thiên hà Xì Gà", en: "Cigar Galaxy", ra: 148.9685, dec: 69.6797, mag: 8.4, dist: "12 triệu năm ánh sáng", desc: "Thiên hà bùng nổ sao mạnh mẽ ngay cạnh M81." },
-        { id: "M87", ngc: "NGC 4486", type: "galaxy", vi: "Thiên hà Virgo A (Hố đen M87*)", en: "Virgo A Galaxy", ra: 187.7059, dec: 12.3911, mag: 8.6, dist: "53.5 triệu năm ánh sáng", desc: "Thiên hà elip khổng lồ chứa hố đen siêu khối lượng đầu tiên từng được chụp ảnh." },
-        { id: "M101", ngc: "NGC 5457", type: "galaxy", vi: "Thiên hà Chong Chóng", en: "Pinwheel Galaxy", ra: 210.8024, dec: 54.3487, mag: 7.9, dist: "21 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc đối mặt trực diện cực lớn trong Đại Hùng." },
-        { id: "LMC", ngc: "ESO 56-115", type: "galaxy", vi: "Đám Mây Magellan Lớn", en: "Large Magellanic Cloud", ra: 80.8942, dec: -69.7561, mag: 0.9, dist: "163,000 năm ánh sáng", desc: "Thiên hà vệ tinh sáng nhất của Dải Ngân Hà ở bán cầu Nam." },
-        { id: "M1", ngc: "NGC 1952", type: "nebula", vi: "Tinh vân Con Cua", en: "Crab Nebula", ra: 83.6331, dec: 22.0145, mag: 8.4, dist: "6,500 năm ánh sáng", desc: "Tàn tích siêu tân tinh năm 1054 với sao neutron quay nhanh ở tâm." },
-        { id: "M8", ngc: "NGC 6523", type: "nebula", vi: "Tinh vân Đầm Phá", en: "Lagoon Nebula", ra: 270.925, dec: -24.3833, mag: 6.0, dist: "4,100 năm ánh sáng", desc: "Đám mây khí phát xạ khổng lồ trong chòm Nhân Mã." },
-        { id: "M16", ngc: "NGC 6611", type: "nebula", vi: "Tinh vân Đại Bàng (Cột Sáng Tạo)", en: "Eagle Nebula", ra: 274.7, dec: -13.8167, mag: 6.0, dist: "5,700 năm ánh sáng", desc: "Nơi chứa các Cột Sáng Tạo huyền thoại do kính Hubble chụp." },
-        { id: "M20", ngc: "NGC 6514", type: "nebula", vi: "Tinh vân Ba Thùy", en: "Trifid Nebula", ra: 270.675, dec: -23.0333, mag: 6.3, dist: "4,100 năm ánh sáng", desc: "Kết hợp cả tinh vân phát xạ đỏ, phản xạ xanh và tinh vân tối." },
-        { id: "M27", ngc: "NGC 6853", type: "nebula", vi: "Tinh vân Quả Tạ", en: "Dumbbell Nebula", ra: 299.9016, dec: 22.7212, mag: 7.5, dist: "1,360 năm ánh sáng", desc: "Tinh vân hành tinh đầu tiên từng được Charles Messier phát hiện." },
-        { id: "M57", ngc: "NGC 6720", type: "nebula", vi: "Tinh vân Chiếc Nhẫn", en: "Ring Nebula", ra: 283.3962, dec: 33.0292, mag: 8.8, dist: "2,570 năm ánh sáng", desc: "Vòng khí phát sáng hoàn hảo trong chòm Thiên Cầm." },
-        { id: "NGC3372", ngc: "Carina", type: "nebula", vi: "Tinh vân Thuyền Để (Carina)", en: "Carina Nebula", ra: 161.265, dec: -59.8678, mag: 1.0, dist: "8,500 năm ánh sáng", desc: "Một trong những vùng hình thành sao lớn và sáng nhất bầu trời." },
-        { id: "IC434", ngc: "B33", type: "nebula", vi: "Tinh vân Đầu Ngựa", en: "Horsehead Nebula", ra: 85.2458, dec: -2.4583, mag: 6.8, dist: "1,375 năm ánh sáng", desc: "Tinh vân tối hình đầu ngựa nổi tiếng ngay dưới ngôi sao Alnitak." },
-        { id: "NGC7000", ngc: "C20", type: "nebula", vi: "Tinh vân Bắc Mỹ", en: "North America Nebula", ra: 314.75, dec: 44.33, mag: 4.0, dist: "2,590 năm ánh sáng", desc: "Tinh vân phát xạ rộng lớn gần sao Deneb trong chòm Thiên Nga." },
-        { id: "M13", ngc: "NGC 6205", type: "cluster", vi: "Cụm sao cầu Vũ Tiên", en: "Hercules Globular Cluster", ra: 250.4235, dec: 36.4613, mag: 5.8, dist: "22,200 năm ánh sáng", desc: "Hơn 300,000 ngôi sao cổ đại kết tụ thành quả cầu ánh sáng." },
-        { id: "NGC5139", ngc: "Omega Cen", type: "cluster", vi: "Cụm sao cầu Omega Centauri", en: "Omega Centauri", ra: 201.697, dec: -47.4795, mag: 3.9, dist: "15,800 năm ánh sáng", desc: "Cụm sao cầu lớn nhất Ngân Hà với ~10 triệu ngôi sao." },
-        { id: "M44", ngc: "NGC 2632", type: "cluster", vi: "Cụm sao Tổ Ong", en: "Beehive Cluster", ra: 130.1, dec: 19.67, mag: 3.7, dist: "577 năm ánh sáng", desc: "Cụm sao mở sáng rõ ngay tâm chòm Cự Giải." },
-        { id: "M7", ngc: "NGC 6475", type: "cluster", vi: "Cụm sao Ptolemy", en: "Ptolemy Cluster", ra: 268.46, dec: -34.79, mag: 3.3, dist: "980 năm ánh sáng", desc: "Cụm sao mở rực rỡ ngay đuôi Bọ Cạp." },
-        { id: "NGC869", ngc: "Double Cl", type: "cluster", vi: "Cụm sao Đôi Anh Tiên", en: "Double Cluster in Perseus", ra: 34.75, dec: 57.13, mag: 3.7, dist: "7,500 năm ánh sáng", desc: "Cặp cụm sao mở song sinh cực đẹp qua ống nhòm." },
+        { id: "M31", ngc: "NGC 224", type: "galaxy", vi: "Thiên hà Tiên Nữ (Andromeda)", en: "Andromeda Galaxy", ra: 10.6847, dec: 41.2687, mag: 3.4, dist: "2.54 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc lớn gần Dải Ngân Hà nhất, có thể thấy bằng mắt thường ở nơi tối trời cùng 2 thiên hà vệ tinh M32 & M110.", descEn: "Closest major spiral galaxy to the Milky Way, visible to the naked eye under dark skies with satellites M32 and M110." },
+        { id: "M42", ngc: "NGC 1976", type: "nebula", vi: "Tinh vân Lạp Hộ (Orion)", en: "Orion Nebula", ra: 83.8221, dec: -5.3911, mag: 4.0, dist: "1,344 năm ánh sáng", desc: "Vườn ươm sao sáng nhất bầu trời, nằm ngay thanh kiếm của chòm Lạp Hộ.", descEn: "Brightest diffuse star-forming nursery in the night sky, nestled in Orion's Sword." },
+        { id: "M45", ngc: "Mel 22", type: "cluster", vi: "Cụm sao Thất Nữ (Pleiades)", en: "Pleiades (Seven Sisters)", ra: 56.75, dec: 24.1167, mag: 1.6, dist: "444 năm ánh sáng", desc: "Cụm sao mở xanh rực rỡ nổi tiếng nhất trong chòm Kim Ngưu.", descEn: "Luminous cluster of young blue B-type stars gleaming in Taurus." },
+        { id: "M33", ngc: "NGC 598", type: "galaxy", vi: "Thiên hà Tam Giác", en: "Triangulum Galaxy", ra: 23.4621, dec: 30.6599, mag: 5.7, dist: "2.73 triệu năm ánh sáng", desc: "Thành viên lớn thứ 3 của Nhóm Địa Phương sau Andromeda và Ngân Hà.", descEn: "Third-largest member of the Local Group after Andromeda and the Milky Way." },
+        { id: "M51", ngc: "NGC 5194", type: "galaxy", vi: "Thiên hà Xoáy Nước", en: "Whirlpool Galaxy", ra: 202.4696, dec: 47.1953, mag: 8.4, dist: "31 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc kinh điển đang tương tác với thiên hà đồng hành NGC 5195.", descEn: "Classic grand-design spiral galaxy gravitationally interacting with companion NGC 5195." },
+        { id: "M104", ngc: "NGC 4594", type: "galaxy", vi: "Thiên hà Mũ Mê-hi-cô", en: "Sombrero Galaxy", ra: 189.9976, dec: -11.6231, mag: 8.0, dist: "31 triệu năm ánh sáng", desc: "Nổi tiếng với dải bụi tối cắt ngang lõi sáng rực như chiếc mũ vành rộng.", descEn: "Famed for its prominent equatorial dust lane bisecting a brilliant central bulge." },
+        { id: "M81", ngc: "NGC 3031", type: "galaxy", vi: "Thiên hà Bode", en: "Bode's Galaxy", ra: 148.8882, dec: 69.0653, mag: 6.9, dist: "11.8 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc sáng rực trong chòm Đại Hùng.", descEn: "Bright grand-design spiral galaxy in Ursa Major." },
+        { id: "M82", ngc: "NGC 3034", type: "galaxy", vi: "Thiên hà Xì Gà", en: "Cigar Galaxy", ra: 148.9685, dec: 69.6797, mag: 8.4, dist: "12 triệu năm ánh sáng", desc: "Thiên hà bùng nổ sao mạnh mẽ ngay cạnh M81.", descEn: "Intense starburst galaxy paired closely in the sky with M81." },
+        { id: "M87", ngc: "NGC 4486", type: "galaxy", vi: "Thiên hà Virgo A (Hố đen M87*)", en: "Virgo A Galaxy", ra: 187.7059, dec: 12.3911, mag: 8.6, dist: "53.5 triệu năm ánh sáng", desc: "Thiên hà elip khổng lồ chứa hố đen siêu khối lượng đầu tiên từng được chụp ảnh.", descEn: "Giant elliptical galaxy hosting M87*, the first supermassive black hole ever imaged." },
+        { id: "M101", ngc: "NGC 5457", type: "galaxy", vi: "Thiên hà Chong Chóng", en: "Pinwheel Galaxy", ra: 210.8024, dec: 54.3487, mag: 7.9, dist: "21 triệu năm ánh sáng", desc: "Thiên hà xoắn ốc đối mặt trực diện cực lớn trong Đại Hùng.", descEn: "Huge face-on spiral galaxy spanning 170,000 light-years in Ursa Major." },
+        { id: "LMC", ngc: "ESO 56-115", type: "galaxy", vi: "Đám Mây Magellan Lớn", en: "Large Magellanic Cloud", ra: 80.8942, dec: -69.7561, mag: 0.9, dist: "163,000 năm ánh sáng", desc: "Thiên hà vệ tinh sáng nhất của Dải Ngân Hà ở bán cầu Nam.", descEn: "Brightest satellite dwarf galaxy orbiting the Milky Way in the southern sky." },
+        { id: "M1", ngc: "NGC 1952", type: "nebula", vi: "Tinh vân Con Cua", en: "Crab Nebula", ra: 83.6331, dec: 22.0145, mag: 8.4, dist: "6,500 năm ánh sáng", desc: "Tàn tích siêu tân tinh năm 1054 với sao neutron quay nhanh ở tâm.", descEn: "Remnant of the 1054 AD supernova powered at its core by a rapidly spinning pulsar." },
+        { id: "M8", ngc: "NGC 6523", type: "nebula", vi: "Tinh vân Đầm Phá", en: "Lagoon Nebula", ra: 270.925, dec: -24.3833, mag: 6.0, dist: "4,100 năm ánh sáng", desc: "Đám mây khí phát xạ khổng lồ trong chòm Nhân Mã.", descEn: "Vast glowing interstellar emission cloud and open cluster in Sagittarius." },
+        { id: "M16", ngc: "NGC 6611", type: "nebula", vi: "Tinh vân Đại Bàng (Cột Sáng Tạo)", en: "Eagle Nebula", ra: 274.7, dec: -13.8167, mag: 6.0, dist: "5,700 năm ánh sáng", desc: "Nơi chứa các Cột Sáng Tạo huyền thoại do kính Hubble chụp.", descEn: "Active star-forming cluster famous for the towering Pillars of Creation imaged by Hubble." },
+        { id: "M20", ngc: "NGC 6514", type: "nebula", vi: "Tinh vân Ba Thùy", en: "Trifid Nebula", ra: 270.675, dec: -23.0333, mag: 6.3, dist: "4,100 năm ánh sáng", desc: "Kết hợp cả tinh vân phát xạ đỏ, phản xạ xanh và tinh vân tối.", descEn: "Combines a crimson emission cloud, azure reflection nebula, and dividing dark dust lanes." },
+        { id: "M27", ngc: "NGC 6853", type: "nebula", vi: "Tinh vân Quả Tạ", en: "Dumbbell Nebula", ra: 299.9016, dec: 22.7212, mag: 7.5, dist: "1,360 năm ánh sáng", desc: "Tinh vân hành tinh đầu tiên từng được Charles Messier phát hiện.", descEn: "First planetary nebula ever cataloged by Charles Messier, in Vulpecula." },
+        { id: "M57", ngc: "NGC 6720", type: "nebula", vi: "Tinh vân Chiếc Nhẫn", en: "Ring Nebula", ra: 283.3962, dec: 33.0292, mag: 8.8, dist: "2,570 năm ánh sáng", desc: "Vòng khí phát sáng hoàn hảo trong chòm Thiên Cầm.", descEn: "Classic glowing torus of ionized gas expelled by an aging star in Lyra." },
+        { id: "NGC3372", ngc: "Carina", type: "nebula", vi: "Tinh vân Thuyền Để (Carina)", en: "Carina Nebula", ra: 161.265, dec: -59.8678, mag: 1.0, dist: "8,500 năm ánh sáng", desc: "Một trong những vùng hình thành sao lớn và sáng nhất bầu trời.", descEn: "One of the largest and brightest diffuse star-forming complexes in the sky." },
+        { id: "IC434", ngc: "B33", type: "nebula", vi: "Tinh vân Đầu Ngựa", en: "Horsehead Nebula", ra: 85.2458, dec: -2.4583, mag: 6.8, dist: "1,375 năm ánh sáng", desc: "Tinh vân tối hình đầu ngựa nổi tiếng ngay dưới ngôi sao Alnitak.", descEn: "Iconic dark dust silhouette rising in front of glowing pink hydrogen gas below Alnitak." },
+        { id: "NGC7000", ngc: "C20", type: "nebula", vi: "Tinh vân Bắc Mỹ", en: "North America Nebula", ra: 314.75, dec: 44.33, mag: 4.0, dist: "2,590 năm ánh sáng", desc: "Tinh vân phát xạ rộng lớn gần sao Deneb trong chòm Thiên Nga.", descEn: "Expansive emission nebula beside Deneb in Cygnus resembling the continent's silhouette." },
+        { id: "M13", ngc: "NGC 6205", type: "cluster", vi: "Cụm sao cầu Vũ Tiên", en: "Hercules Globular Cluster", ra: 250.4235, dec: 36.4613, mag: 5.8, dist: "22,200 năm ánh sáng", desc: "Hơn 300,000 ngôi sao cổ đại kết tụ thành quả cầu ánh sáng.", descEn: "Over 300,000 ancient stars gravitationally bound into a tight glittering sphere in Hercules." },
+        { id: "NGC5139", ngc: "Omega Cen", type: "cluster", vi: "Cụm sao cầu Omega Centauri", en: "Omega Centauri", ra: 201.697, dec: -47.4795, mag: 3.9, dist: "15,800 năm ánh sáng", desc: "Cụm sao cầu lớn nhất Ngân Hà với ~10 triệu ngôi sao.", descEn: "Largest globular cluster orbiting the Milky Way, packing roughly ten million stars." },
+        { id: "M44", ngc: "NGC 2632", type: "cluster", vi: "Cụm sao Tổ Ong", en: "Beehive Cluster", ra: 130.1, dec: 19.67, mag: 3.7, dist: "577 năm ánh sáng", desc: "Cụm sao mở sáng rõ ngay tâm chòm Cự Giải.", descEn: "Nearby open cluster visible as a hazy patch at the heart of Cancer." },
+        { id: "M7", ngc: "NGC 6475", type: "cluster", vi: "Cụm sao Ptolemy", en: "Ptolemy Cluster", ra: 268.46, dec: -34.79, mag: 3.3, dist: "980 năm ánh sáng", desc: "Cụm sao mở rực rỡ ngay đuôi Bọ Cạp.", descEn: "Bright open star cluster recorded by Ptolemy near the stinger of Scorpius." },
+        { id: "NGC869", ngc: "Double Cl", type: "cluster", vi: "Cụm sao Đôi Anh Tiên", en: "Double Cluster in Perseus", ra: 34.75, dec: 57.13, mag: 3.7, dist: "7,500 năm ánh sáng", desc: "Cặp cụm sao mở song sinh cực đẹp qua ống nhòm.", descEn: "Side-by-side twin open clusters NGC 869 and NGC 884 dazzling through binoculars." },
       ];
 
       const MASTER_STARS = [
-        { id: "Sirius", vi: "Sao Thiên Lang (Sirius)", en: "Sirius", ra: 101.287, dec: -16.716, mag: -1.46, bv: 0.0, dist: "8.6 ly", desc: "Ngôi sao sáng nhất bầu trời đêm." },
-        { id: "Canopus", vi: "Sao Lão Nhân (Canopus)", en: "Canopus", ra: 95.988, dec: -52.696, mag: -0.74, bv: 0.15, dist: "310 ly", desc: "Ngôi sao sáng thứ hai bầu trời đêm." },
-        { id: "RigilKent", vi: "Alpha Centauri", en: "Alpha Centauri", ra: 219.902, dec: -60.834, mag: -0.27, bv: 0.71, dist: "4.37 ly", desc: "Hệ sao gần Mặt Trời nhất." },
-        { id: "Proxima", vi: "Sao Cận Tinh (Proxima Centauri)", en: "Proxima Centauri", ra: 217.429, dec: -62.679, mag: 11.13, bv: 1.82, dist: "4.24 ly", desc: "Ngôi sao lùn đỏ gần Hệ Mặt Trời nhất, có ngoại hành tinh Proxima b." },
-        { id: "Arcturus", vi: "Sao Đại Giác (Arcturus)", en: "Arcturus", ra: 213.915, dec: 19.182, mag: -0.05, bv: 1.23, dist: "36.7 ly", desc: "Sao khổng lồ cam sáng nhất bán cầu Bắc." },
-        { id: "Vega", vi: "Sao Chức Nữ (Vega)", en: "Vega", ra: 279.235, dec: 38.784, mag: 0.03, bv: 0.0, dist: "25 ly", desc: "Ngôi sao chuẩn cấp sáng 0.0 trong chòm Thiên Cầm, sẽ là Sao Bắc Cực vào năm +12.000." },
-        { id: "Capella", vi: "Sao Ngũ Xa (Capella)", en: "Capella", ra: 79.172, dec: 45.998, mag: 0.08, bv: 0.8, dist: "42.9 ly", desc: "Hệ sao vàng sáng rực trong chòm Ngự Phu." },
-        { id: "Rigel", vi: "Sao Sâm Tú Thất (Rigel)", en: "Rigel", ra: 78.634, dec: -8.202, mag: 0.13, bv: -0.03, dist: "863 ly", desc: "Siêu khổng lồ xanh sáng nhất chòm Lạp Hộ." },
-        { id: "Procyon", vi: "Sao Nam Hà Tam (Procyon)", en: "Procyon", ra: 114.825, dec: 5.225, mag: 0.34, bv: 0.42, dist: "11.5 ly", desc: "Ngôi sao sáng nhất chòm Tiểu Khuyển." },
-        { id: "Betelgeuse", vi: "Sao Sâm Tú Tứ (Betelgeuse)", en: "Betelgeuse", ra: 88.793, dec: 7.407, mag: 0.42, bv: 1.85, dist: "548 ly", desc: "Siêu khổng lồ đỏ sắp nổ Siêu tân tinh trên vai chòm Lạp Hộ." },
-        { id: "Achernar", vi: "Sao Thủy Ủy (Achernar)", en: "Achernar", ra: 24.429, dec: -57.237, mag: 0.46, bv: -0.16, dist: "139 ly", desc: "Ngôi sao quay cực nhanh ở chòm Ba Giang." },
-        { id: "Altair", vi: "Sao Ngưu Lang (Altair)", en: "Altair", ra: 297.696, dec: 8.868, mag: 0.76, bv: 0.22, dist: "16.7 ly", desc: "Đỉnh phía Nam của Tam Giác Mùa Hè." },
-        { id: "Aldebaran", vi: "Sao Tất Tú Ngũ (Aldebaran)", en: "Aldebaran", ra: 68.98, dec: 16.509, mag: 0.86, bv: 1.54, dist: "65 ly", desc: "Con mắt đỏ rực của chòm Kim Ngưu." },
-        { id: "Antares", vi: "Sao Tâm Tú Nhị (Antares)", en: "Antares", ra: 247.352, dec: -26.432, mag: 0.96, bv: 1.83, dist: "550 ly", desc: "Trái tim đỏ rực của chòm Bọ Cạp." },
-        { id: "Spica", vi: "Sao Giác Tú Nhất (Spica)", en: "Spica", ra: 201.298, dec: -11.161, mag: 0.97, bv: -0.23, dist: "250 ly", desc: "Ngôi sao xanh sáng nhất chòm Xử Nữ." },
-        { id: "Pollux", vi: "Sao Bắc Hà Tam (Pollux)", en: "Pollux", ra: 116.329, dec: 28.026, mag: 1.14, bv: 1.0, dist: "33.8 ly", desc: "Sao khổng lồ cam sáng nhất Song Tử." },
-        { id: "Fomalhaut", vi: "Sao Bắc Lạc Sư Môn", en: "Fomalhaut", ra: 344.413, dec: -29.622, mag: 1.16, bv: 0.09, dist: "25.1 ly", desc: "Ngôi sao cô độc sáng rực của bầu trời mùa Thu." },
-        { id: "Deneb", vi: "Sao Thiên Tân Tứ (Deneb)", en: "Deneb", ra: 310.358, dec: 45.28, mag: 1.25, bv: 0.09, dist: "2,615 ly", desc: "Siêu khổng lồ cực sáng ở đuôi Thiên Nga." },
-        { id: "Regulus", vi: "Sao Hiên Viên Thập Tứ", en: "Regulus", ra: 152.093, dec: 11.967, mag: 1.35, bv: -0.11, dist: "79 ly", desc: "Trái tim của chòm Sư Tử." },
-        { id: "Alpheratz", vi: "Sao Bích Tú Nhị (Alpheratz)", en: "Alpheratz", ra: 2.097, dec: 29.09, mag: 2.06, bv: -0.11, dist: "97 ly", desc: "Ngôi sao sáng nhất chòm Tiên Nữ (Andromeda)." },
-        { id: "Mirach", vi: "Sao Khuê Tú Cửu (Mirach)", en: "Mirach", ra: 17.433, dec: 35.62, mag: 2.05, bv: 1.58, dist: "197 ly", desc: "Ngôi sao dẫn đường chỉ thẳng tới Thiên hà Andromeda M31." },
-        { id: "Polaris", vi: "Sao Bắc Cực (Polaris)", en: "Polaris", ra: 37.954, dec: 89.264, mag: 1.98, bv: 0.6, dist: "433 ly", desc: "Ngôi sao định hướng phương Bắc tại Thiên cực Bắc hiện tại." },
-        { id: "Thuban", vi: "Sao Hữu Khu (Thuban)", en: "Thuban", ra: 211.097, dec: 64.376, mag: 3.67, bv: -0.05, dist: "303 ly", desc: "Sao Bắc Cực cổ đại thời Ai Cập xây Kim Tự Tháp (~4.000–4.600 năm trước)." },
-        { id: "Bellatrix", vi: "Sao Sâm Tú Ngũ", en: "Bellatrix", ra: 81.283, dec: 6.35, mag: 1.64, bv: -0.22, dist: "250 ly", desc: "Ngôi sao vai trái của Lạp Hộ." },
-        { id: "Alnilam", vi: "Sao Sâm Tú Nhị (Alnilam)", en: "Alnilam", ra: 84.053, dec: -1.202, mag: 1.69, bv: -0.19, dist: "2,000 ly", desc: "Ngôi sao trung tâm Đai Lạp Hộ — nằm xa hơn Mintaka/Alnitak tới ~800 năm ánh sáng." },
-        { id: "Alnitak", vi: "Sao Sâm Tú Nhất (Alnitak)", en: "Alnitak", ra: 85.19, dec: -1.943, mag: 1.77, bv: -0.21, dist: "1,260 ly", desc: "Hệ 3 sao cực Đông của Đai Lạp Hộ." },
-        { id: "Mintaka", vi: "Sao Sâm Tú Tam (Mintaka)", en: "Mintaka", ra: 83.002, dec: -0.299, mag: 2.23, bv: -0.22, dist: "1,200 ly", desc: "Ngôi sao cực Tây của Đai Lạp Hộ." },
-        { id: "Saiph", vi: "Sao Sâm Tú Lục", en: "Saiph", ra: 86.939, dec: -9.67, mag: 2.09, bv: -0.18, dist: "650 ly", desc: "Ngôi sao đầu gối Đông Nam của Lạp Hộ." },
-        { id: "Dubhe", vi: "Sao Thiên Xu (Dubhe)", en: "Dubhe", ra: 165.932, dec: 61.751, mag: 1.79, bv: 1.07, dist: "123 ly", desc: "Ngôi sao chỉ hướng Bắc Cực trong gầu Bắc Đẩu." },
-        { id: "Merak", vi: "Sao Thiên Toàn (Merak)", en: "Merak", ra: 165.46, dec: 56.382, mag: 2.37, bv: -0.02, dist: "79.7 ly", desc: "Ngôi sao thứ hai của gầu Bắc Đẩu." },
-        { id: "Phecda", vi: "Sao Thiên Cơ (Phecda)", en: "Phecda", ra: 178.458, dec: 53.695, mag: 2.44, bv: 0.0, dist: "83.2 ly", desc: "Đỉnh dưới bên trong của gầu Bắc Đẩu." },
-        { id: "Megrez", vi: "Sao Thiên Quyền (Megrez)", en: "Megrez", ra: 183.857, dec: 57.033, mag: 3.31, bv: 0.08, dist: "80.5 ly", desc: "Khớp nối giữa thân gầu và tay cầm Bắc Đẩu." },
-        { id: "Alioth", vi: "Sao Ngọc Hành (Alioth)", en: "Alioth", ra: 193.507, dec: 55.96, mag: 1.77, bv: -0.02, dist: "82.6 ly", desc: "Ngôi sao sáng nhất trong chòm Đại Hùng." },
-        { id: "Mizar", vi: "Sao Khai Dương (Mizar & Alcor)", en: "Mizar & Alcor", ra: 200.981, dec: 54.925, mag: 2.04, bv: 0.06, dist: "82.9 ly", desc: "Hệ 6 sao nổi tiếng mắt thường tách được cặp đôi Mizar–Alcor." },
-        { id: "Alkaid", vi: "Sao Diêu Quang (Alkaid)", en: "Alkaid", ra: 206.885, dec: 49.313, mag: 1.86, bv: -0.19, dist: "104 ly", desc: "Ngôi sao đầu cán gầu Bắc Đẩu, di chuyển ngược hướng phần còn lại." },
-        { id: "Acrux", vi: "Sao Thập Tự Alpha (Acrux)", en: "Acrux", ra: 186.65, dec: -63.099, mag: 0.76, bv: -0.24, dist: "321 ly", desc: "Hệ sao xanh sáng nhất chòm Nam Thập Tự." },
-        { id: "Mimosa", vi: "Sao Thập Tự Beta (Mimosa)", en: "Mimosa", ra: 191.93, dec: -59.689, mag: 1.25, bv: -0.23, dist: "280 ly", desc: "Sao khổng lồ xanh rực ở cánh Đông Nam Thập Tự." },
-        { id: "Gacrux", vi: "Sao Thập Tự Gamma (Gacrux)", en: "Gacrux", ra: 187.792, dec: -57.113, mag: 1.64, bv: 1.59, dist: "88.6 ly", desc: "Sao khổng lồ đỏ gần nhất trên đỉnh Nam Thập Tự." },
-        { id: "Castor", vi: "Sao Bắc Hà Nhị (Castor)", en: "Castor", ra: 113.65, dec: 31.888, mag: 1.58, bv: 0.03, dist: "51 ly", desc: "Hệ sáu sao nổi tiếng trong Song Tử." },
+        { id: "Sirius", vi: "Sao Thiên Lang (Sirius)", en: "Sirius", ra: 101.287, dec: -16.716, mag: -1.46, bv: 0.0, dist: "8.6 ly", desc: "Ngôi sao sáng nhất bầu trời đêm.", descEn: "Brightest star in Earth's night sky, orbited by white dwarf Sirius B." },
+        { id: "Canopus", vi: "Sao Lão Nhân (Canopus)", en: "Canopus", ra: 95.988, dec: -52.696, mag: -0.74, bv: 0.15, dist: "310 ly", desc: "Ngôi sao sáng thứ hai bầu trời đêm.", descEn: "Second-brightest star in the night sky and a luminous southern supergiant." },
+        { id: "RigilKent", vi: "Alpha Centauri", en: "Alpha Centauri", ra: 219.902, dec: -60.834, mag: -0.27, bv: 0.71, dist: "4.37 ly", desc: "Hệ sao gần Mặt Trời nhất.", descEn: "Closest star system to our Sun, composed of twin G/K stars and Proxima." },
+        { id: "Proxima", vi: "Sao Cận Tinh (Proxima Centauri)", en: "Proxima Centauri", ra: 217.429, dec: -62.679, mag: 11.13, bv: 1.82, dist: "4.24 ly", desc: "Ngôi sao lùn đỏ gần Hệ Mặt Trời nhất, có ngoại hành tinh Proxima b.", descEn: "Closest known star to the Sun, a small red dwarf hosting habitable-zone planet Proxima b." },
+        { id: "Arcturus", vi: "Sao Đại Giác (Arcturus)", en: "Arcturus", ra: 213.915, dec: 19.182, mag: -0.05, bv: 1.23, dist: "36.7 ly", desc: "Sao khổng lồ cam sáng nhất bán cầu Bắc.", descEn: "Brightest orange giant star in the northern celestial hemisphere." },
+        { id: "Vega", vi: "Sao Chức Nữ (Vega)", en: "Vega", ra: 279.235, dec: 38.784, mag: 0.03, bv: 0.0, dist: "25 ly", desc: "Ngôi sao chuẩn cấp sáng 0.0 trong chòm Thiên Cầm, sẽ là Sao Bắc Cực vào năm +12.000.", descEn: "Magnitude 0.0 reference star in Lyra that will serve as our North Star around 12,000 AD." },
+        { id: "Capella", vi: "Sao Ngũ Xa (Capella)", en: "Capella", ra: 79.172, dec: 45.998, mag: 0.08, bv: 0.8, dist: "42.9 ly", desc: "Hệ sao vàng sáng rực trong chòm Ngự Phu.", descEn: "Bright quadruple system dominated by two golden giant stars in Auriga." },
+        { id: "Rigel", vi: "Sao Sâm Tú Thất (Rigel)", en: "Rigel", ra: 78.634, dec: -8.202, mag: 0.13, bv: -0.03, dist: "863 ly", desc: "Siêu khổng lồ xanh sáng nhất chòm Lạp Hộ.", descEn: "Dazzling blue supergiant marking Orion's brightest foot." },
+        { id: "Procyon", vi: "Sao Nam Hà Tam (Procyon)", en: "Procyon", ra: 114.825, dec: 5.225, mag: 0.34, bv: 0.42, dist: "11.5 ly", desc: "Ngôi sao sáng nhất chòm Tiểu Khuyển.", descEn: "Brightest star in Canis Minor, paired closely with a faint white dwarf." },
+        { id: "Betelgeuse", vi: "Sao Sâm Tú Tứ (Betelgeuse)", en: "Betelgeuse", ra: 88.793, dec: 7.407, mag: 0.42, bv: 1.85, dist: "548 ly", desc: "Siêu khổng lồ đỏ sắp nổ Siêu tân tinh trên vai chòm Lạp Hộ.", descEn: "Enormous red supergiant on Orion's shoulder destined to end in a supernova." },
+        { id: "Achernar", vi: "Sao Thủy Ủy (Achernar)", en: "Achernar", ra: 24.429, dec: -57.237, mag: 0.46, bv: -0.16, dist: "139 ly", desc: "Ngôi sao quay cực nhanh ở chòm Ba Giang.", descEn: "Fast-spinning, visibly flattened blue star marking the end of Eridanus." },
+        { id: "Altair", vi: "Sao Ngưu Lang (Altair)", en: "Altair", ra: 297.696, dec: 8.868, mag: 0.76, bv: 0.22, dist: "16.7 ly", desc: "Đỉnh phía Nam của Tam Giác Mùa Hè.", descEn: "Southern apex of the Summer Triangle and a rapid 9-hour rotator in Aquila." },
+        { id: "Aldebaran", vi: "Sao Tất Tú Ngũ (Aldebaran)", en: "Aldebaran", ra: 68.98, dec: 16.509, mag: 0.86, bv: 1.54, dist: "65 ly", desc: "Con mắt đỏ rực của chòm Kim Ngưu.", descEn: "Fiery orange giant star shining as the eye of Taurus the Bull." },
+        { id: "Antares", vi: "Sao Tâm Tú Nhị (Antares)", en: "Antares", ra: 247.352, dec: -26.432, mag: 0.96, bv: 1.83, dist: "550 ly", desc: "Trái tim đỏ rực của chòm Bọ Cạp.", descEn: "Immense red supergiant gleaming as the glowing heart of Scorpius." },
+        { id: "Spica", vi: "Sao Giác Tú Nhất (Spica)", en: "Spica", ra: 201.298, dec: -11.161, mag: 0.97, bv: -0.23, dist: "250 ly", desc: "Ngôi sao xanh sáng nhất chòm Xử Nữ.", descEn: "Brilliant blue close binary star anchoring the constellation Virgo." },
+        { id: "Pollux", vi: "Sao Bắc Hà Tam (Pollux)", en: "Pollux", ra: 116.329, dec: 28.026, mag: 1.14, bv: 1.0, dist: "33.8 ly", desc: "Sao khổng lồ cam sáng nhất Song Tử.", descEn: "Orange giant star and brightest member of Gemini, orbited by a gas exoplanet." },
+        { id: "Fomalhaut", vi: "Sao Bắc Lạc Sư Môn", en: "Fomalhaut", ra: 344.413, dec: -29.622, mag: 1.16, bv: 0.09, dist: "25.1 ly", desc: "Ngôi sao cô độc sáng rực của bầu trời mùa Thu.", descEn: "Bright solitary star of autumn ringed by an icy debris disk in Piscis Austrinus." },
+        { id: "Deneb", vi: "Sao Thiên Tân Tứ (Deneb)", en: "Deneb", ra: 310.358, dec: 45.28, mag: 1.25, bv: 0.09, dist: "2,615 ly", desc: "Siêu khổng lồ cực sáng ở đuôi Thiên Nga.", descEn: "Ultra-luminous white supergiant marking the tail of Cygnus and top of the Summer Triangle." },
+        { id: "Regulus", vi: "Sao Hiên Viên Thập Tứ", en: "Regulus", ra: 152.093, dec: 11.967, mag: 1.35, bv: -0.11, dist: "79 ly", desc: "Trái tim của chòm Sư Tử.", descEn: "Blue-white multiple star system marking the heart of Leo." },
+        { id: "Alpheratz", vi: "Sao Bích Tú Nhị (Alpheratz)", en: "Alpheratz", ra: 2.097, dec: 29.09, mag: 2.06, bv: -0.11, dist: "97 ly", desc: "Ngôi sao sáng nhất chòm Tiên Nữ (Andromeda).", descEn: "Brightest star in Andromeda, linking it to the Great Square of Pegasus." },
+        { id: "Mirach", vi: "Sao Khuê Tú Cửu (Mirach)", en: "Mirach", ra: 17.433, dec: 35.62, mag: 2.05, bv: 1.58, dist: "197 ly", desc: "Ngôi sao dẫn đường chỉ thẳng tới Thiên hà Andromeda M31.", descEn: "Red giant guide star pointing skywatchers directly toward the Andromeda Galaxy M31." },
+        { id: "Polaris", vi: "Sao Bắc Cực (Polaris)", en: "Polaris", ra: 37.954, dec: 89.264, mag: 1.98, bv: 0.6, dist: "433 ly", desc: "Ngôi sao định hướng phương Bắc tại Thiên cực Bắc hiện tại.", descEn: "Present-day North Star sitting within a degree of Earth's northern celestial pole." },
+        { id: "Thuban", vi: "Sao Hữu Khu (Thuban)", en: "Thuban", ra: 211.097, dec: 64.376, mag: 3.67, bv: -0.05, dist: "303 ly", desc: "Sao Bắc Cực cổ đại thời Ai Cập xây Kim Tự Tháp (~4.000–4.600 năm trước).", descEn: "Ancient North Star when the Egyptian pyramids were built roughly 4,600 years ago." },
+        { id: "Bellatrix", vi: "Sao Sâm Tú Ngũ", en: "Bellatrix", ra: 81.283, dec: 6.35, mag: 1.64, bv: -0.22, dist: "250 ly", desc: "Ngôi sao vai trái của Lạp Hộ.", descEn: "Hot blue giant star marking the western shoulder of Orion." },
+        { id: "Alnilam", vi: "Sao Sâm Tú Nhị (Alnilam)", en: "Alnilam", ra: 84.053, dec: -1.202, mag: 1.69, bv: -0.19, dist: "2,000 ly", desc: "Ngôi sao trung tâm Đai Lạp Hộ — nằm xa hơn Mintaka/Alnitak tới ~800 năm ánh sáng.", descEn: "Middle jewel of Orion's Belt, a hyper-luminous blue supergiant 2,000 ly away." },
+        { id: "Alnitak", vi: "Sao Sâm Tú Nhất (Alnitak)", en: "Alnitak", ra: 85.19, dec: -1.943, mag: 1.77, bv: -0.21, dist: "1,260 ly", desc: "Hệ 3 sao cực Đông của Đai Lạp Hộ.", descEn: "Easternmost triple star of Orion's Belt hovering beside the Horsehead and Flame Nebulae." },
+        { id: "Mintaka", vi: "Sao Sâm Tú Tam (Mintaka)", en: "Mintaka", ra: 83.002, dec: -0.299, mag: 2.23, bv: -0.22, dist: "1,200 ly", desc: "Ngôi sao cực Tây của Đai Lạp Hộ.", descEn: "Westernmost star of Orion's Belt lying right along the Celestial Equator." },
+        { id: "Saiph", vi: "Sao Sâm Tú Lục", en: "Saiph", ra: 86.939, dec: -9.67, mag: 2.09, bv: -0.18, dist: "650 ly", desc: "Ngôi sao đầu gối Đông Nam của Lạp Hộ.", descEn: "Blue supergiant marking the southeastern knee of Orion." },
+        { id: "Dubhe", vi: "Sao Thiên Xu (Dubhe)", en: "Dubhe", ra: 165.932, dec: 61.751, mag: 1.79, bv: 1.07, dist: "123 ly", desc: "Ngôi sao chỉ hướng Bắc Cực trong gầu Bắc Đẩu.", descEn: "Outer lip of the Big Dipper bowl, pairing with Merak to point straight to Polaris." },
+        { id: "Merak", vi: "Sao Thiên Toàn (Merak)", en: "Merak", ra: 165.46, dec: 56.382, mag: 2.37, bv: -0.02, dist: "79.7 ly", desc: "Ngôi sao thứ hai của gầu Bắc Đẩu.", descEn: "Second pointer star of the Big Dipper guiding eyes north toward Polaris." },
+        { id: "Phecda", vi: "Sao Thiên Cơ (Phecda)", en: "Phecda", ra: 178.458, dec: 53.695, mag: 2.44, bv: 0.0, dist: "83.2 ly", desc: "Đỉnh dưới bên trong của gầu Bắc Đẩu.", descEn: "Lower-left corner star of the Big Dipper's bowl in Ursa Major." },
+        { id: "Megrez", vi: "Sao Thiên Quyền (Megrez)", en: "Megrez", ra: 183.857, dec: 57.033, mag: 3.31, bv: 0.08, dist: "80.5 ly", desc: "Khớp nối giữa thân gầu và tay cầm Bắc Đẩu.", descEn: "Junction star connecting the Big Dipper's bowl to its handle." },
+        { id: "Alioth", vi: "Sao Ngọc Hành (Alioth)", en: "Alioth", ra: 193.507, dec: 55.96, mag: 1.77, bv: -0.02, dist: "82.6 ly", desc: "Ngôi sao sáng nhất trong chòm Đại Hùng.", descEn: "Brightest star in Ursa Major, shining in the handle of the Big Dipper." },
+        { id: "Mizar", vi: "Sao Khai Dương (Mizar & Alcor)", en: "Mizar & Alcor", ra: 200.981, dec: 54.925, mag: 2.04, bv: 0.06, dist: "82.9 ly", desc: "Hệ 6 sao nổi tiếng mắt thường tách được cặp đôi Mizar–Alcor.", descEn: "Famous six-star system whose wide Mizar–Alcor pairing serves as a classic naked-eye test." },
+        { id: "Alkaid", vi: "Sao Diêu Quang (Alkaid)", en: "Alkaid", ra: 206.885, dec: 49.313, mag: 1.86, bv: -0.19, dist: "104 ly", desc: "Ngôi sao đầu cán gầu Bắc Đẩu, di chuyển ngược hướng phần còn lại.", descEn: "Tip of the Big Dipper's handle, drifting independently from the Ursa Major Moving Group." },
+        { id: "Acrux", vi: "Sao Thập Tự Alpha (Acrux)", en: "Acrux", ra: 186.65, dec: -63.099, mag: 0.76, bv: -0.24, dist: "321 ly", desc: "Hệ sao xanh sáng nhất chòm Nam Thập Tự.", descEn: "Brightest blue multiple system anchoring the foot of the Southern Cross." },
+        { id: "Mimosa", vi: "Sao Thập Tự Beta (Mimosa)", en: "Mimosa", ra: 191.93, dec: -59.689, mag: 1.25, bv: -0.23, dist: "280 ly", desc: "Sao khổng lồ xanh rực ở cánh Đông Nam Thập Tự.", descEn: "Luminous blue-white giant star forming the eastern arm of Crux." },
+        { id: "Gacrux", vi: "Sao Thập Tự Gamma (Gacrux)", en: "Gacrux", ra: 187.792, dec: -57.113, mag: 1.64, bv: 1.59, dist: "88.6 ly", desc: "Sao khổng lồ đỏ gần nhất trên đỉnh Nam Thập Tự.", descEn: "Closest M-type red giant star to the Sun, crowning the top of the Southern Cross." },
+        { id: "Castor", vi: "Sao Bắc Hà Nhị (Castor)", en: "Castor", ra: 113.65, dec: 31.888, mag: 1.58, bv: 0.03, dist: "51 ly", desc: "Hệ sáu sao nổi tiếng trong Song Tử.", descEn: "Remarkable sextuple star system of three orbiting binaries in Gemini." },
       ];
 
       /* Astrophysics, Spectral Structure, Discovery, Satellites & Deep-Time Metadata */
@@ -3783,7 +3815,7 @@
           descEn: "X-ray binary with a K-type companion (period ≈ 6.5 d); outbursts in 1938, 1989 and 2015.",
           coreVi: "Đĩa bồi tụ nghiêng nhiều, bùng nổ theo từng đợt", coreEn: "Strongly inclined accretion disk that flares in outbursts",
           discoveredYear: "1938 (nova) • xác nhận hố đen ≈ 1992", discovererVi: "Wachmann (1938); Casares và cộng sự (1992)", discovererEn: "Wachmann (1938); Casares et al. (1992)",
-          satellites: [{ name: "Sao đồng hành loại K", kindVi: "Sao cận kề", kindEn: "Close K-type companion", dist: "≈ 0,2 AU" }] },
+          satellites: [{ name: "Sao đồng hành loại K", nameEn: "Close K-type companion", kindVi: "Sao cận kề", kindEn: "Close K-type companion", dist: "≈ 0,2 AU" }] },
         { id: "TON618", vi: "Chuẩn tinh TON 618", en: "TON 618", ra: 187.10404, dec: 31.47731, mag: 15.9,
           dist: "z ≈ 2,2 (≈ 10,8 tỷ năm ánh sáng)", distLy: 1.08e10, color: "#B79CFF", aliases: ["ton 618", "ton618", "quasar chuan tinh"],
           bh: { massSun: 4.07e10, diskI: 1.0, diskT: 20000, diskOut: 18, incl: 30, jet: 0 },
@@ -3801,6 +3833,7 @@
           starTypeEn: b.bh.massSun >= 1e5 ? "Supermassive Black Hole" : "Stellar-mass Black Hole",
           typeColor: "#B79CFF", tempK: "--",
           massRad: `${b.massNoteVi} • Rs ≈ ${b.rsKm >= 1e6 ? b.rsKm.toExponential(1) : Math.round(b.rsKm)} km`,
+          massRadEn: `${b.massNoteEn} • Rs ≈ ${b.rsKm >= 1e6 ? b.rsKm.toExponential(1) : Math.round(b.rsKm)} km`,
           coreVi: b.coreVi, coreEn: b.coreEn,
           ageYears: 1e9, totalLifeYears: 1e67, remainingYears: 1e67,
           shutdownVi: "Bay hơi Hawking sau ≈ 10⁶⁷ năm hoặc hơn", shutdownEn: "Hawking evaporation after ≈ 10⁶⁷ yr or more",
@@ -3832,6 +3865,7 @@
           discoveredYear: "2016", discovererVi: "Guillem Anglada-Escudé & ESO (HARPS)", discovererEn: "Guillem Anglada-Escudé & ESO (HARPS)",
           hostStar: "Proxima Centauri", bestSeasonVi: "Tháng 4 – Tháng 7", bestSeasonEn: "April – July",
           desc: "Ngoại hành tinh đất đá gần Trái Đất nhất nằm trong vùng có thể tồn tại nước lỏng.",
+          descEn: "Closest rocky exoplanet to Earth, orbiting within Proxima Centauri's temperate habitable zone.",
         },
         {
           id: "Ross_128_b", vi: "Ross 128 b (Sao chủ hiền hòa)", en: "Ross 128 b",
@@ -3852,6 +3886,7 @@
           discoveredYear: "2017", discovererVi: "Xavier Bonfils & ESO (HARPS)", discovererEn: "Xavier Bonfils & ESO (HARPS)",
           hostStar: "Ross 128", bestSeasonVi: "Tháng 3 – Tháng 6", bestSeasonEn: "March – June",
           desc: "Hành tinh đất đá nằm quanh một sao lùn đỏ cực kỳ ít bão từ — môi trường an toàn hiếm có cho sự sống.",
+          descEn: "Temperate rocky exoplanet orbiting a magnetically quiet red dwarf with remarkably few stellar flares.",
         },
         {
           id: "TRAPPIST_1e", vi: "TRAPPIST-1e (Ngọc trai đại dương)", en: "TRAPPIST-1e",
@@ -3872,6 +3907,7 @@
           discoveredYear: "2017", discovererVi: "Michaël Gillon & NASA Spitzer", discovererEn: "Michaël Gillon & NASA Spitzer",
           hostStar: "TRAPPIST-1", bestSeasonVi: "Tháng 8 – Tháng 11", bestSeasonEn: "August – November",
           desc: "Hành tinh thứ 4 trong hệ 7 thế giới đất đá TRAPPIST-1 — trọng điểm tìm dấu hiệu sinh học của JWST.",
+          descEn: "Fourth planet in the seven-world TRAPPIST-1 system and a prime JWST target for atmospheric biosignatures.",
         },
         {
           id: "Kepler_442b", vi: "Kepler-442b (Siêu Trái Đất)", en: "Kepler-442b",
@@ -3892,6 +3928,7 @@
           discoveredYear: "2015", discovererVi: "Kính không gian NASA Kepler", discovererEn: "NASA Kepler Mission",
           hostStar: "Kepler-442", bestSeasonVi: "Tháng 6 – Tháng 9", bestSeasonEn: "June – September",
           desc: "Siêu Trái Đất quay quanh sao lùn cam ở chòm Thiên Cầm, được đánh giá cao hơn cả Trái Đất về độ ổn định năng lượng.",
+          descEn: "Rocky Super-Earth orbiting a long-lived K-type orange dwarf in Lyra with high superhabitability scores.",
         },
         {
           id: "Kepler_452b", vi: "Kepler-452b (Anh em Trái Đất 2.0)", en: "Kepler-452b (Earth 2.0)",
@@ -3912,6 +3949,7 @@
           discoveredYear: "2015", discovererVi: "Jon Jenkins / NASA Kepler", discovererEn: "Jon Jenkins / NASA Kepler",
           hostStar: "Kepler-452", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
           desc: "Hành tinh đầu tiên cỡ cận Trái Đất quay trong vùng ở được của một ngôi sao loại G2 hệt Mặt Trời.",
+          descEn: "First near-Earth-sized planet confirmed in the habitable zone of a Sun-like G2 host star.",
         },
         {
           id: "TOI_700_d", vi: "TOI-700 d (Vùng ôn đới TESS)", en: "TOI-700 d",
@@ -3932,6 +3970,7 @@
           discoveredYear: "2020", discovererVi: "Emily Gilbert & NASA TESS", discovererEn: "Emily Gilbert & NASA TESS",
           hostStar: "TOI-700", bestSeasonVi: "Tháng 12 – Tháng 3", bestSeasonEn: "December – March",
           desc: "Thế giới đất đá kích thước gần hệt Trái Đất, có chị em TOI-700 e cũng nằm sát vùng ở được.",
+          descEn: "Nearly Earth-sized habitable-zone rocky world discovered by TESS alongside sibling TOI-700 e.",
         },
         {
           id: "LHS_1140_b", vi: "LHS 1140 b (Thế giới Đại dương Mắt Bò)", en: "LHS 1140 b",
@@ -3952,6 +3991,7 @@
           discoveredYear: "2017", discovererVi: "Jason Dittmann / MEarth Project", discovererEn: "Jason Dittmann / MEarth Project",
           hostStar: "LHS 1140", bestSeasonVi: "Tháng 9 – Tháng 12", bestSeasonEn: "September – December",
           desc: "Siêu Trái Đất đại dương hàng đầu được James Webb xác nhận tiềm năng chứa biển lỏng & khí quyển Nitơ.",
+          descEn: "Premier ocean Super-Earth candidate backed by JWST observations suggesting a nitrogen sky and liquid surface sea.",
         },
         {
           id: "K2_18b", vi: "K2-18 b (Hành tinh Hycean)", en: "K2-18 b",
@@ -3972,6 +4012,7 @@
           discoveredYear: "2015", discovererVi: "NASA K2 & Montet et al.", discovererEn: "NASA K2 / Montet et al.",
           hostStar: "K2-18", bestSeasonVi: "Tháng 2 – Tháng 5", bestSeasonEn: "February – May",
           desc: "Thế giới đại dương Hydro (Hycean) nổi tiếng với dấu vết khí hữu cơ được Kính James Webb ghi nhận.",
+          descEn: "Renowned Hycean sub-Neptune candidate with methane and carbon dioxide detected in its hydrogen-rich sky by JWST.",
         },
         {
           id: "TRAPPIST_1f", vi: "TRAPPIST-1f (Đại dương băng)", en: "TRAPPIST-1f",
@@ -3992,6 +4033,7 @@
           discoveredYear: "2017", discovererVi: "Michaël Gillon & ESO/NASA", discovererEn: "Michaël Gillon & ESO/NASA",
           hostStar: "TRAPPIST-1", bestSeasonVi: "Tháng 8 – Tháng 11", bestSeasonEn: "August – November",
           desc: "Hành tinh thứ 5 trong hệ TRAPPIST-1 với lượng nước ước tính lớn gấp hàng trăm lần Trái Đất.",
+          descEn: "Fifth world in the TRAPPIST-1 system estimated to hold hundreds of times Earth's ocean mass in ice and water.",
         },
         {
           id: "Kepler_186f", vi: "Kepler-186f (Cột mốc lịch sử 2014)", en: "Kepler-186f",
@@ -4012,6 +4054,7 @@
           discoveredYear: "2014", discovererVi: "Elisa Quintana / NASA Kepler", discovererEn: "Elisa Quintana / NASA Kepler",
           hostStar: "Kepler-186", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
           desc: "Hành tinh lịch sử mở màn kỷ nguyên săn 'Trái Đất thứ hai' năm 2014 ở chòm Thiên Nga.",
+          descEn: "Historic 2014 milestone: first Earth-sized planet discovered in the habitable zone of another star (Cygnus).",
         },
         {
           id: "HD_189733_b", vi: "HD 189733 b (Mưa Thủy Tinh Siêu Thanh)", en: "HD 189733 b (Glass Rain)",
@@ -4033,6 +4076,7 @@
           discoveredYear: "2005", discovererVi: "Frédéric Pont & Đài Haute-Provence", discovererEn: "Pont et al. / Haute-Provence",
           hostStar: "HD 189733", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
           desc: "Hành tinh xanh thẫm nổi tiếng với những cơn gió 8.700 km/h và mưa thủy tinh nóng chảy bay ngang.",
+          descEn: "Cobalt-blue Hot Jupiter whipped by 8,700 km/h supersonic winds and sideways molten glass rain.",
         },
         {
           id: "WASP_76_b", vi: "WASP-76 b (Mưa Sắt Nóng Chảy)", en: "WASP-76 b (Molten Iron Rain)",
@@ -4054,6 +4098,7 @@
           discoveredYear: "2013", discovererVi: "SuperWASP / VLT ESPRESSO (2020 mưa sắt)", discovererEn: "SuperWASP / VLT ESPRESSO",
           hostStar: "WASP-76", bestSeasonVi: "Tháng 9 – Tháng 12", bestSeasonEn: "September – December",
           desc: "Hành tinh địa ngục nơi bầu trời ban đêm trút xuống những cơn mưa sắt lỏng nung đỏ.",
+          descEn: "Ultra-hot gas giant where vaporized daytime iron condenses on the nightside into molten iron rain.",
         },
         {
           id: "55_Cancri_e", vi: "55 Cancri e (Hành Tinh Kim Cương & Dung Nham)", en: "55 Cancri e (Lava & Diamond World)",
@@ -4075,6 +4120,7 @@
           discoveredYear: "2004", discovererVi: "Barbara McArthur / McDonald Observatory", discovererEn: "McArthur et al. (2004)",
           hostStar: "55 Cancri", bestSeasonVi: "Tháng 1 – Tháng 4", bestSeasonEn: "January – April",
           desc: "Siêu Trái Đất dung nham nổi tiếng giàu carbon và lớp kim cương khổng lồ bên dưới lớp vỏ đá.",
+          descEn: "Lava-covered carbon Super-Earth theorized to harbor deep high-pressure diamond layers beneath its crust.",
         },
         {
           id: "Gliese_436_b", vi: "Gliese 436 b (Hành Tinh Băng Nóng Cháy 439°C)", en: "Gliese 436 b ('Burning Ice' World)",
@@ -4096,6 +4142,7 @@
           discoveredYear: "2004", discovererVi: "R. Paul Butler & Geoffrey Marcy", discovererEn: "Butler & Marcy (2004)",
           hostStar: "Gliese 436", bestSeasonVi: "Tháng 3 – Tháng 6", bestSeasonEn: "March – June",
           desc: "Hải Vương Tinh nóng nghịch lý nơi băng nước tồn tại ở trạng thái rắn ở 439°C nhờ áp suất nén khổng lồ.",
+          descEn: "Paradoxical Hot Neptune where immense gravity compresses water into solid 'burning ice' even at 439°C.",
         },
       ];
 
@@ -4148,6 +4195,8 @@
           birthTime: "",
           birthSouth: false,
           gender: "",
+          occupationGroup: "",
+          occupationDetail: "",
           lat: 10.8231,
           lon: 106.6297,
           locName: "TP.HCM",
@@ -4286,6 +4335,8 @@
         tuviSelectedPalace: 2,
         tuviChart: null,
         tuviAltChart: null,
+        _tuviReportKey: "",
+        _tuviDvStepsAll: false,
         solarSystem: null,
         dailyVia: null,
         projectedHits: [],
@@ -4309,8 +4360,85 @@
         return state.lang === "en" ? (obj.en || obj.vi || obj.id) : (obj.vi || obj.en || obj.id);
       }
 
+      function tvEn() {
+        return window.SkyTuViEngine && window.SkyTuViEngine.TV_EN ? window.SkyTuViEngine.TV_EN : null;
+      }
+
       function palaceLabel(vnName) {
-        return state.lang === "en" ? (PALACE_EN[vnName] || vnName) : vnName;
+        if (state.lang !== "en") return vnName;
+        const E = tvEn();
+        if (E) return E.palace(vnName);
+        return PALACE_EN[vnName] ? PALACE_EN[vnName].split(" ")[0] : vnName;
+      }
+
+      function palaceOrigLabel(vnName) {
+        const E = tvEn();
+        return E ? E.palaceOrig(vnName) : vnName;
+      }
+
+      function chiLabel(c) {
+        const idx = typeof c === "number" ? c : CHI.indexOf(c);
+        if (state.lang === "en") {
+          const E = tvEn();
+          if (E) return E.chi(idx >= 0 ? idx : c);
+        }
+        return idx >= 0 ? CHI[idx] : (c || "");
+      }
+
+      function starLabel(s) {
+        const E = tvEn();
+        return state.lang === "en" && E ? E.star(s) : s;
+      }
+
+      function cucLabel(s) {
+        const E = tvEn();
+        return state.lang === "en" && E ? E.cuc(s) : s;
+      }
+
+      function trangSinhLabel(s) {
+        const E = tvEn();
+        return state.lang === "en" && E ? E.trangSinh(s) : s;
+      }
+
+      function tuHoaLabel(s) {
+        const E = tvEn();
+        return state.lang === "en" && E ? E.tuHoa(s) : s;
+      }
+
+      function tuHoaBadge(s) {
+        if (state.lang === "en") {
+          const E = tvEn();
+          if (E) return E.tuHoaBadge(s);
+        }
+        return String(s || "").replace("Hóa ", "").slice(0, 1);
+      }
+
+      function tuanTrietLabel(s) {
+        const E = tvEn();
+        return state.lang === "en" && E ? E.tuanTriet(s) : s;
+      }
+
+      function canChiYearLabel(tv) {
+        if (!tv) return "";
+        const E = tvEn();
+        if (state.lang === "en" && E && tv.yearCanIdx != null && tv.yearChiIdx != null) {
+          return E.yearCanChi(tv.yearCanIdx, tv.yearChiIdx);
+        }
+        return tv.yearCanChi || "";
+      }
+
+      function brightLabel(tag) {
+        const E = tvEn();
+        return state.lang === "en" && E ? E.bright(tag) : tag;
+      }
+
+      function fmtDistDisplay(dist, lang) {
+        if (!dist) return dist || "";
+        if ((lang || state.lang) !== "en") return dist;
+        return String(dist)
+          .replace(/\btỷ năm ánh sáng\b/gi, "Bly")
+          .replace(/\btriệu năm ánh sáng\b/gi, "Mly")
+          .replace(/\bnăm ánh sáng\b/gi, "ly");
       }
 
       function normalizeVi(str) {
@@ -5025,12 +5153,14 @@
         const isEn = state.lang === "en";
         const name = (state.profile.locName || "").trim() || formatLatLon(state.profile.lat, state.profile.lon);
         const coordsStr = formatLatLon(state.profile.lat, state.profile.lon);
-        setTxt("sky-loc-label", name);
-        setTxt("tools-loc-label", `${t("locBtnToolsPrefix")}: ${name}`);
-        setTxt("pf-coords", `${coordsStr} (${name})`);
+        const safePlace = `<span data-i18n-allow-vi="place">${escapeHtml(name)}</span>`;
+        setHtml("sky-loc-label", safePlace);
+        setHtml("tools-loc-label", `${escapeHtml(t("locBtnToolsPrefix"))}: ${safePlace}`);
+        setHtml("pf-coords", `${escapeHtml(coordsStr)} (${safePlace})`);
 
         const addrEl = $("pf-address-line");
         if (addrEl) {
+          addrEl.setAttribute("data-i18n-allow-vi", "place");
           if (state.profile.address) {
             addrEl.textContent = `🏠 ${state.profile.address}`;
             addrEl.classList.remove("hidden");
@@ -5047,7 +5177,7 @@
         const ckLon = $("ck-orig-lon") && Number.isFinite(parseFloat($("ck-orig-lon").value))
           ? parseFloat($("ck-orig-lon").value)
           : (state.cockpit.originLon != null ? state.cockpit.originLon : state.profile.lon);
-        setTxt("ck-orig-loc-badge", `📍 ${badgeName || (isEn ? "Earth" : "Trái Đất")} (${ckLat.toFixed(2)}°, ${ckLon.toFixed(2)}°)`);
+        setHtml("ck-orig-loc-badge", `📍 <span data-i18n-allow-vi="place">${escapeHtml(badgeName || (isEn ? "Earth" : "Trái Đất"))}</span> (${ckLat.toFixed(2)}°, ${ckLon.toFixed(2)}°)`);
       }
 
       function renderCockpitOriginNearbyChips() {
@@ -5453,7 +5583,7 @@
             starTypeEn: isExt ? "Extreme Exoplanet" : "Habitable Exoplanet",
             typeColor: isExt ? "#FF7B54" : "#4AC29A",
             pmRA: 0, pmDec: 0,
-            satellites: obj.hostStar ? [{ name: obj.hostStar, kindVi: "Sao chủ", kindEn: "Host Star", dist: isExt ? "Quỹ đạo cực cận" : "Vùng ở được" }] : [],
+            satellites: obj.hostStar ? [{ name: obj.hostStar, kindVi: "Sao chủ", kindEn: "Host Star", dist: isExt ? "Quỹ đạo cực cận" : "Vùng ở được", distEn: isExt ? "Ultra-short orbit" : "Habitable Zone" }] : [],
           }, obj);
         }
         const base = ASTRO_PROFILES[obj.id];
@@ -6025,6 +6155,7 @@
           ra: 0,
           dec: 0,
           desc: "Hành tinh xanh có đại dương nước lỏng, mưa H₂O, bão nhiệt đới và cực quang từ trường.",
+          descEn: "Our blue home world with liquid water oceans, rainfall, tropical cyclones, and magnetic auroras.",
           searchText: normalizeVi(`Earth Trai Dat home world planet hanh tinh ${solarAliasText("Earth")} ${PW ? PW.getSearchKeywords("Earth") : ""}`),
         });
         // The outer three come from the ephemeris with the other bodies. Only the Kepler fallback lacks them: keep them findable there.
@@ -6054,6 +6185,7 @@
             mag: 2.0 + (c.isNew ? (c.rank || 1) - 1 : 0),
             dist: "IAU Constellation",
             desc: hasMeta ? `${c.vi} — ${mm.figureVi}` : (c.la ? `${c.vi} — ${c.la} (${c.mean})` : `${c.vi} (${c.en})`),
+            descEn: hasMeta ? `${c.en} — ${mm.figureEn}` : (c.la ? `${c.la} (${c.mean})` : `${c.en}`),
             searchText: normalizeVi(`${c.id} ${c.vi} ${c.en} chom sao constellation ${hasMeta ? aliasTxt : ""} ${c.la || ""} ${c.gen || ""} ${c.mean || ""} ${c.viS || ""} ${c.aliases || ""}`),
           }));
         });
@@ -6080,8 +6212,10 @@
         });
         list.push(Object.assign({}, MILKY_WAY, {
           dist: state.lang === "en" ? "You are inside it (centre ~26,700 ly away)" : "Bạn đang ở bên trong (tâm cách ~26.700 ly)",
+          distEn: "You are inside it (centre ~26,700 ly away)",
           distLy: 26700,
           desc: state.lang === "en" ? "Our home galaxy: a barred spiral of hundreds of billions of stars." : "Thiên hà nhà của chúng ta: một xoắn ốc có thanh với hàng trăm tỉ ngôi sao.",
+          descEn: "Our home galaxy: a barred spiral of hundreds of billions of stars.",
           searchText: normalizeVi(`${MILKY_WAY.id} ${MILKY_WAY.vi} ${MILKY_WAY.en} ${MW_KEYS.join(" ")} galaxy thien ha`),
         }));
         try { craftCatalogEntries().forEach((x) => list.push(Object.assign({}, x))); } catch (e) { /* craft catalogue is optional */ }
@@ -6886,9 +7020,12 @@
         const npName = isEn ? PLANETS_META[top.nk].en : PLANETS_META[top.nk].vi;
         setTxt("via-headline", isEn ? `${fpName} ${aspName} Natal ${npName}` : `${fpName} chiếu ${npName} (${aspName})`);
 
-        setTxt("via-reading", isEn
-          ? `Day ${dayCan} ${dayChi} (${dayHanh} Element) meets ${state.profile.name}'s ${tv.activeDV.daiVan}y Major Decade in ${palaceLabel(tv.activeDV.name)}. ${fpName} transiting ${focusPlanet.sign.en} creates ${score >= 75 ? "high-leverage clarity—stop overthinking and lock in your key move" : score >= 55 ? "steady traction—finish open loops before starting anything new" : "subtle friction—keep reactions short and protect your calendar"}.`
-          : `Hôm nay ngày ${dayCan} ${dayChi} (Hành ${dayHanh}), kết hợp Đại Vận ${tv.activeDV.daiVan}t tại cung ${tv.activeDV.name} (${tv.activeDV.chi}) của ${state.profile.name}. ${fpName} đang đi qua ${focusPlanet.sign.name} tạo nhịp năng lượng ${score >= 75 ? "cực thuận lợi để chủ động chốt việc và mở rộng kết nối" : score >= 55 ? "ổn định, thích hợp xử lý dứt điểm việc cũ và giữ bình tĩnh" : "hơi căng thẳng nhẹ, nên đi chậm lại và tránh tranh luận không cần thiết"}.`
+        const dayCanChiEn = isEn && tvEn() ? tvEn().yearCanChi(dayCanIdx, dayChiIdx) : `${dayCan} ${dayChi}`;
+        const dayHanhEn = isEn && tvEn() ? tvEn().hanh(dayHanh) : dayHanh;
+        const safeUserHtml = `<span data-i18n-allow-vi="user">${escapeHtml(state.profile.name)}</span>`;
+        setHtml("via-reading", isEn
+          ? `Day ${escapeHtml(dayCanChiEn)} (${escapeHtml(dayHanhEn)} Element) meets ${safeUserHtml}'s ${tv.activeDV.daiVan}y Major Decade in ${escapeHtml(palaceLabel(tv.activeDV.name))}. ${escapeHtml(fpName)} transiting ${escapeHtml(focusPlanet.sign.en)} creates ${score >= 75 ? "high-leverage clarity—stop overthinking and lock in your key move" : score >= 55 ? "steady traction—finish open loops before starting anything new" : "subtle friction—keep reactions short and protect your calendar"}.`
+          : `Hôm nay ngày ${escapeHtml(dayCan)} ${escapeHtml(dayChi)} (Hành ${escapeHtml(dayHanh)}), kết hợp Đại Vận ${tv.activeDV.daiVan}t tại cung ${escapeHtml(tv.activeDV.name)} (${escapeHtml(tv.activeDV.chi)}) của ${safeUserHtml}. ${escapeHtml(fpName)} đang đi qua ${escapeHtml(focusPlanet.sign.name)} tạo nhịp năng lượng ${score >= 75 ? "cực thuận lợi để chủ động chốt việc và mở rộng kết nối" : score >= 55 ? "ổn định, thích hợp xử lý dứt điểm việc cũ và giữ bình tĩnh" : "hơi căng thẳng nhẹ, nên đi chậm lại và tránh tranh luận không cần thiết"}.`
         );
 
         if (ext) {
@@ -6963,10 +7100,12 @@
           : (gh < 12 ? "Sáng đầu óc minh mẫn, hợp xuất hành." : "Chiều năng lượng lên cao, dễ gặp quý nhân.")
         );
 
-        setTxt("via-canchi", `${dayCan} ${dayChi}`);
-        setTxt("via-nguhanh", isEn ? `${dayHanh} Element` : `Hành ${dayHanh}`);
+        const dayCanChiDisp = isEn && tvEn() ? tvEn().yearCanChi(dayCanIdx, dayChiIdx) : `${dayCan} ${dayChi}`;
+        const dayHanhDisp = isEn && tvEn() ? tvEn().hanh(dayHanh) : dayHanh;
+        setTxt("via-canchi", dayCanChiDisp);
+        setTxt("via-nguhanh", isEn ? `${dayHanhDisp} Element` : `Hành ${dayHanh}`);
         setTxt("via-daivan", `${tv.activeDV.daiVan}${isEn ? "y" : "t"} • ${palaceLabel(tv.activeDV.name)}`);
-        setTxt("via-cuc", tv.cucName);
+        setTxt("via-cuc", cucLabel(tv.cucName));
         setTxt("via-lifepath", isEn ? `Life Path ${lifePath}` : `Chủ đạo ${lifePath}`);
         setTxt("via-pday", isEn ? `Day ${personalDay}` : `Ngày ${personalDay}`);
 
@@ -7016,7 +7155,7 @@
                   picked ? "bg-gold text-obsidian border-gold font-bold" : "bg-obsidian text-ivory border-[rgba(244,240,232,0.16)] hover:border-gold"
                 }">
                 <span>${rel.icon}</span>
-                <span>${escapeHtml(p.name)}</span>
+                <span data-i18n-allow-vi="user">${escapeHtml(p.name)}</span>
                 <span class="text-[9px] opacity-80">(${isEn ? rel.en : rel.vi})</span>
               </button>
             `;
@@ -7049,6 +7188,18 @@
         const syn = eng.analyzeRelationships(entries, state.lang);
         if (!syn) return;
 
+        const userNames = entries.map((e) => e.person.name).filter(Boolean).sort((a, b) => b.length - a.length);
+        const markNamesHtml = (str) => {
+          let s = escapeHtml(str);
+          userNames.forEach((nm) => {
+            const escNm = escapeHtml(nm);
+            if (escNm && s.includes(escNm)) {
+              s = s.split(escNm).join(`<span data-i18n-allow-vi="user">${escNm}</span>`);
+            }
+          });
+          return s;
+        };
+
         // Collapsible reading blocks (<details>); the first two are open by default.
         const relTxtCls = { jade: "text-jade/95", vermilion: "text-vermilion/95", gold: "text-gold/95" };
         const relMark = { jade: "✓", vermilion: "!", gold: "→" };
@@ -7056,9 +7207,9 @@
           const tn = sec.tone || "";
           const bulletCls = relTxtCls[tn] || "text-ivory/90";
           const mark = relMark[tn] || "•";
-          const bodyHtml = sec.body ? `<p class="text-ivory/90">${escapeHtml(sec.body)}</p>` : "";
+          const bodyHtml = sec.body ? `<p class="text-ivory/90">${markNamesHtml(sec.body)}</p>` : "";
           const listHtml = (sec.bullets && sec.bullets.length)
-            ? `<ul class="space-y-1.5">${sec.bullets.map((b) => `<li class="flex items-start gap-1.5 ${bulletCls}"><span class="shrink-0 text-gold">${mark}</span><span class="min-w-0">${escapeHtml(b)}</span></li>`).join("")}</ul>`
+            ? `<ul class="space-y-1.5">${sec.bullets.map((b) => `<li class="flex items-start gap-1.5 ${bulletCls}"><span class="shrink-0 text-gold">${mark}</span><span class="min-w-0">${markNamesHtml(b)}</span></li>`).join("")}</ul>`
             : "";
           return `
             <details class="rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)]"${si < openCount ? " open" : ""}>
@@ -7087,24 +7238,25 @@
           if (syn.groupSummary) {
             const gs = syn.groupSummary;
             groupEl.classList.remove("hidden");
-            const elemPills = Object.keys(gs.counts).map((k) => `
-              <span class="px-2 py-0.5 rounded bg-obsidian border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-ivory">${k}: <strong class="text-gold">${gs.counts[k]}</strong></span>
-            `).join("");
+            const elemPills = Object.keys(gs.counts).map((k) => {
+              const elLbl = isEn && tvEn() ? tvEn().hanh(k) : k;
+              return `<span class="px-2 py-0.5 rounded bg-obsidian border border-[rgba(244,240,232,0.12)] text-[10px] font-mono text-ivory">${escapeHtml(elLbl)}: <strong class="text-gold">${gs.counts[k]}</strong></span>`;
+            }).join("");
             groupEl.innerHTML = `
               <div class="flex items-center justify-between gap-2">
                 <h4 class="text-xs font-bold text-jade uppercase font-mono">🌐 ${isEn ? `Group Synergy (${entries.length} People)` : `Tổng Quan Tương Quan Nhóm (${entries.length} người)`}</h4>
                 <span class="px-2 py-0.5 rounded-full bg-jade/20 border border-jade/45 text-jade text-[10px] font-mono font-bold">${gs.avgScore}%</span>
               </div>
               <div class="flex flex-wrap gap-1.5">${elemPills}</div>
-              <p class="text-[11px] text-ivory/90 leading-relaxed">${escapeHtml(gs.strategyText)}</p>
+              <p class="text-[11px] text-ivory/90 leading-relaxed">${markNamesHtml(gs.strategyText)}</p>
               <div class="grid grid-cols-2 gap-2 text-[10px]">
                 <div class="p-2 rounded-xl bg-obsidian border border-jade/30">
                   <p class="font-mono text-muted">${isEn ? "STRONGEST BOND" : "CẶP HÒA HỢP NHẤT"}</p>
-                  <p class="font-bold text-jade mt-0.5 truncate">${escapeHtml(gs.bestPair.a.name)} ↔ ${escapeHtml(gs.bestPair.b.name)} (${gs.bestPair.score}%)</p>
+                  <p class="font-bold text-jade mt-0.5 truncate"><span data-i18n-allow-vi="user">${escapeHtml(gs.bestPair.a.name)}</span> ↔ <span data-i18n-allow-vi="user">${escapeHtml(gs.bestPair.b.name)}</span> (${gs.bestPair.score}%)</p>
                 </div>
                 <div class="p-2 rounded-xl bg-obsidian border border-vermilion/30">
                   <p class="font-mono text-muted">${isEn ? "NEEDS BALANCE" : "CẶP CẦN DUNG HÒA"}</p>
-                  <p class="font-bold text-vermilion mt-0.5 truncate">${escapeHtml(gs.tensionPair.a.name)} ↔ ${escapeHtml(gs.tensionPair.b.name)} (${gs.tensionPair.score}%)</p>
+                  <p class="font-bold text-vermilion mt-0.5 truncate"><span data-i18n-allow-vi="user">${escapeHtml(gs.tensionPair.a.name)}</span> ↔ <span data-i18n-allow-vi="user">${escapeHtml(gs.tensionPair.b.name)}</span> (${gs.tensionPair.score}%)</p>
                 </div>
               </div>
               ${gs.sections && gs.sections.length ? `
@@ -7130,9 +7282,9 @@
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <p class="text-xs font-bold text-ivory leading-snug">
-                      <span>${escapeHtml(p.a.name)}</span>
+                      <span data-i18n-allow-vi="user">${escapeHtml(p.a.name)}</span>
                       <span class="text-gold mx-1">↔</span>
-                      <span>${escapeHtml(p.b.name)}</span>
+                      <span data-i18n-allow-vi="user">${escapeHtml(p.b.name)}</span>
                     </p>
                     <p class="text-[10px] font-mono text-muted mt-0.5">${escapeHtml(p.roleALabel)} ↔ ${escapeHtml(p.roleBLabel)}</p>
                   </div>
@@ -7144,11 +7296,11 @@
                   <span class="px-2 py-0.5 rounded bg-obsidian border border-[rgba(244,240,232,0.12)] text-gold">${escapeHtml(p.napAmRel)}</span>
                   <span class="px-2 py-0.5 rounded bg-obsidian border border-[rgba(244,240,232,0.12)] text-ivory/85">${escapeHtml(p.chiRel)}</span>
                 </div>
-                <p class="text-xs text-ivory/90 leading-relaxed">${escapeHtml(p.roleInsight)}</p>
+                <p class="text-xs text-ivory/90 leading-relaxed">${markNamesHtml(p.roleInsight)}</p>
                 <div class="grid grid-cols-1 gap-1.5 text-[11px]">
-                  <p class="text-jade/95">✓ ${escapeHtml(p.strengths)}</p>
-                  <p class="text-vermilion/95">! ${escapeHtml(p.cautions)}</p>
-                  <p class="text-gold/95">→ ${escapeHtml(p.advice)}</p>
+                  <p class="text-jade/95">✓ ${markNamesHtml(p.strengths)}</p>
+                  <p class="text-vermilion/95">! ${markNamesHtml(p.cautions)}</p>
+                  <p class="text-gold/95">→ ${markNamesHtml(p.advice)}</p>
                 </div>
                 ${p.sections && p.sections.length ? `
                 <div class="flex items-center justify-between gap-2 pt-1 border-t border-[rgba(244,240,232,0.08)]">
@@ -7172,10 +7324,10 @@
         const b = saved && saved.birth && saved.birth.timed ? btBoundary(p) : null;
         const b0 = saved && saved.birth;
         set("tuvi-time-late", b0 && b0.lateTy ? btFmt(t("pfTimeLate"), { date: btLunarStr(saved.lunar) }) : "");
-        set("tuvi-time-warn", b && !alt ? btFmt(t("pfTimeWarn"), { x: CHI[b.dir > 0 ? b.from : b.to], y: CHI[b.dir > 0 ? b.to : b.from], n: b.n, to: CHI[b.to] }) : "");
-        set("tuvi-time-alt", alt ? btFmt(t("pfTimeAltNote"), { to: CHI[alt.hourChi] }) : "");
+        set("tuvi-time-warn", b && !alt ? btFmt(t("pfTimeWarn"), { x: chiLabel(b.dir > 0 ? b.from : b.to), y: chiLabel(b.dir > 0 ? b.to : b.from), n: b.n, to: chiLabel(b.to) }) : "");
+        set("tuvi-time-alt", alt ? btFmt(t("pfTimeAltNote"), { to: chiLabel(alt.hourChi) }) : "");
         const ba = $("btn-tuvi-alt"), bb = $("btn-tuvi-alt-back");
-        if (ba) { ba.textContent = b ? btFmt(t("pfTimeAltBtn"), { to: CHI[b.to] }) : ""; ba.classList.toggle("hidden", !b || !!alt); }
+        if (ba) { ba.textContent = b ? btFmt(t("pfTimeAltBtn"), { to: chiLabel(b.to) }) : ""; ba.classList.toggle("hidden", !b || !!alt); }
         if (bb) { bb.textContent = t("pfTimeAltBack"); bb.classList.toggle("hidden", !alt); }
         box.classList.toggle("hidden", !(b0 && b0.lateTy) && !b && !alt);
       }
@@ -7186,7 +7338,431 @@
         } else state.tuviAltChart = null;
         const tv = state.tuviAltChart || state.tuviChart;
         state.tuviSelectedPalace = tv ? tv.menhIdx : 0;
+        state._tuviReportKey = "";
         renderTuViUI();
+      }
+
+      function renderTuViSelection(tv) {
+        if (!tv) return;
+        const isEn = state.lang === "en";
+        const eng = window.SkyTuViEngine;
+        const sel = state.tuviSelectedPalace;
+        const tamHop = [(sel + 4) % 12, (sel + 8) % 12];
+        const xungChieu = (sel + 6) % 12;
+
+        const gridMap = [
+          [5, 6, 7, 8],
+          [4, -1, -1, 9],
+          [3, -1, -1, 10],
+          [2, 1, 0, 11],
+        ];
+
+        const gridEl = $("tuvi-grid-container");
+        if (gridEl) {
+          let html = "";
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              const idx = gridMap[r][c];
+              if (idx === -1) {
+                if (r === 1 && c === 1) {
+                  html += `
+                    <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2 flex flex-col justify-center items-center text-center space-y-0.5">
+                      <p class="text-[9px] font-mono text-gold uppercase tracking-widest">${isEn ? "SKYWARD • PURPLE STAR" : "SKYWARD • TỬ VI"}</p>
+                      <p class="text-xs font-bold text-ivory truncate max-w-full" data-i18n-allow-vi="user">${escapeHtml(state.profile.name)}</p>
+                      <p class="text-[10px] font-mono text-muted">${btLunarStr(tv.lunar)} ${escapeHtml(canChiYearLabel(tv))}</p>
+                      ${tv.napAm ? `<p class="text-[10px] font-mono text-[#8ED0FF]">${escapeHtml(isEn ? tv.napAm.en : tv.napAm.vi)}</p>` : ""}
+                      <p class="text-[10px] font-mono text-jade">${escapeHtml(cucLabel(tv.cucName))}</p>
+                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${t("tvHourWord")} ${tv.birth && tv.birth.timed ? `${btPad(tv.birth.h)}:${btPad(tv.birth.mi)} ` : ""}${tv.birth && tv.birth.timed ? "(" + chiLabel(tv.hourChi) + ")" : chiLabel(tv.hourChi)}</p>
+                    </div>
+                  `;
+                }
+                continue;
+              }
+              const p = tv.palaces[idx];
+              const cls = idx === sel ? "is-selected" : (tamHop.includes(idx) ? "is-tamhop" : (idx === xungChieu ? "is-xungchieu" : ""));
+              const thBadge = (p.tuHoa && p.tuHoa.length)
+                ? p.tuHoa.map((x) => tuHoaBadge(x.name)).join(",")
+                : "";
+              html += `
+                <button type="button" data-palace="${idx}" class="palace-cell ${cls}">
+                  <div class="flex items-center justify-between w-full gap-0.5">
+                    <span class="text-[9px] font-mono text-muted">${escapeHtml(chiLabel(p.chi))}${thBadge ? `<span class="text-jade ml-0.5">•${escapeHtml(thBadge)}</span>` : ""}</span>
+                    <span class="text-[9px] font-mono text-gold">${p.daiVan}</span>
+                  </div>
+                  <div class="my-0.5">
+                    <p class="text-[9px] font-bold text-ivory leading-tight truncate">${escapeHtml(palaceLabel(p.name))}${p.isThan ? (isEn ? "•B" : "•T") : ""}</p>
+                    <p class="text-[9px] text-gold/90 leading-tight truncate">${p.chinhTinh.map((s) => escapeHtml(starLabel(s))).join(", ") || (isEn ? "No Major Star" : "Vô Chính Diệu")}</p>
+                  </div>
+                  <p class="text-[8px] font-mono text-muted truncate">${escapeHtml(trangSinhLabel(p.trangSinh))}</p>
+                </button>
+              `;
+            }
+          }
+          gridEl.innerHTML = html;
+          gridEl.querySelectorAll("[data-palace]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.tuviSelectedPalace = Number(btn.dataset.palace);
+              renderTuViSelection(tv);
+            });
+          });
+        }
+
+        const listEl = $("tuvi-list-container");
+        if (listEl) {
+          listEl.innerHTML = tv.palaces.map((p) => {
+            const active = p.idx === sel;
+            const subBadges = (p.tuHoa && p.tuHoa.length)
+              ? ` • ${p.tuHoa.map((x) => `${starLabel(x.star)} (${tuHoaBadge(x.name)})`).join(", ")}`
+              : "";
+            return `
+              <button type="button" data-palace-card="${p.idx}" class="w-full p-3 rounded-xl text-left border transition ${active ? "bg-gold/12 border-gold" : "bg-surface border-[rgba(244,240,232,0.1)]"}">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-ivory">${escapeHtml(palaceLabel(p.name))} (${escapeHtml(chiLabel(p.chi))})${p.isThan ? (isEn ? " • BODY" : " • THÂN") : ""}</span>
+                  <span class="text-[10px] font-mono text-gold">${isEn ? "Decade" : "Đại vận"} ${p.daiVan}</span>
+                </div>
+                <p class="text-[11px] text-gold mt-1">${p.chinhTinh.map((s) => escapeHtml(starLabel(s))).join(" • ") || (isEn ? "No Major Star" : "Vô Chính Diệu")}</p>
+                <p class="text-[10px] font-mono text-muted mt-0.5">${escapeHtml(p.phuTinh.map(starLabel).join(", ") + subBadges)} • ${escapeHtml(trangSinhLabel(p.trangSinh))}</p>
+              </button>
+            `;
+          }).join("");
+          listEl.querySelectorAll("[data-palace-card]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.tuviSelectedPalace = Number(btn.dataset.palaceCard);
+              renderTuViSelection(tv);
+            });
+          });
+        }
+
+        const sp = tv.palaces[sel];
+        setTxt("ti-chi", isEn
+          ? `${chiLabel(sp.chi).toUpperCase()} • MAJOR DECADE ${sp.daiVan}–${sp.daiVan + 9}Y`
+          : `CUNG ${sp.chi.toUpperCase()} • ĐẠI VẬN ${sp.daiVan} – ${sp.daiVan + 9} TUỔI`
+        );
+        setTxt("ti-name", `${palaceLabel(sp.name)}${sp.isThan ? (isEn ? " (BODY PALACE)" : " (ĐỒNG CUNG THÂN)") : ""}`);
+        const origEl = $("ti-orig-term");
+        if (origEl) {
+          if (isEn) {
+            origEl.textContent = palaceOrigLabel(sp.name);
+            origEl.classList.remove("hidden");
+          } else {
+            origEl.textContent = "";
+            origEl.classList.add("hidden");
+          }
+        }
+        setTxt("ti-trangsinh", trangSinhLabel(sp.trangSinh));
+
+        const starsHtml = [
+          ...sp.chinhTinh.map((s) => {
+            const br = sp.brightness && sp.brightness[s] ? (isEn ? brightLabel(sp.brightness[s]) : sp.brightness[s]) : "";
+            return `<span class="px-2 py-0.5 rounded-md bg-gold/20 border border-gold/50 text-gold text-[11px] font-bold">★ ${escapeHtml(starLabel(s))}${br ? ` (${escapeHtml(br)})` : ""}</span>`;
+          }),
+          ...(sp.tuHoa || []).map((th) => `<span class="px-2 py-0.5 rounded-md ${th.type === "ky" ? "bg-vermilion/20 border-vermilion/50 text-vermilion" : "bg-jade/20 border-jade/50 text-jade"} border text-[11px] font-mono font-bold">${escapeHtml(tuHoaLabel(th.name))}</span>`),
+          ...sp.phuTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-obsidian border border-[rgba(244,240,232,0.12)] text-ivory/85 text-[11px] font-mono">${escapeHtml(starLabel(s))}</span>`),
+        ].join("");
+        setHtml("ti-stars", starsHtml || `<span class="text-xs text-muted">${isEn ? `No Major Star Palace — borrows from Opposite (${chiLabel(tv.palaces[xungChieu].chi)}).` : `Cung Vô Chính Diệu — mượn chính tinh cung Xung Chiếu (${tv.palaces[xungChieu].chi}).`}</span>`);
+
+        if (eng && tv.napAm) {
+          const pRead = eng.buildPalaceReading(tv, sel, state.lang);
+          setTxt("ti-note", pRead.geometryNote);
+          setHtml("ti-detail-body", `
+            <div class="space-y-1.5 pt-2 border-t border-[rgba(244,240,232,0.08)] text-[11px] text-ivory/90 leading-relaxed">
+              ${pRead.starLines.map((l) => `<p>• ${escapeHtml(l)}</p>`).join("")}
+              ${pRead.tuHoaNotes.map((l) => `<p class="text-jade/95">✦ ${escapeHtml(l)}</p>`).join("")}
+              ${pRead.tuanTriet.length ? `<p class="text-gold/90 font-mono">⚠ ${isEn ? "Special markers" : "Cung gặp"}: ${escapeHtml(pRead.tuanTriet.map(tuanTrietLabel).join(", "))}</p>` : ""}
+              <p class="p-2 rounded-lg bg-obsidian border border-gold/25 text-gold/95">💡 ${escapeHtml(pRead.advice)}</p>
+            </div>
+          `);
+        } else {
+          setTxt("ti-note", isEn
+            ? `Trine from ${palaceLabel(tv.palaces[tamHop[0]].name)} (${chiLabel(tv.palaces[tamHop[0]].chi)}) & ${palaceLabel(tv.palaces[tamHop[1]].name)} (${chiLabel(tv.palaces[tamHop[1]].chi)}); Opposite from ${palaceLabel(tv.palaces[xungChieu].name)} (${chiLabel(tv.palaces[xungChieu].chi)}).`
+            : `Tam Hợp chiếu từ cung ${tv.palaces[tamHop[0]].name} (${tv.palaces[tamHop[0]].chi}) và ${tv.palaces[tamHop[1]].name} (${tv.palaces[tamHop[1]].chi}); Xung Chiếu trực diện từ ${tv.palaces[xungChieu].name} (${tv.palaces[xungChieu].chi}).`
+          );
+          setHtml("ti-detail-body", "");
+        }
+
+        const secBox = $("tuvi-deep-sections");
+        if (secBox) {
+          secBox.querySelectorAll("[data-dv-card],[data-p12-card]").forEach((card) => {
+            const match = Number(card.dataset.palaceIdx) === sel;
+            card.classList.toggle("ring-1", match);
+            card.classList.toggle("ring-gold", match);
+          });
+        }
+      }
+
+      function renderTuViLifetimeReport(tv) {
+        const eng = window.SkyTuViEngine;
+        const secBox = $("tuvi-deep-sections");
+        if (!eng || !tv || !tv.napAm || !secBox) return;
+
+        const key = [
+          state.activePersonId || "",
+          state.profile.dob || "",
+          state.profile.hourChi === "" ? "" : String(state.profile.hourChi),
+          state.profile.birthTime || "",
+          state.profile.birthSouth ? 1 : 0,
+          state.profile.gender || "",
+          state.profile.occupationGroup || "",
+          state.profile.occupationDetail || "",
+          state.tuviAltChart ? 1 : 0,
+          state.lang || "vi",
+        ].join("|");
+        if (state._tuviReportKey === key && secBox.children.length > 0) return;
+        state._tuviReportKey = key;
+
+        const isEn = state.lang === "en";
+        const lt = typeof eng.buildLifetimeReading === "function"
+          ? eng.buildLifetimeReading(tv, state.profile, state.lang)
+          : null;
+        if (!lt) return;
+
+        const markDetailHtml = (str) => {
+          const safe = escapeHtml(str);
+          const det = (state.profile.occupationDetail || "").trim();
+          if (!det) return safe;
+          const escDet = escapeHtml(det);
+          return safe.includes(escDet)
+            ? safe.split(escDet).join(`<span data-i18n-allow-vi="user">${escDet}</span>`)
+            : safe;
+        };
+
+        setHtml("tuvi-deep-overview", `
+          <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
+            <span class="px-2 py-0.5 rounded bg-obsidian border border-[#8ED0FF]/35 text-[#8ED0FF]">${escapeHtml(lt.overview.napAmLabel)}</span>
+            <span class="px-2 py-0.5 rounded bg-obsidian border border-gold/35 text-gold">${escapeHtml(lt.overview.cucMenhLabel)}</span>
+            <span class="px-2 py-0.5 rounded bg-obsidian border border-jade/35 text-jade">${escapeHtml(lt.overview.amDuongLabel)}</span>
+          </div>
+          <p class="text-xs font-bold text-ivory mt-2">${escapeHtml(lt.overview.cachCucTitle)}</p>
+          <p class="text-[11px] text-ivory/85 leading-relaxed mt-0.5">${escapeHtml(lt.overview.cachCucDesc)}</p>
+          <p class="text-[11px] font-mono text-gold/90 mt-1">${escapeHtml(lt.overview.thanSummary)}</p>
+        `);
+
+        const part1Html = `
+          <div class="e-card p-3.5 space-y-2.5">
+            <h4 class="text-xs font-bold text-gold uppercase font-mono">${escapeHtml(lt.natal.title)}</h4>
+            <div class="space-y-2">
+              ${(lt.natal.cards || []).map((c) => `
+                <div class="p-2.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-bold text-ivory">${escapeHtml(c.title)}</p>
+                    ${c.tag ? `<span class="shrink-0 px-2 py-0.5 rounded border text-[9px] font-mono font-semibold ${c.tag.cls}">${escapeHtml(c.tag.txt)}</span>` : ""}
+                  </div>
+                  <p class="text-xs text-ivory/88 leading-relaxed">${markDetailHtml(c.body)}</p>
+                  ${c.evidence ? `<p class="text-[10px] font-mono text-muted">${escapeHtml(c.evidence)}</p>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        const defaultOpenPalaces = new Set(["MỆNH", "QUAN LỘC", "TÀI BẠCH"]);
+        const part2Html = `
+          <div id="tuvi-p12-wrap" class="e-card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-bold text-gold uppercase font-mono">${isEn ? "2. 12 Palaces Across Life" : "2. 12 Cung Trọn Đời"}</h4>
+              <button type="button" data-p12-expand="0" class="px-2.5 py-1 rounded-lg border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-gold hover:border-gold transition">${isEn ? "Expand all" : "Mở tất cả"}</button>
+            </div>
+            <div class="space-y-2">
+              ${(lt.palaces12 || []).map((p12) => {
+                const isOpen = defaultOpenPalaces.has(p12.name);
+                let occBlock = "";
+                if (p12.name === "QUAN LỘC") {
+                  if (p12.occupationFit) {
+                    const of = p12.occupationFit;
+                    const matchStars = [...(of.matchedMainDisp || []), ...(of.matchedSubDisp || [])];
+                    occBlock = `
+                      <div class="p-2.5 rounded-xl bg-surface border border-gold/35 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                          <span class="text-[11px] font-bold text-ivory">${of.icon || "💼"} ${escapeHtml(of.occLabel || "")}${of.detail ? ` · <span data-i18n-allow-vi="user">${escapeHtml(of.detail)}</span>` : ""}</span>
+                          <span class="px-2 py-0.5 rounded border text-[9px] font-mono font-bold ${of.badgeCls}">${escapeHtml(of.badge)}</span>
+                        </div>
+                        ${matchStars.length ? `<div class="flex flex-wrap gap-1">${matchStars.map((st) => `<span class="px-1.5 py-0.5 rounded bg-obsidian border border-gold/25 text-[10px] font-mono text-gold">${escapeHtml(st)}</span>`).join("")}</div>` : ""}
+                        <p class="text-[11px] text-ivory/90 leading-relaxed">${markDetailHtml(of.summary)}</p>
+                        <p class="text-[11px] text-jade/95 leading-snug">→ ${escapeHtml(of.advice)}</p>
+                        ${of.evidence ? `<p class="text-[10px] font-mono text-muted">${escapeHtml(of.evidence)}</p>` : ""}
+                      </div>
+                    `;
+                  } else {
+                    occBlock = `
+                      <button type="button" data-go-profile-occ="1" class="w-full py-2 px-3 rounded-xl bg-obsidian border border-dashed border-gold/40 text-[11px] font-mono text-gold hover:bg-gold/10 transition text-left">
+                        + ${isEn ? "Add occupation in Profile for tailored Career–Star alignment" : "Thêm nghề nghiệp trong Hồ sơ để luận độ hợp cung Quan Lộc"}
+                      </button>
+                    `;
+                  }
+                }
+                return `
+                  <details data-p12-card="1" data-palace-idx="${p12.idx}" class="rounded-xl bg-obsidian border border-[rgba(244,240,232,0.12)] transition"${isOpen ? " open" : ""}>
+                    <summary class="cursor-pointer px-3 py-2 flex items-center gap-2 text-xs font-bold text-ivory select-none">
+                      <span class="flex-1 min-w-0 truncate">${escapeHtml(p12.label)}${p12.isThan ? (isEn ? " · Body" : " · Thân") : ""} <span class="text-[10px] font-mono text-muted">(${escapeHtml(p12.chi)} • ${p12.daiVan}${isEn ? "y" : "t"})</span></span>
+                      <span class="shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold ${p12.tag.cls}">${escapeHtml(p12.tag.txt)}</span>
+                      <span class="text-muted text-[10px] font-mono">▾</span>
+                    </summary>
+                    <div class="px-3 pb-3 space-y-2 border-t border-[rgba(244,240,232,0.06)] pt-2">
+                      ${(p12.sentences || []).map((s) => `<p class="text-xs text-ivory/88 leading-relaxed">${escapeHtml(s)}</p>`).join("")}
+                      ${occBlock}
+                      <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                        <p class="text-[10px] font-mono text-muted flex-1 min-w-0">${escapeHtml(p12.evidence || "")}</p>
+                        <button type="button" data-dv-highlight="${p12.idx}" class="shrink-0 px-2 py-1 rounded-lg bg-surface border border-gold/35 text-[10px] font-mono text-gold hover:bg-gold/15 transition">${isEn ? "Highlight" : "Soi cung"}</button>
+                      </div>
+                    </div>
+                  </details>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+
+        const af = lt.annualFlow;
+        const annualCardHtml = af ? `
+          <div class="p-2.5 rounded-xl bg-jade/8 border border-jade/40 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <p class="text-[11px] font-bold text-jade font-mono">✦ ${isEn ? `Annual Flow ${af.year} (${af.canChi} • Age ${af.ageNow})` : `Lưu Niên ${af.year} (${af.canChi} • ${af.ageNow} tuổi âm)`}</p>
+              <button type="button" data-dv-highlight="${af.palaceIdx}" class="px-2 py-0.5 rounded bg-obsidian border border-jade/40 text-[10px] font-mono text-jade hover:bg-jade/15 transition">${escapeHtml(af.palaceLabel)} (${escapeHtml(af.chi)})</button>
+            </div>
+            <p class="text-xs text-ivory/90 leading-relaxed">${escapeHtml(af.body)}</p>
+            ${af.tuHoaList && af.tuHoaList.length ? `<div class="flex flex-wrap gap-1">${af.tuHoaList.map((th) => `<span class="px-1.5 py-0.5 rounded border text-[9px] font-mono ${th.type === "ky" ? "bg-vermilion/15 border-vermilion/40 text-vermilion" : "bg-jade/15 border-jade/40 text-jade"}">${escapeHtml(th.label)}: ${escapeHtml(th.starDisp)}${th.targetPalace ? ` → ${escapeHtml(th.targetPalace)}` : ""}</span>`).join("")}</div>` : ""}
+            <p class="text-[10px] font-mono text-muted">${escapeHtml(af.evidence)}</p>
+          </div>
+        ` : "";
+
+        const renderDecadeCard = (d) => `
+          <details data-dv-card="1" data-palace-idx="${d.palaceIdx}" class="rounded-xl bg-obsidian border ${d.isCurrent ? "border-gold/70 bg-gold/5" : "border-[rgba(244,240,232,0.12)]"} transition"${d.isCurrent ? " open" : ""}>
+            <summary class="cursor-pointer px-3 py-2 flex items-center gap-2 text-xs font-bold text-ivory select-none">
+              <span class="shrink-0 px-1.5 py-0.5 rounded bg-surface border border-gold/30 text-[10px] font-mono text-gold">${d.ageStart}–${d.ageEnd}</span>
+              <span class="flex-1 min-w-0 truncate">${escapeHtml(d.palaceLabel)} <span class="text-[10px] font-mono text-muted">(${escapeHtml(d.chi)} · ${escapeHtml(d.can)} · ${d.yearStart}–${d.yearEnd})</span></span>
+              ${d.isCurrent ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-gold text-obsidian text-[9px] font-mono font-bold">${isEn ? "CURRENT" : "HIỆN TẠI"}</span>` : ""}
+              <span class="shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold ${d.tag.cls}">${escapeHtml(d.tag.txt)}</span>
+              <span class="text-muted text-[10px] font-mono">▾</span>
+            </summary>
+            <div class="px-3 pb-3 space-y-2 border-t border-[rgba(244,240,232,0.06)] pt-2 text-xs">
+              ${d.dvTuHoa && d.dvTuHoa.length ? `
+                <div class="flex flex-wrap gap-1">
+                  ${d.dvTuHoa.map((th) => `<span class="px-1.5 py-0.5 rounded border text-[9px] font-mono ${th.type === "ky" ? "bg-vermilion/15 border-vermilion/40 text-vermilion" : "bg-jade/15 border-jade/40 text-jade"}">${escapeHtml(th.label)}: ${escapeHtml(th.starDisp || starLabel(th.star))}${th.targetPalace ? ` → ${escapeHtml(th.targetPalace)}` : ""}</span>`).join("")}
+                </div>
+              ` : ""}
+              <div class="space-y-1 text-ivory/88 leading-relaxed">
+                <p><strong class="text-gold">${isEn ? "Career:" : "Sự nghiệp:"}</strong> ${escapeHtml(d.topics.career)}</p>
+                <p><strong class="text-jade">${isEn ? "Finance:" : "Tài chính:"}</strong> ${escapeHtml(d.topics.finance)}</p>
+                <p><strong class="text-[#8ED0FF]">${isEn ? "Relationships:" : "Quan hệ:"}</strong> ${escapeHtml(d.topics.relationships)}</p>
+                <p><strong class="text-ivory/80">${isEn ? "Health:" : "Sức khỏe:"}</strong> ${escapeHtml(d.topics.health)}</p>
+              </div>
+              ${d.opportunities && d.opportunities.length ? `<p class="text-[11px] text-jade/95 leading-snug">✓ ${escapeHtml(d.opportunities.join(" "))}</p>` : ""}
+              ${d.cautions && d.cautions.length ? `<p class="text-[11px] text-vermilion/95 leading-snug">! ${escapeHtml(d.cautions.join(" "))}</p>` : ""}
+              ${d.isCurrent && af && !af.isPreFirstDecade ? annualCardHtml : ""}
+              <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                <p class="text-[10px] font-mono text-muted flex-1 min-w-0">${escapeHtml(d.evidence)}</p>
+                <button type="button" data-dv-highlight="${d.palaceIdx}" class="shrink-0 px-2 py-1 rounded-lg bg-surface border border-gold/40 text-[10px] font-mono text-gold hover:bg-gold/15 transition">${isEn ? "Highlight on chart" : "Soi cung trên lá số"}</button>
+              </div>
+            </div>
+          </details>
+        `;
+
+        const firstDecades = (lt.decades || []).slice(0, 8);
+        const lateDecades = (lt.decades || []).slice(8);
+        const lateActive = lateDecades.some((d) => d.isCurrent);
+        const showLate = !!(state._tuviDvStepsAll || lateActive);
+
+        const part3Html = `
+          <div class="e-card p-3.5 space-y-2.5">
+            <h4 class="text-xs font-bold text-gold uppercase font-mono">${isEn ? "3. Lifetime Major Decades (12 Ten-Year Cycles)" : "3. Đại Vận Suốt Đời (12 Chu Kỳ 10 Năm)"}</h4>
+            ${af && af.isPreFirstDecade ? annualCardHtml : ""}
+            <div class="space-y-2">
+              ${firstDecades.map(renderDecadeCard).join("")}
+            </div>
+            ${lateDecades.length ? `
+              <div id="tuvi-dv-late-wrap" class="space-y-2 ${showLate ? "" : "hidden"}">
+                ${lateDecades.map(renderDecadeCard).join("")}
+              </div>
+              <button type="button" data-dv-late-toggle="1" class="w-full py-2 px-3 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.16)] text-[11px] font-mono text-gold hover:border-gold transition">
+                ${showLate
+                  ? (isEn ? "Hide decades 9–12" : "Thu gọn Đại vận 9–12")
+                  : (isEn ? `Show decades 9–12 (ages ${lateDecades[0].ageStart}–${lateDecades[lateDecades.length - 1].ageEnd})` : `Xem thêm Đại vận 9–12 (${lateDecades[0].ageStart}–${lateDecades[lateDecades.length - 1].ageEnd} tuổi)`)}
+              </button>
+            ` : ""}
+          </div>
+        `;
+
+        const sum = lt.summary;
+        const part4Html = `
+          <div class="e-card p-3.5 space-y-3">
+            <h4 class="text-xs font-bold text-gold uppercase font-mono">${escapeHtml(sum.title)}</h4>
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-mono text-jade uppercase font-bold">★ ${isEn ? "Peak Growth Decades" : "Giai Đoạn Vượng Khí Nổi Bật"}</p>
+              ${(sum.peakDecades || []).map((pk) => `
+                <button type="button" data-dv-highlight="${pk.palaceIdx}" class="w-full text-left p-2.5 rounded-xl bg-jade/8 border border-jade/35 hover:border-gold transition space-y-0.5">
+                  <div class="flex items-center justify-between gap-2 text-xs font-bold text-ivory">
+                    <span>${escapeHtml(pk.ageRange)} · ${escapeHtml(pk.palaceLabel)} (${escapeHtml(pk.chi)})</span>
+                    <span class="text-[10px] font-mono text-jade">${escapeHtml(pk.yearRange)}</span>
+                  </div>
+                  <p class="text-[11px] text-ivory/88 leading-snug">${escapeHtml(pk.reason)}</p>
+                  <p class="text-[10px] font-mono text-muted">${escapeHtml(pk.evidence)}</p>
+                </button>
+              `).join("")}
+            </div>
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-mono text-vermilion uppercase font-bold">! ${isEn ? "Decades Requiring Extra Care" : "Giai Đoạn Cần Điều Phối Thận Trọng"}</p>
+              ${(sum.cautionDecades || []).map((cd) => `
+                <button type="button" data-dv-highlight="${cd.palaceIdx}" class="w-full text-left p-2.5 rounded-xl bg-vermilion/8 border border-vermilion/35 hover:border-gold transition space-y-0.5">
+                  <div class="flex items-center justify-between gap-2 text-xs font-bold text-ivory">
+                    <span>${escapeHtml(cd.ageRange)} · ${escapeHtml(cd.palaceLabel)} (${escapeHtml(cd.chi)})</span>
+                    <span class="text-[10px] font-mono text-vermilion">${escapeHtml(cd.yearRange)}</span>
+                  </div>
+                  <p class="text-[11px] text-ivory/88 leading-snug">${escapeHtml(cd.reason)}</p>
+                  <p class="text-[11px] text-gold/95 leading-snug">→ ${escapeHtml(cd.advice)}</p>
+                </button>
+              `).join("")}
+            </div>
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-mono text-gold uppercase font-bold">◎ ${isEn ? "Three Lifetime Themes" : "Ba Chủ Đề Xuyên Suốt Cuộc Đời"}</p>
+              ${(sum.lifeThemes || []).map((th) => `
+                <div class="p-2.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] space-y-0.5">
+                  <p class="text-xs font-bold text-ivory">${escapeHtml(th.title)}</p>
+                  <p class="text-xs text-ivory/88 leading-relaxed">${markDetailHtml(th.text)}</p>
+                </div>
+              `).join("")}
+            </div>
+            <div class="p-2.5 rounded-xl bg-obsidian/70 border border-[rgba(244,240,232,0.08)] space-y-1 text-[10px] text-muted leading-relaxed">
+              <p>${escapeHtml(lt.methodologyNote)}</p>
+              <p class="italic">${escapeHtml(lt.disclaimer)}</p>
+            </div>
+          </div>
+        `;
+
+        setHtml("tuvi-deep-sections", `${part1Html}${part2Html}${part3Html}${part4Html}`);
+
+        secBox.querySelectorAll("[data-dv-highlight]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.tuviSelectedPalace = Number(btn.dataset.dvHighlight);
+            renderTuViSelection(tv);
+            const targetBox = state.tuviView === "list" ? $("tuvi-list-container") : $("tuvi-grid-container");
+            if (targetBox) targetBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+        });
+        secBox.querySelectorAll("[data-p12-expand]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const willOpen = btn.dataset.p12Expand !== "1";
+            secBox.querySelectorAll("[data-p12-card]").forEach((d) => { d.open = willOpen; });
+            btn.dataset.p12Expand = willOpen ? "1" : "0";
+            btn.textContent = willOpen ? (isEn ? "Collapse all" : "Thu gọn") : (isEn ? "Expand all" : "Mở tất cả");
+          });
+        });
+        secBox.querySelectorAll("[data-dv-late-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state._tuviDvStepsAll = !state._tuviDvStepsAll;
+            const wrap = $("tuvi-dv-late-wrap");
+            if (wrap) wrap.classList.toggle("hidden", !state._tuviDvStepsAll);
+            btn.textContent = state._tuviDvStepsAll
+              ? (isEn ? "Hide decades 9–12" : "Thu gọn Đại vận 9–12")
+              : (isEn ? `Show decades 9–12 (ages ${lateDecades[0].ageStart}–${lateDecades[lateDecades.length - 1].ageEnd})` : `Xem thêm Đại vận 9–12 (${lateDecades[0].ageStart}–${lateDecades[lateDecades.length - 1].ageEnd} tuổi)`);
+          });
+        });
+        secBox.querySelectorAll("[data-go-profile-occ]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            switchTab("profile");
+            const occ = $("pf-occupation");
+            if (occ) setTimeout(() => { occ.scrollIntoView({ behavior: "smooth", block: "center" }); occ.focus(); }, 80);
+          });
+        });
       }
 
       function renderTuViUI() {
@@ -7220,7 +7796,7 @@
         const eng = window.SkyTuViEngine;
         const relMeta = eng ? eng.getRelationMeta(state.profile.relation) : null;
         const relTag = relMeta ? `${relMeta.icon} ${isEn ? relMeta.en : relMeta.vi}` : "";
-        setTxt("tuvi-sub-info", `${state.profile.name}${relTag ? ` (${relTag})` : ""} • ${btLunarStr(tv.lunar)} ${tv.yearCanChi} • ${tv.cucName}`);
+        setHtml("tuvi-sub-info", `<span data-i18n-allow-vi="user">${escapeHtml(state.profile.name)}</span>${relTag ? ` (${escapeHtml(relTag)})` : ""} • ${escapeHtml(btLunarStr(tv.lunar))} ${escapeHtml(canChiYearLabel(tv))} • ${escapeHtml(cucLabel(tv.cucName))}`);
         tuviTimeNoteUI(tvSaved);
 
         if (isRel) {
@@ -7228,146 +7804,8 @@
           return;
         }
 
-        const sel = state.tuviSelectedPalace;
-        const tamHop = [(sel + 4) % 12, (sel + 8) % 12];
-        const xungChieu = (sel + 6) % 12;
-
-        const gridMap = [
-          [5, 6, 7, 8],
-          [4, -1, -1, 9],
-          [3, -1, -1, 10],
-          [2, 1, 0, 11],
-        ];
-
-        const gridEl = $("tuvi-grid-container");
-        if (gridEl) {
-          let html = "";
-          for (let r = 0; r < 4; r++) {
-            for (let c = 0; c < 4; c++) {
-              const idx = gridMap[r][c];
-              if (idx === -1) {
-                if (r === 1 && c === 1) {
-                  html += `
-                    <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2 flex flex-col justify-center items-center text-center space-y-0.5">
-                      <p class="text-[9px] font-mono text-gold uppercase tracking-widest">SKYWARD • TỬ VI</p>
-                      <p class="text-xs font-bold text-ivory truncate max-w-full">${escapeHtml(state.profile.name)}</p>
-                      <p class="text-[10px] font-mono text-muted">${btLunarStr(tv.lunar)} ${tv.yearCanChi}</p>
-                      ${tv.napAm ? `<p class="text-[10px] font-mono text-[#8ED0FF]">${isEn ? tv.napAm.en : tv.napAm.vi}</p>` : ""}
-                      <p class="text-[10px] font-mono text-jade">${tv.cucName}</p>
-                      <p class="text-[9px] font-mono text-muted">${isEn ? "Age" : "Tuổi"}: ${tv.ageNow} • ${t("tvHourWord")} ${tv.birth && tv.birth.timed ? `${btPad(tv.birth.h)}:${btPad(tv.birth.mi)} ` : ""}${tv.birth && tv.birth.timed ? "(" + CHI[tv.hourChi] + ")" : CHI[tv.hourChi]}</p>
-                    </div>
-                  `;
-                }
-                continue;
-              }
-              const p = tv.palaces[idx];
-              const cls = idx === sel ? "is-selected" : (tamHop.includes(idx) ? "is-tamhop" : (idx === xungChieu ? "is-xungchieu" : ""));
-              const thBadge = (p.tuHoa && p.tuHoa.length)
-                ? p.tuHoa.map((x) => x.name.replace("Hóa ", "")[0]).join("")
-                : "";
-              html += `
-                <button type="button" data-palace="${idx}" class="palace-cell ${cls}">
-                  <div class="flex items-center justify-between w-full gap-0.5">
-                    <span class="text-[9px] font-mono text-muted">${p.chi}${thBadge ? `<span class="text-jade ml-0.5">•${thBadge}</span>` : ""}</span>
-                    <span class="text-[9px] font-mono text-gold">${p.daiVan}</span>
-                  </div>
-                  <div class="my-0.5">
-                    <p class="text-[9px] font-bold text-ivory leading-tight truncate">${p.name}${p.isThan ? "•T" : ""}</p>
-                    <p class="text-[9px] text-gold/90 leading-tight truncate">${p.chinhTinh.join(", ") || "Vô Chính Diệu"}</p>
-                  </div>
-                  <p class="text-[8px] font-mono text-muted truncate">${p.trangSinh}</p>
-                </button>
-              `;
-            }
-          }
-          gridEl.innerHTML = html;
-          gridEl.querySelectorAll("[data-palace]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              state.tuviSelectedPalace = Number(btn.dataset.palace);
-              renderTuViUI();
-            });
-          });
-        }
-
-        const listEl = $("tuvi-list-container");
-        if (listEl) {
-          listEl.innerHTML = tv.palaces.map((p) => {
-            const active = p.idx === sel;
-            return `
-              <button type="button" data-palace-card="${p.idx}" class="w-full p-3 rounded-xl text-left border transition ${active ? "bg-gold/12 border-gold" : "bg-surface border-[rgba(244,240,232,0.1)]"}">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-ivory">${palaceLabel(p.name)} (${p.chi})${p.isThan ? " • THÂN" : ""}</span>
-                  <span class="text-[10px] font-mono text-gold">${isEn ? "Decade" : "Đại vận"} ${p.daiVan}</span>
-                </div>
-                <p class="text-[11px] text-gold mt-1">${p.chinhTinh.join(" • ") || (isEn ? "Empty Major Star" : "Vô Chính Diệu")}</p>
-                <p class="text-[10px] font-mono text-muted mt-0.5">${p.phuTinh.join(", ")}</p>
-              </button>
-            `;
-          }).join("");
-          listEl.querySelectorAll("[data-palace-card]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              state.tuviSelectedPalace = Number(btn.dataset.palaceCard);
-              renderTuViUI();
-            });
-          });
-        }
-
-        const sp = tv.palaces[sel];
-        setTxt("ti-chi", isEn
-          ? `BRANCH ${sp.chi.toUpperCase()} • MAJOR DECADE ${sp.daiVan}–${sp.daiVan + 9}Y`
-          : `CUNG ${sp.chi.toUpperCase()} • ĐẠI VẬN ${sp.daiVan} – ${sp.daiVan + 9} TUỔI`
-        );
-        setTxt("ti-name", `${palaceLabel(sp.name)}${sp.isThan ? (isEn ? " (BODY PALACE)" : " (ĐỒNG CUNG THÂN)") : ""}`);
-        setTxt("ti-trangsinh", sp.trangSinh);
-
-        const starsHtml = [
-          ...sp.chinhTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-gold/20 border border-gold/50 text-gold text-[11px] font-bold">★ ${s}${sp.brightness && sp.brightness[s] ? ` (${sp.brightness[s]})` : ""}</span>`),
-          ...(sp.tuHoa || []).map((th) => `<span class="px-2 py-0.5 rounded-md ${th.type === "ky" ? "bg-vermilion/20 border-vermilion/50 text-vermilion" : "bg-jade/20 border-jade/50 text-jade"} border text-[11px] font-mono font-bold">${th.name}</span>`),
-          ...sp.phuTinh.map((s) => `<span class="px-2 py-0.5 rounded-md bg-obsidian border border-[rgba(244,240,232,0.12)] text-ivory/85 text-[11px] font-mono">${s}</span>`),
-        ].join("");
-        setHtml("ti-stars", starsHtml || `<span class="text-xs text-muted">${isEn ? `Empty Major Star Palace — borrows from Opposite (${tv.palaces[xungChieu].chi}).` : `Cung Vô Chính Diệu — mượn chính tinh cung Xung Chiếu (${tv.palaces[xungChieu].chi}).`}</span>`);
-
-        if (eng && tv.napAm) {
-          const pRead = eng.buildPalaceReading(tv, sel, state.lang);
-          setTxt("ti-note", pRead.geometryNote);
-          setHtml("ti-detail-body", `
-            <div class="space-y-1.5 pt-2 border-t border-[rgba(244,240,232,0.08)] text-[11px] text-ivory/90 leading-relaxed">
-              ${pRead.starLines.map((l) => `<p>• ${escapeHtml(l)}</p>`).join("")}
-              ${pRead.tuHoaNotes.map((l) => `<p class="text-jade/95">✦ ${escapeHtml(l)}</p>`).join("")}
-              ${pRead.tuanTriet.length ? `<p class="text-gold/90 font-mono">⚠ ${isEn ? "Tuan/Triet present" : "Cung gặp"}: ${pRead.tuanTriet.join(", ")}</p>` : ""}
-              <p class="p-2 rounded-lg bg-obsidian border border-gold/25 text-gold/95">💡 ${escapeHtml(pRead.advice)}</p>
-            </div>
-          `);
-
-          const deep = eng.buildDetailedReading(tv, state.profile, state.lang);
-          if (deep) {
-            setHtml("tuvi-deep-overview", `
-              <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
-                <span class="px-2 py-0.5 rounded bg-obsidian border border-[#8ED0FF]/35 text-[#8ED0FF]">${escapeHtml(deep.overview.napAmLabel)}</span>
-                <span class="px-2 py-0.5 rounded bg-obsidian border border-gold/35 text-gold">${escapeHtml(deep.overview.cucMenhLabel)}</span>
-                <span class="px-2 py-0.5 rounded bg-obsidian border border-jade/35 text-jade">${escapeHtml(deep.overview.amDuongLabel)}</span>
-              </div>
-              <p class="text-xs font-bold text-ivory mt-2">${escapeHtml(deep.overview.cachCucTitle)}</p>
-              <p class="text-[11px] text-ivory/85 leading-relaxed mt-0.5">${escapeHtml(deep.overview.cachCucDesc)}</p>
-              <p class="text-[11px] font-mono text-gold/90 mt-1">${escapeHtml(deep.overview.thanSummary)}</p>
-            `);
-            setHtml("tuvi-deep-sections", deep.sections.map((sec) => `
-              <div class="e-card p-3 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <h4 class="text-xs font-bold text-ivory">${sec.icon} ${escapeHtml(sec.title)}</h4>
-                  <span class="shrink-0 px-2 py-0.5 rounded border text-[9px] font-mono font-semibold ${sec.tag.cls}">${escapeHtml(sec.tag.txt)}</span>
-                </div>
-                <p class="text-xs text-ivory/88 leading-relaxed">${escapeHtml(sec.body)}</p>
-              </div>
-            `).join(""));
-          }
-        } else {
-          setTxt("ti-note", isEn
-            ? `Trine (Tam Hợp) from ${palaceLabel(tv.palaces[tamHop[0]].name)} (${tv.palaces[tamHop[0]].chi}) & ${palaceLabel(tv.palaces[tamHop[1]].name)} (${tv.palaces[tamHop[1]].chi}); Opposite (Xung Chiếu) from ${palaceLabel(tv.palaces[xungChieu].name)} (${tv.palaces[xungChieu].chi}).`
-            : `Tam Hợp chiếu từ cung ${tv.palaces[tamHop[0]].name} (${tv.palaces[tamHop[0]].chi}) và ${tv.palaces[tamHop[1]].name} (${tv.palaces[tamHop[1]].chi}); Xung Chiếu trực diện từ ${tv.palaces[xungChieu].name} (${tv.palaces[xungChieu].chi}).`
-          );
-          setHtml("ti-detail-body", "");
-        }
+        renderTuViSelection(tv);
+        renderTuViLifetimeReport(tv);
       }
 
       /* =================================================================
@@ -7737,7 +8175,7 @@
             ? `<span class="text-[10px] font-mono text-jade">🌍 ${isEn ? "Home World (3D Orbit)" : "Hành tinh nhà (Soi 3D)"}</span>`
             : info;
           const primaryName = isEn ? item.en : item.vi;
-          const secondaryName = isEn ? item.vi : item.en;
+          const secondaryName = isEn ? "" : (item.en && item.en !== item.vi ? item.en : "");
           const w = PW ? PW.getWeather(item.id) : null;
           const weatherLine = w
             ? `<p class="text-[10px] font-mono text-[#8ED0FF] truncate mt-0.5">${w.icon} ${escapeHtml(isEn ? w.titleEn : w.titleVi)}</p>`
@@ -7768,7 +8206,7 @@
                     ${idShow || item.ngc ? `<span class="text-[10px] font-mono text-muted">${escapeHtml(idShow)}${item.ngc ? (idShow ? " / " : "") + escapeHtml(item.ngc) : ""}</span>` : ""}
                   </div>
                   <p class="text-xs font-bold text-ivory truncate mt-0.5">${escapeHtml(primaryName)}</p>
-                  <p class="text-[11px] text-muted truncate">${escapeHtml(secondaryName)}</p>
+                  ${secondaryName ? `<p class="text-[11px] text-muted truncate">${escapeHtml(secondaryName)}</p>` : ""}
                   ${weatherLine}
                   <div class="mt-0.5 truncate">${visBadge}</div>
                 </div>
@@ -9426,16 +9864,87 @@
         setTxt("det-alt", `${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
 
         const distLy = ap ? ap.distLy : parseDistLyFromString(obj.dist);
-        setTxt("det-dist", obj.dist || formatDistance(distLy, state.lang));
+        setTxt("det-dist", fmtDistDisplay((isEn && obj.distEn) || obj.dist, state.lang) || formatDistance(distLy, state.lang));
         setTxt("det-lookback", formatLookbackTime(distLy, state.lang));
         setTxt("det-travel", formatTravelTimes(distLy, state.lang));
         setTxt("det-radec", `${((obj.ra || 0) / 15).toFixed(2)}h / ${(obj.dec || 0) >= 0 ? "+" : ""}${(obj.dec || 0).toFixed(1)}°`);
 
+        const enSharedAstro = (v) => {
+          if (!v || !isEn) return v;
+          return String(v)
+            .replace(/Thời tiền sử/g, "Prehistoric")
+            .replace(/Thời Ai Cập cổ/g, "Ancient Egypt")
+            .replace(/Thời cổ đại|Cổ đại/g, "Antiquity")
+            .replace(/Năm\s+/g, "")
+            .replace(/\bTCN\b/g, "BCE").replace(/\bSCN\b/g, "AD")
+            .replace(/Trái Đất & 8 Hành tinh/g, "Earth & 8 Planets")
+            .replace(/Vành đai Kuiper & Oort/g, "Kuiper Belt & Oort Cloud")
+            .replace(/Mặt Trăng \(Moon\)/g, "Moon")
+            .replace(/Tàu quỹ đạo/g, "Orbiters")
+            .replace(/Nhiều sao/g, "Multiple stars")
+            .replace(/Hành tinh vùng ở được/g, "Habitable Zone Planet")
+            .replace(/Vùng ở được/g, "Habitable Zone")
+            .replace(/Quỹ đạo cực cận/g, "Ultra-short orbit")
+            .replace(/Thời tiết cực đoan/g, "Extreme Weather")
+            .replace(/Hành tinh Đất đá/g, "Terrestrial Planet")
+            .replace(/Hành tinh đá/g, "Rocky Planet")
+            .replace(/Hành tinh Đỏ/g, "Red Planet")
+            .replace(/Hành tinh Khí/g, "Gas Giant")
+            .replace(/Hành tinh Băng/g, "Ice Giant")
+            .replace(/Hành tinh lùn/g, "Dwarf Planet")
+            .replace(/Vệ tinh đá/g, "Rocky Moon")
+            .replace(/Khí & Bụi Tinh Vân/g, "Nebular Gas & Dust")
+            .replace(/Thiên Hà/g, "Galaxy")
+            .replace(/Cụm Sao/g, "Star Cluster")
+            .replace(/Chuẩn cấp sáng/g, "Mag 0 standard")
+            .replace(/Sao đôi đầu tiên/g, "First binary")
+            .replace(/Hệ đôi/g, "Binary").replace(/Đôi:/g, "Binary:")
+            .replace(/tách quang phổ/g, "spectroscopic binary")
+            .replace(/Siêu tân tinh:/g, "Supernova:")
+            .replace(/Chụp Hố đen:/g, "BH imaged:")
+            .replace(/Ảnh EHT|ảnh EHT/g, "EHT image")
+            .replace(/nguồn vô tuyến/g, "radio source")
+            .replace(/tia X/g, "X-ray")
+            .replace(/xác nhận hố đen/g, "BH confirmed")
+            .replace(/xác nhận/g, "confirmed")
+            .replace(/Hệ 6 sao/g, "6-star system")
+            .replace(/Hạt nhân/g, "Core")
+            .replace(/Vành accretion hàng tỷ K/g, "Accretion ring billions K")
+            .replace(/khí ion hóa/g, "ionized gas")
+            .replace(/trước\s+/g, "before ")
+            .replace(/cân bằng/g, "equilibrium")
+            .replace(/\s+đến\s+/g, " to ")
+            .replace(/nếu không khí quyển/g, "without atmosphere")
+            .replace(/Hàng tỷ/g, "Billions")
+            .replace(/nghìn tỷ/g, "trillion")
+            .replace(/triệu/g, "million")
+            .replace(/\btỷ\b/g, "billion")
+            .replace(/Đường kính/g, "Diameter")
+            .replace(/\bRộng\b/g, "Span")
+            .replace(/đang nở/g, "expanding")
+            .replace(/ngôi sao/g, "stars")
+            .replace(/khí bụi/g, "gas & dust")
+            .replace(/Hố đen M87\*/g, "M87* Black Hole")
+            .replace(/Thiên hà M87/g, "M87 Galaxy")
+            .replace(/Đĩa bụi quanh Vega/g, "Vega debris disk")
+            .replace(/Cụm sao Trapezium/g, "Trapezium Cluster")
+            .replace(/7 sao sáng/g, "7 bright stars")
+            .replace(/Sao S2/g, "Star S2")
+            .replace(/Sao đồng hành loại G/g, "G-type companion")
+            .replace(/Sao đồng hành loại K/g, "K-type companion")
+            .replace(/Sao khổng lồ nghèo kim loại/g, "Metal-poor giant")
+            .replace(/Tâm thiên hà/g, "Galactic core")
+            .replace(/Tâm M42/g, "M42 core")
+            .replace(/Tâm M1/g, "M1 core")
+            .replace(/Lõi 14 ly/g, "14 ly core")
+            .replace(/quanh Proxima/g, "around Proxima");
+        };
+
         if (ap) {
-          setTxt("det-discovery", real ? `${ap.discoveredYear} — ${isEn ? ap.discovererEn : ap.discovererVi}` : DASH);
-          setTxt("det-spectral", ap.spectralClass || "--");
-          setTxt("det-temp", ap.tempK || "--");
-          setTxt("det-mass-rad", real ? (ap.massRad || "--") : DASH);
+          setTxt("det-discovery", real ? `${enSharedAstro(ap.discoveredYear)} — ${isEn ? ap.discovererEn : ap.discovererVi}` : DASH);
+          setTxt("det-spectral", enSharedAstro(ap.spectralClass) || "--");
+          setTxt("det-temp", enSharedAstro(ap.tempK) || "--");
+          setTxt("det-mass-rad", real ? enSharedAstro((isEn && ap.massRadEn) || ap.massRad || "--") : DASH);
           setTxt("det-core", real ? (isEn ? ap.coreEn : ap.coreVi) : DASH);
 
           const constCard = $("det-const-art-card");
@@ -9522,11 +10031,12 @@
               satCard.classList.remove("hidden");
               satList.innerHTML = ap.satellites.map((s) => `
                 <div class="flex items-center justify-between gap-2 text-[11px] p-1.5 rounded-lg bg-surface/80 border border-[rgba(244,240,232,0.08)]">
-                  <span class="font-semibold text-ivory truncate">• ${escapeHtml(s.name)} <span class="text-muted font-normal">(${escapeHtml(isEn ? s.kindEn : s.kindVi)})</span></span>
-                  <span class="font-mono text-[10px] text-jade shrink-0">${escapeHtml(s.dist)}</span>
+                  <span class="font-semibold text-ivory truncate">• ${escapeHtml((isEn && s.nameEn) || enSharedAstro(s.name))} <span class="text-muted font-normal">(${escapeHtml(isEn ? s.kindEn : s.kindVi)})</span></span>
+                  <span class="font-mono text-[10px] text-jade shrink-0">${escapeHtml((isEn && s.distEn) || fmtDistDisplay(enSharedAstro(s.dist), state.lang))}</span>
                 </div>
               `).join("");
             } else {
+              satList.innerHTML = "";
               satCard.classList.add("hidden");
             }
           }
@@ -9538,14 +10048,15 @@
         setTxt("det-best-equip", bestInfo.equip);
         setTxt("det-best-spots", bestInfo.spots);
 
-        setTxt("det-desc", obj.desc || "");
+        setTxt("det-desc", isEn ? (obj.descEn || obj.desc || "") : (obj.desc || ""));
 
         // Milky Way card: facts instead of the star/lifecycle blocks; fly-to hidden; lock looks at the galactic centre
         const isMW = !!obj.ourGalaxy;
         const mwCard = $("det-mw-card");
         if (mwCard) mwCard.classList.toggle("hidden", !isMW);
         const isCat = !!obj.catSrc;
-        ["det-phys-card", "det-sat-card"].forEach((id) => { const e = $(id); if (e) e.classList.toggle("hidden", isMW || isCat); });
+        const physCardEl = $("det-phys-card"); if (physCardEl) physCardEl.classList.toggle("hidden", isMW || isCat);
+        const satCardEl = $("det-sat-card"); if (satCardEl) satCardEl.classList.toggle("hidden", isMW || isCat || !(ap && ap.satellites && ap.satellites.length));
         const flyBtn = $("det-btn-fly"), lockBtn = $("det-btn-lock"), mapBtn = $("det-btn-map");
         if (flyBtn) flyBtn.classList.toggle("hidden", isMW || !!obj.noFly);
         if (lockBtn) lockBtn.classList.toggle("col-span-2", isMW);
@@ -11570,7 +12081,7 @@
                   <span class="text-[10px] font-mono text-muted">#${idx + 1}</span>
                 </div>
                 <p class="text-xs font-bold text-ivory mt-1 truncate">${escapeHtml(objDisplayName(ex))}</p>
-                <p class="text-[10px] font-mono text-muted truncate">${ex.tempK} • ${ex.gravity} • ${escapeHtml(ex.hostStar)}</p>
+                <p class="text-[10px] font-mono text-muted truncate">${escapeHtml(isEn ? String(ex.tempK || "").replace(/cân bằng/g, "equilibrium").replace(/\s+đến\s+/g, " to ").replace(/nếu không khí quyển/g, "without atmosphere") : ex.tempK)} • ${ex.gravity} • ${escapeHtml(ex.hostStar)}</p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" data-hab-orbit="${ex.id}" title="3D Surface" class="px-2 py-1 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono text-[10px] hover:bg-jade/25">🪐</button>
@@ -14069,7 +14580,7 @@
           // the sentences the 🔊 button of a search row would speak (live placeholders filled), without any speech: {key, sentences, secs}
           storyText: (id, lang) => { const R = registryEnsure(), en = regEntryFor(id) || (R && R.resolve(id)); const obj = en ? regRefOf(en) : getCat().find((x) => x.id === id); if (!obj) return Promise.resolve(null); const tg = storyTargetCat(obj); return storyEnsureFor([tg]).then(() => { const r = storySentences(tg, lang || state.lang); return { key: storyKeyFor(tg.id, tg.alt), sentences: r.sentences, secs: r.secs }; }); },
           storyTopic: (id) => storyPlayList([storyTargetTopic(id)], null, "dbg"),
-          tuvi: () => ({ btOffsetMin, btResolve, btBoundary, state, selectActivePerson, startNewPersonForm, switchTab }),
+          tuvi: () => ({ btOffsetMin, btResolve, btBoundary, state, selectActivePerson, startNewPersonForm, switchTab, computeTuViChart, computeEnhancedForPerson, renderTuViUI, renderTuViSelection, renderTuViLifetimeReport }),
           storyLib: (open) => (open ? openStoryLib() : closeStoryLib("dbg")),
           levelStory: (lv) => levelEntries(lv || state.sys.level).map((x) => x.id),
           topics: () => STORY_TOPICS.map((m) => m.id),
@@ -16888,17 +17399,37 @@
         setTxt("det-lbl-travel", t("detTravel"));
         setTxt("det-lbl-discovery", t("detDiscovery"));
         setTxt("det-lbl-const-art", t("detConstArtTitle"));
+        setTxt("det-const-art-credit", t("constArtCredit"));
+        setTxt("det-lbl-wind", t("detLblWind"));
+        setTxt("det-lbl-precip", t("detLblPrecip"));
         setTxt("det-lbl-struct", t("detStruct"));
+        setTxt("det-lbl-temp", t("detLblTemp"));
+        setTxt("det-lbl-mass-rad", t("detLblMassRad"));
+        setTxt("det-lbl-core", t("detLblCore"));
         setTxt("det-lbl-life", t("detLife"));
         setTxt("det-lbl-planet", t("detPlanetLbl"));
+        setTxt("det-lbl-gravity", t("detLblGravity"));
+        setTxt("det-lbl-orbit", t("detLblOrbit"));
+        setTxt("det-lbl-atmo", t("detLblAtmo"));
+        setTxt("det-lbl-life-pot", t("detLblLifePot"));
+        setTxt("det-lbl-mw", t("mwTitle"));
+        setTxt("det-lbl-cat", t("catTitle"));
         setTxt("det-lbl-shutdown", t("detShutdownLbl"));
         setTxt("det-lbl-sats", t("detSats"));
         setTxt("det-lbl-best", t("detBest"));
+        setTxt("det-lbl-tonight", t("detLblTonight"));
+        setTxt("det-lbl-season", t("detLblSeason"));
+        setTxt("det-lbl-equip", t("detLblEquip"));
+        setTxt("det-lbl-spots", t("detLblSpots"));
         setTxt("det-btn-sim-weather", t("detWeatherSimBtn"));
         setTxt("det-btn-similar-weather", t("detWeatherSimMore"));
         setTxt("det-btn-lock", t("detLock"));
         setTxt("det-btn-fly", t("detFly"));
+        setTxt("det-btn-map", t("mwMap"));
         setTxt("det-btn-orbit", t("detOrbitBtn"));
+        setTxt("lib-title", t("storyLibTitle"));
+        setTxt("lib-play-all", t("storyLibPlayAll"));
+        try { renderCockpitPicker(); } catch (e) {}
         syncOrbitControlsUI();
         renderOrbitPickerStrip();
         renderSearchChips();
@@ -16975,8 +17506,16 @@
         setTxt("pf-lbl-south", t("pfTimeSouth"));
         pfTimeUI();
         const hSel = $("pf-hour");
-        if (hSel && hSel.options.length > 0 && hSel.options[0].value === "") {
-          hSel.options[0].text = t("pfHourPh");
+        if (hSel && hSel.options.length > 0) {
+          const hEnRanges = ["23:00–01:00", "01:00–03:00", "03:00–05:00", "05:00–07:00", "07:00–09:00", "09:00–11:00", "11:00–13:00", "13:00–15:00", "15:00–17:00", "17:00–19:00", "19:00–21:00", "21:00–23:00"];
+          const hViRanges = ["23h–01h", "01h–03h", "03h–05h", "05h–07h", "07h–09h", "09h–11h", "11h–13h", "13h–15h", "15h–17h", "17h–19h", "19h–21h", "21h–23h"];
+          Array.from(hSel.options).forEach((opt) => {
+            if (opt.value === "") { opt.text = t("pfHourPh"); return; }
+            const hi = Number(opt.value);
+            if (Number.isInteger(hi) && hi >= 0 && hi < 12) {
+              opt.text = `${chiLabel(hi)} (${isEn ? hEnRanges[hi] : hViRanges[hi]})`;
+            }
+          });
         }
         setTxt("pf-lbl-gender", t("pfLblGender"));
         const gSel = $("pf-gender");
@@ -16985,6 +17524,18 @@
           gSel.options[1].text = t("pfMale");
           gSel.options[2].text = t("pfFemale");
         }
+        setTxt("pf-lbl-occ", t("pfLblOcc"));
+        const occSel = $("pf-occupation");
+        if (occSel && window.SkyTuViEngine && window.SkyTuViEngine.OCCUPATIONS) {
+          const curOcc = occSel.value || state.profile.occupationGroup || "";
+          occSel.innerHTML = `<option value="">${t("pfOccPh")}</option>` + window.SkyTuViEngine.OCCUPATIONS.map((o) =>
+            `<option value="${o.id}">${o.icon} ${isEn ? o.en : o.vi}</option>`
+          ).join("");
+          occSel.value = curOcc;
+        }
+        setTxt("pf-lbl-occ-detail", t("pfLblOccDetail"));
+        const occDetInp = $("pf-occupation-detail");
+        if (occDetInp) occDetInp.placeholder = t("pfPhOccDetail");
         setTxt("pf-lbl-gps", t("pfLblGps"));
         setTxt("btn-pf-gps", t("pfBtnGps"));
         setTxt("btn-pf-open-location", t("locPfBtn"));
@@ -17052,6 +17603,8 @@
           state.profile.birthTime = "";
           state.profile.birthSouth = false;
           state.profile.gender = "";
+          state.profile.occupationGroup = "";
+          state.profile.occupationDetail = "";
           state.profile.relation = "self";
           return;
         }
@@ -17061,6 +17614,8 @@
         state.profile.birthTime = personObj.birthTime || "";
         state.profile.birthSouth = !!personObj.birthSouth;
         state.profile.gender = personObj.gender || "";
+        state.profile.occupationGroup = typeof personObj.occupationGroup === "string" ? personObj.occupationGroup : "";
+        state.profile.occupationDetail = typeof personObj.occupationDetail === "string" ? personObj.occupationDetail.trim() : "";
         state.profile.relation = personObj.relation || "self";
       }
 
@@ -17083,6 +17638,8 @@
               dob: p.dob,
               ...btNormalize(p),
               gender: p.gender,
+              occupationGroup: typeof p.occupationGroup === "string" ? p.occupationGroup : "",
+              occupationDetail: typeof p.occupationDetail === "string" ? p.occupationDetail.trim() : "",
             }));
             const wantedActive = parsed && parsed.activeId;
             const activeObj = state.people.find((p) => p.id === wantedActive) || state.people[0] || null;
@@ -17117,6 +17674,8 @@
                   dob: p.dob,
                   ...btNormalize(p),
                   gender: p.gender,
+                  occupationGroup: typeof p.occupationGroup === "string" ? p.occupationGroup : "",
+                  occupationDetail: typeof p.occupationDetail === "string" ? p.occupationDetail.trim() : "",
                 };
                 state.people = [migrated];
                 state.activePersonId = migrated.id;
@@ -17172,6 +17731,8 @@
         pfTimeUI();
         const g = $("pf-gender"); if (g) g.value = "";
         const r = $("pf-relation"); if (r) r.value = state.people.length ? "partner" : "self";
+        const occ = $("pf-occupation"); if (occ) occ.value = "";
+        const occDet = $("pf-occupation-detail"); if (occDet) occDet.value = "";
         setTxt("pf-status-badge", state.lang === "en" ? "Adding new person to list" : "Đang thêm hồ sơ người mới");
         if (n) setTimeout(() => n.focus(), 60);
       }
@@ -17196,6 +17757,8 @@
           dob: candidate.dob,
           ...btNormalize(candidate),
           gender: candidate.gender,
+          occupationGroup: candidate.occupationGroup || "",
+          occupationDetail: candidate.occupationDetail || "",
         };
         if (idx >= 0) {
           state.people[idx] = rec;
@@ -17247,15 +17810,21 @@
           listEl.innerHTML = state.people.map((p) => {
             const rel = eng ? eng.getRelationMeta(p.relation) : { icon: "⭐", vi: p.relation, en: p.relation };
             const isActive = p.id === state.activePersonId;
+            const occ = eng && p.occupationGroup ? eng.getOccupationMeta(p.occupationGroup) : null;
+            const occDetailHtml = p.occupationDetail ? `<span data-i18n-allow-vi="user">${escapeHtml(p.occupationDetail)}</span>` : "";
+            const occBadge = occ
+              ? `<span class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory/80">${occ.icon} ${escapeHtml(isEn ? occ.en : occ.vi)}${occDetailHtml ? ` · ${occDetailHtml}` : ""}</span>`
+              : (occDetailHtml ? `<span class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory/80">💼 ${occDetailHtml}</span>` : "");
             return `
               <div class="p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${isActive ? "bg-gold/10 border-gold/60" : "bg-obsidian border-[rgba(244,240,232,0.12)]"}">
                 <button type="button" data-person-pick="${p.id}" class="flex-1 min-w-0 text-left">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded bg-surface border border-gold/35 text-[10px] font-mono text-gold">${rel.icon} ${isEn ? rel.en : rel.vi}</span>
+                    ${occBadge}
                     ${isActive ? `<span class="text-[9px] font-mono text-jade">● ${isEn ? "Active" : "Đang xem"}</span>` : ""}
                   </div>
-                  <p class="text-xs font-bold text-ivory truncate mt-1">${escapeHtml(p.name)}</p>
-                  <p class="text-[10px] font-mono text-muted">${p.dob} • ${p.birthTime ? p.birthTime + " " : ""}${CHI[Number(p.hourChi)] || ""} • ${p.gender === "female" ? (isEn ? "Female" : "Nữ") : (isEn ? "Male" : "Nam")}</p>
+                  <p class="text-xs font-bold text-ivory truncate mt-1"><span data-i18n-allow-vi="user">${escapeHtml(p.name)}</span></p>
+                  <p class="text-[10px] font-mono text-muted">${p.dob} • ${p.birthTime ? p.birthTime + " " : ""}${chiLabel(Number(p.hourChi))} • ${p.gender === "female" ? (isEn ? "Female" : "Nữ") : (isEn ? "Male" : "Nam")}</p>
                 </button>
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" data-person-edit="${p.id}" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-ivory hover:border-gold">${isEn ? "Edit" : "Sửa"}</button>
@@ -17298,7 +17867,7 @@
           const chips = state.people.map((p) => {
             const rel = eng ? eng.getRelationMeta(p.relation) : { icon: "⭐", vi: "", en: "" };
             const act = p.id === state.activePersonId;
-            return `<button type="button" data-strip-person="${p.id}" class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-mono transition ${act ? "bg-gold text-obsidian font-bold" : "bg-surface border border-[rgba(244,240,232,0.16)] text-ivory hover:border-gold"}">${rel.icon} ${escapeHtml(p.name)}</button>`;
+            return `<button type="button" data-strip-person="${p.id}" class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-mono transition ${act ? "bg-gold text-obsidian font-bold" : "bg-surface border border-[rgba(244,240,232,0.16)] text-ivory hover:border-gold"}">${rel.icon} <span data-i18n-allow-vi="user">${escapeHtml(p.name)}</span></button>`;
           }).join("");
           el.innerHTML = `${chips}<button type="button" data-strip-add="1" class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/45 text-[10px] font-mono text-jade hover:bg-jade/25 transition">+ ${isEn ? "Add Person" : "Thêm người"}</button>`;
           el.querySelectorAll("[data-strip-person]").forEach((btn) => {
@@ -17340,7 +17909,7 @@
         info.classList.remove("hidden");
         const p = { dob: hasDob ? dob : "2000-01-01", birthTime: tv, birthSouth: !!($("pf-south") && $("pf-south").checked) };
         const r = btResolve(p);
-        show("pf-time-chi", btFmt(t("pfTimeChi"), { chi: CHI[r.hourChi], range: btRange(r.hourChi) }));
+        show("pf-time-chi", btFmt(t("pfTimeChi"), { chi: chiLabel(r.hourChi), range: btRange(r.hourChi) }));
         show("pf-time-conv", r.conv ? btFmt(t("pfTimeConv"), { time: `${btPad(r.h)}:${btPad(r.mi)}`, day: r.shiftedDay < 0 ? t("pfTimeConvPrev") : r.shiftedDay > 0 ? t("pfTimeConvNext") : "" }) : "");
         let late = "";
         if (r.lateTy) { const l = convertSolar2Lunar(r.chart.d, r.chart.m, r.chart.y, 7); late = btFmt(t("pfTimeLate"), { date: btLunarStr(l) }); }
@@ -17349,7 +17918,7 @@
         let warn = "";
         if (b) {
           const fwd = b.dir > 0;
-          warn = btFmt(t("pfTimeWarn"), { x: CHI[fwd ? b.from : b.to], y: CHI[fwd ? b.to : b.from], n: b.n, to: CHI[b.to] });
+          warn = btFmt(t("pfTimeWarn"), { x: chiLabel(fwd ? b.from : b.to), y: chiLabel(fwd ? b.to : b.from), n: b.n, to: chiLabel(b.to) });
         }
         show("pf-time-warn", warn);
       }
@@ -17365,6 +17934,8 @@
         pfTimeUI();
         const g = $("pf-gender"); if (g) g.value = state.profile.gender || "";
         const r = $("pf-relation"); if (r) r.value = state.profile.relation || "self";
+        const occ = $("pf-occupation"); if (occ) occ.value = state.profile.occupationGroup || "";
+        const occDet = $("pf-occupation-detail"); if (occDet) occDet.value = state.profile.occupationDetail || "";
         syncLocationUI();
         renderPeopleRosterUI();
 
@@ -18300,6 +18871,8 @@
           state.profile.birthTime = "";
           state.profile.birthSouth = false;
           state.profile.gender = "";
+          state.profile.occupationGroup = "";
+          state.profile.occupationDetail = "";
           state.profile.relation = "self";
           if (!state.people.length) {
             storageRemove(STORAGE_KEY);
@@ -18337,6 +18910,8 @@
           const d = $("pf-dob");
           const g = $("pf-gender");
           const relEl = $("pf-relation");
+          const occEl = $("pf-occupation");
+          const occDetEl = $("pf-occupation-detail");
           const birth = pfReadBirth();
           const candidate = {
             id: state.editingPersonId || ("p_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
@@ -18347,6 +18922,8 @@
             birthTime: birth.birthTime,
             birthSouth: birth.birthSouth,
             gender: g ? g.value : "",
+            occupationGroup: occEl ? (occEl.value || "") : "",
+            occupationDetail: occDetEl ? occDetEl.value.trim() : "",
             lat: state.profile.lat,
             lon: state.profile.lon,
             locName: state.profile.locName,

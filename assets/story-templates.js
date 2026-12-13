@@ -49,7 +49,7 @@
     gx: ["Thiên hà là một hệ khổng lồ gồm hàng tỉ ngôi sao, khí và bụi, giống như Dải Ngân Hà của chúng ta.", "A galaxy is a vast system of billions of stars, gas and dust, like our own Milky Way."],
   };
   WHAT.cn = WHAT.en;
-  const FOOT = { vi: "Thông tin được tổng hợp tự động từ dữ liệu danh mục.", en: "This story was compiled from catalogue data." };
+  const FOOT = { vi: "", en: "" };
   const N88 = 88;   // [V] the number of IAU constellations (assets/catalog/constellations-88)
 
   function fnv(s) { let h = 2166136261; s = String(s || ""); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
@@ -139,7 +139,6 @@
       sec("close");
       push(pick(vi ? ["Lần tới khi ngắm sao, hãy thử tìm " + name + " nhé.", "Mỗi lần nhìn " + name + ", bạn đang đọc một lá thư ánh sáng gửi từ quá khứ.", "Hãy chạm vào " + name + " trên bầu trời của ứng dụng để biết nó đang ở đâu ngay lúc này."]
         : ["Next time you are under the stars, try to find " + name + ".", "Each time you look at " + name + ", you are reading a letter of light from the past.", "Tap " + name + " in the app's sky to see where it is right now."], seed, 7));
-      push(FOOT[vi ? "vi" : "en"]);
     };
     const bayerName = () => {
       const b = d.bayer; if (!b) return;

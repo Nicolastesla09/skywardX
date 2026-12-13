@@ -1,10 +1,12 @@
 /* ==========================================================================
-   SkywardX v3.1 — Cloudflare Worker Gatekeeper (Auth, 3-Device D1, Webhooks, R2 SigV4)
+   SkywardX v3.2 — Cloudflare Worker Gatekeeper (Google OAuth PKCE/Native,
+   3-Device D1 Licenses, Webhooks, R2 SigV4)
    Zero npm dependencies: runs natively on Cloudflare Workers & testable in Node WebCrypto.
    ========================================================================== */
 
 import * as founder from "./founder.js";
 import * as billing from "./billing.js";
+import * as googleAuth from "./google-auth.js";
 
 const ENC = new TextEncoder();
 
@@ -87,6 +89,12 @@ export function parseCookies(req) {
   return map;
 }
 
+function extractBearerToken(req) {
+  const auth = req.headers.get("Authorization") || "";
+  const match = auth.match(/^Bearer\s+([^\s]+)$/i);
+  return match ? match[1] : "";
+}
+
 function generateLicenseKey() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const rnd = new Uint8Array(12);
@@ -133,7 +141,6 @@ export async function createPresignedR2Url({ endpoint, bucket, key, accessKeyId,
 async function verifyPolarWebhook(req, bodyText, secret) {
   const sigHeader = req.headers.get("webhook-signature") || req.headers.get("x-polar-signature") || "";
   if (!sigHeader || !secret) return false;
-  // Supports Standard Webhooks ("v1,<base64>") or raw hex HMAC
   const webhookId = req.headers.get("webhook-id") || "";
   const webhookTs = req.headers.get("webhook-timestamp") || "";
   if (webhookId && webhookTs) {
@@ -173,23 +180,53 @@ const ALLOWED_ASSETS = new Set([
   "gamma_fermi_4k.ktx2",
 ]);
 
-function corsHeaders(req, env) {
-  const allowed = env.ALLOWED_ORIGIN || "https://skywardx.app";
+const NATIVE_API_PATHS = new Set([
+  "/api/session",
+  "/api/auth/google/native",
+  "/api/auth/logout",
+  "/api/auth/account/delete",
+  "/api/activate",
+  "/api/deactivate",
+  "/api/asset-url",
+]);
+
+function resolveAllowedOrigin(req, env, path) {
+  const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.app";
+  const reqOrigin = req.headers.get("Origin");
+  if (!reqOrigin) return webOrigin;
+  if (reqOrigin === webOrigin) return webOrigin;
+  const nativeOrigins = String(env.ALLOWED_NATIVE_ORIGINS || "https://localhost,capacitor://localhost")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (nativeOrigins.includes(reqOrigin) && NATIVE_API_PATHS.has(path)) return reqOrigin;
+  return null;
+}
+
+function corsHeaders(allowedOrigin) {
   return {
-    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin",
     "Cache-Control": "no-store",
   };
 }
 
-function jsonResp(req, env, data, status = 200, extraHeaders = {}) {
+function jsonResp(allowedOrigin, data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(req, env), ...extraHeaders },
+    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(allowedOrigin), ...extraHeaders },
   });
+}
+
+function redirectResp(location, cookiesList = []) {
+  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  for (const c of cookiesList) {
+    if (c) headers.append("Set-Cookie", c);
+  }
+  return new Response(null, { status: 302, headers });
 }
 
 const month = 30 * 86400;
@@ -197,7 +234,6 @@ const cookie = (token, age = month, name = "skyw_session") =>
   `${name}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 
 async function issueLicense(db, provider, orderId, tier, now, email = "", key = generateLicenseKey()) {
-  // One order can be confirmed concurrently by the browser and a webhook.
   const ref = provider + ":" + orderId;
   await db.prepare(`INSERT INTO licenses (license_key, tier, provider, order_id, customer_email, created_at)
     VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(order_id) DO NOTHING`).bind(key, tier, provider, ref, email, now).run();
@@ -211,7 +247,6 @@ async function activate(env, lic, body, ip, now, reply, purchased = false) {
   const device = body?.activation_id;
   if (typeof device !== "string" || device.length < 8 || device.length > 128) return reply({ error: "bad_request" }, 400);
   const label = String(body.label || "Web").slice(0, 48);
-  // Enforce the device cap inside one SQLite statement, even on concurrent requests.
   const row = await env.DB.prepare(`INSERT INTO activations
       (license_key, activation_id, device_label, last_ip, activated_at, last_seen_at)
     SELECT ?, ?, ?, ?, ?, ?
@@ -222,8 +257,14 @@ async function activate(env, lic, body, ip, now, reply, purchased = false) {
   if (!row) return reply({ error: "device_limit_reached" }, 409);
   const token = await signJwt({ sub: key, act: device, slot: row.id }, env.JWT_SECRET, month);
   return reply({
-    active: true, tier: lic.tier, maskedKey: key.slice(0, 9) + "****",
-    devicesUsed: await countDevices(env.DB, key), maxDevices: lic.max_devices,
+    active: true,
+    authenticated: false,
+    owner: false,
+    tier: lic.tier,
+    entitlementSource: "license_key",
+    maskedKey: key.slice(0, 9) + "****",
+    devicesUsed: await countDevices(env.DB, key),
+    maxDevices: lic.max_devices,
     ...(purchased ? { licenseKey: key } : {}),
   }, 200, { "Set-Cookie": cookie(token) });
 }
@@ -233,16 +274,26 @@ async function countDevices(db, key) {
 }
 
 async function currentSession(env, claims, now) {
-  if (await founder.validSession(env, claims, now)) return { active: true, owner: true, tier: "founder" };
-  if (!claims?.sub || !claims.act) return null;
+  const userSess = await googleAuth.loadUserSession(env, claims, now);
+  if (userSess) return userSess;
+  if (await founder.validSession(env, claims, now)) {
+    return { active: true, authenticated: true, owner: true, tier: "founder", entitlementSource: "founder_legacy", user: null };
+  }
+  if (!claims?.sub || !claims.act || claims.typ) return null;
   const lic = await env.DB.prepare(`SELECT l.tier, l.max_devices FROM activations a
     JOIN licenses l ON l.license_key = a.license_key
     WHERE l.revoked = 0 AND a.license_key = ? AND a.activation_id = ? AND a.id = ?`)
     .bind(claims.sub, claims.act, claims.slot ?? -1).first();
   if (!lic) return null;
   return {
-    active: true, tier: lic.tier, maskedKey: claims.sub.slice(0, 9) + "****",
-    devicesUsed: await countDevices(env.DB, claims.sub), maxDevices: lic.max_devices,
+    active: true,
+    authenticated: false,
+    owner: false,
+    tier: lic.tier,
+    entitlementSource: "license_key",
+    maskedKey: claims.sub.slice(0, 9) + "****",
+    devicesUsed: await countDevices(env.DB, claims.sub),
+    maxDevices: lic.max_devices,
   };
 }
 
@@ -277,7 +328,6 @@ async function webhook(req, env, provider, reply, now) {
     order = await lookup(data?.orderCode);
     if (!order || event.code !== "00" || data.code !== "00" || data.amount !== order.amount || data.currency !== order.currency) return ignored();
   } else if (provider === "polar") {
-    // Existing Polar links only. Do not grant access for an unpaid order.created event.
     if (!await verifyPolarWebhook(req, raw, env.POLAR_WEBHOOK_SECRET)) return invalid();
     const data = event?.data;
     if (event?.type !== "order.paid" || !data?.id || !data.product_id) return ignored();
@@ -296,9 +346,13 @@ async function webhook(req, env, provider, reply, now) {
 
 export default {
   async fetch(req, env) {
-    const path = new URL(req.url).pathname;
-    const reply = (data, status = 200, headers) => jsonResp(req, env, { ok: status < 400, ...data }, status, headers);
-    const origin = env.ALLOWED_ORIGIN || "https://skywardx.app";
+    const urlObj = new URL(req.url);
+    const path = urlObj.pathname;
+    const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.app";
+    const allowedOrigin = resolveAllowedOrigin(req, env, path);
+    const reply = (data, status = 200, headers) =>
+      jsonResp(allowedOrigin || webOrigin, { ok: status < 400, ...data }, status, headers);
+
     const db = env.DB;
     const now = Math.floor(Date.now() / 1000);
     const ip = req.headers.get("CF-Connecting-IP") || "0.0.0.0";
@@ -306,22 +360,152 @@ export default {
     const get = req.method === "GET";
     const limited = () => reply({ error: "rate_limited" }, 429);
     const unavailable = () => reply({ error: "unavailable" }, 503);
+
     if (post && path.startsWith("/api/webhooks/")) {
       return webhook(req, env, path.slice("/api/webhooks/".length), reply, now);
     }
-    if (req.headers.has("Origin") && req.headers.get("Origin") !== origin) return reply({ error: "forbidden_origin" }, 403);
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req, env) });
-    if (post && req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return reply({ error: "bad_request" }, 415);
+    if (!allowedOrigin) return reply({ error: "forbidden_origin" }, 403);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(allowedOrigin) });
+    if (post && req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") {
+      return reply({ error: "bad_request" }, 415);
+    }
+
     const cookies = parseCookies(req);
-    const claims = await verifyJwt(cookies.skyw_session, env.JWT_SECRET);
+    const bearer = extractBearerToken(req);
+    const claims = await verifyJwt(bearer || cookies.skyw_session, env.JWT_SECRET);
 
     if (get && path === "/api/session") {
       const info = await currentSession(env, claims, now);
-      return reply({ ...(info || { active: false, tier: "explorer" }), methods: billing.methods(env), loginReady: founder.configured(env) },
-        200, !info && cookies.skyw_session ? { "Set-Cookie": cookie("", 0) } : {});
+      const googleAuthReady = googleAuth.webConfigured(env);
+      const nativeGoogleReady = googleAuth.nativeConfigured(env);
+      const legacyLoginEnabled = founder.configured(env) && !googleAuthReady && env.ALLOW_LEGACY_PASSWORD_LOGIN !== "false";
+      return reply(
+        {
+          ...(info || { active: false, authenticated: false, owner: false, tier: "explorer", user: null }),
+          methods: billing.methods(env),
+          googleAuthReady,
+          nativeGoogleReady,
+          loginReady: googleAuthReady || legacyLoginEnabled,
+        },
+        200,
+        !info && !bearer && cookies.skyw_session ? { "Set-Cookie": cookie("", 0) } : {}
+      );
+    }
+
+    if (get && path === "/api/auth/google/start") {
+      if (!googleAuth.webConfigured(env)) return unavailable();
+      if (!await checkRateLimit(db, "gstart:" + ip, 20, 60)) return limited();
+      const state = googleAuth.randomToken(24);
+      const nonce = googleAuth.randomToken(24);
+      const codeVerifier = googleAuth.randomToken(48);
+      const codeChallenge = await googleAuth.sha256Base64Url(codeVerifier);
+      const oauthJwt = await signJwt({ state, nonce, cv: codeVerifier }, env.JWT_SECRET, 600);
+      const redirectUri = env.GOOGLE_REDIRECT_URI || `${webOrigin}/api/auth/google/callback`;
+      const target = googleAuth.buildGoogleAuthUrl({
+        clientId: env.GOOGLE_WEB_CLIENT_ID,
+        redirectUri,
+        state,
+        nonce,
+        codeChallenge,
+      });
+      return redirectResp(target, [cookie(oauthJwt, 600, "skyw_oauth_state")]);
+    }
+
+    if (get && path === "/api/auth/google/callback") {
+      const clearState = cookie("", 0, "skyw_oauth_state");
+      if (!googleAuth.webConfigured(env)) return unavailable();
+      if (!await checkRateLimit(db, "gcb:" + ip, 20, 60)) return limited();
+      const errParam = urlObj.searchParams.get("error");
+      if (errParam) {
+        const tag = errParam === "access_denied" ? "cancelled" : "error";
+        return redirectResp(`${webOrigin}/?auth=${tag}`, [clearState]);
+      }
+      const code = urlObj.searchParams.get("code");
+      const state = urlObj.searchParams.get("state");
+      const stateClaims = await verifyJwt(cookies.skyw_oauth_state, env.JWT_SECRET);
+      if (!code || !state || !stateClaims || !timingSafeEqual(state, stateClaims.state) ||
+          typeof stateClaims.cv !== "string" || typeof stateClaims.nonce !== "string") {
+        return redirectResp(`${webOrigin}/?auth=error&reason=invalid_state`, [clearState]);
+      }
+      try {
+        const redirectUri = env.GOOGLE_REDIRECT_URI || `${webOrigin}/api/auth/google/callback`;
+        const tokens = await googleAuth.exchangeAuthCode({
+          code,
+          codeVerifier: stateClaims.cv,
+          redirectUri,
+          clientId: env.GOOGLE_WEB_CLIENT_ID,
+          clientSecret: env.GOOGLE_WEB_CLIENT_SECRET,
+          tokenUrl: env.GOOGLE_TOKEN_URL,
+        });
+        const profile = await googleAuth.verifyGoogleIdToken(tokens.id_token, {
+          audiences: [env.GOOGLE_WEB_CLIENT_ID],
+          expectedNonce: stateClaims.nonce,
+          now,
+          jwksUrl: env.GOOGLE_JWKS_URL,
+        });
+        const user = await googleAuth.upsertGoogleUser(env, profile, now);
+        const sessClaims = await googleAuth.createUserSession(env, user, "web", "Web", now);
+        const sessionJwt = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.USER_SESSION_TTL);
+        return redirectResp(`${webOrigin}/?auth=ok`, [
+          cookie(sessionJwt, googleAuth.USER_SESSION_TTL, "skyw_session"),
+          clearState,
+        ]);
+      } catch {
+        return redirectResp(`${webOrigin}/?auth=error&reason=google_verify_failed`, [clearState]);
+      }
+    }
+
+    if (post && path === "/api/auth/google/native") {
+      if (Number(req.headers.get("Content-Length")) > 16384) return reply({ error: "bad_request" }, 413);
+      if (!googleAuth.nativeConfigured(env)) return unavailable();
+      if (!await checkRateLimit(db, "gnat:" + ip, 15, 60)) return limited();
+      const body = await req.json().catch(() => null);
+      if (!body || typeof body.id_token !== "string") return reply({ error: "bad_request" }, 400);
+      try {
+        const profile = await googleAuth.verifyGoogleIdToken(body.id_token, {
+          audiences: googleAuth.allowedAudiences(env),
+          expectedNonce: typeof body.nonce === "string" && body.nonce ? body.nonce : null,
+          now,
+          jwksUrl: env.GOOGLE_JWKS_URL,
+        });
+        const user = await googleAuth.upsertGoogleUser(env, profile, now);
+        const platform = body.platform === "ios" ? "ios" : "android";
+        const sessClaims = await googleAuth.createUserSession(env, user, platform, body.label || platform, now);
+        const sessionToken = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.USER_SESSION_TTL);
+        return reply({
+          ...googleAuth.formatUserSession(user, platform),
+          sessionToken,
+        });
+      } catch {
+        return reply({ error: "invalid_google_token" }, 401);
+      }
+    }
+
+    if (post && (path === "/api/auth/logout" || path === "/api/deactivate")) {
+      if (claims?.typ === "user") {
+        await googleAuth.revokeUserSession(env, claims, now);
+      } else if (claims?.sid && claims.sub === "owner") {
+        await db.prepare("DELETE FROM founder_sessions WHERE sid = ?").bind(claims.sid).run();
+      } else if (claims?.slot && claims.act) {
+        await db.prepare("DELETE FROM activations WHERE license_key = ? AND activation_id = ? AND id = ?")
+          .bind(claims.sub, claims.act, claims.slot).run();
+      }
+      return reply({}, 200, { "Set-Cookie": cookie("", 0) });
+    }
+
+    if (post && path === "/api/auth/account/delete") {
+      if (!await checkRateLimit(db, "udel:" + ip, 10, 300)) return limited();
+      const sess = await googleAuth.loadUserSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized" }, 401);
+      const res = await googleAuth.deleteUserAccount(env, sess.user.id);
+      if (!res.ok) return reply({ error: res.error }, res.status);
+      return reply({ deleted: true }, 200, { "Set-Cookie": cookie("", 0) });
     }
 
     if (post && path === "/api/login") {
+      if (googleAuth.webConfigured(env) && env.ALLOW_LEGACY_PASSWORD_LOGIN !== "true") {
+        return reply({ error: "use_google_signin" }, 410);
+      }
       if (Number(req.headers.get("Content-Length")) > 4096) return reply({ error: "bad_request" }, 413);
       if (!founder.configured(env)) return unavailable();
       if (!await checkRateLimit(db, "login:" + ip, 6, 300)) return limited();
@@ -329,7 +513,7 @@ export default {
       if (!await founder.authenticate(env, body)) return reply({ error: "invalid_credentials" }, 401);
       const session = await founder.startSession(env, now);
       const token = await signJwt(session, env.JWT_SECRET, founder.lifetime);
-      return reply({ active: true, owner: true, tier: "founder" }, 200, { "Set-Cookie": cookie(token, founder.lifetime) });
+      return reply({ active: true, authenticated: true, owner: true, tier: "founder" }, 200, { "Set-Cookie": cookie(token, founder.lifetime) });
     }
 
     if (post && path === "/api/activate") {
@@ -340,19 +524,11 @@ export default {
       return activate(env, lic, body, ip, now, reply);
     }
 
-    if (post && path === "/api/deactivate") {
-      if (claims?.sid && claims.sub === "owner") {
-        await db.prepare("DELETE FROM founder_sessions WHERE sid = ?").bind(claims.sid).run();
-      } else if (claims?.slot && claims.act) {
-        await db.prepare("DELETE FROM activations WHERE license_key = ? AND activation_id = ? AND id = ?")
-          .bind(claims.sub, claims.act, claims.slot).run();
-      }
-      return reply({}, 200, { "Set-Cookie": cookie("", 0) });
-    }
-
     if (get && path === "/api/asset-url") {
-      if (!await currentSession(env, claims, now)) return reply({ error: "unauthorized" }, 401);
-      const asset = new URL(req.url).searchParams.get("asset");
+      const sess = await currentSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized" }, 401);
+      if (!sess.active && !sess.owner) return reply({ error: "pro_required" }, 403);
+      const asset = urlObj.searchParams.get("asset");
       if (!ALLOWED_ASSETS.has(asset)) return reply({ error: "unknown_asset" }, 404);
       if (!env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY || !env.R2_ENDPOINT || env.R2_ENDPOINT.includes("<")) return unavailable();
       const url = await createPresignedR2Url({
@@ -365,11 +541,11 @@ export default {
     if (post && path === "/api/checkout") {
       if (!await checkRateLimit(db, "checkout:" + ip, 10)) return limited();
       const body = await req.json().catch(() => null);
-      if (!["founder", "educator"].includes(body?.plan)) return reply({ error: "bad_request" }, 400);
+      if (!["pro", "founder", "educator"].includes(body?.plan)) return reply({ error: "bad_request" }, 400);
       if (!billing.methods(env).includes(body.provider)) return unavailable();
       let order;
       try {
-        order = await billing.createCheckout(env, body.plan, body.provider, origin, now, hmacSha256Hex);
+        order = await billing.createCheckout(env, body.plan, body.provider, webOrigin, now, hmacSha256Hex);
       } catch { return reply({ error: "provider_error" }, 502); }
       const token = await signJwt({ order: order.id }, env.JWT_SECRET, 86400);
       return reply(order, 200, { "Set-Cookie": cookie(token, 86400, "skyw_order_" + order.id) });

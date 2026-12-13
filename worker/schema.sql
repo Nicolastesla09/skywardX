@@ -1,9 +1,41 @@
--- SkywardX v3.1 Cloudflare D1 Schema (Licenses, 3-Device Activations, Rate Limits)
+-- SkywardX v3.2 Cloudflare D1 Schema (Google Users, Sessions, Licenses, 3-Device Activations, Rate Limits)
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  google_sub TEXT UNIQUE NOT NULL,
+  email TEXT NOT NULL,
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  display_name TEXT,
+  avatar_url TEXT,
+  tier TEXT NOT NULL DEFAULT 'explorer' CHECK (tier IN ('explorer', 'pro', 'educator')),
+  is_owner INTEGER NOT NULL DEFAULT 0 CHECK (is_owner IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  last_login_at INTEGER NOT NULL
+);
+
+-- Enforce at most one Founder/owner account bound to a single Google sub.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_single_owner ON users(is_owner) WHERE is_owner = 1;
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  sid TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL DEFAULT 'web' CHECK (platform IN ('web', 'android', 'ios')),
+  device_label TEXT,
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  revoked_at INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);
 
 CREATE TABLE IF NOT EXISTS licenses (
   license_key TEXT PRIMARY KEY,
-  tier TEXT NOT NULL CHECK (tier IN ('founder', 'educator')),
-  provider TEXT NOT NULL, -- 'polar' | 'payos' | 'creem' | 'dodo'
+  tier TEXT NOT NULL CHECK (tier IN ('pro', 'founder', 'educator')),
+  provider TEXT NOT NULL, -- 'polar' | 'payos' | 'stripe' | 'paypal' | 'creem' | 'dodo'
   order_id TEXT UNIQUE,
   customer_email TEXT,
   max_devices INTEGER NOT NULL DEFAULT 3,
@@ -42,7 +74,7 @@ CREATE TABLE IF NOT EXISTS checkout_orders (
   id TEXT PRIMARY KEY,
   provider TEXT NOT NULL CHECK (provider IN ('stripe', 'paypal', 'payos')),
   provider_id TEXT NOT NULL,
-  tier TEXT NOT NULL CHECK (tier IN ('founder', 'educator')),
+  tier TEXT NOT NULL CHECK (tier IN ('pro', 'founder', 'educator')),
   amount INTEGER NOT NULL,
   currency TEXT NOT NULL,
   created_at INTEGER NOT NULL,

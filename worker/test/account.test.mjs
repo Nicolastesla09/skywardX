@@ -1,19 +1,43 @@
-// node --test worker/test/account.test.mjs (Node 24). No external calls or real credentials.
+// node --test worker/test/account.test.mjs (Node 22+). No external calls or real credentials.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, generateKeyPairSync, createSign, randomUUID } from "node:crypto";
 import worker from "../src/index.js";
 import { digest, passwordVerifier } from "../src/founder.js";
+import { clearJwksCache } from "../src/google-auth.js";
 
 const origin = "https://app.example.test";
+const nativeOrigin = "https://localhost";
 const device = { activation_id: "local-device" };
 const cookie = r => r.headers.get("set-cookie").split(";")[0];
 const signature = (key, content) => createHmac("sha256", key).update(content).digest("hex");
 
+function makeKeypair(kid = randomUUID()) {
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const jwk = publicKey.export({ format: "jwk" });
+  return {
+    kid,
+    privateKey,
+    jwk: { ...jwk, kid, use: "sig", alg: "RS256" },
+  };
+}
+
+function signRs256Jwt(payload, keypair) {
+  const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
+  const head = b64({ alg: "RS256", typ: "JWT", kid: keypair.kid });
+  const body = b64(payload);
+  const signer = createSign("RSA-SHA256");
+  signer.update(`${head}.${body}`);
+  const sig = signer.sign(keypair.privateKey).toString("base64url");
+  return `${head}.${body}.${sig}`;
+}
+
 function setup(t, extra = {}) {
+  clearJwksCache();
   const sql = new DatabaseSync(":memory:");
+  sql.exec("PRAGMA foreign_keys = ON;");
   sql.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
   t.after(() => sql.close());
   const DB = {
@@ -25,9 +49,15 @@ function setup(t, extra = {}) {
   };
   const env = { DB, JWT_SECRET: randomUUID(), ALLOWED_ORIGIN: origin, BILLING_MODE: "test", ...extra };
   function call(endpoint, body, token = "", headers = {}) {
+    const isBearer = token && !token.includes("=");
     return worker.fetch(new Request(origin + "/api/" + endpoint, {
       method: body ? "POST" : "GET",
-      headers: { "Content-Type": "application/json", Origin: origin, Cookie: token, ...headers },
+      headers: {
+        "Content-Type": "application/json",
+        Origin: origin,
+        ...(isBearer ? { Authorization: `Bearer ${token}` } : { Cookie: token }),
+        ...headers,
+      },
       body: body ? JSON.stringify(body) : undefined,
     }), env);
   }
@@ -39,12 +69,12 @@ test("unconfigured login and checkout are disabled, browser origin is enforced",
   const { call } = setup(t);
   assert.equal((await call("login", {})).status, 503);
   assert.deepEqual((await (await call("session")).json()).methods, []);
-  assert.equal((await call("checkout", { plan: "founder", provider: "stripe" })).status, 503);
+  assert.equal((await call("checkout", { plan: "pro", provider: "stripe" })).status, 503);
   assert.equal((await call("login", {}, "", { Origin: "https://other.example" })).status, 403);
   assert.equal((await call("asset-url?asset=hi21_4k.ktx2")).status, 401);
 });
 
-test("owner verification, persistent session, rotation and logout", async t => {
+test("legacy owner verification, persistent session, rotation and logout", async t => {
   const email = "owner@example.test", password = randomUUID();
   const { call, env } = setup(t, {
     FOUNDER_EMAIL_SHA256: await digest(email), FOUNDER_PASSWORD_HASH: await passwordVerifier(password),
@@ -85,7 +115,7 @@ test("Stripe requires a verified amount, signed receipt and paid order, retries 
     }
     return Response.json(session);
   });
-  const start = await call("checkout", { plan: "founder", amount: 1, provider: "stripe" });
+  const start = await call("checkout", { plan: "pro", amount: 1, provider: "stripe" });
   const { id } = await start.json();
   assert.equal(session.amount_total, 2000);
   const complete = (token = cookie(start)) => call("checkout/complete", { ...device, order: id }, token);
@@ -97,7 +127,7 @@ test("Stripe requires a verified amount, signed receipt and paid order, retries 
   session.amount_total = 2000;
   const paid = await complete();
   const { licenseKey, tier } = await paid.json();
-  assert.equal(tier, "founder");
+  assert.equal(tier, "pro");
   assert.match(licenseKey, /^SKYW-/);
   assert.equal((await (await complete()).json()).licenseKey, licenseKey);
   assert.equal(sql.prepare("SELECT COUNT(*) n FROM licenses").get().n, 1);
@@ -181,4 +211,193 @@ test("VietQR only accepts the exact VND amount for this server-created order", a
   assert.equal((await finish()).status, 409);
   payment.amountPaid = payment.amount;
   assert.equal((await (await finish()).json()).tier, "founder");
+});
+
+test("Google Web PKCE flow binds Founder to lengocson0309@gmail.com sub, prevents hijack, and blocks /api/login", async t => {
+  const founderEmail = "lengocson0309@gmail.com";
+  const founderHash = await digest(founderEmail);
+  const webClientId = "web-client-123.apps.googleusercontent.com";
+  const kp = makeKeypair();
+  const { call, mock, sql } = setup(t, {
+    FOUNDER_EMAIL_SHA256: founderHash,
+    FOUNDER_PASSWORD_HASH: await passwordVerifier(randomUUID()),
+    GOOGLE_WEB_CLIENT_ID: webClientId,
+    GOOGLE_WEB_CLIENT_SECRET: "secret-abc",
+  });
+
+  // Legacy /api/login is disabled once Google Web OAuth is configured
+  assert.equal((await call("login", { email: founderEmail, password: "x" })).status, 410);
+  const sessMeta = await (await call("session")).json();
+  assert.equal(sessMeta.googleAuthReady, true);
+
+  // Start PKCE flow
+  const startRes = await call("auth/google/start");
+  assert.equal(startRes.status, 302);
+  const authUrl = new URL(startRes.headers.get("Location"));
+  assert.equal(authUrl.origin, "https://accounts.google.com");
+  assert.equal(authUrl.searchParams.get("code_challenge_method"), "S256");
+  const state = authUrl.searchParams.get("state");
+  const nonce = authUrl.searchParams.get("nonce");
+  const stateCookie = cookie(startRes);
+  assert.ok(stateCookie.startsWith("skyw_oauth_state="));
+
+  const now = Math.floor(Date.now() / 1000);
+  let activeSub = "sub-founder-001";
+  let activeEmail = founderEmail;
+  let activeVerified = true;
+  let activeNonce = nonce;
+  mock(async (url) => {
+    if (String(url).includes("oauth2.googleapis.com/token")) {
+      const id_token = signRs256Jwt({
+        iss: "https://accounts.google.com",
+        aud: webClientId,
+        sub: activeSub,
+        email: activeEmail,
+        email_verified: activeVerified,
+        nonce: activeNonce,
+        name: "Ngoc Son Le",
+        exp: now + 3600,
+      }, kp);
+      return Response.json({ access_token: "ya29.test", id_token });
+    }
+    if (String(url).includes("googleapis.com/oauth2/v3/certs")) {
+      return Response.json({ keys: [kp.jwk] });
+    }
+    throw Error("Unexpected URL " + url);
+  });
+
+  // State mismatch rejected
+  const badState = await call(`auth/google/callback?code=c1&state=wrong-state`, null, stateCookie);
+  assert.equal(badState.status, 302);
+  assert.match(badState.headers.get("Location"), /\?auth=error/);
+  assert.ok(!badState.headers.get("set-cookie").includes("skyw_session=ey"));
+
+  // Valid Founder login
+  const okRes = await call(`auth/google/callback?code=auth-code-1&state=${encodeURIComponent(state)}`, null, stateCookie);
+  assert.equal(okRes.status, 302);
+  assert.equal(okRes.headers.get("Location"), `${origin}/?auth=ok`);
+  const setCookies = okRes.headers.getSetCookie ? okRes.headers.getSetCookie() : [okRes.headers.get("set-cookie")];
+  const sessionCookie = setCookies.find(c => c.startsWith("skyw_session=")).split(";")[0];
+  assert.ok(sessionCookie.includes("skyw_session=ey"));
+  assert.ok(setCookies.some(c => c.includes("HttpOnly") && c.includes("Secure") && c.includes("SameSite=Lax")));
+
+  const sessionData = await (await call("session", null, sessionCookie)).json();
+  assert.equal(sessionData.authenticated, true);
+  assert.equal(sessionData.active, true);
+  assert.equal(sessionData.owner, true);
+  assert.equal(sessionData.tier, "founder");
+  assert.equal(sessionData.user.email, founderEmail);
+  assert.equal(sessionData.entitlementSource, "founder_owner");
+
+  // Founder can pass asset-url entitlement check (503 only because R2 creds are unconfigured in test)
+  assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, sessionCookie)).status, 503);
+
+  // Owner cannot accidentally delete owner account
+  assert.equal((await call("auth/account/delete", {}, sessionCookie)).status, 403);
+
+  // Attempt hijack with a DIFFERENT google_sub claiming the same email: must NOT gain owner!
+  const start2 = await call("auth/google/start");
+  const u2 = new URL(start2.headers.get("Location"));
+  activeSub = "sub-attacker-999";
+  activeNonce = u2.searchParams.get("nonce");
+  const hijackRes = await call(`auth/google/callback?code=auth-code-2&state=${encodeURIComponent(u2.searchParams.get("state"))}`, null, cookie(start2));
+  const hijackCookies = hijackRes.headers.getSetCookie ? hijackRes.headers.getSetCookie() : [hijackRes.headers.get("set-cookie")];
+  const hijackSession = hijackCookies.find(c => c.startsWith("skyw_session=")).split(";")[0];
+  const hijackData = await (await call("session", null, hijackSession)).json();
+  assert.equal(hijackData.owner, false);
+  assert.equal(hijackData.tier, "explorer");
+  assert.equal(hijackData.active, false);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM users WHERE is_owner = 1").get().n, 1);
+
+  // Explorer Google user is blocked from R2 Pro assets with 403 pro_required
+  assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, hijackSession)).status, 403);
+
+  // Logout revokes Founder session
+  await call("auth/logout", {}, sessionCookie);
+  const afterLogout = await (await call("session", null, sessionCookie)).json();
+  assert.equal(afterLogout.authenticated, false);
+  assert.equal(afterLogout.owner, false);
+  assert.equal(afterLogout.tier, "explorer");
+});
+
+test("Google native Android ID token auth verifies JWKS signature, aud, exp, email_verified, supports account delete & blocks foreign origins", async t => {
+  const founderEmail = "lengocson0309@gmail.com";
+  const webClientId = "web-client-123.apps.googleusercontent.com";
+  const androidClientId = "android-client-456.apps.googleusercontent.com";
+  const kp = makeKeypair();
+  const { call, mock, sql } = setup(t, {
+    FOUNDER_EMAIL_SHA256: await digest(founderEmail),
+    GOOGLE_WEB_CLIENT_ID: webClientId,
+    GOOGLE_ANDROID_CLIENT_ID: androidClientId,
+  });
+
+  mock(async (url) => {
+    if (String(url).includes("googleapis.com/oauth2/v3/certs")) {
+      return Response.json({ keys: [kp.jwk] });
+    }
+    throw Error("Unexpected URL " + url);
+  });
+
+  const now = Math.floor(Date.now() / 1000);
+  const makeIdToken = (overrides = {}) => signRs256Jwt({
+    iss: "https://accounts.google.com",
+    aud: webClientId,
+    sub: "sub-customer-1",
+    email: "customer@example.com",
+    email_verified: true,
+    name: "Customer One",
+    exp: now + 3600,
+    ...overrides,
+  }, kp);
+
+  // Foreign origin rejected
+  assert.equal((await call("auth/google/native", { id_token: makeIdToken() }, "", { Origin: "https://evil.example" })).status, 403);
+  // Wrong audience rejected
+  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ aud: "other-app" }) }, "", { Origin: nativeOrigin })).status, 401);
+  // Unverified email rejected
+  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ email_verified: false }) }, "", { Origin: nativeOrigin })).status, 401);
+  // Expired token rejected
+  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ exp: now - 300 }) }, "", { Origin: nativeOrigin })).status, 401);
+  // Tampered signature rejected
+  const tampered = makeIdToken().slice(0, -4) + "AAAA";
+  assert.equal((await call("auth/google/native", { id_token: tampered }, "", { Origin: nativeOrigin })).status, 401);
+  // Nonce mismatch rejected
+  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ nonce: "n1" }), nonce: "n2" }, "", { Origin: nativeOrigin })).status, 401);
+
+  // Valid customer native login from Capacitor https://localhost
+  const custRes = await call("auth/google/native", {
+    id_token: makeIdToken({ aud: androidClientId, nonce: "n-ok" }),
+    nonce: "n-ok",
+    platform: "android",
+    label: "Pixel 8",
+  }, "", { Origin: nativeOrigin });
+  assert.equal(custRes.status, 200);
+  const custBody = await custRes.json();
+  assert.equal(custBody.authenticated, true);
+  assert.equal(custBody.owner, false);
+  assert.equal(custBody.tier, "explorer");
+  assert.ok(custBody.sessionToken);
+
+  // Native Bearer token session read and Explorer asset block
+  const custSess = await (await call("session", null, custBody.sessionToken, { Origin: nativeOrigin })).json();
+  assert.equal(custSess.authenticated, true);
+  assert.equal(custSess.user.email, "customer@example.com");
+  assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, custBody.sessionToken, { Origin: nativeOrigin })).status, 403);
+
+  // Account switch to Founder on native
+  const fndRes = await call("auth/google/native", {
+    id_token: makeIdToken({ sub: "sub-founder-native", email: founderEmail, name: "Founder" }),
+    platform: "android",
+  }, "", { Origin: nativeOrigin });
+  const fndBody = await fndRes.json();
+  assert.equal(fndBody.owner, true);
+  assert.equal(fndBody.tier, "founder");
+  assert.equal(fndBody.active, true);
+  assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, fndBody.sessionToken, { Origin: nativeOrigin })).status, 503);
+
+  // Customer deletes own account cleanly; session immediately invalid
+  const delRes = await call("auth/account/delete", {}, custBody.sessionToken, { Origin: nativeOrigin });
+  assert.equal(delRes.status, 200);
+  assert.equal((await (await call("session", null, custBody.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM users WHERE email = 'customer@example.com'").get().n, 0);
 });

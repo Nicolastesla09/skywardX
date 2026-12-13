@@ -5,8 +5,12 @@ compatibility_date = "2026-10-01"
 # Configure SKYWARD_API_ORIGIN in Netlify to use first-party cookies.
 [vars]
 ALLOWED_ORIGIN = "https://skywardx.netlify.app"
-# SHA-256 of the normalized owner's email. The password verifier is a separate secret.
+ALLOWED_NATIVE_ORIGINS = "https://localhost,capacitor://localhost"
+# SHA-256 of the normalized owner's email (lengocson0309@gmail.com).
 FOUNDER_EMAIL_SHA256 = "70fca27e62c66d0e5758b6b9f283fb021a60e1ec5b4b4ff08bd32ad46c6860b5"
+# Set Google OAuth Client IDs (public identifiers) after creating them in Google Cloud Console.
+GOOGLE_WEB_CLIENT_ID = ""
+GOOGLE_ANDROID_CLIENT_ID = ""
 BILLING_MODE = "disabled"
 R2_BUCKET = "skywardx-pro-assets"
 # Override in dashboard or wrangler.toml when connecting your Cloudflare R2 account endpoint
@@ -17,4 +21,8 @@ binding = "DB"
 database_name = "skywardx-licenses"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
-# See README.md for server-only secrets and payment configuration.
+# Server-only secrets (set via `wrangler secret put`):
+#   JWT_SECRET
+#   GOOGLE_WEB_CLIENT_SECRET
+#   FOUNDER_GOOGLE_SUB (optional pin after first Founder Google login)
+# See README.md for complete D1, Google OAuth, and payment setup instructions.

@@ -10,7 +10,7 @@
 |---:|---|---|---:|---|---|
 | 1 | `SKY-001` | AI coordination rules (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/rules/`) & handoff docs | P0 | Done | Baseline 14 tests passing (7 worker + 7 mobile) |
 | 2 | `SKY-002` | Physics & baseline regression test suite (`tests/physics-regression.test.mjs`) | P0 | Done | 4 invariant tests passing + 5 documented TODOs for SKY-006 |
-| 3 | `SKY-003` | Cloudflare Worker, D1 `users`/`user_sessions`, Google OAuth PKCE + native ID token verify | P0 | Pending | — |
+| 3 | `SKY-003` | Cloudflare Worker, D1 `users`/`user_sessions`, Google OAuth PKCE + native ID token verify | P0 | Done | Worker PKCE + JWKS RS256 + D1 single-owner tests passing |
 | 4 | `SKY-004` | Google Sign-In UI on Web + Android Credential Manager & AndroidKeyStore | P0 | Pending | — |
 | 5 | `SKY-005` | Full Founder entitlements (Pro + Educator + Owner) & server-verified badge UI | P0 | Pending | — |
 | 6 | `SKY-006` | Fix 5 scientific bugs (BH mass sync, `0c`, Binet, Proxima Centauri, provenance/photometry) | P0 | Pending | — |

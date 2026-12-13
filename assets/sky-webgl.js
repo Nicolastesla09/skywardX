@@ -130,21 +130,23 @@
     }
   `;
 
-  // 1. Equirectangular NASA Milky Way + Atmospheric Rayleigh/Mie Sky Shader
+  // 1. Equirectangular NASA Milky Way + Multi-Wavelength (ICRS<->Galactic) + Relativistic + Atmospheric Sky Shader
   const SKY_VERT = `
     varying vec3 vLocalDir;
     varying vec3 vWorldDir;
     void main() {
       vLocalDir = normalize(position);
       vec4 wp = modelMatrix * vec4(position, 1.0);
-      vWorldDir = normalize(wp.xyz);
+      vWorldDir = normalize(mat3(modelMatrix) * normalize(position));
       gl_Position = projectionMatrix * viewMatrix * wp;
     }
   `;
 
   const SKY_FRAG = `
     uniform sampler2D uMilkyWayMap;
+    uniform sampler2D uSpecTex;
     uniform float uHasMap;
+    uniform float uHasSpecTex;
     uniform float uAlpha;
     uniform float uExposure;
     uniform float uModeGlobe;
@@ -155,12 +157,97 @@
     uniform vec3 uCosmicTint;
     uniform float uGamma;
     uniform vec3 uFloor;
+    uniform float uSpecOn;
+    uniform float uSpecEnergy;
+    uniform float uNightVision;
+    uniform float uRelBeta;
+    uniform float uRelGamma;
+    uniform float uRelVisibleOnly;
+    uniform vec3 uRelNoseWorld;
+    uniform mat3 uSkyInvMat;
     varying vec3 vLocalDir;
     varying vec3 vWorldDir;
 
+    float sHash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+    float sVnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(sHash21(i), sHash21(i + vec2(1.0, 0.0)), f.x),
+                 mix(sHash21(i + vec2(0.0, 1.0)), sHash21(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    vec3 skyBbCol(float Tk) {
+      float T = clamp(Tk, 1000.0, 40000.0) / 100.0;
+      float r = T <= 66.0 ? 1.0 : clamp(1.292936 * pow(T - 60.0, -0.1332047), 0.0, 1.0);
+      float g = T <= 66.0 ? clamp(0.3900816 * log(T) - 0.6318414, 0.0, 1.0)
+                          : clamp(1.1298909 * pow(T - 60.0, -0.0755148), 0.0, 1.0);
+      float b = T >= 66.0 ? 1.0 : (T <= 19.0 ? 0.0 : clamp(0.5432068 * log(T - 10.0) - 1.1962541, 0.0, 1.0));
+      return vec3(r, g, b);
+    }
+    float skyPlanckCh(float lamM, float T) {
+      float x = clamp(0.01438777 / (lamM * max(60.0, T)), 0.001, 50.0);
+      return 1.0 / max(1e-20, exp(x) - 1.0);
+    }
+    vec3 eqLocalToGal(vec3 dEq) {
+      vec3 ic = vec3(dEq.x, dEq.z, dEq.y);
+      return normalize(vec3(
+        -0.05487556 * ic.x - 0.87343709 * ic.y - 0.48383502 * ic.z,
+         0.49410943 * ic.x - 0.44482963 * ic.y + 0.74698224 * ic.z,
+        -0.86766615 * ic.x - 0.19807637 * ic.y + 0.45598378 * ic.z
+      ));
+    }
+    vec3 sampleSpecSky(vec3 dEq) {
+      vec3 g = eqLocalToGal(dEq);
+      float glon = atan(g.y, g.x);
+      float glat = asin(clamp(g.z, -0.9999, 0.9999));
+      float plane = exp(-pow(glat / 0.11, 2.0));
+      float bulge = exp(-pow(glat / 0.24, 2.0) - pow(abs(glon) / 0.38, 2.0));
+      float s1 = sVnoise(vec2(glon * 4.0, glat * 7.0) + 1.3);
+      float s2 = sVnoise(vec2(glon * 11.0, glat * 15.0) + 5.7);
+
+      // HI 21 cm cold atomic gas (HI4PI)
+      vec3 hi21Col = mix(vec3(0.012, 0.032, 0.075), vec3(0.18, 0.62, 0.96), clamp(plane * (0.55 + 0.55 * s1) + 0.14 * s2 * exp(-abs(glat) * 2.5), 0.0, 1.0));
+      hi21Col += vec3(0.95, 0.55, 0.18) * pow(clamp(plane * s1, 0.0, 1.0), 2.2) * 0.75;
+
+      // Planck CMB 2.725 K
+      float dip = dot(g, normalize(vec3(-0.07, -0.66, 0.75)));
+      float cnoise = 0.45 * sVnoise(vec2(glon * 5.0, glat * 5.0) + 2.1) + 0.35 * sVnoise(vec2(glon * 13.0, glat * 13.0) + 8.4) + 0.20 * s2;
+      vec3 cmbCol = mix(vec3(0.08, 0.32, 0.78), mix(vec3(0.92, 0.78, 0.36), vec3(0.86, 0.26, 0.10), clamp((cnoise - 0.52) * 2.4, 0.0, 1.0)), clamp(cnoise * 1.15 + dip * 0.08, 0.0, 1.0));
+
+      // Soft X-Ray (ROSAT / eROSITA Polar Spurs)
+      float spur = exp(-pow((glon - 0.52) / 0.42, 2.0)) * smoothstep(-0.1, 0.85, glat);
+      vec3 xrayCol = vec3(0.02, 0.03, 0.08) + vec3(0.15, 0.72, 0.95) * (0.25 * s2 + 0.85 * spur * (0.6 + 0.4 * s1)) + vec3(0.75, 0.48, 0.98) * pow(clamp(bulge * s1, 0.0, 1.0), 1.4);
+
+      // Gamma-Ray (Fermi-LAT plane + twin +-50 deg Fermi Bubbles centered on Sgr A*)
+      float bAxis = pow(abs(glon) / 0.38, 2.0) + pow((abs(glat) - 0.44) / 0.44, 2.0);
+      float bubbles = exp(-pow(max(0.0, bAxis - 0.15) * 1.4, 2.0)) * smoothstep(0.05, 0.25, abs(glat));
+      vec3 gammaCol = vec3(0.02, 0.01, 0.05) + vec3(0.95, 0.22, 0.45) * bubbles * (0.65 + 0.35 * s1) + vec3(1.0, 0.72, 0.24) * pow(clamp(plane * (0.6 + 0.4 * s2) + bulge * 0.8, 0.0, 1.0), 1.3);
+
+      float e = uSpecEnergy;
+      vec3 bandCol = e < -4.1 ? hi21Col : (e < -1.5 ? cmbCol : (e < 6.0 ? xrayCol : gammaCol));
+      if (uHasSpecTex > 0.5) {
+        vec2 guv = vec2(fract(0.5 - glon / 6.2831853), 0.5 + glat / 3.1415927);
+        bandCol = mix(bandCol, texture2D(uSpecTex, guv).rgb, 0.82);
+      }
+      return bandCol;
+    }
+
     void main() {
-      // Convert local (Xeq, Zeq, Yeq) into inverse-precessed J2000 for Milky Way lookup
       vec3 d = normalize(vLocalDir);
+      float relDelta = 1.0;
+      if (uRelBeta > 0.005) {
+        vec3 nObs = normalize(vWorldDir);
+        vec3 nose = normalize(uRelNoseWorld);
+        float cp = dot(nObs, nose);
+        vec3 perp = nObs - nose * cp;
+        vec3 nRest = normalize(nose * (cp - uRelBeta) + perp / uRelGamma);
+        d = normalize(uSkyInvMat * nRest);
+        relDelta = 1.0 / (uRelGamma * max(1e-5, 1.0 - uRelBeta * cp));
+      }
+
       if (abs(uYearOffset) >= 1.0) {
         float x = d.x, y = d.z, z = d.y;
         const float eps = 0.4090928;
@@ -188,11 +275,32 @@
         mwCol = tex * uExposure * uCosmicTint;
       }
 
+      if (uSpecOn > 0.5 && (uSpecEnergy < -1.5 || uSpecEnergy > 1.5)) {
+        float fadeEdge = uSpecEnergy < 0.0 ? smoothstep(-1.1, -1.7, uSpecEnergy) : smoothstep(1.1, 1.7, uSpecEnergy);
+        mwCol = mix(mwCol, sampleSpecSky(d) * uExposure, fadeEdge);
+      }
+
+      if (uRelBeta > 0.005) {
+        float T0 = 5200.0;
+        float Tp = clamp(T0 * relDelta, 80.0, 2.0e7);
+        vec3 shiftTint = mix(vec3(0.85, 0.25, 0.06), skyBbCol(Tp), smoothstep(900.0, 2600.0, Tp));
+        if (uRelVisibleOnly > 0.5) {
+          float num = 0.28 * skyPlanckCh(610e-9, Tp) + 0.50 * skyPlanckCh(545e-9, Tp) + 0.22 * skyPlanckCh(450e-9, Tp);
+          float den = 0.28 * skyPlanckCh(610e-9, T0) + 0.50 * skyPlanckCh(545e-9, T0) + 0.22 * skyPlanckCh(450e-9, T0);
+          float visRatio = num / max(1e-25, den);
+          float uvFade = Tp > 16000.0 ? max(0.02, pow(16000.0 / Tp, 2.5)) : 1.0;
+          mwCol = mwCol * shiftTint * min(3.0, visRatio * uvFade);
+        } else {
+          float b4 = min(pow(relDelta, 4.0), 48.0);
+          vec3 beam = mwCol * shiftTint * b4;
+          mwCol = beam / (1.0 + beam * 0.28);
+        }
+      }
+
       vec3 wd = normalize(vWorldDir);
       vec3 finalCol = mwCol;
 
       if (uModeGlobe < 0.5) {
-        // Sky Dome horizon extinction & atmospheric twilight / daylight
         float altSin = wd.y;
         float sunAlt = uSunDir.y;
         float daylight = smoothstep(-0.14, 0.18, sunAlt);
@@ -200,7 +308,6 @@
 
         if (uAtmo > 0.5) {
           float zenFactor = pow(max(0.0, altSin), 0.55);
-          vec3 nightZen = vec3(0.015, 0.026, 0.055);
           vec3 dayZen = vec3(0.075, 0.21, 0.44);
           vec3 dayHor = vec3(0.24, 0.44, 0.68);
           vec3 twiHor = vec3(0.45, 0.22, 0.14);
@@ -226,6 +333,10 @@
       }
 
       finalCol += uFloor;
+      if (uNightVision > 0.5) {
+        float lum = dot(finalCol, vec3(0.299, 0.587, 0.114));
+        finalCol = vec3(lum * 1.08, lum * 0.12, lum * 0.12);
+      }
       gl_FragColor = vec4(finalCol, uAlpha);
     }
   `;
@@ -242,10 +353,14 @@
     uniform float uYearOffset;
     uniform float uGlobeMode;
     uniform float uFadeDay;
+    uniform float uNightVision;
+    uniform float uBloomBoost;
     varying vec3 vColor;
     varying float vAlpha;
     varying float vBright;
     varying float vSeed;
+    varying float vNightVision;
+    varying float vBloom;
 
     ${GLSL_PRECESS}
 
@@ -279,6 +394,8 @@
       vColor = aColor;
       vBright = normBright;
       vSeed = aSeed;
+      vNightVision = uNightVision;
+      vBloom = max(0.5, uBloomBoost);
       vAlpha = clamp((0.36 + normBright * 0.64) * tw * hemi * uFadeDay, 0.03, 1.0);
     }
   `;
@@ -288,29 +405,36 @@
     varying float vAlpha;
     varying float vBright;
     varying float vSeed;
+    varying float vNightVision;
+    varying float vBloom;
 
     void main() {
       vec2 uv = gl_PointCoord - vec2(0.5);
       float r2 = dot(uv, uv) * 4.0;
       if (r2 > 1.0) discard;
 
+      float r = sqrt(r2);
       float core = exp(-r2 * 26.0);
-      float bloom = exp(-r2 * 4.6) * (0.58 + 0.42 * vBright);
+      float airy = exp(-pow(r - 0.54, 2.0) * 34.0) * 0.18 * vBright * vBloom;
+      float bloom = exp(-r2 * 4.2) * (0.58 + 0.42 * vBright) * vBloom;
       float spike = 0.0;
       if (vBright > 0.56) {
-        float spX = exp(-abs(uv.x) * 34.0) * exp(-abs(uv.y) * 6.5);
-        float spY = exp(-abs(uv.y) * 34.0) * exp(-abs(uv.x) * 6.5);
-        spike = (spX + spY) * (vBright - 0.52) * 1.45;
+        float spX = exp(-abs(uv.x) * 36.0) * exp(-abs(uv.y) * 6.5);
+        float spY = exp(-abs(uv.y) * 36.0) * exp(-abs(uv.x) * 6.5);
+        spike = (spX + spY) * (vBright - 0.52) * 1.55 * vBloom;
       }
 
-      vec3 col = vColor * (bloom + spike) + vec3(1.0) * (core * 1.15);
-      float a = clamp((core + bloom + spike) * vAlpha, 0.0, 1.0);
+      vec3 col = vColor * (bloom + spike + airy) + vec3(1.0) * (core * 1.15);
+      if (vNightVision > 0.5) {
+        float l = dot(col, vec3(0.299, 0.587, 0.114));
+        col = vec3(l * 1.05, l * 0.12, l * 0.12);
+      }
+      float a = clamp((core + bloom + airy + spike) * vAlpha, 0.0, 1.0);
       gl_FragColor = vec4(col, a);
     }
   `;
 
-  // 2b. Catalogue starfield (real HIP stars): flux model with a limiting magnitude, horizon cut,
-  // extinction near the horizon and subtle scintillation. Used for globe3d and dome2d.
+  // 2b. Catalogue starfield (real HIP stars): Airy disk + flux model + horizon extinction + scintillation.
   const SKYSTAR_VERT = `
     attribute float aMag;
     attribute float aSeed;
@@ -327,11 +451,15 @@
     uniform float uBelowDim;
     uniform float uExtK;
     uniform float uTwinkle;
+    uniform float uNightVision;
+    uniform float uBloomBoost;
     varying vec3 vColor;
     varying float vAlpha;
     varying float vHalo;
     varying float vSpike;
     varying float vSize;
+    varying float vNightVision;
+    varying float vBloom;
 
     ${GLSL_PRECESS}
 
@@ -385,8 +513,10 @@
 
       vColor = c;
       vAlpha = clamp(a * tw * uFadeDay, 0.0, 1.0);
-      vHalo = smoothstep(4.0, 7.0, rel);
-      vSpike = smoothstep(7.0, 9.0, rel) * 0.6;
+      vHalo = smoothstep(3.5, 7.0, rel);
+      vSpike = smoothstep(6.8, 9.0, rel) * 0.72;
+      vNightVision = uNightVision;
+      vBloom = max(0.5, uBloomBoost);
     }
   `;
 
@@ -396,24 +526,32 @@
     varying float vHalo;
     varying float vSpike;
     varying float vSize;
+    varying float vNightVision;
+    varying float vBloom;
 
     void main() {
       if (vAlpha < 0.004) discard;
       vec2 uv = gl_PointCoord - vec2(0.5);
       float r2 = dot(uv, uv) * 4.0;
       if (r2 > 1.0) discard;
-      float dpx2 = r2 * 0.25 * vSize * vSize; // squared distance from the centre in device px
+      float r = sqrt(r2);
+      float dpx2 = r2 * 0.25 * vSize * vSize;
       float core = exp(-dpx2 / (0.5 + 0.10 * vSize));
       float body = exp(-dpx2 / (1.0 + 0.45 * vSize)) * 0.55 * clamp((vSize - 3.0) / 6.0, 0.0, 1.0);
-      float halo = exp(-r2 * 4.0) * 0.5 * vHalo;
+      float airy = exp(-pow(r - 0.54, 2.0) * 32.0) * 0.18 * vHalo * vBloom;
+      float halo = exp(-r2 * 3.8) * 0.54 * vHalo * vBloom;
       float spike = 0.0;
       if (vSpike > 0.001) {
-        float spX = exp(-abs(uv.x) * 40.0) * exp(-abs(uv.y) * 5.0);
-        float spY = exp(-abs(uv.y) * 40.0) * exp(-abs(uv.x) * 5.0);
-        spike = (spX + spY) * vSpike * 0.5;
+        float spX = exp(-abs(uv.x) * 42.0) * exp(-abs(uv.y) * 5.0);
+        float spY = exp(-abs(uv.y) * 42.0) * exp(-abs(uv.x) * 5.0);
+        spike = (spX + spY) * vSpike * 0.65 * vBloom;
       }
-      vec3 col = mix(vColor, vec3(1.0), core * 0.45);
-      gl_FragColor = vec4(col, clamp((core + body + halo + spike) * vAlpha, 0.0, 1.0));
+      vec3 col = mix(vColor, vec3(1.0), core * 0.45) + vColor * airy;
+      if (vNightVision > 0.5) {
+        float l = dot(col, vec3(0.299, 0.587, 0.114));
+        col = vec3(l * 1.05, l * 0.12, l * 0.12);
+      }
+      gl_FragColor = vec4(col, clamp((core + body + airy + halo + spike) * vAlpha, 0.0, 1.0));
     }
   `;
 
@@ -1461,12 +1599,28 @@
     attribute vec3 aColor;
     attribute float aMag;
     uniform float uDpr, uExposure, uLimit, uLensOn, uLensRs;
-    uniform vec3 uLensPos;
+    uniform float uRelBeta, uRelGamma, uRelVisibleOnly, uSpecOn, uSpecEnergy, uNightVision;
+    uniform vec3 uLensPos, uRelNoseWorld;
     varying vec3 vColor;
-    varying float vAlpha, vHalo;
+    varying float vAlpha, vHalo, vNightVision;
+
+    vec3 spaceBbCol(float Tk) {
+      float T = clamp(Tk, 1000.0, 40000.0) / 100.0;
+      float r = T <= 66.0 ? 1.0 : clamp(1.292936 * pow(T - 60.0, -0.1332047), 0.0, 1.0);
+      float g = T <= 66.0 ? clamp(0.3900816 * log(T) - 0.6318414, 0.0, 1.0)
+                          : clamp(1.1298909 * pow(T - 60.0, -0.0755148), 0.0, 1.0);
+      float b = T >= 66.0 ? 1.0 : (T <= 19.0 ? 0.0 : clamp(0.5432068 * log(T - 10.0) - 1.1962541, 0.0, 1.0));
+      return vec3(r, g, b);
+    }
+    float planckChannel(float lamM, float T) {
+      float x = clamp(0.01438777 / (lamM * max(80.0, T)), 0.001, 50.0);
+      return 1.0 / max(1e-20, exp(x) - 1.0);
+    }
+
     void main() {
       vec4 wp = modelMatrix * vec4(position, 1.0);
       float gain = 1.0;
+      vec3 col = aColor;
       if (uLensOn > 0.5) {
         vec3 toL = uLensPos - cameraPosition;
         float D = length(toL);
@@ -1486,25 +1640,55 @@
           wp.xyz = cameraPosition + (l * cos(th) + pp * sin(th)) * 900.0;
         }
       }
+      if (uRelBeta > 0.005) {
+        vec3 nose = normalize(uRelNoseWorld);
+        vec3 s = normalize(wp.xyz - cameraPosition);
+        float ct = dot(s, nose);
+        vec3 perp = s - nose * ct;
+        vec3 sPrime = normalize(nose * (ct + uRelBeta) + perp / uRelGamma);
+        wp.xyz = cameraPosition + sPrime * 900.0;
+        float delta = uRelGamma * (1.0 + uRelBeta * ct);
+        float T0 = mix(3600.0, 14000.0, clamp(aColor.b - aColor.r + 0.5, 0.0, 1.0));
+        float Tp = clamp(T0 * delta, 60.0, 2.0e7);
+        col = mix(vec3(0.8, 0.25, 0.08), spaceBbCol(Tp), smoothstep(900.0, 2400.0, Tp));
+        if (uRelVisibleOnly > 0.5) {
+          float num = 0.28 * planckChannel(610e-9, Tp) + 0.50 * planckChannel(545e-9, Tp) + 0.22 * planckChannel(450e-9, Tp);
+          float den = 0.28 * planckChannel(610e-9, T0) + 0.50 * planckChannel(545e-9, T0) + 0.22 * planckChannel(450e-9, T0);
+          float visRatio = num / max(1e-25, den);
+          float uvFade = Tp > 16000.0 ? max(0.015, pow(16000.0 / Tp, 2.5)) : 1.0;
+          gain *= min(3.2, visRatio * uvFade);
+        } else {
+          gain *= clamp(delta * delta, 0.0, 40.0);
+        }
+      }
+      if (uSpecOn > 0.5 && (uSpecEnergy < -1.5 || uSpecEnergy > 1.5)) {
+        gain *= 0.22;
+      }
       gl_Position = projectionMatrix * viewMatrix * wp;
       float flux = pow(10.0, -0.4 * (aMag - 6.0)) * uExposure * gain;
       gl_PointSize = clamp((1.35 + 0.9 * log2(1.0 + flux)) * uDpr, 1.0 * uDpr, 14.0 * uDpr);
       vAlpha = clamp(flux * 0.9, 0.05, 1.0) * smoothstep(uLimit + 0.5, uLimit - 0.5, aMag);
-      if (gain <= 0.0) vAlpha = 0.0;
+      if (gain <= 0.002) vAlpha = 0.0;
       vHalo = smoothstep(1.5, -1.0, aMag);
-      vColor = aColor;
+      vColor = col;
+      vNightVision = uNightVision;
     }
   `;
   const SPACE_STAR_FRAG = `
     varying vec3 vColor;
-    varying float vAlpha, vHalo;
+    varying float vAlpha, vHalo, vNightVision;
     void main() {
       vec2 q = gl_PointCoord - 0.5;
       float r2 = dot(q, q) * 4.0;
       if (r2 > 1.0) discard;
-      float core = exp(-r2 * 16.0), halo = exp(-r2 * 3.5) * 0.22 * vHalo;
+      float core = exp(-r2 * 16.0), halo = exp(-r2 * 3.5) * 0.28 * vHalo;
+      float airy = exp(-pow(sqrt(r2) - 0.52, 2.0) * 32.0) * 0.16 * vHalo;
       vec3 c = mix(vColor, vec3(1.0), core * 0.5);
-      gl_FragColor = vec4(c, (core + halo) * vAlpha);
+      if (vNightVision > 0.5) {
+        float l = dot(c, vec3(0.299, 0.587, 0.114));
+        c = vec3(l * 1.05, l * 0.12, l * 0.12);
+      }
+      gl_FragColor = vec4(c, clamp((core + halo + airy) * vAlpha, 0.0, 1.0));
     }
   `;
 
@@ -1594,6 +1778,9 @@
       uniforms: {
         uDpr: { value: 1 }, uExposure: { value: 1.8 }, uLimit: { value: 8.3 },
         uLensOn: { value: 0 }, uLensRs: { value: 0.4 }, uLensPos: { value: new THREE.Vector3() },
+        uRelBeta: { value: 0 }, uRelGamma: { value: 1 }, uRelVisibleOnly: { value: 1 },
+        uRelNoseWorld: { value: new THREE.Vector3(0, 0, -1) },
+        uSpecOn: { value: 0 }, uSpecEnergy: { value: 0.35 }, uNightVision: { value: 0 },
       },
       vertexShader: SPACE_STAR_VERT,
       fragmentShader: SPACE_STAR_FRAG,
@@ -1690,14 +1877,38 @@
   // ---------------------------------------------------------------------------
   // Black hole full-screen lensing pass (see blackhole-shaders.js)
   // ---------------------------------------------------------------------------
+  function getBhLutTexture(THREE) {
+    if (engine._bhLutTex) return engine._bhLutTex;
+    const PC = global.SkyPhysicsCore;
+    if (!PC || !PC.buildSchwarzschildLUT) return null;
+    const L = PC.buildSchwarzschildLUT(512);
+    const tex = new THREE.DataTexture(L.rgba, L.size, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+    engine._bhLutMeta = L;
+    engine._bhLutTex = tex;
+    return tex;
+  }
+
   function makeBlackHolePass(THREE, skyUniforms) {
     const BS = global.SkyBlackHoleShaders;
     if (!BS) return null;
     const coarse = (() => { try { return global.matchMedia && global.matchMedia("(pointer:coarse)").matches; } catch (e) { return false; } })();
     const steps = coarse ? 56 : 120;
+    const lutTex = getBhLutTexture(THREE);
+    const L = engine._bhLutMeta;
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uMilkyWayMap: skyUniforms.uMilkyWayMap, uHasMap: skyUniforms.uHasMap,
+        uDeflectLut: { value: lutTex }, uHasLut: { value: lutTex ? 1.0 : 0.0 },
+        uLutLogMin: { value: L ? L.logMin : -9.21034 },
+        uLutLogMax: { value: L ? L.logMax : 4.78749 },
+        uLutMaxPhi: { value: L ? L.maxPhi : 12.0 },
+        uSpecTex: { value: null }, uHasSpecTex: { value: 0.0 },
+        uHawkingGlow: { value: 0.0 }, uSpecOn: { value: 0.0 }, uSpecEnergy: { value: 0.35 }, uNightVision: { value: 0.0 },
         uExposure: skyUniforms.uExposure, uGamma: skyUniforms.uGamma,
         uCosmicTint: skyUniforms.uCosmicTint, uFloor: skyUniforms.uFloor,
         uSteps: { value: steps }, uDtK: { value: 120 / steps },
@@ -1718,7 +1929,7 @@
 
   const _bh = {};
   /* Feed the pass + star lens for the current frame. normal = disk normal (world). */
-  function setBlackHoleFrame(THREE, scene, pass, cam, spaceMat, skyBox, celestialRoot, bhPos, rs, bhData, normal, timeSec) {
+  function setBlackHoleFrame(THREE, scene, pass, cam, spaceMat, skyBox, celestialRoot, bhPos, rs, bhData, normal, timeSec, opts) {
     if (!_bh.m4) { _bh.m4 = new THREE.Matrix4(); _bh.ex = new THREE.Vector3(); _bh.ez = new THREE.Vector3(); _bh.n = new THREE.Vector3(); _bh.m3 = new THREE.Matrix3(); _bh.m3b = new THREE.Matrix3(); }
     cam.updateMatrixWorld(true);
     const u = pass.material.uniforms;
@@ -1731,6 +1942,14 @@
     u.uDiskI.value = bhData.diskI || 0;
     u.uDiskT.value = bhData.diskT || 9000;
     u.uDiskOut.value = bhData.diskOut || 14;
+    if (opts) {
+      if (u.uHawkingGlow) u.uHawkingGlow.value = opts.hawkingGlow || 0;
+      if (u.uSpecOn) u.uSpecOn.value = opts.specOn || 0;
+      if (u.uSpecEnergy) u.uSpecEnergy.value = opts.specEnergy != null ? opts.specEnergy : 0.35;
+      if (u.uSpecTex) u.uSpecTex.value = opts.specTex || null;
+      if (u.uHasSpecTex) u.uHasSpecTex.value = opts.hasSpecTex || 0;
+      if (u.uNightVision) u.uNightVision.value = opts.nightVis || 0;
+    }
     const n = _bh.n.copy(normal).normalize();
     const ref = Math.abs(n.x) < 0.9 ? _bh.ez.set(1, 0, 0) : _bh.ez.set(0, 0, 1);
     const ex = _bh.ex.crossVectors(n, ref).normalize();
@@ -1843,6 +2062,8 @@
     const skyUniforms = {
       uMilkyWayMap: { value: null },
       uHasMap: { value: 0 },
+      uSpecTex: { value: null },
+      uHasSpecTex: { value: 0 },
       uAlpha: { value: 0.72 },
       uExposure: { value: 1.05 },
       uModeGlobe: { value: 1.0 },
@@ -1853,6 +2074,14 @@
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
       uGamma: { value: 1.0 },
       uFloor: { value: new THREE.Vector3(0, 0, 0) },
+      uSpecOn: { value: 0 },
+      uSpecEnergy: { value: 0.35 },
+      uNightVision: { value: 0 },
+      uRelBeta: { value: 0 },
+      uRelGamma: { value: 1 },
+      uRelVisibleOnly: { value: 1 },
+      uRelNoseWorld: { value: new THREE.Vector3(0, 0, -1) },
+      uSkyInvMat: { value: new THREE.Matrix3() },
     };
     const milkyMat = new THREE.ShaderMaterial({
       uniforms: skyUniforms,
@@ -1873,6 +2102,8 @@
         uYearOffset: { value: 0 },
         uGlobeMode: { value: 1.0 },
         uFadeDay: { value: 1.0 },
+        uNightVision: { value: 0.0 },
+        uBloomBoost: { value: 1.0 },
       },
       vertexShader: STAR_VERT,
       fragmentShader: STAR_FRAG,
@@ -1943,6 +2174,8 @@
     const skyUniforms = {
       uMilkyWayMap: { value: null },
       uHasMap: { value: 0 },
+      uSpecTex: { value: null },
+      uHasSpecTex: { value: 0 },
       uAlpha: { value: 1.0 },
       uExposure: { value: 1.15 },
       uModeGlobe: { value: 0.0 },
@@ -1953,6 +2186,14 @@
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
       uGamma: { value: 1.0 },
       uFloor: { value: new THREE.Vector3(0, 0, 0) },
+      uSpecOn: { value: 0 },
+      uSpecEnergy: { value: 0.35 },
+      uNightVision: { value: 0 },
+      uRelBeta: { value: 0 },
+      uRelGamma: { value: 1 },
+      uRelVisibleOnly: { value: 1 },
+      uRelNoseWorld: { value: new THREE.Vector3(0, 0, -1) },
+      uSkyInvMat: { value: new THREE.Matrix3() },
     };
     const milkyMat = new THREE.ShaderMaterial({
       uniforms: skyUniforms,
@@ -1973,6 +2214,8 @@
         uYearOffset: { value: 0 },
         uGlobeMode: { value: 0.0 },
         uFadeDay: { value: 1.0 },
+        uNightVision: { value: 0.0 },
+        uBloomBoost: { value: 1.0 },
       },
       vertexShader: STAR_VERT,
       fragmentShader: STAR_FRAG,
@@ -2008,6 +2251,8 @@
     const skyUniforms = {
       uMilkyWayMap: { value: null },
       uHasMap: { value: 0 },
+      uSpecTex: { value: null },
+      uHasSpecTex: { value: 0 },
       uAlpha: { value: 0.96 },
       uExposure: { value: 0.72 },
       uModeGlobe: { value: 1.0 },
@@ -2018,6 +2263,14 @@
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
       uGamma: { value: 0.9 },
       uFloor: { value: new THREE.Vector3(0.004, 0.006, 0.012) },
+      uSpecOn: { value: 0 },
+      uSpecEnergy: { value: 0.35 },
+      uNightVision: { value: 0 },
+      uRelBeta: { value: 0 },
+      uRelGamma: { value: 1 },
+      uRelVisibleOnly: { value: 1 },
+      uRelNoseWorld: { value: new THREE.Vector3(0, 0, -1) },
+      uSkyInvMat: { value: new THREE.Matrix3() },
     };
     const skyBox = new THREE.Mesh(
       new THREE.SphereGeometry(1200, 64, 48),
@@ -2391,7 +2644,7 @@
     return g;
   }
 
-  function updateHeroTarget(THREE, targetObj, typeColorHex, timeSec) {
+  function updateHeroTarget(THREE, targetObj, typeColorHex, timeSec, p) {
     const ck = engine.cockpit;
     Object.keys(ck.planetMeshes).forEach((k) => { ck.planetMeshes[k].visible = false; });
     ck.stellarGroup.visible = false;
@@ -2411,17 +2664,20 @@
       const inc = (targetObj.bh.incl || 0) * DEG;
       const rs = ck.heroGroup.scale.x / 2.598;
       const n = (_bh.cn || (_bh.cn = new THREE.Vector3())).set(0, Math.sin(inc), Math.cos(inc));
-      setBlackHoleFrame(THREE, ck.scene, ck.bhPass, ck.cam, ck.deepStarMat, ck.skyBox, ck.celestialRoot, ck.heroGroup.position, rs, targetObj.bh, n, timeSec);
+      const specTex = p && p.specBandId && engine.specTextures && engine.specTextures[p.specBandId] || null;
+      setBlackHoleFrame(THREE, ck.scene, ck.bhPass, ck.cam, ck.deepStarMat, ck.skyBox, ck.celestialRoot, ck.heroGroup.position, rs, targetObj.bh, n, timeSec,
+        p ? { hawkingGlow: p.bhHawkingGlow || 0, specOn: p.specOn ? 1 : 0, specEnergy: p.specEnergy != null ? p.specEnergy : 0.35, specTex, hasSpecTex: specTex ? 1 : 0, nightVis: p.nightVision ? 1 : 0 } : null);
       ck.bhActive = true;
       return;
     }
     clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
     if (tType === "planet" && targetObj.id === "Sun") {
+      const rg = !!(p && p.solarEpochRedGiant);
       ck.stellarGroup.visible = true;
       ck.stellarMat.uniforms.uTime.value = timeSec;
-      ck.stellarMat.uniforms.uStarColor.value.set("#FFCE6B");
-      ck.stellarMat.uniforms.uUseTex.value = engine.textures.sun ? 1.0 : 0.0;
-      ck.starCoronaMat.uniforms.uColor.value.set("#FFA83A");
+      ck.stellarMat.uniforms.uStarColor.value.set(rg ? "#FF5B38" : "#FFCE6B");
+      ck.stellarMat.uniforms.uUseTex.value = !rg && engine.textures.sun ? 1.0 : 0.0;
+      ck.starCoronaMat.uniforms.uColor.value.set(rg ? "#FF4222" : "#FFA83A");
     } else if (tType === "planet" && ck.planetMeshes[targetObj.id]) {
       const m = ck.planetMeshes[targetObj.id];
       m.visible = true;
@@ -2464,6 +2720,8 @@
     const skyUniforms = {
       uMilkyWayMap: { value: null },
       uHasMap: { value: 0 },
+      uSpecTex: { value: null },
+      uHasSpecTex: { value: 0 },
       uAlpha: { value: 0.96 },
       uExposure: { value: 0.72 },
       uModeGlobe: { value: 1.0 },
@@ -2474,6 +2732,14 @@
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
       uGamma: { value: 0.9 },
       uFloor: { value: new THREE.Vector3(0.004, 0.006, 0.012) },
+      uSpecOn: { value: 0 },
+      uSpecEnergy: { value: 0.35 },
+      uNightVision: { value: 0 },
+      uRelBeta: { value: 0 },
+      uRelGamma: { value: 1 },
+      uRelVisibleOnly: { value: 1 },
+      uRelNoseWorld: { value: new THREE.Vector3(0, 0, -1) },
+      uSkyInvMat: { value: new THREE.Matrix3() },
     };
     const skyBox = new THREE.Mesh(
       new THREE.SphereGeometry(1400, 64, 48),
@@ -2854,6 +3120,8 @@
     const skyUniforms = {
       uMilkyWayMap: { value: null },
       uHasMap: { value: 0 },
+      uSpecTex: { value: null },
+      uHasSpecTex: { value: 0 },
       uAlpha: { value: 0.96 },
       uExposure: { value: 0.6 },
       uModeGlobe: { value: 1.0 },
@@ -2864,6 +3132,14 @@
       uCosmicTint: { value: new THREE.Vector3(1, 1, 1) },
       uGamma: { value: 0.9 },
       uFloor: { value: new THREE.Vector3(0.004, 0.006, 0.012) },
+      uSpecOn: { value: 0 },
+      uSpecEnergy: { value: 0.35 },
+      uNightVision: { value: 0 },
+      uRelBeta: { value: 0 },
+      uRelGamma: { value: 1 },
+      uRelVisibleOnly: { value: 1 },
+      uRelNoseWorld: { value: new THREE.Vector3(0, 0, -1) },
+      uSkyInvMat: { value: new THREE.Matrix3() },
     };
     const skyBox = new THREE.Mesh(
       new THREE.SphereGeometry(1400, 48, 32),
@@ -4602,6 +4878,8 @@
       engine.texturesLoaded = 0;
       engine.totalTextures = 0;
       engine.textures = {};
+      engine.specTextures = {};
+      engine.specPending = {};
       engine.hdPending = {};
       engine.hdAbort = {};
       engine.hdLru = [];
@@ -4616,8 +4894,12 @@
       engine.renderer.setClearColor(0x04070e, 1);
 
       engine.isSoftwareGL = false;
+      engine.glBackend = "WebGL1";
       try {
         const gl = engine.renderer.getContext();
+        if (gl && typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext) {
+          engine.glBackend = "WebGL2";
+        }
         const dbg = gl.getExtension("WEBGL_debug_renderer_info");
         const rStr = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || "");
         engine.isSoftwareGL = /swiftshader|llvmpipe|software|basic render/i.test(rStr);
@@ -4711,6 +4993,8 @@
         uBelowDim: { value: 0.28 },
         uExtK: { value: 0.0 },
         uTwinkle: { value: 0.0 },
+        uNightVision: { value: 0.0 },
+        uBloomBoost: { value: 1.0 },
       },
       vertexShader: SKYSTAR_VERT,
       fragmentShader: SKYSTAR_FRAG,
@@ -4841,6 +5125,14 @@
     const cosL = Math.cos(lstR), sinL = Math.sin(lstR);
     const yrOff = p.yearOffset || 0;
     const cosmicTint = p.cosmicTint || [1.0, 1.0, 1.0];
+    const specOn = p.specOn ? 1.0 : 0.0;
+    const specEnergy = p.specEnergy != null ? p.specEnergy : 0.35;
+    const specTex = (p.specBandId && engine.specTextures && engine.specTextures[p.specBandId]) || null;
+    const nightVis = p.nightVision ? 1.0 : 0.0;
+    const bloomBoost = p.bloomBoost != null ? p.bloomBoost : 1.0;
+    const relBeta = p.relBeta ? Math.max(0, Math.min(0.99999, p.relBeta)) : 0.0;
+    const relGamma = relBeta > 0.001 ? 1 / Math.sqrt(Math.max(1e-12, 1 - relBeta * relBeta)) : 1.0;
+    const relVis = p.relVisibleOnly !== false ? 1.0 : 0.0;
 
     // Solar direction in horizontal coords
     const sunObj = p.bodies && p.bodies.Sun ? p.bodies.Sun : { az: 180, alt: -30 };
@@ -4878,11 +5170,18 @@
       g.skyUniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
       g.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
       g.skyUniforms.uExposure.value = p.atmosphereOn && sunObj.alt > -6 ? 0.52 : 1.02;
+      g.skyUniforms.uSpecOn.value = specOn;
+      g.skyUniforms.uSpecEnergy.value = specEnergy;
+      g.skyUniforms.uSpecTex.value = specTex;
+      g.skyUniforms.uHasSpecTex.value = specTex ? 1.0 : 0.0;
+      g.skyUniforms.uNightVision.value = nightVis;
 
       g.starMat.uniforms.uDpr.value = dpr;
       g.starMat.uniforms.uTime.value = timeSec;
       g.starMat.uniforms.uYearOffset.value = yrOff;
       g.starMat.uniforms.uSizeScale.value = 0.78 * Math.sqrt(p.globeZoom || 1);
+      g.starMat.uniforms.uNightVision.value = nightVis;
+      g.starMat.uniforms.uBloomBoost.value = bloomBoost;
       if (engine.skyStarMode === "catalog" && g.skyStarMat) {
         const u = g.skyStarMat.uniforms;
         const L = Number.isFinite(p.starLimit) ? p.starLimit : 6.0;
@@ -4895,6 +5194,8 @@
         u.uSizeK.value = 0.85 + 0.15 * Math.min(1, Math.max(0, gz - 1));
         u.uExtK.value = 0.0;
         u.uTwinkle.value = 0.0;
+        u.uNightVision.value = nightVis;
+        u.uBloomBoost.value = bloomBoost;
         const nd = upperBoundMags(engine._skyMags, L + 0.3);
         g.starPoints.geometry.setDrawRange(0, nd);
         engine._skyLimit = L;
@@ -4982,12 +5283,19 @@
       d.skyUniforms.uYearOffset.value = yrOff;
       d.skyUniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
       d.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
+      d.skyUniforms.uSpecOn.value = specOn;
+      d.skyUniforms.uSpecEnergy.value = specEnergy;
+      d.skyUniforms.uSpecTex.value = specTex;
+      d.skyUniforms.uHasSpecTex.value = specTex ? 1.0 : 0.0;
+      d.skyUniforms.uNightVision.value = nightVis;
 
       d.starMat.uniforms.uDpr.value = dpr;
       d.starMat.uniforms.uTime.value = timeSec;
       d.starMat.uniforms.uYearOffset.value = yrOff;
       d.starMat.uniforms.uFadeDay.value = dayFade;
       d.starMat.uniforms.uSizeScale.value = 1.12 * Math.sqrt(64 / fov);
+      d.starMat.uniforms.uNightVision.value = nightVis;
+      d.starMat.uniforms.uBloomBoost.value = bloomBoost;
       if (engine.skyStarMode === "catalog" && d.skyStarMat) {
         const u = d.skyStarMat.uniforms;
         const L = Number.isFinite(p.starLimit) ? p.starLimit : 6.3;
@@ -5000,6 +5308,8 @@
         u.uSizeK.value = 1.0;
         u.uExtK.value = p.atmosphereOn ? 0.25 : 0.0;
         u.uTwinkle.value = p.atmosphereOn ? 1.0 : 0.0;
+        u.uNightVision.value = nightVis;
+        u.uBloomBoost.value = bloomBoost;
         const nd = upperBoundMags(engine._skyMags, L + 0.3);
         d.starPoints.geometry.setDrawRange(0, nd);
         engine._skyLimit = L;
@@ -5044,7 +5354,9 @@
       ck.cam.updateProjectionMatrix();
 
       ensureHip7(THREE);
-      const T = engine._tmp || (engine._tmp = { v1: new THREE.Vector3(), v2: new THREE.Vector3(), e1: new THREE.Euler(), e2: new THREE.Euler(), q1: new THREE.Quaternion() });
+      const T = engine._tmp || (engine._tmp = { v1: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e1: new THREE.Euler(), e2: new THREE.Euler(), q1: new THREE.Quaternion(), m4: new THREE.Matrix4() });
+      if (!T.v3) T.v3 = new THREE.Vector3();
+      if (!T.m4) T.m4 = new THREE.Matrix4();
       // Orbit rig around the destination at (0,0,-22). At lon=lat=0, zoom=1 it equals the old fixed cockpit view.
       const oLo = (p.ckOrbitLonDeg || 0) * DEG, oLa = (p.ckOrbitLatDeg || 0) * DEG;
       const camD = 22 / Math.max(1, p.ckCamZoom || 1);
@@ -5058,14 +5370,35 @@
       ck.cam.updateMatrixWorld(true);
       ck.celestialRoot.position.copy(rigP);
 
-      ck.skyUniforms.uTime && (ck.skyUniforms.uTime.value = timeSec);
-      ck.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
-      ck.deepStarMat.uniforms.uDpr.value = dpr;
-      ck.cloudMat.uniforms.uDpr.value = dpr;
-
       // Orient background Milky Way toward destination RA/Dec
       const tObj = p.ckTargetObj;
       if (tObj) orientCelestial(THREE, ck.celestialRoot, tObj.ra, tObj.dec);
+      ck.celestialRoot.updateMatrixWorld(true);
+      T.m4.copy(ck.celestialRoot.matrixWorld).invert();
+      const noseW = T.v3.set(0, 0, -1).normalize();
+
+      ck.skyUniforms.uTime && (ck.skyUniforms.uTime.value = timeSec);
+      ck.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
+      ck.skyUniforms.uSpecOn.value = specOn;
+      ck.skyUniforms.uSpecEnergy.value = specEnergy;
+      ck.skyUniforms.uSpecTex.value = specTex;
+      ck.skyUniforms.uHasSpecTex.value = specTex ? 1.0 : 0.0;
+      ck.skyUniforms.uNightVision.value = nightVis;
+      ck.skyUniforms.uRelBeta.value = relBeta;
+      ck.skyUniforms.uRelGamma.value = relGamma;
+      ck.skyUniforms.uRelVisibleOnly.value = relVis;
+      ck.skyUniforms.uRelNoseWorld.value.copy(noseW);
+      ck.skyUniforms.uSkyInvMat.value.setFromMatrix4(T.m4);
+
+      ck.deepStarMat.uniforms.uDpr.value = dpr;
+      ck.deepStarMat.uniforms.uRelBeta.value = relBeta;
+      ck.deepStarMat.uniforms.uRelGamma.value = relGamma;
+      ck.deepStarMat.uniforms.uRelVisibleOnly.value = relVis;
+      ck.deepStarMat.uniforms.uRelNoseWorld.value.copy(noseW);
+      ck.deepStarMat.uniforms.uNightVision.value = nightVis;
+      ck.deepStarMat.uniforms.uSpecOn.value = specOn;
+      ck.deepStarMat.uniforms.uSpecEnergy.value = specEnergy;
+      ck.cloudMat.uniforms.uDpr.value = dpr;
 
       // Advance 3D warp lines
       const dt = Math.min(0.05, Math.max(0.004, p.dt || 0.016));
@@ -5101,14 +5434,14 @@
       const distAhead = 22.0;
       const heroR = (tgtPx * 0.65 * distAhead) / Math.max(120, focalPx);
       ck.heroGroup.position.set(0, 0, -distAhead);
-      ck.heroGroup.scale.setScalar(heroR);
+      ck.heroGroup.scale.setScalar(heroR * (p.solarEpochRedGiant && tObj && tObj.id === "Sun" ? 1.65 : 1.0));
       if (p.ckParked) {
         clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
         ck.bhActive = false;
         ck.heroGroup.visible = false;
       } else {
         ck.heroGroup.visible = true;
-        updateHeroTarget(THREE, tObj, p.ckTargetColor, timeSec);
+        updateHeroTarget(THREE, tObj, p.ckTargetColor, timeSec, p);
       }
       if (ck.bhActive) { adaptPixelRatio(); engine.orbPerfActive = true; }
 
@@ -5142,7 +5475,18 @@
       orb.cam.lookAt(0, 0, 0);
 
       orb.skyUniforms.uCosmicTint.value.set(cosmicTint[0], cosmicTint[1], cosmicTint[2]);
+      orb.skyUniforms.uSpecOn.value = specOn;
+      orb.skyUniforms.uSpecEnergy.value = specEnergy;
+      orb.skyUniforms.uSpecTex.value = specTex;
+      orb.skyUniforms.uHasSpecTex.value = specTex ? 1.0 : 0.0;
+      orb.skyUniforms.uNightVision.value = nightVis;
+
       orb.deepStarMat.uniforms.uDpr.value = dpr;
+      orb.deepStarMat.uniforms.uRelBeta.value = 0.0;
+      orb.deepStarMat.uniforms.uRelGamma.value = 1.0;
+      orb.deepStarMat.uniforms.uNightVision.value = nightVis;
+      orb.deepStarMat.uniforms.uSpecOn.value = specOn;
+      orb.deepStarMat.uniforms.uSpecEnergy.value = specEnergy;
       orb.cloudMat.uniforms.uDpr.value = dpr;
 
       const tObj = p.orbitTargetObj;
@@ -5184,12 +5528,25 @@
         setPlanetFrame(orb, 0, null);
         orb.celestialRoot.updateMatrixWorld(true);
         setBlackHoleFrame(THREE, orb.scene, orb.bhPass, orb.cam, orb.deepStarMat, orb.skyBox, orb.celestialRoot,
-          (_bh.zero || (_bh.zero = new THREE.Vector3())), 1 / 2.598, tObj.bh, (_bh.up || (_bh.up = new THREE.Vector3(0, 1, 0))), timeSec);
+          (_bh.zero || (_bh.zero = new THREE.Vector3())), 1 / 2.598, tObj.bh, (_bh.up || (_bh.up = new THREE.Vector3(0, 1, 0))), timeSec,
+          { hawkingGlow: p.bhHawkingGlow || 0, specOn, specEnergy, specTex, hasSpecTex: specTex ? 1.0 : 0.0, nightVis });
         orb.bhActive = true;
       } else {
         orb.bhActive = false;
         clearBlackHoleFrame(orb.bhPass, orb.skyBox, orb.deepStarMat);
         updateOrbitTarget(THREE, tObj, p.orbitTargetColor, timeSec, dist, p.orbitFullLight ? 1.0 : 0.0, sunX, sunY, sunZ, p.orbitFxId || "", p.orbitFxT || 0, rt);
+        if (p.solarEpochRedGiant && tObj && tObj.id === "Sun") {
+          orb.stellarGroup.scale.setScalar(1.58);
+          if (orb.stellarMat && orb.stellarMat.uniforms && orb.stellarMat.uniforms.uStarColor) {
+            orb.stellarMat.uniforms.uStarColor.value.set("#FF5B38");
+            orb.stellarMat.uniforms.uUseTex.value = 0.0;
+          }
+          if (orb.starCoronaMat && orb.starCoronaMat.uniforms && orb.starCoronaMat.uniforms.uColor) {
+            orb.starCoronaMat.uniforms.uColor.value.set("#FF4222");
+          }
+        } else if (orb.stellarGroup) {
+          orb.stellarGroup.scale.setScalar(1.0);
+        }
       }
 
       // Observer pin (Earth + real-time only)
@@ -5554,6 +5911,60 @@
   engine.setSunLive = function (d) { engine.sunLive = d && d.spots ? d : null; };
   engine.setMarsSeason = function (d) { engine.marsSeason = d || null; };
 
+  engine.setSpectrumTexture = function (bandId, url) {
+    if (!bandId || !url || !engine.isReady() || !global.THREE) return;
+    engine.specTextures = engine.specTextures || {};
+    engine.specPending = engine.specPending || {};
+    if (engine.specTextures[bandId] || engine.specPending[bandId] === url) return;
+    engine.specPending[bandId] = url;
+    try {
+      const THREE = global.THREE;
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin("anonymous");
+      loader.load(url, (tex) => {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        engine.specTextures[bandId] = tex;
+        delete engine.specPending[bandId];
+      }, undefined, () => {
+        delete engine.specPending[bandId];
+      });
+    } catch (_) { delete engine.specPending[bandId]; }
+  };
+
+  engine.renderOffscreenSnapshot = function (targetW, targetH) {
+    if (!engine.isReady() || !engine.renderer || !engine.lastParams) return null;
+    const prevW = engine.cw, prevH = engine.ch, prevDpr = engine.dpr;
+    try {
+      const w = Math.max(64, Math.round(targetW || 3840));
+      const h = Math.max(64, Math.round(targetH || 2160));
+      engine.renderer.setPixelRatio(1);
+      engine.renderer.setSize(w, h, false);
+      const pClone = Object.assign({}, engine.lastParams, { cw: w, ch: h });
+      engine.render(pClone);
+      if (!engine.snapshotCanvas) engine.snapshotCanvas = document.createElement("canvas");
+      engine.snapshotCanvas.width = engine.canvas.width;
+      engine.snapshotCanvas.height = engine.canvas.height;
+      const sctx = engine.snapshotCanvas.getContext("2d");
+      if (sctx) {
+        sctx.clearRect(0, 0, engine.snapshotCanvas.width, engine.snapshotCanvas.height);
+        sctx.drawImage(engine.canvas, 0, 0);
+      }
+      return engine.snapshotCanvas;
+    } catch (_) {
+      return null;
+    } finally {
+      try {
+        engine.renderer.setPixelRatio(prevDpr);
+        engine.renderer.setSize(prevW, prevH, false);
+        if (engine.lastParams) engine.render(engine.lastParams);
+      } catch (_) {}
+    }
+  };
+
   engine.getOrbitPerf = function () {
     return { emaMs: engine.orbEma || 0, pixelRatio: engine.renderer ? engine.renderer.getPixelRatio() : 0, hdLru: (engine.hdLru || []).slice() };
   };
@@ -5597,6 +6008,9 @@
   engine.getStats = function () {
     return {
       ready: engine.isReady(),
+      glBackend: engine.glBackend || "WebGL1",
+      hasWebGPU: !!(typeof navigator !== "undefined" && navigator.gpu),
+      bhLutReady: !!(engine.cockpit && engine.cockpit.bhPass && engine.cockpit.bhPass.material.uniforms.uHasLut && engine.cockpit.bhPass.material.uniforms.uHasLut.value > 0.5),
       mode: engine.lastMode,
       starCount: engine.starCount,
       texturesLoaded: engine.texturesLoaded,

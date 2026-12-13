@@ -1,0 +1,35 @@
+name = "skywardx-api"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# Bind custom domain api.skywardx.app in Cloudflare Dashboard (NOT *.workers.dev)
+# so HttpOnly cookies share Same-Site apex with skywardx.app and bypass Safari ITP.
+# routes = [{ pattern = "api.skywardx.app/*", zone_name = "skywardx.app" }]
+
+[vars]
+ALLOWED_ORIGIN = "https://skywardx.app"
+COOKIE_DOMAIN = ".skywardx.app"
+R2_BUCKET = "skywardx-pro-assets"
+# Override in dashboard or wrangler.toml when connecting your Cloudflare R2 account endpoint
+R2_ENDPOINT = "https://<ACCOUNT_ID>.r2.cloudflarestorage.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "skywardx-licenses"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "skywardx-pro-assets"
+
+# Required Secrets (configure via `wrangler secret put <NAME>`, NEVER commit):
+#   JWT_SECRET
+#   POLAR_WEBHOOK_SECRET
+#   PAYOS_CHECKSUM_KEY
+#   CREEM_WEBHOOK_SECRET
+#   DODO_WEBHOOK_SECRET
+#   R2_ACCESS_KEY_ID
+#   R2_SECRET_ACCESS_KEY
+#   POLAR_CHECKOUT_FOUNDER_URL
+#   POLAR_CHECKOUT_EDUCATOR_URL
+#   PAYOS_API_KEY / PAYOS_CLIENT_ID

@@ -275,9 +275,9 @@
         mwCol = tex * uExposure * uCosmicTint;
       }
 
-      if (uSpecOn > 0.5 && (uSpecEnergy < -1.5 || uSpecEnergy > 1.5)) {
-        float fadeEdge = uSpecEnergy < 0.0 ? smoothstep(-1.1, -1.7, uSpecEnergy) : smoothstep(1.1, 1.7, uSpecEnergy);
-        mwCol = mix(mwCol, sampleSpecSky(d) * uExposure, fadeEdge);
+      if (uSpecOn > 0.5 && (uSpecEnergy < -0.7 || uSpecEnergy > 0.7)) {
+        float fadeEdge = uSpecEnergy < 0.0 ? smoothstep(-0.65, -1.45, uSpecEnergy) : smoothstep(0.65, 1.45, uSpecEnergy);
+        mwCol = mix(mwCol * 0.55, sampleSpecSky(d) * uExposure * 1.25, fadeEdge);
       }
 
       if (uRelBeta > 0.005) {
@@ -5178,6 +5178,15 @@
       g.skyUniforms.uSpecTex.value = specTex;
       g.skyUniforms.uHasSpecTex.value = specTex ? 1.0 : 0.0;
       g.skyUniforms.uNightVision.value = nightVis;
+      const T = engine._tmp || (engine._tmp = { v1: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e1: new THREE.Euler(), e2: new THREE.Euler(), q1: new THREE.Quaternion(), m4: new THREE.Matrix4() });
+      if (!T.v3) T.v3 = new THREE.Vector3();
+      if (!T.m4) T.m4 = new THREE.Matrix4();
+      T.m4.copy(g.skyGroup.matrix).invert();
+      g.skyUniforms.uRelBeta.value = relBeta;
+      g.skyUniforms.uRelGamma.value = relGamma;
+      g.skyUniforms.uRelVisibleOnly.value = relVis;
+      g.skyUniforms.uRelNoseWorld.value.copy(g.cam.position).normalize();
+      g.skyUniforms.uSkyInvMat.value.setFromMatrix4(T.m4);
 
       g.starMat.uniforms.uDpr.value = dpr;
       g.starMat.uniforms.uTime.value = timeSec;
@@ -5291,6 +5300,15 @@
       d.skyUniforms.uSpecTex.value = specTex;
       d.skyUniforms.uHasSpecTex.value = specTex ? 1.0 : 0.0;
       d.skyUniforms.uNightVision.value = nightVis;
+      const T = engine._tmp || (engine._tmp = { v1: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e1: new THREE.Euler(), e2: new THREE.Euler(), q1: new THREE.Quaternion(), m4: new THREE.Matrix4() });
+      if (!T.v3) T.v3 = new THREE.Vector3();
+      if (!T.m4) T.m4 = new THREE.Matrix4();
+      T.m4.copy(d.skyGroup.matrix).invert();
+      d.skyUniforms.uRelBeta.value = relBeta;
+      d.skyUniforms.uRelGamma.value = relGamma;
+      d.skyUniforms.uRelVisibleOnly.value = relVis;
+      d.skyUniforms.uRelNoseWorld.value.set(lookVec[0], lookVec[1], lookVec[2]).normalize();
+      d.skyUniforms.uSkyInvMat.value.setFromMatrix4(T.m4);
 
       d.starMat.uniforms.uDpr.value = dpr;
       d.starMat.uniforms.uTime.value = timeSec;
@@ -5403,10 +5421,15 @@
       ck.deepStarMat.uniforms.uSpecEnergy.value = specEnergy;
       ck.cloudMat.uniforms.uDpr.value = dpr;
 
-      // Advance 3D warp lines
+      // Advance 3D warp lines (dynamically accelerated by relativistic beta)
       const dt = Math.min(0.05, Math.max(0.004, p.dt || 0.016));
-      const speed = p.ckFlying ? (11.5 * (p.ckSpeedMult || 1)) : 0.45;
-      const streakLen = p.ckFlying ? Math.min(4.8, 0.45 * (p.ckSpeedMult || 1)) : 0.14;
+      const relBoost = relBeta > 0.05 ? relBeta : 0;
+      const speed = p.ckFlying
+        ? (11.5 * (p.ckSpeedMult || 1) * (1 + relBoost * 1.45))
+        : (0.45 + relBoost * 9.5);
+      const streakLen = p.ckFlying
+        ? Math.min(6.4, 0.45 * (p.ckSpeedMult || 1) + relBoost * 2.6)
+        : (0.14 + relBoost * 1.4);
       for (let i = 0; i < ck.warpMeta.length; i++) {
         const m = ck.warpMeta[i];
         m.z += dt * speed;

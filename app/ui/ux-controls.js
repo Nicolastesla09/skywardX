@@ -9,6 +9,33 @@
 
   const UI_MODE_KEY = "skyward_ui_complexity";
   const UI_MODES = ["basic", "advanced"];
+  const PROFILE_SUBTABS = ["account", "natal"];
+
+  function normalizeProfileSubtab(tab) {
+    return tab === "natal" ? "natal" : "account";
+  }
+
+  function applyProfileSubtab(doc, tab) {
+    const next = normalizeProfileSubtab(tab);
+    if (!doc) return next;
+    const accPane = doc.getElementById("pf-pane-account");
+    const natPane = doc.getElementById("pf-pane-natal");
+    const accBtn = doc.getElementById("pf-subtab-account");
+    const natBtn = doc.getElementById("pf-subtab-natal");
+    if (accPane && accPane.classList) accPane.classList.toggle("hidden", next !== "account");
+    if (natPane && natPane.classList) natPane.classList.toggle("hidden", next !== "natal");
+    if (accBtn) {
+      if (accBtn.classList) accBtn.classList.toggle("is-active", next === "account");
+      accBtn.setAttribute("aria-selected", String(next === "account"));
+    }
+    if (natBtn) {
+      if (natBtn.classList) natBtn.classList.toggle("is-active", next === "natal");
+      natBtn.setAttribute("aria-selected", String(next === "natal"));
+    }
+    const panel = doc.getElementById("tab-panel-profile");
+    if (panel) panel.scrollTop = 0;
+    return next;
+  }
 
   function normalizeUiMode(mode) {
     return mode === "advanced" ? "advanced" : "basic";
@@ -61,11 +88,19 @@
     setText("set-ui-advanced", i18n.t("uiModeAdvanced", lang));
     const descKey = appMode === "eastern" ? "modeEasternDesc" : (appMode === "ceiling" ? "modeCeilingDesc" : "modeAstroDesc");
     setText("set-mode-desc", i18n.t(descKey, lang));
+    setText("pf-subtab-account", i18n.t("subtabAccount", lang));
+    setText("pf-subtab-natal", i18n.t("subtabNatal", lang));
+    setText("natal-privacy-badge", i18n.t("natalPrivacyBadge", lang));
+    setText("natal-privacy-title", i18n.t("natalPrivacyTitle", lang));
+    setText("natal-privacy-body", i18n.t("natalPrivacyBody", lang));
   }
 
   return {
     UI_MODE_KEY,
     UI_MODES,
+    PROFILE_SUBTABS,
+    normalizeProfileSubtab,
+    applyProfileSubtab,
     normalizeUiMode,
     getUiMode,
     setUiMode,

@@ -46,6 +46,11 @@
       presOn: "🎓 Thuyết trình: BẬT",
       presOff: "🎓 Chế độ Thuyết trình",
       sharePreset: "🔗 Chia sẻ Góc Nhìn",
+      subtabAccount: "Tài khoản & Cài đặt",
+      subtabNatal: "Hồ sơ bản mệnh",
+      natalPrivacyBadge: "Lưu cục bộ • Riêng tư",
+      natalPrivacyTitle: "Hồ sơ bản mệnh (Tách biệt Tài khoản)",
+      natalPrivacyBody: "Thông tin ngày giờ sinh chỉ lưu trên thiết bị để tính Vía Hôm Nay & Lá Số Tử Vi — không đồng bộ lên tài khoản Google.",
     },
     en: {
       accountSectionHeading: "Account & Membership",
@@ -85,6 +90,11 @@
       presOn: "🎓 Presentation: ON",
       presOff: "🎓 Lecture Presentation",
       sharePreset: "🔗 Share View Preset Link",
+      subtabAccount: "Account & Settings",
+      subtabNatal: "Natal Profile",
+      natalPrivacyBadge: "Local Only • Private",
+      natalPrivacyTitle: "Natal Profile (Separate from Account)",
+      natalPrivacyBody: "Birth details stay strictly on this device for Daily Vibe & Purple Star charts — never uploaded to your Google Account.",
     },
   };
 

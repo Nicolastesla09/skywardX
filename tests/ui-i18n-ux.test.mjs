@@ -70,4 +70,58 @@ test("SKY-009: ui-upgrade.css enforces >=44px touch targets and >=14px body text
   assert.match(css, /min-height:\s*44px/);
   assert.match(css, /font-size:\s*14px/);
   assert.match(css, /html\.ui-basic\s+\.ux-advanced-only/);
+  assert.match(css, /\.pf-subtab-btn/);
+  assert.match(css, /\.natal-privacy-banner/);
+});
+
+test("Natal Profile and Account sub-tabs toggle independently and keep panes separated in index.html", () => {
+  const accCls = new Set();
+  const natCls = new Set(["hidden"]);
+  const btnAccCls = new Set(["is-active"]);
+  const btnNatCls = new Set();
+  const attrs = { acc: "true", nat: "false" };
+  const panel = { scrollTop: 120 };
+  const texts = {};
+  const fakeDoc = {
+    getElementById(id) {
+      if (id === "pf-pane-account") return { classList: { toggle: (c, on) => (on ? accCls.add(c) : accCls.delete(c)) } };
+      if (id === "pf-pane-natal") return { classList: { toggle: (c, on) => (on ? natCls.add(c) : natCls.delete(c)) } };
+      if (id === "pf-subtab-account") return {
+        classList: { toggle: (c, on) => (on ? btnAccCls.add(c) : btnAccCls.delete(c)) },
+        setAttribute: (k, v) => { if (k === "aria-selected") attrs.acc = v; },
+        set textContent(v) { texts[id] = v; },
+      };
+      if (id === "pf-subtab-natal") return {
+        classList: { toggle: (c, on) => (on ? btnNatCls.add(c) : btnNatCls.delete(c)) },
+        setAttribute: (k, v) => { if (k === "aria-selected") attrs.nat = v; },
+        set textContent(v) { texts[id] = v; },
+      };
+      if (id === "tab-panel-profile") return panel;
+      return { set textContent(v) { texts[id] = v; } };
+    },
+  };
+
+  assert.equal(UX.applyProfileSubtab(fakeDoc, "natal"), "natal");
+  assert.ok(accCls.has("hidden") && !natCls.has("hidden"));
+  assert.equal(attrs.acc, "false");
+  assert.equal(attrs.nat, "true");
+  assert.equal(panel.scrollTop, 0);
+
+  assert.equal(UX.applyProfileSubtab(fakeDoc, "unknown"), "account");
+  assert.ok(!accCls.has("hidden") && natCls.has("hidden"));
+  assert.equal(attrs.acc, "true");
+  assert.equal(attrs.nat, "false");
+
+  UX.syncSettingsUXStrings(fakeDoc, "en", "eastern", I18nV32);
+  assert.equal(texts["pf-subtab-account"], "Account & Settings");
+  assert.equal(texts["pf-subtab-natal"], "Natal Profile");
+  assert.match(texts["natal-privacy-body"], /never uploaded/);
+
+  const html = readFileSync("index.html", "utf8");
+  const idxSub = html.indexOf('id="profile-subtabs"');
+  const idxAccPane = html.indexOf('id="pf-pane-account"');
+  const idxAccCard = html.indexOf('id="account-card"');
+  const idxNatPane = html.indexOf('id="pf-pane-natal"');
+  const idxForm = html.indexOf('id="profile-form"');
+  assert.ok(idxSub > 0 && idxAccPane > idxSub && idxAccCard > idxAccPane && idxNatPane > idxAccCard && idxForm > idxNatPane);
 });

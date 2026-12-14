@@ -185,6 +185,53 @@
     text("pr-retry", tr("Kiểm tra thanh toán", "Check payment"));
     loginOptions(info);
     paymentOptions(info);
+    renderSessions();
+  }
+
+  function ago(sec) {
+    const d = Math.max(0, Math.floor(Date.now() / 1000) - sec);
+    if (d < 120) return tr("vừa xong", "just now");
+    if (d < 7200) return tr(`${Math.floor(d / 60)} phút trước`, `${Math.floor(d / 60)} min ago`);
+    if (d < 172800) return tr(`${Math.floor(d / 3600)} giờ trước`, `${Math.floor(d / 3600)} h ago`);
+    return tr(`${Math.floor(d / 86400)} ngày trước`, `${Math.floor(d / 86400)} days ago`);
+  }
+
+  let sessionRows = [];
+  function renderSessions() {
+    const box = $("pr-sessions");
+    const info = license.getInfo();
+    if (!box) return;
+    box.hidden = !info.authenticated || !info.user || !sessionRows.length;
+    text("pr-sessions-title", tr("Thiết bị đang đăng nhập", "Signed-in devices"));
+    const list = $("pr-sessions-list");
+    list.replaceChildren(...sessionRows.map(s => {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      name.className = "account-session-name";
+      name.textContent = `${s.platform === "web" ? "🖥" : "📱"} ${s.deviceLabel || s.platform}`;
+      const meta = document.createElement("span");
+      meta.className = "account-session-meta";
+      meta.textContent = s.current ? tr("Thiết bị này", "This device") : ago(s.lastSeenAt);
+      if (s.current) li.classList.add("is-current");
+      li.append(name, meta);
+      return li;
+    }));
+    const others = sessionRows.filter(s => !s.current).length;
+    $("btn-revoke-other-sessions").hidden = others === 0;
+    text("btn-revoke-other-sessions", tr("Đăng xuất các thiết bị khác", "Sign out other devices") + ` (${others})`);
+    text("pr-revoke-warn", tr("Mọi thiết bị khác sẽ bị đăng xuất ngay lập tức. Thiết bị này vẫn đăng nhập.", "Every other device is signed out immediately. This device stays signed in."));
+    text("pr-revoke-cancel", tr("Giữ lại", "Cancel"));
+    text("pr-revoke-yes", tr("Đăng xuất thiết bị khác", "Sign out others"));
+  }
+
+  async function loadSessions() {
+    sessionRows = [];
+    const info = license.getInfo();
+    if (info.authenticated && info.user) {
+      const res = await license.listSessions();
+      if (res.ok) sessionRows = res.sessions;
+    }
+    renderSessions();
   }
 
   function open(next, context = "") {
@@ -193,6 +240,8 @@
     for (const panel of ["login", "plans", "manage"]) $("pr-" + panel).hidden = panel !== next;
     $("pr-checkout").hidden = false;
     $("pr-delete-confirm").hidden = true;
+    $("pr-revoke-confirm").hidden = true;
+    if (next === "manage") loadSessions();
     if (next === "login" && !license.getInfo().googleAuthReady) license.checkSession();
     if (next === "plans") form.elements.plan.value = license.getInfo().isPro || context.includes("Educator") ? "educator" : "pro";
     $("pr-ctx-banner").hidden = !context;
@@ -293,6 +342,9 @@
     $("pr-btn-delete").onclick = () => { $("pr-delete-confirm").hidden = false; };
     $("pr-delete-cancel").onclick = () => { $("pr-delete-confirm").hidden = true; };
     $("pr-delete-yes").onclick = () => run(license.deleteAccount, () => modal.close());
+    $("btn-revoke-other-sessions").onclick = () => { $("pr-revoke-confirm").hidden = false; };
+    $("pr-revoke-cancel").onclick = () => { $("pr-revoke-confirm").hidden = true; };
+    $("pr-revoke-yes").onclick = () => run(license.revokeOtherSessions, () => { $("pr-revoke-confirm").hidden = true; loadSessions(); });
 
     form.onchange = () => paymentOptions(license.getInfo());
     form.onsubmit = event => {

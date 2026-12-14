@@ -723,3 +723,33 @@ test("non-owner keeps 30-day session", async t => {
   t.mock.timers.setTime(start + 29 * 86400_000);
   assert.equal((await (await call("session", null, user.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true);
 });
+
+test("session list shows only caller's live sessions and marks current", async t => {
+  const { call, login } = await nativeSetup(t);
+  const a1 = await login({ sub: "sub-list-a", email: "a@example.com" });
+  await login({ sub: "sub-list-a", email: "a@example.com" });
+  await login({ sub: "sub-list-b", email: "b@example.com" });
+  const res = await call("auth/sessions", null, a1.sessionToken, { Origin: nativeOrigin });
+  assert.equal(res.status, 200);
+  const { sessions } = await res.json();
+  assert.equal(sessions.length, 2);
+  assert.equal(sessions.filter(s => s.current).length, 1);
+  for (const s of sessions) {
+    assert.equal(s.id.length, 8);
+    assert.equal(s.platform, "android");
+    assert.ok(Number.isFinite(s.createdAt) && Number.isFinite(s.lastSeenAt));
+  }
+  assert.equal((await call("auth/sessions", null, "", { Origin: nativeOrigin })).status, 401);
+});
+
+test("revoke-others kills device B immediately", async t => {
+  const { call, login } = await nativeSetup(t);
+  const a = await login({ sub: "sub-rev", email: "rev@example.com" });
+  const b = await login({ sub: "sub-rev", email: "rev@example.com" });
+  const res = await call("auth/sessions/revoke-others", {}, a.sessionToken, { Origin: nativeOrigin });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).revoked, 1);
+  assert.equal((await (await call("session", null, b.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
+  assert.equal((await (await call("session", null, a.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true);
+  assert.equal((await call("auth/sessions/revoke-others", {}, "", { Origin: nativeOrigin })).status, 401);
+});

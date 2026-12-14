@@ -185,6 +185,8 @@ const NATIVE_API_PATHS = new Set([
   "/api/session",
   "/api/auth/google/native",
   "/api/auth/google/nonce",
+  "/api/auth/sessions",
+  "/api/auth/sessions/revoke-others",
   "/api/auth/logout",
   "/api/auth/account/delete",
   "/api/entitlements/revenuecat/sync",
@@ -519,6 +521,19 @@ export default {
         }));
         return reply({ error: "invalid_google_token" }, 401);
       }
+    }
+
+    if (get && path === "/api/auth/sessions") {
+      const sess = await googleAuth.loadUserSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized" }, 401);
+      return reply({ sessions: await googleAuth.listUserSessions(env, claims, now) });
+    }
+
+    if (post && path === "/api/auth/sessions/revoke-others") {
+      if (!await checkRateLimit(db, "srev:" + ip, 10, 300)) return limited();
+      const sess = await googleAuth.loadUserSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized" }, 401);
+      return reply({ revoked: await googleAuth.revokeOtherUserSessions(env, claims, now) });
     }
 
     if (post && (path === "/api/auth/logout" || path === "/api/deactivate")) {

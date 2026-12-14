@@ -220,3 +220,12 @@
   #profile-form .grid:has(#pf-dob) { grid-template-columns: 1.15fr 1fr; }
 }
 #pr-login-note { margin-top: 12px; color: var(--muted); font-size: 13px; text-align: center; }
+
+/* SKY-015 signed-in devices */
+.account-sessions { margin: 12px 0; padding: 12px; border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 12px; }
+.account-sessions-title { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.account-sessions-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.account-sessions-list li { display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; font-size: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.account-sessions-list li:last-child { border-bottom: 0; }
+.account-session-meta { font-size: 13px; opacity: 0.75; white-space: nowrap; }
+.account-sessions-list li.is-current .account-session-meta { color: #d4af37; opacity: 1; }

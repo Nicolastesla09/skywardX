@@ -434,3 +434,27 @@ export async function consumeNativeNonce(env, nonce, now) {
     .bind(nonce, now).first();
   return Boolean(row);
 }
+
+export async function listUserSessions(env, claims, now) {
+  if (claims?.typ !== "user" || typeof claims.uid !== "string") return [];
+  const { results = [] } = await env.DB.prepare(
+    `SELECT sid, platform, device_label, created_at, last_seen_at FROM user_sessions
+     WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ?
+     ORDER BY last_seen_at DESC`
+  ).bind(claims.uid, now).all();
+  return results.map(r => ({
+    id: String(r.sid).slice(0, 8),
+    platform: r.platform,
+    deviceLabel: r.device_label || r.platform,
+    createdAt: Number(r.created_at),
+    lastSeenAt: Number(r.last_seen_at),
+    current: r.sid === claims.sid,
+  }));
+}
+
+export async function revokeOtherUserSessions(env, claims, now) {
+  const res = await env.DB.prepare(
+    "UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND sid <> ? AND revoked_at IS NULL"
+  ).bind(now, claims.uid, claims.sid).run();
+  return Number(res?.meta?.changes ?? res?.changes ?? 0);
+}

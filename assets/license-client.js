@@ -307,6 +307,16 @@
       : { ok: false, error: data.error || "unavailable" };
   }
 
+  async function listSessions() {
+    const data = await callApi("auth/sessions");
+    return data.ok && Array.isArray(data.sessions) ? { ok: true, sessions: data.sessions } : { ok: false, error: data.error || "unavailable" };
+  }
+
+  async function revokeOtherSessions() {
+    const data = await callApi("auth/sessions/revoke-others", {});
+    return data.ok ? { ok: true, revoked: Number(data.revoked) || 0 } : { ok: false, error: data.error || "unavailable" };
+  }
+
   async function signInWithGoogleNative(idToken, nonce, platform = "android") {
     return changeSession("auth/google/native", {
       id_token: idToken,
@@ -545,6 +555,8 @@
     setNativeSessionTokenProvider,
     startGoogleWebLogin,
     requestNativeNonce,
+    listSessions,
+    revokeOtherSessions,
     signInWithGoogleNative,
     logout,
     deleteAccount,

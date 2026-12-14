@@ -41,10 +41,26 @@
 - **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`): Verified Founder badge (`FOUNDER`) active after Google Sign-In.
 
 ## 2. Current Exact File / Task in Progress
-- `feat/compass-clearance-and-cosmic-audio` fixes bottom-overlay compass clearance, adds featured **NGC 7293** (2D/3D WebGL, search, story & surface view), and expands `SkyPhysicsAudio` to 14 cosmic & planetary soundscapes; Netlify will auto-deploy once merged to `main`.
+- **Active plan**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md` (Claude Opus High review of 2026-12-14). Nothing implemented yet; next ticket is **SKY-015 Task 1**.
+- **Routing (owner-approved 2026-12-14)**: Coder = Antigravity Gemini Hydrogen High → fallback Codex Astra 6.3 Medium when Gemini quota is exhausted. Reviewer = Claude Opus High → fallback Codex Astra 6.3 High. Planner = Claude Opus High → Codex Astra 6.3 High when Claude is near token exhaustion. The owner triggers each agent; record who did what in the table below.
 - `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
+- **SKY-021 is blocked** on an owner decision: which 2–3 Pro assets move to R2 behind `/api/asset-url`.
 
 ## 3. Exact Next Command / Test to Run
-1. **Android Device Testing (`SKY-013` / `SKY-014`)**:
-   - Configure Android OAuth client ID (`GOOGLE_ANDROID_CLIENT_ID`) if needed for native release keystore, then build & test signed APK/AAB on a physical Android device before Play Store publish.
+1. `git checkout main && git pull && git checkout -b feat/sky-015-auth-hardening`
+2. Write the three failing tests of SKY-015 Task 1 in `worker/test/account.test.mjs`, then run `node --test worker/test/account.test.mjs` (expect 3 FAIL).
+3. Continue task-by-task per the plan; after each ticket, paste the full verification gate output into the PR and request review from Claude Opus High.
 
+## 4. Review findings (2026-12-14, Claude Opus High) driving the plan
+- Auth: 30-day sessions incl. Founder, no idle timeout; client-generated native nonce gives no replay protection; no device list / sign-out-other-devices.
+- Science: `assets/physics-audio.js` is fully synthesized (Web Audio oscillators, no data fetch) but labels tracks as Chandra/Voyager/Juno sonification data; "Mắt Chúa" used as primary NGC 7293 name; "Rợn gáy" badge.
+- Revenue: all Pro features gated only client-side (`L.can()`); `/api/asset-url` unused by features.
+- Tests: no coverage for lunar calendar (inside `index.html`), `tuvi-engine.js`, `sky-webgl.js`, `solar-system.js`, `live-data.js`. Lunar calendar verified correct for Tết 2000–2030, 1985 and leap months 2001–2028.
+- UX: Lab level selector at bottom; log sliders without numeric input; linear β slider; one-line readouts; no assumptions panel or run comparison; 373× `text-[10px]`, 190× `text-[11px]`, 62× `text-[9px]` remain in `index.html`.
+- Perf: SW network-first for code without timeout; ~40 synchronous scripts; `index.html` 1.3 MB.
+- Process: PR #24 bundled 3 unrelated features in one 1,608-line commit without a ticket id and grew `index.html` by 276 lines.
+
+## 5. Agent work log
+| Date | Ticket | Agent | Result / SHA |
+|---|---|---|---|
+| 2026-12-14 | Review + plan | Claude Opus High | Plan written, no code changes |

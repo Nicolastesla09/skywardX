@@ -2,7 +2,7 @@
 
 - **Source Plan**: `PLAN.md` (P0–P2 Commercialization Upgrade)
 - **Integration Base**: `feature/android-revenuecat` @ `aedaefd646743c09e1881625a9587f100b518a27`
-- **Active Branch**: `feat/sky-p0-auth-physics-katex`
+- **Active Plan**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md`
 
 ## Work Packages
 
@@ -22,6 +22,16 @@
 | 12 | `SKY-012` | Sync RevenueCat entitlements with Skyward backend account ID | P1 | Done | `worker/schema.sql` (`user_entitlements`), `worker/src/revenuecat.js`, webhook + `/api/entitlements/revenuecat/sync`, `license-client.js`, `mobile/app.mjs`, Founder invariant preserved (49/49 total) |
 | 13 | `SKY-013` | Real Android device verification & signed APK/AAB packaging | P1 | Backlog | — |
 | 14 | `SKY-014` | Google Play Store release readiness | P2 | Backlog | — |
+| 15 | `SKY-015` | Auth hardening: server nonce, Founder 7d/24h-idle sessions, device list + sign-out others | P0 | Todo | Plan Tasks 1–3 |
+| 16 | `SKY-016` | Label synthesized cosmic audio as illustrative; neutral NGC 7293 naming | P0 | Todo | Plan Task 4 |
+| 17 | `SKY-022` | Extract `SkyLunar` + golden Tết/leap-month tests | P0 | Todo | Plan Task 5 |
+| 18 | `SKY-021` | Server-side Pro content via R2 + `/api/asset-url` | P0 | Blocked (owner decision) | — |
+| 19 | `SKY-018` | Physics Lab layout (levels on top, numeric inputs, rapidity slider, assumptions) | P1 | Todo | Detailed plan after P0 |
+| 20 | `SKY-024` | Typography: remove 9–10px from primary content | P1 | Todo | — |
+| 21 | `SKY-023` | Load speed: SW cache-first, defer, lazy modules | P1 | Todo | — |
+| 22 | `SKY-017` | Hypothesis Workbench (predict → run → compare, A/B, CSV) | P1 | Todo | — |
+| 23 | `SKY-025` | Playwright E2E + device FPS/AR/live-data verification | P1 | Todo | — |
+| 24 | `SKY-026` | Planet position accuracy vs JPL Horizons | P2 | Todo | — |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

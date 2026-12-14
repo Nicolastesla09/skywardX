@@ -517,6 +517,14 @@
               </div>
 
               <div id="pl-scroll-body" class="pl-scroll-body scroll-area">
+                <!-- Knowledge level first: it decides how much of everything below is shown (SKY-018) -->
+                <div id="pl-level-bar" class="pl-ux-bar">
+                  <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
+                    <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
+                    <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
+                    <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
+                  </div>
+                </div>
                 <!-- Live 60 FPS Simulation Viewport -->
                 <div class="pl-live-viz-wrap">
                   <canvas id="pl-live-viz" class="pl-live-viz-canvas" aria-label="Interactive physics simulation viewport"></canvas>
@@ -532,9 +540,10 @@
                     <p id="pl-spec-title" class="text-xs font-bold text-ivory truncate">Visible / Optical</p>
                     <button id="pl-spec-reset" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-gold">↺ Visible Sky</button>
                   </div>
-                  <p id="pl-spec-readout" class="text-[10px] font-mono text-jade">E = 2.24 eV • λ = 554 nm</p>
+                  <dl id="pl-spec-readout" class="pl-readout"></dl>
                   <p id="pl-spec-survey" class="text-[10px] font-mono text-muted">Gaia DR3 + NASA SVS Optical</p>
                   <input id="pl-spec-slider" type="range" min="-6" max="12" step="0.05" value="0.35" class="w-full accent-[#DFBC72]" />
+                  <div class="pl-num-row"><label for="pl-spec-ev-num">E (eV)</label><input id="pl-spec-ev-num" type="text" inputmode="decimal" class="pl-num-input" aria-label="Photon energy in eV" autocomplete="off" /></div>
                   <div class="grid grid-cols-5 gap-1">
                     <button type="button" data-spec-band="hi21" data-spec-label="HI 21cm" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">HI 21cm</button>
                     <button type="button" data-spec-band="cmb" data-spec-label="CMB" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">CMB</button>
@@ -552,12 +561,13 @@
                     <button id="pl-rel-on" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Relativity Optics: OFF</button>
                     <button id="pl-rel-1g" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">1g Rocket</button>
                   </div>
-                  <input id="pl-rel-beta" type="range" min="0" max="0.9999" step="0.0005" value="0.85" class="w-full accent-[#DFBC72]" />
+                  <input id="pl-rel-beta" type="range" min="0" max="4.9517" step="0.001" value="1.2562" class="w-full accent-[#DFBC72]" aria-label="Rapidity φ = artanh(v/c)" />
+                  <div class="pl-num-row"><label for="pl-rel-beta-num">β = v/c</label><input id="pl-rel-beta-num" type="text" inputmode="decimal" class="pl-num-input" aria-label="Speed as a fraction of c" autocomplete="off" /></div>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="pl-rel-vis" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">Visible Band (Eye)</button>
                     <button id="pl-rel-bol" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Bolometric (All)</button>
                   </div>
-                  <p id="pl-rel-readout" class="text-[10px] font-mono text-jade"></p>
+                  <dl id="pl-rel-readout" class="pl-readout"></dl>
                   <p id="pl-rel-note" class="text-[11px] text-ivory/80 leading-snug"></p>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="pl-rel-launch-cockpit" type="button" class="px-2 py-1.5 rounded-lg bg-jade text-obsidian font-mono font-bold text-[10px]">🚀 Bay Cockpit 3D</button>
@@ -568,14 +578,15 @@
                 <!-- Pane 3: Black Hole 1D LUT & Hawking -->
                 <div id="pl-pane-bh" class="hidden space-y-2">
                   <input id="pl-bh-mass" type="range" min="-20" max="10" step="0.2" value="6.63" class="w-full accent-[#DFBC72]" />
+                  <div class="pl-num-row"><label for="pl-bh-mass-num">M (M☉)</label><input id="pl-bh-mass-num" type="text" inputmode="decimal" class="pl-num-input" aria-label="Black hole mass in solar masses" autocomplete="off" /></div>
                   <div class="grid grid-cols-4 gap-1">
                     <button type="button" data-bh-preset="10" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">10 M☉</button>
                     <button type="button" data-bh-preset="4300000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">Sgr A*</button>
                     <button type="button" data-bh-preset="6500000000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">M87*</button>
                     <button type="button" data-bh-preset="1e-18" class="px-1.5 py-1 rounded-lg bg-obsidian border border-gold/40 text-gold font-mono text-[10px] hover:border-gold">Primordial</button>
                   </div>
-                  <p id="pl-bh-readout" class="text-[10px] font-mono text-jade"></p>
-                  <p id="pl-bh-hawking" class="text-[10px] font-mono text-ivory/90"></p>
+                  <dl id="pl-bh-readout" class="pl-readout"></dl>
+                  <dl id="pl-bh-hawking" class="pl-readout"></dl>
                   <p id="pl-bh-optics-warn" class="hidden p-1.5 rounded-lg bg-crimson/15 border border-crimson/55 text-[10px] font-mono text-crimson"></p>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="pl-bh-open-orbit" type="button" class="px-2 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">🕳 Orbit Sgr A*</button>
@@ -612,13 +623,13 @@
                   </div>
                 </div>
 
-                <!-- Level Selector, Experiment Goal & Explanation Card (after interactive controls) -->
+                <!-- Model assumptions for the active tab (SKY-018) -->
+                <details id="pl-assumptions" class="pl-assumptions">
+                  <summary id="pl-assumptions-title">Giả định của mô hình</summary>
+                  <ul id="pl-assumptions-list"></ul>
+                </details>
+                <!-- Explanation actions, experiment goal & explanation card -->
                 <div id="pl-ux-controls" class="pl-ux-bar">
-                  <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
-                    <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
-                    <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
-                    <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
-                  </div>
                   <div id="pl-ux-actions" class="pl-ux-actions">
                     <button id="pl-btn-explain" type="button" class="pl-ux-action-btn is-primary">💡 Giải thích hiện tượng</button>
                     <button id="pl-btn-next-exp" type="button" class="pl-ux-action-btn">⏭ Thử nghiệm tiếp theo</button>
@@ -2425,6 +2436,7 @@
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
   <script src="./app/physics/lab-ui.js"></script>
+  <script src="./app/physics/lab-controls.js"></script>
   <script src="./app/physics/lab-sheet.js"></script>
   <script src="./app/physics/live-sim-canvas.js"></script>
   <script src="./app/localization/i18n-v32.js"></script>
@@ -20324,6 +20336,32 @@
         syncZoomRockerPosition();
       }
 
+      // SKY-018: typed values beside sliders; never overwrite a field the user is editing.
+      const fmtLabNum = (x) => (x !== 0 && (Math.abs(x) >= 1e5 || Math.abs(x) < 1e-3)
+        ? x.toExponential(2).replace("e+", "e")
+        : Number(x.toPrecision(3)).toString());
+      function setLabNum(id, value) {
+        const el = $(id);
+        if (!el || document.activeElement === el) return;
+        el.value = value;
+        el.removeAttribute("aria-invalid");
+      }
+      function syncLabAssumptions(tab, isEn) {
+        const box = $("pl-assumptions");
+        const C = window.SkyLabControls;
+        if (!box || !C) return;
+        const set = C.MODEL_ASSUMPTIONS[tab];
+        box.hidden = !set;
+        if (!set) return;
+        setTxt("pl-assumptions-title", isEn ? "Model assumptions" : "Giả định của mô hình");
+        const list = $("pl-assumptions-list");
+        list.replaceChildren(...set[isEn ? "en" : "vi"].map((line) => {
+          const li = document.createElement("li");
+          li.textContent = line;
+          return li;
+        }));
+      }
+
       function syncPhysicsLabUI() {
         const isEn = state.lang === "en";
         const P = v31Core();
@@ -20332,6 +20370,7 @@
         const t32 = (k, fb) => (I ? I.t(k, state.lang) : fb);
         const ph = state.physics;
         const tab = state.physicsLabTab || "spectrum";
+        syncLabAssumptions(tab, isEn);
 
         setTxt("pl-title", t32("labTitle", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý"));
         [
@@ -20356,9 +20395,10 @@
           const spec = P.spectrumFromLogEv(ph.specLogEv);
           ph.specBandId = spec.band.id;
           const sl = $("pl-spec-slider"); if (sl) sl.value = String(ph.specLogEv);
+          setLabNum("pl-spec-ev-num", fmtLabNum(Math.pow(10, ph.specLogEv)));
           setTxt("pl-spec-title", isEn ? spec.band.nameEn : spec.band.nameVi);
           if (window.SkyEquationsUI) {
-            setHtml("pl-spec-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("spectrum", spec, state.lang, P));
+            setHtml("pl-spec-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("spectrum", spec, state.lang, P)));
           } else {
             setTxt("pl-spec-readout", `E = ${spec.energyLabel} • λ = ${spec.wavelengthLabel} • ν = ${spec.freqLabel}`);
           }
@@ -20389,7 +20429,8 @@
             : "px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
         }
         const bSl = $("pl-rel-beta");
-        if (bSl) bSl.value = String(ph.relBeta);
+        if (bSl) bSl.value = String(window.SkyLabControls ? window.SkyLabControls.rapidityFromBeta(ph.relBeta) : ph.relBeta);
+        setLabNum("pl-rel-beta-num", ph.relBeta === 0 ? "0" : ph.relBeta.toFixed(4));
         const visBtn = $("pl-rel-vis"), bolBtn = $("pl-rel-bol"), r1gBtn = $("pl-rel-1g");
         if (visBtn) {
           visBtn.textContent = t32("relVis", isEn ? "Visible Band (Eye)" : "Ánh sáng thấy (Mắt người)");
@@ -20410,7 +20451,7 @@
           const route = getCockpitRouteInfo();
           const fl = P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, ph.relBeta, ph.rel1gRocket);
           if (window.SkyEquationsUI) {
-            setHtml("pl-rel-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("relativity", fl, state.lang, P));
+            setHtml("pl-rel-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("relativity", fl, state.lang, P)));
           } else {
             const gStr = fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : (fl.beta === 0 ? "1" : fl.gamma.toFixed(3));
             const bStr = fl.beta === 0 ? "0" : fl.beta.toFixed(4);
@@ -20432,10 +20473,11 @@
         if (P) {
           const mSl = $("pl-bh-mass");
           if (mSl) mSl.value = String(Math.log10(Math.max(1e-24, ph.bhMassSolar)));
+          setLabNum("pl-bh-mass-num", fmtLabNum(ph.bhMassSolar));
           const hk = P.computeHawking(ph.bhMassSolar);
           if (window.SkyEquationsUI) {
-            setHtml("pl-bh-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_geom", hk, state.lang, P));
-            setHtml("pl-bh-hawking", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_hawking", hk, state.lang, P));
+            setHtml("pl-bh-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("bh_geom", hk, state.lang, P)));
+            setHtml("pl-bh-hawking", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("bh_hawking", hk, state.lang, P)));
           } else {
             setTxt("pl-bh-readout", `M=${P.formatSci(hk.massSolar, 3)} M☉ • Rs=${P.formatSci(hk.rsMeters, 3)} m • r_ph=1.5Rs • b_c=2.598Rs`);
             setTxt("pl-bh-hawking", `T_H = ${P.formatSci(hk.hawkingTempK, 3)} K • λ_peak ≈ ${hk.peakWavelengthLabel}`);
@@ -20969,11 +21011,12 @@
 
         on("pl-rel-on", "click", () => { state.physics.relOn = !state.physics.relOn; syncPhysicsLabUI(); syncV31HudVisibility(); });
         on("pl-rel-beta", "input", (e) => {
-          const val = parseFloat(e.target.value);
+          const C = window.SkyLabControls;
+          const val = C ? C.betaFromRapidity(parseFloat(e.target.value)) : parseFloat(e.target.value);
           const maxB = L ? L.getMaxBeta() : 0.85;
-          if (val > maxB) {
+          if (val > maxB + 1e-9) {
             state.physics.relBeta = maxB;
-            e.target.value = String(maxB);
+            e.target.value = String(C ? C.rapidityFromBeta(maxB) : maxB);
             openPricingModal(state.lang === "en"
               ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro $20"
               : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro 189k / $20");
@@ -20986,6 +21029,34 @@
           syncPhysicsLabUI();
           syncV31HudVisibility();
         });
+        // Typed numbers drive the sliders, so Pro gating and state updates stay in the slider handlers.
+        // The slider snaps to its step, so an accepted typed value is written back exactly afterwards.
+        const bindLabNum = (numId, sliderId, toSlider, applyExact) => on(numId, "change", (e) => {
+          const C = window.SkyLabControls;
+          const sl = $(sliderId);
+          const v = C ? C.parseNumberInput(e.target.value) : NaN;
+          const pos = Number.isFinite(v) ? toSlider(v, C) : NaN;
+          if (!sl || !Number.isFinite(pos)) {
+            e.target.setAttribute("aria-invalid", "true");
+            return;
+          }
+          e.target.removeAttribute("aria-invalid");
+          const lo = Number(sl.min), hi = Number(sl.max);
+          const step = Number(sl.step || 0);
+          const inRange = pos >= lo - step && pos <= hi + step; // slider bounds are rounded to its step
+          sl.value = String(Math.min(hi, Math.max(lo, pos)));
+          sl.dispatchEvent(new Event("input", { bubbles: true }));
+          // Pro gating resets the slider elsewhere; only keep the exact value when the slider kept ours.
+          if (inRange && Math.abs(Number(sl.value) - pos) <= step) applyExact(v);
+          e.target.blur();
+          syncPhysicsLabUI();
+        });
+        bindLabNum("pl-spec-ev-num", "pl-spec-slider", (ev) => (ev > 0 ? Math.log10(ev) : NaN),
+          (ev) => { state.physics.specLogEv = Math.log10(ev); });
+        bindLabNum("pl-rel-beta-num", "pl-rel-beta", (b, C) => (b >= 0 && b < 1 ? C.rapidityFromBeta(b) : NaN),
+          (b) => { state.physics.relBeta = b; });
+        bindLabNum("pl-bh-mass-num", "pl-bh-mass", (m) => (m > 0 ? Math.log10(m) : NaN),
+          (m) => { state.physics.bhMassSolar = m; });
         on("pl-rel-vis", "click", () => { state.physics.relVisibleOnly = true; syncPhysicsLabUI(); });
         on("pl-rel-bol", "click", () => { state.physics.relVisibleOnly = false; syncPhysicsLabUI(); });
         on("pl-rel-1g", "click", () => {

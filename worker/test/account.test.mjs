@@ -2,11 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createHmac, generateKeyPairSync, createSign, randomUUID } from "node:crypto";
 import worker from "../src/index.js";
 import { digest, passwordVerifier } from "../src/founder.js";
-import { clearJwksCache } from "../src/google-auth.js";
+import { clearJwksCache, exchangeAuthCode, verifyGoogleIdToken } from "../src/google-auth.js";
 
 const origin = "https://app.example.test";
 const nativeOrigin = "https://localhost";
@@ -538,4 +538,58 @@ test("RevenueCat webhook & /api/entitlements/revenuecat/sync enforce auth, grant
   assert.equal(fndSync.session.entitlementSource, "founder_owner");
   assert.equal(fndSync.session.active, true);
 });
+
+test("worker/src avoids redirect: 'error' and fails closed on upstream 3xx redirects with redirect: 'manual'", async () => {
+  const srcDir = new URL("../src/", import.meta.url);
+  for (const name of readdirSync(srcDir)) {
+    if (!name.endsWith(".js")) continue;
+    const text = readFileSync(new URL(name, srcDir), "utf8");
+    assert.equal(
+      /redirect\s*:\s*["']error["']/.test(text),
+      false,
+      `${name} must use redirect: "manual" + 3xx status checks instead of redirect: "error"`
+    );
+  }
+
+  const prevFetch = globalThis.fetch;
+  clearJwksCache();
+  const seenRedirects = [];
+  globalThis.fetch = async (url, init = {}) => {
+    seenRedirects.push(init.redirect);
+    return new Response(null, { status: 302, headers: { Location: "https://evil.example/redirect" } });
+  };
+  try {
+    await assert.rejects(
+      () => exchangeAuthCode({
+        code: "code-1",
+        codeVerifier: "ver-1",
+        redirectUri: "https://app.example.test/api/auth/google/callback",
+        clientId: "cid-1",
+        clientSecret: "csec-1",
+      }),
+      /token_exchange_redirect/
+    );
+
+    const kp = makeKeypair("kid-redir");
+    const now = Math.floor(Date.now() / 1000);
+    const idToken = signRs256Jwt({
+      iss: "https://accounts.google.com",
+      aud: "cid-1",
+      sub: "sub-1",
+      email: "user@example.com",
+      email_verified: true,
+      exp: now + 300,
+    }, kp);
+
+    await assert.rejects(
+      () => verifyGoogleIdToken(idToken, { audiences: ["cid-1"], now }),
+      /jwks_redirect/
+    );
+    assert.deepEqual(seenRedirects, ["manual", "manual"]);
+  } finally {
+    globalThis.fetch = prevFetch;
+    clearJwksCache();
+  }
+});
+
 

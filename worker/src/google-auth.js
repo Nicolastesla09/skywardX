@@ -108,13 +108,16 @@ export async function exchangeAuthCode({
       redirect_uri: redirectUri,
       client_id: clientId,
       client_secret: clientSecret,
-    }),
-    redirect: "error",
+    }).toString(),
+    redirect: "manual",
     signal: AbortSignal.timeout(12000),
   });
+  if (res.status >= 300 && res.status < 400) {
+    throw new Error("token_exchange_redirect");
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.id_token) {
-    throw new Error("token_exchange_failed");
+    throw new Error("token_exchange_failed:" + String(data?.error || res.status));
   }
   return data;
 }
@@ -127,9 +130,10 @@ async function fetchJwks(jwksUrl, forceRefresh = false) {
   }
   const res = await fetch(jwksUrl, {
     method: "GET",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(10000),
   });
+  if (res.status >= 300 && res.status < 400) throw new Error("jwks_redirect");
   if (!res.ok) throw new Error("jwks_fetch_failed");
   const data = await res.json().catch(() => null);
   if (!Array.isArray(data?.keys)) throw new Error("jwks_invalid");

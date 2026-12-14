@@ -438,6 +438,13 @@ export default {
       const stateClaims = await verifyJwt(cookies.skyw_oauth_state, env.JWT_SECRET);
       if (!code || !state || !stateClaims || !timingSafeEqual(state, stateClaims.state) ||
           typeof stateClaims.cv !== "string" || typeof stateClaims.nonce !== "string") {
+        console.error(JSON.stringify({
+          event: "google_callback_invalid_state",
+          hasCode: Boolean(code),
+          hasState: Boolean(state),
+          hasCookie: Boolean(cookies.skyw_oauth_state),
+          stateValid: Boolean(stateClaims),
+        }));
         return redirectResp(`${webOrigin}/?auth=error&reason=invalid_state`, [clearState]);
       }
       try {
@@ -463,7 +470,11 @@ export default {
           cookie(sessionJwt, googleAuth.USER_SESSION_TTL, "skyw_session"),
           clearState,
         ]);
-      } catch {
+      } catch (err) {
+        console.error(JSON.stringify({
+          event: "google_callback_failed",
+          error: String(err?.message || "unknown").slice(0, 120),
+        }));
         return redirectResp(`${webOrigin}/?auth=error&reason=google_verify_failed`, [clearState]);
       }
     }
@@ -490,7 +501,11 @@ export default {
           ...googleAuth.formatUserSession(user, platform, ents),
           sessionToken,
         });
-      } catch {
+      } catch (err) {
+        console.error(JSON.stringify({
+          event: "google_native_failed",
+          error: String(err?.message || "unknown").slice(0, 120),
+        }));
         return reply({ error: "invalid_google_token" }, 401);
       }
     }

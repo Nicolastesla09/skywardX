@@ -69,3 +69,63 @@ test("license caps and wiring", () => {
   assert.match(read("assets/sky-webgl.js"), /engine\.setOrbitTextureResolver = function/);
   assert.ok(read("sw.js").includes("./app/astronomy/pro-assets.js"));
 });
+
+function webglWithFakeThree(failUrl) {
+  const vm = require("node:vm");
+  const window = {};
+  const loaded = [];
+  class TextureLoader {
+    load(url, onLoad, _p, onError) {
+      loaded.push(url);
+      setTimeout(() => (url === failUrl ? onError(new Error("cors")) : onLoad({ dispose() {} })), 0);
+    }
+  }
+  window.THREE = { TextureLoader, RepeatWrapping: 1, ClampToEdgeWrapping: 2 };
+  vm.runInNewContext(read("assets/sky-webgl.js"), { window, console, Math, Date, setTimeout, Promise });
+  const E = window.SkyWebGLEngine;
+  E.renderer = { capabilities: { getMaxAnisotropy: () => 4 } };
+  E.textures = E.textures || {};
+  return { E, loaded };
+}
+const tick = () => new Promise(r => setTimeout(r, 5));
+
+test("a failing Pro 4K map falls back to the bundled 2K map", async () => {
+  const { E, loaded } = webglWithFakeThree("https://r2.example/jupiter_4k");
+  E.setOrbitTextureResolver(async () => "https://r2.example/jupiter_4k");
+  E.ensureOrbitTextures("Jupiter");
+  for (let i = 0; i < 4; i++) await tick();
+  assert.deepEqual(loaded, ["https://r2.example/jupiter_4k", "./assets/planets/jupiter_2k.webp"]);
+  assert.ok(E.textures.jupiter_map_hd, "2K texture installed after fallback");
+});
+
+test("without a Pro URL the 2K map loads directly", async () => {
+  const { E, loaded } = webglWithFakeThree(null);
+  E.setOrbitTextureResolver(async () => null);
+  E.ensureOrbitTextures("Jupiter");
+  for (let i = 0; i < 4; i++) await tick();
+  assert.deepEqual(loaded, ["./assets/planets/jupiter_2k.webp"]);
+});
+
+test("signed URLs are renewed only for callers that asked for renewal", async () => {
+  const vm = require("node:vm");
+  const timers = [];
+  const window = { location: { protocol: "https:", origin: "https://app.test" }, localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }, SKYWARD_API_BASE: "https://api.test" };
+  const fetch = async url => ({
+    ok: true,
+    async json() {
+      return String(url).includes("asset-url")
+        ? { ok: true, url: "https://r2.example/x", expiresIn: 300 }
+        : { ok: true, active: true, authenticated: true, owner: false, tier: "pro", user: { id: "u" } };
+    },
+  });
+  const fakeSetTimeout = (fn, ms) => { timers.push(ms); return timers.length; };
+  vm.runInNewContext(read("assets/license-client.js"), { window, fetch, AbortController, clearTimeout() {}, setTimeout: fakeSetTimeout });
+  const L = window.SkyLicense;
+  await L.checkSession();
+  assert.equal(L.getInfo().isPro, true);
+  const before = timers.filter(ms => ms >= 30000).length;
+  assert.equal(await L.getSignedAssetUrl("sky-c.bin"), "https://r2.example/x");
+  assert.equal(timers.filter(ms => ms >= 30000).length, before, "no renewal without a callback");
+  await L.getSignedAssetUrl("hi21_4k.ktx2", () => {});
+  assert.equal(timers.filter(ms => ms >= 30000).length, before + 1, "renewal scheduled for spectrum textures");
+});

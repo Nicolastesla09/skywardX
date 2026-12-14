@@ -1287,7 +1287,11 @@
       },
       undefined,
       () => {
-        // Silent graceful fallback to procedural shader colors
+        // A failed Pro map retries the bundled file once; otherwise fall back to procedural shader colors.
+        if (isHd && opts.fallbackUrl && !(engine.hdAbort && engine.hdAbort[key])) {
+          loadTex(THREE, key, opts.fallbackUrl, false, { hd: true });
+          return;
+        }
         if (isHd && engine.hdPending) delete engine.hdPending[key];
       }
     );
@@ -1336,7 +1340,7 @@
       if (!resolver) { loadTex(global.THREE, key, spec[slot], false, { hd: true }); return; }
       // Pro 4K maps come from signed URLs; anything but a URL falls back to the bundled 2K file.
       Promise.resolve().then(() => resolver(bodyId, slot)).catch(() => null)
-        .then((url) => loadTex(global.THREE, key, url || spec[slot], false, { hd: true }));
+        .then((url) => loadTex(global.THREE, key, url || spec[slot], false, url ? { hd: true, fallbackUrl: spec[slot] } : { hd: true }));
     });
     while (engine.hdLru.length > ORBIT_HD_MAX_BODIES) {
       const old = engine.hdLru.shift();

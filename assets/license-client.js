@@ -377,9 +377,12 @@
         const ttlMs = (data.expiresIn || 300) * 1000;
         state.signedAssetCache[assetKey] = { url: data.url, expiresAt: now + ttlMs };
         if (state.renewTimers[assetKey]) clearTimeout(state.renewTimers[assetKey]);
-        state.renewTimers[assetKey] = setTimeout(() => {
-          getSignedAssetUrl(assetKey, onRenewed).then((fresh) => { if (fresh && onRenewed) onRenewed(fresh); });
-        }, Math.max(30000, ttlMs - 45000));
+        // One-shot downloads (star tier, planet maps) need no renewal; only live textures pass a callback.
+        if (onRenewed) {
+          state.renewTimers[assetKey] = setTimeout(() => {
+            getSignedAssetUrl(assetKey, onRenewed).then((fresh) => { if (fresh) onRenewed(fresh); });
+          }, Math.max(30000, ttlMs - 45000));
+        }
         return data.url;
       }
       return null;

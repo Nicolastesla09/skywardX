@@ -193,8 +193,9 @@ async function cfRequest(fetchFn, apiBase, token, subpath, init = {}) {
 
 export async function deployToCloudflare(opts = {}) {
   const fetchFn = opts.fetch || globalThis.fetch;
+  const env = opts.env || process.env;
   const apiBase = String(opts.apiBase || DEFAULT_API_BASE).replace(/\/+$/, "");
-  const token = String(opts.apiToken || process.env.CLOUDFLARE_API_TOKEN || "").trim();
+  const token = String(opts.apiToken || env.CLOUDFLARE_API_TOKEN || "").trim();
   if (!token) {
     throw new Error("CLOUDFLARE_API_TOKEN is required");
   }
@@ -209,15 +210,15 @@ export async function deployToCloudflare(opts = {}) {
 
   // Allow non-secret var overrides from options or env
   const varUpdates = {};
-  const webClientId = opts.googleWebClientId ?? process.env.SKYWARD_GOOGLE_WEB_CLIENT_ID;
-  const androidClientId = opts.googleAndroidClientId ?? process.env.SKYWARD_GOOGLE_ANDROID_CLIENT_ID;
-  const allowedOrigin = opts.allowedOrigin ?? process.env.SKYWARD_ALLOWED_ORIGIN;
+  const webClientId = opts.googleWebClientId ?? env.SKYWARD_GOOGLE_WEB_CLIENT_ID;
+  const androidClientId = opts.googleAndroidClientId ?? env.SKYWARD_GOOGLE_ANDROID_CLIENT_ID;
+  const allowedOrigin = opts.allowedOrigin ?? env.SKYWARD_ALLOWED_ORIGIN;
   if (webClientId) { toml.vars.GOOGLE_WEB_CLIENT_ID = String(webClientId).trim(); varUpdates.GOOGLE_WEB_CLIENT_ID = toml.vars.GOOGLE_WEB_CLIENT_ID; }
   if (androidClientId) { toml.vars.GOOGLE_ANDROID_CLIENT_ID = String(androidClientId).trim(); varUpdates.GOOGLE_ANDROID_CLIENT_ID = toml.vars.GOOGLE_ANDROID_CLIENT_ID; }
   if (allowedOrigin) { toml.vars.ALLOWED_ORIGIN = String(allowedOrigin).trim(); varUpdates.ALLOWED_ORIGIN = toml.vars.ALLOWED_ORIGIN; }
 
   // 1. Resolve Cloudflare Account ID
-  let accountId = String(opts.accountId || process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  let accountId = String(opts.accountId || env.CLOUDFLARE_ACCOUNT_ID || "").trim();
   if (!accountId) {
     const accounts = await cfRequest(fetchFn, apiBase, token, "/accounts?per_page=20");
     if (!Array.isArray(accounts) || accounts.length === 0) {
@@ -318,7 +319,7 @@ export async function deployToCloudflare(opts = {}) {
     secretsUpdated.push(name);
   };
 
-  const explicitJwt = String(opts.jwtSecret || process.env.JWT_SECRET || "").trim();
+  const explicitJwt = String(opts.jwtSecret || env.JWT_SECRET || "").trim();
   if (explicitJwt) {
     await putSecret("JWT_SECRET", explicitJwt);
   } else if (!existingNames.has("JWT_SECRET")) {
@@ -326,7 +327,7 @@ export async function deployToCloudflare(opts = {}) {
   }
 
   for (const name of OPTIONAL_SECRETS) {
-    const val = String((opts.secrets && opts.secrets[name]) || process.env[name] || "").trim();
+    const val = String((opts.secrets && opts.secrets[name]) || env[name] || "").trim();
     if (val) await putSecret(name, val);
   }
 

@@ -19,8 +19,8 @@ export function methods(env) {
 }
 
 async function request(url, options) {
-  const response = await fetch(url, { ...options, redirect: "error", signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw new Error("Provider request failed");
+  const response = await fetch(url, { ...options, redirect: "manual", signal: AbortSignal.timeout(12000) });
+  if ((response.status >= 300 && response.status < 400) || !response.ok) throw new Error("Provider request failed");
   return response.json();
 }
 

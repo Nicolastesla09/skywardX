@@ -157,8 +157,9 @@ export async function syncSubscriberFromRevenueCat(env, userId, now) {
       Authorization: `Bearer ${apiKey}`,
       Accept: "application/json",
     },
+    redirect: "manual",
   });
-  if (!res.ok) return { ok: false, status: 502, error: "revenuecat_upstream_error" };
+  if ((res.status >= 300 && res.status < 400) || !res.ok) return { ok: false, status: 502, error: "revenuecat_upstream_error" };
 
   const body = await res.json().catch(() => null);
   const entitlements = body?.subscriber?.entitlements || {};

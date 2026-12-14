@@ -26,27 +26,28 @@
 | `ux-split` | `1d3add0` | Separated Account & Settings (`#pf-pane-account`) from local Natal Profile (`#pf-pane-natal`) with segmented sub-tabs, local privacy banner, and auto-routing from Vía / Tử Vi (PR #18) |
 | `cf-deploy` | `41f8609` | Enabled `[observability]` in `worker/wrangler.toml`, created automated Cloudflare provisioning & deploy script `worker/deploy-cloudflare.mjs` + tests (PR #19) |
 | `sky-lab-sim` | `ba11a2a` | Renamed `East` → `Sky` (`Bầu Trời`) and reordered modes `Sky → Astro → Ceiling`; replaced rigid `#physics-lab-dock` modal with draggable 3-snap sheet (`app/physics/lab-sheet.js`), 60 FPS live simulation canvas (`app/physics/live-sim-canvas.js`), live WebGL relativity & multi-wavelength shaders (`assets/sky-webgl.js`), and auto-launched `cockpit3d`/`orbit3d` scene transitions (PR #20) |
-| `cf-live` | *(current)* | Provisioned Cloudflare D1 (`skywardx-licenses`, `a564a70b-e799-48a6-b337-ea0999383886`), applied 15 SQL schema statements, deployed `skywardx-api` Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) with `GOOGLE_WEB_CLIENT_ID`, `JWT_SECRET`, and `GOOGLE_WEB_CLIENT_SECRET`; verified live `/api/session` (`200`) and `/api/auth/google/start` (`302` OAuth PKCE redirect) |
+| `cf-live` | `42a398a` | Provisioned Cloudflare D1 (`skywardx-licenses`, `a564a70b-e799-48a6-b337-ea0999383886`), applied 15 SQL schema statements, deployed `skywardx-api` Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) with `GOOGLE_WEB_CLIENT_ID`, `JWT_SECRET`, and `GOOGLE_WEB_CLIENT_SECRET` (PR #21) |
+| `fix-oauth` | *(current)* | Replaced Workers-incompatible `redirect: "error"` (under `compatibility_date = 2026-10-01`) with fail-closed `redirect: "manual"` + 3xx status checks across `google-auth.js`, `billing.js`, and `revenuecat.js`; added structured non-sensitive OAuth telemetry logs in `worker/src/index.js`, added regression test (`58/58`), redeployed live Worker, and confirmed outbound token exchange reaches Google OAuth (`invalid_grant` on probe code) |
 
 ### Latest Verification Results
-- `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **57/57 passed** (0 failed, 0 skipped, 0 TODO)
+- `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **58/58 passed** (0 failed, 0 skipped, 0 TODO)
 - `node tools/lint_stories.js`: **passed** (`lint ok`)
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
 - `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean
-- **Live Cloudflare Worker Check** (`https://skywardx-api.pmnicolas0309.workers.dev`, `Origin: https://skywardx.netlify.app`):
+- **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`):
   - `GET /api/session` → HTTP `200`, `googleAuthReady: true`, `nativeGoogleReady: true`, `loginReady: true`, `tier: "explorer"`
   - `GET /api/auth/google/start` → HTTP `302` redirecting to Google OAuth 2.0 PKCE with `client_id=606635026100-0f940ojrk1hopt364msmd2ca9hfmfo0q.apps.googleusercontent.com` & `redirect_uri=https://skywardx.netlify.app/api/auth/google/callback`
+  - Live dummy callback probe → Cloudflare Telemetry confirmed `google_callback_failed` reached Google Token API and returned `token_exchange_failed:invalid_grant` (no `TypeError` crash).
 
 ## 2. Current Exact File / Task in Progress
-- Cloudflare backend D1 + Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) is live with `GOOGLE_WEB_CLIENT_ID` and `database_id` committed in `worker/wrangler.toml`.
+- Cloudflare backend D1 + Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) and Netlify proxy (`https://skywardx.netlify.app/api/*`) are live and verified.
 - `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
 
 ## 3. Exact Next Command / Test to Run
-1. **Netlify Frontend Connection**:
-   - In Netlify **Site configuration → Environment variables**, set `SKYWARD_API_ORIGIN = https://skywardx-api.pmnicolas0309.workers.dev` and trigger **Clear cache and deploy site**.
-   - Confirm in Google Cloud Console Web OAuth client: Authorized JS origin `https://skywardx.netlify.app` and Authorized redirect URI `https://skywardx.netlify.app/api/auth/google/callback`.
-   - Test Google Sign-In on `https://skywardx.netlify.app` with `lengocson0309@gmail.com` to confirm Founder badge activation.
+1. **Owner Sign-In & Founder Binding**:
+   - Sign in with Google (`lengocson0309@gmail.com`) at `https://skywardx.netlify.app` → confirm **FOUNDER** badge unlocks Pro + Educator.
+   - Optionally inspect `SELECT google_sub FROM users WHERE is_owner = 1` in D1 and pin `FOUNDER_GOOGLE_SUB` via Worker secrets.
 2. **Android Device Testing (`SKY-013` / `SKY-014`)**:
    - Configure Android OAuth client ID (`GOOGLE_ANDROID_CLIENT_ID`) if needed for native release keystore, then build & test signed APK/AAB on a physical Android device before Play Store publish.
 

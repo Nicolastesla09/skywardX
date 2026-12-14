@@ -150,3 +150,25 @@ test("native Founder Google session persists even when RevenueCat reports no sub
   assert.equal(api.getInfo().tier, "founder");
   assert.equal(api.can("ceiling_mode"), true);
 });
+
+test("requestNativeNonce asks the server for a single-use nonce", async () => {
+  const window = { location: { protocol: "https:" }, Capacitor: { isNativePlatform: () => true }, localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }, SKYWARD_API_BASE: "https://api.example.test" };
+  const calls = [];
+  const fetchMock = async (url, init) => {
+    calls.push({ url, method: init?.method });
+    return { ok: true, async json() { return { ok: true, nonce: "server-nonce-abc", expiresIn: 300 }; } };
+  };
+  vm.runInNewContext(readFileSync(new URL("../assets/license-client.js", import.meta.url), "utf8"), { window, clearTimeout, setTimeout, AbortController, fetch: fetchMock });
+  const res = await window.SkyLicense.requestNativeNonce();
+  assert.equal(res.ok, true);
+  assert.equal(res.nonce, "server-nonce-abc");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/api\/auth\/google\/nonce$/);
+  assert.equal(calls[0].method, "POST");
+});
+
+test("mobile app gets its sign-in nonce from the server, never generates one", () => {
+  const src = readFileSync(new URL("./app.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /randomNonce/);
+  assert.match(src, /requestNativeNonce\(\)/);
+});

@@ -299,6 +299,14 @@
     }
   }
 
+  // The nonce must come from the server and is consumed by the next native sign-in.
+  async function requestNativeNonce() {
+    const data = await callApi("auth/google/nonce", {});
+    return data.ok && typeof data.nonce === "string" && data.nonce
+      ? { ok: true, nonce: data.nonce }
+      : { ok: false, error: data.error || "unavailable" };
+  }
+
   async function signInWithGoogleNative(idToken, nonce, platform = "android") {
     return changeSession("auth/google/native", {
       id_token: idToken,
@@ -536,6 +544,7 @@
     setApiBase,
     setNativeSessionTokenProvider,
     startGoogleWebLogin,
+    requestNativeNonce,
     signInWithGoogleNative,
     logout,
     deleteAccount,

@@ -350,24 +350,32 @@ test("Google native Android ID token auth verifies JWKS signature, aud, exp, ema
     ...overrides,
   }, kp);
 
+  const srvNonce = async () => (await (await call("auth/google/nonce", {}, "", { Origin: nativeOrigin })).json()).nonce;
+  // Each rejection below carries a fresh server nonce, so the 401 comes from token verification.
+  const rejectNative = async (claims, mutate = tok => tok) => {
+    const n = await srvNonce();
+    const res = await call("auth/google/native", { id_token: mutate(makeIdToken({ nonce: n, ...claims })), nonce: n }, "", { Origin: nativeOrigin });
+    assert.equal(res.status, 401);
+    assert.equal((await res.json()).error, "invalid_google_token");
+  };
   // Foreign origin rejected
   assert.equal((await call("auth/google/native", { id_token: makeIdToken() }, "", { Origin: "https://evil.example" })).status, 403);
   // Wrong audience rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ aud: "other-app" }) }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({ aud: "other-app" });
   // Unverified email rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ email_verified: false }) }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({ email_verified: false });
   // Expired token rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ exp: now - 300 }) }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({ exp: now - 300 });
   // Tampered signature rejected
-  const tampered = makeIdToken().slice(0, -4) + "AAAA";
-  assert.equal((await call("auth/google/native", { id_token: tampered }, "", { Origin: nativeOrigin })).status, 401);
-  // Nonce mismatch rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ nonce: "n1" }), nonce: "n2" }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({}, tok => tok.slice(0, -4) + "AAAA");
+  // Token nonce differs from the server-issued nonce
+  await rejectNative({ nonce: "token-carries-another-nonce" });
 
   // Valid customer native login from Capacitor https://localhost
+  const okNonce = await srvNonce();
   const custRes = await call("auth/google/native", {
-    id_token: makeIdToken({ aud: androidClientId, nonce: "n-ok" }),
-    nonce: "n-ok",
+    id_token: makeIdToken({ aud: androidClientId, nonce: okNonce }),
+    nonce: okNonce,
     platform: "android",
     label: "Pixel 8",
   }, "", { Origin: nativeOrigin });
@@ -385,8 +393,10 @@ test("Google native Android ID token auth verifies JWKS signature, aud, exp, ema
   assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, custBody.sessionToken, { Origin: nativeOrigin })).status, 403);
 
   // Account switch to Founder on native
+  const fndNonce = await srvNonce();
   const fndRes = await call("auth/google/native", {
-    id_token: makeIdToken({ sub: "sub-founder-native", email: founderEmail, name: "Founder" }),
+    id_token: makeIdToken({ sub: "sub-founder-native", email: founderEmail, name: "Founder", nonce: fndNonce }),
+    nonce: fndNonce,
     platform: "android",
   }, "", { Origin: nativeOrigin });
   const fndBody = await fndRes.json();
@@ -451,7 +461,13 @@ test("RevenueCat webhook & /api/entitlements/revenuecat/sync enforce auth, grant
     throw new Error("Unexpected URL: " + u);
   });
 
-  const makeToken = (sub, email) => signRs256Jwt({
+  const rcNonce = async () => (await (await call("auth/google/nonce", {}, "", { Origin: nativeOrigin })).json()).nonce;
+  const nativeLogin = async (sub, email) => {
+    const n = await rcNonce();
+    return (await call("auth/google/native", { id_token: makeToken(sub, email, n), nonce: n }, "", { Origin: nativeOrigin })).json();
+  };
+  const makeToken = (sub, email, nonce) => signRs256Jwt({
+    nonce,
     iss: "https://accounts.google.com",
     aud: androidClientId,
     azp: androidClientId,
@@ -463,8 +479,8 @@ test("RevenueCat webhook & /api/entitlements/revenuecat/sync enforce auth, grant
     exp: rcNow + 300,
   }, kp);
 
-  const custLogin = await (await call("auth/google/native", { id_token: makeToken("sub-cust-rc", "buyer@example.com") }, "", { Origin: nativeOrigin })).json();
-  const fndLogin = await (await call("auth/google/native", { id_token: makeToken("sub-fnd-rc", founderEmail) }, "", { Origin: nativeOrigin })).json();
+  const custLogin = await nativeLogin("sub-cust-rc", "buyer@example.com");
+  const fndLogin = await nativeLogin("sub-fnd-rc", founderEmail);
   const custId = custLogin.user.id;
   const fndId = fndLogin.user.id;
 
@@ -593,3 +609,77 @@ test("worker/src avoids redirect: 'error' and fails closed on upstream 3xx redir
 });
 
 
+
+// ---------- SKY-015: native auth hardening ----------
+const NATIVE_FOUNDER = "lengocson0309@gmail.com";
+const NATIVE_ANDROID_ID = "android-sky015.apps.googleusercontent.com";
+
+async function nativeSetup(t) {
+  const kp = makeKeypair("kid-sky015");
+  const ctx = setup(t, {
+    FOUNDER_EMAIL_SHA256: await digest(NATIVE_FOUNDER),
+    GOOGLE_WEB_CLIENT_ID: "web-sky015.apps.googleusercontent.com",
+    GOOGLE_ANDROID_CLIENT_ID: NATIVE_ANDROID_ID,
+  });
+  ctx.mock(async url => {
+    if (String(url).includes("googleapis.com/oauth2/v3/certs")) return Response.json({ keys: [kp.jwk] });
+    throw Error("Unexpected URL " + url);
+  });
+  const idToken = (claims = {}) => signRs256Jwt({
+    iss: "https://accounts.google.com",
+    aud: NATIVE_ANDROID_ID,
+    sub: "sub-sky015",
+    email: "sky015@example.com",
+    email_verified: true,
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    ...claims,
+  }, kp);
+  const nonce = async () => {
+    const res = await ctx.call("auth/google/nonce", {}, "", { Origin: nativeOrigin });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.match(body.nonce, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(body.expiresIn, 300);
+    return body.nonce;
+  };
+  const login = async (claims = {}) => {
+    const n = await nonce();
+    const res = await ctx.call("auth/google/native", { id_token: idToken({ ...claims, nonce: n }), nonce: n, platform: "android" }, "", { Origin: nativeOrigin });
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+  return { ...ctx, idToken, nonce, login };
+}
+
+test("native sign-in requires a server-issued nonce", async t => {
+  const { call, idToken } = await nativeSetup(t);
+  const missing = await call("auth/google/native", { id_token: idToken() }, "", { Origin: nativeOrigin });
+  assert.equal(missing.status, 400);
+  assert.equal((await missing.json()).error, "nonce_required");
+  const forged = await call("auth/google/native", { id_token: idToken({ nonce: "client-made-nonce" }), nonce: "client-made-nonce" }, "", { Origin: nativeOrigin });
+  assert.equal(forged.status, 401);
+  assert.equal((await forged.json()).error, "nonce_invalid");
+});
+
+test("native nonce is single-use", async t => {
+  const { call, idToken, nonce } = await nativeSetup(t);
+  const n = await nonce();
+  const body = { id_token: idToken({ nonce: n }), nonce: n, platform: "android" };
+  const first = await call("auth/google/native", body, "", { Origin: nativeOrigin });
+  assert.equal(first.status, 200);
+  assert.ok((await first.json()).sessionToken);
+  const replay = await call("auth/google/native", body, "", { Origin: nativeOrigin });
+  assert.equal(replay.status, 401);
+  assert.equal((await replay.json()).error, "nonce_invalid");
+});
+
+test("native nonce expires after 300 s", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, idToken, nonce } = await nativeSetup(t);
+  const n = await nonce();
+  t.mock.timers.setTime(start + 301_000);
+  const res = await call("auth/google/native", { id_token: idToken({ nonce: n }), nonce: n }, "", { Origin: nativeOrigin });
+  assert.equal(res.status, 401);
+  assert.equal((await res.json()).error, "nonce_invalid");
+});

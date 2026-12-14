@@ -184,6 +184,7 @@ const ALLOWED_ASSETS = new Set([
 const NATIVE_API_PATHS = new Set([
   "/api/session",
   "/api/auth/google/native",
+  "/api/auth/google/nonce",
   "/api/auth/logout",
   "/api/auth/account/delete",
   "/api/entitlements/revenuecat/sync",
@@ -479,16 +480,25 @@ export default {
       }
     }
 
+    if (post && path === "/api/auth/google/nonce") {
+      if (!googleAuth.nativeConfigured(env)) return unavailable();
+      if (!await checkRateLimit(db, "gnonce:" + ip, 20, 60)) return limited();
+      const nonce = await googleAuth.issueNativeNonce(env, now);
+      return reply({ nonce, expiresIn: googleAuth.NATIVE_NONCE_TTL });
+    }
+
     if (post && path === "/api/auth/google/native") {
       if (Number(req.headers.get("Content-Length")) > 16384) return reply({ error: "bad_request" }, 413);
       if (!googleAuth.nativeConfigured(env)) return unavailable();
       if (!await checkRateLimit(db, "gnat:" + ip, 15, 60)) return limited();
       const body = await req.json().catch(() => null);
       if (!body || typeof body.id_token !== "string") return reply({ error: "bad_request" }, 400);
+      if (typeof body.nonce !== "string" || !body.nonce) return reply({ error: "nonce_required" }, 400);
+      if (!await googleAuth.consumeNativeNonce(env, body.nonce, now)) return reply({ error: "nonce_invalid" }, 401);
       try {
         const profile = await googleAuth.verifyGoogleIdToken(body.id_token, {
           audiences: googleAuth.allowedAudiences(env),
-          expectedNonce: typeof body.nonce === "string" && body.nonce ? body.nonce : null,
+          expectedNonce: body.nonce,
           now,
           jwksUrl: env.GOOGLE_JWKS_URL,
         });

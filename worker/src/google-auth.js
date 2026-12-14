@@ -10,6 +10,7 @@ const ENC = new TextEncoder();
 const DEC = new TextDecoder();
 
 export const USER_SESSION_TTL = 30 * 86400; // 30 days
+export const NATIVE_NONCE_TTL = 300;
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
@@ -400,4 +401,23 @@ export async function deleteUserAccount(env, userId) {
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);
   return { ok: true, status: 200 };
+}
+
+/* Native sign-in nonce: issued by the server, single use, 5 minutes. A nonce the
+   client generates itself proves nothing, since a stolen ID token carries it. */
+export async function issueNativeNonce(env, now) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const nonce = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM auth_nonces WHERE expires_at <= ?").bind(now),
+    env.DB.prepare("INSERT INTO auth_nonces (nonce, expires_at) VALUES (?, ?)").bind(nonce, now + NATIVE_NONCE_TTL),
+  ]);
+  return nonce;
+}
+
+export async function consumeNativeNonce(env, nonce, now) {
+  if (typeof nonce !== "string" || nonce.length < 16 || nonce.length > 128) return false;
+  const row = await env.DB.prepare("DELETE FROM auth_nonces WHERE nonce = ? AND expires_at > ? RETURNING nonce")
+    .bind(nonce, now).first();
+  return Boolean(row);
 }

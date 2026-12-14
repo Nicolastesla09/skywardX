@@ -1,23 +1,229 @@
 /* ==========================================================================
-   SKYWARD v3.1 — 2-Layer Audio Engine (Ambient Space Pad + Physics Synthesis)
-   Layer 1: Ambient harmonic drone (safe for Ceiling Mode + Sleep Timer fadeout)
-   Layer 2: Physics Audio — Crab Pulsar (30.2 Hz), Millisecond Pulsar (716 Hz),
-            and Gravitational Wave Chirp (35 -> 260 Hz inspiral-ringdown)
+   SKYWARD v3.6 — Offline 2-Layer Cosmic Sonification & Audio Engine
+   Layer 1: Ambient harmonic space pad (safe for Ceiling Mode + Sleep Timer)
+   Layer 2: 14 Astrophysics & Planetary Audio Modes — Nebulae (NGC 7293 Helix,
+            M16 Pillars, M42 Orion, M57 Ring), Black Holes (Perseus B♭),
+            Planets & Sun (Saturn SKR, Jupiter, Mars Wind, Neptune, Sun, Earth),
+            and Pulsars/Gravitational Waves (Crab 30.2Hz, MSP 716Hz, GW Chirp)
    ========================================================================== */
 (function (global) {
   "use strict";
 
+  const SOUND_CATALOG = [
+    {
+      id: "ngc7293",
+      category: "nebula_bh",
+      icon: "👁",
+      eerie: true,
+      nameVi: "NGC 7293 — Tinh vân Mắt Chúa",
+      nameEn: "NGC 7293 — Helix Eye Nebula",
+      shortVi: "NGC 7293 (Mắt Chúa)",
+      shortEn: "NGC 7293 (Helix)",
+      descVi: "Âm thanh rợn ngợp như tiếng hợp xướng giữa khoảng không: đồng bộ ảnh Chandra X-quang (sao lùn trắng 120.000 K), tia cực tím GALEX và bụi hồng ngoại Spitzer/Hubble thành tiếng ngân sâu và nút khí sao chổi rít qua không gian.",
+      descEn: "Haunting space choir mapped from NGC 7293's 120,000 K central white dwarf (Chandra X-ray), ultraviolet halo, and sweeping infrared shell—blending cavernous sub-harmonics with eerie cometary-knot wind swells.",
+      methodVi: "Dữ liệu sonification đa phổ (Chandra + Hubble + Spitzer)",
+      methodEn: "Multi-wavelength image sonification (Chandra + Hubble + Spitzer)",
+    },
+    {
+      id: "perseus_bh",
+      category: "nebula_bh",
+      icon: "🕳",
+      eerie: true,
+      nameVi: "Hố đen cụm Perseus (B♭ -57 quãng 8)",
+      nameEn: "Perseus Black Hole (B♭ -57 Octaves)",
+      shortVi: "Hố đen Perseus B♭",
+      shortEn: "Perseus BH (B♭)",
+      descVi: "Sóng áp suất lan truyền trong khí nóng quanh hố đen siêu khối lượng cụm Perseus có tần số gốc B♭ thấp hơn 57 quãng tám — được NASA dịch âm cao lên để tai người nghe được tiếng gầm rợn lạnh từ lõi thiên hà.",
+      descEn: "NASA Chandra X-ray pressure ripples moving through hot cluster gas start 57 octaves below middle C; rescaled upward as a dark B♭ sub-drone pulsing through cosmic plasma.",
+      methodVi: "Chandra X-ray pressure-wave sonification (+57/+58 octaves)",
+      methodEn: "Chandra X-ray pressure-wave sonification (+57/+58 octaves)",
+    },
+    {
+      id: "pillars_m16",
+      category: "nebula_bh",
+      icon: "🏛",
+      eerie: false,
+      nameVi: "Cột Sáng Tạo — M16 Đại Bàng",
+      nameEn: "Pillars of Creation — M16 Eagle",
+      shortVi: "M16 Cột Sáng Tạo",
+      shortEn: "M16 Pillars",
+      descVi: "Quét dọc các cột khí hydro khổng lồ cao nhiều năm ánh sáng: mây bụi lạnh tạo nền âm trầm huyền ảo, còn các ngôi sao sơ sinh ở đỉnh cột vang lên thành tiếng chuông thủy tinh trong vắt.",
+      descEn: "Horizontal scan across light-year-tall gas columns: dense dust pillars generate bowed ambient tones while newborn embedded stars chime brightly at X-ray & infrared peaks.",
+      methodVi: "Hubble + Webb + Chandra multi-band height scan",
+      methodEn: "Hubble + Webb + Chandra multi-band height scan",
+    },
+    {
+      id: "orion_m42",
+      category: "nebula_bh",
+      icon: "🌌",
+      eerie: false,
+      nameVi: "Tinh vân Lạp Hộ — M42 Orion",
+      nameEn: "Orion Nebula — M42",
+      shortVi: "Tinh vân M42 Orion",
+      shortEn: "M42 Orion Nebula",
+      descVi: "Vườn ươm sao sáng nhất bầu trời đêm (1.344 năm ánh sáng): khí Hydro & Oxy [O III] bị 4 sao trẻ Trapezium nung nóng tạo hợp âm ấm áp cuồn cuộn giữa những luồng gió bức xạ.",
+      descEn: "Closest massive star-forming nursery (1,344 ly): warm swirling H-alpha and [O III] gas clouds illuminated by the hot young Trapezium cluster.",
+      methodVi: "Optical/IR intensity & Trapezium stellar flux mapping",
+      methodEn: "Optical/IR intensity & Trapezium stellar flux mapping",
+    },
+    {
+      id: "ring_m57",
+      category: "nebula_bh",
+      icon: "💍",
+      eerie: true,
+      nameVi: "Tinh vân Chiếc Nhẫn — M57 Lyra",
+      nameEn: "Ring Nebula — M57 Lyra",
+      shortVi: "Tinh vân Nhẫn M57",
+      shortEn: "M57 Ring Nebula",
+      descVi: "Vành khí hình xuyến giãn nở quanh sao lùn trắng: âm vang rỗng lạnh và hòa âm phách chậm mô phỏng vỏ khí mỏng dần trong không gian sâu.",
+      descEn: "Hollow glowing gas torus expanding around an aging white dwarf—synthesized as an icy, beating circular resonance floating in deep space.",
+      methodVi: "Azimuthal torus density & ionized shell harmonic synthesis",
+      methodEn: "Azimuthal torus density & ionized shell harmonic synthesis",
+    },
+    {
+      id: "saturn",
+      category: "planet_sun",
+      icon: "♄",
+      eerie: true,
+      nameVi: "Sao Thổ — Sóng vô tuyến Cassini SKR",
+      nameEn: "Saturn — Cassini Radio Waves (SKR)",
+      shortVi: "Sao Thổ (Cassini)",
+      shortEn: "Saturn Radio",
+      descVi: "Âm thanh ma mị nổi tiếng từ tàu Cassini thu cực quang và bức xạ vô tuyến Kilometric gần vành đai Sao Thổ — những dải tần réo rắt lên xuống đầy kỳ bí.",
+      descEn: "Famous eerie alien sweeps modeled after Cassini's RPWS recordings of Saturn Kilometric Radiation emitted by polar auroras above the icy rings.",
+      methodVi: "Cassini RPWS radio-wave frequency downconversion",
+      methodEn: "Cassini RPWS radio-wave frequency downconversion",
+    },
+    {
+      id: "jupiter",
+      category: "planet_sun",
+      icon: "♃",
+      eerie: true,
+      nameVi: "Sao Mộc — Từ quyển Voyager / Juno",
+      nameEn: "Jupiter — Magnetosphere Whistlers",
+      shortVi: "Sao Mộc (Juno)",
+      shortEn: "Jupiter Waves",
+      descVi: "Tiếng va đập khi gió Mặt Trời chạm sóng sốc mũi (bow shock) của từ quyển khổng lồ Sao Mộc, xen lẫn những tiếng huýt plasma (whistlers) do sét trong bão lớn gây ra.",
+      descEn: "Voyager & Juno plasma-wave sonification of Jupiter's violent magnetopause bow shock interleaved with sweeping lightning whistlers.",
+      methodVi: "Voyager PWS / Juno Waves plasma wave sonification",
+      methodEn: "Voyager PWS / Juno Waves plasma wave sonification",
+    },
+    {
+      id: "mars",
+      category: "planet_sun",
+      icon: "♂",
+      eerie: false,
+      nameVi: "Sao Hỏa — Gió bụi & Địa chấn InSight",
+      nameEn: "Mars — Wind & InSight Marsquakes",
+      shortVi: "Gió Sao Hỏa",
+      shortEn: "Mars Wind",
+      descVi: "Khí quyển CO₂ loãng chỉ ~0,6% áp suất Trái Đất truyền âm trầm và rỗng: tiếng gió hoang mạc thổi qua miệng hố Jezero xen nhịp rung động địa chấn Marsquake.",
+      descEn: "Acoustic model of Mars's thin 6 mbar CO₂ atmosphere: hollow low-frequency crater gusts paired with InSight seismic marsquake thumps.",
+      methodVi: "InSight & Perseverance thin-atmosphere acoustic model",
+      methodEn: "InSight & Perseverance thin-atmosphere acoustic model",
+    },
+    {
+      id: "neptune",
+      category: "planet_sun",
+      icon: "♆",
+      eerie: true,
+      nameVi: "Sao Hải Vương — Bão băng siêu thanh",
+      nameEn: "Neptune — Supersonic Ice Storms",
+      shortVi: "Bão Sao Hải Vương",
+      shortEn: "Neptune Storm",
+      descVi: "Hành tinh xa Mặt Trời nhất với những cơn gió đạt ~2.100 km/giờ giữa bóng tối băng giá: tiếng rít lạnh buốt xuyên qua lớp nền âm trầm sâu thẳm.",
+      descEn: "Frozen outer ice giant whipped by 2,100 km/h winds in near-darkness—high-Q sweeping cryo-howls suspended over a frigid sub-bass drone.",
+      methodVi: "Tropospheric jet-stream & magnetospheric flux sonification",
+      methodEn: "Tropospheric jet-stream & magnetospheric flux sonification",
+    },
+    {
+      id: "sun",
+      category: "planet_sun",
+      icon: "☀",
+      eerie: false,
+      nameVi: "Mặt Trời — Dao động Nhật chấn SOHO",
+      nameEn: "Sun — SOHO Acoustic Helioseismology",
+      shortVi: "Nhật chấn Mặt Trời",
+      shortEn: "Solar Hum",
+      descVi: "Trái tim plasma đối lưu sôi sục của Hệ Mặt Trời: hàng triệu sóng âm áp suất (p-mode) dội bên trong Mặt Trời được tăng tốc gấp ~42.000 lần thành tiếng ầm vang rền.",
+      descEn: "Millions of trapped solar acoustic p-mode pressure oscillations sped up into an audible deep harmonic convective rumble.",
+      methodVi: "SOHO / SDO Doppler helioseismology speed-up sonification",
+      methodEn: "SOHO / SDO Doppler helioseismology speed-up sonification",
+    },
+    {
+      id: "earth_chorus",
+      category: "planet_sun",
+      icon: "🌍",
+      eerie: false,
+      nameVi: "Trái Đất — Hợp xướng Vành đai Van Allen",
+      nameEn: "Earth — Van Allen Dawn Chorus",
+      shortVi: "Từ quyển Trái Đất",
+      shortEn: "Earth Chorus",
+      descVi: "Những tiếng lảnh lót như chim hót lúc bình minh trong vành đai bức xạ Van Allen bảo vệ Trái Đất — do sóng vô tuyến ELF tương tác với các electron năng lượng cao.",
+      descEn: "Chirping bird-like ELF radio 'dawn chorus' waves surging through Earth's protective Van Allen radiation belts.",
+      methodVi: "Van Allen Probes EMFISIS whistler-mode chorus synthesis",
+      methodEn: "Van Allen Probes EMFISIS whistler-mode chorus synthesis",
+    },
+    {
+      id: "crab",
+      category: "pulsar_gw",
+      icon: "🦀",
+      eerie: false,
+      nameVi: "Crab Pulsar (PSR B0531+21 • 30,2 Hz)",
+      nameEn: "Crab Pulsar (PSR B0531+21 • 30.2 Hz)",
+      shortVi: "Crab 30,2 Hz",
+      shortEn: "Crab 30.2Hz",
+      descVi: "Sao neutron lõi Tinh vân Con Cua (M1) tự quay 30,2 vòng mỗi giây, quét chùm vô tuyến qua Trái Đất thành nhịp xung đều đặn.",
+      descEn: "Neutron star at the heart of the Crab Nebula (M1) spinning 30.2 times per second, sweeping dual radio beams past Earth.",
+      methodVi: "30.2 Hz radio pulsar spin-modulation",
+      methodEn: "30.2 Hz radio pulsar spin-modulation",
+    },
+    {
+      id: "msp",
+      category: "pulsar_gw",
+      icon: "⚡",
+      eerie: false,
+      nameVi: "Pulsar Mili-giây (PSR J1748 • 716 Hz)",
+      nameEn: "Millisecond Pulsar (PSR J1748 • 716 Hz)",
+      shortVi: "MSP 716 Hz",
+      shortEn: "MSP 716Hz",
+      descVi: "Pulsar quay nhanh nhất từng biết (716 vòng/giây — xích đạo quay gần 24% tốc độ ánh sáng!), nghe như một nốt nhạc điện tử sắc lẹm.",
+      descEn: "Fastest-spinning pulsar known (716 rotations/sec — nearly 24% light speed at its equator!), audible directly at 716 Hz.",
+      methodVi: "Direct 716 Hz rotational radio pulse frequency",
+      methodEn: "Direct 716 Hz rotational radio pulse frequency",
+    },
+    {
+      id: "gw",
+      category: "pulsar_gw",
+      icon: "〰",
+      eerie: false,
+      nameVi: "Sóng Hấp Dẫn (LIGO GW150914 Chirp)",
+      nameEn: "Gravitational Wave (LIGO Chirp)",
+      shortVi: "Sóng Hấp Dẫn",
+      shortEn: "GW Chirp",
+      descVi: "Âm thanh \"vút\" (chirp 35 → 260 Hz) khi hai hố đen xoắn ốc lao vào hợp nhất, làm gợn sóng chính cấu trúc không-thời gian.",
+      descEn: "Signature 35 → 260 Hz spacetime chirp of two orbiting black holes spiraling inward and ringing down into one.",
+      methodVi: "LIGO strain waveform inspiral-merger-ringdown sweep",
+      methodEn: "LIGO strain waveform inspiral-merger-ringdown sweep",
+    },
+  ];
+
+  const SOUND_BY_ID = Object.create(null);
+  SOUND_CATALOG.forEach((s) => { SOUND_BY_ID[s.id] = s; });
+
   const state = {
     ctx: null,
     masterGain: null,
+    compressor: null,
+    noiseBuf: null,
     ambientOn: false,
     ambientVol: 0.28,
     ambientGain: null,
     ambientNodes: [],
-    physicsMode: "off", // "off" | "crab" | "msp" | "gw"
+    physicsMode: "off",
     physicsGain: null,
     physicsNodes: [],
-    physicsTimer: null,
+    physicsTimers: [],
   };
 
   function ensureContext() {
@@ -33,7 +239,20 @@
       const ctx = new Ctor();
       const master = ctx.createGain();
       master.gain.value = 0.85;
-      master.connect(ctx.destination);
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        try {
+          const comp = ctx.createDynamicsCompressor();
+          if (comp.threshold) comp.threshold.value = -14;
+          if (comp.ratio) comp.ratio.value = 4;
+          master.connect(comp);
+          comp.connect(ctx.destination);
+          state.compressor = comp;
+        } catch (_) {
+          master.connect(ctx.destination);
+        }
+      } else {
+        master.connect(ctx.destination);
+      }
       state.ctx = ctx;
       state.masterGain = master;
       return ctx;
@@ -50,13 +269,105 @@
     }
   }
 
+  function clearTimers() {
+    while (state.physicsTimers.length) {
+      const id = state.physicsTimers.pop();
+      try { clearInterval(id); clearTimeout(id); } catch (_) {}
+    }
+  }
+
+  function addTimer(id) {
+    if (id != null) state.physicsTimers.push(id);
+    return id;
+  }
+
+  function makeFilter(ctx, type, freq, q) {
+    if (!ctx || typeof ctx.createBiquadFilter !== "function") {
+      const pass = ctx.createGain();
+      pass.frequency = { value: freq, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
+      pass.Q = { value: q || 1 };
+      return pass;
+    }
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    if (f.frequency) f.frequency.value = freq;
+    if (f.Q && q != null) f.Q.value = q;
+    return f;
+  }
+
+  function getNoiseBuffer(ctx) {
+    if (state.noiseBuf && state.noiseBuf.sampleRate === (ctx.sampleRate || 44100)) {
+      return state.noiseBuf;
+    }
+    if (!ctx || typeof ctx.createBuffer !== "function") return null;
+    const sr = ctx.sampleRate || 44100;
+    const len = Math.floor(sr * 3);
+    const buf = ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2) * 1.4));
+    }
+    state.noiseBuf = buf;
+    return buf;
+  }
+
+  function createNoiseLoop(ctx, dest, filterType, freq, q, gainVal) {
+    if (!ctx || typeof ctx.createBufferSource !== "function") return null;
+    const buf = getNoiseBuffer(ctx);
+    if (!buf) return null;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const flt = makeFilter(ctx, filterType, freq, q);
+    const g = ctx.createGain();
+    g.gain.value = gainVal;
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(dest);
+    src.start();
+    state.physicsNodes.push(src, flt, g);
+    return { src, flt, g };
+  }
+
+  function spawnOsc(ctx, dest, type, freq, gainVal) {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    if (osc.frequency) osc.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.value = gainVal;
+    osc.connect(g);
+    g.connect(dest);
+    osc.start();
+    state.physicsNodes.push(osc, g);
+    return { osc, g };
+  }
+
+  function attachLfo(ctx, targetParam, rateHz, depth) {
+    if (!ctx || !targetParam) return null;
+    const lfo = ctx.createOscillator();
+    lfo.type = "sine";
+    if (lfo.frequency) lfo.frequency.value = rateHz;
+    const g = ctx.createGain();
+    g.gain.value = depth;
+    lfo.connect(g);
+    g.connect(targetParam);
+    lfo.start();
+    state.physicsNodes.push(lfo, g);
+    return { lfo, g };
+  }
+
   function setAmbient(on, vol) {
     state.ambientOn = !!on;
     if (typeof vol === "number") state.ambientVol = Math.max(0, Math.min(1, vol));
     if (!state.ambientOn) {
-      if (state.ambientGain && state.ctx) {
-        const now = state.ctx.currentTime;
-        state.ambientGain.gain.cancelScheduledValues(now);
+      if (state.ambientGain && state.ctx && state.ambientGain.gain && state.ambientGain.gain.setTargetAtTime) {
+        const now = state.ctx.currentTime || 0;
+        if (state.ambientGain.gain.cancelScheduledValues) state.ambientGain.gain.cancelScheduledValues(now);
         state.ambientGain.gain.setTargetAtTime(0.0001, now, 0.15);
       }
       setTimeout(() => { if (!state.ambientOn) stopNodes(state.ambientNodes); }, 380);
@@ -67,10 +378,7 @@
     stopNodes(state.ambientNodes);
     const bus = ctx.createGain();
     bus.gain.value = 0.0001;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 340;
-    filter.Q.value = 1.4;
+    const filter = makeFilter(ctx, "lowpass", 340, 1.4);
     bus.connect(filter);
     filter.connect(state.masterGain);
 
@@ -94,35 +402,298 @@
     lfo.frequency.value = 0.08;
     lfoGain.gain.value = 120;
     lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
+    if (filter.frequency) lfoGain.connect(filter.frequency);
     lfo.start();
 
     state.ambientGain = bus;
     state.ambientNodes.push(lfo, lfoGain, filter, bus);
-    bus.gain.setTargetAtTime(state.ambientVol, ctx.currentTime, 0.45);
+    if (bus.gain.setTargetAtTime) bus.gain.setTargetAtTime(state.ambientVol, ctx.currentTime || 0, 0.45);
+    else bus.gain.value = state.ambientVol;
     return true;
   }
 
   function triggerGwChirp(ctx, dest) {
-    const now = ctx.currentTime;
+    const now = ctx.currentTime || 0;
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(35, now);
-    osc.frequency.exponentialRampToValueAtTime(260, now + 1.05);
-    env.gain.setValueAtTime(0.001, now);
-    env.gain.exponentialRampToValueAtTime(0.35, now + 0.85);
-    env.gain.exponentialRampToValueAtTime(0.0008, now + 1.35);
+    if (osc.frequency && osc.frequency.setValueAtTime) {
+      osc.frequency.setValueAtTime(35, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 1.05);
+    }
+    if (env.gain && env.gain.setValueAtTime) {
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.exponentialRampToValueAtTime(0.35, now + 0.85);
+      env.gain.exponentialRampToValueAtTime(0.0008, now + 1.35);
+    }
     osc.connect(env);
     env.connect(dest);
     osc.start(now);
     osc.stop(now + 1.4);
   }
 
+  function triggerBellChime(ctx, dest, freqs, durSec, amp) {
+    const now = ctx.currentTime || 0;
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i % 2 === 0 ? "sine" : "triangle";
+      if (osc.frequency) osc.frequency.value = f;
+      const g = ctx.createGain();
+      const gainLevel = (amp || 0.09) / (i * 0.7 + 1);
+      if (g.gain && g.gain.setValueAtTime) {
+        g.gain.setValueAtTime(0.0008, now);
+        g.gain.exponentialRampToValueAtTime(gainLevel, now + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + durSec);
+      } else {
+        g.gain.value = gainLevel;
+      }
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(now);
+      osc.stop(now + durSec + 0.05);
+    });
+  }
+
+  function triggerSweepBurst(ctx, dest, f0, f1, durSec, type, amp) {
+    const now = ctx.currentTime || 0;
+    const osc = ctx.createOscillator();
+    osc.type = type || "sine";
+    if (osc.frequency && osc.frequency.setValueAtTime) {
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + durSec);
+    }
+    const env = ctx.createGain();
+    if (env.gain && env.gain.setValueAtTime) {
+      env.gain.setValueAtTime(0.0008, now);
+      env.gain.exponentialRampToValueAtTime(amp || 0.16, now + durSec * 0.25);
+      env.gain.exponentialRampToValueAtTime(0.0006, now + durSec);
+    } else {
+      env.gain.value = amp || 0.16;
+    }
+    osc.connect(env);
+    env.connect(dest);
+    osc.start(now);
+    osc.stop(now + durSec + 0.04);
+  }
+
+  function buildNgc7293Helix(ctx, bus) {
+    // Haunting NGC 7293 (Eye of God): cavernous abyssal pulse + eerie hollow choir + 120k K UV white dwarf shimmer + cometary wind
+    const subLp = makeFilter(ctx, "lowpass", 155, 1.8);
+    subLp.connect(bus);
+    state.physicsNodes.push(subLp);
+    spawnOsc(ctx, subLp, "sine", 49.0, 0.34);
+    spawnOsc(ctx, subLp, "triangle", 51.6, 0.20); // slow eerie beating
+    attachLfo(ctx, subLp.frequency, 0.11, 55);
+
+    // Eerie hollow formant choir (minor 2nd & tritone ghostly cluster)
+    const fmtA = makeFilter(ctx, "bandpass", 295, 4.6);
+    const fmtB = makeFilter(ctx, "bandpass", 760, 5.2);
+    fmtA.connect(bus);
+    fmtB.connect(bus);
+    state.physicsNodes.push(fmtA, fmtB);
+    [
+      ["sawtooth", 146.83, 0.14], // D3
+      ["triangle", 155.56, 0.12], // Eb3 eerie semitone tension
+      ["sine", 207.65, 0.13],     // G#3 tritone void
+      ["triangle", 293.66, 0.08], // D4
+    ].forEach(([tp, f, lv]) => {
+      const oA = spawnOsc(ctx, fmtA, tp, f, lv);
+      spawnOsc(ctx, fmtB, "sine", f * 2.004, lv * 0.45);
+      attachLfo(ctx, oA.osc.frequency, 0.17 + (f % 0.13), 1.6);
+    });
+    attachLfo(ctx, fmtA.frequency, 0.09, 65);
+    attachLfo(ctx, fmtB.frequency, 0.13, 140);
+
+    // 120,000 K Central White Dwarf high crystalline shimmer
+    const uvShimm = spawnOsc(ctx, bus, "sine", 1480, 0.032);
+    spawnOsc(ctx, bus, "sine", 2217, 0.018);
+    attachLfo(ctx, uvShimm.g.gain, 0.24, 0.022);
+
+    // Ghostly cometary-knot wind
+    const wind = createNoiseLoop(ctx, bus, "bandpass", 520, 3.8, 0.16);
+    if (wind && wind.flt) attachLfo(ctx, wind.flt.frequency, 0.14, 210);
+
+    // Soft haunting echo chimes
+    let chimeBus = bus;
+    if (typeof ctx.createDelay === "function") {
+      try {
+        const dly = ctx.createDelay(1.0);
+        dly.delayTime.value = 0.42;
+        const fb = ctx.createGain();
+        fb.gain.value = 0.42;
+        const mix = ctx.createGain();
+        mix.gain.value = 0.55;
+        dly.connect(fb);
+        fb.connect(dly);
+        dly.connect(mix);
+        mix.connect(bus);
+        state.physicsNodes.push(dly, fb, mix);
+        chimeBus = dly;
+      } catch (_) {}
+    }
+
+    const eerieScale = [[587.33, 622.25], [880, 932.33], [440, 622.25], [739.99, 1108.73]];
+    let step = 0;
+    const playEeriePulse = () => {
+      if (state.physicsMode !== "ngc7293" || !state.ctx || !state.physicsGain) return;
+      const pair = eerieScale[step % eerieScale.length];
+      step++;
+      triggerBellChime(ctx, bus, pair, 2.3, 0.075);
+      if (chimeBus !== bus) triggerBellChime(ctx, chimeBus, [pair[1] * 2], 1.9, 0.045);
+    };
+    playEeriePulse();
+    addTimer(setInterval(playEeriePulse, 2600));
+  }
+
+  function buildPerseusBh(ctx, bus) {
+    // NASA Chandra B-flat pressure wave (+57/+58 octaves)
+    const lp = makeFilter(ctx, "lowpass", 190, 2.2);
+    lp.connect(bus);
+    state.physicsNodes.push(lp);
+    spawnOsc(ctx, lp, "sine", 58.27, 0.42);     // B♭1
+    spawnOsc(ctx, lp, "triangle", 59.15, 0.24); // ominous beat
+    spawnOsc(ctx, lp, "sawtooth", 87.31, 0.13); // F2 fifth shadow
+    spawnOsc(ctx, lp, "sine", 116.54, 0.18);    // B♭2
+    attachLfo(ctx, lp.frequency, 0.07, 75);
+    const wind = createNoiseLoop(ctx, bus, "bandpass", 110, 2.8, 0.22);
+    if (wind && wind.flt) attachLfo(ctx, wind.flt.frequency, 0.09, 45);
+  }
+
+  function buildSaturnSkr(ctx, bus) {
+    // Cassini Saturn Kilometric Radiation: eerie wavering FM radio sweeps + ring static
+    const radioLp = makeFilter(ctx, "bandpass", 620, 2.6);
+    radioLp.connect(bus);
+    state.physicsNodes.push(radioLp);
+    const c1 = spawnOsc(ctx, radioLp, "sine", 430, 0.18);
+    const c2 = spawnOsc(ctx, radioLp, "triangle", 645, 0.12);
+    attachLfo(ctx, c1.osc.frequency, 0.41, 140);
+    attachLfo(ctx, c2.osc.frequency, 0.67, 210);
+    attachLfo(ctx, radioLp.frequency, 0.18, 260);
+    spawnOsc(ctx, bus, "sine", 78, 0.18);
+    createNoiseLoop(ctx, bus, "bandpass", 1350, 5.5, 0.08);
+    let idx = 0;
+    const sweep = () => {
+      if (state.physicsMode !== "saturn" || !state.ctx || !state.physicsGain) return;
+      idx++;
+      triggerSweepBurst(ctx, bus, idx % 2 ? 910 : 540, idx % 2 ? 360 : 1040, 1.4, "sine", 0.11);
+    };
+    sweep();
+    addTimer(setInterval(sweep, 1850));
+  }
+
+  function buildJupiterWaves(ctx, bus) {
+    // Bow shock plasma hum + sweeping whistlers
+    const lp = makeFilter(ctx, "lowpass", 260, 2.0);
+    lp.connect(bus);
+    state.physicsNodes.push(lp);
+    spawnOsc(ctx, lp, "sawtooth", 72, 0.18);
+    spawnOsc(ctx, lp, "sine", 108, 0.20);
+    attachLfo(ctx, lp.frequency, 0.22, 95);
+    const hiss = createNoiseLoop(ctx, bus, "bandpass", 410, 3.2, 0.14);
+    if (hiss && hiss.flt) attachLfo(ctx, hiss.flt.frequency, 0.35, 190);
+    const whistler = () => {
+      if (state.physicsMode !== "jupiter" || !state.ctx || !state.physicsGain) return;
+      triggerSweepBurst(ctx, bus, 1180, 190, 0.85, "sine", 0.16);
+    };
+    whistler();
+    addTimer(setInterval(whistler, 2100));
+  }
+
+  function buildMarsWind(ctx, bus) {
+    // Thin CO2 desert gusts + periodic InSight seismic marsquake thud
+    const g1 = createNoiseLoop(ctx, bus, "bandpass", 145, 3.8, 0.28);
+    const g2 = createNoiseLoop(ctx, bus, "bandpass", 360, 4.4, 0.14);
+    if (g1 && g1.flt) attachLfo(ctx, g1.flt.frequency, 0.16, 48);
+    if (g2 && g2.flt) attachLfo(ctx, g2.flt.frequency, 0.23, 120);
+    const thump = () => {
+      if (state.physicsMode !== "mars" || !state.ctx || !state.physicsGain) return;
+      triggerSweepBurst(ctx, bus, 62, 34, 0.9, "sine", 0.28);
+    };
+    addTimer(setInterval(thump, 3600));
+  }
+
+  function buildNeptuneStorm(ctx, bus) {
+    // 2,100 km/h supersonic frozen winds over dark sub-bass
+    spawnOsc(ctx, bus, "sine", 62, 0.26);
+    const jet = createNoiseLoop(ctx, bus, "bandpass", 780, 6.2, 0.20);
+    if (jet && jet.flt) attachLfo(ctx, jet.flt.frequency, 0.27, 340);
+    const howl = spawnOsc(ctx, bus, "sine", 540, 0.07);
+    attachLfo(ctx, howl.osc.frequency, 0.19, 120);
+  }
+
+  function buildSunSeismo(ctx, bus) {
+    // Solar p-mode harmonic convective rumble
+    const lp = makeFilter(ctx, "lowpass", 240, 1.4);
+    lp.connect(bus);
+    state.physicsNodes.push(lp);
+    [68, 102, 136, 170].forEach((f, idx) => {
+      spawnOsc(ctx, lp, idx % 2 === 0 ? "sine" : "triangle", f, 0.24 / (idx + 1));
+    });
+    attachLfo(ctx, lp.frequency, 0.14, 70);
+    createNoiseLoop(ctx, bus, "lowpass", 180, 1.0, 0.16);
+  }
+
+  function buildEarthChorus(ctx, bus) {
+    spawnOsc(ctx, bus, "sine", 110, 0.14);
+    createNoiseLoop(ctx, bus, "bandpass", 920, 2.2, 0.06);
+    let step = 0;
+    const chirp = () => {
+      if (state.physicsMode !== "earth_chorus" || !state.ctx || !state.physicsGain) return;
+      step++;
+      const base = 460 + (step % 3) * 140;
+      triggerSweepBurst(ctx, bus, base, base * 2.1, 0.28, "sine", 0.16);
+      setTimeout(() => {
+        if (state.physicsMode === "earth_chorus" && state.ctx && state.physicsGain) {
+          triggerSweepBurst(ctx, bus, base * 1.15, base * 2.35, 0.24, "sine", 0.12);
+        }
+      }, 220);
+    };
+    chirp();
+    addTimer(setInterval(chirp, 1150));
+  }
+
+  function buildNebulaMode(ctx, bus, mode) {
+    if (mode === "pillars_m16") {
+      const lp = makeFilter(ctx, "lowpass", 680, 1.5);
+      lp.connect(bus);
+      state.physicsNodes.push(lp);
+      [130.81, 196.0, 293.66, 392.0].forEach((f, i) => spawnOsc(ctx, lp, i % 2 ? "triangle" : "sine", f, 0.15 / (i * 0.5 + 1)));
+      attachLfo(ctx, lp.frequency, 0.11, 220);
+      createNoiseLoop(ctx, bus, "bandpass", 420, 2.5, 0.09);
+      let k = 0;
+      const notes = [[783.99, 1174.66], [880, 1318.5], [1046.5, 1567.98]];
+      const ping = () => {
+        if (state.physicsMode !== "pillars_m16" || !state.ctx || !state.physicsGain) return;
+        triggerBellChime(ctx, bus, notes[k++ % notes.length], 1.8, 0.08);
+      };
+      ping();
+      addTimer(setInterval(ping, 2200));
+    } else if (mode === "orion_m42") {
+      const lp = makeFilter(ctx, "lowpass", 520, 1.6);
+      lp.connect(bus);
+      state.physicsNodes.push(lp);
+      [110.0, 164.81, 246.94, 329.63].forEach((f, i) => spawnOsc(ctx, lp, i % 2 ? "sine" : "triangle", f, 0.18 / (i * 0.45 + 1)));
+      attachLfo(ctx, lp.frequency, 0.08, 180);
+      const mist = createNoiseLoop(ctx, bus, "bandpass", 640, 3.0, 0.09);
+      if (mist && mist.flt) attachLfo(ctx, mist.flt.frequency, 0.12, 180);
+    } else {
+      // ring_m57: eerie hollow glass torus beating
+      const bp = makeFilter(ctx, "bandpass", 580, 4.2);
+      bp.connect(bus);
+      state.physicsNodes.push(bp);
+      spawnOsc(ctx, bus, "sine", 98.0, 0.22);
+      spawnOsc(ctx, bp, "triangle", 196.0, 0.15);
+      spawnOsc(ctx, bp, "triangle", 198.2, 0.14);
+      spawnOsc(ctx, bus, "sine", 987.77, 0.035);
+      attachLfo(ctx, bp.frequency, 0.13, 190);
+      createNoiseLoop(ctx, bus, "bandpass", 440, 5.0, 0.08);
+    }
+  }
+
   function playPhysicsMode(modeRaw) {
-    const mode = ["crab", "msp", "gw"].includes(modeRaw) ? modeRaw : "off";
+    const mode = SOUND_BY_ID[modeRaw] ? modeRaw : "off";
     state.physicsMode = mode;
-    if (state.physicsTimer) { clearInterval(state.physicsTimer); state.physicsTimer = null; }
+    clearTimers();
     stopNodes(state.physicsNodes);
     if (mode === "off") return "off";
 
@@ -130,13 +701,12 @@
     if (!ctx) return mode;
 
     const bus = ctx.createGain();
-    bus.gain.value = 0.35;
+    bus.gain.value = 0.36;
     bus.connect(state.masterGain);
     state.physicsGain = bus;
     state.physicsNodes.push(bus);
 
     if (mode === "crab") {
-      // Crab Pulsar B0531+21: 30.2 Hz spin frequency amplitude modulation on warm carrier
       const carrier = ctx.createOscillator();
       carrier.type = "triangle";
       carrier.frequency.value = 240;
@@ -155,7 +725,6 @@
       pulse.start();
       state.physicsNodes.push(carrier, pulse, pulseScale, amp);
     } else if (mode === "msp") {
-      // PSR J1748-2446ad: 716 Hz millisecond pulsar
       const osc = ctx.createOscillator();
       osc.type = "sine";
       osc.frequency.value = 716;
@@ -174,20 +743,82 @@
       state.physicsNodes.push(osc, lfo, lfoG, g);
     } else if (mode === "gw") {
       triggerGwChirp(ctx, bus);
-      state.physicsTimer = setInterval(() => {
+      addTimer(setInterval(() => {
         if (state.physicsMode === "gw" && state.ctx && state.physicsGain) {
           triggerGwChirp(state.ctx, state.physicsGain);
         }
-      }, 3200);
+      }, 3200));
+    } else if (mode === "ngc7293") {
+      buildNgc7293Helix(ctx, bus);
+    } else if (mode === "perseus_bh") {
+      buildPerseusBh(ctx, bus);
+    } else if (mode === "saturn") {
+      buildSaturnSkr(ctx, bus);
+    } else if (mode === "jupiter") {
+      buildJupiterWaves(ctx, bus);
+    } else if (mode === "mars") {
+      buildMarsWind(ctx, bus);
+    } else if (mode === "neptune") {
+      buildNeptuneStorm(ctx, bus);
+    } else if (mode === "sun") {
+      buildSunSeismo(ctx, bus);
+    } else if (mode === "earth_chorus") {
+      buildEarthChorus(ctx, bus);
+    } else {
+      buildNebulaMode(ctx, bus, mode);
     }
     return mode;
   }
 
+  function toggleMode(id) {
+    if (!id || id === "off") return playPhysicsMode("off");
+    return playPhysicsMode(state.physicsMode === id ? "off" : id);
+  }
+
+  function getCatalog() {
+    return SOUND_CATALOG.slice();
+  }
+
+  function getSoundMeta(id) {
+    return SOUND_BY_ID[id] || null;
+  }
+
+  function getSoundForObject(obj) {
+    if (!obj) return null;
+    const id = String(obj.id || "").trim();
+    const catId = String(obj.catId || "").trim();
+    const map = {
+      NGC7293: "ngc7293",
+      C63: "ngc7293",
+      M16: "pillars_m16",
+      M42: "orion_m42",
+      M57: "ring_m57",
+      M1: "crab",
+      SgrA: "perseus_bh",
+      M87: "perseus_bh",
+      M87BH: "perseus_bh",
+      CygX1: "perseus_bh",
+      TON618: "perseus_bh",
+      GaiaBH1: "perseus_bh",
+      GaiaBH3: "perseus_bh",
+      V404Cyg: "perseus_bh",
+      "U:Perseus": "perseus_bh",
+      Sun: "sun",
+      Saturn: "saturn",
+      Jupiter: "jupiter",
+      Mars: "mars",
+      Neptune: "neptune",
+      Earth: "earth_chorus",
+    };
+    const key = map[id] || map[catId] || (obj.type === "blackhole" ? "perseus_bh" : null);
+    return key ? (SOUND_BY_ID[key] || null) : null;
+  }
+
   function fadeOutSleep(seconds) {
     const s = Math.max(0.5, seconds || 2);
-    if (state.ctx && state.masterGain) {
+    if (state.ctx && state.masterGain && state.masterGain.gain && state.masterGain.gain.setTargetAtTime) {
       try {
-        state.masterGain.gain.setTargetAtTime(0.0001, state.ctx.currentTime, s * 0.35);
+        state.masterGain.gain.setTargetAtTime(0.0001, state.ctx.currentTime || 0, s * 0.35);
       } catch (_) {}
     }
     setTimeout(() => {
@@ -213,7 +844,18 @@
     };
   }
 
-  const api = { setAmbient, playPhysicsMode, fadeOutSleep, hapticTick, getState };
+  const api = {
+    SOUND_CATALOG,
+    setAmbient,
+    playPhysicsMode,
+    toggleMode,
+    getCatalog,
+    getSoundMeta,
+    getSoundForObject,
+    fadeOutSleep,
+    hapticTick,
+    getState,
+  };
   if (global) global.SkyPhysicsAudio = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

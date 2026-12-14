@@ -81,9 +81,17 @@
       };
     }
     if (s.tab === "media") {
-      const isGw = /gw/i.test(s.sonifySource);
+      const src = String(s.sonifySource || "crab").toLowerCase();
+      let chip = "PULSAR BEACON";
+      if (src === "gw") chip = "SPACETIME CHIRP";
+      else if (src === "ngc7293") chip = "HELIX EYE • NGC 7293";
+      else if (src === "perseus_bh") chip = "PERSEUS BH • B♭ -57 OCT";
+      else if (src === "pillars_m16" || src === "orion_m42" || src === "ring_m57") chip = "NEBULA SONIFICATION";
+      else if (src === "sun") chip = "SOLAR HELIOSEISMOLOGY";
+      else if (src === "mars") chip = "MARS WIND ACOUSTIC";
+      else if (["saturn", "jupiter", "neptune", "earth_chorus"].includes(src)) chip = "PLANET RADIO WAVE";
       return {
-        chip: isGw ? "SPACETIME CHIRP" : "PULSAR BEACON",
+        chip,
         badge: s.sonifyOn ? "AUDIO LIVE" : "WAVE PREVIEW",
       };
     }
@@ -427,11 +435,113 @@
   }
 
   function renderMediaFrame(ctx, w, h, t, s) {
-    const isGw = /gw/i.test(s.sonifySource);
+    const src = String(s.sonifySource || "crab").toLowerCase();
+    const isGw = src === "gw";
+    const isHelix = src === "ngc7293";
+    const isPerseus = src === "perseus_bh";
+    const isNebula = src === "pillars_m16" || src === "orion_m42" || src === "ring_m57";
+    const isPlanetOrSun = ["saturn", "jupiter", "mars", "neptune", "sun", "earth_chorus"].includes(src);
     const cx = w * 0.34;
     const cy = h * 0.54;
 
-    if (isGw) {
+    if (isHelix) {
+      // Glowing Eye of God (NGC 7293) concentric [O III] iris + crimson outer ring + cometary knots
+      const R = Math.min(w * 0.24, h * 0.44);
+      const pulse = 1 + (s.sonifyOn ? 0.08 * Math.sin(t * 2.4) : 0.03 * Math.sin(t * 1.4));
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.22);
+      ctx.strokeStyle = s.nightVision ? "rgba(255, 110, 95, 0.85)" : "rgba(235, 92, 72, 0.86)";
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, R * 1.25 * pulse, R * 0.94 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = s.nightVision ? "rgba(255, 185, 175, 0.8)" : "rgba(56, 214, 196, 0.9)";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, R * 0.72 * pulse, R * 0.54 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = s.nightVision ? "rgba(255, 150, 140, 0.5)" : "rgba(255, 200, 130, 0.55)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + t * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * R * 0.46, Math.sin(a) * R * 0.35);
+        ctx.lineTo(Math.cos(a) * R * 1.05, Math.sin(a) * R * 0.79);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (isPerseus) {
+      // Dark cavernous Perseus cluster black hole with outward pressure ripples
+      for (let r = 0; r < 4; r++) {
+        const phase = (t * 0.42 + r * 0.25) % 1;
+        const rad = 8 + phase * Math.min(w * 0.42, h * 0.82);
+        const alpha = (1 - phase) * (s.sonifyOn ? 0.68 : 0.36);
+        ctx.strokeStyle = s.nightVision
+          ? `rgba(255, 95, 85, ${alpha.toFixed(2)})`
+          : `rgba(167, 139, 250, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#03050a";
+      ctx.strokeStyle = s.nightVision ? "#ff7b6b" : "#dfbc72";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (isNebula) {
+      // Luminous multi-lobe nebula glow
+      const baseR = Math.min(w * 0.22, h * 0.42);
+      for (let k = 0; k < 3; k++) {
+        const ang = t * 0.4 + k * 2.1;
+        const ox = cx + Math.cos(ang) * 7;
+        const oy = cy + Math.sin(ang) * 5;
+        ctx.strokeStyle = k === 0
+          ? (s.nightVision ? "rgba(255,140,120,0.75)" : "rgba(232,121,249,0.72)")
+          : (s.nightVision ? "rgba(255,100,90,0.55)" : "rgba(56,214,196,0.68)");
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(ox, oy, baseR * (0.7 + k * 0.2), baseR * (0.52 + k * 0.14), k * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (isPlanetOrSun) {
+      // Planet / Sun sphere + Saturn ring or magnetosphere arcs
+      const pr = Math.min(w * 0.14, h * 0.28);
+      if (src === "saturn") {
+        ctx.strokeStyle = s.nightVision ? "rgba(255,170,150,0.8)" : "rgba(223,188,114,0.88)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, pr * 2.1, pr * 0.58, -0.24, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        for (let f = 0; f < 2; f++) {
+          ctx.strokeStyle = s.nightVision ? "rgba(255,130,115,0.45)" : "rgba(96,165,250,0.55)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, pr * (1.55 + f * 0.45), pr * (1.0 + f * 0.3), t * 0.25, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = src === "sun"
+        ? (s.nightVision ? "#ff8b78" : "#fbbf24")
+        : src === "mars"
+          ? "#e06a49"
+          : (src === "neptune" || src === "earth_chorus")
+            ? "#38bdf8"
+            : "#e3c894";
+      ctx.beginPath();
+      ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isGw) {
       // Expanding quadrupole gravitational-wave chirp ripples
       for (let r = 0; r < 4; r++) {
         const phase = (t * 0.75 + r * 0.25) % 1;
@@ -484,14 +594,19 @@
     const scopeX = w * 0.58;
     const scopeW = Math.max(70, w - scopeX - 12);
     const midY = h * 0.56;
-    ctx.strokeStyle = s.nightVision ? "#ff7b6b" : "#41c8a8";
+    ctx.strokeStyle = isHelix
+      ? (s.nightVision ? "#ff9080" : "#38d6c4")
+      : (s.nightVision ? "#ff7b6b" : "#41c8a8");
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     const pts = 48;
+    const freqScale = isHelix || isPerseus ? 1.8 : (isPlanetOrSun ? 4.5 : 3);
     for (let i = 0; i <= pts; i++) {
       const px = scopeX + (i / pts) * scopeW;
-      const pulse = Math.pow(Math.abs(Math.sin((i / pts) * Math.PI * 3 - t * (s.sonifyOn ? 7 : 3))), 3);
-      const amp = (s.sonifyOn ? 22 : 12) * pulse * Math.sin(i * 0.9);
+      const env = isHelix
+        ? (0.55 + 0.45 * Math.sin((i / pts) * Math.PI * 2 - t * (s.sonifyOn ? 3.2 : 1.5)))
+        : Math.pow(Math.abs(Math.sin((i / pts) * Math.PI * freqScale - t * (s.sonifyOn ? 7 : 3))), isPlanetOrSun ? 1.6 : 3);
+      const amp = (s.sonifyOn ? 22 : 12) * env * Math.sin(i * (isHelix ? 0.55 : 0.9) + t * 2);
       if (i === 0) ctx.moveTo(px, midY + amp);
       else ctx.lineTo(px, midY + amp);
     }

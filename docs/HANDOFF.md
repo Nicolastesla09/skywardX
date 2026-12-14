@@ -1,6 +1,6 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-- **Branch**: `main` (latest `feat/separate-settings-nav-tab` off `bf93609`)
+- **Branch**: `main` (latest `feat/compass-clearance-and-cosmic-audio` off `bef1969`)
 - **Last Updated**: 2026-12-14
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
 
@@ -28,19 +28,20 @@
 | `sky-lab-sim` | `ba11a2a` | Renamed `East` → `Sky` (`Bầu Trời`) and reordered modes `Sky → Astro → Ceiling`; replaced rigid `#physics-lab-dock` modal with draggable 3-snap sheet (`app/physics/lab-sheet.js`), 60 FPS live simulation canvas (`app/physics/live-sim-canvas.js`), live WebGL relativity & multi-wavelength shaders (`assets/sky-webgl.js`), and auto-launched `cockpit3d`/`orbit3d` scene transitions (PR #20) |
 | `cf-live` | `42a398a` | Provisioned Cloudflare D1 (`skywardx-licenses`, `a564a70b-e799-48a6-b337-ea0999383886`), applied 15 SQL schema statements, deployed `skywardx-api` Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) with `GOOGLE_WEB_CLIENT_ID`, `JWT_SECRET`, and `GOOGLE_WEB_CLIENT_SECRET` (PR #21) |
 | `fix-oauth` | `bf93609` | Replaced Workers-incompatible `redirect: "error"` (under `compatibility_date = 2026-10-01`) with fail-closed `redirect: "manual"` + 3xx status checks across `google-auth.js`, `billing.js`, and `revenuecat.js`; redeployed Worker and verified Founder Google Sign-In works end-to-end on `https://skywardx.netlify.app` (PR #22) |
-| `ux-settings-nav` | *(branch `feat/separate-settings-nav-tab`)* | Split Account & Settings into dedicated `#tab-panel-settings` with a new `Cài Đặt / Settings` button placed to the right of `Hồ Sơ / Natal` in `#app-bottom-nav` (`grid-cols-5` in Eastern mode, `grid-cols-2` in Astro mode), removed nested `#profile-subtabs`, updated CSS/i18n/tests, and verified at `390×844` and `320×568` viewports |
+| `ux-settings-nav` | `bef1969` | Split Account & Settings into dedicated `#tab-panel-settings` with a new `Cài Đặt / Settings` button placed to the right of `Hồ Sơ / Natal` in `#app-bottom-nav`, removed nested `#profile-subtabs`, updated CSS/i18n/tests (PR #23) |
+| `compass-audio-ngc7293` | *(branch `feat/compass-clearance-and-cosmic-audio`)* | Lifted `#sky-compass-bar`, `#sky-dome-compass`, and `#sky-zoom-rocker` cleanly above all active bottom sheets/drawers (`computeCompassClearance`, `getBottomOverlayOcclusion`, `ResizeObserver`); expanded `SkyPhysicsAudio` to 14 offline cosmic/planetary/nebula/pulsar/GW soundscapes; added featured **NGC 7293 (Helix Nebula — Mắt Chúa)** dual-ring WebGL particle system, `#det-sound-card`, and live `#pl-aud-library` soundboard |
 
 ### Latest Verification Results
-- `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **58/58 passed** (0 failed, 0 skipped, 0 TODO)
+- `node --test tests/cosmic-audio-compass.test.mjs && node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **62/62 passed** (0 failed, 0 skipped, 0 TODO)
 - `node tools/lint_stories.js`: **passed** (`lint ok`)
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
-- `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean
-- **Browser Visual Check** (`http://localhost:3000/`, viewports `390×844` & `320×568`): Verified 5-tab bar (`Bầu Trời | Vía Hôm Nay | Lá Số Tử Vi | Hồ Sơ | Cài Đặt` and EN `Sky | Vibe | Chart | Natal | Settings`), Profile showing only local Natal form (`#profile-subtabs` removed), Settings showing Account/Membership/Settings/Contact, 2-tab collapse (`Sky | Settings`) in Astro mode, and zero horizontal overflow (`320px` and `390px`).
+- `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean (`0.217s`)
+- **Browser Visual Check** (`http://localhost:3000/`, viewport `390×844`): Verified `#sky-compass-bar` (`bottom: 712`) and `#sky-zoom-rocker` (`bottom: 714`) stay cleanly above `#detail-sheet` (`top: 721.84`), zero duplicate C63 search card for NGC 7293, `#det-sound-card` + `#det-btn-cosmic-sound` toggle + NGC 7293 3D Surface view active, and 11 `#pl-aud-library` sound buttons switching live visualizer & info readout.
 - **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`): Verified Founder badge (`FOUNDER`) active after Google Sign-In.
 
 ## 2. Current Exact File / Task in Progress
-- `feat/separate-settings-nav-tab` cleanly separates `#tab-panel-profile` (Natal) and `#tab-panel-settings` (Account/Settings) in the bottom navigation bar; Netlify will auto-deploy once merged to `main`.
+- `feat/compass-clearance-and-cosmic-audio` fixes bottom-overlay compass clearance, adds featured **NGC 7293** (2D/3D WebGL, search, story & surface view), and expands `SkyPhysicsAudio` to 14 cosmic & planetary soundscapes; Netlify will auto-deploy once merged to `main`.
 - `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
 
 ## 3. Exact Next Command / Test to Run

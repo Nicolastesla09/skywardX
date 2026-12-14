@@ -387,10 +387,16 @@ window.SkyNamesVi={
 ]
 },
 "C63":{
-"vi":"Tinh vân Helix",
-"en":"Helix Nebula",
+"vi":"Tinh vân Xoắn Ốc — Mắt Chúa",
+"en":"Helix Nebula — Eye of God",
 "al":[
-"helix"
+"helix",
+"xoan oc",
+"mat chua",
+"con mat chua",
+"eye of god",
+"ngc 7293",
+"ngc7293"
 ]
 },
 "C64":{

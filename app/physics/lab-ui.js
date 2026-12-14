@@ -278,41 +278,51 @@
 
   function explainMedia(ctx, level, isEn) {
     const mode = (ctx.audioState && ctx.audioState.physicsMode) || "off";
+    const meta = ctx.audioMeta || null;
+    const activeLabel = meta ? (isEn ? meta.nameEn : meta.nameVi) : mode.toUpperCase();
     if (level === "basic") {
       return {
-        title: isEn ? "Cosmic Sonification & Clean Lab Exports" : "Âm thanh Thiên văn & Xuất ảnh Khoa học",
-        summary: isEn
-          ? "Turn radio pulses from spinning neutron stars and colliding black hole ripples into audible frequencies, then save high-resolution snapshots of your experiment."
-          : "Biến nhịp xung vô tuyến của sao neutron quay nhanh và sóng hấp dẫn từ hai hố đen va chạm thành âm thanh nghe được, đồng thời lưu ảnh độ phân giải cao.",
+        title: meta ? activeLabel : (isEn ? "Cosmic Sonification & Clean Lab Exports" : "Âm thanh Thiên văn & Xuất ảnh Khoa học"),
+        summary: meta
+          ? (isEn ? meta.descEn : meta.descVi)
+          : (isEn
+            ? "Listen to stars, planets, and deep-space nebulae—from Cassini's eerie Saturn radio sweeps and Mars desert winds to NGC 7293 (Eye of God) and colliding black holes."
+            : "Lắng nghe âm thanh từ hành tinh và tinh vân sâu thẳm: từ gió Sao Hỏa, sóng vô tuyến rợn người của Sao Thổ đến Tinh vân Mắt Chúa NGC 7293, hố đen Perseus và sóng hấp dẫn."),
         observation: mode === "off"
-          ? (isEn ? "Tap Crab 30.2Hz, MSP 716Hz, or GW Chirp to audition real astrophysical rhythms." : "Chọn Crab 30.2Hz, MSP 716Hz hoặc GW Chirp để nghe trực tiếp nhịp thiên văn.")
-          : (isEn ? `Active physics audio stream: ${mode.toUpperCase()}.` : `Đang phát luồng âm vật lý: ${mode.toUpperCase()}.`),
-        equationHint: "P = 1 / ν_rot",
+          ? (isEn ? "Pick NGC 7293, Perseus BH, Saturn, Jupiter, Mars, Crab 30.2Hz, or GW Chirp to audition live astrophysics." : "Chọn NGC 7293 (Mắt Chúa), Hố đen Perseus, Sao Thổ, Sao Mộc, Sao Hỏa hoặc Pulsar/Sóng hấp dẫn để nghe ngay.")
+          : (isEn ? `Active cosmic audio: ${activeLabel}.` : `Đang phát âm thanh thiên văn: ${activeLabel}.`),
+        equationHint: meta && meta.category === "planet_sun" ? "ω_c = qB / m" : (meta && meta.id === "ngc7293" ? "T_eff(WD) ≈ 120,000 K" : "P = 1 / ν_rot"),
       };
     }
 
     if (level === "advanced") {
       return {
-        title: isEn ? "Pulsar Timing & Gravitational Chirp Waveforms" : "Xung Pulsar & Dạng sóng Chirp Hấp dẫn",
-        summary: isEn
-          ? "Crab (PSR B0531+21) pulses at 30.2 Hz (spin period ~33 ms), PSR J1748-2446ad spins at 716 Hz (fastest known millisecond pulsar), and binary mergers sweep upward in pitch & amplitude before ringdown."
-          : "Crab (PSR B0531+21) phát xung 30,2 Hz (chu kỳ ~33 ms), PSR J1748-2446ad quay 716 Hz (nhanh nhất từng biết), còn hợp nhất hố đen quét tần số tăng vọt trước pha tắt dần ringdown.",
+        title: isEn ? "Astrophysical Sonification & Planetary Plasma Waves" : "Sonification Thiên văn & Sóng Plasma Hành tinh",
+        summary: meta
+          ? `${isEn ? meta.descEn : meta.descVi} (${isEn ? meta.methodEn : meta.methodVi})`
+          : (isEn
+            ? "Crab (PSR B0531+21) pulses at 30.2 Hz, PSR J1748 spins at 716 Hz, while NGC 7293 and Perseus BH translate Chandra X-ray, Hubble, and Spitzer brightness maps into sound."
+            : "Crab (PSR B0531+21) phát xung 30,2 Hz, PSR J1748 quay 716 Hz, còn NGC 7293 và hố đen Perseus chuyển dữ liệu đa phổ Chandra/Hubble/Spitzer thành âm thanh."),
         observation: isEn
-          ? "Exported 4K PNGs capture the exact physical state active on the WebGL canvas."
-          : "Ảnh PNG 4K xuất trực tiếp đúng trạng thái vật lý hiện tại trên canvas WebGL.",
-        equationHint: "dE/dt = −I Ω Ω̇",
+          ? "Sound frequency encodes intensity, temperature, or cyclotron gyrofrequency: f(λ) ∝ I_obs."
+          : "Tần số và âm sắc mã hóa cường độ bức xạ, nhiệt độ hoặc tần số cyclotron plasma: f(λ) ∝ I_obs.",
+        equationHint: meta && meta.id === "ngc7293" ? "[O III] 500.7 nm • Hα 656.3 nm" : "dE/dt = −I Ω Ω̇",
       };
     }
 
     return {
-      title: isEn ? "Chirp Mass Sweeping & Spin-Down Energetics" : "Khối lượng Chirp & Năng lượng Hãm quay",
-      summary: isEn
-        ? "Compact binary inspiral frequency rises monotonically as f(t) ∝ (t_c − t)^(−3/8) scaled by chirp mass ℳ_c = (m₁m₂)^(3/5)/(m₁+m₂)^(1/5), while pulsar braking torque radiates dipole luminosity."
-        : "Tần số sóng hấp dẫn tăng theo f(t) ∝ (t_c − t)^(−3/8) phụ thuộc khối lượng chirp ℳ_c = (m₁m₂)^(3/5)/(m₁+m₂)^(1/5), trong khi mô-men hãm lưỡng cực bức xạ năng lượng pulsar.",
+      title: isEn ? "Spectral Mapping, Cyclotron Sweeps & Chirp Energetics" : "Ánh xạ Phổ, Sóng Cyclotron & Khối lượng Chirp",
+      summary: meta && meta.category === "planet_sun"
+        ? (isEn
+          ? "Planetary radio bursts (Cassini SKR, Jovian whistlers, Earth Van Allen chorus) track electron cyclotron maser instability f_ce = eB/(2π m_e) and atmospheric acoustic impedance Z = ρc_s."
+          : "Phát xạ vô tuyến hành tinh (Cassini SKR, whistler Sao Mộc, hợp xướng Van Allen) phản ánh bất ổn định maser cyclotron f_ce = eB/(2π m_e) hoặc trở kháng âm khí quyển Z = ρc_s.")
+        : (isEn
+          ? "Compact binary inspiral rises as f(t) ∝ (t_c − t)^(−3/8) while multi-wavelength nebula sonification maps radial column density & ionization stratification (O III → Hα/[N II]) onto formant resonators."
+          : "Sóng hấp dẫn tăng theo f(t) ∝ (t_c − t)^(−3/8), trong khi sonification tinh vân ánh xạ cấu trúc phân lớp ion hóa (O III → Hα/[N II]) lên các bộ cộng hưởng formant."),
       observation: isEn
-        ? "Preset share links serialize appMode, skyMode, β, log₁₀(E/eV), and locked target into reproducible URL fragments."
-        : "Link Preset mã hóa đồng bộ chế độ bầu trời, β, log₁₀(E/eV) và mục tiêu khóa vào URL để tái lập thí nghiệm.",
-      equationHint: "f(t) = (1/π) [5 / (256 τ)]^(3/8) (Gℳ_c/c³)^(−5/8)",
+        ? (meta ? `Provenance: ${meta.methodEn}` : "Synthesized 100% offline via Web Audio API resonators & oscillators.")
+        : (meta ? `Nguồn mô hình: ${meta.methodVi}` : "Tổng hợp 100% offline bằng Web Audio API."),
+      equationHint: meta && meta.category === "planet_sun" ? "f_ce = e B / (2π m_e), Z = ρ c_s" : "f(t) = (1/π) [5 / (256 τ)]^(3/8) (Gℳ_c/c³)^(−5/8)",
     };
   }
 

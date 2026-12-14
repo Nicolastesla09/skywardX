@@ -2446,6 +2446,68 @@
     engine.cockpit = cockpitObj;
   }
 
+  function fillHelixNebulaParticles(pos, col, sz, count, rand, scale, isRingM57) {
+    const k = scale || 1.0;
+    const knotCount = 42;
+    for (let i = 0; i < count; i++) {
+      let x = 0, y = 0, z = 0, r = 1, g = 1, b = 1, size = 1.0;
+      const p = i / count;
+      if (p < 0.035) {
+        // Blazing central white dwarf WD 2226-210 + hot halo
+        const rad = Math.pow(rand(), 2.2) * 0.11 * k;
+        const th = rand() * Math.PI * 2;
+        const ph = Math.acos(rand() * 2 - 1);
+        x = rad * Math.sin(ph) * Math.cos(th);
+        y = rad * Math.cos(ph);
+        z = rad * Math.sin(ph) * Math.sin(th);
+        r = 0.84; g = 0.96; b = 1.0;
+        size = 1.2 + rand() * 1.3;
+      } else if (p < 0.36) {
+        // Inner luminous [O III] cyan-turquoise iris
+        const th = rand() * Math.PI * 2;
+        const u = (rand() - 0.5) * 0.22;
+        const rad = ((isRingM57 ? 0.36 : 0.34) + u + (rand() - 0.5) * 0.12) * k;
+        x = Math.cos(th) * rad * 1.12;
+        y = Math.sin(th) * rad * 0.88;
+        z = (rand() - 0.5) * 0.24 * k + Math.sin(th * 2.0) * 0.07 * k;
+        r = 0.16 + rand() * 0.14;
+        g = 0.80 + rand() * 0.18;
+        b = 0.88 + rand() * 0.12;
+        size = 0.78 + rand() * 1.25;
+      } else if (p < 0.81) {
+        // Outer glowing double-helix H-alpha / [N II] crimson-orange-gold torus
+        const loop = i % 2;
+        const th = rand() * Math.PI * 2;
+        const baseR = (isRingM57 ? 0.68 : 0.72) + Math.sin(th * 2.0 + loop * 1.3) * 0.09 + (rand() - 0.5) * 0.19;
+        const rad = baseR * k;
+        x = Math.cos(th) * rad * 1.15;
+        y = Math.sin(th) * rad * 0.91;
+        z = (loop === 0 ? 1 : -1) * Math.sin(th + 0.7) * 0.19 * k + (rand() - 0.5) * 0.16 * k;
+        const edgeMix = Math.min(1, Math.max(0, (baseR - 0.54) / 0.36));
+        r = 0.96;
+        g = 0.26 + (1 - edgeMix) * 0.38;
+        b = 0.22 + (1 - edgeMix) * 0.26;
+        size = 0.82 + rand() * 1.35;
+      } else {
+        // Radial inward cometary knots pointing like cosmic eyelashes toward the white dwarf
+        const beam = i % knotCount;
+        const th = (beam / knotCount) * Math.PI * 2 + (rand() - 0.5) * 0.035;
+        const rad = (0.28 + rand() * 0.42) * k;
+        x = Math.cos(th) * rad * 1.13;
+        y = Math.sin(th) * rad * 0.9;
+        z = (rand() - 0.5) * 0.12 * k;
+        const tip = 1 - (rad / k - 0.28) / 0.42;
+        r = 0.98 * (1 - tip * 0.4) + 0.35 * tip;
+        g = 0.62 + 0.3 * tip;
+        b = 0.32 + 0.6 * tip;
+        size = 0.65 + rand() * 0.95;
+      }
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+      col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
+      sz[i] = size;
+    }
+  }
+
   function populateGalaxyOrNebulaCloud(THREE, objType, objId, baseColorHex) {
     const ck = engine.cockpit;
     const key = `${objType}:${objId}`;
@@ -2458,6 +2520,14 @@
     const sz = new Float32Array(count);
     const rand = seededRand(hashStr(key));
     const tint = new THREE.Color(baseColorHex || (objType === "nebula" ? "#E06A8E" : "#8BB8FF"));
+
+    if (objType === "nebula" && (objId === "NGC7293" || objId === "C63" || objId === "M57")) {
+      fillHelixNebulaParticles(pos, col, sz, count, rand, 1.0, objId === "M57");
+      ck.cloudGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      ck.cloudGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+      ck.cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
+      return;
+    }
 
     for (let i = 0; i < count; i++) {
       let x = 0, y = 0, z = 0;
@@ -4104,6 +4174,15 @@
     const sz = new Float32Array(count);
     const rand = seededRand(hashStr("orb:" + key));
     const tint = new THREE.Color(baseColorHex || (objType === "nebula" ? "#E06A8E" : "#8BB8FF"));
+
+    if (objType === "nebula" && (objId === "NGC7293" || objId === "C63" || objId === "M57")) {
+      fillHelixNebulaParticles(pos, col, sz, count, rand, 0.92, objId === "M57");
+      orb.cloudGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      orb.cloudGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+      orb.cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
+      orb.cloudPoints.rotation.set(0.18, 0.2, -0.15);
+      return;
+    }
 
     for (let i = 0; i < count; i++) {
       let x = 0, y = 0, z = 0, r = 1, g = 1, b = 1, size = 1.0;

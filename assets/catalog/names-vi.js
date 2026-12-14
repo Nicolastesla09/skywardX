@@ -387,8 +387,8 @@ window.SkyNamesVi={
 ]
 },
 "C63":{
-"vi":"Tinh vân Xoắn Ốc — Mắt Chúa",
-"en":"Helix Nebula — Eye of God",
+"vi":"Tinh vân Xoắn Ốc",
+"en":"Helix Nebula",
 "al":[
 "helix",
 "xoan oc",

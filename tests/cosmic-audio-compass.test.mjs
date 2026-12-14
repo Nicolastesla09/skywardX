@@ -174,7 +174,7 @@ test("SkyPhysicsAudio exposes >=14 cosmic sounds including NGC 7293, nebulae & p
     assert.ok(meta.descVi && meta.descEn, `Missing bilingual descriptions for ${id}`);
     assert.ok(meta.methodVi && meta.methodEn, `Missing provenance method for ${id}`);
   }
-  assert.equal(AudioEngine.getSoundMeta("ngc7293").eerie, true);
+  assert.equal(AudioEngine.getSoundMeta("ngc7293").provenance, "illustrative");
 
   // Verify object mappings
   const objCases = [

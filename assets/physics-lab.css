@@ -431,7 +431,7 @@
   white-space: nowrap;
 }
 
-.pl-aud-eerie-pill {
+.pl-aud-prov-pill {
   flex: none;
   padding: 1px 5px;
   border-radius: 999px;
@@ -450,7 +450,7 @@
   font-weight: 700;
 }
 
-.pl-aud-chip.is-active .pl-aud-eerie-pill {
+.pl-aud-chip.is-active .pl-aud-prov-pill {
   background: rgba(7, 9, 15, 0.18);
   border-color: rgba(7, 9, 15, 0.4);
   color: #07090f;

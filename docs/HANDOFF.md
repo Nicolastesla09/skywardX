@@ -1,7 +1,7 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-- **Branch**: `main` (merged `feat/sky-lab-live-sim` + PR #17–#19)
-- **Last Updated**: 2026-12-13
+- **Branch**: `main` (latest `feat/separate-settings-nav-tab` off `bf93609`)
+- **Last Updated**: 2026-12-14
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
 
 ## 1. Completed Items (`SKY-001` .. `SKY-012` & UI/Simulation Upgrades)
@@ -27,7 +27,8 @@
 | `cf-deploy` | `41f8609` | Enabled `[observability]` in `worker/wrangler.toml`, created automated Cloudflare provisioning & deploy script `worker/deploy-cloudflare.mjs` + tests (PR #19) |
 | `sky-lab-sim` | `ba11a2a` | Renamed `East` → `Sky` (`Bầu Trời`) and reordered modes `Sky → Astro → Ceiling`; replaced rigid `#physics-lab-dock` modal with draggable 3-snap sheet (`app/physics/lab-sheet.js`), 60 FPS live simulation canvas (`app/physics/live-sim-canvas.js`), live WebGL relativity & multi-wavelength shaders (`assets/sky-webgl.js`), and auto-launched `cockpit3d`/`orbit3d` scene transitions (PR #20) |
 | `cf-live` | `42a398a` | Provisioned Cloudflare D1 (`skywardx-licenses`, `a564a70b-e799-48a6-b337-ea0999383886`), applied 15 SQL schema statements, deployed `skywardx-api` Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) with `GOOGLE_WEB_CLIENT_ID`, `JWT_SECRET`, and `GOOGLE_WEB_CLIENT_SECRET` (PR #21) |
-| `fix-oauth` | *(current)* | Replaced Workers-incompatible `redirect: "error"` (under `compatibility_date = 2026-10-01`) with fail-closed `redirect: "manual"` + 3xx status checks across `google-auth.js`, `billing.js`, and `revenuecat.js`; added structured non-sensitive OAuth telemetry logs in `worker/src/index.js`, added regression test (`58/58`), redeployed live Worker, and confirmed outbound token exchange reaches Google OAuth (`invalid_grant` on probe code) |
+| `fix-oauth` | `bf93609` | Replaced Workers-incompatible `redirect: "error"` (under `compatibility_date = 2026-10-01`) with fail-closed `redirect: "manual"` + 3xx status checks across `google-auth.js`, `billing.js`, and `revenuecat.js`; redeployed Worker and verified Founder Google Sign-In works end-to-end on `https://skywardx.netlify.app` (PR #22) |
+| `ux-settings-nav` | *(branch `feat/separate-settings-nav-tab`)* | Split Account & Settings into dedicated `#tab-panel-settings` with a new `Cài Đặt / Settings` button placed to the right of `Hồ Sơ / Natal` in `#app-bottom-nav` (`grid-cols-5` in Eastern mode, `grid-cols-2` in Astro mode), removed nested `#profile-subtabs`, updated CSS/i18n/tests, and verified at `390×844` and `320×568` viewports |
 
 ### Latest Verification Results
 - `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **58/58 passed** (0 failed, 0 skipped, 0 TODO)
@@ -35,19 +36,14 @@
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
 - `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean
-- **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`):
-  - `GET /api/session` → HTTP `200`, `googleAuthReady: true`, `nativeGoogleReady: true`, `loginReady: true`, `tier: "explorer"`
-  - `GET /api/auth/google/start` → HTTP `302` redirecting to Google OAuth 2.0 PKCE with `client_id=606635026100-0f940ojrk1hopt364msmd2ca9hfmfo0q.apps.googleusercontent.com` & `redirect_uri=https://skywardx.netlify.app/api/auth/google/callback`
-  - Live dummy callback probe → Cloudflare Telemetry confirmed `google_callback_failed` reached Google Token API and returned `token_exchange_failed:invalid_grant` (no `TypeError` crash).
+- **Browser Visual Check** (`http://localhost:3000/`, viewports `390×844` & `320×568`): Verified 5-tab bar (`Bầu Trời | Vía Hôm Nay | Lá Số Tử Vi | Hồ Sơ | Cài Đặt` and EN `Sky | Vibe | Chart | Natal | Settings`), Profile showing only local Natal form (`#profile-subtabs` removed), Settings showing Account/Membership/Settings/Contact, 2-tab collapse (`Sky | Settings`) in Astro mode, and zero horizontal overflow (`320px` and `390px`).
+- **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`): Verified Founder badge (`FOUNDER`) active after Google Sign-In.
 
 ## 2. Current Exact File / Task in Progress
-- Cloudflare backend D1 + Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) and Netlify proxy (`https://skywardx.netlify.app/api/*`) are live and verified.
+- `feat/separate-settings-nav-tab` cleanly separates `#tab-panel-profile` (Natal) and `#tab-panel-settings` (Account/Settings) in the bottom navigation bar; Netlify will auto-deploy once merged to `main`.
 - `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
 
 ## 3. Exact Next Command / Test to Run
-1. **Owner Sign-In & Founder Binding**:
-   - Sign in with Google (`lengocson0309@gmail.com`) at `https://skywardx.netlify.app` → confirm **FOUNDER** badge unlocks Pro + Educator.
-   - Optionally inspect `SELECT google_sub FROM users WHERE is_owner = 1` in D1 and pin `FOUNDER_GOOGLE_SUB` via Worker secrets.
-2. **Android Device Testing (`SKY-013` / `SKY-014`)**:
+1. **Android Device Testing (`SKY-013` / `SKY-014`)**:
    - Configure Android OAuth client ID (`GOOGLE_ANDROID_CLIENT_ID`) if needed for native release keystore, then build & test signed APK/AAB on a physical Android device before Play Store publish.
 

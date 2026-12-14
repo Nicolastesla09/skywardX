@@ -36,6 +36,7 @@
 #tab-panel-via p,
 #tab-panel-tuvi p,
 #tab-panel-profile p,
+#tab-panel-settings p,
 #app-settings,
 #account-card p,
 #pl-pane-spectrum p,
@@ -169,4 +170,24 @@ html.ui-basic .ux-advanced-only {
   font-size: 13px;
   line-height: 1.5;
   color: rgba(244, 240, 232, 0.86);
+}
+
+#app-bottom-nav.grid-cols-5 .nav-btn {
+  min-width: 0;
+  padding-inline: 2px;
+}
+
+#app-bottom-nav.grid-cols-5 .nav-btn span {
+  font-size: 10px;
+  line-height: 1.15;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 360px) {
+  #app-bottom-nav.grid-cols-5 .nav-btn span {
+    font-size: 9px;
+  }
 }

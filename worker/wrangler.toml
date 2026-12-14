@@ -9,7 +9,7 @@ ALLOWED_NATIVE_ORIGINS = "https://localhost,capacitor://localhost"
 # SHA-256 of the normalized owner's email (lengocson0309@gmail.com).
 FOUNDER_EMAIL_SHA256 = "70fca27e62c66d0e5758b6b9f283fb021a60e1ec5b4b4ff08bd32ad46c6860b5"
 # Set Google OAuth Client IDs (public identifiers) after creating them in Google Cloud Console.
-GOOGLE_WEB_CLIENT_ID = ""
+GOOGLE_WEB_CLIENT_ID = "606635026100-0f940ojrk1hopt364msmd2ca9hfmfo0q.apps.googleusercontent.com"
 GOOGLE_ANDROID_CLIENT_ID = ""
 BILLING_MODE = "disabled"
 R2_BUCKET = "skywardx-pro-assets"
@@ -19,7 +19,7 @@ R2_ENDPOINT = "https://<ACCOUNT_ID>.r2.cloudflarestorage.com"
 [[d1_databases]]
 binding = "DB"
 database_name = "skywardx-licenses"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "a564a70b-e799-48a6-b337-ea0999383886"
 
 [observability]
 enabled = true

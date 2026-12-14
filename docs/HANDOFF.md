@@ -25,22 +25,28 @@
 | `merge` | `65468db` | Merged `SKY-001`..`SKY-012` (PR #16 → `feature/android-revenuecat`, PR #17 → `main`) |
 | `ux-split` | `1d3add0` | Separated Account & Settings (`#pf-pane-account`) from local Natal Profile (`#pf-pane-natal`) with segmented sub-tabs, local privacy banner, and auto-routing from Vía / Tử Vi (PR #18) |
 | `cf-deploy` | `41f8609` | Enabled `[observability]` in `worker/wrangler.toml`, created automated Cloudflare provisioning & deploy script `worker/deploy-cloudflare.mjs` + tests (PR #19) |
-| `sky-lab-sim` | *(current)* | Renamed `East` → `Sky` (`Bầu Trời`) and reordered modes `Sky → Astro → Ceiling`; replaced rigid `#physics-lab-dock` modal with draggable 3-snap sheet (`app/physics/lab-sheet.js`), 60 FPS live simulation canvas (`app/physics/live-sim-canvas.js`), live WebGL relativity & multi-wavelength shaders (`assets/sky-webgl.js`), and auto-launched `cockpit3d`/`orbit3d` scene transitions |
+| `sky-lab-sim` | `ba11a2a` | Renamed `East` → `Sky` (`Bầu Trời`) and reordered modes `Sky → Astro → Ceiling`; replaced rigid `#physics-lab-dock` modal with draggable 3-snap sheet (`app/physics/lab-sheet.js`), 60 FPS live simulation canvas (`app/physics/live-sim-canvas.js`), live WebGL relativity & multi-wavelength shaders (`assets/sky-webgl.js`), and auto-launched `cockpit3d`/`orbit3d` scene transitions (PR #20) |
+| `cf-live` | *(current)* | Provisioned Cloudflare D1 (`skywardx-licenses`, `a564a70b-e799-48a6-b337-ea0999383886`), applied 15 SQL schema statements, deployed `skywardx-api` Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) with `GOOGLE_WEB_CLIENT_ID`, `JWT_SECRET`, and `GOOGLE_WEB_CLIENT_SECRET`; verified live `/api/session` (`200`) and `/api/auth/google/start` (`302` OAuth PKCE redirect) |
 
 ### Latest Verification Results
-- `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **57/57 passed** (0 failed, 0 skipped, 0 TODO; includes 4 new tests in `tests/physics-lab-sim.test.mjs`)
+- `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`: **57/57 passed** (0 failed, 0 skipped, 0 TODO)
 - `node tools/lint_stories.js`: **passed** (`lint ok`)
 - `node tools/check_location_data.js`: **passed** (`spots: 165`)
 - `node tools/build-site.mjs`: **passed**
 - `cd mobile && npm test && npm run build && npx cap sync android`: **8/8 passed**, Capacitor Android sync clean
-- **Live Browser Audit** (`http://127.0.0.1:3000/`, `390x844` & `320x568`): Confirmed `Bầu Trời | Vật Lý | Chiếu Trần` & `Sky | Astro | Ceiling` ordering; confirmed `#physics-lab-dock` opens at `half` snap leaving upper 3D sky unobstructed with live animated `#pl-live-viz`, smooth `#pl-scroll-body` wheel/touch scrolling, crisp `half -> full -> peek -> half` cycling, live `cockpit3d` & Sgr A* Black Hole launches without sheet overlap, and 0 horizontal overflow on both `390x844` and `320x568`.
+- **Live Cloudflare Worker Check** (`https://skywardx-api.pmnicolas0309.workers.dev`, `Origin: https://skywardx.netlify.app`):
+  - `GET /api/session` → HTTP `200`, `googleAuthReady: true`, `nativeGoogleReady: true`, `loginReady: true`, `tier: "explorer"`
+  - `GET /api/auth/google/start` → HTTP `302` redirecting to Google OAuth 2.0 PKCE with `client_id=606635026100-0f940ojrk1hopt364msmd2ca9hfmfo0q.apps.googleusercontent.com` & `redirect_uri=https://skywardx.netlify.app/api/auth/google/callback`
 
 ## 2. Current Exact File / Task in Progress
-- All web, mobile build, and Physics Lab UX/simulation tasks on `main` are implemented, verified, and ready for deployment.
+- Cloudflare backend D1 + Worker (`https://skywardx-api.pmnicolas0309.workers.dev`) is live with `GOOGLE_WEB_CLIENT_ID` and `database_id` committed in `worker/wrangler.toml`.
 - `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
 
 ## 3. Exact Next Command / Test to Run
-Owner device / Cloudflare provisioning (`SKY-013` / `SKY-014`):
-1. Provide `CLOUDFLARE_API_TOKEN` and `GOOGLE_WEB_CLIENT_SECRET` via the secure credential cards, then run `node worker/deploy-cloudflare.mjs` to auto-provision D1, secrets, and Cloudflare Worker deployment.
-2. Build and test signed Android APK/AAB on a physical Android device (`SKY-013`) before enabling store release (`SKY-014`).
+1. **Netlify Frontend Connection**:
+   - In Netlify **Site configuration → Environment variables**, set `SKYWARD_API_ORIGIN = https://skywardx-api.pmnicolas0309.workers.dev` and trigger **Clear cache and deploy site**.
+   - Confirm in Google Cloud Console Web OAuth client: Authorized JS origin `https://skywardx.netlify.app` and Authorized redirect URI `https://skywardx.netlify.app/api/auth/google/callback`.
+   - Test Google Sign-In on `https://skywardx.netlify.app` with `lengocson0309@gmail.com` to confirm Founder badge activation.
+2. **Android Device Testing (`SKY-013` / `SKY-014`)**:
+   - Configure Android OAuth client ID (`GOOGLE_ANDROID_CLIENT_ID`) if needed for native release keystore, then build & test signed APK/AAB on a physical Android device before Play Store publish.
 

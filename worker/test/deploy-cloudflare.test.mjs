@@ -99,6 +99,7 @@ test("deployToCloudflare orchestrates D1 creation, schema apply, Worker upload w
     apiToken: "cf-test-token",
     workerDir: workDir,
     fetch: mockFetch,
+    env: {},
     googleWebClientId: "12345-abc.apps.googleusercontent.com",
     secrets: { GOOGLE_WEB_CLIENT_SECRET: "gsec-xyz" },
   });
@@ -127,6 +128,7 @@ test("deployToCloudflare orchestrates D1 creation, schema apply, Worker upload w
     apiToken: "cf-test-token",
     workerDir: workDir,
     fetch: mockFetch,
+    env: {},
   });
   assert.equal(second.databaseCreated, false);
   assert.equal(uploadedSecrets.get("JWT_SECRET"), jwtBefore);

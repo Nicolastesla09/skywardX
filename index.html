@@ -134,7 +134,8 @@
     #sky-rail-scroll > div:not(.hidden) { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
     /* vertical heading ruler on the left (globe / dome only); no display rule here so .hidden keeps working */
     #sky-compass-bar { position: absolute; left: 10px; bottom: var(--hud-bottom, 50px); width: 40px; height: var(--cmp-h, 144px);
-      z-index: 10; border-radius: 12px; overflow: hidden; pointer-events: auto; touch-action: none; cursor: ns-resize; }
+      z-index: 10; border-radius: 12px; overflow: hidden; pointer-events: auto; touch-action: none; cursor: ns-resize;
+      transition: bottom .22s cubic-bezier(.2,.8,.2,1), height .22s ease; }
     #sky-compass-bar.cmp-tiny { visibility: hidden; }
     #sky-compass-bar canvas { width: 100%; height: 100%; display: block; }
     #sky-compass-bar:focus-visible { outline: 2px solid #DFBC72; outline-offset: 1px; }
@@ -175,7 +176,7 @@
     #orbit-picker-strip { bottom: calc(var(--sk-h) + 6px); }
     #ck-surface-chip { bottom: calc(var(--sk-h) + 12px); }
     #ck-next-leg { bottom: calc(var(--sk-h) + 44px); }
-    @media (prefers-reduced-motion: reduce) { .sk-sheet, .sk-tab, #sky-zoom-rocker, #sys-card, #orb-pick-card { transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .sk-sheet, .sk-tab, #sky-zoom-rocker, #sky-compass-bar, #sys-card, #orb-pick-card { transition: none !important; } }
     .sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     .mb-ic-opt { display: none; }
@@ -590,6 +591,16 @@
                     <button id="pl-aud-msp" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">⚡ MSP 716Hz</button>
                     <button id="pl-aud-gw" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">〰 GW Chirp</button>
                     <button id="pl-aud-off" type="button" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]">Mute Physics</button>
+                  </div>
+                  <div id="pl-aud-library" class="pl-aud-library"></div>
+                  <div id="pl-aud-info" class="hidden pl-aud-info-card">
+                    <div class="flex items-center justify-between gap-2">
+                      <p id="pl-aud-info-title" class="text-[11px] font-bold text-gold truncate">--</p>
+                      <span id="pl-aud-info-badge" class="hidden pl-aud-eerie-pill">Rợn gáy</span>
+                    </div>
+                    <p id="pl-aud-info-desc" class="text-[11px] text-ivory/85 leading-snug"></p>
+                    <p id="pl-aud-info-method" class="text-[10px] font-mono text-jade"></p>
+                    <button id="pl-aud-view-ngc7293" type="button" class="hidden w-full py-1.5 px-2 rounded-lg bg-jade/15 border border-jade/45 text-[10px] font-mono font-bold text-jade hover:bg-jade/25 transition">👁 Soi NGC 7293 trên bầu trời</button>
                   </div>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="pl-exp-png" type="button" class="py-1.5 px-2 rounded-lg bg-gold/20 border border-gold text-gold font-mono text-[10px]">📸 Export 4K PNG</button>
@@ -1400,6 +1411,7 @@
             <div data-story-slot="detail" class="sk-story-slot"></div>
             <div class="sk-head flex items-center gap-2">
               <h3 id="det-title" class="flex-1 min-w-0 text-sm font-bold text-ivory leading-snug">--</h3>
+              <button id="det-btn-sound-mini" type="button" class="hidden shrink-0 px-2 py-1 rounded-lg bg-obsidian border border-jade/45 text-[11px] font-mono text-jade hover:bg-jade/15 transition">🎧 Nghe</button>
               <button id="det-btn-story" type="button" class="story-btn hidden shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
               <button id="btn-close-detail" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
             </div>
@@ -1426,6 +1438,16 @@
               </div>
               </div>
               <div data-tier="full" class="space-y-3">
+              <!-- Cosmic Sound & Sonification Card -->
+              <div id="det-sound-card" class="hidden p-3 rounded-xl space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <p id="det-sound-title" class="font-bold text-gold truncate">--</p>
+                  <span id="det-sound-badge" class="hidden pl-aud-eerie-pill">Rợn gáy</span>
+                </div>
+                <p id="det-sound-desc" class="text-[11px] text-ivory/90 leading-relaxed">--</p>
+                <p id="det-sound-method" class="text-[10px] font-mono text-jade">--</p>
+                <button id="det-btn-cosmic-sound" type="button" class="w-full py-2 px-3 rounded-xl bg-jade text-obsidian font-mono font-bold text-xs hover:brightness-110 transition">🎧 Nghe âm thanh vũ trụ</button>
+              </div>
               <!-- Distance & Look-back Time + Discovery -->
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
                 <p><span id="det-lbl-dist" class="text-muted font-mono">Khoảng cách:</span> <span id="det-dist" class="text-ivory font-semibold">--</span></p>
@@ -3583,6 +3605,7 @@
         { id: "M20", ngc: "NGC 6514", type: "nebula", vi: "Tinh vân Ba Thùy", en: "Trifid Nebula", ra: 270.675, dec: -23.0333, mag: 6.3, dist: "4,100 năm ánh sáng", desc: "Kết hợp cả tinh vân phát xạ đỏ, phản xạ xanh và tinh vân tối.", descEn: "Combines a crimson emission cloud, azure reflection nebula, and dividing dark dust lanes." },
         { id: "M27", ngc: "NGC 6853", type: "nebula", vi: "Tinh vân Quả Tạ", en: "Dumbbell Nebula", ra: 299.9016, dec: 22.7212, mag: 7.5, dist: "1,360 năm ánh sáng", desc: "Tinh vân hành tinh đầu tiên từng được Charles Messier phát hiện.", descEn: "First planetary nebula ever cataloged by Charles Messier, in Vulpecula." },
         { id: "M57", ngc: "NGC 6720", type: "nebula", vi: "Tinh vân Chiếc Nhẫn", en: "Ring Nebula", ra: 283.3962, dec: 33.0292, mag: 8.8, dist: "2,570 năm ánh sáng", desc: "Vòng khí phát sáng hoàn hảo trong chòm Thiên Cầm.", descEn: "Classic glowing torus of ionized gas expelled by an aging star in Lyra." },
+        { id: "NGC7293", ngc: "C63", catId: "C63", type: "nebula", sub: "pn", con: "Aqr", vi: "Tinh vân Xoắn Ốc — Mắt Chúa (NGC 7293)", en: "Helix Nebula — Eye of God (NGC 7293)", aliases: ["Helix", "Helix Nebula", "Tinh vân Helix", "Tinh vân Xoắn Ốc", "Mắt Chúa", "Con Mắt Chúa", "Eye of God", "Caldwell 63", "C63", "NGC 7293", "NGC7293"], ra: 337.4107, dec: -20.8373, mag: 7.3, dist: "650 năm ánh sáng", distLy: 650, desc: "Tinh vân hành tinh gần Trái Đất nhất (~650 năm ánh sáng, chòm Bảo Bình), nổi tiếng với dáng 'Con Mắt Chúa' rực rỡ quanh sao lùn trắng nóng 120.000 K và âm thanh hóa NASA rợn gáy.", descEn: "One of the closest planetary nebulae (~650 ly, Aquarius), nicknamed the 'Eye of God'—a glowing double-ring gas shell around a 120,000 K white dwarf with an eerie NASA sonification." },
         { id: "NGC3372", ngc: "Carina", type: "nebula", vi: "Tinh vân Thuyền Để (Carina)", en: "Carina Nebula", ra: 161.265, dec: -59.8678, mag: 1.0, dist: "8,500 năm ánh sáng", desc: "Một trong những vùng hình thành sao lớn và sáng nhất bầu trời.", descEn: "One of the largest and brightest diffuse star-forming complexes in the sky." },
         { id: "IC434", ngc: "B33", type: "nebula", vi: "Tinh vân Đầu Ngựa", en: "Horsehead Nebula", ra: 85.2458, dec: -2.4583, mag: 6.8, dist: "1,375 năm ánh sáng", desc: "Tinh vân tối hình đầu ngựa nổi tiếng ngay dưới ngôi sao Alnitak.", descEn: "Iconic dark dust silhouette rising in front of glowing pink hydrogen gas below Alnitak." },
         { id: "NGC7000", ngc: "C20", type: "nebula", vi: "Tinh vân Bắc Mỹ", en: "North America Nebula", ra: 314.75, dec: 44.33, mag: 4.0, dist: "2,590 năm ánh sáng", desc: "Tinh vân phát xạ rộng lớn gần sao Deneb trong chòm Thiên Nga.", descEn: "Expansive emission nebula beside Deneb in Cygnus resembling the continent's silhouette." },
@@ -4026,6 +4049,20 @@
           discoveredYear: "Năm 1781 (Chụp Hố đen: 2019)", discovererVi: "Charles Messier (1781) & Kính viễn vọng Chân trời Sự kiện EHT (2019)", discovererEn: "Charles Messier (1781); M87* imaged by EHT (2019)",
           pmRA: 0, pmDec: 0, past4Gyr: "normal", future4Gyr: "normal", satellites: [{ name: "Hố đen M87*", kindVi: "Hố đen đầu tiên chụp được ảnh bóng", kindEn: "First Imaged Black Hole", dist: "53.5M ly" }],
           bestSeasonVi: "Tháng 3 – Tháng 6", bestSeasonEn: "March – June",
+        },
+        NGC7293: {
+          distLy: 650, spectralClass: "Planetary Nebula (DAO White Dwarf)", starTypeVi: "Tinh Vân Hành Tinh (Mắt Chúa)", starTypeEn: "Planetary Nebula (Eye of God)", typeColor: "#38D6C4",
+          tempK: "120,000 K (sao lùn trắng lõi)", massRad: "~0.57 M☉ lõi • Rộng 5,74 ly (~25′)",
+          massRadEn: "~0.57 M☉ core • Span 5.74 ly (~25′)",
+          coreVi: "Sao lùn trắng WD 2226-210 bức xạ cực tím thắp sáng vòng trong [O III] xanh ngọc, vành xoắn ngoài H-α đỏ rực và ~40.000 nút khí sao chổi",
+          coreEn: "120,000 K white dwarf WD 2226-210 energizing an inner [O III] cyan iris, outer crimson H-alpha/[N II] helical shell, and ~40,000 cometary gas knots",
+          ageYears: 10600, totalLifeYears: 50000, remainingYears: 39400,
+          fateVi: "Lớp khí tan dần vào môi trường liên sao trong ~50.000 năm; sao lùn trắng lõi nguội dần hàng tỷ năm (viễn cảnh tương lai của Mặt Trời)",
+          fateEn: "Shell disperses into the interstellar medium in ~50,000 yr while the central white dwarf cools over billions of years—the Sun's own distant fate",
+          discoveredYear: "Khoảng năm 1824", discovererVi: "Karl Ludwig Harding (Đài thiên văn Göttingen, 1824)", discovererEn: "Karl Ludwig Harding (Göttingen Observatory, c. 1824)",
+          pmRA: 0, pmDec: 0, past4Gyr: "unborn", future4Gyr: "white_dwarf",
+          satellites: [{ name: "WD 2226-210", kindVi: "Sao lùn trắng lõi 120.000 K", kindEn: "120,000 K Central White Dwarf", dist: "Tâm NGC 7293" }],
+          bestSeasonVi: "Tháng 8 – Tháng 11 (chòm Bảo Bình, ống nhòm/kính nhỏ ở nơi tối)", bestSeasonEn: "August – November (Aquarius; dark-sky binoculars/wide telescope)",
         },
       };
 
@@ -6412,9 +6449,15 @@
         const blocked = new Set();
         MASTER_CONSTELLATIONS.forEach((c) => { conById.set(c.id, c); if (c.exactKeys) c.exactKeys.forEach((k) => blocked.add(k)); });
         const taken = new Set();
+        const claimedCatIds = new Set();
         const names = new Set();
-        getMasterCatalog().forEach((x) => { taken.add(x.id); blocked.add(normalizeVi(x.id)); if (!x.catSrc) { if (x.en) names.add(normalizeVi(x.en)); if (x.vi) names.add(normalizeVi(x.vi)); } });
-        return { normalize: normalizeVi, conById, blocked, taken, names, warn: (m) => console.warn(m) };
+        getMasterCatalog().forEach((x) => {
+          taken.add(x.id);
+          if (x.catId) claimedCatIds.add(x.catId);
+          blocked.add(normalizeVi(x.id));
+          if (!x.catSrc) { if (x.en) names.add(normalizeVi(x.en)); if (x.vi) names.add(normalizeVi(x.vi)); }
+        });
+        return { normalize: normalizeVi, conById, blocked, taken, claimedCatIds, names, warn: (m) => console.warn(m) };
       }
       function buildExtCatalog() {
         const SC = window.SkyCatalog;
@@ -6422,6 +6465,7 @@
         const cx = extContext();
         if (window.SkyDsoData && !EXT_DSO.length) {
           const built = SC.buildDsoEntries(window.SkyDsoData, names, cx).filter((d) => {
+            if (cx.claimedCatIds && cx.claimedCatIds.has(d.id)) return false;
             if (cx.taken.has(d.id)) { console.warn("catalogue id collides, dropped: " + d.id); return false; }
             return true;
           });
@@ -6675,6 +6719,7 @@
           if (mm) { if (mm.aliases) al.push(String(mm.aliases)); if (mm.figureVi) al.push(mm.figureVi); if (mm.figureEn) al.push(mm.figureEn); }
         }
         if (kind === "blackhole") (o.aliases || []).forEach((a) => al.push(a));
+        if (Array.isArray(o.aliases) && !o.catSrc && kind !== "blackhole" && kind !== "constellation") o.aliases.forEach((a) => al.push(a));
         if (kind === "exoplanet") { if (o.hostStar) al.push(o.hostStar); al.push(String(o.id).replace(/_/g, " ")); }
         if (kind === "spacecraft" || kind === "observatory") { if (o.alias) al.push(String(o.alias)); if (o.agencyEn) al.push(o.agencyEn); }
         if (o.catSrc === "hyg") { [o.proper, o.trad, o.designation].forEach((x) => { if (x) al.push(x); }); if (o.flam) al.push(o.flam + " " + o.con); }
@@ -6686,6 +6731,7 @@
         const kind = regKindOfLegacy(o);
         const SC = window.SkyCatalog || {};
         const e = { id: o.id, kind, type: o.type, vi: o.vi, en: o.en, ref: o, aliases: regLegacyAliases(o, kind), desig: [], kindText: REG_KIND_TEXT[kind] || "" };
+        if (o.catId) { e.catId = o.catId; e.desig.push(o.catId); }
         const ss = kind === "sun" || kind === "moon" || kind === "planet" || kind === "dwarf";
         if (o.id !== "Earth" && !o.craftOnly) { if (regNum(o.ra)) e.ra = o.ra; if (regNum(o.dec)) e.dec = o.dec; }
         if (regNum(o.mag)) e.mag = o.mag;
@@ -6709,7 +6755,7 @@
         e.modes = {
           sky: (!o.craftOnly && o.id !== "Earth") || !!o.ourGalaxy,
           cockpit: CK_DEST_TYPES.has(o.type) && !o.noFly && !o.ourGalaxy && !o.craftOnly,
-          orbit: ORBIT_IDS.has(o.id) || o.type === "blackhole",
+          orbit: ORBIT_IDS.has(o.id) || o.type === "blackhole" || o.id === "NGC7293",
           sys: SYS_IDS.has(o.id) ? o.id : null,
           craft: !!o.craftOnly,
         };
@@ -8551,7 +8597,7 @@
             : "";
           const miniBtn = (attr, lbl) => `<button type="button" ${attr} class="mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[9px] font-mono text-gold hover:bg-gold/25 transition">${lbl}</button>`;
           const extraBtns = (SYS_IDS.has(item.id) ? miniBtn(`data-sys-show-id="${item.id}"`, t("sysSearchShowBtn")) : "")
-            + (ORBIT_IDS.has(item.id) && item.id !== "Earth" ? miniBtn(`data-orbit-id="${item.id}"`, "🪐 3D") : "")
+            + ((ORBIT_IDS.has(item.id) && item.id !== "Earth") || item.id === "NGC7293" ? miniBtn(`data-orbit-id="${item.id}"`, "🪐 3D") : "")
             + (ent && ent.uni && ent.route !== "uni" && ent.kind !== "sun" && ent.kind !== "moon" ? miniBtn(`data-uni-id="${escapeHtml(item.id)}"`, "🌌 " + (isEn ? "Cosmic map" : "Bản đồ vũ trụ")) : "")
             + (ent && ent.route === "uni" && item.hasPos !== false && regNum(ent.ra) ? miniBtn(`data-sky-id="${escapeHtml(item.id)}"`, "🌐 " + (isEn ? "In the sky" : "Trên bầu trời")) : "");
           const storyBtn = storyCanTellCat(item) ? `<button type="button" data-story-id="${escapeHtml(item.id)}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[10px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(storyBtnAria(item, isEn))}">🔊${storyDurLabel(item)}</button>` : "";
@@ -8672,6 +8718,33 @@
         if (_lcRaf) return;
         _lcRaf = requestAnimationFrame(() => { _lcRaf = 0; try { layoutStageChrome(); } catch (e) { console.warn("layoutStageChrome", e); } });
       }
+      function getBottomOverlayOcclusion(stage) {
+        const st = stage || $("sky-stage");
+        if (!st) return 0;
+        const stRect = st.getBoundingClientRect();
+        let occ = 0;
+        const SK = typeof skActive === "function" ? skActive() : null;
+        if (SK && !SK.el.classList.contains("hidden") && SK.snap !== "closed") {
+          occ = Math.max(occ, st._skh || 0);
+        }
+        if (typeof SHEETS === "object" && SHEETS) {
+          ["detail", "craft", "lib"].forEach((k) => {
+            const S = SHEETS[k];
+            if (S && S.el && !S.el.classList.contains("hidden") && S.snap !== "closed") {
+              const h = typeof S.hOf === "function" ? S.hOf(S.eff()) : 0;
+              const live = Math.max(0, stRect.bottom - S.el.getBoundingClientRect().top);
+              occ = Math.max(occ, h || live);
+            }
+          });
+        }
+        ["physics-lab-dock", "missions-drawer"].forEach((id) => {
+          const el = $(id);
+          if (el && !el.classList.contains("hidden")) {
+            occ = Math.max(occ, Math.max(0, stRect.bottom - el.getBoundingClientRect().top));
+          }
+        });
+        return Math.round(occ);
+      }
       function layoutStageChrome() {
         const stage = $("sky-stage"), rocker = $("sky-zoom-rocker"), rail = $("sky-right-rail"), sc = $("sky-rail-scroll");
         if (!stage || !rocker || !rail || !sc || state.immersive) return;
@@ -8680,6 +8753,7 @@
         const thud = $("target-hud"), tmBar = $("time-machine-bar"), mrDrawer = $("meteor-radar-drawer");
         const tmOpen = tmBar && !tmBar.classList.contains("hidden");
         const drawerOpen = (thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden"));
+        const overlayOcc = getBottomOverlayOcclusion(stage);
         let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         const SK = skActive();
         if (SK && !SK.el.classList.contains("hidden")) {
@@ -8706,6 +8780,9 @@
         } else if (state.cleanHud) {
           rb = 14;
         }
+        if (overlayOcc > 0) {
+          rb = Math.max(rb == null ? 0 : rb, overlayOcc + 8);
+        }
         /* dome compass rose: above the chip row by default; above whatever owns the bottom (target card, time-machine bar, meteor drawer,
            detail sheet at peek) otherwise, with the zoom stack lifted above it. Too little room: rose 56 -> 44 px, then the zoom stack
            is hidden (pinch still zooms), and only with no room at all is the rose hidden. */
@@ -8716,6 +8793,7 @@
           let occ = null; // bottom offset of the top edge of the thing that owns the bottom
           if (dEl0) occ = Math.max(0, H - (dEl0.getBoundingClientRect().top - stage.getBoundingClientRect().top));
           else if (SK && !SK.el.classList.contains("hidden")) occ = stage._skh || 0;
+          if (overlayOcc > 0) occ = Math.max(occ == null ? 0 : occ, overlayOcc);
           dcEl.style.visibility = "";
           if (occ == null) {
             const qb0 = $("sky-quick-bar");
@@ -8744,14 +8822,18 @@
             }
           }
         }
+        const railTopLimit = rail.offsetTop + sc.offsetTop + 34 + 8;
+        const effRb = rb == null ? 56 : rb;
+        if (overlayOcc > 0 && (effRb + (rocker.offsetHeight || 104) > H - railTopLimit)) {
+          rkHide = true;
+        }
         rocker.style.bottom = rb == null ? "" : rb + "px";
         rocker.style.visibility = rkHide ? "hidden" : ""; // hidden only when the dome rose and the zoom stack cannot both fit above a card
         if (state.skyMode === "globe3d" || state.skyMode === "dome2d") {
           const drawer = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
           const qb = $("sky-quick-bar");
-          const hb = drawer ? 56 + drawer.offsetHeight + 8 : (qb && !qb.classList.contains("hidden") ? 10 + qb.offsetHeight + 8 : 14);
-          stage.style.setProperty("--hud-bottom", hb + "px");
-          /* compass strip: bottom-left, at most 144 px, clear of the status rows and of the globe disc (bezel at 1.072 R, default zoom) */
+          const baseHb = drawer ? 56 + drawer.offsetHeight + 8 : (qb && !qb.classList.contains("hidden") ? 10 + qb.offsetHeight + 8 : 14);
+          /* compass strip: bottom-left, at most 144 px, clear of the status rows, open bottom sheets, and the globe disc (bezel at 1.072 R, default zoom) */
           const hl = $("sky-hud-left"), W = stage.clientWidth;
           let topMin = hl ? hl.offsetTop + hl.offsetHeight + 8 : 60;
           if (state.skyMode === "globe3d") {
@@ -8759,9 +8841,16 @@
             const dx = W / 2 - 50;
             topMin = Math.max(topMin, H / 2 + (dx >= Rb ? 0 : Math.sqrt(Rb * Rb - dx * dx)) + 6);
           }
-          const cmpH = Math.min(144, Math.floor(H - hb - topMin));
+          const clr = (window.SkyUXControls && window.SkyUXControls.computeCompassClearance)
+            ? window.SkyUXControls.computeCompassClearance({ stageHeight: H, baseBottom: baseHb, overlayOcclusion: overlayOcc, topLimit: topMin, maxH: 144, minH: 96, gap: 10 })
+            : (() => {
+              const bottomPx = overlayOcc > 0 ? Math.max(baseHb, overlayOcc + 10) : baseHb;
+              const heightPx = Math.max(0, Math.min(144, Math.floor(H - bottomPx - topMin)));
+              return { bottomPx, heightPx, tiny: heightPx < 96 };
+            })();
+          stage.style.setProperty("--hud-bottom", clr.bottomPx + "px");
           const cb = $("sky-compass-bar");
-          if (cb && cb._h !== cmpH) { cb._h = cmpH; stage.style.setProperty("--cmp-h", Math.max(0, cmpH) + "px"); cb.classList.toggle("cmp-tiny", cmpH < 96); }
+          if (cb && cb._h !== clr.heightPx) { cb._h = clr.heightPx; stage.style.setProperty("--cmp-h", clr.heightPx + "px"); cb.classList.toggle("cmp-tiny", clr.tiny); }
         }
         const rkH = rkHide ? 0 : (rocker.offsetHeight || 104);
         const rkTop = H - (rb == null ? 56 : rb) - rkH;
@@ -10073,7 +10162,7 @@
         slot.appendChild(b); slot.classList.add("sk-story-on");
         storyDocked = want;
         storyRelayout(prev); storyRelayout(want);
-        if (want === "thud" || prev === "thud") syncZoomRockerPosition();
+        if (["thud", "detail", "craft", "lib"].includes(want) || ["thud", "detail", "craft", "lib"].includes(prev)) syncZoomRockerPosition();
       }
       function storyRelayout(name) {
         const S = name && SHEETS[name];
@@ -10087,7 +10176,7 @@
         slot.removeChild(b);
         storyDocked = "";
         storyRelayout(prev);
-        if (prev === "thud") syncZoomRockerPosition();
+        if (["thud", "detail", "craft", "lib"].includes(prev)) syncZoomRockerPosition();
       }
       function storyCaption(i, txt) {
         const b = storyBar; if (!b) return;
@@ -10200,6 +10289,49 @@
         if (mine && (!thud || thud.classList.contains("hidden"))) spotUnlock();
         const rf = SHEETS.detail && SHEETS.detail.returnFocus;
         if (rf && rf.isConnected && rf.offsetParent) rf.focus();
+      }
+      function syncDetailSoundUI(objOverride) {
+        const obj = objOverride || state.detailTargetObj;
+        const A = v31Audio();
+        const meta = A && typeof A.getSoundForObject === "function" ? A.getSoundForObject(obj) : null;
+        const playing = !!(A && meta && A.getState().physicsMode === meta.id);
+        const isEn = state.lang === "en";
+        const I = window.SkyI18nV32;
+        const t32 = (k, fb) => (I ? I.t(k, state.lang) : fb);
+
+        const mini = $("det-btn-sound-mini");
+        if (mini) {
+          mini.classList.toggle("hidden", !meta);
+          if (meta) {
+            mini.textContent = playing ? t32("detSoundStopShort", isEn ? "⏹ Stop" : "⏹ Dừng") : t32("detSoundPlayShort", isEn ? "🎧 Sound" : "🎧 Nghe");
+            mini.setAttribute("aria-pressed", playing ? "true" : "false");
+            mini.className = playing
+              ? "shrink-0 px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[11px] transition"
+              : "shrink-0 px-2 py-1 rounded-lg bg-obsidian border border-jade/45 text-[11px] font-mono text-jade hover:bg-jade/15 transition";
+          }
+        }
+        const card = $("det-sound-card");
+        if (card) {
+          card.classList.toggle("hidden", !meta);
+          if (meta) {
+            setTxt("det-sound-title", `${meta.icon} ${isEn ? meta.nameEn : meta.nameVi}`);
+            const badge = $("det-sound-badge");
+            if (badge) {
+              badge.classList.toggle("hidden", !meta.eerie);
+              badge.textContent = t32("audEerieTag", isEn ? "Eerie" : "Rợn gáy");
+            }
+            setTxt("det-sound-desc", isEn ? meta.descEn : meta.descVi);
+            setTxt("det-sound-method", isEn ? meta.methodEn : meta.methodVi);
+            const btn = $("det-btn-cosmic-sound");
+            if (btn) {
+              btn.textContent = playing ? t32("detSoundStop", isEn ? "⏹ Stop Sound" : "⏹ Dừng âm thanh") : t32("detSoundPlay", isEn ? "🎧 Play Cosmic Sound" : "🎧 Nghe âm thanh vũ trụ");
+              btn.setAttribute("aria-pressed", playing ? "true" : "false");
+              btn.className = playing
+                ? "w-full py-2 px-3 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs hover:brightness-110 transition"
+                : "w-full py-2 px-3 rounded-xl bg-jade text-obsidian font-mono font-bold text-xs hover:brightness-110 transition";
+            }
+          }
+        }
       }
       function openDetailSheet(obj, opts) {
         if (!obj) return;
@@ -10525,6 +10657,8 @@
           const SD = SHEETS.detail, wasOpen = !det.classList.contains("hidden");
           det.dataset.objId = obj.id;
           det.dataset.objType = obj.type;
+          state.detailTargetObj = obj;
+          syncDetailSoundUI(obj);
           const playingSame = !!(storyP && storyP.state !== "idle" && storyCur && storyCur.key === obj.id);
           const snap = (opts && opts.snap) || (playingSame ? "peek" : (wasOpen && SD && SD.snap !== "closed" ? SD.eff() : "full"));
           if (SD) { if (!wasOpen) SD.returnFocus = document.activeElement; SD.body.scrollTop = 0; SD.open(snap); }
@@ -11454,12 +11588,47 @@
         }
       }
 
+      function drawHelixEye(x, y, zoomScale, alpha) {
+        const r = Math.max(8, 15.5 * zoomScale);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-0.32);
+        const og = ctx.createRadialGradient(0, 0, r * 0.12, 0, 0, r * 1.35);
+        og.addColorStop(0, `rgba(215, 248, 255, ${(0.95 * alpha).toFixed(2)})`);
+        og.addColorStop(0.28, `rgba(56, 214, 196, ${(0.78 * alpha).toFixed(2)})`);
+        og.addColorStop(0.56, `rgba(235, 92, 72, ${(0.82 * alpha).toFixed(2)})`);
+        og.addColorStop(0.84, `rgba(180, 48, 48, ${(0.34 * alpha).toFixed(2)})`);
+        og.addColorStop(1, "rgba(7, 9, 15, 0)");
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.35, r * 1.05, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Faint radial cometary-knot streaks inside the Eye iris
+        ctx.strokeStyle = `rgba(255, 195, 130, ${(0.38 * alpha).toFixed(2)})`;
+        ctx.lineWidth = 0.8;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.28);
+          ctx.lineTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.56);
+          ctx.stroke();
+        }
+        // 120,000 K Central White Dwarf pinpoint
+        ctx.fillStyle = `rgba(244, 252, 255, ${Math.min(1, alpha).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1.2, r * 0.11), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       function drawDsoMarker(dso, x, y, zoomScale, alpha) {
         if (state.immersive) return;
         ctx.save();
         ctx.globalAlpha *= alpha;
         if (dso.id === "M31") {
           drawM31Optical(x, y, zoomScale, 1);
+        } else if (dso.id === "NGC7293" || dso.id === "C63") {
+          drawHelixEye(x, y, zoomScale, 1);
         } else if (dso.type === "nebula") {
           const nr = Math.max(7, 14 * zoomScale);
           ctx.drawImage(dsoSprite("en"), x - nr, y - nr, nr * 2, nr * 2);
@@ -14775,8 +14944,9 @@
           clearTimeout(S._hideT);
           if (animate && !skReduced() && !el.classList.contains("hidden")) {
             S.snap = "closed"; if (measure()) apply(true);
-            S._hideT = setTimeout(() => { el.classList.add("hidden"); el.style.transform = ""; }, 260);
-          } else { S.snap = "closed"; el.classList.add("hidden"); el.style.transform = ""; }
+            syncZoomRockerPosition();
+            S._hideT = setTimeout(() => { el.classList.add("hidden"); el.style.transform = ""; syncZoomRockerPosition(); }, 260);
+          } else { S.snap = "closed"; el.classList.add("hidden"); el.style.transform = ""; syncZoomRockerPosition(); }
         };
         S.syncTab = () => {
           tab.classList.toggle("on", !o.modal && S.snap === "closed" && !el.classList.contains("hidden"));
@@ -15838,7 +16008,7 @@
             drawDsoMarker(dso, p.x, p.y, zoomScale * (epSt.scale || 1), alpha);
           }
 
-          if ((state.showLabels && !below) || isLocked || (!below && (dso.id === "M31" || dso.id === "M42" || dso.id === "M45"))) {
+          if ((state.showLabels && !below) || isLocked || (!below && (dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293"))) {
             const lbl = epSt.mode === "milkomeda" ? "M31 Milkomeda!" : (isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id);
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
@@ -16330,7 +16500,7 @@
             drawDsoMarker(dso, p.x, p.y, zoomScale * (epSt.scale || 1), 1);
           }
 
-          if (state.showLabels || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45") {
+          if (state.showLabels || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293") {
             const lbl = epSt.mode === "milkomeda" ? "M31 Milkomeda!" : (isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id);
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
@@ -17688,6 +17858,7 @@
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
         setTxt("det-btn-equations", t("detBtnEquations"));
         setTxt("det-lbl-quantum", t("detLblQuantum"));
+        if (typeof syncDetailSoundUI === "function") syncDetailSoundUI();
 
         const activePill = "px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-gold text-obsidian transition";
         const idlePill = "px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold text-muted hover:text-ivory transition";
@@ -18706,10 +18877,9 @@
           openWeatherForBody(d.dataset.objId || "Saturn");
         });
         on("det-btn-similar-weather", "click", () => {
+          closeDetailSheet("action");
           const d = $("detail-sheet");
-          if (!d) return;
-          d.classList.add("hidden");
-          openSimilarWeatherSearch(d.dataset.objId || "Saturn");
+          openSimilarWeatherSearch((d && d.dataset.objId) || "Saturn");
         });
 
         // Meteor Shower Radar Controls & Tools Popover
@@ -20125,6 +20295,7 @@
           if (dock && window.SkyPhysicsLabSheet) window.SkyPhysicsLabSheet.applySnapClasses(dock, norm);
         }
         syncLabSheetSnapLabel(norm);
+        syncZoomRockerPosition();
       }
 
       function getLabSimSnapshot() {
@@ -20166,9 +20337,10 @@
       }
 
       function ensureLabControllers() {
-        if (!plSheetCtrl && window.SkyPhysicsLabSheet && $("physics-lab-dock")) {
+        const dockEl = $("physics-lab-dock");
+        if (!plSheetCtrl && window.SkyPhysicsLabSheet && dockEl) {
           plSheetCtrl = window.SkyPhysicsLabSheet.createLabSheet({
-            dockEl: $("physics-lab-dock"),
+            dockEl,
             handleEl: $("pl-drag-handle"),
             headEl: $("pl-dock-head"),
             bodyEl: $("pl-scroll-body"),
@@ -20177,8 +20349,13 @@
             onSnapChange(nextSnap) {
               state.physicsLabSnap = nextSnap;
               syncLabSheetSnapLabel(nextSnap);
+              syncZoomRockerPosition();
             },
           });
+          if (window.ResizeObserver && !dockEl._cmpRo) {
+            dockEl._cmpRo = new ResizeObserver(() => syncZoomRockerPosition());
+            dockEl._cmpRo.observe(dockEl);
+          }
         }
         if (!plLiveSimCtrl && window.SkyPhysicsLiveSim && $("pl-live-viz")) {
           plLiveSimCtrl = window.SkyPhysicsLiveSim.createLiveSimController({
@@ -20215,6 +20392,7 @@
           plLiveSimCtrl.stop();
         }
         syncV31HudVisibility();
+        syncZoomRockerPosition();
       }
 
       function syncPhysicsLabUI() {
@@ -20345,7 +20523,8 @@
         }
 
         // Pane 4: Audio, Clean Export & Educator Tools
-        const aud = v31Audio() ? v31Audio().getState() : { ambientOn: false, physicsMode: "off" };
+        const A = v31Audio();
+        const aud = A ? A.getState() : { ambientOn: false, physicsMode: "off" };
         const ambBtn = $("pl-aud-ambient");
         if (ambBtn) {
           ambBtn.textContent = aud.ambientOn
@@ -20367,6 +20546,46 @@
               : "px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-ivory font-mono text-[10px]";
           }
         });
+        const audLibEl = $("pl-aud-library");
+        if (audLibEl && A && typeof A.getCatalog === "function") {
+          const catalog = A.getCatalog();
+          const eerieLbl = t32("audEerieTag", isEn ? "Eerie" : "Rợn gáy");
+          const groups = [
+            ["nebula_bh", t32("audLibNebula", isEn ? "👁 Nebulae & Black Holes" : "👁 Tinh vân & Hố đen")],
+            ["planet_sun", t32("audLibPlanet", isEn ? "🪐 Planets & Sun" : "🪐 Hành tinh & Mặt Trời")],
+          ];
+          audLibEl.innerHTML = groups.map(([catKey, titleTxt]) => {
+            const items = catalog.filter((it) => it.category === catKey);
+            const chips = items.map((it) => {
+              const active = aud.physicsMode === it.id;
+              const lbl = `${it.icon} ${isEn ? it.shortEn : it.shortVi}`;
+              const badge = it.eerie ? `<span class="pl-aud-eerie-pill">${escapeHtml(eerieLbl)}</span>` : "";
+              return `<button type="button" data-aud-mode="${escapeHtml(it.id)}" class="pl-aud-chip${active ? " is-active" : ""}" aria-pressed="${active ? "true" : "false"}"><span class="pl-aud-chip-label">${escapeHtml(lbl)}</span>${badge}</button>`;
+            }).join("");
+            return `<div class="pl-aud-group"><p class="pl-aud-group-title">${escapeHtml(titleTxt)}</p><div class="pl-aud-grid">${chips}</div></div>`;
+          }).join("");
+        }
+        const activeAudMeta = A && typeof A.getSoundMeta === "function" ? A.getSoundMeta(aud.physicsMode) : null;
+        const audInfoEl = $("pl-aud-info");
+        if (audInfoEl) {
+          audInfoEl.classList.toggle("hidden", !activeAudMeta);
+          if (activeAudMeta) {
+            setTxt("pl-aud-info-title", `${t32("audNowPlaying", isEn ? "Now playing:" : "Đang phát:")} ${activeAudMeta.icon} ${isEn ? activeAudMeta.nameEn : activeAudMeta.nameVi}`);
+            const bEl = $("pl-aud-info-badge");
+            if (bEl) {
+              bEl.classList.toggle("hidden", !activeAudMeta.eerie);
+              bEl.textContent = t32("audEerieTag", isEn ? "Eerie" : "Rợn gáy");
+            }
+            setTxt("pl-aud-info-desc", isEn ? activeAudMeta.descEn : activeAudMeta.descVi);
+            setTxt("pl-aud-info-method", isEn ? activeAudMeta.methodEn : activeAudMeta.methodVi);
+            const viewNgc = $("pl-aud-view-ngc7293");
+            if (viewNgc) {
+              viewNgc.classList.toggle("hidden", activeAudMeta.id !== "ngc7293");
+              viewNgc.textContent = t32("audViewNgc7293", isEn ? "👁 View NGC 7293 in Sky" : "👁 Soi NGC 7293 trên bầu trời");
+            }
+          }
+        }
+        if (typeof syncDetailSoundUI === "function") syncDetailSoundUI();
         const cleanOk = !L || L.can("clean_export");
         setTxt("pl-exp-png", cleanOk ? t32("expPngClean", isEn ? "📸 Export 4K PNG (Clean)" : "📸 Xuất Ảnh 4K (Sạch)") : t32("expPngWatermark", isEn ? "📸 Export 4K PNG (Watermark)" : "📸 Xuất Ảnh 4K (Có dấu)"));
         setTxt("pl-exp-clip", cleanOk ? t32("expClip", isEn ? "🎬 Record 1080p Clip (10s)" : "🎬 Quay Clip 1080p (10 giây)") : t32("expClipLocked", isEn ? "🎬 Clip 1080p 🔒" : "🎬 Clip 1080p 🔒"));
@@ -20431,6 +20650,8 @@
           if (expOpen) {
             const ph = state.physics;
             const route = getCockpitRouteInfo();
+            const A = v31Audio();
+            const activeMeta = (A && A.getSoundMeta && aud && aud.physicsMode) ? A.getSoundMeta(aud.physicsMode) : null;
             const expData = UX.getExplanation({
               tab: state.physicsLabTab || "spectrum",
               spec: P ? P.spectrumFromLogEv(ph.specLogEv) : null,
@@ -20441,6 +20662,7 @@
               rel1gRocket: ph.rel1gRocket,
               bhMassSolar: ph.bhMassSolar,
               audioState: aud || { physicsMode: "off" },
+              audioMeta: activeMeta,
             }, level, state.lang);
             setTxt("pl-exp-badge", expData.badge);
             setTxt("pl-exp-eq", expData.equationHint || "");
@@ -20910,6 +21132,35 @@
         ["crab", "msp", "gw", "off"].forEach((k) => {
           on(`pl-aud-${k}`, "click", () => { if (A) { A.playPhysicsMode(k); syncPhysicsLabUI(); } });
         });
+        {
+          const audLib = $("pl-aud-library");
+          if (audLib) {
+            audLib.addEventListener("click", (e) => {
+              const btn = e.target && e.target.closest ? e.target.closest("[data-aud-mode]") : null;
+              if (!btn || !A) return;
+              A.toggleMode(btn.dataset.audMode);
+              syncPhysicsLabUI();
+            });
+          }
+          on("pl-aud-view-ngc7293", "click", () => {
+            const ngc = getMasterCatalog().find((x) => x.id === "NGC7293");
+            if (!ngc) return;
+            openPhysicsLab(false);
+            lockOntoObject(ngc);
+            openDetailSheet(ngc);
+          });
+          const toggleDetailSound = (e) => {
+            if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+            const obj = state.detailTargetObj;
+            const meta = A && A.getSoundForObject ? A.getSoundForObject(obj) : null;
+            if (!A || !meta) return;
+            A.toggleMode(meta.id);
+            syncDetailSoundUI(obj);
+            syncPhysicsLabUI();
+          };
+          on("det-btn-sound-mini", "click", toggleDetailSound);
+          on("det-btn-cosmic-sound", "click", toggleDetailSound);
+        }
         on("pl-exp-png", "click", () => {
           if (!L) return;
           const res = L.export4kPng({
@@ -20960,8 +21211,9 @@
           renderMissionsDrawer();
           const d = $("missions-drawer");
           if (d) d.classList.toggle("hidden");
+          syncZoomRockerPosition();
         });
-        on("btn-close-missions", "click", () => { const d = $("missions-drawer"); if (d) d.classList.add("hidden"); });
+        on("btn-close-missions", "click", () => { const d = $("missions-drawer"); if (d) d.classList.add("hidden"); syncZoomRockerPosition(); });
 
         on("det-btn-equations", "click", () => openEquationsModal(state.detailTargetObj, "object"));
         on("btn-close-eq-modal", "click", () => { const m = $("equations-modal"); if (m) m.classList.add("hidden"); });

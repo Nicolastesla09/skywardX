@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.5-p1-6";
+const CACHE_NAME = "skywardx-v3.6-audio-1";
 const CORE_ASSETS = [
   "./",
   "./index.html",

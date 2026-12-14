@@ -372,3 +372,118 @@
   }
 }
 
+.pl-aud-library {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.pl-aud-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pl-aud-group-title {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: rgba(223, 188, 114, 0.92);
+}
+
+.pl-aud-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.pl-aud-chip {
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 240, 232, 0.14);
+  background: rgba(7, 9, 15, 0.85);
+  color: #f4f0e8;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.pl-aud-chip:hover {
+  border-color: rgba(223, 188, 114, 0.65);
+}
+
+.pl-aud-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pl-aud-eerie-pill {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(224, 90, 71, 0.18);
+  border: 1px solid rgba(224, 90, 71, 0.45);
+  color: #ff9f8f;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+}
+
+.pl-aud-chip.is-active {
+  background: #dfbc72;
+  border-color: #dfbc72;
+  color: #07090f;
+  font-weight: 700;
+}
+
+.pl-aud-chip.is-active .pl-aud-eerie-pill {
+  background: rgba(7, 9, 15, 0.18);
+  border-color: rgba(7, 9, 15, 0.4);
+  color: #07090f;
+}
+
+.pl-aud-info-card {
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(12, 18, 32, 0.92);
+  border: 1px solid rgba(65, 200, 168, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pl-aud-info-card.hidden {
+  display: none;
+}
+
+#det-sound-card {
+  border: 1px solid rgba(56, 214, 196, 0.38);
+  background: linear-gradient(135deg, rgba(16, 28, 44, 0.94), rgba(8, 12, 22, 0.96));
+}
+
+.phone-shell.night-vision .pl-aud-chip.is-active {
+  background: #ff6b57;
+  border-color: #ff6b57;
+  color: #160404;
+}
+
+.phone-shell.night-vision .pl-aud-info-card,
+.phone-shell.night-vision #det-sound-card {
+  background: rgba(22, 4, 4, 0.94);
+  border-color: rgba(255, 107, 87, 0.45);
+}
+

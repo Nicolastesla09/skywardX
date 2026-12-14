@@ -95,6 +95,23 @@
     setText("natal-privacy-body", i18n.t("natalPrivacyBody", lang));
   }
 
+  function computeCompassClearance({ stageHeight, baseBottom, overlayOcclusion, topLimit, maxH = 144, minH = 96, gap = 10 }) {
+    const H = Number.isFinite(Number(stageHeight)) ? Number(stageHeight) : 0;
+    const base = Number.isFinite(Number(baseBottom)) ? Number(baseBottom) : 14;
+    const occ = Number.isFinite(Number(overlayOcclusion)) ? Math.max(0, Number(overlayOcclusion)) : 0;
+    const top = Number.isFinite(Number(topLimit)) ? Number(topLimit) : 60;
+    const g = Number.isFinite(Number(gap)) ? Number(gap) : 10;
+    const maxCap = Number.isFinite(Number(maxH)) ? Number(maxH) : 144;
+    const minCap = Number.isFinite(Number(minH)) ? Number(minH) : 96;
+    const bottomPx = occ > 0 ? Math.max(base, occ + g) : base;
+    const heightPx = Math.max(0, Math.min(maxCap, Math.floor(H - bottomPx - top)));
+    return {
+      bottomPx,
+      heightPx,
+      tiny: heightPx < minCap,
+    };
+  }
+
   return {
     UI_MODE_KEY,
     UI_MODES,
@@ -106,5 +123,6 @@
     setUiMode,
     applyUiMode,
     syncSettingsUXStrings,
+    computeCompassClearance,
   };
 });

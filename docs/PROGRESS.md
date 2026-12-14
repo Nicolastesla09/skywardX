@@ -26,7 +26,7 @@
 | 16 | `SKY-016` | Label synthesized cosmic audio as illustrative; neutral NGC 7293 naming | P0 | Done | `0eef107` |
 | 17 | `SKY-022` | Extract `SkyLunar` + golden Tết/leap-month tests | P0 | Done | `7634e7b` (0 mismatches 1900–2100) |
 | 18 | `SKY-021` | Server-side Pro content via R2 + `/api/asset-url` | P0 | Code done, assets pending | `1f10c3c`, `bf0b1c9`, `2f9bae5`; owner must produce/upload assets + R2 secrets |
-| 19 | `SKY-018` | Physics Lab layout (levels on top, numeric inputs, rapidity slider, assumptions) | P1 | Todo | Detailed plan after P0 |
+| 19 | `SKY-018` | Physics Lab layout (levels on top, numeric inputs, rapidity slider, assumptions) | P1 | Done | `9c6f0fe`, `2a7a348`, `4ce7f0e` (PR #25) |
 | 20 | `SKY-024` | Typography: remove 9–10px from primary content | P1 | Todo | — |
 | 21 | `SKY-023` | Load speed: SW cache-first, defer, lazy modules | P1 | Todo | — |
 | 22 | `SKY-017` | Hypothesis Workbench (predict → run → compare, A/B, CSV) | P1 | Todo | — |

@@ -2432,6 +2432,7 @@
   <script src="./app/core/storage.js"></script>
   <script src="./app/astronomy/catalog-blackholes.js"></script>
   <script src="./app/astronomy/lunar-calendar.js"></script>
+  <script src="./app/astronomy/pro-assets.js"></script>
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
   <script src="./assets/license-client.js"></script>
@@ -16898,7 +16899,7 @@
         state.solarSystem = ss;
         const lst = ss.lst;
         state.projectedHits = [];
-        state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 });
+        state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 }, state.proStarLimit || window.SkyCatalog.MAX_STAR_LIMIT);
 
         ctx.clearRect(0, 0, cw, ch);
         if (state.immersive) immApplyFlags();
@@ -17090,6 +17091,15 @@
               if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.setSkyStars(all);
               state.catReady.starsB = true;
               updateCatalogPill();
+              // Pro deep tier (mag 8-10.5): signed URL from the Worker, silently absent otherwise.
+              const c = window.SkyProAssets ? await window.SkyProAssets.loadProStarTier(window.SkyLicense, fetch, SC.parseSks2) : null;
+              if (c && c.n) {
+                all = SC.concatTiers(all, c);
+                state.catStars2dTotal = all.n;
+                state.proStarLimit = SC.PRO_STAR_LIMIT;
+                if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.setSkyStars(all);
+                updateCatalogPill();
+              }
             } catch (e) { /* tier B is optional */ }
           } catch (e) {
             /* keep the legacy procedural sky when the catalogue cannot be fetched (e.g. file://) */
@@ -21181,6 +21191,10 @@
           state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.init($("sky-webgl-canvas")));
           if (state.webglReady) {
             window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
+            // Pro 4K planet maps via signed URLs; 2K bundled maps otherwise (SKY-021).
+            if (window.SkyProAssets && window.SkyWebGLEngine.setOrbitTextureResolver) {
+              window.SkyWebGLEngine.setOrbitTextureResolver((body, slot) => window.SkyProAssets.resolvePlanetTexture(window.SkyLicense, body, slot));
+            }
             updateCatalogPill();
           }
           resizeCanvas();

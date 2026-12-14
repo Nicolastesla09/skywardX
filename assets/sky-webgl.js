@@ -1312,6 +1312,10 @@
   const ORBIT_HD_MAX_BODIES = 3;
   const hdKey = (bodyId, slot) => `${String(bodyId).toLowerCase()}_${slot}_hd`;
 
+  engine.setOrbitTextureResolver = function (fn) {
+    engine.orbitTextureResolver = typeof fn === "function" ? fn : null;
+  };
+
   engine.ensureOrbitTextures = function (bodyId) {
     const spec = ORBIT_BODY_TEXTURES[bodyId];
     if (!spec || !global.THREE || !engine.renderer) return;
@@ -1328,7 +1332,11 @@
         return;
       }
       engine.hdPending[key] = true;
-      loadTex(global.THREE, key, spec[slot], false, { hd: true });
+      const resolver = engine.orbitTextureResolver;
+      if (!resolver) { loadTex(global.THREE, key, spec[slot], false, { hd: true }); return; }
+      // Pro 4K maps come from signed URLs; anything but a URL falls back to the bundled 2K file.
+      Promise.resolve().then(() => resolver(bodyId, slot)).catch(() => null)
+        .then((url) => loadTex(global.THREE, key, url || spec[slot], false, { hd: true }));
     });
     while (engine.hdLru.length > ORBIT_HD_MAX_BODIES) {
       const old = engine.hdLru.shift();

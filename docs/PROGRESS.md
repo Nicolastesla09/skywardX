@@ -22,10 +22,10 @@
 | 12 | `SKY-012` | Sync RevenueCat entitlements with Skyward backend account ID | P1 | Done | `worker/schema.sql` (`user_entitlements`), `worker/src/revenuecat.js`, webhook + `/api/entitlements/revenuecat/sync`, `license-client.js`, `mobile/app.mjs`, Founder invariant preserved (49/49 total) |
 | 13 | `SKY-013` | Real Android device verification & signed APK/AAB packaging | P1 | Backlog | — |
 | 14 | `SKY-014` | Google Play Store release readiness | P2 | Backlog | — |
-| 15 | `SKY-015` | Auth hardening: server nonce, Founder 7d/24h-idle sessions, device list + sign-out others | P0 | Todo | Plan Tasks 1–3 |
-| 16 | `SKY-016` | Label synthesized cosmic audio as illustrative; neutral NGC 7293 naming | P0 | Todo | Plan Task 4 |
-| 17 | `SKY-022` | Extract `SkyLunar` + golden Tết/leap-month tests | P0 | Todo | Plan Task 5 |
-| 18 | `SKY-021` | Server-side Pro content via R2 + `/api/asset-url` | P0 | Blocked (owner decision) | — |
+| 15 | `SKY-015` | Auth hardening: server nonce, Founder 7d/24h-idle sessions, device list + sign-out others | P0 | Done | `b7a3559`, `db959b9`, `a62b421` |
+| 16 | `SKY-016` | Label synthesized cosmic audio as illustrative; neutral NGC 7293 naming | P0 | Done | `0eef107` |
+| 17 | `SKY-022` | Extract `SkyLunar` + golden Tết/leap-month tests | P0 | Done | `7634e7b` (0 mismatches 1900–2100) |
+| 18 | `SKY-021` | Server-side Pro content via R2 + `/api/asset-url` | P0 | Code done, assets pending | `1f10c3c`, `bf0b1c9`, `2f9bae5`; owner must produce/upload assets + R2 secrets |
 | 19 | `SKY-018` | Physics Lab layout (levels on top, numeric inputs, rapidity slider, assumptions) | P1 | Todo | Detailed plan after P0 |
 | 20 | `SKY-024` | Typography: remove 9–10px from primary content | P1 | Todo | — |
 | 21 | `SKY-023` | Load speed: SW cache-first, defer, lazy modules | P1 | Todo | — |

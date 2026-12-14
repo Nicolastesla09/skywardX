@@ -41,15 +41,16 @@
 - **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`): Verified Founder badge (`FOUNDER`) active after Google Sign-In.
 
 ## 2. Current Exact File / Task in Progress
-- **Active plan**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md` (Claude Opus High review of 2026-12-14). Nothing implemented yet; next ticket is **SKY-015 Task 1**.
-- **Routing (owner-approved 2026-12-14)**: Coder = Antigravity Gemini Hydrogen High → fallback Codex Astra 6.3 Medium when Gemini quota is exhausted. Reviewer = Claude Opus High → fallback Codex Astra 6.3 High. Planner = Claude Opus High → Codex Astra 6.3 High when Claude is near token exhaustion. The owner triggers each agent; record who did what in the table below.
-- `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
-- **SKY-021 is blocked** on an owner decision: which 2–3 Pro assets move to R2 behind `/api/asset-url`.
+- **Active plan**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md`. P0 code done on branch `claude/gifted-cannon-ejodz8` (SKY-015, 016, 022, 021). Not merged to `main` yet.
+- **Routing (owner-approved 2026-12-14)**: Coder = Antigravity Gemini Hydrogen High → fallback Codex Astra 6.3 Medium. Reviewer = Claude Opus High → fallback Codex Astra 6.3 High. Planner = Claude Opus High → Codex Astra 6.3 High when Claude is near token exhaustion. For the P0 batch the owner told Claude to continue, so Claude implemented it (see §5).
+- `BILLING_MODE` remains `"disabled"`.
 
 ## 3. Exact Next Command / Test to Run
-1. `git checkout main && git pull && git checkout -b feat/sky-015-auth-hardening`
-2. Write the three failing tests of SKY-015 Task 1 in `worker/test/account.test.mjs`, then run `node --test worker/test/account.test.mjs` (expect 3 FAIL).
-3. Continue task-by-task per the plan; after each ticket, paste the full verification gate output into the PR and request review from Claude Opus High.
+1. Owner: review/merge `claude/gifted-cannon-ejodz8` → `main`.
+2. Deploy order (native sign-in now **requires** a server nonce): `node worker/deploy-cloudflare.mjs` (applies `auth_nonces` table + deploys Worker), then rebuild Android (`cd mobile && npm run build && npx cap sync android`). Older Android builds can no longer sign in.
+3. SKY-021 assets (owner/networked): produce `sky-c.bin` (Tycho-2/Gaia DR3, mag 8.0–10.5, SKS2), 8 × `*_4k.webp` planet maps, 4 spectrum `*.ktx2` maps; upload to R2 bucket `skywardx-pro-assets` with exact keys; bucket CORS GET for the web + `https://localhost`; Worker secrets `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, var `R2_BUCKET`.
+4. Next coding ticket: write the detailed plan for **SKY-018** (Lab layout), then hand to Gemini Hydrogen High.
+5. Verification gate: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs` (92/92 at `2f9bae5`) + tools + `cd mobile && npm ci && npm test && npm run build`.
 
 ## 4. Review findings (2026-12-14, Claude Opus High) driving the plan
 - Auth: 30-day sessions incl. Founder, no idle timeout; client-generated native nonce gives no replay protection; no device list / sign-out-other-devices.
@@ -63,4 +64,8 @@
 ## 5. Agent work log
 | Date | Ticket | Agent | Result / SHA |
 |---|---|---|---|
-| 2026-12-14 | Review + plan | Claude Opus High | Plan written, no code changes |
+| 2026-12-14 | Review + plan | Claude Opus High | Plan written (`f76d7ba`) |
+| 2026-12-14 | SKY-015 | Claude Opus High (owner: "tiếp tục làm") | `b7a3559`, `db959b9`, `a62b421` |
+| 2026-12-14 | SKY-016 | Claude Opus High | `0eef107` |
+| 2026-12-14 | SKY-022 | Claude Opus High | `7634e7b` |
+| 2026-12-14 | SKY-021 | Claude Opus High | `1f10c3c`, `bf0b1c9`, review fixes `2f9bae5` (self-review, no independent reviewer) |

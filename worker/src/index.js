@@ -174,11 +174,24 @@ async function checkRateLimit(db, key, limit = 15, windowSec = 60) {
   return row.count <= limit;
 }
 
+// Pro-only files served from R2 via short-lived signed URLs (SKY-021). Never ship these in the public bundle.
 const ALLOWED_ASSETS = new Set([
+  // 4K all-sky survey maps for the spectrum lab
   "hi21_4k.ktx2",
   "cmb_planck_4k.ktx2",
   "xray_erosita_4k.ktx2",
   "gamma_fermi_4k.ktx2",
+  // deep star tier, mag 8.0-10.5
+  "sky-c.bin",
+  // 4K planet albedo maps (free build ships 2K)
+  "earth_day_4k.webp",
+  "earth_night_4k.webp",
+  "jupiter_4k.webp",
+  "saturn_4k.webp",
+  "mars_4k.webp",
+  "moon_4k.webp",
+  "mercury_4k.webp",
+  "neptune_4k.webp",
 ]);
 
 const NATIVE_API_PATHS = new Set([

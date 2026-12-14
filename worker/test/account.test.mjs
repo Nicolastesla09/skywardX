@@ -614,12 +614,13 @@ test("worker/src avoids redirect: 'error' and fails closed on upstream 3xx redir
 const NATIVE_FOUNDER = "lengocson0309@gmail.com";
 const NATIVE_ANDROID_ID = "android-sky015.apps.googleusercontent.com";
 
-async function nativeSetup(t) {
+async function nativeSetup(t, extra = {}) {
   const kp = makeKeypair("kid-sky015");
   const ctx = setup(t, {
     FOUNDER_EMAIL_SHA256: await digest(NATIVE_FOUNDER),
     GOOGLE_WEB_CLIENT_ID: "web-sky015.apps.googleusercontent.com",
     GOOGLE_ANDROID_CLIENT_ID: NATIVE_ANDROID_ID,
+    ...extra,
   });
   ctx.mock(async url => {
     if (String(url).includes("googleapis.com/oauth2/v3/certs")) return Response.json({ keys: [kp.jwk] });
@@ -752,4 +753,25 @@ test("revoke-others kills device B immediately", async t => {
   assert.equal((await (await call("session", null, b.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
   assert.equal((await (await call("session", null, a.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true);
   assert.equal((await call("auth/sessions/revoke-others", {}, "", { Origin: nativeOrigin })).status, 401);
+});
+
+test("Pro asset allowlist covers deep stars and 4K planets", async t => {
+  const { call, login } = await nativeSetup(t, {
+    R2_ENDPOINT: "https://acct.r2.cloudflarestorage.com",
+    R2_ACCESS_KEY_ID: "AKIDEXAMPLE",
+    R2_SECRET_ACCESS_KEY: "secret-example",
+    R2_BUCKET: "skywardx-pro-assets",
+  });
+  const fnd = await login({ sub: "sub-assets-fnd", email: NATIVE_FOUNDER });
+  const exp = await login({ sub: "sub-assets-exp", email: "explorer@example.com" });
+  const asset = (key, tok) => call("asset-url?asset=" + key, null, tok, { Origin: nativeOrigin });
+  for (const key of ["sky-c.bin", "jupiter_4k.webp", "earth_night_4k.webp", "hi21_4k.ktx2"]) {
+    const res = await asset(key, fnd.sessionToken);
+    assert.equal(res.status, 200, key);
+    assert.ok(new URL((await res.json()).url).pathname.endsWith("/" + key), key);
+  }
+  const denied = await asset("sky-c.bin", exp.sessionToken);
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).error, "pro_required");
+  assert.equal((await asset("jupiter_2k.webp", fnd.sessionToken)).status, 404);
 });

@@ -683,3 +683,43 @@ test("native nonce expires after 300 s", async t => {
   assert.equal(res.status, 401);
   assert.equal((await res.json()).error, "nonce_invalid");
 });
+
+test("founder session expires after 7 days", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login } = await nativeSetup(t);
+  const fnd = await login({ sub: "sub-fnd-ttl", email: NATIVE_FOUNDER });
+  assert.equal(fnd.owner, true);
+  // keep it active every 20 h so idle timeout never fires
+  for (let h = 20; h < 7 * 24; h += 20) {
+    t.mock.timers.setTime(start + h * 3600_000);
+    assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true, `hour ${h}`);
+  }
+  t.mock.timers.setTime(start + (7 * 86400 + 1) * 1000);
+  assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
+});
+
+test("founder session dies after 24 h idle but survives active use", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login, sql } = await nativeSetup(t);
+  const fnd = await login({ sub: "sub-fnd-idle", email: NATIVE_FOUNDER });
+  const sess = () => call("session", null, fnd.sessionToken, { Origin: nativeOrigin }).then(r => r.json());
+  t.mock.timers.setTime(start + 20 * 3600_000);
+  assert.equal((await sess()).authenticated, true);
+  t.mock.timers.setTime(start + 40 * 3600_000);
+  assert.equal((await sess()).authenticated, true);
+  t.mock.timers.setTime(start + 40 * 3600_000 + 86401_000);
+  assert.equal((await sess()).authenticated, false);
+  assert.ok(sql.prepare("SELECT revoked_at FROM user_sessions").get().revoked_at > 0);
+});
+
+test("non-owner keeps 30-day session", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login } = await nativeSetup(t);
+  const user = await login();
+  assert.equal(user.owner, false);
+  t.mock.timers.setTime(start + 29 * 86400_000);
+  assert.equal((await (await call("session", null, user.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true);
+});

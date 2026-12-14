@@ -10,6 +10,14 @@ const ENC = new TextEncoder();
 const DEC = new TextDecoder();
 
 export const USER_SESSION_TTL = 30 * 86400; // 30 days
+// Founder (owner) sessions are short and die when left idle: owner rights are worth more to an attacker.
+export const OWNER_SESSION_TTL = 7 * 86400;
+export const OWNER_IDLE_TTL = 86400;
+export const LAST_SEEN_WRITE_INTERVAL = 300;
+
+export function sessionTtlFor(userRow) {
+  return userRow?.is_owner ? OWNER_SESSION_TTL : USER_SESSION_TTL;
+}
 export const NATIVE_NONCE_TTL = 300;
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -312,7 +320,7 @@ export async function createUserSession(env, user, platform, deviceLabel, now) {
     env.DB.prepare(
       `INSERT INTO user_sessions (sid, user_id, platform, device_label, created_at, last_seen_at, expires_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).bind(sid, user.id, plt, label, now, now, now + USER_SESSION_TTL),
+    ).bind(sid, user.id, plt, label, now, now, now + sessionTtlFor(user)),
   ]);
   return { typ: "user", sid, uid: user.id, plt };
 }
@@ -376,7 +384,12 @@ export async function loadUserSession(env, claims, now) {
     return null;
   }
 
-  if (now - Number(row.last_seen_at || 0) >= 300) {
+  const idle = now - Number(row.last_seen_at || 0);
+  if (row.is_owner && idle > OWNER_IDLE_TTL) {
+    await env.DB.prepare("UPDATE user_sessions SET revoked_at = ? WHERE sid = ? AND revoked_at IS NULL").bind(now, row.sid).run();
+    return null;
+  }
+  if (idle >= LAST_SEEN_WRITE_INTERVAL) {
     await env.DB.prepare("UPDATE user_sessions SET last_seen_at = ? WHERE sid = ?").bind(now, row.sid).run();
   }
   const entitlements = await getActiveEntitlements(env.DB, row.user_id, now);

@@ -466,9 +466,10 @@ export default {
         });
         const user = await googleAuth.upsertGoogleUser(env, profile, now);
         const sessClaims = await googleAuth.createUserSession(env, user, "web", "Web", now);
-        const sessionJwt = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.USER_SESSION_TTL);
+        const ttl = googleAuth.sessionTtlFor(user);
+        const sessionJwt = await signJwt(sessClaims, env.JWT_SECRET, ttl);
         return redirectResp(`${webOrigin}/?auth=ok`, [
-          cookie(sessionJwt, googleAuth.USER_SESSION_TTL, "skyw_session"),
+          cookie(sessionJwt, ttl, "skyw_session"),
           clearState,
         ]);
       } catch (err) {
@@ -505,7 +506,7 @@ export default {
         const user = await googleAuth.upsertGoogleUser(env, profile, now);
         const platform = body.platform === "ios" ? "ios" : "android";
         const sessClaims = await googleAuth.createUserSession(env, user, platform, body.label || platform, now);
-        const sessionToken = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.USER_SESSION_TTL);
+        const sessionToken = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.sessionTtlFor(user));
         const ents = await revenuecat.getActiveEntitlements(env.DB, user.id, now);
         return reply({
           ...googleAuth.formatUserSession(user, platform, ents),

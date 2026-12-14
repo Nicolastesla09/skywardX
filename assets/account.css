@@ -1,5 +1,5 @@
 /* First-party profile, Google Sign-In, and checkout surfaces inside Skyward's 430px shell. */
-#tab-panel-profile, #pricing-modal {
+#tab-panel-profile, #tab-panel-settings, #pricing-modal {
   --line: rgba(176,193,221,.16);
   --muted: #b0b9ca;
   --gold: #e8c580;
@@ -10,10 +10,13 @@
   scrollbar-width: thin;
   scrollbar-color: #363e50 transparent;
 }
-#tab-panel-profile { overflow-wrap: anywhere; }
-#tab-panel-profile :is(input, select, button) { min-width: 0; max-width: 100%; }
-#tab-panel-profile :is(input:not([type=checkbox]), select) { font-size: 16px; min-height: 44px; }
+#tab-panel-profile, #tab-panel-settings { overflow-wrap: anywhere; }
+#tab-panel-profile :is(input, select, button),
+#tab-panel-settings :is(input, select, button) { min-width: 0; max-width: 100%; }
+#tab-panel-profile :is(input:not([type=checkbox]), select),
+#tab-panel-settings :is(input:not([type=checkbox]), select) { font-size: 16px; min-height: 44px; }
 #tab-panel-profile :is(button, input, select):focus-visible,
+#tab-panel-settings :is(button, input, select):focus-visible,
 #pricing-modal :is(button, input):focus-visible {
   outline: 2px solid #89d7fb;
   outline-offset: 2px;
@@ -192,7 +195,7 @@
 #pr-btn-deactivate, #pr-manage-upgrade { margin: 8px 0; }
 @media (max-width: 389px) {
   .phone-shell #status-time { display: none; }
-  #tab-panel-profile { padding: 10px; }
+  #tab-panel-profile, #tab-panel-settings { padding: 10px; }
   .settings-row .setting-options { flex: 1 0 100%; }
   .account-content { padding: 14px; }
   .mode-options button { font-size: 12px; }

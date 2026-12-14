@@ -116,12 +116,35 @@ test("Natal Profile and Account sub-tabs toggle independently and keep panes sep
   assert.equal(texts["pf-subtab-account"], "Account & Settings");
   assert.equal(texts["pf-subtab-natal"], "Natal Profile");
   assert.match(texts["natal-privacy-body"], /never uploaded/);
+  assert.equal(I18nV32.t("navNatal", "vi"), "Hồ Sơ");
+  assert.equal(I18nV32.t("navSettings", "vi"), "Cài Đặt");
+  assert.equal(I18nV32.t("navNatal", "en"), "Natal");
+  assert.equal(I18nV32.t("navSettings", "en"), "Settings");
 
   const html = readFileSync("index.html", "utf8");
-  const idxSub = html.indexOf('id="profile-subtabs"');
-  const idxAccPane = html.indexOf('id="pf-pane-account"');
-  const idxAccCard = html.indexOf('id="account-card"');
+  assert.ok(!html.includes('id="profile-subtabs"'), "profile-subtabs should be removed");
+  const idxProfPanel = html.indexOf('id="tab-panel-profile"');
   const idxNatPane = html.indexOf('id="pf-pane-natal"');
   const idxForm = html.indexOf('id="profile-form"');
-  assert.ok(idxSub > 0 && idxAccPane > idxSub && idxAccCard > idxAccPane && idxNatPane > idxAccCard && idxForm > idxNatPane);
+  const idxSetPanel = html.indexOf('id="tab-panel-settings"');
+  const idxAccPane = html.indexOf('id="pf-pane-account"');
+  const idxAccCard = html.indexOf('id="account-card"');
+  const idxAppSettings = html.indexOf('id="app-settings"');
+  const idxNav = html.indexOf('id="app-bottom-nav"');
+  const idxNavProf = html.indexOf('data-tab="profile"', idxNav);
+  const idxNavSet = html.indexOf('data-tab="settings"', idxNav);
+  assert.ok(
+    idxProfPanel > 0 &&
+    idxNatPane > idxProfPanel &&
+    idxForm > idxNatPane &&
+    idxSetPanel > idxForm &&
+    idxAccPane > idxSetPanel &&
+    idxAccCard > idxAccPane &&
+    idxAppSettings > idxAccCard,
+    "Natal profile stays in #tab-panel-profile while Account/Settings live in #tab-panel-settings",
+  );
+  assert.ok(
+    idxNav > 0 && idxNavProf > idxNav && idxNavSet > idxNavProf,
+    "Bottom nav places Settings button directly to the right of Profile",
+  );
 });

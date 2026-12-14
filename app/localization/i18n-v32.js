@@ -56,6 +56,8 @@
       labSnapFull: "Mở rộng",
       labLaunchCockpit: "🚀 Bay Cockpit 3D (Tương Đối Tính)",
       labDragHint: "Kéo thanh này để thu gọn hoặc mở rộng Phòng Thí Nghiệm",
+      navNatal: "Hồ Sơ",
+      navSettings: "Cài Đặt",
     },
     en: {
       accountSectionHeading: "Account & Membership",
@@ -105,6 +107,8 @@
       labSnapFull: "Expand",
       labLaunchCockpit: "🚀 Launch Cockpit 3D (Relativity)",
       labDragHint: "Drag handle to collapse or expand Physics Lab",
+      navNatal: "Natal",
+      navSettings: "Settings",
     },
   };
 

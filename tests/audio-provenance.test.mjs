@@ -35,3 +35,9 @@ test("no sensational badge and Helix nickname only as a search alias", () => {
   assert.ok(!/"(vi|en)":"[^"]*(Mắt Chúa|Eye of God)/.test(names), "primary names must be neutral");
   assert.ok(names.includes('"mat chua"') && names.includes('"eye of god"'), "aliases kept for search");
 });
+
+test("Vietnamese provenance reads as Vietnamese", () => {
+  for (const s of A.SOUND_CATALOG) {
+    assert.doesNotMatch(s.inspiredBy.vi, /^Dữ liệu|sonification|frequency|synthesis|model|mapping|scan|downconversion|waveform|modulation|Direct/i, s.id);
+  }
+});

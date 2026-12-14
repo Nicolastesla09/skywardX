@@ -254,5 +254,5 @@ test("index.html, sky-webgl.js, and sw.js preserve NGC 7293 visuals, compass occ
 
   assert.match(webgl, /function fillHelixNebulaParticles\(/);
   assert.match(webgl, /objId === "NGC7293"/);
-  assert.match(sw, /skywardx-v3\.6-audio-1/);
+  assert.match(sw, /const CACHE_NAME = "skywardx-v3\.6-[\w-]+";/);
 });

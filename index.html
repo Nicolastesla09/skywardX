@@ -1118,8 +1118,25 @@
               <div id="meteor-list" class="flex-1 overflow-y-auto scroll-area space-y-1.5 pr-0.5"></div>
             </div>
 
+            <!-- SKY-039: Tonight drawer (tonight's sky + coming events) -->
+            <div id="tonight-drawer" class="hidden absolute bottom-14 left-2.5 right-2.5 max-h-[62%] p-3 rounded-2xl bg-obsidian/94 backdrop-blur-md border border-gold/45 shadow-2xl z-20 flex flex-col gap-2 overflow-hidden">
+              <div class="flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                  <p id="tonight-title" class="text-xs font-bold text-gold truncate">🌙 Đêm nay</p>
+                  <p id="tonight-sub" class="text-[12px] font-mono text-muted truncate">--</p>
+                </div>
+                <button id="btn-close-tonight" type="button" class="px-1.5 py-0.5 rounded bg-surface text-muted text-[12px] shrink-0" aria-label="Đóng">✕</button>
+              </div>
+              <div class="flex-1 overflow-y-auto scroll-area space-y-2 pr-0.5">
+                <div id="tonight-sky" class="p-2.5 rounded-xl bg-surface/90 border border-gold/40 space-y-1 text-[12px] text-ink"></div>
+                <p id="tonight-events-title" class="text-[12px] font-bold text-gold">Sắp tới (90 ngày)</p>
+                <div id="tonight-events" class="space-y-1.5"></div>
+              </div>
+            </div>
+
             <!-- Bottom Quick-Lock Bar (5 calm chips) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
+              <button id="btn-chip-tonight" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
               <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
               <button id="btn-chip-stories" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">📖 Chuyện vũ trụ</button>
               <button id="btn-chip-habitable" type="button"
@@ -2542,6 +2559,8 @@
   <script src="./app/astronomy/dso-climate.js"></script>
     <script src="./app/astronomy/surface-landmarks.js"></script>
     <script src="./app/astronomy/tno.js"></script>
+    <script src="./app/astronomy/tonight.js"></script>
+    <script src="./app/astronomy/sky-events.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -11014,6 +11033,112 @@
         }
       }
 
+      /* SKY-039: "Đêm nay" — tonight's sky and coming events (app/astronomy/tonight.js, sky-events.js). */
+      const TONIGHT_PHASE = {
+        vi: ["Trăng mới", "Trăng lưỡi liềm đầu tháng", "Bán nguyệt đầu tháng", "Trăng khuyết đầu tháng", "Trăng tròn", "Trăng khuyết cuối tháng", "Bán nguyệt cuối tháng", "Trăng lưỡi liềm cuối tháng"],
+        en: ["New Moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full Moon", "Waning gibbous", "Last quarter", "Waning crescent"],
+      };
+      const TONIGHT_PLANET_VI = { Mercury: "Sao Thủy", Venus: "Sao Kim", Mars: "Sao Hỏa", Jupiter: "Sao Mộc", Saturn: "Sao Thổ" };
+      const tonightCache = { key: "", sky: null, events: null };
+      // "hh:mm" or "dd/mm hh:mm" in the observer's time zone (24-hour, same layout in both languages)
+      function tonightFmt(ms, withDate) {
+        if (ms == null) return "--";
+        const opts = { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", hourCycle: "h23" };
+        let parts;
+        try { parts = new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: state.profile.tz || undefined }).formatToParts(new Date(ms)); }
+        catch (e) { parts = new Intl.DateTimeFormat("en-GB", opts).formatToParts(new Date(ms)); }
+        const v = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+        const hm = v.hour + ":" + v.minute;
+        return withDate ? v.day + "/" + v.month + " " + hm : hm;
+      }
+      function tonightDay(ms) {
+        try {
+          return new Intl.DateTimeFormat(state.lang === "en" ? "en-GB" : "vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: state.profile.tz || undefined }).format(new Date(ms));
+        } catch (e) { return new Date(ms).toISOString().slice(5, 10); }
+      }
+      function renderTonightUI() {
+        const en = state.lang === "en";
+        const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+        const skyEl = $("tonight-sky"), evEl = $("tonight-events");
+        if (!skyEl || !evEl) return;
+        const p = state.profile;
+        setText("tonight-title", en ? "🌙 Tonight" : "🌙 Đêm nay");
+        setText("tonight-events-title", en ? "Coming up (90 days)" : "Sắp tới (90 ngày)");
+        const close = $("btn-close-tonight");
+        if (close) close.setAttribute("aria-label", en ? "Close" : "Đóng");
+        const now = Date.now();
+        setText("tonight-sub", (p.locName || "") + " · " + tonightDay(now));
+        const A = window.Astronomy;
+        if (!A || !window.SkyTonight || !window.SkyEvents) { skyEl.textContent = en ? "Could not compute, try again later" : "Chưa tính được, thử lại sau"; return; }
+        let sky, events;
+        try {
+          const key = [p.locName, p.lat, p.lon, new Date(now).toISOString().slice(0, 13)].join("|"); // recompute hourly
+          if (tonightCache.key !== key) {
+            tonightCache.key = key;
+            tonightCache.sky = window.SkyTonight.tonight(A, { lat: p.lat, lon: p.lon }, now);
+            tonightCache.events = window.SkyEvents.upcoming(A, { lat: p.lat, lon: p.lon }, now, 90, METEOR_SHOWERS).slice(0, 12);
+          }
+          sky = tonightCache.sky; events = tonightCache.events;
+        } catch (e) {
+          tonightCache.key = "";
+          skyEl.textContent = en ? "Could not compute, try again later" : "Chưa tính được, thử lại sau";
+          evEl.replaceChildren();
+          return;
+        }
+        const line = (txt) => { const d = document.createElement("p"); d.textContent = txt; return d; };
+        const rows = [];
+        if (sky.polar === "night") rows.push(line(en ? "Polar night: the Sun does not rise" : "Đêm vùng cực: Mặt Trời không mọc"));
+        else if (sky.polar === "day") rows.push(line(en ? "The Sun does not set today" : "Mặt Trời không lặn hôm nay"));
+        if (sky.polar !== "day") {
+          rows.push(line(sky.darkStart != null && sky.darkEnd != null
+            ? (en ? "Fully dark " : "Trời tối hẳn ") + tonightFmt(sky.darkStart) + " → " + tonightFmt(sky.darkEnd)
+            : (en ? "No full darkness tonight" : "Không tối hẳn đêm nay")));
+        }
+        const m = sky.moon;
+        const phase = TONIGHT_PHASE[en ? "en" : "vi"][Math.max(0, window.SkyTonight.PHASE_KEYS.indexOf(m.phaseKey))];
+        const pct = m.illum.toFixed(0) + "%";
+        rows.push(line("🌙 " + phase + " · " + pct +
+          (m.rise != null ? (en ? " · rises " : " · mọc ") + tonightFmt(m.rise) : "") +
+          (m.set != null ? (en ? " · sets " : " · lặn ") + tonightFmt(m.set) : "")));
+        if (!sky.planets.length) rows.push(line(en ? "No bright planets up tonight" : "Không có hành tinh sáng nào trên trời đêm nay"));
+        for (const pl of sky.planets) {
+          const name = en ? pl.id : TONIGHT_PLANET_VI[pl.id];
+          const mag = en ? pl.mag.toFixed(1) : pl.mag.toFixed(1).replace(".", ",");
+          rows.push(line("🪐 " + name + "  " + tonightFmt(pl.from) + "–" + tonightFmt(pl.to) +
+            (en ? " · up to " + pl.bestAlt + "° " + pl.dir8 + " · mag " + mag : " · cao " + pl.bestAlt + "° hướng " + pl.dir8 + " · độ sáng " + mag)));
+        }
+        skyEl.replaceChildren(...rows);
+
+        const evRows = events.map((ev) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center gap-2 p-2 rounded-lg bg-surface/80 border border-white/10";
+          const txt = document.createElement("div");
+          txt.className = "min-w-0 flex-1";
+          const t1 = document.createElement("p");
+          t1.className = "text-[12px] text-ink";
+          t1.textContent = tonightFmt(ev.at, true) + " · " + (en ? ev.en : ev.vi);
+          txt.appendChild(t1);
+          const tags = [];
+          if (ev.localVisible === true) tags.push(en ? "Visible from your place" : "Thấy được ở chỗ bạn");
+          else if (ev.localVisible === false) tags.push(en ? "Not visible here" : "Không thấy ở chỗ bạn");
+          if (ev.kind === "meteorPeak") tags.push(en ? "Moon " + ev.detail.moonIllum + "% lit" : "Trăng sáng " + ev.detail.moonIllum + "%");
+          if (tags.length) {
+            const t2 = document.createElement("p");
+            t2.className = "text-[12px] " + (ev.localVisible === true ? "text-jade" : "text-muted");
+            t2.textContent = tags.join(" · ");
+            txt.appendChild(t2);
+          }
+          const go = document.createElement("button");
+          go.type = "button";
+          go.className = "shrink-0 px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[12px]";
+          go.dataset.evGo = String(ev.at);
+          go.textContent = en ? "View" : "Xem";
+          row.append(txt, go);
+          return row;
+        });
+        evEl.replaceChildren(...evRows);
+      }
+
       function renderMeteorRadarUI() {
         const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
         const moonPhase = ss && ss.bodies && ss.bodies.Moon ? ss.bodies.Moon.phase : 0.4;
@@ -15698,6 +15823,7 @@
           parseCoords: (s) => parseCoordinateInput(s),
           setSimTime: (ms) => { state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput(); },
           getSimMs: () => getSimDate().getTime(),
+          openTonight: () => { const b = $("btn-chip-tonight"); if (b) b.click(); },
           fmtObs: (ms) => fmtObsHM(new Date(ms)) + " " + fmtObsDate(new Date(ms), state.lang),
           mapView: () => SkyLocMap.getView(),
           mapSetView: (a, b, s) => SkyLocMap.setView(a, b, s),
@@ -19316,7 +19442,7 @@
 
         // Meteor Shower Radar Controls & Tools Popover
         const closeAllSkyPopups = (exceptId) => {
-          ["time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "target-hud", "habitable-drawer", "cockpit-route-sheet", "location-sheet", "loc-map-sheet"].forEach((id) => {
+          ["time-machine-bar", "meteor-radar-drawer", "tonight-drawer", "sky-tools-popover", "target-hud", "habitable-drawer", "cockpit-route-sheet", "location-sheet", "loc-map-sheet"].forEach((id) => {
             if (id !== exceptId) {
               const el = $(id);
               if (el) el.classList.add("hidden");
@@ -19336,6 +19462,36 @@
           syncZoomRockerPosition();
         };
         on("btn-toggle-meteors", "click", toggleMeteorDrawer);
+        const toggleTonightDrawer = () => {
+          const td = $("tonight-drawer");
+          if (!td) return;
+          const opening = td.classList.contains("hidden");
+          if (opening) {
+            closeAllSkyPopups("tonight-drawer");
+            td.classList.remove("hidden");
+            requestAnimationFrame(() => renderTonightUI());
+          } else {
+            td.classList.add("hidden");
+          }
+          syncZoomRockerPosition();
+        };
+        on("btn-chip-tonight", "click", toggleTonightDrawer);
+        on("btn-close-tonight", "click", () => {
+          const td = $("tonight-drawer");
+          if (td) td.classList.add("hidden");
+          syncZoomRockerPosition();
+        });
+        on("tonight-events", "click", (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest("[data-ev-go]") : null;
+          if (!btn) return;
+          const ms = Number(btn.dataset.evGo);
+          if (!Number.isFinite(ms)) return;
+          state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput();
+          const td = $("tonight-drawer");
+          if (td) td.classList.add("hidden");
+          syncZoomRockerPosition();
+          showToast((state.lang === "en" ? "Sky set to " : "Đã chuyển bầu trời tới ") + tonightFmt(ms, true));
+        });
         on("btn-chip-meteors", "click", toggleMeteorDrawer);
         on("btn-close-meteor", "click", () => {
           const mr = $("meteor-radar-drawer");
@@ -20672,6 +20828,10 @@
 
         const chipMis = $("btn-chip-missions");
         if (chipMis) chipMis.textContent = isEn ? "⚛ 5 Missions" : "⚛ 5 Thám Hiểm";
+        const chipTonight = $("btn-chip-tonight");
+        if (chipTonight) chipTonight.textContent = isEn ? "🌙 Tonight" : "🌙 Đêm nay";
+        const tdOpen = $("tonight-drawer");
+        if (tdOpen && !tdOpen.classList.contains("hidden")) renderTonightUI();
 
         const licBtn = $("btn-open-pricing");
         const licInfo = v31License() ? v31License().getInfo() : { tier: "explorer", isPro: false };

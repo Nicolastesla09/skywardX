@@ -349,3 +349,24 @@ test("landmark card: Mars lists Olympus Mons and Fly there centres the orbit vie
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("Đêm nay: tonight's sky and the coming events, and View moves the sky there", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    assert.equal(await visible(page, "#btn-chip-tonight"), true, "the chip is in the quick bar");
+    await page.click("#btn-chip-tonight");
+    await page.waitForTimeout(1500);
+    assert.equal(await visible(page, "#tonight-drawer"), true);
+    assert.match(await page.textContent("#tonight-sky"), /🌙 Trăng|🌙 Moon|🌙 New|🌙 Full|🌙 Waxing|🌙 Waning|🌙 First|🌙 Last|🌙 Bán/);
+    const rows = await page.$$("[data-ev-go]");
+    assert.ok(rows.length >= 3 && rows.length <= 12, "between 3 and 12 events in 90 days, got " + rows.length);
+    const at = Number(await rows[0].getAttribute("data-ev-go"));
+    await rows[0].click();
+    await page.waitForTimeout(500);
+    assert.equal(await visible(page, "#tonight-drawer"), false, "the drawer closes");
+    assert.equal(await page.evaluate(() => window.__skyDebug.getSimMs()), at, "the sky moved to the event");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

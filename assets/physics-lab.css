@@ -265,7 +265,7 @@
   background: rgba(65, 200, 168, 0.1);
   color: #7ee9cf;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -332,7 +332,7 @@
 
 .pl-viz-chip {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
   padding: 2px 7px;
@@ -345,7 +345,7 @@
 
 .pl-viz-badge {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
@@ -388,7 +388,7 @@
 .pl-aud-group-title {
   margin: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: rgba(223, 188, 114, 0.92);
@@ -439,7 +439,7 @@
   border: 1px solid rgba(224, 90, 71, 0.45);
   color: #ff9f8f;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -504,3 +504,15 @@
 .pl-assumptions summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 600; color: #dfbc72; }
 .pl-assumptions ul { margin: 4px 0 0; padding-left: 18px; }
 .pl-assumptions li { font-size: 13px; line-height: 1.45; color: #cdd5e3; margin: 4px 0; }
+
+/* SKY-024: four lab tabs share 280px on a 320px phone; wrap rather than clip */
+@media (max-width: 360px) {
+  #pl-tab-spectrum,
+  #pl-tab-relativity,
+  #pl-tab-bh,
+  #pl-tab-media {
+    white-space: normal;
+    line-height: 1.1;
+    overflow: visible;
+  }
+}

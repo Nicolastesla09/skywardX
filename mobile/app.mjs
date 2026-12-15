@@ -20,12 +20,6 @@ let memToken = "";
 let authBusy = false;
 let authStatus = "";
 
-function randomNonce() {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-}
-
 const billing = subscription(Purchases, Capacitor.isNativePlatform() ? apiKey : "", state => {
   if (state.pro !== lastAccess) {
     lastAccess = state.pro;
@@ -192,7 +186,9 @@ async function signInWithGoogle() {
   authStatus = "loading";
   render(lang);
   try {
-    const nonce = randomNonce();
+    const issued = await L.requestNativeNonce();
+    if (!issued.ok) throw { code: issued.error === "network_unreachable" ? "network_unreachable" : "google_verify_failed" };
+    const nonce = issued.nonce;
     const cred = await authPlugin.signInWithGoogle({ serverClientId: googleClientId, nonce });
     if (!cred?.idToken) throw { code: "google_verify_failed" };
     const resp = await L.signInWithGoogleNative(cred.idToken, nonce, ios ? "ios" : "android");
@@ -209,7 +205,8 @@ async function signInWithGoogle() {
     }
   } catch (err) {
     const code = String(err?.code || err?.message || "");
-    authStatus = code.includes("cancel") ? "google_cancelled" : "google_verify_failed";
+    authStatus = code.includes("cancel") ? "google_cancelled"
+      : code === "network_unreachable" ? "network_unreachable" : "google_verify_failed";
   } finally {
     authBusy = false;
     render(lang);

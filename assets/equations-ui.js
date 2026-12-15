@@ -475,7 +475,56 @@
     return "";
   }
 
+  // Structured readouts for the Physics Lab (SKY-018): one labelled row per quantity, values as safe HTML.
+  function physicsReadoutRows(kind, payload, lang, core) {
+    const isEn = lang === "en";
+    const L = (vi, en) => (isEn ? en : vi);
+    if (!payload) return [];
+    if (kind === "spectrum") {
+      return [
+        { label: L("Năng lượng photon E", "Photon energy E"), html: escHtml(payload.energyLabel) },
+        { label: L("Bước sóng λ", "Wavelength λ"), html: htmlWavelength(payload.wavelengthM) },
+        { label: L("Tần số ν", "Frequency ν"), html: escHtml(payload.freqLabel) },
+      ];
+    }
+    if (kind === "relativity") {
+      const fl = payload;
+      const rows = [
+        { label: "β = v/c", html: fl.beta === 0 ? "0" : escHtml(fl.beta.toFixed(4)) },
+        { label: "γ (Lorentz)", html: fl.beta === 0 ? "1" : (fl.gamma >= 1000 ? htmlSci(fl.gamma, 3) : escHtml(fl.gamma.toFixed(3))) },
+      ];
+      if (fl.stationary) {
+        rows.push({ label: L("Trạng thái", "Status"), html: escHtml(L("Đứng yên (v = 0), chưa thể đến đích", "Stationary (v = 0), cannot reach the target")) });
+        return rows;
+      }
+      rows.push({ label: L("Thời gian trên tàu Δτ", "Ship time Δτ"), html: escHtml(core ? core.formatDurationShort(fl.shipYears, lang) : "") });
+      rows.push({ label: L("Thời gian Trái Đất Δt", "Earth time Δt"), html: escHtml(core ? core.formatDurationShort(fl.earthYears, lang) : "") });
+      return rows;
+    }
+    if (kind === "bh_geom") {
+      return [
+        { label: L("Khối lượng M", "Mass M"), html: `${htmlSci(payload.massSolar, 3)} M<sub>☉</sub>` },
+        { label: L("Bán kính Schwarzschild R_s", "Schwarzschild radius R_s"), html: `${htmlSci(payload.rsMeters, 3)} m` },
+        { label: L("Vành photon r_ph = 1,5 R_s", "Photon sphere r_ph = 1.5 R_s"), html: `${htmlSci(payload.rPhotonMeters, 3)} m` },
+        { label: L("Bán kính bóng b_c ≈ 2,598 R_s", "Shadow radius b_c ≈ 2.598 R_s"), html: `${htmlSci(payload.bCritMeters, 3)} m` },
+      ];
+    }
+    if (kind === "bh_hawking") {
+      return [
+        { label: L("Nhiệt độ Hawking T_H", "Hawking temperature T_H"), html: `${htmlSci(payload.hawkingTempK, 3)} K` },
+        { label: L("Đỉnh phát xạ λ_peak", "Emission peak λ_peak"), html: htmlWavelength(payload.peakWavelengthM) },
+      ];
+    }
+    return [];
+  }
+
+  function renderReadoutDl(rows) {
+    return (rows || []).map((r) => `<div class="pl-ro-row"><dt>${escHtml(r.label)}</dt><dd>${r.html}</dd></div>`).join("");
+  }
+
   const api = {
+    physicsReadoutRows,
+    renderReadoutDl,
     texFixed,
     texSci,
     htmlSci,

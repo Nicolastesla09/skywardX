@@ -41,10 +41,33 @@
 - **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`): Verified Founder badge (`FOUNDER`) active after Google Sign-In.
 
 ## 2. Current Exact File / Task in Progress
-- `feat/compass-clearance-and-cosmic-audio` fixes bottom-overlay compass clearance, adds featured **NGC 7293** (2D/3D WebGL, search, story & surface view), and expands `SkyPhysicsAudio` to 14 cosmic & planetary soundscapes; Netlify will auto-deploy once merged to `main`.
-- `BILLING_MODE` remains `"disabled"` (no live checkout / no Google Play publish without explicit owner approval).
+- **Active plan**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md`. P0 code (SKY-015, 016, 022, 021) and P1 SKY-018 done on branch `claude/gifted-cannon-ejodz8` (PR #25). Not merged to `main` yet.
+- **Routing (owner-approved 2026-12-14)**: Coder = Antigravity Gemini Hydrogen High → fallback Codex Astra 6.3 Medium. Reviewer = Claude Opus High → fallback Codex Astra 6.3 High. Planner = Claude Opus High → Codex Astra 6.3 High when Claude is near token exhaustion. For the P0 batch the owner told Claude to continue, so Claude implemented it (see §5).
+- `BILLING_MODE` remains `"disabled"`.
 
 ## 3. Exact Next Command / Test to Run
-1. **Android Device Testing (`SKY-013` / `SKY-014`)**:
-   - Configure Android OAuth client ID (`GOOGLE_ANDROID_CLIENT_ID`) if needed for native release keystore, then build & test signed APK/AAB on a physical Android device before Play Store publish.
+1. Owner: review/merge `claude/gifted-cannon-ejodz8` → `main`.
+2. Deploy order (native sign-in now **requires** a server nonce): `node worker/deploy-cloudflare.mjs` (applies `auth_nonces` table + deploys Worker), then rebuild Android (`cd mobile && npm run build && npx cap sync android`). Older Android builds can no longer sign in.
+3. SKY-021 assets (owner/networked): produce `sky-c.bin` (Tycho-2/Gaia DR3, mag 8.0–10.5, SKS2), 8 × `*_4k.webp` planet maps, 4 spectrum `*.ktx2` maps; upload to R2 bucket `skywardx-pro-assets` with exact keys; bucket CORS GET for the web + `https://localhost`; Worker secrets `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, var `R2_BUCKET`.
+4. Next coding ticket: **SKY-024** (typography: replace `text-[9px]/[10px]/[11px]` in Lab/Account first), then SKY-023 (load speed). Deferred from SKY-018: move Audio/Export out of the physics tabs; unify "Hố đen"/"Lỗ đen"; automated test for `bindLabNum` exact write-back (browser-verified only).
+5. Verification gate: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs` (107/107 at `6ba61cf`) + tools + `cd mobile && npm ci && npm test && npm run build`.
 
+## 4. Review findings (2026-12-14, Claude Opus High) driving the plan
+- Auth: 30-day sessions incl. Founder, no idle timeout; client-generated native nonce gives no replay protection; no device list / sign-out-other-devices.
+- Science: `assets/physics-audio.js` is fully synthesized (Web Audio oscillators, no data fetch) but labels tracks as Chandra/Voyager/Juno sonification data; "Mắt Chúa" used as primary NGC 7293 name; "Rợn gáy" badge.
+- Revenue: all Pro features gated only client-side (`L.can()`); `/api/asset-url` unused by features.
+- Tests: no coverage for lunar calendar (inside `index.html`), `tuvi-engine.js`, `sky-webgl.js`, `solar-system.js`, `live-data.js`. Lunar calendar verified correct for Tết 2000–2030, 1985 and leap months 2001–2028.
+- UX: Lab level selector at bottom; log sliders without numeric input; linear β slider; one-line readouts; no assumptions panel or run comparison; 373× `text-[10px]`, 190× `text-[11px]`, 62× `text-[9px]` remain in `index.html`.
+- Perf: SW network-first for code without timeout; ~40 synchronous scripts; `index.html` 1.3 MB.
+- Process: PR #24 bundled 3 unrelated features in one 1,608-line commit without a ticket id and grew `index.html` by 276 lines.
+
+## 5. Agent work log
+| Date | Ticket | Agent | Result / SHA |
+|---|---|---|---|
+| 2026-12-14 | Review + plan | Claude Opus High | Plan written (`f76d7ba`) |
+| 2026-12-14 | SKY-015 | Claude Opus High (owner: "tiếp tục làm") | `b7a3559`, `db959b9`, `a62b421` |
+| 2026-12-14 | SKY-016 | Claude Opus High | `0eef107` |
+| 2026-12-14 | SKY-022 | Claude Opus High | `7634e7b` |
+| 2026-12-14 | SKY-021 | Claude Opus High | `1f10c3c`, `bf0b1c9`, review fixes `2f9bae5` (self-review, no independent reviewer) |
+| 2026-12-14 | SKY-018 | Claude Opus High (owner: "tự làm đi") | `9c6f0fe`, `2a7a348`, `4ce7f0e`; browser-verified at 390×844 (typed β 0.6 → γ 1.250; 0.9999 → γ 70.712; 4.3e6 M☉ → R_s 1.27e10 m) |
+| 2026-12-14 | SKY-016 follow-up | Claude Opus High | `6ba61cf` natural Vietnamese provenance text |

@@ -10,6 +10,15 @@ const ENC = new TextEncoder();
 const DEC = new TextDecoder();
 
 export const USER_SESSION_TTL = 30 * 86400; // 30 days
+// Founder (owner) sessions are short and die when left idle: owner rights are worth more to an attacker.
+export const OWNER_SESSION_TTL = 7 * 86400;
+export const OWNER_IDLE_TTL = 86400;
+export const LAST_SEEN_WRITE_INTERVAL = 300;
+
+export function sessionTtlFor(userRow) {
+  return userRow?.is_owner ? OWNER_SESSION_TTL : USER_SESSION_TTL;
+}
+export const NATIVE_NONCE_TTL = 300;
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
@@ -311,7 +320,7 @@ export async function createUserSession(env, user, platform, deviceLabel, now) {
     env.DB.prepare(
       `INSERT INTO user_sessions (sid, user_id, platform, device_label, created_at, last_seen_at, expires_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).bind(sid, user.id, plt, label, now, now, now + USER_SESSION_TTL),
+    ).bind(sid, user.id, plt, label, now, now, now + sessionTtlFor(user)),
   ]);
   return { typ: "user", sid, uid: user.id, plt };
 }
@@ -363,7 +372,7 @@ export async function loadUserSession(env, claims, now) {
     return null;
   }
   const row = await env.DB.prepare(
-    `SELECT s.sid, s.user_id, s.platform, s.last_seen_at, s.expires_at,
+    `SELECT s.sid, s.user_id, s.platform, s.created_at, s.last_seen_at, s.expires_at,
             u.google_sub, u.email, u.display_name, u.avatar_url, u.tier, u.is_owner
      FROM user_sessions s
      JOIN users u ON u.id = s.user_id
@@ -375,7 +384,14 @@ export async function loadUserSession(env, claims, now) {
     return null;
   }
 
-  if (now - Number(row.last_seen_at || 0) >= 300) {
+  const idle = now - Number(row.last_seen_at || 0);
+  // Owner sessions also die by age, which caps sessions issued before OWNER_SESSION_TTL existed.
+  const age = now - Number(row.created_at || 0);
+  if (row.is_owner && (idle > OWNER_IDLE_TTL || age > OWNER_SESSION_TTL)) {
+    await env.DB.prepare("UPDATE user_sessions SET revoked_at = ? WHERE sid = ? AND revoked_at IS NULL").bind(now, row.sid).run();
+    return null;
+  }
+  if (idle >= LAST_SEEN_WRITE_INTERVAL) {
     await env.DB.prepare("UPDATE user_sessions SET last_seen_at = ? WHERE sid = ?").bind(now, row.sid).run();
   }
   const entitlements = await getActiveEntitlements(env.DB, row.user_id, now);
@@ -400,4 +416,47 @@ export async function deleteUserAccount(env, userId) {
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);
   return { ok: true, status: 200 };
+}
+
+/* Native sign-in nonce: issued by the server, single use, 5 minutes. A nonce the
+   client generates itself proves nothing, since a stolen ID token carries it. */
+export async function issueNativeNonce(env, now) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const nonce = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM auth_nonces WHERE expires_at <= ?").bind(now),
+    env.DB.prepare("INSERT INTO auth_nonces (nonce, expires_at) VALUES (?, ?)").bind(nonce, now + NATIVE_NONCE_TTL),
+  ]);
+  return nonce;
+}
+
+export async function consumeNativeNonce(env, nonce, now) {
+  if (typeof nonce !== "string" || nonce.length < 16 || nonce.length > 128) return false;
+  const row = await env.DB.prepare("DELETE FROM auth_nonces WHERE nonce = ? AND expires_at > ? RETURNING nonce")
+    .bind(nonce, now).first();
+  return Boolean(row);
+}
+
+export async function listUserSessions(env, claims, now) {
+  if (claims?.typ !== "user" || typeof claims.uid !== "string") return [];
+  const { results = [] } = await env.DB.prepare(
+    `SELECT sid, platform, device_label, created_at, last_seen_at FROM user_sessions
+     WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ?
+     ORDER BY last_seen_at DESC`
+  ).bind(claims.uid, now).all();
+  return results.map(r => ({
+    id: String(r.sid).slice(0, 8),
+    platform: r.platform,
+    deviceLabel: r.device_label || r.platform,
+    createdAt: Number(r.created_at),
+    lastSeenAt: Number(r.last_seen_at),
+    current: r.sid === claims.sid,
+  }));
+}
+
+export async function revokeOtherUserSessions(env, claims, now) {
+  const res = await env.DB.prepare(
+    "UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND sid <> ? AND revoked_at IS NULL"
+  ).bind(now, claims.uid, claims.sid).run();
+  return Number(res?.meta?.changes ?? res?.changes ?? 0);
 }

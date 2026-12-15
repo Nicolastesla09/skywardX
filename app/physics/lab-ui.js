@@ -286,10 +286,10 @@
         summary: meta
           ? (isEn ? meta.descEn : meta.descVi)
           : (isEn
-            ? "Listen to stars, planets, and deep-space nebulae—from Cassini's eerie Saturn radio sweeps and Mars desert winds to NGC 7293 (Eye of God) and colliding black holes."
-            : "Lắng nghe âm thanh từ hành tinh và tinh vân sâu thẳm: từ gió Sao Hỏa, sóng vô tuyến rợn người của Sao Thổ đến Tinh vân Mắt Chúa NGC 7293, hố đen Perseus và sóng hấp dẫn."),
+            ? "Illustrative synthesized soundscapes inspired by NASA sonifications: Saturn radio sweeps, Mars winds, the Helix Nebula (NGC 7293), pulsars and colliding black holes."
+            : "Âm thanh tổng hợp minh hoạ, phỏng theo các bản sonification của NASA: sóng vô tuyến Sao Thổ, gió Sao Hỏa, Tinh vân Xoắn Ốc NGC 7293, pulsar và sóng hấp dẫn."),
         observation: mode === "off"
-          ? (isEn ? "Pick NGC 7293, Perseus BH, Saturn, Jupiter, Mars, Crab 30.2Hz, or GW Chirp to audition live astrophysics." : "Chọn NGC 7293 (Mắt Chúa), Hố đen Perseus, Sao Thổ, Sao Mộc, Sao Hỏa hoặc Pulsar/Sóng hấp dẫn để nghe ngay.")
+          ? (isEn ? "Pick NGC 7293, Perseus BH, Saturn, Jupiter, Mars, Crab 30.2Hz, or GW Chirp to audition live astrophysics." : "Chọn NGC 7293 (Xoắn Ốc), Hố đen Perseus, Sao Thổ, Sao Mộc, Sao Hỏa hoặc Pulsar/Sóng hấp dẫn để nghe ngay.")
           : (isEn ? `Active cosmic audio: ${activeLabel}.` : `Đang phát âm thanh thiên văn: ${activeLabel}.`),
         equationHint: meta && meta.category === "planet_sun" ? "ω_c = qB / m" : (meta && meta.id === "ngc7293" ? "T_eff(WD) ≈ 120,000 K" : "P = 1 / ν_rot"),
       };

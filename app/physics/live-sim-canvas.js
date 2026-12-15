@@ -445,7 +445,7 @@
     const cy = h * 0.54;
 
     if (isHelix) {
-      // Glowing Eye of God (NGC 7293) concentric [O III] iris + crimson outer ring + cometary knots
+      // Glowing Helix Nebula (NGC 7293) concentric [O III] iris + crimson outer ring + cometary knots
       const R = Math.min(w * 0.24, h * 0.44);
       const pulse = 1 + (s.sonifyOn ? 0.08 * Math.sin(t * 2.4) : 0.03 * Math.sin(t * 1.4));
       ctx.save();

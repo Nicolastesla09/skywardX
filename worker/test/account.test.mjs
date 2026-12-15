@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 import { createHmac, generateKeyPairSync, createSign, randomUUID } from "node:crypto";
-import worker from "../src/index.js";
+import worker, { signJwt } from "../src/index.js";
 import { digest, passwordVerifier } from "../src/founder.js";
 import { clearJwksCache, exchangeAuthCode, verifyGoogleIdToken } from "../src/google-auth.js";
 
@@ -350,24 +350,32 @@ test("Google native Android ID token auth verifies JWKS signature, aud, exp, ema
     ...overrides,
   }, kp);
 
+  const srvNonce = async () => (await (await call("auth/google/nonce", {}, "", { Origin: nativeOrigin })).json()).nonce;
+  // Each rejection below carries a fresh server nonce, so the 401 comes from token verification.
+  const rejectNative = async (claims, mutate = tok => tok) => {
+    const n = await srvNonce();
+    const res = await call("auth/google/native", { id_token: mutate(makeIdToken({ nonce: n, ...claims })), nonce: n }, "", { Origin: nativeOrigin });
+    assert.equal(res.status, 401);
+    assert.equal((await res.json()).error, "invalid_google_token");
+  };
   // Foreign origin rejected
   assert.equal((await call("auth/google/native", { id_token: makeIdToken() }, "", { Origin: "https://evil.example" })).status, 403);
   // Wrong audience rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ aud: "other-app" }) }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({ aud: "other-app" });
   // Unverified email rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ email_verified: false }) }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({ email_verified: false });
   // Expired token rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ exp: now - 300 }) }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({ exp: now - 300 });
   // Tampered signature rejected
-  const tampered = makeIdToken().slice(0, -4) + "AAAA";
-  assert.equal((await call("auth/google/native", { id_token: tampered }, "", { Origin: nativeOrigin })).status, 401);
-  // Nonce mismatch rejected
-  assert.equal((await call("auth/google/native", { id_token: makeIdToken({ nonce: "n1" }), nonce: "n2" }, "", { Origin: nativeOrigin })).status, 401);
+  await rejectNative({}, tok => tok.slice(0, -4) + "AAAA");
+  // Token nonce differs from the server-issued nonce
+  await rejectNative({ nonce: "token-carries-another-nonce" });
 
   // Valid customer native login from Capacitor https://localhost
+  const okNonce = await srvNonce();
   const custRes = await call("auth/google/native", {
-    id_token: makeIdToken({ aud: androidClientId, nonce: "n-ok" }),
-    nonce: "n-ok",
+    id_token: makeIdToken({ aud: androidClientId, nonce: okNonce }),
+    nonce: okNonce,
     platform: "android",
     label: "Pixel 8",
   }, "", { Origin: nativeOrigin });
@@ -385,8 +393,10 @@ test("Google native Android ID token auth verifies JWKS signature, aud, exp, ema
   assert.equal((await call("asset-url?asset=hi21_4k.ktx2", null, custBody.sessionToken, { Origin: nativeOrigin })).status, 403);
 
   // Account switch to Founder on native
+  const fndNonce = await srvNonce();
   const fndRes = await call("auth/google/native", {
-    id_token: makeIdToken({ sub: "sub-founder-native", email: founderEmail, name: "Founder" }),
+    id_token: makeIdToken({ sub: "sub-founder-native", email: founderEmail, name: "Founder", nonce: fndNonce }),
+    nonce: fndNonce,
     platform: "android",
   }, "", { Origin: nativeOrigin });
   const fndBody = await fndRes.json();
@@ -451,7 +461,13 @@ test("RevenueCat webhook & /api/entitlements/revenuecat/sync enforce auth, grant
     throw new Error("Unexpected URL: " + u);
   });
 
-  const makeToken = (sub, email) => signRs256Jwt({
+  const rcNonce = async () => (await (await call("auth/google/nonce", {}, "", { Origin: nativeOrigin })).json()).nonce;
+  const nativeLogin = async (sub, email) => {
+    const n = await rcNonce();
+    return (await call("auth/google/native", { id_token: makeToken(sub, email, n), nonce: n }, "", { Origin: nativeOrigin })).json();
+  };
+  const makeToken = (sub, email, nonce) => signRs256Jwt({
+    nonce,
     iss: "https://accounts.google.com",
     aud: androidClientId,
     azp: androidClientId,
@@ -463,8 +479,8 @@ test("RevenueCat webhook & /api/entitlements/revenuecat/sync enforce auth, grant
     exp: rcNow + 300,
   }, kp);
 
-  const custLogin = await (await call("auth/google/native", { id_token: makeToken("sub-cust-rc", "buyer@example.com") }, "", { Origin: nativeOrigin })).json();
-  const fndLogin = await (await call("auth/google/native", { id_token: makeToken("sub-fnd-rc", founderEmail) }, "", { Origin: nativeOrigin })).json();
+  const custLogin = await nativeLogin("sub-cust-rc", "buyer@example.com");
+  const fndLogin = await nativeLogin("sub-fnd-rc", founderEmail);
   const custId = custLogin.user.id;
   const fndId = fndLogin.user.id;
 
@@ -593,3 +609,186 @@ test("worker/src avoids redirect: 'error' and fails closed on upstream 3xx redir
 });
 
 
+
+// ---------- SKY-015: native auth hardening ----------
+const NATIVE_FOUNDER = "lengocson0309@gmail.com";
+const NATIVE_ANDROID_ID = "android-sky015.apps.googleusercontent.com";
+
+async function nativeSetup(t, extra = {}) {
+  const kp = makeKeypair("kid-sky015");
+  const ctx = setup(t, {
+    FOUNDER_EMAIL_SHA256: await digest(NATIVE_FOUNDER),
+    GOOGLE_WEB_CLIENT_ID: "web-sky015.apps.googleusercontent.com",
+    GOOGLE_ANDROID_CLIENT_ID: NATIVE_ANDROID_ID,
+    ...extra,
+  });
+  ctx.mock(async url => {
+    if (String(url).includes("googleapis.com/oauth2/v3/certs")) return Response.json({ keys: [kp.jwk] });
+    throw Error("Unexpected URL " + url);
+  });
+  const idToken = (claims = {}) => signRs256Jwt({
+    iss: "https://accounts.google.com",
+    aud: NATIVE_ANDROID_ID,
+    sub: "sub-sky015",
+    email: "sky015@example.com",
+    email_verified: true,
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    ...claims,
+  }, kp);
+  const nonce = async () => {
+    const res = await ctx.call("auth/google/nonce", {}, "", { Origin: nativeOrigin });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.match(body.nonce, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(body.expiresIn, 300);
+    return body.nonce;
+  };
+  const login = async (claims = {}) => {
+    const n = await nonce();
+    const res = await ctx.call("auth/google/native", { id_token: idToken({ ...claims, nonce: n }), nonce: n, platform: "android" }, "", { Origin: nativeOrigin });
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+  return { ...ctx, idToken, nonce, login };
+}
+
+test("native sign-in requires a server-issued nonce", async t => {
+  const { call, idToken } = await nativeSetup(t);
+  const missing = await call("auth/google/native", { id_token: idToken() }, "", { Origin: nativeOrigin });
+  assert.equal(missing.status, 400);
+  assert.equal((await missing.json()).error, "nonce_required");
+  const forged = await call("auth/google/native", { id_token: idToken({ nonce: "client-made-nonce" }), nonce: "client-made-nonce" }, "", { Origin: nativeOrigin });
+  assert.equal(forged.status, 401);
+  assert.equal((await forged.json()).error, "nonce_invalid");
+});
+
+test("native nonce is single-use", async t => {
+  const { call, idToken, nonce } = await nativeSetup(t);
+  const n = await nonce();
+  const body = { id_token: idToken({ nonce: n }), nonce: n, platform: "android" };
+  const first = await call("auth/google/native", body, "", { Origin: nativeOrigin });
+  assert.equal(first.status, 200);
+  assert.ok((await first.json()).sessionToken);
+  const replay = await call("auth/google/native", body, "", { Origin: nativeOrigin });
+  assert.equal(replay.status, 401);
+  assert.equal((await replay.json()).error, "nonce_invalid");
+});
+
+test("native nonce expires after 300 s", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, idToken, nonce } = await nativeSetup(t);
+  const n = await nonce();
+  t.mock.timers.setTime(start + 301_000);
+  const res = await call("auth/google/native", { id_token: idToken({ nonce: n }), nonce: n }, "", { Origin: nativeOrigin });
+  assert.equal(res.status, 401);
+  assert.equal((await res.json()).error, "nonce_invalid");
+});
+
+test("founder session expires after 7 days", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login } = await nativeSetup(t);
+  const fnd = await login({ sub: "sub-fnd-ttl", email: NATIVE_FOUNDER });
+  assert.equal(fnd.owner, true);
+  // keep it active every 20 h so idle timeout never fires
+  for (let h = 20; h < 7 * 24; h += 20) {
+    t.mock.timers.setTime(start + h * 3600_000);
+    assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true, `hour ${h}`);
+  }
+  t.mock.timers.setTime(start + (7 * 86400 + 1) * 1000);
+  assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
+});
+
+test("founder session dies after 24 h idle but survives active use", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login, sql } = await nativeSetup(t);
+  const fnd = await login({ sub: "sub-fnd-idle", email: NATIVE_FOUNDER });
+  const sess = () => call("session", null, fnd.sessionToken, { Origin: nativeOrigin }).then(r => r.json());
+  t.mock.timers.setTime(start + 20 * 3600_000);
+  assert.equal((await sess()).authenticated, true);
+  t.mock.timers.setTime(start + 40 * 3600_000);
+  assert.equal((await sess()).authenticated, true);
+  t.mock.timers.setTime(start + 40 * 3600_000 + 86401_000);
+  assert.equal((await sess()).authenticated, false);
+  assert.ok(sql.prepare("SELECT revoked_at FROM user_sessions").get().revoked_at > 0);
+});
+
+test("legacy founder session with 30-day expiry is capped at 7 days of age", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login, sql, env } = await nativeSetup(t);
+  await login({ sub: "sub-fnd-legacy", email: NATIVE_FOUNDER });
+  // a session issued before the owner TTL existed: 30-day row and 30-day token
+  sql.prepare("UPDATE user_sessions SET expires_at = ?").run(Math.floor(start / 1000) + 30 * 86400);
+  const row = sql.prepare("SELECT sid, user_id FROM user_sessions").get();
+  const fnd = { sessionToken: await signJwt({ typ: "user", sid: row.sid, uid: row.user_id, plt: "android" }, env.JWT_SECRET, 30 * 86400) };
+  for (let h = 20; h < 7 * 24; h += 20) {
+    t.mock.timers.setTime(start + h * 3600_000);
+    assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true, `hour ${h}`);
+  }
+  t.mock.timers.setTime(start + (7 * 86400 + 60) * 1000);
+  assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
+});
+
+test("non-owner keeps 30-day session", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login } = await nativeSetup(t);
+  const user = await login();
+  assert.equal(user.owner, false);
+  t.mock.timers.setTime(start + 29 * 86400_000);
+  assert.equal((await (await call("session", null, user.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true);
+});
+
+test("session list shows only caller's live sessions and marks current", async t => {
+  const { call, login } = await nativeSetup(t);
+  const a1 = await login({ sub: "sub-list-a", email: "a@example.com" });
+  await login({ sub: "sub-list-a", email: "a@example.com" });
+  await login({ sub: "sub-list-b", email: "b@example.com" });
+  const res = await call("auth/sessions", null, a1.sessionToken, { Origin: nativeOrigin });
+  assert.equal(res.status, 200);
+  const { sessions } = await res.json();
+  assert.equal(sessions.length, 2);
+  assert.equal(sessions.filter(s => s.current).length, 1);
+  for (const s of sessions) {
+    assert.equal(s.id.length, 8);
+    assert.equal(s.platform, "android");
+    assert.ok(Number.isFinite(s.createdAt) && Number.isFinite(s.lastSeenAt));
+  }
+  assert.equal((await call("auth/sessions", null, "", { Origin: nativeOrigin })).status, 401);
+});
+
+test("revoke-others kills device B immediately", async t => {
+  const { call, login } = await nativeSetup(t);
+  const a = await login({ sub: "sub-rev", email: "rev@example.com" });
+  const b = await login({ sub: "sub-rev", email: "rev@example.com" });
+  const res = await call("auth/sessions/revoke-others", {}, a.sessionToken, { Origin: nativeOrigin });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).revoked, 1);
+  assert.equal((await (await call("session", null, b.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
+  assert.equal((await (await call("session", null, a.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true);
+  assert.equal((await call("auth/sessions/revoke-others", {}, "", { Origin: nativeOrigin })).status, 401);
+});
+
+test("Pro asset allowlist covers deep stars and 4K planets", async t => {
+  const { call, login } = await nativeSetup(t, {
+    R2_ENDPOINT: "https://acct.r2.cloudflarestorage.com",
+    R2_ACCESS_KEY_ID: "AKIDEXAMPLE",
+    R2_SECRET_ACCESS_KEY: "secret-example",
+    R2_BUCKET: "skywardx-pro-assets",
+  });
+  const fnd = await login({ sub: "sub-assets-fnd", email: NATIVE_FOUNDER });
+  const exp = await login({ sub: "sub-assets-exp", email: "explorer@example.com" });
+  const asset = (key, tok) => call("asset-url?asset=" + key, null, tok, { Origin: nativeOrigin });
+  for (const key of ["sky-c.bin", "jupiter_4k.webp", "earth_night_4k.webp", "hi21_4k.ktx2"]) {
+    const res = await asset(key, fnd.sessionToken);
+    assert.equal(res.status, 200, key);
+    assert.ok(new URL((await res.json()).url).pathname.endsWith("/" + key), key);
+  }
+  const denied = await asset("sky-c.bin", exp.sessionToken);
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).error, "pro_required");
+  assert.equal((await asset("jupiter_2k.webp", fnd.sessionToken)).status, 404);
+});

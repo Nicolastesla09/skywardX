@@ -174,7 +174,7 @@ test("SkyPhysicsAudio exposes >=14 cosmic sounds including NGC 7293, nebulae & p
     assert.ok(meta.descVi && meta.descEn, `Missing bilingual descriptions for ${id}`);
     assert.ok(meta.methodVi && meta.methodEn, `Missing provenance method for ${id}`);
   }
-  assert.equal(AudioEngine.getSoundMeta("ngc7293").eerie, true);
+  assert.equal(AudioEngine.getSoundMeta("ngc7293").provenance, "illustrative");
 
   // Verify object mappings
   const objCases = [
@@ -254,5 +254,5 @@ test("index.html, sky-webgl.js, and sw.js preserve NGC 7293 visuals, compass occ
 
   assert.match(webgl, /function fillHelixNebulaParticles\(/);
   assert.match(webgl, /objId === "NGC7293"/);
-  assert.match(sw, /skywardx-v3\.6-audio-1/);
+  assert.match(sw, /const CACHE_NAME = "skywardx-v3\.6-[\w-]+";/);
 });

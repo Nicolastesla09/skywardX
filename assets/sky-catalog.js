@@ -11,6 +11,7 @@
   const BASE_LIMIT_GLOBE = 6.0;   // naked-eye limit at globe zoom 1
   const BASE_LIMIT_DOME = 6.3;    // naked-eye limit at dome fov 64
   const MAX_STAR_LIMIT = 8.0;     // deepest tier shipped
+  const PRO_STAR_LIMIT = 10.5;    // deep tier sky-c.bin (Pro, signed URL)
   const LIMIT_PER_DECADE = 3.2;   // limiting magnitude gained per 10x zoom
   const DSO_BASE = 5.5;
   const DSO_PER_DECADE = 4.5;
@@ -82,7 +83,7 @@
     return Math.max(0.2, (view && view.globeZoom) || 1);
   }
 
-  function limits(view) {
+  function limits(view, maxStar = MAX_STAR_LIMIT) {
     const Z = zoomFactor(view);
     const dome = !!view && view.mode === "dome2d";
     let twi = 0;
@@ -90,7 +91,7 @@
       twi = 3.5 * smoothstep(-18, -6, view.sunAlt) + 2.5 * smoothstep(-6, 0, view.sunAlt);
     }
     const base = dome ? BASE_LIMIT_DOME : BASE_LIMIT_GLOBE;
-    const star = Math.max(-1.5, Math.min(MAX_STAR_LIMIT, base + LIMIT_PER_DECADE * Math.log10(Math.max(Z, 0.5))) - twi);
+    const star = Math.max(-1.5, Math.min(maxStar, base + LIMIT_PER_DECADE * Math.log10(Math.max(Z, 0.5))) - twi);
     const dso = Math.min(DSO_MAX, DSO_BASE + DSO_PER_DECADE * Math.log10(Math.max(Z, 0.2)) - twi);
     const starLbl = Z >= 1.6 ? 1.0 + 3.5 * Math.log10(Z) : -99;
     const dsoLbl = Z >= 1.6 ? dso - 1.5 : -99;
@@ -337,7 +338,7 @@
   }
   const MASTER_HIP = {Sirius:32349,Canopus:30438,RigilKent:71683,Proxima:70890,Arcturus:69673,Vega:91262,Capella:24608,Rigel:24436,Procyon:37279,Betelgeuse:27989,Achernar:7588,Altair:97649,Aldebaran:21421,Antares:80763,Spica:65474,Pollux:37826,Fomalhaut:113368,Deneb:102098,Regulus:49669,Alpheratz:677,Mirach:5447,Polaris:11767,Thuban:68756,Bellatrix:25336,Alnilam:26311,Alnitak:26727,Mintaka:25930,Saiph:27366,Dubhe:54061,Merak:53910,Phecda:58001,Megrez:59774,Alioth:62956,Mizar:65378,Alkaid:67301,Acrux:60718,Mimosa:62434,Gacrux:61084,Castor:36850};
   const api = {
-    BASE_LIMIT_GLOBE, BASE_LIMIT_DOME, MAX_STAR_LIMIT,
+    BASE_LIMIT_GLOBE, BASE_LIMIT_DOME, MAX_STAR_LIMIT, PRO_STAR_LIMIT,
     parseSks2, concatTiers, upperBound, zoomFactor, limits,
     DSO_SUB, hubbleVi, fmtArcmin, fmtLy, fmtCatDistance, loadScript, fmtStarCount, smoothstep,
     MASTER_HIP, buildDsoEntries, buildDsoVectors, buildStarEntries,

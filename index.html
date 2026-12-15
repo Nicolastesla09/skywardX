@@ -517,6 +517,14 @@
               </div>
 
               <div id="pl-scroll-body" class="pl-scroll-body scroll-area">
+                <!-- Knowledge level first: it decides how much of everything below is shown (SKY-018) -->
+                <div id="pl-level-bar" class="pl-ux-bar">
+                  <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
+                    <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
+                    <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
+                    <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
+                  </div>
+                </div>
                 <!-- Live 60 FPS Simulation Viewport -->
                 <div class="pl-live-viz-wrap">
                   <canvas id="pl-live-viz" class="pl-live-viz-canvas" aria-label="Interactive physics simulation viewport"></canvas>
@@ -532,9 +540,10 @@
                     <p id="pl-spec-title" class="text-xs font-bold text-ivory truncate">Visible / Optical</p>
                     <button id="pl-spec-reset" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[10px] font-mono text-gold">↺ Visible Sky</button>
                   </div>
-                  <p id="pl-spec-readout" class="text-[10px] font-mono text-jade">E = 2.24 eV • λ = 554 nm</p>
+                  <dl id="pl-spec-readout" class="pl-readout"></dl>
                   <p id="pl-spec-survey" class="text-[10px] font-mono text-muted">Gaia DR3 + NASA SVS Optical</p>
                   <input id="pl-spec-slider" type="range" min="-6" max="12" step="0.05" value="0.35" class="w-full accent-[#DFBC72]" />
+                  <div class="pl-num-row"><label for="pl-spec-ev-num">E (eV)</label><input id="pl-spec-ev-num" type="text" inputmode="decimal" class="pl-num-input" aria-label="Photon energy in eV" autocomplete="off" /></div>
                   <div class="grid grid-cols-5 gap-1">
                     <button type="button" data-spec-band="hi21" data-spec-label="HI 21cm" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">HI 21cm</button>
                     <button type="button" data-spec-band="cmb" data-spec-label="CMB" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">CMB</button>
@@ -552,12 +561,13 @@
                     <button id="pl-rel-on" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">Relativity Optics: OFF</button>
                     <button id="pl-rel-1g" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]">1g Rocket</button>
                   </div>
-                  <input id="pl-rel-beta" type="range" min="0" max="0.9999" step="0.0005" value="0.85" class="w-full accent-[#DFBC72]" />
+                  <input id="pl-rel-beta" type="range" min="0" max="4.9517" step="0.001" value="1.2562" class="w-full accent-[#DFBC72]" aria-label="Rapidity φ = artanh(v/c)" />
+                  <div class="pl-num-row"><label for="pl-rel-beta-num">β = v/c</label><input id="pl-rel-beta-num" type="text" inputmode="decimal" class="pl-num-input" aria-label="Speed as a fraction of c" autocomplete="off" /></div>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="pl-rel-vis" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">Visible Band (Eye)</button>
                     <button id="pl-rel-bol" type="button" class="px-2 py-1 rounded-lg bg-surface text-muted font-mono text-[10px]">Bolometric (All)</button>
                   </div>
-                  <p id="pl-rel-readout" class="text-[10px] font-mono text-jade"></p>
+                  <dl id="pl-rel-readout" class="pl-readout"></dl>
                   <p id="pl-rel-note" class="text-[11px] text-ivory/80 leading-snug"></p>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="pl-rel-launch-cockpit" type="button" class="px-2 py-1.5 rounded-lg bg-jade text-obsidian font-mono font-bold text-[10px]">🚀 Bay Cockpit 3D</button>
@@ -568,14 +578,15 @@
                 <!-- Pane 3: Black Hole 1D LUT & Hawking -->
                 <div id="pl-pane-bh" class="hidden space-y-2">
                   <input id="pl-bh-mass" type="range" min="-20" max="10" step="0.2" value="6.63" class="w-full accent-[#DFBC72]" />
+                  <div class="pl-num-row"><label for="pl-bh-mass-num">M (M☉)</label><input id="pl-bh-mass-num" type="text" inputmode="decimal" class="pl-num-input" aria-label="Black hole mass in solar masses" autocomplete="off" /></div>
                   <div class="grid grid-cols-4 gap-1">
                     <button type="button" data-bh-preset="10" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">10 M☉</button>
                     <button type="button" data-bh-preset="4300000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">Sgr A*</button>
                     <button type="button" data-bh-preset="6500000000" class="px-1.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px] hover:border-gold">M87*</button>
                     <button type="button" data-bh-preset="1e-18" class="px-1.5 py-1 rounded-lg bg-obsidian border border-gold/40 text-gold font-mono text-[10px] hover:border-gold">Primordial</button>
                   </div>
-                  <p id="pl-bh-readout" class="text-[10px] font-mono text-jade"></p>
-                  <p id="pl-bh-hawking" class="text-[10px] font-mono text-ivory/90"></p>
+                  <dl id="pl-bh-readout" class="pl-readout"></dl>
+                  <dl id="pl-bh-hawking" class="pl-readout"></dl>
                   <p id="pl-bh-optics-warn" class="hidden p-1.5 rounded-lg bg-crimson/15 border border-crimson/55 text-[10px] font-mono text-crimson"></p>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="pl-bh-open-orbit" type="button" class="px-2 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[10px]">🕳 Orbit Sgr A*</button>
@@ -596,7 +607,7 @@
                   <div id="pl-aud-info" class="hidden pl-aud-info-card">
                     <div class="flex items-center justify-between gap-2">
                       <p id="pl-aud-info-title" class="text-[11px] font-bold text-gold truncate">--</p>
-                      <span id="pl-aud-info-badge" class="hidden pl-aud-eerie-pill">Rợn gáy</span>
+                      <span id="pl-aud-info-badge" class="hidden pl-aud-prov-pill">Minh hoạ</span>
                     </div>
                     <p id="pl-aud-info-desc" class="text-[11px] text-ivory/85 leading-snug"></p>
                     <p id="pl-aud-info-method" class="text-[10px] font-mono text-jade"></p>
@@ -612,13 +623,13 @@
                   </div>
                 </div>
 
-                <!-- Level Selector, Experiment Goal & Explanation Card (after interactive controls) -->
+                <!-- Model assumptions for the active tab (SKY-018) -->
+                <details id="pl-assumptions" class="pl-assumptions">
+                  <summary id="pl-assumptions-title">Giả định của mô hình</summary>
+                  <ul id="pl-assumptions-list"></ul>
+                </details>
+                <!-- Explanation actions, experiment goal & explanation card -->
                 <div id="pl-ux-controls" class="pl-ux-bar">
-                  <div id="pl-level-group" class="pl-level-group" role="group" aria-label="Knowledge level">
-                    <button id="pl-lvl-basic" type="button" class="pl-level-btn is-active">Cơ bản</button>
-                    <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
-                    <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
-                  </div>
                   <div id="pl-ux-actions" class="pl-ux-actions">
                     <button id="pl-btn-explain" type="button" class="pl-ux-action-btn is-primary">💡 Giải thích hiện tượng</button>
                     <button id="pl-btn-next-exp" type="button" class="pl-ux-action-btn">⏭ Thử nghiệm tiếp theo</button>
@@ -1442,7 +1453,7 @@
               <div id="det-sound-card" class="hidden p-3 rounded-xl space-y-2 text-xs">
                 <div class="flex items-center justify-between gap-2">
                   <p id="det-sound-title" class="font-bold text-gold truncate">--</p>
-                  <span id="det-sound-badge" class="hidden pl-aud-eerie-pill">Rợn gáy</span>
+                  <span id="det-sound-badge" class="hidden pl-aud-prov-pill">Minh hoạ</span>
                 </div>
                 <p id="det-sound-desc" class="text-[11px] text-ivory/90 leading-relaxed">--</p>
                 <p id="det-sound-method" class="text-[10px] font-mono text-jade">--</p>
@@ -2330,6 +2341,18 @@
                 <code id="pr-receipt-key"></code>
               </div>
               <button id="pr-manage-upgrade" type="button" class="account-primary" hidden></button>
+              <div id="pr-sessions" class="account-sessions" hidden>
+                <p id="pr-sessions-title" class="account-sessions-title"></p>
+                <ul id="pr-sessions-list" class="account-sessions-list"></ul>
+                <button id="btn-revoke-other-sessions" type="button" class="account-secondary" hidden></button>
+                <div id="pr-revoke-confirm" class="auth-confirm" hidden>
+                  <p id="pr-revoke-warn"></p>
+                  <div class="account-actions">
+                    <button id="pr-revoke-cancel" type="button" class="account-secondary"></button>
+                    <button id="pr-revoke-yes" type="button" class="account-primary account-danger-btn"></button>
+                  </div>
+                </div>
+              </div>
               <button id="pr-btn-deactivate" type="button" class="account-secondary"></button>
               <button id="pr-btn-delete" type="button" class="account-link account-danger" hidden></button>
               <div id="pr-delete-confirm" class="auth-confirm" hidden>
@@ -2413,12 +2436,15 @@
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
   <script src="./app/physics/lab-ui.js"></script>
+  <script src="./app/physics/lab-controls.js"></script>
   <script src="./app/physics/lab-sheet.js"></script>
   <script src="./app/physics/live-sim-canvas.js"></script>
   <script src="./app/localization/i18n-v32.js"></script>
   <script src="./app/ui/ux-controls.js"></script>
   <script src="./app/core/storage.js"></script>
   <script src="./app/astronomy/catalog-blackholes.js"></script>
+  <script src="./app/astronomy/lunar-calendar.js"></script>
+  <script src="./app/astronomy/pro-assets.js"></script>
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
   <script src="./assets/license-client.js"></script>
@@ -3605,7 +3631,7 @@
         { id: "M20", ngc: "NGC 6514", type: "nebula", vi: "Tinh vân Ba Thùy", en: "Trifid Nebula", ra: 270.675, dec: -23.0333, mag: 6.3, dist: "4,100 năm ánh sáng", desc: "Kết hợp cả tinh vân phát xạ đỏ, phản xạ xanh và tinh vân tối.", descEn: "Combines a crimson emission cloud, azure reflection nebula, and dividing dark dust lanes." },
         { id: "M27", ngc: "NGC 6853", type: "nebula", vi: "Tinh vân Quả Tạ", en: "Dumbbell Nebula", ra: 299.9016, dec: 22.7212, mag: 7.5, dist: "1,360 năm ánh sáng", desc: "Tinh vân hành tinh đầu tiên từng được Charles Messier phát hiện.", descEn: "First planetary nebula ever cataloged by Charles Messier, in Vulpecula." },
         { id: "M57", ngc: "NGC 6720", type: "nebula", vi: "Tinh vân Chiếc Nhẫn", en: "Ring Nebula", ra: 283.3962, dec: 33.0292, mag: 8.8, dist: "2,570 năm ánh sáng", desc: "Vòng khí phát sáng hoàn hảo trong chòm Thiên Cầm.", descEn: "Classic glowing torus of ionized gas expelled by an aging star in Lyra." },
-        { id: "NGC7293", ngc: "C63", catId: "C63", type: "nebula", sub: "pn", con: "Aqr", vi: "Tinh vân Xoắn Ốc — Mắt Chúa (NGC 7293)", en: "Helix Nebula — Eye of God (NGC 7293)", aliases: ["Helix", "Helix Nebula", "Tinh vân Helix", "Tinh vân Xoắn Ốc", "Mắt Chúa", "Con Mắt Chúa", "Eye of God", "Caldwell 63", "C63", "NGC 7293", "NGC7293"], ra: 337.4107, dec: -20.8373, mag: 7.3, dist: "650 năm ánh sáng", distLy: 650, desc: "Tinh vân hành tinh gần Trái Đất nhất (~650 năm ánh sáng, chòm Bảo Bình), nổi tiếng với dáng 'Con Mắt Chúa' rực rỡ quanh sao lùn trắng nóng 120.000 K và âm thanh hóa NASA rợn gáy.", descEn: "One of the closest planetary nebulae (~650 ly, Aquarius), nicknamed the 'Eye of God'—a glowing double-ring gas shell around a 120,000 K white dwarf with an eerie NASA sonification." },
+        { id: "NGC7293", ngc: "C63", catId: "C63", type: "nebula", sub: "pn", con: "Aqr", vi: "Tinh vân Xoắn Ốc (NGC 7293)", en: "Helix Nebula (NGC 7293)", aliases: ["Helix", "Helix Nebula", "Tinh vân Helix", "Tinh vân Xoắn Ốc", "Mắt Chúa", "Con Mắt Chúa", "Eye of God", "Caldwell 63", "C63", "NGC 7293", "NGC7293"], ra: 337.4107, dec: -20.8373, mag: 7.3, dist: "650 năm ánh sáng", distLy: 650, desc: "Tinh vân hành tinh gần Trái Đất nhất (~650 năm ánh sáng, chòm Bảo Bình), nổi tiếng với dáng 'Con Mắt Chúa' rực rỡ quanh sao lùn trắng nóng 120.000 K và âm thanh hóa NASA rợn gáy.", descEn: "One of the closest planetary nebulae (~650 ly, Aquarius), nicknamed the 'Eye of God'—a glowing double-ring gas shell around a 120,000 K white dwarf with an eerie NASA sonification." },
         { id: "NGC3372", ngc: "Carina", type: "nebula", vi: "Tinh vân Thuyền Để (Carina)", en: "Carina Nebula", ra: 161.265, dec: -59.8678, mag: 1.0, dist: "8,500 năm ánh sáng", desc: "Một trong những vùng hình thành sao lớn và sáng nhất bầu trời.", descEn: "One of the largest and brightest diffuse star-forming complexes in the sky." },
         { id: "IC434", ngc: "B33", type: "nebula", vi: "Tinh vân Đầu Ngựa", en: "Horsehead Nebula", ra: 85.2458, dec: -2.4583, mag: 6.8, dist: "1,375 năm ánh sáng", desc: "Tinh vân tối hình đầu ngựa nổi tiếng ngay dưới ngôi sao Alnitak.", descEn: "Iconic dark dust silhouette rising in front of glowing pink hydrogen gas below Alnitak." },
         { id: "NGC7000", ngc: "C20", type: "nebula", vi: "Tinh vân Bắc Mỹ", en: "North America Nebula", ra: 314.75, dec: 44.33, mag: 4.0, dist: "2,590 năm ánh sáng", desc: "Tinh vân phát xạ rộng lớn gần sao Deneb trong chòm Thiên Nga.", descEn: "Expansive emission nebula beside Deneb in Cygnus resembling the continent's silhouette." },
@@ -4051,7 +4077,7 @@
           bestSeasonVi: "Tháng 3 – Tháng 6", bestSeasonEn: "March – June",
         },
         NGC7293: {
-          distLy: 650, spectralClass: "Planetary Nebula (DAO White Dwarf)", starTypeVi: "Tinh Vân Hành Tinh (Mắt Chúa)", starTypeEn: "Planetary Nebula (Eye of God)", typeColor: "#38D6C4",
+          distLy: 650, spectralClass: "Planetary Nebula (DAO White Dwarf)", starTypeVi: "Tinh Vân Hành Tinh", starTypeEn: "Planetary Nebula", typeColor: "#38D6C4",
           tempK: "120,000 K (sao lùn trắng lõi)", massRad: "~0.57 M☉ lõi • Rộng 5,74 ly (~25′)",
           massRadEn: "~0.57 M☉ core • Span 5.74 ly (~25′)",
           coreVi: "Sao lùn trắng WD 2226-210 bức xạ cực tím thắp sáng vòng trong [O III] xanh ngọc, vành xoắn ngoài H-α đỏ rực và ~40.000 nút khí sao chổi",
@@ -7013,102 +7039,8 @@
       /* =================================================================
          7. HỒ NGỌC ĐỨC VIETNAMESE LUNAR CALENDAR (UTC+7) & TỬ VI 12-PALACE
          ================================================================= */
-      function jdFromDate(dd, mm, yy) {
-        const a = Math.floor((14 - mm) / 12);
-        const y = yy + 4800 - a;
-        const m = mm + 12 * a - 3;
-        let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
-        if (jd < 2299161) {
-          jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
-        }
-        return jd;
-      }
-
-      function getNewMoonDay(k, timeZone) {
-        const T = k / 1236.85;
-        const T2 = T * T;
-        const T3 = T2 * T;
-        const dr = Math.PI / 180;
-        let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
-        Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
-        const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
-        const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
-        const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
-        let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
-        C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
-        C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
-        C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
-        C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
-        C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
-        C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
-        const deltat = (T < -11) ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3) : (-0.000278 + 0.000265 * T + 0.000262 * T2);
-        return Math.floor(Jd1 + C1 - deltat + 0.5 + timeZone / 24);
-      }
-
-      function getSunLongitude(jdn, timeZone) {
-        const T = (jdn - 2451545.5 - timeZone / 24) / 36525;
-        const T2 = T * T;
-        const dr = Math.PI / 180;
-        const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
-        const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
-        let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
-        DL += (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
-        let L = (L0 + DL) * dr;
-        L = L - Math.PI * 2 * Math.floor(L / (Math.PI * 2));
-        return Math.floor(L / Math.PI * 6);
-      }
-
-      function getLunarMonth11(yy, timeZone) {
-        const off = jdFromDate(31, 12, yy) - 2415021;
-        const k = Math.floor(off / 29.530588853);
-        let nm = getNewMoonDay(k, timeZone);
-        if (getSunLongitude(nm, timeZone) >= 9) nm = getNewMoonDay(k - 1, timeZone);
-        return nm;
-      }
-
-      function getLeapMonthOffset(a11, timeZone) {
-        const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
-        let last = 0;
-        let i = 1;
-        let arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-        do {
-          last = arc;
-          i++;
-          arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-        } while (arc !== last && i < 14);
-        return i - 1;
-      }
-
-      function convertSolar2Lunar(dd, mm, yy, timeZone) {
-        const dayNumber = jdFromDate(dd, mm, yy);
-        const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
-        let monthStart = getNewMoonDay(k + 1, timeZone);
-        if (monthStart > dayNumber) monthStart = getNewMoonDay(k, timeZone);
-        let a11 = getLunarMonth11(yy, timeZone);
-        let b11 = a11;
-        let lunarYear;
-        if (a11 >= monthStart) {
-          lunarYear = yy;
-          a11 = getLunarMonth11(yy - 1, timeZone);
-        } else {
-          lunarYear = yy + 1;
-          b11 = getLunarMonth11(yy + 1, timeZone);
-        }
-        const lunarDay = dayNumber - monthStart + 1;
-        const diff = Math.floor((monthStart - a11) / 29);
-        let lunarLeap = 0;
-        let lunarMonth = diff + 11;
-        if (b11 - a11 > 365) {
-          const leapMonthDiff = getLeapMonthOffset(a11, timeZone);
-          if (diff >= leapMonthDiff) {
-            lunarMonth = diff + 10;
-            if (diff === leapMonthDiff) lunarLeap = 1;
-          }
-        }
-        if (lunarMonth > 12) lunarMonth -= 12;
-        if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
-        return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
-      }
+      // Lunar calendar algorithm lives in app/astronomy/lunar-calendar.js (SKY-022).
+      function convertSolar2Lunar(dd, mm, yy, timeZone) { return window.SkyLunar.convertSolar2Lunar(dd, mm, yy, timeZone); }
 
       /* BIRTHTIME_BEGIN */
       // Exact birth time -> Earthly Branch hour. Chi h covers [120h-60, 120h+60) minutes of the day (Ty = 23:00-00:59).
@@ -10317,8 +10249,8 @@
             setTxt("det-sound-title", `${meta.icon} ${isEn ? meta.nameEn : meta.nameVi}`);
             const badge = $("det-sound-badge");
             if (badge) {
-              badge.classList.toggle("hidden", !meta.eerie);
-              badge.textContent = t32("audEerieTag", isEn ? "Eerie" : "Rợn gáy");
+              badge.classList.toggle("hidden", meta.provenance !== "illustrative");
+              badge.textContent = t32("audProvTag", isEn ? "Illustrative" : "Minh hoạ");
             }
             setTxt("det-sound-desc", isEn ? meta.descEn : meta.descVi);
             setTxt("det-sound-method", isEn ? meta.methodEn : meta.methodVi);
@@ -16979,7 +16911,7 @@
         state.solarSystem = ss;
         const lst = ss.lst;
         state.projectedHits = [];
-        state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 });
+        state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 }, state.proStarLimit || window.SkyCatalog.MAX_STAR_LIMIT);
 
         ctx.clearRect(0, 0, cw, ch);
         if (state.immersive) immApplyFlags();
@@ -17171,6 +17103,15 @@
               if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.setSkyStars(all);
               state.catReady.starsB = true;
               updateCatalogPill();
+              // Pro deep tier (mag 8-10.5): signed URL from the Worker, silently absent otherwise.
+              const c = window.SkyProAssets ? await window.SkyProAssets.loadProStarTier(window.SkyLicense, fetch, SC.parseSks2) : null;
+              if (c && c.n) {
+                all = SC.concatTiers(all, c);
+                state.catStars2dTotal = all.n;
+                state.proStarLimit = SC.PRO_STAR_LIMIT;
+                if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.setSkyStars(all);
+                updateCatalogPill();
+              }
             } catch (e) { /* tier B is optional */ }
           } catch (e) {
             /* keep the legacy procedural sky when the catalogue cannot be fetched (e.g. file://) */
@@ -20395,6 +20336,32 @@
         syncZoomRockerPosition();
       }
 
+      // SKY-018: typed values beside sliders; never overwrite a field the user is editing.
+      const fmtLabNum = (x) => (x !== 0 && (Math.abs(x) >= 1e5 || Math.abs(x) < 1e-3)
+        ? x.toExponential(2).replace("e+", "e")
+        : Number(x.toPrecision(3)).toString());
+      function setLabNum(id, value) {
+        const el = $(id);
+        if (!el || document.activeElement === el) return;
+        el.value = value;
+        el.removeAttribute("aria-invalid");
+      }
+      function syncLabAssumptions(tab, isEn) {
+        const box = $("pl-assumptions");
+        const C = window.SkyLabControls;
+        if (!box || !C) return;
+        const set = C.MODEL_ASSUMPTIONS[tab];
+        box.hidden = !set;
+        if (!set) return;
+        setTxt("pl-assumptions-title", isEn ? "Model assumptions" : "Giả định của mô hình");
+        const list = $("pl-assumptions-list");
+        list.replaceChildren(...set[isEn ? "en" : "vi"].map((line) => {
+          const li = document.createElement("li");
+          li.textContent = line;
+          return li;
+        }));
+      }
+
       function syncPhysicsLabUI() {
         const isEn = state.lang === "en";
         const P = v31Core();
@@ -20403,6 +20370,7 @@
         const t32 = (k, fb) => (I ? I.t(k, state.lang) : fb);
         const ph = state.physics;
         const tab = state.physicsLabTab || "spectrum";
+        syncLabAssumptions(tab, isEn);
 
         setTxt("pl-title", t32("labTitle", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý"));
         [
@@ -20427,9 +20395,10 @@
           const spec = P.spectrumFromLogEv(ph.specLogEv);
           ph.specBandId = spec.band.id;
           const sl = $("pl-spec-slider"); if (sl) sl.value = String(ph.specLogEv);
+          setLabNum("pl-spec-ev-num", fmtLabNum(Math.pow(10, ph.specLogEv)));
           setTxt("pl-spec-title", isEn ? spec.band.nameEn : spec.band.nameVi);
           if (window.SkyEquationsUI) {
-            setHtml("pl-spec-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("spectrum", spec, state.lang, P));
+            setHtml("pl-spec-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("spectrum", spec, state.lang, P)));
           } else {
             setTxt("pl-spec-readout", `E = ${spec.energyLabel} • λ = ${spec.wavelengthLabel} • ν = ${spec.freqLabel}`);
           }
@@ -20460,7 +20429,8 @@
             : "px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[10px]";
         }
         const bSl = $("pl-rel-beta");
-        if (bSl) bSl.value = String(ph.relBeta);
+        if (bSl) bSl.value = String(window.SkyLabControls ? window.SkyLabControls.rapidityFromBeta(ph.relBeta) : ph.relBeta);
+        setLabNum("pl-rel-beta-num", ph.relBeta === 0 ? "0" : ph.relBeta.toFixed(4));
         const visBtn = $("pl-rel-vis"), bolBtn = $("pl-rel-bol"), r1gBtn = $("pl-rel-1g");
         if (visBtn) {
           visBtn.textContent = t32("relVis", isEn ? "Visible Band (Eye)" : "Ánh sáng thấy (Mắt người)");
@@ -20481,7 +20451,7 @@
           const route = getCockpitRouteInfo();
           const fl = P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, ph.relBeta, ph.rel1gRocket);
           if (window.SkyEquationsUI) {
-            setHtml("pl-rel-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("relativity", fl, state.lang, P));
+            setHtml("pl-rel-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("relativity", fl, state.lang, P)));
           } else {
             const gStr = fl.gamma >= 1000 ? P.formatSci(fl.gamma, 3) : (fl.beta === 0 ? "1" : fl.gamma.toFixed(3));
             const bStr = fl.beta === 0 ? "0" : fl.beta.toFixed(4);
@@ -20503,10 +20473,11 @@
         if (P) {
           const mSl = $("pl-bh-mass");
           if (mSl) mSl.value = String(Math.log10(Math.max(1e-24, ph.bhMassSolar)));
+          setLabNum("pl-bh-mass-num", fmtLabNum(ph.bhMassSolar));
           const hk = P.computeHawking(ph.bhMassSolar);
           if (window.SkyEquationsUI) {
-            setHtml("pl-bh-readout", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_geom", hk, state.lang, P));
-            setHtml("pl-bh-hawking", window.SkyEquationsUI.formatPhysicsReadoutHtml("bh_hawking", hk, state.lang, P));
+            setHtml("pl-bh-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("bh_geom", hk, state.lang, P)));
+            setHtml("pl-bh-hawking", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("bh_hawking", hk, state.lang, P)));
           } else {
             setTxt("pl-bh-readout", `M=${P.formatSci(hk.massSolar, 3)} M☉ • Rs=${P.formatSci(hk.rsMeters, 3)} m • r_ph=1.5Rs • b_c=2.598Rs`);
             setTxt("pl-bh-hawking", `T_H = ${P.formatSci(hk.hawkingTempK, 3)} K • λ_peak ≈ ${hk.peakWavelengthLabel}`);
@@ -20549,7 +20520,7 @@
         const audLibEl = $("pl-aud-library");
         if (audLibEl && A && typeof A.getCatalog === "function") {
           const catalog = A.getCatalog();
-          const eerieLbl = t32("audEerieTag", isEn ? "Eerie" : "Rợn gáy");
+          const provLbl = t32("audProvTag", isEn ? "Illustrative" : "Minh hoạ");
           const groups = [
             ["nebula_bh", t32("audLibNebula", isEn ? "👁 Nebulae & Black Holes" : "👁 Tinh vân & Hố đen")],
             ["planet_sun", t32("audLibPlanet", isEn ? "🪐 Planets & Sun" : "🪐 Hành tinh & Mặt Trời")],
@@ -20559,7 +20530,7 @@
             const chips = items.map((it) => {
               const active = aud.physicsMode === it.id;
               const lbl = `${it.icon} ${isEn ? it.shortEn : it.shortVi}`;
-              const badge = it.eerie ? `<span class="pl-aud-eerie-pill">${escapeHtml(eerieLbl)}</span>` : "";
+              const badge = it.provenance === "illustrative" ? `<span class="pl-aud-prov-pill">${escapeHtml(provLbl)}</span>` : "";
               return `<button type="button" data-aud-mode="${escapeHtml(it.id)}" class="pl-aud-chip${active ? " is-active" : ""}" aria-pressed="${active ? "true" : "false"}"><span class="pl-aud-chip-label">${escapeHtml(lbl)}</span>${badge}</button>`;
             }).join("");
             return `<div class="pl-aud-group"><p class="pl-aud-group-title">${escapeHtml(titleTxt)}</p><div class="pl-aud-grid">${chips}</div></div>`;
@@ -20573,8 +20544,8 @@
             setTxt("pl-aud-info-title", `${t32("audNowPlaying", isEn ? "Now playing:" : "Đang phát:")} ${activeAudMeta.icon} ${isEn ? activeAudMeta.nameEn : activeAudMeta.nameVi}`);
             const bEl = $("pl-aud-info-badge");
             if (bEl) {
-              bEl.classList.toggle("hidden", !activeAudMeta.eerie);
-              bEl.textContent = t32("audEerieTag", isEn ? "Eerie" : "Rợn gáy");
+              bEl.classList.toggle("hidden", activeAudMeta.provenance !== "illustrative");
+              bEl.textContent = t32("audProvTag", isEn ? "Illustrative" : "Minh hoạ");
             }
             setTxt("pl-aud-info-desc", isEn ? activeAudMeta.descEn : activeAudMeta.descVi);
             setTxt("pl-aud-info-method", isEn ? activeAudMeta.methodEn : activeAudMeta.methodVi);
@@ -21040,11 +21011,12 @@
 
         on("pl-rel-on", "click", () => { state.physics.relOn = !state.physics.relOn; syncPhysicsLabUI(); syncV31HudVisibility(); });
         on("pl-rel-beta", "input", (e) => {
-          const val = parseFloat(e.target.value);
+          const C = window.SkyLabControls;
+          const val = C ? C.betaFromRapidity(parseFloat(e.target.value)) : parseFloat(e.target.value);
           const maxB = L ? L.getMaxBeta() : 0.85;
-          if (val > maxB) {
+          if (val > maxB + 1e-9) {
             state.physics.relBeta = maxB;
-            e.target.value = String(maxB);
+            e.target.value = String(C ? C.rapidityFromBeta(maxB) : maxB);
             openPricingModal(state.lang === "en"
               ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro $20"
               : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro 189k / $20");
@@ -21057,6 +21029,34 @@
           syncPhysicsLabUI();
           syncV31HudVisibility();
         });
+        // Typed numbers drive the sliders, so Pro gating and state updates stay in the slider handlers.
+        // The slider snaps to its step, so an accepted typed value is written back exactly afterwards.
+        const bindLabNum = (numId, sliderId, toSlider, applyExact) => on(numId, "change", (e) => {
+          const C = window.SkyLabControls;
+          const sl = $(sliderId);
+          const v = C ? C.parseNumberInput(e.target.value) : NaN;
+          const pos = Number.isFinite(v) ? toSlider(v, C) : NaN;
+          if (!sl || !Number.isFinite(pos)) {
+            e.target.setAttribute("aria-invalid", "true");
+            return;
+          }
+          e.target.removeAttribute("aria-invalid");
+          const lo = Number(sl.min), hi = Number(sl.max);
+          const step = Number(sl.step || 0);
+          const inRange = pos >= lo - step && pos <= hi + step; // slider bounds are rounded to its step
+          sl.value = String(Math.min(hi, Math.max(lo, pos)));
+          sl.dispatchEvent(new Event("input", { bubbles: true }));
+          // Pro gating resets the slider elsewhere; only keep the exact value when the slider kept ours.
+          if (inRange && Math.abs(Number(sl.value) - pos) <= step) applyExact(v);
+          e.target.blur();
+          syncPhysicsLabUI();
+        });
+        bindLabNum("pl-spec-ev-num", "pl-spec-slider", (ev) => (ev > 0 ? Math.log10(ev) : NaN),
+          (ev) => { state.physics.specLogEv = Math.log10(ev); });
+        bindLabNum("pl-rel-beta-num", "pl-rel-beta", (b, C) => (b >= 0 && b < 1 ? C.rapidityFromBeta(b) : NaN),
+          (b) => { state.physics.relBeta = b; });
+        bindLabNum("pl-bh-mass-num", "pl-bh-mass", (m) => (m > 0 ? Math.log10(m) : NaN),
+          (m) => { state.physics.bhMassSolar = m; });
         on("pl-rel-vis", "click", () => { state.physics.relVisibleOnly = true; syncPhysicsLabUI(); });
         on("pl-rel-bol", "click", () => { state.physics.relVisibleOnly = false; syncPhysicsLabUI(); });
         on("pl-rel-1g", "click", () => {
@@ -21262,6 +21262,10 @@
           state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.init($("sky-webgl-canvas")));
           if (state.webglReady) {
             window.SkyWebGLEngine.setStarCatalog(MASTER_STARS, OFFLINE_STARFIELD, []);
+            // Pro 4K planet maps via signed URLs; 2K bundled maps otherwise (SKY-021).
+            if (window.SkyProAssets && window.SkyWebGLEngine.setOrbitTextureResolver) {
+              window.SkyWebGLEngine.setOrbitTextureResolver((body, slot) => window.SkyProAssets.resolvePlanetTexture(window.SkyLicense, body, slot));
+            }
             updateCatalogPill();
           }
           resizeCanvas();

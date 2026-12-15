@@ -174,16 +174,32 @@ async function checkRateLimit(db, key, limit = 15, windowSec = 60) {
   return row.count <= limit;
 }
 
+// Pro-only files served from R2 via short-lived signed URLs (SKY-021). Never ship these in the public bundle.
 const ALLOWED_ASSETS = new Set([
+  // 4K all-sky survey maps for the spectrum lab
   "hi21_4k.ktx2",
   "cmb_planck_4k.ktx2",
   "xray_erosita_4k.ktx2",
   "gamma_fermi_4k.ktx2",
+  // deep star tier, mag 8.0-10.5
+  "sky-c.bin",
+  // 4K planet albedo maps (free build ships 2K)
+  "earth_day_4k.webp",
+  "earth_night_4k.webp",
+  "jupiter_4k.webp",
+  "saturn_4k.webp",
+  "mars_4k.webp",
+  "moon_4k.webp",
+  "mercury_4k.webp",
+  "neptune_4k.webp",
 ]);
 
 const NATIVE_API_PATHS = new Set([
   "/api/session",
   "/api/auth/google/native",
+  "/api/auth/google/nonce",
+  "/api/auth/sessions",
+  "/api/auth/sessions/revoke-others",
   "/api/auth/logout",
   "/api/auth/account/delete",
   "/api/entitlements/revenuecat/sync",
@@ -465,9 +481,10 @@ export default {
         });
         const user = await googleAuth.upsertGoogleUser(env, profile, now);
         const sessClaims = await googleAuth.createUserSession(env, user, "web", "Web", now);
-        const sessionJwt = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.USER_SESSION_TTL);
+        const ttl = googleAuth.sessionTtlFor(user);
+        const sessionJwt = await signJwt(sessClaims, env.JWT_SECRET, ttl);
         return redirectResp(`${webOrigin}/?auth=ok`, [
-          cookie(sessionJwt, googleAuth.USER_SESSION_TTL, "skyw_session"),
+          cookie(sessionJwt, ttl, "skyw_session"),
           clearState,
         ]);
       } catch (err) {
@@ -479,23 +496,32 @@ export default {
       }
     }
 
+    if (post && path === "/api/auth/google/nonce") {
+      if (!googleAuth.nativeConfigured(env)) return unavailable();
+      if (!await checkRateLimit(db, "gnonce:" + ip, 20, 60)) return limited();
+      const nonce = await googleAuth.issueNativeNonce(env, now);
+      return reply({ nonce, expiresIn: googleAuth.NATIVE_NONCE_TTL });
+    }
+
     if (post && path === "/api/auth/google/native") {
       if (Number(req.headers.get("Content-Length")) > 16384) return reply({ error: "bad_request" }, 413);
       if (!googleAuth.nativeConfigured(env)) return unavailable();
       if (!await checkRateLimit(db, "gnat:" + ip, 15, 60)) return limited();
       const body = await req.json().catch(() => null);
       if (!body || typeof body.id_token !== "string") return reply({ error: "bad_request" }, 400);
+      if (typeof body.nonce !== "string" || !body.nonce) return reply({ error: "nonce_required" }, 400);
+      if (!await googleAuth.consumeNativeNonce(env, body.nonce, now)) return reply({ error: "nonce_invalid" }, 401);
       try {
         const profile = await googleAuth.verifyGoogleIdToken(body.id_token, {
           audiences: googleAuth.allowedAudiences(env),
-          expectedNonce: typeof body.nonce === "string" && body.nonce ? body.nonce : null,
+          expectedNonce: body.nonce,
           now,
           jwksUrl: env.GOOGLE_JWKS_URL,
         });
         const user = await googleAuth.upsertGoogleUser(env, profile, now);
         const platform = body.platform === "ios" ? "ios" : "android";
         const sessClaims = await googleAuth.createUserSession(env, user, platform, body.label || platform, now);
-        const sessionToken = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.USER_SESSION_TTL);
+        const sessionToken = await signJwt(sessClaims, env.JWT_SECRET, googleAuth.sessionTtlFor(user));
         const ents = await revenuecat.getActiveEntitlements(env.DB, user.id, now);
         return reply({
           ...googleAuth.formatUserSession(user, platform, ents),
@@ -508,6 +534,19 @@ export default {
         }));
         return reply({ error: "invalid_google_token" }, 401);
       }
+    }
+
+    if (get && path === "/api/auth/sessions") {
+      const sess = await googleAuth.loadUserSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized" }, 401);
+      return reply({ sessions: await googleAuth.listUserSessions(env, claims, now) });
+    }
+
+    if (post && path === "/api/auth/sessions/revoke-others") {
+      if (!await checkRateLimit(db, "srev:" + ip, 10, 300)) return limited();
+      const sess = await googleAuth.loadUserSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized" }, 401);
+      return reply({ revoked: await googleAuth.revokeOtherUserSessions(env, claims, now) });
     }
 
     if (post && (path === "/api/auth/logout" || path === "/api/deactivate")) {

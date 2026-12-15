@@ -67,15 +67,15 @@
     explorer: new Set(["eastern_sky", "spec_cmb", "spec_visible", "bh_default", "guided_free", "equations_full"]),
     pro: new Set([
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
-      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro",
+      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro", "deep_catalog", "hd_planets",
     ]),
     founder: new Set([
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
-      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro",
+      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro", "deep_catalog", "hd_planets",
     ]),
     educator: new Set([
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
-      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro",
+      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro", "deep_catalog", "hd_planets",
       "presentation_mode", "share_preset", "commercial_rights",
     ]),
   };
@@ -299,6 +299,24 @@
     }
   }
 
+  // The nonce must come from the server and is consumed by the next native sign-in.
+  async function requestNativeNonce() {
+    const data = await callApi("auth/google/nonce", {});
+    return data.ok && typeof data.nonce === "string" && data.nonce
+      ? { ok: true, nonce: data.nonce }
+      : { ok: false, error: data.error || "unavailable" };
+  }
+
+  async function listSessions() {
+    const data = await callApi("auth/sessions");
+    return data.ok && Array.isArray(data.sessions) ? { ok: true, sessions: data.sessions } : { ok: false, error: data.error || "unavailable" };
+  }
+
+  async function revokeOtherSessions() {
+    const data = await callApi("auth/sessions/revoke-others", {});
+    return data.ok ? { ok: true, revoked: Number(data.revoked) || 0 } : { ok: false, error: data.error || "unavailable" };
+  }
+
   async function signInWithGoogleNative(idToken, nonce, platform = "android") {
     return changeSession("auth/google/native", {
       id_token: idToken,
@@ -359,9 +377,12 @@
         const ttlMs = (data.expiresIn || 300) * 1000;
         state.signedAssetCache[assetKey] = { url: data.url, expiresAt: now + ttlMs };
         if (state.renewTimers[assetKey]) clearTimeout(state.renewTimers[assetKey]);
-        state.renewTimers[assetKey] = setTimeout(() => {
-          getSignedAssetUrl(assetKey, onRenewed).then((fresh) => { if (fresh && onRenewed) onRenewed(fresh); });
-        }, Math.max(30000, ttlMs - 45000));
+        // One-shot downloads (star tier, planet maps) need no renewal; only live textures pass a callback.
+        if (onRenewed) {
+          state.renewTimers[assetKey] = setTimeout(() => {
+            getSignedAssetUrl(assetKey, onRenewed).then((fresh) => { if (fresh) onRenewed(fresh); });
+          }, Math.max(30000, ttlMs - 45000));
+        }
         return data.url;
       }
       return null;
@@ -536,6 +557,9 @@
     setApiBase,
     setNativeSessionTokenProvider,
     startGoogleWebLogin,
+    requestNativeNonce,
+    listSessions,
+    revokeOtherSessions,
     signInWithGoogleNative,
     logout,
     deleteAccount,

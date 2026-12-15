@@ -229,3 +229,4 @@
 .account-sessions-list li:last-child { border-bottom: 0; }
 .account-session-meta { font-size: 13px; opacity: 0.75; white-space: nowrap; }
 .account-sessions-list li.is-current .account-session-meta { color: #d4af37; opacity: 1; }
+.account-sessions-error { margin: 6px 0; font-size: 13px; line-height: 1.45; color: #f0a35e; }

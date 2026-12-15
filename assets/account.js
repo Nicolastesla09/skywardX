@@ -197,12 +197,22 @@
   }
 
   let sessionRows = [];
+  let sessionError = "";
+  function sessionErrorText(code) {
+    if (code === "unauthorized") return tr("Phiên đăng nhập đã hết hạn. Hãy đăng xuất rồi đăng nhập lại.", "Your session has expired. Sign out and sign in again.");
+    if (code === "rate_limited") return tr("Quá nhiều lần thử. Vui lòng thử lại sau ít phút.", "Too many attempts. Try again in a few minutes.");
+    if (code === "network_unreachable") return tr("Chưa tải được danh sách thiết bị: không kết nối được máy chủ.", "Could not load your devices: the server is unreachable.");
+    return tr("Chưa tải được danh sách thiết bị. Vui lòng thử lại.", "Could not load your devices. Please retry.");
+  }
   function renderSessions() {
     const box = $("pr-sessions");
     const info = license.getInfo();
     if (!box) return;
-    box.hidden = !info.authenticated || !info.user || !sessionRows.length;
+    box.hidden = !info.authenticated || !info.user || (!sessionRows.length && !sessionError);
     text("pr-sessions-title", tr("Thiết bị đang đăng nhập", "Signed-in devices"));
+    const err = $("pr-sessions-error"), retry = $("btn-retry-sessions");
+    if (err) { err.hidden = !sessionError; err.textContent = sessionError ? sessionErrorText(sessionError) : ""; }
+    if (retry) { retry.hidden = !sessionError || sessionError === "unauthorized"; retry.textContent = tr("Thử lại", "Retry"); }
     const list = $("pr-sessions-list");
     list.replaceChildren(...sessionRows.map(s => {
       const li = document.createElement("li");
@@ -226,10 +236,12 @@
 
   async function loadSessions() {
     sessionRows = [];
+    sessionError = "";
     const info = license.getInfo();
     if (info.authenticated && info.user) {
       const res = await license.listSessions();
       if (res.ok) sessionRows = res.sessions;
+      else sessionError = res.error || "unavailable";
     }
     renderSessions();
   }
@@ -344,6 +356,7 @@
     $("pr-delete-yes").onclick = () => run(license.deleteAccount, () => modal.close());
     $("btn-revoke-other-sessions").onclick = () => { $("pr-revoke-confirm").hidden = false; };
     $("pr-revoke-cancel").onclick = () => { $("pr-revoke-confirm").hidden = true; };
+    if ($("btn-retry-sessions")) $("btn-retry-sessions").onclick = () => loadSessions();
     $("pr-revoke-yes").onclick = () => run(license.revokeOtherSessions, () => { $("pr-revoke-confirm").hidden = true; loadSessions(); });
 
     form.onchange = () => paymentOptions(license.getInfo());

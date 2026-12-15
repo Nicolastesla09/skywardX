@@ -590,6 +590,33 @@
     }
   `;
 
+  /* Soft limb glow for a shell of radius R around a body of radius 1 (drawn BackSide, so the body hides
+     the part in front of it). Brightest at the body's limb (n·v = uLimb = sqrt(1 - 1/R²)) and fading to
+     nothing at the shell's own edge, so there is no hard "bubble" outline. */
+  const LIMB_FRAG = `
+    uniform vec3 uColor;
+    uniform float uLimb, uPower, uIntensity;
+    varying vec3 vNorm;
+    varying vec3 vView;
+    void main() {
+      float ndv = abs(dot(normalize(vNorm), normalize(vView)));
+      float a = pow(clamp(ndv / max(uLimb, 1e-3), 0.0, 1.0), uPower) * uIntensity;
+      gl_FragColor = vec4(uColor * a, a);
+    }
+  `;
+  const limbOf = (R) => Math.sqrt(Math.max(0, 1 - 1 / (R * R)));
+  function limbGlowMaterial(THREE, color, R, power, intensity) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(color) }, uLimb: { value: limbOf(R) }, uPower: { value: power }, uIntensity: { value: intensity } },
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: LIMB_FRAG,
+      side: THREE.BackSide,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }
+
   // 4. Illuminated Planet / LROC Moon Shader (sunlit day/night terminator)
   const PLANET_VERT = `
     varying vec2 vUv;
@@ -1401,10 +1428,12 @@
       if (engine.globe.earthCloudMat) {
         engine.globe.earthCloudMat.map = tex;
         engine.globe.earthCloudMat.needsUpdate = true;
+        if (engine.globe.earthClouds) engine.globe.earthClouds.visible = true;
       }
       if (engine.cockpit.origCloudMat) {
         engine.cockpit.origCloudMat.map = tex;
         engine.cockpit.origCloudMat.needsUpdate = true;
+        if (engine.cockpit.origClouds) engine.cockpit.origClouds.visible = true;
       }
       if (engine.orbit.earthCloudMat) {
         engine.orbit.earthCloudMat.map = tex;
@@ -1587,18 +1616,7 @@
       }
 
       if (k === "Sun") {
-        const coronaMat = new THREE.ShaderMaterial({
-          uniforms: {
-            uColor: { value: new THREE.Color("#FFCC66") },
-            uPower: { value: 1.6 },
-            uIntensity: { value: 1.05 },
-          },
-          vertexShader: FRESNEL_VERT,
-          fragmentShader: FRESNEL_FRAG,
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        });
+        const coronaMat = limbGlowMaterial(THREE, "#FFCC66", 1.28, 1.6, 1.05);
         const corona = new THREE.Mesh(new THREE.SphereGeometry(radiusBase * 1.28, 24, 16), coronaMat);
         g.add(corona);
       }
@@ -2150,21 +2168,11 @@
       depthWrite: false,
     });
     const earthClouds = new THREE.Mesh(new THREE.SphereGeometry(0.169, 32, 20), earthCloudMat);
+    earthClouds.visible = false;   // shown once the cloud map loads
     earthGroup.add(earthClouds);
 
-    const earthAtmoMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uColor: { value: new THREE.Color("#68B6FF") },
-        uPower: { value: 2.8 },
-        uIntensity: { value: 0.92 },
-      },
-      vertexShader: FRESNEL_VERT,
-      fragmentShader: FRESNEL_FRAG,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.180, 32, 20), earthAtmoMat));
+    const earthAtmoMat = limbGlowMaterial(THREE, "#68B6FF", 1.03, 2.0, 0.8);
+    earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.165 * 1.03, 32, 20), earthAtmoMat));
     scene.add(earthGroup);
 
     // Planets placed directly in horizontal world coords (det=+1) on radius 0.945
@@ -2351,19 +2359,11 @@
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const origClouds = new THREE.Mesh(new THREE.SphereGeometry(1.022, 32, 20), origCloudMat);
+    const origClouds = new THREE.Mesh(new THREE.SphereGeometry(1.012, 32, 20), origCloudMat);
+    origClouds.visible = false;    // shown once the cloud map loads
     origGroup.add(origClouds);
-    origGroup.add(new THREE.Mesh(
-      new THREE.SphereGeometry(1.07, 32, 20),
-      new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: new THREE.Color("#68B6FF") }, uPower: { value: 2.6 }, uIntensity: { value: 0.95 } },
-        vertexShader: FRESNEL_VERT,
-        fragmentShader: FRESNEL_FRAG,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    ));
+    // thin atmosphere hugging the surface (was a 7% shell with a bright outer edge that read as a bubble)
+    origGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.03, 48, 32), limbGlowMaterial(THREE, "#68B6FF", 1.03, 2.0, 0.8)));
     scene.add(origGroup);
 
     // Destination Hero Holder (-Z axis ahead)
@@ -2411,18 +2411,7 @@
     });
     cockpitObj.planetMaterials.Sun = stellarMat; // receive sun.webp texture when loaded
     stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 32), stellarMat));
-    const starCoronaMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uColor: { value: new THREE.Color("#FFCC66") },
-        uPower: { value: 1.9 },
-        uIntensity: { value: 1.35 },
-      },
-      vertexShader: FRESNEL_VERT,
-      fragmentShader: FRESNEL_FRAG,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
+    const starCoronaMat = limbGlowMaterial(THREE, "#FFCC66", 1.38, 1.9, 1.35);
     stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.38, 32, 24), starCoronaMat));
     stellarGroup.visible = false;
     heroGroup.add(stellarGroup);
@@ -2979,20 +2968,9 @@
         depthWrite: false,
       });
     } else {
-      atmoMat = new THREE.ShaderMaterial({
-        uniforms: {
-          uColor: { value: new THREE.Color("#68B6FF") },
-          uPower: { value: 2.9 },
-          uIntensity: { value: 0.85 },
-        },
-        vertexShader: FRESNEL_VERT,
-        fragmentShader: FRESNEL_FRAG,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
+      atmoMat = limbGlowMaterial(THREE, "#68B6FF", 1.03, 2.9, 0.85);
     }
-    const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(OS ? 1.0 : 1.045, 96, 64), atmoMat);
+    const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(OS ? 1.0 : 1.03, 96, 64), atmoMat);
     planetRoot.add(atmoMesh);
 
     const saturnRingGeo = remapRingRadialUVs(new THREE.RingGeometry(1.24, 2.33, 128, 1), 1.24, 2.33);
@@ -3100,18 +3078,7 @@
       fragmentShader: STELLAR_FRAG,
     });
     stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 80, 56), stellarMat));
-    const starCoronaMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uColor: { value: new THREE.Color("#FFCC66") },
-        uPower: { value: 1.85 },
-        uIntensity: { value: 1.25 },
-      },
-      vertexShader: FRESNEL_VERT,
-      fragmentShader: FRESNEL_FRAG,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
+    const starCoronaMat = limbGlowMaterial(THREE, "#FFCC66", 1.34, 1.85, 1.25);
     stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.34, 40, 28), starCoronaMat));
     stellarGroup.visible = false;
     spinRoot.add(stellarGroup);

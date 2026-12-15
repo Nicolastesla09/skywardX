@@ -103,15 +103,27 @@
     return s.replace(/\s{2,}/g, " ").trim();
   }
 
+  /* Recorded clips are named by language + a 32-bit FNV-1a hash of the exact spoken text, so a changed sentence
+     simply has no clip (and falls back to the device voice) until tools/gen-guide-audio.mjs is run again. */
+  function clipKey(lang, text) {
+    let h = 0x811c9dc5;
+    const t = String(text == null ? "" : text);
+    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return (lang === "en" ? "en" : "vi") + "-" + h.toString(16).padStart(8, "0");
+  }
+
   /* ---------------- player ---------------- */
   function createPlayer(o) {
     const synth = o.synth || null, Utt = o.Utt || null;
     const st = o.setTimeout || ((f, ms) => setTimeout(f, ms)), ct = o.clearTimeout || ((h) => clearTimeout(h));
     const onState = o.onState || function () {}, onCaption = o.onCaption || function () {}, onNotice = o.onNotice || function () {};
     const getRate = o.getRate || (() => 1), getPrefVoice = o.getPrefVoice || (() => "");
+    // clipFor(text, lang) -> url of a recorded clip for that whole sentence, or null
+    const clipFor = typeof o.clipFor === "function" ? o.clipFor : null;
+    const makeAudio = o.makeAudio || (typeof Audio === "function" ? (src) => new Audio(src) : null);
     const P = {
       state: "idle", key: "", lang: "vi", queue: [], sentences: [], idx: 0, complete: true, voice: null, captionsOnly: false,
-      _refs: [], _cur: null, _timer: null, _wd: null, _vc: null, _vcT: null, _noticed: false, _seq: 0, lastEnd: "",
+      _refs: [], _cur: null, _timer: null, _wd: null, _vc: null, _vcT: null, _noticed: false, _seq: 0, lastEnd: "", _audio: null, _noClip: {},
     };
     const setState = (s) => { if (P.state !== s) { P.state = s; onState(s, P); } };
     const clearTimers = () => { if (P._timer != null) { ct(P._timer); P._timer = null; } if (P._wd != null) { ct(P._wd); P._wd = null; } };
@@ -135,6 +147,51 @@
       return true;
     }
 
+    function stopAudio() {
+      const a = P._audio; P._audio = null;
+      if (a) { a.onended = null; a.onerror = null; try { a.pause(); } catch (e) { /* ignore */ } }
+    }
+    // the clip for queue item idx: only on a sentence's first chunk, never in text-only mode
+    function clipAt(idx) {
+      if (!clipFor || !makeAudio || P._forceCaptions) return null;
+      const it = P.queue[idx];
+      if (!it || (idx > 0 && P.queue[idx - 1].si === it.si) || P._noClip[it.si]) return null;
+      return clipFor(P.sentences[it.si], P.lang) || null;
+    }
+    function allClipped() {
+      if (!clipFor || !makeAudio || P._forceCaptions || !P.sentences.length) return false;
+      return P.sentences.every((s, si) => !P._noClip[si] && !!clipFor(s, P.lang));
+    }
+    function clipFail(si, tok) {
+      if (tok !== P._seq) return;
+      P._noClip[si] = true; stopAudio(); clearTimers(); P._seq++;
+      if (!P.captionsOnly && !P.voice && !chooseVoice()) P.captionsOnly = true;
+      speakCurrent();
+    }
+    function playClip(url, it) {
+      setState("playing");
+      const tok = ++P._seq, si = it.si;
+      const a = makeAudio(url);
+      P._audio = a;
+      try { a.playbackRate = rateNow(); } catch (e) { /* ignore */ }
+      a.onended = () => {
+        if (tok !== P._seq) return;
+        P._audio = null;
+        while (P.idx + 1 < P.queue.length && P.queue[P.idx + 1].si === si) P.idx++;   // the clip covered every chunk
+        advanceFrom(tok, null)();
+      };
+      a.onerror = () => clipFail(si, tok);
+      // a clip that never starts (stalled download) falls back; one that is playing is left alone
+      P._wd = st(() => { if (tok === P._seq && !(a.currentTime > 0)) clipFail(si, tok); }, 12000);
+      let pr = null;
+      try { pr = a.play(); } catch (e) { clipFail(si, tok); return; }
+      if (pr && typeof pr.catch === "function") pr.catch((e) => {
+        if (tok !== P._seq) return;
+        if (e && e.name === "NotAllowedError") { pauseKeep(); notice("storyTapToHear"); P._noticed = false; return; }
+        clipFail(si, tok);
+      });
+    }
+
     function rateNow() { const r = Number(getRate()); return r > 0 ? r : 1; }
 
     function speakCurrent() {
@@ -147,6 +204,9 @@
       const it = P.queue[P.idx];
       onCaption(it.si, P.sentences[it.si], P.sentences.length, P);
       const rate = rateNow();
+      const clip = clipAt(P.idx);
+      if (clip) { playClip(clip, it); return; }
+      if (!P.captionsOnly && !P.voice && !chooseVoice()) { P.captionsOnly = true; notice(P.lang === "vi" ? "storyNoVoice" : "storyNoVoiceEn"); }
       if (P.captionsOnly) {
         setState("captions");
         P._timer = st(advanceFrom(P._seq, null), Math.max(1800, it.text.length * 65 / rate));
@@ -213,10 +273,11 @@
       opts = opts || {};
       P.stop("restart", true);
       P.lang = opts.lang === "en" ? "en" : "vi"; P.key = opts.key || "";
-      P.queue = []; P.sentences = []; P.idx = 0; P.voice = null; P.captionsOnly = false; P._noticed = false; P._jumpSi = null;
+      P.queue = []; P.sentences = []; P.idx = 0; P.voice = null; P.captionsOnly = false; P._noticed = false; P._jumpSi = null; P._noClip = {};
       P.complete = !opts.loading;
       load(sentences || []);
       setState("loading");
+      if (allClipped()) { speakCurrent(); return; }        // every sentence is recorded: no device voice needed
       startWhenVoicesReady();
     };
     P.append = function (sentences, done) {
@@ -228,7 +289,7 @@
     };
     function pauseKeep() {
       if (P.state === "idle" || P.state === "paused") return;
-      clearTimers(); P._seq++; P._cur = null;
+      clearTimers(); P._seq++; P._cur = null; stopAudio();
       if (synth && !P.captionsOnly && typeof synth.cancel === "function") { try { synth.cancel(); } catch (e) { /* ignore */ } }
       if (P.idx < P.queue.length) { const si = P.queue[P.idx].si; while (P.idx > 0 && P.queue[P.idx - 1].si === si) P.idx--; }   // resume re-speaks the sentence
       setState("paused");
@@ -238,7 +299,7 @@
       if (P.state === "idle") return false;
       let q = P.queue.findIndex((it) => it.si >= si);
       if (q < 0) { if (P.complete) { P.stop("end"); return true; } q = P.queue.length; P._jumpSi = si; }   // the rest has not arrived yet
-      clearTimers(); P._seq++; P._cur = null;
+      clearTimers(); P._seq++; P._cur = null; stopAudio();
       if (synth && !P.captionsOnly && typeof synth.cancel === "function") { try { synth.cancel(); } catch (e) { /* ignore */ } }
       P.idx = q;
       if (P.state === "paused") { if (q < P.queue.length) onCaption(P.queue[q].si, P.sentences[P.queue[q].si], P.sentences.length, P); return true; }
@@ -253,7 +314,7 @@
       const wasPaused = P.state === "paused";
       pauseKeep();
       if (on) P.captionsOnly = true;
-      else { P.captionsOnly = false; P._noticed = false; if (!P.voice && !chooseVoice()) P.captionsOnly = true; }
+      else { P.captionsOnly = false; P._noticed = false; if (!allClipped() && !P.voice && !chooseVoice()) P.captionsOnly = true; }
       if (!wasPaused) P.resume();
     };
     P.resume = function () {
@@ -265,7 +326,7 @@
       clearTimers();
       if (P._vcT != null) { ct(P._vcT); P._vcT = null; }
       if (P._vc && synth && synth.removeEventListener) synth.removeEventListener("voiceschanged", P._vc);
-      P._vc = null; P._seq++; P._cur = null;
+      P._vc = null; P._seq++; P._cur = null; stopAudio();
       const was = P.state !== "idle";
       if (was) P.lastEnd = reason || "stop";
       if (was && synth && typeof synth.cancel === "function") { try { synth.cancel(); } catch (e) { /* ignore */ } }
@@ -375,7 +436,7 @@
     return M;
   }
 
-  const api = { splitSentences, chunk, pickVoice, speechText, createPlayer, template, build, lumClass, roundDist, fmtNum, lookbackYear, distText, sig2, CLS, COL, FOOT, WPS, estimateSec, fmtDur, mergeParts };
+  const api = { clipKey, splitSentences, chunk, pickVoice, speechText, createPlayer, template, build, lumClass, roundDist, fmtNum, lookbackYear, distText, sig2, CLS, COL, FOOT, WPS, estimateSec, fmtDur, mergeParts };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkyStory = api;
 })(typeof window !== "undefined" ? window : globalThis);

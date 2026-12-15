@@ -628,6 +628,32 @@
                   <summary id="pl-assumptions-title">Giả định của mô hình</summary>
                   <ul id="pl-assumptions-list"></ul>
                 </details>
+                <!-- Hypothesis workbench (SKY-017): predict, run the model, compare, pin up to 3 runs, export CSV -->
+                <section id="pl-workbench" class="pl-workbench" aria-labelledby="pl-wb-title">
+                  <h3 id="pl-wb-title" class="pl-wb-title">Kiểm tra giả thuyết</h3>
+                  <p id="pl-wb-hint" class="pl-wb-hint"></p>
+                  <div class="pl-wb-grid">
+                    <label for="pl-wb-qty" id="pl-wb-qty-lbl">Đại lượng</label>
+                    <select id="pl-wb-qty" class="pl-wb-select"></select>
+                    <label for="pl-wb-pred" id="pl-wb-pred-lbl">Dự đoán của bạn</label>
+                    <div class="pl-num-row">
+                      <input id="pl-wb-pred" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="pl-num-input" placeholder="vd. 1.25 hoặc 3e8">
+                      <span id="pl-wb-unit" class="pl-wb-unit"></span>
+                    </div>
+                  </div>
+                  <div class="pl-wb-actions">
+                    <button id="pl-wb-run" type="button" class="pl-wb-btn pl-wb-btn-primary">Chạy mô hình</button>
+                    <button id="pl-wb-pin" type="button" class="pl-wb-btn" disabled>Ghim kết quả</button>
+                    <button id="pl-wb-csv" type="button" class="pl-wb-btn" hidden>Xuất CSV</button>
+                  </div>
+                  <div id="pl-wb-result" class="pl-wb-result" role="status" aria-live="polite"></div>
+                  <div class="pl-wb-runs-wrap">
+                    <table id="pl-wb-runs" class="pl-wb-runs" hidden>
+                      <thead><tr><th id="pl-wb-th-q">Đại lượng</th><th id="pl-wb-th-in">Thông số</th><th id="pl-wb-th-p">Dự đoán</th><th id="pl-wb-th-m">Mô hình</th><th id="pl-wb-th-d">Lệch</th></tr></thead>
+                      <tbody id="pl-wb-runs-body"></tbody>
+                    </table>
+                  </div>
+                </section>
                 <!-- Explanation actions, experiment goal & explanation card -->
                 <div id="pl-ux-controls" class="pl-ux-bar">
                   <div id="pl-ux-actions" class="pl-ux-actions">
@@ -2437,6 +2463,7 @@
   <script src="./assets/equations-ui.js"></script>
   <script src="./app/physics/lab-ui.js"></script>
   <script src="./app/physics/lab-controls.js"></script>
+<script src="./app/physics/workbench.js"></script>
   <script src="./app/physics/lab-sheet.js"></script>
   <script src="./app/physics/live-sim-canvas.js"></script>
   <script src="./app/localization/i18n-v32.js"></script>
@@ -20374,6 +20401,143 @@
         }));
       }
 
+      /* SKY-017 hypothesis workbench. labLast holds the payload the readouts were drawn from. */
+      const labLast = {};
+      let labWbRuns = [];
+      let labWbLast = null;
+      let labWbTab = "";
+      function syncLabWorkbench(tab, isEn) {
+        const box = $("pl-workbench");
+        const W = window.SkyWorkbench;
+        if (!box || !W) return;
+        const qs = W.quantities(tab);
+        box.hidden = !qs.length;
+        if (!qs.length) return;
+        setTxt("pl-wb-title", isEn ? "Test a hypothesis" : "Kiểm tra giả thuyết");
+        setTxt("pl-wb-hint", isEn
+          ? "Predict a value, run the model, and see how far off you are. The model uses the assumptions above."
+          : "Đoán một giá trị, chạy mô hình và xem bạn lệch bao nhiêu. Mô hình dùng các giả định ở trên.");
+        setTxt("pl-wb-qty-lbl", isEn ? "Quantity" : "Đại lượng");
+        setTxt("pl-wb-pred-lbl", isEn ? "Your prediction" : "Dự đoán của bạn");
+        setTxt("pl-wb-run", isEn ? "Run model" : "Chạy mô hình");
+        setTxt("pl-wb-pin", isEn ? "Pin result" : "Ghim kết quả");
+        setTxt("pl-wb-csv", isEn ? "Export CSV" : "Xuất CSV");
+        [["pl-wb-th-q", "Quantity", "Đại lượng"], ["pl-wb-th-in", "Inputs", "Thông số"], ["pl-wb-th-p", "Prediction", "Dự đoán"],
+          ["pl-wb-th-m", "Model", "Mô hình"], ["pl-wb-th-d", "Off by", "Lệch"]].forEach(([id, en, vi]) => setTxt(id, isEn ? en : vi));
+        const pred = $("pl-wb-pred");
+        if (pred) pred.placeholder = isEn ? "e.g. 1.25 or 3e8" : "vd. 1,25 hoặc 3e8";
+        const sel = $("pl-wb-qty");
+        const keep = tab === labWbTab ? sel.value : "";
+        sel.replaceChildren(...qs.map((q) => {
+          const o = document.createElement("option");
+          o.value = q.id;
+          o.textContent = isEn ? q.en : q.vi;
+          return o;
+        }));
+        if (keep && qs.some((q) => q.id === keep)) sel.value = keep;
+        if (tab !== labWbTab) { labWbLast = null; setTxt("pl-wb-result", ""); }
+        labWbTab = tab;
+        syncLabWorkbenchUnit();
+        renderLabWbRuns(isEn);
+      }
+      function syncLabWorkbenchUnit() {
+        const W = window.SkyWorkbench, q = W && W.quantity(labWbTab, $("pl-wb-qty").value);
+        setTxt("pl-wb-unit", q ? q.unit : "");
+      }
+      function labWbAssumptions(tab, isEn) {
+        const C = window.SkyLabControls, set = C && C.MODEL_ASSUMPTIONS[tab];
+        return set ? set[isEn ? "en" : "vi"] : [];
+      }
+      function runLabWorkbench() {
+        const W = window.SkyWorkbench, C = window.SkyLabControls;
+        const isEn = state.lang === "en";
+        const tab = labWbTab, q = W && W.quantity(tab, $("pl-wb-qty").value);
+        const src = labLast[tab];
+        const input = $("pl-wb-pred");
+        const out = $("pl-wb-result");
+        if (!q || !src || !out) return;
+        const pred = C ? C.parseNumberInput(input.value) : Number(input.value);
+        if (!Number.isFinite(pred)) {
+          input.setAttribute("aria-invalid", "true");
+          out.textContent = isEn ? "Enter a number, e.g. 1.25, 4.3e6 or 4,3×10^6." : "Nhập một số, ví dụ 1,25, 4.3e6 hoặc 4,3×10^6.";
+          labWbLast = null;
+          $("pl-wb-pin").disabled = true;
+          return;
+        }
+        input.removeAttribute("aria-invalid");
+        const model = q.get(src.payload);
+        const cmp = W.compare(pred, model);
+        if (!cmp) {
+          out.textContent = isEn ? "The model has no finite value here (for example β = 0 never arrives)." : "Mô hình không có giá trị hữu hạn ở đây (ví dụ β = 0 thì không bao giờ tới nơi).";
+          labWbLast = null;
+          $("pl-wb-pin").disabled = true;
+          return;
+        }
+        const unit = q.unit ? " " + q.unit : "";
+        const sign = cmp.deviationPct > 0 ? "+" : "";
+        const assumptions = labWbAssumptions(tab, isEn);
+        out.replaceChildren(...[
+          [isEn ? "Model" : "Mô hình", W.fmt(cmp.model) + unit],
+          [isEn ? "Your prediction" : "Dự đoán", W.fmt(pred) + unit],
+          [isEn ? "Off by" : "Lệch", `${sign}${cmp.deviationPct}%`],
+        ].map(([k, v]) => {
+          const row = document.createElement("div");
+          row.className = "pl-wb-kv";
+          const a = document.createElement("span"); a.textContent = k;
+          const b = document.createElement("strong"); b.textContent = v;
+          row.append(a, b);
+          return row;
+        }));
+        const verdict = document.createElement("p");
+        verdict.className = `pl-wb-verdict is-${cmp.verdict}`;
+        verdict.textContent = W.verdictText(cmp.verdict, state.lang);
+        const note = document.createElement("p");
+        note.className = "pl-wb-note";
+        note.textContent = (isEn ? `Inputs: ${src.inputs}. Uses ${assumptions.length} model assumptions listed above.` : `Thông số: ${src.inputs}. Dùng ${assumptions.length} giả định của mô hình ở trên.`);
+        out.append(verdict, note);
+        labWbLast = { quantity: isEn ? q.en : q.vi, unit: q.unit, inputs: src.inputs, prediction: pred, model: cmp.model, deviationPct: cmp.deviationPct, verdict: cmp.verdict, assumptions };
+        $("pl-wb-pin").disabled = false;
+      }
+      function renderLabWbRuns(isEn) {
+        const W = window.SkyWorkbench, table = $("pl-wb-runs"), body = $("pl-wb-runs-body");
+        if (!W || !table || !body) return;
+        table.hidden = !labWbRuns.length;
+        $("pl-wb-csv").hidden = !labWbRuns.length;
+        body.replaceChildren(...labWbRuns.map((r) => {
+          const tr = document.createElement("tr");
+          const u = r.unit ? " " + r.unit : "";
+          [r.quantity, r.inputs, W.fmt(r.prediction) + u, W.fmt(r.model) + u, `${r.deviationPct > 0 ? "+" : ""}${r.deviationPct}%`].forEach((v) => {
+            const td = document.createElement("td");
+            td.textContent = v;
+            tr.append(td);
+          });
+          return tr;
+        }));
+      }
+      function exportLabWbCsv() {
+        const W = window.SkyWorkbench;
+        if (!W || !labWbRuns.length) return;
+        const blob = new Blob(["\ufeff" + W.toCsv(labWbRuns)], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `skywardx-hypotheses-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+      on("pl-wb-qty", "change", () => { syncLabWorkbenchUnit(); labWbLast = null; setTxt("pl-wb-result", ""); $("pl-wb-pin").disabled = true; });
+      on("pl-wb-run", "click", runLabWorkbench);
+      on("pl-wb-pred", "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runLabWorkbench(); } });
+      on("pl-wb-pin", "click", () => {
+        if (!labWbLast || !window.SkyWorkbench) return;
+        labWbRuns = window.SkyWorkbench.pin(labWbRuns, labWbLast);
+        labWbLast = null;
+        $("pl-wb-pin").disabled = true;
+        renderLabWbRuns(state.lang === "en");
+      });
+      on("pl-wb-csv", "click", exportLabWbCsv);
+
       function syncPhysicsLabUI() {
         const isEn = state.lang === "en";
         const P = v31Core();
@@ -20383,6 +20547,7 @@
         const ph = state.physics;
         const tab = state.physicsLabTab || "spectrum";
         syncLabAssumptions(tab, isEn);
+        syncLabWorkbench(tab, isEn);
 
         setTxt("pl-title", t32("labTitle", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý"));
         [
@@ -20405,6 +20570,7 @@
         // Pane 1: Spectrum
         if (P) {
           const spec = P.spectrumFromLogEv(ph.specLogEv);
+          labLast.spectrum = { payload: spec, inputs: `E = ${spec.energyLabel}` };
           ph.specBandId = spec.band.id;
           const sl = $("pl-spec-slider"); if (sl) sl.value = String(ph.specLogEv);
           setLabNum("pl-spec-ev-num", fmtLabNum(Math.pow(10, ph.specLogEv)));
@@ -20462,6 +20628,7 @@
         if (P) {
           const route = getCockpitRouteInfo();
           const fl = P.computeRelativisticFlight(route ? route.routeDistLy : 4.24, ph.relBeta, ph.rel1gRocket);
+          labLast.relativity = { payload: fl, inputs: `β = ${fl.beta === 0 ? "0" : fl.beta.toFixed(4)}, d = ${window.SkyWorkbench ? window.SkyWorkbench.fmt(route ? route.routeDistLy : 4.24) : ""} ly${ph.rel1gRocket ? ", 1g" : ""}` };
           if (window.SkyEquationsUI) {
             setHtml("pl-rel-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("relativity", fl, state.lang, P)));
           } else {
@@ -20487,6 +20654,7 @@
           if (mSl) mSl.value = String(Math.log10(Math.max(1e-24, ph.bhMassSolar)));
           setLabNum("pl-bh-mass-num", fmtLabNum(ph.bhMassSolar));
           const hk = P.computeHawking(ph.bhMassSolar);
+          labLast.bh = { payload: hk, inputs: `M = ${window.SkyWorkbench ? window.SkyWorkbench.fmt(hk.massSolar) : hk.massSolar} M☉` };
           if (window.SkyEquationsUI) {
             setHtml("pl-bh-readout", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("bh_geom", hk, state.lang, P)));
             setHtml("pl-bh-hawking", window.SkyEquationsUI.renderReadoutDl(window.SkyEquationsUI.physicsReadoutRows("bh_hawking", hk, state.lang, P)));

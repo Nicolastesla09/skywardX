@@ -79,6 +79,16 @@
     return [cd * Math.cos(r), Math.sin(d), cd * Math.sin(r)];
   }
 
+  /* SKY-026: sky-group children are J2000; precLocal (row-major 3x3 in local axes) carries them to
+     the mean equator of date before the of-date horizon matrix. */
+  let _precM4 = null;
+  function applyPrecession(group, L) {
+    if (!L || L.length !== 9 || !global.THREE) return;
+    const m = _precM4 || (_precM4 = new global.THREE.Matrix4());
+    m.set(L[0], L[1], L[2], 0, L[3], L[4], L[5], 0, L[6], L[7], L[8], 0, 0, 0, 0, 1);
+    group.matrix.multiply(m);
+  }
+
   function altAzToHorizVec(azDeg, altDeg, northSign) {
     const a = (azDeg || 0) * DEG;
     const h = (altDeg || 0) * DEG;
@@ -5254,6 +5264,7 @@
         -sinLat * cosL, cosLat, -sinLat * sinL, 0,
         0,              0,       0,             1
       );
+      applyPrecession(g.skyGroup, p.precLocal);
 
       const sVec = altAzToHorizVec(sunObj.az, sunObj.alt, +1);
       g.milkyMesh.visible = !p.cameraOn;
@@ -5374,6 +5385,7 @@
         sinLat * cosL, -cosLat, sinLat * sinL,0,
         0,             0,       0,            1
       );
+      applyPrecession(d.skyGroup, p.precLocal);
 
       const sVec = altAzToHorizVec(sunObj.az, sunObj.alt, -1);
       const dayFade = p.atmosphereOn && sunObj.alt > -6

@@ -1,0 +1,106 @@
+/* Spoken feature guides (app/ui/feature-guide.js). The hint and the player sit under the header,
+   so they never cover the Physics Lab sheet or the bottom navigation. */
+.guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(65, 200, 168, 0.45);
+  background: rgba(65, 200, 168, 0.12);
+  color: #7ee9cf;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.guide-btn:hover { background: rgba(65, 200, 168, 0.22); }
+.guide-btn[aria-pressed="true"] { border-color: #41c8a8; background: rgba(65, 200, 168, 0.3); }
+.guide-btn-rail { backdrop-filter: blur(8px); background: rgba(7, 9, 15, 0.62); }
+.guide-btn-banner { float: right; margin: 0 0 6px 8px; font-size: 12px; }
+#pl-level-bar { flex-direction: row; align-items: center; }
+#pl-level-bar .pl-level-group { flex: 1 1 auto; min-width: 0; }
+
+.guide-offer,
+.guide-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 58px;
+  z-index: 60;
+  border-radius: 14px;
+  border: 1px solid rgba(65, 200, 168, 0.55);
+  background: rgba(10, 16, 24, 0.96);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: #f4f0e8;
+}
+.guide-offer[hidden], .guide-bar[hidden] { display: none; }
+.guide-offer { display: flex; align-items: center; gap: 6px; padding: 4px; }
+.guide-offer-play {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: #7ee9cf;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guide-offer-play:hover { background: rgba(65, 200, 168, 0.12); }
+.guide-offer-close { min-width: 40px; min-height: 40px; border-radius: 10px; color: #a9b1c2; font-size: 14px; }
+
+.guide-bar { padding: 6px 8px 8px; }
+.guide-bar-row { display: flex; align-items: center; gap: 6px; }
+.guide-bar-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 700; color: #7ee9cf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide-bar-btn {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 240, 232, 0.18);
+  color: #f4f0e8;
+  font-size: 13px;
+}
+.guide-bar-cap { margin: 4px 2px 0; font-size: 14px; line-height: 1.4; color: #f4f0e8; }
+
+.guide-set-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#guide-set-title { font-size: 16px; font-weight: 650; }
+#guide-settings { padding-block: 14px 8px; }
+#guide-settings [role=switch] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  gap: 8px;
+  text-align: left;
+  border-top: 1px solid rgba(244, 240, 232, 0.1);
+  font-size: 14px;
+}
+#guide-settings [role=switch]::after { content: attr(data-state); font-size: 12px; font-weight: 700; color: #a9b1c2; }
+#guide-settings [role=switch][aria-checked="true"]::after { color: #41c8a8; }
+.guide-set-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.guide-set-list li + li { border-top: 1px solid rgba(244, 240, 232, 0.08); }
+.guide-set-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  gap: 8px;
+  padding: 4px 2px;
+  text-align: left;
+  font-size: 14px;
+  color: #f4f0e8;
+}
+.guide-set-list button .guide-set-sec { flex: 0 0 auto; font-size: 12px; color: #a9b1c2; }
+.guide-set-list button[aria-pressed="true"] { color: #7ee9cf; }
+#pl-level-bar .pl-level-btn { padding-inline: 4px; }
+#pl-level-bar .guide-btn { min-width: 40px; padding-inline: 8px; }

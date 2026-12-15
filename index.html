@@ -403,6 +403,7 @@
     }
   </style>
   <link rel="stylesheet" href="./assets/account.css" />
+  <link rel="stylesheet" href="./assets/feature-guide.css" />
 </head>
 <body>
   <div class="app-viewport">
@@ -524,6 +525,7 @@
                     <button id="pl-lvl-advanced" type="button" class="pl-level-btn">Nâng cao</button>
                     <button id="pl-lvl-deep" type="button" class="pl-level-btn">Chuyên sâu</button>
                   </div>
+                  <button id="pl-guide" type="button" data-guide="auto" class="guide-btn" aria-label="Nghe hướng dẫn" title="Nghe hướng dẫn"><span aria-hidden="true">🗣</span></button>
                 </div>
                 <!-- Live 60 FPS Simulation Viewport -->
                 <div class="pl-live-viz-wrap">
@@ -746,6 +748,7 @@
                 <span>⚛</span>
                 <span id="physics-lab-btn-lbl">Vật lý</span>
               </button>
+              <button id="btn-guide" type="button" data-guide="auto" class="guide-btn guide-btn-rail" aria-label="Nghe hướng dẫn" title="Nghe hướng dẫn"><span aria-hidden="true">🗣</span></button>
               <div id="sky-rail-scroll">
               <div id="sky-right-sky-group" class="flex flex-col gap-1.5 items-end">
                 <button id="btn-toggle-timemachine" type="button" title="Deep Time Machine"
@@ -1670,6 +1673,7 @@
         <section id="tab-panel-via" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3">
           <aside id="via-nature-banner" class="nature-banner" aria-label="Cultural heritage context">
             <span id="via-nature-badge" class="nature-banner-badge">Văn hóa Truyền thống • Chiêm nghiệm</span>
+            <button id="via-guide" type="button" data-guide="via" class="guide-btn guide-btn-banner"><span aria-hidden="true">🗣</span> <span class="guide-btn-lbl">Nghe hướng dẫn</span></button>
             <h3 id="via-nature-title" class="nature-banner-title">Điểm Vía &amp; Lịch Tiết Khí (Góc nhìn Văn hóa)</h3>
             <p id="via-nature-body" class="nature-banner-body">Truyền thống dân gian tính cục bộ trên máy, độc lập hoàn toàn với số liệu quan trắc sao và mô phỏng Vật lý Thiên văn.</p>
           </aside>
@@ -1843,6 +1847,7 @@
         <section id="tab-panel-tuvi" class="hidden flex-1 overflow-y-auto scroll-area p-3 space-y-3">
           <aside id="tuvi-nature-banner" class="nature-banner" aria-label="Cultural heritage context">
             <span id="tuvi-nature-badge" class="nature-banner-badge">Di sản Văn hóa • Truyền thống</span>
+            <button id="tuvi-guide" type="button" data-guide="tuvi" class="guide-btn guide-btn-banner"><span aria-hidden="true">🗣</span> <span class="guide-btn-lbl">Nghe hướng dẫn</span></button>
             <h3 id="tuvi-nature-title" class="nature-banner-title">Lá Số Tử Vi Đông Phương (Chiêm nghiệm Văn hóa)</h3>
             <p id="tuvi-nature-body" class="nature-banner-body">Tính toán hoàn toàn cục bộ trên thiết bị cho mục đích văn hóa &amp; chiêm nghiệm cá nhân. Tách biệt độc lập với mô-đun Vật lý Thiên văn chuẩn IAU của SkywardX.</p>
           </aside>
@@ -1960,6 +1965,7 @@
           <div id="pf-pane-natal" class="space-y-3.5">
             <aside id="natal-privacy-banner" class="natal-privacy-banner" aria-label="Local natal profile privacy">
               <span id="natal-privacy-badge" class="natal-privacy-badge">Lưu cục bộ • Riêng tư</span>
+              <button id="profile-guide" type="button" data-guide="profile" class="guide-btn guide-btn-banner"><span aria-hidden="true">🗣</span> <span class="guide-btn-lbl">Nghe hướng dẫn</span></button>
               <h3 id="natal-privacy-title" class="natal-privacy-title">Hồ sơ bản mệnh (Tách biệt Tài khoản)</h3>
               <p id="natal-privacy-body" class="natal-privacy-body">Thông tin ngày giờ sinh chỉ lưu trên thiết bị để tính Vía Hôm Nay &amp; Lá Số Tử Vi — không đồng bộ lên tài khoản Google.</p>
             </aside>
@@ -2188,6 +2194,17 @@
               <a id="check-update" href="./refresh.html" class="account-link block text-center">Kiểm tra cập nhật</a>
             </section>
 
+            <!-- Spoken feature guides: the full list, and the first-visit hint switch -->
+            <section id="guide-settings" class="e-card" aria-labelledby="guide-set-title">
+              <div class="guide-set-head">
+                <h2 id="guide-set-title">Hướng dẫn bằng giọng nói</h2>
+                <button id="settings-guide" type="button" data-guide="settings" class="guide-btn" aria-label="Nghe hướng dẫn"><span aria-hidden="true">🗣</span></button>
+              </div>
+              <p id="guide-set-desc" class="set-mode-desc"></p>
+              <button id="guide-set-offers" type="button" role="switch" aria-checked="true"></button>
+              <ul id="guide-set-list" class="guide-set-list"></ul>
+            </section>
+
             <div id="contact-card" class="e-card p-4 text-xs space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <p id="contact-title" class="font-mono text-gold text-[12px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
@@ -2398,6 +2415,20 @@
 
       </main>
 
+      <!-- Spoken guide: first-visit hint and the player bar (SkyGuide) -->
+      <div id="guide-offer" class="guide-offer" hidden>
+        <button id="guide-offer-play" type="button" class="guide-offer-play"></button>
+        <button id="guide-offer-close" type="button" class="guide-offer-close" aria-label="Đóng">✕</button>
+      </div>
+      <div id="guide-bar" class="guide-bar" role="group" aria-label="Hướng dẫn" hidden>
+        <div class="guide-bar-row">
+          <span id="guide-bar-title" class="guide-bar-title"></span>
+          <button id="guide-bar-pp" type="button" class="guide-bar-btn">⏸</button>
+          <button id="guide-bar-stop" type="button" class="guide-bar-btn">■</button>
+        </div>
+        <p id="guide-bar-cap" class="guide-bar-cap" aria-live="off"></p>
+      </div>
+
       <!-- TOAST NOTIFICATION (No alert/confirm) -->
       <div id="toast" role="status" aria-live="polite"
         class="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 translate-y-3 opacity-0 transition-all duration-200 z-50 px-3.5 py-2 rounded-xl bg-elevated/95 border border-gold/55 text-xs font-mono text-ivory shadow-2xl whitespace-nowrap max-w-[92%] truncate">
@@ -2482,6 +2513,7 @@
   <script src="./assets/blackhole-shaders.js"></script>
   <script src="./assets/sky-catalog.js"></script>
   <script src="./assets/story-player.js"></script>
+  <script src="./app/ui/feature-guide.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
@@ -9970,6 +10002,7 @@
         P.maxChunk = /Android/i.test(navigator.userAgent || "") ? 120 : 160;
         const key = list.length === 1 ? list[0].id : "list:" + list.map((x) => x.id).join(",");
         if (storyCur && storyCur.key === key && P.state !== "idle") { storyStop("toggle"); return; }
+        guideStop("story");
         const cur = storyCur = { key, tg: list[0], list, lang, src: src || "", marks: [], secMarks: false };
         const build = () => {
           const out = []; cur.marks = [];
@@ -10251,6 +10284,165 @@
         } catch (e) { /* optional */ }
         document.addEventListener("visibilitychange", () => { if (document.hidden && storyP && storyP.state !== "idle" && storyP.state !== "paused") storyP.pause(); });
         window.addEventListener("pagehide", () => storyStop("pagehide"));
+      }
+      /* Spoken feature guides (SkyGuide, SKY-027): offered once per feature, played on demand,
+         never at the same time as a story. Birth data and the like are never read aloud from here. */
+      const GUIDE_KEY = "skyward_guides_v1";
+      let guideP = null, guideCur = "", guideDisplay = [], guideLastCtx = null, guideCheckT = null, guideOfferT = null;
+      const guideTr = (vi, en) => (state.lang === "en" ? en : vi);
+      function guidePrefs() { return window.SkyGuide ? window.SkyGuide.parsePrefs(storageGet(GUIDE_KEY)) : { offers: false, seen: [] }; }
+      function guideSavePrefs(p) { if (window.SkyGuide) storageSet(GUIDE_KEY, window.SkyGuide.serializePrefs(p)); }
+      function guideCtxId() {
+        const G = window.SkyGuide; if (!G) return "";
+        const vis = (id) => { const el = $(id); return !!el && !el.classList.contains("hidden"); };
+        return G.contextId({
+          tab: state.activeTab || "sky", skyMode: state.skyMode, labOpen: !!state.physicsLabOpen, labTab: state.physicsLabTab || "spectrum",
+          timeOpen: vis("time-machine-bar"), toolsOpen: vis("sky-tools-popover"),
+        });
+      }
+      function guideSecLabel(id) {
+        const sec = window.SkyGuide.estimateSec(id, state.lang);
+        return guideTr(`~${sec} giây`, `~${sec} s`);
+      }
+      function guidePlayer() {
+        if (guideP) return guideP;
+        guideP = window.SkyStory.createPlayer({
+          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
+          onState: () => guideSync(),
+          onCaption: (i) => { const c = $("guide-bar-cap"); const v = i < 0 ? "" : (guideDisplay[i] || ""); if (c && c.textContent !== v) c.textContent = v; },
+          onNotice: (k) => showToast(t(k)),
+          getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
+        });
+        return guideP;
+      }
+      // call inside the user's tap: speech engines only start from a gesture
+      function guidePlay(id) {
+        const G = window.SkyGuide;
+        if (!G || !window.SkyStory || !id || !G.sentences(id, state.lang).length) return;
+        const P = guidePlayer();
+        if (guideCur === id && P.state !== "idle") { P.stop("toggle"); return; }
+        storyStop("guide");
+        guideHideOffer();
+        guideCur = id;
+        guideDisplay = G.sentences(id, state.lang);
+        guideSavePrefs(G.markSeen(guidePrefs(), id));
+        P.play(G.speakSentences(id, state.lang), { lang: state.lang, key: "guide:" + id });
+        guideSync();
+      }
+      function guideStop(why) { if (guideP && guideP.state !== "idle") guideP.stop(why || "stop"); }
+      function guideSync() {
+        const G = window.SkyGuide, P = guideP, bar = $("guide-bar");
+        const on = !!P && P.state !== "idle";
+        if (!on) guideCur = "";
+        if (bar) bar.hidden = !on;
+        const ctx = guideCtxId();
+        document.querySelectorAll("[data-guide],[data-guide-item]").forEach((b) => {
+          const id = b.dataset.guideItem || (b.dataset.guide === "auto" ? ctx : b.dataset.guide);
+          const pressed = on && id === guideCur ? "true" : "false";
+          if (b.getAttribute("aria-pressed") !== pressed) b.setAttribute("aria-pressed", pressed);
+        });
+        if (!on || !G || !bar) return;
+        setTxt("guide-bar-title", "🗣 " + G.title(guideCur, state.lang));
+        const pp = $("guide-bar-pp"), paused = P.state === "paused";
+        if (pp) { pp.textContent = paused ? "▶" : "⏸"; pp.setAttribute("aria-label", t(paused ? "storyResume" : "storyPause")); }
+        const st = $("guide-bar-stop"); if (st) st.setAttribute("aria-label", t("storyStop"));
+        bar.setAttribute("aria-label", guideTr("Hướng dẫn", "Guide"));
+        const cap = $("guide-bar-cap");
+        if (cap) { cap.setAttribute("aria-live", P.captionsOnly ? "polite" : "off"); if (P.state === "loading" && !cap.textContent) cap.textContent = "…"; }
+      }
+      function guideHideOffer() {
+        clearTimeout(guideOfferT);
+        const o = $("guide-offer"); if (o) o.hidden = true;
+      }
+      function guideShowOffer(id) {
+        const o = $("guide-offer"), b = $("guide-offer-play"); if (!o || !b) return;
+        b.dataset.guideItem = id;
+        b.textContent = guideTr("🗣 Nghe hướng dẫn: ", "🗣 Listen to the guide: ") + window.SkyGuide.title(id, state.lang) + " (" + guideSecLabel(id) + ")";
+        const x = $("guide-offer-close"); if (x) x.setAttribute("aria-label", guideTr("Đóng gợi ý", "Dismiss"));
+        o.hidden = false;
+        clearTimeout(guideOfferT);
+        guideOfferT = setTimeout(guideHideOffer, 10000);
+      }
+      // called when the screen may have changed; a feature's hint is shown once, after the screen settles
+      function guideCheck(delay) {
+        clearTimeout(guideCheckT);
+        guideCheckT = setTimeout(guideCheckNow, delay == null ? 700 : delay);
+      }
+      function guideCheckNow() {
+        const G = window.SkyGuide; if (!G) return;
+        const id = guideCtxId();
+        const lbl = guideTr("Nghe hướng dẫn", "Listen to the guide");
+        document.querySelectorAll('[data-guide="auto"]').forEach((b) => {
+          const v = id ? lbl + ": " + G.title(id, state.lang) : lbl;
+          if (b.getAttribute("aria-label") !== v) { b.setAttribute("aria-label", v); b.title = v; }
+        });
+        guideSync();
+        if (id === guideLastCtx) return;
+        guideLastCtx = id;
+        guideHideOffer();
+        if ((guideP && guideP.state !== "idle") || (storyP && storyP.state !== "idle")) return;
+        const p = guidePrefs();
+        if (!G.shouldOffer(id, p)) return;
+        guideSavePrefs(G.markSeen(p, id));
+        guideShowOffer(id);
+      }
+      function guideRenderSettings() {
+        const G = window.SkyGuide, list = $("guide-set-list"); if (!G || !list) return;
+        setTxt("guide-set-title", guideTr("Hướng dẫn bằng giọng nói", "Spoken guides"));
+        setTxt("guide-set-desc", guideTr("Mỗi tính năng có một bài hướng dẫn ngắn. Chạm để nghe; chạm lần nữa để dừng.", "Every feature has a short spoken guide. Tap to listen; tap again to stop."));
+        const p = guidePrefs(), sw = $("guide-set-offers");
+        if (sw) {
+          sw.textContent = guideTr("Gợi ý khi mở tính năng mới", "Suggest a guide on a new feature");
+          sw.setAttribute("aria-checked", p.offers ? "true" : "false");
+          sw.dataset.state = p.offers ? guideTr("BẬT", "ON") : guideTr("TẮT", "OFF");
+        }
+        list.replaceChildren(...G.ids().map((id) => {
+          const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("span"), sec = document.createElement("span");
+          b.type = "button"; b.dataset.guideItem = id;
+          n.textContent = "🗣 " + G.title(id, state.lang);
+          sec.className = "guide-set-sec"; sec.textContent = guideSecLabel(id);
+          b.append(n, sec); li.append(b);
+          return li;
+        }));
+        document.querySelectorAll(".guide-btn-lbl").forEach((el) => { el.textContent = guideTr("Nghe hướng dẫn", "Listen to the guide"); });
+        document.querySelectorAll('[data-guide]:not([data-guide="auto"])').forEach((b) => {
+          const v = guideTr("Nghe hướng dẫn: ", "Listen to the guide: ") + G.title(b.dataset.guide, state.lang);
+          b.setAttribute("aria-label", v); b.title = v;
+        });
+        guideSync();
+      }
+      function guideLangChanged() {
+        guideStop("lang");
+        guideHideOffer();
+        guideRenderSettings();
+        guideCheck(0);
+      }
+      function guideInit() {
+        if (!window.SkyGuide || !window.SkyStory) return;
+        document.addEventListener("click", (e) => {
+          const b = e.target.closest && e.target.closest("[data-guide],[data-guide-item]");
+          if (!b) return;
+          e.stopPropagation();
+          guidePlay(b.dataset.guideItem || (b.dataset.guide === "auto" ? guideCtxId() : b.dataset.guide));
+        }, true);
+        on("guide-offer-close", "click", () => guideHideOffer());
+        on("guide-bar-pp", "click", () => { const P = guideP; if (!P) return; if (P.state === "paused") P.resume(); else P.pause(); });
+        on("guide-bar-stop", "click", () => guideStop("stop"));
+        on("guide-set-offers", "click", () => {
+          const p = guidePrefs();
+          // turning hints back on starts over, so every feature is suggested again
+          guideSavePrefs(p.offers ? { offers: false, seen: p.seen } : { offers: true, seen: [] });
+          guideLastCtx = null;
+          guideRenderSettings();
+        });
+        try {
+          const mo = new MutationObserver(() => guideCheck());
+          ["time-machine-bar", "sky-tools-popover", "physics-lab-dock"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+        } catch (e) { /* optional */ }
+        document.addEventListener("visibilitychange", () => { if (document.hidden && guideP && guideP.state === "playing") guideP.pause(); });
+        window.addEventListener("pagehide", () => guideStop("pagehide"));
+        guideRenderSettings();
+        guideCheck(2500);
       }
       function closeDetailSheet(why) {
         const d = $("detail-sheet"); if (!d || d.classList.contains("hidden")) return;
@@ -17389,6 +17581,7 @@
       }
 
       function setSkyMode(mode) {
+        guideCheck();
         if (mode !== "system3d") $("sys-hint")?.remove();
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
@@ -18175,6 +18368,7 @@
         state.lang = lang;
         storageSet(LANG_STORAGE_KEY, lang);
         applyLanguageUI();
+        guideLangChanged();
         showToast(t("langSwitched"));
       }
 
@@ -18554,6 +18748,8 @@
       }
 
       function switchTab(tab) {
+        if (tab !== state.activeTab) guideStop("tab");
+        guideCheck();
         if (tab !== "sky") $("sys-hint")?.remove();
         if ((tab === "via" || tab === "tuvi" || tab === "profile") && state.appMode !== "eastern") {
           state.appMode = "eastern";
@@ -18827,6 +19023,7 @@
         });
         on("btn-close-detail", "click", () => closeDetailSheet("btn"));
         storyBtnsInit();
+        guideInit();
         sysCardFoldInit();
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
@@ -20541,6 +20738,7 @@
       on("pl-wb-csv", "click", exportLabWbCsv);
 
       function syncPhysicsLabUI() {
+        guideCheck();
         const isEn = state.lang === "en";
         const P = v31Core();
         const L = v31License();

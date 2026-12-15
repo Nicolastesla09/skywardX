@@ -199,3 +199,49 @@ test("a forged paid session without active=true stays Explorer", { skip, timeout
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("spoken guides: offered once per feature, follow the screen, stop on tab change", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.waitForTimeout(2600);
+    const st = () => page.evaluate(() => ({
+      offer: !document.getElementById("guide-offer").hidden,
+      offerTxt: document.getElementById("guide-offer-play").textContent,
+      bar: !document.getElementById("guide-bar").hidden,
+      title: document.getElementById("guide-bar-title").textContent,
+    }));
+    let s = await st();
+    assert.ok(s.offer, "first visit to the sky offers its guide");
+    assert.match(s.offerTxt, /Bầu trời/);
+    await page.click("#guide-offer-play");
+    await page.waitForTimeout(400);
+    s = await st();
+    assert.ok(s.bar && !s.offer, "tapping the hint plays the guide");
+    assert.match(s.title, /Bầu trời/);
+    await page.click("#guide-bar-stop");
+    await page.waitForTimeout(200);
+    assert.equal((await st()).bar, false);
+
+    // the lab's guide button follows the active lab tab
+    await page.evaluate(() => document.getElementById("btn-physics-lab").click());
+    await page.click("#pl-tab-relativity");
+    await page.waitForTimeout(900);
+    await page.click("#pl-guide");
+    await page.waitForTimeout(300);
+    assert.match((await st()).title, /Tương Đối/);
+
+    // leaving the tab stops it; the sky hint is not offered twice
+    await page.evaluate(() => document.querySelector('.nav-btn[data-tab="settings"]').click());
+    await page.waitForTimeout(900);
+    assert.equal((await st()).bar, false, "switching tabs stops the guide");
+    assert.equal(await page.$$eval("#guide-set-list button", (b) => b.length), 14, "settings lists every guide");
+    await page.evaluate(() => document.querySelector('.nav-btn[data-tab="sky"]').click());
+    await page.waitForTimeout(900);
+    const seen = await page.evaluate(() => JSON.parse(localStorage.getItem("skyward_guides_v1")).seen);
+    assert.ok(seen.includes("sky") && seen.includes("lab-relativity"));
+    assert.notEqual((await st()).offerTxt.includes("Bầu trời") && (await st()).offer, true, "sky hint not repeated");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

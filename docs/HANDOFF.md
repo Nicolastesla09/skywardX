@@ -49,8 +49,8 @@
 1. Owner: review/merge `claude/gifted-cannon-ejodz8` → `main`.
 2. ~~Deploy Worker~~ **Done 2026-12-15** (`node worker/deploy-cloudflare.mjs` from the agent session; `auth_nonces` present in D1, secrets `JWT_SECRET` + `GOOGLE_WEB_CLIENT_SECRET` kept, plain vars unchanged). Remaining: rebuild Android (`cd mobile && npm run build && npx cap sync android`); older Android builds can no longer sign in. Delete or roll the Cloudflare API token used for this deploy.
 3. SKY-021 assets (owner/networked): produce `sky-c.bin` (Tycho-2/Gaia DR3, mag 8.0–10.5, SKS2), 8 × `*_4k.webp` planet maps, 4 spectrum `*.ktx2` maps; upload to R2 bucket `skywardx-pro-assets` with exact keys; bucket CORS GET for the web + `https://localhost`; Worker secrets `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, var `R2_BUCKET`.
-4. Next coding ticket: **SKY-025** (device verification: real Android FPS, AR permission flow, sign-in on device — needs a phone). SKY-023 partial (`893381a`): defer/lazy-load needs the inline app script split into modules first. PR #25 merged (`c5eae12`); SKY-024 done (`808eaa1`). Deferred from SKY-018: move Audio/Export out of the physics tabs; unify "Hố đen"/"Lỗ đen"; automated test for `bindLabNum` exact write-back (browser-verified only).
-5. Verification gate: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs` (107/107 at `6ba61cf`) + tools + `cd mobile && npm ci && npm test && npm run build`.
+4. Next: **SKY-025 device part** (real Android FPS, AR permission flow, sign-in on device — needs a phone). Browser part done: `node --test tests/e2e/app.e2e.mjs` (Playwright + Chromium, API mocked with `page.route`; skips without Playwright). SKY-023 partial (`893381a`): defer/lazy-load needs the inline app script split into modules first. SKY-018 follow-ups done: Audio/Export moved out of the physics tabs into a header toggle; one term "Hố đen"; `planTypedInput`/`keepExactValue` tests for typed lab values.
+5. Verification gate: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs` (134/134) + `node --test tests/e2e/app.e2e.mjs` (4/4) + tools + `cd mobile && npm ci && npm test && npm run build`.
 
 ## 4. Review findings (2026-12-14, Claude Opus High) driving the plan
 - Auth: 30-day sessions incl. Founder, no idle timeout; client-generated native nonce gives no replay protection; no device list / sign-out-other-devices.
@@ -80,3 +80,4 @@
 | 2026-12-15 | SKY-026 merged | Claude Opus High | PR #28 → `a0c67c9` |
 | 2026-12-15 | SKY-017 | Claude Opus High | `881ab44` hypothesis workbench |
 | 2026-12-15 | Worker deploy | Claude Opus High (owner asked) | `skywardx-api` redeployed from `23386f8`; 17 schema statements applied; verified deployed modules + bindings via Cloudflare API |
+| 2026-12-15 | SKY-018 follow-ups + SKY-025 (browser) | Claude Opus High | one term Hố đen; device-list error + retry; typed-value tests; Audio/Export out of physics tabs; E2E smoke; fixed Explorer paywall on the free Sgr A* mass |

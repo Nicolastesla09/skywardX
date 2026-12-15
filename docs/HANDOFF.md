@@ -75,3 +75,5 @@
 | 2026-12-15 | SKY-024 | Claude Opus High | `808eaa1`; overflow audit at 320/390 px across 5 tabs + Lab: no new clipping vs baseline except decorative header tagline (ellipsis) |
 | 2026-12-15 | SKY-024 merged | Claude Opus High | PR #26 → `4799b54` |
 | 2026-12-15 | SKY-023 (partial) | Claude Opus High | `893381a` SW network timeout + background revalidate |
+| 2026-12-15 | SKY-023 merged | Claude Opus High | PR #27 → `29d5a89` |
+| 2026-12-15 | SKY-026 | Claude Opus High | `18fb0be` found + fixed missing J2000→date precession (~20' sky offset) |

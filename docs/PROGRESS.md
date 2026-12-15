@@ -31,7 +31,7 @@
 | 21 | `SKY-023` | Load speed: SW cache-first, defer, lazy modules | P1 | Partial | `893381a` SW 1.5 s timeout; defer/lazy deferred (inline app script calls globals synchronously) |
 | 22 | `SKY-017` | Hypothesis Workbench (predict → run → compare, A/B, CSV) | P1 | Todo | — |
 | 23 | `SKY-025` | Playwright E2E + device FPS/AR/live-data verification | P1 | Todo | — |
-| 24 | `SKY-026` | Planet position accuracy vs JPL Horizons | P2 | Todo | — |
+| 24 | `SKY-026` | Planet position accuracy vs JPL Horizons | P2 | Done | `18fb0be` precession fix; reference = Astronomy Engine (JPL-validated), Horizons not reachable from the agent sandbox |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

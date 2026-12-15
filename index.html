@@ -2444,6 +2444,7 @@
   <script src="./app/core/storage.js"></script>
   <script src="./app/astronomy/catalog-blackholes.js"></script>
   <script src="./app/astronomy/lunar-calendar.js"></script>
+<script src="./app/astronomy/coords.js"></script>
   <script src="./app/astronomy/pro-assets.js"></script>
   <script src="./assets/physics-audio.js"></script>
   <script src="./assets/ar-quaternion.js"></script>
@@ -4218,10 +4219,12 @@
         return {
           sinLat: Math.sin(lat), cosLat: Math.cos(lat), sL: Math.sin(lstR), cL: Math.cos(lstR),
           cA: Math.cos(va), sA: Math.sin(va), cH: Math.cos(vh), sH: Math.sin(vh),
+          P: skyPrec(),
         };
       }
       function conCam(v, o, F, out) {
-        const ex = v[o], ey = v[o + 1], ez = v[o + 2];
+        const P = F.P, vx = v[o], vy = v[o + 1], vz = v[o + 2];
+        const ex = P[0] * vx + P[1] * vy + P[2] * vz, ey = P[3] * vx + P[4] * vy + P[5] * vz, ez = P[6] * vx + P[7] * vy + P[8] * vz;
         const sa = ez * F.sinLat + (F.cL * ex + F.sL * ey) * F.cosLat;
         const x = -(F.sL * ex - F.cL * ey);
         const z = (ez - sa * F.sinLat) / F.cosLat;
@@ -5895,22 +5898,30 @@
         return date.getTime() / 86400000 + 2440587.5;
       }
 
+      /* SKY-026: J2000 -> mean equator of date, shared by raDecToAltAz, conCam and the WebGL sky group.
+         Follows the epoch of the latest getLST call (the simulated time); refreshed every 6 h. */
+      let _skyPrecKey = NaN, _skyPrec = null, _skyPrecLocal = null;
+      function skyPrecAt(jd) {
+        const k = Math.round(jd * 4) / 4;
+        if (k !== _skyPrecKey) {
+          _skyPrecKey = k;
+          _skyPrec = window.SkyCoords.precessionMatrix(k);
+          _skyPrecLocal = window.SkyCoords.localAxesMatrix(_skyPrec);
+        }
+      }
+      function skyPrec() {
+        if (!_skyPrec) skyPrecAt(Date.now() / 86400000 + 2440587.5);
+        return _skyPrec;
+      }
+      function skyPrecLocal() { skyPrec(); return _skyPrecLocal; }
+
       function getLST(jd, lonDeg) {
-        const d = jd - 2451545.0;
-        return mod360(280.46061837 + 360.98564736629 * d + lonDeg);
+        skyPrecAt(jd);
+        return window.SkyCoords.localSiderealDeg(jd, lonDeg);
       }
 
       function raDecToAltAz(raDeg, decDeg, lstDeg, latDeg) {
-        const ha = (lstDeg - raDeg) * DEG;
-        const dec = decDeg * DEG;
-        const lat = latDeg * DEG;
-        const sinAlt = Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(ha);
-        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
-        const cosAlt = Math.max(1e-6, Math.cos(alt));
-        const cosAz = (Math.sin(dec) - Math.sin(alt) * Math.sin(lat)) / (cosAlt * Math.cos(lat));
-        let az = Math.acos(Math.max(-1, Math.min(1, cosAz))) * RAD;
-        if (Math.sin(ha) > 0) az = 360 - az;
-        return { az: mod360(az), alt: alt * RAD };
+        return window.SkyCoords.raDecToAltAz(raDeg, decDeg, lstDeg, latDeg, skyPrec());
       }
 
       function eclipticToRaDec(lonDeg, latDeg) {
@@ -16991,6 +17002,7 @@
             cosmicTint,
             latDeg: state.profile.lat,
             lstDeg: lst,
+            precLocal: skyPrecLocal(),
             bodies: ss.bodies,
             lockedId: state.lockedTarget ? state.lockedTarget.id : null,
             ckYawDeg: state.cockpit.lookYawDeg || 0,

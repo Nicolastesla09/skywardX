@@ -2529,6 +2529,7 @@
   <script src="./assets/sky-catalog.js"></script>
   <script src="./assets/story-player.js"></script>
   <script src="./app/ui/feature-guide.js"></script>
+  <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
@@ -10358,6 +10359,11 @@
           onCaption: (i) => { const c = $("guide-bar-cap"); const v = i < 0 ? "" : (guideDisplay[i] || ""); if (c && c.textContent !== v) c.textContent = v; },
           onNotice: (k) => showToast(t(k)),
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
+          // recorded neural-voice clips (tools/gen-guide-audio.mjs); sentences without one use the device voice
+          clipFor: (text, lang) => {
+            const M = window.SkyGuideClips, k = window.SkyStory.clipKey(lang, text);
+            return M && M.clips && M.clips[k] ? "./assets/audio/guides/" + k + ".mp3" : null;
+          },
         });
         guideP.setCaptionsOnly(guidePrefs().muted);
         return guideP;

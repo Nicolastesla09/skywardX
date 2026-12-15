@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky028-1";
+const CACHE_NAME = "skywardx-v3.6-sky029-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -62,6 +62,7 @@ const CORE_ASSETS = [
   "./assets/stars/sky-b.bin",
   "./assets/story-player.js",
   "./app/ui/feature-guide.js",
+  "./assets/audio/guides/manifest.js",
   "./assets/feature-guide.css",
   "./assets/story-templates.js",
   "./assets/sky-registry.js",
@@ -100,7 +101,7 @@ self.addEventListener("fetch", (event) => {
 
   const home = url.pathname === "/" || url.pathname === "/index.html";
   const code = /\.(js|css|html|json)$/.test(url.pathname);
-  const data = /\.(webp|bin|woff2)$/.test(url.pathname);
+  const data = /\.(webp|bin|woff2|mp3)$/.test(url.pathname);
   if (!home && !code && !data) return;
 
   event.respondWith((async () => {

@@ -258,6 +258,7 @@
         resample(simMs, wallMs, frame);
       }
       const dd = (simMs - api.sampledAt) / 864e5;
+      frame.simMs = simMs;   // for bodies propagated outside the sampler (distant dwarf planets, SkyTno)
       for (let i = 0; i < ORBITERS.length; i++) propagate(el[ORBITERS[i]], dd, frame.pos[ORBITERS[i]], 0);
       propagate(el.Moon, dd, frame.moon, 0);
       // Moon orbit normal (ecliptic), constant between samples

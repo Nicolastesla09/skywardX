@@ -2541,6 +2541,7 @@
   <script src="./app/ui/feature-guide.js"></script>
   <script src="./app/astronomy/dso-climate.js"></script>
     <script src="./app/astronomy/surface-landmarks.js"></script>
+    <script src="./app/astronomy/tno.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -2667,7 +2668,7 @@
           uniUnitYr: "năm", uniUnitMyr: "triệu năm", uniUnitGyr: "tỉ năm",
           uniDist: "Khoảng cách", uniType: "Loại", uniFromSun: "Cách Mặt Trời",
           uniTypeStar: "Sao", uniTypeGalaxy: "Thiên hà", uniTypeBh: "Hố đen siêu khối lượng", uniTypeCluster: "Đám thiên hà",
-          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên",
+          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên", uniTypeTno: "Vật thể ngoài Hải Vương", uniTypeTnoCand: "Ứng viên hành tinh lùn (mới phát hiện)",
           uniApprox: "Giá trị gần đúng.", uniIllus: "Minh họa, không phải số đo.",
           uniUnitLy: "năm ánh sáng", uniUnitMly: "triệu năm ánh sáng", uniUnitGly: "tỉ năm ánh sáng", uniUnitKm: "km",
           uniFail: "Không hiển thị được cấp bản đồ này. Quay về Hệ Mặt Trời.",
@@ -3181,7 +3182,7 @@
           uniUnitYr: "years", uniUnitMyr: "million years", uniUnitGyr: "billion years",
           uniDist: "Distance", uniType: "Type", uniFromSun: "From the Sun",
           uniTypeStar: "Star", uniTypeGalaxy: "Galaxy", uniTypeBh: "Supermassive black hole", uniTypeCluster: "Galaxy cluster",
-          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite",
+          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite", uniTypeTno: "Trans-Neptunian object", uniTypeTnoCand: "Dwarf-planet candidate (new discovery)",
           uniApprox: "Approximate value.", uniIllus: "Illustrative, not a measurement.",
           uniUnitLy: "light-years", uniUnitMly: "million light-years", uniUnitGly: "billion light-years", uniUnitKm: "km",
           uniFail: "This map level could not be drawn. Back to the Solar System.",
@@ -14677,6 +14678,20 @@
             ctx.strokeText(txt, a.x + 4, a.y - 4); ctx.fillText(txt, a.x + 4, a.y - 4);
           }
         }
+        // distant dwarf planets and TESS TNO-2 (log scale): name + current distance
+        const TN = window.SkyTno;
+        if (TN && aux.tno && pf.labels) {
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
+          for (let k = 0; k < aux.tno.length; k++) {
+            const a = aux.tno[k], o = TN.OBJECTS[k];
+            if (!a.vis || !o) continue;
+            const nm = (state.lang === "en" ? o.en : o.vi).replace(/ \(.*\)$/, "");
+            const txt = nm + " • " + Math.round(a.rAU) + " AU";
+            ctx.fillStyle = o.reconstructed ? "rgba(143,211,255,0.95)" : "rgba(220,214,204,0.8)";
+            ctx.strokeText(txt, a.x + 6, a.y - 5); ctx.fillText(txt, a.x + 6, a.y - 5);
+          }
+        }
         const sel = s.selectedId ? sysScreenOf(bodies, s.selectedId) : null;
         if (sel && sel.vis && state.showMarkers) {
           ctx.strokeStyle = "rgba(223,188,114,0.95)";
@@ -14837,7 +14852,7 @@
         sysCardFold(false);
         if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
-        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon" }[it.kind] || "uniTypeStar";
+        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon", tno: "uniTypeTno", tnoCand: "uniTypeTnoCand" }[it.kind] || "uniTypeStar";
         const gt = it.kind === "galaxy" && it.gtype ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
         const st = CM.hasGalaxyData() ? CM.galaxyStats() : null;
         setTxt("sys-card-name", it.you ? t("uniYouHere") : uniItemText(it));
@@ -14924,7 +14939,25 @@
         }
         const hit = sysHitAt(x, y);
         if (hit) sysSelect(hit.id, { focus: false });
-        else hideSysCard();
+        else { const tn = sysTnoHitAt(x, y); if (tn) showUniCard(tn); else hideSysCard(); }
+      }
+      /* a tap near a distant dwarf planet / TESS TNO-2 dot (log scale) opens its card */
+      function sysTnoHitAt(clientX, clientY) {
+        const E = sysEngine(), TN = window.SkyTno;
+        if (!E || !canvas || !TN) return null;
+        const aux = E.getSystemScreen().aux;
+        if (!aux || !aux.tno) return null;
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
+        let best = -1, bd = 24;
+        aux.tno.forEach((a, k) => { if (!a.vis) return; const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; best = k; } });
+        if (best < 0) return null;
+        const o = TN.OBJECTS[best], r = aux.tno[best].rAU, q = o.a * (1 - o.e), Q = o.a * (1 + o.e), P = TN.periodYears(o.id);
+        const en = state.lang === "en", f0 = (v) => Math.round(v).toLocaleString(en ? "en-US" : "vi-VN");
+        const orbit = en
+          ? `Now ${f0(r)} au from the Sun • orbit ${f0(q)}–${f0(Q)} au, ${f0(P)} years per lap, tilted ${o.i.toFixed(1)}°. `
+          : `Hiện cách Mặt Trời ${f0(r)} AU • quỹ đạo ${f0(q)}–${f0(Q)} AU, ${f0(P)} năm một vòng, nghiêng ${o.i.toFixed(1).replace(".", ",")}°. `;
+        return { id: "tno:" + o.id, kind: o.reconstructed ? "tnoCand" : "tno", vi: o.vi, en: o.en, dist: 0, info: { vi: orbit + o.info.vi, en: orbit + o.info.en } };
       }
       function sysDoubleTapAt(x, y) {
         const now = performance.now();

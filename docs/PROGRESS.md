@@ -39,6 +39,8 @@
 | 29 | `SKY-031` | Remove the “bubble” shells: soft limb glow (fades to zero at the shell edge) for Earth atmospheres and star coronas; cloud shells hidden until their map loads | P1 | Done | `assets/sky-webgl.js` `LIMB_FRAG` / `limbGlowMaterial`; shells 7–9% → 3% for Earth |
 | 30 | `SKY-032` | Universe map Earth/Solar levels (belts, heliopause, Oort, LEO/GPS/GEO, L1/L2, craft default); typical DSO temperature/environment; planet-family sounds; surface landmarks (Olympus Mons…) | P1 | Done | `assets/sky-webgl.js` `SYS_ZONES`; `assets/cosmic-map.js` `EARTH_ZONES`; `app/astronomy/dso-climate.js`, `surface-landmarks.js`; `assets/physics-audio.js` `planet` |
 | 31 | `SKY-033` | Fly to a surface landmark (Olympus Mons, Everest, Moon…) in the orbit view with a pin | P2 | Done | `index.html` `flyToLandmark` / `orbitCenterOnPin`; `surface-landmarks.js` `lat/lon`, `canFly` |
+| 32 | `SKY-034` | Mars polar cap: crisp edge, frost albedo not blown out | P1 | Done | `assets/orbit-shaders.js` `SURF_MARS` |
+| 33 | `SKY-035` | Distant dwarf planets + TESS TNO-2 on the Solar level (orbits, dots, labels, cards) | P2 | Done | `app/astronomy/tno.js`; `sysMakeTno` in `assets/sky-webgl.js` |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

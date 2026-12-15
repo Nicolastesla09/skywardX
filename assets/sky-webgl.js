@@ -3224,6 +3224,7 @@
 
     // small-body zones (illustrative distributions, static): asteroid belt, Kuiper belt, heliopause, Oort cloud
     const zones = sysMakeZones(THREE, SS, scene);
+    const tno = sysMakeTno(THREE, scene);
 
     // drop-lines: one segment per orbiter from its world position to its foot on the reference plane
     const dropPos = new Float32Array(SS.ORBITERS.length * 6);
@@ -3332,13 +3333,14 @@
     const aux = { gamma: { x: 0, y: 0, vis: false }, rings: [] };
     for (let k = 0; k < GR; k++) aux.rings.push({ au: SS.GRID_AU.log[k], x: 0, y: 0, vis: false, rpx: 0 });
     aux.zones = SYS_ZONES.map((z) => ({ id: z.id, x: 0, y: 0, vis: false }));
+    aux.tno = tno ? tno.map((t) => ({ id: t.id, x: 0, y: 0, vis: false, rAU: 0 })) : [];
     let coarse = false;
     try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
 
     engine.system = {
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motN: MOT_N, motSeq: -1, motOn: false,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
-      orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "",
+      orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", tno, tnoScale: "",
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
       moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
       f3: new Float64Array(3),
@@ -3426,6 +3428,45 @@
     helio.frustumCulled = false; helio.visible = false;
     scene.add(helio);
     return { belt, kuiper, oort, helio, hpPos, hpGeo };
+  }
+  /* Distant dwarf planets + TESS TNO-2 (app/astronomy/tno.js): orbit loops and a dot each; label anchors in aux.tno.
+     The reconstructed TESS TNO-2 orbit is dashed. */
+  function sysMakeTno(THREE, scene) {
+    const T = global.SkyTno;
+    if (!T) return null;
+    return T.OBJECTS.map((o) => {
+      const N = 256, ecl = T.orbitPoints(o.id, N), pos = new Float32Array(N * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const col = new THREE.Color(o.color);
+      const mat = o.reconstructed
+        ? new THREE.LineDashedMaterial({ color: col, dashSize: 1, gapSize: 1, transparent: true, opacity: 0.55, depthWrite: false })
+        : new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false });
+      const line = new THREE.LineLoop(geo, mat);
+      line.frustumCulled = false; line.visible = false;
+      const dGeo = new THREE.BufferGeometry();
+      dGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3));
+      const dot = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: col, size: o.reconstructed ? 6 : 5, sizeAttenuation: false, transparent: true, opacity: 0.95, depthWrite: false }));
+      dot.frustumCulled = false; dot.visible = false;
+      scene.add(line); scene.add(dot);
+      return { id: o.id, o, N, ecl, pos, geo, line, dot, dGeo, eclNow: [0, 0, 0], w: [0, 0, 0] };
+    });
+  }
+  function sysRemapTno(SS, S, scale) {
+    const w = [0, 0, 0];
+    S.tno.forEach((t) => {
+      for (let i = 0; i < t.N; i++) {
+        SS.mapEclToWorld(scale, t.ecl[i * 3], t.ecl[i * 3 + 1], t.ecl[i * 3 + 2], w, 0);
+        t.pos[i * 3] = w[0]; t.pos[i * 3 + 1] = w[1]; t.pos[i * 3 + 2] = w[2];
+      }
+      t.geo.attributes.position.needsUpdate = true;
+      if (t.line.material.isLineDashedMaterial) {
+        t.line.computeLineDistances();
+        const d = t.geo.attributes.lineDistance, L = d ? d.array[d.count - 1] : 1;
+        t.line.material.dashSize = L / 160; t.line.material.gapSize = L / 220;
+      }
+    });
+    S.tnoScale = scale;
   }
   function sysRemapZones(SS, S, scale) {
     const Z = S.zones, w = [0, 0, 0];
@@ -4185,6 +4226,20 @@
       S.zones.helio.visible = zOn && scale !== "inner";
       S.zones.oort.pts.visible = zOn && scale === "log";
     }
+    if (S.tno) {
+      // beyond 34 AU: only the log scale frames them; the dots follow the simulation clock
+      if (S.tnoScale !== scale) sysRemapTno(SS, S, scale);
+      const tOn = lv === "solar" && !!f.show.orbits && !immersiveOn && scale === "log";
+      const T = global.SkyTno, ms = Number.isFinite(f.simMs) ? f.simMs : Date.now();
+      S.tno.forEach((t) => {
+        t.line.visible = tOn; t.dot.visible = tOn;
+        if (!tOn || !T) return;
+        T.helioEcl(t.id, ms, t.eclNow);
+        SS.mapEclToWorld(scale, t.eclNow[0], t.eclNow[1], t.eclNow[2], t.w, 0);
+        t.dGeo.attributes.position.array.set(t.w);
+        t.dGeo.attributes.position.needsUpdate = true;
+      });
+    }
     {
       const M = f.motion, on = !!(M && M.on) && lv === "solar" && !immersiveOn && f.scale === "true";
       if (on && (M.seq !== S.motSeq || !S.motOn)) { sysBuildMotion(SS, S, f, M); S.motSeq = M.seq; }
@@ -4266,6 +4321,14 @@
         sysProject(S, cam, R * Math.cos(an), 0, -R * Math.sin(an), cw, ch, a);
         const on = S.zones && (k === 0 ? S.zones.belt.pts.visible : k === 1 ? S.zones.kuiper.pts.visible : k === 2 ? S.zones.helio.visible : S.zones.oort.pts.visible);
         a.vis = a.vis && !!on;
+      }
+    }
+    if (S.aux.tno && S.tno) {
+      for (let k = 0; k < S.tno.length; k++) {
+        const t = S.tno[k], a = S.aux.tno[k];
+        sysProject(S, cam, t.w[0], t.w[1], t.w[2], cw, ch, a);
+        a.vis = a.vis && t.dot.visible;
+        a.rAU = Math.hypot(t.eclNow[0], t.eclNow[1], t.eclNow[2]);
       }
     }
     if (U) { try { uniProject(S, U, f, lv, cw, ch); } catch (e) { U.out.n = 0; } }

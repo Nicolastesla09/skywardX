@@ -141,3 +141,22 @@ test("Server-verified Founder (owner=true) unlocks ALL Pro and Owner features ac
     }
   }
 });
+
+test("a Pro pass reports its end date; nothing else carries one", async () => {
+  const end = Math.floor(Date.now() / 1000) + 31 * 86400;
+  const { api } = loadClient({
+    fetchHandler: async () => ({
+      ok: true,
+      async json() { return { ok: true, active: true, authenticated: false, owner: false, tier: "pro", entitlementSource: "license_key", expiresAt: end }; },
+    }),
+  });
+  await api.checkSession();
+  assert.equal(api.getInfo().expiresAt, end);
+  const guest = loadClient({});
+  assert.equal(guest.api.getInfo().expiresAt, null);
+  const fake = loadClient({
+    fetchHandler: async () => ({ ok: true, async json() { return { ok: true, active: false, tier: "explorer", expiresAt: end }; } }),
+  });
+  await fake.api.checkSession();
+  assert.equal(fake.api.getInfo().expiresAt, null, "an inactive session never shows a pass");
+});

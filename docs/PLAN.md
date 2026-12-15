@@ -114,6 +114,8 @@ Giao diện Hồ sơ khi chưa đăng nhập dự kiến như sau.
 
 ### Phân quyền mới
 
+Cập nhật SKY-038 (2026-12-16): Pro bán theo gói 1 tháng ($1.99 / 29.000 ₫) hoặc 1 năm ($11.99 / 199.000 ₫), không có gói trọn đời.
+
 Cập nhật SKY-037 (2026-12-16): bỏ gói Educator. Thuyết trình chuyển vào Pro, chia sẻ góc nhìn miễn phí; giấy phép Educator cũ được đọc như Pro.
 
 | Tính năng | Explorer | Pro | Educator (ngừng bán) | Founder |

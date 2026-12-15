@@ -104,3 +104,16 @@ CREATE TABLE IF NOT EXISTS checkout_orders (
   created_at INTEGER NOT NULL,
   UNIQUE (provider, provider_id)
 );
+
+-- SKY-038: Pro is sold as a 1-month or 1-year pass (no auto-renew, no lifetime). Kept in side tables so
+-- deploy can apply this file idempotently (no ALTER TABLE). A licence with no row here never expires (legacy).
+CREATE TABLE IF NOT EXISTS order_terms (
+  order_id TEXT PRIMARY KEY REFERENCES checkout_orders(id) ON DELETE CASCADE,
+  plan TEXT NOT NULL CHECK (plan IN ('pro_month', 'pro_year')),
+  days INTEGER NOT NULL CHECK (days > 0)
+);
+
+CREATE TABLE IF NOT EXISTS license_expiry (
+  license_key TEXT PRIMARY KEY REFERENCES licenses(license_key) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);

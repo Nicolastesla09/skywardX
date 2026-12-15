@@ -69,7 +69,7 @@ test("unconfigured login and checkout are disabled, browser origin is enforced",
   const { call } = setup(t);
   assert.equal((await call("login", {})).status, 503);
   assert.deepEqual((await (await call("session")).json()).methods, []);
-  assert.equal((await call("checkout", { plan: "pro", provider: "stripe" })).status, 503);
+  assert.equal((await call("checkout", { plan: "pro_year", provider: "stripe" })).status, 503);
   assert.equal((await call("login", {}, "", { Origin: "https://other.example" })).status, 403);
   assert.equal((await call("asset-url?asset=hi21_4k.ktx2")).status, 401);
 });
@@ -115,16 +115,16 @@ test("Stripe requires a verified amount, signed receipt and paid order, retries 
     }
     return Response.json(session);
   });
-  const start = await call("checkout", { plan: "pro", amount: 1, provider: "stripe" });
+  const start = await call("checkout", { plan: "pro_year", amount: 1, provider: "stripe" });
   const { id } = await start.json();
-  assert.equal(session.amount_total, 2000);
+  assert.equal(session.amount_total, 1199);
   const complete = (token = cookie(start)) => call("checkout/complete", { ...device, order: id }, token);
   assert.equal((await complete("")).status, 403);
   assert.equal((await complete()).status, 409);
   session.payment_status = "paid";
   session.amount_total = 1;
   assert.equal((await complete()).status, 409);
-  session.amount_total = 2000;
+  session.amount_total = 1199;
   const paid = await complete();
   const { licenseKey, tier } = await paid.json();
   assert.equal(tier, "pro");
@@ -148,9 +148,9 @@ test("Stripe webhook requires signed fresh matching payment, ignores duplicate d
   const secret = randomUUID();
   const { call, mock, sql } = setup(t, { STRIPE_SECRET_KEY: "sk_test_" + randomUUID(), STRIPE_WEBHOOK_SECRET: secret });
   mock(() => Response.json({ id: "cs_test", url: "https://checkout.stripe.com/session" }));
-  const order = await (await call("checkout", { plan: "pro", provider: "stripe" })).json();
+  const order = await (await call("checkout", { plan: "pro_month", provider: "stripe" })).json();
   const session = { id: "cs_test", mode: "payment", client_reference_id: order.id, currency: "usd",
-    amount_total: 2000, status: "complete", payment_status: "paid" };
+    amount_total: 199, status: "complete", payment_status: "paid" };
   const event = { type: "checkout.session.completed", data: { object: session } };
   const webhook = time => call("webhooks/stripe", event, "", {
     "Stripe-Signature": "t="+time+",v1="+signature(secret, time+"."+JSON.stringify(event)),
@@ -189,9 +189,9 @@ test("PayPal approval is insufficient without a completed, matching capture", as
     }
     return Response.json(order);
   });
-  const start = await call("checkout", { plan: "pro", provider: "paypal" });
+  const start = await call("checkout", { plan: "pro_year", provider: "paypal" });
   const { id } = await start.json();
-  assert.equal(order.purchase_units[0].amount.value, "20.00");
+  assert.equal(order.purchase_units[0].amount.value, "11.99");
   const finish = () => call("checkout/complete", { order: id, ...device }, cookie(start));
   assert.equal((await finish()).status, 409);
   status = "COMPLETED";
@@ -208,15 +208,53 @@ test("VietQR only accepts the exact VND amount for this server-created order", a
     }
     return Response.json({ code: "00", data: payment });
   });
-  const start = await call("checkout", { plan: "founder", provider: "payos" });
+  const start = await call("checkout", { plan: "pro_month", provider: "payos" });
   const { id } = await start.json();
   const finish = () => call("checkout/complete", { order: id, ...device }, cookie(start));
-  assert.equal(payment.amount, 189000);
+  assert.equal(payment.amount, 29000);
   payment.status = "PAID";
   payment.amountPaid = 100;
   assert.equal((await finish()).status, 409);
   payment.amountPaid = payment.amount;
-  assert.equal((await (await finish()).json()).tier, "founder");
+  assert.equal((await (await finish()).json()).tier, "pro");
+});
+
+test("Pro is sold only as a 1-month or 1-year pass: no lifetime plan", async t => {
+  const { call, mock } = setup(t, { STRIPE_SECRET_KEY: "sk_test_" + randomUUID() });
+  mock(() => Response.json({ id: "cs_test", url: "https://checkout.stripe.com/session" }));
+  for (const plan of ["pro", "founder", "educator", "pro_life"]) {
+    assert.equal((await call("checkout", { plan, provider: "stripe" })).status, 400, plan);
+  }
+  assert.equal((await call("checkout", { plan: "pro_month", provider: "stripe" })).status, 200);
+});
+
+test("a pass carries its end date and stops granting Pro once it runs out", async t => {
+  const { call, sql, mock } = setup(t, { STRIPE_SECRET_KEY: "sk_test_" + randomUUID() });
+  let session;
+  mock(async (url, opts) => {
+    if (opts.method === "POST") {
+      session = { id: "cs_pass", mode: "payment", client_reference_id: opts.body.get("client_reference_id"),
+        amount_total: Number(opts.body.get("line_items[0][price_data][unit_amount]")), currency: "usd",
+        status: "complete", payment_status: "paid", url: "https://checkout.stripe.com/c/pay/test" };
+    }
+    return Response.json(session);
+  });
+  const start = await call("checkout", { plan: "pro_month", provider: "stripe" });
+  assert.equal(session.amount_total, 199);
+  const { id } = await start.json();
+  const paid = await call("checkout/complete", { ...device, order: id }, cookie(start));
+  const body = await paid.json();
+  const now = Math.floor(Date.now() / 1000);
+  assert.ok(Math.abs(body.expiresAt - (now + 31 * 86400)) < 60, "1-month pass ends in 31 days");
+  const token = cookie(paid);
+  const s1 = await (await call("session", null, token)).json();
+  assert.equal(s1.active, true);
+  assert.equal(s1.expiresAt, body.expiresAt);
+  sql.prepare("UPDATE license_expiry SET expires_at = ?").run(now - 1);
+  assert.equal((await (await call("session", null, token)).json()).active, false, "expired pass gives no Pro");
+  const again = await call("activate", { key: body.licenseKey, activation_id: "another-device" });
+  assert.equal(again.status, 403);
+  assert.equal((await again.json()).error, "expired");
 });
 
 test("Google Web PKCE flow binds Founder to lengocson0309@gmail.com sub, prevents hijack, and blocks /api/login", async t => {

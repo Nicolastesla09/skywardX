@@ -13,6 +13,7 @@
   let keyVisible = false;
   const tr = (vi, english) => en ? english : vi;
   function text(id, value) { const el = $(id); if (el) el.textContent = value; }
+  const fmtDate = sec => new Date(sec * 1000).toLocaleDateString(en ? "en-GB" : "vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   function message(code) {
     const messages = {
@@ -31,6 +32,7 @@
       missing_receipt: ["Hãy mở lại trang trên trình duyệt đã đặt mua. Nếu đã trả tiền, hãy liên hệ hỗ trợ.", "Use the original checkout browser. If charged, contact support."],
       provider_error: ["Không thể xác nhận với bên thanh toán. Nếu đã trả tiền, đừng tạo đơn mới.", "Cannot reach the provider. If already charged, do not pay again."],
       cancelled: ["Bạn đã hủy thanh toán.", "Checkout cancelled."],
+      expired: ["Gói Pro của mã này đã hết hạn. Bạn có thể mua gói mới.", "This key's Pro pass has ended. You can buy a new pass."],
       pending: ["Đang xử lý…", "Processing…"],
     };
     text("pr-message", code ? tr(...(messages[code] || messages.network_unreachable)) : "");
@@ -55,9 +57,11 @@
     }
     const provider = form.elements.provider.value;
     const vnd = provider === "payos";
-    const price = vnd ? ["189.000 ₫"] : ["$20"];
-    text("pr-founder-price", price[0]);
-    const total = price[0];
+    // Shown prices only; the server fixes the amount charged (worker/src/billing.js PLANS).
+    const price = vnd ? { pro_year: "199.000 ₫", pro_month: "29.000 ₫" } : { pro_year: "$11.99", pro_month: "$1.99" };
+    text("pr-year-price", price.pro_year + tr(" / năm", " / year"));
+    text("pr-month-price", price.pro_month + tr(" / tháng", " / month"));
+    const total = price[form.elements.plan.value] || price.pro_year;
     const name = { stripe: "Stripe", paypal: "PayPal", payos: "PayOS" }[provider];
     text("pr-payment-note", name
       ? tr(`Bạn sẽ thanh toán trên trang của ${name}.`, `Payment is completed on ${name}.`)
@@ -102,7 +106,8 @@
     const detail = info.owner
       ? tr("Tài khoản chủ sở hữu", "Owner account")
       : info.entitlementSource === "license_key"
-        ? tr(`Đã dùng ${info.devicesUsed}/${info.maxDevices} thiết bị`, `${info.devicesUsed} of ${info.maxDevices} devices active`)
+        ? (info.expiresAt ? tr(`Pro đến ${fmtDate(info.expiresAt)} · `, `Pro until ${fmtDate(info.expiresAt)} · `) : "") +
+          tr(`Đã dùng ${info.devicesUsed}/${info.maxDevices} thiết bị`, `${info.devicesUsed} of ${info.maxDevices} devices active`)
         : info.authenticated
           ? (info.isPro ? tr("Tài khoản Skyward đã kích hoạt", "Active Skyward account") : tr("Tài khoản Explorer miễn phí", "Free Explorer account"))
           : tr("Bản đồ sao 3D miễn phí", "Free 3D sky map");
@@ -146,7 +151,10 @@
         : info.owner ? tr("Tài khoản Founder", "Founder Account") : tr("Tài khoản của bạn", "Your account"));
     $("btn-close-pricing").setAttribute("aria-label", tr("Đóng", "Close"));
 
-    text("pr-sub", tr("Trả một lần, dùng trên tối đa 3 thiết bị.", "Pay once for up to 3 devices."));
+    text("pr-sub", tr("Gói tháng hoặc năm, không tự gia hạn, dùng trên tối đa 3 thiết bị.", "Monthly or yearly pass, no auto-renewal, up to 3 devices."));
+    text("pr-year-name", tr("Pro 1 năm", "Pro, 1 year"));
+    text("pr-month-name", tr("Pro 1 tháng", "Pro, 1 month"));
+    text("pr-month-desc", tr("Toàn bộ tính năng Pro trong 31 ngày.", "Every Pro feature for 31 days."));
     text("pr-fnd-desc", tr("Chiếu trần, 5 dải phổ, bay tới 0,9999c, ảnh 4K, video 1080p không logo và chế độ thuyết trình.", "Ceiling mode, 5 spectra, flight to 0.9999c, clean 4K images, 1080p video and presentation mode."));
     text("pr-methods", tr("Phương thức thanh toán", "Payment method"));
     text("pr-card", tr("Thẻ Visa, Mastercard", "Visa or Mastercard"));
@@ -253,7 +261,7 @@
     $("pr-revoke-confirm").hidden = true;
     if (next === "manage") loadSessions();
     if (next === "login" && !license.getInfo().googleAuthReady) license.checkSession();
-    if (next === "plans") form.elements.plan.value = "pro";
+    if (next === "plans") form.elements.plan.value = "pro_year";
     $("pr-ctx-banner").hidden = !context;
     text("pr-ctx-banner", context);
     $("pr-retry").hidden = true;

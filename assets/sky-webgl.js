@@ -5765,8 +5765,8 @@
         }
       }
 
-      // Observer pin (Earth + real-time only)
-      if (rt && tObj && tObj.id === "Earth" && p.orbitPin && !orb.bhActive && !immersiveOn) {
+      // Pin (real-time only): the observer on Earth, or a landmark / observatory on the body being shown
+      if (rt && tObj && p.orbitPin && !orb.bhActive && !immersiveOn) {
         latLonToObj(THREE, p.orbitPin.lat, p.orbitPin.lon - (rt.texLon0 || 0), T.v).multiplyScalar(1.003);
         orb.pinGroup.position.copy(T.v);
         orb.pinGroup.quaternion.setFromUnitVectors(T.a.set(0, 0, 1), T.v.normalize());

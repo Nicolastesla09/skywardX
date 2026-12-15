@@ -71,7 +71,7 @@
     {
       id: "bh-sgra",
       proOnly: false,
-      titleVi: "5. Lỗ đen Sgr A* — Vành photon & Bóng đen",
+      titleVi: "5. Hố đen Sgr A* — Vành photon & Bóng đen",
       titleEn: "5. Sgr A* Black Hole — Photon Sphere & Shadow",
       goalVi: "Kiểm tra bán kính Schwarzschild, r_ph = 1.5 R_s và bán kính bóng b_c ≈ 2.598 R_s.",
       goalEn: "Examine Schwarzschild radius, r_ph = 1.5 R_s, and critical shadow b_c ≈ 2.598 R_s.",
@@ -236,10 +236,10 @@
 
     if (level === "basic") {
       return {
-        title: isEn ? `Black Hole Lab (${fmtNum(m, 2)} M☉)` : `Phòng thí nghiệm Lỗ đen (${fmtNum(m, 2)} M☉)`,
+        title: isEn ? `Black Hole Lab (${fmtNum(m, 2)} M☉)` : `Phòng thí nghiệm Hố đen (${fmtNum(m, 2)} M☉)`,
         summary: isEn
           ? "A black hole bends starlight into rings. Beyond the event horizon nothing escapes, while photons skimming 1.5× that radius loop around in an unstable glowing orbit."
-          : "Lỗ đen uốn cong ánh sáng thành các vòng Einstein. Qua chân trời sự kiện không gì thoát ra được, còn ánh sáng sượt qua mức 1,5 lần bán kính đó sẽ bị cuốn vào quỹ đạo photon rực sáng.",
+          : "Hố đen uốn cong ánh sáng thành các vòng Einstein. Qua chân trời sự kiện không gì thoát ra được, còn ánh sáng sượt qua mức 1,5 lần bán kính đó sẽ bị cuốn vào quỹ đạo photon rực sáng.",
         observation: prim
           ? (isEn ? "This tiny primordial mass shrinks smaller than visible light waves, where quantum Hawking radiation becomes extreme." : "Khối lượng nguyên thủy này nhỏ hơn cả bước sóng ánh sáng thấy, nơi bức xạ lượng tử Hawking trở nên cực mạnh.")
           : (isEn ? "Because gravity bends passing rays inward, the dark shadow looks 2.6× wider than the event horizon itself." : "Nhờ thấu kính hấp dẫn bẻ cong tia sáng, bóng tối quan sát được rộng gấp 2,6 lần chân trời sự kiện thật."),
@@ -271,7 +271,7 @@
           : "Cảnh báo: R_s < 400 nm vượt giới hạn quang học hình học; nhiễu xạ sóng và sinh cặp lượng tử chi phối.")
         : (isEn
           ? "Astrophysical SMBHs (e.g. Sgr A*, M87*) sit in the geometric regime with negligible T_H far below 2.725 K CMB."
-          : "Các lỗ đen siêu khối lượng (Sgr A*, M87*) nằm hoàn toàn trong miền quang học hình học với T_H thấp hơn rất nhiều so với nền CMB 2,725 K."),
+          : "Các hố đen siêu khối lượng (Sgr A*, M87*) nằm hoàn toàn trong miền quang học hình học với T_H thấp hơn rất nhiều so với nền CMB 2,725 K."),
       equationHint: "d²u/dφ² + u = (3/2) u²,  T_H = ℏc³ / (8π G M k_B)",
     };
   }

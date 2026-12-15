@@ -626,3 +626,28 @@
 }
 .pl-wb-runs th { color: rgba(244, 240, 232, 0.7); font-weight: 600; }
 .pl-wb-runs td:nth-child(n+3) { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+
+/* Audio/Export is a tool, not a physics model: header pill, outside the model tablist. */
+.pl-tools-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 240, 232, 0.2);
+  background: rgba(244, 240, 232, 0.06);
+  color: #f4f0e8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pl-tools-btn:hover { border-color: rgba(212, 175, 55, 0.7); }
+.pl-tools-btn.is-active {
+  border-color: #d4af37;
+  background: rgba(212, 175, 55, 0.2);
+  color: #d4af37;
+}
+@media (max-width: 360px) {
+  /* keep the dock title readable on the narrowest phones: icon only, label stays in aria-label */
+  .pl-tools-btn { padding: 4px 9px; }
+  .pl-tools-btn .pl-tools-lbl { display: none; }
+}

@@ -504,15 +504,15 @@
                 <div class="flex items-center justify-between gap-2">
                   <p id="pl-title" class="text-xs font-bold text-gold truncate">Physics Lab Dock</p>
                   <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="pl-tab-media" type="button" class="pl-tools-btn" aria-pressed="false" aria-controls="pl-pane-media" aria-label="Âm / Xuất"><span aria-hidden="true">🎧</span> <span class="pl-tools-lbl">Âm / Xuất</span></button>
                     <button id="pl-btn-snap" type="button" class="pl-snap-btn" data-snap="half" aria-expanded="true">⇕ Mở rộng</button>
                     <button id="btn-close-physics-lab" type="button" class="px-2 py-1 rounded bg-surface text-muted text-[12px] hover:text-ivory min-h-[28px] min-w-[28px]">✕</button>
                   </div>
                 </div>
-                <div class="grid grid-cols-4 gap-1">
-                  <button id="pl-tab-spectrum" type="button" class="px-1 py-1 rounded-lg bg-gold text-obsidian font-sans font-bold text-[12px]">Spectrum</button>
-                  <button id="pl-tab-relativity" type="button" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Relativity</button>
-                  <button id="pl-tab-bh" type="button" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Black Hole</button>
-                  <button id="pl-tab-media" type="button" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Audio/Export</button>
+                <div id="pl-tabs" role="tablist" aria-label="Physics models" class="grid grid-cols-3 gap-1">
+                  <button id="pl-tab-spectrum" type="button" role="tab" aria-selected="true" aria-controls="pl-pane-spectrum" class="px-1 py-1 rounded-lg bg-gold text-obsidian font-sans font-bold text-[12px]">Spectrum</button>
+                  <button id="pl-tab-relativity" type="button" role="tab" aria-selected="false" aria-controls="pl-pane-relativity" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Relativity</button>
+                  <button id="pl-tab-bh" type="button" role="tab" aria-selected="false" aria-controls="pl-pane-bh" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Black Hole</button>
                 </div>
               </div>
 
@@ -2370,6 +2370,8 @@
               <div id="pr-sessions" class="account-sessions" hidden>
                 <p id="pr-sessions-title" class="account-sessions-title"></p>
                 <ul id="pr-sessions-list" class="account-sessions-list"></ul>
+                <p id="pr-sessions-error" class="account-sessions-error" role="alert" hidden></p>
+                <button id="btn-retry-sessions" type="button" class="account-secondary" hidden></button>
                 <button id="btn-revoke-other-sessions" type="button" class="account-secondary" hidden></button>
                 <div id="pr-revoke-confirm" class="auth-confirm" hidden>
                   <p id="pr-revoke-warn"></p>
@@ -6480,7 +6482,7 @@
         { vi: "Số sao: khoảng 100–400 tỉ", en: "Stars: about 100–400 billion" },
         { vi: "Mặt Trời cách tâm ~26.000–27.000 năm ánh sáng, nằm trong Nhánh Lạp Hộ (Orion Spur)", en: "The Sun is ~26,000–27,000 ly from the centre, in the Orion Spur" },
         { vi: "Một vòng quanh tâm: ~230 triệu năm (một 'năm thiên hà')", en: "One orbit around the centre: ~230 million years (a 'galactic year')" },
-        { vi: "Lỗ đen trung tâm Sgr A*: ~4,3 triệu lần khối lượng Mặt Trời", en: "Central black hole Sgr A*: ~4.3 million solar masses" },
+        { vi: "Hố đen trung tâm Sgr A*: ~4,3 triệu lần khối lượng Mặt Trời", en: "Central black hole Sgr A*: ~4.3 million solar masses" },
         { vi: "Nhìn từ bên trong, Ngân Hà là dải sáng vắt ngang bầu trời; tâm nằm hướng chòm Nhân Mã.", en: "From inside, we see it as a bright band across the sky; its centre lies toward Sagittarius." },
       ];
 
@@ -20550,22 +20552,37 @@
         syncLabWorkbench(tab, isEn);
 
         setTxt("pl-title", t32("labTitle", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý"));
-        [
-          ["spectrum", t32("labTabSpectrum", isEn ? "Spectrum" : "Đa Phổ")],
-          ["relativity", t32("labTabRelativity", isEn ? "Relativity" : "Tương Đối")],
-          ["bh", t32("labTabBh", isEn ? "Black Hole" : "Hố Đen")],
-          ["media", t32("labTabMedia", isEn ? "Audio/Export" : "Âm / Xuất")],
-        ].forEach(([k, lbl]) => {
+        const tabLabels = {
+          spectrum: t32("labTabSpectrum", isEn ? "Spectrum" : "Đa Phổ"),
+          relativity: t32("labTabRelativity", isEn ? "Relativity" : "Tương Đối"),
+          bh: t32("labTabBh", isEn ? "Black Hole" : "Hố Đen"),
+        };
+        const tabsEl = $("pl-tabs");
+        if (tabsEl) tabsEl.setAttribute("aria-label", isEn ? "Physics models" : "Mô hình vật lý");
+        ["spectrum", "relativity", "bh"].forEach((k) => {
           const btn = $(`pl-tab-${k}`);
           const pan = $(`pl-pane-${k}`);
           if (btn) {
-            btn.textContent = lbl;
+            btn.textContent = tabLabels[k];
+            btn.setAttribute("aria-selected", tab === k ? "true" : "false");
             btn.className = tab === k
               ? "px-1 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[12px] whitespace-nowrap truncate"
               : "px-1 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[12px] hover:text-ivory whitespace-nowrap truncate";
           }
           if (pan) pan.classList.toggle("hidden", tab !== k);
         });
+        // Audio/Export is a tool, not a physics model: it sits in the header, outside the tablist.
+        const toolsBtn = $("pl-tab-media");
+        if (toolsBtn) {
+          const toolsLbl = t32("labTabMedia", isEn ? "Audio/Export" : "Âm / Xuất");
+          toolsBtn.setAttribute("aria-label", toolsLbl);
+          const lblEl = toolsBtn.querySelector(".pl-tools-lbl");
+          if (lblEl) lblEl.textContent = toolsLbl;
+          toolsBtn.setAttribute("aria-pressed", tab === "media" ? "true" : "false");
+          toolsBtn.classList.toggle("is-active", tab === "media");
+        }
+        const mediaPane = $("pl-pane-media");
+        if (mediaPane) mediaPane.classList.toggle("hidden", tab !== "media");
 
         // Pane 1: Spectrum
         if (P) {
@@ -20667,9 +20684,9 @@
             warn.classList.toggle("hidden", !hk.exceedsGeometricOptics);
             warn.textContent = isEn
               ? "⚠ Exceeds geometric optics limit (R_s < 400 nm Primordial Black Hole regime!)"
-              : "⚠ Vượt ngưỡng quang học hình học (R_s < 400 nm — Lỗ đen Nguyên thủy!)";
+              : "⚠ Vượt ngưỡng quang học hình học (R_s < 400 nm — Hố đen Nguyên thủy!)";
           }
-          setTxt("pl-bh-open-orbit", t32("bhOpenOrbit", isEn ? "🕳 Orbit Sgr A* Lens" : "🕳 Soi Lỗ Đen Sgr A*"));
+          setTxt("pl-bh-open-orbit", t32("bhOpenOrbit", isEn ? "🕳 Orbit Sgr A* Lens" : "🕳 Soi Hố Đen Sgr A*"));
           setTxt("pl-bh-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
         }
 
@@ -21088,8 +21105,13 @@
         ensureLabControllers();
         on("btn-physics-lab", "click", () => openPhysicsLab());
         on("btn-close-physics-lab", "click", () => openPhysicsLab(false));
-        ["spectrum", "relativity", "bh", "media"].forEach((k) => {
-          on(`pl-tab-${k}`, "click", () => {
+        ["spectrum", "relativity", "bh", "media"].forEach((key) => {
+          on(`pl-tab-${key}`, "click", () => {
+            // the tools button toggles: a second press returns to the last physics model
+            let k = key;
+            const cur = state.physicsLabTab || "spectrum";
+            if (k === "media" && cur === "media") k = state.physicsLabModel || "spectrum";
+            else if (k === "media") state.physicsLabModel = cur;
             state.physicsLabTab = k;
             if (state.physicsLabSnap === "peek") setLabSheetSnap("half");
             if (plSheetCtrl) plSheetCtrl.scrollToTop();
@@ -21214,20 +21236,16 @@
         const bindLabNum = (numId, sliderId, toSlider, applyExact) => on(numId, "change", (e) => {
           const C = window.SkyLabControls;
           const sl = $(sliderId);
-          const v = C ? C.parseNumberInput(e.target.value) : NaN;
-          const pos = Number.isFinite(v) ? toSlider(v, C) : NaN;
-          if (!sl || !Number.isFinite(pos)) {
+          const plan = C && sl ? C.planTypedInput(e.target.value, (x) => toSlider(x, C), sl) : { ok: false };
+          if (!plan.ok) {
             e.target.setAttribute("aria-invalid", "true");
             return;
           }
           e.target.removeAttribute("aria-invalid");
-          const lo = Number(sl.min), hi = Number(sl.max);
-          const step = Number(sl.step || 0);
-          const inRange = pos >= lo - step && pos <= hi + step; // slider bounds are rounded to its step
-          sl.value = String(Math.min(hi, Math.max(lo, pos)));
+          sl.value = String(plan.sliderValue);
           sl.dispatchEvent(new Event("input", { bubbles: true }));
           // Pro gating resets the slider elsewhere; only keep the exact value when the slider kept ours.
-          if (inRange && Math.abs(Number(sl.value) - pos) <= step) applyExact(v);
+          if (C.keepExactValue(plan, Number(sl.value), Number(sl.step || 0))) applyExact(plan.value);
           e.target.blur();
           syncPhysicsLabUI();
         });
@@ -21267,11 +21285,19 @@
         });
 
         on("pl-bh-mass", "input", (e) => {
-          if (L && !L.can("bh_custom")) {
+          // Explorer keeps the free Sgr A* mass; only a different mass meets the Pro gate.
+          const freeLog = Math.log10(4.3e6);
+          const isFreeMass = Math.abs(parseFloat(e.target.value) - freeLog) <= Number(e.target.step || 0.1);
+          if (L && !L.can("bh_custom") && !isFreeMass) {
             openPricingModal(state.lang === "en"
               ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Skyward Pro $20"
               : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Skyward Pro $20");
             e.target.value = String(Math.log10(4.3e6));
+            return;
+          }
+          if (L && !L.can("bh_custom")) {
+            state.physics.bhMassSolar = 4.3e6;
+            syncPhysicsLabUI();
             return;
           }
           state.physics.bhMassSolar = Math.pow(10, parseFloat(e.target.value));

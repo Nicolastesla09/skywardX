@@ -45,3 +45,17 @@ test("lab-controls module is loaded and cached", () => {
   assert.ok(html.includes('<script src="./app/physics/lab-controls.js"></script>'));
   assert.ok(sw.includes("./app/physics/lab-controls.js"));
 });
+
+test("physics tabs hold only physics models; audio/export is a separate tool button", () => {
+  const m = html.match(/<div id="pl-tabs" role="tablist"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(m, "physics tablist exists");
+  const ids = [...m[1].matchAll(/id="(pl-tab-[a-z]+)"/g)].map((x) => x[1]);
+  assert.deepEqual(ids, ["pl-tab-spectrum", "pl-tab-relativity", "pl-tab-bh"]);
+  for (const id of ids) assert.match(m[1], new RegExp(`id="${id}"[^>]*role="tab"`), id);
+  // the tools button lives in the header actions, outside the tablist
+  const tools = html.indexOf('id="pl-tab-media"');
+  assert.ok(tools > 0 && tools < html.indexOf('id="pl-tabs"'));
+  assert.match(html, /<button id="pl-tab-media"[^>]*aria-pressed="false"/);
+  // the sync code renders the tools button with its own style, not as a physics tab
+  assert.match(html, /\["spectrum", "relativity", "bh"\]\.forEach\(\(k\) => \{\s*const btn = \$\(`pl-tab-\$\{k\}`\)/);
+});

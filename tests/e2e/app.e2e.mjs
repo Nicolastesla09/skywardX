@@ -1,0 +1,201 @@
+// SKY-025 browser smoke test: the five app tabs, the Physics Lab and the
+// signed-in account screen, against a mocked API.
+//
+// Run:  node --test tests/e2e/app.e2e.mjs
+// Needs Playwright with a Chromium build (`require("playwright")`). Skips when absent,
+// so it stays out of the fast unit gate (`tests/*.test.mjs`).
+//
+// The API is mocked with page.route: this checks what the client renders, not what the
+// Worker allows. Server-side gating is covered by worker/test/*.test.mjs.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { pathToFileURL, fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+let chromium = null;
+try { ({ chromium } = require("playwright")); } catch { /* skip below */ }
+const skip = chromium ? false : "playwright is not installed";
+
+const APP = pathToFileURL(fileURLToPath(new URL("../../index.html", import.meta.url))).href + "?debug=1";
+const API = "https://api.e2e.invalid";
+const NOW = Math.floor(Date.now() / 1000);
+
+const SIGNED_IN = {
+  ok: true, active: false, authenticated: true, owner: false, tier: "explorer",
+  user: { id: "u_e2e", email: "e2e@example.test", name: "E2E Tester", picture: "" },
+  entitlementSource: "free", methods: [], googleAuthReady: true, nativeGoogleReady: false, loginReady: true,
+};
+const SESSIONS = {
+  ok: true,
+  sessions: [
+    { id: "s1", platform: "web", deviceLabel: "Chrome", current: true, lastSeenAt: NOW },
+    { id: "s2", platform: "android", deviceLabel: "Pixel 8", current: false, lastSeenAt: NOW - 7200 },
+  ],
+};
+
+async function openApp(browser, { width = 390, session = null, sessions = SESSIONS } = {}) {
+  const page = await browser.newPage({ viewport: { width, height: 800 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
+  const calls = [];
+  await page.route(`${API}/api/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    calls.push(path);
+    let body = { ok: false, error: "not_found" }, status = 404;
+    if (path === "/api/session") {
+      body = session || { ok: true, active: false, authenticated: false, owner: false, tier: "explorer", user: null, googleAuthReady: true, loginReady: true, methods: [] };
+      status = 200;
+    } else if (path === "/api/auth/sessions") {
+      body = sessions; status = sessions.ok ? 200 : 503;
+    }
+    return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  await page.goto(APP);
+  await page.waitForFunction(() => document.readyState === "complete");
+  await page.waitForTimeout(1200);
+  return { page, errors, calls };
+}
+
+const visible = (page, sel) => page.evaluate((s) => {
+  const el = document.querySelector(s);
+  if (!el || el.closest("[hidden]")) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+}, sel);
+
+const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test("five app tabs each show their own panel without errors", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const width of [320, 390]) {
+      const { page, errors } = await openApp(browser, { width });
+      for (const tab of ["sky", "via", "tuvi", "profile", "settings", "sky"]) {
+        await page.evaluate((t) => document.querySelector(`.nav-btn[data-tab="${t}"]`).click(), tab);
+        await page.waitForTimeout(200);
+        const state = await page.evaluate((t) => ({
+          shown: ["sky", "via", "tuvi", "profile", "settings"].filter((id) => !document.getElementById(`tab-panel-${id}`).classList.contains("hidden")),
+          current: document.querySelector(`.nav-btn[data-tab="${t}"]`).getAttribute("aria-current"),
+        }), tab);
+        assert.deepEqual(state.shown, [tab], `${width}px ${tab}: only its panel is visible`);
+        assert.equal(state.current, "page", `${width}px ${tab}: nav marks it current`);
+        assert.ok(await overflowX(page) <= 0, `${width}px ${tab}: no horizontal scroll`);
+      }
+      assert.deepEqual(errors, [], `${width}px: no page errors`);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("physics lab: model tabs, tools toggle and typed values", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => document.getElementById("btn-physics-lab").click());
+    await page.waitForTimeout(400);
+    assert.ok(await visible(page, "#physics-lab-dock"), "dock opens");
+
+    for (const k of ["spectrum", "relativity", "bh"]) {
+      await page.click(`#pl-tab-${k}`);
+      await page.waitForTimeout(120);
+      assert.ok(await visible(page, `#pl-pane-${k}`), `${k} pane visible`);
+      assert.equal(await page.getAttribute(`#pl-tab-${k}`, "aria-selected"), "true");
+      assert.ok(await visible(page, "#pl-workbench"), `${k}: workbench shown for a physics model`);
+    }
+
+    // Audio/Export is a tool toggle, not a physics tab
+    await page.click("#pl-tab-media");
+    await page.waitForTimeout(120);
+    assert.ok(await visible(page, "#pl-pane-media"));
+    assert.equal(await page.getAttribute("#pl-tab-media", "aria-pressed"), "true");
+    assert.equal(await visible(page, "#pl-workbench"), false, "no workbench on the tools pane");
+    await page.click("#pl-tab-media");
+    await page.waitForTimeout(120);
+    assert.ok(await visible(page, "#pl-pane-bh"), "second press returns to the last model");
+
+    // typed values write back to the model
+    await page.click("#pl-tab-relativity");
+    await page.fill("#pl-rel-beta-num", "0.6");
+    await page.press("#pl-rel-beta-num", "Enter");
+    await page.waitForTimeout(200);
+    assert.match(await page.innerText("#pl-rel-readout"), /1\.250/, "β 0.6 → γ 1.250");
+    await page.fill("#pl-rel-beta-num", "abc");
+    await page.press("#pl-rel-beta-num", "Enter");
+    assert.equal(await page.getAttribute("#pl-rel-beta-num", "aria-invalid"), "true");
+
+    await page.click("#pl-tab-bh");
+    await page.fill("#pl-bh-mass-num", "4,3×10^6");
+    await page.press("#pl-bh-mass-num", "Enter");
+    await page.waitForTimeout(200);
+    assert.match(await page.innerText("#pl-bh-readout"), /4\.30×10/, "Sgr A* mass parsed");
+    const pricingOpen = () => page.evaluate(() => document.getElementById("pricing-modal").open);
+    assert.equal(await pricingOpen(), false, "Explorer typing the free Sgr A* mass is not upsold");
+    await page.fill("#pl-bh-mass-num", "10");
+    await page.press("#pl-bh-mass-num", "Enter");
+    await page.waitForTimeout(200);
+    assert.equal(await pricingOpen(), true, "Explorer typing a custom mass meets the Pro gate");
+    assert.match(await page.innerText("#pl-bh-readout"), /4\.30×10/, "gated value is not applied");
+    await page.evaluate(() => document.getElementById("pricing-modal").close());
+
+    // hypothesis workbench round trip
+    await page.selectOption("#pl-wb-qty", { index: 0 });
+    await page.fill("#pl-wb-pred", "1e10");
+    await page.click("#pl-wb-run");
+    await page.waitForTimeout(150);
+    assert.notEqual((await page.innerText("#pl-wb-result")).trim(), "", "workbench shows a verdict");
+
+    assert.ok(await overflowX(page) <= 0, "no horizontal scroll with the dock open");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
+test("mocked sign-in: account screen lists devices; a failed list explains itself", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    {
+      const { page, errors, calls } = await openApp(browser, { session: SIGNED_IN });
+      assert.ok(calls.includes("/api/session"), "app asks the API for the session on boot");
+      await page.evaluate(() => window.SkyAccount.open("manage"));
+      await page.waitForTimeout(400);
+      assert.ok(await visible(page, "#pr-sessions"), "device list shown");
+      const rows = await page.$$eval("#pr-sessions-list li", (lis) => lis.map((li) => li.textContent));
+      assert.equal(rows.length, 2);
+      assert.match(rows[0], /Chrome/);
+      assert.match(rows[1], /Pixel 8/);
+      assert.ok(await visible(page, "#btn-revoke-other-sessions"), "one other device can be signed out");
+      assert.equal(await visible(page, "#pr-sessions-error"), false);
+      // a signed-in Explorer stays Explorer on the client
+      const info = await page.evaluate(() => window.SkyLicense.getInfo());
+      assert.equal(info.isPro, false);
+      assert.equal(info.owner, false);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    {
+      const { page, errors } = await openApp(browser, { session: SIGNED_IN, sessions: { ok: false, error: "unavailable" } });
+      await page.evaluate(() => window.SkyAccount.open("manage"));
+      await page.waitForTimeout(400);
+      assert.ok(await visible(page, "#pr-sessions-error"), "error shown");
+      assert.match(await page.innerText("#pr-sessions-error"), /thiết bị|devices/i);
+      assert.ok(await visible(page, "#btn-retry-sessions"), "retry offered");
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("a forged paid session without active=true stays Explorer", { skip, timeout: 60000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const forged = { ...SIGNED_IN, active: false, tier: "pro", owner: true };
+    const { page, errors } = await openApp(browser, { session: forged });
+    const info = await page.evaluate(() => window.SkyLicense.getInfo());
+    assert.equal(info.isPro, false);
+    assert.equal(info.owner, false);
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

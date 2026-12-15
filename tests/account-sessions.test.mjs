@@ -45,3 +45,15 @@ test("manage-account view has a signed-in devices list with VI/EN copy", () => {
     assert.ok(js.includes(s), s);
   }
 });
+
+test("a failed device-list load explains why and offers a retry", () => {
+  const html = read("index.html");
+  const js = read("assets/account.js");
+  assert.ok(html.includes('id="pr-sessions-error"'));
+  assert.ok(html.includes('id="btn-retry-sessions"'));
+  assert.match(html, /id="pr-sessions-error"[^>]*role="alert"/);
+  for (const s of ["Chưa tải được danh sách thiết bị", "Could not load your devices", "Phiên đăng nhập đã hết hạn", "Your session has expired", "Thử lại", "Retry"]) {
+    assert.ok(js.includes(s), s);
+  }
+  assert.match(js, /sessionError = res\.error/);
+});

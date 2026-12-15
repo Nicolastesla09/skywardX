@@ -78,5 +78,21 @@
     },
   };
 
-  return { betaFromRapidity, rapidityFromBeta, RAPIDITY_MAX, parseNumberInput, MODEL_ASSUMPTIONS };
+  /* A typed value moves its slider to the nearest position. slider = { min, max, step } as numbers.
+     inRange allows one step of slack because the slider's bounds are rounded to its step. */
+  function planTypedInput(text, toSlider, slider) {
+    const value = parseNumberInput(text);
+    const pos = Number.isFinite(value) ? toSlider(value) : NaN;
+    if (!Number.isFinite(pos)) return { ok: false };
+    const lo = Number(slider.min), hi = Number(slider.max), step = Number(slider.step || 0);
+    return { ok: true, value, pos, inRange: pos >= lo - step && pos <= hi + step, sliderValue: Math.min(hi, Math.max(lo, pos)) };
+  }
+
+  /* Keep the exact typed value only if it was in range and the slider (after any Pro gating
+     reset) still sits within one step of it. */
+  function keepExactValue(plan, sliderValueAfter, step) {
+    return Boolean(plan && plan.ok && plan.inRange && Math.abs(sliderValueAfter - plan.pos) <= Number(step || 0));
+  }
+
+  return { betaFromRapidity, rapidityFromBeta, RAPIDITY_MAX, parseNumberInput, planTypedInput, keepExactValue, MODEL_ASSUMPTIONS };
 });

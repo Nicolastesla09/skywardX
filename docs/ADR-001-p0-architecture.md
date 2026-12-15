@@ -23,8 +23,8 @@ Previously, only an unconfigured email/password login (`FOUNDER_PASSWORD_HASH`) 
    - Only a verified Google account whose normalized email SHA-256 matches `FOUNDER_EMAIL_SHA256` (`lengocson0309@gmail.com`) and whose `google_sub` matches `FOUNDER_GOOGLE_SUB` (if pinned) or binds first when `is_owner = 1` does not yet exist receives `is_owner = 1`.
    - Clients can never assert `owner`, `pro`, or `educator` via request bodies, headers, or `localStorage`.
 4. **Separation of Owner vs Commercial Tiers & Privacy**:
-   - Commercial tiers are `explorer` (free), `pro` (paid consumer tier — renamed from `"Founder"` in checkout UI while keeping legacy `founder` SKYW keys working as `isPro: true, owner: false, isEducator: false`), and `educator` (Pro + Presentation + Share Preset).
-   - Verified Founder (`owner: true`) unlocks all `pro`, `educator`, and `owner` capabilities without payment or expiration.
+   - Commercial tiers are `explorer` (free), `pro` (paid consumer tier — renamed from `"Founder"` in checkout UI while keeping legacy `founder` SKYW keys working as `isPro: true, owner: false`). `educator` is legacy only (SKY-037, owner decision 2026-12-16): no longer sold; existing licences read as Pro + `commercial_rights`. Presentation mode moved into Pro; view sharing is free.
+   - Verified Founder (`owner: true`) unlocks all `pro` and `owner` capabilities without payment or expiration.
    - Guest sessions and local Tử Vi / birth-chart profiles remain strictly local to device storage and are never transmitted during login.
 
 ## 2. Physics Consistency & Mathematical Fixes (`SKY-006`)

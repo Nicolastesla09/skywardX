@@ -114,7 +114,9 @@ Giao diện Hồ sơ khi chưa đăng nhập dự kiến như sau.
 
 ### Phân quyền mới
 
-| Tính năng | Explorer | Pro | Educator | Founder |
+Cập nhật SKY-037 (2026-12-16): bỏ gói Educator. Thuyết trình chuyển vào Pro, chia sẻ góc nhìn miễn phí; giấy phép Educator cũ được đọc như Pro.
+
+| Tính năng | Explorer | Pro | Educator (ngừng bán) | Founder |
 |---|:---:|:---:|:---:|:---:|
 | Bản đồ sao | ✅ | ✅ | ✅ | ✅ |
 | Mô phỏng vật lý cơ bản | ✅ | ✅ | ✅ | ✅ |
@@ -123,8 +125,8 @@ Giao diện Hồ sơ khi chưa đăng nhập dự kiến như sau.
 | Mô phỏng hố đen nâng cao | — | ✅ | ✅ | ✅ |
 | Chiếu trần | — | ✅ | ✅ | ✅ |
 | Xuất ảnh 4K | — | ✅ | ✅ | ✅ |
-| Thuyết trình | — | — | ✅ | ✅ |
-| Chia sẻ cấu hình góc nhìn | — | — | ✅ | ✅ |
+| Thuyết trình | — | ✅ | ✅ | ✅ |
+| Chia sẻ cấu hình góc nhìn | ✅ | ✅ | ✅ | ✅ |
 | Quyền chủ sở hữu ứng dụng | — | — | — | ✅ |
 | Miễn phí toàn bộ tính năng | — | — | — | ✅ |
 
@@ -157,7 +159,6 @@ FOUNDER
 Tài khoản chủ sở hữu
 
 ✓ Toàn bộ tính năng Pro
-✓ Toàn bộ công cụ Educator
 ✓ Không giới hạn thời hạn
 ✓ Không yêu cầu thanh toán
 

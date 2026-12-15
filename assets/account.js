@@ -55,10 +55,9 @@
     }
     const provider = form.elements.provider.value;
     const vnd = provider === "payos";
-    const price = vnd ? ["189.000 ₫", "1.390.000 ₫"] : ["$20", "$59"];
+    const price = vnd ? ["189.000 ₫"] : ["$20"];
     text("pr-founder-price", price[0]);
-    text("pr-educator-price", price[1]);
-    const total = price[form.elements.plan.value === "pro" ? 0 : 1];
+    const total = price[0];
     const name = { stripe: "Stripe", paypal: "PayPal", payos: "PayOS" }[provider];
     text("pr-payment-note", name
       ? tr(`Bạn sẽ thanh toán trên trang của ${name}.`, `Payment is completed on ${name}.`)
@@ -86,8 +85,8 @@
       return;
     }
     const items = en
-      ? ["✓ All Pro features", "✓ All Educator tools", "✓ No expiration", "✓ No payment required"]
-      : ["✓ Toàn bộ tính năng Pro", "✓ Toàn bộ công cụ Educator", "✓ Không giới hạn thời hạn", "✓ Không yêu cầu thanh toán"];
+      ? ["✓ All Pro features", "✓ No expiration", "✓ No payment required"]
+      : ["✓ Toàn bộ tính năng Pro", "✓ Không giới hạn thời hạn", "✓ Không yêu cầu thanh toán"];
     listEl.replaceChildren(...items.map(label => {
       const li = document.createElement("li");
       li.textContent = label;
@@ -98,7 +97,7 @@
   function render(lang) {
     en = lang === "en";
     const info = license.getInfo();
-    const tierNames = { explorer: "Explorer", pro: "Pro", founder: info.owner ? "FOUNDER" : "Pro", educator: "Educator" };
+    const tierNames = { explorer: "Explorer", pro: "Pro", founder: info.owner ? "FOUNDER" : "Pro", educator: "Pro" };
     const tier = tierNames[info.tier] || "Explorer";
     const detail = info.owner
       ? tr("Tài khoản chủ sở hữu", "Owner account")
@@ -148,8 +147,7 @@
     $("btn-close-pricing").setAttribute("aria-label", tr("Đóng", "Close"));
 
     text("pr-sub", tr("Trả một lần, dùng trên tối đa 3 thiết bị.", "Pay once for up to 3 devices."));
-    text("pr-fnd-desc", tr("Chiếu trần, 5 dải phổ, bay tới 0,9999c, ảnh 4K và video 1080p không logo.", "Ceiling mode, 5 spectra, flight to 0.9999c, clean 4K images and 1080p video."));
-    text("pr-edu-desc", tr("Mọi tính năng Pro, thêm chế độ thuyết trình và chia sẻ góc nhìn.", "Everything in Pro plus presentation mode and shareable views."));
+    text("pr-fnd-desc", tr("Chiếu trần, 5 dải phổ, bay tới 0,9999c, ảnh 4K, video 1080p không logo và chế độ thuyết trình.", "Ceiling mode, 5 spectra, flight to 0.9999c, clean 4K images, 1080p video and presentation mode."));
     text("pr-methods", tr("Phương thức thanh toán", "Payment method"));
     text("pr-card", tr("Thẻ Visa, Mastercard", "Visa or Mastercard"));
     text("pr-wallet", tr("Apple Pay trên thiết bị được hỗ trợ", "Apple Pay on eligible devices"));
@@ -255,7 +253,7 @@
     $("pr-revoke-confirm").hidden = true;
     if (next === "manage") loadSessions();
     if (next === "login" && !license.getInfo().googleAuthReady) license.checkSession();
-    if (next === "plans") form.elements.plan.value = license.getInfo().isPro || context.includes("Educator") ? "educator" : "pro";
+    if (next === "plans") form.elements.plan.value = "pro";
     $("pr-ctx-banner").hidden = !context;
     text("pr-ctx-banner", context);
     $("pr-retry").hidden = true;

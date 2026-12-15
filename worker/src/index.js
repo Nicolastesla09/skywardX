@@ -619,7 +619,7 @@ export default {
     if (post && path === "/api/checkout") {
       if (!await checkRateLimit(db, "checkout:" + ip, 10)) return limited();
       const body = await req.json().catch(() => null);
-      if (!["pro", "founder", "educator"].includes(body?.plan)) return reply({ error: "bad_request" }, 400);
+      if (!["pro", "founder"].includes(body?.plan)) return reply({ error: "bad_request" }, 400);
       if (!billing.methods(env).includes(body.provider)) return unavailable();
       let order;
       try {

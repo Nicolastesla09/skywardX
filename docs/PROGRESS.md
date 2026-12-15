@@ -29,7 +29,7 @@
 | 19 | `SKY-018` | Physics Lab layout (levels on top, numeric inputs, rapidity slider, assumptions) | P1 | Done | `9c6f0fe`, `2a7a348`, `4ce7f0e` (PR #25) |
 | 20 | `SKY-024` | Typography: remove 9–10px from primary content | P1 | Done | `808eaa1` |
 | 21 | `SKY-023` | Load speed: SW cache-first, defer, lazy modules | P1 | Partial | `893381a` SW 1.5 s timeout; defer/lazy deferred (inline app script calls globals synchronously) |
-| 22 | `SKY-017` | Hypothesis Workbench (predict → run → compare, A/B, CSV) | P1 | Todo | — |
+| 22 | `SKY-017` | Hypothesis Workbench (predict → run → compare, A/B, CSV) | P1 | Done | `881ab44` |
 | 23 | `SKY-025` | Playwright E2E + device FPS/AR/live-data verification | P1 | Todo | — |
 | 24 | `SKY-026` | Planet position accuracy vs JPL Horizons | P2 | Done | `18fb0be` precession fix; reference = Astronomy Engine (JPL-validated), Horizons not reachable from the agent sandbox |
 

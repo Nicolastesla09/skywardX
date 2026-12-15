@@ -35,6 +35,7 @@
 | 25 | `SKY-027` | Spoken feature guides (vi/en): one-time hint per feature, 🗣 buttons, list in Settings | P1 | Done | `app/ui/feature-guide.js` + `tests/feature-guide.test.mjs`; reuses `SkyStory.createPlayer` (captions when no voice) |
 | 26 | `SKY-028` | Guide bar moved to bottom (compact) + mute / text-only / voice-only; orbit/cockpit/system tools fold behind “Công cụ”; tap-to-listen sound on every star, nebula, galaxy, cluster card | P1 | Done | `assets/physics-audio.js` `soundForObject` (star pitch from B−V temperature, illustrative) + `tests/object-sound.test.mjs`, `tests/story-player.test.mjs`; voice ranking prefers natural/neural voices |
 | 27 | `SKY-029` | Pre-recorded voice for guides: 146 sentences vi/en recorded offline with Piper (free, no account), device voice fallback, offline cache | P1 | Done | `tools/gen-guide-audio.mjs --models=DIR` (Piper vi_VN-vais1000-medium CC BY 4.0, en_US-ljspeech-high public domain; credited in Settings + `assets/audio/guides/CREDITS.md`), 3.8 MB; re-run after editing guide text (`--prune`) |
+| 28 | `SKY-030` | “Lái” → “Du hành”, “Phóng” → “Du hành”; compact travel planner, 4 suggestions, 🚀 Du hành pinned to the planner's bottom | P1 | Done | e2e checks the button is in view at 320×640; 4 changed guide sentences re-recorded |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

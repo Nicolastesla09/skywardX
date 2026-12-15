@@ -304,3 +304,26 @@ test("orbit tools fold behind one button; a star card offers its sound", { skip,
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("travel planner: the 🚀 Du hành button is in view on a small phone", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser, { width: 320 });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => document.getElementById("btn-mode-cockpit").click());
+    await page.waitForTimeout(1500);
+    assert.match(await page.textContent("#btn-mode-cockpit"), /Du hành/);
+    const r = await page.evaluate(() => {
+      const b = document.getElementById("ck-btn-launch-route").getBoundingClientRect();
+      const n = document.getElementById("app-bottom-nav").getBoundingClientRect();
+      const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { top: b.top, bottom: b.bottom, navTop: n.top, onTop: !!hit && !!hit.closest("#ck-route-foot"), txt: b.width && document.getElementById("ck-btn-launch-route").textContent.trim() };
+    });
+    assert.equal(r.txt, "🚀 Du hành");
+    assert.ok(r.top > 0 && r.bottom <= r.navTop, `button within the planner, above the nav (${r.top}-${r.bottom}, nav ${r.navTop})`);
+    assert.ok(r.onTop, "nothing covers the button (a disabled button lets the tap through to its bar)");
+    assert.equal(await page.$$eval("#ck-pick-results [data-ck-pick]", (b) => b.length), 4, "a short suggestion list");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

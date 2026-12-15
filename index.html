@@ -698,7 +698,7 @@
                 <div class="inline-flex items-center p-0.5 rounded-xl glass-hud w-fit flex-nowrap" role="group" aria-label="Projection Mode">
                   <button id="btn-mode-3d" type="button" class="px-1.5 py-1 rounded-lg text-[12px] font-mono font-bold bg-gold text-obsidian transition whitespace-nowrap"><span class="mb-ic mb-ic-opt">🌐</span><span class="mb-lbl">Tinh Cầu</span></button>
                   <button id="btn-mode-2d" type="button" class="px-1.5 py-1 rounded-lg text-[12px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic mb-ic-opt">🌌</span><span class="mb-lbl">Vòm Trời</span></button>
-                  <button id="btn-mode-cockpit" type="button" class="px-1.5 py-1 rounded-lg text-[12px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic">🚀</span><span class="mb-lbl"> Lái</span></button>
+                  <button id="btn-mode-cockpit" type="button" class="px-1.5 py-1 rounded-lg text-[12px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic">🚀</span><span class="mb-lbl"> Du hành</span></button>
                   <button id="btn-mode-orbit" type="button" class="px-1.5 py-1 rounded-lg text-[12px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic">🪐</span><span class="mb-lbl"> Bề Mặt</span></button>
                   <button id="btn-mode-system" type="button" title="Bản đồ vũ trụ" aria-label="Bản đồ vũ trụ" class="px-1.5 py-1 rounded-lg text-[12px] font-mono font-semibold text-muted hover:text-ivory transition whitespace-nowrap"><span class="mb-ic">🗺</span><span id="btn-mode-system-lbl" class="mb-lbl"> Vũ trụ</span></button>
                 </div>
@@ -1325,12 +1325,12 @@
           </div>
 
           <!-- Cockpit Coordinate & Route Planner Overlay -->
-          <div id="cockpit-route-sheet" class="hidden absolute inset-0 z-40 bg-obsidian/92 backdrop-blur-md p-4 flex flex-col gap-3 overflow-y-auto no-scrollbar">
+          <div id="cockpit-route-sheet" class="hidden absolute inset-0 z-40 bg-obsidian/92 backdrop-blur-md px-3 pt-3 flex flex-col gap-2 overflow-y-auto no-scrollbar">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-[rgba(244,240,232,0.12)]">
               <h3 id="ck-route-title" class="font-display text-lg text-gold">🧭 Lập Lộ Trình Bay Tự Do</h3>
               <button id="btn-close-route" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold">✕</button>
             </div>
-            <div id="ck-pick-block" class="p-3 rounded-xl bg-surface/85 border border-jade/35 space-y-2 text-xs">
+            <div id="ck-pick-block" class="p-2 rounded-xl bg-surface/85 border border-jade/35 space-y-2 text-xs">
               <div class="flex items-center justify-end gap-1.5">
                 <div class="flex shrink-0 rounded-lg overflow-hidden border border-gold/40 text-[12px] font-mono">
                   <button id="ck-pick-single" type="button" class="px-2 py-1.5 bg-gold text-obsidian font-bold">Một điểm</button>
@@ -1340,8 +1340,8 @@
               <div id="ck-stops" class="hidden flex flex-wrap gap-1.5"></div>
               <p id="ck-pick-summary" class="text-[12px] font-mono text-gold leading-snug"></p>
             </div>
-            <div class="space-y-3 text-xs">
-              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
+            <div class="space-y-2 text-xs">
+              <div class="p-2.5 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-1.5">
                 <label id="ck-lbl-dest" for="ck-dest-mode" class="block text-[12px] font-mono uppercase tracking-wider text-jade">Điểm đến (Destination)</label>
                 <select id="ck-dest-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
                   <option value="body">✨ Hành tinh / Ngoại hành tinh / Ngôi sao</option>
@@ -1349,7 +1349,7 @@
                 </select>
                 <div id="ck-dest-body-panel" class="pt-1 space-y-1.5">
                   <input id="ck-pick-search" type="search" autocomplete="off" placeholder="🔎 Gõ tên: Sao Hỏa, Sirius, M31, hố đen…" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  <div id="ck-pick-results" class="space-y-1 max-h-72 overflow-y-auto no-scrollbar"></div>
+                  <div id="ck-pick-results" class="space-y-1 max-h-52 overflow-y-auto no-scrollbar"></div>
                   <select id="ck-dest-body" aria-hidden="true" tabindex="-1" class="hidden w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
                 </div>
                 <div id="ck-dest-coords-panel" class="hidden space-y-2 pt-1">
@@ -1362,7 +1362,7 @@
                 </div>
               </div>
 
-              <div class="p-3 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-2">
+              <div class="p-2.5 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-1.5">
                 <label id="ck-lbl-origin" for="ck-origin-mode" class="block text-[12px] font-mono uppercase tracking-wider text-gold">Điểm xuất phát (Origin)</label>
                 <select id="ck-origin-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
                   <option value="gps">📍 Vị trí hiện tại (Trái Đất / GPS)</option>
@@ -1397,12 +1397,15 @@
                 </div>
               </div>
 
-              <div id="ck-route-preview" class="p-3 rounded-xl bg-obsidian/90 border border-gold/35 font-mono text-[12px] text-ivory/90 leading-relaxed">--</div>
+              <div id="ck-route-preview" class="p-2.5 rounded-xl bg-obsidian/90 border border-gold/35 font-mono text-[12px] text-ivory/90 leading-relaxed">--</div>
 
-              <button id="ck-btn-launch-route" type="button" class="w-full py-2.5 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs tracking-wide hover:bg-gold/90 transition">
-                🚀 Phóng
+            </div>
+            <!-- always in view: the travel button stays pinned to the bottom of the planner -->
+            <div id="ck-route-foot" class="flex gap-2 border-t border-[rgba(244,240,232,0.12)]" style="position:sticky;bottom:0;margin:auto -12px 0;padding:8px 12px;background:rgba(11,13,18,0.96);z-index:2">
+              <button id="ck-btn-launch-route" type="button" class="flex-1 py-2.5 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs tracking-wide hover:bg-gold/90 transition">
+                🚀 Du hành
               </button>
-              <button id="ck-pick-select" type="button" class="w-full py-2 rounded-xl bg-surface border border-gold/45 text-gold font-mono text-xs hover:bg-gold/15 transition">Chỉ chọn</button>
+              <button id="ck-pick-select" type="button" class="shrink-0 px-3 py-2.5 rounded-xl bg-surface border border-gold/45 text-gold font-mono text-xs hover:bg-gold/15 transition">Chỉ chọn</button>
             </div>
           </div>
 
@@ -1608,7 +1611,7 @@
                   ◎ Khóa &amp; Phóng tới
                 </button>
                 <button id="det-btn-fly" type="button" class="py-2.5 px-2 rounded-xl bg-obsidian border border-gold/55 text-gold font-bold text-xs hover:bg-gold/15 transition">
-                  🚀 Bay Buồng Lái
+                  🚀 Du hành tới đây
                 </button>
               </div>
               <!-- WP6 hook: stays hidden until the universe map (window.SkyCosmicMap) exists -->
@@ -2638,7 +2641,7 @@
           catCreditStar: "Dữ liệu: HYG v4.1 (CC BY-SA 4.0), d3-celestial (BSD-3)",
           mode3d: "Tinh Cầu",
           mode2d: "Vòm Trời",
-          modeCockpit: "🚀 Lái",
+          modeCockpit: "🚀 Du hành",
           modeOrbit: "🪐 Bề Mặt",
           modeSystem: "🗺 Vũ trụ",
           modeSystemFull: "Bản đồ vũ trụ",
@@ -2885,8 +2888,8 @@
           ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
           ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
           ckOriginLbl: "Điểm xuất phát", ckDestLbl: "Điểm đến muốn tới",
-          ckLaunchRoute: "🚀 Phóng",
-          ckHintParked: "Bạn đang ở quỹ đạo Trái Đất — chọn điểm đến rồi bấm 🚀 Phóng",
+          ckLaunchRoute: "🚀 Du hành",
+          ckHintParked: "Bạn đang ở quỹ đạo Trái Đất — chọn điểm đến rồi bấm 🚀 Du hành",
           habTitle: "🌍 Hành Tinh Tiềm Năng Có Sự Sống",
           habSub: "Xếp hạng chỉ số giống Trái Đất (ESI) • Kèm dự kiến sao chủ tắt",
           fsFull: "Full",
@@ -2959,7 +2962,7 @@
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
           detPlanetLbl: "🪐 Đặc tính hành tinh & Sự sống", detShutdownLbl: "Dự kiến tắt:",
           detSats: "🛰 Vệ tinh & Sao đồng hành", detBest: "🔭 Săn sao đẹp nhất (Theo GPS)",
-          detLock: "◎ Khóa & Phóng tới", detFly: "🚀 Bay Buồng Lái", detOrbitBtn: "🪐 Quỹ đạo & Zoom Bề Mặt 3D",
+          detLock: "◎ Khóa & Phóng tới", detFly: "🚀 Du hành tới đây", detOrbitBtn: "🪐 Quỹ đạo & Zoom Bề Mặt 3D",
           meteorTitle: "☄ Radar Mưa Sao Băng Real-Time", meteorBurst: "✨ Phóng thử",
           contactTitle: "✉ LIÊN HỆ & ĐÓNG GÓP",
           domeCompassAria: "La bàn — chạm để quay về hướng Bắc", domeCmpN: "B", domeCmpE: "Đ", domeCmpS: "N", domeCmpW: "T",
@@ -9604,7 +9607,7 @@
         }
         return `<p class="text-[12px] font-mono text-muted">${isEn ? "No match — try another spelling (accents optional)" : "Không tìm thấy — thử cách viết khác (gõ không dấu cũng được)"}</p>`;
       }
-      var CK_DEST_SUGGEST = ["Moon", "Mars", "Jupiter", "Saturn", "Proxima_b", "TRAPPIST_1e", "Sirius", "M31", "SgrA"];
+      var CK_DEST_SUGGEST = ["Moon", "Mars", "Proxima_b", "M31"];   // a short list keeps the 🚀 Du hành button in view
       function renderCockpitPickResults() {
         const isEn = state.lang === "en";
         const box = $("ck-pick-results");
@@ -10421,7 +10424,7 @@
       }
       /* The hint and the player sit at the bottom, just above whatever sheet or bar is open there,
          so they never cover the sky in the middle of the screen. */
-      const GUIDE_FLOOR_IDS = ["detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
+      const GUIDE_FLOOR_IDS = ["ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
       let guidePlaceT = null;
       function guidePlace() {
         const shell = $("phone-shell"); if (!shell) return;
@@ -12779,7 +12782,7 @@
       function updateCockpitRoutePreview() {
         const isEn = state.lang === "en";
         if (!syncCockpitLaunchEnabled()) {
-          setHtml("ck-route-preview", `<p class="text-[12px] font-mono text-muted">${isEn ? "No destination yet — search above or pick from the list, then press 🚀 Launch." : "Chưa chọn điểm đến — tìm ở trên hoặc chọn trong danh sách, rồi bấm 🚀 Phóng."}</p>`);
+          setHtml("ck-route-preview", `<p class="text-[12px] font-mono text-muted">${isEn ? "No destination yet — search above or pick from the list, then press 🚀 Launch." : "Chưa chọn điểm đến — tìm ở trên hoặc chọn trong danh sách, rồi bấm 🚀 Du hành."}</p>`);
           return;
         }
         const { oLabel, dLabel, distLy, dAp } = computePreviewRouteFromForm();

@@ -13,7 +13,7 @@
         "Đây là bầu trời thật tại nơi bạn đứng, đúng vào lúc này.",
         "Kéo để nhìn quanh, chụm hai ngón để phóng to, và chạm vào một ngôi sao hay hành tinh để mở hồ sơ của nó.",
         "Ô tìm kiếm trên cùng tìm được sao, hành tinh, thiên hà và chòm sao.",
-        "Các nút “Tinh Cầu”, “Vòm Trời”, “Lái”, “Bề Mặt” và “Bản đồ vũ trụ” đổi cách xem, từ bầu trời đêm đến bay giữa vũ trụ.",
+        "Các nút “Tinh Cầu”, “Vòm Trời”, “Du hành”, “Bề Mặt” và “Bản đồ vũ trụ” đổi cách xem, từ bầu trời đêm đến bay giữa vũ trụ.",
         "Nút “Giờ” đưa bạn tới thời điểm khác, còn nút “Lớp” bật hoặc tắt chòm sao, nhãn, khí quyển và AR.",
         "Muốn bắt đầu nhanh, hãy chạm “5 Thám Hiểm” hoặc “Chuyện vũ trụ” ở hàng dưới cùng.",
       ],
@@ -61,11 +61,11 @@
       ],
     },
     cockpit: {
-      title: { vi: "Chế độ Lái", en: "Cockpit" },
+      title: { vi: "Chế độ Du hành", en: "Cockpit" },
       vi: [
-        "Chế độ Lái cho bạn bay từ Trái Đất tới một hành tinh, một ngôi sao hay một thiên hà.",
+        "Chế độ Du hành cho bạn bay từ Trái Đất tới một hành tinh, một ngôi sao hay một thiên hà.",
         "Các nút công cụ bên phải được gom vào nút “Công cụ”; chạm vào đó để mở ra hoặc thu gọn.",
-        "Bấm “Lộ trình”, chọn điểm đến, chọn “Một điểm” hoặc “Nhiều chặng”, rồi bấm “Phóng”.",
+        "Bấm “Lộ trình”, chọn điểm đến, chọn “Một điểm” hoặc “Nhiều chặng”, rồi bấm “Du hành”.",
         "Trong chuyến bay, kéo thanh tiến trình để tua và bấm nút tốc độ để đi nhanh hơn.",
         "Nút “Xoay ĐT” cho bạn nhìn quanh buồng lái bằng cách xoay điện thoại.",
         "Muốn biết đồng hồ trên tàu chậm đi bao nhiêu khi bay gần tốc độ ánh sáng, hãy mở Phòng Vật lý ở thẻ Tương Đối.",
@@ -86,7 +86,7 @@
         "Các nút công cụ bên phải được gom vào nút “Công cụ”; chạm vào đó để mở ra hoặc thu gọn.",
         "“Đổi hành tinh” chọn thế giới khác, “Hồ sơ” mở số liệu của nó, và nút loa kể một câu chuyện ngắn.",
         "“Pha thật” chiếu sáng đúng theo vị trí Mặt Trời, còn “Thời gian thực” cho hành tinh quay đúng tốc độ thật.",
-        "“Bay tới” chuyển sang chế độ Lái để bay đến đó, còn “Hệ MT” mở bản đồ Hệ Mặt Trời.",
+        "“Bay tới” chuyển sang chế độ Du hành để bay đến đó, còn “Hệ MT” mở bản đồ Hệ Mặt Trời.",
       ],
       en: [
         "Surface shows a planet or moon as a three-dimensional globe.",

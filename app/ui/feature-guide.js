@@ -64,6 +64,7 @@
       title: { vi: "Chế độ Lái", en: "Cockpit" },
       vi: [
         "Chế độ Lái cho bạn bay từ Trái Đất tới một hành tinh, một ngôi sao hay một thiên hà.",
+        "Các nút công cụ bên phải được gom vào nút “Công cụ”; chạm vào đó để mở ra hoặc thu gọn.",
         "Bấm “Lộ trình”, chọn điểm đến, chọn “Một điểm” hoặc “Nhiều chặng”, rồi bấm “Phóng”.",
         "Trong chuyến bay, kéo thanh tiến trình để tua và bấm nút tốc độ để đi nhanh hơn.",
         "Nút “Xoay ĐT” cho bạn nhìn quanh buồng lái bằng cách xoay điện thoại.",
@@ -71,6 +72,7 @@
       ],
       en: [
         "Cockpit lets you fly from Earth to a planet, a star or a galaxy.",
+        "The tools on the right fold into the “Tools” button; tap it to open or fold them.",
         "Tap “Route”, pick a destination, choose “Single” or “Multi-stop”, then tap “Launch”.",
         "During the flight, drag the progress bar to scrub and tap the speed button to go faster.",
         "“Phone Gyro” lets you look around the cockpit by turning your phone.",
@@ -81,12 +83,14 @@
       title: { vi: "Bề mặt hành tinh", en: "Planet surface" },
       vi: [
         "Chế độ Bề Mặt cho bạn ngắm một hành tinh hay mặt trăng dưới dạng quả cầu ba chiều.",
+        "Các nút công cụ bên phải được gom vào nút “Công cụ”; chạm vào đó để mở ra hoặc thu gọn.",
         "“Đổi hành tinh” chọn thế giới khác, “Hồ sơ” mở số liệu của nó, và nút loa kể một câu chuyện ngắn.",
         "“Pha thật” chiếu sáng đúng theo vị trí Mặt Trời, còn “Thời gian thực” cho hành tinh quay đúng tốc độ thật.",
         "“Bay tới” chuyển sang chế độ Lái để bay đến đó, còn “Hệ MT” mở bản đồ Hệ Mặt Trời.",
       ],
       en: [
         "Surface shows a planet or moon as a three-dimensional globe.",
+        "The tools on the right fold into the “Tools” button; tap it to open or fold them.",
         "“Worlds” picks another world, “Info” opens its data, and the speaker button tells a short story.",
         "“Real Lit” lights it from the Sun's true direction, and “Real-time” spins it at its real speed.",
         "“Cockpit” switches to flying there, and “Orrery” opens the Solar System map.",
@@ -96,6 +100,7 @@
       title: { vi: "Bản đồ vũ trụ", en: "Universe map" },
       vi: [
         "Bản đồ vũ trụ đi từ Hệ Mặt Trời ra Ngân Hà và xa hơn nữa.",
+        "Các nút công cụ bên phải được gom vào nút “Công cụ”; chạm vào đó để mở ra hoặc thu gọn.",
         "Kéo để xoay, chụm để phóng to, và chạm vào một thiên thể để mở thẻ thông tin.",
         "Các nút “Quỹ đạo” và “Nhãn” bật hoặc tắt đường quỹ đạo và tên gọi.",
         "Khoảng cách được thu gọn để mọi thứ vừa màn hình, nên kích thước trên bản đồ không theo đúng tỉ lệ thật.",
@@ -103,6 +108,7 @@
       ],
       en: [
         "The universe map goes from the Solar System out to the Milky Way and beyond.",
+        "The tools on the right fold into the “Tools” button; tap it to open or fold them.",
         "Drag to turn, pinch to zoom, and tap an object to open its card.",
         "“Orbits” and “Labels” turn the orbit lines and names on or off.",
         "Distances are compressed so everything fits on screen, so sizes on the map are not to scale.",
@@ -290,21 +296,27 @@
     return MODE_GUIDE[ctx.skyMode] || "sky";
   }
 
-  /* Prefs live in localStorage: { offers, seen[] }. Anything stored is re-validated. */
+  /* Prefs live in localStorage: { offers, seen[], muted, hideText }. Anything stored is re-validated.
+     muted = read the text without a voice; hideText = voice without the caption. Never both: text wins. */
   function parsePrefs(raw) {
     let o = null;
     try { o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
     const seen = Array.isArray(o && o.seen) ? o.seen.filter((x, i, a) => typeof x === "string" && GUIDES[x] && a.indexOf(x) === i) : [];
-    return { offers: !(o && o.offers === false), seen };
+    const muted = !!(o && o.muted === true);
+    return { offers: !(o && o.offers === false), seen, muted, hideText: !muted && !!(o && o.hideText === true) };
   }
-  const serializePrefs = (p) => JSON.stringify({ offers: p.offers !== false, seen: (p.seen || []).slice() });
+  const serializePrefs = (p) => JSON.stringify({ offers: p.offers !== false, seen: (p.seen || []).slice(), muted: !!p.muted, hideText: !p.muted && !!p.hideText });
   const shouldOffer = (id, p) => Boolean(id && GUIDES[id] && p && p.offers !== false && !(p.seen || []).includes(id));
   function markSeen(p, id) {
     if (!GUIDES[id] || (p.seen || []).includes(id)) return p;
-    return { offers: p.offers !== false, seen: (p.seen || []).concat(id) };
+    return Object.assign({}, p, { offers: p.offers !== false, seen: (p.seen || []).concat(id) });
+  }
+  /* mode: "muted" (text only) | "hideText" (voice only) | "both" */
+  function setListenMode(p, mode) {
+    return Object.assign({}, p, { muted: mode === "muted", hideText: mode === "hideText" });
   }
 
-  const api = { ids, sentences, title, speakable, speakSentences, estimateSec, contextId, parsePrefs, serializePrefs, shouldOffer, markSeen };
+  const api = { ids, sentences, title, speakable, speakSentences, estimateSec, contextId, parsePrefs, serializePrefs, shouldOffer, markSeen, setListenMode };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.SkyGuide = api;
 })(typeof window !== "undefined" ? window : globalThis);

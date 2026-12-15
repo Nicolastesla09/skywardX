@@ -30,21 +30,21 @@
   position: absolute;
   left: 10px;
   right: 10px;
-  top: 58px;
+  bottom: 72px;              /* guidePlace() lifts it above any open sheet */
   z-index: 60;
   border-radius: 14px;
-  border: 1px solid rgba(65, 200, 168, 0.55);
-  background: rgba(10, 16, 24, 0.96);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(65, 200, 168, 0.5);
+  background: rgba(10, 16, 24, 0.94);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   color: #f4f0e8;
 }
 .guide-offer[hidden], .guide-bar[hidden] { display: none; }
-.guide-offer { display: flex; align-items: center; gap: 6px; padding: 4px; }
+.guide-offer { display: flex; align-items: center; gap: 4px; padding: 2px; }
 .guide-offer-play {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 40px;
-  padding: 6px 10px;
+  padding: 4px 10px;
   border-radius: 10px;
   text-align: left;
   font-size: 13px;
@@ -57,18 +57,36 @@
 .guide-offer-play:hover { background: rgba(65, 200, 168, 0.12); }
 .guide-offer-close { min-width: 40px; min-height: 40px; border-radius: 10px; color: #a9b1c2; font-size: 14px; }
 
-.guide-bar { padding: 6px 8px 8px; }
-.guide-bar-row { display: flex; align-items: center; gap: 6px; }
-.guide-bar-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 700; color: #7ee9cf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* compact player: one row, caption up to two lines */
+.guide-bar { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; }
+.guide-bar-ic { flex: 0 0 auto; font-size: 14px; }
+.guide-bar-cap {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #f4f0e8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.guide-bar-ctl { flex: 0 0 auto; display: flex; gap: 2px; }
 .guide-bar-btn {
-  min-width: 36px;
+  min-width: 34px;
   min-height: 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(244, 240, 232, 0.18);
+  border-radius: 9px;
   color: #f4f0e8;
   font-size: 13px;
 }
-.guide-bar-cap { margin: 4px 2px 0; font-size: 14px; line-height: 1.4; color: #f4f0e8; }
+.guide-bar-btn:hover { background: rgba(244, 240, 232, 0.08); }
+.guide-bar-btn[aria-pressed="true"] { color: #7ee9cf; }
+.guide-bar-aa { font-weight: 700; font-size: 12px; }
+.guide-bar-aa[aria-pressed="false"] { color: #a9b1c2; text-decoration: line-through; }
+/* voice only: shrink to a small pill on the right */
+.guide-bar.is-compact { left: auto; padding-left: 8px; }
+.guide-bar.is-compact .guide-bar-cap { display: none; }
 
 .guide-set-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #guide-set-title { font-size: 16px; font-weight: 650; }

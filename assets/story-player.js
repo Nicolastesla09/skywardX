@@ -65,6 +65,9 @@
     return out;
   }
 
+  /* Neural/natural voices sound far less robotic; the macOS novelty voices are never a good default. */
+  const QUALITY = /natural|neural|online|enhanced|premium|wavenet|studio|chirp/i;
+  const NOVELTY = /zarvox|trinoids|whisper|bells|boing|bubbles|cellos|bad news|good news|pipe organ|jester|superstar|wobble|albert|bahh|deranged|hysterical/i;
   const normLang = (l) => String(l || "").toLowerCase().replace(/_/g, "-");
   /* score: exact (vi-VN | en-US) 4, en-GB 3, same language prefix 2; +1 localService; +0.5 default. null when no voice speaks the language. */
   function pickVoice(voices, lang, preferName) {
@@ -78,6 +81,8 @@
       if (!sc) continue;
       if (v.localService) sc += 1;
       if (v.default) sc += 0.5;
+      if (QUALITY.test(v.name || "")) sc += 3;
+      if (NOVELTY.test(v.name || "")) sc = Math.max(0.1, sc - 5);
       if (preferName && v.name === preferName) sc += 10;
       if (sc > bs) { bs = sc; best = v; }
     }
@@ -121,6 +126,7 @@
     function notice(k) { if (!P._noticed) { P._noticed = true; onNotice(k); } }
 
     function chooseVoice() {
+      if (P._forceCaptions) { P.captionsOnly = true; return true; }
       if (!hasApi()) { P.captionsOnly = true; notice("storyNoApi"); return true; }
       const vs = typeof synth.getVoices === "function" ? synth.getVoices() : [];
       if (!vs || !vs.length) return false;                 // not loaded yet
@@ -239,6 +245,17 @@
       setState("loading"); speakCurrent(); return true;
     };
     P.pause = pauseKeep;
+    /* Text only (no speech) on or off, also mid-sentence: the current sentence restarts in the new mode.
+       The choice is kept for the next play(). */
+    P.setCaptionsOnly = function (on) {
+      P._forceCaptions = !!on;
+      if (P.state === "idle") return;
+      const wasPaused = P.state === "paused";
+      pauseKeep();
+      if (on) P.captionsOnly = true;
+      else { P.captionsOnly = false; P._noticed = false; if (!P.voice && !chooseVoice()) P.captionsOnly = true; }
+      if (!wasPaused) P.resume();
+    };
     P.resume = function () {
       if (P.state !== "paused") return;
       setState("loading");

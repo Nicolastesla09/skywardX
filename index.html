@@ -1515,6 +1515,12 @@
                 <p id="det-const-myth" class="text-[12px] text-ivory/85 leading-relaxed">--</p>
               </div>
 
+              <!-- Surface landmarks (Olympus Mons, Everest, ...) -->
+              <div id="det-landmark-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-gold/45 space-y-2 text-xs">
+                <p id="det-landmark-title" class="text-[12px] font-mono font-bold text-gold">⛰ Địa hình nổi bật</p>
+                <div id="det-landmark-list" class="space-y-2"></div>
+              </div>
+
               <!-- Planetary Weather & Similar Worlds Card -->
               <div id="det-weather-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-[rgba(110,185,255,0.32)] space-y-2 text-xs">
                 <p id="det-weather-title" class="text-[12px] font-mono font-bold text-[#8ED0FF]">--</p>
@@ -2533,6 +2539,8 @@
   <script src="./assets/sky-catalog.js"></script>
   <script src="./assets/story-player.js"></script>
   <script src="./app/ui/feature-guide.js"></script>
+  <script src="./app/astronomy/dso-climate.js"></script>
+    <script src="./app/astronomy/surface-landmarks.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -6112,6 +6120,8 @@
         if (base) return base;
         const bv = typeof obj.bv === "number" ? obj.bv : 0.4;
         const inf = inferSpectralFromBV(bv, obj.type);
+        // nebulae, galaxies and clusters: typical values for their class, not a star's colour temperature
+        const dso = window.SkyDsoClimate ? window.SkyDsoClimate.dsoClimate(obj) : null;
         const distLy = Number.isFinite(obj.distLy) ? obj.distLy : (obj.catSrc ? NaN : parseDistLyFromString(obj.dist));
         const isMassive = obj.type === "star" && bv < 0.05;
         const totalLife = isMassive ? 18e6 : (obj.type === "galaxy" ? 50e9 : 2.5e9);
@@ -6125,10 +6135,13 @@
           starTypeVi: inf.starTypeVi,
           starTypeEn: inf.starTypeEn,
           typeColor: inf.typeColor,
-          tempK: inf.tempK,
-          massRad: obj.type === "galaxy" ? "Hàng tỷ M☉" : (isMassive ? "~12 M☉" : "~1.5–4 M☉"),
-          coreVi: obj.type === "star" ? "Phản ứng nhiệt hạch H → He / nguyên tố nặng" : "Hệ thống khí, bụi & hàng triệu ngôi sao",
-          coreEn: obj.type === "star" ? "Thermonuclear H → He core fusion" : "Stars, dust & ionized interstellar gas",
+          tempK: dso ? dso.tempVi : inf.tempK,
+          tempKEn: dso ? dso.tempEn : "",
+          dso: !!dso,
+          massRad: dso ? dso.massVi : (obj.type === "galaxy" ? "Hàng tỷ M☉" : (isMassive ? "~12 M☉" : "~1.5–4 M☉")),
+          massRadEn: dso ? dso.massEn : "",
+          coreVi: dso ? dso.envVi : (obj.type === "star" ? "Phản ứng nhiệt hạch H → He / nguyên tố nặng" : "Hệ thống khí, bụi & hàng triệu ngôi sao"),
+          coreEn: dso ? dso.envEn : (obj.type === "star" ? "Thermonuclear H → He core fusion" : "Stars, dust & ionized interstellar gas"),
           ageYears,
           totalLifeYears: totalLife,
           remainingYears: remY,
@@ -10722,9 +10735,12 @@
         if (ap) {
           setTxt("det-discovery", real ? `${enSharedAstro(ap.discoveredYear)} — ${isEn ? ap.discovererEn : ap.discovererVi}` : DASH);
           setTxt("det-spectral", enSharedAstro(ap.spectralClass) || "--");
-          setTxt("det-temp", enSharedAstro(ap.tempK) || "--");
-          setTxt("det-mass-rad", real ? enSharedAstro((isEn && ap.massRadEn) || ap.massRad || "--") : DASH);
-          setTxt("det-core", real ? (isEn ? ap.coreEn : ap.coreVi) : DASH);
+          setTxt("det-temp", (isEn && ap.tempKEn) || enSharedAstro(ap.tempK) || "--");
+          // a nebula / galaxy / cluster without its own profile shows the typical values of its class
+          setTxt("det-lbl-temp", ap.dso ? (isEn ? "Temperature (typical):" : "Nhiệt độ (điển hình):") : t("detLblTemp"));
+          setTxt("det-lbl-core", ap.dso ? (isEn ? "Environment:" : "Môi trường:") : t("detLblCore"));
+          setTxt("det-mass-rad", (real || ap.dso) ? enSharedAstro((isEn && ap.massRadEn) || ap.massRad || "--") : DASH);
+          setTxt("det-core", (real || ap.dso) ? (isEn ? ap.coreEn : ap.coreVi) : DASH);
 
           const constCard = $("det-const-art-card");
           if (constCard) {
@@ -10756,6 +10772,34 @@
               setTxt("det-orbit", isEn ? (ap.dayOrbitEn || "--") : (ap.dayOrbitVi || "--"));
               setTxt("det-atmo", isEn ? (ap.atmosphereEn || "--") : (ap.atmosphereVi || "--"));
               setTxt("det-life-potential", isEn ? (ap.lifeNoteEn || "--") : (ap.lifeNoteVi || "--"));
+            }
+          }
+
+          const lmCard = $("det-landmark-card");
+          const lms = window.SkySurfaceLandmarks ? window.SkySurfaceLandmarks.landmarksFor(obj.id) : [];
+          if (lmCard) {
+            lmCard.classList.toggle("hidden", !lms.length);
+            setTxt("det-landmark-title", isEn ? "⛰ Notable landmarks" : "⛰ Địa hình nổi bật");
+            const box = $("det-landmark-list");
+            if (box) {
+              box.textContent = "";
+              lms.forEach((x) => {
+                const row = document.createElement("div");
+                const h = document.createElement("p");
+                h.className = "text-[12px]";
+                const nm = document.createElement("span");
+                nm.className = "text-ivory font-semibold";
+                nm.textContent = isEn ? x.en : x.vi;
+                const val = document.createElement("span");
+                val.className = "font-mono text-gold/90";
+                val.textContent = " — " + (isEn ? x.valueEn : x.valueVi);
+                h.append(nm, val);
+                const note = document.createElement("p");
+                note.className = "text-[12px] text-ivory/80 leading-snug";
+                note.textContent = isEn ? x.noteEn : x.noteVi;
+                row.append(h, note);
+                box.appendChild(row);
+              });
             }
           }
 
@@ -14580,6 +14624,18 @@
             ctx.fillText("♈", aux.gamma.x - 5, aux.gamma.y + 4);
           }
         }
+        // small-body zones (asteroid belt, Kuiper belt, heliopause, Oort cloud): labelled with the orbits
+        const ZN = window.SkyWebGLEngine && window.SkyWebGLEngine.SYS_ZONES;
+        if (ZN && aux.zones && pf.labels) {
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(196,206,230,0.78)";
+          for (let k = 0; k < aux.zones.length; k++) {
+            const a = aux.zones[k], z = ZN[k];
+            if (!a.vis || !z) continue;
+            const txt = state.lang === "en" ? z.en : z.vi;
+            ctx.strokeText(txt, a.x + 4, a.y - 4); ctx.fillText(txt, a.x + 4, a.y - 4);
+          }
+        }
         const sel = s.selectedId ? sysScreenOf(bodies, s.selectedId) : null;
         if (sel && sel.vis && state.showMarkers) {
           ctx.strokeStyle = "rgba(223,188,114,0.95)";
@@ -14772,6 +14828,7 @@
         if (it.sgPlane) { const R = 1e7, st = CM.sgStats(R); if (st) ev = t("sgStat").replace("{r}", String(R / 1e6)).replace("{n}", String(st.n)).replace("{pct}", String(Math.round(st.ratio * 100))); }
         if (it.id === "M31" && s.level === "local" && !it.sgPlane) ev = t("m31Approach") + (ev ? " " + ev : "");
         if (it.eclRing) ev = t("eclRing").replace("{deg}", fmtDec(CM.eclGalTiltDeg(), 1));
+        if (it.info) ev = state.lang === "en" ? it.info.en : it.info.vi;
         if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
         const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
@@ -15408,6 +15465,7 @@
           uniTap: (x, y) => sysTapAt(x, y),
           uniZoom: (f) => sysZoomBy(f, true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
+          openDetail: (id) => { const o = getCat().find((x) => x.id === id); if (o) openDetailSheet(o); return !!o; },
           uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },
           uniSetEpoch: async (T, frame) => { const s = state.sys; await ensureNearMotion(); s.neighT = T; if (frame) s.neighFrame = frame; s.neighPlay = 0; uniEpochSync(); return !!sysCM().nearMotion(); },
           uniMotionInfo: () => { const E = window.SkyWebGLEngine; return E.debugUniMotion ? E.debugUniMotion() : null; },
@@ -17698,6 +17756,8 @@
       }
 
       function setSkyMode(mode) {
+        // the universe map shows the spacecraft (Webb at L2, the Voyagers, New Horizons…) until the user turns them off
+        if (mode === "system3d" && !state.showCraft && !state.craftUserSet) { try { setTimeout(() => { if (state.skyMode === "system3d" && !state.craftUserSet) craftSetLayer(true); }, 0); } catch (e) { /* ignore */ } }
         guideCheck();
         if (mode !== "system3d") $("sys-hint")?.remove();
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
@@ -19260,9 +19320,9 @@
         on("btn-chip-orion", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "M42")));
         on("btn-chip-saturn", "click", () => lockOntoObject(getMasterCatalog().find((x) => x.id === "Saturn" && x.type === "planet")));
         on("btn-toggle-satellites", "click", () => { state.showSatellites = !state.showSatellites; syncSkyToggleButtons(); });
-        on("btn-toggle-craft", "click", () => craftSetLayer(!state.showCraft));
-        on("sys-tgl-craft", "click", () => craftSetLayer(!state.showCraft));
-        on("orb-btn-craft", "click", () => craftSetLayer(!state.showCraft));
+        on("btn-toggle-craft", "click", () => { state.craftUserSet = true; craftSetLayer(!state.showCraft); });
+        on("sys-tgl-craft", "click", () => { state.craftUserSet = true; craftSetLayer(!state.showCraft); });
+        on("orb-btn-craft", "click", () => { state.craftUserSet = true; craftSetLayer(!state.showCraft); });
         on("btn-close-craft", "click", () => closeCraftSheet());
         on("craft-btn-pos", "click", () => craftShowPosition(state.craft.obj));
         on("craft-btn-sky", "click", () => craftFindInSky(state.craft.obj));

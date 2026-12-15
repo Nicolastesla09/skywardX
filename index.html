@@ -2346,9 +2346,14 @@
               <form id="pr-checkout">
                 <fieldset class="plan-choice" aria-labelledby="pr-title">
                   <label>
-                    <input type="radio" name="plan" value="pro" checked>
-                    <span><b>Pro</b><span id="pr-fnd-desc"></span></span>
-                    <strong id="pr-founder-price"></strong>
+                    <input type="radio" name="plan" value="pro_year" checked>
+                    <span><b id="pr-year-name">Pro</b><span id="pr-fnd-desc"></span></span>
+                    <strong id="pr-year-price"></strong>
+                  </label>
+                  <label>
+                    <input type="radio" name="plan" value="pro_month">
+                    <span><b id="pr-month-name">Pro</b><span id="pr-month-desc"></span></span>
+                    <strong id="pr-month-price"></strong>
                   </label>
                 </fieldset>
                 <fieldset class="payment-choice">
@@ -21341,8 +21346,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with Skyward Pro ($20).`
-            : `Mở khóa nhiệm vụ Pro này với gói Skyward Pro (189k / $20).`);
+            ? `Unlock "${m.titleEn}" with Skyward Pro (from $1.99/month).`
+            : `Mở khóa nhiệm vụ Pro này với gói Skyward Pro (từ 29.000 ₫/tháng).`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -21638,8 +21643,8 @@
           const sp = P.spectrumFromLogEv(val);
           if (L && !L.isBandAllowed(sp.band.id)) {
             openPricingModal(state.lang === "en"
-              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Skyward Pro $20.`
-              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Skyward Pro 189k / $20.`);
+              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Skyward Pro, from $1.99/month.`
+              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Skyward Pro, từ 29.000 ₫/tháng.`);
             state.physics.specLogEv = -3.18;
             state.physics.specOn = true;
             syncPhysicsLabUI();
@@ -21666,8 +21671,8 @@
             state.physics.relBeta = maxB;
             e.target.value = String(C ? C.rapidityFromBeta(maxB) : maxB);
             openPricingModal(state.lang === "en"
-              ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro $20"
-              : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro 189k / $20");
+              ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro, from $1.99/month"
+              : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro, từ 29.000 ₫/tháng");
             syncPhysicsLabUI();
             return;
           }
@@ -21706,8 +21711,8 @@
         on("pl-rel-1g", "click", () => {
           if (L && !L.can("rocket_1g")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Skyward Pro $20"
-              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Skyward Pro $20");
+              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Skyward Pro, from $1.99/month"
+              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Skyward Pro, từ 29.000 ₫/tháng");
             return;
           }
           state.physics.rel1gRocket = !state.physics.rel1gRocket;
@@ -21736,8 +21741,8 @@
           const isFreeMass = Math.abs(parseFloat(e.target.value) - freeLog) <= Number(e.target.step || 0.1);
           if (L && !L.can("bh_custom") && !isFreeMass) {
             openPricingModal(state.lang === "en"
-              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Skyward Pro $20"
-              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Skyward Pro $20");
+              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Skyward Pro, from $1.99/month"
+              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Skyward Pro, từ 29.000 ₫/tháng");
             e.target.value = String(Math.log10(4.3e6));
             return;
           }
@@ -21753,7 +21758,7 @@
           b.addEventListener("click", () => {
             const m = Number(b.dataset.bhPreset);
             if (L && !L.can("bh_custom") && m !== 4.3e6) {
-              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Skyward Pro ($20)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Skyward Pro ($20).");
+              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Skyward Pro (from $1.99/month)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Skyward Pro (từ 29.000 ₫/tháng).");
               return;
             }
             const orbTarget = m >= 1e9 ? "M87BH" : (m > 1 && m <= 100 ? "CygX1" : "SgrA");
@@ -21826,7 +21831,7 @@
         });
         on("pl-exp-clip", "click", () => {
           if (L && !L.can("clean_export")) {
-            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Skyward Pro $20" : "Mở khóa Quay Clip 1080p Sạch Watermark — Skyward Pro $20");
+            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Skyward Pro, from $1.99/month" : "Mở khóa Quay Clip 1080p Sạch Watermark — Skyward Pro, from $1.99/month");
             return;
           }
           if (!L) return;

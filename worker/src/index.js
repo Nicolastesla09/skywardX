@@ -255,13 +255,28 @@ async function issueLicense(db, provider, orderId, tier, now, email = "", key = 
   const ref = provider + ":" + orderId;
   await db.prepare(`INSERT INTO licenses (license_key, tier, provider, order_id, customer_email, created_at)
     VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(order_id) DO NOTHING`).bind(key, tier, provider, ref, email, now).run();
-  return db.prepare("SELECT * FROM licenses WHERE order_id = ?").bind(ref).first();
+  const lic = await db.prepare("SELECT * FROM licenses WHERE order_id = ?").bind(ref).first();
+  // A pass (SKY-038) ends `days` after the licence is first issued; a retry never moves the date.
+  const terms = await db.prepare("SELECT days FROM order_terms WHERE order_id = ?").bind(orderId).first();
+  if (lic && terms) {
+    await db.prepare("INSERT INTO license_expiry (license_key, expires_at) VALUES (?, ?) ON CONFLICT(license_key) DO NOTHING")
+      .bind(lic.license_key, now + terms.days * 86400).run();
+  }
+  return lic;
+}
+
+// Unix seconds when the licence stops granting access, or null for a licence that never expires (legacy).
+async function licenseExpiry(db, key) {
+  const row = await db.prepare("SELECT expires_at FROM license_expiry WHERE license_key = ?").bind(key).first();
+  return row ? row.expires_at : null;
 }
 
 async function activate(env, lic, body, ip, now, reply, purchased = false) {
   if (!lic || lic.revoked) return reply({ error: "invalid_key" }, 403);
   if (!env.JWT_SECRET) return reply({ error: "unavailable" }, 503);
   const key = lic.license_key;
+  const expiresAt = await licenseExpiry(env.DB, key);
+  if (expiresAt !== null && expiresAt <= now) return reply({ error: "expired", expiresAt }, 403);
   const device = body?.activation_id;
   if (typeof device !== "string" || device.length < 8 || device.length > 128) return reply({ error: "bad_request" }, 400);
   const label = String(body.label || "Web").slice(0, 48);
@@ -283,6 +298,7 @@ async function activate(env, lic, body, ip, now, reply, purchased = false) {
     maskedKey: key.slice(0, 9) + "****",
     devicesUsed: await countDevices(env.DB, key),
     maxDevices: lic.max_devices,
+    expiresAt,
     ...(purchased ? { licenseKey: key } : {}),
   }, 200, { "Set-Cookie": cookie(token) });
 }
@@ -303,6 +319,8 @@ async function currentSession(env, claims, now) {
     WHERE l.revoked = 0 AND a.license_key = ? AND a.activation_id = ? AND a.id = ?`)
     .bind(claims.sub, claims.act, claims.slot ?? -1).first();
   if (!lic) return null;
+  const expiresAt = await licenseExpiry(env.DB, claims.sub);
+  if (expiresAt !== null && expiresAt <= now) return null;
   return {
     active: true,
     authenticated: false,
@@ -312,6 +330,7 @@ async function currentSession(env, claims, now) {
     maskedKey: claims.sub.slice(0, 9) + "****",
     devicesUsed: await countDevices(env.DB, claims.sub),
     maxDevices: lic.max_devices,
+    expiresAt,
   };
 }
 
@@ -619,8 +638,8 @@ export default {
     if (post && path === "/api/checkout") {
       if (!await checkRateLimit(db, "checkout:" + ip, 10)) return limited();
       const body = await req.json().catch(() => null);
-      if (!["pro", "founder"].includes(body?.plan)) return reply({ error: "bad_request" }, 400);
-      if (!billing.methods(env).includes(body.provider)) return unavailable();
+      if (!billing.methods(env).includes(body?.provider)) return unavailable();
+      if (!Object.hasOwn(billing.PLANS, body?.plan)) return reply({ error: "bad_request" }, 400);
       let order;
       try {
         order = await billing.createCheckout(env, body.plan, body.provider, webOrigin, now, hmacSha256Hex);

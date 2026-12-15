@@ -109,6 +109,7 @@
       maxDevices: 3,
     },
     nativeStorePro: false,
+    expiresAt: null,
   };
   let revision = 0;
 
@@ -128,6 +129,7 @@
       nativeGoogleReady: state.nativeGoogleReady,
       methods: [...state.methods],
       isPro: state.tier !== "explorer",
+      expiresAt: state.expiresAt,
       maskedKey: state.maskedKey,
       devicesUsed: state.devicesUsed,
       maxDevices: state.maxDevices,
@@ -136,6 +138,7 @@
 
   function recomputeEffectiveState() {
     const b = state.backendSession;
+    state.expiresAt = null;
     if (b.owner) {
       state.tier = "founder";
       state.owner = true;
@@ -147,6 +150,7 @@
       state.maxDevices = b.maxDevices || 3;
     } else if (b.active && ["pro", "founder", "educator"].includes(b.tier)) {
       state.tier = b.tier;
+      state.expiresAt = b.expiresAt;
       state.owner = false;
       state.authenticated = Boolean(b.authenticated);
       state.user = b.user;
@@ -201,6 +205,7 @@
       maskedKey: validPaidTier ? data.maskedKey || "" : "",
       devicesUsed: validPaidTier ? data.devicesUsed || 0 : 0,
       maxDevices: data?.maxDevices || 3,
+      expiresAt: validPaidTier && Number.isFinite(data?.expiresAt) ? data.expiresAt : null,
     };
     if (typeof data?.loginReady === "boolean") state.loginReady = data.loginReady;
     if (typeof data?.googleAuthReady === "boolean") state.googleAuthReady = data.googleAuthReady;

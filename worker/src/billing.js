@@ -1,7 +1,8 @@
 // Prices are fixed on the server, in minor currency units. No card data crosses this API.
-const prices = {
-  pro: { USD: 2000, VND: 189000 },
-  founder: { USD: 2000, VND: 189000 },
+// SKY-038: Pro passes only, no auto-renew and no lifetime. A pass grants tier "pro" for `days`.
+export const PLANS = {
+  pro_month: { tier: "pro", days: 31, USD: 199, VND: 29000, name: "Skyward Pro, 1 month" },
+  pro_year: { tier: "pro", days: 366, USD: 1199, VND: 199000, name: "Skyward Pro, 1 year" },
 };
 const stripe = "https://api.stripe.com/v1/checkout/sessions";
 const payos = "https://api-merchant.payos.vn/v2/payment-requests";
@@ -40,14 +41,15 @@ function payosHeaders(env) {
   return { "x-client-id": env.PAYOS_CLIENT_ID, "x-api-key": env.PAYOS_API_KEY, "Content-Type": "application/json" };
 }
 
-export async function createCheckout(env, tier, provider, origin, now, hmacHex) {
-  if (!Object.hasOwn(prices, tier) || !methods(env).includes(provider)) return null;
+export async function createCheckout(env, planId, provider, origin, now, hmacHex) {
+  if (!Object.hasOwn(PLANS, planId) || !methods(env).includes(provider)) return null;
+  const plan = PLANS[planId], tier = plan.tier;
   const id = crypto.randomUUID();
   const currency = provider === "payos" ? "VND" : "USD";
-  const amount = prices[tier][currency];
+  const amount = plan[currency];
   const success = origin + "/?purchase=return&order=" + id;
   const cancel = origin + "/?purchase=cancel";
-  const name = tier === "pro" ? "Skyward Pro" : "SkywardX Founder";
+  const name = plan.name;
   let providerId, redirect, host;
   if (provider === "stripe") {
     const session = await request(stripe, {
@@ -82,7 +84,7 @@ export async function createCheckout(env, tier, provider, origin, now, hmacHex) 
     host = env.BILLING_MODE === "live" ? "www.paypal.com" : "www.sandbox.paypal.com";
   } else {
     const orderCode = Date.now() * 1000 + crypto.getRandomValues(new Uint16Array(1))[0] % 1000;
-    const description = "SKYW " + tier.toUpperCase();
+    const description = planId === "pro_year" ? "SKYW PRO 1Y" : "SKYW PRO 1M";
     const signature = await hmacHex(env.PAYOS_CHECKSUM_KEY,
       `amount=${amount}&cancelUrl=${cancel}&description=${description}&orderCode=${orderCode}&returnUrl=${success}`);
     const result = await request(payos, {
@@ -97,6 +99,7 @@ export async function createCheckout(env, tier, provider, origin, now, hmacHex) 
   if (!providerId || new URL(redirect).origin !== "https://" + host) throw new Error("Invalid checkout response");
   await env.DB.prepare(`INSERT INTO checkout_orders (id, provider, provider_id, tier, amount, currency, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(id, provider, providerId, tier, amount, currency, now).run();
+  await env.DB.prepare("INSERT INTO order_terms (order_id, plan, days) VALUES (?, ?, ?)").bind(id, planId, plan.days).run();
   return { id, url: redirect };
 }
 

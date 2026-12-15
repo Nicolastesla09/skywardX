@@ -32,6 +32,7 @@
 | 22 | `SKY-017` | Hypothesis Workbench (predict → run → compare, A/B, CSV) | P1 | Done | `881ab44` |
 | 23 | `SKY-025` | Playwright E2E + device FPS/AR/live-data verification | P1 | Partial | `tests/e2e/app.e2e.mjs` browser smoke (5 tabs, Lab, mocked sign-in); real-device FPS/AR/sign-in still needs a phone |
 | 24 | `SKY-026` | Planet position accuracy vs JPL Horizons | P2 | Done | `18fb0be` precession fix; reference = Astronomy Engine (JPL-validated), Horizons not reachable from the agent sandbox |
+| 25 | `SKY-027` | Spoken feature guides (vi/en): one-time hint per feature, 🗣 buttons, list in Settings | P1 | Done | `app/ui/feature-guide.js` + `tests/feature-guide.test.mjs`; reuses `SkyStory.createPlayer` (captions when no voice) |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

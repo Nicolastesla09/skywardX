@@ -5,11 +5,15 @@
    Dwarf planets: JPL Small-Body Database (sbdb.api, full precision), epoch JD 2461200.5 TDB.
    TESS TNO-2: a, e, i, q from Han et al. 2026, arXiv:2611.18452, Table 1. The paper does not list Ω, ω or M, so
    they are RECONSTRUCTED here from what it does give: heliocentric distance 57.8 / 56.7 / 56.3 au in TESS sectors
-   19 / 59 / 73 (Table 2, decreasing, so inbound) and "Dec +39°, 5° from the Galactic plane" (Sect. 3). At that
-   sky position the ecliptic latitude is ~16°, equal to i, so the body is near the top of its orbit (argument of
-   latitude ≈ 90°); Ω = 346° puts it at b ≈ −5° when r = 57 au (the RA ≈ 70° branch, β ≈ i; the paper's
-   rounded numbers also allow RA ≈ 86°, b = +5°, β ≈ 15.6°, which we cannot rule out without its astrometry). Fit: r = 57.85 / 56.70 / 56.30 au in the three sectors, Dec ≈ +39°.
-   Orientation uncertainty ~10–20°; the card says so.
+   19 / 59 / 73 (Table 2, decreasing, so inbound), "Dec +39°, 5° from the Galactic plane" (Sect. 3), and the TESS
+   CCDs it fell on: camera 1 CCD 4 in S19 and S59, CCD 3 in S73, not in S86. Checking those footprints against MAST
+   TESSCut at Dec +39 pins RA ≈ 83° in late 2019 (RA 76–86 → 19-1-4 / 59-1-4; RA ≤ 87 → 73-1-3; RA ≥ 88 is off S86),
+   so the body is just past the top of its orbit (β ≈ 15.6°, b ≈ +3…+6°). A grid fit of Ω, ω (a, e, i, M fixed)
+   to geocentric RA 83.0°, Dec +39.2° on 2019-12-10 gives Ω = 336°, ω = 215.25°: RA 83.0 / 86.0 / 86.8 / 88.1° in
+   S19 / S59 / S73 / S86 and r = 57.85 / 56.70 / 56.30 au. A mirror solution (Ω ≈ 13°, ω ≈ 180°) tracks the same
+   sky path to < 0.6° over these five years; the data cannot tell them apart, so the orbit's tilt direction is
+   uncertain even though its current position is not.
+   The card says the plane is uncertain.
    Diameters: occultations / thermal (Sicardy 2011 Eris; Ortiz 2017 Haumea; Ortiz 2012 Makemake; Kiss 2019
    Gonggong; Braga-Ribas 2013 Quaoar; Pál 2012 Sedna).
    Pure: module.exports under node, window.SkyTno in the browser. */
@@ -68,10 +72,10 @@
     {
       id: "TESS_TNO_2", vi: "TESS TNO-2 (ứng viên hành tinh lùn)", en: "TESS TNO-2 (dwarf-planet candidate)", color: "#8fd3ff",
       reconstructed: true,
-      a: 62.645, e: 0.45106, i: 16.4004, om: 346.0, w: 194.6, ma: 308.16, epoch: 2460298.5,
+      a: 62.645, e: 0.45106, i: 16.4004, om: 336.0, w: 215.25, ma: 308.16, epoch: 2460298.5,
       info: info(
-        "Phát hiện năm 2026 trong ảnh lưu trữ của kính TESS (Han và cộng sự, MIT, arXiv:2611.18452); Nolan Koblischke (ĐH Toronto) tìm ra độc lập cùng vật thể với phần mềm do Claude viết. Đường kính 520–1.300 km tuỳ độ phản xạ (~910 km nếu 0,08). Chưa có tên chính thức. KHÔNG phải 'Hành tinh 9'. Lưu ý: bài báo chỉ công bố a, e, i; hướng quỹ đạo ở đây được dựng lại gần đúng (±10–20°).",
-        "Found in 2026 in archival TESS images (Han et al., MIT, arXiv:2611.18452); Nolan Koblischke (U. Toronto) independently found the same body with software Claude wrote. 520–1,300 km across depending on albedo (~910 km at 0.08). Not yet designated. It is NOT 'Planet Nine'. Note: the paper gives only a, e, i; the orbit's orientation here is an approximate reconstruction (±10–20°)."),
+        "Phát hiện năm 2026 trong ảnh lưu trữ của kính TESS (Han và cộng sự, MIT, arXiv:2611.18452); Nolan Koblischke (ĐH Toronto) tìm ra độc lập cùng vật thể với phần mềm do Claude viết. Đường kính 520–1.300 km tuỳ độ phản xạ (~910 km nếu 0,08). Chưa có tên chính thức. KHÔNG phải 'Hành tinh 9'. Lưu ý: bài báo chỉ công bố a, e, i; hướng quỹ đạo ở đây được dựng lại từ vị trí và các CCD của TESS đã chụp được nó (vị trí hiện tại sai lệch ~1°, hướng mặt phẳng quỹ đạo còn chưa chắc).",
+        "Found in 2026 in archival TESS images (Han et al., MIT, arXiv:2611.18452); Nolan Koblischke (U. Toronto) independently found the same body with software Claude wrote. 520–1,300 km across depending on albedo (~910 km at 0.08). Not yet designated. It is NOT 'Planet Nine'. Note: the paper gives only a, e, i; the orbit's orientation here is reconstructed from its sky position and the TESS CCDs that caught it (current position good to ~1°; the tilt direction of the orbit plane is still uncertain)."),
     },
   ];
   const BY_ID = {};

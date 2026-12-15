@@ -37,6 +37,21 @@ test("TESS TNO-2 sits near Dec +39° within ~5° of the Galactic plane, as the p
   assert.match(o.info.en, /2611\.18452/);
 });
 
+test("TESS TNO-2 falls on the TESS CCDs the paper names: S19 & S59 on camera 1 CCD 4, S73 on CCD 3, off S86", () => {
+  // Footprints checked against MAST TESSCut at Dec +39: RA 76-86 -> 19-1-4 / 59-1-4, RA <= 87 -> 73-1-3,
+  // RA >= 88 is outside sector 86 (the paper: not detected in S86). Heliocentric RA, ~0.5 deg parallax ignored.
+  const eps = 23.4392911 * DEG;
+  const ra = (ms) => {
+    const p = T.helioEcl("TESS_TNO_2", ms);
+    const y = p[1] * Math.cos(eps) - p[2] * Math.sin(eps);
+    return ((Math.atan2(y, p[0]) / DEG) + 360) % 360;
+  };
+  const r19 = ra(Date.UTC(2019, 11, 10)), r59 = ra(Date.UTC(2022, 11, 10)), r73 = ra(Date.UTC(2023, 11, 20));
+  assert.ok(r19 > 81 && r19 < 85, "S19 RA " + r19);
+  assert.ok(r59 > 84 && r59 < 87.5, "S59 RA " + r59);
+  assert.ok(r73 > 85 && r73 < 88, "S73 RA " + r73);
+});
+
 test("JPL dwarf planets: Sedna's aphelion ~1,010 au and Eris near 96 au now", () => {
   const sedna = T.OBJECTS.find((x) => x.id === "Sedna");
   assert.ok(Math.abs(sedna.a * (1 + sedna.e) - 1010) < 5);

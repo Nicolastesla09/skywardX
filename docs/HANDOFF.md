@@ -47,7 +47,7 @@
 
 ## 3. Exact Next Command / Test to Run
 1. Owner: review/merge `claude/gifted-cannon-ejodz8` → `main`.
-2. Deploy order (native sign-in now **requires** a server nonce): `node worker/deploy-cloudflare.mjs` (applies `auth_nonces` table + deploys Worker), then rebuild Android (`cd mobile && npm run build && npx cap sync android`). Older Android builds can no longer sign in.
+2. ~~Deploy Worker~~ **Done 2026-12-15** (`node worker/deploy-cloudflare.mjs` from the agent session; `auth_nonces` present in D1, secrets `JWT_SECRET` + `GOOGLE_WEB_CLIENT_SECRET` kept, plain vars unchanged). Remaining: rebuild Android (`cd mobile && npm run build && npx cap sync android`); older Android builds can no longer sign in. Delete or roll the Cloudflare API token used for this deploy.
 3. SKY-021 assets (owner/networked): produce `sky-c.bin` (Tycho-2/Gaia DR3, mag 8.0–10.5, SKS2), 8 × `*_4k.webp` planet maps, 4 spectrum `*.ktx2` maps; upload to R2 bucket `skywardx-pro-assets` with exact keys; bucket CORS GET for the web + `https://localhost`; Worker secrets `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, var `R2_BUCKET`.
 4. Next coding ticket: **SKY-025** (device verification: real Android FPS, AR permission flow, sign-in on device — needs a phone). SKY-023 partial (`893381a`): defer/lazy-load needs the inline app script split into modules first. PR #25 merged (`c5eae12`); SKY-024 done (`808eaa1`). Deferred from SKY-018: move Audio/Export out of the physics tabs; unify "Hố đen"/"Lỗ đen"; automated test for `bindLabNum` exact write-back (browser-verified only).
 5. Verification gate: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs` (107/107 at `6ba61cf`) + tools + `cd mobile && npm ci && npm test && npm run build`.
@@ -79,3 +79,4 @@
 | 2026-12-15 | SKY-026 | Claude Opus High | `18fb0be` found + fixed missing J2000→date precession (~20' sky offset) |
 | 2026-12-15 | SKY-026 merged | Claude Opus High | PR #28 → `a0c67c9` |
 | 2026-12-15 | SKY-017 | Claude Opus High | `881ab44` hypothesis workbench |
+| 2026-12-15 | Worker deploy | Claude Opus High (owner asked) | `skywardx-api` redeployed from `23386f8`; 17 schema statements applied; verified deployed modules + bindings via Cloudflare API |

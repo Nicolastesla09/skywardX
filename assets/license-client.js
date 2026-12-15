@@ -64,21 +64,17 @@
   }
 
   const TIER_CAPS = {
-    explorer: new Set(["eastern_sky", "spec_cmb", "spec_visible", "bh_default", "guided_free", "equations_full"]),
+    explorer: new Set(["eastern_sky", "spec_cmb", "spec_visible", "bh_default", "guided_free", "equations_full", "share_preset"]),
     pro: new Set([
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
       "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro", "deep_catalog", "hd_planets",
-    ]),
-    founder: new Set([
-      "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
-      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro", "deep_catalog", "hd_planets",
-    ]),
-    educator: new Set([
-      "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
-      "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro", "deep_catalog", "hd_planets",
-      "presentation_mode", "share_preset", "commercial_rights",
+      "presentation_mode", "share_preset",
     ]),
   };
+  // The Educator tier is no longer sold. Legacy commercial Founder licences are Pro; a legacy Educator licence keeps
+  // what it bought: Pro plus commercial rights.
+  TIER_CAPS.founder = TIER_CAPS.pro;
+  TIER_CAPS.educator = new Set([...TIER_CAPS.pro, "commercial_rights"]);
 
   const nativeStore = Boolean(isNativePlatform() && global.SkyAccount?.onAccess);
 
@@ -132,7 +128,6 @@
       nativeGoogleReady: state.nativeGoogleReady,
       methods: [...state.methods],
       isPro: state.tier !== "explorer",
-      isEducator: state.owner || state.tier === "educator",
       maskedKey: state.maskedKey,
       devicesUsed: state.devicesUsed,
       maxDevices: state.maxDevices,
@@ -222,7 +217,7 @@
 
   function can(feature) {
     if (feature === "eastern_sky") return true; // Always 1-tap FREE per project policy
-    if (state.owner) return true; // Verified Founder owns all Pro, Educator, and Owner features
+    if (state.owner) return true; // Verified Founder owns all Pro and Owner features
     const set = TIER_CAPS[state.tier] || TIER_CAPS.explorer;
     return set.has(feature);
   }

@@ -600,7 +600,7 @@
                   </div>
                 </div>
 
-                <!-- Pane 4: Physics Audio, Export & Educator Tools -->
+                <!-- Pane 4: Physics Audio, Export & Presentation Tools -->
                 <div id="pl-pane-media" class="hidden space-y-2">
                   <button id="pl-aud-ambient" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-[12px]">🌌 Ambient Pad: OFF</button>
                   <div class="grid grid-cols-4 gap-1">
@@ -2349,11 +2349,6 @@
                     <input type="radio" name="plan" value="pro" checked>
                     <span><b>Pro</b><span id="pr-fnd-desc"></span></span>
                     <strong id="pr-founder-price"></strong>
-                  </label>
-                  <label>
-                    <input type="radio" name="plan" value="educator">
-                    <span><b>Educator</b><span id="pr-edu-desc"></span></span>
-                    <strong id="pr-educator-price"></strong>
                   </label>
                 </fieldset>
                 <fieldset class="payment-choice">
@@ -20509,8 +20504,8 @@
       function setPresentationMode(on) {
         if (on && v31License() && !v31License().can("presentation_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Educator & Creator ($59) unlocks Lecture Presentation Mode & Shareable Presets."
-            : "Gói Educator cho phép thuyết trình và chia sẻ góc nhìn.");
+            ? "Presentation mode is part of Skyward Pro."
+            : "Chế độ thuyết trình thuộc gói Pro.");
           return;
         }
         state.presentationMode = !!on;
@@ -20676,7 +20671,7 @@
         const licBtn = $("btn-open-pricing");
         const licInfo = v31License() ? v31License().getInfo() : { tier: "explorer", isPro: false };
         if (licBtn) {
-          licBtn.textContent = licInfo.owner ? "FOUNDER" : licInfo.isEducator ? "EDU" : (licInfo.isPro ? "PRO" : (isEn ? "PRO" : "GÓI PRO"));
+          licBtn.textContent = licInfo.owner ? "FOUNDER" : (licInfo.isPro ? "PRO" : (isEn ? "PRO" : "GÓI PRO"));
           licBtn.className = licInfo.isPro
             ? "px-2 py-0.5 rounded-full bg-jade/20 border border-jade/55 text-[11px] font-mono font-bold text-jade hover:brightness-110 transition"
             : "px-2 py-0.5 rounded-full bg-gold/15 border border-gold/45 text-[11px] font-mono font-bold text-gold hover:bg-gold/25 transition";
@@ -21141,7 +21136,7 @@
           setTxt("pl-bh-equations", t32("inspectEquations", isEn ? "∑ Inspect Equations" : "∑ Xem Công Thức"));
         }
 
-        // Pane 4: Audio, Clean Export & Educator Tools
+        // Pane 4: Audio, Clean Export & Presentation Tools
         const A = v31Audio();
         const aud = A ? A.getState() : { ambientOn: false, physicsMode: "off" };
         const ambBtn = $("pl-aud-ambient");
@@ -21482,7 +21477,7 @@
         if (L) {
           L.onChange(info => {
             if (!info.isPro && state.appMode === "ceiling") setAppMode("astrophysics");
-            if (!info.isEducator && state.presentationMode) setPresentationMode(false);
+            if (!L.can("presentation_mode") && state.presentationMode) setPresentationMode(false);
             if (!info.isPro) {
               state.physics.relBeta = Math.min(state.physics.relBeta, L.getMaxBeta());
               state.physics.rel1gRocket = false;
@@ -21848,7 +21843,7 @@
         on("pl-pres-mode", "click", () => setPresentationMode(!state.presentationMode));
         on("pl-share-preset", "click", () => {
           if (L && !L.can("share_preset")) {
-            openPricingModal(state.lang === "en" ? "Shareable Preset Links require Educator & Creator ($59)." : "Link chia sẻ Preset góc nhìn thuộc gói Educator ($59).");
+            openPricingModal(state.lang === "en" ? "Sharing is unavailable right now." : "Chưa chia sẻ được lúc này.");
             return;
           }
           if (!L) return;

@@ -77,8 +77,8 @@ function render(language) {
   const cardPerks = $("set-founder-perks");
   const modalPerks = $("native-founder-perks");
   const perkItems = lang === "en"
-    ? ["✓ All Pro features", "✓ All Educator tools", "✓ No expiration", "✓ No payment required"]
-    : ["✓ Toàn bộ tính năng Pro", "✓ Toàn bộ công cụ Educator", "✓ Không giới hạn thời hạn", "✓ Không yêu cầu thanh toán"];
+    ? ["✓ All Pro features", "✓ No expiration", "✓ No payment required"]
+    : ["✓ Toàn bộ tính năng Pro", "✓ Không giới hạn thời hạn", "✓ Không yêu cầu thanh toán"];
   for (const listEl of [cardPerks, modalPerks]) {
     if (!listEl) continue;
     listEl.hidden = !owner;

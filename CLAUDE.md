@@ -14,8 +14,8 @@ Read `AGENTS.md`, `docs/PROGRESS.md`, and `docs/ADR-001-p0-architecture.md` at t
 1. **Authentication & Authorization (`worker/src/`, `assets/license-client.js`, `mobile/`)**
    - Web Google Sign-In uses OAuth 2.0 / OIDC Authorization Code + PKCE (`S256`), `state` + `nonce` validation, and `HttpOnly; Secure; SameSite=Lax` cookies.
    - Android uses Credential Manager (`GetGoogleIdOption`) + backend ID token verification (`RS256` JWKS signature, `iss`, `aud`, `exp`, `email_verified`) + `AndroidKeyStore`-encrypted session token.
-   - Founder (`owner: true`) is strictly single-owner bound in D1 via `google_sub` + `FOUNDER_EMAIL_SHA256` (`lengocson0309@gmail.com`). Legacy commercial `founder` licenses never receive `owner: true` or Educator tools.
-   - Explorer users receive `403 pro_required` on `/api/asset-url` and cannot unlock Pro/Educator features via `localStorage` or client-side overrides.
+   - Founder (`owner: true`) is strictly single-owner bound in D1 via `google_sub` + `FOUNDER_EMAIL_SHA256` (`lengocson0309@gmail.com`). Legacy commercial `founder` licenses never receive `owner: true` (they are Pro). Educator is no longer sold (SKY-037): presentation mode is Pro, view sharing is free, legacy `educator` licences read as Pro + `commercial_rights`.
+   - Explorer users receive `403 pro_required` on `/api/asset-url` and cannot unlock Pro features via `localStorage` or client-side overrides.
 2. **Physics & Data Integrity (`assets/physics-core.js`, `assets/sky-webgl.js`, `tests/physics-regression.test.mjs`)**
    - Unified physics state across simulation, lab panel, and equations modal (`bhMassSource: "lab" | "object"`).
    - `beta = 0` yields exact stationary state (`β = 0, γ = 1, δ = 1`).

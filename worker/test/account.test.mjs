@@ -148,9 +148,9 @@ test("Stripe webhook requires signed fresh matching payment, ignores duplicate d
   const secret = randomUUID();
   const { call, mock, sql } = setup(t, { STRIPE_SECRET_KEY: "sk_test_" + randomUUID(), STRIPE_WEBHOOK_SECRET: secret });
   mock(() => Response.json({ id: "cs_test", url: "https://checkout.stripe.com/session" }));
-  const order = await (await call("checkout", { plan: "educator", provider: "stripe" })).json();
+  const order = await (await call("checkout", { plan: "pro", provider: "stripe" })).json();
   const session = { id: "cs_test", mode: "payment", client_reference_id: order.id, currency: "usd",
-    amount_total: 5900, status: "complete", payment_status: "paid" };
+    amount_total: 2000, status: "complete", payment_status: "paid" };
   const event = { type: "checkout.session.completed", data: { object: session } };
   const webhook = time => call("webhooks/stripe", event, "", {
     "Stripe-Signature": "t="+time+",v1="+signature(secret, time+"."+JSON.stringify(event)),
@@ -163,7 +163,13 @@ test("Stripe webhook requires signed fresh matching payment, ignores duplicate d
   session.currency = "usd";
   await webhook(now);
   await webhook(now);
-  assert.deepEqual(sql.prepare("SELECT tier FROM licenses").all().map(r => r.tier), ["educator"]);
+  assert.deepEqual(sql.prepare("SELECT tier FROM licenses").all().map(r => r.tier), ["pro"]);
+});
+
+test("Educator is no longer sold: checkout for it is refused", async t => {
+  const { call, mock } = setup(t, { STRIPE_SECRET_KEY: "sk_test_" + randomUUID(), STRIPE_WEBHOOK_SECRET: randomUUID() });
+  mock(() => Response.json({ id: "cs_test", url: "https://checkout.stripe.com/session" }));
+  assert.equal((await call("checkout", { plan: "educator", provider: "stripe" })).status, 400);
 });
 
 test("PayPal approval is insufficient without a completed, matching capture", async t => {
@@ -183,13 +189,13 @@ test("PayPal approval is insufficient without a completed, matching capture", as
     }
     return Response.json(order);
   });
-  const start = await call("checkout", { plan: "educator", provider: "paypal" });
+  const start = await call("checkout", { plan: "pro", provider: "paypal" });
   const { id } = await start.json();
-  assert.equal(order.purchase_units[0].amount.value, "59.00");
+  assert.equal(order.purchase_units[0].amount.value, "20.00");
   const finish = () => call("checkout/complete", { order: id, ...device }, cookie(start));
   assert.equal((await finish()).status, 409);
   status = "COMPLETED";
-  assert.equal((await (await finish()).json()).tier, "educator");
+  assert.equal((await (await finish()).json()).tier, "pro");
 });
 
 test("VietQR only accepts the exact VND amount for this server-created order", async t => {

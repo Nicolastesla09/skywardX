@@ -44,16 +44,17 @@ test("localStorage tampering cannot grant Founder, Pro, or Educator entitlements
   assert.equal(info.tier, "explorer");
   assert.equal(info.owner, false);
   assert.equal(info.isPro, false);
-  assert.equal(info.isEducator, false);
+  assert.equal(info.isEducator, undefined, "the Educator tier is gone");
   assert.equal(api.can("ceiling_mode"), false);
   assert.equal(api.can("presentation_mode"), false);
+  assert.equal(api.can("share_preset"), true, "view-sharing links are free");
   assert.equal(api.can("equations_full"), true);
   assert.equal(api.getMaxBeta(), 0.85);
   assert.equal(api.isBandAllowed("gamma"), false);
   assert.equal(api.isBandAllowed("cmb"), true);
 });
 
-test("Pro and legacy commercial Founder (owner=false) unlock Pro features without Educator or Owner access", async () => {
+test("Pro and legacy commercial Founder (owner=false) unlock Pro features, presentation included, without Owner access", async () => {
   for (const tier of ["pro", "founder"]) {
     const { api } = loadClient({
       fetchHandler: async () => ({
@@ -68,21 +69,20 @@ test("Pro and legacy commercial Founder (owner=false) unlock Pro features withou
     assert.equal(info.tier, tier);
     assert.equal(info.owner, false);
     assert.equal(info.isPro, true);
-    assert.equal(info.isEducator, false);
     assert.equal(api.can("ceiling_mode"), true);
     assert.equal(api.can("flight_extreme"), true);
     assert.equal(api.can("bh_custom"), true);
     assert.equal(api.can("spec_pro"), true);
     assert.equal(api.can("guided_pro"), true);
-    assert.equal(api.can("presentation_mode"), false);
-    assert.equal(api.can("share_preset"), false);
+    assert.equal(api.can("presentation_mode"), true);
+    assert.equal(api.can("share_preset"), true);
     assert.equal(api.can("commercial_rights"), false);
     assert.equal(api.getMaxBeta(), 0.9999);
     assert.equal(api.isBandAllowed("gamma"), true);
   }
 });
 
-test("Educator unlocks Pro + Educator tools without Owner flag", async () => {
+test("A legacy Educator licence keeps everything it bought, as Pro plus commercial rights, without Owner flag", async () => {
   const { api } = loadClient({
     fetchHandler: async () => ({
       ok: true,
@@ -96,13 +96,12 @@ test("Educator unlocks Pro + Educator tools without Owner flag", async () => {
   assert.equal(info.tier, "educator");
   assert.equal(info.owner, false);
   assert.equal(info.isPro, true);
-  assert.equal(info.isEducator, true);
   assert.equal(api.can("presentation_mode"), true);
   assert.equal(api.can("share_preset"), true);
   assert.equal(api.can("commercial_rights"), true);
 });
 
-test("Server-verified Founder (owner=true) unlocks ALL Pro, Educator, and Owner features across Web and Android", async () => {
+test("Server-verified Founder (owner=true) unlocks ALL Pro and Owner features across Web and Android", async () => {
   for (const native of [false, true]) {
     const { api, triggerNative } = loadClient({
       native,
@@ -127,7 +126,6 @@ test("Server-verified Founder (owner=true) unlocks ALL Pro, Educator, and Owner 
     assert.equal(info.tier, "founder");
     assert.equal(info.owner, true);
     assert.equal(info.isPro, true);
-    assert.equal(info.isEducator, true);
     assert.equal(api.getMaxBeta(), 0.9999);
     for (const feat of [
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro",

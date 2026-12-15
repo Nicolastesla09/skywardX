@@ -71,7 +71,7 @@
     en: {
       accountSectionHeading: "Account & Membership",
       uiComplexityLabel: "Interface Complexity",
-      uiComplexityDesc: "Basic keeps controls uncluttered; Advanced reveals educator sharing, lecture mode & full controls.",
+      uiComplexityDesc: "Basic keeps controls uncluttered; Advanced reveals view sharing, presentation mode & full controls.",
       uiModeBasic: "Basic (Clean)",
       uiModeAdvanced: "Advanced (Full)",
       modeAstroDesc: "IAU star catalog, multi-wavelength sky, special relativity & black hole optics.",

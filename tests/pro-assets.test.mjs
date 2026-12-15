@@ -59,10 +59,11 @@ test("star magnitude limit can go past 8.0 only when the Pro tier raises it", ()
 
 test("license caps and wiring", () => {
   const lc = read("assets/license-client.js");
-  for (const tier of ["pro", "founder", "educator"]) {
-    const m = lc.match(new RegExp(`${tier}: new Set\\(\\[([\\s\\S]*?)\\]\\)`));
-    assert.ok(m && m[1].includes('"deep_catalog"') && m[1].includes('"hd_planets"'), tier);
-  }
+  const m = lc.match(/pro: new Set\(\[([\s\S]*?)\]\)/);
+  assert.ok(m && m[1].includes('"deep_catalog"') && m[1].includes('"hd_planets"'), "pro");
+  // legacy paid tiers inherit Pro's caps
+  assert.match(lc, /TIER_CAPS\.founder = TIER_CAPS\.pro;/);
+  assert.match(lc, /TIER_CAPS\.educator = new Set\(\[\.\.\.TIER_CAPS\.pro,/);
   assert.ok(!lc.match(/explorer: new Set\(\[([\s\S]*?)\]\)/)[1].includes("deep_catalog"));
   assert.match(read("index.html"), /SkyProAssets\.loadProStarTier\(/);
   assert.match(read("index.html"), /setOrbitTextureResolver\(/);

@@ -75,11 +75,28 @@
     ],
   };
 
+  /* Planetocentric latitude and east-positive longitude (−180..180), degrees. Only for bodies whose orbit-view
+     texture is georeferenced (SkyOrbitRealtime.TEX_LON0 verified: Earth, Moon, Mars); a pin elsewhere would miss.
+     Mars: USGS Gazetteer of Planetary Nomenclature; Moon: same; Earth: survey coordinates. */
+  const POS = {
+    "Olympus Mons": [18.65, -133.8], "Valles Marineris": [-13.9, -59.2], "Hellas Planitia": [-42.4, 70.5],
+    "Mount Everest": [27.988, 86.925], "Challenger Deep (Mariana Trench)": [11.373, 142.591],
+    "South Pole–Aitken basin": [-53.0, -169.0], "Mons Huygens": [19.92, -2.86],
+  };
+  const FLY = { Earth: 1, Moon: 1, Mars: 1 };
+  Object.keys(FLY).forEach((id) => DATA[id].forEach((x) => {
+    const c = POS[x.en];
+    if (c) { x.lat = c[0]; x.lon = c[1]; }
+  }));
+
   function landmarksFor(id) {
-    return (id && DATA[id]) ? DATA[id].slice() : [];
+    return (id && DATA[id]) ? DATA[id].map((x) => Object.assign({}, x)) : [];
+  }
+  function canFly(id) {
+    return !!FLY[id];
   }
 
-  const api = { landmarksFor, BODIES: Object.keys(DATA) };
+  const api = { landmarksFor, canFly, BODIES: Object.keys(DATA) };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkySurfaceLandmarks = api;
 })(typeof window !== "undefined" ? window : globalThis);

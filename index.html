@@ -10798,6 +10798,15 @@
                 note.className = "text-[12px] text-ivory/80 leading-snug";
                 note.textContent = isEn ? x.noteEn : x.noteVi;
                 row.append(h, note);
+                if (Number.isFinite(x.lat) && Number.isFinite(x.lon) && ORBIT_IDS.has(obj.id) && window.SkySurfaceLandmarks.canFly(obj.id)) {
+                  const fly = document.createElement("button");
+                  fly.type = "button";
+                  fly.dataset.lmFly = obj.id;
+                  fly.className = "mt-1 px-2 py-1 rounded-lg bg-gold/15 border border-gold/45 text-[12px] font-mono text-gold hover:bg-gold/25 transition";
+                  fly.textContent = isEn ? "🛰 Fly there (3D)" : "🛰 Bay tới đó (3D)";
+                  fly.addEventListener("click", () => flyToLandmark(obj.id, x));
+                  row.appendChild(fly);
+                }
                 box.appendChild(row);
               });
             }
@@ -13561,9 +13570,21 @@
         const v = RT.bodyToEqj(RT.bodyBasis("Earth", getSimDate()), state.profile.lat, state.profile.lon);
         setOrbitCamera(E.orbitViewForEqj(0, 0, [v.x, v.y, v.z]), animate);
       }
+      // turn the globe so a landmark / observatory pin faces the camera (real-time frame: the body's true orientation)
+      function orbitCenterOnPin(animate) {
+        const RT = window.SkyOrbitRealtime, E = window.SkyWebGLEngine, orb = state.orbit, pin = orb.pinOverride;
+        if (!RT || !E || !E.orbitViewForEqj || !pin || !RT.supports(orb.targetId)) return false;
+        const d = getSimDate(), id = orb.targetId;
+        // the real-time world frame is oriented on the body's geocentric RA/Dec (drawOrbit3DFrame); use the same anchor
+        if (!orb.rtAnchor || orb.rtAnchor.id !== id) { const g = RT.geoRaDecJ2000(id, d); orb.rtAnchor = { id, ra: g.ra, dec: g.dec }; }
+        const v = RT.bodyToEqj(RT.bodyBasis(id, d), pin.lat, pin.lon);
+        setOrbitCamera(E.orbitViewForEqj(orb.rtAnchor.ra, orb.rtAnchor.dec, [v.x, v.y, v.z]), animate);
+        return v;
+      }
       function aimOrbitDefault(immediate) {
         const orb = state.orbit;
-        if (orb.targetId === "Earth") orbitCenterOnObserver(!immediate);
+        if (orb.pinOverride && orbitCenterOnPin(!immediate)) { /* aimed at the pin */ }
+        else if (orb.targetId === "Earth") orbitCenterOnObserver(!immediate);
         else setOrbitCamera({ latDeg: 0, lonDeg: 0 }, !immediate);
         if (!immediate && orb.tween) orb.tween.dist = orb.targetDist;
       }
@@ -13894,6 +13915,9 @@
         }
         setSkyMode("orbit3d");
         if (entering && SHEETS.orbit) SHEETS.orbit.reveal();
+        // a pin needs the body's real orientation: switch real time on for this visit (the saved preference is left alone)
+        if (orb.pinOverride && !orb.realtime && orbitRtAvailable(nextId)) { orb.realtime = true; orb.rtSuspended = false; orb.rtAnchor = null; }
+        if (orb.pinOverride && !entering && orbitRtEffective()) aimOrbitDefault(false);
         if (entering && !op.fromFx && orbitRtEffective()) {
           const lf = liveFxIdFor(nextId);
           if (lf) { orb.fxId = lf; orb.fxByBody[nextId] = lf; }
@@ -13930,6 +13954,23 @@
           if (m) return m.id;
         }
         return list[0].id;
+      }
+
+      /* Detail sheet → orbit view centred on a surface landmark, with a pin on it (real-time orientation) */
+      function flyToLandmark(bodyId, lm) {
+        ["search-drawer", "detail-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
+        const label = state.lang === "en" ? lm.en : lm.vi;
+        openPlanetOrbitMode(bodyId, 1.9, { pin: { lat: lm.lat, lon: lm.lon, label } });
+        // a landmark in night at this moment would be black: light the whole globe and say so
+        const RT = window.SkyOrbitRealtime, orb = state.orbit;
+        let night = false;
+        try {
+          const v = RT && orbitRtEffective() ? RT.bodyToEqj(RT.bodyBasis(bodyId, getSimDate()), lm.lat, lm.lon) : null;
+          const sd = v ? RT.sunDirFrom(bodyId, getSimDate()) : null;
+          night = !!(sd && v.x * sd.x + v.y * sd.y + v.z * sd.z < 0.05);
+        } catch (_) { night = false; }
+        if (night && !orb.fullLight) { orb.fullLight = true; syncOrbitControlsUI(); }
+        showToast(`📍 ${label}` + (night ? (state.lang === "en" ? " — night there now, full lighting on" : " — đang là đêm ở đó, đã bật chiếu sáng toàn phần") : ""));
       }
 
       function openWeatherForBody(bodyId) {
@@ -15465,7 +15506,6 @@
           uniTap: (x, y) => sysTapAt(x, y),
           uniZoom: (f) => sysZoomBy(f, true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
-          openDetail: (id) => { const o = getCat().find((x) => x.id === id); if (o) openDetailSheet(o); return !!o; },
           uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },
           uniSetEpoch: async (T, frame) => { const s = state.sys; await ensureNearMotion(); s.neighT = T; if (frame) s.neighFrame = frame; s.neighPlay = 0; uniEpochSync(); return !!sysCM().nearMotion(); },
           uniMotionInfo: () => { const E = window.SkyWebGLEngine; return E.debugUniMotion ? E.debugUniMotion() : null; },
@@ -17424,7 +17464,7 @@
             orbitSpinRad: state.orbit.spinPhase || 0,
             orbitRt: state.skyMode === "orbit3d" && orbitRtEffective() ? state.orbit.rtFrame : null,
             orbitSkyRaDec: state.skyMode === "orbit3d" && orbitRtEffective() && state.orbit.rtAnchor ? [state.orbit.rtAnchor.ra, state.orbit.rtAnchor.dec] : null,
-            orbitPin: state.skyMode === "orbit3d" && state.orbit.targetId === "Earth" && orbitRtEffective() ? (state.orbit.pinOverride ? { lat: state.orbit.pinOverride.lat, lon: state.orbit.pinOverride.lon } : { lat: state.profile.lat, lon: state.profile.lon }) : null,
+            orbitPin: state.skyMode === "orbit3d" && orbitRtEffective() ? (state.orbit.pinOverride ? { lat: state.orbit.pinOverride.lat, lon: state.orbit.pinOverride.lon } : (state.orbit.targetId === "Earth" ? { lat: state.profile.lat, lon: state.profile.lon } : null)) : null,
             orbitCraft: _cf.list, orbitCraftTrack: _cf.track,
             orbitFullLight: !!state.orbit.fullLight,
             orbitFxId: state.skyMode === "orbit3d" ? state.orbit.fxId : "",

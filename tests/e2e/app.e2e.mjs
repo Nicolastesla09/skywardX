@@ -327,3 +327,25 @@ test("travel planner: the 🚀 Du hành button is in view on a small phone", { s
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("landmark card: Mars lists Olympus Mons and Fly there centres the orbit view on it", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => window.__skyDebug.openDetail("Mars"));
+    await page.waitForTimeout(500);
+    assert.equal(await visible(page, "#det-landmark-card"), true);
+    assert.match(await page.textContent("#det-landmark-list"), /Olympus Mons[\s\S]*21,9 km/);
+    assert.equal(await page.evaluate(() => document.querySelectorAll("[data-lm-fly]").length), 3);
+    await page.evaluate(() => document.querySelector("[data-lm-fly]").click());
+    await page.waitForTimeout(3000);
+    assert.equal(await page.evaluate(() => window.__skyDebug.lockState().mode), "orbit3d");
+    assert.match(await page.textContent("#hud-az"), /LAT \+18\.[5-7]° • LON 133\.[7-9]°W/, "camera is over Olympus Mons");
+    assert.equal(await page.evaluate(() => window.SkyWebGLEngine.debugCraft().orbit.pin), true, "the pin is shown");
+    await page.evaluate(() => window.__skyDebug.openDetail("Jupiter"));
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => document.querySelectorAll("[data-lm-fly]").length), 0, "no fly-to where the texture is not georeferenced");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

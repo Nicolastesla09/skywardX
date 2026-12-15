@@ -54,3 +54,16 @@ test("polar night in Tromsø and midnight sun in Svalbard do not throw", () => {
   assert.equal(d.polar, "day");
   assert.deepEqual(d.planets, []);
 });
+
+test("a 35%-lit Moon is a crescent, not a half Moon; quarter names only within ±6° of the exact phase", () => {
+  assert.equal(T.phaseKeyOf(79), "waxingCrescent");
+  assert.equal(T.phaseKeyOf(90), "firstQuarter");
+  assert.equal(T.phaseKeyOf(95.9), "firstQuarter");
+  assert.equal(T.phaseKeyOf(97), "waxingGibbous");
+  assert.equal(T.phaseKeyOf(180), "full");
+  assert.equal(T.phaseKeyOf(359), "new");
+  assert.equal(T.phaseKeyOf(3), "new");
+  assert.equal(T.phaseKeyOf(200), "waningGibbous");
+  assert.equal(T.phaseKeyOf(270), "lastQuarter");
+  assert.equal(T.phaseKeyOf(300), "waningCrescent");
+});

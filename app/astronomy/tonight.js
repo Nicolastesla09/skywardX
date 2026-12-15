@@ -16,6 +16,18 @@
   const PHASE_KEYS = ["new", "waxingCrescent", "firstQuarter", "waxingGibbous", "full", "waningGibbous", "lastQuarter", "waningCrescent"];
   const DIRS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
+  // Named phases (new, quarters, full) only within ±6° of the exact phase (about half a day); between them,
+  // crescent or gibbous. phaseDeg is Astronomy.MoonPhase: 0 new, 90 first quarter, 180 full, 270 last quarter.
+  function phaseKeyOf(phaseDeg) {
+    const d = ((phaseDeg % 360) + 360) % 360;
+    const exact = [[0, "new"], [90, "firstQuarter"], [180, "full"], [270, "lastQuarter"], [360, "new"]];
+    for (const [c, k] of exact) if (Math.abs(d - c) <= 6) return k;
+    if (d < 90) return "waxingCrescent";
+    if (d < 180) return "waxingGibbous";
+    if (d < 270) return "waningGibbous";
+    return "waningCrescent";
+  }
+
   const toTime = (A, ms) => A.MakeTime((ms - J2000_MS) / DAY);
   const toMs = (t) => (t ? Math.round(t.ut * DAY + J2000_MS) : null);
 
@@ -105,7 +117,7 @@
     const illum = Math.round(A.Illumination("Moon", tNow).phase_fraction * 1000) / 10;
     const moon = {
       illum, phaseDeg,
-      phaseKey: PHASE_KEYS[Math.round(phaseDeg / 45) % 8],
+      phaseKey: phaseKeyOf(phaseDeg),
       rise: toMs(A.SearchRiseSet("Moon", obs, +1, tNow, 1)),
       set: toMs(A.SearchRiseSet("Moon", obs, -1, tNow, 1)),
     };
@@ -113,7 +125,7 @@
     return { duskCivil, dawnCivil, darkStart, darkEnd, sunset, sunrise, polar, moon, planets };
   }
 
-  const api = { tonight, PHASE_KEYS };
+  const api = { tonight, phaseKeyOf, PHASE_KEYS };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkyTonight = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -78,7 +78,7 @@ Both take the vendored Astronomy Engine object `A` as their first argument, so n
   - `bestAlt` / `bestAz` / `mag` come from the sample with the highest altitude; `mag` is `A.Illumination(body, t).mag`.
   - `dir8 = DIRS8[Math.round(az / 45) % 8]`.
 - **Moon:**
-  - `phaseDeg = A.MoonPhase(t)` at `nowMs`; `phaseKey = PHASE_KEYS[Math.round(phaseDeg / 45) % 8]`; `illum = A.Illumination("Moon", t).phase_fraction * 100`.
+  - `phaseDeg = A.MoonPhase(t)` at `nowMs`; `phaseKey = phaseKeyOf(phaseDeg)`: the named phases (new, quarters, full) are used only within ±6° of the exact phase, and crescent or gibbous in between (ruling made during implementation: 45° sectors called a 35%-lit Moon "first quarter"); `illum = A.Illumination("Moon", t).phase_fraction * 100`.
   - `rise` / `set` = next `A.SearchRiseSet("Moon", obsA, ±1, t, 1)` after `nowMs`, or `null`.
 
 - [ ] **Step 1: Write the failing tests**

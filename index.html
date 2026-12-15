@@ -132,6 +132,10 @@
     #sky-rail-scroll::-webkit-scrollbar { display: none; }
     #sky-rail-scroll.is-overflow { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
     #sky-rail-scroll > div:not(.hidden) { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    /* mode tools (cockpit, surface, universe map) fold behind one button so they don't cover the view */
+    #sky-right-rail.rail-collapsed #sky-right-cockpit-group, #sky-right-rail.rail-collapsed #sky-right-orbit-group, #sky-right-rail.rail-collapsed #sky-right-system-group { display: none !important; }
+    .rail-more-btn { pointer-events: auto; min-height: 36px; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #f4f0e8; background: rgba(7, 9, 15, 0.7); border: 1px solid rgba(223, 188, 114, 0.45); backdrop-filter: blur(8px); white-space: nowrap; }
+    .rail-more-btn[aria-expanded="true"] { color: #DFBC72; }
     /* vertical heading ruler on the left (globe / dome only); no display rule here so .hidden keeps working */
     #sky-compass-bar { position: absolute; left: 10px; bottom: var(--hud-bottom, 50px); width: 40px; height: var(--cmp-h, 144px);
       z-index: 10; border-radius: 12px; overflow: hidden; pointer-events: auto; touch-action: none; cursor: ns-resize;
@@ -859,6 +863,7 @@
                   <span id="sys-btn-surface-lbl">🔭 Bề mặt</span>
                 </button>
               </div>
+              <button id="btn-rail-more" type="button" class="rail-more-btn hidden" aria-expanded="false" aria-controls="sky-rail-scroll"></button>
               </div>
             </div>
 
@@ -2201,6 +2206,14 @@
                 <button id="settings-guide" type="button" data-guide="settings" class="guide-btn" aria-label="Nghe hướng dẫn"><span aria-hidden="true">🗣</span></button>
               </div>
               <p id="guide-set-desc" class="set-mode-desc"></p>
+              <div class="settings-row">
+                <span id="guide-set-mode-lbl">Cách nghe</span>
+                <div class="setting-options" role="group" aria-labelledby="guide-set-mode-lbl">
+                  <button id="guide-mode-both" type="button" data-listen="both"></button>
+                  <button id="guide-mode-muted" type="button" data-listen="muted"></button>
+                  <button id="guide-mode-hideText" type="button" data-listen="hideText"></button>
+                </div>
+              </div>
               <button id="guide-set-offers" type="button" role="switch" aria-checked="true"></button>
               <ul id="guide-set-list" class="guide-set-list"></ul>
             </section>
@@ -2421,12 +2434,14 @@
         <button id="guide-offer-close" type="button" class="guide-offer-close" aria-label="Đóng">✕</button>
       </div>
       <div id="guide-bar" class="guide-bar" role="group" aria-label="Hướng dẫn" hidden>
-        <div class="guide-bar-row">
-          <span id="guide-bar-title" class="guide-bar-title"></span>
+        <span class="guide-bar-ic" aria-hidden="true">🗣</span>
+        <p id="guide-bar-cap" class="guide-bar-cap" aria-live="off"></p>
+        <div class="guide-bar-ctl">
           <button id="guide-bar-pp" type="button" class="guide-bar-btn">⏸</button>
+          <button id="guide-bar-mute" type="button" class="guide-bar-btn" aria-pressed="false">🔊</button>
+          <button id="guide-bar-text" type="button" class="guide-bar-btn guide-bar-aa" aria-pressed="true">Aa</button>
           <button id="guide-bar-stop" type="button" class="guide-bar-btn">■</button>
         </div>
-        <p id="guide-bar-cap" class="guide-bar-cap" aria-live="off"></p>
       </div>
 
       <!-- TOAST NOTIFICATION (No alert/confirm) -->
@@ -10285,6 +10300,37 @@
         document.addEventListener("visibilitychange", () => { if (document.hidden && storyP && storyP.state !== "idle" && storyP.state !== "paused") storyP.pause(); });
         window.addEventListener("pagehide", () => storyStop("pagehide"));
       }
+      /* Right-rail mode tools fold behind "Công cụ (n)"; folded by default, the choice is remembered. */
+      const RAIL_KEY = "skyward_rail_open_v1";
+      function railModeGroup() {
+        return ["sky-right-cockpit-group", "sky-right-orbit-group", "sky-right-system-group"].map((id) => $(id)).find((g) => g && !g.classList.contains("hidden")) || null;
+      }
+      function syncRailMore() {
+        const rail = $("sky-right-rail"), btn = $("btn-rail-more"); if (!rail || !btn) return;
+        const g = railModeGroup();
+        const open = storageGet(RAIL_KEY) === "1";
+        rail.classList.toggle("rail-collapsed", !open);
+        btn.classList.toggle("hidden", !g);
+        if (!g) return;
+        const n = g.querySelectorAll("button").length;
+        const txt = open ? (state.lang === "en" ? "✕ Fold" : "✕ Thu gọn") : (state.lang === "en" ? `☰ Tools (${n})` : `☰ Công cụ (${n})`);
+        if (btn.textContent !== txt) btn.textContent = txt;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.setAttribute("aria-label", open ? (state.lang === "en" ? "Fold the tools" : "Thu gọn công cụ") : (state.lang === "en" ? `Show ${n} tools` : `Mở ${n} công cụ`));
+      }
+      function railMoreInit() {
+        on("btn-rail-more", "click", (e) => {
+          e.stopPropagation();
+          storageSet(RAIL_KEY, storageGet(RAIL_KEY) === "1" ? "0" : "1");
+          syncRailMore();
+        });
+        try {
+          const mo = new MutationObserver(() => syncRailMore());
+          ["sky-right-cockpit-group", "sky-right-orbit-group", "sky-right-system-group"].forEach((id) => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+        } catch (e) { /* optional */ }
+        syncRailMore();
+      }
+
       /* Spoken feature guides (SkyGuide, SKY-027): offered once per feature, played on demand,
          never at the same time as a story. Birth data and the like are never read aloud from here. */
       const GUIDE_KEY = "skyward_guides_v1";
@@ -10313,6 +10359,7 @@
           onNotice: (k) => showToast(t(k)),
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
         });
+        guideP.setCaptionsOnly(guidePrefs().muted);
         return guideP;
       }
       // call inside the user's tap: speech engines only start from a gesture
@@ -10341,18 +10388,63 @@
           const pressed = on && id === guideCur ? "true" : "false";
           if (b.getAttribute("aria-pressed") !== pressed) b.setAttribute("aria-pressed", pressed);
         });
-        if (!on || !G || !bar) return;
-        setTxt("guide-bar-title", "🗣 " + G.title(guideCur, state.lang));
+        if (!on || !G || !bar) { guidePlaceTick(); return; }
+        const pr = guidePrefs();
+        bar.setAttribute("aria-label", guideTr("Hướng dẫn: ", "Guide: ") + G.title(guideCur, state.lang));
+        bar.classList.toggle("is-compact", !!pr.hideText);
         const pp = $("guide-bar-pp"), paused = P.state === "paused";
         if (pp) { pp.textContent = paused ? "▶" : "⏸"; pp.setAttribute("aria-label", t(paused ? "storyResume" : "storyPause")); }
+        const mu = $("guide-bar-mute");
+        if (mu) {
+          mu.textContent = pr.muted ? "🔇" : "🔊";
+          mu.setAttribute("aria-pressed", pr.muted ? "true" : "false");
+          mu.setAttribute("aria-label", pr.muted ? guideTr("Bật tiếng đọc", "Turn the voice on") : guideTr("Tắt tiếng, chỉ đọc chữ", "Mute, read the text only"));
+        }
+        const tx = $("guide-bar-text");
+        if (tx) {
+          tx.setAttribute("aria-pressed", pr.hideText ? "false" : "true");
+          tx.setAttribute("aria-label", pr.hideText ? guideTr("Hiện chữ", "Show the text") : guideTr("Ẩn chữ, chỉ nghe", "Hide the text, listen only"));
+        }
         const st = $("guide-bar-stop"); if (st) st.setAttribute("aria-label", t("storyStop"));
-        bar.setAttribute("aria-label", guideTr("Hướng dẫn", "Guide"));
         const cap = $("guide-bar-cap");
         if (cap) { cap.setAttribute("aria-live", P.captionsOnly ? "polite" : "off"); if (P.state === "loading" && !cap.textContent) cap.textContent = "…"; }
+        guidePlaceTick();
+      }
+      /* The hint and the player sit at the bottom, just above whatever sheet or bar is open there,
+         so they never cover the sky in the middle of the screen. */
+      const GUIDE_FLOOR_IDS = ["detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
+      let guidePlaceT = null;
+      function guidePlace() {
+        const shell = $("phone-shell"); if (!shell) return;
+        const sr = shell.getBoundingClientRect();
+        let floor = sr.bottom;
+        GUIDE_FLOOR_IDS.forEach((id) => {
+          const el = $(id);
+          if (!el || el.classList.contains("hidden") || el.hidden || el.closest("[hidden]")) return;
+          const r = el.getBoundingClientRect();
+          if (r.height < 4 || r.width < sr.width * 0.4 || r.top < sr.top + sr.height * 0.35) return;
+          floor = Math.min(floor, r.top);
+        });
+        const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
+        ["guide-bar", "guide-offer"].forEach((id) => { const el = $(id); if (el && el.style.bottom !== bottom) el.style.bottom = bottom; });
+      }
+      // while the bar or hint is up, follow sheets as they open, close and drag
+      function guidePlaceTick() {
+        const up = ["guide-bar", "guide-offer"].some((id) => { const el = $(id); return el && !el.hidden; });
+        if (up) { guidePlace(); if (!guidePlaceT) guidePlaceT = setInterval(guidePlace, 400); }
+        else if (guidePlaceT) { clearInterval(guidePlaceT); guidePlaceT = null; }
+      }
+      function guideSetListen(mode) {
+        const p = window.SkyGuide.setListenMode(guidePrefs(), mode);
+        guideSavePrefs(p);
+        if (guideP) guideP.setCaptionsOnly(p.muted);
+        guideSync();
+        guideRenderSettings();
       }
       function guideHideOffer() {
         clearTimeout(guideOfferT);
         const o = $("guide-offer"); if (o) o.hidden = true;
+        guidePlaceTick();
       }
       function guideShowOffer(id) {
         const o = $("guide-offer"), b = $("guide-offer-play"); if (!o || !b) return;
@@ -10360,6 +10452,7 @@
         b.textContent = guideTr("🗣 Nghe hướng dẫn: ", "🗣 Listen to the guide: ") + window.SkyGuide.title(id, state.lang) + " (" + guideSecLabel(id) + ")";
         const x = $("guide-offer-close"); if (x) x.setAttribute("aria-label", guideTr("Đóng gợi ý", "Dismiss"));
         o.hidden = false;
+        guidePlaceTick();
         clearTimeout(guideOfferT);
         guideOfferT = setTimeout(guideHideOffer, 10000);
       }
@@ -10396,6 +10489,13 @@
           sw.setAttribute("aria-checked", p.offers ? "true" : "false");
           sw.dataset.state = p.offers ? guideTr("BẬT", "ON") : guideTr("TẮT", "OFF");
         }
+        setTxt("guide-set-mode-lbl", guideTr("Cách nghe", "Listen as"));
+        const lm = p.muted ? "muted" : p.hideText ? "hideText" : "both";
+        [["both", "Giọng + chữ", "Voice + text"], ["muted", "Chỉ chữ", "Text only"], ["hideText", "Chỉ giọng", "Voice only"]].forEach(([k, vi, en]) => {
+          const b = $("guide-mode-" + k); if (!b) return;
+          b.textContent = guideTr(vi, en);
+          b.setAttribute("aria-pressed", lm === k ? "true" : "false");
+        });
         list.replaceChildren(...G.ids().map((id) => {
           const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("span"), sec = document.createElement("span");
           b.type = "button"; b.dataset.guideItem = id;
@@ -10428,10 +10528,13 @@
         on("guide-offer-close", "click", () => guideHideOffer());
         on("guide-bar-pp", "click", () => { const P = guideP; if (!P) return; if (P.state === "paused") P.resume(); else P.pause(); });
         on("guide-bar-stop", "click", () => guideStop("stop"));
+        document.querySelectorAll("[data-listen]").forEach((b) => b.addEventListener("click", () => guideSetListen(b.dataset.listen)));
+        on("guide-bar-mute", "click", () => guideSetListen(guidePrefs().muted ? "both" : "muted"));
+        on("guide-bar-text", "click", () => guideSetListen(guidePrefs().hideText ? "both" : "hideText"));
         on("guide-set-offers", "click", () => {
           const p = guidePrefs();
           // turning hints back on starts over, so every feature is suggested again
-          guideSavePrefs(p.offers ? { offers: false, seen: p.seen } : { offers: true, seen: [] });
+          guideSavePrefs(Object.assign({}, p, p.offers ? { offers: false } : { offers: true, seen: [] }));
           guideLastCtx = null;
           guideRenderSettings();
         });
@@ -10457,8 +10560,10 @@
       function syncDetailSoundUI(objOverride) {
         const obj = objOverride || state.detailTargetObj;
         const A = v31Audio();
-        const meta = A && typeof A.getSoundForObject === "function" ? A.getSoundForObject(obj) : null;
-        const playing = !!(A && meta && A.getState().physicsMode === meta.id);
+        // every nebula, galaxy, cluster and star has a sound; a star's own data sets its pitch and loudness
+        const snd = A && typeof A.soundForObject === "function" ? A.soundForObject(obj) : null;
+        const meta = snd ? snd.meta : null;
+        const playing = !!(A && snd && A.getState().physicsKey === snd.key);
         const isEn = state.lang === "en";
         const I = window.SkyI18nV32;
         const t32 = (k, fb) => (I ? I.t(k, state.lang) : fb);
@@ -10485,7 +10590,7 @@
               badge.textContent = t32("audProvTag", isEn ? "Illustrative" : "Minh hoạ");
             }
             setTxt("det-sound-desc", isEn ? meta.descEn : meta.descVi);
-            setTxt("det-sound-method", isEn ? meta.methodEn : meta.methodVi);
+            setTxt("det-sound-method", A.methodFor ? A.methodFor(snd, state.lang) : (isEn ? meta.methodEn : meta.methodVi));
             const btn = $("det-btn-cosmic-sound");
             if (btn) {
               btn.textContent = playing ? t32("detSoundStop", isEn ? "⏹ Stop Sound" : "⏹ Dừng âm thanh") : t32("detSoundPlay", isEn ? "🎧 Play Cosmic Sound" : "🎧 Nghe âm thanh vũ trụ");
@@ -18369,6 +18474,7 @@
         storageSet(LANG_STORAGE_KEY, lang);
         applyLanguageUI();
         guideLangChanged();
+        syncRailMore();
         showToast(t("langSwitched"));
       }
 
@@ -19024,6 +19130,7 @@
         on("btn-close-detail", "click", () => closeDetailSheet("btn"));
         storyBtnsInit();
         guideInit();
+        railMoreInit();
         sysCardFoldInit();
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
@@ -21556,9 +21663,9 @@
           const toggleDetailSound = (e) => {
             if (e && typeof e.stopPropagation === "function") e.stopPropagation();
             const obj = state.detailTargetObj;
-            const meta = A && A.getSoundForObject ? A.getSoundForObject(obj) : null;
-            if (!A || !meta) return;
-            A.toggleMode(meta.id);
+            const snd = A && A.soundForObject ? A.soundForObject(obj) : null;
+            if (!A || !snd) return;
+            A.toggleMode(snd.id, snd.params, snd.key);
             syncDetailSoundUI(obj);
             syncPhysicsLabUI();
           };

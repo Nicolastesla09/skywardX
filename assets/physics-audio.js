@@ -222,6 +222,74 @@
     },
   ];
 
+  /* Generic families: every nebula, galaxy, cluster and star can be heard from its own card. */
+  SOUND_CATALOG.push(
+    {
+      id: "snr",
+      family: true,
+      category: "nebula_bh",
+      icon: "💥",
+      nameVi: "Tàn tích siêu tân tinh",
+      nameEn: "Supernova remnant",
+      shortVi: "Tàn tích siêu tân tinh",
+      shortEn: "Supernova remnant",
+      descVi: "Lớp vỏ khí còn lại sau vụ nổ của một ngôi sao, vẫn đang lan rộng với tốc độ hàng nghìn ki-lô-mét mỗi giây. Tiếng ồn quét chậm gợi lại sóng xung kích đang nở ra.",
+      descEn: "The gas shell left after a star exploded, still expanding at thousands of kilometres per second. A slow sweep of noise suggests the spreading shock wave.",
+      provenance: "illustrative",
+      inspiredBy: { vi: "các bản chuyển ảnh X-quang của tàn tích siêu tân tinh thành âm thanh", en: "X-ray image sonifications of supernova remnants" },
+      methodVi: "Âm thanh tổng hợp minh hoạ (Web Audio), phỏng theo các bản chuyển ảnh X-quang của tàn tích siêu tân tinh thành âm thanh",
+      methodEn: "Illustrative synthesized audio (Web Audio), inspired by X-ray image sonifications of supernova remnants",
+    },
+    {
+      id: "galaxy",
+      family: true,
+      category: "nebula_bh",
+      icon: "🌌",
+      nameVi: "Thiên hà",
+      nameEn: "Galaxy",
+      shortVi: "Thiên hà",
+      shortEn: "Galaxy",
+      descVi: "Hàng trăm tỉ ngôi sao quay chậm quanh tâm thiên hà, một vòng mất hàng trăm triệu năm. Hợp âm trầm xoay chầm chậm gợi lại vòng quay đó.",
+      descEn: "Hundreds of billions of stars circle the galaxy's centre, one turn taking hundreds of millions of years. A slowly turning low chord suggests that rotation.",
+      provenance: "illustrative",
+      inspiredBy: { vi: "các bản chuyển ảnh thiên hà của NASA thành âm thanh", en: "NASA galaxy image sonifications" },
+      methodVi: "Âm thanh tổng hợp minh hoạ (Web Audio), phỏng theo các bản chuyển ảnh thiên hà của NASA thành âm thanh",
+      methodEn: "Illustrative synthesized audio (Web Audio), inspired by NASA galaxy image sonifications",
+    },
+    {
+      id: "cluster",
+      family: true,
+      category: "nebula_bh",
+      icon: "✨",
+      nameVi: "Cụm sao",
+      nameEn: "Star cluster",
+      shortVi: "Cụm sao",
+      shortEn: "Star cluster",
+      descVi: "Hàng trăm đến hàng trăm nghìn ngôi sao sinh ra cùng nhau từ một đám mây khí. Mỗi tiếng chuông nhỏ là một ngôi sao trong cụm.",
+      descEn: "Hundreds to hundreds of thousands of stars born together from one gas cloud. Each small chime stands for one star of the cluster.",
+      provenance: "illustrative",
+      inspiredBy: { vi: "các bản chuyển ảnh cụm sao thành âm thanh, mỗi ngôi sao là một nốt", en: "star-cluster image sonifications, one note per star" },
+      methodVi: "Âm thanh tổng hợp minh hoạ (Web Audio), phỏng theo các bản chuyển ảnh cụm sao thành âm thanh",
+      methodEn: "Illustrative synthesized audio (Web Audio), inspired by star-cluster image sonifications",
+    },
+    {
+      id: "star",
+      family: true,
+      category: "planet_sun",
+      icon: "⭐",
+      nameVi: "Âm thanh của ngôi sao",
+      nameEn: "Sound of the star",
+      shortVi: "Ngôi sao",
+      shortEn: "Star",
+      descVi: "Mỗi ngôi sao có một nốt riêng: sao càng nóng nghe càng cao, sao càng sáng nghe càng to, và tiếng rung nhẹ gợi lại ánh sao lấp lánh qua khí quyển.",
+      descEn: "Each star gets its own note: hotter stars sound higher, brighter stars sound louder, and a gentle tremble recalls twinkling through the atmosphere.",
+      provenance: "illustrative",
+      inspiredBy: { vi: "cách chuyển thông số của ngôi sao (nhiệt độ, độ sáng) thành cao độ và âm lượng", en: "turning a star's parameters (temperature, brightness) into pitch and loudness" },
+      methodVi: "Âm thanh tổng hợp minh hoạ (Web Audio): cao độ theo nhiệt độ bề mặt, âm lượng theo độ sáng",
+      methodEn: "Illustrative synthesized audio (Web Audio): pitch follows surface temperature, loudness follows brightness",
+    },
+  );
+
   const SOUND_BY_ID = Object.create(null);
   SOUND_CATALOG.forEach((s) => { SOUND_BY_ID[s.id] = s; });
 
@@ -235,6 +303,7 @@
     ambientGain: null,
     ambientNodes: [],
     physicsMode: "off",
+    physicsKey: "",
     physicsGain: null,
     physicsNodes: [],
     physicsTimers: [],
@@ -666,6 +735,66 @@
     addTimer(setInterval(chirp, 1150));
   }
 
+  function buildSnr(ctx, bus) {
+    const sweep = createNoiseLoop(ctx, bus, "bandpass", 900, 1.8, 0.16);
+    if (sweep && sweep.flt) attachLfo(ctx, sweep.flt.frequency, 0.05, 650);
+    const lp = makeFilter(ctx, "lowpass", 260, 1.2);
+    lp.connect(bus);
+    state.physicsNodes.push(lp);
+    spawnOsc(ctx, lp, "sawtooth", 55, 0.1);
+    spawnOsc(ctx, lp, "sine", 82.41, 0.12);
+    const burst = () => {
+      if (state.physicsMode !== "snr" || !state.ctx || !state.physicsGain) return;
+      triggerSweepBurst(ctx, bus, 1600, 240, 2.6, "triangle", 0.05);
+    };
+    burst();
+    addTimer(setInterval(burst, 4200));
+  }
+
+  function buildGalaxy(ctx, bus) {
+    const lp = makeFilter(ctx, "lowpass", 600, 1.1);
+    lp.connect(bus);
+    state.physicsNodes.push(lp);
+    [73.42, 110.0, 146.83, 174.61, 220.0].forEach((f, i) => {
+      const o = spawnOsc(ctx, lp, i % 2 ? "triangle" : "sine", f, 0.14 / (i * 0.4 + 1));
+      if (o && o.osc) attachLfo(ctx, o.osc.detune, 0.03 + i * 0.01, 6);
+    });
+    attachLfo(ctx, lp.frequency, 0.04, 260);
+    createNoiseLoop(ctx, bus, "highpass", 3200, 0.7, 0.025);
+  }
+
+  function buildCluster(ctx, bus) {
+    const lp = makeFilter(ctx, "lowpass", 900, 1.0);
+    lp.connect(bus);
+    state.physicsNodes.push(lp);
+    spawnOsc(ctx, lp, "sine", 196.0, 0.08);
+    spawnOsc(ctx, lp, "sine", 293.66, 0.06);
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+    let k = 0;
+    const chime = () => {
+      if (state.physicsMode !== "cluster" || !state.ctx || !state.physicsGain) return;
+      k = (k * 5 + 3) % scale.length;
+      triggerBellChime(ctx, bus, [scale[k], scale[(k + 2) % scale.length]], 1.4, 0.05);
+    };
+    chime();
+    addTimer(setInterval(chime, 700));
+  }
+
+  function buildStar(ctx, bus, params) {
+    const f = params && params.freq > 0 ? params.freq : 330;
+    const tempK = params && params.tempK ? params.tempK : 6000;
+    const amp = ctx.createGain();
+    amp.gain.value = params && params.gain > 0 ? params.gain : 0.15;
+    const lp = makeFilter(ctx, "lowpass", Math.min(9000, f * (2 + tempK / 4000)), 0.8);
+    lp.connect(amp);
+    amp.connect(bus);
+    state.physicsNodes.push(amp, lp);
+    spawnOsc(ctx, lp, "sine", f, 0.5);
+    spawnOsc(ctx, lp, "triangle", f * 2, 0.16);
+    spawnOsc(ctx, lp, "sine", f * 3, 0.06);
+    attachLfo(ctx, amp.gain, 5.2, amp.gain.value * 0.15);
+  }
+
   function buildNebulaMode(ctx, bus, mode) {
     if (mode === "pillars_m16") {
       const lp = makeFilter(ctx, "lowpass", 680, 1.5);
@@ -704,9 +833,10 @@
     }
   }
 
-  function playPhysicsMode(modeRaw) {
+  function playPhysicsMode(modeRaw, params, key) {
     const mode = SOUND_BY_ID[modeRaw] ? modeRaw : "off";
     state.physicsMode = mode;
+    state.physicsKey = mode === "off" ? "" : (key || mode);
     clearTimers();
     stopNodes(state.physicsNodes);
     if (mode === "off") return "off";
@@ -778,54 +908,98 @@
       buildSunSeismo(ctx, bus);
     } else if (mode === "earth_chorus") {
       buildEarthChorus(ctx, bus);
+    } else if (mode === "snr") {
+      buildSnr(ctx, bus);
+    } else if (mode === "galaxy") {
+      buildGalaxy(ctx, bus);
+    } else if (mode === "cluster") {
+      buildCluster(ctx, bus);
+    } else if (mode === "star") {
+      buildStar(ctx, bus, params);
     } else {
       buildNebulaMode(ctx, bus, mode);
     }
     return mode;
   }
 
-  function toggleMode(id) {
+  // key tells two sounds of the same family apart (one star from another); it defaults to the id
+  function toggleMode(id, params, key) {
     if (!id || id === "off") return playPhysicsMode("off");
-    return playPhysicsMode(state.physicsMode === id ? "off" : id);
+    const k = key || id;
+    return state.physicsKey === k ? playPhysicsMode("off") : playPhysicsMode(id, params, k);
   }
 
+  // the Lab's library lists the named sounds; family sounds belong to an object's card
   function getCatalog() {
-    return SOUND_CATALOG.slice();
+    return SOUND_CATALOG.filter((s) => !s.family);
   }
 
   function getSoundMeta(id) {
     return SOUND_BY_ID[id] || null;
   }
 
+  const NAMED_SOUND = {
+    NGC7293: "ngc7293", C63: "ngc7293", M16: "pillars_m16", M42: "orion_m42", M57: "ring_m57", M1: "crab",
+    SgrA: "perseus_bh", M87: "perseus_bh", M87BH: "perseus_bh", CygX1: "perseus_bh", TON618: "perseus_bh",
+    GaiaBH1: "perseus_bh", GaiaBH3: "perseus_bh", V404Cyg: "perseus_bh", "U:Perseus": "perseus_bh",
+    Sun: "sun", Saturn: "saturn", Jupiter: "jupiter", Mars: "mars", Neptune: "neptune", Earth: "earth_chorus",
+  };
+  const GALAXY_TYPES = new Set(["galaxy", "lvgalaxy", "galaxygroup", "galaxycluster", "supercluster"]);
+
+  /* Ballesteros (2012), EPL 97, 34008: T = 4600 K · (1/(0.92·(B−V)+1.7) + 1/(0.92·(B−V)+0.62)). */
+  function tempFromBv(bv) {
+    const x = typeof bv === "number" ? bv : (typeof bv === "string" && bv.trim() !== "" ? Number(bv) : NaN);
+    if (!Number.isFinite(x)) return null;
+    const c = Math.min(2.5, Math.max(-0.4, x));
+    return Math.round(4600 * (1 / (0.92 * c + 1.7) + 1 / (0.92 * c + 0.62)));
+  }
+
+  /* Temperature 2,500 K → 110 Hz, 40,000 K → 880 Hz (three octaves, log scale); unknown → 330 Hz. */
+  function starParams(obj) {
+    const tempK = tempFromBv(obj.bv);
+    const t = tempK == null ? null : Math.min(40000, Math.max(2500, tempK));
+    const freq = t == null ? 330 : 110 * Math.pow(2, 3 * Math.log(t / 2500) / Math.log(40000 / 2500));
+    const mag = Number(obj.mag);
+    const gain = Number.isFinite(mag) ? Math.min(0.3, Math.max(0.06, 0.24 - 0.025 * mag)) : 0.15;
+    return { tempK, bv: tempK == null ? null : Number(obj.bv), freq: Math.round(freq * 10) / 10, gain: Math.round(gain * 1000) / 1000 };
+  }
+
+  /* obj → { id, key, params, meta } or null. Named objects keep their own sound; otherwise the family decides. */
+  function soundForObject(obj) {
+    if (!obj || typeof obj !== "object") return null;
+    const id = String(obj.id || "").trim(), catId = String(obj.catId || "").trim(), type = obj.type || obj.kind || "";
+    let mode = NAMED_SOUND[id] || NAMED_SOUND[catId] || null;
+    let params = null, key = "";
+    if (!mode) {
+      if (type === "blackhole") mode = "perseus_bh";
+      else if (type === "nebula") mode = obj.sub === "pn" ? "ring_m57" : obj.sub === "snr" ? "snr" : "orion_m42";
+      else if (GALAXY_TYPES.has(type)) mode = "galaxy";
+      else if (type === "cluster") mode = "cluster";
+      else if (type === "star") { mode = "star"; params = starParams(obj); key = "star:" + id; }
+    }
+    if (!mode || !SOUND_BY_ID[mode]) return null;
+    return { id: mode, key: key || mode, params, meta: SOUND_BY_ID[mode] };
+  }
+
+  const fmtInt = (n, lang) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, lang === "en" ? "," : ".");
+  function methodFor(sound, lang) {
+    if (!sound || !sound.meta) return "";
+    const en = lang === "en";
+    if (sound.id !== "star") return en ? sound.meta.methodEn : sound.meta.methodVi;
+    const p = sound.params || {};
+    if (p.tempK == null) {
+      return en
+        ? "Illustrative synthesized audio (Web Audio): no colour index for this star yet, so it plays a neutral note; loudness follows brightness"
+        : "Âm thanh tổng hợp minh hoạ (Web Audio): ngôi sao này chưa có chỉ số màu nên phát một nốt trung tính; âm lượng theo độ sáng";
+    }
+    return en
+      ? `Illustrative synthesized audio (Web Audio): pitch follows the surface temperature, about ${fmtInt(p.tempK, "en")} K (from colour index B−V), and loudness follows brightness`
+      : `Âm thanh tổng hợp minh hoạ (Web Audio): cao độ theo nhiệt độ bề mặt khoảng ${fmtInt(p.tempK, "vi")} K (tính từ chỉ số màu B−V), âm lượng theo độ sáng`;
+  }
+
   function getSoundForObject(obj) {
-    if (!obj) return null;
-    const id = String(obj.id || "").trim();
-    const catId = String(obj.catId || "").trim();
-    const map = {
-      NGC7293: "ngc7293",
-      C63: "ngc7293",
-      M16: "pillars_m16",
-      M42: "orion_m42",
-      M57: "ring_m57",
-      M1: "crab",
-      SgrA: "perseus_bh",
-      M87: "perseus_bh",
-      M87BH: "perseus_bh",
-      CygX1: "perseus_bh",
-      TON618: "perseus_bh",
-      GaiaBH1: "perseus_bh",
-      GaiaBH3: "perseus_bh",
-      V404Cyg: "perseus_bh",
-      "U:Perseus": "perseus_bh",
-      Sun: "sun",
-      Saturn: "saturn",
-      Jupiter: "jupiter",
-      Mars: "mars",
-      Neptune: "neptune",
-      Earth: "earth_chorus",
-    };
-    const key = map[id] || map[catId] || (obj.type === "blackhole" ? "perseus_bh" : null);
-    return key ? (SOUND_BY_ID[key] || null) : null;
+    const s = soundForObject(obj);
+    return s ? s.meta : null;
   }
 
   function fadeOutSleep(seconds) {
@@ -855,6 +1029,7 @@
       unlocked: !!(state.ctx && state.ctx.state === "running"),
       ambientOn: state.ambientOn,
       physicsMode: state.physicsMode,
+      physicsKey: state.physicsKey,
     };
   }
 
@@ -866,6 +1041,9 @@
     getCatalog,
     getSoundMeta,
     getSoundForObject,
+    soundForObject,
+    tempFromBv,
+    methodFor,
     fadeOutSleep,
     hapticTick,
     getState,

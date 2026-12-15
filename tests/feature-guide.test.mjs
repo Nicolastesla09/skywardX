@@ -71,7 +71,7 @@ test("context maps the screen the user is on to one guide", () => {
 
 test("offer once per feature, never when turned off", () => {
   let st = G.parsePrefs(null);
-  assert.deepEqual(st, { offers: true, seen: [] });
+  assert.deepEqual(st, { offers: true, seen: [], muted: false, hideText: false });
   assert.equal(G.shouldOffer("sky", st), true);
   st = G.markSeen(st, "sky");
   assert.equal(G.shouldOffer("sky", st), false);
@@ -83,9 +83,11 @@ test("offer once per feature, never when turned off", () => {
 });
 
 test("stored prefs are validated, not trusted", () => {
-  assert.deepEqual(G.parsePrefs("{not json"), { offers: true, seen: [] });
-  assert.deepEqual(G.parsePrefs(JSON.stringify({ offers: "no", seen: ["sky", 5, "<img>", "sky"] })), { offers: true, seen: ["sky"] });
-  assert.deepEqual(G.parsePrefs(JSON.stringify({ offers: false, seen: "sky" })), { offers: false, seen: [] });
+  const d = { muted: false, hideText: false };
+  assert.deepEqual(G.parsePrefs("{not json"), { offers: true, seen: [], ...d });
+  assert.deepEqual(G.parsePrefs(JSON.stringify({ offers: "no", seen: ["sky", 5, "<img>", "sky"] })), { offers: true, seen: ["sky"], ...d });
+  assert.deepEqual(G.parsePrefs(JSON.stringify({ offers: false, seen: "sky", muted: "yes" })), { offers: false, seen: [], ...d });
+  assert.deepEqual(G.parsePrefs(JSON.stringify({ muted: true, hideText: true })), { offers: true, seen: [], muted: true, hideText: false }, "muted and hidden text together would leave nothing: text wins");
 });
 
 test("app wiring: module loaded, cached offline, buttons point at real guides", () => {
@@ -95,4 +97,15 @@ test("app wiring: module loaded, cached offline, buttons point at real guides", 
   assert.ok(ids.length >= 4, "guide buttons placed on screens");
   for (const id of ids) assert.ok(id === "auto" || IDS.includes(id), id);
   assert.ok(html.includes('id="guide-offer"') && html.includes('id="guide-bar"') && html.includes('id="guide-settings"'));
+});
+
+test("listen modes: mute keeps the text, hiding text keeps the voice, never both", () => {
+  let p = G.parsePrefs(null);
+  p = G.setListenMode(p, "muted");
+  assert.deepEqual([p.muted, p.hideText], [true, false]);
+  p = G.setListenMode(p, "hideText");
+  assert.deepEqual([p.muted, p.hideText], [false, true], "hiding text turns the voice back on");
+  p = G.setListenMode(p, "both");
+  assert.deepEqual([p.muted, p.hideText], [false, false]);
+  assert.deepEqual(G.parsePrefs(G.serializePrefs(G.setListenMode(p, "muted"))).muted, true);
 });

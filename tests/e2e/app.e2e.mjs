@@ -209,7 +209,7 @@ test("spoken guides: offered once per feature, follow the screen, stop on tab ch
       offer: !document.getElementById("guide-offer").hidden,
       offerTxt: document.getElementById("guide-offer-play").textContent,
       bar: !document.getElementById("guide-bar").hidden,
-      title: document.getElementById("guide-bar-title").textContent,
+      title: document.getElementById("guide-bar").getAttribute("aria-label") || "",
     }));
     let s = await st();
     assert.ok(s.offer, "first visit to the sky offers its guide");
@@ -241,6 +241,65 @@ test("spoken guides: offered once per feature, follow the screen, stop on tab ch
     const seen = await page.evaluate(() => JSON.parse(localStorage.getItem("skyward_guides_v1")).seen);
     assert.ok(seen.includes("sky") && seen.includes("lab-relativity"));
     assert.notEqual((await st()).offerTxt.includes("Bầu trời") && (await st()).offer, true, "sky hint not repeated");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
+test("guide bar sits at the bottom; mute keeps text, Aa hides it", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.waitForTimeout(2600);
+    await page.click("#guide-offer-play");
+    await page.waitForTimeout(500);
+    const box = await page.evaluate(() => {
+      const b = document.getElementById("guide-bar").getBoundingClientRect();
+      const n = document.getElementById("app-bottom-nav").getBoundingClientRect();
+      return { barBottom: b.bottom, barTop: b.top, navTop: n.top, h: innerHeight };
+    });
+    assert.ok(box.barTop > box.h * 0.6, "the bar sits in the lower part of the screen");
+    assert.ok(box.barBottom <= box.navTop, "and does not cover the bottom nav");
+
+    await page.click("#guide-bar-mute");
+    let p = await page.evaluate(() => JSON.parse(localStorage.getItem("skyward_guides_v1")));
+    assert.equal(p.muted, true);
+    assert.equal(await visible(page, "#guide-bar-cap"), true, "muted: the text stays");
+
+    await page.click("#guide-bar-text");
+    p = await page.evaluate(() => JSON.parse(localStorage.getItem("skyward_guides_v1")));
+    assert.equal(p.hideText, true);
+    assert.equal(p.muted, false, "hiding text turns the voice back on");
+    assert.equal(await visible(page, "#guide-bar-cap"), false, "voice only: the caption is hidden");
+    assert.equal(await visible(page, "#guide-bar-stop"), true, "controls stay reachable");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
+test("orbit tools fold behind one button; a star card offers its sound", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => document.getElementById("btn-mode-orbit").click());
+    await page.waitForTimeout(1500);
+    assert.equal(await visible(page, "#btn-rail-more"), true);
+    assert.equal(await visible(page, "#orb-btn-target"), false, "orbit tools start folded");
+    await page.click("#btn-rail-more");
+    await page.waitForTimeout(200);
+    assert.equal(await visible(page, "#orb-btn-target"), true, "the button unfolds them");
+    assert.equal(await page.getAttribute("#btn-rail-more", "aria-expanded"), "true");
+    assert.equal(await page.evaluate(() => localStorage.getItem("skyward_rail_open_v1")), "1");
+
+    await page.evaluate(() => document.getElementById("btn-mode-3d").click());
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.__skyDebug.openDetail("Vega"));
+    await page.waitForTimeout(600);
+    assert.equal(await visible(page, "#det-btn-sound-mini"), true, "a star card has a listen button");
+    assert.match(await page.textContent("#det-sound-method"), /B−V/);
+    await page.click("#det-btn-sound-mini");
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => window.SkyPhysicsAudio.getState().physicsKey), "star:Vega");
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }

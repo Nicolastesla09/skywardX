@@ -504,15 +504,15 @@
                 <div class="flex items-center justify-between gap-2">
                   <p id="pl-title" class="text-xs font-bold text-gold truncate">Physics Lab Dock</p>
                   <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="pl-tab-media" type="button" class="pl-tools-btn" aria-pressed="false" aria-controls="pl-pane-media" aria-label="Âm / Xuất"><span aria-hidden="true">🎧</span> <span class="pl-tools-lbl">Âm / Xuất</span></button>
                     <button id="pl-btn-snap" type="button" class="pl-snap-btn" data-snap="half" aria-expanded="true">⇕ Mở rộng</button>
                     <button id="btn-close-physics-lab" type="button" class="px-2 py-1 rounded bg-surface text-muted text-[12px] hover:text-ivory min-h-[28px] min-w-[28px]">✕</button>
                   </div>
                 </div>
-                <div class="grid grid-cols-4 gap-1">
-                  <button id="pl-tab-spectrum" type="button" class="px-1 py-1 rounded-lg bg-gold text-obsidian font-sans font-bold text-[12px]">Spectrum</button>
-                  <button id="pl-tab-relativity" type="button" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Relativity</button>
-                  <button id="pl-tab-bh" type="button" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Black Hole</button>
-                  <button id="pl-tab-media" type="button" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Audio/Export</button>
+                <div id="pl-tabs" role="tablist" aria-label="Physics models" class="grid grid-cols-3 gap-1">
+                  <button id="pl-tab-spectrum" type="button" role="tab" aria-selected="true" aria-controls="pl-pane-spectrum" class="px-1 py-1 rounded-lg bg-gold text-obsidian font-sans font-bold text-[12px]">Spectrum</button>
+                  <button id="pl-tab-relativity" type="button" role="tab" aria-selected="false" aria-controls="pl-pane-relativity" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Relativity</button>
+                  <button id="pl-tab-bh" type="button" role="tab" aria-selected="false" aria-controls="pl-pane-bh" class="px-1 py-1 rounded-lg bg-surface text-muted font-sans text-[12px]">Black Hole</button>
                 </div>
               </div>
 
@@ -20552,22 +20552,37 @@
         syncLabWorkbench(tab, isEn);
 
         setTxt("pl-title", t32("labTitle", isEn ? "Physics Lab Dock" : "Phòng Thí Nghiệm Vật Lý"));
-        [
-          ["spectrum", t32("labTabSpectrum", isEn ? "Spectrum" : "Đa Phổ")],
-          ["relativity", t32("labTabRelativity", isEn ? "Relativity" : "Tương Đối")],
-          ["bh", t32("labTabBh", isEn ? "Black Hole" : "Hố Đen")],
-          ["media", t32("labTabMedia", isEn ? "Audio/Export" : "Âm / Xuất")],
-        ].forEach(([k, lbl]) => {
+        const tabLabels = {
+          spectrum: t32("labTabSpectrum", isEn ? "Spectrum" : "Đa Phổ"),
+          relativity: t32("labTabRelativity", isEn ? "Relativity" : "Tương Đối"),
+          bh: t32("labTabBh", isEn ? "Black Hole" : "Hố Đen"),
+        };
+        const tabsEl = $("pl-tabs");
+        if (tabsEl) tabsEl.setAttribute("aria-label", isEn ? "Physics models" : "Mô hình vật lý");
+        ["spectrum", "relativity", "bh"].forEach((k) => {
           const btn = $(`pl-tab-${k}`);
           const pan = $(`pl-pane-${k}`);
           if (btn) {
-            btn.textContent = lbl;
+            btn.textContent = tabLabels[k];
+            btn.setAttribute("aria-selected", tab === k ? "true" : "false");
             btn.className = tab === k
               ? "px-1 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[12px] whitespace-nowrap truncate"
               : "px-1 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[12px] hover:text-ivory whitespace-nowrap truncate";
           }
           if (pan) pan.classList.toggle("hidden", tab !== k);
         });
+        // Audio/Export is a tool, not a physics model: it sits in the header, outside the tablist.
+        const toolsBtn = $("pl-tab-media");
+        if (toolsBtn) {
+          const toolsLbl = t32("labTabMedia", isEn ? "Audio/Export" : "Âm / Xuất");
+          toolsBtn.setAttribute("aria-label", toolsLbl);
+          const lblEl = toolsBtn.querySelector(".pl-tools-lbl");
+          if (lblEl) lblEl.textContent = toolsLbl;
+          toolsBtn.setAttribute("aria-pressed", tab === "media" ? "true" : "false");
+          toolsBtn.classList.toggle("is-active", tab === "media");
+        }
+        const mediaPane = $("pl-pane-media");
+        if (mediaPane) mediaPane.classList.toggle("hidden", tab !== "media");
 
         // Pane 1: Spectrum
         if (P) {
@@ -21090,8 +21105,13 @@
         ensureLabControllers();
         on("btn-physics-lab", "click", () => openPhysicsLab());
         on("btn-close-physics-lab", "click", () => openPhysicsLab(false));
-        ["spectrum", "relativity", "bh", "media"].forEach((k) => {
-          on(`pl-tab-${k}`, "click", () => {
+        ["spectrum", "relativity", "bh", "media"].forEach((key) => {
+          on(`pl-tab-${key}`, "click", () => {
+            // the tools button toggles: a second press returns to the last physics model
+            let k = key;
+            const cur = state.physicsLabTab || "spectrum";
+            if (k === "media" && cur === "media") k = state.physicsLabModel || "spectrum";
+            else if (k === "media") state.physicsLabModel = cur;
             state.physicsLabTab = k;
             if (state.physicsLabSnap === "peek") setLabSheetSnap("half");
             if (plSheetCtrl) plSheetCtrl.scrollToTop();

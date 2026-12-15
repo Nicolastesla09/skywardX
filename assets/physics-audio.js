@@ -288,6 +288,22 @@
       methodVi: "Âm thanh tổng hợp minh hoạ (Web Audio): cao độ theo nhiệt độ bề mặt, âm lượng theo độ sáng",
       methodEn: "Illustrative synthesized audio (Web Audio): pitch follows surface temperature, loudness follows brightness",
     },
+    {
+      id: "planet",
+      family: true,
+      category: "planet_sun",
+      icon: "🪐",
+      nameVi: "Âm thanh của hành tinh",
+      nameEn: "Sound of the planet",
+      shortVi: "Hành tinh",
+      shortEn: "Planet",
+      descVi: "Mỗi hành tinh có một nốt riêng: vòng quay quanh sao càng nhanh nghe càng cao, như Sao Thuỷ; càng chậm nghe càng trầm, như Diêm Vương. Tiếng ngân chậm gợi lại vòng quỹ đạo.",
+      descEn: "Each planet gets its own note: the faster it circles its star, the higher it sounds, like Mercury; the slower, the deeper, like Pluto. A slow swell recalls the orbit.",
+      provenance: "illustrative",
+      inspiredBy: { vi: "cách chuyển chu kỳ quỹ đạo thành cao độ, như trong các bản 'âm nhạc của các hành tinh'", en: "turning orbital periods into pitch, as in 'music of the planets' sonifications" },
+      methodVi: "Âm thanh tổng hợp minh hoạ (Web Audio): cao độ theo chu kỳ quỹ đạo",
+      methodEn: "Illustrative synthesized audio (Web Audio): pitch follows the orbital period",
+    },
   );
 
   const SOUND_BY_ID = Object.create(null);
@@ -795,6 +811,21 @@
     attachLfo(ctx, amp.gain, 5.2, amp.gain.value * 0.15);
   }
 
+  // a soft fifth that swells once per ~6 s, like a body coming round its orbit
+  function buildPlanet(ctx, bus, params) {
+    const f = params && params.freq > 0 ? params.freq : 330;
+    const amp = ctx.createGain();
+    amp.gain.value = 0.16;
+    const lp = makeFilter(ctx, "lowpass", Math.min(6000, f * 4), 0.7);
+    lp.connect(amp);
+    amp.connect(bus);
+    state.physicsNodes.push(amp, lp);
+    spawnOsc(ctx, lp, "sine", f, 0.45);
+    spawnOsc(ctx, lp, "sine", f * 1.5, 0.14);
+    spawnOsc(ctx, lp, "triangle", f / 2, 0.12);
+    attachLfo(ctx, amp.gain, 1 / 6, 0.07);
+  }
+
   function buildNebulaMode(ctx, bus, mode) {
     if (mode === "pillars_m16") {
       const lp = makeFilter(ctx, "lowpass", 680, 1.5);
@@ -916,6 +947,8 @@
       buildCluster(ctx, bus);
     } else if (mode === "star") {
       buildStar(ctx, bus, params);
+    } else if (mode === "planet") {
+      buildPlanet(ctx, bus, params);
     } else {
       buildNebulaMode(ctx, bus, mode);
     }
@@ -944,6 +977,26 @@
     GaiaBH1: "perseus_bh", GaiaBH3: "perseus_bh", V404Cyg: "perseus_bh", "U:Perseus": "perseus_bh",
     Sun: "sun", Saturn: "saturn", Jupiter: "jupiter", Mars: "mars", Neptune: "neptune", Earth: "earth_chorus",
   };
+  /* sidereal orbital periods in days (NASA planetary fact sheets); the Moon's is its month around Earth */
+  const PERIOD_DAYS = {
+    Mercury: 87.97, Venus: 224.7, Earth: 365.256, Moon: 27.32, Mars: 686.98, Jupiter: 4332.6, Saturn: 10759.2,
+    Uranus: 30685, Neptune: 60190, Pluto: 90560, Ceres: 1681.6, Eris: 203830, Haumea: 103410, Makemake: 112897,
+  };
+  const PLANET_TYPES = new Set(["planet", "moon", "dwarf", "exoplanet"]);
+  function periodOf(obj) {
+    if (Number(obj.periodDays) > 0) return Number(obj.periodDays);
+    if (PERIOD_DAYS[obj.id]) return PERIOD_DAYS[obj.id];
+    const m = /([\d.]+)\s*(day|hour|year)s?/i.exec(String(obj.dayOrbitEn || obj.periodEn || ""));
+    if (!m || !(Number(m[1]) > 0)) return null;
+    const n = Number(m[1]), u = m[2].toLowerCase();
+    return u === "hour" ? n / 24 : u === "year" ? n * 365.25 : n;
+  }
+  /* Mercury's 88 days → 660 Hz; every 16× longer year halves the pitch (f ∝ P^-1/4), kept within 60–880 Hz; unknown → 330 Hz */
+  function planetParams(obj) {
+    const P = periodOf(obj);
+    const freq = P == null ? 330 : Math.min(880, Math.max(60, 660 * Math.pow(87.97 / P, 0.25)));
+    return { periodDays: P == null ? null : Math.round(P * 100) / 100, freq: Math.round(freq * 10) / 10 };
+  }
   const GALAXY_TYPES = new Set(["galaxy", "lvgalaxy", "galaxygroup", "galaxycluster", "supercluster"]);
 
   /* Ballesteros (2012), EPL 97, 34008: T = 4600 K · (1/(0.92·(B−V)+1.7) + 1/(0.92·(B−V)+0.62)). */
@@ -976,6 +1029,7 @@
       else if (GALAXY_TYPES.has(type)) mode = "galaxy";
       else if (type === "cluster") mode = "cluster";
       else if (type === "star") { mode = "star"; params = starParams(obj); key = "star:" + id; }
+      else if (PLANET_TYPES.has(type)) { mode = "planet"; params = planetParams(obj); key = "planet:" + id; }
     }
     if (!mode || !SOUND_BY_ID[mode]) return null;
     return { id: mode, key: key || mode, params, meta: SOUND_BY_ID[mode] };
@@ -985,6 +1039,18 @@
   function methodFor(sound, lang) {
     if (!sound || !sound.meta) return "";
     const en = lang === "en";
+    if (sound.id === "planet") {
+      const P = (sound.params || {}).periodDays;
+      if (P == null) {
+        return en
+          ? "Illustrative synthesized audio (Web Audio): no orbital period for this body yet, so it plays a neutral note"
+          : "Âm thanh tổng hợp minh hoạ (Web Audio): thiên thể này chưa có chu kỳ quỹ đạo nên phát một nốt trung tính";
+      }
+      const pt = P >= 730 ? (en ? `${(P / 365.25).toFixed(1)} years` : `${(P / 365.25).toFixed(1).replace(".", ",")} năm`) : (en ? `${P} days` : `${String(P).replace(".", ",")} ngày`);
+      return en
+        ? `Illustrative synthesized audio (Web Audio): pitch follows the orbital period of ${pt}; a shorter year sounds higher`
+        : `Âm thanh tổng hợp minh hoạ (Web Audio): cao độ theo chu kỳ quỹ đạo ${pt}; năm càng ngắn nghe càng cao`;
+    }
     if (sound.id !== "star") return en ? sound.meta.methodEn : sound.meta.methodVi;
     const p = sound.params || {};
     if (p.tempK == null) {

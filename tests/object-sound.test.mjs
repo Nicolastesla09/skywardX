@@ -60,3 +60,28 @@ test("toggle keys: the same star stops, a different star switches", () => {
   assert.notEqual(v.key, r.key);
   assert.equal(S({ id: "M42", type: "nebula" }).key, "orion_m42", "fixed sounds key on their id");
 });
+
+test("planets, moons and dwarf planets without a named sound get one pitched by their orbital period", () => {
+  const merc = S({ id: "Mercury", type: "planet" }), venus = S({ id: "Venus", type: "planet" });
+  const uranus = S({ id: "Uranus", type: "planet" }), pluto = S({ id: "Pluto", type: "planet" });
+  const moon = S({ id: "Moon", type: "planet" });
+  for (const s of [merc, venus, uranus, pluto, moon]) assert.equal(s.id, "planet");
+  assert.equal(merc.params.freq, 660, "Mercury anchors the scale at 660 Hz");
+  assert.ok(merc.params.freq > venus.params.freq && venus.params.freq > uranus.params.freq && uranus.params.freq > pluto.params.freq, "longer year, lower note");
+  assert.notEqual(merc.key, venus.key, "two planets are two different sounds");
+  assert.equal(S({ id: "Pluto", kind: "dwarf" }).id, "planet", "system-view kind works too");
+  assert.equal(S({ id: "Mars", type: "planet" }).id, "mars", "named planets keep their own sound");
+  assert.ok(!A.getCatalog().some((s) => s.id === "planet"), "family sound stays out of the Lab library");
+});
+
+test("an exoplanet is pitched from its own period and unknown bodies get a neutral note", () => {
+  const prox = S({ id: "Proxima_b", type: "exoplanet", dayOrbitEn: "11.2 days / Tidally locked" });
+  assert.equal(prox.id, "planet");
+  assert.equal(prox.params.periodDays, 11.2);
+  assert.ok(prox.params.freq <= 880 && prox.params.freq >= 60);
+  const unk = S({ id: "X1", type: "exoplanet" });
+  assert.equal(unk.params.periodDays, null);
+  assert.equal(unk.params.freq, 330);
+  assert.match(A.methodFor(S({ id: "Venus", type: "planet" }), "vi"), /chu kỳ quỹ đạo/);
+  assert.match(A.methodFor(unk, "en"), /neutral/);
+});

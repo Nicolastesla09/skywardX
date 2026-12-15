@@ -197,7 +197,7 @@ test("SkyPhysicsAudio exposes >=14 cosmic sounds including NGC 7293, nebulae & p
     const mapped = AudioEngine.getSoundForObject(obj);
     assert.equal(mapped && mapped.id, soundId, `Expected ${obj.id} -> ${soundId}`);
   }
-  assert.equal(AudioEngine.getSoundForObject({ id: "Moon", type: "moon" }), null);
+  assert.equal(AudioEngine.getSoundForObject({ id: "Moon", type: "moon" }).id, "planet", "the Moon now has an orbital-period note");
 
   // Test synthesis lifecycle & timer cleanup across all modes under MockAudioContext
   const prevCtor = globalThis.AudioContext;

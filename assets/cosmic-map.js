@@ -735,12 +735,34 @@
     const u = [SG_N[1], -SG_N[0], 0], ul = Math.hypot(u[0], u[1]) || 1;
     return { id: "SGPlane", kind: "region", vi: "Mặt phẳng Siêu Thiên hà", en: "Supergalactic plane", p: [u[0] / ul * R, u[1] / ul * R, 0], dist: R, illustrative: true, sgPlane: true, imp: 40 };
   }
+  /* Rings: radius from Earth's centre (km) and inclination to the equator (deg). L1/L2: km from Earth along the Sun line. */
+  const EARTH_ZONES = [
+    { id: "LEO", vi: "Quỹ đạo thấp — Trạm ISS", en: "Low Earth orbit — ISS", rKm: 6371 + 420, incl: 51.6, imp: 70,
+      info: { vi: "Độ cao ~420 km, một vòng ~92 phút, nghiêng 51,6° so với xích đạo. Trạm Vũ trụ Quốc tế ISS, kính Hubble (~530 km) và hầu hết vệ tinh Starlink bay ở tầng này.",
+              en: "About 420 km up, one lap in ~92 minutes, tilted 51.6° to the equator. The International Space Station, Hubble (~530 km) and most Starlink satellites fly at this height." } },
+    { id: "MEO", vi: "Vệ tinh định vị GPS", en: "GPS satellites", rKm: 26560, incl: 55, imp: 60,
+      info: { vi: "Độ cao ~20.200 km, một vòng ~12 giờ, nghiêng 55°. Khoảng 31 vệ tinh GPS (cùng Galileo, GLONASS, BeiDou ở độ cao gần đó) cho điện thoại biết bạn đang ở đâu.",
+              en: "About 20,200 km up, one lap in ~12 hours, tilted 55°. Some 31 GPS satellites (with Galileo, GLONASS and BeiDou at similar heights) tell your phone where you are." } },
+    { id: "GEO", vi: "Vành đai địa tĩnh", en: "Geostationary belt", rKm: 42164, incl: 0, imp: 65,
+      info: { vi: "Độ cao 35.786 km ngay trên xích đạo, một vòng đúng 23 giờ 56 phút — bằng một ngày sao — nên vệ tinh đứng yên so với mặt đất. Vệ tinh truyền hình và vệ tinh thời tiết (như Himawari) ở đây.",
+              en: "35,786 km above the equator, one lap in exactly 23 h 56 min — one sidereal day — so the satellite hangs still over the ground. TV and weather satellites (such as Himawari) live here." } },
+    { id: "L1", vi: "Điểm Lagrange L1", en: "Lagrange point L1", lKm: -1.5e6, imp: 55,
+      info: { vi: "~1,5 triệu km về phía Mặt Trời, nơi lực hút của Trái Đất và Mặt Trời cân bằng với chuyển động quỹ đạo. Tàu SOHO và DSCOVR canh Mặt Trời từ đây.",
+              en: "~1.5 million km towards the Sun, where Earth's and the Sun's pull balance the orbital motion. SOHO and DSCOVR watch the Sun from here." } },
+    { id: "L2", vi: "Điểm Lagrange L2", en: "Lagrange point L2", lKm: 1.5e6, imp: 55,
+      info: { vi: "~1,5 triệu km phía sau Trái Đất, đối diện Mặt Trời. Kính James Webb, Gaia và Euclid bay vòng quanh điểm này, luôn quay lưng về phía Mặt Trời và Trái Đất để giữ lạnh.",
+              en: "~1.5 million km behind Earth, opposite the Sun. Webb, Gaia and Euclid circle this point, keeping the Sun and Earth behind them to stay cold." } },
+  ];
+
   function levelItems(id) {
     if (_items[id]) return _items[id];
     const A = [];
     if (id === "earth") {
       pushItem(A, { id: "you", kind: "you", you: true, vi: YOU.vi, en: YOU.en, p: [0, 0, 0], dist: 0, imp: 100 });
       pushItem(A, { id: "Moon", kind: "moon", vi: "Mặt Trăng", en: "Moon", p: [0, 0, 0], dist: 0, dynamic: true, imp: 90 }); // position updated by the engine
+      // Earth-orbit zones and the Sun–Earth Lagrange points; positions set by the engine (rings around Earth's equator,
+      // L1/L2 on the Sun–Earth line at their true distance). Facts: NASA / ESA mission pages; GPS: gps.gov.
+      EARTH_ZONES.forEach((z) => pushItem(A, { id: z.id, kind: "region", vi: z.vi, en: z.en, info: z.info, p: [0, 0, 0], dist: 0, dynamic: true, imp: z.imp }));
     } else if (id === "solar") {
       // the orrery draws its own bodies; only the pin is added (at Earth) by the engine
     } else if (id === "neigh") {
@@ -857,7 +879,7 @@
     planeFit, satPlane, sgStats, SG_N, normToLB, sunVelEcl, sunVelTiltDeg, starVelGal, setNearMotion, nearMotion, motionIndex, motionPos, sunPos, closestApproach, SUN_LSR_KMS, KMS_TO_LYYR,
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
     armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,
-    LEVELS, LEVEL_IDS, levelById, levelIndex, levelName, breadcrumb, youAreHere, levelItems, itemName, YOU, YOU_LABEL,
+    LEVELS, LEVEL_IDS, levelById, levelIndex, levelName, breadcrumb, youAreHere, levelItems, itemName, YOU, YOU_LABEL, EARTH_ZONES,
     vLG, GAL_TYPES, hubbleType, setGalaxyData, hasGalaxyData, galaxyData, galaxyStats, levelPoints, galaxyBackdrop, galaxyItem, findGalaxy, MERGE_DROPPED,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = global.SkyCosmicMap;

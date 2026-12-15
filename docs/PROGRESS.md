@@ -37,6 +37,7 @@
 | 27 | `SKY-029` | Pre-recorded voice for guides: 146 sentences vi/en recorded offline with Piper (free, no account), device voice fallback, offline cache | P1 | Done | `tools/gen-guide-audio.mjs --models=DIR` (Piper vi_VN-vais1000-medium CC BY 4.0, en_US-ljspeech-high public domain; credited in Settings + `assets/audio/guides/CREDITS.md`), 3.8 MB; re-run after editing guide text (`--prune`) |
 | 28 | `SKY-030` | “Lái” → “Du hành”, “Phóng” → “Du hành”; compact travel planner, 4 suggestions, 🚀 Du hành pinned to the planner's bottom | P1 | Done | e2e checks the button is in view at 320×640; 4 changed guide sentences re-recorded |
 | 29 | `SKY-031` | Remove the “bubble” shells: soft limb glow (fades to zero at the shell edge) for Earth atmospheres and star coronas; cloud shells hidden until their map loads | P1 | Done | `assets/sky-webgl.js` `LIMB_FRAG` / `limbGlowMaterial`; shells 7–9% → 3% for Earth |
+| 30 | `SKY-032` | Universe map Earth/Solar levels (belts, heliopause, Oort, LEO/GPS/GEO, L1/L2, craft default); typical DSO temperature/environment; planet-family sounds; surface landmarks (Olympus Mons…) | P1 | Done | `assets/sky-webgl.js` `SYS_ZONES`; `assets/cosmic-map.js` `EARTH_ZONES`; `app/astronomy/dso-climate.js`, `surface-landmarks.js`; `assets/physics-audio.js` `planet` |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

@@ -3222,6 +3222,9 @@
     grid.frustumCulled = false;
     scene.add(grid);
 
+    // small-body zones (illustrative distributions, static): asteroid belt, Kuiper belt, heliopause, Oort cloud
+    const zones = sysMakeZones(THREE, SS, scene);
+
     // drop-lines: one segment per orbiter from its world position to its foot on the reference plane
     const dropPos = new Float32Array(SS.ORBITERS.length * 6);
     const dropGeo = new THREE.BufferGeometry();
@@ -3328,13 +3331,14 @@
     screen.forEach((e) => { screenById[e.id] = e; });
     const aux = { gamma: { x: 0, y: 0, vis: false }, rings: [] };
     for (let k = 0; k < GR; k++) aux.rings.push({ au: SS.GRID_AU.log[k], x: 0, y: 0, vis: false, rpx: 0 });
+    aux.zones = SYS_ZONES.map((z) => ({ id: z.id, x: 0, y: 0, vis: false }));
     let coarse = false;
     try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
 
     engine.system = {
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motN: MOT_N, motSeq: -1, motOn: false,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
-      orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse,
+      orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "",
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
       moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
       f3: new Float64Array(3),
@@ -3376,6 +3380,69 @@
     }
     o.geo.attributes.position.needsUpdate = true;
     o.scale = scale;
+  }
+
+  /* Small-body zones of the Solar System. Ranges (AU): main asteroid belt 2.1–3.3; Kuiper belt 30–50;
+     heliopause ~120 (Voyager 1 crossed it at 121.6 AU in 2012, Voyager 2 at 119 AU in 2018); Oort cloud
+     ~2,000–100,000 AU (never observed directly: an estimate). The dots show where the bodies are, not real objects. */
+  const SYS_ZONES = [
+    { id: "belt", vi: "Vành đai tiểu hành tinh (2,1–3,3 AU)", en: "Asteroid belt (2.1–3.3 AU)", au: 2.75, ang: 205, color: [0.78, 0.70, 0.58] },
+    { id: "kuiper", vi: "Vành đai Kuiper (30–50 AU)", en: "Kuiper belt (30–50 AU)", au: 44, ang: 150, color: [0.55, 0.72, 0.95] },
+    { id: "helio", vi: "Ranh giới nhật quyển (~120 AU)", en: "Heliopause (~120 AU)", au: 120, ang: 110, color: [0.45, 0.62, 0.95] },
+    { id: "oort", vi: "Đám mây Oort (ước lượng, ~2.000–100.000 AU)", en: "Oort cloud (estimate, ~2,000–100,000 AU)", au: 6000, ang: 60, color: [0.6, 0.66, 0.8] },
+  ];
+  function sysMakeZones(THREE, SS, scene) {
+    const rnd = (function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })(20261215);
+    const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+    const make = (n, rFn, sigInc, color, size) => {
+      const ecl = new Float32Array(n * 3), pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const r = rFn(), L = rnd() * 2 * Math.PI, inc = sigInc * gauss();
+        ecl[i * 3] = r * Math.cos(L) * Math.cos(inc); ecl[i * 3 + 1] = r * Math.sin(L) * Math.cos(inc); ecl[i * 3 + 2] = r * Math.sin(inc);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: new THREE.Color(color[0], color[1], color[2]), size, sizeAttenuation: false, transparent: true, opacity: 0.32, depthWrite: false });
+      const pts = new THREE.Points(geo, mat);
+      pts.frustumCulled = false; pts.visible = false;
+      scene.add(pts);
+      return { pts, ecl, pos, geo, n };
+    };
+    // main belt: semi-major axes 2.1–3.3 AU, thinned in the 3:1 (2.50 AU) and 5:2 (2.82 AU) Kirkwood gaps
+    const beltR = () => { for (;;) { const a = 2.1 + 1.2 * rnd(); if (Math.abs(a - 2.50) < 0.03 || Math.abs(a - 2.82) < 0.025) continue; return a * (1 + 0.08 * gauss()); } };
+    const belt = make(1100, beltR, 8 * DEG, SYS_ZONES[0].color, 1.2);
+    const kuiper = make(1000, () => 30 + 20 * Math.pow(rnd(), 0.8), 10 * DEG, SYS_ZONES[1].color, 1.2);
+    // Oort cloud: a spherical shell (isotropic), log-uniform in radius
+    const oort = make(1400, () => 2000 * Math.pow(50, rnd()), Math.PI, SYS_ZONES[3].color, 1.4);
+    for (let i = 0; i < oort.n; i++) {   // re-draw isotropically (the inclination trick above is only for discs)
+      const r = Math.hypot(oort.ecl[i * 3], oort.ecl[i * 3 + 1], oort.ecl[i * 3 + 2]), z = 2 * rnd() - 1, ph = 2 * Math.PI * rnd(), q = Math.sqrt(1 - z * z);
+      oort.ecl[i * 3] = r * q * Math.cos(ph); oort.ecl[i * 3 + 1] = r * q * Math.sin(ph); oort.ecl[i * 3 + 2] = r * z;
+    }
+    oort.pts.material.opacity = 0.22;
+    // heliopause: a circle in the ecliptic (the real boundary is a blunt, comet-like shape)
+    const hpPos = new Float32Array(128 * 6), hpGeo = new THREE.BufferGeometry();
+    hpGeo.setAttribute("position", new THREE.BufferAttribute(hpPos, 3));
+    const helio = new THREE.LineSegments(hpGeo, new THREE.LineBasicMaterial({ color: 0x7396f0, transparent: true, opacity: 0.35, depthWrite: false }));
+    helio.frustumCulled = false; helio.visible = false;
+    scene.add(helio);
+    return { belt, kuiper, oort, helio, hpPos, hpGeo };
+  }
+  function sysRemapZones(SS, S, scale) {
+    const Z = S.zones, w = [0, 0, 0];
+    [Z.belt, Z.kuiper, Z.oort].forEach((L) => {
+      for (let i = 0; i < L.n; i++) {
+        SS.mapEclToWorld(scale, L.ecl[i * 3], L.ecl[i * 3 + 1], L.ecl[i * 3 + 2], w, 0);
+        L.pos[i * 3] = w[0]; L.pos[i * 3 + 1] = w[1]; L.pos[i * 3 + 2] = w[2];
+      }
+      L.geo.attributes.position.needsUpdate = true;
+    });
+    const R = SS.mapRadius(scale, 120);
+    for (let i = 0; i < 128; i++) {
+      const a0 = (i / 128) * Math.PI * 2, a1 = ((i + 1) / 128) * Math.PI * 2;
+      Z.hpPos.set([R * Math.cos(a0), 0, -R * Math.sin(a0), R * Math.cos(a1), 0, -R * Math.sin(a1)], i * 6);
+    }
+    Z.hpGeo.attributes.position.needsUpdate = true;
+    S.zoneScale = scale;
   }
 
   function sysBuildGrid(SS, S, scale) {
@@ -3659,7 +3726,30 @@
       const dots = new THREE.Points(dGeo, U.pointMat);
       dots.frustumCulled = false;
       g.add(dots);
-      L.earth = { RE, eMat, mMat, eOrient, eSpin, mMesh, mring, dPos, dSz, dGeo, kmRf: U.Rf / (lv.radiusLy * UNI_KM_PER_LY) };
+      const kmRf = U.Rf / (lv.radiusLy * UNI_KM_PER_LY);
+      // orbit zones around Earth's equator (LEO / GPS / GEO) and the Sun–Earth L1 / L2 points
+      const ZN = (CM.EARTH_ZONES || []), zRings = [], zIdx = {};
+      ZN.forEach((z) => {
+        const k = L.items.findIndex((it) => it.id === z.id);
+        if (k >= 0) zIdx[z.id] = k;
+        if (!z.rKm) return;
+        const rp = new Float32Array(96 * 6);
+        uniCircle(rp, 0, z.rKm * kmRf, 0);
+        const holder = new THREE.Group();
+        holder.rotation.x = z.incl * DEG;
+        eOrient.add(holder);
+        uniLines(THREE, U, holder, rp, z.id === "GEO" ? 0xdfbc72 : (z.id === "MEO" ? 0x8fd3b0 : 0x9fb8ff), 0.42, "orbits");
+        zRings.push({ id: z.id, R: z.rKm * kmRf, holder });
+      });
+      const lPos = new Float32Array(6), lCol = new Float32Array([0.95, 0.8, 0.45, 0.95, 0.8, 0.45]), lSz = new Float32Array([5, 5]);
+      const lGeo = new THREE.BufferGeometry();
+      lGeo.setAttribute("position", new THREE.BufferAttribute(lPos, 3));
+      lGeo.setAttribute("aColor", new THREE.BufferAttribute(lCol, 3));
+      lGeo.setAttribute("aSize", new THREE.BufferAttribute(lSz, 1));
+      const lDots = new THREE.Points(lGeo, U.pointMat);
+      lDots.frustumCulled = false;
+      g.add(lDots);
+      L.earth = { RE, eMat, mMat, eOrient, eSpin, mMesh, mring, dPos, dSz, dGeo, kmRf, zRings, zIdx, lPos, lGeo, lKm: { L1: -1.5e6, L2: 1.5e6 }, v: new THREE.Vector3() };
     } else if (id === "neigh") {
       const items = L.items, sc = s;
       const MOT = CM.nearMotion && CM.nearMotion();
@@ -3915,6 +4005,20 @@
       E.dSz[0] = far; E.dSz[1] = far ? 5 : 0;
       E.dGeo.attributes.position.needsUpdate = true; E.dGeo.attributes.aSize.needsUpdate = true;
       L.wpos[3] = E.dPos[3]; L.wpos[4] = E.dPos[4]; L.wpos[5] = E.dPos[5];
+      // zone labels: a point on each ring (rotated with Earth's axis), and L1 / L2 on the Sun–Earth line
+      for (let z = 0; z < E.zRings.length; z++) {
+        const zr = E.zRings[z], k = E.zIdx[zr.id];
+        if (k === undefined) continue;
+        E.v.set(zr.R * Math.cos(0.7), 0, -zr.R * Math.sin(0.7)).applyEuler(zr.holder.rotation).applyQuaternion(E.eOrient.quaternion);
+        L.wpos[k * 3] = E.v.x; L.wpos[k * 3 + 1] = E.v.y; L.wpos[k * 3 + 2] = E.v.z;
+      }
+      ["L1", "L2"].forEach((id, j) => {
+        const r = E.lKm[id] * E.kmRf, k = E.zIdx[id];
+        const x = (ew.x / el) * r, y = (ew.y / el) * r, z = (ew.z / el) * r;
+        E.lPos[j * 3] = x; E.lPos[j * 3 + 1] = y; E.lPos[j * 3 + 2] = z;
+        if (k !== undefined) { L.wpos[k * 3] = x; L.wpos[k * 3 + 1] = y; L.wpos[k * 3 + 2] = z; }
+      });
+      E.lGeo.attributes.position.needsUpdate = true;
       const ring = E.mring;
       ring.scale.setScalar(d);
       T.a.set(f.moonN[0], f.moonN[2], -f.moonN[1]).normalize();
@@ -4073,6 +4177,14 @@
       u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
     }
     S.grid.visible = !!f.show.grid && !immersiveOn;
+    if (S.zones) {
+      if (S.zoneScale !== scale) sysRemapZones(SS, S, scale);
+      const zOn = lv === "solar" && !!f.show.orbits && !immersiveOn;
+      S.zones.belt.pts.visible = zOn;
+      S.zones.kuiper.pts.visible = zOn && scale !== "inner";
+      S.zones.helio.visible = zOn && scale !== "inner";
+      S.zones.oort.pts.visible = zOn && scale === "log";
+    }
     {
       const M = f.motion, on = !!(M && M.on) && lv === "solar" && !immersiveOn && f.scale === "true";
       if (on && (M.seq !== S.motSeq || !S.motOn)) { sysBuildMotion(SS, S, f, M); S.motSeq = M.seq; }
@@ -4147,6 +4259,14 @@
     {
       const R6 = SS.mapRadius(scale, rings[rings.length - 1]) * 1.07;
       sysProject(S, cam, R6, 0, 0, cw, ch, S.aux.gamma);
+    }
+    if (S.aux.zones) {
+      for (let k = 0; k < SYS_ZONES.length; k++) {
+        const z = SYS_ZONES[k], a = S.aux.zones[k], R = SS.mapRadius(scale, z.au), an = z.ang * DEG;
+        sysProject(S, cam, R * Math.cos(an), 0, -R * Math.sin(an), cw, ch, a);
+        const on = S.zones && (k === 0 ? S.zones.belt.pts.visible : k === 1 ? S.zones.kuiper.pts.visible : k === 2 ? S.zones.helio.visible : S.zones.oort.pts.visible);
+        a.vis = a.vis && !!on;
+      }
     }
     if (U) { try { uniProject(S, U, f, lv, cw, ch); } catch (e) { U.out.n = 0; } }
   }
@@ -5777,6 +5897,7 @@
     o.ready = true;
     return true;
   };
+  engine.SYS_ZONES = SYS_ZONES;
   engine.getSystemScreen = function () {
     const S = engine.system;
     if (!S) return { bodies: [], aux: null };

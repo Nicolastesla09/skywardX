@@ -388,11 +388,16 @@
           capEdge = mix(capEdge, 0.56, season);
           frost = 1.0;
         }
-        float capN = (oFbm(p * 9.0 + vec3(uSeed)) - 0.5) * 0.06;
-        float cap = smoothstep(capEdge, capEdge + 0.09, abs(p.y) + capN);
-        vec3 iceC = toLin(vec3(0.95, 0.94, 0.93));
-        if (frost > 0.5) iceC = toLin(vec3(0.90, 0.94, 1.0));
-        if (uHasMap < 0.5 || frost > 0.5) alb = mix(alb, iceC, cap * 0.82);
+        // cap edge: a few degrees of ragged boundary (TES/MOC show a crisp, patchy edge), not a soft blur
+        float capN = (oFbm(p * 26.0 + vec3(uSeed)) - 0.5) * 0.035;
+        float cap = smoothstep(capEdge, capEdge + 0.03, abs(p.y) + capN);
+        // spring CO2 frost is dusty (albedo ~0.4-0.5) against ~0.15-0.3 for the ground: bright, but not blown out,
+        // and the map's own relief (troughs, crater rims) still reads through it
+        float lumA = dot(alb, vec3(0.2126, 0.7152, 0.0722));
+        vec3 iceC = toLin(vec3(0.68, 0.67, 0.66));
+        if (frost > 0.5) iceC = toLin(vec3(0.66, 0.67, 0.71));
+        iceC *= clamp(0.78 + lumA * 1.1, 0.78, 1.05);
+        if (uHasMap < 0.5 || frost > 0.5) alb = mix(alb, iceC, cap * 0.85);
         if (uSeasonal > 0.5 && uAcb > 0.01) {
           // aphelion cloud belt (Ls ~ 40-140): equatorial water-ice clouds
           float lt = asin(clamp(p.y, -1.0, 1.0));

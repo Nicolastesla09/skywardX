@@ -372,7 +372,7 @@ export async function loadUserSession(env, claims, now) {
     return null;
   }
   const row = await env.DB.prepare(
-    `SELECT s.sid, s.user_id, s.platform, s.last_seen_at, s.expires_at,
+    `SELECT s.sid, s.user_id, s.platform, s.created_at, s.last_seen_at, s.expires_at,
             u.google_sub, u.email, u.display_name, u.avatar_url, u.tier, u.is_owner
      FROM user_sessions s
      JOIN users u ON u.id = s.user_id
@@ -385,7 +385,9 @@ export async function loadUserSession(env, claims, now) {
   }
 
   const idle = now - Number(row.last_seen_at || 0);
-  if (row.is_owner && idle > OWNER_IDLE_TTL) {
+  // Owner sessions also die by age, which caps sessions issued before OWNER_SESSION_TTL existed.
+  const age = now - Number(row.created_at || 0);
+  if (row.is_owner && (idle > OWNER_IDLE_TTL || age > OWNER_SESSION_TTL)) {
     await env.DB.prepare("UPDATE user_sessions SET revoked_at = ? WHERE sid = ? AND revoked_at IS NULL").bind(now, row.sid).run();
     return null;
   }

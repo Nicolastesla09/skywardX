@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 import { createHmac, generateKeyPairSync, createSign, randomUUID } from "node:crypto";
-import worker from "../src/index.js";
+import worker, { signJwt } from "../src/index.js";
 import { digest, passwordVerifier } from "../src/founder.js";
 import { clearJwksCache, exchangeAuthCode, verifyGoogleIdToken } from "../src/google-auth.js";
 
@@ -713,6 +713,23 @@ test("founder session dies after 24 h idle but survives active use", async t => 
   t.mock.timers.setTime(start + 40 * 3600_000 + 86401_000);
   assert.equal((await sess()).authenticated, false);
   assert.ok(sql.prepare("SELECT revoked_at FROM user_sessions").get().revoked_at > 0);
+});
+
+test("legacy founder session with 30-day expiry is capped at 7 days of age", async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const { call, login, sql, env } = await nativeSetup(t);
+  await login({ sub: "sub-fnd-legacy", email: NATIVE_FOUNDER });
+  // a session issued before the owner TTL existed: 30-day row and 30-day token
+  sql.prepare("UPDATE user_sessions SET expires_at = ?").run(Math.floor(start / 1000) + 30 * 86400);
+  const row = sql.prepare("SELECT sid, user_id FROM user_sessions").get();
+  const fnd = { sessionToken: await signJwt({ typ: "user", sid: row.sid, uid: row.user_id, plt: "android" }, env.JWT_SECRET, 30 * 86400) };
+  for (let h = 20; h < 7 * 24; h += 20) {
+    t.mock.timers.setTime(start + h * 3600_000);
+    assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, true, `hour ${h}`);
+  }
+  t.mock.timers.setTime(start + (7 * 86400 + 60) * 1000);
+  assert.equal((await (await call("session", null, fnd.sessionToken, { Origin: nativeOrigin })).json()).authenticated, false);
 });
 
 test("non-owner keeps 30-day session", async t => {

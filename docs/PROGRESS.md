@@ -41,6 +41,7 @@
 | 31 | `SKY-033` | Fly to a surface landmark (Olympus Mons, Everest, Moon…) in the orbit view with a pin | P2 | Done | `index.html` `flyToLandmark` / `orbitCenterOnPin`; `surface-landmarks.js` `lat/lon`, `canFly` |
 | 32 | `SKY-034` | Mars polar cap: crisp edge, frost albedo not blown out | P1 | Done | `assets/orbit-shaders.js` `SURF_MARS` |
 | 33 | `SKY-035` | Distant dwarf planets + TESS TNO-2 on the Solar level (orbits, dots, labels, cards) | P2 | Done | `app/astronomy/tno.js`; `sysMakeTno` in `assets/sky-webgl.js` |
+| 34 | `SKY-036` | TESS TNO-2 orbit re-fit to the TESS CCDs the paper names (RA ≈ 83° in 2019, was ≈ 69°) | P2 | Done | `app/astronomy/tno.js`; `tests/tno.test.mjs` |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

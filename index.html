@@ -21216,20 +21216,16 @@
         const bindLabNum = (numId, sliderId, toSlider, applyExact) => on(numId, "change", (e) => {
           const C = window.SkyLabControls;
           const sl = $(sliderId);
-          const v = C ? C.parseNumberInput(e.target.value) : NaN;
-          const pos = Number.isFinite(v) ? toSlider(v, C) : NaN;
-          if (!sl || !Number.isFinite(pos)) {
+          const plan = C && sl ? C.planTypedInput(e.target.value, (x) => toSlider(x, C), sl) : { ok: false };
+          if (!plan.ok) {
             e.target.setAttribute("aria-invalid", "true");
             return;
           }
           e.target.removeAttribute("aria-invalid");
-          const lo = Number(sl.min), hi = Number(sl.max);
-          const step = Number(sl.step || 0);
-          const inRange = pos >= lo - step && pos <= hi + step; // slider bounds are rounded to its step
-          sl.value = String(Math.min(hi, Math.max(lo, pos)));
+          sl.value = String(plan.sliderValue);
           sl.dispatchEvent(new Event("input", { bubbles: true }));
           // Pro gating resets the slider elsewhere; only keep the exact value when the slider kept ours.
-          if (inRange && Math.abs(Number(sl.value) - pos) <= step) applyExact(v);
+          if (C.keepExactValue(plan, Number(sl.value), Number(sl.step || 0))) applyExact(plan.value);
           e.target.blur();
           syncPhysicsLabUI();
         });

@@ -49,7 +49,7 @@
 1. Owner: review/merge `claude/gifted-cannon-ejodz8` → `main`.
 2. Deploy order (native sign-in now **requires** a server nonce): `node worker/deploy-cloudflare.mjs` (applies `auth_nonces` table + deploys Worker), then rebuild Android (`cd mobile && npm run build && npx cap sync android`). Older Android builds can no longer sign in.
 3. SKY-021 assets (owner/networked): produce `sky-c.bin` (Tycho-2/Gaia DR3, mag 8.0–10.5, SKS2), 8 × `*_4k.webp` planet maps, 4 spectrum `*.ktx2` maps; upload to R2 bucket `skywardx-pro-assets` with exact keys; bucket CORS GET for the web + `https://localhost`; Worker secrets `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, var `R2_BUCKET`.
-4. Next coding ticket: **SKY-023** (load speed), then SKY-017 (workbench). PR #25 merged (`c5eae12`); SKY-024 done (`808eaa1`). Deferred from SKY-018: move Audio/Export out of the physics tabs; unify "Hố đen"/"Lỗ đen"; automated test for `bindLabNum` exact write-back (browser-verified only).
+4. Next coding ticket: **SKY-017** (workbench). SKY-023 partial (`893381a`): defer/lazy-load needs the inline app script split into modules first. PR #25 merged (`c5eae12`); SKY-024 done (`808eaa1`). Deferred from SKY-018: move Audio/Export out of the physics tabs; unify "Hố đen"/"Lỗ đen"; automated test for `bindLabNum` exact write-back (browser-verified only).
 5. Verification gate: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs` (107/107 at `6ba61cf`) + tools + `cd mobile && npm ci && npm test && npm run build`.
 
 ## 4. Review findings (2026-12-14, Claude Opus High) driving the plan
@@ -73,3 +73,5 @@
 | 2026-12-14 | SKY-016 follow-up | Claude Opus High | `6ba61cf` natural Vietnamese provenance text |
 | 2026-12-15 | Review PR #25 + merge | Claude Opus High (owner: "tự review và hoàn thành") | fix `28e697c` (cap pre-existing founder sessions at 7 days); merged `c5eae12` |
 | 2026-12-15 | SKY-024 | Claude Opus High | `808eaa1`; overflow audit at 320/390 px across 5 tabs + Lab: no new clipping vs baseline except decorative header tagline (ellipsis) |
+| 2026-12-15 | SKY-024 merged | Claude Opus High | PR #26 → `4799b54` |
+| 2026-12-15 | SKY-023 (partial) | Claude Opus High | `893381a` SW network timeout + background revalidate |

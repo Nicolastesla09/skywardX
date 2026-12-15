@@ -1,4 +1,5 @@
-const CACHE_NAME = "skywardx-v3.6-sky024-1";
+const CACHE_NAME = "skywardx-v3.6-sky023-1";
+const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -104,19 +105,24 @@ self.addEventListener("fetch", (event) => {
     const key = home ? "./index.html" : request;
     const cached = await cache.match(key);
     if (data && cached && request.cache !== "reload") return cached;
-    let response;
-    try {
-      response = await fetch(request, { cache: "no-cache" });
-    } catch (error) {
-      if (cached) return cached;
-      throw error;
-    }
-    if (response.status >= 500 && cached) return cached;
-    if (response.status === 200 && !response.redirected && !url.search &&
-        !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
-      // Cache writes must never make a good response fail on a full phone.
-      await cache.put(key, response.clone()).catch(() => {});
-    }
-    return response;
+    const network = (async () => {
+      const response = await fetch(request, { cache: "no-cache" });
+      if (response.status === 200 && !response.redirected && !url.search &&
+          !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
+        // Cache writes must never make a good response fail on a full phone.
+        await cache.put(key, response.clone()).catch(() => {});
+      }
+      return response;
+    })();
+    if (!cached) return network;
+    // SKY-023: with a cached copy, a slow network never holds the page for more than
+    // NETWORK_TIMEOUT_MS; the fetch keeps running and refreshes the cache for next time.
+    event.waitUntil(network.catch(() => {}));
+    let timer;
+    const timeout = new Promise(resolve => { timer = setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS); });
+    const winner = await Promise.race([network.catch(() => null), timeout]);
+    clearTimeout(timer);
+    if (!winner || winner.status >= 500) return cached;
+    return winner;
   })());
 });

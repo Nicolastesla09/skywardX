@@ -370,3 +370,28 @@ test("Đêm nay: tonight's sky and the coming events, and View moves the sky the
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("planet axes: Earth's card gives its tilt and precession, the axes toggle draws them for every body", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => window.__skyDebug.sysSelect("Earth", true));
+    await page.waitForTimeout(1500);
+    assert.equal(await page.textContent("#sys-card-axis"), "23,44°");
+    assert.match(await page.textContent("#sys-card-prec"), /25\.772/);
+    const tip = await page.evaluate(() => window.SkyWebGLEngine.getSystemScreen().aux.axis);
+    assert.equal(tip.id, "Earth");
+    assert.equal(tip.s.vis && tip.p.vis, true, "both axis tips are on screen");
+    await page.evaluate(() => window.__skyDebug.sysSelect("Jupiter", false));
+    await page.waitForTimeout(800);
+    assert.equal(await page.textContent("#sys-card-prec"), "chưa đo được", "no invented precession period");
+    await page.click("#btn-rail-more");   // the mode tools fold behind "Công cụ (n)"
+    await page.waitForTimeout(300);
+    await page.click("#sys-tgl-axes");
+    assert.equal(await page.getAttribute("#sys-tgl-axes", "aria-pressed"), "true");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

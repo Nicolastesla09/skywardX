@@ -408,7 +408,45 @@
     return { n: [Lx / l, Ly / l, Lz / l], inclDeg: Math.acos(Lz / l) * RAD, nodeDeg: mod(Math.atan2(Lx / l, -Ly / l) * RAD, 360) };
   }
 
+  /* ---------------- spin axis and precession axis (SKY-040) ----------------
+     spin: the body's north pole (basisOf, IAU WGCCRE), flipped to the right-hand-rule pole for retrograde rotators so the
+     obliquity reads 177° for Venus and 98° for Uranus, as the fact sheets give it.
+     precession axis: the axis the spin axis circles. For the planets it is taken as the normal of the current orbit
+     (r x v; the Laplace-plane normal differs by well under a degree); for Earth and the Moon (Cassini state) the ecliptic pole.
+     Only measured precession periods are given; the rest are null ("not measured"), never estimated. */
+  const RETRO = { Venus: 1, Uranus: 1, Pluto: 1 };
+  const PRECESSION = {
+    Earth: { yr: 25772, src: "IAU 2006 general precession, 50.29″/yr" },
+    Mars: { yr: 171000, src: "InSight RISE (Le Maistre et al. 2023)" },
+    Moon: { yr: 18.6, src: "Cassini's laws: follows the 18.6-year regression of the lunar nodes" },
+  };
+  function axisInfo(id, date) {
+    if (!byId[id] || id === "Sun") return null;
+    const b = basisOf(id, toDate(date)), sg = RETRO[id] ? -1 : 1;
+    const spin = [0, 0, 0];
+    eqjToEcl(sg * b.P.x, sg * b.P.y, sg * b.P.z, spin, 0);
+    let prec = [0, 0, 1];
+    if (id !== "Earth" && id !== "Moon") {
+      const s = A().HelioState(id, toTime(date)), r = [0, 0, 0], v = [0, 0, 0];
+      eqjToEcl(s.x, s.y, s.z, r, 0); eqjToEcl(s.vx, s.vy, s.vz, v, 0);
+      const n = [r[1] * v[2] - r[2] * v[1], r[2] * v[0] - r[0] * v[2], r[0] * v[1] - r[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]);
+      prec = [n[0] / l, n[1] / l, n[2] / l];
+    }
+    const ls = Math.hypot(spin[0], spin[1], spin[2]);
+    spin[0] /= ls; spin[1] /= ls; spin[2] /= ls;
+    const c = Math.max(-1, Math.min(1, spin[0] * prec[0] + spin[1] * prec[1] + spin[2] * prec[2]));
+    const P = PRECESSION[id] || null;
+    return { spinEcl: spin, precEcl: prec, obliquityDeg: Math.acos(c) * RAD, retro: !!RETRO[id], precPeriodYr: P ? P.yr : null, precSrc: P ? P.src : "" };
+  }
+  /* orbit-line opacity factor from the camera's elevation above the reference plane (deg):
+     edge-on, every orbit collapses into a line across the screen, so they are dimmed (never hidden). */
+  function edgeOnFade(elevDeg) {
+    const k = Math.max(0, Math.min(1, (elevDeg - 3) / 9));
+    return k <= 0 ? 0.2 : (k >= 1 ? 1 : 0.2 + 0.8 * k * k * (3 - 2 * k));
+  }
+
   const api = {
+    axisInfo, edgeOnFade, RETRO,
     DEG, RAD, CO, SO, KM_PER_AU, AU_LIGHT_SEC, KMS_PER_AUD, OBL, GM_SUN, ORBIT_N, PLUTO_SPIN,
     BODIES, ORBITERS, SCALES, GRID_AU, byId, SIM_MIN_MS, SIM_MAX_MS,
     mapRadius, mapEclToWorld, eqjToEcl, eqjToWorld, visibleIn, periodDays,

@@ -423,3 +423,34 @@ test("Vòng đời: Betelgeuse's life from its detail card, with its source, its
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("star search: HYG catalogue numbers and property questions load on demand and lock the star", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => document.getElementById("search-drawer").classList.remove("hidden"));
+    const search = async (q) => {
+      let ids = [];
+      for (let k = 0; k < 80; k++) {     // the registry and the 6 MB HYG index both arrive after the first keystroke
+        ids = await page.evaluate((q) => window.__skyDebug.search(q), q);
+        if (ids.length && !(await page.$("[data-reg-loading]"))) break;
+        await page.waitForTimeout(250);
+      }
+      return ids;
+    };
+    assert.equal((await search("Gliese 581"))[0], "NM:HIP74995");
+    assert.equal((await search("HD 209458"))[0], "NM:HIP108859");
+    assert.equal((await search("HR 1713"))[0], "Rigel");
+    const near = await search("sao gần nhất");
+    assert.match(await page.textContent("[data-hyg-prop]"), /gần Mặt Trời nhất.*HYG v4\.1/s);
+    assert.equal(near[0], "Proxima");
+    const wd = await search("white dwarfs");
+    assert.equal(wd[0], "HYG:gl244b", "Sirius B is the nearest white dwarf");
+    await search("HD 209458");
+    await page.click("#search-results-list [data-pick-id]");
+    await page.waitForTimeout(800);
+    assert.equal(await page.textContent("#thud-title"), "HIP 108859 — HD 209458");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

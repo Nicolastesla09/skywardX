@@ -140,3 +140,10 @@ test("byId answers a topic chip directly, welcome text is bilingual", () => {
   assert.match(H.welcome("vi"), /Hỏi/); assert.match(H.welcome("en"), /Ask/);
   for (const id of H.QUICK) assert.notEqual(H.topicLabel(id, "vi"), id);
 });
+
+test("SKY-056: planetary moons have their own answer, apart from artificial satellites", () => {
+  assert.equal(H.answer("vệ tinh sao mộc đâu", "vi").id, "moons");
+  assert.equal(H.answer("moons of Saturn", "en").id, "moons");
+  assert.equal(H.answer("trục tuế sai là gì", "vi").id, "axes");
+  assert.notEqual(H.answer("vệ tinh ISS", "vi").id, "moons");
+});

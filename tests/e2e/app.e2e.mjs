@@ -759,6 +759,33 @@ test("SKY-052: ⭐ Sao của tôi in Vía: the folk year star and the ruling pla
   } finally { await browser.close(); }
 });
 
+test("SKY-056: zoomed in on the Earth the two axes are named; a selected planet shows its moons (Galilean: true positions)", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => localStorage.setItem("skw_firstrun_v1", "1"));
+    await page.goto(APP);
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.__skyDebug.openSystem({ level: "earth" }));
+    await page.waitForTimeout(1200);
+    if (!(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes))) await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    await page.waitForTimeout(1500);
+    const ax = await page.evaluate(() => { const a = window.SkyWebGLEngine.getSystemScreen().aux.axis; return { id: a.id, s: a.s.vis, p: a.p.vis }; });
+    assert.deepEqual(ax, { id: "Earth", s: true, p: true });
+    for (const [id, n, first] of [["Jupiter", 4, "Io"], ["Saturn", 7, "Mimas"], ["Mars", 2, "Phobos"]]) {
+      await page.evaluate((id) => window.__skyDebug.openSystem({ level: "solar", select: id, focus: true }), id);
+      await page.waitForTimeout(1800);
+      const m = await page.evaluate(() => { const m = window.SkyWebGLEngine.getSystemScreen().aux.moons; return m && { parent: m.parent, n: m.n, exact: m.exact, first: m.list[0].id, shown: m.list.slice(0, m.n).filter((o) => o.vis).length }; });
+      assert.equal(m.parent, id); assert.equal(m.n, n); assert.equal(m.first, first);
+      assert.equal(m.exact, id === "Jupiter");
+      assert.ok(m.shown >= 1, JSON.stringify(m));
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not drift, a flick coasts; wheel zoom glides; ⤢ fits", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {

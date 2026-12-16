@@ -2760,6 +2760,7 @@
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
+  <script src="./app/astronomy/planet-moons.js"></script>
   <script src="./assets/label-place.js"></script>
   <script src="./assets/catalog/near-stars.js"></script>
   <script src="./assets/cosmic-map.js"></script>
@@ -2983,7 +2984,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục quay", sysAxisPrec: "trục tuế sai", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3523,7 +3524,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysMoonsExact: "{n} Galilean moons · true positions", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -15967,6 +15968,55 @@
         f.axes = s.axesData || null;
         f.axisLabel = sel;
       }
+      /* SKY-056: the major moons (app/astronomy/planet-moons.js) of the selected planet, or else the focused one */
+      function sysMoonsFrame(f, simMs) {
+        const M = window.SkyMoons, Ast = window.Astronomy, s = state.sys;
+        const pid = !M || !Ast || s.level !== "solar" ? "" : (s.selectedId && M.hasMoons(s.selectedId) ? s.selectedId : (s.focusId && M.hasMoons(s.focusId) ? s.focusId : ""));
+        if (!pid || !f.vis[pid]) { f.moons = null; return; }
+        const fm = f.moons || (s.moonsF = s.moonsF || { parent: "", list: [], pole: null });
+        try { fm.list = M.positions(Ast, pid, simMs); fm.pole = M.orbitPole(Ast, pid, simMs); fm.parent = pid; f.moons = fm; }
+        catch (e) { f.moons = null; }
+      }
+      function sysDrawMoons(aux, labels) {
+        const mo = aux && aux.moons;
+        if (!mo || !mo.n) return;
+        ctx.save();
+        ctx.lineWidth = 1; ctx.strokeStyle = "rgba(200,206,220,0.22)";
+        for (let i = 0; i < mo.n; i++) {
+          const o = mo.list[i];
+          if (o.rn < 3) continue;
+          ctx.beginPath(); ctx.moveTo(o.ring[0], o.ring[1]);
+          for (let k = 1; k < o.rn; k++) ctx.lineTo(o.ring[k * 2], o.ring[k * 2 + 1]);
+          ctx.closePath(); ctx.stroke();
+        }
+        ctx.font = '500 12px "JetBrains Mono", monospace'; ctx.lineJoin = "round";
+        for (let i = 0; i < mo.n; i++) {
+          const o = mo.list[i];
+          if (!o.vis) continue;
+          ctx.globalAlpha = o.behind ? 0.55 : 1;
+          ctx.fillStyle = "#D8D5CC"; ctx.beginPath(); ctx.arc(o.x, o.y, 2.6, 0, Math.PI * 2); ctx.fill();
+          if (!labels) continue;
+          const w = ctx.measureText(o.id).width, c = [[o.x + 5, o.y - 7], [o.x - 5 - w, o.y - 7], [o.x - w / 2, o.y - 18], [o.x - w / 2, o.y + 4]], j = sysPlace(c, w, 13);
+          if (j < 0) continue;
+          sysReserve(c[j][0], c[j][1], w, 13);
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(216,213,204,0.95)";
+          ctx.strokeText(o.id, c[j][0], c[j][1] + 11); ctx.fillText(o.id, c[j][0], c[j][1] + 11);
+        }
+        ctx.globalAlpha = 1;
+        // provenance under the planet: real positions (Jupiter) or real orbits with an illustrative phase
+        const pe = sysScreenOf(aux.__bodies || [], mo.parent);
+        if (labels && pe && pe.vis) {
+          const txt = t(mo.exact ? "sysMoonsExact" : "sysMoonsApprox").replace("{n}", mo.n);
+          ctx.font = '500 12px "JetBrains Mono", monospace';
+          const w = ctx.measureText(txt).width, x = pe.x - w / 2, y = pe.y + pe.r + 18;
+          if (sysPlace([[x, y]], w, 13) >= 0) {
+            sysReserve(x, y, w, 13);
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(160,178,214,0.85)";
+            ctx.strokeText(txt, x, y + 11); ctx.fillText(txt, x, y + 11);
+          }
+        }
+        ctx.restore();
+      }
       /* SKY-045: how far (fraction of the canvas height) to lift the view so its centre sits in the uncovered part */
       let _sysShiftAt = 0, _sysShiftWant = 0;
       function sysViewShiftWanted(ts) {
@@ -16021,6 +16071,7 @@
         try { f.craft = craftSysFrame(simDate, f); } catch (e) { f.craft = null; state.craftSys = null; }
         f.edgeView = !!s.edge;
         sysAxesFrame(f, simMs);
+        sysMoonsFrame(f, simMs);
         s.fade = s.fadeStart ? Math.min(1, Math.max(0, (performance.now() - s.fadeStart) / 400)) : 1;
         f.fade = s.fade;
 
@@ -16131,6 +16182,32 @@
       function sysColorOf(id) { const SS = window.SkySolarSystem; return SS && SS.byId[id] ? SS.byId[id].color : "#fff"; }
 
       /* SKY-045: the axes stroked thick enough to see on a phone (the GL lines are 1 px); SKY-046: also in the Earth–Moon view */
+      /* SKY-040/056: name the two axes of the selected body at their tips; the spin axis carries its tilt */
+      function sysAxisLabels(aux) {
+        if (!aux || !aux.axis || !aux.axis.id) return;
+        const d = state.sys.axesData && state.sys.axesData[aux.axis.id];
+        const obl = d && Number.isFinite(d.obl) ? (Math.round(d.obl * 10) / 10).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + "°" : "";
+        const spinTxt = t("sysAxisSpin") + (obl ? (state.lang === "en" ? " · tilt " : " · nghiêng ") + obl : "");
+        ctx.save();
+        ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.lineJoin = "round";
+        [[aux.axis.s, "↑ " + spinTxt, "#8FE3FF"], [aux.axis.p, t("sysAxisPrec"), "#DFBC72"]].forEach(([e, txt, col]) => {
+          if (!e.vis) return;
+          const w = ctx.measureText(txt).width, c = [];
+          // near the tip first, then further out (crowded Earth view): a thin leader line joins far labels to the tip
+          const cx = Math.max(4, Math.min(cw - w - 4, e.x - w / 2));   // centred & clamped: a phone is narrower than the long label
+          [-14, 2, -30, 18, -46, 34, -62, 50].forEach((dy) => { c.push([e.x + 6, e.y + dy], [e.x - 6 - w, e.y + dy]); });
+          [-30, 18, -46, 34, -62, 50, -78, 66].forEach((dy) => { c.push([cx, e.y + dy]); });
+          const j = sysPlace(c, w, 14);
+          if (j < 0) return;
+          sysReserve(c[j][0], c[j][1], w, 14);
+          if (j >= 4) {
+            const lx = j >= 16 ? Math.max(c[j][0], Math.min(c[j][0] + w, e.x)) : (j % 2 ? c[j][0] + w : c[j][0]), ly = c[j][1] + (j >= 16 && c[j][1] < e.y ? 14 : 7);
+            ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(lx, ly); ctx.stroke(); ctx.restore();
+          }
+          ctx.fillStyle = col; ctx.strokeText(txt, c[j][0], c[j][1] + 11); ctx.fillText(txt, c[j][0], c[j][1] + 11);
+        });
+        ctx.restore();
+      }
       function sysStrokeAxes(aux) {
         if (!aux || !aux.axes || !aux.axes.length) return;
         const seg = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
@@ -16155,8 +16232,11 @@
         const E = sysEngine(), SS = sysSS(), s = state.sys;
         if (!E || !SS || !s.frame) return;
         if (s.level !== "solar") {
-          if (s.level === "earth") { const sc0 = E.getSystemScreen(); if (sc0 && sc0.aux) { ctx.save(); sysStrokeAxes(sc0.aux); ctx.restore(); } }
-          drawUniverseOverlay(E, s); return;
+          const sc0 = s.level === "earth" ? E.getSystemScreen() : null;
+          if (sc0 && sc0.aux) { ctx.save(); sysStrokeAxes(sc0.aux); ctx.restore(); }
+          drawUniverseOverlay(E, s);
+          if (sc0 && sc0.aux) sysAxisLabels(sc0.aux);   // SKY-056: zoomed in on the Earth the axes are named too
+          return;
         }
         const sc = E.getSystemScreen();
         if (!sc.aux) return;
@@ -16229,6 +16309,8 @@
           sysTryLabel(bodies, s.focusId, s, gainHi);
           for (let i = 0; i < _sysOrder.length; i++) sysTryLabel(bodies, _sysOrder[i], s, gainHi);
         }
+        aux.__bodies = bodies;
+        sysDrawMoons(aux, pf.labels);   // SKY-056
         // distance rings: last, so they give way to every name; not when edge-on, where all the rings fold into one line
         if (pf.grid && !(aux.edgeFade < 0.6)) {
           ctx.fillStyle = "rgba(160,178,214,0.62)";
@@ -16245,16 +16327,7 @@
           }
         }
         sysStrokeAxes(aux);
-        if (aux.axis && aux.axis.id) {   // SKY-040: name the two axes of the selected body at their tips
-          ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
-          [[aux.axis.s, t("sysAxisSpin"), "#F4F0E8"], [aux.axis.p, t("sysAxisPrec"), "#DFBC72"]].forEach(([e, txt, col]) => {
-            if (!e.vis) return;
-            const w = ctx.measureText(txt).width, c = [[e.x + 4, e.y - 12], [e.x - 4 - w, e.y - 12], [e.x + 4, e.y + 2], [e.x - 4 - w, e.y + 2]], j = sysPlace(c, w, 12);
-            if (j < 0) return;
-            sysReserve(c[j][0], c[j][1], w, 12);
-            ctx.fillStyle = col; ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
-          });
-        }
+        sysAxisLabels(aux);
         ctx.restore();
       }
 

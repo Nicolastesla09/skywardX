@@ -759,6 +759,72 @@ test("SKY-052: ⭐ Sao của tôi in Vía: the folk year star and the ruling pla
   } finally { await browser.close(); }
 });
 
+test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not drift, a flick coasts; wheel zoom glides; ⤢ fits", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => localStorage.setItem("skw_firstrun_v1", "1"));
+    await page.goto(APP);
+    await page.waitForTimeout(2500);
+    const r = await page.evaluate(async () => {
+      const S = window.__skyDebug.v31().state, c = document.getElementById("sky-canvas"), sl = (ms) => new Promise((res) => setTimeout(res, ms));
+      const busy = (ms) => { const t = performance.now(); while (performance.now() - t < ms) { /* spin: events a few ms apart */ } };
+      const ev = (type, x, y, id) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, bubbles: true, isPrimary: true, buttons: type === "pointerup" ? 0 : 1 }));
+      const wrap = (d) => ((d + 540) % 360) - 180;
+      const out = { mode: S.skyMode };
+      S.slewingTo = null; S.velAz = 0; S.velAlt = 0;
+      // 1) drag, then hold the finger still: the view stays exactly where the finger put it
+      const z0 = S.viewAz; let x = 200;
+      ev("pointerdown", x, 420, 11);
+      for (let i = 0; i < 8; i++) { x -= 8; ev("pointermove", x, 420, 11); await sl(16); }
+      const a0 = S.viewAz; out.dragged = wrap(a0 - z0);
+      await sl(300); out.holdDrift = wrap(S.viewAz - a0);
+      // 2) lift after the pause: no fling
+      ev("pointerup", x, 420, 11); await sl(500); out.pauseLiftDrift = wrap(S.viewAz - a0);
+      // 3) a quick flick coasts on after the finger lifts
+      x = 200; ev("pointerdown", x, 420, 12);
+      for (let i = 0; i < 6; i++) { busy(4); x -= 20; ev("pointermove", x, 420, 12); }
+      busy(4); ev("pointerup", x, 420, 12);
+      const b0 = S.viewAz; await sl(700); out.flick = wrap(S.viewAz - b0);
+      return out;
+    });
+    assert.equal(r.mode, "globe3d");
+    assert.ok(Math.abs(r.dragged) > 3, JSON.stringify(r));
+    assert.equal(r.holdDrift, 0, "no run-ahead while the finger is down");
+    assert.equal(r.pauseLiftDrift, 0, "a finger that stopped does not fling");
+    assert.ok(Math.abs(r.flick) > 5, "a flick coasts: " + r.flick);
+    // wheel on the flat dome glides to its target instead of jumping
+    await page.click("#btn-mode-2d");
+    await page.waitForTimeout(500);
+    const w = await page.evaluate(async () => {
+      const S = window.__skyDebug.v31().state, c = document.getElementById("sky-canvas");
+      S.slewingTo = null; S.fov = 80; S.fovTarget = null;
+      for (let i = 0; i < 10; i++) c.dispatchEvent(new WheelEvent("wheel", { deltaY: -20, bubbles: true, cancelable: true }));
+      const target = S.fovTarget, right = S.fov;
+      await new Promise((res) => setTimeout(res, 1200));
+      return { target, right, end: S.fov, left: S.fovTarget };
+    });
+    assert.ok(w.target > 55 && w.target < 70, "10 small trackpad steps zoom in proportionally: " + JSON.stringify(w));
+    assert.equal(w.right, 80, "not applied in one jump");
+    assert.ok(Math.abs(w.end - w.target) < 0.1 && w.left === null, JSON.stringify(w));
+    // ⤢ fits: the dome opens to its widest, the globe returns to fit the screen
+    await page.click("#btn-zoom-fit");
+    await page.waitForTimeout(1200);
+    assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.v31().state.fov) - 92) < 0.2);
+    await page.click("#btn-mode-3d");
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { const S = window.__skyDebug.v31().state; S.targetGlobeZoom = 2.6; });
+    await page.waitForTimeout(600);
+    await page.click("#btn-zoom-fit");
+    await page.waitForTimeout(1200);
+    assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.v31().state.globeZoom) - 1) < 0.02);
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-054: a sky event that is over stays in Thông Báo as missed; ⏪ replays its best moment and says when it comes back", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {

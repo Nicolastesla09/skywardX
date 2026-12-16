@@ -62,10 +62,10 @@
       act: [A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions"), A("🎧 Nghe hướng dẫn", "🎧 Spoken guide", "guide")] },
 
     // ---------- the sky ----------
-    { id: "look", k: ["keo", "xoay", "nhin quanh", "phong to", "thu nho", "zoom", "chum", "pinch", "drag", "look around"],
-      a: { vi: "Kéo một ngón để nhìn quanh, chụm hai ngón (hoặc nút + / −) để phóng to thu nhỏ. Nút ↺ đưa góc nhìn về như cũ.",
-           en: "Drag with one finger to look around, pinch (or + / −) to zoom. ↺ resets the view." },
-      act: [A("↺ Về góc nhìn ban đầu", "↺ Reset view", "click:btn-view-reset")] },
+    { id: "look", k: ["keo", "xoay", "nhin quanh", "phong to", "thu nho", "zoom", "chum", "pinch", "drag", "look around", "vua khung", "zoom fit", "fit", "cuon chuot"],
+      a: { vi: "Kéo một ngón (hoặc giữ chuột kéo) để nhìn quanh; vuốt nhanh rồi thả thì bầu trời trôi tiếp, dừng tay rồi thả thì đứng yên. Chụm hai ngón, lăn chuột/trackpad hoặc nút + / − để phóng to thu nhỏ. ⤢ Vừa khung đưa độ phóng về vừa màn hình (giữ hướng đang nhìn), ↺ đưa cả góc nhìn về như cũ.",
+           en: "Drag with a finger (or the mouse) to look around; flick and let go to coast, stop before lifting to stay put. Pinch, the mouse wheel/trackpad or + / − zoom. ⤢ Fit brings the zoom back to fit the screen (keeping the direction), ↺ resets the whole view." },
+      act: [A("⤢ Vừa khung", "⤢ Fit to screen", "click:btn-zoom-fit"), A("↺ Về góc nhìn ban đầu", "↺ Reset view", "click:btn-view-reset")] },
     { id: "search", k: ["tim kiem", "tim sao", "tim hanh tinh", "o tim", "search", "find a star", "tra cuu"],
       a: { vi: "Ô tìm kiếm trên cùng tìm được sao, hành tinh, thiên hà, chòm sao — cả 119.625 sao của danh mục HYG theo tên hoặc số HIP / HD / HR / Gliese. Bạn cũng có thể gõ ngay ở đây: “tìm Vega”, “sao Hỏa ở đâu”.",
            en: "The search box at the top finds stars, planets, galaxies and constellations — all 119,625 HYG stars by name or HIP / HD / HR / Gliese number. You can also type here: “find Vega”, “where is Mars”." },

@@ -1090,6 +1090,8 @@
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">+</button>
               <button id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">−</button>
+              <button id="btn-zoom-fit" type="button" title="Vừa khung" aria-label="Vừa khung"
+                class="w-8 h-8 flex items-center justify-center text-sm font-mono text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">⤢</button>
               <button id="btn-view-reset" type="button" title="Reset View" aria-label="Reset View"
                 class="w-8 h-8 flex items-center justify-center text-xs font-mono text-gold hover:bg-gold/15 transition">↺</button>
             </div>
@@ -2799,6 +2801,7 @@
     <script src="./app/time-jump.js"></script>
     <script src="./app/astronomy/my-star.js"></script>
     <script src="./app/ui/help-chat.js"></script>
+    <script src="./app/ui/fling.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -5051,6 +5054,7 @@
         immersive: false,
         globeZoom: 1.0,
         targetGlobeZoom: 1.0,
+        fovTarget: null, skyDragging: false, frameF: 1,   // SKY-055: glide zoom, fling only after release, frame-time scale
         showEcliptic: true,
         showSatellites: true,
         showCraft: false,          // WP7: craft layer (orbit / orrery / sky). Off at startup; turning it on may fetch TLEs
@@ -14017,6 +14021,22 @@
         return Math.max(1, Math.min(60, 22 / (ckHeroRadius() * (bh ? 4.0 : 1.35))));
       }
       /* f > 1 = closer. One "approach" axis: progress first, then dolly in; reverse for f < 1. */
+      /* SKY-055: zoom-in factor for one wheel event, from how far it scrolled (pixels, lines or pages) */
+      function wheelZoomK(e) {
+        const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+        return Math.max(0.6, Math.min(1.6, Math.exp(-px * 0.0011)));
+      }
+      /* SKY-055: ⤢ Vừa khung — bring the zoom back to where the whole thing fits the screen, keeping the direction
+         you are looking (↺ also resets the direction) */
+      function skyZoomFit() {
+        state.slewingTo = null;
+        const m = state.skyMode;
+        if (m === "globe3d") state.targetGlobeZoom = 1.0;
+        else if (m === "cockpit3d") { const ck = state.cockpit; if (ck.camZoom > 1.0001) ckZoomBy(1 / ck.camZoom); }
+        else if (m === "system3d") { const s = state.sys; if (!s.dist) s.dist = sysHomeDist(); s.targetDist = sysHomeDist(); }
+        else if (m === "orbit3d") { state.orbit.targetDist = orbHomeDist(); state.orbit.tween = null; syncOrbitControlsUI(); }
+        else state.fovTarget = 92;
+      }
       function ckZoomBy(f) {
         const ck = state.cockpit;
         if (!(f > 0) || !Number.isFinite(f)) return;
@@ -14473,9 +14493,10 @@
 
         if (!ck.isDragging) {
           if (Math.abs(ck.orbitVelLon) > 0.01 || Math.abs(ck.orbitVelLat) > 0.01) {
-            ck.orbitLonDeg = ((((ck.orbitLonDeg + ck.orbitVelLon + 540) % 360) + 360) % 360) - 180;
-            ck.orbitLatDeg = Math.max(-85, Math.min(85, ck.orbitLatDeg + ck.orbitVelLat));
-            ck.orbitVelLon *= 0.9; ck.orbitVelLat *= 0.9;
+            const F = state.frameF || 1, dec = Math.pow(0.9, F);
+            ck.orbitLonDeg = ((((ck.orbitLonDeg + ck.orbitVelLon * F + 540) % 360) + 360) % 360) - 180;
+            ck.orbitLatDeg = Math.max(-85, Math.min(85, ck.orbitLatDeg + ck.orbitVelLat * F));
+            ck.orbitVelLon *= dec; ck.orbitVelLat *= dec;
           } else { ck.orbitVelLon = 0; ck.orbitVelLat = 0; }
         }
         ck.camZoom = Math.max(1, Math.min(ckMaxZoom(), ck.camZoom));
@@ -16007,9 +16028,10 @@
         if (!s.dist) { s.dist = s.targetDist = home; }
         if (!s.isDragging) {
           if (Math.abs(s.velLon) > 0.01 || Math.abs(s.velLat) > 0.01) {
-            s.camLon = mod360(s.camLon + s.velLon);
-            s.camLat = Math.max(-89.5, Math.min(89.5, s.camLat + s.velLat));
-            s.velLon *= 0.9; s.velLat *= 0.9;
+            const F = state.frameF || 1, dec = Math.pow(0.9, F);
+            s.camLon = mod360(s.camLon + s.velLon * F);
+            s.camLat = Math.max(-89.5, Math.min(89.5, s.camLat + s.velLat * F));
+            s.velLon *= dec; s.velLat *= dec;
           }
         }
         if (s.neighPlay && s.level === "neigh") {
@@ -17372,7 +17394,7 @@
           orb.targetDist = tw.dist;
           if (Math.abs(dLon) < 0.3 && Math.abs(dLat) < 0.3) orb.tween = null;
         }
-        orb.dist += (orb.targetDist - orb.dist) * 0.14;
+        orb.dist += (orb.targetDist - orb.dist) * (1 - Math.pow(0.86, state.frameF || 1));
         if (orb.fxFactOpen && orb.fxFactUntil && performance.now() > orb.fxFactUntil) {
           orb.fxFactOpen = false;
           orb.fxFactUntil = 0;
@@ -17382,10 +17404,11 @@
 
         if (!orb.isDragging) {
           if (Math.abs(orb.velLon) > 0.01 || Math.abs(orb.velLat) > 0.01) {
-            orb.lonDeg = mod360(orb.lonDeg + orb.velLon);
-            orb.latDeg = Math.max(-89, Math.min(89, orb.latDeg + orb.velLat));
-            orb.velLon *= 0.90;
-            orb.velLat *= 0.90;
+            const F = state.frameF || 1, dec = Math.pow(0.9, F);
+            orb.lonDeg = mod360(orb.lonDeg + orb.velLon * F);
+            orb.latDeg = Math.max(-89, Math.min(89, orb.latDeg + orb.velLat * F));
+            orb.velLon *= dec;
+            orb.velLat *= dec;
           }
           if (!rtEff && orb.autoSpin && orb.dist >= 1.38 && performance.now() - (orb.lastInteract || 0) > 1500) {
             orb.spinPhase += dt * 0.14;
@@ -18967,6 +18990,8 @@
 
         const dt = state.lastFrameTime ? Math.min(0.05, (ts - state.lastFrameTime) / 1000) : 0.016;
         state.lastFrameTime = ts;
+        // SKY-055: easing and fling are tuned per 60 Hz frame; scale them by the real frame time (the loop runs at 20–60 fps)
+        const F = state.frameF = Math.max(0.25, Math.min(3, dt / 0.016667));
 
         if (state.timelapseOn) {
           state.timeOffsetMin += dt * 10;
@@ -18982,18 +19007,27 @@
           state.viewAz = mod360(state.viewAz + dAz * 0.14);
           state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dAlt * 0.14));
           state.fov += dFov * 0.14;
+          state.fovTarget = null;
           if (state.slewingTo.globeZoom != null) {
             state.targetGlobeZoom = state.slewingTo.globeZoom;
           }
           if (Math.hypot(dAz, dAlt) < 0.35 && Math.abs(dFov) < 0.5) state.slewingTo = null;
-        } else if (!state.compassOn && (state.skyMode === "globe3d" || state.skyMode === "dome2d")) {
-          state.viewAz = mod360(state.viewAz + state.velAz);
-          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + state.velAlt));
-          state.velAz *= 0.9;
-          state.velAlt *= 0.9;
+        } else if (!state.compassOn && !state.skyDragging && (state.skyMode === "globe3d" || state.skyMode === "dome2d")) {
+          // the fling coasts only after the finger/mouse lets go (while dragging the view follows the pointer exactly)
+          state.viewAz = mod360(state.viewAz + state.velAz * F);
+          state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + state.velAlt * F));
+          const dec = Math.pow(0.9, F);
+          state.velAz *= dec;
+          state.velAlt *= dec;
+          if (Math.abs(state.velAz) < 0.002 && Math.abs(state.velAlt) < 0.002) { state.velAz = 0; state.velAlt = 0; }
+        }
+        if (state.fovTarget != null) {   // wheel / +/− / fit zoom of the flat views glides instead of stepping
+          const d = state.fovTarget - state.fov;
+          state.fov += d * (1 - Math.pow(0.78, F));
+          if (Math.abs(d) < 0.05) { state.fov = state.fovTarget; state.fovTarget = null; }
         }
 
-        state.globeZoom += (state.targetGlobeZoom - state.globeZoom) * 0.18;
+        state.globeZoom += (state.targetGlobeZoom - state.globeZoom) * (1 - Math.pow(0.82, F));
         spotTick(ts);
 
         if (state.skyMode === "system3d") { try { sysAdvanceTime(ts); } catch (e) { /* orrery is optional */ } }
@@ -19892,6 +19926,7 @@
         setTxt("nav-lbl-news", state.lang === "en" ? "News" : "Thông Báo");
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", state.lang === "en" ? "Notifications" : "Thông báo"); }
         if (typeof helpI18n === "function") helpI18n();
+        { const zf = $("btn-zoom-fit"); if (zf) { const t = state.lang === "en" ? "Fit to screen" : "Vừa khung"; zf.title = t; zf.setAttribute("aria-label", t); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
@@ -20808,7 +20843,7 @@
             state.orbit.tween = null;
             syncOrbitControlsUI();
           } else {
-            state.fov = Math.max(20, state.fov - 8);
+            state.fovTarget = Math.max(20, (state.fovTarget != null ? state.fovTarget : state.fov) / 1.22);
           }
         });
         on("btn-zoom-out", "click", () => {
@@ -20823,10 +20858,12 @@
             state.orbit.tween = null;
             syncOrbitControlsUI();
           } else {
-            state.fov = Math.min(92, state.fov + 8);
+            state.fovTarget = Math.min(92, (state.fovTarget != null ? state.fovTarget : state.fov) * 1.22);
           }
         });
+        on("btn-zoom-fit", "click", skyZoomFit);
         on("btn-view-reset", "click", () => {
+          state.fovTarget = null;
           state.velAz = 0;
           state.velAlt = 0;
           state.slewingTo = null;
@@ -21892,6 +21929,7 @@
 
           canvas.addEventListener("mousedown", (e) => {
             dragging = true; moved = false; state.slewingTo = null;
+            state.skyDragging = true; zeroVel(); vsReset(e.clientX, e.clientY, e);
             if (state.skyMode === "orbit3d") state.orbit.isDragging = true;
             if (state.skyMode === "system3d") { state.sys.isDragging = true; state.sys.velLon = 0; state.sys.velLat = 0; }
             if (state.skyMode === "cockpit3d") { state.cockpit.isDragging = true; state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0; }
@@ -21902,10 +21940,12 @@
             const dx = e.clientX - lastX;
             const dy = e.clientY - lastY;
             if (Math.hypot(dx, dy) > 3) moved = true;
-            applyDrag(dx, dy);
+            applyDrag(dx, dy); vsPush(e.clientX, e.clientY, dx, dy, e);
             lastX = e.clientX; lastY = e.clientY;
           });
-          window.addEventListener("mouseup", () => {
+          window.addEventListener("mouseup", (e) => {
+            if (dragging) flingRelease(e);
+            state.skyDragging = false;
             dragging = false;
             state.sys.isDragging = false;
             state.orbit.isDragging = false;
@@ -21961,20 +22001,22 @@
 
           canvas.addEventListener("wheel", (e) => {
             e.preventDefault();
+            // SKY-055: zoom by how far the wheel/trackpad moved (a trackpad sends many small steps), not a fixed step per event
+            const k = wheelZoomK(e);
             if (state.skyMode === "globe3d") {
-              state.targetGlobeZoom = Math.max(0.72, Math.min(3.6, state.targetGlobeZoom * (e.deltaY > 0 ? 0.9 : 1.11)));
+              state.targetGlobeZoom = Math.max(0.72, Math.min(3.6, state.targetGlobeZoom * k));
             } else if (state.skyMode === "cockpit3d") {
-              ckZoomBy(e.deltaY > 0 ? 0.87 : 1.15);
+              ckZoomBy(k);
             } else if (state.skyMode === "system3d") {
-              sysZoomBy(e.deltaY > 0 ? 1.15 : 0.87);
+              sysZoomBy(1 / k);
             } else if (state.skyMode === "orbit3d") {
-              const factor = e.deltaY > 0 ? 1.15 : 0.87;
+              const factor = 1 / k;
               state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, factor);
               state.orbit.lastInteract = performance.now();
               if (state.orbit.tween) state.orbit.tween.dist = state.orbit.targetDist;
               syncOrbitControlsUI();
             } else {
-              state.fov = Math.max(20, Math.min(92, state.fov + (e.deltaY > 0 ? 4 : -4)));
+              state.fovTarget = Math.max(20, Math.min(92, (state.fovTarget != null ? state.fovTarget : state.fov) / k));
             }
           }, { passive: false });
 
@@ -22004,6 +22046,7 @@
             return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, d: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), ang: Math.atan2(b.y - a.y, b.x - a.x) };
           };
           const setDragFlags = (on) => {
+            state.skyDragging = !!on;
             state.orbit.isDragging = on && state.skyMode === "orbit3d";
             state.sys.isDragging = on && state.skyMode === "system3d";
             state.cockpit.isDragging = on && state.skyMode === "cockpit3d";
@@ -22013,6 +22056,23 @@
             state.orbit.velLon = 0; state.orbit.velLat = 0;
             state.sys.velLon = 0; state.sys.velLat = 0;
             state.cockpit.orbitVelLon = 0; state.cockpit.orbitVelLat = 0;
+          };
+          /* SKY-055: the fling speed is the pointer's speed over its last ~90 ms, not its last single step: a finger that
+             stopped before lifting does not drift, a quick flick coasts in proportion. applyDrag already set each view's
+             velocity from the last step (direction and units); scale it to the averaged speed. */
+          const VS = { pts: [], ldx: 0, ldy: 0 };
+          // times are the events' own timestamps (when the finger moved), not when a busy main thread got to them
+          const evT = (e) => (e && e.timeStamp > 0 ? e.timeStamp : performance.now());
+          const vsReset = (x, y, e) => { VS.pts = [{ t: evT(e), x, y }]; VS.ldx = 0; VS.ldy = 0; };
+          const vsPush = (x, y, dx, dy, e) => { VS.ldx = dx; VS.ldy = dy; if (window.SkyFling) window.SkyFling.push(VS.pts, { t: evT(e), x, y }); };
+          const flingRelease = (e) => {
+            const sc = window.SkyFling ? window.SkyFling.scale(VS.pts, VS.ldx, VS.ldy, evT(e)) : 1;
+            VS.pts = [];
+            if (!sc) { zeroVel(); return; }
+            state.velAz *= sc; state.velAlt *= sc;
+            state.orbit.velLon *= sc; state.orbit.velLat *= sc;
+            state.sys.velLon *= sc; state.sys.velLat *= sc;
+            state.cockpit.orbitVelLon *= sc; state.cockpit.orbitVelLat *= sc;
           };
           // keep the content under the pinch midpoint: after zooming about the centre by apparent scale s, drag it back
           const gAnchor = (s0, mx, my) => {
@@ -22046,7 +22106,7 @@
               const dv = [0, 1, 2].map((i) => fw[i] + u * rt[i] + v * up[i]);
               const dn = Math.hypot(dv[0], dv[1], dv[2]) || 1;
               const dAz = Math.atan2(dv[0], dv[2]) * RAD, dAlt = Math.asin(Math.max(-1, Math.min(1, dv[1] / dn))) * RAD;
-              state.fov = f1;
+              state.fov = f1; state.fovTarget = null;
               for (let i = 0; i < 4; i++) {
                 const pr = projectAltAz(dAz, dAlt);
                 if (!pr) break;
@@ -22095,7 +22155,7 @@
             state.slewingTo = null;
             if (GP.size === 1) {
               dragging = true; moved = false; GT.multi = false; GT.lastK = 1; GT.lastRot = 0;
-              setDragFlags(true); zeroVel();
+              setDragFlags(true); zeroVel(); vsReset(e.clientX, e.clientY, e);
               lastX = e.clientX; lastY = e.clientY;
               lpStart(e.clientX, e.clientY);
             } else {
@@ -22112,7 +22172,7 @@
               const dx = e.clientX - lastX, dy = e.clientY - lastY;
               if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 8) lpCancel();
               if (Math.hypot(dx, dy) > 4) moved = true;
-              applyDrag(dx, dy);
+              applyDrag(dx, dy); vsPush(e.clientX, e.clientY, dx, dy, e);
               lastX = e.clientX; lastY = e.clientY;
               return;
             }
@@ -22137,10 +22197,11 @@
             if (!GP.delete(e.pointerId)) return;
             if (GP.size === 1) { // two -> one: re-baseline on the remaining finger, no jump and no tap
               const [r] = [...GP.values()];
-              dragging = true; lastX = r.x; lastY = r.y; moved = true;
+              dragging = true; lastX = r.x; lastY = r.y; moved = true; vsReset(r.x, r.y, e);
               return;
             }
             if (GP.size > 0) return;
+            if (!GT.multi) flingRelease(e);
             dragging = false; setDragFlags(false); lpCancel();
             if (GT.multi) { zeroVel(); GT.multi = false; return; } // no fling and no tap after multi-touch
             touchDoubleTap(e.clientX, e.clientY);

@@ -171,6 +171,18 @@
     .sk-tab { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: none; height: 28px; padding: 0 14px;
       border-radius: 14px; font: 600 11px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,.45); max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sk-tab.on { display: inline-flex; align-items: center; gap: 6px; }
+    .nav-news-badge { position: absolute; top: 6px; left: calc(50% + 4px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #E05A47; color: #fff; font: 700 11px/16px "JetBrains Mono", monospace; text-align: center; }
+    .nav-news-badge.hidden { display: none; }
+    #app-bottom-nav .nav-btn > span:last-child { max-width: 100%; padding: 0 2px; text-align: center; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+    .news-card { padding: 10px 12px; border-radius: 12px; background: rgba(16, 21, 33, 0.85); border: 1px solid rgba(244, 240, 232, 0.12); }
+    .news-card.unread { border-color: rgba(223, 188, 114, 0.6); }
+    .news-meta { display: flex; align-items: center; gap: 6px; font: 500 12px "JetBrains Mono", monospace; color: #9AA3B5; }
+    .news-dot { width: 7px; height: 7px; border-radius: 50%; background: #E05A47; flex: none; }
+    .news-tag { padding: 0 6px; border-radius: 6px; border: 1px solid rgba(223, 188, 114, 0.45); color: #DFBC72; }
+    .news-tag.sky { border-color: rgba(74, 194, 154, 0.55); color: #4AC29A; }
+    .news-h { margin-top: 4px; font-size: 14px; font-weight: 700; color: #F4F0E8; line-height: 1.35; overflow-wrap: anywhere; }
+    .news-b { margin-top: 3px; font-size: 13px; color: rgba(244, 240, 232, 0.85); line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+    .news-act { margin-top: 8px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #07090F; background: #DFBC72; }
     #sky-stage { --sk-h: 0px; }
     #sys-card[data-fold] #sys-card-more, #sys-card[data-fold] #sys-card-con { display: none; }
     #sys-card-head { touch-action: none; }
@@ -2187,6 +2199,23 @@
           </div>
         </section>
 
+        <!-- SKY-047: notifications — the owner's posts (assets/news.json) and the week's sky events where you are -->
+        <section id="tab-panel-news" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5" aria-labelledby="news-title">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="news-title" class="text-[15px] font-bold text-gold">🔔 Thông báo</h2>
+            <button id="news-refresh" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/40 text-gold text-[12px]">⟲ Làm mới</button>
+          </div>
+          <div class="space-y-2">
+            <h3 id="news-sky-title" class="text-[12px] font-mono uppercase tracking-wider text-jade">Sắp diễn ra trên bầu trời · 7 ngày</h3>
+            <div id="news-sky" class="space-y-2"></div>
+          </div>
+          <div class="space-y-2">
+            <h3 id="news-feed-title" class="text-[12px] font-mono uppercase tracking-wider text-gold">Tin mới từ SkyWardX</h3>
+            <div id="news-feed" class="space-y-2"></div>
+            <p id="news-status" class="text-[12px] text-muted"></p>
+          </div>
+        </section>
+
         <section id="tab-panel-settings" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5">
           <div id="pf-pane-account" class="space-y-3.5">
             <h2 id="account-section-heading" class="account-section-heading">Tài khoản &amp; Gói thành viên</h2>
@@ -2532,7 +2561,7 @@
       </div>
 
       <!-- BOTTOM NAVIGATION BAR (2 tabs in Astrophysics default; 4 tabs when Eastern Sky toggled) -->
-      <nav id="app-bottom-nav" class="shrink-0 h-16 bg-obsidian/95 border-t border-[rgba(244,240,232,0.11)] grid grid-cols-2 z-30">
+      <nav id="app-bottom-nav" class="shrink-0 h-16 bg-obsidian/95 border-t border-[rgba(244,240,232,0.11)] grid grid-cols-3 z-30">
         <button data-tab="sky" type="button"
           class="nav-btn flex flex-col items-center justify-center gap-1 text-gold border-t-2 border-gold transition">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2567,6 +2596,15 @@
             <path d="M5 19.5c1.5-3.4 4.2-5 7-5s5.5 1.6 7 5"/>
           </svg>
           <span id="nav-lbl-profile" class="text-[11px] font-medium">Hồ Sơ</span>
+        </button>
+        <button data-tab="news" type="button" aria-label="Thông báo"
+          class="nav-btn relative flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/>
+            <path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>
+          </svg>
+          <span id="nav-news-badge" class="nav-news-badge hidden" aria-live="polite"></span>
+          <span id="nav-lbl-news" class="text-[11px] font-medium">Thông Báo</span>
         </button>
         <button data-tab="settings" type="button"
           class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
@@ -2620,6 +2658,7 @@
     <script src="./app/astronomy/star-life.js"></script>
     <script src="./app/astronomy/star-search.js"></script>
     <script src="./app/first-run.js"></script>
+    <script src="./app/news.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -11619,6 +11658,137 @@
       /* SKY-042: first visit — "you are here, look there tonight" in the first seconds, with two ways in */
       const WOW = { open: false, pick: null };
       function wowOpen() { return WOW.open; }
+
+      /* SKY-047: 🔔 Thông Báo — the owner's posts from assets/news.json (fetched fresh, kept for offline) and the
+         coming week's sky events for the user's place. Everything is rendered with textContent. */
+      const NEWS = { feed: [], fetchedAt: 0, loading: false, failed: false };
+      const NEWS_SITE = "https://skywardx.netlify.app/assets/news.json";
+      function newsUrls() {
+        const dbg = /[?&]debug=1\b/.test(location.search) && typeof window.SKYWARD_NEWS_URL === "string" ? [window.SKYWARD_NEWS_URL] : [];
+        const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        // the Android app reads the live site first (its bundled copy is only as new as the last build)
+        return dbg.concat(native ? [NEWS_SITE, "./assets/news.json"] : ["./assets/news.json"]);
+      }
+      function newsSeen() { return window.SkyNews ? window.SkyNews.parseSeen(storageGet(window.SkyNews.KEY_SEEN)) : []; }
+      function newsSky(now) {
+        if (!window.SkyNews) return [];
+        try { return window.SkyNews.fromEvents(tonightData(now).events, now, 7); } catch (e) { return []; }
+      }
+      function newsItems(now) { return NEWS.feed.concat(newsSky(now)); }
+      function newsBadge() {
+        const b = $("nav-news-badge"); if (!b || !window.SkyNews) return;
+        const n = window.SkyNews.unread(newsItems(Date.now()), newsSeen());
+        b.classList.toggle("hidden", n <= 0 || state.activeTab === "news");
+        b.textContent = n > 9 ? "9+" : String(n);
+      }
+      async function newsFetch(force) {
+        const N = window.SkyNews; if (!N || NEWS.loading) return;
+        if (!force && NEWS.fetchedAt && Date.now() - NEWS.fetchedAt < 10 * 60000) return;
+        NEWS.loading = true;
+        let raw = null;
+        for (const u of newsUrls()) {
+          try {
+            const r = await fetch(u, { cache: "no-cache", credentials: "omit" });
+            if (r.ok) { raw = await r.json(); break; }
+          } catch (e) { /* next source */ }
+        }
+        if (raw) { NEWS.failed = false; try { storageSet(N.KEY_CACHE, JSON.stringify(raw).slice(0, 200000)); } catch (e) { /* full */ } }
+        else {   // offline: the last copy we had
+          NEWS.failed = true;
+          try { raw = JSON.parse(storageGet(N.KEY_CACHE) || "null"); } catch (e) { raw = null; }
+        }
+        NEWS.feed = N.sanitizeFeed(raw, Date.now());
+        NEWS.fetchedAt = Date.now(); NEWS.loading = false;
+        newsBadge();
+        if (state.activeTab === "news") newsRender(false);
+      }
+      function newsCard(it, unread) {
+        const N = window.SkyNews, en = state.lang === "en";
+        const card = document.createElement("article");
+        card.className = "news-card" + (unread ? " unread" : "");
+        card.dataset.newsId = it.id;
+        const meta = document.createElement("div"); meta.className = "news-meta";
+        if (unread) { const d = document.createElement("span"); d.className = "news-dot"; d.setAttribute("aria-label", en ? "new" : "mới"); meta.appendChild(d); }
+        const tag = document.createElement("span");
+        tag.className = "news-tag" + (it.tag === "sky" ? " sky" : "");
+        tag.textContent = ({ update: en ? "Update" : "Cập nhật", sky: en ? "Sky" : "Bầu trời", promo: en ? "Offer" : "Ưu đãi", news: en ? "News" : "Tin" })[it.tag] || "";
+        const when = document.createElement("span");
+        when.textContent = it.tag === "sky" ? tonightFmt(it.at, true) : tonightDay(it.at);
+        meta.append(tag, when);
+        if (it.tag === "sky" && it.localVisible != null) {
+          const v = document.createElement("span");
+          v.className = it.localVisible ? "text-jade" : "";
+          v.textContent = it.localVisible ? (en ? "· visible here" : "· thấy được ở chỗ bạn") : (en ? "· not visible here" : "· không thấy ở chỗ bạn");
+          meta.appendChild(v);
+        }
+        const h = document.createElement("p"); h.className = "news-h"; h.textContent = N.text(it.title, state.lang);
+        card.append(meta, h);
+        const bt = N.text(it.body, state.lang);
+        if (bt) { const b = document.createElement("p"); b.className = "news-b"; b.textContent = bt; card.appendChild(b); }
+        if (it.action) {
+          const a = document.createElement("button");
+          a.type = "button"; a.className = "news-act"; a.dataset.newsAct = it.id;
+          a.textContent = it.action.type === "event" ? (en ? "View in the sky" : "Xem trên bầu trời")
+            : it.action.type === "search" ? (en ? "🔎 Search" : "🔎 Tìm ngay")
+            : it.action.type === "url" ? (en ? "Open link ↗" : "Mở liên kết ↗")
+            : (en ? "Open " : "Mở ") + (({ sky: ["Sky", "Bầu Trời"], via: ["Today", "Vía Hôm Nay"], tuvi: ["Chart", "Lá Số"], profile: ["Profile", "Hồ Sơ"], settings: ["Settings", "Cài Đặt"] })[it.action.value] || ["", ""])[en ? 0 : 1];
+          card.appendChild(a);
+        }
+        return card;
+      }
+      function newsRender(mark) {
+        const N = window.SkyNews; if (!N) return;
+        const en = state.lang === "en", now = Date.now(), seen = newsSeen();
+        setTxt("news-title", en ? "🔔 Notifications" : "🔔 Thông báo");
+        setTxt("news-refresh", en ? "⟲ Refresh" : "⟲ Làm mới");
+        setTxt("news-sky-title", en ? "Coming up in the sky · 7 days" : "Sắp diễn ra trên bầu trời · 7 ngày");
+        setTxt("news-feed-title", en ? "News from SkyWardX" : "Tin mới từ SkyWardX");
+        const sky = newsSky(now), feed = NEWS.feed, s = new Set(seen);
+        const skyEl = $("news-sky"), feedEl = $("news-feed");
+        if (skyEl) {
+          skyEl.replaceChildren(...sky.map((it) => newsCard(it, !s.has(it.id))));
+          if (!sky.length) { const p = document.createElement("p"); p.className = "text-[12px] text-muted"; p.textContent = en ? "Nothing special in the next 7 days." : "7 ngày tới không có sự kiện đặc biệt."; skyEl.appendChild(p); }
+        }
+        if (feedEl) feedEl.replaceChildren(...feed.map((it) => newsCard(it, !s.has(it.id))));
+        setTxt("news-status", NEWS.loading && !feed.length ? (en ? "Loading…" : "Đang tải…")
+          : !feed.length ? (en ? "No news yet." : "Chưa có tin nào.")
+          : NEWS.failed ? (en ? "Offline: showing the last copy." : "Đang ngoại tuyến: hiện bản đã lưu.") : "");
+        if (mark) { storageSet(N.KEY_SEEN, N.serializeSeen(N.markSeen(seen, feed.concat(sky)))); }
+        newsBadge();
+      }
+      function newsOpen() { newsRender(true); newsFetch(false); }
+      function newsAct(id) {
+        const it = newsItems(Date.now()).find((x) => x.id === id); if (!it || !it.action) return;
+        const a = it.action;
+        if (a.type === "tab") { switchTab(a.value); return; }
+        if (a.type === "url") { try { window.open(a.value, "_blank", "noopener,noreferrer"); } catch (e) { /* blocked */ } return; }
+        if (a.type === "search") {
+          switchTab("sky");
+          const dr = $("search-drawer"); if (dr) dr.classList.remove("hidden");
+          state.searchCat = "all"; state.searchSimilarTargetId = ""; state.searchQuery = a.value;
+          const inp = $("search-input"); if (inp) inp.value = a.value;
+          const clr = $("btn-clear-search"); if (clr) clr.classList.remove("hidden");
+          renderSearchChips(); renderSearchResults();
+          return;
+        }
+        if (a.type === "event") {
+          const ms = Number(a.value); if (!Number.isFinite(ms)) return;
+          switchTab("sky");
+          state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput();
+          showToast((state.lang === "en" ? "Sky set to " : "Đã chuyển bầu trời tới ") + tonightFmt(ms, true));
+        }
+      }
+      function newsInit() {
+        const panel = $("tab-panel-news");
+        if (panel) panel.addEventListener("click", (e) => {
+          const b = e.target && e.target.closest ? e.target.closest("[data-news-act]") : null;
+          if (b) newsAct(b.dataset.newsAct);
+        });
+        on("news-refresh", "click", () => { NEWS.fetchedAt = 0; newsRender(false); newsFetch(true); });
+        setTimeout(() => newsFetch(true), 1500);
+        setInterval(() => { if (!document.hidden) newsFetch(false); }, 30 * 60000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) newsFetch(false); });
+      }
       function wowMaybeShow() {
         const FR = window.SkyFirstRun, card = $("wow-card");
         if (!FR || !card || WOW.open) return false;
@@ -19117,6 +19287,9 @@
         setTxt("nav-lbl-tuvi", t("navTuvi"));
         setTxt("nav-lbl-profile", t("navProfile"));
         setTxt("nav-lbl-settings", t("navSettings"));
+        setTxt("nav-lbl-news", state.lang === "en" ? "News" : "Thông Báo");
+        { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", state.lang === "en" ? "Notifications" : "Thông báo"); }
+        if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
         if (typeof syncCulturalNatureBanners === "function") syncCulturalNatureBanners();
@@ -19856,11 +20029,11 @@
           window.SkyWebGLEngine.captureSnapshot();
         }
         state.activeTab = tab;
-        ["sky", "via", "tuvi", "profile", "settings"].forEach((id) => {
+        ["sky", "via", "tuvi", "profile", "news", "settings"].forEach((id) => {
           const panel = $(`tab-panel-${id}`);
           if (!panel) return;
           panel.classList.toggle("hidden", id !== tab);
-          if (id === tab && (id === "profile" || id === "settings")) {
+          if (id === tab && (id === "profile" || id === "settings" || id === "news")) {
             panel.scrollTop = 0;
           }
         });
@@ -19872,6 +20045,7 @@
           btn.classList.toggle("text-muted", !active);
           btn.classList.toggle("border-transparent", !active);
         });
+        if (tab === "news") newsOpen();
         if (tab === "sky") {
           requestAnimationFrame(resizeCanvas);
           setTimeout(resizeCanvas, 40);
@@ -20122,6 +20296,7 @@
         storyBtnsInit();
         guideInit();
         railMoreInit();
+        newsInit();
         sysCardFoldInit();
         on("det-btn-lock", "click", () => {
           const d = $("detail-sheet");
@@ -21478,8 +21653,9 @@
         if (pfBtn) pfBtn.classList.toggle("hidden", !showEastern);
         if (nav) {
           nav.classList.remove("grid-cols-4");
-          nav.classList.toggle("grid-cols-2", !showEastern);
-          nav.classList.toggle("grid-cols-5", showEastern);
+          nav.classList.remove("grid-cols-2", "grid-cols-5");   // SKY-047: + 🔔 Thông Báo
+          nav.classList.toggle("grid-cols-3", !showEastern);
+          nav.classList.toggle("grid-cols-6", showEastern);
         }
 
         const actCls = "px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold text-obsidian transition";

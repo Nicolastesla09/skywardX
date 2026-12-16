@@ -626,3 +626,47 @@ test("SKY-046: reopening a sheet never scrolls the sky away; ▶ Chuyển độn
     await p2.close();
   } finally { await browser.close(); }
 });
+
+test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events, an unread dot, plain text only, actions open the app's own places", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const FEED = { v: 1, items: [
+      { id: "e2e-1", date: "2026-01-02", tag: "update", title: { vi: "Tin thử <img src=x onerror=window.__pwn=1>", en: "Test" }, body: { vi: "Nội dung thử" }, action: { type: "tab", value: "settings" } },
+      { id: "e2e-0", date: "2026-01-01", title: { vi: "Tin cũ hơn" }, action: { type: "url", value: "javascript:window.__pwn=2" } },
+    ] };
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* ignore */ } });
+    await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(FEED) }));
+    await page.goto(APP);
+    await page.waitForFunction(() => document.readyState === "complete");
+    // the bell is on the nav in the default (2-tab) mode, with an unread dot once the feed is in
+    assert.equal(await visible(page, '.nav-btn[data-tab="news"]'), true);
+    await page.waitForFunction(() => { const b = document.getElementById("nav-news-badge"); return b && !b.classList.contains("hidden"); }, null, { timeout: 15000 });
+    assert.ok(Number(await page.textContent("#nav-news-badge")) >= 2);
+    await page.click('.nav-btn[data-tab="news"]');
+    await page.waitForTimeout(500);
+    assert.equal(await visible(page, "#tab-panel-news"), true);
+    const titles = await page.$$eval("#news-feed [data-news-id]", (els) => els.map((e) => e.dataset.newsId));
+    assert.deepEqual(titles, ["e2e-1", "e2e-0"], "newest first");
+    assert.match(await page.textContent("#news-feed"), /<img src=x/, "the markup shows as text");
+    assert.equal(await page.$$eval("#tab-panel-news img", (x) => x.length), 0, "no element was injected");
+    assert.equal(await page.evaluate(() => window.__pwn), undefined);
+    assert.equal(await page.$$eval('[data-news-id="e2e-0"] [data-news-act]', (x) => x.length), 0, "a javascript: link gets no button");
+    assert.equal(await page.evaluate(() => document.getElementById("nav-news-badge").classList.contains("hidden")), true, "opening the tab marks everything read");
+    // the week's sky events section is there (its rows depend on today's date and place)
+    assert.equal(await visible(page, "#news-sky-title"), true);
+    await page.click('[data-news-id="e2e-1"] [data-news-act]');
+    await page.waitForTimeout(400);
+    assert.equal(await visible(page, "#tab-panel-settings"), true, "the post's action opened Settings");
+    // the five-tab (eastern) layout has room for the bell too, without sideways scrolling
+    await page.click('.nav-btn[data-tab="via"]').catch(() => {});
+    await page.evaluate(() => window.__skyDebug && window.__skyDebug.v31 && window.__skyDebug.v31().setAppMode("eastern"));
+    await page.waitForTimeout(300);
+    assert.equal(await visible(page, '.nav-btn[data-tab="news"]'), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

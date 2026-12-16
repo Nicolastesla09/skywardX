@@ -22,9 +22,9 @@ test("index.html has no sub-11px Tailwind font sizes outside the allow-list", ()
 });
 
 test("11px is reserved for captions, everything else is at least 12px", () => {
-  // The former 8-9px badges (65) became 11px captions, plus 5 bottom-nav labels and the HUD location chip;
-  // former 10-11px text became 12px.
-  assert.ok(count(html, /text-\[11px\]/g) <= 72, `text-[11px] used ${count(html, /text-\[11px\]/g)} times`);
+  // The former 8-9px badges (65) became 11px captions, plus 6 bottom-nav labels (SKY-047 added 🔔 Thông Báo)
+  // and the HUD location chip; former 10-11px text became 12px.
+  assert.ok(count(html, /text-\[11px\]/g) <= 73, `text-[11px] used ${count(html, /text-\[11px\]/g)} times`);
   assert.ok(count(html, /text-\[12px\]/g) >= 500);
 });
 

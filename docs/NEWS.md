@@ -46,6 +46,10 @@ The `action` types:
 
 Sky events (eclipses, meteor showers, full and new moons, oppositions) for the next 7 days are added on each user's device for their own place. Nothing needs to be posted for them.
 
+## Phone notifications (SKY-048)
+
+Users who turn on "📲 Thông báo trên điện thoại" in the 🔔 tab, and allow it, get each new post as a normal notification. On Android they also get sky reminders scheduled on the phone. Everyone else sees a small banner inside the app, once per post.
+
 ## Not included yet
 
-Notifications that reach the phone while the app is closed (Web Push or Firebase Cloud Messaging) need the Worker deployed and push keys. This feed would be the inbox those notifications open.
+A new post reaches the phone only when the app checks the feed: at start, on resume and every 30 minutes. Delivering a post to a phone whose app is fully closed needs server push (the Worker plus Firebase Cloud Messaging). Sky reminders already arrive while the app is closed, because they are scheduled on the phone.

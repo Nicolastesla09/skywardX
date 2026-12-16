@@ -670,3 +670,89 @@ test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("SKY-048: notifications — off: a new post slides in inside the app once; on (allowed): it goes to the phone's notification shade, and Android schedules the sky reminders on the device", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  const feed = (ids) => ({ v: 1, items: ids.map((id, i) => ({ id, date: "2026-01-0" + (i + 1), title: { vi: "Tin " + id, en: "Post " + id }, body: { vi: "Nội dung " + id } })) });
+  async function open(init, feeds) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* ignore */ } });
+    if (init) await page.addInitScript(init);
+    let n = 0;
+    await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(feeds[Math.min(n++, feeds.length - 1)]) }));
+    await page.goto(APP);
+    await page.waitForFunction(() => document.readyState === "complete");
+    return { page, errors };
+  }
+  try {
+    // 1) notifications off: the newest unread post appears as a small banner in the app, once
+    {
+      const { page, errors } = await open(null, [feed(["n2", "n1"])]);
+      await page.waitForFunction(() => { const t = document.getElementById("news-toast"); return t && !t.hidden; }, null, { timeout: 15000 });
+      assert.match(await page.textContent("#news-toast"), /Tin n1/);
+      await page.click("#news-toast");
+      await page.waitForTimeout(400);
+      assert.equal(await visible(page, "#tab-panel-news"), true, "tapping the banner opens Thông Báo");
+      await page.reload();
+      await page.waitForTimeout(3500);
+      const again = await page.evaluate(() => ({ hidden: document.getElementById("news-toast").hidden, txt: document.getElementById("news-toast").textContent, ann: localStorage.getItem("skw_news_announced_v1") }));
+      assert.equal(again.hidden, true, "not announced twice: " + JSON.stringify(again));
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    // 2) web, allowed: the post goes to the notification shade instead of the banner
+    {
+      const mock = () => {
+        window.__notes = [];
+        class N { constructor(t, o) { window.__notes.push({ t, b: o && o.body }); } static requestPermission() { N.permission = "granted"; return Promise.resolve("granted"); } }
+        N.permission = "default";
+        window.Notification = N;
+      };
+      const { page, errors } = await open(mock, [feed(["w1"]), feed(["w2", "w1"])]);
+      await page.waitForTimeout(3000);
+      await page.click('.nav-btn[data-tab="news"]');
+      await page.click("#news-notify-toggle");
+      await page.waitForTimeout(500);
+      assert.equal(await page.getAttribute("#news-notify-toggle", "aria-pressed"), "true");
+      await page.click('.nav-btn[data-tab="sky"]');
+      await page.evaluate(() => window.__skyDebug.newsFetch());
+      await page.waitForFunction(() => window.__notes.length > 0, null, { timeout: 10000 });
+      assert.match((await page.evaluate(() => window.__notes))[0].t, /Tin w2/);
+      assert.equal(await page.evaluate(() => document.getElementById("news-toast").hidden), true, "no in-app banner when the phone shows it");
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    // 3) Android (plugin stand-in): turning it on asks once, schedules the sky reminders and announces posts through the plugin
+    {
+      const mock = () => {
+        window.__sched = []; window.__asked = 0;
+        const LN = {
+          checkPermissions: async () => ({ display: window.__asked ? "granted" : "prompt" }),
+          requestPermissions: async () => { window.__asked++; return { display: "granted" }; },
+          schedule: async (o) => { window.__sched.push(...o.notifications); return { notifications: o.notifications.map((x) => ({ id: x.id })) }; },
+          cancel: async () => {}, getPending: async () => ({ notifications: [] }), addListener: async () => ({ remove() {} }),
+        };
+        window.__skyNativeStub = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { LocalNotifications: LN } };
+      };
+      const { page, errors } = await open(mock, [feed(["a1"]), feed(["a2", "a1"])]);
+      await page.waitForTimeout(3000);
+      await page.click('.nav-btn[data-tab="news"]');
+      await page.click("#news-notify-toggle");
+      await page.waitForTimeout(800);
+      assert.equal(await page.evaluate(() => window.__asked), 1);
+      const plan = await page.evaluate(() => window.__skyDebug.notifyPlan().length);
+      const sky = await page.evaluate(() => window.__sched.filter((x) => x.extra && x.extra.evAt).length);
+      assert.equal(sky, plan, "every planned sky reminder was scheduled");
+      assert.equal(await page.evaluate(() => window.__sched.every((x) => x.isExactNotification === false)), true, "inexact alarms: no exact-alarm permission screen, no Play policy question");
+      await page.click('.nav-btn[data-tab="sky"]');   // a post that arrives while Thông Báo is open is just listed there
+      await page.evaluate(() => window.__skyDebug.newsFetch());
+      await page.waitForFunction(() => window.__sched.some((x) => /Tin a2/.test(x.title)), null, { timeout: 10000 }).catch(async (e) => {
+        throw new Error("post not announced: " + JSON.stringify(await page.evaluate(() => ({ sched: window.__sched.map((x) => x.title), ann: localStorage.getItem("skw_news_announced_v1"), seen: localStorage.getItem("skw_news_seen_v1"), on: localStorage.getItem("skw_notify_on_v1") }))));
+      });
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

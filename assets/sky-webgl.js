@@ -4459,8 +4459,49 @@
         sysProject(S, cam, wc.x + dE.prec[0] * 1.3 * L, wc.y + dE.prec[1] * 1.3 * L, wc.z + dE.prec[2] * 1.3 * L, cw, ch, o.p1);
         sysProject(S, cam, wc.x - dE.prec[0] * 1.3 * L, wc.y - dE.prec[1] * 1.3 * L, wc.z - dE.prec[2] * 1.3 * L, cw, ch, o.p2);
         n++;
+        // SKY-056: name them here too (zoomed in, these are the only axes on screen)
+        ax.id = "Earth";
+        ax.s.x = o.n.x; ax.s.y = o.n.y; ax.s.vis = o.n.vis;
+        ax.p.x = o.p1.x; ax.p.y = o.p1.y; ax.p.vis = o.p1.vis;
       }
       list.length = n;
+    }
+    {   // SKY-056: the major moons of the focused/selected planet, spaced like the Moon (pixel offsets) along their real directions
+      const mo = S.aux.moons || (S.aux.moons = { parent: "", exact: false, n: 0, list: [] });
+      mo.n = 0; mo.parent = "";
+      const fm = f.moons, pb = fm && fm.parent ? bs[fm.parent] : null;
+      if (pb && lv === "solar" && pb.group.visible && !immersiveOn && fm.list && fm.list.length) {
+        const w = pb.world, base = (pb.pxR * f.gain * (pb.id === "Saturn" ? 2.3 : 1.3) + 13) * wpp * w.distanceTo(cam.position);
+        const dPl = w.distanceTo(cam.position), pe = S.screenById[pb.id], RN = 40;
+        let e1x = 0, e1y = 0, e1z = 0, e2x = 0, e2y = 0, e2z = 0, ring = !!(f.show.orbits && fm.pole);
+        if (ring) {   // two unit vectors spanning the orbit plane (world = (x, z, -y) of the ecliptic pole)
+          T.a.set(fm.pole.x, fm.pole.z, -fm.pole.y).normalize();
+          T.b.set(0, 1, 0); if (Math.abs(T.a.y) > 0.9) T.b.set(1, 0, 0);
+          T.c.crossVectors(T.a, T.b).normalize(); T.b.crossVectors(T.c, T.a).normalize();
+          e1x = T.c.x; e1y = T.c.y; e1z = T.c.z; e2x = T.b.x; e2y = T.b.y; e2z = T.b.z;
+        }
+        mo.parent = pb.id; mo.exact = !!fm.list[0].exact;
+        for (let i = 0; i < fm.list.length; i++) {
+          const m = fm.list[i], o = mo.list[i] || (mo.list[i] = { id: "", x: 0, y: 0, vis: false, behind: false, ring: new Float32Array(RN * 2), rn: 0 });
+          const l = Math.hypot(m.x, m.y, m.z) || 1, r = base * m.k;
+          const wx = w.x + (m.x / l) * r, wy = w.y + (m.z / l) * r, wz = w.z - (m.y / l) * r;
+          o.id = m.id;
+          sysProject(S, cam, wx, wy, wz, cw, ch, o);
+          o.behind = Math.hypot(wx - cam.position.x, wy - cam.position.y, wz - cam.position.z) > dPl;
+          if (o.behind && pe && Math.hypot(o.x - pe.x, o.y - pe.y) < pe.r + 2) o.vis = false;   // hidden behind the planet's disc
+          o.rn = 0;
+          if (ring) {
+            const P = S.T.v;
+            for (let k = 0; k < RN; k++) {
+              const a = (k / RN) * Math.PI * 2, c = Math.cos(a) * r, s2 = Math.sin(a) * r;
+              P.set(w.x + c * e1x + s2 * e2x, w.y + c * e1y + s2 * e2y, w.z + c * e1z + s2 * e2z).project(cam);
+              if (!(P.z < 1 && P.z > -1)) { o.rn = 0; break; }
+              o.ring[k * 2] = (P.x + 1) * 0.5 * cw; o.ring[k * 2 + 1] = (1 - P.y) * 0.5 * ch; o.rn = k + 1;
+            }
+          }
+        }
+        mo.n = fm.list.length;
+      }
     }
     const sunE = S.screenById.Sun;
     const rings = SS.GRID_AU[scale] || SS.GRID_AU.log;

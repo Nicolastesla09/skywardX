@@ -876,7 +876,7 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
       await page.click("#news-toast");
       await page.waitForTimeout(400);
       assert.equal(await visible(page, "#tab-panel-news"), true, "tapping the banner opens Thông Báo");
-      await page.waitForTimeout(1500);   // Chromium commits localStorage to disk asynchronously; an instant reload can drop the write
+      await page.waitForTimeout(3000);   // Chromium commits localStorage asynchronously (later under CPU load); an early reload can drop the write
       await page.reload();
       await page.waitForTimeout(3500);
       const again = await page.evaluate(() => ({ hidden: document.getElementById("news-toast").hidden, txt: document.getElementById("news-toast").textContent, ann: localStorage.getItem("skw_news_announced_v1") }));

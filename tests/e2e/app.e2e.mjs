@@ -34,11 +34,13 @@ const SESSIONS = {
   ],
 };
 
-async function openApp(browser, { width = 390, session = null, sessions = SESSIONS } = {}) {
+async function openApp(browser, { width = 390, session = null, sessions = SESSIONS, firstRun = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
+  // the SKY-042 first-run card is tested on its own; the other tests start as a returning visitor
+  if (!firstRun) await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* file: origin without storage */ } });
   const calls = [];
   await page.route(`${API}/api/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -396,7 +398,7 @@ test("planet axes: Earth's card gives its tilt and precession, the axes toggle d
   } finally { await browser.close(); }
 });
 
-test("Vòng đời: Betelgeuse's life from its detail card, with its source, its end and the supernova tonight; playback is Pro", { skip, timeout: 120000 }, async () => {
+test("Vòng đời: Betelgeuse's life from its detail card, with its source, its end and the supernova tonight; the end scene is Pro", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
     const { page, errors } = await openApp(browser);
@@ -417,8 +419,7 @@ test("Vòng đời: Betelgeuse's life from its detail card, with its source, its
     assert.match(await page.textContent("#life-now"), /^Hình thành/);
     await page.click("#btn-life-play");
     await page.waitForTimeout(500);
-    assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), true, "Explorer: playback opens the plans");
-    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, false);
+    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, true, "Explorer: a preview plays (SKY-042), the end is locked");
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }
@@ -450,6 +451,38 @@ test("star search: HYG catalogue numbers and property questions load on demand a
     await page.click("#search-results-list [data-pick-id]");
     await page.waitForTimeout(800);
     assert.equal(await page.textContent("#thud-title"), "HIP 108859 — HD 209458");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
+test("first run: the welcome card names the place and tonight's planet, waits for the guide, shows once; the star's death is a preview that locks", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser, { firstRun: true });
+    await page.waitForFunction(() => window.__skyDebug && window.__skyDebug.wow().open, null, { timeout: 8000 });
+    const w = await page.evaluate(() => window.__skyDebug.wow());
+    assert.match(w.title, /^Chào bạn/);
+    assert.match(await page.textContent("#wow-line"), w.pick ? /hướng (Bắc|Đông|Nam|Tây)/ : /không có hành tinh sáng/);
+    await page.waitForTimeout(2000);
+    assert.equal(await visible(page, "#guide-offer"), false, "the spoken-guide hint waits for the card");
+    await page.click("#wow-life");
+    await page.waitForTimeout(300);
+    assert.equal(await visible(page, "#wow-card"), false);
+    assert.equal(await visible(page, "#life-modal"), true);
+    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, true, "Explorer gets the preview, not the paywall");
+    await page.waitForFunction(() => !window.__skyDebug.life().playing, null, { timeout: 15000 });
+    const L = await page.evaluate(() => window.__skyDebug.life());
+    assert.ok(L.u > 0.5 && L.u < 1, "stops before the end: " + L.u);
+    assert.equal(await visible(page, "#life-lock"), true);
+    assert.match(await page.textContent("#life-lock-body"), /siêu tân tinh/);
+    assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), false, "no paywall pops up by itself");
+    await page.click("#btn-life-unlock");
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), true);
+    await page.reload();
+    await page.waitForTimeout(3000);
+    assert.equal((await page.evaluate(() => window.__skyDebug.wow())).open, false, "once per device");
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }

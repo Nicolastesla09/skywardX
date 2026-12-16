@@ -182,9 +182,6 @@
     .news-tag.sky { border-color: rgba(74, 194, 154, 0.55); color: #4AC29A; }
     .news-h { margin-top: 4px; font-size: 14px; font-weight: 700; color: #F4F0E8; line-height: 1.35; overflow-wrap: anywhere; }
     .news-b { margin-top: 3px; font-size: 13px; color: rgba(244, 240, 232, 0.85); line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
-    .news-toggle { flex: none; min-width: 64px; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #DFBC72; border: 1px solid rgba(223, 188, 114, 0.6); background: rgba(223, 188, 114, 0.08); }
-    .news-toggle[aria-pressed="true"] { color: #07090F; background: #4AC29A; border-color: #4AC29A; }
-    .news-toggle:disabled { opacity: .45; }
     .news-toast { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 90; padding: 10px 14px; border-radius: 14px; text-align: left;
       background: rgba(16, 21, 33, 0.97); border: 1px solid rgba(223, 188, 114, 0.7); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); color: #F4F0E8; font-size: 13px; line-height: 1.4; animation: newsToastIn .28s ease-out; }
     .news-toast[hidden] { display: none; }
@@ -2213,13 +2210,6 @@
           <div class="flex items-center justify-between gap-2">
             <h2 id="news-title" class="text-[15px] font-bold text-gold">🔔 Thông báo</h2>
             <button id="news-refresh" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/40 text-gold text-[12px]">⟲ Làm mới</button>
-          </div>
-          <div id="news-notify-card" class="news-card flex items-center gap-3">
-            <div class="min-w-0 flex-1">
-              <p id="news-notify-title" class="news-h" style="margin-top:0">📲 Thông báo trên điện thoại</p>
-              <p id="news-notify-sub" class="news-b"></p>
-            </div>
-            <button id="news-notify-toggle" type="button" aria-pressed="false" class="news-toggle">Bật</button>
           </div>
           <div class="space-y-2">
             <h3 id="news-sky-title" class="text-[12px] font-mono uppercase tracking-wider text-jade">Sắp diễn ra trên bầu trời · 7 ngày</h3>
@@ -11775,81 +11765,9 @@
         if (mark) { storageSet(N.KEY_SEEN, N.serializeSeen(N.markSeen(seen, feed.concat(sky)))); }
         newsBadge();
       }
-      function newsOpen() { newsRender(true); notifySync(); newsFetch(false); newsToastHide(); }
-      /* SKY-048: phone-style notifications, only once the user turns them on and the system allows them.
-         Android: sky reminders scheduled on the device + posts through @capacitor/local-notifications.
-         Web: posts through the browser's notifications while the page is open. Otherwise: a small banner in the app. */
-      const NOTIFY = { denied: false, skyAt: 0, busy: false };
-      function notifyNative() {
-        const C = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor
-          : (/[?&]debug=1\b/.test(location.search) ? window.__skyNativeStub : null);   // the E2E stand-in for the Android plugin
-        return C && C.Plugins && C.Plugins.LocalNotifications ? C.Plugins.LocalNotifications : null;
-      }
-      const notifyWeb = () => typeof window.Notification === "function";
-      function notifyOn() { return !!window.SkyNotify && storageGet(window.SkyNotify.KEY_ON) === "1"; }
-      async function notifyAllowed() {
-        const LN = notifyNative();
-        if (LN) { try { return (await LN.checkPermissions()).display === "granted"; } catch (e) { return false; } }
-        return notifyWeb() && window.Notification.permission === "granted";
-      }
-      function notifyPlan() {
-        const SN = window.SkyNotify, A = window.Astronomy, p = state.profile, now = Date.now();
-        if (!SN || !A || !window.SkyEvents) return [];
-        try { return SN.planReminders(window.SkyEvents.upcoming(A, { lat: p.lat, lon: p.lon }, now, 31, METEOR_SHOWERS), now, { lang: state.lang }); } catch (e) { return []; }
-      }
-      async function notifyCancelSky() {
-        const LN = notifyNative(), SN = window.SkyNotify; if (!LN || !SN) return;
-        const prev = SN.parseList(storageGet(SN.KEY_SCHEDULED)).map(Number).filter((n) => n > 0);
-        if (prev.length) { try { await LN.cancel({ notifications: prev.map((id) => ({ id })) }); } catch (e) { /* gone already */ } }
-        storageSet(SN.KEY_SCHEDULED, "[]");
-      }
-      async function notifyScheduleSky(force) {
-        const LN = notifyNative(), SN = window.SkyNotify;
-        if (!LN || !SN || !notifyOn()) return;
-        if (!force && Date.now() - NOTIFY.skyAt < 6 * 3600000) return;
-        if (!(await notifyAllowed())) return;
-        NOTIFY.skyAt = Date.now();
-        await notifyCancelSky();
-        const plan = notifyPlan();
-        if (plan.length) {
-          try {
-            await LN.schedule({ notifications: plan.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true }, isExactNotification: false, extra: { evAt: r.evAt } })) });
-            storageSet(SN.KEY_SCHEDULED, JSON.stringify(plan.map((r) => String(r.id))));
-          } catch (e) { /* the system refused; the in-app list still has them */ }
-        }
-      }
-      async function notifyToggle() {
-        const SN = window.SkyNotify; if (!SN || NOTIFY.busy) return;
-        NOTIFY.busy = true;
-        try {
-          if (notifyOn()) { storageSet(SN.KEY_ON, "0"); await notifyCancelSky(); return; }
-          let ok = false;
-          const LN = notifyNative();
-          try {
-            if (LN) ok = (await LN.requestPermissions()).display === "granted";
-            else if (notifyWeb()) ok = (await window.Notification.requestPermission()) === "granted";
-          } catch (e) { ok = false; }
-          NOTIFY.denied = !ok;
-          if (!ok) return;
-          storageSet(SN.KEY_ON, "1");
-          await notifyScheduleSky(true);
-        } finally { NOTIFY.busy = false; notifySync(); }
-      }
-      function notifySync() {
-        const en = state.lang === "en", btn = $("news-notify-toggle"); if (!btn) return;
-        const on = notifyOn(), native = !!notifyNative(), can = native || notifyWeb();
-        btn.disabled = !can;
-        btn.setAttribute("aria-pressed", on ? "true" : "false");
-        btn.textContent = on ? (en ? "On" : "Đang bật") : (en ? "Turn on" : "Bật");
-        setTxt("news-notify-title", en ? "📲 Phone notifications" : "📲 Thông báo trên điện thoại");
-        setTxt("news-notify-sub", !can ? (en ? "This device cannot show notifications; news stays in this tab." : "Thiết bị này không hiện được thông báo; tin vẫn nằm trong tab này.")
-          : NOTIFY.denied ? (en ? "Notifications are blocked. Allow SkyWardX in your phone or browser settings, then try again." : "Thông báo đang bị chặn. Hãy cho phép SkyWardX trong cài đặt của điện thoại hoặc trình duyệt rồi bật lại.")
-          : on && native ? (en ? "On: eclipses, meteor showers and planets visible from your place are announced ahead of time, and new posts show like any app's." : "Đang bật: nhật/nguyệt thực, mưa sao băng, hành tinh thấy được ở chỗ bạn được nhắc trước, tin mới hiện như thông báo của các app khác.")
-          : on ? (en ? "On: new posts show as browser notifications while SkyWardX is open. Sky reminders come with the Android app." : "Đang bật: tin mới hiện thành thông báo của trình duyệt khi SkyWardX đang mở. Nhắc sự kiện bầu trời có trong app Android.")
-          : (en ? "Off: news shows only inside the app." : "Đang tắt: tin mới chỉ hiện trong app."));
-      }
+      function newsOpen() { newsRender(true); newsFetch(false); newsToastHide(); }
+      /* SKY-048: a new post is announced inside the app only — a small banner, once per post (the newest unread one) */
       const newsHasIcon = (t) => /^\p{Extended_Pictographic}/u.test(t || "");
-      const newsNoteTitle = (t) => (newsHasIcon(t) ? t : "🔔 " + t);
       function newsToastHide() { const t = $("news-toast"); if (t) { t.hidden = true; clearTimeout(t._t); } }
       function newsToast(title) {
         const t = $("news-toast"); if (!t) return;
@@ -11858,46 +11776,16 @@
         t.hidden = false; clearTimeout(t._t);
         t._t = setTimeout(() => { t.hidden = true; }, 7000);
       }
-      async function notifyAnnounce() {
+      function notifyAnnounce() {
         const SN = window.SkyNotify, N = window.SkyNews; if (!SN || !N) return;
         const r = SN.pickNews(NEWS.feed, newsSeen(), SN.parseList(storageGet(SN.KEY_ANNOUNCED)));
         storageSet(SN.KEY_ANNOUNCED, JSON.stringify(r.announced));
-        if (!r.item || state.activeTab === "news") return;
-        const title = N.text(r.item.title, state.lang), body = N.text(r.item.body, state.lang).slice(0, 160);
-        if (notifyOn() && (await notifyAllowed())) {
-          const LN = notifyNative();
-          try {
-            if (LN) { await LN.schedule({ notifications: [{ id: SN.idOf("news:" + r.item.id), title: newsNoteTitle(title), body, isExactNotification: false, extra: { tab: "news" } }] }); return; }
-            const reg = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
-            if (reg && reg.showNotification) { await reg.showNotification(newsNoteTitle(title), { body, tag: "skw-news", data: { url: "./#news" } }); return; }
-            new window.Notification(newsNoteTitle(title), { body, tag: "skw-news" }); return;
-          } catch (e) { /* fall back to the banner */ }
-        }
-        newsToast(title);
+        if (r.item && state.activeTab !== "news") newsToast(N.text(r.item.title, state.lang));
       }
       function notifyInit() {
-        notifySync();
-        on("news-notify-toggle", "click", () => notifyToggle());
         on("news-toast", "click", () => { newsToastHide(); switchTab("news"); });
-        const LN = notifyNative();
-        if (LN && LN.addListener) {
-          try {
-            LN.addListener("localNotificationActionPerformed", (a) => {
-              const ex = (a && a.notification && a.notification.extra) || {};
-              if (Number.isFinite(Number(ex.evAt))) newsAct("sky:@" + ex.evAt);
-              else switchTab("news");
-            });
-          } catch (e) { /* optional */ }
-        }
-        if (location.hash === "#news") setTimeout(() => switchTab("news"), 300);
-        setTimeout(() => notifyScheduleSky(false), 4000);
-        document.addEventListener("visibilitychange", () => { if (!document.hidden) notifyScheduleSky(false); });
       }
       function newsAct(id) {
-        if (id.indexOf("sky:@") === 0) {   // a tapped sky reminder: go to that moment
-          const ms = Number(id.slice(5)); if (!Number.isFinite(ms)) return;
-          switchTab("sky"); state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput(); return;
-        }
         const it = newsItems(Date.now()).find((x) => x.id === id); if (!it || !it.action) return;
         const a = it.action;
         if (a.type === "tab") { switchTab(a.value); return; }
@@ -16690,7 +16578,7 @@
           flyDest: () => { const s = state.sys; return s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId); },
           ckState: () => { const c = state.cockpit; return { mode: state.skyMode, phase: c.phase, destType: c.destType, targetId: c.targetId, label: c.destLabel, ra: c.destRa, dec: c.destDec, distLy: c.destDistLy }; },
           uniZoom: (f) => sysZoomBy(f, true),
-          newsFetch: () => newsFetch(true), notifyPlan: () => notifyPlan(),
+          newsFetch: () => newsFetch(true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
           uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },
           uniSetEpoch: async (T, frame) => { const s = state.sys; await ensureNearMotion(); s.neighT = T; if (frame) s.neighFrame = frame; s.neighPlay = 0; uniEpochSync(); return !!sysCM().nearMotion(); },
@@ -19432,7 +19320,6 @@
         setTxt("nav-lbl-news", state.lang === "en" ? "News" : "Thông Báo");
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", state.lang === "en" ? "Notifications" : "Thông báo"); }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
-        if (typeof notifySync === "function") notifySync();
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
         if (typeof syncCulturalNatureBanners === "function") syncCulturalNatureBanners();

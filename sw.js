@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky048-1";
+const CACHE_NAME = "skywardx-v3.6-sky049-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -143,13 +143,3 @@ self.addEventListener("fetch", (event) => {
   })());
 });
 
-// SKY-048: a tapped news notification opens (or focuses) the app on its Thông Báo tab
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const url = new URL("./#news", self.registration.scope).href;
-  event.waitUntil((async () => {
-    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const c of all) { if ("focus" in c) { try { await c.navigate(url); } catch (e) { /* cross-state */ } return c.focus(); } }
-    return self.clients.openWindow(url);
-  })());
-});

@@ -1273,7 +1273,7 @@
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
                 <button id="sys-card-surface" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[12px]">🪐 Xem bề mặt</button>
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">◎ Bám theo</button>
-                <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">🚀 Bay tới</button>
+                <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-gold/15 border border-gold/70 text-gold font-bold text-[12px]">🚀 Du hành</button>
                 <button id="sys-card-story" type="button" class="story-btn hidden px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">🔊 Kể chuyện</button>
               </div>
               </div>
@@ -2828,7 +2828,7 @@
           sysCardSurface: "🪐 Xem bề mặt",
           sysCardFollow: "◎ Bám theo",
           sysCardUnfollow: "☀ Về Mặt Trời",
-          sysCardFly: "🚀 Bay tới",
+          sysCardFly: "🚀 Du hành",
           sysLHelio: "Cách Mặt Trời",
           sysLEarth: "Cách Trái Đất",
           sysLLight: "Ánh sáng đi mất",
@@ -3349,7 +3349,7 @@
           sysCardSurface: "🪐 View surface",
           sysCardFollow: "◎ Follow",
           sysCardUnfollow: "☀ Back to Sun",
-          sysCardFly: "🚀 Fly",
+          sysCardFly: "🚀 Travel",
           sysLHelio: "From the Sun",
           sysLEarth: "From Earth",
           sysLLight: "Light-time",
@@ -9660,6 +9660,69 @@
       }
       function startCockpitFlightTo(targetId) { armCockpitDestination(targetId); }
 
+      /* SKY-044: one tap 🚀 Du hành from any card of the universe map. A body the cockpit knows flies as itself; anything
+         else becomes a waypoint at its direction and distance from Earth. dest: {body} | {label, ra, dec, distLy} */
+      function ckFlyableBody(id) {
+        const o = id && getMasterCatalog().find((x) => x.id === id);
+        return o && CK_DEST_TYPES.has(o.type) && !o.noFly && !o.ourGalaxy && !o.craftOnly ? o.id : null;
+      }
+      function geoDestOfBody(id, label) {      // a solar-system body at its place now (Astronomy Engine, J2000 equatorial)
+        const A = window.Astronomy;
+        if (!A || !A.GeoVector) return null;
+        try {
+          const v = A.GeoVector(id, getSimDate(), true), d = Math.hypot(v.x, v.y, v.z);
+          if (!(d > 0)) return null;
+          return { label, ra: mod360(Math.atan2(v.y, v.x) * 180 / Math.PI), dec: Math.asin(v.z / d) * 180 / Math.PI, distLy: d / 63241.077 };
+        } catch (e) { return null; }
+      }
+      function uniFlyDest(it) {
+        const s = state.sys, CM = sysCM();
+        if (!it || it.you || it.kind === "ring" || it.eclRing || it.satPlane || it.sgPlane || it.sunOrbit || it.realData) return null;
+        const body = ckFlyableBody(it.catId && it.catId !== "MilkyWay" ? it.catId : (it.id === "Moon" || it.id === "Sun" ? it.id : ""));
+        if (body) return { body };
+        if (s.level === "earth") return null;              // the zones around Earth: we are already there
+        const label = (state.lang === "en" ? it.en : it.vi) || it.en || it.id;
+        if (/^tno:/.test(it.id)) {                          // a dwarf planet / TESS TNO-2 dot: its place now, seen from Earth
+          const TN = window.SkyTno, A = window.Astronomy;
+          if (!TN || !A) return null;
+          try {
+            const h = TN.helioEcl(it.id.slice(4), getSimDate()), e = A.HelioVector("Earth", getSimDate());
+            const ob = 23.4392911 * Math.PI / 180, x = h[0], y = h[1] * Math.cos(ob) - h[2] * Math.sin(ob), z = h[1] * Math.sin(ob) + h[2] * Math.cos(ob);
+            const gx = x - e.x, gy = y - e.y, gz = z - e.z, d = Math.hypot(gx, gy, gz);
+            return d > 0 ? { label, ra: mod360(Math.atan2(gy, gx) * 180 / Math.PI), dec: Math.asin(gz / d) * 180 / Math.PI, distLy: d / 63241.077 } : null;
+          } catch (err) { return null; }
+        }
+        if (regNum(it.ra) && regNum(it.dec) && it.dist > 0) return { label, ra: it.ra, dec: it.dec, distLy: it.dist };
+        if (!CM || !Array.isArray(it.p)) return null;
+        const you = (CM.levelItems(s.level) || []).find((x) => x.you);
+        const o = you ? you.p : [0, 0, 0];
+        const gx = it.p[0] - o[0], gy = it.p[1] - o[1], gz = it.p[2] - o[2], d = Math.hypot(gx, gy, gz);
+        if (!(d > 0)) return null;                          // the place you are in (the Local Group ...)
+        const l = mod360(Math.atan2(gy, gx) * 180 / Math.PI), b = Math.asin(gz / d) * 180 / Math.PI, rd = CM.galToRaDec(l, b);
+        return { label, ra: rd.ra, dec: rd.dec, distLy: d };
+      }
+      function sysFlyDest(id) {
+        if (!id || id === "Earth") return null;
+        const body = ckFlyableBody(id);
+        if (body) return { body };
+        const nm = SYS_NAMES && SYS_NAMES[id] ? SYS_NAMES[id][state.lang === "en" ? "en" : "vi"] : id;
+        return geoDestOfBody(id, nm);
+      }
+      function cockpitFlyNow(dest) {
+        if (!dest) return false;
+        if (dest.body) { armCockpitDestination(dest.body, { silent: true }); launchCockpitTrip(); return true; }
+        const ck = state.cockpit;
+        ck.destType = "coords"; ck.destLabel = dest.label; ck.destRa = mod360(dest.ra); ck.destDec = Math.max(-89.9, Math.min(89.9, dest.dec)); ck.destDistLy = Math.max(1e-6, dest.distLy);
+        if (ck.legIndex > 0 || (ck.route && ck.route.length > 1) || ck.originType === "body") { ck.originType = "gps"; ck.originId = "Earth"; }
+        ck.route = []; ck.legIndex = 0; ck.progress = 0; ck.flying = false; ck.phase = "armed";
+        ckResetOrbit(false);
+        ck.lookYawDeg = 0; ck.lookPitchDeg = 0; ck.lookRollDeg = 0;
+        ["detail-sheet", "search-drawer", "target-hud", "habitable-drawer", "cockpit-route-sheet"].forEach((x) => { const e = $(x); if (e) e.classList.add("hidden"); });
+        if (SHEETS.cockpit) SHEETS.cockpit.reveal();
+        launchCockpitTrip();
+        return true;
+      }
+
       function launchCockpitTrip() {
         const ck = state.cockpit;
         ck.phase = "flying";
@@ -15574,8 +15637,7 @@
         if (it.info) ev = state.lang === "en" ? it.info.en : it.info.vi;
         if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
-        const canFly = !!it.catId && it.catId !== "MilkyWay" && getMasterCatalog().some((x) => x.id === it.catId && !x.noFly);
-        show(["sys-card-fly"], canFly);
+        show(["sys-card-fly"], !!uniFlyDest(it));
         c.classList.remove("hidden");
         storyRefreshBtns();
         syncZoomRockerPosition();
@@ -15756,7 +15818,7 @@
         }
         setTxt("sys-card-events", ec.list.map(sysEventText).join(" • "));
         const sf = $("sys-card-surface"); if (sf) sf.classList.toggle("hidden", id === "Pluto");
-        const fl = $("sys-card-fly"); if (fl) fl.classList.toggle("hidden", id === "Pluto");
+        const fl = $("sys-card-fly"); if (fl) fl.classList.toggle("hidden", !sysFlyDest(id));
         const fo = $("sys-card-follow");
         if (fo) { fo.classList.toggle("hidden", id === "Sun" && s.focusId === "Sun"); fo.textContent = s.focusId === id && id !== "Sun" ? t("sysCardUnfollow") : (id === "Sun" ? t("sysCardUnfollow") : t("sysCardFollow")); }
         syncZoomRockerPosition();
@@ -16217,8 +16279,7 @@
         on("sys-card-surface", "click", () => { if (s.selectedId) openPlanetOrbitMode(s.selectedId); });
         on("sys-card-follow", "click", () => { if (!s.selectedId) return; sysFocus(s.focusId === s.selectedId ? "Sun" : s.selectedId); });
         on("sys-card-fly", "click", () => {
-          if (s.uniSel) { if (s.uniSel.catId) armCockpitDestination(s.uniSel.catId); return; }
-          if (s.selectedId) startCockpitFlightTo(s.selectedId === "Earth" ? "Moon" : s.selectedId);
+          cockpitFlyNow(s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId));
         });
         on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }));
         window.addEventListener("resize", fitModeBar);
@@ -16237,6 +16298,9 @@
           uniScreen: () => { const sc = window.SkyWebGLEngine.getUniverseScreen(); const out = []; for (let i = 0; i < sc.n; i++) { const o = sc.items[i]; out.push({ id: o.id, k: o.k, x: o.x, y: o.y, vis: o.vis, you: o.you, kind: o.kind }); } return { level: sc.level, cw, ch, items: out }; },
           uniWorldOf: (ra, dec) => { const r = window.SkyWebGLEngine.debugProjectRaDecSys(ra, dec); return r ? r.world : null; },
           uniTap: (x, y) => sysTapAt(x, y),
+          uniOpen: (lv, id) => openUniEntry(lv, id),
+          flyDest: () => { const s = state.sys; return s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId); },
+          ckState: () => { const c = state.cockpit; return { mode: state.skyMode, phase: c.phase, destType: c.destType, targetId: c.targetId, label: c.destLabel, ra: c.destRa, dec: c.destDec, distLy: c.destDistLy }; },
           uniZoom: (f) => sysZoomBy(f, true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
           uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },

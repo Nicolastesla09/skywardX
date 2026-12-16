@@ -651,3 +651,23 @@
   .pl-tools-btn { padding: 4px 9px; }
   .pl-tools-btn .pl-tools-lbl { display: none; }
 }
+
+/* SKY-046: on a PC in full screen the dock is a side panel, not a half-screen band;
+   on the phone it sits on the bottom edge of the sky (no strip of empty sky under it) */
+#physics-lab-dock {
+  bottom: 6px;
+}
+@media (min-width: 760px) {
+  .phone-shell.is-fullscreen #physics-lab-dock {
+    right: auto;
+    width: min(460px, 36vw);
+    bottom: 12px;
+    left: 12px;
+  }
+  .phone-shell.is-fullscreen #physics-lab-dock.lab-snap-half {
+    max-height: min(46%, 440px);
+  }
+  .phone-shell.is-fullscreen #physics-lab-dock.lab-snap-full {
+    max-height: min(76%, 720px);
+  }
+}

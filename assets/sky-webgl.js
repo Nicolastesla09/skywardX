@@ -4445,6 +4445,21 @@
         sysProject(S, cam, w.x - d2.prec[0] * 1.3 * L, w.y - d2.prec[1] * 1.3 * L, w.z - d2.prec[2] * 1.3 * L, cw, ch, o.p2);
         n++;
       }
+      // SKY-046: zooming in on the Earth lands in the Earth–Moon view, which draws its own Earth; its axes go on that Earth
+      const UE = lv === "earth" && U && U.root.visible && U.levels && U.levels.earth && U.levels.earth.earth, dE = f.axes && f.axes.Earth;
+      if (UE && dE && !immersiveOn) {
+        const ws = UE.ws || (UE.ws = new THREE.Vector3()), wc = UE.wc || (UE.wc = new THREE.Vector3());
+        UE.eOrient.getWorldPosition(wc); UE.eOrient.getWorldScale(ws);
+        const L = Math.max(UE.RE * ws.x * 2.2, 48 * wpp * wc.distanceTo(cam.position));
+        const o = list[n] || (list[n] = { id: "", c: {}, n: {}, s: {}, p1: {}, p2: {} });
+        o.id = "Earth";
+        sysProject(S, cam, wc.x, wc.y, wc.z, cw, ch, o.c);
+        sysProject(S, cam, wc.x + dE.spin[0] * L, wc.y + dE.spin[1] * L, wc.z + dE.spin[2] * L, cw, ch, o.n);
+        sysProject(S, cam, wc.x - dE.spin[0] * L, wc.y - dE.spin[1] * L, wc.z - dE.spin[2] * L, cw, ch, o.s);
+        sysProject(S, cam, wc.x + dE.prec[0] * 1.3 * L, wc.y + dE.prec[1] * 1.3 * L, wc.z + dE.prec[2] * 1.3 * L, cw, ch, o.p1);
+        sysProject(S, cam, wc.x - dE.prec[0] * 1.3 * L, wc.y - dE.prec[1] * 1.3 * L, wc.z - dE.prec[2] * 1.3 * L, cw, ch, o.p2);
+        n++;
+      }
       list.length = n;
     }
     const sunE = S.screenById.Sun;

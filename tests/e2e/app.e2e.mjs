@@ -395,3 +395,31 @@ test("planet axes: Earth's card gives its tilt and precession, the axes toggle d
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("Vòng đời: Betelgeuse's life from its detail card, with its source, its end and the supernova tonight; playback is Pro", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => window.__skyDebug.openDetail("Betelgeuse"));
+    await page.waitForTimeout(800);
+    assert.equal(await visible(page, "#det-btn-life"), true);
+    await page.click("#det-btn-life");
+    await page.waitForTimeout(400);
+    assert.equal(await visible(page, "#life-modal"), true);
+    assert.match(await page.textContent("#life-sub"), /16,5–19,0 M☉/);
+    const facts = await page.textContent("#life-facts");
+    assert.match(facts, /siêu tân tinh/);
+    assert.match(facts, /Nếu nổ tối nay: cấp sáng ≈ −10,6/);
+    assert.match(await page.textContent("#life-src"), /Hurley, Pols & Tout 2000.*Joyce et al\. 2020/);
+    const life = await page.evaluate(() => window.__skyDebug.life());
+    assert.equal(life.kind, "measured");
+    await page.evaluate(() => { const s = document.getElementById("life-t"); s.value = "50"; s.dispatchEvent(new Event("input", { bubbles: true })); });
+    assert.match(await page.textContent("#life-now"), /^Hình thành/);
+    await page.click("#btn-life-play");
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), true, "Explorer: playback opens the plans");
+    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, false);
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

@@ -2590,6 +2590,7 @@
     <script src="./app/astronomy/tonight.js"></script>
     <script src="./app/astronomy/sky-events.js"></script>
     <script src="./app/astronomy/star-life.js"></script>
+    <script src="./app/astronomy/star-search.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -2974,6 +2975,11 @@
           faintNoteBino: "Cấp sáng {mag}: ngoài tầm mắt thường; cần ống nhòm hoặc kính thiên văn.",
           searchShowMore: "Hiện thêm {n} kết quả",
           searchLoadingMore: "⏳ Đang tải thêm dữ liệu thiên hà và sao lân cận…",
+          searchHygLoading: "⏳ Đang tải danh mục 120.000 sao (HYG)…",
+          hygProp_nearest: "Những sao gần Mặt Trời nhất", hygProp_brightest: "Những sao sáng nhất trên bầu trời", hygProp_redgiant: "Sao khổng lồ đỏ (K/M, lớp III), sáng nhất trước",
+          hygProp_supergiant: "Sao siêu khổng lồ (lớp I), sáng nhất trước", hygProp_whitedwarf: "Sao lùn trắng, gần nhất trước", hygProp_reddwarf: "Sao lùn đỏ, gần nhất trước",
+          hygProp_variable: "Sao biến quang, sáng nhất trước", hygProp_exohost: "Sao có hành tinh đã xác nhận, gần nhất trước", hygNaked: "chỉ sao thấy bằng mắt thường (cấp ≤ 6)",
+          hygPropNote: "Theo danh mục HYG v4.1 (120.000 sao, CC BY-SA 4.0); loại sao đọc từ phổ đã ghi trong danh mục.",
           storyLevelAria: "Nghe chuyện về {level}",
           searchTopicBadge: "📖 Chuyện vũ trụ",
           searchTopicListen: "🔊 Nghe",
@@ -3490,6 +3496,11 @@
           faintNoteBino: "Magnitude {mag}: beyond the naked eye; needs binoculars or a telescope.",
           searchShowMore: "Show {n} more results",
           searchLoadingMore: "⏳ Loading more galaxies and nearby stars…",
+          searchHygLoading: "⏳ Loading the 120,000-star HYG catalogue…",
+          hygProp_nearest: "The stars nearest the Sun", hygProp_brightest: "The brightest stars in the sky", hygProp_redgiant: "Red giants (K/M, class III), brightest first",
+          hygProp_supergiant: "Supergiants (class I), brightest first", hygProp_whitedwarf: "White dwarfs, nearest first", hygProp_reddwarf: "Red dwarfs, nearest first",
+          hygProp_variable: "Variable stars, brightest first", hygProp_exohost: "Stars with confirmed planets, nearest first", hygNaked: "naked-eye stars only (mag ≤ 6)",
+          hygPropNote: "From the HYG v4.1 catalogue (120,000 stars, CC BY-SA 4.0); star types are read from the catalogued spectrum.",
           storyLevelAria: "Listen to the story of {level}",
           searchTopicBadge: "📖 Cosmic story",
           searchTopicListen: "🔊 Listen",
@@ -4722,6 +4733,12 @@
         { id: "Proxima_b", label: "🌍 Proxima b", labelEn: "🌍 Proxima b" },
         { id: "M31", label: "🌌 Andromeda (M31)", labelEn: "🌌 Andromeda (M31)" },
         { id: "SgrA", label: "🕳 Hố đen Sgr A*", labelEn: "🕳 Sgr A* black hole" },
+        { query: "sao gần nhất", label: "⭐ Sao gần nhất", labelEn: "⭐ Nearest stars" },
+        { query: "sao sáng nhất", label: "⭐ Sao sáng nhất", labelEn: "⭐ Brightest stars" },
+        { query: "sao khổng lồ đỏ", label: "🔴 Sao khổng lồ đỏ", labelEn: "🔴 Red giants" },
+        { query: "sao lùn trắng", label: "⚪ Sao lùn trắng", labelEn: "⚪ White dwarfs" },
+        { query: "sao có hành tinh", label: "🪐 Sao có hành tinh", labelEn: "🪐 Stars with planets" },
+        { query: "HD 209458", label: "🔢 Tìm theo số: HD 209458", labelEn: "🔢 By number: HD 209458" },
       ];
 
       const SEARCH_CATS = [
@@ -7083,7 +7100,63 @@
         const R = registryEnsure();
         if (!R) return [];
         opts = Object.assign({ extraResolvers: [regGalaxyResolver] }, opts || {});
-        return R.search(q, opts);
+        const base = R.search(q, opts);
+        const hy = hygHits(q, R);
+        if (!hy.length) return base;
+        const seen = new Set(hy.map((x) => x.e.id));
+        return hy.concat(base.filter((x) => !seen.has(x.e.id)));
+      }
+      /* ---------------- SKY-043: the whole HYG v4.1 catalogue (120,000 stars) for catalogue numbers and property questions ---------------- */
+      const HYG = { idx: null, loading: false, failed: false, prop: null, n: 0, tags: new Map() };
+      function ensureHygIndex() {
+        if (HYG.idx) return Promise.resolve(true);
+        if (HYG._p) return HYG._p;
+        const SSx = window.SkyStarSearch, SCa = window.SkyCatalog;
+        if (!SSx || !SCa) return Promise.resolve(false);
+        HYG.loading = true;
+        HYG._p = (async () => {
+          if (!window.SkyHygIndex) await SCa.loadScript("./assets/catalog/stars-hyg.js");
+          HYG.idx = SSx.build(window.SkyHygIndex);
+          return true;
+        })().catch(() => { HYG.failed = true; HYG._p = null; return false; }).finally(() => {
+          HYG.loading = false;
+          const dr = $("search-drawer"); if (dr && !dr.classList.contains("hidden") && state.searchQuery) renderSearchResults();
+        });
+        return HYG._p;
+      }
+      /* one HYG row as a registry entry; a star the registry already knows (by HIP number or proper name) is used as it is */
+      function hygEntryOf(i, R) {
+        const x = window.SkyStarSearch.entry(HYG.idx, i);
+        if (!x) return null;
+        const known = (x.hip && R && (R.get("NM:HIP" + x.hip) || R.resolve("HIP " + x.hip))) || (x.proper && R && R.resolve(x.proper));
+        const tag = x.desig.slice(0, 2).join(" · ") + (x.spect ? " · " + x.spect : "");
+        if (known && known.kind !== "constellation") { const ref = regRefOf(known); if (ref.absmag == null && regNum(x.absmag)) ref.absmag = x.absmag; if (!ref.spect) ref.spect = x.spect; HYG.tags.set(known.id, tag); return known; }
+        let e = REG.synth.get(x.id);
+        if (!e) {
+          e = { id: x.id, kind: "star", type: "star", vi: x.name, en: x.name, ra: x.ra, dec: x.dec, distLy: x.distLy, mag: x.mag, spect: x.spect, absmag: x.absmag, hip: x.hip,
+            desig: x.desig, aliases: [], kindText: REG_KIND_TEXT.star, src: ["hyg"], fame: 20, modes: { sky: true }, route: "sky", resolved: true };
+          e.ref = regRefOf(e);
+          REG.synth.set(x.id, e);
+        }
+        HYG.tags.set(e.id, tag);
+        return e;
+      }
+      function hygHits(q, R) {
+        const SSx = window.SkyStarSearch;
+        HYG.prop = null; HYG.tags.clear();
+        const pq = SSx ? SSx.parseQuery(q) : null;
+        if (!pq) return [];
+        if (!HYG.idx) { if (!HYG.failed) ensureHygIndex(); return []; }
+        let idxs = [];
+        if (pq.kind === "id") { const i = SSx.lookup(HYG.idx, pq.cat, pq.num, pq.comp); if (i >= 0) idxs = [i]; }
+        else {
+          const key = pq.prop + (pq.naked ? ":6" : "");
+          HYG.memo = HYG.memo || new Map();
+          if (!HYG.memo.has(key)) HYG.memo.set(key, SSx.query(HYG.idx, pq.prop, { limit: 40, naked: pq.naked }));   // a sort over 120,000 stars: once per question
+          idxs = HYG.memo.get(key); HYG.prop = pq;
+        }
+        HYG.n = idxs.length;
+        return idxs.map((i, k) => { const e = hygEntryOf(i, R); return e ? { e, tier: -1 + k * 1e-4, score: 0 } : null; }).filter(Boolean);
       }
 
       /* every id a user can reach by tapping somewhere in the app, grouped by surface (used by the consistency test) */
@@ -8664,8 +8737,11 @@
             <span class="shrink-0 text-[12px] font-mono text-jade">${escapeHtml(t("searchTopicListen"))}</span>
           </div>`;
         }).join("");
-        const loadingHtml = lazyNeeded && REG.loading ? `<p class="px-2 py-2 text-[12px] font-mono text-muted" data-reg-loading="1">${escapeHtml(t("searchLoadingMore"))}</p>` : "";
-        listEl.innerHTML = topicHtml + sysHtml + fxHtml + filtered.slice(0, state.searchQuery ? (state.searchMore || 20) : 60).map((item) => {
+        const hygWait = qNorm && HYG.loading && window.SkyStarSearch && window.SkyStarSearch.parseQuery(qNorm);
+        const loadingHtml = (lazyNeeded && REG.loading) || hygWait ? `<p class="px-2 py-2 text-[12px] font-mono text-muted" data-reg-loading="1">${escapeHtml(hygWait ? t("searchHygLoading") : t("searchLoadingMore"))}</p>` : "";
+        const hygProp = qNorm && HYG.prop && HYG.n ? HYG.prop : null;
+        const propHtml = hygProp ? `<div class="px-1 pt-0.5" data-hyg-prop="${hygProp.prop}"><p class="text-[12px] font-mono font-semibold text-gold">⭐ ${escapeHtml(t("hygProp_" + hygProp.prop))}${hygProp.naked ? " · " + escapeHtml(t("hygNaked")) : ""}</p><p class="text-[12px] text-muted">${escapeHtml(t("hygPropNote"))}</p></div>` : "";
+        listEl.innerHTML = topicHtml + sysHtml + fxHtml + propHtml + filtered.slice(0, state.searchQuery ? (state.searchMore || 20) : 60).map((item) => {
           const ent = regEntryFor(item.id);
           const noPos = !!item.regOnly && !item.hasPos;
           const hor = noPos ? { az: 0, alt: -90 } : getObjHorizontal(item, now);
@@ -8695,7 +8771,7 @@
           const storyBtn = storyCanTellCat(item) ? `<button type="button" data-story-id="${escapeHtml(item.id)}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[12px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(storyBtnAria(item, isEn))}">🔊${storyDurLabel(item)}</button>` : "";
           const rt1 = item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : isHomeWorld ? "0 ly" : noPos ? "🌌" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`;
           const rt2 = item.craftOnly ? (isEn ? "CARD" : "THẺ") : isHomeWorld ? "LAT/LON" : noPos ? (isEn ? "MAP" : "BẢN ĐỒ") : `AZ ${Math.round(hor.az)}°`;
-          const idShow = /^HYG[_\d]/.test(item.id) ? (item.hip ? "HIP " + item.hip : "") : item.id.replace(/_/g, " ").replace(/^NM:/, "").replace(/^G:/, "").replace(/^U:/, "");   // an internal HYG row id is not a name: show the HIP number or nothing
+          const idShow = HYG.tags.has(item.id) ? HYG.tags.get(item.id) : /^HYG[_\d]/.test(item.id) ? (item.hip ? "HIP " + item.hip : "") : item.id.replace(/_/g, " ").replace(/^NM:/, "").replace(/^G:/, "").replace(/^U:/, "");   // an internal HYG row id is not a name: show the HIP number or nothing
           return `
             <div data-pick-id="${escapeHtml(item.id)}" data-pick-type="${item.type}" role="button" tabindex="0"
               class="w-full p-3 rounded-xl bg-surface border border-[rgba(244,240,232,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
@@ -11603,7 +11679,7 @@
       /* "M31 — Andromeda" for catalogue ids; just the name when the id adds nothing (MilkyWay, Proxima_b…). */
       function objTitleWithId(obj) {
         const nm = objDisplayName(obj);
-        const idTxt = String(obj.id || "").replace(/_/g, " ");
+        const idTxt = String(obj.id || "").replace(/_/g, " ").replace(/^(NM|HYG|G|U):/, "").replace(/^(HIP|HD)(\d)/, "$1 $2");   // internal registry prefixes are not names
         const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
         if (!idTxt || obj.ourGalaxy || norm(nm).includes(norm(idTxt))) return nm;
         return `${idTxt} — ${nm}`;

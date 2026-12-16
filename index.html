@@ -1508,6 +1508,7 @@
                   <p id="det-alt" class="text-sm font-mono font-bold text-jade mt-0.5">--°</p>
                 </div>
               </div>
+                <button id="det-btn-life" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-obsidian border border-gold/50 text-gold font-mono font-bold text-xs hover:bg-gold/15 transition">⏳ Vòng đời ngôi sao</button>
               </div>
               <div data-tier="full" class="space-y-3">
               <!-- Cosmic Sound & Sonification Card -->
@@ -2347,6 +2348,26 @@
         </div>
 
         <!-- Blueprint v3.1: Inspect Equations Modal -->
+        <!-- SKY-041: star life cycle -->
+        <div id="life-modal" role="dialog" aria-modal="true" aria-labelledby="life-title" class="hidden absolute inset-0 z-50 bg-obsidian/94 backdrop-blur-md flex flex-col p-3.5 gap-2 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <p id="life-title" class="text-sm font-bold text-gold truncate">⏳ Vòng đời</p>
+              <p id="life-sub" class="text-[12px] font-mono text-muted">--</p>
+            </div>
+            <button id="btn-close-life" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px] shrink-0" aria-label="Đóng">✕</button>
+          </div>
+          <div class="flex-1 overflow-y-auto scroll-area space-y-2.5 pr-0.5">
+            <canvas id="life-canvas" class="block w-full h-44 rounded-xl bg-black/70 border border-gold/25"></canvas>
+            <div id="life-bar" class="relative flex h-8 rounded-lg overflow-hidden border border-gold/30 text-[12px] font-mono"></div>
+            <input id="life-t" type="range" min="0" max="1000" value="0" step="1" class="w-full accent-[#DFBC72]" aria-label="Thời điểm trong đời ngôi sao">
+            <p id="life-now" class="text-[12px] font-mono text-ivory leading-snug">--</p>
+            <p id="life-stage-desc" class="text-[12px] text-ivory/90 leading-relaxed">--</p>
+            <div id="life-facts" class="p-2.5 rounded-xl bg-surface/90 border border-gold/40 space-y-1 text-[12px] text-ivory leading-snug"></div>
+            <button id="btn-life-play" type="button" class="w-full py-2 px-3 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs hover:brightness-110 transition">▶ Tua cả đời</button>
+            <p id="life-src" class="text-[12px] text-muted leading-snug"></p>
+          </div>
+        </div>
         <div id="equations-modal" class="hidden absolute inset-0 z-50 bg-obsidian/92 backdrop-blur-md flex flex-col p-3.5 overflow-hidden">
           <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(223,188,114,0.28)] shrink-0">
             <h2 id="eq-modal-title" class="text-sm font-bold text-gold truncate">Physics Equations &amp; Models</h2>
@@ -2568,6 +2589,7 @@
     <script src="./app/astronomy/tno.js"></script>
     <script src="./app/astronomy/tonight.js"></script>
     <script src="./app/astronomy/sky-events.js"></script>
+    <script src="./app/astronomy/star-life.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -7049,7 +7071,7 @@
         if (e.ref) return e.ref;
         const o = { id: e.id, type: REG_LEGACY_TYPE[e.kind] || "region", vi: e.vi, en: e.en, regOnly: true, regKind: e.kind, noFly: true, uniRef: e.uni || null,
           ra: regNum(e.ra) ? e.ra : 0, dec: regNum(e.dec) ? e.dec : 0, hasPos: regNum(e.ra) && regNum(e.dec), mag: regNum(e.mag) ? e.mag : null, distLy: regNum(e.distLy) ? e.distLy : null,
-          spect: e.spect, hip: e.hip, rv: e.rv, desc: "" };
+          spect: e.spect, absmag: regNum(e.absmag) ? e.absmag : undefined, hip: e.hip, rv: e.rv, desc: "" };
         e.ref = o;
         return o;
       }
@@ -10696,6 +10718,12 @@
         setTxt("det-lookback", formatLookbackTime(distLy, state.lang));
         setTxt("det-travel", formatTravelTimes(distLy, state.lang));
         setTxt("det-radec", `${((obj.ra || 0) / 15).toFixed(2)}h / ${(obj.dec || 0) >= 0 ? "+" : ""}${(obj.dec || 0).toFixed(1)}°`);
+        {   // SKY-041: life cycle button for stars with a published or estimable mass
+          const lb = $("det-btn-life"), SL = window.SkyStarLife;
+          const pr = SL ? SL.profileFor(obj) : null, ok = !!pr && pr.kind !== "none";
+          if (lb) { lb.classList.toggle("hidden", !ok); lb.textContent = isEn ? "⏳ Life of this star" : "⏳ Vòng đời ngôi sao"; }
+          state.lifeObj = ok ? obj : null;
+        }
 
         const enSharedAstro = (v) => {
           if (!v || !isEn) return v;
@@ -11047,6 +11075,293 @@
         if (ap && ap.remainingYears) {
           setTxt("det-life-countdown", `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}`);
         }
+      }
+
+      /* SKY-041: "Vòng đời" — a star's life from cloud to remnant (app/astronomy/star-life.js).
+         Display axis: each stage gets a fixed share of the bar (weights in SkyStarLife.lifeOf), plus one share for the end. */
+      const LIFE_TXT = {
+        vi: {
+          title: "⏳ Vòng đời: {n}", stage: { pms: "Hình thành", ms: "Dãy chính", hg: "Chuyển tiếp", giant: "Khổng lồ đỏ", heb: "Đốt heli", end: "Kết cục" },
+          desc: {
+            pms: "Đám mây khí co lại dưới lực hấp dẫn; tiền sao nóng lên nhờ co rút cho tới khi lõi đủ nóng để đốt hiđrô.",
+            ms: "Đốt hiđrô thành heli trong lõi: giai đoạn dài và ổn định nhất đời sao.",
+            hg: "Hết hiđrô trong lõi: lõi co lại, vỏ phồng ra và nguội đi.",
+            giant: "Hiđrô cháy trong lớp vỏ quanh lõi heli; sao phình thành khổng lồ đỏ, sáng gấp hàng nghìn lần.",
+            heb: "Lõi đủ nóng để đốt heli thành cacbon và oxy.",
+          },
+          fate: { brown_dwarf: "Sao lùn nâu: quá nhẹ để đốt hiđrô, không thành sao thật sự", he_wd: "Từ từ thành sao lùn trắng heli", co_wd: "Thổi lớp vỏ thành tinh vân hành tinh, lõi còn lại là sao lùn trắng", ns: "Nổ siêu tân tinh, lõi còn lại là sao neutron", ns_or_bh: "Nổ siêu tân tinh hoặc sụp thẳng; để lại sao neutron hoặc hố đen (chưa chắc chắn)", bh: "Sụp thành hố đen" },
+          massMeas: "{m} M☉ · số liệu nghiên cứu", massEst: "≈ {m} M☉ · ước lượng từ độ sáng (giả định một sao đơn ở dãy chính; sao đôi làm số này lệch cao)",
+          age: "Tuổi ≈ {a}", ageNone: "Tuổi của chính sao này chưa đo được. Một sao {m} M☉ sống khoảng {t}.",
+          now: "Hiện nay: {s}", total: "Cả đời ≈ {t} (dãy chính {ms})", outlive: "Sống lâu hơn tuổi vũ trụ hiện nay (13,8 tỷ năm): chưa có sao nào như thế chết.",
+          fateL: "Kết cục: {f}", wd: " ({m} M☉)", collapse: "Dự kiến sụp lõi trong khoảng {t} tới.",
+          sn: "Nếu nổ tối nay: cấp sáng ≈ {m} ({lo} đến {hi}) — {c}.", snC: ["sáng hơn trăng tròn, thấy rõ ban ngày", "cỡ trăng bán nguyệt, thấy được cả ban ngày", "sáng hơn Sao Kim, có thể thấy ban ngày", "một ngôi sao rất sáng"],
+          sunRg: "Khi thành khổng lồ đỏ, Mặt Trời phình tới cỡ quỹ đạo Trái Đất, nuốt Sao Thủy và Sao Kim, có thể cả Trái Đất (Schröder & Smith 2008).",
+          moved: "Vị trí 📍 theo giai đoạn đã công bố; công thức SSE cho mốc thời gian khác vài chục phần trăm.",
+          readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · sau {t}",
+          src: "Thời gian các giai đoạn: công thức SSE (Hurley, Pols & Tout 2000), Z = 0,02. Ranh giới kết cục theo khối lượng là gần đúng (còn tùy tốc độ quay, sao đôi, kim loại). Kích thước, màu trong hình và độ sáng sau dãy chính: minh họa.",
+          srcStar: " Khối lượng/tuổi: {s}.", play: "▶ Tua cả đời", playPro: "▶ Tua cả đời + cảnh kết (Pro)", stop: "⏸ Dừng", here: "📍 bây giờ",
+          proMsg: "Tua cả đời và cảnh kết của ngôi sao thuộc gói Pro.", slider: "Thời điểm trong đời ngôi sao", close: "Đóng",
+          y: ["năm", "nghìn năm", "triệu năm", "tỷ năm", "nghìn tỷ năm"],
+        },
+        en: {
+          title: "⏳ Life of {n}", stage: { pms: "Birth", ms: "Main sequence", hg: "Transition", giant: "Red giant", heb: "Helium burning", end: "End" },
+          desc: {
+            pms: "A gas cloud collapses under gravity; the protostar heats up as it contracts until its core is hot enough to burn hydrogen.",
+            ms: "Hydrogen fuses into helium in the core: the longest, steadiest part of a star's life.",
+            hg: "The core runs out of hydrogen: it contracts while the envelope swells and cools.",
+            giant: "Hydrogen burns in a shell around the helium core; the star swells into a red giant thousands of times brighter.",
+            heb: "The core is hot enough to fuse helium into carbon and oxygen.",
+          },
+          fate: { brown_dwarf: "Brown dwarf: too light to burn hydrogen, never a true star", he_wd: "Slowly becomes a helium white dwarf", co_wd: "Puffs its envelope into a planetary nebula; the core is left as a white dwarf", ns: "Explodes as a supernova, leaving a neutron star", ns_or_bh: "Supernova or direct collapse, leaving a neutron star or a black hole (uncertain)", bh: "Collapses into a black hole" },
+          massMeas: "{m} M☉ · published value", massEst: "≈ {m} M☉ · estimated from its brightness (assuming a single main-sequence star; a binary reads too high)",
+          age: "Age ≈ {a}", ageNone: "This star's own age has not been measured. A {m} M☉ star lives about {t}.",
+          now: "Now: {s}", total: "Whole life ≈ {t} (main sequence {ms})", outlive: "Outlives the present age of the Universe (13.8 billion years): no star like this has died yet.",
+          fateL: "End: {f}", wd: " ({m} M☉)", collapse: "Core collapse expected within about {t}.",
+          sn: "If it exploded tonight: magnitude ≈ {m} ({lo} to {hi}) — {c}.", snC: ["brighter than the full Moon, plain in daylight", "like a quarter Moon, visible in daylight", "brighter than Venus, perhaps visible by day", "a very bright star"],
+          sunRg: "As a red giant the Sun swells to about Earth's orbit, swallowing Mercury and Venus and perhaps Earth (Schröder & Smith 2008).",
+          moved: "📍 placed by the published stage; the SSE formulas put the stage boundaries a few tens of percent elsewhere.",
+          readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · after {t}",
+          src: "Stage durations: SSE formulas (Hurley, Pols & Tout 2000), Z = 0.02. Mass boundaries between end states are approximate (rotation, binarity and metallicity move them). Size, colour and post-main-sequence brightness in the picture are illustrative.",
+          srcStar: " Mass/age: {s}.", play: "▶ Play the whole life", playPro: "▶ Play the whole life + the end (Pro)", stop: "⏸ Stop", here: "📍 now",
+          proMsg: "Playing a star's whole life and its end scene is part of Skyward Pro.", slider: "Moment in the star's life", close: "Close",
+          y: ["years", "thousand years", "million years", "billion years", "trillion years"],
+        },
+      };
+      const lifeT = () => LIFE_TXT[state.lang === "en" ? "en" : "vi"];
+      const lifeFmtNum = (v) => { const a = Math.abs(v), d = a >= 100 ? 0 : (a >= 10 ? 1 : 2); return fmtDec(v, d); };
+      function lifeFmtYears(yr) {
+        const Y = lifeT().y;
+        if (yr < 1e3) return lifeFmtNum(yr) + " " + Y[0];
+        if (yr < 1e6) return lifeFmtNum(yr / 1e3) + " " + Y[1];
+        if (yr < 1e9) return lifeFmtNum(yr / 1e6) + " " + Y[2];
+        if (yr < 1e12) return lifeFmtNum(yr / 1e9) + " " + Y[3];
+        return lifeFmtNum(yr / 1e12) + " " + Y[4];
+      }
+      /* "8–8,5 triệu năm" when both ends share a unit */
+      function lifeFmtRange(a, b) {
+        const ua = lifeFmtYears(a), ub = lifeFmtYears(b), sa = ua.indexOf(" "), sb = ub.indexOf(" ");
+        const trim = (x) => x.replace(/([,.]\d*?)0+$/, "$1").replace(/[,.]$/, "");
+        if (ua.slice(sa) === ub.slice(sb)) return trim(ua.slice(0, sa)) + "–" + trim(ub.slice(0, sb)) + ua.slice(sa);
+        return ua + " – " + ub;
+      }
+      const lifeFmtSig = (v) => (v >= 1e4 ? (() => { const q = Math.pow(10, Math.floor(Math.log10(v)) - 1); return (Math.round(v / q) * q).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN"); })() : (v >= 10 ? fmtDec(v, 0) : fmtDec(v, v >= 1 ? 1 : (v >= 0.01 ? 2 : 4))));
+      function lifeWeights(life) { const w = life.stages.map((s) => s.w); w.push(1); return w; }
+      /* display position u (0..1) -> { t, end, ek } */
+      function lifeUToT(life, u) {
+        const w = lifeWeights(life), W = w.reduce((a, b) => a + b, 0);
+        let acc = 0;
+        for (let i = 0; i < life.stages.length; i++) {
+          const f = w[i] / W;
+          if (u < acc + f || i === life.stages.length - 1 && u < acc + f + 1e-12) { const s = life.stages[i]; return { t: s.start + s.dur * Math.max(0, (u - acc) / f), end: false, ek: 0 }; }
+          acc += f;
+        }
+        return { t: life.total, end: true, ek: Math.max(0, Math.min(1, (u - acc) / (w[w.length - 1] / W))) };
+      }
+      function lifeTToU(life, t) {
+        const w = lifeWeights(life), W = w.reduce((a, b) => a + b, 0);
+        let acc = 0;
+        for (let i = 0; i < life.stages.length; i++) {
+          const s = life.stages[i], f = w[i] / W;
+          if (t < s.start + s.dur) return acc + f * Math.max(0, (t - s.start) / s.dur);
+          acc += f;
+        }
+        return acc;
+      }
+      /* black-body colour (Tanner Helland fit), K -> "rgb()" */
+      function lifeTempRgb(T) {
+        const t = Math.max(1000, Math.min(40000, T)) / 100;
+        let r, g, b;
+        if (t <= 66) { r = 255; g = 99.47 * Math.log(t) - 161.12; b = t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04; }
+        else { r = 329.7 * Math.pow(t - 60, -0.1332); g = 288.12 * Math.pow(t - 60, -0.0755); b = 255; }
+        const c = (x) => Math.round(Math.max(0, Math.min(255, x)));
+        return `rgb(${c(r)},${c(g)},${c(b)})`;
+      }
+      function lifeDistPc(obj, pr) {
+        if (pr && pr.distPc) return pr.distPc;
+        const ly = Number.isFinite(obj.distLy) ? obj.distLy : parseDistLyFromString(obj.dist);
+        return Number.isFinite(ly) && ly > 0 ? ly / 3.2616 : null;
+      }
+      function openLifeModal(obj) {
+        const SL = window.SkyStarLife, md = $("life-modal");
+        if (!SL || !md || !obj) return;
+        const pr = SL.profileFor(obj);
+        if (!pr || pr.kind === "none") return;
+        const life = SL.lifeOf(pr.mass);
+        let tNow = null, moved = false;
+        if (pr.phase) {
+          const st = life.stages.find((x) => x.key === pr.phase);
+          if (st) {
+            if (pr.ageYr && SL.stageAt(life, pr.ageYr).key === pr.phase) tNow = pr.ageYr;
+            else { tNow = st.start + st.dur * 0.5; moved = true; }
+          }
+        } else if (pr.ageYr) tNow = pr.ageYr;
+        state.life = { obj, pr, life, tNow, moved, u: tNow != null ? lifeTToU(life, tNow) : lifeTToU(life, life.stages[1].start + life.stages[1].dur * 0.3), playing: false, scene: 0 };
+        md.classList.remove("hidden");
+        renderLifeUI();
+      }
+      function closeLifeModal() {
+        const md = $("life-modal");
+        if (md) md.classList.add("hidden");
+        if (state.life) { state.life.playing = false; if (state.life.raf) cancelAnimationFrame(state.life.raf); }
+      }
+      function renderLifeUI() {
+        const L = state.life, T = lifeT(), SL = window.SkyStarLife;
+        if (!L || !SL) return;
+        const { obj, pr, life } = L, isEn = state.lang === "en";
+        const name = (isEn ? obj.en : obj.vi) || obj.en || obj.id;
+        setTxt("life-title", T.title.replace("{n}", name));
+        const mtxt = pr.massLo !== pr.massHi && pr.kind === "measured" ? fmtDec(pr.massLo, pr.massLo < 10 ? 2 : 1) + "–" + fmtDec(pr.massHi, pr.massHi < 10 ? 2 : 1) : fmtDec(pr.mass, pr.mass < 10 ? 2 : 1);
+        setTxt("life-sub", (pr.kind === "measured" ? T.massMeas : T.massEst).replace("{m}", mtxt));
+        const sl = $("life-t"); if (sl) { sl.setAttribute("aria-label", T.slider); if (!L.playing) sl.value = String(Math.round(L.u * 1000)); }
+        { const cb = $("btn-close-life"); if (cb) cb.setAttribute("aria-label", T.close); }
+        // stage bar
+        const bar = $("life-bar");
+        if (bar) {
+          const w = lifeWeights(life), cols = { pms: "#5b4a8a", ms: "#2f6fb0", hg: "#8a7a3a", giant: "#b0522f", heb: "#c06a2a", end: "#3a3a46" };
+          const keys = life.stages.map((s) => s.key).concat("end");
+          bar.textContent = "";
+          keys.forEach((k, i) => {
+            const d = document.createElement("div");
+            d.style.flex = String(w[i]); d.style.background = cols[k];
+            d.className = "min-w-0 flex items-center justify-center overflow-hidden whitespace-nowrap text-ivory/95 px-0.5 border-r border-black/40";
+            const sp = document.createElement("span");
+            sp.textContent = T.stage[k]; d.title = T.stage[k];
+            d.appendChild(sp);
+            bar.appendChild(d);
+          });
+          // measured once every segment is in: a name that does not fit is left to the tooltip and the readout
+          Array.from(bar.children).forEach((d) => { const sp = d.firstChild; if (sp && sp.offsetWidth > d.clientWidth - 2) d.textContent = ""; });
+          if (L.tNow != null) {
+            const m = document.createElement("div");
+            m.className = "absolute top-0 bottom-0 w-0.5 bg-gold pointer-events-none";
+            m.style.left = (lifeTToU(life, L.tNow) * 100).toFixed(2) + "%";
+            m.title = T.here;
+            bar.appendChild(m);
+          }
+        }
+        // facts
+        const facts = $("life-facts");
+        if (facts) {
+          const rows = [];
+          if (pr.ageYr) {
+            const a = pr.ageLo && pr.ageHi && pr.ageLo !== pr.ageHi ? lifeFmtRange(pr.ageLo, pr.ageHi) : lifeFmtYears(pr.ageYr);
+            rows.push(T.age.replace("{a}", a) + (pr.phase ? " · " + T.now.replace("{s}", T.stage[pr.phase]) : ""));
+          } else rows.push(T.ageNone.replace("{m}", fmtDec(pr.mass, pr.mass < 10 ? 2 : 1)).replace("{t}", lifeFmtYears(life.total)));
+          if (L.moved) rows.push(T.moved);
+          rows.push(T.total.replace("{t}", lifeFmtYears(life.total)).replace("{ms}", lifeFmtYears(life.stages[1].dur)));
+          if (life.outlivesUniverse) rows.push(T.outlive);
+          const fr = life.fate;
+          rows.push(T.fateL.replace("{f}", T.fate[fr.key] + (fr.remnantSun ? T.wd.replace("{m}", fmtDec(fr.remnantSun, 2)) : "")));
+          if (pr.collapseInYr) rows.push(T.collapse.replace("{t}", lifeFmtYears(pr.collapseInYr)));
+          if (fr.key === "ns" || fr.key === "ns_or_bh" || fr.key === "bh") {
+            const d = lifeDistPc(obj, pr);
+            if (d) {
+              const s = SL.snPeakMag(d), f = (v) => (v < 0 ? "−" : "+") + fmtDec(Math.abs(v), 1);
+              const ci = s.mag < -12 ? 0 : (s.mag < -9 ? 1 : (s.mag < -4 ? 2 : 3));
+              rows.push(T.sn.replace("{m}", f(s.mag)).replace("{lo}", f(s.lo)).replace("{hi}", f(s.hi)).replace("{c}", T.snC[ci]));
+            }
+          }
+          if (obj.id === "Sun") rows.push(T.sunRg);
+          facts.textContent = "";
+          rows.forEach((r) => { const p = document.createElement("p"); p.textContent = r; facts.appendChild(p); });
+        }
+        setTxt("life-src", T.src + (pr.src ? T.srcStar.replace("{s}", pr.src) : ""));
+        const pro = !!(window.SkyLicense && window.SkyLicense.can && window.SkyLicense.can("star_life_scenes"));
+        setTxt("btn-life-play", L.playing ? T.stop : (pro ? T.play : T.playPro));
+        renderLifeMoment();
+      }
+      /* readout + picture for the current position (cheap: called on every slider move and animation frame) */
+      function renderLifeMoment() {
+        const L = state.life, T = lifeT(), SL = window.SkyStarLife;
+        if (!L || !SL) return;
+        const pos = lifeUToT(L.life, L.u), life = L.life;
+        let st = null;
+        if (!pos.end) {
+          st = SL.stateAt(life, pos.t);
+          setTxt("life-now", T.readout.replace("{s}", T.stage[st.stage]).replace("{t}", lifeFmtYears(pos.t)).replace("{L}", lifeFmtSig(st.L)).replace("{R}", lifeFmtSig(st.R)).replace("{T}", Math.round(st.T / 10) * 10 >= 1e4 ? Math.round(st.T).toLocaleString("en-US") : String(Math.round(st.T / 10) * 10)));
+          setTxt("life-stage-desc", T.desc[st.stage] || "");
+        } else {
+          setTxt("life-now", T.readEnd.replace("{s}", T.stage.end).replace("{t}", lifeFmtYears(life.total)));
+          setTxt("life-stage-desc", T.fate[life.fate.key]);
+        }
+        drawLifeCanvas(st, pos);
+      }
+      function drawLifeCanvas(st, pos) {
+        const cv = $("life-canvas"), L = state.life;
+        if (!cv || !L) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 300, H = cv.clientHeight || 170;
+        if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+        const g = cv.getContext("2d");
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, W, H);
+        const cx = W / 2, cy = H / 2, maxR = H * 0.46;
+        // radius on screen: log scale from 1e-5 Rsun (neutron star) to 1500 Rsun
+        const rpx = (R) => Math.max(1.5, maxR * (Math.log10(Math.max(1e-5, R)) + 5) / (Math.log10(1500) + 5));
+        const sunRing = () => {   // the present-day Sun, for scale, drawn over the star
+          g.setLineDash([3, 4]); g.strokeStyle = "rgba(20,24,40,0.9)"; g.lineWidth = 3;
+          g.beginPath(); g.arc(cx, cy, rpx(1), 0, Math.PI * 2); g.stroke();
+          g.strokeStyle = "rgba(223,188,114,0.95)"; g.lineWidth = 1.2;
+          g.beginPath(); g.arc(cx, cy, rpx(1), 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+          const tx = state.lang === "en" ? "Sun today" : "Mặt Trời nay";
+          g.font = '600 10px "JetBrains Mono", monospace'; g.lineWidth = 3; g.strokeStyle = "rgba(7,9,15,0.9)"; g.fillStyle = "#DFBC72";
+          g.strokeText(tx, 6, H - 8); g.fillText(tx, 6, H - 8);
+          g.beginPath(); g.setLineDash([3, 4]); g.strokeStyle = "#DFBC72"; g.lineWidth = 1.2; g.moveTo(6 + g.measureText(tx).width + 4, H - 12); g.lineTo(cx - rpx(1) * 0.7, cy + rpx(1) * 0.7); g.stroke(); g.setLineDash([]);
+        };
+        if (st) {
+          const r = rpx(st.R), col = lifeTempRgb(st.T);
+          const grd = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.35);
+          grd.addColorStop(0, col); grd.addColorStop(0.72, col); grd.addColorStop(1, "rgba(0,0,0,0)");
+          g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, r * 1.35, 0, Math.PI * 2); g.fill();
+          if (st.stage === "pms") { g.strokeStyle = "rgba(150,120,200,0.35)"; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r * 1.8 + 6, 0, Math.PI * 2); g.stroke(); }
+          sunRing();
+          return;
+        }
+        // end state; ek (0..1) drives the end scene while playing
+        const fk = L.life.fate.key, ek = pos.ek, sc = L.scene;
+        if ((fk === "ns" || fk === "ns_or_bh" || fk === "bh") && sc > 0) {   // supernova flash (Pro playback)
+          const k = Math.min(1, sc), rr = maxR * (0.2 + 1.3 * k);
+          const grd = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+          grd.addColorStop(0, `rgba(255,255,255,${1 - 0.8 * k})`); grd.addColorStop(0.4, `rgba(180,210,255,${0.8 * (1 - k)})`); grd.addColorStop(1, "rgba(120,60,200,0)");
+          g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.fill();
+        }
+        if (fk === "co_wd") {   // planetary nebula shell, growing with ek (or the scene)
+          const k = Math.max(ek, Math.min(1, sc)), rr = maxR * (0.25 + 0.7 * k);
+          g.strokeStyle = `rgba(110,220,200,${0.75 - 0.4 * k})`; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.stroke();
+          g.strokeStyle = `rgba(230,110,150,${0.55 - 0.3 * k})`; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, rr * 1.12, 0, Math.PI * 2); g.stroke();
+        }
+        if (fk === "bh") {
+          g.fillStyle = "#000"; g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = "rgba(255,170,80,0.9)"; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, 22, 6, -0.3, 0, Math.PI * 2); g.stroke();
+        } else if (fk === "ns" || fk === "ns_or_bh") {
+          g.fillStyle = "#cfe0ff"; g.beginPath(); g.arc(cx, cy, 2.5, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = "rgba(160,200,255,0.7)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx - 3, cy + 24); g.lineTo(cx + 3, cy - 24); g.stroke();
+        } else if (fk === "brown_dwarf") {
+          g.fillStyle = "#7a3b22"; g.beginPath(); g.arc(cx, cy, rpx(0.1), 0, Math.PI * 2); g.fill();
+        } else {
+          g.fillStyle = "#f4f6ff"; g.beginPath(); g.arc(cx, cy, 3.5, 0, Math.PI * 2); g.fill();
+        }
+        sunRing();
+      }
+      function lifePlayToggle() {
+        const L = state.life;
+        if (!L) return;
+        if (L.playing) { L.playing = false; if (L.raf) cancelAnimationFrame(L.raf); renderLifeUI(); return; }
+        const lic = window.SkyLicense;
+        if (!(lic && lic.can && lic.can("star_life_scenes"))) { openPricingModal(lifeT().proMsg); return; }
+        L.playing = true; L.u = 0; L.scene = 0;
+        const t0 = performance.now(), DUR = 12000, SCENE = 2500;
+        renderLifeUI();
+        const step = (now) => {
+          if (!state.life || state.life !== L || !L.playing) return;
+          const e = now - t0;
+          L.u = Math.min(1, e / DUR);
+          L.scene = e > DUR ? Math.min(1.0001, (e - DUR) / SCENE) : 0;
+          const sl = $("life-t"); if (sl) sl.value = String(Math.round(L.u * 1000));
+          renderLifeMoment();
+          if (e < DUR + SCENE) L.raf = requestAnimationFrame(step);
+          else { L.playing = false; renderLifeUI(); }
+        };
+        L.raf = requestAnimationFrame(step);
       }
 
       /* SKY-039: "Đêm nay" — tonight's sky and coming events (app/astronomy/tonight.js, sky-events.js). */
@@ -15905,6 +16220,7 @@
           setSimTime: (ms) => { state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput(); },
           getSimMs: () => getSimDate().getTime(),
           openTonight: () => { const b = $("btn-chip-tonight"); if (b) b.click(); },
+          life: () => { const L = state.life; return L ? { id: L.obj.id, u: L.u, playing: L.playing, mass: L.pr.mass, kind: L.pr.kind, tNow: L.tNow } : null; },
           fmtObs: (ms) => fmtObsHM(new Date(ms)) + " " + fmtObsDate(new Date(ms), state.lang),
           mapView: () => SkyLocMap.getView(),
           mapSetView: (a, b, s) => SkyLocMap.setView(a, b, s),
@@ -19556,6 +19872,10 @@
           }
           syncZoomRockerPosition();
         };
+        on("det-btn-life", "click", () => { if (state.lifeObj) openLifeModal(state.lifeObj); });
+        on("btn-close-life", "click", closeLifeModal);
+        on("btn-life-play", "click", lifePlayToggle);
+        on("life-t", "input", (e) => { const L = state.life; if (!L) return; if (L.playing) { L.playing = false; if (L.raf) cancelAnimationFrame(L.raf); renderLifeUI(); } L.u = Number(e.target.value) / 1000; L.scene = 0; renderLifeMoment(); });
         on("btn-chip-tonight", "click", toggleTonightDrawer);
         on("btn-close-tonight", "click", () => {
           const td = $("tonight-drawer");
@@ -20913,6 +21233,7 @@
         if (chipTonight) chipTonight.textContent = isEn ? "🌙 Tonight" : "🌙 Đêm nay";
         const tdOpen = $("tonight-drawer");
         if (tdOpen && !tdOpen.classList.contains("hidden")) renderTonightUI();
+        { const lm = $("life-modal"); if (lm && !lm.classList.contains("hidden")) renderLifeUI(); }
 
         const licBtn = $("btn-open-pricing");
         const licInfo = v31License() ? v31License().getInfo() : { tier: "explorer", isPro: false };

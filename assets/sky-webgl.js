@@ -3282,7 +3282,9 @@
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uMap: { value: null }, uHasMap: { value: 0 }, uBaseColor: { value: new THREE.Color(def.color) },
-          uAmbient: { value: 0.06 }, uEmissive: { value: def.id === "Sun" ? 1.0 : 0.0 },
+          // SKY-040: night side at 16 % (was 6 %): the bodies are drawn many times their true size, and at 6 % a planet seen
+          // from its dark side read as a black hole in the picture
+          uAmbient: { value: 0.16 }, uEmissive: { value: def.id === "Sun" ? 1.0 : 0.0 },
         },
         vertexShader: SYS_PLANET_VERT, fragmentShader: SYS_PLANET_FRAG,
       });
@@ -3293,7 +3295,7 @@
       const tex = def.tex && engine.textures ? engine.textures[def.tex] : null;
       if (tex) { mat.uniforms.uMap.value = tex; mat.uniforms.uHasMap.value = 1; }
       mats[def.id] = mat;
-      const b = { id: def.id, def, group, orient, spin, mesh, mat, world: new THREE.Vector3(), pxR: def.pxR };
+      const b = { id: def.id, def, group, orient, spin, mesh, mat, world: new THREE.Vector3(), pxR: def.pxR, axis: def.id === "Sun" ? null : sysMakeAxis(THREE, group) };
       bodies.push(b); byBody[def.id] = b;
     });
     // Saturn ring (child of orient: equatorial plane, not spinning)
@@ -3346,6 +3348,53 @@
       f3: new Float64Array(3),
       T: { v: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), n: new THREE.Vector3(), m4: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0) },
     };
+  }
+
+  /* SKY-040: spin axis (north half bright), precession axis (dashed gold) and the cone the north pole sweeps.
+     Child of the body group (uniform scale = the body's radius on screen); positions are unit directions in world axes,
+     rewritten by sysSetAxis when the axis data changes. AX_N points on the cone circle. */
+  const AX_N = 64;
+  function sysMakeAxis(THREE, group) {
+    const root = new THREE.Group();
+    root.visible = false;
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
+    sGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 0.45, 0.5, 0.6, 0.45, 0.5, 0.6]), 3));
+    const spinL = new THREE.LineSegments(sGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95 }));
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+    const precL = new THREE.Line(pGeo, new THREE.LineDashedMaterial({ color: 0xdfbc72, dashSize: 0.18, gapSize: 0.12, transparent: true, opacity: 0.9 }));
+    const cGeo = new THREE.BufferGeometry();
+    cGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(AX_N * 3), 3));
+    const cone = new THREE.LineLoop(cGeo, new THREE.LineDashedMaterial({ color: 0xdfbc72, dashSize: 0.1, gapSize: 0.08, transparent: true, opacity: 0.6, depthWrite: false }));
+    [spinL, precL, cone].forEach((o) => { o.frustumCulled = false; root.add(o); });
+    group.add(root);
+    return { root, spinL, precL, cone, key: "" };
+  }
+  /* spin, prec: unit world vectors; spin length 1, precession axis 1.3 through the centre; the cone at the north tip */
+  function sysSetAxis(ax, spin, prec) {
+    const sp = ax.spinL.geometry.attributes.position.array;
+    sp[0] = 0; sp[1] = 0; sp[2] = 0; sp[3] = spin[0]; sp[4] = spin[1]; sp[5] = spin[2];
+    sp[6] = 0; sp[7] = 0; sp[8] = 0; sp[9] = -spin[0]; sp[10] = -spin[1]; sp[11] = -spin[2];
+    ax.spinL.geometry.attributes.position.needsUpdate = true;
+    const pp = ax.precL.geometry.attributes.position.array, P = 1.3;
+    pp[0] = -P * prec[0]; pp[1] = -P * prec[1]; pp[2] = -P * prec[2]; pp[3] = P * prec[0]; pp[4] = P * prec[1]; pp[5] = P * prec[2];
+    ax.precL.geometry.attributes.position.needsUpdate = true;
+    ax.precL.computeLineDistances();
+    // cone: circle of the north tip around the precession axis, at the obliquity
+    const c = Math.max(-1, Math.min(1, spin[0] * prec[0] + spin[1] * prec[1] + spin[2] * prec[2]));
+    let ux = spin[0] - c * prec[0], uy = spin[1] - c * prec[1], uz = spin[2] - c * prec[2];
+    const ul = Math.hypot(ux, uy, uz), sn = Math.sqrt(Math.max(0, 1 - c * c));
+    if (ul < 1e-9) { ux = 0; uy = 0; uz = 0; } else { ux /= ul; uy /= ul; uz /= ul; }
+    const vx = prec[1] * uz - prec[2] * uy, vy = prec[2] * ux - prec[0] * uz, vz = prec[0] * uy - prec[1] * ux;
+    const cp = ax.cone.geometry.attributes.position.array;
+    for (let i = 0; i < AX_N; i++) {
+      const a = (i / AX_N) * Math.PI * 2, ca = Math.cos(a) * sn, sa = Math.sin(a) * sn;
+      cp[i * 3] = c * prec[0] + ca * ux + sa * vx; cp[i * 3 + 1] = c * prec[1] + ca * uy + sa * vy; cp[i * 3 + 2] = c * prec[2] + ca * uz + sa * vz;
+    }
+    ax.cone.geometry.attributes.position.needsUpdate = true;
+    ax.cone.computeLineDistances();
+    ax.cone.visible = sn > 0.01;
   }
 
   /* galactic-motion trails: where each planet was over the last `span` years in a frame that does not move with the Sun.
@@ -4173,6 +4222,17 @@
       b.group.visible = vis;
       b.group.position.copy(b.world);
       b.group.scale.setScalar(b.pxR * f.gain * wpp * b.world.distanceTo(cam.position));
+      if (b.axis) {   // SKY-040: axes of the bodies the frame asks for; at least ~22 px long on screen (44 px for the selected one)
+        const ad = f.axes && f.axes[b.id];
+        const on = !!ad && vis && lv === "solar" && !immersiveOn;
+        b.axis.root.visible = on;
+        if (on) {
+          const k = ad.spin.join(",") + "|" + ad.prec.join(",");
+          if (b.axis.key !== k) { b.axis.key = k; sysSetAxis(b.axis, ad.spin, ad.prec); }
+          const minPx = b.id === f.axisLabel ? 44 : 22;   // the selected body's axes are drawn long enough to read
+          b.axis.root.scale.setScalar(Math.max(2.2, minPx / Math.max(1, b.pxR * f.gain)) * (b.id === "Saturn" ? 1.25 : 1));
+        }
+      }
     }
     {
       const sg = 2 * 26 * f.gain * wpp * cam.position.length();
@@ -4208,14 +4268,22 @@
       if (w !== undefined) b.spin.rotation.y = (w + ((RT && RT.TEX_LON0 && RT.TEX_LON0[b.id]) || 0)) * DEG;
     }
 
-    // orbits and grid
+    // orbits and grid. SKY-040: seen edge-on every orbit is a line across the screen, so they are dimmed
+    // (not in the deliberate edge-on view, where those lines are the point)
+    let ef = 1;
+    {
+      const pn = f.planeN || S.pn, dx = cam.position.x - S.focus.x, dy = cam.position.y - S.focus.y, dz = cam.position.z - S.focus.z;
+      const dl = Math.hypot(dx, dy, dz) || 1, el = Math.asin(Math.min(1, Math.abs(dx * pn[0] + dy * pn[1] + dz * pn[2]) / dl)) / DEG;
+      if (!f.edgeView && SS.edgeOnFade) ef = SS.edgeOnFade(el);
+      S.edgeFade = ef; S.aux.edgeFade = ef;
+    }
     for (let i = 0; i < S.orbits.length; i++) {
       const o = S.orbits[i], u = o.mat.uniforms;
       o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id] && !immersiveOn;
       u.uHead.value = f.heads[o.id] || 0;
       u.uDir.value = f.trailDir;
       u.uTrail.value = f.show.trails ? 1 : 0;
-      u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
+      u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base * ef;
     }
     S.grid.visible = !!f.show.grid && !immersiveOn;
     if (S.zones) {
@@ -4233,6 +4301,8 @@
       const T = global.SkyTno, ms = Number.isFinite(f.simMs) ? f.simMs : Date.now();
       S.tno.forEach((t) => {
         t.line.visible = tOn; t.dot.visible = tOn;
+        if (t.line.material.userData.base === undefined) t.line.material.userData.base = t.line.material.opacity;
+        t.line.material.opacity = t.line.material.userData.base * ef;
         if (!tOn || !T) return;
         T.helioEcl(t.id, ms, t.eclNow);
         SS.mapEclToWorld(scale, t.eclNow[0], t.eclNow[1], t.eclNow[2], t.w, 0);
@@ -4301,6 +4371,16 @@
       sysProject(S, cam, b.world.x, b.world.y, b.world.z, cw, ch, e);
       e.vis = e.vis && b.group.visible;
       e.r = b.pxR * f.gain;
+    }
+    {   // SKY-040: screen tips of the labelled body's spin axis (north) and precession axis
+      const ax = S.aux.axis || (S.aux.axis = { id: "", s: { x: 0, y: 0, vis: false }, p: { x: 0, y: 0, vis: false } });
+      const aid = f.axisLabel || "", ab = aid ? bs[aid] : null, ad = aid && f.axes ? f.axes[aid] : null;
+      ax.id = aid;
+      if (ab && ad && ab.axis && ab.axis.root.visible) {
+        const L = ab.group.scale.x * ab.axis.root.scale.x, w = ab.world;
+        sysProject(S, cam, w.x + ad.spin[0] * L, w.y + ad.spin[1] * L, w.z + ad.spin[2] * L, cw, ch, ax.s);
+        sysProject(S, cam, w.x + ad.prec[0] * 1.3 * L, w.y + ad.prec[1] * 1.3 * L, w.z + ad.prec[2] * 1.3 * L, cw, ch, ax.p);
+      } else { ax.s.vis = false; ax.p.vis = false; }
     }
     const sunE = S.screenById.Sun;
     const rings = SS.GRID_AU[scale] || SS.GRID_AU.log;

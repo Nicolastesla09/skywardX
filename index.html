@@ -850,6 +850,10 @@
                   class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="sys-tgl-trails-lbl">〰 Vệt</span>
                 </button>
+                <button id="sys-tgl-axes" type="button" title="⟂ Trục" aria-pressed="false"
+                  class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
+                  <span id="sys-tgl-axes-lbl">⟂ Trục</span>
+                </button>
                 <button id="sys-tgl-pluto" type="button" title="♇ Pluto" aria-pressed="true"
                   class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="sys-tgl-pluto-lbl">♇ Pluto</span>
@@ -1262,6 +1266,8 @@
                 <span id="sys-card-l-speed" class="text-muted">Vận tốc quỹ đạo</span><span id="sys-card-speed" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-incl" class="text-muted">Nghiêng</span><span id="sys-card-incl" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-lat" class="text-muted">Vĩ độ hoàng đạo</span><span id="sys-card-lat" class="text-ivory text-right">--</span>
+                <span id="sys-card-l-axis" class="text-muted">Trục quay nghiêng</span><span id="sys-card-axis" class="text-ivory text-right">--</span>
+                <span id="sys-card-l-prec" class="text-muted">Tuế sai trục</span><span id="sys-card-prec" class="text-ivory text-right" title="">--</span>
               </div>
               <p id="sys-card-events" class="text-[12px] text-jade leading-snug"></p>
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
@@ -2529,6 +2535,7 @@
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
+  <script src="./assets/label-place.js"></script>
   <script src="./assets/catalog/near-stars.js"></script>
   <script src="./assets/cosmic-map.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
@@ -2620,11 +2627,11 @@
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
-        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 1 };
+        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, axes: false, level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 1 };
         try {
           const o = JSON.parse(window.localStorage.getItem(SYS_STORE_KEY) || "null");
           if (o && typeof o === "object") {
-            ["orbits", "grid", "labels", "trails", "pluto", "drop"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
+            ["orbits", "grid", "labels", "trails", "pluto", "drop", "axes"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
             if (o.plane === "ecl" || o.plane === "inv" || o.plane === "gal") d.plane = o.plane;
             if (o.motionFrame === "gc" || o.motionFrame === "lsr") d.motionFrame = o.motionFrame;
             if (o.motionSpan === 1 || o.motionSpan === 12 || o.motionSpan === 30) d.motionSpan = o.motionSpan;
@@ -2741,6 +2748,8 @@
           edgeAlignLbl: "📐 Đặt mặt phẳng nằm ngang",
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
+          sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
+          sysAxisSpin: "trục quay", sysAxisPrec: "trục tuế sai", sysTglAxes: "⟂ Trục",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3255,6 +3264,8 @@
           edgeAlignLbl: "📐 Level the plane",
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
+          sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis", sysTglAxes: "⟂ Axes",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -9291,13 +9302,18 @@
         }
         return best ? craftObjById(best) : null;
       }
-      function drawCraftLabel(txt, x, y, color) {
+      function drawCraftLabel(txt, x, y, color, avoid) {
         ctx.font = '600 10px "JetBrains Mono", monospace';
         ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.88)"; ctx.fillStyle = color || "#FFE9A8";
-        let rx = x;
+        let rx = x, ry = y;
         const w = ctx.measureText(txt).width;
-        if (rx + w > cw - 3) rx = Math.max(3, x - w - 14);
-        ctx.strokeText(txt, rx, y); ctx.fillText(txt, rx, y);
+        if (avoid) {   // system view: keep clear of the planet labels and the "You are here" pin; drop the label if boxed in
+          const c = [[x, y - 10], [x - w - 16, y - 10], [x - 8, y + 4], [x - 8, y - 24]], j = sysPlace(c, w, 12);
+          if (j < 0) return;
+          sysReserve(c[j][0], c[j][1], w, 12);
+          rx = c[j][0]; ry = c[j][1] + 10;
+        } else if (rx + w > cw - 3) rx = Math.max(3, x - w - 14);
+        ctx.strokeText(txt, rx, ry); ctx.fillText(txt, rx, ry);
       }
       function drawCraftOrbitOverlay() {
         const E = window.SkyWebGLEngine, list = state.craftOrbList;
@@ -9329,11 +9345,11 @@
           if (!o.vis || o.x < -30 || o.x > cw + 30 || o.y < -30 || o.y > ch + 30) continue;
           if (it.sel && state.showMarkers) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
           if (it.kind === "l2" && cs.level === "solar") { l2.push(it.id); cx += o.x; cy += o.y; continue; }
-          if (state.sys.prefs.labels) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8");
+          if (state.sys.prefs.labels) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8", !it.sel);
         }
         if (l2.length && state.sys.prefs.labels) {
           cx /= l2.length; cy /= l2.length;
-          drawCraftLabel(t("craftL2Group").replace("{names}", l2.map(craftShortName).join(" • ")), cx + 10, cy + 20, "#FFD98E");
+          drawCraftLabel(t("craftL2Group").replace("{names}", l2.map(craftShortName).join(" • ")), cx + 10, cy + 20, "#FFD98E", true);
         }
         ctx.restore();
       }
@@ -14219,7 +14235,7 @@
       var _sysFrameNo = 0;
       var _sysOrder = ["Sun", "Earth", "Jupiter", "Saturn", "Mars", "Venus", "Mercury", "Uranus", "Neptune", "Pluto", "Moon"];
       var _sysLastDbl = 0;
-      for (var _i = 0; _i < 48; _i++) _sysRects.push({ x: 0, y: 0, w: 0, h: 0 });
+      for (var _i = 0; _i < 96; _i++) _sysRects.push({ x: 0, y: 0, w: 0, h: 0 });
 
       function sysName(id) {
         const m = PLANETS_META[id] || SYS_NAMES[id];
@@ -14626,6 +14642,27 @@
       }
       function fmtDec(x, d) { const v = Number(x).toFixed(d); return state.lang === "vi" ? v.replace(".", ",") : v; }
 
+      /* SKY-040: spin/precession axes of the selected or focused body (all bodies with the "Axes" toggle), world vectors,
+         refreshed once a second of wall time (the axes move over centuries) or when the set of bodies changes */
+      function sysAxesFrame(f, simMs) {
+        const s = state.sys, SS = sysSS();
+        if (!SS || !SS.axisInfo) { f.axes = null; f.axisLabel = ""; return; }
+        const sel = s.selectedId && s.selectedId !== "Sun" ? s.selectedId : (s.focusId && s.focusId !== "Sun" ? s.focusId : "");
+        const ids = s.prefs.axes ? SS.BODIES.map((b) => b.id).filter((id) => id !== "Sun") : (sel ? [sel] : []);
+        const key = ids.join(",");
+        const now = performance.now();
+        if (s.axesKey !== key || !s.axesAt || now - s.axesAt > 1000) {
+          const out = {}, w = (v) => [v[0], v[2], -v[1]];   // world = (x, z, -y) of the ecliptic vector
+          for (let i = 0; i < ids.length; i++) {
+            let a = null;
+            try { a = SS.axisInfo(ids[i], simMs); } catch (e) { a = null; }
+            if (a) out[ids[i]] = { spin: w(a.spinEcl), prec: w(a.precEcl), obl: a.obliquityDeg };
+          }
+          s.axesData = out; s.axesKey = key; s.axesAt = now;
+        }
+        f.axes = s.axesData || null;
+        f.axisLabel = sel;
+      }
       function drawSystem3DFrame(ts, dt, simDate) {
         const s = state.sys, SS = sysSS();
         if (!SS) return;
@@ -14657,6 +14694,8 @@
           if (k >= 1) s.camTw = null;
         }
         try { f.craft = craftSysFrame(simDate, f); } catch (e) { f.craft = null; state.craftSys = null; }
+        f.edgeView = !!s.edge;
+        sysAxesFrame(f, simMs);
         s.fade = s.fadeStart ? Math.min(1, Math.max(0, (performance.now() - s.fadeStart) / 400)) : 1;
         f.fade = s.fade;
 
@@ -14740,21 +14779,22 @@
 
       var _sysNr = 0;
       function sysScreenOf(bodies, id) { for (let i = 0; i < bodies.length; i++) if (bodies[i].id === id) return bodies[i]; return null; }
+      /* overlay label registry (SKY-040): every label reserves its box; later labels try other sides or are skipped */
+      function sysReserve(x, y, w, h) { if (_sysNr >= _sysRects.length) return; const q = _sysRects[_sysNr++]; q.x = x; q.y = y; q.w = w; q.h = h; }
+      function sysPlace(cands, w, h) { const LP = window.SkyLabelPlace; return LP ? LP.firstFree(_sysRects, _sysNr, cands, w, h, cw, ch) : 0; }
       function sysTryLabel(bodies, id, s, gainHi) {
         const e = sysScreenOf(bodies, id);
-        if (!e || !e.vis || _sysNr >= 16 || e.lbl === _sysFrameNo) return;
+        if (!e || !e.vis || _sysNr >= _sysRects.length || e.lbl === _sysFrameNo) return;
         if (id === "Moon" && !(s.focusId === "Earth" || s.focusId === "Moon" || gainHi || s.selectedId === "Moon")) return;
         const txt = sysLabelFor(id);
         let w = _sysLbl.widths[id];
         if (w === undefined) { w = ctx.measureText(txt).width; _sysLbl.widths[id] = w; }
-        const rx = e.x + e.r + 4, ry = e.y - 7, rh = 12;
-        if (rx + w < 0 || rx > cw || ry + rh < 0 || ry > ch) return;
-        for (let i = 0; i < _sysNr; i++) {
-          const q = _sysRects[i];
-          if (rx < q.x + q.w && rx + w > q.x && ry < q.y + q.h && ry + rh > q.y) return;
-        }
-        const q = _sysRects[_sysNr++];
-        q.x = rx; q.y = ry; q.w = w; q.h = rh;
+        const r = e.r, rh = 12;
+        const c = [[e.x + r + 4, e.y - 7], [e.x - r - 4 - w, e.y - 7], [e.x - w / 2, e.y - r - 15], [e.x - w / 2, e.y + r + 3]];
+        const k = sysPlace(c, w, rh);
+        if (k < 0) return;
+        const rx = c[k][0], ry = c[k][1];
+        sysReserve(rx, ry, w, rh);
         e.lbl = _sysFrameNo;
         ctx.strokeText(txt, rx, ry + 10);
         ctx.fillStyle = sysColorOf(id);
@@ -14771,20 +14811,20 @@
         if (!sc.aux) return;
         const bodies = sc.bodies, aux = sc.aux, pf = s.prefs;
         _sysFrameNo++;
+        _sysNr = 0;
+        // "You are here": a pin above Earth, drawn first so every other label keeps clear of it
+        try {
+          const u = E.getUniverseScreen(), ea = sysScreenOf(bodies, "Earth");
+          if (u && u.level === "solar" && u.n > 0 && u.items[0].vis && ea && ea.vis) {
+            const ax = aux.axis && aux.axis.id === "Earth" && aux.axis.s.vis;   // Earth's axes shown: the pin moves aside
+            uniDrawPin(u.items[0].x - (ax ? ea.r + 16 : 0), u.items[0].y - (ax ? -4 : ea.r + 2), t("uniYouHere"));
+          }
+        } catch (e) { /* pin is optional */ }
         ctx.save();
         ctx.font = '600 10px "JetBrains Mono", monospace';
         ctx.textBaseline = "alphabetic";
         ctx.lineJoin = "round";
         if (pf.grid) {
-          ctx.fillStyle = "rgba(160,178,214,0.62)";
-          ctx.font = '500 9px "JetBrains Mono", monospace';
-          for (let k = 0; k < aux.rings.length; k++) {
-            const a = aux.rings[k];
-            if (!a.vis || a.rpx <= 34) continue;
-            let txt = _sysLbl.au[a.au];
-            if (txt === undefined) { txt = a.au + " AU"; _sysLbl.au[a.au] = txt; }
-            ctx.fillText(txt, a.x + 3, a.y - 3);
-          }
           if (aux.gamma.vis) {
             ctx.fillStyle = "rgba(223,188,114,0.85)";
             ctx.font = '600 12px "JetBrains Mono", monospace';
@@ -14799,8 +14839,11 @@
           for (let k = 0; k < aux.zones.length; k++) {
             const a = aux.zones[k], z = ZN[k];
             if (!a.vis || !z) continue;
-            const txt = state.lang === "en" ? z.en : z.vi;
-            ctx.strokeText(txt, a.x + 4, a.y - 4); ctx.fillText(txt, a.x + 4, a.y - 4);
+            const txt = state.lang === "en" ? z.en : z.vi, w = ctx.measureText(txt).width;
+            const c = [[a.x + 4, a.y - 14], [a.x - 4 - w, a.y - 14], [a.x + 4, a.y + 2]], j = sysPlace(c, w, 12);
+            if (j < 0) continue;
+            sysReserve(c[j][0], c[j][1], w, 12);
+            ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
           }
         }
         // distant dwarf planets and TESS TNO-2 (log scale): name + current distance
@@ -14814,7 +14857,10 @@
             const nm = (state.lang === "en" ? o.en : o.vi).replace(/ \(.*\)$/, "");
             const txt = nm + " • " + Math.round(a.rAU) + " AU";
             ctx.fillStyle = o.reconstructed ? "rgba(143,211,255,0.95)" : "rgba(220,214,204,0.8)";
-            ctx.strokeText(txt, a.x + 6, a.y - 5); ctx.fillText(txt, a.x + 6, a.y - 5);
+            const w = ctx.measureText(txt).width, c = [[a.x + 6, a.y - 15], [a.x - 6 - w, a.y - 15], [a.x + 6, a.y + 3]], j = sysPlace(c, w, 12);
+            if (j < 0) continue;
+            sysReserve(c[j][0], c[j][1], w, 12);
+            ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
           }
         }
         const sel = s.selectedId ? sysScreenOf(bodies, s.selectedId) : null;
@@ -14827,17 +14873,36 @@
           ctx.font = '600 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3;
           ctx.strokeStyle = "rgba(7,9,15,0.85)";
-          _sysNr = 0;
           const gainHi = s.frame.gain >= 1.6;
           if (s.selectedId) sysTryLabel(bodies, s.selectedId, s, gainHi);
           sysTryLabel(bodies, s.focusId, s, gainHi);
           for (let i = 0; i < _sysOrder.length; i++) sysTryLabel(bodies, _sysOrder[i], s, gainHi);
         }
-        // "You are here": a pin above Earth
-        try {
-          const u = E.getUniverseScreen(), ea = sysScreenOf(bodies, "Earth");
-          if (u && u.level === "solar" && u.n > 0 && u.items[0].vis && ea && ea.vis) uniDrawPin(u.items[0].x, u.items[0].y - ea.r - 2, t("uniYouHere"));
-        } catch (e) { /* pin is optional */ }
+        // distance rings: last, so they give way to every name; not when edge-on, where all the rings fold into one line
+        if (pf.grid && !(aux.edgeFade < 0.6)) {
+          ctx.fillStyle = "rgba(160,178,214,0.62)";
+          ctx.font = '500 9px "JetBrains Mono", monospace';
+          for (let k = 0; k < aux.rings.length; k++) {
+            const a = aux.rings[k];
+            if (!a.vis || a.rpx <= 34) continue;
+            let txt = _sysLbl.au[a.au];
+            if (txt === undefined) { txt = a.au + " AU"; _sysLbl.au[a.au] = txt; }
+            const w = ctx.measureText(txt).width;
+            if (sysPlace([[a.x + 3, a.y - 12]], w, 11) < 0) continue;
+            sysReserve(a.x + 3, a.y - 12, w, 11);
+            ctx.fillText(txt, a.x + 3, a.y - 3);
+          }
+        }
+        if (aux.axis && aux.axis.id) {   // SKY-040: name the two axes of the selected body at their tips
+          ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
+          [[aux.axis.s, t("sysAxisSpin"), "#F4F0E8"], [aux.axis.p, t("sysAxisPrec"), "#DFBC72"]].forEach(([e, txt, col]) => {
+            if (!e.vis) return;
+            const w = ctx.measureText(txt).width, c = [[e.x + 4, e.y - 12], [e.x - 4 - w, e.y - 12], [e.x + 4, e.y + 2], [e.x - 4 - w, e.y + 2]], j = sysPlace(c, w, 12);
+            if (j < 0) return;
+            sysReserve(c[j][0], c[j][1], w, 12);
+            ctx.fillStyle = col; ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
+          });
+        }
         ctx.restore();
       }
 
@@ -14853,14 +14918,17 @@
         ctx.bezierCurveTo(x + 8, y - 26, x + 10, y - 11, x, y);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#07090F"; ctx.beginPath(); ctx.arc(x, y - 17, 2.8, 0, Math.PI * 2); ctx.fill();
+        sysReserve(x - 10, y - 27, 20, 27);
         if (label && !state.immersive) {
           ctx.font = '700 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.9)"; ctx.fillStyle = "#DFBC72";
           let w = _uniPinW[label]; if (w === undefined) { w = ctx.measureText(label).width; _uniPinW[label] = w; }
-          const left = x + 12 + w > cw - 4;
-          const tx = left ? x - 12 - w : x + 12;
-          ctx.strokeText(label, tx, y - 14); ctx.fillText(label, tx, y - 14);
-          if (_sysNr < _sysRects.length) { const q = _sysRects[_sysNr++]; q.x = tx; q.y = y - 24; q.w = w; q.h = 12; }
+          const c = [[x + 12, y - 24], [x - 12 - w, y - 24], [x - w / 2, y - 40]];
+          let k = sysPlace(c, w, 12);
+          if (k < 0) k = x + 12 + w > cw - 4 ? 1 : 0;   // the pin's own label is never dropped
+          const tx = c[k][0], ty = c[k][1] + 10;
+          ctx.strokeText(label, tx, ty); ctx.fillText(label, tx, ty);
+          sysReserve(tx, ty - 10, w, 12);
         }
         ctx.restore();
       }
@@ -14989,7 +15057,7 @@
         const hasCz = !!gt && it.cz > 0, hasLb = !!gt && it.dist > 0;
         show(["sys-card-l-earth", "sys-card-earth"], hasCz);
         show(["sys-card-l-light", "sys-card-light"], hasLb);
-        show(["sys-card-l-period", "sys-card-period", "sys-card-l-speed", "sys-card-speed", "sys-card-l-incl", "sys-card-incl", "sys-card-l-lat", "sys-card-lat"], false);
+        show(["sys-card-l-period", "sys-card-period", "sys-card-l-speed", "sys-card-speed", "sys-card-l-incl", "sys-card-incl", "sys-card-l-lat", "sys-card-lat", "sys-card-l-axis", "sys-card-axis", "sys-card-l-prec", "sys-card-prec"], false);
         setTxt("sys-card-l-helio", t("uniFromSun"));
         setTxt("sys-card-helio", hasDist ? uniFmtLy(it.dist) : "");
         setTxt("sys-card-l-earth", t("uniCz"));
@@ -15176,6 +15244,17 @@
           if (incl != null) { setTxt("sys-card-l-incl", t("sysLIncl").replace("{p}", t(pl === "inv" ? "planeInvS" : (pl === "gal" ? "planeGalS" : "planeEclS")))); setTxt("sys-card-incl", fmtDec(incl, 2) + "°"); }
           if (id !== "Sun") { setTxt("sys-card-l-lat", t("sysLLat")); let la = 0; try { la = SS.eclLatDeg(id, date); } catch (e) { /* ignore */ } setTxt("sys-card-lat", (la >= 0 ? "+" : "−") + fmtDec(Math.abs(la), 2) + "°"); }
         }
+        {   // SKY-040: obliquity of the spin axis to the orbit, and the precession period where it has been measured
+          let ai = null;
+          try { ai = SS.axisInfo ? SS.axisInfo(id, date) : null; } catch (e) { ai = null; }
+          show(["sys-card-l-axis", "sys-card-axis", "sys-card-l-prec", "sys-card-prec"], !!ai);
+          if (ai) {
+            setTxt("sys-card-l-axis", t("sysLAxis")); setTxt("sys-card-l-prec", t("sysLPrec"));
+            setTxt("sys-card-axis", fmtDec(ai.obliquityDeg, 2) + "°" + (ai.retro ? t("sysAxisRetro") : ""));
+            setTxt("sys-card-prec", ai.precPeriodYr ? t("sysPrecYr").replace("{n}", ai.precPeriodYr.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN")) : t("sysPrecNone"));
+            const pe = $("sys-card-prec"); if (pe) pe.title = ai.precSrc || "";
+          }
+        }
         let ec = s.evCache[id];
         if (!ec || Math.abs(simMs - ec.at) > 30 * 864e5 || (ec.list[0] && simMs > ec.list[0].date.getTime())) {
           ec = { at: simMs, list: SS.nextEvents(id, date) };
@@ -15277,6 +15356,7 @@
         { const b = $("sys-btn-edge"); if (b) { b.textContent = s.edge === 1 ? t("edgeAlignLbl") : (s.edge === 2 ? t("edgeResetLbl") : t("edgeLbl")); b.setAttribute("aria-pressed", s.edge ? "true" : "false"); } }
         tg("sys-tgl-labels", "labels", "sysTglLabels", pf.labels);
         tg("sys-tgl-trails", "trails", "sysTglTrails", pf.trails);
+        tg("sys-tgl-axes", "axes", "sysTglAxes", !!pf.axes);
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
         setTxt("sys-btn-surface-lbl", t("sysTglSurface"));
         setTxt("sys-live", t("sysLive"));
@@ -15620,6 +15700,7 @@
         uniEpochBind();
         on("sys-tgl-labels", "click", () => sysToggle("labels"));
         on("sys-tgl-trails", "click", () => sysToggle("trails"));
+        on("sys-tgl-axes", "click", () => { sysToggle("axes"); state.sys.axesAt = 0; });
         on("sys-tgl-pluto", "click", () => sysToggle("pluto"));
         on("sys-btn-surface", "click", () => openPlanetOrbitMode(s.selectedId && s.selectedId !== "Pluto" ? s.selectedId : (s.focusId !== "Sun" && s.focusId !== "Pluto" ? s.focusId : "Earth")));
         on("sys-live", "click", sysLive);

@@ -45,6 +45,7 @@
 | 35 | `SKY-037` | Drop the Educator tier: presentation mode into Pro, view sharing free, legacy Educator licences read as Pro | P1 | Done | `assets/license-client.js`, `worker/src/billing.js`, pricing modal |
 | 36 | `SKY-038` | Web Pro sold as 1-month ($1.99 / 29.000 ₫) or 1-year ($11.99 / 199.000 ₫) passes, no auto-renew, no lifetime; pass end date enforced and shown | P1 | Done | `worker/src/billing.js` PLANS, `order_terms` + `license_expiry` tables |
 | 37 | `SKY-039` | 🌙 Đêm nay: tonight's darkness, Moon and visible planets for the user's place, plus 90 days of sky events (eclipses with local visibility, full/new moons, meteor peaks with Moon brightness, oppositions, elongations) with View-at-that-time | P1 | Done | `app/astronomy/tonight.js`, `app/astronomy/sky-events.js`, drawer in `index.html` |
+| 38 | `SKY-040` | Solar-system view: spin axis + precession axis + precession cone per body (selected body, or all with ⟂ Trục), card shows axial tilt and the measured precession period (Earth 25,772 yr, Mars ~171,000 yr, Moon 18.6 yr; others “chưa đo được”); orbits dim when seen edge-on; overlay labels (pin, planets, craft, dwarf planets, AU rings) no longer overlap; night sides lit at 16 % | P1 | Done | `assets/solar-system.js` (`axisInfo`, `edgeOnFade`), `assets/label-place.js`, `assets/sky-webgl.js`, `index.html` |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

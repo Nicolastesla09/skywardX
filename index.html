@@ -302,6 +302,20 @@
     #story-cap mark { background: transparent; color: #F4F0E8; }
     .story-btn { flex: none; }
     .sel-chip.btn-chip { background-image: none; padding: 0 10px; white-space: nowrap; }
+    /* SKY-050: the Motion panel's "type your own" box */
+    .sys-custom-btn { padding: 2px 6px; border-radius: 4px; background: rgba(223,188,114,0.12); border: 1px dashed rgba(223,188,114,0.6); color: #DFBC72; font-size: 12px; }
+    .sys-custom-btn[aria-expanded="true"] { background: #DFBC72; color: #0B0D12; border-style: solid; font-weight: 700; }
+    .sys-custom { margin-top: 6px; padding: 8px; border-radius: 10px; background: rgba(11,13,18,0.55); border: 1px solid rgba(223,188,114,0.28); display: flex; flex-direction: column; gap: 6px; }
+    .sys-custom.hidden { display: none; }
+    .sys-c-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sys-c-lbl { font-size: 12px; color: #B9B3A6; white-space: nowrap; }
+    .sys-c-in { height: 30px; padding: 0 8px; border-radius: 8px; background: #0B0D12; border: 1px solid rgba(244,240,232,0.18); color: #F4F0E8; font: 12px ui-monospace, monospace; outline: none; }
+    .sys-c-in:focus { border-color: #DFBC72; }
+    .sys-c-num { width: 72px; }
+    .sys-c-unit { min-width: 0; flex: 1 1 80px; }
+    .sys-c-go { height: 30px; padding: 0 10px; border-radius: 8px; background: #DFBC72; color: #0B0D12; font-weight: 700; font-size: 12px; white-space: nowrap; }
+    .sys-c-ghost { background: transparent; color: #DFBC72; border: 1px solid rgba(223,188,114,0.6); }
+    .sys-c-note { font-size: 12px; line-height: 1.4; color: #9C978C; }
     .sel-chip.sel-gold { border-color: rgba(223,188,114,0.45); color: #DFBC72; }
     .sel-chip.sel-jade { border-color: rgba(74,194,154,0.45); }
     .sel-chip.sel-active { border-color: rgba(223,188,114,0.7); color: #DFBC72; font-weight: 600; }
@@ -1339,10 +1353,6 @@
                   <span id="sys-rate-lbl" class="block text-[12px] text-muted">--</span>
                 </button>
               </div>
-              <div id="sys-date-row" class="hidden flex items-center gap-1.5">
-                <input id="sys-date-input" type="datetime-local" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-[12px] outline-none focus:border-gold" />
-                <button id="sys-date-apply" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[12px]">Đặt</button>
-              </div>
               <div class="flex items-center gap-1 flex-wrap text-[12px] font-mono">
                 <button id="sys-live" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-jade/45 text-jade shrink-0 whitespace-nowrap">⟲ LIVE</button>
                 <button id="sys-reverse" type="button" aria-pressed="false" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory shrink-0 whitespace-nowrap">⇄ Lùi</button>
@@ -1350,6 +1360,30 @@
                 <button id="sys-rate-day" type="button" data-sys-speed="day" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 ngày/s</button>
                 <button id="sys-rate-month" type="button" data-sys-speed="month" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 tháng/s</button>
                 <button id="sys-rate-year" type="button" data-sys-speed="year" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 năm/s</button>
+                <button id="sys-custom-btn" type="button" aria-expanded="false" aria-controls="sys-custom" class="sys-custom-btn shrink-0 whitespace-nowrap">✏️ Tự nhập</button>
+              </div>
+              <!-- SKY-050: type your own date, jump N hours…centuries back or forward, or run at your own speed -->
+              <div id="sys-custom" class="sys-custom hidden">
+                <div class="sys-c-row" id="sys-date-row">
+                  <span id="sys-c-l-date" class="sys-c-lbl">📅 Ngày giờ</span>
+                  <input id="sys-date-input" type="datetime-local" min="1600-01-01T00:00" max="2399-12-31T23:59" style="color-scheme: dark;" class="sys-c-in flex-1 min-w-0" />
+                  <button id="sys-date-apply" type="button" class="sys-c-go">Đặt</button>
+                </div>
+                <div class="sys-c-row">
+                  <span id="sys-c-l-jump" class="sys-c-lbl">⏭ Nhảy</span>
+                  <input id="sys-jump-n" type="number" inputmode="decimal" value="1" step="any" class="sys-c-in sys-c-num" aria-label="Số" />
+                  <select id="sys-jump-unit" class="sys-c-in sys-c-unit" aria-label="Đơn vị"></select>
+                  <button id="sys-jump-back" type="button" class="sys-c-go sys-c-ghost" aria-label="Lùi">◀</button>
+                  <button id="sys-jump-fwd" type="button" class="sys-c-go" aria-label="Tới">▶</button>
+                </div>
+                <div class="sys-c-row">
+                  <span id="sys-c-l-speed" class="sys-c-lbl">⏩ Tốc độ</span>
+                  <input id="sys-speed-n" type="number" inputmode="decimal" value="10" step="any" class="sys-c-in sys-c-num" aria-label="Số" />
+                  <select id="sys-speed-unit" class="sys-c-in sys-c-unit" aria-label="Đơn vị"></select>
+                  <span id="sys-c-per-s" class="sys-c-lbl">/giây</span>
+                  <button id="sys-speed-go" type="button" class="sys-c-go">▶ Chạy</button>
+                </div>
+                <p id="sys-c-note" class="sys-c-note"></p>
               </div>
               </div>
               <div id="sys-focus-row" data-tier="full" class="flex items-center gap-1.5">
@@ -2667,6 +2701,7 @@
     <script src="./app/first-run.js"></script>
     <script src="./app/news.js"></script>
     <script src="./app/notify.js"></script>
+    <script src="./app/time-jump.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -2920,6 +2955,25 @@
           sysLimit: "Đã tới giới hạn lịch 1600–2400",
           sysEpochReset: "Hệ Mặt Trời dùng ngày giờ lịch — đã đưa thời gian về hiện tại",
           sysDateSet: "Đặt",
+          sysCBtn: "✏️ Tự nhập",
+          sysCDate: "📅 Ngày giờ",
+          sysCJump: "⏭ Nhảy",
+          sysCSpeed: "⏩ Tốc độ",
+          sysCPerS: "/giây",
+          sysCRun: "▶ Chạy",
+          sysCBack: "Lùi về trước",
+          sysCFwd: "Tới sau",
+          sysCNum: "Số",
+          sysCUnit: "Đơn vị",
+          sysCCapped: "Nhanh nhất 100 năm mỗi giây",
+          sysCNote: "Lịch thiên văn hợp lệ 1600–2400. Trong khoảng này bề mặt hành tinh chỉ đổi theo ngày/đêm, mùa, độ nghiêng trục và pha Mặt Trăng; lục địa trôi cần hàng triệu năm nên chưa mô phỏng. Nhập số âm ở Tốc độ để chạy lùi.",
+          sysCU_minute: "phút",
+          sysCU_hour: "giờ",
+          sysCU_day: "ngày",
+          sysCU_month: "tháng",
+          sysCU_year: "năm",
+          sysCU_century: "thế kỷ",
+
           sysSearchTitle: "☀️ Hệ Mặt Trời — quỹ đạo thời gian thực",
           sysSearchSub: "8 hành tinh, Mặt Trăng, Pluto • tua nhanh thời gian",
           sysSearchOpen: "Mở ▸",
@@ -3441,6 +3495,31 @@
           sysLimit: "Reached the 1600–2400 date limit",
           sysEpochReset: "Solar System uses calendar time — reset to now",
           sysDateSet: "Set",
+          sysCBtn: "✏️ Custom",
+          sysCDate: "📅 Date",
+          sysCJump: "⏭ Jump",
+          sysCSpeed: "⏩ Speed",
+          sysCPerS: "/sec",
+          sysCRun: "▶ Run",
+          sysCBack: "Jump back",
+          sysCFwd: "Jump forward",
+          sysCNum: "Amount",
+          sysCUnit: "Unit",
+          sysCCapped: "Fastest is 100 years per second",
+          sysCNote: "The ephemeris calendar covers 1600–2400. Within it a planet's surface only changes with day/night, seasons, axial tilt and the Moon's phase; continental drift takes millions of years and is not simulated. Type a negative speed to run backwards.",
+          sysCU_minute: "minute",
+          sysCU_minutes: "minutes",
+          sysCU_hour: "hour",
+          sysCU_hours: "hours",
+          sysCU_day: "day",
+          sysCU_days: "days",
+          sysCU_month: "month",
+          sysCU_months: "months",
+          sysCU_year: "year",
+          sysCU_years: "years",
+          sysCU_century: "century",
+          sysCU_centurys: "centuries",
+
           sysSearchTitle: "☀️ Solar System — live orbits",
           sysSearchSub: "8 planets, Moon, Pluto • time-lapse",
           sysSearchOpen: "Open ▸",
@@ -4967,7 +5046,7 @@
           pinOverride: null,   // WP7: { lat, lon, label } set by "Show on Earth" for an observatory; cleared on leaving orbit3d
         },
         sys: {
-          prefs: loadSysPrefs(), speed: "live", dir: 1, paused: false, lastTs: 0,
+          prefs: loadSysPrefs(), speed: "live", dir: 1, paused: false, lastTs: 0, customRate: 86400, customLbl: "",
           camLon: 0, camLat: 32, dist: 0, targetDist: 0, velLon: 0, velLat: 0, isDragging: false,
           focusId: "Sun", selectedId: "", cardAt: 0, evCache: {}, orbitMeta: {}, build: null, buildBuf: null,
           dateOpen: false, hintShown: false, ssAt: 0, uiAt: 0, frame: null,
@@ -15037,7 +15116,7 @@
       function sysEngine() { return window.SkyWebGLEngine || null; }
       function sysRate() {
         const s = state.sys;
-        return s.paused ? 0 : (s.speed === "live" ? 1 : s.dir * SYS_SPEEDS[s.speed]);
+        return s.paused ? 0 : (s.speed === "live" ? 1 : s.dir * (s.speed === "custom" ? s.customRate : SYS_SPEEDS[s.speed]));
       }
       function sysCM() { return window.SkyCosmicMap || null; }
       function sysLevelHome() {
@@ -15233,7 +15312,7 @@
         const s = state.sys;
         if (s.paused) return t("sysRatePaused");
         if (s.speed === "live") return t("sysRateLive");
-        const unit = t(s.speed === "day" ? "sysUnitDay" : (s.speed === "month" ? "sysUnitMonth" : "sysUnitYear"));
+        const unit = s.speed === "custom" ? s.customLbl : t(s.speed === "day" ? "sysUnitDay" : (s.speed === "month" ? "sysUnitMonth" : "sysUnitYear"));
         return t("sysRateFmt").replace("{arrow}", s.dir > 0 ? "▶▶" : "◀◀").replace("{n}", unit);
       }
 
@@ -16147,9 +16226,68 @@
         if (SS && (ms < SS.SIM_MIN_MS || ms > SS.SIM_MAX_MS)) { ms = Math.max(SS.SIM_MIN_MS, Math.min(SS.SIM_MAX_MS, ms)); showToast(t("sysLimit")); }
         state.customBaseMs = ms; state.timeOffsetMin = 0;
         state.lastMeteorCalc = 0;
-        const dr = $("sys-date-row"); if (dr) dr.classList.add("hidden");
         syncCustomDateTimeInput();
         syncZoomRockerPosition();
+      }
+
+      /* SKY-050: the "✏️ Tự nhập" box — own date, jump ±N units, own speed */
+      const SYS_C_UNITS = ["minute", "hour", "day", "month", "year", "century"];
+      function sysCUnitName(u, n) { return t("sysCU_" + u + (state.lang === "en" && Math.abs(n) !== 1 ? "s" : "")); }
+      function sysCustomToggle(open) {
+        const box = $("sys-custom"), b = $("sys-custom-btn");
+        if (!box) return;
+        const show = open == null ? box.classList.contains("hidden") : !!open;
+        box.classList.toggle("hidden", !show);
+        if (b) b.setAttribute("aria-expanded", show ? "true" : "false");
+        if (show) {
+          const di = $("sys-date-input"); if (di) di.value = toDateTimeLocalValue(getSimDate());
+          if (SHEETS.system && SHEETS.system.eff() !== "full") SHEETS.system.set("full");
+          setTimeout(() => { try { box.scrollIntoView({ block: "nearest" }); } catch (e) {} }, 380);
+        }
+        syncZoomRockerPosition();
+      }
+      function sysJump(sign) {
+        const TJ = window.SkyTimeJump, SS = sysSS();
+        if (!TJ || !SS) return;
+        const n = Number(($("sys-jump-n") || {}).value), u = ($("sys-jump-unit") || {}).value;
+        const r = TJ.jump(getSimDate().getTime(), sign * n, u, SS.SIM_MIN_MS, SS.SIM_MAX_MS);
+        if (!r) { showToast(t("tmInvalidInput")); return; }
+        if (r.clamped) showToast(t("sysLimit"));
+        state.customBaseMs = r.ms; state.timeOffsetMin = 0; state.lastMeteorCalc = 0;
+        if (state.sys.speed === "live") { state.sys.speed = "day"; state.sys.paused = true; }
+        const di = $("sys-date-input"); if (di) di.value = toDateTimeLocalValue(getSimDate());
+        syncCustomDateTimeInput();
+        syncSystemUI();
+      }
+      function sysCustomSpeed() {
+        const TJ = window.SkyTimeJump, s = state.sys;
+        if (!TJ) return;
+        const n = Number(($("sys-speed-n") || {}).value), u = ($("sys-speed-unit") || {}).value;
+        const r = TJ.rate(n, u);
+        if (!r) { showToast(t("tmInvalidInput")); return; }
+        if (r.capped) showToast(t("sysCCapped"));
+        const shown = r.capped ? TJ.MAX_RATE / TJ.UNIT_S.year : Math.abs(n);
+        const su = r.capped ? "year" : u;
+        s.customRate = r.rate; s.customLbl = (+shown.toPrecision(4)).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + " " + sysCUnitName(su, shown);
+        s.speed = "custom"; s.dir = r.dir; s.paused = false;
+        if (state.customBaseMs == null) { state.customBaseMs = getSimDate().getTime(); state.timeOffsetMin = 0; }
+        syncSystemUI();
+      }
+      function sysCustomSync() {
+        const uo = SYS_C_UNITS.map((u) => ({ value: u, label: sysCUnitName(u, 2) }));
+        const ju = $("sys-jump-unit"), su = $("sys-speed-unit");
+        if (ju) fillSel(ju, uo.filter((o) => o.value !== "minute"), ju.value || "year");
+        if (su) fillSel(su, uo, su.value || "day");
+        setTxt("sys-custom-btn", t("sysCBtn"));
+        setTxt("sys-c-l-date", t("sysCDate"));
+        setTxt("sys-c-l-jump", t("sysCJump"));
+        setTxt("sys-c-l-speed", t("sysCSpeed"));
+        setTxt("sys-c-per-s", t("sysCPerS"));
+        setTxt("sys-speed-go", t("sysCRun"));
+        setTxt("sys-c-note", t("sysCNote"));
+        const lb = (id, k) => { const el = $(id); if (el) el.setAttribute("aria-label", t(k)); };
+        lb("sys-jump-back", "sysCBack"); lb("sys-jump-fwd", "sysCFwd");
+        lb("sys-jump-n", "sysCNum"); lb("sys-speed-n", "sysCNum"); lb("sys-jump-unit", "sysCUnit"); lb("sys-speed-unit", "sysCUnit");
       }
 
       function syncSystemUI() {
@@ -16197,6 +16335,7 @@
         setTxt("sys-rate-month", t("sysSpeedMonth"));
         setTxt("sys-rate-year", t("sysSpeedYear"));
         setTxt("sys-date-apply", t("sysDateSet"));
+        sysCustomSync();
         setTxt("sys-card-surface", t("sysCardSurface"));
         setTxt("sys-card-fly", t("sysCardFly"));
         setTxt("sys-card-l-helio", t("sysLHelio"));
@@ -16539,13 +16678,13 @@
         on("sys-reverse", "click", sysToggleReverse);
         on("sys-pause", "click", () => { s.paused = !s.paused; syncSystemUI(); });
         ["day", "month", "year"].forEach((k) => on("sys-rate-" + k, "click", () => sysSetSpeed(k)));
-        on("sys-date-btn", "click", () => {
-          const dr = $("sys-date-row");
-          if (!dr) return;
-          dr.classList.toggle("hidden");
-          if (!dr.classList.contains("hidden")) { const di = $("sys-date-input"); if (di) di.value = toDateTimeLocalValue(getSimDate()); }
-          syncZoomRockerPosition();
-        });
+        on("sys-date-btn", "click", () => sysCustomToggle());
+        on("sys-custom-btn", "click", () => sysCustomToggle());
+        on("sys-jump-back", "click", () => sysJump(-1));
+        on("sys-jump-fwd", "click", () => sysJump(1));
+        on("sys-speed-go", "click", sysCustomSpeed);
+        on("sys-jump-n", "keydown", (e) => { if (e.key === "Enter") sysJump(1); });
+        on("sys-speed-n", "keydown", (e) => { if (e.key === "Enter") sysCustomSpeed(); });
         on("sys-date-apply", "click", sysApplyDate);
         on("sys-date-input", "keydown", (e) => { if (e.key === "Enter") sysApplyDate(); });
         on("sys-scale-sel", "change", (e) => setSysScale(e.target.value));

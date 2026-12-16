@@ -627,6 +627,68 @@ test("SKY-046: reopening a sheet never scrolls the sky away; ▶ Chuyển độn
   } finally { await browser.close(); }
 });
 
+test("SKY-050: ✏️ Tự nhập in the Motion panel: type a date, jump ±N years, run at your own speed", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(1500);
+    await page.click("#sys-btn-time");
+    await page.waitForTimeout(700);
+    await page.click("#sys-custom-btn");
+    await page.waitForTimeout(700);
+    const box = await page.evaluate(() => {
+      const st = document.getElementById("sky-stage").getBoundingClientRect();
+      const ids = ["sys-date-input", "sys-jump-fwd", "sys-speed-go", "sys-c-note"];
+      return { open: document.getElementById("sys-custom-btn").getAttribute("aria-expanded"), inView: ids.map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.height > 0 && r.top >= st.top && r.bottom <= st.bottom + 1; }), units: [...document.getElementById("sys-jump-unit").options].map((o) => o.value), overflow: document.getElementById("system-controls").scrollWidth - document.getElementById("system-controls").clientWidth };
+    });
+    assert.equal(box.open, "true");
+    assert.deepEqual(box.inView, [true, true, true, true], "the whole box is in view");
+    assert.deepEqual(box.units, ["hour", "day", "month", "year", "century"]);
+    assert.ok(box.overflow <= 1, "no sideways scroll");
+    // a typed date
+    await page.fill("#sys-date-input", "1969-07-20T20:17");
+    await page.click("#sys-date-apply");
+    const t0 = await page.evaluate(() => window.__skyDebug.getSimMs());
+    assert.equal(new Date(t0).getUTCFullYear(), 1969);
+    // jump 100 years back from there clamps nothing, lands in 1869 at the same clock time; forward 2 centuries → 2069
+    await page.fill("#sys-jump-n", "100");
+    await page.selectOption("#sys-jump-unit", "year");
+    await page.click("#sys-jump-back");
+    const t1 = await page.evaluate(() => window.__skyDebug.getSimMs());
+    const want = Date.UTC(1869, 6, 20, new Date(t0).getUTCHours(), new Date(t0).getUTCMinutes());
+    assert.ok(Math.abs(t1 - want) < 5000, "1869, same clock time (the clock keeps ticking in real time): " + (t1 - want));
+    await page.fill("#sys-jump-n", "2");
+    await page.selectOption("#sys-jump-unit", "century");
+    await page.click("#sys-jump-fwd");
+    assert.equal(new Date(await page.evaluate(() => window.__skyDebug.getSimMs())).getUTCFullYear(), 2069);
+    // past the calendar → clamped to 1600 with the limit toast
+    await page.fill("#sys-jump-n", "9");
+    await page.click("#sys-jump-back");
+    assert.equal(await page.evaluate(() => window.__skyDebug.getSimMs()), Date.UTC(1600, 0, 1));
+    // own speed: -5 years per second runs backwards and says so
+    await page.click("#sys-jump-fwd");
+    await page.fill("#sys-speed-n", "-5");
+    await page.selectOption("#sys-speed-unit", "year");
+    await page.click("#sys-speed-go");
+    const st = await page.evaluate(() => window.__skyDebug.sysState());
+    assert.equal(st.speed, "custom");
+    assert.equal(st.rate, -5 * 31557600);
+    assert.match(await page.textContent("#sys-rate-lbl"), /◀◀ 5 năm mỗi giây/);
+    const a = await page.evaluate(() => window.__skyDebug.getSimMs());
+    await page.waitForTimeout(1000);
+    assert.ok(await page.evaluate(() => window.__skyDebug.getSimMs()) < a - 365 * 86400e3, "time runs backwards by years");
+    // junk is refused without moving the clock
+    await page.click("#sys-pause");
+    const b = await page.evaluate(() => window.__skyDebug.getSimMs());
+    await page.fill("#sys-jump-n", "0");
+    await page.click("#sys-jump-fwd");
+    assert.equal(await page.evaluate(() => window.__skyDebug.getSimMs()), b);
+    assert.deepEqual(errors.filter((e) => !/celestrak/i.test(e)), []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events, an unread dot, plain text only, actions open the app's own places", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
@@ -695,6 +757,7 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
       await page.click("#news-toast");
       await page.waitForTimeout(400);
       assert.equal(await visible(page, "#tab-panel-news"), true, "tapping the banner opens Thông Báo");
+      await page.waitForTimeout(1500);   // Chromium commits localStorage to disk asynchronously; an instant reload can drop the write
       await page.reload();
       await page.waitForTimeout(3500);
       const again = await page.evaluate(() => ({ hidden: document.getElementById("news-toast").hidden, txt: document.getElementById("news-toast").textContent, ann: localStorage.getItem("skw_news_announced_v1") }));

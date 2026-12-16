@@ -2,6 +2,17 @@
   "v": 1,
   "items": [
     {
+      "id": "sky-053-hoi-dap",
+      "date": "2026-12-16T14:00:00Z",
+      "tag": "update",
+      "title": { "vi": "💬 Mới: Hỏi đáp", "en": "💬 New: Help chat" },
+      "body": {
+        "vi": "Không biết bắt đầu từ đâu? Bấm 💬 Hỏi đáp ở trên cùng và gõ câu hỏi như “tìm sao Hỏa”, “tua thời gian”, “sao chiếu mệnh của tôi”. Trả lời ngay, không cần mạng, kèm nút đưa bạn tới đúng chỗ.",
+        "en": "Not sure where to start? Tap 💬 Help at the top and type a question like “find Mars”, “change the time”, “my star”. Instant answers, no network needed, with a button that takes you there."
+      },
+      "action": { "type": "help", "value": "" }
+    },
+    {
       "id": "sky-052-sao-cua-toi",
       "date": "2026-12-16T13:00:00Z",
       "tag": "update",

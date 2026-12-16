@@ -43,6 +43,7 @@ test("sanitizeFeed refuses anything that is not plain text or a whitelisted acti
   assert.equal(N.text(by.ok1.title, "vi"), "ABc", "control and bidi characters stripped");
   assert.equal(by.ok1.action, null, "javascript: links are dropped");
   assert.deepEqual(by.ok2.action, { type: "url", value: "https://example.org/x" });
+  assert.deepEqual(N.sanitizeFeed({ items: [{ id: "h", date: "2026-12-10", title: { vi: "T" }, action: { type: "help", value: "x" } }] }, NOW)[0].action, { type: "help", value: "" }, "help opens the chat, value ignored");
   assert.equal(by.ok3.action, null, "only the app's own tabs");
   assert.deepEqual(by.ok4.action, { type: "tab", value: "tuvi" });
   assert.ok(N.text(by.ok5.title, "vi").length <= 120);

@@ -445,8 +445,16 @@
     return k <= 0 ? 0.2 : (k >= 1 ? 1 : 0.2 + 0.8 * k * k * (3 - 2 * k));
   }
 
+  /* orbit-line opacity from a segment's depth in front of the camera, relative to the focus distance: a segment far
+     nearer than what the camera looks at (an outer orbit sweeping past the lens when zoomed on Earth) streaks across
+     the whole screen, so it fades out. Same constants as SYS_ORBIT_FRAG in sky-webgl.js (0.2 and 0.7). */
+  function nearFade(depth, camDist) {
+    const k = Math.max(0, Math.min(1, (depth / camDist - 0.2) / 0.5));
+    return k * k * (3 - 2 * k);
+  }
+
   const api = {
-    axisInfo, edgeOnFade, RETRO,
+    axisInfo, edgeOnFade, nearFade, RETRO,
     DEG, RAD, CO, SO, KM_PER_AU, AU_LIGHT_SEC, KMS_PER_AUD, OBL, GM_SUN, ORBIT_N, PLUTO_SPIN,
     BODIES, ORBITERS, SCALES, GRID_AU, byId, SIM_MIN_MS, SIM_MAX_MS,
     mapRadius, mapEclToWorld, eqjToEcl, eqjToWorld, visibleIn, periodDays,

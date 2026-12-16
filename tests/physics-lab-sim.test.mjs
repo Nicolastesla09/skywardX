@@ -221,3 +221,25 @@ test("index.html preserves Sky->Astro->Ceiling order and draggable Lab layout in
   assert.match(html, /lab-snap-half/);
   assert.match(html, /function tuckSceneSheetsForLab\(\)/);
 });
+
+test("SKY-051: the lab's live canvas draws at most 30 frames a second on a 120 Hz screen", () => {
+  const LS = require("../app/physics/live-sim-canvas.js");
+  const q = [];
+  const saved = { raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  globalThis.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
+  globalThis.cancelAnimationFrame = () => {};
+  let draws = 0;
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const canvas = { width: 0, height: 0, clientWidth: 320, clientHeight: 112, getContext: () => ctx, getBoundingClientRect: () => ({ width: 320, height: 112 }) };
+  try {
+    const c = LS.createLiveSimController({ canvas, getState: () => { draws += 1; return {}; } });
+    c.start();
+    draws = 0;
+    let t = 1000;
+    for (let i = 0; i < 120; i++) { const cb = q.shift(); if (!cb) break; cb(t); t += 1000 / 120; }
+    c.stop();
+    assert.ok(draws >= 29 && draws <= 31, "about 30 draws in one second: " + draws);
+  } finally {
+    globalThis.requestAnimationFrame = saved.raf; globalThis.cancelAnimationFrame = saved.caf;
+  }
+});

@@ -19,6 +19,8 @@
     const onFrame = typeof cfg.onFrame === "function" ? cfg.onFrame : function () {};
     const isActive = typeof cfg.isActive === "function" ? cfg.isActive : function () { return true; };
     const onQualityChange = typeof cfg.onQualityChange === "function" ? cfg.onQualityChange : function () {};
+    // SKY-051: frames per second to draw at most (0 = every refresh). A 120 Hz phone otherwise renders 120 frames a second and heats up.
+    const fpsCap = typeof cfg.fpsCap === "function" ? cfg.fpsCap : function () { return 0; };
     const lowThresholdMs = typeof cfg.lowThresholdMs === "number" ? cfg.lowThresholdMs : 38;
     const recoverThresholdMs = typeof cfg.recoverThresholdMs === "number" ? cfg.recoverThresholdMs : 20;
     const degradeFrames = typeof cfg.degradeFrames === "number" ? cfg.degradeFrames : 20;
@@ -72,11 +74,19 @@
         return;
       }
       const nowTs = typeof ts === "number" ? ts : Date.now();
+      let cap = 0;
+      try { cap = Number(fpsCap()) || 0; } catch (_) { cap = 0; }
+      const targetMs = cap > 0 ? 1000 / cap : 0;
+      // skip this refresh: too soon after the last drawn frame (2 ms slack so a 60 Hz screen keeps every frame at cap 60)
+      if (targetMs > 0 && lastTs > 0 && nowTs - lastTs < targetMs - 2) {
+        if (canRunNow() && running) rafId = raf(tick); else stop();
+        return;
+      }
       if (lastTs > 0) {
         const dtMs = nowTs - lastTs;
         if (dtMs > 0 && dtMs <= 250) {
           emaMs = 0.2 * dtMs + 0.8 * emaMs;
-          if (emaMs > lowThresholdMs) {
+          if (emaMs > Math.max(lowThresholdMs, targetMs * 1.4)) {
             slowStreak += 1;
             fastStreak = 0;
             if (slowStreak >= degradeFrames) {
@@ -84,7 +94,7 @@
               if (idx > 0) stepQuality(TIER_ORDER[idx - 1]);
               else slowStreak = 0;
             }
-          } else if (emaMs < recoverThresholdMs) {
+          } else if (emaMs < Math.max(recoverThresholdMs, targetMs * 1.15)) {
             fastStreak += 1;
             slowStreak = 0;
             if (fastStreak >= recoverFrames) {

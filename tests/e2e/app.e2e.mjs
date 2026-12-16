@@ -689,6 +689,36 @@ test("SKY-050: ✏️ Tự nhập in the Motion panel: type a date, jump ±N yea
   } finally { await browser.close(); }
 });
 
+test("SKY-051: the sky draws at 60 fps while touched, 30 when left alone; snapshots still hold the picture", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.waitForTimeout(1500);
+    await page.mouse.click(200, 420);
+    assert.equal(await page.evaluate(() => window.__skyDebug.fpsCap()), 60);
+    await page.waitForTimeout(3300);
+    assert.equal(await page.evaluate(() => window.__skyDebug.fpsCap()), 30);
+    // frames actually drawn in one second: at most ~31 when idle
+    const n = await page.evaluate(() => new Promise((res) => {
+      const E = window.SkyWebGLEngine, orig = E.render; let k = 0;
+      E.render = function () { k += 1; return orig.apply(this, arguments); };
+      setTimeout(() => { E.render = orig; res(k); }, 1000);
+    }));
+    assert.ok(n > 5 && n <= 33, "idle frames per second: " + n);
+    // without preserveDrawingBuffer the snapshot must still carry the sky (read in a later task)
+    const lit = await page.evaluate(async () => {
+      const c = window.SkyWebGLEngine.captureSnapshot();
+      await new Promise((r) => setTimeout(r, 50));
+      const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      let lit = 0; for (let i = 0; i < d.length; i += 4 * 97) if (d[i] + d[i + 1] + d[i + 2] > 60) lit += 1;
+      return lit;
+    });
+    assert.ok(lit > 20, "snapshot is not blank: " + lit);
+    assert.deepEqual(errors.filter((e) => !/celestrak/i.test(e)), []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events, an unread dot, plain text only, actions open the app's own places", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {

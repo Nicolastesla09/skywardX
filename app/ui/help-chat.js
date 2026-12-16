@@ -1,0 +1,438 @@
+/* SkyHelp (SKY-053): 💬 Hỏi đáp — an offline help chat for people who don't know where anything is.
+   No AI, nothing leaves the phone: the question is normalised (accents, đ, case, punctuation dropped), matched
+   against hand-written keyword phrases for every real feature of the app, and answered with a short text plus
+   buttons that do the thing. A question about something the app does not have gets "not yet, in development".
+   Answers only describe what exists; tests/help-chat.test.mjs pins the common questions.
+   Pure: module.exports under node, window.SkyHelp in the browser. */
+(function (global) {
+  "use strict";
+
+  function norm(s) {
+    return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d")
+      .toLowerCase().replace(/[^a-z0-9*]+/g, " ").replace(/([a-z])\1{2,}/g, "$1").replace(/([aeiouy])\1+\b/g, "$1").trim().replace(/\s+/g, " ");   // "doii", "chaooo" → one letter
+  }
+  function lev1(a, b) {   // edit distance ≤ 1, or two neighbouring letters swapped
+    if (a === b) return true;
+    const la = a.length, lb = b.length;
+    if (la === lb) {
+      const d = []; for (let i = 0; i < la; i++) if (a[i] !== b[i]) d.push(i);
+      if (d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]) return true;
+    }
+    if (Math.abs(la - lb) > 1) return false;
+    let i = 0, j = 0, e = 0;
+    while (i < la && j < lb) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++e > 1) return false;
+      if (la > lb) i++; else if (lb > la) j++; else { i++; j++; }
+    }
+    return e + (la - i) + (lb - j) <= 1;
+  }
+  // "holes" = "hole", "galaxies" = "galaxy": English plurals (Vietnamese never ends a word in -s)
+  const sing = (w) => (w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + "y" : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+  const tokEq = (q, k) => q === k || sing(q) === k || (k.length >= 5 && q.length >= 4 && lev1(q, k));
+  function phraseIn(qt, kt) {
+    outer: for (let i = 0; i + kt.length <= qt.length; i++) {
+      for (let j = 0; j < kt.length; j++) if (!tokEq(qt[i + j], kt[j])) continue outer;
+      return true;
+    }
+    return false;
+  }
+
+  /* Actions the app performs (index.html helpDo):
+     tab:<sky|via|tuvi|profile|news|settings>, click:<element id>, search:<text>, lab:<spectrum|relativity|bh|media>,
+     mode:<eastern|astro|ceiling>, sys (universe map), sysTime (its ▶ Chuyển động panel), sysCustom (✏️ Tự nhập),
+     pricing, mystar, life:<star>, guide (spoken guide for the current screen) */
+  const A = (vi, en, act) => ({ vi, en, act });
+
+  // k: keyword phrases (any language, accents optional); the more words a phrase has, the more it counts
+  const KB = [
+    // ---------- getting started ----------
+    { id: "hello", k: ["xin chao", "chao", "hello", "hi", "hey", "alo", "chao ban"], small: true,
+      a: { vi: "Chào bạn 👋 Mình là trợ lý của SkyWardX. Hỏi mình bất cứ điều gì về app, ví dụ “xem sao Hỏa ở đâu”, “tua thời gian”, “sao chiếu mệnh của tôi”.",
+           en: "Hi 👋 I'm the SkyWardX helper. Ask me anything about the app, e.g. “where is Mars”, “change the time”, “my star”." } },
+    { id: "thanks", k: ["cam on", "thanks", "thank you", "tks", "ok cam on"], small: true,
+      a: { vi: "Không có gì! Cần gì cứ hỏi tiếp nhé ✨", en: "You're welcome! Ask again any time ✨" } },
+    { id: "what", k: ["app nay la gi", "app lam duoc gi", "dung de lam gi", "gioi thieu", "tinh nang", "co nhung gi", "what is this app", "what can", "features"],
+      a: { vi: "SkyWardX là bầu trời thật nơi bạn đứng: tìm sao và hành tinh, tua thời gian, bay giữa vũ trụ (Du hành), xem bề mặt hành tinh, Bản đồ vũ trụ, Phòng Vật lý (hố đen, thuyết tương đối), và góc văn hóa: Vía Hôm Nay, Lá Số Tử Vi, Sao của tôi.",
+           en: "SkyWardX is the real sky where you stand: find stars and planets, travel in time, fly through space (Cockpit), see planet surfaces, the Universe map, the Physics Lab (black holes, relativity), and a cultural corner: Daily Vía, Tử Vi chart, My star." },
+      act: [A("🎧 Nghe hướng dẫn", "🎧 Spoken guide", "guide"), A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions")] },
+    { id: "start", k: ["bat dau", "nguoi moi", "khong biet dung", "huong dan", "cach dung", "su dung the nao", "how to use", "tutorial", "getting started", "help"],
+      a: { vi: "Bắt đầu nhanh: kéo để nhìn quanh, chụm hai ngón để phóng to, chạm vào một ngôi sao để mở hồ sơ. Muốn đi theo bài: chạm “⚛ 5 Thám Hiểm” hoặc “📖 Chuyện vũ trụ”. Mỗi màn hình có nút 🗣 đọc hướng dẫn.",
+           en: "Quick start: drag to look around, pinch to zoom, tap a star to open its profile. For guided tours tap “⚛ 5 Missions” or “📖 Cosmic stories”. Every screen has a 🗣 spoken guide." },
+      act: [A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions"), A("🎧 Nghe hướng dẫn", "🎧 Spoken guide", "guide")] },
+
+    // ---------- the sky ----------
+    { id: "look", k: ["keo", "xoay", "nhin quanh", "phong to", "thu nho", "zoom", "chum", "pinch", "drag", "look around"],
+      a: { vi: "Kéo một ngón để nhìn quanh, chụm hai ngón (hoặc nút + / −) để phóng to thu nhỏ. Nút ↺ đưa góc nhìn về như cũ.",
+           en: "Drag with one finger to look around, pinch (or + / −) to zoom. ↺ resets the view." },
+      act: [A("↺ Về góc nhìn ban đầu", "↺ Reset view", "click:btn-view-reset")] },
+    { id: "search", k: ["tim kiem", "tim sao", "tim hanh tinh", "o tim", "search", "find a star", "tra cuu"],
+      a: { vi: "Ô tìm kiếm trên cùng tìm được sao, hành tinh, thiên hà, chòm sao — cả 119.625 sao của danh mục HYG theo tên hoặc số HIP / HD / HR / Gliese. Bạn cũng có thể gõ ngay ở đây: “tìm Vega”, “sao Hỏa ở đâu”.",
+           en: "The search box at the top finds stars, planets, galaxies and constellations — all 119,625 HYG stars by name or HIP / HD / HR / Gliese number. You can also type here: “find Vega”, “where is Mars”." },
+      act: [A("🔍 Mở tìm kiếm", "🔍 Open search", "click:btn-open-search")] },
+    { id: "nearest", k: ["sao gan nhat", "gan trai dat nhat", "sao sang nhat", "nearest star", "brightest star", "sao khong lo do", "red giant", "sieu khong lo"],
+      a: { vi: "Ô tìm kiếm hiểu câu hỏi về tính chất: “sao gần nhất”, “sao sáng nhất”, “sao khổng lồ đỏ”… Bấm để xem kết quả.",
+           en: "Search understands property questions: “nearest star”, “brightest star”, “red giants”… Tap to see." },
+      act: [A("🔍 Sao gần nhất", "🔍 Nearest star", "search:sao gần nhất"), A("🔍 Sao sáng nhất", "🔍 Brightest star", "search:sao sáng nhất")] },
+    { id: "tap", k: ["cham vao sao", "ho so sao", "thong tin sao", "thong tin hanh tinh", "chi tiet", "star info", "profile of a star", "nghe am thanh sao"],
+      a: { vi: "Chạm vào một ngôi sao, hành tinh hay thiên hà để mở hồ sơ: khoảng cách, độ sáng, nhiệt độ, nguồn số liệu, và nút nghe âm thanh minh hoạ. Sao có dữ liệu còn có ⏳ Vòng đời.",
+           en: "Tap a star, planet or galaxy to open its profile: distance, brightness, temperature, data source, and a sound to listen to. Stars with data also have ⏳ Life cycle." } },
+    { id: "views", k: ["che do xem", "ban do sao", "tinh cau", "vom troi", "2d", "3d", "doi cach xem", "view mode", "dome", "sphere"],
+      a: { vi: "Năm cách xem: “Tinh Cầu” (quả cầu 3D), “Vòm Trời” (bầu trời phẳng), “Du hành” (bay), “Bề Mặt” (quả cầu hành tinh) và “Bản đồ vũ trụ”. Các nút nằm ở cột trái bầu trời.",
+           en: "Five views: “3D Sphere”, “Sky Dome”, “Cockpit” (flying), “Surface” (a planet globe) and “Universe map”. The buttons are on the left of the sky." },
+      act: [A("🌐 Tinh Cầu", "🌐 Sphere", "click:btn-mode-3d"), A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "deepsky", k: ["thien ha", "tinh van", "cum sao", "messier", "sieu dam thien ha", "galaxy", "nebula", "star cluster", "deep sky", "laniakea"],
+      a: { vi: "Bầu trời có sẵn thiên hà, tinh vân và cụm sao (danh mục Messier: M31 Tiên Nữ, M42 Lạp Hộ, M45 Tua Rua…). Gõ tên vào ô Tìm để bay tới. Muốn thấy cả Nhóm Địa Phương hay siêu đám Laniakea thì mở Bản đồ vũ trụ.",
+           en: "The sky includes galaxies, nebulae and star clusters (the Messier list: M31 Andromeda, M42 Orion, M45 Pleiades…). Type a name into Search to fly there. For the Local Group or the Laniakea supercluster, open the Universe map." },
+      act: [A("🔍 Tìm M31", "🔍 Find M31", "search:M31"), A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "layers", k: ["lop", "chom sao", "nhan", "an nhan", "tat nhan", "duong hoang dao", "ve tinh", "khi quyen", "layers", "labels", "constellation lines", "satellites", "atmosphere"],
+      a: { vi: "Nút “Lớp” bật/tắt chòm sao (cả hình vẽ), nhãn, vệ tinh, khí quyển, đường Hoàng đạo, sao băng và nhìn xuyên đất.",
+           en: "“Layers” turns constellations (with artwork), labels, satellites, atmosphere, the ecliptic, meteors and see-through-ground on or off." },
+      act: [A("🎛 Mở Lớp", "🎛 Open Layers", "click:btn-toggle-tools")] },
+    { id: "xray", k: ["xuyen dat", "duoi chan troi", "nhin xuyen", "duoi dat", "below horizon", "see through ground"],
+      a: { vi: "Vật ở dưới chân trời vẫn xem được: bật “nhìn xuyên đất” trong Lớp để mặt đất trong suốt.",
+           en: "Objects below the horizon can still be seen: turn on see-through ground in Layers." },
+      act: [A("👁 Nhìn xuyên đất", "👁 See through ground", "click:btn-toggle-xray")] },
+    { id: "ar", k: ["ar", "la ban", "gio may len troi", "huong dien thoai", "cam bien", "camera", "compass", "point phone"],
+      a: { vi: "Bật “AR” rồi giơ điện thoại lên trời: bản đồ xoay theo hướng bạn nhìn (dùng la bàn và cảm biến). Bật thêm camera để chồng lên trời thật.",
+           en: "Turn on “AR” and hold the phone up: the map turns with you (compass and motion sensors). Add the camera to overlay the real sky." },
+      act: [A("🧭 Bật AR", "🧭 AR", "click:btn-toggle-compass"), A("📷 Camera", "📷 Camera", "click:btn-toggle-camera")] },
+    { id: "arfix", k: ["la ban bi lech", "bi lech", "ban do lech", "lech", "sai huong", "khong dung huong", "la ban sai", "calibrate", "can chinh", "drift"],
+      a: { vi: "Bản đồ lệch so với trời thật? Khi Mặt Trời hoặc Mặt Trăng đang ở trên trời, dùng “Căn AR Mặt Trời / Trăng”; tránh để gần nam châm, vỏ sắt, loa.",
+           en: "Map off from the real sky? While the Sun or Moon is up use “Align Sun / Moon”; keep away from magnets, metal cases and speakers." },
+      act: [A("🎯 Căn AR", "🎯 Align AR", "click:btn-ar-calibrate")] },
+    { id: "night", k: ["den do", "che do dem", "choi mat", "night vision", "red light"],
+      a: { vi: "“Đèn Đỏ Đêm” chuyển màn hình sang đỏ để mắt không bị chói khi ngắm sao ngoài trời.", en: "“Night Vision” turns the screen red so your eyes stay adapted to the dark." },
+      act: [A("🔴 Đèn Đỏ Đêm", "🔴 Night vision", "click:btn-toggle-nightvis")] },
+    { id: "fullscreen", k: ["toan man hinh", "an nut", "gon man hinh", "fullscreen", "hide buttons", "an giao dien"],
+      a: { vi: "Nút ⤢ góc phải bật toàn màn hình; chế độ gọn ẩn bớt nút để chỉ còn bầu trời.", en: "⤢ at the top right goes fullscreen; the clean mode hides most buttons to leave the sky." },
+      act: [A("⤢ Toàn màn hình", "⤢ Fullscreen", "click:btn-toggle-fullscreen")] },
+    { id: "location", k: ["vi tri", "doi dia diem", "thanh pho", "gps", "toi o dau", "location", "change place", "noi khac"],
+      a: { vi: "Bầu trời tính theo nơi bạn đứng. Đổi vị trí bằng nút 📍 (GPS hoặc chọn thành phố).", en: "The sky is computed for where you stand. Change it with 📍 (GPS or pick a city)." },
+      act: [A("📍 Đổi vị trí", "📍 Change place", "click:btn-sky-location")] },
+    { id: "tonight", k: ["toi nay", "dem nay", "xem gi", "ngam sao", "hanh tinh nao", "mat troi moc", "mat troi lan", "hoang hon", "binh minh", "luc nao toi", "pha mat trang", "pha trang", "trang khuyet", "trang non", "sunrise", "sunset", "moon phase", "tonight", "what to see", "co the thay"],
+      a: { vi: "“🌙 Đêm nay” cho biết trời tối lúc nào, Mặt Trăng, các hành tinh thấy được ở chỗ bạn, và sự kiện 90 ngày tới.",
+           en: "“🌙 Tonight” shows when it gets dark, the Moon, the planets you can see from where you are, and 90 days of sky events." },
+      act: [A("🌙 Đêm nay", "🌙 Tonight", "click:btn-chip-tonight")] },
+    { id: "events", k: ["nhat thuc", "nguyet thuc", "trang tron", "trang mau", "su kien", "lich thien van", "eclipse", "full moon", "sap toi", "xung doi"],
+      a: { vi: "Nhật thực, nguyệt thực (có thấy được ở chỗ bạn không), trăng tròn/non, đỉnh mưa sao băng, Sao Hỏa xung đối… có trong “🌙 Đêm nay” (90 ngày) và tab 🔔 Thông Báo (7 ngày tới).",
+           en: "Eclipses (and whether you can see them), full/new moons, meteor peaks, oppositions… are in “🌙 Tonight” (90 days) and the 🔔 tab (next 7 days)." },
+      act: [A("🌙 Đêm nay", "🌙 Tonight", "click:btn-chip-tonight"), A("🔔 Thông Báo", "🔔 Notifications", "tab:news")] },
+    { id: "meteor", k: ["sao bang", "mua sao bang", "thien thach", "meteor", "perseid", "geminid"],
+      a: { vi: "Mục sao băng: các trận mưa sao băng sắp tới, điểm xuất phát (radiant) trên trời và độ sáng của Trăng hôm đó.",
+           en: "Meteors: upcoming showers, where they radiate from, and how bright the Moon will be." },
+      act: [A("☄️ Sao băng", "☄️ Meteors", "click:btn-chip-meteors")] },
+    { id: "missions", k: ["tham hiem", "nhiem vu", "5 tham hiem", "missions", "bai hoc"],
+      a: { vi: "“⚛ 5 Thám Hiểm” là năm chuyến đi có hướng dẫn qua những điểm hay nhất của app.", en: "“⚛ 5 Missions” are five guided trips through the best of the app." },
+      act: [A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions")] },
+    { id: "stories", k: ["chuyen vu tru", "ke chuyen", "cau chuyen", "stories", "doc truyen"],
+      a: { vi: "“📖 Chuyện vũ trụ” kể những câu chuyện ngắn có giọng đọc, kèm cảnh bay tới nơi xảy ra.", en: "“📖 Cosmic stories” are short narrated stories that fly you to where they happen." },
+      act: [A("📖 Chuyện vũ trụ", "📖 Stories", "click:btn-chip-stories")] },
+    { id: "life", k: ["su song", "hanh tinh co su song", "vung sinh song", "habitable", "life on", "nguoi ngoai hanh tinh", "alien"],
+      a: { vi: "“🌍 Sự sống” cho xem các hành tinh nằm trong vùng có thể có nước lỏng quanh sao của chúng.", en: "“🌍 Life” shows planets in the zone where liquid water could exist around their star." },
+      act: [A("🌍 Sự sống", "🌍 Life", "click:btn-chip-habitable")] },
+    { id: "starlife", k: ["vong doi", "sao chet", "sao no", "sieu tan tinh", "hinh thanh", "ket thuc", "sao song bao lau", "lifecycle", "supernova", "betelgeuse", "huy diet"],
+      a: { vi: "⏳ Vòng đời ngôi sao: từ lúc hình thành tới kết cục (sao lùn trắng, sao neutron, hố đen), thời gian từng giai đoạn tính theo công thức thiên văn. Mở hồ sơ một ngôi sao rồi bấm ⏳, hoặc xem thử Betelgeuse. Cảnh kết thúc đầy đủ thuộc Pro.",
+           en: "⏳ Star life: from birth to the end (white dwarf, neutron star, black hole), stage durations from published formulas. Open a star's profile and tap ⏳, or try Betelgeuse. The full ending scene is Pro." },
+      act: [A("💥 Betelgeuse", "💥 Betelgeuse", "life:Betelgeuse"), A("☀️ Mặt Trời", "☀️ The Sun", "life:Sun")] },
+    { id: "satellite", k: ["iss", "tram vu tru", "ve tinh nhan tao", "starlink", "space station"],
+      a: { vi: "Vệ tinh (kể cả trạm ISS) hiện trên bầu trời khi bật lớp vệ tinh; vị trí lấy từ dữ liệu quỹ đạo công khai, cần mạng.",
+           en: "Satellites (including the ISS) appear when the satellite layer is on; positions come from public orbit data and need a connection." },
+      act: [A("🛰 Vệ tinh", "🛰 Satellites", "click:btn-toggle-satellites")] },
+    { id: "share", k: ["chup anh", "luu anh", "chia se", "story", "screenshot", "share", "anh 9 16"],
+      a: { vi: "“⬇ Chụp Story 9:16” tạo ảnh bầu trời để chia sẻ. Chia sẻ góc nhìn miễn phí; ảnh 4K không logo và video 1080p thuộc Pro.",
+           en: "“⬇ Export 9:16 Story” makes a sky image to share. Sharing a view is free; clean 4K images and 1080p video are Pro." },
+      act: [A("⬇ Chụp Story", "⬇ Story image", "click:btn-story-sky")] },
+
+    // ---------- time ----------
+    { id: "time", k: ["thoi gian", "tua", "qua khu", "tuong lai", "ngay khac", "gio khac", "co may thoi gian", "nam truoc", "bau troi nam", "bau troi luc", "bau troi ngay", "ngay xua", "luc toi sinh ra", "time machine", "change time", "past", "future"],
+      a: { vi: "Nút “Giờ” mở Cỗ máy thời gian: “Ngày & Giờ” cho những ngày gần, “Thiên niên kỷ” để thấy sao dịch chuyển qua hàng nghìn năm, “Kỷ nguyên” để đi xa hơn. Bấm “LIVE” để về hiện tại. Trong Bản đồ vũ trụ còn có ▶ Chuyển động.",
+           en: "“Time” opens the Time machine: “Date & Time” for nearby days, “Millennia” to watch stars drift over thousands of years, “Epoch” for further. “LIVE” returns to now. The Universe map also has ▶ Motion." },
+      act: [A("⏱ Cỗ máy thời gian", "⏱ Time machine", "click:btn-toggle-timemachine"), A("▶ Chuyển động", "▶ Motion", "sysTime")] },
+    { id: "motion", k: ["chuyen dong", "vu tru chay", "toc do", "1 ngay s", "tang toc", "lui", "dung lai", "tam dung", "motion", "speed up", "pause", "chay nguoc"],
+      a: { vi: "Trong Bản đồ vũ trụ, nút “▶ Chuyển động” mở bảng thời gian: LIVE, ⇄ Lùi, ⏸, 1 ngày/s, 1 tháng/s, 1 năm/s. Muốn tốc độ khác thì bấm “✏️ Tự nhập”.",
+           en: "In the Universe map, “▶ Motion” opens the time panel: LIVE, ⇄ Reverse, ⏸, 1 day/s, 1 month/s, 1 year/s. For any other speed tap “✏️ Custom”." },
+      act: [A("▶ Chuyển động", "▶ Motion", "sysTime"), A("✏️ Tự nhập", "✏️ Custom", "sysCustom")] },
+    { id: "custom", k: ["tu nhap", "nhap ngay", "nhap thong so", "nhay", "100 nam", "the ky", "ngay sinh cua toi", "type a date", "jump", "custom speed"],
+      a: { vi: "“✏️ Tự nhập” trong ▶ Chuyển động: gõ ngày giờ bất kỳ, nhảy N giờ/ngày/tháng/năm/thế kỷ về trước ◀ hoặc tới ▶, hoặc chạy với tốc độ tùy ý (số âm là chạy lùi). Lịch hợp lệ 1600–2400.",
+           en: "“✏️ Custom” in ▶ Motion: type any date, jump N hours/days/months/years/centuries back ◀ or forward ▶, or run at your own speed (negative runs backwards). Valid 1600–2400." },
+      act: [A("✏️ Tự nhập", "✏️ Custom", "sysCustom")] },
+    { id: "range", k: ["1600", "2400", "gioi han lich", "xa hon 2400", "nam 3000", "nam 1000", "limit"],
+      a: { vi: "Bản đồ Hệ Mặt Trời dùng lịch thiên văn chính xác cho 1600–2400. Muốn xem sao dịch chuyển qua hàng nghìn năm, dùng “Thiên niên kỷ” / “Kỷ nguyên” trong Cỗ máy thời gian.",
+           en: "The Solar System map uses an accurate ephemeris for 1600–2400. To watch stars drift over millennia, use “Millennia” / “Epoch” in the Time machine." },
+      act: [A("⏱ Cỗ máy thời gian", "⏱ Time machine", "click:btn-toggle-timemachine")] },
+
+    // ---------- universe map, surface, cockpit ----------
+    { id: "system", k: ["ban do vu tru", "he mat troi", "ngan ha", "dai ngan ha", "laniakea", "nhom dia phuong", "toan vu tru", "universe map", "solar system", "milky way", "orrery"],
+      a: { vi: "Bản đồ vũ trụ đi từ Trái Đất – Mặt Trăng, Hệ Mặt Trời, láng giềng, Ngân Hà, Nhóm Địa phương, Laniakea tới toàn vũ trụ. Kéo để xoay, chụm để phóng to, chạm vào thiên thể để mở thẻ. Khoảng cách được thu gọn cho vừa màn hình.",
+           en: "The Universe map goes from Earth–Moon, the Solar System, the neighbourhood, the Milky Way, the Local Group and Laniakea to the whole universe. Drag, pinch, tap a body for its card. Distances are compressed to fit." },
+      act: [A("🗺 Mở Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "axes", k: ["truc", "tue sai", "nghieng truc", "truc trai dat", "truc quay", "axis", "precession", "tilt"],
+      a: { vi: "Nút “⟂ Trục” trong Bản đồ vũ trụ vẽ trục quay (nửa bắc màu xanh), trục tuế sai (nét đứt vàng) và nón tuế sai; thẻ thiên thể ghi độ nghiêng trục và chu kỳ tuế sai (Trái Đất ~25.772 năm).",
+           en: "“⟂ Axes” in the Universe map draws the spin axis (north half cyan), the precession axis (dashed gold) and its cone; the body's card gives the tilt and precession period (Earth ~25,772 yr)." },
+      act: [A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "orbits", k: ["quy dao", "an quy dao", "ti le", "ti le that", "diem vuong", "pluto", "orbits", "scale"],
+      a: { vi: "Trong Bản đồ vũ trụ: “🪐 Quỹ đạo” bật/tắt đường quỹ đạo, “🏷 Nhãn” bật/tắt tên; bảng dưới có chọn tỉ lệ (thu gọn / thật) và Diêm Vương Tinh.",
+           en: "In the Universe map: “🪐 Orbits” and “🏷 Labels” toggle lines and names; the bottom panel picks the scale (compressed / true) and Pluto." },
+      act: [A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "craft", k: ["tau vu tru", "voyager", "tau tham do", "spacecraft", "probe", "jwst", "james webb"],
+      a: { vi: "Nút “🛰 Tàu” trong Bản đồ vũ trụ hiện các tàu thăm dò (Voyager, New Horizons, JWST…) ở vị trí của chúng.", en: "“🛰 Craft” in the Universe map shows probes (Voyager, New Horizons, JWST…) where they are." },
+      act: [A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "belt", k: ["tieu hanh tinh", "vanh dai", "vanh dai kuiper", "dam may oort", "asteroid", "kuiper", "oort"],
+      a: { vi: "Bản đồ vũ trụ ở mức Hệ Mặt Trời vẽ vành đai tiểu hành tinh, vành đai Kuiper, nhật quyển và đám mây Oort, cùng hành tinh lùn Ceres, Eris, Sedna….", en: "The Universe map's Solar System level draws the asteroid belt, the Kuiper belt, the heliosphere and the Oort cloud, plus Ceres, Eris, Sedna…." },
+      act: [A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "tno", k: ["hanh tinh lun", "eris", "sedna", "makemake", "tess", "tno", "dwarf planet"],
+      a: { vi: "Ở mức Hệ Mặt Trời có các hành tinh lùn xa (Eris, Sedna, Makemake…) và TESS TNO-2 với quỹ đạo và thẻ thông tin.", en: "The Solar System level shows distant dwarf planets (Eris, Sedna, Makemake…) and TESS TNO-2 with orbits and cards." },
+      act: [A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "surface", k: ["be mat", "qua cau hanh tinh", "be mat sao hoa", "nhin hanh tinh", "pha that", "surface", "globe", "olympus", "everest", "nui"],
+      a: { vi: "Chế độ “Bề Mặt” cho ngắm hành tinh hay mặt trăng dạng quả cầu 3D: “Đổi hành tinh”, “Hồ sơ”, “Pha thật” (chiếu sáng đúng hướng Mặt Trời), “Thời gian thực”, và bay tới địa danh như Olympus Mons, Everest.",
+           en: "“Surface” shows a planet or moon as a 3D globe: “Worlds”, “Info”, “Real Lit” (true sunlight), “Real-time”, and fly to landmarks like Olympus Mons or Everest." },
+      act: [A("🪐 Bề Mặt", "🪐 Surface", "click:btn-mode-orbit")] },
+    { id: "cockpit", k: ["du hanh", "bay toi", "bay den", "bay len", "lai tau", "lo trinh", "nhieu chang", "buong lai", "cockpit", "fly to", "spaceship", "route"],
+      a: { vi: "“Du hành” cho bạn bay từ Trái Đất tới hành tinh, ngôi sao hay thiên hà: bấm “Lộ trình”, chọn điểm đến (một điểm hoặc nhiều chặng) rồi “Du hành”. Trong Bản đồ vũ trụ, mọi thẻ có nút 🚀 Du hành bay ngay.",
+           en: "“Cockpit” flies you from Earth to a planet, star or galaxy: tap “Route”, pick a destination (one stop or several) and go. In the Universe map every card has 🚀 to fly there at once." },
+      act: [A("🚀 Du hành", "🚀 Cockpit", "click:btn-mode-cockpit")] },
+    { id: "gyro", k: ["xoay dt", "xoay dien thoai", "gyro", "nhin quanh buong lai"],
+      a: { vi: "Trong Du hành, nút “Xoay ĐT” cho nhìn quanh buồng lái bằng cách xoay điện thoại.", en: "In the Cockpit, “Phone Gyro” lets you look around by turning your phone." } },
+    { id: "lightspeed", k: ["toc do anh sang", "nhanh hon anh sang", "bao lau thi toi", "mat bao lau", "light speed", "how long to"],
+      a: { vi: "Khi Du hành, app tính thời gian chuyến đi theo cả đồng hồ Trái Đất và đồng hồ trên tàu (thuyết tương đối). Gói miễn phí bay tới 0,85c, Pro tới 0,9999c. Không gì nhanh hơn ánh sáng.",
+           en: "When flying, the app gives the trip time on Earth's clock and on the ship's clock (relativity). Free flies to 0.85c, Pro to 0.9999c. Nothing beats light." },
+      act: [A("⚛ Thẻ Tương Đối", "⚛ Relativity", "lab:relativity")] },
+
+    // ---------- physics lab ----------
+    { id: "lab", k: ["phong vat ly", "vat ly", "thi nghiem", "mo phong vat ly", "physics lab", "experiment"],
+      a: { vi: "Phòng Vật lý (nút ⚛ Vật lý) có 4 thẻ: Đa Phổ, Tương Đối, Hố Đen, Âm / Xuất. Chọn mức “Cơ bản / Nâng cao / Chuyên sâu”, đoán trước rồi “Chạy mô hình” để so.",
+           en: "The Physics Lab (⚛ button) has 4 tabs: Spectrum, Relativity, Black hole, Sound / Export. Pick “Basic / Advanced / Deep-dive”, guess first, then “Run model” to compare." },
+      act: [A("⚛ Mở Phòng Vật lý", "⚛ Physics Lab", "lab:spectrum")] },
+    { id: "blackhole", k: ["ho den", "lo den", "sgr a", "chan troi su kien", "hawking", "black hole", "schwarzschild"],
+      a: { vi: "Thẻ Hố Đen tính chân trời sự kiện, vành photon và nhiệt độ bức xạ Hawking từ khối lượng (mặc định Sgr A*, 4,3 triệu Mặt Trời). Khối lượng tùy ý và hố đen nguyên thủy thuộc Pro.",
+           en: "The Black hole tab computes the event horizon, photon ring and Hawking temperature from the mass (default Sgr A*, 4.3 million Suns). Any mass and primordial black holes are Pro." },
+      act: [A("🕳 Thẻ Hố Đen", "🕳 Black hole", "lab:bh")] },
+    { id: "relativity", k: ["tuong doi", "gian no thoi gian", "gamma", "einstein", "dong ho cham", "relativity", "time dilation"],
+      a: { vi: "Thẻ Tương Đối: gõ vận tốc (phần của c, ví dụ 0,6) để thấy đồng hồ trên tàu chậm đi bao nhiêu (gamma 1,25 ở 0,6c) và so thời gian trên Trái Đất với trên tàu.",
+           en: "Relativity: type a speed (fraction of c, e.g. 0.6) to see how much slower the ship's clock runs (gamma 1.25 at 0.6c), Earth time vs ship time." },
+      act: [A("⚛ Thẻ Tương Đối", "⚛ Relativity", "lab:relativity")] },
+    { id: "spectrum", k: ["da pho", "buoc song", "tia x", "gamma ray", "song vo tuyen", "hong ngoai", "cmb", "spectrum", "x ray", "radio"],
+      a: { vi: "Thẻ Đa Phổ đổi dải sóng từ vô tuyến tới tia gamma để thấy bầu trời “nhìn” bằng mắt khác. Dải hiển thị và CMB miễn phí, các dải còn lại thuộc Pro.",
+           en: "Spectrum switches the sky from radio to gamma rays. Visible and CMB are free, the other bands are Pro." },
+      act: [A("🌈 Thẻ Đa Phổ", "🌈 Spectrum", "lab:spectrum")] },
+    { id: "equations", k: ["cong thuc", "phuong trinh", "toan", "equation", "formula", "katex"],
+      a: { vi: "Mỗi mô hình trong Phòng Vật lý có thẻ công thức 5 phần (ý nghĩa, ký hiệu, số liệu đang dùng…), hiển thị offline.", en: "Each Physics Lab model has a 5-part formula card (meaning, symbols, current numbers…), shown offline." },
+      act: [A("⚛ Phòng Vật lý", "⚛ Physics Lab", "lab:spectrum")] },
+    { id: "hypothesis", k: ["gia thuyet", "du doan", "ghim ket qua", "so sanh", "csv", "hypothesis", "predict"],
+      a: { vi: "Mục Kiểm tra giả thuyết: đoán một giá trị, “Chạy mô hình” để xem lệch bao nhiêu, “Ghim kết quả” để so tối đa ba lần chạy, xuất CSV.", en: "Hypothesis check: guess a value, “Run model” to see how far off you were, “Pin result” to compare up to three runs, export CSV." },
+      act: [A("⚛ Phòng Vật lý", "⚛ Physics Lab", "lab:spectrum")] },
+    { id: "sounds", k: ["am thanh", "nghe vu tru", "sao xung", "song hap dan", "pulsar", "gravitational wave", "sound of space", "nhac"],
+      a: { vi: "Thẻ Âm / Xuất phát âm thanh sao xung (Crab, MSP) và sóng hấp dẫn (GW Chirp). Đây là âm tổng hợp để minh hoạ, không phải bản thu thật.",
+           en: "Sound / Export plays pulsars (Crab, MSP) and a gravitational-wave chirp. They are synthesized illustrations, not real recordings." },
+      act: [A("🔊 Âm / Xuất", "🔊 Sound / Export", "lab:media")] },
+    { id: "present", k: ["thuyet trinh", "trinh chieu", "day hoc", "lop hoc", "quay video", "quay man hinh", "video", "presentation", "teaching", "video 1080"],
+      a: { vi: "Chế độ thuyết trình và quay video 1080p nằm trong thẻ Âm / Xuất, thuộc gói Pro; xuất ảnh 4K có sẵn.", en: "Presentation mode and 1080p video are in Sound / Export (Pro); 4K images are available." },
+      act: [A("🔊 Âm / Xuất", "🔊 Sound / Export", "lab:media")] },
+    { id: "ceiling", k: ["chieu tran", "may chieu", "tran nha", "hen gio tat", "ceiling", "projector", "planetarium"],
+      a: { vi: "“Chiếu Trần” (thanh trên cùng) biến điện thoại thành máy chiếu bầu trời lên trần nhà, có hẹn giờ tắt. Thuộc gói Pro.", en: "“Ceiling” (top bar) turns the phone into a sky projector for the ceiling, with a sleep timer. Pro." },
+      act: [A("🌌 Chiếu Trần", "🌌 Ceiling", "mode:ceiling")] },
+
+    // ---------- culture ----------
+    { id: "eastern", k: ["phuong dong", "che do bau troi", "khong thay tab", "mat tab tu vi", "tab tu vi dau", "khong thay tu vi", "khong thay via", "mat tab", "an tab", "eastern"],
+      a: { vi: "Vía Hôm Nay, Lá Số Tử Vi và Hồ Sơ nằm ở chế độ “Bầu Trời” (nút đầu trên thanh trên cùng). Chế độ “Vật Lý” chỉ có Bầu trời, Thông Báo, Cài Đặt.",
+           en: "Daily Vía, Tử Vi and Profile live in the “Sky” mode (first pill at the top). “Physics” mode has only Sky, Notifications and Settings." },
+      act: [A("☯ Bật chế độ Bầu Trời", "☯ Eastern mode", "mode:eastern")] },
+    { id: "via", k: ["via", "diem via", "via hom nay", "tinh duyen", "su nghiep", "mau hop", "gio dep", "xuat hanh", "ngay tot", "ngay dep", "xem ngay", "hom nay the nao", "luck today"],
+      a: { vi: "Vía Hôm Nay (góc nhìn văn hóa, tính trên máy): điểm vía, tình duyên, sự nghiệp, nên làm/tránh, màu hợp vía, giờ đẹp xuất hành và khung giờ 7 ngày tới. Cần nhập hồ sơ trước.",
+           en: "Daily Vía (cultural, computed on your phone): score, love, career, do/avoid, lucky colour, good hours and the next 7 days. Fill in your profile first." },
+      act: [A("✨ Vía Hôm Nay", "✨ Daily Vía", "tab:via")] },
+    { id: "tuvi", k: ["tu vi", "la so", "cung menh", "12 cung", "luan giai", "chinh tinh", "tuong quan", "hop tuoi", "con giap", "tuoi gi", "menh gi", "ngu hanh", "horoscope chart"],
+      a: { vi: "Lá Số Tử Vi: lưới 12 cung (“Lưới 4×4”) hoặc thẻ dễ đọc (“Thẻ 1 tay”), luận giải từng cung, và “Tương quan” để đặt lá số nhiều người cạnh nhau. Cần ngày, giờ sinh, giới tính.",
+           en: "Tử Vi chart: 12 palaces (“4×4 Grid”) or easy cards (“1-Hand Cards”), readings per palace, and “Compare” to put several people's charts side by side. Needs birth date, time and gender." },
+      act: [A("🀄 Lá Số Tử Vi", "🀄 Tử Vi", "tab:tuvi")] },
+    { id: "mystar", k: ["sao chieu menh", "sao cua toi", "sao han", "cuu dieu", "la hau", "ke do", "thai bach", "thai duong", "thai am", "moc duc", "van han", "tho tu", "thuy dieu", "hanh tinh chu", "nu sao gi", "nam sao gi", "sinh nam", "nam nay sao gi", "sao nao chieu", "my star", "ruling planet"],
+      a: { vi: "⭐ Sao của tôi (trong Vía Hôm Nay): sao chiếu mệnh năm nay theo Cửu Diệu và hành tinh chủ theo cung hoàng đạo, mỗi sao là một thiên thể thật — đang ở cung nào, chòm sao nào, mọc lặn lúc nào, bấm 🔭 để tìm trên trời. Đường đi cả năm thuộc Pro.",
+           en: "⭐ My star (in Daily Vía): this year's Cửu Diệu star and your sign's ruling planet, each a real sky object — its sign, constellation, rise and set, 🔭 to find it. The year-ahead path is Pro." },
+      act: [A("⭐ Sao của tôi", "⭐ My star", "mystar")] },
+    { id: "zodiac", k: ["cung hoang dao", "cung cua toi", "song ngu", "bach duong", "su tu", "bo cap", "ma ket", "zodiac sign", "astrology", "chiem tinh"],
+      a: { vi: "Cung hoàng đạo của bạn (theo Mặt Trời lúc sinh) và hành tinh chủ nằm trong ⭐ Sao của tôi; góc chiếu hành tinh thời gian thực nằm trong Vía Hôm Nay.",
+           en: "Your sun sign and ruling planet are in ⭐ My star; live planetary aspects are in Daily Vía." },
+      act: [A("⭐ Sao của tôi", "⭐ My star", "mystar")] },
+    { id: "retro", k: ["nghich hanh", "thuy nghich", "retrograde"],
+      a: { vi: "Nghịch hành: nhìn từ Trái Đất, hành tinh trông như trôi lùi một thời gian vì Trái Đất vượt qua (hoặc bị vượt). ⭐ Sao của tôi báo ngày bắt đầu và kết thúc.",
+           en: "Retrograde: seen from Earth a planet seems to drift backwards for a while as Earth overtakes it (or is overtaken). ⭐ My star gives the dates." },
+      act: [A("⭐ Sao của tôi", "⭐ My star", "mystar")] },
+    { id: "profile", k: ["ho so", "nhap ngay sinh", "gio sinh", "them nguoi", "nguoi than", "khong nho gio", "sua ho so", "birth date", "profile"],
+      a: { vi: "Hồ Sơ: nhập họ tên, ngày sinh dương lịch, giờ sinh (không nhớ thì đánh dấu ô không nhớ giờ), giới tính, nơi ở. “Thêm người” lưu hồ sơ người thân. Chỉ lưu trên máy bạn.",
+           en: "Profile: name, birth date, birth time (tick “don't know” if unsure), gender, place. “Add person” saves family members. Kept on your phone only." },
+      act: [A("👤 Hồ Sơ", "👤 Profile", "tab:profile")] },
+    { id: "privacy", k: ["bao mat", "rieng tu", "du lieu cua toi", "gui di dau", "luu o dau", "privacy", "my data"],
+      a: { vi: "Ngày giờ sinh, hồ sơ, Vía, Tử Vi và câu bạn hỏi ở đây đều tính và lưu trên máy bạn, không tự tải lên khi đăng nhập.",
+           en: "Birth data, profiles, Vía, Tử Vi and what you ask here are computed and kept on your phone, never uploaded when you sign in." } },
+    { id: "culture", k: ["co dung khong", "co that khong", "khoa hoc khong", "me tin", "is it real", "is astrology"],
+      a: { vi: "Vị trí sao, hành tinh, nhật thực… là tính toán thiên văn thật. Vía, Tử Vi, sao hạn, chiêm tinh là văn hóa dân gian để chiêm nghiệm, không phải khoa học hay dự báo.",
+           en: "Star and planet positions, eclipses… are real astronomy. Vía, Tử Vi, yearly stars and astrology are folk culture for reflection, not science or prediction." } },
+
+    { id: "universe", k: ["big bang", "vu tru bao nhieu tuoi", "tuoi vu tru", "vu tru hinh thanh", "vu tru rong", "buc xa nen", "age of the universe", "how old is the universe"],
+      a: { vi: "Vũ trụ khoảng 13,8 tỷ năm tuổi. Trong app: Bản đồ vũ trụ ở mức Toàn vũ trụ có vỏ bức xạ nền vi sóng (CMB) — ánh sáng xưa nhất còn thấy được; Cỗ máy thời gian → “Kỷ nguyên” đưa bầu trời về những thời rất xa.",
+           en: "The universe is about 13.8 billion years old. In the app: the Universe map's whole-universe level shows the CMB shell — the oldest light we can see; Time machine → “Epoch” takes the sky far back." },
+      act: [A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys"), A("⏱ Cỗ máy thời gian", "⏱ Time machine", "click:btn-toggle-timemachine")] },
+    { id: "orbitearth", k: ["trai dat quay", "quay quanh mat troi", "mua tren trai dat", "vi sao co mua", "ngay va dem", "why seasons", "earth orbit"],
+      a: { vi: "Trái Đất quay quanh Mặt Trời mỗi năm và tự quay mỗi ngày, trục nghiêng ~23,4° nên có mùa. Xem tận mắt: Bản đồ vũ trụ → ▶ Chuyển động (1 tháng/s) và bật ⟂ Trục.",
+           en: "Earth goes round the Sun once a year and spins once a day; its ~23.4° tilt makes the seasons. See it: Universe map → ▶ Motion (1 month/s) with ⟂ Axes on." },
+      act: [A("▶ Chuyển động", "▶ Motion", "sysTime")] },
+    { id: "free", k: ["mien phi", "ton tien", "mat phi", "co phi", "quang cao", "free", "ads", "cost"],
+      a: { vi: "SkyWardX dùng miễn phí và không có quảng cáo: bầu trời, tìm sao, Cỗ máy thời gian, Bản đồ vũ trụ, Du hành, Phòng Vật lý cơ bản, Vía, Tử Vi, Sao của tôi hôm nay. Gói Pro chỉ mở thêm phần nâng cao.",
+           en: "SkyWardX is free with no ads: the sky, star search, Time machine, Universe map, Cockpit, the basic Physics Lab, Vía, Tử Vi, today's My star. Pro only adds advanced extras." },
+      act: [A("✦ Pro có gì", "✦ What Pro adds", "pricing")] },
+    { id: "blank", k: ["man hinh den", "anh bi den", "bi den", "trang den", "khong hien", "khong load", "loi 3d", "khong xem duoc 3d", "webgl", "black screen", "trang trang"],
+      a: { vi: "Màn 3D đen hoặc không hiện: bấm “Thử lại 3D” nếu có thông báo; nếu không, đóng hẳn app rồi mở lại. Máy cũ có thể thiếu WebGL — chế độ “Vòm Trời” nhẹ hơn.",
+           en: "3D black or missing: tap “Retry 3D” if offered; otherwise close the app fully and reopen. Older phones may lack WebGL — “Sky Dome” is lighter." },
+      act: [A("🌐 Vòm Trời", "🌐 Sky Dome", "click:btn-mode-2d")] },
+    { id: "dark", k: ["dark mode", "nen toi", "che do toi"],
+      a: { vi: "SkyWardX luôn dùng nền tối để mắt quen bóng đêm khi ngắm sao; muốn tối hơn nữa thì bật “Đèn Đỏ Đêm”.", en: "SkyWardX is always dark so your eyes stay used to the night; for even less light turn on “Night Vision”." },
+      act: [A("🔴 Đèn Đỏ Đêm", "🔴 Night vision", "click:btn-toggle-nightvis")] },
+
+    // ---------- app ----------
+    { id: "news", k: ["thong bao", "tin moi", "cap nhat", "chuong", "news", "notification", "what s new"],
+      a: { vi: "Tab 🔔 Thông Báo có tin mới của SkyWardX và sự kiện bầu trời 7 ngày tới ở chỗ bạn; chấm đỏ là có tin chưa đọc. Thông báo chỉ hiện trong app.",
+           en: "The 🔔 tab has SkyWardX news and the next 7 days of sky events where you are; a red dot means unread. Notifications stay inside the app." },
+      act: [A("🔔 Thông Báo", "🔔 Notifications", "tab:news")] },
+    { id: "lang", k: ["tieng anh", "tieng viet", "doi ngon ngu", "english", "language", "ngon ngu"],
+      a: { vi: "Đổi Tiếng Việt / English bằng nút VI · EN góc trên bên phải hoặc trong Cài Đặt.", en: "Switch Tiếng Việt / English with VI · EN at the top right or in Settings." },
+      act: [A("⚙️ Cài Đặt", "⚙️ Settings", "tab:settings")] },
+    { id: "simple", k: ["qua nhieu nut", "roi mat", "kho dung", "don gian", "che do co ban", "giao dien co ban", "co ban gon", "nang cao day du", "basic", "too many buttons", "giao dien gon"],
+      a: { vi: "Trong Cài Đặt chọn “Cơ bản (Gọn)” để ẩn bớt nút cho người mới; “Nâng cao (Đầy đủ)” hiện mọi công cụ.", en: "In Settings choose “Basic (Clean)” to hide some buttons; “Advanced (Full)” shows every tool." },
+      act: [A("⚙️ Cài Đặt", "⚙️ Settings", "tab:settings")] },
+    { id: "voice", k: ["giong doc", "huong dan bang giong", "tat giong", "tat tieng", "phu de", "voice", "mute", "nghe huong dan"],
+      a: { vi: "Mỗi màn hình có nút 🗣 đọc hướng dẫn. Cài Đặt → Hướng dẫn bằng giọng nói: nghe lại, tắt gợi ý tự hiện, chỉ chữ hoặc chỉ tiếng.", en: "Every screen has a 🗣 guide. Settings → Voice guides: replay, stop the pop-up offers, text only or voice only." },
+      act: [A("🎧 Nghe hướng dẫn màn này", "🎧 Guide for this screen", "guide"), A("⚙️ Cài Đặt", "⚙️ Settings", "tab:settings")] },
+    { id: "pro", k: ["goi pro", "pro", "nang cap", "tra phi", "gia", "bao nhieu tien", "mua", "premium", "price", "upgrade", "subscription", "mien phi"],
+      a: { vi: "Gói Pro: 29.000 ₫/tháng hoặc 199.000 ₫/năm, không tự gia hạn, dùng trên tối đa 3 thiết bị. Có thêm: Chiếu Trần, 5 dải phổ, bay tới 0,9999c, hố đen tùy ý, ảnh 4K không logo, video 1080p, thuyết trình, cảnh Vòng đời sao, đường đi cả năm của Sao của tôi. Phần còn lại miễn phí.",
+           en: "Pro: 29,000 ₫/month or 199,000 ₫/year, no auto-renew, up to 3 devices. Adds Ceiling mode, 5 spectra, flight to 0.9999c, any black hole, clean 4K images, 1080p video, presentation mode, star-life scenes and My star's year path. Everything else is free." },
+      act: [A("✦ Xem gói Pro", "✦ See Pro", "pricing")] },
+    { id: "pay", k: ["thanh toan", "chuyen khoan", "the visa", "paypal", "vietqr", "apple pay", "payment", "pay"],
+      a: { vi: "Màn hình Gói Pro liệt kê các cách thanh toán (thẻ Visa/Mastercard, ví, chuyển khoản VND qua VietQR). Gói không tự gia hạn.", en: "The Pro screen lists the payment methods (Visa/Mastercard, wallets, VND bank transfer via VietQR). Passes don't auto-renew." },
+      act: [A("✦ Xem gói Pro", "✦ See Pro", "pricing")] },
+    { id: "account", k: ["dang nhap", "tai khoan", "google", "dang xuat", "thiet bi khac", "ma ban quyen", "login", "sign in", "account", "license key", "xoa tai khoan"],
+      a: { vi: "Cài Đặt → Tài khoản: đăng nhập bằng Google để dùng Pro trên tối đa 3 thiết bị, nhập mã bản quyền, xem thiết bị đang đăng nhập, đăng xuất hoặc xóa tài khoản. Không cần tài khoản vẫn dùng bản miễn phí.",
+           en: "Settings → Account: sign in with Google to use Pro on up to 3 devices, enter a licence key, see signed-in devices, sign out or delete the account. The free app needs no account." },
+      act: [A("⚙️ Cài Đặt", "⚙️ Settings", "tab:settings")] },
+    { id: "offline", k: ["khong co mang", "offline", "mat mang", "khong internet", "4g"],
+      a: { vi: "Phần lớn app chạy offline sau lần mở đầu (bầu trời, lá số, Phòng Vật lý). Cần mạng cho: vệ tinh, tin mới, danh mục sao đầy đủ lần đầu, ảnh hành tinh HD và đăng nhập.",
+           en: "Most of the app works offline after the first launch (sky, charts, Physics Lab). Needs a connection for satellites, news, the full star catalogue the first time, HD planet images and sign-in." } },
+    { id: "slow", k: ["nong may", "lag", "giat", "cham", "hao pin", "ton pin", "dung hinh", "nong", "battery", "slow", "hot", "crash"],
+      a: { vi: "App tự giảm tốc độ vẽ khi bạn không chạm vào bầu trời và tự hạ chất lượng nếu máy yếu. Thêm: chọn “Cơ bản (Gọn)”, tắt Khí quyển và vệ tinh trong Lớp, thoát Chiếu Trần khi không dùng. Nếu màn 3D báo lỗi, bấm “Thử lại 3D”.",
+           en: "The app slows its drawing when you're not touching the sky and lowers quality on weak phones. Also: pick “Basic (Clean)”, turn off Atmosphere and satellites in Layers, leave Ceiling mode when not in use. If 3D shows an error, tap “Retry 3D”." },
+      act: [A("🎛 Mở Lớp", "🎛 Layers", "click:btn-toggle-tools"), A("⚙️ Cài Đặt", "⚙️ Settings", "tab:settings")] },
+    { id: "accuracy", k: ["chinh xac", "nguon du lieu", "lay du lieu", "nasa", "jpl", "hyg", "accuracy", "data source"],
+      a: { vi: "Vị trí hành tinh từ Astronomy Engine (đối chiếu JPL), sao từ danh mục HYG v4.1 (119.625 sao), nhật/nguyệt thực đối chiếu lịch công bố. Mỗi hồ sơ ghi nguồn số liệu.",
+           en: "Planet positions from Astronomy Engine (checked against JPL), stars from HYG v4.1 (119,625 stars), eclipses checked against published dates. Each profile names its source." } },
+  ];
+
+  // things people ask for that the app does not do (yet): answer honestly
+  const DEV = [
+    { id: "dev-drift", k: ["luc dia troi", "pangaea", "trai dat trieu nam", "trai dat hang trieu nam", "kien tao", "continental drift", "khung long", "dinosaur", "ky bang ha", "ice age"] },
+    { id: "dev-ios", k: ["iphone", "ios", "app store", "ipad", "macbook"] },
+    { id: "dev-ai", k: ["chatgpt", "chat ai", "tri tue nhan tao", "hoi ai", "gemini", "claude"] },
+    { id: "dev-push", k: ["thong bao dien thoai", "bao thuc", "nhac lich", "push notification", "alarm", "reminder"] },
+    { id: "dev-scope", k: ["kinh thien van", "dieu khien kinh", "goto", "telescope control", "ket noi kinh"] },
+    { id: "dev-social", k: ["ban be", "nhan tin", "binh luan", "mang xa hoi", "choi cung", "multiplayer", "friends", "chat voi nguoi"] },
+    { id: "dev-widget", k: ["widget", "man hinh khoa", "dong ho thong minh", "smartwatch", "apple watch"] },
+    { id: "dev-vr", k: ["kinh vr", "vr", "thuc te ao", "metaverse"] },
+    { id: "dev-lifetime", k: ["tron doi", "mua mot lan", "lifetime"] },
+    { id: "dev-comet", k: ["sao choi", "comet", "halley"] },
+    { id: "dev-text", k: ["co chu", "chu nho", "chu to", "phong chu", "font", "text size", "bigger text"] },
+    { id: "dev-light", k: ["giao dien sang", "nen trang", "light mode", "doi mau giao dien", "theme"] },
+    { id: "dev-weather", k: ["du bao thoi tiet", "may che", "troi co may", "weather forecast", "cloud cover"] },
+  ];
+  const DEV_A = {
+    vi: "Tính năng này hiện chưa có trong SkyWardX, đang trong quá trình phát triển. Cảm ơn bạn đã gợi ý! Trong lúc chờ, bạn có thể thử:",
+    en: "That isn't in SkyWardX yet — it's in development. Thanks for the idea! Meanwhile you could try:",
+  };
+  const UNKNOWN_A = {
+    vi: "Mình chưa hiểu câu này. Bạn thử hỏi ngắn hơn, ví dụ “tìm sao Hỏa”, “tua thời gian”, “sao chiếu mệnh”. Hoặc chọn một chủ đề:",
+    en: "I didn't get that. Try something shorter like “find Mars”, “change the time”, “my star”. Or pick a topic:",
+  };
+  const ASK_FEATURE = /\b(co the|duoc khong|co khong|co ko|co k|lam sao|lam the nao|cach|tinh nang|chuc nang|ho tro|xem duoc|can i|is there|does it|how do|how to|can you|support)\b/;
+  const QUICK = ["start", "search", "time", "mystar", "tonight", "pro"];
+
+  const prep = (list) => list.map((e) => Object.assign({}, e, { kt: e.k.map((p) => norm(p).split(" ").filter(Boolean)) }));
+  const KBP = prep(KB), DEVP = prep(DEV);
+  function scoreOf(e, qt) {
+    let s = 0;
+    e.kt.forEach((kt) => { if (kt.length && phraseIn(qt, kt)) s = Math.max(s, 1 + 0.7 * (kt.length - 1)) + (s > 0 ? 0.35 : 0); });
+    return s;
+  }
+
+  // names that mean a place in the sky: typed alone ("sao kim", "mặt trăng hôm nay") they mean "show it to me"
+  const SKY_NAMES = ["sao thuy", "sao kim", "sao hoa", "sao moc", "sao tho", "thien vuong", "hai vuong", "diem vuong", "mat trang", "mat troi", "sao mai", "sao hom",
+    "bac dau", "bac cuc", "thien lang", "chuc nu", "nguu lang", "thap tu", "tua rua", "tiem nguyen",
+    "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto", "moon", "sun", "polaris", "sirius", "vega", "rigel", "altair",
+    "deneb", "arcturus", "antares", "aldebaran", "canopus", "proxima", "andromeda", "orion", "pleiades", "m31", "m42", "m45", "magellan", "ceres"];
+  const SKY_NAME_T = SKY_NAMES.map((n) => n.split(" "));
+  function skyName(raw) {
+    const qt = norm(raw).split(" ");
+    for (let i = 0; i < SKY_NAME_T.length; i++) if (phraseIn(qt, SKY_NAME_T[i])) return SKY_NAMES[i];
+    return "";
+  }
+  const GENERIC = /^(chom sao|ngoi sao|sao|hanh tinh|thien ha|tinh van|ngay tot|ngay dep|gio dep|ho den|lo den|black holes?|galax(y|ies)|stars?|planets?)$/;
+
+  /* "tìm Vega", "sao Hỏa ở đâu", "where is Vega" → the thing to search for, or "" */
+  function searchTerm(raw) {
+    const s = String(raw || "").trim().replace(/[?？!.。]+$/, "").trim();
+    const s2 = s.replace(/^(?:làm sao(?: để)?|lam sao(?: de)?|làm thế nào(?: để)?|cách|cach|muốn|muon|cho tôi|cho toi)\s+/i, "");
+    let m = s2.match(/^(?:tìm|tim|tìm kiếm|tim kiem|tra|search|find|show me|cho xem|xem|thấy|thay|ngắm|ngam)\s+(.{2,60})$/i);
+    if (!m) m = s.match(/^(.{2,60}?)\s+(?:ở đâu|o dau|nằm đâu|nam dau|ở chỗ nào|đâu rồi|ở hướng nào|is where)$/i);
+    if (!m) m = s.match(/^where(?:'s| is)\s+(.{2,60})$/i);
+    if (!m) return "";
+    const t = m[1].replace(/^(?:ngôi |cái |con |the |a )/i, "").trim();
+    const n = norm(t);
+    if (!n || GENERIC.test(n) || /^(gi|cai gi|dau|what|it|sao chieu menh.*|sao cua toi|sao han.*)$/.test(n)) return "";
+    return t;
+  }
+
+  /* → { id, kind: "answer" | "search" | "dev" | "unknown" | "empty", text, actions: [{label, act}], suggest: [ids] } */
+  function answer(raw, lang) {
+    const en = lang === "en", L = (o) => (en ? o.en : o.vi);
+    const q = norm(raw);
+    const acts = (e) => (e.act || []).map((x) => ({ label: en ? x.en : x.vi, act: x.act }));
+    if (!q) return { id: "", kind: "empty", text: L(UNKNOWN_A), actions: [], suggest: QUICK.slice() };
+    const qt = q.split(" ");
+    const ranked = KBP.map((e) => ({ e, s: scoreOf(e, qt) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s);
+    const dev = DEVP.map((e) => ({ e, s: scoreOf(e, qt) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s)[0];
+    const best = ranked[0];
+    const suggest = ranked.slice(1, 4).map((r) => r.e.id).filter((id) => !KBP.find((e) => e.id === id).small);
+    // an explicit not-yet feature wins unless a real feature matched more strongly
+    if (dev && (!best || dev.s >= best.s)) return { id: dev.e.id, kind: "dev", text: L(DEV_A), actions: [], suggest: (suggest.length ? suggest : QUICK.slice(0, 3)) };
+    let term = searchTerm(raw);
+    if (!term && (!best || best.s < 1.7)) { const nm = skyName(raw); if (nm) term = raw.trim().length <= 40 ? raw.trim().replace(/[?？!.]+$/, "").replace(/\s+(hôm nay|hom nay|tối nay|toi nay|bây giờ|bay gio|now|tonight)$/i, "").replace(/\s+(là (?:sao |cái )?gì|la (?:sao |cai )?gi|là ai|la ai)$/i, "").replace(/^(?:what is|what's)\s+/i, "") : nm; }
+    if (term && (!best || best.s < 2)) {
+      return { id: "search", kind: "search", text: en ? `Looking for “${term}” in the sky — tap to fly there.` : `Tìm “${term}” trên bầu trời — bấm để đi tới.`, actions: [{ label: (en ? "🔍 Find “" : "🔍 Tìm “") + term + "”", act: "search:" + term }], suggest: [] };
+    }
+    if (best && (best.s >= 1 && !(best.e.small && qt.length > 4))) return { id: best.e.id, kind: "answer", text: L(best.e.a), actions: acts(best.e), suggest };
+    if (ASK_FEATURE.test(q) || qt.length >= 4) return { id: "dev", kind: "dev", text: L(DEV_A), actions: [], suggest: QUICK.slice(0, 3) };
+    return { id: "", kind: "unknown", text: L(UNKNOWN_A), actions: [], suggest: QUICK.slice() };
+  }
+  /* the short chip label for a topic id */
+  const TOPIC = {
+    start: ["🧭 Cách dùng", "🧭 How to use"], search: ["🔍 Tìm sao", "🔍 Find a star"], time: ["⏱ Tua thời gian", "⏱ Change time"],
+    mystar: ["⭐ Sao của tôi", "⭐ My star"], tonight: ["🌙 Tối nay xem gì", "🌙 Tonight"], pro: ["✦ Gói Pro", "✦ Pro"],
+  };
+  function topicLabel(id, lang) {
+    if (TOPIC[id]) return lang === "en" ? TOPIC[id][1] : TOPIC[id][0];
+    const e = KBP.find((x) => x.id === id); if (!e) return id;
+    const k = e.k[0]; return (lang === "en" ? (e.k.find((x) => /^[a-z ]+$/.test(x) && x.split(" ").length > 1) || k) : k).replace(/^./, (c) => c.toUpperCase());
+  }
+  function byId(id, lang) {
+    const en = lang === "en", e = KBP.find((x) => x.id === id);
+    if (!e) return { id: "", kind: "unknown", text: en ? UNKNOWN_A.en : UNKNOWN_A.vi, actions: [], suggest: QUICK.slice() };
+    return { id, kind: "answer", text: en ? e.a.en : e.a.vi, actions: (e.act || []).map((x) => ({ label: en ? x.en : x.vi, act: x.act })), suggest: [] };
+  }
+  function welcome(lang) {
+    return lang === "en"
+      ? "Hi! Ask me anything about SkyWardX — “find Mars”, “how do I change the time”, “what is my star”… I answer instantly, offline. Or tap a topic:"
+      : "Chào bạn! Hỏi mình bất cứ điều gì về SkyWardX — “tìm sao Hỏa”, “tua thời gian thế nào”, “sao chiếu mệnh của tôi”… Mình trả lời ngay, không cần mạng. Hoặc chọn một chủ đề:";
+  }
+  function topicQuestion(id) { const e = KBP.find((x) => x.id === id); return e ? e.k[0] : id; }
+
+  const api = { norm, answer, byId, welcome, searchTerm, topicLabel, topicQuestion, KB, DEV, QUICK };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else global.SkyHelp = api;
+})(typeof window !== "undefined" ? window : globalThis);

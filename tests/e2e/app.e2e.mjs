@@ -759,6 +759,55 @@ test("SKY-052: ⭐ Sao của tôi in Vía: the folk year star and the ruling pla
   } finally { await browser.close(); }
 });
 
+test("SKY-053: 💬 Hỏi đáp answers offline, says not-yet features are in development, and its buttons open the app's own places", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => {
+      localStorage.setItem("skw_firstrun_v1", "1");
+      localStorage.setItem("SKYWARD_PEOPLE_V1", JSON.stringify({ activeId: "p1", people: [{ id: "p1", name: "Sơn", relation: "self", dob: "1990-07-15", birthTime: "08:30", gender: "male" }] }));
+    });
+    await page.goto(APP);
+    await page.waitForTimeout(2500);
+    assert.ok(await visible(page, "#btn-help-chat"), "the 💬 button is in the header");
+    await page.click("#btn-help-chat");
+    assert.ok(await visible(page, "#help-chat"));
+    assert.ok(await page.locator("#help-log .help-sug").count() >= 5, "welcome shows topic chips");
+    const ask = async (q) => { await page.fill("#help-input", q); await page.press("#help-input", "Enter"); };
+    await ask("có bản cho iphone không");
+    assert.match(await page.locator("#help-log .help-msg.bot").last().textContent(), /đang trong quá trình phát triển/);
+    // typed text is shown as text, never as HTML
+    await ask("<img src=x onerror=alert(1)> tìm sao");
+    assert.equal(await page.locator("#help-log img").count(), 0);
+    await ask("tìm sao Vega");
+    await page.locator('#help-log .help-act[data-help-act="search:sao Vega"]').click();
+    await page.waitForTimeout(500);
+    assert.equal(await visible(page, "#help-chat"), false, "on a phone the chat steps aside");
+    assert.equal(await page.inputValue("#search-input"), "sao Vega");
+    assert.ok(await visible(page, "#search-drawer"));
+    await page.evaluate(() => document.getElementById("search-drawer").classList.add("hidden"));
+    // a topic chip answers directly; its button jumps to ⭐ Sao của tôi in Vía (eastern layout)
+    await page.click("#btn-help-chat");
+    await page.locator('#help-log .help-sug[data-help-topic="mystar"]').first().click();
+    await page.locator('#help-log .help-act[data-help-act="mystar"]').last().click();
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.activeTab), "via");
+    assert.ok(await visible(page, "#mystar-card"));
+    // English
+    await page.click("#lang-pill-en");
+    await page.click("#btn-help-chat");
+    assert.equal((await page.textContent("#btn-help-chat-lbl")).trim(), "Help");
+    await ask("how do I see black holes");
+    await page.locator('#help-log .help-act[data-help-act="lab:bh"]').last().click();
+    await page.waitForTimeout(600);
+    assert.ok(await visible(page, "#pl-pane-bh"), "the Black hole lab tab opens");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events, an unread dot, plain text only, actions open the app's own places", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {

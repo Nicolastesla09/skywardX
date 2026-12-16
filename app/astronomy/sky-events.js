@@ -121,7 +121,51 @@
     return out;
   }
 
-  const api = { upcoming };
+  /* SKY-054: when is an event "on"? A shower peak is the night of the peak (the stored time is 20:00 in Vietnam,
+     the night runs to dawn); an eclipse its few hours; a full/new moon its day; a planet's best its few days. */
+  const HOUR = 3600000;
+  const SPAN = { meteorPeak: [-2, 11], lunarEclipse: [-3, 3], solarEclipse: [-3, 3], fullMoon: [-12, 12], newMoon: [-12, 12], opposition: [-72, 72], elongation: [-72, 72] };
+  function span(ev) { const w = SPAN[ev && ev.kind] || [-12, 12]; return { start: ev.at + w[0] * HOUR, end: ev.at + w[1] * HOUR }; }
+  function status(ev, nowMs) { const w = span(ev); return nowMs < w.start ? "upcoming" : nowMs <= w.end ? "now" : "missed"; }
+
+  /* the moment worth replaying: what to look at, and when it stands highest in a dark sky */
+  function bestMoment(A, observer, ev, showers) {
+    const obs = new A.Observer(observer.lat, observer.lon, 0);
+    let target = null;
+    if (ev.kind === "meteorPeak") { const sh = (showers || []).find((x) => x && x.id === ev.body); if (sh && Number.isFinite(sh.ra)) target = { ra: sh.ra, dec: sh.dec }; }
+    else if (ev.kind === "fullMoon" || ev.kind === "lunarEclipse") target = { body: "Moon" };
+    else if (ev.kind === "solarEclipse") target = { body: "Sun" };
+    else if (ev.kind === "opposition" || ev.kind === "elongation") target = { body: ev.body };
+    const altOf = (name, ms, ra, dec) => {
+      const t = toTime(A, ms);
+      if (name) { const eq = A.Equator(name, t, obs, true, true); ra = eq.ra; dec = eq.dec; } else ra /= 15;
+      return A.Horizon(t, obs, ra, dec, "normal").altitude;
+    };
+    const tAlt = (ms) => (target.body ? altOf(target.body, ms) : altOf(null, ms, target.ra, target.dec));
+    // eclipses and the new moon happen at one instant: that is the moment
+    if (!target || ev.kind === "lunarEclipse" || ev.kind === "solarEclipse") return { ms: ev.at, target, alt: target ? tAlt(ev.at) : null };
+    const w = ev.kind === "meteorPeak" ? span(ev) : { start: ev.at - 12 * HOUR, end: ev.at + 12 * HOUR };
+    const sunMax = ev.kind === "elongation" ? -6 : -12;
+    let best = null;
+    for (let ms = w.start; ms <= w.end; ms += 10 * 60000) {
+      if (altOf("Sun", ms) > sunMax) continue;
+      const a = tAlt(ms);
+      if (!best || a > best.alt) best = { ms, alt: a };
+    }
+    if (!best) best = { ms: ev.at, alt: tAlt(ev.at) };
+    return { ms: best.ms, target, alt: Math.round(best.alt * 10) / 10 };
+  }
+
+  /* the next time the same thing happens (same shower, same planet, same kind of eclipse or moon) */
+  function nextLike(A, observer, ev, fromMs, showers) {
+    for (const days of [400, 800]) {
+      const hit = upcoming(A, observer, fromMs, days, showers).find((e) => e.kind === ev.kind && (e.body || "") === (ev.body || ""));
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  const api = { upcoming, span, status, bestMoment, nextLike };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkyEvents = api;
 })(typeof window !== "undefined" ? window : globalThis);

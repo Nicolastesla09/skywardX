@@ -12,6 +12,9 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const CASES = [
   ["làm sao xem sao hỏa", "search"],
   ["xem hố đen", "blackhole"],
+  ["tôi lỡ mất mưa sao băng rồi", "replay"],
+  ["xem lại nhật thực hôm trước", "replay"],
+  ["I missed the meteor shower", "replay"],
   ["how do I find a galaxy", "deepsky"],
   ["xem tinh vân", "deepsky"],
   ["how do I see black holes", "blackhole"],

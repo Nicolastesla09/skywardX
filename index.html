@@ -211,6 +211,17 @@
     .news-toast { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 90; padding: 10px 14px; border-radius: 14px; text-align: left;
       background: rgba(16, 21, 33, 0.97); border: 1px solid rgba(223, 188, 114, 0.7); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); color: #F4F0E8; font-size: 13px; line-height: 1.4; animation: newsToastIn .28s ease-out; }
     .news-toast[hidden] { display: none; }
+    /* SKY-054: missed sky events and the replay bar */
+    .news-card.past { opacity: 0.92; border-style: dashed; }
+    .news-miss { color: #E0A05A; font-weight: 700; }
+    .news-live { color: #E05A47; font-weight: 700; }
+    .replay-bar { position: absolute; left: 10px; right: 90px; top: 80px; z-index: 25; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(224, 160, 90, 0.6); backdrop-filter: blur(6px); }
+    .replay-bar[hidden] { display: none; }
+    .replay-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font: 500 12px/1.35 "Inter", sans-serif; color: #C9CED9; }
+    .replay-txt b { color: #F4F0E8; font-size: 13px; }
+    #replay-next { color: #E0A05A; }
+    #replay-next:empty { display: none; }
+    .replay-live { flex: none; padding: 6px 10px; border-radius: 10px; background: rgba(74, 194, 154, 0.16); border: 1px solid rgba(74, 194, 154, 0.6); color: #4AC29A; font: 700 12px "JetBrains Mono", monospace; }
     .news-toast b { color: #DFBC72; }
     @keyframes newsToastIn { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .news-toast { animation: none; } }
@@ -579,6 +590,11 @@
             <video id="ar-video" autoplay playsinline muted></video>
             <canvas id="sky-webgl-canvas"></canvas>
             <canvas id="sky-canvas"></canvas>
+            <!-- SKY-054: replaying a sky event that is over (or watching one ahead of time) -->
+            <div id="replay-bar" class="replay-bar" hidden role="status" aria-live="polite">
+              <div class="replay-txt"><b id="replay-title"></b><span id="replay-sub"></span><span id="replay-next"></span></div>
+              <button id="replay-live" type="button" class="replay-live">⟲ LIVE</button>
+            </div>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
 
             <!-- Blueprint v3.1: Ceiling Mode Exit & Sleep Timer Floating Bar -->
@@ -1595,6 +1611,7 @@
             <div data-story-slot="detail" class="sk-story-slot"></div>
             <div class="sk-head flex items-center gap-2">
               <h3 id="det-title" class="flex-1 min-w-0 text-sm font-bold text-ivory leading-snug">--</h3>
+              <button id="det-btn-fly-mini" type="button" class="shrink-0 px-2 py-1 rounded-lg bg-gold/15 border border-gold/60 text-[12px] font-mono font-bold text-gold hover:bg-gold/25 transition" aria-label="Du hành tới đây">🚀 Du hành</button>
               <button id="det-btn-sound-mini" type="button" class="hidden shrink-0 px-2 py-1 rounded-lg bg-obsidian border border-jade/45 text-[12px] font-mono text-jade hover:bg-jade/15 transition">🎧 Nghe</button>
               <button id="det-btn-story" type="button" class="story-btn hidden shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
               <button id="btn-close-detail" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
@@ -2308,6 +2325,10 @@
           <div class="space-y-2">
             <h3 id="news-sky-title" class="text-[12px] font-mono uppercase tracking-wider text-jade">Sắp diễn ra trên bầu trời · 7 ngày</h3>
             <div id="news-sky" class="space-y-2"></div>
+          </div>
+          <div id="news-past-wrap" class="space-y-2 hidden">
+            <h3 id="news-past-title" class="text-[12px] font-mono uppercase tracking-wider text-muted">Đã qua · xem lại được</h3>
+            <div id="news-past" class="space-y-2"></div>
           </div>
           <div class="space-y-2">
             <h3 id="news-feed-title" class="text-[12px] font-mono uppercase tracking-wider text-gold">Tin mới từ SkyWardX</h3>
@@ -11506,6 +11527,7 @@
         const satCardEl = $("det-sat-card"); if (satCardEl) satCardEl.classList.toggle("hidden", isMW || isCat || !(ap && ap.satellites && ap.satellites.length));
         const flyBtn = $("det-btn-fly"), lockBtn = $("det-btn-lock"), mapBtn = $("det-btn-map");
         if (flyBtn) flyBtn.classList.toggle("hidden", isMW || !!obj.noFly);
+        { const fm = $("det-btn-fly-mini"); if (fm) fm.classList.toggle("hidden", isMW || !!obj.noFly); }   // SKY-054: in reach without scrolling
         if (lockBtn) lockBtn.classList.toggle("col-span-2", isMW);
         if (mapBtn) mapBtn.classList.toggle("hidden", !(isMW && window.SkyCosmicMap));
         setTxt("det-btn-lock", isMW ? t("mwLook") : t("detLock"));
@@ -11958,9 +11980,74 @@
         return dbg.concat(native ? [NEWS_SITE, "./assets/news.json"] : ["./assets/news.json"]);
       }
       function newsSeen() { return window.SkyNews ? window.SkyNews.parseSeen(storageGet(window.SkyNews.KEY_SEEN)) : []; }
+      const NEWS_EV = { key: "", events: [] };
+      function newsEvents(now) {
+        const p = state.profile, key = [p.lat, p.lon, new Date(now).toISOString().slice(0, 13)].join("|");
+        if (NEWS_EV.key !== key && window.SkyEvents && window.Astronomy) {
+          NEWS_EV.events = window.SkyEvents.upcoming(window.Astronomy, { lat: p.lat, lon: p.lon }, now - 30 * 86400000, 37, METEOR_SHOWERS);
+          NEWS_EV.key = key;
+        }
+        return NEWS_EV.events;
+      }
       function newsSky(now) {
-        if (!window.SkyNews) return [];
-        try { return window.SkyNews.fromEvents(tonightData(now).events, now, 7); } catch (e) { return []; }
+        if (!window.SkyNews || !window.SkyEvents) return [];
+        try { return window.SkyNews.fromEvents(newsEvents(now), now, 7, { pastDays: 30, status: window.SkyEvents.status }); } catch (e) { return []; }
+      }
+      /* SKY-054: take the sky to an event's best moment (radiant highest in the dark, the Moon at the top…), point at
+         it, and say so in a bar: "you missed it, next time …" for one that is over. */
+      function skyEventFind(evId) {
+        const hit = NEWS_EV.events.find((e) => e.id === evId);
+        if (hit) return hit;
+        return (tonightData(Date.now()).events || []).find((e) => e.id === evId) || null;
+      }
+      function skyDateY(ms) {
+        try { return new Intl.DateTimeFormat(state.lang === "en" ? "en-GB" : "vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: state.profile.tz || undefined }).format(new Date(ms)); }
+        catch (e) { return new Date(ms).toISOString().slice(0, 10); }
+      }
+      function replayHide() { const b = $("replay-bar"); if (b) b.hidden = true; }
+      function skyEventGo(ev) {
+        const A = window.Astronomy, E = window.SkyEvents; if (!A || !E || !ev) return false;
+        const p = state.profile, obs = { lat: p.lat, lon: p.lon }, en = state.lang === "en", now = Date.now();
+        const st = E.status(ev, now);
+        const best = E.bestMoment(A, obs, ev, METEOR_SHOWERS);
+        switchTab("sky");
+        if (state.yearOffset !== 0) setMillenniaYear(0, true);
+        if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
+        state.timelapseOn = false;
+        state.customBaseMs = best.ms; state.timeOffsetMin = 0; syncCustomDateTimeInput();
+        if (ev.kind === "meteorPeak") {
+          state.showMeteors = true; state.meteorForecast = null; state.lastMeteorCalc = 0;
+          if (typeof syncSkyToggleButtons === "function") syncSkyToggleButtons();
+          setTimeout(() => { try { spawnMeteorBurst(7); } catch (e) { /* not drawn yet */ } }, 1400);   // the camera has arrived
+        }
+        // point at it
+        const t = best.target;
+        if (t) {
+          if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+          const ss = computeSolarSystem(getSimDate(), p.lat, p.lon);
+          let ra = t.ra, dec = t.dec;
+          if (t.body) { const b = ss.bodies && ss.bodies[t.body]; if (b) { ra = b.ra; dec = b.dec; } }
+          if (Number.isFinite(ra) && Number.isFinite(dec)) {
+            const hor = raDecToAltAz(ra, dec, ss.lst, p.lat);
+            if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
+            state.slewingTo = { az: hor.az, alt: Math.max(hor.alt, 5), fov: 80, globeZoom: 1.05 };
+          }
+        }
+        // the bar
+        const bar = $("replay-bar");
+        if (bar) {
+          const title = en ? ev.en : ev.vi;
+          setTxt("replay-title", (st === "missed" ? "⏪ " : st === "now" ? "🔴 " : "🔭 ") + title);
+          setTxt("replay-sub", (st === "missed" ? (en ? "Replaying · " : "Đang xem lại · ") : st === "now" ? (en ? "Happening now · best at " : "Đang diễn ra · đẹp nhất lúc ") : (en ? "Preview · " : "Xem trước · ")) + tonightFmt(best.ms, true));
+          let nx = "";
+          if (st === "missed") {
+            const n = E.nextLike(A, obs, ev, now, METEOR_SHOWERS);
+            nx = (en ? "You missed it this time" : "Bạn đã lỡ lần này") + (n ? (en ? " · next: " : " · lần tới: ") + skyDateY(n.at) : "");
+          }
+          setTxt("replay-next", nx);
+          bar.hidden = false;
+        }
+        return true;
       }
       function newsItems(now) { return NEWS.feed.concat(newsSky(now)); }
       function newsBadge() {
@@ -12010,6 +12097,13 @@
           v.textContent = it.localVisible ? (en ? "· visible here" : "· thấy được ở chỗ bạn") : (en ? "· not visible here" : "· không thấy ở chỗ bạn");
           meta.appendChild(v);
         }
+        if (it.status === "missed" || it.status === "now") {
+          card.classList.toggle("past", it.status === "missed");
+          const m = document.createElement("span");
+          m.className = it.status === "missed" ? "news-miss" : "news-live";
+          m.textContent = it.status === "missed" ? (en ? "· you missed it" : "· bạn đã lỡ") : (en ? "· happening now" : "· đang diễn ra");
+          meta.appendChild(m);
+        }
         const h = document.createElement("p"); h.className = "news-h"; h.textContent = N.text(it.title, state.lang);
         card.append(meta, h);
         const bt = N.text(it.body, state.lang);
@@ -12017,7 +12111,7 @@
         if (it.action) {
           const a = document.createElement("button");
           a.type = "button"; a.className = "news-act"; a.dataset.newsAct = it.id;
-          a.textContent = it.action.type === "event" ? (en ? "View in the sky" : "Xem trên bầu trời")
+          a.textContent = it.action.type === "event" ? (it.status === "missed" ? (en ? "⏪ Replay that moment" : "⏪ Xem lại khoảnh khắc đó") : it.status === "now" ? (en ? "🔭 Watch now" : "🔭 Xem ngay") : (en ? "View in the sky" : "Xem trên bầu trời"))
             : it.action.type === "search" ? (en ? "🔎 Search" : "🔎 Tìm ngay")
             : it.action.type === "help" ? (en ? "💬 Open Help" : "💬 Mở Hỏi đáp")
             : it.action.type === "url" ? (en ? "Open link ↗" : "Mở liên kết ↗")
@@ -12033,8 +12127,11 @@
         setTxt("news-refresh", en ? "⟲ Refresh" : "⟲ Làm mới");
         setTxt("news-sky-title", en ? "Coming up in the sky · 7 days" : "Sắp diễn ra trên bầu trời · 7 ngày");
         setTxt("news-feed-title", en ? "News from SkyWardX" : "Tin mới từ SkyWardX");
-        const sky = newsSky(now), feed = NEWS.feed, s = new Set(seen);
+        const skyAll = newsSky(now), feed = NEWS.feed, s = new Set(seen);
+        const sky = skyAll.filter((it) => it.status !== "missed"), past = skyAll.filter((it) => it.status === "missed").slice(0, 8);
         const skyEl = $("news-sky"), feedEl = $("news-feed");
+        setTxt("news-past-title", en ? "Over · replay them" : "Đã qua · xem lại được");
+        { const pw = $("news-past-wrap"), pe = $("news-past"); if (pw && pe) { pw.classList.toggle("hidden", !past.length); pe.replaceChildren(...past.map((it) => newsCard(it, false))); } }
         if (skyEl) {
           skyEl.replaceChildren(...sky.map((it) => newsCard(it, !s.has(it.id))));
           if (!sky.length) { const p = document.createElement("p"); p.className = "text-[12px] text-muted"; p.textContent = en ? "Nothing special in the next 7 days." : "7 ngày tới không có sự kiện đặc biệt."; skyEl.appendChild(p); }
@@ -12043,7 +12140,7 @@
         setTxt("news-status", NEWS.loading && !feed.length ? (en ? "Loading…" : "Đang tải…")
           : !feed.length ? (en ? "No news yet." : "Chưa có tin nào.")
           : NEWS.failed ? (en ? "Offline: showing the last copy." : "Đang ngoại tuyến: hiện bản đã lưu.") : "");
-        if (mark) { storageSet(N.KEY_SEEN, N.serializeSeen(N.markSeen(seen, feed.concat(sky)))); }
+        if (mark) { storageSet(N.KEY_SEEN, N.serializeSeen(N.markSeen(seen, feed.concat(skyAll)))); }
         newsBadge();
       }
       function newsOpen() { newsRender(true); newsFetch(false); newsToastHide(); }
@@ -12086,6 +12183,7 @@
           return;
         }
         if (a.type === "event") {
+          if (a.ev && skyEventGo(skyEventFind(a.ev))) return;
           const ms = Number(a.value); if (!Number.isFinite(ms)) return;
           switchTab("sky");
           state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput();
@@ -14943,6 +15041,7 @@
         syncOrbitControlsUI();
       }
       function goLiveTime() {
+        replayHide();
         state.customBaseMs = null;
         state.timeOffsetMin = 0;
         state.timelapseOn = false;
@@ -19983,6 +20082,8 @@
         setTxt("det-btn-similar-weather", t("detWeatherSimMore"));
         setTxt("det-btn-lock", t("detLock"));
         setTxt("det-btn-fly", t("detFly"));
+        setTxt("det-btn-fly-mini", state.lang === "en" ? "🚀 Fly" : "🚀 Du hành");
+        { const fm = $("det-btn-fly-mini"); if (fm) fm.setAttribute("aria-label", state.lang === "en" ? "Fly here" : "Du hành tới đây"); }
         setTxt("det-btn-map", t("mwMap"));
         setTxt("det-btn-orbit", t("detOrbitBtn"));
         setTxt("lib-title", t("storyLibTitle"));
@@ -20810,6 +20911,7 @@
           const found = getMasterCatalog().find((x) => x.id === d.dataset.objId && x.type === d.dataset.objType);
           if (found) lockOntoObject(found);
         });
+        on("det-btn-fly-mini", "click", () => { const b = $("det-btn-fly"); if (b) b.click(); });
         on("det-btn-fly", "click", () => {
           const d = $("detail-sheet");
           if (!d) return;
@@ -21020,6 +21122,7 @@
         on("tm-tier-millennia", "click", () => setTimeTier("millennia"));
         on("tm-tier-cosmic", "click", () => setTimeTier("cosmic"));
         on("tm-btn-live", "click", goLiveTime);
+        on("replay-live", "click", goLiveTime);
         on("tm-btn-tonight", "click", () => {
           state.customBaseMs = null;
           if (state.yearOffset !== 0) setMillenniaYear(0, true);

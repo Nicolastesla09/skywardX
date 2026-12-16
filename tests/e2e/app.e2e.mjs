@@ -759,6 +759,45 @@ test("SKY-052: ⭐ Sao của tôi in Vía: the folk year star and the ruling pla
   } finally { await browser.close(); }
 });
 
+test("SKY-054: a sky event that is over stays in Thông Báo as missed; ⏪ replays its best moment and says when it comes back", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => localStorage.setItem("skw_firstrun_v1", "1"));
+    await page.goto(APP);
+    await page.waitForTimeout(2500);
+    await page.click('.nav-btn[data-tab="news"]');
+    await page.waitForTimeout(600);
+    // a new or full moon happens every two weeks, so the last 30 days always hold one
+    assert.ok(await visible(page, "#news-past-wrap"));
+    const past = await page.evaluate(() => [...document.querySelectorAll("#news-past .news-card")].map((c) => ({ miss: !!c.querySelector(".news-miss"), unread: c.classList.contains("unread"), btn: (c.querySelector(".news-act") || {}).textContent })));
+    assert.ok(past.length >= 1 && past.every((c) => c.miss && !c.unread && /Xem lại/.test(c.btn)), JSON.stringify(past));
+    const t0 = Date.now();
+    await page.locator("#news-past .news-act").first().click();
+    await page.waitForTimeout(1200);
+    assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.activeTab), "sky");
+    assert.ok(await visible(page, "#replay-bar"));
+    assert.match(await page.textContent("#replay-bar"), /Đang xem lại · .*Bạn đã lỡ lần này · lần tới: \d\d\/\d\d\/\d{4}/s);
+    const sim = await page.evaluate(() => window.__skyDebug.getSimMs());
+    assert.ok(sim < t0 - 3600e3 && sim > t0 - 31 * 86400e3, "the sky went back: " + new Date(sim).toISOString());
+    await page.click("#replay-live");
+    await page.waitForTimeout(300);
+    assert.equal(await visible(page, "#replay-bar"), false);
+    assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.getSimMs()) - Date.now()) < 120e3, "⟲ LIVE returns to now");
+    // a picked star has 🚀 Du hành at the top of its card, no scrolling needed
+    await page.evaluate(() => window.__skyDebug.openDetail("Vega"));
+    await page.waitForTimeout(300);
+    assert.ok(await visible(page, "#det-btn-fly-mini"));
+    await page.click("#det-btn-fly-mini");
+    await page.waitForTimeout(1200);
+    assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.skyMode), "cockpit3d");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-053: 💬 Hỏi đáp answers offline, says not-yet features are in development, and its buttons open the app's own places", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
@@ -860,6 +899,10 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* ignore */ } });
+    // Seen in this sandbox only: right after another browser closes (CPU busy), a file:// page that first touches
+    // localStorage late sometimes reads it without the previous page's writes. Touching it at document start never did
+    // (0 of 18 runs vs about 1 in 3). Root cause not proven; real users run on https / Capacitor origins.
+    await page.addInitScript(() => { if (location.protocol === "file:") { try { localStorage.getItem("skw_news_announced_v1"); } catch (e) { /* ignore */ } } });
     if (init) await page.addInitScript(init);
     let n = 0;
     await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(feeds[Math.min(n++, feeds.length - 1)]) }));
@@ -876,8 +919,10 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
       await page.click("#news-toast");
       await page.waitForTimeout(400);
       assert.equal(await visible(page, "#tab-panel-news"), true, "tapping the banner opens Thông Báo");
-      await page.waitForTimeout(3000);   // Chromium commits localStorage asynchronously (later under CPU load); an early reload can drop the write
-      await page.reload();
+      // Chromium commits localStorage asynchronously; leaving the page (unload) flushes it, a plain reload under load may not
+      await page.waitForTimeout(1500);
+      await page.goto("about:blank");
+      await page.goto(APP);
       await page.waitForTimeout(3500);
       const again = await page.evaluate(() => ({ hidden: document.getElementById("news-toast").hidden, txt: document.getElementById("news-toast").textContent, ann: localStorage.getItem("skw_news_announced_v1") }));
       assert.equal(again.hidden, true, "not announced twice: " + JSON.stringify(again));

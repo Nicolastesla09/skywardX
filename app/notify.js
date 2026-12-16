@@ -9,7 +9,7 @@
   /* feed items → { item: the one to announce or null, announced: updated list } */
   function pickNews(feed, seen, announced) {
     const s = new Set(seen || []), a = new Set(announced || []);
-    const fresh = (feed || []).filter((i) => i && !s.has(i.id) && !a.has(i.id));
+    const fresh = (feed || []).filter((i) => i && i.status !== "missed" && !s.has(i.id) && !a.has(i.id));
     const ids = (feed || []).map((i) => i.id);
     const next = ids.concat((announced || []).filter((x) => ids.indexOf(x) < 0)).slice(0, MAX_LIST);
     return { item: fresh.length ? fresh.slice().sort((x, y) => y.at - x.at)[0] : null, announced: next };

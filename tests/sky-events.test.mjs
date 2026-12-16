@@ -57,3 +57,39 @@ test("a 400-day span is computed quickly", () => {
   E.upcoming(A, HCMC, Y2026, 400, SHOWERS);
   assert.ok(performance.now() - t0 < 1500);
 });
+
+// SKY-054: missed events — when, the best moment to replay, and the next time
+const GEM = [{ id: "MS_GEM", nameVi: "Geminids (Song Tử)", nameEn: "Geminids", peakMd: [12, 14], zhr: 150, ra: 112, dec: 33 }];
+
+test("status: an event is upcoming, happening now, or missed once its night/window is over", () => {
+  const ev = E.upcoming(A, HCMC, Date.UTC(2026, 11, 1), 30, GEM).find((e) => e.kind === "meteorPeak");
+  assert.equal(ev.at, Date.UTC(2026, 11, 14, 13));
+  assert.equal(E.status(ev, Date.UTC(2026, 11, 10)), "upcoming");
+  assert.equal(E.status(ev, Date.UTC(2026, 11, 14, 18)), "now");
+  assert.equal(E.status(ev, Date.UTC(2026, 11, 16)), "missed");
+});
+
+test("bestMoment: the Geminids replay at the dark hour with the radiant highest; a full moon near its top", () => {
+  const ev = E.upcoming(A, HCMC, Date.UTC(2026, 11, 1), 30, GEM).find((e) => e.kind === "meteorPeak");
+  const b = E.bestMoment(A, HCMC, ev, GEM);
+  const localH = new Date(b.ms + 7 * 3600e3).getUTCHours();
+  assert.ok(localH >= 0 && localH <= 3, "Geminids radiant culminates around 1–2 am: " + localH);
+  assert.deepEqual([b.target.ra, b.target.dec], [112, 33]);
+  assert.ok(b.alt > 60, "radiant high: " + b.alt);
+  const fm = E.upcoming(A, HCMC, Date.UTC(2026, 11, 1), 30, GEM).find((e) => e.kind === "fullMoon");
+  const bf = E.bestMoment(A, HCMC, fm, GEM);
+  assert.equal(bf.target.body, "Moon");
+  assert.ok(bf.alt > 50 && Math.abs(bf.ms - fm.at) <= 12 * 3600e3, JSON.stringify(bf));
+});
+
+test("nextLike: the same shower next year, the next lunar eclipse, the same planet's next opposition", () => {
+  const evs = E.upcoming(A, HCMC, Y2026, 365, GEM);
+  const gem = evs.find((e) => e.kind === "meteorPeak");
+  assert.equal(E.nextLike(A, HCMC, gem, gem.at + 86400e3, GEM).at, Date.UTC(2027, 11, 14, 13));
+  const le = evs.find((e) => e.kind === "lunarEclipse");
+  const nle = E.nextLike(A, HCMC, le, le.at + 86400e3, GEM);
+  assert.equal(nle.kind, "lunarEclipse"); assert.equal(new Date(nle.at).toISOString().slice(0, 10), "2026-08-28");
+  const op = evs.find((e) => e.kind === "opposition" && e.body === "Jupiter") || E.upcoming(A, HCMC, Y2026, 800, GEM).find((e) => e.kind === "opposition" && e.body === "Jupiter");
+  const nop = E.nextLike(A, HCMC, op, op.at + 86400e3, GEM);
+  assert.equal(nop.body, "Jupiter"); assert.ok(nop.at - op.at > 380 * 86400e3 && nop.at - op.at < 420 * 86400e3);
+});

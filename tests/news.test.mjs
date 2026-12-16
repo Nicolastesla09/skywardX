@@ -76,3 +76,18 @@ test("the shipped assets/news.json is a valid feed", () => {
   assert.ok(items.length >= 1);
   assert.equal(items.length, raw.items.length, "every shipped item passes the sanitizer");
 });
+
+test("SKY-054: past sky events stay 30 days as missed (not unread, not announced); the action keeps the event id", () => {
+  const ev = [
+    { id: "meteorPeak:2026-12-14:MS_GEM", kind: "meteorPeak", at: NOW - 2 * 86400000, vi: "Mưa sao băng Song Tử", en: "Geminids" },
+    { id: "fullMoon:2026-11-01", kind: "fullMoon", at: NOW - 45 * 86400000, vi: "Trăng tròn", en: "Full Moon" },
+    { id: "newMoon:2026-12-16", kind: "newMoon", at: NOW + 3600000, vi: "Trăng mới", en: "New Moon" },
+  ];
+  const st = (e, now) => (e.at < now - 86400000 ? "missed" : e.at > now + 7200000 ? "upcoming" : "now");
+  const sky = N.fromEvents(ev, NOW, 7, { pastDays: 30, status: st });
+  assert.deepEqual(sky.map((i) => [i.id, i.status]), [["sky:newMoon:2026-12-16", "now"], ["sky:meteorPeak:2026-12-14:MS_GEM", "missed"]]);
+  assert.deepEqual(sky[1].action, { type: "event", value: String(NOW - 2 * 86400000), ev: "meteorPeak:2026-12-14:MS_GEM" });
+  assert.equal(N.unread(sky, []), 1, "a missed event is never counted as new");
+  const T = require("../app/notify.js");
+  assert.equal(T.pickNews(sky.filter((i) => i.status === "missed"), [], []).item, null, "and never pops a banner");
+});

@@ -81,6 +81,10 @@
       a: { vi: "Năm cách xem: “Tinh Cầu” (quả cầu 3D), “Vòm Trời” (bầu trời phẳng), “Du hành” (bay), “Bề Mặt” (quả cầu hành tinh) và “Bản đồ vũ trụ”. Các nút nằm ở cột trái bầu trời.",
            en: "Five views: “3D Sphere”, “Sky Dome”, “Cockpit” (flying), “Surface” (a planet globe) and “Universe map”. The buttons are on the left of the sky." },
       act: [A("🌐 Tinh Cầu", "🌐 Sphere", "click:btn-mode-3d"), A("🗺 Bản đồ vũ trụ", "🗺 Universe map", "sys")] },
+    { id: "replay", k: ["lo mat", "da lo", "bi lo", "bo lo", "lo roi", "xem lai", "hom truoc", "da qua", "missed", "replay", "watch again"],
+      a: { vi: "Lỡ mất mưa sao băng, nhật/nguyệt thực, trăng tròn…? Sự kiện đã qua vẫn nằm 30 ngày trong Thông Báo, mục “Đã qua · xem lại được”. Bấm ⏪ Xem lại: bầu trời tua về đúng lúc đẹp nhất (vd. tâm điểm mưa sao băng lên cao nhất khi trời tối hẳn), quay về chỗ đó và cho biết lần tới là khi nào. Bấm ⟲ LIVE để về hiện tại.",
+           en: "Missed a meteor shower, an eclipse, a full moon…? Past events stay 30 days in Notifications under “Over · replay them”. Tap ⏪ Replay: the sky goes back to the best moment (e.g. the shower's radiant highest in a dark sky), points there and tells you when it comes back. ⟲ LIVE returns to now." },
+      act: [A("🔔 Mở Thông Báo", "🔔 Open Notifications", "tab:news")] },
     { id: "deepsky", k: ["thien ha", "tinh van", "cum sao", "messier", "sieu dam thien ha", "galaxy", "nebula", "star cluster", "deep sky", "laniakea"],
       a: { vi: "Bầu trời có sẵn thiên hà, tinh vân và cụm sao (danh mục Messier: M31 Tiên Nữ, M42 Lạp Hộ, M45 Tua Rua…). Gõ tên vào ô Tìm để bay tới. Muốn thấy cả Nhóm Địa Phương hay siêu đám Laniakea thì mở Bản đồ vũ trụ.",
            en: "The sky includes galaxies, nebulae and star clusters (the Messier list: M31 Andromeda, M42 Orion, M45 Pleiades…). Type a name into Search to fly there. For the Local Group or the Laniakea supercluster, open the Universe map." },
@@ -384,7 +388,7 @@
     if (!m) return "";
     const t = m[1].replace(/^(?:ngôi |cái |con |the |a )/i, "").trim();
     const n = norm(t);
-    if (!n || GENERIC.test(n) || /^(gi|cai gi|dau|what|it|sao chieu menh.*|sao cua toi|sao han.*)$/.test(n)) return "";
+    if (!n || GENERIC.test(n) || /^lai\b/.test(n) || /^(gi|cai gi|dau|what|it|sao chieu menh.*|sao cua toi|sao han.*)$/.test(n)) return "";
     return t;
   }
 
@@ -397,7 +401,10 @@
     const qt = q.split(" ");
     const ranked = KBP.map((e) => ({ e, s: scoreOf(e, qt) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s);
     const dev = DEVP.map((e) => ({ e, s: scoreOf(e, qt) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s)[0];
-    const best = ranked[0];
+    let best = ranked[0];
+    // "I missed the meteor shower": the event names it, but the question is about replaying it
+    const rp = ranked.find((r) => r.e.id === "replay");
+    if (rp && best && ["meteor", "events", "tonight", "time", "news"].includes(best.e.id)) best = rp;
     const suggest = ranked.slice(1, 4).map((r) => r.e.id).filter((id) => !KBP.find((e) => e.id === id).small);
     // an explicit not-yet feature wins unless a real feature matched more strongly
     if (dev && (!best || dev.s >= best.s)) return { id: dev.e.id, kind: "dev", text: L(DEV_A), actions: [], suggest: (suggest.length ? suggest : QUICK.slice(0, 3)) };

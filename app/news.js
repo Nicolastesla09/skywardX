@@ -66,21 +66,29 @@
   }
 
   /* SkyEvents.upcoming() rows in the next `days` → notices (soonest first) */
-  function fromEvents(events, nowMs, days) {
+  /* SKY-054: opts.pastDays keeps events that are over (status "missed", newest first, after the coming ones);
+     opts.status(ev, nowMs) → "upcoming" | "now" | "missed" (SkyEvents.status) */
+  function fromEvents(events, nowMs, days, opts) {
     const end = nowMs + (days || 7) * DAY;
-    return (Array.isArray(events) ? events : [])
-      .filter((e) => e && typeof e.id === "string" && Number.isFinite(e.at) && e.at >= nowMs - DAY / 2 && e.at < end)
-      .sort((a, b) => a.at - b.at)
-      .map((e) => ({
-        id: "sky:" + e.id, at: e.at, tag: "sky", localVisible: e.localVisible,
-        title: { vi: clean(e.vi, MAX_TITLE), en: clean(e.en, MAX_TITLE) }, body: null,
-        action: { type: "event", value: String(e.at) },
-      }));
+    const o = opts || {}, from = nowMs - (o.pastDays ? o.pastDays * DAY : DAY / 2);
+    const rows = (Array.isArray(events) ? events : [])
+      .filter((e) => e && typeof e.id === "string" && Number.isFinite(e.at) && e.at >= from && e.at < end)
+      .map((e) => {
+        const it = {
+          id: "sky:" + e.id, at: e.at, tag: "sky", localVisible: e.localVisible,
+          title: { vi: clean(e.vi, MAX_TITLE), en: clean(e.en, MAX_TITLE) }, body: null,
+          action: o.status ? { type: "event", value: String(e.at), ev: e.id } : { type: "event", value: String(e.at) },
+        };
+        if (o.status) it.status = o.status(e, nowMs);
+        return it;
+      });
+    const past = rows.filter((r) => r.status === "missed").sort((a, b) => b.at - a.at);
+    return rows.filter((r) => r.status !== "missed").sort((a, b) => a.at - b.at).concat(past);
   }
 
   function unread(items, seen) {
     const s = new Set(seen || []);
-    return (items || []).filter((i) => !s.has(i.id)).length;
+    return (items || []).filter((i) => i.status !== "missed" && !s.has(i.id)).length;
   }
   function markSeen(seen, items) {
     const now = (items || []).map((i) => i.id);

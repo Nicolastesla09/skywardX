@@ -52,3 +52,12 @@ test("edge-on fade: dim near the plane, full from 12°, never fully hidden", () 
   assert.ok(m > 0.2 && m < 1);
   assert.ok(SS.edgeOnFade(5) < SS.edgeOnFade(9));
 });
+
+test("near-camera fade: orbit segments much nearer than the focus vanish, from 70 % of its distance they are whole", () => {
+  assert.equal(SS.nearFade(0, 10), 0);
+  assert.equal(SS.nearFade(2, 10), 0);
+  assert.equal(SS.nearFade(7, 10), 1);
+  assert.equal(SS.nearFade(10, 10), 1, "the focus itself (e.g. Earth on its own orbit) is never faded");
+  const m = SS.nearFade(4.5, 10);
+  assert.ok(m > 0 && m < 1);
+});

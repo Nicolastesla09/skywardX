@@ -682,18 +682,42 @@
     uniform float uDir;
     uniform float uTrail;
     varying float vTr;
+    varying float vDepth;
+    varying vec3 vNfW;
     void main() {
       float behind = fract(uDir * (uHead - aPhase));
       vTr = uTrail * (1.0 - smoothstep(0.0, 0.12, behind));
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vDepth = -mv.z;
+      vNfW = (modelMatrix * vec4(position, 1.0)).xyz;
+      gl_Position = projectionMatrix * mv;
     }
   `;
-  const SYS_ORBIT_FRAG = `
+
+  /* SKY-040 line fades shared by the orbit shader and the patched grid / heliopause / dwarf-planet materials:
+     - near: SkySolarSystem.nearFade, segments much nearer than the focus (sweeping past the lens) fade out;
+     - grazing: SkySolarSystem.edgeOnFade per fragment, a segment seen along a sight line within a few degrees of the
+       reference plane collapses into a streak, so it dims to 20 % (off in the deliberate edge-on view, uEdgeOn = 0). */
+  const SYS_FADE_GLSL = `
+    uniform float uCamDist;
+    uniform vec3 uPlaneN;
+    uniform float uEdgeOn;
+    float sysLineFade(float depth, vec3 wpos) {
+      float nf = smoothstep(0.2, 0.7, depth / max(uCamDist, 1e-6));
+      float el = degrees(asin(clamp(abs(dot(normalize(wpos - cameraPosition), uPlaneN)), 0.0, 1.0)));
+      float k = clamp((el - 3.0) / 9.0, 0.0, 1.0);
+      float ge = 0.2 + 0.8 * k * k * (3.0 - 2.0 * k);
+      return nf * mix(1.0, ge, uEdgeOn);
+    }
+  `;
+  const SYS_ORBIT_FRAG = SYS_FADE_GLSL + `
     uniform vec3 uColor;
     uniform float uAlpha;
     varying float vTr;
+    varying float vDepth;
+    varying vec3 vNfW;
     void main() {
-      gl_FragColor = vec4(uColor * (1.0 + 0.5 * vTr), clamp(uAlpha + 0.7 * vTr, 0.0, 1.0));
+      gl_FragColor = vec4(uColor * (1.0 + 0.5 * vTr), clamp(uAlpha + 0.7 * vTr, 0.0, 1.0) * sysLineFade(vDepth, vNfW));
     }
   `;
 
@@ -3225,6 +3249,11 @@
     // small-body zones (illustrative distributions, static): asteroid belt, Kuiper belt, heliopause, Oort cloud
     const zones = sysMakeZones(THREE, SS, scene);
     const tno = sysMakeTno(THREE, scene);
+    // line fades (SYS_FADE_GLSL) for the orbits, the grid, the heliopause and the dwarf-planet orbits: shared uniforms
+    const nfU = { camDist: { value: 1 }, planeN: { value: new THREE.Vector3(0, 1, 0) }, edgeOn: { value: 1 } };
+    sysNearFadeMat(grid.material, nfU);
+    if (zones && zones.helio) sysNearFadeMat(zones.helio.material, nfU);
+    if (tno) tno.forEach((t) => sysNearFadeMat(t.line.material, nfU));
 
     // drop-lines: one segment per orbiter from its world position to its foot on the reference plane
     const dropPos = new Float32Array(SS.ORBITERS.length * 6);
@@ -3260,7 +3289,7 @@
       geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
       const base = id === "Earth" ? 0.42 : 0.32;
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 } },
+        uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 }, uCamDist: nfU.camDist, uPlaneN: nfU.planeN, uEdgeOn: nfU.edgeOn },
         vertexShader: SYS_ORBIT_VERT, fragmentShader: SYS_ORBIT_FRAG, transparent: true, depthWrite: false,
       });
       const line = new THREE.LineLoop(geo, mat);
@@ -3342,7 +3371,7 @@
     engine.system = {
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motN: MOT_N, motSeq: -1, motOn: false,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
-      orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", tno, tnoScale: "",
+      nfU, orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", tno, tnoScale: "",
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
       moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
       f3: new Float64Array(3),
@@ -3354,6 +3383,19 @@
      Child of the body group (uniform scale = the body's radius on screen); positions are unit directions in world axes,
      rewritten by sysSetAxis when the axis data changes. AX_N points on the cone circle. */
   const AX_N = 64;
+  /* SKY-040: the near-camera fade of SYS_ORBIT_FRAG (SkySolarSystem.nearFade) patched into a built-in line material;
+     U is a shared { value: focus distance } uniform updated once per frame */
+  function sysNearFadeMat(mat, U) {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uCamDist = U.camDist; sh.uniforms.uPlaneN = U.planeN; sh.uniforms.uEdgeOn = U.edgeOn;
+      sh.vertexShader = "varying float vNfDepth;\nvarying vec3 vNfW;\n" + sh.vertexShader.replace("#include <project_vertex>",
+        "#include <project_vertex>\n  vNfDepth = -mvPosition.z;\n  vNfW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      sh.fragmentShader = SYS_FADE_GLSL + "varying float vNfDepth;\nvarying vec3 vNfW;\n" + sh.fragmentShader.replace("#include <output_fragment>",
+        "#include <output_fragment>\n  gl_FragColor.a *= sysLineFade(vNfDepth, vNfW);");
+    };
+    mat.needsUpdate = true;
+    return mat;
+  }
   function sysMakeAxis(THREE, group) {
     const root = new THREE.Group();
     root.visible = false;
@@ -4268,8 +4310,8 @@
       if (w !== undefined) b.spin.rotation.y = (w + ((RT && RT.TEX_LON0 && RT.TEX_LON0[b.id]) || 0)) * DEG;
     }
 
-    // orbits and grid. SKY-040: seen edge-on every orbit is a line across the screen, so they are dimmed
-    // (not in the deliberate edge-on view, where those lines are the point)
+    // orbits and grid. SKY-040: the lines fade per fragment (SYS_FADE_GLSL); the whole-view elevation below only decides
+    // whether the AU ring labels are worth drawing
     let ef = 1;
     {
       const pn = f.planeN || S.pn, dx = cam.position.x - S.focus.x, dy = cam.position.y - S.focus.y, dz = cam.position.z - S.focus.z;
@@ -4283,8 +4325,11 @@
       u.uHead.value = f.heads[o.id] || 0;
       u.uDir.value = f.trailDir;
       u.uTrail.value = f.show.trails ? 1 : 0;
-      u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base * ef;
+      u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
     }
+    S.nfU.camDist.value = camDist;
+    S.nfU.edgeOn.value = f.edgeView ? 0 : 1;
+    { const pn = f.planeN || S.pn; S.nfU.planeN.value.set(pn[0], pn[1], pn[2]).normalize(); }
     S.grid.visible = !!f.show.grid && !immersiveOn;
     if (S.zones) {
       if (S.zoneScale !== scale) sysRemapZones(SS, S, scale);
@@ -4301,8 +4346,6 @@
       const T = global.SkyTno, ms = Number.isFinite(f.simMs) ? f.simMs : Date.now();
       S.tno.forEach((t) => {
         t.line.visible = tOn; t.dot.visible = tOn;
-        if (t.line.material.userData.base === undefined) t.line.material.userData.base = t.line.material.opacity;
-        t.line.material.opacity = t.line.material.userData.base * ef;
         if (!tOn || !T) return;
         T.helioEcl(t.id, ms, t.eclNow);
         SS.mapEclToWorld(scale, t.eclNow[0], t.eclNow[1], t.eclNow[2], t.w, 0);

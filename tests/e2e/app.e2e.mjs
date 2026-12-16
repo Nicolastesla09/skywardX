@@ -549,3 +549,80 @@ test("universe map: every place card has 🚀 Du hành and one tap flies there",
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("SKY-046: reopening a sheet never scrolls the sky away; ▶ Chuyển động opens the time controls; the lab dock sits flush, stays compact on a PC, and does not hide the planet; axes survive the zoom into the Earth system; Primordial explains itself", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(1500);
+    // the closed sheet's tab moves focus into a sheet still sliding up from below the stage: the stage must not scroll
+    await page.click("#system-controls .sk-x");
+    await page.waitForTimeout(600);
+    await page.click(".sk-tab.on");
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => document.getElementById("sky-stage").scrollTop), 0, "the sky stays put (no black band)");
+    // one rail button opens the time controls far enough to pick a speed, and folds them again
+    assert.equal(await visible(page, "#sys-btn-time"), true, "▶ Chuyển động is on the rail");
+    await page.click("#sys-btn-time");
+    await page.waitForTimeout(700);
+    const shown = await page.evaluate(() => {
+      const st = document.getElementById("sky-stage").getBoundingClientRect(), r = document.getElementById("sys-rate-month").getBoundingClientRect();
+      return { snap: document.getElementById("system-controls").dataset.snap, inside: r.top >= st.top && r.bottom <= st.bottom + 1, pressed: document.getElementById("sys-btn-time").getAttribute("aria-pressed") };
+    });
+    assert.ok(/mid|full/.test(shown.snap) && shown.inside && shown.pressed === "true", "speed buttons in view: " + JSON.stringify(shown));
+    await page.click("#sys-rate-month");
+    assert.equal(await page.evaluate(() => document.getElementById("sky-stage").scrollTop), 0);
+    await page.click("#sys-btn-time");
+    await page.waitForTimeout(600);
+    assert.equal(await page.evaluate(() => document.getElementById("system-controls").dataset.snap), "peek");
+    // the physics lab dock sits on the bottom edge of the stage, no gap
+    await page.click("#btn-physics-lab");
+    await page.waitForTimeout(800);
+    const gap = await page.evaluate(() => document.getElementById("sky-stage").getBoundingClientRect().bottom - document.getElementById("physics-lab-dock").getBoundingClientRect().bottom);
+    assert.ok(gap >= 0 && gap <= 12, "dock flush with the bottom: gap " + gap);
+    // Primordial: not a trip to Sgr A*; the pane says why nothing can be seen and gives the Hawking numbers, in view
+    await page.evaluate(() => { const L = window.SkyLicense; if (L) L.can = () => true; });   // stand-in for a Pro account (the gate itself is tested above)
+    await page.click("#pl-tab-bh");
+    await page.waitForTimeout(300);
+    const mode0 = await page.evaluate(() => window.__skyDebug.sysState().skyMode);
+    await page.click("[data-bh-preset='1e-18']");
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().skyMode), mode0, "no jump to the Sgr A* lens");
+    const tiny = await page.evaluate(() => {
+      const w = document.getElementById("pl-bh-optics-warn"), d = document.getElementById("physics-lab-dock").getBoundingClientRect(), r = w.getBoundingClientRect();
+      return { txt: w.textContent, shown: !w.classList.contains("hidden") && r.height > 0 && r.top >= d.top && r.bottom <= d.bottom + 1, r: [r.top, r.bottom, d.top, d.bottom] };
+    });
+    assert.ok(tiny.shown, "the primordial note is in view: " + JSON.stringify(tiny));
+    assert.match(tiny.txt, /fm/);
+    assert.match(tiny.txt, /Hawking/);
+    await page.close();
+
+    // PC, full screen: the dock is a side panel, and the focused planet is lifted above it; zooming into the Earth system keeps the axes
+    const pc = await openApp(browser, { width: 1600 });
+    const p2 = pc.page;
+    await p2.setViewportSize({ width: 1600, height: 900 });
+    await p2.evaluate(() => window.__skyDebug.openSystem({}));
+    await p2.waitForTimeout(1200);
+    await p2.click("#btn-toggle-fullscreen");
+    await p2.waitForTimeout(600);
+    await p2.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    await p2.evaluate(() => window.__skyDebug.sysSelect("Earth", true));
+    await p2.click("#btn-physics-lab");
+    await p2.waitForTimeout(2500);
+    const dock = await p2.evaluate(() => { const r = document.getElementById("physics-lab-dock").getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top }; });
+    assert.ok(dock.w <= 480 && dock.h <= 900 * 0.5, "compact dock on a PC: " + JSON.stringify(dock));
+    await p2.evaluate(() => window.__skyDebug.uniSetLevel("earth"));
+    await p2.waitForTimeout(2500);
+    const ax = await p2.evaluate(() => (window.SkyWebGLEngine.getSystemScreen().aux.axes || []).find((a) => a.id === "Earth"));
+    assert.ok(ax && ax.n.vis && ax.s.vis, "Earth's axis is drawn in the Earth–Moon view");
+    const you = await p2.evaluate(() => window.__skyDebug.uniScreen().items.find((i) => i.you));
+    assert.ok(Math.hypot(ax.c.x - you.x, ax.c.y - you.y) < 30, "the axis goes through the Earth drawn there: " + JSON.stringify({ c: ax.c, you }));
+    // the info card and the time sheet keep to the right, clear of the lab panel on the left
+    const side = await p2.evaluate(() => { const d = document.getElementById("physics-lab-dock").getBoundingClientRect(), c = document.getElementById("system-controls").getBoundingClientRect(); return { dockR: d.right, sheetL: c.left }; });
+    assert.ok(side.sheetL >= side.dockR, "time sheet beside the lab, not over it: " + JSON.stringify(side));
+    assert.deepEqual(errors, []);
+    assert.deepEqual(pc.errors, []);
+    await p2.close();
+  } finally { await browser.close(); }
+});

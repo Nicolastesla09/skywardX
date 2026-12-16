@@ -719,6 +719,46 @@ test("SKY-051: the sky draws at 60 fps while touched, 30 when left alone; snapsh
   } finally { await browser.close(); }
 });
 
+test("SKY-052: ⭐ Sao của tôi in Vía: the folk year star and the ruling planet as real sky places; the year ahead is Pro", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => {
+      localStorage.setItem("skw_firstrun_v1", "1");
+      localStorage.setItem("SKYWARD_PEOPLE_V1", JSON.stringify({ activeId: "p1", people: [{ id: "p1", name: "Sơn", relation: "self", dob: "1990-07-15", birthTime: "08:30", gender: "male" }] }));
+    });
+    await page.goto(APP);
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.__skyDebug.v31().setAppMode("eastern"));
+    await page.click('.nav-btn[data-tab="via"]');
+    await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => {
+      const t0 = performance.now(); window.__skyDebug.myStar(); const ms = performance.now() - t0;
+      const blk = [...document.querySelectorAll("#mystar-list .mystar-blk")];
+      return { ms, kinds: blk.map((b) => b.dataset.mystar), txt: document.getElementById("mystar-list").textContent, locked: document.querySelectorAll("#mystar-list .mystar-ev.locked").length, unlock: !!document.querySelector("[data-mystar-unlock]"), html: /<script|onerror/i.test(document.getElementById("mystar-list").innerHTML) };
+    });
+    assert.deepEqual(r.kinds, ["year", "ruler"]);
+    assert.match(r.txt, /Sao chiếu mệnh năm .* \(tuổi mụ \d+\)/);
+    assert.match(r.txt, /Cung Mặt Trời ♋ Cự Giải → hành tinh chủ/);
+    assert.match(r.txt, /chòm sao thật/);
+    assert.ok(r.locked > 0 && r.locked <= 6 && r.unlock, "Explorer sees the next event, the rest blurred: " + r.locked);
+    assert.equal(r.html, false);
+    assert.ok(r.ms < 1500, "computed fast enough on the device: " + Math.round(r.ms) + " ms");
+    // Pro sees the whole path
+    await page.evaluate(() => { window.SkyLicense.can = () => true; window.__skyDebug.myStar(); });
+    assert.equal(await page.evaluate(() => document.querySelectorAll("#mystar-list .mystar-ev.locked").length), 0);
+    // 🔭 points the sky at the planet
+    await page.click('[data-mystar="ruler"] [data-mystar-find]');
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.activeTab), "sky");
+    assert.equal(await page.evaluate(() => (window.__skyDebug.v31().state.lockedTarget || {}).id), "Moon");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events, an unread dot, plain text only, actions open the app's own places", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {

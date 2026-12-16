@@ -2,6 +2,17 @@
   "v": 1,
   "items": [
     {
+      "id": "sky-052-sao-cua-toi",
+      "date": "2026-12-16T13:00:00Z",
+      "tag": "update",
+      "title": { "vi": "⭐ Mới: Sao của tôi", "en": "⭐ New: My star" },
+      "body": {
+        "vi": "Sao chiếu mệnh năm nay của bạn (La Hầu, Thái Bạch, Mộc Đức…) và hành tinh chủ theo cung hoàng đạo, giờ là một vị trí thật trên bầu trời: đang ở cung nào, chòm sao nào, mọc lặn lúc nào, và đường đi trong năm tới. Bấm 🔭 để tìm nó trên trời.",
+        "en": "This year's folk star (La Hầu, Thái Bạch, Mộc Đức…) and your sign's ruling planet, now as real places in the sky: which sign and constellation, when they rise and set, and their path for the year ahead. Tap 🔭 to find it."
+      },
+      "action": { "type": "tab", "value": "via" }
+    },
+    {
       "id": "sky-047-thong-bao",
       "date": "2026-12-16T12:00:00Z",
       "tag": "update",

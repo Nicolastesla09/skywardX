@@ -2365,6 +2365,14 @@
             <p id="life-stage-desc" class="text-[12px] text-ivory/90 leading-relaxed">--</p>
             <div id="life-facts" class="p-2.5 rounded-xl bg-surface/90 border border-gold/40 space-y-1 text-[12px] text-ivory leading-snug"></div>
             <button id="btn-life-play" type="button" class="w-full py-2 px-3 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs hover:brightness-110 transition">▶ Tua cả đời</button>
+            <div id="life-lock" class="hidden p-2.5 rounded-xl bg-[rgba(34,28,12,0.95)] border border-gold/60 space-y-2" role="status">
+              <p id="life-lock-title" class="text-[12px] font-bold text-gold">🔒</p>
+              <p id="life-lock-body" class="text-[12px] text-ivory leading-snug"></p>
+              <div class="flex gap-2">
+                <button id="btn-life-unlock" type="button" class="flex-1 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[12px]">Mở khóa Pro</button>
+                <button id="btn-life-lock-later" type="button" class="px-3 py-1.5 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px]">Để sau</button>
+              </div>
+            </div>
             <p id="life-src" class="text-[12px] text-muted leading-snug"></p>
           </div>
         </div>
@@ -2483,6 +2491,16 @@
       </main>
 
       <!-- Spoken guide: first-visit hint and the player bar (SkyGuide) -->
+      <div id="wow-card" class="wow-card" role="dialog" aria-labelledby="wow-title" hidden>
+        <button id="wow-skip" type="button" class="wow-skip" aria-label="Bỏ qua">✕</button>
+        <p id="wow-title" class="wow-title"></p>
+        <p id="wow-line" class="wow-line"></p>
+        <div class="wow-acts">
+          <button id="wow-go" type="button" class="wow-btn wow-primary"></button>
+          <button id="wow-life" type="button" class="wow-btn"></button>
+        </div>
+        <p id="wow-hint" class="wow-hint"></p>
+      </div>
       <div id="guide-offer" class="guide-offer" hidden>
         <button id="guide-offer-play" type="button" class="guide-offer-play"></button>
         <button id="guide-offer-close" type="button" class="guide-offer-close" aria-label="Đóng">✕</button>
@@ -2591,6 +2609,7 @@
     <script src="./app/astronomy/sky-events.js"></script>
     <script src="./app/astronomy/star-life.js"></script>
     <script src="./app/astronomy/star-search.js"></script>
+    <script src="./app/first-run.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -10585,11 +10604,11 @@
           floor = Math.min(floor, r.top);
         });
         const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
-        ["guide-bar", "guide-offer"].forEach((id) => { const el = $(id); if (el && el.style.bottom !== bottom) el.style.bottom = bottom; });
+        ["guide-bar", "guide-offer", "wow-card"].forEach((id) => { const el = $(id); if (el && el.style.bottom !== bottom) el.style.bottom = bottom; });
       }
       // while the bar or hint is up, follow sheets as they open, close and drag
       function guidePlaceTick() {
-        const up = ["guide-bar", "guide-offer"].some((id) => { const el = $(id); return el && !el.hidden; });
+        const up = ["guide-bar", "guide-offer", "wow-card"].some((id) => { const el = $(id); return el && !el.hidden; });
         if (up) { guidePlace(); if (!guidePlaceT) guidePlaceT = setInterval(guidePlace, 400); }
         else if (guidePlaceT) { clearInterval(guidePlaceT); guidePlaceT = null; }
       }
@@ -10630,6 +10649,7 @@
         });
         guideSync();
         if (id === guideLastCtx) return;
+        if (WOW.open) return;              // SKY-042: the first-run card speaks first; checked again when it closes
         guideLastCtx = id;
         guideHideOffer();
         if ((guideP && guideP.state !== "idle") || (storyP && storyP.state !== "idle")) return;
@@ -10705,6 +10725,7 @@
         window.addEventListener("pagehide", () => guideStop("pagehide"));
         guideRenderSettings();
         guideCheck(2500);
+        setTimeout(wowMaybeShow, 1500);   // SKY-042 first-run card (once per device)
       }
       function closeDetailSheet(why) {
         const d = $("detail-sheet"); if (!d || d.classList.contains("hidden")) return;
@@ -11175,7 +11196,8 @@
           moved: "Vị trí 📍 theo giai đoạn đã công bố; công thức SSE cho mốc thời gian khác vài chục phần trăm.",
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · sau {t}",
           src: "Thời gian các giai đoạn: công thức SSE (Hurley, Pols & Tout 2000), Z = 0,02. Ranh giới kết cục theo khối lượng là gần đúng (còn tùy tốc độ quay, sao đôi, kim loại). Kích thước, màu trong hình và độ sáng sau dãy chính: minh họa.",
-          srcStar: " Khối lượng/tuổi: {s}.", play: "▶ Tua cả đời", playPro: "▶ Tua cả đời + cảnh kết (Pro)", stop: "⏸ Dừng", here: "📍 bây giờ",
+          srcStar: " Khối lượng/tuổi: {s}.", play: "▶ Tua cả đời", playPro: "▶ Xem thử cả đời (cảnh kết: Pro)",
+          lockTitle: "🔒 Đoạn kết của {n} dành cho Pro", veil: "🔒 Đoạn kết: mở với Pro ↓", lockBody: "Kết cục: {f}. Cảnh kết động thuộc gói Pro, từ 29.000 ₫/tháng.", unlock: "Mở khóa Pro", later: "Để sau", stop: "⏸ Dừng", here: "📍 bây giờ",
           proMsg: "Tua cả đời và cảnh kết của ngôi sao thuộc gói Pro.", slider: "Thời điểm trong đời ngôi sao", close: "Đóng",
           y: ["năm", "nghìn năm", "triệu năm", "tỷ năm", "nghìn tỷ năm"],
         },
@@ -11198,7 +11220,8 @@
           moved: "📍 placed by the published stage; the SSE formulas put the stage boundaries a few tens of percent elsewhere.",
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · after {t}",
           src: "Stage durations: SSE formulas (Hurley, Pols & Tout 2000), Z = 0.02. Mass boundaries between end states are approximate (rotation, binarity and metallicity move them). Size, colour and post-main-sequence brightness in the picture are illustrative.",
-          srcStar: " Mass/age: {s}.", play: "▶ Play the whole life", playPro: "▶ Play the whole life + the end (Pro)", stop: "⏸ Stop", here: "📍 now",
+          srcStar: " Mass/age: {s}.", play: "▶ Play the whole life", playPro: "▶ Preview the whole life (the end: Pro)",
+          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of Skyward Pro, from $1.99/month.", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
           proMsg: "Playing a star's whole life and its end scene is part of Skyward Pro.", slider: "Moment in the star's life", close: "Close",
           y: ["years", "thousand years", "million years", "billion years", "trillion years"],
         },
@@ -11273,6 +11296,7 @@
         } else if (pr.ageYr) tNow = pr.ageYr;
         state.life = { obj, pr, life, tNow, moved, u: tNow != null ? lifeTToU(life, tNow) : lifeTToU(life, life.stages[1].start + life.stages[1].dur * 0.3), playing: false, scene: 0 };
         md.classList.remove("hidden");
+        lifeLockShow(false);
         renderLifeUI();
       }
       function closeLifeModal() {
@@ -11344,6 +11368,7 @@
         setTxt("life-src", T.src + (pr.src ? T.srcStar.replace("{s}", pr.src) : ""));
         const pro = !!(window.SkyLicense && window.SkyLicense.can && window.SkyLicense.can("star_life_scenes"));
         setTxt("btn-life-play", L.playing ? T.stop : (pro ? T.play : T.playPro));
+        const lk = $("life-lock"); if (lk && !lk.classList.contains("hidden")) lifeLockShow(true);
         renderLifeMoment();
       }
       /* readout + picture for the current position (cheap: called on every slider move and animation frame) */
@@ -11361,6 +11386,16 @@
           setTxt("life-stage-desc", T.fate[life.fate.key]);
         }
         drawLifeCanvas(st, pos);
+        if (L.locked) lifeLockVeil();
+      }
+      /* the picture at the end of a preview: the star as it is just before its end, under a lock */
+      function lifeLockVeil() {
+        const cv = $("life-canvas"); if (!cv) return;
+        const g = cv.getContext("2d"), W = cv.clientWidth || 300, H = cv.clientHeight || 170;
+        g.fillStyle = "rgba(10,13,20,0.45)"; g.fillRect(0, H - 34, W, 34);
+        g.fillStyle = "#dfbc72"; g.font = "600 13px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(lifeT().veil, W / 2, H - 17);
+        g.textAlign = "start";
       }
       function drawLifeCanvas(st, pos) {
         const cv = $("life-canvas"), L = state.life;
@@ -11418,24 +11453,38 @@
         }
         sunRing();
       }
+      /* the lock card under the picture: what the end is, and the way to see it */
+      function lifeLockShow(on) {
+        const box = $("life-lock"); if (!box) return;
+        box.classList.toggle("hidden", !on);
+        const L = state.life; if (!on || !L) return;
+        const T = lifeT(), o = L.obj;
+        setTxt("life-lock-title", T.lockTitle.replace("{n}", (state.lang === "en" ? o.en : o.vi) || o.en || o.id));
+        setTxt("life-lock-body", T.lockBody.replace("{f}", T.fate[L.life.fate.key]));
+        setTxt("btn-life-unlock", T.unlock); setTxt("btn-life-lock-later", T.later);
+      }
       function lifePlayToggle() {
         const L = state.life;
         if (!L) return;
         if (L.playing) { L.playing = false; if (L.raf) cancelAnimationFrame(L.raf); renderLifeUI(); return; }
         const lic = window.SkyLicense;
-        if (!(lic && lic.can && lic.can("star_life_scenes"))) { openPricingModal(lifeT().proMsg); return; }
-        L.playing = true; L.u = 0; L.scene = 0;
-        const t0 = performance.now(), DUR = 12000, SCENE = 2500;
+        // SKY-042 preview-then-lock: Explorer watches the life at full speed up to the end, the end scene is Pro
+        const pro = !!(lic && lic.can && lic.can("star_life_scenes"));
+        const plan = window.SkyFirstRun ? window.SkyFirstRun.previewPlan({ pro, cutU: lifeTToU(L.life, L.life.total) - 0.003, durMs: 12000 }) : (pro ? { stopU: 1, scene: true, durMs: 12000, locked: false } : null);
+        if (!plan) { openPricingModal(lifeT().proMsg); return; }
+        lifeLockShow(false);
+        L.playing = true; L.u = 0; L.scene = 0; L.locked = false;
+        const t0 = performance.now(), DUR = 12000, SCENE = 2500, END = plan.scene ? DUR + SCENE : plan.durMs;
         renderLifeUI();
         const step = (now) => {
           if (!state.life || state.life !== L || !L.playing) return;
           const e = now - t0;
-          L.u = Math.min(1, e / DUR);
-          L.scene = e > DUR ? Math.min(1.0001, (e - DUR) / SCENE) : 0;
+          L.u = Math.min(plan.stopU, e / DUR);
+          L.scene = plan.scene && e > DUR ? Math.min(1.0001, (e - DUR) / SCENE) : 0;
           const sl = $("life-t"); if (sl) sl.value = String(Math.round(L.u * 1000));
           renderLifeMoment();
-          if (e < DUR + SCENE) L.raf = requestAnimationFrame(step);
-          else { L.playing = false; renderLifeUI(); }
+          if (e < END) L.raf = requestAnimationFrame(step);
+          else { L.playing = false; L.locked = plan.locked; renderLifeUI(); if (plan.locked) lifeLockShow(true); }
         };
         L.raf = requestAnimationFrame(step);
       }
@@ -11463,6 +11512,66 @@
           return new Intl.DateTimeFormat(state.lang === "en" ? "en-GB" : "vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: state.profile.tz || undefined }).format(new Date(ms));
         } catch (e) { return new Date(ms).toISOString().slice(5, 10); }
       }
+      /* tonight's sky and events for the current place, recomputed hourly (throws when Astronomy Engine is missing) */
+      function tonightData(now) {
+        const A = window.Astronomy, p = state.profile;
+        const key = [p.locName, p.lat, p.lon, new Date(now).toISOString().slice(0, 13)].join("|");
+        if (tonightCache.key !== key) {
+          tonightCache.key = "";
+          tonightCache.sky = window.SkyTonight.tonight(A, { lat: p.lat, lon: p.lon }, now);
+          tonightCache.events = window.SkyEvents.upcoming(A, { lat: p.lat, lon: p.lon }, now, 90, METEOR_SHOWERS).slice(0, 12);
+          tonightCache.key = key;
+        }
+        return { sky: tonightCache.sky, events: tonightCache.events };
+      }
+      /* SKY-042: first visit — "you are here, look there tonight" in the first seconds, with two ways in */
+      const WOW = { open: false, pick: null };
+      function wowOpen() { return WOW.open; }
+      function wowMaybeShow() {
+        const FR = window.SkyFirstRun, card = $("wow-card");
+        if (!FR || !card || WOW.open) return false;
+        let store = null; try { store = window.localStorage; } catch (e) { store = null; }
+        if (!FR.shouldShow(store) || (location.hash && location.hash.length > 1)) return false;
+        const now = Date.now(), en = state.lang === "en";
+        let pick = null;
+        try { pick = FR.pickTarget(tonightData(now).sky, now); } catch (e) { pick = null; }
+        const pname = (id) => (en ? id : TONIGHT_PLANET_VI[id] || id);
+        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", fmt: (ms) => tonightFmt(ms), planetName: pname });
+        WOW.pick = pick; WOW.open = true;
+        setTxt("wow-title", msg.title); setTxt("wow-line", msg.line);
+        const go = $("wow-go");
+        if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); }
+        setTxt("wow-life", en ? "💥 See a star die" : "💥 Xem một ngôi sao chết");
+        setTxt("wow-hint", en ? "Or search any of 120,000 stars: “nearest”, “red giants”, “HD 209458”…" : "Hoặc tìm trong 120.000 sao: “sao gần nhất”, “khổng lồ đỏ”, “HD 209458”…");
+        const sk = $("wow-skip"); if (sk) sk.setAttribute("aria-label", en ? "Skip" : "Bỏ qua");
+        card.hidden = false;
+        FR.markSeen(store);            // once per device, also when the card is left open
+        guideHideOffer();
+        return true;
+      }
+      function wowClose() {
+        const card = $("wow-card"); if (card) card.hidden = true;
+        if (!WOW.open) return;
+        WOW.open = false;
+        guideLastCtx = null; guideCheck(900);   // the spoken-guide hint waited for the card
+      }
+      function wowGo() {
+        const pick = WOW.pick;
+        wowClose();
+        if (!pick) return;
+        const obj = getMasterCatalog().find((x) => x.id === pick.id && x.type === "planet");
+        if (!obj) return;
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        if (!pick.upNow && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }   // below the horizon now: see it through the ground
+        lockOntoObject(obj);
+      }
+      function wowLife() {
+        wowClose();
+        const obj = getMasterCatalog().find((x) => x.id === "Betelgeuse");
+        if (!obj) return;
+        openLifeModal(obj);
+        if (state.life && !state.life.playing) lifePlayToggle();
+      }
       function renderTonightUI() {
         const en = state.lang === "en";
         const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
@@ -11479,13 +11588,7 @@
         if (!A || !window.SkyTonight || !window.SkyEvents) { skyEl.textContent = en ? "Could not compute, try again later" : "Chưa tính được, thử lại sau"; return; }
         let sky, events;
         try {
-          const key = [p.locName, p.lat, p.lon, new Date(now).toISOString().slice(0, 13)].join("|"); // recompute hourly
-          if (tonightCache.key !== key) {
-            tonightCache.key = key;
-            tonightCache.sky = window.SkyTonight.tonight(A, { lat: p.lat, lon: p.lon }, now);
-            tonightCache.events = window.SkyEvents.upcoming(A, { lat: p.lat, lon: p.lon }, now, 90, METEOR_SHOWERS).slice(0, 12);
-          }
-          sky = tonightCache.sky; events = tonightCache.events;
+          ({ sky, events } = tonightData(now));
         } catch (e) {
           tonightCache.key = "";
           skyEl.textContent = en ? "Could not compute, try again later" : "Chưa tính được, thử lại sau";
@@ -16296,6 +16399,8 @@
           setSimTime: (ms) => { state.customBaseMs = ms; state.timeOffsetMin = 0; syncCustomDateTimeInput(); },
           getSimMs: () => getSimDate().getTime(),
           openTonight: () => { const b = $("btn-chip-tonight"); if (b) b.click(); },
+          wow: () => ({ open: WOW.open, pick: WOW.pick, title: ($("wow-title") || {}).textContent || "" }),
+          wowShow: () => { try { localStorage.removeItem("skw_firstrun_v1"); } catch (e) { /* none */ } return wowMaybeShow(); },
           life: () => { const L = state.life; return L ? { id: L.obj.id, u: L.u, playing: L.playing, mass: L.pr.mass, kind: L.pr.kind, tNow: L.tNow } : null; },
           fmtObs: (ms) => fmtObsHM(new Date(ms)) + " " + fmtObsDate(new Date(ms), state.lang),
           mapView: () => SkyLocMap.getView(),
@@ -19951,7 +20056,12 @@
         on("det-btn-life", "click", () => { if (state.lifeObj) openLifeModal(state.lifeObj); });
         on("btn-close-life", "click", closeLifeModal);
         on("btn-life-play", "click", lifePlayToggle);
-        on("life-t", "input", (e) => { const L = state.life; if (!L) return; if (L.playing) { L.playing = false; if (L.raf) cancelAnimationFrame(L.raf); renderLifeUI(); } L.u = Number(e.target.value) / 1000; L.scene = 0; renderLifeMoment(); });
+        on("wow-go", "click", wowGo);
+        on("wow-life", "click", wowLife);
+        on("wow-skip", "click", wowClose);
+        on("btn-life-unlock", "click", () => openPricingModal(lifeT().proMsg));
+        on("btn-life-lock-later", "click", () => lifeLockShow(false));
+        on("life-t", "input", (e) => { const L = state.life; if (!L) return; L.locked = false; if (L.playing) { L.playing = false; if (L.raf) cancelAnimationFrame(L.raf); renderLifeUI(); } L.u = Number(e.target.value) / 1000; L.scene = 0; renderLifeMoment(); });
         on("btn-chip-tonight", "click", toggleTonightDrawer);
         on("btn-close-tonight", "click", () => {
           const td = $("tonight-drawer");

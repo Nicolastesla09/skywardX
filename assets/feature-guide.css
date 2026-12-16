@@ -122,3 +122,37 @@
 .guide-set-list button[aria-pressed="true"] { color: #7ee9cf; }
 #pl-level-bar .pl-level-btn { padding-inline: 4px; }
 #pl-level-bar .guide-btn { min-width: 40px; padding-inline: 8px; }
+
+/* SKY-042 first-run card: same place as the guide hint, above any open sheet (guidePlace) */
+.wow-card {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 72px;
+  z-index: 61;
+  padding: 12px 40px 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(223, 188, 114, 0.6);
+  background: rgba(16, 14, 8, 0.96);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  color: #f4f0e8;
+}
+.wow-card[hidden] { display: none; }
+.wow-title { font-size: 14px; font-weight: 700; color: #dfbc72; }
+.wow-line { margin-top: 4px; font-size: 13px; line-height: 1.4; }
+.wow-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.wow-btn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 188, 114, 0.5);
+  background: rgba(223, 188, 114, 0.12);
+  color: #f4f0e8;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wow-btn.wow-primary { background: #dfbc72; color: #0a0d14; border-color: #dfbc72; }
+.wow-btn.hidden { display: none; }
+.wow-hint { margin-top: 8px; font-size: 12px; color: #a9b1c2; }
+.wow-skip { position: absolute; top: 4px; right: 4px; min-width: 40px; min-height: 40px; border-radius: 10px; color: #a9b1c2; font-size: 14px; }

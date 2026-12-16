@@ -5297,10 +5297,13 @@
 
       engine.renderer = new THREE.WebGLRenderer({
         canvas: canvasEl,
-        antialias: true,
+        // SKY-051: phones run hot. At devicePixelRatio ≥ 2 the pixels are too small for MSAA to show, so skip it;
+        // the drawing buffer is not kept between frames (every capture path renders right before it reads the canvas);
+        // let the browser pick the GPU instead of forcing the discrete / high-clock one.
+        antialias: !((typeof window !== "undefined" && window.devicePixelRatio) >= 2),
         alpha: true,
-        preserveDrawingBuffer: true,
-        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+        powerPreference: "default",
       });
       engine.renderer.setClearColor(0x04070e, 1);
 

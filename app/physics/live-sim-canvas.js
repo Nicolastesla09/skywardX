@@ -660,9 +660,11 @@
       ctx.restore();
     }
 
+    // SKY-051: a small HUD canvas needs no more than 30 frames a second (a 120 Hz phone would draw 120)
+    let lastDraw = 0;
     function tick(tsMs) {
       if (!running) return;
-      drawOnce(tsMs);
+      if (!(lastDraw > 0 && tsMs - lastDraw < 1000 / 30 - 2)) { lastDraw = tsMs; drawOnce(tsMs); }
       if (typeof requestAnimationFrame === "function") {
         rafId = requestAnimationFrame(tick);
       }

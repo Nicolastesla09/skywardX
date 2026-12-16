@@ -203,3 +203,41 @@ test("SKY-010: runSafeBoot renders boot recovery screen on failure and attachWeb
   assert.equal(banner.hidden, true);
   rec.detach();
 });
+
+test("SKY-051: fpsCap skips refreshes on fast screens (120 Hz → 60, idle → 30) and does not count skipped ticks as slow", () => {
+  const env = makeFakeDomEnv();
+  let frames = 0, cap = 60;
+  const tiers = [];
+  const loop = Lifecycle.createRenderLoop({
+    onFrame: () => { frames += 1; },
+    isActive: () => true,
+    fpsCap: () => cap,
+    onQualityChange: (t) => tiers.push(t),
+    doc: env.doc,
+    win: env.win,
+  });
+  loop.start();
+  let t = 1000;
+  for (let i = 0; i < 120; i++) { env.stepRaf(t); t += 1000 / 120; }   // one second of a 120 Hz screen
+  assert.ok(frames >= 58 && frames <= 61, "about 60 drawn: " + frames);
+  frames = 0; cap = 30;
+  for (let i = 0; i < 120; i++) { env.stepRaf(t); t += 1000 / 120; }
+  assert.ok(frames >= 29 && frames <= 31, "about 30 drawn when idle: " + frames);
+  assert.deepEqual(tiers, [], "a 30 fps cap is not mistaken for a slow device");
+  assert.equal(env.pendingRafCount(), 1, "keeps ticking");
+  frames = 0; cap = 0;   // 0 = no cap
+  for (let i = 0; i < 60; i++) { env.stepRaf(t); t += 1000 / 60; }
+  assert.equal(frames, 60);
+  loop.destroy();
+});
+
+test("SKY-051: a capped device that really is slow still steps quality down", () => {
+  const env = makeFakeDomEnv();
+  const tiers = [];
+  const loop = Lifecycle.createRenderLoop({ onFrame: () => {}, isActive: () => true, fpsCap: () => 30, degradeFrames: 5, onQualityChange: (t) => tiers.push(t), doc: env.doc, win: env.win });
+  loop.start();
+  let t = 1000;
+  for (let i = 0; i < 40; i++) { env.stepRaf(t); t += 80; }
+  assert.equal(tiers[0], "medium");
+  loop.destroy();
+});

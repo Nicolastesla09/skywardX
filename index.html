@@ -16706,6 +16706,7 @@
       if (/[?&]debug=1\b/.test(location.search)) {
         window.__skyDebug = {
           openSystem: (o) => openSystemView(o || {}),
+          fpsCap: () => skyFpsCap(),
           sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
@@ -18525,6 +18526,18 @@
         state._immSaved = sv;
       }
       let skyRenderLoop = null;
+      /* SKY-051: draw at most 60 frames a second while the user touches the sky (a 120 Hz phone would draw 120),
+         30 while something moves on its own, and 20 when nothing has been touched for 20 s. */
+      let skyTouchedAt = performance.now();
+      ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"].forEach((ev) =>
+        document.addEventListener(ev, (e) => { if (ev !== "pointermove" || e.buttons || e.pointerType === "touch") skyTouchedAt = performance.now(); }, { passive: true, capture: true }));
+      function skyFpsCap() {
+        const idle = performance.now() - skyTouchedAt;
+        if (idle < 3000) return 60;
+        let moving = !!state.slewingTo || !!state.timelapseOn;
+        if (!moving && state.skyMode === "system3d") { try { const r = sysRate(); moving = r !== 0 && r !== 1; } catch (e) {} }
+        return moving || idle < 20000 ? 30 : 20;
+      }
       function drawSkyFrame(ts) {
         if (!skyRenderLoop) requestAnimationFrame(drawSkyFrame);
         immRestoreFlags();
@@ -23192,6 +23205,7 @@
             skyRenderLoop = window.SkyLifecycle.createRenderLoop({
               onFrame: drawSkyFrame,
               isActive: () => state.activeTab === "sky",
+              fpsCap: skyFpsCap,
               onQualityChange: (tier) => {
                 if (window.SkyWebGLEngine && window.SkyWebGLEngine.setQualityTier) {
                   window.SkyWebGLEngine.setQualityTier(tier);

@@ -4223,6 +4223,11 @@
     const camDist = f.camDist, latR = f.camLat * DEG, lonR = f.camLon * DEG;
     cam.fov = 50; cam.aspect = cw / ch;
     cam.near = Math.max(0.02, camDist * 0.004); cam.far = f.motion && f.motion.on && f.motion.trackWorld ? Math.max(4000, 1.2 * f.motion.trackWorld + camDist) : 4000;
+    {   // SKY-045: the focus sits in the middle of the part of the screen no card or sheet covers (fraction of the height)
+      const vs = Math.max(0, Math.min(0.4, f.viewShift || 0));
+      if (vs > 0.002) cam.setViewOffset(cw, ch, 0, Math.round(vs * ch), cw, ch);
+      else if (cam.view && cam.view.enabled) cam.clearViewOffset();
+    }
     cam.updateProjectionMatrix();
     const cl = Math.cos(latR);
     cam.position.set(S.focus.x + camDist * cl * Math.sin(lonR), S.focus.y + camDist * Math.sin(latR), S.focus.z + camDist * cl * Math.cos(lonR));
@@ -4271,7 +4276,7 @@
         if (on) {
           const k = ad.spin.join(",") + "|" + ad.prec.join(",");
           if (b.axis.key !== k) { b.axis.key = k; sysSetAxis(b.axis, ad.spin, ad.prec); }
-          const minPx = b.id === f.axisLabel ? 44 : 22;   // the selected body's axes are drawn long enough to read
+          const minPx = b.id === f.axisLabel ? 48 : 28;   // the selected body's axes are drawn long enough to read
           b.axis.root.scale.setScalar(Math.max(2.2, minPx / Math.max(1, b.pxR * f.gain)) * (b.id === "Saturn" ? 1.25 : 1));
         }
       }
@@ -4424,6 +4429,23 @@
         sysProject(S, cam, w.x + ad.spin[0] * L, w.y + ad.spin[1] * L, w.z + ad.spin[2] * L, cw, ch, ax.s);
         sysProject(S, cam, w.x + ad.prec[0] * 1.3 * L, w.y + ad.prec[1] * 1.3 * L, w.z + ad.prec[2] * 1.3 * L, cw, ch, ax.p);
       } else { ax.s.vis = false; ax.p.vis = false; }
+      // SKY-045: screen ends of every drawn axis (the overlay strokes them thicker than a 1 px GL line)
+      const list = S.aux.axes || (S.aux.axes = []);
+      let n = 0;
+      for (let i = 0; i < S.bodies.length; i++) {
+        const b = S.bodies[i], d2 = f.axes && f.axes[b.id];
+        if (!b.axis || !b.axis.root.visible || !d2) continue;
+        const o = list[n] || (list[n] = { id: "", c: {}, n: {}, s: {}, p1: {}, p2: {} });
+        const L = b.group.scale.x * b.axis.root.scale.x, w = b.world;
+        o.id = b.id;
+        sysProject(S, cam, w.x, w.y, w.z, cw, ch, o.c);
+        sysProject(S, cam, w.x + d2.spin[0] * L, w.y + d2.spin[1] * L, w.z + d2.spin[2] * L, cw, ch, o.n);
+        sysProject(S, cam, w.x - d2.spin[0] * L, w.y - d2.spin[1] * L, w.z - d2.spin[2] * L, cw, ch, o.s);
+        sysProject(S, cam, w.x + d2.prec[0] * 1.3 * L, w.y + d2.prec[1] * 1.3 * L, w.z + d2.prec[2] * 1.3 * L, cw, ch, o.p1);
+        sysProject(S, cam, w.x - d2.prec[0] * 1.3 * L, w.y - d2.prec[1] * 1.3 * L, w.z - d2.prec[2] * 1.3 * L, cw, ch, o.p2);
+        n++;
+      }
+      list.length = n;
     }
     const sunE = S.screenById.Sun;
     const rings = SS.GRID_AU[scale] || SS.GRID_AU.log;

@@ -393,6 +393,22 @@ test("planet axes: Earth's card gives its tilt and precession, the axes toggle d
     await page.waitForTimeout(300);
     await page.click("#sys-tgl-axes");
     assert.equal(await page.getAttribute("#sys-tgl-axes", "aria-pressed"), "true");
+    await page.evaluate(() => window.__skyDebug.sysSelect("Sun", true));   // back to the whole-system view
+    await page.waitForTimeout(2500);
+    // SKY-045: every planet's axis is stroked on the overlay, long enough to see in the whole-system view
+    const axes = await page.evaluate(() => (window.SkyWebGLEngine.getSystemScreen().aux.axes || []).map((a) => ({ id: a.id, len: Math.hypot(a.n.x - a.s.x, a.n.y - a.s.y), vis: a.n.vis && a.s.vis })));
+    for (const id of ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]) {
+      const a = axes.find((x) => x.id === id);
+      assert.ok(a && a.vis && a.len > 12, id + " axis drawn (Uranus lies near the line of sight, so it can look short): " + JSON.stringify(a));
+    }
+    // SKY-045: the selected planet sits above its card, not under it
+    await page.evaluate(() => window.__skyDebug.sysSelect("Earth", true));
+    await page.waitForTimeout(2500);
+    const where = await page.evaluate(() => {
+      const e = window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === "Earth"), r = document.getElementById("sky-webgl-canvas").getBoundingClientRect();
+      return { y: r.top + e.y * r.height / document.getElementById("sky-webgl-canvas").clientHeight, card: document.getElementById("sys-card").getBoundingClientRect().top };
+    });
+    assert.ok(where.y < where.card - 20, "Earth above the card: " + JSON.stringify(where));
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }
@@ -498,7 +514,10 @@ test("universe map: every place card has 🚀 Du hành and one tap flies there",
     const sc = await D("sysScreen");
     const box = await page.evaluate(() => { const r = document.getElementById("sky-webgl-canvas").getBoundingClientRect(); return { l: r.left, t: r.top }; });
     let tnoHit = false;
-    for (const a of (sc.aux.tno || []).filter((x) => x.vis)) {
+    for (let k = 0; k < (sc.aux.tno || []).length; k++) {
+      await page.waitForTimeout(600);                                   // the view lifts above an open card (SKY-045): read the dot where it is now
+      const a = (await D("sysScreen")).aux.tno[k];
+      if (!a || !a.vis) continue;
       await D("uniTap", a.x + box.l, a.y + box.t);
       const us = (await D("uniState")).uniSel;
       if (!/^tno:/.test(us)) continue;

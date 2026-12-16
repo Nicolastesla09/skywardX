@@ -15220,6 +15220,26 @@
         f.axes = s.axesData || null;
         f.axisLabel = sel;
       }
+      /* SKY-045: how far (fraction of the canvas height) to lift the view so its centre sits in the uncovered part */
+      let _sysShiftAt = 0, _sysShiftWant = 0;
+      function sysViewShiftWanted(ts) {
+        if (ts - _sysShiftAt < 200) return _sysShiftWant;
+        _sysShiftAt = ts;
+        const cv = $("sky-webgl-canvas") || canvas;
+        if (!cv) return (_sysShiftWant = 0);
+        const r = cv.getBoundingClientRect();
+        if (r.height < 50) return (_sysShiftWant = 0);
+        let cover = r.bottom;
+        ["sys-card", "system-controls"].forEach((id) => {
+          const el = $(id);
+          if (!el || el.classList.contains("hidden") || el.hidden) return;
+          const b = el.getBoundingClientRect();
+          if (b.height < 4 || b.top < r.top + r.height * 0.3) return;   // a card that fills the screen: nothing to centre on
+          cover = Math.min(cover, b.top);
+        });
+        const want = ((r.top + r.bottom) / 2 - (r.top + cover) / 2) / r.height;
+        return (_sysShiftWant = Math.max(0, Math.min(0.35, want)));
+      }
       function drawSystem3DFrame(ts, dt, simDate) {
         const s = state.sys, SS = sysSS();
         if (!SS) return;
@@ -15273,6 +15293,8 @@
         }
         s.dist += (s.targetDist - s.dist) * (1 - Math.exp(-dt * 8));
         f.camLon = s.camLon; f.camLat = s.camLat; f.camDist = s.dist;
+        s.viewShift = (s.viewShift || 0) + (sysViewShiftWanted(ts) - (s.viewShift || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
+        f.viewShift = s.viewShift;
         f.gain = Math.max(1, Math.min(2.4, Math.pow(home / Math.max(1e-6, s.dist), 0.3)));
 
         if (!s.uiAt || ts - s.uiAt > 250 || ts < s.uiAt) {
@@ -15449,6 +15471,24 @@
             sysReserve(a.x + 3, a.y - 12, w, 11);
             ctx.fillText(txt, a.x + 3, a.y - 3);
           }
+        }
+        if (aux.axes && aux.axes.length) {   // SKY-045: the axes stroked thick enough to see on a phone (the GL lines are 1 px)
+          const seg = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+          ctx.lineCap = "round";
+          for (let k = 0; k < aux.axes.length; k++) {
+            const A = aux.axes[k];
+            if (!A.c.vis || !A.n.vis || !A.s.vis) continue;
+            const big = A.id === (aux.axis && aux.axis.id);
+            if (A.p1.vis && A.p2.vis) {     // precession axis: dashed gold
+              ctx.setLineDash([5, 4]); ctx.lineWidth = big ? 2 : 1.5; ctx.strokeStyle = "rgba(223,188,114,0.85)"; seg(A.p2, A.p1); ctx.setLineDash([]);
+            }
+            ctx.lineWidth = big ? 4.5 : 3.5; ctx.strokeStyle = "rgba(7,9,15,0.75)"; seg(A.s, A.n);   // dark halo keeps it readable on the Milky Way
+            ctx.lineWidth = big ? 2.2 : 1.8;
+            ctx.strokeStyle = "rgba(150,165,190,0.95)"; seg(A.s, A.c);          // south half
+            ctx.strokeStyle = "#8FE3FF"; seg(A.c, A.n);                        // north half
+            ctx.fillStyle = "#8FE3FF"; ctx.beginPath(); ctx.arc(A.n.x, A.n.y, big ? 3 : 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.lineCap = "butt";
         }
         if (aux.axis && aux.axis.id) {   // SKY-040: name the two axes of the selected body at their tips
           ctx.font = '500 10px "JetBrains Mono", monospace'; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";

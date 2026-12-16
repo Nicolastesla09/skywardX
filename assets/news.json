@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "items": [
+    {
+      "id": "sky-047-thong-bao",
+      "date": "2026-12-16T12:00:00Z",
+      "tag": "update",
+      "title": { "vi": "🔔 Mới: mục Thông báo", "en": "🔔 New: Notifications" },
+      "body": {
+        "vi": "Tin mới của SkyWardX và các sự kiện bầu trời 7 ngày tới ở chỗ bạn (nhật thực, nguyệt thực, mưa sao băng, trăng tròn…) sẽ xuất hiện ở đây. Chấm đỏ trên biểu tượng chuông báo có tin chưa đọc.",
+        "en": "SkyWardX news and the next 7 days of sky events where you are (eclipses, meteor showers, full moons…) show up here. A red dot on the bell means something unread."
+      }
+    },
+    {
+      "id": "sky-046-chuyen-dong",
+      "date": "2026-12-16T08:00:00Z",
+      "tag": "update",
+      "title": { "vi": "▶ Nút Chuyển động trong Bản đồ vũ trụ", "en": "▶ Motion button in the universe map" },
+      "body": {
+        "vi": "Một chạm để chọn tốc độ thời gian: LIVE, tua lùi, 1 ngày/s, 1 tháng/s, 1 năm/s. Phòng Vật lý gọn hơn trên máy tính, trục hành tinh hiện cả khi zoom sát Trái Đất.",
+        "en": "One tap to pick the pace of time: LIVE, reverse, 1 day/s, 1 month/s, 1 year/s. The Physics Lab is compact on a PC and planet axes stay when you zoom into the Earth."
+      },
+      "action": { "type": "tab", "value": "sky" }
+    },
+    {
+      "id": "sky-043-tim-sao",
+      "date": "2026-12-14T08:00:00Z",
+      "tag": "update",
+      "title": { "vi": "🔎 Tìm trong 120.000 ngôi sao", "en": "🔎 Search 120,000 stars" },
+      "body": {
+        "vi": "Gõ “sao gần nhất”, “khổng lồ đỏ”, “có hành tinh” hoặc số hiệu như HD 209458, HIP 71683.",
+        "en": "Type “nearest”, “red giants”, “planet hosts” or a number such as HD 209458, HIP 71683."
+      },
+      "action": { "type": "search", "value": "sao gần nhất" }
+    }
+  ]
+}

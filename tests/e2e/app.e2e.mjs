@@ -487,3 +487,46 @@ test("first run: the welcome card names the place and tonight's planet, waits fo
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("universe map: every place card has 🚀 Du hành and one tap flies there", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    const D = (f, ...a) => page.evaluate(([f, a]) => window.__skyDebug[f](...a), [f, a]);
+    await D("openSystem", { level: "solar" });
+    await page.waitForTimeout(800);
+    const sc = await D("sysScreen");
+    const box = await page.evaluate(() => { const r = document.getElementById("sky-webgl-canvas").getBoundingClientRect(); return { l: r.left, t: r.top }; });
+    let tnoHit = false;
+    for (const a of (sc.aux.tno || []).filter((x) => x.vis)) {
+      await D("uniTap", a.x + box.l, a.y + box.t);
+      const us = (await D("uniState")).uniSel;
+      if (!/^tno:/.test(us)) continue;
+      const d = await D("flyDest");
+      assert.ok(d && d.distLy > 30 / 63241 && d.distLy < 2000 / 63241, "a TNO tens to hundreds of AU away: " + JSON.stringify(d));
+      tnoHit = true; break;
+    }
+    assert.ok(tnoHit, "a dwarf-planet dot was tapped");
+    await D("sysSelect", "Pluto", false);
+    assert.equal((await D("uniCards")).fly, true, "Pluto can be flown to");
+    await D("sysSelect", "Earth", false);
+    assert.equal((await D("uniCards")).fly, false, "not to where we already are");
+    for (const [lv, id, fly] of [["neigh", "Luhman16", true], ["neigh", "EclPlane", false], ["galaxy", "armPerseus", true], ["lani", "LocalGroup", false], ["lani", "Virgo", true]]) {
+      await D("uniOpen", lv, id);
+      await page.waitForTimeout(400);
+      assert.equal((await D("uniCards")).fly, fly, lv + "/" + id);
+    }
+    assert.match(await page.textContent("#sys-card-fly"), /Du hành/);
+    await page.click("#sys-card-fly");
+    await page.waitForTimeout(800);
+    const ck = await D("ckState");
+    assert.equal(ck.mode, "cockpit3d");
+    assert.equal(ck.phase, "flying", "one tap: no confirmation sheet");
+    assert.equal(ck.destType, "coords");
+    assert.match(ck.label, /Xử Nữ/);
+    assert.ok(Math.abs(ck.distLy - 5.4e7) < 1e6 && Math.abs(ck.ra - 187.7) < 0.5, JSON.stringify(ck));
+    assert.equal(await visible(page, "#cockpit-route-sheet"), false);
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

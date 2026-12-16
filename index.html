@@ -302,6 +302,27 @@
     #story-cap mark { background: transparent; color: #F4F0E8; }
     .story-btn { flex: none; }
     .sel-chip.btn-chip { background-image: none; padding: 0 10px; white-space: nowrap; }
+    /* SKY-052: ⭐ Sao của tôi */
+    .mystar { border-left: 2px solid #DFBC72; }
+    .mystar-h { font: 700 13px ui-monospace, monospace; color: #DFBC72; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mystar-tag { font-size: 12px; color: #9C978C; white-space: nowrap; }
+    .mystar-blk { padding: 10px; border-radius: 12px; background: rgba(11,13,18,0.7); border: 1px solid rgba(244,240,232,0.08); display: flex; flex-direction: column; gap: 6px; }
+    .mystar-k { font-size: 12px; color: #9C978C; }
+    .mystar-name { font-size: 15px; font-weight: 700; color: #F4F0E8; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mystar-tone { font: 600 12px ui-monospace, monospace; padding: 1px 6px; border-radius: 999px; }
+    .mystar-tone.good { color: #4AC29A; background: rgba(74,194,154,0.14); }
+    .mystar-tone.bad { color: #E05A47; background: rgba(224,90,71,0.14); }
+    .mystar-tone.mixed { color: #DFBC72; background: rgba(223,188,114,0.14); }
+    .mystar-p { font-size: 12px; line-height: 1.5; color: rgba(244,240,232,0.88); }
+    .mystar-sky { font-size: 12px; line-height: 1.5; color: #9FD8FF; }
+    .mystar-find { align-self: flex-start; height: 32px; padding: 0 12px; border-radius: 10px; background: #DFBC72; color: #0B0D12; font-weight: 700; font-size: 12px; }
+    .mystar-path { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid rgba(244,240,232,0.08); }
+    .mystar-ev { font-size: 12px; line-height: 1.45; color: rgba(244,240,232,0.85); }
+    .mystar-ev b { color: #DFBC72; font-family: ui-monospace, monospace; font-weight: 600; margin-right: 4px; }
+    .mystar-ev.locked { filter: blur(3.5px); user-select: none; pointer-events: none; }
+    .mystar-lock { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #DFBC72; }
+    .mystar-lock button { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(223,188,114,0.6); color: #DFBC72; font-weight: 700; font-size: 12px; white-space: nowrap; }
+    .mystar-note { font-size: 12px; line-height: 1.45; color: #9C978C; }
     /* SKY-050: the Motion panel's "type your own" box */
     .sys-custom-btn { padding: 2px 6px; border-radius: 4px; background: rgba(223,188,114,0.12); border: 1px dashed rgba(223,188,114,0.6); color: #DFBC72; font-size: 12px; }
     .sys-custom-btn[aria-expanded="true"] { background: #DFBC72; color: #0B0D12; border-style: solid; font-weight: 700; }
@@ -1832,6 +1853,16 @@
               </div>
             </div>
 
+            <!-- SKY-052: ⭐ Sao của tôi — the folk yearly star and the ruling planet, as real places in the sky -->
+            <div id="mystar-card" class="e-card mystar p-3.5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <p id="mystar-title" class="mystar-h">⭐ Sao của tôi</p>
+                <span id="mystar-tag" class="mystar-tag">Văn hóa × Thiên văn thật</span>
+              </div>
+              <div id="mystar-list" class="space-y-3"></div>
+              <p id="mystar-note" class="mystar-note"></p>
+            </div>
+
             <!-- Love & Career Today Deep Focus Cards -->
             <div class="grid grid-cols-1 gap-2.5">
               <div id="via-love-card" class="e-card p-3.5 border-l-2 border-l-[#FF9EC6] space-y-2">
@@ -2702,6 +2733,7 @@
     <script src="./app/news.js"></script>
     <script src="./app/notify.js"></script>
     <script src="./app/time-jump.js"></script>
+    <script src="./app/astronomy/my-star.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -7847,6 +7879,131 @@
           </div>
         `).join("");
         setHtml("via-transits-list", tItems);
+        myStarSoon();
+      }
+
+      /* SKY-052: ⭐ Sao của tôi. Computed on the device from the profile; nothing is sent anywhere. */
+      const MYSTAR_CAN = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
+      const MYSTAR_CHI = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
+      const MYSTAR_CHI_EN = ["Rat", "Ox", "Tiger", "Cat", "Dragon", "Snake", "Horse", "Goat", "Monkey", "Rooster", "Dog", "Pig"];
+      let myStarCache = null;
+      function myStarBirthMs(p) {
+        const [y, m, d] = p.dob.split("-").map(Number);
+        const bt = btParse(p.birthTime);
+        const min = bt != null ? bt : (Number.isFinite(Number(p.hourChi)) && p.hourChi !== "" ? ((Number(p.hourChi) * 2) % 24) * 60 : 12 * 60);
+        return Date.UTC(y, m - 1, d, 0, min) - 7 * 3600e3;   // birth time as kept by the Tử Vi chart: Vietnam time (UTC+7)
+      }
+      function myStarData() {
+        const MS = window.SkyMyStar, A = window.Astronomy, p = state.profile;
+        if (!MS || !A || !hasCompleteProfile(p)) return null;
+        const now = Date.now();
+        const key = [p.dob, p.birthTime, p.hourChi, p.gender, p.lat, p.lon, Math.floor(now / 600000)].join("|");
+        if (myStarCache && myStarCache.key === key) return myStarCache;
+        const [y, m, d] = p.dob.split("-").map(Number);
+        const birthLunar = convertSolar2Lunar(d, m, y, 7).year;
+        const t = new Date(now + 7 * 3600e3);
+        const nowLunar = convertSolar2Lunar(t.getUTCDate(), t.getUTCMonth() + 1, t.getUTCFullYear(), 7).year;
+        const age = MS.tuoiMu(birthLunar, nowLunar);
+        const star = MS.cuuDieu(age, p.gender);
+        const sign = MS.sunSign(A, myStarBirthMs(p));
+        const obs = { lat: Number(p.lat) || 10.8231, lon: Number(p.lon) || 106.6297 };
+        // the Moon changes sign every 2–3 days: a month is plenty; everything else gets the year ahead
+        const one = (body) => { const days = body === "Moon" ? 30 : 365; return { body, days, now: MS.where(A, body, now, obs), path: MS.path(A, body, now, days) }; };
+        myStarCache = { key, nowLunar, age, star, sign, items: [star ? Object.assign(one(star.body), { kind: "year" }) : null, Object.assign(one(MS.ruler(sign)), { kind: "ruler" })].filter(Boolean) };
+        return myStarCache;
+      }
+      function myStarSkyLine(w, en) {
+        const MS = window.SkyMyStar, sg = MS.SIGNS[w.sign];
+        const dirs = en ? ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] : ["Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc"];
+        const dir = dirs[Math.round(w.az / 45) % 8];
+        const hm = (ms) => fmtObsHM(new Date(ms));
+        let s = en
+          ? `In the sky now: ${sg.sym} ${sg.en} by sign, inside the real constellation ${w.con.name}. `
+          : `Trên trời lúc này: cung ${sg.sym} ${sg.vi}, nằm trong chòm sao thật ${sysConName(w.con.symbol, w.con.name)} (${w.con.name}). `;
+        if (MS.isNode(w.body)) s += en ? "An invisible point where the Moon's orbit crosses the Sun's path; eclipses happen near it. " : "Một điểm vô hình nơi quỹ đạo Mặt Trăng cắt đường đi của Mặt Trời; nhật/nguyệt thực xảy ra quanh đây. ";
+        if (w.up) s += en ? `Above the horizon, ${Math.round(w.alt)}° high in the ${dir}` : `Đang trên trời, cao ${Math.round(w.alt)}° hướng ${dir}`;
+        else s += en ? `Below the horizon now (${dir})` : `Đang dưới chân trời (hướng ${dir})`;
+        if (w.up && w.set) s += en ? `, sets at ${hm(w.set)}.` : `, lặn lúc ${hm(w.set)}.`;
+        else if (!w.up && w.rise) s += en ? `, rises at ${hm(w.rise)}.` : `, mọc lúc ${hm(w.rise)}.`;
+        else s += ".";
+        if (w.retro && !MS.isNode(w.body)) s += en ? " Retrograde now." : " Đang nghịch hành.";
+        return s;
+      }
+      function myStarRender() {
+        const list = $("mystar-list"); if (!list) return;
+        const MS = window.SkyMyStar, en = state.lang === "en";
+        setTxt("mystar-title", en ? "⭐ My star" : "⭐ Sao của tôi");
+        setTxt("mystar-tag", en ? "Folk lore × the real sky" : "Văn hóa × Thiên văn thật");
+        setTxt("mystar-note", en
+          ? "Sao hạn and ruling planets are folk and astrology culture, for reflection, not prediction. The positions are real, computed on this phone (Astronomy Engine). Signs are tropical, so they no longer match the constellations behind them (precession)."
+          : "Sao hạn và hành tinh chủ là văn hóa dân gian và chiêm tinh, để chiêm nghiệm, không phải dự báo. Vị trí là thật, tính ngay trên máy (Astronomy Engine). Cung là cung hoàng đạo nhiệt đới nên đã lệch khỏi chòm sao phía sau do tuế sai.");
+        let D = null;
+        try { D = myStarData(); } catch (e) { console.warn("myStarData", e); }
+        list.textContent = "";
+        const card = $("mystar-card"); if (card) card.classList.toggle("hidden", !D);
+        if (!D) return;
+        const pro = !!(window.SkyLicense && window.SkyLicense.can && window.SkyLicense.can("my_star_forecast"));
+        const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+        D.items.forEach((it) => {
+          const b = el("div", "mystar-blk"); b.dataset.mystar = it.kind;
+          const sg = MS.SIGNS[D.sign];
+          const yr = MYSTAR_CAN[(D.nowLunar + 6) % 10] + " " + MYSTAR_CHI[(D.nowLunar + 8) % 12];
+          if (it.kind === "year") {
+            b.appendChild(el("p", "mystar-k", en ? `Folk year star (Cửu Diệu), lunar year ${D.nowLunar} ${MYSTAR_CHI_EN[(D.nowLunar + 8) % 12]}, age ${D.age}` : `Sao chiếu mệnh năm ${yr} ${D.nowLunar} (tuổi mụ ${D.age})`));
+            const real = MS.isNode(it.body) ? (en ? (it.body === "NorthNode" ? "the Moon's ascending node" : "the Moon's descending node") : (it.body === "NorthNode" ? "điểm giao lên của quỹ đạo Mặt Trăng" : "điểm giao xuống của quỹ đạo Mặt Trăng")) : MS.bodyName(it.body, state.lang, true);
+            const n = el("p", "mystar-name", (en ? D.star.en : D.star.vi) + " → " + real);
+            n.appendChild(el("span", "mystar-tone " + D.star.tone, D.star.tone === "good" ? (en ? "benefic" : "cát") : D.star.tone === "bad" ? (en ? "malefic" : "hung") : (en ? "mixed" : "trung")));
+            b.appendChild(n);
+            b.appendChild(el("p", "mystar-p", en ? D.star.mean.en : D.star.mean.vi));
+          } else {
+            b.appendChild(el("p", "mystar-k", en ? `Your sun sign ${sg.sym} ${sg.en} → ruling planet` : `Cung Mặt Trời ${sg.sym} ${sg.vi} → hành tinh chủ`));
+            b.appendChild(el("p", "mystar-name", MS.bodyName(it.body, state.lang, true)));
+          }
+          b.appendChild(el("p", "mystar-sky", myStarSkyLine(it.now, en)));
+          const f = el("button", "mystar-find", en ? "🔭 Find it in the sky" : "🔭 Tìm trên trời"); f.type = "button"; f.dataset.mystarFind = it.body;
+          b.appendChild(f);
+          const pa = el("div", "mystar-path");
+          pa.appendChild(el("p", "mystar-k", it.days > 30 ? (en ? "📅 The year ahead" : "📅 Một năm tới") : (en ? "📅 Next 30 days" : "📅 30 ngày tới")));
+          const evs = it.path.slice(0, 12);
+          if (!evs.length) pa.appendChild(el("p", "mystar-ev", en ? "Quiet: no sign change, no turn, no meeting." : "Yên ắng: không đổi cung, không đổi chiều, không giao hội."));
+          evs.forEach((ev, i) => {
+            if (!pro && i > 3) return;   // Explorer: the next one in full, three blurred, then the unlock row
+            const r = el("p", "mystar-ev" + (!pro && i > 0 ? " locked" : ""));
+            r.appendChild(el("b", null, it.days > 30 ? fmtObsDate(new Date(ev.at), state.lang) : fmtObsDate(new Date(ev.at), state.lang).slice(0, 5)));
+            r.appendChild(document.createTextNode(MS.describe(ev, it.body, state.lang)));
+            if (!pro && i > 0) r.setAttribute("aria-hidden", "true");
+            pa.appendChild(r);
+          });
+          if (!pro && evs.length > 1) {
+            const lk = el("div", "mystar-lock"); lk.appendChild(el("span", null, en ? `🔒 ${evs.length - 1} more with Pro` : `🔒 Còn ${evs.length - 1} mốc nữa với Pro`));
+            const u = el("button", null, en ? "Unlock" : "Mở khóa"); u.type = "button"; u.dataset.mystarUnlock = "1"; lk.appendChild(u); pa.appendChild(lk);
+          }
+          b.appendChild(pa);
+          list.appendChild(b);
+        });
+      }
+      /* only while Vía is on screen, and after the frame: the year-ahead path takes ~0.1–0.3 s on a phone */
+      let myStarIdle = 0;
+      function myStarSoon() {
+        if (state.activeTab !== "via" || myStarIdle) return;
+        const run = () => { myStarIdle = 0; if (state.activeTab === "via") { try { myStarRender(); } catch (e) { console.warn("myStar", e); } } };
+        myStarIdle = 1;
+        (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(run, { timeout: 800 });
+      }
+      function myStarFind(body) {
+        const MS = window.SkyMyStar, D = myStarCache; if (!MS || !D) return;
+        const it = D.items.find((x) => x.body === body); if (!it) return;
+        switchTab("sky");
+        if (!MS.isNode(body)) {
+          const obj = getMasterCatalog().find((x) => x.id === body && x.type === "planet");
+          if (obj) { lockOntoObject(obj); return; }
+        }
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
+        const hor = raDecToAltAz(it.now.ra, it.now.dec, ss.lst, state.profile.lat);
+        if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
+        state.slewingTo = { az: hor.az, alt: hor.alt, fov: 60, globeZoom: 1.1 };
+        showToast(state.lang === "en" ? MS.bodyName(body, "en") + " — centre of the view" : MS.bodyName(body, "vi") + " — ở giữa khung nhìn");
       }
 
       /* =================================================================
@@ -11867,7 +12024,11 @@
       function newsAct(id) {
         const it = newsItems(Date.now()).find((x) => x.id === id); if (!it || !it.action) return;
         const a = it.action;
-        if (a.type === "tab") { switchTab(a.value); return; }
+        if (a.type === "tab") {
+          // Vía, Tử Vi and Hồ Sơ live in the eastern layout: switch to it first so the tab has its nav button
+          if (["via", "tuvi", "profile"].includes(a.value) && state.appMode !== "eastern") setAppMode("eastern");
+          switchTab(a.value); return;
+        }
         if (a.type === "url") { try { window.open(a.value, "_blank", "noopener,noreferrer"); } catch (e) { /* blocked */ } return; }
         if (a.type === "search") {
           switchTab("sky");
@@ -16707,6 +16868,7 @@
         window.__skyDebug = {
           openSystem: (o) => openSystemView(o || {}),
           fpsCap: () => skyFpsCap(),
+          myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
           sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
@@ -20228,6 +20390,7 @@
           btn.classList.toggle("border-transparent", !active);
         });
         if (tab === "news") newsOpen();
+        if (tab === "via") myStarSoon();
         if (tab === "sky") {
           requestAnimationFrame(resizeCanvas);
           setTimeout(resizeCanvas, 40);
@@ -21121,6 +21284,10 @@
         // Story Export & Vibe Jump
         on("btn-story-sky", "click", exportStoryPng);
         on("btn-story-via", "click", exportStoryPng);
+        on("mystar-list", "click", (e) => {
+          const f = e.target.closest("[data-mystar-find]"); if (f) { myStarFind(f.dataset.mystarFind); return; }
+          if (e.target.closest("[data-mystar-unlock]")) openPricingModal(state.lang === "en" ? "Pro shows your star's whole path for the year ahead." : "Pro mở trọn đường đi của sao bạn trong năm tới.");
+        });
         on("btn-via-lock-sky", "click", () => {
           if (!hasCompleteProfile(state.profile) || !state.dailyVia) {
             showToast(t("needProfileForFocus"));

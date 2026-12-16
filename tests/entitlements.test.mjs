@@ -47,6 +47,7 @@ test("localStorage tampering cannot grant Founder, Pro, or Educator entitlements
   assert.equal(info.isEducator, undefined, "the Educator tier is gone");
   assert.equal(api.can("ceiling_mode"), false);
   assert.equal(api.can("presentation_mode"), false);
+  assert.equal(api.can("my_star_forecast"), false, "SKY-052: the year-ahead path of your star is Pro");
   assert.equal(api.can("share_preset"), true, "view-sharing links are free");
   assert.equal(api.can("equations_full"), true);
   assert.equal(api.getMaxBeta(), 0.85);
@@ -97,6 +98,7 @@ test("A legacy Educator licence keeps everything it bought, as Pro plus commerci
   assert.equal(info.owner, false);
   assert.equal(info.isPro, true);
   assert.equal(api.can("presentation_mode"), true);
+  assert.equal(api.can("my_star_forecast"), true);
   assert.equal(api.can("share_preset"), true);
   assert.equal(api.can("commercial_rights"), true);
 });

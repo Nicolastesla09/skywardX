@@ -666,11 +666,12 @@
     uniform float uAmbient;
     uniform float uEmissive;
     uniform vec3 uBaseColor;
+    uniform vec3 uTint;
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vP;
     void main() {
-      vec3 alb = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uBaseColor;
+      vec3 alb = (uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uBaseColor) * uTint;
       float ndl = dot(normalize(vN), normalize(-vP));
       float lit = mix(uAmbient, 1.1, smoothstep(-0.08, 0.3, ndl));
       gl_FragColor = vec4(alb * mix(lit, 1.35, uEmissive), 1.0);
@@ -3313,7 +3314,7 @@
           uMap: { value: null }, uHasMap: { value: 0 }, uBaseColor: { value: new THREE.Color(def.color) },
           // SKY-040: night side at 16 % (was 6 %): the bodies are drawn many times their true size, and at 6 % a planet seen
           // from its dark side read as a black hole in the picture
-          uAmbient: { value: 0.16 }, uEmissive: { value: def.id === "Sun" ? 1.0 : 0.0 },
+          uAmbient: { value: 0.16 }, uEmissive: { value: def.id === "Sun" ? 1.0 : 0.0 }, uTint: { value: new THREE.Color(1, 1, 1) },
         },
         vertexShader: SYS_PLANET_VERT, fragmentShader: SYS_PLANET_FRAG,
       });
@@ -3464,6 +3465,44 @@
       ln.geometry.setDrawRange(0, N);
       ln.userData.ok = true;
     }
+  }
+  /* SKY-062: the dusty disc the planets form in (0.05–45 AU, thin, warm) and the planetary nebula (a glowing shell) */
+  function sysDeepLayers(THREE, SS, S, f, scale, dt, on) {
+    const d = on && f.deep ? f.deep : null;
+    if (!d && !S.deepL) return;
+    if (!S.deepL) {
+      const N = 2600, ecl = new Float32Array(N * 3), pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+      let a = 20261217;
+      const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      for (let i = 0; i < N; i++) {
+        const r = 0.05 * Math.pow(900, rnd()), L = rnd() * Math.PI * 2, h = (rnd() - 0.5) * 0.08 * r;
+        ecl[i * 3] = r * Math.cos(L); ecl[i * 3 + 1] = r * Math.sin(L); ecl[i * 3 + 2] = h;
+        const w = Math.min(1, 0.6 / Math.sqrt(r));   // hotter inside, icy outside
+        col[i * 3] = 0.75 + 0.25 * w; col[i * 3 + 1] = 0.55 + 0.25 * w; col[i * 3 + 2] = 0.42 + 0.2 * (1 - w);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const disk = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      disk.frustumCulled = false; disk.visible = false;
+      S.scene.add(disk);
+      const neb = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ color: 0x5fe0c8, transparent: true, opacity: 0, side: THREE.FrontSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      neb.frustumCulled = false; neb.visible = false;
+      S.scene.add(neb);
+      S.deepL = { disk, ecl, pos, geo, neb, scale: "", rot: 0 };
+    }
+    const L = S.deepL;
+    L.disk.visible = !!d && d.disk > 0.01;
+    L.neb.visible = !!d && d.neb > 0.01;
+    if (L.disk.visible) {
+      if (L.scale !== scale) {
+        for (let i = 0; i < L.ecl.length / 3; i++) { SS.mapEclToWorld(scale, L.ecl[i * 3], L.ecl[i * 3 + 1], L.ecl[i * 3 + 2], S.f3, 0); L.pos[i * 3] = S.f3[0]; L.pos[i * 3 + 1] = S.f3[1]; L.pos[i * 3 + 2] = S.f3[2]; }
+        L.geo.attributes.position.needsUpdate = true; L.scale = scale;
+      }
+      L.rot += dt * 0.08; L.disk.rotation.y = L.rot;
+      L.disk.material.opacity = 0.85 * d.disk;
+    }
+    if (L.neb.visible) { L.neb.scale.setScalar(SS.mapRadius(scale, d.nebAU || 100)); L.neb.material.opacity = 0.14 * d.neb; }
   }
   function sysRemapOrbit(SS, o, scale) {
     const raw = o.raw, pos = o.pos, f3 = engine.system.f3;
@@ -4202,9 +4241,10 @@
     // world positions of the Sun and planets
     const bs = S.byBody;
     bs.Sun.world.set(0, 0, 0);
+    const dk = f.deep && f.deep.orbit ? f.deep.orbit : 1;   // SKY-062: orbits widen as the Sun loses mass
     for (let i = 0; i < SS.ORBITERS.length; i++) {
       const id = SS.ORBITERS[i], pp = f.pos[id];
-      SS.mapEclToWorld(scale, pp[0], pp[1], pp[2], f3, 0);
+      SS.mapEclToWorld(scale, pp[0] * dk, pp[1] * dk, pp[2] * dk, f3, 0);
       bs[id].world.set(f3[0], f3[1], f3[2]);
     }
 
@@ -4268,7 +4308,15 @@
       if (b.id === "Moon") vis = vis && !!f.vis.Earth;
       b.group.visible = vis;
       b.group.position.copy(b.world);
-      b.group.scale.setScalar(b.pxR * f.gain * wpp * b.world.distanceTo(cam.position));
+      let bsz = b.pxR * f.gain * wpp * b.world.distanceTo(cam.position);
+      if (f.deep) {   // SKY-062: the Sun's real size once it outgrows its symbol; planets grow from the disc
+        if (b.id === "Sun") {
+          bsz = Math.max(bsz * (f.deep.sunPx || 1), SS.mapRadius(scale, f.deep.sunAU || 0));
+          const tn = f.deep.sunRGB; if (tn) b.mat.uniforms.uTint.value.setRGB(tn[0], tn[1], tn[2]);
+        } else if (f.deep.grow && f.deep.grow[b.id] != null) bsz *= Math.max(0.05, f.deep.grow[b.id]);
+      } else if (b.id === "Sun" && b.mat.uniforms.uTint.value.r !== 1) b.mat.uniforms.uTint.value.setRGB(1, 1, 1);
+      if (b.id === "Sun") S.sunWorldR = bsz;
+      b.group.scale.setScalar(bsz);
       if (b.axis) {   // SKY-040: axes of the bodies the frame asks for; at least ~22 px long on screen (44 px for the selected one)
         const ad = f.axes && f.axes[b.id];
         const on = !!ad && vis && lv === "solar" && !immersiveOn;
@@ -4286,9 +4334,12 @@
       }
     }
     {
-      const sg = 2 * 26 * f.gain * wpp * cam.position.length();
+      let sg = 2 * 26 * f.gain * wpp * cam.position.length();
+      if (f.deep) { sg = Math.max(sg * (f.deep.sunPx || 1), (S.sunWorldR || 0) * 2.6); const tn = f.deep.sunRGB; if (tn) S.sunGlow.material.color.setRGB(tn[0], tn[1], tn[2]); }
+      else if (S.sunGlow.material.color.r !== 1 || S.sunGlow.material.color.b !== 1) S.sunGlow.material.color.setRGB(1, 1, 1);
       S.sunGlow.scale.set(sg, sg, 1);
       S.sunGlow.visible = !!f.vis.Sun;
+      sysDeepLayers(THREE, SS, S, f, scale, dt, lv === "solar" && !immersiveOn);
     }
     {
       const mr = S.moonRing;
@@ -4331,6 +4382,11 @@
     for (let i = 0; i < S.orbits.length; i++) {
       const o = S.orbits[i], u = o.mat.uniforms;
       o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id] && !immersiveOn;
+      if (o.ready) {   // SKY-062: widened orbit, drawn at the ratio of the mapped radii at its mean distance
+        if (!o.aAU) { let sr = 0; for (let k = 0; k < SS.ORBIT_N; k++) sr += Math.hypot(o.raw[k * 3], o.raw[k * 3 + 1], o.raw[k * 3 + 2]); o.aAU = sr / SS.ORBIT_N || 1; }
+        const kk = dk !== 1 ? SS.mapRadius(scale, o.aAU * dk) / Math.max(1e-9, SS.mapRadius(scale, o.aAU)) : 1;
+        if (o.line.scale.x !== kk) o.line.scale.setScalar(kk);
+      }
       u.uHead.value = f.heads[o.id] || 0;
       u.uDir.value = f.trailDir;
       u.uTrail.value = f.show.trails ? 1 : 0;

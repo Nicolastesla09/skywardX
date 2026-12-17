@@ -514,6 +514,13 @@
       #app-mode-bar button { padding-inline: 5px; font-size: 11px; }
       #brand-subtitle { max-width: 105px; }
     }
+    /* SKY-062: deep time */
+    #sys-deep-bar { bottom: 70px; border: 1px solid rgba(223,188,114,0.55); background: rgba(7,9,15,0.9); }
+    .sys-deep-evt { font: 400 12px/1.4 "Be Vietnam Pro", system-ui, sans-serif; color: rgba(244,240,232,0.92); max-height: 5.6em; overflow-y: auto; }
+    .sys-deep-rel { font: 700 14px "JetBrains Mono", monospace; color: #F4F0E8; }
+    .sys-deep-phase { font: 600 12px "Be Vietnam Pro", system-ui, sans-serif; color: #DFBC72; }
+    .sys-deep-b { min-height: 34px; min-width: 34px; padding: 2px 8px; border-radius: 9px; background: rgba(20,24,36,0.95); border: 1px solid rgba(244,240,232,0.18); color: #F4F0E8; font: 600 12px "JetBrains Mono", monospace; white-space: nowrap; }
+    .sys-deep-cb { padding: 4px 8px; border-radius: 8px; background: rgba(223,188,114,0.12); border: 1px solid rgba(223,188,114,0.55); color: #DFBC72; font-size: 12px; }
     /* SKY-061: history of the universe */
     #cos-modal { position: fixed; inset: 0; z-index: 2147482000; background: #020309; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     #cos-modal.hidden { display: none; }
@@ -1386,6 +1393,19 @@
               </div>
             </div>
             <button id="sys-ltp-chip" type="button" hidden class="absolute left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full text-[12px] font-mono whitespace-nowrap" style="top:118px">⏳ <span id="sys-ltp-chip-y">--</span> · <span id="sys-ltp-chip-x">⟲ Hiện tại</span></button>
+            <!-- SKY-062: deep time, the Solar System from its birth to the white dwarf -->
+            <div id="sys-deep-bar" hidden class="glass-hud absolute left-2.5 right-2.5 z-30 px-2.5 py-2 rounded-2xl space-y-1.5" role="group" aria-labelledby="sys-deep-rel">
+              <div class="flex items-center gap-2">
+                <p class="flex-1 min-w-0"><span id="sys-deep-rel" class="sys-deep-rel">--</span> <span id="sys-deep-phase" class="sys-deep-phase">--</span></p>
+                <button id="sys-deep-x" type="button" class="sys-deep-b shrink-0" aria-label="Thoát">✕</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="sys-deep-play" type="button" class="sys-deep-b shrink-0" aria-pressed="false">▶</button>
+                <input id="sys-deep-u" type="range" min="0" max="1000" step="0.5" value="306.7" class="flex-1 min-w-0 sky-range" aria-label="Tuổi Mặt Trời">
+                <button id="sys-deep-now" type="button" class="sys-deep-b shrink-0">⟲ Hôm nay</button>
+              </div>
+              <p id="sys-deep-evt" class="sys-deep-evt" hidden></p>
+            </div>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[12px] font-mono space-y-1">
               <div id="sys-card-head" class="flex items-center justify-between gap-2">
@@ -1415,6 +1435,13 @@
                   </div>
                   <p id="sys-ltp-note" class="text-[12px] leading-snug text-muted">Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.</p>
                 </div>
+              </div>
+              <div id="sys-deep-card" class="hidden space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button id="sys-card-born" type="button" class="sys-deep-cb">⏪ Lúc hình thành</button>
+                  <button id="sys-card-end" type="button" class="sys-deep-cb">⏩ Lúc kết thúc</button>
+                </div>
+                <p id="sys-card-deep" class="text-[12px] leading-snug text-ivory/90" hidden></p>
               </div>
               <p id="sys-card-events" class="text-[12px] text-jade leading-snug"></p>
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
@@ -1467,6 +1494,7 @@
                 <button id="sys-rate-month" type="button" data-sys-speed="month" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 tháng/s</button>
                 <button id="sys-rate-year" type="button" data-sys-speed="year" class="px-1.5 py-0.5 rounded bg-surface border border-gold/40 text-gold shrink-0 whitespace-nowrap">1 năm/s</button>
                 <button id="sys-custom-btn" type="button" aria-expanded="false" aria-controls="sys-custom" class="sys-custom-btn shrink-0 whitespace-nowrap">✏️ Tự nhập</button>
+                <button id="sys-deep-btn" type="button" aria-pressed="false" class="sys-custom-btn shrink-0 whitespace-nowrap">⏳ Hình thành → kết thúc</button>
               </div>
               <!-- SKY-050: type your own date, jump N hours…centuries back or forward, or run at your own speed -->
               <div id="sys-custom" class="sys-custom hidden">
@@ -2864,6 +2892,7 @@
     <script src="./app/astronomy/sky-events.js"></script>
     <script src="./app/astronomy/star-life.js"></script>
     <script src="./app/astronomy/cosmic-history.js"></script>
+    <script src="./app/astronomy/solar-deep-time.js"></script>
     <script src="./app/ui/cosmos-view.js"></script>
     <script src="./app/astronomy/star-search.js"></script>
     <script src="./app/first-run.js"></script>
@@ -3058,7 +3087,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3598,7 +3627,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -16185,6 +16214,111 @@
         f.axes = s.axesData || null;
         f.axisLabel = sel;
       }
+      /* SKY-062: deep time — the Sun's age drives its size and colour, the dusty disc, the planets forming or swallowed,
+         the orbits widening and the planetary nebula (app/astronomy/solar-deep-time.js). Positions on the orbits stay at the date shown. */
+      const DEEP_PX = { young: 1.05, ms: 1, sub: 1.15, rgb: 1.3, hb: 1.1, agb: 1.3, pn: 0.6, wd: 0.35 };
+      let _deepSunT = 0, _deepRGB = [1, 1, 1];
+      function sysDeepFrame(f, dt) {
+        const s = state.sys, D = window.SkyDeep;
+        if (!D || s.deepAge == null || s.level !== "solar") { f.deep = null; return; }
+        if (s.deepTw) {   // animate to an event
+          const w = s.deepTw, k = Math.min(1, (performance.now() - w.t0) / w.ms), e = _easeIO(k);
+          s.deepAge = D.ageOfU(w.u0 + (w.u1 - w.u0) * e);
+          if (k >= 1) s.deepTw = null;
+          sysDeepUI(true);
+        } else if (s.deepPlay) {
+          const u = Math.min(D.U_MAX, D.uOfAge(s.deepAge) + 30 * Math.min(0.1, dt || 0));
+          s.deepAge = D.ageOfU(u);
+          if (u >= D.U_MAX) s.deepPlay = false;
+          sysDeepUI(true);
+        }
+        const st = D.stateAt(s.deepAge), sun = st.sun;
+        if (sun.T !== _deepSunT && window.SkyCosmosView) {   // tint relative to today's Sun
+          _deepSunT = sun.T;
+          const a = window.SkyCosmosView.bb(sun.T), b = window.SkyCosmosView.bb(5772);
+          _deepRGB = [0, 1, 2].map((i) => { const r = (a[i] + 8) / (b[i] + 8); return Math.min(1.25, r < 1 ? Math.pow(r, 1.7) : r); });   // a red giant reads red
+        }
+        const fd = f.deep || (f.deep = {});
+        fd.orbit = st.orbit; fd.sunAU = sun.AU; fd.sunRGB = _deepRGB; fd.sunPx = DEEP_PX[sun.phase] || 1;
+        fd.disk = st.disk; fd.neb = st.neb; fd.nebAU = st.nebAU; fd.grow = st.grow;
+        for (const id in st.grow) if (f.vis[id] && (st.gone[id] || st.grow[id] <= 0)) f.vis[id] = false;
+      }
+      let _deepUiAt = 0;
+      function sysDeepUI(throttle) {
+        const s = state.sys, D = window.SkyDeep, bar = $("sys-deep-bar");
+        if (!D || !bar) return;
+        const on = s.deepAge != null && s.level === "solar";
+        bar.hidden = !on;
+        const btn = $("sys-deep-btn"); if (btn) btn.setAttribute("aria-pressed", s.deepAge != null ? "true" : "false");
+        if (!on) return;
+        const now = performance.now();
+        if (throttle && now - _deepUiAt < 120) return;
+        _deepUiAt = now;
+        {   // sits just above the map's bottom sheet
+          const st = $("sky-stage"), sh = $("system-controls"), cd = $("sys-card");
+          if (st && sh && !sh.classList.contains("hidden")) {
+            let top = sh.getBoundingClientRect().top;
+            if (cd && !cd.classList.contains("hidden") && cd.hasAttribute("data-fold")) top = Math.min(top, cd.getBoundingClientRect().top);   // above a folded card too
+            const b = Math.round(st.getBoundingClientRect().bottom - top + 8);
+            if (bar._b !== b) { bar._b = b; bar.style.bottom = Math.max(10, b) + "px"; }
+          }
+        }
+        const age = s.deepAge, sun = D.sunAt(age);
+        setTxt("sys-deep-rel", D.fmtRel(age, state.lang));
+        setTxt("sys-deep-phase", t("sysDeepSun").replace("{a}", D.fmtAge(age, state.lang)).replace("{p}", D.phaseName(sun.phase, state.lang)));
+        const sl = $("sys-deep-u"); if (sl && document.activeElement !== sl) sl.value = String(D.uOfAge(age));
+        if (sl) sl.setAttribute("aria-valuetext", D.fmtRel(age, state.lang));
+        setTxt("sys-deep-play", s.deepPlay ? "⏸" : "▶");
+        const pb = $("sys-deep-play"); if (pb) { pb.setAttribute("aria-pressed", s.deepPlay ? "true" : "false"); pb.setAttribute("aria-label", t(s.deepPlay ? "sysDeepPause" : "sysDeepPlay")); }
+        setTxt("sys-deep-now", t("sysDeepToday"));
+        const x = $("sys-deep-x"); if (x) x.setAttribute("aria-label", t("sysDeepExit"));
+        if (!$("sys-card").classList.contains("hidden")) sysDeepCard();
+        const ev = s.deepEvt && window.SkyDeep.LIFE[s.deepEvt.id] ? window.SkyDeep.LIFE[s.deepEvt.id][s.deepEvt.kind] : null, pe = $("sys-deep-evt");
+        if (pe) {
+          const txt = ev ? sysName(s.deepEvt.id) + ": " + (state.lang === "en" ? ev.en : ev.vi) + (ev.approx ? " (" + t("cosApprox") + ")" : "") + " · " + t("cosSrc") + " " + ev.src : "";
+          pe.hidden = !txt; if (pe.textContent !== txt) pe.textContent = txt;
+        }
+      }
+      function sysDeepSet(age, opts) {
+        const s = state.sys, D = window.SkyDeep;
+        if (!D) return;
+        s.deepPlay = false; s.deepTw = null; s.deepEvt = opts && opts.evt ? opts.evt : null;
+        s.deepAge = age == null ? null : Math.max(D.ageOfU(0), Math.min(20, age));
+        if (opts && opts.from != null && s.deepAge != null) { s.deepTw = { u0: D.uOfAge(opts.from), u1: D.uOfAge(s.deepAge), t0: performance.now(), ms: opts.ms || 2600 }; s.deepAge = opts.from; }
+        sysDeepUI();
+        sysDeepCard();
+      }
+      /* the card: ⏪ / ⏩ for bodies with a known life, and what this age means for the body */
+      function sysDeepCard() {
+        const s = state.sys, D = window.SkyDeep, id = s.selectedId, box = $("sys-deep-card");
+        if (!box) return;
+        const L = D && id ? D.LIFE[id] : null;
+        box.classList.toggle("hidden", !L);
+        if (!L) return;
+        setTxt("sys-card-born", t("sysDeepBorn"));
+        setTxt("sys-card-end", t(id === "Sun" ? "sysDeepEndSun" : L.end.kind === "engulf" ? "sysDeepEndEngulf" : "sysDeepEnd"));
+        const p = $("sys-card-deep");
+        if (!p) return;
+        if (s.deepAge == null) { p.hidden = true; return; }
+        const en = state.lang === "en", ev = s.deepEvt && s.deepEvt.id === id ? L[s.deepEvt.kind] : null;
+        const note = D.bodyNote(id, s.deepAge, state.lang);
+        p.hidden = false;
+        p.textContent = ev ? (en ? ev.en : ev.vi) + (ev.approx ? " (" + t("cosApprox") + ")" : "") + " · " + t("cosSrc") + " " + ev.src : note;
+      }
+      function sysDeepJump(kind) {
+        const s = state.sys, D = window.SkyDeep, id = s.selectedId, L = D && id ? D.LIFE[id] : null;
+        if (!L) return;
+        if (s.level !== "solar") return;
+        sysCardFold(true, "auto");
+        { const SY = SHEETS.system; if (SY && (SY.eff() === "mid" || SY.eff() === "full")) SY.set("peek"); }
+        if (kind === "start") {
+          const to = id === "Sun" ? 0.0006 : L.start.age;
+          sysDeepSet(to, { from: D.ageOfU(0), evt: { id, kind: "start" }, ms: 2400 });
+        } else {
+          const to = L.end.kind === "engulf" ? L.end.age + 1e-6 : L.end.age;   // the moment it goes: the Sun at its widest
+          sysDeepSet(to, { from: Math.max(D.NOW_AGE, (L.end.kind === "engulf" ? L.end.age : 12.3) - 0.5), evt: { id, kind: "end" }, ms: 3200 });
+        }
+      }
       /* SKY-057: Earth's axes across the millennia (app/astronomy/long-precession.js) */
       function sysLtpYearTxt(y) {
         const loc = state.lang === "en" ? "en-US" : "vi-VN";
@@ -16311,6 +16445,7 @@
         f.scale = pf.scale;
         f.show.orbits = pf.orbits && !pf.motion; f.show.grid = pf.grid; f.show.labels = pf.labels; f.show.trails = pf.trails;
         for (let i = 0; i < SS.BODIES.length; i++) { const id = SS.BODIES[i].id; f.vis[id] = SS.visibleIn(pf.scale, id, pf.pluto); }
+        sysDeepFrame(f, dt);   // SKY-062
         f.focusId = s.focusId; f.selectedId = s.selectedId;
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
@@ -16354,6 +16489,7 @@
 
         if (!s.uiAt || ts - s.uiAt > 250 || ts < s.uiAt) {
           s.uiAt = ts;
+          if (s.deepAge != null || !$("sys-deep-bar").hidden) sysDeepUI(true);   // SKY-062: the bar follows the level
           const CMh = sysCM();
           if (s.level !== "solar" && CMh) {
             setTxt("hud-az", CMh.levelName(s.level, state.lang));
@@ -16937,6 +17073,7 @@
       function sysUpdateCard() {
         const s = state.sys, SS = sysSS(), id = s.selectedId, card = $("sys-card");
         if (!SS || !card || !id) return;
+        sysDeepCard();   // SKY-062
         setTxt("sys-card-l-helio", t("sysLHelio"));
         setTxt("sys-card-l-earth", t("sysLEarth"));
         setTxt("sys-card-l-light", t("sysLLight"));
@@ -17517,6 +17654,19 @@
         on("sys-level-sel", "change", (e) => { setSysLevel(e.target.value, {}); });
         on("sys-card-close", "click", hideSysCard);
         on("sys-ltp-btn", "click", () => sysLtpSet(state.sys.ltpYear == null ? sysLtpNowYear() : null));
+        // SKY-062: deep time
+        on("sys-deep-btn", "click", () => sysDeepSet(state.sys.deepAge == null ? window.SkyDeep.NOW_AGE : null));
+        on("sys-deep-x", "click", () => sysDeepSet(null));
+        on("sys-deep-now", "click", () => sysDeepSet(window.SkyDeep.NOW_AGE));
+        on("sys-deep-play", "click", () => {
+          const s = state.sys, D = window.SkyDeep;
+          if (s.deepAge == null) return;
+          if (!s.deepPlay && D.uOfAge(s.deepAge) >= D.U_MAX - 0.5) s.deepAge = D.ageOfU(0);
+          s.deepPlay = !s.deepPlay; s.deepTw = null; s.deepEvt = null; sysDeepUI(); sysDeepCard();
+        });
+        on("sys-deep-u", "input", (e) => { const s = state.sys; s.deepPlay = false; s.deepTw = null; s.deepEvt = null; s.deepAge = window.SkyDeep.ageOfU(Number(e.target.value) || 0); sysDeepUI(); sysDeepCard(); });
+        on("sys-card-born", "click", () => sysDeepJump("start"));
+        on("sys-card-end", "click", () => sysDeepJump("end"));
         on("sys-ltp-year", "input", (e) => sysLtpSet(+e.target.value));
         on("sys-ltp-now", "click", () => sysLtpSet(sysLtpNowYear()));
         on("sys-ltp-chip", "click", () => sysLtpSet(null));
@@ -17537,7 +17687,7 @@
           openSystem: (o) => openSystemView(o || {}),
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
-          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
+          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
           uniSetLevel: (id, o) => setSysLevel(id, Object.assign({ force: true }, o || {})),
@@ -20467,6 +20617,7 @@
         setTxt("btn-chip-stories", t("chipStories"));
         { const lb = $("sys-lib-btn"); if (lb) { lb.setAttribute("aria-label", t("storyLibOpenAria")); lb.title = t("storyLibOpenAria"); } }
         setTxt("cos-open", t("cosOpen")); if (state.cos && state.cos.open) cosUI();   // SKY-061
+        setTxt("sys-deep-btn", t("sysDeepBtn")); sysDeepUI();   // SKY-062
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
         setTxt("thud-btn-rise", t("thudRise"));

@@ -759,6 +759,40 @@ test("SKY-052: ⭐ Sao của tôi in Vía: the folk year star and the ruling pla
   } finally { await browser.close(); }
 });
 
+test("SKY-057: Earth's card drives its axes across the millennia: tilt of that year, pole star, a chip to come back", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => localStorage.setItem("skw_firstrun_v1", "1"));
+    await page.goto(APP);
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.__skyDebug.openSystem({ level: "solar", select: "Earth", focus: true }));
+    await page.waitForTimeout(1500);
+    // the card's tilt is the obliquity of date (ecliptic of date), 23.44° now
+    assert.match(await page.evaluate(() => document.getElementById("sys-card-axis").textContent), /^23[,.]4[34]°/);
+    await page.evaluate(() => document.getElementById("sys-ltp-btn").click());
+    const set = (y) => page.evaluate((y) => { const s = document.getElementById("sys-ltp-year"); s.value = String(y); s.dispatchEvent(new Event("input", { bubbles: true })); }, y);
+    await set(-2800); await page.waitForTimeout(600);
+    let out = await page.evaluate(() => document.getElementById("sys-ltp-out").textContent);
+    assert.match(out, /2\.801 TCN/); assert.match(out, /Thuban/); assert.match(out, /24,00°/);
+    await set(13600); await page.waitForTimeout(600);
+    out = await page.evaluate(() => document.getElementById("sys-ltp-out").textContent);
+    assert.match(out, /13\.600/); assert.match(out, /Vega/);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().ltpYear), 13600);
+    // zoom down to the Earth–Moon view: the axis label carries the year, a chip brings it back
+    await page.evaluate(() => window.__skyDebug.openSystem({ level: "earth" }));
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => !document.getElementById("sys-ltp-chip").hidden), true);
+    await page.click("#sys-ltp-chip");
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().ltpYear), null);
+    assert.equal(await page.evaluate(() => document.getElementById("sys-ltp-chip").hidden), true);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("SKY-056: zoomed in on the Earth the two axes are named; a selected planet shows its moons (Galilean: true positions)", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {

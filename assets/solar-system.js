@@ -426,7 +426,9 @@
     const spin = [0, 0, 0];
     eqjToEcl(sg * b.P.x, sg * b.P.y, sg * b.P.z, spin, 0);
     let prec = [0, 0, 1];
-    if (id !== "Earth" && id !== "Moon") {
+    if (id === "Earth" && global.SkyLtp) {   // SKY-057: the ecliptic of date (long-term precession), so the tilt is the obliquity of that year
+      try { prec = global.SkyLtp.eclAxes(global.SkyLtp.epochOf(toDate(date).getTime())).prec.slice(); } catch (e) { prec = [0, 0, 1]; }
+    } else if (id !== "Earth" && id !== "Moon") {
       const s = A().HelioState(id, toTime(date)), r = [0, 0, 0], v = [0, 0, 0];
       eqjToEcl(s.x, s.y, s.z, r, 0); eqjToEcl(s.vx, s.vy, s.vz, v, 0);
       const n = [r[1] * v[2] - r[2] * v[1], r[2] * v[0] - r[0] * v[2], r[0] * v[1] - r[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]);

@@ -147,3 +147,9 @@ test("SKY-056: planetary moons have their own answer, apart from artificial sate
   assert.equal(H.answer("trục tuế sai là gì", "vi").id, "axes");
   assert.notEqual(H.answer("vệ tinh ISS", "vi").id, "moons");
 });
+
+test("SKY-057: the axes across the millennia have their own answer", () => {
+  assert.equal(H.answer("ngàn năm sau sao bắc cực có đổi không", "vi").id, "ltp");
+  assert.equal(H.answer("does the pole star change over thousands of years", "en").id, "ltp");
+  assert.equal(H.answer("trục tuế sai là gì", "vi").id, "axes");
+});

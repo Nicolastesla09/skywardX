@@ -57,6 +57,7 @@
     [12.27, 11, 44, 4700], [12.33, 150, 2000, 3000], [12.365, 0.08, 3500, 100000], [12.4, 0.0125, 2, 60000], [13.5, 0.0125, 0.01, 12000], [100, 0.0125, 1e-4, 3000],
   ];
   function sunAt(ageGyr) {
+    if (global.SkyDeep) return global.SkyDeep.sunAt(ageGyr);   // SKY-062: one Sun model for both views
     if (ageGyr <= SUN[0][0]) return { R: SUN[0][1], L: SUN[0][2], T: SUN[0][3] };
     for (let i = 1; i < SUN.length; i++) {
       if (ageGyr <= SUN[i][0]) {
@@ -68,7 +69,7 @@
     return { R: Z[1], L: Z[2], T: Z[3] };
   }
   /* mass loss on the giant branches (1 → 0.668 M☉ at the RGB tip, 0.54 M☉ as a white dwarf): orbits widen as 1/M */
-  function sunMass(ageGyr) { return ageGyr < 11.6 ? 1 : ageGyr < 12.167 ? lerp(1, 0.668, smooth(11.6, 12.167, ageGyr)) : ageGyr < 12.365 ? lerp(0.668, 0.54, smooth(12.17, 12.365, ageGyr)) : 0.54; }
+  function sunMass(ageGyr) { if (global.SkyDeep) return global.SkyDeep.sunMass(ageGyr); return ageGyr < 11.6 ? 1 : ageGyr < 12.167 ? lerp(1, 0.668, smooth(11.6, 12.167, ageGyr)) : ageGyr < 12.365 ? lerp(0.668, 0.54, smooth(12.17, 12.365, ageGyr)) : 0.54; }
   const PLANETS = [["mercury", 0.387, "#B9B2A8", 1.3], ["venus", 0.723, "#E8D3A0", 2], ["earth", 1.0, "#6FB4FF", 2.1], ["mars", 1.524, "#E0785A", 1.6]];
   const R_SUN_AU = 0.00465;
 

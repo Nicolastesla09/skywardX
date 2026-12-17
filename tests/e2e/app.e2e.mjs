@@ -1170,3 +1170,45 @@ test("SKY-061: 💥 Big Bang plays the history of the universe, with computed z 
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-062: deep time in the 3D Solar System — ⏪ when Earth formed, ⏩ when it is swallowed; the Sun grows, planets vanish, orbits widen", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug && window.SkyDeep, null, { timeout: 15000 });
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Earth", focus: false }));
+    await page.waitForTimeout(1200);
+    assert.ok(await page.isVisible("#sys-card-born") && await page.isVisible("#sys-card-end"), "the card offers its beginning and end");
+    assert.equal(await page.textContent("#sys-card-end"), "⏩ Lúc bị nuốt");
+    const vis = () => page.evaluate(() => { const st = window.__skyDebug.sysState(); return { vis: st.frameVis || {}, deep: st.frameDeep }; });
+    await page.evaluate(() => document.getElementById("sys-card-born").click());
+    await page.waitForTimeout(3200);
+    assert.equal(await page.isVisible("#sys-deep-bar"), true, "the deep-time bar shows");
+    assert.equal(await page.textContent("#sys-deep-rel"), "4,51 tỷ năm trước");
+    assert.match(await page.textContent("#sys-deep-evt"), /Mặt Trăng.*Barboni/);
+    let v = await vis();
+    assert.ok(v.deep && v.vis.Earth === true && v.deep.orbit === 1, JSON.stringify(v));
+    await page.evaluate(() => document.getElementById("sys-card-end").click());
+    await page.waitForTimeout(3800);
+    assert.equal(await page.textContent("#sys-deep-rel"), "7,6 tỷ năm nữa");
+    assert.match(await page.textContent("#sys-deep-phase"), /sao khổng lồ đỏ/);
+    v = await vis();
+    assert.ok(v.vis.Earth === false && v.vis.Venus === false && v.vis.Mercury === false && v.vis.Mars === true, "Mercury, Venus, Earth swallowed: " + JSON.stringify(v.vis));
+    assert.ok(v.deep.sunAU > 1.1 && v.deep.orbit > 1.45, "the Sun at ~1.2 AU, orbits widened: " + JSON.stringify(v.deep));
+    // the slider back to the young Sun: the dusty disc, no Earth yet
+    await page.evaluate(() => { const sl = document.getElementById("sys-deep-u"); sl.value = String(window.SkyDeep.uOfAge(0.001)); sl.dispatchEvent(new Event("input")); });
+    await page.waitForTimeout(600);
+    v = await vis();
+    assert.ok(v.deep.disk > 0.9 && v.vis.Earth === false && v.vis.Jupiter === true, JSON.stringify(v));
+    await page.click("#sys-deep-x");
+    await page.waitForTimeout(500);
+    assert.equal(await page.isVisible("#sys-deep-bar"), false);
+    v = await vis();
+    assert.ok(v.deep === null && v.vis.Earth === true, "back to today");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

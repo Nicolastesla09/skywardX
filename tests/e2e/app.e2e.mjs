@@ -418,8 +418,13 @@ test("planet axes: Earth's card gives its tilt and precession, the axes toggle d
     const axes = await page.evaluate(() => (window.SkyWebGLEngine.getSystemScreen().aux.axes || []).map((a) => ({ id: a.id, len: Math.hypot(a.n.x - a.s.x, a.n.y - a.s.y), vis: a.n.vis && a.s.vis })));
     for (const id of ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]) {
       const a = axes.find((x) => x.id === id);
-      assert.ok(a && a.vis && a.len > 12, id + " axis drawn (Uranus lies near the line of sight, so it can look short): " + JSON.stringify(a));
+      // SKY-060: unselected bodies get short spin ticks (~30 px), no precession axis
+      assert.ok(a && a.vis && a.len > 6 && a.len < 60, id + " axis drawn short (Uranus lies near the line of sight, so it can look shorter): " + JSON.stringify(a));
     }
+    // SKY-060: a planet selected from afar shows no moons (their pixel spacing would strew them across the map)
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Saturn", focus: false }));
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => { const m = window.SkyWebGLEngine.getSystemScreen().aux.moons; return m ? m.n : 0; }), 0, "no moons around an unfocused Saturn");
     // SKY-045: the selected planet sits above its card, not under it
     await page.evaluate(() => window.__skyDebug.sysSelect("Earth", true));
     await page.waitForTimeout(2500);

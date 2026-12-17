@@ -4276,8 +4276,12 @@
         if (on) {
           const k = ad.spin.join(",") + "|" + ad.prec.join(",");
           if (b.axis.key !== k) { b.axis.key = k; sysSetAxis(b.axis, ad.spin, ad.prec); }
-          const minPx = b.id === f.axisLabel ? 48 : 28;   // the selected body's axes are drawn long enough to read
-          b.axis.root.scale.setScalar(Math.max(2.2, minPx / Math.max(1, b.pxR * f.gain)) * (b.id === "Saturn" ? 1.25 : 1));
+          // the selected body's axes are drawn long enough to read; SKY-060: the others (⟂ Axes on) are short spin ticks,
+          // no precession axis or cone (every planet's is within a few degrees of the ecliptic pole: nine parallel dashes say nothing)
+          const big = b.id === f.axisLabel, minPx = big ? 44 : 15;
+          b.axis.precL.visible = big;
+          b.axis.cone.material.visible = big;
+          b.axis.root.scale.setScalar(Math.max(big ? 2.2 : 1.6, minPx / Math.max(1, b.pxR * f.gain)) * (b.id === "Saturn" ? 1.25 : 1));
         }
       }
     }

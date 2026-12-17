@@ -514,6 +514,20 @@
       #app-mode-bar button { padding-inline: 5px; font-size: 11px; }
       #brand-subtitle { max-width: 105px; }
     }
+    /* SKY-061: history of the universe */
+    #cos-modal { position: fixed; inset: 0; z-index: 2147482000; background: #020309; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #cos-modal.hidden { display: none; }
+    .cos-time { font: 700 15px "JetBrains Mono", monospace; color: #F4F0E8; text-shadow: 0 1px 3px #000; }
+    .cos-read { font: 500 12px "JetBrains Mono", monospace; color: #8FE3FF; text-shadow: 0 1px 3px #000; }
+    .cos-panel { background: rgba(7,9,15,0.86); border: 1px solid rgba(223,188,114,0.45); border-radius: 16px; backdrop-filter: blur(6px); }
+    .cos-ep-name { font: 700 16px "Be Vietnam Pro", system-ui, sans-serif; color: #DFBC72; }
+    .cos-ep-desc { font: 400 14px/1.45 "Be Vietnam Pro", system-ui, sans-serif; color: #F4F0E8; }
+    .cos-src { font-size: 12px; color: #9AA3B5; }
+    .cos-tag { font: 600 12px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,0.55); border-radius: 8px; padding: 0 6px; white-space: nowrap; }
+    .cos-tag.cos-tag-hypo { color: #C9A8FF; border-color: rgba(201,168,255,0.6); }
+    .cos-btn { min-height: 38px; padding: 4px 10px; border-radius: 10px; background: rgba(20,24,36,0.95); border: 1px solid rgba(244,240,232,0.18); color: #F4F0E8; font: 600 13px "JetBrains Mono", monospace; white-space: nowrap; }
+    .cos-btn.cos-play { background: #DFBC72; color: #07090F; border-color: #DFBC72; }
+    .cos-open { min-height: 30px; padding: 2px 8px; border-radius: 9px; background: rgba(223,188,114,0.14); border: 1px solid rgba(223,188,114,0.6); color: #DFBC72; font: 700 12px "JetBrains Mono", monospace; white-space: nowrap; }
   </style>
   <link rel="stylesheet" href="./assets/account.css" />
   <link rel="stylesheet" href="./assets/feature-guide.css" />
@@ -1416,6 +1430,7 @@
               <div data-story-slot="system" class="sk-story-slot"></div>
               <div class="sk-head flex items-center gap-2 text-[12px] font-mono">
                 <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
+                <button id="cos-open" type="button" class="cos-open shrink-0">💥 Big Bang</button>
                 <button id="sys-level-story" type="button" class="story-btn hidden shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]" aria-label="Nghe chuyện">🔊</button>
                 <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
               </div>
@@ -2561,6 +2576,33 @@
             <p id="life-src" class="text-[12px] text-muted leading-snug"></p>
           </div>
         </div>
+        <!-- SKY-061: the history of the universe, from the Big Bang to the last stars -->
+        <div id="cos-modal" role="dialog" aria-modal="true" aria-labelledby="cos-title" class="hidden flex flex-col">
+          <div class="cos-top flex items-start justify-between gap-2 px-3 pt-3 pb-2">
+            <div class="min-w-0">
+              <p id="cos-title" class="text-sm font-bold text-gold truncate">💥 Lịch sử vũ trụ</p>
+              <p id="cos-time" class="cos-time" aria-live="off">--</p>
+              <p id="cos-read" class="cos-read">--</p>
+            </div>
+            <button id="cos-close" type="button" class="cos-btn shrink-0" aria-label="Đóng">✕</button>
+          </div>
+          <div id="cos-stage" class="flex-1 relative min-h-0"><canvas id="cos-canvas" class="absolute inset-0 w-full h-full"></canvas></div>
+          <div class="cos-panel mx-2.5 mb-2.5 mt-1 p-3 space-y-2">
+            <div class="flex items-baseline gap-2 min-w-0">
+              <p id="cos-ep-name" class="cos-ep-name flex-1 min-w-0">--</p>
+              <span id="cos-ep-tag" class="cos-tag" hidden></span>
+            </div>
+            <p id="cos-ep-desc" class="cos-ep-desc">--</p>
+            <p id="cos-ep-src" class="cos-src">--</p>
+            <input id="cos-u" type="range" min="0" max="1000" step="0.5" value="0" class="w-full sky-range" aria-label="Thời điểm">
+            <div class="flex items-center gap-1.5">
+              <button id="cos-prev" type="button" class="cos-btn" aria-label="Mốc trước">⏮</button>
+              <button id="cos-play" type="button" class="cos-btn cos-play flex-1">▶ Tua từ Big Bang</button>
+              <button id="cos-next" type="button" class="cos-btn" aria-label="Mốc sau">⏭</button>
+              <button id="cos-now" type="button" class="cos-btn">📍 Hôm nay</button>
+            </div>
+          </div>
+        </div>
         <div id="equations-modal" class="hidden absolute inset-0 z-50 bg-obsidian/92 backdrop-blur-md flex flex-col p-3.5 overflow-hidden">
           <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(223,188,114,0.28)] shrink-0">
             <h2 id="eq-modal-title" class="text-sm font-bold text-gold truncate">Physics Equations &amp; Models</h2>
@@ -2821,6 +2863,8 @@
     <script src="./app/astronomy/tonight.js"></script>
     <script src="./app/astronomy/sky-events.js"></script>
     <script src="./app/astronomy/star-life.js"></script>
+    <script src="./app/astronomy/cosmic-history.js"></script>
+    <script src="./app/ui/cosmos-view.js"></script>
     <script src="./app/astronomy/star-search.js"></script>
     <script src="./app/first-run.js"></script>
     <script src="./app/news.js"></script>
@@ -3014,7 +3058,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3554,7 +3598,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -11774,6 +11818,106 @@
         md.classList.remove("hidden");
         lifeLockShow(false);
         renderLifeUI();
+      }
+      /* SKY-061: the history of the universe (app/astronomy/cosmic-history.js + app/ui/cosmos-view.js) */
+      const COS_SPEED = 9, COS_HOLD = 2.4;   // slider units per second while playing; seconds of pause at each epoch
+      function cosSup(n) { return String(n).replace(/[-0-9]/g, (c) => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]); }
+      function cosBig(v) {
+        const loc = state.lang === "en" ? "en-US" : "vi-VN";
+        if (v < 1e4) return Number(v.toPrecision(3)).toLocaleString(loc);
+        const e = Math.floor(Math.log10(v) + 1e-9), m = Math.round(v / Math.pow(10, e) * 10) / 10;
+        return (m === 1 ? "" : m.toLocaleString(loc) + "×") + "10" + cosSup(e);
+      }
+      function cosBigLn(lnv) {   // e^lnv, past what a double holds
+        const l10 = lnv / Math.LN10;
+        return l10 < 300 ? cosBig(Math.exp(lnv)) : "10" + cosSup(Math.floor(l10));
+      }
+      function cosLabels() {
+        return { sun: t("cosLSun"), mw: t("cosLMw"), andromeda: t("cosLAnd"), earthQ: t("cosLEarthQ"), earth: t("cosLEarth"), mercury: t("cosLMercury") };
+      }
+      function cosResize() {
+        const c = $("cos-canvas"), md = $("cos-stage");
+        if (!c || !md) return;
+        const r = md.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.cos.w = Math.max(1, Math.floor(r.width)); state.cos.h = Math.max(1, Math.floor(r.height));
+        c.width = Math.floor(state.cos.w * dpr); c.height = Math.floor(state.cos.h * dpr);
+        state.cos.ctx = c.getContext("2d"); state.cos.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      function openCosmos(u) {
+        const C = window.SkyCosmos, md = $("cos-modal");
+        if (!C || !window.SkyCosmosView || !md) return;
+        const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        state.cos = { open: true, u: u == null ? 0 : u, playing: u == null && !reduce, hold: 0, last: 0, drawn: 0, epU: C.EPOCHS.map((e) => C.uOfT(e.t)), epId: "" };
+        md.classList.remove("hidden");
+        cosResize();
+        cosUI();
+        state.cos.raf = requestAnimationFrame(cosStep);
+      }
+      function closeCosmos() {
+        const md = $("cos-modal");
+        if (md) md.classList.add("hidden");
+        if (state.cos) { state.cos.open = false; state.cos.playing = false; if (state.cos.raf) cancelAnimationFrame(state.cos.raf); }
+        if (skyRenderLoop && skyRenderLoop.wake) skyRenderLoop.wake();   // the sky rested while the history played
+      }
+      function cosStep(ts) {
+        const S = state.cos, C = window.SkyCosmos;
+        if (!S || !S.open) return;
+        S.raf = requestAnimationFrame(cosStep);
+        if (ts - S.drawn < 33) return;                       // ~30 fps: a phone stays cool
+        const dt = S.last ? Math.min(0.1, (ts - S.last) / 1000) : 0;
+        S.last = ts; S.drawn = ts;
+        if (S.playing) {
+          if (S.hold > 0) S.hold -= dt;
+          else {
+            const u0 = S.u, u1 = Math.min(C.U_MAX, u0 + dt * COS_SPEED);
+            const k = S.epU.findIndex((x) => x > u0 && x <= u1);
+            S.u = k >= 0 ? S.epU[k] : u1;
+            if (k >= 0) S.hold = COS_HOLD;
+            if (S.u >= C.U_MAX) S.playing = false;
+          }
+          cosUI();
+        }
+        window.SkyCosmosView.draw(S.ctx, S.w, S.h, C.tOfU(S.u), ts / 1000, cosLabels());
+      }
+      function cosUI() {
+        const S = state.cos, C = window.SkyCosmos;
+        if (!S || !C) return;
+        const en = state.lang === "en", tt = C.tOfU(S.u), ep = C.epochAt(tt), L = en ? ep.en : ep.vi;
+        setTxt("cos-title", t("cosTitle"));
+        setTxt("cos-time", (tt >= C.NOW_S * 0.999999 && tt <= C.NOW_S * 1.000001 ? "" : (tt > C.NOW_S ? t("cosAhead").replace("{t}", C.fmtTime(tt - C.NOW_S, state.lang)) + " · " : "")) + t("cosAfter").replace("{t}", C.fmtTime(tt, state.lang)));
+        let rd;
+        if (tt < 1e-32) rd = t("cosReadInfl");
+        else {
+          const lnA = C.lnAOfT(tt), T = C.tempK(tt), parts = [];
+          if (lnA < -0.005) parts.push("z = " + cosBig(C.zOfT(tt)));
+          if (tt < 1e12 * C.YR) parts.push("T " + (tt < 1 ? "≈ " : "= ") + (T < 10 ? T.toLocaleString(en ? "en-US" : "vi-VN", { maximumFractionDigits: 2 }) : cosBig(T)) + " K");
+          parts.push(lnA < -0.005 ? t("cosSmaller").replace("{n}", cosBigLn(-lnA)) : lnA > 0.005 ? t("cosBigger").replace("{n}", cosBigLn(lnA)) : t("cosToday"));
+          rd = parts.join(" · ");
+        }
+        setTxt("cos-read", rd);
+        if (S.epId !== ep.id + state.lang) {
+          S.epId = ep.id + state.lang;
+          setTxt("cos-ep-name", L.name);
+          setTxt("cos-ep-desc", L.desc);
+          setTxt("cos-ep-src", t("cosSrc") + " " + ep.src);
+          const tag = $("cos-ep-tag");
+          if (tag) { tag.hidden = !(ep.hypo || ep.approx); tag.textContent = ep.hypo ? t("cosHypo") : t("cosApprox"); tag.classList.toggle("cos-tag-hypo", !!ep.hypo); }
+        }
+        const sl = $("cos-u"); if (sl && document.activeElement !== sl) sl.value = String(S.u);
+        if (sl) sl.setAttribute("aria-valuetext", C.fmtTime(tt, state.lang) + " · " + L.name);
+        setTxt("cos-play", S.playing ? t("cosPause") : S.u <= 0.5 ? t("cosPlay") : S.u >= C.U_MAX ? t("cosReplay") : t("cosResume"));
+        $("cos-play") && $("cos-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
+        setTxt("cos-now", t("cosNow"));
+        [["cos-prev", "cosPrev"], ["cos-next", "cosNext"], ["cos-close", "cosClose"]].forEach(([id, k]) => { const b = $(id); if (b) b.setAttribute("aria-label", t(k)); });
+      }
+      function cosJump(dir) {
+        const S = state.cos, C = window.SkyCosmos;
+        if (!S) return;
+        S.playing = false; S.hold = 0;
+        const eps = S.epU;
+        if (dir > 0) { const k = eps.findIndex((x) => x > S.u + 0.01); S.u = k >= 0 ? eps[k] : C.U_MAX; }
+        else { let k = -1; for (let i = 0; i < eps.length; i++) if (eps[i] < S.u - 0.01) k = i; S.u = k >= 0 ? eps[k] : 0; }
+        cosUI();
       }
       function closeLifeModal() {
         const md = $("life-modal");
@@ -20322,6 +20466,7 @@
         setTxt("btn-chip-habitable", t("chipHabitable"));
         setTxt("btn-chip-stories", t("chipStories"));
         { const lb = $("sys-lib-btn"); if (lb) { lb.setAttribute("aria-label", t("storyLibOpenAria")); lb.title = t("storyLibOpenAria"); } }
+        setTxt("cos-open", t("cosOpen")); if (state.cos && state.cos.open) cosUI();   // SKY-061
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
         setTxt("thud-btn-rise", t("thudRise"));
@@ -21261,6 +21406,20 @@
         };
         on("det-btn-life", "click", () => { if (state.lifeObj) openLifeModal(state.lifeObj); });
         on("btn-close-life", "click", closeLifeModal);
+        on("cos-open", "click", () => openCosmos());
+        on("cos-close", "click", closeCosmos);
+        on("cos-prev", "click", () => cosJump(-1));
+        on("cos-next", "click", () => cosJump(1));
+        on("cos-now", "click", () => { if (state.cos) { state.cos.playing = false; state.cos.hold = 0; state.cos.u = window.SkyCosmos.U_NOW; cosUI(); } });
+        on("cos-play", "click", () => {
+          const S = state.cos, C = window.SkyCosmos;
+          if (!S) return;
+          if (!S.playing && S.u >= C.U_MAX) S.u = 0;
+          S.playing = !S.playing; S.hold = 0; cosUI();
+        });
+        on("cos-u", "input", (e) => { if (state.cos) { state.cos.playing = false; state.cos.hold = 0; state.cos.u = Number(e.target.value) || 0; cosUI(); } });
+        window.addEventListener("resize", () => { if (state.cos && state.cos.open) cosResize(); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.cos && state.cos.open) closeCosmos(); });
         on("btn-life-play", "click", lifePlayToggle);
         on("wow-go", "click", wowGo);
         on("wow-life", "click", wowLife);
@@ -23947,7 +24106,7 @@
             });
             skyRenderLoop = window.SkyLifecycle.createRenderLoop({
               onFrame: drawSkyFrame,
-              isActive: () => state.activeTab === "sky",
+              isActive: () => state.activeTab === "sky" && !(state.cos && state.cos.open),   // SKY-061: the history scene draws alone
               fpsCap: skyFpsCap,
               onQualityChange: (tier) => {
                 if (window.SkyWebGLEngine && window.SkyWebGLEngine.setQualityTier) {

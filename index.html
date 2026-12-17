@@ -211,6 +211,16 @@
     .news-toast { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 90; padding: 10px 14px; border-radius: 14px; text-align: left;
       background: rgba(16, 21, 33, 0.97); border: 1px solid rgba(223, 188, 114, 0.7); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); color: #F4F0E8; font-size: 13px; line-height: 1.4; animation: newsToastIn .28s ease-out; }
     .news-toast[hidden] { display: none; }
+    /* SKY-059: red night light — multiplies every pixel by red, so the eyes keep their dark adaptation outdoors */
+    #red-night { position: fixed; inset: 0; background: #b81400; mix-blend-mode: multiply; pointer-events: none; z-index: 2147483000; }
+    #red-night[hidden] { display: none; }
+    #btn-red-night { border: 1px solid rgba(255,90,70,0.35); }
+    #btn-red-night[aria-pressed="true"] { background: rgba(255,40,20,0.25); border-color: rgba(255,80,60,0.7); }
+    /* SKY-057 controls (the shipped Tailwind build has no arbitrary colours, so they live here) */
+    #sys-ltp-btn { border: 1px solid rgba(143,227,255,0.45); color: #8FE3FF; }
+    #sys-ltp-chip { border: 1px solid rgba(143,227,255,0.55); color: #8FE3FF; background: rgba(7,9,15,0.92); }
+    /* SKY-059: the object card reads in the UI font; figures keep even widths */
+    #sys-card { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
     /* SKY-054: missed sky events and the replay bar */
     .news-card.past { opacity: 0.92; border-style: dashed; }
     .news-miss { color: #E0A05A; font-weight: 700; }
@@ -523,6 +533,7 @@
               <span class="w-1.5 h-1.5 rounded-full bg-jade"></span>
               <span id="status-catalog-label">LOCAL</span>
             </span>
+            <button id="btn-red-night" type="button" aria-pressed="false" title="Đèn đỏ khi ngắm sao" aria-label="Đèn đỏ khi ngắm sao" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[12px] leading-none">🔴</button>
           </div>
 
           <div class="flex flex-col items-center leading-tight min-w-0">
@@ -549,7 +560,7 @@
         <!-- Blueprint v3.1: 1-Tap Mode Switcher + PRO Badge Row -->
         <div id="app-mode-bar" class="flex items-center justify-between gap-2 w-full" role="group" aria-label="Experience Mode">
           <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-surface/90 border border-[rgba(223,188,114,0.28)]">
-            <button id="mode-pill-eastern" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition">Bầu Trời</button>
+            <button id="mode-pill-eastern" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition">Tử Vi</button>
             <button id="mode-pill-astro" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold text-obsidian transition">Vật Lý</button>
             <button id="mode-pill-ceiling" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition">Chiếu Trần</button>
           </div>
@@ -820,7 +831,7 @@
               <div id="sky-hud-status-row" class="flex items-center gap-1.5 pointer-events-auto max-w-full">
                 <button id="hud-status-pill" type="button"
                   class="min-w-0 shrink px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory truncate text-left hover:border-gold transition">
-                  <span id="hud-az">AZ 180°</span> • <span id="hud-alt">ALT +26°</span> • <span id="hud-time-mini" class="text-gold">LIVE</span><span id="hud-fov" class="hidden">ZOOM 1.0×</span><span id="hud-sim-time-pill" class="hidden">LIVE</span>
+                  <span id="hud-az">Hướng 180°</span> • <span id="hud-alt">Cao +26°</span> • <span id="hud-time-mini" class="text-gold">Trực tiếp</span><span id="hud-fov" class="hidden">ZOOM 1.0×</span><span id="hud-sim-time-pill" class="hidden">LIVE</span>
                 </button>
                 <button id="btn-sky-location" type="button" title="Địa điểm ngắm sao"
                   class="shrink-0 px-2 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[11px] font-mono text-jade hover:bg-jade/15 transition flex items-center gap-1 max-w-[116px]">
@@ -1360,7 +1371,7 @@
               <img id="orb-sdo-img" data-tier="full" class="hidden w-24 h-24 rounded-lg" referrerpolicy="no-referrer" alt="SDO HMI">
               </div>
             </div>
-            <button id="sys-ltp-chip" type="button" hidden class="absolute left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full bg-[rgba(7,9,15,0.92)] border border-[rgba(143,227,255,0.55)] text-[#8FE3FF] text-[12px] font-mono whitespace-nowrap" style="top:118px">⏳ <span id="sys-ltp-chip-y">--</span> · <span id="sys-ltp-chip-x">⟲ Hiện tại</span></button>
+            <button id="sys-ltp-chip" type="button" hidden class="absolute left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full text-[12px] font-mono whitespace-nowrap" style="top:118px">⏳ <span id="sys-ltp-chip-y">--</span> · <span id="sys-ltp-chip-x">⟲ Hiện tại</span></button>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[12px] font-mono space-y-1">
               <div id="sys-card-head" class="flex items-center justify-between gap-2">
@@ -1381,7 +1392,7 @@
                 <span id="sys-card-l-prec" class="text-muted">Tuế sai trục</span><span id="sys-card-prec" class="text-ivory text-right" title="">--</span>
               </div>
               <div id="sys-ltp-row" class="hidden space-y-1">
-                <button id="sys-ltp-btn" type="button" aria-expanded="false" aria-controls="sys-ltp" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(143,227,255,0.45)] text-[#8FE3FF] text-[12px]">⏳ Trục qua các thiên niên kỷ</button>
+                <button id="sys-ltp-btn" type="button" aria-expanded="false" aria-controls="sys-ltp" class="px-2 py-1 rounded-lg bg-surface text-[12px]">⏳ Trục qua các thiên niên kỷ</button>
                 <div id="sys-ltp" class="hidden space-y-1">
                   <input id="sys-ltp-year" type="range" min="-26000" max="26000" step="100" value="2000" class="w-full sky-range" aria-label="Năm" />
                   <div class="flex items-start gap-1.5">
@@ -2671,6 +2682,7 @@
         <p id="wow-line" class="wow-line"></p>
         <div class="wow-acts">
           <button id="wow-go" type="button" class="wow-btn wow-primary"></button>
+          <button id="wow-ar" type="button" class="wow-btn" hidden></button>
           <button id="wow-life" type="button" class="wow-btn"></button>
         </div>
         <p id="wow-hint" class="wow-hint"></p>
@@ -2696,6 +2708,7 @@
       </div>
 
       <!-- BOTTOM NAVIGATION BAR (2 tabs in Astrophysics default; 4 tabs when Eastern Sky toggled) -->
+      <div id="red-night" hidden aria-hidden="true"></div>
       <button id="news-toast" type="button" class="news-toast" hidden aria-live="polite"></button>
       <nav id="app-bottom-nav" class="shrink-0 h-16 bg-obsidian/95 border-t border-[rgba(244,240,232,0.11)] grid grid-cols-3 z-30">
         <button data-tab="sky" type="button"
@@ -2858,6 +2871,10 @@
         try { window.localStorage.removeItem(key); } catch (e) {}
       };
 
+      /* SKY-059: plain words for the HUD in Vietnamese (AZ / ALT / LIVE stay in English) */
+      const wAz = () => (typeof state !== "undefined" && state.lang === "en" ? "AZ" : "Hướng");
+      const wAlt = () => (typeof state !== "undefined" && state.lang === "en" ? "ALT" : "Cao");
+      const wLive = () => (typeof state !== "undefined" && state.lang === "en" ? "LIVE" : "Trực tiếp");
       const DEG = Math.PI / 180;
       const RAD = 180 / Math.PI;
       const STORAGE_KEY = "skyward_profile_v2";
@@ -2967,7 +2984,7 @@
           sysScaleInner: "Hệ trong",
           sysScaleAria: "Tỉ lệ khoảng cách",
           sysFocusAria: "Tâm nhìn",
-          sysLive: "⟲ LIVE",
+          sysLive: "⟲ Trực tiếp",
           sysRev: "⇄ Lùi",
           sysPause: "⏸",
           sysPlay: "▶",
@@ -9164,8 +9181,8 @@
             + (ent && ent.uni && ent.route !== "uni" && ent.kind !== "sun" && ent.kind !== "moon" ? miniBtn(`data-uni-id="${escapeHtml(item.id)}"`, "🌌 " + (isEn ? "Cosmic map" : "Bản đồ vũ trụ")) : "")
             + (ent && ent.route === "uni" && item.hasPos !== false && regNum(ent.ra) ? miniBtn(`data-sky-id="${escapeHtml(item.id)}"`, "🌐 " + (isEn ? "In the sky" : "Trên bầu trời")) : "");
           const storyBtn = storyCanTellCat(item) ? `<button type="button" data-story-id="${escapeHtml(item.id)}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[12px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(storyBtnAria(item, isEn))}">🔊${storyDurLabel(item)}</button>` : "";
-          const rt1 = item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : isHomeWorld ? "0 ly" : noPos ? "🌌" : `ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`;
-          const rt2 = item.craftOnly ? (isEn ? "CARD" : "THẺ") : isHomeWorld ? "LAT/LON" : noPos ? (isEn ? "MAP" : "BẢN ĐỒ") : `AZ ${Math.round(hor.az)}°`;
+          const rt1 = item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : isHomeWorld ? "0 ly" : noPos ? "🌌" : `${wAlt()} ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`;
+          const rt2 = item.craftOnly ? (isEn ? "CARD" : "THẺ") : isHomeWorld ? "LAT/LON" : noPos ? (isEn ? "MAP" : "BẢN ĐỒ") : `${wAz()} ${Math.round(hor.az)}°`;
           const idShow = HYG.tags.has(item.id) ? HYG.tags.get(item.id) : /^HYG[_\d]/.test(item.id) ? (item.hip ? "HIP " + item.hip : "") : item.id.replace(/_/g, " ").replace(/^NM:/, "").replace(/^G:/, "").replace(/^U:/, "");   // an internal HYG row id is not a name: show the HIP number or nothing
           return `
             <div data-pick-id="${escapeHtml(item.id)}" data-pick-type="${item.type}" role="button" tabindex="0"
@@ -12068,8 +12085,23 @@
         return true;
       }
       function newsItems(now) { return NEWS.feed.concat(newsSky(now)); }
+      /* SKY-059: a fresh install starts with nothing unread and no banner: what is already there when the app first
+         gets its news is marked read and announced once; later posts are new. Devices that already have read/announced
+         lists (upgrades) are left as they are. */
+      const NEWS_INIT_KEY = "skw_news_init_v1";
+      function newsFirstRunSeed() {
+        const N = window.SkyNews, SN = window.SkyNotify;
+        if (!N || storageGet(NEWS_INIT_KEY)) return;
+        if (storageGet(N.KEY_SEEN) == null && (!SN || storageGet(SN.KEY_ANNOUNCED) == null)) {
+          const items = newsItems(Date.now());
+          storageSet(N.KEY_SEEN, N.serializeSeen(N.markSeen([], items)));
+          if (SN) storageSet(SN.KEY_ANNOUNCED, JSON.stringify(NEWS.feed.map((i) => i.id)));
+        }
+        storageSet(NEWS_INIT_KEY, "1");
+      }
       function newsBadge() {
         const b = $("nav-news-badge"); if (!b || !window.SkyNews) return;
+        if (!storageGet(NEWS_INIT_KEY)) { b.classList.add("hidden"); return; }   // nothing counts as unread before the first seed
         const n = window.SkyNews.unread(newsItems(Date.now()), newsSeen());
         b.classList.toggle("hidden", n <= 0 || state.activeTab === "news");
         b.textContent = n > 9 ? "9+" : String(n);
@@ -12092,6 +12124,7 @@
         }
         NEWS.feed = N.sanitizeFeed(raw, Date.now());
         NEWS.fetchedAt = Date.now(); NEWS.loading = false;
+        newsFirstRunSeed();
         newsBadge();
         notifyAnnounce();
         if (state.activeTab === "news") newsRender(false);
@@ -12177,6 +12210,17 @@
         const r = SN.pickNews(NEWS.feed, newsSeen(), SN.parseList(storageGet(SN.KEY_ANNOUNCED)));
         storageSet(SN.KEY_ANNOUNCED, JSON.stringify(r.announced));
         if (r.item && state.activeTab !== "news") newsToast(N.text(r.item.title, state.lang));
+      }
+      /* SKY-059: red night light (remembered on this device); the 🔴 in the header and the one in Lớp share setNightVision */
+      const RED_KEY = "skw_red_night_v1";
+      function redNightToggle() {
+        setNightVision(!state.nightVision);
+        showToast(state.nightVision ? (state.lang === "en" ? "🔴 Red light on: your eyes stay dark-adapted" : "🔴 Đã bật đèn đỏ: mắt giữ được độ quen tối")
+                                    : (state.lang === "en" ? "Red light off" : "Đã tắt đèn đỏ"));
+      }
+      function redNightInit() {
+        on("btn-red-night", "click", redNightToggle);
+        if (storageGet(RED_KEY) === "1") setNightVision(true);
       }
       function notifyInit() {
         on("news-toast", "click", () => { newsToastHide(); switchTab("news"); });
@@ -12328,6 +12372,7 @@
           if (b) newsAct(b.dataset.newsAct);
         });
         on("news-refresh", "click", () => { NEWS.fetchedAt = 0; newsRender(false); newsFetch(true); });
+        redNightInit();
         notifyInit();
         setTimeout(() => newsFetch(true), 1500);
         setInterval(() => { if (!document.hidden) newsFetch(false); }, 30 * 60000);
@@ -12348,12 +12393,24 @@
         const go = $("wow-go");
         if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); }
         setTxt("wow-life", en ? "💥 See a star die" : "💥 Xem một ngôi sao chết");
+        {   // SKY-059: on a phone, the quickest "wow": hold it up and the sky follows
+          const ar = $("wow-ar");
+          if (ar) { ar.hidden = !wowCanAR(); ar.textContent = en ? "📱 Hold your phone up to the sky" : "📱 Giơ điện thoại lên trời"; }
+        }
         setTxt("wow-hint", en ? "Or search any of 120,000 stars: “nearest”, “red giants”, “HD 209458”…" : "Hoặc tìm trong 120.000 sao: “sao gần nhất”, “khổng lồ đỏ”, “HD 209458”…");
         const sk = $("wow-skip"); if (sk) sk.setAttribute("aria-label", en ? "Skip" : "Bỏ qua");
         card.hidden = false;
         FR.markSeen(store);            // once per device, also when the card is left open
         guideHideOffer();
         return true;
+      }
+      function wowCanAR() {
+        try { return typeof DeviceOrientationEvent !== "undefined" && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
+      }
+      function wowAR() {
+        wowClose();
+        if (state.compassOn) return;
+        const b = $("btn-toggle-compass"); if (b) b.click();   // same path as the 🧭 button: asks for the sensor where needed, then the dome follows the phone
       }
       function wowClose() {
         const card = $("wow-card"); if (card) card.hidden = true;
@@ -12487,8 +12544,8 @@
           const hName = isEn ? hero.nameEn : hero.nameVi;
           const peakLabel = `${String(hero.peakMd[1]).padStart(2, "0")}/${String(hero.peakMd[0]).padStart(2, "0")}`;
           const radStatus = hero.alt > 5
-            ? `AZ ${Math.round(hero.az)}° (${azimuthToCompassLabel(hero.az, state.lang)}) • ALT +${Math.round(hero.alt)}°`
-            : (isEn ? `Rises later (ALT ${Math.round(hero.alt)}°)` : `Chờ mọc cao (ALT ${Math.round(hero.alt)}°)`);
+            ? `${wAz()} ${Math.round(hero.az)}° (${azimuthToCompassLabel(hero.az, state.lang)}) • ALT +${Math.round(hero.alt)}°`
+            : (isEn ? `Rises later (${wAlt()} ${Math.round(hero.alt)}°)` : `Chờ lên cao (đang ${Math.round(hero.alt)}°)`);
 
           setHtml("meteor-hero-card", `
             <div class="flex items-start justify-between gap-2">
@@ -12513,7 +12570,7 @@
             const hor = raDecToAltAz(hero.ra, hero.dec, ss.lst, state.profile.lat);
             if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
             state.slewingTo = { az: hor.az, alt: Math.max(-20, hor.alt), fov: 56, globeZoom: 1.18 };
-            showToast(`${hName} • AZ ${Math.round(hor.az)}° / ALT ${Math.round(hor.alt)}°`);
+            showToast(`${hName} • ${wAz()} ${Math.round(hor.az)}° / ${wAlt()} ${Math.round(hor.alt)}°`);
             syncZoomRockerPosition();
           });
         }
@@ -12528,7 +12585,7 @@
               class="w-full p-2 rounded-xl bg-surface/75 border border-[rgba(244,240,232,0.1)] hover:border-gold transition flex items-center justify-between gap-2 text-left text-[12px]">
               <div class="min-w-0">
                 <p class="font-semibold text-ivory truncate">${escapeHtml(n)} <span class="text-[12px] text-muted font-mono">(${sh.parent})</span></p>
-                <p class="text-[12px] font-mono text-muted">${isEn ? "Peak" : "Đỉnh"} ${peakStr} • ZHR ${sh.zhr} • ALT ${Math.round(sh.alt)}°</p>
+                <p class="text-[12px] font-mono text-muted">${isEn ? "Peak" : "Đỉnh"} ${peakStr} • ZHR ${sh.zhr} • ${wAlt()} ${Math.round(sh.alt)}°</p>
               </div>
               <span class="font-mono text-[12px] font-bold ${stCls} shrink-0">${stLbl}</span>
             </button>
@@ -12548,7 +12605,7 @@
               const hor = raDecToAltAz(found.ra, found.dec, ss.lst, state.profile.lat);
               if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
               state.slewingTo = { az: hor.az, alt: hor.alt, fov: 56, globeZoom: 1.15 };
-              showToast(`${isEn ? found.nameEn : found.nameVi} • ALT ${Math.round(hor.alt)}°`);
+              showToast(`${isEn ? found.nameEn : found.nameVi} • ${wAlt()} ${Math.round(hor.alt)}°`);
               syncZoomRockerPosition();
             });
           });
@@ -12603,7 +12660,7 @@
         setTxt("thud-badge", tm.label);
         setTxt("thud-meta", `${obj.mag != null ? "mag " + obj.mag.toFixed(1) + " • " : ""}${formatDistance(distLy, state.lang)}`);
         setTxt("thud-title", objTitleWithId(obj));
-        setTxt("thud-coords", `AZ ${Math.round(hor.az)}° • ALT ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
+        setTxt("thud-coords", `${wAz()} ${Math.round(hor.az)}° • ${wAlt()} ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
         { const ob = $("thud-btn-orbit"); if (ob) ob.classList.toggle("hidden", obj.id === "Pluto"); }
         {   // planets beyond the naked eye (Neptune, Pluto): say what it takes to see them
           const fEl = $("thud-faint"), mg = obj.type === "planet" && typeof obj.mag === "number" ? obj.mag : null;
@@ -14996,7 +15053,7 @@
         const el = $("orb-peek-meta"), orb = state.orbit;
         if (!el) return;
         const rtEff = orbitRtEffective();
-        const txt = altTxt + (rtEff ? " • " + (state.timelapseOn ? "⏩ ×600" : (orb.rtSuspended ? t("orbRtPaused") : "LIVE")) : "");
+        const txt = altTxt + (rtEff ? " • " + (state.timelapseOn ? "⏩ ×600" : (orb.rtSuspended ? t("orbRtPaused") : wLive())) : "");
         if (el._t !== txt) { el._t = txt; el.textContent = txt; }
         const m = /text-\S+/.exec(zInfo && zInfo.cls || "");
         const cls = "min-w-0 truncate text-[12px] whitespace-nowrap " + (m ? m[0] : "text-muted");
@@ -15759,7 +15816,7 @@
         if (!el) return;
         const lv = s.level || "solar";
         let txt = CM ? CM.levelName(lv, state.lang) : "";
-        if (lv === "solar" || lv === "earth") { const d = simDate || getSimDate(); txt += " • " + (!s.paused && s.speed === "live" ? "LIVE" : sysRateText()) + " • " + fmtObsDate(d, state.lang) + " " + fmtObsHM(d); }
+        if (lv === "solar" || lv === "earth") { const d = simDate || getSimDate(); txt += " • " + (!s.paused && s.speed === "live" ? wLive() : sysRateText()) + " • " + fmtObsDate(d, state.lang) + " " + fmtObsHM(d); }
         if (el._t !== txt) { el._t = txt; el.textContent = txt; }
       }
       function sysRateText() {
@@ -17635,7 +17692,7 @@
         } else {
           setTxt("hud-az", `LAT ${latSign}${Math.round(orb.latDeg)}° • LON ${Math.round(orb.lonDeg)}°`);
         }
-        setTxt("hud-alt", `ALT ${altTxt}`);
+        setTxt("hud-alt", `${wAlt()} ${altTxt}`);
         setTxt("hud-time-mini", `${orb.dist.toFixed(2)}R`);
       }
 
@@ -19190,16 +19247,16 @@
           drawGlobe3DFrame(ts, dt, simDate, ss, lst);
           if (_pt0) { state.perf.n++; state.perf.ms += performance.now() - _pt0; }
           drawCompassStrip();
-          setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
-          setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
+          setTxt("hud-az", `${wAz()} ${Math.round(state.viewAz)}°`);
+          setTxt("hud-alt", `${wAlt()} ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "dome2d") {
           updateDomeCompass();
           const _pt1 = state.perf.on ? performance.now() : 0;
           drawDome2DFrame(ts, dt, simDate, ss, lst);
           if (_pt1) { state.perf.n++; state.perf.ms += performance.now() - _pt1; }
           drawCompassStrip();
-          setTxt("hud-az", `AZ ${Math.round(state.viewAz)}°`);
-          setTxt("hud-alt", `ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
+          setTxt("hud-az", `${wAz()} ${Math.round(state.viewAz)}°`);
+          setTxt("hud-alt", `${wAlt()} ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`);
         } else if (state.skyMode === "cockpit3d") {
           drawCockpit3DFrame(ts, dt, simDate, ss);
         } else if (state.skyMode === "orbit3d") {
@@ -19312,7 +19369,7 @@
         const isLive = state.customBaseMs == null && state.timeOffsetMin === 0;
         const tmStr = fmtObsHM(simDate);
         const dateStrFull = fmtObsDate(simDate, state.lang);
-        let epochTag = isLive ? "LIVE" : (state.customBaseMs != null ? `${tmStr} • ${dateStrFull}` : tmStr);
+        let epochTag = isLive ? wLive() : (state.customBaseMs != null ? `${tmStr} • ${dateStrFull}` : tmStr);
         if (state.cosmicEpochYears !== 0 && state.cosmicEpoch !== "now") {
           epochTag = isEn ? `EPOCH ${state.cosmicEpoch}` : `${state.cosmicEpoch}`;
         } else if (state.yearOffset !== 0) {
@@ -19342,8 +19399,9 @@
         const cr = state.catReady;
         const n = window.SkyWebGLEngine && window.SkyWebGLEngine.skyStarStats ? window.SkyWebGLEngine.skyStarStats().loaded : 0;
         const cnt = state.webglReady && n > 0 ? n : (state.catStars2dTotal || 0);
-        if (state.webglReady) setTxt("status-catalog-label", cnt > 0 ? `WEBGL • ${fmtStarCount(cnt)} ★` : "WEBGL • LOCAL");
-        else setTxt("status-catalog-label", cnt > 0 ? `${fmtStarCount(cnt)} ★` : "LOCAL");
+        const dbgChip = /[?&]debug=1\b/.test(location.search);   // SKY-059: engine details only for debugging
+        if (dbgChip) setTxt("status-catalog-label", (state.webglReady ? "WEBGL • " : "") + (cnt > 0 ? `${fmtStarCount(cnt)} ★` : "LOCAL"));
+        else setTxt("status-catalog-label", cnt > 0 ? `${fmtStarCount(cnt)} ★` : (state.lang === "en" ? "offline" : "ngoại tuyến"));
       }
       function loadSkyTier(name) {
         return fetch("./assets/stars/" + name).then((r) => { if (!r.ok) throw new Error(name + " " + r.status); return r.arrayBuffer(); }).then((b) => window.SkyCatalog.parseSks2(b));
@@ -19474,7 +19532,7 @@
           sctx.fillText(
             v
               ? `${v.dayCan} ${v.dayChi} • ${state.lang === "en" ? "Golden Hour" : "Giờ vàng"} ${v.goldenHour}`
-              : `AZ ${Math.round(state.viewAz)}° • ALT ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`,
+              : `${wAz()} ${Math.round(state.viewAz)}° • ${wAlt()} ${state.viewAlt >= 0 ? "+" : ""}${Math.round(state.viewAlt)}°`,
             330,
             1295
           );
@@ -21156,6 +21214,7 @@
         on("btn-life-play", "click", lifePlayToggle);
         on("wow-go", "click", wowGo);
         on("wow-life", "click", wowLife);
+        on("wow-ar", "click", wowAR);
         on("wow-skip", "click", wowClose);
         on("btn-life-unlock", "click", () => openPricingModal(lifeT().proMsg));
         on("btn-life-lock-later", "click", () => lifeLockShow(false));
@@ -21431,7 +21490,7 @@
           syncOrbitControlsUI();
         });
         on("orb-btn-realtime", "click", () => setOrbitRealtime(!state.orbit.realtime));
-        on("orb-btn-now", "click", () => { goLiveTime(); showToast("⟲ LIVE"); });
+        on("orb-btn-now", "click", () => { goLiveTime(); showToast(t("sysLive")); });
         on("orb-btn-earthview", "click", () => { state.orbit.rtAnchor = null; aimOrbitDefault(false); });
         on("orb-btn-mypin", "click", () => orbitCenterOnObserver(true));
         on("orb-btn-skyhere", "click", () => {
@@ -22373,6 +22432,11 @@
         state.nightVision = !!on;
         const sh = $("phone-shell");
         if (sh) sh.classList.toggle("night-vision", state.nightVision);
+        // SKY-059: the whole screen, sky and cards included, goes red (the class above only tinted the bars); remembered
+        const ov = $("red-night"); if (ov) ov.hidden = !state.nightVision;
+        const b = $("btn-red-night");
+        if (b) { b.setAttribute("aria-pressed", state.nightVision ? "true" : "false"); const tt = state.lang === "en" ? "Red night light" : "Đèn đỏ khi ngắm sao"; b.title = tt; b.setAttribute("aria-label", tt); }
+        storageSet(RED_KEY, state.nightVision ? "1" : "0");
         syncV31HudVisibility();
       }
 
@@ -22475,7 +22539,7 @@
         setCls("mode-pill-astro", mode === "astrophysics" ? actCls : idlCls);
         setCls("mode-pill-ceiling", mode === "ceiling" ? actCls : idlCls);
 
-        setTxt("mode-pill-eastern", isEn ? "Sky" : "Bầu Trời");
+        setTxt("mode-pill-eastern", isEn ? "Astrology" : "Tử Vi");   // SKY-059: was "Bầu Trời", which hid Tử Vi and clashed with the Sky tab
         setTxt("mode-pill-astro", isEn ? "Astro" : "Vật Lý");
         setTxt("mode-pill-ceiling", isEn ? "Ceiling" : "Chiếu Trần");
 
@@ -22486,7 +22550,7 @@
         setTxt("set-mode-lbl", t("setModeLbl"));
 
         for (const [id, value, vi, en] of [
-          ["eastern", "eastern", "Bầu trời", "Sky"],
+          ["eastern", "eastern", "Tử Vi", "Astrology"],
           ["astro", "astrophysics", "Vật lý", "Astro"],
           ["ceiling", "ceiling", "Chiếu trần", "Ceiling"],
         ]) {

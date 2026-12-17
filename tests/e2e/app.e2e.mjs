@@ -778,6 +778,40 @@ test("SKY-052: ⭐ Sao của tôi in Vía: the folk year star and the ruling pla
   } finally { await browser.close(); }
 });
 
+test("SKY-059: a fresh install opens calm (no banner, nothing unread); Tử Vi is named; plain words in the HUD; 🔴 red light covers everything and is remembered", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    const FEED = { v: 1, items: [{ id: "old-1", date: "2026-01-01", title: { vi: "Tin có sẵn" } }] };
+    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; });
+    await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(FEED) }));
+    await page.goto(APP.replace("?debug=1", "?debug=1&e2e=fresh"));
+    await page.waitForFunction(() => localStorage.getItem("skw_news_init_v1") === "1", null, { timeout: 15000 });
+    await page.waitForTimeout(800);
+    const st = await page.evaluate(() => ({
+      toast: !document.getElementById("news-toast").hidden,
+      badge: !document.getElementById("nav-news-badge").classList.contains("hidden"),
+      pill: document.getElementById("mode-pill-eastern").textContent.trim(),
+      az: document.getElementById("hud-az").textContent,
+      alt: document.getElementById("hud-alt").textContent,
+    }));
+    assert.deepEqual({ toast: st.toast, badge: st.badge, pill: st.pill }, { toast: false, badge: false, pill: "Tử Vi" });
+    assert.match(st.az, /^Hướng \d+°$/); assert.match(st.alt, /^Cao [+-]?\d+°$/);
+    // 🔴: one switch for the header button and the Lớp one; a red layer over the whole screen; remembered
+    await page.click("#btn-red-night");
+    const red = await page.evaluate(() => { const o = document.getElementById("red-night"), cs = getComputedStyle(o); return { on: !o.hidden, blend: cs.mixBlendMode, pos: cs.position, pe: cs.pointerEvents, pressed: document.getElementById("btn-red-night").getAttribute("aria-pressed"), shell: document.getElementById("phone-shell").classList.contains("night-vision"), saved: localStorage.getItem("skw_red_night_v1") }; });
+    assert.deepEqual(red, { on: true, blend: "multiply", pos: "fixed", pe: "none", pressed: "true", shell: true, saved: "1" });
+    await page.reload();
+    await page.waitForTimeout(2500);
+    assert.equal(await page.evaluate(() => !document.getElementById("red-night").hidden), true, "remembered");
+    await page.evaluate(() => document.getElementById("btn-toggle-nightvis").click());   // the Lớp switch turns the same light off
+    assert.equal(await page.evaluate(() => [document.getElementById("red-night").hidden, localStorage.getItem("skw_red_night_v1")].join()), "true,0");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("SKY-057: Earth's card drives its axes across the millennia: tilt of that year, pole star, a chip to come back", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
@@ -1003,7 +1037,8 @@ test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* ignore */ } });
+    // not a fresh install (SKY-059 starts a fresh one with nothing unread): these posts arrive after the first visit
+    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); } catch (e) { /* ignore */ } });
     await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(FEED) }));
     await page.goto(APP);
     await page.waitForFunction(() => document.readyState === "complete");
@@ -1045,7 +1080,8 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* ignore */ } });
+    // not a fresh install (SKY-059 starts a fresh one with nothing unread): these posts arrive after the first visit
+    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); } catch (e) { /* ignore */ } });
     if (init) await page.addInitScript(init);
     let n = 0;
     await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(feeds[Math.min(n++, feeds.length - 1)]) }));

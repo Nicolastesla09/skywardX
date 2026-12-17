@@ -1127,3 +1127,46 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
     }
   } finally { await browser.close(); await site.close(); }
 });
+
+test("SKY-061: 💥 Big Bang plays the history of the universe, with computed z and T, sources and the Sun's fate", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug && window.SkyCosmos && window.SkyCosmosView, null, { timeout: 15000 });
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(800);
+    assert.ok(await page.isVisible("#cos-open"), "the 💥 Big Bang button sits on the map's bottom bar");
+    await page.click("#cos-open");
+    await page.waitForTimeout(500);
+    assert.ok(await page.isVisible("#cos-modal"), "opens full screen");
+    assert.equal(await page.getAttribute("#cos-play", "aria-pressed"), "true", "plays from the Big Bang");
+    const box = await page.evaluate(() => document.getElementById("cos-modal").getBoundingClientRect().toJSON());
+    assert.ok(box.top === 0 && box.height >= 840, "covers the whole screen " + JSON.stringify(box));
+    await page.click("#cos-play");   // pause
+    assert.equal(await page.getAttribute("#cos-play", "aria-pressed"), "false");
+    const go = (id) => page.evaluate((id) => { const C = window.SkyCosmos, e = C.EPOCHS.find((x) => x.id === id), sl = document.getElementById("cos-u"); sl.value = String(C.uOfT(e.t) + 0.2); sl.dispatchEvent(new Event("input")); }, id);
+    await go("cmb");
+    assert.equal(await page.textContent("#cos-ep-name"), "Bức xạ nền vũ trụ");
+    assert.match(await page.textContent("#cos-time"), /nghìn năm sau Big Bang/);
+    assert.match(await page.textContent("#cos-read"), /^z = 1\.0\d\d · T = 2\.9\d\d K/);
+    assert.match(await page.textContent("#cos-ep-src"), /Planck 2018/);
+    await page.click("#cos-next");
+    assert.equal(await page.textContent("#cos-ep-name"), "Thời kỳ tối");
+    await go("inflation");
+    assert.equal(await page.isVisible("#cos-ep-tag"), true);
+    assert.equal(await page.textContent("#cos-ep-tag"), "giả thuyết", "inflation is flagged as a hypothesis");
+    await go("redgiant");
+    assert.match(await page.textContent("#cos-ep-desc"), /Sao Thủy, Sao Kim/);
+    assert.match(await page.textContent("#cos-time"), /tỷ năm nữa/);
+    await page.click("#cos-now");
+    assert.equal(await page.textContent("#cos-ep-name"), "Hôm nay");
+    assert.match(await page.textContent("#cos-read"), /T = 2,73 K · kích thước hôm nay/);
+    await page.click("#cos-close");
+    assert.equal(await page.isVisible("#cos-modal"), false);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

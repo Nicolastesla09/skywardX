@@ -343,7 +343,7 @@ test("travel planner: the 🚀 Du hành button is in view on a small phone", { s
     assert.equal(r.txt, "🚀 Du hành");
     assert.ok(r.top > 0 && r.bottom <= r.navTop, `button within the planner, above the nav (${r.top}-${r.bottom}, nav ${r.navTop})`);
     assert.ok(r.onTop, "nothing covers the button (a disabled button lets the tap through to its bar)");
-    assert.equal(await page.$$eval("#ck-pick-results [data-ck-pick]", (b) => b.length), 4, "a short suggestion list");
+    assert.equal(await page.$$eval("#ck-pick-results [data-ck-pick]", (b) => b.length), 2, "a short suggestion list (Moon, Mars)");
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }
@@ -799,10 +799,13 @@ test("SKY-059: a fresh install opens calm (no banner, nothing unread); Tử Vi i
       toast: !document.getElementById("news-toast").hidden,
       badge: !document.getElementById("nav-news-badge").classList.contains("hidden"),
       pill: document.getElementById("mode-pill-eastern").textContent.trim(),
+      astro: document.getElementById("mode-pill-astro").textContent.trim(),
+      first: document.getElementById("app-mode-bar").querySelector("button").id,
       az: document.getElementById("hud-az").textContent,
       alt: document.getElementById("hud-alt").textContent,
     }));
     assert.deepEqual({ toast: st.toast, badge: st.badge, pill: st.pill }, { toast: false, badge: false, pill: "Tử Vi" });
+    assert.deepEqual({ astro: st.astro, first: st.first }, { astro: "Thiên Văn", first: "mode-pill-astro" }, "SKY-063: Thiên Văn first");
     assert.match(st.az, /^Hướng \d+°$/); assert.match(st.alt, /^Cao [+-]?\d+°$/);
     // 🔴: one switch for the header button and the Lớp one; a red layer over the whole screen; remembered
     await page.click("#btn-red-night");

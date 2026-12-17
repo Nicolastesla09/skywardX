@@ -259,8 +259,8 @@
 
     // ---------- culture ----------
     { id: "eastern", k: ["phuong dong", "che do bau troi", "che do tu vi", "khong thay tab", "mat tab tu vi", "tab tu vi dau", "khong thay tu vi", "khong thay via", "mat tab", "an tab", "eastern"],
-      a: { vi: "Vía Hôm Nay, Lá Số Tử Vi và Hồ Sơ nằm ở chế độ “Tử Vi” (nút đầu trên thanh trên cùng; góc nhìn văn hóa, giải trí). Chế độ “Vật Lý” chỉ có Bầu trời, Thông Báo, Cài Đặt.",
-           en: "Daily Vía, Tử Vi and Profile live in the “Astrology” mode (first pill at the top; a cultural, for-fun view). “Physics” mode has only Sky, Notifications and Settings." },
+      a: { vi: "Vía Hôm Nay, Lá Số Tử Vi và Hồ Sơ nằm ở chế độ “Tử Vi” (nút thứ hai trên thanh trên cùng; góc nhìn văn hóa, giải trí). Chế độ “Thiên Văn” chỉ có Bầu trời, Thông Báo, Cài Đặt.",
+           en: "Daily Vía, Tử Vi and Profile live in the “Astrology” mode (second pill at the top; a cultural, for-fun view). “Astro” mode has only Sky, Notifications and Settings." },
       act: [A("☯ Bật chế độ Tử Vi", "☯ Astrology mode", "mode:eastern")] },
     { id: "via", k: ["via", "diem via", "via hom nay", "tinh duyen", "su nghiep", "mau hop", "gio dep", "xuat hanh", "ngay tot", "ngay dep", "xem ngay", "hom nay the nao", "luck today"],
       a: { vi: "Vía Hôm Nay (góc nhìn văn hóa, tính trên máy): điểm vía, tình duyên, sự nghiệp, nên làm/tránh, màu hợp vía, giờ đẹp xuất hành và khung giờ 7 ngày tới. Cần nhập hồ sơ trước.",

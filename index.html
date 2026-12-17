@@ -581,8 +581,8 @@
         <!-- Blueprint v3.1: 1-Tap Mode Switcher + PRO Badge Row -->
         <div id="app-mode-bar" class="flex items-center justify-between gap-2 w-full" role="group" aria-label="Experience Mode">
           <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-surface/90 border border-[rgba(223,188,114,0.28)]">
+            <button id="mode-pill-astro" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold text-obsidian transition">Thiên Văn</button>
             <button id="mode-pill-eastern" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition">Tử Vi</button>
-            <button id="mode-pill-astro" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold text-obsidian transition">Vật Lý</button>
             <button id="mode-pill-ceiling" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition">Chiếu Trần</button>
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -1897,7 +1897,6 @@
             </div>
             <div id="story-lib-body" class="sk-body space-y-1.5">
               <ul id="lib-list" class="space-y-1.5"></ul>
-              <p id="lib-note" class="text-[11px] text-muted leading-snug"></p>
             </div>
           </div>
 
@@ -2442,8 +2441,8 @@
               <div class="mode-options">
                 <p id="set-mode-lbl"></p>
                 <div class="setting-options" role="group" aria-labelledby="set-mode-lbl">
-                  <button id="set-mode-eastern" type="button"></button>
                   <button id="set-mode-astro" type="button"></button>
+                  <button id="set-mode-eastern" type="button"></button>
                   <button id="set-mode-ceiling" type="button"></button>
                 </div>
                 <p id="set-mode-desc" class="set-mode-desc"></p>
@@ -3300,7 +3299,6 @@
           storyLibPlayAllAria: "Nghe lần lượt tất cả {n} câu chuyện",
           storyLibRowAria: "Nghe: {t}",
           storyLibOpenAria: "Mở thư viện chuyện vũ trụ",
-          storyLibNote: "Kiến thức khoa học đã được kiểm chứng; mỗi con số đều có nguồn ghi trong mã. Câu hỏi còn mở được nói rõ là chưa chắc chắn.",
           storyNext: "Tiếp theo: {t}.",
           storyNextTopic: "Chuyện tiếp theo",
           storyNextSection: "Phần tiếp theo",
@@ -3846,7 +3844,6 @@
           storyLibPlayAllAria: "Play all {n} stories in order",
           storyLibRowAria: "Listen: {t}",
           storyLibOpenAria: "Open the cosmic stories library",
-          storyLibNote: "Well-established science; every number has a source noted in the code. Open questions are marked as uncertain.",
           storyNext: "Next: {t}.",
           storyNextTopic: "Next story",
           storyNextSection: "Next section",
@@ -10302,7 +10299,7 @@
         }
         return `<p class="text-[12px] font-mono text-muted">${isEn ? "No match — try another spelling (accents optional)" : "Không tìm thấy — thử cách viết khác (gõ không dấu cũng được)"}</p>`;
       }
-      var CK_DEST_SUGGEST = ["Moon", "Mars", "Proxima_b", "M31"];   // a short list keeps the 🚀 Du hành button in view
+      var CK_DEST_SUGGEST = ["Moon", "Mars"];   // a short list keeps the 🚀 Du hành button in view
       function renderCockpitPickResults() {
         const isEn = state.lang === "en";
         const box = $("ck-pick-results");
@@ -10763,7 +10760,6 @@
         setTxt("lib-play-all", t("storyLibPlayAll"));
         const pa = $("lib-play-all"); if (pa) pa.setAttribute("aria-label", t("storyLibPlayAllAria").replace("{n}", String(STORY_TOPICS.length)));
         const cl = $("lib-close"); if (cl) { cl.setAttribute("aria-label", t("skClose").split(" (")[0]); cl.title = cl.getAttribute("aria-label"); }
-        setTxt("lib-note", t("storyLibNote"));
         if (ul._lang === state.lang) return;
         ul._lang = state.lang;
         ul.innerHTML = STORY_TOPICS.map((m) => {
@@ -22900,7 +22896,7 @@
         setCls("mode-pill-ceiling", mode === "ceiling" ? actCls : idlCls);
 
         setTxt("mode-pill-eastern", isEn ? "Astrology" : "Tử Vi");   // SKY-059: was "Bầu Trời", which hid Tử Vi and clashed with the Sky tab
-        setTxt("mode-pill-astro", isEn ? "Astro" : "Vật Lý");
+        setTxt("mode-pill-astro", isEn ? "Astro" : "Thiên Văn");   // SKY-063: owner renamed it and put it first
         setTxt("mode-pill-ceiling", isEn ? "Ceiling" : "Chiếu Trần");
 
         const ceilBar = $("ceiling-exit-bar");
@@ -22911,7 +22907,7 @@
 
         for (const [id, value, vi, en] of [
           ["eastern", "eastern", "Tử Vi", "Astrology"],
-          ["astro", "astrophysics", "Vật lý", "Astro"],
+          ["astro", "astrophysics", "Thiên Văn", "Astro"],
           ["ceiling", "ceiling", "Chiếu trần", "Ceiling"],
         ]) {
           const button = $("set-mode-" + id);

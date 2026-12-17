@@ -1360,6 +1360,7 @@
               <img id="orb-sdo-img" data-tier="full" class="hidden w-24 h-24 rounded-lg" referrerpolicy="no-referrer" alt="SDO HMI">
               </div>
             </div>
+            <button id="sys-ltp-chip" type="button" hidden class="absolute left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full bg-[rgba(7,9,15,0.92)] border border-[rgba(143,227,255,0.55)] text-[#8FE3FF] text-[12px] font-mono whitespace-nowrap" style="top:118px">⏳ <span id="sys-ltp-chip-y">--</span> · <span id="sys-ltp-chip-x">⟲ Hiện tại</span></button>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[12px] font-mono space-y-1">
               <div id="sys-card-head" class="flex items-center justify-between gap-2">
@@ -1378,6 +1379,17 @@
                 <span id="sys-card-l-lat" class="text-muted">Vĩ độ hoàng đạo</span><span id="sys-card-lat" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-axis" class="text-muted">Trục quay nghiêng</span><span id="sys-card-axis" class="text-ivory text-right">--</span>
                 <span id="sys-card-l-prec" class="text-muted">Tuế sai trục</span><span id="sys-card-prec" class="text-ivory text-right" title="">--</span>
+              </div>
+              <div id="sys-ltp-row" class="hidden space-y-1">
+                <button id="sys-ltp-btn" type="button" aria-expanded="false" aria-controls="sys-ltp" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(143,227,255,0.45)] text-[#8FE3FF] text-[12px]">⏳ Trục qua các thiên niên kỷ</button>
+                <div id="sys-ltp" class="hidden space-y-1">
+                  <input id="sys-ltp-year" type="range" min="-26000" max="26000" step="100" value="2000" class="w-full sky-range" aria-label="Năm" />
+                  <div class="flex items-start gap-1.5">
+                    <span id="sys-ltp-out" class="flex-1 min-w-0 text-[12px] leading-snug text-ivory/90">--</span>
+                    <button id="sys-ltp-now" type="button" class="shrink-0 px-1.5 py-0.5 rounded bg-surface border border-jade/45 text-jade text-[12px]">⟲ Hiện tại</button>
+                  </div>
+                  <p id="sys-ltp-note" class="text-[12px] leading-snug text-muted">Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.</p>
+                </div>
               </div>
               <p id="sys-card-events" class="text-[12px] text-jade leading-snug"></p>
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
@@ -2761,6 +2773,7 @@
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
   <script src="./app/astronomy/planet-moons.js"></script>
+  <script src="./app/astronomy/long-precession.js"></script>
   <script src="./assets/label-place.js"></script>
   <script src="./assets/catalog/near-stars.js"></script>
   <script src="./assets/cosmic-map.js"></script>
@@ -2984,7 +2997,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3524,7 +3537,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysMoonsExact: "{n} Galilean moons · true positions", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -15954,7 +15967,9 @@
         if (!SS || !SS.axisInfo) { f.axes = null; f.axisLabel = ""; return; }
         const sel = s.selectedId && s.selectedId !== "Sun" ? s.selectedId : (s.focusId && s.focusId !== "Sun" ? s.focusId : "");
         const ids = s.prefs.axes ? SS.BODIES.map((b) => b.id).filter((id) => id !== "Sun") : (sel ? [sel] : []);
-        const key = ids.join(",");
+        const ly = s.ltpYear != null && window.SkyLtp ? s.ltpYear : null;   // SKY-057: Earth's axes in another millennium
+        if (ly != null && ids.indexOf("Earth") < 0) ids.push("Earth");
+        const key = ids.join(",") + "|" + (ly == null ? "" : ly);
         const now = performance.now();
         if (s.axesKey !== key || !s.axesAt || now - s.axesAt > 1000) {
           const out = {}, w = (v) => [v[0], v[2], -v[1]];   // world = (x, z, -y) of the ecliptic vector
@@ -15963,10 +15978,48 @@
             try { a = SS.axisInfo(ids[i], simMs); } catch (e) { a = null; }
             if (a) out[ids[i]] = { spin: w(a.spinEcl), prec: w(a.precEcl), obl: a.obliquityDeg };
           }
+          if (ly != null) { const e = window.SkyLtp.eclAxes(ly); out.Earth = { spin: w(e.spin), prec: w(e.prec), obl: e.obl }; }
           s.axesData = out; s.axesKey = key; s.axesAt = now;
         }
         f.axes = s.axesData || null;
         f.axisLabel = sel;
+      }
+      /* SKY-057: Earth's axes across the millennia (app/astronomy/long-precession.js) */
+      function sysLtpYearTxt(y) {
+        const loc = state.lang === "en" ? "en-US" : "vi-VN";
+        return y > 0 ? y.toLocaleString(loc) : t("sysLtpBC").replace("{y}", (1 - y).toLocaleString(loc));
+      }
+      function sysLtpNowYear() { const y = getSimDate().getUTCFullYear(); return Math.max(-26000, Math.min(26000, Math.round(y / 100) * 100)); }
+      function sysLtpOut() {
+        const L = window.SkyLtp, y = state.sys.ltpYear;
+        if (!L || y == null) return;
+        const ps = L.poleStar(y), loc = state.lang === "en" ? "en-US" : "vi-VN", f1 = (v) => v.toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+        const nm = state.lang === "en" ? ps.en : ps.vi;
+        const star = t(ps.near ? "sysLtpStar" : "sysLtpNone").replace("{n}", nm).replace("{d}", f1(ps.sepDeg));
+        setTxt("sys-ltp-out", t("sysLtpOut").replace("{y}", sysLtpYearTxt(y)).replace("{o}", L.obliquity(y).toLocaleString(loc, { maximumFractionDigits: 2, minimumFractionDigits: 2 })).replace("{star}", star));
+      }
+      /* while another year drives Earth's axes and its card is not open, a chip says which year and brings it back */
+      let _ltpChipKey = "";
+      function sysLtpChipSync() {
+        const s = state.sys, c = $("sys-card");
+        const on = s.ltpYear != null && (!c || c.classList.contains("hidden") || s.selectedId !== "Earth");
+        const k = on ? s.ltpYear + "|" + state.lang : "";
+        if (k === _ltpChipKey) return;
+        _ltpChipKey = k;
+        const chip = $("sys-ltp-chip");
+        if (!chip) return;
+        chip.hidden = !on;
+        if (on) { setTxt("sys-ltp-chip-y", t("sysLtpYear").replace("{y}", sysLtpYearTxt(s.ltpYear))); setTxt("sys-ltp-chip-x", t("sysLtpNow")); }
+      }
+      function sysLtpSet(y) {
+        const s = state.sys, box = $("sys-ltp"), btn = $("sys-ltp-btn"), sl = $("sys-ltp-year");
+        s.ltpYear = y == null || !window.SkyLtp ? null : Math.max(-26000, Math.min(26000, Math.round(y)));
+        s.axesAt = 0;
+        if (box) box.classList.toggle("hidden", s.ltpYear == null);
+        if (btn) btn.setAttribute("aria-expanded", s.ltpYear == null ? "false" : "true");
+        if (sl && s.ltpYear != null) sl.value = String(s.ltpYear);
+        sysLtpOut();
+        sysLtpChipSync();
       }
       /* SKY-056: the major moons (app/astronomy/planet-moons.js) of the selected planet, or else the focused one */
       function sysMoonsFrame(f, simMs) {
@@ -16187,7 +16240,8 @@
         if (!aux || !aux.axis || !aux.axis.id) return;
         const d = state.sys.axesData && state.sys.axesData[aux.axis.id];
         const obl = d && Number.isFinite(d.obl) ? (Math.round(d.obl * 10) / 10).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + "°" : "";
-        const spinTxt = t("sysAxisSpin") + (obl ? (state.lang === "en" ? " · tilt " : " · nghiêng ") + obl : "");
+        const spinTxt = t("sysAxisSpin") + (obl ? (state.lang === "en" ? " · tilt " : " · nghiêng ") + obl : "")
+          + (aux.axis.id === "Earth" && state.sys.ltpYear != null ? " · " + t("sysLtpYear").replace("{y}", sysLtpYearTxt(state.sys.ltpYear)) : "");
         ctx.save();
         ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.lineJoin = "round";
         [[aux.axis.s, "↑ " + spinTxt, "#8FE3FF"], [aux.axis.p, t("sysAxisPrec"), "#DFBC72"]].forEach(([e, txt, col]) => {
@@ -16231,6 +16285,7 @@
         if (state.immersive) return;
         const E = sysEngine(), SS = sysSS(), s = state.sys;
         if (!E || !SS || !s.frame) return;
+        sysLtpChipSync();
         if (s.level !== "solar") {
           const sc0 = s.level === "earth" ? E.getSystemScreen() : null;
           if (sc0 && sc0.aux) { ctx.save(); sysStrokeAxes(sc0.aux); ctx.restore(); }
@@ -16623,6 +16678,7 @@
         if (c) c.classList.add("hidden");
         if (storyCur && storyCur.src === "sys") storyStop("card");
         sysCardFold(false);
+        if (state.sys.ltpYear != null) sysLtpSet(null);   // SKY-057
         state.sys.selectedId = "";
         state.sys.uniSel = null;
         syncZoomRockerPosition();
@@ -16672,6 +16728,9 @@
           let ai = null;
           try { ai = SS.axisInfo ? SS.axisInfo(id, date) : null; } catch (e) { ai = null; }
           show(["sys-card-l-axis", "sys-card-axis", "sys-card-l-prec", "sys-card-prec"], !!ai);
+          show(["sys-ltp-row"], id === "Earth" && !!window.SkyLtp);
+          if (id !== "Earth" && s.ltpYear != null) sysLtpSet(null);
+          if (id === "Earth") { setTxt("sys-ltp-btn", t("sysLtpBtn")); setTxt("sys-ltp-now", t("sysLtpNow")); setTxt("sys-ltp-note", t("sysLtpNote")); if (s.ltpYear != null) sysLtpOut(); }
           if (ai) {
             setTxt("sys-card-l-axis", t("sysLAxis")); setTxt("sys-card-l-prec", t("sysLPrec"));
             setTxt("sys-card-axis", fmtDec(ai.obliquityDeg, 2) + "°" + (ai.retro ? t("sysAxisRetro") : ""));
@@ -16955,6 +17014,7 @@
           s.dist = 0; s.camLat = 32; s.camLon = 0; s.velLon = 0; s.velLat = 0;
           s.focusId = "Sun"; s.selectedId = ""; s.lastTs = 0; s.uniSel = null;
           s.level = "solar"; s.fade = 1; s.fadeStart = 0;
+          s.ltpYear = null;   // SKY-057
           const c = $("sys-card"); if (c) c.classList.add("hidden");
         }
         {
@@ -17205,6 +17265,10 @@
         on("sys-focus-sel", "change", (e) => sysFocus(e.target.value));
         on("sys-level-sel", "change", (e) => { setSysLevel(e.target.value, {}); });
         on("sys-card-close", "click", hideSysCard);
+        on("sys-ltp-btn", "click", () => sysLtpSet(state.sys.ltpYear == null ? sysLtpNowYear() : null));
+        on("sys-ltp-year", "input", (e) => sysLtpSet(+e.target.value));
+        on("sys-ltp-now", "click", () => sysLtpSet(sysLtpNowYear()));
+        on("sys-ltp-chip", "click", () => sysLtpSet(null));
         on("sys-card-surface", "click", () => { if (s.selectedId) openPlanetOrbitMode(s.selectedId); });
         on("sys-card-follow", "click", () => { if (!s.selectedId) return; sysFocus(s.focusId === s.selectedId ? "Sun" : s.selectedId); });
         on("sys-card-fly", "click", () => {
@@ -17222,7 +17286,7 @@
           openSystem: (o) => openSystemView(o || {}),
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
-          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
+          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
           uniSetLevel: (id, o) => setSysLevel(id, Object.assign({ force: true }, o || {})),

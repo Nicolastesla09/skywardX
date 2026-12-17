@@ -196,18 +196,18 @@ test("SkyPhysicsLiveSim: preserves 0 rest frame, -6..12 spectrum range, and rend
   }
 });
 
-test("index.html preserves Sky->Astro->Ceiling order and draggable Lab layout invariants", () => {
+test("index.html preserves Astro->Tử Vi->Ceiling order (SKY-063) and draggable Lab layout invariants", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
   const modeEast = html.indexOf('id="mode-pill-eastern"');
   const modeAstro = html.indexOf('id="mode-pill-astro"');
   const modeCeil = html.indexOf('id="mode-pill-ceiling"');
-  assert.ok(modeEast > 0 && modeEast < modeAstro && modeAstro < modeCeil, "Top mode bar must order Sky -> Astro -> Ceiling");
+  assert.ok(modeAstro > 0 && modeAstro < modeEast && modeEast < modeCeil, "Top mode bar must order Thiên Văn -> Tử Vi -> Ceiling");
 
   const setEast = html.indexOf('id="set-mode-eastern"');
   const setAstro = html.indexOf('id="set-mode-astro"');
   const setCeil = html.indexOf('id="set-mode-ceiling"');
-  assert.ok(setEast > 0 && setEast < setAstro && setAstro < setCeil, "Settings mode selector must order Sky -> Astro -> Ceiling");
+  assert.ok(setAstro > 0 && setAstro < setEast && setEast < setCeil, "Settings mode selector must order Thiên Văn -> Tử Vi -> Ceiling");
 
   const dockIdx = html.indexOf('id="physics-lab-dock"');
   const vizIdx = html.indexOf('id="pl-live-viz"');

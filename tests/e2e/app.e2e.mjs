@@ -18,6 +18,25 @@ try { ({ chromium } = require("playwright")); } catch { /* skip below */ }
 const skip = chromium ? false : "playwright is not installed";
 
 const APP = pathToFileURL(fileURLToPath(new URL("../../index.html", import.meta.url))).href + "?debug=1";
+
+/* A tiny static server for tests that reload the app and depend on localStorage surviving it.
+   On file:// Chromium sometimes drops the whole localStorage of the previous page when it navigates (seen in about
+   half the runs of SKY-048: 5 keys before, 0 after); over http, as on the real https site and in Capacitor, it never did
+   (0 of 10). Only paths inside the repository are served. */
+async function serveRepo() {
+  const http = await import("node:http"), fs = await import("node:fs/promises"), path = await import("node:path");
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".webmanifest": "application/manifest+json" };
+  const srv = http.createServer(async (req, res) => {
+    const rel = path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
+    const file = path.join(root, rel || "index.html");
+    if (!file.startsWith(root)) { res.writeHead(403); res.end(); return; }
+    try { const b = await fs.readFile(file); res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" }); res.end(b); }
+    catch (e) { res.writeHead(404); res.end(); }
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  return { url: "http://127.0.0.1:" + srv.address().port + "/index.html?debug=1", close: () => new Promise((r) => srv.close(r)) };
+}
 const API = "https://api.e2e.invalid";
 const NOW = Math.floor(Date.now() / 1000);
 
@@ -1019,6 +1038,7 @@ test("SKY-047: 🔔 Thông Báo tab: the owner's posts and the week's sky events
 });
 
 test("SKY-048: a new post slides in as a small banner inside the app, once; no system notifications", { skip, timeout: 180000 }, async () => {
+  const site = await serveRepo();   // over http: the reload below must find what the first visit stored
   const browser = await chromium.launch();
   const feed = (ids) => ({ v: 1, items: ids.map((id, i) => ({ id, date: "2026-01-0" + (i + 1), title: { vi: "Tin " + id, en: "Post " + id }, body: { vi: "Nội dung " + id } })) });
   async function open(init, feeds) {
@@ -1026,14 +1046,10 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* ignore */ } });
-    // Seen in this sandbox only: right after another browser closes (CPU busy), a file:// page that first touches
-    // localStorage late sometimes reads it without the previous page's writes. Touching it at document start never did
-    // (0 of 18 runs vs about 1 in 3). Root cause not proven; real users run on https / Capacitor origins.
-    await page.addInitScript(() => { if (location.protocol === "file:") { try { localStorage.getItem("skw_news_announced_v1"); } catch (e) { /* ignore */ } } });
     if (init) await page.addInitScript(init);
     let n = 0;
     await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(feeds[Math.min(n++, feeds.length - 1)]) }));
-    await page.goto(APP);
+    await page.goto(site.url);
     await page.waitForFunction(() => document.readyState === "complete");
     return { page, errors };
   }
@@ -1049,7 +1065,7 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
       // Chromium commits localStorage asynchronously; leaving the page (unload) flushes it, a plain reload under load may not
       await page.waitForTimeout(1500);
       await page.goto("about:blank");
-      await page.goto(APP);
+      await page.goto(site.url);
       await page.waitForTimeout(3500);
       const again = await page.evaluate(() => ({ hidden: document.getElementById("news-toast").hidden, txt: document.getElementById("news-toast").textContent, ann: localStorage.getItem("skw_news_announced_v1") }));
       assert.equal(again.hidden, true, "not announced twice: " + JSON.stringify(again));
@@ -1068,5 +1084,5 @@ test("SKY-048: a new post slides in as a small banner inside the app, once; no s
       assert.deepEqual(errors, []);
       await page.close();
     }
-  } finally { await browser.close(); }
+  } finally { await browser.close(); await site.close(); }
 });

@@ -1314,12 +1314,18 @@ test("SKY-066: 🎭 Hóa thân — become a planet, a telescope, Voyager 1 or a 
     assert.equal(s.vis.Mars, false, "you are Mars, so Mars is not drawn in front of you");
     assert.match(s.title, /Sao Hỏa/);
     assert.match(s.rows, /24,7 giờ/); assert.match(s.rows, /687 ngày/); assert.match(s.rows, /23 kg/); assert.match(s.rows, /0,6\d lần/);
+    // SKY-073: the view comes first — a one-line card at the bottom, details on tap
+    assert.equal(await page.locator("#emb-rows").isVisible(), false, "details folded by default");
+    assert.match(await page.textContent("#emb-sum"), /24,7 giờ/);
+    { const r = await page.locator("#emb-hud").boundingBox(); assert.ok(r.height < 90 && r.y > 844 / 2, JSON.stringify(r)); }
+    assert.equal(await page.isVisible("#guide-offer"), false, "nothing sits on the card");
+    assert.match(await page.textContent("#btn-chip-embody"), /Nhập vai/);
+    await page.click("#emb-min");
+    assert.equal(await page.locator("#emb-rows").isVisible(), true);
     await page.click("[data-emb-look]");
     assert.equal((await st()).emb.look, "Earth");
-    // folding keeps the view clear
     await page.click("#emb-min");
     assert.equal(await page.locator("#emb-rows").isVisible(), false);
-    await page.click("#emb-min");
     // Voyager 1: ≈ 1 light-day (Nov 2026 milestone)
     await page.evaluate(() => document.getElementById("btn-chip-embody").click());
     await page.click('[data-emb="vgr"]');
@@ -1382,7 +1388,7 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     assert.equal(await page.isVisible("#chip-more"), false, "picking one closes the panel");
     // English labels
     await page.click("#lang-pill-en");
-    assert.match(await page.textContent("#btn-chip-embody"), /Become/);
+    assert.match(await page.textContent("#btn-chip-embody"), /Role-play/);
     assert.match(await page.textContent("#btn-chip-more"), /Explore/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

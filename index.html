@@ -199,13 +199,16 @@
     .chip-more { position: absolute; left: 10px; right: 10px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 16, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); backdrop-filter: blur(10px); }
     .chip-more[hidden] { display: none; }
     /* SKY-066: Hóa thân */
-    .emb-hud { position: absolute; left: 10px; right: 10px; top: 104px; z-index: 35; padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(190, 150, 255, 0.55); background: rgba(12, 9, 22, 0.88); max-width: 460px; margin: 0 auto; }
+    .emb-hud { position: absolute; left: 10px; right: 10px; bottom: 120px; z-index: 35; padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(190, 150, 255, 0.55); background: rgba(12, 9, 22, 0.88); max-width: 460px; margin: 0 auto; max-height: 52%; overflow-y: auto; }
+    .emb-hud.emb-folded { padding: 6px 10px; }   /* SKY-073: one line at the bottom; the view comes first */
+    .emb-sum { display: block; font: 12px Inter, system-ui, sans-serif; color: #C9CAD3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .emb-hud:not(.emb-folded) .emb-sum { display: none; }
     .emb-hud[hidden], .emb-pick[hidden] { display: none; }
     .emb-tt { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: #D9C6FF; }
     .emb-tt span { font-size: 12px; color: #9EA0AC; }
     .emb-hud.emb-folded .emb-rows, .emb-hud.emb-folded .emb-note, .emb-hud.emb-folded .emb-acts { display: none; }
     .emb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .emb-top b { color: #D9C6FF; font: 700 15px Inter, system-ui, sans-serif; }
+    .emb-top b { color: #D9C6FF; font: 700 14px Inter, system-ui, sans-serif; }
     .emb-x { flex-shrink: 0; width: 30px; height: 30px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(244, 240, 232, 0.16); color: #F4F0E8; }
     .emb-rows { margin: 6px 0 0; display: grid; gap: 3px; }
     .emb-rows li { display: flex; justify-content: space-between; gap: 10px; font: 13px Inter, system-ui, sans-serif; color: #C9CAD3; }
@@ -1343,7 +1346,7 @@
             <!-- Bottom Quick-Lock Bar: 3 chips; the rest behind ✨ (SKY-068) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
               <button id="btn-chip-tonight" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
-              <button id="btn-chip-embody" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Hóa thân</button>
+              <button id="btn-chip-embody" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Nhập vai</button>
               <button id="btn-chip-more" type="button" aria-expanded="false" aria-controls="chip-more" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(244,240,232,0.25)] text-[12px] font-bold text-ivory backdrop-blur-md">✨ Khám phá</button>
             </div>
 
@@ -1464,13 +1467,13 @@
             <!-- SKY-062: deep time, the Solar System from its birth to the white dwarf -->
             <!-- SKY-066: 🎭 Hóa thân — be a planet, a telescope, Voyager 1 or a ray of light -->
             <div id="emb-hud" hidden class="emb-hud glass-hud" role="status" aria-live="polite">
-              <div class="emb-top"><button id="emb-min" type="button" class="emb-tt" aria-expanded="true"><b id="emb-title"></b> <span id="emb-min-ic" aria-hidden="true">▴</span></button><button id="emb-x" type="button" class="emb-x" aria-label="Thoát">✕</button></div>
+              <div class="emb-top"><button id="emb-min" type="button" class="emb-tt" aria-expanded="false"><b id="emb-title"></b> <span id="emb-min-ic" aria-hidden="true">▴</span><span id="emb-sum" class="emb-sum"></span></button><button id="emb-x" type="button" class="emb-x" aria-label="Thoát">✕</button></div>
               <ul id="emb-rows" class="emb-rows"></ul>
               <p id="emb-note" class="emb-note"></p>
               <div id="emb-acts" class="emb-acts"></div>
             </div>
             <div id="emb-pick" hidden class="emb-pick glass-hud" role="dialog" aria-labelledby="emb-pick-title">
-              <div class="emb-top"><b id="emb-pick-title">🎭 Hóa thân thành…</b><button id="emb-pick-x" type="button" class="emb-x" aria-label="Đóng">✕</button></div>
+              <div class="emb-top"><b id="emb-pick-title">🎭 Nhập vai…</b><button id="emb-pick-x" type="button" class="emb-x" aria-label="Đóng">✕</button></div>
               <p id="emb-pick-sub" class="emb-note"></p>
               <div id="emb-pick-list" class="emb-pick-list"></div>
             </div>
@@ -1529,7 +1532,7 @@
                 <button id="sys-card-surface" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[12px]">🪐 Xem bề mặt</button>
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">◎ Bám theo</button>
                 <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-gold/15 border border-gold/70 text-gold font-bold text-[12px]">🚀 Du hành</button>
-                <button id="sys-card-embody" type="button" class="hidden px-2 py-1 rounded-lg bg-surface border border-[rgba(190,150,255,0.6)] text-[#D9C6FF] font-bold text-[12px]">🎭 Hóa thân</button>
+                <button id="sys-card-embody" type="button" class="hidden px-2 py-1 rounded-lg bg-surface border border-[rgba(190,150,255,0.6)] text-[#D9C6FF] font-bold text-[12px]">🎭 Nhập vai</button>
                 <button id="sys-card-story" type="button" class="story-btn hidden px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">🔊 Kể chuyện</button>
               </div>
               </div>
@@ -16591,7 +16594,7 @@
         dome2d: ["Bầu trời như khi ngẩng đầu nhìn lên, có đường chân trời.", "The sky as you see it looking up, with the horizon."],
         cockpit3d: ["Lái tàu bay gần tốc độ ánh sáng tới hành tinh và vì sao.", "Fly near the speed of light to planets and stars."],
         orbit3d: ["Đứng trên bề mặt một hành tinh, hoặc bay quanh nó.", "Stand on a planet's surface, or fly around it."],
-        system3d: ["Hệ Mặt Trời, Ngân Hà, vũ trụ: tua thời gian, hóa thân.", "The Solar System, the Milky Way, the universe: travel in time, become a planet."],
+        system3d: ["Hệ Mặt Trời, Ngân Hà, vũ trụ: tua thời gian, nhập vai.", "The Solar System, the Milky Way, the universe: travel in time, become a planet."],
       };
       function modeMenu(open) {   // SKY-070
         const m = $("mode-menu"), b = $("btn-mode-pick");
@@ -16625,7 +16628,7 @@
         p.hidden = !open;
         if (!open) return;
         const en = state.lang === "en";
-        setTxt("emb-pick-title", en ? "🎭 Become…" : "🎭 Hóa thân thành…");
+        setTxt("emb-pick-title", en ? "🎭 Play the role of…" : "🎭 Nhập vai…");
         setTxt("emb-pick-sub", en ? "Stand where it is, see what it sees, with its real numbers." : "Đứng ở chỗ nó đứng, nhìn thứ nó nhìn, với số liệu thật của nó.");
         const L = $("emb-pick-list"); L.textContent = "";
         const add = (k, label) => { const b = document.createElement("button"); b.type = "button"; b.dataset.emb = k; b.textContent = label; L.appendChild(b); };
@@ -16646,6 +16649,8 @@
         if (window.SkyProGates && window.SkyProGates.embodyIsPro(kind) && !proCan("embody_pro")) s.embody.previewEnd = performance.now() + window.SkyProGates.EMBODY_PREVIEW_MS;   // SKY-071
         $("sys-card")?.classList.add("hidden");
         { const SY = SHEETS.system; if (SY && (SY.eff() === "mid" || SY.eff() === "full")) SY.set("peek"); }
+        { const h = $("emb-hud"); if (h) h.classList.add("emb-folded"); const mb = $("emb-min"); if (mb) mb.setAttribute("aria-expanded", "false"); setTxt("emb-min-ic", "▾"); }   // SKY-073: details on tap
+        if (typeof guideHideOffer === "function") guideHideOffer();   // SKY-073: the guide hint sat on the card
         embHud(true);
       }
       function embPosAU(em, f) {   // ecliptic AU of the embodied thing
@@ -16688,9 +16693,9 @@
         state.sys.embody = null; _embLocked = true;
         const h = $("emb-hud"); if (!h) return;
         h.hidden = false; h.classList.remove("emb-folded");
-        setTxt("emb-title", (en ? "🔒 Becoming " : "🔒 Hóa thân thành ") + embName(em) + (en ? " is Pro" : " thuộc Pro"));
+        setTxt("emb-title", (en ? "🔒 Playing " : "🔒 Nhập vai ") + embName(em) + (en ? " is Pro" : " thuộc Pro"));
         $("emb-rows").textContent = "";
-        setTxt("emb-note", en ? "That was an 8-second preview. Becoming any planet is always free." : "Bạn vừa xem thử 8 giây. Hóa thân thành hành tinh luôn miễn phí.");
+        setTxt("emb-note", en ? "That was an 8-second preview. Becoming any planet is always free." : "Bạn vừa xem thử 8 giây. Nhập vai hành tinh luôn miễn phí.");
         const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false;
         const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = en ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"; ac.appendChild(b);
       }
@@ -16759,6 +16764,19 @@
         const ul = $("emb-rows"); ul.textContent = "";
         rows.forEach(([a, b]) => { const li = document.createElement("li"); const sp = document.createElement("span"); sp.textContent = a; const bb = document.createElement("b"); bb.textContent = b; li.appendChild(sp); li.appendChild(bb); ul.appendChild(li); });
         if (em.previewEnd) note = (en ? "👀 8-second preview · Pro. " : "👀 Xem thử 8 giây · Pro. ") + note;   // SKY-071
+        {   // SKY-073: the folded line — the two numbers that matter most
+          let sum = "";
+          if (em.kind === "body") { const F = EMB_FACTS[em.id] || EMB_FACTS.Earth; sum = (en ? "Day " : "Ngày ") + (F[0] >= 48 ? fmtDec(F[0] / 24, 1) + (en ? " Earth days" : " ngày TĐ") : fmtDec(F[0], 1) + (en ? " h" : " giờ")) + " · 60 kg → " + Math.round(60 * F[2] / 9.8) + " kg"; }
+          else if (em.kind === "tool") { const T = EMB_TOOLS[em.id]; sum = (en ? "Mirror " : "Gương ") + fmtDec(T.mirror, 1) + " m · " + (en ? "signal " : "tín hiệu ") + embLight(T.km); }
+          else if (em.kind === "vgr") sum = "≈ " + fmtDec(rSun, 1) + " AU · " + (en ? "signal ≈ " : "tín hiệu ≈ ") + embLight(rE * AU_KM);
+          else if (em.kind === "photon") { const es = Math.round(embPhotonK(em) * 499); sum = (en ? "Earth: " : "Trái Đất: ") + Math.floor(es / 60) + ":" + String(es % 60).padStart(2, "0") + (en ? " · you: 0 s" : " · bạn: 0 giây"); }
+          if (em.previewEnd) sum = (en ? "👀 Preview · " : "👀 Xem thử · ") + sum;
+          setTxt("emb-sum", sum);
+        }
+        {   // sits just above the map's bottom sheet
+          const st = $("sky-stage"), sh = $("system-controls");
+          if (st && sh && !sh.classList.contains("hidden")) { const b = Math.max(10, Math.round(st.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + 8)); if (h._b !== b) { h._b = b; h.style.bottom = b + "px"; } }
+        }
         setTxt("emb-note", note);
         const ac = $("emb-acts"); ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); ac.hidden = !acts.length;
         const x = $("emb-x"); if (x) x.setAttribute("aria-label", en ? "Leave" : "Thoát");
@@ -17524,7 +17542,7 @@
         const s = state.sys, SS = sysSS(), id = s.selectedId, card = $("sys-card");
         if (!SS || !card || !id) return;
         sysDeepCard();   // SKY-062
-        { const eb = $("sys-card-embody"); if (eb) { eb.classList.toggle("hidden", !(id === "Sun" || EMB_FACTS[id])); eb.textContent = id === "Sun" ? (state.lang === "en" ? "🎭 Be a ray of sunlight" : "🎭 Thành tia nắng") : (state.lang === "en" ? "🎭 Become it" : "🎭 Hóa thân"); } }   // SKY-066
+        { const eb = $("sys-card-embody"); if (eb) { eb.classList.toggle("hidden", !(id === "Sun" || EMB_FACTS[id])); eb.textContent = id === "Sun" ? (state.lang === "en" ? "🎭 Be a ray of sunlight" : "🎭 Thành tia nắng") : (state.lang === "en" ? "🎭 Play it" : "🎭 Nhập vai"); } }   // SKY-066
         setTxt("sys-card-l-helio", t("sysLHelio"));
         setTxt("sys-card-l-earth", t("sysLEarth"));
         setTxt("sys-card-l-light", t("sysLLight"));
@@ -18122,7 +18140,7 @@
           const b = e.target.closest("button"), em = state.sys.embody; if (!b || (!em && !b.dataset.embUnlock)) return;
           if (b.dataset.embLook) { em.look = b.dataset.embLook; embHud(true); }
           else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
-          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — Skyward Pro, from $1.99/month" : "Hóa thân thành JWST, Hubble, Voyager 1 hay tia nắng — Skyward Pro, từ 29.000 ₫/tháng");
+          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — Skyward Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — Skyward Pro, từ 29.000 ₫/tháng");
           else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
         });
         on("orb-btn-deep", "click", () => {   // SKY-065: from a planet's surface to its formation / end in the Solar System map
@@ -21105,7 +21123,7 @@
         setTxt("sys-deep-btn", t("sysDeepBtn")); sysDeepUI();   // SKY-062
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
-        setTxt("btn-chip-embody", isEn ? "🎭 Become" : "🎭 Hóa thân");   // SKY-068
+        setTxt("btn-chip-embody", isEn ? "🎭 Role-play" : "🎭 Nhập vai");   // SKY-068
         setTxt("btn-chip-more", isEn ? "✨ Explore" : "✨ Khám phá");
         setTxt("thud-btn-rise", t("thudRise"));
         setTxt("thud-btn-info", t("thudInfo"));

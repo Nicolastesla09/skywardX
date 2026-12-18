@@ -191,6 +191,10 @@
     .ea-seg .ea-b { padding: 7px 4px; border-radius: 999px; color: #A7A9B4; font: 600 13px Inter, system-ui, sans-serif; }
     .ea-help { width: 36px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); font-size: 15px; }
     .ea-seg .ea-b[aria-current="page"] { background: #DFBC72; color: #0B0D12; }
+    /* SKY-069: on touch screens the sky's chrome is lighter: the app is already full-screen, pinch zooms, 🗣 lives in Lớp */
+    @media (pointer: coarse) {
+      #btn-toggle-fullscreen, #btn-zoom-in, #btn-zoom-out, #btn-guide { display: none !important; }
+    }
     /* SKY-068: ✨ Khám phá panel */
     .chip-more { position: absolute; left: 10px; right: 10px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 16, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); backdrop-filter: blur(10px); }
     .chip-more[hidden] { display: none; }
@@ -1081,6 +1085,10 @@
                     <path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/>
                   </svg>
                   <span>9:16</span>
+                </button>
+                <button id="btn-tools-guide" type="button" data-guide="auto"
+                  class="col-span-2 px-2 py-1.5 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                  <span aria-hidden="true">🗣</span><span id="btn-tools-guide-lbl">Nghe hướng dẫn màn này</span>
                 </button>
                 <button id="btn-tools-ceiling" type="button"
                   class="col-span-2 px-2 py-1.5 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
@@ -11298,6 +11306,7 @@
           const b = e.target.closest && e.target.closest("[data-guide],[data-guide-item]");
           if (!b) return;
           e.stopPropagation();
+          { const tp = b.closest("#sky-tools-popover"); if (tp) tp.classList.add("hidden"); }   // SKY-069: 🗣 in Lớp — the guide plays, Lớp gets out of the way
           guidePlay(b.dataset.guideItem || (b.dataset.guide === "auto" ? guideCtxId() : b.dataset.guide));
         }, true);
         on("guide-offer-close", "click", () => guideHideOffer());
@@ -23217,6 +23226,7 @@
         setTxt("nav-lbl-eastern", isEn ? "Astrology" : "Tử Vi");
         setTxt("nav-lbl-settings", isEn ? "Me" : "Tôi");
         setTxt("btn-tools-ceiling-lbl", isEn ? "Ceiling" : "Chiếu trần");
+        setTxt("btn-tools-guide-lbl", isEn ? "Hear this screen's guide" : "Nghe hướng dẫn màn này");   // SKY-069
         setTxt("btn-me-help-lbl", isEn ? "Help" : "Hỏi đáp");
         { const eh = $("btn-ea-help"); if (eh) { const l = isEn ? "Help" : "Hỏi đáp"; eh.setAttribute("aria-label", l); eh.title = l; } }
 

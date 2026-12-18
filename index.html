@@ -302,6 +302,10 @@
       .phone-shell.is-fullscreen #sys-card, .phone-shell.is-fullscreen #orb-pick-card { left: auto; right: 12px; width: min(460px, 36vw); }
     }
     .mb-ic-opt { display: none; }
+    /* SKY-071: the far-future / Pro preview row */
+    .pro-lock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0; font: 12px Inter, system-ui, sans-serif; color: #E8D9AE; }
+    .pro-lock-row[hidden] { display: none; }
+    .pro-lock-btn { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: #DFBC72; color: #140F08; font: 700 12px Inter, system-ui, sans-serif; }
     /* SKY-070: the view switcher */
     .mode-pick { display: inline-flex; align-items: center; gap: 2px; padding: 5px 10px; border-radius: 12px; color: #F4F0E8; font: 700 12px "JetBrains Mono", ui-monospace, monospace; white-space: nowrap; }
     .mode-pick-car { color: #DFBC72; }
@@ -1488,6 +1492,7 @@
                 <button id="sys-deep-now" type="button" class="sys-deep-b shrink-0">⟲ Hôm nay</button>
               </div>
               <p id="sys-deep-evt" class="sys-deep-evt" hidden></p>
+              <p id="sys-deep-lock" class="pro-lock-row" hidden><span id="sys-deep-lock-t"></span><button id="sys-deep-unlock" type="button" class="pro-lock-btn">⭐ Pro</button></p>
             </div>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[12px] font-mono space-y-1">
@@ -2714,6 +2719,7 @@
               <button id="cos-next" type="button" class="cos-btn" aria-label="Mốc sau">⏭</button>
               <button id="cos-now" type="button" class="cos-btn">📍 Hôm nay</button>
             </div>
+            <p id="cos-lock" class="pro-lock-row" hidden><span id="cos-lock-t"></span><button id="cos-unlock" type="button" class="pro-lock-btn">⭐ Pro</button></p>
           </div>
         </div>
         <div id="equations-modal" class="hidden absolute inset-0 z-50 bg-obsidian/92 backdrop-blur-md flex flex-col p-3.5 overflow-hidden">
@@ -2973,6 +2979,7 @@
   <script src="./assets/catalog/names-vi.js"></script>
   <script src="./app/core/lifecycle.js"></script>
   <script src="./app/core/device-tier.js"></script>
+  <script src="./app/core/pro-gates.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -11963,6 +11970,19 @@
         if (state.cos) { state.cos.open = false; state.cos.playing = false; if (state.cos.raf) cancelAnimationFrame(state.cos.raf); }
         if (skyRenderLoop && skyRenderLoop.wake) skyRenderLoop.wake();   // the sky rested while the history played
       }
+      function cosGate() {   // SKY-071: same rule as the ⏳ bar
+        const S = state.cos, C = window.SkyCosmos, G = window.SkyProGates;
+        if (!S || !C || !G || proCan("deep_future")) return;
+        const lim = S.limU != null ? S.limU : (S.limU = C.uOfT(C.NOW_S + G.FUTURE_FREE_GYR * 1e9 * C.YR));
+        if (S.u <= lim) return;
+        const now = performance.now();
+        if (S.glimpse == null && (S.playing || S.jumped)) { S.glimpse = now + G.FUTURE_PREVIEW_MS; S.jumped = false; cosUI(); return; }
+        if (S.glimpse != null && now < S.glimpse) return;
+        const back = S.glimpse != null;
+        S.glimpse = null; S.playing = false; S.hold = 0; S.lock = true;
+        S.u = back ? C.U_NOW : lim;
+        cosUI();
+      }
       function cosStep(ts) {
         const S = state.cos, C = window.SkyCosmos;
         if (!S || !S.open) return;
@@ -11981,6 +12001,7 @@
           }
           cosUI();
         }
+        cosGate();   // SKY-071
         window.SkyCosmosView.draw(S.ctx, S.w, S.h, C.tOfU(S.u), ts / 1000, cosLabels());
       }
       function cosUI() {
@@ -12012,12 +12033,16 @@
         setTxt("cos-play", S.playing ? t("cosPause") : S.u <= 0.5 ? t("cosPlay") : S.u >= C.U_MAX ? t("cosReplay") : t("cosResume"));
         $("cos-play") && $("cos-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
         setTxt("cos-now", t("cosNow"));
+        {   // SKY-071
+          const g = S.glimpse != null && performance.now() < S.glimpse, show = !!S.lock || g, lk = $("cos-lock");
+          if (lk) { lk.hidden = !show; if (show) { setTxt("cos-lock-t", futLockTxt(g)); setTxt("cos-unlock", state.lang === "en" ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"); } }
+        }
         [["cos-prev", "cosPrev"], ["cos-next", "cosNext"], ["cos-close", "cosClose"]].forEach(([id, k]) => { const b = $(id); if (b) b.setAttribute("aria-label", t(k)); });
       }
       function cosJump(dir) {
         const S = state.cos, C = window.SkyCosmos;
         if (!S) return;
-        S.playing = false; S.hold = 0;
+        S.playing = false; S.hold = 0; S.glimpse = null; S.lock = false; S.jumped = dir > 0;   // SKY-071: ⏭ into the far future is a preview
         const eps = S.epU;
         if (dir > 0) { const k = eps.findIndex((x) => x > S.u + 0.01); S.u = k >= 0 ? eps[k] : C.U_MAX; }
         else { let k = -1; for (let i = 0; i < eps.length; i++) if (eps[i] < S.u - 0.01) k = i; S.u = k >= 0 ? eps[k] : 0; }
@@ -16311,6 +16336,8 @@
           if (u >= D.U_MAX) s.deepPlay = false;
           sysDeepUI(true);
         }
+        deepGate();   // SKY-071
+        if (s.deepAge == null) { f.deep = null; return; }
         const st = D.stateAt(s.deepAge), sun = st.sun;
         if (sun.T !== _deepSunT && window.SkyCosmosView) {   // tint relative to today's Sun
           _deepSunT = sun.T;
@@ -16342,6 +16369,11 @@
             if (bar._b !== b) { bar._b = b; bar.style.bottom = Math.max(10, b) + "px"; }
           }
         }
+        {   // SKY-071
+          const lk = $("sys-deep-lock"), o = life ? s.life : { lock: s.deepLock, glimpse: s.deepGlimpse };
+          const g = o.glimpse != null && performance.now() < o.glimpse, show = !!o.lock || g;
+          if (lk) { lk.hidden = !show; if (show) { setTxt("sys-deep-lock-t", futLockTxt(g)); setTxt("sys-deep-unlock", state.lang === "en" ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"); } }
+        }
         if (life) { lifeUI(); return; }
         const age = s.deepAge, sun = D.sunAt(age);
         setTxt("sys-deep-rel", D.fmtRel(age, state.lang));
@@ -16359,9 +16391,48 @@
           pe.hidden = !txt; if (pe.textContent !== txt) pe.textContent = txt;
         }
       }
+      /* SKY-071: Free sees the past and today (up to 1 Myr ahead); the far future is Pro. A ⏩ / ▶ into it is a short
+         preview, then back to today with the 🔒 row; a drag stops at the limit. Decisions go through SkyLicense.can(). */
+      function proCan(f) { const L = window.SkyLicense; return !!(L && L.can && L.can(f)); }
+      function futLockTxt(glimpse) {
+        const en = state.lang === "en";
+        return glimpse ? (en ? "👀 Preview · the far future is Pro" : "👀 Đang xem thử · tương lai xa thuộc Pro")
+          : (en ? "🔒 Beyond 1 million years from now is Pro" : "🔒 Tương lai xa (sau 1 triệu năm nữa) thuộc Pro");
+      }
+      function futPricing() {
+        openPricingModal(state.lang === "en" ? "Unlock the far future — the Sun's red giant, dying stars, the universe going dark — Skyward Pro, from $1.99/month"
+          : "Mở khóa tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — Skyward Pro, từ 29.000 ₫/tháng");
+      }
+      function deepGate() {
+        const s = state.sys, D = window.SkyDeep, G = window.SkyProGates;
+        if (!D || !G || s.deepAge == null || proCan("deep_future")) return;
+        const lim = D.NOW_AGE + G.FUTURE_FREE_GYR;
+        if (s.deepAge <= lim) return;
+        const now = performance.now();
+        if (s.deepTw) return;                                                         // ⏩ on its way: part of the preview
+        if (s.deepEvt && s.deepGlimpse == null) { s.deepGlimpse = now + G.FUTURE_PREVIEW_MS; sysDeepUI(); return; }
+        if (s.deepGlimpse != null && now < s.deepGlimpse) return;
+        const back = s.deepGlimpse != null;
+        s.deepGlimpse = null; s.deepPlay = false; s.deepEvt = null; s.deepLock = true;
+        s.deepAge = back ? D.NOW_AGE : lim;
+        sysDeepUI(); sysDeepCard();
+      }
+      function lifeGate() {
+        const L = state.sys.life, G = window.SkyProGates;
+        if (!L || !G || proCan("deep_future") || L.t <= G.FUTURE_FREE_GYR) return;
+        const now = performance.now();
+        if (L.tw) return;
+        if (L.evt && L.glimpse == null) { L.glimpse = now + G.FUTURE_PREVIEW_MS; sysDeepUI(); return; }
+        if (L.glimpse != null && now < L.glimpse) return;
+        const back = L.glimpse != null;
+        L.glimpse = null; L.play = false; L.evt = null; L.lock = true;
+        L.t = back ? 0 : G.FUTURE_FREE_GYR;
+        sysDeepUI();
+      }
       function sysDeepSet(age, opts) {
         const s = state.sys, D = window.SkyDeep;
         if (!D) return;
+        s.deepGlimpse = null; s.deepLock = false;   // SKY-071
         s.deepPlay = false; s.deepTw = null; s.deepEvt = opts && opts.evt ? opts.evt : null;
         s.deepAge = age == null ? null : Math.max(D.ageOfU(0), Math.min(20, age));
         if (opts && opts.from != null && s.deepAge != null) { s.deepTw = { u0: D.uOfAge(opts.from), u1: D.uOfAge(s.deepAge), t0: performance.now(), ms: opts.ms || 2600 }; s.deepAge = opts.from; }
@@ -16426,6 +16497,7 @@
           if (u >= Lf.U_MAX) L.play = false;
           sysDeepUI(true);
         }
+        lifeGate();   // SKY-071
         f.uniXf = L.m.vlevels.indexOf(s.level) >= 0 ? Lf.xfAt(L.m, L.t) : null;
       }
       function lifeEvtText(m, ev) {
@@ -16565,17 +16637,20 @@
         const L = $("emb-pick-list"); L.textContent = "";
         const add = (k, label) => { const b = document.createElement("button"); b.type = "button"; b.dataset.emb = k; b.textContent = label; L.appendChild(b); };
         ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"].forEach((id) => add("body:" + id, "🪐 " + sysName(id)));
-        add("tool:JWST", "🔭 JWST"); add("tool:Hubble", "🔭 Hubble"); add("vgr", "🛰 Voyager 1"); add("photon", en ? "✨ A ray of sunlight" : "✨ Tia nắng");
+        const pp = proCan("embody_pro") ? "" : " · Pro";   // SKY-071: a preview, then the lock
+        add("tool:JWST", "🔭 JWST" + pp); add("tool:Hubble", "🔭 Hubble" + pp); add("vgr", "🛰 Voyager 1" + pp); add("photon", (en ? "✨ A ray of sunlight" : "✨ Tia nắng") + pp);
       }
       function embodySet(kind, id) {
         const s = state.sys;
         embPick(false);
+        _embLocked = false;
         if (!kind) { s.embody = null; const h = $("emb-hud"); if (h) h.hidden = true; return; }
         if (state.skyMode !== "system3d" || s.level !== "solar") openSystemView({ level: "solar" });
         if (s.deepAge != null) sysDeepSet(null);
         if (s.level !== "solar") setSysLevel("solar");
         if (kind === "body" && id === "Pluto" && !s.prefs.pluto) { s.prefs.pluto = true; saveSysPrefs(); }
         s.embody = { kind, id: id || "", look: kind === "tool" ? "Earth" : kind === "photon" ? "Earth" : "Sun", t0: performance.now() };
+        if (window.SkyProGates && window.SkyProGates.embodyIsPro(kind) && !proCan("embody_pro")) s.embody.previewEnd = performance.now() + window.SkyProGates.EMBODY_PREVIEW_MS;   // SKY-071
         $("sys-card")?.classList.add("hidden");
         { const SY = SHEETS.system; if (SY && (SY.eff() === "mid" || SY.eff() === "full")) SY.set("peek"); }
         embHud(true);
@@ -16606,11 +16681,31 @@
         f.camLon = Math.atan2(vx, vz) / DEG;
         if (em.kind === "body") f.vis[em.id] = false;
         if (em.kind === "photon" && !em.done && embPhotonK(em) >= 1) { em.done = true; embHud(true); }
+        if (em.previewEnd && performance.now() > em.previewEnd) embLock(em);   // SKY-071
       }
-      let _embAt = 0;
+      function embName(em) {
+        const en = state.lang === "en";
+        if (em.kind === "tool") return en ? EMB_TOOLS[em.id].en : EMB_TOOLS[em.id].vi;
+        if (em.kind === "vgr") return "Voyager 1";
+        if (em.kind === "photon") return en ? "a ray of sunlight" : "tia nắng";
+        return sysName(em.id);
+      }
+      function embLock(em) {   // SKY-071: the preview is over
+        const en = state.lang === "en";
+        state.sys.embody = null; _embLocked = true;
+        const h = $("emb-hud"); if (!h) return;
+        h.hidden = false; h.classList.remove("emb-folded");
+        setTxt("emb-title", (en ? "🔒 Becoming " : "🔒 Hóa thân thành ") + embName(em) + (en ? " is Pro" : " thuộc Pro"));
+        $("emb-rows").textContent = "";
+        setTxt("emb-note", en ? "That was an 8-second preview. Becoming any planet is always free." : "Bạn vừa xem thử 8 giây. Hóa thân thành hành tinh luôn miễn phí.");
+        const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false;
+        const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = en ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"; ac.appendChild(b);
+      }
+      let _embAt = 0, _embLocked = false;
       function embHud(force) {
         const s = state.sys, em = s.embody, h = $("emb-hud"), f = s.frame;
         if (!h) return;
+        if (!em && _embLocked) return;   // SKY-071: the lock card stays until closed
         h.hidden = !em || s.level !== "solar";
         if (h.hidden || !f || !f.pos || !f.pos.Earth) return;
         const now = performance.now();
@@ -16670,6 +16765,7 @@
         setTxt("emb-title", title);
         const ul = $("emb-rows"); ul.textContent = "";
         rows.forEach(([a, b]) => { const li = document.createElement("li"); const sp = document.createElement("span"); sp.textContent = a; const bb = document.createElement("b"); bb.textContent = b; li.appendChild(sp); li.appendChild(bb); ul.appendChild(li); });
+        if (em.previewEnd) note = (en ? "👀 8-second preview · Pro. " : "👀 Xem thử 8 giây · Pro. ") + note;   // SKY-071
         setTxt("emb-note", note);
         const ac = $("emb-acts"); ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); ac.hidden = !acts.length;
         const x = $("emb-x"); if (x) x.setAttribute("aria-label", en ? "Leave" : "Thoát");
@@ -18030,9 +18126,10 @@
           embodySet(k, id);
         });
         on("emb-acts", "click", (e) => {
-          const b = e.target.closest("button"), em = state.sys.embody; if (!b || !em) return;
+          const b = e.target.closest("button"), em = state.sys.embody; if (!b || (!em && !b.dataset.embUnlock)) return;
           if (b.dataset.embLook) { em.look = b.dataset.embLook; embHud(true); }
           else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
+          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — Skyward Pro, from $1.99/month" : "Hóa thân thành JWST, Hubble, Voyager 1 hay tia nắng — Skyward Pro, từ 29.000 ₫/tháng");
           else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
         });
         on("orb-btn-deep", "click", () => {   // SKY-065: from a planet's surface to its formation / end in the Solar System map
@@ -18054,7 +18151,9 @@
           if (!s.deepPlay && D.uOfAge(s.deepAge) >= D.U_MAX - 0.5) s.deepAge = D.ageOfU(0);
           s.deepPlay = !s.deepPlay; s.deepTw = null; s.deepEvt = null; sysDeepUI(); sysDeepCard();
         });
-        on("sys-deep-u", "input", (e) => { const s = state.sys; if (lifeOn()) { const L = s.life; L.play = false; L.tw = null; L.evt = null; L.t = window.SkyLife.tOfU(Number(e.target.value) || 0, L.m); sysDeepUI(); return; } s.deepPlay = false; s.deepTw = null; s.deepEvt = null; s.deepAge = window.SkyDeep.ageOfU(Number(e.target.value) || 0); sysDeepUI(); sysDeepCard(); });
+        on("sys-deep-u", "input", (e) => { const s = state.sys; if (lifeOn()) { const L = s.life; L.play = false; L.tw = null; L.evt = null; L.glimpse = null; L.lock = false; L.t = window.SkyLife.tOfU(Number(e.target.value) || 0, L.m); lifeGate(); sysDeepUI(); return; } s.deepPlay = false; s.deepTw = null; s.deepEvt = null; s.deepGlimpse = null; s.deepLock = false; s.deepAge = window.SkyDeep.ageOfU(Number(e.target.value) || 0); deepGate(); sysDeepUI(); sysDeepCard(); });
+        on("sys-deep-unlock", "click", futPricing);   // SKY-071
+        on("cos-unlock", "click", futPricing);
         on("sys-card-born", "click", () => (state.sys.uniSel ? lifeJump("start") : sysDeepJump("start")));
         on("sys-card-end", "click", () => (state.sys.uniSel ? lifeJump("end") : sysDeepJump("end")));
         on("sys-ltp-year", "input", (e) => sysLtpSet(+e.target.value));
@@ -21963,7 +22062,7 @@
           if (!S.playing && S.u >= C.U_MAX) S.u = 0;
           S.playing = !S.playing; S.hold = 0; cosUI();
         });
-        on("cos-u", "input", (e) => { if (state.cos) { state.cos.playing = false; state.cos.hold = 0; state.cos.u = Number(e.target.value) || 0; cosUI(); } });
+        on("cos-u", "input", (e) => { if (state.cos) { const S = state.cos; S.playing = false; S.hold = 0; S.glimpse = null; S.lock = false; S.jumped = false; S.u = Number(e.target.value) || 0; cosGate(); cosUI(); } });
         window.addEventListener("resize", () => { if (state.cos && state.cos.open) cosResize(); });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.cos && state.cos.open) closeCosmos(); });
         on("btn-life-play", "click", lifePlayToggle);

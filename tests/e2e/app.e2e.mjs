@@ -1142,6 +1142,7 @@ test("SKY-061: 💥 Big Bang plays the history of the universe, with computed z 
     await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
     await page.goto(APP);
     await page.waitForFunction(() => window.__skyDebug && window.SkyCosmos && window.SkyCosmosView, null, { timeout: 15000 });
+    await page.evaluate(() => { window.SkyLicense.can = () => true; });   // stand-in for a Pro account: the far future is Pro (SKY-071 tests the gate)
     await page.evaluate(() => window.__skyDebug.openSystem({}));
     await page.waitForTimeout(800);
     assert.ok(await page.isVisible("#cos-open"), "the 💥 Big Bang button sits on the map's bottom bar");
@@ -1227,6 +1228,7 @@ test("SKY-065: a timeline for anything on the map — the Milky Way turns, the u
     await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
     await page.goto(APP);
     await page.waitForFunction(() => window.__skyDebug && window.SkyLife, null, { timeout: 15000 });
+    await page.evaluate(() => { window.SkyLicense.can = () => true; });   // stand-in for a Pro account: the far future is Pro (SKY-071 tests the gate)
     const st = () => page.evaluate(() => { const x = window.__skyDebug.sysState(), g = (id) => document.getElementById(id); return { life: x.life, xf: x.uniXf, bar: !g("sys-deep-bar").hidden, rel: g("sys-deep-rel").textContent, evt: g("sys-deep-evt").textContent, card: g("sys-card-deep").textContent, born: g("sys-card-born"), end: g("sys-card-end").textContent, bornHidden: g("sys-card-born").hidden }; });
     const slide = (lv, tGyr) => page.evaluate(([lv, t]) => { const e = document.getElementById("sys-deep-u"), Lf = window.SkyLife; e.value = String(Lf.uOfT(t, Lf.levelModel(lv))); e.dispatchEvent(new Event("input")); }, [lv, tGyr]);
     await page.evaluate(() => window.__skyDebug.openSystem({}));
@@ -1454,6 +1456,82 @@ test("SKY-070: one view switcher — “🌐 Tinh Cầu ▾” opens the 5 views
     assert.match(await page.textContent("#mode-menu"), /Sphere/);
     await page.click("#btn-mode-3d");
     assert.match(await page.textContent("#btn-mode-pick"), /Sphere/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-071: Free/Pro — the far future and the Pro embodiments are previewed, then locked; the past, today and the planets stay free; Pro sees all", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug && window.SkyDeep && window.SkyProGates, null, { timeout: 15000 });
+    const fut = () => page.evaluate(() => window.__skyDebug.sysState().deepAge - window.SkyDeep.NOW_AGE);
+    const lockShown = (id) => page.evaluate((id) => { const e = document.getElementById(id); return !!e && !e.hidden && !!e.offsetParent; }, id);
+    // Solar deep time: the past is free, a drag into the far future stops at +1 Myr with the lock
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Sun" }));
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => document.getElementById("sys-deep-btn").click());
+    const drag = (age) => page.evaluate((a) => { const e = document.getElementById("sys-deep-u"); e.value = String(window.SkyDeep.uOfAge(a)); e.dispatchEvent(new Event("input")); }, age);
+    await drag(1);
+    assert.ok(Math.abs((await fut()) + 3.57) < 0.05, "4.5 Gyr ago is free");
+    assert.equal(await lockShown("sys-deep-lock"), false);
+    await drag(12);
+    assert.ok((await fut()) <= 0.0011, "clamped: " + (await fut()));
+    assert.ok(await lockShown("sys-deep-lock"));
+    assert.match(await page.textContent("#sys-deep-lock"), /Pro/);
+    // ⏩ the Sun's end: a preview of the scene, then back to today with the lock
+    await page.evaluate(() => document.getElementById("sys-card-end").click());
+    await page.waitForTimeout(4200);
+    assert.ok((await fut()) > 1, "the preview shows the far future: " + (await fut()));
+    await page.waitForTimeout(6500);
+    assert.ok(Math.abs(await fut()) < 0.0011, "back to today after the preview");
+    assert.ok(await lockShown("sys-deep-lock"));
+    // the universe-map timelines follow the same rule
+    await page.evaluate(() => window.__skyDebug.uniSetLevel("galaxy"));
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => document.getElementById("sys-deep-btn").click());
+    await page.evaluate(() => { const e = document.getElementById("sys-deep-u"), Lf = window.SkyLife; e.value = String(Lf.uOfT(5, Lf.levelModel("galaxy"))); e.dispatchEvent(new Event("input")); });
+    assert.ok((await page.evaluate(() => window.__skyDebug.sysState().life.t)) <= 0.0011);
+    assert.ok(await lockShown("sys-deep-lock"));
+    // Hóa thân: a planet stays; a ray of light is an 8 s preview, then the lock
+    await page.evaluate(() => window.__skyDebug.uniSetLevel("solar"));
+    await page.waitForTimeout(800);
+    await page.evaluate(() => document.getElementById("btn-chip-embody").click());
+    assert.match(await page.textContent('[data-emb="photon"]'), /Pro/);
+    assert.doesNotMatch(await page.textContent('[data-emb="body:Mars"]'), /Pro/);
+    await page.click('[data-emb="photon"]');
+    await page.waitForTimeout(800);
+    assert.equal((await page.evaluate(() => window.__skyDebug.sysState().embody)).kind, "photon");
+    await page.waitForTimeout(8000);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().embody), null, "the preview ends");
+    assert.match(await page.textContent("#emb-title"), /Pro/);
+    assert.ok(await page.isVisible("[data-emb-unlock]"));
+    await page.click("#emb-x");
+    await page.evaluate(() => document.getElementById("btn-chip-embody").click());
+    await page.click('[data-emb="body:Mars"]');
+    await page.waitForTimeout(8800);
+    assert.equal((await page.evaluate(() => window.__skyDebug.sysState().embody)).id, "Mars", "planets have no time limit");
+    await page.click("#emb-x");
+    // the history of the universe: today is free, the far future locks
+    await page.evaluate(() => document.getElementById("cos-open").click());
+    await page.waitForTimeout(600);
+    await page.evaluate(() => { const e = document.getElementById("cos-u"); e.value = "950"; e.dispatchEvent(new Event("input")); });
+    const cu = await page.evaluate(() => window.__skyDebug.v31().state.cos.u);
+    assert.ok(cu < 765, "clamped near today: " + cu);
+    assert.ok(await lockShown("cos-lock"));
+    await page.evaluate(() => document.getElementById("cos-close").click());
+    // Pro sees the far future
+    await page.evaluate(() => { window.SkyLicense.can = () => true; });
+    await page.evaluate(() => document.getElementById("sys-deep-btn").click());
+    await page.waitForTimeout(300);
+    if ((await page.evaluate(() => window.__skyDebug.sysState().deepAge)) == null) await page.evaluate(() => document.getElementById("sys-deep-btn").click());
+    await drag(12);
+    assert.ok((await fut()) > 7, "Pro: " + (await fut()));
+    assert.equal(await lockShown("sys-deep-lock"), false);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

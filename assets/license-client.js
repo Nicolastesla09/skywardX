@@ -69,6 +69,7 @@
       "eastern_sky", "spec_cmb", "spec_visible", "spec_pro", "bh_default", "bh_custom",
       "flight_extreme", "rocket_1g", "clean_export", "ceiling_mode", "equations_full", "guided_free", "guided_pro", "deep_catalog", "hd_planets",
       "presentation_mode", "share_preset", "star_life_scenes", "my_star_forecast",
+      "deep_future", "embody_pro",   // SKY-071: the far future; becoming JWST, Hubble, Voyager 1 or a ray of light
     ]),
   };
   // The Educator tier is no longer sold. Legacy commercial Founder licences are Pro; a legacy Educator licence keeps

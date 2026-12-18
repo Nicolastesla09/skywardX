@@ -1573,3 +1573,58 @@ test("SKY-075: a post about the universe map opens the map (with its Motion butt
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-076: Nhập vai is alive (fly in, drag to look around, pull back to see yourself); Đêm nay swipes away", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    // Đêm nay: a sideways swipe closes it, like ✕
+    await page.click("#btn-chip-tonight");
+    await page.waitForTimeout(400);
+    const drawer = page.locator("#tonight-drawer");
+    assert.equal(await drawer.isVisible(), true);
+    const swipe = async (dx, dy) => { const r = await drawer.boundingBox(); const x = r.x + r.width / 2, y = r.y + 40; await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(x + (dx * i) / 8, y + (dy * i) / 8); await page.mouse.up(); await page.waitForTimeout(450); };
+    await swipe(0, 60);
+    assert.equal(await drawer.isVisible(), true, "an up/down drag is a scroll, not a dismiss");
+    await swipe(40, 0);
+    assert.equal(await drawer.isVisible(), true, "a short nudge springs back");
+    await swipe(220, 0);
+    assert.equal(await drawer.isVisible(), false, "a sideways swipe closes it");
+    // Nhập vai: the camera flies in, then the finger moves it
+    await page.click("#btn-chip-embody");
+    await page.waitForTimeout(1500);
+    const cam = () => page.evaluate(() => window.__skyDebug.sysState().embCam);
+    await page.click('[data-emb="body:Mars"]');
+    await page.waitForTimeout(150);
+    const mid = await cam();
+    await page.waitForTimeout(1800);
+    const end = await cam();
+    assert.ok(mid && end, "embCam is reported");
+    assert.ok(Math.abs(mid.dist - end.dist) > end.dist * 0.2, "flies in rather than jumping: " + JSON.stringify({ mid, end }));
+    const st = () => page.evaluate(() => window.__skyDebug.sysState());
+    // drag across the map: you look around, still being Mars
+    await page.mouse.move(120, 420); await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(120 + i * 16, 420);
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    let s = await st();
+    assert.equal(s.embody && s.embody.id, "Mars", "still Mars after a drag");
+    const look = s.embCam;
+    assert.ok(Math.abs(((look.lon - end.lon + 540) % 360) - 180) > 5, "the view turned: " + JSON.stringify({ end, look }));
+    assert.equal(s.frameVis.Mars, false, "standing on Mars you do not see Mars");
+    // pull back with the wheel: you see yourself, and the map does not jump to the galaxy
+    for (let i = 0; i < 6; i++) { await page.mouse.move(200, 420); await page.mouse.wheel(0, 300); await page.waitForTimeout(80); }
+    await page.waitForTimeout(900);
+    s = await st();
+    assert.equal(s.embody && s.embody.id, "Mars");
+    assert.equal(s.frameVis.Mars, true, "pulled back, Mars is in view");
+    assert.ok(s.embCam.dist > look.dist * 1.2, JSON.stringify({ look, now: s.embCam }));
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().embody && document.querySelector("#emb-hud") && !document.querySelector("#emb-hud").hidden), true);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

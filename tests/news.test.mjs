@@ -46,6 +46,10 @@ test("sanitizeFeed refuses anything that is not plain text or a whitelisted acti
   assert.deepEqual(N.sanitizeFeed({ items: [{ id: "h", date: "2026-12-10", title: { vi: "T" }, action: { type: "help", value: "x" } }] }, NOW)[0].action, { type: "help", value: "" }, "help opens the chat, value ignored");
   assert.equal(by.ok3.action, null, "only the app's own tabs");
   assert.deepEqual(by.ok4.action, { type: "tab", value: "tuvi" });
+  // SKY-075: a post about the universe map opens the map, not whatever sky view was last used
+  const mp = (v) => N.sanitizeFeed({ items: [{ id: "m", date: "2026-12-10", title: { vi: "T" }, action: { type: "map", value: v } }] }, NOW)[0].action;
+  assert.deepEqual(mp("solar"), { type: "map", value: "solar" });
+  assert.equal(mp("evil"), null, "only the map's own levels");
   assert.ok(N.text(by.ok5.title, "vi").length <= 120);
   assert.deepEqual(N.sanitizeFeed(null, NOW), []);
   assert.deepEqual(N.sanitizeFeed({ items: "x" }, NOW), []);

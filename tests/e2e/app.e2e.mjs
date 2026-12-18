@@ -1548,3 +1548,28 @@ test("SKY-071: Free/Pro — the far future and the Pro embodiments are previewed
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-075: a post about the universe map opens the map (with its Motion button), not the globe", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    // the real feed the site ships (file:// cannot fetch it)
+    const REAL = (await import("node:fs")).readFileSync(new URL("../../assets/news.json", import.meta.url), "utf8");
+    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: REAL }));
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.tap('.nav-btn[data-tab="news"]');
+    const btn = page.locator('[data-news-act="sky-046-chuyen-dong"]');
+    await btn.waitFor({ timeout: 10000 });
+    assert.match(await btn.textContent(), /Bản đồ vũ trụ/);
+    await btn.tap();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().skyMode), "system3d");
+    assert.equal(await page.locator("#sys-btn-motion, #sys-btn-time").filter({ visible: true }).count() > 0, true, "the Motion button the post talks about is on screen");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

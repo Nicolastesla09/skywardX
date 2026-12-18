@@ -12442,6 +12442,7 @@
           a.textContent = it.action.type === "event" ? (it.status === "missed" ? (en ? "⏪ Replay that moment" : "⏪ Xem lại khoảnh khắc đó") : it.status === "now" ? (en ? "🔭 Watch now" : "🔭 Xem ngay") : (en ? "View in the sky" : "Xem trên bầu trời"))
             : it.action.type === "search" ? (en ? "🔎 Search" : "🔎 Tìm ngay")
             : it.action.type === "help" ? (en ? "💬 Open Help" : "💬 Mở Hỏi đáp")
+            : it.action.type === "map" ? (en ? "🪐 Open the universe map" : "🪐 Mở Bản đồ vũ trụ")
             : it.action.type === "url" ? (en ? "Open link ↗" : "Mở liên kết ↗")
             : (en ? "Open " : "Mở ") + (({ sky: ["Sky", "Bầu Trời"], via: ["Today", "Vía Hôm Nay"], tuvi: ["Chart", "Lá Số"], profile: ["Profile", "Hồ Sơ"], settings: ["Settings", "Cài Đặt"] })[it.action.value] || ["", ""])[en ? 0 : 1];
           card.appendChild(a);
@@ -12511,6 +12512,7 @@
           switchTab(a.value); return;
         }
         if (a.type === "help") { helpOpen(true); return; }
+        if (a.type === "map") { switchTab("sky"); openSystemView({ level: "solar" }); return; }   // SKY-075
         if (a.type === "url") { try { window.open(a.value, "_blank", "noopener,noreferrer"); } catch (e) { /* blocked */ } return; }
         if (a.type === "search") {
           switchTab("sky");

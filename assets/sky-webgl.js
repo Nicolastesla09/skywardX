@@ -1427,6 +1427,26 @@
     }
   };
 
+  /* SKY-067: swap in the 4K Milky Way once the app is idle, only when SkyDeviceTier says the device can afford it. */
+  function scheduleMilkyWay4k(THREE) {
+    const T = global.SkyDeviceTier;
+    let maxTex = 0;
+    try { maxTex = engine.renderer.capabilities.maxTextureSize; } catch (_) {}
+    if (!T || !T.wants4kSky(T.readEnv(maxTex))) return;
+    const idle = global.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+    setTimeout(() => idle(() => {
+      new THREE.TextureLoader().load("./assets/nasa_milkyway_4k.webp", (tex) => {
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+        const old = engine.textures.milkyway;
+        engine.textures.milkyway = tex;
+        engine.mwRes = "4k";
+        onTextureReady("milkyway", tex);
+        if (old && old !== tex) { try { old.dispose(); } catch (_) {} }
+      });
+    }, { timeout: 4000 }), 6000);
+  }
+
   function onTextureReady(key, tex) {
     if (key.endsWith("_hd")) return;
     if (key === "milkyway") {
@@ -5439,8 +5459,10 @@
       engine.system = null;
       try { initSystemScene(THREE); } catch (e) { engine.system = null; }
 
-      // Load NASA 4K Milky Way + Public Domain / CC BY 4.0 Solar System Maps
-      loadTex(THREE, "milkyway", "./assets/nasa_milkyway_4k.webp", true);
+      // NASA Milky Way: 2K first (fast first sky), 4K later on devices that can afford it (SKY-067)
+      engine.mwRes = "2k";
+      loadTex(THREE, "milkyway", "./assets/nasa_milkyway_2k.webp", true);
+      scheduleMilkyWay4k(THREE);
       loadTex(THREE, "earth", "./assets/planets/earth.webp", false);
       loadTex(THREE, "earth_clouds", "./assets/planets/earth_clouds.webp", false);
       loadTex(THREE, "moon", "./assets/planets/moon.webp", false);

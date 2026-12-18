@@ -132,3 +132,5 @@
 | 2026-12-18 | SKY-073 | Claude Opus High (owner complaint) | Nhập vai: one-line bottom card, details on tap; rename. The picker (“🎭 Nhập vai…”) is still a text list at the top — a menu, closes on pick. | Done; gates green |
 | 2026-12-18 | SKY-074 | Claude Opus High (owner request) | Nhập vai picker → one row of icons at the bottom; guide hint gated while picking/playing. | Done; gates green (unit 286, E2E 35/35) |
 | 2026-12-18 | SKY-075 | Claude Opus High (owner bug report) | News post about the map opened the globe; new `map` news action opens the universe map. | Done; gates green (unit 286, E2E 36/36) |
+| 2026-12-18 | SKY-076 | Claude Opus High (owner request) | Swipe-to-dismiss (Đêm nay, news banner, guide hint); Nhập vai free look + pull back + fly-in (`f.focusAt` in sky-webgl). | Done; gates green (unit 286, E2E 37/37) |
+| 2026-12-18 | SKY-077 | Claude Opus High (owner request) | Open tab lit from first paint; selected-tab colour picker in Settings (whitelisted, local). | Done; gates green (unit 286, E2E 38/38) |

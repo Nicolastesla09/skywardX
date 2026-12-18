@@ -180,7 +180,10 @@
     #app-bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); padding: 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
     #app-bottom-nav .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 50px; border-radius: 999px; color: #A7A9B4; font: 600 12px Inter, system-ui, sans-serif; transition: background .15s, color .15s; position: relative; }
     #app-bottom-nav .nav-btn:hover { color: #F4F0E8; }
-    #app-bottom-nav .nav-btn[aria-current="page"] { background: rgba(223, 188, 114, 0.16); color: #DFBC72; }
+    #app-bottom-nav .nav-btn[aria-current="page"] { background: var(--sel-bg, rgba(223, 188, 114, 0.16)); color: var(--sel, #DFBC72); }   /* SKY-077: colour picked in Settings */
+    .sel-colors { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+    #app-settings .sel-sw { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 999px; border: 2px solid rgba(244, 240, 232, 0.18); display: grid; place-items: center; color: #0B0D12; font: 700 15px Inter, system-ui, sans-serif; }
+    .sel-sw[aria-checked="true"] { border-color: #F4F0E8; box-shadow: 0 0 0 3px rgba(244, 240, 232, 0.18); }
     #app-bottom-nav .nav-btn svg { width: 22px; height: 22px; }
     .nav-me { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; }
     .nav-me-av { width: 22px; height: 22px; border-radius: 999px; background: linear-gradient(135deg, #e0708f, #c2456b); color: #fff; font: 700 12px Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
@@ -190,7 +193,7 @@
     .ea-seg.hidden { display: none; }
     .ea-seg .ea-b { padding: 7px 4px; border-radius: 999px; color: #A7A9B4; font: 600 13px Inter, system-ui, sans-serif; }
     .ea-help { width: 36px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); font-size: 15px; }
-    .ea-seg .ea-b[aria-current="page"] { background: #DFBC72; color: #0B0D12; }
+    .ea-seg .ea-b[aria-current="page"] { background: var(--sel, #DFBC72); color: #0B0D12; }
     /* SKY-069: on touch screens the sky's chrome is lighter: the app is already full-screen, pinch zooms, 🗣 lives in Lớp */
     @media (pointer: coarse) {
       #btn-toggle-fullscreen, #btn-zoom-in, #btn-zoom-out, #btn-guide { display: none !important; }
@@ -2548,6 +2551,10 @@
                   <button id="set-ui-advanced" type="button" class="set-ui-btn" aria-pressed="false">Nâng cao (Đầy đủ)</button>
                 </div>
                 <p id="set-ui-desc" class="set-mode-desc"></p>
+              </div>
+              <div class="settings-row sel-row">
+                <span id="set-sel-lbl">🎨 Màu mục đang chọn</span>
+                <div id="set-sel-colors" class="sel-colors" role="radiogroup" aria-labelledby="set-sel-lbl"></div>
               </div>
               <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
               <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
@@ -16669,6 +16676,56 @@
         el.addEventListener("pointerup", end);
         el.addEventListener("pointercancel", (e) => { if (st && e.pointerId === st.id) { st = null; reset(); } });
       }
+      /* SKY-077: mark the open tab (also on first paint: the tab bar used to stay unlit until the first tap) */
+      function navSync(tab) {
+        const EA = ["via", "tuvi", "profile"];
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          const active = btn.dataset.tab === tab || (btn.dataset.tab === "eastern" && EA.includes(tab));
+          btn.setAttribute("aria-current", active ? "page" : "false");
+          btn.classList.toggle("text-gold", active);
+          btn.classList.toggle("border-gold", active);
+          btn.classList.toggle("text-muted", !active);
+          btn.classList.toggle("border-transparent", !active);
+        });
+      }
+      /* SKY-077: the colour of the selected tab, picked in Settings. Only these keys are accepted, so nothing from
+         storage ever reaches CSS as text. Cosmetic, kept on this device. */
+      const SEL_KEY = "skw_sel_color_v1";
+      const SEL_COLORS = {
+        gold: { rgb: [223, 188, 114], vi: "Vàng", en: "Gold" }, jade: { rgb: [74, 194, 154], vi: "Ngọc", en: "Jade" },
+        sky: { rgb: [120, 170, 255], vi: "Xanh trời", en: "Sky blue" }, violet: { rgb: [190, 150, 255], vi: "Tím", en: "Violet" },
+        rose: { rgb: [255, 143, 177], vi: "Hồng", en: "Rose" }, ember: { rgb: [255, 159, 90], vi: "Cam", en: "Ember" },
+      };
+      function selColorKey() { const k = storageGet(SEL_KEY); return Object.prototype.hasOwnProperty.call(SEL_COLORS, k) ? k : "gold"; }
+      function selColorApply(k) {
+        const c = SEL_COLORS[k] || SEL_COLORS.gold, r = document.documentElement.style;
+        r.setProperty("--sel", "rgb(" + c.rgb.join(", ") + ")");
+        r.setProperty("--sel-bg", "rgba(" + c.rgb.join(", ") + ", 0.16)");
+      }
+      function selColorRender() {
+        const box = $("set-sel-colors"); if (!box) return;
+        const en = state.lang === "en", cur = selColorKey();
+        setTxt("set-sel-lbl", en ? "🎨 Colour of the selected tab" : "🎨 Màu mục đang chọn");
+        box.textContent = "";
+        Object.keys(SEL_COLORS).forEach((k) => {
+          const c = SEL_COLORS[k], b = document.createElement("button");
+          b.type = "button"; b.className = "sel-sw"; b.dataset.selColor = k;
+          b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(k === cur)); b.setAttribute("aria-label", en ? c.en : c.vi);
+          b.style.background = "rgb(" + c.rgb.join(", ") + ")";
+          b.textContent = k === cur ? "✓" : "";
+          box.appendChild(b);
+        });
+      }
+      function selColorInit() {
+        selColorApply(selColorKey());
+        on("set-sel-colors", "click", (e) => {
+          const b = e.target.closest("[data-sel-color]"); if (!b || !SEL_COLORS[b.dataset.selColor]) return;
+          storageSet(SEL_KEY, b.dataset.selColor); selColorApply(b.dataset.selColor); selColorRender();
+        });
+        selColorRender();
+        ["set-lang-vi", "set-lang-en"].forEach((id) => on(id, "click", () => setTimeout(selColorRender, 0)));
+        navSync(state.activeTab || "sky");
+      }
       function chipMore(open) {   // SKY-068
         const p = $("chip-more"), b = $("btn-chip-more"), qb = $("sky-quick-bar"), stage = $("sky-stage");
         if (!p) return;
@@ -21810,14 +21867,8 @@
             panel.scrollTop = 0;
           }
         });
-        document.querySelectorAll(".nav-btn").forEach((btn) => {
-          const active = btn.dataset.tab === tab || (btn.dataset.tab === "eastern" && EA.includes(tab));
-          btn.setAttribute("aria-current", active ? "page" : "false");
-          btn.classList.toggle("text-gold", active);
-          btn.classList.toggle("border-gold", active);
-          btn.classList.toggle("text-muted", !active);
-          btn.classList.toggle("border-transparent", !active);
-        });
+        navSync(tab);
+        if (tab === "settings") selColorRender();
         if (tab === "news") newsOpen();
         if (tab === "via") myStarSoon();
         if (tab === "sky") {
@@ -22178,6 +22229,7 @@
           syncZoomRockerPosition();
         });
         swipeAway($("tonight-drawer"), () => $("btn-close-tonight").click());   // SKY-076
+        selColorInit();   // SKY-077
         swipeAway($("news-toast"), newsToastHide);
         swipeAway($("guide-offer"), () => { const x = $("guide-offer-close"); if (x) x.click(); });
         on("tonight-events", "click", (e) => {

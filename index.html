@@ -176,6 +176,26 @@
     /* SKY-053: help chat */
     .help-open-btn { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; font: 700 12px "JetBrains Mono", monospace; white-space: nowrap; }
     .help-open-btn:hover { background: rgba(120, 170, 255, 0.22); }
+    /* SKY-064: one-hand floating pill nav (Bầu Trời · Tử Vi · Thông Báo · Tôi) */
+    #app-bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); padding: 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+    #app-bottom-nav .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 50px; border-radius: 999px; color: #A7A9B4; font: 600 12px Inter, system-ui, sans-serif; transition: background .15s, color .15s; position: relative; }
+    #app-bottom-nav .nav-btn:hover { color: #F4F0E8; }
+    #app-bottom-nav .nav-btn[aria-current="page"] { background: rgba(223, 188, 114, 0.16); color: #DFBC72; }
+    #app-bottom-nav .nav-btn svg { width: 22px; height: 22px; }
+    .nav-me { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; }
+    .nav-me-av { width: 22px; height: 22px; border-radius: 999px; background: linear-gradient(135deg, #e0708f, #c2456b); color: #fff; font: 700 12px Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
+    .nav-me-av[hidden] { display: none; }
+    .nav-me-av:not([hidden]) + svg { display: none; }
+    .ea-seg { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 4px; margin: 8px 12px 2px; padding: 4px; border-radius: 999px; background: rgba(20, 22, 30, 0.9); border: 1px solid rgba(223, 188, 114, 0.22); flex-shrink: 0; }
+    .ea-seg.hidden { display: none; }
+    .ea-seg .ea-b { padding: 7px 4px; border-radius: 999px; color: #A7A9B4; font: 600 13px Inter, system-ui, sans-serif; }
+    .ea-help { width: 36px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); font-size: 15px; }
+    .ea-seg .ea-b[aria-current="page"] { background: #DFBC72; color: #0B0D12; }
+    .help-in-search { padding: 9px 12px; border-radius: 12px; font-size: 13px; flex-shrink: 0; }
+    .me-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .me-q { padding: 11px 10px; border-radius: 14px; font: 700 14px Inter, system-ui, sans-serif; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; }
+    .me-q-pro.is-pro { background: rgba(74, 194, 154, 0.18); border-color: rgba(74, 194, 154, 0.55); color: #4AC29A; }
+    .me-q-pro { background: rgba(223, 188, 114, 0.15); border-color: rgba(223, 188, 114, 0.5); color: #DFBC72; letter-spacing: .04em; }
     .help-chat { position: fixed; z-index: 70; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: min(400px, calc(100vw - 24px)); height: min(560px, calc(100vh - 150px)); display: flex; flex-direction: column; border-radius: 16px; background: rgba(10, 14, 24, 0.97); border: 1px solid rgba(223, 188, 114, 0.4); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); overflow: hidden; }
     .help-chat.hidden { display: none; }
     .help-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; border-bottom: 1px solid rgba(244, 240, 232, 0.1); }
@@ -578,24 +598,19 @@
           </div>
         </div>
 
-        <!-- Blueprint v3.1: 1-Tap Mode Switcher + PRO Badge Row -->
-        <div id="app-mode-bar" class="flex items-center justify-between gap-2 w-full" role="group" aria-label="Experience Mode">
-          <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-surface/90 border border-[rgba(223,188,114,0.28)]">
-            <button id="mode-pill-astro" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold text-obsidian transition">Thiên Văn</button>
-            <button id="mode-pill-eastern" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition">Tử Vi</button>
-            <button id="mode-pill-ceiling" type="button" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition">Chiếu Trần</button>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-          <button id="btn-help-chat" type="button" class="help-open-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-chat" title="Hỏi đáp — cách dùng app"><span aria-hidden="true">💬</span> <span id="btn-help-chat-lbl">Hỏi đáp</span></button>
-          <button id="btn-open-pricing" type="button" class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/45 text-[11px] font-mono font-bold text-gold hover:bg-gold/25 transition shrink-0">GÓI PRO</button>
-          </div>
-        </div>
       </header>
 
       <!-- ===============================================================
            MAIN CONTENT AREA (4 TABS)
            =============================================================== -->
       <main class="relative flex-1 flex flex-col overflow-hidden">
+        <!-- SKY-064: Tử Vi = one bottom tab with three sub-tabs -->
+        <div id="ea-seg" class="ea-seg hidden" role="tablist" aria-label="Tử Vi">
+          <button data-tab="via" type="button" class="nav-btn ea-b"><span id="nav-lbl-via">Vía Hôm Nay</span></button>
+          <button data-tab="tuvi" type="button" class="nav-btn ea-b"><span id="nav-lbl-tuvi">Lá Số</span></button>
+          <button data-tab="profile" type="button" class="nav-btn ea-b"><span id="nav-lbl-profile">Hồ Sơ</span></button>
+          <button id="btn-ea-help" type="button" class="ea-help" aria-label="Hỏi đáp" title="Hỏi đáp">💬</button>
+        </div>
 
         <!-- =============================================================
              TAB 1: BẦU TRỜI / SKY
@@ -603,9 +618,9 @@
         <section id="tab-panel-sky" class="flex-1 flex flex-col overflow-hidden relative">
 
           <!-- Always-Visible Prominent Search Bar -->
-          <div id="sky-search-bar-wrap" class="shrink-0 px-3 py-2 bg-obsidian/95 border-b border-[rgba(244,240,232,0.09)] z-20">
+          <div id="sky-search-bar-wrap" class="shrink-0 px-3 py-2 bg-obsidian/95 border-b border-[rgba(244,240,232,0.09)] z-20 flex items-center gap-2">
             <button id="btn-open-search" type="button"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-surface/90 border border-[rgba(223,188,114,0.42)] hover:border-gold transition flex items-center justify-between gap-2 text-left shadow-lg">
+              class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-surface/90 border border-[rgba(223,188,114,0.42)] hover:border-gold transition flex items-center justify-between gap-2 text-left shadow-lg">
               <div class="flex items-center gap-2.5 min-w-0">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DFBC72" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true">
                   <circle cx="11" cy="11" r="7"/>
@@ -615,6 +630,7 @@
               </div>
               <span id="sky-search-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/30 text-gold font-mono text-[12px] font-semibold">TÌM</span>
             </button>
+            <button id="btn-help-chat" type="button" class="help-open-btn help-in-search" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-chat" title="Hỏi đáp — cách dùng app"><span aria-hidden="true">💬</span> <span id="btn-help-chat-lbl">Hỏi đáp</span></button>
           </div>
 
           <!-- SKY CANVAS STAGE -->
@@ -1044,6 +1060,10 @@
                     <path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/>
                   </svg>
                   <span>9:16</span>
+                </button>
+                <button id="btn-tools-ceiling" type="button"
+                  class="col-span-2 px-2 py-1.5 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                  <span>🌌</span><span id="btn-tools-ceiling-lbl">Chiếu trần</span>
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
@@ -2406,6 +2426,10 @@
 
         <section id="tab-panel-settings" class="hidden flex-1 overflow-y-auto scroll-area p-3.5 space-y-3.5">
           <div id="pf-pane-account" class="space-y-3.5">
+            <div class="me-quick">
+              <button id="btn-me-help" type="button" class="me-q"><span aria-hidden="true">💬</span> <span id="btn-me-help-lbl">Hỏi đáp</span></button>
+              <button id="btn-open-pricing" type="button" class="me-q me-q-pro">GÓI PRO</button>
+            </div>
             <h2 id="account-section-heading" class="account-section-heading">Tài khoản &amp; Gói thành viên</h2>
             <section id="account-card" aria-labelledby="set-lic-title">
               <svg class="account-sky" viewBox="0 0 160 100" fill="none" aria-hidden="true">
@@ -2441,8 +2465,6 @@
               <div class="mode-options">
                 <p id="set-mode-lbl"></p>
                 <div class="setting-options" role="group" aria-labelledby="set-mode-lbl">
-                  <button id="set-mode-astro" type="button"></button>
-                  <button id="set-mode-eastern" type="button"></button>
                   <button id="set-mode-ceiling" type="button"></button>
                 </div>
                 <p id="set-mode-desc" class="set-mode-desc"></p>
@@ -2779,25 +2801,16 @@
       <!-- BOTTOM NAVIGATION BAR (2 tabs in Astrophysics default; 4 tabs when Eastern Sky toggled) -->
       <div id="red-night" hidden aria-hidden="true"></div>
       <button id="news-toast" type="button" class="news-toast" hidden aria-live="polite"></button>
-      <nav id="app-bottom-nav" class="shrink-0 h-16 bg-obsidian/95 border-t border-[rgba(244,240,232,0.11)] grid grid-cols-3 z-30">
-        <button data-tab="sky" type="button"
-          class="nav-btn flex flex-col items-center justify-center gap-1 text-gold border-t-2 border-gold transition">
+      <nav id="app-bottom-nav" class="shrink-0 z-30" aria-label="Điều hướng">
+        <button data-tab="sky" type="button" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/>
             <ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-18 12 12)"/>
             <ellipse cx="12" cy="12" rx="3.6" ry="9" transform="rotate(14 12 12)"/>
           </svg>
-          <span id="nav-lbl-sky" class="text-[11px] font-semibold">Bầu Trời</span>
+          <span id="nav-lbl-sky">Bầu Trời</span>
         </button>
-        <button data-tab="via" type="button"
-          class="hidden nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
-          </svg>
-          <span id="nav-lbl-via" class="text-[11px] font-medium">Vía Hôm Nay</span>
-        </button>
-        <button data-tab="tuvi" type="button"
-          class="hidden nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
+        <button data-tab="eastern" type="button" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3.5" y="3.5" width="17" height="17" rx="3"/>
             <line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/>
@@ -2805,32 +2818,19 @@
             <line x1="9.5" y1="3.5" x2="9.5" y2="20.5"/>
             <line x1="14.5" y1="3.5" x2="14.5" y2="20.5"/>
           </svg>
-          <span id="nav-lbl-tuvi" class="text-[11px] font-medium">Lá Số Tử Vi</span>
+          <span id="nav-lbl-eastern">Tử Vi</span>
         </button>
-        <button data-tab="profile" type="button"
-          class="hidden nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="8.5" r="3.5"/>
-            <path d="M5 19.5c1.5-3.4 4.2-5 7-5s5.5 1.6 7 5"/>
-          </svg>
-          <span id="nav-lbl-profile" class="text-[11px] font-medium">Hồ Sơ</span>
-        </button>
-        <button data-tab="news" type="button" aria-label="Thông báo"
-          class="nav-btn relative flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
+        <button data-tab="news" type="button" aria-label="Thông báo" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/>
             <path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>
           </svg>
           <span id="nav-news-badge" class="nav-news-badge hidden"></span>
-          <span id="nav-lbl-news" class="text-[11px] font-medium">Thông Báo</span>
+          <span id="nav-lbl-news">Thông Báo</span>
         </button>
-        <button data-tab="settings" type="button"
-          class="nav-btn flex flex-col items-center justify-center gap-1 text-muted border-t-2 border-transparent hover:text-ivory transition">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-          <span id="nav-lbl-settings" class="text-[11px] font-medium">Cài Đặt</span>
+        <button data-tab="settings" type="button" class="nav-btn">
+          <span class="nav-me"><span id="nav-me-av" class="nav-me-av" hidden></span><svg id="nav-me-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.5-3.4 4.2-5 7-5s5.5 1.6 7 5"/></svg></span>
+          <span id="nav-lbl-settings">Tôi</span>
         </button>
       </nav>
 
@@ -2992,7 +2992,7 @@
         vi: {
           title: "SKYWARD — Star Map & Destiny Astrology",
           brandSub: "Bản Đồ Sao & Tử Vi",
-          navSky: "Bầu Trời", navVia: "Vía Hôm Nay", navTuvi: "Lá Số Tử Vi", navProfile: "Hồ Sơ", navSettings: "Cài Đặt",
+          navSky: "Bầu Trời", navVia: "Vía Hôm Nay", navTuvi: "Lá Số", navProfile: "Hồ Sơ", navSettings: "Tôi",
           searchPlaceholder: "Tìm Andromeda, M31, Diêm Vương, Laniakea, chòm sao…",
           searchBadge: "TÌM",
           fsSearch: "Tìm",
@@ -3531,7 +3531,7 @@
         en: {
           title: "SKYWARD — Star Map & Destiny Astrology",
           brandSub: "Star Map & Astrology",
-          navSky: "Sky", navVia: "Vibe", navTuvi: "Chart", navProfile: "Natal", navSettings: "Settings",
+          navSky: "Sky", navVia: "Vibe", navTuvi: "Chart", navProfile: "Natal", navSettings: "Me",
           searchPlaceholder: "Search Andromeda, M31, Pluto, Laniakea, constellations…",
           searchBadge: "FIND",
           fsSearch: "Search",
@@ -12475,7 +12475,6 @@
         const toSky = () => { if (state.activeTab !== "sky") switchTab("sky"); };
         const click = (id) => { const e = $(id); if (e) e.click(); return !!e; };
         if (kind === "tab") {
-          if (["via", "tuvi", "profile"].includes(arg) && state.appMode !== "eastern") setAppMode("eastern");
           switchTab(arg); return;
         }
         if (kind === "click") { toSky(); click(arg); return; }
@@ -12495,7 +12494,7 @@
           setTimeout(() => click("pl-tab-" + arg), 60);
           return;
         }
-        if (kind === "mode") { click("mode-pill-" + arg); return; }
+        if (kind === "mode") { if (arg === "eastern") switchTab("eastern"); else { toSky(); setAppMode(arg === "ceiling" && state.appMode !== "ceiling" ? "ceiling" : "astrophysics"); } return; }
         if (kind === "sys") { toSky(); if (state.skyMode !== "system3d") click("btn-mode-system"); return; }
         if (kind === "sysTime" || kind === "sysCustom") {
           toSky(); if (state.skyMode !== "system3d") click("btn-mode-system");
@@ -20467,7 +20466,7 @@
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
         if (typeof syncCulturalNatureBanners === "function") syncCulturalNatureBanners();
         if (window.SkyUXControls && window.SkyI18nV32) {
-          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, state.appMode, window.SkyI18nV32);
+          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, "ceiling", window.SkyI18nV32);
         }
         if (typeof syncPricingUI === "function") syncPricingUI();
         { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
@@ -21198,10 +21197,10 @@
         if (tab !== state.activeTab) guideStop("tab");
         guideCheck();
         if (tab !== "sky") $("sys-hint")?.remove();
-        if ((tab === "via" || tab === "tuvi" || tab === "profile") && state.appMode !== "eastern") {
-          state.appMode = "eastern";
-          if (typeof syncAppModeUI === "function") syncAppModeUI();
-        }
+        const EA = ["via", "tuvi", "profile"];   // SKY-064: one Tử Vi tab, three sub-tabs
+        if (tab === "eastern") tab = EA.includes(state.eaLast) ? state.eaLast : "via";
+        if (EA.includes(tab)) state.eaLast = tab;
+        $("ea-seg")?.classList.toggle("hidden", !EA.includes(tab));
         if (state.activeTab === "sky" && tab !== "sky" && state.webglReady && window.SkyWebGLEngine && window.SkyWebGLEngine.captureSnapshot) {
           window.SkyWebGLEngine.captureSnapshot();
         }
@@ -21215,7 +21214,7 @@
           }
         });
         document.querySelectorAll(".nav-btn").forEach((btn) => {
-          const active = btn.dataset.tab === tab;
+          const active = btn.dataset.tab === tab || (btn.dataset.tab === "eastern" && EA.includes(tab));
           btn.setAttribute("aria-current", active ? "page" : "false");
           btn.classList.toggle("text-gold", active);
           btn.classList.toggle("border-gold", active);
@@ -22843,7 +22842,8 @@
       }
 
       function setAppMode(modeRaw) {
-        const mode = ["astrophysics", "eastern", "ceiling"].includes(modeRaw) ? modeRaw : "astrophysics";
+        const mode = modeRaw === "ceiling" ? "ceiling" : "astrophysics";   // SKY-064: Tử Vi is a tab, not a mode
+        if (modeRaw === "eastern" && state.activeTab === "sky") switchTab("eastern");
         if (mode === "ceiling" && v31License() && !v31License().can("ceiling_mode")) {
           openPricingModal(state.lang === "en"
             ? "Ceiling mode and the sleep timer are included in Skyward Pro."
@@ -22863,9 +22863,6 @@
           state.atmosphereOn = false;
         } else {
           clearCeilingTimer();
-          if (mode === "astrophysics" && (state.activeTab === "via" || state.activeTab === "tuvi" || state.activeTab === "profile")) {
-            switchTab("sky");
-          }
         }
         syncAppModeUI();
       }
@@ -22873,31 +22870,11 @@
       function syncAppModeUI() {
         const isEn = state.lang === "en";
         const mode = state.appMode || "astrophysics";
-        const showEastern = mode === "eastern";
-
-        const nav = $("app-bottom-nav");
-        const viaBtn = document.querySelector('.nav-btn[data-tab="via"]');
-        const tvBtn = document.querySelector('.nav-btn[data-tab="tuvi"]');
-        const pfBtn = document.querySelector('.nav-btn[data-tab="profile"]');
-        if (viaBtn) viaBtn.classList.toggle("hidden", !showEastern);
-        if (tvBtn) tvBtn.classList.toggle("hidden", !showEastern);
-        if (pfBtn) pfBtn.classList.toggle("hidden", !showEastern);
-        if (nav) {
-          nav.classList.remove("grid-cols-4");
-          nav.classList.remove("grid-cols-2", "grid-cols-5");   // SKY-047: + 🔔 Thông Báo
-          nav.classList.toggle("grid-cols-3", !showEastern);
-          nav.classList.toggle("grid-cols-6", showEastern);
-        }
-
-        const actCls = "px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-gold text-obsidian transition";
-        const idlCls = "px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold text-muted hover:text-ivory transition";
-        setCls("mode-pill-eastern", mode === "eastern" ? actCls : idlCls);
-        setCls("mode-pill-astro", mode === "astrophysics" ? actCls : idlCls);
-        setCls("mode-pill-ceiling", mode === "ceiling" ? actCls : idlCls);
-
-        setTxt("mode-pill-eastern", isEn ? "Astrology" : "Tử Vi");   // SKY-059: was "Bầu Trời", which hid Tử Vi and clashed with the Sky tab
-        setTxt("mode-pill-astro", isEn ? "Astro" : "Thiên Văn");   // SKY-063: owner renamed it and put it first
-        setTxt("mode-pill-ceiling", isEn ? "Ceiling" : "Chiếu Trần");
+        setTxt("nav-lbl-eastern", isEn ? "Astrology" : "Tử Vi");
+        setTxt("nav-lbl-settings", isEn ? "Me" : "Tôi");
+        setTxt("btn-tools-ceiling-lbl", isEn ? "Ceiling" : "Chiếu trần");
+        setTxt("btn-me-help-lbl", isEn ? "Help" : "Hỏi đáp");
+        { const eh = $("btn-ea-help"); if (eh) { const l = isEn ? "Help" : "Hỏi đáp"; eh.setAttribute("aria-label", l); eh.title = l; } }
 
         const ceilBar = $("ceiling-exit-bar");
         if (ceilBar) ceilBar.classList.toggle("hidden", mode !== "ceiling");
@@ -22906,17 +22883,16 @@
         setTxt("set-mode-lbl", t("setModeLbl"));
 
         for (const [id, value, vi, en] of [
-          ["eastern", "eastern", "Tử Vi", "Astrology"],
-          ["astro", "astrophysics", "Thiên Văn", "Astro"],
-          ["ceiling", "ceiling", "Chiếu trần", "Ceiling"],
+          ["ceiling", "ceiling", "🌌 Chiếu trần", "🌌 Ceiling projector"],
         ]) {
           const button = $("set-mode-" + id);
+          if (!button) continue;
           button.textContent = isEn ? en : vi;
           button.setAttribute("aria-pressed", String(mode === value));
         }
 
         if (window.SkyUXControls && window.SkyI18nV32) {
-          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, mode, window.SkyI18nV32);
+          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, "ceiling", window.SkyI18nV32);
         }
         syncV31HudVisibility();
       }
@@ -22973,9 +22949,7 @@
         const licInfo = v31License() ? v31License().getInfo() : { tier: "explorer", isPro: false };
         if (licBtn) {
           licBtn.textContent = licInfo.owner ? "FOUNDER" : (licInfo.isPro ? "PRO" : (isEn ? "PRO" : "GÓI PRO"));
-          licBtn.className = licInfo.isPro
-            ? "px-2 py-0.5 rounded-full bg-jade/20 border border-jade/55 text-[11px] font-mono font-bold text-jade hover:brightness-110 transition"
-            : "px-2 py-0.5 rounded-full bg-gold/15 border border-gold/45 text-[11px] font-mono font-bold text-gold hover:bg-gold/25 transition";
+          licBtn.className = licInfo.isPro ? "me-q me-q-pro is-pro" : "me-q me-q-pro";   // SKY-064: lives in the Tôi tab
         }
         syncEpochBadge();
       }
@@ -23822,12 +23796,10 @@
           });
         });
 
-        on("mode-pill-eastern", "click", () => setAppMode("eastern"));
-        on("mode-pill-astro", "click", () => setAppMode("astrophysics"));
-        on("mode-pill-ceiling", "click", () => setAppMode(state.appMode === "ceiling" ? "astrophysics" : "ceiling"));
-        on("set-mode-astro", "click", () => setAppMode("astrophysics"));
-        on("set-mode-eastern", "click", () => setAppMode("eastern"));
-        on("set-mode-ceiling", "click", () => setAppMode("ceiling"));
+        on("set-mode-ceiling", "click", () => setAppMode(state.appMode === "ceiling" ? "astrophysics" : "ceiling"));
+        on("btn-tools-ceiling", "click", () => { $("sky-tools-popover")?.classList.add("hidden"); setAppMode("ceiling"); });
+        on("btn-me-help", "click", () => $("btn-help-chat")?.click());
+        on("btn-ea-help", "click", () => $("btn-help-chat")?.click());
         on("btn-ceiling-exit", "click", () => setAppMode("astrophysics"));
         document.querySelectorAll("[data-ceil-timer]").forEach((b) => {
           b.addEventListener("click", () => setCeilingSleepTimer(Number(b.dataset.ceilTimer) || 0));
@@ -24192,7 +24164,7 @@
         if (window.SkyUXControls) {
           state.uiComplexity = window.SkyUXControls.getUiMode();
           window.SkyUXControls.applyUiMode(document, state.uiComplexity);
-          if (window.SkyI18nV32) window.SkyUXControls.syncSettingsUXStrings(document, state.lang, state.appMode, window.SkyI18nV32);
+          if (window.SkyI18nV32) window.SkyUXControls.syncSettingsUXStrings(document, state.lang, "ceiling", window.SkyI18nV32);
           on("set-ui-basic", "click", () => {
             state.uiComplexity = window.SkyUXControls.setUiMode("basic");
             window.SkyUXControls.applyUiMode(document, state.uiComplexity);

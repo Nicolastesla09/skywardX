@@ -131,7 +131,7 @@ test("Natal Profile and Account sub-tabs toggle independently and keep panes sep
   const idxAccCard = html.indexOf('id="account-card"');
   const idxAppSettings = html.indexOf('id="app-settings"');
   const idxNav = html.indexOf('id="app-bottom-nav"');
-  const idxNavProf = html.indexOf('data-tab="profile"', idxNav);
+  const idxNavProf = html.indexOf('data-tab="eastern"', idxNav);   // SKY-064: Hồ Sơ is a sub-tab of Tử Vi
   const idxNavSet = html.indexOf('data-tab="settings"', idxNav);
   assert.ok(
     idxProfPanel > 0 &&
@@ -145,6 +145,6 @@ test("Natal Profile and Account sub-tabs toggle independently and keep panes sep
   );
   assert.ok(
     idxNav > 0 && idxNavProf > idxNav && idxNavSet > idxNavProf,
-    "Bottom nav places Settings button directly to the right of Profile",
+    "Bottom nav places Tôi (settings) after Tử Vi",
   );
 });

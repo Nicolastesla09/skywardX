@@ -121,6 +121,13 @@
       userEl.hidden = !info.user?.email;
       userEl.textContent = info.user ? [info.user.name, info.user.email].filter(Boolean).join(" · ") : "";
     }
+    // SKY-064: the "Tôi" tab shows the signed-in person's initial (display only; grants nothing)
+    const av = $("nav-me-av");
+    if (av) {
+      const who = String((info.user && (info.user.name || info.user.email)) || "").trim();
+      av.textContent = who ? who.charAt(0).toUpperCase() : "";
+      av.hidden = !who;
+    }
     const card = $("account-card");
     if (card) card.classList.toggle("is-owner", Boolean(info.owner));
     fillFounderPerks($("set-founder-perks"), info.owner);

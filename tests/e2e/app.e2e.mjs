@@ -798,14 +798,14 @@ test("SKY-059: a fresh install opens calm (no banner, nothing unread); Tử Vi i
     const st = await page.evaluate(() => ({
       toast: !document.getElementById("news-toast").hidden,
       badge: !document.getElementById("nav-news-badge").classList.contains("hidden"),
-      pill: document.getElementById("mode-pill-eastern").textContent.trim(),
-      astro: document.getElementById("mode-pill-astro").textContent.trim(),
-      first: document.getElementById("app-mode-bar").querySelector("button").id,
+      pill: document.getElementById("nav-lbl-eastern").textContent.trim(),
+      nav: [...document.querySelectorAll("#app-bottom-nav .nav-btn [id^=nav-lbl-]")].map((b) => b.textContent.trim()),
+      modeBar: !!document.getElementById("app-mode-bar"),
       az: document.getElementById("hud-az").textContent,
       alt: document.getElementById("hud-alt").textContent,
     }));
     assert.deepEqual({ toast: st.toast, badge: st.badge, pill: st.pill }, { toast: false, badge: false, pill: "Tử Vi" });
-    assert.deepEqual({ astro: st.astro, first: st.first }, { astro: "Thiên Văn", first: "mode-pill-astro" }, "SKY-063: Thiên Văn first");
+    assert.deepEqual({ nav: st.nav, modeBar: st.modeBar }, { nav: ["Bầu Trời", "Tử Vi", "Thông Báo", "Tôi"], modeBar: false }, "SKY-064: 4 bottom tabs, no mode bar");
     assert.match(st.az, /^Hướng \d+°$/); assert.match(st.alt, /^Cao [+-]?\d+°$/);
     // 🔴: one switch for the header button and the Lớp one; a red layer over the whole screen; remembered
     await page.click("#btn-red-night");
@@ -1024,7 +1024,7 @@ test("SKY-053: 💬 Hỏi đáp answers offline, says not-yet features are in de
     assert.ok(await visible(page, "#mystar-card"));
     // English
     await page.click("#lang-pill-en");
-    await page.click("#btn-help-chat");
+    await page.click("#btn-ea-help");   // SKY-064: Tử Vi has its own 💬 (the sky's one sits by the search box)
     assert.equal((await page.textContent("#btn-help-chat-lbl")).trim(), "Help");
     await ask("how do I see black holes");
     await page.locator('#help-log .help-act[data-help-act="lab:bh"]').last().click();

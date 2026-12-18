@@ -196,18 +196,14 @@ test("SkyPhysicsLiveSim: preserves 0 rest frame, -6..12 spectrum range, and rend
   }
 });
 
-test("index.html preserves Astro->Tử Vi->Ceiling order (SKY-063) and draggable Lab layout invariants", () => {
+test("index.html keeps the one-hand bottom nav (SKY-064) and draggable Lab layout invariants", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-  const modeEast = html.indexOf('id="mode-pill-eastern"');
-  const modeAstro = html.indexOf('id="mode-pill-astro"');
-  const modeCeil = html.indexOf('id="mode-pill-ceiling"');
-  assert.ok(modeAstro > 0 && modeAstro < modeEast && modeEast < modeCeil, "Top mode bar must order Thiên Văn -> Tử Vi -> Ceiling");
-
-  const setEast = html.indexOf('id="set-mode-eastern"');
-  const setAstro = html.indexOf('id="set-mode-astro"');
-  const setCeil = html.indexOf('id="set-mode-ceiling"');
-  assert.ok(setAstro > 0 && setAstro < setEast && setEast < setCeil, "Settings mode selector must order Thiên Văn -> Tử Vi -> Ceiling");
+  assert.ok(!html.includes('id="mode-pill-'), "no top mode pills");
+  const nav = html.indexOf('id="app-bottom-nav"');
+  const order = ["sky", "eastern", "news", "settings"].map((t) => html.indexOf(`data-tab="${t}"`, nav));
+  assert.ok(nav > 0 && order.every((x, k) => x > nav && (k === 0 || x > order[k - 1])), "Bottom nav: Bầu Trời -> Tử Vi -> Thông Báo -> Tôi");
+  assert.ok(html.includes('id="set-mode-ceiling"') && html.includes('id="btn-tools-ceiling"'), "Ceiling projector stays reachable");
 
   const dockIdx = html.indexOf('id="physics-lab-dock"');
   const vizIdx = html.indexOf('id="pl-live-viz"');

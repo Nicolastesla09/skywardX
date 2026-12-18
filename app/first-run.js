@@ -35,19 +35,24 @@
   function message(pick, ctx) {
     const en = ctx.lang === "en";
     const place = String(ctx.place || "").trim();
-    const title = en ? (place ? "Hi from " + place + " 👋" : "Hi there 👋") : (place ? "Chào bạn ở " + place + " 👋" : "Chào bạn 👋");
+    /* SKY-068: the default place was never chosen by the user, and "GPS" is not a place: greet without one */
+    const named = place && !ctx.preset && place !== "GPS";
+    const at = place.replace(/^(Gần|Near) /, (m) => m.toLowerCase());   // "Gần Hồ Tây" → "ở gần Hồ Tây"
+    const title = en ? (named ? "Hi from " + at + " 👋" : "Hi there 👋") : (named ? "Chào bạn ở " + at + " 👋" : "Chào bạn 👋");
+    const pre = ctx.preset && place ? (en ? "For now this is for " + place + ". " : "Tạm tính cho " + place + ". ") : "";
+    const out = (line) => ({ title, line: pre + line });
     if (!pick) {
-      return { title, line: en ? "No bright planet is up tonight, but the stars are: see how one of them will die." : "Đêm nay không có hành tinh sáng nào, nhưng sao thì có: xem một ngôi sao sẽ chết thế nào." };
+      return out(en ? "No bright planet is up tonight, but the stars are: see how one of them will die." : "Đêm nay không có hành tinh sáng nào, nhưng sao thì có: xem một ngôi sao sẽ chết thế nào.");
     }
     const nm = ctx.planetName(pick.id), dir = dirName(pick.dir8, ctx.lang), win = ctx.fmt(pick.from) + "–" + ctx.fmt(pick.to);
     if (pick.upNow) {
-      return { title, line: en
+      return out(en
         ? "Right now " + nm + " is up: look " + dir + ", up to " + pick.bestAlt + "° high tonight, visible until " + ctx.fmt(pick.to) + "."
-        : "Ngay lúc này " + nm + " đang ở trên trời: nhìn về hướng " + dir + ", lên cao tới " + pick.bestAlt + "° đêm nay, thấy được tới " + ctx.fmt(pick.to) + "." };
+        : "Ngay lúc này " + nm + " đang ở trên trời: nhìn về hướng " + dir + ", lên cao tới " + pick.bestAlt + "° đêm nay, thấy được tới " + ctx.fmt(pick.to) + ".");
     }
-    return { title, line: en
+    return out(en
       ? "Tonight " + nm + " is the brightest planet: up to " + pick.bestAlt + "° high in the " + dir + ", visible " + win + "."
-      : "Tối nay " + nm + " là hành tinh sáng nhất: lên cao " + pick.bestAlt + "° về hướng " + dir + ", thấy được " + win + "." };
+      : "Tối nay " + nm + " là hành tinh sáng nhất: lên cao " + pick.bestAlt + "° về hướng " + dir + ", thấy được " + win + ".");
   }
 
   /* playback plan for a feature with a free preview: Pro plays to the end with the closing scene; Explorer plays at the

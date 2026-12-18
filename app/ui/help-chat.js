@@ -57,8 +57,8 @@
            en: "SkyWardX is the real sky where you stand: find stars and planets, travel in time, fly through space (Cockpit), see planet surfaces, the Universe map, the Physics Lab (black holes, relativity), and a cultural corner: Daily Vía, Tử Vi chart, My star." },
       act: [A("🎧 Nghe hướng dẫn", "🎧 Spoken guide", "guide"), A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions")] },
     { id: "start", k: ["bat dau", "nguoi moi", "khong biet dung", "huong dan", "cach dung", "su dung the nao", "how to use", "tutorial", "getting started", "help"],
-      a: { vi: "Bắt đầu nhanh: kéo để nhìn quanh, chụm hai ngón để phóng to, chạm vào một ngôi sao để mở hồ sơ. Muốn đi theo bài: chạm “⚛ 5 Thám Hiểm” hoặc “📖 Chuyện vũ trụ”. Mỗi màn hình có nút 🗣 đọc hướng dẫn.",
-           en: "Quick start: drag to look around, pinch to zoom, tap a star to open its profile. For guided tours tap “⚛ 5 Missions” or “📖 Cosmic stories”. Every screen has a 🗣 spoken guide." },
+      a: { vi: "Bắt đầu nhanh: kéo để nhìn quanh, chụm hai ngón để phóng to, chạm vào một ngôi sao để mở hồ sơ. Muốn đi theo bài: chạm “✨ Khám phá” rồi “⚛ 5 Thám Hiểm” hoặc “📖 Chuyện vũ trụ”. Mỗi màn hình có nút 🗣 đọc hướng dẫn.",
+           en: "Quick start: drag to look around, pinch to zoom, tap a star to open its profile. For guided tours tap “✨ Explore”, then “⚛ 5 Missions” or “📖 Cosmic stories”. Every screen has a 🗣 spoken guide." },
       act: [A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions"), A("🎧 Nghe hướng dẫn", "🎧 Spoken guide", "guide")] },
 
     // ---------- the sky ----------
@@ -131,10 +131,10 @@
       a: { vi: "“⚛ 5 Thám Hiểm” là năm chuyến đi có hướng dẫn qua những điểm hay nhất của app.", en: "“⚛ 5 Missions” are five guided trips through the best of the app." },
       act: [A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions")] },
     { id: "stories", k: ["chuyen vu tru", "ke chuyen", "cau chuyen", "stories", "doc truyen"],
-      a: { vi: "“📖 Chuyện vũ trụ” kể những câu chuyện ngắn có giọng đọc, kèm cảnh bay tới nơi xảy ra.", en: "“📖 Cosmic stories” are short narrated stories that fly you to where they happen." },
+      a: { vi: "“📖 Chuyện vũ trụ” (trong “✨ Khám phá”) kể những câu chuyện ngắn có giọng đọc, kèm cảnh bay tới nơi xảy ra.", en: "“📖 Cosmic stories” (under “✨ Explore”) are short narrated stories that fly you to where they happen." },
       act: [A("📖 Chuyện vũ trụ", "📖 Stories", "click:btn-chip-stories")] },
     { id: "life", k: ["su song", "hanh tinh co su song", "vung sinh song", "habitable", "life on", "nguoi ngoai hanh tinh", "alien"],
-      a: { vi: "“🌍 Sự sống” cho xem các hành tinh nằm trong vùng có thể có nước lỏng quanh sao của chúng.", en: "“🌍 Life” shows planets in the zone where liquid water could exist around their star." },
+      a: { vi: "“🌍 Sự sống” (trong “✨ Khám phá”) cho xem các hành tinh nằm trong vùng có thể có nước lỏng quanh sao của chúng.", en: "“🌍 Life” (under “✨ Explore”) shows planets in the zone where liquid water could exist around their star." },
       act: [A("🌍 Sự sống", "🌍 Life", "click:btn-chip-habitable")] },
     { id: "starlife", k: ["vong doi", "sao chet", "sao no", "sieu tan tinh", "ngoi sao hinh thanh", "ngoi sao ket thuc", "sao song bao lau", "lifecycle", "supernova", "betelgeuse", "huy diet"],
       a: { vi: "⏳ Vòng đời ngôi sao: từ lúc hình thành tới kết cục (sao lùn trắng, sao neutron, hố đen), thời gian từng giai đoạn tính theo công thức thiên văn. Mở hồ sơ một ngôi sao rồi bấm ⏳, hoặc xem thử Betelgeuse. Cảnh kết thúc đầy đủ thuộc Pro.",

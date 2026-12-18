@@ -191,6 +191,9 @@
     .ea-seg .ea-b { padding: 7px 4px; border-radius: 999px; color: #A7A9B4; font: 600 13px Inter, system-ui, sans-serif; }
     .ea-help { width: 36px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); font-size: 15px; }
     .ea-seg .ea-b[aria-current="page"] { background: #DFBC72; color: #0B0D12; }
+    /* SKY-068: ✨ Khám phá panel */
+    .chip-more { position: absolute; left: 10px; right: 10px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 16, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); backdrop-filter: blur(10px); }
+    .chip-more[hidden] { display: none; }
     /* SKY-066: Hóa thân */
     .emb-hud { position: absolute; left: 10px; right: 10px; top: 104px; z-index: 35; padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(190, 150, 255, 0.55); background: rgba(12, 9, 22, 0.88); max-width: 460px; margin: 0 auto; }
     .emb-hud[hidden], .emb-pick[hidden] { display: none; }
@@ -1318,11 +1321,17 @@
               </div>
             </div>
 
-            <!-- Bottom Quick-Lock Bar (5 calm chips) -->
+            <!-- Bottom Quick-Lock Bar: 3 chips; the rest behind ✨ (SKY-068) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
               <button id="btn-chip-tonight" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
-              <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
               <button id="btn-chip-embody" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Hóa thân</button>
+              <button id="btn-chip-more" type="button" aria-expanded="false" aria-controls="chip-more" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(244,240,232,0.25)] text-[12px] font-bold text-ivory backdrop-blur-md">✨ Khám phá</button>
+            </div>
+
+            <!-- SKY-068: the less-used chips, one tap away -->
+            <div id="chip-more" class="chip-more" hidden>
+              <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
+              
               <button id="btn-chip-stories" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">📖 Chuyện vũ trụ</button>
               <button id="btn-chip-habitable" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[12px] font-medium text-jade backdrop-blur-md">
@@ -2805,6 +2814,7 @@
         <p id="wow-title" class="wow-title"></p>
         <p id="wow-line" class="wow-line"></p>
         <div class="wow-acts">
+          <button id="wow-loc" type="button" class="wow-btn wow-primary" hidden></button>
           <button id="wow-go" type="button" class="wow-btn wow-primary"></button>
           <button id="wow-ar" type="button" class="wow-btn" hidden></button>
           <button id="wow-life" type="button" class="wow-btn"></button>
@@ -6100,6 +6110,7 @@
         state.profile.locName = cleanName;
         state.profile.address = cleanAddr;
         state.profile.locSource = locSource || "custom";
+        if (WOW.open) setTimeout(() => wowMaybeShow(true), 0);   // SKY-068: the welcome is redone for the real place
         state.profile.cc = cc ? String(cc).toUpperCase() : "";
         state.profile.tz = (tz && isValidTz(tz)) ? tz : resolveTz(lat, lon, state.profile.cc);
         state.lastMeteorCalc = 0;
@@ -11023,6 +11034,12 @@
         on("sys-level-story", "click", (e) => { e.stopPropagation(); storyPlayList(levelEntries(state.sys.level), e, "level"); });
         on("sys-lib-btn", "click", () => openStoryLib());
         on("btn-chip-stories", "click", () => openStoryLib());
+        // SKY-068: the welcome's 📍 asks the device, the same path as the location sheet's GPS button
+        on("wow-loc", "click", () => { const b = $("loc-btn-gps"); if (b) b.click(); });
+        // SKY-068: ✨ Khám phá holds the less-used chips
+        on("btn-chip-more", "click", () => chipMore($("chip-more").hidden));
+        on("chip-more", "click", (e) => { if (e.target.closest("button")) chipMore(false); });
+        document.addEventListener("pointerdown", (e) => { const p = $("chip-more"); if (p && !p.hidden && !e.target.closest("#chip-more, #btn-chip-more")) chipMore(false); }, true);
         on("lib-play-all", "click", (e) => { e.stopPropagation(); storyPlayList(STORY_TOPICS.map((m) => storyTargetTopic(m.id)), e, "lib"); });
         on("lib-close", "click", () => closeStoryLib("btn"));
         on("thud-btn-story", "click", (e) => { e.stopPropagation(); const o = state.lockedTarget; if (o) storyPlay(storyTargetCat(o), e, "thud"); });
@@ -12581,20 +12598,22 @@
         setInterval(() => { if (!document.hidden) newsFetch(false); }, 30 * 60000);
         document.addEventListener("visibilitychange", () => { if (!document.hidden) newsFetch(false); });
       }
-      function wowMaybeShow() {
+      function wowMaybeShow(redo) {
         const FR = window.SkyFirstRun, card = $("wow-card");
-        if (!FR || !card || WOW.open) return false;
+        if (!FR || !card || (WOW.open && !redo) || (redo && !WOW.open)) return false;
         let store = null; try { store = window.localStorage; } catch (e) { store = null; }
-        if (!FR.shouldShow(store) || (location.hash && location.hash.length > 1)) return false;
+        if (!redo && (!FR.shouldShow(store) || (location.hash && location.hash.length > 1))) return false;
         const now = Date.now(), en = state.lang === "en";
         let pick = null;
         try { pick = FR.pickTarget(tonightData(now).sky, now); } catch (e) { pick = null; }
         const pname = (id) => (en ? id : TONIGHT_PLANET_VI[id] || id);
-        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", fmt: (ms) => tonightFmt(ms), planetName: pname });
+        const preset = state.profile.locSource === "preset";   // SKY-068: the default place was never chosen
+        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", preset, fmt: (ms) => tonightFmt(ms), planetName: pname });
         WOW.pick = pick; WOW.open = true;
         setTxt("wow-title", msg.title); setTxt("wow-line", msg.line);
         const go = $("wow-go");
-        if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); }
+        if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); go.classList.toggle("wow-primary", !preset); }
+        { const lb = $("wow-loc"); if (lb) { lb.hidden = !preset || !navigator.geolocation; lb.textContent = en ? "📍 Use my location" : "📍 Dùng vị trí của tôi"; } }
         setTxt("wow-life", en ? "💥 See a star die" : "💥 Xem một ngôi sao chết");
         {   // SKY-059: on a phone, the quickest "wow": hold it up and the sky follows
           const ar = $("wow-ar");
@@ -16474,6 +16493,13 @@
         if (sec < 5400) return Math.round(sec / 60) + (en ? " min" : " phút");
         return fmtDec(sec / 3600, 1) + (en ? " h" : " giờ");
       }
+      function chipMore(open) {   // SKY-068
+        const p = $("chip-more"), b = $("btn-chip-more"), qb = $("sky-quick-bar"), stage = $("sky-stage");
+        if (!p) return;
+        p.hidden = !open;
+        if (b) b.setAttribute("aria-expanded", String(!!open));
+        if (open && qb && stage) p.style.bottom = Math.max(14, stage.getBoundingClientRect().bottom - qb.getBoundingClientRect().top + 6) + "px";
+      }
       function embPick(open) {
         const p = $("emb-pick"); if (!p) return;
         p.hidden = !open;
@@ -20290,6 +20316,7 @@
         if (compassBar) compassBar.classList.toggle("hidden", !isSkyView || state.cleanHud);
         const quickBar = $("sky-quick-bar");
         if (quickBar) quickBar.classList.toggle("hidden", !isSkyView || state.cleanHud);
+        if (!isSkyView || state.cleanHud) chipMore(false);   // SKY-068
         syncDomeCompassVisibility();
         const ckBar = $("cockpit-controls");
         if (ckBar) ckBar.classList.toggle("hidden", !isCockpit);
@@ -20930,6 +20957,8 @@
         setTxt("sys-deep-btn", t("sysDeepBtn")); sysDeepUI();   // SKY-062
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
+        setTxt("btn-chip-embody", isEn ? "🎭 Become" : "🎭 Hóa thân");   // SKY-068
+        setTxt("btn-chip-more", isEn ? "✨ Explore" : "✨ Khám phá");
         setTxt("thud-btn-rise", t("thudRise"));
         setTxt("thud-btn-info", t("thudInfo"));
         setTxt("thud-btn-orbit", t("thudOrbitBtn"));

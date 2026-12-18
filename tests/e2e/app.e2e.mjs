@@ -1215,3 +1215,72 @@ test("SKY-062: deep time in the 3D Solar System — ⏪ when Earth formed, ⏩ w
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-065: a timeline for anything on the map — the Milky Way turns, the universe expands, stars are born and die; the planet surface opens deep time", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug && window.SkyLife, null, { timeout: 15000 });
+    const st = () => page.evaluate(() => { const x = window.__skyDebug.sysState(), g = (id) => document.getElementById(id); return { life: x.life, xf: x.uniXf, bar: !g("sys-deep-bar").hidden, rel: g("sys-deep-rel").textContent, evt: g("sys-deep-evt").textContent, card: g("sys-card-deep").textContent, born: g("sys-card-born"), end: g("sys-card-end").textContent, bornHidden: g("sys-card-born").hidden }; });
+    const slide = (lv, tGyr) => page.evaluate(([lv, t]) => { const e = document.getElementById("sys-deep-u"), Lf = window.SkyLife; e.value = String(Lf.uOfT(t, Lf.levelModel(lv))); e.dispatchEvent(new Event("input")); }, [lv, tGyr]);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(1000);
+    // the Milky Way: ⏳ opens its own timeline; half a galactic year turns the disc by ~π (clockwise)
+    await page.evaluate(() => window.__skyDebug.uniSetLevel("galaxy"));
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => document.getElementById("sys-deep-btn").click());
+    await page.waitForTimeout(300);
+    let s = await st();
+    assert.equal(s.life.key, "MilkyWay"); assert.ok(s.bar); assert.equal(s.rel, "Hôm nay");
+    await slide("galaxy", 0.108);
+    await page.waitForTimeout(400);
+    s = await st();
+    assert.ok(Math.abs(s.xf.rot + Math.PI) < 0.3, `rot ${s.xf.rot}`);
+    assert.match(s.evt, /Tiếp theo, sau .*Magellan/, "between events it says what comes next");
+    // Sgr A*: its end is far beyond the scale, so the button says "the future"
+    await page.evaluate(() => window.__skyDebug.uniOpen("galaxy", "SgrA"));
+    await page.waitForTimeout(800);
+    assert.equal((await st()).end, "⏩ Tương lai");
+    // the universe: 12 Gyr ago distances were ~0.2 of today's
+    await page.evaluate(() => window.__skyDebug.uniSetLevel("universe"));
+    await page.waitForTimeout(1500);
+    assert.equal((await st()).life, null, "a timeline belongs to its level");
+    await page.evaluate(() => document.getElementById("sys-deep-btn").click());
+    await slide("universe", -12);
+    await page.waitForTimeout(500);
+    s = await st();
+    assert.ok(s.xf.scale > 0.15 && s.xf.scale < 0.3, `scale ${s.xf.scale}`);
+    assert.match(s.evt, /JADES.*Carniani/);
+    // stars: Sirius has a measured age; its end is a white dwarf; a star without a measured age gets no birth date
+    await page.evaluate(() => window.__skyDebug.uniSetLevel("neigh"));
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.__skyDebug.uniOpen("neigh", "Sirius"));
+    await page.waitForTimeout(800);
+    assert.match((await st()).card, /242 triệu năm trước.*Bond/);
+    await page.evaluate(() => document.getElementById("sys-card-end").click());
+    await page.waitForTimeout(3600);
+    s = await st();
+    assert.match(s.rel, /^1,1\d? tỷ năm nữa$/); assert.match(s.evt, /sao lùn trắng/);
+    const anon = await page.evaluate(() => { const C = window.SkyCosmicMap, SL = window.SkyStarLife; const it = C.levelItems("neigh").find((x) => x.kind === "star" && /^K/.test(x.spec || "") && !SL.CURATED[x.id] && !SL.CURATED[x.catId]); return it && it.id; });
+    assert.ok(anon, "a K dwarf without a measured age");
+    await page.evaluate((id) => window.__skyDebug.uniOpen("neigh", id), anon);
+    await page.waitForTimeout(800);
+    s = await st();
+    assert.equal(s.bornHidden, true, "no invented birth date"); assert.match(s.card, /Tuổi chưa đo/);
+    // from a planet's surface: ⏳ opens the Solar System at today with that planet picked
+    await page.evaluate(() => document.getElementById("btn-mode-orbit").click());
+    await page.waitForTimeout(1500);
+    assert.ok(await page.isVisible("#orb-btn-deep"));
+    await page.click("#orb-btn-deep");
+    await page.waitForTimeout(1200);
+    const ss = await page.evaluate(() => window.__skyDebug.sysState());
+    assert.ok(ss.deepAge > 4.5 && ss.deepAge < 4.6 && ss.selectedId, `deep ${ss.deepAge} ${ss.selectedId}`);
+    assert.ok(await page.isVisible("#sys-card-born"));
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

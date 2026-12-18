@@ -4282,7 +4282,9 @@
 
     // focus target (the Moon uses last frame's position: its offset depends on the camera)
     const fid = f.focusId || "Sun";
-    const tgt = fid === "Moon" ? S.moonWorld : (bs[fid] ? bs[fid].world : bs.Sun.world);
+    // SKY-076: a free point to look at (Nhập vai stands at a body and looks around from there)
+    const tgt = f.focusAt ? (S.focusAtV || (S.focusAtV = new THREE.Vector3())).set(f.focusAt[0], f.focusAt[1], f.focusAt[2])
+      : fid === "Moon" ? S.moonWorld : (bs[fid] ? bs[fid].world : bs.Sun.world);
     if (fid !== S.focusId) { S.focusId = fid; S.focusSnapAt = ts + 700; }
     if (S.uni === undefined) { try { S.uni = initUniverse(THREE, S); } catch (e) { S.uni = null; } }
     const U = S.uni || null;

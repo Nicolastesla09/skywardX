@@ -15942,6 +15942,7 @@
       }
       function sysZoomBy(factor, instant) {
         const s = state.sys;
+        if (s.embody && s.level === "solar") { const em = s.embody; em.pull = Math.max(1, Math.min(4, (em.pull || 1) * factor)); return; }   // SKY-076: step back behind yourself, never out to the galaxy
         if (!s.dist) { s.dist = s.targetDist = sysHomeDist(); }
         const nxt = s.targetDist * factor, mx = sysMaxDist(), mn = sysMinDist();
         // pushing past a limit by a cumulative 1.25x moves one level out / in (single choke point for pinch, wheel, buttons)
@@ -16626,6 +16627,48 @@
           d.textContent = MODE_DESC[k][en ? 1 : 0];
         });
       }
+      /* SKY-076: a card goes away with a sideways swipe, as well as with its ✕. Up/down stays a scroll; a short
+         nudge springs back. Pointer events, so a finger, a pen and a mouse all work. */
+      function swipeAway(el, close) {
+        if (!el || el._swipe) return; el._swipe = true;
+        el.style.touchAction = "pan-y";
+        let st = null;
+        const reset = () => { el.style.transition = "transform 0.18s ease, opacity 0.18s ease"; el.style.transform = ""; el.style.opacity = ""; };
+        el.addEventListener("pointerdown", (e) => {
+          if (!e.isPrimary || e.button > 0 || (e.target.closest && e.target.closest("input, select, textarea"))) return;
+          st = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, on: false, dx: 0 };
+        });
+        el.addEventListener("pointermove", (e) => {
+          if (!st || e.pointerId !== st.id) return;
+          const dx = e.clientX - st.x, dy = e.clientY - st.y;
+          if (!st.on) {
+            if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { st = null; return; }   // a scroll
+            if (Math.abs(dx) < 12) return;
+            st.on = true; el.style.transition = "none";
+            try { el.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+          }
+          st.dx = dx;
+          el.style.transform = "translateX(" + dx + "px)";
+          el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / (el.offsetWidth || 300)));
+        });
+        const end = (e) => {
+          if (!st || e.pointerId !== st.id) return;
+          const g = st; st = null;
+          if (!g.on) return;
+          const w = el.offsetWidth || 300, v = Math.abs(g.dx) / Math.max(1, performance.now() - g.t);
+          if (Math.abs(g.dx) > w * 0.35 || (Math.abs(g.dx) > 60 && v > 0.6)) {
+            el.style.transition = "transform 0.16s ease, opacity 0.16s ease";
+            el.style.transform = "translateX(" + (g.dx > 0 ? w : -w) * 1.1 + "px)"; el.style.opacity = "0";
+            setTimeout(() => { close(); el.style.transition = "none"; el.style.transform = ""; el.style.opacity = ""; }, 170);
+          } else reset();
+          // the click that follows a drag must not press a button under the finger
+          const eat = (ce) => { ce.stopPropagation(); ce.preventDefault(); };
+          el.addEventListener("click", eat, { capture: true, once: true });
+          setTimeout(() => el.removeEventListener("click", eat, { capture: true }), 50);
+        };
+        el.addEventListener("pointerup", end);
+        el.addEventListener("pointercancel", (e) => { if (st && e.pointerId === st.id) { st = null; reset(); } });
+      }
       function chipMore(open) {   // SKY-068
         const p = $("chip-more"), b = $("btn-chip-more"), qb = $("sky-quick-bar"), stage = $("sky-stage");
         if (!p) return;
@@ -16665,13 +16708,24 @@
         if (s.deepAge != null) sysDeepSet(null);
         if (s.level !== "solar") setSysLevel("solar");
         if (kind === "body" && id === "Pluto" && !s.prefs.pluto) { s.prefs.pluto = true; saveSysPrefs(); }
+        const prev = s.embody && s.embody.cam;
         s.embody = { kind, id: id || "", look: kind === "tool" ? "Earth" : kind === "photon" ? "Earth" : "Sun", t0: performance.now() };
+        embFlyFrom(s.embody, prev);   // SKY-076
         if (window.SkyProGates && window.SkyProGates.embodyIsPro(kind) && !proCan("embody_pro")) s.embody.previewEnd = performance.now() + window.SkyProGates.EMBODY_PREVIEW_MS;   // SKY-071
         $("sys-card")?.classList.add("hidden");
         { const SY = SHEETS.system; if (SY && (SY.eff() === "mid" || SY.eff() === "full")) SY.set("peek"); }
         { const h = $("emb-hud"); if (h) h.classList.add("emb-folded"); const mb = $("emb-min"); if (mb) mb.setAttribute("aria-expanded", "false"); setTxt("emb-min-ic", "▾"); }   // SKY-073: details on tap
         if (typeof guideHideOffer === "function") guideHideOffer();   // SKY-073: the guide hint sat on the card
         embHud(true);
+      }
+      /* SKY-076: start a role from where the camera is: the drag offset is zero now, the pull is 1, and the view
+         flies over ~1.2 s. `prev` is the last role's camera, when one role follows another. */
+      function embFlyFrom(em, prev) {
+        const s = state.sys, f = s.frame, SS = sysSS();
+        em.lat0 = s.camLat; em.lon0 = s.camLon; em.pull = 1;
+        let at = prev ? prev.at : null;
+        if (!at && f && SS) { const id = s.focusId || "Sun", q = f.pos && f.pos[id]; const w = [0, 0, 0]; if (q) SS.mapEclToWorld(f.scale, q[0], q[1], q[2], w, 0); at = w; }
+        em.fly = { t0: performance.now(), ms: 1200, at: at || [0, 0, 0], dist: prev ? prev.dist : (s.dist || sysHomeDist()), lat: prev ? prev.lat : s.camLat, lon: prev ? prev.lon : s.camLon };
       }
       function embPosAU(em, f) {   // ecliptic AU of the embodied thing
         const E = f.pos.Earth;
@@ -16693,11 +16747,24 @@
         if (look !== "Sun") { const q = f.pos[look]; SS.mapEclToWorld(f.scale, q[0], q[1], q[2], tw, 0); }
         let vx = w[0] - tw[0], vy = w[1] - tw[1], vz = w[2] - tw[2], d = Math.hypot(vx, vy, vz);
         if (d < 1e-6) { vx = 0; vy = 0.2; vz = 1; d = Math.hypot(vy, vz); }
-        f.focusId = look;
-        f.camDist = d * 1.03;   // a hair behind the body, so it does not fill the view
-        f.camLat = Math.asin(Math.max(-1, Math.min(1, vy / d))) / DEG;
-        f.camLon = Math.atan2(vx, vz) / DEG;
-        if (em.kind === "body") f.vis[em.id] = false;
+        // SKY-076: you stand at the body. The finger turns your head (the map's own drag, as an offset from where it
+        // was when you arrived); a pinch or the wheel steps you back behind yourself. The focus is a point straight
+        // ahead at the target's distance, so with no offset the target sits in the middle as before.
+        const lat = Math.asin(Math.max(-1, Math.min(1, vy / d))) / DEG + (s.camLat - em.lat0);
+        const lon = Math.atan2(vx, vz) / DEG + (s.camLon - em.lon0);
+        const pull = em.pull || 1, la = Math.max(-89, Math.min(89, lat)) * DEG, lo = lon * DEG, cl = Math.cos(la);
+        const ux = cl * Math.sin(lo), uy = Math.sin(la), uz = cl * Math.cos(lo);   // from the focus back to you
+        const cd = d * (1.03 + 0.45 * (pull - 1));   // a hair behind the body at pull 1
+        const goal = { at: [w[0] - ux * d, w[1] - uy * d, w[2] - uz * d], dist: cd, lat: Math.max(-89, Math.min(89, lat)), lon: mod360(lon) };
+        const k = em.fly ? Math.min(1, (performance.now() - em.fly.t0) / em.fly.ms) : 1, e = _easeIO(k);
+        if (k < 1) {   // fly in from where the camera was, instead of a cut
+          const a = em.fly, dl = ((goal.lon - a.lon + 540) % 360) - 180;
+          f.camDist = a.dist * Math.pow(goal.dist / a.dist, e); f.camLat = a.lat + (goal.lat - a.lat) * e; f.camLon = mod360(a.lon + dl * e);
+          f.focusAt = [a.at[0] + (goal.at[0] - a.at[0]) * e, a.at[1] + (goal.at[1] - a.at[1]) * e, a.at[2] + (goal.at[2] - a.at[2]) * e];
+        } else { em.fly = null; f.camDist = goal.dist; f.camLat = goal.lat; f.camLon = goal.lon; f.focusAt = goal.at; }
+        f.focusId = "@emb";
+        em.cam = { at: f.focusAt, dist: f.camDist, lat: f.camLat, lon: f.camLon };
+        if (em.kind === "body") f.vis[em.id] = pull > 1.15;   // stepped back, you see yourself
         if (em.kind === "photon" && !em.done && embPhotonK(em) >= 1) { em.done = true; embHud(true); }
         if (em.previewEnd && performance.now() > em.previewEnd) embLock(em);   // SKY-071
       }
@@ -18158,7 +18225,7 @@
         });
         on("emb-acts", "click", (e) => {
           const b = e.target.closest("button"), em = state.sys.embody; if (!b || (!em && !b.dataset.embUnlock)) return;
-          if (b.dataset.embLook) { em.look = b.dataset.embLook; embHud(true); }
+          if (b.dataset.embLook) { em.look = b.dataset.embLook; embFlyFrom(em, em.cam); embHud(true); }   // SKY-076: turn smoothly
           else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
           else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — Skyward Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — Skyward Pro, từ 29.000 ₫/tháng");
           else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
@@ -18207,7 +18274,7 @@
           openSystem: (o) => openSystemView(o || {}),
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
-          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, embody: s.embody ? { kind: s.embody.kind, id: s.embody.id, look: s.embody.look } : null, embHud: !$("emb-hud").hidden, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
+          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, embody: s.embody ? { kind: s.embody.kind, id: s.embody.id, look: s.embody.look } : null, embHud: !$("emb-hud").hidden, embCam: s.embody && s.embody.cam ? { dist: s.embody.cam.dist, lat: s.embody.cam.lat, lon: s.embody.cam.lon } : null, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
           uniSetLevel: (id, o) => setSysLevel(id, Object.assign({ force: true }, o || {})),
@@ -22110,6 +22177,9 @@
           if (td) td.classList.add("hidden");
           syncZoomRockerPosition();
         });
+        swipeAway($("tonight-drawer"), () => $("btn-close-tonight").click());   // SKY-076
+        swipeAway($("news-toast"), newsToastHide);
+        swipeAway($("guide-offer"), () => { const x = $("guide-offer-close"); if (x) x.click(); });
         on("tonight-events", "click", (e) => {
           const btn = e.target && e.target.closest ? e.target.closest("[data-ev-go]") : null;
           if (!btn) return;

@@ -918,6 +918,7 @@ test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not 
     assert.equal(r.pauseLiftDrift, 0, "a finger that stopped does not fling");
     assert.ok(Math.abs(r.flick) > 5, "a flick coasts: " + r.flick);
     // wheel on the flat dome glides to its target instead of jumping
+    await page.click("#btn-mode-pick");
     await page.click("#btn-mode-2d");
     await page.waitForTimeout(500);
     const w = await page.evaluate(async () => {
@@ -935,6 +936,7 @@ test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not 
     await page.click("#btn-zoom-fit");
     await page.waitForTimeout(1200);
     assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.v31().state.fov) - 92) < 0.2);
+    await page.click("#btn-mode-pick");
     await page.click("#btn-mode-3d");
     await page.waitForTimeout(400);
     await page.evaluate(() => { const S = window.__skyDebug.v31().state; S.targetGlobeZoom = 2.6; });
@@ -1414,5 +1416,44 @@ test("SKY-069: on a phone the sky's chrome is lighter — no Full, no +/− (pin
     const dk = await shown(desk.page);
     for (const id of ["btn-toggle-fullscreen", "btn-zoom-in", "btn-zoom-out", "btn-guide"]) assert.ok(dk.includes(id), id + " stays on a desktop");
     assert.deepEqual(desk.errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-070: one view switcher — “🌐 Tinh Cầu ▾” opens the 5 views with a line on what each is", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(600);
+    const modeIds = ["btn-mode-3d", "btn-mode-2d", "btn-mode-cockpit", "btn-mode-orbit", "btn-mode-system"];
+    const visibleModes = () => page.evaluate((ids) => ids.filter((id) => document.getElementById(id).offsetParent), modeIds);
+    assert.deepEqual(await visibleModes(), [], "the five buttons are folded away");
+    assert.match(await page.textContent("#btn-mode-pick"), /Tinh Cầu/);
+    assert.equal(await page.getAttribute("#btn-mode-pick", "aria-expanded"), "false");
+    await page.click("#btn-mode-pick");
+    assert.equal(await page.getAttribute("#btn-mode-pick", "aria-expanded"), "true");
+    assert.deepEqual(await visibleModes(), modeIds);
+    const descs = await page.$$eval("#mode-menu .mb-desc", (els) => els.map((e) => e.textContent.trim()));
+    assert.equal(descs.length, 5); assert.ok(descs.every((d) => d.length > 10), JSON.stringify(descs));
+    assert.equal(await page.getAttribute("#btn-mode-3d", "aria-checked"), "true");
+    await page.click("#btn-mode-system");
+    await page.waitForTimeout(800);
+    assert.equal(await page.isVisible("#mode-menu"), false, "picking closes the menu");
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().skyMode), "system3d");
+    assert.match(await page.textContent("#btn-mode-pick"), /Vũ trụ/);
+    // outside tap closes; English labels
+    await page.click("#btn-mode-pick");
+    { const r = await page.locator("#mode-menu").boundingBox(); await page.mouse.click(200, Math.round(r.y + r.height + 60)); }
+    assert.equal(await page.isVisible("#mode-menu"), false);
+    await page.click("#lang-pill-en");
+    await page.click("#btn-mode-pick");
+    assert.match(await page.textContent("#mode-menu"), /Sphere/);
+    await page.click("#btn-mode-3d");
+    assert.match(await page.textContent("#btn-mode-pick"), /Sphere/);
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

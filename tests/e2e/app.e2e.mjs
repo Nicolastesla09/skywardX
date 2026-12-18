@@ -1305,6 +1305,12 @@ test("SKY-066: 🎭 Hóa thân — become a planet, a telescope, Voyager 1 or a 
     await page.waitForTimeout(1500);
     assert.equal(await page.evaluate(() => document.getElementById("emb-pick").hidden), false);
     assert.equal(await page.locator("#emb-pick-list button").count(), 13, "9 planets, JWST, Hubble, Voyager 1, a ray of light");
+    // SKY-074: one row of icons near the thumb, not a block of text over the view
+    { const p = await page.evaluate(() => { const r = document.getElementById("emb-pick").getBoundingClientRect(), tops = new Set([...document.querySelectorAll("#emb-pick-list button")].map((b) => Math.round(b.offsetTop))), labels = [...document.querySelectorAll("#emb-pick-list button")].map((b) => b.getAttribute("aria-label") || ""); return { y: r.top, h: r.height, rows: tops.size, labels, sub: !!document.getElementById("emb-pick-sub") }; });
+      assert.equal(p.rows, 1, "a single row"); assert.ok(p.h < 110 && p.y > 844 / 2, JSON.stringify(p)); assert.equal(p.sub, false, "no paragraph");
+      assert.ok(p.labels.every((l) => l.length > 2), "every icon is named for screen readers"); }
+    assert.equal(await page.isVisible("#guide-offer"), false, "the guide hint does not sit on the row");
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#emb-pick-list .emb-nm")].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent)), [], "no name is cut off");
     await page.click('[data-emb="body:Mars"]');
     await page.waitForTimeout(1200);
     let s = await st();

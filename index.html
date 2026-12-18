@@ -215,10 +215,18 @@
     .emb-rows li b { color: #F4F0E8; font-weight: 700; text-align: right; }
     .emb-note { margin: 6px 0 0; font: 12px Inter, system-ui, sans-serif; color: #9EA0AC; line-height: 1.35; }
     .emb-acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    .emb-acts button, .emb-pick-list button { padding: 6px 10px; border-radius: 999px; background: rgba(190, 150, 255, 0.14); border: 1px solid rgba(190, 150, 255, 0.5); color: #E6DAFF; font: 600 13px Inter, system-ui, sans-serif; }
+    .emb-acts button { padding: 6px 10px; border-radius: 999px; background: rgba(190, 150, 255, 0.14); border: 1px solid rgba(190, 150, 255, 0.5); color: #E6DAFF; font: 600 13px Inter, system-ui, sans-serif; }
     .emb-acts button[aria-pressed="true"] { background: #D9C6FF; color: #140F22; }
-    .emb-pick { position: absolute; left: 10px; right: 10px; top: 104px; z-index: 36; padding: 12px; border-radius: 16px; border: 1px solid rgba(190, 150, 255, 0.55); background: rgba(12, 9, 22, 0.94); max-width: 460px; margin: 0 auto; }
-    .emb-pick-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    /* SKY-074: the picker is one row of icons near the thumb */
+    .emb-pick { position: absolute; left: 10px; right: 10px; bottom: 120px; z-index: 36; display: flex; align-items: center; gap: 4px; padding: 6px 4px 6px 8px; border-radius: 18px; border: 1px solid rgba(190, 150, 255, 0.55); background: rgba(12, 9, 22, 0.9); max-width: 460px; margin: 0 auto; }
+    .emb-pick-list { flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; gap: 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+    .emb-pick-list::-webkit-scrollbar { display: none; }
+    .emb-tile { position: relative; flex: 0 0 auto; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0 2px; background: none; border: 0; border-radius: 12px; color: #E6DAFF; scroll-snap-align: start; }
+    .emb-tile:active { background: rgba(190, 150, 255, 0.16); }
+    .emb-ic { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; font-size: 20px; line-height: 1; background: rgba(190, 150, 255, 0.14); border: 1px solid rgba(190, 150, 255, 0.45); }
+    .emb-ic.emb-planet { border: 0; box-shadow: inset -6px -5px 10px rgba(0, 0, 0, 0.55); }
+    .emb-nm { width: 56px; font: 600 12px/14px Inter, system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .emb-pro { position: absolute; top: 0; right: 4px; padding: 0 4px; border-radius: 6px; background: #D9C6FF; color: #140F22; font: 700 12px/16px Inter, system-ui, sans-serif; }
     .help-in-search { padding: 9px 12px; border-radius: 12px; font-size: 13px; flex-shrink: 0; }
     .me-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .me-q { padding: 11px 10px; border-radius: 14px; font: 700 14px Inter, system-ui, sans-serif; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; }
@@ -1472,10 +1480,9 @@
               <p id="emb-note" class="emb-note"></p>
               <div id="emb-acts" class="emb-acts"></div>
             </div>
-            <div id="emb-pick" hidden class="emb-pick glass-hud" role="dialog" aria-labelledby="emb-pick-title">
-              <div class="emb-top"><b id="emb-pick-title">🎭 Nhập vai…</b><button id="emb-pick-x" type="button" class="emb-x" aria-label="Đóng">✕</button></div>
-              <p id="emb-pick-sub" class="emb-note"></p>
+            <div id="emb-pick" hidden class="emb-pick glass-hud" role="dialog" aria-label="Nhập vai">
               <div id="emb-pick-list" class="emb-pick-list"></div>
+              <button id="emb-pick-x" type="button" class="emb-x" aria-label="Đóng">✕</button>
             </div>
             <div id="sys-deep-bar" hidden class="glass-hud absolute left-2.5 right-2.5 z-30 px-2.5 py-2 rounded-2xl space-y-1.5" role="group" aria-labelledby="sys-deep-rel">
               <div class="flex items-center gap-2">
@@ -11251,6 +11258,7 @@
       }
       function guideShowOffer(id) {
         const o = $("guide-offer"), b = $("guide-offer-play"); if (!o || !b) return;
+        { const ep = $("emb-pick"); if ((ep && !ep.hidden) || (state.sys && state.sys.embody)) return; }   // SKY-074: Nhập vai owns that strip
         b.dataset.guideItem = id;
         b.textContent = guideTr("🗣 Nghe hướng dẫn: ", "🗣 Listen to the guide: ") + window.SkyGuide.title(id, state.lang) + " (" + guideSecLabel(id) + ")";
         const x = $("guide-offer-close"); if (x) x.setAttribute("aria-label", guideTr("Đóng gợi ý", "Dismiss"));
@@ -16628,13 +16636,23 @@
         p.hidden = !open;
         if (!open) return;
         const en = state.lang === "en";
-        setTxt("emb-pick-title", en ? "🎭 Play the role of…" : "🎭 Nhập vai…");
-        setTxt("emb-pick-sub", en ? "Stand where it is, see what it sees, with its real numbers." : "Đứng ở chỗ nó đứng, nhìn thứ nó nhìn, với số liệu thật của nó.");
+        p.setAttribute("aria-label", en ? "Play the role of" : "Nhập vai");
+        if (typeof guideHideOffer === "function") guideHideOffer();   // the guide hint sits where the row is
         const L = $("emb-pick-list"); L.textContent = "";
-        const add = (k, label) => { const b = document.createElement("button"); b.type = "button"; b.dataset.emb = k; b.textContent = label; L.appendChild(b); };
-        ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"].forEach((id) => add("body:" + id, "🪐 " + sysName(id)));
-        const pp = proCan("embody_pro") ? "" : " · Pro";   // SKY-071: a preview, then the lock
-        add("tool:JWST", "🔭 JWST" + pp); add("tool:Hubble", "🔭 Hubble" + pp); add("vgr", "🛰 Voyager 1" + pp); add("photon", (en ? "✨ A ray of sunlight" : "✨ Tia nắng") + pp);
+        const pro = !proCan("embody_pro");   // SKY-071: a preview, then the lock
+        const add = (k, ic, name, color, isPro, full) => {   // SKY-074: an icon and a short name
+          const b = document.createElement("button"); b.type = "button"; b.className = "emb-tile"; b.dataset.emb = k;
+          b.setAttribute("aria-label", (full || name) + (isPro ? " (Pro)" : ""));
+          const i = document.createElement("span"); i.className = "emb-ic"; i.setAttribute("aria-hidden", "true");
+          if (color) { i.classList.add("emb-planet"); i.style.background = "radial-gradient(circle at 35% 35%, #fff8 0, " + color + " 45%, " + color + " 100%)"; } else i.textContent = ic;
+          const n = document.createElement("span"); n.className = "emb-nm"; n.textContent = name;
+          b.append(i, n);
+          if (isPro) { const t = document.createElement("span"); t.className = "emb-pro"; t.textContent = "Pro"; b.appendChild(t); }
+          L.appendChild(b);
+        };
+        ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"].forEach((id) => add("body:" + id, "", sysName(id).replace(/^Sao /, ""), sysColorOf(id), false, sysName(id)));   // "Sao Hỏa" → "Hỏa": short enough for a tile
+        add("tool:JWST", "🔭", "JWST", "", pro); add("tool:Hubble", "🔭", "Hubble", "", pro); add("vgr", "🛰", "Voyager", "", pro, "Voyager 1"); add("photon", "✨", en ? "Sunlight" : "Tia nắng", "", pro);
+        L.scrollLeft = 0;
       }
       function embodySet(kind, id) {
         const s = state.sys;

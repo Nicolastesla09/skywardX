@@ -191,6 +191,24 @@
     .ea-seg .ea-b { padding: 7px 4px; border-radius: 999px; color: #A7A9B4; font: 600 13px Inter, system-ui, sans-serif; }
     .ea-help { width: 36px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); font-size: 15px; }
     .ea-seg .ea-b[aria-current="page"] { background: #DFBC72; color: #0B0D12; }
+    /* SKY-066: Hóa thân */
+    .emb-hud { position: absolute; left: 10px; right: 10px; top: 104px; z-index: 35; padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(190, 150, 255, 0.55); background: rgba(12, 9, 22, 0.88); max-width: 460px; margin: 0 auto; }
+    .emb-hud[hidden], .emb-pick[hidden] { display: none; }
+    .emb-tt { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: #D9C6FF; }
+    .emb-tt span { font-size: 12px; color: #9EA0AC; }
+    .emb-hud.emb-folded .emb-rows, .emb-hud.emb-folded .emb-note, .emb-hud.emb-folded .emb-acts { display: none; }
+    .emb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .emb-top b { color: #D9C6FF; font: 700 15px Inter, system-ui, sans-serif; }
+    .emb-x { flex-shrink: 0; width: 30px; height: 30px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(244, 240, 232, 0.16); color: #F4F0E8; }
+    .emb-rows { margin: 6px 0 0; display: grid; gap: 3px; }
+    .emb-rows li { display: flex; justify-content: space-between; gap: 10px; font: 13px Inter, system-ui, sans-serif; color: #C9CAD3; }
+    .emb-rows li b { color: #F4F0E8; font-weight: 700; text-align: right; }
+    .emb-note { margin: 6px 0 0; font: 12px Inter, system-ui, sans-serif; color: #9EA0AC; line-height: 1.35; }
+    .emb-acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .emb-acts button, .emb-pick-list button { padding: 6px 10px; border-radius: 999px; background: rgba(190, 150, 255, 0.14); border: 1px solid rgba(190, 150, 255, 0.5); color: #E6DAFF; font: 600 13px Inter, system-ui, sans-serif; }
+    .emb-acts button[aria-pressed="true"] { background: #D9C6FF; color: #140F22; }
+    .emb-pick { position: absolute; left: 10px; right: 10px; top: 104px; z-index: 36; padding: 12px; border-radius: 16px; border: 1px solid rgba(190, 150, 255, 0.55); background: rgba(12, 9, 22, 0.94); max-width: 460px; margin: 0 auto; }
+    .emb-pick-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .help-in-search { padding: 9px 12px; border-radius: 12px; font-size: 13px; flex-shrink: 0; }
     .me-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .me-q { padding: 11px 10px; border-radius: 14px; font: 700 14px Inter, system-ui, sans-serif; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; }
@@ -1304,6 +1322,7 @@
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
               <button id="btn-chip-tonight" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
               <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
+              <button id="btn-chip-embody" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Hóa thân</button>
               <button id="btn-chip-stories" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">📖 Chuyện vũ trụ</button>
               <button id="btn-chip-habitable" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[12px] font-medium text-jade backdrop-blur-md">
@@ -1415,6 +1434,18 @@
             </div>
             <button id="sys-ltp-chip" type="button" hidden class="absolute left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full text-[12px] font-mono whitespace-nowrap" style="top:118px">⏳ <span id="sys-ltp-chip-y">--</span> · <span id="sys-ltp-chip-x">⟲ Hiện tại</span></button>
             <!-- SKY-062: deep time, the Solar System from its birth to the white dwarf -->
+            <!-- SKY-066: 🎭 Hóa thân — be a planet, a telescope, Voyager 1 or a ray of light -->
+            <div id="emb-hud" hidden class="emb-hud glass-hud" role="status" aria-live="polite">
+              <div class="emb-top"><button id="emb-min" type="button" class="emb-tt" aria-expanded="true"><b id="emb-title"></b> <span id="emb-min-ic" aria-hidden="true">▴</span></button><button id="emb-x" type="button" class="emb-x" aria-label="Thoát">✕</button></div>
+              <ul id="emb-rows" class="emb-rows"></ul>
+              <p id="emb-note" class="emb-note"></p>
+              <div id="emb-acts" class="emb-acts"></div>
+            </div>
+            <div id="emb-pick" hidden class="emb-pick glass-hud" role="dialog" aria-labelledby="emb-pick-title">
+              <div class="emb-top"><b id="emb-pick-title">🎭 Hóa thân thành…</b><button id="emb-pick-x" type="button" class="emb-x" aria-label="Đóng">✕</button></div>
+              <p id="emb-pick-sub" class="emb-note"></p>
+              <div id="emb-pick-list" class="emb-pick-list"></div>
+            </div>
             <div id="sys-deep-bar" hidden class="glass-hud absolute left-2.5 right-2.5 z-30 px-2.5 py-2 rounded-2xl space-y-1.5" role="group" aria-labelledby="sys-deep-rel">
               <div class="flex items-center gap-2">
                 <p class="flex-1 min-w-0"><span id="sys-deep-rel" class="sys-deep-rel">--</span> <span id="sys-deep-phase" class="sys-deep-phase">--</span></p>
@@ -1469,6 +1500,7 @@
                 <button id="sys-card-surface" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[12px]">🪐 Xem bề mặt</button>
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">◎ Bám theo</button>
                 <button id="sys-card-fly" type="button" class="px-2 py-1 rounded-lg bg-gold/15 border border-gold/70 text-gold font-bold text-[12px]">🚀 Du hành</button>
+                <button id="sys-card-embody" type="button" class="hidden px-2 py-1 rounded-lg bg-surface border border-[rgba(190,150,255,0.6)] text-[#D9C6FF] font-bold text-[12px]">🎭 Hóa thân</button>
                 <button id="sys-card-story" type="button" class="story-btn hidden px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">🔊 Kể chuyện</button>
               </div>
               </div>
@@ -15894,6 +15926,7 @@
         if (s.prefs.motion && id !== "solar") setSysMotion(false);
         s.level = id;
         s.life = null;   // SKY-065: a timeline belongs to its level
+        if (id !== "solar" && s.embody) embodySet(null);   // SKY-066
         s.prefs.level = id;
         saveSysPrefs();
         s.uniSel = null; s.selectedId = "";
@@ -16420,6 +16453,146 @@
         if (m) lifeSet(m, 0);
       }
 
+      /* SKY-066: 🎭 Hóa thân — you become a planet, a telescope, Voyager 1 or a ray of light. The 3D map's camera sits where
+         that thing is and looks where it looks; the card gives the real numbers. Planet facts: NASA Planetary Fact Sheet
+         (Williams, NSSDCA): solar day (hours), orbit (days), surface gravity (m/s²), mean temperature (°C). */
+      const EMB_FACTS = {
+        Mercury: [4222.6, 88.0, 3.7, 167], Venus: [2802.0, 224.7, 8.9, 464], Earth: [24.0, 365.2, 9.8, 15], Mars: [24.7, 687.0, 3.7, -65],
+        Jupiter: [9.9, 4331, 23.1, -110], Saturn: [10.7, 10747, 9.0, -140], Uranus: [17.2, 30589, 8.7, -195], Neptune: [16.1, 59800, 11.0, -200], Pluto: [153.3, 90560, 0.7, -225],
+      };
+      const EMB_TOOLS = {   // NASA / ESA mission pages
+        JWST: { vi: "Kính James Webb (JWST)", en: "James Webb Space Telescope", look: "Earth", band: ["hồng ngoại 0,6–28,5 µm", "infrared 0.6–28.5 µm"], mirror: 6.5, where: ["điểm L2, cách Trái Đất ≈1,5 triệu km, phía sau Trái Đất nhìn từ Mặt Trời", "Sun–Earth L2, ≈1.5 million km beyond Earth"], km: 1.5e6, temp: ["≈ −233 °C (tấm che nắng 5 lớp)", "≈ −233 °C (a five-layer sunshield)"], since: "25/12/2021" },
+        Hubble: { vi: "Kính Hubble", en: "Hubble Space Telescope", look: "Earth", band: ["tử ngoại – hồng ngoại gần 0,1–2,5 µm", "ultraviolet – near-infrared 0.1–2.5 µm"], mirror: 2.4, where: ["quỹ đạo thấp ≈ 540 km, 1 vòng ≈ 95 phút", "low orbit ≈ 540 km, one lap ≈ 95 minutes"], km: 540, temp: ["", ""], since: "24/4/1990" },
+      };
+      /* Voyager 1: ≈164,6 AU on 2025-01-01, moving out at ≈3,57 AU/yr towards RA 17h13m, Dec +12° (NASA JPL, approx.) */
+      const VGR = (() => { const a = 258.25 * DEG, d = 12 * DEG, e = 23.4393 * DEG; const x = Math.cos(d) * Math.cos(a), y = Math.cos(d) * Math.sin(a) * Math.cos(e) + Math.sin(d) * Math.sin(e), z = -Math.cos(d) * Math.sin(a) * Math.sin(e) + Math.sin(d) * Math.cos(e); return { u: [x, y, z], r0: 164.6, v: 3.57 }; })();
+      const AU_KM = 149597870.7, C_KMS = 299792.458;
+      function embLight(km) {   // light time, in words
+        const sec = km / C_KMS, en = state.lang === "en";
+        if (sec < 90) return Math.round(sec) + (en ? " s" : " giây");
+        if (sec < 5400) return Math.round(sec / 60) + (en ? " min" : " phút");
+        return fmtDec(sec / 3600, 1) + (en ? " h" : " giờ");
+      }
+      function embPick(open) {
+        const p = $("emb-pick"); if (!p) return;
+        p.hidden = !open;
+        if (!open) return;
+        const en = state.lang === "en";
+        setTxt("emb-pick-title", en ? "🎭 Become…" : "🎭 Hóa thân thành…");
+        setTxt("emb-pick-sub", en ? "Stand where it is, see what it sees, with its real numbers." : "Đứng ở chỗ nó đứng, nhìn thứ nó nhìn, với số liệu thật của nó.");
+        const L = $("emb-pick-list"); L.textContent = "";
+        const add = (k, label) => { const b = document.createElement("button"); b.type = "button"; b.dataset.emb = k; b.textContent = label; L.appendChild(b); };
+        ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"].forEach((id) => add("body:" + id, "🪐 " + sysName(id)));
+        add("tool:JWST", "🔭 JWST"); add("tool:Hubble", "🔭 Hubble"); add("vgr", "🛰 Voyager 1"); add("photon", en ? "✨ A ray of sunlight" : "✨ Tia nắng");
+      }
+      function embodySet(kind, id) {
+        const s = state.sys;
+        embPick(false);
+        if (!kind) { s.embody = null; const h = $("emb-hud"); if (h) h.hidden = true; return; }
+        if (state.skyMode !== "system3d" || s.level !== "solar") openSystemView({ level: "solar" });
+        if (s.deepAge != null) sysDeepSet(null);
+        if (s.level !== "solar") setSysLevel("solar");
+        if (kind === "body" && id === "Pluto" && !s.prefs.pluto) { s.prefs.pluto = true; saveSysPrefs(); }
+        s.embody = { kind, id: id || "", look: kind === "tool" ? "Earth" : kind === "photon" ? "Earth" : "Sun", t0: performance.now() };
+        $("sys-card")?.classList.add("hidden");
+        { const SY = SHEETS.system; if (SY && (SY.eff() === "mid" || SY.eff() === "full")) SY.set("peek"); }
+        embHud(true);
+      }
+      function embPosAU(em, f) {   // ecliptic AU of the embodied thing
+        const E = f.pos.Earth;
+        if (em.kind === "body") return f.pos[em.id];
+        if (em.kind === "tool") { const k = em.id === "JWST" ? 1 + 1.5e6 / AU_KM : 1 - 0.004; return [E[0] * k, E[1] * k, E[2] * k]; }   // Hubble: drawn just sunward of Earth (540 km is below the map's resolution)
+        if (em.kind === "vgr") { const r = VGR.r0 + VGR.v * ((getSimDate().getTime() - Date.UTC(2025, 0, 1)) / 3.15576e10); return [VGR.u[0] * r, VGR.u[1] * r, VGR.u[2] * r]; }
+        if (em.kind === "photon") { const k = embPhotonK(em); return [E[0] * k, E[1] * k, E[2] * k]; }
+        return E;
+      }
+      function embPhotonK(em) { return Math.min(1, 0.02 + (performance.now() - em.t0) / 8317 * 0.98); }   // 8 min 19 s of light, played 60× faster
+      function sysEmbodyFrame(f) {
+        const s = state.sys, em = s.embody, SS = sysSS();
+        if (!em || !SS || s.level !== "solar") return;
+        const P = embPosAU(em, f);
+        if (!P) return;
+        const look = em.kind === "body" && em.id === em.look ? "Sun" : em.look;
+        const w = [0, 0, 0], tw = [0, 0, 0];
+        SS.mapEclToWorld(f.scale, P[0], P[1], P[2], w, 0);
+        if (look !== "Sun") { const q = f.pos[look]; SS.mapEclToWorld(f.scale, q[0], q[1], q[2], tw, 0); }
+        let vx = w[0] - tw[0], vy = w[1] - tw[1], vz = w[2] - tw[2], d = Math.hypot(vx, vy, vz);
+        if (d < 1e-6) { vx = 0; vy = 0.2; vz = 1; d = Math.hypot(vy, vz); }
+        f.focusId = look;
+        f.camDist = d * 1.03;   // a hair behind the body, so it does not fill the view
+        f.camLat = Math.asin(Math.max(-1, Math.min(1, vy / d))) / DEG;
+        f.camLon = Math.atan2(vx, vz) / DEG;
+        if (em.kind === "body") f.vis[em.id] = false;
+        if (em.kind === "photon" && !em.done && embPhotonK(em) >= 1) { em.done = true; embHud(true); }
+      }
+      let _embAt = 0;
+      function embHud(force) {
+        const s = state.sys, em = s.embody, h = $("emb-hud"), f = s.frame;
+        if (!h) return;
+        h.hidden = !em || s.level !== "solar";
+        if (h.hidden || !f || !f.pos || !f.pos.Earth) return;
+        const now = performance.now();
+        if (!force && now - _embAt < 250) return;
+        _embAt = now;
+        const en = state.lang === "en", P = embPosAU(em, f), E = f.pos.Earth;
+        const rSun = Math.hypot(P[0], P[1], P[2]), rE = Math.hypot(P[0] - E[0], P[1] - E[1], P[2] - E[2]);
+        const rows = [], acts = [];
+        const row = (a, b) => rows.push([a, b]);
+        let title = "", note = en ? "The map uses a log scale: distances look shorter than they are; the numbers are real." : "Bản đồ dùng thang log nên khoảng cách trông gần hơn thật; các con số là thật.";
+        if (em.kind === "body") {
+          const F = EMB_FACTS[em.id] || EMB_FACTS.Earth, earth = em.id === "Earth";
+          title = (en ? "🎭 You are " : "🎭 Bạn là ") + sysName(em.id);
+          const day = F[0] >= 48 ? fmtDec(F[0] / 24, 1) + (en ? " Earth days" : " ngày Trái Đất") : fmtDec(F[0], 1) + (en ? " hours" : " giờ");
+          const yr = F[1] >= 1000 ? fmtDec(F[1] / 365.25, 1) + (en ? " Earth years" : " năm Trái Đất") : fmtDec(F[1], 0) + (en ? " Earth days" : " ngày Trái Đất");
+          row(en ? "Your day (sunrise to sunrise)" : "Một ngày của bạn (bình minh → bình minh)", day);
+          row(en ? "Your year (one lap of the Sun)" : "Một năm của bạn (một vòng quanh Mặt Trời)", yr);
+          row(en ? "Someone weighing 60 kg on Earth" : "Người nặng 60 kg trên Trái Đất", (en ? "feels like " : "ở đây như ") + Math.round(60 * F[2] / 9.8) + " kg");
+          row(en ? "Mean temperature" : "Nhiệt độ trung bình", F[3] + " °C");
+          row(en ? "The Sun looks" : "Mặt Trời trông to bằng", fmtDec(1 / rSun, 2) + (en ? "× its size from Earth" : " lần khi nhìn từ Trái Đất"));
+          row(en ? "Sunlight takes" : "Ánh nắng đi tới bạn mất", embLight(rSun * AU_KM));
+          if (!earth) row(en ? "A message to Earth takes" : "Tin nhắn về Trái Đất mất", embLight(rE * AU_KM));
+          if (!earth) { const b = document.createElement("button"); b.type = "button"; b.dataset.embLook = em.look === "Sun" ? "Earth" : "Sun"; b.textContent = em.look === "Sun" ? (en ? "🌍 Look at Earth" : "🌍 Nhìn về Trái Đất") : (en ? "☀️ Look at the Sun" : "☀️ Nhìn về Mặt Trời"); acts.push(b); }
+          note = (en ? "Facts: NASA Planetary Fact Sheet. " : "Số liệu: NASA Planetary Fact Sheet. ") + note;
+        } else if (em.kind === "tool") {
+          const T = EMB_TOOLS[em.id], i = en ? 1 : 0;
+          title = (en ? "🎭 You are " : "🎭 Bạn là ") + (en ? T.en : T.vi);
+          row(en ? "You see in" : "Mắt bạn nhìn", T.band[i]);
+          row(en ? "Your mirror" : "Gương của bạn", fmtDec(T.mirror, 1) + " m");
+          row(en ? "Where you are" : "Bạn ở", T.where[i]);
+          row(en ? "Your signal to Earth takes" : "Tín hiệu về Trái Đất mất", embLight(T.km));
+          if (T.temp[i]) row(en ? "Your temperature" : "Nhiệt độ của bạn", T.temp[i]);
+          row(en ? "At work since" : "Làm việc từ", T.since);
+          const b = document.createElement("button"); b.type = "button"; b.dataset.embLab = "spectrum"; b.textContent = en ? "⚛ See the sky in other light" : "⚛ Xem bầu trời ở ánh sáng khác"; acts.push(b);
+          note = (em.id === "JWST" ? (en ? "Webb always keeps its back to the Sun and Earth and stares into deep space; here you are glancing back home. " : "Webb luôn quay lưng về Mặt Trời và Trái Đất để nhìn vào vũ trụ sâu; cảnh này là bạn ngoái lại nhìn nhà. ")
+            : (en ? "Hubble circles Earth every 95 minutes, looking out between Earth's day and night. " : "Hubble vòng quanh Trái Đất mỗi 95 phút, nhìn ra ngoài giữa ngày và đêm của Trái Đất. "))
+            + (en ? "Facts: NASA / ESA mission pages. " : "Số liệu: trang nhiệm vụ của NASA / ESA. ") + note;
+        } else if (em.kind === "vgr") {
+          title = en ? "🎭 You are Voyager 1" : "🎭 Bạn là Voyager 1";
+          row(en ? "From the Sun" : "Cách Mặt Trời", "≈ " + fmtDec(rSun, 1) + " AU");
+          row(en ? "Your radio signal to Earth takes" : "Tín hiệu radio về Trái Đất mất", "≈ " + embLight(rE * AU_KM));
+          row(en ? "Your speed" : "Tốc độ của bạn", "≈ 17 km/s");
+          row(en ? "The Sun from here" : "Mặt Trời từ đây", en ? "a very bright star" : "một ngôi sao rất sáng");
+          row(en ? "Launched" : "Phóng lên", "5/9/1977");
+          note = (en ? "Since November 2026 you are the first human-made object one light-day from Earth. In 1990 you looked back and photographed Earth as a “pale blue dot”. Position: NASA JPL, approximate. " : "Từ tháng 11/2026 bạn là vật thể nhân tạo đầu tiên cách Trái Đất 1 ngày ánh sáng. Năm 1990 bạn ngoái lại chụp Trái Đất thành “chấm xanh nhạt”. Vị trí: NASA JPL, ước tính. ") + note;
+        } else if (em.kind === "photon") {
+          const k = embPhotonK(em), earthSec = Math.round(k * 499);
+          title = en ? "🎭 You are a ray of sunlight" : "🎭 Bạn là một tia nắng";
+          row(en ? "Earth's clock" : "Đồng hồ Trái Đất", Math.floor(earthSec / 60) + (en ? " min " : " phút ") + (earthSec % 60) + (en ? " s" : " giây") + " / 8" + (en ? " min" : " phút") + " 19" + (en ? " s" : " giây"));
+          row(en ? "Your own clock" : "Đồng hồ của chính bạn", en ? "0 s — it never ticks" : "0 giây — không hề chạy");
+          row(en ? "From Proxima Centauri" : "Từ sao Proxima Centauri", (en ? "4.24 years for us · 0 s for you" : "4,24 năm với ta · 0 giây với bạn"));
+          row(en ? "From Andromeda" : "Từ thiên hà Andromeda", (en ? "2.5 million years · 0 s" : "2,5 triệu năm · 0 giây"));
+          const b = document.createElement("button"); b.type = "button"; b.dataset.embReplay = "1"; b.textContent = en ? "↺ Again" : "↺ Bay lại"; acts.push(b);
+          note = em.done ? (en ? "You hit Earth. At the speed of light time stops for the traveller (special relativity, Einstein 1905). Played 60× faster." : "Bạn chạm Trái Đất. Ở tốc độ ánh sáng, thời gian của người du hành đứng yên (thuyết tương đối hẹp, Einstein 1905). Đang chiếu nhanh 60 lần.")
+            : (en ? "Flying from the Sun to Earth, played 60× faster." : "Đang bay từ Mặt Trời tới Trái Đất, chiếu nhanh 60 lần.");
+        }
+        setTxt("emb-title", title);
+        const ul = $("emb-rows"); ul.textContent = "";
+        rows.forEach(([a, b]) => { const li = document.createElement("li"); const sp = document.createElement("span"); sp.textContent = a; const bb = document.createElement("b"); bb.textContent = b; li.appendChild(sp); li.appendChild(bb); ul.appendChild(li); });
+        setTxt("emb-note", note);
+        const ac = $("emb-acts"); ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); ac.hidden = !acts.length;
+        const x = $("emb-x"); if (x) x.setAttribute("aria-label", en ? "Leave" : "Thoát");
+      }
+
       /* SKY-057: Earth's axes across the millennia (app/astronomy/long-precession.js) */
       function sysLtpYearTxt(y) {
         const loc = state.lang === "en" ? "en-US" : "vi-VN";
@@ -16585,6 +16758,7 @@
         }
         s.dist += (s.targetDist - s.dist) * (1 - Math.exp(-dt * 8));
         f.camLon = s.camLon; f.camLat = s.camLat; f.camDist = s.dist;
+        sysEmbodyFrame(f, dt);   // SKY-066
         s.viewShift = (s.viewShift || 0) + (sysViewShiftWanted(ts) - (s.viewShift || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
         f.viewShift = s.viewShift;
         f.gain = Math.max(1, Math.min(2.4, Math.pow(home / Math.max(1e-6, s.dist), 0.3)));
@@ -16592,6 +16766,7 @@
         if (!s.uiAt || ts - s.uiAt > 250 || ts < s.uiAt) {
           s.uiAt = ts;
           if (s.deepAge != null || !$("sys-deep-bar").hidden) sysDeepUI(true);   // SKY-062: the bar follows the level
+          if (s.embody || !$("emb-hud").hidden) embHud(s.embody && s.embody.kind === "photon");   // SKY-066
           const CMh = sysCM();
           if (s.level !== "solar" && CMh) {
             setTxt("hud-az", CMh.levelName(s.level, state.lang));
@@ -17051,6 +17226,7 @@
         show(["sys-card-surface", "sys-card-follow"], false);
         show(["sys-card-fly"], !!uniFlyDest(it));
         uniLifeCard();   // SKY-065
+        show(["sys-card-embody"], false);
         c.classList.remove("hidden");
         storyRefreshBtns();
         syncZoomRockerPosition();
@@ -17177,6 +17353,7 @@
         const s = state.sys, SS = sysSS(), id = s.selectedId, card = $("sys-card");
         if (!SS || !card || !id) return;
         sysDeepCard();   // SKY-062
+        { const eb = $("sys-card-embody"); if (eb) { eb.classList.toggle("hidden", !(id === "Sun" || EMB_FACTS[id])); eb.textContent = id === "Sun" ? (state.lang === "en" ? "🎭 Be a ray of sunlight" : "🎭 Thành tia nắng") : (state.lang === "en" ? "🎭 Become it" : "🎭 Hóa thân"); } }   // SKY-066
         setTxt("sys-card-l-helio", t("sysLHelio"));
         setTxt("sys-card-l-earth", t("sysLEarth"));
         setTxt("sys-card-l-light", t("sysLLight"));
@@ -17759,6 +17936,23 @@
         on("sys-ltp-btn", "click", () => sysLtpSet(state.sys.ltpYear == null ? sysLtpNowYear() : null));
         // SKY-062: deep time
         on("sys-deep-btn", "click", lifeToggle);
+        // SKY-066: Hóa thân
+        on("btn-chip-embody", "click", () => { if (state.skyMode !== "system3d") openSystemView({ level: "solar" }); embPick($("emb-pick").hidden); });
+        on("emb-pick-x", "click", () => embPick(false));
+        on("emb-x", "click", () => embodySet(null));
+        on("emb-min", "click", () => { const h = $("emb-hud"), f = h.classList.toggle("emb-folded"); $("emb-min").setAttribute("aria-expanded", String(!f)); setTxt("emb-min-ic", f ? "▾" : "▴"); });
+        on("sys-card-embody", "click", () => { const id = state.sys.selectedId; if (id === "Sun") embodySet("photon"); else if (EMB_FACTS[id]) embodySet("body", id); });
+        on("emb-pick-list", "click", (e) => {
+          const b = e.target.closest("[data-emb]"); if (!b) return;
+          const [k, id] = b.dataset.emb.split(":");
+          embodySet(k, id);
+        });
+        on("emb-acts", "click", (e) => {
+          const b = e.target.closest("button"), em = state.sys.embody; if (!b || !em) return;
+          if (b.dataset.embLook) { em.look = b.dataset.embLook; embHud(true); }
+          else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
+          else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
+        });
         on("orb-btn-deep", "click", () => {   // SKY-065: from a planet's surface to its formation / end in the Solar System map
           const id = state.orbit && state.orbit.targetId, D = window.SkyDeep;
           if (!id || !D || !D.LIFE[id]) return;
@@ -17801,7 +17995,7 @@
           openSystem: (o) => openSystemView(o || {}),
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
-          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
+          sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, embody: s.embody ? { kind: s.embody.kind, id: s.embody.id, look: s.embody.look } : null, embHud: !$("emb-hud").hidden, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
           uniSetLevel: (id, o) => setSysLevel(id, Object.assign({ force: true }, o || {})),

@@ -1284,3 +1284,67 @@ test("SKY-065: a timeline for anything on the map — the Milky Way turns, the u
     await page.close();
   } finally { await browser.close(); }
 });
+
+test("SKY-066: 🎭 Hóa thân — become a planet, a telescope, Voyager 1 or a ray of light; the camera stands where it is and the card gives real numbers", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    const st = () => page.evaluate(() => { const x = window.__skyDebug.sysState(), g = (id) => document.getElementById(id); return { emb: x.embody, hud: x.embHud, vis: x.frameVis, mode: x.skyMode, title: g("emb-title").textContent, rows: [...document.querySelectorAll("#emb-rows li")].map((l) => l.textContent).join(" | "), note: g("emb-note").textContent }; });
+    // the chip on the Sky opens the map and the picker
+    await page.click("#btn-chip-embody");
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => document.getElementById("emb-pick").hidden), false);
+    assert.equal(await page.locator("#emb-pick-list button").count(), 13, "9 planets, JWST, Hubble, Voyager 1, a ray of light");
+    await page.click('[data-emb="body:Mars"]');
+    await page.waitForTimeout(1200);
+    let s = await st();
+    assert.equal(s.mode, "system3d");
+    assert.deepEqual(s.emb, { kind: "body", id: "Mars", look: "Sun" });
+    assert.ok(s.hud);
+    assert.equal(s.vis.Mars, false, "you are Mars, so Mars is not drawn in front of you");
+    assert.match(s.title, /Sao Hỏa/);
+    assert.match(s.rows, /24,7 giờ/); assert.match(s.rows, /687 ngày/); assert.match(s.rows, /23 kg/); assert.match(s.rows, /0,6\d lần/);
+    await page.click("[data-emb-look]");
+    assert.equal((await st()).emb.look, "Earth");
+    // folding keeps the view clear
+    await page.click("#emb-min");
+    assert.equal(await page.locator("#emb-rows").isVisible(), false);
+    await page.click("#emb-min");
+    // Voyager 1: ≈ 1 light-day (Nov 2026 milestone)
+    await page.evaluate(() => document.getElementById("btn-chip-embody").click());
+    await page.click('[data-emb="vgr"]');
+    await page.waitForTimeout(600);
+    s = await st();
+    assert.match(s.rows, /AU/); assert.match(s.note, /1 ngày ánh sáng/);
+    // JWST says honestly that it never faces Earth
+    await page.evaluate(() => document.getElementById("btn-chip-embody").click());
+    await page.click('[data-emb="tool:JWST"]');
+    await page.waitForTimeout(600);
+    s = await st();
+    assert.match(s.rows, /6,5 m/); assert.match(s.note, /quay lưng/);
+    // a ray of light: your own clock stays at 0
+    await page.evaluate(() => document.getElementById("btn-chip-embody").click());
+    await page.click('[data-emb="photon"]');
+    await page.waitForTimeout(600);
+    s = await st();
+    assert.match(s.rows, /0 giây — không hề chạy/);
+    // the planet card offers it too; leaving the solar level ends it
+    await page.click("#emb-x");
+    assert.equal((await st()).emb, null);
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Jupiter" }));
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => document.getElementById("sys-card-embody").click());
+    await page.waitForTimeout(500);
+    assert.equal((await st()).emb.id, "Jupiter");
+    await page.evaluate(() => window.__skyDebug.uniSetLevel("galaxy"));
+    await page.waitForTimeout(800);
+    s = await st();
+    assert.equal(s.emb, null); assert.equal(s.hud, false);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

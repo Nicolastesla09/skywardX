@@ -70,3 +70,20 @@ test("previewPlan: Explorer plays the life up to the end and stops there; Pro pl
   assert.equal(ex.durMs, 9600, "same speed as the full playback");
   assert.equal(FR.previewPlan({ pro: false, cutU: NaN, durMs: 12000 }).stopU, 0.6, "unknown cut: a safe share of the life");
 });
+
+test("SKY-068: the welcome never claims a place the user did not choose", () => {
+  const pick = { id: "Venus", dir8: "SE", bestAlt: 39, from: 0, to: 1, mag: -4, upNow: false };
+  const base = { fmt: () => "05:00", planetName: (id) => id };
+  const vi = FR.message(pick, { ...base, lang: "vi", place: "TP.HCM", preset: true });
+  assert.equal(vi.title, "Chào bạn 👋");
+  assert.match(vi.line, /^Tạm tính cho TP\.HCM\. /);
+  const en = FR.message(null, { ...base, lang: "en", place: "TP.HCM", preset: true });
+  assert.equal(en.title, "Hi there 👋");
+  assert.match(en.line, /^For now this is for TP\.HCM\. /);
+  // a GPS fix without a place name greets without a fake place
+  assert.equal(FR.message(pick, { ...base, lang: "vi", place: "GPS" }).title, "Chào bạn 👋");
+  // a place the user chose is still named
+  assert.equal(FR.message(pick, { ...base, lang: "vi", place: "Hà Nội" }).title, "Chào bạn ở Hà Nội 👋");
+  assert.equal(FR.message(pick, { ...base, lang: "vi", place: "Gần Hồ Tây • Hà Nội" }).title, "Chào bạn ở gần Hồ Tây • Hà Nội 👋");
+  assert.equal(FR.message(pick, { ...base, lang: "en", place: "Near West Lake" }).title, "Hi from near West Lake 👋");
+});

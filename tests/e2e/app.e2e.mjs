@@ -1348,3 +1348,37 @@ test("SKY-066: 🎭 Hóa thân — become a planet, a telescope, Voyager 1 or a 
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-068: a calm first screen — the welcome asks for your place instead of assuming one; 3 chips, the rest behind ✨ Khám phá", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, geolocation: { latitude: 21.0285, longitude: 105.8542 }, permissions: ["geolocation"] });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => localStorage.setItem("skw_news_init_v1", "1"));
+    await page.goto(APP);
+    await page.waitForSelector("#wow-card:not([hidden])", { timeout: 15000 });
+    assert.equal(await page.textContent("#wow-title"), "Chào bạn 👋", "the default place is not the user's place");
+    assert.match(await page.textContent("#wow-line"), /^Tạm tính cho TP\.HCM\./);
+    assert.ok(await page.isVisible("#wow-loc"));
+    await page.click("#wow-loc");
+    await page.waitForFunction(() => !/Tạm tính/.test(document.getElementById("wow-line").textContent), null, { timeout: 8000 });
+    assert.ok(await page.isVisible("#wow-card"), "the card stays and is redone for the real place");
+    assert.equal(await page.isVisible("#wow-loc"), false);
+    await page.click("#wow-skip");
+    // the quick bar: three chips, the rest behind ✨
+    const shown = await page.evaluate(() => [...document.querySelectorAll("#sky-quick-bar > button")].filter((b) => b.offsetParent).map((b) => b.id));
+    assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-embody", "btn-chip-more"]);
+    await page.click("#btn-chip-more");
+    assert.equal(await page.getAttribute("#btn-chip-more", "aria-expanded"), "true");
+    assert.equal(await page.locator("#chip-more button:visible").count(), 7);
+    await page.click("#btn-chip-andromeda");
+    assert.equal(await page.isVisible("#chip-more"), false, "picking one closes the panel");
+    // English labels
+    await page.click("#lang-pill-en");
+    assert.match(await page.textContent("#btn-chip-embody"), /Become/);
+    assert.match(await page.textContent("#btn-chip-more"), /Explore/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

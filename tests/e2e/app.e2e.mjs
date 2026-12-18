@@ -1628,3 +1628,40 @@ test("SKY-076: Nhập vai is alive (fly in, drag to look around, pull back to se
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-077: the open tab is lit from the first paint, and its colour is picked in Settings (remembered, whitelisted)", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(600);
+    const lit = (tab) => page.evaluate((t) => { const b = document.querySelector('#app-bottom-nav [data-tab="' + t + '"]'), cs = getComputedStyle(b); return { cur: b.getAttribute("aria-current"), bg: cs.backgroundColor, color: cs.color }; }, tab);
+    let sky = await lit("sky");
+    assert.equal(sky.cur, "page", "the Sky tab is marked on first load");
+    assert.notEqual(sky.bg, "rgba(0, 0, 0, 0)", "and it is lit");
+    assert.equal(sky.color, "rgb(223, 188, 114)", "gold by default");
+    await page.click('#app-bottom-nav [data-tab="settings"]');
+    const sw = page.locator("#set-sel-colors [data-sel-color]");
+    assert.equal(await sw.count(), 6);
+    await page.click('#set-sel-colors [data-sel-color="jade"]');
+    await page.waitForTimeout(400);
+    assert.equal(await page.getAttribute('#set-sel-colors [data-sel-color="jade"]', "aria-checked"), "true");
+    assert.equal((await lit("settings")).color, "rgb(74, 194, 154)", "the open tab takes the colour");
+    await page.reload();
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(600);
+    assert.equal((await lit("sky")).color, "rgb(74, 194, 154)", "remembered on this device");
+    // anything not on the list falls back to gold (no CSS from storage)
+    await page.evaluate(() => localStorage.setItem("skw_sel_color_v1", "red;}body{display:none"));
+    await page.reload();
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(600);
+    assert.equal((await lit("sky")).color, "rgb(223, 188, 114)");
+    assert.equal(await page.isVisible("#app-bottom-nav"), true);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

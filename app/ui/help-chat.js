@@ -57,8 +57,8 @@
            en: "SkyWardX is the real sky where you stand: find stars and planets, travel in time, fly through space (Cockpit), see planet surfaces, the Universe map, the Physics Lab (black holes, relativity), and a cultural corner: Daily Vía, Tử Vi chart, My star." },
       act: [A("🎧 Nghe hướng dẫn", "🎧 Spoken guide", "guide"), A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions")] },
     { id: "start", k: ["bat dau", "nguoi moi", "khong biet dung", "huong dan", "cach dung", "su dung the nao", "how to use", "tutorial", "getting started", "help"],
-      a: { vi: "Bắt đầu nhanh: kéo để nhìn quanh, chụm hai ngón để phóng to, chạm vào một ngôi sao để mở hồ sơ. Muốn đi theo bài: chạm “✨ Khám phá” rồi “⚛ 5 Thám Hiểm” hoặc “📖 Chuyện vũ trụ”. Mỗi màn hình có nút 🗣 đọc hướng dẫn.",
-           en: "Quick start: drag to look around, pinch to zoom, tap a star to open its profile. For guided tours tap “✨ Explore”, then “⚛ 5 Missions” or “📖 Cosmic stories”. Every screen has a 🗣 spoken guide." },
+      a: { vi: "Bắt đầu nhanh: kéo để nhìn quanh, chụm hai ngón để phóng to, chạm vào một ngôi sao để mở hồ sơ. Muốn đi theo bài: chạm “✨ Khám phá” rồi “⚛ 5 Thám Hiểm” hoặc “📖 Chuyện vũ trụ”. Mỗi màn hình có nút 🗣 đọc hướng dẫn (ở Bầu Trời trên điện thoại: trong “Lớp”).",
+           en: "Quick start: drag to look around, pinch to zoom, tap a star to open its profile. For guided tours tap “✨ Explore”, then “⚛ 5 Missions” or “📖 Cosmic stories”. Every screen has a 🗣 spoken guide (on the Sky on a phone: under “Layers”)." },
       act: [A("⚛ 5 Thám Hiểm", "⚛ 5 Missions", "click:btn-chip-missions"), A("🎧 Nghe hướng dẫn", "🎧 Spoken guide", "guide")] },
 
     // ---------- the sky ----------
@@ -329,7 +329,7 @@
       a: { vi: "Trong tab Tôi chọn “Cơ bản (Gọn)” để ẩn bớt nút cho người mới; “Nâng cao (Đầy đủ)” hiện mọi công cụ.", en: "In the Me tab choose “Basic (Clean)” to hide some buttons; “Advanced (Full)” shows every tool." },
       act: [A("⚙️ Tôi · Cài đặt", "⚙️ Me · Settings", "tab:settings")] },
     { id: "voice", k: ["giong doc", "huong dan bang giong", "tat giong", "tat tieng", "phu de", "voice", "mute", "nghe huong dan"],
-      a: { vi: "Mỗi màn hình có nút 🗣 đọc hướng dẫn. Tôi → Hướng dẫn bằng giọng nói: nghe lại, tắt gợi ý tự hiện, chỉ chữ hoặc chỉ tiếng.", en: "Every screen has a 🗣 guide. Me → Voice guides: replay, stop the pop-up offers, text only or voice only." },
+      a: { vi: "Mỗi màn hình có nút 🗣 đọc hướng dẫn (ở Bầu Trời trên điện thoại: trong “Lớp”). Tôi → Hướng dẫn bằng giọng nói: nghe lại, tắt gợi ý tự hiện, chỉ chữ hoặc chỉ tiếng.", en: "Every screen has a 🗣 guide (on the Sky on a phone: under “Layers”). Me → Voice guides: replay, stop the pop-up offers, text only or voice only." },
       act: [A("🎧 Nghe hướng dẫn màn này", "🎧 Guide for this screen", "guide"), A("⚙️ Tôi · Cài đặt", "⚙️ Me · Settings", "tab:settings")] },
     { id: "pro", k: ["goi pro", "pro", "nang cap", "tra phi", "gia", "bao nhieu tien", "mua", "premium", "price", "upgrade", "subscription", "mien phi"],
       a: { vi: "Gói Pro: 29.000 ₫/tháng hoặc 199.000 ₫/năm, không tự gia hạn, dùng trên tối đa 3 thiết bị. Có thêm: Chiếu Trần, 5 dải phổ, bay tới 0,9999c, hố đen tùy ý, ảnh 4K không logo, video 1080p, thuyết trình, cảnh Vòng đời sao, đường đi cả năm của Sao của tôi. Phần còn lại miễn phí.",

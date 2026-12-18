@@ -1382,3 +1382,37 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-069: on a phone the sky's chrome is lighter — no Full, no +/− (pinch zooms), 🗣 lives in Lớp; desktops keep them", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const shown = (page) => page.evaluate(() => ["btn-toggle-fullscreen", "btn-zoom-in", "btn-zoom-out", "btn-guide", "btn-zoom-fit", "btn-view-reset", "btn-toggle-tools", "btn-physics-lab"].filter((id) => { const e = document.getElementById(id); return e && e.offsetParent && e.getBoundingClientRect().width > 0; }));
+    const open = async (opts) => {
+      const ctx = await browser.newContext(opts);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+      await page.goto(APP);
+      await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+      await page.waitForTimeout(800);
+      return { page, errors };
+    };
+    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const ph = await shown(phone.page);
+    for (const id of ["btn-toggle-fullscreen", "btn-zoom-in", "btn-zoom-out", "btn-guide"]) assert.ok(!ph.includes(id), id + " is hidden on a phone");
+    for (const id of ["btn-zoom-fit", "btn-view-reset", "btn-toggle-tools", "btn-physics-lab"]) assert.ok(ph.includes(id), id + " stays");
+    await phone.page.tap("#btn-toggle-tools");
+    assert.ok(await phone.page.isVisible("#btn-tools-guide"), "🗣 is in Lớp");
+    assert.equal(await phone.page.getAttribute("#btn-tools-guide", "data-guide"), "auto");
+    await phone.page.tap("#btn-tools-guide");
+    await phone.page.waitForTimeout(500);
+    assert.equal(await phone.page.isVisible("#sky-tools-popover"), false, "Lớp closes so the guide can be seen");
+    assert.equal(await phone.page.evaluate(() => document.getElementById("guide-bar").hidden), false, "the guide plays");
+    assert.deepEqual(phone.errors, []);
+    const desk = await open({ viewport: { width: 1280, height: 800 } });
+    const dk = await shown(desk.page);
+    for (const id of ["btn-toggle-fullscreen", "btn-zoom-in", "btn-zoom-out", "btn-guide"]) assert.ok(dk.includes(id), id + " stays on a desktop");
+    assert.deepEqual(desk.errors, []);
+  } finally { await browser.close(); }
+});

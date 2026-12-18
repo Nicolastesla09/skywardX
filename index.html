@@ -259,8 +259,6 @@
     /* SKY-059: red night light — multiplies every pixel by red, so the eyes keep their dark adaptation outdoors */
     #red-night { position: fixed; inset: 0; background: #b81400; mix-blend-mode: multiply; pointer-events: none; z-index: 2147483000; }
     #red-night[hidden] { display: none; }
-    #btn-red-night { border: 1px solid rgba(255,90,70,0.35); }
-    #btn-red-night[aria-pressed="true"] { background: rgba(255,40,20,0.25); border-color: rgba(255,80,60,0.7); }
     /* SKY-057 controls (the shipped Tailwind build has no arbitrary colours, so they live here) */
     #sys-ltp-btn { border: 1px solid rgba(143,227,255,0.45); color: #8FE3FF; }
     #sys-ltp-chip { border: 1px solid rgba(143,227,255,0.55); color: #8FE3FF; background: rgba(7,9,15,0.92); }
@@ -609,11 +607,6 @@
         <div class="flex items-center justify-between gap-2 w-full">
           <div class="flex items-center gap-1.5 shrink-0">
             <span id="status-time" class="text-ivory/90">--:--</span>
-            <span id="status-catalog-dot" class="inline-flex items-center gap-1 text-[12px] text-jade px-1.5 py-0.5 rounded-full bg-jade/10 border border-jade/25" title="Star catalog status">
-              <span class="w-1.5 h-1.5 rounded-full bg-jade"></span>
-              <span id="status-catalog-label">LOCAL</span>
-            </span>
-            <button id="btn-red-night" type="button" aria-pressed="false" title="Đèn đỏ khi ngắm sao" aria-label="Đèn đỏ khi ngắm sao" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[12px] leading-none">🔴</button>
           </div>
 
           <div class="flex flex-col items-center leading-tight min-w-0">

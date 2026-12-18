@@ -807,10 +807,11 @@ test("SKY-059: a fresh install opens calm (no banner, nothing unread); Tử Vi i
     assert.deepEqual({ toast: st.toast, badge: st.badge, pill: st.pill }, { toast: false, badge: false, pill: "Tử Vi" });
     assert.deepEqual({ nav: st.nav, modeBar: st.modeBar }, { nav: ["Bầu Trời", "Tử Vi", "Thông Báo", "Tôi"], modeBar: false }, "SKY-064: 4 bottom tabs, no mode bar");
     assert.match(st.az, /^Hướng \d+°$/); assert.match(st.alt, /^Cao [+-]?\d+°$/);
-    // 🔴: one switch for the header button and the Lớp one; a red layer over the whole screen; remembered
-    await page.click("#btn-red-night");
-    const red = await page.evaluate(() => { const o = document.getElementById("red-night"), cs = getComputedStyle(o); return { on: !o.hidden, blend: cs.mixBlendMode, pos: cs.position, pe: cs.pointerEvents, pressed: document.getElementById("btn-red-night").getAttribute("aria-pressed"), shell: document.getElementById("phone-shell").classList.contains("night-vision"), saved: localStorage.getItem("skw_red_night_v1") }; });
-    assert.deepEqual(red, { on: true, blend: "multiply", pos: "fixed", pe: "none", pressed: "true", shell: true, saved: "1" });
+    // red night light: the Lớp switch only (owner: no 🔴 or star-count pill in the header); a red layer over the whole screen; remembered
+    assert.equal(await page.evaluate(() => !!document.getElementById("btn-red-night") || !!document.getElementById("status-catalog-dot")), false, "header: no 🔴, no star count");
+    await page.evaluate(() => document.getElementById("btn-toggle-nightvis").click());
+    const red = await page.evaluate(() => { const o = document.getElementById("red-night"), cs = getComputedStyle(o); return { on: !o.hidden, blend: cs.mixBlendMode, pos: cs.position, pe: cs.pointerEvents, shell: document.getElementById("phone-shell").classList.contains("night-vision"), saved: localStorage.getItem("skw_red_night_v1") }; });
+    assert.deepEqual(red, { on: true, blend: "multiply", pos: "fixed", pe: "none", shell: true, saved: "1" });
     await page.reload();
     await page.waitForTimeout(2500);
     assert.equal(await page.evaluate(() => !document.getElementById("red-night").hidden), true, "remembered");

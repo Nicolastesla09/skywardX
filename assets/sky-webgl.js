@@ -4149,8 +4149,16 @@
     U.galMat.uniforms.uFade.value = fade;
     U.galMat.uniforms.uPx.value = prr;
     U.galMat.uniforms.uProj.value = (engine.renderer.domElement.height / prr) / (2 * DEG_WORLD_TAN25);
+    {   // SKY-065: deep time on the map — the universe expands (scale = a(t)), the Milky Way turns (about its centre, world Y)
+      const xf = f.uniXf, sc = xf ? xf.scale : 1, rot = xf ? xf.rot : 0, g = L.group;
+      if (g.scale.x !== sc || g.rotation.y !== rot) { g.scale.setScalar(sc); g.rotation.set(0, rot, 0); g.updateMatrix(); g.updateMatrixWorld(true); }
+      L.xfOn = sc !== 1 || rot !== 0;
+    }
     if (L.mot && lv === "neigh" && ((f.neighT || 0) !== L.mot.T || (f.neighFrame || "sun") !== L.mot.F)) uniMotionUpdate(L, f.neighT || 0, f.neighFrame || "sun");
-    if (L.bg) L.bg.position.copy(S.cam.position);   // direction-only backdrop follows the camera
+    if (L.bg) {   // direction-only backdrop follows the camera (undo the level's deep-time transform)
+      if (L.xfOn) { L.bg.position.copy(S.cam.position); L.group.worldToLocal(L.bg.position); L.bg.scale.setScalar(1 / L.group.scale.x); L.bg.rotation.set(0, -L.group.rotation.y, 0); }
+      else { L.bg.position.copy(S.cam.position); if (L.bg.scale.x !== 1) L.bg.scale.setScalar(1); if (L.bg.rotation.y !== 0) L.bg.rotation.set(0, 0, 0); }
+    }
     const aidsOn = !immersiveOn;
     for (let i = L.fadeStart; i < L.fadeEnd; i++) {
       const e = U.fades[i];
@@ -4212,9 +4220,13 @@
         const items = L.items, wp = L.wpos, m = Math.min(items.length, UNI_ITEMS_CAP);
         while (out.items.length < m) out.items.push({ id: "", k: -1, x: 0, y: 0, vis: false, you: false, kind: "" });
         out.src = items;   // the overlay and the hit test index into this array (it stays valid if the level is rebuilt later)
+        const xm = L.xfOn ? L.group.matrixWorld.elements : null;   // SKY-065: labels follow the expanded / turned level
         for (let k = 0; k < m; k++) {
           const o = out.items[n++], it = items[k];
-          sysProject(S, S.cam, wp[k * 3], wp[k * 3 + 1], wp[k * 3 + 2], cw, ch, o);
+          if (xm) {
+            const x = wp[k * 3], y = wp[k * 3 + 1], z = wp[k * 3 + 2];
+            sysProject(S, S.cam, xm[0] * x + xm[4] * y + xm[8] * z + xm[12], xm[1] * x + xm[5] * y + xm[9] * z + xm[13], xm[2] * x + xm[6] * y + xm[10] * z + xm[14], cw, ch, o);
+          } else sysProject(S, S.cam, wp[k * 3], wp[k * 3 + 1], wp[k * 3 + 2], cw, ch, o);
           o.id = it.id; o.k = k; o.you = !!it.you; o.kind = it.kind;
         }
       }
@@ -6283,7 +6295,9 @@
   /* nearest galaxy point of the current level within rPx CSS px of (x, y); null if none. Costs one projection per point: taps only. */
   function uniPointXY(S, U, pk, j, out) {
     const cam = S.cam, e = cam.matrixWorldInverse.elements, k = pk.k, pos = pk.pos;
-    const x = pos[j * 3] * k, y = pos[j * 3 + 1] * k, z = pos[j * 3 + 2] * k;
+    let x = pos[j * 3] * k, y = pos[j * 3 + 1] * k, z = pos[j * 3 + 2] * k;
+    const L = U.levels[U.out.level];
+    if (L && L.xfOn) { const m = L.group.matrixWorld.elements, x0 = x, y0 = y, z0 = z; x = m[0] * x0 + m[4] * y0 + m[8] * z0 + m[12]; y = m[1] * x0 + m[5] * y0 + m[9] * z0 + m[13]; z = m[2] * x0 + m[6] * y0 + m[10] * z0 + m[14]; }   // SKY-065
     const cx = e[0] * x + e[4] * y + e[8] * z + e[12], cy = e[1] * x + e[5] * y + e[9] * z + e[13], cz = e[2] * x + e[6] * y + e[10] * z + e[14];
     if (cz >= -1e-6) { out.vis = false; return false; }
     const P = cam.projectionMatrix.elements, w = -cz;

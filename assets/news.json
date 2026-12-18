@@ -42,7 +42,7 @@
         "vi": "Một chạm để chọn tốc độ thời gian: LIVE, tua lùi, 1 ngày/s, 1 tháng/s, 1 năm/s. Phòng Vật lý gọn hơn trên máy tính, trục hành tinh hiện cả khi zoom sát Trái Đất.",
         "en": "One tap to pick the pace of time: LIVE, reverse, 1 day/s, 1 month/s, 1 year/s. The Physics Lab is compact on a PC and planet axes stay when you zoom into the Earth."
       },
-      "action": { "type": "tab", "value": "sky" }
+      "action": { "type": "map", "value": "solar" }
     },
     {
       "id": "sky-043-tim-sao",

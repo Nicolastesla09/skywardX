@@ -230,6 +230,20 @@
     .emb-ic.emb-planet { border: 0; box-shadow: inset -6px -5px 10px rgba(0, 0, 0, 0.55); }
     .emb-nm { width: 56px; font: 600 12px/14px Inter, system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .emb-pro { position: absolute; top: 0; right: 4px; padding: 0 4px; border-radius: 6px; background: #D9C6FF; color: #140F22; font: 700 12px/16px Inter, system-ui, sans-serif; }
+    /* SKY-078: 📸 moment */
+    .snap-sheet { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(3, 4, 8, 0.72); }
+    .snap-sheet[hidden] { display: none; }
+    .snap-box { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 12px; border-radius: 18px; border: 1px solid rgba(223, 188, 114, 0.5); background: #0B0D12; display: flex; flex-direction: column; gap: 10px; }
+    .snap-box .emb-top b { color: #DFBC72; }
+    .snap-img { display: block; width: 100%; max-height: 58vh; object-fit: contain; border-radius: 12px; background: #07090F; }
+    .snap-place { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(244, 240, 232, 0.14); color: #F4F0E8; font: 600 14px Inter, system-ui, sans-serif; }
+    .snap-knob { width: 38px; height: 22px; border-radius: 999px; background: rgba(244, 240, 232, 0.2); position: relative; flex-shrink: 0; transition: background 0.15s; }
+    .snap-knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: #F4F0E8; transition: transform 0.15s; }
+    .snap-place[aria-checked="true"] .snap-knob { background: #4AC29A; }
+    .snap-place[aria-checked="true"] .snap-knob::after { transform: translateX(16px); }
+    .snap-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .snap-btn { min-height: 46px; border-radius: 14px; font: 700 15px Inter, system-ui, sans-serif; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(244, 240, 232, 0.18); color: #F4F0E8; }
+    .snap-primary { background: #DFBC72; border-color: #DFBC72; color: #0B0D12; }
     .help-in-search { padding: 9px 12px; border-radius: 12px; font-size: 13px; flex-shrink: 0; }
     .me-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .me-q { padding: 11px 10px; border-radius: 14px; font: 700 14px Inter, system-ui, sans-serif; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; }
@@ -687,6 +701,7 @@
             <!-- SKY-054: replaying a sky event that is over (or watching one ahead of time) -->
             <div id="replay-bar" class="replay-bar" hidden role="status" aria-live="polite">
               <div class="replay-txt"><b id="replay-title"></b><span id="replay-sub"></span><span id="replay-next"></span></div>
+              <button id="replay-snap" type="button" class="replay-live" aria-label="Chụp khoảnh khắc">📸</button>
               <button id="replay-live" type="button" class="replay-live">⟲ LIVE</button>
             </div>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
@@ -1192,6 +1207,8 @@
 
             <!-- Zoom Rocker & Reset Controls -->
             <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
+              <button id="btn-snap" type="button" title="Chụp khoảnh khắc" aria-label="Chụp khoảnh khắc"
+                class="w-8 h-8 flex items-center justify-center text-sm text-ivory hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">📸</button>
               <button id="btn-zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">+</button>
               <button id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
@@ -2847,6 +2864,18 @@
       </main>
 
       <!-- Spoken guide: first-visit hint and the player bar (SkyGuide) -->
+      <!-- SKY-078: a clean photo of the sky, with its caption, to share -->
+      <div id="snap-sheet" class="snap-sheet" role="dialog" aria-modal="true" aria-labelledby="snap-h" hidden>
+        <div class="snap-box">
+          <div class="emb-top"><b id="snap-h">📸 Khoảnh khắc</b><button id="snap-x" type="button" class="emb-x" aria-label="Đóng">✕</button></div>
+          <img id="snap-img" class="snap-img" alt="">
+          <button id="snap-place" type="button" role="switch" aria-checked="false" class="snap-place"><span id="snap-place-lbl">📍 Ghi địa điểm</span><span class="snap-knob" aria-hidden="true"></span></button>
+          <div class="snap-acts">
+            <button id="snap-share" type="button" class="snap-btn snap-primary">📤 Chia sẻ</button>
+            <button id="snap-save" type="button" class="snap-btn">⬇ Lưu ảnh</button>
+          </div>
+        </div>
+      </div>
       <div id="wow-card" class="wow-card" role="dialog" aria-labelledby="wow-title" hidden>
         <button id="wow-skip" type="button" class="wow-skip" aria-label="Bỏ qua">✕</button>
         <p id="wow-title" class="wow-title"></p>
@@ -2990,6 +3019,7 @@
   <script src="./app/core/lifecycle.js"></script>
   <script src="./app/core/device-tier.js"></script>
   <script src="./app/core/pro-gates.js"></script>
+  <script src="./app/core/snap-caption.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -16726,6 +16756,125 @@
         ["set-lang-vi", "set-lang-en"].forEach((id) => on(id, "click", () => setTimeout(selColorRender, 0)));
         navSync(state.activeTab || "sky");
       }
+      /* SKY-078: 📸 a photo of the sky the way the stage shows it (WebGL + the label layer, device pixels), with no app
+         header, buttons or tab bar, and a caption band: what it is, when (the observer's time), where (only when on).
+         Shared through the phone's own share sheet (Zalo, Messenger…), or saved where that is not available. */
+      const SNAP = { base: null, title: "", withPlace: false, blob: null, url: "", cap: null, lit: 0, ready: null };
+      function snapTitle() {
+        const en = state.lang === "en", rb = $("replay-bar");
+        if (rb && !rb.hidden) return ($("replay-title") || {}).textContent || "";
+        const em = state.sys && state.sys.embody;
+        if (state.skyMode === "system3d" && em) return (en ? "Playing " : "Nhập vai ") + embName(em);
+        if (state.skyMode === "system3d") return en ? "The universe map" : "Bản đồ vũ trụ";
+        if (state.lockedTarget) { try { return objDisplayName(state.lockedTarget); } catch (e) { return ""; } }
+        return "";
+      }
+      function snapGrab() {
+        const E = window.SkyWebGLEngine;
+        const gl = E && E.getCompositeSource ? E.getCompositeSource(state.activeTab === "sky") : null;
+        const top = typeof canvas !== "undefined" && canvas && canvas.width > 1 && getComputedStyle(canvas).display !== "none" && getComputedStyle(canvas).visibility !== "hidden" ? canvas : null;
+        const w = (gl && gl.width > 1 ? gl.width : top ? top.width : 0), h = (gl && gl.height > 1 ? gl.height : top ? top.height : 0);
+        if (!w || !h) return null;
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); if (!x) return null;
+        x.fillStyle = "#07090F"; x.fillRect(0, 0, w, h);
+        if (gl && gl.width > 1) x.drawImage(gl, 0, 0, w, h);
+        if (top) x.drawImage(top, 0, 0, w, h);
+        try {   // how much of the frame is lit (a blank frame is a failed capture)
+          const t = document.createElement("canvas"); t.width = 48; t.height = 48;
+          const tx = t.getContext("2d"); tx.drawImage(c, 0, 0, 48, 48);
+          const d = tx.getImageData(0, 0, 48, 48).data; let n = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 90) n++;
+          SNAP.lit = n / (48 * 48);
+        } catch (e) { SNAP.lit = 0; }
+        return c;
+      }
+      function snapCompose() {
+        const b = SNAP.base; if (!b) return Promise.resolve(null);
+        const w = b.width, h = b.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); x.drawImage(b, 0, 0);
+        const cap = window.SkySnap.caption({ title: SNAP.title, ms: getSimDate().getTime(), tz: obsTz(), lang: state.lang, place: state.profile.locName, withPlace: SNAP.withPlace });
+        SNAP.cap = cap;
+        const u = Math.max(1, w / 390), band = 78 * u;
+        const g = x.createLinearGradient(0, h - band * 1.7, 0, h);
+        g.addColorStop(0, "rgba(7,9,15,0)"); g.addColorStop(1, "rgba(7,9,15,0.92)");
+        x.fillStyle = g; x.fillRect(0, h - band * 1.7, w, band * 1.7);
+        const pad = 16 * u, fit = (str, max) => { let t = str; while (t.length > 1 && x.measureText(t).width > max) t = t.slice(0, -2) + "…"; return t; };
+        x.textBaseline = "alphabetic"; x.textAlign = "left";
+        x.font = "700 " + Math.round(13 * u) + "px Inter, system-ui, sans-serif";
+        const brand = "✦ " + cap.brand, bw = x.measureText(brand).width;
+        x.fillStyle = "#DFBC72"; x.textAlign = "right"; x.fillText(brand, w - pad, h - 20 * u); x.textAlign = "left";
+        x.font = "700 " + Math.round(17 * u) + "px Inter, system-ui, sans-serif"; x.fillStyle = "#F4F0E8";
+        {   // the title on up to two lines, the second one cut if it still does not fit
+          const words = cap.title.replace(/\([^)]*\)/g, (m) => m.replace(/ /g, "\u00A0")).split(" "), max = w - pad * 2; let l1 = "", i = 0;   // "(Song Tử)" stays together
+          while (i < words.length && x.measureText((l1 ? l1 + " " : "") + words[i]).width <= max) { l1 += (l1 ? " " : "") + words[i]; i++; }
+          if (!l1) { l1 = fit(cap.title, max); i = words.length; }
+          const l2 = i < words.length ? fit(words.slice(i).join(" "), max) : "";
+          if (l2) { x.fillText(l1, pad, h - 66 * u); x.fillText(l2, pad, h - 44 * u); } else x.fillText(l1, pad, h - 44 * u);
+        }
+        x.font = "500 " + Math.round(13 * u) + "px Inter, system-ui, sans-serif"; x.fillStyle = "#C9CAD3";
+        x.fillText(fit(cap.line, w - pad * 3 - bw), pad, h - 20 * u);
+        SNAP.ready = new Promise((res) => {
+          const done = (blob) => {
+            if (SNAP.url) URL.revokeObjectURL(SNAP.url);
+            SNAP.blob = blob || null; SNAP.url = blob ? URL.createObjectURL(blob) : c.toDataURL("image/png");
+            const img = $("snap-img"); if (img) img.src = SNAP.url;
+            res(SNAP.blob);
+          };
+          if (typeof c.toBlob === "function") c.toBlob(done, "image/png"); else done(null);
+        });
+        return SNAP.ready;
+      }
+      function snapRenderUi() {
+        const en = state.lang === "en";
+        setTxt("snap-h", en ? "📸 This moment" : "📸 Khoảnh khắc");
+        setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
+        setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
+        setTxt("snap-save", en ? "⬇ Save" : "⬇ Lưu ảnh");
+        const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = !(state.profile.locName || "").trim(); }
+        const img = $("snap-img"); if (img) img.alt = SNAP.cap ? SNAP.cap.title + " · " + SNAP.cap.line : "";
+      }
+      async function snapOpen() {
+        const en = state.lang === "en";
+        SNAP.base = snapGrab();
+        if (!SNAP.base) { showToast(en ? "Could not take the photo here." : "Không chụp được ở màn hình này."); return; }
+        SNAP.title = snapTitle();
+        SNAP.withPlace = window.SkySnap.placeByDefault(state.profile.locSource);
+        if (typeof guideHideOffer === "function") guideHideOffer();
+        await snapCompose();
+        snapRenderUi();
+        const sh = $("snap-sheet"); if (sh) sh.hidden = false;
+        const b = $("snap-share"); if (b) b.focus();
+      }
+      function snapClose() { const sh = $("snap-sheet"); if (sh) sh.hidden = true; }
+      function snapName() { return window.SkySnap.fileName(getSimDate().getTime(), obsTz()); }
+      async function snapSave() {
+        await SNAP.ready;
+        const a = document.createElement("a"); a.download = snapName(); a.href = SNAP.url; document.body.appendChild(a); a.click(); a.remove();
+        showToast(state.lang === "en" ? "Photo saved" : "Đã lưu ảnh");
+        snapClose();
+      }
+      async function snapShare() {
+        const blob = await SNAP.ready, cap = SNAP.cap || {};
+        let file = null;
+        try { if (blob && typeof File === "function") file = new File([blob], snapName(), { type: "image/png" }); } catch (e) { file = null; }
+        if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: cap.title, text: cap.title + " — " + cap.line + " · SkyWardX" }); snapClose(); }
+          catch (e) { if (!e || e.name !== "AbortError") snapSave(); }   // cancelled: stay on the sheet
+          return;
+        }
+        snapSave();   // no share sheet here (most desktop browsers): save it instead
+      }
+      function snapInit() {
+        on("btn-snap", "click", snapOpen);
+        on("replay-snap", "click", snapOpen);
+        on("snap-x", "click", snapClose);
+        on("snap-share", "click", snapShare);
+        on("snap-save", "click", snapSave);
+        on("snap-place", "click", async () => { SNAP.withPlace = !SNAP.withPlace; snapRenderUi(); await snapCompose(); snapRenderUi(); });
+        on("snap-sheet", "click", (e) => { if (e.target === e.currentTarget) snapClose(); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("snap-sheet").hidden) snapClose(); });
+      }
       function chipMore(open) {   // SKY-068
         const p = $("chip-more"), b = $("btn-chip-more"), qb = $("sky-quick-bar"), stage = $("sky-stage");
         if (!p) return;
@@ -18331,6 +18480,7 @@
           openSystem: (o) => openSystemView(o || {}),
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
+          snapLast: () => SNAP.base && SNAP.cap ? { w: SNAP.base.width, h: SNAP.base.height, title: SNAP.cap.title, line: SNAP.cap.line, lit: SNAP.lit } : null,   // SKY-078
           sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, embody: s.embody ? { kind: s.embody.kind, id: s.embody.id, look: s.embody.look } : null, embHud: !$("emb-hud").hidden, embCam: s.embody && s.embody.cam ? { dist: s.embody.cam.dist, lat: s.embody.cam.lat, lon: s.embody.cam.lon } : null, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
@@ -22230,6 +22380,7 @@
         });
         swipeAway($("tonight-drawer"), () => $("btn-close-tonight").click());   // SKY-076
         selColorInit();   // SKY-077
+        snapInit();   // SKY-078
         swipeAway($("news-toast"), newsToastHide);
         swipeAway($("guide-offer"), () => { const x = $("guide-offer-close"); if (x) x.click(); });
         on("tonight-events", "click", (e) => {

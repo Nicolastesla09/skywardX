@@ -1287,7 +1287,7 @@
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">+</button>
               <button id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">−</button>
-              <button id="btn-zoom-fit" type="button" title="Vừa khung" aria-label="Vừa khung"
+              <button id="btn-zoom-fit" type="button" title="Toàn màn hình (vừa khung)" aria-label="Toàn màn hình (vừa khung)"
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">⤢</button>
               <button id="btn-view-reset" type="button" title="Reset View" aria-label="Reset View"
                 class="w-8 h-8 flex items-center justify-center text-xs font-mono text-gold hover:bg-gold/15 transition">↺</button>
@@ -21666,7 +21666,7 @@
         setTxt("nav-lbl-news", state.lang === "en" ? "News" : "Thông Báo");
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", state.lang === "en" ? "Notifications" : "Thông báo"); }
         if (typeof helpI18n === "function") helpI18n();
-        { const zf = $("btn-zoom-fit"); if (zf) { const t = state.lang === "en" ? "Fit to screen" : "Vừa khung"; zf.title = t; zf.setAttribute("aria-label", t); } }
+        { const zf = $("btn-zoom-fit"); if (zf) { const t = state.lang === "en" ? "Full screen (fit)" : "Toàn màn hình (vừa khung)"; zf.title = t; zf.setAttribute("aria-label", t); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
@@ -22605,7 +22605,7 @@
             state.fovTarget = Math.min(92, (state.fovTarget != null ? state.fovTarget : state.fov) * 1.22);
           }
         });
-        on("btn-zoom-fit", "click", skyZoomFit);
+        on("btn-zoom-fit", "click", () => { skyZoomFit(); setImmersive(!state.immersive, { gesture: true }); });
         on("btn-view-reset", "click", () => {
           state.fovTarget = null;
           state.velAz = 0;

@@ -45,7 +45,7 @@ test("splitSqlStatements cleanly splits worker/schema.sql without comment noise"
 test("deployToCloudflare orchestrates D1 creation, schema apply, Worker upload with keep_bindings, JWT_SECRET generation, and subdomain enablement", async (t) => {
   const tempRoot = mkdtempSync(path.join(tmpdir(), "sky-cf-"));
   const workDir = path.join(tempRoot, "worker");
-  cpSync(path.dirname(new URL("../wrangler.toml", import.meta.url).pathname), workDir, { recursive: true });
+  cpSync(path.resolve(import.meta.dirname, ".."), workDir, { recursive: true });
   t.after(() => rmSync(tempRoot, { recursive: true, force: true }));
 
   const calls = [];

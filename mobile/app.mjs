@@ -1,5 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Purchases } from "@revenuecat/purchases-capacitor";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { subscription } from "./subscription.mjs";
 
 const $ = id => document.getElementById(id);
@@ -10,6 +12,23 @@ const apiKey = ios ? REVENUECAT_IOS_PUBLIC_KEY : REVENUECAT_ANDROID_PUBLIC_KEY;
 const apiOrigin = typeof SKYWARD_API_ORIGIN !== "undefined" ? SKYWARD_API_ORIGIN : "";
 const googleClientId = typeof GOOGLE_WEB_CLIENT_ID !== "undefined" ? GOOGLE_WEB_CLIENT_ID : "";
 const authPlugin = Capacitor.Plugins?.SkywardAuth;
+const authReady = Boolean(!ios && apiOrigin && googleClientId && authPlugin?.signInWithGoogle);
+
+if (Capacitor.isNativePlatform()) {
+  // System share sheets also provide Save Image / Save to Files on iOS.
+  window.skywardSharePhoto = async (blob, name, title) => {
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    const { uri } = await Filesystem.writeFile({
+      directory: Directory.Cache, path: "skyward/" + name, data, recursive: true,
+    });
+    await Share.share({ title, files: [uri] });
+  };
+}
 
 if (apiOrigin) window.SKYWARD_API_BASE = apiOrigin;
 
@@ -94,24 +113,26 @@ function render(language) {
     : effectivePro ? tr("Quản lý gói", "Manage subscription") : tr("Xem gói Pro", "View Pro"));
   const loginBtn = $("btn-account-login");
   if (loginBtn) {
-    loginBtn.hidden = false;
+    loginBtn.hidden = !authReady;
     loginBtn.textContent = (owner || lic.authenticated) ? tr("Đăng xuất", "Sign out") : tr("Đăng nhập", "Sign in");
   }
   $("btn-close-pricing").setAttribute("aria-label", tr("Đóng", "Close"));
 
   // Native Google Auth panel inside modal
+  $("native-auth-section").hidden = !authReady;
   $("native-auth-signedout").hidden = Boolean(lic.authenticated);
   $("native-auth-signedin").hidden = !lic.authenticated;
   text("native-auth-tagline", tr("Khám phá vũ trụ của bạn", "Explore your universe"));
   text("native-google-lbl", tr("Tiếp tục với Google", "Continue with Google"));
   text("native-guest-btn", tr("Tiếp tục với tư cách khách", "Continue as guest"));
-  const authReady = Boolean(apiOrigin && googleClientId && authPlugin);
-  $("native-auth-note").hidden = authReady && !authStatus;
-  text("native-auth-note", authMessages[authStatus]
-    ? tr(...authMessages[authStatus])
-    : !authReady
-      ? tr("Kết nối GOOGLE_WEB_CLIENT_ID và SKYWARD_API_ORIGIN khi build APK để bật Google Sign-In.", "Configure GOOGLE_WEB_CLIENT_ID and SKYWARD_API_ORIGIN at APK build time to enable Google Sign-In.")
-      : "");
+  $("native-auth-note").hidden = !authStatus;
+  text("native-auth-note", authMessages[authStatus] ? tr(...authMessages[authStatus]) : "");
+  text("native-privacy", tr("Quyền riêng tư", "Privacy"));
+  text("native-terms", tr("Điều khoản", "Terms of use"));
+  text("native-help", tr("Hỗ trợ", "Support"));
+  for (const id of ["privacy", "terms", "help"]) {
+    $("native-" + id).href = "./assets/skyward-info.html?lang=" + (lang === "en" ? "en" : "vi") + "#" + id;
+  }
   $("native-brand-mark").hidden = !owner;
   text("native-tier-pill", owner ? "FOUNDER" : effectivePro ? "Skyward Pro" : "Explorer");
   text("native-user-line", lic.user ? [lic.user.name, lic.user.email].filter(Boolean).join(" · ") : "");
@@ -141,7 +162,7 @@ function render(language) {
     ? tr(`Tự động gia hạn mỗi năm đến khi bạn hủy trong ${storeName}.`, `Renews annually until cancelled in ${storeName}.`)
     : tr("Đã tắt tự động gia hạn.", "Auto-renewal is off."));
   text("native-status", messages[status] ? tr(...messages[status]) : "");
-  $("native-buy").hidden = pro || !price || !["ready", "empty", "cancelled"].includes(status);
+  $("native-buy").hidden = effectivePro || !price || !["ready", "empty", "cancelled"].includes(status);
   text("native-buy", tr(`Đăng ký qua ${storeName}`, `Subscribe via ${storeName}`));
   $("native-manage").hidden = !pro;
   text("native-manage", tr("Quản lý đăng ký", "Manage subscription"));
@@ -157,7 +178,7 @@ function render(language) {
 
 async function hydrateNativeAuth() {
   const L = window.SkyLicense;
-  if (!L || !apiOrigin) return;
+  if (!L || !authReady) return;
   L.setApiBase(apiOrigin);
   L.setNativeSessionTokenProvider(() => memToken);
   if (authPlugin?.getSessionToken) {

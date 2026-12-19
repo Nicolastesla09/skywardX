@@ -16926,6 +16926,8 @@
         setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
         setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
         setTxt("snap-save", en ? "⬇ Save" : "⬇ Lưu ảnh");
+        $("snap-save").hidden = Boolean(window.skywardSharePhoto);
+        if (window.skywardSharePhoto) setTxt("snap-share", en ? "Save or share" : "Lưu hoặc chia sẻ");
         const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = !(state.profile.locName || "").trim(); }
         const img = $("snap-img"); if (img) img.alt = SNAP.cap ? SNAP.cap.title + " · " + SNAP.cap.line : "";
       }
@@ -16951,6 +16953,13 @@
       }
       async function snapShare() {
         const blob = await SNAP.ready, cap = SNAP.cap || {};
+        if (blob && window.skywardSharePhoto) {
+          try { await window.skywardSharePhoto(blob, snapName(), cap.title); snapClose(); }
+          catch (err) {
+            if (!/cancel/i.test(err?.message || "")) showToast(state.lang === "en" ? "Could not share photo" : "Chưa thể chia sẻ ảnh");
+          }
+          return;
+        }
         let file = null;
         try { if (blob && typeof File === "function") file = new File([blob], snapName(), { type: "image/png" }); } catch (e) { file = null; }
         if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {

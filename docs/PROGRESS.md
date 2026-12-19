@@ -1,7 +1,7 @@
 # SkywardX — Upgrade Progress Tracker
 
 - **Source Plan**: `PLAN.md` (P0–P2 Commercialization Upgrade)
-- **Integration Base**: `feature/android-revenuecat` @ `aedaefd646743c09e1881625a9587f100b518a27`
+- **Integration Base**: `origin/main` (historical P0–P1 kickoff branched off `feature/android-revenuecat` @ `aedaefd`)
 - **Active Plan**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md`
 
 ## Work Packages

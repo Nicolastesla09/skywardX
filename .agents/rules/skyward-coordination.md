@@ -1,10 +1,8 @@
-# SkywardX Antigravity Coordination & Engineering Rule
+# SkywardX — Antigravity Workspace Rule
 
-This workspace rule mirrors `AGENTS.md` and `GEMINI.md` for Antigravity discovery under `.agents/rules/`.
+This rule registers SkywardX's workspace constraints for Antigravity discovery under `.agents/rules/`.
 
-- Respect the SkywardX AI coordination hierarchy (`AGENTS.md`): Codex (Orchestrator), Claude Opus High (Co-orchestrator & Critic), Antigravity Gemini Hydrogen High (Lead Developer), Antigravity Gemini Neon High (Backup Orchestrator).
-- Never switch coding models autonomously.
-- Deliver each `SKY-xxx` work package as an atomic commit off `feature/android-revenuecat` (`aedaefd`) and update `docs/PROGRESS.md`.
-- Enforce strict security boundaries: no secrets in git/HTML/chat, no password reuse, Google OAuth PKCE + JWKS ID token verification + single D1 `google_sub` Founder binding (`lengocson0309@gmail.com`).
-- Enforce scientific fidelity: shared physics state across simulation, lab, and KaTeX equation cards; `0c` remains stationary; dimensionless Binet equations; explicit observed/model/illustrative provenance.
-- Verify all unit/regression suites (`worker/test/account.test.mjs`, `mobile/subscription.test.mjs`, `tests/*.test.mjs`), `tools/lint_stories.js`, `tools/check_location_data.js`, `tools/build-site.mjs`, and `mobile` build before reporting completion.
+- **Canonical contract**: Always follow [`AGENTS.md`](../../AGENTS.md) for all shared workflow, Routing V3 policy, and engineering guardrails (physics, privacy, auth/billing, offline KaTeX, and web/mobile parity).
+- **Per-ticket handoff**: Use [`docs/handoffs/TEMPLATE.md`](../../docs/handoffs/TEMPLATE.md) under `docs/handoffs/<TICKET-ID>.md`. Verify `Active Writer (Lock)` before editing; strictly one writer per ticket.
+- **Branch & GitHub actions**: Branch from `origin/main` only. You may commit/push the ticket branch and open a Draft PR targeting `main`. Never force-push, merge `main`, deploy, publish, or commit secrets.
+- **Repository-only & policy limits**: Operate strictly inside `Nicolastesla09/skywardX`. Never modify global configs (`~/.gemini/`, `~/.claude/`, `~/.codex/`). Treat Routing V3 as policy only—do not call the $100 API tier and never claim cross-agent fallback has been tested.

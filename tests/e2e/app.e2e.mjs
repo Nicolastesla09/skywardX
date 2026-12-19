@@ -1391,7 +1391,7 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-embody", "btn-chip-more"]);
     await page.click("#btn-chip-more");
     assert.equal(await page.getAttribute("#btn-chip-more", "aria-expanded"), "true");
-    assert.equal(await page.locator("#chip-more button:visible").count(), 8, "SKY-080 adds 📷 Camera AR");
+    assert.equal(await page.locator("#chip-more button:visible").count(), 9, "SKY-080 adds 📷 Camera AR, SKY-081 🧭 Đi theo sao");
     await page.click("#btn-chip-andromeda");
     assert.equal(await page.isVisible("#chip-more"), false, "picking one closes the panel");
     // English labels
@@ -1655,7 +1655,8 @@ test("SKY-077: the open tab is lit from the first paint, and its colour is picke
     assert.equal((await lit("settings")).color, "rgb(74, 194, 154)", "the open tab takes the colour");
     await page.reload();
     await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
-    await page.waitForTimeout(600);
+    // boot can run late on a loaded machine: wait for the colour (still fails if it is never remembered)
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#app-bottom-nav [data-tab="sky"]')).color === "rgb(74, 194, 154)", null, { timeout: 5000 }).catch(() => {});
     assert.equal((await lit("sky")).color, "rgb(74, 194, 154)", "remembered on this device");
     // anything not on the list falls back to gold (no CSS from storage)
     await page.evaluate(() => localStorage.setItem("skw_sel_color_v1", "red;}body{display:none"));
@@ -1816,6 +1817,75 @@ test("SKY-080: 📷 Camera AR — live camera under the dome, same field of view
     assert.equal(a.on, false);
     assert.equal(await page.evaluate(() => document.getElementById("ar-video").srcObject), null, "the stream is released");
     assert.equal(a.compass, false, "the compass AR turned on is turned off with it");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-081: 🧭 Đi theo sao — lock a bearing, the app names a bright star near it and which side to walk, hands over as the sky turns, warns in daylight, safety note once", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.__skyDebug.setDomeView(200, 20, 64));
+    await page.click("#btn-chip-more");
+    await page.click("#btn-chip-starnav");
+    assert.equal(await page.isVisible("#sn-bar"), true);
+    assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.skyMode), "dome2d");
+    // the safety note comes first, once
+    assert.equal(await page.isVisible("#sn-safe"), true);
+    assert.match(await page.textContent("#sn-safe"), /GPS|bản đồ/);
+    await page.click("#sn-safe-ok");
+    assert.equal(await page.isVisible("#sn-safe"), false);
+    assert.equal(await page.evaluate(() => localStorage.getItem("skw_starnav_ok_v1")), "1");
+    let n = await page.evaluate(() => window.__skyDebug.navState());
+    assert.equal(n.on, true); assert.equal(n.bearing, null, "nothing locked yet");
+    assert.match(await page.textContent("#sn-hint"), /🔒/);
+    // a clear night (21:00 in Hồ Chí Minh City, 20 Dec): face 100° and lock it
+    await page.evaluate(() => { const s = window.__skyDebug.v31().state; s.customBaseMs = Date.UTC(2026, 11, 20, 14, 0); s.timeOffsetMin = 0; s.profile.lat = 10.78; s.profile.lon = 106.7; window.__skyDebug.setDomeView(100, 20, 64); });
+    await page.click("#sn-lock");
+    await page.waitForTimeout(1300);
+    n = await page.evaluate(() => window.__skyDebug.navState());
+    assert.equal(n.bearing, 100);
+    assert.equal(await page.evaluate(() => localStorage.getItem("skw_starnav_v1")), "100");
+    assert.equal(n.dark, true);
+    assert.ok(n.target, "a bright star near 100° on a December evening: " + JSON.stringify(n));
+    assert.ok(Math.abs(n.target.off) < 30 && n.target.alt >= 5 && n.target.alt <= 62, JSON.stringify(n.target));
+    const hint = await page.textContent("#sn-hint");
+    assert.ok(hint.includes(n.target.name), hint);
+    assert.ok(hint.includes(await page.evaluate((o) => window.SkyStarNav.advice(o, "vi"), n.target.off)), hint);
+    assert.ok(hint.includes("100°"), hint);
+    const first = n.target.id;
+    // 3 h later the sky has turned 45°: still a usable guide (kept or handed over)
+    await page.evaluate(() => { window.__skyDebug.v31().state.customBaseMs += 3 * 3600e3; });
+    await page.waitForTimeout(1300);
+    n = await page.evaluate(() => window.__skyDebug.navState());
+    assert.ok(n.target && await page.evaluate((t) => window.SkyStarNav.usable(t, 100), n.target), "still a guide: " + JSON.stringify(n) + " was " + first);
+    // 🎯 turns the view to the star
+    await page.click("#sn-aim");
+    await page.waitForTimeout(1800);
+    const v = await page.evaluate(() => window.__skyDebug.v31().state.viewAz);
+    assert.ok(Math.abs(((v - n.target.az + 540) % 360) - 180) < 4, "looking at the star: " + v + " vs " + n.target.az);
+    // daylight: say so, rather than send someone after an invisible star
+    await page.evaluate(() => { window.__skyDebug.v31().state.customBaseMs = Date.UTC(2026, 11, 20, 5, 0); });
+    await page.waitForTimeout(1300);
+    assert.equal((await page.evaluate(() => window.__skyDebug.navState())).dark, false);
+    assert.match(await page.textContent("#sn-hint"), /Trời còn sáng/);
+    // ✕ ends it; reopening keeps the bearing and skips the note
+    await page.click("#sn-x");
+    assert.equal(await page.isVisible("#sn-bar"), false);
+    assert.equal((await page.evaluate(() => window.__skyDebug.navState())).on, false);
+    await page.click("#btn-chip-more");
+    await page.click("#btn-chip-starnav");
+    assert.equal(await page.isVisible("#sn-safe"), false);
+    assert.equal((await page.evaluate(() => window.__skyDebug.navState())).bearing, 100);
+    // leaving the Sky tab ends it
+    await page.click('.nav-btn[data-tab="news"]');
+    assert.equal((await page.evaluate(() => window.__skyDebug.navState())).on, false);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

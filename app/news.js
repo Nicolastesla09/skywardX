@@ -34,6 +34,7 @@
     if (a.type === "search") { const v = clean(a.value, 60); return v ? { type: "search", value: v } : null; }
     if (a.type === "map" && a.value === "solar") return { type: "map", value: "solar" };   // SKY-075: the universe map
     if (a.type === "help") return { type: "help", value: "" }; // SKY-053: opens 💬 Hỏi đáp
+    if (a.type === "ar" && (a.value === "back" || a.value === "front")) return { type: "ar", value: a.value };   // SKY-084: opens Camera AR
     if (a.type === "url") {
       let u = null;
       try { u = new URL(a.value); } catch (e) { u = null; }

@@ -2,32 +2,64 @@
   "v": 1,
   "items": [
     {
+      "id": "sky-084-camera-ar",
+      "date": "2026-12-19T02:00:00Z",
+      "tag": "update",
+      "title": {
+        "vi": "📷 Mới: Camera AR — sao trên cảnh thật",
+        "en": "📷 New: Camera AR — stars over the real view"
+      },
+      "body": {
+        "vi": "Bấm 📷 Camera ngay trên Bầu Trời: camera điện thoại mở toàn màn hình, sao, hành tinh và tên của chúng nằm đúng chỗ trên cảnh thật quanh bạn. Kéo để khớp một ngôi sao với sao thật, chụm để chỉnh cỡ; 🔄 đổi sang camera trước để chụp selfie cùng bầu trời sau lưng; 📸 chụp cả cảnh lẫn sao. Hình không rời máy trừ khi bạn chia sẻ.",
+        "en": "Tap 📷 Camera right on the Sky: the phone's camera opens full screen with the stars, planets and their names in place over the real view around you. Drag to put a star on the real one, pinch to fit; 🔄 switches to the front camera for a selfie with the sky behind you; 📸 takes the view and the stars together. The picture never leaves the phone unless you share it."
+      },
+      "action": {
+        "type": "ar",
+        "value": "back"
+      }
+    },
+    {
       "id": "sky-053-hoi-dap",
       "date": "2026-12-16T14:00:00Z",
       "tag": "update",
-      "title": { "vi": "💬 Mới: Hỏi đáp", "en": "💬 New: Help chat" },
+      "title": {
+        "vi": "💬 Mới: Hỏi đáp",
+        "en": "💬 New: Help chat"
+      },
       "body": {
         "vi": "Không biết bắt đầu từ đâu? Bấm 💬 Hỏi đáp ở trên cùng và gõ câu hỏi như “tìm sao Hỏa”, “tua thời gian”, “sao chiếu mệnh của tôi”. Trả lời ngay, không cần mạng, kèm nút đưa bạn tới đúng chỗ.",
         "en": "Not sure where to start? Tap 💬 Help at the top and type a question like “find Mars”, “change the time”, “my star”. Instant answers, no network needed, with a button that takes you there."
       },
-      "action": { "type": "help", "value": "" }
+      "action": {
+        "type": "help",
+        "value": ""
+      }
     },
     {
       "id": "sky-052-sao-cua-toi",
       "date": "2026-12-16T13:00:00Z",
       "tag": "update",
-      "title": { "vi": "⭐ Mới: Sao của tôi", "en": "⭐ New: My star" },
+      "title": {
+        "vi": "⭐ Mới: Sao của tôi",
+        "en": "⭐ New: My star"
+      },
       "body": {
         "vi": "Sao chiếu mệnh năm nay của bạn (La Hầu, Thái Bạch, Mộc Đức…) và hành tinh chủ theo cung hoàng đạo, giờ là một vị trí thật trên bầu trời: đang ở cung nào, chòm sao nào, mọc lặn lúc nào, và đường đi trong năm tới. Bấm 🔭 để tìm nó trên trời.",
         "en": "This year's folk star (La Hầu, Thái Bạch, Mộc Đức…) and your sign's ruling planet, now as real places in the sky: which sign and constellation, when they rise and set, and their path for the year ahead. Tap 🔭 to find it."
       },
-      "action": { "type": "tab", "value": "via" }
+      "action": {
+        "type": "tab",
+        "value": "via"
+      }
     },
     {
       "id": "sky-047-thong-bao",
       "date": "2026-12-16T12:00:00Z",
       "tag": "update",
-      "title": { "vi": "🔔 Mới: mục Thông báo", "en": "🔔 New: Notifications" },
+      "title": {
+        "vi": "🔔 Mới: mục Thông báo",
+        "en": "🔔 New: Notifications"
+      },
       "body": {
         "vi": "Tin mới của SkyWardX và các sự kiện bầu trời 7 ngày tới ở chỗ bạn (nhật thực, nguyệt thực, mưa sao băng, trăng tròn…) sẽ xuất hiện ở đây. Chấm đỏ trên biểu tượng chuông báo có tin chưa đọc.",
         "en": "SkyWardX news and the next 7 days of sky events where you are (eclipses, meteor showers, full moons…) show up here. A red dot on the bell means something unread."
@@ -37,23 +69,35 @@
       "id": "sky-046-chuyen-dong",
       "date": "2026-12-16T08:00:00Z",
       "tag": "update",
-      "title": { "vi": "▶ Nút Chuyển động trong Bản đồ vũ trụ", "en": "▶ Motion button in the universe map" },
+      "title": {
+        "vi": "▶ Nút Chuyển động trong Bản đồ vũ trụ",
+        "en": "▶ Motion button in the universe map"
+      },
       "body": {
         "vi": "Một chạm để chọn tốc độ thời gian: LIVE, tua lùi, 1 ngày/s, 1 tháng/s, 1 năm/s. Phòng Vật lý gọn hơn trên máy tính, trục hành tinh hiện cả khi zoom sát Trái Đất.",
         "en": "One tap to pick the pace of time: LIVE, reverse, 1 day/s, 1 month/s, 1 year/s. The Physics Lab is compact on a PC and planet axes stay when you zoom into the Earth."
       },
-      "action": { "type": "map", "value": "solar" }
+      "action": {
+        "type": "map",
+        "value": "solar"
+      }
     },
     {
       "id": "sky-043-tim-sao",
       "date": "2026-12-14T08:00:00Z",
       "tag": "update",
-      "title": { "vi": "🔎 Tìm trong 120.000 ngôi sao", "en": "🔎 Search 120,000 stars" },
+      "title": {
+        "vi": "🔎 Tìm trong 120.000 ngôi sao",
+        "en": "🔎 Search 120,000 stars"
+      },
       "body": {
         "vi": "Gõ “sao gần nhất”, “khổng lồ đỏ”, “có hành tinh” hoặc số hiệu như HD 209458, HIP 71683.",
         "en": "Type “nearest”, “red giants”, “planet hosts” or a number such as HD 209458, HIP 71683."
       },
-      "action": { "type": "search", "value": "sao gần nhất" }
+      "action": {
+        "type": "search",
+        "value": "sao gần nhất"
+      }
     }
   ]
 }

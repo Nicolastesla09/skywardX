@@ -1,6 +1,8 @@
 name: Skyward mobile
 run-name: Skyward ${{ inputs.mode || 'preview' }} · ${{ inputs.platform || 'both' }} · ${{ github.run_number }}
 on:
+  push:
+    branches: [feat/sky-013-mobile-release]
   workflow_dispatch:
     inputs:
       mode:
@@ -23,7 +25,7 @@ env:
 
 jobs:
   quality:
-    if: github.event.repository.private
+    if: github.event.repository.private && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[mobile-preview]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

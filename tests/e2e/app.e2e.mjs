@@ -1975,3 +1975,77 @@ test("SKY-082: Lớp has a “Thực tế” row (Cam sau, Cam trước, Đi the
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-083: readable over the Milky Way — the floating panels have a real dark background, sky labels have a dark outline and full-strength colour", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => {
+      localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1");
+      // record how sky labels are drawn: an outline first (strokeText), then the fill
+      const P = CanvasRenderingContext2D.prototype, st = P.strokeText, ft = P.fillText;
+      window.__lbl = { stroked: new Set(), fills: [] };
+      P.strokeText = function (t, ...a) { window.__lbl.stroked.add(t); return st.call(this, t, ...a); };
+      P.fillText = function (t, ...a) { if (this.canvas && this.canvas.id === "sky-canvas") window.__lbl.fills.push({ t, s: String(this.fillStyle), out: window.__lbl.stroked.has(t), lw: this.lineWidth }); return ft.call(this, t, ...a); };
+    });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.evaluate(() => window.__skyDebug.setDomeView(160, 30, 90));
+    await page.waitForTimeout(1500);
+    // the panels that float over the sky
+    const bgs = await page.evaluate(() => ["time-machine-bar", "missions-drawer", "meteor-radar-drawer", "target-hud", "habitable-drawer", "physics-lab-dock"].map((id) => {
+      const c = getComputedStyle(document.getElementById(id)).backgroundColor, m = c.match(/rgba?\(([^)]+)\)/), p = m ? m[1].split(",").map(Number) : [0, 0, 0, 0];
+      return { id, c, a: p.length > 3 ? p[3] : 1 };
+    }));
+    for (const b of bgs) assert.ok(b.a >= 0.9, "a real background under " + b.id + ": " + b.c);
+    // sky labels: every one outlined, none faded
+    const fills = await page.evaluate(() => { window.__lbl.fills = []; window.__lbl.stroked.clear(); return new Promise((r) => setTimeout(() => r(window.__lbl.fills), 600)); });
+    const names = fills.filter((f) => /[A-Za-zÀ-ỹ]{3}/.test(f.t));
+    assert.ok(names.length > 5, "labels drawn: " + names.length);
+    const bare = names.filter((f) => !f.out);
+    assert.deepEqual(bare.map((f) => f.t).slice(0, 5), [], "every sky label has a dark outline");
+    const alpha = (s) => { const m = s.match(/rgba\(([^)]+)\)/); return m ? Number(m[1].split(",")[3]) : 1; };
+    const faded = names.filter((f) => alpha(f.s) < 0.9);
+    assert.deepEqual(faded.map((f) => f.t + " " + f.s).slice(0, 5), [], "no label colour fainter than 0.9");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-083: the camera says why it did not open — blocked (with the fix), busy; and retries lighter requests before giving up", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => {
+      localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1");
+      window.__cam = { mode: "blocked", calls: [] };
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        window.__cam.calls.push(c.video === true ? "any" : (c.video.width ? "sharp" : "facing"));
+        if (window.__cam.mode === "blocked") throw new DOMException("denied", "NotAllowedError");
+        if (c.video !== true) throw new DOMException("Could not start video source", "NotReadableError");   // this phone only takes the plain request
+        const cv = document.createElement("canvas"); cv.width = 640; cv.height = 480;
+        const g = cv.getContext("2d"); setInterval(() => { g.fillStyle = "#335"; g.fillRect(0, 0, 640, 480); }, 50);
+        return cv.captureStream(20);
+      };
+    });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(600);
+    // blocked: one try (asking again cannot lift a block), and the way to unblock it
+    await page.click("#btn-toggle-tools"); await page.click("#tl-cam-back");
+    await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(() => window.__cam.calls), ["sharp"]);
+    assert.match(await page.textContent("#toast"), /bị chặn.*🔒.*Quyền.*Camera.*Cho phép/);
+    assert.equal((await page.evaluate(() => window.__skyDebug.arState())).on, false);
+    // busy on the sharp and the facing request, fine on the plain one: the camera opens
+    await page.evaluate(() => { window.__cam.mode = "picky"; window.__cam.calls = []; });
+    await page.click("#btn-toggle-tools"); await page.click("#tl-cam-back");
+    await page.waitForFunction(() => window.__skyDebug.arState().on, null, { timeout: 8000 });
+    assert.deepEqual(await page.evaluate(() => window.__cam.calls), ["sharp", "facing", "any"]);
+    assert.equal((await page.evaluate(() => window.__skyDebug.arState())).lastError, null);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

@@ -41,7 +41,26 @@
   }
   function longFovFor(facing) { return facing === "user" ? FRONT_LONG_FOV : DEFAULT_LONG_FOV; }
 
-  const api = { DEFAULT_LONG_FOV, FRONT_LONG_FOV, DEFAULT_CAL, screenFov, parseCal, clampCal, facingView, longFovFor };
+  /* SKY-083: why getUserMedia failed, in words the user can act on, and a lighter retry where that can help: some
+     phones refuse a 1920×1080 request or a camera another app holds for a moment ("Could not start video source"). */
+  function cameraErrorKind(err) {
+    const n = err && err.name;
+    if (n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError") return "blocked";
+    if (n === "NotReadableError" || n === "TrackStartError" || n === "AbortError") return "busy";
+    if (n === "NotFoundError" || n === "DevicesNotFoundError" || n === "OverconstrainedError" || n === "ConstraintNotSatisfiedError") return "missing";
+    return "other";
+  }
+  function retryable(kind) { return kind !== "blocked"; }
+  function cameraAttempts(facing) {
+    const fm = { ideal: facing === "user" ? "user" : "environment" };
+    return [
+      { video: { facingMode: fm, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+      { video: { facingMode: fm }, audio: false },
+      { video: true, audio: false },
+    ];
+  }
+
+  const api = { DEFAULT_LONG_FOV, FRONT_LONG_FOV, DEFAULT_CAL, screenFov, parseCal, clampCal, facingView, longFovFor, cameraErrorKind, retryable, cameraAttempts };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkyARFov = api;
 })(typeof window !== "undefined" ? window : globalThis);

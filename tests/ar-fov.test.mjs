@@ -34,3 +34,22 @@ test("SKY-082 front camera: it looks out of the screen, so the sky behind the ph
   assert.equal(A.longFovFor("environment"), A.DEFAULT_LONG_FOV);
   assert.ok(A.screenFov({ vw: 1080, vh: 1920, cw: 390, ch: 660, longFov: A.longFovFor("user") }) > A.screenFov({ vw: 1080, vh: 1920, cw: 390, ch: 660 }));
 });
+
+test("SKY-083 camera errors: say why the camera did not open, and retry with lighter requests only when that can help", () => {
+  assert.equal(A.cameraErrorKind({ name: "NotAllowedError" }), "blocked");
+  assert.equal(A.cameraErrorKind({ name: "SecurityError" }), "blocked");
+  assert.equal(A.cameraErrorKind({ name: "NotReadableError" }), "busy");
+  assert.equal(A.cameraErrorKind({ name: "AbortError" }), "busy");
+  assert.equal(A.cameraErrorKind({ name: "NotFoundError" }), "missing");
+  assert.equal(A.cameraErrorKind({ name: "OverconstrainedError" }), "missing");
+  assert.equal(A.cameraErrorKind(null), "other");
+  const tries = A.cameraAttempts("user");
+  assert.equal(tries.length, 3);
+  assert.deepEqual(tries[0].video.facingMode, { ideal: "user" });
+  assert.ok(tries[0].video.width, "first the sharp picture");
+  assert.deepEqual(tries[1], { video: { facingMode: { ideal: "user" } }, audio: false }, "then any size");
+  assert.deepEqual(tries[2], { video: true, audio: false }, "then any camera at all");
+  assert.equal(A.retryable("busy"), true);
+  assert.equal(A.retryable("missing"), true);
+  assert.equal(A.retryable("blocked"), false, "asking again cannot lift a block");
+});

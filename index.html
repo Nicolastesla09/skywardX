@@ -443,6 +443,10 @@
       z-index: 3;
     }
     #sky-canvas:active { cursor: grabbing; }
+    /* SKY-014: the camera picture redrawn over the stars wherever it is not open sky (house, tree, pole) */
+    #ar-occluder { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; z-index: 4; }
+    .ar-btn[aria-pressed="false"] { opacity: 0.45; }
+    @media (max-width: 380px) { .ar-bar { gap: 4px; } .ar-btn { width: 32px; height: 32px; } }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .sel-chip {
@@ -750,11 +754,13 @@
             <video id="ar-video" autoplay playsinline muted></video>
             <canvas id="sky-webgl-canvas"></canvas>
             <canvas id="sky-canvas"></canvas>
+            <canvas id="ar-occluder" aria-hidden="true"></canvas>
             <!-- SKY-054: replaying a sky event that is over (or watching one ahead of time) -->
             <!-- SKY-080: Camera AR — the live camera under the dome -->
             <div id="ar-bar" class="ar-bar glass-hud" hidden role="status">
               <span id="ar-hint" class="ar-hint">📷 Kéo để khớp sao với cảnh thật · chụm để chỉnh cỡ</span>
               <button id="ar-flip" type="button" class="ar-btn" aria-label="Đổi camera trước / sau">🔄</button>
+              <button id="ar-occlude" type="button" class="ar-btn" aria-label="Che sao sau nhà, cây" title="Che sao sau nhà, cây" aria-pressed="true">🏠</button>
               <button id="ar-reset" type="button" class="ar-btn" aria-label="Căn lại từ đầu">🎯</button>
               <button id="ar-x" type="button" class="ar-btn" aria-label="Tắt camera">✕</button>
             </div>
@@ -3098,6 +3104,7 @@
   <script src="./app/core/pro-gates.js"></script>
   <script src="./app/core/snap-caption.js"></script>
   <script src="./app/core/ar-fov.js"></script>
+  <script src="./app/core/sky-mask.js"></script>
   <script src="./app/core/star-nav.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
@@ -16878,6 +16885,8 @@
           } }
         if (gl && gl.width > 1) x.drawImage(gl, 0, 0, w, h);
         if (top) x.drawImage(top, 0, 0, w, h);
+        { const oc = $("ar-occluder");   // SKY-014: houses and trees stay over the stars in the photo too
+          if (oc && state.cameraOn && AR.occlude && oc.style.display !== "none" && oc.width > 1) { try { x.drawImage(oc, 0, 0, w, h); } catch (e) { /* no frame yet */ } } }
         try {   // how much of the frame is lit (a blank frame is a failed capture)
           const t = document.createElement("canvas"); t.width = 48; t.height = 48;
           const tx = t.getContext("2d"); tx.drawImage(c, 0, 0, 48, 48);
@@ -17017,6 +17026,66 @@
         const r = $("ar-reset"); if (r) r.setAttribute("aria-label", en ? "Reset the alignment" : "Căn lại từ đầu");
         const x = $("ar-x"); if (x) x.setAttribute("aria-label", en ? "Turn the camera off" : "Tắt camera");
         const fl = $("ar-flip"); if (fl) fl.setAttribute("aria-label", en ? "Switch front / back camera" : "Đổi camera trước / sau");
+        const oc = $("ar-occlude"); if (oc) { const l = en ? "Hide stars behind buildings and trees" : "Che sao sau nhà, cây"; oc.setAttribute("aria-label", l); oc.title = l; }
+      }
+      /* SKY-014: stars only over open sky. ~8 Hz a small copy of the camera frame goes through SkySkyMask; every frame the
+         #ar-occluder canvas redraws the camera picture over the sky canvases, kept only where the mask says "not sky"
+         (house, tree, pole), so those hide the stars. Runs on this device only; 🏠 turns it off. */
+      const AR_OCC_KEY = "skw_ar_occlude_v1";
+      AR.occlude = storageGet(AR_OCC_KEY) !== "0";
+      const OCC = { raf: 0, lastMask: 0, lastDraw: 0, sm: null, small: null, sctx: null, mask: null, mctx: null, mw: 0, mh: 0, imgd: null };
+      function arOccLow() { const n = navigator || {}; return (n.deviceMemory && n.deviceMemory <= 3) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4); }
+      function arOccWanted() { return !!(state.cameraOn && AR.occlude && window.SkySkyMask && !document.hidden); }
+      function arOccClear() {
+        const oc = $("ar-occluder");
+        if (oc) { oc.style.display = "none"; const g = oc.getContext("2d"); if (g) g.clearRect(0, 0, oc.width, oc.height); }
+        OCC.sm = null; OCC.mw = 0; OCC.mh = 0;
+      }
+      function arOccMask(v, W, H, now) {
+        const cols = arOccLow() ? 64 : 96, rows = Math.max(8, Math.round(cols * H / W));
+        if (!OCC.small) { OCC.small = document.createElement("canvas"); OCC.mask = document.createElement("canvas"); }
+        if (OCC.mw !== cols || OCC.mh !== rows) {
+          OCC.small.width = OCC.mask.width = cols; OCC.small.height = OCC.mask.height = rows; OCC.mw = cols; OCC.mh = rows; OCC.sm = null;
+          OCC.sctx = OCC.small.getContext("2d", { willReadFrequently: true }); OCC.mctx = OCC.mask.getContext("2d");
+          OCC.imgd = OCC.mctx ? OCC.mctx.createImageData(cols, rows) : null;
+        }
+        if (!OCC.sctx || !OCC.mctx || !OCC.imgd) return false;
+        const sc = Math.max(cols / v.videoWidth, rows / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
+        OCC.sctx.drawImage(v, (cols - dw) / 2, (rows - dh) / 2, dw, dh);   // the same cover crop the stage and snapGrab use
+        const px = OCC.sctx.getImageData(0, 0, cols, rows).data;
+        const SM = window.SkySkyMask;
+        OCC.sm = SM.smooth(OCC.sm, SM.computeMask(px, cols, rows), 0.5);
+        SM.fillAlpha(OCC.sm, OCC.imgd.data);
+        OCC.mctx.putImageData(OCC.imgd, 0, 0);
+        OCC.lastMask = now;
+        return true;
+      }
+      function arOccFrame(now) {
+        OCC.raf = 0;
+        if (!arOccWanted()) { arOccClear(); return; }
+        OCC.raf = requestAnimationFrame(arOccFrame);
+        const oc = $("ar-occluder"), v = $("ar-video"), cv = typeof canvas !== "undefined" ? canvas : null;
+        if (!oc || !v || !cv || !(v.videoWidth > 0) || v.readyState < 2 || !(cv.width > 1)) return;
+        if (now - OCC.lastDraw < 33) return;   // ≤ 30 pictures a second is plenty for a landscape
+        const W = cv.width, H = cv.height;
+        if (now - OCC.lastMask >= (arOccLow() ? 200 : 125) || !OCC.sm) { try { if (!arOccMask(v, W, H, now)) return; } catch (e) { return; } }
+        const g = oc.getContext("2d"); if (!g || !OCC.mask) return;
+        if (oc.width !== W || oc.height !== H) { oc.width = W; oc.height = H; }
+        const sc = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
+        g.globalCompositeOperation = "source-over";
+        g.clearRect(0, 0, W, H);
+        try { g.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) { return; }
+        g.globalCompositeOperation = "destination-in";   // keep the picture only where the mask is opaque (not sky)
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+        g.drawImage(OCC.mask, 0, 0, W, H);
+        g.globalCompositeOperation = "source-over";
+        OCC.lastDraw = now;
+        oc.style.display = "block";
+      }
+      function arOccSync() {
+        const b = $("ar-occlude"); if (b) b.setAttribute("aria-pressed", AR.occlude ? "true" : "false");
+        if (arOccWanted()) { if (!OCC.raf) OCC.raf = requestAnimationFrame(arOccFrame); }
+        else { if (OCC.raf) { cancelAnimationFrame(OCC.raf); OCC.raf = 0; } arOccClear(); }
       }
       function arCameraHelp(kind) {   // SKY-083: say why, and what to do
         const en = state.lang === "en", native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -17069,6 +17138,7 @@
         }
         arHint();
         const bar = $("ar-bar"); if (bar) bar.hidden = false;
+        arOccSync();
         arSyncFov(); tlSync();
       }
       function arStop() {
@@ -17078,6 +17148,7 @@
         if (v) { v.srcObject = null; v.classList.remove("active"); }
         const was = state.cameraOn;
         state.cameraOn = false;
+        arOccSync();
         const bar = $("ar-bar"); if (bar) bar.hidden = true;
         if (AR.ourCompass && state.compassOn) state.compassOn = false;
         AR.ourCompass = false;
@@ -17090,8 +17161,9 @@
         on("ar-x", "click", arStop);
         on("ar-flip", "click", () => arStart(AR.facing === "user" ? "environment" : "user"));   // SKY-082
         document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) AR.fs = false; requestAnimationFrame(() => resizeCanvas()); });
+        on("ar-occlude", "click", () => { AR.occlude = !AR.occlude; storageSet(AR_OCC_KEY, AR.occlude ? "1" : "0"); arOccSync(); showToast(state.lang === "en" ? (AR.occlude ? "Stars hidden behind buildings and trees" : "Stars drawn over everything") : (AR.occlude ? "Sao bị nhà, cây che" : "Sao hiện đè lên cả nhà, cây")); });
         on("ar-reset", "click", () => { AR.cal = { daz: 0, dalt: 0, k: 1 }; storageSet(arKey(), JSON.stringify(AR.cal)); arSyncFov(); showToast(state.lang === "en" ? "Alignment reset" : "Đã căn lại từ đầu"); });
-        document.addEventListener("visibilitychange", () => { if (document.hidden && state.cameraOn) arStop(); });
+        document.addEventListener("visibilitychange", () => { if (document.hidden && state.cameraOn) arStop(); arOccSync(); });
       }
       /* SKY-081: 🧭 Đi theo sao. A hiker locks the bearing they want to walk (the way the sky view faces: with the AR
          compass, the way the phone points), and the app names the bright star that is easiest to aim at near it, says

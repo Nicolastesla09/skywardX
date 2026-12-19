@@ -244,6 +244,9 @@
     .snap-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .snap-btn { min-height: 46px; border-radius: 14px; font: 700 15px Inter, system-ui, sans-serif; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(244, 240, 232, 0.18); color: #F4F0E8; }
     .snap-primary { background: #DFBC72; border-color: #DFBC72; color: #0B0D12; }
+    .snap-trial { margin: 0; text-align: center; font: 600 12px/1.4 Inter, system-ui, sans-serif; color: #CFF5E6; }
+    .snap-trial[hidden] { display: none; }
+    .snap-trial.is-locked { color: #DFBC72; }
     .help-in-search { padding: 9px 12px; border-radius: 12px; font-size: 13px; flex-shrink: 0; }
     .me-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .me-q { padding: 11px 10px; border-radius: 14px; font: 700 14px Inter, system-ui, sans-serif; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; }
@@ -2957,6 +2960,7 @@
             <button id="snap-share" type="button" class="snap-btn snap-primary">📤 Chia sẻ</button>
             <button id="snap-save" type="button" class="snap-btn">⬇ Lưu ảnh</button>
           </div>
+          <p id="snap-trial" class="snap-trial" hidden></p>
         </div>
       </div>
       <div id="wow-card" class="wow-card" role="dialog" aria-labelledby="wow-title" hidden>
@@ -3105,6 +3109,7 @@
   <script src="./app/core/snap-caption.js"></script>
   <script src="./app/core/ar-fov.js"></script>
   <script src="./app/core/sky-mask.js"></script>
+  <script src="./app/core/share-trial.js"></script>
   <script src="./app/core/star-nav.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
@@ -16932,8 +16937,32 @@
         });
         return SNAP.ready;
       }
+      /* SKY-014: sharing / saving a photo is free for 7 days from the first open, then Pro (SkyLicense "share_unlimited").
+         The trial only ever shortens what is free; Pro is decided by SkyLicense alone. */
+      function snapTrial() {
+        const T = window.SkyShareTrial;
+        if (!T) return { allowed: true, daysLeft: null, expired: false };   // module missing: never block the user
+        const now = Date.now();
+        if (SNAP.first == null) SNAP.first = T.firstSeen({ get: storageGet, set: storageSet }, now);
+        const L = v31License();
+        return T.status({ firstSeenMs: SNAP.first, nativeFirstSeenMs: window.SkyShareTrialFirstSeenNative, nowMs: now, pro: !!(L && L.can && L.can("share_unlimited")) });
+      }
+      function snapGate() {   // true: go on; false: the Pro screen is open and the photo stays on the sheet
+        if (snapTrial().allowed) return true;
+        const en = state.lang === "en";
+        openPricingModal(en ? "Sharing sky photos is a Pro feature — your 7 free days are over. Skyward Pro, from $1.99/month"
+          : "Chia sẻ ảnh bầu trời là tính năng Pro — 7 ngày dùng thử đã hết. Skyward Pro, từ $1.99/tháng");
+        return false;
+      }
       function snapRenderUi() {
         const en = state.lang === "en";
+        { const tr = $("snap-trial"), st = snapTrial();
+          if (tr) {
+            tr.hidden = st.daysLeft == null;   // Pro: nothing to say
+            tr.classList.toggle("is-locked", !!st.expired);
+            tr.textContent = st.expired ? (en ? "🔒 Photo sharing is a Pro feature" : "🔒 Chia sẻ ảnh là tính năng Pro")
+              : (en ? `🎁 ${st.daysLeft} day${st.daysLeft === 1 ? "" : "s"} of free sharing left` : `🎁 Còn ${st.daysLeft} ngày chia sẻ miễn phí`);
+          } }
         setTxt("snap-h", en ? "📸 This moment" : "📸 Khoảnh khắc");
         setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
         setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
@@ -16958,12 +16987,14 @@
       function snapClose() { const sh = $("snap-sheet"); if (sh) sh.hidden = true; }
       function snapName() { return window.SkySnap.fileName(getSimDate().getTime(), obsTz()); }
       async function snapSave() {
+        if (!snapGate()) return;
         await SNAP.ready;
         const a = document.createElement("a"); a.download = snapName(); a.href = SNAP.url; document.body.appendChild(a); a.click(); a.remove();
         showToast(state.lang === "en" ? "Photo saved" : "Đã lưu ảnh");
         snapClose();
       }
       async function snapShare() {
+        if (!snapGate()) return;
         const blob = await SNAP.ready, cap = SNAP.cap || {};
         if (blob && window.skywardSharePhoto) {
           try { await window.skywardSharePhoto(blob, snapName(), cap.title); snapClose(); }
@@ -16982,6 +17013,7 @@
         snapSave();   // no share sheet here (most desktop browsers): save it instead
       }
       function snapInit() {
+        snapTrial();   // SKY-014: the 7 free days count from the first time the app is opened
         on("btn-snap", "click", snapOpen);
         on("replay-snap", "click", snapOpen);
         on("snap-x", "click", snapClose);

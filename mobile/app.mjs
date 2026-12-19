@@ -40,6 +40,7 @@ let authBusy = false;
 let authStatus = "";
 
 const billing = subscription(Purchases, Capacitor.isNativePlatform() ? apiKey : "", state => {
+  if (state.firstSeen) window.SkyShareTrialFirstSeenNative = state.firstSeen;   // SKY-014: store's first-seen time shortens the free photo-sharing trial
   if (state.pro !== lastAccess) {
     lastAccess = state.pro;
     accessChanged?.(state.pro);
@@ -147,8 +148,8 @@ function render(language) {
   $("native-store-section").hidden = owner;
   text("native-intro", pro ? tr("Bạn đang dùng Skyward Pro", "Skyward Pro is active") :
     tr("Khám phá bầu trời cùng Skyward Pro", "Explore the sky with Skyward Pro"));
-  const items = lang === "en" ? ["Ceiling projection with a sleep timer", "Relativistic flight up to 0.9999c", "Pro missions and black hole simulations"] :
-    ["Chiếu trần và hẹn giờ ngủ", "Bay tương đối tính đến 0,9999c", "Nhiệm vụ Pro và mô phỏng hố đen"];
+  const items = lang === "en" ? ["📸 Unlimited sky photo sharing", "Ceiling projection with a sleep timer", "Relativistic flight up to 0.9999c", "Pro missions and black hole simulations"] :
+    ["📸 Chia sẻ ảnh bầu trời không giới hạn", "Chiếu trần và hẹn giờ ngủ", "Bay tương đối tính đến 0,9999c", "Nhiệm vụ Pro và mô phỏng hố đen"];
   $("native-benefits").replaceChildren(...items.map(label => {
     const li = document.createElement("li");
     li.textContent = label;

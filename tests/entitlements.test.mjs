@@ -162,3 +162,21 @@ test("a Pro pass reports its end date; nothing else carries one", async () => {
   await fake.api.checkSession();
   assert.equal(fake.api.getInfo().expiresAt, null, "an inactive session never shows a pass");
 });
+
+test("SKY-014: unlimited photo sharing (share_unlimited) is Pro-only; Explorer gets only the 7-day trial in the app", async () => {
+  const { api: free } = loadClient();
+  assert.equal(free.can("share_unlimited"), false, "explorer");
+  assert.equal(free.can("share_preset"), true, "view-sharing links stay free");
+  for (const tier of ["pro", "founder", "educator"]) {
+    const { api } = loadClient({
+      fetchHandler: async () => ({ ok: true, async json() { return { ok: true, active: true, authenticated: true, owner: false, tier }; } }),
+    });
+    await api.checkSession();
+    assert.equal(api.can("share_unlimited"), true, tier);
+  }
+});
+
+test("SKY-014: localStorage cannot grant share_unlimited", () => {
+  const { api } = loadClient({ cachedTier: { tier: "pro", owner: false } });
+  assert.equal(api.can("share_unlimited"), false);
+});

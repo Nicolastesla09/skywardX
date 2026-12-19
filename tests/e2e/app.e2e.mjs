@@ -2192,3 +2192,52 @@ test("SKY-014: camera AR hides stars behind what is not sky (bright block below,
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+test("SKY-014: photo sharing is free for 7 days, then the Pro screen opens and nothing is shared", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const run = async (ageDays) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript((age) => {
+        localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1");
+        if (age != null) localStorage.setItem("skyward_first_seen_v1", String(Date.now() - age * 86400000));
+        window.__shared = 0;
+        navigator.canShare = () => true;
+        navigator.share = async () => { window.__shared++; };
+      }, ageDays);
+      await page.goto(APP);
+      await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+      await page.waitForTimeout(800);
+      await page.click("#btn-snap");
+      await page.waitForFunction(() => !document.getElementById("snap-sheet").hidden, null, { timeout: 8000 });
+      await page.waitForTimeout(600);
+      return { page, errors };
+    };
+    // day 2: free, "5 days left", the share sheet is used
+    let { page, errors } = await run(2);
+    assert.match(await page.textContent("#snap-trial"), /Còn 5 ngày chia sẻ miễn phí/);
+    await page.click("#snap-share");
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__shared), 1, "shared on day 2");
+    assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), false);
+    assert.deepEqual(errors, []);
+    await page.context().close();
+    // day 8: locked, Pro screen opens, no share, no save, the photo stays
+    ({ page, errors } = await run(8));
+    assert.match(await page.textContent("#snap-trial"), /Chia sẻ ảnh là tính năng Pro/);
+    await page.click("#snap-share");
+    await page.waitForFunction(() => document.getElementById("pricing-modal").open, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__shared), 0, "nothing shared after the trial");
+    assert.equal(await page.evaluate(() => document.getElementById("snap-sheet").hidden), false, "the photo stays on the sheet");
+    assert.ok((await page.evaluate(() => document.getElementById("snap-img").src)).length > 0);
+    assert.deepEqual(errors, []);
+    await page.context().close();
+    // a fresh install starts the clock
+    ({ page, errors } = await run(null));
+    assert.match(await page.textContent("#snap-trial"), /Còn 7 ngày/);
+    assert.ok(Number(await page.evaluate(() => localStorage.getItem("skyward_first_seen_v1"))) > 0);
+    await page.context().close();
+  } finally { await browser.close(); }
+});

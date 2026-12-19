@@ -161,8 +161,8 @@
     text("pr-sub", tr("Gói tháng hoặc năm, không tự gia hạn, dùng trên tối đa 3 thiết bị.", "Monthly or yearly pass, no auto-renewal, up to 3 devices."));
     text("pr-year-name", tr("Pro 1 năm", "Pro, 1 year"));
     text("pr-month-name", tr("Pro 1 tháng", "Pro, 1 month"));
-    text("pr-month-desc", tr("Toàn bộ tính năng Pro trong 31 ngày.", "Every Pro feature for 31 days."));
-    text("pr-fnd-desc", tr("Chiếu trần, 5 dải phổ, bay tới 0,9999c, ảnh 4K, video 1080p không logo và chế độ thuyết trình.", "Ceiling mode, 5 spectra, flight to 0.9999c, clean 4K images, 1080p video and presentation mode."));
+    text("pr-month-desc", tr("📸 Chia sẻ ảnh bầu trời không giới hạn và toàn bộ tính năng Pro trong 31 ngày.", "📸 Unlimited sky photo sharing and every Pro feature for 31 days."));
+    text("pr-fnd-desc", tr("📸 Chia sẻ ảnh bầu trời không giới hạn, chiếu trần, 5 dải phổ, bay tới 0,9999c, ảnh 4K, video 1080p không logo và chế độ thuyết trình.", "📸 Unlimited sky photo sharing, ceiling mode, 5 spectra, flight to 0.9999c, clean 4K images, 1080p video and presentation mode."));
     text("pr-methods", tr("Phương thức thanh toán", "Payment method"));
     text("pr-card", tr("Thẻ Visa, Mastercard", "Visa or Mastercard"));
     text("pr-wallet", tr("Apple Pay trên thiết bị được hỗ trợ", "Apple Pay on eligible devices"));

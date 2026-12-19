@@ -172,3 +172,18 @@ test("mobile app gets its sign-in nonce from the server, never generates one", (
   assert.doesNotMatch(src, /randomNonce/);
   assert.match(src, /requestNativeNonce\(\)/);
 });
+
+test("firstSeenMs reads RevenueCat's firstSeen and is published without touching access", async () => {
+  const { firstSeenMs } = await import("./subscription.mjs");
+  assert.equal(firstSeenMs({ firstSeen: "2026-12-01T00:00:00Z" }), Date.UTC(2026, 11, 1));
+  assert.equal(firstSeenMs({ firstSeen: 1700000000000 }), 1700000000000);
+  for (const bad of [undefined, {}, { firstSeen: "x" }, { firstSeen: null }, { firstSeen: 0 }]) assert.equal(firstSeenMs(bad), null);
+  let seen;
+  const billing = subscription({
+    configure() {}, addCustomerInfoUpdateListener() {}, getOfferings: () => ({ current: { annual: plan } }),
+    getCustomerInfo: () => ({ customerInfo: { ...free, firstSeen: "2026-12-01T00:00:00Z" } }),
+  }, "test", (s) => { seen = s; });
+  await billing.refresh();
+  assert.equal(seen.firstSeen, Date.UTC(2026, 11, 1));
+  assert.equal(billing.current().pro, false, "a first-seen time never grants Pro");
+});

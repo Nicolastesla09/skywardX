@@ -1,9 +1,10 @@
-const CACHE_NAME = "skywardx-v3.6-sky084-1";
+const CACHE_NAME = "skywardx-v3.6-sky014-2";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./assets/skyward.css",
+  "./assets/skyward-info.html",
   "./assets/account.css",
   "./assets/equations.css",
   "./assets/physics-lab.css",
@@ -77,6 +78,8 @@ const CORE_ASSETS = [
   "./app/core/pro-gates.js",
   "./app/core/snap-caption.js",
   "./app/core/ar-fov.js",
+  "./app/core/sky-mask.js",
+  "./app/core/share-trial.js",
   "./app/core/star-nav.js",
   "./app/astronomy/solar-deep-time.js",
   "./app/ui/cosmos-view.js",

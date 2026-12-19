@@ -244,6 +244,9 @@
     .snap-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .snap-btn { min-height: 46px; border-radius: 14px; font: 700 15px Inter, system-ui, sans-serif; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(244, 240, 232, 0.18); color: #F4F0E8; }
     .snap-primary { background: #DFBC72; border-color: #DFBC72; color: #0B0D12; }
+    .snap-trial { margin: 0; text-align: center; font: 600 12px/1.4 Inter, system-ui, sans-serif; color: #CFF5E6; }
+    .snap-trial[hidden] { display: none; }
+    .snap-trial.is-locked { color: #DFBC72; }
     .help-in-search { padding: 9px 12px; border-radius: 12px; font-size: 13px; flex-shrink: 0; }
     .me-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .me-q { padding: 11px 10px; border-radius: 14px; font: 700 14px Inter, system-ui, sans-serif; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; }
@@ -443,6 +446,10 @@
       z-index: 3;
     }
     #sky-canvas:active { cursor: grabbing; }
+    /* SKY-014: the camera picture redrawn over the stars wherever it is not open sky (house, tree, pole) */
+    #ar-occluder { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; z-index: 4; }
+    .ar-btn[aria-pressed="false"] { opacity: 0.45; }
+    @media (max-width: 380px) { .ar-bar { gap: 4px; } .ar-btn { width: 32px; height: 32px; } }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .sel-chip {
@@ -595,6 +602,9 @@
       color: #FF5555 !important;
       border-color: rgba(255, 42, 42, 0.45) !important;
     }
+    @media (max-width: 420px) {
+      #sky-quick-bar > button { padding-inline: 5px; }
+    }
     .phone-shell.ceiling-mode header,
     .phone-shell.ceiling-mode #sky-search-bar-wrap,
     .phone-shell.ceiling-mode #sky-hud-left,
@@ -640,6 +650,10 @@
     #app-bottom-nav button span { font-size: 11px; }
     #app-mode-bar button, #lang-pill-vi, #lang-pill-en { min-height: 26px; font-size: 11px; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
     #app-mode-bar button { padding-inline: 8px; }
+    /* Header row: 3-column grid keeps the brand block in the exact viewport centre */
+    #brand-row { display: grid; grid-template-columns: 1fr auto 1fr; }
+    #brand-row > :first-child { justify-self: start; }
+    #brand-row > :last-child { justify-self: end; }
     @media (max-width: 359px) {
       #app-mode-bar button { padding-inline: 5px; font-size: 11px; }
       #brand-subtitle { max-width: 105px; }
@@ -677,7 +691,7 @@
            STATUS BAR & BRAND HEADER
            =============================================================== -->
       <header class="shrink-0 px-3 py-1.5 bg-obsidian/95 flex flex-col gap-1 text-[12px] font-mono text-ivory/80 border-b border-[rgba(244,240,232,0.08)] z-30">
-        <div class="flex items-center justify-between gap-2 w-full">
+        <div id="brand-row" class="items-center gap-2 w-full">
           <div class="flex items-center gap-1.5 shrink-0">
             <span id="status-time" class="text-ivory/90">--:--</span>
           </div>
@@ -691,7 +705,7 @@
               </svg>
               <span>SKYWARD</span>
             </div>
-            <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Vật Lý Thiên Văn &amp; Ngắm Sao</span>
+            <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Bản Đồ Sao &amp; Tử Vi</span>
           </div>
 
           <!-- Compact VI | EN Pill Switcher -->
@@ -743,11 +757,13 @@
             <video id="ar-video" autoplay playsinline muted></video>
             <canvas id="sky-webgl-canvas"></canvas>
             <canvas id="sky-canvas"></canvas>
+            <canvas id="ar-occluder" aria-hidden="true"></canvas>
             <!-- SKY-054: replaying a sky event that is over (or watching one ahead of time) -->
             <!-- SKY-080: Camera AR — the live camera under the dome -->
             <div id="ar-bar" class="ar-bar glass-hud" hidden role="status">
               <span id="ar-hint" class="ar-hint">📷 Kéo để khớp sao với cảnh thật · chụm để chỉnh cỡ</span>
               <button id="ar-flip" type="button" class="ar-btn" aria-label="Đổi camera trước / sau">🔄</button>
+              <button id="ar-occlude" type="button" class="ar-btn" aria-label="Che sao sau nhà, cây" title="Che sao sau nhà, cây" aria-pressed="true">🏠</button>
               <button id="ar-reset" type="button" class="ar-btn" aria-label="Căn lại từ đầu">🎯</button>
               <button id="ar-x" type="button" class="ar-btn" aria-label="Tắt camera">✕</button>
             </div>
@@ -1280,7 +1296,7 @@
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">+</button>
               <button id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">−</button>
-              <button id="btn-zoom-fit" type="button" title="Vừa khung" aria-label="Vừa khung"
+              <button id="btn-zoom-fit" type="button" title="Toàn màn hình (vừa khung)" aria-label="Toàn màn hình (vừa khung)"
                 class="w-8 h-8 flex items-center justify-center text-sm font-mono text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">⤢</button>
               <button id="btn-view-reset" type="button" title="Reset View" aria-label="Reset View"
                 class="w-8 h-8 flex items-center justify-center text-xs font-mono text-gold hover:bg-gold/15 transition">↺</button>
@@ -2944,6 +2960,7 @@
             <button id="snap-share" type="button" class="snap-btn snap-primary">📤 Chia sẻ</button>
             <button id="snap-save" type="button" class="snap-btn">⬇ Lưu ảnh</button>
           </div>
+          <p id="snap-trial" class="snap-trial" hidden></p>
         </div>
       </div>
       <div id="wow-card" class="wow-card" role="dialog" aria-labelledby="wow-title" hidden>
@@ -3091,6 +3108,8 @@
   <script src="./app/core/pro-gates.js"></script>
   <script src="./app/core/snap-caption.js"></script>
   <script src="./app/core/ar-fov.js"></script>
+  <script src="./app/core/sky-mask.js"></script>
+  <script src="./app/core/share-trial.js"></script>
   <script src="./app/core/star-nav.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
@@ -3189,7 +3208,7 @@
           toolsTitle: "Công cụ & Lớp hiển thị",
           cleanHudOn: "✨ Ngắm sạch: ON", cleanHudOff: "✨ Ngắm sạch: OFF",
           markersOn: "◎ Vòng chỉ báo: BẬT", markersOff: "◎ Vòng chỉ báo: TẮT",
-          immLabel: "Chế độ đắm chìm (ẩn giao diện)", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Chạm 👁 để hiện lại giao diện",
+          immLabel: "Chế độ đắm chìm (ẩn giao diện)", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Chạm 👁 Hiện để mở lại thanh công cụ",
           spotChip: "✕ Bỏ làm nổi bật", spotChipAria: "Bỏ làm nổi bật mục tiêu", thudCloseAria: "Đóng và bỏ làm nổi bật",
           mwLook: "🔭 Nhìn về tâm Ngân Hà", mwMap: "🗺 Xem trên bản đồ vũ trụ", mwTitle: "🌌 Thiên hà của chúng ta",
           catTitle: "📚 Thông tin danh mục", catType: "Loại", catMag: "Cấp sáng", catAbsMag: "Cấp sáng tuyệt đối", catSize: "Kích thước biểu kiến",
@@ -3728,7 +3747,7 @@
           toolsTitle: "Tools & Sky Layers",
           cleanHudOn: "✨ Clean View: ON", cleanHudOff: "✨ Clean View: OFF",
           markersOn: "◎ Target rings: ON", markersOff: "◎ Target rings: OFF",
-          immLabel: "Immersive view (hide interface)", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Tap 👁 to show the interface",
+          immLabel: "Immersive view (hide interface)", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Tap 👁 Show to bring the toolbar back",
           spotChip: "✕ Clear highlight", spotChipAria: "Clear the target highlight", thudCloseAria: "Close and clear highlight",
           mwLook: "🔭 Look toward the galactic centre", mwMap: "🗺 Open in universe map", mwTitle: "🌌 Our galaxy",
           catTitle: "📚 Catalogue facts", catType: "Type", catMag: "Magnitude", catAbsMag: "Absolute magnitude", catSize: "Apparent size",
@@ -10001,7 +10020,7 @@
       /* per-frame craft data for the engine (orbit3d: Earth radii, compressed for HEO) */
       function craftOrbitFrame(simDate) {
         const SC = spacecraftApi(), cs = state.craft, out = { list: null, track: null };
-        if (!SC || !state.showCraft || state.immersive || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth") return out;
+        if (!SC || !state.showCraft || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth") return out;
         const list = [];
         SC.CRAFT.forEach((c) => {
           if (c.kind !== "leo" && c.kind !== "heo") return;
@@ -10022,7 +10041,7 @@
       function craftSysFrame(simDate, f) {
         const SC = spacecraftApi(), SS = sysSS(), CM = sysCM(), s = state.sys;
         state.craftSys = null;
-        if (!SC || !SS || !state.showCraft || state.immersive) return null;
+        if (!SC || !SS || !state.showCraft) return null;
         const lv = s.level, items = [], o3 = [0, 0, 0];
         if (lv === "solar") {
           const scale = f.scale, Rmax = 2.4 * SS.mapRadius(scale, SS.SCALES[scale].frameAU);
@@ -10055,7 +10074,7 @@
 
       function craftHitAt(scope, clientX, clientY) {
         const E = window.SkyWebGLEngine;
-        if (!E || !E.getCraftScreen || !canvas || !state.showCraft || state.immersive) return null;
+        if (!E || !E.getCraftScreen || !canvas || !state.showCraft) return null;
         const sc = E.getCraftScreen(scope);
         if (!sc || !sc.n) return null;
         const rect = canvas.getBoundingClientRect();
@@ -10084,7 +10103,7 @@
       }
       function drawCraftOrbitOverlay() {
         const E = window.SkyWebGLEngine, list = state.craftOrbList;
-        if (!E || !state.showCraft || state.immersive || !list || state.orbit.targetId !== "Earth") return;
+        if (!E || !state.showCraft || !list || state.orbit.targetId !== "Earth") return;
         const sc = E.getCraftScreen("orbit");
         if (!sc || !sc.n) return;
         ctx.save();
@@ -10099,7 +10118,7 @@
       }
       function drawCraftSysOverlay() {
         const E = window.SkyWebGLEngine, cs = state.craftSys;
-        if (!E || !state.showCraft || state.immersive || !cs || cs.level !== state.sys.level) return;
+        if (!E || !state.showCraft || !cs || cs.level !== state.sys.level) return;
         const sc = E.getCraftScreen("system");
         if (!sc || !sc.n) return;
         ctx.save();
@@ -10129,7 +10148,7 @@
       /* sky layer (globe3d / dome2d): craft with a live / cached TLE only, above the horizon (or X-ray on). Priority-58 labels. */
       function drawCraftSky(projectFn, labelQueue, simDate, globe) {
         const SC = spacecraftApi();
-        if (!SC || !state.showCraft || state.immersive || state.cosmicEpochYears || state.yearOffset) return;
+        if (!SC || !state.showCraft || state.cosmicEpochYears || state.yearOffset) return;
         const lat = state.profile.lat, lon = state.profile.lon;
         for (let i = 0; i < CRAFT_SKY_IDS.length; i++) {
           const id = CRAFT_SKY_IDS[i];
@@ -13644,7 +13663,7 @@
       }
       function drawCatalogDsoLayer(mode, G) {
         DSOL.drawn = 0; DSOL.labels = 0;
-        if (state.immersive || !EXT_DSO.length || !DSO_VEC) return;
+        if (!EXT_DSO.length || !DSO_VEC) return;
         const lim = state.skyLim, Z = lim.Z;
         const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
         const yr = state.yearOffset || 0;
@@ -13774,7 +13793,7 @@
       // Labels and hit targets for catalogue stars (the points themselves are drawn by WebGL).
       function drawCatalogStarLabels(mode, G) {
         STARL.drawn = 0; STARL.labels = 0;
-        if (state.immersive || !EXT_STARS.length || !STAR_VEC) return;
+        if (!EXT_STARS.length || !STAR_VEC) return;
         const lim = state.skyLim, Z = lim.Z;
         const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
         const yr = state.yearOffset || 0;
@@ -13850,7 +13869,6 @@
       }
 
       function drawDsoMarker(dso, x, y, zoomScale, alpha) {
-        if (state.immersive) return;
         ctx.save();
         ctx.globalAlpha *= alpha;
         if (dso.id === "M31") {
@@ -13946,7 +13964,6 @@
         return m && Number(m[4]) < 0.92 ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0.95)` : c;
       }
       function flushLabelQueue(queue) {
-        if (state.immersive) return;
         queue.sort((a, b) => b.priority - a.priority);
         const placed = [];
         const pad = 8;
@@ -15127,7 +15144,6 @@
         }
 
         // Minimalist Luxury Canopy Struts & Center Sight
-        if (!state.immersive) {
         ctx.save();
         ctx.strokeStyle = "rgba(223, 188, 114, 0.2)";
         ctx.lineWidth = 1.2;
@@ -15138,7 +15154,6 @@
         ctx.moveTo(cw, ch * 0.8); ctx.lineTo(cw * 0.86, ch);
         ctx.stroke();
         ctx.restore();
-        }
 
         // Off-target orientation guide pill (shown when rotated > 36 deg away from destination)
         const offAng = Math.round(Math.hypot(yaw, pitch));
@@ -16875,6 +16890,8 @@
           } }
         if (gl && gl.width > 1) x.drawImage(gl, 0, 0, w, h);
         if (top) x.drawImage(top, 0, 0, w, h);
+        { const oc = $("ar-occluder");   // SKY-014: houses and trees stay over the stars in the photo too
+          if (oc && state.cameraOn && AR.occlude && oc.style.display !== "none" && oc.width > 1) { try { x.drawImage(oc, 0, 0, w, h); } catch (e) { /* no frame yet */ } } }
         try {   // how much of the frame is lit (a blank frame is a failed capture)
           const t = document.createElement("canvas"); t.width = 48; t.height = 48;
           const tx = t.getContext("2d"); tx.drawImage(c, 0, 0, 48, 48);
@@ -16920,12 +16937,38 @@
         });
         return SNAP.ready;
       }
+      /* SKY-014: sharing / saving a photo is free for 7 days from the first open, then Pro (SkyLicense "share_unlimited").
+         The trial only ever shortens what is free; Pro is decided by SkyLicense alone. */
+      function snapTrial() {
+        const T = window.SkyShareTrial;
+        if (!T) return { allowed: true, daysLeft: null, expired: false };   // module missing: never block the user
+        const now = Date.now();
+        if (SNAP.first == null) SNAP.first = T.firstSeen({ get: storageGet, set: storageSet }, now);
+        const L = v31License();
+        return T.status({ firstSeenMs: SNAP.first, nativeFirstSeenMs: window.SkyShareTrialFirstSeenNative, nowMs: now, pro: !!(L && L.can && L.can("share_unlimited")) });
+      }
+      function snapGate() {   // true: go on; false: the Pro screen is open and the photo stays on the sheet
+        if (snapTrial().allowed) return true;
+        const en = state.lang === "en";
+        openPricingModal(en ? "Sharing sky photos is a Pro feature — your 7 free days are over. Skyward Pro, from $1.99/month"
+          : "Chia sẻ ảnh bầu trời là tính năng Pro — 7 ngày dùng thử đã hết. Skyward Pro, từ $1.99/tháng");
+        return false;
+      }
       function snapRenderUi() {
         const en = state.lang === "en";
+        { const tr = $("snap-trial"), st = snapTrial();
+          if (tr) {
+            tr.hidden = st.daysLeft == null;   // Pro: nothing to say
+            tr.classList.toggle("is-locked", !!st.expired);
+            tr.textContent = st.expired ? (en ? "🔒 Photo sharing is a Pro feature" : "🔒 Chia sẻ ảnh là tính năng Pro")
+              : (en ? `🎁 ${st.daysLeft} day${st.daysLeft === 1 ? "" : "s"} of free sharing left` : `🎁 Còn ${st.daysLeft} ngày chia sẻ miễn phí`);
+          } }
         setTxt("snap-h", en ? "📸 This moment" : "📸 Khoảnh khắc");
         setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
         setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
         setTxt("snap-save", en ? "⬇ Save" : "⬇ Lưu ảnh");
+        $("snap-save").hidden = Boolean(window.skywardSharePhoto);
+        if (window.skywardSharePhoto) setTxt("snap-share", en ? "Save or share" : "Lưu hoặc chia sẻ");
         const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = !(state.profile.locName || "").trim(); }
         const img = $("snap-img"); if (img) img.alt = SNAP.cap ? SNAP.cap.title + " · " + SNAP.cap.line : "";
       }
@@ -16944,13 +16987,22 @@
       function snapClose() { const sh = $("snap-sheet"); if (sh) sh.hidden = true; }
       function snapName() { return window.SkySnap.fileName(getSimDate().getTime(), obsTz()); }
       async function snapSave() {
+        if (!snapGate()) return;
         await SNAP.ready;
         const a = document.createElement("a"); a.download = snapName(); a.href = SNAP.url; document.body.appendChild(a); a.click(); a.remove();
         showToast(state.lang === "en" ? "Photo saved" : "Đã lưu ảnh");
         snapClose();
       }
       async function snapShare() {
+        if (!snapGate()) return;
         const blob = await SNAP.ready, cap = SNAP.cap || {};
+        if (blob && window.skywardSharePhoto) {
+          try { await window.skywardSharePhoto(blob, snapName(), cap.title); snapClose(); }
+          catch (err) {
+            if (!/cancel/i.test(err?.message || "")) showToast(state.lang === "en" ? "Could not share photo" : "Chưa thể chia sẻ ảnh");
+          }
+          return;
+        }
         let file = null;
         try { if (blob && typeof File === "function") file = new File([blob], snapName(), { type: "image/png" }); } catch (e) { file = null; }
         if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -16961,6 +17013,7 @@
         snapSave();   // no share sheet here (most desktop browsers): save it instead
       }
       function snapInit() {
+        snapTrial();   // SKY-014: the 7 free days count from the first time the app is opened
         on("btn-snap", "click", snapOpen);
         on("replay-snap", "click", snapOpen);
         on("snap-x", "click", snapClose);
@@ -17005,6 +17058,66 @@
         const r = $("ar-reset"); if (r) r.setAttribute("aria-label", en ? "Reset the alignment" : "Căn lại từ đầu");
         const x = $("ar-x"); if (x) x.setAttribute("aria-label", en ? "Turn the camera off" : "Tắt camera");
         const fl = $("ar-flip"); if (fl) fl.setAttribute("aria-label", en ? "Switch front / back camera" : "Đổi camera trước / sau");
+        const oc = $("ar-occlude"); if (oc) { const l = en ? "Hide stars behind buildings and trees" : "Che sao sau nhà, cây"; oc.setAttribute("aria-label", l); oc.title = l; }
+      }
+      /* SKY-014: stars only over open sky. ~8 Hz a small copy of the camera frame goes through SkySkyMask; every frame the
+         #ar-occluder canvas redraws the camera picture over the sky canvases, kept only where the mask says "not sky"
+         (house, tree, pole), so those hide the stars. Runs on this device only; 🏠 turns it off. */
+      const AR_OCC_KEY = "skw_ar_occlude_v1";
+      AR.occlude = storageGet(AR_OCC_KEY) !== "0";
+      const OCC = { raf: 0, lastMask: 0, lastDraw: 0, sm: null, small: null, sctx: null, mask: null, mctx: null, mw: 0, mh: 0, imgd: null };
+      function arOccLow() { const n = navigator || {}; return (n.deviceMemory && n.deviceMemory <= 3) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4); }
+      function arOccWanted() { return !!(state.cameraOn && AR.occlude && window.SkySkyMask && !document.hidden); }
+      function arOccClear() {
+        const oc = $("ar-occluder");
+        if (oc) { oc.style.display = "none"; const g = oc.getContext("2d"); if (g) g.clearRect(0, 0, oc.width, oc.height); }
+        OCC.sm = null; OCC.mw = 0; OCC.mh = 0;
+      }
+      function arOccMask(v, W, H, now) {
+        const cols = arOccLow() ? 64 : 96, rows = Math.max(8, Math.round(cols * H / W));
+        if (!OCC.small) { OCC.small = document.createElement("canvas"); OCC.mask = document.createElement("canvas"); }
+        if (OCC.mw !== cols || OCC.mh !== rows) {
+          OCC.small.width = OCC.mask.width = cols; OCC.small.height = OCC.mask.height = rows; OCC.mw = cols; OCC.mh = rows; OCC.sm = null;
+          OCC.sctx = OCC.small.getContext("2d", { willReadFrequently: true }); OCC.mctx = OCC.mask.getContext("2d");
+          OCC.imgd = OCC.mctx ? OCC.mctx.createImageData(cols, rows) : null;
+        }
+        if (!OCC.sctx || !OCC.mctx || !OCC.imgd) return false;
+        const sc = Math.max(cols / v.videoWidth, rows / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
+        OCC.sctx.drawImage(v, (cols - dw) / 2, (rows - dh) / 2, dw, dh);   // the same cover crop the stage and snapGrab use
+        const px = OCC.sctx.getImageData(0, 0, cols, rows).data;
+        const SM = window.SkySkyMask;
+        OCC.sm = SM.smooth(OCC.sm, SM.computeMask(px, cols, rows), 0.5);
+        SM.fillAlpha(OCC.sm, OCC.imgd.data);
+        OCC.mctx.putImageData(OCC.imgd, 0, 0);
+        OCC.lastMask = now;
+        return true;
+      }
+      function arOccFrame(now) {
+        OCC.raf = 0;
+        if (!arOccWanted()) { arOccClear(); return; }
+        OCC.raf = requestAnimationFrame(arOccFrame);
+        const oc = $("ar-occluder"), v = $("ar-video"), cv = typeof canvas !== "undefined" ? canvas : null;
+        if (!oc || !v || !cv || !(v.videoWidth > 0) || v.readyState < 2 || !(cv.width > 1)) return;
+        if (now - OCC.lastDraw < 33) return;   // ≤ 30 pictures a second is plenty for a landscape
+        const W = cv.width, H = cv.height;
+        if (now - OCC.lastMask >= (arOccLow() ? 200 : 125) || !OCC.sm) { try { if (!arOccMask(v, W, H, now)) return; } catch (e) { return; } }
+        const g = oc.getContext("2d"); if (!g || !OCC.mask) return;
+        if (oc.width !== W || oc.height !== H) { oc.width = W; oc.height = H; }
+        const sc = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
+        g.globalCompositeOperation = "source-over";
+        g.clearRect(0, 0, W, H);
+        try { g.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) { return; }
+        g.globalCompositeOperation = "destination-in";   // keep the picture only where the mask is opaque (not sky)
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+        g.drawImage(OCC.mask, 0, 0, W, H);
+        g.globalCompositeOperation = "source-over";
+        OCC.lastDraw = now;
+        oc.style.display = "block";
+      }
+      function arOccSync() {
+        const b = $("ar-occlude"); if (b) b.setAttribute("aria-pressed", AR.occlude ? "true" : "false");
+        if (arOccWanted()) { if (!OCC.raf) OCC.raf = requestAnimationFrame(arOccFrame); }
+        else { if (OCC.raf) { cancelAnimationFrame(OCC.raf); OCC.raf = 0; } arOccClear(); }
       }
       function arCameraHelp(kind) {   // SKY-083: say why, and what to do
         const en = state.lang === "en", native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -17057,6 +17170,7 @@
         }
         arHint();
         const bar = $("ar-bar"); if (bar) bar.hidden = false;
+        arOccSync();
         arSyncFov(); tlSync();
       }
       function arStop() {
@@ -17066,6 +17180,7 @@
         if (v) { v.srcObject = null; v.classList.remove("active"); }
         const was = state.cameraOn;
         state.cameraOn = false;
+        arOccSync();
         const bar = $("ar-bar"); if (bar) bar.hidden = true;
         if (AR.ourCompass && state.compassOn) state.compassOn = false;
         AR.ourCompass = false;
@@ -17078,8 +17193,9 @@
         on("ar-x", "click", arStop);
         on("ar-flip", "click", () => arStart(AR.facing === "user" ? "environment" : "user"));   // SKY-082
         document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) AR.fs = false; requestAnimationFrame(() => resizeCanvas()); });
+        on("ar-occlude", "click", () => { AR.occlude = !AR.occlude; storageSet(AR_OCC_KEY, AR.occlude ? "1" : "0"); arOccSync(); showToast(state.lang === "en" ? (AR.occlude ? "Stars hidden behind buildings and trees" : "Stars drawn over everything") : (AR.occlude ? "Sao bị nhà, cây che" : "Sao hiện đè lên cả nhà, cây")); });
         on("ar-reset", "click", () => { AR.cal = { daz: 0, dalt: 0, k: 1 }; storageSet(arKey(), JSON.stringify(AR.cal)); arSyncFov(); showToast(state.lang === "en" ? "Alignment reset" : "Đã căn lại từ đầu"); });
-        document.addEventListener("visibilitychange", () => { if (document.hidden && state.cameraOn) arStop(); });
+        document.addEventListener("visibilitychange", () => { if (document.hidden && state.cameraOn) arStop(); arOccSync(); });
       }
       /* SKY-081: 🧭 Đi theo sao. A hiker locks the bearing they want to walk (the way the sky view faces: with the AR
          compass, the way the phone points), and the app names the bright star that is easiest to aim at near it, says
@@ -17477,7 +17593,12 @@
           if (st && sh && !sh.classList.contains("hidden")) { const b = Math.max(10, Math.round(st.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + 8)); if (h._b !== b) { h._b = b; h.style.bottom = b + "px"; } }
         }
         setTxt("emb-note", note);
-        const ac = $("emb-acts"); ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); ac.hidden = !acts.length;
+        const ac = $("emb-acts");
+        // Keep focus and a finger's click target while live distance readouts refresh.
+        if (ac.childElementCount !== acts.length || acts.some((b, i) => !b.isEqualNode(ac.children[i]))) {
+          ac.replaceChildren(...acts);
+        }
+        ac.hidden = !acts.length;
         const x = $("emb-x"); if (x) x.setAttribute("aria-label", en ? "Leave" : "Thoát");
       }
 
@@ -17831,7 +17952,6 @@
         ctx.lineCap = "butt";
       }
       function drawSystemOverlay() {
-        if (state.immersive) return;
         const E = sysEngine(), SS = sysSS(), s = state.sys;
         if (!E || !SS || !s.frame) return;
         sysLtpChipSync();
@@ -17950,7 +18070,7 @@
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#07090F"; ctx.beginPath(); ctx.arc(x, y - 17, 2.8, 0, Math.PI * 2); ctx.fill();
         sysReserve(x - 10, y - 27, 20, 27);
-        if (label && !state.immersive) {
+        if (label) {
           ctx.font = '700 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.9)"; ctx.fillStyle = "#DFBC72";
           let w = _uniPinW[label]; if (w === undefined) { w = ctx.measureText(label).width; _uniPinW[label] = w; }
@@ -19243,7 +19363,6 @@
       }
 
       function drawHorizonDisc3D() {
-        if (state.immersive) return;
         const pts = [];
         for (let az = 0; az <= 360; az += 5) {
           const p = project3DSphere(az, 0);
@@ -19361,7 +19480,6 @@
         }
 
         // LAYER 1: Outer Cosmic Aura & Brushed-Gold Astrolabe Bezel
-        if (!state.immersive) {
         const outerAura = ctx.createRadialGradient(cx0, cy0, R_vis * 0.88, cx0, cy0, R_vis * 1.22);
         outerAura.addColorStop(0, "rgba(223, 188, 114, 0.14)");
         outerAura.addColorStop(0.45, "rgba(75, 130, 210, 0.09)");
@@ -19398,7 +19516,6 @@
           ctx.stroke();
         }
         ctx.restore();
-        } // !immersive
 
         // LAYER 2: Clipped Translucent Celestial Sphere Interior
         ctx.save();
@@ -19418,7 +19535,7 @@
         // LAYER 3: Back Hemisphere (cz < 0)
         ctx.strokeStyle = "rgba(140, 175, 225, 0.09)";
         ctx.lineWidth = 0.7;
-        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
+        for (let ra = 0; ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 10) {
@@ -19489,7 +19606,7 @@
         // LAYER 5: Front Hemisphere (cz >= 0)
         ctx.strokeStyle = "rgba(140, 180, 230, 0.13)";
         ctx.lineWidth = 0.75;
-        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
+        for (let ra = 0; ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 8) {
@@ -19506,7 +19623,7 @@
         ctx.lineWidth = 0.9;
         ctx.beginPath();
         let eqStarted = false;
-        for (let ra = 0; !state.immersive && ra <= 360; ra += 6) {
+        for (let ra = 0; ra <= 360; ra += 6) {
           const hor = raDecToAltAz(ra, 0, lst, state.profile.lat);
           const p = project3DSphere(hor.az, hor.alt);
           if (!p || !p.isFront) { eqStarted = false; continue; }
@@ -19881,7 +19998,7 @@
           const below = !state.xrayMode && hor.alt < 0;
           if (below && !isLocked) return;
           const r = isLocked ? 5 : 3.5;
-          if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
@@ -19922,13 +20039,11 @@
         ctx.restore(); // End Sphere Clip
 
         // Crisp Outer Rim Border of 3D Celestial Sphere
-        if (!state.immersive) {
         ctx.strokeStyle = "rgba(223, 188, 114, 0.52)";
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.arc(cx0, cy0, R_vis, 0, Math.PI * 2);
         ctx.stroke();
-        }
 
         // Cardinal Beacons on 3D Horizon Ring
         const cShort = t("cardinalsShort");
@@ -20363,7 +20478,7 @@
           const p = projectAltAz(hor.az, hor.alt);
           if (!p || !p.visible) return;
           const r = isLocked ? 5 : 3.5;
-          if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
@@ -20641,7 +20756,7 @@
       }
       function spotDrawCon(e, globe) {
         const con = SPOT.con;
-        if (!state.immersive && window.SkyConstellationArt) {
+        if (window.SkyConstellationArt) {
           try { window.SkyConstellationArt.drawOnSky(ctx, con, spotArtProj, { isLocked: true, spot: true, alphaMul: e, cw, ch,
             zoomBoost: globe ? Math.max(0, (state.globeZoom - 1) * 0.8) : Math.max(0, (64 - state.fov) / 48) }); } catch (err) { /* art is optional */ }
         }
@@ -20685,7 +20800,7 @@
         if (SPOT.off) { ctx.globalAlpha = SPOT.dim; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); } else spotBlitMask(SPOT.dim);
         ctx.restore();
         if (!SPOT.off && SPOT.kind === "con") spotDrawCon(e, globe);
-        if (SPOT.ring && !SPOT.off && !state.immersive) {
+        if (SPOT.ring && !SPOT.off) {
           const o = SPOT.obj, nm = state.lang === "en" ? (o.en || o.vi) : (o.vi || o.en);
           ctx.save(); ctx.globalAlpha = e * (SPOT.below ? 0.6 : 1); ctx.strokeStyle = "#DFBC72"; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.arc(SPOT.ringX, SPOT.ringY, 13, 0, Math.PI * 2); ctx.stroke();
@@ -20693,21 +20808,8 @@
           ctx.fillText(nm, SPOT.ringX + (ctx.textAlign === "right" ? -17 : 17), SPOT.ringY - 12);
           ctx.restore();
         }
-        if (!state.immersive) spotDrawLabel(e);
+        spotDrawLabel(e);
         SPOT_LBL.on = false;
-      }
-      const IMM_FLAGS = ["showLabels", "showConstellations", "showConstellationArt", "showEcliptic", "showSatellites", "showMarkers"];
-      function immRestoreFlags() {
-        const sv = state._immSaved;
-        if (!sv) return;
-        state._immSaved = null;
-        for (const k of Object.keys(sv)) state[k] = sv[k];
-      }
-      function immApplyFlags() {
-        if (state._immSaved) return;
-        const sv = {};
-        for (const k of IMM_FLAGS) if (k in state) { sv[k] = state[k]; state[k] = false; }
-        state._immSaved = sv;
       }
       let skyRenderLoop = null;
       /* SKY-051: draw at most 60 frames a second while the user touches the sky (a 120 Hz phone would draw 120),
@@ -20724,7 +20826,6 @@
       }
       function drawSkyFrame(ts) {
         if (!skyRenderLoop) requestAnimationFrame(drawSkyFrame);
-        immRestoreFlags();
         if (state.activeTab !== "sky") return;
         state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.isReady && window.SkyWebGLEngine.isReady());
         if (!ctx || cw <= 0 || ch <= 0) return;
@@ -20787,7 +20888,6 @@
         state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 }, state.proStarLimit || window.SkyCatalog.MAX_STAR_LIMIT);
 
         ctx.clearRect(0, 0, cw, ch);
-        if (state.immersive) immApplyFlags();
         syncDomeCompassVisibility();
 
         if (state.skyMode === "globe3d") {
@@ -20878,7 +20978,6 @@
             ckParked: state.cockpit.phase === "parked",
             orbitAids: !!state.showMarkers,
             starLimit: state.skyLim.star,
-            immersive: !!state.immersive,
             ckSpeedMult: state.cockpit.speedMult || 1,
             ckTargetObj: ckObj,
             ckTargetColor: ckColor,
@@ -20910,7 +21009,6 @@
           if (state.skyMode === "system3d") { const _pt2 = state.perf.on ? performance.now() : 0; try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } if (_pt2) { state.perf.n++; state.perf.ms += performance.now() - _pt2; } try { drawCraftSysOverlay(); } catch (e) { /* overlay is optional */ } }
           else if (state.skyMode === "orbit3d") { try { drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
         }
-        immRestoreFlags();
         syncSpotChip();
 
         const isEn = state.lang === "en";
@@ -21521,13 +21619,12 @@
         showToast(t("tmAppliedToast"));
       }
 
-      /* Immersive view: hide every piece of UI chrome and canvas aid, keep the scene and its gestures. */
+      /* Immersive view: hide only the UI chrome (header, nav, rails, sheets); the sky keeps every label, line and marker. */
       function setImmersive(on, opts) {
         const gesture = !!(opts && opts.gesture);
         on = !!on;
         const was = state.immersive;
         state.immersive = on;
-        if (!on) immRestoreFlags();
         const shell = $("phone-shell");
         if (shell) shell.classList.toggle("immersive", on);
         const ib = $("btn-immersive"); if (ib) ib.setAttribute("aria-pressed", on ? "true" : "false");
@@ -21673,7 +21770,7 @@
         setTxt("nav-lbl-news", state.lang === "en" ? "News" : "Thông Báo");
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", state.lang === "en" ? "Notifications" : "Thông báo"); }
         if (typeof helpI18n === "function") helpI18n();
-        { const zf = $("btn-zoom-fit"); if (zf) { const t = state.lang === "en" ? "Fit to screen" : "Vừa khung"; zf.title = t; zf.setAttribute("aria-label", t); } }
+        { const zf = $("btn-zoom-fit"); if (zf) { const t = state.lang === "en" ? "Full screen (fit)" : "Toàn màn hình (vừa khung)"; zf.title = t; zf.setAttribute("aria-label", t); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
@@ -22612,7 +22709,7 @@
             state.fovTarget = Math.min(92, (state.fovTarget != null ? state.fovTarget : state.fov) * 1.22);
           }
         });
-        on("btn-zoom-fit", "click", skyZoomFit);
+        on("btn-zoom-fit", "click", () => { skyZoomFit(); setImmersive(!state.immersive, { gesture: true }); });
         on("btn-view-reset", "click", () => {
           state.fovTarget = null;
           state.velAz = 0;
@@ -24113,14 +24210,8 @@
         const isCockpit = state.skyMode === "cockpit3d";
         const isCeiling = state.appMode === "ceiling";
 
-        // Dynamic brand subtitle aligned with active mode
-        if (state.appMode === "eastern") {
-          setTxt("brand-subtitle", t("brandSub"));
-        } else if (isCeiling) {
-          setTxt("brand-subtitle", isEn ? "Planetarium Projector Mode" : "Chế Độ Chiếu Trần Thiên Văn");
-        } else {
-          setTxt("brand-subtitle", isEn ? "Astrophysics & Night Sky" : "Vật Lý Thiên Văn & Ngắm Sao");
-        }
+        // The brand subtitle is the app's name in every mode (owner's decision): "Bản Đồ Sao & Tử Vi" / "Star Map & Astrology"
+        setTxt("brand-subtitle", t("brandSub"));
 
         const labBtn = $("btn-physics-lab");
         if (labBtn) {

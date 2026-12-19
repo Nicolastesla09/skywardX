@@ -939,6 +939,10 @@ test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not 
     await page.click("#btn-zoom-fit");
     await page.waitForTimeout(1200);
     assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.v31().state.fov) - 92) < 0.2);
+    // SKY-014: ⤢ is also full screen (👁): bring the toolbar back before using it again
+    assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.immersive), true, "⤢ enters immersive");
+    await page.click("#btn-immersive-show");
+    await page.waitForTimeout(300);
     await page.click("#btn-mode-pick");
     await page.click("#btn-mode-3d");
     await page.waitForTimeout(400);
@@ -2097,5 +2101,143 @@ test("SKY-084: 📷 Camera is on the Sky's own chip row, opens full screen (no h
     assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.activeTab), "sky");
     await page.tap("#ar-x");
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+test("SKY-014: the header brand block is centred; 👁 hides only the toolbar (sky keeps its labels); ⤢ is 👁 plus fit", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const width of [360, 412]) {
+      const { page, errors } = await openApp(browser, { width });
+      const c = await page.evaluate(() => { const r = document.getElementById("brand-subtitle").parentElement.getBoundingClientRect(); return { mid: r.left + r.width / 2, vw: document.documentElement.clientWidth }; });
+      assert.ok(Math.abs(c.mid - c.vw / 2) <= 2, `${width}px: brand block centre ${c.mid} vs ${c.vw / 2}`);
+      await page.close();
+    }
+    const { page, errors } = await openApp(browser, { width: 390 });
+    await page.evaluate(() => { window.__fill = 0; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function () { window.__fill++; return f.apply(this, arguments); }; window.__skyDebug.setDomeView(160, 30, 90); });
+    await page.waitForTimeout(800);
+    const drawn = () => page.evaluate(() => new Promise((r) => { window.__fill = 0; setTimeout(() => r(window.__fill), 700); }));
+    const before = await drawn();
+    assert.ok(before > 5, "labels drawn before: " + before);
+    await page.click("#btn-immersive");
+    await page.waitForTimeout(500);
+    const S = () => page.evaluate(() => { const s = window.__skyDebug.v31().state; return { imm: s.immersive, labels: s.showLabels, con: s.showConstellations }; });
+    assert.deepEqual(await S(), { imm: true, labels: true, con: true });
+    for (const sel of ["header", "#sky-search-bar-wrap", "#app-bottom-nav", "#sky-right-rail"]) assert.equal(await visible(page, sel), false, sel + " hidden in 👁");
+    const after = await drawn();
+    assert.ok(after > before * 0.5, `labels still drawn in 👁: ${after} vs ${before}`);
+    await page.click("#btn-immersive-show");
+    await page.waitForTimeout(300);
+    assert.equal((await S()).imm, false);
+    assert.equal(await visible(page, "header"), true);
+    // ⤢: fit + immersive; the title says so
+    assert.match(await page.getAttribute("#btn-zoom-fit", "aria-label"), /Toàn màn hình/);
+    await page.evaluate(() => { const s = window.__skyDebug.v31().state; s.fovTarget = null; s.fov = 50; });
+    await page.click("#btn-zoom-fit");
+    await page.waitForTimeout(1200);
+    assert.equal((await S()).imm, true);
+    assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.v31().state.fov) - 92) < 0.2, "dome2d fits at 92°");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
+test("SKY-014: camera AR hides stars behind what is not sky (bright block below, dark sky above); 🏠 turns it off; 🔄 keeps it working", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => {
+      localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1");
+      navigator.mediaDevices.getUserMedia = async () => {
+        const cv = document.createElement("canvas"); cv.width = 640; cv.height = 480;
+        const g = cv.getContext("2d");
+        const paint = () => { g.fillStyle = "#050810"; g.fillRect(0, 0, 640, 240); g.fillStyle = "rgb(220,200,160)"; g.fillRect(0, 240, 640, 240); };
+        paint(); setInterval(paint, 50);
+        return cv.captureStream(20);
+      };
+    });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(600);
+    await page.click("#btn-toggle-tools"); await page.click("#tl-cam-back");
+    await page.waitForFunction(() => window.__skyDebug.arState().on && document.getElementById("ar-video").videoWidth > 0, null, { timeout: 10000 });
+    const alphaAt = () => page.evaluate(() => {
+      const oc = document.getElementById("ar-occluder"), g = oc.getContext("2d"), w = oc.width, h = oc.height;
+      const a = (fx, fy) => g.getImageData(Math.floor(w * fx), Math.floor(h * fy), 1, 1).data[3];
+      return { shown: getComputedStyle(oc).display !== "none", top: a(0.5, 0.2), bottom: a(0.5, 0.8) };
+    });
+    await page.waitForFunction(() => { const oc = document.getElementById("ar-occluder"); return oc && getComputedStyle(oc).display !== "none" && oc.width > 1; }, null, { timeout: 8000 });
+    await page.waitForTimeout(1500);
+    let a = await alphaAt();
+    assert.ok(a.shown && a.top === 0, "sky part is transparent: " + JSON.stringify(a));
+    assert.ok(a.bottom > 200, "the bright block hides the stars: " + JSON.stringify(a));
+    assert.equal(await page.getAttribute("#ar-occlude", "aria-pressed"), "true");
+    // 🔄 front camera: still masked
+    await page.tap("#ar-flip");
+    await page.waitForFunction(() => window.__skyDebug.arState().facing === "user" && window.__skyDebug.arState().on, null, { timeout: 8000 });
+    await page.waitForTimeout(1500);
+    a = await alphaAt();
+    assert.ok(a.shown && a.top === 0 && a.bottom > 200, "front camera masked too: " + JSON.stringify(a));
+    // 🏠 off: the occluder is gone and the choice is kept
+    await page.tap("#ar-occlude");
+    await page.waitForTimeout(300);
+    assert.equal((await alphaAt()).shown, false);
+    assert.equal(await page.getAttribute("#ar-occlude", "aria-pressed"), "false");
+    assert.equal(await page.evaluate(() => localStorage.getItem("skw_ar_occlude_v1")), "0");
+    await page.tap("#ar-x");
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("ar-occluder")).display), "none");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+test("SKY-014: photo sharing is free for 7 days, then the Pro screen opens and nothing is shared", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const run = async (ageDays) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript((age) => {
+        localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1");
+        if (age != null) localStorage.setItem("skyward_first_seen_v1", String(Date.now() - age * 86400000));
+        window.__shared = 0;
+        navigator.canShare = () => true;
+        navigator.share = async () => { window.__shared++; };
+      }, ageDays);
+      await page.goto(APP);
+      await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+      await page.waitForTimeout(800);
+      await page.click("#btn-snap");
+      await page.waitForFunction(() => !document.getElementById("snap-sheet").hidden, null, { timeout: 8000 });
+      await page.waitForTimeout(600);
+      return { page, errors };
+    };
+    // day 2: free, "5 days left", the share sheet is used
+    let { page, errors } = await run(2);
+    assert.match(await page.textContent("#snap-trial"), /Còn 5 ngày chia sẻ miễn phí/);
+    await page.click("#snap-share");
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__shared), 1, "shared on day 2");
+    assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), false);
+    assert.deepEqual(errors, []);
+    await page.context().close();
+    // day 8: locked, Pro screen opens, no share, no save, the photo stays
+    ({ page, errors } = await run(8));
+    assert.match(await page.textContent("#snap-trial"), /Chia sẻ ảnh là tính năng Pro/);
+    await page.click("#snap-share");
+    await page.waitForFunction(() => document.getElementById("pricing-modal").open, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__shared), 0, "nothing shared after the trial");
+    assert.equal(await page.evaluate(() => document.getElementById("snap-sheet").hidden), false, "the photo stays on the sheet");
+    assert.ok((await page.evaluate(() => document.getElementById("snap-img").src)).length > 0);
+    assert.deepEqual(errors, []);
+    await page.context().close();
+    // a fresh install starts the clock
+    ({ page, errors } = await run(null));
+    assert.match(await page.textContent("#snap-trial"), /Còn 7 ngày/);
+    assert.ok(Number(await page.evaluate(() => localStorage.getItem("skyward_first_seen_v1"))) > 0);
+    await page.context().close();
   } finally { await browser.close(); }
 });

@@ -1,7 +1,18 @@
 www/
+out/
 android/.gradle/
 android/local.properties
 *.jks
 *.keystore
 
 google-services.json
+*.p12
+*.mobileprovision
+*.ipa
+*.xcarchive/
+*.p8
+*.key
+*.pem
+*.cer
+*.pfx
+key.properties

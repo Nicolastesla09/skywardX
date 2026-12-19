@@ -11,4 +11,9 @@
 #native-renew, #native-status { color: var(--muted); margin-block: 8px 18px; }
 #native-status:not(:empty) { color: #ffda93; }
 #native-manage { display: block; text-align: center; }
+#pricing-modal [hidden], #btn-account-login[hidden] { display: none !important; }
+#snap-save[hidden] { display: none !important; }
+#pricing-modal { max-height: 90dvh; overflow-y: auto; }
+.native-info { display: flex; justify-content: space-around; flex-wrap: wrap; border-top: 1px solid #ffffff24; margin-top: 14px; }
+.native-info a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 5px; font-size: 14px; color: var(--gold); }
 .phone-shell:not(.is-fullscreen):not(.immersive) { width: 100%; height: 100%; max-width: none; border-radius: 0; border: 0; }

@@ -1,32 +1,36 @@
-# Skyward trên Android
+# Skyward 1.0 cho Android và iOS
 
-Bản thử dùng Capacitor và RevenueCat. Toàn bộ mã giao diện và danh mục sao được đóng gói trong APK. Bản web trên Netlify vẫn dùng quy trình riêng trong `tools/build-site.mjs`.
+Tên hiển thị **Skyward**, định danh chính thức `app.skywardx.mobile`. Explorer miễn phí, Pro gia hạn hằng năm qua cửa hàng tương ứng. Không cần đăng nhập để mua. Dùng cùng tài khoản cửa hàng để khôi phục. Quyền trên thiết bị không cấp quyền quản trị hay quyền lấy tài nguyên máy chủ.
 
-## Chạy thử miễn phí
+## Build từ GitHub Actions
 
-Dùng Node.js 22 trở lên, JDK 21, Android SDK 36 và Build Tools 35.0.0. Cấu hình `ANDROID_HOME` hoặc mở thư mục `mobile/android` trong Android Studio để chọn SDK.
+Trong kho riêng tư, chọn **Actions → Skyward mobile → Run workflow** sau khi workflow có trên `main`. Chọn `both`, `android` hoặc `ios` và một trong hai chế độ.
 
-```sh
-cd mobile
-npm ci
-npm test
-npm run sync
-cd android
-./gradlew :app:assembleDebug
-```
+| Chế độ | Android | iOS |
+| --- | --- | --- |
+| `preview` | APK debug có hậu tố định danh `.debug` | ZIP chứa App.app cho Simulator trên Mac |
+| `release` | AAB ký bằng upload key | IPA App Store Connect và ZIP dSYM |
 
-Tệp cài thử nằm tại `mobile/android/app/build/outputs/apk/debug/app-debug.apk`. Chạy lại `npm run sync` sau mỗi thay đổi ở web hoặc cấu hình RevenueCat. Khi thiếu khóa, ứng dụng cho dùng Explorer, ẩn nút mua và không gửi yêu cầu giao dịch. Mở **Hồ sơ → Xem gói Pro** để kiểm tra. APK lưu dữ liệu riêng với trình duyệt.
+Tệp đầu ra, mã commit, số build và SHA-256 nằm trong Artifacts của lượt chạy trong 14 ngày. Người có quyền đọc kho có thể tải. Lưu riêng dSYM để phân tích sự cố. Mỗi lần gửi bản mới hãy chạy workflow mới để tăng số build. Không tự tải lên cửa hàng. Bản preview ẩn thanh toán và đăng nhập. Để thử trên iPhone thật, dùng TestFlight với IPA đã ký.
 
-## Cấu hình thử nghiệm trên Google Play
+## Cấu hình bản phát hành
 
-1. Xác nhận tên gói tạm `app.skywardx.mobile` trước lần tải đầu tiên. Giữ cùng tên trong Android, Capacitor, Play Console và RevenueCat. Khi cần đổi, cập nhật cả đường dẫn và tên gói của MainActivity.
-2. Trong Play Console, tạo thuê bao `skyward_pro` với gói cơ sở `annual`, thời hạn một năm, tự động gia hạn. Đặt giá dự kiến 20 USD/năm và kiểm tra giá tại từng quốc gia. Google Payments quản lý tài khoản nhận tiền của chủ ứng dụng, gồm Vietcombank nếu được chấp nhận. Không đưa thông tin ngân hàng vào APK.
-3. Kết nối ứng dụng Google Play với RevenueCat qua bảng điều khiển. Nhập sản phẩm và gắn vào quyền `pro`. Thêm sản phẩm vào gói Annual (`$rc_annual`) của offering hiện hành. Ứng dụng lấy giá từ cửa hàng, chỉ hiện nút mua khi thời hạn là `P1Y`.
-4. Đặt biến môi trường `RC_ANDROID_PUBLIC_KEY` bằng khóa SDK công khai của ứng dụng Android (bắt đầu bằng `goog_`) trước khi chạy `npm run sync`. Giữ mọi khóa bí mật, tài khoản dịch vụ và khóa ký bên ngoài kho mã và APK.
-5. Tạo Android App Bundle có chữ ký để thử nghiệm nội bộ. Thêm tài khoản thử vào cả nhóm kiểm thử và danh sách License testing. Cài qua Google Play bằng tài khoản đó. Chỉ chọn phương thức thanh toán thử của Google. Kiểm tra mua, hủy, giao dịch đang chờ, gia hạn, hết hạn, khôi phục sau cài lại và thu hồi quyền. Đối chiếu sự kiện trong RevenueCat trước khi mở bán.
+Khai báo ở **Settings → Secrets and variables → Actions**. Chỉ thiết lập mục tương ứng với nền tảng cần build. Giữ khóa riêng và bản sao lưu ở ngoài Git. Chỉ dùng base64 trong trường bí mật, không ghi giá trị vào nhật ký.
 
-## Phạm vi hiện tại
+| Nơi đặt | Tên | Giá trị cần có |
+| --- | --- | --- |
+| Secrets Android | `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Tệp upload keystore mã hóa base64, mật khẩu kho, bí danh và mật khẩu khóa |
+| Secrets iOS | `IOS_P12_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROFILE_BASE64` | Apple Distribution kèm private key dạng P12, mật khẩu và App Store provisioning profile đúng ứng dụng. Hai tệp dùng base64 |
+| Variables iOS | `IOS_TEAM_ID` | Apple Developer Team ID |
+| Secrets RevenueCat | `RC_ANDROID_PUBLIC_KEY`, `RC_IOS_PUBLIC_KEY` | Khóa SDK công khai riêng của từng ứng dụng, tiền tố `goog_` và `appl_` |
+| Variables Android tùy chọn | `SKYWARD_API_ORIGIN`, `GOOGLE_WEB_CLIENT_ID` | HTTPS origin của Worker và OAuth Web Client ID. Đăng ký SHA-1 của chứng chỉ Play App Signing. Nếu chưa cấu hình, để trống cả hai |
 
-- Các bài kiểm thử tự động dùng dữ liệu mô phỏng. SDK chỉ mở tính năng Pro trên máy khi xác minh được quyền `pro` còn hiệu lực. Người mua không có quyền chủ sở hữu.
-- RevenueCat đang dùng định danh ẩn danh. Để đồng bộ với web và iOS, cần xác thực tài khoản Skyward, liên kết một mã người dùng ổn định và xác minh quyền trên máy chủ trước khi cấp tài nguyên đám mây.
-- Mã dùng chung có nhánh chọn khóa `RC_IOS_PUBLIC_KEY` cho App Store. Dự án Xcode và cấu hình StoreKit chưa được tạo.
+1. Đăng ký mã ứng dụng trên hai cửa hàng. Bật Play App Signing và In-App Purchase tương ứng, hoàn tất hợp đồng bán hàng, thuế và ngân hàng trong tài khoản cửa hàng.
+2. Google Play dùng subscription `skyward_pro`, base plan `annual`. App Store dùng nhóm Skyward Pro với sản phẩm `skyward_pro_annual`. Chọn tự động gia hạn 1 năm, giá đề xuất 19,99 USD/năm. Cửa hàng quyết định giá địa phương.
+3. Liên kết mỗi cửa hàng vào RevenueCat, nhập đúng mã sản phẩm, gắn quyền `pro` và package `$rc_annual` trong offering hiện hành. Chỉ nhập khóa dịch vụ tại hệ thống quản trị tương ứng.
+4. Kiểm tra nội dung, thông tin liên hệ và công bố trang `assets/skyward-info.html` trên website trước khi nộp. Dùng tham số `?lang=en` hoặc `?lang=vi` và mục `#privacy`, `#terms`, `#help`. Đối chiếu khai báo App Privacy, Data safety và quy trình xóa tài khoản với cấu hình thực tế.
+5. Cài từ Internal testing hoặc TestFlight. Thử khởi động ngoại tuyến, từ chối và cho phép GPS, AR, xoay máy, chia sẻ ảnh, nâng cấp giữ dữ liệu và khôi phục sau cài lại. Dùng tài khoản thử của cửa hàng để kiểm tra mua, hoãn, hủy, gia hạn, hết hạn, hoàn tiền và thu hồi quyền. Đối chiếu RevenueCat trước khi bán.
+
+## Build cục bộ
+
+Dùng Node 24. Trong `mobile`, chạy `npm ci`, `npm test`, `npm run sync`. Android cần JDK 21, SDK 36 và Build Tools 35.0.0. Trong `mobile/android`, chạy `./gradlew :app:assembleDebug`. APK nằm tại `app/build/outputs/apk/debug/app-debug.apk`. Trên macOS, mở `mobile/ios/App/App.xcodeproj` bằng Xcode 26 trở lên. Chọn scheme App, iOS từ 16, dùng Swift Package Manager. Sau thay đổi web, chạy lại `npm run sync:android` hoặc `npm run sync:ios`.

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = path.resolve(import.meta.dirname, "..");
 function files(dir) {
   return readdirSync(dir).flatMap(f => {
     const p = path.join(dir, f);

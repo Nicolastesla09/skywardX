@@ -7,6 +7,14 @@ export function proAccess(info, now = Date.now()) {
   return grant.expirationDateMillis === null || grant.expirationDateMillis > now;
 }
 
+// RevenueCat's customerInfo.firstSeen (ISO date) as ms, or null. Only used to SHORTEN the free photo-sharing trial
+// (app/core/share-trial.js); it never grants access.
+export function firstSeenMs(info) {
+  const raw = info?.firstSeen;
+  const ms = typeof raw === "number" ? raw : typeof raw === "string" ? Date.parse(raw) : NaN;
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
+
 export function annualPackage(offerings) {
   const plan = offerings?.current?.annual;
   return plan?.packageType === "ANNUAL" && plan.product?.subscriptionPeriod === "P1Y" &&
@@ -44,7 +52,8 @@ export function subscription(client, apiKey, onChange) {
       }
       expiry = setTimeout(checkExpiry, Math.min(2147483647, expires - Date.now()));
     }
-    publish({ pro, expires, renewing: pro && grant.willRenew, status: pro ? "active" : busy || plan ? "ready" : "unavailable" });
+    const firstSeen = firstSeenMs(info);
+    publish({ pro, expires, renewing: pro && grant.willRenew, status: pro ? "active" : busy || plan ? "ready" : "unavailable", ...(firstSeen ? { firstSeen } : {}) });
   }
   async function refresh() {
     if (state.expires && Date.now() >= state.expires) {

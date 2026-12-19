@@ -705,7 +705,7 @@
               </svg>
               <span>SKYWARD</span>
             </div>
-            <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Vật Lý Thiên Văn &amp; Ngắm Sao</span>
+            <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Bản Đồ Sao &amp; Tử Vi</span>
           </div>
 
           <!-- Compact VI | EN Pill Switcher -->
@@ -24210,14 +24210,8 @@
         const isCockpit = state.skyMode === "cockpit3d";
         const isCeiling = state.appMode === "ceiling";
 
-        // Dynamic brand subtitle aligned with active mode
-        if (state.appMode === "eastern") {
-          setTxt("brand-subtitle", t("brandSub"));
-        } else if (isCeiling) {
-          setTxt("brand-subtitle", isEn ? "Planetarium Projector Mode" : "Chế Độ Chiếu Trần Thiên Văn");
-        } else {
-          setTxt("brand-subtitle", isEn ? "Astrophysics & Night Sky" : "Vật Lý Thiên Văn & Ngắm Sao");
-        }
+        // The brand subtitle is the app's name in every mode (owner's decision): "Bản Đồ Sao & Tử Vi" / "Star Map & Astrology"
+        setTxt("brand-subtitle", t("brandSub"));
 
         const labBtn = $("btn-physics-lab");
         if (labBtn) {

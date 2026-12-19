@@ -5262,7 +5262,7 @@
         locMapLights: true,
         locationPickerReturnTo: null,
         webglReady: false,
-        skyMode: "globe3d",
+        skyMode: "dome2d",   // SKY-079: the Sky opens on Vòm Trời (owner)
         cleanHud: false,
         perf: { on: false, n: 0, ms: 0 }, // debug frame-time probe (globe/dome 2D draw)
         showMarkers: storageGet(MARKERS_KEY) === "1",
@@ -7708,7 +7708,7 @@
       function openMeteorEntry(e) {
         const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
         const det = $("detail-sheet"); if (det) det.classList.add("hidden");
-        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
         const mr = $("meteor-radar-drawer");
         if (mr) { try { renderMeteorRadarUI(); } catch (err) { /* forecast is optional */ } mr.classList.remove("hidden"); }
         const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
@@ -8283,7 +8283,7 @@
           const obj = getMasterCatalog().find((x) => x.id === body && x.type === "planet");
           if (obj) { lockOntoObject(obj); return; }
         }
-        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
         const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
         const hor = raDecToAltAz(it.now.ra, it.now.dec, ss.lst, state.profile.lat);
         if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
@@ -9632,7 +9632,7 @@
       function lookTowardGalacticCentre(obj) {
         state.lockedTarget = obj;
         ["search-drawer", "detail-sheet", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
-        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
         spotSet(obj);
         const thud = $("target-hud");
         if (thud) thud.classList.remove("hidden");
@@ -9901,7 +9901,7 @@
           let tp = null;
           try { tp = SC.topocentric(obj.id, getSimDate(), state.profile.lat, state.profile.lon, 0); } catch (e) { tp = null; }
           if (!tp) { showToast(t("craftSkyNone")); return; }
-          if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+          if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
           if (tp.el < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
           if (!state.compassOn) state.slewingTo = { az: tp.az, alt: tp.el, fov: 52, globeZoom: 1.32 };
           spotSet(obj);
@@ -10144,7 +10144,7 @@
           openPlanetOrbitMode(obj.id);
           return;
         }
-        if (state.skyMode === "system3d") setSkyMode("globe3d");
+        if (state.skyMode === "system3d") setSkyMode("dome2d");
         spotSet(obj);
         const drawer = $("search-drawer");
         if (drawer) drawer.classList.add("hidden");
@@ -12372,7 +12372,7 @@
         // point at it
         const t = best.target;
         if (t) {
-          if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+          if (state.skyMode !== "dome2d") setSkyMode("dome2d");   // SKY-079: an event is watched from the ground
           const ss = computeSolarSystem(getSimDate(), p.lat, p.lon);
           let ra = t.ra, dec = t.dec;
           if (t.body) { const b = ss.bodies && ss.bodies[t.body]; if (b) { ra = b.ra; dec = b.dec; } }
@@ -12741,7 +12741,7 @@
         if (!pick) return;
         const obj = getMasterCatalog().find((x) => x.id === pick.id && x.type === "planet");
         if (!obj) return;
-        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("globe3d");
+        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
         if (!pick.upNow && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }   // below the horizon now: see it through the ground
         lockOntoObject(obj);
       }
@@ -12883,7 +12883,7 @@
           on("btn-meteor-lock-radiant", "click", () => {
             const mrDrawer = $("meteor-radar-drawer");
             if (mrDrawer) mrDrawer.classList.add("hidden");
-            if (state.skyMode === "cockpit3d") setSkyMode("globe3d");
+            if (state.skyMode === "cockpit3d") setSkyMode("dome2d");
             const hor = raDecToAltAz(hero.ra, hero.dec, ss.lst, state.profile.lat);
             if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
             state.slewingTo = { az: hor.az, alt: Math.max(-20, hor.alt), fov: 56, globeZoom: 1.18 };
@@ -12918,7 +12918,7 @@
               if (!found) return;
               const mrDrawer = $("meteor-radar-drawer");
               if (mrDrawer) mrDrawer.classList.add("hidden");
-              if (state.skyMode === "cockpit3d") setSkyMode("globe3d");
+              if (state.skyMode === "cockpit3d") setSkyMode("dome2d");
               const hor = raDecToAltAz(found.ra, found.dec, ss.lst, state.profile.lat);
               if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
               state.slewingTo = { az: hor.az, alt: hor.alt, fov: 56, globeZoom: 1.15 };
@@ -22405,7 +22405,7 @@
           syncSkyToggleButtons();
         });
         on("btn-meteor-burst", "click", () => {
-          if (state.skyMode === "cockpit3d") setSkyMode("globe3d");
+          if (state.skyMode === "cockpit3d") setSkyMode("dome2d");
           spawnMeteorBurst(8);
           showToast(state.lang === "en" ? "Meteor outburst launched!" : "Đã phóng đợt sao băng mô phỏng!");
         });
@@ -24702,7 +24702,7 @@
             state.physics.bhId = "SgrA";
             openPlanetOrbitMode("SgrA");
           } else if (app.tab === "spectrum") {
-            if (state.skyMode === "cockpit3d" || state.skyMode === "orbit3d") setSkyMode("globe3d");
+            if (state.skyMode === "cockpit3d" || state.skyMode === "orbit3d") setSkyMode("dome2d");
           }
 
           state.physicsExplainOpen = false;

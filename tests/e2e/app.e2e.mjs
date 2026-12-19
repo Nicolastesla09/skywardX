@@ -891,6 +891,8 @@ test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not 
     await page.addInitScript(() => localStorage.setItem("skw_firstrun_v1", "1"));
     await page.goto(APP);
     await page.waitForTimeout(2500);
+    await page.evaluate(() => document.getElementById("btn-mode-3d").click());   // SKY-079: the dome is the default now; this test is about the globe
+    await page.waitForTimeout(400);
     const r = await page.evaluate(async () => {
       const S = window.__skyDebug.v31().state, c = document.getElementById("sky-canvas"), sl = (ms) => new Promise((res) => setTimeout(res, ms));
       const busy = (ms) => { const t = performance.now(); while (performance.now() - t < ms) { /* spin: events a few ms apart */ } };
@@ -1447,14 +1449,14 @@ test("SKY-070: one view switcher — “🌐 Tinh Cầu ▾” opens the 5 views
     const modeIds = ["btn-mode-3d", "btn-mode-2d", "btn-mode-cockpit", "btn-mode-orbit", "btn-mode-system"];
     const visibleModes = () => page.evaluate((ids) => ids.filter((id) => document.getElementById(id).offsetParent), modeIds);
     assert.deepEqual(await visibleModes(), [], "the five buttons are folded away");
-    assert.match(await page.textContent("#btn-mode-pick"), /Tinh Cầu/);
+    assert.match(await page.textContent("#btn-mode-pick"), /Vòm Trời/, "SKY-079: the dome is the default");
     assert.equal(await page.getAttribute("#btn-mode-pick", "aria-expanded"), "false");
     await page.click("#btn-mode-pick");
     assert.equal(await page.getAttribute("#btn-mode-pick", "aria-expanded"), "true");
     assert.deepEqual(await visibleModes(), modeIds);
     const descs = await page.$$eval("#mode-menu .mb-desc", (els) => els.map((e) => e.textContent.trim()));
     assert.equal(descs.length, 5); assert.ok(descs.every((d) => d.length > 10), JSON.stringify(descs));
-    assert.equal(await page.getAttribute("#btn-mode-3d", "aria-checked"), "true");
+    assert.equal(await page.getAttribute("#btn-mode-2d", "aria-checked"), "true");
     await page.click("#btn-mode-system");
     await page.waitForTimeout(800);
     assert.equal(await page.isVisible("#mode-menu"), false, "picking closes the menu");
@@ -1722,6 +1724,33 @@ test("SKY-078: 📸 a clean photo of the sky (no app chrome) with a caption, sha
       const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#snap-share")]);
       assert.match(dl.suggestedFilename(), /^skywardx-.*\.png$/);
     }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-079: the Sky opens on Vòm Trời (the dome), and replaying an event from Thông báo stands you under it", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(800);
+    const mode = () => page.evaluate(() => window.__skyDebug.v31().state.skyMode);
+    assert.equal(await mode(), "dome2d", "the default view");
+    assert.match(await page.textContent("#btn-mode-pick"), /Vòm Trời/);
+    // someone on the globe replays a meteor shower: they are put under the dome
+    await page.click("#btn-mode-pick"); await page.click("#btn-mode-3d");
+    assert.equal(await mode(), "globe3d");
+    await page.click('.nav-btn[data-tab="news"]');
+    await page.waitForTimeout(800);
+    const act = page.locator("#news-past .news-act, #news-sky .news-act").first();
+    await act.click();
+    await page.waitForTimeout(1200);
+    assert.equal(await mode(), "dome2d", "events are watched from the ground");
+    assert.equal(await page.isVisible("#replay-bar"), true);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

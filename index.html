@@ -595,6 +595,9 @@
       color: #FF5555 !important;
       border-color: rgba(255, 42, 42, 0.45) !important;
     }
+    @media (max-width: 420px) {
+      #sky-quick-bar > button { padding-inline: 5px; }
+    }
     .phone-shell.ceiling-mode header,
     .phone-shell.ceiling-mode #sky-search-bar-wrap,
     .phone-shell.ceiling-mode #sky-hud-left,
@@ -17486,7 +17489,12 @@
           if (st && sh && !sh.classList.contains("hidden")) { const b = Math.max(10, Math.round(st.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + 8)); if (h._b !== b) { h._b = b; h.style.bottom = b + "px"; } }
         }
         setTxt("emb-note", note);
-        const ac = $("emb-acts"); ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); ac.hidden = !acts.length;
+        const ac = $("emb-acts");
+        // Keep focus and a finger's click target while live distance readouts refresh.
+        if (ac.childElementCount !== acts.length || acts.some((b, i) => !b.isEqualNode(ac.children[i]))) {
+          ac.replaceChildren(...acts);
+        }
+        ac.hidden = !acts.length;
         const x = $("emb-x"); if (x) x.setAttribute("aria-label", en ? "Leave" : "Thoát");
       }
 

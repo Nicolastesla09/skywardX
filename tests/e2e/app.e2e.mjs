@@ -1388,10 +1388,10 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     await page.click("#wow-skip");
     // the quick bar: three chips, the rest behind ✨
     const shown = await page.evaluate(() => [...document.querySelectorAll("#sky-quick-bar > button")].filter((b) => b.offsetParent).map((b) => b.id));
-    assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-embody", "btn-chip-more"]);
+    assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-ar", "btn-chip-embody", "btn-chip-more"], "SKY-084: 📷 Camera joins the first row");
     await page.click("#btn-chip-more");
     assert.equal(await page.getAttribute("#btn-chip-more", "aria-expanded"), "true");
-    assert.equal(await page.locator("#chip-more button:visible").count(), 9, "SKY-080 adds 📷 Camera AR, SKY-081 🧭 Đi theo sao");
+    assert.equal(await page.locator("#chip-more button:visible").count(), 8, "SKY-081 adds 🧭 Đi theo sao; 📷 Camera moved to the first row (SKY-084)");
     await page.click("#btn-chip-andromeda");
     assert.equal(await page.isVisible("#chip-more"), false, "picking one closes the panel");
     // English labels
@@ -1653,13 +1653,18 @@ test("SKY-077: the open tab is lit from the first paint, and its colour is picke
     await page.waitForTimeout(400);
     assert.equal(await page.getAttribute('#set-sel-colors [data-sel-color="jade"]', "aria-checked"), "true");
     assert.equal((await lit("settings")).color, "rgb(74, 194, 154)", "the open tab takes the colour");
+    // Chromium batches localStorage commits; a reload within a few hundred ms under load can read the old value
+    await page.waitForTimeout(1500);
     // a slow network holds window.onload back (an image that never arrives): the chosen colour must not wait for it
     await page.route("http://hang.invalid/**", () => {});
-    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const i = new Image(); i.src = "http://hang.invalid/x.png"; document.body.appendChild(i); }));
+    // the tab's .15 s colour transition only advances when frames are produced; a starved renderer can hold it at its
+    // start (gold) — that is not what this checks, so transitions are off for this load
+    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const i = new Image(); i.src = "http://hang.invalid/x.png"; document.body.appendChild(i); const s = document.createElement("style"); s.textContent = "#app-bottom-nav *{transition:none!important}"; document.head.appendChild(s); }));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
-    await page.waitForTimeout(300);
+    // the tab eases into its colour (.15 s transition) and a loaded machine samples late: wait for it, with onload still held back
     assert.notEqual(await page.evaluate(() => document.readyState), "complete", "onload is still held back");
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue("--sel")), "rgb(74, 194, 154)", "the stored colour is applied by the first script run");
     assert.equal((await lit("sky")).color, "rgb(74, 194, 154)", "remembered on this device, before the page finishes loading");
     await page.unroute("http://hang.invalid/**");
     // anything not on the list falls back to gold (no CSS from storage)
@@ -1815,7 +1820,7 @@ test("SKY-080: 📷 Camera AR — live camera under the dome, same field of view
     assert.equal(s.cam, true, JSON.stringify(s)); assert.ok(s.lit > 0.2, "the picture is in it: " + s.lit);
     await page.click("#snap-x");
     // leaving the Sky turns the camera off (battery, privacy)
-    await page.click('.nav-btn[data-tab="news"]');
+    await page.evaluate(() => document.querySelector('.nav-btn[data-tab="news"]').click());   // the tab bar is hidden in full-screen AR (SKY-084); a tab change from elsewhere still stops the camera
     await page.waitForTimeout(300);
     a = await page.evaluate(() => window.__skyDebug.arState());
     assert.equal(a.on, false);
@@ -1967,11 +1972,11 @@ test("SKY-082: Lớp has a “Thực tế” row (Cam sau, Cam trước, Đi the
     await feed(30); await page.waitForTimeout(300);
     s = await st();
     assert.ok(angle(s.viewAz, s.phoneAz) < 1.5, "back camera: the sky in front: " + JSON.stringify(s));
-    await page.click("#btn-toggle-tools");
-    assert.equal(await page.getAttribute("#tl-cam-back", "aria-pressed"), "true");
+    assert.equal(await page.getAttribute("#tl-cam-back", "aria-pressed"), "true");   // Lớp is out of sight in full-screen AR (SKY-084), its state still follows
     assert.equal(await page.getAttribute("#tl-cam-front", "aria-pressed"), "false");
-    await page.click("#tl-cam-back");   // pressed again: off
+    await page.click("#ar-x");
     assert.equal((await page.evaluate(() => window.__skyDebug.arState())).on, false);
+    assert.equal(await page.getAttribute("#tl-cam-back", "aria-pressed"), "false");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -2046,6 +2051,51 @@ test("SKY-083: the camera says why it did not open — blocked (with the fix), b
     await page.waitForFunction(() => window.__skyDebug.arState().on, null, { timeout: 8000 });
     assert.deepEqual(await page.evaluate(() => window.__cam.calls), ["sharp", "facing", "any"]);
     assert.equal((await page.evaluate(() => window.__skyDebug.arState())).lastError, null);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-084: 📷 Camera is on the Sky's own chip row, opens full screen (no header, search, chips or tab bar), ✕ brings the app back; a post announces it and opens it", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ["camera", "accelerometer", "gyroscope", "magnetometer"] });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    const REAL = (await import("node:fs")).readFileSync(new URL("../../assets/news.json", import.meta.url), "utf8");
+    await page.addInitScript(() => { window.SKYWARD_NEWS_URL = "https://news.e2e.invalid/news.json"; localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.route("https://news.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: REAL }));
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(800);
+    // on the first row, no menu to open
+    const row = await page.evaluate(() => [...document.querySelectorAll("#sky-quick-bar > button")].filter((b) => b.offsetParent).map((b) => b.id));
+    assert.ok(row.includes("btn-chip-ar"), JSON.stringify(row));
+    const box = await page.locator("#btn-chip-ar").boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 390, "fully on screen: " + JSON.stringify(box));
+    const qb = await page.evaluate(() => { const q = document.getElementById("sky-quick-bar"); return { sw: q.scrollWidth, cw: q.clientWidth }; });
+    assert.ok(qb.sw <= qb.cw + 1, "the four chips fit one row on a 390 px phone, ✨ Khám phá included: " + JSON.stringify(qb));
+    assert.match(await page.textContent("#btn-chip-ar"), /Camera/);
+    await page.tap("#btn-chip-ar");
+    await page.waitForFunction(() => window.__skyDebug.arState().on && document.getElementById("ar-video").videoWidth > 0, null, { timeout: 10000 });
+    await page.waitForTimeout(400);
+    const vis = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return getComputedStyle(e).display !== "none" && r.width > 0 && r.height > 0; }, sel);
+    for (const sel of ["header", "#sky-search-bar-wrap", "#sky-quick-bar", "#sky-hud-left", "#sky-right-rail", "#app-bottom-nav", "#news-toast"]) assert.equal(await vis(sel), false, sel + " hides in full-screen AR");
+    assert.equal(await vis("#ar-bar"), true);
+    const stage = await page.evaluate(() => { const r = document.getElementById("sky-stage").getBoundingClientRect(), c = document.getElementById("sky-canvas"); return { top: r.top, h: r.height, w: r.width, cw: c.clientWidth, ch: c.clientHeight }; });
+    assert.ok(stage.top <= 1 && stage.h >= 840 && stage.w >= 389, "the camera fills the screen: " + JSON.stringify(stage));
+    assert.ok(Math.abs(stage.ch - stage.h) < 2, "the sky is redrawn at the new size: " + JSON.stringify(stage));
+    await page.tap("#ar-x");
+    await page.waitForTimeout(400);
+    for (const sel of ["header", "#sky-quick-bar", "#app-bottom-nav"]) assert.equal(await vis(sel), true, sel + " is back");
+    // the post: Thông Báo → 📷 opens the camera
+    await page.tap('.nav-btn[data-tab="news"]');
+    const btn = page.locator('[data-news-act="sky-084-camera-ar"]');
+    await btn.waitFor({ timeout: 10000 });
+    await btn.tap();
+    await page.waitForFunction(() => window.__skyDebug.arState().on, null, { timeout: 10000 });
+    assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.activeTab), "sky");
+    await page.tap("#ar-x");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

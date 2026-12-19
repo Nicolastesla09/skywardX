@@ -604,6 +604,22 @@
     .phone-shell.ceiling-mode #app-bottom-nav {
       display: none !important;
     }
+    /* SKY-084: Camera AR fills the screen — the app's chrome steps aside until ✕ */
+    .phone-shell.ar-full header,
+    .phone-shell.ar-full #sky-search-bar-wrap,
+    .phone-shell.ar-full #sky-hud-left,
+    .phone-shell.ar-full #sky-right-rail,
+    .phone-shell.ar-full #sky-quick-bar,
+    .phone-shell.ar-full #chip-more,
+    .phone-shell.ar-full #sky-compass-bar,
+    .phone-shell.ar-full #app-bottom-nav,
+    .phone-shell.ar-full #news-toast,
+    .phone-shell.ar-full #guide-offer {
+      display: none !important;
+    }
+    .phone-shell.ar-full #sky-stage { height: 100%; flex: 1 1 auto; }
+    .phone-shell.ar-full .ar-bar { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+    .phone-shell.ar-full .sn-bar.up { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
     .phone-shell.ceiling-mode #sky-stage {
       height: 100%;
       flex: 1 1 auto;
@@ -1423,15 +1439,15 @@
             </div>
 
             <!-- Bottom Quick-Lock Bar: 3 chips; the rest behind ✨ (SKY-068) -->
-            <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
-              <button id="btn-chip-tonight" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
-              <button id="btn-chip-embody" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Nhập vai</button>
-              <button id="btn-chip-more" type="button" aria-expanded="false" aria-controls="chip-more" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(244,240,232,0.25)] text-[12px] font-bold text-ivory backdrop-blur-md">✨ Khám phá</button>
+            <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1 overflow-x-auto no-scrollbar z-10">
+              <button id="btn-chip-tonight" type="button" class="shrink-0 px-2 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
+              <button id="btn-chip-ar" type="button" class="shrink-0 px-2 py-1 rounded-full bg-jade/20 border border-jade text-[12px] font-bold text-jade backdrop-blur-md">📷 Camera</button>
+              <button id="btn-chip-embody" type="button" class="shrink-0 px-2 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Nhập vai</button>
+              <button id="btn-chip-more" type="button" aria-expanded="false" aria-controls="chip-more" class="shrink-0 px-2 py-1 rounded-full bg-surface/80 border border-[rgba(244,240,232,0.25)] text-[12px] font-bold text-ivory backdrop-blur-md">✨ Khám phá</button>
             </div>
 
             <!-- SKY-068: the less-used chips, one tap away -->
             <div id="chip-more" class="chip-more" hidden>
-              <button id="btn-chip-ar" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[12px] font-bold text-jade backdrop-blur-md">📷 Camera AR</button>
               <button id="btn-chip-starnav" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-bold text-gold backdrop-blur-md">🧭 Đi theo sao</button>
               <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
               
@@ -12610,6 +12626,7 @@
           switchTab(a.value); return;
         }
         if (a.type === "help") { helpOpen(true); return; }
+        if (a.type === "ar") { switchTab("sky"); arStart(a.value === "front" ? "user" : "environment"); return; }   // SKY-084
         if (a.type === "map") { switchTab("sky"); openSystemView({ level: "solar" }); return; }   // SKY-075
         if (a.type === "url") { try { window.open(a.value, "_blank", "noopener,noreferrer"); } catch (e) { /* blocked */ } return; }
         if (a.type === "search") {
@@ -17002,12 +17019,22 @@
         else msg = en ? "📷 The camera could not start. Try again, or reload the page." : "📷 Không mở được camera. Thử lại, hoặc tải lại trang.";
         showToast(msg, 7000);
       }
+      function arFull(on) {   // SKY-084: the camera fills the screen; on a phone the browser's own bars go too
+        const sh = $("phone-shell"); if (sh) sh.classList.toggle("ar-full", !!on);
+        const de = document.documentElement;
+        if (on && snPhone() && !document.fullscreenElement && de.requestFullscreen) {
+          try { de.requestFullscreen({ navigationUI: "hide" }).then(() => { AR.fs = true; }, () => {}); } catch (e) { /* not allowed here */ }
+        }
+        if (!on && AR.fs) { AR.fs = false; if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+        requestAnimationFrame(() => resizeCanvas()); setTimeout(() => resizeCanvas(), 350);
+      }
       async function arStart(facing) {
         facing = facing === "user" ? "user" : "environment";   // SKY-082: the front camera too
         const en = state.lang === "en", v = $("ar-video");
         if (!v || (state.cameraOn && AR.facing === facing)) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast(en ? "This browser has no camera access." : "Trình duyệt này không mở được camera."); return; }
         const swap = !!state.cameraOn;
+        if (!swap) arFull(true);   // inside the tap, before any await: the browser only grants full screen to a gesture
         if (swap && AR.stream) { AR.stream.getTracks().forEach((tr) => tr.stop()); AR.stream = null; }   // phones open one camera at a time
         const F = window.SkyARFov;
         let stream = null, kind = "other";
@@ -17015,7 +17042,7 @@
           try { stream = await navigator.mediaDevices.getUserMedia(c); break; }
           catch (e) { kind = F.cameraErrorKind(e); AR.lastError = (e && e.name) || "Error"; if (!F.retryable(kind)) break; }
         }
-        if (!stream) { if (swap) arStop(); arCameraHelp(kind); return; }
+        if (!stream) { if (swap) arStop(); else arFull(false); arCameraHelp(kind); return; }
         AR.lastError = null;
         AR.stream = stream; AR.facing = facing; v.srcObject = stream; v.classList.add("active");
         try { await v.play(); } catch (e) { /* autoplay muted plays on its own */ }
@@ -17043,12 +17070,14 @@
         if (AR.ourCompass && state.compassOn) state.compassOn = false;
         AR.ourCompass = false;
         if (was) { state.fov = AR.prevFov || 64; state.fovTarget = null; }
+        arFull(false);
         tlSync();
       }
       function arInit() {
         on("btn-chip-ar", "click", () => { if (state.activeTab !== "sky") switchTab("sky"); arStart(); });
         on("ar-x", "click", arStop);
         on("ar-flip", "click", () => arStart(AR.facing === "user" ? "environment" : "user"));   // SKY-082
+        document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) AR.fs = false; requestAnimationFrame(() => resizeCanvas()); });
         on("ar-reset", "click", () => { AR.cal = { daz: 0, dalt: 0, k: 1 }; storageSet(arKey(), JSON.stringify(AR.cal)); arSyncFov(); showToast(state.lang === "en" ? "Alignment reset" : "Đã căn lại từ đầu"); });
         document.addEventListener("visibilitychange", () => { if (document.hidden && state.cameraOn) arStop(); });
       }

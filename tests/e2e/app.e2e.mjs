@@ -1391,7 +1391,7 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-embody", "btn-chip-more"]);
     await page.click("#btn-chip-more");
     assert.equal(await page.getAttribute("#btn-chip-more", "aria-expanded"), "true");
-    assert.equal(await page.locator("#chip-more button:visible").count(), 7);
+    assert.equal(await page.locator("#chip-more button:visible").count(), 8, "SKY-080 adds 📷 Camera AR");
     await page.click("#btn-chip-andromeda");
     assert.equal(await page.isVisible("#chip-more"), false, "picking one closes the panel");
     // English labels
@@ -1751,6 +1751,71 @@ test("SKY-079: the Sky opens on Vòm Trời (the dome), and replaying an event f
     await page.waitForTimeout(1200);
     assert.equal(await mode(), "dome2d", "events are watched from the ground");
     assert.equal(await page.isVisible("#replay-bar"), true);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-080: 📷 Camera AR — live camera under the dome, same field of view, drag/scroll to align (remembered), 🎯 resets, 📸 keeps the picture, stops when you leave", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ["camera", "accelerometer", "gyroscope", "magnetometer"] });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(800);
+    // reachable in the basic layout: Khám phá → 📷 Camera AR
+    await page.click("#btn-chip-more");
+    assert.equal(await page.isVisible("#btn-chip-ar"), true);
+    await page.click("#btn-chip-ar");
+    await page.waitForFunction(() => window.__skyDebug.arState().on && document.getElementById("ar-video").videoWidth > 0, null, { timeout: 10000 });
+    let a = await page.evaluate(() => window.__skyDebug.arState());
+    assert.equal(a.mode, "dome2d"); assert.equal(a.compass, true, "the dome follows the phone");
+    assert.equal(await page.isVisible("#ar-bar"), true);
+    await page.waitForTimeout(400);   // the picture fades in over 0.25 s
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("ar-video")).opacity), "1");
+    assert.ok(a.expectFov > 10 && Math.abs(a.fov - a.expectFov) < 0.6, "the sky has the camera's field of view: " + JSON.stringify(a));
+    assert.equal(a.art, false, "no drawings over the real landscape");
+    // a sensor reading, then a drag: the alignment turns the sky, and is kept
+    const feed = () => page.evaluate(() => { for (let i = 0; i < 60; i++) window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { alpha: 30, beta: 80, gamma: 0, absolute: true })); });
+    await feed(); await page.waitForTimeout(200);
+    const az0 = (await page.evaluate(() => window.__skyDebug.arState())).viewAz;
+    await page.mouse.move(150, 400); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(150 + i * 10, 400);
+    await page.mouse.up();
+    await feed(); await page.waitForTimeout(200);
+    a = await page.evaluate(() => window.__skyDebug.arState());
+    assert.ok(Math.abs(a.cal.daz) > 1, "dragging aligned it: " + JSON.stringify(a.cal));
+    const d = ((a.viewAz - az0 - a.cal.daz + 540) % 360) - 180;
+    assert.ok(Math.abs(d) < 1, "the sensor heading plus the alignment: " + JSON.stringify({ az0, a }));
+    assert.equal(a.on, true, "a drag does not leave AR");
+    await page.waitForTimeout(400);   // written once the drag settles (250 ms)
+    const saved = JSON.parse(await page.evaluate(() => localStorage.getItem("skw_ar_cal_v1")));
+    assert.ok(Math.abs(saved.daz - a.cal.daz) < 1e-9, "remembered on this device");
+    // the wheel (a pinch on the phone) scales the sky to the lens
+    const k0 = a.cal.k;
+    await page.mouse.move(200, 400); await page.mouse.wheel(0, -200); await page.waitForTimeout(300);
+    a = await page.evaluate(() => window.__skyDebug.arState());
+    assert.notEqual(a.cal.k, k0); assert.ok(Math.abs(a.fov - a.expectFov) < 0.6, JSON.stringify(a));
+    // 🎯 back to the plain sensor
+    await page.click("#ar-reset");
+    a = await page.evaluate(() => window.__skyDebug.arState());
+    assert.deepEqual(a.cal, { daz: 0, dalt: 0, k: 1 });
+    // 📸 keeps the camera picture under the sky
+    await page.click("#btn-snap");
+    await page.waitForSelector("#snap-sheet:not([hidden])");
+    const s = await page.evaluate(() => window.__skyDebug.snapLast());
+    assert.equal(s.cam, true, JSON.stringify(s)); assert.ok(s.lit > 0.2, "the picture is in it: " + s.lit);
+    await page.click("#snap-x");
+    // leaving the Sky turns the camera off (battery, privacy)
+    await page.click('.nav-btn[data-tab="news"]');
+    await page.waitForTimeout(300);
+    a = await page.evaluate(() => window.__skyDebug.arState());
+    assert.equal(a.on, false);
+    assert.equal(await page.evaluate(() => document.getElementById("ar-video").srcObject), null, "the stream is released");
+    assert.equal(a.compass, false, "the compass AR turned on is turned off with it");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

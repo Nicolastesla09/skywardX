@@ -1665,3 +1665,63 @@ test("SKY-077: the open tab is lit from the first paint, and its colour is picke
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("SKY-078: 📸 a clean photo of the sky (no app chrome) with a caption, shared through the phone's share sheet or saved", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => {
+      localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1");
+      window.__shared = null;
+      Object.defineProperty(navigator, "canShare", { configurable: true, value: (d) => !!(d && d.files && d.files.length) });
+      Object.defineProperty(navigator, "share", { configurable: true, value: async (d) => { window.__shared = { name: d.files[0].name, type: d.files[0].type, size: d.files[0].size, text: d.text || "" }; } });
+    });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.waitForTimeout(1500);
+    // from the right-hand rail
+    assert.equal(await page.isVisible("#btn-snap"), true);
+    await page.click("#btn-snap");
+    await page.waitForSelector("#snap-sheet:not([hidden])", { timeout: 8000 });
+    const snap = () => page.evaluate(() => window.__skyDebug.snapLast());
+    let s = await snap();
+    assert.ok(s.w >= 390 && s.h >= 500, "full sky, device pixels: " + JSON.stringify(s));
+    assert.equal(s.title, "Bầu trời đêm");
+    assert.match(s.line, /\d\d\/\d\d\/\d{4} · \d\d:\d\d · TP\.HCM/, "a city from the list is named by default");
+    assert.ok(s.lit > 0.02, "the photo is the sky, not a blank frame: " + s.lit);
+    assert.equal(await page.evaluate(() => document.getElementById("snap-img").naturalWidth > 0), true, "the preview shows it");
+    // the place can be taken off
+    await page.click("#snap-place");
+    s = await snap();
+    assert.doesNotMatch(s.line, /TP\.HCM/);
+    assert.equal(await page.getAttribute("#snap-place", "aria-checked"), "false");
+    // share through the phone
+    await page.click("#snap-share");
+    await page.waitForFunction(() => window.__shared, null, { timeout: 8000 });
+    const sh = await page.evaluate(() => window.__shared);
+    assert.match(sh.name, /^skywardx-\d{4}-\d\d-\d\d-\d{4}\.png$/); assert.equal(sh.type, "image/png"); assert.ok(sh.size > 5000);
+    assert.equal(await page.isVisible("#snap-sheet"), false, "the sheet closes after sharing");
+    // a meteor shower replay: the event's own button, the event in the caption
+    await page.evaluate(() => { const f = window.__skyDebug.v31; });
+    await page.click('.nav-btn[data-tab="news"]');
+    await page.waitForTimeout(800);
+    const past = page.locator("#news-past .news-act").first();
+    if (await past.count()) {
+      await past.click();
+      await page.waitForTimeout(1500);
+      assert.equal(await page.isVisible("#replay-snap"), true);
+      await page.click("#replay-snap");
+      await page.waitForSelector("#snap-sheet:not([hidden])");
+      s = await snap();
+      assert.doesNotMatch(s.title, /^[⏪🔴🔭]/u);
+      assert.equal(s.title.length > 3 && s.title !== "Bầu trời đêm", true, s.title);
+      // no share sheet on this device → the photo is saved
+      await page.evaluate(() => { Object.defineProperty(navigator, "canShare", { configurable: true, value: () => false }); });
+      const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#snap-share")]);
+      assert.match(dl.suggestedFilename(), /^skywardx-.*\.png$/);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

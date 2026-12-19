@@ -13,8 +13,16 @@ Trước đó (build 3, b6cf68c): đã đóng gói Android/iOS; còn chờ chủ
 - [x] T3. ⤢ (#btn-zoom-fit) = skyZoomFit() + setImmersive toggle; đổi title/aria-label VI/EN. (xong)
 - [x] T4. Che sao: app/core/sky-mask.js (mới), tests/sky-mask.test.mjs, index.html (#ar-occluder, vòng lặp mask, nút 🏠 trên #ar-bar, snapGrab), sw.js. (xong; e2e header/👁/⤢/AR occluder chạy xanh bằng Playwright)
 - [x] T5. Trial chia sẻ: app/core/share-trial.js (mới), tests/share-trial.test.mjs, assets/license-client.js (cap share_unlimited), tests/entitlements.test.mjs, index.html (snap sheet + pricing-modal), mobile/app.mjs, mobile/subscription.mjs, sw.js. (xong; web pricing text nằm ở assets/account.js, mobile dùng mobile/app.mjs; e2e 49/49 xanh)
-- [ ] T6. Build preview: .github/workflows/mobile-release.yml thêm push trigger gate "[mobile-preview]", push, tải artifact vào dist/Skyward-1.0.0/build-<n>/, rồi trả workflow về chỉ dispatch.
-- [ ] T7. Review Opus + chốt STATE.md.
+- [x] T6. Build preview: e2b46f7 → [build 4](https://github.com/Nicolastesla09/skywardX/actions/runs/50498479094) xanh (quality, android, ios). Tải về dist/Skyward-1.0.0/build-4/, sha256sum -c OK. Workflow đã trả về chỉ dispatch.
+  - Skyward-1.0.0-debug.apk b1250173c2c8f648739fa34b72d1a197528d62a4781631aa230ecd1b13d8b602
+  - Skyward-1.0.0-simulator.zip 5f49f8b4992ccfda1787644793c52cddb95a5af2a2732d7e447df8490885080f
+- [x] T7. Review Opus: không lỗi chặn. Chạy lại 309/309 unit, 13/13 mobile, lint, location, build-site, mobile build đều pass.
+
+## Review
+- Che sao là heuristic: mái nhà tối sát trời tối hoặc nhà trắng dưới trời mây có thể bị đoán sai. Chưa nối horizonRow (cảm biến). Chưa thử trên camera điện thoại thật, chỉ ảnh tổng hợp và video giả.
+- Trial chia sẻ trên web lưu ở localStorage nên xoá dữ liệu sẽ reset. App native lấy mốc sớm hơn giữa local và RevenueCat firstSeen, chỉ khi store đã cấu hình. Bản preview ẩn mua hàng nên hết 7 ngày chỉ thấy màn Pro không mua được.
+- Lời nhắn "từ $1.99/tháng" khi chặn chỉ hiện trên web; native mở màn Pro của cửa hàng (gói năm).
+- Dừng tại: chờ chủ app cài APK thử trên máy thật, đặc biệt camera AR ban đêm. Tiếp theo: cấu hình ký + RevenueCat để build release (mobile/README.md).
 
 ## Verification
 - node --test --test-concurrency=2 worker/test/*.test.mjs tests/*.test.mjs

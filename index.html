@@ -398,6 +398,14 @@
     .ar-bar { position: absolute; left: 10px; right: 56px; bottom: 54px; z-index: 32; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border-radius: 16px; border: 1px solid rgba(74, 194, 154, 0.5); }
     .ar-bar[hidden] { display: none; }
     .ar-hint { flex: 1; min-width: 0; font: 600 12px/1.3 Inter, system-ui, sans-serif; color: #CFF5E6; }
+    /* SKY-083: utilities the markup uses but the prebuilt Tailwind sheet lacks — without them the time bar, the
+       missions/meteor drawers, the physics lab and the target card had no background over the Milky Way */
+    .bg-obsidian\/92 { background-color: rgba(7, 9, 15, 0.92); }
+    .bg-obsidian\/94 { background-color: rgba(7, 9, 15, 0.94); }
+    .bg-black\/70 { background-color: rgba(0, 0, 0, 0.7); }
+    .bg-jade\/8 { background-color: rgba(74, 194, 154, 0.08); }
+    .bg-vermilion\/8 { background-color: rgba(224, 90, 71, 0.08); }
+    .text-ivory\/88 { color: rgba(244, 240, 232, 0.88); }
     /* SKY-081: 🧭 Đi theo sao */
     .sn-bar { position: absolute; left: 10px; right: 56px; bottom: 54px; z-index: 32; display: flex; flex-direction: column; gap: 6px; padding: 6px 6px 6px 12px; border-radius: 16px; border: 1px solid rgba(223, 188, 114, 0.55); }
     .sn-bar[hidden], .sn-safe[hidden] { display: none; }
@@ -6559,7 +6567,7 @@
       }
 
       let toastTimer = null;
-      function showToast(msg) {
+      function showToast(msg, ms) {
         const el = $("toast");
         if (!el) return;
         el.textContent = msg;
@@ -6569,7 +6577,7 @@
         toastTimer = setTimeout(() => {
           el.classList.add("opacity-0", "translate-y-3");
           el.classList.remove("opacity-100", "translate-y-0");
-        }, 2400);
+        }, ms || 2400);
       }
 
       /* =================================================================
@@ -13916,6 +13924,10 @@
         ctx.restore();
       }
 
+      function labelInk(c) {   // SKY-083: a label's colour at full strength (fading is done with globalAlpha)
+        const m = typeof c === "string" && c.match(/^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/);
+        return m && Number(m[4]) < 0.92 ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0.95)` : c;
+      }
       function flushLabelQueue(queue) {
         if (state.immersive) return;
         queue.sort((a, b) => b.priority - a.priority);
@@ -13986,11 +13998,15 @@
               ctx.roundRect(chosen.cx - bw * 0.5, chosen.cy - th - 1, bw, bh, 5);
               ctx.fill();
               ctx.stroke();
-            } else {
-              ctx.shadowColor = "rgba(4, 6, 11, 0.9)";
-              ctx.shadowBlur = 4;
             }
-            ctx.fillStyle = item.color;
+            /* SKY-083: a dark outline under every sky label, so it reads over the bright, gold-brown Milky Way */
+            ctx.lineJoin = "round"; ctx.miterLimit = 2;
+            ctx.lineWidth = item.pillBg ? 2 : 3.2;
+            ctx.strokeStyle = "rgba(4, 6, 11, 0.88)";
+            if (!item.pillBg) { ctx.shadowColor = "rgba(4, 6, 11, 0.9)"; ctx.shadowBlur = 4; }
+            ctx.strokeText(item.text, chosen.cx, chosen.cy);
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = labelInk(item.color);
             ctx.fillText(item.text, chosen.cx, chosen.cy);
             ctx.restore();
           }
@@ -16973,6 +16989,19 @@
         const x = $("ar-x"); if (x) x.setAttribute("aria-label", en ? "Turn the camera off" : "Tắt camera");
         const fl = $("ar-flip"); if (fl) fl.setAttribute("aria-label", en ? "Switch front / back camera" : "Đổi camera trước / sau");
       }
+      function arCameraHelp(kind) {   // SKY-083: say why, and what to do
+        const en = state.lang === "en", native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        let msg;
+        if (!window.isSecureContext) msg = en ? "The camera only works over https." : "Camera chỉ chạy khi trang mở bằng https.";
+        else if (kind === "blocked") msg = native
+          ? (en ? "📷 Camera is blocked: Android Settings → Apps → SkyWardX → Permissions → Camera → Allow." : "📷 Camera đang bị chặn: Cài đặt Android → Ứng dụng → SkyWardX → Quyền → Camera → Cho phép.")
+          : (en ? "📷 Camera is blocked for this site: tap the 🔒 by the address → Permissions → Camera → Allow, then reload. Also check the browser's own Camera permission in Android Settings → Apps."
+                : "📷 Trang đang bị chặn camera: bấm 🔒 cạnh địa chỉ → Quyền → Camera → Cho phép, rồi tải lại. Kiểm tra thêm quyền Camera của trình duyệt trong Cài đặt Android → Ứng dụng.");
+        else if (kind === "busy") msg = en ? "📷 The camera is busy — close the camera app or any video call, then try again." : "📷 Camera đang bận — đóng app camera hoặc cuộc gọi video rồi thử lại.";
+        else if (kind === "missing") msg = en ? "📷 No camera found for this view on this device." : "📷 Máy này không có camera phù hợp cho chế độ này.";
+        else msg = en ? "📷 The camera could not start. Try again, or reload the page." : "📷 Không mở được camera. Thử lại, hoặc tải lại trang.";
+        showToast(msg, 7000);
+      }
       async function arStart(facing) {
         facing = facing === "user" ? "user" : "environment";   // SKY-082: the front camera too
         const en = state.lang === "en", v = $("ar-video");
@@ -16980,9 +17009,14 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast(en ? "This browser has no camera access." : "Trình duyệt này không mở được camera."); return; }
         const swap = !!state.cameraOn;
         if (swap && AR.stream) { AR.stream.getTracks().forEach((tr) => tr.stop()); AR.stream = null; }   // phones open one camera at a time
-        let stream;
-        try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
-        catch (e) { if (swap) arStop(); showToast(en ? "Allow the camera for SkyWardX to use AR." : "Hãy cho SkyWardX dùng camera để bật AR."); return; }
+        const F = window.SkyARFov;
+        let stream = null, kind = "other";
+        for (const c of F.cameraAttempts(facing)) {   // SKY-083: lighter requests when the phone refuses the first
+          try { stream = await navigator.mediaDevices.getUserMedia(c); break; }
+          catch (e) { kind = F.cameraErrorKind(e); AR.lastError = (e && e.name) || "Error"; if (!F.retryable(kind)) break; }
+        }
+        if (!stream) { if (swap) arStop(); arCameraHelp(kind); return; }
+        AR.lastError = null;
         AR.stream = stream; AR.facing = facing; v.srcObject = stream; v.classList.add("active");
         try { await v.play(); } catch (e) { /* autoplay muted plays on its own */ }
         AR.cal = window.SkyARFov.parseCal(storageGet(arKey()));
@@ -18824,7 +18858,7 @@
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
           snapLast: () => SNAP.base && SNAP.cap ? { w: SNAP.base.width, h: SNAP.base.height, title: SNAP.cap.title, line: SNAP.cap.line, lit: SNAP.lit, cam: !!SNAP.cam } : null,   // SKY-078
-          arState: () => ({ facing: AR.facing, on: !!state.cameraOn, mode: state.skyMode, compass: !!state.compassOn, fov: state.fov, expectFov: arExpectFov(), cal: Object.assign({}, AR.cal), viewAz: state.viewAz, art: !!(state.showConstellationArt && !state.cameraOn) }),   // SKY-080
+          arState: () => ({ lastError: AR.lastError || null, facing: AR.facing, on: !!state.cameraOn, mode: state.skyMode, compass: !!state.compassOn, fov: state.fov, expectFov: arExpectFov(), cal: Object.assign({}, AR.cal), viewAz: state.viewAz, art: !!(state.showConstellationArt && !state.cameraOn) }),   // SKY-080
           navState: () => ({ on: !!state.starNavOn, bearing: SN.bearing, followId: SN.obj ? SN.obj.id : null, course: SN.course, heading: state.phoneAz, dark: SN.dark, mins: SN.mins, target: SN.t ? { id: SN.t.id, name: SN.t.name, az: SN.t.az, alt: SN.t.alt, off: SN.t.off } : null }),   // SKY-081
           sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, embody: s.embody ? { kind: s.embody.kind, id: s.embody.id, look: s.embody.look } : null, embHud: !$("emb-hud").hidden, embCam: s.embody && s.embody.cam ? { dist: s.embody.cam.dist, lat: s.embody.cam.lat, lon: s.embody.cam.lon } : null, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),

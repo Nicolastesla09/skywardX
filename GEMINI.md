@@ -1,17 +1,21 @@
-# SkywardX — Workspace Engineering Rules (`GEMINI.md`)
+# SkywardX — Gemini Tool Guide (`GEMINI.md`)
 
-Follow `AGENTS.md` and `docs/PROGRESS.md` on every task in this repository.
+All shared coordination rules, Routing V3 policy, branch/GitHub permissions, and engineering guardrails live in **[`AGENTS.md`](AGENTS.md)**. Use **[`docs/handoffs/TEMPLATE.md`](docs/handoffs/TEMPLATE.md)** for per-ticket handoffs.
 
-## Coordination & Model Governance
-- **Orchestration**: Codex (primary) ↔ Claude Opus High (co-orchestrator/critic) → Gemini Neon High (backup orchestrator).
-- **Implementation**: Antigravity Gemini Hydrogen High is the designated coding agent. Never switch coding models without explicit user approval.
-- **Handoff hygiene**: Keep `docs/PROGRESS.md` and `docs/ADR-*.md` current after each `SKY-xxx` ticket. Work in atomic commits on feature branches based on `feature/android-revenuecat` (`aedaefd`) unless instructed otherwise.
+## Start of Session
+1. Read `AGENTS.md` and the active `docs/handoffs/<TICKET-ID>.md` (or `docs/HANDOFF.md` when starting a new ticket).
+2. Run `git status` and verify your branch is branched from `origin/main`.
+3. Confirm you hold `Active Writer (Lock)` in the ticket handoff before editing any file.
 
-## Hard Technical Guardrails
-1. **Modularize out of `index.html`**: Do not bloat `index.html` further. Place new subsystems (KaTeX UI, equations styling, Google auth helpers, tests) into `assets/`, `worker/src/`, `mobile/`, and `tests/`.
-2. **Preserve `mobile/build.mjs` integration**: Keep exact `<script src="./assets/account.js"></script>` and `<script src="./assets/license-client.js"></script>` placement and `#pricing-modal` boundaries valid, and run `cd mobile && npm test && npm run build` after changes touching `index.html`, `assets/account.*`, `assets/license-client.js`, or `mobile/`.
-3. **Zero client-side privilege escalation**: `owner`, `founder`, `pro`, and `educator` tiers on web/account sessions come strictly from verified Worker `/api/session` or `/api/auth/google/*` responses (or verified RevenueCat entitlements on Android for local `pro`). Never trust `localStorage`, query parameters, or email strings submitted by the browser.
-4. **Privacy boundary**: Guest sessions and local Tử Vi / birth-profile data (`skyward_profile*`) stay on-device and are never sent to auth/billing endpoints.
-5. **Offline-first KaTeX & Assets**: All math rendering CSS/JS/`.woff2` fonts live under `assets/vendor/katex/` and must be listed in `sw.js` `CORE_ASSETS`. Never inject raw untrusted strings into HTML or LaTeX.
-6. **Physics Consistency**: Never use `||` fallback for numeric parameters where `0` is valid (`relBeta === 0`, `specLogEv === 0`, etc.). Always check `Number.isFinite(...)`.
-7. **Billing Safety**: Keep `BILLING_MODE = "disabled"` (or `"test"` in isolated test D1 only) unless explicitly directed to enable production payments.
+## Implementation Discipline for Gemini Sessions
+- **Keep `index.html` surgical**: Place new subsystems, UI controllers, styles, and tests under `app/`, `assets/`, `worker/src/`, `mobile/`, and `tests/`.
+- **Preserve mobile & offline invariants**: Keep `mobile/build.mjs` script/modal markers (`<script src="./assets/account.js"></script>`, `<script src="./assets/license-client.js"></script>`, `#pricing-modal`) intact and register offline assets (including `assets/vendor/katex/`) in `sw.js` `CORE_ASSETS`.
+- **Zero-valid numeric safety**: Use `Number.isFinite(...)` rather than `||` fallbacks for numeric physics parameters where `0` is valid (`relBeta === 0`, `specLogEv === 0`, etc.).
+- **Security & privacy defaults**: Never commit secrets, never grant privileges from client storage/params/payloads, keep `skyward_profile*` and observer location local, and leave `BILLING_MODE` disabled unless explicitly approved by the owner.
+- **PowerShell test note**: On Windows PowerShell 5.1, `node --test` does not expand `*.test.mjs` globs automatically—pass explicit file paths via `Get-ChildItem`.
+- **Handoff & Draft PR**: Record exact `Tested SHA`, honest `PASS` / `FAIL` / `NOT RUN` results, blockers, and exact next step in `docs/handoffs/<TICKET-ID>.md`. Release or transfer `Active Writer` on pause/handoff.
+
+## Boundaries
+- Edit files only inside `Nicolastesla09/skywardX` (never modify `~/.gemini/`, `~/.claude/`, or `~/.codex/`).
+- Push only the ticket branch and open a Draft PR targeting `main`.
+- Never force-push, merge `main`, deploy, publish, commit secrets, call the $100 API tier, or claim cross-agent fallback was tested.

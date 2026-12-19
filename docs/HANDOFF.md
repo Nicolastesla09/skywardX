@@ -1,8 +1,8 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-- **Branch**: `main` (latest `feat/compass-clearance-and-cosmic-audio` off `bef1969`)
-- **Last Updated**: 2026-12-14
-- **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
+- **Role**: Repository-level historical session & work-log index (active per-ticket handoffs live in `docs/handoffs/<TICKET-ID>.md`, copied from `docs/handoffs/TEMPLATE.md`).
+- **Integration Base**: `origin/main` (canonical rules & Routing V3 policy in `AGENTS.md`).
+- **Last Updated**: 2026-12-19 (per-ticket work log below through `SKY-084`)
 
 ## 1. Completed Items (`SKY-001` .. `SKY-012` & UI/Simulation Upgrades)
 
@@ -41,8 +41,9 @@
 - **Live Netlify ↔ Cloudflare Worker Check** (`https://skywardx.netlify.app/api/*`): Verified Founder badge (`FOUNDER`) active after Google Sign-In.
 
 ## 2. Current Exact File / Task in Progress
-- **Active plan**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md`. P0 code (SKY-015, 016, 022, 021) and P1 SKY-018 done on branch `claude/gifted-cannon-ejodz8` (PR #25). Not merged to `main` yet.
-- **Routing (owner-approved 2026-12-14)**: Coder = Antigravity Gemini Hydrogen High → fallback Codex Astra 6.3 Medium. Reviewer = Claude Opus High → fallback Codex Astra 6.3 High. Planner = Claude Opus High → Codex Astra 6.3 High when Claude is near token exhaustion. For the P0 batch the owner told Claude to continue, so Claude implemented it (see §5).
+- **Active handoffs**: Per-ticket state, branch, `Tested SHA`, `Active Writer (Lock)`, and next step live in `docs/handoffs/<TICKET-ID>.md` (created from `docs/handoffs/TEMPLATE.md`).
+- **Routing policy**: Follow **Routing V3 Policy** in `AGENTS.md` (policy only; no global config changes; no $100 API calls; cross-agent fallback is NOT tested).
+- **Historical note**: `docs/superpowers/plans/2026-12-14-sky-015-026-hardening.md` (PR #25) was merged to `main` (`c5eae12`); subsequent tickets `SKY-017`..`SKY-084` are logged in §5 below.
 - `BILLING_MODE` remains `"disabled"`.
 
 ## 3. Exact Next Command / Test to Run

@@ -8,7 +8,7 @@ Skyward 1.0.0 • nhánh feat/sky-013-mobile-release (gốc 482813f). Plan: Opus
 Trước đó (build 3, b6cf68c): đã đóng gói Android/iOS; còn chờ chủ app cấu hình ký, RevenueCat, trang quyền riêng tư (xem mobile/README.md).
 
 ## Checklist
-- [ ] T1. Header giữa: index.html (header ~dòng 683) đổi sang grid 1fr_auto_1fr.
+- [x] T1. Header giữa: index.html (header ~dòng 683) đổi sang grid 1fr_auto_1fr. (xong: grid #brand-row 1fr auto 1fr bằng CSS trong index.html)
 - [ ] T2. 👁 chỉ ẩn chrome: index.html setImmersive, xoá IMM_FLAGS/immApplyFlags/immRestoreFlags, bỏ guard state.immersive trong code vẽ canvas; cập nhật immToast VI/EN và test liên quan.
 - [ ] T3. ⤢ (#btn-zoom-fit) = skyZoomFit() + setImmersive toggle; đổi title/aria-label VI/EN.
 - [ ] T4. Che sao: app/core/sky-mask.js (mới), tests/sky-mask.test.mjs, index.html (#ar-occluder, vòng lặp mask, nút 🏠 trên #ar-bar, snapGrab), sw.js.

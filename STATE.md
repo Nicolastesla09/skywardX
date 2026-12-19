@@ -16,6 +16,9 @@ Trước đó (build 3, b6cf68c): đã đóng gói Android/iOS; còn chờ chủ
 - [x] T6. Build preview: e2b46f7 → [build 4](https://github.com/Nicolastesla09/skywardX/actions/runs/50498479094) xanh (quality, android, ios). Tải về dist/Skyward-1.0.0/build-4/, sha256sum -c OK. Workflow đã trả về chỉ dispatch.
   - Skyward-1.0.0-debug.apk b1250173c2c8f648739fa34b72d1a197528d62a4781631aa230ecd1b13d8b602
   - Skyward-1.0.0-simulator.zip 5f49f8b4992ccfda1787644793c52cddb95a5af2a2732d7e447df8490885080f
+- [x] T6b. 717d10f: header luôn ghi "Bản Đồ Sao & Tử Vi" ở mọi chế độ (chủ app chốt); ẩn khung quyền lợi Founder trống với Explorer (.founder-perks[hidden], lỗi có từ 1df10ca). [build 5](https://github.com/Nicolastesla09/skywardX/actions/runs/50501531515) xanh, tải về dist/Skyward-1.0.0/build-5/, sha256sum -c OK.
+  - Skyward-1.0.0-debug.apk 9998d09ff84771288e98636821fe6632d27e4037e1fbcc472ba404e598367b35
+  - Skyward-1.0.0-simulator.zip db84c9920d856a6ab0c5e326595be5be1b8d4380ef5bc058996cb390b19c4830
 - [x] T7. Review Opus: không lỗi chặn. Chạy lại 309/309 unit, 13/13 mobile, lint, location, build-site, mobile build đều pass.
 
 ## Review

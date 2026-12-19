@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON((inputs.platform == 'android' && '["android"]') || (inputs.platform == 'ios' && '["ios"]') || '["android","ios"]') }}
+        platform: ${{ fromJSON(((github.event_name == 'push' || inputs.platform == 'android') && '["android"]') || (inputs.platform == 'ios' && '["ios"]') || '["android","ios"]') }}
     runs-on: ${{ matrix.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 35
     defaults:

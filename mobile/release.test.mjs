@@ -12,6 +12,7 @@ test("both native projects use the release identity and app version", () => {
   assert.ok(ios.includes("PRODUCT_BUNDLE_IDENTIFIER = " + config.appId + ";"));
   assert.ok(ios.includes("MARKETING_VERSION = " + version + ";"));
   assert.ok(read("android/app/build.gradle").includes('applicationId "' + config.appId + '"'));
+  assert.match(read("android/app/build.gradle"), /versionCode = .*SKYWARD_BUILD_NUMBER.*\.toInteger\(\)/);
   assert.match(read("ios/App/App/Info.plist"), /NSCameraUsageDescription/);
   assert.match(ios, /PrivacyInfo.xcprivacy in Resources/);
 });

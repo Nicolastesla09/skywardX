@@ -7,6 +7,7 @@
   "use strict";
   const DEG = Math.PI / 180;
   const DEFAULT_LONG_FOV = 67;
+  const FRONT_LONG_FOV = 72;   // SKY-082: selfie cameras are a little wider (≈22–24 mm equivalent)
   const DEFAULT_CAL = Object.freeze({ daz: 0, dalt: 0, k: 1 });
   const LIM = { daz: 45, dalt: 20, kMin: 0.7, kMax: 1.4 };
 
@@ -31,7 +32,16 @@
     return ok ? clampCal(o) : Object.assign({}, DEFAULT_CAL);
   }
 
-  const api = { DEFAULT_LONG_FOV, DEFAULT_CAL, screenFov, parseCal, clampCal };
+  /* SKY-082: the front camera looks out of the screen, the opposite way to the back camera: the sky it sees is the
+     one behind the phone (azimuth + 180°) and its tilt is mirrored (alt → −alt). The picture is shown as the camera
+     takes it (not mirrored like a selfie preview), so the dome is drawn for that direction with no flip. */
+  function facingView(v, facing) {
+    if (facing !== "user") return { az: v.az, alt: v.alt };
+    return { az: ((v.az + 180) % 360 + 360) % 360, alt: -v.alt };
+  }
+  function longFovFor(facing) { return facing === "user" ? FRONT_LONG_FOV : DEFAULT_LONG_FOV; }
+
+  const api = { DEFAULT_LONG_FOV, FRONT_LONG_FOV, DEFAULT_CAL, screenFov, parseCal, clampCal, facingView, longFovFor };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkyARFov = api;
 })(typeof window !== "undefined" ? window : globalThis);

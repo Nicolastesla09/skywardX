@@ -25,3 +25,12 @@ test("SKY-080: the user's alignment is read back clamped; anything else is the d
   for (const bad of [null, "", "x", "[]", '{"daz":"1"}', '{"k":null}']) assert.deepEqual(A.parseCal(bad), A.DEFAULT_CAL, String(bad));
   assert.deepEqual(A.clampCal({ daz: -50, dalt: 30, k: 0.1 }), { daz: -45, dalt: 20, k: 0.7 });
 });
+
+test("SKY-082 front camera: it looks out of the screen, so the sky behind the phone; a wider lens by default", () => {
+  assert.deepEqual(A.facingView({ az: 30, alt: 20 }, "user"), { az: 210, alt: -20 });
+  assert.deepEqual(A.facingView({ az: 300, alt: -10 }, "user"), { az: 120, alt: 10 });
+  assert.deepEqual(A.facingView({ az: 30, alt: 20 }, "environment"), { az: 30, alt: 20 });
+  assert.equal(A.longFovFor("user"), 72);
+  assert.equal(A.longFovFor("environment"), A.DEFAULT_LONG_FOV);
+  assert.ok(A.screenFov({ vw: 1080, vh: 1920, cw: 390, ch: 660, longFov: A.longFovFor("user") }) > A.screenFov({ vw: 1080, vh: 1920, cw: 390, ch: 660 }));
+});

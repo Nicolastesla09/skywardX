@@ -1653,11 +1653,15 @@ test("SKY-077: the open tab is lit from the first paint, and its colour is picke
     await page.waitForTimeout(400);
     assert.equal(await page.getAttribute('#set-sel-colors [data-sel-color="jade"]', "aria-checked"), "true");
     assert.equal((await lit("settings")).color, "rgb(74, 194, 154)", "the open tab takes the colour");
-    await page.reload();
+    // a slow network holds window.onload back (an image that never arrives): the chosen colour must not wait for it
+    await page.route("http://hang.invalid/**", () => {});
+    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const i = new Image(); i.src = "http://hang.invalid/x.png"; document.body.appendChild(i); }));
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
-    // boot can run late on a loaded machine: wait for the colour (still fails if it is never remembered)
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#app-bottom-nav [data-tab="sky"]')).color === "rgb(74, 194, 154)", null, { timeout: 5000 }).catch(() => {});
-    assert.equal((await lit("sky")).color, "rgb(74, 194, 154)", "remembered on this device");
+    await page.waitForTimeout(300);
+    assert.notEqual(await page.evaluate(() => document.readyState), "complete", "onload is still held back");
+    assert.equal((await lit("sky")).color, "rgb(74, 194, 154)", "remembered on this device, before the page finishes loading");
+    await page.unroute("http://hang.invalid/**");
     // anything not on the list falls back to gold (no CSS from storage)
     await page.evaluate(() => localStorage.setItem("skw_sel_color_v1", "red;}body{display:none"));
     await page.reload();
@@ -1886,6 +1890,88 @@ test("SKY-081: 🧭 Đi theo sao — lock a bearing, the app names a bright star
     // leaving the Sky tab ends it
     await page.click('.nav-btn[data-tab="news"]');
     assert.equal((await page.evaluate(() => window.__skyDebug.navState())).on, false);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SKY-082: Lớp has a “Thực tế” row (Cam sau, Cam trước, Đi theo sao); 🧭 on an object's card follows it; the compass shows how far you walk off course; the front camera shows the sky behind the phone", { skip, timeout: 150000 }, async () => {
+  const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ["camera", "accelerometer", "gyroscope", "magnetometer"] });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.clock.setFixedTime(new Date(Date.UTC(2026, 11, 20, 14, 0)));   // 21:00 in Hồ Chí Minh City: a clear December evening
+    await page.addInitScript(() => {
+      localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); localStorage.setItem("skw_starnav_ok_v1", "1");
+      window.__vib = []; navigator.vibrate = (p) => { window.__vib.push(p); return true; };
+    });
+    await page.goto(APP);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
+    await page.evaluate(() => { const s = window.__skyDebug.v31().state; s.profile.lat = 10.78; s.profile.lon = 106.7; });
+    await page.waitForTimeout(800);
+    const feed = (alpha) => page.evaluate((a) => { for (let i = 0; i < 60; i++) window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { alpha: a, beta: 80, gamma: 0, absolute: true })); }, alpha);
+    const st = () => page.evaluate(() => { const s = window.__skyDebug.v31().state; return { viewAz: s.viewAz, viewAlt: s.viewAlt, phoneAz: s.phoneAz, phoneAlt: s.phoneAlt, compass: !!s.compassOn }; });
+    const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+    // Lớp → the real-world row, no need to look in ✨ Khám phá
+    await page.click("#btn-toggle-tools");
+    for (const [id, re] of [["#tl-cam-back", /Cam sau/], ["#tl-cam-front", /Cam trước/], ["#tl-starnav", /Đi theo sao/]]) {
+      assert.equal(await page.isVisible(id), true, id);
+      assert.match(await page.textContent(id), re);
+    }
+    await page.click("#btn-close-tools");
+    // pick Sirius, then 🧭 on its card: the heading is the way to Sirius now
+    await page.evaluate(() => window.__skyDebug.openDetail("Sirius"));
+    await page.waitForTimeout(300);
+    assert.equal(await page.isVisible("#det-btn-follow"), true);
+    await page.click("#det-btn-follow");
+    await page.waitForTimeout(1300);
+    assert.equal(await page.evaluate(() => document.getElementById("detail-sheet").classList.contains("hidden")), true, "the card makes way for the guide");
+    let n = await page.evaluate(() => window.__skyDebug.navState());
+    assert.equal(n.on, true); assert.equal(n.followId, "Sirius");
+    assert.equal(n.target && n.target.id, "Sirius", JSON.stringify(n));
+    assert.ok(Math.abs(n.target.off) <= 0.6, "locked on Sirius itself: " + JSON.stringify(n));
+    assert.match(await page.textContent("#sn-hint"), /Thiên Lang/);
+    assert.equal((await st()).compass, true, "on a phone the compass comes on to measure the walk");
+    // walking: lock the way the phone points, then turn 25° off and back
+    await feed(30); await page.waitForTimeout(300);
+    await page.click("#sn-lock"); await page.waitForTimeout(700);
+    await page.evaluate(() => { window.__vib = []; });
+    n = await page.evaluate(() => window.__skyDebug.navState());
+    assert.equal(n.followId, null, "a new lock is the user's own heading");
+    assert.equal(n.course && n.course.state, "on", JSON.stringify(n));
+    assert.match(await page.textContent("#sn-course"), /Đúng hướng/);
+    await feed(55); await page.waitForTimeout(700);
+    n = await page.evaluate(() => window.__skyDebug.navState());
+    const s1 = await st();
+    assert.equal(n.course.state, "off", JSON.stringify(n));
+    assert.equal(await page.textContent("#sn-course"), await page.evaluate(([h, b]) => window.SkyStarNav.course(window.SkyStarNav.courseOff(h, b), "vi").text, [s1.phoneAz, n.bearing]));
+    assert.equal((await page.evaluate(() => window.__vib)).length, 1, "one buzz when you go off course");
+    await feed(30); await page.waitForTimeout(700);
+    assert.equal((await page.evaluate(() => window.__skyDebug.navState())).course.state, "on");
+    await page.click("#sn-x");
+    // the front camera: the sky behind the phone, with its own wider lens
+    await page.click("#btn-toggle-tools");
+    await page.click("#tl-cam-front");
+    await page.waitForFunction(() => window.__skyDebug.arState().on && document.getElementById("ar-video").videoWidth > 0, null, { timeout: 10000 });
+    assert.equal(await page.evaluate(() => document.getElementById("sky-tools-popover").classList.contains("hidden")), true);
+    let a = await page.evaluate(() => window.__skyDebug.arState());
+    assert.equal(a.facing, "user");
+    const backFov = await page.evaluate(() => { const v = document.getElementById("ar-video"), c = document.getElementById("sky-canvas"); return window.SkyARFov.screenFov({ vw: v.videoWidth, vh: v.videoHeight, cw: c.clientWidth, ch: c.clientHeight }); });
+    assert.ok(a.expectFov > backFov && Math.abs(a.fov - a.expectFov) < 0.6, JSON.stringify(a) + " back " + backFov);
+    await feed(30); await page.waitForTimeout(300);
+    let s = await st();
+    assert.ok(angle(s.viewAz, s.phoneAz + 180) < 1.5 && Math.abs(s.viewAlt + s.phoneAlt) < 1.5, "the sky behind the phone: " + JSON.stringify(s));
+    await page.click("#ar-flip");
+    await page.waitForFunction(() => window.__skyDebug.arState().facing === "environment", null, { timeout: 10000 });
+    await feed(30); await page.waitForTimeout(300);
+    s = await st();
+    assert.ok(angle(s.viewAz, s.phoneAz) < 1.5, "back camera: the sky in front: " + JSON.stringify(s));
+    await page.click("#btn-toggle-tools");
+    assert.equal(await page.getAttribute("#tl-cam-back", "aria-pressed"), "true");
+    assert.equal(await page.getAttribute("#tl-cam-front", "aria-pressed"), "false");
+    await page.click("#tl-cam-back");   // pressed again: off
+    assert.equal((await page.evaluate(() => window.__skyDebug.arState())).on, false);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

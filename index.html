@@ -403,6 +403,15 @@
     .sn-bar[hidden], .sn-safe[hidden] { display: none; }
     .sn-bar.up { bottom: 112px; }
     .sn-row { display: flex; align-items: center; gap: 6px; }
+    /* SKY-082: how far off course, from the compass */
+    .sn-course { align-self: flex-start; padding: 4px 10px; border-radius: 10px; font: 800 15px/1.25 Inter, system-ui, sans-serif; color: #4AC29A; background: rgba(74, 194, 154, 0.16); }
+    .sn-course[hidden] { display: none; }
+    .sn-course[data-state="near"] { color: #DFBC72; background: rgba(223, 188, 114, 0.16); }
+    .sn-course[data-state="off"] { color: #FF9A9A; background: rgba(255, 110, 110, 0.2); }
+    .tl-real-lbl { display: block; margin-bottom: 4px; font: 700 12px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: #4AC29A; }
+    .tl-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 4px; border-radius: 12px; border: 1px solid rgba(74, 194, 154, 0.45); background: rgba(74, 194, 154, 0.08); color: #CFF5E6; font: 600 12px/1.2 Inter, system-ui, sans-serif; text-align: center; }
+    .tl-btn[aria-pressed="true"] { background: rgba(74, 194, 154, 0.3); border-color: #4AC29A; color: #fff; }
+    .tl-ic { font-size: 18px; line-height: 1; }
     .sn-hint { flex: 1; min-width: 0; font: 600 12px/1.35 Inter, system-ui, sans-serif; color: #F4E3BC; }
     .sn-safe { display: flex; align-items: center; gap: 8px; padding-right: 4px; font: 500 12px/1.35 Inter, system-ui, sans-serif; color: #F4E3BC; }
     .sn-ok { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(223, 188, 114, 0.7); background: rgba(223, 188, 114, 0.18); color: #DFBC72; font: 700 12px Inter, system-ui, sans-serif; }
@@ -714,6 +723,7 @@
             <!-- SKY-080: Camera AR — the live camera under the dome -->
             <div id="ar-bar" class="ar-bar glass-hud" hidden role="status">
               <span id="ar-hint" class="ar-hint">📷 Kéo để khớp sao với cảnh thật · chụm để chỉnh cỡ</span>
+              <button id="ar-flip" type="button" class="ar-btn" aria-label="Đổi camera trước / sau">🔄</button>
               <button id="ar-reset" type="button" class="ar-btn" aria-label="Căn lại từ đầu">🎯</button>
               <button id="ar-x" type="button" class="ar-btn" aria-label="Tắt camera">✕</button>
             </div>
@@ -723,6 +733,7 @@
                 <span id="sn-safe-txt">⚠️ Chỉ là công cụ hỗ trợ. Luôn mang bản đồ/GPS và báo người thân lộ trình; mây có thể che sao, la bàn điện thoại có thể lệch.</span>
                 <button id="sn-safe-ok" type="button" class="sn-ok">Đã hiểu</button>
               </div>
+              <div id="sn-course" class="sn-course" hidden data-state="on" aria-live="assertive"></div>
               <div class="sn-row">
                 <span id="sn-hint" class="sn-hint">🧭 Quay về hướng muốn đi rồi bấm 🔒 để khóa hướng</span>
                 <button id="sn-lock" type="button" class="ar-btn" aria-label="Khóa hướng đang nhìn">🔒</button>
@@ -1129,6 +1140,15 @@
                 <span id="tools-title" class="text-[12px] font-mono font-bold uppercase tracking-wider text-gold">Công Cụ & Lớp Bầu Trời</span>
                 <button id="btn-close-tools" type="button" class="px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-[12px] font-mono text-ivory hover:border-gold">✕</button>
               </div>
+              <!-- SKY-082: the real world, one tap from Lớp -->
+              <div id="tl-real" class="tl-real" role="group" aria-labelledby="tl-real-lbl">
+                <span id="tl-real-lbl" class="tl-real-lbl">Thực tế</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button id="tl-cam-back" type="button" class="tl-btn" aria-pressed="false"><span class="tl-ic" aria-hidden="true">📷</span><span id="tl-cam-back-lbl">Cam sau</span></button>
+                  <button id="tl-cam-front" type="button" class="tl-btn" aria-pressed="false"><span class="tl-ic" aria-hidden="true">🤳</span><span id="tl-cam-front-lbl">Cam trước</span></button>
+                  <button id="tl-starnav" type="button" class="tl-btn" aria-pressed="false"><span class="tl-ic" aria-hidden="true">🧭</span><span id="tl-starnav-lbl">Đi theo sao</span></button>
+                </div>
+              </div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button id="btn-toggle-compass" type="button" title="AR Compass"
                   class="px-2 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.4)] text-[12px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1.5">
@@ -1136,14 +1156,6 @@
                     <circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" fill="currentColor" fill-opacity="0.25"/>
                   </svg>
                   <span>AR</span>
-                </button>
-                <button id="btn-toggle-camera" type="button" title="Rear Camera"
-                  class="px-2 py-1.5 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                    <circle cx="12" cy="13" r="4"/>
-                  </svg>
-                  <span>Cam</span>
                 </button>
                 <button id="btn-toggle-meteors" type="button" title="Meteor Shower Radar"
                   class="relative px-2 py-1.5 rounded-lg glass-hud border-[rgba(223,188,114,0.35)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
@@ -1850,6 +1862,7 @@
                   <p id="det-alt" class="text-sm font-mono font-bold text-jade mt-0.5">--°</p>
                 </div>
               </div>
+                <button id="det-btn-follow" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-jade/10 border border-jade/50 text-jade font-bold text-xs hover:bg-jade/20 transition">🧭 Đi theo hướng này</button>
                 <button id="det-btn-life" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-obsidian border border-gold/50 text-gold font-mono font-bold text-xs hover:bg-gold/15 transition">⏳ Vòng đời ngôi sao</button>
               </div>
               <div data-tier="full" class="space-y-3">
@@ -11515,6 +11528,11 @@
         setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "--");
         setTxt("det-az", `${Math.round(hor.az)}°`);
         setTxt("det-alt", `${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
+        {   // SKY-082: walk toward what you picked
+          const fb = $("det-btn-follow"), ok = Number.isFinite(hor.az) && hor.alt > 0 && !hor.isHomeWorld && !hor.orbitOnly && !hor.craftOnly;
+          if (fb) { fb.classList.toggle("hidden", !ok); fb.textContent = isEn ? "🧭 Walk toward it" : "🧭 Đi theo hướng này"; }
+          state.followObj = ok ? obj : null;
+        }
 
         const distLy = ap ? ap.distLy : parseDistLyFromString(obj.dist);
         setTxt("det-dist", fmtDistDisplay((isEn && obj.distEn) || obj.dist, state.lang) || formatDistance(distLy, state.lang));
@@ -16791,6 +16809,9 @@
         ["set-lang-vi", "set-lang-en"].forEach((id) => on(id, "click", () => setTimeout(selColorRender, 0)));
         navSync(state.activeTab || "sky");
       }
+      /* SKY-082: paint the open tab and its colour as soon as the script runs — event wiring waits for window.onload,
+         which a slow network can hold back for seconds. bindEvents() repeats it. */
+      try { selColorApply(selColorKey()); navSync(state.activeTab || "sky"); } catch (e) { /* done again at onload */ }
       /* SKY-078: 📸 a photo of the sky the way the stage shows it (WebGL + the label layer, device pixels), with no app
          header, buttons or tab bar, and a caption band: what it is, when (the observer's time), where (only when on).
          Shared through the phone's own share sheet (Zalo, Messenger…), or saved where that is not available. */
@@ -16921,18 +16942,19 @@
          turns the sky onto the real landscape and a pinch scales it to the lens; the alignment is kept on this device.
          The picture never leaves the phone unless the user shares a 📸 photo. The camera stops when the user leaves
          the dome or the Sky tab, or the app goes to the background. */
-      const AR_KEY = "skw_ar_cal_v1";
-      const AR = { cal: { daz: 0, dalt: 0, k: 1 }, stream: null, prevFov: 64, ourCompass: false, saveT: 0 };
+      const AR_KEY = "skw_ar_cal_v1", AR_KEY_FRONT = "skw_ar_cal_front_v1";   // SKY-082: each camera keeps its own alignment
+      const AR = { cal: { daz: 0, dalt: 0, k: 1 }, stream: null, prevFov: 64, ourCompass: false, saveT: 0, facing: "environment" };
+      function arKey() { return AR.facing === "user" ? AR_KEY_FRONT : AR_KEY; }
       function arAligning() { return !!state.cameraOn && state.skyMode === "dome2d"; }
       function arExpectFov() {
         const v = $("ar-video"), F = window.SkyARFov; if (!v || !F) return null;
-        return F.screenFov({ vw: v.videoWidth, vh: v.videoHeight, cw, ch, k: AR.cal.k });
+        return F.screenFov({ vw: v.videoWidth, vh: v.videoHeight, cw, ch, k: AR.cal.k, longFov: F.longFovFor(AR.facing) });
       }
       function arSyncFov() {
         const f = arExpectFov();
         if (f != null) { state.fov = f; state.fovTarget = null; if (state.slewingTo) state.slewingTo.fov = null; }
       }
-      function arSave() { clearTimeout(AR.saveT); AR.saveT = setTimeout(() => storageSet(AR_KEY, JSON.stringify(AR.cal)), 250); }
+      function arSave() { clearTimeout(AR.saveT); const k = arKey(); AR.saveT = setTimeout(() => storageSet(k, JSON.stringify(AR.cal)), 250); }
       function arNudge(dx, dy) {
         const dpp = state.fov / Math.max(100, Math.min(cw, ch));   // degrees per pixel at this field of view
         const c = window.SkyARFov.clampCal({ daz: AR.cal.daz - dx * dpp, dalt: AR.cal.dalt + dy * dpp, k: AR.cal.k });
@@ -16949,26 +16971,32 @@
         setTxt("ar-hint", en ? "📷 Drag to put the stars on the real view · pinch to fit" : "📷 Kéo để khớp sao với cảnh thật · chụm để chỉnh cỡ");
         const r = $("ar-reset"); if (r) r.setAttribute("aria-label", en ? "Reset the alignment" : "Căn lại từ đầu");
         const x = $("ar-x"); if (x) x.setAttribute("aria-label", en ? "Turn the camera off" : "Tắt camera");
+        const fl = $("ar-flip"); if (fl) fl.setAttribute("aria-label", en ? "Switch front / back camera" : "Đổi camera trước / sau");
       }
-      async function arStart() {
+      async function arStart(facing) {
+        facing = facing === "user" ? "user" : "environment";   // SKY-082: the front camera too
         const en = state.lang === "en", v = $("ar-video");
-        if (state.cameraOn || !v) return;
+        if (!v || (state.cameraOn && AR.facing === facing)) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast(en ? "This browser has no camera access." : "Trình duyệt này không mở được camera."); return; }
+        const swap = !!state.cameraOn;
+        if (swap && AR.stream) { AR.stream.getTracks().forEach((tr) => tr.stop()); AR.stream = null; }   // phones open one camera at a time
         let stream;
-        try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
-        catch (e) { showToast(en ? "Allow the camera for SkyWardX to use AR." : "Hãy cho SkyWardX dùng camera để bật AR."); return; }
-        AR.stream = stream; v.srcObject = stream; v.classList.add("active");
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
+        catch (e) { if (swap) arStop(); showToast(en ? "Allow the camera for SkyWardX to use AR." : "Hãy cho SkyWardX dùng camera để bật AR."); return; }
+        AR.stream = stream; AR.facing = facing; v.srcObject = stream; v.classList.add("active");
         try { await v.play(); } catch (e) { /* autoplay muted plays on its own */ }
-        AR.cal = window.SkyARFov.parseCal(storageGet(AR_KEY));
-        AR.prevFov = state.fov;
-        if (state.skyMode !== "dome2d") setSkyMode("dome2d");
-        state.cameraOn = true;
-        AR.ourCompass = false;
-        if (!state.compassOn) { const b = $("btn-toggle-compass"); if (b) { b.click(); AR.ourCompass = true; } }
-        if (typeof guideHideOffer === "function") guideHideOffer();
+        AR.cal = window.SkyARFov.parseCal(storageGet(arKey()));
+        if (!swap) {
+          AR.prevFov = state.fov;
+          if (state.skyMode !== "dome2d") setSkyMode("dome2d");
+          state.cameraOn = true;
+          AR.ourCompass = false;
+          if (!state.compassOn) { const b = $("btn-toggle-compass"); if (b) { b.click(); AR.ourCompass = true; } }
+          if (typeof guideHideOffer === "function") guideHideOffer();
+        }
         arHint();
         const bar = $("ar-bar"); if (bar) bar.hidden = false;
-        arSyncFov();
+        arSyncFov(); tlSync();
       }
       function arStop() {
         const v = $("ar-video");
@@ -16981,22 +17009,28 @@
         if (AR.ourCompass && state.compassOn) state.compassOn = false;
         AR.ourCompass = false;
         if (was) { state.fov = AR.prevFov || 64; state.fovTarget = null; }
+        tlSync();
       }
       function arInit() {
         on("btn-chip-ar", "click", () => { if (state.activeTab !== "sky") switchTab("sky"); arStart(); });
         on("ar-x", "click", arStop);
-        on("ar-reset", "click", () => { AR.cal = { daz: 0, dalt: 0, k: 1 }; storageSet(AR_KEY, JSON.stringify(AR.cal)); arSyncFov(); showToast(state.lang === "en" ? "Alignment reset" : "Đã căn lại từ đầu"); });
+        on("ar-flip", "click", () => arStart(AR.facing === "user" ? "environment" : "user"));   // SKY-082
+        on("ar-reset", "click", () => { AR.cal = { daz: 0, dalt: 0, k: 1 }; storageSet(arKey(), JSON.stringify(AR.cal)); arSyncFov(); showToast(state.lang === "en" ? "Alignment reset" : "Đã căn lại từ đầu"); });
         document.addEventListener("visibilitychange", () => { if (document.hidden && state.cameraOn) arStop(); });
       }
       /* SKY-081: 🧭 Đi theo sao. A hiker locks the bearing they want to walk (the way the sky view faces: with the AR
          compass, the way the phone points), and the app names the bright star that is easiest to aim at near it, says
          which side of it to walk and by how much, and hands over to the next star as the sky turns (≈15° an hour).
          It always runs on the real time here and now, warns in daylight, and shows a safety note the first time. The
-         bearing stays on this device. Picking and handing over: app/core/star-nav.js. */
+         bearing stays on this device. Picking and handing over: app/core/star-nav.js.
+         SKY-082: 🧭 on an object's card locks the way to that object and keeps it as the guide while it stays usable;
+         on a phone the compass comes on, and the bar says how far the walker is off the bearing (buzzing once when
+         they go off course). Lớp has the same switch, next to the back and front cameras. */
       const SN_KEY = "skw_starnav_v1", SN_OK_KEY = "skw_starnav_ok_v1";
-      const SN = { on: false, bearing: null, t: null, star: null, dark: true, mins: null, timer: 0 };
+      const SN = { on: false, bearing: null, t: null, star: null, obj: null, dark: true, sunMs: null, mins: null, minsKey: "", course: null, lastCourse: "on", ourCompass: false, timer: 0 };
       const SN_SIDEREAL = 360.98564736629 / 1440;   // degrees of local sidereal time per minute
-      function snName(s) { return state.lang === "en" ? s.en : s.vi; }
+      function snName(s) { return state.lang === "en" ? (s.en || s.vi || s.id) : (s.vi || s.en || s.id); }
+      function snPhone() { try { return window.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } }
       function snCands(date) {
         const lst = getLST(toJulianDate(date), state.profile.lon), lat = state.profile.lat;
         return MASTER_STARS.filter((s) => s.mag <= 2.1).map((s) => {
@@ -17004,6 +17038,20 @@
           return { id: s.id, name: snName(s), az: h.az, alt: h.alt, mag: s.mag };
         });
       }
+      function tlLabels() {   // SKY-082: Lớp → Thực tế
+        const en = state.lang === "en";
+        setTxt("tl-real-lbl", en ? "Real world" : "Thực tế");
+        setTxt("tl-cam-back-lbl", en ? "Back cam" : "Cam sau");
+        setTxt("tl-cam-front-lbl", en ? "Front cam" : "Cam trước");
+        setTxt("tl-starnav-lbl", en ? "Star guide" : "Đi theo sao");
+      }
+      function tlSync() {
+        const set = (id, v) => { const b = $(id); if (b) b.setAttribute("aria-pressed", String(!!v)); };
+        set("tl-cam-back", state.cameraOn && AR.facing !== "user");
+        set("tl-cam-front", state.cameraOn && AR.facing === "user");
+        set("tl-starnav", state.starNavOn);
+      }
+      function tlClose() { const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden"); }
       function snLabels() {
         const en = state.lang === "en";
         setTxt("sn-safe-txt", en ? "⚠️ An aid only. Always carry a map/GPS and tell someone your route; clouds can hide the stars and phone compasses drift."
@@ -17012,25 +17060,61 @@
         [["sn-lock", "Lock the heading you face", "Khóa hướng đang nhìn"], ["sn-aim", "Look at the guide star", "Nhìn về sao dẫn đường"], ["sn-x", "Stop the star guide", "Tắt dẫn đường"]]
           .forEach(([id, e, v]) => { const b = $(id); if (b) b.setAttribute("aria-label", en ? e : v); });
       }
+      function snCourse() {   // SKY-082: the walker against the locked bearing, from the compass
+        const el = $("sn-course"); if (!el) return;
+        if (SN.bearing == null || !state.compassOn || !Number.isFinite(state.phoneAz)) { el.hidden = true; SN.course = null; return; }
+        const en = state.lang === "en", N = window.SkyStarNav;
+        if (state.phoneAlt < -80) {   // flat on the palm: the heading is not defined
+          SN.course = null; el.hidden = false; el.dataset.state = "near";
+          el.textContent = en ? "📱 Tilt the phone up a little to read the heading" : "📱 Nghiêng máy lên một chút để đo hướng";
+          return;
+        }
+        const dev = N.courseOff(state.phoneAz, SN.bearing), c = N.course(dev, state.lang);
+        SN.course = { dev, state: c.state, text: c.text };
+        el.hidden = false; el.dataset.state = c.state; el.textContent = c.text;
+        if (c.state === "off" && SN.lastCourse !== "off" && navigator.vibrate) { try { navigator.vibrate([90, 60, 90]); } catch (e) { /* no buzz here */ } }
+        SN.lastCourse = c.state;
+      }
+      function snPosFn(obj, date, lat) {   // minutes from now → where it will be
+        if (!obj.type || obj.type === "star") {
+          const lst0 = getLST(toJulianDate(date), state.profile.lon);
+          return (m) => raDecToAltAz(obj.ra, obj.dec, lst0 + SN_SIDEREAL * m, lat);
+        }
+        return (m) => getObjHorizontal(obj, new Date(date.getTime() + m * 60000));
+      }
       function snUpdate() {
         if (!SN.on) return;
         const en = state.lang === "en", N = window.SkyStarNav, bar = $("sn-bar");
         if (bar) bar.classList.toggle("up", !!state.cameraOn);   // above the Camera AR bar
+        snCourse();
         if (SN.bearing == null) {
           SN.t = null; SN.star = null; SN.mins = null;
           setTxt("sn-hint", en ? "🧭 Face the way you want to go, then tap 🔒 to lock it" : "🧭 Quay về hướng muốn đi rồi bấm 🔒 để khóa hướng");
           return;
         }
         const date = getSimDate(), lat = state.profile.lat;
-        let sunAlt = -90;
-        try { sunAlt = computeSolarSystem(date, lat, state.profile.lon).bodies.Sun.alt; } catch (e) { /* keep it dark */ }
-        SN.dark = sunAlt < -6;   // bright stars show from civil dusk
-        const prev = SN.t ? SN.t.id : null;
-        const t = N.step(prev, snCands(date), SN.bearing);
-        SN.t = t; SN.star = t ? MASTER_STARS.find((s) => s.id === t.id) : null; SN.mins = null;
-        if (t && SN.star) {
-          const lst0 = getLST(toJulianDate(date), state.profile.lon), st = SN.star;
-          SN.mins = N.untilSwitch((m) => raDecToAltAz(st.ra, st.dec, lst0 + SN_SIDEREAL * m, lat), SN.bearing);
+        if (SN.sunMs == null || Math.abs(date.getTime() - SN.sunMs) > 120000) {
+          let sunAlt = -90;
+          try { sunAlt = computeSolarSystem(date, lat, state.profile.lon).bodies.Sun.alt; } catch (e) { /* keep it dark */ }
+          SN.dark = sunAlt < -6;   // bright stars show from civil dusk
+          SN.sunMs = date.getTime();
+        }
+        let prev = SN.t ? SN.t.id : null, t = null;
+        if (SN.obj) {   // the object the user picked stays the guide while it can be aimed at
+          const h = getObjHorizontal(SN.obj, date);
+          t = N.step(SN.obj.id, [{ id: SN.obj.id, name: snName(SN.obj), az: h.az, alt: h.alt, mag: SN.obj.mag }], SN.bearing);
+          if (!t) {
+            const nm = snName(SN.obj); SN.obj = null; prev = null;
+            showToast(en ? `🧭 ${nm} has left your heading — guiding by another star` : `🧭 ${nm} đã trôi khỏi hướng đi — dẫn bằng sao khác`);
+          }
+        }
+        if (!t) t = N.step(prev, snCands(date), SN.bearing);
+        SN.t = t;
+        SN.star = !t ? null : (SN.obj && SN.obj.id === t.id ? SN.obj : MASTER_STARS.find((s) => s.id === t.id) || null);
+        if (!t || !SN.star) { SN.mins = null; SN.minsKey = ""; }
+        else {
+          const key = t.id + ":" + SN.bearing + ":" + Math.floor(date.getTime() / 15000);
+          if (key !== SN.minsKey) { SN.minsKey = key; SN.mins = N.untilSwitch(snPosFn(SN.star, date, lat), SN.bearing); }
         }
         const head = `🧭 ${en ? "Heading" : "Hướng"} ${Math.round(SN.bearing)}° (${N.compass16(SN.bearing, state.lang)}) · `;
         if (!SN.dark) {
@@ -17049,22 +17133,41 @@
         if (state.activeTab !== "sky") switchTab("sky");
         if (state.skyMode !== "dome2d") setSkyMode("dome2d");
         if (!(state.customBaseMs == null && state.timeOffsetMin === 0 && !state.yearOffset)) goLiveTime();   // navigation runs on the real now
-        SN.on = true; state.starNavOn = true; SN.t = null; SN.star = null;
+        const was = SN.on;
+        SN.on = true; state.starNavOn = true; SN.t = null; SN.star = null; SN.obj = null; SN.sunMs = null; SN.minsKey = ""; SN.lastCourse = "on";
         SN.bearing = window.SkyStarNav.parseBearing(storageGet(SN_KEY));
+        if (!was) {
+          SN.ourCompass = false;
+          if (!state.compassOn && snPhone()) { const b = $("btn-toggle-compass"); if (b) { b.click(); SN.ourCompass = true; } }   // SKY-082: measure the walk
+        }
         const bar = $("sn-bar"); if (bar) bar.hidden = false;
         const safe = $("sn-safe"); if (safe) safe.hidden = storageGet(SN_OK_KEY) === "1";
         if (typeof guideHideOffer === "function") guideHideOffer();
-        snLabels(); snUpdate();
-        clearInterval(SN.timer); SN.timer = setInterval(snUpdate, 1000);
+        snLabels(); snUpdate(); tlSync();
+        clearInterval(SN.timer); SN.timer = setInterval(snUpdate, 500);
       }
       function snStop() {
-        SN.on = false; state.starNavOn = false;
+        SN.on = false; state.starNavOn = false; SN.obj = null;
         clearInterval(SN.timer); SN.timer = 0;
         const bar = $("sn-bar"); if (bar) bar.hidden = true;
+        if (SN.ourCompass && state.compassOn && !state.cameraOn) state.compassOn = false;
+        SN.ourCompass = false;
+        tlSync();
+      }
+      function snFollow(obj) {   // SKY-082: 🧭 on a card — walk toward that object
+        if (!obj) return;
+        snStart();
+        const en = state.lang === "en", h = getObjHorizontal(obj, getSimDate());
+        if (!Number.isFinite(h.az)) return;
+        const b = Math.round(mod360(h.az)) % 360;
+        SN.bearing = b; SN.obj = obj; SN.t = null; SN.minsKey = ""; storageSet(SN_KEY, String(b));
+        if (typeof closeDetailSheet === "function") closeDetailSheet("follow");
+        showToast((en ? "🧭 Walking toward " : "🧭 Đi theo ") + snName(obj) + " — " + b + "° (" + window.SkyStarNav.compass16(b, state.lang) + ")");
+        snUpdate();
       }
       function snLock() {
         const en = state.lang === "en", b = Math.round(mod360(state.viewAz)) % 360;
-        SN.bearing = b; SN.t = null; storageSet(SN_KEY, String(b));
+        SN.bearing = b; SN.t = null; SN.obj = null; SN.minsKey = ""; storageSet(SN_KEY, String(b));
         showToast((en ? "🔒 Heading locked: " : "🔒 Đã khóa hướng ") + b + "° (" + window.SkyStarNav.compass16(b, state.lang) + ")");
         snUpdate();
       }
@@ -17075,7 +17178,7 @@
         if (state.compassOn) { showToast((en ? "Turn the phone toward " : "Xoay máy về phía ") + snName(SN.star)); return; }
         state.slewingTo = { az: h.az, alt: h.alt, fov: state.fov };
       }
-      function snDraw(c, proj, labelQueue, lst) {   // the bearing as a dashed line up from the horizon, the guide star ringed
+      function snDraw(c, proj, labelQueue) {   // the bearing as a dashed line up from the horizon, the guide ringed
         if (!SN.on || SN.bearing == null || !c) return;
         const en = state.lang === "en";
         c.save(); c.setLineDash([6, 5]); c.strokeStyle = "rgba(223, 188, 114, 0.9)"; c.lineWidth = 1.6; c.beginPath();
@@ -17088,9 +17191,16 @@
         c.stroke(); c.restore();
         const foot = proj(SN.bearing, 0);
         if (foot && foot.visible) labelQueue.push({ priority: 98, force: true, text: `🧭 ${Math.round(SN.bearing)}°`, x: foot.x, y: foot.y + 16, font: '700 12px "JetBrains Mono", monospace', color: "#DFBC72" });
-        if (!SN.star) return;
-        const h = raDecToAltAz(SN.star.ra, SN.star.dec, lst, state.profile.lat), p = proj(h.az, h.alt);
-        if (!p || !p.visible) return;
+        if (!SN.t) return;
+        const p = proj(SN.t.az, SN.t.alt);   // refreshed twice a second: the sky turns 0.004° in that time
+        if (!p || !p.visible) {   // off screen: an arrow at the edge points the way to the guide
+          const ang = Math.atan2(-(SN.t.alt - state.viewAlt), shortAngleDiff(SN.t.az, state.viewAz));
+          const r = Math.min(cw, ch) * 0.4, x = cw * 0.5 + Math.cos(ang) * r, y = ch * 0.5 + Math.sin(ang) * r;
+          c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = "#4AC29A";
+          c.beginPath(); c.moveTo(14, 0); c.lineTo(-9, -9); c.lineTo(-4, 0); c.lineTo(-9, 9); c.closePath(); c.fill(); c.restore();
+          labelQueue.push({ priority: 99, force: true, text: "🧭 " + (SN.t.name || ""), x: x - Math.cos(ang) * 22, y: y - Math.sin(ang) * 22 - 4, font: '700 12px "Be Vietnam Pro", sans-serif', color: "#4AC29A" });
+          return;
+        }
         c.save(); c.strokeStyle = "#4AC29A"; c.lineWidth = 1.8;
         c.beginPath(); c.arc(p.x, p.y, 13, 0, Math.PI * 2); c.stroke();
         c.globalAlpha = 0.5; c.beginPath(); c.arc(p.x, p.y, 19, 0, Math.PI * 2); c.stroke(); c.restore();
@@ -17102,6 +17212,11 @@
         on("sn-lock", "click", snLock);
         on("sn-aim", "click", snAim);
         on("sn-safe-ok", "click", () => { storageSet(SN_OK_KEY, "1"); const el = $("sn-safe"); if (el) el.hidden = true; });
+        on("det-btn-follow", "click", () => snFollow(state.followObj));   // SKY-082
+        on("tl-cam-back", "click", () => { tlClose(); if (state.cameraOn && AR.facing !== "user") arStop(); else arStart("environment"); });
+        on("tl-cam-front", "click", () => { tlClose(); if (state.cameraOn && AR.facing === "user") arStop(); else arStart("user"); });
+        on("tl-starnav", "click", () => { tlClose(); if (state.starNavOn) snStop(); else snStart(); });
+        tlLabels(); tlSync();
       }
       function chipMore(open) {   // SKY-068
         const p = $("chip-more"), b = $("btn-chip-more"), qb = $("sky-quick-bar"), stage = $("sky-stage");
@@ -18709,8 +18824,8 @@
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
           snapLast: () => SNAP.base && SNAP.cap ? { w: SNAP.base.width, h: SNAP.base.height, title: SNAP.cap.title, line: SNAP.cap.line, lit: SNAP.lit, cam: !!SNAP.cam } : null,   // SKY-078
-          arState: () => ({ on: !!state.cameraOn, mode: state.skyMode, compass: !!state.compassOn, fov: state.fov, expectFov: arExpectFov(), cal: Object.assign({}, AR.cal), viewAz: state.viewAz, art: !!(state.showConstellationArt && !state.cameraOn) }),   // SKY-080
-          navState: () => ({ on: !!state.starNavOn, bearing: SN.bearing, dark: SN.dark, mins: SN.mins, target: SN.t ? { id: SN.t.id, name: SN.t.name, az: SN.t.az, alt: SN.t.alt, off: SN.t.off } : null }),   // SKY-081
+          arState: () => ({ facing: AR.facing, on: !!state.cameraOn, mode: state.skyMode, compass: !!state.compassOn, fov: state.fov, expectFov: arExpectFov(), cal: Object.assign({}, AR.cal), viewAz: state.viewAz, art: !!(state.showConstellationArt && !state.cameraOn) }),   // SKY-080
+          navState: () => ({ on: !!state.starNavOn, bearing: SN.bearing, followId: SN.obj ? SN.obj.id : null, course: SN.course, heading: state.phoneAz, dark: SN.dark, mins: SN.mins, target: SN.t ? { id: SN.t.id, name: SN.t.name, az: SN.t.az, alt: SN.t.alt, off: SN.t.off } : null }),   // SKY-081
           sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, embody: s.embody ? { kind: s.embody.kind, id: s.embody.id, look: s.embody.look } : null, embHud: !$("emb-hud").hidden, embCam: s.embody && s.embody.cam ? { dist: s.embody.cam.dist, lat: s.embody.cam.lat, lon: s.embody.cam.lon } : null, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
           uniState: () => { const s = state.sys, E = window.SkyWebGLEngine, st = E.uniStatus ? E.uniStatus() : {}; return { level: s.level, camDist: s.dist, targetDist: s.targetDist, fade: s.fade, home: sysHomeDist(), max: sysMaxDist(), min: sysMinDist(), counts: { points: st.points || 0, built: st.built || [] }, failed: st.failed || "", pr: st.pr, cardVisible: !!($("sys-card") && !$("sys-card").classList.contains("hidden")), uniSel: s.uniSel ? s.uniSel.id : "" }; },
@@ -21648,6 +21763,7 @@
         setTxt("btn-chip-stories", t("chipStories"));
         setTxt("btn-chip-starnav", t("chipStarNav"));   // SKY-081
         if (state.starNavOn) { snLabels(); snUpdate(); }
+        tlLabels();   // SKY-082
         { const lb = $("sys-lib-btn"); if (lb) { lb.setAttribute("aria-label", t("storyLibOpenAria")); lb.title = t("storyLibOpenAria"); } }
         setTxt("cos-open", t("cosOpen")); if (state.cos && state.cos.open) cosUI();   // SKY-061
         setTxt("sys-deep-btn", t("sysDeepBtn")); sysDeepUI();   // SKY-062
@@ -23417,18 +23533,23 @@
             const arRes = window.SkyARQuaternion.feedOrientation(ev, 0.24);
             if (arRes) {
               const c = state.cameraOn ? AR.cal : null;   // SKY-080: the user's alignment on top of the sensor
-              state.viewAz = mod360(arRes.az + (c ? c.daz : 0));
-              state.viewAlt = Math.max(-89.5, Math.min(89.5, arRes.alt + (c ? c.dalt : 0)));
+              state.phoneAz = mod360(arRes.az + (c ? c.daz : 0)); state.phoneAlt = arRes.alt;   // SKY-082: where the back of the phone points
+              const fv = window.SkyARFov ? window.SkyARFov.facingView(arRes, state.cameraOn ? AR.facing : "environment") : arRes;
+              state.viewAz = mod360(fv.az + (c ? c.daz : 0));
+              state.viewAlt = Math.max(-89.5, Math.min(89.5, fv.alt + (c ? c.dalt : 0)));
             }
           } else {
             let heading = typeof ev.webkitCompassHeading === "number" ? ev.webkitCompassHeading : (ev.alpha != null ? mod360(360 - ev.alpha) : null);
             if (heading != null && state.cameraOn) heading = mod360(heading + AR.cal.daz);
+            const front = state.cameraOn && AR.facing === "user";   // SKY-082: the front camera sees behind the phone
             if (heading != null) {
-              const diff = shortAngleDiff(heading, state.viewAz);
+              state.phoneAz = heading;
+              const diff = shortAngleDiff(front ? mod360(heading + 180) : heading, state.viewAz);
               state.viewAz = mod360(state.viewAz + diff * 0.22);
             }
             if (typeof ev.beta === "number") {
-              const targetAlt = Math.max(-85, Math.min(89, ev.beta - 90 + (state.cameraOn ? AR.cal.dalt : 0)));
+              state.phoneAlt = ev.beta - 90;
+              const targetAlt = Math.max(-85, Math.min(89, (front ? 90 - ev.beta : ev.beta - 90) + (state.cameraOn ? AR.cal.dalt : 0)));
               state.viewAlt += (targetAlt - state.viewAlt) * 0.22;
             }
           }
@@ -23436,7 +23557,6 @@
         window.addEventListener("deviceorientationabsolute", (ev) => handleDeviceOrientation(ev, true));
         window.addEventListener("deviceorientation", (ev) => handleDeviceOrientation(ev, false));
 
-        on("btn-toggle-camera", "click", () => (state.cameraOn ? arStop() : arStart()));   // SKY-080
 
         // Canvas Pointer Drag, Tap & Wheel/Pinch Zoom
         if (canvas) {

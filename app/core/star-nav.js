@@ -63,7 +63,18 @@
     return Number.isFinite(n) ? Math.round(mod360(n) * 10) / 10 : null;
   }
 
-  const api = { LIM, pick, step, usable, advice, untilSwitch, compass16, parseBearing, norm180 };
+  /* SKY-082: while walking, how far the phone's heading is off the locked bearing: on course under 5°, near under
+     15°, off beyond (the app buzzes once when the walker goes off). Positive: heading right of the bearing. */
+  function courseOff(heading, bearing) { return Math.round(norm180(heading - bearing)); }
+  function course(dev, lang) {
+    const en = lang === "en", d = Math.round(Math.abs(dev));
+    const state = Math.abs(dev) < 5 ? "on" : Math.abs(dev) < 15 ? "near" : "off";
+    if (state === "on") return { state, text: en ? "✓ On course" : "✓ Đúng hướng" };
+    if (dev > 0) return { state, text: en ? `↰ ${d}° right of course — turn left` : `↰ Lệch phải ${d}° — quay trái` };
+    return { state, text: en ? `↱ ${d}° left of course — turn right` : `↱ Lệch trái ${d}° — quay phải` };
+  }
+
+  const api = { LIM, pick, step, usable, advice, untilSwitch, compass16, parseBearing, norm180, courseOff, course };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkyStarNav = api;
 })(typeof window !== "undefined" ? window : globalThis);

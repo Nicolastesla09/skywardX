@@ -68,3 +68,14 @@ test("compass16 and parseBearing", () => {
   assert.equal(N.parseBearing(null), null);
   assert.equal(N.parseBearing("Infinity"), null);
 });
+
+test("SKY-082 course: how far the walker is off the locked bearing, and which way to turn", () => {
+  assert.equal(N.courseOff(110, 100), 10);
+  assert.equal(N.courseOff(350, 10), -20);
+  assert.deepEqual(N.course(3, "vi"), { state: "on", text: "✓ Đúng hướng" });
+  assert.deepEqual(N.course(-4.6, "en"), { state: "on", text: "✓ On course" });
+  assert.deepEqual(N.course(12, "vi"), { state: "near", text: "↰ Lệch phải 12° — quay trái" });
+  assert.deepEqual(N.course(-20, "vi"), { state: "off", text: "↱ Lệch trái 20° — quay phải" });
+  assert.deepEqual(N.course(20, "en"), { state: "off", text: "↰ 20° right of course — turn left" });
+  assert.deepEqual(N.course(-15, "en"), { state: "off", text: "↱ 15° left of course — turn right" });
+});

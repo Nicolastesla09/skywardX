@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Skyward</string>
-    <string name="title_activity_main">Skyward</string>
+    <string name="app_name">SkywardX</string>
+    <string name="title_activity_main">SkywardX</string>
     <string name="package_name">app.skywardx.mobile</string>
     <string name="custom_url_scheme">app.skywardx.mobile</string>
 </resources>

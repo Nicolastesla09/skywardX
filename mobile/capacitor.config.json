@@ -1,6 +1,6 @@
 {
   "appId": "app.skywardx.mobile",
-  "appName": "Skyward",
+  "appName": "SkywardX",
   "webDir": "www",
   "backgroundColor": "#07090F",
   "android": { "allowMixedContent": false }

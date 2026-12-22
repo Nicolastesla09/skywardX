@@ -1,8 +1,8 @@
 // Prices are fixed on the server, in minor currency units. No card data crosses this API.
 // SKY-038: Pro passes only, no auto-renew and no lifetime. A pass grants tier "pro" for `days`.
 export const PLANS = {
-  pro_month: { tier: "pro", days: 31, USD: 199, VND: 29000, name: "Skyward Pro, 1 month" },
-  pro_year: { tier: "pro", days: 366, USD: 1199, VND: 199000, name: "Skyward Pro, 1 year" },
+  pro_month: { tier: "pro", days: 31, USD: 199, VND: 29000, name: "SkywardX Pro, 1 month" },
+  pro_year: { tier: "pro", days: 366, USD: 1199, VND: 199000, name: "SkywardX Pro, 1 year" },
 };
 const stripe = "https://api.stripe.com/v1/checkout/sessions";
 const payos = "https://api-merchant.payos.vn/v2/payment-requests";

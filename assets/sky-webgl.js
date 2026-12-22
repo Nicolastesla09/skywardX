@@ -714,11 +714,12 @@
   const SYS_ORBIT_FRAG = SYS_FADE_GLSL + `
     uniform vec3 uColor;
     uniform float uAlpha;
+    uniform float uDim;
     varying float vTr;
     varying float vDepth;
     varying vec3 vNfW;
     void main() {
-      gl_FragColor = vec4(uColor * (1.0 + 0.5 * vTr), clamp(uAlpha + 0.7 * vTr, 0.0, 1.0) * sysLineFade(vDepth, vNfW));
+      gl_FragColor = vec4(uColor * (1.0 + 0.5 * vTr), clamp(uAlpha + 0.7 * vTr, 0.0, 1.0) * uDim * sysLineFade(vDepth, vNfW));
     }
   `;
 
@@ -1447,10 +1448,36 @@
     }, { timeout: 4000 }), 6000);
   }
 
+  /* SKY-112: the universe map's backdrop. Magnified on a PC the sky photo breaks into grain that competes with the map, so
+     that scene alone gets a small smoothed copy (halved in steps); its stars stay separate points. Built once. */
+  function softSkyTexture(THREE, img) {
+    if (engine.softSky) return engine.softSky;
+    let src = img;
+    for (const w of [1024, 512]) {
+      const c = global.document.createElement("canvas");
+      c.width = w; c.height = w / 2;
+      const g = c.getContext("2d");
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(src, 0, 0, c.width, c.height);
+      src = c;
+    }
+    const t = new THREE.CanvasTexture(src);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
+    return (engine.softSky = t);
+  }
+
   function onTextureReady(key, tex) {
     if (key.endsWith("_hd")) return;
     if (key === "milkyway") {
-      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms, engine.orbit.skyUniforms, engine.system && engine.system.skyUniforms].forEach((u) => {
+      if (engine.system && engine.system.skyUniforms) {
+        const u = engine.system.skyUniforms;
+        let soft = tex;
+        try { soft = softSkyTexture(global.THREE, tex.image); } catch (_) {}
+        u.uMilkyWayMap.value = soft;
+        u.uHasMap.value = 1.0;
+      }
+      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms, engine.orbit.skyUniforms].forEach((u) => {
         if (u) {
           u.uMilkyWayMap.value = tex;
           u.uHasMap.value = 1.0;
@@ -2737,8 +2764,8 @@
       const v = rtTmp(THREE).v.set(px, py, pz).project(cam);
       o.id = it.id; o.sel = !!it.sel;
       o.x = (v.x + 1) * 0.5 * cw; o.y = (1 - v.y) * 0.5 * ch;
-      o.depth = -rtTmp(THREE).v.set(px, py, pz).applyMatrix4(cam.matrixWorldInverse).z;   // SKY-103
       let vis = v.z > -1 && v.z < 1 && !immersiveOn;
+      o.depth = -rtTmp(THREE).v.set(px, py, pz).applyMatrix4(cam.matrixWorldInverse).z;   // SKY-103; SKY-114: reuses the vector `v` points to, so `vis` is read first
       if (vis && sphereR > 0) {
         const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
         const dx = px - cx, dy = py - cy, dz = pz - cz;
@@ -3314,7 +3341,7 @@
       geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
       const base = id === "Earth" ? 0.24 : 0.18;   // SKY-106: faint ellipses, bright near the planet (trail)
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 }, uCamDist: nfU.camDist, uPlaneN: nfU.planeN, uEdgeOn: nfU.edgeOn },
+        uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 }, uDim: { value: 1 }, uCamDist: nfU.camDist, uPlaneN: nfU.planeN, uEdgeOn: nfU.edgeOn },
         vertexShader: SYS_ORBIT_VERT, fragmentShader: SYS_ORBIT_FRAG, transparent: true, depthWrite: false,
       });
       const line = new THREE.LineLoop(geo, mat);
@@ -4143,6 +4170,15 @@
     U.fades.push({ obj: ln, mat, base: opacity, kind });
     return ln;
   }
+  /* a see-through shell: alpha `mid` where it is seen face on, rising to `rim` at its silhouette (vertex colours) */
+  function uniRimMaterial(THREE, mid, rim) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uOp: { value: 1 }, uMid: { value: mid }, uRim: { value: rim } },
+      vertexShader: "attribute vec3 color; varying vec3 vCol; varying vec3 vN; varying vec3 vV; void main() { vCol = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "uniform float uOp; uniform float uMid; uniform float uRim; varying vec3 vCol; varying vec3 vN; varying vec3 vV; void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vCol, (uMid + (uRim - uMid) * f * f * f) * uOp); }",
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+  }
   function uniCircle(out, k, R, y) {
     const SEG = 96;
     for (let i = 0; i < SEG; i++) {
@@ -4152,10 +4188,16 @@
     }
     return k;
   }
-  /* a faint translucent disc of radius R (ly) centred at c (galactic Cartesian) lying in the plane with unit normal n (galactic) */
-  function uniPlaneDisc(THREE, U, g, c, n, R, s, color, opacity) {
-    const geo = new THREE.CircleGeometry(R * s, 96), mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(geo, mat);
+  /* the rim of a plane: radius R (ly) centred at c (galactic Cartesian), unit normal n (galactic). SKY-112: only the
+     outline — a filled disc greyed half the screen and read as an object */
+  function uniPlaneRing(THREE, U, g, c, n, R, s, color, opacity) {
+    const SEG = 192, pos = new Float32Array(SEG * 3);
+    for (let i = 0; i < SEG; i++) { const a = (i / SEG) * Math.PI * 2; pos[i * 3] = R * s * Math.cos(a); pos[i * 3 + 1] = R * s * Math.sin(a); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+    const m = new THREE.LineLoop(geo, mat);
+    m.frustumCulled = false;
     m.position.set(c[0] * s, c[2] * s, -c[1] * s);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(n[0], n[2], -n[1]).normalize());   // galactic -> world (x, z, -y)
     m.renderOrder = -1;
@@ -4304,18 +4346,15 @@
       let mi = null;
       if (MOT) { mi = new Int32Array(items.length).fill(-1); items.forEach((it, k) => { if (it.kind === "star" && it.id !== "Sun") mi[k] = CM.motionIndex(it); }); }
       const glows = MOT ? [] : [{ p: [0, 0, 0], c: [1, 0.85, 0.5], size: 20 * (1 + 0.0) }];
-      const stalk = new Float32Array(items.length * 6);
-      let sk = 0;
       items.forEach((it, k) => {
         if (it.kind !== "star" || it.id === "Sun") return;
         if (mi && mi[k] >= 0) return;          // drawn by the motion layer
         const c = uniSpecColor(it.spec);
         glows.push({ p: it.p, c, size: it.dist < 10 ? 9 : 7 });
-        stalk[sk++] = it.p[0] * sc; stalk[sk++] = it.p[2] * sc; stalk[sk++] = -it.p[1] * sc;
-        stalk[sk++] = it.p[0] * sc; stalk[sk++] = 0; stalk[sk++] = -it.p[1] * sc;
       });
       if (glows.length) uniGlows(THREE, U, g, glows, s);
-      uniLines(THREE, U, g, stalk.subarray(0, sk), 0x7f95c8, 0.28, "orbits");
+      // SKY-112: the height line of the picked star only (one per star was a forest); uniSelStalk moves it
+      L.stalk = uniLines(THREE, U, g, new Float32Array(6), 0x9fb4e8, 0.6, "grid");
       if (MOT) {
         // every star within 50 ly with its space motion; positions are rewritten when the epoch changes (uniMotionUpdate)
         const N = MOT.n + 1, mpos = new Float32Array(N * 3), mcol = new Float32Array(N * 3), msz = new Float32Array(N), base = new Float32Array(N * 3);
@@ -4327,9 +4366,7 @@
         geo.setAttribute("aSize", new THREE.BufferAttribute(msz, 1));
         const pts = new THREE.Points(geo, U.pointMat);
         pts.frustumCulled = false; g.add(pts); U.pointCount += N;
-        const spos = new Float32Array(N * 6);
-        const sln = uniLines(THREE, U, g, spos, 0x7f95c8, 0.28, "orbits");
-        L.mot = { N, mpos, mcol, msz, base, geo, spos, sln, mi, s: sc, T: NaN, F: "", tmp: [0, 0, 0], MOT, sunIdx: items.findIndex((x) => x.id === "Sun") };
+        L.mot = { N, mpos, mcol, msz, base, geo, mi, s: sc, T: NaN, F: "", tmp: [0, 0, 0], MOT, sunIdx: items.findIndex((x) => x.id === "Sun") };
       }
       const rp = new Float32Array(4 * 96 * 6);
       let k = 0;
@@ -4361,7 +4398,7 @@
       [10000, 20000, 30000, 40000, 50000].forEach((r) => { k = uniCircle(rp, k, r * s, 0); });
       uniLines(THREE, U, g, rp, 0x6f88b8, 0.22, "grid");
       uniEclRing(THREE, U, g, CM, CM.helioToGalacto([0, 0, 0]), 1500, s, 2000);
-      if (real) { const sp = CM.satPlane(); if (sp) uniPlaneDisc(THREE, U, g, sp.c, sp.n, 300000, s, 0x9fc4ff, 0.06); }
+      if (real) { const sp = CM.satPlane(); if (sp) L.satRing = uniPlaneRing(THREE, U, g, sp.c, sp.n, 300000, s, 0x9fc4ff, 0.3); }
       {   // the Sun's orbit around the centre (circle of radius R0 at the Sun's height) and its direction of travel (towards l = 90 deg)
         const sun = CM.helioToGalacto([0, 0, 0]), R = CM.R0_LY, SEG = 128, pos = new Float32Array((SEG + 3) * 6);
         let k = 0;
@@ -4399,7 +4436,7 @@
       }
       uniGlows(THREE, U, g, glows, s);
       if (real) {
-        uniPlaneDisc(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.05);
+        uniPlaneRing(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.28);
         const m31 = L.items.find((x) => x.id === "M31");   // M31 approaches: illustrative arrow towards the Milky Way's centre
         if (m31) {
           const gc = [CM.R0_LY, 0, -CM.Z_SUN_LY], dx = gc[0] - m31.p[0], dy = gc[1] - m31.p[1], dz = gc[2] - m31.p[2], dl = Math.hypot(dx, dy, dz) || 1, A = 450000;
@@ -4424,15 +4461,19 @@
         CM.CLUSTERS.forEach((c) => { glows.push({ p: CM.galToCart(c.l, c.b, c.dist), c: c.id === "Shapley" ? [1, 0.7, 0.5] : [0.8, 0.88, 1], size: 12 }); });
       }
       uniGlows(THREE, U, g, glows, s);
-      if (real) uniPlaneDisc(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.05);
-      // illustrative Laniakea boundary: faint translucent ellipsoid (no hard ring)
+      if (real) uniPlaneRing(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.28);
+      // illustrative Laniakea boundary: an ellipsoid seen only at its soft edge (no hard ring)
       const ax = CM.LANIAKEA.axes, rr = CM.LANIAKEA.radiusLy * s;
-      const bm = new THREE.MeshBasicMaterial({ color: 0x7fb0ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
-      const bmesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), bm);
+      const bGeo = new THREE.SphereGeometry(1, 96, 64);
+      const bCol = new Float32Array(bGeo.attributes.position.count * 3);
+      for (let i = 0; i < bCol.length; i += 3) { bCol[i] = 0.5; bCol[i + 1] = 0.69; bCol[i + 2] = 1; }
+      bGeo.setAttribute("color", new THREE.BufferAttribute(bCol, 3));
+      const bm = uniRimMaterial(THREE, 0, 0.3);
+      const bmesh = new THREE.Mesh(bGeo, bm);
       bmesh.scale.set(rr * ax[0], rr * ax[2], rr * ax[1]);
       bmesh.position.set(cv[0] * s, cv[2] * s, -cv[1] * s);
       g.add(bmesh);
-      U.fades.push({ obj: bmesh, mat: bm, base: 0.05, kind: "orbits" });
+      U.fades.push({ obj: bmesh, mat: bm, base: 1, kind: "orbits" });
       // flow lines toward the Great Attractor (illustrative)
       const rand = CM.mulberry32(88), NL = 12, SEGS = 14, fp = new Float32Array(NL * SEGS * 6);
       let k = 0;
@@ -4455,8 +4496,9 @@
         const P = CM.levelPoints("universe"), r = uniSharedGalaxies(THREE, U, g, CM, P, s);
         addLayer(P, r, r.k);
       }
-      // CMB shell: translucent sphere with a deterministic noise colouring (illustrative anisotropies)
-      const geo = new THREE.SphereGeometry(CM.UNIVERSE.cmbLy * s, 64, 32);
+      // CMB shell: a sphere with a deterministic noise colouring (illustrative anisotropies), bright at the rim and
+      // nearly clear in the middle so the galaxies inside stay readable (SKY-112)
+      const geo = new THREE.SphereGeometry(CM.UNIVERSE.cmbLy * s, 128, 80);
       const pa = geo.attributes.position, cols = new Float32Array(pa.count * 3);
       for (let i = 0; i < pa.count; i++) {
         const x = pa.getX(i) / (CM.UNIVERSE.cmbLy * s), y = pa.getY(i) / (CM.UNIVERSE.cmbLy * s), z = pa.getZ(i) / (CM.UNIVERSE.cmbLy * s);
@@ -4466,9 +4508,9 @@
         cols[i * 3] = 0.15 + 0.85 * v; cols[i * 3 + 1] = 0.25 + 0.2 * v; cols[i * 3 + 2] = 0.85 - 0.75 * v;
       }
       geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-      const cm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+      const cm = uniRimMaterial(THREE, 0.04, 0.5);
       g.add(new THREE.Mesh(geo, cm));
-      U.fades.push({ obj: null, mat: cm, base: 0.2, kind: "" });
+      U.fades.push({ obj: null, mat: cm, base: 1, kind: "" });
     }
     L.fadeEnd = U.fades.length;
     // world positions of the labelled items
@@ -4487,7 +4529,7 @@
   /* per-frame universe update: builds the level on first use, sets visibility, fades and the Earth/Moon pair */
   /* neighbourhood epoch: positions p0 + v t of the 50 ly sample (no allocations; runs only when the epoch or frame changes) */
   function uniMotionUpdate(L, t, frame) {
-    const M = L.mot, CM = global.SkyCosmicMap, MOT = M.MOT, s = M.s, tmp = M.tmp, mp = M.mpos, mc = M.mcol, ms = M.msz, sp = M.spos, wp = L.wpos;
+    const M = L.mot, CM = global.SkyCosmicMap, MOT = M.MOT, s = M.s, tmp = M.tmp, mp = M.mpos, mc = M.mcol, ms = M.msz, wp = L.wpos;
     M.T = t; M.F = frame;
     const n = MOT.n;
     for (let i = 0; i <= n; i++) {
@@ -4498,8 +4540,6 @@
       const k = on ? 1 : 0;
       mc[i * 3] = M.base[i * 3] * k; mc[i * 3 + 1] = M.base[i * 3 + 1] * k; mc[i * 3 + 2] = M.base[i * 3 + 2] * k;
       ms[i] = i === n ? 20 : (r < 10 ? 9 : 7);
-      if (i < n && on) { sp[i * 6] = wx; sp[i * 6 + 1] = wy; sp[i * 6 + 2] = wz; sp[i * 6 + 3] = wx; sp[i * 6 + 4] = 0; sp[i * 6 + 5] = wz; }
-      else { sp[i * 6] = sp[i * 6 + 1] = sp[i * 6 + 2] = sp[i * 6 + 3] = sp[i * 6 + 4] = sp[i * 6 + 5] = 0; }
     }
     if (wp && M.mi) {
       for (let k = 0; k < M.mi.length; k++) {
@@ -4509,7 +4549,20 @@
       }
     }
     M.geo.attributes.position.needsUpdate = true; M.geo.attributes.aColor.needsUpdate = true; M.geo.attributes.aSize.needsUpdate = true;
-    M.sln.geometry.attributes.position.needsUpdate = true;
+  }
+  /* from the picked star straight down to the plane of the distance rings */
+  function uniSelStalk(L, id) {
+    const a = L.stalk.geometry.attributes.position, p = a.array;
+    let k = -1;
+    if (id && id !== "Sun") for (let i = 0; i < L.items.length; i++) if (L.items[i].id === id && L.items[i].kind === "star") { k = i; break; }
+    let x = 0, y = 0, z = 0;
+    if (k >= 0) {
+      const m = L.mot && L.mot.mi ? L.mot.mi[k] : -1, src = m >= 0 ? L.mot.mpos : L.wpos, j = (m >= 0 ? m : k) * 3;
+      x = src[j]; y = src[j + 1]; z = src[j + 2];
+    }
+    if (p[0] === x && p[1] === y && p[2] === z) return;
+    p[0] = p[3] = x; p[1] = y; p[4] = 0; p[2] = p[5] = z;
+    a.needsUpdate = true;
   }
   function uniFrame(THREE, S, U, f, lv, SS) {
     let L = U.levels[lv];
@@ -4532,6 +4585,7 @@
       L.xfOn = sc !== 1 || rot !== 0;
     }
     if (L.mot && lv === "neigh" && ((f.neighT || 0) !== L.mot.T || (f.neighFrame || "sun") !== L.mot.F)) uniMotionUpdate(L, f.neighT || 0, f.neighFrame || "sun");
+    if (L.stalk) uniSelStalk(L, f.uniSel || "");
     if (L.bg) {   // direction-only backdrop follows the camera (undo the level's deep-time transform)
       if (L.xfOn) { L.bg.position.copy(S.cam.position); L.group.worldToLocal(L.bg.position); L.bg.scale.setScalar(1 / L.group.scale.x); L.bg.rotation.set(0, -L.group.rotation.y, 0); }
       else { L.bg.position.copy(S.cam.position); if (L.bg.scale.x !== 1) L.bg.scale.setScalar(1); if (L.bg.rotation.y !== 0) L.bg.rotation.set(0, 0, 0); }
@@ -4540,8 +4594,11 @@
     for (let i = L.fadeStart; i < L.fadeEnd; i++) {
       const e = U.fades[i];
       e.mat.opacity = e.base * fade;
+      if (e.mat.uniforms && e.mat.uniforms.uOp) e.mat.uniforms.uOp.value = e.base * fade;
       if (e.obj) e.obj.visible = aidsOn && (e.kind === "grid" ? !!f.show.grid : !!f.show.orbits);
     }
+    // SKY-112: from the home view this ring is far wider than the screen, a stray line through the Galaxy: only while its label is picked
+    if (L.satRing && f.uniSel !== "SatPlane") L.satRing.visible = false;
     const E = L.earth;
     if (E) {
       const bs = S.byBody, T = S.T, ew = bs.Earth.world, el = ew.length() || 1;
@@ -4792,6 +4849,8 @@
       const fb = lv === "solar" ? bs[fid] : null;
       const px = fb && fb.group.visible ? fb.group.scale.x / (wpp * Math.max(1e-9, fb.world.distanceTo(cam.position))) : 0;
       S.skyUniforms.uExposure.value = SYS_SKY_EXPOSURE * (1 - 0.86 * Math.max(0, Math.min(1, (px - 30) / 120)));
+      // SKY-112: looking closely at a body, the guide lines and region names give way to it (saved choices are kept)
+      S.closeUp = px >= 24; S.aux.closeUp = S.closeUp;
     }
 
     // orbits and grid. SKY-040: the lines fade per fragment (SYS_FADE_GLSL); the whole-view elevation below only decides
@@ -4815,6 +4874,7 @@
       u.uDir.value = f.trailDir;
       u.uTrail.value = f.show.trails ? 1 : 0;
       u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
+      u.uDim.value = S.closeUp ? 0.25 : 1;
     }
     S.nfU.camDist.value = camDist;
     S.nfU.edgeOn.value = f.edgeView ? 0 : 1;
@@ -4857,7 +4917,7 @@
         sp[0] = pn[0]; sp[1] = pn[1]; sp[2] = pn[2];
         S.grid.quaternion.setFromUnitVectors(T.up, T.n.set(sp[0], sp[1], sp[2]).normalize());
       } else if (!pn && (sp[0] !== 0 || sp[1] !== 1 || sp[2] !== 0)) { sp[0] = 0; sp[1] = 1; sp[2] = 0; S.grid.quaternion.set(0, 0, 0, 1); }
-      const dv = !!f.drop && !!f.show.grid && lv === "solar" && !immersiveOn;
+      const dv = !!f.drop && !!f.show.grid && lv === "solar" && !immersiveOn && !S.closeUp;
       if (dv) {
         const dp = S.dropPos;
         for (let i = 0; i < SS.ORBITERS.length; i++) {
@@ -5029,6 +5089,7 @@
       a.au = rings[k];
       sysProject(S, cam, R * c315, 0, -R * s315, cw, ch, a);
       a.rpx = Math.hypot(a.x - sunE.x, a.y - sunE.y);
+      if (S.closeUp) a.vis = false;   // SKY-112
     }
     {
       const R6 = SS.mapRadius(scale, rings[rings.length - 1]) * 1.07;
@@ -5039,7 +5100,7 @@
         const z = SYS_ZONES[k], a = S.aux.zones[k], R = SS.mapRadius(scale, z.au), an = z.ang * DEG;
         sysProject(S, cam, R * Math.cos(an), 0, -R * Math.sin(an), cw, ch, a);
         const on = S.zones && (k === 0 ? S.zones.belt.pts.visible : k === 1 ? S.zones.kuiper.pts.visible : k === 2 ? S.zones.helio.visible : S.zones.oort.pts.visible);
-        a.vis = a.vis && !!on;
+        a.vis = a.vis && !!on && !S.closeUp;
       }
     }
     sysSmallNamed(SS, S, f, scale, cam, cw, ch);
@@ -5849,6 +5910,7 @@
       engine.texturesLoaded = 0;
       engine.totalTextures = 0;
       engine.textures = {};
+      engine.softSky = null;
       engine.specTextures = {};
       engine.specPending = {};
       engine.hdPending = {};
@@ -7083,8 +7145,10 @@
     try {
       Object.values(engine.textures || {}).forEach((t) => { if (t && t.dispose) t.dispose(); });
       Object.values(engine.specTextures || {}).forEach((t) => { if (t && t.dispose) t.dispose(); });
+      if (engine.softSky) engine.softSky.dispose();
       if (engine.renderer) engine.renderer.dispose();
     } catch (_) {}
+    engine.softSky = null;
     engine.textures = {};
     engine.specTextures = {};
     engine.ready = false;

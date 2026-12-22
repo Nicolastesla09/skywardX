@@ -158,3 +158,13 @@ test("SKY-111: the header shows the app's name in every mode", () => {
   assert.match(html, /brandSub: "Bản Đồ Sao & Tử Vi"/);
   assert.match(html, /brandSub: "Star Map & Astrology"/);
 });
+
+test("SKY-113: the brand people see is SkywardX", () => {
+  const html = readFileSync("index.html", "utf8"), man = JSON.parse(readFileSync("manifest.json", "utf8"));
+  assert.match(html, /<title>SkywardX — /);
+  assert.equal(man.short_name, "SkywardX");
+  assert.equal(JSON.parse(readFileSync("mobile/capacitor.config.json", "utf8")).appName, "SkywardX");
+  for (const f of ["index.html", "feedback.html", "refresh.html", "manifest.json", "mobile/paywall.html", "mobile/app.mjs", "assets/account.js"]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /\b(SKYWARD|Skyward)\b/, f + " still shows the old name");
+  }
+});

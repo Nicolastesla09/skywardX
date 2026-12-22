@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex" />
 <meta name="theme-color" content="#0B0D12" />
-<title>Góp ý — SKYWARD</title>
+<title>Góp ý — SkywardX</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: #0B0D12; color: #F4F0E8; }
@@ -40,7 +40,7 @@
 <div class="wrap">
   <header>
     <div>
-      <h1 class="brand">✦ SKYWARD</h1>
+      <h1 class="brand">✦ SkywardX</h1>
       <p class="sub" id="t-sub">Góp ý &amp; báo lỗi</p>
     </div>
     <div class="lang" role="group" aria-label="Language">
@@ -49,12 +49,12 @@
     </div>
   </header>
 
-  <a class="back" id="back-top" href="/">← Quay lại SKYWARD</a>
+  <a class="back" id="back-top" href="/">← Quay lại SkywardX</a>
 
   <div class="card">
     <div id="sent" role="status" aria-live="polite">
       <p id="t-sent">Cảm ơn bạn! Góp ý đã được gửi.</p>
-      <a class="btn" id="back-sent" href="/">← Quay lại SKYWARD</a>
+      <a class="btn" id="back-sent" href="/">← Quay lại SkywardX</a>
     </div>
     <div id="fb-form-wrap">
     <form id="feedback-form" name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/feedback.html?sent=1" novalidate>
@@ -97,7 +97,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var I18N = {
     vi: {
-      title: "Góp ý — SKYWARD", sub: "Góp ý & báo lỗi", back: "← Quay lại SKYWARD",
+      title: "Góp ý — SkywardX", sub: "Góp ý & báo lỗi", back: "← Quay lại SkywardX",
       kind: "Loại góp ý", idea: "Góp ý tính năng", bug: "Báo lỗi", other: "Khác",
       message: "Nội dung", messagePh: "Bạn muốn góp ý hoặc gặp lỗi gì?",
       name: "Tên (không bắt buộc)", contact: "Email (không bắt buộc)", contactHint: "để mình có thể phản hồi bạn",
@@ -108,7 +108,7 @@
       privacy: "Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn."
     },
     en: {
-      title: "Feedback — SKYWARD", sub: "Feedback & bug reports", back: "← Back to SKYWARD",
+      title: "Feedback — SkywardX", sub: "Feedback & bug reports", back: "← Back to SkywardX",
       kind: "Type", idea: "Feature idea", bug: "Bug report", other: "Other",
       message: "Message", messagePh: "What would you like to suggest, or what went wrong?",
       name: "Name (optional)", contact: "Email (optional)", contactHint: "so I can reply to you",
@@ -159,7 +159,7 @@
   function context() {
     var ua = (navigator.userAgent || "").slice(0, 200);
     return ["from=" + (from || "-"), "viewport=" + window.innerWidth + "x" + window.innerHeight,
-      "dpr=" + (window.devicePixelRatio || 1), "ua=" + ua, "app=SKYWARD v2.0", "at=" + new Date().toISOString()].join(" | ");
+      "dpr=" + (window.devicePixelRatio || 1), "ua=" + ua, "app=SkywardX v2.0", "at=" + new Date().toISOString()].join(" | ");
   }
   $("lang-vi").addEventListener("click", function () { lang = "vi"; applyLang(); });
   $("lang-en").addEventListener("click", function () { lang = "en"; applyLang(); });

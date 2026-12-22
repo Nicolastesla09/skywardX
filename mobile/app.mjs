@@ -43,7 +43,7 @@ const authMessages = {
   google_cancelled: ["Bạn đã hủy đăng nhập Google.", "Google sign-in was cancelled."],
   google_verify_failed: ["Không thể xác minh tài khoản Google. Vui lòng thử lại.", "Could not verify your Google account. Please retry."],
   owner_protected: ["Tài khoản chủ sở hữu được bảo vệ.", "Owner account is protected."],
-  network_unreachable: ["Không kết nối được máy chủ Skyward.", "Cannot reach Skyward server."],
+  network_unreachable: ["Không kết nối được máy chủ SkywardX.", "Cannot reach SkywardX server."],
   loading: ["Đang xác thực với Google…", "Signing in with Google…"],
 };
 
@@ -57,8 +57,8 @@ function render(language) {
   const text = (id, value) => { const el = $(id); if (el) el.textContent = value; };
   const date = expires && new Date(expires).toLocaleDateString(lang === "en" ? "en-US" : "vi-VN");
 
-  text("set-lic-title", owner ? "✦ SKYWARD" : tr("Gói hiện tại", "Current plan"));
-  text("set-lic-status", owner ? "FOUNDER" : effectivePro ? "Skyward Pro" : "Explorer");
+  text("set-lic-title", owner ? "✦ SkywardX" : tr("Gói hiện tại", "Current plan"));
+  text("set-lic-status", owner ? "FOUNDER" : effectivePro ? "SkywardX Pro" : "Explorer");
   text("set-lic-sub", owner
     ? tr("Tài khoản chủ sở hữu", "Owner account")
     : pro
@@ -113,19 +113,19 @@ function render(language) {
       ? tr("Kết nối GOOGLE_WEB_CLIENT_ID và SKYWARD_API_ORIGIN khi build APK để bật Google Sign-In.", "Configure GOOGLE_WEB_CLIENT_ID and SKYWARD_API_ORIGIN at APK build time to enable Google Sign-In.")
       : "");
   $("native-brand-mark").hidden = !owner;
-  text("native-tier-pill", owner ? "FOUNDER" : effectivePro ? "Skyward Pro" : "Explorer");
+  text("native-tier-pill", owner ? "FOUNDER" : effectivePro ? "SkywardX Pro" : "Explorer");
   text("native-user-line", lic.user ? [lic.user.name, lic.user.email].filter(Boolean).join(" · ") : "");
   text("native-signout", tr("Đăng xuất", "Sign out"));
   $("native-delete-btn").hidden = owner || !lic.authenticated;
   text("native-delete-btn", tr("Xóa tài khoản", "Delete account"));
-  text("native-delete-warn", tr("Xóa vĩnh viễn tài khoản Skyward trên máy chủ? Dữ liệu lưu cục bộ trên máy vẫn giữ nguyên.", "Permanently delete your Skyward server account? Local device data remains untouched."));
+  text("native-delete-warn", tr("Xóa vĩnh viễn tài khoản SkywardX trên máy chủ? Dữ liệu lưu cục bộ trên máy vẫn giữ nguyên.", "Permanently delete your SkywardX server account? Local device data remains untouched."));
   text("native-delete-cancel", tr("Giữ lại", "Cancel"));
   text("native-delete-yes", tr("Xác nhận xóa", "Delete permanently"));
 
   // Hide commercial store purchase section when verified Founder (owner: true)
   $("native-store-section").hidden = owner;
-  text("native-intro", pro ? tr("Bạn đang dùng Skyward Pro", "Skyward Pro is active") :
-    tr("Khám phá bầu trời cùng Skyward Pro", "Explore the sky with Skyward Pro"));
+  text("native-intro", pro ? tr("Bạn đang dùng SkywardX Pro", "SkywardX Pro is active") :
+    tr("Khám phá bầu trời cùng SkywardX Pro", "Explore the sky with SkywardX Pro"));
   const items = lang === "en" ? ["Ceiling projection with a sleep timer", "Relativistic flight up to 0.9999c", "Pro missions and black hole simulations"] :
     ["Chiếu trần và hẹn giờ ngủ", "Bay tương đối tính đến 0,9999c", "Nhiệm vụ Pro và mô phỏng hố đen"];
   $("native-benefits").replaceChildren(...items.map(label => {

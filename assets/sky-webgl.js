@@ -714,11 +714,12 @@
   const SYS_ORBIT_FRAG = SYS_FADE_GLSL + `
     uniform vec3 uColor;
     uniform float uAlpha;
+    uniform float uDim;
     varying float vTr;
     varying float vDepth;
     varying vec3 vNfW;
     void main() {
-      gl_FragColor = vec4(uColor * (1.0 + 0.5 * vTr), clamp(uAlpha + 0.7 * vTr, 0.0, 1.0) * sysLineFade(vDepth, vNfW));
+      gl_FragColor = vec4(uColor * (1.0 + 0.5 * vTr), clamp(uAlpha + 0.7 * vTr, 0.0, 1.0) * uDim * sysLineFade(vDepth, vNfW));
     }
   `;
 
@@ -3314,7 +3315,7 @@
       geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
       const base = id === "Earth" ? 0.24 : 0.18;   // SKY-106: faint ellipses, bright near the planet (trail)
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 }, uCamDist: nfU.camDist, uPlaneN: nfU.planeN, uEdgeOn: nfU.edgeOn },
+        uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 }, uDim: { value: 1 }, uCamDist: nfU.camDist, uPlaneN: nfU.planeN, uEdgeOn: nfU.edgeOn },
         vertexShader: SYS_ORBIT_VERT, fragmentShader: SYS_ORBIT_FRAG, transparent: true, depthWrite: false,
       });
       const line = new THREE.LineLoop(geo, mat);
@@ -4792,6 +4793,8 @@
       const fb = lv === "solar" ? bs[fid] : null;
       const px = fb && fb.group.visible ? fb.group.scale.x / (wpp * Math.max(1e-9, fb.world.distanceTo(cam.position))) : 0;
       S.skyUniforms.uExposure.value = SYS_SKY_EXPOSURE * (1 - 0.86 * Math.max(0, Math.min(1, (px - 30) / 120)));
+      // SKY-112: looking closely at a body, the guide lines and region names give way to it (saved choices are kept)
+      S.closeUp = px >= 24; S.aux.closeUp = S.closeUp;
     }
 
     // orbits and grid. SKY-040: the lines fade per fragment (SYS_FADE_GLSL); the whole-view elevation below only decides
@@ -4815,6 +4818,7 @@
       u.uDir.value = f.trailDir;
       u.uTrail.value = f.show.trails ? 1 : 0;
       u.uAlpha.value = o.id === f.selectedId ? 0.7 : o.base;
+      u.uDim.value = S.closeUp ? 0.25 : 1;
     }
     S.nfU.camDist.value = camDist;
     S.nfU.edgeOn.value = f.edgeView ? 0 : 1;
@@ -4857,7 +4861,7 @@
         sp[0] = pn[0]; sp[1] = pn[1]; sp[2] = pn[2];
         S.grid.quaternion.setFromUnitVectors(T.up, T.n.set(sp[0], sp[1], sp[2]).normalize());
       } else if (!pn && (sp[0] !== 0 || sp[1] !== 1 || sp[2] !== 0)) { sp[0] = 0; sp[1] = 1; sp[2] = 0; S.grid.quaternion.set(0, 0, 0, 1); }
-      const dv = !!f.drop && !!f.show.grid && lv === "solar" && !immersiveOn;
+      const dv = !!f.drop && !!f.show.grid && lv === "solar" && !immersiveOn && !S.closeUp;
       if (dv) {
         const dp = S.dropPos;
         for (let i = 0; i < SS.ORBITERS.length; i++) {
@@ -5029,6 +5033,7 @@
       a.au = rings[k];
       sysProject(S, cam, R * c315, 0, -R * s315, cw, ch, a);
       a.rpx = Math.hypot(a.x - sunE.x, a.y - sunE.y);
+      if (S.closeUp) a.vis = false;   // SKY-112
     }
     {
       const R6 = SS.mapRadius(scale, rings[rings.length - 1]) * 1.07;
@@ -5039,7 +5044,7 @@
         const z = SYS_ZONES[k], a = S.aux.zones[k], R = SS.mapRadius(scale, z.au), an = z.ang * DEG;
         sysProject(S, cam, R * Math.cos(an), 0, -R * Math.sin(an), cw, ch, a);
         const on = S.zones && (k === 0 ? S.zones.belt.pts.visible : k === 1 ? S.zones.kuiper.pts.visible : k === 2 ? S.zones.helio.visible : S.zones.oort.pts.visible);
-        a.vis = a.vis && !!on;
+        a.vis = a.vis && !!on && !S.closeUp;
       }
     }
     sysSmallNamed(SS, S, f, scale, cam, cw, ch);

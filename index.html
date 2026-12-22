@@ -1656,6 +1656,14 @@
               </div>
               <p id="sys-card-events" class="text-[12px] text-jade leading-snug"></p>
               <p id="sys-card-moons" class="text-[12px] text-muted leading-snug" hidden></p>
+              <div id="sys-card-ast" class="hidden items-center gap-1.5 flex-wrap" hidden>
+                <span id="sys-card-ast-label" class="text-[12px] text-muted"></span>
+                <button type="button" data-ast="Ceres" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Ceres</button>
+                <button type="button" data-ast="Vesta" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Vesta</button>
+                <button type="button" data-ast="Eros" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Eros</button>
+                <button type="button" data-ast="Itokawa" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Itokawa</button>
+                <button type="button" data-ast="Bennu" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Bennu</button>
+              </div>
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
                 <button id="sys-card-surface" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[12px]">🪐 Xem bề mặt</button>
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">◎ Bám theo</button>
@@ -3104,6 +3112,8 @@
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/sky-bodies.js"></script>
+  <script src="./assets/sky-moons.js"></script>
+  <script src="./assets/sky-shapes.js"></script>
   <script src="./assets/physics-core.js"></script>
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
@@ -3289,7 +3299,7 @@
           uniUnitYr: "năm", uniUnitMyr: "triệu năm", uniUnitGyr: "tỉ năm",
           uniDist: "Khoảng cách", uniType: "Loại", uniFromSun: "Cách Mặt Trời",
           uniTypeStar: "Sao", uniTypeGalaxy: "Thiên hà", uniTypeBh: "Hố đen siêu khối lượng", uniTypeCluster: "Đám thiên hà",
-          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên", uniTypeTno: "Vật thể ngoài Hải Vương", uniTypeTnoCand: "Ứng viên hành tinh lùn (mới phát hiện)",
+          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Vật thể ngoài Hải Vương", uniTypeTnoCand: "Ứng viên hành tinh lùn (mới phát hiện)",
           uniApprox: "Giá trị gần đúng.", uniIllus: "Minh họa, không phải số đo.",
           uniUnitLy: "năm ánh sáng", uniUnitMly: "triệu năm ánh sáng", uniUnitGly: "tỉ năm ánh sáng", uniUnitKm: "km",
           uniFail: "Không hiển thị được cấp bản đồ này. Quay về Hệ Mặt Trời.",
@@ -3344,7 +3354,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "(cả đĩa quay minh họa)", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục", sysAxesEvery: "⟂ Trục mọi hành tinh", sysTglAxesTip: "Bật hoặc tắt trục của thiên thể đang chọn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "(cả đĩa quay minh họa)", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysFaintRings: "vành đai rất mờ, được làm sáng và rộng hơn để nhìn thấy", sysAxisShort: "trục", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục", sysAxesEvery: "⟂ Trục mọi hành tinh", sysTglAxesTip: "Bật hoặc tắt trục của thiên thể đang chọn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3829,7 +3839,7 @@
           uniUnitYr: "years", uniUnitMyr: "million years", uniUnitGyr: "billion years",
           uniDist: "Distance", uniType: "Type", uniFromSun: "From the Sun",
           uniTypeStar: "Star", uniTypeGalaxy: "Galaxy", uniTypeBh: "Supermassive black hole", uniTypeCluster: "Galaxy cluster",
-          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite", uniTypeTno: "Trans-Neptunian object", uniTypeTnoCand: "Dwarf-planet candidate (new discovery)",
+          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Trans-Neptunian object", uniTypeTnoCand: "Dwarf-planet candidate (new discovery)",
           uniApprox: "Approximate value.", uniIllus: "Illustrative, not a measurement.",
           uniUnitLy: "light-years", uniUnitMly: "million light-years", uniUnitGly: "billion light-years", uniUnitKm: "km",
           uniFail: "This map level could not be drawn. Back to the Solar System.",
@@ -3884,7 +3894,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "(the disc turns as a whole: illustration)", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes", sysAxesEvery: "⟂ Every planet\u2019s axis", sysTglAxesTip: "Show or hide the picked body\u2019s axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "(the disc turns as a whole: illustration)", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysFaintRings: "very faint rings, drawn brighter and wider so they can be seen", sysAxisShort: "axis", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes", sysAxesEvery: "⟂ Every planet\u2019s axis", sysTglAxesTip: "Show or hide the picked body\u2019s axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -7323,6 +7333,16 @@
 
       /* real galaxies for the universe map (assets/catalog/galaxies.js, ~420 kB): loaded when the map opens, never at start-up.
          Until it arrives (or if it fails) the map keeps its illustrative fallback. */
+      /* SKY-110: the real asteroid / Trojan / Kuiper-belt orbits (~330 kB, NASA/JPL SBDB), loaded with the map;
+         until then (or offline on a first visit) the belts are the synthetic sample */
+      var _smallPromise = null;
+      function ensureSmallBodies() {
+        const SC = window.SkyCatalog;
+        if (window.SkySmallBodyData) return Promise.resolve(true);
+        if (!SC) return Promise.resolve(false);
+        if (!_smallPromise) _smallPromise = SC.loadScript("./assets/catalog/small-bodies.js").then(() => !!window.SkySmallBodyData).catch(() => { _smallPromise = null; return false; });
+        return _smallPromise;
+      }
       var _galPromise = null;
       function ensureGalaxyCatalog() {
         const CM = window.SkyCosmicMap, SC = window.SkyCatalog;
@@ -16147,6 +16167,7 @@
         }
         if (s.level !== "solar" || s.embody) return SYS_LOCK_DIST;
         const SS = sysSS(), id = s.focusId, b = SS && SS.byId[id];
+        if (s.moonFocus && VF) { const R = E && E.moonRadiusWorld ? E.moonRadiusWorld(s.moonFocus) : 0; if (R > 0) return VF.minGlobeDist(R, dpr, ch); }
         if (!b || id === "Earth" || !VF) return SYS_LOCK_DIST;
         return VF.minBodyDist({ pxR: b.pxR, lockD: SYS_LOCK_DIST, dpr, ch, ringed: id === "Saturn" });
       }
@@ -16547,6 +16568,7 @@
           s.axesData = out; s.axesKey = key; s.axesAt = now;
         }
         f.axes = s.axesData || null;
+        f.axisCone = ly != null;
         f.axisLabel = am === "off" && !(ly != null && sel === "Earth") ? "" : sel;
       }
       /* SKY-062: deep time — the Sun's age drives its size and colour, the dusty disc, the planets forming or swallowed,
@@ -17657,7 +17679,8 @@
           const o = mo.list[i];
           if (!o.vis || sysOccluded(o)) continue;
           ctx.globalAlpha = o.behind ? 0.55 : 1;
-          ctx.fillStyle = "#D8D5CC"; ctx.beginPath(); ctx.arc(o.x, o.y, 2.6, 0, Math.PI * 2); ctx.fill();
+          if (!(o.r >= 2)) { ctx.fillStyle = "#D8D5CC"; ctx.beginPath(); ctx.arc(o.x, o.y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+          if (o.r > 60 || o.id === state.sys.moonFocus) continue;
           if (!labels) continue;
           const w = ctx.measureText(o.id).width, c = [[o.x + 5, o.y - 7], [o.x - 5 - w, o.y - 7], [o.x - w / 2, o.y - 18], [o.x - w / 2, o.y + 4]], j = sysPlaceAt(c, w, 13, o.depth);
           if (j < 0) continue;
@@ -17718,7 +17741,7 @@
         for (let i = 0; i < SS.BODIES.length; i++) { const id = SS.BODIES[i].id; f.vis[id] = SS.visibleIn(pf.scale, id, pf.pluto); }
         sysDeepFrame(f, dt);   // SKY-062
         sysLifeFrame(f, dt);   // SKY-065
-        f.focusId = s.focusId; f.selectedId = s.selectedId;
+        f.focusId = s.focusId; f.selectedId = s.selectedId; f.focusMoon = s.moonFocus || "";
         f.tnoSel = s.uniSel && String(s.uniSel.id).indexOf("tno:") === 0 ? s.uniSel.id.slice(4) : "";
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
@@ -17805,7 +17828,9 @@
         const s = state.sys, E = sysEngine(), c = $("sys-card");
         if (!c || !E || !E.getSystemScreen) return;
         const sc = E.getSystemScreen(), e = s.level === "solar" && sc.aux ? sysScreenOf(sc.bodies, s.focusId) : null;
-        const r = e && e.vis ? e.r : 0, narrow = cw < 900, shown = !c.classList.contains("hidden");
+        const am = sc.aux && sc.aux.moons, mf = s.moonFocus && am ? am.list.find((o) => o.id === s.moonFocus) : null;
+        const ast = String(s.moonFocus).indexOf("ast:") === 0 && s.dist > 0 ? (E.moonRadiusWorld(s.moonFocus) * Math.max(200, ch)) / (2 * Math.tan(25 * DEG) * s.dist) : 0;   // SKY-109
+        const r = ast || (mf ? mf.r : (e && e.vis ? e.r : 0)), narrow = cw < 900, shown = !c.classList.contains("hidden");
         if (r < 45) s.zoomHand = false;
         if (narrow && shown && r > 60 && !s.zoomHand && !c.hasAttribute("data-fold")) { sysCardFold(true, "auto"); s.zoomFold = true; }
         else if (s.zoomFold && (r < 45 || !narrow)) { s.zoomFold = false; if (c.dataset.autoFold) sysCardFold(false); }
@@ -17905,61 +17930,30 @@
 
       /* SKY-045: the axes stroked thick enough to see on a phone (the GL lines are 1 px); SKY-046: also in the Earth–Moon view */
       /* SKY-040/056: name the two axes of the selected body at their tips; the spin axis carries its tilt */
+      /* one short label at the north tip of the selected body: its tilt. Everything else is on the info card. */
       function sysAxisLabels(aux) {
         if (!aux || !aux.axis || !aux.axis.id) return;
+        const e = aux.axis.s;
+        if (!e.vis || sysOccluded(e)) return;
         const d = state.sys.axesData && state.sys.axesData[aux.axis.id];
         const obl = d && Number.isFinite(d.obl) ? (Math.round(d.obl * 10) / 10).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + "°" : "";
-        const spinTxt = t("sysAxisSpin") + (obl ? (state.lang === "en" ? " · tilt " : " · nghiêng ") + obl : "")
-          + (aux.axis.id === "Earth" && state.sys.ltpYear != null ? " · " + t("sysLtpYear").replace("{y}", sysLtpYearTxt(state.sys.ltpYear)) : "");
+        const txt = t("sysAxisShort") + (obl ? " " + obl : "") + (aux.axis.id === "Earth" && state.sys.ltpYear != null ? " · " + t("sysLtpYear").replace("{y}", sysLtpYearTxt(state.sys.ltpYear)) : "");
         ctx.save();
-        ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.lineJoin = "round";
-        const spinS = t("sysAxisSpinS") + (obl ? " " + obl : "");
-        [[aux.axis.s, "↑ " + spinTxt, "↑ " + spinS, "#8FE3FF"], [aux.axis.p, t("sysAxisPrec"), t("sysAxisPrecS"), "#DFBC72"]].forEach(([e, txt0, txtS, col]) => {
-          if (!e.vis || sysOccluded(e)) return;
-          // SKY-060: the full name where it fits, else the short one (a phone in a crowded view)
-          let txt = txt0, w = ctx.measureText(txt).width;
-          if (w > cw * 0.55) { txt = txtS; w = ctx.measureText(txt).width; }
-          const c = [];
-          // near the tip first, then further out (crowded Earth view): a thin leader line joins far labels to the tip
-          const cx = Math.max(4, Math.min(cw - w - 4, e.x - w / 2));   // centred & clamped: a phone is narrower than the long label
-          [-14, 2, -30, 18, -46, 34, -62, 50].forEach((dy) => { c.push([e.x + 6, e.y + dy], [e.x - 6 - w, e.y + dy]); });
-          [-30, 18, -46, 34, -62, 50, -78, 66].forEach((dy) => { c.push([cx, e.y + dy]); });
-          let j = sysPlace(c, w, 14);
-          if (j < 0 && txt !== txtS) {   // no room for the full name: the short one, same spots
-            const w2 = ctx.measureText(txtS).width, cx2 = Math.max(4, Math.min(cw - w2 - 4, e.x - w2 / 2));
-            c.length = 0;
-            [-14, 2, -30, 18, -46, 34, -62, 50].forEach((dy) => { c.push([e.x + 6, e.y + dy], [e.x - 6 - w2, e.y + dy]); });
-            [-30, 18, -46, 34, -62, 50, -78, 66].forEach((dy) => { c.push([cx2, e.y + dy]); });
-            txt = txtS; w = w2; j = sysPlace(c, w, 14);
-          }
-          if (j < 0) {   // SKY-060: still no room near the tip: a small legend (line sample + name) where there is room
-            txt = sysName(aux.axis.id) + ": " + txt0.replace(/^↑ /, ""); w = ctx.measureText(txt).width;
-            if (w + 22 > cw - 16) { txt = sysName(aux.axis.id) + ": " + txtS.replace(/^↑ /, ""); w = ctx.measureText(txt).width; }
-            const lw = w + 22, lc = [];
-            for (let y = ch - 26; y > ch * 0.35; y -= 18) lc.push([8, y]);
-            for (let y = 8; y < ch * 0.5; y += 18) lc.push([8, y]);
-            const k = sysPlace(lc, lw, 14);
-            if (k < 0) return;
-            const lx = lc[k][0], ly = lc[k][1];
-            sysReserve(lx, ly, lw, 14);
-            ctx.save(); ctx.fillStyle = "rgba(7,9,15,0.72)"; ctx.fillRect(lx - 3, ly - 1, lw + 6, 16);
-            ctx.strokeStyle = col; ctx.lineWidth = 2; if (col === "#DFBC72") ctx.setLineDash([4, 3]);
-            ctx.beginPath(); ctx.moveTo(lx + 1, ly + 7); ctx.lineTo(lx + 16, ly + 7); ctx.stroke(); ctx.restore();
-            ctx.fillStyle = col; ctx.fillText(txt, lx + 22, ly + 11);
-            return;
-          }
-          sysReserve(c[j][0], c[j][1], w, 14);
-          if (j >= 4) {
-            const lx = j >= 16 ? Math.max(c[j][0], Math.min(c[j][0] + w, e.x)) : (j % 2 ? c[j][0] + w : c[j][0]), ly = c[j][1] + (j >= 16 && c[j][1] < e.y ? 14 : 7);
-            ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(lx, ly); ctx.stroke(); ctx.restore();
-          }
-          ctx.fillStyle = col; ctx.strokeText(txt, c[j][0], c[j][1] + 11); ctx.fillText(txt, c[j][0], c[j][1] + 11);
-        });
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        const w = ctx.measureText(txt).width + 12;
+        const c = [[e.x + 7, e.y - 9], [e.x - 7 - w, e.y - 9], [e.x - w / 2, e.y - 24], [e.x - w / 2, e.y + 8]];
+        const j = sysPlace(c, w, 18);
+        if (j >= 0) {
+          const x = c[j][0], y = c[j][1];
+          sysReserve(x, y, w, 18);
+          ctx.fillStyle = "rgba(10,14,24,0.78)"; ctx.fillRect(x, y, w, 18);
+          ctx.fillStyle = "#BFE9F5"; ctx.fillText(txt, x + 6, y + 13);
+        }
         ctx.restore();
       }
       function sysStrokeAxes(aux) {
         if (!aux || !aux.axes || !aux.axes.length) return;
-        const VF = window.SkyViewFit;
+        const VF = window.SkyViewFit, ltp = state.sys.ltpYear != null;
         /* SKY-103: the parts of a line behind a globe are not drawn */
         const seg = (a, b) => {
           const runs = VF && _sysOcc.length ? VF.clipSegment(a, b, _sysOcc) : [[a.x, a.y, b.x, b.y]];
@@ -17972,14 +17966,26 @@
           const big = A.id === (aux.axis && aux.axis.id);
           const globe = _sysOcc.some((o) => o.id === A.id);   // on a globe each half starts at its pole on the surface
           const n0 = globe && A.ns ? A.ns : A.c, s0 = globe && A.ss ? A.ss : A.c;
-          if (big && !globe && A.p1.vis && A.p2.vis) {     // precession axis: dashed gold, the selected body only (SKY-060: the others are all ~⟂ the ecliptic)
-            ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(223,188,114,0.85)"; seg(A.p2, A.p1); ctx.setLineDash([]);
+          /* calm by design: one thin line through the poles; for the selected body a faint dashed "upright" (square to
+             its orbit) and a small arc between the two, which is the tilt */
+          ctx.lineWidth = big ? 1.6 : 1;
+          ctx.strokeStyle = big ? "rgba(160,222,242,0.92)" : "rgba(160,222,242,0.5)";
+          seg(n0, A.n); seg(s0, A.s);
+          if (!big) continue;
+          if (!sysOccluded(A.n)) { ctx.fillStyle = "#BFE9F5"; ctx.beginPath(); ctx.arc(A.n.x, A.n.y, 2.4, 0, Math.PI * 2); ctx.fill(); }
+          if (!A.p1.vis) continue;
+          ctx.lineWidth = 1; ctx.strokeStyle = "rgba(223,188,114,0.55)"; ctx.setLineDash([3, 4]);
+          if (ltp && A.p2.vis) seg(A.p2, A.p1);   // SKY-057: the axis turns round this line over the millennia
+          else if (!globe) seg(A.c, A.p1);
+          else {
+            const l = Math.hypot(A.p1.x - A.c.x, A.p1.y - A.c.y) || 1, r = Math.hypot(n0.x - A.c.x, n0.y - A.c.y), L = Math.hypot(A.n.x - A.c.x, A.n.y - A.c.y);
+            seg({ x: A.c.x + (A.p1.x - A.c.x) / l * r, y: A.c.y + (A.p1.y - A.c.y) / l * r, depth: n0.depth }, { x: A.c.x + (A.p1.x - A.c.x) / l * L, y: A.c.y + (A.p1.y - A.c.y) / l * L, depth: n0.depth });
           }
-          ctx.lineWidth = big ? 4.5 : 3; ctx.strokeStyle = "rgba(7,9,15,0.75)"; seg(s0, A.s); seg(n0, A.n);   // dark halo keeps it readable on the Milky Way
-          ctx.lineWidth = big ? 2.2 : 1.4;
-          ctx.strokeStyle = "rgba(150,165,190,0.95)"; seg(s0, A.s);          // south half
-          ctx.strokeStyle = "#8FE3FF"; seg(n0, A.n);                        // north half
-          if (!sysOccluded(A.n)) { ctx.fillStyle = "#8FE3FF"; ctx.beginPath(); ctx.arc(A.n.x, A.n.y, big ? 3 : 2.2, 0, Math.PI * 2); ctx.fill(); }
+          ctx.setLineDash([]);
+          const a0 = Math.atan2(A.n.y - A.c.y, A.n.x - A.c.x), a1 = Math.atan2(A.p1.y - A.c.y, A.p1.x - A.c.x);
+          const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+          const len = Math.hypot(A.n.x - A.c.x, A.n.y - A.c.y), arcR = globe ? len - 12 : Math.min(22, len * 0.6);
+          if (Math.abs(da) > 0.035 && arcR > 8) { ctx.strokeStyle = "rgba(223,188,114,0.75)"; ctx.beginPath(); ctx.arc(A.c.x, A.c.y, arcR, a0, a0 + da, da < 0); ctx.stroke(); }
         }
         ctx.lineCap = "butt";
       }
@@ -18052,6 +18058,19 @@
             const txt = nm + " • " + Math.round(a.rAU) + " AU";
             ctx.fillStyle = o.reconstructed ? "rgba(143,211,255,0.95)" : "rgba(220,214,204,0.8)";
             const w = ctx.measureText(txt).width, c = [[a.x + 6, a.y - 15], [a.x - 6 - w, a.y - 15], [a.x + 6, a.y + 3]], j = sysPlaceAt(c, w, 12, a.depth);
+            if (j < 0) continue;
+            sysReserve(c[j][0], c[j][1], w, 12);
+            ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
+          }
+        }
+        // SKY-110: the two best-known catalogue asteroids are named on the map; the others open on a tap
+        if (aux.small && aux.small.named && pf.labels) {
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(214,198,170,0.85)";
+          for (const a of aux.small.named) {
+            if (!a.vis || (a.name !== "Ceres" && a.name !== "Vesta") || s.moonFocus === "ast:" + a.name || sysOccluded(a)) continue;   // the globe being visited needs no dot label
+            const txt = "• " + a.name, w = ctx.measureText(txt).width;
+            const c = [[a.x - 2, a.y - 7], [a.x - w + 6, a.y - 7]], j = sysPlaceAt(c, w, 12, a.depth);
             if (j < 0) continue;
             sysReserve(c[j][0], c[j][1], w, 12);
             ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
@@ -18234,7 +18253,7 @@
         sysCardFold(false);
         if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
-        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon", tno: "uniTypeTno", tnoCand: "uniTypeTnoCand" }[it.kind] || "uniTypeStar";
+        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon", tno: "uniTypeTno", tnoCand: "uniTypeTnoCand", asteroid: "uniTypeSmall" }[it.kind] || "uniTypeStar";
         const gt = it.kind === "galaxy" && it.gtype ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
         const st = CM.hasGalaxyData() ? CM.galaxyStats() : null;
         setTxt("sys-card-name", it.you ? t("uniYouHere") : uniItemText(it));
@@ -18269,6 +18288,7 @@
         if (it.info) ev = state.lang === "en" ? it.info.en : it.info.vi;
         if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
+        sysAstRow(it.kind === "asteroid");   // SKY-109
         show(["sys-card-fly"], !!uniFlyDest(it));
         uniLifeCard();   // SKY-065
         show(["sys-card-embody"], false);
@@ -18293,6 +18313,10 @@
         }
         return best;
       }
+      function sysHitDist(e, clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return Math.hypot(e.x - (clientX - rect.left) * (cw / Math.max(1, rect.width)), e.y - (clientY - rect.top) * (ch / Math.max(1, rect.height)));
+      }
       function sysSelect(id, opts) {
         const s = state.sys;
         const prevSel = s.selectedId;
@@ -18306,7 +18330,7 @@
       }
       function sysFocus(id) {
         const s = state.sys;
-        s.focusId = id;
+        s.focusId = id; s.moonFocus = "";
         const home = sysHomeDist();
         s.targetDist = id === "Sun" ? home : Math.max(3, Math.min(40, 0.08 * home));
         s.velLon = 0; s.velLat = 0;
@@ -18334,6 +18358,7 @@
         const want = Math.min(0.136 * ch, 0.36 * cw);
         return Math.max(sysMinDist(), (b.pxR * 2.4 * SYS_LOCK_DIST) / Math.max(40, want));
       }
+      function sysShowBodyKeep(id) { const s = state.sys; s.targetDist = sysCloseDist(id); s.flyId = id; }
       function sysShowBody(id) {
         const s = state.sys;
         hideSysCard();
@@ -18391,6 +18416,72 @@
           if (id === "overview") sysOverview(); else sysShowBody(id);
         });
       }
+      /* SKY-108: go to a moon of the followed planet: camera, info card, and back to the planet when the card closes */
+      const MOON_VI = { Phobos: "Phobos", Deimos: "Deimos", Io: "Io", Europa: "Europa", Ganymede: "Ganymede", Callisto: "Callisto" };
+      function sysMoonOpen(id) {
+        const s = state.sys, SM = window.SkyMoons, m = SM && SM.byId(id), E = sysEngine();
+        if (!m || s.level !== "solar" || s.focusId !== m.parent) return false;
+        const R = E && E.moonRadiusWorld ? E.moonRadiusWorld(id) : 0;
+        if (!(R > 0)) return false;
+        s.moonFocus = id; s.velLon = 0; s.velLat = 0;
+        const wpp = (2 * Math.tan(25 * DEG)) / Math.max(200, ch);
+        s.targetDist = Math.max(sysMinDist(), R / (wpp * Math.min(0.14 * ch, 0.34 * cw)));
+        s.flyId = m.parent;   // the day side, as seen from the Sun-planet line
+        const num = (v) => Math.round(v).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN"), dec = (v) => fmtDec(v, 2);
+        const retro = m.retro ? { vi: " (quay ngược)", en: " (retrograde)" } : { vi: "", en: "" };
+        showUniCard({ id: "moon:" + id, kind: "moon", vi: MOON_VI[id] || id, en: id, dist: 0, info: {
+          vi: "Vệ tinh của " + sysName(m.parent) + " • bán kính " + num(m.rKm) + " km • cách hành tinh " + num(m.aKm) + " km • " + dec(m.periodD) + " ngày một vòng" + retro.vi + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "hình dạng và bề mặt: mô hình 3D của NASA/JPL-Caltech." : "bề mặt là hình minh họa.") + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
+          en: "Moon of " + sysName(m.parent) + " • radius " + num(m.rKm) + " km • " + num(m.aKm) + " km from the planet • " + dec(m.periodD) + " days per orbit" + retro.en + ". One face always to the planet. Size to scale, distance spread out; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "shape and surface: the NASA/JPL-Caltech 3D model." : "the surface is an illustration.") + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
+        } });
+        return true;
+      }
+      /* SKY-109: the asteroids spacecraft have visited, as their real shapes (NASA 3D models) */
+      function sysAstRow(on) {
+        const el = $("sys-card-ast");
+        if (!el) return;
+        const show = !!(on && window.SkyShapes && state.sys.level === "solar");
+        el.hidden = !show; el.classList.toggle("hidden", !show); el.classList.toggle("flex", show);   // the utility class would beat [hidden]
+        if (show) setTxt("sys-card-ast-label", state.lang === "en" ? "Visited by spacecraft:" : "Tàu đã tới thăm:");
+      }
+      function sysAstOpen(id) {
+        const s = state.sys, SH = window.SkyShapes, o = SH && SH.byId(id), SS = sysSS(), E = sysEngine();
+        if (!o || !SS || !E || s.level !== "solar") return Promise.resolve(false);
+        return SH.load(id).then((ok) => {
+          if (!ok || s.level !== "solar") return false;
+          if (s.prefs.motion) setSysMotion(false);
+          if (s.focusId !== "Sun") sysFocus("Sun");
+          if (String(s.moonFocus).indexOf("ast:") !== 0) s.astBackDist = s.targetDist;
+          const p = SH.position(id, getSimDate().getTime()), w = [0, 0, 0];
+          SS.mapEclToWorld(s.prefs.scale, p[0], p[1], p[2], w, 0);
+          const r = Math.hypot(w[0], w[1], w[2]) || 1;
+          s.moonFocus = "ast:" + id; s.velLon = 0; s.velLat = 0; s.flyId = "";
+          s.camLon = Math.atan2(-w[0], -w[2]) / DEG + 35; s.camLat = Math.max(-60, Math.min(60, Math.asin(-w[1] / r) / DEG + 15));   // the day side
+          const wpp = (2 * Math.tan(25 * DEG)) / Math.max(200, ch);
+          s.targetDist = Math.max(sysMinDist(), E.moonRadiusWorld("ast:" + id) / (wpp * Math.min(0.14 * ch, 0.34 * cw)));
+          const num = (v, d) => v.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: d });
+          const line = (en) => {
+            const n = (v, d) => v.toLocaleString(en ? "en-US" : "vi-VN", { maximumFractionDigits: d });
+            return en
+              ? `Asteroid • about ${n(o.D, o.D < 10 ? 2 : 0)} km across • turns once in ${n(o.P, 1)} hours • visited by ${o.craft}. Shape and surface: NASA's 3D model. The drawn size is symbolic (far too small to see at this scale); the place follows the JPL orbit and is approximate away from today.`
+              : `Tiểu hành tinh • rộng khoảng ${n(o.D, o.D < 10 ? 2 : 0)} km • tự quay một vòng ${n(o.P, 1)} giờ • tàu ${o.craft} đã tới. Hình dạng và bề mặt: mô hình 3D của NASA. Kích thước vẽ tượng trưng (thật thì quá nhỏ để thấy ở tỉ lệ này); vị trí theo quỹ đạo JPL, càng xa hôm nay càng gần đúng.`;
+          };
+          showUniCard({ id: "ast:" + id, kind: "asteroid", vi: id, en: id, dist: 0, info: { vi: line(false), en: line(true) } });
+          return true;
+        });
+      }
+      /* a tap on a moon's globe or dot */
+      function sysMoonHit(clientX, clientY) {
+        const E = sysEngine(), aux = E && E.getSystemScreen().aux, mo = aux && aux.moons;
+        if (!mo || !mo.n || !canvas) return "";
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
+        let best = "", bd = 1e9;
+        for (let i = 0; i < mo.n; i++) {
+          const o = mo.list[i], d = Math.hypot(o.x - x, o.y - y);
+          if (o.vis && d <= Math.max(16, o.r + 8) && d < bd) { bd = d; best = o.id; }
+        }
+        return best;
+      }
       function sysTapAt(x, y) {
         try { const co = craftHitAt("system", x, y); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
         if (state.sys.level !== "solar") {
@@ -18398,9 +18489,38 @@
           if (u) showUniCard(u); else hideSysCard();
           return;
         }
+        const moon = sysMoonHit(x, y);
+        if (moon && sysMoonOpen(moon)) return;
         const hit = sysHitAt(x, y);
+        // SKY-110: a tap right on a named asteroid wins over a planet whose wider hit circle only reaches it
+        const near = sysSmallHitAt(x, y, 8);
+        if (near && !(hit && sysHitDist(hit, x, y) <= Math.max(10, hit.r))) { showUniCard(near); return; }
         if (hit) sysSelect(hit.id, { focus: false });
-        else { const tn = sysTnoHitAt(x, y); if (tn) showUniCard(tn); else hideSysCard(); }
+        else { const tn = sysTnoHitAt(x, y) || sysSmallHitAt(x, y); if (tn) showUniCard(tn); else hideSysCard(); }
+      }
+      /* SKY-110: a tap near a named catalogue asteroid, Trojan or Kuiper-belt object opens its card */
+      function sysSmallHitAt(clientX, clientY, reach) {
+        const E = sysEngine();
+        if (!E || !canvas) return null;
+        const aux = E.getSystemScreen().aux, list = aux && aux.small && aux.small.named;
+        if (!list || !aux.small.on) return null;
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
+        let o = null, bd = reach || 16;
+        list.forEach((a) => { if (!a.vis) return; const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; o = a; } });
+        return o ? sysSmallCard(o) : null;
+      }
+      function sysSmallCard(o) {
+        const nf = (v, d, loc) => v.toLocaleString(loc, { maximumFractionDigits: d });
+        const au = o.rAU, P = Math.pow(o.a, 1.5);
+        const kind = o.group === "tjn" ? ["Thiên thể Trojan của Sao Mộc", "Jupiter Trojan"] : o.group === "tno" ? ["Thiên thể ngoài Sao Hải Vương", "Trans-Neptunian object"] : ["Tiểu hành tinh", "Asteroid"];
+        const line = (en) => {
+          const L = en ? "en-US" : "vi-VN", n = (v, d) => nf(v, d, L);
+          return en
+            ? `${kind[1]}${o.number ? " no. " + o.number : ""} • now ${n(au, au < 10 ? 2 : 0)} au from the Sun • mean distance ${n(o.a, 2)} au, ${n(P, P < 20 ? 1 : 0)} years per lap, tilted ${n(o.i, 1)}° • absolute magnitude H ${n(o.H, 2)}. Orbit from the NASA/JPL Small-Body Database (two-body, so the place is approximate).`
+            : `${kind[0]}${o.number ? " số " + o.number : ""} • hiện cách Mặt Trời ${n(au, au < 10 ? 2 : 0)} AU • khoảng cách trung bình ${n(o.a, 2)} AU, ${n(P, P < 20 ? 1 : 0)} năm một vòng, nghiêng ${n(o.i, 1)}° • độ sáng tuyệt đối H ${n(o.H, 2)}. Quỹ đạo lấy từ cơ sở dữ liệu thiên thể nhỏ của NASA/JPL (tính hai vật nên vị trí là gần đúng).`;
+        };
+        return { id: "small:" + o.name, kind: "asteroid", vi: o.name, en: o.name, dist: 0, info: { vi: line(false), en: line(true) } };
       }
       /* a tap near a distant dwarf planet / TESS TNO-2 dot (log scale) opens its card */
       function sysTnoHitAt(clientX, clientY) {
@@ -18471,6 +18591,8 @@
         if (state.sys.ltpYear != null) sysLtpSet(null);   // SKY-057
         state.sys.selectedId = "";
         state.sys.uniSel = null;
+        if (String(state.sys.moonFocus).indexOf("ast:") === 0) { state.sys.moonFocus = ""; if (state.sys.astBackDist > 0) state.sys.targetDist = state.sys.astBackDist; }
+        if (state.sys.moonFocus) { const m = window.SkyMoons && window.SkyMoons.byId(state.sys.moonFocus); state.sys.moonFocus = ""; if (m) sysShowBodyKeep(m.parent); }
         sysStripSync();
         syncZoomRockerPosition();
       }
@@ -18480,8 +18602,11 @@
         {   // SKY-103: what the moon dots around the followed planet are (was a caption across the globe)
           const el = $("sys-card-moons"), mo = s.frame && s.frame.moons, sc = sysEngine() && sysEngine().getSystemScreen();
           const am = sc && sc.aux && sc.aux.moons, on = !!(el && mo && mo.parent === id && am && am.n);
-          if (el) { el.hidden = !on; if (on) setTxt("sys-card-moons", t(am.exact ? "sysMoonsExact" : "sysMoonsApprox").replace("{n}", am.n)); }
+          const ring = /^(Jupiter|Uranus|Neptune)$/.test(id) ? t("sysFaintRings") : "";   // SKY-108
+          const tx = [on ? t(am.exact ? "sysMoonsExact" : "sysMoonsApprox").replace("{n}", am.n) : "", ring].filter(Boolean).join(" • ");
+          if (el) { el.hidden = !tx; if (tx) setTxt("sys-card-moons", tx); }
         }
+        sysAstRow(id === "Sun");   // SKY-109
         sysDeepCard();   // SKY-062
         { const eb = $("sys-card-embody"); if (eb) { eb.classList.toggle("hidden", !(id === "Sun" || EMB_FACTS[id])); eb.textContent = id === "Sun" ? (state.lang === "en" ? "🎭 Be a ray of sunlight" : "🎭 Thành tia nắng") : (state.lang === "en" ? "🎭 Play it" : "🎭 Nhập vai"); } }   // SKY-066
         setTxt("sys-card-l-helio", t("sysLHelio"));
@@ -18814,6 +18939,7 @@
         const entering = state.skyMode !== "system3d";
         setSkyMode("system3d");
         ensureGalaxyCatalog();
+        ensureSmallBodies();
         if (entering) {
           s.speed = "live"; s.paused = false; s.dir = 1;
           s.dist = 0; s.camLat = 32; s.camLon = 0; s.velLon = 0; s.velLat = 0;
@@ -19139,6 +19265,7 @@
         on("sys-ltp-now", "click", () => sysLtpSet(sysLtpNowYear()));
         on("sys-ltp-chip", "click", () => sysLtpSet(null));
         on("sys-card-surface", "click", () => { if (s.selectedId) openPlanetOrbitMode(s.selectedId); });
+        for (const b of document.querySelectorAll("#sys-card-ast [data-ast]")) b.addEventListener("click", () => { sysAstOpen(b.dataset.ast); });
         on("sys-card-follow", "click", () => { if (!s.selectedId) return; sysFocus(s.focusId === s.selectedId ? "Sun" : s.selectedId); });
         on("sys-card-fly", "click", () => {
           cockpitFlyNow(s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId));
@@ -19169,6 +19296,10 @@
           flyDest: () => { const s = state.sys; return s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId); },
           ckState: () => { const c = state.cockpit; return { mode: state.skyMode, phase: c.phase, destType: c.destType, targetId: c.targetId, label: c.destLabel, ra: c.destRa, dec: c.destDec, distLy: c.destDistLy }; },
           uniZoom: (f) => sysZoomBy(f, true),
+          moonOpen: (id) => sysMoonOpen(id),
+          astOpen: (id) => sysAstOpen(id),
+          smallBodies: () => ensureSmallBodies(),
+          smallTap: (name) => { const E = sysEngine(), aux = E && E.getSystemScreen().aux; const o = aux && aux.small && aux.small.named.find((a) => a.name === name && a.vis); if (!o) return false; const r = canvas.getBoundingClientRect(); sysTapAt(r.left + o.x * (r.width / cw), r.top + o.y * (r.height / ch)); return true; },
           sysPixels: (id) => window.SkyWebGLEngine.readBodyPixels(id),   // SKY-101
           newsFetch: () => newsFetch(true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),

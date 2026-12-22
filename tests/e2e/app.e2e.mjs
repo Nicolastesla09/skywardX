@@ -2153,6 +2153,27 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     await page.evaluate(() => window.__skyDebug.sysSelect("Sun", true));
     await page.waitForTimeout(2000);
     await snap(page, "phone-solar");
+    // SKY-110: the belts are the real JPL catalogue once it has loaded, and Ceres opens its card on a tap
+    assert.equal(await page.evaluate(() => window.__skyDebug.smallBodies()), true);
+    await page.waitForTimeout(800);
+    const cat = await page.evaluate(() => window.SkyWebGLEngine.getSystemScreen().aux.small);
+    assert.ok(cat.source === "jpl" && cat.inner > 6000 && cat.outer > 1000, JSON.stringify([cat.source, cat.inner, cat.outer]));
+    await snap(page, "sb-solar");
+    assert.equal(await page.evaluate(() => window.__skyDebug.smallTap("Ceres")), true);
+    console.log("SKYDIAG ceres " + await page.evaluate(() => JSON.stringify([document.getElementById("sys-card-name").textContent, window.SkyWebGLEngine.getSystemScreen().aux.small.named.find((o) => o.name === "Ceres"), window.SkyWebGLEngine.getSystemScreen().bodies.filter((b) => b.vis).map((b) => [b.id, Math.round(b.x), Math.round(b.y), Math.round(b.r)])])));
+    await page.waitForTimeout(600);
+    assert.match(await page.textContent("#sys-card-events"), /NASA\/JPL/);
+    await snap(page, "sb-ceres");
+    // SKY-109: visiting an asteroid shows its real shape
+    for (const ast of ["Vesta", "Itokawa"]) {
+      assert.equal(await page.evaluate((id) => window.__skyDebug.astOpen(id), ast), true, ast);
+      await page.waitForTimeout(3500);
+      assert.equal(await page.textContent("#sys-card-name"), ast);
+      assert.equal(await page.evaluate((id) => !!window.SkyWebGLEngine.system.moonMeshes["ast:" + id]?.visible, ast), true, ast);
+      await snap(page, "sh-" + ast);
+    }
+    await page.evaluate(() => window.__skyDebug.sysSelect("Sun", true));
+    await page.waitForTimeout(1500);
     // SKY-096: follow Jupiter and zoom in: it grows from a symbol into a globe filling most of the screen
     await page.evaluate(() => window.__skyDebug.openSystem({ select: "Jupiter", focus: true }));
     await page.waitForTimeout(1500);
@@ -2364,5 +2385,67 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     await snap(pc.page, "pc-helix");
     assert.deepEqual(pc.errors, []);
     assert.deepEqual(pc.glErr, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* SKY-107…110 (batch 2, the parts that need no new data): moons are globes one can go to, the other giants have their
+   faint rings, and the axis drawing is quiet. Served over http so the maps are used. */
+test("SKY-108: moons are globes to fly to, sizes to scale; faint rings; one calm axis", { skip, timeout: 600000 }, async () => {
+  const fs = await import("node:fs");
+  const shots = process.env.SKY_SHOTS || "";
+  if (shots) fs.mkdirSync(shots, { recursive: true });
+  const snap = async (page, name) => {
+    if (shots) await page.screenshot({ path: shots + "/" + name + ".png" });
+    if (process.env.SKY_SHOTS_LOG) {
+      const b64 = (await page.screenshot({ type: "jpeg", quality: 55, scale: "css" })).toString("base64");
+      for (let i = 0; i < b64.length; i += 4000) console.log("SKYSHOT " + name + " " + (i / 4000) + " " + b64.slice(i, i + 4000));
+      await page.waitForTimeout(400);
+    }
+  };
+  const srv = await serveRepo();
+  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errors = [], glErr = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { const t = m.text(); if (/Shader Error|WebGLProgram|GL_INVALID/i.test(t)) glErr.push(t.slice(0, 400)); });
+    await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) {} });
+    await page.goto(srv.url);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(1500);
+    // zoom until the planet's globe has the wanted radius (CSS px)
+    const go = async (id, want) => {
+      await page.evaluate((id) => window.__skyDebug.openSystem({ select: id, focus: true }), id);
+      await page.waitForTimeout(1500);
+      const r = () => page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === id).r, id);
+      for (let i = 0; i < 50 && (await r()) < want; i++) { await page.evaluate(() => window.__skyDebug.uniZoom(0.8)); await page.waitForTimeout(250); }
+      await page.waitForTimeout(1800);
+    };
+    const info = () => page.evaluate(() => { const s = window.SkyWebGLEngine.getSystemScreen(), b = (id) => s.bodies.find((x) => x.id === id); return { moons: s.aux.moons.list.slice(0, s.aux.moons.n).map((o) => ({ id: o.id, r: o.r, x: o.x, y: o.y, vis: o.vis })), J: b("Jupiter").r }; });
+    await go("Jupiter", 70);
+    const m = await info();
+    assert.ok(m.moons.find((o) => o.id === "Ganymede").r >= 2, JSON.stringify(m));
+    await snap(page, "b2-jupiter-moons");
+    for (const [parent, moon] of [["Jupiter", "Io"], ["Jupiter", "Europa"], ["Jupiter", "Ganymede"], ["Jupiter", "Callisto"], ["Saturn", "Titan"], ["Saturn", "Iapetus"], ["Mars", "Phobos"]]) {
+      await go(parent, 40);
+      assert.equal(await page.evaluate((id) => window.__skyDebug.moonOpen(id), moon), true, moon);
+      await page.waitForTimeout(3500);
+      const r = await page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().aux.moons.list.find((o) => o.id === id), moon);
+      assert.ok(r.r > 40, moon + " fills part of the view: " + JSON.stringify(r.r));
+      assert.equal(await page.textContent("#sys-card-name"), moon);
+      await snap(page, "b2-" + moon);
+    }
+    for (const id of ["Uranus", "Neptune", "Saturn"]) { await go(id, 90); await snap(page, "b2-ring-" + id); }
+    await go("Saturn", 60);
+    await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    await page.waitForTimeout(1800);
+    await snap(page, "b2-axis");
+    await page.evaluate(() => document.getElementById("sys-axes-every").click());
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Sun", focus: true }));
+    await page.waitForTimeout(2500);
+    await snap(page, "b2-axis-every");
+    assert.deepEqual(glErr, [], "no shader errors");
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

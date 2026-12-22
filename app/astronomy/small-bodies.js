@@ -1,6 +1,7 @@
 /* SKY-098: the small-body populations of the Solar System for the universe map, as Keplerian orbits that move with
-   the simulation clock (positions solved on the GPU, see assets/sky-webgl.js). These are SYNTHETIC samples drawn to
-   match the known structure, not catalogued asteroids:
+   the simulation clock (positions solved on the GPU, see assets/sky-webgl.js). SKY-110: the map draws the real
+   catalogue (fromCatalogue) once it has loaded; generate() below is the SYNTHETIC fallback, drawn to match the
+   known structure:
    - Main belt, 2.1–3.3 au, emptied at the Kirkwood gaps, the mean-motion resonances with Jupiter 3:1, 5:2, 7:3, 2:1
      (JPL SSD, main-belt histogram https://ssd.jpl.nasa.gov/diagrams/mb_hist.html). The gap positions are not typed in:
      they follow from Kepler's third law, a = a_J (q/p)^(2/3) for an asteroid making p orbits per q of Jupiter's.
@@ -90,6 +91,45 @@
     return { n: total, el, nn, pop, size, counts: o };
   }
 
+  /* SKY-110: real orbits from assets/catalog/small-bodies.js (NASA/JPL SBDB), same shape as generate().
+     Each group is sorted brightest first, so `keep` < 1 (phones) keeps the best-known fraction of every group. */
+  function fromCatalogue(data, keep) {
+    const bin = atob(data.b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const dv = new DataView(bytes.buffer);
+    const want = [], named = new Map(data.names.map((r) => [r[0], r]));
+    let start = 0;
+    for (const id of ["belt", "tjn", "tno"]) {
+      const n = data.groups[id], m = Math.round(n * (keep > 0 && keep < 1 ? keep : 1));
+      for (let i = 0; i < m; i++) want.push([start + i, id]);
+      start += n;
+    }
+    const total = want.length;
+    const el = new Float32Array(total * 6), nn = new Float32Array(total), pop = new Uint8Array(total), size = new Float32Array(total);
+    const list = [], tEpoch = (data.epochJD - 2451545) / 365.25, turn = TAU / 65536;
+    want.forEach(([src, id], k) => {
+      const p = src * 14, u = (o) => dv.getUint16(p + o, true);
+      const a = data.aMin * Math.pow(data.aMax / data.aMin, u(0) / 65535), e = u(2) / 65535, inc = u(4) * turn, H = dv.getInt16(p + 12, true) / 100;
+      const n = meanMotion(a);
+      let M0 = (u(10) * turn - n * tEpoch) % TAU; if (M0 < 0) M0 += TAU;
+      el.set([a, Math.min(0.95, e), inc, u(6) * turn, u(8) * turn, M0], k * 6);
+      nn[k] = n;
+      let P = POP.BELT;
+      if (id === "tjn") P = POP.TROJAN;
+      else if (id === "belt") P = a > 3.7 && a < 4.2 ? POP.HILDA : POP.BELT;
+      else if (Math.abs(a - PLUTINO_A) < 0.4) P = POP.PLUTINO;
+      else if (e > 0.24 || a > 50) P = POP.SCATTERED;
+      else P = a > 42 && a < 47.5 && inc < 5 * DEG ? POP.COLD : POP.HOT;
+      pop[k] = P;
+      // drawn size from the absolute magnitude H (lower H = bigger), relative 0.5–3 as in generate()
+      const Href = id === "tno" ? 7 : id === "tjn" ? 13 : 15;
+      size[k] = Math.min(3, Math.max(0.5, 0.5 * Math.pow(10, (Href - H) / 10)));
+      const nm = named.get(src);
+      if (nm) list.push({ idx: k, name: nm[1], number: nm[2], H, group: id, a, e: el[k * 6 + 1], i: inc / DEG });
+    });
+    return { n: total, el, nn, pop, size, named: list, source: data.source, epochJD: data.epochJD };
+  }
+
   /* heliocentric J2000 ecliptic position (au) after t years from J2000 (two-body Kepler). Same maths as the GPU. */
   function position(el, nn, idx, tYr, out) {
     const a = el[idx * 6], e = el[idx * 6 + 1], inc = el[idx * 6 + 2], Om = el[idx * 6 + 3], w = el[idx * 6 + 4], M0 = el[idx * 6 + 5];
@@ -108,7 +148,7 @@
   function meanLongitude(planet, tYr) { const P = planet === "Neptune" ? NEPTUNE : JUPITER; return P.L * DEG + meanMotion(P.a) * tYr; }
   function yearsSinceJ2000(ms) { return (ms - Date.UTC(2000, 0, 1, 12)) / (365.25 * 864e5); }
 
-  const api = { generate, position, resonanceA, meanMotion, meanLongitude, yearsSinceJ2000, KIRKWOOD, HILDA_A, PLUTINO_A, JUPITER, NEPTUNE, POP };
+  const api = { generate, fromCatalogue, position, resonanceA, meanMotion, meanLongitude, yearsSinceJ2000, KIRKWOOD, HILDA_A, PLUTINO_A, JUPITER, NEPTUNE, POP };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkySmallBodies = api;
 })(typeof window !== "undefined" ? window : globalThis);

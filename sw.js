@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky101-1";
+const CACHE_NAME = "skywardx-v3.6-sky109-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -119,6 +119,8 @@ const CORE_ASSETS = [
   "./assets/sky-registry.js",
   "./assets/catalog/names-vi.js",
   "./assets/sky-bodies.js",
+  "./assets/sky-moons.js",
+  "./assets/sky-shapes.js",
   "./assets/sky-webgl.js",
   "./assets/constellations-88.js",
   "./assets/constellations/art-index.js",

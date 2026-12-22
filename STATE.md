@@ -4,7 +4,7 @@ Nhánh `feat/sky-112-pc-layout`, xếp trên SKY-111 (PR #99). Plan và review: 
 "PC" = `#sky-stage.sk-wide` (cảnh rộng ≥ 900 px). **Điện thoại (< 900 px) giữ nguyên bố cục**, chỉ nhận phần sửa nội dung ở T2 đến T5.
 
 ## Checklist
-- [ ] **T1. Bố cục PC** (`index.html`: CSS dòng ~339-352, `layoutStageChrome` ~9683, `makeSheet` ~19009, `sysStripSync` ~18394)
+- [x] **T1. Bố cục PC** (`index.html`: CSS dòng ~339-352, `layoutStageChrome` ~9683, `makeSheet` ~19009, `sysStripSync` ~18394)
   - `#sys-strip`: luôn sát đáy cảnh (`bottom: 12px`), không chạy theo `--sk-h`, canh giữa phần trống bên trái bảng. Nút cao 36 px. Đủ chỗ thì một hàng, thiếu chỗ thì cuộn ngang và mờ dần ở mép.
   - Bảng không phải modal (`#system-controls`, `#orbit-controls`, `#cockpit-controls`): thành thẻ nổi bo đủ 4 góc, cách đáy 12 px, **không bao giờ bị đáy cảnh cắt**. Trên PC dùng chiều cao thật (peek = chỉ phần đầu, mid/full = cao tự nhiên) thay cho `translate` xuống dưới mép. Không kéo bằng chuột, bấm đầu bảng để mở/thu.
   - `#sys-card`: nằm ngay trên bảng, cùng cột, không chừa chỗ cho dải nút.

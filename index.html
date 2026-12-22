@@ -338,11 +338,11 @@
     .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     /* SKY-046 / SKY-104: on a wide scene (class sk-wide, set from the stage's own width) the sheets and the info cards
        keep to a right-hand column beside the rail, so the sky stays clear; the camera moves the focus into the free part */
-    #sky-stage.sk-wide { --sk-col: clamp(360px, 28vw, 460px); }
-    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: 136px; bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
+    /* SKY-112: --sk-rail is the right rail's width, --sk-side what the side column keeps clear on the right */
+    #sky-stage.sk-wide { --sk-col: clamp(360px, 28vw, 460px); --sk-rail: 128px; --sk-side: 148px; }
+    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: var(--sk-side); bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
     #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls,
-    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: 136px; width: var(--sk-col); }
-    #sky-stage.sk-wide #sys-strip { right: calc(var(--sk-col) + 148px); }
+    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: var(--sk-side); width: var(--sk-col); }
     /* SKY-106: the strip of bodies */
     #sys-strip { position: absolute; left: 10px; right: 10px; bottom: calc(var(--sk-h) + 6px); z-index: 24; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
     #sys-strip[hidden] { display: none; }
@@ -353,6 +353,33 @@
     #sys-motion-badge { position: absolute; left: 10px; bottom: calc(var(--sk-h) + 8px); z-index: 15; max-width: calc(100% - 84px); margin: 0; padding: 5px 12px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(223, 188, 114, 0.5); color: #E8D9AE; font: 600 12px/1.35 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
     #sys-motion-badge[hidden] { display: none; }
     .mb-ic-opt { display: none; }
+    /* SKY-112: the PC layout. After the rules it overrides; phones (< 900 px stage) are untouched.
+       Sheets float as cards with their real height (makeSheet), so the stage edge never cuts them. */
+    #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls {
+      bottom: 12px; border: 1px solid rgba(223,188,114,.45); border-radius: 20px; max-height: calc(100% - 24px); overflow: hidden; transition: none; }
+    #sky-stage.sk-wide #system-controls .sk-grab, #sky-stage.sk-wide #orbit-controls .sk-grab, #sky-stage.sk-wide #cockpit-controls .sk-grab,
+    #sky-stage.sk-wide #system-controls .sk-head { cursor: pointer; }
+    #sky-stage.sk-wide .sk-tab { left: auto; right: var(--sk-side); transform: none; bottom: 12px; }
+    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide[data-strip] #sys-card, #sky-stage.sk-wide #orb-pick-card {
+      bottom: calc(max(var(--sk-h), 4px) + 8px); max-height: calc(100% - max(var(--sk-h), 4px) - 20px); }
+    #sky-stage.sk-wide #sys-strip { bottom: 12px; right: calc(var(--sk-col) + var(--sk-side) + 12px); }
+    #sky-stage.sk-wide #sys-strip button { min-height: 36px; }
+    #sys-strip.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px); mask-image: linear-gradient(90deg, transparent, #000 32px); }
+    #sys-strip.fade-r { -webkit-mask-image: linear-gradient(270deg, transparent, #000 32px); mask-image: linear-gradient(270deg, transparent, #000 32px); }
+    #sys-strip.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+    #sky-stage.sk-wide #sys-motion-badge { bottom: 12px; max-width: calc(100% - var(--sk-col) - var(--sk-side) - 24px); }
+    #sky-stage.sk-wide[data-strip] #sys-motion-badge { bottom: 56px; }
+    /* one rail width; the small round buttons share the first row */
+    #sky-stage.sk-wide #sky-right-rail { width: var(--sk-rail); grid-template-columns: repeat(3, 1fr); justify-items: stretch; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-immersive, #sky-stage.sk-wide #sky-right-rail > #btn-toggle-fullscreen, #sky-stage.sk-wide #sky-right-rail > #btn-guide { width: 100%; height: 32px; border-radius: 10px; margin: 0; justify-content: center; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-physics-lab { grid-column: 1 / -1; order: 1; }
+    #sky-stage.sk-wide #sky-rail-scroll { order: 2; align-items: stretch; }
+    #sky-stage.sk-wide #sky-rail-scroll > div:not(.hidden) { align-items: stretch; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-physics-lab, #sky-stage.sk-wide #sky-rail-scroll button { width: 100%; justify-content: flex-start; text-align: left; margin-left: 0; margin-right: 0; flex: none; }
+    @media (min-width: 1024px) {
+      #sky-search-bar-wrap { justify-content: center; }
+      #sky-search-bar-wrap #btn-open-search { flex: 0 1 660px; }
+    }
     /* SKY-071: the far-future / Pro preview row */
     .pro-lock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0; font: 12px Inter, system-ui, sans-serif; color: #E8D9AE; }
     .pro-lock-row[hidden] { display: none; }
@@ -9659,7 +9686,7 @@
         const stRect = st.getBoundingClientRect();
         let occ = 0;
         const SK = typeof skActive === "function" ? skActive() : null;
-        if (SK && !SK.el.classList.contains("hidden") && SK.snap !== "closed") {
+        if (SK && !SK.el.classList.contains("hidden") && SK.snap !== "closed" && !st.classList.contains("sk-wide")) {   // SKY-112: on a PC the sheet is a side column
           occ = Math.max(occ, st._skh || 0);
         }
         if (typeof SHEETS === "object" && SHEETS) {
@@ -9691,7 +9718,14 @@
         const overlayOcc = getBottomOverlayOcclusion(stage);
         let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         const SK = skActive();
-        if (SK && !SK.el.classList.contains("hidden")) {
+        const wide = stage.classList.contains("sk-wide");
+        if (wide && SK_MODE[state.skyMode]) {
+          // SKY-112: the zoom stack stays in the bottom-right corner; the card sits on the sheet in the column beside it
+          const card = state.skyMode === "system3d" ? $("sys-card") : (state.skyMode === "orbit3d" ? $("orb-pick-card") : null);
+          const open = !!SK && !SK.el.classList.contains("hidden") && SK.eff() === "full" && SK.snap !== "closed";
+          stage.toggleAttribute("data-sk-tuck", !!card && !card.classList.contains("hidden") && open && H - (stage._skh || 0) - 20 < 140);
+          rb = 12;
+        } else if (SK && !SK.el.classList.contains("hidden")) {
           const skH = stage._skh || 0;
           rb = skH + 8 + (stage.hasAttribute("data-strip") ? 50 : 0);   // SKY-106
           const card = state.skyMode === "system3d" ? $("sys-card") : (state.skyMode === "orbit3d" ? $("orb-pick-card") : null);
@@ -11107,7 +11141,12 @@
       /* SKY-104: the right-hand column follows the width of the scene itself, not of the window */
       function sysWideInit() {
         const st = $("sky-stage"); if (!st) return;
-        const apply = () => { st.classList.toggle("sk-wide", st.clientWidth >= 900); syncZoomRockerPosition(); };
+        const apply = () => {
+          const wide = st.clientWidth >= 900;
+          if (st.classList.contains("sk-wide") !== wide) { st.classList.toggle("sk-wide", wide); Object.values(SHEETS).forEach((S) => S.relayout()); }   // SKY-112
+          sysStripFade();
+          syncZoomRockerPosition();
+        };
         if (window.ResizeObserver) { let raf = 0; new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(); }); }).observe(st); }
         else window.addEventListener("resize", apply);
         apply();
@@ -11452,7 +11491,14 @@
           floor = Math.min(floor, r.top);
         });
         const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
-        ["guide-bar", "guide-offer", "wow-card"].forEach((id) => { const el = $(id); if (el && el.style.bottom !== bottom) el.style.bottom = bottom; });
+        // SKY-112: on a PC the sheet is a side column; the hint and the player stay in the free part beside it
+        const st = $("sky-stage"), S = st && st.classList.contains("sk-wide") ? skActive() : null;
+        const right = S ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
+        ["guide-bar", "guide-offer", "wow-card"].forEach((id) => {
+          const el = $(id); if (!el) return;
+          if (el.style.bottom !== bottom) el.style.bottom = bottom;
+          if (id !== "wow-card" && el.style.right !== right) el.style.right = right;
+        });
       }
       // while the bar or hint is up, follow sheets as they open, close and drag
       function guidePlaceTick() {
@@ -17710,7 +17756,7 @@
         let cover = r.bottom, left = r.left, right = r.right;
         ["sys-card", "system-controls", "physics-lab-dock", "craft-sheet"].forEach((id) => {
           const el = $(id);
-          if (!el || el.classList.contains("hidden") || el.hidden) return;
+          if (!el || el.classList.contains("hidden") || el.hidden || el.dataset.snap === "closed") return;
           const b = el.getBoundingClientRect();
           if (b.height < 4 || b.width < 4) return;
           if (b.width < r.width * 0.6) {   // a side column (PC): keep the focus clear of it horizontally
@@ -18405,6 +18451,7 @@
           el.setAttribute("aria-label", state.lang === "en" ? "Go to a body" : "Chọn thiên thể");
           el.innerHTML = SYS_STRIP.concat("overview").map((id) => '<button type="button" data-sys-go="' + id + '"><i style="background:' + (id === "overview" ? "#9DB8FF" : sysColorOf(id)) + '"></i><span></span></button>').join("");
           el.querySelectorAll("button").forEach((b) => { b.lastChild.textContent = b.dataset.sysGo === "overview" ? (state.lang === "en" ? "Whole system" : "Toàn cảnh") : sysName(b.dataset.sysGo); });
+          requestAnimationFrame(sysStripFade);
         }
         const cur = s.level === "earth" ? "Earth" : (s.focusId === "Sun" && s.prefs.lastBody === "overview" ? "overview" : s.focusId);
         if (el._cur !== cur) {
@@ -18412,7 +18459,20 @@
           el.querySelectorAll("button").forEach((b) => { const p = b.dataset.sysGo === cur; b.setAttribute("aria-pressed", p ? "true" : "false"); if (p) el.scrollLeft = b.offsetLeft - el.clientWidth / 2 + b.offsetWidth / 2; });
         }
       }
+      /* SKY-112: fade the edge of the strip that has more bodies behind it (PC; a phone swipes) */
+      function sysStripFade() {
+        const el = $("sys-strip"), st = $("sky-stage"); if (!el || !st) return;
+        const wide = st.classList.contains("sk-wide"), max = el.scrollWidth - el.clientWidth;
+        el.classList.toggle("fade-l", wide && el.scrollLeft > 2);
+        el.classList.toggle("fade-r", wide && el.scrollLeft < max - 2);
+      }
       function sysStripBind() {
+        const strip = $("sys-strip");
+        if (strip) {
+          strip.addEventListener("scroll", sysStripFade, { passive: true });
+          if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(sysStripFade)).observe(strip);
+          strip.addEventListener("wheel", (e) => { if (!e.deltaX && strip.scrollWidth > strip.clientWidth) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+        }
         on("sys-strip", "click", (e) => {
           const b = e.target.closest("[data-sys-go]");
           if (!b) return;
@@ -19002,7 +19062,7 @@
       function skSyncVar() {
         const st = $("sky-stage"), S = skActive();
         if (!st) return;
-        const v = !S || S.el.classList.contains("hidden") ? 0 : (S.snap === "closed" ? 44 : S.hOf(S.eff()) + 10);
+        const v = !S || S.el.classList.contains("hidden") ? 0 : (S.snap === "closed" ? 44 : S.hOf(S.eff()) + (st.classList.contains("sk-wide") ? 12 : 10));
         if (st._skh !== v) { st._skh = v; st.style.setProperty("--sk-h", v + "px"); syncZoomRockerPosition(); }
         if (typeof sysTimeBtnSync === "function") sysTimeBtnSync();
       }
@@ -19014,15 +19074,19 @@
         // (a modal sheet is closed by its own close button / swipe, it never parks as a tab)
         const S = { name: o.name, el, tab, body, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
         S.hOf = (s) => (s === "closed" ? 0 : S.h[s]);
+        const wide = () => !o.modal && $("sky-stage").classList.contains("sk-wide");   // SKY-112: a floating card with real height, no drag
         S.eff = () => (S.snap === "mid" && S.h.mid == null ? "full" : S.snap);
         const list = () => (S.h.mid != null ? ["closed", "peek", "mid", "full"] : ["closed", "peek", "full"]);
         const tyOf = (s) => (s === "closed" ? S.H + 14 : S.H - S.h[s]);
         function measure() { // layout reads only; on show / content change / resize
           if (el.classList.contains("hidden")) return false;
-          const pb = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+          const w = wide(), sy = body.scrollTop;
+          if (el.style.height) el.style.height = "";   // measure the natural height
+          if (w && sy) body.scrollTop = sy;
+          const cs = getComputedStyle(el), pb = parseFloat(cs.paddingBottom) || 0;
           S.H = el.offsetHeight; S.h.full = S.H;
-          S.h.peek = Math.min(S.H, head.offsetTop + head.offsetHeight + pb);
-          const mids = [...body.querySelectorAll('[data-tier="mid"]')].filter((e) => e.offsetParent);
+          S.h.peek = Math.min(S.H, head.offsetTop + head.offsetHeight + pb + (w ? (parseFloat(cs.borderTopWidth) || 0) * 2 : 0));
+          const mids = w ? [] : [...body.querySelectorAll('[data-tier="mid"]')].filter((e) => e.offsetParent);   // on a PC: header, or everything
           const m = mids.length ? Math.min(S.H, mids[mids.length - 1].offsetTop + mids[mids.length - 1].offsetHeight + pb) : null;
           S.h.mid = m != null && m - S.h.peek >= 24 && S.H - m >= 28 ? m : null;
           return true;
@@ -19031,7 +19095,9 @@
           const sn = S.eff(); S.ty = tyOf(sn);
           if (sn !== "full" && body.scrollTop) body.scrollTop = 0; // a scrolled body must not show deep content at mid / peek
           if (!anim || skReduced()) el.setAttribute("data-noanim", "");
-          el.dataset.snap = sn; el.style.transform = `translate3d(0,${S.ty}px,0)`;
+          el.dataset.snap = sn;
+          el.style.transform = wide() ? "" : `translate3d(0,${S.ty}px,0)`;
+          el.style.height = wide() && sn === "peek" ? S.h.peek + "px" : "";
           el.toggleAttribute("data-scroll", sn === "full" && body.scrollHeight > body.clientHeight + 1);
           grab.setAttribute("aria-expanded", sn === "mid" || sn === "full" ? "true" : "false");
           const gl = t(sn === "full" ? "skGrabCollapse" : "skGrabExpand");
@@ -19059,6 +19125,7 @@
           if (tab._t !== tt) { tab._t = tt; tab.textContent = tt; }
         };
         S.onShown = () => { if (measure()) apply(false); };
+        S.relayout = () => { if (o.modal) return; S.drag = null; el.removeAttribute("data-drag"); el.style.height = ""; el.style.transform = ""; if (measure()) apply(false); else { S.syncTab(); skSyncVar(); } };
         S.labels = () => {
           if (!o.modal) { xb.setAttribute("aria-label", t("skClose")); xb.title = t("skClose"); }
           tab.setAttribute("aria-label", t("skTabAria")); el.setAttribute("aria-label", t(o.ariaKey));
@@ -19066,7 +19133,7 @@
         };
         // gesture core: pointer events on the sheet only
         el.addEventListener("pointerdown", (e) => {
-          if (S.drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+          if (S.drag || wide() || (e.pointerType === "mouse" && e.button !== 0)) return;
           if (e.target.closest("input, select, textarea, [data-no-drag]")) return; // slider, selects, inputs keep native behaviour
           if (el.hasAttribute("data-scroll") && body.contains(e.target) && e.pointerType !== "mouse") return; // scrolling body: drag from the head only
           S.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ty0: S.ty, from: S.eff(), on: false, pts: [[e.timeStamp, e.clientY]], raf: 0 };

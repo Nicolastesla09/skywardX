@@ -148,3 +148,13 @@ test("Natal Profile and Account sub-tabs toggle independently and keep panes sep
     "Bottom nav places Tôi (settings) after Tử Vi",
   );
 });
+
+test("SKY-111: the header shows the app's name in every mode", () => {
+  const html = readFileSync("index.html", "utf8");
+  assert.match(html, /id="brand-subtitle"[^>]*>Bản Đồ Sao &amp; Tử Vi</, "the name before any script runs");
+  const sets = html.match(/setTxt\("brand-subtitle",[^;]*;/g) || [];
+  assert.ok(sets.length >= 1);
+  for (const s of sets) assert.equal(s, 'setTxt("brand-subtitle", t("brandSub"));', "no mode may rename the app");
+  assert.match(html, /brandSub: "Bản Đồ Sao & Tử Vi"/);
+  assert.match(html, /brandSub: "Star Map & Astrology"/);
+});

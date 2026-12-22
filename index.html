@@ -10192,14 +10192,14 @@
         return items;
       }
 
-      function craftHitAt(scope, clientX, clientY) {
+      function craftHitAt(scope, clientX, clientY, reach) {
         const E = window.SkyWebGLEngine;
         if (!E || !E.getCraftScreen || !canvas || !state.showCraft || state.immersive) return null;
         const sc = E.getCraftScreen(scope);
         if (!sc || !sc.n) return null;
         const rect = canvas.getBoundingClientRect();
         const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
-        let best = null, bd = 24;
+        let best = null, bd = reach === undefined ? 24 : Math.min(24, reach);
         for (let i = 0; i < sc.n; i++) {
           const o = sc.items[i];
           if (!o.vis) continue;
@@ -18592,7 +18592,13 @@
         return best;
       }
       function sysTapAt(x, y) {
-        try { const co = craftHitAt("system", x, y); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
+        // SKY-114: seen from afar the craft crowd around the Earth: the nearest thing to the finger wins, so a tap on a planet or an asteroid is not theirs
+        let reach = 24;
+        if (state.sys.level === "solar") {
+          const b = sysHitAt(x, y), a = sysSmallNear(x, y, 8);
+          reach = Math.min(b ? sysHitDist(b, x, y) : 24, a ? a.d : 24);
+        }
+        try { const co = craftHitAt("system", x, y, reach); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
         if (state.sys.level !== "solar") {
           const u = uniHitAt(x, y);
           if (u) showUniCard(u); else hideSysCard();
@@ -18609,6 +18615,10 @@
       }
       /* SKY-110: a tap near a named catalogue asteroid, Trojan or Kuiper-belt object opens its card */
       function sysSmallHitAt(clientX, clientY, reach) {
+        const h = sysSmallNear(clientX, clientY, reach);
+        return h ? sysSmallCard(h.o) : null;
+      }
+      function sysSmallNear(clientX, clientY, reach) {
         const E = sysEngine();
         if (!E || !canvas) return null;
         const aux = E.getSystemScreen().aux, list = aux && aux.small && aux.small.named;
@@ -18617,7 +18627,7 @@
         const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
         let o = null, bd = reach || 16;
         list.forEach((a) => { if (!a.vis) return; const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; o = a; } });
-        return o ? sysSmallCard(o) : null;
+        return o ? { o, d: bd } : null;
       }
       function sysSmallCard(o) {
         const nf = (v, d, loc) => v.toLocaleString(loc, { maximumFractionDigits: d });

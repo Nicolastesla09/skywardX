@@ -2479,6 +2479,17 @@ test("SKY-114: spacecraft on the universe map keep their names and open their ca
       return !document.getElementById("craft-sheet").classList.contains("hidden");
     }, [on[0].x, on[0].y]);
     assert.equal(opened, true, "a tap on it opens its card");
+    // from afar they crowd around the Earth: a tap on the Earth itself is still the Earth's
+    await page.evaluate(() => { document.getElementById("btn-close-craft").click(); const s = document.getElementById("sys-level-sel"); s.value = "solar"; s.dispatchEvent(new Event("change", { bubbles: true })); window.__skyDebug.sysSelect("Sun", true); });
+    await page.waitForTimeout(2500);
+    const far = await page.evaluate(() => {
+      const E = window.SkyWebGLEngine, e = E.getSystemScreen().bodies.find((b) => b.id === "Earth"), s = E.getCraftScreen("system"), c = document.getElementById("sky-canvas").getBoundingClientRect();
+      const near = s.items.slice(0, s.n).filter((o) => o.vis && Math.hypot(o.x - e.x, o.y - e.y) < 24).length;
+      window.__skyDebug.sysTapAt(c.left + e.x, c.top + e.y);
+      return { near, craft: !document.getElementById("craft-sheet").classList.contains("hidden"), card: document.getElementById("sys-card-name").textContent };
+    });
+    assert.ok(far.near > 0, "spacecraft are within reach of the Earth: " + JSON.stringify(far));
+    assert.deepEqual([far.craft, far.card], [false, "Trái Đất"], JSON.stringify(far));
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }

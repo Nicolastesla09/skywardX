@@ -1656,7 +1656,7 @@
               </div>
               <p id="sys-card-events" class="text-[12px] text-jade leading-snug"></p>
               <p id="sys-card-moons" class="text-[12px] text-muted leading-snug" hidden></p>
-              <div id="sys-card-ast" class="flex items-center gap-1.5 flex-wrap" hidden>
+              <div id="sys-card-ast" class="hidden items-center gap-1.5 flex-wrap" hidden>
                 <span id="sys-card-ast-label" class="text-[12px] text-muted"></span>
                 <button type="button" data-ast="Ceres" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Ceres</button>
                 <button type="button" data-ast="Vesta" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Vesta</button>
@@ -18313,6 +18313,10 @@
         }
         return best;
       }
+      function sysHitDist(e, clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return Math.hypot(e.x - (clientX - rect.left) * (cw / Math.max(1, rect.width)), e.y - (clientY - rect.top) * (ch / Math.max(1, rect.height)));
+      }
       function sysSelect(id, opts) {
         const s = state.sys;
         const prevSel = s.selectedId;
@@ -18435,8 +18439,9 @@
       function sysAstRow(on) {
         const el = $("sys-card-ast");
         if (!el) return;
-        el.hidden = !(on && window.SkyShapes && state.sys.level === "solar");
-        if (!el.hidden) setTxt("sys-card-ast-label", state.lang === "en" ? "Visited by spacecraft:" : "Tàu đã tới thăm:");
+        const show = !!(on && window.SkyShapes && state.sys.level === "solar");
+        el.hidden = !show; el.classList.toggle("hidden", !show); el.classList.toggle("flex", show);   // the utility class would beat [hidden]
+        if (show) setTxt("sys-card-ast-label", state.lang === "en" ? "Visited by spacecraft:" : "Tàu đã tới thăm:");
       }
       function sysAstOpen(id) {
         const s = state.sys, SH = window.SkyShapes, o = SH && SH.byId(id), SS = sysSS(), E = sysEngine();
@@ -18487,18 +18492,21 @@
         const moon = sysMoonHit(x, y);
         if (moon && sysMoonOpen(moon)) return;
         const hit = sysHitAt(x, y);
+        // SKY-110: a tap right on a named asteroid wins over a planet whose wider hit circle only reaches it
+        const near = sysSmallHitAt(x, y, 8);
+        if (near && !(hit && sysHitDist(hit, x, y) <= Math.max(10, hit.r))) { showUniCard(near); return; }
         if (hit) sysSelect(hit.id, { focus: false });
         else { const tn = sysTnoHitAt(x, y) || sysSmallHitAt(x, y); if (tn) showUniCard(tn); else hideSysCard(); }
       }
       /* SKY-110: a tap near a named catalogue asteroid, Trojan or Kuiper-belt object opens its card */
-      function sysSmallHitAt(clientX, clientY) {
+      function sysSmallHitAt(clientX, clientY, reach) {
         const E = sysEngine();
         if (!E || !canvas) return null;
         const aux = E.getSystemScreen().aux, list = aux && aux.small && aux.small.named;
         if (!list || !aux.small.on) return null;
         const rect = canvas.getBoundingClientRect();
         const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
-        let o = null, bd = 16;
+        let o = null, bd = reach || 16;
         list.forEach((a) => { if (!a.vis) return; const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; o = a; } });
         return o ? sysSmallCard(o) : null;
       }

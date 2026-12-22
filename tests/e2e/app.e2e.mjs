@@ -2160,6 +2160,7 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     assert.ok(cat.source === "jpl" && cat.inner > 6000 && cat.outer > 1000, JSON.stringify([cat.source, cat.inner, cat.outer]));
     await snap(page, "sb-solar");
     assert.equal(await page.evaluate(() => window.__skyDebug.smallTap("Ceres")), true);
+    console.log("SKYDIAG ceres " + await page.evaluate(() => JSON.stringify([document.getElementById("sys-card-name").textContent, window.SkyWebGLEngine.getSystemScreen().aux.small.named.find((o) => o.name === "Ceres"), window.SkyWebGLEngine.getSystemScreen().bodies.filter((b) => b.vis).map((b) => [b.id, Math.round(b.x), Math.round(b.y), Math.round(b.r)])])));
     await page.waitForTimeout(600);
     assert.match(await page.textContent("#sys-card-events"), /NASA\/JPL/);
     await snap(page, "sb-ceres");

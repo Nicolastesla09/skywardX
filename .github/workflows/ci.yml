@@ -46,6 +46,7 @@ jobs:
       - name: Browser tests
         env:
           SKY_SHOTS: e2e-shots
+          SKY_SHOTS_LOG: "1"
         run: node --test tests/e2e/app.e2e.mjs
       # SKY-095…100: screenshots of the universe map (phone and PC) for review
       - name: Upload screenshots

@@ -2117,7 +2117,14 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
   const fs = await import("node:fs");
   const shots = process.env.SKY_SHOTS || "";
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  const snap = async (page, name) => { if (shots) await page.screenshot({ path: shots + "/" + name + ".png" }); };
+  const snap = async (page, name) => {
+    if (shots) await page.screenshot({ path: shots + "/" + name + ".png" });
+    // the artifact store is not reachable from every reviewer: a small JPEG in the log as well (SKY_SHOTS_LOG=1)
+    if (process.env.SKY_SHOTS_LOG) {
+      const b64 = (await page.screenshot({ type: "jpeg", quality: 50, scale: "css" })).toString("base64");
+      for (let i = 0; i < b64.length; i += 4000) console.log("SKYSHOT " + name + " " + (i / 4000) + " " + b64.slice(i, i + 4000));
+    }
+  };
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   try {
     const { page, errors } = await openApp(browser);
@@ -2186,8 +2193,8 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     await p2.setViewportSize({ width: 1600, height: 900 });
     await p2.evaluate(() => window.__skyDebug.openSystem({ select: "Saturn", focus: true }));
     await p2.waitForTimeout(3000);
-    const card = await p2.evaluate(() => { const r = document.getElementById("sys-card").getBoundingClientRect(); return { l: r.left, w: r.width, hidden: document.getElementById("sys-card").classList.contains("hidden") }; });
-    assert.ok(card.hidden || (card.w <= 560 && card.l > 800), "the card keeps to the right: " + JSON.stringify(card));
+    const card = await p2.evaluate(() => { const r = document.getElementById("sys-card").getBoundingClientRect(), g = document.getElementById("sky-stage").getBoundingClientRect(); return { l: r.left, w: r.width, sl: g.left, sw: g.width, hidden: document.getElementById("sys-card").classList.contains("hidden") }; });
+    assert.ok(card.hidden || (card.w <= 0.5 * card.sw && card.l > card.sl + card.sw / 2), "the card keeps to the right of the scene: " + JSON.stringify(card));
     const sat = await p2.evaluate(() => window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === "Saturn"));
     if (!card.hidden) assert.ok(sat.x < card.l, "Saturn is not under the card: " + JSON.stringify({ sat, card }));
     await snap(p2, "pc-saturn");

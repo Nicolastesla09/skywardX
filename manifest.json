@@ -1,17 +1,21 @@
 {
-  "name": "SKYWARD — Astrophysics & Night Sky",
+  "name": "SKYWARD — Bản đồ sao & Thiên văn",
   "short_name": "SKYWARD",
-  "description": "Pocket 3D star map backed by real Special Relativity, Multi-Wavelength Surveys, Schwarzschild Black Hole Lensing, and Quantum Stellar Core physics.",
+  "description": "Bản đồ bầu trời 3D theo vị trí của bạn: sao, hành tinh, sự kiện đêm nay, camera AR, vũ trụ và phòng thí nghiệm vật lý. A 3D sky map for where you stand: stars, planets, tonight's events, camera AR and a physics lab.",
+  "lang": "vi",
+  "dir": "ltr",
+  "id": "./index.html",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#07090F",
   "theme_color": "#07090F",
   "orientation": "any",
+  "categories": ["education", "science", "lifestyle"],
   "icons": [
-    {
-      "src": "./assets/planets/earth.webp",
-      "sizes": "512x512",
-      "type": "image/webp"
-    }
+    { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

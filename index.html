@@ -350,7 +350,7 @@
     #sys-strip button[aria-pressed="true"] { border-color: #DFBC72; color: #DFBC72; }
     #sys-strip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
     #sky-stage[data-strip] #sys-card { bottom: calc(var(--sk-h) + 58px); max-height: calc(100% - var(--sk-h) - 122px); }
-    #sys-motion-badge { position: absolute; left: 50%; transform: translateX(-50%); top: 88px; z-index: 15; max-width: 78%; margin: 0; padding: 5px 12px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(223, 188, 114, 0.5); color: #E8D9AE; font: 600 12px/1.35 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
+    #sys-motion-badge { position: absolute; left: 10px; bottom: calc(var(--sk-h) + 8px); z-index: 15; max-width: calc(100% - 84px); margin: 0; padding: 5px 12px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(223, 188, 114, 0.5); color: #E8D9AE; font: 600 12px/1.35 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
     #sys-motion-badge[hidden] { display: none; }
     .mb-ic-opt { display: none; }
     /* SKY-071: the far-future / Pro preview row */
@@ -11414,7 +11414,7 @@
       }
       /* The hint and the player sit at the bottom, just above whatever sheet or bar is open there,
          so they never cover the sky in the middle of the screen. */
-      const GUIDE_FLOOR_IDS = ["ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
+      const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
       let guidePlaceT = null;
       function guidePlace() {
         const shell = $("phone-shell"); if (!shell) return;
@@ -16529,7 +16529,7 @@
       function sysAxesFrame(f, simMs) {
         const s = state.sys, SS = sysSS();
         if (!SS || !SS.axisInfo) { f.axes = null; f.axisLabel = ""; return; }
-        const sel = s.selectedId && s.selectedId !== "Sun" ? s.selectedId : (s.focusId && s.focusId !== "Sun" ? s.focusId : "");
+        const sel = s.level === "earth" ? "Earth" : (s.selectedId && s.selectedId !== "Sun" ? s.selectedId : (s.focusId && s.focusId !== "Sun" ? s.focusId : ""));
         const am = s.prefs.axes, every = am === "on" && !!s.prefs.axesEvery;   // SKY-103: "off" hides every axis
         const ids = every ? SS.BODIES.map((b) => b.id).filter((id) => id !== "Sun") : (am === "off" || !sel ? [] : [sel]);
         const ly = s.ltpYear != null && window.SkyLtp ? s.ltpYear : null;   // SKY-057: Earth's axes in another millennium
@@ -17806,9 +17806,9 @@
         if (!c || !E || !E.getSystemScreen) return;
         const sc = E.getSystemScreen(), e = s.level === "solar" && sc.aux ? sysScreenOf(sc.bodies, s.focusId) : null;
         const r = e && e.vis ? e.r : 0, narrow = cw < 900, shown = !c.classList.contains("hidden");
-        if (r < 100) s.zoomHand = false;
-        if (narrow && shown && r > 120 && !s.zoomHand && !c.hasAttribute("data-fold")) { sysCardFold(true, "auto"); s.zoomFold = true; }
-        else if (s.zoomFold && (r < 100 || !narrow)) { s.zoomFold = false; if (c.dataset.autoFold) sysCardFold(false); }
+        if (r < 45) s.zoomHand = false;
+        if (narrow && shown && r > 60 && !s.zoomHand && !c.hasAttribute("data-fold")) { sysCardFold(true, "auto"); s.zoomFold = true; }
+        else if (s.zoomFold && (r < 45 || !narrow)) { s.zoomFold = false; if (c.dataset.autoFold) sysCardFold(false); }
       }
 
       function drawSystemFallback2D() {
@@ -18365,7 +18365,9 @@
       function sysStripSync() {
         const s = state.sys, el = $("sys-strip"), st = $("sky-stage");
         if (!el || !st) return;
-        const on = state.skyMode === "system3d" && (s.level === "solar" || s.level === "earth") && !state.immersive && !s.embody && !s.prefs.motion && s.deepAge == null;
+        const cd = $("sys-card");   // on a narrow scene an open card has the bottom to itself
+        const on = state.skyMode === "system3d" && (s.level === "solar" || s.level === "earth") && !state.immersive && !s.embody && !s.prefs.motion && s.deepAge == null
+          && !(cw < 900 && cd && !cd.classList.contains("hidden"));
         el.hidden = !on;
         if (st.hasAttribute("data-strip") !== on) { st.toggleAttribute("data-strip", on); syncZoomRockerPosition(); }
         if (!on) return;
@@ -18458,6 +18460,7 @@
         if (!c) return;
         c.classList.remove("hidden");
         sysUpdateCard();
+        sysStripSync();
         storyRefreshBtns();
       }
       function hideSysCard() {
@@ -18468,6 +18471,7 @@
         if (state.sys.ltpYear != null) sysLtpSet(null);   // SKY-057
         state.sys.selectedId = "";
         state.sys.uniSel = null;
+        sysStripSync();
         syncZoomRockerPosition();
       }
       function sysUpdateCard() {

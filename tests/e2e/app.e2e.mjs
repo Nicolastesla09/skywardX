@@ -2138,6 +2138,8 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     // SKY-103: one tap on, one tap off (default off); "off" hides the picked body's axes too
     const axisNow = () => page.evaluate(() => { const a = window.SkyWebGLEngine.getSystemScreen().aux; return { id: a.axis ? a.axis.id : "", n: (a.axes || []).length }; });
     assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "off");
+    await page.evaluate(() => window.__skyDebug.sysSelect("Earth", true));
+    await page.waitForTimeout(1500);
     await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
     await page.waitForTimeout(1500);
     assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "on");
@@ -2229,8 +2231,9 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
   const snap = async (page, name) => {
     if (shots) await page.screenshot({ path: shots + "/" + name + ".png" });
     if (process.env.SKY_SHOTS_LOG) {
-      const b64 = (await page.screenshot({ type: "jpeg", quality: 55, scale: "css" })).toString("base64");
+      const b64 = (await page.screenshot({ type: "jpeg", quality: page.viewportSize().width > 900 ? 35 : 55, scale: "css" })).toString("base64");
       for (let i = 0; i < b64.length; i += 4000) console.log("SKYSHOT " + name + " " + (i / 4000) + " " + b64.slice(i, i + 4000));
+      await page.waitForTimeout(150);   // let the log drain before the next screen
     }
   };
   const srv = await serveRepo();
@@ -2266,6 +2269,17 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     await page.click('#sys-strip [data-sys-go="overview"]');
     await page.waitForTimeout(2500);
     await snap(page, "phone-overview");
+    // the Earth from the strip: the true-scale view, with its surface map
+    await page.click('#sys-strip [data-sys-go="Earth"]');
+    await page.waitForTimeout(4000);
+    const earth = await page.evaluate(() => { const L = window.SkyWebGLEngine.system.uni.levels.earth, u = L.earth.eMat.uniforms; return { level: window.__skyDebug.uniState().level, hasMap: u.uHasMap.value }; });
+    assert.deepEqual(earth, { level: "earth", hasMap: 1 });
+    await snap(page, "phone-earth");
+    for (let i = 0; i < 30; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
+    await page.waitForTimeout(2500);
+    await snap(page, "phone-earth-close");
+    await page.click('#sys-strip [data-sys-go="overview"]');
+    await page.waitForTimeout(1500);
     // the next visit keeps the last view
     await page.reload();
     await page.waitForTimeout(1500);
@@ -2279,7 +2293,7 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     for (const id of ["Sun", "Mercury", "Venus", "Moon", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
       await page.evaluate((id) => { window.__skyDebug.openSystem({ select: id, focus: true }); }, id);
       await page.waitForTimeout(1600);
-      for (let i = 0; i < 24; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
+      for (let i = 0; i < 40; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
       await page.waitForTimeout(2200);
       stats[id] = await page.evaluate((id) => window.__skyDebug.sysPixels(id), id);
       console.log("SKYPIX " + id + " " + JSON.stringify(stats[id]));
@@ -2300,7 +2314,7 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     // SKY-103: one tap on, one off; nothing from behind is written across Jupiter
     await page.evaluate(() => window.__skyDebug.openSystem({ select: "Jupiter", focus: true }));
     await page.waitForTimeout(1500);
-    for (let i = 0; i < 24; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
+    for (let i = 0; i < 40; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
     await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
     await page.waitForTimeout(2000);
     assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "on");
@@ -2328,6 +2342,8 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
       await pc.page.setViewportSize({ width: w, height: h });
       await pc.page.waitForTimeout(600);
       await pc.page.evaluate(() => { window.__skyDebug.openSystem({ select: "Saturn", focus: true }); });
+      await pc.page.waitForTimeout(800);
+      for (let i = 0; i < 40; i++) await pc.page.evaluate(() => window.__skyDebug.uniZoom(0.8));
       await pc.page.waitForTimeout(2800);
       const r = await pc.page.evaluate(() => { const c = document.getElementById("sys-card").getBoundingClientRect(), g = document.getElementById("sky-stage").getBoundingClientRect(); return { cl: c.left, cr: c.right, cw: c.width, sl: g.left, sr: g.right, sw: g.width }; });
       assert.ok(r.sw >= w - 4, "the scene takes the window: " + JSON.stringify(r));

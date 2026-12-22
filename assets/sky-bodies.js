@@ -142,7 +142,7 @@
       float fres = pow(1.0 - mu, 4.0) * uAtmoIn;
       vec3 sky = mix(uAtmo * vec3(1.4, 0.7, 0.45), uAtmo, smoothstep(-0.15, 0.5, mu0));
       col += sky * fres * smoothstep(-0.1, 0.5, mu0) * 0.5;
-      col += alb * uKey * 0.004;   // night side: almost black
+      col += alb * uKey * mix(0.07, 0.004, smoothstep(0.0, 0.15, uDetail));   // night side: almost black on a globe, readable on a small symbol
       col = mix(col, alb * 2.2, uFull);
       gl_FragColor = vec4(toSrgb(shoulder(col)) * uFade, 1.0);
     #endif

@@ -2555,7 +2555,7 @@ test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level
     await level(page, "galaxy");
     await level(page, "neigh");
     assert.equal(await txt(page, "hud-time-mini"), "Hiện tại", "leaving the neighbourhood goes back to now");
-    for (const id of ["sys-tgl-orbits", "sys-tgl-axes", "sys-tgl-trails"]) assert.equal(await page.evaluate((id) => document.getElementById(id).classList.contains("hidden"), id), true, id);
+    for (const id of ["sys-tgl-orbits", "sys-tgl-axes", "sys-tgl-trails", "sys-tgl-gal", "sys-tgl-pluto"]) assert.equal(await page.evaluate((id) => getComputedStyle(document.getElementById(id)).display, id), "none", id);
     await page.click("#sys-level-guide-x");
     assert.equal(await visible(page, "#sys-level-guide"), false);
     await level(page, "galaxy");

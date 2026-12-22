@@ -75,8 +75,8 @@
     const ready = Boolean(info.googleAuthReady);
     $("pr-login-note").hidden = ready;
     text("pr-login-note", tr(
-      "Đăng nhập Google sẽ hoạt động khi kết nối máy chủ Skyward. Bạn có thể tiếp tục dùng miễn phí với tư cách khách.",
-      "Google Sign-In requires the Skyward API server. You can continue free as a guest."
+      "Đăng nhập Google sẽ hoạt động khi kết nối máy chủ SkywardX. Bạn có thể tiếp tục dùng miễn phí với tư cách khách.",
+      "Google Sign-In requires the SkywardX API server. You can continue free as a guest."
     ));
     $("pr-btn-google").disabled = busy;
   }
@@ -109,10 +109,10 @@
         ? (info.expiresAt ? tr(`Pro đến ${fmtDate(info.expiresAt)} · `, `Pro until ${fmtDate(info.expiresAt)} · `) : "") +
           tr(`Đã dùng ${info.devicesUsed}/${info.maxDevices} thiết bị`, `${info.devicesUsed} of ${info.maxDevices} devices active`)
         : info.authenticated
-          ? (info.isPro ? tr("Tài khoản Skyward đã kích hoạt", "Active Skyward account") : tr("Tài khoản Explorer miễn phí", "Free Explorer account"))
+          ? (info.isPro ? tr("Tài khoản SkywardX đã kích hoạt", "Active SkywardX account") : tr("Tài khoản Explorer miễn phí", "Free Explorer account"))
           : tr("Bản đồ sao 3D miễn phí", "Free 3D sky map");
 
-    text("set-lic-title", info.owner ? "✦ SKYWARD" : tr("Gói hiện tại", "Current plan"));
+    text("set-lic-title", info.owner ? "✦ SkywardX" : tr("Gói hiện tại", "Current plan"));
     text("set-lic-status", tier);
     text("set-lic-sub", detail);
 
@@ -152,9 +152,9 @@
     }
 
     text("pr-title", view === "plans"
-      ? tr("Chọn gói Skyward", "Choose a Skyward plan")
+      ? tr("Chọn gói SkywardX", "Choose a SkywardX plan")
       : view === "login"
-        ? tr("Đăng nhập Skyward", "Sign in to Skyward")
+        ? tr("Đăng nhập SkywardX", "Sign in to SkywardX")
         : info.owner ? tr("Tài khoản Founder", "Founder Account") : tr("Tài khoản của bạn", "Your account"));
     $("btn-close-pricing").setAttribute("aria-label", tr("Đóng", "Close"));
 
@@ -191,7 +191,7 @@
     text("pr-btn-deactivate", (info.authenticated || info.owner) ? tr("Đăng xuất", "Sign out") : tr("Hủy kích hoạt thiết bị này", "Deactivate this device"));
     $("pr-btn-delete").hidden = info.owner || !info.authenticated;
     text("pr-btn-delete", tr("Xóa tài khoản", "Delete account"));
-    text("pr-delete-warn", tr("Xóa vĩnh viễn tài khoản Skyward trên máy chủ? Dữ liệu tử vi lưu cục bộ trên máy vẫn giữ nguyên.", "Permanently delete your Skyward server account? Local chart profiles on this device remain untouched."));
+    text("pr-delete-warn", tr("Xóa vĩnh viễn tài khoản SkywardX trên máy chủ? Dữ liệu tử vi lưu cục bộ trên máy vẫn giữ nguyên.", "Permanently delete your SkywardX server account? Local chart profiles on this device remain untouched."));
     text("pr-delete-cancel", tr("Giữ lại", "Cancel"));
     text("pr-delete-yes", tr("Xác nhận xóa", "Delete permanently"));
     text("pr-save-key", tr("Lưu mã này để dùng trên thiết bị khác. Mã sẽ ẩn khi bạn đóng cửa sổ.", "Save this key for your other devices. It will be hidden when you close this dialog."));

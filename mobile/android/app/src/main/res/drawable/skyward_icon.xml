@@ -2,8 +2,7 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="@color/ic_launcher_background" android:pathData="M0,0H108V108H0Z" />
-    <path android:fillColor="#00000000" android:strokeColor="#DFBC72"
-        android:strokeWidth="1.8" android:pathData="M54,30a24,24 0,1 0,0 48a24,24 0,1 0,0 -48" />
-    <path android:fillColor="#DFBC72" android:pathData="M54,22L60,48L86,54L60,60L54,86L48,60L22,54L48,48Z" />
-    <path android:fillColor="#FFF4DE" android:pathData="M54,41L58,50L67,54L58,58L54,67L50,58L41,54L50,50Z" />
+    <path android:fillColor="#A6D487" android:pathData="M54,47.75L27.87,80.7L60.25,80.7Z" />
+    <path android:fillColor="#3F8250" android:pathData="M54,47.75L60.25,80.7L80.13,80.7Z" />
+    <path android:fillColor="#FFF8D6" android:pathData="M54,26.74Q56.13,44.2 68.77,46.33Q56.13,48.46 54,65.93Q51.87,48.46 39.23,46.33Q51.87,44.2 54,26.74Z" />
 </vector>

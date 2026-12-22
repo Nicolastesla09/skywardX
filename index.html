@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SKYWARD — Star Map &amp; Destiny Astrology</title>
+  <title>SkywardX — Bản Đồ Sao &amp; Tử Vi</title>
   <meta name="description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="SKYWARD" />
+  <meta property="og:site_name" content="SkywardX" />
   <meta property="og:url" content="https://skywardx.netlify.app/" />
-  <meta property="og:title" content="SKYWARD — Star Map &amp; Destiny Astrology" />
+  <meta property="og:title" content="SkywardX — Bản Đồ Sao &amp; Tử Vi" />
   <meta property="og:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="SKYWARD — Star Map &amp; Destiny Astrology" />
+  <meta name="twitter:title" content="SkywardX — Bản Đồ Sao &amp; Tử Vi" />
   <meta name="twitter:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
-  <meta name="application-name" content="SKYWARD" />
-  <meta name="apple-mobile-web-app-title" content="SKYWARD" />
+  <meta name="application-name" content="SkywardX" />
+  <meta name="apple-mobile-web-app-title" content="SkywardX" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -712,13 +712,9 @@
           </div>
 
           <div class="flex flex-col items-center leading-tight min-w-0">
-            <div class="flex items-center gap-1.5 text-xs text-gold font-display font-bold tracking-[0.2em]">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
-                <circle cx="12" cy="12" r="9" stroke="#DFBC72" stroke-width="1.4" stroke-opacity="0.45"/>
-                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="#DFBC72" fill-opacity="0.22" stroke="#DFBC72" stroke-width="1.5" stroke-linejoin="round"/>
-                <circle cx="12" cy="12" r="1.8" fill="#DFBC72"/>
-              </svg>
-              <span>SKYWARD</span>
+            <div class="flex items-center gap-1.5 text-xs text-gold font-display font-bold" style="letter-spacing:.1em">
+              <svg id="brand-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M12 8.4L2.6 21.4H14.2Z" fill="#A6D487"/><path d="M12 8.4L14.2 21.4H21.4Z" fill="#3F8250"/><path d="M12 .8Q12.8 6.4 18.2 7.6Q12.8 8.8 12 14.4Q11.2 8.8 5.8 7.6Q11.2 6.4 12 .8Z" fill="#FFF1C2"/></svg>
+              <span>SkywardX</span>
             </div>
             <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Bản Đồ Sao &amp; Tử Vi</span>
           </div>
@@ -2742,7 +2738,7 @@
             <div id="contact-card" class="e-card p-4 text-xs space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <p id="contact-title" class="font-mono text-gold text-[12px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
-                <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[12px]">SKYWARD v2.0</span>
+                <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[12px]">SkywardX v2.0</span>
               </div>
               <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
               <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
@@ -2940,7 +2936,7 @@
 
             <section id="pr-login" hidden>
               <div class="auth-hero">
-                <p class="auth-brand">✦ SKYWARD</p>
+                <p class="auth-brand">✦ SkywardX</p>
                 <p id="pr-auth-tagline" class="auth-tagline"></p>
               </div>
               <button type="button" id="pr-btn-google" class="auth-google-btn">
@@ -2964,7 +2960,7 @@
             </section>
 
             <section id="pr-manage" hidden>
-              <p id="pr-brand-mark" class="auth-brand" hidden>✦ SKYWARD</p>
+              <p id="pr-brand-mark" class="auth-brand" hidden>✦ SkywardX</p>
               <strong id="pr-status-pill"></strong>
               <p id="pr-user-line" hidden></p>
               <p id="pr-device-info"></p>
@@ -3262,7 +3258,7 @@
          ================================================================= */
       const I18N = {
         vi: {
-          title: "SKYWARD — Star Map & Destiny Astrology",
+          title: "SkywardX — Bản Đồ Sao & Tử Vi",
           brandSub: "Bản Đồ Sao & Tử Vi",
           navSky: "Bầu Trời", navVia: "Vía Hôm Nay", navTuvi: "Lá Số", navProfile: "Hồ Sơ", navSettings: "Tôi",
           searchPlaceholder: "Tìm Andromeda, M31, Diêm Vương, Laniakea, chòm sao…",
@@ -3802,7 +3798,7 @@
           locCreditsLink: "Chi tiết",
         },
         en: {
-          title: "SKYWARD — Star Map & Destiny Astrology",
+          title: "SkywardX — Star Map & Astrology",
           brandSub: "Star Map & Astrology",
           navSky: "Sky", navVia: "Vibe", navTuvi: "Chart", navProfile: "Natal", navSettings: "Me",
           searchPlaceholder: "Search Andromeda, M31, Pluto, Laniakea, constellations…",
@@ -8710,7 +8706,7 @@
                 if (r === 1 && c === 1) {
                   html += `
                     <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2 flex flex-col justify-center items-center text-center space-y-0.5">
-                      <p class="text-[11px] font-mono text-gold uppercase tracking-widest">${isEn ? "SKYWARD • PURPLE STAR" : "SKYWARD • TỬ VI"}</p>
+                      <p class="text-[11px] font-mono text-gold uppercase tracking-widest">${isEn ? "SkywardX • PURPLE STAR" : "SkywardX • TỬ VI"}</p>
                       <p class="text-xs font-bold text-ivory truncate max-w-full" data-i18n-allow-vi="user">${escapeHtml(state.profile.name)}</p>
                       <p class="text-[12px] font-mono text-muted">${btLunarStr(tv.lunar)} ${escapeHtml(canChiYearLabel(tv))}</p>
                       ${tv.napAm ? `<p class="text-[12px] font-mono text-[#8ED0FF]">${escapeHtml(isEn ? tv.napAm.en : tv.napAm.vi)}</p>` : ""}
@@ -12077,8 +12073,8 @@
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · after {t}",
           src: "Stage durations: SSE formulas (Hurley, Pols & Tout 2000), Z = 0.02. Mass boundaries between end states are approximate (rotation, binarity and metallicity move them). Size, colour and post-main-sequence brightness in the picture are illustrative.",
           srcStar: " Mass/age: {s}.", play: "▶ Play the whole life", playPro: "▶ Preview the whole life (the end: Pro)",
-          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of Skyward Pro, from $1.99/month.", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
-          proMsg: "Playing a star's whole life and its end scene is part of Skyward Pro.", slider: "Moment in the star's life", close: "Close",
+          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of SkywardX Pro, from $1.99/month.", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
+          proMsg: "Playing a star's whole life and its end scene is part of SkywardX Pro.", slider: "Moment in the star's life", close: "Close",
           y: ["years", "thousand years", "million years", "billion years", "trillion years"],
         },
       };
@@ -16657,8 +16653,8 @@
           : (en ? "🔒 Beyond 1 million years from now is Pro" : "🔒 Tương lai xa (sau 1 triệu năm nữa) thuộc Pro");
       }
       function futPricing() {
-        openPricingModal(state.lang === "en" ? "Unlock the far future — the Sun's red giant, dying stars, the universe going dark — Skyward Pro, from $1.99/month"
-          : "Mở khóa tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — Skyward Pro, từ 29.000 ₫/tháng");
+        openPricingModal(state.lang === "en" ? "Unlock the far future — the Sun's red giant, dying stars, the universe going dark — SkywardX Pro, from $1.99/month"
+          : "Mở khóa tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — SkywardX Pro, từ 29.000 ₫/tháng");
       }
       function deepGate() {
         const s = state.sys, D = window.SkyDeep, G = window.SkyProGates;
@@ -19238,7 +19234,7 @@
           const b = e.target.closest("button"), em = state.sys.embody; if (!b || (!em && !b.dataset.embUnlock)) return;
           if (b.dataset.embLook) { em.look = b.dataset.embLook; embFlyFrom(em, em.cam); embHud(true); }   // SKY-076: turn smoothly
           else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
-          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — Skyward Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — Skyward Pro, từ 29.000 ₫/tháng");
+          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — SkywardX Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — SkywardX Pro, từ 29.000 ₫/tháng");
           else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
         });
         on("orb-btn-deep", "click", () => {   // SKY-065: from a planet's surface to its formation / end in the Solar System map
@@ -21444,7 +21440,7 @@
 
           sctx.fillStyle = "#DFBC72";
           sctx.font = '700 32px "JetBrains Mono", monospace';
-          sctx.fillText("SKYWARD • 3D CELESTIAL SPHERE", 72, 100);
+          sctx.fillText("SkywardX • 3D CELESTIAL SPHERE", 72, 100);
 
           const v = state.dailyVia;
           sctx.fillStyle = "#101521";
@@ -21475,7 +21471,7 @@
 
           const headlineTitle = state.lockedTarget
             ? objDisplayName(state.lockedTarget)
-            : (hasCompleteProfile(state.profile) ? state.profile.name : "SKYWARD");
+            : (hasCompleteProfile(state.profile) ? state.profile.name : "SkywardX");
           sctx.fillStyle = "#F4F0E8";
           sctx.font = '700 40px "Be Vietnam Pro", sans-serif';
           sctx.fillText(headlineTitle, 330, 1235);
@@ -21492,7 +21488,7 @@
 
           sctx.fillStyle = "#DFBC72";
           sctx.font = '700 28px "JetBrains Mono", monospace';
-          sctx.fillText("SKYWARD", 72, 1830);
+          sctx.fillText("SkywardX", 72, 1830);
 
           const fname = `skyward-story-${new Date().toISOString().slice(0, 10)}.png`;
           if (typeof sc.toBlob === "function") {
@@ -24532,7 +24528,7 @@
       function setPresentationMode(on) {
         if (on && v31License() && !v31License().can("presentation_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Presentation mode is part of Skyward Pro."
+            ? "Presentation mode is part of SkywardX Pro."
             : "Chế độ thuyết trình thuộc gói Pro.");
           return;
         }
@@ -24580,8 +24576,8 @@
         if (modeRaw === "eastern" && state.activeTab === "sky") switchTab("eastern");
         if (mode === "ceiling" && v31License() && !v31License().can("ceiling_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Ceiling mode and the sleep timer are included in Skyward Pro."
-            : "Gói Skyward Pro có chế độ chiếu trần và hẹn giờ ngủ.");
+            ? "Ceiling mode and the sleep timer are included in SkywardX Pro."
+            : "Gói SkywardX Pro có chế độ chiếu trần và hẹn giờ ngủ.");
           return;
         }
         state.appMode = mode;
@@ -24638,7 +24634,7 @@
         const isCockpit = state.skyMode === "cockpit3d";
         const isCeiling = state.appMode === "ceiling";
 
-        // SKY-111: the line under SKYWARD is the app's name, the same in every mode (owner's decision)
+        // SKY-111: the line under SkywardX is the app's name, the same in every mode (owner's decision)
         setTxt("brand-subtitle", t("brandSub"));
 
         const labBtn = $("btn-physics-lab");
@@ -25350,8 +25346,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with Skyward Pro (from $1.99/month).`
-            : `Mở khóa nhiệm vụ Pro này với gói Skyward Pro (từ 29.000 ₫/tháng).`);
+            ? `Unlock "${m.titleEn}" with SkywardX Pro (from $1.99/month).`
+            : `Mở khóa nhiệm vụ Pro này với gói SkywardX Pro (từ 29.000 ₫/tháng).`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -25507,8 +25503,8 @@
             if (!P) return;
             if (L && !L.isBandAllowed(bid)) {
               openPricingModal(state.lang === "en"
-                ? `Explore the ${bid.toUpperCase()} spectrum with Skyward Pro.`
-                : `Khám phá dải phổ ${bid.toUpperCase()} với gói Skyward Pro.`);
+                ? `Explore the ${bid.toUpperCase()} spectrum with SkywardX Pro.`
+                : `Khám phá dải phổ ${bid.toUpperCase()} với gói SkywardX Pro.`);
               return;
             }
             const band = P.SPECTRUM_BANDS.find((x) => x.id === bid);
@@ -25645,8 +25641,8 @@
           const sp = P.spectrumFromLogEv(val);
           if (L && !L.isBandAllowed(sp.band.id)) {
             openPricingModal(state.lang === "en"
-              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Skyward Pro, from $1.99/month.`
-              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Skyward Pro, từ 29.000 ₫/tháng.`);
+              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — SkywardX Pro, from $1.99/month.`
+              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói SkywardX Pro, từ 29.000 ₫/tháng.`);
             state.physics.specLogEv = -3.18;
             state.physics.specOn = true;
             syncPhysicsLabUI();
@@ -25673,8 +25669,8 @@
             state.physics.relBeta = maxB;
             e.target.value = String(C ? C.rapidityFromBeta(maxB) : maxB);
             openPricingModal(state.lang === "en"
-              ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro, from $1.99/month"
-              : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro, từ 29.000 ₫/tháng");
+              ? "Unlock 0.9999c & Relativistic Beaming — SkywardX Pro, from $1.99/month"
+              : "Mở khóa 0.9999c & Relativistic Beaming — SkywardX Pro, từ 29.000 ₫/tháng");
             syncPhysicsLabUI();
             return;
           }
@@ -25713,8 +25709,8 @@
         on("pl-rel-1g", "click", () => {
           if (L && !L.can("rocket_1g")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Skyward Pro, from $1.99/month"
-              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Skyward Pro, từ 29.000 ₫/tháng");
+              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — SkywardX Pro, from $1.99/month"
+              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — SkywardX Pro, từ 29.000 ₫/tháng");
             return;
           }
           state.physics.rel1gRocket = !state.physics.rel1gRocket;
@@ -25743,8 +25739,8 @@
           const isFreeMass = Math.abs(parseFloat(e.target.value) - freeLog) <= Number(e.target.step || 0.1);
           if (L && !L.can("bh_custom") && !isFreeMass) {
             openPricingModal(state.lang === "en"
-              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Skyward Pro, from $1.99/month"
-              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Skyward Pro, từ 29.000 ₫/tháng");
+              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — SkywardX Pro, from $1.99/month"
+              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — SkywardX Pro, từ 29.000 ₫/tháng");
             e.target.value = String(Math.log10(4.3e6));
             return;
           }
@@ -25760,7 +25756,7 @@
           b.addEventListener("click", () => {
             const m = Number(b.dataset.bhPreset);
             if (L && !L.can("bh_custom") && m !== 4.3e6) {
-              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Skyward Pro (from $1.99/month)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Skyward Pro (từ 29.000 ₫/tháng).");
+              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with SkywardX Pro (from $1.99/month)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với SkywardX Pro (từ 29.000 ₫/tháng).");
               return;
             }
             const orbTarget = m >= 1e9 ? "M87BH" : (m > 1 && m <= 100 ? "CygX1" : "SgrA");
@@ -25840,7 +25836,7 @@
         });
         on("pl-exp-clip", "click", () => {
           if (L && !L.can("clean_export")) {
-            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Skyward Pro, from $1.99/month" : "Mở khóa Quay Clip 1080p Sạch Watermark — Skyward Pro, from $1.99/month");
+            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — SkywardX Pro, from $1.99/month" : "Mở khóa Quay Clip 1080p Sạch Watermark — SkywardX Pro, from $1.99/month");
             return;
           }
           if (!L) return;

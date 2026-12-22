@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SKYWARD v3.2 — Textbook KaTeX Equations UI Controller
+   SkywardX v3.2 — Textbook KaTeX Equations UI Controller
    Strictly separates numeric physics state from static LaTeX templates.
    Universal module (window.SkyEquationsUI + Node module.exports for tests).
    ========================================================================== */
@@ -146,8 +146,8 @@
         ? String.raw`\tilde{b}=10\implies \Delta\phi\approx ${texFixed(core.schwarzschildDeflection(10), 4)}\,\mathrm{rad},\qquad \tilde{b}=100\implies \Delta\phi\approx ${texFixed(core.schwarzschildDeflection(100), 5)}\,\mathrm{rad}`
         : String.raw`\Delta\phi(\tilde{b})\xrightarrow{\tilde{b}\gg 1}\frac{2}{\tilde{b}}+\frac{15\pi}{16\tilde{b}^2}`,
       liveExplain: isEn
-        ? "Skyward pre-integrates Δφ(b̃) via 128-point Gauss–Legendre quadrature into a nonlinear ln(b̃ − b̃_crit) lookup table."
-        : "Skyward tích phân trước Δφ(b̃) bằng Gauss–Legendre 128 điểm và lấy mẫu phi tuyến theo ln(b̃ − b̃_crit).",
+        ? "SkywardX pre-integrates Δφ(b̃) via 128-point Gauss–Legendre quadrature into a nonlinear ln(b̃ − b̃_crit) lookup table."
+        : "SkywardX tích phân trước Δφ(b̃) bằng Gauss–Legendre 128 điểm và lấy mẫu phi tuyến theo ln(b̃ − b̃_crit).",
       source: "Binet Schwarzschild Null Geodesic (MTW Gravitation, Ch. 25)",
       scope: isEn
         ? "Exact weak-to-strong field outside the photon sphere (b > b_crit)."
@@ -300,7 +300,7 @@
               ? "Chandrasekhar and TOV bounds apply to compact degenerate remnants/cores, distinct from main-sequence initial mass M★."
               : "Giới hạn Chandrasekhar và TOV áp dụng cho khối lượng lõi/tàn dư suy biến, phân biệt với khối lượng sao ban đầu M★.")
           : (isEn
-              ? "No interior model exists for this star in Skyward's local catalog; Solar core values are intentionally omitted."
+              ? "No interior model exists for this star in SkywardX's local catalog; Solar core values are intentionally omitted."
               : "Chưa có mô hình cấu trúc riêng cho ngôi sao này; không thay thế bằng số liệu lõi Mặt Trời."),
       });
     }

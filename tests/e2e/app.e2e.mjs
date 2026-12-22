@@ -2274,10 +2274,10 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     await page.waitForTimeout(4000);
     const earth = await page.evaluate(() => { const L = window.SkyWebGLEngine.system.uni.levels.earth, u = L.earth.eMat.uniforms; return { level: window.__skyDebug.uniState().level, hasMap: u.uHasMap.value }; });
     assert.deepEqual(earth, { level: "earth", hasMap: 1 });
-    await snap(page, "phone-earth");
+    await snap(page, "http-earth");
     for (let i = 0; i < 30; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
     await page.waitForTimeout(2500);
-    await snap(page, "phone-earth-close");
+    await snap(page, "http-earth-close");
     await page.click('#sys-strip [data-sys-go="overview"]');
     await page.waitForTimeout(1500);
     // the next visit keeps the last view

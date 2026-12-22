@@ -25,6 +25,8 @@
                  mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
     }
     float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s; }
+    // SKY-101: soft shoulder. Unchanged up to 0.55 (textures keep their own colours), then rolls off to 1
+    vec3 shoulder(vec3 x){ return mix(x, 0.55 + 0.45 * (1.0 - exp(-(x - 0.55) / 0.45)), step(0.55, x)); }
   `;
 
   const VERT = `
@@ -40,7 +42,7 @@
       vO = p;
       vec3 upRef = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
       vec3 oT = normalize(cross(upRef, p)), oB = normalize(cross(p, oT));
-      vN = normalize(mat3(modelMatrix) * normal);
+      vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz);   // inverse transpose: right for a flattened globe
       vT = normalize(mat3(modelMatrix) * oT);
       vB = normalize(mat3(modelMatrix) * oB);
       vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -53,7 +55,7 @@
     uniform sampler2D uMap, uNight, uBrc, uNrm, uRingMap;
     uniform float uHasMap, uHasNight, uHasBrc, uHasNrm, uHasRing;
     uniform vec3 uBaseColor, uTint, uAtmo;
-    uniform float uAmbient, uExposure, uTime, uDetail, uFull;
+    uniform float uTime, uDetail, uFull, uKey, uAtmoIn;
     uniform vec3 uCenter, uRingN;
     uniform float uRadius;
     uniform vec2 uRingR;
@@ -70,21 +72,20 @@
       alb *= uTint;
       vec3 col;
     #ifdef SUN
-      // limb darkening I(mu) = 1 - u (1 - mu), u larger in the blue (Neckel & Labs-like values)
-      vec3 u = vec3(0.47, 0.60, 0.72);
-      vec3 ld = 1.0 - u * (1.0 - mu);
-      float g = fbm(vO * 38.0 + vec3(0.0, uTime * 0.05, 0.0));
-      float gran = mix(1.0, 0.78 + 0.44 * g, 0.35 + 0.65 * uDetail);
-      vec3 base = uHasMap > 0.5 ? alb * 1.6 + vec3(0.9, 0.55, 0.15) * 0.6 : vec3(1.6, 1.05, 0.55) * uTint;
-      col = base * ld * gran * 2.4;
-      gl_FragColor = vec4(toSrgb(filmic(col * uExposure)) * uFade, 1.0);
+      // SKY-101: limb darkening per channel (stronger in the blue), two octaves of granulation, low-latitude spots
+      vec3 I = pow(vec3(mu), vec3(0.42, 0.62, 0.95));
+      float g = fbm(vO * 38.0 + vec3(0.0, uTime * 0.05, 0.0)), g2 = fbm(vO * 90.0 + vec3(0.0, 0.0, uTime * 0.03));
+      float sp = fbm(vO * 6.4 + 7.0) * smoothstep(0.6, 0.2, abs(vO.y));
+      float spot = 1.0 - 0.75 * smoothstep(0.62, 0.70, sp);
+      col = vec3(1.0, 0.80, 0.52) * uTint * I * (0.86 + 0.28 * g2 * g + 0.10 * g) * spot * 0.95;
+      gl_FragColor = vec4(toSrgb(shoulder(col)) * uFade, 1.0);
       return;
     #else
       float lit;
     #ifdef ROCK
       if (uHasNrm > 0.5) {
         vec3 tn = texture2D(uNrm, vUv).xyz * 2.0 - 1.0;
-        N = normalize(vT * tn.x * 1.4 + vB * tn.y * 1.4 + N * tn.z);
+        N = normalize(vT * tn.x * 2.4 + vB * tn.y * 2.4 + N * tn.z);
         mu0 = dot(N, L);
       }
       float alpha = acos(clamp(dot(L, V), -1.0, 1.0));
@@ -121,7 +122,7 @@
         }
       }
     #endif
-      col = alb * lit * shade * 1.9;
+      col = alb * lit * shade * uKey;
     #ifdef EARTH
       float ocean = 0.0, cloud = 0.0;
       if (uHasBrc > 0.5) {
@@ -138,12 +139,12 @@
       }
     #endif
       // atmosphere seen inside the limb: blue by day, warm at the terminator
-      float fres = pow(1.0 - mu, 3.0);
+      float fres = pow(1.0 - mu, 4.0) * uAtmoIn;
       vec3 sky = mix(uAtmo * vec3(1.4, 0.7, 0.45), uAtmo, smoothstep(-0.15, 0.5, mu0));
-      col += sky * fres * smoothstep(-0.25, 0.4, mu0) * 1.3;
-      col += alb * uAmbient * 0.25 * (1.0 - 0.75 * uDetail);
+      col += sky * fres * smoothstep(-0.1, 0.5, mu0) * 0.5;
+      col += alb * uKey * 0.004;   // night side: almost black
       col = mix(col, alb * 2.2, uFull);
-      gl_FragColor = vec4(toSrgb(filmic(col * uExposure)) * uFade, 1.0);
+      gl_FragColor = vec4(toSrgb(shoulder(col)) * uFade, 1.0);
     #endif
     }
   `;
@@ -191,7 +192,7 @@
   `;
   const RING_FRAG = COMMON + `
     uniform sampler2D uMap;
-    uniform float uHasMap, uExposure, uFull;
+    uniform float uHasMap, uFull;
     uniform vec3 uCenter, uRingN;
     uniform float uRadius;
     varying vec2 vUv;
@@ -210,29 +211,31 @@
       float lit = same ? 1.0 : 0.1 + 0.4 * (1.0 - t.a);
       lit += 0.6 * pow(max(0.0, dot(-L, V)), 8.0) * (1.0 - t.a);
       float ringlet = 0.93 + 0.09 * sin(vUv.x * 240.0) * cos(vUv.x * 67.0);
-      vec3 col = toLin(t.rgb) * ringlet * lit * (0.05 + 0.95 * sh) * 2.4;
+      vec3 col = toLin(t.rgb) * ringlet * lit * (0.05 + 0.95 * sh) * 0.85;
       col = mix(col, toLin(t.rgb) * 1.8, uFull);
-      gl_FragColor = vec4(toSrgb(filmic(col * uExposure)), t.a);
+      gl_FragColor = vec4(toSrgb(shoulder(col)), t.a);
     }
   `;
 
-  /* per-body look: shader defines, atmosphere colour and amount, map key of the close-up (HD) texture set */
+  /* per-body look: shader defines and atmosphere. SKY-101: `key` is the light on the surface, set per body from the
+     mean brightness of its map so no disc burns to white or turns grey; `inner` is the haze seen inside the limb;
+     `flat` is the flattening (NASA fact sheets). */
   const LOOK = {
-    Sun: { def: "SUN", exp: 1.0 },
-    Mercury: { def: "ROCK", atmo: [0, 0, 0], amt: 0, exp: 1.15 },
-    Venus: { def: "VENUS", atmo: [1.0, 0.86, 0.55], amt: 0.7, exp: 0.8 },
-    Earth: { def: "EARTH", atmo: [0.32, 0.6, 1.0], amt: 1.25, exp: 1.05 },
-    Moon: { def: "ROCK", atmo: [0, 0, 0], amt: 0, exp: 1.2 },
-    Mars: { def: "ROCK", atmo: [1.0, 0.62, 0.45], amt: 0.35, exp: 1.15 },
-    Jupiter: { def: "GAS", atmo: [0.95, 0.85, 0.7], amt: 0.35, exp: 0.82 },
-    Saturn: { def: "GAS", ringed: true, atmo: [0.95, 0.88, 0.7], amt: 0.3, exp: 0.9 },
-    Uranus: { def: "ICE", atmo: [0.6, 0.9, 1.0], amt: 0.55, exp: 1.05 },
-    Neptune: { def: "ICE", atmo: [0.45, 0.62, 1.0], amt: 0.55, exp: 1.1 },
-    Pluto: { def: "DWARF", atmo: [0.6, 0.7, 1.0], amt: 0.12, exp: 1.2 },
+    Sun: { def: "SUN" },
+    Mercury: { def: "ROCK", key: 5.2 },
+    Venus: { def: "VENUS", atmo: [1.0, 0.86, 0.55], amt: 0.7, inner: 0.3, key: 0.62 },
+    Earth: { def: "EARTH", atmo: [0.32, 0.6, 1.0], amt: 1.25, inner: 1, key: 1.55, flat: 0.0034 },
+    Moon: { def: "ROCK", key: 5.6 },
+    Mars: { def: "ROCK", atmo: [1.0, 0.62, 0.45], amt: 0.35, inner: 0.35, key: 3.4, flat: 0.0059 },
+    Jupiter: { def: "GAS", key: 0.72, flat: 0.06487 },
+    Saturn: { def: "GAS", ringed: true, key: 0.78, flat: 0.09796 },
+    Uranus: { def: "ICE", atmo: [0.6, 0.9, 1.0], amt: 0.55, key: 1.0, flat: 0.0229 },
+    Neptune: { def: "ICE", atmo: [0.45, 0.62, 1.0], amt: 0.55, key: 1.05, flat: 0.0171 },
+    Pluto: { def: "DWARF", atmo: [0.6, 0.7, 1.0], amt: 0.12, key: 1.0 },
   };
 
   function bodyMaterial(THREE, id, color) {
-    const look = LOOK[id] || { def: "ROCK", atmo: [0, 0, 0], amt: 0, exp: 1.1 };
+    const look = LOOK[id] || { def: "ROCK" };
     const defines = {}; defines[look.def] = "";
     if (look.ringed) defines.RINGED = "";
     const at = look.atmo || [0, 0, 0];
@@ -241,7 +244,7 @@
         uMap: { value: null }, uNight: { value: null }, uBrc: { value: null }, uNrm: { value: null }, uRingMap: { value: null },
         uHasMap: { value: 0 }, uHasNight: { value: 0 }, uHasBrc: { value: 0 }, uHasNrm: { value: 0 }, uHasRing: { value: 0 },
         uBaseColor: { value: new THREE.Color(color) }, uTint: { value: new THREE.Color(1, 1, 1) }, uAtmo: { value: new THREE.Color(at[0], at[1], at[2]) },
-        uAmbient: { value: 0.16 }, uExposure: { value: look.exp }, uTime: { value: 0 }, uDetail: { value: 0 }, uFull: { value: 0 },
+        uKey: { value: look.key || 1 }, uAtmoIn: { value: look.inner || 0 }, uTime: { value: 0 }, uDetail: { value: 0 }, uFull: { value: 0 },
         uCenter: { value: new THREE.Vector3() }, uRingN: { value: new THREE.Vector3(0, 1, 0) }, uRadius: { value: 1 }, uRingR: { value: new THREE.Vector2(1.24, 2.33) },
         // legacy name kept so existing code that sets uEmissive keeps compiling (unused here)
         uEmissive: { value: id === "Sun" ? 1 : 0 },
@@ -261,12 +264,12 @@
   }
   function ringMaterial(THREE) {
     return new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: null }, uHasMap: { value: 0 }, uExposure: { value: 1.05 }, uFull: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uRingN: { value: new THREE.Vector3(0, 1, 0) }, uRadius: { value: 1 } },
+      uniforms: { uMap: { value: null }, uHasMap: { value: 0 }, uFull: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uRingN: { value: new THREE.Vector3(0, 1, 0) }, uRadius: { value: 1 } },
       vertexShader: RING_VERT, fragmentShader: RING_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
   }
   /* shell scale per body: thicker for the hazy giants and Venus, thin for Mars and Pluto */
-  const ATMO_SCALE = { Venus: 1.05, Earth: 1.035, Mars: 1.02, Jupiter: 1.025, Saturn: 1.025, Uranus: 1.03, Neptune: 1.03, Pluto: 1.015 };
+  const ATMO_SCALE = { Venus: 1.05, Earth: 1.035, Mars: 1.02, Uranus: 1.03, Neptune: 1.03, Pluto: 1.015 };
 
   const api = { LOOK, ATMO_SCALE, bodyMaterial, atmoMaterial, ringMaterial, VERT, FRAG, RING_FRAG, ATMO_FRAG };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

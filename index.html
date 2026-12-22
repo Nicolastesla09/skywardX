@@ -83,6 +83,12 @@
           inset 0 0 0 1px rgba(244, 240, 232, 0.05);
       }
     }
+    /* SKY-104: from 1024 px the app uses the whole window; the phone frame stays for 640-1023 px */
+    @media (min-width: 1024px) {
+      .phone-shell { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; border: none; box-shadow: none; }
+      #tab-panel-via, #tab-panel-tuvi, #tab-panel-profile, #tab-panel-news, #tab-panel-settings { padding-left: max(14px, calc((100% - 760px) / 2)); padding-right: max(14px, calc((100% - 760px) / 2)); }
+      .phone-shell #app-bottom-nav { width: min(520px, calc(100% - 20px)); margin-left: auto; margin-right: auto; }
+    }
     .phone-shell.is-fullscreen {
       position: fixed !important;
       inset: 0 !important;
@@ -330,16 +336,22 @@
     @media (prefers-reduced-motion: reduce) { .sk-sheet, .sk-tab, #sky-zoom-rocker, #sky-compass-bar, #sys-card, #orb-pick-card { transition: none !important; } }
     .sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
-    /* SKY-046: on a PC in full screen the scene sheets and the info card keep to a right-hand column (the lab panel takes the left) */
-    /* SKY-099: on a PC in full screen the spacecraft sheet joins the right-hand column too (SKY-046 below), so the scene
-       is not hidden behind a full-width panel; the camera moves the focus into the free part (viewShiftX) */
-    @media (min-width: 760px) {
-      .phone-shell.is-fullscreen #craft-sheet.sk-sheet { left: auto; right: 12px; bottom: 12px; width: min(460px, 36vw); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
-    }
-    @media (min-width: 760px) {
-      .phone-shell.is-fullscreen #system-controls, .phone-shell.is-fullscreen #orbit-controls, .phone-shell.is-fullscreen #cockpit-controls,
-      .phone-shell.is-fullscreen #sys-card, .phone-shell.is-fullscreen #orb-pick-card { left: auto; right: 12px; width: min(460px, 36vw); }
-    }
+    /* SKY-046 / SKY-104: on a wide scene (class sk-wide, set from the stage's own width) the sheets and the info cards
+       keep to a right-hand column beside the rail, so the sky stays clear; the camera moves the focus into the free part */
+    #sky-stage.sk-wide { --sk-col: clamp(360px, 28vw, 460px); }
+    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: 76px; bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
+    #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls,
+    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: 76px; width: var(--sk-col); }
+    #sky-stage.sk-wide #sys-strip { right: calc(var(--sk-col) + 88px); }
+    /* SKY-106: the strip of bodies */
+    #sys-strip { position: absolute; left: 10px; right: 10px; bottom: calc(var(--sk-h) + 6px); z-index: 24; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
+    #sys-strip[hidden] { display: none; }
+    #sys-strip button { flex: none; min-width: 44px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: rgba(10, 14, 24, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); color: #F4F0E8; font: 600 12px Inter, system-ui, sans-serif; white-space: nowrap; }
+    #sys-strip button[aria-pressed="true"] { border-color: #DFBC72; color: #DFBC72; }
+    #sys-strip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    #sky-stage[data-strip] #sys-card { bottom: calc(var(--sk-h) + 58px); max-height: calc(100% - var(--sk-h) - 122px); }
+    #sys-motion-badge { position: absolute; left: 50%; transform: translateX(-50%); top: 88px; z-index: 15; max-width: 78%; margin: 0; padding: 5px 12px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(223, 188, 114, 0.5); color: #E8D9AE; font: 600 12px/1.35 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
+    #sys-motion-badge[hidden] { display: none; }
     .mb-ic-opt { display: none; }
     /* SKY-071: the far-future / Pro preview row */
     .pro-lock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0; font: 12px Inter, system-ui, sans-serif; color: #E8D9AE; }
@@ -1604,6 +1616,8 @@
               <p id="sys-deep-lock" class="pro-lock-row" hidden><span id="sys-deep-lock-t"></span><button id="sys-deep-unlock" type="button" class="pro-lock-btn">⭐ Pro</button></p>
             </div>
             <!-- SOLAR SYSTEM ORRERY (system3d): info card + time / scale controls -->
+            <p id="sys-motion-badge" hidden></p>
+            <div id="sys-strip" role="toolbar" hidden></div>
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[12px] font-mono space-y-1">
               <div id="sys-card-head" class="flex items-center justify-between gap-2">
                 <div class="min-w-0 flex-1"><span id="sys-card-name" class="font-bold text-ivory truncate block">--</span><span id="sys-card-con" class="text-gold text-[12px] block truncate"></span></div>
@@ -1641,6 +1655,7 @@
                 <p id="sys-card-deep" class="text-[12px] leading-snug text-ivory/90" hidden></p>
               </div>
               <p id="sys-card-events" class="text-[12px] text-jade leading-snug"></p>
+              <p id="sys-card-moons" class="text-[12px] text-muted leading-snug" hidden></p>
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
                 <button id="sys-card-surface" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[12px]">🪐 Xem bề mặt</button>
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">◎ Bám theo</button>
@@ -1727,11 +1742,16 @@
                 <button id="sys-btn-drop" type="button" aria-pressed="true" class="sel-chip btn-chip shrink-0">⟂ Chiếu</button>
                 <button id="sys-btn-edge" type="button" class="sel-chip btn-chip shrink-0">👁 Nhìn ngang</button>
                 <button id="sys-btn-motion" type="button" aria-pressed="false" class="sel-chip btn-chip shrink-0">🌀 Chuyển động</button>
+                <button id="sys-axes-every" type="button" aria-pressed="false" class="sel-chip btn-chip shrink-0">⟂ Trục mọi hành tinh</button>
               </div>
               <div id="sys-motion-row" data-tier="full" class="hidden space-y-1">
                 <div class="flex items-center gap-1.5">
                   <select id="sys-motion-span" class="sel-chip flex-1 min-w-0" aria-label="Khoảng thời gian"></select>
                   <select id="sys-motion-frame" class="sel-chip flex-1 min-w-0" aria-label="Khung chuyển động"></select>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <select id="sys-motion-compress" class="sel-chip flex-1 min-w-0" aria-label="Tỉ lệ chiều bay"></select>
+                  <button id="sys-motion-orbit" type="button" class="sel-chip btn-chip shrink-0">Xem cả vòng quanh Ngân Hà</button>
                 </div>
                 <p id="sys-motion-note" class="text-[11px] font-mono text-muted leading-snug"></p>
               </div>
@@ -3111,6 +3131,8 @@
     <script src="./app/astronomy/surface-landmarks.js"></script>
     <script src="./app/astronomy/tno.js"></script>
     <script src="./app/astronomy/small-bodies.js"></script>
+    <script src="./app/astronomy/view-fit.js"></script>
+    <script src="./app/astronomy/galactic-path.js"></script>
     <script src="./app/astronomy/tonight.js"></script>
     <script src="./app/astronomy/sky-events.js"></script>
     <script src="./app/astronomy/star-life.js"></script>
@@ -3195,17 +3217,19 @@
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
-        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, axes: "sel", level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 1 };
+        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, axes: "off", axesEvery: false, level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 12, motionCompress: 12, lastBody: "" };
         try {
           const o = JSON.parse(window.localStorage.getItem(SYS_STORE_KEY) || "null");
           if (o && typeof o === "object") {
-            ["orbits", "grid", "labels", "trails", "pluto", "drop"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
-            // SKY-095: axes are "sel" (the picked / followed body), "all" or "off"; older saves were true (= all) / false (= sel)
-            if (o.axes === "sel" || o.axes === "all" || o.axes === "off") d.axes = o.axes;
-            else if (typeof o.axes === "boolean") d.axes = o.axes ? "all" : "sel";
+            ["orbits", "grid", "labels", "trails", "pluto", "drop", "axesEvery"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
+            // SKY-103: axes are "on" or "off"; older saves were "sel" / "all" / true (= on) or "off" / false
+            if (o.axes === "on" || o.axes === "sel" || o.axes === "all" || o.axes === true) d.axes = "on";
+            else if (o.axes === "off" || o.axes === false) d.axes = "off";
             if (o.plane === "ecl" || o.plane === "inv" || o.plane === "gal") d.plane = o.plane;
             if (o.motionFrame === "gc" || o.motionFrame === "lsr") d.motionFrame = o.motionFrame;
             if (o.motionSpan === 1 || o.motionSpan === 12 || o.motionSpan === 30) d.motionSpan = o.motionSpan;
+            if (o.motionCompress === 1 || o.motionCompress === 12) d.motionCompress = o.motionCompress;
+            if (o.lastBody === "overview" || SYS_IDS.has(o.lastBody)) d.lastBody = o.lastBody;
             if (o.scale === "log" || o.scale === "true" || o.scale === "inner") d.scale = o.scale;
             if (["earth", "solar", "neigh", "galaxy", "local", "lani", "universe"].indexOf(o.level) >= 0) d.level = o.level;
           }
@@ -3320,7 +3344,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "(cả đĩa quay minh họa)", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục (chọn)", sysTglAxesAll: "⟂ Trục (tất cả)", sysTglAxesOff: "⟂ Tắt trục", sysTglAxesTip: "Chạm để đổi: trục của thiên thể đang chọn, trục mọi hành tinh, hoặc tắt hẳn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "(cả đĩa quay minh họa)", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục", sysAxesEvery: "⟂ Trục mọi hành tinh", sysTglAxesTip: "Bật hoặc tắt trục của thiên thể đang chọn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3331,6 +3355,7 @@
           motionFrameLbl: "Chuyển động so với",
           motionGc: "Tâm Ngân Hà (khoảng {v} AU/năm)",
           motionLsr: "Sao lân cận (khoảng {v} AU/năm)",
+          motionSquash: "Chiều bay nén 12 lần để thấy đường xoắn. Tỉ lệ thật gần như thẳng.", motionTrueNote: "Đang vẽ đúng tỉ lệ: đường xoắn gần như thẳng.", motionSquashOpt: "Chiều bay nén 12×", motionTrueOpt: "Tỉ lệ thật", motionScaleLbl: "Tỉ lệ chiều bay", motionOrbit: "Xem cả vòng quanh Ngân Hà",
           motionNote: "Mặt Trời đi với vận tốc khoảng {au} AU mỗi năm so với khung này, theo hướng nghiêng khoảng {deg}° so với mặt phẳng hoàng đạo. Mỗi vệt là đường các hành tinh đã đi trong khoảng thời gian chọn. Tốc độ quanh tâm Ngân Hà là ước lượng, các nghiên cứu cho khoảng 220 đến 250 km/s.",
           vortexNote: "Video lan truyền về \"xoáy ốc\" vẽ các hành tinh lẽo đẽo theo sau Mặt Trời như đuôi sao chổi. Thực tế chúng quay quanh Mặt Trời ở mọi phía, kể cả phía trước, và góc nghiêng của hướng đi phụ thuộc vào việc bạn đo chuyển động so với cái gì.",
           epochLbl: "Năm {y} ({d})",
@@ -3859,7 +3884,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "(the disc turns as a whole: illustration)", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes (picked)", sysTglAxesAll: "⟂ Axes (all)", sysTglAxesOff: "⟂ Axes off", sysTglAxesTip: "Tap to switch: the picked body\u2019s axes, every planet\u2019s, or none", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "(the disc turns as a whole: illustration)", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes", sysAxesEvery: "⟂ Every planet\u2019s axis", sysTglAxesTip: "Show or hide the picked body\u2019s axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -3870,6 +3895,7 @@
           motionFrameLbl: "Motion relative to",
           motionGc: "Galactic centre (about {v} AU/yr)",
           motionLsr: "Nearby stars (about {v} AU/yr)",
+          motionSquash: "Direction of travel shortened 12× so the helices show. At true scale they look almost straight.", motionTrueNote: "Drawn to true scale: the helices look almost straight.", motionSquashOpt: "Travel shortened 12×", motionTrueOpt: "True scale", motionScaleLbl: "Scale of the direction of travel", motionOrbit: "See the whole orbit of the Galaxy",
           motionNote: "The Sun moves at about {au} AU per year in this frame, in a direction tilted about {deg}° from the ecliptic plane. Each trail is the path a planet followed over the chosen time. The speed around the Galactic centre is an estimate; studies give roughly 220 to 250 km/s.",
           vortexNote: "The viral \"vortex\" video draws the planets trailing behind the Sun like a comet's tail. In reality they circle all around it, also ahead of it, and the tilt of the direction of travel depends on what you measure the motion against.",
           epochLbl: "Year {y} ({d})",
@@ -9643,7 +9669,7 @@
         const SK = skActive();
         if (SK && !SK.el.classList.contains("hidden")) {
           const skH = stage._skh || 0;
-          rb = skH + 8;
+          rb = skH + 8 + (stage.hasAttribute("data-strip") ? 50 : 0);   // SKY-106
           const card = state.skyMode === "system3d" ? $("sys-card") : (state.skyMode === "orbit3d" ? $("orb-pick-card") : null);
           const cardOn = !!card && !card.classList.contains("hidden");
           const cardH = cardOn ? (card.offsetHeight || 150) : 0;
@@ -10117,13 +10143,13 @@
         }
         return best ? craftObjById(best) : null;
       }
-      function drawCraftLabel(txt, x, y, color, avoid) {
+      function drawCraftLabel(txt, x, y, color, avoid, depth) {
         ctx.font = '600 10px "JetBrains Mono", monospace';
         ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.88)"; ctx.fillStyle = color || "#FFE9A8";
         let rx = x, ry = y;
         const w = ctx.measureText(txt).width;
         if (avoid) {   // system view: keep clear of the planet labels and the "You are here" pin; drop the label if boxed in
-          const c = [[x, y - 10], [x - w - 16, y - 10], [x - 8, y + 4], [x - 8, y - 24]], j = sysPlace(c, w, 12);
+          const c = [[x, y - 10], [x - w - 16, y - 10], [x - 8, y + 4], [x - 8, y - 24]], j = depth === undefined ? sysPlace(c, w, 12) : sysPlaceAt(c, w, 12, depth);
           if (j < 0) return;
           sysReserve(c[j][0], c[j][1], w, 12);
           rx = c[j][0]; ry = c[j][1] + 10;
@@ -10154,17 +10180,17 @@
         ctx.globalAlpha = Math.max(0, Math.min(1, state.sys.fade === undefined ? 1 : state.sys.fade));
         ctx.textBaseline = "alphabetic";
         const l2 = [];
-        let cx = 0, cy = 0;
+        let cx = 0, cy = 0, l2Depth = 0;
         for (let i = 0; i < sc.n && i < cs.items.length; i++) {
           const o = sc.items[i], it = cs.items[i];
-          if (!o.vis || o.x < -30 || o.x > cw + 30 || o.y < -30 || o.y > ch + 30) continue;
+          if (!o.vis || o.x < -30 || o.x > cw + 30 || o.y < -30 || o.y > ch + 30 || sysOccluded(o)) continue;
           if (it.sel && state.showMarkers) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
-          if (it.kind === "l2" && cs.level === "solar") { l2.push(it.id); cx += o.x; cy += o.y; continue; }
-          if (state.sys.prefs.labels) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8", !it.sel);
+          if (it.kind === "l2" && cs.level === "solar") { l2.push(it.id); cx += o.x; cy += o.y; l2Depth = o.depth; continue; }
+          if (state.sys.prefs.labels) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8", !it.sel, o.depth);
         }
         if (l2.length && state.sys.prefs.labels) {
           cx /= l2.length; cy /= l2.length;
-          drawCraftLabel(t("craftL2Group").replace("{names}", l2.map(craftShortName).join(" • ")), cx + 10, cy + 20, "#FFD98E", true);
+          drawCraftLabel(t("craftL2Group").replace("{names}", l2.map(craftShortName).join(" • ")), cx + 10, cy + 20, "#FFD98E", true, l2Depth);
         }
         ctx.restore();
       }
@@ -11054,16 +11080,25 @@
         if (c.hasAttribute("data-fold") !== !!on) { c.toggleAttribute("data-fold", !!on); syncZoomRockerPosition(); }
         sysCardFoldUI();
       }
+      /* SKY-104: the right-hand column follows the width of the scene itself, not of the window */
+      function sysWideInit() {
+        const st = $("sky-stage"); if (!st) return;
+        const apply = () => { st.classList.toggle("sk-wide", st.clientWidth >= 900); syncZoomRockerPosition(); };
+        if (window.ResizeObserver) { let raf = 0; new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(); }); }).observe(st); }
+        else window.addEventListener("resize", apply);
+        apply();
+      }
       function sysCardFoldInit() {
+        sysWideInit();
         const head = $("sys-card-head"), btn = $("sys-card-fold"), c = $("sys-card"); if (!head || !btn || !c) return;
-        const toggle = () => sysCardFold(!c.hasAttribute("data-fold"));
+        const toggle = () => { state.sys.zoomFold = false; state.sys.zoomHand = true; sysCardFold(!c.hasAttribute("data-fold")); };
         btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
         let d = null, swiped = false;
         head.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; swiped = false; });
         head.addEventListener("pointermove", (e) => {
           if (!d || e.pointerId !== d.id) return;
           const dy = e.clientY - d.y, dx = e.clientX - d.x;
-          if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { sysCardFold(dy > 0); swiped = true; d = null; }
+          if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { state.sys.zoomFold = false; state.sys.zoomHand = true; sysCardFold(dy > 0); swiped = true; d = null; }
         });
         const up = () => { d = null; };
         head.addEventListener("pointerup", up); head.addEventListener("pointercancel", up);
@@ -16104,13 +16139,16 @@
          The Earth keeps the old limit: zooming further in opens the true-scale Earth–Moon view. */
       const SYS_LOCK_DIST = 1.2;
       function sysMinDist() {
-        const s = state.sys;
-        if (s.level === "earth") return 1.75;
+        const s = state.sys, VF = window.SkyViewFit, E = sysEngine();
+        const dpr = E && E.renderer ? E.renderer.getPixelRatio() : 1;
+        if (s.level === "earth") {   // SKY-102: stop while the 2K map is still sharp
+          const R = E && E.earthRadiusWorld ? E.earthRadiusWorld() : 0;
+          return R > 0 && VF ? VF.minGlobeDist(R, dpr, ch) : 3;
+        }
         if (s.level !== "solar" || s.embody) return SYS_LOCK_DIST;
         const SS = sysSS(), id = s.focusId, b = SS && SS.byId[id];
-        if (!b || id === "Earth") return SYS_LOCK_DIST;
-        const r = b.pxR * 2.4 * (2 * Math.tan(25 * DEG) / Math.max(200, ch)) * SYS_LOCK_DIST;   // world radius at the lock (gain is capped at 2.4 there)
-        return Math.max(0.0015, r * (id === "Saturn" ? 5.9 : 2.7));
+        if (!b || id === "Earth" || !VF) return SYS_LOCK_DIST;
+        return VF.minBodyDist({ pxR: b.pxR, lockD: SYS_LOCK_DIST, dpr, ch, ringed: id === "Saturn" });
       }
       /* universe levels: neighbours in the zoom chain (earth <-> solar only through focus Earth or the selector) */
       function uniNextLevel(lv) {
@@ -16423,7 +16461,7 @@
       function sysMotionNoteText() {
         const s = state.sys, ve = sysMotionVelEcl(s.prefs.motionFrame, [0, 0, 0]), sp = Math.hypot(ve[0], ve[1], ve[2]);
         const deg = sysCM().sunVelTiltDeg(s.prefs.motionFrame);
-        return t("motionNote").replace("{au}", fmtDec(sp, 1)).replace("{deg}", String(Math.round(deg))) + " " + t("vortexNote");
+        return t("motionNote").replace("{au}", fmtDec(sp, 1)).replace("{deg}", String(Math.round(deg))) + " " + (s.prefs.motionCompress === 1 ? t("motionTrueNote") : t("motionSquash")) + " " + t("vortexNote");
       }
       function sysMaxDist() { const s = state.sys; return Math.max(3 * sysHomeDist(), s.prefs.motion && s.motF.trackWorld ? s.motF.trackWorld * 2.4 : 0); }
       function setSysMotion(on) {
@@ -16444,21 +16482,19 @@
         }
         s.motKey = ""; saveSysPrefs(); syncSystemUI();
       }
-      function sysMotionAim() {   // view the trails from the side: perpendicular to the direction of travel, far enough to show the whole track
-        const s = state.sys, pf = s.prefs, ve = sysMotionVelEcl(pf.motionFrame, [0, 0, 0]);
-        const sp = Math.hypot(ve[0], ve[1], ve[2]), k = 2.75;   // world units per AU at true scale
-        const track = sp * pf.motionSpan * k;
-        s.motF.trackWorld = track;
-        const vx = ve[0], vy = ve[2], vz = -ve[1];             // ecliptic -> world (x, z, -y)
-        const hl = Math.hypot(vx, vz);
-        s.velLon = 0; s.velLat = 0;
-        s.camLat = 12; s.camLon = hl > 1e-6 ? mod360(Math.atan2(vz, -vx) / DEG) : s.camLon;
-        s.dist = s.targetDist = Math.max(sysHomeDist(), 1.25 * track);
+      function sysMotionAim() {   // SKY-105: from a little above and to the side, so the turns of the helices show
+        const s = state.sys, pf = s.prefs, GP = window.SkyGalacticPath, ve = sysMotionVelEcl(pf.motionFrame, [0, 0, 0]);
+        s.motF.trackWorld = GP.trackWorld(ve, pf.motionSpan, pf.motionCompress);
+        const aim = GP.viewAim(ve, cw / Math.max(1, ch));
+        s.velLon = 0; s.velLat = 0; s.camTw = null; s.flyId = "";
+        s.camLat = aim.lat; s.camLon = aim.lon;
+        s.dist = s.targetDist = aim.dist;
       }
       function setSysMotionOpt(key, val) {
         const s = state.sys, pf = s.prefs;
         if (key === "frame" && (val === "gc" || val === "lsr")) pf.motionFrame = val;
         else if (key === "span" && (val === 1 || val === 12 || val === 30)) pf.motionSpan = val;
+        else if (key === "compress" && (val === 1 || val === 12)) pf.motionCompress = val;
         else return;
         if (pf.motion) sysMotionAim();
         s.motKey = ""; saveSysPrefs(); syncSystemUI();
@@ -16466,9 +16502,11 @@
       function sysMotionFrame(simMs) {   // per frame, no allocation: updates s.motF
         const s = state.sys, pf = s.prefs, M = s.motF;
         if (!pf.motion || s.level !== "solar") { M.on = false; return M; }
-        const key = pf.motionFrame + ":" + pf.motionSpan;
+        const GP = window.SkyGalacticPath;
+        // the orbits arrive over several frames: rebuild as each becomes ready, so no trail is missing
+        const key = pf.motionFrame + ":" + pf.motionSpan + ":" + pf.motionCompress + ":" + Object.keys(s.orbitMeta).length;
         const stepMs = pf.motionSpan * 365.25 * 864e5 / (pf.motionSpan === 1 ? 512 : (pf.motionSpan === 12 ? 1024 : 1536));
-        if (key !== s.motKey) { s.motKey = key; sysMotionVelEcl(pf.motionFrame, M.vE); M.spanYr = pf.motionSpan; M.seq++; s.motLast = simMs; M.trackWorld = Math.hypot(M.vE[0], M.vE[1], M.vE[2]) * pf.motionSpan * 2.75; }
+        if (key !== s.motKey) { s.motKey = key; GP.drawnVel(sysMotionVelEcl(pf.motionFrame, [0, 0, 0]), pf.motionCompress, M.vE); M.spanYr = pf.motionSpan; M.seq++; s.motLast = simMs; M.trackWorld = GP.trackWorld(sysMotionVelEcl(pf.motionFrame, [0, 0, 0]), pf.motionSpan, pf.motionCompress); }
         else if (Math.abs(simMs - s.motLast) > stepMs) { s.motLast = simMs; M.seq++; }
         M.on = true; M.simMs = simMs; M.meta = s.orbitMeta; M.n = pf.motionSpan === 1 ? 512 : (pf.motionSpan === 12 ? 1024 : 1536);
         return M;
@@ -16476,7 +16514,7 @@
       function sysEdgeReset() {   // the user took the camera: give the up vector back to Y
         const s = state.sys;
         if (s.edge) { s.edge = 0; if (s.upT && s.upT.hold) sysUpTo([0, 1, 0], 300, false); syncSystemUI(); }
-        s.camTw = null;
+        s.camTw = null; s.flyId = "";
       }
       function setSysPlane(pl) {
         const s = state.sys;
@@ -16492,8 +16530,8 @@
         const s = state.sys, SS = sysSS();
         if (!SS || !SS.axisInfo) { f.axes = null; f.axisLabel = ""; return; }
         const sel = s.selectedId && s.selectedId !== "Sun" ? s.selectedId : (s.focusId && s.focusId !== "Sun" ? s.focusId : "");
-        const am = s.prefs.axes;   // SKY-095: "off" hides every axis (it used to keep the picked body's)
-        const ids = am === "all" ? SS.BODIES.map((b) => b.id).filter((id) => id !== "Sun") : (am === "off" || !sel ? [] : [sel]);
+        const am = s.prefs.axes, every = am === "on" && !!s.prefs.axesEvery;   // SKY-103: "off" hides every axis
+        const ids = every ? SS.BODIES.map((b) => b.id).filter((id) => id !== "Sun") : (am === "off" || !sel ? [] : [sel]);
         const ly = s.ltpYear != null && window.SkyLtp ? s.ltpYear : null;   // SKY-057: Earth's axes in another millennium
         if (ly != null && ids.indexOf("Earth") < 0) ids.push("Earth");
         const key = ids.join(",") + "|" + (ly == null ? "" : ly);
@@ -16509,7 +16547,6 @@
           s.axesData = out; s.axesKey = key; s.axesAt = now;
         }
         f.axes = s.axesData || null;
-        f.axesAll = am === "all";
         f.axisLabel = am === "off" && !(ly != null && sel === "Earth") ? "" : sel;
       }
       /* SKY-062: deep time — the Sun's age drives its size and colour, the dusty disc, the planets forming or swallowed,
@@ -17605,36 +17642,30 @@
         for (let i = 0; i < mo.n; i++) {
           const o = mo.list[i];
           if (o.rn < 3) continue;
-          ctx.beginPath(); ctx.moveTo(o.ring[0], o.ring[1]);
-          for (let k = 1; k < o.rn; k++) ctx.lineTo(o.ring[k * 2], o.ring[k * 2 + 1]);
-          ctx.closePath(); ctx.stroke();
+          ctx.beginPath();   // SKY-103: the part of the orbit behind a globe is left out
+          let pen = false;
+          for (let k = 0; k <= o.rn; k++) {
+            const j = k % o.rn, p = { x: o.ring[j * 2], y: o.ring[j * 2 + 1], depth: o.rd ? o.rd[j] : 0 };
+            if (sysOccluded(p)) { pen = false; continue; }
+            if (pen) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
+            pen = true;
+          }
+          ctx.stroke();
         }
         ctx.font = '500 12px "JetBrains Mono", monospace'; ctx.lineJoin = "round";
         for (let i = 0; i < mo.n; i++) {
           const o = mo.list[i];
-          if (!o.vis) continue;
+          if (!o.vis || sysOccluded(o)) continue;
           ctx.globalAlpha = o.behind ? 0.55 : 1;
           ctx.fillStyle = "#D8D5CC"; ctx.beginPath(); ctx.arc(o.x, o.y, 2.6, 0, Math.PI * 2); ctx.fill();
           if (!labels) continue;
-          const w = ctx.measureText(o.id).width, c = [[o.x + 5, o.y - 7], [o.x - 5 - w, o.y - 7], [o.x - w / 2, o.y - 18], [o.x - w / 2, o.y + 4]], j = sysPlace(c, w, 13);
+          const w = ctx.measureText(o.id).width, c = [[o.x + 5, o.y - 7], [o.x - 5 - w, o.y - 7], [o.x - w / 2, o.y - 18], [o.x - w / 2, o.y + 4]], j = sysPlaceAt(c, w, 13, o.depth);
           if (j < 0) continue;
           sysReserve(c[j][0], c[j][1], w, 13);
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(216,213,204,0.95)";
           ctx.strokeText(o.id, c[j][0], c[j][1] + 11); ctx.fillText(o.id, c[j][0], c[j][1] + 11);
         }
         ctx.globalAlpha = 1;
-        // provenance under the planet: real positions (Jupiter) or real orbits with an illustrative phase
-        const pe = sysScreenOf(aux.__bodies || [], mo.parent);
-        if (labels && pe && pe.vis) {
-          const txt = t(mo.exact ? "sysMoonsExact" : "sysMoonsApprox").replace("{n}", mo.n);
-          ctx.font = '500 12px "JetBrains Mono", monospace';
-          const w = ctx.measureText(txt).width, x = pe.x - w / 2, y = pe.y + pe.r + 18;
-          if (sysPlace([[x, y]], w, 13) >= 0) {
-            sysReserve(x, y, w, 13);
-            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(160,178,214,0.85)";
-            ctx.strokeText(txt, x, y + 11); ctx.fillText(txt, x, y + 11);
-          }
-        }
         ctx.restore();
       }
       /* SKY-045: how far (fraction of the canvas height) to lift the view so its centre sits in the uncovered part */
@@ -17688,9 +17719,11 @@
         sysDeepFrame(f, dt);   // SKY-062
         sysLifeFrame(f, dt);   // SKY-065
         f.focusId = s.focusId; f.selectedId = s.selectedId;
+        f.tnoSel = s.uniSel && String(s.uniSel.id).indexOf("tno:") === 0 ? s.uniSel.id.slice(4) : "";
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
         f.motion = sysMotionFrame(simMs);
+        sysFlyStep(f);
         f.neighT = s.neighT; f.neighFrame = s.neighFrame;
         f.plane = pf.plane; f.drop = pf.drop; f.planeN = sysPlaneNormalWorld(pf.plane, s.planeW);
         f.up = s.upT ? sysUpNow(performance.now()) : (s.upV[1] === 1 ? null : null);
@@ -17728,7 +17761,8 @@
         sysEmbodyFrame(f, dt);   // SKY-066
         s.viewShift = (s.viewShift || 0) + (sysViewShiftWanted(ts) - (s.viewShift || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
         f.viewShift = s.viewShift;
-        s.viewShiftX = (s.viewShiftX || 0) + (_sysShiftX - (s.viewShiftX || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
+        const shiftX = f.motion && f.motion.on ? Math.max(-0.3, _sysShiftX - 0.25) : _sysShiftX;   // SKY-105: the Sun leads, its trails fill the rest
+        s.viewShiftX = (s.viewShiftX || 0) + (shiftX - (s.viewShiftX || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
         f.viewShiftX = s.viewShiftX;
         f.gain = Math.max(1, Math.min(2.4, Math.pow(home / Math.max(1e-6, s.dist), 0.3)));
 
@@ -17751,12 +17785,30 @@
           updateSysPeek(simDate);
           if (!s.syncAt || ts - s.syncAt > 1000 || ts < s.syncAt) { s.syncAt = ts; syncCustomDateTimeInput(); }
         }
+        sysZoomFold();
+        sysStripSync();
+        if (s.earthClose && s.level === "earth") {
+          const E0 = sysEngine(), R = E0 && E0.earthRadiusWorld ? E0.earthRadiusWorld() : 0;
+          if (R > 0) { s.earthClose = false; const wpp = (2 * Math.tan(25 * DEG)) / Math.max(200, ch); s.targetDist = Math.max(sysMinDist(), R / (wpp * Math.min(0.2 * ch, 0.36 * cw))); }
+        }
         if (s.selectedId && !s.uniSel && (!s.cardAt || ts - s.cardAt > 500 || ts < s.cardAt)) {
           s.cardAt = ts;
           const cd = $("sys-card");
           if (cd && !cd.classList.contains("hidden")) sysUpdateCard();
         }
         if (!state.webglReady) drawSystemFallback2D();
+      }
+
+      /* SKY-102: on a narrow scene the card folds to its header while the globe fills the view, and opens again when
+         zoomed out; a card the user has opened or folded by hand stays as they left it */
+      function sysZoomFold() {
+        const s = state.sys, E = sysEngine(), c = $("sys-card");
+        if (!c || !E || !E.getSystemScreen) return;
+        const sc = E.getSystemScreen(), e = s.level === "solar" && sc.aux ? sysScreenOf(sc.bodies, s.focusId) : null;
+        const r = e && e.vis ? e.r : 0, narrow = cw < 900, shown = !c.classList.contains("hidden");
+        if (r < 100) s.zoomHand = false;
+        if (narrow && shown && r > 120 && !s.zoomHand && !c.hasAttribute("data-fold")) { sysCardFold(true, "auto"); s.zoomFold = true; }
+        else if (s.zoomFold && (r < 100 || !narrow)) { s.zoomFold = false; if (c.dataset.autoFold) sysCardFold(false); }
       }
 
       function drawSystemFallback2D() {
@@ -17818,16 +17870,29 @@
         for (let i = 0; i < _sysUi.list.length; i++) { const q = _sysUi.list[i]; sysReserve(q.x, q.y, q.w, q.h); }
       }
       function sysPlace(cands, w, h) { const LP = window.SkyLabelPlace; return LP ? LP.firstFree(_sysRects, _sysNr, cands, w, h, cw, ch) : 0; }
+      /* SKY-103: overlay marks know front from back: `_sysOcc` holds the bodies drawn large this frame */
+      var _sysOcc = [];
+      function sysOccluded(e) { const VF = window.SkyViewFit; return !!VF && VF.occluded(_sysOcc, _sysOcc.length, e.x, e.y, e.depth, 24); }
+      /* a label spot for something at `depth`: never across a globe that is in front of it */
+      function sysPlaceAt(cands, w, h, depth) {
+        const VF = window.SkyViewFit;
+        for (let i = 0; i < cands.length; i++) {
+          if (VF && VF.boxBehind(_sysOcc, _sysOcc.length, cands[i][0], cands[i][1], w, h, depth)) continue;
+          if (sysPlace([cands[i]], w, h) >= 0) return i;
+        }
+        return -1;
+      }
       function sysTryLabel(bodies, id, s, gainHi) {
         const e = sysScreenOf(bodies, id);
         if (!e || !e.vis || _sysNr >= _sysRects.length || e.lbl === _sysFrameNo) return;
+        if (e.r > 120 || sysOccluded(e)) return;   // SKY-103: a globe needs no name on its limb
         if (id === "Moon" && !(s.focusId === "Earth" || s.focusId === "Moon" || gainHi || s.selectedId === "Moon")) return;
         const txt = sysLabelFor(id);
         let w = _sysLbl.widths[id];
         if (w === undefined) { w = ctx.measureText(txt).width; _sysLbl.widths[id] = w; }
         const r = e.r, rh = 12;
         const c = [[e.x + r + 4, e.y - 7], [e.x - r - 4 - w, e.y - 7], [e.x - w / 2, e.y - r - 15], [e.x - w / 2, e.y + r + 3]];
-        const k = sysPlace(c, w, rh);
+        const k = sysPlaceAt(c, w, rh, e.depth);
         if (k < 0) return;
         const rx = c[k][0], ry = c[k][1];
         sysReserve(rx, ry, w, rh);
@@ -17850,7 +17915,7 @@
         ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.lineJoin = "round";
         const spinS = t("sysAxisSpinS") + (obl ? " " + obl : "");
         [[aux.axis.s, "↑ " + spinTxt, "↑ " + spinS, "#8FE3FF"], [aux.axis.p, t("sysAxisPrec"), t("sysAxisPrecS"), "#DFBC72"]].forEach(([e, txt0, txtS, col]) => {
-          if (!e.vis) return;
+          if (!e.vis || sysOccluded(e)) return;
           // SKY-060: the full name where it fits, else the short one (a phone in a crowded view)
           let txt = txt0, w = ctx.measureText(txt).width;
           if (w > cw * 0.55) { txt = txtS; w = ctx.measureText(txt).width; }
@@ -17894,20 +17959,27 @@
       }
       function sysStrokeAxes(aux) {
         if (!aux || !aux.axes || !aux.axes.length) return;
-        const seg = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+        const VF = window.SkyViewFit;
+        /* SKY-103: the parts of a line behind a globe are not drawn */
+        const seg = (a, b) => {
+          const runs = VF && _sysOcc.length ? VF.clipSegment(a, b, _sysOcc) : [[a.x, a.y, b.x, b.y]];
+          for (let i = 0; i < runs.length; i++) { ctx.beginPath(); ctx.moveTo(runs[i][0], runs[i][1]); ctx.lineTo(runs[i][2], runs[i][3]); ctx.stroke(); }
+        };
         ctx.lineCap = "round";
         for (let k = 0; k < aux.axes.length; k++) {
           const A = aux.axes[k];
           if (!A.c.vis || !A.n.vis || !A.s.vis) continue;
           const big = A.id === (aux.axis && aux.axis.id);
-          if (big && A.p1.vis && A.p2.vis) {     // precession axis: dashed gold, the selected body only (SKY-060: the others are all ~⟂ the ecliptic)
-            ctx.setLineDash([5, 4]); ctx.lineWidth = big ? 2 : 1.5; ctx.strokeStyle = "rgba(223,188,114,0.85)"; seg(A.p2, A.p1); ctx.setLineDash([]);
+          const globe = _sysOcc.some((o) => o.id === A.id);   // on a globe each half starts at its pole on the surface
+          const n0 = globe && A.ns ? A.ns : A.c, s0 = globe && A.ss ? A.ss : A.c;
+          if (big && !globe && A.p1.vis && A.p2.vis) {     // precession axis: dashed gold, the selected body only (SKY-060: the others are all ~⟂ the ecliptic)
+            ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(223,188,114,0.85)"; seg(A.p2, A.p1); ctx.setLineDash([]);
           }
-          ctx.lineWidth = big ? 4.5 : 3; ctx.strokeStyle = "rgba(7,9,15,0.75)"; seg(A.s, A.n);   // dark halo keeps it readable on the Milky Way
+          ctx.lineWidth = big ? 4.5 : 3; ctx.strokeStyle = "rgba(7,9,15,0.75)"; seg(s0, A.s); seg(n0, A.n);   // dark halo keeps it readable on the Milky Way
           ctx.lineWidth = big ? 2.2 : 1.4;
-          ctx.strokeStyle = "rgba(150,165,190,0.95)"; seg(A.s, A.c);          // south half
-          ctx.strokeStyle = "#8FE3FF"; seg(A.c, A.n);                        // north half
-          ctx.fillStyle = "#8FE3FF"; ctx.beginPath(); ctx.arc(A.n.x, A.n.y, big ? 3 : 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(150,165,190,0.95)"; seg(s0, A.s);          // south half
+          ctx.strokeStyle = "#8FE3FF"; seg(n0, A.n);                        // north half
+          if (!sysOccluded(A.n)) { ctx.fillStyle = "#8FE3FF"; ctx.beginPath(); ctx.arc(A.n.x, A.n.y, big ? 3 : 2.2, 0, Math.PI * 2); ctx.fill(); }
         }
         ctx.lineCap = "butt";
       }
@@ -17918,6 +17990,7 @@
         sysLtpChipSync();
         if (s.level !== "solar") {
           const sc0 = s.level === "earth" ? E.getSystemScreen() : null;
+          _sysOcc = (s.level === "earth" && sc0 && sc0.aux && sc0.aux.occ) || [];
           if (sc0 && sc0.aux) { ctx.save(); sysStrokeAxes(sc0.aux); ctx.restore(); }
           drawUniverseOverlay(E, s);
           if (sc0 && sc0.aux) sysAxisLabels(sc0.aux);   // SKY-056: zoomed in on the Earth the axes are named too
@@ -17926,13 +17999,14 @@
         const sc = E.getSystemScreen();
         if (!sc.aux) return;
         const bodies = sc.bodies, aux = sc.aux, pf = s.prefs;
+        _sysOcc = aux.occ || [];
         _sysFrameNo++;
         _sysNr = 0;
         sysReserveUi();   // SKY-060
         // "You are here": a pin above Earth, drawn first so every other label keeps clear of it
         try {
           const u = E.getUniverseScreen(), ea = sysScreenOf(bodies, "Earth");
-          if (u && u.level === "solar" && u.n > 0 && u.items[0].vis && ea && ea.vis) {
+          if (u && u.level === "solar" && u.n > 0 && u.items[0].vis && ea && ea.vis && ea.r <= 120 && !sysOccluded(ea)) {
             const ax = aux.axis && aux.axis.id === "Earth" && aux.axis.s.vis;   // Earth's axes shown: the pin moves aside
             uniDrawPin(u.items[0].x - (ax ? ea.r + 16 : 0), u.items[0].y - (ax ? -4 : ea.r + 2), t("uniYouHere"));
           }
@@ -17958,9 +18032,9 @@
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(196,206,230,0.78)";
           for (let k = 0; k < aux.zones.length; k++) {
             const a = aux.zones[k], z = ZN[k];
-            if (!a.vis || !z) continue;
+            if (!a.vis || !z || sysOccluded(a)) continue;
             const txt = state.lang === "en" ? z.en : z.vi, w = ctx.measureText(txt).width;
-            const c = [[a.x + 4, a.y - 14], [a.x - 4 - w, a.y - 14], [a.x + 4, a.y + 2]], j = sysPlace(c, w, 12);
+            const c = [[a.x + 4, a.y - 14], [a.x - 4 - w, a.y - 14], [a.x + 4, a.y + 2]], j = sysPlaceAt(c, w, 12, a.depth);
             if (j < 0) continue;
             sysReserve(c[j][0], c[j][1], w, 12);
             ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
@@ -17973,11 +18047,11 @@
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
           for (let k = 0; k < aux.tno.length; k++) {
             const a = aux.tno[k], o = TN.OBJECTS[k];
-            if (!a.vis || !o) continue;
+            if (!a.vis || !o || sysOccluded(a)) continue;
             const nm = (state.lang === "en" ? o.en : o.vi).replace(/ \(.*\)$/, "");
             const txt = nm + " • " + Math.round(a.rAU) + " AU";
             ctx.fillStyle = o.reconstructed ? "rgba(143,211,255,0.95)" : "rgba(220,214,204,0.8)";
-            const w = ctx.measureText(txt).width, c = [[a.x + 6, a.y - 15], [a.x - 6 - w, a.y - 15], [a.x + 6, a.y + 3]], j = sysPlace(c, w, 12);
+            const w = ctx.measureText(txt).width, c = [[a.x + 6, a.y - 15], [a.x - 6 - w, a.y - 15], [a.x + 6, a.y + 3]], j = sysPlaceAt(c, w, 12, a.depth);
             if (j < 0) continue;
             sysReserve(c[j][0], c[j][1], w, 12);
             ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
@@ -18006,11 +18080,11 @@
           ctx.font = '500 9px "JetBrains Mono", monospace';
           for (let k = 0; k < aux.rings.length; k++) {
             const a = aux.rings[k];
-            if (!a.vis || a.rpx <= 34) continue;
+            if (!a.vis || a.rpx <= 34 || sysOccluded(a)) continue;
             let txt = _sysLbl.au[a.au];
             if (txt === undefined) { txt = a.au + " AU"; _sysLbl.au[a.au] = txt; }
             const w = ctx.measureText(txt).width;
-            if (sysPlace([[a.x + 3, a.y - 12]], w, 11) < 0) continue;
+            if (sysPlaceAt([[a.x + 3, a.y - 12]], w, 11, a.depth) < 0) continue;
             sysReserve(a.x + 3, a.y - 12, w, 11);
             ctx.fillText(txt, a.x + 3, a.y - 3);
           }
@@ -18056,6 +18130,7 @@
         return idx;
       }
       function uniLabelAt(o, it, kind, forced) {
+        if (sysOccluded(o)) return false;   // SKY-103
         const txt = uniItemText(it);
         let w = _uniW[txt]; if (w === undefined) { w = ctx.measureText(txt).width; _uniW[txt] = w; }
         const ry = o.y - 6;
@@ -18066,6 +18141,7 @@
           if (rx < 2 || rx + w > cw - 2) continue;
           hit = false;
           for (let j = 0; j < _sysNr; j++) { const q = _sysRects[j]; if (rx < q.x + q.w && rx + w > q.x && ry - 10 < q.y + q.h && ry + 4 > q.y) { hit = true; break; } }
+          if (!hit && window.SkyViewFit && window.SkyViewFit.boxBehind(_sysOcc, _sysOcc.length, rx, ry - 10, w, 14, o.depth)) hit = true;
         }
         if (hit && !forced) return false;
         if (rx < 2) rx = 2;
@@ -18234,8 +18310,84 @@
         const home = sysHomeDist();
         s.targetDist = id === "Sun" ? home : Math.max(3, Math.min(40, 0.08 * home));
         s.velLon = 0; s.velLat = 0;
+        s.flyId = id !== "Sun" && s.level === "solar" && !s.embody && !s.prefs.motion ? id : "";   // SKY-102
+        if (s.level === "solar" && !s.prefs.motion) { s.prefs.lastBody = id; saveSysPrefs(); }   // SKY-106
         syncSystemUI();
         if (!$("sys-card").classList.contains("hidden")) sysUpdateCard();
+      }
+      /* SKY-102: swing round to the day side of the body just picked (waits for its position to be known) */
+      function sysFlyStep(f) {
+        const s = state.sys, SS = sysSS(), VF = window.SkyViewFit;
+        if (!s.flyId) return;
+        const pid = s.flyId === "Moon" ? "Earth" : s.flyId, p = f.pos[pid];
+        if (!p || !VF || s.level !== "solar" || s.focusId !== s.flyId) { s.flyId = ""; return; }
+        const w = SS.mapEclToWorld(f.scale, p[0], p[1], p[2], [0, 0, 0], 0);
+        s.flyId = ""; s.edge = 0;
+        sysCamTo(VF.LIT_LAT_DEG, VF.litViewLon(w[0], w[2]), 900);
+      }
+      /* SKY-106: the strip of bodies, the close first view and the whole view */
+      const SYS_STRIP = ["Sun", "Mercury", "Venus", "Earth", "Moon", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+      /* camera distance that shows the followed body as a globe about 27 % of the scene tall */
+      function sysCloseDist(id) {
+        const SS = sysSS(), b = SS && SS.byId[id];
+        if (!b) return sysHomeDist();
+        const want = Math.min(0.136 * ch, 0.36 * cw);
+        return Math.max(sysMinDist(), (b.pxR * 2.4 * SYS_LOCK_DIST) / Math.max(40, want));
+      }
+      function sysShowBody(id) {
+        const s = state.sys;
+        hideSysCard();
+        if (id === "Earth") {   // the Earth's globe lives in the true-scale Earth-Moon view
+          s.prefs.lastBody = "Earth"; saveSysPrefs();
+          if (s.level !== "earth") setSysLevel("earth", { force: true });
+          s.earthClose = true;
+          return;
+        }
+        if (s.level !== "solar") setSysLevel("solar", { force: true });
+        if (s.prefs.motion) setSysMotion(false);
+        if (id === "Pluto" && !s.prefs.pluto) { s.prefs.pluto = true; saveSysPrefs(); }
+        const SS = sysSS();
+        if (SS && !SS.visibleIn(s.prefs.scale, id, s.prefs.pluto)) setSysScale("log");
+        sysFocus(id);
+        s.targetDist = id === "Sun" ? Math.max(sysMinDist(), sysCloseDist(id)) : sysCloseDist(id);
+      }
+      function sysOverview() {
+        const s = state.sys;
+        hideSysCard();
+        if (s.level !== "solar") setSysLevel("solar", { force: true });
+        if (s.prefs.motion) setSysMotion(false);
+        sysFocus("Sun");
+        s.prefs.lastBody = "overview"; saveSysPrefs();
+        s.targetDist = sysOverviewDist();
+        sysCamTo(22, s.camLon, 900);
+      }
+      function sysOverviewDist() { return cw >= 900 && state.sys.prefs.scale === "log" ? Math.min(sysHomeDist(), 95) : sysHomeDist(); }
+      function sysStripSync() {
+        const s = state.sys, el = $("sys-strip"), st = $("sky-stage");
+        if (!el || !st) return;
+        const on = state.skyMode === "system3d" && (s.level === "solar" || s.level === "earth") && !state.immersive && !s.embody && !s.prefs.motion && s.deepAge == null;
+        el.hidden = !on;
+        if (st.hasAttribute("data-strip") !== on) { st.toggleAttribute("data-strip", on); syncZoomRockerPosition(); }
+        if (!on) return;
+        if (el._lang !== state.lang) {
+          el._lang = state.lang;
+          el.setAttribute("aria-label", state.lang === "en" ? "Go to a body" : "Chọn thiên thể");
+          el.innerHTML = SYS_STRIP.concat("overview").map((id) => '<button type="button" data-sys-go="' + id + '"><i style="background:' + (id === "overview" ? "#9DB8FF" : sysColorOf(id)) + '"></i><span></span></button>').join("");
+          el.querySelectorAll("button").forEach((b) => { b.lastChild.textContent = b.dataset.sysGo === "overview" ? (state.lang === "en" ? "Whole system" : "Toàn cảnh") : sysName(b.dataset.sysGo); });
+        }
+        const cur = s.level === "earth" ? "Earth" : (s.focusId === "Sun" && s.prefs.lastBody === "overview" ? "overview" : s.focusId);
+        if (el._cur !== cur) {
+          el._cur = cur;
+          el.querySelectorAll("button").forEach((b) => { const p = b.dataset.sysGo === cur; b.setAttribute("aria-pressed", p ? "true" : "false"); if (p) el.scrollLeft = b.offsetLeft - el.clientWidth / 2 + b.offsetWidth / 2; });
+        }
+      }
+      function sysStripBind() {
+        on("sys-strip", "click", (e) => {
+          const b = e.target.closest("[data-sys-go]");
+          if (!b) return;
+          const id = b.dataset.sysGo;
+          if (id === "overview") sysOverview(); else sysShowBody(id);
+        });
       }
       function sysTapAt(x, y) {
         try { const co = craftHitAt("system", x, y); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
@@ -18321,6 +18473,11 @@
       function sysUpdateCard() {
         const s = state.sys, SS = sysSS(), id = s.selectedId, card = $("sys-card");
         if (!SS || !card || !id) return;
+        {   // SKY-103: what the moon dots around the followed planet are (was a caption across the globe)
+          const el = $("sys-card-moons"), mo = s.frame && s.frame.moons, sc = sysEngine() && sysEngine().getSystemScreen();
+          const am = sc && sc.aux && sc.aux.moons, on = !!(el && mo && mo.parent === id && am && am.n);
+          if (el) { el.hidden = !on; if (on) setTxt("sys-card-moons", t(am.exact ? "sysMoonsExact" : "sysMoonsApprox").replace("{n}", am.n)); }
+        }
         sysDeepCard();   // SKY-062
         { const eb = $("sys-card-embody"); if (eb) { eb.classList.toggle("hidden", !(id === "Sun" || EMB_FACTS[id])); eb.textContent = id === "Sun" ? (state.lang === "en" ? "🎭 Be a ray of sunlight" : "🎭 Thành tia nắng") : (state.lang === "en" ? "🎭 Play it" : "🎭 Nhập vai"); } }   // SKY-066
         setTxt("sys-card-l-helio", t("sysLHelio"));
@@ -18527,6 +18684,8 @@
             fillSel($("sys-motion-span"), [1, 12, 30].map((n) => ({ value: n, label: t("motionSpan" + n) })), pf.motionSpan);
             const v = (fr) => fmtDec(Math.hypot(...sysMotionVelEcl(fr, [0, 0, 0])), 1);
             fillSel($("sys-motion-frame"), [{ value: "gc", label: t("motionGc").replace("{v}", v("gc")) }, { value: "lsr", label: t("motionLsr").replace("{v}", v("lsr")) }], pf.motionFrame);
+            fillSel($("sys-motion-compress"), [12, 1].map((n) => ({ value: n, label: t(n === 1 ? "motionTrueOpt" : "motionSquashOpt") })), pf.motionCompress);
+            { const c = $("sys-motion-compress"); if (c) c.setAttribute("aria-label", t("motionScaleLbl")); const o = $("sys-motion-orbit"); if (o) o.textContent = t("motionOrbit"); }
             const sa = $("sys-motion-span"); if (sa) sa.setAttribute("aria-label", t("motionSpanLbl"));
             const fa = $("sys-motion-frame"); if (fa) fa.setAttribute("aria-label", t("motionFrameLbl"));
             const nt = $("sys-motion-note"), tx = sysMotionNoteText(); if (nt && nt.textContent !== tx) nt.textContent = tx;
@@ -18535,9 +18694,11 @@
         { const b = $("sys-btn-edge"); if (b) { b.textContent = s.edge === 1 ? t("edgeAlignLbl") : (s.edge === 2 ? t("edgeResetLbl") : t("edgeLbl")); b.setAttribute("aria-pressed", s.edge ? "true" : "false"); } }
         tg("sys-tgl-labels", "labels", "sysTglLabels", pf.labels);
         tg("sys-tgl-trails", "trails", "sysTglTrails", pf.trails);
-        tg("sys-tgl-axes", "axes", pf.axes === "all" ? "sysTglAxesAll" : (pf.axes === "off" ? "sysTglAxesOff" : "sysTglAxes"), pf.axes === "all");
-        { const b = $("sys-tgl-axes"); if (b) { b.title = t("sysTglAxesTip"); b.setAttribute("aria-label", t(pf.axes === "all" ? "sysTglAxesAll" : (pf.axes === "off" ? "sysTglAxesOff" : "sysTglAxes")) + ". " + t("sysTglAxesTip")); } }
+        tg("sys-tgl-axes", "axes", "sysTglAxes", pf.axes === "on");
+        { const b = $("sys-tgl-axes"); if (b) { b.title = t("sysTglAxesTip"); b.setAttribute("aria-label", t("sysTglAxes") + ". " + t("sysTglAxesTip")); } }
+        { const b = $("sys-axes-every"); if (b) { b.textContent = t("sysAxesEvery"); b.setAttribute("aria-pressed", pf.axes === "on" && pf.axesEvery ? "true" : "false"); b.hidden = s.level !== "solar"; } }
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
+        { const b = $("sys-motion-badge"); if (b) { const on1 = !!pf.motion && s.level === "solar" && pf.motionCompress !== 1; b.hidden = !on1; if (on1) b.textContent = t("motionSquash"); } }   // SKY-105
         tg("sys-tgl-gal", "motion", "sysTglGal", !!pf.motion);   // SKY-100: the galactic-frame trails, one tap from the rail
         { const b = $("sys-tgl-gal"); if (b) { b.title = t("sysTglGalTip"); b.hidden = s.level !== "solar"; } }
         setTxt("sys-btn-surface-lbl", t("sysTglSurface"));
@@ -18668,6 +18829,14 @@
         }
         if (o.select === "Pluto" && !s.prefs.pluto) { s.prefs.pluto = true; saveSysPrefs(); }
         if (o.select && SYS_IDS.has(o.select)) sysSelect(o.select, { focus: o.focus !== false });
+        else if (entering && s.level === "solar" && !o.level) {   // SKY-106: open on a globe: the body seen last, Saturn the first time
+          const last = s.prefs.lastBody || "Saturn";
+          if (last === "overview") { s.camLat = 22; s.dist = s.targetDist = sysOverviewDist(); }
+          else {
+            sysShowBody(last);
+            if (s.level === "solar") s.dist = s.targetDist;
+          }
+        } else if (entering && s.level === "solar") s.camLat = 22;
         if (entering) showToast(t("sysToastEnter"));
         if (!s.hintShown) {
           s.hintShown = true;
@@ -18880,14 +19049,22 @@
         on("sys-btn-drop", "click", () => sysToggle("drop"));
         on("sys-btn-edge", "click", sysEdgeStep);
         on("sys-btn-motion", "click", () => setSysMotion(!state.sys.prefs.motion));
+        sysStripBind();
         on("sys-tgl-gal", "click", () => setSysMotion(!state.sys.prefs.motion));
+        on("sys-axes-every", "click", () => {
+          const pf = state.sys.prefs, on1 = !(pf.axes === "on" && pf.axesEvery);
+          pf.axesEvery = on1; if (on1) pf.axes = "on";
+          saveSysPrefs(); syncSystemUI();
+        });
         on("sys-motion-span", "change", (e) => setSysMotionOpt("span", Number(e.target.value)));
         on("sys-motion-frame", "change", (e) => setSysMotionOpt("frame", e.target.value));
+        on("sys-motion-compress", "change", (e) => setSysMotionOpt("compress", Number(e.target.value)));
+        on("sys-motion-orbit", "click", () => setSysLevel("galaxy"));
         uniEpochBind();
         on("sys-tgl-labels", "click", () => sysToggle("labels"));
         on("sys-tgl-trails", "click", () => sysToggle("trails"));
         on("sys-tgl-axes", "click", () => {   // SKY-095: picked → all → off → picked
-          const pf = state.sys.prefs; pf.axes = pf.axes === "sel" ? "all" : (pf.axes === "all" ? "off" : "sel");
+          const pf = state.sys.prefs; pf.axes = pf.axes === "on" ? "off" : "on";
           state.sys.axesAt = 0; saveSysPrefs(); syncSystemUI();
         });
         on("sys-tgl-pluto", "click", () => sysToggle("pluto"));
@@ -18988,12 +19165,13 @@
           flyDest: () => { const s = state.sys; return s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId); },
           ckState: () => { const c = state.cockpit; return { mode: state.skyMode, phase: c.phase, destType: c.destType, targetId: c.targetId, label: c.destLabel, ra: c.destRa, dec: c.destDec, distLy: c.destDistLy }; },
           uniZoom: (f) => sysZoomBy(f, true),
+          sysPixels: (id) => window.SkyWebGLEngine.readBodyPixels(id),   // SKY-101
           newsFetch: () => newsFetch(true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),
           uniShowCard: (id) => { const it = sysCM().levelItems(state.sys.level).find((x) => x.id === id); if (it) showUniCard(it); return !!it; },
           uniSetEpoch: async (T, frame) => { const s = state.sys; await ensureNearMotion(); s.neighT = T; if (frame) s.neighFrame = frame; s.neighPlay = 0; uniEpochSync(); return !!sysCM().nearMotion(); },
           uniMotionInfo: () => { const E = window.SkyWebGLEngine; return E.debugUniMotion ? E.debugUniMotion() : null; },
-          sysMotion: (on, o) => { if (o) { if (o.frame) setSysMotionOpt("frame", o.frame); if (o.span) setSysMotionOpt("span", o.span); } if (on !== undefined) setSysMotion(on); return { on: state.sys.prefs.motion, scale: state.sys.prefs.scale, vE: state.sys.motF.vE.slice(), note: ($("sys-motion-note") || {}).textContent }; },
+          sysMotion: (on, o) => { if (o) { if (o.frame) setSysMotionOpt("frame", o.frame); if (o.span) setSysMotionOpt("span", o.span); if (o.compress) setSysMotionOpt("compress", o.compress); } if (on !== undefined) setSysMotion(on); return { on: state.sys.prefs.motion, scale: state.sys.prefs.scale, vE: state.sys.motF.vE.slice(), note: ($("sys-motion-note") || {}).textContent }; },
           sysMotionVel: (fr) => sysMotionVelEcl(fr, [0, 0, 0]),
           openOrbit: (id, d) => openPlanetOrbitMode(id, d),
           story: () => { const P = storyP; return { state: P ? P.state : "idle", key: P ? P.key : "", lang: P ? P.lang : "", idx: P ? P.idx : 0, si: P && P.queue[P.idx] ? P.queue[P.idx].si : -1, markSi: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[0]) : [], n: P ? P.queue.length : 0, sentences: P ? P.sentences.length : 0, voice: P && P.voice ? P.voice.name : "", captionsOnly: !!(P && P.captionsOnly), docked: storyDocked, src: storyCur ? storyCur.src : "", marks: storyCur && storyCur.marks ? storyCur.marks.map((m) => m[1]) : [], rate: storyPrefsGet().rate, cap: storyBar ? (storyBar.querySelector("#story-cap").textContent || "") : "" }; },
@@ -19026,7 +19204,7 @@
           sysPlane: (pl) => { if (pl) setSysPlane(pl); return state.sys.prefs.plane; },
           sysEdge: () => sysEdgeStep(),
           sysFrameInfo: () => { const f = state.sys.frame; return f ? { incl: Object.assign({}, f.incl), invIncl: f.invIncl, planeN: Array.from(f.planeN || []), up: f.up ? Array.from(f.up) : null, edge: state.sys.edge, upT: !!state.sys.upT } : null; },
-          sysSetView: (lat, lon, dist) => { const s = state.sys; s.velLon = s.velLat = 0; s.camLat = lat; s.camLon = lon; if (dist) { s.dist = s.targetDist = dist; } },
+          sysSetView: (lat, lon, dist) => { const s = state.sys; s.velLon = s.velLat = 0; s.camTw = null; s.flyId = ""; s.camLat = lat; s.camLon = lon; if (dist) { s.dist = s.targetDist = dist; } },
           sysSetSpeed: (sp, dir, paused) => { const s = state.sys; s.speed = sp; s.dir = dir < 0 ? -1 : 1; s.paused = !!paused; syncSystemUI(); },
           sysSetScale: (sc) => setSysScale(sc),
           sysSelect: (id, focus) => sysSelect(id, { focus: !!focus }),
@@ -21313,6 +21491,7 @@
       }
 
       function setSkyMode(mode) {
+        if (arguments[0] !== "system3d") { const sp = $("sys-strip"), st0 = $("sky-stage"), bd = $("sys-motion-badge"); if (sp) sp.hidden = true; if (bd) bd.hidden = true; if (st0) st0.removeAttribute("data-strip"); }
         // the universe map shows the spacecraft (Webb at L2, the Voyagers, New Horizons…) until the user turns them off
         if (mode === "system3d" && !state.showCraft && !state.craftUserSet) { try { setTimeout(() => { if (state.skyMode === "system3d" && !state.craftUserSet) craftSetLayer(true); }, 0); } catch (e) { /* ignore */ } }
         guideCheck();

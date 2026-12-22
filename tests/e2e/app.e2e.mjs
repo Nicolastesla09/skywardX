@@ -70,7 +70,7 @@ async function openApp(browser, { width = 390, session = null, sessions = SESSIO
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
   // the SKY-042 first-run card is tested on its own; the other tests start as a returning visitor
-  if (!firstRun) await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* file: origin without storage */ } });
+  if (!firstRun) await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); if (!localStorage.getItem("skyward_system_v1")) localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) { /* file: origin without storage */ } });
   const calls = [];
   await page.route(`${API}/api/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -413,6 +413,8 @@ test("planet axes: Earth's card gives its tilt and precession, the axes toggle d
     await page.waitForTimeout(1500);
     assert.equal(await page.textContent("#sys-card-axis"), "23,44°");
     assert.match(await page.textContent("#sys-card-prec"), /25\.772/);
+    await page.evaluate(() => document.getElementById("sys-tgl-axes").click());   // SKY-103: axes are off until asked for
+    await page.waitForTimeout(800);
     const tip = await page.evaluate(() => window.SkyWebGLEngine.getSystemScreen().aux.axis);
     assert.equal(tip.id, "Earth");
     assert.equal(tip.s.vis && tip.p.vis, true, "both axis tips are on screen");
@@ -421,8 +423,9 @@ test("planet axes: Earth's card gives its tilt and precession, the axes toggle d
     assert.equal(await page.textContent("#sys-card-prec"), "chưa đo được", "no invented precession period");
     await page.click("#btn-rail-more");   // the mode tools fold behind "Công cụ (n)"
     await page.waitForTimeout(300);
-    await page.click("#sys-tgl-axes");
     assert.equal(await page.getAttribute("#sys-tgl-axes", "aria-pressed"), "true");
+    await page.evaluate(() => document.getElementById("sys-axes-every").click());
+    assert.equal(await page.getAttribute("#sys-axes-every", "aria-pressed"), "true");
     await page.evaluate(() => window.__skyDebug.sysSelect("Sun", true));   // back to the whole-system view
     await page.waitForTimeout(2500);
     // SKY-045: every planet's axis is stroked on the overlay, long enough to see in the whole-system view
@@ -877,7 +880,7 @@ test("SKY-056: zoomed in on the Earth the two axes are named; a selected planet 
     await page.waitForTimeout(2500);
     await page.evaluate(() => window.__skyDebug.openSystem({ level: "earth" }));
     await page.waitForTimeout(1200);
-    if ((await page.evaluate(() => window.__skyDebug.sysState().prefs.axes)) !== "all") await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    if ((await page.evaluate(() => window.__skyDebug.sysState().prefs.axes)) !== "on") await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
     await page.waitForTimeout(1500);
     const ax = await page.evaluate(() => { const a = window.SkyWebGLEngine.getSystemScreen().aux.axis; return { id: a.id, s: a.s.vis, p: a.p.vis }; });
     assert.deepEqual(ax, { id: "Earth", s: true, p: true });
@@ -2132,21 +2135,16 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     page.on("console", (m) => { const t = m.text(); if (/Shader Error|WebGLProgram|GL_INVALID/i.test(t)) glErr.push(t.slice(0, 400)); });
     await page.evaluate(() => window.__skyDebug.openSystem({}));
     await page.waitForTimeout(2500);
-    // SKY-095: picked → all → off; "off" hides the picked body's axes too
-    await page.evaluate(() => window.__skyDebug.sysSelect("Earth", true));
-    await page.waitForTimeout(1500);
-    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "sel");
-    assert.equal(await page.evaluate(() => window.SkyWebGLEngine.getSystemScreen().aux.axis.id), "Earth", "the picked body's axes by default");
-    await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
-    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "all");
-    await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    // SKY-103: one tap on, one tap off (default off); "off" hides the picked body's axes too
+    const axisNow = () => page.evaluate(() => { const a = window.SkyWebGLEngine.getSystemScreen().aux; return { id: a.axis ? a.axis.id : "", n: (a.axes || []).length }; });
     assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "off");
-    assert.match(await page.textContent("#sys-tgl-axes"), /Tắt trục/);
-    await page.waitForTimeout(1500);
-    const off = await page.evaluate(() => { const a = window.SkyWebGLEngine.getSystemScreen().aux; return { id: a.axis ? a.axis.id : "", n: (a.axes || []).length }; });
-    assert.deepEqual(off, { id: "", n: 0 }, "no axis at all when off");
     await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
-    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "sel");
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "on");
+    assert.deepEqual(await axisNow(), { id: "Earth", n: 1 }, "the picked body only");
+    await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await axisNow(), { id: "", n: 0 }, "no axis at all when off");
     // SKY-098: the moving belts are there (thousands of points), shown with the orbits
     const small = await page.evaluate(() => window.SkyWebGLEngine.getSystemScreen().aux.small);
     assert.ok(small && small.inner > 5000 && small.outer > 2000 && small.on, JSON.stringify(small));
@@ -2221,4 +2219,130 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     await snap(p2, "pc-solar");
     assert.deepEqual(pc.errors, []);
   } finally { await browser.close(); }
+});
+
+/* SKY-101…106: the screens of batch 1. Served over http (a file:// page may not use the surface maps as textures). */
+test("SKY-101…106: no burnt discs, lit side first, axes and labels know front from back, a PC uses its window, the helix shows, the map opens on a globe", { skip, timeout: 420000 }, async () => {
+  const fs = await import("node:fs");
+  const shots = process.env.SKY_SHOTS || "";
+  if (shots) fs.mkdirSync(shots, { recursive: true });
+  const snap = async (page, name) => {
+    if (shots) await page.screenshot({ path: shots + "/" + name + ".png" });
+    if (process.env.SKY_SHOTS_LOG) {
+      const b64 = (await page.screenshot({ type: "jpeg", quality: 55, scale: "css" })).toString("base64");
+      for (let i = 0; i < b64.length; i += 4000) console.log("SKYSHOT " + name + " " + (i / 4000) + " " + b64.slice(i, i + 4000));
+    }
+  };
+  const srv = await serveRepo();
+  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const open = async (width, height, seed) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [], glErr = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { const t = m.text(); if (/Shader Error|WebGLProgram|GL_INVALID/i.test(t)) glErr.push(t.slice(0, 400)); });
+    await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
+    await page.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, active: false, authenticated: false, tier: "explorer", methods: [] }) }));
+    await page.addInitScript((seed) => { try { localStorage.setItem("skw_firstrun_v1", "1"); if (seed && !localStorage.getItem("skyward_system_v1")) localStorage.setItem("skyward_system_v1", seed); } catch (e) {} }, seed || "");
+    await page.goto(srv.url);
+    await page.waitForFunction(() => document.readyState === "complete");
+    await page.waitForTimeout(1200);
+    return { page, errors, glErr };
+  };
+  const body = (page, id) => page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === id), id);
+  try {
+    // SKY-106: the first visit opens on Saturn as a globe at least a quarter of the scene tall; one tap goes on
+    const { page, errors, glErr } = await open(390, 800);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(3500);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().focusId), "Saturn");
+    const stageH = await page.evaluate(() => document.getElementById("sky-stage").clientHeight);
+    const sat = await body(page, "Saturn");
+    assert.ok(sat.r * 2 >= 0.25 * stageH, "Saturn fills the first view: " + JSON.stringify({ sat, stageH }));
+    await snap(page, "phone-first");
+    await page.click('#sys-strip [data-sys-go="Jupiter"]');
+    await page.waitForTimeout(2500);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().focusId), "Jupiter");
+    await snap(page, "phone-jupiter");
+    await page.click('#sys-strip [data-sys-go="overview"]');
+    await page.waitForTimeout(2500);
+    await snap(page, "phone-overview");
+    // the next visit keeps the last view
+    await page.reload();
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(2000);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().focusId), "Sun");
+
+    // SKY-101: at the closest zoom, lit from 42° off the Sun line, no disc burns out or turns flat grey
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Sun", focus: false }));
+    const stats = {};
+    for (const id of ["Sun", "Mercury", "Venus", "Moon", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
+      await page.evaluate((id) => { window.__skyDebug.openSystem({ select: id, focus: true }); }, id);
+      await page.waitForTimeout(1600);
+      for (let i = 0; i < 24; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
+      await page.waitForTimeout(2200);
+      stats[id] = await page.evaluate((id) => window.__skyDebug.sysPixels(id), id);
+      console.log("SKYPIX " + id + " " + JSON.stringify(stats[id]));
+      await snap(page, "close-" + id);
+    }
+    for (const [id, p] of Object.entries(stats)) {
+      assert.ok(p && p.hasMap !== undefined, id);
+      assert.ok(p.burnt <= 0.01, id + " burnt " + JSON.stringify(p));
+      if (id === "Sun") assert.ok(p.edge <= 0.88 * p.center, "limb darkening: " + JSON.stringify(p));
+      else {
+        assert.ok(p.mean >= 110 && p.mean <= 185, id + " brightness " + JSON.stringify(p));
+        assert.ok(p.sd >= 25, id + " contrast " + JSON.stringify(p));
+      }
+    }
+    // SKY-102: the camera flies to the day side
+    for (const id of ["Mercury", "Pluto"]) assert.ok(stats[id].lit >= 0.6, id + " lit " + JSON.stringify(stats[id]));
+
+    // SKY-103: one tap on, one off; nothing from behind is written across Jupiter
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Jupiter", focus: true }));
+    await page.waitForTimeout(1500);
+    for (let i = 0; i < 24; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
+    await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    await page.waitForTimeout(2000);
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "on");
+    await snap(page, "phone-jupiter-axis");
+    await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
+    assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "off");
+
+    // SKY-105: the helices show, and the screen says the travel is shortened
+    await page.evaluate(() => window.__skyDebug.openSystem({ select: "Sun", focus: false }));
+    await page.evaluate(() => window.__skyDebug.sysMotion(true, { span: 12, compress: 12 }));
+    await page.waitForTimeout(3500);
+    assert.equal(await page.isVisible("#sys-motion-badge"), true);
+    await snap(page, "phone-helix");
+    await page.evaluate(() => window.__skyDebug.sysMotion(undefined, { compress: 1 }));
+    await page.waitForTimeout(1500);
+    assert.equal(await page.isVisible("#sys-motion-badge"), false);
+    await page.evaluate(() => window.__skyDebug.sysMotion(undefined, { compress: 12 }));
+    await page.evaluate(() => window.__skyDebug.sysMotion(false));
+    assert.deepEqual(glErr, [], "no shader errors");
+    assert.deepEqual(errors, []);
+
+    // SKY-104: a PC window without full screen: the scene takes the width, the card stays inside it on the right
+    const pc = await open(1280, 720);
+    for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+      await pc.page.setViewportSize({ width: w, height: h });
+      await pc.page.waitForTimeout(600);
+      await pc.page.evaluate(() => { window.__skyDebug.openSystem({ select: "Saturn", focus: true }); });
+      await pc.page.waitForTimeout(2800);
+      const r = await pc.page.evaluate(() => { const c = document.getElementById("sys-card").getBoundingClientRect(), g = document.getElementById("sky-stage").getBoundingClientRect(); return { cl: c.left, cr: c.right, cw: c.width, sl: g.left, sr: g.right, sw: g.width }; });
+      assert.ok(r.sw >= w - 4, "the scene takes the window: " + JSON.stringify(r));
+      assert.ok(r.cl >= r.sl && r.cr <= r.sr && r.cw < 0.4 * r.sw, "the card stays inside the scene: " + JSON.stringify(r));
+      const s2 = await body(pc.page, "Saturn");
+      assert.ok(s2.x < r.cl - r.sl, "Saturn is not under the card: " + JSON.stringify({ s2, r }));
+      await snap(pc.page, "pc-" + w + "-saturn");
+    }
+    await pc.page.click('#sys-strip [data-sys-go="overview"]');
+    await pc.page.waitForTimeout(2500);
+    await snap(pc.page, "pc-overview");
+    await pc.page.evaluate(() => window.__skyDebug.sysMotion(true, { span: 12, compress: 12 }));
+    await pc.page.waitForTimeout(3500);
+    await snap(pc.page, "pc-helix");
+    assert.deepEqual(pc.errors, []);
+    assert.deepEqual(pc.glErr, []);
+  } finally { await browser.close(); await srv.close(); }
 });

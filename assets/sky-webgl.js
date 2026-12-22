@@ -2737,6 +2737,7 @@
       const v = rtTmp(THREE).v.set(px, py, pz).project(cam);
       o.id = it.id; o.sel = !!it.sel;
       o.x = (v.x + 1) * 0.5 * cw; o.y = (1 - v.y) * 0.5 * ch;
+      o.depth = -rtTmp(THREE).v.set(px, py, pz).applyMatrix4(cam.matrixWorldInverse).z;   // SKY-103
       let vis = v.z > -1 && v.z < 1 && !immersiveOn;
       if (vis && sphereR > 0) {
         const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
@@ -3214,6 +3215,8 @@
      SOLAR SYSTEM ORRERY (system3d)
      World frame: Y = ecliptic north, X = vernal equinox. Radial scale mapping keeps directions.
      ================================================================= */
+  /* SKY-101: the Milky Way behind the map is kept dim, and dimmer still while a planet fills the view */
+  const SYS_SKY_EXPOSURE = 0.26;
   function initSystemScene(THREE) {
     const SS = global.SkySolarSystem;
     if (!SS) { engine.system = null; return; }
@@ -3227,7 +3230,7 @@
       uSpecTex: { value: null },
       uHasSpecTex: { value: 0 },
       uAlpha: { value: 0.96 },
-      uExposure: { value: 0.6 },
+      uExposure: { value: SYS_SKY_EXPOSURE },
       uModeGlobe: { value: 1.0 },
       uXray: { value: 0 },
       uAtmo: { value: 0 },
@@ -3286,15 +3289,15 @@
     scene.add(drop);
 
     // galactic-motion trails (one polyline per planet); positions are filled by sysBuildMotion when the frame's motion seq changes
+    // SKY-105: one ribbon per planet and one for the Sun (index ORBITERS.length)
     const MOT_N = 1536, motLines = [], motPos = [];
-    for (let i = 0; i < SS.ORBITERS.length; i++) {
-      const g = new THREE.BufferGeometry(), a = new Float32Array(MOT_N * 3);
-      g.setAttribute("position", new THREE.BufferAttribute(a, 3));
-      const col = (SS.BODIES.find((b) => b.id === SS.ORBITERS[i]) || {}).color || "#ffffff";
-      const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color(col), transparent: true, opacity: 0.85, depthWrite: false }));
-      ln.frustumCulled = false; ln.visible = false;
+    const motRes = { value: new THREE.Vector2(1, 1) }, motWidth = { value: 2.5 };
+    for (let i = 0; i <= SS.ORBITERS.length; i++) {
+      const sun = i === SS.ORBITERS.length;
+      const col = sun ? "#FFC54D" : ((SS.BODIES.find((b) => b.id === SS.ORBITERS[i]) || {}).color || "#ffffff");
+      const ln = makeMotionRibbon(THREE, MOT_N, col, motRes, motWidth);
       scene.add(ln);
-      motLines.push(ln); motPos.push(a);
+      motLines.push(ln); motPos.push(new Float32Array(MOT_N * 3));
     }
 
     // orbit lines
@@ -3309,7 +3312,7 @@
       for (let i = 0; i < N; i++) ph[i] = i / N;
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
-      const base = id === "Earth" ? 0.42 : 0.32;
+      const base = id === "Earth" ? 0.24 : 0.18;   // SKY-106: faint ellipses, bright near the planet (trail)
       const mat = new THREE.ShaderMaterial({
         uniforms: { uColor: { value: new THREE.Color(def.color) }, uAlpha: { value: base }, uHead: { value: 0 }, uDir: { value: 1 }, uTrail: { value: 1 }, uCamDist: nfU.camDist, uPlaneN: nfU.planeN, uEdgeOn: nfU.edgeOn },
         vertexShader: SYS_ORBIT_VERT, fragmentShader: SYS_ORBIT_FRAG, transparent: true, depthWrite: false,
@@ -3328,6 +3331,12 @@
     const bodies = [];
     const mats = {};
     const byBody = {};
+    const dc = document.createElement("canvas");
+    dc.width = dc.height = 64;
+    const dx2 = dc.getContext("2d"), dg = dx2.createRadialGradient(32, 32, 0, 32, 32, 32);
+    dg.addColorStop(0, "rgba(255,255,255,1)"); dg.addColorStop(0.22, "rgba(255,255,255,0.9)"); dg.addColorStop(0.5, "rgba(255,255,255,0.22)"); dg.addColorStop(1, "rgba(255,255,255,0)");
+    dx2.fillStyle = dg; dx2.fillRect(0, 0, 64, 64);
+    const dotTex = new THREE.CanvasTexture(dc);
     SS.BODIES.forEach((def) => {
       const group = new THREE.Group();
       const orient = new THREE.Group();
@@ -3351,7 +3360,14 @@
       const tex = def.tex && engine.textures ? engine.textures[def.tex] : null;
       if (tex) { mat.uniforms.uMap.value = tex; mat.uniforms.uHasMap.value = 1; }
       mats[def.id] = mat;
-      const b = { id: def.id, def, group, orient, spin, mesh, mat, atmo, world: new THREE.Vector3(), pxR: def.pxR, axis: def.id === "Sun" ? null : sysMakeAxis(THREE, group) };
+      const flat = (SB && SB.LOOK[def.id] && SB.LOOK[def.id].flat) || 0;   // SKY-101: the giants are visibly oblate
+      if (flat) { mesh.scale.y = 1 - flat; if (atmo) atmo.scale.y *= 1 - flat; }
+      let dot = null;   // SKY-106: a body under 12 px across is a point of light, not a marble
+      if (def.id !== "Sun") {
+        dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: new THREE.Color(def.color), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+        dot.scale.setScalar(4.5); dot.visible = false; group.add(dot);
+      }
+      const b = { dot, id: def.id, def, group, orient, spin, mesh, mat, atmo, world: new THREE.Vector3(), pxR: def.pxR, axis: def.id === "Sun" ? null : sysMakeAxis(THREE, group) };
       bodies.push(b); byBody[def.id] = b;
     });
     // Saturn ring (child of orient: equatorial plane, not spinning)
@@ -3400,7 +3416,7 @@
     try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
 
     engine.system = {
-      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motN: MOT_N, motSeq: -1, motOn: false,
+      scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motRes, motWidth, motN: MOT_N, motCount: 0, motSeq: -1, motOn: false,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
       nfU, orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", tno, tnoScale: "",
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
@@ -3507,6 +3523,59 @@
     ax.cone.visible = sn > 0.01;
   }
 
+  /* SKY-105: a trail drawn as a strip of constant width on screen (a GL line is 1 px), brightest at the planet and fading
+     with age, additive. Two vertices per sample; each knows its neighbours so the shader can offset it sideways. */
+  const MOT_VERT = `
+    attribute vec3 aPrev, aNext;
+    attribute float aSide, aAge;
+    uniform vec2 uRes;
+    uniform float uWidth;
+    varying float vT;
+    void main() {
+      mat4 m = projectionMatrix * modelViewMatrix;
+      vec4 c = m * vec4(position, 1.0), p = m * vec4(aPrev, 1.0), n = m * vec4(aNext, 1.0);
+      vec2 d = (n.xy / max(n.w, 1e-4) - p.xy / max(p.w, 1e-4)) * uRes;
+      float l = length(d);
+      vec2 nrm = l > 1e-4 ? vec2(-d.y, d.x) / l : vec2(0.0);
+      c.xy += nrm * aSide * uWidth / uRes * c.w;
+      vT = aAge;
+      gl_Position = c;
+    }
+  `;
+  const MOT_FRAG = `
+    uniform vec3 uColor;
+    varying float vT;
+    void main() { gl_FragColor = vec4(uColor * (0.12 + 0.88 * vT * vT), 1.0); }
+  `;
+  function makeMotionRibbon(THREE, n, color, uRes, uWidth) {
+    const g = new THREE.BufferGeometry();
+    ["position", "aPrev", "aNext"].forEach((k) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 6), 3)));
+    const side = new Float32Array(n * 2), age = new Float32Array(n * 2), idx = new Uint16Array((n - 1) * 6);
+    for (let j = 0; j < n; j++) { side[2 * j] = 1; side[2 * j + 1] = -1; }
+    for (let j = 0; j < n - 1; j++) idx.set([2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2], j * 6);
+    g.setAttribute("aSide", new THREE.BufferAttribute(side, 1));
+    g.setAttribute("aAge", new THREE.BufferAttribute(age, 1));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mat = new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(color) }, uRes, uWidth }, vertexShader: MOT_VERT, fragmentShader: MOT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.frustumCulled = false; mesh.visible = false;
+    return mesh;
+  }
+  function motionRibbonSet(mesh, pts, n) {
+    const g = mesh.geometry, at = g.attributes;
+    const pos = at.position.array, prev = at.aPrev.array, next = at.aNext.array, age = at.aAge.array;
+    for (let j = 0; j < n; j++) {
+      const p = Math.max(0, j - 1) * 3, q = Math.min(n - 1, j + 1) * 3;
+      for (let e = 0; e < 2; e++) {
+        const o = (2 * j + e) * 3;
+        for (let c = 0; c < 3; c++) { pos[o + c] = pts[j * 3 + c]; prev[o + c] = pts[p + c]; next[o + c] = pts[q + c]; }
+        age[2 * j + e] = j / (n - 1);
+      }
+    }
+    at.position.needsUpdate = at.aPrev.needsUpdate = at.aNext.needsUpdate = at.aAge.needsUpdate = true;
+    g.setDrawRange(0, (n - 1) * 6);
+  }
+
   /* galactic-motion trails: where each planet was over the last `span` years in a frame that does not move with the Sun.
      Planet position then = orbit sample at its phase (no ephemeris calls), minus the Sun's displacement v * age. */
   function sysBuildMotion(SS, S, f, M) {
@@ -3528,10 +3597,20 @@
         SS.mapEclToWorld(scale, x, y, z, f3, 0);
         a[j * 3] = f3[0]; a[j * 3 + 1] = f3[1]; a[j * 3 + 2] = f3[2];
       }
-      ln.geometry.attributes.position.needsUpdate = true;
-      ln.geometry.setDrawRange(0, N);
+      motionRibbonSet(ln, a, N);
       ln.userData.ok = true;
     }
+    {   // the Sun's track: it is at the origin now and was v * age behind
+      const k = SS.ORBITERS.length, a = S.motPos[k], ln = S.motLines[k];
+      for (let j = 0; j < N; j++) {
+        const ay = spanMs * (1 - j / (N - 1)) / (365.25 * 864e5);
+        SS.mapEclToWorld(scale, -vE[0] * ay, -vE[1] * ay, -vE[2] * ay, f3, 0);
+        a[j * 3] = f3[0]; a[j * 3 + 1] = f3[1]; a[j * 3 + 2] = f3[2];
+      }
+      motionRibbonSet(ln, a, N);
+      ln.userData.ok = true;
+    }
+    S.motCount = N;
   }
   /* SKY-062: the dusty disc the planets form in (0.05–45 AU, thin, warm) and the planetary nebula (a glowing shell) */
   function sysDeepLayers(THREE, SS, S, f, scale, dt, on) {
@@ -3825,13 +3904,21 @@
     S.gridScale = scale;
   }
 
+  /* SKY-103: length of a drawn axis from the centre: the usual multiple of the symbol, and only 40 px past the limb
+     once the body is a globe */
+  function sysAxisLen(b, cam, wpp) {
+    const R = b.group.scale.x, d = b.world.distanceTo(cam.position);
+    return R / (wpp * Math.max(1e-9, d)) > 60 ? R + 40 * wpp * d : R * b.axis.root.scale.x;
+  }
+
   function sysProject(S, cam, wx, wy, wz, cw, ch, out) {
     const v = S.T.v;
     v.set(wx, wy, wz).project(cam);
     const d = S.T.d;
     out.x = (v.x + 1) * 0.5 * cw;
     out.y = (1 - v.y) * 0.5 * ch;
-    out.vis = v.z < 1 && v.z > -1 && ((wx - cam.position.x) * d.x + (wy - cam.position.y) * d.y + (wz - cam.position.z) * d.z) > 0;
+    out.depth = (wx - cam.position.x) * d.x + (wy - cam.position.y) * d.y + (wz - cam.position.z) * d.z;   // SKY-103
+    out.vis = v.z < 1 && v.z > -1 && out.depth > 0;
     return out;
   }
 
@@ -4538,12 +4625,17 @@
       } else if (b.id === "Sun" && b.mat.uniforms.uTint.value.r !== 1) b.mat.uniforms.uTint.value.setRGB(1, 1, 1);
       if (b.id === "Sun") S.sunWorldR = bsz;
       b.group.scale.setScalar(bsz);
+      if (b.dot) {
+        const tiny = !f.deep && bsz / (wpp * Math.max(1e-9, b.world.distanceTo(cam.position))) < 6;
+        b.dot.visible = tiny; b.orient.visible = !tiny; if (b.atmo && tiny) b.atmo.visible = false;
+      }
       if (b.axis) {   // SKY-040: axes of the bodies the frame asks for; at least ~22 px long on screen (44 px for the selected one)
         const ad = f.axes && f.axes[b.id];
         // SKY-096: a body drawn as a globe (deep zoom) shows its axes only with ⟂ Trục on "all": a line across the face hides it
         const pxB = bsz / (wpp * Math.max(1e-9, b.world.distanceTo(cam.position)));
-        const on = !!ad && vis && lv === "solar" && !immersiveOn && (pxB < 90 || !!f.axesAll);
-        b.axis.root.visible = on;
+        const on = !!ad && vis && lv === "solar" && !immersiveOn;
+        b.axis.root.visible = on && pxB <= 60;   // SKY-103: on a globe only the overlay draws them, outside the disc
+        b.axis.want = on;
         if (on) {
           const k = ad.spin.join(",") + "|" + ad.prec.join(",");
           if (b.axis.key !== k) { b.axis.key = k; sysSetAxis(b.axis, ad.spin, ad.prec); }
@@ -4593,6 +4685,11 @@
       if (w !== undefined) b.spin.rotation.y = (w + ((RT && RT.TEX_LON0 && RT.TEX_LON0[b.id]) || 0)) * DEG;
     }
     sysBodyLooks(S, f, cam, wpp, ts);
+    {
+      const fb = lv === "solar" ? bs[fid] : null;
+      const px = fb && fb.group.visible ? fb.group.scale.x / (wpp * Math.max(1e-9, fb.world.distanceTo(cam.position))) : 0;
+      S.skyUniforms.uExposure.value = SYS_SKY_EXPOSURE * (1 - 0.86 * Math.max(0, Math.min(1, (px - 30) / 120)));
+    }
 
     // orbits and grid. SKY-040: the lines fade per fragment (SYS_FADE_GLSL); the whole-view elevation below only decides
     // whether the AU ring labels are worth drawing
@@ -4605,7 +4702,7 @@
     }
     for (let i = 0; i < S.orbits.length; i++) {
       const o = S.orbits[i], u = o.mat.uniforms;
-      o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id] && !immersiveOn;
+      o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id] && !immersiveOn && (o.id !== "Pluto" || f.selectedId === "Pluto" || f.focusId === "Pluto");
       if (o.ready) {   // SKY-062: widened orbit, drawn at the ratio of the mapped radii at its mean distance
         if (!o.aAU) { let sr = 0; for (let k = 0; k < SS.ORBIT_N; k++) sr += Math.hypot(o.raw[k * 3], o.raw[k * 3 + 1], o.raw[k * 3 + 2]); o.aAU = sr / SS.ORBIT_N || 1; }
         const kk = dk !== 1 ? SS.mapRadius(scale, o.aAU * dk) / Math.max(1e-9, SS.mapRadius(scale, o.aAU)) : 1;
@@ -4636,7 +4733,7 @@
       const tOn = lv === "solar" && !!f.show.orbits && !immersiveOn && scale === "log";
       const T = global.SkyTno, ms = Number.isFinite(f.simMs) ? f.simMs : Date.now();
       S.tno.forEach((t) => {
-        t.line.visible = tOn; t.dot.visible = tOn;
+        t.line.visible = tOn && f.tnoSel === t.id; t.dot.visible = tOn;   // SKY-106: a dwarf planet's orbit when it is picked
         if (!tOn || !T) return;
         T.helioEcl(t.id, ms, t.eclNow);
         SS.mapEclToWorld(scale, t.eclNow[0], t.eclNow[1], t.eclNow[2], t.w, 0);
@@ -4647,7 +4744,8 @@
     {
       const M = f.motion, on = !!(M && M.on) && lv === "solar" && !immersiveOn && f.scale === "true";
       if (on && (M.seq !== S.motSeq || !S.motOn)) { sysBuildMotion(SS, S, f, M); S.motSeq = M.seq; }
-      if (on !== S.motOn || on) { for (let i = 0; i < S.motLines.length; i++) S.motLines[i].visible = on && !!S.motLines[i].userData.ok && !!f.vis[SS.ORBITERS[i]]; }
+      if (on !== S.motOn || on) { for (let i = 0; i < S.motLines.length; i++) S.motLines[i].visible = on && !!S.motLines[i].userData.ok && !!f.vis[SS.ORBITERS[i] || "Sun"]; }
+      if (on) { const pr = engine.renderer.getPixelRatio(); S.motRes.value.set(cw * pr, ch * pr); S.motWidth.value = 2.5 * pr; }
       S.motOn = on;
     }
     {
@@ -4706,12 +4804,30 @@
       e.vis = e.vis && b.group.visible;
       e.r = b.group.scale.x / (wpp * Math.max(1e-9, b.world.distanceTo(cam.position)));   // SKY-096: the drawn radius (a globe in a deep zoom)
     }
+    {   // SKY-103: the discs that hide overlay labels and dots behind them
+      const occ = S.aux.occ || (S.aux.occ = []);
+      let m = 0;
+      if (lv === "solar") for (let i = 0; i < S.screen.length; i++) {
+        const e = S.screen[i];
+        if (e.vis && e.r > 24) { const q = occ[m] || (occ[m] = {}); q.id = e.id; q.x = e.x; q.y = e.y; q.r = e.r; q.depth = e.depth; m++; }
+      }
+      const UE = lv === "earth" && U && U.root.visible && U.levels && U.levels.earth && U.levels.earth.earth;
+      if (UE) {
+        const ws = UE.ws || (UE.ws = new THREE.Vector3()), wc = UE.wc || (UE.wc = new THREE.Vector3());
+        UE.eOrient.getWorldPosition(wc); UE.eOrient.getWorldScale(ws);
+        const q = occ[m] || (occ[m] = {});
+        sysProject(S, cam, wc.x, wc.y, wc.z, cw, ch, q);
+        q.id = "Earth"; q.r = (UE.RE * ws.x) / (wpp * Math.max(1e-9, wc.distanceTo(cam.position)));
+        if (q.vis && q.r > 24) m++;
+      }
+      occ.length = m;
+    }
     {   // SKY-040: screen tips of the labelled body's spin axis (north) and precession axis
       const ax = S.aux.axis || (S.aux.axis = { id: "", s: { x: 0, y: 0, vis: false }, p: { x: 0, y: 0, vis: false } });
       const aid = f.axisLabel || "", ab = aid ? bs[aid] : null, ad = aid && f.axes ? f.axes[aid] : null;
       ax.id = aid;
-      if (ab && ad && ab.axis && ab.axis.root.visible) {
-        const L = ab.group.scale.x * ab.axis.root.scale.x, w = ab.world;
+      if (ab && ad && ab.axis && ab.axis.want) {
+        const L = sysAxisLen(ab, cam, wpp), w = ab.world;
         sysProject(S, cam, w.x + ad.spin[0] * L, w.y + ad.spin[1] * L, w.z + ad.spin[2] * L, cw, ch, ax.s);
         sysProject(S, cam, w.x + ad.prec[0] * 1.3 * L, w.y + ad.prec[1] * 1.3 * L, w.z + ad.prec[2] * 1.3 * L, cw, ch, ax.p);
       } else { ax.s.vis = false; ax.p.vis = false; }
@@ -4720,10 +4836,12 @@
       let n = 0;
       for (let i = 0; i < S.bodies.length; i++) {
         const b = S.bodies[i], d2 = f.axes && f.axes[b.id];
-        if (!b.axis || !b.axis.root.visible || !d2) continue;
-        const o = list[n] || (list[n] = { id: "", c: {}, n: {}, s: {}, p1: {}, p2: {} });
-        const L = b.group.scale.x * b.axis.root.scale.x, w = b.world;
+        if (!b.axis || !b.axis.want || !d2) continue;
+        const o = list[n] || (list[n] = { id: "", c: {}, n: {}, s: {}, p1: {}, p2: {}, ns: {}, ss: {} });
+        const L = sysAxisLen(b, cam, wpp), w = b.world, R = b.group.scale.x;
         o.id = b.id;
+        sysProject(S, cam, w.x + d2.spin[0] * R, w.y + d2.spin[1] * R, w.z + d2.spin[2] * R, cw, ch, o.ns);
+        sysProject(S, cam, w.x - d2.spin[0] * R, w.y - d2.spin[1] * R, w.z - d2.spin[2] * R, cw, ch, o.ss);
         sysProject(S, cam, w.x, w.y, w.z, cw, ch, o.c);
         sysProject(S, cam, w.x + d2.spin[0] * L, w.y + d2.spin[1] * L, w.z + d2.spin[2] * L, cw, ch, o.n);
         sysProject(S, cam, w.x - d2.spin[0] * L, w.y - d2.spin[1] * L, w.z - d2.spin[2] * L, cw, ch, o.s);
@@ -4736,9 +4854,12 @@
       if (UE && dE && !immersiveOn) {
         const ws = UE.ws || (UE.ws = new THREE.Vector3()), wc = UE.wc || (UE.wc = new THREE.Vector3());
         UE.eOrient.getWorldPosition(wc); UE.eOrient.getWorldScale(ws);
-        const L = Math.max(UE.RE * ws.x * 2.2, 48 * wpp * wc.distanceTo(cam.position));
-        const o = list[n] || (list[n] = { id: "", c: {}, n: {}, s: {}, p1: {}, p2: {} });
+        const R = UE.RE * ws.x, dw = wc.distanceTo(cam.position);
+        const L = R / (wpp * dw) > 60 ? R + 40 * wpp * dw : Math.max(R * 2.2, 48 * wpp * dw);
+        const o = list[n] || (list[n] = { id: "", c: {}, n: {}, s: {}, p1: {}, p2: {}, ns: {}, ss: {} });
         o.id = "Earth";
+        sysProject(S, cam, wc.x + dE.spin[0] * R, wc.y + dE.spin[1] * R, wc.z + dE.spin[2] * R, cw, ch, o.ns);
+        sysProject(S, cam, wc.x - dE.spin[0] * R, wc.y - dE.spin[1] * R, wc.z - dE.spin[2] * R, cw, ch, o.ss);
         sysProject(S, cam, wc.x, wc.y, wc.z, cw, ch, o.c);
         sysProject(S, cam, wc.x + dE.spin[0] * L, wc.y + dE.spin[1] * L, wc.z + dE.spin[2] * L, cw, ch, o.n);
         sysProject(S, cam, wc.x - dE.spin[0] * L, wc.y - dE.spin[1] * L, wc.z - dE.spin[2] * L, cw, ch, o.s);
@@ -4747,8 +4868,8 @@
         n++;
         // SKY-056: name them here too (zoomed in, these are the only axes on screen)
         ax.id = "Earth";
-        ax.s.x = o.n.x; ax.s.y = o.n.y; ax.s.vis = o.n.vis;
-        ax.p.x = o.p1.x; ax.p.y = o.p1.y; ax.p.vis = o.p1.vis;
+        ax.s.x = o.n.x; ax.s.y = o.n.y; ax.s.vis = o.n.vis; ax.s.depth = o.n.depth;
+        ax.p.x = o.p1.x; ax.p.y = o.p1.y; ax.p.vis = o.p1.vis; ax.p.depth = o.p1.depth;
       }
       list.length = n;
     }
@@ -4768,7 +4889,7 @@
         }
         mo.parent = pb.id; mo.exact = !!fm.list[0].exact;
         for (let i = 0; i < fm.list.length; i++) {
-          const m = fm.list[i], o = mo.list[i] || (mo.list[i] = { id: "", x: 0, y: 0, vis: false, behind: false, ring: new Float32Array(RN * 2), rn: 0 });
+          const m = fm.list[i], o = mo.list[i] || (mo.list[i] = { id: "", x: 0, y: 0, vis: false, behind: false, ring: new Float32Array(RN * 2), rd: new Float32Array(RN), rn: 0 });
           const l = Math.hypot(m.x, m.y, m.z) || 1, r = base * m.k;
           const wx = w.x + (m.x / l) * r, wy = w.y + (m.z / l) * r, wz = w.z - (m.y / l) * r;
           o.id = m.id;
@@ -4780,7 +4901,9 @@
             const P = S.T.v;
             for (let k = 0; k < RN; k++) {
               const a = (k / RN) * Math.PI * 2, c = Math.cos(a) * r, s2 = Math.sin(a) * r;
-              P.set(w.x + c * e1x + s2 * e2x, w.y + c * e1y + s2 * e2y, w.z + c * e1z + s2 * e2z).project(cam);
+              P.set(w.x + c * e1x + s2 * e2x, w.y + c * e1y + s2 * e2y, w.z + c * e1z + s2 * e2z);
+              o.rd[k] = (P.x - cam.position.x) * S.T.d.x + (P.y - cam.position.y) * S.T.d.y + (P.z - cam.position.z) * S.T.d.z;   // SKY-103
+              P.project(cam);
               if (!(P.z < 1 && P.z > -1)) { o.rn = 0; break; }
               o.ring[k * 2] = (P.x + 1) * 0.5 * cw; o.ring[k * 2 + 1] = (1 - P.y) * 0.5 * ch; o.rn = k + 1;
             }
@@ -6453,6 +6576,43 @@
     return true;
   };
   engine.SYS_ZONES = SYS_ZONES;
+  /* SKY-102: world radius of the true-scale Earth (universe level "earth"), 0 until built */
+  engine.earthRadiusWorld = function () {
+    const S = engine.system, L = S && S.uni && S.uni.levels && S.uni.levels.earth;
+    return L && L.earth ? L.earth.RE : 0;
+  };
+  /* SKY-101 (tests): redraw the map and read one body's disc back in the same task (the buffer is not preserved).
+     Returns the share of burnt pixels (top channel >= 250), mean and standard deviation of luminance inside 93 % of the
+     radius, the centre and outer-ring means, and the share of pixels brighter than 40. */
+  engine.readBodyPixels = function (id) {
+    const S = engine.system, b = S && S.byBody[id], p = engine.lastParams;
+    if (!b || !p || p.skyMode !== "system3d") return null;
+    engine.render(p);
+    const gl = engine.renderer.getContext(), cam = S.cam, ch = Math.max(1, p.ch || engine.ch);
+    const v = b.world.clone().project(cam), d = Math.max(1e-9, b.world.distanceTo(cam.position));
+    const wpp = (2 * Math.tan(25 * DEG)) / ch, k = gl.drawingBufferHeight / ch;
+    const rad = (b.group.scale.x / (wpp * d)) * k, W2 = gl.drawingBufferWidth, H2 = gl.drawingBufferHeight;
+    const cx = (v.x + 1) * 0.5 * W2, cy = (v.y + 1) * 0.5 * H2, R = rad * 0.93;   // GL rows run bottom-up, like NDC y
+    const x0 = Math.max(0, Math.floor(cx - R)), y0 = Math.max(0, Math.floor(cy - R));
+    const w = Math.min(W2, Math.ceil(cx + R)) - x0, h = Math.min(H2, Math.ceil(cy + R)) - y0;
+    if (w < 2 || h < 2) return null;
+    const buf = new Uint8Array(w * h * 4);
+    gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    const flat = 1 - (((global.SkyBodies && global.SkyBodies.LOOK[id]) || {}).flat || 0);
+    let n = 0, burnt = 0, sum = 0, sq = 0, lit = 0, cn = 0, cs = 0, en = 0, es = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = x + x0 + 0.5 - cx, dy = (y + y0 + 0.5 - cy) / flat, q = Math.hypot(dx, dy) / Math.max(1, R);
+      if (q > 1) continue;
+      const i = (y * w + x) * 4, r = buf[i], g = buf[i + 1], bl = buf[i + 2], lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      n++; sum += lum; sq += lum * lum;
+      if (Math.max(r, g, bl) >= 250) burnt++;
+      if (lum > 40) lit++;
+      if (q < 0.35) { cn++; cs += lum; } else if (q > 0.85) { en++; es += lum; }
+    }
+    if (!n) return null;
+    const mean = sum / n;
+    return { r: rad, burnt: burnt / n, mean, sd: Math.sqrt(Math.max(0, sq / n - mean * mean)), lit: lit / n, center: cn ? cs / cn : 0, edge: en ? es / en : 0, hasMap: !!(b.mat.uniforms.uHasMap && b.mat.uniforms.uHasMap.value) };
+  };
   engine.getSystemScreen = function () {
     const S = engine.system;
     if (!S) return { bodies: [], aux: null };
@@ -6557,7 +6717,7 @@
     return {
       scale: S.gridScale, pr: engine.renderer.getPixelRatio(), focus: [S.focus.x, S.focus.y, S.focus.z],
       cam: { pos: [S.cam.position.x, S.cam.position.y, S.cam.position.z], fov: S.cam.fov },
-      mot: S.motLines ? { on: S.motOn, seq: S.motSeq, visible: S.motLines.filter((l) => l.visible).length, n: S.motN, drawN: S.motLines[2].geometry.drawRange.count, first: Array.from(S.motPos[2].subarray(0, 3)), last: Array.from(S.motPos[2].subarray(S.motLines[2].geometry.drawRange.count * 3 - 3, S.motLines[2].geometry.drawRange.count * 3)) } : null, far: S.cam.far,
+      mot: S.motLines ? { on: S.motOn, seq: S.motSeq, visible: S.motLines.filter((l) => l.visible).length, n: S.motN, drawN: S.motCount, first: Array.from(S.motPos[2].subarray(0, 3)), last: Array.from(S.motPos[2].subarray(Math.max(0, S.motCount - 1) * 3, S.motCount * 3)) } : null, far: S.cam.far,
       orbitsVisible: S.orbits.filter((o) => o.line.visible).length,
       bodies, orbitsReady: S.orbits.filter((o) => o.ready).map((o) => o.id), gridVisible: S.grid.visible, frameScale: f ? f.scale : null,
       gridAngleDeg: new global.THREE.Vector3(0, 1, 0).applyQuaternion(S.grid.quaternion).angleTo(new global.THREE.Vector3(0, 1, 0)) / DEG,

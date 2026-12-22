@@ -12,7 +12,7 @@
 
   const DEG = Math.PI / 180;
   const RAD = 180 / Math.PI;
-  const R0_LY = 26700;   // Sun - galactic centre distance, ly (approx, from memory)
+  const R0_LY = 26673;   // Sun - galactic centre distance, ly: 8178 pc (GRAVITY Collaboration 2019)
   const Z_SUN_LY = 68;   // Sun above the galactic plane, ly (approx, from memory)
 
   /* ICRS -> galactic rotation (Hipparcos / IAU), row-major; verified: Sgr A* -> l 359.94, b -0.05 */
@@ -243,8 +243,9 @@
     return out;
   }
   /* the Sun's velocity in two frames, galactic (U, V, W) km/s: [R] relative to the local standard of rest (Schoenrich et al. 2010),
-     and around the Galactic centre (about 220-250 km/s depending on the adopted circular speed; 245 used) */
-  const SUN_VEL_KMS = { gc: [11.1, 245, 7.25], lsr: [11.1, 12.24, 7.25] };
+     and around the Galactic centre: 248.5 km/s along the rotation and 8.5 km/s up, from R0 = 8178 pc (GRAVITY 2019) and
+     the proper motion of Sgr A*, 6.411 and 0.219 mas/yr (Reid & Brunthaler 2020); studies give roughly 220-250 km/s */
+  const SUN_VEL_KMS = { gc: [11.1, 248.5, 8.5], lsr: [11.1, 12.24, 7.25] };
   const AU_PER_KMS_YR = 0.21095;   // 1 km/s = 0.21095 AU/yr [V]
   /* ecliptic Cartesian velocity in AU/yr: v_ecl = ECL_TO_GAL^T * v_gal */
   function sunVelEcl(frame, out) {
@@ -790,7 +791,7 @@
         }
       }
       { // the Sun's orbit around the Galactic centre: radius R0, a circle (a simplification), period from 2 pi R0 / v for 220-245 km/s [D]
-        const per = (v) => 2 * Math.PI * R0_LY / (v * KMS_TO_LYYR) / 1e6, r5 = (x) => Math.round(x / 5) * 5, lo = r5(per(245)), hi = r5(per(220));
+        const per = (v) => 2 * Math.PI * R0_LY / (v * KMS_TO_LYYR) / 1e6, r5 = (x) => Math.round(x / 5) * 5, lo = r5(per(248.5)), hi = r5(per(220));
         const a = Math.atan2(sun[1], sun[0]) + 0.5;
         pushItem(A, { id: "SunOrbit", kind: "region", vi: "Quỹ đạo Mặt Trời quanh Ngân Hà (≈ " + lo + "–" + hi + " triệu năm/vòng)", en: "The Sun's orbit around the Galaxy (≈ " + lo + "–" + hi + " million years per lap)", p: [R0_LY * Math.cos(a), R0_LY * Math.sin(a), sun[2]], dist: R0_LY, illustrative: true, sunOrbit: true, imp: 30 });
       }

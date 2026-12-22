@@ -21,9 +21,10 @@ Nhánh `feat/sky-112-pc-layout`, xếp trên SKY-111 (PR #99). Plan và review: 
   - Ẩn các nút công cụ không có tác dụng ở cấp đang xem.
   - Mỗi cấp bản đồ (7 cấp) có một câu giải thích ngắn VI/EN dưới thanh trạng thái, tắt được bằng ✕ và nhớ theo cấp. Chữ nằm trong module mới `app/ui/level-guide.js`.
   - Xong: vạch cao chỉ cho sao đang chọn; vòng có nhãn đủ chữ; thanh trạng thái hiện năm của các sao và về hiện tại khi rời cấp; nút không tác dụng bị ẩn (số trên "Công cụ (n)" đếm nút còn lại); chú thích 7 cấp trong app/ui/level-guide.js (điện thoại: nhường chỗ khi thẻ mở). Sửa kèm: hạn mức nhãn sao không còn bị khung giao diện chiếm hết trên điện thoại; lời mời nghe hướng dẫn không còn đè thanh tab trên PC.
-- [ ] **T5. Cấp Ngân Hà, Nhóm Địa phương, Laniakea, Vũ trụ** (`assets/sky-webgl.js` `uniPlaneDisc`, CMB)
+- [x] **T5. Cấp Ngân Hà, Nhóm Địa phương, Laniakea, Vũ trụ** (`assets/sky-webgl.js` `uniPlaneDisc`, CMB)
   - Mảng xám che nửa màn Ngân Hà là đĩa `satPlane` 300.000 năm ánh sáng: bỏ phần tô, chỉ vẽ viền mảnh. Các đĩa mặt phẳng khác cũng chỉ còn viền.
   - Vỏ CMB: tròn trơn (tăng số đoạn), sáng ở rìa, ở giữa gần trong suốt để thấy thiên hà.
+  - Xong: các đĩa mặt phẳng chỉ còn viền; ranh giới Laniakea và vỏ CMB dùng chung một vật liệu chỉ sáng ở rìa, CMB tăng số đoạn lên 128×80.
 - [ ] **T6. Test, ảnh, sổ**: unit cho `level-guide.js`, E2E ở 1920×934, 1366×768 và 412×900 (không đè, không cắt), `docs/PROGRESS.md`, `docs/HANDOFF.md`, tăng `CACHE_NAME` và thêm module mới vào `sw.js`.
 - [ ] **T7. Review Opus**: tự chụp lại đủ các màn, so trước/sau.
 

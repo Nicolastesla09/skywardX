@@ -17432,7 +17432,7 @@
         setTxt("emb-title", (en ? "🔒 Playing " : "🔒 Nhập vai ") + embName(em) + (en ? " is Pro" : " thuộc Pro"));
         $("emb-rows").textContent = "";
         setTxt("emb-note", en ? "That was an 8-second preview. Becoming any planet is always free." : "Bạn vừa xem thử 8 giây. Nhập vai hành tinh luôn miễn phí.");
-        const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false;
+        const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false; ac.dataset.sig = "";
         const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = en ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"; ac.appendChild(b);
       }
       let _embAt = 0, _embLocked = false;
@@ -17514,7 +17514,11 @@
           if (st && sh && !sh.classList.contains("hidden")) { const b = Math.max(10, Math.round(st.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + 8)); if (h._b !== b) { h._b = b; h.style.bottom = b + "px"; } }
         }
         setTxt("emb-note", note);
-        const ac = $("emb-acts"); ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); ac.hidden = !acts.length;
+        {   // SKY-094: the HUD refreshes every 250 ms; rebuild its buttons only when they change, or a tap lands on a removed button
+          const ac = $("emb-acts"), sig = acts.map((b) => JSON.stringify(Object.assign({}, b.dataset)) + b.textContent).join("|");
+          if (ac.dataset.sig !== sig) { ac.dataset.sig = sig; ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); }
+          ac.hidden = !acts.length;
+        }
         const x = $("emb-x"); if (x) x.setAttribute("aria-label", en ? "Leave" : "Thoát");
       }
 

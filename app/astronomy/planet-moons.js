@@ -71,7 +71,7 @@
     const a0 = list[0].aKm;
     let J = null, B = null;
     for (let i = 0; i < list.length; i++) {
-      const m = list[i], o = { id: m.id, parent, exact: m.exact, aKm: m.aKm, periodD: m.periodD, x: 0, y: 0, z: 0, k: Math.pow(m.aKm / a0, 0.45) };
+      const m = list[i], o = { id: m.id, parent, rKm: m.rKm, exact: m.exact, aKm: m.aKm, periodD: m.periodD, x: 0, y: 0, z: 0, k: Math.pow(m.aKm / a0, 0.45) };
       if (m.exact) {
         if (!J) J = A.JupiterMoons(toTime(A, ms));
         const s = J[m.key];

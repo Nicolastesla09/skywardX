@@ -2393,20 +2393,21 @@ test("SKY-108: moons are globes to fly to, sizes to scale; faint rings; one calm
     await page.waitForTimeout(1500);
     await page.evaluate(() => window.__skyDebug.openSystem({}));
     await page.waitForTimeout(1500);
-    const go = async (id, zoom) => {
+    // zoom until the planet's globe has the wanted radius (CSS px)
+    const go = async (id, want) => {
       await page.evaluate((id) => window.__skyDebug.openSystem({ select: id, focus: true }), id);
       await page.waitForTimeout(1500);
-      await page.evaluate(() => document.getElementById("sys-card").querySelector("#sys-card-head"));
-      for (let i = 0; i < zoom; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.85));
-      await page.waitForTimeout(2200);
+      const r = () => page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === id).r, id);
+      for (let i = 0; i < 50 && (await r()) < want; i++) { await page.evaluate(() => window.__skyDebug.uniZoom(0.8)); await page.waitForTimeout(250); }
+      await page.waitForTimeout(1800);
     };
     const info = () => page.evaluate(() => { const s = window.SkyWebGLEngine.getSystemScreen(), b = (id) => s.bodies.find((x) => x.id === id); return { moons: s.aux.moons.list.slice(0, s.aux.moons.n).map((o) => ({ id: o.id, r: o.r, x: o.x, y: o.y, vis: o.vis })), J: b("Jupiter").r }; });
-    await go("Jupiter", 14);
+    await go("Jupiter", 70);
     const m = await info();
     assert.ok(m.moons.find((o) => o.id === "Ganymede").r >= 2, JSON.stringify(m));
     await snap(page, "b2-jupiter-moons");
     for (const [parent, moon] of [["Jupiter", "Io"], ["Jupiter", "Europa"], ["Jupiter", "Ganymede"], ["Jupiter", "Callisto"], ["Saturn", "Titan"], ["Saturn", "Iapetus"], ["Mars", "Phobos"]]) {
-      await go(parent, 10);
+      await go(parent, 40);
       assert.equal(await page.evaluate((id) => window.__skyDebug.moonOpen(id), moon), true, moon);
       await page.waitForTimeout(3500);
       const r = await page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().aux.moons.list.find((o) => o.id === id), moon);
@@ -2414,10 +2415,8 @@ test("SKY-108: moons are globes to fly to, sizes to scale; faint rings; one calm
       assert.equal(await page.textContent("#sys-card-name"), moon);
       await snap(page, "b2-" + moon);
     }
-    // closing the card returns to the planet
-    await page.evaluate(() => document.querySelector("#sys-card button[aria-label], #sys-card-close"));
-    for (const id of ["Uranus", "Neptune", "Saturn"]) { await go(id, 8); await snap(page, "b2-ring-" + id); }
-    await go("Saturn", 4);
+    for (const id of ["Uranus", "Neptune", "Saturn"]) { await go(id, 90); await snap(page, "b2-ring-" + id); }
+    await go("Saturn", 60);
     await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
     await page.waitForTimeout(1800);
     await snap(page, "b2-axis");
@@ -2434,7 +2433,7 @@ test("SKY-108: moons are globes to fly to, sizes to scale; faint rings; one calm
 test("before pictures from batch 1", { skip, timeout: 420000 }, async () => {
   const cp = await import("node:child_process"), path = await import("node:path"), http = await import("node:http"), fs = await import("node:fs/promises");
   const root = "/tmp/sky-before";
-  cp.execSync("git fetch --depth 1 origin claude/project-thread-6v9p7q && git worktree add -f " + root + " FETCH_HEAD", { cwd: fileURLToPath(new URL("../../", import.meta.url)) });
+  cp.execSync("git fetch --depth 1 origin main && git worktree add -f " + root + " FETCH_HEAD", { cwd: fileURLToPath(new URL("../../", import.meta.url)) });
   const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
   const srv = http.createServer(async (req, res) => {
     const file = path.join(root, path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html");
@@ -2454,15 +2453,16 @@ test("before pictures from batch 1", { skip, timeout: 420000 }, async () => {
       for (let i = 0; i < b64.length; i += 4000) console.log("SKYSHOT before-" + name + " " + (i / 4000) + " " + b64.slice(i, i + 4000));
       await page.waitForTimeout(400);
     };
-    const go = async (id, zoom) => {
+    const go = async (id, want) => {
       await page.evaluate((id) => window.__skyDebug.openSystem({ select: id, focus: true }), id);
       await page.waitForTimeout(1500);
-      for (let i = 0; i < zoom; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.85));
-      await page.waitForTimeout(2500);
+      const r = () => page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === id).r, id);
+      for (let i = 0; i < 50 && (await r()) < want; i++) { await page.evaluate(() => window.__skyDebug.uniZoom(0.8)); await page.waitForTimeout(250); }
+      await page.waitForTimeout(1800);
     };
-    await go("Jupiter", 14); await snap("jupiter-moons");
-    await go("Uranus", 8); await snap("ring-Uranus");
-    await go("Saturn", 4);
+    await go("Jupiter", 70); await snap("jupiter-moons");
+    await go("Uranus", 90); await snap("ring-Uranus");
+    await go("Saturn", 60);
     await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
     await page.waitForTimeout(1800); await snap("axis");
   } finally { await browser.close(); srv.close(); }

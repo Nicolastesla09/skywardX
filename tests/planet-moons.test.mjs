@@ -73,3 +73,9 @@ test("display spacing: innermost moon at 1, outward moons further out but compre
   assert.ok(k[k.length - 1] < 5, "Iapetus compressed");
   assert.ok(M.positions(A, "Venus", T0).length === 0);
 });
+
+test("SKY-108: positions carry the mean radius, so globes are drawn at the true size ratio", () => {
+  const g = M.positions(A, "Jupiter", T0).find((m) => m.id === "Ganymede");
+  assert.ok(Math.abs(g.rKm / M.PARENT_KM.Jupiter - 0.037) < 0.037 * 0.02);
+  for (const m of M.MOONS) assert.ok(m.rKm > 0 && M.PARENT_KM[m.parent] > m.rKm, m.id);
+});

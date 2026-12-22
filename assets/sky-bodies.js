@@ -56,6 +56,7 @@
     uniform float uHasMap, uHasNight, uHasBrc, uHasNrm, uHasRing;
     uniform vec3 uBaseColor, uTint, uAtmo;
     uniform float uTime, uDetail, uFull, uKey, uAtmoIn;
+    uniform vec4 uShadow[4];   // SKY-108: moons casting shadows: position (planet radii, world axes), radius
     uniform vec3 uCenter, uRingN;
     uniform float uRadius;
     uniform vec2 uRingR;
@@ -110,6 +111,16 @@
       if (vO.x > 0.2 && vO.y < 0.35 && vO.y > -0.45) alb = mix(alb, toLin(vec3(0.93, 0.9, 0.85)), smoothstep(0.3, 0.7, d + 0.3 * vO.x));
     #endif
       float shade = 1.0;
+    #ifdef GAS
+      {
+        vec3 sp = (vP - uCenter) / max(uRadius, 1e-9);
+        for (int i = 0; i < 4; i++) {
+          vec4 m = uShadow[i];
+          float t = dot(m.xyz - sp, L);
+          if (m.w > 0.0 && t > 0.0) shade *= mix(0.12, 1.0, smoothstep(m.w * 0.75, m.w * 1.25, length(m.xyz - sp - L * t)));
+        }
+      }
+    #endif
     #ifdef RINGED
       if (uHasRing > 0.5) {   // ring shadow: the ray toward the Sun crosses the ring plane inside the rings
         float den = dot(L, uRingN);
@@ -249,6 +260,7 @@
         // legacy name kept so existing code that sets uEmissive keeps compiling (unused here)
         uEmissive: { value: id === "Sun" ? 1 : 0 },
         uSunPos: { value: new THREE.Vector3() }, uFade: { value: 1 },
+        uShadow: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
       },
       defines, vertexShader: VERT, fragmentShader: FRAG,
     });

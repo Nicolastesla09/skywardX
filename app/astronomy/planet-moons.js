@@ -16,27 +16,32 @@
   // retro: moves clockwise about the IAU north pole (Triton; and Uranus/Pluto, whose IAU north is the side
   // of the invariable plane while they spin backwards, so their moons, which follow the spin, read retrograde)
   const MOONS = [
-    { id: "Phobos", parent: "Mars", aKm: 9376, periodD: 0.31891 },
-    { id: "Deimos", parent: "Mars", aKm: 23463, periodD: 1.26244 },
-    { id: "Io", parent: "Jupiter", aKm: 421700, periodD: 1.769138, exact: true, key: "io" },
-    { id: "Europa", parent: "Jupiter", aKm: 671034, periodD: 3.551181, exact: true, key: "europa" },
-    { id: "Ganymede", parent: "Jupiter", aKm: 1070412, periodD: 7.154553, exact: true, key: "ganymede" },
-    { id: "Callisto", parent: "Jupiter", aKm: 1882709, periodD: 16.689018, exact: true, key: "callisto" },
-    { id: "Mimas", parent: "Saturn", aKm: 185539, periodD: 0.942422 },
-    { id: "Enceladus", parent: "Saturn", aKm: 238042, periodD: 1.370218 },
-    { id: "Tethys", parent: "Saturn", aKm: 294672, periodD: 1.887802 },
-    { id: "Dione", parent: "Saturn", aKm: 377415, periodD: 2.736915 },
-    { id: "Rhea", parent: "Saturn", aKm: 527068, periodD: 4.518212 },
-    { id: "Titan", parent: "Saturn", aKm: 1221870, periodD: 15.945421 },
-    { id: "Iapetus", parent: "Saturn", aKm: 3560854, periodD: 79.3215 },
-    { id: "Miranda", parent: "Uranus", aKm: 129900, periodD: 1.413479, retro: true },
-    { id: "Ariel", parent: "Uranus", aKm: 190900, periodD: 2.520379, retro: true },
-    { id: "Umbriel", parent: "Uranus", aKm: 266000, periodD: 4.144177, retro: true },
-    { id: "Titania", parent: "Uranus", aKm: 436300, periodD: 8.705872, retro: true },
-    { id: "Oberon", parent: "Uranus", aKm: 583500, periodD: 13.463239, retro: true },
-    { id: "Triton", parent: "Neptune", aKm: 354759, periodD: 5.876854, retro: true },
-    { id: "Charon", parent: "Pluto", aKm: 19591, periodD: 6.38723, retro: true },
+    { id: "Phobos", rKm: 11.1, parent: "Mars", aKm: 9376, periodD: 0.31891 },
+    { id: "Deimos", rKm: 6.2, parent: "Mars", aKm: 23463, periodD: 1.26244 },
+    { id: "Io", rKm: 1821.6, parent: "Jupiter", aKm: 421700, periodD: 1.769138, exact: true, key: "io" },
+    { id: "Europa", rKm: 1560.8, parent: "Jupiter", aKm: 671034, periodD: 3.551181, exact: true, key: "europa" },
+    { id: "Ganymede", rKm: 2634.1, parent: "Jupiter", aKm: 1070412, periodD: 7.154553, exact: true, key: "ganymede" },
+    { id: "Callisto", rKm: 2410.3, parent: "Jupiter", aKm: 1882709, periodD: 16.689018, exact: true, key: "callisto" },
+    { id: "Mimas", rKm: 198.2, parent: "Saturn", aKm: 185539, periodD: 0.942422 },
+    { id: "Enceladus", rKm: 252.1, parent: "Saturn", aKm: 238042, periodD: 1.370218 },
+    { id: "Tethys", rKm: 531.1, parent: "Saturn", aKm: 294672, periodD: 1.887802 },
+    { id: "Dione", rKm: 561.4, parent: "Saturn", aKm: 377415, periodD: 2.736915 },
+    { id: "Rhea", rKm: 763.8, parent: "Saturn", aKm: 527068, periodD: 4.518212 },
+    { id: "Titan", rKm: 2574.7, parent: "Saturn", aKm: 1221870, periodD: 15.945421 },
+    { id: "Iapetus", rKm: 734.5, parent: "Saturn", aKm: 3560854, periodD: 79.3215 },
+    { id: "Miranda", rKm: 235.8, parent: "Uranus", aKm: 129900, periodD: 1.413479, retro: true },
+    { id: "Ariel", rKm: 578.9, parent: "Uranus", aKm: 190900, periodD: 2.520379, retro: true },
+    { id: "Umbriel", rKm: 584.7, parent: "Uranus", aKm: 266000, periodD: 4.144177, retro: true },
+    { id: "Titania", rKm: 788.4, parent: "Uranus", aKm: 436300, periodD: 8.705872, retro: true },
+    { id: "Oberon", rKm: 761.4, parent: "Uranus", aKm: 583500, periodD: 13.463239, retro: true },
+    { id: "Triton", rKm: 1353.4, parent: "Neptune", aKm: 354759, periodD: 5.876854, retro: true },
+    { id: "Charon", rKm: 606, parent: "Pluto", aKm: 19591, periodD: 6.38723, retro: true },
   ];
+  /* mean radii (km, rKm above) and equatorial radii of the parents: the drawn size ratio is the real one (SKY-108) */
+  const PARENT_KM = { Mars: 3396.2, Jupiter: 71492, Saturn: 60268, Uranus: 25559, Neptune: 24764, Pluto: 1188.3 };
+  /* irregular moons: measured semi-axes (km), longest (towards the planet), then in-plane, then polar */
+  const AXES_KM = { Phobos: [13.0, 11.4, 9.1], Deimos: [7.8, 6.0, 5.1] };
+  const byId = (id) => MOONS.find((m) => m.id === id) || null;
   MOONS.forEach((m) => { m.exact = !!m.exact; m.retro = !!m.retro; });
   const BY_PARENT = {};
   MOONS.forEach((m) => { (BY_PARENT[m.parent] = BY_PARENT[m.parent] || []).push(m); });
@@ -89,7 +94,7 @@
     return toEcl(B.P.x, B.P.y, B.P.z, {});
   }
 
-  const api = { MOONS, listFor, hasMoons, positions, orbitPole };
+  const api = { MOONS, PARENT_KM, AXES_KM, byId, listFor, hasMoons, positions, orbitPole };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyMoons = api;
 })(typeof window !== "undefined" ? window : globalThis);

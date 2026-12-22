@@ -3381,6 +3381,10 @@
       else { saturnRingMat.map = engine.textures.saturn_ring; saturnRingMat.needsUpdate = true; }
     }
 
+    // SKY-108: faint rings of the other giants (equatorial plane, not spinning)
+    const ML = global.SkyMoonLooks || null, faintRings = {};
+    if (ML) ["Jupiter", "Uranus", "Neptune"].forEach((id) => { const r = ML.faintRing(THREE, id); if (r) { r.visible = false; byBody[id].orient.add(r); faintRings[id] = r; } });
+
     // Sun glow sprite
     const gc = document.createElement("canvas");
     gc.width = gc.height = 128;
@@ -3418,7 +3422,7 @@
     engine.system = {
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motRes, motWidth, motN: MOT_N, motCount: 0, motSeq: -1, motOn: false,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
-      nfU, orbits, orbitById, bodies, byBody, mats, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", tno, tnoScale: "",
+      nfU, orbits, orbitById, bodies, byBody, mats, faintRings, moonMeshes: {}, moonGeo: null, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", tno, tnoScale: "",
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
       moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
       f3: new Float64Array(3),
@@ -3462,6 +3466,9 @@
         }
       }
       if (b.atmo) b.atmo.visible = px > 3;
+      const fr = S.faintRings && S.faintRings[b.id];
+      if (fr) { fr.visible = px > 24; if (fr.visible) { fr.material.uniforms.uCenter.value.copy(b.world); fr.material.uniforms.uRadius.value = b.group.scale.x; } }
+      if (b.id === "Jupiter") { u.uCenter.value.copy(b.world); u.uRadius.value = b.group.scale.x; }
     }
   }
 
@@ -3904,6 +3911,39 @@
     }
     S.gridGeo.attributes.position.needsUpdate = true;
     S.gridScale = scale;
+  }
+
+  /* SKY-108: one moon as a globe: true size ratio to its planet (never under 2 px), one face always to the planet.
+     The distances stay spread out (the card says so); the shadows of Jupiter's moons use the true geometry. */
+  function sysMoonMesh(THREE, S, f, pb, m, wx, wy, wz, cam, wpp, ts) {
+    const ML = global.SkyMoonLooks, SM = global.SkyMoons;
+    if (!ML || !SM || !m.rKm) return null;
+    let mesh = S.moonMeshes[m.id];
+    if (!mesh) {
+      if (!S.moonGeo) S.moonGeo = new THREE.SphereGeometry(1, 64, 48);
+      mesh = S.moonMeshes[m.id] = new THREE.Mesh(S.moonGeo, ML.moonMaterial(THREE, m.id));
+      mesh.frustumCulled = false; S.scene.add(mesh);
+    }
+    mesh.visible = true;
+    mesh.position.set(wx, wy, wz);
+    const parentKm = SM.PARENT_KM[pb.id], real = pb.group.scale.x * m.rKm / parentKm;
+    const d = Math.max(1e-9, mesh.position.distanceTo(cam.position));
+    const R = Math.max(real, 2 * wpp * d);
+    const ax = SM.AXES_KM[m.id];
+    if (ax) mesh.scale.set(R * ax[0] / m.rKm, R * ax[2] / m.rKm, R * ax[1] / m.rKm); else mesh.scale.setScalar(R);
+    const T = S.T;
+    T.a.set(pb.world.x - wx, pb.world.y - wy, pb.world.z - wz).normalize();   // +x to the planet (tidal lock)
+    T.b.set(0, 1, 0).applyQuaternion(pb.orient.quaternion);
+    T.c.crossVectors(T.a, T.b).normalize(); T.b.crossVectors(T.c, T.a);
+    T.m4.makeBasis(T.a, T.b, T.c);
+    mesh.quaternion.setFromRotationMatrix(T.m4);
+    const px = R / (wpp * d);
+    mesh.material.uniforms.uDetail.value = Math.max(0, Math.min(1, (px - 30) / 90));
+    if (pb.id === "Jupiter") {
+      const i = ["Io", "Europa", "Ganymede", "Callisto"].indexOf(m.id), u = pb.mat.uniforms.uShadow;
+      if (i >= 0 && u) { const k = 149597870.7 / parentKm; u.value[i].set(m.x * k, m.z * k, -m.y * k, m.rKm / parentKm); }
+    }
+    return mesh;
   }
 
   /* SKY-103: length of a drawn axis from the centre: the usual multiple of the symbol, and only 40 px past the limb
@@ -4557,8 +4597,10 @@
     const fid = f.focusId || "Sun";
     // SKY-076: a free point to look at (Nhập vai stands at a body and looks around from there)
     const tgt = f.focusAt ? (S.focusAtV || (S.focusAtV = new THREE.Vector3())).set(f.focusAt[0], f.focusAt[1], f.focusAt[2])
+      : f.focusMoon && S.moonMeshes[f.focusMoon] ? S.moonMeshes[f.focusMoon].position
       : fid === "Moon" ? S.moonWorld : (bs[fid] ? bs[fid].world : bs.Sun.world);
-    if (fid !== S.focusId) { S.focusId = fid; S.focusSnapAt = ts + 700; }
+    const fkey = fid + (f.focusMoon || "");
+    if (fkey !== S.focusId) { S.focusId = fkey; S.focusSnapAt = ts + 700; }
     if (S.uni === undefined) { try { S.uni = initUniverse(THREE, S); } catch (e) { S.uni = null; } }
     const U = S.uni || null;
     const lv = U && f.level ? f.level : "solar";   // universe map level (orrery stays the default)
@@ -4570,7 +4612,7 @@
     const camDist = f.camDist, latR = f.camLat * DEG, lonR = f.camLon * DEG;
     cam.fov = 50; cam.aspect = cw / ch;
     // SKY-096: a deep zoom brings the camera within a few hundredths of a unit of a planet's surface
-    cam.near = camDist >= 5 ? camDist * 0.004 : Math.max(0.0004, Math.min(0.02, camDist * 0.12)); cam.far = f.motion && f.motion.on && f.motion.trackWorld ? Math.max(4000, 1.2 * f.motion.trackWorld + camDist) : 4000;
+    cam.near = f.focusMoon ? Math.max(0.000002, camDist * 0.08) : camDist >= 5 ? camDist * 0.004 : Math.max(0.0004, Math.min(0.02, camDist * 0.12)); cam.far = f.motion && f.motion.on && f.motion.trackWorld ? Math.max(4000, 1.2 * f.motion.trackWorld + camDist) : 4000;
     {   // SKY-045: the focus sits in the middle of the part of the screen no card or sheet covers (fraction of the height)
       const vs = Math.max(0, Math.min(0.4, f.viewShift || 0)), hx = Math.max(-0.3, Math.min(0.3, f.viewShiftX || 0));   // SKY-099: side panels shift it sideways
       if (vs > 0.002 || Math.abs(hx) > 0.002) cam.setViewOffset(cw, ch, Math.round(-hx * cw), Math.round(vs * ch), cw, ch);
@@ -4636,7 +4678,7 @@
         // SKY-096: a body drawn as a globe (deep zoom) shows its axes only with ⟂ Trục on "all": a line across the face hides it
         const pxB = bsz / (wpp * Math.max(1e-9, b.world.distanceTo(cam.position)));
         const on = !!ad && vis && lv === "solar" && !immersiveOn;
-        b.axis.root.visible = on && pxB <= 60;   // SKY-103: on a globe only the overlay draws them, outside the disc
+        b.axis.root.visible = on && pxB <= 60 && !!f.axisCone;   // the overlay draws the axis; GL only the millennia cone   // SKY-103: on a globe only the overlay draws them, outside the disc
         b.axis.want = on;
         if (on) {
           const k = ad.spin.join(",") + "|" + ad.prec.join(",");
@@ -4878,9 +4920,12 @@
     {   // SKY-056: the major moons of the focused/selected planet, spaced like the Moon (pixel offsets) along their real directions
       const mo = S.aux.moons || (S.aux.moons = { parent: "", exact: false, n: 0, list: [] });
       mo.n = 0; mo.parent = "";
+      for (const k in S.moonMeshes) S.moonMeshes[k].visible = false;
+      const jup = S.byBody.Jupiter && S.byBody.Jupiter.mat.uniforms.uShadow;
+      if (jup) for (let i = 0; i < 4; i++) jup.value[i].set(0, 0, 0, 0);
       const fm = f.moons, pb = fm && fm.parent ? bs[fm.parent] : null;
       if (pb && lv === "solar" && pb.group.visible && !immersiveOn && fm.list && fm.list.length) {
-        const w = pb.world, base = (pb.pxR * f.gain * (pb.id === "Saturn" ? 2.3 : 1.3) + 13) * wpp * Math.max(w.distanceTo(cam.position), lockD);
+        const w = pb.world, base = (pb.pxR * f.gain * (/Saturn|Uranus|Neptune/.test(pb.id) ? 2.3 : 1.3) + 13) * wpp * Math.max(w.distanceTo(cam.position), lockD);
         const dPl = w.distanceTo(cam.position), pe = S.screenById[pb.id], RN = 40;
         let e1x = 0, e1y = 0, e1z = 0, e2x = 0, e2y = 0, e2z = 0, ring = !!(f.show.orbits && fm.pole);
         if (ring) {   // two unit vectors spanning the orbit plane (world = (x, z, -y) of the ecliptic pole)
@@ -4895,6 +4940,8 @@
           const l = Math.hypot(m.x, m.y, m.z) || 1, r = base * m.k;
           const wx = w.x + (m.x / l) * r, wy = w.y + (m.z / l) * r, wz = w.z - (m.y / l) * r;
           o.id = m.id;
+          const globe = sysMoonMesh(THREE, S, f, pb, m, wx, wy, wz, cam, wpp, ts);
+          o.r = globe ? globe.scale.y / (wpp * Math.max(1e-9, globe.position.distanceTo(cam.position))) : 0;
           sysProject(S, cam, wx, wy, wz, cw, ch, o);
           o.behind = Math.hypot(wx - cam.position.x, wy - cam.position.y, wz - cam.position.z) > dPl;
           if (o.behind && pe && Math.hypot(o.x - pe.x, o.y - pe.y) < pe.r + 2) o.vis = false;   // hidden behind the planet's disc
@@ -6578,6 +6625,12 @@
     return true;
   };
   engine.SYS_ZONES = SYS_ZONES;
+  /* SKY-108: drawn radius of a moon's globe in world units (0 when not drawn) */
+  engine.moonRadiusWorld = function (id) {
+    const S = engine.system, m = S && S.moonMeshes[id], pb = S && global.SkyMoons && global.SkyMoons.byId(id);
+    if (!m || !m.visible || !pb) return 0;
+    return S.byBody[pb.parent].group.scale.x * pb.rKm / global.SkyMoons.PARENT_KM[pb.parent];
+  };
   /* SKY-102: world radius of the true-scale Earth (universe level "earth"), 0 until built */
   engine.earthRadiusWorld = function () {
     const S = engine.system, L = S && S.uni && S.uni.levels && S.uni.levels.earth;

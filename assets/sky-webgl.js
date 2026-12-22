@@ -4540,7 +4540,9 @@
       b.group.scale.setScalar(bsz);
       if (b.axis) {   // SKY-040: axes of the bodies the frame asks for; at least ~22 px long on screen (44 px for the selected one)
         const ad = f.axes && f.axes[b.id];
-        const on = !!ad && vis && lv === "solar" && !immersiveOn;
+        // SKY-096: a body drawn as a globe (deep zoom) shows its axes only with ⟂ Trục on "all": a line across the face hides it
+        const pxB = bsz / (wpp * Math.max(1e-9, b.world.distanceTo(cam.position)));
+        const on = !!ad && vis && lv === "solar" && !immersiveOn && (pxB < 90 || !!f.axesAll);
         b.axis.root.visible = on;
         if (on) {
           const k = ad.spin.join(",") + "|" + ad.prec.join(",");

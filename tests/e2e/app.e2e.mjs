@@ -2172,9 +2172,23 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     // the Earth keeps its old limit: zooming further opens the true-scale Earth–Moon view
     await page.evaluate(() => window.__skyDebug.openSystem({ level: "earth" }));
     await page.waitForTimeout(1500);
+    const earthDiag = () => page.evaluate(() => {
+      const E = window.SkyWebGLEngine, S = E.system, L = S && S.uni && S.uni.levels && S.uni.levels.earth, e = L && L.earth;
+      if (!e) return null;
+      const u = e.eMat.uniforms, w = new S.cam.position.constructor();
+      e.eOrient.children[0].children[0].getWorldPosition(w);
+      return { RE: e.RE, camToEarth: S.cam.position.distanceTo(w), hasMap: u.uHasMap && u.uHasMap.value, night: u.uHasNight && u.uHasNight.value, dist: window.__skyDebug.uniState().camDist };
+    });
+    for (let i = 0; i < 12; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
+    await page.waitForTimeout(3000);
+    console.log("SKYDIAG earth-mid " + JSON.stringify(await earthDiag()));
+    await snap(page, "phone-earth-mid");
     for (let i = 0; i < 30; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
     await page.waitForTimeout(3000);
+    const ed = await earthDiag();
+    console.log("SKYDIAG earth-close " + JSON.stringify(ed));
     await snap(page, "phone-earth-close");
+    assert.ok(ed && ed.camToEarth > ed.RE * 1.2, "the camera stays outside the Earth: " + JSON.stringify(ed));
     // SKY-100: 🌀 Thiên hà on the rail turns on the galactic-frame trails
     await page.evaluate(() => window.__skyDebug.openSystem({ level: "solar" }));
     await page.waitForTimeout(800);
@@ -2191,6 +2205,10 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     const pc = await openApp(browser, { width: 1600 });
     const p2 = pc.page;
     await p2.setViewportSize({ width: 1600, height: 900 });
+    await p2.evaluate(() => window.__skyDebug.openSystem({}));
+    await p2.waitForTimeout(1200);
+    await p2.click("#btn-toggle-fullscreen");   // a PC window shows the app in a phone frame until full screen
+    await p2.waitForTimeout(600);
     await p2.evaluate(() => window.__skyDebug.openSystem({ select: "Saturn", focus: true }));
     await p2.waitForTimeout(3000);
     const card = await p2.evaluate(() => { const r = document.getElementById("sys-card").getBoundingClientRect(), g = document.getElementById("sky-stage").getBoundingClientRect(); return { l: r.left, w: r.width, sl: g.left, sw: g.width, hidden: document.getElementById("sys-card").classList.contains("hidden") }; });

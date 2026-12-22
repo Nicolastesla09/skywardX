@@ -331,11 +331,10 @@
     .sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     /* SKY-046: on a PC in full screen the scene sheets and the info card keep to a right-hand column (the lab panel takes the left) */
-    /* SKY-099: a wide window (PC) keeps the universe map's sheet, info card and spacecraft sheet in a right-hand column too,
-       so the scene is not hidden behind a full-width panel; the camera moves the focus into the free part */
-    @media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
-      #system-controls, #sys-card, #orb-pick-card { left: auto; right: 12px; width: min(460px, 34vw); }
-      #craft-sheet.sk-sheet { left: auto; right: 12px; bottom: 12px; width: min(460px, 34vw); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
+    /* SKY-099: on a PC in full screen the spacecraft sheet joins the right-hand column too (SKY-046 below), so the scene
+       is not hidden behind a full-width panel; the camera moves the focus into the free part (viewShiftX) */
+    @media (min-width: 760px) {
+      .phone-shell.is-fullscreen #craft-sheet.sk-sheet { left: auto; right: 12px; bottom: 12px; width: min(460px, 36vw); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
     }
     @media (min-width: 760px) {
       .phone-shell.is-fullscreen #system-controls, .phone-shell.is-fullscreen #orbit-controls, .phone-shell.is-fullscreen #cockpit-controls,
@@ -16510,6 +16509,7 @@
           s.axesData = out; s.axesKey = key; s.axesAt = now;
         }
         f.axes = s.axesData || null;
+        f.axesAll = am === "all";
         f.axisLabel = am === "off" && !(ly != null && sel === "Earth") ? "" : sel;
       }
       /* SKY-062: deep time — the Sun's age drives its size and colour, the dusty disc, the planets forming or swallowed,

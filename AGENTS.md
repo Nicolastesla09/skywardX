@@ -46,7 +46,7 @@ GitHub
 
 ## 3. Repository & Engineering Rules
 
-1. **Integration Base**: Work off `feature/android-revenuecat` (commit `aedaefd`) on feature branches (`feat/sky-...`). Do not force-push or rewrite `main` or `feature/android-revenuecat`.
+1. **Integration Base**: Work off `main` on feature branches (`feat/sky-...` or `claude/...`) merged by pull request (the original base was `feature/android-revenuecat` @ `aedaefd`; it is no longer the integration branch). Do not force-push or rewrite `main` or `feature/android-revenuecat`.
 2. **Atomic Commits**: One clean, self-contained commit per `SKY-xxx` work package, listing changed files, test outputs, and known limitations.
 3. **Modularization First**: `index.html` is already >20,000 lines. Keep `index.html` edits surgical; place new logic, styles, and UI controllers into dedicated modules under `assets/` (or `worker/src/` / `mobile/`).
 4. **Mobile Build Parity**: Any change touching `index.html`, `assets/account.js`, `assets/license-client.js`, or `mobile/` must keep `mobile/build.mjs` working cleanly (`cd mobile && npm test && npm run build`). Never remove or corrupt `mobile/build.mjs` injection markers unless updating `mobile/build.mjs` in tandem.

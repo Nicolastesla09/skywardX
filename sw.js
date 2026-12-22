@@ -98,6 +98,7 @@ const CORE_ASSETS = [
   "./app/astronomy/object-life.js",
   "./app/core/device-tier.js",
   "./app/core/pro-gates.js",
+  "./app/ui/level-guide.js",
   "./app/core/snap-caption.js",
   "./app/core/ar-fov.js",
   "./app/core/star-nav.js",

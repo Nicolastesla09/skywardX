@@ -14,12 +14,13 @@ Nhánh `feat/sky-112-pc-layout`, xếp trên SKY-111 (PR #99). Plan và review: 
   - Xong: bán kính vẽ ≥ 24 px thì ẩn vạch chiếu, nhãn vùng, số AU; quỹ đạo và vệt còn 25 % (uniform uDim). Lựa chọn đã lưu không đổi.
 - [x] **T3. Nền Ngân Hà hết rỗ hạt** (`assets/sky-webgl.js`, `SKY_FRAG`, `initSystemScene`): thêm uniform lệch mip (mặc định 0, chỉ bản đồ Vũ trụ dùng ~2.5) để nền mịn như mây, sao vẫn là các điểm vẽ riêng. Các chế độ khác không đổi pixel.
   - Xong: thay vì lệch mip (ảnh trời không có mipmap và đang bị phóng to, nên lệch mip không làm mịn được), bản đồ Vũ trụ dùng một bản sao nhỏ 512×256 đã làm mịn của ảnh. Không đổi shader, các chế độ khác giữ nguyên.
-- [ ] **T4. Láng giềng Mặt Trời dễ hiểu** (`assets/sky-webgl.js` ~4300, `index.html` `uniEpoch*` ~16437, `hud-time-mini` ~21330)
+- [x] **T4. Láng giềng Mặt Trời dễ hiểu** (`assets/sky-webgl.js` ~4300, `index.html` `uniEpoch*` ~16437, `hud-time-mini` ~21330)
   - Vạch dọc chỉ vẽ cho sao đang chọn, bỏ rừng vạch.
   - Vòng khoảng cách luôn có nhãn "5 / 10 / 15 / 20 năm ánh sáng".
   - Thời gian không mâu thuẫn: ở cấp này thanh trạng thái hiện "Hiện tại" hoặc "Năm 63.026 (+61.000 năm)", không hiện ngày giờ của Hệ Mặt Trời. Rời cấp này thì về hiện tại và dừng chạy.
   - Ẩn các nút công cụ không có tác dụng ở cấp đang xem.
   - Mỗi cấp bản đồ (7 cấp) có một câu giải thích ngắn VI/EN dưới thanh trạng thái, tắt được bằng ✕ và nhớ theo cấp. Chữ nằm trong module mới `app/ui/level-guide.js`.
+  - Xong: vạch cao chỉ cho sao đang chọn; vòng có nhãn đủ chữ; thanh trạng thái hiện năm của các sao và về hiện tại khi rời cấp; nút không tác dụng bị ẩn (số trên "Công cụ (n)" đếm nút còn lại); chú thích 7 cấp trong app/ui/level-guide.js (điện thoại: nhường chỗ khi thẻ mở). Sửa kèm: hạn mức nhãn sao không còn bị khung giao diện chiếm hết trên điện thoại; lời mời nghe hướng dẫn không còn đè thanh tab trên PC.
 - [ ] **T5. Cấp Ngân Hà, Nhóm Địa phương, Laniakea, Vũ trụ** (`assets/sky-webgl.js` `uniPlaneDisc`, CMB)
   - Mảng xám che nửa màn Ngân Hà là đĩa `satPlane` 300.000 năm ánh sáng: bỏ phần tô, chỉ vẽ viền mảnh. Các đĩa mặt phẳng khác cũng chỉ còn viền.
   - Vỏ CMB: tròn trơn (tăng số đoạn), sáng ở rìa, ở giữa gần trong suốt để thấy thiên hà.

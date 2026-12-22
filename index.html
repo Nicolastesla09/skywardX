@@ -353,6 +353,12 @@
     #sys-motion-badge { position: absolute; left: 10px; bottom: calc(var(--sk-h) + 8px); z-index: 15; max-width: calc(100% - 84px); margin: 0; padding: 5px 12px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(223, 188, 114, 0.5); color: #E8D9AE; font: 600 12px/1.35 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
     #sys-motion-badge[hidden] { display: none; }
     .mb-ic-opt { display: none; }
+    /* SKY-112: what this level of the universe map shows */
+    .level-guide { display: flex; align-items: flex-start; gap: 4px; width: fit-content; max-width: 340px; padding: 4px 4px 4px 10px; border-radius: 10px; pointer-events: auto; font: 500 12px/1.4 Inter, system-ui, sans-serif; color: #F4F0E8; background: rgba(7, 9, 15, 0.82); }
+    .level-guide[hidden] { display: none; }
+    .level-guide span { min-width: 0; padding: 4px 0; }
+    .level-guide button { flex: none; width: 28px; height: 28px; border-radius: 8px; color: #B8C0D0; font-size: 12px; }
+    .level-guide button:hover { color: #F4F0E8; background: rgba(244, 240, 232, 0.1); }
     /* SKY-112: the PC layout. After the rules it overrides; phones (< 900 px stage) are untouched.
        Sheets float as cards with their real height (makeSheet), so the stage edge never cuts them. */
     #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls {
@@ -1063,6 +1069,7 @@
                   <span id="sky-loc-label" class="truncate">TP.HCM</span>
                 </button>
               </div>
+              <div id="sys-level-guide" class="level-guide glass-hud" hidden><span id="sys-level-guide-txt"></span><button id="sys-level-guide-x" type="button" aria-label="Đóng chú thích">✕</button></div>
               <button id="spot-chip" type="button" aria-label="Bỏ làm nổi bật mục tiêu" class="hidden w-fit pointer-events-auto px-2.5 py-1 rounded-lg glass-hud border border-gold/60 text-[12px] font-mono font-semibold text-gold hover:bg-gold/15 transition">✕ Bỏ làm nổi bật</button>
               <div id="ck-rel-hud-pill" class="hidden w-fit pointer-events-none px-2.5 py-1 rounded-lg glass-hud border border-jade/55 text-[12px] font-mono text-jade">
                 <span id="ck-rel-hud-txt">β=0.8500 • γ=1.90</span>
@@ -3197,6 +3204,7 @@
   <script src="./app/core/lifecycle.js"></script>
   <script src="./app/core/device-tier.js"></script>
   <script src="./app/core/pro-gates.js"></script>
+  <script src="./app/ui/level-guide.js"></script>
   <script src="./app/core/snap-caption.js"></script>
   <script src="./app/core/ar-fov.js"></script>
   <script src="./app/core/star-nav.js"></script>
@@ -9830,6 +9838,8 @@
         // the status pill row must stop before the rail column
         const row = $("sky-hud-status-row");
         if (row) row.style.maxWidth = Math.max(120, stage.clientWidth - rail.offsetWidth - 28) + "px";
+        const lg = $("sys-level-guide");   // SKY-112
+        if (lg) lg.style.maxWidth = Math.min(340, Math.max(160, stage.clientWidth - rail.offsetWidth - 28)) + "px";
       }
 
       /* The Milky Way is not a point source: "lock" turns the sky view toward the galactic centre (Sgr A*) and widens the field. */
@@ -11354,7 +11364,7 @@
         rail.classList.toggle("rail-collapsed", !open);
         btn.classList.toggle("hidden", !g);
         if (!g) return;
-        const n = g.querySelectorAll("button").length;
+        const n = g.querySelectorAll("button:not(.hidden):not([hidden])").length;
         const txt = open ? (state.lang === "en" ? "✕ Fold" : "✕ Thu gọn") : (state.lang === "en" ? `☰ Tools (${n})` : `☰ Công cụ (${n})`);
         if (btn.textContent !== txt) btn.textContent = txt;
         btn.setAttribute("aria-expanded", open ? "true" : "false");
@@ -11490,9 +11500,10 @@
           if (r.height < 4 || r.width < sr.width * 0.4 || r.top < sr.top + sr.height * 0.35) return;
           floor = Math.min(floor, r.top);
         });
-        const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
         // SKY-112: on a PC the sheet is a side column; the hint and the player stay in the free part beside it
         const st = $("sky-stage"), S = st && st.classList.contains("sk-wide") ? skActive() : null;
+        if (S) floor = Math.min(floor, st.getBoundingClientRect().bottom);   // never over the app's tab bar
+        const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
         const right = S ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
         ["guide-bar", "guide-offer", "wow-card"].forEach((id) => {
           const el = $(id); if (!el) return;
@@ -16328,6 +16339,7 @@
           if (id === "galaxy") s.camLat = 55;   // look down on the disc
         }
         if (keepDir) s.camTw = null;
+        if (prev === "neigh" && id !== "neigh") { s.neighT = 0; s.neighPlay = 0; uniEpochSync(); }   // SKY-112: the epoch belongs to the neighbourhood
         syncSystemUI();
         return true;
       }
@@ -16483,6 +16495,12 @@
       function uniEpochYearText(T) {
         const y = new Date().getFullYear() + Math.round(T);
         return y > 0 ? y.toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US", { useGrouping: true }) : t("epochYearBC").replace("{n}", (1 - y).toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US"));
+      }
+      function uniEpochTag() {
+        const dT = Math.round(state.sys.neighT), en = state.lang === "en";
+        if (!dT) return en ? "Now" : "Hiện tại";
+        const d = (dT > 0 ? "+" : "−") + Math.abs(dT).toLocaleString(en ? "en-US" : "vi-VN");
+        return (en ? "Year " : "Năm ") + uniEpochYearText(state.sys.neighT) + " (" + d + (en ? " yr)" : " năm)");
       }
       function uniEpochSync() {
         const s = state.sys, CM = sysCM();
@@ -17798,6 +17816,7 @@
         f.motion = sysMotionFrame(simMs);
         sysFlyStep(f);
         f.neighT = s.neighT; f.neighFrame = s.neighFrame;
+        f.uniSel = s.uniSel ? s.uniSel.id : "";
         f.plane = pf.plane; f.drop = pf.drop; f.planeN = sysPlaneNormalWorld(pf.plane, s.planeW);
         f.up = s.upT ? sysUpNow(performance.now()) : (s.upV[1] === 1 ? null : null);
         if (s.camTw) {
@@ -18253,16 +18272,22 @@
             }
           }
         }
+        if (pf.grid) {   // SKY-112: the distance rings always say what they are
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
+          for (let i = 0; i < sc.n; i++) if (items[i] && items[i].kind === "ring" && sc.items[i].vis) uniLabelAt(sc.items[i], items[i], "ring", true);
+        }
         if (pf.labels) {
           ctx.font = '600 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
           const order = uniOrderOf(items);
-          for (let oi = 0; oi < order.length && _sysNr < cap; oi++) {
+          const limit = Math.max(cap, _sysNr + 10);   // SKY-112: the reserved UI boxes and ring labels must not use up a phone's whole quota of names
+          for (let oi = 0; oi < order.length && _sysNr < limit; oi++) {
             const k = order[oi];
             if (k >= sc.n || k === selDrawn) continue;
             const o = sc.items[k], it = items[k];
             if (!o.vis || o.you || !it) continue;
-            if (it.kind === "ring" && !pf.grid) continue;
+            if (it.kind === "ring") continue;   // SKY-112: drawn above, always
             uniLabelAt(o, it, it.kind, false);
           }
         }
@@ -18437,9 +18462,26 @@
         sysCamTo(22, s.camLon, 900);
       }
       function sysOverviewDist() { return cw >= 900 && state.sys.prefs.scale === "log" ? Math.min(sysHomeDist(), 95) : sysHomeDist(); }
+      /* SKY-112: the caption of the level; on a phone it gives way to an open card */
+      function sysGuideSync() {
+        const s = state.sys, box = $("sys-level-guide"), G = window.SkyLevelGuide, st = $("sky-stage");
+        if (!box || !G || !st) return;
+        const cd = $("sys-card"), lv = s.level || "solar";
+        const on = state.skyMode === "system3d" && !state.immersive && !s.embody && !s.prefs.motion && s.deepAge == null
+          && !(!st.classList.contains("sk-wide") && cd && !cd.classList.contains("hidden"));
+        const key = on ? lv + "|" + state.lang + "|" + s.prefs.scale : "";
+        if (box._key === key) return;
+        box._key = key;
+        const txt = on && !G.isHidden(storageGet(G.KEY), lv) ? G.text(lv, state.lang, { scale: s.prefs.scale }) : "";
+        box.hidden = !txt;
+        if (!txt) return;
+        setTxt("sys-level-guide-txt", txt);
+        $("sys-level-guide-x").setAttribute("aria-label", state.lang === "en" ? "Close this caption" : "Đóng chú thích");
+      }
       function sysStripSync() {
         const s = state.sys, el = $("sys-strip"), st = $("sky-stage");
         if (!el || !st) return;
+        sysGuideSync();
         const cd = $("sys-card");   // on a narrow scene an open card has the bottom to itself
         const on = state.skyMode === "system3d" && (s.level === "solar" || s.level === "earth") && !state.immersive && !s.embody && !s.prefs.motion && s.deepAge == null
           && !(cw < 900 && cd && !cd.classList.contains("hidden"));
@@ -18467,6 +18509,12 @@
         el.classList.toggle("fade-r", wide && el.scrollLeft < max - 2);
       }
       function sysStripBind() {
+        on("sys-level-guide-x", "click", () => {
+          const G = window.SkyLevelGuide, box = $("sys-level-guide");
+          if (!G || !box) return;
+          storageSet(G.KEY, G.hide(storageGet(G.KEY), state.sys.level || "solar"));
+          box._key = null; box.hidden = true;
+        });
         const strip = $("sys-strip");
         if (strip) {
           strip.addEventListener("scroll", sysStripFade, { passive: true });
@@ -18950,10 +18998,14 @@
             uniEpochSync();
           } else if (s.neighPlay) { s.neighPlay = 0; }
           hide("sys-note", lv !== "solar" || pf.motion);
+          hide("sys-tgl-orbits", !(timeOn || lv === "lani"));   // SKY-112: a tool that changes nothing here is not offered
+          hide("sys-tgl-grid", lv === "earth" || lv === "universe");
+          hide("sys-tgl-axes", !timeOn);
           hide("sys-tgl-trails", lv !== "solar");
           hide("sys-tgl-pluto", lv !== "solar");
           syncCraftToggles();
           hide("sys-btn-surface", !timeOn);
+          syncRailMore();
           const cr = $("uni-crumb");
           if (cr) {
             cr.classList.toggle("hidden", !CM);
@@ -21396,6 +21448,7 @@
           const sign = state.yearOffset > 0 ? "+" : "";
           epochTag = `${sign}${state.yearOffset.toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
         }
+        if (state.skyMode === "system3d" && state.sys.level === "neigh") epochTag = uniEpochTag();   // SKY-112: the stars' epoch, not the planets' clock
         if (state.skyMode !== "cockpit3d" && state.skyMode !== "orbit3d") {
           setTxt("hud-time-mini", epochTag);
         }
@@ -21698,6 +21751,7 @@
 
       function setSkyMode(mode) {
         if (arguments[0] !== "system3d") { const sp = $("sys-strip"), st0 = $("sky-stage"), bd = $("sys-motion-badge"); if (sp) sp.hidden = true; if (bd) bd.hidden = true; if (st0) st0.removeAttribute("data-strip"); }
+        if (mode !== "system3d") { const lg = $("sys-level-guide"); if (lg) { lg.hidden = true; lg._key = null; } state.sys.neighT = 0; state.sys.neighPlay = 0; }   // SKY-112
         // the universe map shows the spacecraft (Webb at L2, the Voyagers, New Horizons…) until the user turns them off
         if (mode === "system3d" && !state.showCraft && !state.craftUserSet) { try { setTimeout(() => { if (state.skyMode === "system3d" && !state.craftUserSet) craftSetLayer(true); }, 0); } catch (e) { /* ignore */ } }
         guideCheck();

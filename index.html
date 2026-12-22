@@ -331,6 +331,12 @@
     .sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     /* SKY-046: on a PC in full screen the scene sheets and the info card keep to a right-hand column (the lab panel takes the left) */
+    /* SKY-099: a wide window (PC) keeps the universe map's sheet, info card and spacecraft sheet in a right-hand column too,
+       so the scene is not hidden behind a full-width panel; the camera moves the focus into the free part */
+    @media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+      #system-controls, #sys-card, #orb-pick-card { left: auto; right: 12px; width: min(460px, 34vw); }
+      #craft-sheet.sk-sheet { left: auto; right: 12px; bottom: 12px; width: min(460px, 34vw); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
+    }
     @media (min-width: 760px) {
       .phone-shell.is-fullscreen #system-controls, .phone-shell.is-fullscreen #orbit-controls, .phone-shell.is-fullscreen #cockpit-controls,
       .phone-shell.is-fullscreen #sys-card, .phone-shell.is-fullscreen #orb-pick-card { left: auto; right: 12px; width: min(460px, 36vw); }
@@ -1147,6 +1153,10 @@
                 <button id="sys-tgl-axes" type="button" title="⟂ Trục" aria-pressed="false"
                   class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="sys-tgl-axes-lbl">⟂ Trục</span>
+                </button>
+                <button id="sys-tgl-gal" type="button" title="🌀 Thiên hà" aria-pressed="false"
+                  class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
+                  <span id="sys-tgl-gal-lbl">🌀 Thiên hà</span>
                 </button>
                 <button id="sys-tgl-pluto" type="button" title="♇ Pluto" aria-pressed="true"
                   class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
@@ -3074,6 +3084,7 @@
   <script src="./assets/cosmic-map.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
+  <script src="./assets/sky-bodies.js"></script>
   <script src="./assets/physics-core.js"></script>
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
@@ -3100,6 +3111,7 @@
   <script src="./app/astronomy/dso-climate.js"></script>
     <script src="./app/astronomy/surface-landmarks.js"></script>
     <script src="./app/astronomy/tno.js"></script>
+    <script src="./app/astronomy/small-bodies.js"></script>
     <script src="./app/astronomy/tonight.js"></script>
     <script src="./app/astronomy/sky-events.js"></script>
     <script src="./app/astronomy/star-life.js"></script>
@@ -3184,11 +3196,14 @@
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
-        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, axes: false, level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 1 };
+        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, axes: "sel", level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 1 };
         try {
           const o = JSON.parse(window.localStorage.getItem(SYS_STORE_KEY) || "null");
           if (o && typeof o === "object") {
-            ["orbits", "grid", "labels", "trails", "pluto", "drop", "axes"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
+            ["orbits", "grid", "labels", "trails", "pluto", "drop"].forEach((k) => { if (typeof o[k] === "boolean") d[k] = o[k]; });
+            // SKY-095: axes are "sel" (the picked / followed body), "all" or "off"; older saves were true (= all) / false (= sel)
+            if (o.axes === "sel" || o.axes === "all" || o.axes === "off") d.axes = o.axes;
+            else if (typeof o.axes === "boolean") d.axes = o.axes ? "all" : "sel";
             if (o.plane === "ecl" || o.plane === "inv" || o.plane === "gal") d.plane = o.plane;
             if (o.motionFrame === "gc" || o.motionFrame === "lsr") d.motionFrame = o.motionFrame;
             if (o.motionSpan === 1 || o.motionSpan === 12 || o.motionSpan === 30) d.motionSpan = o.motionSpan;
@@ -3306,7 +3321,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "(cả đĩa quay minh họa)", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglAxes: "⟂ Trục", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "(cả đĩa quay minh họa)", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục (chọn)", sysTglAxesAll: "⟂ Trục (tất cả)", sysTglAxesOff: "⟂ Tắt trục", sysTglAxesTip: "Chạm để đổi: trục của thiên thể đang chọn, trục mọi hành tinh, hoặc tắt hẳn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
@@ -3845,7 +3860,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "(the disc turns as a whole: illustration)", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglAxes: "⟂ Axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "(the disc turns as a whole: illustration)", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes (picked)", sysTglAxesAll: "⟂ Axes (all)", sysTglAxesOff: "⟂ Axes off", sysTglAxesTip: "Tap to switch: the picked body\u2019s axes, every planet\u2019s, or none", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
@@ -16085,7 +16100,19 @@
         const tv = Math.tan(25 * DEG), th = tv * (Math.max(1, cw) / Math.max(1, ch));
         return 1.2 * Math.max(R / th, R * 0.62 / tv);
       }
-      function sysMinDist() { return state.sys.level === "earth" ? 3 : 1.2; }
+      /* SKY-096: closer than SYS_LOCK_DIST a body stops shrinking (sky-webgl renderSystem f.lockDist) and becomes a globe:
+         a planet, the Moon or the Sun followed by the camera can be approached until it fills most of the screen.
+         The Earth keeps the old limit: zooming further in opens the true-scale Earth–Moon view. */
+      const SYS_LOCK_DIST = 1.2;
+      function sysMinDist() {
+        const s = state.sys;
+        if (s.level === "earth") return 1.75;
+        if (s.level !== "solar" || s.embody) return SYS_LOCK_DIST;
+        const SS = sysSS(), id = s.focusId, b = SS && SS.byId[id];
+        if (!b || id === "Earth") return SYS_LOCK_DIST;
+        const r = b.pxR * 2.4 * (2 * Math.tan(25 * DEG) / Math.max(200, ch)) * SYS_LOCK_DIST;   // world radius at the lock (gain is capped at 2.4 there)
+        return Math.max(0.0015, r * (id === "Saturn" ? 5.9 : 2.7));
+      }
       /* universe levels: neighbours in the zoom chain (earth <-> solar only through focus Earth or the selector) */
       function uniNextLevel(lv) {
         const CM = sysCM(); if (!CM) return "";
@@ -16466,7 +16493,8 @@
         const s = state.sys, SS = sysSS();
         if (!SS || !SS.axisInfo) { f.axes = null; f.axisLabel = ""; return; }
         const sel = s.selectedId && s.selectedId !== "Sun" ? s.selectedId : (s.focusId && s.focusId !== "Sun" ? s.focusId : "");
-        const ids = s.prefs.axes ? SS.BODIES.map((b) => b.id).filter((id) => id !== "Sun") : (sel ? [sel] : []);
+        const am = s.prefs.axes;   // SKY-095: "off" hides every axis (it used to keep the picked body's)
+        const ids = am === "all" ? SS.BODIES.map((b) => b.id).filter((id) => id !== "Sun") : (am === "off" || !sel ? [] : [sel]);
         const ly = s.ltpYear != null && window.SkyLtp ? s.ltpYear : null;   // SKY-057: Earth's axes in another millennium
         if (ly != null && ids.indexOf("Earth") < 0) ids.push("Earth");
         const key = ids.join(",") + "|" + (ly == null ? "" : ly);
@@ -16482,7 +16510,7 @@
           s.axesData = out; s.axesKey = key; s.axesAt = now;
         }
         f.axes = s.axesData || null;
-        f.axisLabel = sel;
+        f.axisLabel = am === "off" && !(ly != null && sel === "Earth") ? "" : sel;
       }
       /* SKY-062: deep time — the Sun's age drives its size and colour, the dusty disc, the planets forming or swallowed,
          the orbits widening and the planetary nebula (app/astronomy/solar-deep-time.js). Positions on the orbits stay at the date shown. */
@@ -17611,23 +17639,32 @@
       }
       /* SKY-045: how far (fraction of the canvas height) to lift the view so its centre sits in the uncovered part */
       let _sysShiftAt = 0, _sysShiftWant = 0;
+      /* SKY-045/099: where the focus should sit, as fractions of the canvas: down (wide sheets and cards at the bottom
+         lift it) and sideways (a side column, as on a PC, moves it into the free part of the screen) */
+      let _sysShiftX = 0;
       function sysViewShiftWanted(ts) {
         if (ts - _sysShiftAt < 200) return _sysShiftWant;
         _sysShiftAt = ts;
         const cv = $("sky-webgl-canvas") || canvas;
-        if (!cv) return (_sysShiftWant = 0);
+        if (!cv) { _sysShiftX = 0; return (_sysShiftWant = 0); }
         const r = cv.getBoundingClientRect();
-        if (r.height < 50) return (_sysShiftWant = 0);
-        let cover = r.bottom;
-        ["sys-card", "system-controls", "physics-lab-dock"].forEach((id) => {
+        if (r.height < 50) { _sysShiftX = 0; return (_sysShiftWant = 0); }
+        let cover = r.bottom, left = r.left, right = r.right;
+        ["sys-card", "system-controls", "physics-lab-dock", "craft-sheet"].forEach((id) => {
           const el = $(id);
           if (!el || el.classList.contains("hidden") || el.hidden) return;
           const b = el.getBoundingClientRect();
-          if (id === "physics-lab-dock" && b.width < r.width * 0.6) return;   // SKY-046: a side panel (PC) leaves the centre clear
-          if (b.height < 4 || b.top < r.top + r.height * 0.3) return;   // a card that fills the screen: nothing to centre on
+          if (b.height < 4 || b.width < 4) return;
+          if (b.width < r.width * 0.6) {   // a side column (PC): keep the focus clear of it horizontally
+            if (b.top > r.top + r.height * 0.75) return;   // a short strip near the bottom corner leaves the centre clear
+            if (b.left + b.width / 2 > r.left + r.width / 2) right = Math.min(right, b.left); else left = Math.max(left, b.right);
+            return;
+          }
+          if (b.top < r.top + r.height * 0.3) return;   // a card that fills the screen: nothing to centre on
           cover = Math.min(cover, b.top);
         });
         const want = ((r.top + r.bottom) / 2 - (r.top + cover) / 2) / r.height;
+        _sysShiftX = right - left > r.width * 0.3 ? Math.max(-0.3, Math.min(0.3, ((left + right) / 2 - (r.left + r.right) / 2) / r.width)) : 0;
         return (_sysShiftWant = Math.max(0, Math.min(0.35, want)));
       }
       function drawSystem3DFrame(ts, dt, simDate) {
@@ -17685,11 +17722,14 @@
           s.neighT = nt; f.neighT = nt;
           if (!s.neighTick || ts - s.neighTick > 100) { s.neighTick = ts; uniEpochSync(); }
         }
+        if (s.targetDist < sysMinDist() && !s.embody) s.targetDist = sysMinDist();   // SKY-096: a new focus with a larger limit
         s.dist += (s.targetDist - s.dist) * (1 - Math.exp(-dt * 8));
-        f.camLon = s.camLon; f.camLat = s.camLat; f.camDist = s.dist;
+        f.camLon = s.camLon; f.camLat = s.camLat; f.camDist = s.dist; f.lockDist = s.level === "solar" ? SYS_LOCK_DIST : 0;
         sysEmbodyFrame(f, dt);   // SKY-066
         s.viewShift = (s.viewShift || 0) + (sysViewShiftWanted(ts) - (s.viewShift || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
         f.viewShift = s.viewShift;
+        s.viewShiftX = (s.viewShiftX || 0) + (_sysShiftX - (s.viewShiftX || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
+        f.viewShiftX = s.viewShiftX;
         f.gain = Math.max(1, Math.min(2.4, Math.pow(home / Math.max(1e-6, s.dist), 0.3)));
 
         if (!s.uiAt || ts - s.uiAt > 250 || ts < s.uiAt) {
@@ -17944,7 +17984,7 @@
           }
         }
         const sel = s.selectedId ? sysScreenOf(bodies, s.selectedId) : null;
-        if (sel && sel.vis && state.showMarkers) {
+        if (sel && sel.vis && state.showMarkers && sel.r < 40) {   // SKY-096: no ring around a globe filling the screen
           ctx.strokeStyle = "rgba(223,188,114,0.95)";
           ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.arc(sel.x, sel.y, sel.r + 5, 0, Math.PI * 2); ctx.stroke();
@@ -18495,8 +18535,11 @@
         { const b = $("sys-btn-edge"); if (b) { b.textContent = s.edge === 1 ? t("edgeAlignLbl") : (s.edge === 2 ? t("edgeResetLbl") : t("edgeLbl")); b.setAttribute("aria-pressed", s.edge ? "true" : "false"); } }
         tg("sys-tgl-labels", "labels", "sysTglLabels", pf.labels);
         tg("sys-tgl-trails", "trails", "sysTglTrails", pf.trails);
-        tg("sys-tgl-axes", "axes", "sysTglAxes", !!pf.axes);
+        tg("sys-tgl-axes", "axes", pf.axes === "all" ? "sysTglAxesAll" : (pf.axes === "off" ? "sysTglAxesOff" : "sysTglAxes"), pf.axes === "all");
+        { const b = $("sys-tgl-axes"); if (b) { b.title = t("sysTglAxesTip"); b.setAttribute("aria-label", t(pf.axes === "all" ? "sysTglAxesAll" : (pf.axes === "off" ? "sysTglAxesOff" : "sysTglAxes")) + ". " + t("sysTglAxesTip")); } }
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
+        tg("sys-tgl-gal", "motion", "sysTglGal", !!pf.motion);   // SKY-100: the galactic-frame trails, one tap from the rail
+        { const b = $("sys-tgl-gal"); if (b) { b.title = t("sysTglGalTip"); b.hidden = s.level !== "solar"; } }
         setTxt("sys-btn-surface-lbl", t("sysTglSurface"));
         setTxt("sys-live", t("sysLive"));
         setTxt("sys-reverse", t("sysRev"));
@@ -18837,12 +18880,16 @@
         on("sys-btn-drop", "click", () => sysToggle("drop"));
         on("sys-btn-edge", "click", sysEdgeStep);
         on("sys-btn-motion", "click", () => setSysMotion(!state.sys.prefs.motion));
+        on("sys-tgl-gal", "click", () => setSysMotion(!state.sys.prefs.motion));
         on("sys-motion-span", "change", (e) => setSysMotionOpt("span", Number(e.target.value)));
         on("sys-motion-frame", "change", (e) => setSysMotionOpt("frame", e.target.value));
         uniEpochBind();
         on("sys-tgl-labels", "click", () => sysToggle("labels"));
         on("sys-tgl-trails", "click", () => sysToggle("trails"));
-        on("sys-tgl-axes", "click", () => { sysToggle("axes"); state.sys.axesAt = 0; });
+        on("sys-tgl-axes", "click", () => {   // SKY-095: picked → all → off → picked
+          const pf = state.sys.prefs; pf.axes = pf.axes === "sel" ? "all" : (pf.axes === "all" ? "off" : "sel");
+          state.sys.axesAt = 0; saveSysPrefs(); syncSystemUI();
+        });
         on("sys-tgl-pluto", "click", () => sysToggle("pluto"));
         on("sys-btn-surface", "click", () => openPlanetOrbitMode(s.selectedId && s.selectedId !== "Pluto" ? s.selectedId : (s.focusId !== "Sun" && s.focusId !== "Pluto" ? s.focusId : "Earth")));
         on("sys-live", "click", sysLive);

@@ -2449,3 +2449,120 @@ test("SKY-108: moons are globes to fly to, sizes to scale; faint rings; one calm
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level; phones keep their layout; the neighbourhood reads in plain words", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const open = async (width, height) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [], glErr = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { const t = m.text(); if (/Shader Error|WebGLProgram|GL_INVALID|layoutStageChrome/i.test(t)) glErr.push(t.slice(0, 400)); });
+    await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
+    await page.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, active: false, authenticated: false, tier: "explorer", methods: [] }) }));
+    await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); if (!localStorage.getItem("skyward_system_v1")) localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) {} });
+    await page.goto(srv.url);
+    await page.waitForFunction(() => document.readyState === "complete");
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(2500);
+    return { page, errors, glErr };
+  };
+  const level = async (page, id) => {
+    await page.evaluate((id) => { const s = document.getElementById("sys-level-sel"); s.value = id; s.dispatchEvent(new Event("change", { bubbles: true })); }, id);
+    await page.waitForTimeout(1800);
+  };
+  const boxes = (page) => page.evaluate(() => {
+    const out = {};
+    for (const id of ["sky-stage", "sys-strip", "system-controls", "sys-card", "sky-right-rail", "sky-zoom-rocker", "sys-level-guide"]) {
+      const e = document.getElementById(id), cs = e && getComputedStyle(e);
+      if (!e || cs.display === "none" || cs.visibility === "hidden") continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > 1 && r.height > 1) out[id] = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+    }
+    return out;
+  });
+  const clean = async (page, where, ids) => {
+    const b = await boxes(page), st = b["sky-stage"], names = (ids || Object.keys(b)).filter((n) => n !== "sky-stage" && b[n]);
+    for (const n of names) assert.ok(b[n].l >= st.l - 1 && b[n].t >= st.t - 1 && b[n].r <= st.r + 1 && b[n].b <= st.b + 1, `${where}: ${n} is cut ${JSON.stringify([b[n], st])}`);
+    for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+      const x = b[names[i]], y = b[names[j]];
+      assert.ok(x.r <= y.l + 1 || y.r <= x.l + 1 || x.b <= y.t + 1 || y.b <= x.t + 1, `${where}: ${names[i]} overlaps ${names[j]} ${JSON.stringify([x, y])}`);
+    }
+    return b;
+  };
+  const txt = (page, id) => page.evaluate((id) => document.getElementById(id).textContent, id);
+  try {
+    for (const [w, h] of [[1920, 934], [1366, 768]]) {
+      const { page, errors, glErr } = await open(w, h), size = w + "x" + h;
+      for (const lv of ["solar", "earth", "neigh", "galaxy", "local", "lani", "universe"]) {
+        await level(page, lv);
+        const b = await clean(page, size + " " + lv + " peek");
+        assert.ok(b["system-controls"] && b["sys-level-guide"], size + " " + lv);
+        await page.click("#sys-btn-time");
+        await page.waitForTimeout(700);
+        await clean(page, size + " " + lv + " open");
+        await page.click("#sys-btn-time");
+        await page.waitForTimeout(500);
+      }
+      // a picked body: the card sits on the sheet, the view is decluttered
+      await level(page, "solar");
+      await page.click('#sys-strip [data-sys-go="Saturn"]');
+      // a software renderer draws few frames a second, so the flight to the planet takes longer
+      await page.waitForFunction(() => window.SkyWebGLEngine.getSystemScreen().aux.closeUp === true, null, { timeout: 60000 });
+      await page.waitForTimeout(1500);
+      await clean(page, size + " card");
+      await page.click("#sys-btn-time");
+      await page.waitForTimeout(700);
+      await clean(page, size + " card, sheet open");
+      // every tool button is as wide as the others; a tall scene shows them all
+      await page.click("#btn-rail-more");
+      await page.waitForTimeout(600);
+      const rail = await page.evaluate(() => {
+        const sc = document.getElementById("sky-rail-scroll");
+        return { widths: [...new Set([...sc.querySelectorAll("button")].filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().width)))], over: sc.scrollHeight - sc.clientHeight, H: document.getElementById("sky-stage").clientHeight };
+      });
+      assert.equal(rail.widths.length, 1, JSON.stringify(rail));
+      if (rail.H >= 750) assert.ok(rail.over <= 1, "all tools visible: " + JSON.stringify(rail));
+      await clean(page, size + " tools");
+      assert.deepEqual(errors, []);
+      assert.deepEqual(glErr, []);
+      // across the 900 px line and back: the sheet changes form cleanly
+      if (w === 1366) {
+        await page.setViewportSize({ width: 700, height: 800 });
+        await page.waitForTimeout(900);
+        assert.equal(await page.evaluate(() => document.getElementById("sky-stage").classList.contains("sk-wide")), false);
+        assert.match(await page.evaluate(() => document.getElementById("system-controls").style.transform), /translate3d/);
+        assert.equal(await page.evaluate(() => document.getElementById("system-controls").style.height), "");
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(900);
+        assert.equal(await page.evaluate(() => document.getElementById("system-controls").style.transform), "");
+        await clean(page, "back to " + size);
+      }
+      await page.close();
+    }
+
+    // a phone: the old layout, plus the caption and the neighbourhood's plain words
+    const { page, errors, glErr } = await open(412, 900);
+    assert.equal(await page.evaluate(() => document.getElementById("sky-stage").classList.contains("sk-wide")), false);
+    await level(page, "neigh");
+    await clean(page, "phone neigh", ["sys-level-guide", "sky-right-rail", "sky-zoom-rocker"]);
+    assert.match(await txt(page, "sys-level-guide-txt"), /ngôi sao gần Mặt Trời/);
+    assert.equal(await txt(page, "hud-time-mini"), "Hiện tại");
+    await page.evaluate(() => window.__skyDebug.uniSetEpoch(61000));
+    await page.waitForTimeout(600);
+    assert.match(await txt(page, "hud-time-mini"), /^Năm [\d.]+ \(\+61\.000 năm\)$/);
+    await level(page, "galaxy");
+    await level(page, "neigh");
+    assert.equal(await txt(page, "hud-time-mini"), "Hiện tại", "leaving the neighbourhood goes back to now");
+    for (const id of ["sys-tgl-orbits", "sys-tgl-axes", "sys-tgl-trails"]) assert.equal(await page.evaluate((id) => document.getElementById(id).classList.contains("hidden"), id), true, id);
+    await page.click("#sys-level-guide-x");
+    assert.equal(await visible(page, "#sys-level-guide"), false);
+    await level(page, "galaxy");
+    assert.equal(await visible(page, "#sys-level-guide"), true, "another level still has its caption");
+    await level(page, "neigh");
+    assert.equal(await visible(page, "#sys-level-guide"), false, "the choice is remembered");
+    assert.deepEqual(errors, []);
+    assert.deepEqual(glErr, []);
+  } finally { await browser.close(); await srv.close(); }
+});

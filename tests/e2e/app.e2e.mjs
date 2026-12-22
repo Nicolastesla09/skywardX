@@ -2366,3 +2366,41 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     assert.deepEqual(pc.glErr, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+/* TEMPORARY (removed in the next commit): the same screens from main, for the owner's before / after pictures */
+test("before pictures from main", { skip, timeout: 240000 }, async () => {
+  const cp = await import("node:child_process"), path = await import("node:path"), http = await import("node:http"), fs = await import("node:fs/promises");
+  const root = "/tmp/sky-before";
+  cp.execSync("git fetch --depth 1 origin main && git worktree add -f " + root + " FETCH_HEAD", { cwd: fileURLToPath(new URL("../../", import.meta.url)) });
+  const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+  const srv = http.createServer(async (req, res) => {
+    const file = path.join(root, path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html");
+    try { const b = await fs.readFile(file); res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" }); res.end(b); } catch (e) { res.writeHead(404); res.end(); }
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    for (const [tag, width, height] of [["before-phone", 390, 800], ["before-pc", 1280, 720]]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) {} });
+      await page.goto("http://127.0.0.1:" + srv.address().port + "/index.html?debug=1");
+      await page.waitForTimeout(2500);
+      const snap = async (name) => {
+        const b64 = (await page.screenshot({ type: "jpeg", quality: width > 900 ? 40 : 55, scale: "css" })).toString("base64");
+        for (let i = 0; i < b64.length; i += 4000) console.log("SKYSHOT " + tag + "-" + name + " " + (i / 4000) + " " + b64.slice(i, i + 4000));
+        await page.waitForTimeout(400);
+      };
+      await page.evaluate(() => window.__skyDebug.openSystem({}));
+      await page.waitForTimeout(5000);
+      await snap("first");
+      for (const id of ["Jupiter", "Mars"]) {
+        await page.evaluate((id) => window.__skyDebug.openSystem({ select: id, focus: true }), id);
+        await page.waitForTimeout(1500);
+        for (let i = 0; i < 24; i++) await page.evaluate(() => window.__skyDebug.uniZoom(0.8));
+        await page.waitForTimeout(4000);
+        await snap(id);
+      }
+      await page.close();
+    }
+  } finally { await browser.close(); srv.close(); }
+});

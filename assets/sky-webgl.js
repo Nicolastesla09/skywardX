@@ -4398,7 +4398,7 @@
       [10000, 20000, 30000, 40000, 50000].forEach((r) => { k = uniCircle(rp, k, r * s, 0); });
       uniLines(THREE, U, g, rp, 0x6f88b8, 0.22, "grid");
       uniEclRing(THREE, U, g, CM, CM.helioToGalacto([0, 0, 0]), 1500, s, 2000);
-      if (real) { const sp = CM.satPlane(); if (sp) uniPlaneRing(THREE, U, g, sp.c, sp.n, 300000, s, 0x9fc4ff, 0.3); }
+      if (real) { const sp = CM.satPlane(); if (sp) L.satRing = uniPlaneRing(THREE, U, g, sp.c, sp.n, 300000, s, 0x9fc4ff, 0.3); }
       {   // the Sun's orbit around the centre (circle of radius R0 at the Sun's height) and its direction of travel (towards l = 90 deg)
         const sun = CM.helioToGalacto([0, 0, 0]), R = CM.R0_LY, SEG = 128, pos = new Float32Array((SEG + 3) * 6);
         let k = 0;
@@ -4597,6 +4597,8 @@
       if (e.mat.uniforms && e.mat.uniforms.uOp) e.mat.uniforms.uOp.value = e.base * fade;
       if (e.obj) e.obj.visible = aidsOn && (e.kind === "grid" ? !!f.show.grid : !!f.show.orbits);
     }
+    // SKY-112: from the home view this ring is far wider than the screen, a stray line through the Galaxy: only while its label is picked
+    if (L.satRing && f.uniSel !== "SatPlane") L.satRing.visible = false;
     const E = L.earth;
     if (E) {
       const bs = S.byBody, T = S.T, ew = bs.Earth.world, el = ew.length() || 1;

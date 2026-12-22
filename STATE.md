@@ -27,7 +27,7 @@ Nhánh `feat/sky-112-pc-layout`, xếp trên SKY-111 (PR #99). Plan và review: 
   - Xong: các đĩa mặt phẳng chỉ còn viền; ranh giới Laniakea và vỏ CMB dùng chung một vật liệu chỉ sáng ở rìa, CMB tăng số đoạn lên 128×80.
 - [x] **T6. Test, ảnh, sổ**: unit cho `level-guide.js`, E2E ở 1920×934, 1366×768 và 412×900 (không đè, không cắt), `docs/PROGRESS.md`, `docs/HANDOFF.md`, tăng `CACHE_NAME` và thêm module mới vào `sw.js`.
   - Xong: tests/level-guide.test.mjs (4) và một E2E SKY-112 ở 1920×934, 1366×768, 412×900; PROGRESS, HANDOFF, CACHE_NAME sky112-1. Unit 326: 323 đạt, 3 lỗi đường dẫn có sẵn. E2E chạm vào bản đồ, bảng, cột nút: đều đạt khi chạy tuần tự (chạy 3 nhóm song song thì 5 ca bị quá giờ, chạy lại từng ca đều đạt). Chưa đẩy lên. Dừng ở đây, còn T7.
-- [ ] **T7. Review Opus**: tự chụp lại đủ các màn, so trước/sau.
+- [x] **T7. Review Opus**: tự chụp lại đủ các màn, so trước/sau. Sửa thêm: vòng mặt phẳng vệ tinh ở cấp Ngân Hà (thành một vạch dọc giữa màn) chỉ hiện khi chọn nhãn của nó; tiêu đề bảng trên PC xuống 2 dòng thay vì bị cụt.
 
 ## Verification
 - `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`. Trên Windows có đúng 3 lỗi có sẵn (đường dẫn có dấu cách: terminology ×2, deploy-cloudflare ×1).

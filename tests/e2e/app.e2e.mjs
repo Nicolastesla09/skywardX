@@ -2294,7 +2294,7 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
       await page.evaluate((id) => { window.__skyDebug.openSystem({ select: id, focus: true }); }, id);
       await page.waitForTimeout(1600);
       // zoom until the globe is large but still whole on a 390 px screen: the figures are for the full disc
-      for (let i = 0; i < 40 && (await body(page, id)).r < 150; i++) { await page.evaluate(() => window.__skyDebug.uniZoom(0.9)); await page.waitForTimeout(120); }
+      for (let i = 0; i < 60 && (await body(page, id)).r < 150; i++) { await page.evaluate(() => window.__skyDebug.uniZoom(0.8)); await page.waitForTimeout(250); }
       await page.waitForTimeout(2200);
       stats[id] = await page.evaluate((id) => window.__skyDebug.sysPixels(id), id);
       console.log("SKYPIX " + id + " " + JSON.stringify(stats[id]));

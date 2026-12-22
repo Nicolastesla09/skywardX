@@ -3441,6 +3441,8 @@
       if (px > SYS_HD_PX && engine.ensureOrbitTextures && b.id !== "Sun") engine.ensureOrbitTextures(b.id);
       const map = tx[lc + "_map_hd"] || (b.def.tex ? tx[b.def.tex] : null) || null;
       if (u.uMap.value !== map) { u.uMap.value = map; u.uHasMap.value = map ? 1 : 0; }
+      const look = u.uKey && global.SkyBodies && global.SkyBodies.LOOK[b.id];
+      if (look && look.key) u.uKey.value = look.key * (tx[lc + "_map_hd"] ? 1 : look.low || 1);   // SKY-101
       const nrm = tx[lc + "_nrm_hd"] || null;
       if (u.uNrm.value !== nrm) { u.uNrm.value = nrm; u.uHasNrm.value = nrm ? 1 : 0; }
       if (b.id === "Earth") {

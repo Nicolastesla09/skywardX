@@ -218,19 +218,19 @@
   `;
 
   /* per-body look: shader defines and atmosphere. SKY-101: `key` is the light on the surface, set per body from the
-     mean brightness of its map so no disc burns to white or turns grey; `inner` is the haze seen inside the limb;
+     mean brightness of its 2K map so no disc burns to white or turns grey (`low` rescales it for the brighter 1K maps drawn while the body is small); `inner` is the haze seen inside the limb;
      `flat` is the flattening (NASA fact sheets). */
   const LOOK = {
     Sun: { def: "SUN" },
-    Mercury: { def: "ROCK", key: 5.2 },
+    Mercury: { def: "ROCK", key: 5.2, low: 0.38 },
     Venus: { def: "VENUS", atmo: [1.0, 0.86, 0.55], amt: 0.7, inner: 0.3, key: 0.62 },
     Earth: { def: "EARTH", atmo: [0.32, 0.6, 1.0], amt: 1.25, inner: 1, key: 1.55, flat: 0.0034 },
-    Moon: { def: "ROCK", key: 5.6 },
-    Mars: { def: "ROCK", atmo: [1.0, 0.62, 0.45], amt: 0.35, inner: 0.35, key: 3.4, flat: 0.0059 },
-    Jupiter: { def: "GAS", key: 0.72, flat: 0.06487 },
-    Saturn: { def: "GAS", ringed: true, key: 0.78, flat: 0.09796 },
+    Moon: { def: "ROCK", key: 5.6, low: 0.27 },
+    Mars: { def: "ROCK", atmo: [1.0, 0.62, 0.45], amt: 0.35, inner: 0.35, key: 3.4, flat: 0.0059, low: 0.47 },
+    Jupiter: { def: "GAS", key: 0.72, flat: 0.06487, low: 1.68 },
+    Saturn: { def: "GAS", ringed: true, key: 0.78, flat: 0.09796, low: 1.23 },
     Uranus: { def: "ICE", atmo: [0.6, 0.9, 1.0], amt: 0.55, key: 1.0, flat: 0.0229 },
-    Neptune: { def: "ICE", atmo: [0.45, 0.62, 1.0], amt: 0.55, key: 1.05, flat: 0.0171 },
+    Neptune: { def: "ICE", atmo: [0.45, 0.62, 1.0], amt: 0.55, key: 1.05, flat: 0.0171, low: 0.8 },
     Pluto: { def: "DWARF", atmo: [0.6, 0.7, 1.0], amt: 0.12, key: 1.0 },
   };
 

@@ -12,7 +12,8 @@ Nhánh `feat/sky-112-pc-layout`, xếp trên SKY-111 (PR #99). Plan và review: 
   - Thanh tìm kiếm + Hỏi đáp: canh giữa, rộng tối đa 760 px từ 1024 px.
 - [x] **T2. Nhìn gần một thiên thể cho sạch** (`index.html` ~17755, `assets/sky-webgl.js` ~4860): khi thiên thể đang theo có bán kính vẽ ≥ 24 px thì ẩn mọi vạch chiếu dọc, ẩn nhãn vùng (vành đai Kuiper, nhật quyển…) và làm mờ còn ~25 % quỹ đạo cùng vệt sáng. Ra toàn cảnh thì hiện lại. Lựa chọn đã lưu của người dùng giữ nguyên.
   - Xong: bán kính vẽ ≥ 24 px thì ẩn vạch chiếu, nhãn vùng, số AU; quỹ đạo và vệt còn 25 % (uniform uDim). Lựa chọn đã lưu không đổi.
-- [ ] **T3. Nền Ngân Hà hết rỗ hạt** (`assets/sky-webgl.js`, `SKY_FRAG`, `initSystemScene`): thêm uniform lệch mip (mặc định 0, chỉ bản đồ Vũ trụ dùng ~2.5) để nền mịn như mây, sao vẫn là các điểm vẽ riêng. Các chế độ khác không đổi pixel.
+- [x] **T3. Nền Ngân Hà hết rỗ hạt** (`assets/sky-webgl.js`, `SKY_FRAG`, `initSystemScene`): thêm uniform lệch mip (mặc định 0, chỉ bản đồ Vũ trụ dùng ~2.5) để nền mịn như mây, sao vẫn là các điểm vẽ riêng. Các chế độ khác không đổi pixel.
+  - Xong: thay vì lệch mip (ảnh trời không có mipmap và đang bị phóng to, nên lệch mip không làm mịn được), bản đồ Vũ trụ dùng một bản sao nhỏ 512×256 đã làm mịn của ảnh. Không đổi shader, các chế độ khác giữ nguyên.
 - [ ] **T4. Láng giềng Mặt Trời dễ hiểu** (`assets/sky-webgl.js` ~4300, `index.html` `uniEpoch*` ~16437, `hud-time-mini` ~21330)
   - Vạch dọc chỉ vẽ cho sao đang chọn, bỏ rừng vạch.
   - Vòng khoảng cách luôn có nhãn "5 / 10 / 15 / 20 năm ánh sáng".

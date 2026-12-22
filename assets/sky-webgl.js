@@ -1448,10 +1448,36 @@
     }, { timeout: 4000 }), 6000);
   }
 
+  /* SKY-112: the universe map's backdrop. Magnified on a PC the sky photo breaks into grain that competes with the map, so
+     that scene alone gets a small smoothed copy (halved in steps); its stars stay separate points. Built once. */
+  function softSkyTexture(THREE, img) {
+    if (engine.softSky) return engine.softSky;
+    let src = img;
+    for (const w of [1024, 512]) {
+      const c = global.document.createElement("canvas");
+      c.width = w; c.height = w / 2;
+      const g = c.getContext("2d");
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(src, 0, 0, c.width, c.height);
+      src = c;
+    }
+    const t = new THREE.CanvasTexture(src);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
+    return (engine.softSky = t);
+  }
+
   function onTextureReady(key, tex) {
     if (key.endsWith("_hd")) return;
     if (key === "milkyway") {
-      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms, engine.orbit.skyUniforms, engine.system && engine.system.skyUniforms].forEach((u) => {
+      if (engine.system && engine.system.skyUniforms) {
+        const u = engine.system.skyUniforms;
+        let soft = tex;
+        try { soft = softSkyTexture(global.THREE, tex.image); } catch (_) {}
+        u.uMilkyWayMap.value = soft;
+        u.uHasMap.value = 1.0;
+      }
+      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms, engine.orbit.skyUniforms].forEach((u) => {
         if (u) {
           u.uMilkyWayMap.value = tex;
           u.uHasMap.value = 1.0;
@@ -5854,6 +5880,7 @@
       engine.texturesLoaded = 0;
       engine.totalTextures = 0;
       engine.textures = {};
+      engine.softSky = null;
       engine.specTextures = {};
       engine.specPending = {};
       engine.hdPending = {};
@@ -7088,8 +7115,10 @@
     try {
       Object.values(engine.textures || {}).forEach((t) => { if (t && t.dispose) t.dispose(); });
       Object.values(engine.specTextures || {}).forEach((t) => { if (t && t.dispose) t.dispose(); });
+      if (engine.softSky) engine.softSky.dispose();
       if (engine.renderer) engine.renderer.dispose();
     } catch (_) {}
+    engine.softSky = null;
     engine.textures = {};
     engine.specTextures = {};
     engine.ready = false;

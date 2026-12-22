@@ -112,6 +112,8 @@
 | 102 | `SKY-105` | Galactic view: direction of travel shortened 12× (labelled, true scale selectable), fading ribbons plus the Sun's track, R0 = 26 673 ly and (11.1, 248.5, 8.5) km/s | P1 | In review (PR #97) | Claude Sonnet 5.6, owner-approved plan batch 1 |
 | 103 | `SKY-106` | The map opens on a globe (last seen body, Saturn first), strip of bodies with a whole-system view, faint orbits, tiny bodies as points of light | P1 | In review (PR #97) | Claude Sonnet 5.6, owner-approved plan batch 1 |
 | 104 | `SKY-108` | Major moons as lit globes (true size ratio, tidally locked, procedural surfaces labelled illustrative), tap to fly to one; Galilean shadows on Jupiter from true geometry; faint rings of Jupiter, Uranus, Neptune; quieter axis drawing | P1 | In review (stacked on PR #97) | SKY-107 (texture pipeline), SKY-109 (shape models) and SKY-110 (real belt catalogue) need JPL / PDS / NASA downloads that the build session cannot reach |
+| 105 | `SKY-110` | Belts, Trojans and Kuiper belt from 17,413 real NASA/JPL SBDB orbits (synthetic fallback); Ceres/Vesta labelled, named objects open a card | Claude Sonnet 5.6 | In PR #98, unit + build pass; E2E on CI; not merged |
+| 106 | `SKY-109` | Real shapes from NASA 3D models: visit Ceres, Vesta, Eros, Itokawa, Bennu; Phobos and Deimos use their shape. No comet model yet | Claude Sonnet 5.6 | In PR #98, unit + build pass; E2E on CI; not merged |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

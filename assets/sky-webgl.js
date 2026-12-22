@@ -3950,6 +3950,12 @@
     const ML = global.SkyMoonLooks, SM = global.SkyMoons;
     if (!ML || !SM || !m.rKm) return null;
     let mesh = S.moonMeshes[m.id];
+    const SH = global.SkyShapes;
+    if (SH && SH.MOONS[m.id] && !(mesh && mesh.userData.shape)) {   // SKY-109: NASA's shape model once its file is in
+      SH.load(m.id);
+      const real3 = SH.mesh(THREE, m.id);
+      if (real3) { if (mesh) { S.scene.remove(mesh); mesh.material.dispose(); } mesh = S.moonMeshes[m.id] = real3; mesh.frustumCulled = false; S.scene.add(mesh); }
+    }
     if (!mesh) {
       if (!S.moonGeo) S.moonGeo = new THREE.SphereGeometry(1, 64, 48);
       mesh = S.moonMeshes[m.id] = new THREE.Mesh(S.moonGeo, ML.moonMaterial(THREE, m.id));
@@ -3961,7 +3967,7 @@
     const d = Math.max(1e-9, mesh.position.distanceTo(cam.position));
     const R = Math.max(real, 2 * wpp * d);
     const ax = SM.AXES_KM[m.id];
-    if (ax) mesh.scale.set(R * ax[0] / m.rKm, R * ax[2] / m.rKm, R * ax[1] / m.rKm); else mesh.scale.setScalar(R);
+    if (ax && !mesh.userData.shape) mesh.scale.set(R * ax[0] / m.rKm, R * ax[2] / m.rKm, R * ax[1] / m.rKm); else mesh.scale.setScalar(R);
     const T = S.T;
     T.a.set(pb.world.x - wx, pb.world.y - wy, pb.world.z - wz).normalize();   // +x to the planet (tidal lock)
     T.b.set(0, 1, 0).applyQuaternion(pb.orient.quaternion);
@@ -3975,6 +3981,28 @@
       if (i >= 0 && u) { const k = 149597870.7 / parentKm; u.value[i].set(m.x * k, m.z * k, -m.y * k, m.rKm / parentKm); }
     }
     return mesh;
+  }
+
+  /* SKY-109: the one asteroid being visited, as a globe at its place on the map. Its drawn size is symbolic
+     (the true one is far below a pixel); it turns once per rotation period, about a pole that is not modelled. */
+  const AST_R = 0.004;
+  function sysAstMesh(THREE, SS, S, f, scale) {
+    const SH = global.SkyShapes, id = f.focusMoon && f.focusMoon.indexOf("ast:") === 0 ? f.focusMoon.slice(4) : "";
+    if (!SH || !id || !SH.byId(id)) return;
+    let mesh = S.moonMeshes[f.focusMoon];
+    if (!mesh) {
+      SH.load(id);
+      mesh = SH.mesh(THREE, id);
+      if (!mesh) return;
+      S.moonMeshes[f.focusMoon] = mesh; mesh.frustumCulled = false; S.scene.add(mesh);
+    }
+    const ms = Number.isFinite(f.simMs) ? f.simMs : Date.now(), p = SH.position(id, ms), w = [0, 0, 0];
+    const dk = f.deep && f.deep.orbit ? f.deep.orbit : 1;
+    SS.mapEclToWorld(scale, p[0] * dk, p[1] * dk, p[2] * dk, w, 0);
+    mesh.visible = true;
+    mesh.position.set(w[0], w[1], w[2]);
+    mesh.scale.setScalar(AST_R);
+    mesh.rotation.set(0, ((ms / 36e5 / SH.byId(id).P) % 1) * 2 * Math.PI, 0);
   }
 
   /* SKY-103: length of a drawn axis from the centre: the usual multiple of the symbol, and only 40 px past the limb
@@ -4954,6 +4982,7 @@
       for (const k in S.moonMeshes) S.moonMeshes[k].visible = false;
       const jup = S.byBody.Jupiter && S.byBody.Jupiter.mat.uniforms.uShadow;
       if (jup) for (let i = 0; i < 4; i++) jup.value[i].set(0, 0, 0, 0);
+      if (lv === "solar" && !immersiveOn) sysAstMesh(THREE, SS, S, f, scale);
       const fm = f.moons, pb = fm && fm.parent ? bs[fm.parent] : null;
       if (pb && lv === "solar" && pb.group.visible && !immersiveOn && fm.list && fm.list.length) {
         const w = pb.world, base = (pb.pxR * f.gain * (/Saturn|Uranus|Neptune/.test(pb.id) ? 2.3 : 1.3) + 13) * wpp * Math.max(w.distanceTo(cam.position), lockD);
@@ -6659,7 +6688,9 @@
   engine.SYS_ZONES = SYS_ZONES;
   /* SKY-108: drawn radius of a moon's globe in world units (0 when not drawn) */
   engine.moonRadiusWorld = function (id) {
-    const S = engine.system, m = S && S.moonMeshes[id], pb = S && global.SkyMoons && global.SkyMoons.byId(id);
+    const S = engine.system, m = S && S.moonMeshes[id];
+    if (String(id).indexOf("ast:") === 0) return AST_R;   // SKY-109: known before the mesh is in
+    const pb = S && global.SkyMoons && global.SkyMoons.byId(id);
     if (!m || !m.visible || !pb) return 0;
     return S.byBody[pb.parent].group.scale.x * pb.rKm / global.SkyMoons.PARENT_KM[pb.parent];
   };

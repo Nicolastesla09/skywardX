@@ -24,6 +24,10 @@ estimates). The rest of the application is not covered by this licence.
 * HYG Database: <https://github.com/astronexus/HYG-Database>
 * d3-celestial: <https://github.com/ofrohn/d3-celestial> (BSD 3-Clause, (c) Olaf Frohn)
 
+## Shapes (assets/shapes)
+
+`Ceres`, `Vesta`, `Eros`, `Itokawa`, `Bennu`: 3D models by NASA Visualization Technology Applications and Development (VTAD). `Phobos`, `Deimos`: NASA/JPL-Caltech. From the model pages under <https://science.nasa.gov/>; credit as named (NASA media usage guidelines, no endorsement implied). Changes: thinned geometry, smaller colour maps, tinted when drawn. Rebuild with `tools/build_shapes.py`.
+
 ## Rebuild
 
 `small-bodies.js`: save the three SBDB queries listed at the top of `tools/build-small-bodies.mjs` into an empty directory and run `node tools/build-small-bodies.mjs <dir>`.

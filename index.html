@@ -1656,6 +1656,14 @@
               </div>
               <p id="sys-card-events" class="text-[12px] text-jade leading-snug"></p>
               <p id="sys-card-moons" class="text-[12px] text-muted leading-snug" hidden></p>
+              <div id="sys-card-ast" class="flex items-center gap-1.5 flex-wrap" hidden>
+                <span id="sys-card-ast-label" class="text-[12px] text-muted"></span>
+                <button type="button" data-ast="Ceres" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Ceres</button>
+                <button type="button" data-ast="Vesta" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Vesta</button>
+                <button type="button" data-ast="Eros" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Eros</button>
+                <button type="button" data-ast="Itokawa" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Itokawa</button>
+                <button type="button" data-ast="Bennu" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">Bennu</button>
+              </div>
               <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
                 <button id="sys-card-surface" type="button" class="px-2 py-1 rounded-lg bg-gold text-obsidian font-bold text-[12px]">🪐 Xem bề mặt</button>
                 <button id="sys-card-follow" type="button" class="px-2 py-1 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]">◎ Bám theo</button>
@@ -3105,6 +3113,7 @@
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/sky-bodies.js"></script>
   <script src="./assets/sky-moons.js"></script>
+  <script src="./assets/sky-shapes.js"></script>
   <script src="./assets/physics-core.js"></script>
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
@@ -17820,7 +17829,8 @@
         if (!c || !E || !E.getSystemScreen) return;
         const sc = E.getSystemScreen(), e = s.level === "solar" && sc.aux ? sysScreenOf(sc.bodies, s.focusId) : null;
         const am = sc.aux && sc.aux.moons, mf = s.moonFocus && am ? am.list.find((o) => o.id === s.moonFocus) : null;
-        const r = mf ? mf.r : (e && e.vis ? e.r : 0), narrow = cw < 900, shown = !c.classList.contains("hidden");
+        const ast = String(s.moonFocus).indexOf("ast:") === 0 && s.dist > 0 ? (E.moonRadiusWorld(s.moonFocus) * Math.max(200, ch)) / (2 * Math.tan(25 * DEG) * s.dist) : 0;   // SKY-109
+        const r = ast || (mf ? mf.r : (e && e.vis ? e.r : 0)), narrow = cw < 900, shown = !c.classList.contains("hidden");
         if (r < 45) s.zoomHand = false;
         if (narrow && shown && r > 60 && !s.zoomHand && !c.hasAttribute("data-fold")) { sysCardFold(true, "auto"); s.zoomFold = true; }
         else if (s.zoomFold && (r < 45 || !narrow)) { s.zoomFold = false; if (c.dataset.autoFold) sysCardFold(false); }
@@ -18278,6 +18288,7 @@
         if (it.info) ev = state.lang === "en" ? it.info.en : it.info.vi;
         if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
+        sysAstRow(it.kind === "asteroid");   // SKY-109
         show(["sys-card-fly"], !!uniFlyDest(it));
         uniLifeCard();   // SKY-065
         show(["sys-card-embody"], false);
@@ -18415,10 +18426,43 @@
         const num = (v) => Math.round(v).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN"), dec = (v) => fmtDec(v, 2);
         const retro = m.retro ? { vi: " (quay ngược)", en: " (retrograde)" } : { vi: "", en: "" };
         showUniCard({ id: "moon:" + id, kind: "moon", vi: MOON_VI[id] || id, en: id, dist: 0, info: {
-          vi: "Vệ tinh của " + sysName(m.parent) + " • bán kính " + num(m.rKm) + " km • cách hành tinh " + num(m.aKm) + " km • " + dec(m.periodD) + " ngày một vòng" + retro.vi + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; bề mặt là hình minh họa." + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
-          en: "Moon of " + sysName(m.parent) + " • radius " + num(m.rKm) + " km • " + num(m.aKm) + " km from the planet • " + dec(m.periodD) + " days per orbit" + retro.en + ". One face always to the planet. Size to scale, distance spread out; the surface is an illustration." + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
+          vi: "Vệ tinh của " + sysName(m.parent) + " • bán kính " + num(m.rKm) + " km • cách hành tinh " + num(m.aKm) + " km • " + dec(m.periodD) + " ngày một vòng" + retro.vi + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "hình dạng và bề mặt: mô hình 3D của NASA/JPL-Caltech." : "bề mặt là hình minh họa.") + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
+          en: "Moon of " + sysName(m.parent) + " • radius " + num(m.rKm) + " km • " + num(m.aKm) + " km from the planet • " + dec(m.periodD) + " days per orbit" + retro.en + ". One face always to the planet. Size to scale, distance spread out; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "shape and surface: the NASA/JPL-Caltech 3D model." : "the surface is an illustration.") + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
         } });
         return true;
+      }
+      /* SKY-109: the asteroids spacecraft have visited, as their real shapes (NASA 3D models) */
+      function sysAstRow(on) {
+        const el = $("sys-card-ast");
+        if (!el) return;
+        el.hidden = !(on && window.SkyShapes && state.sys.level === "solar");
+        if (!el.hidden) setTxt("sys-card-ast-label", state.lang === "en" ? "Visited by spacecraft:" : "Tàu đã tới thăm:");
+      }
+      function sysAstOpen(id) {
+        const s = state.sys, SH = window.SkyShapes, o = SH && SH.byId(id), SS = sysSS(), E = sysEngine();
+        if (!o || !SS || !E || s.level !== "solar") return Promise.resolve(false);
+        return SH.load(id).then((ok) => {
+          if (!ok || s.level !== "solar") return false;
+          if (s.prefs.motion) setSysMotion(false);
+          if (s.focusId !== "Sun") sysFocus("Sun");
+          if (String(s.moonFocus).indexOf("ast:") !== 0) s.astBackDist = s.targetDist;
+          const p = SH.position(id, getSimDate().getTime()), w = [0, 0, 0];
+          SS.mapEclToWorld(s.prefs.scale, p[0], p[1], p[2], w, 0);
+          const r = Math.hypot(w[0], w[1], w[2]) || 1;
+          s.moonFocus = "ast:" + id; s.velLon = 0; s.velLat = 0; s.flyId = "";
+          s.camLon = Math.atan2(-w[0], -w[2]) / DEG + 35; s.camLat = Math.max(-60, Math.min(60, Math.asin(-w[1] / r) / DEG + 15));   // the day side
+          const wpp = (2 * Math.tan(25 * DEG)) / Math.max(200, ch);
+          s.targetDist = Math.max(sysMinDist(), E.moonRadiusWorld("ast:" + id) / (wpp * Math.min(0.14 * ch, 0.34 * cw)));
+          const num = (v, d) => v.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: d });
+          const line = (en) => {
+            const n = (v, d) => v.toLocaleString(en ? "en-US" : "vi-VN", { maximumFractionDigits: d });
+            return en
+              ? `Asteroid • about ${n(o.D, o.D < 10 ? 2 : 0)} km across • turns once in ${n(o.P, 1)} hours • visited by ${o.craft}. Shape and surface: NASA's 3D model. The drawn size is symbolic (far too small to see at this scale); the place follows the JPL orbit and is approximate away from today.`
+              : `Tiểu hành tinh • rộng khoảng ${n(o.D, o.D < 10 ? 2 : 0)} km • tự quay một vòng ${n(o.P, 1)} giờ • tàu ${o.craft} đã tới. Hình dạng và bề mặt: mô hình 3D của NASA. Kích thước vẽ tượng trưng (thật thì quá nhỏ để thấy ở tỉ lệ này); vị trí theo quỹ đạo JPL, càng xa hôm nay càng gần đúng.`;
+          };
+          showUniCard({ id: "ast:" + id, kind: "asteroid", vi: id, en: id, dist: 0, info: { vi: line(false), en: line(true) } });
+          return true;
+        });
       }
       /* a tap on a moon's globe or dot */
       function sysMoonHit(clientX, clientY) {
@@ -18539,6 +18583,7 @@
         if (state.sys.ltpYear != null) sysLtpSet(null);   // SKY-057
         state.sys.selectedId = "";
         state.sys.uniSel = null;
+        if (String(state.sys.moonFocus).indexOf("ast:") === 0) { state.sys.moonFocus = ""; if (state.sys.astBackDist > 0) state.sys.targetDist = state.sys.astBackDist; }
         if (state.sys.moonFocus) { const m = window.SkyMoons && window.SkyMoons.byId(state.sys.moonFocus); state.sys.moonFocus = ""; if (m) sysShowBodyKeep(m.parent); }
         sysStripSync();
         syncZoomRockerPosition();
@@ -18553,6 +18598,7 @@
           const tx = [on ? t(am.exact ? "sysMoonsExact" : "sysMoonsApprox").replace("{n}", am.n) : "", ring].filter(Boolean).join(" • ");
           if (el) { el.hidden = !tx; if (tx) setTxt("sys-card-moons", tx); }
         }
+        sysAstRow(id === "Sun");   // SKY-109
         sysDeepCard();   // SKY-062
         { const eb = $("sys-card-embody"); if (eb) { eb.classList.toggle("hidden", !(id === "Sun" || EMB_FACTS[id])); eb.textContent = id === "Sun" ? (state.lang === "en" ? "🎭 Be a ray of sunlight" : "🎭 Thành tia nắng") : (state.lang === "en" ? "🎭 Play it" : "🎭 Nhập vai"); } }   // SKY-066
         setTxt("sys-card-l-helio", t("sysLHelio"));
@@ -19211,6 +19257,7 @@
         on("sys-ltp-now", "click", () => sysLtpSet(sysLtpNowYear()));
         on("sys-ltp-chip", "click", () => sysLtpSet(null));
         on("sys-card-surface", "click", () => { if (s.selectedId) openPlanetOrbitMode(s.selectedId); });
+        for (const b of document.querySelectorAll("#sys-card-ast [data-ast]")) b.addEventListener("click", () => { sysAstOpen(b.dataset.ast); });
         on("sys-card-follow", "click", () => { if (!s.selectedId) return; sysFocus(s.focusId === s.selectedId ? "Sun" : s.selectedId); });
         on("sys-card-fly", "click", () => {
           cockpitFlyNow(s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId));
@@ -19242,6 +19289,7 @@
           ckState: () => { const c = state.cockpit; return { mode: state.skyMode, phase: c.phase, destType: c.destType, targetId: c.targetId, label: c.destLabel, ra: c.destRa, dec: c.destDec, distLy: c.destDistLy }; },
           uniZoom: (f) => sysZoomBy(f, true),
           moonOpen: (id) => sysMoonOpen(id),
+          astOpen: (id) => sysAstOpen(id),
           smallBodies: () => ensureSmallBodies(),
           smallTap: (name) => { const E = sysEngine(), aux = E && E.getSystemScreen().aux; const o = aux && aux.small && aux.small.named.find((a) => a.name === name && a.vis); if (!o) return false; const r = canvas.getBoundingClientRect(); sysTapAt(r.left + o.x * (r.width / cw), r.top + o.y * (r.height / ch)); return true; },
           sysPixels: (id) => window.SkyWebGLEngine.readBodyPixels(id),   // SKY-101

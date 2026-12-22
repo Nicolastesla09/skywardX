@@ -2163,6 +2163,16 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     await page.waitForTimeout(600);
     assert.match(await page.textContent("#sys-card-events"), /NASA\/JPL/);
     await snap(page, "sb-ceres");
+    // SKY-109: visiting an asteroid shows its real shape
+    for (const ast of ["Vesta", "Itokawa"]) {
+      assert.equal(await page.evaluate((id) => window.__skyDebug.astOpen(id), ast), true, ast);
+      await page.waitForTimeout(3500);
+      assert.equal(await page.textContent("#sys-card-name"), ast);
+      assert.equal(await page.evaluate((id) => !!window.SkyWebGLEngine.system.moonMeshes["ast:" + id]?.visible, ast), true, ast);
+      await snap(page, "sh-" + ast);
+    }
+    await page.evaluate(() => window.__skyDebug.sysSelect("Sun", true));
+    await page.waitForTimeout(1500);
     // SKY-096: follow Jupiter and zoom in: it grows from a symbol into a globe filling most of the screen
     await page.evaluate(() => window.__skyDebug.openSystem({ select: "Jupiter", focus: true }));
     await page.waitForTimeout(1500);

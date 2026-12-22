@@ -9,6 +9,7 @@
 | `stars-hyg.js` | all 119,625 HYG stars (catalogue numbers, position, magnitude, distance, spectrum), loaded only by the star search | HYG Database v4.1 (David Nash) | CC BY-SA 4.0 |
 | `stories.js` | 55 spoken stories (vi, en), plus 22 cosmic topic stories under `topics` | written for this project; numbers are standard textbook values or are computed by the app; each number is listed in `nums` with its source | not part of the CC BY-SA files |
 | `galaxies.js` | 681 Local Volume + 10,111 NGC/IC galaxies | Local Volume Database v1.1.3 (A. Pace, CC0), OpenNGC | CC BY-SA 4.0 (OpenNGC), CC0 (LVDB) |
+| `small-bodies.js` | ~17,400 asteroid, Jupiter Trojan and trans-Neptunian orbits (brightest by absolute magnitude), loaded with the universe map | NASA/JPL Small-Body Database, SBDB Query API | U.S. government (NASA/JPL-Caltech) data; credit NASA/JPL |
 | `names-vi.js` | Vietnamese names and aliases | project-authored | project licence |
 
 ## Notice
@@ -24,6 +25,8 @@ estimates). The rest of the application is not covered by this licence.
 * d3-celestial: <https://github.com/ofrohn/d3-celestial> (BSD 3-Clause, (c) Olaf Frohn)
 
 ## Rebuild
+
+`small-bodies.js`: save the three SBDB queries listed at the top of `tools/build-small-bodies.mjs` into an empty directory and run `node tools/build-small-bodies.mjs <dir>`.
 
 Download the inputs into a fresh empty directory and run, with the Python isolated mode:
 

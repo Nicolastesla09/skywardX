@@ -3415,7 +3415,7 @@
     for (let k = 0; k < GR; k++) aux.rings.push({ au: SS.GRID_AU.log[k], x: 0, y: 0, vis: false, rpx: 0 });
     aux.zones = SYS_ZONES.map((z) => ({ id: z.id, x: 0, y: 0, vis: false }));
     aux.tno = tno ? tno.map((t) => ({ id: t.id, x: 0, y: 0, vis: false, rAU: 0 })) : [];
-    aux.small = zones && zones.gpu ? { inner: zones.gpu.inner.count, outer: zones.gpu.outer.count, on: false } : null;   // SKY-098 (tests)
+    aux.small = zones && zones.gpu ? { inner: zones.gpu.inner.count, outer: zones.gpu.outer.count, on: false, source: "synthetic", named: [] } : null;   // SKY-098 / SKY-110
     let coarse = false;
     try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
 
@@ -3792,9 +3792,11 @@
     let coarse = false;
     try { coarse = !!(global.matchMedia && global.matchMedia("(pointer:coarse)").matches); } catch (_) {}
     const k = coarse ? 0.6 : 1;   // phones: fewer points
-    const g = G.generate({ belt: Math.round(12000 * k), hilda: Math.round(600 * k), trojan: Math.round(1500 * k), cold: Math.round(1800 * k), hot: Math.round(900 * k), plutino: Math.round(700 * k), scattered: Math.round(500 * k) });
+    const synth = () => G.generate({ belt: Math.round(12000 * k), hilda: Math.round(600 * k), trojan: Math.round(1500 * k), cold: Math.round(1800 * k), hot: Math.round(900 * k), plutino: Math.round(700 * k), scattered: Math.round(500 * k) });
     const U = { uT: { value: 0 }, uMode: { value: 0 }, uK: { value: 40 }, uR0: { value: 0.25 }, uDk: { value: 1 }, uPxH: { value: 800 }, uDpr: { value: 1 }, uWorld: { value: 0.0025 }, uBase: { value: 1.3 }, uAlpha: { value: 0.55 } };
-    const build = (sel) => {
+    const P = G.POP;
+    const isInner = (p) => p === P.BELT || p === P.HILDA || p === P.TROJAN;
+    const geometry = (g, sel) => {
       const idx = []; for (let i = 0; i < g.n; i++) if (sel(g.pop[i])) idx.push(i);
       const n = idx.length, e0 = new Float32Array(n * 4), e1 = new Float32Array(n * 4), pp = new Float32Array(n), pos = new Float32Array(n * 3);
       idx.forEach((j, m) => {
@@ -3807,21 +3809,34 @@
       geo.setAttribute("aEl0", new THREE.BufferAttribute(e0, 4));
       geo.setAttribute("aEl1", new THREE.BufferAttribute(e1, 4));
       geo.setAttribute("aPop", new THREE.BufferAttribute(pp, 1));
-      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { uAlpha: { value: sel(0) ? 0.55 : 0.8 }, uBase: { value: sel(0) ? 1.3 : 1.6 } }), vertexShader: SMALL_VERT, fragmentShader: SMALL_FRAG, transparent: true, depthWrite: false });
+      return { geo, count: n };
+    };
+    const build = (g, inner) => {
+      const { geo, count } = geometry(g, (p) => isInner(p) === inner);
+      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { uAlpha: { value: inner ? 0.55 : 0.8 }, uBase: { value: inner ? 1.3 : 1.6 } }), vertexShader: SMALL_VERT, fragmentShader: SMALL_FRAG, transparent: true, depthWrite: false });
       const pts = new THREE.Points(geo, mat);
       pts.frustumCulled = false; pts.visible = false;
       scene.add(pts);
-      return { pts, ecl: new Float32Array(0), pos: new Float32Array(0), geo, n: 0, count: n, mat };
+      return { pts, ecl: new Float32Array(0), pos: new Float32Array(0), geo, n: 0, count, mat };
     };
-    const P = G.POP;
-    const inner = build((p) => p === P.BELT || p === P.HILDA || p === P.TROJAN);
-    const outer = build((p) => p === P.COLD || p === P.HOT || p === P.PLUTINO || p === P.SCATTERED);
-    return { inner, outer, U, G };
+    const g0 = synth();
+    const Z = { inner: build(g0, true), outer: build(g0, false), U, G, source: "synthetic", cat: null };
+    /* SKY-110: swap in the real catalogue (same orbit format) once it has loaded */
+    Z.useCatalogue = (data) => {
+      const g = G.fromCatalogue(data, k);
+      [[Z.inner, true], [Z.outer, false]].forEach(([L, inner]) => {
+        const { geo, count } = geometry(g, (p) => isInner(p) === inner);
+        L.pts.geometry.dispose(); L.pts.geometry = geo; L.geo = geo; L.count = count;
+      });
+      Z.cat = g; Z.source = "jpl";
+    };
+    return Z;
   }
   /* per frame: simulation time, the map's distance scale, pixel scale */
   function sysSmallBodiesFrame(SS, S, f, scale, ch) {
     const Z = S.zones && S.zones.gpu;
     if (!Z) return;
+    if (!Z.cat && global.SkySmallBodyData) { try { Z.useCatalogue(global.SkySmallBodyData); } catch (e) { global.SkySmallBodyData = null; } }
     const sc = SS.SCALES[scale] || SS.SCALES.log, log = scale === "log" || !SS.SCALES[scale];
     const t = Z.G.yearsSinceJ2000(Number.isFinite(f.simMs) ? f.simMs : Date.now()), dk = f.deep && f.deep.orbit ? f.deep.orbit : 1;
     const pxh = ch / (2 * Math.tan(25 * DEG)), dpr = engine.renderer ? engine.renderer.getPixelRatio() : 1;
@@ -3829,6 +3844,22 @@
       const u = m.uniforms;
       u.uT.value = t; u.uMode.value = log ? 0 : 1; u.uK.value = sc.k; u.uR0.value = sc.r0 || 0.25; u.uDk.value = dk;
       u.uPxH.value = pxh; u.uDpr.value = dpr;
+    });
+  }
+  /* SKY-110: where the named catalogue asteroids are on screen (for their labels and for a tap). Same orbit maths as the GPU. */
+  function sysSmallNamed(SS, S, f, scale, cam, cw, ch) {
+    const Z = S.zones && S.zones.gpu, A = S.aux.small;
+    if (!Z || !A || !Z.cat) return;
+    if (A.named.length !== Z.cat.named.length) A.named = Z.cat.named.map((o) => ({ name: o.name, number: o.number, H: o.H, a: o.a, e: o.e, i: o.i, idx: o.idx, group: o.group, x: 0, y: 0, vis: false, depth: 0, rAU: 0 }));
+    A.source = Z.source; A.inner = Z.inner.count; A.outer = Z.outer.count;
+    if (!A.on) { A.named.forEach((o) => { o.vis = false; }); return; }
+    const t = Z.U.uT.value, dk = Z.U.uDk.value || 1, p = [0, 0, 0], w = [0, 0, 0];
+    A.named.forEach((o) => {
+      Z.G.position(Z.cat.el, Z.cat.nn, o.idx, t, p);
+      o.rAU = Math.hypot(p[0], p[1], p[2]) * dk;
+      SS.mapEclToWorld(scale, p[0] * dk, p[1] * dk, p[2] * dk, w, 0);
+      sysProject(S, cam, w[0], w[1], w[2], cw, ch, o);
+      o.vis = o.vis && o.x >= 0 && o.x <= cw && o.y >= 0 && o.y <= ch && (o.group !== "tno" || scale !== "inner");
     });
   }
   /* Distant dwarf planets + TESS TNO-2 (app/astronomy/tno.js): orbit loops and a dot each; label anchors in aux.tno.
@@ -4982,6 +5013,7 @@
         a.vis = a.vis && !!on;
       }
     }
+    sysSmallNamed(SS, S, f, scale, cam, cw, ch);
     if (S.aux.tno && S.tno) {
       for (let k = 0; k < S.tno.length; k++) {
         const t = S.tno[k], a = S.aux.tno[k];

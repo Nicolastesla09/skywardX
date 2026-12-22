@@ -3290,7 +3290,7 @@
           uniUnitYr: "năm", uniUnitMyr: "triệu năm", uniUnitGyr: "tỉ năm",
           uniDist: "Khoảng cách", uniType: "Loại", uniFromSun: "Cách Mặt Trời",
           uniTypeStar: "Sao", uniTypeGalaxy: "Thiên hà", uniTypeBh: "Hố đen siêu khối lượng", uniTypeCluster: "Đám thiên hà",
-          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên", uniTypeTno: "Vật thể ngoài Hải Vương", uniTypeTnoCand: "Ứng viên hành tinh lùn (mới phát hiện)",
+          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Vật thể ngoài Hải Vương", uniTypeTnoCand: "Ứng viên hành tinh lùn (mới phát hiện)",
           uniApprox: "Giá trị gần đúng.", uniIllus: "Minh họa, không phải số đo.",
           uniUnitLy: "năm ánh sáng", uniUnitMly: "triệu năm ánh sáng", uniUnitGly: "tỉ năm ánh sáng", uniUnitKm: "km",
           uniFail: "Không hiển thị được cấp bản đồ này. Quay về Hệ Mặt Trời.",
@@ -3830,7 +3830,7 @@
           uniUnitYr: "years", uniUnitMyr: "million years", uniUnitGyr: "billion years",
           uniDist: "Distance", uniType: "Type", uniFromSun: "From the Sun",
           uniTypeStar: "Star", uniTypeGalaxy: "Galaxy", uniTypeBh: "Supermassive black hole", uniTypeCluster: "Galaxy cluster",
-          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite", uniTypeTno: "Trans-Neptunian object", uniTypeTnoCand: "Dwarf-planet candidate (new discovery)",
+          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Trans-Neptunian object", uniTypeTnoCand: "Dwarf-planet candidate (new discovery)",
           uniApprox: "Approximate value.", uniIllus: "Illustrative, not a measurement.",
           uniUnitLy: "light-years", uniUnitMly: "million light-years", uniUnitGly: "billion light-years", uniUnitKm: "km",
           uniFail: "This map level could not be drawn. Back to the Solar System.",
@@ -7324,6 +7324,16 @@
 
       /* real galaxies for the universe map (assets/catalog/galaxies.js, ~420 kB): loaded when the map opens, never at start-up.
          Until it arrives (or if it fails) the map keeps its illustrative fallback. */
+      /* SKY-110: the real asteroid / Trojan / Kuiper-belt orbits (~330 kB, NASA/JPL SBDB), loaded with the map;
+         until then (or offline on a first visit) the belts are the synthetic sample */
+      var _smallPromise = null;
+      function ensureSmallBodies() {
+        const SC = window.SkyCatalog;
+        if (window.SkySmallBodyData) return Promise.resolve(true);
+        if (!SC) return Promise.resolve(false);
+        if (!_smallPromise) _smallPromise = SC.loadScript("./assets/catalog/small-bodies.js").then(() => !!window.SkySmallBodyData).catch(() => { _smallPromise = null; return false; });
+        return _smallPromise;
+      }
       var _galPromise = null;
       function ensureGalaxyCatalog() {
         const CM = window.SkyCosmicMap, SC = window.SkyCatalog;
@@ -18043,6 +18053,19 @@
             ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
           }
         }
+        // SKY-110: the two best-known catalogue asteroids are named on the map; the others open on a tap
+        if (aux.small && aux.small.named && pf.labels) {
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(214,198,170,0.85)";
+          for (const a of aux.small.named) {
+            if (!a.vis || (a.name !== "Ceres" && a.name !== "Vesta") || sysOccluded(a)) continue;
+            const txt = "• " + a.name, w = ctx.measureText(txt).width;
+            const c = [[a.x - 2, a.y - 7], [a.x - w + 6, a.y - 7]], j = sysPlaceAt(c, w, 12, a.depth);
+            if (j < 0) continue;
+            sysReserve(c[j][0], c[j][1], w, 12);
+            ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
+          }
+        }
         const sel = s.selectedId ? sysScreenOf(bodies, s.selectedId) : null;
         if (sel && sel.vis && state.showMarkers && sel.r < 40) {   // SKY-096: no ring around a globe filling the screen
           ctx.strokeStyle = "rgba(223,188,114,0.95)";
@@ -18220,7 +18243,7 @@
         sysCardFold(false);
         if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
-        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon", tno: "uniTypeTno", tnoCand: "uniTypeTnoCand" }[it.kind] || "uniTypeStar";
+        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon", tno: "uniTypeTno", tnoCand: "uniTypeTnoCand", asteroid: "uniTypeSmall" }[it.kind] || "uniTypeStar";
         const gt = it.kind === "galaxy" && it.gtype ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
         const st = CM.hasGalaxyData() ? CM.galaxyStats() : null;
         setTxt("sys-card-name", it.you ? t("uniYouHere") : uniItemText(it));
@@ -18421,7 +18444,31 @@
         if (moon && sysMoonOpen(moon)) return;
         const hit = sysHitAt(x, y);
         if (hit) sysSelect(hit.id, { focus: false });
-        else { const tn = sysTnoHitAt(x, y); if (tn) showUniCard(tn); else hideSysCard(); }
+        else { const tn = sysTnoHitAt(x, y) || sysSmallHitAt(x, y); if (tn) showUniCard(tn); else hideSysCard(); }
+      }
+      /* SKY-110: a tap near a named catalogue asteroid, Trojan or Kuiper-belt object opens its card */
+      function sysSmallHitAt(clientX, clientY) {
+        const E = sysEngine();
+        if (!E || !canvas) return null;
+        const aux = E.getSystemScreen().aux, list = aux && aux.small && aux.small.named;
+        if (!list || !aux.small.on) return null;
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
+        let o = null, bd = 16;
+        list.forEach((a) => { if (!a.vis) return; const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; o = a; } });
+        return o ? sysSmallCard(o) : null;
+      }
+      function sysSmallCard(o) {
+        const nf = (v, d, loc) => v.toLocaleString(loc, { maximumFractionDigits: d });
+        const au = o.rAU, P = Math.pow(o.a, 1.5);
+        const kind = o.group === "tjn" ? ["Thiên thể Trojan của Sao Mộc", "Jupiter Trojan"] : o.group === "tno" ? ["Thiên thể ngoài Sao Hải Vương", "Trans-Neptunian object"] : ["Tiểu hành tinh", "Asteroid"];
+        const line = (en) => {
+          const L = en ? "en-US" : "vi-VN", n = (v, d) => nf(v, d, L);
+          return en
+            ? `${kind[1]}${o.number ? " no. " + o.number : ""} • now ${n(au, au < 10 ? 2 : 0)} au from the Sun • mean distance ${n(o.a, 2)} au, ${n(P, P < 20 ? 1 : 0)} years per lap, tilted ${n(o.i, 1)}° • absolute magnitude H ${n(o.H, 2)}. Orbit from the NASA/JPL Small-Body Database (two-body, so the place is approximate).`
+            : `${kind[0]}${o.number ? " số " + o.number : ""} • hiện cách Mặt Trời ${n(au, au < 10 ? 2 : 0)} AU • khoảng cách trung bình ${n(o.a, 2)} AU, ${n(P, P < 20 ? 1 : 0)} năm một vòng, nghiêng ${n(o.i, 1)}° • độ sáng tuyệt đối H ${n(o.H, 2)}. Quỹ đạo lấy từ cơ sở dữ liệu thiên thể nhỏ của NASA/JPL (tính hai vật nên vị trí là gần đúng).`;
+        };
+        return { id: "small:" + o.name, kind: "asteroid", vi: o.name, en: o.name, dist: 0, info: { vi: line(false), en: line(true) } };
       }
       /* a tap near a distant dwarf planet / TESS TNO-2 dot (log scale) opens its card */
       function sysTnoHitAt(clientX, clientY) {
@@ -18838,6 +18885,7 @@
         const entering = state.skyMode !== "system3d";
         setSkyMode("system3d");
         ensureGalaxyCatalog();
+        ensureSmallBodies();
         if (entering) {
           s.speed = "live"; s.paused = false; s.dir = 1;
           s.dist = 0; s.camLat = 32; s.camLon = 0; s.velLon = 0; s.velLat = 0;
@@ -19194,6 +19242,8 @@
           ckState: () => { const c = state.cockpit; return { mode: state.skyMode, phase: c.phase, destType: c.destType, targetId: c.targetId, label: c.destLabel, ra: c.destRa, dec: c.destDec, distLy: c.destDistLy }; },
           uniZoom: (f) => sysZoomBy(f, true),
           moonOpen: (id) => sysMoonOpen(id),
+          smallBodies: () => ensureSmallBodies(),
+          smallTap: (name) => { const E = sysEngine(), aux = E && E.getSystemScreen().aux; const o = aux && aux.small && aux.small.named.find((a) => a.name === name && a.vis); if (!o) return false; const r = canvas.getBoundingClientRect(); sysTapAt(r.left + o.x * (r.width / cw), r.top + o.y * (r.height / ch)); return true; },
           sysPixels: (id) => window.SkyWebGLEngine.readBodyPixels(id),   // SKY-101
           newsFetch: () => newsFetch(true),
           sysDebug: () => window.SkyWebGLEngine.debugSystem(),

@@ -73,3 +73,32 @@ test("Kepler positions: radius between perihelion and aphelion, one orbit per pe
   const mi = (P) => { let s = 0, n = 0; for (let i = 0; i < g2.n; i++) if (g2.pop[i] === P) { s += g2.el[i * 6 + 2]; n++; } return s / n / DEG; };
   assert.ok(mi(SB.POP.COLD) < 4 && mi(SB.POP.HOT) > 12, `${mi(SB.POP.COLD)} ${mi(SB.POP.HOT)}`);
 });
+
+test("SKY-110: the catalogue is real (Ceres and Vesta where JPL Horizons puts them) and shows the Kirkwood gaps", () => {
+  globalThis.window = {};
+  require("../assets/catalog/small-bodies.js");
+  const data = globalThis.window.SkySmallBodyData;
+  delete globalThis.window;
+  const g = SB.fromCatalogue(data);
+  assert.ok(g.n > 15000, String(g.n));
+  assert.match(g.source, /JPL/);
+  // heliocentric ecliptic J2000 vectors from JPL Horizons, 2026-12-22 00:00 TDB
+  const ref = { Ceres: [-0.5801300, 2.5429392, 0.1873644], Vesta: [2.0097758, 1.4914842, -0.2889994] };
+  const t = SB.yearsSinceJ2000(Date.UTC(2026, 11, 22)), p = [0, 0, 0];
+  for (const [name, v] of Object.entries(ref)) {
+    const o = g.named.find((x) => x.name === name);
+    assert.ok(o, name);
+    SB.position(g.el, g.nn, o.idx, t, p);
+    const cos = (p[0] * v[0] + p[1] * v[1] + p[2] * v[2]) / (Math.hypot(...p) * Math.hypot(...v));
+    const off = Math.acos(Math.min(1, cos)) / DEG;
+    assert.ok(off < 0.5, `${name}: ${off.toFixed(3)} deg`);
+    assert.ok(Math.abs(Math.hypot(...p) - Math.hypot(...v)) < 0.01, name);
+  }
+  const as = []; for (let i = 0; i < g.n; i++) if (g.pop[i] === SB.POP.BELT) as.push(g.el[i * 6]);
+  const dens = (c, w) => as.filter((x) => Math.abs(x - c) < w).length / (2 * w);
+  for (const [c, w] of [[2.502, 0.015], [2.825, 0.012], [2.958, 0.008]]) {
+    const inGap = dens(c, w), beside = (dens(c - 3 * w, w) + dens(c + 3 * w, w)) / 2;
+    assert.ok(inGap < 0.4 * beside, `gap at ${c}: ${inGap} vs ${beside}`);
+  }
+  assert.equal(SB.fromCatalogue(data, 0.6).n, Math.round(data.groups.belt * 0.6) + Math.round(data.groups.tjn * 0.6) + Math.round(data.groups.tno * 0.6));
+});

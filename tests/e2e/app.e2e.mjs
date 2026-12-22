@@ -2153,6 +2153,16 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     await page.evaluate(() => window.__skyDebug.sysSelect("Sun", true));
     await page.waitForTimeout(2000);
     await snap(page, "phone-solar");
+    // SKY-110: the belts are the real JPL catalogue once it has loaded, and Ceres opens its card on a tap
+    assert.equal(await page.evaluate(() => window.__skyDebug.smallBodies()), true);
+    await page.waitForTimeout(800);
+    const cat = await page.evaluate(() => window.SkyWebGLEngine.getSystemScreen().aux.small);
+    assert.ok(cat.source === "jpl" && cat.inner > 6000 && cat.outer > 1000, JSON.stringify([cat.source, cat.inner, cat.outer]));
+    await snap(page, "sb-solar");
+    assert.equal(await page.evaluate(() => window.__skyDebug.smallTap("Ceres")), true);
+    await page.waitForTimeout(600);
+    assert.match(await page.textContent("#sys-card-events"), /NASA\/JPL/);
+    await snap(page, "sb-ceres");
     // SKY-096: follow Jupiter and zoom in: it grows from a symbol into a globe filling most of the screen
     await page.evaluate(() => window.__skyDebug.openSystem({ select: "Jupiter", focus: true }));
     await page.waitForTimeout(1500);

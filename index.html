@@ -19,17 +19,25 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#07090F" />
-  <link rel="icon" href="./assets/planets/earth.webp" />
+  <link rel="icon" type="image/png" sizes="48x48" href="./assets/icons/favicon-48.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
   <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="./assets/equations.css" />
   <link rel="stylesheet" href="./assets/physics-lab.css" />
   <link rel="stylesheet" href="./assets/ui-upgrade.css" />
   <link rel="stylesheet" href="./assets/skyward.css" />
   <style>
+    /* SKY-089: comfort settings. Text size scales the reading pages (not the sky canvas, whose hit tests use pixels). */
+    html { --ui-zoom: 1; }
+    #tab-panel-via, #tab-panel-tuvi, #tab-panel-profile, #tab-panel-news, #tab-panel-settings, #help-chat .help-log { zoom: var(--ui-zoom); }
+    #comfort-motion { min-width: 64px; }
+    .comfort-size[data-scale="1.25"] { font-size: 17px; }
+    .comfort-size[aria-pressed="true"], #comfort-motion[aria-checked="true"] { border-color: #DFBC72; color: #DFBC72; }
+    html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+    html.is-offline #net-pill { display: inline-flex; }
+    #net-pill { display: none; position: absolute; z-index: 60; left: 50%; transform: translateX(-50%); top: calc(6px + env(safe-area-inset-top, 0px)); align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: rgba(7, 9, 15, .92); border: 1px solid rgba(223, 188, 114, .55); color: #F4F0E8; pointer-events: auto; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { touch-action: manipulation; } /* page pinch-zoom works outside the sky stage; no double-tap zoom */
     html, body {
@@ -2667,6 +2675,29 @@
               <ul id="guide-set-list" class="guide-set-list"></ul>
             </section>
 
+            <!-- SKY-089: comfort settings (text size, less motion, backup of the user's own settings) -->
+            <section id="comfort-card" class="e-card p-4 text-xs space-y-3" aria-labelledby="comfort-title">
+              <p id="comfort-title" class="font-mono text-gold text-[12px] font-bold">🙂 DỄ DÙNG HƠN</p>
+              <div class="flex items-center justify-between gap-2">
+                <span id="comfort-size-lbl" class="text-ivory text-[13px]">Cỡ chữ các trang</span>
+                <div class="flex gap-1" role="group" aria-labelledby="comfort-size-lbl">
+                  <button type="button" class="comfort-size px-3 py-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-ivory text-[13px]" data-scale="1" aria-pressed="true">A</button>
+                  <button type="button" class="comfort-size px-3 py-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-ivory text-[15px]" data-scale="1.12" aria-pressed="false">A+</button>
+                  <button type="button" class="comfort-size px-3 py-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-ivory" data-scale="1.25" aria-pressed="false">A++</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="comfort-motion-lbl" class="text-ivory text-[13px]">Giảm chuyển động</span>
+                <button id="comfort-motion" type="button" role="switch" aria-checked="false" aria-labelledby="comfort-motion-lbl" class="px-3 py-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-ivory text-[13px]">Tắt</button>
+              </div>
+              <p id="comfort-backup-desc" class="text-muted leading-relaxed">Sao lưu hồ sơ bản mệnh, vị trí và cài đặt vào một file trên máy, để mở lại trên máy khác. Không gửi lên mạng.</p>
+              <div class="flex gap-2">
+                <button id="comfort-export" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-surface border border-gold/50 text-gold text-xs font-bold">⬇ Xuất file</button>
+                <button id="comfort-import" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-surface border border-gold/50 text-gold text-xs font-bold">⬆ Nhập file</button>
+                <input id="comfort-import-file" type="file" accept="application/json,.json" hidden />
+              </div>
+            </section>
+
             <div id="contact-card" class="e-card p-4 text-xs space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <p id="contact-title" class="font-mono text-gold text-[12px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
@@ -2955,6 +2986,7 @@
           <button id="wow-go" type="button" class="wow-btn wow-primary"></button>
           <button id="wow-ar" type="button" class="wow-btn" hidden></button>
           <button id="wow-life" type="button" class="wow-btn"></button>
+          <button id="wow-tuvi" type="button" class="wow-btn"></button>
         </div>
         <p id="wow-hint" class="wow-hint"></p>
       </div>
@@ -3031,6 +3063,7 @@
     </form>
   </div>
 
+  <script src="./app/core/comfort.js"></script>
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
@@ -3082,6 +3115,7 @@
     <script src="./app/astronomy/my-star.js"></script>
     <script src="./app/ui/help-chat.js"></script>
     <script src="./app/ui/fling.js"></script>
+    <script src="./app/ui/back-nav.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
@@ -12075,7 +12109,7 @@
       function openCosmos(u) {
         const C = window.SkyCosmos, md = $("cos-modal");
         if (!C || !window.SkyCosmosView || !md) return;
-        const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const reduce = comfortReduced();
         state.cos = { open: true, u: u == null ? 0 : u, playing: u == null && !reduce, hold: 0, last: 0, drawn: 0, epU: C.EPOCHS.map((e) => C.uOfT(e.t)), epId: "" };
         md.classList.remove("hidden");
         cosResize();
@@ -12788,6 +12822,7 @@
         if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); go.classList.toggle("wow-primary", !preset); }
         { const lb = $("wow-loc"); if (lb) { lb.hidden = !preset || !navigator.geolocation; lb.textContent = en ? "📍 Use my location" : "📍 Dùng vị trí của tôi"; } }
         setTxt("wow-life", en ? "💥 See a star die" : "💥 Xem một ngôi sao chết");
+        setTxt("wow-tuvi", en ? "🔮 I came for Tử Vi (Vietnamese astrology)" : "🔮 Tôi muốn xem Tử Vi");   // SKY-092: the other way in
         {   // SKY-059: on a phone, the quickest "wow": hold it up and the sky follows
           const ar = $("wow-ar");
           if (ar) { ar.hidden = !wowCanAR(); ar.textContent = en ? "📱 Hold your phone up to the sky" : "📱 Giơ điện thoại lên trời"; }
@@ -12823,6 +12858,7 @@
         if (!pick.upNow && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }   // below the horizon now: see it through the ground
         lockOntoObject(obj);
       }
+      function wowTuvi() { wowClose(); switchTab("eastern"); }   // SKY-092
       function wowLife() {
         wowClose();
         const obj = getMasterCatalog().find((x) => x.id === "Betelgeuse");
@@ -13322,7 +13358,7 @@
           }
           const a = d.pts[0], b = d.pts[d.pts.length - 1];
           const v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms, + = down
-          const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const reduced = comfortReduced();
           state.velAz = reduced ? 0 : Math.max(-8, Math.min(8, -v * 16.7 / ppd()));
         };
         bar.addEventListener("pointerup", (e) => end(e, false));
@@ -17035,6 +17071,7 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast(en ? "This browser has no camera access." : "Trình duyệt này không mở được camera."); return; }
         const swap = !!state.cameraOn;
         if (!swap) arFull(true);   // inside the tap, before any await: the browser only grants full screen to a gesture
+        if (!swap) comfortNoteOnce("camera");   // SKY-091
         if (swap && AR.stream) { AR.stream.getTracks().forEach((tr) => tr.stop()); AR.stream = null; }   // phones open one camera at a time
         const F = window.SkyARFov;
         let stream = null, kind = "other";
@@ -17395,7 +17432,7 @@
         setTxt("emb-title", (en ? "🔒 Playing " : "🔒 Nhập vai ") + embName(em) + (en ? " is Pro" : " thuộc Pro"));
         $("emb-rows").textContent = "";
         setTxt("emb-note", en ? "That was an 8-second preview. Becoming any planet is always free." : "Bạn vừa xem thử 8 giây. Nhập vai hành tinh luôn miễn phí.");
-        const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false;
+        const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false; ac.dataset.sig = "";
         const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = en ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"; ac.appendChild(b);
       }
       let _embAt = 0, _embLocked = false;
@@ -17477,7 +17514,11 @@
           if (st && sh && !sh.classList.contains("hidden")) { const b = Math.max(10, Math.round(st.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + 8)); if (h._b !== b) { h._b = b; h.style.bottom = b + "px"; } }
         }
         setTxt("emb-note", note);
-        const ac = $("emb-acts"); ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); ac.hidden = !acts.length;
+        {   // SKY-094: the HUD refreshes every 250 ms; rebuild its buttons only when they change, or a tap lands on a removed button
+          const ac = $("emb-acts"), sig = acts.map((b) => JSON.stringify(Object.assign({}, b.dataset)) + b.textContent).join("|");
+          if (ac.dataset.sig !== sig) { ac.dataset.sig = sig; ac.textContent = ""; acts.forEach((b) => ac.appendChild(b)); }
+          ac.hidden = !acts.length;
+        }
         const x = $("emb-x"); if (x) x.setAttribute("aria-label", en ? "Leave" : "Thoát");
       }
 
@@ -18610,7 +18651,7 @@
          ================================================================= */
       const SHEETS = {};
       const SK_MODE = { orbit3d: "orbit", system3d: "system", cockpit3d: "cockpit" };
-      const skReduced = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const skReduced = () => comfortReduced();   // SKY-089: the system setting or the in-app switch
       const skActive = () => { const n = SK_MODE[state.skyMode]; return n ? SHEETS[n] : null; };
       function skSyncVar() {
         const st = $("sky-stage"), S = skActive();
@@ -21557,6 +21598,119 @@
         }
       }
 
+      /* SKY-089: comfort settings in Cài Đặt (text size, less motion, backup), the offline pill (SKY-090) and one-time
+         notes before the camera / location prompts (SKY-091). */
+      const COMFORT_SCALES = [1, 1.12, 1.25];
+      function comfortReduced() {
+        return document.documentElement.classList.contains("reduce-motion") || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      }
+      function comfortApply() {
+        const sc = Number(storageGet("skw_ui_scale_v1"));
+        const scale = COMFORT_SCALES.includes(sc) ? sc : 1;
+        document.documentElement.style.setProperty("--ui-zoom", String(scale));
+        document.querySelectorAll(".comfort-size").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.scale) === scale ? "true" : "false"));
+        const red = storageGet("skw_motion_v1") === "reduce";
+        document.documentElement.classList.toggle("reduce-motion", red);
+        const mb = $("comfort-motion");
+        if (mb) { mb.setAttribute("aria-checked", red ? "true" : "false"); mb.textContent = state.lang === "en" ? (red ? "On" : "Off") : (red ? "Bật" : "Tắt"); }
+      }
+      function comfortI18n() {
+        const en = state.lang === "en";
+        setTxt("comfort-title", en ? "🙂 EASIER TO USE" : "🙂 DỄ DÙNG HƠN");
+        setTxt("comfort-size-lbl", en ? "Text size on the pages" : "Cỡ chữ các trang");
+        setTxt("comfort-motion-lbl", en ? "Reduce motion" : "Giảm chuyển động");
+        setTxt("comfort-backup-desc", en ? "Back up your natal profiles, place and settings to a file on this device, to open them on another one. Nothing is sent online."
+          : "Sao lưu hồ sơ bản mệnh, vị trí và cài đặt vào một file trên máy, để mở lại trên máy khác. Không gửi lên mạng.");
+        setTxt("comfort-export", en ? "⬇ Export file" : "⬇ Xuất file");
+        setTxt("comfort-import", en ? "⬆ Import file" : "⬆ Nhập file");
+        setTxt("net-pill", en ? "📡 Offline · the sky is still computed on this device" : "📡 Ngoại tuyến · bầu trời vẫn tính trên máy");
+        const cv = $("sky-webgl-canvas");   // the canvas has no text: point screen readers to the parts that do
+        if (cv) { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", en ? "Sky map. For a text list, open 🌙 Tonight or the search box." : "Bản đồ bầu trời. Danh sách dạng chữ: mở 🌙 Đêm nay hoặc ô tìm kiếm."); }
+        comfortApply();
+      }
+      function comfortNoteOnce(kind) {   // SKY-091: say why before the system asks, once per kind
+        let seen = {};
+        try { seen = JSON.parse(storageGet("skw_perm_note_v1") || "{}") || {}; } catch (e) { seen = {}; }
+        if (seen[kind]) return;
+        seen[kind] = 1; storageSet("skw_perm_note_v1", JSON.stringify(seen));
+        const en = state.lang === "en";
+        const msg = kind === "camera"
+          ? (en ? "📷 The camera only puts the stars over the real view, on this phone. Nothing is recorded or sent." : "📷 Camera chỉ dùng để đặt sao lên cảnh thật, ngay trên máy. Không quay lại, không gửi đi đâu.")
+          : (en ? "📍 Your location only sets the sky for where you stand. It stays on this device." : "📍 Vị trí chỉ dùng để tính bầu trời nơi bạn đứng và chỉ lưu trên máy.");
+        showToast(msg, 6000);
+      }
+      function initComfort() {
+        document.querySelectorAll(".comfort-size").forEach((b) => b.addEventListener("click", () => { storageSet("skw_ui_scale_v1", String(b.dataset.scale)); comfortApply(); }));
+        on("comfort-motion", "click", () => { storageSet("skw_motion_v1", storageGet("skw_motion_v1") === "reduce" ? "full" : "reduce"); comfortApply(); });
+        on("comfort-export", "click", () => {
+          if (!window.SkyComfort) return;
+          try {
+            const data = window.SkyComfort.exportData(window.localStorage);
+            const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+            const a = document.createElement("a"); a.download = "skywardx-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.href = url;
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+            showToast(state.lang === "en" ? "Saved " + Object.keys(data.data).length + " settings to a file." : "Đã lưu " + Object.keys(data.data).length + " mục cài đặt ra file.");
+          } catch (e) { showToast(state.lang === "en" ? "Could not create the file." : "Không tạo được file."); }
+        });
+        on("comfort-import", "click", () => { const f = $("comfort-import-file"); if (f) { f.value = ""; f.click(); } });
+        on("comfort-import-file", "change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file || !window.SkyComfort) return;
+          if (file.size > 1200000) { showToast(state.lang === "en" ? "That file is too big for a SkyWardX backup." : "File quá lớn, không phải file sao lưu SkyWardX."); return; }
+          file.text().then((txt) => {
+            const r = window.SkyComfort.importData(window.localStorage, txt);
+            if (!r.ok) { showToast(state.lang === "en" ? "This is not a SkyWardX backup file." : "Đây không phải file sao lưu SkyWardX."); return; }
+            showToast(state.lang === "en" ? "Restored " + r.count + " settings. Reloading…" : "Đã khôi phục " + r.count + " mục. Đang tải lại…");
+            setTimeout(() => location.reload(), 1200);
+          }, () => showToast(state.lang === "en" ? "Could not read the file." : "Không đọc được file."));
+        });
+        // SKY-090: say plainly when the network is gone; the sky itself never needs it
+        const shell = $("phone-shell");
+        if (shell && !$("net-pill")) { const p = document.createElement("div"); p.id = "net-pill"; p.setAttribute("role", "status"); shell.appendChild(p); }
+        const net = () => document.documentElement.classList.toggle("is-offline", navigator.onLine === false);
+        window.addEventListener("online", () => { net(); showToast(state.lang === "en" ? "📡 Back online: news and live data will refresh." : "📡 Có mạng lại: tin tức và dữ liệu trực tiếp sẽ cập nhật."); });
+        window.addEventListener("offline", net);
+        net();
+        comfortI18n();
+      }
+
+      /* SKY-085: the Back button (Android, browser) closes the topmost layer first, then returns to the Sky tab, and
+         only then leaves the app. Returns true when it closed or moved something. Wired by SkyBackNav (app/ui/back-nav.js);
+         MainActivity calls window.SkyBack.back(). */
+      function backStep() {
+        const shown = (id) => { const el = $(id); return !!(el && !el.hidden && !el.classList.contains("hidden")); };
+        const dlg = document.querySelector("dialog[open]");
+        if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
+        if (shown("help-chat")) { helpOpen(false); return true; }
+        if (state.cameraOn) { arStop(); return true; }
+        if (shown("snap-sheet")) { snapClose(); return true; }
+        if (shown("life-modal")) { closeLifeModal(); return true; }
+        if (shown("equations-modal")) { $("equations-modal").classList.add("hidden"); return true; }
+        if (state.cos && state.cos.open) { closeCosmos(); return true; }
+        if (shown("wow-card") || WOW.open) { wowClose(); return true; }
+        if (shown("emb-pick")) { embPick(false); return true; }
+        if (state.sys && state.sys.embody) { embodySet(null); return true; }
+        if (state.starNavOn || SN.on) { snStop(); return true; }
+        if (shown("tonight-drawer")) { const b = $("btn-close-tonight"); if (b) b.click(); else $("tonight-drawer").classList.add("hidden"); return true; }
+        if (shown("detail-sheet")) { closeDetailSheet("esc"); return true; }
+        if (shown("craft-sheet")) { closeCraftSheet(true); return true; }
+        if (shown("story-lib")) { closeStoryLib("esc"); return true; }
+        if (state.physicsLabOpen && shown("physics-lab-dock")) { openPhysicsLab(false); return true; }
+        for (const k of Object.keys(SHEETS)) {   // a raised sheet (orbit, system, Du hành) drops back to its peek
+          const S = SHEETS[k];
+          if (S && S.el && !S.el.classList.contains("hidden") && S.snap !== "closed" && (S.eff() === "mid" || S.eff() === "full") && S.h.peek) { S.set("peek"); return true; }
+        }
+        // anything else that already closes on Escape (location, search, drawers, popovers, spotlight, full screen)
+        const sig = () => [...document.querySelectorAll('[id$="-sheet"], [id$="-drawer"], [id$="-popover"], [id$="-modal"], #target-hud, #time-machine-bar')]
+          .map((el) => el.id + (el.hidden || el.classList.contains("hidden") ? "0" : "1")).join() + "|" + (SPOT.on ? 1 : 0) + (state.isFullscreen ? 1 : 0) + (state.immersive ? 1 : 0);
+        const before = sig();
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        if (sig() !== before) return true;
+        if (state.immersive) { setImmersive(false); return true; }
+        if (state.activeTab !== "sky") { switchTab("sky"); return true; }
+        return false;
+      }
+
       function toggleFullscreen(forceState) {
         const next = typeof forceState === "boolean" ? forceState : !state.isFullscreen;
         state.isFullscreen = next;
@@ -21662,6 +21816,7 @@
         Object.values(SHEETS).forEach((S) => S.labels());
         { const cmp = $("sky-compass-bar"); if (cmp) cmp.setAttribute("aria-label", t("cmpAria")); }
         document.documentElement.lang = state.lang;
+        if (typeof comfortI18n === "function" && $("comfort-card")) comfortI18n();   // SKY-089
         document.title = t("title");
 
         setTxt("brand-subtitle", t("brandSub"));
@@ -22074,6 +22229,7 @@
       function loadProfile() {
         const savedLang = storageGet(LANG_STORAGE_KEY);
         if (savedLang === "en" || savedLang === "vi") state.lang = savedLang;
+        else if (window.SkyComfort) state.lang = window.SkyComfort.pickLang(navigator.languages || [navigator.language]);   // SKY-086: first visit follows the device
 
         storageRemove(LEGACY_V1_KEY);
         storageRemove(LEGACY_STORAGE_KEY);
@@ -22784,6 +22940,7 @@
         on("btn-life-play", "click", lifePlayToggle);
         on("wow-go", "click", wowGo);
         on("wow-life", "click", wowLife);
+        on("wow-tuvi", "click", wowTuvi);
         on("wow-ar", "click", wowAR);
         on("wow-skip", "click", wowClose);
         on("btn-life-unlock", "click", () => openPricingModal(lifeT().proMsg));
@@ -23215,6 +23372,7 @@
             showToast(t("gpsFail"));
             return;
           }
+          comfortNoteOnce("location");   // SKY-091
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               const lat = pos.coords.latitude;
@@ -23302,6 +23460,7 @@
             showToast(t("gpsFail"));
             return;
           }
+          comfortNoteOnce("location");   // SKY-091
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               const nearest = getNearbyStargazingSpots(pos.coords.latitude, pos.coords.longitude)[0];
@@ -23487,6 +23646,7 @@
 
         on("btn-pf-gps", "click", () => {
           if (!navigator.geolocation) { showToast(t("gpsFail")); return; }
+          comfortNoteOnce("location");   // SKY-091
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               saveObservingLocation({
@@ -25401,6 +25561,16 @@
           bindEvents();
           initV31System();
           initSheets();
+          if (window.SkyBackNav) window.SkyBackNav.install(window, backStep);   // SKY-085
+          initComfort();
+          if (window.SkyComfort) {   // SKY-086: the screen stays on while the phone is held up to the sky
+            const WL = window.SkyComfort.createWakeLock(navigator, document);
+            let wlOn = false;
+            setInterval(() => {
+              const on = state.activeTab === "sky" && !!(state.cameraOn || state.compassOn || state.starNavOn);
+              if (on !== wlOn) { wlOn = on; WL.want("sky-ar", on); }
+            }, 1000);
+          }
           syncProfileAndRecompute();
           applyLanguageUI();
           syncLocationUI();

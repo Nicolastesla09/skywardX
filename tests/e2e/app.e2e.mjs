@@ -15,6 +15,17 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 let chromium = null;
 try { ({ chromium } = require("playwright")); } catch { /* skip below */ }
+// SKY-086: a first visit follows the device language; the tests read Vietnamese labels, so every page is vi-VN
+if (chromium) {
+  const launch0 = chromium.launch.bind(chromium);
+  const vi = (o) => Object.assign({ locale: "vi-VN" }, o || {});
+  chromium = { launch: async (...a) => {
+    const b = await launch0(...a);
+    const np = b.newPage.bind(b), nc = b.newContext.bind(b);
+    b.newPage = (o) => np(vi(o)); b.newContext = (o) => nc(vi(o));
+    return b;
+  } };
+}
 const skip = chromium ? false : "playwright is not installed";
 
 const APP = pathToFileURL(fileURLToPath(new URL("../../index.html", import.meta.url))).href + "?debug=1";

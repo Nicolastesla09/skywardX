@@ -1,0 +1,47 @@
+# SKY-093: every push and pull request runs the same gate the handoff notes list (no secrets needed).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs
+      - name: Data checks
+        run: |
+          node tools/lint_stories.js
+          node tools/check_location_data.js
+      - name: Web build
+        run: node tools/build-site.mjs
+      - name: Mobile web bundle
+        working-directory: mobile
+        run: |
+          npm ci
+          npm test
+          npm run build
+  e2e:
+    runs-on: ubuntu-latest
+    # Not yet run in CI: report, do not block, until the first green run (then remove this line).
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright + Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: node --test tests/e2e/app.e2e.mjs

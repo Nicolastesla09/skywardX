@@ -2737,8 +2737,8 @@
       const v = rtTmp(THREE).v.set(px, py, pz).project(cam);
       o.id = it.id; o.sel = !!it.sel;
       o.x = (v.x + 1) * 0.5 * cw; o.y = (1 - v.y) * 0.5 * ch;
-      o.depth = -rtTmp(THREE).v.set(px, py, pz).applyMatrix4(cam.matrixWorldInverse).z;   // SKY-103
       let vis = v.z > -1 && v.z < 1 && !immersiveOn;
+      o.depth = -rtTmp(THREE).v.set(px, py, pz).applyMatrix4(cam.matrixWorldInverse).z;   // SKY-103; SKY-114: reuses the vector `v` points to, so `vis` is read first
       if (vis && sphereR > 0) {
         const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
         const dx = px - cx, dy = py - cy, dz = pz - cz;

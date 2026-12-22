@@ -2449,3 +2449,37 @@ test("SKY-108: moons are globes to fly to, sizes to scale; faint rings; one calm
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-114: spacecraft on the universe map keep their names and open their card when tapped", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => document.getElementById("btn-mode-system").click());
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => { const s = document.getElementById("sys-level-sel"); s.value = "earth"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+    await page.waitForFunction(() => { const s = window.SkyWebGLEngine.getCraftScreen("system"); return s && s.n > 0; }, null, { timeout: 20000 });
+    // the names are painted on the overlay canvas: record what is written there
+    await page.evaluate(() => {
+      window.__drawn = new Set();
+      const P = CanvasRenderingContext2D.prototype, f = P.fillText;
+      P.fillText = function (s) { window.__drawn.add(String(s)); return f.apply(this, arguments); };
+    });
+    await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => {
+      const s = window.SkyWebGLEngine.getCraftScreen("system"), c = document.getElementById("sky-canvas").getBoundingClientRect();
+      return { drawn: [...window.__drawn], items: s.items.slice(0, s.n).map((o) => ({ id: o.id, vis: o.vis, x: o.x, y: o.y, in: o.x > 0 && o.y > 0 && o.x < c.width && o.y < c.height })) };
+    });
+    const on = r.items.filter((o) => o.in);
+    assert.ok(on.length >= 3, "several spacecraft are on screen: " + JSON.stringify(r.items));
+    assert.ok(on.every((o) => o.vis), "a spacecraft on screen counts as visible: " + JSON.stringify(on));
+    assert.ok(["Webb", "Gaia", "Euclid", "Chandra", "TESS", "XMM-Newton", "ISS"].filter((n) => r.drawn.includes(n)).length >= 2, "their names are written: " + r.drawn.join(", "));
+    const opened = await page.evaluate(([x, y]) => {
+      const c = document.getElementById("sky-canvas").getBoundingClientRect();
+      window.__skyDebug.sysTapAt(c.left + x, c.top + y);
+      return !document.getElementById("craft-sheet").classList.contains("hidden");
+    }, [on[0].x, on[0].y]);
+    assert.equal(opened, true, "a tap on it opens its card");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});

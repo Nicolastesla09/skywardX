@@ -114,6 +114,7 @@ const CORE_ASSETS = [
   "./app/ui/back-nav.js",
   "./app/core/comfort.js",
   "./assets/audio/guides/manifest.js",
+  "./assets/audio/stories/manifest.js",
   "./assets/feature-guide.css",
   "./assets/story-templates.js",
   "./assets/sky-registry.js",

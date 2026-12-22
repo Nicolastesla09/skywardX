@@ -1293,7 +1293,7 @@
               <p class="text-[11px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
-              <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+              <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
             </div>
 
             <!-- Floating Cockpit Off-Target Recenter Indicator -->
@@ -3164,6 +3164,7 @@
     <script src="./app/ui/fling.js"></script>
     <script src="./app/ui/back-nav.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
+  <script src="./assets/audio/stories/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
@@ -3626,7 +3627,7 @@
           detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
           constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
-          voiceCredit: "Giọng hướng dẫn: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
+          voiceCredit: "Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
           detWeatherSimBtn: "🌦 Xem thời tiết trên hành tinh (3D)", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
@@ -4172,7 +4173,7 @@
           detConstArtTitle: "✦ Constellation Artwork & Mythology",
           constArtCredit: "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "88-constellation data: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
-          voiceCredit: "Guide voices: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
+          voiceCredit: "Guide and story voices: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Planetary Weather & Climate",
           detWeatherSimBtn: "🌦 View weather on the globe (3D)", detWeatherSimMore: "🔍 Similar-Weather Worlds",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
@@ -10761,6 +10762,18 @@
         { id: "sunfuture", icon: "🌅", vi: "Tương lai của Mặt Trời", en: "The future of the Sun", kw: ["tuong lai mat troi", "future of the sun", "mat troi chet", "mat troi se ra sao", "sun will die"] },
         { id: "fate", icon: "♾️", vi: "Số phận của vũ trụ", en: "The fate of the universe", kw: ["so phan vu tru", "fate of the universe", "ket thuc vu tru", "end of the universe", "big freeze", "big rip", "big crunch"] },
         { id: "hubbletension", icon: "❓", vi: "Câu hỏi mở: căng thẳng Hubble", en: "Open question: the Hubble tension", kw: ["hubble tension", "cang thang hubble", "hang so hubble", "hubble constant"] },
+        { id: "eclipse", icon: "🌑", vi: "Nhật thực và nguyệt thực", en: "Solar and lunar eclipses", kw: ["nhat thuc", "nguyet thuc", "eclipse", "solar eclipse", "lunar eclipse", "trang mau", "blood moon"] },
+        { id: "moontides", icon: "🌊", vi: "Tuần trăng và thủy triều", en: "Moon phases and tides", kw: ["tuan trang", "thuy trieu", "tides", "moon phases", "trang tron", "trang khuyet", "bach dang"] },
+        { id: "seasons", icon: "🍂", vi: "Vì sao có bốn mùa", en: "Why there are seasons", kw: ["bon mua", "mua he", "mua dong", "seasons", "ha chi", "dong chi", "solstice", "equinox", "xuan phan", "thu phan", "tiet khi"] },
+        { id: "meteors", icon: "🌠", vi: "Sao băng và mưa sao băng", en: "Shooting stars and meteor showers", kw: ["sao bang", "mua sao bang", "meteor", "shooting star", "perseids", "geminids", "thien thach", "meteor shower"] },
+        { id: "comets", icon: "☄️", vi: "Sao chổi", en: "Comets", kw: ["sao choi", "comet", "halley", "hale bopp", "oort", "rosetta", "philae"] },
+        { id: "aurora", icon: "🌌", vi: "Cực quang và gió Mặt Trời", en: "The aurora and the solar wind", kw: ["cuc quang", "aurora", "northern lights", "bac cuc quang", "gio mat troi", "solar wind", "bao tu", "solar storm"] },
+        { id: "dinosaurs", icon: "🦖", vi: "Tiểu hành tinh và ngày khủng long biến mất", en: "The asteroid that ended the dinosaurs", kw: ["khung long", "dinosaur", "dinosaurs", "chicxulub", "tieu hanh tinh", "asteroid impact", "dart", "tuyet chung"] },
+        { id: "lunarcalendar", icon: "🧧", vi: "Âm lịch và ngày Tết", en: "The lunar calendar and Tet", kw: ["am lich", "tet", "lunar calendar", "lunar new year", "thang nhuan", "leap month", "can chi", "tet nguyen dan"] },
+        { id: "ngaulang", icon: "🌉", vi: "Ngưu Lang, Chức Nữ và cầu Ô Thước", en: "The herdsman and the weaver", kw: ["nguu lang", "chuc nu", "o thuoc", "that tich", "tanabata", "qixi", "mua ngau", "tam giac mua he", "summer triangle", "ngau lang"] },
+        { id: "northstar", icon: "🧭", vi: "Sao Bắc Cực và cách tìm hướng", en: "The North Star and finding your way", kw: ["sao bac cuc", "sao bac dau", "north star", "polaris", "tim huong", "navigation", "bac dau", "la ban", "chom gau lon"] },
+        { id: "apollo", icon: "👨‍🚀", vi: "Con người lên Mặt Trăng", en: "People on the Moon", kw: ["apollo", "len mat trang", "moon landing", "armstrong", "aldrin", "artemis", "pham tuan", "buoc chan"] },
+        { id: "starcolors", icon: "🎨", vi: "Màu của các ngôi sao", en: "The colours of the stars", kw: ["mau sao", "mau cua sao", "star colours", "star colors", "quang pho", "spectrum", "sao xanh", "sao do", "obafgkm"] },
       ];
       /* STORY_TOPICS_END */
       const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", RealData: "cosmicweb" };   // Laniakea has its own curated story (the item), the cosmic-web topic is on the library and the lani level
@@ -10982,12 +10995,22 @@
         const r = window.SkyStory.build(storyDescOf(tg, lang), lang);
         return { sentences: r.sentences, secs: r.secs };
       }
+      /* SKY-115: recorded voices. A sentence with a clip plays it (no device voice needed); the phone app streams the stories from the site. */
+      const STORY_AUDIO_BASE = "./assets/audio/stories/";
+      var _storyClipSet = null;
+      function voiceClipFor(text, lang) {
+        const k = window.SkyStory.clipKey(lang, text), G = window.SkyGuideClips, C = window.SkyStoryClips;
+        if (G && G.clips && G.clips[k]) return "./assets/audio/guides/" + k + ".mp3";
+        if (!C) return null;
+        if (!_storyClipSet) { _storyClipSet = new Set(); ["vi", "en"].forEach((l) => { const s = C[l] || ""; for (let i = 0; i + 8 <= s.length; i += 8) _storyClipSet.add(l + "-" + s.slice(i, i + 8)); }); }
+        return _storyClipSet.has(k) ? STORY_AUDIO_BASE + k + ".mp3" : null;
+      }
       function storyPlayer() {
         if (storyP) return storyP;
         const SSt = window.SkyStory;
         storyP = SSt.createPlayer({
           synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
-          onState: () => storySync(), onCaption: (i, txt) => storyCaption(i, txt), onNotice: (k) => showToast(t(k)),
+          onState: () => storySync(), onCaption: (i, txt) => storyCaption(i, txt), onNotice: (k) => showToast(t(k)), clipFor: voiceClipFor,
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
         });
         return storyP;
@@ -11380,10 +11403,7 @@
           onNotice: (k) => showToast(t(k)),
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
           // recorded neural-voice clips (tools/gen-guide-audio.mjs); sentences without one use the device voice
-          clipFor: (text, lang) => {
-            const M = window.SkyGuideClips, k = window.SkyStory.clipKey(lang, text);
-            return M && M.clips && M.clips[k] ? "./assets/audio/guides/" + k + ".mp3" : null;
-          },
+          clipFor: voiceClipFor,
         });
         guideP.setCaptionsOnly(guidePrefs().muted);
         return guideP;

@@ -136,14 +136,17 @@
       });
     }
     function notice(k) { if (!P._noticed) { P._noticed = true; onNotice(k); } }
+    // SKY-115: "no voice on this device" is only worth saying when the story has no recorded sentence at all
+    const anyClip = () => !!clipFor && !!makeAudio && !P._forceCaptions && P.sentences.some((s, si) => !P._noClip[si] && !!clipFor(s, P.lang));
+    function noVoice(k) { P._nv = k; if (P.complete && !anyClip()) notice(k); }
 
     function chooseVoice() {
       if (P._forceCaptions) { P.captionsOnly = true; return true; }
-      if (!hasApi()) { P.captionsOnly = true; notice("storyNoApi"); return true; }
+      if (!hasApi()) { P.captionsOnly = true; noVoice("storyNoApi"); return true; }
       const vs = typeof synth.getVoices === "function" ? synth.getVoices() : [];
       if (!vs || !vs.length) return false;                 // not loaded yet
       P.voice = pickVoice(vs, P.lang, getPrefVoice(P.lang));
-      if (!P.voice) { P.captionsOnly = true; notice(P.lang === "vi" ? "storyNoVoice" : "storyNoVoiceEn"); }
+      if (!P.voice) { P.captionsOnly = true; noVoice(P.lang === "vi" ? "storyNoVoice" : "storyNoVoiceEn"); }
       return true;
     }
 
@@ -206,8 +209,11 @@
       const rate = rateNow();
       const clip = clipAt(P.idx);
       if (clip) { playClip(clip, it); return; }
-      if (!P.captionsOnly && !P.voice && !chooseVoice()) { P.captionsOnly = true; notice(P.lang === "vi" ? "storyNoVoice" : "storyNoVoiceEn"); }
+      if (!P.captionsOnly && !P.voice && !chooseVoice()) { P.captionsOnly = true; noVoice(P.lang === "vi" ? "storyNoVoice" : "storyNoVoiceEn"); }
       if (P.captionsOnly) {
+        // SKY-115: a recorded story on a device without a voice: the few live sentences (tonight's height, light time) have no
+        // sound, so they are passed over instead of leaving a silent gap in the middle of the story
+        if (P._nv && P.complete && !P._forceCaptions) { if (anyClip()) { P.idx++; speakCurrent(); return; } notice(P._nv); }
         setState("captions");
         P._timer = st(advanceFrom(P._seq, null), Math.max(1800, it.text.length * 65 / rate));
         return;
@@ -258,7 +264,7 @@
         P._vc = null;
         if (P.state !== "loading") return;
         if (!chooseVoice()) {                                // still nothing after the wait: no voices on this device
-          P.captionsOnly = true; notice(P.lang === "vi" ? "storyNoVoice" : "storyNoVoiceEn");
+          P.captionsOnly = true; noVoice(P.lang === "vi" ? "storyNoVoice" : "storyNoVoiceEn");
         }
         speakCurrent();
       };
@@ -273,7 +279,7 @@
       opts = opts || {};
       P.stop("restart", true);
       P.lang = opts.lang === "en" ? "en" : "vi"; P.key = opts.key || "";
-      P.queue = []; P.sentences = []; P.idx = 0; P.voice = null; P.captionsOnly = false; P._noticed = false; P._jumpSi = null; P._noClip = {};
+      P.queue = []; P.sentences = []; P.idx = 0; P.voice = null; P.captionsOnly = false; P._noticed = false; P._jumpSi = null; P._noClip = {}; P._nv = "";
       P.complete = !opts.loading;
       load(sentences || []);
       setState("loading");

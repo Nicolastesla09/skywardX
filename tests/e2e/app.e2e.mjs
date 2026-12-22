@@ -2353,6 +2353,9 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
       assert.ok(s2.x < r.cl - r.sl, "Saturn is not under the card: " + JSON.stringify({ s2, r }));
       await snap(pc.page, "pc-" + w + "-saturn");
     }
+    await pc.page.setViewportSize({ width: 1280, height: 720 });
+    await pc.page.waitForTimeout(600);
+    await pc.page.evaluate(() => window.__skyDebug.openSystem({ select: "Saturn", focus: false }));
     await pc.page.click('#sys-strip [data-sys-go="overview"]');
     await pc.page.waitForTimeout(2500);
     await snap(pc.page, "pc-overview");

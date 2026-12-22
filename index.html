@@ -339,10 +339,10 @@
     /* SKY-046 / SKY-104: on a wide scene (class sk-wide, set from the stage's own width) the sheets and the info cards
        keep to a right-hand column beside the rail, so the sky stays clear; the camera moves the focus into the free part */
     #sky-stage.sk-wide { --sk-col: clamp(360px, 28vw, 460px); }
-    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: 76px; bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
+    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: 136px; bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
     #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls,
-    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: 76px; width: var(--sk-col); }
-    #sky-stage.sk-wide #sys-strip { right: calc(var(--sk-col) + 88px); }
+    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: 136px; width: var(--sk-col); }
+    #sky-stage.sk-wide #sys-strip { right: calc(var(--sk-col) + 148px); }
     /* SKY-106: the strip of bodies */
     #sys-strip { position: absolute; left: 10px; right: 10px; bottom: calc(var(--sk-h) + 6px); z-index: 24; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
     #sys-strip[hidden] { display: none; }

@@ -18068,7 +18068,7 @@
           ctx.font = '500 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)"; ctx.fillStyle = "rgba(214,198,170,0.85)";
           for (const a of aux.small.named) {
-            if (!a.vis || (a.name !== "Ceres" && a.name !== "Vesta") || sysOccluded(a)) continue;
+            if (!a.vis || (a.name !== "Ceres" && a.name !== "Vesta") || s.moonFocus === "ast:" + a.name || sysOccluded(a)) continue;   // the globe being visited needs no dot label
             const txt = "• " + a.name, w = ctx.measureText(txt).width;
             const c = [[a.x - 2, a.y - 7], [a.x - w + 6, a.y - 7]], j = sysPlaceAt(c, w, 12, a.depth);
             if (j < 0) continue;

@@ -669,6 +669,10 @@
       #app-mode-bar button { padding-inline: 5px; font-size: 11px; }
       #brand-subtitle { max-width: 105px; }
     }
+    /* SKY-111: equal side columns, so the name is in the middle whatever the clock and VI | EN measure */
+    #brand-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; width: 100%; }
+    #brand-row > :first-child { justify-self: start; }
+    #brand-row > :last-child { justify-self: end; }
     /* SKY-062: deep time */
     #sys-deep-bar { bottom: 70px; border: 1px solid rgba(223,188,114,0.55); background: rgba(7,9,15,0.9); }
     .sys-deep-evt { font: 400 12px/1.4 "Be Vietnam Pro", system-ui, sans-serif; color: rgba(244,240,232,0.92); max-height: 5.6em; overflow-y: auto; }
@@ -702,7 +706,7 @@
            STATUS BAR & BRAND HEADER
            =============================================================== -->
       <header class="shrink-0 px-3 py-1.5 bg-obsidian/95 flex flex-col gap-1 text-[12px] font-mono text-ivory/80 border-b border-[rgba(244,240,232,0.08)] z-30">
-        <div class="flex items-center justify-between gap-2 w-full">
+        <div id="brand-row">
           <div class="flex items-center gap-1.5 shrink-0">
             <span id="status-time" class="text-ivory/90">--:--</span>
           </div>
@@ -716,7 +720,7 @@
               </svg>
               <span>SKYWARD</span>
             </div>
-            <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Vật Lý Thiên Văn &amp; Ngắm Sao</span>
+            <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Bản Đồ Sao &amp; Tử Vi</span>
           </div>
 
           <!-- Compact VI | EN Pill Switcher -->
@@ -24634,14 +24638,8 @@
         const isCockpit = state.skyMode === "cockpit3d";
         const isCeiling = state.appMode === "ceiling";
 
-        // Dynamic brand subtitle aligned with active mode
-        if (state.appMode === "eastern") {
-          setTxt("brand-subtitle", t("brandSub"));
-        } else if (isCeiling) {
-          setTxt("brand-subtitle", isEn ? "Planetarium Projector Mode" : "Chế Độ Chiếu Trần Thiên Văn");
-        } else {
-          setTxt("brand-subtitle", isEn ? "Astrophysics & Night Sky" : "Vật Lý Thiên Văn & Ngắm Sao");
-        }
+        // SKY-111: the line under SKYWARD is the app's name, the same in every mode (owner's decision)
+        setTxt("brand-subtitle", t("brandSub"));
 
         const labBtn = $("btn-physics-lab");
         if (labBtn) {

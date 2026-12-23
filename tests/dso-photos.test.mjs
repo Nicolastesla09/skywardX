@@ -12,7 +12,7 @@ const FORBIDDEN = /\bDSS|noirlab\.edu|eso1518e|eso1237c|eso1248e|eso0907b|eso092
 const HOSTS = ["cdn.eso.org", "cdn.esawebb.org", "assets.science.nasa.gov", "science.nasa.gov", "images-assets.nasa.gov", "www.legacysurvey.org", "upload.wikimedia.org"];
 const LICENCES = ["CC BY 4.0", "CC0", "PD-NASA"];
 const CAP = { s: 10 * 1024, m: 70 * 1024, l: 220 * 1024 };
-const TOTAL_CAP = { s: 0.7 * 1048576, m: 4.2 * 1048576, l: 14 * 1048576, pts: 2.8 * 1048576 };
+const TOTAL_CAP = { s: 0.66e6, m: 4.1e6, l: 13.7e6, pts: 2.5e6 };
 
 // Width and height from a WebP header (VP8, VP8L or VP8X).
 function webpSize(file) {
@@ -78,7 +78,7 @@ test("manifest: files exist, stay under budget and match the recorded size", () 
     assert.deepEqual(webpSize(`assets/dso/${item.id}-l.webp`), [item.w, item.h], item.id);
     const pts = `assets/dso/${item.id}.pts.bin`;
     if (item.depth === "flat") assert.ok(!existsSync(pts), pts);
-    else assert.equal(statSync(pts).size, 6000 * 8, pts);
+    else assert.equal(statSync(pts).size, 5000 * 8, pts);
   }
   const known = new Set(P.items.map((i) => i.id));
   for (const f of readdirSync("assets/dso")) {

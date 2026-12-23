@@ -2,7 +2,7 @@
 //   node tools/build-dso-photos.mjs --sharp <dir>/node_modules/sharp --cache <dir> [--only M82,M87] [--sheet <dir>]
 // sharp is loaded from outside the repository and the originals stay in the cache: neither is committed.
 // Each picture is turned north up (east left), its sky background removed, its frame feathered away, and written as
-// <id>-s/-m/-l.webp (straight alpha) plus <id>.pts.bin (6000 light samples, for pictures with depth). manifest.js and
+// <id>-s/-m/-l.webp (straight alpha) plus <id>.pts.bin (5000 light samples, for pictures with depth). manifest.js and
 // CREDITS.md are regenerated; entries of pictures not baked in this run are kept.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -24,7 +24,8 @@ const SRC = JSON.parse(readFileSync(path.join(ROOT, "tools", "dso-photos.source.
 const DEG = Math.PI / 180;
 const SIZES = { s: { px: 160, q: 70, cap: 10 * 1024 }, m: { px: 512, q: 78, cap: 60 * 1024 }, l: { px: 1024, q: 80, cap: 200 * 1024 } };
 // The per-picture caps above sit under the hard limits (70 KB and 220 KB) so that all 70 pictures fit the totals.
-const TOTAL_CAP = { s: 0.7 * 1048576, m: 4.2 * 1048576, l: 14 * 1048576, pts: 2.8 * 1048576 };
+const TOTAL_CAP = { s: 0.66e6, m: 4.1e6, l: 13.7e6, pts: 2.5e6 };   // bytes; accepted totals, STATE.md SKY-132
+const SAMPLES = 5000; // points per .pts.bin, 8 bytes each
 const big = { limitInputPixels: false };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -387,7 +388,7 @@ async function bake(row) {
   return { item, info: { cw, scale: at.scale, reg: at.reg, bg, quality, shrunk, src: `${meta.width}x${meta.height}` } };
 }
 
-/* 6000 samples drawn in proportion to the light (luminance x alpha), foreground stars left out. Each: int16 u (right =
+/* SAMPLES points drawn in proportion to the light (luminance x alpha), foreground stars left out. Each: int16 u (right =
    west), int16 v (up = north), both -32767..32767 across the picture, then uint8 r, g, b, size. */
 async function samplePoints(id, crop, CW, CH) {
   const k = Math.min(1, 1024 / Math.max(CW, CH));
@@ -408,8 +409,8 @@ async function samplePoints(id, crop, CW, CH) {
   const cum = new Float64Array(w * h);
   let total = 0;
   for (let i = 0; i < w * h; i++) { total += star[i] ? 0 : lum[i]; cum[i] = total; }
-  const R = rng(id), out = Buffer.alloc(6000 * 8);
-  for (let s = 0; s < 6000; s++) {
+  const R = rng(id), out = Buffer.alloc(SAMPLES * 8);
+  for (let s = 0; s < SAMPLES; s++) {
     const t = R() * total;
     let lo = 0, hi = w * h - 1;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] > t) hi = mid; else lo = mid + 1; }
@@ -510,11 +511,11 @@ const items = SRC.images.map((r) => done.get(r.id)).filter(Boolean);
 writeManifest(items);
 for (const size of ["s", "m", "l"]) {
   const total = items.reduce((s, i) => s + i.kb[size] * 1024, 0);
-  console.log(`total -${size}: ${(total / 1048576).toFixed(2)} MB (cap ${(TOTAL_CAP[size] / 1048576).toFixed(1)})`);
+  console.log(`total -${size}: ${(total / 1e6).toFixed(2)} MB (cap ${(TOTAL_CAP[size] / 1e6).toFixed(1)})`);
   if (total > TOTAL_CAP[size]) failed.push(`total -${size} over budget`);
 }
-const pts = items.filter((i) => i.pts).length * 48000;
-console.log(`total pts: ${(pts / 1048576).toFixed(2)} MB (cap ${(TOTAL_CAP.pts / 1048576).toFixed(1)})`);
+const pts = items.filter((i) => i.pts).length * SAMPLES * 8;
+console.log(`total pts: ${(pts / 1e6).toFixed(2)} MB (cap ${(TOTAL_CAP.pts / 1e6).toFixed(1)})`);
 if (pts > TOTAL_CAP.pts) failed.push("total pts over budget");
 if (SHEET) {
   mkdirSync(SHEET, { recursive: true });

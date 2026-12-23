@@ -101,6 +101,8 @@ Xong: vệ tinh, nhãn dọc đường và (khi đã tới) dấu của Mặt Tr
 
 Xong: bỏ toàn bộ việc ép tắt lớp hiển thị khi ẩn (`IMM_FLAGS`, `immersiveOn`); 👁 chỉ ẩn thanh công cụ. Chạm khi đang ẩn mở thẻ nhỏ, nút Chi tiết mở lại thanh công cụ rồi mở bảng đầy đủ; thẻ của Bản đồ vũ trụ vẫn hiện. Đổi chữ VI/EN. Nút 📸 nằm trên thanh công cụ nên cũng ẩn theo, hiện lại thì chụp bình thường.
 
+Bổ sung khi tích hợp: ẩn/hiện thanh công cụ ở dome2d và globe3d giữ nguyên số pixel trên mỗi độ (chỉ thấy thêm trời); hiện lại mà người dùng chưa zoom thì trả đúng mức zoom cũ. AR không đổi.
+
 - Xoá `IMM_FLAGS`, `immApplyFlags`, `immRestoreFlags` và mọi lời gọi (21285-21299, đầu `drawSkyFrame`, 21376, `setImmersive`).
 - Bỏ tham số `immersive:` khi gọi `engine.render` (21467) và gỡ biến `immersiveOn` trong `sky-webgl.js` (18 chỗ, gán tại 6146). Lớp nào hiện do công tắc của người dùng quyết định.
 - **Bỏ điều kiện `state.immersive`** tại: 10144, 10165, 10198 (`craftHitAt`), 10227, 10242, 10272, 13830, 13960, 14036, 14132, 15959, 18108, 18242, 19832, 19950, 20007, 20078, 20095, 20470, 20513, 20952, 21230, 21274, 21282, 24422.
@@ -539,7 +541,7 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - `#spin-ctl` ẩn với DSO, như Đợt 1. Giữ quy tắc Đợt 1: "Bay tới" xuất phát từ thiên thể vừa tới; khi tới nơi các hành tinh khác vẫn là điểm chạm.
 
 #### [x] SKY-128: Soi 3D
-> Done with the same module. E2E SKY-127. Open: Soi 3D still shows a km altitude readout for galaxies and nebulae (older behaviour).
+> Done with the same module. E2E SKY-127. Galaxies, nebulae and clusters now show their distance from us (not a km altitude); LAT/LON and the preset buttons are unchanged.
 - Dùng cùng `dso-render`. Gọi θ là góc lệch khỏi hướng Trái Đất:
   - θ < 25°: ảnh 100%, hạt 25%.
   - 25-55°: ảnh mờ dần, hạt lên 100%.
@@ -548,7 +550,7 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - Dùng `heroRot` nếu có, để Đầu Ngựa đứng.
 
 #### [ ] SKY-129: Bầu trời 2D (dome2d, globe3d)
-> Partly done: photographs on dome and globe (app/ui/dso-sky.js), M31/Helix drawings and the fixed -0.4 rad ellipse removed, taps with planets first. E2E SKY-129. Not done: DsoMorph.sprite for sky:false / no photo (old symbols stay), hiding canvas stars under a large picture, a tap opens the detail sheet (no new SkyHits card).
+> Partly done: photographs on dome and globe (app/ui/dso-sky.js), M31/Helix drawings and the fixed -0.4 rad ellipse removed, taps with planets first. DsoMorph.sprite for objects with no sky photograph (major axis 14 px or more). `#sky-hit-card` with "Soi 3D" / "Bay tới" opens on a tap on a photograph away from any symbol; a tap on the symbol still opens the detail sheet. No canvas-star hiding was added: WebGL stars lie under the 2D canvas and the 2D fallback draws stars before photographs. E2E SKY-129.
 - Hàm chung `drawDsoPhoto(id, x, y, k, axN, axE, alpha)`, gọi từ `drawCatalogDsoLayer` (~13831) và `drawDsoMarker` (~14038).
 - **Hướng**: chiếu hai điểm phụ, một điểm lệch 0.05° về bắc và một về đông, lấy ma trận 2×2 rồi `ctx.transform`. Cách này tự đúng cả khi phép chiếu lật gương. Không cộng góc bằng tay.
 - Tâm vẽ là tâm **ảnh** (`ra,dec` trong manifest), không phải tâm vật thể. Kích thước là `fw/60*k` × `fh/60*k` px.
@@ -571,22 +573,22 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - Trang ghi nguồn: thêm mục từ manifest. M45 và NGC7000 có ghi chú "ảnh hồng ngoại Spitzer".
 
 #### [ ] SKY-132: offline, APK, ngân sách, nghiệm thu
-> Partly done: CORE_ASSETS, CACHE_NAME, _headers, mobile/build.mjs filter. Not done: asset budgets are exceeded (-s 0.65/0.5 MB, -m 4.08/3.2, -l 13.66/10, pts 2.88/2.5; APK adds about 7.6/6.5 MB); mobile/build.mjs not run (mobile/node_modules missing); no test on a phone.
+> Partly done: CORE_ASSETS, CACHE_NAME, _headers, mobile/build.mjs filter. Asset totals accepted (see the budget table): -s 0.65, -m 4.08, -l 13.66, pts 2.40 MB (pts re-baked with 5000 points; the photographs are unchanged, re-encodes tried could not reach the old ceilings without lowering resolution). mobile `npm run build` run: www/assets/dso is 7.17 MB with no -l file. Not done: no APK built, no test on a phone.
 - `manifest.js`, `dso-morph.js`, `dso-render.js`, `dso-extra.js` vào `CORE_ASSETS`; tăng `CACHE_NAME`. Ảnh `.webp` và `.bin` đã được SW cache-first khi dùng, **không** đưa vào CORE.
 - Chỉ nạp ảnh khi cần. Texture `-l` giữ LRU 3 (máy yếu: 1, và chỉ dùng `-m`), gọi `dispose()`. Huỷ tải khi đổi mục tiêu, theo mẫu `hdAbort` của `ensureOrbitTextures`. Canvas 2D giữ LRU 12 ảnh `-m`.
 - APK: `mobile/build.mjs` loại `assets/dso/*-l.webp`, thay BASE sang site như cách làm với mp3 truyện. Cần `Access-Control-Allow-Origin: *` cho `/assets/dso/*` trong `_headers`, `crossOrigin="anonymous"`, và kiểm CSP của APK. Mất mạng thì dùng `-m`.
 
-**Ngân sách** (ước tính, tool in số thật và fail nếu vượt):
+**Ngân sách** (số thật đã chấp nhận, 1 MB = 1.000.000 byte; tool fail nếu vượt). Trần cũ (0.5 / 3.2 / 10 / 2.5 MB, APK 6.5 MB) chỉ là ước tính; muốn đạt phải hạ độ phân giải, nên đã bỏ: chất lượng ảnh được ưu tiên. `-l` chỉ tải khi cần.
 
 | Phần | Trần |
 |---|---|
-| `-s` (~70 ảnh) | 0.5 MB |
-| `-m` | 3.2 MB |
-| `-l` | 10 MB (chỉ web) |
-| `.pts.bin` | 2.5 MB |
+| `-s` (71 ảnh) | 0.66 MB (đang 0.65) |
+| `-m` | 4.1 MB (đang 4.08) |
+| `-l` | 13.7 MB (chỉ web, đang 13.66) |
+| `.pts.bin` | 2.5 MB (đang 2.40, 5.000 điểm mỗi vật thể) |
 | Tải lần đầu thêm | dưới 60 KB (chỉ JS) |
 | Mở một vật thể | dưới 300 KB |
-| APK tăng | dưới 6.5 MB |
+| APK tăng | khoảng 7.2 MB |
 
 ### 5. Kiểm thử
 

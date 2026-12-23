@@ -2495,6 +2495,35 @@ test("SKY-114: spacecraft on the universe map keep their names and open their ca
   } finally { await browser.close(); }
 });
 
+test("SKY-116: the “You are here” pin flies home to the Earth, and a touch stops the flight", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openApp(browser);
+    await page.evaluate(() => document.getElementById("btn-mode-system").click());
+    await page.waitForTimeout(1200);
+    const level = () => page.evaluate(() => window.__skyDebug.uniState().level);
+    const go = async (v) => { await page.evaluate((v) => { const s = document.getElementById("sys-level-sel"); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); }, v); await page.waitForFunction((v) => { const s = window.SkyWebGLEngine.getUniverseScreen(); return s && s.level === v && s.n > 0 && s.items.slice(0, s.n).some((o) => o.you && o.vis); }, v, { timeout: 20000 }); await page.waitForTimeout(800); };
+    const tapPin = () => page.evaluate(() => { const o = window.SkyWebGLEngine.getUniverseScreen(), p = o.items.slice(0, o.n).find((x) => x.you), c = document.getElementById("sky-canvas").getBoundingClientRect(); window.__skyDebug.uniTap(c.left + p.x, c.top + p.y - 12); });
+    await go("universe");
+    await tapPin();
+    assert.equal(await page.textContent("#sys-card-name"), "Bạn ở đây");
+    assert.equal(await page.isVisible("#sys-card-fly"), true, "the card offers the trip");
+    assert.match(await page.textContent("#sys-card-fly"), /Bay về Trái Đất/);
+    await page.click("#sys-card-fly");
+    await page.waitForFunction(() => window.__skyDebug.uniState().level === "earth", null, { timeout: 60000 });
+    // a second tap on the pin flies too; a touch on the way stops at the level reached
+    await go("local");
+    await tapPin(); await tapPin();
+    await page.waitForFunction(() => window.__skyDebug.uniState().level === "galaxy", null, { timeout: 20000 });
+    await page.evaluate(() => window.__skyDebug.uniTap(5, 300));
+    const at = await level();
+    await page.waitForTimeout(2500);
+    assert.equal(await level(), at, "the flight stopped");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level; phones keep their layout; the neighbourhood reads in plain words", { skip, timeout: 900000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });

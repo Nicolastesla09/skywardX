@@ -7,6 +7,8 @@
    sky.dispose();
 
    view: { project(ra, dec) -> {x, y} | null (null = not visible: behind, below the horizon), width, height,
+           moving (true while the view is dragged or time is playing: only what is already decoded is drawn, -s or -m
+           first, at most 12 pictures, largest first; the host keeps its symbol for the rest),
            opacity (0..1, sky brightness / daylight), centre: [ra, dec] and radius (degrees) to skip far objects early }
    options: items (SkyDsoPhotos.items), url(id, size), load(url, done) -> image, lowTier, onLoad() (ask for a redraw),
             remoteBase (for -l), caps { s, m, l }.
@@ -21,6 +23,7 @@
   const STEP = 0.05; // degrees to the two auxiliary points
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const ORDER = ["s", "m", "l"];
+  const MOVING_MAX = 12;
 
   // Canvas matrix [a,b,c,d,e,f] from image pixels (north up, east left, imgW x imgH, fw x fh arcmin) to the screen.
   function matrix(p0, pN, pE, step, fw, fh, imgW, imgH) {
@@ -116,6 +119,15 @@
       return null;
     }
 
+    // While the view moves: no new decode. The big -l file only when nothing lighter of that object is in the cache.
+    function cached(id) {
+      for (const s of ["m", "s", "l"]) {
+        const img = cache[s].get(id);
+        if (ready(img)) return img;
+      }
+      return null;
+    }
+
     function draw(ctx, view) {
       const seen = [];
       const W = view.width, H = view.height;
@@ -144,12 +156,13 @@
         seen.push({ id: it.id, it, W: width, x: x0, y: y0, pN, pE: { x: pe.x, y: pe.y } });
       }
       const sizes = assign(seen, caps);
-      seen.sort((a, b) => b.W - a.W); // small objects on top of large ones
+      seen.sort((a, b) => b.W - a.W); // largest first: small objects end up on top of large ones
       const hits = [];
       const opacity = view.opacity == null ? 1 : view.opacity;
       for (const o of seen) {
+        if (view.moving && hits.length >= MOVING_MAX) break;
         const size = sizes.get(o.id);
-        const img = size && best(o.id, size);
+        const img = size && (view.moving ? cached(o.id) : best(o.id, size));
         if (!img) continue;
         // Small pictures sit quietly in the Milky Way; they reach full strength as they are approached.
         const alpha = opacity * level(o.W).alpha * (0.7 + 0.3 * smooth(30, 260, o.W));

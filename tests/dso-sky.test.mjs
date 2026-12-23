@@ -77,3 +77,31 @@ test("draw: skips sky:false, tiny and off-screen pictures, loads what is visible
   sky.draw(ctx, { project, width: 800, height: 600 });
   assert.deepEqual(asked, ["BIG-m"]);
 });
+
+const mockCtx = (drawn) => ({ save() {}, restore() {}, transform() {}, drawImage: (img) => drawn.push(img), globalAlpha: 1 });
+const flat = (ra, dec) => ({ x: 400 + (10 - ra) * 100, y: 300 - dec * 100 });
+const row = (i, deg) => ({ id: "P" + i, ra: 10 + (i % 5) * 0.3, dec: (i >> 2) * 0.1, fw: deg * 60, fh: deg * 60, sky: true });
+
+test("moving: nothing new is decoded, cached pictures are drawn", () => {
+  const asked = [], drawn = [];
+  const items = [row(0, 2)];
+  const sky = S.create({ items, url: (id, s) => id + "-" + s, load: (url) => { asked.push(url); return { url, width: 512, height: 512, complete: true }; } });
+  const view = { project: flat, width: 800, height: 600 };
+  assert.deepEqual(sky.draw(mockCtx(drawn), Object.assign({ moving: true }, view)), []);
+  assert.deepEqual(asked, []);
+  sky.draw(mockCtx(drawn), view);
+  assert.equal(sky.draw(mockCtx(drawn), Object.assign({ moving: true }, view)).length, 1);
+  assert.deepEqual(asked, ["P0-m"]);
+});
+
+test("moving: at most 12 pictures, the largest ones", () => {
+  const drawn = [];
+  const items = Array.from({ length: 20 }, (_, i) => row(i, 2 - i * 0.05));
+  const sky = S.create({ items, url: (id, s) => id + "-" + s, load: (url) => ({ url, width: 512, height: 512, complete: true }) });
+  const view = { project: flat, width: 800, height: 600 };
+  for (let k = 0; k < 8; k++) sky.draw(mockCtx([]), view); // fill the caches
+  const hits = sky.draw(mockCtx(drawn), Object.assign({ moving: true }, view));
+  assert.equal(hits.length, 12);
+  assert.deepEqual(hits.map((h) => h.id), items.slice(0, 12).map((i) => i.id));
+  assert.ok(drawn.every((img) => !img.url.endsWith("-l")));
+});

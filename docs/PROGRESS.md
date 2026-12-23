@@ -114,6 +114,10 @@
 | 104 | `SKY-108` | Major moons as lit globes (true size ratio, tidally locked, procedural surfaces labelled illustrative), tap to fly to one; Galilean shadows on Jupiter from true geometry; faint rings of Jupiter, Uranus, Neptune; quieter axis drawing | P1 | In review (stacked on PR #97) | SKY-107 (texture pipeline), SKY-109 (shape models) and SKY-110 (real belt catalogue) need JPL / PDS / NASA downloads that the build session cannot reach |
 | 105 | `SKY-110` | Belts, Trojans and Kuiper belt from 17,413 real NASA/JPL SBDB orbits (synthetic fallback); Ceres/Vesta labelled, named objects open a card | Claude Sonnet 5.6 | In PR #98, unit + build pass; E2E on CI; not merged |
 | 106 | `SKY-109` | Real shapes from NASA 3D models: visit Ceres, Vesta, Eros, Itokawa, Bennu; Phobos and Deimos use their shape. No comet model yet | Claude Sonnet 5.6 | In PR #98, unit + build pass; E2E on CI; not merged |
+| 107 | `SKY-112` | Universe map on a PC: floating sheets with real height, strip pinned to the bottom, one-width rail; calmer view near a body; smooth sky backdrop; readable solar neighbourhood with a caption per level (`app/ui/level-guide.js`); outlines instead of grey discs, rim-lit CMB. Phones keep their layout | P1 | Branch `feat/sky-112-pc-layout` (stacked on PR #99), awaiting review | Claude Sonnet 5.6 (plan and review: Claude Opus 5.6) |
+| 108 | `SKY-113` | Brand “SkywardX” and the green pyramid logo with a bright star: tab, header, icons, manifest, phone app | P1 | Branch `release/2026-12-22`, not merged | Claude Opus 5.6 |
+| 109 | `SKY-114` | Spacecraft names and taps on the universe map are back; the nearest object to the finger wins | P0 | Branch `release/2026-12-22`, not merged | Claude Opus 5.6 |
+| 110 | `SKY-115` | Recorded voices for every story in Vietnamese and English, 12 new topics | P1 | Branch `feat/sky-115-story-audio` (on top of `release/2026-12-22`), not merged | Claude Opus 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

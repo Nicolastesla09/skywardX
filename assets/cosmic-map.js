@@ -777,7 +777,7 @@
       pushItem(A, { id: "EclPlane", kind: "region", vi: "Hoàng đạo (mặt phẳng quỹ đạo các hành tinh)", en: "The ecliptic (plane of the planets' orbits)", p: [ECL_TO_GAL[0][0] * 1.5, ECL_TO_GAL[1][0] * 1.5, ECL_TO_GAL[2][0] * 1.5], dist: 1.5, illustrative: true, eclRing: true, imp: 30 });
       [5, 10, 15, 20].forEach((r) => {
         const a = 225 * DEG;
-        pushItem(A, { id: "ring" + r, kind: "ring", vi: r + " ly", en: r + " ly", p: [r * Math.cos(a), r * Math.sin(a), 0], dist: r, tappable: false, imp: 5 });
+        pushItem(A, { id: "ring" + r, kind: "ring", vi: r + " năm ánh sáng", en: r + " ly", p: [r * Math.cos(a), r * Math.sin(a), 0], dist: r, tappable: false, imp: 5 });
       });
     } else if (id === "galaxy") {
       const sun = helioToGalacto([0, 0, 0]);

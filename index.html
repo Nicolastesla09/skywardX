@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SKYWARD — Star Map &amp; Destiny Astrology</title>
+  <title>SkywardX — Bản Đồ Sao &amp; Tử Vi</title>
   <meta name="description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="SKYWARD" />
+  <meta property="og:site_name" content="SkywardX" />
   <meta property="og:url" content="https://skywardx.netlify.app/" />
-  <meta property="og:title" content="SKYWARD — Star Map &amp; Destiny Astrology" />
+  <meta property="og:title" content="SkywardX — Bản Đồ Sao &amp; Tử Vi" />
   <meta property="og:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="SKYWARD — Star Map &amp; Destiny Astrology" />
+  <meta name="twitter:title" content="SkywardX — Bản Đồ Sao &amp; Tử Vi" />
   <meta name="twitter:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
-  <meta name="application-name" content="SKYWARD" />
-  <meta name="apple-mobile-web-app-title" content="SKYWARD" />
+  <meta name="application-name" content="SkywardX" />
+  <meta name="apple-mobile-web-app-title" content="SkywardX" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -338,11 +338,11 @@
     .phone-shell.is-fullscreen #sky-hud-left, .phone-shell.is-fullscreen #sky-right-rail { top: calc(6px + env(safe-area-inset-top, 0px)); }
     /* SKY-046 / SKY-104: on a wide scene (class sk-wide, set from the stage's own width) the sheets and the info cards
        keep to a right-hand column beside the rail, so the sky stays clear; the camera moves the focus into the free part */
-    #sky-stage.sk-wide { --sk-col: clamp(360px, 28vw, 460px); }
-    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: 136px; bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
+    /* SKY-112: --sk-rail is the right rail's width, --sk-side what the side column keeps clear on the right */
+    #sky-stage.sk-wide { --sk-col: clamp(360px, 28vw, 460px); --sk-rail: 128px; --sk-side: 148px; }
+    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: var(--sk-side); bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
     #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls,
-    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: 136px; width: var(--sk-col); }
-    #sky-stage.sk-wide #sys-strip { right: calc(var(--sk-col) + 148px); }
+    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: var(--sk-side); width: var(--sk-col); }
     /* SKY-106: the strip of bodies */
     #sys-strip { position: absolute; left: 10px; right: 10px; bottom: calc(var(--sk-h) + 6px); z-index: 24; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
     #sys-strip[hidden] { display: none; }
@@ -353,6 +353,40 @@
     #sys-motion-badge { position: absolute; left: 10px; bottom: calc(var(--sk-h) + 8px); z-index: 15; max-width: calc(100% - 84px); margin: 0; padding: 5px 12px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(223, 188, 114, 0.5); color: #E8D9AE; font: 600 12px/1.35 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
     #sys-motion-badge[hidden] { display: none; }
     .mb-ic-opt { display: none; }
+    /* SKY-112: what this level of the universe map shows */
+    .level-guide { display: flex; align-items: flex-start; gap: 4px; width: fit-content; max-width: 340px; padding: 4px 4px 4px 10px; border-radius: 10px; pointer-events: auto; font: 500 12px/1.4 Inter, system-ui, sans-serif; color: #F4F0E8; background: rgba(7, 9, 15, 0.82); }
+    .level-guide[hidden] { display: none; }
+    .level-guide span { min-width: 0; padding: 4px 0; }
+    .level-guide button { flex: none; width: 28px; height: 28px; border-radius: 8px; color: #B8C0D0; font-size: 12px; }
+    .level-guide button:hover { color: #F4F0E8; background: rgba(244, 240, 232, 0.1); }
+    /* SKY-112: the PC layout. After the rules it overrides; phones (< 900 px stage) are untouched.
+       Sheets float as cards with their real height (makeSheet), so the stage edge never cuts them. */
+    #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls {
+      bottom: 12px; border: 1px solid rgba(223,188,114,.45); border-radius: 20px; max-height: calc(100% - 24px); overflow: hidden; transition: none; }
+    #sky-stage.sk-wide #system-controls .sk-grab, #sky-stage.sk-wide #orbit-controls .sk-grab, #sky-stage.sk-wide #cockpit-controls .sk-grab,
+    #sky-stage.sk-wide #system-controls .sk-head { cursor: pointer; }
+    #sky-stage.sk-wide .sk-tab { left: auto; right: var(--sk-side); transform: none; bottom: 12px; }
+    #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide[data-strip] #sys-card, #sky-stage.sk-wide #orb-pick-card {
+      bottom: calc(max(var(--sk-h), 4px) + 8px); max-height: calc(100% - max(var(--sk-h), 4px) - 20px); }
+    #sky-stage.sk-wide #sys-strip { bottom: 12px; right: calc(var(--sk-col) + var(--sk-side) + 12px); }
+    #sky-stage.sk-wide #sys-strip button { min-height: 36px; }
+    #sys-strip.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px); mask-image: linear-gradient(90deg, transparent, #000 32px); }
+    #sys-strip.fade-r { -webkit-mask-image: linear-gradient(270deg, transparent, #000 32px); mask-image: linear-gradient(270deg, transparent, #000 32px); }
+    #sys-strip.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+    #sky-stage.sk-wide #sys-motion-badge { bottom: 12px; max-width: calc(100% - var(--sk-col) - var(--sk-side) - 24px); }
+    #sky-stage.sk-wide[data-strip] #sys-motion-badge { bottom: 56px; }
+    #sky-stage.sk-wide #sys-peek { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.35; }
+    /* one rail width; the small round buttons share the first row */
+    #sky-stage.sk-wide #sky-right-rail { width: var(--sk-rail); grid-template-columns: repeat(3, 1fr); justify-items: stretch; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-immersive, #sky-stage.sk-wide #sky-right-rail > #btn-toggle-fullscreen, #sky-stage.sk-wide #sky-right-rail > #btn-guide { width: 100%; height: 32px; border-radius: 10px; margin: 0; justify-content: center; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-physics-lab { grid-column: 1 / -1; order: 1; }
+    #sky-stage.sk-wide #sky-rail-scroll { order: 2; align-items: stretch; }
+    #sky-stage.sk-wide #sky-rail-scroll > div:not(.hidden) { align-items: stretch; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-physics-lab, #sky-stage.sk-wide #sky-rail-scroll button { width: 100%; justify-content: flex-start; text-align: left; margin-left: 0; margin-right: 0; flex: none; }
+    @media (min-width: 1024px) {
+      #sky-search-bar-wrap { justify-content: center; }
+      #sky-search-bar-wrap #btn-open-search { flex: 0 1 660px; }
+    }
     /* SKY-071: the far-future / Pro preview row */
     .pro-lock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0; font: 12px Inter, system-ui, sans-serif; color: #E8D9AE; }
     .pro-lock-row[hidden] { display: none; }
@@ -712,13 +746,9 @@
           </div>
 
           <div class="flex flex-col items-center leading-tight min-w-0">
-            <div class="flex items-center gap-1.5 text-xs text-gold font-display font-bold tracking-[0.2em]">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
-                <circle cx="12" cy="12" r="9" stroke="#DFBC72" stroke-width="1.4" stroke-opacity="0.45"/>
-                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="#DFBC72" fill-opacity="0.22" stroke="#DFBC72" stroke-width="1.5" stroke-linejoin="round"/>
-                <circle cx="12" cy="12" r="1.8" fill="#DFBC72"/>
-              </svg>
-              <span>SKYWARD</span>
+            <div class="flex items-center gap-1.5 text-xs text-gold font-display font-bold" style="letter-spacing:.1em">
+              <svg id="brand-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M12 8.4L2.6 21.4H14.2Z" fill="#A6D487"/><path d="M12 8.4L14.2 21.4H21.4Z" fill="#3F8250"/><path d="M12 .8Q12.8 6.4 18.2 7.6Q12.8 8.8 12 14.4Q11.2 8.8 5.8 7.6Q11.2 6.4 12 .8Z" fill="#FFF1C2"/></svg>
+              <span>SkywardX</span>
             </div>
             <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Bản Đồ Sao &amp; Tử Vi</span>
           </div>
@@ -1036,6 +1066,7 @@
                   <span id="sky-loc-label" class="truncate">TP.HCM</span>
                 </button>
               </div>
+              <div id="sys-level-guide" class="level-guide glass-hud" hidden><span id="sys-level-guide-txt"></span><button id="sys-level-guide-x" type="button" aria-label="Đóng chú thích">✕</button></div>
               <button id="spot-chip" type="button" aria-label="Bỏ làm nổi bật mục tiêu" class="hidden w-fit pointer-events-auto px-2.5 py-1 rounded-lg glass-hud border border-gold/60 text-[12px] font-mono font-semibold text-gold hover:bg-gold/15 transition">✕ Bỏ làm nổi bật</button>
               <div id="ck-rel-hud-pill" class="hidden w-fit pointer-events-none px-2.5 py-1 rounded-lg glass-hud border border-jade/55 text-[12px] font-mono text-jade">
                 <span id="ck-rel-hud-txt">β=0.8500 • γ=1.90</span>
@@ -1293,7 +1324,7 @@
               <p class="text-[11px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
-              <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+              <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
             </div>
 
             <!-- Floating Cockpit Off-Target Recenter Indicator -->
@@ -2742,7 +2773,7 @@
             <div id="contact-card" class="e-card p-4 text-xs space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <p id="contact-title" class="font-mono text-gold text-[12px] font-bold">✉ LIÊN HỆ &amp; ĐÓNG GÓP</p>
-                <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[12px]">SKYWARD v2.0</span>
+                <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono text-[12px]">SkywardX v2.0</span>
               </div>
               <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
               <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
@@ -2940,7 +2971,7 @@
 
             <section id="pr-login" hidden>
               <div class="auth-hero">
-                <p class="auth-brand">✦ SKYWARD</p>
+                <p class="auth-brand">✦ SkywardX</p>
                 <p id="pr-auth-tagline" class="auth-tagline"></p>
               </div>
               <button type="button" id="pr-btn-google" class="auth-google-btn">
@@ -2964,7 +2995,7 @@
             </section>
 
             <section id="pr-manage" hidden>
-              <p id="pr-brand-mark" class="auth-brand" hidden>✦ SKYWARD</p>
+              <p id="pr-brand-mark" class="auth-brand" hidden>✦ SkywardX</p>
               <strong id="pr-status-pill"></strong>
               <p id="pr-user-line" hidden></p>
               <p id="pr-device-info"></p>
@@ -3164,12 +3195,14 @@
     <script src="./app/ui/fling.js"></script>
     <script src="./app/ui/back-nav.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
+  <script src="./assets/audio/stories/manifest.js"></script>
   <script src="./assets/story-templates.js"></script>
   <script src="./assets/sky-registry.js"></script>
   <script src="./assets/catalog/names-vi.js"></script>
   <script src="./app/core/lifecycle.js"></script>
   <script src="./app/core/device-tier.js"></script>
   <script src="./app/core/pro-gates.js"></script>
+  <script src="./app/ui/level-guide.js"></script>
   <script src="./app/core/snap-caption.js"></script>
   <script src="./app/core/ar-fov.js"></script>
   <script src="./app/core/star-nav.js"></script>
@@ -3262,7 +3295,7 @@
          ================================================================= */
       const I18N = {
         vi: {
-          title: "SKYWARD — Star Map & Destiny Astrology",
+          title: "SkywardX — Bản Đồ Sao & Tử Vi",
           brandSub: "Bản Đồ Sao & Tử Vi",
           navSky: "Bầu Trời", navVia: "Vía Hôm Nay", navTuvi: "Lá Số", navProfile: "Hồ Sơ", navSettings: "Tôi",
           searchPlaceholder: "Tìm Andromeda, M31, Diêm Vương, Laniakea, chòm sao…",
@@ -3626,7 +3659,7 @@
           detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
           constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
-          voiceCredit: "Giọng hướng dẫn: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
+          voiceCredit: "Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
           detWeatherSimBtn: "🌦 Xem thời tiết trên hành tinh (3D)", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
           detStruct: "⚛ Cấu tạo & Vòng đời", detLife: "TIẾN ĐỘ VÒNG ĐỜI",
@@ -3802,7 +3835,7 @@
           locCreditsLink: "Chi tiết",
         },
         en: {
-          title: "SKYWARD — Star Map & Destiny Astrology",
+          title: "SkywardX — Star Map & Astrology",
           brandSub: "Star Map & Astrology",
           navSky: "Sky", navVia: "Vibe", navTuvi: "Chart", navProfile: "Natal", navSettings: "Me",
           searchPlaceholder: "Search Andromeda, M31, Pluto, Laniakea, constellations…",
@@ -4172,7 +4205,7 @@
           detConstArtTitle: "✦ Constellation Artwork & Mythology",
           constArtCredit: "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "88-constellation data: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
-          voiceCredit: "Guide voices: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
+          voiceCredit: "Guide and story voices: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Planetary Weather & Climate",
           detWeatherSimBtn: "🌦 View weather on the globe (3D)", detWeatherSimMore: "🔍 Similar-Weather Worlds",
           detStruct: "⚛ Composition & Lifecycle", detLife: "LIFECYCLE PROGRESS",
@@ -8710,7 +8743,7 @@
                 if (r === 1 && c === 1) {
                   html += `
                     <div class="col-span-2 row-span-2 rounded-xl bg-obsidian/90 border border-gold/30 p-2 flex flex-col justify-center items-center text-center space-y-0.5">
-                      <p class="text-[11px] font-mono text-gold uppercase tracking-widest">${isEn ? "SKYWARD • PURPLE STAR" : "SKYWARD • TỬ VI"}</p>
+                      <p class="text-[11px] font-mono text-gold uppercase tracking-widest">${isEn ? "SkywardX • PURPLE STAR" : "SkywardX • TỬ VI"}</p>
                       <p class="text-xs font-bold text-ivory truncate max-w-full" data-i18n-allow-vi="user">${escapeHtml(state.profile.name)}</p>
                       <p class="text-[12px] font-mono text-muted">${btLunarStr(tv.lunar)} ${escapeHtml(canChiYearLabel(tv))}</p>
                       ${tv.napAm ? `<p class="text-[12px] font-mono text-[#8ED0FF]">${escapeHtml(isEn ? tv.napAm.en : tv.napAm.vi)}</p>` : ""}
@@ -9659,7 +9692,7 @@
         const stRect = st.getBoundingClientRect();
         let occ = 0;
         const SK = typeof skActive === "function" ? skActive() : null;
-        if (SK && !SK.el.classList.contains("hidden") && SK.snap !== "closed") {
+        if (SK && !SK.el.classList.contains("hidden") && SK.snap !== "closed" && !st.classList.contains("sk-wide")) {   // SKY-112: on a PC the sheet is a side column
           occ = Math.max(occ, st._skh || 0);
         }
         if (typeof SHEETS === "object" && SHEETS) {
@@ -9691,7 +9724,14 @@
         const overlayOcc = getBottomOverlayOcclusion(stage);
         let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         const SK = skActive();
-        if (SK && !SK.el.classList.contains("hidden")) {
+        const wide = stage.classList.contains("sk-wide");
+        if (wide && SK_MODE[state.skyMode]) {
+          // SKY-112: the zoom stack stays in the bottom-right corner; the card sits on the sheet in the column beside it
+          const card = state.skyMode === "system3d" ? $("sys-card") : (state.skyMode === "orbit3d" ? $("orb-pick-card") : null);
+          const open = !!SK && !SK.el.classList.contains("hidden") && SK.eff() === "full" && SK.snap !== "closed";
+          stage.toggleAttribute("data-sk-tuck", !!card && !card.classList.contains("hidden") && open && H - (stage._skh || 0) - 20 < 140);
+          rb = 12;
+        } else if (SK && !SK.el.classList.contains("hidden")) {
           const skH = stage._skh || 0;
           rb = skH + 8 + (stage.hasAttribute("data-strip") ? 50 : 0);   // SKY-106
           const card = state.skyMode === "system3d" ? $("sys-card") : (state.skyMode === "orbit3d" ? $("orb-pick-card") : null);
@@ -9796,6 +9836,8 @@
         // the status pill row must stop before the rail column
         const row = $("sky-hud-status-row");
         if (row) row.style.maxWidth = Math.max(120, stage.clientWidth - rail.offsetWidth - 28) + "px";
+        const lg = $("sys-level-guide");   // SKY-112
+        if (lg) lg.style.maxWidth = Math.min(340, Math.max(160, stage.clientWidth - rail.offsetWidth - 28)) + "px";
       }
 
       /* The Milky Way is not a point source: "lock" turns the sky view toward the galactic centre (Sgr A*) and widens the field. */
@@ -10151,14 +10193,14 @@
         return items;
       }
 
-      function craftHitAt(scope, clientX, clientY) {
+      function craftHitAt(scope, clientX, clientY, reach) {
         const E = window.SkyWebGLEngine;
         if (!E || !E.getCraftScreen || !canvas || !state.showCraft || state.immersive) return null;
         const sc = E.getCraftScreen(scope);
         if (!sc || !sc.n) return null;
         const rect = canvas.getBoundingClientRect();
         const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
-        let best = null, bd = 24;
+        let best = null, bd = reach === undefined ? 24 : Math.min(24, reach);
         for (let i = 0; i < sc.n; i++) {
           const o = sc.items[i];
           if (!o.vis) continue;
@@ -10761,6 +10803,18 @@
         { id: "sunfuture", icon: "🌅", vi: "Tương lai của Mặt Trời", en: "The future of the Sun", kw: ["tuong lai mat troi", "future of the sun", "mat troi chet", "mat troi se ra sao", "sun will die"] },
         { id: "fate", icon: "♾️", vi: "Số phận của vũ trụ", en: "The fate of the universe", kw: ["so phan vu tru", "fate of the universe", "ket thuc vu tru", "end of the universe", "big freeze", "big rip", "big crunch"] },
         { id: "hubbletension", icon: "❓", vi: "Câu hỏi mở: căng thẳng Hubble", en: "Open question: the Hubble tension", kw: ["hubble tension", "cang thang hubble", "hang so hubble", "hubble constant"] },
+        { id: "eclipse", icon: "🌑", vi: "Nhật thực và nguyệt thực", en: "Solar and lunar eclipses", kw: ["nhat thuc", "nguyet thuc", "eclipse", "solar eclipse", "lunar eclipse", "trang mau", "blood moon"] },
+        { id: "moontides", icon: "🌊", vi: "Tuần trăng và thủy triều", en: "Moon phases and tides", kw: ["tuan trang", "thuy trieu", "tides", "moon phases", "trang tron", "trang khuyet", "bach dang"] },
+        { id: "seasons", icon: "🍂", vi: "Vì sao có bốn mùa", en: "Why there are seasons", kw: ["bon mua", "mua he", "mua dong", "seasons", "ha chi", "dong chi", "solstice", "equinox", "xuan phan", "thu phan", "tiet khi"] },
+        { id: "meteors", icon: "🌠", vi: "Sao băng và mưa sao băng", en: "Shooting stars and meteor showers", kw: ["sao bang", "mua sao bang", "meteor", "shooting star", "perseids", "geminids", "thien thach", "meteor shower"] },
+        { id: "comets", icon: "☄️", vi: "Sao chổi", en: "Comets", kw: ["sao choi", "comet", "halley", "hale bopp", "oort", "rosetta", "philae"] },
+        { id: "aurora", icon: "🌌", vi: "Cực quang và gió Mặt Trời", en: "The aurora and the solar wind", kw: ["cuc quang", "aurora", "northern lights", "bac cuc quang", "gio mat troi", "solar wind", "bao tu", "solar storm"] },
+        { id: "dinosaurs", icon: "🦖", vi: "Tiểu hành tinh và ngày khủng long biến mất", en: "The asteroid that ended the dinosaurs", kw: ["khung long", "dinosaur", "dinosaurs", "chicxulub", "tieu hanh tinh", "asteroid impact", "dart", "tuyet chung"] },
+        { id: "lunarcalendar", icon: "🧧", vi: "Âm lịch và ngày Tết", en: "The lunar calendar and Tet", kw: ["am lich", "tet", "lunar calendar", "lunar new year", "thang nhuan", "leap month", "can chi", "tet nguyen dan"] },
+        { id: "ngaulang", icon: "🌉", vi: "Ngưu Lang, Chức Nữ và cầu Ô Thước", en: "The herdsman and the weaver", kw: ["nguu lang", "chuc nu", "o thuoc", "that tich", "tanabata", "qixi", "mua ngau", "tam giac mua he", "summer triangle", "ngau lang"] },
+        { id: "northstar", icon: "🧭", vi: "Sao Bắc Cực và cách tìm hướng", en: "The North Star and finding your way", kw: ["sao bac cuc", "sao bac dau", "north star", "polaris", "tim huong", "navigation", "bac dau", "la ban", "chom gau lon"] },
+        { id: "apollo", icon: "👨‍🚀", vi: "Con người lên Mặt Trăng", en: "People on the Moon", kw: ["apollo", "len mat trang", "moon landing", "armstrong", "aldrin", "artemis", "pham tuan", "buoc chan"] },
+        { id: "starcolors", icon: "🎨", vi: "Màu của các ngôi sao", en: "The colours of the stars", kw: ["mau sao", "mau cua sao", "star colours", "star colors", "quang pho", "spectrum", "sao xanh", "sao do", "obafgkm"] },
       ];
       /* STORY_TOPICS_END */
       const TOPIC_FOR_UNI = { CMB: "cmb", Horizon: "observable", RealData: "cosmicweb" };   // Laniakea has its own curated story (the item), the cosmic-web topic is on the library and the lani level
@@ -10982,12 +11036,22 @@
         const r = window.SkyStory.build(storyDescOf(tg, lang), lang);
         return { sentences: r.sentences, secs: r.secs };
       }
+      /* SKY-115: recorded voices. A sentence with a clip plays it (no device voice needed); the phone app streams the stories from the site. */
+      const STORY_AUDIO_BASE = "./assets/audio/stories/";
+      var _storyClipSet = null;
+      function voiceClipFor(text, lang) {
+        const k = window.SkyStory.clipKey(lang, text), G = window.SkyGuideClips, C = window.SkyStoryClips;
+        if (G && G.clips && G.clips[k]) return "./assets/audio/guides/" + k + ".mp3";
+        if (!C) return null;
+        if (!_storyClipSet) { _storyClipSet = new Set(); ["vi", "en"].forEach((l) => { const s = C[l] || ""; for (let i = 0; i + 8 <= s.length; i += 8) _storyClipSet.add(l + "-" + s.slice(i, i + 8)); }); }
+        return _storyClipSet.has(k) ? STORY_AUDIO_BASE + k + ".mp3" : null;
+      }
       function storyPlayer() {
         if (storyP) return storyP;
         const SSt = window.SkyStory;
         storyP = SSt.createPlayer({
           synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
-          onState: () => storySync(), onCaption: (i, txt) => storyCaption(i, txt), onNotice: (k) => showToast(t(k)),
+          onState: () => storySync(), onCaption: (i, txt) => storyCaption(i, txt), onNotice: (k) => showToast(t(k)), clipFor: voiceClipFor,
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
         });
         return storyP;
@@ -11107,7 +11171,12 @@
       /* SKY-104: the right-hand column follows the width of the scene itself, not of the window */
       function sysWideInit() {
         const st = $("sky-stage"); if (!st) return;
-        const apply = () => { st.classList.toggle("sk-wide", st.clientWidth >= 900); syncZoomRockerPosition(); };
+        const apply = () => {
+          const wide = st.clientWidth >= 900;
+          if (st.classList.contains("sk-wide") !== wide) { st.classList.toggle("sk-wide", wide); Object.values(SHEETS).forEach((S) => S.relayout()); }   // SKY-112
+          sysStripFade();
+          syncZoomRockerPosition();
+        };
         if (window.ResizeObserver) { let raf = 0; new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(); }); }).observe(st); }
         else window.addEventListener("resize", apply);
         apply();
@@ -11315,7 +11384,7 @@
         rail.classList.toggle("rail-collapsed", !open);
         btn.classList.toggle("hidden", !g);
         if (!g) return;
-        const n = g.querySelectorAll("button").length;
+        const n = g.querySelectorAll("button:not(.hidden):not([hidden])").length;
         const txt = open ? (state.lang === "en" ? "✕ Fold" : "✕ Thu gọn") : (state.lang === "en" ? `☰ Tools (${n})` : `☰ Công cụ (${n})`);
         if (btn.textContent !== txt) btn.textContent = txt;
         btn.setAttribute("aria-expanded", open ? "true" : "false");
@@ -11380,10 +11449,7 @@
           onNotice: (k) => showToast(t(k)),
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
           // recorded neural-voice clips (tools/gen-guide-audio.mjs); sentences without one use the device voice
-          clipFor: (text, lang) => {
-            const M = window.SkyGuideClips, k = window.SkyStory.clipKey(lang, text);
-            return M && M.clips && M.clips[k] ? "./assets/audio/guides/" + k + ".mp3" : null;
-          },
+          clipFor: voiceClipFor,
         });
         guideP.setCaptionsOnly(guidePrefs().muted);
         return guideP;
@@ -11451,8 +11517,16 @@
           if (r.height < 4 || r.width < sr.width * 0.4 || r.top < sr.top + sr.height * 0.35) return;
           floor = Math.min(floor, r.top);
         });
+        // SKY-112: on a PC the sheet is a side column; the hint and the player stay in the free part beside it
+        const st = $("sky-stage"), S = st && st.classList.contains("sk-wide") ? skActive() : null;
+        if (S) floor = Math.min(floor, st.getBoundingClientRect().bottom);   // never over the app's tab bar
         const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
-        ["guide-bar", "guide-offer", "wow-card"].forEach((id) => { const el = $(id); if (el && el.style.bottom !== bottom) el.style.bottom = bottom; });
+        const right = S ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
+        ["guide-bar", "guide-offer", "wow-card"].forEach((id) => {
+          const el = $(id); if (!el) return;
+          if (el.style.bottom !== bottom) el.style.bottom = bottom;
+          if (id !== "wow-card" && el.style.right !== right) el.style.right = right;
+        });
       }
       // while the bar or hint is up, follow sheets as they open, close and drag
       function guidePlaceTick() {
@@ -12077,8 +12151,8 @@
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · after {t}",
           src: "Stage durations: SSE formulas (Hurley, Pols & Tout 2000), Z = 0.02. Mass boundaries between end states are approximate (rotation, binarity and metallicity move them). Size, colour and post-main-sequence brightness in the picture are illustrative.",
           srcStar: " Mass/age: {s}.", play: "▶ Play the whole life", playPro: "▶ Preview the whole life (the end: Pro)",
-          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of Skyward Pro, from $1.99/month.", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
-          proMsg: "Playing a star's whole life and its end scene is part of Skyward Pro.", slider: "Moment in the star's life", close: "Close",
+          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of SkywardX Pro, from $1.99/month.", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
+          proMsg: "Playing a star's whole life and its end scene is part of SkywardX Pro.", slider: "Moment in the star's life", close: "Close",
           y: ["years", "thousand years", "million years", "billion years", "trillion years"],
         },
       };
@@ -16282,6 +16356,7 @@
           if (id === "galaxy") s.camLat = 55;   // look down on the disc
         }
         if (keepDir) s.camTw = null;
+        if (prev === "neigh" && id !== "neigh") { s.neighT = 0; s.neighPlay = 0; uniEpochSync(); }   // SKY-112: the epoch belongs to the neighbourhood
         syncSystemUI();
         return true;
       }
@@ -16437,6 +16512,12 @@
       function uniEpochYearText(T) {
         const y = new Date().getFullYear() + Math.round(T);
         return y > 0 ? y.toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US", { useGrouping: true }) : t("epochYearBC").replace("{n}", (1 - y).toLocaleString(state.lang === "vi" ? "vi-VN" : "en-US"));
+      }
+      function uniEpochTag() {
+        const dT = Math.round(state.sys.neighT), en = state.lang === "en";
+        if (!dT) return en ? "Now" : "Hiện tại";
+        const d = (dT > 0 ? "+" : "−") + Math.abs(dT).toLocaleString(en ? "en-US" : "vi-VN");
+        return (en ? "Year " : "Năm ") + uniEpochYearText(state.sys.neighT) + " (" + d + (en ? " yr)" : " năm)");
       }
       function uniEpochSync() {
         const s = state.sys, CM = sysCM();
@@ -16657,8 +16738,8 @@
           : (en ? "🔒 Beyond 1 million years from now is Pro" : "🔒 Tương lai xa (sau 1 triệu năm nữa) thuộc Pro");
       }
       function futPricing() {
-        openPricingModal(state.lang === "en" ? "Unlock the far future — the Sun's red giant, dying stars, the universe going dark — Skyward Pro, from $1.99/month"
-          : "Mở khóa tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — Skyward Pro, từ 29.000 ₫/tháng");
+        openPricingModal(state.lang === "en" ? "Unlock the far future — the Sun's red giant, dying stars, the universe going dark — SkywardX Pro, from $1.99/month"
+          : "Mở khóa tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — SkywardX Pro, từ 29.000 ₫/tháng");
       }
       function deepGate() {
         const s = state.sys, D = window.SkyDeep, G = window.SkyProGates;
@@ -17710,7 +17791,7 @@
         let cover = r.bottom, left = r.left, right = r.right;
         ["sys-card", "system-controls", "physics-lab-dock", "craft-sheet"].forEach((id) => {
           const el = $(id);
-          if (!el || el.classList.contains("hidden") || el.hidden) return;
+          if (!el || el.classList.contains("hidden") || el.hidden || el.dataset.snap === "closed") return;
           const b = el.getBoundingClientRect();
           if (b.height < 4 || b.width < 4) return;
           if (b.width < r.width * 0.6) {   // a side column (PC): keep the focus clear of it horizontally
@@ -17752,6 +17833,7 @@
         f.motion = sysMotionFrame(simMs);
         sysFlyStep(f);
         f.neighT = s.neighT; f.neighFrame = s.neighFrame;
+        f.uniSel = s.uniSel ? s.uniSel.id : "";
         f.plane = pf.plane; f.drop = pf.drop; f.planeN = sysPlaneNormalWorld(pf.plane, s.planeW);
         f.up = s.upT ? sysUpNow(performance.now()) : (s.upV[1] === 1 ? null : null);
         if (s.camTw) {
@@ -18207,16 +18289,22 @@
             }
           }
         }
+        if (pf.grid) {   // SKY-112: the distance rings always say what they are
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
+          for (let i = 0; i < sc.n; i++) if (items[i] && items[i].kind === "ring" && sc.items[i].vis) uniLabelAt(sc.items[i], items[i], "ring", true);
+        }
         if (pf.labels) {
           ctx.font = '600 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
           const order = uniOrderOf(items);
-          for (let oi = 0; oi < order.length && _sysNr < cap; oi++) {
+          const limit = Math.max(cap, _sysNr + 10);   // SKY-112: the reserved UI boxes and ring labels must not use up a phone's whole quota of names
+          for (let oi = 0; oi < order.length && _sysNr < limit; oi++) {
             const k = order[oi];
             if (k >= sc.n || k === selDrawn) continue;
             const o = sc.items[k], it = items[k];
             if (!o.vis || o.you || !it) continue;
-            if (it.kind === "ring" && !pf.grid) continue;
+            if (it.kind === "ring") continue;   // SKY-112: drawn above, always
             uniLabelAt(o, it, it.kind, false);
           }
         }
@@ -18391,9 +18479,26 @@
         sysCamTo(22, s.camLon, 900);
       }
       function sysOverviewDist() { return cw >= 900 && state.sys.prefs.scale === "log" ? Math.min(sysHomeDist(), 95) : sysHomeDist(); }
+      /* SKY-112: the caption of the level; on a phone it gives way to an open card */
+      function sysGuideSync() {
+        const s = state.sys, box = $("sys-level-guide"), G = window.SkyLevelGuide, st = $("sky-stage");
+        if (!box || !G || !st) return;
+        const cd = $("sys-card"), lv = s.level || "solar";
+        const on = state.skyMode === "system3d" && !state.immersive && !s.embody && !s.prefs.motion && s.deepAge == null
+          && !(!st.classList.contains("sk-wide") && cd && !cd.classList.contains("hidden"));
+        const key = on ? lv + "|" + state.lang + "|" + s.prefs.scale : "";
+        if (box._key === key) return;
+        box._key = key;
+        const txt = on && !G.isHidden(storageGet(G.KEY), lv) ? G.text(lv, state.lang, { scale: s.prefs.scale }) : "";
+        box.hidden = !txt;
+        if (!txt) return;
+        setTxt("sys-level-guide-txt", txt);
+        $("sys-level-guide-x").setAttribute("aria-label", state.lang === "en" ? "Close this caption" : "Đóng chú thích");
+      }
       function sysStripSync() {
         const s = state.sys, el = $("sys-strip"), st = $("sky-stage");
         if (!el || !st) return;
+        sysGuideSync();
         const cd = $("sys-card");   // on a narrow scene an open card has the bottom to itself
         const on = state.skyMode === "system3d" && (s.level === "solar" || s.level === "earth") && !state.immersive && !s.embody && !s.prefs.motion && s.deepAge == null
           && !(cw < 900 && cd && !cd.classList.contains("hidden"));
@@ -18405,6 +18510,7 @@
           el.setAttribute("aria-label", state.lang === "en" ? "Go to a body" : "Chọn thiên thể");
           el.innerHTML = SYS_STRIP.concat("overview").map((id) => '<button type="button" data-sys-go="' + id + '"><i style="background:' + (id === "overview" ? "#9DB8FF" : sysColorOf(id)) + '"></i><span></span></button>').join("");
           el.querySelectorAll("button").forEach((b) => { b.lastChild.textContent = b.dataset.sysGo === "overview" ? (state.lang === "en" ? "Whole system" : "Toàn cảnh") : sysName(b.dataset.sysGo); });
+          requestAnimationFrame(sysStripFade);
         }
         const cur = s.level === "earth" ? "Earth" : (s.focusId === "Sun" && s.prefs.lastBody === "overview" ? "overview" : s.focusId);
         if (el._cur !== cur) {
@@ -18412,7 +18518,26 @@
           el.querySelectorAll("button").forEach((b) => { const p = b.dataset.sysGo === cur; b.setAttribute("aria-pressed", p ? "true" : "false"); if (p) el.scrollLeft = b.offsetLeft - el.clientWidth / 2 + b.offsetWidth / 2; });
         }
       }
+      /* SKY-112: fade the edge of the strip that has more bodies behind it (PC; a phone swipes) */
+      function sysStripFade() {
+        const el = $("sys-strip"), st = $("sky-stage"); if (!el || !st) return;
+        const wide = st.classList.contains("sk-wide"), max = el.scrollWidth - el.clientWidth;
+        el.classList.toggle("fade-l", wide && el.scrollLeft > 2);
+        el.classList.toggle("fade-r", wide && el.scrollLeft < max - 2);
+      }
       function sysStripBind() {
+        on("sys-level-guide-x", "click", () => {
+          const G = window.SkyLevelGuide, box = $("sys-level-guide");
+          if (!G || !box) return;
+          storageSet(G.KEY, G.hide(storageGet(G.KEY), state.sys.level || "solar"));
+          box._key = null; box.hidden = true;
+        });
+        const strip = $("sys-strip");
+        if (strip) {
+          strip.addEventListener("scroll", sysStripFade, { passive: true });
+          if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(sysStripFade)).observe(strip);
+          strip.addEventListener("wheel", (e) => { if (!e.deltaX && strip.scrollWidth > strip.clientWidth) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+        }
         on("sys-strip", "click", (e) => {
           const b = e.target.closest("[data-sys-go]");
           if (!b) return;
@@ -18487,7 +18612,13 @@
         return best;
       }
       function sysTapAt(x, y) {
-        try { const co = craftHitAt("system", x, y); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
+        // SKY-114: seen from afar the craft crowd around the Earth: the nearest thing to the finger wins, so a tap on a planet or an asteroid is not theirs
+        let reach = 24;
+        if (state.sys.level === "solar") {
+          const b = sysHitAt(x, y), a = sysSmallNear(x, y, 8);
+          reach = Math.min(b ? sysHitDist(b, x, y) : 24, a ? a.d : 24);
+        }
+        try { const co = craftHitAt("system", x, y, reach); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
         if (state.sys.level !== "solar") {
           const u = uniHitAt(x, y);
           if (u) showUniCard(u); else hideSysCard();
@@ -18504,6 +18635,10 @@
       }
       /* SKY-110: a tap near a named catalogue asteroid, Trojan or Kuiper-belt object opens its card */
       function sysSmallHitAt(clientX, clientY, reach) {
+        const h = sysSmallNear(clientX, clientY, reach);
+        return h ? sysSmallCard(h.o) : null;
+      }
+      function sysSmallNear(clientX, clientY, reach) {
         const E = sysEngine();
         if (!E || !canvas) return null;
         const aux = E.getSystemScreen().aux, list = aux && aux.small && aux.small.named;
@@ -18512,7 +18647,7 @@
         const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
         let o = null, bd = reach || 16;
         list.forEach((a) => { if (!a.vis) return; const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; o = a; } });
-        return o ? sysSmallCard(o) : null;
+        return o ? { o, d: bd } : null;
       }
       function sysSmallCard(o) {
         const nf = (v, d, loc) => v.toLocaleString(loc, { maximumFractionDigits: d });
@@ -18833,7 +18968,7 @@
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
         { const b = $("sys-motion-badge"); if (b) { const on1 = !!pf.motion && s.level === "solar" && pf.motionCompress !== 1; b.hidden = !on1; if (on1) b.textContent = t("motionSquash"); } }   // SKY-105
         tg("sys-tgl-gal", "motion", "sysTglGal", !!pf.motion);   // SKY-100: the galactic-frame trails, one tap from the rail
-        { const b = $("sys-tgl-gal"); if (b) { b.title = t("sysTglGalTip"); b.hidden = s.level !== "solar"; } }
+        { const b = $("sys-tgl-gal"); if (b) { b.title = t("sysTglGalTip"); b.hidden = s.level !== "solar"; b.classList.toggle("hidden", s.level !== "solar"); } }   // SKY-112: the class too, .flex beats [hidden]
         setTxt("sys-btn-surface-lbl", t("sysTglSurface"));
         setTxt("sys-live", t("sysLive"));
         setTxt("sys-reverse", t("sysRev"));
@@ -18890,10 +19025,14 @@
             uniEpochSync();
           } else if (s.neighPlay) { s.neighPlay = 0; }
           hide("sys-note", lv !== "solar" || pf.motion);
+          hide("sys-tgl-orbits", !(timeOn || lv === "lani"));   // SKY-112: a tool that changes nothing here is not offered
+          hide("sys-tgl-grid", lv === "earth" || lv === "universe");
+          hide("sys-tgl-axes", !timeOn);
           hide("sys-tgl-trails", lv !== "solar");
           hide("sys-tgl-pluto", lv !== "solar");
           syncCraftToggles();
           hide("sys-btn-surface", !timeOn);
+          syncRailMore();
           const cr = $("uni-crumb");
           if (cr) {
             cr.classList.toggle("hidden", !CM);
@@ -19002,7 +19141,7 @@
       function skSyncVar() {
         const st = $("sky-stage"), S = skActive();
         if (!st) return;
-        const v = !S || S.el.classList.contains("hidden") ? 0 : (S.snap === "closed" ? 44 : S.hOf(S.eff()) + 10);
+        const v = !S || S.el.classList.contains("hidden") ? 0 : (S.snap === "closed" ? 44 : S.hOf(S.eff()) + (st.classList.contains("sk-wide") ? 12 : 10));
         if (st._skh !== v) { st._skh = v; st.style.setProperty("--sk-h", v + "px"); syncZoomRockerPosition(); }
         if (typeof sysTimeBtnSync === "function") sysTimeBtnSync();
       }
@@ -19014,15 +19153,19 @@
         // (a modal sheet is closed by its own close button / swipe, it never parks as a tab)
         const S = { name: o.name, el, tab, body, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
         S.hOf = (s) => (s === "closed" ? 0 : S.h[s]);
+        const wide = () => !o.modal && $("sky-stage").classList.contains("sk-wide");   // SKY-112: a floating card with real height, no drag
         S.eff = () => (S.snap === "mid" && S.h.mid == null ? "full" : S.snap);
         const list = () => (S.h.mid != null ? ["closed", "peek", "mid", "full"] : ["closed", "peek", "full"]);
         const tyOf = (s) => (s === "closed" ? S.H + 14 : S.H - S.h[s]);
         function measure() { // layout reads only; on show / content change / resize
           if (el.classList.contains("hidden")) return false;
-          const pb = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+          const w = wide(), sy = body.scrollTop;
+          if (el.style.height) el.style.height = "";   // measure the natural height
+          if (w && sy) body.scrollTop = sy;
+          const cs = getComputedStyle(el), pb = parseFloat(cs.paddingBottom) || 0;
           S.H = el.offsetHeight; S.h.full = S.H;
-          S.h.peek = Math.min(S.H, head.offsetTop + head.offsetHeight + pb);
-          const mids = [...body.querySelectorAll('[data-tier="mid"]')].filter((e) => e.offsetParent);
+          S.h.peek = Math.min(S.H, head.offsetTop + head.offsetHeight + pb + (w ? (parseFloat(cs.borderTopWidth) || 0) * 2 : 0));
+          const mids = w ? [] : [...body.querySelectorAll('[data-tier="mid"]')].filter((e) => e.offsetParent);   // on a PC: header, or everything
           const m = mids.length ? Math.min(S.H, mids[mids.length - 1].offsetTop + mids[mids.length - 1].offsetHeight + pb) : null;
           S.h.mid = m != null && m - S.h.peek >= 24 && S.H - m >= 28 ? m : null;
           return true;
@@ -19031,7 +19174,9 @@
           const sn = S.eff(); S.ty = tyOf(sn);
           if (sn !== "full" && body.scrollTop) body.scrollTop = 0; // a scrolled body must not show deep content at mid / peek
           if (!anim || skReduced()) el.setAttribute("data-noanim", "");
-          el.dataset.snap = sn; el.style.transform = `translate3d(0,${S.ty}px,0)`;
+          el.dataset.snap = sn;
+          el.style.transform = wide() ? "" : `translate3d(0,${S.ty}px,0)`;
+          el.style.height = wide() && sn === "peek" ? S.h.peek + "px" : "";
           el.toggleAttribute("data-scroll", sn === "full" && body.scrollHeight > body.clientHeight + 1);
           grab.setAttribute("aria-expanded", sn === "mid" || sn === "full" ? "true" : "false");
           const gl = t(sn === "full" ? "skGrabCollapse" : "skGrabExpand");
@@ -19059,6 +19204,7 @@
           if (tab._t !== tt) { tab._t = tt; tab.textContent = tt; }
         };
         S.onShown = () => { if (measure()) apply(false); };
+        S.relayout = () => { if (o.modal) return; S.drag = null; el.removeAttribute("data-drag"); el.style.height = ""; el.style.transform = ""; if (measure()) apply(false); else { S.syncTab(); skSyncVar(); } };
         S.labels = () => {
           if (!o.modal) { xb.setAttribute("aria-label", t("skClose")); xb.title = t("skClose"); }
           tab.setAttribute("aria-label", t("skTabAria")); el.setAttribute("aria-label", t(o.ariaKey));
@@ -19066,7 +19212,7 @@
         };
         // gesture core: pointer events on the sheet only
         el.addEventListener("pointerdown", (e) => {
-          if (S.drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+          if (S.drag || wide() || (e.pointerType === "mouse" && e.button !== 0)) return;
           if (e.target.closest("input, select, textarea, [data-no-drag]")) return; // slider, selects, inputs keep native behaviour
           if (el.hasAttribute("data-scroll") && body.contains(e.target) && e.pointerType !== "mouse") return; // scrolling body: drag from the head only
           S.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ty0: S.ty, from: S.eff(), on: false, pts: [[e.timeStamp, e.clientY]], raf: 0 };
@@ -19238,7 +19384,7 @@
           const b = e.target.closest("button"), em = state.sys.embody; if (!b || (!em && !b.dataset.embUnlock)) return;
           if (b.dataset.embLook) { em.look = b.dataset.embLook; embFlyFrom(em, em.cam); embHud(true); }   // SKY-076: turn smoothly
           else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
-          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — Skyward Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — Skyward Pro, từ 29.000 ₫/tháng");
+          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — SkywardX Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — SkywardX Pro, từ 29.000 ₫/tháng");
           else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
         });
         on("orb-btn-deep", "click", () => {   // SKY-065: from a planet's surface to its formation / end in the Solar System map
@@ -21329,6 +21475,7 @@
           const sign = state.yearOffset > 0 ? "+" : "";
           epochTag = `${sign}${state.yearOffset.toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
         }
+        if (state.skyMode === "system3d" && state.sys.level === "neigh") epochTag = uniEpochTag();   // SKY-112: the stars' epoch, not the planets' clock
         if (state.skyMode !== "cockpit3d" && state.skyMode !== "orbit3d") {
           setTxt("hud-time-mini", epochTag);
         }
@@ -21444,7 +21591,7 @@
 
           sctx.fillStyle = "#DFBC72";
           sctx.font = '700 32px "JetBrains Mono", monospace';
-          sctx.fillText("SKYWARD • 3D CELESTIAL SPHERE", 72, 100);
+          sctx.fillText("SkywardX • 3D CELESTIAL SPHERE", 72, 100);
 
           const v = state.dailyVia;
           sctx.fillStyle = "#101521";
@@ -21475,7 +21622,7 @@
 
           const headlineTitle = state.lockedTarget
             ? objDisplayName(state.lockedTarget)
-            : (hasCompleteProfile(state.profile) ? state.profile.name : "SKYWARD");
+            : (hasCompleteProfile(state.profile) ? state.profile.name : "SkywardX");
           sctx.fillStyle = "#F4F0E8";
           sctx.font = '700 40px "Be Vietnam Pro", sans-serif';
           sctx.fillText(headlineTitle, 330, 1235);
@@ -21492,7 +21639,7 @@
 
           sctx.fillStyle = "#DFBC72";
           sctx.font = '700 28px "JetBrains Mono", monospace';
-          sctx.fillText("SKYWARD", 72, 1830);
+          sctx.fillText("SkywardX", 72, 1830);
 
           const fname = `skyward-story-${new Date().toISOString().slice(0, 10)}.png`;
           if (typeof sc.toBlob === "function") {
@@ -21631,6 +21778,7 @@
 
       function setSkyMode(mode) {
         if (arguments[0] !== "system3d") { const sp = $("sys-strip"), st0 = $("sky-stage"), bd = $("sys-motion-badge"); if (sp) sp.hidden = true; if (bd) bd.hidden = true; if (st0) st0.removeAttribute("data-strip"); }
+        if (mode !== "system3d") { const lg = $("sys-level-guide"); if (lg) { lg.hidden = true; lg._key = null; } state.sys.neighT = 0; state.sys.neighPlay = 0; }   // SKY-112
         // the universe map shows the spacecraft (Webb at L2, the Voyagers, New Horizons…) until the user turns them off
         if (mode === "system3d" && !state.showCraft && !state.craftUserSet) { try { setTimeout(() => { if (state.skyMode === "system3d" && !state.craftUserSet) craftSetLayer(true); }, 0); } catch (e) { /* ignore */ } }
         guideCheck();
@@ -24532,7 +24680,7 @@
       function setPresentationMode(on) {
         if (on && v31License() && !v31License().can("presentation_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Presentation mode is part of Skyward Pro."
+            ? "Presentation mode is part of SkywardX Pro."
             : "Chế độ thuyết trình thuộc gói Pro.");
           return;
         }
@@ -24580,8 +24728,8 @@
         if (modeRaw === "eastern" && state.activeTab === "sky") switchTab("eastern");
         if (mode === "ceiling" && v31License() && !v31License().can("ceiling_mode")) {
           openPricingModal(state.lang === "en"
-            ? "Ceiling mode and the sleep timer are included in Skyward Pro."
-            : "Gói Skyward Pro có chế độ chiếu trần và hẹn giờ ngủ.");
+            ? "Ceiling mode and the sleep timer are included in SkywardX Pro."
+            : "Gói SkywardX Pro có chế độ chiếu trần và hẹn giờ ngủ.");
           return;
         }
         state.appMode = mode;
@@ -24638,7 +24786,7 @@
         const isCockpit = state.skyMode === "cockpit3d";
         const isCeiling = state.appMode === "ceiling";
 
-        // SKY-111: the line under SKYWARD is the app's name, the same in every mode (owner's decision)
+        // SKY-111: the line under SkywardX is the app's name, the same in every mode (owner's decision)
         setTxt("brand-subtitle", t("brandSub"));
 
         const labBtn = $("btn-physics-lab");
@@ -25350,8 +25498,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with Skyward Pro (from $1.99/month).`
-            : `Mở khóa nhiệm vụ Pro này với gói Skyward Pro (từ 29.000 ₫/tháng).`);
+            ? `Unlock "${m.titleEn}" with SkywardX Pro (from $1.99/month).`
+            : `Mở khóa nhiệm vụ Pro này với gói SkywardX Pro (từ 29.000 ₫/tháng).`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -25507,8 +25655,8 @@
             if (!P) return;
             if (L && !L.isBandAllowed(bid)) {
               openPricingModal(state.lang === "en"
-                ? `Explore the ${bid.toUpperCase()} spectrum with Skyward Pro.`
-                : `Khám phá dải phổ ${bid.toUpperCase()} với gói Skyward Pro.`);
+                ? `Explore the ${bid.toUpperCase()} spectrum with SkywardX Pro.`
+                : `Khám phá dải phổ ${bid.toUpperCase()} với gói SkywardX Pro.`);
               return;
             }
             const band = P.SPECTRUM_BANDS.find((x) => x.id === bid);
@@ -25645,8 +25793,8 @@
           const sp = P.spectrumFromLogEv(val);
           if (L && !L.isBandAllowed(sp.band.id)) {
             openPricingModal(state.lang === "en"
-              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — Skyward Pro, from $1.99/month.`
-              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói Skyward Pro, từ 29.000 ₫/tháng.`);
+              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — SkywardX Pro, from $1.99/month.`
+              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói SkywardX Pro, từ 29.000 ₫/tháng.`);
             state.physics.specLogEv = -3.18;
             state.physics.specOn = true;
             syncPhysicsLabUI();
@@ -25673,8 +25821,8 @@
             state.physics.relBeta = maxB;
             e.target.value = String(C ? C.rapidityFromBeta(maxB) : maxB);
             openPricingModal(state.lang === "en"
-              ? "Unlock 0.9999c & Relativistic Beaming — Skyward Pro, from $1.99/month"
-              : "Mở khóa 0.9999c & Relativistic Beaming — Skyward Pro, từ 29.000 ₫/tháng");
+              ? "Unlock 0.9999c & Relativistic Beaming — SkywardX Pro, from $1.99/month"
+              : "Mở khóa 0.9999c & Relativistic Beaming — SkywardX Pro, từ 29.000 ₫/tháng");
             syncPhysicsLabUI();
             return;
           }
@@ -25713,8 +25861,8 @@
         on("pl-rel-1g", "click", () => {
           if (L && !L.can("rocket_1g")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — Skyward Pro, from $1.99/month"
-              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — Skyward Pro, từ 29.000 ₫/tháng");
+              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — SkywardX Pro, from $1.99/month"
+              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — SkywardX Pro, từ 29.000 ₫/tháng");
             return;
           }
           state.physics.rel1gRocket = !state.physics.rel1gRocket;
@@ -25743,8 +25891,8 @@
           const isFreeMass = Math.abs(parseFloat(e.target.value) - freeLog) <= Number(e.target.step || 0.1);
           if (L && !L.can("bh_custom") && !isFreeMass) {
             openPricingModal(state.lang === "en"
-              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — Skyward Pro, from $1.99/month"
-              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — Skyward Pro, từ 29.000 ₫/tháng");
+              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — SkywardX Pro, from $1.99/month"
+              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — SkywardX Pro, từ 29.000 ₫/tháng");
             e.target.value = String(Math.log10(4.3e6));
             return;
           }
@@ -25760,7 +25908,7 @@
           b.addEventListener("click", () => {
             const m = Number(b.dataset.bhPreset);
             if (L && !L.can("bh_custom") && m !== 4.3e6) {
-              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with Skyward Pro (from $1.99/month)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với Skyward Pro (từ 29.000 ₫/tháng).");
+              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with SkywardX Pro (from $1.99/month)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với SkywardX Pro (từ 29.000 ₫/tháng).");
               return;
             }
             const orbTarget = m >= 1e9 ? "M87BH" : (m > 1 && m <= 100 ? "CygX1" : "SgrA");
@@ -25840,7 +25988,7 @@
         });
         on("pl-exp-clip", "click", () => {
           if (L && !L.can("clean_export")) {
-            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — Skyward Pro, from $1.99/month" : "Mở khóa Quay Clip 1080p Sạch Watermark — Skyward Pro, from $1.99/month");
+            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — SkywardX Pro, from $1.99/month" : "Mở khóa Quay Clip 1080p Sạch Watermark — SkywardX Pro, from $1.99/month");
             return;
           }
           if (!L) return;

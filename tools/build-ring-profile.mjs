@@ -22,12 +22,12 @@ const N = 4096, R_SATURN = 60268, LO = 1.24 * R_SATURN, HI = 2.33 * R_SATURN, DR
 /* brightness and warmth, linear between these radii. Tuned by eye, not data. */
 const TONE = [
   //  km    bright warmth
-  [74658, 0.17, 0.28], [84000, 0.20, 0.32], [91500, 0.28, 0.46],   // C: dim brownish grey
-  [92600, 0.46, 0.66], [99000, 0.62, 0.74],                        // inner B: darker tan
-  [105000, 0.94, 0.60], [111000, 0.86, 0.50], [117400, 0.72, 0.48], // outer B: bright cream
-  [117900, 0.30, 0.30], [121900, 0.38, 0.34],                      // Cassini Division: greyish
-  [122500, 0.62, 0.40], [130000, 0.58, 0.34], [136800, 0.52, 0.28], // A: grey beige
-  [139800, 0.55, 0.25], [140420, 0.55, 0.25],                      // F
+  [74658, 0.135, 0.05], [84000, 0.16, 0.08], [91500, 0.22, 0.20],  // C: dim, neutral grey
+  [92600, 0.49, 0.66], [99000, 0.67, 0.74],                        // inner B: darker tan
+  [105000, 0.91, 0.60], [111000, 0.83, 0.50], [117400, 0.70, 0.48], // outer B: greyish tan
+  [117900, 0.20, 0.02], [121900, 0.26, 0.05],                      // Cassini Division: dark grey
+  [122500, 0.40, 0.32], [130000, 0.37, 0.28], [136800, 0.33, 0.22], // A: neutral grey
+  [139800, 0.45, 0.20], [140420, 0.45, 0.20],                      // F
 ];
 const tone = (km, col) => {
   if (km <= TONE[0][0]) return TONE[0][col];

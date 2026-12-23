@@ -100,7 +100,7 @@
 
       vec3 I;
       if (nv * nl >= 0.0) {
-        I = albedo * (mu0 / (mu + mu0)) * (1.0 - exp(-tau * (1.0 / mu + 1.0 / mu0))) * 0.84 * expo;
+        I = albedo * (mu0 / (mu + mu0)) * (1.0 - exp(-tau * (1.0 / mu + 1.0 / mu0))) * 0.45 * expo;
       } else {
         float c2 = 0.5 * (mu + mu0);
         float tr = abs(mu - mu0) < 0.01 ? mu0 * tau / (c2 * c2) * exp(-tau / c2) : mu0 / (mu - mu0) * (exp(-tau / mu) - exp(-tau / mu0));
@@ -112,7 +112,7 @@
       I += tint * 0.9 * pow(max(0.0, dot(-L, V)), 8.0) * alpha * (1.0 - alpha);
 
       float sun = skyRingGlobeShadow((vP - vC) / vR, L, N);
-      I *= mix(0.035, 1.0, sun);
+      I *= mix(0.002, 1.0, sun);   // in the shadow only a trace of light from the planet is left
       I = mix(I * uExposure * uSunI, albedo * alpha * 0.85, max(uFull, uFullLight));
 
       vec3 c = shoulder(I);

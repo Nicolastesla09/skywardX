@@ -3297,3 +3297,42 @@ test("SKY-133b: nothing is cut in the time sheet, years read naturally, the on-d
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-120: every major moon in the 3D planet view has its name and can be tapped", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
+      const MOONS = { Saturn: ["Mimas", "Enceladus", "Tethys", "Dione", "Rhea", "Titan", "Iapetus"], Uranus: ["Miranda", "Ariel", "Umbriel", "Titania", "Oberon"], Neptune: ["Triton"], Mars: ["Phobos", "Deimos"], Jupiter: ["Io", "Europa", "Ganymede", "Callisto"] };
+      for (const [planet, moons] of Object.entries(MOONS)) {
+        await page.evaluate((id) => window.__skyDebug.openOrbit(id, 30), planet);
+        // all of them drawn, whether or not one is behind its planet just now
+        await page.waitForFunction((n) => (window.SkyWebGLEngine.getOrbitMoonScreen(innerWidth, innerHeight) || []).length === n, moons.length, { timeout: 30000 })
+          .catch(() => assert.fail(size + " " + planet + " moons drawn"));
+        assert.deepEqual(await page.evaluate(() => window.SkyWebGLEngine.getOrbitMoonScreen(innerWidth, innerHeight).map((m) => m.id)), moons, size + " " + planet);
+      }
+      // named and tappable
+      await page.evaluate(() => window.__skyDebug.openOrbit("Saturn", 30));
+      await page.waitForTimeout(3500);
+      const hits = (await skyHits(page)).filter((o) => o.kind === "moon");
+      assert.ok(hits.length >= 3, size + " moons on screen " + JSON.stringify(hits.map((o) => o.id)));
+      const free = await page.evaluate((list) => list.find((o) => document.elementFromPoint(o.x, o.y) === document.getElementById("sky-canvas")), hits);
+      assert.ok(free, size + " a moon clear of the buttons");
+      await page.mouse.click(free.x, free.y);
+      await page.waitForTimeout(400);
+      const c = await card(page);
+      assert.ok(c && hits.some((o) => o.id === c.title) && c.inside, size + " card " + JSON.stringify(c));
+      assert.match(c.text, /Vệ tinh của Sao Thổ/);
+      await closeCard(page);
+      // the satellites switch takes them away, ball and name
+      await page.evaluate(() => document.getElementById("btn-toggle-satellites").click());
+      await page.waitForTimeout(1500);
+      assert.equal(await page.evaluate(() => window.SkyWebGLEngine.getOrbitMoonScreen(innerWidth, innerHeight).length), 0, size);
+      assert.equal((await skyHits(page)).filter((o) => o.kind === "moon").length, 0, size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

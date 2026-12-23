@@ -14492,6 +14492,28 @@
         const tryOpen = () => { if (state.skyMode !== "system3d" || sysMoonOpen(m.id) || performance.now() - t0 > 3000) return; requestAnimationFrame(tryOpen); };
         requestAnimationFrame(tryOpen);
       }
+      /* SKY-120: the moons of the 3D planet view, named and tappable */
+      function drawOrbitMoonLabels() {
+        const E = window.SkyWebGLEngine, H = window.SkyHits;
+        if (!E || !E.getOrbitMoonScreen || !H) return;
+        const taken = [];
+        ctx.save();
+        ctx.font = "700 11px ui-monospace, monospace";
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(5,8,14,0.9)"; ctx.fillStyle = "#bfe9dc";
+        for (const m of E.getOrbitMoonScreen(cw, ch)) {
+          if (!m.vis || m.x < 0 || m.y < 0 || m.x > cw || m.y > ch) continue;
+          let label = null;
+          if (state.showLabels) {
+            const name = MOON_NAME(m.id), w = ctx.measureText(name).width, gap = Math.max(m.r, 3) + 4;
+            label = [{ x: m.x + gap, y: m.y - 7 }, { x: m.x - gap - w, y: m.y - 7 }, { x: m.x - w / 2, y: m.y + gap }, { x: m.x - w / 2, y: m.y - gap - 14 }]
+              .map((p) => ({ x: p.x, y: p.y, w, h: 14 })).find((b) => b.x >= 2 && b.x + w <= cw - 2 && !taken.some((o) => H.overlap(b, o))) || null;
+            if (label) { taken.push(label); ctx.strokeText(name, label.x, label.y + 7); ctx.fillText(name, label.x, label.y + 7); }
+          }
+          H.add({ kind: "moon", id: m.id, x: m.x, y: m.y, r: Math.max(m.r, 4), label });
+        }
+        ctx.restore();
+      }
       function skyHitCard(hit) {
         const C = window.SkyCard; if (!C) return;
         const en = state.lang === "en", tr = (vi, e) => (en ? e : vi);
@@ -14499,7 +14521,10 @@
         const fly = (id) => ({ id: "fly", primary: true, label: tr("🚀 Bay tới", "🚀 Fly there"), run: () => { armCockpitDestination(id, { silent: true, fromHere: true }); launchCockpitTrip(); } });
         const info = (o) => ({ id: "info", label: tr("ℹ Chi tiết", "ℹ Details"), run: () => { if (state.immersive) setImmersive(false); openDetailSheet(o); } });
         let o = null;
-        if (hit.kind === "moon") {
+        if (hit.kind === "moon" && hit.id === "Moon") {
+          const moon = find("Moon"); if (moon) openSkyObject(moon);
+          return;
+        } else if (hit.kind === "moon") {
           const m = window.SkyMoons && window.SkyMoons.byId(hit.id); if (!m) return;
           o = { title: MOON_NAME(m.id), lines: [moonFacts(m, en) + ".", m.exact ? tr("Vị trí thật.", "True position.") : tr("Quỹ đạo thật; vị trí trên quỹ đạo là minh hoạ.", "Real orbit; the place on it is illustrative.")],
             actions: [{ id: "near", primary: true, label: tr("🔭 Xem gần", "🔭 Look closer"), run: () => skyMoonNear(m) }] };
@@ -21653,6 +21678,7 @@
             ckFlying: !!state.cockpit.flying,
             ckParked: state.cockpit.phase === "parked",
             orbitAids: !!state.showMarkers,
+            orbitMoons: !!state.showSatellites,
             starLimit: state.skyLim.star,
             ckSpeedMult: state.cockpit.speedMult || 1,
             ckTargetObj: ckObj,
@@ -21683,7 +21709,7 @@
           });
           if (state.skyMode === "cockpit3d" && typeof updateCkRelHud === "function") updateCkRelHud(getCockpitRouteInfo(), ss);
           if (state.skyMode === "system3d") { const _pt2 = state.perf.on ? performance.now() : 0; try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } if (_pt2) { state.perf.n++; state.perf.ms += performance.now() - _pt2; } try { drawCraftSysOverlay(); } catch (e) { /* overlay is optional */ } }
-          else if (state.skyMode === "orbit3d") { try { drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
+          else if (state.skyMode === "orbit3d") { try { drawOrbitMoonLabels(); drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
         }
         syncSpotChip();
 
@@ -24666,7 +24692,12 @@
           canvas.addEventListener("click", (e) => {
             if (moved) return;
             if (state.skyMode === "system3d") { sysTapAt(e.clientX, e.clientY); return; }
-            if (state.skyMode === "orbit3d") { try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) openSkyObject(co, { craft: true }); } catch (err) { /* optional */ } return; }
+            if (state.skyMode === "orbit3d") {
+              try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) { openSkyObject(co, { craft: true }); return; } } catch (err) { /* optional */ }
+              const r0 = canvas.getBoundingClientRect(), moon = window.SkyHits && window.SkyHits.pick(e.clientX - r0.left, e.clientY - r0.top);
+              if (moon) skyHitCard(moon); else hideHitCard();
+              return;
+            }
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;

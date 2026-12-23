@@ -114,7 +114,9 @@ Xong: bỏ toàn bộ việc ép tắt lớp hiển thị khi ẩn (`IMM_FLAGS`,
 
 **Test:** e2e "SKY-119" so `hits()`, `projectedHits()`, `moonNdc()` và 6 cờ `state.show*` trước và sau khi bấm. Không test cũ nào nhắc tới `immersive`.
 
-### [ ] SKY-120. Vệ tinh có tên, chạm được trong Soi 3D
+### [x] SKY-120
+
+Xong: chế độ Bề Mặt có đủ vệ tinh chính, có tên và bấm được (Sao Hỏa 2, Sao Mộc 4, Sao Thổ 7, Sao Thiên Vương 5, Triton, Charon), mỗi vệ tinh mang vẻ riêng; nút Vệ tinh ẩn cả hình lẫn tên. Lưu ý: ở mức zoom mặc định trên điện thoại, vệ tinh xa của Sao Thổ nằm ngoài màn hình, cần thu nhỏ.. Vệ tinh có tên, chạm được trong Soi 3D
 
 - `configureOrbitMoons` (5197): bỏ bảng `specs` của Mars và Saturn, lấy từ `SkyMoons.listFor(targetId)`; thêm Uranus, Neptune, Pluto. Giữ nguyên nhánh vị trí thật của Trái Đất và Sao Mộc.
 - Tăng pool `moonMeshes`/`moonMats`/`moonTracks` (3177) từ 4 lên 7. Vật liệu dùng `SkyMoonLooks.moonMaterial(THREE, id)`; phải cập nhật uniform hướng Mặt Trời của nó (cần xác minh tên uniform trong `sky-moons.js`), nếu vướng thì tạm giữ material cũ với màu `LOOK`.

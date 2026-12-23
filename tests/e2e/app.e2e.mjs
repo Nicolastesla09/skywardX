@@ -2878,6 +2878,8 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
   try {
     for (const [w, h] of [[412, 900], [1366, 768]]) {
       const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      // the moons stand where they really are, so at some hours one is behind its planet: the test keeps one hour
+      await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
       const cockpit = async (id, p) => { await page.evaluate(([id, p]) => window.__skyDebug.startCockpit(id, p), [id, p]); await page.waitForTimeout(1500); };
       await cockpit("Saturn", 1);
       for (const moon of ["Titan", "Enceladus", "Rhea", "Iapetus"]) {

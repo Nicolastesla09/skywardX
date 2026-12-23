@@ -11509,6 +11509,27 @@
          so they never cover the sky in the middle of the screen. */
       const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
       let guidePlaceT = null;
+      /* SKY-117b: while a card or a page is open, the invitation waits and the player sits on its bottom edge,
+         in room the page gives up, so neither covers what is being read. */
+      const GUIDE_COVER_IDS = ["detail-sheet", "craft-sheet", "story-lib", "search-drawer", "cockpit-route-sheet", "habitable-drawer", "location-sheet", "equations-modal", "life-modal", "loc-map-sheet", "cos-modal", "help-chat"];
+      let guideCovered = false;
+      function guideRoom() {
+        const open = GUIDE_COVER_IDS.map((id) => $(id)).filter((el) => el && !el.hidden && !el.classList.contains("hidden") && el.getBoundingClientRect().height > 4);
+        const bar = $("guide-bar"), o = $("guide-offer");
+        const room = open.length && bar && !bar.hidden ? Math.ceil(bar.offsetHeight) + 12 : 0;
+        GUIDE_COVER_IDS.forEach((id) => {
+          const el = $(id); if (!el) return;
+          const on = room > 0 && open.includes(el);
+          el.classList.toggle("guide-room", on);
+          if (on) el.style.setProperty("--guide-room", room + "px");
+        });
+        const covered = open.length > 0;
+        if (o) o.classList.toggle("is-covered", covered);
+        if (covered) clearTimeout(guideOfferT);                                   // the 10 s start again once it can be seen
+        else if (guideCovered && o && !o.hidden) guideOfferT = setTimeout(guideHideOffer, 10000);
+        guideCovered = covered;
+        return covered ? Math.max(...open.map((el) => el.getBoundingClientRect().bottom)) : null;
+      }
       function guidePlace() {
         const shell = $("phone-shell"); if (!shell) return;
         const sr = shell.getBoundingClientRect();
@@ -11523,8 +11544,9 @@
         // SKY-112: on a PC the sheet is a side column; the hint and the player stay in the free part beside it
         const st = $("sky-stage"), S = st && st.classList.contains("sk-wide") ? skActive() : null;
         if (S) floor = Math.min(floor, st.getBoundingClientRect().bottom);   // never over the app's tab bar
-        const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
-        const right = S ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
+        const coverBottom = guideRoom();
+        const bottom = coverBottom !== null ? Math.max(6, Math.round(sr.bottom - coverBottom + 6)) + "px" : Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
+        const right = S && coverBottom === null ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
         ["guide-bar", "guide-offer", "wow-card"].forEach((id) => {
           const el = $(id); if (!el) return;
           if (el.style.bottom !== bottom) el.style.bottom = bottom;
@@ -11535,7 +11557,7 @@
       function guidePlaceTick() {
         const up = ["guide-bar", "guide-offer", "wow-card"].some((id) => { const el = $(id); return el && !el.hidden; });
         if (up) { guidePlace(); if (!guidePlaceT) guidePlaceT = setInterval(guidePlace, 400); }
-        else if (guidePlaceT) { clearInterval(guidePlaceT); guidePlaceT = null; }
+        else { guideRoom(); if (guidePlaceT) { clearInterval(guidePlaceT); guidePlaceT = null; } }
       }
       function guideSetListen(mode) {
         const p = window.SkyGuide.setListenMode(guidePrefs(), mode);
@@ -11556,9 +11578,9 @@
         b.textContent = guideTr("🗣 Nghe hướng dẫn: ", "🗣 Listen to the guide: ") + window.SkyGuide.title(id, state.lang) + " (" + guideSecLabel(id) + ")";
         const x = $("guide-offer-close"); if (x) x.setAttribute("aria-label", guideTr("Đóng gợi ý", "Dismiss"));
         o.hidden = false;
-        guidePlaceTick();
         clearTimeout(guideOfferT);
         guideOfferT = setTimeout(guideHideOffer, 10000);
+        guidePlaceTick();
       }
       // called when the screen may have changed; a feature's hint is shown once, after the screen settles
       function guideCheck(delay) {

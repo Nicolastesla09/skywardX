@@ -2776,3 +2776,59 @@ test("SKY-117: on a PC the panels are compact (left column, centred cards, centr
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-117b: the guide invitation and player never sit on an open page or card", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      const errors = [], size = w + "x" + h;
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) {} });
+      await page.goto(srv.url);
+      await page.waitForFunction(() => document.readyState === "complete");
+      await page.waitForFunction(() => !document.getElementById("guide-offer").hidden, null, { timeout: 20000 });
+      const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
+      const shown = (sel) => visible(page, sel);
+      const COVERS = [["search-drawer", "btn-open-search"], ["cockpit-route-sheet", "ck-btn-route"], ["location-sheet", "btn-sky-location"], ["habitable-drawer", "ck-btn-habitable"]];
+      const close = async (id) => { await page.evaluate((id) => document.getElementById(id).classList.add("hidden"), id); await page.waitForTimeout(700); };
+      // the invitation waits while a page is open and comes back afterwards
+      for (const [id, btn] of COVERS) {
+        await click(btn); await page.waitForTimeout(900);
+        assert.equal(await shown("#guide-offer"), false, size + " no invitation over " + id);
+        await close(id);
+        assert.equal(await shown("#guide-offer"), true, size + " the invitation is back after " + id);
+      }
+      // while it is being read, the player sits on the bottom edge and the page gives it room
+      await page.click("#guide-offer-play");
+      await page.waitForTimeout(500);
+      const room = async (id) => page.evaluate((id) => {
+        const c = document.getElementById(id), b = document.getElementById("guide-bar");
+        const r = c.getBoundingClientRect(), br = b.getBoundingClientRect(), edge = parseFloat(getComputedStyle(c).borderBottomWidth) || 0;
+        return { bar: !b.hidden && br.height > 0, barTop: br.top, barBottom: br.bottom, contentBottom: r.bottom - edge, coverBottom: r.bottom };
+      }, id);
+      for (const [id, btn] of COVERS) {
+        await click(btn); await page.waitForTimeout(900);
+        const g = await room(id);
+        assert.ok(g.bar, size + " the player stays on " + id);
+        assert.ok(g.barTop >= g.contentBottom - 1 && g.barBottom <= g.coverBottom + 1, size + " the player has its own room on " + id + " " + JSON.stringify(g));
+        await close(id);
+        const after = await page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)).borderBottomWidth) || 0, id);
+        assert.ok(after < 2, size + " the room is given back by " + id);
+      }
+      await click("btn-open-search");
+      await page.fill("#search-input", "Sirius");
+      await page.waitForTimeout(700);
+      await page.evaluate(() => document.querySelector("#search-results-list [data-pick-id]").click());
+      await page.waitForTimeout(1500);
+      if (await page.evaluate(() => document.getElementById("detail-sheet").classList.contains("hidden"))) { await click("thud-btn-info"); await page.waitForTimeout(900); }
+      let g = await room("detail-sheet");
+      if (!g.bar) { await page.evaluate(() => document.querySelector("#detail-sheet [data-guide]") && document.querySelector("#detail-sheet [data-guide]").click()); await page.waitForTimeout(600); g = await room("detail-sheet"); }
+      assert.ok(g.bar, size + " the player is up with the detail card");
+      assert.ok(g.barTop >= g.contentBottom - 1 && g.barBottom <= g.coverBottom + 1, size + " the player has its own room under the detail card " + JSON.stringify(g));
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

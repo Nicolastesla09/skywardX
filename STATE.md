@@ -16,7 +16,8 @@ Các đợt sau (tinh vân, bề mặt hành tinh, Sao Hỏa, Titan): plan riên
   - Bên trong bảng hẹp: nút không tràn, chữ không cụt, mini-canvas của phòng thí nghiệm vẽ lại theo bề rộng mới.
   - Test: E2E ở 1920×934, 1366×768 và 412×900: không bảng nào (trừ nền phủ kín) rộng quá 860 px trên PC, không giao nhau với cột nút phải; điện thoại có cùng `getBoundingClientRect` như trước.
   - Xong: CSS mới `assets/pc-panels.css` (cột trái 380-460 px, thẻ giữa đáy tối đa 760 px, trang phủ kín có cột nội dung 860 px); `index.html` chỉ thêm thẻ link và vài dòng trong layout; điện thoại giữ nguyên. Đã làm thêm cho thẻ mục tiêu, khung nghe hướng dẫn, bảng Khám phá. Nấc half của phòng thí nghiệm cao tới min(62%, 560px) nên đã nới ngưỡng trong test SKY-046. E2E 52/53; SKY-084 (hàng chip ở 390 px, 375 > 370) lỗi y vậy khi chạy trên commit trước thay đổi này. Chưa push.
-- [ ] **SKY-117b. Thanh "Nghe hướng dẫn" không đè nội dung**: khi bảng chi tiết, tìm kiếm, lộ trình hoặc một trang phủ kín đang mở, thanh mời nghe (.guide-offer / .guide-bar) không được nằm trên nội dung: ẩn lời mời cho tới khi đóng; nếu đang đọc thì đặt ở mép dưới và chừa chỗ cho nội dung. Cả PC và điện thoại.
+- [x] **SKY-117b. Thanh "Nghe hướng dẫn" không đè nội dung**: khi bảng chi tiết, tìm kiếm, lộ trình hoặc một trang phủ kín đang mở, thanh mời nghe (.guide-offer / .guide-bar) không được nằm trên nội dung: ẩn lời mời cho tới khi đóng; nếu đang đọc thì đặt ở mép dưới và chừa chỗ cho nội dung. Cả PC và điện thoại.
+  - Xong: khi bảng chi tiết hay trang phủ kín đang mở, lời mời nghe ẩn đi (đóng lại thì hiện, đếm lại 10 giây); đang đọc thì thanh nằm ở mép dưới của bảng và bảng chừa một dải riêng (`guideRoom` trong `index.html`, `.guide-room` trong `assets/feature-guide.css`).
 - [ ] **SKY-118 đến SKY-124**: chi tiết ở phần "Đợt 1" bên dưới.
 - [ ] **SKY-125 đến SKY-132**: đợt 2, chi tiết ở phần "Đợt 2" bên dưới. SKY-125/126 đang làm trên nhánh `feat/sky-125-real-dso`.
 

@@ -39,6 +39,9 @@
   color: #f4f0e8;
 }
 .guide-offer[hidden], .guide-bar[hidden] { display: none; }
+/* SKY-117b: an open card or page covers the sky; the invitation waits, the player gets its own strip */
+.guide-offer.is-covered { display: none; }
+.guide-room { border-bottom: var(--guide-room) solid #070a12 !important; }
 .guide-offer { display: flex; align-items: center; gap: 4px; padding: 2px; }
 .guide-offer-play {
   flex: 1 1 auto;

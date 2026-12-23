@@ -221,7 +221,30 @@
     };
   }
 
+  /* ---------- 2D dome and globe (SKY-129) ---------- */
+  let sky = null;
+  let drawn = new Map(); // picture id -> { id, x, y, r, w, alpha }
+
+  // view: see SkyDsoSky. Call once per 2D frame before the symbols; view = null when no picture is to be drawn.
+  function skyDraw(ctx, view, lowTier) {
+    drawn = new Map();
+    if (!view || !global.SkyDsoSky || !global.SkyDsoPhotos) return [];
+    if (!sky) sky = global.SkyDsoSky.create({ base: null, lowTier, remoteBase: cfg.remoteBase === cfg.base ? null : cfg.remoteBase });
+    const hits = sky.draw(ctx, view);
+    for (const h of hits) drawn.set(h.id, h);
+    return hits;
+  }
+
+  // The picture drawn this frame for a catalogue object, when it is big enough to stand in for its symbol.
+  function pictured(obj) {
+    if (!drawn.size) return null;
+    const item = photoOf(obj), h = item && drawn.get(item.id);
+    return h && h.w >= 24 ? h : null;
+  }
+
+  const skyStats = () => (sky ? sky.stats() : null);
+
   function init(options) { cfg = Object.assign(cfg, options || {}); }
 
-  global.SkyDsoApp = { init, has, describe, photoOf, begin, frame, settle, debug };
+  global.SkyDsoApp = { init, skyDraw, pictured, skyStats, has, describe, photoOf, begin, frame, settle, debug };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const H = require("../app/ui/help-chat.js");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const voice = readFileSync(new URL("../app/ui/voice-control.js", import.meta.url), "utf8");
 
 const CASES = [
   ["làm sao xem sao hỏa", "search"],
@@ -70,6 +71,11 @@ const CASES = [
   ["thiên hà andromeda ở đâu", "search"],
   ["xoay dien thoai de nhin", "gyro"],
   ["phòng vật lý", "lab"],
+  ["ra lệnh bằng giọng nói", "voice"],
+  ["voice control", "voice"],
+  ["làm sao cho hành tinh quay chậm lại", "spin"],
+  ["ẩn giao diện", "fullscreen"],
+  ["gửi link cho bạn", "link"],
 ];
 
 test("the questions people type land on the right feature", () => {
@@ -121,7 +127,7 @@ test("every answer has text in both languages and every button points at somethi
     for (const x of e.act || []) {
       assert.ok(x.vi && x.en, e.id);
       const [kind, arg] = x.act.split(/:(.*)/s);
-      if (kind === "click") assert.ok(html.includes(`id="${arg}"`), `${e.id}: no #${arg}`);
+      if (kind === "click") assert.ok(html.includes(`id="${arg}"`) || voice.includes(`"${arg}"`), `${e.id}: no #${arg}`);   // the microphones are made by voice-control.js
       else if (kind === "tab") assert.ok(TABS.includes(arg), e.id);
       else if (kind === "lab") assert.ok(html.includes(`id="pl-tab-${arg}"`), e.id);
       else if (kind === "mode") assert.ok(["eastern", "astro", "ceiling"].includes(arg), e.id);

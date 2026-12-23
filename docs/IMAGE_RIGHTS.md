@@ -1,16 +1,17 @@
-# SKY-148: seven pictures without a clear licence
+# SKY-148: six pictures without a clear licence
 
-Checked 24/12/2026. Nothing here claims rights, and no picture was removed or replaced; the owner decides.
+Checked 24/12/2026. The review listed seven; `saturn_ring_real.png` left the app with SKY-123 (the rings are now built from NASA Cassini
+UVIS measurements), so six remain. Nothing here claims rights, and no picture was removed or replaced; the owner decides.
 
 ## Facts
 
-- All seven come from [CelestiaContent](https://github.com/CelestiaProject/CelestiaContent) (`assets/planets/CREDITS.md`).
+- All of them come from [CelestiaContent](https://github.com/CelestiaProject/CelestiaContent) (`assets/planets/CREDITS.md`).
 - Its [LICENSE.md](https://github.com/CelestiaProject/CelestiaContent/blob/master/LICENSE.md) licenses the *software* as
   GPL-2.0-or-later and refers to the [README](https://github.com/CelestiaProject/CelestiaContent/blob/master/README) or
-  `.license` files for data. None of the seven files has a `.license` file, and
+  `.license` files for data. None of the files has a `.license` file, and
   [REUSE.toml](https://github.com/CelestiaProject/CelestiaContent/blob/master/REUSE.toml) does not cover `textures/`.
   `assets/planets/CREDITS.md` still says the repository has no licence file; that sentence is out of date in wording,
-  but the conclusion for these seven is the same: **no licence statement**.
+  but the conclusion for these files is the same: **no licence statement**.
 - The README describes how they were derived (FarGetaNik section), not on what terms they may be reused.
 
 ## Per picture
@@ -23,15 +24,14 @@ Checked 24/12/2026. Nothing here claims rights, and no picture was removed or re
 | `mars_nrm_1k.webp` | Normal map derived from a USGS DEM | Make our own from the USGS [MOLA DEM](https://astrogeology.usgs.gov/search/map/mars_mgs_mola_dem_463m), marked CC0 |
 | `mercury_2k.webp` | USGS colour map, gaps filled with a greyscale map | Solar System Scope [Mercury](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_mercury.jpg), CC BY 4.0 |
 | `mercury_nrm_1k.webp` | USGS DEM, "details improved with a texture reposted by Kexitt" (origin of that texture not stated) | Make our own from the USGS [MESSENGER DEM](https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m) (page lists no access constraint; asks for citation) |
-| `saturn_ring_real.png` | Composite of data found on Björn Jónsson's site | Solar System Scope [Saturn ring](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_saturn_ring_alpha.png), CC BY 4.0, resampled to 1024x1 |
 
-Simplest route: the four Solar System Scope files (moon, Mars, Mercury, ring) plus three normal maps generated from the
+Simplest route: the three Solar System Scope files (moon, Mars, Mercury) plus three normal maps generated from the
 public elevation data. Solar System Scope is already credited for the Earth maps.
 
 ## Not verified
 
 - The licence of each replacement was read from the linked page only (solarsystemscope.com refused the automated request,
   so its Wikimedia Commons file pages were used). Confirm at download time and record the exact file and date.
-- Whether shipping the current seven is lawful in any country: **needs legal confirmation**.
+- Whether shipping the current six is lawful in any country: **needs legal confirmation**.
 - The existing 1k textures used by the globe, dome and cockpit views were outside this review; `CREDITS.md` does not
   list their source, which is worth a separate check.

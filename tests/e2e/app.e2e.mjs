@@ -1418,7 +1418,7 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-ar", "btn-chip-embody", "btn-chip-more"], "SKY-084: 📷 Camera joins the first row");
     await page.click("#btn-chip-more");
     assert.equal(await page.getAttribute("#btn-chip-more", "aria-expanded"), "true");
-    assert.equal(await page.locator("#chip-more button:visible").count(), 8, "SKY-081 adds 🧭 Đi theo sao; 📷 Camera moved to the first row (SKY-084)");
+    assert.equal(await page.locator("#chip-more button:visible").count(), 9, "SKY-081 adds 🧭 Đi theo sao, SKY-131 🖼 Thư viện Tinh vân; 📷 Camera moved to the first row (SKY-084)");
     await page.click("#btn-chip-andromeda");
     assert.equal(await page.isVisible("#chip-more"), false, "picking one closes the panel");
     // English labels

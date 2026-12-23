@@ -14068,7 +14068,7 @@
           width: cw, height: ch, opacity: day,
           moving: !!(state.skyDragging || Math.abs(state.velAz || 0) > 0.05 || (tmTransport && tmTransport.playing())),
           project: (ra, dec) => {
-            if (yr) { const eq = epPos(ra, dec, 0, 0); ra = eq.ra; dec = eq.dec; }
+            if (yr) { const eq = getApparentRaDecAtEpoch(ra, dec, 0, 0, yr); ra = eq.ra; dec = eq.dec; }
             const r = ra * DEG, d = dec * DEG, cd = Math.cos(d);
             _dsoUnit[0] = cd * Math.cos(r); _dsoUnit[1] = cd * Math.sin(r); _dsoUnit[2] = Math.sin(d);
             catProject(_dsoUnit, 0, G, globe, fast);
@@ -14081,7 +14081,9 @@
       function drawDsoSprite(dso, majAx, x, y, G, globe, alpha) {
         const A = window.SkyDsoApp;
         if (!A || !G || !majAx || state.cosmicEpochYears) return 0;
-        const to = raDecUnit(dso.ra, dso.dec + (dso.dec > 89 ? -0.2 : 0.2));
+        // x, y are already at the simulated year: the second point must be too
+        const north = getApparentRaDecAtEpoch(dso.ra, dso.dec + (dso.dec > 89 ? -0.2 : 0.2), 0, 0, state.yearOffset || 0);
+        const to = raDecUnit(north.ra, north.dec);
         catProject(to, 0, G, globe, !state.yearOffset && Math.abs(G.F.cosLat) > 1e-3);
         if (!_dsoP.ok) return 0;
         const dx = (_dsoP.x - x) * (dso.dec > 89 ? -1 : 1), dy = (_dsoP.y - y) * (dso.dec > 89 ? -1 : 1);
@@ -20044,7 +20046,7 @@
           searchNow: () => searchNow(),
           storyResolve: (id) => { storyResolve(id); return storyResolve(id); },
           // the sentences the 🔊 button of a search row would speak (live placeholders filled), without any speech: {key, sentences, secs}
-          storyText: (id, lang) => { const R = registryEnsure(), en = regEntryFor(id) || (R && R.resolve(id)); const obj = en ? regRefOf(en) : getCat().find((x) => x.id === id); if (!obj) return Promise.resolve(null); const tg = storyTargetCat(obj); return storyEnsureFor([tg]).then(() => { const r = storySentences(tg, lang || state.lang); return { key: storyKeyFor(tg.id, tg.alt), sentences: r.sentences, secs: r.secs }; }); },
+          storyText: (id, lang) => { const R = registryEnsure(), en = regEntryFor(id) || (R && R.resolve(id)); const obj = en ? regRefOf(en) : getMasterCatalog().find((x) => x.id === id); if (!obj) return Promise.resolve(null); const tg = storyTargetCat(obj); return storyEnsureFor([tg]).then(() => { const r = storySentences(tg, lang || state.lang); return { key: storyKeyFor(tg.id, tg.alt), sentences: r.sentences, secs: r.secs }; }); },
           storyTopic: (id) => storyPlayList([storyTargetTopic(id)], null, "dbg"),
           tuvi: () => ({ btOffsetMin, btResolve, btBoundary, state, selectActivePerson, startNewPersonForm, switchTab, computeTuViChart, computeEnhancedForPerson, renderTuViUI, renderTuViSelection, renderTuViLifetimeReport }),
           v31: () => ({ state, setAppMode, openPhysicsLab, syncPhysicsLabUI, launchMission, openEquationsModal, openPricingModal, setNightVision, setPresentationMode, setCeilingSleepTimer, license: window.SkyLicense, physicsCore: window.SkyPhysicsCore, audio: window.SkyPhysicsAudio, arQuat: window.SkyARQuaternion }),

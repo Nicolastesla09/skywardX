@@ -1,0 +1,53 @@
+/* Deep-sky pictures (SKY-127..131): the label and credit on the sky, the photo block of the detail sheet, the
+   Nebula library. */
+
+#dso-info { position: absolute; left: 8px; right: 8px; bottom: 4px; z-index: 21; display: flex; flex-direction: column;
+  align-items: center; gap: 2px; pointer-events: none; text-align: center; }
+#dso-info.hidden, #dso-info .dso-credit-slot[hidden], #dso-earthview[hidden] { display: none; }
+#dso-label { margin: 0; max-width: 100%; font: 600 12px/1.35 system-ui, sans-serif; color: #dfbc72; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+#dso-earthview { pointer-events: auto; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 12px; color: #f4f0e8;
+  background: rgba(7, 9, 15, .82); border: 1px solid rgba(223, 188, 114, .5); }
+.dso-credit-slot { position: relative; width: 100%; min-width: 0; display: flex; justify-content: center; }
+/* the credit line of SkyDsoRender, laid out as a finger-sized row */
+#dso-info a.dso-credit { position: static !important; display: block; box-sizing: border-box; min-width: 44px; max-width: 100% !important;
+  padding: 15px 6px !important; text-align: center !important; }
+.phone-shell.immersive #dso-earthview { display: none; }
+
+/* photo block of the detail sheet */
+#det-photo { margin: 0 0 10px; }
+#det-photo .dso-frame { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 320px; margin: 0; padding: 0;
+  border: 1px solid rgba(223, 188, 114, .3); border-radius: 12px; overflow: hidden; background: #000; cursor: zoom-in; }
+#det-photo .dso-frame img { width: 100%; height: 100%; object-fit: contain; }
+.dso-note { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: #b8b2a5; }
+.dso-links { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.dso-links a, .dso-btn { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-size: 12px; color: #dfbc72; }
+.dso-links a { text-decoration: underline; }
+.dso-btn { justify-content: center; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(223, 188, 114, .45); background: rgba(7, 9, 15, .9); }
+.dso-btn[aria-pressed="true"] { background: #dfbc72; color: #07090f; font-weight: 700; }
+
+/* library and full-size view */
+.dso-modal { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; background: rgba(4, 6, 12, .98); color: #f4f0e8;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+.dso-modal[hidden] { display: none; }
+.dso-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
+.dso-bar h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; color: #dfbc72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dso-close { flex: none; width: 44px; height: 44px; font-size: 18px; }
+.dso-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px; justify-content: center; }
+.dso-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 16px; }
+.dso-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 940px; margin: 0 auto; }
+@media (min-width: 640px) { .dso-grid { grid-template-columns: repeat(auto-fill, 180px); justify-content: center; } }
+.dso-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px; border: 1px solid rgba(244, 240, 232, .14);
+  border-radius: 10px; background: rgba(255, 255, 255, .03); color: inherit; font-size: 12px; text-align: center; }
+.dso-tile .dso-thumb { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; background: #000; border-radius: 8px; overflow: hidden; }
+.dso-tile img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dso-tile .dso-name { line-height: 1.3; overflow-wrap: anywhere; }
+.dso-view { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.dso-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dso-caption { padding: 4px 12px 10px; max-height: 30%; overflow-y: auto; text-align: center; }
+.dso-caption .dso-links { justify-content: center; }
+#det-photo .dso-frame[hidden], .dso-btn[hidden] { display: none; }
+#det-photo .dso-note { overflow-wrap: anywhere; }
+.dso-grid > .dso-note { grid-column: 1 / -1; text-align: center; }
+.dso-source-list { margin: 0; padding: 0; list-style: none; }
+.dso-source-list li { overflow-wrap: anywhere; }
+.dso-source-list a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: #dfbc72; text-decoration: underline; }

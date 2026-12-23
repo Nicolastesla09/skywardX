@@ -35,7 +35,6 @@
     lastMode: "globe3d",
     starCount: 0,
     heroKey: "",
-    galaxyKey: "",
 
     // Scenes & Cameras
     globe: {},
@@ -877,32 +876,6 @@
       float fres = pow(clamp(1.0 - dot(nrm, vw), 0.0, 1.0), 3.0);
       vec3 col = surf * dayLit + uAtmoColor * fres * (0.45 + 0.75 * max(0.0, ndl));
       gl_FragColor = vec4(col, 1.0);
-    }
-  `;
-
-  // 7. 3D Cockpit Deep-Sky Particle Cloud Shader (M31 Spiral, M42 Nebula, M45 Cluster)
-  const CLOUD_VERT = `
-    attribute float aSize;
-    attribute vec3 aColor;
-    uniform float uDpr;
-    varying vec3 vColor;
-    void main() {
-      vColor = aColor;
-      vec4 mv = modelViewMatrix * vec4(position, 1.0);
-      gl_Position = projectionMatrix * mv;
-      float dist = max(0.35, -mv.z);
-      gl_PointSize = clamp((aSize * uDpr * 18.0) / dist, 1.5, 42.0 * uDpr);
-    }
-  `;
-
-  const CLOUD_FRAG = `
-    varying vec3 vColor;
-    void main() {
-      vec2 uv = gl_PointCoord - vec2(0.5);
-      float r2 = dot(uv, uv) * 4.0;
-      if (r2 > 1.0) discard;
-      float glow = exp(-r2 * 5.2);
-      gl_FragColor = vec4(vColor * glow, glow * 0.78);
     }
   `;
 
@@ -2385,9 +2358,6 @@
       stellarGroup: null,
       exoMat: null,
       exoMesh: null,
-      cloudMat: null,
-      cloudPoints: null,
-      cloudGeo: null,
     };
 
     // Planet meshes inside heroGroup
@@ -2440,185 +2410,7 @@
     cockpitObj.exoMat = exoMat;
     cockpitObj.exoMesh = exoMesh;
 
-    // Volumetric GPU Particle Galaxy / Nebula Cloud
-    const cloudMat = new THREE.ShaderMaterial({
-      uniforms: { uDpr: { value: 1 } },
-      vertexShader: CLOUD_VERT,
-      fragmentShader: CLOUD_FRAG,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const cloudGeo = new THREE.BufferGeometry();
-    const cloudPoints = new THREE.Points(cloudGeo, cloudMat);
-    cloudPoints.visible = false;
-    heroGroup.add(cloudPoints);
-    cockpitObj.cloudMat = cloudMat;
-    cockpitObj.cloudPoints = cloudPoints;
-    cockpitObj.cloudGeo = cloudGeo;
-
     engine.cockpit = cockpitObj;
-  }
-
-  function fillHelixNebulaParticles(pos, col, sz, count, rand, scale, isRingM57) {
-    const k = scale || 1.0;
-    const knotCount = 42;
-    for (let i = 0; i < count; i++) {
-      let x = 0, y = 0, z = 0, r = 1, g = 1, b = 1, size = 1.0;
-      const p = i / count;
-      if (p < 0.035) {
-        // Blazing central white dwarf WD 2226-210 + hot halo
-        const rad = Math.pow(rand(), 2.2) * 0.11 * k;
-        const th = rand() * Math.PI * 2;
-        const ph = Math.acos(rand() * 2 - 1);
-        x = rad * Math.sin(ph) * Math.cos(th);
-        y = rad * Math.cos(ph);
-        z = rad * Math.sin(ph) * Math.sin(th);
-        r = 0.84; g = 0.96; b = 1.0;
-        size = 1.2 + rand() * 1.3;
-      } else if (p < 0.36) {
-        // Inner luminous [O III] cyan-turquoise iris
-        const th = rand() * Math.PI * 2;
-        const u = (rand() - 0.5) * 0.22;
-        const rad = ((isRingM57 ? 0.36 : 0.34) + u + (rand() - 0.5) * 0.12) * k;
-        x = Math.cos(th) * rad * 1.12;
-        y = Math.sin(th) * rad * 0.88;
-        z = (rand() - 0.5) * 0.24 * k + Math.sin(th * 2.0) * 0.07 * k;
-        r = 0.16 + rand() * 0.14;
-        g = 0.80 + rand() * 0.18;
-        b = 0.88 + rand() * 0.12;
-        size = 0.78 + rand() * 1.25;
-      } else if (p < 0.81) {
-        // Outer glowing double-helix H-alpha / [N II] crimson-orange-gold torus
-        const loop = i % 2;
-        const th = rand() * Math.PI * 2;
-        const baseR = (isRingM57 ? 0.68 : 0.72) + Math.sin(th * 2.0 + loop * 1.3) * 0.09 + (rand() - 0.5) * 0.19;
-        const rad = baseR * k;
-        x = Math.cos(th) * rad * 1.15;
-        y = Math.sin(th) * rad * 0.91;
-        z = (loop === 0 ? 1 : -1) * Math.sin(th + 0.7) * 0.19 * k + (rand() - 0.5) * 0.16 * k;
-        const edgeMix = Math.min(1, Math.max(0, (baseR - 0.54) / 0.36));
-        r = 0.96;
-        g = 0.26 + (1 - edgeMix) * 0.38;
-        b = 0.22 + (1 - edgeMix) * 0.26;
-        size = 0.82 + rand() * 1.35;
-      } else {
-        // Radial inward cometary knots pointing like cosmic eyelashes toward the white dwarf
-        const beam = i % knotCount;
-        const th = (beam / knotCount) * Math.PI * 2 + (rand() - 0.5) * 0.035;
-        const rad = (0.28 + rand() * 0.42) * k;
-        x = Math.cos(th) * rad * 1.13;
-        y = Math.sin(th) * rad * 0.9;
-        z = (rand() - 0.5) * 0.12 * k;
-        const tip = 1 - (rad / k - 0.28) / 0.42;
-        r = 0.98 * (1 - tip * 0.4) + 0.35 * tip;
-        g = 0.62 + 0.3 * tip;
-        b = 0.32 + 0.6 * tip;
-        size = 0.65 + rand() * 0.95;
-      }
-      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
-      col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
-      sz[i] = size;
-    }
-  }
-
-  function populateGalaxyOrNebulaCloud(THREE, objType, objId, baseColorHex) {
-    const ck = engine.cockpit;
-    const key = `${objType}:${objId}`;
-    if (engine.galaxyKey === key && ck.cloudGeo.getAttribute("position")) return;
-    engine.galaxyKey = key;
-
-    const count = 4200;
-    const pos = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const sz = new Float32Array(count);
-    const rand = seededRand(hashStr(key));
-    const tint = new THREE.Color(baseColorHex || (objType === "nebula" ? "#E06A8E" : "#8BB8FF"));
-
-    if (objType === "nebula" && (objId === "NGC7293" || objId === "C63" || objId === "M57")) {
-      fillHelixNebulaParticles(pos, col, sz, count, rand, 1.0, objId === "M57");
-      ck.cloudGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      ck.cloudGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
-      ck.cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
-      return;
-    }
-
-    for (let i = 0; i < count; i++) {
-      let x = 0, y = 0, z = 0;
-      let r = 1, g = 1, b = 1;
-      let size = 1.0;
-
-      if (objType === "galaxy") {
-        // 2-arm barred logarithmic spiral galaxy tilted cleanly toward viewer
-        const inCore = i < count * 0.24;
-        if (inCore) {
-          const rad = Math.pow(rand(), 1.8) * 0.42;
-          const th = rand() * Math.PI * 2;
-          const ph = Math.acos(rand() * 2 - 1);
-          x = rad * Math.sin(ph) * Math.cos(th);
-          y = rad * Math.cos(ph) * 0.45;
-          z = rad * Math.sin(ph) * Math.sin(th);
-          r = 1.0; g = 0.91; b = 0.68;
-          size = 0.9 + rand() * 1.1;
-        } else {
-          const arm = i % 2;
-          const rad = 0.18 + Math.pow(rand(), 0.72) * 1.55;
-          const ang = rad * 3.1 + arm * Math.PI + (rand() - 0.5) * (0.45 + rad * 0.25);
-          x = Math.cos(ang) * rad;
-          z = Math.sin(ang) * rad;
-          y = (rand() - 0.5) * 0.14 * Math.exp(-rad * 0.6);
-          const mixCore = Math.max(0, 1 - rad / 1.1);
-          r = 0.58 + 0.42 * mixCore;
-          g = 0.76 + 0.18 * mixCore;
-          b = 1.0;
-          size = 0.5 + rand() * 0.95;
-        }
-      } else if (objType === "nebula") {
-        // Ionized nebula knots & glowing pillars
-        const lobe = i % 4;
-        const ox = (lobe - 1.5) * 0.32;
-        const oy = ((lobe % 2) - 0.5) * 0.35;
-        const rad = Math.pow(rand(), 0.65) * 0.95;
-        const th = rand() * Math.PI * 2;
-        const ph = Math.acos(rand() * 2 - 1);
-        x = ox + rad * Math.sin(ph) * Math.cos(th);
-        y = oy + rad * Math.cos(ph) * 0.82;
-        z = rad * Math.sin(ph) * Math.sin(th) * 0.72;
-        if (rand() < 0.55) {
-          r = 0.94; g = 0.42; b = 0.58; // H-alpha rose
-        } else {
-          r = 0.35; g = 0.85; b = 0.82; // OIII teal
-        }
-        r = r * 0.7 + tint.r * 0.3;
-        g = g * 0.7 + tint.g * 0.3;
-        b = b * 0.7 + tint.b * 0.3;
-        size = 0.7 + rand() * 1.5;
-      } else {
-        // Open / Globular cluster: sparkling diamond stars
-        const rad = Math.pow(rand(), 1.35) * 1.25;
-        const th = rand() * Math.PI * 2;
-        const ph = Math.acos(rand() * 2 - 1);
-        x = rad * Math.sin(ph) * Math.cos(th);
-        y = rad * Math.cos(ph);
-        z = rad * Math.sin(ph) * Math.sin(th);
-        const bvCol = bvToRgbArray(-0.2 + rand() * 1.3);
-        r = bvCol[0]; g = bvCol[1]; b = bvCol[2];
-        size = 0.55 + rand() * 1.25;
-      }
-
-      pos[i * 3] = x;
-      pos[i * 3 + 1] = y;
-      pos[i * 3 + 2] = z;
-      col[i * 3] = r;
-      col[i * 3 + 1] = g;
-      col[i * 3 + 2] = b;
-      sz[i] = size;
-    }
-
-    ck.cloudGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    ck.cloudGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
-    ck.cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
-    ck.cloudPoints.rotation.set(objType === "galaxy" ? 0.55 : 0.18, 0.25, -0.45);
   }
 
   /* =================================================================
@@ -2728,12 +2520,18 @@
     return g;
   }
 
+  function dsoFrame(THREE, slot, parent, camera, obj, timeSec) {
+    const A = global.SkyDsoApp;
+    if (!A) return;
+    camera.updateMatrixWorld(true);
+    A.frame(slot, { THREE, parent, camera, obj, ts: timeSec, lowTier: engine.qualityTier === "low" });
+  }
+
   function updateHeroTarget(THREE, targetObj, typeColorHex, timeSec, p) {
     const ck = engine.cockpit;
     Object.keys(ck.planetMeshes).forEach((k) => { ck.planetMeshes[k].visible = false; });
     ck.stellarGroup.visible = false;
     ck.exoMesh.visible = false;
-    ck.cloudPoints.visible = false;
     if (ck.craftHero) ck.craftHero.visible = false;
     ck.bhActive = false;
     const spinRad = p && p.ckSpinRad != null ? p.ckSpinRad : null;
@@ -2795,9 +2593,7 @@
       ck.exoMat.uniforms.uOceanColor.value.set("#114B86");
       ck.exoMat.uniforms.uLandColor.value.set("#3C8D64").lerp(c, 0.25);
     } else if (tType === "galaxy" || tType === "nebula" || tType === "cluster") {
-      populateGalaxyOrNebulaCloud(THREE, tType, targetObj.id, targetObj.color || typeColorHex);
-      ck.cloudPoints.visible = true;
-      ck.cloudPoints.rotation.y = timeSec * (tType === "galaxy" ? 0.055 : 0.025);
+      dsoFrame(THREE, "ck", ck.heroGroup, ck.cam, targetObj, timeSec);   // SKY-127: the real photograph with depth
     } else {
       ck.stellarGroup.visible = true;
       ck.stellarMat.uniforms.uTime.value = timeSec;
@@ -3086,18 +2882,6 @@
     spinRoot.add(stellarGroup);
 
     // Particle cloud for Galaxies / Nebulae / Clusters in Orbit mode
-    const cloudMat = new THREE.ShaderMaterial({
-      uniforms: { uDpr: { value: 1 } },
-      vertexShader: CLOUD_VERT,
-      fragmentShader: CLOUD_FRAG,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const cloudGeo = new THREE.BufferGeometry();
-    const cloudPoints = new THREE.Points(cloudGeo, cloudMat);
-    cloudPoints.visible = false;
-    planetRoot.add(cloudPoints);
 
     // Orbiting Moons Pool & Circular Track Rings (world-space so camera 360° orbits cleanly)
     const moonGroup = new THREE.Group();
@@ -3160,9 +2944,7 @@
       atmoMat, atmoMesh, saturnRingMat, saturnRingMesh,
       auroraMat, auroraMesh, tailMat, tailMesh, promMat, promMesh,
       stellarGroup, stellarMat, starCoronaMat,
-      cloudMat, cloudGeo, cloudPoints,
       moonGroup, moonMeshes, moonMats, moonTracks,
-      orbitGalaxyKey: "",
     };
   }
 
@@ -5043,85 +4825,6 @@
     if (U) { try { uniProject(S, U, f, lv, cw, ch); } catch (e) { U.out.n = 0; } }
   }
 
-  function populateOrbitCloud(THREE, objType, objId, baseColorHex) {
-    const orb = engine.orbit;
-    const key = `${objType}:${objId}`;
-    if (orb.orbitGalaxyKey === key && orb.cloudGeo.getAttribute("position")) return;
-    orb.orbitGalaxyKey = key;
-
-    const count = 4200;
-    const pos = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const sz = new Float32Array(count);
-    const rand = seededRand(hashStr("orb:" + key));
-    const tint = new THREE.Color(baseColorHex || (objType === "nebula" ? "#E06A8E" : "#8BB8FF"));
-
-    if (objType === "nebula" && (objId === "NGC7293" || objId === "C63" || objId === "M57")) {
-      fillHelixNebulaParticles(pos, col, sz, count, rand, 0.92, objId === "M57");
-      orb.cloudGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      orb.cloudGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
-      orb.cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
-      orb.cloudPoints.rotation.set(0.18, 0.2, -0.15);
-      return;
-    }
-
-    for (let i = 0; i < count; i++) {
-      let x = 0, y = 0, z = 0, r = 1, g = 1, b = 1, size = 1.0;
-      if (objType === "galaxy") {
-        if (i < count * 0.24) {
-          const rad = Math.pow(rand(), 1.8) * 0.36;
-          const th = rand() * Math.PI * 2;
-          const ph = Math.acos(rand() * 2 - 1);
-          x = rad * Math.sin(ph) * Math.cos(th);
-          y = rad * Math.cos(ph) * 0.45;
-          z = rad * Math.sin(ph) * Math.sin(th);
-          r = 1.0; g = 0.91; b = 0.68; size = 0.9 + rand() * 1.1;
-        } else {
-          const arm = i % 2;
-          const rad = 0.16 + Math.pow(rand(), 0.72) * 1.25;
-          const ang = rad * 3.1 + arm * Math.PI + (rand() - 0.5) * (0.45 + rad * 0.25);
-          x = Math.cos(ang) * rad;
-          z = Math.sin(ang) * rad;
-          y = (rand() - 0.5) * 0.12 * Math.exp(-rad * 0.6);
-          const mixCore = Math.max(0, 1 - rad / 1.0);
-          r = 0.58 + 0.42 * mixCore; g = 0.76 + 0.18 * mixCore; b = 1.0;
-          size = 0.5 + rand() * 0.95;
-        }
-      } else if (objType === "nebula") {
-        const lobe = i % 4;
-        const ox = (lobe - 1.5) * 0.28;
-        const oy = ((lobe % 2) - 0.5) * 0.30;
-        const rad = Math.pow(rand(), 0.65) * 0.85;
-        const th = rand() * Math.PI * 2;
-        const ph = Math.acos(rand() * 2 - 1);
-        x = ox + rad * Math.sin(ph) * Math.cos(th);
-        y = oy + rad * Math.cos(ph) * 0.82;
-        z = rad * Math.sin(ph) * Math.sin(th) * 0.72;
-        if (rand() < 0.55) { r = 0.94; g = 0.42; b = 0.58; } else { r = 0.35; g = 0.85; b = 0.82; }
-        r = r * 0.7 + tint.r * 0.3; g = g * 0.7 + tint.g * 0.3; b = b * 0.7 + tint.b * 0.3;
-        size = 0.7 + rand() * 1.4;
-      } else {
-        const rad = Math.pow(rand(), 1.35) * 1.05;
-        const th = rand() * Math.PI * 2;
-        const ph = Math.acos(rand() * 2 - 1);
-        x = rad * Math.sin(ph) * Math.cos(th);
-        y = rad * Math.cos(ph);
-        z = rad * Math.sin(ph) * Math.sin(th);
-        const bvCol = bvToRgbArray(-0.2 + rand() * 1.3);
-        r = bvCol[0]; g = bvCol[1]; b = bvCol[2];
-        size = 0.55 + rand() * 1.2;
-      }
-      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
-      col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
-      sz[i] = size;
-    }
-
-    orb.cloudGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    orb.cloudGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
-    orb.cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
-    orb.cloudPoints.rotation.set(objType === "galaxy" ? 0.55 : 0.18, 0.25, -0.45);
-  }
-
   /* SKY-120: the moons of the 3D planet view. Earth and Jupiter keep their own distances (their real places are used in
      real time); the others come from SkyMoons, the distance compressed as d0 * (a / a0)^0.45 and the size to scale. */
   const ORBIT_FIXED_MOONS = {
@@ -5423,7 +5126,6 @@
     orb.atmoMesh.visible = false;
     orb.saturnRingMesh.visible = false;
     orb.stellarGroup.visible = false;
-    orb.cloudPoints.visible = false;
     orb.auroraMesh.visible = false;
     orb.tailMesh.visible = false;
     orb.promMesh.visible = false;
@@ -5697,7 +5399,6 @@
     orb.atmoMesh.visible = false;
     orb.saturnRingMesh.visible = false;
     orb.stellarGroup.visible = false;
-    orb.cloudPoints.visible = false;
 
     const id = targetObj ? targetObj.id : "Saturn";
     const tType = targetObj ? targetObj.type : "planet";
@@ -5810,9 +5511,7 @@
     }
 
     if (tType === "galaxy" || tType === "nebula" || tType === "cluster") {
-      populateOrbitCloud(THREE, tType, id, (targetObj && targetObj.color) || typeColorHex);
-      orb.cloudPoints.visible = true;
-      orb.cloudPoints.rotation.y = timeSec * (tType === "galaxy" ? 0.045 : 0.02);
+      dsoFrame(THREE, "orb", orb.scene, orb.cam, targetObj, timeSec);   // SKY-128
       configureOrbitMoons(orb, "", timeSec, fullLight, sunX, sunY, sunZ);
       return;
     }
@@ -6103,6 +5802,7 @@
     const timeSec = (p.ts || 0) * 0.001;
     const mode = p.skyMode || "globe3d";
     engine.lastMode = mode;
+    if (global.SkyDsoApp) global.SkyDsoApp.begin();
     if (mode !== "orbit3d" && mode !== "system3d" && engine.orbPerfActive) {
       engine.orbPerfActive = false;
       engine.orbPerfLast = 0;
@@ -6413,8 +6113,7 @@
       ck.deepStarMat.uniforms.uNightVision.value = nightVis;
       ck.deepStarMat.uniforms.uSpecOn.value = specOn;
       ck.deepStarMat.uniforms.uSpecEnergy.value = specEnergy;
-      ck.cloudMat.uniforms.uDpr.value = dpr;
-
+  
       // Advance 3D warp lines (dynamically accelerated by relativistic beta)
       const dt = Math.min(0.05, Math.max(0.004, p.dt || 0.016));
       const relBoost = relBeta > 0.05 ? relBeta : 0;
@@ -6507,8 +6206,7 @@
       orb.deepStarMat.uniforms.uNightVision.value = nightVis;
       orb.deepStarMat.uniforms.uSpecOn.value = specOn;
       orb.deepStarMat.uniforms.uSpecEnergy.value = specEnergy;
-      orb.cloudMat.uniforms.uDpr.value = dpr;
-
+      
       const tObj = p.orbitTargetObj;
       ensureHip7(THREE);
       orb.celestialRoot.position.copy(orb.cam.position);
@@ -6544,7 +6242,7 @@
       }
       orb.lastSun = { x: sunX, y: sunY, z: sunZ };
       if (tObj && tObj.type === "blackhole" && tObj.bh && orb.bhPass) {
-        ["planetMesh", "earthCloudMesh", "exoMesh", "exoCloudMesh", "atmoMesh", "saturnRingMesh", "stellarGroup", "cloudPoints", "auroraMesh", "tailMesh", "promMesh"].forEach((k) => { if (orb[k]) orb[k].visible = false; });
+        ["planetMesh", "earthCloudMesh", "exoMesh", "exoCloudMesh", "atmoMesh", "saturnRingMesh", "stellarGroup", "auroraMesh", "tailMesh", "promMesh"].forEach((k) => { if (orb[k]) orb[k].visible = false; });
         configureOrbitMoons(orb, "", timeSec, 0, sunX, sunY, sunZ);
         setPlanetFrame(orb, 0, null);
         orb.celestialRoot.updateMatrixWorld(true);

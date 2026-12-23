@@ -3748,3 +3748,227 @@ test("SKY-137: blocked or missing recorded clips leave no errors", { skip, timeo
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+/* ---------- SKY-127..132: the real deep-sky photographs in the app ---------- */
+async function openDso(browser, url, { w = 412, h = 900, time, block, lang = "vi" } = {}) {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "vi-VN", serviceWorkers: "block" });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  // a blocked request is logged by the browser itself; anything the app writes as an error still counts
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  if (time) await page.clock.setFixedTime(new Date(time));
+  await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); } catch (e) {} }, API);
+  await page.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, active: false, authenticated: false, tier: "explorer", methods: [] }) }));
+  if (block) await page.route(block, (route) => route.abort());
+  await page.goto(url);
+  await page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug && window.__skyDebug.catalogReady().dso, null, { timeout: 60000 });
+  await page.waitForTimeout(800);
+  return { page, errors };
+}
+const dsoShown = async (page, slot, id) => {
+  await page.waitForFunction(([slot, id]) => { const d = window.__skyDebug.dsoPhoto(); return !!d && d.slot === slot && d.id === id && !!d.level; }, [slot, id], { timeout: 60000 });
+  return page.evaluate(() => window.__skyDebug.dsoPhoto());
+};
+
+test("SKY-127: Du hành and Soi 3D show the real photograph, its credit stays with the toolbars hidden, turned far it says illustration", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openDso(browser, srv.url);
+    for (const id of ["M82", "M87", "M104", "LMC", "M31", "M42"]) {
+      await page.evaluate((id) => window.__skyDebug.startCockpit(id, 1), id);
+      const d = await dsoShown(page, "ck", id);
+      assert.equal(d.src, "photo", id + " in Du hành");
+      assert.ok(d.creditVisible && d.credit.length > 3, id + " credit in Du hành");
+      assert.match(d.label, /Ảnh thật/, id + " label");
+    }
+    for (const id of ["M82", "M87", "M104", "M31", "M42"]) {
+      await page.evaluate((id) => window.__skyDebug.openOrbit(id), id);
+      const d = await dsoShown(page, "orb", id);
+      assert.equal(d.src, "photo", id + " in Soi 3D");
+      assert.ok(d.creditVisible && d.credit.length > 3, id + " credit in Soi 3D");
+    }
+    await page.evaluate(() => window.__skyDebug.openOrbit("M82"));
+    await dsoShown(page, "orb", "M82");
+    await page.evaluate(() => document.getElementById("btn-immersive").click());
+    await page.waitForTimeout(600);
+    assert.ok((await page.evaluate(() => window.__skyDebug.dsoPhoto())).creditVisible, "credit with the toolbars hidden");
+    await page.evaluate(() => window.__skyDebug.setView(0, 70));
+    await page.waitForFunction(() => /dựng/i.test((window.__skyDebug.dsoPhoto() || {}).label || ""), null, { timeout: 15000, polling: "raf" });
+    await page.waitForFunction(() => { const d = window.__skyDebug.dsoPhoto(); return d.theta <= d.maxAngle + 1; }, null, { timeout: 20000 });
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-127: with the pictures blocked the object is drawn from its type, and switching objects does not pile up textures", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    {
+      const { page, errors } = await openDso(browser, srv.url, { block: /\/assets\/dso\/.*\.(webp|bin)$/ });
+      await page.evaluate(() => window.__skyDebug.startCockpit("M82", 1));
+      await page.waitForFunction(() => { const d = window.__skyDebug.dsoPhoto(); return !!d && d.failed; }, null, { timeout: 60000 });
+      await page.waitForTimeout(800);
+      const d = await page.evaluate(() => window.__skyDebug.dsoPhoto());
+      assert.match(d.label, /minh hoạ/i);
+      assert.doesNotMatch(d.label, /Ảnh thật/);
+      const arms = await page.evaluate(() => window.DsoMorph.classify(window.SkyDsoApp.describe({ id: "M82", type: "galaxy" })).arms);
+      assert.equal(arms, 0, "M82 has no spiral arms");
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    const { page, errors } = await openDso(browser, srv.url);
+    const ids = ["M82", "M87", "M104", "M31", "M42", "M51", "M81", "M101"];
+    const visit = async (id) => { await page.evaluate((id) => window.__skyDebug.openOrbit(id), id); await dsoShown(page, "orb", id); await page.waitForTimeout(700); return page.evaluate(() => window.__skyDebug.glMemory()); };
+    const first = [];
+    for (const id of ids) first.push(await visit(id));
+    const again = [];
+    for (const id of ids) again.push(await visit(id));
+    const most = (list, k) => Math.max(...list.map((m) => m[k]));
+    assert.ok(most(again, "textures") <= most(first, "textures") + 2, "textures " + first.map((m) => m.textures) + " then " + again.map((m) => m.textures));
+    assert.ok(most(again, "geometries") <= most(first, "geometries") + 6, "geometries " + first.map((m) => m.geometries) + " then " + again.map((m) => m.geometries));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* turns the 2D view to an object and waits for the slew to end (touching the zoom first would cancel it) */
+const faceDso = async (page, mode, id) => {
+  await page.evaluate(([mode, id]) => { const D = window.__skyDebug; D.setMode(mode); D.skyView({ xray: true, atmosphere: false }); D.lockObj(id); }, [mode, id]);
+  await page.waitForFunction((id) => { const it = window.SkyDsoPhotos.get(id), p = window.__skyDebug.skyProject(it.ra, it.dec); return !!p && p.front && Math.hypot(p.x - p.cw / 2, p.y - p.ch / 2) < 30; }, id, { timeout: 90000 });
+};
+
+test("SKY-129: the dome and the globe lay the photograph at its true angle and size", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openDso(browser, srv.url, { w: 1366, h: 768 });
+    await page.evaluate(() => {
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (img, ...rest) {
+        if (img && /\/dso\/M31-/.test(img.src || "")) { const m = this.getTransform(); window.__m31 = { a: m.a, b: m.b, c: m.c, d: m.d, w: img.width, h: img.height }; }
+        return draw.call(this, img, ...rest);
+      };
+    });
+    for (const mode of ["dome2d", "globe3d"]) {
+      await faceDso(page, mode, "M31");
+      await page.evaluate((mode) => window.__skyDebug.skyView(mode === "dome2d" ? { fov: 20 } : { globeZoom: 3.6 }), mode);
+      await page.evaluate(() => { window.__m31 = null; });
+      await page.waitForFunction(() => window.__m31 && window.__skyDebug.dsoPictures().hits.some((h) => h.id === "M31"), null, { timeout: 30000 });
+      await page.waitForTimeout(800);
+      const r = await page.evaluate(() => {
+        const it = window.SkyDsoPhotos.get("M31"), D = window.__skyDebug, m = window.__m31, RAD = Math.PI / 180;
+        const pa = 35 * RAD, step = 0.5;
+        const p0 = D.skyProject(it.ra, it.dec), p1 = D.skyProject(it.ra + (step * Math.sin(pa)) / Math.cos(it.dec * RAD), it.dec + step * Math.cos(pa));
+        // in the picture north is up and east is left
+        const u = -Math.sin(pa), v = -Math.cos(pa);
+        const drawn = Math.atan2(m.b * u + m.d * v, m.a * u + m.c * v), sky = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+        let diff = Math.abs(drawn - sky) / RAD; if (diff > 180) diff = 360 - diff;
+        const dpr = window.__m31.dpr || 1;
+        const pn = D.skyProject(it.ra, it.dec + step);
+        const perArcmin = Math.hypot(pn.x - p0.x, pn.y - p0.y) / (step * 60);
+        const drawnHeight = Math.hypot(m.c, m.d) * m.h;
+        const canvas = document.querySelector("#sky-canvas");
+        const scale = canvas ? canvas.width / canvas.clientWidth : dpr;
+        return { diff, size: drawnHeight / scale / (it.fh * perArcmin), mirrored: m.a * m.d - m.b * m.c < 0 };
+      });
+      assert.ok(r.diff <= 2, mode + " position angle off by " + r.diff.toFixed(2));
+      assert.ok(Math.abs(r.size - 1) <= 0.04, mode + " size ratio " + r.size.toFixed(3));
+      assert.equal(r.mirrored, false, mode + " not mirrored");
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-129: a tap on a photograph opens its object, and a planet in front of it wins", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    // Mars stands inside the Beehive (M44) on this day
+    const { page, errors } = await openDso(browser, srv.url, { w: 1366, h: 768, time: "2026-10-11T12:00:00Z" });
+    await faceDso(page, "dome2d", "M44");
+    await page.evaluate(() => window.__skyDebug.skyView({ fov: 20 }));
+    await page.waitForFunction(() => window.__skyDebug.dsoPictures().hits.some((h) => h.id === "M44"), null, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    const at = await page.evaluate(() => {
+      const D = window.__skyDebug, mars = D.projectedHits().find((h) => /^mars$/i.test(h.id));
+      const pic = D.dsoPictures().hits.find((h) => h.id === "M44"), r = document.querySelector("#sky-canvas").getBoundingClientRect();
+      return { mars, inside: mars ? Math.hypot(mars.x - pic.x - r.left, mars.y - pic.y - r.top) <= pic.r : false };
+    });
+    assert.ok(at.mars && at.inside, "Mars is inside the picture");
+    const title = () => page.evaluate(() => { const s = document.getElementById("detail-sheet"); return s.classList.contains("hidden") ? "" : document.getElementById("det-title").textContent; });
+    await page.mouse.click(at.mars.x, at.mars.y);
+    await page.waitForTimeout(600);
+    assert.match(await title(), /Hỏa|Mars/);
+    await page.evaluate(() => document.getElementById("btn-close-detail").click());
+    await page.waitForTimeout(600);
+    // far from the centre of a big picture, where no symbol is in reach, the picture itself takes the tap
+    await faceDso(page, "dome2d", "LMC");
+    await page.waitForFunction(() => window.__skyDebug.dsoPictures().hits.some((h) => h.id === "LMC" && h.r > 50), null, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    const free = await page.evaluate(() => {
+      const D = window.__skyDebug, all = D.projectedHits(), canvas = document.querySelector("#sky-canvas"), r = canvas.getBoundingClientRect();
+      const pic = D.dsoPictures().hits.find((h) => h.id === "LMC");
+      for (let a = 0; a < 360; a += 10) {
+        const p = { x: pic.x + r.left + Math.cos(a * Math.PI / 180) * pic.r * 0.75, y: pic.y + r.top + Math.sin(a * Math.PI / 180) * pic.r * 0.75 };
+        if (document.elementFromPoint(p.x, p.y) === canvas && all.every((h) => Math.hypot(h.x - p.x, h.y - p.y) > 30)) return p;
+      }
+      return null;
+    });
+    assert.ok(free, "a free spot on the picture");
+    await page.mouse.click(free.x, free.y);
+    await page.waitForTimeout(600);
+    assert.match(await title(), /LMC|Magellan/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-131: the Nebula gallery filters, opens the object with its photo and credit, and Back closes each layer", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openDso(browser, srv.url, { w, h });
+      const open = async () => {
+        await page.click("#btn-chip-more");
+        await page.click("#btn-chip-nebulae");
+        await page.waitForSelector("#dso-gallery .dso-tile");
+      };
+      await open();
+      const n = await page.evaluate(() => ({ tiles: document.querySelectorAll(".dso-tile").length, items: window.SkyDsoPhotos.items.length }));
+      assert.equal(n.tiles, n.items, "every picture has an object");
+      const layout = await page.evaluate(() => ({
+        columns: getComputedStyle(document.querySelector(".dso-grid")).gridTemplateColumns.split(" ").length,
+        small: [...document.querySelectorAll("#dso-gallery button")].filter((b) => b.offsetWidth < 44 || b.offsetHeight < 44).length,
+        lazy: [...document.querySelectorAll(".dso-tile img")].every((i) => i.loading === "lazy"),
+      }));
+      assert.ok(w < 640 ? layout.columns === 2 : layout.columns <= 5, "columns " + layout.columns);
+      assert.equal(layout.small, 0);
+      assert.ok(layout.lazy);
+      await page.click('#dso-gallery [data-filter="pn"]');
+      const pn = await page.evaluate(() => [...document.querySelectorAll(".dso-tile")].map((t) => t.dataset.id));
+      assert.ok(pn.includes("M57") && pn.includes("M27") && !pn.includes("M31") && !pn.includes("M42") && pn.length < n.tiles, pn.join());
+      await page.click('#dso-gallery [data-filter="snr"]');
+      assert.ok(await page.evaluate(() => !!document.querySelector('.dso-tile[data-id="M1"]')));
+      await page.goBack();
+      await page.waitForFunction(() => !document.getElementById("dso-gallery"));
+      await open();
+      await page.click('#dso-gallery [data-filter="all"]');
+      await page.click('.dso-tile[data-id="M57"]');
+      await page.waitForFunction(() => { const i = document.querySelector("#det-photo img"); return !!i && i.complete && i.naturalWidth > 0; });
+      const block = await page.evaluate(() => ({ text: document.querySelector("#det-photo .dso-credits").textContent, licence: [...document.querySelectorAll("#det-photo a")].map((a) => a.href) }));
+      assert.match(block.text, /NASA/);
+      assert.ok(block.licence.length >= 2);
+      await page.click("#det-photo .dso-frame");
+      await page.waitForSelector("#dso-view img");
+      await page.goBack();
+      await page.waitForFunction(() => !document.getElementById("dso-view"));
+      assert.ok(await page.evaluate(() => !document.getElementById("detail-sheet").classList.contains("hidden")), "Back left the sheet open");
+      await page.click("#det-photo .dso-frame");
+      await page.click("#dso-view .dso-close");
+      await page.waitForFunction(() => !document.getElementById("dso-view"));
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#dso-sources li").length), n.items, "every picture is listed with its source");
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

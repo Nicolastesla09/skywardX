@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky138-1";
+const CACHE_NAME = "skywardx-v3.6-sky138-2";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -159,6 +159,15 @@ const CORE_ASSETS = [
   "./assets/vendor/tz-lookup.js",
   "./assets/stargazing-spots.js",
   "./assets/location-map.js",
+  // SKY-132: deep-sky photographs, code only; the pictures (.webp, .bin) are cached as they are used
+  "./assets/dso.css",
+  "./assets/dso/manifest.js",
+  "./app/astronomy/dso-morph.js",
+  "./app/astronomy/dso-extra.js",
+  "./assets/dso-render.js",
+  "./app/ui/dso-sky.js",
+  "./app/ui/dso-app.js",
+  "./app/ui/dso-gallery.js",
 ];
 
 self.addEventListener("install", (ev) => {

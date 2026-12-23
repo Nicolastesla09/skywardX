@@ -124,7 +124,7 @@
     .phone-shell.immersive #sky-search-bar-wrap {
       display: none !important;
     }
-    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show):not(#sky-hit-card):not(#sys-card) {
+    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show):not(#sky-hit-card):not(#sys-card):not(#dso-info) {
       display: none !important;
     }
     .phone-shell.immersive #detail-sheet,
@@ -737,6 +737,7 @@
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
+  <link rel="stylesheet" href="./assets/dso.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
 </head>
 <body>
@@ -1520,6 +1521,7 @@
               <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
               
               <button id="btn-chip-stories" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">📖 Chuyện vũ trụ</button>
+              <button id="btn-chip-nebulae" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">🖼 Thư viện Tinh vân</button>
               <button id="btn-chip-habitable" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[12px] font-medium text-jade backdrop-blur-md">
                 🌍 Sự sống
@@ -2794,6 +2796,8 @@
                 <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="ring-credits">Vành đai Sao Thổ: Cassini UVIS, NASA PDS (Colwell và cộng sự, 2010)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><a href="./assets/dso/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline"><span id="dso-pic-credits">Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons</span> · CREDITS</a></p>
+                <div id="dso-sources"></div>
                 <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               </div>
             </details>
@@ -3249,6 +3253,13 @@
   <script src="./app/core/snap-caption.js"></script>
   <script src="./app/core/ar-fov.js"></script>
   <script src="./app/core/star-nav.js"></script>
+  <script src="./assets/dso/manifest.js"></script>
+  <script src="./app/astronomy/dso-morph.js"></script>
+  <script src="./app/astronomy/dso-extra.js"></script>
+  <script src="./assets/dso-render.js"></script>
+  <script src="./app/ui/dso-sky.js"></script>
+  <script src="./app/ui/dso-app.js"></script>
+  <script src="./app/ui/dso-gallery.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -7380,7 +7391,11 @@
         const names = window.SkyNamesVi || {};
         const cx = extContext();
         if (window.SkyDsoData && !EXT_DSO.length) {
-          const built = SC.buildDsoEntries(window.SkyDsoData, names, cx).filter((d) => {
+          // SKY-130: the photographed objects that OpenNGC's list here lacks join before the vectors are built
+          const extra = window.SkyDsoExtra;
+          const added = extra ? SC.buildDsoEntries(extra, { dso: Object.assign({}, names.dso, extra.names) }, cx) : [];
+          added.forEach((d) => { const x = extra.text[d.id]; d.desc = d.descVi = x.vi; d.descEn = x.en; d.catCredit = extra.catCredit; });
+          const built = SC.buildDsoEntries(window.SkyDsoData, names, cx).concat(added).filter((d) => {
             if (cx.claimedCatIds && cx.claimedCatIds.has(d.id)) return false;
             if (cx.taken.has(d.id)) { console.warn("catalogue id collides, dropped: " + d.id); return false; }
             return true;
@@ -11412,6 +11427,7 @@
         on("wow-loc", "click", () => { const b = $("loc-btn-gps"); if (b) b.click(); });
         // SKY-068: ✨ Khám phá holds the less-used chips
         on("btn-chip-more", "click", () => chipMore($("chip-more").hidden));
+        on("btn-chip-nebulae", "click", () => { if (window.SkyDsoGallery) window.SkyDsoGallery.open(); });   // SKY-131
         // SKY-070: the view switcher
         on("btn-mode-pick", "click", (e) => { e.stopPropagation(); modeMenu($("mode-menu").hidden); });
         Object.values(MODE_PICK).forEach(([id]) => on(id, "click", () => modeMenu(false)));   // per button: some mode handlers stop propagation
@@ -11808,6 +11824,7 @@
           tpPill.style.borderColor = ap.typeColor || "rgba(223,188,114,0.4)";
         }
 
+        if (window.SkyDsoGallery) window.SkyDsoGallery.detail(obj);   // SKY-131
         setTxt("det-title", objTitleWithId(obj));
         { const dt = $("det-title"); if (dt) dt.title = objTitleWithId(obj); }
         setTxt("det-sub", isEn ? (obj.vi || "") : (obj.en || ""));
@@ -12148,7 +12165,7 @@
           }
           setTxt("det-lbl-cat", t("catTitle"));
           setHtml("det-cat-list", rows.join(""));
-          setTxt("det-cat-credit", t(isDso ? "catCreditDso" : "catCreditStar"));
+          setTxt("det-cat-credit", obj.catCredit ? obj.catCredit[isEn ? "en" : "vi"] : t(isDso ? "catCreditDso" : "catCreditStar"));
           const pill = $("det-type-pill");
           if (pill) pill.textContent = isDso ? (isEn ? obj.subEn : obj.subVi) : (isEn ? "Star" : "Sao");
           setTxt("det-dist", distTxt);
@@ -13720,43 +13737,6 @@
         return "#FFAD7A";
       }
 
-      function drawM31Optical(x, y, scaleFactor, alpha) {
-        const rMaj = Math.max(11, 30 * scaleFactor);
-        const rMin = Math.max(4.5, 10 * scaleFactor);
-        ctx.save();
-        ctx.globalAlpha *= alpha;
-        ctx.translate(x, y);
-        ctx.rotate(-0.55);
-
-        const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, rMaj);
-        grad.addColorStop(0, "rgba(255, 244, 210, 0.96)");
-        grad.addColorStop(0.26, "rgba(223, 188, 114, 0.62)");
-        grad.addColorStop(0.62, "rgba(130, 168, 220, 0.24)");
-        grad.addColorStop(1, "rgba(7, 9, 15, 0)");
-        ctx.scale(1, rMin / rMaj);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, rMaj, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Subtle dust lane
-        ctx.strokeStyle = "rgba(7, 9, 15, 0.52)";
-        ctx.lineWidth = Math.max(1, rMaj * 0.09);
-        ctx.beginPath();
-        ctx.arc(0, rMaj * 0.18, rMaj * 0.62, 0.25, Math.PI - 0.25);
-        ctx.stroke();
-
-        // Companion galaxies M32 & M110
-        ctx.fillStyle = "rgba(244, 240, 232, 0.68)";
-        ctx.beginPath();
-        ctx.arc(rMaj * 0.22, rMaj * 0.55, Math.max(1.4, rMaj * 0.08), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(-rMaj * 0.35, -rMaj * 0.72, Math.max(1.8, rMaj * 0.11), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
       /* Bodies the WebGL engine does not draw itself (Uranus, Neptune, Pluto): a small canvas disc, only when locked or bright enough
          for the current sky limit (in practice Pluto is shown only when you pick it). */
       const ENGINE_BODY = new Set(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"]);
@@ -13942,6 +13922,46 @@
         _dsoP.x = pr.x; _dsoP.y = pr.y; _dsoP.ok = true;
         return _dsoP;
       }
+      /* SKY-129: the photographs, at their true place, size and angle (app/ui/dso-sky.js). Symbols and labels go on top. */
+      const _dsoUnit = new Float64Array(3);
+      let _dsoPics = [];
+      function drawDsoPictures(mode, G) {
+        _dsoPics = [];
+        const A = window.SkyDsoApp;
+        if (!A || state.cosmicEpochYears) { if (A) A.skyDraw(ctx, null); return; }
+        const globe = mode === "globe", yr = state.yearOffset || 0, fast = !yr && Math.abs(G.F.cosLat) > 1e-3;
+        const sunAlt = state.solarSystem && state.solarSystem.bodies.Sun ? state.solarSystem.bodies.Sun.alt : -30;
+        const day = state.atmosphereOn && sunAlt > -6 ? Math.max(0.2, 1 - Math.min(1, (sunAlt + 6) / 18) * 0.8) : 1;
+        _dsoPics = A.skyDraw(ctx, {
+          width: cw, height: ch, opacity: day,
+          moving: !!(state.skyDragging || Math.abs(state.velAz || 0) > 0.05 || (tmTransport && tmTransport.playing())),
+          project: (ra, dec) => {
+            if (yr) { const eq = epPos(ra, dec, 0, 0); ra = eq.ra; dec = eq.dec; }
+            const r = ra * DEG, d = dec * DEG, cd = Math.cos(d);
+            _dsoUnit[0] = cd * Math.cos(r); _dsoUnit[1] = cd * Math.sin(r); _dsoUnit[2] = Math.sin(d);
+            catProject(_dsoUnit, 0, G, globe, fast);
+            return _dsoP.ok && (state.xrayMode || _dsoP.sa >= 0) ? { x: _dsoP.x, y: _dsoP.y } : null;
+          },
+        }, document.documentElement.dataset.deviceTier === "low" || (window.SkyWebGLEngine && window.SkyWebGLEngine.qualityTier === "low"));
+      }
+      // Position angle and axis ratio of a symbol, on screen: a second point 0.2 degrees along the catalogue's angle.
+      function dsoSymbolShape(dso, x, y, G, globe) {
+        const d = window.SkyDsoApp ? window.SkyDsoApp.describe(dso) : null;
+        const q = d && d.majAx && d.minAx ? Math.max(0.2, Math.min(1, d.minAx / d.majAx)) : 0.6;
+        if (!d || d.pa == null || !G) return { q: d && d.pa == null ? 1 : q, rot: 0 };
+        const ra = dso.ra * DEG, de = dso.dec * DEG, pa = d.pa * DEG, step = 0.2;
+        const to = raDecUnit(dso.ra + (step * Math.sin(pa)) / Math.max(0.05, Math.cos(de)), dso.dec + step * Math.cos(pa));
+        catProject(to, 0, G, globe, !state.yearOffset && Math.abs(G.F.cosLat) > 1e-3);
+        return { q, rot: _dsoP.ok ? Math.atan2(_dsoP.y - y, _dsoP.x - x) : 0 };
+      }
+      // SKY-129: the smallest photograph under the finger, as its catalogue object
+      function dsoPictureAt(x, y) {
+        const A = window.SkyDsoApp;
+        if (!A || (state.skyMode !== "dome2d" && state.skyMode !== "globe3d")) return null;
+        const hit = _dsoPics.filter((h) => Math.hypot(h.x - x, h.y - y) <= h.r).sort((a, b) => a.w - b.w)[0];
+        if (!hit) return null;
+        return getMasterCatalog().find((o) => A.has(o) && (A.photoOf(o) || {}).id === hit.id) || null;
+      }
       function drawCatalogDsoLayer(mode, G) {
         DSOL.drawn = 0; DSOL.labels = 0;
         if (!EXT_DSO.length || !DSO_VEC) return;
@@ -13986,9 +14006,10 @@
             if (dl > 1e-6) { rot = Math.atan2(dy, dx); k = dl / (0.0035 / DEG); }
           }
           }
-          const sub = d.sub;
+          const pic = window.SkyDsoApp ? window.SkyDsoApp.pictured(d) : null;   // SKY-129
+          const sub = pic ? "pic" : d.sub;
           const minR = sub === "gx" ? 2.5 : sub === "oc" || sub === "ast" || sub === "sc" ? 3 : sub === "gc" ? 2.5 : sub === "pn" ? 2 : sub === "ds" ? 1.2 : sub === "dn" ? 3 : sub === "snr" ? 3 : 4;
-          let rx = Math.min(capR, Math.max(minR, maj / 120 * k));
+          let rx = pic ? pic.r : Math.min(capR, Math.max(minR, maj / 120 * k));
           let ratio = 1;
           if (maj && d.minAx) ratio = Math.max(0.15, Math.min(1, d.minAx / maj));
           else if (sub === "gx") ratio = 0.6;
@@ -13999,6 +14020,7 @@
           if (below && !locked) a *= 0.3;
           const A = a.toFixed(3);
           switch (sub) {
+            case "pic": break;
             case "gx":
               ctx.setLineDash([]); ctx.strokeStyle = "rgba(223,188,114," + A + ")";
               ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, 6.2832); ctx.stroke();
@@ -14116,47 +14138,11 @@
         }
       }
 
-      function drawHelixEye(x, y, zoomScale, alpha) {
-        const r = Math.max(8, 15.5 * zoomScale);
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(-0.32);
-        const og = ctx.createRadialGradient(0, 0, r * 0.12, 0, 0, r * 1.35);
-        og.addColorStop(0, `rgba(215, 248, 255, ${(0.95 * alpha).toFixed(2)})`);
-        og.addColorStop(0.28, `rgba(56, 214, 196, ${(0.78 * alpha).toFixed(2)})`);
-        og.addColorStop(0.56, `rgba(235, 92, 72, ${(0.82 * alpha).toFixed(2)})`);
-        og.addColorStop(0.84, `rgba(180, 48, 48, ${(0.34 * alpha).toFixed(2)})`);
-        og.addColorStop(1, "rgba(7, 9, 15, 0)");
-        ctx.fillStyle = og;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 1.35, r * 1.05, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Faint radial cometary-knot streaks inside the Eye iris
-        ctx.strokeStyle = `rgba(255, 195, 130, ${(0.38 * alpha).toFixed(2)})`;
-        ctx.lineWidth = 0.8;
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.28);
-          ctx.lineTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.56);
-          ctx.stroke();
-        }
-        // 120,000 K Central White Dwarf pinpoint
-        ctx.fillStyle = `rgba(244, 252, 255, ${Math.min(1, alpha).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(0, 0, Math.max(1.2, r * 0.11), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawDsoMarker(dso, x, y, zoomScale, alpha) {
+      function drawDsoMarker(dso, x, y, zoomScale, alpha, G, globe) {
+        if (window.SkyDsoApp && window.SkyDsoApp.pictured(dso)) return;   // SKY-129: its photograph is there
         ctx.save();
         ctx.globalAlpha *= alpha;
-        if (dso.id === "M31") {
-          drawM31Optical(x, y, zoomScale, 1);
-        } else if (dso.id === "NGC7293" || dso.id === "C63") {
-          drawHelixEye(x, y, zoomScale, 1);
-        } else if (dso.type === "nebula") {
+        if (dso.type === "nebula") {
           const nr = Math.max(7, 14 * zoomScale);
           ctx.drawImage(dsoSprite("en"), x - nr, y - nr, nr * 2, nr * 2);
           if (dso.id === "M42") {
@@ -14167,11 +14153,11 @@
             ctx.fill();
           }
         } else if (dso.type === "galaxy") {
-          const gr = Math.max(6, 11 * zoomScale);
+          const gr = Math.max(6, 11 * zoomScale), shape = dsoSymbolShape(dso, x, y, G, globe);
           ctx.strokeStyle = "rgba(223, 188, 114, 0.78)";
           ctx.lineWidth = 1.25;
           ctx.beginPath();
-          ctx.ellipse(x, y, gr, gr * 0.5, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(x, y, gr, gr * shape.q, shape.rot, 0, Math.PI * 2);
           ctx.stroke();
         } else {
           const cr = Math.max(6, 9 * zoomScale);
@@ -15434,6 +15420,9 @@
             ck.orbitLatDeg = Math.max(-85, Math.min(85, ck.orbitLatDeg + ck.orbitVelLat * F));
             ck.orbitVelLon *= dec; ck.orbitVelLat *= dec;
           } else { ck.orbitVelLon = 0; ck.orbitVelLat = 0; }
+          // SKY-127: a photographed object eases back inside the angle it can be seen from
+          const back = window.SkyDsoApp && window.SkyDsoApp.has(targetObj) ? window.SkyDsoApp.settle("ck", ck.orbitLonDeg, ck.orbitLatDeg, dt) : null;
+          if (back) { ck.orbitLonDeg = back.lon; ck.orbitLatDeg = back.lat; ck.orbitVelLon = 0; ck.orbitVelLat = 0; }
         }
         ck.camZoom = Math.max(1, Math.min(ckMaxZoom(), ck.camZoom));
 
@@ -15555,9 +15544,7 @@
         const tgtSize = (9 + Math.pow(ck.progress, 2.1) * Math.min(cw, ch) * 0.22) * ck.camZoom;
         if (!parked && tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
           if (!state.webglReady) {
-            if (targetObj.id === "M31") {
-              drawM31Optical(tgtP.x, tgtP.y, tgtSize / 26, 1);
-            } else if (targetObj.type === "planet") {
+            if (targetObj.type === "planet") {
               drawPlanetBody(targetObj, tgtP.x, tgtP.y, tgtSize * 0.52, 1);
             } else if (targetObj.type === "exoplanet") {
               drawExoplanetBody(targetObj, tgtP.x, tgtP.y, tgtSize * 0.52, 1);
@@ -15576,7 +15563,7 @@
           else drawObjectSatellites(targetObj, tgtP.x, tgtP.y, Math.max(12, tgtSize * 0.45), ts * 0.001, 1, ck.progress > 0.45);
           state.cockpitTargetHit = { x: tgtP.x, y: tgtP.y, r: Math.max(20, tgtSize) };
 
-          if (state.showMarkers) {
+          if (state.showMarkers && !(state.webglReady && window.SkyDsoApp && window.SkyDsoApp.has(targetObj))) {   // SKY-127: no ring over the photograph
             ctx.save();
             const rRet = Math.max(24, tgtSize * 0.9);
             ctx.strokeStyle = ck.progress >= 0.98 ? "#4AC29A" : "rgba(223, 188, 114, 0.72)";
@@ -16309,6 +16296,8 @@
           orb.velLon = 0;
           orb.velLat = 0;
           orb.tween = null;
+          // SKY-128: a deep-sky object opens the way it is seen from Earth
+          if (window.SkyDsoApp && window.SkyDsoApp.has(getOrbitTargetObj())) { orb.latDeg = 0; orb.lonDeg = 0; }
         }
         setSkyMode("orbit3d");
         if (entering && SHEETS.orbit) SHEETS.orbit.reveal();
@@ -19868,6 +19857,9 @@
           projectedHits: () => { const r = canvas.getBoundingClientRect(); return state.projectedHits.map((h) => ({ id: h.obj.id, x: h.x + r.left, y: h.y + r.top })).sort((a, b) => Math.hypot(a.x - r.left - r.width / 2, a.y - r.top - r.height * 0.35) - Math.hypot(b.x - r.left - r.width / 2, b.y - r.top - r.height * 0.35)); },
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
+          dsoPictures: () => ({ hits: _dsoPics.map((h) => Object.assign({}, h)), cache: window.SkyDsoApp ? window.SkyDsoApp.skyStats() : null }),   // SKY-129
+          dsoPhoto: () => (window.SkyDsoApp ? window.SkyDsoApp.debug() : null),   // SKY-127
+          glMemory: () => (window.SkyWebGLEngine && window.SkyWebGLEngine.renderer ? Object.assign({}, window.SkyWebGLEngine.renderer.info.memory) : null),
           startCockpit: (id, prog) => { armCockpitDestination(id, { silent: true }); const ck = state.cockpit; ck.progress = prog; ck.flying = false; ck.phase = prog > 0 ? "paused" : "armed"; syncCockpitButtons(); },
           sysSelect: (id) => sysSelect(id, { focus: true }),
           setCkProgress: (v) => { state.cockpit.progress = v; },
@@ -20034,7 +20026,8 @@
             orb.velLon *= dec;
             orb.velLat *= dec;
           }
-
+          const back = window.SkyDsoApp && window.SkyDsoApp.has(obj) ? window.SkyDsoApp.settle("orb", orb.lonDeg, orb.latDeg, dt) : null;   // SKY-128
+          if (back) { orb.lonDeg = mod360(back.lon); orb.latDeg = back.lat; orb.velLon = 0; orb.velLat = 0; }
         }
 
         if (!state.webglReady) {
@@ -20644,6 +20637,7 @@
 
         // Front Deep Sky Objects
         const zoomScale = 0.85 * Math.pow(state.globeZoom, 0.85);
+        drawDsoPictures("globe", { F: _F, camD: _camD, sphS: _sphS, lst });   // SKY-129
         MASTER_DSOS.forEach((dso) => {
           let p, below;
           if (conFast) {
@@ -20666,7 +20660,8 @@
           const epSt = getStarEpochVisualState(dso);
 
           if (!drawCosmicEpochMarker(epSt, p.x, p.y, 6, alpha)) {
-            drawDsoMarker(dso, p.x, p.y, zoomScale * (epSt.scale || 1), alpha);
+            drawDsoMarker(dso, p.x, p.y, zoomScale * (epSt.scale || 1), alpha, { F: _F, camD: _camD, sphS: _sphS, lst }, true);
+            p = { x: p.x, y: p.y };   // the angle of the symbol was measured through the same scratch point
           }
 
           if ((state.showLabels && !below) || isLocked || (!below && (dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293"))) {
@@ -21136,6 +21131,7 @@
         const _dF = conCamFrame(lst), _dScale = (Math.min(cw, ch) * 0.5) / Math.tan((state.fov * 0.5) * DEG);
         const _dFast = !yrOff && Math.abs(_dF.cosLat) > 1e-3;
         const _dCc = { cx: 0, cy: 0, cz: 0, sa: 0 }, _dP = { x: 0, y: 0 };
+        drawDsoPictures("dome", { F: _dF, dScale: _dScale, lst });   // SKY-129
         MASTER_DSOS.forEach((dso) => {
           let p;
           if (_dFast) {
@@ -21158,7 +21154,9 @@
           const epSt = getStarEpochVisualState(dso);
 
           if (!drawCosmicEpochMarker(epSt, p.x, p.y, 6, 1)) {
-            drawDsoMarker(dso, p.x, p.y, zoomScale * (epSt.scale || 1), 1);
+            const at = { x: p.x, y: p.y };
+            drawDsoMarker(dso, p.x, p.y, zoomScale * (epSt.scale || 1), 1, { F: _dF, dScale: _dScale, lst }, false);
+            p = at;
           }
 
           if (state.showLabels || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293") {
@@ -22636,6 +22634,7 @@
         const shown = (id) => { const el = $(id); return !!(el && !el.hidden && !el.classList.contains("hidden")); };
         const dlg = document.querySelector("dialog[open]");
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
+        if (window.SkyDsoGallery && window.SkyDsoGallery.back()) return true;   // SKY-131
         if (shown("help-chat")) { helpOpen(false); return true; }
         if (state.cameraOn) { arStop(); return true; }
         if (tmTransport && tmTransport.playing()) { tmPause(true); return true; }
@@ -22902,6 +22901,8 @@
         setTxt("ring-credits", t("ringCredit"));
         setTxt("voice-credits", t("voiceCredit"));
         setTxt("pf-sources-title", state.lang === "en" ? "Sources & licences" : "Nguồn & giấy phép");
+        setTxt("dso-pic-credits", state.lang === "en" ? "Astronomy pictures: ESO, NASA/ESA, Wikimedia Commons" : "Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons");   // SKY-131
+        if (window.SkyDsoGallery) window.SkyDsoGallery.sources();
         { const ib = $("btn-immersive"); if (ib) { ib.title = t("immLabel"); ib.setAttribute("aria-label", t("immLabel")); }
           const sb = $("btn-immersive-show"); if (sb) { sb.textContent = t("immShow"); sb.setAttribute("aria-label", t("immShowAria")); } }
         { const sc = $("spot-chip"); if (sc) { sc.textContent = t("spotChip"); sc.setAttribute("aria-label", t("spotChipAria")); sc.title = t("spotChipAria"); }
@@ -22949,6 +22950,7 @@
         if (state.cosMedia && state.cos && state.cos.open) { const tt = window.SkyCosmos.tOfU(state.cos.u); state.cosMedia.languageChanged({ t: tt, id: cosEpoch(tt).id, playing: state.cos.playing }); }   // SKY-137
         setTxt("sys-deep-btn", t("sysDeepBtn")); sysDeepUI();   // SKY-062
         setTxt("btn-chip-saturn", t("chipSaturn"));
+        setTxt("btn-chip-nebulae", isEn ? "🖼 Nebula gallery" : "🖼 Thư viện Tinh vân");   // SKY-131
         setTxt("btn-chip-meteors", t("chipMeteors"));
         setTxt("btn-chip-embody", isEn ? "🎭 Role-play" : "🎭 Nhập vai");   // SKY-068
         setTxt("btn-chip-more", isEn ? "✨ Explore" : "✨ Khám phá");
@@ -23667,7 +23669,7 @@
               else if (e.key === "ArrowDown") orb.latDeg = Math.max(-89, orb.latDeg - step);
               else if (e.key === "+" || e.key === "=") orb.targetDist = orbZoomBy(orb.targetDist, 0.72);
               else if (e.key === "-" || e.key === "_") orb.targetDist = orbZoomBy(orb.targetDist, 1.39);
-              else if (e.key === "0") { orb.targetDist = orbHomeDist(); orb.latDeg = 14; orb.lonDeg = 28; orb.velLon = 0; orb.velLat = 0; }
+              else if (e.key === "0") { const fromEarth = !!(window.SkyDsoApp && window.SkyDsoApp.has(getOrbitTargetObj())); orb.targetDist = orbHomeDist(); orb.latDeg = fromEarth ? 0 : 14; orb.lonDeg = fromEarth ? 0 : 28; orb.velLon = 0; orb.velLat = 0; }
               else handled = false;
               if (handled) {
                 e.preventDefault();
@@ -23757,8 +23759,9 @@
             state.sys.camLat = 32; state.sys.camLon = 0;
           } else if (state.skyMode === "orbit3d") {
             state.orbit.targetDist = orbHomeDist();
-            state.orbit.latDeg = 14;
-            state.orbit.lonDeg = 28;
+            const fromEarth = !!(window.SkyDsoApp && window.SkyDsoApp.has(getOrbitTargetObj()));   // SKY-128
+            state.orbit.latDeg = fromEarth ? 0 : 14;
+            state.orbit.lonDeg = fromEarth ? 0 : 28;
             state.orbit.velLon = 0;
             state.orbit.velLat = 0;
             state.orbit.tween = null;
@@ -24882,11 +24885,13 @@
               return;
             }
             let best = null;
-            let bestD = 26;
+            let bestD = 26, planet = false;
             state.projectedHits.forEach((h) => {
-              const d = Math.hypot(h.x - x, h.y - y);
-              if (d < bestD) { bestD = d; best = h.obj; }
+              const d = Math.hypot(h.x - x, h.y - y), isPlanet = h.obj.type === "planet";
+              if (d >= 26 || (planet && !isPlanet)) return;
+              if ((isPlanet && !planet) || d < bestD) { bestD = d; best = h.obj; planet = isPlanet; }   // SKY-129: a planet in front wins
             });
+            if (!best) best = dsoPictureAt(x, y);
             if (best) openSkyObject(best, { snap: "mid" }); else hideHitCard();
           });
 
@@ -26560,6 +26565,22 @@
           initV31System();
           initSheets();
           if (window.SkyBackNav) window.SkyBackNav.install(window, backStep);   // SKY-085
+          const DSO_REMOTE_BASE = "./assets/dso/";   // SKY-132: where the -l pictures are (mobile/build.mjs points it at the site)
+          if (window.SkyDsoGallery) window.SkyDsoGallery.init({   // SKY-131
+            remoteBase: DSO_REMOTE_BASE,
+            lang: () => state.lang, catalog: () => getMasterCatalog(), name: (o) => objDisplayName(o),
+            open: (o) => openSkyObject(o), ready: () => (window.SkyDsoData ? Promise.resolve() : loadCatalogExtras()),
+          });
+          if (window.SkyDsoGallery) window.SkyDsoGallery.sources();
+          if (window.SkyDsoApp) window.SkyDsoApp.init({   // SKY-127/128: picture overlay
+            remoteBase: DSO_REMOTE_BASE,
+            lang: () => state.lang,
+            reducedMotion: () => comfortReduced(),
+            earthView: (slot) => {
+              if (slot === "ck") ckResetOrbit(true);
+              else { state.orbit.tween = null; state.orbit.latDeg = 0; state.orbit.lonDeg = 0; state.orbit.velLon = 0; state.orbit.velLat = 0; }
+            },
+          });
           initComfort();
           if (window.SkyComfort) {   // SKY-086: the screen stays on while the phone is held up to the sky
             const WL = window.SkyComfort.createWakeLock(navigator, document);

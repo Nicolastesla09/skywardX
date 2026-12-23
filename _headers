@@ -24,3 +24,5 @@
 /assets/news.json
   Cache-Control: no-cache, must-revalidate
   Access-Control-Allow-Origin: *
+/assets/dso/*
+  Access-Control-Allow-Origin: *

@@ -56,7 +56,9 @@ Mỗi file cần thẻ `<script>` trong `index.html` và một dòng trong `CORE
 
 ---
 
-### [ ] SKY-118. Chạm được mọi thứ có nhãn trong Du hành
+### [x] SKY-118. Chạm được mọi thứ có nhãn trong Du hành
+
+Xong: vệ tinh, nhãn dọc đường và (khi đã tới) dấu của Mặt Trời + các hành tinh đều bấm được, mở thẻ nhỏ; Bay tới đi tiếp từ chỗ đang đứng; Titan → Xem gần. Module `app/ui/sky-hits.js`, `cockpit-picks.js`, `sky-card.js`, `assets/sky-card.css`. Khác plan: khoảng cách vệ tinh được co lại cho vừa màn hình (và kéo vào gần hơn nếu rơi dưới nút); sửa luôn lỗi thẻ vệ tinh trên Bản đồ vũ trụ bị đóng khi danh mục thiên hà nạp xong. Còn lại: vành đai vẫn lắc lư so với mặt phẳng vệ tinh (SKY-123).
 
 **A. `app/ui/sky-hits.js`**
 - API: `reset()`, `add({kind, id, x, y, r, label:{x,y,w,h}|null, pri})`, `pick(x, y)`, `list()`.

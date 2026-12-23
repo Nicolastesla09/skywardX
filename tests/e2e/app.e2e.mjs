@@ -2832,3 +2832,118 @@ test("SKY-117b: the guide invitation and player never sit on an open page or car
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+/* SKY-118/119: a page as a returning visitor, over http; pick() taps a registered sky hit by its id */
+async function openSky(browser, url, w, h, lang = "vi") {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "vi-VN" });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); if (!localStorage.getItem("skyward_system_v1")) localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) {} }, API);
+  await page.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, active: false, authenticated: false, tier: "explorer", methods: [] }) }));
+  await page.goto(url);
+  await page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
+  await page.waitForTimeout(1200);
+  return { page, errors };
+}
+const skyHits = (page) => page.evaluate(() => window.__skyDebug.hits());
+const card = (page) => page.evaluate(() => {
+  const c = document.getElementById("sky-hit-card");
+  if (!c || c.hidden || !c.getBoundingClientRect().height) return null;
+  const r = c.getBoundingClientRect(), s = document.getElementById("sky-stage").getBoundingClientRect();
+  return { title: c.querySelector(".shc-title").textContent, text: c.textContent, acts: [...c.querySelectorAll("[data-act]")].map((b) => ({ id: b.dataset.act, h: b.getBoundingClientRect().height })), inside: r.left >= s.left && r.right <= s.right + 1 && r.top >= s.top && r.bottom <= s.bottom + 1 };
+});
+/* taps a hit where a person would: on its dot, or in the middle of its label when it has no dot of its own */
+async function tapHit(page, kind, id) {
+  const h = (await skyHits(page)).find((o) => o.kind === kind && o.id === id);
+  assert.ok(h, kind + " " + id + " can be tapped");
+  await page.mouse.click(h.x, h.y);
+  await page.waitForTimeout(350);
+}
+const closeCard = (page) => page.evaluate(() => window.SkyCard && window.SkyCard.hide());
+
+test("SKY-118: in Du hành every named thing can be tapped, and one planet leads to the next", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      const cockpit = async (id, p) => { await page.evaluate(([id, p]) => window.__skyDebug.startCockpit(id, p), [id, p]); await page.waitForTimeout(1500); };
+      await cockpit("Saturn", 1);
+      for (const moon of ["Titan", "Enceladus", "Rhea", "Iapetus"]) {
+        await tapHit(page, "moon", moon);
+        const c = await card(page);
+        assert.equal(c && c.title, moon, size + " card of " + moon);
+        assert.match(c.text, /Vệ tinh của Sao Thổ/);
+        assert.ok(c.inside && c.acts.every((a) => a.h >= 44), size + " card on screen with big buttons " + JSON.stringify(c));
+        await closeCard(page);
+      }
+      const marks = (await skyHits(page)).filter((o) => o.kind === "planet").map((o) => o.id).sort();
+      assert.deepEqual(marks, ["Earth", "Jupiter", "Mars", "Mercury", "Neptune", "Sun", "Uranus", "Venus"], size + " every other planet has a mark");
+      const boxes = (await skyHits(page)).filter((o) => o.kind === "planet").map((o) => o.label);
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        assert.ok(!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h), size + " marks do not overlap " + JSON.stringify([a, b]));
+      }
+      const onButtons = await page.evaluate((boxes) => {
+        const c = document.getElementById("sky-canvas").getBoundingClientRect();
+        const ui = ["sky-hud-left", "sky-right-rail", "sky-zoom-rocker", "cockpit-controls"].flatMap((id) => [...document.getElementById(id).querySelectorAll("button, input")]).map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+        return boxes.filter((b) => ui.some((r) => b.x + c.left < r.right && r.left < b.x + c.left + b.w && b.y + c.top < r.bottom && r.top < b.y + c.top + b.h)).length;
+      }, boxes);
+      assert.equal(onButtons, 0, size + " no mark lies on a button");
+      // a drag turns the view and opens nothing
+      const before = (await skyHits(page)).find((o) => o.id === "Titan");
+      await page.mouse.move(before.x, before.y); await page.mouse.down();
+      await page.mouse.move(before.x + 90, before.y + 30, { steps: 8 }); await page.mouse.up();
+      await page.waitForTimeout(900);
+      assert.equal(await card(page), null, size + " dragging opens no card");
+      const after = (await skyHits(page)).find((o) => o.id === "Titan");
+      assert.ok(!after || Math.hypot(after.x - before.x, after.y - before.y) > 4, size + " the moons follow the view");
+      // Saturn → Mars → Jupiter with taps only
+      await cockpit("Saturn", 1);
+      for (const [from, to, vi] of [["Saturn", "Mars", "Sao Hỏa"], ["Mars", "Jupiter", "Sao Mộc"]]) {
+        await tapHit(page, "planet", to);
+        const c = await card(page);
+        assert.equal(c && c.title, vi, size + " card of " + to);
+        assert.match(c.text, /AU/);
+        await page.click('#sky-hit-card [data-act="fly"]');
+        await page.waitForTimeout(400);
+        let ck = await page.evaluate(() => window.__skyDebug.ckInfo());
+        assert.deepEqual([ck.targetId, ck.originType, ck.originId], [to, "body", from], size + " the next trip starts where we are");
+        await page.evaluate(() => window.__skyDebug.setCkProgress(0.999));
+        await page.waitForFunction(() => window.__skyDebug.ckInfo().phase === "arrived", null, { timeout: 10000 });
+        await page.waitForTimeout(900);
+      }
+      // the labels passed on the way
+      await cockpit("Saturn", 1);
+      const wps = await page.evaluate(() => window.__skyDebug.waypoints());
+      assert.ok(wps.filter((o) => o.bodyId).every((o) => o.found), "every waypoint body is in the catalogue: " + JSON.stringify(wps));
+      for (const [id, title, button] of [["Jupiter", /Sao Mộc/, true], ["Mars", /Sao Hỏa/, true], ["belt", /Vành đai Tiểu hành tinh/, false]]) {
+        const p = wps.find((o) => (o.bodyId || o.id) === id).prog;
+        await cockpit("Saturn", Math.min(0.985, p));
+        await tapHit(page, "waypoint", id);
+        const c = await card(page);
+        assert.match(c ? c.title : "", title, size + " waypoint card " + id);
+        assert.equal(c.acts.some((a) => a.id === "fly"), button, size + " " + id + " fly button");
+        await closeCard(page);
+      }
+      // the planet itself still opens its own page
+      await cockpit("Saturn", 1);
+      const planet = await page.evaluate(() => { const t = window.__skyDebug.ckTargetHit(), r = document.getElementById("sky-canvas").getBoundingClientRect(); return { x: t.x + r.left, y: t.y + r.top }; });
+      await page.mouse.click(planet.x, planet.y);
+      await page.waitForTimeout(600);
+      assert.equal(await visible(page, "#detail-sheet"), true, size + " tapping the planet opens its card");
+      await page.evaluate(() => document.getElementById("btn-close-detail").click());
+      await page.waitForTimeout(500);
+      // Back closes the small card first
+      await tapHit(page, "moon", "Titan");
+      assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+      assert.equal(await card(page), null, size + " Back closes the card");
+      // Titan → Xem gần
+      await tapHit(page, "moon", "Titan");
+      await page.click('#sky-hit-card [data-act="near"]');
+      await page.waitForFunction(() => window.__skyDebug.sysMoonFocus() === "Titan", null, { timeout: 15000 });
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

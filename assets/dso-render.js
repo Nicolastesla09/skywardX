@@ -14,7 +14,7 @@
    Axes of the group: seen from Earth the camera is on +z, north is +y, east is -x. The longer side of the picture is
    2 * options.radius units. A camDir longer than 1.5 radii is also taken as the camera distance.
    options: creditContainer (an element with position:relative; the credit line is put there once the picture is up),
-   radius (1), base ("./assets/dso/"), remoteBase (where -l and .pts.bin come from; default base),
+   radius (1), base ("./assets/dso/"), remoteBase (where -l comes from; default base),
    lowTier, reducedMotion, photos (window.SkyDsoPhotos), morph (window.DsoMorph).
 
    Pure parts are in api.math. Needs THREE r149 (WebGL2) only in create(). */
@@ -442,7 +442,7 @@
       if (cached && cached.pts) return set(cached.pts);
       if (!state.item.pts || opt.lowTier || !global.fetch) return set(offline());
       state.abort = global.AbortController ? new global.AbortController() : null;
-      global.fetch(remote + state.id + ".pts.bin", { signal: state.abort && state.abort.signal })
+      global.fetch(base + state.id + ".pts.bin", { signal: state.abort && state.abort.signal })
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((b) => { const s = parsePts(b); if (kept.get(state.id)) kept.get(state.id).pts = s; set(s); })
         .catch(() => { if (state.gen === gen) set(offline()); });
@@ -469,6 +469,15 @@
       else state.imgL = loadTexture(remote + state.id + "-l.webp", upgrade);
     }
 
+    // The picture cannot be had (offline, blocked): the object becomes what it would be without one.
+    function noPicture(state, obj, shape) {
+      kept.delete(state.id);
+      drop(state.points);
+      state.item = null;
+      state.g = geometry(shape);
+      morphParticles(state, obj);
+    }
+
     function clear() {
       if (!cur) return;
       if (cur.abort) cur.abort.abort();
@@ -492,7 +501,7 @@
         ready = new Promise((resolve) => {
           const use = (t) => {
             if (state.gen !== gen) { if (t && e.m !== t) t.dispose(); return resolve(false); }
-            if (!t) return resolve(false); // keep what is on screen
+            if (!t) { noPicture(state, obj, shape); return resolve(false); }
             e.m = t;
             showPhoto(state, t);
             resolve(true);
@@ -563,7 +572,7 @@
         p.material.uniforms.uOpacity.value = p.userData.alpha;
         p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : D;
       }
-      const label = !cur.item ? LABEL.morph : angle > 25 ? LABEL.photo : cur.kind === "flat" ? LABEL.real : LABEL.depth;
+      const label = !cur.item || !cur.meshes.length ? LABEL.morph : angle > 25 ? LABEL.photo : cur.kind === "flat" ? LABEL.real : LABEL.depth;
       return { angle, level: cur.level, label };
     }
 

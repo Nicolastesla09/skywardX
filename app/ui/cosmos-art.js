@@ -94,9 +94,9 @@
     const S = 192, base = field(61 + i, S, 5), f = new Float32Array(S * S);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const r = Math.hypot((x + 0.5) / S * 2 - 1, (y + 0.5) / S * 2 - 1), v = base[y * S + x];
-      f[y * S + x] = clamp01((v - 0.25) * 1.9) * (1 - smooth(0.35 + v * 0.55, 1, r)) * (0.55 + 0.75 * smooth(0.1, 0.62, r));
+      f[y * S + x] = clamp01((v - 0.25) * 1.5) * (1 - smooth(0.12 + v * 0.45, 1, r)) * (0.6 + 0.5 * smooth(0.1, 0.55, r));
     }
-    return paint(f, S, [[0.02, 50, 30, 120, 0], [0.25, 96, 70, 180, 0.35], [0.55, 178, 110, 200, 0.65], [0.95, 255, 200, 230, 0.9]], 70 + i);
+    return paint(f, S, [[0.02, 46, 40, 130, 0], [0.25, 84, 72, 180, 0.28], [0.55, 140, 108, 205, 0.55], [0.95, 214, 184, 240, 0.8]], 70 + i);
   });
 
   /* ---- galaxies, seen face on (the view tilts and turns them) ---- */

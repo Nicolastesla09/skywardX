@@ -260,6 +260,16 @@ Chủ dự án (ảnh bảng "Công cụ & lớp hiển thị"): "cho phép drag
 
 Test: unit cho phần kẹp vị trí; E2E kéo bằng chuột và chạm, tải lại trang vẫn đúng chỗ, thu nhỏ cửa sổ vẫn thấy ✕, bảng không còn chữ nguồn, tab Tôi có đủ 4 nguồn với link mở được, không nút nào trong bảng bị cắt chữ (`scrollWidth <= clientWidth`) ở 412×900 và 1366×768, VI và EN.
 
+### [x] SKY-136. Thẻ "Thử với {tên}" (vật lý áp dụng)
+
+Xong: nút "🧪 Thử với {tên}" ở thẻ thiên thể và trang phương trình mở trang toàn màn hình (`app/ui/whatif-sheet.js`, `assets/whatif.css`) với các thẻ của `app/physics/what-if.js`. Chỉ dùng số trong danh mục và `ASTRO_PROFILES` của đúng thiên thể; không có số thì không có thẻ, không có thẻ thì không có nút. Chòm sao có góc nhìn 3D từ bên hông (canvas 2D). Phương trình cũ giữ nguyên.
+
+### [x] SKY-137. Tiếng và lời kể cho "Lịch sử vũ trụ", vẽ lại hình
+
+Xong: hai nút riêng "Âm thanh (mô phỏng)" và "Giọng kể", được nhớ lại (`app/ui/cosmos-media.js`). Tiếng chỉ phát sau cú chạm; lời kể theo mốc khi chạy và khi kéo, dừng cùng nút tạm dừng; đóng màn, ẩn trang hoặc giọng khác phát thì im. Hình vẽ lại bằng sprite tạo sẵn (`app/ui/cosmos-art.js`, `app/ui/cosmos-view.js`), ghi "Hình minh họa, không theo tỷ lệ", có bản đứng yên khi giảm chuyển động.
+
+Chưa kiểm: chất lượng âm thanh bằng tai người; điện thoại thật (mới đo trên Chromium máy bàn).
+
 ### [x] SKY-133. Chạy / dừng dòng thời gian
 
 Xong: gộp `app/core/time-play.js`, thêm `app/ui/time-transport.js` + `assets/time-transport.css`. Hàng nút Từ đầu / Về quá khứ / Tới tương lai / tốc độ ở cả Thiên niên kỷ và Kỷ nguyên; khi chạy thu thành thanh nhỏ; hàng Ngày & Giờ có thêm ◀ 600x. Đo trên máy này (Chromium, GPU thật): mỗi khung hình tốn script khoảng 3-5 ms khi đứng, 12-25 ms khi đang chạy; màn 1366 giảm từ 28 còn 19 khung hình/giây. Chưa tối ưu (nghi do tính lại vị trí danh mục mỗi khung hình, chưa đo riêng). Chưa thử trên điện thoại thật. SKY-134 chỉ mới gộp module, chưa gắn.

@@ -200,7 +200,7 @@
       if (on <= 0) continue;
       if (bubFade > 0) {   // laid over, not added: overlapping bubbles must not burn out to white
         ctx.globalCompositeOperation = "source-over";
-        disc(ctx, A.bubble(k % 3), x, y, (0.022 + 0.085 * bub * (0.5 + n.m * 0.5)) * S, n.rot, 0.85, 0.55 * on * bubFade);
+        disc(ctx, A.bubble(k % 3), x, y, (0.02 + 0.068 * bub * (0.5 + n.m * 0.5)) * S, n.rot, 0.85, 0.42 * on * bubFade);
         ctx.globalCompositeOperation = "lighter";
       }
       const gal = smooth(0.25e9, 1.2e9, yr) * on * alive;

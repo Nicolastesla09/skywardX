@@ -12,9 +12,9 @@ test("title and description are static and speak Vietnamese and English", () => 
   for (const k of ["og:description", "twitter:description"]) assert.match(meta(k), /bầu trời.*See the stars/);
 });
 
-test("the preview picture is 1200x630, on the build hook path, with its sources recorded", () => {
+test("the preview picture is 1200x630, at an absolute address, with its sources recorded", () => {
   assert.equal(meta("twitter:card"), "summary_large_image");
-  assert.equal(meta("og:image"), "/assets/og/skywardx-og.jpg");
+  assert.equal(meta("og:image"), "https://skywardx.pages.dev/assets/og/skywardx-og.jpg");
   assert.equal(meta("twitter:image"), meta("og:image"));
   const b = read("assets/og/skywardx-og.jpg");
   let i = 2, size = null;

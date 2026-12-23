@@ -72,7 +72,9 @@ test("build targets: Cloudflare by default, Netlify keeps its proxy, stale files
   const build = (args = [], extra = {}) => execFileSync(process.execPath, ["tools/build-site.mjs", ...args], { cwd: dir, env: { ...env, ...extra }, stdio: "pipe" });
   const dist = name => path.join(dir, "dist", name);
 
+  const previews = () => [...readFileSync(dist("index.html"), "utf8").matchAll(/(?:og|twitter):image" content="([^"]*)"/g)].map((m) => m[1]);
   build();
+  assert.deepEqual(previews(), Array(2).fill("https://skywardx.pages.dev/assets/og/skywardx-og.jpg"));
   writeFileSync(dist("stale.txt"), "old");
   build();
   assert.equal(existsSync(dist("stale.txt")), false);
@@ -86,6 +88,8 @@ test("build targets: Cloudflare by default, Netlify keeps its proxy, stale files
   assert.equal(existsSync(dist("_routes.json")), false);
   assert.match(readFileSync(dist("app/core/site-config.js"), "utf8"), /var BUILD = "https:\/\/site\.example\.test";/);
   assert.match(readFileSync(dist("index.html"), "utf8"), /property="og:url" content="https:\/\/site\.example\.test\/"/);
+
+  assert.deepEqual(previews(), Array(2).fill("https://site.example.test/assets/og/skywardx-og.jpg"));
 
   for (const bad of ["http://a.test", "https://a.test/", "a.test"]) {
     assert.throws(() => build([], { PUBLIC_SITE_ORIGIN: bad }), undefined, bad);

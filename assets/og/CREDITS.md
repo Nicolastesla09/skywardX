@@ -12,8 +12,8 @@ Mercury surface picture is in the frame).
 
 Full texts: `assets/SKY_DATA_CREDITS.md`, `assets/planets/CREDITS.md`.
 
-## Build-time hook for the absolute address
+## Address
 
-Link previews need an absolute URL. `index.html` ships `content="/assets/og/skywardx-og.jpg"` on `og:image` and
-`twitter:image`. A build that knows the public origin should replace every occurrence of
-`content="/assets/og/` with `content="<origin>/assets/og/` in `dist/index.html`.
+Link previews need an absolute URL, so `og:image` and `twitter:image` in `index.html` name
+`https://skywardx.pages.dev/assets/og/skywardx-og.jpg`, like `og:url`. When `PUBLIC_SITE_ORIGIN` is set,
+`tools/build-site.mjs` swaps that origin in all of these tags.

@@ -30,12 +30,14 @@ for (const path of ["index.html", "refresh.html", "feedback.html", "404.html", "
 function replaceIn(file, from, to) {
   const text = readFileSync(file, "utf8");
   if (!text.includes(from)) throw Error(`${file}: cannot find ${from}`);
-  writeFileSync(file, text.replace(from, to));
+  writeFileSync(file, text.replaceAll(from, to));
 }
 // Without PUBLIC_SITE_ORIGIN the page uses its own https address (previews and staging included).
 if (site) {
   replaceIn("dist/app/core/site-config.js", 'var BUILD = "";', `var BUILD = ${JSON.stringify(site)};`);
   replaceIn("dist/index.html", `<meta property="og:url" content="${PRODUCTION_SITE}/" />`, `<meta property="og:url" content="${site}/" />`);
+  // og:image and twitter:image
+  replaceIn("dist/index.html", `content="${PRODUCTION_SITE}/assets/og/`, `content="${site}/assets/og/`);
 }
 
 if (target === "netlify") {

@@ -127,10 +127,40 @@ test("SKY-089: an old backup, or an empty or broken list, never wipes the relati
   }
 });
 
+test("SKY-089: a long name or work note is cut, not a reason to drop the person", () => {
+  const dst = memStore();
+  const long = person({ name: "Ă".repeat(300), occupationDetail: "😀".repeat(200) });
+  const r = C.importData(dst, { app: "skywardx", v: 1, data: { [PEOPLE]: JSON.stringify([long]) } });
+  assert.equal(r.peopleSkipped, undefined);
+  const [p] = JSON.parse(dst.getItem(PEOPLE)).people;
+  assert.equal(p.name, "Ă".repeat(120));
+  assert.equal(p.occupationDetail, "😀".repeat(120));
+});
+
+test("SKY-089: skipped relatives are counted, and replacing a list is something the caller can ask about", () => {
+  const mine = JSON.stringify({ activeId: "p_1", people: [person({ id: "p_1" })] });
+  const file = (value) => ({ app: "skywardx", v: 1, data: { [PEOPLE]: value, skw_sel_color_v1: "gold" } });
+  const dst = memStore();
+  dst.setItem(PEOPLE, mine);
+  assert.equal(C.importData(dst, file("oops"), {}).peopleSkipped, -1);
+  assert.equal(C.importData(dst, file(JSON.stringify([1, null]))).peopleSkipped, 2);
+  assert.equal(dst.getItem(PEOPLE), mine);
+  const other = file(JSON.stringify([person({ id: "p_9" }), person({ dob: "x" })]));
+  assert.deepEqual(C.peopleClash(dst, JSON.stringify(other)), { have: 1, incoming: 1 });
+  const kept = C.importData(dst, other, { keepPeople: true });
+  assert.deepEqual([kept.ok, kept.count, kept.peopleSkipped], [true, 1, undefined]);
+  assert.equal(dst.getItem(PEOPLE), mine);
+  assert.equal(C.importData(dst, other).peopleSkipped, 1);
+  assert.equal(JSON.parse(dst.getItem(PEOPLE)).people[0].id, "p_9");
+  assert.equal(C.peopleClash(dst, other), null, "the same list again: nothing to ask");
+  assert.equal(C.peopleClash(memStore(), other), null, "nothing here yet: nothing to ask");
+  assert.equal(C.peopleClash(dst, "{oops"), null);
+});
+
 test("SKY-089: only well-formed people and known fields are imported", () => {
   const bad = [
     person({ id: "p\"><img src=x onerror=alert(1)>" }), person({ dob: "<b>2000</b>" }), person({ birthTime: "<i>" }),
-    person({ relation: "<svg>" }), person({ gender: "x" }), person({ name: "" }), person({ name: "n".repeat(500) }),
+    person({ relation: "<svg>" }), person({ gender: "x" }), person({ name: "" }),
     person({ occupationGroup: "<a>" }), person({ birthTime: "", hourChi: 99 }),
   ];
   const good = person({ id: "p_ok", html: "<img>", __proto__x: 1 });

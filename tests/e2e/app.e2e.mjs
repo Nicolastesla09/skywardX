@@ -2672,6 +2672,31 @@ async function openTrust(browser, { width = 390, height = 844, lang = "vi", fixe
   return { context, page, errors };
 }
 
+test("SKY-089: importing a backup asks before replacing relatives, and says how many were skipped", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  const person = (id, over) => ({ id, name: "Người " + id, relation: "mother", dob: "1960-02-03", birthTime: "", birthSouth: false, hourChi: 4, gender: "female", occupationGroup: "", occupationDetail: "", ...over });
+  const mine = JSON.stringify({ activeId: "p_mine", people: [person("p_mine")] });
+  const file = { name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "skywardx", v: 1, data: { SKYWARD_PEOPLE_V1: JSON.stringify([person("p_new"), person("p_bad", { dob: "x" })]) } })) };
+  try {
+    for (const [lang, accept, ids, said] of [
+      ["vi", false, ["p_mine"], /Đã khôi phục 0 mục\. Đang tải lại/],
+      ["en", true, ["p_new"], /Restored 1 settings\. Skipped 1 relative\(s\) with invalid data\. Reloading/],
+    ]) {
+      const { context, page, errors } = await openTrust(browser, { lang, firstRun: false });
+      await page.evaluate((v) => localStorage.setItem("SKYWARD_PEOPLE_V1", v), mine);
+      const asked = [];
+      page.on("dialog", (d) => { asked.push(d.message()); if (accept) d.accept(); else d.dismiss(); });
+      await page.setInputFiles("#comfort-import-file", file);
+      await page.waitForFunction((re) => new RegExp(re).test(document.body.textContent), said.source, { timeout: 8000 });
+      assert.equal(asked.length, 1);
+      assert.match(asked[0], lang === "vi" ? /Thay 1 người .* bằng 1 người/ : /Replace the 1 people .* with the 1 in the file/);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("SKYWARD_PEOPLE_V1")).people.map((p) => p.id)), ids);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
+
 test("SKY-147: a first visit downloads each file once, and the app then works with the server gone", { skip, timeout: 180000 }, async () => {
   const http = await import("node:http"), fs = await import("node:fs/promises"), path = await import("node:path"), { createHash } = await import("node:crypto");
   const root = fileURLToPath(new URL("../../", import.meta.url));

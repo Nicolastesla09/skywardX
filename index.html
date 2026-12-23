@@ -22346,10 +22346,19 @@
           if (!file || !window.SkyComfort) return;
           if (file.size > 1200000) { showToast(state.lang === "en" ? "That file is too big for a SkyWardX backup." : "File quá lớn, không phải file sao lưu SkyWardX."); return; }
           file.text().then((txt) => {
-            const r = window.SkyComfort.importData(window.localStorage, txt);
-            if (!r.ok) { showToast(state.lang === "en" ? "This is not a SkyWardX backup file." : "Đây không phải file sao lưu SkyWardX."); return; }
-            showToast(state.lang === "en" ? "Restored " + r.count + " settings. Reloading…" : "Đã khôi phục " + r.count + " mục. Đang tải lại…");
-            setTimeout(() => location.reload(), 1200);
+            const en = state.lang === "en";
+            const clash = window.SkyComfort.peopleClash(window.localStorage, txt);
+            const keepPeople = !!clash && !window.confirm(en
+              ? "Replace the " + clash.have + " people saved on this device with the " + clash.incoming + " in the file?\n\nOK: replace them. Cancel: keep yours (the other settings are still restored)."
+              : "Thay " + clash.have + " người đang lưu trên máy này bằng " + clash.incoming + " người trong file?\n\nOK: thay thế. Huỷ: giữ danh sách của bạn (các cài đặt khác vẫn được khôi phục).");
+            const r = window.SkyComfort.importData(window.localStorage, txt, { keepPeople });
+            if (!r.ok) { showToast(en ? "This is not a SkyWardX backup file." : "Đây không phải file sao lưu SkyWardX."); return; }
+            const n = r.peopleSkipped || 0;
+            const note = !n ? "" : n < 0
+              ? (en ? " The relatives list in the file could not be read and was not imported." : " Không đọc được danh sách người thân trong file nên chưa nhập danh sách này.")
+              : (en ? " Skipped " + n + " relative(s) with invalid data." : " Đã bỏ qua " + n + " người thân vì dữ liệu không hợp lệ.");
+            showToast((en ? "Restored " + r.count + " settings." : "Đã khôi phục " + r.count + " mục.") + note + (en ? " Reloading…" : " Đang tải lại…"), note ? 5000 : undefined);
+            setTimeout(() => location.reload(), note ? 5000 : 1200);
           }, () => showToast(state.lang === "en" ? "Could not read the file." : "Không đọc được file."));
         });
         // SKY-090: say plainly when the network is gone; the sky itself never needs it

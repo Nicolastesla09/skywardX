@@ -27,6 +27,27 @@ test("both sides remove the same things", () => {
   }
 });
 
+test("secrets next to each other, after a dash or in a very long run are still removed", () => {
+  for (const [text, gone] of [
+    ["a@b.co,c@d.co;e@f.co", /@/], ["mail:x.y+z@sub.example.co.uk.", /example/], ["x".repeat(300) + "@example.test", /example/],
+    ["-a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8", /a1b2/], ["id=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6 a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6", /a1b2/],
+  ]) {
+    assert.doesNotMatch(server.scrub(text), gone, text);
+    assert.equal(window.SkyScrub(text), server.scrub(text));
+  }
+});
+
+// Anyone can post feedback: a crafted log must not hold the Worker's CPU (the first rules took over 10 s on 32 KB)
+test("the largest body allowed is scrubbed quickly, whatever it contains", () => {
+  const n = server.MAX_BODY_BYTES;
+  for (const unit of ["a", "1", "a-", "1-", "a.", "eyJ-", "eyJa.", "a@", "a@a.", "Bearer ", "lat ", "key=", "1.", "sk_", "°1", "-"]) {
+    const text = unit.repeat(Math.floor(n / unit.length)), t0 = performance.now();
+    server.scrub(text);
+    const ms = performance.now() - t0;
+    assert.ok(ms < 500, JSON.stringify(unit) + " took " + Math.round(ms) + " ms");
+  }
+});
+
 test("ordinary error text survives", () => {
   const text = "2026-12-23T10:11:12 TypeError: Cannot read properties of undefined (reading 'alt') @/assets/sky-webgl.js:1234";
   assert.equal(window.SkyScrub(text), text);

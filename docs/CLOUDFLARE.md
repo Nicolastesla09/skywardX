@@ -212,8 +212,9 @@ chế độ máy bay và tải lại.
   - Trình duyệt đã xóa dữ liệu trang, hoặc tự dọn: **không lấy lại được**.
   - App Android không đổi địa chỉ lưu trữ nên không bị ảnh hưởng.
 - Nhập vào địa chỉ mới: Cài đặt → "Nhập file".
-- **Lưu ý:** file sao lưu chứa hồ sơ bản mệnh chính, vị trí, cài đặt (`app/core/comfort.js`, `BACKUP_KEYS`).
-  Danh sách người thân (`SKYWARD_PEOPLE_V1`) **không** nằm trong file: phải nhập lại.
+- **Lưu ý:** file sao lưu xuất từ bản mới chứa hồ sơ bản mệnh chính, danh sách người thân, vị trí, cài đặt
+  (`app/core/comfort.js`, `BACKUP_KEYS`): nhắc người dùng giữ riêng tư. File xuất từ bản cũ **không** có danh sách
+  người thân: phải nhập lại.
 
 Thông báo gợi ý cho người dùng: "SkywardX chuyển sang https://skywardx.pages.dev. Hãy đăng nhập lại.
 Nếu trước đây bạn đã lưu file sao lưu, mở Cài đặt → Nhập file."

@@ -1,11 +1,13 @@
 /* SKY-140c: POST /api/feedback. Stores what the person typed; no IP address, no account id, no location.
    201 is answered only after D1 reports the row was written. */
 
-// Same rules as app/core/scrub-log.js (the client cleans too); tests/feedback-scrub.test.mjs runs both.
+/* Same rules as app/core/scrub-log.js (the client cleans too); tests/feedback-scrub.test.mjs runs both.
+   A rule that starts with a long run ([\w-]+) must begin at the edge of that run, "(^|[^\w-])": without it every
+   character is a new start and 32 KB takes over 10 s. No lookbehind: older iPhones cannot parse it. */
 const RULES = [
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]"],
+  [/(^|[^\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "$1[email]"],
   [/\bBearer\s+\S+/gi, "Bearer [token]"],
-  [/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[token]"],
+  [/(^|[^\w-])eyJ[\w-]+\.[\w-]+\.[\w-]+/g, "$1[token]"],
   [/\bSKYW(?:-[A-Z0-9]{4}){3}\b/gi, "[key]"],
   [/\b(?:sk|pk|rk|whsec|goog|appl)_\w{8,}|\bAIza[\w-]{20,}|\bya29\.[\w-]+/g, "[key]"],
   [/\b(token|key|secret|password|code|state|session|auth|sid)=[^&\s"']+/gi, "$1=[redacted]"],
@@ -13,7 +15,7 @@ const RULES = [
   [/-?\d{1,3}(?:\.\d+)?\s*°\s*[NSEW]\b/g, "[coord]"],
   [/-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}/g, "[coords]"],
   [/-?\b\d{1,3}\.\d{4,}\b/g, "[number]"],
-  [/\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{32,}\b/g, "[token]"],
+  [/(^|[^\w-])(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{32,}/g, "$1[token]"],
 ];
 export const scrub = text => RULES.reduce((s, [from, to]) => s.replace(from, to), String(text || ""));
 

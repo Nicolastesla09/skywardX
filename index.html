@@ -13510,6 +13510,50 @@
         cb.classList.toggle("cmp-tiny", cch < 96);
       }
 
+      /* SKY-119: hiding or showing the toolbars resizes the stage, and the dome and the globe are both scaled by its
+         shorter side. Keep the pixels per degree, so that the bigger stage only shows more sky. The stage may resize more
+         than once (a gesture full screen comes late), so the anchor stays open for a moment after each toggle. */
+      let immFit = null;
+      const immView = () => (state.cameraOn ? "" : state.skyMode === "dome2d" || state.skyMode === "globe3d" ? state.skyMode : "");
+      const immGoal = (mode) => {
+        const s = state.slewingTo;
+        return mode === "dome2d" ? (s && s.fov != null ? s.fov : state.fovTarget != null ? state.fovTarget : state.fov)
+          : (s && s.globeZoom != null ? s.globeZoom : state.targetGlobeZoom);
+      };
+      function immToggle(on) {
+        const a = immFit;
+        immFit = null;
+        if (!on && a && a.entered && Math.abs(immGoal(a.mode) - a.set) <= (a.mode === "dome2d" ? 0.6 : 0.03)) {   // no zoom meanwhile: exactly as before
+          if (a.mode === "dome2d") { state.fov = a.goal; state.fovTarget = null; if (state.slewingTo) state.slewingTo.fov = null; }
+          else { state.globeZoom = state.targetGlobeZoom = a.goal; if (state.slewingTo) state.slewingTo.globeZoom = null; }
+          return;
+        }
+        const mode = immView(), m = Math.min(cw, ch);
+        if (!mode || !(m > 1)) return;
+        const goal = immGoal(mode);
+        immFit = { mode, m, goal, set: goal, entered: on, until: performance.now() + 2000 };
+      }
+      function immResized() {
+        const a = immFit;
+        if (!a || performance.now() > a.until || immView() !== a.mode) return;
+        const m = Math.min(cw, ch), r = m / a.m;
+        if (r === 1 || !(r > 0)) return;
+        a.m = m;
+        const s = state.slewingTo;
+        if (a.mode === "dome2d") {
+          const f = (v) => Math.max(20, Math.min(92, 2 * Math.atan(Math.tan((v * DEG) / 2) * r) / DEG));
+          state.fov = f(state.fov);
+          if (state.fovTarget != null) state.fovTarget = f(state.fovTarget);
+          if (s && s.fov != null) s.fov = f(s.fov);
+        } else {
+          const z = (v) => Math.max(0.72, Math.min(3.6, v / r));
+          state.globeZoom = z(state.globeZoom);
+          state.targetGlobeZoom = z(state.targetGlobeZoom);
+          if (s && s.globeZoom != null) s.globeZoom = z(s.globeZoom);
+        }
+        a.set = immGoal(a.mode);
+      }
+
       function resizeCanvas() {
         if (!canvas) return;
         const stage = $("sky-stage");
@@ -13523,6 +13567,7 @@
         canvas.height = Math.floor(ch * dpr);
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (state.webglReady && window.SkyWebGLEngine) window.SkyWebGLEngine.resize(cw, ch, dpr);
+        immResized();   // SKY-119
 
         sizeCompassCanvas();
       }
@@ -19867,6 +19912,7 @@
           conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
           skyProject: (ra, dec) => { const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, state.profile.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
           skyStats: () => Object.assign({}, window.SkyWebGLEngine.skyStarStats(), { lim: Object.assign({}, state.skyLim), pill: ($("status-catalog-label") || {}).textContent || "" }),
+          skyZoom: () => ({ fov: state.fov, globeZoom: state.globeZoom }),   // SKY-119
           catalogReady: () => Object.assign({}, state.catReady),
           dsoLayer: () => ({ drawn: DSOL.drawn, labels: DSOL.labels, lim: Object.assign({}, state.skyLim) }),
           uniLabels: () => _sysNr,
@@ -22521,6 +22567,7 @@
         on = !!on;
         const was = state.immersive;
         state.immersive = on;
+        if (on !== !!was && !(opts && opts.boot)) immToggle(on);   // SKY-119: before the stage changes size
         hideHitCard();
         const shell = $("phone-shell");
         if (shell) shell.classList.toggle("immersive", on);
@@ -23622,7 +23669,7 @@
         on("btn-toggle-fullscreen", "click", () => toggleFullscreen());
         on("btn-immersive", "click", () => setImmersive(true, { gesture: true }));
         on("btn-immersive-show", "click", () => setImmersive(false, { gesture: true }));
-        if (storageGet(IMM_KEY) === "1") setImmersive(true);
+        if (storageGet(IMM_KEY) === "1") setImmersive(true, { boot: true });
         window.addEventListener("popstate", () => { if (state.immersive) { state.immHist = false; setImmersive(false); } });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.immersive) { e.preventDefault(); setImmersive(false); } });
 

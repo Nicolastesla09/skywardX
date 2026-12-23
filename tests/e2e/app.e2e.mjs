@@ -2983,6 +2983,8 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
           moons: ((window.SkyWebGLEngine.getSystemScreen && window.SkyWebGLEngine.getSystemScreen().aux) || {}).moons,
         }));
       };
+      const zoom = () => page.evaluate(() => window.__skyDebug.skyZoom());
+      const offCentre = () => page.evaluate(() => { const r = document.getElementById("sky-canvas").getBoundingClientRect(); return Object.fromEntries(window.__skyDebug.projectedHits().map((h) => [h.id, Math.hypot(h.x - r.left - r.width / 2, h.y - r.top - r.height / 2)])); });
       const eye = async (on) => { await page.evaluate((on) => document.getElementById(on ? "btn-immersive" : "btn-immersive-show").click(), on); await page.waitForTimeout(900); };
       const bars = () => page.evaluate(() => [...document.querySelectorAll("#sky-stage > *:not(canvas):not(video):not(#btn-immersive-show):not(#sky-hit-card):not(#sys-card), .phone-shell > header, #app-bottom-nav, #sky-search-bar-wrap")]
         .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== "none"; }).map((e) => e.id || e.className));
@@ -2996,9 +2998,13 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
       for (const [mode, go] of MODES) {
         await page.evaluate(go);
         await page.waitForTimeout(2500);
-        const where = size + " " + mode, a = await sky();
+        const where = size + " " + mode, z0 = await zoom(), d0 = await offCentre(), a = await sky();
         await eye(true);
-        const b = await sky();
+        const b = await sky(), d1 = await offCentre();
+        if (mode === "dome2d" || mode === "globe3d") {   // the bigger stage only shows more sky: same px from the centre
+          const moved = Object.keys(d0).filter((id) => id in d1).map((id) => Math.abs(d1[id] - d0[id])).sort((x, y) => x - y);
+          assert.ok(moved.length > 3 && moved[moved.length >> 1] <= 2, where + " objects kept their place, median shift " + moved[moved.length >> 1]);
+        }
         // the moons of the 3D view run round the planet in seconds: one that has just gone behind it must be named again, toolbars still hidden
         if (mode === "orbit3d") {
           await page.waitForFunction((words) => words.filter((t) => window.__drawn.has(t)).length >= words.length * 0.8, a.words, { timeout: 40000 }).catch(() => {});
@@ -3011,7 +3017,26 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
         if (a.words.length) assert.ok(a.words.filter((t) => b.words.includes(t)).length >= a.words.length * 0.8, where + " the same words on the sky: lost " + JSON.stringify(a.words.filter((t) => !b.words.includes(t))));
         if (mode === "system3d") assert.equal(!!b.moons, !!a.moons, where + " the moons stay");
         await eye(false);
+        assert.deepEqual(await zoom(), z0, where + " the zoom comes back exactly");
       }
+      // at the zoom limit, and after the user's own zoom, with a real click (which also asks for the full screen)
+      await page.evaluate(() => { window.__skyDebug.setMode("dome2d"); window.__skyDebug.skyView({ fov: 88 }); });
+      await page.waitForTimeout(800);
+      await page.click("#btn-immersive");
+      await page.waitForTimeout(1200);
+      const wide = (await zoom()).fov;
+      assert.ok(wide >= 88 && wide <= 92, size + " within the limit: " + wide);
+      await page.click("#btn-immersive-show");
+      await page.waitForTimeout(1200);
+      assert.equal((await zoom()).fov, 88, size + " restored after the limit");
+      await page.click("#btn-immersive");
+      await page.waitForTimeout(1200);
+      await page.evaluate(() => window.__skyDebug.skyView({ fov: 40 }));
+      await page.waitForTimeout(600);
+      await page.click("#btn-immersive-show");
+      await page.waitForTimeout(1200);
+      const kept = (await zoom()).fov;
+      assert.ok(w > 640 ? kept < 40 && kept > 25 : Math.abs(kept - 40) < 0.5, size + " the user's zoom is kept on screen: " + kept);
       // a tap with the toolbars hidden has a visible answer: a moon
       await page.evaluate(() => window.__skyDebug.startCockpit("Saturn", 1));
       await page.waitForTimeout(2000);

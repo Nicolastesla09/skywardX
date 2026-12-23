@@ -245,14 +245,19 @@ test("index.html, sky-webgl.js, and sw.js preserve NGC 7293 visuals, compass occ
 
   assert.match(html, /id:\s*"NGC7293"/);
   assert.match(html, /ASTRO_PROFILES[\s\S]*?NGC7293:\s*\{/);
-  assert.match(html, /function drawHelixEye\(/);
+  // SKY-127/129: the drawn Helix (drawHelixEye, fillHelixNebulaParticles) gave way to its real photograph
+  const photos = readFileSync("assets/dso/manifest.js", "utf8");
+  assert.match(photos, /"id":"NGC7293"[^\n]*"sky":true/);
+  assert.match(photos, /"C63":"NGC7293"/);
+  assert.match(html, /function drawDsoPictures\(/);
+  assert.match(html, /<script src="\.\/assets\/dso-render\.js">/);
   assert.match(html, /function getBottomOverlayOcclusion\(/);
   assert.match(html, /id="det-sound-card"/);
   assert.match(html, /id="det-btn-sound-mini"/);
   assert.match(html, /id="pl-aud-library"/);
   assert.match(html, /id="pl-aud-view-ngc7293"/);
 
-  assert.match(webgl, /function fillHelixNebulaParticles\(/);
-  assert.match(webgl, /objId === "NGC7293"/);
+  assert.match(webgl, /SkyDsoApp/);
+  assert.match(sw, /"\.\/assets\/dso-render\.js"/);
   assert.match(sw, /const CACHE_NAME = "skywardx-v3\.6-[\w-]+";/);
 });

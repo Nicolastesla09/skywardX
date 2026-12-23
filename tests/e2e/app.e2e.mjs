@@ -2785,46 +2785,57 @@ test("SKY-117b: the guide invitation and player never sit on an open page or car
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       const errors = [], size = w + "x" + h;
       page.on("pageerror", (e) => errors.push(String(e)));
-      await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) {} });
+      await page.addInitScript(() => {
+        try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) {}
+        // the invitation hides itself after 10 s; on a slow machine this test is longer than that, so hold that one timer
+        const timeout = window.setTimeout.bind(window);
+        window.setTimeout = (fn, ms, ...rest) => timeout(fn, ms === 10000 ? 3600000 : ms, ...rest);
+      });
       await page.goto(srv.url);
       await page.waitForFunction(() => document.readyState === "complete");
       await page.waitForFunction(() => !document.getElementById("guide-offer").hidden, null, { timeout: 20000 });
+      // the app follows pages by a 400 ms tick, later on a busy machine: wait for the state, not for a time
+      const until = (fn, arg, message) => page.waitForFunction(fn, arg, { timeout: 30000 }).catch(() => assert.fail(message));
+      const offerIs = (want, message) => until((want) => { const o = document.getElementById("guide-offer"); return (!o.hidden && o.getBoundingClientRect().height > 0) === want; }, want, message);
+      const openCover = async (id, btn) => { await click(btn); await until((id) => { const c = document.getElementById(id); return !c.classList.contains("hidden") && c.getBoundingClientRect().height > 4; }, id, size + " " + id + " opens"); };
       const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
       const shown = (sel) => visible(page, sel);
       const COVERS = [["search-drawer", "btn-open-search"], ["cockpit-route-sheet", "ck-btn-route"], ["location-sheet", "btn-sky-location"], ["habitable-drawer", "ck-btn-habitable"]];
-      const close = async (id) => { await page.evaluate((id) => document.getElementById(id).classList.add("hidden"), id); await page.waitForTimeout(700); };
+      const close = (id) => page.evaluate((id) => document.getElementById(id).classList.add("hidden"), id);
       // the invitation waits while a page is open and comes back afterwards
       for (const [id, btn] of COVERS) {
-        await click(btn); await page.waitForTimeout(900);
-        assert.equal(await shown("#guide-offer"), false, size + " no invitation over " + id);
+        await openCover(id, btn);
+        await offerIs(false, size + " no invitation over " + id);
         await close(id);
-        assert.equal(await shown("#guide-offer"), true, size + " the invitation is back after " + id);
+        await offerIs(true, size + " the invitation is back after " + id);
       }
       // while it is being read, the player sits on the bottom edge and the page gives it room
       await page.click("#guide-offer-play");
-      await page.waitForTimeout(500);
+      await until(() => document.getElementById("guide-bar").getBoundingClientRect().height > 0, null, size + " the player opens");
       const room = async (id) => page.evaluate((id) => {
         const c = document.getElementById(id), b = document.getElementById("guide-bar");
         const r = c.getBoundingClientRect(), br = b.getBoundingClientRect(), edge = parseFloat(getComputedStyle(c).borderBottomWidth) || 0;
         return { bar: !b.hidden && br.height > 0, barTop: br.top, barBottom: br.bottom, contentBottom: r.bottom - edge, coverBottom: r.bottom };
       }, id);
       for (const [id, btn] of COVERS) {
-        await click(btn); await page.waitForTimeout(900);
+        await openCover(id, btn);
+        await until((id) => document.getElementById(id).classList.contains("guide-room"), id, size + " room is made on " + id);
         const g = await room(id);
         assert.ok(g.bar, size + " the player stays on " + id);
         assert.ok(g.barTop >= g.contentBottom - 1 && g.barBottom <= g.coverBottom + 1, size + " the player has its own room on " + id + " " + JSON.stringify(g));
         await close(id);
-        const after = await page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)).borderBottomWidth) || 0, id);
-        assert.ok(after < 2, size + " the room is given back by " + id);
+        await until((id) => (parseFloat(getComputedStyle(document.getElementById(id)).borderBottomWidth) || 0) < 2, id, size + " the room is given back by " + id);
       }
-      await click("btn-open-search");
+      await openCover("search-drawer", "btn-open-search");
       await page.fill("#search-input", "Sirius");
-      await page.waitForTimeout(700);
+      await until(() => !!document.querySelector("#search-results-list [data-pick-id]"), null, size + " a search result");
       await page.evaluate(() => document.querySelector("#search-results-list [data-pick-id]").click());
-      await page.waitForTimeout(1500);
-      if (await page.evaluate(() => document.getElementById("detail-sheet").classList.contains("hidden"))) { await click("thud-btn-info"); await page.waitForTimeout(900); }
-      let g = await room("detail-sheet");
-      if (!g.bar) { await page.evaluate(() => document.querySelector("#detail-sheet [data-guide]") && document.querySelector("#detail-sheet [data-guide]").click()); await page.waitForTimeout(600); g = await room("detail-sheet"); }
+      await until(() => ["detail-sheet", "target-hud"].some((id) => { const e = document.getElementById(id); return !e.classList.contains("hidden") && e.getBoundingClientRect().height > 4; }), null, size + " Sirius is picked");
+      if (await page.evaluate(() => document.getElementById("detail-sheet").classList.contains("hidden"))) await click("thud-btn-info");
+      await until(() => !document.getElementById("detail-sheet").classList.contains("hidden"), null, size + " the detail card opens");
+      if (!(await room("detail-sheet")).bar) await page.evaluate(() => { const b = document.querySelector("#detail-sheet [data-guide]"); if (b) b.click(); });
+      await until(() => document.getElementById("detail-sheet").classList.contains("guide-room"), null, size + " room is made under the detail card");
+      const g = await room("detail-sheet");
       assert.ok(g.bar, size + " the player is up with the detail card");
       assert.ok(g.barTop >= g.contentBottom - 1 && g.barBottom <= g.coverBottom + 1, size + " the player has its own room under the detail card " + JSON.stringify(g));
       assert.deepEqual(errors, [], size);

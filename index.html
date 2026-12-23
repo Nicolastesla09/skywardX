@@ -312,6 +312,9 @@
     .news-live { color: #E05A47; font-weight: 700; }
     .replay-bar { position: absolute; left: 10px; right: 90px; top: 80px; z-index: 25; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(224, 160, 90, 0.6); backdrop-filter: blur(6px); }
     .replay-bar[hidden] { display: none; }
+    #shared-bar { max-width: 460px; }
+    .snap-url { width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(223, 188, 114, 0.5); background: #07090F; color: #F4F0E8; font-size: 16px; }
+    .snap-url[hidden] { display: none; }
     .replay-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font: 500 12px/1.35 "Inter", sans-serif; color: #C9CED9; }
     .replay-txt b { color: #F4F0E8; font-size: 13px; }
     #replay-next { color: #E0A05A; }
@@ -828,6 +831,10 @@
               <div class="replay-txt"><b id="replay-title"></b><span id="replay-sub"></span><span id="replay-next"></span></div>
               <button id="replay-snap" type="button" class="replay-live" aria-label="Chụp khoảnh khắc">📸</button>
               <button id="replay-live" type="button" class="replay-live">⟲ LIVE</button>
+            </div>
+            <div id="shared-bar" class="replay-bar" hidden role="status" aria-live="polite">
+              <div class="replay-txt"><b id="shared-title"></b><span id="shared-sub"></span></div>
+              <button id="shared-now" type="button" class="replay-live"></button>
             </div>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
 
@@ -1375,6 +1382,7 @@
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button id="thud-btn-story" type="button" class="story-btn hidden px-2.5 py-1 rounded-lg bg-surface border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
+                  <button id="thud-btn-share" type="button" aria-label="Chia sẻ" class="px-2.5 py-1 rounded-lg bg-surface border border-gold/45 text-xs text-gold">📤</button>
                   <button id="thud-close" type="button" aria-label="Đóng và bỏ làm nổi bật" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/60 text-xs font-bold text-gold hover:bg-gold/25">✕</button>
                 </div>
               </div>
@@ -3046,7 +3054,9 @@
           <div class="snap-acts">
             <button id="snap-share" type="button" class="snap-btn snap-primary">📤 Chia sẻ</button>
             <button id="snap-save" type="button" class="snap-btn">⬇ Lưu ảnh</button>
+            <button id="snap-link" type="button" class="snap-btn" hidden></button>
           </div>
+          <input id="snap-url" class="snap-url" type="text" readonly hidden>
         </div>
       </div>
       <div id="wow-card" class="wow-card" role="dialog" aria-labelledby="wow-title" hidden>
@@ -3210,6 +3220,7 @@
   <script src="./app/core/pro-gates.js"></script>
   <script src="./app/ui/level-guide.js"></script>
   <script src="./app/core/snap-caption.js"></script>
+  <script src="./app/core/share-link.js"></script>
   <script src="./app/core/ar-fov.js"></script>
   <script src="./app/core/star-nav.js"></script>
   <script src="./assets/sky-webgl.js"></script>
@@ -12966,7 +12977,7 @@
         const FR = window.SkyFirstRun, card = $("wow-card");
         if (!FR || !card || (WOW.open && !redo) || (redo && !WOW.open)) return false;
         let store = null; try { store = window.localStorage; } catch (e) { store = null; }
-        if (!redo && (!FR.shouldShow(store) || (location.hash && location.hash.length > 1))) return false;
+        if (!redo && (!FR.shouldShow(store) || (location.hash && location.hash.length > 1) || window.SkyShareLink?.parse(window.SkyShareLink.initialSearch, () => true))) return false;
         const now = Date.now(), en = state.lang === "en";
         let pick = null;
         try { pick = FR.pickTarget(tonightData(now).sky, now); } catch (e) { pick = null; }
@@ -15763,6 +15774,7 @@
       }
       function goLiveTime() {
         replayHide();
+        sharedHide();
         state.customBaseMs = null;
         state.timeOffsetMin = 0;
         state.timelapseOn = false;
@@ -17206,6 +17218,10 @@
         setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
         setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
         setTxt("snap-save", en ? "⬇ Save" : "⬇ Lưu ảnh");
+        setTxt("snap-link", en ? "🔗 Copy link" : "🔗 Sao chép link");
+        { const l = $("snap-link"); if (l) l.hidden = !SNAP.link; }
+        { const h = $("thud-btn-share"); if (h) h.setAttribute("aria-label", en ? "Share" : "Chia sẻ"); }
+        { const u = $("snap-url"); if (u) u.setAttribute("aria-label", en ? "Link to this view" : "Liên kết tới cảnh này"); }
         const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = !(state.profile.locName || "").trim(); }
         const img = $("snap-img"); if (img) img.alt = SNAP.cap ? SNAP.cap.title + " · " + SNAP.cap.line : "";
       }
@@ -17215,6 +17231,8 @@
         if (!SNAP.base) { showToast(en ? "Could not take the photo here." : "Không chụp được ở màn hình này."); return; }
         SNAP.title = snapTitle();
         SNAP.withPlace = window.SkySnap.placeByDefault(state.profile.locSource);
+        SNAP.link = shareLink();
+        { const u = $("snap-url"); if (u) { u.hidden = true; u.value = ""; } }
         if (typeof guideHideOffer === "function") guideHideOffer();
         await snapCompose();
         snapRenderUi();
@@ -17233,16 +17251,80 @@
         const blob = await SNAP.ready, cap = SNAP.cap || {};
         let file = null;
         try { if (blob && typeof File === "function") file = new File([blob], snapName(), { type: "image/png" }); } catch (e) { file = null; }
-        if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: cap.title, text: cap.title + " — " + cap.line + " · SkyWardX" }); snapClose(); }
+        const words = { title: cap.title, text: cap.title + " — " + cap.line + " · SkyWardX" };
+        if (SNAP.link) words.url = SNAP.link;   // SKY-145
+        const data = file ? { files: [file], ...words } : null;
+        if (data && navigator.share && navigator.canShare && navigator.canShare(data)) {
+          try { await navigator.share(data); snapClose(); }
           catch (e) { if (!e || e.name !== "AbortError") snapSave(); }   // cancelled: stay on the sheet
+          return;
+        }
+        if (SNAP.link && navigator.share) {   // no picture sharing here: the link still goes out
+          try { await navigator.share(words); snapClose(); }
+          catch (e) { if (!e || e.name !== "AbortError") snapCopyLink(); }
           return;
         }
         snapSave();   // no share sheet here (most desktop browsers): save it instead
       }
+      /* SKY-145: what the link says: the object on screen, the time shown and the view. Nothing about the person. */
+      function catalogHas(id) { return getMasterCatalog().some((x) => x.id === id); }
+      function shareObjId() {
+        if (state.skyMode === "orbit3d") return state.orbit.targetId || "";
+        if (state.skyMode === "system3d") return (state.sys && state.sys.selectedId) || "";
+        const d = $("detail-sheet"), open = d && !d.classList.contains("hidden") && state.detailTargetObj;
+        return (open ? state.detailTargetObj.id : state.lockedTarget && state.lockedTarget.id) || "";
+      }
+      function shareLink() {
+        const S = window.SkyShareLink; if (!S) return "";
+        const now = state.yearOffset === 0 && state.cosmicEpochYears === 0;   // the far past/future has no link time
+        return S.build({ base: S.siteBase(window), id: shareObjId(), ms: now ? getSimDate().getTime() : NaN, mode: state.skyMode, knownId: catalogHas });
+      }
+      async function snapCopyLink() {
+        const en = state.lang === "en";
+        try {
+          await navigator.clipboard.writeText(SNAP.link);
+          showToast(en ? "Link copied" : "Đã sao chép liên kết");
+        } catch (e) {   // no clipboard, or refused: show it to copy by hand
+          const u = $("snap-url"); if (u) { u.hidden = false; u.value = SNAP.link; u.focus(); u.select(); }
+          showToast(en ? "Could not copy. Copy the link below by hand." : "Chưa sao chép được. Hãy tự sao chép liên kết bên dưới.");
+        }
+      }
+      /* an opened link: same object, time and view; a time that is not now is announced, with the way back */
+      const SHARED = { ms: null, timer: 0 };
+      function sharedHide() { const b = $("shared-bar"); if (b) b.hidden = true; SHARED.ms = null; clearInterval(SHARED.timer); }
+      function sharedRender() {
+        if (SHARED.ms == null) return;
+        if (state.customBaseMs !== SHARED.ms || state.timeOffsetMin !== 0) { sharedHide(); return; }   // the user moved on
+        const en = state.lang === "en";
+        setTxt("shared-title", en ? "Shared moment, not now" : "Thời điểm được chia sẻ, không phải bây giờ");
+        setTxt("shared-sub", tonightFmt(SHARED.ms, true) + " (" + formatUtcOffset(tzOffsetMin(obsTz(), new Date(SHARED.ms))) + ") · " + window.SkyShareLink.isoMinute(SHARED.ms).replace("T", " ").replace("Z", " UTC"));
+        setTxt("shared-now", en ? "Return to now" : "Về hiện tại");
+      }
+      function applyShareLink() {
+        const S = window.SkyShareLink; if (!S || !S.initialSearch) return;
+        const p = S.parse(S.initialSearch, () => true); if (!p) return;
+        switchTab("sky");
+        if (p.ms != null && Math.abs(p.ms - Date.now()) > 5 * 60000) {
+          state.customBaseMs = p.ms; state.timeOffsetMin = 0; state.timelapseOn = false; syncCustomDateTimeInput();
+          SHARED.ms = p.ms;
+          const b = $("shared-bar"); if (b) b.hidden = false;
+          sharedRender(); SHARED.timer = setInterval(sharedRender, 1000);
+        }
+        if (p.mode) setSkyMode(p.mode);
+        const open = (tries) => {
+          const obj = getMasterCatalog().find((x) => x.id === p.id);
+          if (obj) lockOntoObject(obj);
+          else if (tries > 0) setTimeout(() => open(tries - 1), 1000);   // the deeper catalogs load after start
+        };
+        if (p.id) setTimeout(() => open(10), 300);
+        try { history.replaceState(history.state, "", S.strip(location.href)); } catch (e) { /* keep the address */ }
+      }
       function snapInit() {
+        on("snap-link", "click", snapCopyLink);
+        on("shared-now", "click", () => { sharedHide(); goLiveTime(); });
         on("btn-snap", "click", snapOpen);
         on("replay-snap", "click", snapOpen);
+        on("thud-btn-share", "click", snapOpen);   // SKY-145: on short screens the rail's 📸 is under this card
         on("snap-x", "click", snapClose);
         on("snap-share", "click", snapShare);
         on("snap-save", "click", snapSave);
@@ -26100,9 +26182,11 @@
             targetId: state.lockedTarget ? state.lockedTarget.id : "",
           });
           const full = `${location.origin}${location.pathname}${h}`;
-          try { if (navigator.clipboard) navigator.clipboard.writeText(full); } catch (_) {}
           location.hash = h;
-          showToast(state.lang === "en" ? "Preset link copied to URL/clipboard!" : "Đã tạo & sao chép link Preset!");
+          // SKY-145: "copied" only once the clipboard says so
+          Promise.resolve().then(() => navigator.clipboard.writeText(full)).then(
+            () => showToast(state.lang === "en" ? "Preset link copied" : "Đã sao chép link Preset"),
+            () => showToast(state.lang === "en" ? "The preset link is in the address bar" : "Link Preset nằm trên thanh địa chỉ"));
         });
 
         on("btn-chip-missions", "click", () => {
@@ -26212,6 +26296,7 @@
           }
           window.addEventListener("skyglrestored", updateCatalogPill);
           scheduleSkyCatalogLoad();
+          applyShareLink();   // SKY-145
         };
 
         if (window.SkyLifecycle && window.SkyLifecycle.runSafeBoot) {

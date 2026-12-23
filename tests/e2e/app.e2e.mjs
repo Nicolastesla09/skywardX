@@ -2670,6 +2670,68 @@ async function openTrust(browser, { width = 390, height = 844, lang = "vi", fixe
   return { context, page, errors };
 }
 
+test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean browser opens them and offers the way back to now", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const sender = await openTrust(browser, {
+      lang: "en", firstRun: false, url: APP + "&obj=Jupiter",
+      init: () => {
+        window.SkySite = { origin: "https://public.example.test" };
+        window.__copied = []; window.__shared = [];
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (s) => { if (window.__refuse) throw new Error("denied"); window.__copied.push(s); } } });
+        navigator.share = async (d) => { window.__shared.push({ url: d.url, title: d.title, files: (d.files || []).length }); };
+        navigator.canShare = () => true;
+      },
+    });
+    const { page } = sender;
+    await page.waitForTimeout(3000);   // the link's object is locked shortly after start
+    await page.click("#btn-snap");
+    await page.waitForSelector("#snap-link:not([hidden])", { timeout: 20000 });
+    await page.click("#snap-link");
+    await page.waitForFunction(() => window.__copied.length === 1);
+    const link = await page.evaluate(() => window.__copied[0]);
+    assert.equal(link, "https://public.example.test/?obj=Jupiter&t=2026-01-01T13:00Z&view=dome2d");
+    assert.match(await page.textContent("body"), /Link copied/);
+    await page.evaluate(() => { window.__refuse = true; });
+    await page.click("#snap-link");
+    await page.waitForSelector("#snap-url:not([hidden])");
+    assert.equal(await page.inputValue("#snap-url"), link, "a refused clipboard shows the link to copy by hand");
+    await page.click("#snap-share");
+    await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => [window.__shared[0].url, window.__shared[0].files]), [link, 1]);
+    assert.deepEqual(sender.errors, []);
+    await sender.context.close();
+
+    // a clean browser, three days later, first visit
+    for (const [lang, width, height] of [["vi", 360, 740], ["en", 390, 844], ["en", 1366, 768]]) {
+      const url = APP + "&" + new URL(link).search.slice(1) + "&lat=1&token=nope";
+      const { context, page: p, errors } = await openTrust(browser, { lang, width, height, url, fixed: EVENING + 3 * 86400000 });
+      await p.waitForSelector("#shared-bar:not([hidden])", { timeout: 20000 });
+      await p.waitForFunction(() => /Jupiter|Mộc/.test(document.getElementById("target-hud")?.textContent || ""), null, { timeout: 30000 });
+      assert.match(await p.textContent("#shared-sub"), /20:00.*UTC\+7.*2026-01-01 13:00 UTC/);
+      assert.ok(await p.isHidden("#wow-card"), "the welcome does not cover a shared view");
+      const q = new URL(p.url()).searchParams;
+      assert.deepEqual([q.get("obj"), q.get("t"), q.get("view"), q.get("debug")], [null, null, null, "1"]);
+      await p.click("#thud-btn-share");   // reachable on the short 360 px screen too
+      await p.waitForSelector("#snap-sheet:not([hidden])", { timeout: 20000 });
+      await p.click("#snap-x");
+      await p.click("#shared-now");
+      assert.ok(await p.isHidden("#shared-bar"));
+      assert.match(await p.evaluate(() => document.getElementById("tm-custom-datetime").value), /^2026-01-04T/);
+      assert.ok(await overflowX(p) <= 0);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+
+    // no public address (http, localhost): no link is offered
+    const local = await openTrust(browser, { lang: "en", firstRun: false });
+    await local.page.click("#btn-snap");
+    await local.page.waitForSelector("#snap-sheet:not([hidden])", { timeout: 20000 });
+    assert.ok(await local.page.isHidden("#snap-link"));
+    await local.context.close();
+  } finally { await browser.close(); }
+});
+
 test("SKY-144: a visitor without GPS sees a labelled demo sky, picks a city on the card, and location is never asked unprompted", { skip, timeout: 180000 }, async () => {
   const browser = await chromium.launch();
   try {

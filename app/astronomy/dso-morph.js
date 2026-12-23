@@ -38,6 +38,9 @@
   const NEBULA = { pn: "shell", snr: "filaments", rn: "reflection", dn: "dark", en: "cloud", cn: "cloud", gc: "gc", oc: "oc", ast: "oc", sc: "oc", ds: "oc" };
   const STAGE = { a: 0, ab: 1, b: 2, bc: 3, c: 4, cd: 5, d: 6, dm: 6, m: 6 };
 
+  // Where the catalogue gives no usable type for a famous object.
+  const OVERRIDES = { M82: "I0", NGC3034: "I0" };
+
   // classify(obj) -> { kind, arms, bar, bulge, pitch, q, pa, incl }. obj: { id, sub, hubble, majAx, minAx, pa }.
   function classify(obj) {
     const o = obj || {};
@@ -49,7 +52,7 @@
       out.blueStars = o.sub === "cn";
       return out;
     }
-    const h = String(o.hubble || "").replace(/\(.*?\)/g, "").trim();
+    const h = String(OVERRIDES[String(o.id || "").replace(/\s+/g, "").toUpperCase()] || o.hubble || "").replace(/\(.*?\)/g, "").trim();
     let m;
     if (/^E-S0|^S0|^S(A|B|AB)0/.test(h)) { out.kind = "lenticular"; out.bulge = 0.4; }
     else if (/^c?E\d?$/.test(h)) { out.kind = "elliptical"; out.bulge = 1; return out; }
@@ -64,6 +67,18 @@
     }
     if (q < 0.3) { out.kind = "edge"; out.arms = 0; out.bar = false; }
     return out;
+  }
+
+  // Smooth value noise in [0, 1] on an endless 64 x 64 lattice.
+  function noise2(R) {
+    const g = new Float32Array(4096);
+    for (let i = 0; i < 4096; i++) g[i] = R();
+    const at = (i, j) => g[((j & 63) << 6) | (i & 63)];
+    return (x, y) => {
+      const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+      const tx = u * u * (3 - 2 * u), ty = v * v * (3 - 2 * v);
+      return (at(i, j) * (1 - tx) + at(i + 1, j) * tx) * (1 - ty) + (at(i, j + 1) * (1 - tx) + at(i + 1, j + 1) * tx) * ty;
+    };
   }
 
   /* ---------------- face-on samplers: each returns [a (along the major axis), b, depth, r, g, b, size] ---------------- */
@@ -144,27 +159,25 @@
           return dot(R, r * s * Math.cos(t), r * s * Math.sin(t), r * z, [0.5, 0.78, 0.9], 0.8);
         };
       case "filaments": {
-        const arcs = [];
-        for (let i = 0; i < 90; i++) {
-          const z = 2 * R() - 1, t = R() * TAU, s = Math.sqrt(1 - z * z);
-          const c = [s * Math.cos(t), s * Math.sin(t), z];
-          let u = [gauss(R), gauss(R), gauss(R)];
-          const d = u[0] * c[0] + u[1] * c[1] + u[2] * c[2];
-          u = u.map((v, j) => v - d * c[j]);
-          const n = Math.hypot(...u) || 1;
-          u = u.map((v) => v / n);
-          const side = [c[1] * u[2] - c[2] * u[1], c[2] * u[0] - c[0] * u[2], c[0] * u[1] - c[1] * u[0]];
-          arcs.push({ c, u, side, len: 0.15 + R() * 0.7, f: 8 + R() * 18, ph: R() * TAU, amp: 0.015 + R() * 0.04, col: R() < 0.55 ? [1, 0.45, 0.42] : [0.45, 0.85, 0.95] });
+        // A thin shell seen through: short strands lie mostly near the limb and run along it, with whole sectors missing.
+        const wave = noise2(R), arcs = [];
+        while (arcs.length < 620) {
+          const t = R() * TAU, inner = R() < 0.22, z = inner ? (R() - 0.5) * 1.8 : gauss(R) * 0.34;
+          if (Math.abs(z) > 0.9 || wave(Math.cos(t) * 1.7, Math.sin(t) * 1.7) < 0.42 * R() + 0.3) continue; // a gap
+          const tilt = gauss(R) * 0.35;
+          arcs.push({ t, z, tilt, weight: inner ? 0.45 : 0.9, len: 0.12 + R() * R() * 0.6, f: 10 + R() * 22, ph: R() * TAU, amp: 0.004 + R() * 0.018,
+            lift: gauss(R) * 0.045, col: wave(Math.cos(t) * 3 + 7, Math.sin(t) * 3) < 0.5 ? [1, 0.46, 0.4] : [0.46, 0.84, 0.95] });
         }
+        const radius = (t) => 0.86 + 0.26 * wave(Math.cos(t) * 2.3 + 11, Math.sin(t) * 2.3); // the rim is not a circle
         return () => {
-          if (R() < 0.18) {
-            const z = 2 * R() - 1, t = R() * TAU, s = Math.sqrt(1 - z * z), r = 0.9 + gauss(R) * 0.1;
-            return dot(R, r * s * Math.cos(t), r * s * Math.sin(t), r * z, [0.6, 0.55, 0.7], 0.5);
+          if (R() < 0.05) { // very faint gas filling the shell
+            const z = 2 * R() - 1, t = R() * TAU, q = Math.sqrt(1 - z * z), r = radius(t) * (0.93 + gauss(R) * 0.05);
+            return dot(R, r * q * Math.cos(t), r * q * Math.sin(t), r * z, [0.6, 0.55, 0.72], 0.4);
           }
-          const f = arcs[Math.floor(R() * arcs.length)], t = (R() - 0.5) * f.len, r = 1 + gauss(R) * 0.012;
-          const w = f.amp * (Math.sin(t * f.f + f.ph) + 0.5 * Math.sin(t * f.f * 2.7 + f.ph * 3));
-          const p = f.c.map((v, j) => (v * Math.cos(t) + f.u[j] * Math.sin(t) + f.side[j] * w) * r);
-          return dot(R, p[0] + gauss(R) * 0.008, p[1] + gauss(R) * 0.008, p[2], f.col, 0.8);
+          const f = arcs[Math.floor(R() * arcs.length)], k = (R() - 0.5) * f.len, t = f.t + k;
+          const r = radius(t) * Math.sqrt(1 - f.z * f.z) + f.lift + k * f.tilt * 0.3
+            + f.amp * (Math.sin(k * f.f + f.ph) + 0.6 * Math.sin(k * f.f * 2.9 + f.ph * 3)) + gauss(R) * 0.002;
+          return dot(R, r * Math.cos(t), r * Math.sin(t), f.z, f.col, f.weight * (1 - 1.6 * Math.abs(k) / f.len));
         };
       }
       case "reflection": {
@@ -176,17 +189,35 @@
           return dot(R, s[0] + gauss(R) * w, s[1] + gauss(R) * w, gauss(R) * w, [0.45, 0.62, 1], 0.9);
         };
       }
-      case "dark":
       case "cloud": {
+        // Gas clumped by fractal noise inside a ragged outline, crossed by dark dust lanes.
+        const gas = noise2(R), dust = noise2(R), hue = noise2(R);
+        const fbm = (n, x, y) => 0.55 * n(x, y) + 0.3 * n(x * 2.3 + 5, y * 2.3) + 0.15 * n(x * 5.1, y * 5.1 + 3);
+        let young = cls.blueStars ? 14 : 0; // a handful of illustrative young stars, whatever the point count
+        return () => {
+          let a, b, rho, lane;
+          do {
+            a = (R() - 0.5) * 2.6; b = (R() - 0.5) * 2.6;
+            const wa = a + (fbm(gas, a * 1.6 + 9, b * 1.6) - 0.5) * 0.9, wb = b + (fbm(gas, a * 1.6, b * 1.6 + 9) - 0.5) * 0.9;
+            const env = Math.exp(-(wa * wa + wb * wb) * 2.4) * Math.max(0, 1 - ((a * a + b * b) / 1.44) ** 2);
+            const g = Math.max(0, fbm(gas, wa * 2.6, wb * 2.6) - 0.3) * 1.9;
+            lane = Math.max(0, 1 - Math.abs(fbm(dust, wa * 2.1 + 2, wb * 2.1) - 0.5) * 16) * env;
+            rho = Math.max(env * g * g * 1.6, lane * 0.45);
+          } while (R() > rho);
+          const d = gauss(R) * 0.14;
+          if (young > 0 && young--) return [a * 0.6, b * 0.6, d, 0.75, 0.85, 1, 2.2];
+          if (R() < lane * 1.5) return dot(R, a, b, d, [0.17, 0.08, 0.08], 1.5);
+          const h = fbm(hue, a * 1.8, b * 1.8);
+          return dot(R, a, b, d, h > 0.57 ? [0.56, 0.74, 0.86] : h < 0.42 ? [0.72, 0.28, 0.3] : [0.94, 0.52, 0.5], 0.9);
+        };
+      }
+      case "dark": {
         const lobes = [];
         for (let i = 0; i < 9; i++) lobes.push({ a: gauss(R) * 0.36, b: gauss(R) * 0.36, d: gauss(R) * 0.2, sa: 0.06 + R() * 0.25, sb: 0.05 + R() * 0.16, t: R() * Math.PI });
-        let young = cls.blueStars ? 14 : 0; // a handful of illustrative young stars, whatever the point count
         return () => {
           const l = lobes[Math.floor(R() * R() * lobes.length)], x = gauss(R) * l.sa, y = gauss(R) * l.sb;
           const a = l.a + x * Math.cos(l.t) - y * Math.sin(l.t), b = l.b + x * Math.sin(l.t) + y * Math.cos(l.t);
-          if (cls.kind === "dark") return dot(R, a, b, l.d + gauss(R) * 0.05, [0.05, 0.035, 0.03], 1.2);
-          if (young > 0 && young--) return [a * 0.6, b * 0.6, l.d, 0.75, 0.85, 1, 2.2];
-          return dot(R, a, b, l.d + gauss(R) * 0.08, R() < 0.8 ? [0.95, 0.4, 0.45] : [0.75, 0.55, 0.85], 0.9);
+          return dot(R, a, b, l.d + gauss(R) * 0.05, [0.05, 0.035, 0.03], 1.2);
         };
       }
       case "gc": {
@@ -224,12 +255,15 @@
     const raw = [];
     let ma = 0, mb = 0;
     for (let i = 0; i < n; i++) { const p = next(); raw.push(p); ma += p[0] / n; mb += p[1] / n; }
-    // Make the second moments round, so that squeezing by q gives exactly the catalogue outline.
+    // Make the second moments round, so that squeezing by q gives exactly the catalogue outline. Not for a broken
+    // shell: its gaps are wanted, and re-centring would drag the rim across the middle.
+    const asIs = cls.kind === "filaments";
+    if (asIs) ma = mb = 0;
     let saa = 0, sbb = 0, sab = 0;
     for (const p of raw) { p[0] -= ma; p[1] -= mb; saa += (p[0] * p[0]) / n; sbb += (p[1] * p[1]) / n; sab += (p[0] * p[1]) / n; }
     const root = Math.sqrt(Math.max(1e-12, saa * sbb - sab * sab)), t = Math.sqrt(saa + sbb + 2 * root) || 1;
     const det = root || 1;
-    const i00 = (sbb + root) / (t * det), i11 = (saa + root) / (t * det), i01 = -sab / (t * det);
+    const i00 = asIs ? 1 : (sbb + root) / (t * det), i11 = asIs ? 1 : (saa + root) / (t * det), i01 = asIs ? 0 : -sab / (t * det);
     const radii = new Float64Array(n);
     raw.forEach((p, i) => {
       const a = i00 * p[0] + i01 * p[1], b = i01 * p[0] + i11 * p[1];
@@ -307,7 +341,7 @@
         }
       }
     }
-    const rad = Math.max(1, Math.round(w / (SMOOTH[cls.kind] ? 34 : cls.kind === "shell" || cls.kind === "filaments" ? 150 : 90)));
+    const rad = Math.max(1, Math.round(w / (SMOOTH[cls.kind] ? 34 : cls.kind === "shell" ? 150 : cls.kind === "filaments" ? 230 : cls.kind === "cloud" ? 120 : 90)));
     const glow = stars ? blur(soft, w, 4, Math.round(w / 90)) : blur(blur(soft, w, 4, rad), w, 4, rad);
     const dens = [];
     for (let o = 3; o < glow.length; o += 4) if (glow[o] > 1e-4) dens.push(glow[o]);
@@ -322,7 +356,7 @@
       const o = (j * w + i) * 4;
       if (glow[o + 3] <= 1e-4) continue;
       let a = peak * (1 - Math.exp(-gain * Math.pow(glow[o + 3] / ref, curve)));
-      if (galaxy) {
+      if (galaxy || cls.kind === "cloud") {
         const x = (i + 0.5 - half) / unit, y = (half - j - 0.5) / unit;
         const r = Math.hypot(-x * sp + y * cp, (x * cp + y * sp) / Math.max(0.12, cls.q));
         a *= 1 - Math.min(1, Math.max(0, (r - 0.8) / 0.32));

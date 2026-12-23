@@ -70,6 +70,14 @@ test("classify: irregulars and edge-on galaxies", () => {
   assert.equal(e.arms, 0);
 });
 
+test("classify: M82 is irregular although the catalogue says S?", () => {
+  for (const id of ["M82", "NGC3034", "m 82"]) {
+    const c = M.classify({ id, sub: "gx", hubble: "S?", majAx: 10.99, minAx: 5.11, pa: 66 });
+    assert.equal(c.kind, "irregular", id);
+    assert.equal(c.arms, 0, id);
+  }
+});
+
 test("classify: inclination, missing axes and missing PA are not invented", () => {
   assert.ok(Math.abs(M.classify(gx("Sb", { majAx: 10, minAx: 10 })).incl) < 0.01);
   const c = M.classify(gx("Sb", { majAx: 10, minAx: 6 }));
@@ -122,6 +130,21 @@ test("raster: deterministic RGBA with transparent border; planetary shell is hol
   let ring = 0;
   for (let k = 0; k < 36; k++) ring += alpha(Math.round(48 + 31 * Math.cos(k / 5.73)), Math.round(48 + 31 * Math.sin(k / 5.73))) / 36;
   assert.ok(ring > alpha(48, 48) * 1.4, `rim ${ring} centre ${alpha(48, 48)}`);
+});
+
+test("raster: a supernova remnant is brighter at its limb than in the middle", () => {
+  for (const id of ["snr1", "M1", "C34"]) {
+    const a = M.raster(M.classify({ id, sub: "snr", majAx: 10, minAx: 10, pa: null }), 128);
+    const mean = (lo, hi) => {
+      let s = 0, n = 0;
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+        const r = Math.hypot(x + 0.5 - 64, y + 0.5 - 64) / (128 * 0.44);
+        if (r >= lo && r < hi) { s += a.data[(y * 128 + x) * 4 + 3]; n++; }
+      }
+      return s / n;
+    };
+    assert.ok(mean(0.72, 1.02) > mean(0, 0.45) * 1.5, `${id}: limb ${mean(0.72, 1.02).toFixed(1)} centre ${mean(0, 0.45).toFixed(1)}`);
+  }
 });
 
 test("sprite: cached per class and size, LRU of 200", () => {

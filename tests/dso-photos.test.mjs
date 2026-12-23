@@ -11,6 +11,7 @@ const GALAXIES = ["M31", "M33", "M51", "M81", "M82", "M87", "M101", "M104", "LMC
 const FORBIDDEN = /\bDSS|noirlab|eso1518e|eso1237c|eso1248e|eso0907b|eso0925b|eso1113a|eso2215c|eso1834b|PIA13240|PIA13845|PIA16606|ls-dr/i;
 const HOSTS = ["cdn.eso.org", "cdn.esawebb.org", "assets.science.nasa.gov", "science.nasa.gov", "images-assets.nasa.gov", "www.legacysurvey.org"];
 const CAP = { s: 10 * 1024, m: 70 * 1024, l: 220 * 1024 };
+const TOTAL_CAP = { s: 0.7 * 1048576, m: 4.2 * 1048576, l: 14 * 1048576, pts: 2.8 * 1048576 };
 
 // Width and height from a WebP header (VP8, VP8L or VP8X).
 function webpSize(file) {
@@ -82,6 +83,21 @@ test("manifest: files exist, stay under budget and match the recorded size", () 
     const m = f.match(/^(.+?)(-[sml]\.webp|\.pts\.bin)$/);
     if (m) assert.ok(known.has(m[1]), `orphan ${f}`);
   }
+});
+
+test("manifest: the whole folder stays under the total budgets", () => {
+  const total = { s: 0, m: 0, l: 0, pts: 0 };
+  for (const item of P.items) {
+    for (const size of ["s", "m", "l"]) total[size] += statSync(`assets/dso/${item.id}-${size}.webp`).size;
+    if (item.pts) total.pts += statSync(`assets/dso/${item.id}.pts.bin`).size;
+  }
+  for (const k of Object.keys(total)) assert.ok(total[k] <= TOTAL_CAP[k], `${k} ${total[k]}`);
+});
+
+test("M31 is the whole galaxy, labelled as ultraviolet", () => {
+  const m31 = P.get("M31");
+  assert.equal(m31.band, "uv");
+  assert.ok(m31.fw > 100 && m31.fh > 130, `${m31.fw}x${m31.fh}`);
 });
 
 test("manifest: sky placement is consistent with the picture", () => {

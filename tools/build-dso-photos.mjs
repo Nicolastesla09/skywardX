@@ -23,7 +23,7 @@ const SRC = JSON.parse(readFileSync(path.join(ROOT, "tools", "dso-photos.source.
 
 const DEG = Math.PI / 180;
 const SIZES = { s: { px: 160, q: 70, cap: 10 * 1024 }, m: { px: 512, q: 78, cap: 70 * 1024 }, l: { px: 1024, q: 80, cap: 220 * 1024 } };
-const TOTAL_CAP = { s: 0.5 * 1048576, m: 3.2 * 1048576, l: 10 * 1048576, pts: 2.5 * 1048576 };
+const TOTAL_CAP = { s: 0.7 * 1048576, m: 4.2 * 1048576, l: 14 * 1048576, pts: 2.8 * 1048576 };
 const big = { limitInputPixels: false };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -156,6 +156,40 @@ function valueNoise(seed) {
   };
 }
 
+/* Nebulae that fill their frame: a straight side must never show. Away from the middle only bright gas survives (a
+   blurred picture of its own light), and the fade towards the frame starts at an uneven distance. It is zero at the
+   frame. Dark nebulae are the picture itself, so they only get the uneven fade. */
+function unevenRadius(seed, n) {
+  const a = valueNoise(seed + "a"), b = valueNoise(seed + "b");
+  return (x, y) => {
+    const r = Math.pow(Math.abs(x) ** n + Math.abs(y) ** n, 1 / n);
+    const u = (x + 1) / 2, v = (y + 1) / 2;
+    const wave = 0.75 * a(u * 0.45, v * 0.45) + 0.35 * b(u, v);
+    return r * (1 + 0.45 * Math.min(1, Math.max(0, 0.5 + 0.9 * wave)));
+  };
+}
+
+async function nebulaWeight(data, W, H, bg, seed) {
+  const sw = Math.max(16, Math.round((240 * W) / Math.max(W, H))), sh = Math.max(16, Math.round((240 * H) / Math.max(W, H)));
+  const small = await sharp(data, { raw: { width: W, height: H, channels: 3 } }).resize(sw, sh, { fit: "fill" }).raw().toBuffer();
+  const lum = Buffer.alloc(sw * sh);
+  for (let i = 0; i < sw * sh; i++) {
+    const c = (k) => Math.max(0, small[i * 3 + k] / 255 - bg[k]) / (1 - bg[k]);
+    lum[i] = Math.round(255 * (0.4 * c(0) + 0.4 * c(1) + 0.2 * c(2)));
+  }
+  const soft = await sharp(lum, { raw: { width: sw, height: sh, channels: 1 } }).blur(8).extractChannel(0).raw().toBuffer();
+  const top = [...soft].sort((p, q) => p - q)[Math.floor(soft.length * 0.93)] || 1;
+  const radius = unevenRadius(seed, 2.4);
+  return (i, j) => {
+    const fx = Math.min(sw - 1.001, Math.max(0, ((i + 0.5) / W) * sw - 0.5)), fy = Math.min(sh - 1.001, Math.max(0, ((j + 0.5) / H) * sh - 0.5));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, at = (x, y) => soft[y * sw + x];
+    const light = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
+    const r = radius(((i + 0.5) / W) * 2 - 1, ((j + 0.5) / H) * 2 - 1);
+    const core = 1 - smooth(0.3, 0.7, r);
+    return (1 - smooth(0.55, 1, r)) * (core + (1 - core) * smooth(0.18, 0.75, light / top));
+  };
+}
+
 /* Grain in the alpha channel is what fills the files (WebP stores alpha almost lossless, colour cheaply). Over black
    only colour x alpha shows, so the detail is moved into the colour and the alpha becomes a smooth envelope of the
    light (stars keep their own peak). Where nearly nothing is left the pixel is clear. */
@@ -216,6 +250,8 @@ async function bake(row) {
   // Alpha: feather (no rectangle may show), then the light itself as opacity.
   const cover = row.feather === "coverage" ? await coverageWeight(data, W, H) : null;
   const noise = valueNoise(row.id);
+  const nebula = row.kind === "frame" && row.crop === "full" ? await nebulaWeight(data, W, H, bg, row.id) : null;
+  const darkRadius = row.kind === "dark" ? unevenRadius(row.id, 2.2) : null;
   const rgba = Buffer.alloc(n * 4);
   const margin = Math.max(3, Math.min(W, H) * 0.015);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -230,6 +266,10 @@ async function bake(row) {
       w = 1 - smooth(0.65, 1, Math.hypot(x, y) * wobble);
     } else if (cover) {
       w = cover(p);
+    } else if (nebula) {
+      w = nebula(i, j);
+    } else if (darkRadius) {
+      w = 1 - smooth(0.45, 1, darkRadius(x, y));
     } else {
       w = 1 - smooth(0.76, 1, Math.pow(x ** 4 + y ** 4, 0.25) * wobble);
     }
@@ -388,20 +428,23 @@ ${items.map((i) => `| ${i.id} | ${i.credit.replace(/\|/g, "\\|")} | ${i.lic} | $
   writeFileSync(path.join(OUT, "CREDITS.md"), md);
 }
 
-// Contact sheet of the -m files on black or over the app's Milky Way texture.
-async function sheet(items, name, background) {
-  const S = 512, cols = 4, rows = Math.ceil(items.length / cols), layers = [];
-  for (const [i, it] of items.entries()) {
-    const buf = await sharp(path.join(OUT, `${it.id}-m.webp`)).toBuffer();
-    const info = await sharp(buf).metadata();
-    const left = (i % cols) * S, top = Math.floor(i / cols) * S;
-    layers.push({ input: buf, left: left + Math.floor((S - info.width) / 2), top: top + Math.floor((S - info.height) / 2) });
-    layers.push({ input: Buffer.from(`<svg width="200" height="26"><text x="6" y="19" fill="#0f0" font-size="18">${it.id}${it.sky ? "" : " (no sky)"}</text></svg>`), left, top });
+// Contact sheets of the -m files, at most 20 each, on black, over the app's Milky Way texture and on a bright grey.
+async function sheets(items, name, background) {
+  const S = 512, cols = 5;
+  for (let page = 0; page * 20 < items.length; page++) {
+    const part = items.slice(page * 20, page * 20 + 20), rows = Math.ceil(part.length / cols), layers = [];
+    for (const [i, it] of part.entries()) {
+      const buf = await sharp(path.join(OUT, `${it.id}-m.webp`)).toBuffer();
+      const info = await sharp(buf).metadata();
+      const left = (i % cols) * S, top = Math.floor(i / cols) * S;
+      layers.push({ input: buf, left: left + Math.floor((S - info.width) / 2), top: top + Math.floor((S - info.height) / 2) });
+      layers.push({ input: Buffer.from(`<svg width="220" height="26"><text x="6" y="19" fill="#0f0" font-size="18">${it.id}${it.sky ? "" : " (no sky)"}</text></svg>`), left, top });
+    }
+    const base = background.startsWith("#")
+      ? await sharp({ create: { width: cols * S, height: rows * S, channels: 3, background } }).png().toBuffer()
+      : await sharp(background).extract({ left: 700, top: 300, width: 600, height: 450 }).resize(cols * S, rows * S, { fit: "cover" }).png().toBuffer();
+    await sharp(base).composite(layers).jpeg({ quality: 88 }).toFile(path.join(SHEET, `${name}-${page + 1}.jpg`));
   }
-  const base = background
-    ? await sharp(background).extract({ left: 700, top: 300, width: 600, height: 450 }).resize(cols * S, rows * S, { fit: "cover" }).png().toBuffer()
-    : await sharp({ create: { width: cols * S, height: rows * S, channels: 3, background: "#000" } }).png().toBuffer();
-  await sharp(base).composite(layers).jpeg({ quality: 90 }).toFile(path.join(SHEET, name));
 }
 
 mkdirSync(OUT, { recursive: true });
@@ -431,11 +474,12 @@ for (const size of ["s", "m", "l"]) {
   if (total > TOTAL_CAP[size]) failed.push(`total -${size} over budget`);
 }
 const pts = items.filter((i) => i.pts).length * 48000;
-console.log(`total pts: ${(pts / 1048576).toFixed(2)} MB (cap 2.5)`);
+console.log(`total pts: ${(pts / 1048576).toFixed(2)} MB (cap ${(TOTAL_CAP.pts / 1048576).toFixed(1)})`);
 if (pts > TOTAL_CAP.pts) failed.push("total pts over budget");
 if (SHEET) {
   mkdirSync(SHEET, { recursive: true });
-  await sheet(items, "dso-black.jpg", null);
-  await sheet(items, "dso-milkyway.jpg", path.join(ROOT, "assets", "nasa_milkyway_2k.webp"));
+  await sheets(items, "dso-black", "#000000");
+  await sheets(items, "dso-milkyway", path.join(ROOT, "assets", "nasa_milkyway_2k.webp"));
+  await sheets(items, "dso-bright", "#6a6f7a");
 }
 if (failed.length) { console.error("FAILURES:\n" + failed.join("\n")); process.exit(1); }

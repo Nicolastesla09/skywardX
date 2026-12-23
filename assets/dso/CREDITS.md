@@ -5,7 +5,7 @@ sky background removed and edges feathered. CC BY 4.0: https://creativecommons.o
 
 | Object | Credit | Licence | Source |
 |---|---|---|---|
-| M31 | NASA, ESA, Benjamin F. Williams (UWashington), Zhuo Chen (UWashington), L. Clifton Johnson (Northwestern); Image Processing: Joseph DePasquale (STScI) | PD-NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/ |
+| M31 | NASA/JPL/California Institute of Technology | PD-NASA | https://science.nasa.gov/photojournal/andromeda-galaxy/ |
 | M33 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1424a/ |
 | M51 | NASA, ESA, S. Beckwith (STScI) and the Hubble Heritage Team (STScI/AURA) | PD-NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-51/ |
 | M81 | NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: A. Zezas and J. Huchra (Harvard-Smithsonian Center for Astrophysics) | PD-NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-81/ |

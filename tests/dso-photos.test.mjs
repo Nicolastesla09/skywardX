@@ -105,7 +105,9 @@ test("manifest: sky placement is consistent with the picture", () => {
     if (!item.sky) continue;
     assert.ok(item.ra >= 0 && item.ra < 360 && Math.abs(item.dec) <= 90, item.id);
     assert.ok(Math.abs(item.fw / item.fh / (item.w / item.h) - 1) <= 0.02, item.id);
-    assert.ok(Math.max(item.fw, item.fh) >= 0.6 * item.morph.maj, `${item.id} field ${item.fw}x${item.fh} maj ${item.morph.maj}`);
+    // A nebula picture can be no wider than its source frame, and its faintest outskirts are faded by the mask.
+    const reach = SRC.images.find((r) => r.id === item.id).kind === "frame" ? Math.min(item.morph.maj, Math.max(...SRC.images.find((r) => r.id === item.id).field || [item.morph.maj])) : item.morph.maj;
+    assert.ok(Math.max(item.fw, item.fh) >= 0.6 * reach, `${item.id} field ${item.fw}x${item.fh} want ${reach}`);
     const row = SRC.images.find((r) => r.id === item.id);
     const dra = (item.ra - row.object[0]) * Math.cos((item.dec * Math.PI) / 180);
     assert.ok(Math.abs(dra) * 60 < item.fw / 2 && Math.abs(item.dec - row.object[1]) * 60 < item.fh / 2, `${item.id} object outside picture`);

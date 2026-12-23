@@ -165,7 +165,7 @@ function unevenRadius(seed, n) {
     const r = Math.pow(Math.abs(x) ** n + Math.abs(y) ** n, 1 / n);
     const u = (x + 1) / 2, v = (y + 1) / 2;
     const wave = 0.75 * a(u * 0.45, v * 0.45) + 0.35 * b(u, v);
-    return r * (1 + 0.45 * Math.min(1, Math.max(0, 0.5 + 0.9 * wave)));
+    return r * (1 + 0.3 * Math.min(1, Math.max(0, 0.5 + 0.9 * wave)));
   };
 }
 
@@ -185,8 +185,8 @@ async function nebulaWeight(data, W, H, bg, seed) {
     const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, at = (x, y) => soft[y * sw + x];
     const light = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
     const r = radius(((i + 0.5) / W) * 2 - 1, ((j + 0.5) / H) * 2 - 1);
-    const core = 1 - smooth(0.3, 0.7, r);
-    return (1 - smooth(0.55, 1, r)) * (core + (1 - core) * smooth(0.18, 0.75, light / top));
+    const core = 1 - smooth(0.4, 0.82, r);
+    return (1 - smooth(0.68, 1, r)) * (core + (1 - core) * smooth(0.06, 0.55, light / top));
   };
 }
 

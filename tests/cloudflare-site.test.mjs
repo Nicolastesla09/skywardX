@@ -94,7 +94,7 @@ test("build targets: Cloudflare by default, Netlify keeps its proxy, stale files
 });
 
 test("no shipped file points at the deleted Netlify site", () => {
-  for (const name of ["index.html", "404.html", "sw.js", "_headers", "mobile/build.mjs", "mobile/app.mjs", "worker/wrangler.toml", "worker/src/index.js"]) {
+  for (const name of ["index.html", "feedback.html", "404.html", "sw.js", "_headers", "mobile/build.mjs", "mobile/app.mjs", "worker/wrangler.toml", "worker/src/index.js"]) {
     assert.doesNotMatch(read(name), /netlify\.app/, name);
   }
 });

@@ -4,6 +4,7 @@ const CORE_ASSETS = [
   "./",
   "./index.html",
   "./feedback.html",
+  "./app/core/scrub-log.js",
   "./assets/skyward.css",
   "./assets/fonts/fonts.css",
   "./assets/fonts/be-vietnam-pro-latin-08d365.woff2",

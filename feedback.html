@@ -19,6 +19,7 @@
   .lang button[aria-pressed="true"] { background: #DFBC72; color: #0B0D12; }
   a.back { display: inline-block; color: #DFBC72; text-decoration: none; font-size: 14px; padding: 6px 0; margin-bottom: 10px; }
   .card { background: #131722; border: 1px solid rgba(244,240,232,.1); border-radius: 18px; padding: 16px; }
+  #fb-log { width: auto; margin-right: 6px; }
   label { display: block; font: 12px ui-monospace, "JetBrains Mono", monospace; color: #9AA3B5; margin: 14px 0 6px; }
   label:first-of-type { margin-top: 0; }
   input, select, textarea { width: 100%; font: inherit; font-size: 16px; color: #F4F0E8; background: #0B0D12; border: 1px solid rgba(244,240,232,.16); border-radius: 12px; padding: 11px 12px; }
@@ -57,11 +58,8 @@
       <a class="btn" id="back-sent" href="/">← Quay lại SkywardX</a>
     </div>
     <div id="fb-form-wrap">
-    <form id="feedback-form" name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/feedback.html?sent=1" novalidate>
-      <input type="hidden" name="form-name" value="feedback" />
-      <input type="hidden" name="lang" id="fb-lang" value="vi" />
-      <input type="hidden" name="app_context" id="fb-context" value="" />
-      <input type="hidden" name="error_log" id="fb-errlog" value="" />
+    <noscript><p class="hint">Cần bật JavaScript để gửi góp ý. / JavaScript is needed to send feedback.</p></noscript>
+    <form id="feedback-form" novalidate>
       <p class="hp"><label>Don't fill: <input name="bot-field" id="fb-bot" tabindex="-1" autocomplete="off" /></label></p>
 
       <label id="fb-lbl-kind" for="fb-kind">Loại góp ý</label>
@@ -74,7 +72,7 @@
       <label id="fb-lbl-message" for="fb-message">Nội dung</label>
       <textarea id="fb-message" name="message" required minlength="5" maxlength="2000" rows="5" placeholder="Bạn muốn góp ý hoặc gặp lỗi gì?"></textarea>
 
-      <p id="fb-log-row" class="hint" hidden><label><input type="checkbox" id="fb-log" checked /> <span id="fb-log-lbl">Kèm nhật ký lỗi trên máy</span></label></p>
+      <p id="fb-log-row" class="hint" hidden><label><input type="checkbox" id="fb-log" /> <span id="fb-log-lbl">Kèm nhật ký lỗi trên máy</span></label></p>
 
       <label id="fb-lbl-name" for="fb-name">Tên (không bắt buộc)</label>
       <input id="fb-name" name="name" type="text" maxlength="80" autocomplete="name" />
@@ -85,12 +83,13 @@
 
       <button id="fb-submit" class="btn" type="submit">Gửi góp ý</button>
       <p id="fb-status" role="status" aria-live="polite" hidden></p>
-      <p class="privacy" id="fb-privacy">Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn.</p>
+      <p class="privacy" id="fb-privacy"></p>
     </form>
     </div>
   </div>
 </div>
 
+<script src="./app/core/scrub-log.js"></script>
 <!-- native-api -->
 <script>
 (function () {
@@ -103,10 +102,15 @@
       message: "Nội dung", messagePh: "Bạn muốn góp ý hoặc gặp lỗi gì?",
       name: "Tên (không bắt buộc)", contact: "Email (không bắt buộc)", contactHint: "để mình có thể phản hồi bạn",
       submit: "Gửi góp ý", sending: "Đang gửi…", sent: "Cảm ơn bạn! Góp ý đã được gửi.",
-      fail: "Chưa gửi được. Kiểm tra mạng rồi thử lại.", short: "Nội dung quá ngắn (tối thiểu 5 ký tự).",
-      logLbl: "Kèm nhật ký lỗi trên máy ({n} mục): chỉ nội dung lỗi và tên file",
+      fail: "Chưa gửi được. Nội dung vẫn còn đây, hãy thử lại.",
+      offline: "Bạn đang ngoại tuyến nên chưa gửi được. Nội dung vẫn còn đây, gửi lại khi có mạng.",
+      unavail: "Máy chủ góp ý đang tạm ngưng. Nội dung vẫn còn đây, hãy thử lại sau.",
+      invalid: "Máy chủ không nhận nội dung này. Kiểm tra lại rồi gửi tiếp.",
+      busy: "Bạn đã gửi nhiều lần. Đợi khoảng 10 phút rồi thử lại; nội dung vẫn còn đây.",
+      noServer: "Bản ứng dụng này chưa nối máy chủ góp ý. Nội dung vẫn còn đây để bạn sao chép.", short: "Nội dung quá ngắn (tối thiểu 5 ký tự).",
+      logLbl: "Kèm nhật ký lỗi trên máy ({n} mục): nội dung lỗi và tên file, đã xóa email, mã bí mật, tọa độ",
       badEmail: "Email chưa hợp lệ.", wait: "Vui lòng chờ vài giây trước khi gửi tiếp.",
-      privacy: "Góp ý được gửi trực tiếp tới nhóm phát triển; kèm thông tin trình duyệt và kích thước màn hình để dễ tái hiện lỗi. Email liên hệ là tùy chọn."
+      privacy: "Góp ý được lưu trên máy chủ SkywardX cho nhóm phát triển, kèm loại trình duyệt và kích thước màn hình để dễ tái hiện lỗi; không lưu địa chỉ IP cùng góp ý. Tên và email là tùy chọn. Đừng ghi ngày giờ sinh, địa chỉ hay mật khẩu vào nội dung."
     },
     en: {
       title: "Feedback — SkywardX", sub: "Feedback & bug reports", back: "← Back to SkywardX",
@@ -114,10 +118,15 @@
       message: "Message", messagePh: "What would you like to suggest, or what went wrong?",
       name: "Name (optional)", contact: "Email (optional)", contactHint: "so I can reply to you",
       submit: "Send feedback", sending: "Sending…", sent: "Thank you! Your feedback has been sent.",
-      fail: "Could not send. Check your connection and try again.", short: "Message is too short (at least 5 characters).",
+      fail: "Could not send. Your text is still here; please try again.",
+      offline: "You are offline, so it was not sent. Your text is still here; send it when you are back online.",
+      unavail: "The feedback server is unavailable. Your text is still here; please try later.",
+      invalid: "The server did not accept this. Please check it and send again.",
+      busy: "Too many messages. Wait about 10 minutes and try again; your text is still here.",
+      noServer: "This app build has no feedback server. Your text is still here so you can copy it.", short: "Message is too short (at least 5 characters).",
       badEmail: "Invalid email address.", wait: "Please wait a few seconds before sending again.",
-      logLbl: "Attach this device's error log ({n} entries): error text and file name only",
-      privacy: "Feedback goes straight to the development team, with browser info and screen size to help reproduce bugs. Email is optional."
+      logLbl: "Attach this device's error log ({n} entries): error text and file name, with e-mails, secrets and coordinates removed",
+      privacy: "Feedback is stored on the SkywardX server for the developers, with browser type and screen size to help reproduce bugs; no IP address is stored with it. Name and email are optional. Please do not write birth details, addresses or passwords in the message."
     }
   };
   var q = new URLSearchParams(location.search);
@@ -128,9 +137,10 @@
   var ERRLOG = (function () {
     try { var a = JSON.parse(localStorage.getItem("skw_errlog_v1") || "[]"); return Array.isArray(a) ? a.slice(-20) : []; } catch (e) { return []; }
   })();
-  // In the Android app this page is served from https://localhost, where Netlify Forms does not exist: post to the site.
+  // Web: the API shares the page's origin. The Android app (served from https://localhost) calls the Worker,
+  // whose address mobile/build.mjs writes into SKYWARD_API_BASE; without it nothing is sent anywhere.
+  var API = String(window.SKYWARD_API_BASE || "").replace(/\/+$/, "");
   var NATIVE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !!(window.Capacitor || /Android/.test(navigator.userAgent));
-  var ENDPOINT = NATIVE ? "https://skywardx.netlify.app/" : "/";
   if (q.get("kind") === "bug" || (ERRLOG.length && q.get("kind") !== "idea")) { try { $("fb-kind").value = "bug"; } catch (e) {} }
   var t = function (k) { return I18N[lang][k]; };
   var setTxt = function (id, v) { var e = $(id); if (e) e.textContent = v; };
@@ -150,7 +160,6 @@
     $("fb-message").setAttribute("placeholder", t("messagePh"));
     $("fb-log-row").hidden = !ERRLOG.length;
     setTxt("fb-log-lbl", t("logLbl").replace("{n}", ERRLOG.length));
-    $("fb-lang").value = lang;
     $("lang-vi").setAttribute("aria-pressed", String(lang === "vi"));
     $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
     if (FB.state) $("fb-status").textContent = t(FB.state);
@@ -166,34 +175,41 @@
   $("lang-en").addEventListener("click", function () { lang = "en"; applyLang(); });
 
   var form = $("feedback-form");
+  function errorLog() {
+    return window.SkyScrub(ERRLOG.map(function (e) { return new Date(e.t).toISOString().slice(0, 19) + " " + String(e.m).slice(0, 300) + (e.s ? " @" + e.s + ":" + e.l : ""); }).join("\n")).slice(0, 6000);
+  }
+  function send(data) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : 0;
+    return fetch(API + "/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { clearTimeout(timer); return res.status; }, function (e) { clearTimeout(timer); throw e; });
+  }
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     if (FB.busy) return;
-    if ($("fb-bot").value) { status("ok", "sent"); form.reset(); document.body.classList.add("done"); return; }
     if (Date.now() - FB.lastOk < 20000) { status("warn", "wait"); return; }
     var msg = $("fb-message").value.trim();
     if (msg.length < 5) { status("err", "short"); $("fb-message").focus(); return; }
     var mail = $("fb-contact");
     if (mail.value && !mail.checkValidity()) { status("err", "badEmail"); mail.focus(); return; }
-    $("fb-lang").value = lang; $("fb-context").value = context();
-    $("fb-errlog").value = ERRLOG.length && $("fb-log").checked
-      ? ERRLOG.map(function (e) { return new Date(e.t).toISOString().slice(0, 19) + " " + String(e.m).slice(0, 300) + (e.s ? " @" + e.s + ":" + e.l : ""); }).join("\n").slice(0, 6000)
-      : "";
+    if (NATIVE && !API) { status("err", "noServer"); return; }
+    var attach = !!(ERRLOG.length && $("fb-log").checked && window.SkyScrub);
+    var data = { kind: $("fb-kind").value, message: msg, name: $("fb-name").value.trim(), email: mail.value.trim(), lang: lang, context: context(), website: $("fb-bot").value };
+    if (attach) { data.attachLog = true; data.errorLog = errorLog(); }
     FB.busy = true;
     var btn = $("fb-submit"); btn.disabled = true; setTxt("fb-submit", t("sending")); status("warn", "sending");
-    var body = new URLSearchParams(new FormData(form)).toString();
-    fetch(ENDPOINT, { method: "POST", mode: NATIVE ? "no-cors" : "cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body })
-      .then(function (res) {
-        if (!res.ok && res.type !== "opaque") throw new Error("http " + res.status);   // no-cors answers are opaque: sent, unread
-        if ($("fb-errlog").value) { try { localStorage.removeItem("skw_errlog_v1"); } catch (e) {} ERRLOG = []; }
+    send(data)
+      .then(function (code) {
+        // Only 201 means the server stored it. Anything else keeps the text in the form.
+        if (code !== 201) { status("err", code === 429 ? "busy" : code === 503 ? "unavail" : code === 400 || code === 413 || code === 415 ? "invalid" : "fail"); return; }
+        if (attach) { try { localStorage.removeItem("skw_errlog_v1"); } catch (e) {} ERRLOG = []; }
         FB.lastOk = Date.now(); form.reset(); status("ok", "sent");
         document.body.classList.add("done"); window.scrollTo(0, 0);
       })
-      .catch(function () { status("err", "fail"); })
+      .catch(function () { status("err", navigator.onLine === false ? "offline" : "fail"); })
       .then(function () { FB.busy = false; btn.disabled = false; setTxt("fb-submit", t("submit")); });
   });
   applyLang();
-  if (q.get("sent") === "1") document.body.classList.add("done");
 })();
 </script>
 </body>

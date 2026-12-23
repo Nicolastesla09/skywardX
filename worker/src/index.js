@@ -8,6 +8,7 @@ import * as founder from "./founder.js";
 import * as billing from "./billing.js";
 import * as googleAuth from "./google-auth.js";
 import * as revenuecat from "./revenuecat.js";
+import * as feedback from "./feedback.js";
 
 const ENC = new TextEncoder();
 
@@ -206,6 +207,7 @@ const NATIVE_API_PATHS = new Set([
   "/api/activate",
   "/api/deactivate",
   "/api/asset-url",
+  "/api/feedback",
 ]);
 
 function resolveAllowedOrigin(req, env, path) {
@@ -425,6 +427,12 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(allowedOrigin) });
     if (post && req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") {
       return reply({ error: "bad_request" }, 415);
+    }
+
+    // Before the session lookup: feedback needs no account. The rate-limit key holds a hash, not the IP.
+    if (post && path === "/api/feedback") {
+      return feedback.submit(req, env, now, reply,
+        async (limit, windowSec) => checkRateLimit(db, "fb:" + await sha256Hex((env.JWT_SECRET || "") + ip), limit, windowSec));
     }
 
     const cookies = parseCookies(req);

@@ -3039,3 +3039,110 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-135: the tools panel drags anywhere and stays, its credits live on the Me tab, no label is cut", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  const rect = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
+  const openTools = async (page) => { await page.evaluate(() => { const p = document.getElementById("sky-tools-popover"); if (p.classList.contains("hidden")) document.getElementById("btn-toggle-tools").click(); }); await page.waitForTimeout(400); };
+  const inSky = async (page, sel, msg) => {
+    const s = await rect(page, "#sky-stage");
+    for (const part of [sel, "#btn-close-tools", "#tools-title"]) {
+      const r = await rect(page, part);
+      assert.ok(r.w > 0 && r.x >= s.x - 1 && r.y >= s.y - 1 && r.x + r.w <= s.x + s.w + 1 && r.y + r.h <= s.y + s.h + 1, msg + " " + part + " inside the sky " + JSON.stringify({ r, s }));
+    }
+  };
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) for (const lang of ["vi", "en"]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      await openTools(page);
+      // credits are gone from the panel, and no label is cut
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#sky-tools-popover :is(#tex-credits,#const-art-credits,#con-data-credits,#voice-credits)").length), 0, size);
+      const cut = await page.evaluate(() => [...document.querySelectorAll("#sky-tools-popover button, #sky-tools-popover button span")]
+        .filter((e) => e.getBoundingClientRect().width > 0 && (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 || getComputedStyle(e).textOverflow === "ellipsis"))
+        .map((e) => e.id + ":" + e.textContent.trim()));
+      assert.deepEqual(cut, [], size + " cut labels");
+      await inSky(page, "#sky-tools-popover", size + " first open");
+      // on/off is said to a screen reader too
+      const p0 = await page.getAttribute("#btn-toggle-labels", "aria-pressed");
+      await page.click("#btn-toggle-labels");
+      assert.notEqual(await page.getAttribute("#btn-toggle-labels", "aria-pressed"), p0, size + " aria-pressed follows");
+      await page.click("#btn-toggle-labels");
+      // drag with the mouse by the title bar
+      const a = await rect(page, "#sky-tools-popover"), t = await rect(page, "#tools-title");
+      const look = () => page.evaluate(() => window.__skyDebug.projectedHits().slice(0, 5));
+      const v0 = await look();
+      await page.mouse.move(t.x + 20, t.y + t.h / 2);
+      await page.mouse.down();
+      await page.mouse.move(t.x + 20 - 60, t.y + t.h / 2 + 40, { steps: 6 });
+      await page.mouse.up();
+      const b = await rect(page, "#sky-tools-popover");
+      assert.ok(Math.abs(b.x - (a.x - 60)) <= 2 || b.x <= 2, size + " moved left " + a.x + " -> " + b.x);
+      assert.ok(b.y !== a.y || a.h > 500, size + " moved down " + a.y + " -> " + b.y);
+      for (const o of await look()) { const p = v0.find((x) => x.id === o.id); if (p) assert.ok(Math.hypot(o.x - p.x, o.y - p.y) < 8, size + " the sky did not turn " + o.id); }
+      assert.equal(await page.evaluate(() => !!(window.SkyCard && window.SkyCard.isOpen())), false);
+      // far outside: still on screen
+      await page.mouse.move((await rect(page, "#tools-title")).x + 10, (await rect(page, "#tools-title")).y + 5);
+      await page.mouse.down();
+      await page.mouse.move(-500, -500, { steps: 4 });
+      await page.mouse.up();
+      await inSky(page, "#sky-tools-popover", size + " dragged out");
+      // arrows move it 16 px
+      const k0 = await rect(page, "#sky-tools-popover");
+      await page.focus("#sky-tools-popover .pd-handle");
+      await page.keyboard.press("ArrowRight");
+      assert.ok(Math.abs((await rect(page, "#sky-tools-popover")).x - k0.x - 16) <= 1, size + " arrow key");
+      // the place is remembered
+      const kept = await rect(page, "#sky-tools-popover");
+      await page.reload();
+      await page.waitForFunction(() => window.__skyDebug && window.SkyWebGLEngine, null, { timeout: 60000 });
+      await page.waitForTimeout(2500);
+      await openTools(page);
+      const again = await rect(page, "#sky-tools-popover");
+      assert.ok(Math.abs(again.x - kept.x) <= 1 && Math.abs(again.y - kept.y) <= 1, size + " remembered " + JSON.stringify({ kept, again }));
+      // a smaller window keeps the close button reachable
+      await page.setViewportSize({ width: w > 900 ? 1100 : 360, height: 640 });
+      await page.waitForTimeout(900);
+      await openTools(page);
+      await inSky(page, "#sky-tools-popover", size + " smaller window");
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(900);
+      // double click on the title bar: back to the default place
+      await openTools(page);
+      const tt = await rect(page, "#tools-title");
+      await page.mouse.dblclick(tt.x + 15, tt.y + tt.h / 2);
+      await page.waitForTimeout(300);
+      const d = await rect(page, "#sky-tools-popover");
+      assert.ok(Math.abs(d.x - a.x) <= 2 && Math.abs(d.y - a.y) <= 2, size + " default again " + JSON.stringify({ a, d }));
+      // the close button still works
+      await page.click("#btn-close-tools");
+      assert.equal(await visible(page, "#sky-tools-popover"), false);
+      // the credits: on the Me tab, closed until asked, links that resolve
+      await page.click("#app-bottom-nav [data-tab=settings]");
+      await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => document.getElementById("pf-sources").open), false, size + " closed");
+      await page.click("#pf-sources > summary");
+      for (const id of ["tex-credits", "const-art-credits", "con-data-credits", "voice-credits"]) {
+        assert.equal(await page.isVisible("#pf-sources #" + id), true, size + " " + id);
+        const href = await page.evaluate((id) => document.getElementById(id).parentElement.querySelector("a").href, id);
+        assert.equal((await page.request.get(href)).status(), 200, href);
+      }
+      assert.match(await page.textContent("#pf-sources"), lang === "en" ? /Sources & licences[\s\S]*Constellation art/ : /Nguồn & giấy phép[\s\S]*Hình chòm sao/, size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+    // a finger drags it too (phone)
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, hasTouch: true, isMobile: true });
+    const { page } = await openSky({ newPage: () => ctx.newPage() }, srv.url, 412, 900);
+    await openTools(page);
+    const a = await rect(page, "#sky-tools-popover"), t = await rect(page, "#tools-title");
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    await touch("touchStart", t.x + 20, t.y + 8);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", t.x + 20 - 10 * i, t.y + 8);
+    await touch("touchEnd");
+    await page.waitForTimeout(300);
+    assert.ok((await rect(page, "#sky-tools-popover")).x < a.x - 30, "finger drag");
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});

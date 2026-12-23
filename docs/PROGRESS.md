@@ -122,6 +122,7 @@
 | 112 | `SKY-117b` | The spoken-guide invitation waits while a card or page is open; the player sits on its bottom edge in room the page gives up | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (plan: Claude Opus 5.6) |
 | 113 | `SKY-118` | Du hành: moons, passing labels and (on arrival) the Sun and planets can all be tapped; a small card with Fly there / Look closer; the next trip starts from the body just reached | P0 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (plan: Claude Opus 5.6) |
 | 114 | `SKY-119` | The eye button hides only the toolbars: moons, labels, lines and every display switch stay; taps while hidden answer with a small card | P0 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (plan: Claude Opus 5.6) |
+| 115 | `SKY-135` | The tools panel can be dragged anywhere and remembers its place (other floating panels too on PC); source credits moved to the Me tab; no switch label is cut | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

@@ -3340,7 +3340,7 @@
           uniApprox: "Giá trị gần đúng.", uniIllus: "Minh họa, không phải số đo.",
           uniUnitLy: "năm ánh sáng", uniUnitMly: "triệu năm ánh sáng", uniUnitGly: "tỉ năm ánh sáng", uniUnitKm: "km",
           uniFail: "Không hiển thị được cấp bản đồ này. Quay về Hệ Mặt Trời.",
-          uniYouHere: "Bạn ở đây",
+          uniYouHere: "Bạn ở đây", uniFlyHome: "🚀 Bay về Trái Đất", uniYouTip: "Trái Đất nằm ở chỗ này. Bấm nút, hoặc bấm ghim lần nữa, để bay về.",
           craftTglOn: "🛰 Tàu: ON", craftTglOff: "🛰 Tàu: OFF", craftTgl: "🛰 Tàu",
           tcStation: "TRẠM VŨ TRỤ", tcTelescope: "KÍNH THIÊN VĂN VŨ TRỤ", tcProbe: "TÀU THĂM DÒ", tcObservatory: "ĐÀI THIÊN VĂN",
           ckLeo: "Quỹ đạo thấp quanh Trái Đất", ckHeo: "Quỹ đạo elip cao quanh Trái Đất", ckL2: "Gần điểm Lagrange L2", ckEscape: "Đang rời Hệ Mặt Trời", ckHelio: "Quỹ đạo quanh Mặt Trời", ckGround: "Mặt đất",
@@ -3880,7 +3880,7 @@
           uniApprox: "Approximate value.", uniIllus: "Illustrative, not a measurement.",
           uniUnitLy: "light-years", uniUnitMly: "million light-years", uniUnitGly: "billion light-years", uniUnitKm: "km",
           uniFail: "This map level could not be drawn. Back to the Solar System.",
-          uniYouHere: "You are here",
+          uniYouHere: "You are here", uniFlyHome: "🚀 Fly home to Earth", uniYouTip: "The Earth is at this spot. Press the button, or tap the pin again, to fly home.",
           craftTglOn: "🛰 Craft: ON", craftTglOff: "🛰 Craft: OFF", craftTgl: "🛰 Craft",
           tcStation: "SPACE STATION", tcTelescope: "SPACE TELESCOPE", tcProbe: "SPACE PROBE", tcObservatory: "OBSERVATORY",
           ckLeo: "Low Earth orbit", ckHeo: "High elliptical Earth orbit", ckL2: "Near the Lagrange point L2", ckEscape: "Leaving the Solar System", ckHelio: "Orbiting the Sun", ckGround: "Ground",
@@ -16262,8 +16262,35 @@
         const i = CM.levelIndex(lv);
         return i >= 2 ? CM.LEVELS[i - 1].id : "";
       }
+      /* SKY-116: from the "You are here" pin down to the Earth, one map level after another; any touch of the map stops it */
+      function sysDiveHome() {
+        const s = state.sys, CM = sysCM();
+        if (!CM || CM.levelIndex(s.level) < 1) return false;
+        if (skReduced()) { setSysLevel("earth"); return true; }
+        const tok = s.dive = (sysDiveHome.n = (sysDiveHome.n || 0) + 1);
+        hideSysCard();
+        const near = () => { s.targetDist = Math.max(sysMinDist(), sysHomeDist() * (s.level === "galaxy" ? 0.7 : 0.25)); };   // the Galaxy is centred on Sgr A*, not on us
+        const step = () => {
+          if (s.dive !== tok || state.skyMode !== "system3d") return;
+          const next = CM.LEVEL_IDS[CM.levelIndex(s.level) - 1];
+          setSysLevel(next, { dive: true });
+          s.dist = sysHomeDist() * 1.6;
+          if (next === "earth") {
+            s.targetDist = sysHomeDist();
+            setTimeout(() => { if (s.dive === tok && s.level === "earth") { s.targetDist = Math.min(sysHomeDist(), sysMinDist() * 2.6); s.dive = 0; } }, 1100);   // then on to the globe itself
+            return;
+          }
+          if (next === "solar") s.focusId = "Earth";
+          near();
+          setTimeout(step, 900);
+        };
+        near();
+        setTimeout(step, 600);
+        return true;
+      }
       function sysZoomBy(factor, instant) {
         const s = state.sys;
+        s.dive = 0;
         if (s.embody && s.level === "solar") { const em = s.embody; em.pull = Math.max(1, Math.min(4, (em.pull || 1) * factor)); return; }   // SKY-076: step back behind yourself, never out to the galaxy
         if (!s.dist) { s.dist = s.targetDist = sysHomeDist(); }
         const nxt = s.targetDist * factor, mx = sysMaxDist(), mn = sysMinDist();
@@ -16323,6 +16350,7 @@
         if (!CM || !CM.levelById[id]) return false;
         o = o || {};
         const prev = s.level;
+        if (!o.dive) s.dive = 0;
         if (id === prev && !o.force) return false;
         if (s.prefs.motion && id !== "solar") setSysMotion(false);
         s.level = id;
@@ -16619,6 +16647,7 @@
       }
       function sysEdgeReset() {   // the user took the camera: give the up vector back to Y
         const s = state.sys;
+        s.dive = 0;
         if (s.edge) { s.edge = 0; if (s.upT && s.upT.hold) sysUpTo([0, 1, 0], 300, false); syncSystemUI(); }
         s.camTw = null; s.flyId = "";
       }
@@ -18378,10 +18407,13 @@
         if (it.id === "M31" && s.level === "local" && !it.sgPlane) ev = t("m31Approach") + (ev ? " " + ev : "");
         if (it.eclRing) ev = t("eclRing").replace("{deg}", fmtDec(CM.eclGalTiltDeg(), 1));
         if (it.info) ev = state.lang === "en" ? it.info.en : it.info.vi;
+        const home = !!it.you && s.level !== "earth";   // SKY-116
+        if (home) ev = t("uniYouTip");
         if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
         sysAstRow(it.kind === "asteroid");   // SKY-109
-        show(["sys-card-fly"], !!uniFlyDest(it));
+        show(["sys-card-fly"], home || !!uniFlyDest(it));
+        setTxt("sys-card-fly", t(home ? "uniFlyHome" : "sysCardFly"));
         uniLifeCard();   // SKY-065
         show(["sys-card-embody"], false);
         c.classList.remove("hidden");
@@ -18612,6 +18644,7 @@
         return best;
       }
       function sysTapAt(x, y) {
+        if (state.sys.dive) { state.sys.dive = 0; return; }
         // SKY-114: seen from afar the craft crowd around the Earth: the nearest thing to the finger wins, so a tap on a planet or an asteroid is not theirs
         let reach = 24;
         if (state.sys.level === "solar") {
@@ -18621,6 +18654,7 @@
         try { const co = craftHitAt("system", x, y, reach); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
         if (state.sys.level !== "solar") {
           const u = uniHitAt(x, y);
+          if (u && u.you && state.sys.uniSel && state.sys.uniSel.you && state.sys.level !== "earth") { sysDiveHome(); return; }   // SKY-116
           if (u) showUniCard(u); else hideSysCard();
           return;
         }
@@ -18807,7 +18841,7 @@
         }
         setTxt("sys-card-events", ec.list.map(sysEventText).join(" • "));
         const sf = $("sys-card-surface"); if (sf) sf.classList.toggle("hidden", id === "Pluto");
-        const fl = $("sys-card-fly"); if (fl) fl.classList.toggle("hidden", !sysFlyDest(id));
+        const fl = $("sys-card-fly"); if (fl) { fl.classList.toggle("hidden", !sysFlyDest(id)); fl.textContent = t("sysCardFly"); }
         const fo = $("sys-card-follow");
         if (fo) { fo.classList.toggle("hidden", id === "Sun" && s.focusId === "Sun"); fo.textContent = s.focusId === id && id !== "Sun" ? t("sysCardUnfollow") : (id === "Sun" ? t("sysCardUnfollow") : t("sysCardFollow")); }
         syncZoomRockerPosition();
@@ -18979,7 +19013,7 @@
         setTxt("sys-date-apply", t("sysDateSet"));
         sysCustomSync();
         setTxt("sys-card-surface", t("sysCardSurface"));
-        setTxt("sys-card-fly", t("sysCardFly"));
+        setTxt("sys-card-fly", t(state.sys.uniSel && state.sys.uniSel.you ? "uniFlyHome" : "sysCardFly"));
         setTxt("sys-card-l-helio", t("sysLHelio"));
         setTxt("sys-card-l-earth", t("sysLEarth"));
         setTxt("sys-card-l-light", t("sysLLight"));
@@ -19418,6 +19452,7 @@
         for (const b of document.querySelectorAll("#sys-card-ast [data-ast]")) b.addEventListener("click", () => { sysAstOpen(b.dataset.ast); });
         on("sys-card-follow", "click", () => { if (!s.selectedId) return; sysFocus(s.focusId === s.selectedId ? "Sun" : s.selectedId); });
         on("sys-card-fly", "click", () => {
+          if (s.uniSel && s.uniSel.you) { sysDiveHome(); return; }
           cockpitFlyNow(s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId));
         });
         on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }));

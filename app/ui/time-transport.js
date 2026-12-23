@@ -11,14 +11,22 @@
       slow: "Gần hiện tại chạy chậm lại", bce: "TCN", year: "Năm", gyr: "tỷ năm", myr: "triệu năm", kyr: "nghìn năm" },
     en: { group: "Play the timeline", start: "⏮ From start", back: "◀ Into the past", fwd: "▶ To the future", pause: "⏸ Pause",
       speed: "Speed", mini: "Playing through time", stop: "Pause", dir: "Change direction", close: "Close", now: "Now",
-      slow: "Slower near the present", bce: "BCE", year: "Year", gyr: "Gyr", myr: "Myr", kyr: "kyr" },
+      slow: "Slower near the present", bce: "BC", year: "", gyr: "Gyr", myr: "Myr", kyr: "kyr" },
   };
 
+  const count = (n, lang, d) => n.toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: d || 0 });
+  /* y is the astronomical year (0 = 1 BC). A calendar year has no thousands separator below 10,000. */
+  function calendarYear(y, lang) {
+    const n = y > 0 ? y : 1 - y, text = n < 10000 ? String(n) : count(n, lang);
+    return y > 0 ? text : text + " " + TEXT[lang === "en" ? "en" : "vi"].bce;
+  }
+  const signedYears = (v, lang) => (v < 0 ? "−" : "+") + count(Math.abs(v), lang) + (lang === "en" ? " yr" : " năm");
+
   function yearText(tier, v, lang, thisYear) {
-    const t = TEXT[lang === "en" ? "en" : "vi"], num = (n, d) => n.toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: d });
+    const t = TEXT[lang === "en" ? "en" : "vi"], num = (n, d) => count(n, lang, d);
     if (tier !== "cosmic") {
       const y = Math.round(thisYear + v);
-      return y > 0 ? t.year + " " + y : num(1 - y, 0) + " " + t.bce;
+      return (y > 0 && t.year ? t.year + " " : "") + calendarYear(y, lang);
     }
     const a = Math.abs(v), sign = v > 0 ? "+" : "−";
     if (a < 1000) return t.now;
@@ -134,7 +142,7 @@
     return { frame, pause, playing, refresh };
   }
 
-  const api = { init, yearText };
+  const api = { init, yearText, calendarYear, signedYears };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyTimeTransport = api;
 })(typeof window !== "undefined" ? window : globalThis);

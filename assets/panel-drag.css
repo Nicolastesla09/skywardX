@@ -13,7 +13,8 @@
 #sky-tools-popover :is(button, button span) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.25; }
 /* the two-column switches: a little smaller, so "Constellations:" stays one word; the dot sits in the corner */
 #sky-tools-popover [id^="btn-toggle-"] { position: relative; padding-left: 3px; padding-right: 3px; font-size: 11px; letter-spacing: -0.02em; }
-#sky-tools-popover [id^="btn-toggle-"][aria-pressed="true"]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#sky-tools-popover [id^="btn-toggle-"] { padding-top: 9px; padding-bottom: 5px; }   /* the dot has its own strip above the words */
+#sky-tools-popover [id^="btn-toggle-"][aria-pressed="true"]::after { content: ""; position: absolute; top: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
 #pf-sources summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 #pf-sources a { display: inline-block; padding: 4px 0; }

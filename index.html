@@ -1389,7 +1389,7 @@
 
             <!-- 3-Tier Deep Time Machine Drawer -->
             <div id="time-machine-bar" class="hidden absolute bottom-14 left-2.5 right-2.5 p-2.5 rounded-2xl bg-obsidian/94 backdrop-blur-md border border-[rgba(244,240,232,0.18)] shadow-2xl z-20 space-y-2">
-              <div class="flex items-center justify-between gap-1.5 text-[12px] font-mono">
+              <div class="tm-head flex items-center justify-between gap-1.5 text-[12px] font-mono">
                 <button id="tm-display-time" type="button" title="Nhấn để nhập thời gian tùy thích"
                   class="text-gold font-semibold truncate cursor-pointer underline decoration-dotted decoration-gold/50 hover:text-ivory text-left">--:--</button>
                 <div class="flex items-center gap-1 shrink-0">
@@ -3211,6 +3211,7 @@
     <script src="./app/ui/sky-card.js"></script>
     <script src="./app/ui/panel-drag.js"></script>
     <script src="./app/core/time-play.js"></script>
+    <script src="./app/astronomy/epoch-vec.js"></script>
     <script src="./app/ui/time-transport.js"></script>
     <script src="./app/ui/back-nav.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
@@ -13842,15 +13843,11 @@
       function catEpochVec(arrN, getRaDec, yr, cache) {
         const C = cache || DSOL;
         if (C.vec && C.yr === yr && C.n === arrN) return C.vec;
-        const out = new Float64Array(arrN * 3);
-        for (let i = 0; i < arrN; i++) {
-          const rd = getRaDec(i);
-          const e = getApparentRaDecAtEpoch(rd.ra, rd.dec, rd.pmRA || 0, rd.pmDec || 0, yr);
-          const r = e.ra * DEG, d = e.dec * DEG, cd = Math.cos(d);
-          out[i * 3] = cd * Math.cos(r); out[i * 3 + 1] = cd * Math.sin(r); out[i * 3 + 2] = Math.sin(d);
-        }
-        C.vec = out; C.yr = yr; C.n = arrN;
-        return out;
+        const first = arrN ? getRaDec(0) : null;
+        if (!C.prep || C.prep.n !== arrN || C.first !== first) { C.prep = window.SkyEpochVec.prepare(arrN, getRaDec); C.first = first; C.vec = null; }
+        C.vec = window.SkyEpochVec.at(C.prep, yr, C.vec || new Float64Array(arrN * 3));
+        C.yr = yr; C.n = arrN;
+        return C.vec;
       }
       // Project a J2000 (or epoch) unit vector; fills _dsoP. G = {F, camD, sphS, dScale, lst}.
       function catProject(arr, o, G, globe, fast) {
@@ -21698,8 +21695,7 @@
         if (state.cosmicEpochYears !== 0 && state.cosmicEpoch !== "now") {
           epochTag = isEn ? `EPOCH ${state.cosmicEpoch}` : `${state.cosmicEpoch}`;
         } else if (state.yearOffset !== 0) {
-          const sign = state.yearOffset > 0 ? "+" : "";
-          epochTag = `${sign}${state.yearOffset.toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
+          epochTag = window.SkyTimeTransport.signedYears(state.yearOffset, state.lang);
         }
         if (state.skyMode === "system3d" && state.sys.level === "neigh") epochTag = uniEpochTag();   // SKY-112: the stars' epoch, not the planets' clock
         if (state.skyMode !== "cockpit3d" && state.skyMode !== "orbit3d") {
@@ -21709,11 +21705,9 @@
           setTxt("tm-display-time", `${tmStr} • ${dateStrFull}`);
           if (!state._tzLineAt || ts - state._tzLineAt > 1000 || ts < state._tzLineAt) { state._tzLineAt = ts; updateTmTzLine(); }
         } else if (state.timeTier === "millennia") {
-          const absYr = Math.round(new Date().getFullYear() + state.yearOffset);
-          const yrLabel = absYr >= 0 ? `${absYr.toLocaleString("en-US")} AD` : `${Math.abs(absYr).toLocaleString("en-US")} BCE`;
-          setTxt("tm-display-time", `${state.yearOffset > 0 ? "+" : ""}${state.yearOffset.toLocaleString("en-US")} (${yrLabel})`);
+          setTxt("tm-display-time", window.SkyTimeTransport.yearText("millennia", state.yearOffset, state.lang, new Date().getFullYear()));
         } else {
-          setTxt("tm-display-time", `${isEn ? "Epoch" : "Kỷ nguyên"}: ${state.cosmicEpoch}`);
+          setTxt("tm-display-time", `${isEn ? "Epoch" : "Kỷ nguyên"}: ${window.SkyTimeTransport.yearText("cosmic", state.cosmicEpochYears, state.lang, 0)}`);
         }
       }
 
@@ -22163,7 +22157,7 @@
             : "tm-year-btn shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px] font-mono hover:border-gold";
         });
         const absYr = Math.round(new Date().getFullYear() + state.yearOffset);
-        const yrText = absYr >= 0 ? `${absYr.toLocaleString("en-US")} AD` : `${Math.abs(absYr).toLocaleString("en-US")} BCE`;
+        const yrText = window.SkyTimeTransport.calendarYear(absYr, state.lang);
         let note;
         if (state.yearOffset <= -3000 && state.yearOffset >= -5500) {
           note = isEn
@@ -23790,7 +23784,7 @@
         const pcOnly = () => stage.classList.contains("sk-wide");
         const firstRow = (id) => $(id) && $(id).firstElementChild;
         window.SkyPanelDrag.attach($("sky-tools-popover"), firstRow("sky-tools-popover"), { key: "tools", stage });
-        [["physics-lab-dock", $("pl-dock-head")], ["missions-drawer"], ["meteor-radar-drawer"], ["tonight-drawer"], ["time-machine-bar"]].forEach(([id, head]) =>
+        [["physics-lab-dock", $("pl-dock-head")], ["missions-drawer"], ["meteor-radar-drawer"], ["tonight-drawer"], ["time-machine-bar"], ["tm-mini", $("tm-mini")]].forEach(([id, head]) =>
           window.SkyPanelDrag.attach($(id), head || firstRow(id), { key: id, stage, enabled: pcOnly }));
         on("btn-close-tools", "click", () => {
           const pop = $("sky-tools-popover");

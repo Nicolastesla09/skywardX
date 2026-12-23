@@ -2,13 +2,27 @@
 .tm-transport { display: flex; flex-wrap: wrap; gap: 6px; }
 .tm-t { min-width: 44px; min-height: 44px; padding: 4px 8px; border-radius: 10px; border: 1px solid rgba(223, 188, 114, 0.45);
   background: rgba(223, 188, 114, 0.12); color: #dfbc72; font: 700 12px/1.2 ui-monospace, monospace; }
-.tm-transport [data-tm="back"], .tm-transport [data-tm="fwd"] { flex: 1 1 108px; }
+/* one line each, the same height */
+.tm-transport { flex-wrap: nowrap; }
+.tm-transport .tm-t { white-space: nowrap; }
+.tm-transport [data-tm="back"], .tm-transport [data-tm="fwd"] { flex: 1 1 0; padding-left: 2px; padding-right: 2px; }
+.tm-transport [data-tm="start"] { padding-left: 6px; padding-right: 6px; }
+/* a phone gives the title its own line, so neither it nor the tabs are cut (SKY-133b) */
+#sky-stage:not(.sk-wide) .tm-head { flex-wrap: wrap; }
+#sky-stage:not(.sk-wide) .tm-head #tm-display-time { flex: 1 0 100%; white-space: normal; }
+#sky-stage:not(.sk-wide) .tm-head > div { flex: 1 0 100%; justify-content: space-between; }
 .tm-t[aria-pressed="true"] { background: #dfbc72; color: #0b0e17; }
 .tm-t:disabled { opacity: 0.35; }
 .tm-slow { font-size: 11px; color: rgba(244, 240, 232, 0.65); }
 .tm-mini { position: absolute; left: 10px; right: 10px; bottom: 56px; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 6px;
   border-radius: 16px; border: 1px solid rgba(223, 188, 114, 0.45); background: rgba(11, 14, 23, 0.94); }
 .tm-mini.hidden { display: none; }
+.tm-mini.pd-handle { position: absolute; }
+.tm-mini.pd-handle::before { top: 2px; }
 .tm-mini-info { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: 4px; }
 .tm-mini-year { font: 700 14px/1.2 ui-monospace, monospace; color: #dfbc72; }
 .tm-mini-mark { font-size: 11px; line-height: 1.2; color: rgba(244, 240, 232, 0.75); }
+/* the year and epoch shortcuts wrap on a phone instead of running off the sheet */
+#sky-stage:not(.sk-wide) #tm-panel-millennia > .overflow-x-auto { flex-wrap: wrap; overflow: visible; }
+#sky-stage:not(.sk-wide) #tm-panel-cosmic > .grid-cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#sky-stage:not(.sk-wide) .tm-transport .tm-t { font-size: 11px; letter-spacing: -0.02em; }

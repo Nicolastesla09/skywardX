@@ -3240,3 +3240,60 @@ test("SKY-133: one press plays the timeline to the future or the past, pauses, p
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-133b: nothing is cut in the time sheet, years read naturally, the on-dot stays off the words, the small bar drags on a PC", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h, lang] of [[412, 900, "vi"], [412, 900, "en"], [1366, 768, "vi"]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      const cut = () => page.evaluate(() => {
+        const bar = document.getElementById("time-machine-bar"), B = bar.getBoundingClientRect();
+        return [...bar.querySelectorAll("button, select, option:checked, p, span")].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width > 0 && e.tagName !== "OPTION" && (r.right > B.right + 1 || r.left < B.left - 1 || (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1));
+        }).map((e) => (e.id || e.dataset.tm || e.tagName) + ":" + e.textContent.trim().slice(0, 30));
+      });
+      const title = async () => { await page.waitForTimeout(500); return (await page.textContent("#tm-display-time")).trim(); };
+      await page.evaluate(() => document.getElementById("btn-toggle-timemachine").click());
+      assert.deepEqual(await cut(), [], size + " date");
+      await page.click("#tm-tier-millennia");
+      const year = new Date().getFullYear();
+      assert.equal(await title(), lang === "en" ? String(year) : "Năm " + year, size);
+      assert.deepEqual(await cut(), [], size + " millennia");
+      const boxes = [];
+      for (const k of ["start", "back", "fwd", "speed"]) boxes.push(await page.locator(`#tm-panel-millennia [data-tm="${k}"]`).boundingBox());
+      assert.ok(boxes.every((b) => Math.abs(b.height - boxes[0].height) < 1 && b.height <= 46), size + " one line each " + JSON.stringify(boxes.map((b) => b.height)));
+      await page.evaluate(() => window.__skyDebug.setYear(-4025));
+      assert.match(await title(), lang === "en" ? /^\d{4} BC$/ : /^\d{4} TCN$/, size);
+      await page.waitForFunction((re) => new RegExp(re).test(document.getElementById("hud-time-mini").textContent), lang === "en" ? "−4,025 yr" : "−4\\.025 năm", { timeout: 15000 });
+      await page.click("#tm-tier-cosmic");
+      assert.deepEqual(await cut(), [], size + " cosmic");
+      assert.doesNotMatch(await title(), /now|Myr|kyr/, size);
+      if (w > 900) {
+        await page.click('#tm-panel-cosmic [data-tm="fwd"]');
+        const a = await page.locator("#tm-mini").boundingBox();
+        await page.mouse.move(a.x + 40, a.y + a.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(a.x + 40 - 150, a.y - 200, { steps: 6 });
+        await page.mouse.up();
+        const b = await page.locator("#tm-mini").boundingBox();
+        assert.ok(a.y - b.y > 150 && a.x - b.x > 100 && Math.abs(a.width - b.width) < 2, size + " the small bar moved " + JSON.stringify({ a, b }));
+        await page.click("#tm-mini-close");
+      }
+      // the tools panel: the dot of an "on" switch is clear of its words
+      await page.evaluate(() => { document.getElementById("time-machine-bar").classList.add("hidden"); document.getElementById("btn-toggle-tools").click(); });
+      await page.waitForTimeout(400);
+      const hit = await page.evaluate(() => [...document.querySelectorAll('#sky-tools-popover [id^="btn-toggle-"][aria-pressed="true"]')].filter((b) => {
+        const s = getComputedStyle(b, "::after"), r = b.getBoundingClientRect(), bw = parseFloat(getComputedStyle(b).borderTopWidth) || 0;
+        const dot = { top: r.top + bw + parseFloat(s.top), right: r.right - bw - parseFloat(s.right) };
+        dot.bottom = dot.top + parseFloat(s.height); dot.left = dot.right - parseFloat(s.width);
+        const range = document.createRange(); range.selectNodeContents(b);
+        return [...range.getClientRects()].some((t) => t.left < dot.right && dot.left < t.right && t.top + (t.height - 11) / 2 < dot.bottom && dot.top < t.bottom);
+      }).map((b) => b.id));
+      assert.deepEqual(hit, [], size + " dot on the words");
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

@@ -2999,6 +2999,11 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
         const where = size + " " + mode, a = await sky();
         await eye(true);
         const b = await sky();
+        // the moons of the 3D view run round the planet in seconds: one that has just gone behind it must be named again, toolbars still hidden
+        if (mode === "orbit3d") {
+          await page.waitForFunction((words) => words.filter((t) => window.__drawn.has(t)).length >= words.length * 0.8, a.words, { timeout: 40000 }).catch(() => {});
+          b.words = await page.evaluate(() => [...window.__drawn]);
+        }
         assert.deepEqual(await bars(), [], where + " every toolbar is gone");
         assert.deepEqual(b.flags, a.flags, where + " no display switch is touched");
         if (mode === "cockpit3d") assert.deepEqual(b.hits, a.hits, where + " the same moons and marks");
@@ -3355,5 +3360,101 @@ test("SKY-121: flying to Uranus, Neptune, Pluto or the Earth shows that globe, n
     // the new entries are for the cockpit alone: the dome and the globe draw what they drew
     assert.deepEqual(await page.evaluate(() => window.SkyWebGLEngine.debugCockpitHero().shared.filter((k) => ["Uranus", "Neptune", "Pluto", "Earth"].includes(k))), []);
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-122: the globe can be spun slower, faster or held still, on a phone and a PC, and the choice travels with you", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h, lang] of [[412, 900, "vi"], [1366, 768, "vi"], [412, 900, "en"]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      const spin = () => page.evaluate(() => window.SkyWebGLEngine.debugSpin());
+      const text = () => page.evaluate(() => (document.getElementById("spin-ctl") && !document.getElementById("spin-ctl").hidden ? document.getElementById("spin-ctl").textContent : null));
+      const press = (k) => page.click(`#spin-ctl [data-spin="${k}"]`);
+      const turned = async (scene, ms) => {
+        const a = (await spin())[scene]; await page.waitForTimeout(ms);
+        const b = (await spin())[scene]; return Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+      };
+      const clear = () => page.evaluate(() => {
+        const c = document.getElementById("spin-ctl"), r = c.getBoundingClientRect(), s = document.getElementById("sky-stage").getBoundingClientRect(), bad = [];
+        if (r.left < s.left || r.right > s.right + 1 || r.top < s.top || r.bottom > s.bottom + 1) bad.push("outside");
+        for (const b of c.querySelectorAll("button:not([hidden])")) { const q = b.getBoundingClientRect(); if (q.width < 44 || q.height < 44) bad.push("small " + b.textContent); if (!c.contains(document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2))) bad.push("covered " + b.textContent); }
+        for (const id of ["sys-strip", "sky-zoom-rocker", "orbit-controls", "cockpit-controls", "system-controls"]) {
+          const e = document.getElementById(id); if (!e || e.hidden || e.classList.contains("hidden")) continue;
+          const q = e.getBoundingClientRect(); if (q.width && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom) bad.push("over " + id);
+        }
+        return bad;
+      });
+
+      // 3D planet view
+      await page.evaluate(() => window.__skyDebug.openOrbit("Jupiter"));
+      await page.waitForFunction(() => { const c = document.getElementById("spin-ctl"); return c && !c.hidden; }, null, { timeout: 20000 });
+      assert.match(await text(), lang === "en" ? /Real: 9 h 56 min per turn/ : /Thật: 9 giờ 56 phút\/vòng/, size);
+      await page.waitForTimeout(1500);
+      assert.deepEqual(await clear(), [], size + " orbit");
+      for (let i = 0; i < 3; i++) await press("faster");
+      assert.match(await text(), lang === "en" ? /6 s per turn/ : /6 s\/vòng/, size);
+      const sim0 = await page.evaluate(() => window.__skyDebug.getSimMs()), t0 = Date.now();
+      assert.ok((await turned("orbit", 700)) > 0.3, size + " fast turns");
+      const sim1 = await page.evaluate(() => window.__skyDebug.getSimMs());
+      assert.ok(sim1 - sim0 < Date.now() - t0 + 2000, size + " the clock did not jump " + (sim1 - sim0));
+      await press("toggle");
+      assert.ok((await turned("orbit", 2000)) < 1e-6, size + " held still");
+      assert.match(await text(), lang === "en" ? /Standing still/ : /Đứng yên/, size);
+      await press("toggle");
+
+      // a galaxy has no spin to set
+      await page.evaluate(() => window.__skyDebug.openOrbit("M31"));
+      await page.waitForTimeout(800);
+      assert.equal(await text(), null, size + " no spin control for a galaxy");
+
+      // the choice travels: another planet, then the cockpit
+      await page.evaluate(() => window.__skyDebug.openOrbit("Saturn"));
+      await page.waitForTimeout(800);
+      assert.match(await text(), lang === "en" ? /10 h 39 min.*6 s per turn/ : /10 giờ 39 phút.*6 s\/vòng/, size);
+      await press("slower");
+      await page.evaluate(() => window.__skyDebug.startCockpit("Jupiter", 0.96));
+      await page.waitForFunction(() => { const c = document.getElementById("spin-ctl"); return c && !c.hidden; }, null, { timeout: 20000 });
+      await page.waitForTimeout(1500);
+      assert.match(await text(), lang === "en" ? /20 s per turn/ : /20 s\/vòng/, size);
+      assert.deepEqual(await clear(), [], size + " cockpit");
+      // radians per second on the page's own clock: 2π/20 = 0.314
+      const rate = await page.evaluate(async () => {
+        const read = () => [window.SkyWebGLEngine.debugSpin().cockpit, performance.now()];
+        const frame = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0)));
+        await frame(); const [a, t0] = read();
+        await new Promise((ok) => setTimeout(ok, 2000));
+        await frame(); const [b, t1] = read();
+        return ((b - a + 4 * Math.PI) % (2 * Math.PI)) / ((t1 - t0) / 1000);
+      });
+      assert.ok(rate > 0.25 && rate < 0.38, size + " 20 s per turn " + rate);
+      await page.evaluate(() => window.__skyDebug.startCockpit("Jupiter", 0.4));
+      await page.waitForTimeout(600);
+      assert.equal(await text(), null, size + " not while still far away");
+
+      // the universe map, following a planet
+      await page.evaluate(() => window.__skyDebug.openSystem());
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => window.__skyDebug.sysSelect("Jupiter"));
+      await page.waitForTimeout(2500);
+      await page.evaluate(() => { const c = document.getElementById("sys-card"); if (c) c.classList.add("hidden"); });
+      await page.waitForTimeout(500);
+      assert.match(await text(), lang === "en" ? /20 s per turn/ : /20 s\/vòng/, size);
+      assert.deepEqual(await clear(), [], size + " system");
+      assert.ok((await turned("system", 1000)) > 0.2, size + " follows the choice on the map");
+      // back to the real speed from the chip
+      await page.click('#spin-ctl .spc-chip');
+      await page.waitForTimeout(900);
+      assert.match(await text(), lang === "en" ? /Real speed/ : /Tốc độ thật/, size);
+      assert.ok((await turned("system", 1000)) < 0.01, size + " real again");
+      assert.equal(await page.locator("#spin-ctl .spc-chip").isVisible(), false);
+      // the eye button takes the control away with the toolbars
+      await page.evaluate(() => document.getElementById("btn-immersive").click());
+      await page.waitForTimeout(500);
+      assert.equal(await page.locator("#spin-ctl").isVisible(), false, size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });

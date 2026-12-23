@@ -734,6 +734,7 @@
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
+  <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
 </head>
 <body>
@@ -3212,6 +3213,8 @@
     <script src="./app/ui/panel-drag.js"></script>
     <script src="./app/core/time-play.js"></script>
     <script src="./app/astronomy/epoch-vec.js"></script>
+    <script src="./app/astronomy/body-spin.js"></script>
+    <script src="./app/ui/spin-control.js"></script>
     <script src="./app/ui/time-transport.js"></script>
     <script src="./app/ui/back-nav.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
@@ -5515,6 +5518,7 @@
         meteors: [],
         meteorForecast: null,
         lastMeteorCalc: 0,
+        spin: { mode: null, paused: false },   // SKY-122
         cockpitTargetHit: null,
         cockpit: {
           originType: "gps",
@@ -11534,7 +11538,7 @@
       }
       /* The hint and the player sit at the bottom, just above whatever sheet or bar is open there,
          so they never cover the sky in the middle of the screen. */
-      const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "sky-hit-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
+      const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "sky-hit-card", "spin-ctl", "target-hud", "sky-quick-bar", "app-bottom-nav"];
       let guidePlaceT = null;
       /* SKY-117b: while a card or a page is open, the invitation waits and the player sits on its bottom edge,
          in room the page gives up, so neither covers what is being read. */
@@ -16340,6 +16344,7 @@
         orb.fxByBody[fx.body] = fxId;
         orb.fxStartTs = state.lastFrameTime || performance.now();
         orb.autoSpin = false;
+        if (state.spin.mode && state.spin.mode !== "real") state.spin.paused = true;   // the story looks at one place: hold it
         orb.velLon = 0;
         orb.velLat = 0;
         orb.fxFactOpen = true;
@@ -18099,6 +18104,7 @@
         f.edgeView = !!s.edge;
         sysAxesFrame(f, simMs);
         sysMoonsFrame(f, simMs);
+        f.spin = sysSpin(f);
         s.fade = s.fadeStart ? Math.min(1, Math.max(0, (performance.now() - s.fadeStart) / 400)) : 1;
         f.fade = s.fade;
 
@@ -19964,9 +19970,7 @@
             orb.velLon *= dec;
             orb.velLat *= dec;
           }
-          if (!rtEff && orb.autoSpin && orb.dist >= 1.38 && performance.now() - (orb.lastInteract || 0) > 1500) {
-            orb.spinPhase += dt * 0.14;
-          }
+
         }
 
         if (!state.webglReady) {
@@ -21515,10 +21519,97 @@
       let skyTouchedAt = performance.now();
       ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"].forEach((ev) =>
         document.addEventListener(ev, (e) => { if (ev !== "pointermove" || e.buttons || e.pointerType === "touch") skyTouchedAt = performance.now(); }, { passive: true, capture: true }));
+      /* SKY-122: the spin control. One choice (state.spin) for every scene, kept from planet to planet; the module keeps
+         an angle per scene. Only the drawn globe turns: the clock, the light and the moons stay true. */
+      const spinScenes = window.SkyBodySpin ? { orbit: window.SkyBodySpin.create(), cockpit: window.SkyBodySpin.create(), system: window.SkyBodySpin.create() } : null;
+      let spinControl = null, spinCtx = null, spinDt = 0;
+      /* what the control speaks about on this screen: {id, dflt, hasReal}, or null when there is no globe to turn */
+      function spinContext() {
+        const m = state.skyMode;
+        if (m === "orbit3d") {
+          const o = getOrbitTargetObj(); if (!o || /^(blackhole|galaxy|nebula|cluster)$/.test(o.type)) return null;
+          const rt = orbitRtEffective() && !!state.orbit.rtFrame;
+          return { id: o.id, rt, hasReal: rt, dflt: rt ? { mode: "real" } : { mode: "slow", paused: !state.orbit.autoSpin }, show: true };
+        }
+        if (m === "cockpit3d") {
+          const route = getCockpitRouteInfo(), o = route && route.destObj;
+          if (!o || !(o.type === "planet" || o.type === "exoplanet" || o.type === "star")) return null;
+          return { id: o.id, hasReal: false, dflt: { mode: "slow" }, show: (state.cockpit.progress || 0) >= 0.9 };
+        }
+        if (m === "system3d") {
+          const s = state.sys, id = s.focusId;
+          if (s.level !== "solar" || !id || id === "Sun" || !window.SkyBodySpin.PERIOD[id]) return null;
+          return { id, hasReal: true, dflt: { mode: "real" }, show: true };
+        }
+        return null;
+      }
+      function spinFrame(dt) {
+        const B = window.SkyBodySpin, out = { orbit: null, cockpit: null };
+        spinDt = dt;
+        spinCtx = B ? spinContext() : null;
+        const c = spinCtx;
+        if (c && state.skyMode === "orbit3d") {
+          const orb = state.orbit, s = spinScenes.orbit, eff = B.effective(state.spin, c.dflt, c.hasReal);
+          if (s.id !== c.id) { s.id = c.id; s.away = false; }
+          if (c.rt) {
+            const f = orb.rtFrame, r = B.advance(s, eff, dt, (f.W + (f.texLon0 || 0)) * DEG, comfortReduced(), B.direction(c.id));
+            out.orbit = r.own ? r.rad : null;
+          } else {
+            // the story and the "look at this place" moves write spinPhase, so it stays the truth; a touch holds it for a moment
+            s.rad = orb.spinPhase || 0;
+            if (orb.dist >= 1.38 && performance.now() - (orb.lastInteract || 0) > 1500)
+              orb.spinPhase = B.advance(s, eff, dt, null, false, c.id === "Venus" ? 1 : B.direction(c.id)).rad;   // the engine mirrors Venus itself
+          }
+        } else if (c && state.skyMode === "cockpit3d") {
+          const s = spinScenes.cockpit;
+          out.cockpit = B.advance(s, B.effective(state.spin, c.dflt, false), dt, null, false, B.direction(c.id)).rad;
+        }
+        drawSpinControl();
+        return out;
+      }
+      /* the followed body of the universe map: {id, rad}; rad is null while the real angle is the one to draw */
+      function sysSpin(f) {
+        const B = window.SkyBodySpin, id = state.sys.focusId;
+        if (!B || state.sys.level !== "solar" || !id || id === "Sun" || !f.W || f.W[id] === undefined) return null;
+        const s = spinScenes.system, RT = window.SkyOrbitRealtime;
+        if (s.id !== id) { s.id = id; s.away = false; }
+        const real = (f.W[id] + ((RT && RT.TEX_LON0 && RT.TEX_LON0[id]) || 0)) * DEG;
+        const r = B.advance(s, B.effective(state.spin, { mode: "real" }, true), spinDt, real, comfortReduced(), B.direction(id));
+        return { id, rad: r.own ? r.rad : null };
+      }
+      const spinCovered = () => {
+        const st = $("sky-stage"); if (!st || st.clientWidth >= 900) return false;
+        return ["sys-card", "orb-pick-card", "sky-hit-card"].some((id) => { const e = $(id); return e && !e.hidden && !e.classList.contains("hidden"); });
+      };
+      function drawSpinControl() {
+        const B = window.SkyBodySpin, st = $("sky-stage");
+        if (!B || !st || !window.SkySpinControl) return;
+        if (!spinControl) spinControl = window.SkySpinControl.init(st, pressSpin);
+        const c = spinCtx;
+        if (!c || !c.show || state.immersive || spinCovered()) { spinControl.show(null); return; }
+        const eff = B.effective(state.spin, c.dflt, c.hasReal);
+        spinControl.show({ lang: state.lang, period: B.periodText(c.id, state.lang), speed: B.speedText(c.id, eff, state.lang), paused: eff.paused, chip: c.hasReal && eff.mode !== "real" });
+        // on a phone it rides level with the zoom stack, above whatever sheet is open
+        const el = $("spin-ctl"), wide = st.classList.contains("sk-wide"), rk = $("sky-zoom-rocker");
+        const b = wide ? "" : (rk && rk.style.bottom) || "";
+        if (el.style.bottom !== b) el.style.bottom = b;
+      }
+      function pressSpin(what) {
+        const B = window.SkyBodySpin, c = spinCtx;
+        if (!B || !c) return;
+        if (what === "real") B.setReal(state.spin); else B.step(state.spin, what, c.dflt, c.hasReal);
+        drawSpinControl();
+      }
+      const spinMoving = () => {
+        const c = spinCtx;
+        if (!c || !c.show) return false;
+        const e = window.SkyBodySpin.effective(state.spin, c.dflt, c.hasReal);
+        return !e.paused && e.mode !== "real";
+      };
       function skyFpsCap() {
         const idle = performance.now() - skyTouchedAt;
         if (idle < 3000) return 60;
-        let moving = !!state.slewingTo || !!state.timelapseOn || !!(tmTransport && tmTransport.playing());
+        let moving = !!state.slewingTo || !!state.timelapseOn || !!(tmTransport && tmTransport.playing()) || spinMoving();
         if (!moving && state.skyMode === "system3d") { try { const r = sysRate(); moving = r !== 0 && r !== 1; } catch (e) {} }
         return moving || idle < 20000 ? 30 : 20;
       }
@@ -21529,6 +21620,8 @@
         if (!ctx || cw <= 0 || ch <= 0) return;
 
         const dt = state.lastFrameTime ? Math.min(0.05, (ts - state.lastFrameTime) / 1000) : 0.016;
+        // the spin keeps real time even on a slow phone, so "20 s per turn" stays true (the easing below is capped tighter)
+        const spinNow = spinFrame(state.lastFrameTime ? Math.min(0.5, (ts - state.lastFrameTime) / 1000) : 0.016);
         state.lastFrameTime = ts;
         // SKY-055: easing and fling are tuned per 60 Hz frame; scale them by the real frame time (the loop runs at 20–60 fps)
         const F = state.frameF = Math.max(0.25, Math.min(3, dt / 0.016667));
@@ -21689,6 +21782,8 @@
             orbitLatDeg: state.orbit.latDeg || 0,
             orbitDist: state.orbit.dist || 2.85,
             orbitSpinRad: state.orbit.spinPhase || 0,
+            orbitSpinOverride: spinNow.orbit,
+            ckSpinRad: spinNow.cockpit,
             orbitRt: state.skyMode === "orbit3d" && orbitRtEffective() ? state.orbit.rtFrame : null,
             orbitSkyRaDec: state.skyMode === "orbit3d" && orbitRtEffective() && state.orbit.rtAnchor ? [state.orbit.rtAnchor.ra, state.orbit.rtAnchor.dec] : null,
             orbitPin: state.skyMode === "orbit3d" && orbitRtEffective() ? (state.orbit.pinOverride ? { lat: state.orbit.pinOverride.lat, lon: state.orbit.pinOverride.lon } : (state.orbit.targetId === "Earth" ? { lat: state.profile.lat, lon: state.profile.lon } : null)) : null,
@@ -24039,8 +24134,8 @@
         });
         on("orb-btn-spin", "click", () => {
           if (orbitRtEffective()) { toggleTimelapse(); return; }
-          state.orbit.autoSpin = !state.orbit.autoSpin;
-          syncOrbitControlsUI();
+          if (state.spin.mode) pressSpin("toggle");
+          else { state.orbit.autoSpin = !state.orbit.autoSpin; syncOrbitControlsUI(); }
         });
         on("orb-btn-realtime", "click", () => setOrbitRealtime(!state.orbit.realtime));
         on("orb-btn-now", "click", () => { goLiveTime(); showToast(t("sysLive")); });

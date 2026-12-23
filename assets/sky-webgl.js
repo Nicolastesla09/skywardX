@@ -2814,7 +2814,10 @@
     ck.cloudPoints.visible = false;
     if (ck.craftHero) ck.craftHero.visible = false;
     ck.bhActive = false;
+    const spinRad = p && p.ckSpinRad != null ? p.ckSpinRad : null;
     if (!targetObj || targetObj.type !== "planet") ck.hdFor = "";
+    ck.stellarGroup.rotation.y = spinRad || 0;
+    ck.exoMesh.rotation.y = spinRad || 0;
 
     if (!targetObj) {
       clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
@@ -2844,7 +2847,8 @@
     } else if (tType === "planet" && ck.planetMeshes[targetObj.id]) {
       const m = ck.planetMeshes[targetObj.id];
       m.visible = true;
-      m.rotation.y = timeSec * 0.14;
+      // the ball turns; Saturn's tilted ring stays where it is instead of wobbling round with it
+      m.children[0].rotation.y = spinRad != null ? spinRad : timeSec * 0.14;
       const mat = ck.planetMaterials[targetObj.id];
       // SKY-121: the 2K map is asked for once per destination, and worn while it is in memory
       if (ck.hdFor !== targetObj.id) { ck.hdFor = targetObj.id; engine.ensureOrbitTextures(targetObj.id); }
@@ -2862,7 +2866,7 @@
       ck.craftHero.rotation.set(0.35, timeSec * 0.35, 0.12);
     } else if (tType === "exoplanet") {
       ck.exoMesh.visible = true;
-      ck.exoMat.uniforms.uTime.value = timeSec;
+      ck.exoMat.uniforms.uTime.value = spinRad != null ? 0 : timeSec;
       ck.exoMat.uniforms.uSeed.value = (hashStr(targetObj.id) % 1000) * 0.017;
       const c = new THREE.Color(targetObj.color || "#4AC29A");
       ck.exoMat.uniforms.uAtmoColor.value.copy(c);
@@ -4859,6 +4863,7 @@
       const b = S.bodies[i];
       const w = f.W[b.id];
       if (w !== undefined) b.spin.rotation.y = (w + ((RT && RT.TEX_LON0 && RT.TEX_LON0[b.id]) || 0)) * DEG;
+      if (f.spin && f.spin.id === b.id) { S.spinId = b.id; if (f.spin.rad != null) b.spin.rotation.y = f.spin.rad; }
     }
     sysBodyLooks(S, f, cam, wpp, ts);
     {
@@ -6623,7 +6628,8 @@
         T.c.set(-rt.PQ[0], -rt.PQ[1], -rt.PQ[2]).applyMatrix3(C);
         T.m4.makeBasis(T.a, T.b, T.c);
         orb.rtQuat.setFromRotationMatrix(T.m4);
-        orb.spinRoot.rotation.set(0, ((rt.W || 0) + (rt.texLon0 || 0)) * DEG, 0);
+        const over = p.orbitSpinOverride;   // SKY-122: the spin control turns the drawn globe only
+        orb.spinRoot.rotation.set(0, over != null ? over : ((rt.W || 0) + (rt.texLon0 || 0)) * DEG, 0);
       } else {
         orb.spinRoot.rotation.set(0, retro * (p.orbitSpinRad || 0), 0);
       }
@@ -7036,6 +7042,13 @@
     const mat = planet && ck.planetMaterials[planet], tex = mat && mat.uniforms && mat.uniforms.uMap.value;
     return { planet, stellar: ck.stellarGroup.visible, hd: !!tex && tex === engine.textures[planet.toLowerCase() + "_map_hd"],
       shared: Object.keys(engine.globe.planets || {}).concat(Object.keys(engine.dome.planets || {})) };
+  };
+  /* the angle each scene is drawing its globe at (rad) */
+  engine.debugSpin = function () {
+    const o = engine.orbit, ck = engine.cockpit, S = engine.system;
+    const k = ck && ck.planetMeshes && Object.keys(ck.planetMeshes).find((id) => ck.planetMeshes[id].visible);
+    const hero = k ? ck.planetMeshes[k].children[0].rotation.y : null;
+    return { orbit: o ? o.spinRoot.rotation.y : null, cockpit: hero, system: S && S.spinId && S.byBody[S.spinId] ? S.byBody[S.spinId].spin.rotation.y : null };
   };
   engine.debugMoonNdc = function () {
     const o = engine.orbit; if (!o) return [];

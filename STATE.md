@@ -136,7 +136,9 @@ Xong: bay tới Sao Thiên Vương, Sao Hải Vương, Diêm Vương, Trái Đ�
 
 **Nghiệm thu:** bay tới 3 hành tinh trên thấy quả cầu, `ck.stellarGroup.visible === false`.
 
-### [ ] SKY-122. Điều khiển quay ngay trên màn hình
+### [x] SKY-122. Điều khiển quay ngay trên màn hình
+
+Xong: `app/astronomy/body-spin.js`, `app/ui/spin-control.js`, `assets/spin-control.css`. Một lựa chọn dùng chung cho Soi 3D, Du hành và bản đồ vũ trụ; chỉ quả cầu quay, đồng hồ không đổi. Ẩn với thiên hà, tinh vân, cụm sao, hố đen. Test SKY-119 lúc đạt lúc lỗi vì vệ tinh trong Soi 3D chạy nhanh và có lúc đi khuất: test giờ chờ nhãn hiện lại. Chưa thử trên điện thoại thật.
 
 **A. `app/astronomy/body-spin.js`**
 - `create({mode})` → `{mode, paused, rad}`; hàm `advance(s, dtSec, realRad|null)`, `faster`, `slower`, `togglePause`, `setReal`, `label(s, lang)`.

@@ -7,7 +7,7 @@
   <meta name="description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SkywardX" />
-  <meta property="og:url" content="https://skywardx.netlify.app/" />
+  <meta property="og:url" content="https://skywardx.pages.dev/" />
   <meta property="og:title" content="SkywardX - Bản đồ sao trực tiếp · Live star map" />
   <meta property="og:description" content="Xem bầu trời sao và hành tinh ngay lúc này, tính trên máy bạn. See the stars and planets above you right now, computed on your own device." />
   <meta property="og:locale" content="vi_VN" />
@@ -3164,6 +3164,7 @@
   </div>
 
   <script src="./app/core/comfort.js"></script>
+  <script src="./app/core/site-config.js"></script>
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
@@ -12612,12 +12613,12 @@
       /* SKY-047: 🔔 Thông Báo — the owner's posts from assets/news.json (fetched fresh, kept for offline) and the
          coming week's sky events for the user's place. Everything is rendered with textContent. */
       const NEWS = { feed: [], fetchedAt: 0, loading: false, failed: false };
-      const NEWS_SITE = "https://skywardx.netlify.app/assets/news.json";
+      const NEWS_SITE = window.SkySite && window.SkySite.origin ? window.SkySite.origin + "/assets/news.json" : "";
       function newsUrls() {
         const dbg = /[?&]debug=1\b/.test(location.search) && typeof window.SKYWARD_NEWS_URL === "string" ? [window.SKYWARD_NEWS_URL] : [];
         const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
         // the Android app reads the live site first (its bundled copy is only as new as the last build)
-        return dbg.concat(native ? [NEWS_SITE, "./assets/news.json"] : ["./assets/news.json"]);
+        return dbg.concat(native && NEWS_SITE ? [NEWS_SITE, "./assets/news.json"] : ["./assets/news.json"]);
       }
       function newsSeen() { return window.SkyNews ? window.SkyNews.parseSeen(storageGet(window.SkyNews.KEY_SEEN)) : []; }
       const NEWS_EV = { key: "", events: [] };

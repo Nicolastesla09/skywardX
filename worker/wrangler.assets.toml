@@ -1,0 +1,29 @@
+# SKY-140b: ALTERNATIVE to Cloudflare Pages, not in use. One Worker serves the site and the API.
+# Used only with `-c wrangler.assets.toml`. It is deliberately a different Worker name with a placeholder
+# database, so it cannot replace or touch the production Worker (skywardx-api) by accident.
+# Before real use, copy the remaining vars from wrangler.toml and fill the placeholders (docs/CLOUDFLARE.md).
+# Build first: node tools/build-site.mjs
+name = "skywardx-web"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# Missing file -> dist/404.html with status 404; /api/* always runs the Worker (JSON 404 for unknown paths).
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
+
+[vars]
+ALLOWED_ORIGIN = "https://WEB-ORIGIN.invalid"
+ALLOWED_NATIVE_ORIGINS = "https://localhost,capacitor://localhost"
+BILLING_MODE = "disabled"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "skywardx-licenses"
+database_id = "WEB_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true

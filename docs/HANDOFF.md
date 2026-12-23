@@ -1,5 +1,15 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-140 Cloudflare (2026-12-23) — branch `feat/sky-140-cloudflare-site`, not pushed, not deployed
+
+- State and every owner step: `docs/CLOUDFLARE.md`. Netlify is deleted; the sections below that mention it are history.
+- Commits: `255e9af` (SKY-140a D1), `0bd663f` (SKY-140b Pages), `b39c444` (SKY-143 service worker), `e5f32ec` (SKY-140c feedback), then SKY-140d docs.
+- Claude wrote the code (owner exception for this batch only); the normal roles in `AGENTS.md` stand.
+- Next: independent review, then the owner's checklist. Production still has no API on `skywardx.pages.dev`.
+- Local test: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`.
+
+## Before SKY-140
+
 - **Branch**: `main` (latest `feat/compass-clearance-and-cosmic-audio` off `bef1969`)
 - **Last Updated**: 2026-12-14
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)

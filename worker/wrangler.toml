@@ -2,9 +2,10 @@ name = "skywardx-api"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
-# Configure SKYWARD_API_ORIGIN in Netlify to use first-party cookies.
+# The site (Cloudflare Pages) forwards /api/* here through a service binding: docs/CLOUDFLARE.md.
+# Google sign-in returns to this origin, so it must be the address people actually open.
 [vars]
-ALLOWED_ORIGIN = "https://skywardx.netlify.app"
+ALLOWED_ORIGIN = "https://skywardx.pages.dev"
 ALLOWED_NATIVE_ORIGINS = "https://localhost,capacitor://localhost"
 # SHA-256 of the normalized owner's email (lengocson0309@gmail.com).
 FOUNDER_EMAIL_SHA256 = "70fca27e62c66d0e5758b6b9f283fb021a60e1ec5b4b4ff08bd32ad46c6860b5"
@@ -20,6 +21,7 @@ R2_ENDPOINT = "https://<ACCOUNT_ID>.r2.cloudflarestorage.com"
 binding = "DB"
 database_name = "skywardx-licenses"
 database_id = "a564a70b-e799-48a6-b337-ea0999383886"
+migrations_dir = "migrations"
 
 [observability]
 enabled = true
@@ -31,6 +33,32 @@ head_sampling_rate = 1
 [observability.traces]
 enabled = true
 head_sampling_rate = 0.05
+
+# SKY-140a staging: only reached with `--env staging`. It is a separate Worker (skywardx-api-staging) with
+# its own database, so a command without --env can never carry staging values or a placeholder into
+# production. vars and bindings are not inherited by environments: everything is repeated here. The D1 id
+# below is a placeholder, so remote staging commands fail until the owner creates that database.
+[env.staging]
+name = "skywardx-api-staging"
+
+[env.staging.vars]
+ALLOWED_ORIGIN = "https://STAGING-ORIGIN.invalid"
+ALLOWED_NATIVE_ORIGINS = "https://localhost,capacitor://localhost"
+FOUNDER_EMAIL_SHA256 = "70fca27e62c66d0e5758b6b9f283fb021a60e1ec5b4b4ff08bd32ad46c6860b5"
+GOOGLE_WEB_CLIENT_ID = ""
+GOOGLE_ANDROID_CLIENT_ID = ""
+BILLING_MODE = "disabled"
+R2_BUCKET = "skywardx-pro-assets-staging"
+R2_ENDPOINT = "https://<ACCOUNT_ID>.r2.cloudflarestorage.com"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "skywardx-licenses-staging"
+database_id = "STAGING_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[env.staging.observability]
+enabled = true
 
 # Server-only secrets (set via `wrangler secret put`):
 #   JWT_SECRET

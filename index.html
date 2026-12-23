@@ -2796,6 +2796,8 @@
               <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
               <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
                 class="block w-full text-center py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition">💬 Gửi góp ý / Báo lỗi</a>
+              <a id="privacy-link" href="./assets/privacy.html" target="_blank" rel="noopener"
+                class="block w-full text-center py-2.5 px-3 rounded-xl bg-surface border border-gold/50 text-gold text-xs font-bold">🔒 Quyền riêng tư (bản nháp)</a>
             </div>
           </div>
         </section>
@@ -22304,6 +22306,8 @@
         setTxt("comfort-motion-lbl", en ? "Reduce motion" : "Giảm chuyển động");
         setTxt("comfort-backup-desc", en ? "Back up your birth profile, your relatives' names and birth data, your place and settings to a file on this device, to open them on another one. Anyone with the file can read these, so keep it private. Nothing is sent online."
           : "Sao lưu hồ sơ bản mệnh của bạn, tên và dữ liệu sinh của người thân, vị trí và cài đặt vào một file trên máy, để mở lại trên máy khác. Ai có file đều đọc được các thông tin này, hãy giữ riêng. Không gửi lên mạng.");
+        setTxt("privacy-link", en ? "🔒 Privacy (draft)" : "🔒 Quyền riêng tư (bản nháp)");
+        { const a = $("privacy-link"); if (a) a.setAttribute("href", "./assets/privacy.html" + (en ? "#en" : "#vi")); }
         setTxt("comfort-export", en ? "⬇ Export file" : "⬇ Xuất file");
         setTxt("comfort-import", en ? "⬆ Import file" : "⬆ Nhập file");
         setTxt("net-pill", en ? "📡 Offline · the sky is still computed on this device" : "📡 Ngoại tuyến · bầu trời vẫn tính trên máy");

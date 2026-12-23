@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky147-1";
+const CACHE_NAME = "skywardx-v3.6-sky148-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -65,6 +65,7 @@ const CORE_ASSETS = [
   "./assets/vendor/katex/fonts/KaTeX_Size4-Regular.woff2",
   "./assets/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
   "./assets/account.js",
+  "./assets/privacy.html",
   "./assets/vendor/astronomy.browser.min.js",
   "./assets/orbit-realtime.js",
   "./assets/solar-system.js",

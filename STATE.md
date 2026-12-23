@@ -126,7 +126,9 @@ Xong: chế độ Bề Mặt có đủ vệ tinh chính, có tên và bấm đư
 
 **Nghiệm thu:** Soi 3D Sao Thổ có 7 vệ tinh có tên, chạm được; Thiên Vương 5; Hải Vương có Triton; Diêm Vương có Charon.
 
-### [ ] SKY-121. Hành tinh còn thiếu trong Du hành
+### [x] SKY-121. Hành tinh còn thiếu trong Du hành
+
+Xong: bay tới Sao Thiên Vương, Sao Hải Vương, Diêm Vương, Trái Đất thấy quả cầu (không còn hiện thành ngôi sao); bản đồ 2K được nạp khi đổi đích. Thiên Vương và Diêm Vương còn là màu trơn (đã chỉnh tối để ra đúng màu trên màn hình), đợt bề mặt làm sau.
 
 - `createPlanetRegistry`: thêm Uranus `#A9DDE3`, Neptune `#4F74D9`, Pluto `#CDB59A`, Earth.
 - `updateHeroTarget`: gọi `engine.ensureOrbitTextures(id)` **một lần khi đổi đích** và gán `*_map_hd` khi có (Neptune, Earth, Mars, Jupiter, Saturn đã có bản 2K). Uranus và Pluto dùng màu trơn, đợt bề mặt sẽ làm sau.

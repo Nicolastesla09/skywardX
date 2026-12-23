@@ -1652,7 +1652,7 @@
     });
   }
 
-  function createPlanetRegistry(THREE, radiusBase, withSaturnRingMatTarget) {
+  function createPlanetRegistry(THREE, radiusBase, withSaturnRingMatTarget, extraIds) {
     const sphereGeo = new THREE.SphereGeometry(radiusBase, 32, 24);
     const defs = {
       Sun:     { base: "#FFD98E", rim: "#FFAA44", amb: 1.0, em: 1.0 },
@@ -1663,6 +1663,14 @@
       Jupiter: { base: "#E6C79C", rim: "#F5DCBC", amb: 0.34, em: 0.0 },
       Saturn:  { base: "#DFC896", rim: "#F0DFA8", amb: 0.36, em: 0.0 },
     };
+    /* SKY-121: worlds only the cockpit flies to; the globe and the dome draw what they drew */
+    const extras = {
+      Uranus:  { base: "#86B6BD", rim: "#A9DDE3", amb: 0.34, em: 0.0 },
+      Neptune: { base: "#4F74D9", rim: "#7F9CEB", amb: 0.32, em: 0.0 },
+      Pluto:   { base: "#A8937B", rim: "#CDB59A", amb: 0.24, em: 0.0 },
+      Earth:   { base: "#3D6FB6", rim: "#8FC0FF", amb: 0.26, em: 0.0 },
+    };
+    (extraIds || []).forEach((k) => { defs[k] = extras[k]; });
     const mats = {};
     const groups = {};
     Object.keys(defs).forEach((k) => {
@@ -2461,7 +2469,7 @@
     };
 
     // Planet meshes inside heroGroup
-    const pReg = createPlanetRegistry(THREE, 1.0, cockpitObj);
+    const pReg = createPlanetRegistry(THREE, 1.0, cockpitObj, ["Uranus", "Neptune", "Pluto", "Earth"]);
     cockpitObj.planetMaterials = pReg.mats;
     cockpitObj.planetMeshes = pReg.groups;
     Object.keys(pReg.groups).forEach((k) => {
@@ -2806,6 +2814,7 @@
     ck.cloudPoints.visible = false;
     if (ck.craftHero) ck.craftHero.visible = false;
     ck.bhActive = false;
+    if (!targetObj || targetObj.type !== "planet") ck.hdFor = "";
 
     if (!targetObj) {
       clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
@@ -2837,6 +2846,13 @@
       m.visible = true;
       m.rotation.y = timeSec * 0.14;
       const mat = ck.planetMaterials[targetObj.id];
+      // SKY-121: the 2K map is asked for once per destination, and worn while it is in memory
+      if (ck.hdFor !== targetObj.id) { ck.hdFor = targetObj.id; engine.ensureOrbitTextures(targetObj.id); }
+      const lc = targetObj.id.toLowerCase(), map = engine.textures[lc + "_map_hd"] || engine.textures[lc] || null;
+      if (mat && mat.uniforms && mat.uniforms.uMap.value !== map) {
+        mat.uniforms.uMap.value = map;
+        mat.uniforms.uHasMap.value = map ? 1.0 : 0.0;
+      }
       if (mat && mat.uniforms && mat.uniforms.uSunDir) {
         mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
       }
@@ -7013,6 +7029,13 @@
       out.push({ id: m.userData.moonId, x: ((pr.x + 1) / 2) * cw, y: ((1 - pr.y) / 2) * ch, r: px, vis: !hidden && pr.z < 1 });
     }
     return out;
+  };
+  engine.debugCockpitHero = function () {
+    const ck = engine.cockpit; if (!ck || !ck.planetMeshes) return null;
+    const planet = Object.keys(ck.planetMeshes).find((k) => ck.planetMeshes[k].visible) || null;
+    const mat = planet && ck.planetMaterials[planet], tex = mat && mat.uniforms && mat.uniforms.uMap.value;
+    return { planet, stellar: ck.stellarGroup.visible, hd: !!tex && tex === engine.textures[planet.toLowerCase() + "_map_hd"],
+      shared: Object.keys(engine.globe.planets || {}).concat(Object.keys(engine.dome.planets || {})) };
   };
   engine.debugMoonNdc = function () {
     const o = engine.orbit; if (!o) return [];

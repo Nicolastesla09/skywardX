@@ -3336,3 +3336,24 @@ test("SKY-120: every major moon in the 3D planet view has its name and can be ta
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-121: flying to Uranus, Neptune, Pluto or the Earth shows that globe, not a star", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 412, 900);
+    for (const id of ["Uranus", "Neptune", "Pluto", "Earth", "Mars"]) {
+      await page.evaluate((id) => window.__skyDebug.startCockpit(id, 0.96), id);
+      await page.waitForFunction((id) => { const h = window.SkyWebGLEngine.debugCockpitHero && window.SkyWebGLEngine.debugCockpitHero(); return h && h.planet === id && !h.stellar; }, id, { timeout: 20000 })
+        .catch(async () => assert.fail(id + " " + JSON.stringify(await page.evaluate(() => window.SkyWebGLEngine.debugCockpitHero && window.SkyWebGLEngine.debugCockpitHero()))));
+    }
+    // the 2K map arrives for those that have one
+    for (const id of ["Neptune", "Earth"]) {
+      await page.evaluate((id) => window.__skyDebug.startCockpit(id, 0.96), id);
+      await page.waitForFunction(() => window.SkyWebGLEngine.debugCockpitHero().hd, null, { timeout: 30000 }).catch(() => assert.fail(id + " 2K map"));
+    }
+    // the new entries are for the cockpit alone: the dome and the globe draw what they drew
+    assert.deepEqual(await page.evaluate(() => window.SkyWebGLEngine.debugCockpitHero().shared.filter((k) => ["Uranus", "Neptune", "Pluto", "Earth"].includes(k))), []);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});

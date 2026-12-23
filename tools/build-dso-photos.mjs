@@ -233,6 +233,27 @@ async function bake(row) {
     };
   }
 
+  // The fade ellipse of a disc the frame cuts (semi-axes as shares of the catalogue's), and round companion areas.
+  let disc = null, companions = [];
+  if (row.fade && radius) {
+    const offset = (ra, dec) => {
+      const obj = project(ra, dec, at.ra0, at.dec0);
+      return (i, j) => {
+        const u = i - W / 2, v = -(j - H / 2);
+        return [scale * (u * cos - v * sin) + at.centre[0] - obj[0], scale * (u * sin + v * cos) + at.centre[1] - obj[1]];
+      };
+    };
+    const centre = offset(row.object[0], row.object[1]), pa = (m.pa || 0) * DEG;
+    disc = (i, j) => {
+      const [x, y] = centre(i, j);
+      return Math.hypot((-x * Math.sin(pa) + y * Math.cos(pa)) / (m.maj * 30 * row.fade.major), (x * Math.cos(pa) + y * Math.sin(pa)) / (m.min * 30 * row.fade.minor));
+    };
+    companions = row.fade.keep.map(([ra, dec, arcmin]) => {
+      const to = offset(ra, dec);
+      return (i, j) => Math.hypot(...to(i, j)) / (arcmin * 60);
+    });
+  }
+
   // Background level.
   let bg = [0, 0, 0];
   if (row.kind !== "dark" && row.feather !== "coverage") {
@@ -264,7 +285,13 @@ async function bake(row) {
     const wobble = 1 + 0.03 * noise(i / W, j / H);
     const x = ((i + 0.5) / W) * 2 - 1, y = ((j + 0.5) / H) * 2 - 1;
     let w;
-    if ((row.crop === "ellipse" || row.crop === "circle") && radius) {
+    if (row.fade && disc) {
+      // The source frame cuts the ends of this galaxy's disc: thin it out along its own ellipse, ending inside the
+      // frame, so that no arc of the frame shows. Companions listed in fade.keep stay.
+      w = 1 - smooth(0.5, 1, disc(i, j) * wobble);
+      for (const keep of companions) w = Math.max(w, 1 - smooth(0.6, 1, keep(i, j) * wobble));
+      w *= 1 - smooth(0.9, 1, Math.pow(x ** 6 + y ** 6, 1 / 6));
+    } else if ((row.crop === "ellipse" || row.crop === "circle") && radius) {
       w = 1 - smooth(0.65, 1, (radius(i, j) / (row.k || 1)) * wobble);
       w *= 1 - smooth(0.86, 1, Math.pow(x ** 4 + y ** 4, 0.25) * wobble); // and never cut by the frame
     } else if (row.feather === "inscribed") {
@@ -309,6 +336,7 @@ async function bake(row) {
   // Encode the three sizes within their budgets and verify that the outer pixel ring is fully transparent.
   const item = { id: row.id, ra: null, dec: null, w: 0, h: 0, fw: null, fh: null, heroRot: row.heroRot || 0, band: row.band, sky, depth: row.depth,
     morph: m ? { maj: m.maj, min: m.min, pa: m.pa, type: m.type } : null, credit: row.credit, lic: row.lic, page: row.page, kb: {} };
+  if (row.fade) item.companions = row.fade.keep; // [ra, dec, radius arcmin] of neighbours in the same picture
   const long = Math.max(CW, CH), quality = {}, shrunk = {}, files = [];
   for (const [name, size] of Object.entries(SIZES)) {
     // Star fields and survey noise can exceed the budget. A slightly smaller picture looks far better than a low

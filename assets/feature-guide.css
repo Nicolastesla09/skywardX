@@ -140,6 +140,13 @@
 .wow-card[hidden] { display: none; }
 .wow-title { font-size: 14px; font-weight: 700; color: #dfbc72; }
 .wow-line { margin-top: 4px; font-size: 13px; line-height: 1.4; }
+/* SKY-144: which sky this is, the one lead action, and "Choose city" on the card; scrolls on short screens */
+.wow-card { max-height: calc(100% - 84px); overflow-y: auto; }
+.wow-place { margin-top: 3px; font-size: 12px; font-weight: 700; color: #7ee9cf; }
+.wow-btn.wow-lead { flex-basis: 100%; }
+.wow-city-box { margin-top: 8px; display: grid; gap: 6px; }
+.wow-city-box[hidden] { display: none; }
+.wow-city-box input { min-height: 40px; width: 100%; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(223, 188, 114, 0.5); background: #0a0d14; color: #f4f0e8; font-size: 16px; }
 .wow-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .wow-btn {
   flex: 1 1 auto;

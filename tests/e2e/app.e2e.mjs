@@ -1403,10 +1403,10 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     await page.goto(APP);
     await page.waitForSelector("#wow-card:not([hidden])", { timeout: 15000 });
     assert.equal(await page.textContent("#wow-title"), "Chào bạn 👋", "the default place is not the user's place");
-    assert.match(await page.textContent("#wow-line"), /^Tạm tính cho TP\.HCM\./);
+    assert.equal(await page.textContent("#wow-place"), "Bầu trời mẫu · TP. Hồ Chí Minh, Việt Nam (UTC+7)");   // SKY-144
     assert.ok(await page.isVisible("#wow-loc"));
     await page.click("#wow-loc");
-    await page.waitForFunction(() => !/Tạm tính/.test(document.getElementById("wow-line").textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => !/Bầu trời mẫu/.test(document.getElementById("wow-place").textContent), null, { timeout: 8000 });
     assert.ok(await page.isVisible("#wow-card"), "the card stays and is redone for the real place");
     assert.equal(await page.isVisible("#wow-loc"), false);
     await page.click("#wow-skip");
@@ -2669,6 +2669,37 @@ async function openTrust(browser, { width = 390, height = 844, lang = "vi", fixe
   await page.waitForFunction(() => window.__skyDebug, null, { timeout: 20000 });
   return { context, page, errors };
 }
+
+test("SKY-144: a visitor without GPS sees a labelled demo sky, picks a city on the card, and location is never asked unprompted", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const [lang, width, height] of [["en", 360, 740], ["vi", 390, 844], ["en", 1366, 768]]) {
+      const { context, page, errors } = await openTrust(browser, {
+        lang, width, height, contextOptions: { timezoneId: "America/New_York" },   // no geolocation permission: denied
+        init: () => { window.__asked = 0; const g = navigator.geolocation; const real = g.getCurrentPosition.bind(g); g.getCurrentPosition = (...a) => { window.__asked++; return real(...a); }; },
+      });
+      await page.waitForSelector("#wow-card:not([hidden])", { timeout: 15000 });
+      assert.equal(await page.textContent("#wow-place"), lang === "en" ? "Demo sky · Ho Chi Minh City, Vietnam (UTC+7)" : "Bầu trời mẫu · TP. Hồ Chí Minh, Việt Nam (UTC+7)");
+      const first = await page.evaluate(() => [...document.querySelectorAll("#wow-card .wow-btn")].find((b) => b.offsetParent).id);
+      assert.equal(first, "wow-life", "the sample story leads");
+      assert.equal(await page.evaluate(() => window.__asked), 0, "no location prompt on arrival");
+      await page.click("#wow-city");
+      await page.fill("#wow-city-input", "Paris");
+      await page.click("#wow-city-results [data-geo-idx] >> nth=0");
+      await page.waitForFunction(() => /Paris/.test(document.getElementById("wow-place").textContent), null, { timeout: 8000 });
+      assert.match(await page.textContent("#wow-place"), /UTC\+1 \(Europe\/Paris\)/);
+      assert.equal(await page.evaluate(() => window.__asked), 0, "choosing a city needs no permission");
+      const box = await page.evaluate(() => { const r = document.getElementById("wow-card").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight }; });
+      assert.ok(box.top >= 0 && box.bottom <= box.h, "the card fits the screen: " + JSON.stringify(box));
+      await page.click("#wow-skip");
+      await page.click("#btn-chip-tonight");
+      await page.waitForFunction(() => /Paris.*UTC\+1/.test(document.getElementById("tonight-sub").textContent), null, { timeout: 30000 });
+      assert.ok(await overflowX(page) <= 0);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
 
 test("SKY-143: with billing disabled there is nothing to buy and the panel says so; with a provider the plans show", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();

@@ -37,6 +37,16 @@
     return !!now && now.alt > 0 && now.sunAlt < -6;
   }
 
+  /* SKY-144: whose sky is this. demo = nobody chose a place: say so, with country and UTC offset. Otherwise name the
+     chosen place and the zone its times are given in. */
+  function placeLine(o) {
+    const en = o.lang === "en";
+    if (o.demo) {
+      return en ? "Demo sky · Ho Chi Minh City, Vietnam (UTC+7)" : "Bầu trời mẫu · TP. Hồ Chí Minh, Việt Nam (UTC+7)";
+    }
+    return (en ? "📍 " + o.name + " · times in " : "📍 " + o.name + " · giờ theo ") + o.offset + (o.tz ? " (" + o.tz + ")" : "");
+  }
+
   /* {title, line}. ctx: {lang, place, fmt(ms) -> "hh:mm", planetName(id), now: {alt, az, dir8, sunAlt}, nowMs} */
   function message(pick, ctx) {
     const en = ctx.lang === "en";
@@ -45,7 +55,8 @@
     const named = place && !ctx.preset && place !== "GPS";
     const at = place.replace(/^(Gần|Near) /, (m) => m.toLowerCase());   // "Gần Hồ Tây" → "ở gần Hồ Tây"
     const title = en ? (named ? "Hi from " + at + " 👋" : "Hi there 👋") : (named ? "Chào bạn ở " + at + " 👋" : "Chào bạn 👋");
-    const pre = ctx.preset && place ? (en ? "For now this is for " + place + ". " : "Tạm tính cho " + place + ". ") : "";
+    const pre = ctx.preset && place && !ctx.labelled ?   // labelled: the card already says it is the demo sky (placeLine)
+       (en ? "For now this is for " + place + ". " : "Tạm tính cho " + place + ". ") : "";
     const out = (line) => ({ title, line: pre + line });
     if (!pick) {
       return out(en ? "No bright planet is up tonight, but the stars are: see how one of them will die." : "Đêm nay không có hành tinh sáng nào, nhưng sao thì có: xem một ngôi sao sẽ chết thế nào.");
@@ -88,7 +99,7 @@
     return { stopU: cut, scene: false, durMs: Math.round(durMs * cut), locked: true };
   }
 
-  const api = { KEY, shouldShow, markSeen, pickTarget, dirName, upRightNow, message, previewPlan, SAMPLE_STAR, isSample };
+  const api = { KEY, shouldShow, markSeen, pickTarget, dirName, upRightNow, placeLine, message, previewPlan, SAMPLE_STAR, isSample };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkyFirstRun = api;
 })(typeof window !== "undefined" ? window : globalThis);

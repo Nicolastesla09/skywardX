@@ -3052,13 +3052,19 @@
       <div id="wow-card" class="wow-card" role="dialog" aria-labelledby="wow-title" hidden>
         <button id="wow-skip" type="button" class="wow-skip" aria-label="Bỏ qua">✕</button>
         <p id="wow-title" class="wow-title"></p>
+        <p id="wow-place" class="wow-place"></p>
         <p id="wow-line" class="wow-line"></p>
         <div class="wow-acts">
-          <button id="wow-loc" type="button" class="wow-btn wow-primary" hidden></button>
-          <button id="wow-go" type="button" class="wow-btn wow-primary"></button>
+          <button id="wow-life" type="button" class="wow-btn wow-primary wow-lead"></button>
+          <button id="wow-go" type="button" class="wow-btn"></button>
           <button id="wow-ar" type="button" class="wow-btn" hidden></button>
-          <button id="wow-life" type="button" class="wow-btn"></button>
+          <button id="wow-city" type="button" class="wow-btn" aria-expanded="false" aria-controls="wow-city-box"></button>
+          <button id="wow-loc" type="button" class="wow-btn" hidden></button>
           <button id="wow-tuvi" type="button" class="wow-btn"></button>
+        </div>
+        <div id="wow-city-box" class="wow-city-box" hidden>
+          <input id="wow-city-input" type="search" autocomplete="off" spellcheck="false">
+          <div id="wow-city-results" class="hidden space-y-1"></div>
         </div>
         <p id="wow-hint" class="wow-hint"></p>
       </div>
@@ -6411,7 +6417,7 @@
         const name = (state.profile.locName || "").trim() || formatLatLon(state.profile.lat, state.profile.lon);
         const coordsStr = formatLatLon(state.profile.lat, state.profile.lon);
         const safePlace = `<span data-i18n-allow-vi="place">${escapeHtml(name)}</span>`;
-        setHtml("sky-loc-label", safePlace);
+        setHtml("sky-loc-label", isDemoPlace() ? (isEn ? "Demo · HCMC" : "Mẫu · HCM") : safePlace);   // SKY-144
         setHtml("tools-loc-label", `${escapeHtml(t("locBtnToolsPrefix"))}: ${safePlace}`);
         setHtml("pf-coords", `${escapeHtml(coordsStr)} (${safePlace})`);
 
@@ -11353,6 +11359,9 @@
         on("btn-chip-stories", "click", () => openStoryLib());
         // SKY-068: the welcome's 📍 asks the device, the same path as the location sheet's GPS button
         on("wow-loc", "click", () => { const b = $("loc-btn-gps"); if (b) b.click(); });
+        on("wow-city", "click", wowCityToggle);
+        on("wow-city-input", "input", wowCitySearch);
+        on("wow-city-input", "keydown", (e) => e.stopPropagation());   // typing is not a sky shortcut
         // SKY-068: ✨ Khám phá holds the less-used chips
         on("btn-chip-more", "click", () => chipMore($("chip-more").hidden));
         // SKY-070: the view switcher
@@ -12962,12 +12971,15 @@
         let pick = null;
         try { pick = FR.pickTarget(tonightData(now).sky, now); } catch (e) { pick = null; }
         const pname = (id) => (en ? id : TONIGHT_PLANET_VI[id] || id);
-        const preset = state.profile.locSource === "preset";   // SKY-068: the default place was never chosen
-        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", preset, fmt: (ms) => tonightFmt(ms), planetName: pname, nowMs: now, now: pick ? planetNow(pick.id, now) : null });
+        const preset = isDemoPlace();   // SKY-068: the default place was never chosen
+        setTxt("wow-place", placeText(now));
+        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", preset, labelled: true, fmt: (ms) => tonightFmt(ms), planetName: pname, nowMs: now, now: pick ? planetNow(pick.id, now) : null });
         WOW.pick = pick; WOW.open = true;
         setTxt("wow-title", msg.title); setTxt("wow-line", msg.line);
         const go = $("wow-go");
-        if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); go.classList.toggle("wow-primary", !preset); }
+        if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); }
+        setTxt("wow-city", en ? "🏙 Choose city" : "🏙 Chọn thành phố");
+        { const inp = $("wow-city-input"); if (inp) { inp.placeholder = en ? "City name, e.g. Paris" : "Tên thành phố, ví dụ Paris"; inp.setAttribute("aria-label", en ? "Choose city" : "Chọn thành phố"); } }
         { const lb = $("wow-loc"); if (lb) { lb.hidden = !preset || !navigator.geolocation; lb.textContent = en ? "📍 Use my location" : "📍 Dùng vị trí của tôi"; } }
         setTxt("wow-life", en ? "💥 See a star die" : "💥 Xem một ngôi sao chết");
         setTxt("wow-tuvi", en ? "🔮 I came for Tử Vi (Vietnamese astrology)" : "🔮 Tôi muốn xem Tử Vi");   // SKY-092: the other way in
@@ -12987,6 +12999,29 @@
         try { return window.SkyTonight.nowAt(window.Astronomy, { lat: state.profile.lat, lon: state.profile.lon }, id, ms); } catch (e) { return null; }
       }
       setInterval(() => { if (WOW.open && !document.hidden) wowMaybeShow(true); }, 60000);   // the card's "right now" stays right
+      /* SKY-144: the demo place is the built-in default that nobody picked (a picked city is stored) */
+      function isDemoPlace() { return state.profile.locSource === "preset" && !storageGet(LOC_STORAGE_KEY); }
+      function placeText(ms) {
+        const tz = obsTz();
+        return window.SkyFirstRun.placeLine({ lang: state.lang, demo: isDemoPlace(), name: (state.profile.locName || "").trim(), offset: formatUtcOffset(tzOffsetMin(tz, new Date(ms))), tz: state.profile.tz });
+      }
+      /* "Choose city" on the card: the offline city list, no location permission */
+      function wowCityToggle() {
+        const box = $("wow-city-box"), btn = $("wow-city"); if (!box) return;
+        box.hidden = !box.hidden;
+        btn.setAttribute("aria-expanded", String(!box.hidden));
+        if (!box.hidden) { ensureWorldCities(); $("wow-city-input").focus(); }
+      }
+      async function wowCitySearch() {
+        const inp = $("wow-city-input"), res = $("wow-city-results"), v = inp.value;
+        if (v.trim().length < 2) { res.classList.add("hidden"); return; }
+        await ensureWorldCities();
+        if (inp.value !== v) return;
+        renderGeoCandidates(res, searchLocalPlaces(v, 4), (cand) => {
+          applyObservingLocation(cand, {});
+          inp.value = ""; res.classList.add("hidden"); wowCityToggle();
+        });
+      }
       function wowCanAR() {
         try { return typeof DeviceOrientationEvent !== "undefined" && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
       }
@@ -13031,7 +13066,7 @@
         const close = $("btn-close-tonight");
         if (close) close.setAttribute("aria-label", en ? "Close" : "Đóng");
         const now = Date.now();
-        setText("tonight-sub", (p.locName || "") + " · " + tonightDay(now));
+        setText("tonight-sub", placeText(now) + " · " + tonightDay(now));
         const A = window.Astronomy;
         if (!A || !window.SkyTonight || !window.SkyEvents) { skyEl.textContent = en ? "Could not compute, try again later" : "Chưa tính được, thử lại sau"; return; }
         let sky, events;

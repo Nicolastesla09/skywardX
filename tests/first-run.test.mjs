@@ -72,6 +72,14 @@ test("previewPlan: Explorer plays the life up to the end and stops there; Pro pl
   assert.equal(FR.previewPlan({ pro: false, cutU: NaN, durMs: 12000 }).stopU, 0.6, "unknown cut: a safe share of the life");
 });
 
+test("SKY-144: the demo sky is labelled with place, country and UTC offset; a chosen place names its zone", () => {
+  assert.equal(FR.placeLine({ lang: "en", demo: true }), "Demo sky · Ho Chi Minh City, Vietnam (UTC+7)");
+  assert.equal(FR.placeLine({ lang: "vi", demo: true }), "Bầu trời mẫu · TP. Hồ Chí Minh, Việt Nam (UTC+7)");
+  assert.equal(FR.placeLine({ lang: "en", demo: false, name: "Paris", offset: "UTC+1", tz: "Europe/Paris" }), "📍 Paris · times in UTC+1 (Europe/Paris)");
+  const m = FR.message(null, { lang: "en", place: "TP.HCM", preset: true, labelled: true, fmt: () => "", planetName: (i) => i });
+  assert.doesNotMatch(m.line, /TP\.HCM/, "the label says it once");
+});
+
 test("SKY-068: the welcome never claims a place the user did not choose", () => {
   const pick = { id: "Venus", dir8: "SE", bestAlt: 39, from: 0, to: 1, mag: -4, upNow: false };
   const base = { fmt: () => "05:00", planetName: (id) => id };

@@ -13989,6 +13989,26 @@
           },
         }, document.documentElement.dataset.deviceTier === "low" || (window.SkyWebGLEngine && window.SkyWebGLEngine.qualityTier === "low"));
       }
+      /* SKY-129: no photograph for this object: its class shape at true size and angle, when that is big enough to see.
+         Returns the half length of its major axis on screen, or 0 (then the old symbol is drawn). */
+      function drawDsoSprite(dso, majAx, x, y, G, globe, alpha) {
+        const A = window.SkyDsoApp;
+        if (!A || !G || !majAx || state.cosmicEpochYears) return 0;
+        const to = raDecUnit(dso.ra, dso.dec + (dso.dec > 89 ? -0.2 : 0.2));
+        catProject(to, 0, G, globe, !state.yearOffset && Math.abs(G.F.cosLat) > 1e-3);
+        if (!_dsoP.ok) return 0;
+        const dx = (_dsoP.x - x) * (dso.dec > 89 ? -1 : 1), dy = (_dsoP.y - y) * (dso.dec > 89 ? -1 : 1);
+        const major = (majAx / 60) * (Math.hypot(dx, dy) / 0.2);
+        const s = A.sprite(dso, major, !!(state.skyDragging || Math.abs(state.velAz || 0) > 0.05));
+        if (!s) return 0;
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        ctx.translate(x, y);
+        ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);   // the picture has north up
+        ctx.drawImage(s.canvas, -s.size / 2, -s.size / 2, s.size, s.size);
+        ctx.restore();
+        return major / 2;
+      }
       // Position angle and axis ratio of a symbol, on screen: a second point 0.2 degrees along the catalogue's angle.
       function dsoSymbolShape(dso, x, y, G, globe) {
         const d = window.SkyDsoApp ? window.SkyDsoApp.describe(dso) : null;
@@ -14052,9 +14072,10 @@
           }
           }
           const pic = window.SkyDsoApp ? window.SkyDsoApp.pictured(d) : null;   // SKY-129
-          const sub = pic ? "pic" : d.sub;
+          const shape = pic ? 0 : drawDsoSprite(d, d.majAx, x, y, G, globe, below && !locked ? 0.3 : 0.85);
+          const sub = pic || shape ? "pic" : d.sub;
           const minR = sub === "gx" ? 2.5 : sub === "oc" || sub === "ast" || sub === "sc" ? 3 : sub === "gc" ? 2.5 : sub === "pn" ? 2 : sub === "ds" ? 1.2 : sub === "dn" ? 3 : sub === "snr" ? 3 : 4;
-          let rx = pic ? pic.r : Math.min(capR, Math.max(minR, maj / 120 * k));
+          let rx = pic ? pic.r : shape ? Math.min(shape, 80) : Math.min(capR, Math.max(minR, maj / 120 * k));
           let ratio = 1;
           if (maj && d.minAx) ratio = Math.max(0.15, Math.min(1, d.minAx / maj));
           else if (sub === "gx") ratio = 0.6;
@@ -14185,6 +14206,10 @@
 
       function drawDsoMarker(dso, x, y, zoomScale, alpha, G, globe) {
         if (window.SkyDsoApp && window.SkyDsoApp.pictured(dso)) return;   // SKY-129: its photograph is there
+        {
+          const d = window.SkyDsoApp && window.SkyDsoApp.has(dso) ? window.SkyDsoApp.describe(dso) : null, at = { x, y };
+          if (d && drawDsoSprite(dso, d.majAx, at.x, at.y, G, globe, alpha)) return;
+        }
         ctx.save();
         ctx.globalAlpha *= alpha;
         if (dso.type === "nebula") {
@@ -14645,6 +14670,18 @@
         }
         if (!o) return;
         C.show(Object.assign(o, { key: hit.kind + ":" + hit.id, closeLabel: tr("Đóng", "Close") }));
+        placeHitCard();
+      }
+      function dsoHitCard(obj) {
+        const A = window.SkyDsoApp, C = window.SkyCard; if (!A || !C) { openSkyObject(obj, { snap: "mid" }); return; }
+        const en = state.lang === "en";
+        const leave = () => { if (state.immersive) setImmersive(false); };
+        C.show({ key: "dso:" + obj.id, title: objTitleWithId(obj), closeLabel: en ? "Close" : "Đóng",
+          lines: [A.className(obj), (en ? "From us: " : "Cách ta: ") + orbDsoDistance(obj, state.lang)],
+          actions: [
+            { id: "orbit", label: en ? "🪐 View in 3D" : "🪐 Soi 3D", run: () => { leave(); openPlanetOrbitMode(obj.id); } },
+            { id: "fly", primary: true, label: en ? "🚀 Fly there" : "🚀 Bay tới", run: () => { leave(); armCockpitDestination(obj.id, { silent: true, fromHere: true }); launchCockpitTrip(); } },
+          ] });
         placeHitCard();
       }
       /* above whatever sheet is open at the bottom of the sky, and never taller than the space there */
@@ -24950,8 +24987,9 @@
               if (d >= 26 || (planet && !isPlanet)) return;
               if ((isPlanet && !planet) || d < bestD) { bestD = d; best = h.obj; planet = isPlanet; }   // SKY-129: a planet in front wins
             });
-            if (!best) best = dsoPictureAt(x, y);
-            if (best) openSkyObject(best, { snap: "mid" }); else hideHitCard();
+            if (best) { openSkyObject(best, { snap: "mid" }); return; }
+            const pictured = dsoPictureAt(x, y);   // SKY-129: away from any symbol, on a photograph: the small card
+            if (pictured) dsoHitCard(pictured); else hideHitCard();
           });
 
           const orbitDoubleZoom = () => {

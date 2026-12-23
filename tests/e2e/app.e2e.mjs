@@ -3942,7 +3942,22 @@ test("SKY-129: a tap on a photograph opens its object, and a planet in front of 
     assert.ok(free, "a free spot on the picture");
     await page.mouse.click(free.x, free.y);
     await page.waitForTimeout(600);
-    assert.match(await title(), /LMC|Magellan/);
+    const tapped = await card(page);
+    assert.match(tapped && tapped.title, /LMC|Magellan/);
+    assert.match(tapped.text, /Thiên hà/);
+    assert.deepEqual(tapped.acts.map((x) => x.id), ["orbit", "fly"]);
+    assert.ok(tapped.inside && tapped.acts.every((x) => x.h >= 44), "card on screen, buttons big enough");
+    await page.click('#sky-hit-card [data-act="orbit"]');
+    await page.waitForFunction(() => { const d = window.__skyDebug.dsoPhoto(); return !!d && d.slot === "orb" && d.id === "LMC"; }, null, { timeout: 60000 });
+    // no usable sky picture: the shape of its class; a photograph on the sky: none
+    const shapes = await page.evaluate(async () => {
+      const A = window.SkyDsoApp, coal = { id: "C99", type: "nebula", sub: "dn", majAx: 420 };
+      A.skyDraw(null, null);
+      const none = A.sprite(coal, 200, false);
+      A.skyDraw(null, null);
+      return { coal: !!none, small: !!A.sprite(coal, 8, false), photographed: !!A.sprite({ id: "M31", type: "galaxy" }, 200, false) };
+    });
+    assert.deepEqual(shapes, { coal: true, small: false, photographed: false });
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

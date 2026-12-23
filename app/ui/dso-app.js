@@ -234,6 +234,7 @@
   // view: see SkyDsoSky. Call once per 2D frame before the symbols; view = null when no picture is to be drawn.
   function skyDraw(ctx, view, lowTier) {
     drawn = new Map();
+    mayBuild = true;
     if (!view || !global.SkyDsoSky || !global.SkyDsoPhotos) return [];
     if (!sky) sky = global.SkyDsoSky.create({ base: null, lowTier, remoteBase: cfg.remoteBase === cfg.base ? null : cfg.remoteBase });
     const hits = sky.draw(ctx, view);
@@ -250,7 +251,37 @@
 
   const skyStats = () => (sky ? sky.stats() : null);
 
+  /* An object with no photograph for the flat sky (none, or sky:false) gets the shape of its class (DsoMorph.sprite):
+     north up, east left, the real axis ratio and position angle. majorPx = its true major axis on screen. Widths go in
+     steps so that zooming does not build a new picture every frame, and at most one new one is built per frame. */
+  const built = new Set();
+  let mayBuild = true;
+  function sprite(obj, majorPx, moving) {
+    const M = global.DsoMorph, item = photoOf(obj);
+    if (!M || !has(obj) || (item && item.sky) || !(majorPx >= 14)) return null;
+    const want = majorPx / (2 * M.FILL);
+    const width = Math.min(192, Math.round(24 * Math.pow(1.3, Math.round(Math.log(want / 24) / Math.log(1.3)))));
+    const d = describe(obj), k = d.id + "|" + width;
+    if (!built.has(k)) {
+      if (moving || !mayBuild) return null;
+      mayBuild = false;
+    }
+    if (d.pa == null) d.minAx = null; // no angle in the catalogue: round, none is invented
+    const canvas = M.sprite(M.classify(d), width);
+    if (!canvas) return null;
+    built.add(k);
+    return { canvas, size: want };
+  }
+
+  const CLASS = {
+    gx: ["Thiên hà", "Galaxy"], en: ["Tinh vân phát xạ", "Emission nebula"], cn: ["Cụm sao kèm tinh vân", "Cluster with nebula"],
+    pn: ["Tinh vân hành tinh", "Planetary nebula"], snr: ["Tàn tích siêu tân tinh", "Supernova remnant"], rn: ["Tinh vân phản xạ", "Reflection nebula"],
+    dn: ["Tinh vân tối", "Dark nebula"], oc: ["Cụm sao mở", "Open cluster"], gc: ["Cụm sao cầu", "Globular cluster"],
+    ast: ["Nhóm sao", "Asterism"], sc: ["Đám mây sao", "Star cloud"],
+  };
+  const className = (obj) => { const c = CLASS[describe(obj).sub]; return c ? c[cfg.lang() === "en" ? 1 : 0] : ""; };
+
   function init(options) { cfg = Object.assign(cfg, options || {}); }
 
-  global.SkyDsoApp = { init, skyDraw, pictured, skyStats, has, describe, photoOf, begin, frame, settle, debug };
+  global.SkyDsoApp = { init, sprite, className, skyDraw, pictured, skyStats, has, describe, photoOf, begin, frame, settle, debug };
 })(typeof window !== "undefined" ? window : globalThis);

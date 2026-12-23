@@ -1,0 +1,73 @@
+/* SKY-117: on a PC the panels stay compact instead of stretching over the whole window.
+   Phones are not touched: every rule needs either #sky-stage.sk-wide (a scene of 900 px or more, set by sysWideInit)
+   or a window of 1024 px or more (the same line where .phone-shell uses the whole window, SKY-104).
+   Loaded after every other stylesheet. */
+
+/* ---- In the sky: one floating column on the left (the sheets and info cards already keep the right one) ---- */
+#sky-stage.sk-wide { --pc-col: clamp(380px, 28vw, 460px); }
+#sky-stage.sk-wide #physics-lab-dock,
+#sky-stage.sk-wide #missions-drawer,
+#sky-stage.sk-wide #meteor-radar-drawer,
+#sky-stage.sk-wide #tonight-drawer { left: 12px; right: auto; bottom: 12px; width: var(--pc-col); }
+/* 96 px stay free at the top for the view switcher and the status chips */
+#sky-stage.sk-wide #missions-drawer,
+#sky-stage.sk-wide #meteor-radar-drawer,
+#sky-stage.sk-wide #tonight-drawer { max-height: calc(100% - 96px); }
+#sky-stage.sk-wide #physics-lab-dock.lab-snap-half { max-height: min(62%, 560px); }
+#sky-stage.sk-wide #physics-lab-dock.lab-snap-full { max-height: calc(100% - 96px); }
+
+/* titles that are cut with "..." wrap in the column instead */
+#sky-stage.sk-wide :is(#pl-title, #missions-title, #missions-sub, #meteor-title, #meteor-sub, #tonight-title, #tonight-sub) { white-space: normal; line-height: 1.25; }
+
+/* the column covers the bottom-left chips: hide them, or their edges show under it */
+#sky-stage.sk-wide:has(> :is(#physics-lab-dock, #missions-drawer, #meteor-radar-drawer, #tonight-drawer):not(.hidden)) #sky-quick-bar { visibility: hidden; }
+
+/* ---- In the sky: cards in the middle of the bottom edge, clear of the right rail (--sk-side) ---- */
+#sky-stage.sk-wide { --pc-l: var(--sk-side); }
+#sky-stage.sk-wide:has(> :is(#physics-lab-dock, #missions-drawer, #meteor-radar-drawer, #tonight-drawer):not(.hidden)) { --pc-l: calc(var(--pc-col) + 24px); }
+#sky-stage.sk-wide #time-machine-bar,
+#sky-stage.sk-wide #target-hud,
+#sky-stage.sk-wide .replay-bar,
+#sky-stage.sk-wide .ar-bar,
+#sky-stage.sk-wide .sn-bar,
+#sky-stage.sk-wide #tm-mini { left: var(--pc-l); right: var(--sk-side); max-width: 760px; margin-left: auto; margin-right: auto; }
+/* the universe map keeps the right column for its sheet */
+#sky-stage.sk-wide #sys-deep-bar { left: var(--pc-l); right: calc(var(--sk-col) + var(--sk-side) + 12px); max-width: 760px; margin-left: auto; margin-right: auto; }
+#sky-stage.sk-wide #chip-more { right: auto; width: var(--pc-col); }
+#sky-stage.sk-wide:has(> #physics-lab-dock:not(.hidden)) #sys-strip,
+#sky-stage.sk-wide:has(> #physics-lab-dock:not(.hidden)) #sys-motion-badge { left: var(--pc-l); }
+
+@media (min-width: 1024px) {
+  /* ---- Above the sky: welcome card, guide, news banner ---- */
+  .phone-shell { --pc-l: 148px; }
+  .phone-shell:has(#tab-panel-sky:not(.hidden) #sky-stage.sk-wide > :is(#physics-lab-dock, #missions-drawer, #meteor-radar-drawer, #tonight-drawer):not(.hidden)),
+  .phone-shell:has(#tab-panel-sky:not(.hidden) #sky-stage.sk-wide > #chip-more:not([hidden])) {
+    --pc-l: calc(clamp(380px, 28vw, 460px) + 24px);
+  }
+  .phone-shell .wow-card,
+  .phone-shell .guide-bar,
+  .phone-shell .guide-offer { left: var(--pc-l); right: 148px; max-width: 760px; margin-left: auto; margin-right: auto; }
+  .phone-shell .news-toast { max-width: 460px; margin-left: auto; margin-right: auto; }
+
+  /* ---- Detail card and story library: centred cards with a full border ---- */
+  .phone-shell #detail-sheet.sk-sheet,
+  .phone-shell #story-lib.sk-sheet {
+    left: 0; right: 0; bottom: 8px; margin-left: auto; margin-right: auto; max-width: min(760px, calc(100% - 296px));
+    border: 1px solid rgba(223, 188, 114, 0.45); border-radius: 24px;
+  }
+
+  /* ---- Pages that cover the sky: the background still covers it, the content is a centred 860 px column ---- */
+  .phone-shell #search-drawer { padding-left: max(0px, calc((100% - 860px) / 2)); padding-right: max(0px, calc((100% - 860px) / 2)); }
+  .phone-shell #cockpit-route-sheet { padding-left: max(12px, calc((100% - 860px) / 2)); padding-right: max(12px, calc((100% - 860px) / 2)); }
+  .phone-shell #ck-route-foot { margin-left: 0 !important; margin-right: 0 !important; } /* !important: beats the inline margin */
+  .phone-shell #habitable-drawer,
+  .phone-shell #location-sheet { padding-left: max(16px, calc((100% - 860px) / 2)); padding-right: max(16px, calc((100% - 860px) / 2)); }
+  .phone-shell #equations-modal,
+  .phone-shell #life-modal { padding-left: max(14px, calc((100% - 860px) / 2)); padding-right: max(14px, calc((100% - 860px) / 2)); }
+  /* without a fixed height the drawing grows with its own pixel buffer and fills the screen */
+  .phone-shell #life-canvas { height: min(300px, 36vh); }
+
+  /* ---- Map and history of the universe: the scene stays full screen, the controls do not stretch ---- */
+  .phone-shell #loc-map-card { width: min(760px, 100%); align-self: center; }
+  .phone-shell #cos-modal .cos-panel { width: min(760px, calc(100% - 20px)); align-self: center; }
+}

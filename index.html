@@ -124,7 +124,7 @@
     .phone-shell.immersive #sky-search-bar-wrap {
       display: none !important;
     }
-    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show) {
+    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show):not(#sky-hit-card):not(#sys-card) {
       display: none !important;
     }
     .phone-shell.immersive #detail-sheet,
@@ -731,6 +731,10 @@
   </style>
   <link rel="stylesheet" href="./assets/account.css" />
   <link rel="stylesheet" href="./assets/feature-guide.css" />
+  <link rel="stylesheet" href="./assets/sky-card.css" />
+  <link rel="stylesheet" href="./assets/panel-drag.css" />
+  <link rel="stylesheet" href="./assets/time-transport.css" />
+  <link rel="stylesheet" href="./assets/pc-panels.css" />
 </head>
 <body>
   <div class="app-viewport">
@@ -1079,7 +1083,7 @@
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
             <div id="sky-right-rail" class="absolute top-1.5 right-2.5 z-10">
-              <button id="btn-immersive" type="button" title="Chế độ đắm chìm (ẩn giao diện)" aria-label="Chế độ đắm chìm (ẩn giao diện)" aria-pressed="false"
+              <button id="btn-immersive" type="button" title="Ẩn thanh công cụ" aria-label="Ẩn thanh công cụ" aria-pressed="false"
                 class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center">👁</button>
               <button id="btn-toggle-fullscreen" type="button" title="Toàn màn hình" aria-pressed="false"
                 class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center" aria-label="Toàn màn hình">
@@ -1321,10 +1325,6 @@
                 class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[12px] font-mono text-ivory hover:border-gold transition">
                 🔴 Đèn Đỏ Đêm: OFF
               </button>
-              <p class="text-[11px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
-              <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
-              <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
-              <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
             </div>
 
             <!-- Floating Cockpit Off-Target Recenter Indicator -->
@@ -1389,7 +1389,7 @@
 
             <!-- 3-Tier Deep Time Machine Drawer -->
             <div id="time-machine-bar" class="hidden absolute bottom-14 left-2.5 right-2.5 p-2.5 rounded-2xl bg-obsidian/94 backdrop-blur-md border border-[rgba(244,240,232,0.18)] shadow-2xl z-20 space-y-2">
-              <div class="flex items-center justify-between gap-1.5 text-[12px] font-mono">
+              <div class="tm-head flex items-center justify-between gap-1.5 text-[12px] font-mono">
                 <button id="tm-display-time" type="button" title="Nhấn để nhập thời gian tùy thích"
                   class="text-gold font-semibold truncate cursor-pointer underline decoration-dotted decoration-gold/50 hover:text-ivory text-left">--:--</button>
                 <div class="flex items-center gap-1 shrink-0">
@@ -1406,6 +1406,7 @@
                 <div class="flex items-center gap-1.5">
                   <button id="tm-btn-live" type="button" class="px-2 py-0.5 rounded bg-jade/20 border border-jade/50 text-jade text-[12px] font-mono">LIVE</button>
                   <button id="tm-btn-tonight" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[12px] font-mono">21:00 Tối nay</button>
+                  <button id="tm-btn-play-back" type="button" class="px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[12px] font-mono">◀ 600x</button>
                   <button id="tm-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[12px] font-mono">▶ 600x</button>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -1539,6 +1540,8 @@
             </div>
 
             <!-- Mode 3: Minimal 2-Row Space Cockpit Telemetry Controls -->
+            <!-- SKY-118: the card of something tapped on the sky (app/ui/sky-card.js) -->
+            <div id="sky-hit-card" class="sky-hit-card" role="dialog" hidden></div>
             <button id="ck-next-leg" type="button" class="hidden absolute left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-full bg-gold text-obsidian font-mono font-bold text-[12px] shadow-xl max-w-[92%] truncate"></button>
             <div id="cockpit-controls" data-sheet="cockpit" role="region" aria-label="Bảng điều khiển bay" class="sk-sheet hidden absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-2xl bg-obsidian/92 backdrop-blur-md border border-gold/45 shadow-2xl z-20 cockpit-scanline">
               <button type="button" class="sk-grab" aria-controls="cockpit-controls-body" aria-expanded="false" aria-label="Kéo lên hoặc chạm để mở rộng bảng"></button>
@@ -2779,6 +2782,16 @@
               <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
                 class="block w-full text-center py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition">💬 Gửi góp ý / Báo lỗi</a>
             </div>
+            <!-- SKY-135: the licences require these credits; new data and picture sources are added here, not to the sky tools -->
+            <details id="pf-sources" class="e-card px-4 py-1 text-xs">
+              <summary id="pf-sources-title" class="font-mono text-gold text-[12px] font-bold">Nguồn &amp; giấy phép</summary>
+              <div class="space-y-2 pb-3">
+                <p class="text-[11px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -3193,6 +3206,13 @@
     <script src="./app/astronomy/my-star.js"></script>
     <script src="./app/ui/help-chat.js"></script>
     <script src="./app/ui/fling.js"></script>
+    <script src="./app/ui/sky-hits.js"></script>
+    <script src="./app/ui/cockpit-picks.js"></script>
+    <script src="./app/ui/sky-card.js"></script>
+    <script src="./app/ui/panel-drag.js"></script>
+    <script src="./app/core/time-play.js"></script>
+    <script src="./app/astronomy/epoch-vec.js"></script>
+    <script src="./app/ui/time-transport.js"></script>
     <script src="./app/ui/back-nav.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/audio/stories/manifest.js"></script>
@@ -3308,7 +3328,7 @@
           toolsTitle: "Công cụ & Lớp hiển thị",
           cleanHudOn: "✨ Ngắm sạch: ON", cleanHudOff: "✨ Ngắm sạch: OFF",
           markersOn: "◎ Vòng chỉ báo: BẬT", markersOff: "◎ Vòng chỉ báo: TẮT",
-          immLabel: "Chế độ đắm chìm (ẩn giao diện)", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Chạm 👁 để hiện lại giao diện",
+          immLabel: "Ẩn thanh công cụ", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Đã ẩn thanh công cụ. Chạm 👁 để hiện lại",
           spotChip: "✕ Bỏ làm nổi bật", spotChipAria: "Bỏ làm nổi bật mục tiêu", thudCloseAria: "Đóng và bỏ làm nổi bật",
           mwLook: "🔭 Nhìn về tâm Ngân Hà", mwMap: "🗺 Xem trên bản đồ vũ trụ", mwTitle: "🌌 Thiên hà của chúng ta",
           catTitle: "📚 Thông tin danh mục", catType: "Loại", catMag: "Cấp sáng", catAbsMag: "Cấp sáng tuyệt đối", catSize: "Kích thước biểu kiến",
@@ -3848,7 +3868,7 @@
           toolsTitle: "Tools & Sky Layers",
           cleanHudOn: "✨ Clean View: ON", cleanHudOff: "✨ Clean View: OFF",
           markersOn: "◎ Target rings: ON", markersOff: "◎ Target rings: OFF",
-          immLabel: "Immersive view (hide interface)", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Tap 👁 to show the interface",
+          immLabel: "Hide toolbars", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Toolbars hidden. Tap 👁 to show them",
           spotChip: "✕ Clear highlight", spotChipAria: "Clear the target highlight", thudCloseAria: "Close and clear highlight",
           mwLook: "🔭 Look toward the galactic centre", mwMap: "🗺 Open in universe map", mwTitle: "🌌 Our galaxy",
           catTitle: "📚 Catalogue facts", catType: "Type", catMag: "Magnitude", catAbsMag: "Absolute magnitude", catSize: "Apparent size",
@@ -4931,21 +4951,22 @@
       ];
 
       const SPACE_WAYPOINTS = [
-        { distLy: 0.000000000043, vi: "Quỹ đạo Trạm ISS (408 km)", en: "ISS Orbit (408 km)", color: "#4AC29A", size: 1.0 },
-        { distLy: 0.0000000406, vi: "Mặt Trăng (384.400 km)", en: "The Moon (384,400 km)", color: "#EDEAE2", size: 1.6 },
-        { distLy: 0.000024, vi: "Quỹ đạo Sao Hỏa (1.52 AU)", en: "Mars Orbit (1.52 AU)", color: "#E06A4E", size: 1.4 },
-        { distLy: 0.000043, vi: "Vành đai Tiểu hành tinh (2.7 AU)", en: "Asteroid Belt (2.7 AU)", color: "#9AA3B5", size: 1.2 },
-        { distLy: 0.000082, vi: "Sao Mộc & 4 mặt trăng Galileo (5.2 AU)", en: "Jupiter & Galilean Moons", color: "#E6C79C", size: 2.2 },
-        { distLy: 0.000151, vi: "Vành đai Sao Thổ (9.5 AU)", en: "Saturn's Rings (9.5 AU)", color: "#DFC896", size: 2.0 },
-        { distLy: 0.00063, vi: "Vành đai Kuiper & Sao Diêm Vương (40 AU)", en: "Kuiper Belt (40 AU)", color: "#9EC8FF", size: 1.3 },
-        { distLy: 0.8, vi: "Rìa ngoài Đám mây Oort (~0.8 ly)", en: "Outer Oort Cloud (~0.8 ly)", color: "#8FA8C8", size: 1.5 },
-        { distLy: 4.24, vi: "Hệ Alpha & Proxima Centauri (4.24 ly)", en: "Alpha & Proxima Centauri (4.24 ly)", color: "#FFD59A", size: 1.8 },
-        { distLy: 8.6, vi: "Cặp Sao Thiên Lang Sirius A/B (8.6 ly)", en: "Sirius A & B Binary (8.6 ly)", color: "#EDF3FF", size: 2.1 },
-        { distLy: 444, vi: "Cụm sao Thất Nữ Pleiades M45 (444 ly)", en: "Pleiades Cluster M45 (444 ly)", color: "#9EC8FF", size: 1.9 },
-        { distLy: 1344, vi: "Vườn ươm sao Tinh vân Lạp Hộ M42 (1.344 ly)", en: "Orion Nebula M42 (1,344 ly)", color: "#E06A4E", size: 2.3 },
-        { distLy: 2000, vi: "Cửa ngõ Nhánh Lạp Hộ — Alnilam (2.000 ly)", en: "Orion Spur — Alnilam (2,000 ly)", color: "#A9CAFF", size: 2.0 },
-        { distLy: 26000, vi: "Vượt Quầng Dải Ngân Hà (26.000 ly)", en: "Milky Way Outer Halo (26,000 ly)", color: "#DFBC72", size: 2.4 },
-        { distLy: 163000, vi: "Đám mây Magellan Lớn (163.000 ly)", en: "Large Magellanic Cloud (163,000 ly)", color: "#B9D4FF", size: 2.0 },
+        // bodyId: a place of the catalogue, so its label can be flown to (SKY-118); the others explain themselves
+        { distLy: 0.000000000043, bodyId: "ISS", vi: "Quỹ đạo Trạm ISS (408 km)", en: "ISS Orbit (408 km)", color: "#4AC29A", size: 1.0 },
+        { distLy: 0.0000000406, bodyId: "Moon", vi: "Mặt Trăng (384.400 km)", en: "The Moon (384,400 km)", color: "#EDEAE2", size: 1.6 },
+        { distLy: 0.000024, bodyId: "Mars", vi: "Quỹ đạo Sao Hỏa (1.52 AU)", en: "Mars Orbit (1.52 AU)", color: "#E06A4E", size: 1.4 },
+        { distLy: 0.000043, id: "belt", info: { vi: "Hàng triệu khối đá nằm giữa Sao Hỏa và Sao Mộc. Chúng cách nhau trung bình khoảng một triệu km, tàu vũ trụ bay xuyên qua an toàn.", en: "Millions of rocks between Mars and Jupiter. They are about a million km apart on average, so spacecraft cross safely." }, vi: "Vành đai Tiểu hành tinh (2.7 AU)", en: "Asteroid Belt (2.7 AU)", color: "#9AA3B5", size: 1.2 },
+        { distLy: 0.000082, bodyId: "Jupiter", vi: "Sao Mộc • 5,2 AU", en: "Jupiter • 5.2 AU", color: "#E6C79C", size: 2.2 },
+        { distLy: 0.000151, bodyId: "Saturn", vi: "Vành đai Sao Thổ (9.5 AU)", en: "Saturn's Rings (9.5 AU)", color: "#DFC896", size: 2.0 },
+        { distLy: 0.00063, bodyId: "Pluto", vi: "Vành đai Kuiper & Sao Diêm Vương (40 AU)", en: "Kuiper Belt (40 AU)", color: "#9EC8FF", size: 1.3 },
+        { distLy: 0.8, id: "oort", info: { vi: "Lớp vỏ sao chổi băng bao quanh Hệ Mặt Trời. Chưa ai nhìn thấy trực tiếp; người ta suy ra nó từ quỹ đạo của các sao chổi chu kỳ dài.", en: "A shell of icy comets around the Solar System. It has never been seen directly; it is inferred from the orbits of long-period comets." }, vi: "Rìa ngoài Đám mây Oort (~0.8 ly)", en: "Outer Oort Cloud (~0.8 ly)", color: "#8FA8C8", size: 1.5 },
+        { distLy: 4.24, bodyId: "Proxima", vi: "Hệ Alpha & Proxima Centauri (4.24 ly)", en: "Alpha & Proxima Centauri (4.24 ly)", color: "#FFD59A", size: 1.8 },
+        { distLy: 8.6, bodyId: "Sirius", vi: "Cặp Sao Thiên Lang Sirius A/B (8.6 ly)", en: "Sirius A & B Binary (8.6 ly)", color: "#EDF3FF", size: 2.1 },
+        { distLy: 444, bodyId: "M45", vi: "Cụm sao Thất Nữ Pleiades M45 (444 ly)", en: "Pleiades Cluster M45 (444 ly)", color: "#9EC8FF", size: 1.9 },
+        { distLy: 1344, bodyId: "M42", vi: "Vườn ươm sao Tinh vân Lạp Hộ M42 (1.344 ly)", en: "Orion Nebula M42 (1,344 ly)", color: "#E06A4E", size: 2.3 },
+        { distLy: 2000, bodyId: "Alnilam", vi: "Cửa ngõ Nhánh Lạp Hộ — Alnilam (2.000 ly)", en: "Orion Spur — Alnilam (2,000 ly)", color: "#A9CAFF", size: 2.0 },
+        { distLy: 26000, id: "halo", info: { vi: "Vùng thưa sao bao quanh đĩa Ngân Hà, chứa các cụm sao cầu rất già và phần lớn vật chất tối.", en: "The thin outer region around the Milky Way's disc, home to very old globular clusters and most of the dark matter." }, vi: "Vượt Quầng Dải Ngân Hà (26.000 ly)", en: "Milky Way Outer Halo (26,000 ly)", color: "#DFBC72", size: 2.4 },
+        { distLy: 163000, bodyId: "LMC", vi: "Đám mây Magellan Lớn (163.000 ly)", en: "Large Magellanic Cloud (163,000 ly)", color: "#B9D4FF", size: 2.0 },
       ];
 
       const MASTER_CONSTELLATIONS = [
@@ -5486,6 +5507,7 @@
         timeOffsetMin: 0,
         customBaseMs: null,
         timelapseOn: false,
+        timelapseDir: 1,
         timeTier: "realtime",
         yearOffset: 0,
         cosmicEpoch: "now",
@@ -7392,7 +7414,7 @@
           if (E && E.uniInvalidate) E.uniInvalidate(["galaxy", "local", "lani", "universe"]);   // same tick: no frame sees new items with old levels
           state.catReady.galaxies = true;
           const s = state.sys;
-          if (s.uniSel) {   // re-resolve the open card against the rebuilt items
+          if (s.uniSel && !/^(moon|ast):/.test(String(s.uniSel.id))) {   // re-resolve the open card against the rebuilt items; a moon or asteroid card is not one of them (SKY-118)
             const id = s.uniSel.id, f = CM.levelItems(s.level).find((x) => x.id === id) || ((CM.findGalaxy(id) || {}).item) || null;
             if (f) s.uniSel = f; else hideSysCard();
           }
@@ -9695,8 +9717,9 @@
         if (SK && !SK.el.classList.contains("hidden") && SK.snap !== "closed" && !st.classList.contains("sk-wide")) {   // SKY-112: on a PC the sheet is a side column
           occ = Math.max(occ, st._skh || 0);
         }
+        const pc = st.classList.contains("sk-wide");   // SKY-117: on a PC these are a left column or a centred card, clear of the zoom stack
         if (typeof SHEETS === "object" && SHEETS) {
-          ["detail", "craft", "lib"].forEach((k) => {
+          (pc ? ["craft"] : ["detail", "craft", "lib"]).forEach((k) => {
             const S = SHEETS[k];
             if (S && S.el && !S.el.classList.contains("hidden") && S.snap !== "closed") {
               const h = typeof S.hOf === "function" ? S.hOf(S.eff()) : 0;
@@ -9705,7 +9728,7 @@
             }
           });
         }
-        ["physics-lab-dock", "missions-drawer"].forEach((id) => {
+        (pc ? [] : ["physics-lab-dock", "missions-drawer"]).forEach((id) => {
           const el = $(id);
           if (el && !el.classList.contains("hidden")) {
             occ = Math.max(occ, Math.max(0, stRect.bottom - el.getBoundingClientRect().top));
@@ -9719,8 +9742,9 @@
         const H = stage.clientHeight;
         if (!H) return;
         const thud = $("target-hud"), tmBar = $("time-machine-bar"), mrDrawer = $("meteor-radar-drawer");
-        const tmOpen = tmBar && !tmBar.classList.contains("hidden");
-        const drawerOpen = (thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden"));
+        const pc = stage.classList.contains("sk-wide");   // SKY-117: the bars and drawers leave the corner to the zoom stack
+        const tmOpen = !pc && tmBar && !tmBar.classList.contains("hidden");
+        const drawerOpen = !pc && ((thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden")));
         const overlayOcc = getBottomOverlayOcclusion(stage);
         let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         const SK = skActive();
@@ -9747,6 +9771,8 @@
         } else if (state.skyMode === "cockpit3d" || state.skyMode === "system3d" || state.skyMode === "orbit3d") {
           stage.removeAttribute("data-sk-tuck");
           rb = 108;
+        } else if (!pc && $("tm-mini") && !$("tm-mini").classList.contains("hidden")) {
+          rb = 56 + $("tm-mini").offsetHeight + 8;
         } else if (tmOpen) {
           rb = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
         } else if (drawerOpen) {
@@ -9764,7 +9790,7 @@
         const dcEl = $("sky-dome-compass");
         let rkHide = false;
         if (dcEl && DC.shown) {
-          const dEl0 = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          const dEl0 = pc ? null : [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
           let occ = null; // bottom offset of the top edge of the thing that owns the bottom
           if (dEl0) occ = Math.max(0, H - (dEl0.getBoundingClientRect().top - stage.getBoundingClientRect().top));
           else if (SK && !SK.el.classList.contains("hidden")) occ = stage._skh || 0;
@@ -10141,7 +10167,7 @@
       /* per-frame craft data for the engine (orbit3d: Earth radii, compressed for HEO) */
       function craftOrbitFrame(simDate) {
         const SC = spacecraftApi(), cs = state.craft, out = { list: null, track: null };
-        if (!SC || !state.showCraft || state.immersive || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth") return out;
+        if (!SC || !state.showCraft || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth") return out;
         const list = [];
         SC.CRAFT.forEach((c) => {
           if (c.kind !== "leo" && c.kind !== "heo") return;
@@ -10162,7 +10188,7 @@
       function craftSysFrame(simDate, f) {
         const SC = spacecraftApi(), SS = sysSS(), CM = sysCM(), s = state.sys;
         state.craftSys = null;
-        if (!SC || !SS || !state.showCraft || state.immersive) return null;
+        if (!SC || !SS || !state.showCraft) return null;
         const lv = s.level, items = [], o3 = [0, 0, 0];
         if (lv === "solar") {
           const scale = f.scale, Rmax = 2.4 * SS.mapRadius(scale, SS.SCALES[scale].frameAU);
@@ -10195,7 +10221,7 @@
 
       function craftHitAt(scope, clientX, clientY, reach) {
         const E = window.SkyWebGLEngine;
-        if (!E || !E.getCraftScreen || !canvas || !state.showCraft || state.immersive) return null;
+        if (!E || !E.getCraftScreen || !canvas || !state.showCraft) return null;
         const sc = E.getCraftScreen(scope);
         if (!sc || !sc.n) return null;
         const rect = canvas.getBoundingClientRect();
@@ -10224,7 +10250,7 @@
       }
       function drawCraftOrbitOverlay() {
         const E = window.SkyWebGLEngine, list = state.craftOrbList;
-        if (!E || !state.showCraft || state.immersive || !list || state.orbit.targetId !== "Earth") return;
+        if (!E || !state.showCraft || !list || state.orbit.targetId !== "Earth") return;
         const sc = E.getCraftScreen("orbit");
         if (!sc || !sc.n) return;
         ctx.save();
@@ -10239,7 +10265,7 @@
       }
       function drawCraftSysOverlay() {
         const E = window.SkyWebGLEngine, cs = state.craftSys;
-        if (!E || !state.showCraft || state.immersive || !cs || cs.level !== state.sys.level) return;
+        if (!E || !state.showCraft || !cs || cs.level !== state.sys.level) return;
         const sc = E.getCraftScreen("system");
         if (!sc || !sc.n) return;
         ctx.save();
@@ -10269,7 +10295,7 @@
       /* sky layer (globe3d / dome2d): craft with a live / cached TLE only, above the horizon (or X-ray on). Priority-58 labels. */
       function drawCraftSky(projectFn, labelQueue, simDate, globe) {
         const SC = spacecraftApi();
-        if (!SC || !state.showCraft || state.immersive || state.cosmicEpochYears || state.yearOffset) return;
+        if (!SC || !state.showCraft || state.cosmicEpochYears || state.yearOffset) return;
         const lat = state.profile.lat, lon = state.profile.lon;
         for (let i = 0; i < CRAFT_SKY_IDS.length; i++) {
           const id = CRAFT_SKY_IDS[i];
@@ -10426,11 +10452,14 @@
         if (!targetId) return;
         const ck = state.cockpit;
         const found = getMasterCatalog().find((x) => x.id === targetId);
+        const from = opts && opts.fromHere && ck.destType === "body" && ck.progress >= 0.99 ? ck.targetId : null;
         if (found) {
           ck.destType = "body";
           ck.targetId = found.id;
         }
-        if (ck.legIndex > 0 || (ck.route && ck.route.length > 1) || ck.originType === "body") {
+        if (from && from !== ck.targetId) {                          // SKY-118: onwards from where we are
+          ck.originType = "body"; ck.originId = from;
+        } else if (ck.legIndex > 0 || (ck.route && ck.route.length > 1) || ck.originType === "body") {
           ck.originType = "gps"; ck.originId = "Earth";
         }
         ck.route = [ck.targetId];
@@ -10519,6 +10548,7 @@
         ck.flying = true;
         ck.progress = Math.max(ck.progress, 0.02);
         ck.lookYawDeg = 0; ck.lookPitchDeg = 0; ck.lookRollDeg = 0;
+        hideHitCard();
         const sh = $("cockpit-route-sheet");
         if (sh) sh.classList.add("hidden");
         setSkyMode("cockpit3d");
@@ -11504,8 +11534,29 @@
       }
       /* The hint and the player sit at the bottom, just above whatever sheet or bar is open there,
          so they never cover the sky in the middle of the screen. */
-      const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
+      const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "sky-hit-card", "target-hud", "sky-quick-bar", "app-bottom-nav"];
       let guidePlaceT = null;
+      /* SKY-117b: while a card or a page is open, the invitation waits and the player sits on its bottom edge,
+         in room the page gives up, so neither covers what is being read. */
+      const GUIDE_COVER_IDS = ["detail-sheet", "craft-sheet", "story-lib", "search-drawer", "cockpit-route-sheet", "habitable-drawer", "location-sheet", "equations-modal", "life-modal", "loc-map-sheet", "cos-modal", "help-chat"];
+      let guideCovered = false;
+      function guideRoom() {
+        const open = GUIDE_COVER_IDS.map((id) => $(id)).filter((el) => el && !el.hidden && !el.classList.contains("hidden") && el.getBoundingClientRect().height > 4);
+        const bar = $("guide-bar"), o = $("guide-offer");
+        const room = open.length && bar && !bar.hidden ? Math.ceil(bar.offsetHeight) + 12 : 0;
+        GUIDE_COVER_IDS.forEach((id) => {
+          const el = $(id); if (!el) return;
+          const on = room > 0 && open.includes(el);
+          el.classList.toggle("guide-room", on);
+          if (on) el.style.setProperty("--guide-room", room + "px");
+        });
+        const covered = open.length > 0;
+        if (o) o.classList.toggle("is-covered", covered);
+        if (covered) clearTimeout(guideOfferT);                                   // the 10 s start again once it can be seen
+        else if (guideCovered && o && !o.hidden) guideOfferT = setTimeout(guideHideOffer, 10000);
+        guideCovered = covered;
+        return covered ? Math.max(...open.map((el) => el.getBoundingClientRect().bottom)) : null;
+      }
       function guidePlace() {
         const shell = $("phone-shell"); if (!shell) return;
         const sr = shell.getBoundingClientRect();
@@ -11514,14 +11565,15 @@
           const el = $(id);
           if (!el || el.classList.contains("hidden") || el.hidden || el.closest("[hidden]")) return;
           const r = el.getBoundingClientRect();
-          if (r.height < 4 || r.width < sr.width * 0.4 || r.top < sr.top + sr.height * 0.35) return;
+          if (r.height < 4 || r.width < Math.min(sr.width * 0.4, 700) || r.top < sr.top + sr.height * 0.35) return;   // SKY-117: a 760 px card on a PC still counts
           floor = Math.min(floor, r.top);
         });
         // SKY-112: on a PC the sheet is a side column; the hint and the player stay in the free part beside it
         const st = $("sky-stage"), S = st && st.classList.contains("sk-wide") ? skActive() : null;
         if (S) floor = Math.min(floor, st.getBoundingClientRect().bottom);   // never over the app's tab bar
-        const bottom = Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
-        const right = S ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
+        const coverBottom = guideRoom();
+        const bottom = coverBottom !== null ? Math.max(6, Math.round(sr.bottom - coverBottom + 6)) + "px" : Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
+        const right = S && coverBottom === null ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
         ["guide-bar", "guide-offer", "wow-card"].forEach((id) => {
           const el = $(id); if (!el) return;
           if (el.style.bottom !== bottom) el.style.bottom = bottom;
@@ -11532,7 +11584,7 @@
       function guidePlaceTick() {
         const up = ["guide-bar", "guide-offer", "wow-card"].some((id) => { const el = $(id); return el && !el.hidden; });
         if (up) { guidePlace(); if (!guidePlaceT) guidePlaceT = setInterval(guidePlace, 400); }
-        else if (guidePlaceT) { clearInterval(guidePlaceT); guidePlaceT = null; }
+        else { guideRoom(); if (guidePlaceT) { clearInterval(guidePlaceT); guidePlaceT = null; } }
       }
       function guideSetListen(mode) {
         const p = window.SkyGuide.setListenMode(guidePrefs(), mode);
@@ -11553,9 +11605,9 @@
         b.textContent = guideTr("🗣 Nghe hướng dẫn: ", "🗣 Listen to the guide: ") + window.SkyGuide.title(id, state.lang) + " (" + guideSecLabel(id) + ")";
         const x = $("guide-offer-close"); if (x) x.setAttribute("aria-label", guideTr("Đóng gợi ý", "Dismiss"));
         o.hidden = false;
-        guidePlaceTick();
         clearTimeout(guideOfferT);
         guideOfferT = setTimeout(guideHideOffer, 10000);
+        guidePlaceTick();
       }
       // called when the screen may have changed; a feature's hint is shown once, after the screen settles
       function guideCheck(delay) {
@@ -11707,6 +11759,7 @@
         }
       }
       function openDetailSheet(obj, opts) {
+        hideHitCard();
         if (!obj) return;
         if (obj.craftOnly) { openCraftSheet(obj); return; }
         if (storyCur && storyCur.key !== obj.id) storyStop("detail");
@@ -13790,15 +13843,11 @@
       function catEpochVec(arrN, getRaDec, yr, cache) {
         const C = cache || DSOL;
         if (C.vec && C.yr === yr && C.n === arrN) return C.vec;
-        const out = new Float64Array(arrN * 3);
-        for (let i = 0; i < arrN; i++) {
-          const rd = getRaDec(i);
-          const e = getApparentRaDecAtEpoch(rd.ra, rd.dec, rd.pmRA || 0, rd.pmDec || 0, yr);
-          const r = e.ra * DEG, d = e.dec * DEG, cd = Math.cos(d);
-          out[i * 3] = cd * Math.cos(r); out[i * 3 + 1] = cd * Math.sin(r); out[i * 3 + 2] = Math.sin(d);
-        }
-        C.vec = out; C.yr = yr; C.n = arrN;
-        return out;
+        const first = arrN ? getRaDec(0) : null;
+        if (!C.prep || C.prep.n !== arrN || C.first !== first) { C.prep = window.SkyEpochVec.prepare(arrN, getRaDec); C.first = first; C.vec = null; }
+        C.vec = window.SkyEpochVec.at(C.prep, yr, C.vec || new Float64Array(arrN * 3));
+        C.yr = yr; C.n = arrN;
+        return C.vec;
       }
       // Project a J2000 (or epoch) unit vector; fills _dsoP. G = {F, camD, sphS, dScale, lst}.
       function catProject(arr, o, G, globe, fast) {
@@ -13827,7 +13876,7 @@
       }
       function drawCatalogDsoLayer(mode, G) {
         DSOL.drawn = 0; DSOL.labels = 0;
-        if (state.immersive || !EXT_DSO.length || !DSO_VEC) return;
+        if (!EXT_DSO.length || !DSO_VEC) return;
         const lim = state.skyLim, Z = lim.Z;
         const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
         const yr = state.yearOffset || 0;
@@ -13957,7 +14006,7 @@
       // Labels and hit targets for catalogue stars (the points themselves are drawn by WebGL).
       function drawCatalogStarLabels(mode, G) {
         STARL.drawn = 0; STARL.labels = 0;
-        if (state.immersive || !EXT_STARS.length || !STAR_VEC) return;
+        if (!EXT_STARS.length || !STAR_VEC) return;
         const lim = state.skyLim, Z = lim.Z;
         const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
         const yr = state.yearOffset || 0;
@@ -14033,7 +14082,6 @@
       }
 
       function drawDsoMarker(dso, x, y, zoomScale, alpha) {
-        if (state.immersive) return;
         ctx.save();
         ctx.globalAlpha *= alpha;
         if (dso.id === "M31") {
@@ -14129,7 +14177,6 @@
         return m && Number(m[4]) < 0.92 ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0.95)` : c;
       }
       function flushLabelQueue(queue) {
-        if (state.immersive) return;
         queue.sort((a, b) => b.priority - a.priority);
         const placed = [];
         const pad = 8;
@@ -14355,6 +14402,167 @@
         }
       }
 
+      /* ---- SKY-118: what can be tapped in Du hành (app/ui/sky-hits.js, app/ui/cockpit-picks.js, app/ui/sky-card.js) ---- */
+      const MOON_NAME = (id) => MOON_VI[id] || id;
+      function ckAtSolarBody(route) {
+        const ck = state.cockpit, P = window.SkyCockpitPicks;
+        return !!(P && window.Astronomy && ck.phase !== "parked" && ck.destType === "body" && ck.progress >= 0.99 && P.SOLAR.has(route.destObj.id));
+      }
+      /* the free part of the sky: inside the canvas, off the buttons and off the destination (and its rings) */
+      let _ckUi = { t: 0, key: "", rects: [] };
+      function ckUiRects() {
+        const now = performance.now(), key = cw + "x" + ch + (state.immersive ? "i" : "");
+        if (now - _ckUi.t < 300 && _ckUi.key === key) return _ckUi.rects;
+        const c = canvas.getBoundingClientRect(), rects = [];
+        ["#sky-hud-left > *", "#sky-right-rail button", "#sky-zoom-rocker", "#cockpit-controls", "#physics-lab-dock", "#ck-offtarget-pill", "#ck-surface-chip", "#ck-next-leg", "#guide-bar", "#guide-offer"].forEach((sel) => {
+          document.querySelectorAll(sel).forEach((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden") rects.push({ x: r.left - c.left - 4, y: r.top - c.top - 4, w: r.width + 8, h: r.height + 8 });
+          });
+        });
+        _ckUi = { t: now, key, rects };
+        return rects;
+      }
+      function ckPickArea(route, tgtP) {
+        const Rpx = ckHeroRadius() * Math.min(cw, ch) * 0.72 / 22;                 // at zoom 1
+        const r = Rpx * state.cockpit.camZoom, taken = ckUiRects().slice();
+        const ringed = route.destObj && route.destObj.id === "Saturn";
+        const hw = r * (ringed ? 2.3 : 1.08), hh = r * (ringed ? 1.25 : 1.08);
+        const shown = state.cockpit.phase !== "parked" && tgtP.visible && r > 6;
+        const labelTaken = taken.slice();                                          // moon names may lie over the rings, not on the disc
+        if (shown) { taken.push({ x: tgtP.x - hw, y: tgtP.y - hh, w: hw * 2, h: hh * 2 }); labelTaken.push({ x: tgtP.x - r * 0.95, y: tgtP.y - r * 0.95, w: r * 1.9, h: r * 1.9 }); }
+        return { bounds: { x: 6, y: 6, w: cw - 12, h: ch - 12 }, taken, labelTaken, Rpx, disc: shown ? { x: tgtP.x, y: tgtP.y, r } : null };
+      }
+      function ckWaypointLabel(w, isEn, p, wr, picks) {
+        const H = window.SkyHits, text = (isEn ? w.en : w.vi) + " ›";
+        ctx.font = '600 9.5px "JetBrains Mono", monospace';
+        const tw = Math.ceil(ctx.measureText(text).width) + 6, th = 16;
+        let rect = { x: p.x - tw / 2, y: p.y - wr - 6 - th + 3, w: tw, h: th };
+        const b = picks.bounds;
+        if (H && (rect.x < b.x || rect.x + tw > b.x + b.w || rect.y < b.y || picks.taken.some((t) => H.overlap(rect, t)))) rect = H.place(p.x, p.y, wr + 4, tw, th, b, picks.taken);
+        if (rect) {
+          picks.taken.push(rect);
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(4, 6, 12, 0.85)";
+          ctx.strokeText(text, rect.x + tw / 2, rect.y + th / 2);
+          ctx.fillStyle = "rgba(244, 240, 232, 0.92)";
+          ctx.fillText(text, rect.x + tw / 2, rect.y + th / 2);
+        }
+        if (H) H.add({ kind: "waypoint", id: w.bodyId || w.id, x: p.x, y: p.y, r: wr, label: rect, pri: 1 });
+      }
+      function drawCockpitMoons(targetObj, picks, yaw, pitch, roll) {
+        const P = window.SkyCockpitPicks, H = window.SkyHits;
+        if (!P || !H || !state.showSatellites || state.cockpit.progress <= 0.45) return;
+        const cam = ckCamWorldPos();
+        P.drawMoons(ctx, H, window.SkyMoons, window.Astronomy, {
+          parent: targetObj.id, ms: getSimDate().getTime(), R: ckHeroRadius(), Rpx: picks.Rpx, cw, ch, camPos: cam, centre: [0, 0, -22],
+          bounds: picks.bounds, taken: picks.taken, labelTaken: picks.labelTaken, keepOff: ckUiRects(), disc: picks.disc, labels: state.showLabels, name: MOON_NAME,
+          project: (x, y, z) => { const r = ckWorldToShip(x - cam.x, y - cam.y, z - cam.z); return projectCockpitVec(r.x / 22, r.y / 22, r.z / 22, yaw, pitch, roll); },
+        });
+      }
+      const auText = (au) => (au < 10 ? fmtDec(au, 1) : String(Math.round(au)));
+      const ckNameOf = (id) => { const o = getMasterCatalog().find((x) => x.id === id); return o ? objDisplayName(o) : id; };
+      let _ckNames = { key: "", map: {} };
+      function drawCockpitMarks(here, picks, yaw, pitch, roll, simDate) {
+        const P = window.SkyCockpitPicks, H = window.SkyHits;
+        if (!P || !H) return;
+        const key = state.lang + "|" + here.id;
+        if (_ckNames.key !== key) _ckNames = { key, map: Object.fromEntries(P.PLANETS.map((id) => [id, ckNameOf(id)])) };
+        const marks = P.planetDirections(window.Astronomy, here.id, simDate).map((o) => {
+          const w = P.eqjToWorld(here.ra || 0, here.dec || 0, o.v.map((v) => v / (o.au || 1))), r = ckWorldToShip(w[0], w[1], w[2]);
+          const p = projectCockpitVec(r.x, r.y, r.z, yaw, pitch, roll);
+          p.side = p.cx < 0 ? -1 : 1;
+          if (!p.visible) p.y = ch * 0.45 - p.cy * ch * 0.35;
+          return { id: o.id, p, text: _ckNames.map[o.id] + " • " + auText(o.au) + " AU" };
+        });
+        P.drawMarks(ctx, H, { marks, bounds: picks.bounds, taken: picks.taken, disc: picks.disc });
+      }
+      function hideHitCard() { if (window.SkyCard) window.SkyCard.hide(); }
+      function moonFacts(m, en) {
+        const num = (v) => Math.round(v).toLocaleString(en ? "en-US" : "vi-VN"), dec = fmtDec(m.periodD, 2), retro = m.retro ? (en ? " (retrograde)" : " (quay ngược)") : "";
+        return en
+          ? "Moon of " + sysName(m.parent) + " • radius " + num(m.rKm) + " km • " + num(m.aKm) + " km from the planet • " + dec + " days per orbit" + retro
+          : "Vệ tinh của " + sysName(m.parent) + " • bán kính " + num(m.rKm) + " km • cách hành tinh " + num(m.aKm) + " km • " + dec + " ngày một vòng" + retro;
+      }
+      /* "Xem gần": the moon's globe on the universe map; its mesh may need a few frames to be built */
+      function skyMoonNear(m) {
+        openSystemView({});
+        sysShowBody(m.parent);
+        const t0 = performance.now();
+        const tryOpen = () => { if (state.skyMode !== "system3d" || sysMoonOpen(m.id) || performance.now() - t0 > 3000) return; requestAnimationFrame(tryOpen); };
+        requestAnimationFrame(tryOpen);
+      }
+      /* SKY-120: the moons of the 3D planet view, named and tappable */
+      function drawOrbitMoonLabels() {
+        const E = window.SkyWebGLEngine, H = window.SkyHits;
+        if (!E || !E.getOrbitMoonScreen || !H) return;
+        const taken = [];
+        ctx.save();
+        ctx.font = "700 11px ui-monospace, monospace";
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(5,8,14,0.9)"; ctx.fillStyle = "#bfe9dc";
+        for (const m of E.getOrbitMoonScreen(cw, ch)) {
+          if (!m.vis || m.x < 0 || m.y < 0 || m.x > cw || m.y > ch) continue;
+          let label = null;
+          if (state.showLabels) {
+            const name = MOON_NAME(m.id), w = ctx.measureText(name).width, gap = Math.max(m.r, 3) + 4;
+            label = [{ x: m.x + gap, y: m.y - 7 }, { x: m.x - gap - w, y: m.y - 7 }, { x: m.x - w / 2, y: m.y + gap }, { x: m.x - w / 2, y: m.y - gap - 14 }]
+              .map((p) => ({ x: p.x, y: p.y, w, h: 14 })).find((b) => b.x >= 2 && b.x + w <= cw - 2 && !taken.some((o) => H.overlap(b, o))) || null;
+            if (label) { taken.push(label); ctx.strokeText(name, label.x, label.y + 7); ctx.fillText(name, label.x, label.y + 7); }
+          }
+          H.add({ kind: "moon", id: m.id, x: m.x, y: m.y, r: Math.max(m.r, 4), label });
+        }
+        ctx.restore();
+      }
+      function skyHitCard(hit) {
+        const C = window.SkyCard; if (!C) return;
+        const en = state.lang === "en", tr = (vi, e) => (en ? e : vi);
+        const find = (id) => getMasterCatalog().find((x) => x.id === id);
+        const fly = (id) => ({ id: "fly", primary: true, label: tr("🚀 Bay tới", "🚀 Fly there"), run: () => { armCockpitDestination(id, { silent: true, fromHere: true }); launchCockpitTrip(); } });
+        const info = (o) => ({ id: "info", label: tr("ℹ Chi tiết", "ℹ Details"), run: () => { if (state.immersive) setImmersive(false); openDetailSheet(o); } });
+        let o = null;
+        if (hit.kind === "moon" && hit.id === "Moon") {
+          const moon = find("Moon"); if (moon) openSkyObject(moon);
+          return;
+        } else if (hit.kind === "moon") {
+          const m = window.SkyMoons && window.SkyMoons.byId(hit.id); if (!m) return;
+          o = { title: MOON_NAME(m.id), lines: [moonFacts(m, en) + ".", m.exact ? tr("Vị trí thật.", "True position.") : tr("Quỹ đạo thật; vị trí trên quỹ đạo là minh hoạ.", "Real orbit; the place on it is illustrative.")],
+            actions: [{ id: "near", primary: true, label: tr("🔭 Xem gần", "🔭 Look closer"), run: () => skyMoonNear(m) }] };
+        } else if (hit.kind === "planet") {
+          const obj = find(hit.id), here = getCockpitRouteInfo().destObj; if (!obj || !here) return;
+          const d = window.SkyCockpitPicks.planetDirections(window.Astronomy, here.id, getSimDate()).find((x) => x.id === hit.id);
+          const from = objDisplayName(here), min = d ? d.au * 8.317 : 0;
+          o = { title: objDisplayName(obj), lines: [d ? tr("Cách " + from + " " + auText(d.au) + " AU • ánh sáng đi " + Math.round(min) + " phút.", auText(d.au) + " AU from " + from + " • light takes " + Math.round(min) + " min.") : "",
+            tr("Dấu chỉ đúng hướng nhìn từ " + from + ".", "The mark shows its true direction from " + from + ".")], actions: [fly(obj.id), info(obj)] };
+        } else if (hit.kind === "waypoint") {
+          const w = SPACE_WAYPOINTS.find((x) => (x.bodyId || x.id) === hit.id); if (!w) return;
+          const obj = w.bodyId ? find(w.bodyId) : null;
+          o = obj
+            ? { title: objDisplayName(obj), lines: [(en ? w.en : w.vi) + ".", (en ? obj.descEn : obj.desc) || ""], actions: [fly(obj.id), info(obj)] }
+            : { title: en ? w.en : w.vi, lines: [w.info ? w.info[en ? "en" : "vi"] : ""] };
+        } else if (hit.kind === "companion") {
+          const p = find(hit.parent);
+          o = { title: hit.id, lines: [tr("Thiên thể đồng hành của " + (p ? objDisplayName(p) : hit.parent) + " (vị trí vẽ minh hoạ).", "A companion of " + (p ? objDisplayName(p) : hit.parent) + " (drawn position is illustrative).")] };
+        }
+        if (!o) return;
+        C.show(Object.assign(o, { key: hit.kind + ":" + hit.id, closeLabel: tr("Đóng", "Close") }));
+        placeHitCard();
+      }
+      /* above whatever sheet is open at the bottom of the sky, and never taller than the space there */
+      function placeHitCard() {
+        const c = $("sky-hit-card"), st = $("sky-stage"); if (!c || !st || c.hidden) return;
+        const sr = st.getBoundingClientRect();
+        let floor = sr.bottom;
+        ["cockpit-controls", "orbit-controls", "system-controls", "physics-lab-dock"].forEach((id) => {
+          const el = $(id); if (!el || el.classList.contains("hidden") || el.hidden) return;
+          const r = el.getBoundingClientRect(), h = c.getBoundingClientRect();
+          if (r.height > 4 && r.left < h.right && r.right > h.left && r.top > sr.top) floor = Math.min(floor, r.top);
+        });
+        if (state.immersive && !st.classList.contains("sk-wide")) floor -= 48;       // the 👁 button keeps its corner
+        const bottom = Math.max(8, Math.min(sr.bottom - floor + 8, sr.height - c.offsetHeight - 8));
+        c.style.bottom = Math.round(bottom) + "px";
+      }
+
       function drawObjectSatellites(obj, x, y, parentR, timeSec, alpha, forceShow) {
         if (!state.showSatellites || !obj) return;
         const zoomedIn = state.skyMode === "globe3d" ? state.globeZoom >= 1.32 : state.fov <= 46;
@@ -14395,6 +14603,7 @@
           ctx.beginPath();
           ctx.arc(sx, sy, satR, 0, Math.PI * 2);
           ctx.fill();
+          if (state.skyMode === "cockpit3d" && window.SkyHits) window.SkyHits.add({ kind: "companion", id: sat.name.split(" (")[0], x: sx, y: sy, r: satR, label: null, parent: obj.id });
           if (state.showLabels && (forceShow || state.globeZoom >= 1.7 || state.fov <= 36)) {
             ctx.fillStyle = "rgba(74, 194, 154, 0.9)";
             ctx.font = '500 8px "JetBrains Mono", monospace';
@@ -14756,11 +14965,13 @@
         const y3 = x2 * sr + y2 * cr;
         const z3 = z2;
 
-        if (z3 <= 0.04) return { visible: false, depth: z3, x: cw * 0.5, y: ch * 0.45 };
+        if (z3 <= 0.04) return { visible: false, depth: z3, x: cw * 0.5, y: ch * 0.45, cx: x3, cy: y3 };
         const focal = Math.min(cw, ch) * 0.72;
         return {
           visible: true,
           depth: z3,
+          cx: x3,
+          cy: y3,
           x: cw * 0.5 + (x3 / z3) * focal,
           y: ch * 0.45 - (y3 / z3) * focal,
         };
@@ -15210,7 +15421,8 @@
         const camW = ckCamWorldPos();
         const origRel = ckWorldToShip(-camW.x, -camW.y, 3.6 + ck.progress * 18.0 - camW.z);
         const origP = projectCockpitVec(origRel.x / 22, origRel.y / 22, origRel.z / 22, yaw, pitch, roll);
-        if (!parked && origP.visible && origP.x > -40 && origP.x < cw + 40 && origP.y > -40 && origP.y < ch + 40) {
+        const atSolar = ckAtSolarBody(route);
+        if (!parked && !atSolar && origP.visible && origP.x > -40 && origP.x < cw + 40 && origP.y > -40 && origP.y < ch + 40) {
           const origR = Math.max(4, (1 - ck.progress * 0.72) * 18);
           ctx.save();
           if (!state.webglReady) {
@@ -15230,8 +15442,12 @@
           ctx.restore();
         }
 
+        // SKY-118: the destination's place on screen, so no label is put on it or on a button
+        const tgtP = projectCockpitVec(0, 0, 1.0, yaw, pitch, roll);
+        const picks = ckPickArea(route, tgtP);
+
         // Flyby Waypoints passing along the 3D corridor
-        const stops = !parked && (ck.originType === "gps" || ck.originId === "Earth")
+        const stops = !parked && !atSolar && (ck.originType === "gps" || ck.originId === "Earth")
           ? SPACE_WAYPOINTS.filter((w) => w.distLy < targetDistLy * 0.9)
           : [];
         let activeBanner = isEn ? `Heading toward ${route.destLabel}` : `Đang hướng về ${route.destLabel}`;
@@ -15257,10 +15473,7 @@
               ctx.beginPath();
               ctx.arc(wpP.x, wpP.y, wr * 2.5, 0, Math.PI * 2);
               ctx.fill();
-              ctx.fillStyle = "rgba(244, 240, 232, 0.85)";
-              ctx.font = '600 9px "JetBrains Mono", monospace';
-              ctx.textAlign = "center";
-              ctx.fillText(isEn ? w.en : w.vi, wpP.x, wpP.y - wr - 6);
+              ckWaypointLabel(w, isEn, wpP, wr, picks);
               ctx.restore();
             }
           }
@@ -15271,7 +15484,6 @@
 
         // Destination Target ahead (+Z axis)
         state.cockpitTargetHit = null;
-        const tgtP = projectCockpitVec(0, 0, 1.0, yaw, pitch, roll);
         const tgtSize = (9 + Math.pow(ck.progress, 2.1) * Math.min(cw, ch) * 0.22) * ck.camZoom;
         if (!parked && tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
           if (!state.webglReady) {
@@ -15292,7 +15504,8 @@
               ctx.fill();
             }
           }
-          drawObjectSatellites(targetObj, tgtP.x, tgtP.y, Math.max(12, tgtSize * 0.45), ts * 0.001, 1, ck.progress > 0.45);
+          if (window.SkyMoons && window.SkyMoons.hasMoons(targetObj.id)) drawCockpitMoons(targetObj, picks, yaw, pitch, roll);
+          else drawObjectSatellites(targetObj, tgtP.x, tgtP.y, Math.max(12, tgtSize * 0.45), ts * 0.001, 1, ck.progress > 0.45);
           state.cockpitTargetHit = { x: tgtP.x, y: tgtP.y, r: Math.max(20, tgtSize) };
 
           if (state.showMarkers) {
@@ -15308,6 +15521,8 @@
             ctx.restore();
           }
         }
+
+        if (atSolar) drawCockpitMarks(targetObj, picks, yaw, pitch, roll, simDate);
 
         // Minimalist Luxury Canopy Struts & Center Sight
         if (!state.immersive) {
@@ -15713,17 +15928,28 @@
         }
         syncOrbitControlsUI();
       }
-      function toggleTimelapse() {
-        state.timelapseOn = !state.timelapseOn;
-        setTxt("tm-btn-play", state.timelapseOn ? "⏸ Stop" : "▶ 600x");
+      function syncTimelapseButtons() {
+        const pause = state.lang === "en" ? "⏸ Pause" : "⏸ Tạm dừng";
+        [["tm-btn-play", 1, "▶ 600x"], ["tm-btn-play-back", -1, "◀ 600x"]].forEach(([id, dir, idle]) => {
+          const on = state.timelapseOn && state.timelapseDir === dir;
+          setTxt(id, on ? pause : idle);
+          const b = $(id); if (b) b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      }
+      function toggleTimelapse(dir) {
+        const d = dir === -1 ? -1 : 1;
+        state.timelapseOn = !(state.timelapseOn && state.timelapseDir === d);
+        state.timelapseDir = d;
+        syncTimelapseButtons();
         syncOrbitControlsUI();
       }
       function goLiveTime() {
+        tmPause(false);
         replayHide();
         state.customBaseMs = null;
         state.timeOffsetMin = 0;
         state.timelapseOn = false;
-        setTxt("tm-btn-play", "▶ 600x");
+        syncTimelapseButtons();
         const sl = $("tm-slider"); if (sl) sl.value = "0";
         if (state.yearOffset !== 0) setMillenniaYear(0, true);
         if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
@@ -15956,7 +16182,6 @@
       }
       function orbitLongPressAt(clientX, clientY) {
         const orb = state.orbit, E = window.SkyWebGLEngine;
-        if (state.immersive) return false;
         if (state.skyMode !== "orbit3d" || orb.targetId !== "Earth" || !orbitRtEffective() || !E || !E.pickOrbitSurface) return false;
         const canvas = $("sky-canvas") || E.getCanvas();
         const rect = (E.getCanvas() || canvas).getBoundingClientRect();
@@ -18105,7 +18330,6 @@
         ctx.lineCap = "butt";
       }
       function drawSystemOverlay() {
-        if (state.immersive) return;
         const E = sysEngine(), SS = sysSS(), s = state.sys;
         if (!E || !SS || !s.frame) return;
         sysLtpChipSync();
@@ -18239,7 +18463,7 @@
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#07090F"; ctx.beginPath(); ctx.arc(x, y - 17, 2.8, 0, Math.PI * 2); ctx.fill();
         sysReserve(x - 10, y - 27, 20, 27);
-        if (label && !state.immersive) {
+        if (label) {
           ctx.font = '700 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.9)"; ctx.fillStyle = "#DFBC72";
           let w = _uniPinW[label]; if (w === undefined) { w = ctx.measureText(label).width; _uniPinW[label] = w; }
@@ -18588,11 +18812,9 @@
         const wpp = (2 * Math.tan(25 * DEG)) / Math.max(200, ch);
         s.targetDist = Math.max(sysMinDist(), R / (wpp * Math.min(0.14 * ch, 0.34 * cw)));
         s.flyId = m.parent;   // the day side, as seen from the Sun-planet line
-        const num = (v) => Math.round(v).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN"), dec = (v) => fmtDec(v, 2);
-        const retro = m.retro ? { vi: " (quay ngược)", en: " (retrograde)" } : { vi: "", en: "" };
         showUniCard({ id: "moon:" + id, kind: "moon", vi: MOON_VI[id] || id, en: id, dist: 0, info: {
-          vi: "Vệ tinh của " + sysName(m.parent) + " • bán kính " + num(m.rKm) + " km • cách hành tinh " + num(m.aKm) + " km • " + dec(m.periodD) + " ngày một vòng" + retro.vi + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "hình dạng và bề mặt: mô hình 3D của NASA/JPL-Caltech." : "bề mặt là hình minh họa.") + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
-          en: "Moon of " + sysName(m.parent) + " • radius " + num(m.rKm) + " km • " + num(m.aKm) + " km from the planet • " + dec(m.periodD) + " days per orbit" + retro.en + ". One face always to the planet. Size to scale, distance spread out; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "shape and surface: the NASA/JPL-Caltech 3D model." : "the surface is an illustration.") + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
+          vi: moonFacts(m, false) + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "hình dạng và bề mặt: mô hình 3D của NASA/JPL-Caltech." : "bề mặt là hình minh họa.") + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
+          en: moonFacts(m, true) + ". One face always to the planet. Size to scale, distance spread out; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "shape and surface: the NASA/JPL-Caltech 3D model." : "the surface is an illustration.") + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
         } });
         return true;
       }
@@ -18651,7 +18873,7 @@
           const b = sysHitAt(x, y), a = sysSmallNear(x, y, 8);
           reach = Math.min(b ? sysHitDist(b, x, y) : 24, a ? a.d : 24);
         }
-        try { const co = craftHitAt("system", x, y, reach); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
+        try { const co = craftHitAt("system", x, y, reach); if (co) { openSkyObject(co, { craft: true }); return; } } catch (e) { /* optional */ }
         if (state.sys.level !== "solar") {
           const u = uniHitAt(x, y);
           if (u && u.you && state.sys.uniSel && state.sys.uniSel.you && state.sys.level !== "earth") { sysDiveHome(); return; }   // SKY-116
@@ -19112,7 +19334,7 @@
           showToast(t("sysEpochReset"));
         }
         state.timelapseOn = false;
-        setTxt("tm-btn-play", "▶ 600x");
+        syncTimelapseButtons();
         const entering = state.skyMode !== "system3d";
         setSkyMode("system3d");
         ensureGalaxyCatalog();
@@ -19567,6 +19789,12 @@
           setTimelapse: (b) => { state.timelapseOn = !!b; syncOrbitControlsUI(); },
           getDistLimits: () => ({ min: orbMinDist(), home: orbHomeDist(), max: orbMaxDist() }),
           setMode: (m) => setSkyMode(m),
+          timeValues: () => ({ year: state.yearOffset, cosmic: state.cosmicEpochYears, playing: !!(tmTransport && tmTransport.playing()) }),
+          setYear: (y) => setMillenniaYear(y),
+          hits: () => { const r = canvas.getBoundingClientRect(); return (window.SkyHits ? window.SkyHits.list() : []).map((h) => ({ kind: h.kind, id: h.id, x: r.left + (h.r || !h.label ? h.x : h.label.x + h.label.w / 2), y: r.top + (h.r || !h.label ? h.y : h.label.y + h.label.h / 2), label: h.label })); },
+          waypoints: () => { const lo = 0.00000000002, k = Math.max(2, getCockpitRouteInfo().routeDistLy / lo), cat = getMasterCatalog(); return SPACE_WAYPOINTS.map((w) => ({ id: w.id || null, bodyId: w.bodyId || null, found: !w.bodyId || cat.some((o) => o.id === w.bodyId), prog: Math.log(Math.max(lo * 2, w.distLy) / lo) / Math.log(k) })); },
+          sysMoonFocus: () => state.sys.moonFocus,
+          showFlags: () => Object.fromEntries(["showLabels", "showConstellations", "showConstellationArt", "showEcliptic", "showSatellites", "showMarkers"].map((k) => [k, !!state[k]])),
           projectedHits: () => { const r = canvas.getBoundingClientRect(); return state.projectedHits.map((h) => ({ id: h.obj.id, x: h.x + r.left, y: h.y + r.top })).sort((a, b) => Math.hypot(a.x - r.left - r.width / 2, a.y - r.top - r.height * 0.35) - Math.hypot(b.x - r.left - r.width / 2, b.y - r.top - r.height * 0.35)); },
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
@@ -19829,7 +20057,6 @@
       }
 
       function drawHorizonDisc3D() {
-        if (state.immersive) return;
         const pts = [];
         for (let az = 0; az <= 360; az += 5) {
           const p = project3DSphere(az, 0);
@@ -19947,7 +20174,7 @@
         }
 
         // LAYER 1: Outer Cosmic Aura & Brushed-Gold Astrolabe Bezel
-        if (!state.immersive) {
+        {
         const outerAura = ctx.createRadialGradient(cx0, cy0, R_vis * 0.88, cx0, cy0, R_vis * 1.22);
         outerAura.addColorStop(0, "rgba(223, 188, 114, 0.14)");
         outerAura.addColorStop(0.45, "rgba(75, 130, 210, 0.09)");
@@ -19984,7 +20211,7 @@
           ctx.stroke();
         }
         ctx.restore();
-        } // !immersive
+        }
 
         // LAYER 2: Clipped Translucent Celestial Sphere Interior
         ctx.save();
@@ -20004,7 +20231,7 @@
         // LAYER 3: Back Hemisphere (cz < 0)
         ctx.strokeStyle = "rgba(140, 175, 225, 0.09)";
         ctx.lineWidth = 0.7;
-        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
+        for (let ra = 0; ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 10) {
@@ -20075,7 +20302,7 @@
         // LAYER 5: Front Hemisphere (cz >= 0)
         ctx.strokeStyle = "rgba(140, 180, 230, 0.13)";
         ctx.lineWidth = 0.75;
-        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
+        for (let ra = 0; ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 8) {
@@ -20092,7 +20319,7 @@
         ctx.lineWidth = 0.9;
         ctx.beginPath();
         let eqStarted = false;
-        for (let ra = 0; !state.immersive && ra <= 360; ra += 6) {
+        for (let ra = 0; ra <= 360; ra += 6) {
           const hor = raDecToAltAz(ra, 0, lst, state.profile.lat);
           const p = project3DSphere(hor.az, hor.alt);
           if (!p || !p.isFront) { eqStarted = false; continue; }
@@ -20467,7 +20694,7 @@
           const below = !state.xrayMode && hor.alt < 0;
           if (below && !isLocked) return;
           const r = isLocked ? 5 : 3.5;
-          if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
@@ -20508,7 +20735,7 @@
         ctx.restore(); // End Sphere Clip
 
         // Crisp Outer Rim Border of 3D Celestial Sphere
-        if (!state.immersive) {
+        {
         ctx.strokeStyle = "rgba(223, 188, 114, 0.52)";
         ctx.lineWidth = 1.3;
         ctx.beginPath();
@@ -20949,7 +21176,7 @@
           const p = projectAltAz(hor.az, hor.alt);
           if (!p || !p.visible) return;
           const r = isLocked ? 5 : 3.5;
-          if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
@@ -21227,7 +21454,7 @@
       }
       function spotDrawCon(e, globe) {
         const con = SPOT.con;
-        if (!state.immersive && window.SkyConstellationArt) {
+        if (window.SkyConstellationArt) {
           try { window.SkyConstellationArt.drawOnSky(ctx, con, spotArtProj, { isLocked: true, spot: true, alphaMul: e, cw, ch,
             zoomBoost: globe ? Math.max(0, (state.globeZoom - 1) * 0.8) : Math.max(0, (64 - state.fov) / 48) }); } catch (err) { /* art is optional */ }
         }
@@ -21271,7 +21498,7 @@
         if (SPOT.off) { ctx.globalAlpha = SPOT.dim; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); } else spotBlitMask(SPOT.dim);
         ctx.restore();
         if (!SPOT.off && SPOT.kind === "con") spotDrawCon(e, globe);
-        if (SPOT.ring && !SPOT.off && !state.immersive) {
+        if (SPOT.ring && !SPOT.off) {
           const o = SPOT.obj, nm = state.lang === "en" ? (o.en || o.vi) : (o.vi || o.en);
           ctx.save(); ctx.globalAlpha = e * (SPOT.below ? 0.6 : 1); ctx.strokeStyle = "#DFBC72"; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.arc(SPOT.ringX, SPOT.ringY, 13, 0, Math.PI * 2); ctx.stroke();
@@ -21279,21 +21506,8 @@
           ctx.fillText(nm, SPOT.ringX + (ctx.textAlign === "right" ? -17 : 17), SPOT.ringY - 12);
           ctx.restore();
         }
-        if (!state.immersive) spotDrawLabel(e);
+        spotDrawLabel(e);
         SPOT_LBL.on = false;
-      }
-      const IMM_FLAGS = ["showLabels", "showConstellations", "showConstellationArt", "showEcliptic", "showSatellites", "showMarkers"];
-      function immRestoreFlags() {
-        const sv = state._immSaved;
-        if (!sv) return;
-        state._immSaved = null;
-        for (const k of Object.keys(sv)) state[k] = sv[k];
-      }
-      function immApplyFlags() {
-        if (state._immSaved) return;
-        const sv = {};
-        for (const k of IMM_FLAGS) if (k in state) { sv[k] = state[k]; state[k] = false; }
-        state._immSaved = sv;
       }
       let skyRenderLoop = null;
       /* SKY-051: draw at most 60 frames a second while the user touches the sky (a 120 Hz phone would draw 120),
@@ -21304,13 +21518,12 @@
       function skyFpsCap() {
         const idle = performance.now() - skyTouchedAt;
         if (idle < 3000) return 60;
-        let moving = !!state.slewingTo || !!state.timelapseOn;
+        let moving = !!state.slewingTo || !!state.timelapseOn || !!(tmTransport && tmTransport.playing());
         if (!moving && state.skyMode === "system3d") { try { const r = sysRate(); moving = r !== 0 && r !== 1; } catch (e) {} }
         return moving || idle < 20000 ? 30 : 20;
       }
       function drawSkyFrame(ts) {
         if (!skyRenderLoop) requestAnimationFrame(drawSkyFrame);
-        immRestoreFlags();
         if (state.activeTab !== "sky") return;
         state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.isReady && window.SkyWebGLEngine.isReady());
         if (!ctx || cw <= 0 || ch <= 0) return;
@@ -21320,9 +21533,11 @@
         // SKY-055: easing and fling are tuned per 60 Hz frame; scale them by the real frame time (the loop runs at 20–60 fps)
         const F = state.frameF = Math.max(0.25, Math.min(3, dt / 0.016667));
 
+        if (tmTransport) tmTransport.frame(dt, ts);
         if (state.timelapseOn) {
-          state.timeOffsetMin += dt * 10;
+          state.timeOffsetMin += dt * 10 * state.timelapseDir;
           if (state.timeOffsetMin > 720) state.timeOffsetMin = -720;
+          if (state.timeOffsetMin < -720) state.timeOffsetMin = 720;
           const sl = $("tm-slider");
           if (sl) sl.value = String(Math.round(state.timeOffsetMin));
         }
@@ -21370,10 +21585,10 @@
         state.solarSystem = ss;
         const lst = ss.lst;
         state.projectedHits = [];
+        if (window.SkyHits) window.SkyHits.reset();
         state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 }, state.proStarLimit || window.SkyCatalog.MAX_STAR_LIMIT);
 
         ctx.clearRect(0, 0, cw, ch);
-        if (state.immersive) immApplyFlags();
         syncDomeCompassVisibility();
 
         if (state.skyMode === "globe3d") {
@@ -21463,8 +21678,8 @@
             ckFlying: !!state.cockpit.flying,
             ckParked: state.cockpit.phase === "parked",
             orbitAids: !!state.showMarkers,
+            orbitMoons: !!state.showSatellites,
             starLimit: state.skyLim.star,
-            immersive: !!state.immersive,
             ckSpeedMult: state.cockpit.speedMult || 1,
             ckTargetObj: ckObj,
             ckTargetColor: ckColor,
@@ -21494,9 +21709,8 @@
           });
           if (state.skyMode === "cockpit3d" && typeof updateCkRelHud === "function") updateCkRelHud(getCockpitRouteInfo(), ss);
           if (state.skyMode === "system3d") { const _pt2 = state.perf.on ? performance.now() : 0; try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } if (_pt2) { state.perf.n++; state.perf.ms += performance.now() - _pt2; } try { drawCraftSysOverlay(); } catch (e) { /* overlay is optional */ } }
-          else if (state.skyMode === "orbit3d") { try { drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
+          else if (state.skyMode === "orbit3d") { try { drawOrbitMoonLabels(); drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
         }
-        immRestoreFlags();
         syncSpotChip();
 
         const isEn = state.lang === "en";
@@ -21507,8 +21721,7 @@
         if (state.cosmicEpochYears !== 0 && state.cosmicEpoch !== "now") {
           epochTag = isEn ? `EPOCH ${state.cosmicEpoch}` : `${state.cosmicEpoch}`;
         } else if (state.yearOffset !== 0) {
-          const sign = state.yearOffset > 0 ? "+" : "";
-          epochTag = `${sign}${state.yearOffset.toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
+          epochTag = window.SkyTimeTransport.signedYears(state.yearOffset, state.lang);
         }
         if (state.skyMode === "system3d" && state.sys.level === "neigh") epochTag = uniEpochTag();   // SKY-112: the stars' epoch, not the planets' clock
         if (state.skyMode !== "cockpit3d" && state.skyMode !== "orbit3d") {
@@ -21518,11 +21731,9 @@
           setTxt("tm-display-time", `${tmStr} • ${dateStrFull}`);
           if (!state._tzLineAt || ts - state._tzLineAt > 1000 || ts < state._tzLineAt) { state._tzLineAt = ts; updateTmTzLine(); }
         } else if (state.timeTier === "millennia") {
-          const absYr = Math.round(new Date().getFullYear() + state.yearOffset);
-          const yrLabel = absYr >= 0 ? `${absYr.toLocaleString("en-US")} AD` : `${Math.abs(absYr).toLocaleString("en-US")} BCE`;
-          setTxt("tm-display-time", `${state.yearOffset > 0 ? "+" : ""}${state.yearOffset.toLocaleString("en-US")} (${yrLabel})`);
+          setTxt("tm-display-time", window.SkyTimeTransport.yearText("millennia", state.yearOffset, state.lang, new Date().getFullYear()));
         } else {
-          setTxt("tm-display-time", `${isEn ? "Epoch" : "Kỷ nguyên"}: ${state.cosmicEpoch}`);
+          setTxt("tm-display-time", `${isEn ? "Epoch" : "Kỷ nguyên"}: ${window.SkyTimeTransport.yearText("cosmic", state.cosmicEpochYears, state.lang, 0)}`);
         }
       }
 
@@ -21706,6 +21917,7 @@
         const setGridOpt = (id, txt, activeCls, idleCls, onFlag) => {
           setTxt(id, txt);
           setCls(id, `px-2 py-1.5 rounded-lg text-[12px] font-mono border text-center truncate transition ${onFlag ? activeCls : idleCls}`);
+          const b = $(id); if (b) b.setAttribute("aria-pressed", onFlag ? "true" : "false");
         };
         syncCraftToggles();
         setGridOpt("btn-toggle-satellites", state.showSatellites ? t("satsOn") : t("satsOff"), "bg-jade/20 border-jade/55 text-jade", "bg-surface border-[rgba(244,240,232,0.14)] text-muted hover:text-ivory", state.showSatellites);
@@ -21820,10 +22032,12 @@
         if (mode !== "system3d") $("sys-hint")?.remove();
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
+        if (prevMode !== mode && (mode === "cockpit3d" || mode === "orbit3d" || mode === "system3d")) tmPause(false);
         if (prevMode !== mode) { storyStop("mode"); closeStoryLib("mode"); }
         if (state.cameraOn && mode !== "dome2d") arStop();   // SKY-080
         if (state.starNavOn && mode !== "dome2d") snStop();   // SKY-081: the guide is drawn on the dome
         state.skyMode = mode;
+        if (prevMode !== mode) hideHitCard();
         if (mode !== "globe3d" && mode !== "dome2d") spotClear(true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
         if (mode === "cockpit3d" || mode === "orbit3d" || mode === "system3d") {
@@ -21895,6 +22109,7 @@
       }
 
       function applyCustomDateTime() {
+        tmPause(false);
         const inp = $("tm-custom-datetime");
         const raw = String((inp && inp.value) || "").trim();
         const m = raw.match(/^(\d{4,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
@@ -21910,7 +22125,7 @@
         state.customBaseMs = dt.getTime();
         state.timeOffsetMin = 0;
         state.timelapseOn = false;
-        setTxt("tm-btn-play", "▶ 600x");
+        syncTimelapseButtons();
         const sl = $("tm-slider"); if (sl) sl.value = "0";
         if (state.yearOffset !== 0) setMillenniaYear(0, true);
         if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
@@ -21920,6 +22135,7 @@
 
       function setTimeTier(tier) {
         if (!["realtime", "millennia", "cosmic"].includes(tier)) return;
+        if (tier !== state.timeTier) tmPause(true);
         state.timeTier = tier;
         const activeCls = "px-1.5 py-0.5 rounded bg-gold text-obsidian font-bold text-[12px]";
         const idleCls = "px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-muted text-[12px]";
@@ -21933,12 +22149,22 @@
         syncZoomRockerPosition();
       }
 
-      function setMillenniaYear(yr, preserveCosmic = false) {
-        const clamped = Math.max(-1000000, Math.min(1000000, Math.round(Number(yr) || 0)));
-        state.yearOffset = clamped;
+      /* SKY-133: while time plays, the value is applied every frame and written at most 5 times a second */
+      let tmTransport = null;
+      function tmPause(reopen) { if (tmTransport) tmTransport.pause(reopen); }
+      function applyMillenniaYear(yr, preserveCosmic = false) {
+        state.yearOffset = Math.max(-1000000, Math.min(1000000, Math.round(Number(yr) || 0)));
         if (!preserveCosmic && state.cosmicEpochYears !== 0) {
-          setCosmicEpoch("now", true);
+          applyCosmicEpochYears(0, true);
+          writeCosmicEpoch();
         }
+      }
+      function setMillenniaYear(yr, preserveCosmic = false) {
+        tmPause(false);
+        applyMillenniaYear(yr, preserveCosmic);
+        writeMillenniaYear();
+      }
+      function writeMillenniaYear() {
         const sl = $("tm-year-slider");
         if (sl) sl.value = String(Math.max(-10000, Math.min(100000, state.yearOffset)));
         const yInp = $("tm-year-input");
@@ -21957,7 +22183,7 @@
             : "tm-year-btn shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px] font-mono hover:border-gold";
         });
         const absYr = Math.round(new Date().getFullYear() + state.yearOffset);
-        const yrText = absYr >= 0 ? `${absYr.toLocaleString("en-US")} AD` : `${Math.abs(absYr).toLocaleString("en-US")} BCE`;
+        const yrText = window.SkyTimeTransport.calendarYear(absYr, state.lang);
         let note;
         if (state.yearOffset <= -3000 && state.yearOffset >= -5500) {
           note = isEn
@@ -21981,6 +22207,7 @@
             : "Mô phỏng Tuế sai trục Trái Đất (chu kỳ 25.772 năm) và chuyển động riêng thực tế của các ngôi sao.";
         }
         setTxt("tm-millennia-note", note);
+        if (tmTransport) tmTransport.refresh();
       }
 
       function applyCustomYearInput() {
@@ -22010,16 +22237,25 @@
       }
 
       function setCosmicEpochYears(years, preserveMillennia = false) {
+        if (!Number.isFinite(Number(years))) return;
+        tmPause(false);
+        applyCosmicEpochYears(years, preserveMillennia);
+        writeCosmicEpoch();
+      }
+      function applyCosmicEpochYears(years, preserveMillennia = false) {
         const num = Number(years);
         if (!Number.isFinite(num)) return;
         const clamped = Math.max(-13.8e9, Math.min(100e9, num));
         const normalized = Math.abs(clamped) < 1000 ? 0 : clamped;
         state.cosmicEpochYears = normalized;
-        const tag = formatCosmicEpochTag(normalized);
-        state.cosmicEpoch = tag;
+        state.cosmicEpoch = formatCosmicEpochTag(normalized);
         if (!preserveMillennia && state.yearOffset !== 0) {
-          setMillenniaYear(0, true);
+          applyMillenniaYear(0, true);
+          writeMillenniaYear();
         }
+      }
+      function writeCosmicEpoch() {
+        const normalized = state.cosmicEpochYears, tag = state.cosmicEpoch;
         const cInp = $("tm-cosmic-input");
         const uSel = $("tm-cosmic-unit");
         if (cInp && document.activeElement !== cInp) {
@@ -22087,6 +22323,7 @@
         }
         setTxt("tm-cosmic-note", note);
         if (typeof syncEpochBadge === "function") syncEpochBadge();
+        if (tmTransport) tmTransport.refresh();
       }
 
       function setCosmicEpoch(epoch, preserveMillennia = false) {
@@ -22110,13 +22347,24 @@
         showToast(t("tmAppliedToast"));
       }
 
-      /* Immersive view: hide every piece of UI chrome and canvas aid, keep the scene and its gestures. */
+      /* SKY-119: a thing tapped while the toolbars are hidden answers with the small card (the full sheet is a toolbar);
+         its Details button brings the toolbars back and opens the sheet. */
+      function openSkyObject(obj, opts) {
+        const open = () => { if (opts && opts.craft) openCraftSheet(obj); else openDetailSheet(obj, opts); };
+        if (!state.immersive || !window.SkyCard) { open(); return; }
+        const en = state.lang === "en";
+        window.SkyCard.show({ key: "object:" + obj.id, title: objDisplayName(obj), lines: [(en ? obj.descEn : obj.desc) || ""], closeLabel: en ? "Close" : "Đóng",
+          actions: [{ id: "info", primary: true, label: en ? "ℹ Details" : "ℹ Chi tiết", run: () => { setImmersive(false); open(); } }] });
+        placeHitCard();
+      }
+
+      /* Immersive view: hide the toolbars; the sky keeps everything the user's own switches show (SKY-119). */
       function setImmersive(on, opts) {
         const gesture = !!(opts && opts.gesture);
         on = !!on;
         const was = state.immersive;
         state.immersive = on;
-        if (!on) immRestoreFlags();
+        hideHitCard();
         const shell = $("phone-shell");
         if (shell) shell.classList.toggle("immersive", on);
         const ib = $("btn-immersive"); if (ib) ib.setAttribute("aria-pressed", on ? "true" : "false");
@@ -22231,6 +22479,7 @@
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
         if (shown("help-chat")) { helpOpen(false); return true; }
         if (state.cameraOn) { arStop(); return true; }
+        if (tmTransport && tmTransport.playing()) { tmPause(true); return true; }
         if (shown("snap-sheet")) { snapClose(); return true; }
         if (shown("life-modal")) { closeLifeModal(); return true; }
         if (shown("equations-modal")) { $("equations-modal").classList.add("hidden"); return true; }
@@ -22239,6 +22488,7 @@
         if (shown("emb-pick")) { embPick(false); return true; }
         if (state.sys && state.sys.embody) { embodySet(null); return true; }
         if (state.starNavOn || SN.on) { snStop(); return true; }
+        if (window.SkyCard && window.SkyCard.isOpen()) { hideHitCard(); return true; }
         if (shown("tonight-drawer")) { const b = $("btn-close-tonight"); if (b) b.click(); else $("tonight-drawer").classList.add("hidden"); return true; }
         if (shown("detail-sheet")) { closeDetailSheet("esc"); return true; }
         if (shown("craft-sheet")) { closeCraftSheet(true); return true; }
@@ -22488,6 +22738,7 @@
         setTxt("const-art-credits", t("constArtCredit"));
         setTxt("con-data-credits", t("conDataCredit"));
         setTxt("voice-credits", t("voiceCredit"));
+        setTxt("pf-sources-title", state.lang === "en" ? "Sources & licences" : "Nguồn & giấy phép");
         { const ib = $("btn-immersive"); if (ib) { ib.title = t("immLabel"); ib.setAttribute("aria-label", t("immLabel")); }
           const sb = $("btn-immersive-show"); if (sb) { sb.textContent = t("immShow"); sb.setAttribute("aria-label", t("immShowAria")); } }
         { const sc = $("spot-chip"); if (sc) { sc.textContent = t("spotChip"); sc.setAttribute("aria-label", t("spotChipAria")); sc.title = t("spotChipAria"); }
@@ -22706,8 +22957,9 @@
         syncCockpitButtons();
         syncCustomDateTimeInput();
         syncLocationUI();
-        setMillenniaYear(state.yearOffset, true);
-        setCosmicEpochYears(state.cosmicEpochYears, true);
+        writeMillenniaYear();
+        writeCosmicEpoch();
+        syncTimelapseButtons();
         computeMergedVia();
         renderTuViUI();
         renderMeteorRadarUI();
@@ -23118,6 +23370,7 @@
 
       function switchTab(tab) {
         if (tab !== state.activeTab) guideStop("tab");
+        if (tab !== "sky") tmPause(false);
         guideCheck();
         if (tab !== "sky") $("sys-hint")?.remove();
         const EA = ["via", "tuvi", "profile"];   // SKY-064: one Tử Vi tab, three sub-tabs
@@ -23545,6 +23798,20 @@
           }
           pop.classList.toggle("hidden");
         });
+        tmTransport = window.SkyTimeTransport.init({
+          lang: () => state.lang,
+          value: (tier) => (tier === "cosmic" ? state.cosmicEpochYears : state.yearOffset),
+          apply: (tier, v) => (tier === "cosmic" ? applyCosmicEpochYears(v) : applyMillenniaYear(v)),
+          write: (tier) => (tier === "cosmic" ? writeCosmicEpoch() : writeMillenniaYear()),
+          layout: syncZoomRockerPosition,
+        });
+        /* SKY-135: the tools panel drags on any screen; the other floating panels only on a PC, where they float */
+        const stage = $("sky-stage");
+        const pcOnly = () => stage.classList.contains("sk-wide");
+        const firstRow = (id) => $(id) && $(id).firstElementChild;
+        window.SkyPanelDrag.attach($("sky-tools-popover"), firstRow("sky-tools-popover"), { key: "tools", stage });
+        [["physics-lab-dock", $("pl-dock-head")], ["missions-drawer"], ["meteor-radar-drawer"], ["tonight-drawer"], ["time-machine-bar"], ["tm-mini", $("tm-mini")]].forEach(([id, head]) =>
+          window.SkyPanelDrag.attach($(id), head || firstRow(id), { key: id, stage, enabled: pcOnly }));
         on("btn-close-tools", "click", () => {
           const pop = $("sky-tools-popover");
           if (pop) pop.classList.add("hidden");
@@ -23593,6 +23860,7 @@
 
         // 3-Tier Deep Time Machine & Status Pill
         const toggleTimeMachineBar = () => {
+          if (tmTransport && tmTransport.playing()) { tmPause(true); return; }   // Giờ while it plays: stop, and show the sheet
           const bar = $("time-machine-bar");
           if (!bar) return;
           const opening = bar.classList.contains("hidden");
@@ -23639,6 +23907,7 @@
         on("tm-btn-live", "click", goLiveTime);
         on("replay-live", "click", goLiveTime);
         on("tm-btn-tonight", "click", () => {
+          tmPause(false);
           state.customBaseMs = null;
           if (state.yearOffset !== 0) setMillenniaYear(0, true);
           if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
@@ -23650,8 +23919,10 @@
           state.lastMeteorCalc = 0;
           syncCustomDateTimeInput();
         });
-        on("tm-btn-play", "click", toggleTimelapse);
+        on("tm-btn-play", "click", () => toggleTimelapse(1));
+        on("tm-btn-play-back", "click", () => toggleTimelapse(-1));
         on("tm-slider", "input", (e) => {
+          tmPause(false);
           state.timeOffsetMin = Number(e.target.value) || 0;
           if (state.yearOffset !== 0) setMillenniaYear(0, true);
           if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
@@ -24419,17 +24690,25 @@
           });
 
           canvas.addEventListener("click", (e) => {
-            if (moved || state.immersive) return;
+            if (moved) return;
             if (state.skyMode === "system3d") { sysTapAt(e.clientX, e.clientY); return; }
-            if (state.skyMode === "orbit3d") { try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) openCraftSheet(co); } catch (err) { /* optional */ } return; }
+            if (state.skyMode === "orbit3d") {
+              try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) { openSkyObject(co, { craft: true }); return; } } catch (err) { /* optional */ }
+              const r0 = canvas.getBoundingClientRect(), moon = window.SkyHits && window.SkyHits.pick(e.clientX - r0.left, e.clientY - r0.top);
+              if (moon) skyHitCard(moon); else hideHitCard();
+              return;
+            }
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             if (state.skyMode === "cockpit3d") {
+              const picked = window.SkyHits && window.SkyHits.pick(x, y);
+              if (picked) { skyHitCard(picked); return; }
+              hideHitCard();
               const hit = state.cockpitTargetHit;
               if (hit && Math.hypot(hit.x - x, hit.y - y) <= Math.max(30, (hit.r || 16) + 14)) {
                 const route = getCockpitRouteInfo();
-                if (route && route.destObj) openDetailSheet(route.destObj);
+                if (route && route.destObj) openSkyObject(route.destObj);
               }
               return;
             }
@@ -24439,7 +24718,7 @@
               const d = Math.hypot(h.x - x, h.y - y);
               if (d < bestD) { bestD = d; best = h.obj; }
             });
-            if (best) openDetailSheet(best, { snap: "mid" });
+            if (best) openSkyObject(best, { snap: "mid" }); else hideHitCard();
           });
 
           const orbitDoubleZoom = () => {

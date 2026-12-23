@@ -83,7 +83,38 @@
     "skyward_profile", "skyward_tuvi", "skyward_location_v1", "skyward_lang_v1", "skyward_markers_v1", "skyward_lab_level",
     "skyward_ui_complexity", "skyward_guides_v1", "skyward_v31_app_mode", "skyward_rail_open_v1",
     "skw_sel_color_v1", "skw_red_night_v1", "skw_ar_cal", "skw_starnav_v1", "skw_ui_scale_v1", "skw_motion_v1",
+    "SKYWARD_PEOPLE_V1",   // the relatives list: their names and birth data
   ];
+  const PEOPLE_KEY = "SKYWARD_PEOPLE_V1", MAX_PEOPLE = 200;
+  const ID = /^[\w-]{1,64}$/, WORD = /^[a-z_]{0,40}$/i;
+
+  /* one person with known, well-shaped fields only, or null. The app puts id, dob and birthTime into HTML as they are. */
+  function cleanPerson(p) {
+    if (!p || typeof p !== "object") return null;
+    const text = (v, max) => typeof v === "string" && v.length <= max;
+    const time = text(p.birthTime || "", 5) && /^(\d{1,2}:\d{2})?$/.test(p.birthTime || "");
+    const hc = p.hourChi === "" || p.hourChi == null ? null : Number(p.hourChi);
+    const chi = hc === null ? !!p.birthTime : Number.isInteger(hc) && hc >= 0 && hc <= 11;
+    if (!(ID.test(p.id || "") && text(p.name, 120) && p.name.trim() && /^\d{4}-\d{2}-\d{2}$/.test(p.dob || "") && time && chi &&
+      (p.gender === "male" || p.gender === "female") && WORD.test(p.relation || "") && WORD.test(p.occupationGroup || "") && text(p.occupationDetail || "", 120))) return null;
+    const out = {};
+    for (const k of ["id", "name", "relation", "dob", "birthTime", "birthSouth", "hourChi", "gender", "occupationGroup", "occupationDetail"]) {
+      if (p[k] !== undefined) out[k] = k === "birthSouth" ? p[k] === true : p[k];
+    }
+    return out;
+  }
+
+  /* the list as it may be stored, or null: then what is already on the device stays */
+  function cleanPeople(raw) {
+    let v;
+    try { v = JSON.parse(raw); } catch (e) { return null; }
+    const list = Array.isArray(v) ? v : v && v.people;
+    if (!Array.isArray(list) || list.length > MAX_PEOPLE) return null;
+    const people = list.map(cleanPerson).filter(Boolean);
+    if (!people.length) return null;
+    const activeId = v && people.some((p) => p.id === v.activeId) ? v.activeId : people[0].id;
+    return JSON.stringify({ activeId, people });
+  }
   const DENY = /licen|session|token|activation|auth|owner|founder|tier|entitle/i;
   const MAX_VALUE = 200000, MAX_TOTAL = 1000000;
   const allowedKey = (k) => typeof k === "string" && !DENY.test(k) && BACKUP_KEYS.some((p) => k === p || k.startsWith(p));
@@ -104,11 +135,18 @@
   function importData(store, obj) {
     if (typeof obj === "string") { try { obj = JSON.parse(obj); } catch (e) { return { ok: false, error: "not_json" }; } }
     if (!obj || obj.app !== "skywardx" || obj.v !== 1 || !obj.data || typeof obj.data !== "object") return { ok: false, error: "not_backup" };
-    const keys = Object.keys(obj.data).filter((k) => allowedKey(k) && typeof obj.data[k] === "string" && obj.data[k].length <= MAX_VALUE);
+    const values = new Map();
     let total = 0;
-    for (const k of keys) total += obj.data[k].length;
+    for (const k of Object.keys(obj.data)) {
+      let v = obj.data[k];
+      if (!allowedKey(k) || typeof v !== "string" || v.length > MAX_VALUE) continue;
+      total += v.length;
+      if (k === PEOPLE_KEY) v = cleanPeople(v);
+      if (v !== null) values.set(k, v);
+    }
     if (total > MAX_TOTAL) return { ok: false, error: "too_big" };
-    for (const k of keys) { try { store.setItem(k, obj.data[k]); } catch (e) { return { ok: false, error: "storage" }; } }
+    const keys = [...values.keys()];
+    for (const k of keys) { try { store.setItem(k, values.get(k)); } catch (e) { return { ok: false, error: "storage" }; } }
     return { ok: true, count: keys.length, skipped: Object.keys(obj.data).length - keys.length };
   }
 

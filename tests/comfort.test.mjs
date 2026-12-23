@@ -99,6 +99,50 @@ test("SKY-089: a backup moves only the user's own settings, never licences or se
   assert.equal(C.allowedKey("skyward_owner_flag"), false);
 });
 
+const PEOPLE = "SKYWARD_PEOPLE_V1";
+const person = (over = {}) => ({ id: "p_1700000000000_0", name: "Nguyễn Thị Ân", relation: "mother", dob: "1960-02-03", birthTime: "07:30", birthSouth: false, hourChi: 4, gender: "female", occupationGroup: "health", occupationDetail: "Bác sĩ", ...over });
+
+test("SKY-089: the relatives list goes into the backup and comes back", () => {
+  const st = memStore();
+  const list = { activeId: "p_2", people: [person(), person({ id: "p_2", name: "An", birthTime: "", hourChi: 0, gender: "male" })] };
+  st.setItem(PEOPLE, JSON.stringify(list));
+  const data = C.exportData(st, () => 0);
+  assert.ok(data.data[PEOPLE]);
+  const dst = memStore();
+  assert.equal(C.importData(dst, JSON.stringify(data)).ok, true);
+  assert.deepEqual(JSON.parse(dst.getItem(PEOPLE)), list);
+});
+
+test("SKY-089: an old backup, or an empty or broken list, never wipes the relatives already here", () => {
+  const mine = JSON.stringify({ activeId: "p_1", people: [person({ id: "p_1" })] });
+  for (const value of [undefined, "not json", "{}", "null", "\"x\"", "[]", JSON.stringify({ people: [] }), JSON.stringify({ people: "x" }), JSON.stringify({ people: [1, null, {}] })]) {
+    const dst = memStore();
+    dst.setItem(PEOPLE, mine);
+    const data = { skw_sel_color_v1: "gold" };
+    if (value !== undefined) data[PEOPLE] = value;
+    const r = C.importData(dst, { app: "skywardx", v: 1, data });
+    assert.equal(r.ok, true, String(value));
+    assert.equal(r.count, 1, String(value));
+    assert.equal(dst.getItem(PEOPLE), mine, String(value));
+  }
+});
+
+test("SKY-089: only well-formed people and known fields are imported", () => {
+  const bad = [
+    person({ id: "p\"><img src=x onerror=alert(1)>" }), person({ dob: "<b>2000</b>" }), person({ birthTime: "<i>" }),
+    person({ relation: "<svg>" }), person({ gender: "x" }), person({ name: "" }), person({ name: "n".repeat(500) }),
+    person({ occupationGroup: "<a>" }), person({ birthTime: "", hourChi: 99 }),
+  ];
+  const good = person({ id: "p_ok", html: "<img>", __proto__x: 1 });
+  const dst = memStore();
+  C.importData(dst, { app: "skywardx", v: 1, data: { [PEOPLE]: JSON.stringify({ activeId: "<x>", people: [...bad, good] }) } });
+  const out = JSON.parse(dst.getItem(PEOPLE));
+  assert.deepEqual(out, { activeId: "p_ok", people: [person({ id: "p_ok" })] });
+  const many = memStore();
+  C.importData(many, { app: "skywardx", v: 1, data: { [PEOPLE]: JSON.stringify(Array.from({ length: 500 }, (_, i) => person({ id: "p_" + i }))) } });
+  assert.equal(many.getItem(PEOPLE), null, "an implausibly long list is refused whole");
+});
+
 test("SKY-085: Back on the web pops a guard entry; it closes what is open, otherwise the browser leaves", () => {
   const ev = {};
   const hist = { stack: [{ s: null }], i: 0,

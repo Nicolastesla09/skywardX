@@ -83,7 +83,7 @@
 
   /* ---------------- face-on samplers: each returns [a (along the major axis), b, depth, r, g, b, size] ---------------- */
   const tint = (R, c, v) => [c[0] + (R() - 0.5) * v, c[1] + (R() - 0.5) * v, c[2] + (R() - 0.5) * v].map((x) => Math.min(1, Math.max(0, x)));
-  const WARM = [1, 0.87, 0.66], OLD = [0.93, 0.84, 0.72], PALE = [0.78, 0.79, 0.84], BLUE = [0.62, 0.74, 1], PINK = [1, 0.55, 0.66];
+  const CORE = [1, 0.95, 0.82], DUST = [0.2, 0.12, 0.08], WARM = [1, 0.83, 0.58], OLD = [0.93, 0.84, 0.72], PALE = [0.78, 0.79, 0.84], BLUE = [0.62, 0.74, 1], PINK = [1, 0.55, 0.66];
 
   function expDisc(R, scale) {
     let r;
@@ -106,49 +106,57 @@
           const p = expDisc(R, 0.24);
           return dot(R, p[0], p[1], 0, OLD, 0.8);
         };
+      // A galaxy seen nearly edge-on is the same spiral, squeezed by its axis ratio; its dust is a ring in the disc, so
+      // it reads as a dark lane from Earth and as a ring from other angles, never as a bar across the disc.
+      case "edge":
       case "spiral": {
-        const k = 1 / Math.tan(cls.pitch * DEG), r0 = cls.bar ? 0.34 : 0.1, turn = R() * TAU * (cls.bar ? 0 : 1);
-        const phase = (r, arm) => turn + Math.log(r / r0) * k + arm * Math.PI;
-        const knots = [];
-        for (let i = 0; i < 150; i++) {
-          const r = r0 + Math.pow(R(), 1.1) * (1 - r0), arm = R() < 0.5 ? 0 : 1;
-          knots.push({ r, t: phase(r, arm) + gauss(R) * 0.3, s: 0.012 + R() * 0.035, col: R() < 0.18 ? PINK : BLUE });
+        const pitch = cls.pitch || 16, k = 1 / Math.tan(pitch * DEG), r0 = cls.bar ? 0.36 : 0.08, turn = R() * TAU * (cls.bar ? 0 : 1);
+        const phase = (r, arm) => turn + Math.log(r / r0) * k * 0.8 + arm * Math.PI;
+        const bulge = Math.max(0.08, cls.bulge);
+        const at = (r, t, z, col, size) => dot(R, r * Math.cos(t), r * Math.sin(t), z, col, size);
+        // Young stars come in associations strung raggedly along the two arms; a third of them sit in spurs between.
+        const groups = [];
+        for (let i = 0; i < 520; i++) {
+          const r = r0 + Math.pow(R(), 1.05) * (1.05 - r0), spur = R() < 0.3;
+          const t = phase(r, R() < 0.5 ? 0 : 1) + (spur ? 0.5 + R() * 1.9 : gauss(R) * (0.14 + 0.16 * r));
+          groups.push({ x: r * Math.cos(t), y: r * Math.sin(t), r, t, s: 0.012 + R() * R() * (spur ? 0.035 : 0.065),
+            col: R() < 0.07 ? PINK : R() < 0.55 ? BLUE : PALE, faint: spur });
         }
         return () => {
           const u = R();
-          if (u < cls.bulge) return dot(R, gauss(R) * cls.bulge * 0.32, gauss(R) * cls.bulge * 0.32, gauss(R) * 0.06, WARM, 0.9);
-          if (cls.bar && u < cls.bulge + 0.12) return dot(R, (R() - 0.5) * 0.72, gauss(R) * 0.055, 0, WARM, 0.9);
+          if (u < 0.06) return dot(R, gauss(R) * 0.04, gauss(R) * 0.04, gauss(R) * 0.03, CORE, 1.3); // the nucleus
+          if (u < 0.06 + bulge * 0.6) return dot(R, gauss(R) * bulge * 0.36, gauss(R) * bulge * 0.36, gauss(R) * bulge * 0.2, WARM, 0.9);
+          if (cls.bar && u < 0.19 + bulge * 0.6) return dot(R, (R() - 0.5) * 0.78, gauss(R) * 0.05, gauss(R) * 0.02, WARM, 1);
+          if (cls.kind === "edge" && R() < 0.1) return at(0.62 + gauss(R) * 0.09, R() * TAU, 0.025, DUST, 1.5);
           const v = R();
-          if (v < 0.13) {
-            const c = knots[Math.floor(R() * knots.length)];
-            return dot(R, c.r * Math.cos(c.t) + gauss(R) * c.s, c.r * Math.sin(c.t) + gauss(R) * c.s, 0, c.col, 1.1);
+          if (v < 0.4) {
+            const c = groups[Math.floor(R() * groups.length)];
+            return dot(R, c.x + gauss(R) * c.s, c.y + gauss(R) * c.s, gauss(R) * 0.012, c.col, c.faint ? 0.6 : 0.4 + Math.pow(R(), 6) * 1.6);
           }
-          if (v < 0.52) {
-            // broad, ragged arms; a dust lane follows their inner side
-            const r = r0 + Math.pow(R(), 1.2) * (1 - r0), dust = R() < 0.16;
-            const t = phase(r, R() < 0.5 ? 0 : 1) + (dust ? 0.28 + gauss(R) * 0.08 : gauss(R) * (0.2 + 0.34 * r));
-            return dot(R, r * Math.cos(t), r * Math.sin(t), 0, dust ? [0.3, 0.2, 0.15] : R() < 0.55 ? BLUE : PALE, 0.8);
+          if (v < 0.5) { // the dust follows the inner edge of the associations, in broken pieces
+            const c = groups[Math.floor(R() * groups.length)];
+            return at(c.r * (0.97 + gauss(R) * 0.02), c.t + 0.3 + gauss(R) * 0.1, 0.02, DUST, 1.1);
           }
-          const p = expDisc(R, 0.25);
-          return dot(R, p[0], p[1], 0, OLD, 0.75);
+          if (v < 0.66) { // older light gathered in broad arms
+            const r = r0 + Math.pow(R(), 1.3) * (1 - r0);
+            return at(r, phase(r, R() < 0.5 ? 0 : 1) + gauss(R) * 0.45, gauss(R) * 0.015, PALE, 0.65);
+          }
+          const p = expDisc(R, 0.27);
+          return dot(R, p[0], p[1], gauss(R) * 0.015, R() < 0.5 ? OLD : PALE, 0.6);
         };
       }
       case "irregular": {
+        // A lopsided body with many star-forming patches of very different sizes, no centre and no arms.
         const clumps = [];
-        for (let i = 0; i < 7; i++) clumps.push([gauss(R) * 0.34, gauss(R) * 0.34, 0.07 + R() * 0.16]);
+        for (let i = 0; i < 90; i++) clumps.push([gauss(R) * 0.36, gauss(R) * 0.3, 0.025 + R() ** 2 * 0.1, R() < 0.12 ? PINK : R() < 0.7 ? BLUE : PALE]);
         return () => {
-          if (R() < 0.45) return dot(R, gauss(R) * 0.36 + 0.06, gauss(R) * 0.36, gauss(R) * 0.12, PALE, 0.7);
-          const c = clumps[Math.floor(R() * R() * clumps.length)];
-          return dot(R, c[0] + gauss(R) * c[2], c[1] + gauss(R) * c[2], gauss(R) * 0.1, R() < 0.1 ? PINK : BLUE, 0.9);
+          const u = R();
+          if (u < 0.45) return dot(R, gauss(R) * 0.36 + 0.06, gauss(R) * 0.3, gauss(R) * 0.1, PALE, 0.6);
+          if (u < 0.55) return dot(R, gauss(R) * 0.3 - 0.05, gauss(R) * 0.1, gauss(R) * 0.06, OLD, 0.7); // the old-star bar
+          const c = clumps[Math.floor(R() ** 1.6 * clumps.length)];
+          return dot(R, c[0] + gauss(R) * c[2], c[1] + gauss(R) * c[2], gauss(R) * 0.08, c[3], 0.4 + Math.pow(R(), 6) * 1.2);
         };
       }
-      case "edge":
-        return () => {
-          if (R() < cls.bulge) return dot(R, gauss(R) * 0.12, gauss(R) * 0.3, gauss(R) * 0.08, WARM, 0.9);
-          let p;
-          do { p = expDisc(R, 0.27); } while (Math.abs(p[1]) < 0.09 && R() < 0.85); // dust lane
-          return dot(R, p[0], p[1], 0, OLD, 0.8);
-        };
       case "shell":
         return () => {
           if (R() < 0.55) {
@@ -276,7 +284,7 @@
     raw.forEach((p, i) => {
       const a = p[0] * scale, b = p[1] * scale * cls.q;
       let z = p[2] * scale;
-      if (DISCS[cls.kind]) z = b * tanI + (R() - 0.5) * 0.06;
+      if (DISCS[cls.kind]) z = b * tanI + p[2] * scale + (R() - 0.5) * 0.03;
       // major axis points (west, north) = (-sin pa, cos pa); minor axis = (cos pa, sin pa)
       out.set([-a * sp + b * cp, a * cp + b * sp, z, p[3], p[4], p[5], p[6]], i * STRIDE);
     });

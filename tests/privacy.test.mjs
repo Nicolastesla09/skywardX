@@ -22,3 +22,12 @@ test("it is marked as a draft with legal points open, and the app links to it", 
   assert.match(read("index.html"), /id="privacy-link" href="\.\/assets\/privacy\.html"/);
   assert.ok(read("sw.js").includes('"./assets/privacy.html"'));
 });
+
+test("it matches the feedback store and does not promise that GPS coordinates stay put", () => {
+  assert.doesNotMatch(page, /GPS coordinates are not sent|Toạ độ GPS không được gửi/);
+  assert.match(vi, /Cloudflare D1[\s\S]*mã băm của IP[\s\S]*Chưa có xoá tự động/);
+  assert.match(en, /Cloudflare D1[\s\S]*hash of the IP[\s\S]*no automatic deletion yet/i);
+  // the rate limiter really does store a hash, and the form box starts unticked
+  assert.match(read("worker/src/index.js"), /"fb:" \+ await sha256Hex\(/);
+  assert.match(read("feedback.html"), /<input type="checkbox" id="fb-log" \/>/);
+});

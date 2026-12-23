@@ -22,26 +22,28 @@
 
 <h2>Dữ liệu ở lại trên máy của bạn</h2>
 <ul>
-  <li><b>Vị trí (GPS):</b> chỉ hỏi khi bạn bấm dùng vị trí của mình. Dùng để tính bầu trời và được lưu trên máy. Toạ độ GPS không được gửi đi.</li>
+  <li><b>Vị trí (GPS):</b> chỉ hỏi khi bạn bấm dùng vị trí của mình. Dùng để tính bầu trời và được lưu trên máy. Toạ độ có thể được gửi đi để tra tên nơi, xem mục "Tra tên địa điểm" bên dưới.</li>
   <li><b>Camera:</b> hình chỉ dùng để vẽ sao lên cảnh thật. Không tải lên. Ảnh chỉ rời máy khi chính bạn chia sẻ hoặc lưu nó.</li>
   <li><b>Ngày giờ sinh:</b> của bạn và của người thân bạn thêm vào được lưu trên máy để tính Vía và Tử Vi, không đồng bộ vào tài khoản. File sao lưu bạn tự xuất có chứa các dữ liệu này.</li>
-  <li><b>Cài đặt và nhật ký lỗi:</b> lưu trên máy. Nhật ký lỗi chỉ được gửi khi bạn gửi góp ý và để chọn đính kèm.</li>
+  <li><b>Cài đặt và nhật ký lỗi:</b> lưu trên máy. Nhật ký lỗi chỉ được gửi khi bạn gửi góp ý và tự đánh dấu đính kèm (mặc định không đánh dấu).</li>
 </ul>
 
 <h2>Khi nào dữ liệu được gửi đi</h2>
 <ul>
-  <li><b>Tìm địa chỉ:</b> chữ bạn gửi tìm, và toạ độ của điểm bạn chạm trên bản đồ để hỏi tên, được gửi tới Nominatim (OpenStreetMap, nominatim.openstreetmap.org).</li>
-  <li><b>Dữ liệu trực tiếp:</b> khi xem mây, cực quang, Mặt Trời hoặc vị trí tàu vũ trụ, máy của bạn tải từ NASA (gibs.earthdata.nasa.gov, sdo.gsfc.nasa.gov), NOAA (services.swpc.noaa.gov) và CelesTrak (celestrak.org). Các máy chủ này thấy địa chỉ IP của bạn.</li>
-  <li><b>Tin tức:</b> ứng dụng Android tải danh sách tin từ trang web của SkywardX.</li>
+  <li><b>Tìm địa chỉ:</b> chữ bạn bấm tìm được gửi tới Nominatim (OpenStreetMap, nominatim.openstreetmap.org).</li>
+  <li><b>Tra tên địa điểm:</b> toạ độ của điểm bạn chọn trên bản đồ hoặc quả địa cầu cũng được gửi tới Nominatim. Nút "Bầu trời tại đây" trên Trái Đất nhìn từ quỹ đạo gửi toạ độ điểm đang ở giữa màn hình; điểm này mặc định là vị trí đang dùng, nên nếu bạn đã dùng GPS thì toạ độ gần đúng chỗ bạn đứng (có thể chính xác tới vài km hoặc hơn) sẽ được gửi.</li>
+  <li><b>Dữ liệu trực tiếp:</b> khi xem mây, cực quang hoặc Mặt Trời, máy của bạn tải từ NASA (gibs.earthdata.nasa.gov, sdo.gsfc.nasa.gov) và NOAA (services.swpc.noaa.gov). Riêng ứng dụng Android còn có thể tải quỹ đạo tàu vũ trụ từ CelesTrak (celestrak.org); bản web chặn máy chủ này. Các máy chủ này thấy địa chỉ IP của bạn.</li>
+  <li><b>Tin tức và bản kể chuyện:</b> ứng dụng Android tải danh sách tin và các bản ghi âm kể chuyện từ trang web của SkywardX.</li>
   <li><b>Máy chủ lưu trữ:</b> trang web được phục vụ bởi Cloudflare; như mọi máy chủ, họ xử lý địa chỉ IP và thông tin trình duyệt. <span class="legal">[cần xác nhận pháp lý]</span></li>
-  <li><b>Góp ý:</b> nội dung, loại góp ý, ngôn ngữ, thông tin phiên bản và trình duyệt, và nếu bạn điền thì tên và email, được gửi qua dịch vụ biểu mẫu của máy chủ web. <span class="legal">[cần xác nhận dịch vụ và thời gian lưu]</span></li>
+  <li><b>Góp ý:</b> được gửi tới máy chủ SkywardX và lưu trong cơ sở dữ liệu Cloudflare D1: loại góp ý, nội dung, tên và email nếu bạn điền, ngôn ngữ, thời điểm, chế độ xem bạn vừa mở, kích thước màn hình, thông tin trình duyệt và phiên bản ứng dụng. Nhật ký lỗi chỉ kèm khi bạn đánh dấu (mặc định không); email, mã bí mật và toạ độ được lọc bỏ, nhưng bộ lọc không bảo đảm bắt hết.</li>
+  <li><b>Địa chỉ IP khi góp ý:</b> không lưu IP cùng góp ý. Bộ chống spam giữ một mã băm của IP. <b>Chưa có xoá tự động</b> cho góp ý và các mã băm này. <span class="legal">[cần xác nhận pháp lý: thời gian lưu]</span></li>
   <li><b>Link chia sẻ:</b> chỉ chứa thiên thể, thời điểm (UTC) và chế độ xem. Không chứa vị trí, hồ sơ hay ngày sinh. Ảnh chụp chỉ ghi tên thành phố khi công tắc "Ghi địa điểm" đang bật.</li>
 </ul>
 
 <h2>Tài khoản (nếu bạn đăng nhập)</h2>
 <ul>
   <li>Đăng nhập bằng Google: máy chủ lưu mã định danh Google, email, tên, ảnh đại diện, quyền sử dụng, và các phiên đăng nhập (nền tảng, tên thiết bị, thời gian).</li>
-  <li>Để chống lạm dụng, máy chủ ghi địa chỉ IP trong bộ đếm giới hạn và trong kích hoạt giấy phép.</li>
+  <li>Để chống lạm dụng, máy chủ ghi địa chỉ IP trong bộ đếm giới hạn (khi đăng nhập, kích hoạt, thanh toán) và trong kích hoạt giấy phép. Các bản ghi này chưa được xoá tự động.</li>
   <li>Mua gói (khi được mở bán): thanh toán do Google Play, App Store (qua RevenueCat) hoặc cổng thanh toán trên web xử lý. Ứng dụng không nhận số thẻ.</li>
   <li><b>Xoá tài khoản</b> trong phần Tài khoản sẽ xoá hồ sơ, các phiên và quyền sử dụng. Hồ sơ đơn hàng và giấy phép đã mua có thể được giữ lại. <span class="legal">[cần xác nhận pháp lý: thời gian lưu]</span></li>
 </ul>
@@ -58,26 +60,28 @@
 
 <h2>What stays on your device</h2>
 <ul>
-  <li><b>Location (GPS):</b> asked only when you choose to use your own location. Used to compute the sky and stored on the device. GPS coordinates are not sent anywhere.</li>
+  <li><b>Location (GPS):</b> asked only when you choose to use your own location. Used to compute the sky and stored on the device. The coordinates can be sent out to look up a place name, see "Place names" below.</li>
   <li><b>Camera:</b> the picture is only used to draw stars over the real view. It is not uploaded. A photo leaves the device only when you share or save it.</li>
   <li><b>Birth date and time:</b> yours and those of relatives you add are stored on the device for the daily and astrology readings, and are not synced to your account. A backup file you export contains them.</li>
-  <li><b>Settings and error log:</b> stored on the device. The error log is sent only when you send feedback and leave it attached.</li>
+  <li><b>Settings and error log:</b> stored on the device. The error log is sent only when you send feedback and tick the box to attach it (off by default).</li>
 </ul>
 
 <h2>When data is sent</h2>
 <ul>
-  <li><b>Address search:</b> the text you search, and the coordinates of a point you tap on the map to get its name, go to Nominatim (OpenStreetMap, nominatim.openstreetmap.org).</li>
-  <li><b>Live data:</b> for clouds, aurora, the Sun or spacecraft positions your device downloads from NASA (gibs.earthdata.nasa.gov, sdo.gsfc.nasa.gov), NOAA (services.swpc.noaa.gov) and CelesTrak (celestrak.org). Those servers see your IP address.</li>
-  <li><b>News:</b> the Android app downloads the news list from the SkywardX website.</li>
+  <li><b>Address search:</b> the text you submit goes to Nominatim (OpenStreetMap, nominatim.openstreetmap.org).</li>
+  <li><b>Place names:</b> the coordinates of a point you pick on the map or the globe also go to Nominatim. "Sky from here" on the Earth seen from orbit sends the coordinates at the centre of the screen; by default that is your current place, so if you used GPS, coordinates at or near where you are (they can be within a few kilometres or closer) are sent.</li>
+  <li><b>Live data:</b> for clouds, aurora or the Sun your device downloads from NASA (gibs.earthdata.nasa.gov, sdo.gsfc.nasa.gov) and NOAA (services.swpc.noaa.gov). The Android app can also download spacecraft orbits from CelesTrak (celestrak.org); the website blocks that server. Those servers see your IP address.</li>
+  <li><b>News and story recordings:</b> the Android app downloads the news list and recorded stories from the SkywardX website.</li>
   <li><b>Hosting:</b> the website is served by Cloudflare; like any host it processes your IP address and browser details. <span class="legal">[needs legal confirmation]</span></li>
-  <li><b>Feedback:</b> your message, its kind, language, version and browser details, and your name and email if you fill them in, are sent through the web host's form service. <span class="legal">[confirm the service and how long it keeps them]</span></li>
+  <li><b>Feedback:</b> it goes to the SkywardX server and is stored in a Cloudflare D1 database: the kind, your message, your name and email if you fill them in, the language, the time, the view you came from, screen size, browser details and app version. The error log is attached only if you tick it (off by default); e-mails, secrets and coordinates are filtered out of it, but the filter cannot promise to catch everything.</li>
+  <li><b>IP address and feedback:</b> no IP address is stored with feedback. The anti-spam limiter keeps a hash of the IP. There is <b>no automatic deletion yet</b> of feedback or of these hashes. <span class="legal">[needs legal confirmation: retention]</span></li>
   <li><b>Share links:</b> they carry only the object, the time (UTC) and the view. No location, profile or birth data. A photo names your city only while "Show the place" is on.</li>
 </ul>
 
 <h2>Account (if you sign in)</h2>
 <ul>
   <li>Google sign-in: the server stores your Google identifier, email, name, avatar address, entitlements and sign-in sessions (platform, device name, times).</li>
-  <li>To prevent abuse the server records IP addresses in rate-limit counters and licence activations.</li>
+  <li>To prevent abuse the server records IP addresses in rate-limit counters (sign-in, activation, checkout) and in licence activations. These records are not deleted automatically yet.</li>
   <li>Purchases (when on sale): payment is handled by Google Play, the App Store (through RevenueCat) or a web payment provider. The app does not receive card numbers.</li>
   <li><b>Delete account</b> in the Account panel removes your profile, sessions and entitlements. Order and licence records of purchases may be kept. <span class="legal">[needs legal confirmation: retention]</span></li>
 </ul>

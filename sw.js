@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky145-1";
+const CACHE_NAME = "skywardx-v3.6-sky147-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -139,7 +139,9 @@ const CORE_ASSETS = [
 
 self.addEventListener("install", (ev) => {
   ev.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "reload" })))).then(() => self.skipWaiting())
+    // SKY-147: "no-cache" still asks the server about every file, but a file the page has just downloaded comes back
+    // as a small 304 instead of a second full copy ("reload" fetched everything twice on a first visit).
+    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "no-cache" })))).then(() => self.skipWaiting())
   );
 });
 

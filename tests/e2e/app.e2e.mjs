@@ -2670,6 +2670,49 @@ async function openTrust(browser, { width = 390, height = 844, lang = "vi", fixe
   return { context, page, errors };
 }
 
+test("SKY-147: a first visit downloads each file once, and the app then works with the server gone", { skip, timeout: 180000 }, async () => {
+  const http = await import("node:http"), fs = await import("node:fs/promises"), path = await import("node:path"), { createHash } = await import("node:crypto");
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
+  const full = {};
+  // shaped like the live host: every file has an ETag and must be revalidated
+  const srv = http.createServer(async (req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, "http://x").pathname).slice(1) || "index.html";
+    try {
+      const body = await fs.readFile(path.join(root, rel)), etag = '"' + createHash("sha1").update(body).digest("hex") + '"';
+      const headers = { "Content-Type": TYPES[path.extname(rel)] || "application/octet-stream", "Cache-Control": "public, max-age=0, must-revalidate", ETag: etag };
+      if (req.headers["if-none-match"] === etag) { res.writeHead(304, headers); res.end(); return; }
+      full[rel] = (full[rel] || 0) + 1;
+      res.writeHead(200, headers); res.end(body);
+    } catch (e) { res.writeHead(404); res.end(); }
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    const { context, page, errors } = await openTrust(browser, { lang: "en", firstRun: false, fixed: null, url: "http://127.0.0.1:" + srv.address().port + "/?debug=1" });
+    await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active, null, { timeout: 90000 });
+    for (const f of ["assets/tuvi-engine.js", "assets/vendor/katex/katex.min.js", "app/first-run.js", "assets/sky-webgl.js", "assets/vendor/three.min.js"]) assert.equal(full[f], 1, f + " downloaded once");
+    // known leftovers: the page under its two addresses (/ and /index.html), and a font or the star file that the page
+    // is still reading while the worker installs; nothing else travels twice
+    assert.deepEqual(Object.keys(full).filter((f) => full[f] > 1 && !/^index\.html$|\.woff2$|^assets\/stars\/sky-a\.bin$/.test(f)), []);
+    srv.closeAllConnections();
+    await new Promise((r) => srv.close(r));
+    const failed = [];
+    // only the precached list is promised offline (planet and Milky Way pictures are cached when first used online)
+    const core = new Set([...(await fs.readFile(path.join(root, "sw.js"), "utf8")).matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]));
+    page.on("requestfailed", (r) => { const u = new URL(r.url()); if (core.has(u.pathname.slice(1)) && r.failure()?.errorText !== "net::ERR_ABORTED") failed.push(u.pathname + " " + r.failure()?.errorText); });
+    await page.reload();
+    // the star files really arrive from the cache (the browser can still report an aborted duplicate request)
+    await page.waitForFunction(() => window.__skyDebug?.catalogReady().starsB, null, { timeout: 60000 });
+    assert.deepEqual(await page.evaluate(() => [typeof window.SkyTuViEngine, typeof window.katex, typeof window.SkyShareLink, typeof window.Astronomy]), ["object", "object", "object", "object"]);
+    await page.click('.nav-btn[data-tab="eastern"]');
+    await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual(failed, []);
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally { await browser.close(); if (srv.listening) srv.close(); }
+});
+
 test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean browser opens them and offers the way back to now", { skip, timeout: 180000 }, async () => {
   const browser = await chromium.launch();
   try {

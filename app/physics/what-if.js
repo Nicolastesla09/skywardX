@@ -570,7 +570,7 @@
       empty: vi ? "Chưa đủ số liệu để thử với thiên thể này." : "Not enough data to try this object yet.", close: vi ? "Đóng" : "Close" };
   }
 
-  const api = { cardsFor, labels, kindOf, math, eventsAgo, tempColor, PLANETS, MOONS };
+  const api = { cardsFor, labels, kindOf, members, math, eventsAgo, tempColor, PLANETS, MOONS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkyWhatIf = api;
 })(typeof window !== "undefined" ? window : globalThis);

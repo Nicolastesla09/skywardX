@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky121-1";
+const CACHE_NAME = "skywardx-v3.6-sky136-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -26,6 +26,10 @@ const CORE_ASSETS = [
   "./assets/icons/favicon-48.png",
   "./assets/account.css",
   "./assets/equations.css",
+  "./assets/whatif.css",
+  "./app/physics/what-if.js",
+  "./app/ui/whatif-view.js",
+  "./app/ui/whatif-sheet.js",
   "./assets/physics-lab.css",
   "./assets/ui-upgrade.css",
   "./app/core/lifecycle.js",

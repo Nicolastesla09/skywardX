@@ -23,6 +23,21 @@
 .wi-why dd { margin: 0; color: #f4f0e8; }
 .wi-empty { padding: 24px 12px; text-align: center; color: #a9a69e; }
 
+/* the page itself (app/ui/whatif-sheet.js) and its entry buttons */
+#whatif-modal { position: fixed; inset: 0; z-index: 2147481000; display: flex; flex-direction: column; background: #05060b; color: #f4f0e8; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#whatif-modal.hidden { display: none; }
+.wi-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid rgba(223, 188, 114, 0.28); }
+.wi-top h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; color: #dfbc72; }
+#whatif-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; }
+.wi-entry { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid #dfbc72; background: rgba(223, 188, 114, 0.16); color: #dfbc72; font-size: 13px; font-weight: 700; line-height: 1.35; cursor: pointer; }
+.wi-entry[hidden] { display: none; }
+.wi-fly { max-width: 760px; margin: 0 auto; }
+.wi-fly > .wi-title { margin: 12px 0 8px; }
+.wi-3d { display: block; width: 100%; height: min(48vh, 420px); border-radius: 16px; background: #070910; touch-action: pan-y; cursor: ew-resize; }
+.wi-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.7; columns: 2 220px; }
+.wi-note { font-size: 12px; line-height: 1.5; color: #a9a69e; }
+.phone-shell.night-vision #whatif-modal { filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-45deg) brightness(0.75); }
+
 .cos-snd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cos-tgl { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(244, 240, 232, 0.16); background: #05060b; color: #a9a69e; font: inherit; font-size: 13px; cursor: pointer; }
 .cos-tgl[aria-pressed="true"] { border-color: #dfbc72; color: #dfbc72; }

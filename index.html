@@ -731,6 +731,7 @@
   </style>
   <link rel="stylesheet" href="./assets/account.css" />
   <link rel="stylesheet" href="./assets/feature-guide.css" />
+  <link rel="stylesheet" href="./assets/whatif.css" />
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
@@ -1971,6 +1972,7 @@
               </div>
                 <button id="det-btn-follow" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-jade/10 border border-jade/50 text-jade font-bold text-xs hover:bg-jade/20 transition">🧭 Đi theo hướng này</button>
                 <button id="det-btn-life" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-obsidian border border-gold/50 text-gold font-mono font-bold text-xs hover:bg-gold/15 transition">⏳ Vòng đời ngôi sao</button>
+                <div data-wi-box hidden><button id="det-btn-whatif" type="button" class="wi-entry" hidden></button></div>
               </div>
               <div data-tier="full" class="space-y-3">
               <!-- Cosmic Sound & Sonification Card -->
@@ -2935,11 +2937,17 @@
             <p id="cos-lock" class="pro-lock-row" hidden><span id="cos-lock-t"></span><button id="cos-unlock" type="button" class="pro-lock-btn">⭐ Pro</button></p>
           </div>
         </div>
+        <!-- SKY-136: "try it with this object" (app/ui/whatif-sheet.js) -->
+        <div id="whatif-modal" role="dialog" aria-modal="true" aria-labelledby="whatif-title" class="hidden">
+          <div class="wi-top"><h2 id="whatif-title"></h2><button id="whatif-close" type="button" class="wi-btn" aria-label="Đóng">✕</button></div>
+          <div id="whatif-body" class="scroll-area"></div>
+        </div>
         <div id="equations-modal" class="hidden absolute inset-0 z-50 bg-obsidian/92 backdrop-blur-md flex flex-col p-3.5 overflow-hidden">
           <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(223,188,114,0.28)] shrink-0">
             <h2 id="eq-modal-title" class="text-sm font-bold text-gold truncate">Physics Equations &amp; Models</h2>
             <button id="btn-close-eq-modal" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-xs font-mono text-ivory hover:border-gold">✕</button>
           </div>
+          <div class="pt-2.5 shrink-0" data-wi-box hidden><button id="eq-btn-whatif" type="button" class="wi-entry" hidden></button></div>
           <div id="eq-modal-body" class="flex-1 overflow-y-auto scroll-area py-3 space-y-2.5"></div>
         </div>
 
@@ -3165,6 +3173,9 @@
   <script src="./assets/physics-core.js"></script>
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
+  <script src="./app/physics/what-if.js"></script>
+  <script src="./app/ui/whatif-view.js"></script>
+  <script src="./app/ui/whatif-sheet.js"></script>
   <script src="./app/physics/lab-ui.js"></script>
   <script src="./app/physics/lab-controls.js"></script>
 <script src="./app/physics/workbench.js"></script>
@@ -11538,7 +11549,7 @@
       let guidePlaceT = null;
       /* SKY-117b: while a card or a page is open, the invitation waits and the player sits on its bottom edge,
          in room the page gives up, so neither covers what is being read. */
-      const GUIDE_COVER_IDS = ["detail-sheet", "craft-sheet", "story-lib", "search-drawer", "cockpit-route-sheet", "habitable-drawer", "location-sheet", "equations-modal", "life-modal", "loc-map-sheet", "cos-modal", "help-chat"];
+      const GUIDE_COVER_IDS = ["detail-sheet", "craft-sheet", "story-lib", "search-drawer", "cockpit-route-sheet", "habitable-drawer", "location-sheet", "whatif-modal", "equations-modal", "life-modal", "loc-map-sheet", "cos-modal", "help-chat"];
       let guideCovered = false;
       function guideRoom() {
         const open = GUIDE_COVER_IDS.map((id) => $(id)).filter((el) => el && !el.hidden && !el.classList.contains("hidden") && el.getBoundingClientRect().height > 4);
@@ -12059,6 +12070,7 @@
           }
         }
         setTxt("det-btn-equations", t("detBtnEquations"));
+        whatifEntry($("det-btn-whatif"), obj);   // SKY-136
 
         // Milky Way card: facts instead of the star/lifecycle blocks; fly-to hidden; lock looks at the galactic centre
         const isMW = !!obj.ourGalaxy;
@@ -22482,6 +22494,7 @@
         if (tmTransport && tmTransport.playing()) { tmPause(true); return true; }
         if (shown("snap-sheet")) { snapClose(); return true; }
         if (shown("life-modal")) { closeLifeModal(); return true; }
+        if (window.SkyWhatIfSheet && window.SkyWhatIfSheet.isOpen()) { window.SkyWhatIfSheet.close(); return true; }
         if (shown("equations-modal")) { $("equations-modal").classList.add("hidden"); return true; }
         if (state.cos && state.cos.open) { closeCosmos(); return true; }
         if (shown("wow-card") || WOW.open) { wowClose(); return true; }
@@ -22638,6 +22651,8 @@
         { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
         setTxt("det-btn-equations", t("detBtnEquations"));
+        if (state.detailTargetObj) whatifEntry($("det-btn-whatif"), state.detailTargetObj);   // SKY-136
+        if (window.SkyWhatIfSheet) window.SkyWhatIfSheet.refresh();
         setTxt("det-lbl-quantum", t("detLblQuantum"));
         if (typeof syncDetailSoundUI === "function") syncDetailSoundUI();
 
@@ -25873,6 +25888,12 @@
         showToast(isEn ? `Mission active: ${disp.title}` : `Đang chạy: ${disp.title}`);
       }
 
+      /* SKY-136: cards use the catalogue object and its real profile only, never the invented fallback of getAstroProfile */
+      function whatifCtx(obj) {
+        return { profile: ASTRO_PROFILES[obj.id], stars: obj.type === "constellation" ? getMasterCatalog().filter((x) => x.type === "star") : [], starLife: window.SkyStarLife, physics: window.SkyPhysicsCore };
+      }
+      function whatifEntry(btn, obj) { if (window.SkyWhatIfSheet) window.SkyWhatIfSheet.entry(btn, obj); }
+
       let lastEqContext = { obj: null, source: "lab" };
       function openEquationsModal(objOverride, source = "object") {
         const P = v31Core();
@@ -25906,6 +25927,7 @@
           });
           body.scrollTop = 0;
         }
+        whatifEntry($("eq-btn-whatif"), obj);   // SKY-136
         const m = $("equations-modal");
         if (m) m.classList.remove("hidden");
       }
@@ -26347,6 +26369,7 @@
         on("btn-close-eq-modal", "click", () => { const m = $("equations-modal"); if (m) m.classList.add("hidden"); });
 
         window.SkyAccount.init(state.lang);
+        if (window.SkyWhatIfSheet) window.SkyWhatIfSheet.init({ ctx: whatifCtx, lang: () => state.lang });   // SKY-136
 
         ["pl-pres-mode", "pl-share-preset", "pl-exp-clip"].forEach((id) => {
           const el = $(id);

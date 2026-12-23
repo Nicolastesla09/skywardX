@@ -19,6 +19,15 @@ let lastAccess = false;
 let memToken = "";
 let authBusy = false;
 let authStatus = "";
+let authEpoch = 0;   // SKY-142: a sign-out while the stored token is being read must win
+
+/* SKY-142: the check got no answer. The token stays; the screen says so and still offers sign-out. */
+const unverified = lic => Boolean(memToken && !lic.authenticated && lic.sessionCheck === "unverified");
+
+async function dropToken() {
+  memToken = "";
+  try { await authPlugin?.clearSessionToken?.(); } catch {}
+}
 
 const billing = subscription(Purchases, Capacitor.isNativePlatform() ? apiKey : "", state => {
   if (state.pro !== lastAccess) {
@@ -61,6 +70,9 @@ function render(language) {
   text("set-lic-status", owner ? "FOUNDER" : effectivePro ? "SkywardX Pro" : "Explorer");
   text("set-lic-sub", owner
     ? tr("Tài khoản chủ sở hữu", "Owner account")
+    : unverified(lic) && !pro
+      ? tr("Chưa kiểm tra được đăng nhập (không kết nối được máy chủ). Máy vẫn giữ đăng nhập; quyền theo tài khoản trở lại sau khi kiểm tra được.",
+        "Cannot check your sign-in (server unreachable). This device stays signed in; account features return once it is checked.")
     : pro
       ? storeName
       : lic.authenticated
@@ -95,7 +107,7 @@ function render(language) {
   const loginBtn = $("btn-account-login");
   if (loginBtn) {
     loginBtn.hidden = false;
-    loginBtn.textContent = (owner || lic.authenticated) ? tr("Đăng xuất", "Sign out") : tr("Đăng nhập", "Sign in");
+    loginBtn.textContent = (owner || lic.authenticated || unverified(lic)) ? tr("Đăng xuất", "Sign out") : tr("Đăng nhập", "Sign in");
   }
   $("btn-close-pricing").setAttribute("aria-label", tr("Đóng", "Close"));
 
@@ -160,17 +172,17 @@ async function hydrateNativeAuth() {
   if (!L || !apiOrigin) return;
   L.setApiBase(apiOrigin);
   L.setNativeSessionTokenProvider(() => memToken);
-  if (authPlugin?.getSessionToken) {
+  if (authPlugin?.getSessionToken && !authBusy) {
+    const epoch = authEpoch;
+    let stored = "";
     try {
       const res = await authPlugin.getSessionToken();
-      memToken = res?.token || "";
-    } catch { memToken = ""; }
+      stored = res?.token || "";
+    } catch {}
+    if (epoch !== authEpoch || authBusy) return;
+    memToken = stored || memToken;
   }
-  const info = await L.checkSession();
-  if (!info.authenticated && memToken) {
-    memToken = "";
-    try { await authPlugin?.clearSessionToken?.(); } catch {}
-  }
+  await L.checkSession();   // the listener in init() clears the token only when the server rejects it
   render(lang);
 }
 
@@ -216,11 +228,13 @@ async function signInWithGoogle() {
 async function signOutGoogle() {
   if (authBusy) return;
   authBusy = true;
+  authEpoch++;
   render(lang);
   try {
-    await window.SkyLicense?.logout?.();
+    const res = await window.SkyLicense?.logout?.();
+    if (res && !res.ok) window.SkyLicense?.forgetSession?.();   // offline: sign this device out anyway
   } finally {
-    memToken = "";
+    await dropToken();
     try { await authPlugin?.signOutGoogle?.(); } catch {}
     if (apiKey && Capacitor.isNativePlatform()) {
       try { await Purchases.logOut(); } catch {}
@@ -262,7 +276,7 @@ function init(language) {
   $("btn-set-license").onclick = $("btn-open-pricing").onclick = open;
   $("btn-account-login").onclick = () => {
     const info = window.SkyLicense?.getInfo?.();
-    if (info?.authenticated || info?.owner) signOutGoogle();
+    if (info?.authenticated || info?.owner || (info && unverified(info))) signOutGoogle();
     else open();
   };
   $("btn-close-pricing").onclick = () => modal.close();
@@ -284,7 +298,10 @@ function init(language) {
   $("native-restore").onclick = () => syncAfterStore(() => billing.restore());
   $("native-retry").onclick = billing.refresh;
   $("native-manage").href = ios ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions";
-  window.SkyLicense?.onChange?.(() => render(lang));
+  window.SkyLicense?.onChange?.(info => {
+    if (info?.tokenRejected && memToken) dropToken();
+    render(lang);
+  });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       billing.refresh();

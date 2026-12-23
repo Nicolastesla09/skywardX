@@ -110,7 +110,10 @@
           tr(`Đã dùng ${info.devicesUsed}/${info.maxDevices} thiết bị`, `${info.devicesUsed} of ${info.maxDevices} devices active`)
         : info.authenticated
           ? (info.isPro ? tr("Tài khoản SkywardX đã kích hoạt", "Active SkywardX account") : tr("Tài khoản Explorer miễn phí", "Free Explorer account"))
-          : tr("Bản đồ sao 3D miễn phí", "Free 3D sky map");
+          : info.sessionCheck === "unverified"   // SKY-142: no answer from the account server is not "signed out"
+            ? tr("Chưa kiểm tra được đăng nhập (không kết nối được máy chủ). Sẽ tự thử lại khi có mạng.",
+              "Cannot check your sign-in (server unreachable). It retries when you are back online.")
+            : tr("Bản đồ sao 3D miễn phí", "Free 3D sky map");
 
     text("set-lic-title", info.owner ? "✦ SkywardX" : tr("Gói hiện tại", "Current plan"));
     text("set-lic-status", tier);

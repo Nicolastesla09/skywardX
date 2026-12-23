@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky122-1";
+const CACHE_NAME = "skywardx-v3.6-sky123-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -73,6 +73,9 @@ const CORE_ASSETS = [
   "./assets/catalog/near-stars.js",
   "./assets/cosmic-map.js",
   "./assets/vendor/three.min.js",
+  "./assets/sky-rings.js",
+  "./assets/planets/saturn_rings_uvis.png",
+  "./app/ui/ring-card.js",
   "./assets/orbit-shaders.js",
   "./assets/physics-core.js",
   "./assets/equations-ui.js",

@@ -51,7 +51,12 @@
     }
   `;
 
+  const RINGS = (global.SkyRings && global.SkyRings.GLSL) || "";   // SKY-123: the ring shadow on Saturn
+
   const FRAG = COMMON + `
+    #ifdef RINGED
+    ${RINGS}
+    #endif
     uniform sampler2D uMap, uNight, uBrc, uNrm, uRingMap;
     uniform float uHasMap, uHasNight, uHasBrc, uHasNrm, uHasRing;
     uniform vec3 uBaseColor, uTint, uAtmo;
@@ -128,7 +133,7 @@
           float t = dot(uCenter - vP, uRingN) / den;
           if (t > 0.0) {
             float r = length(vP + L * t - uCenter) / uRadius;
-            if (r > uRingR.x && r < uRingR.y) shade *= 1.0 - 0.85 * texture2D(uRingMap, vec2((r - uRingR.x) / (uRingR.y - uRingR.x), 0.5)).a;
+            shade *= skyRingShade(uRingMap, (r - uRingR.x) / (uRingR.y - uRingR.x), den);
           }
         }
       }
@@ -194,40 +199,6 @@
     }
   `;
 
-  /* Saturn's rings: profile texture (radius -> grey brightness/opacity), the planet's shadow,
-     the unlit face dimmer, forward scattering when seen against the Sun */
-  const RING_VERT = `
-    varying vec2 vUv;
-    varying vec3 vP;
-    void main() { vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vP = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }
-  `;
-  const RING_FRAG = COMMON + `
-    uniform sampler2D uMap;
-    uniform float uHasMap, uFull;
-    uniform vec3 uCenter, uRingN;
-    uniform float uRadius;
-    varying vec2 vUv;
-    varying vec3 vP;
-    void main() {
-      vec4 t = uHasMap > 0.5 ? texture2D(uMap, vec2(vUv.x, 0.5))
-        : vec4(0.9, 0.82, 0.64, smoothstep(0.02, 0.14, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x)) * (0.7 + 0.25 * sin(vUv.x * 58.0)));
-      if (t.a < 0.03) discard;
-      if (uHasMap > 0.5) t.rgb = clamp(t.rgb * vec3(1.2, 1.05, 0.86) * 1.5, 0.0, 1.0);
-      vec3 L = normalize(-vP), V = normalize(cameraPosition - vP);
-      // planet shadow: distance of the point from the planet-Sun line, behind the planet
-      vec3 d = vP - uCenter;
-      float proj = dot(d, L), sh = 1.0;
-      if (proj < 0.0) sh = mix(0.04, 1.0, smoothstep(0.97, 1.03, length(d - L * proj) / uRadius));
-      bool same = sign(dot(L, uRingN)) == sign(dot(V, uRingN));
-      float lit = same ? 1.0 : 0.1 + 0.4 * (1.0 - t.a);
-      lit += 0.6 * pow(max(0.0, dot(-L, V)), 8.0) * (1.0 - t.a);
-      float ringlet = 0.93 + 0.09 * sin(vUv.x * 240.0) * cos(vUv.x * 67.0);
-      vec3 col = toLin(t.rgb) * ringlet * lit * (0.05 + 0.95 * sh) * 0.85;
-      col = mix(col, toLin(t.rgb) * 1.8, uFull);
-      gl_FragColor = vec4(toSrgb(shoulder(col)), t.a);
-    }
-  `;
-
   /* per-body look: shader defines and atmosphere. SKY-101: `key` is the light on the surface, set per body from the
      mean brightness of its 2K map so no disc burns to white or turns grey (`low` rescales it for the brighter 1K maps drawn while the body is small); `inner` is the haze seen inside the limb;
      `flat` is the flattening (NASA fact sheets). */
@@ -274,16 +245,10 @@
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     });
   }
-  function ringMaterial(THREE) {
-    return new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: null }, uHasMap: { value: 0 }, uFull: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uRingN: { value: new THREE.Vector3(0, 1, 0) }, uRadius: { value: 1 } },
-      vertexShader: RING_VERT, fragmentShader: RING_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    });
-  }
   /* shell scale per body: thicker for the hazy giants and Venus, thin for Mars and Pluto */
   const ATMO_SCALE = { Venus: 1.05, Earth: 1.035, Mars: 1.02, Uranus: 1.03, Neptune: 1.03, Pluto: 1.015 };
 
-  const api = { LOOK, ATMO_SCALE, bodyMaterial, atmoMaterial, ringMaterial, VERT, FRAG, RING_FRAG, ATMO_FRAG };
+  const api = { LOOK, ATMO_SCALE, bodyMaterial, atmoMaterial, VERT, FRAG, ATMO_FRAG };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyBodies = api;
 })(typeof window !== "undefined" ? window : globalThis);

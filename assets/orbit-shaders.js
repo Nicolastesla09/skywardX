@@ -7,6 +7,8 @@
 (function (global) {
   "use strict";
 
+  const RINGS = (global.SkyRings && global.SkyRings.GLSL) || "";   // SKY-123: the ring shadow on Saturn
+
   const VERT = `
     varying vec2 vUv;
     varying vec3 vObjPos;
@@ -231,6 +233,7 @@
     ${NOISE}
     ${LIGHT}
     ${FX}
+    ${RINGS}
 
     #define TEX(s, uv) textureGrad(s, uv, uvDx, uvDy)
 
@@ -691,7 +694,7 @@
               float tHit = -dot(vWorldPos, uRingN) / denom;
               if (tHit > 0.0) {
                 float ru = (length(vWorldPos + sDir * tHit) - uRingR.x) / (uRingR.y - uRingR.x);
-                if (ru > 0.0 && ru < 1.0) lc *= 1.0 - 0.85 * textureLod(uRingMap, vec2(ru, 0.5), 0.0).a;
+                lc *= skyRingShade(uRingMap, ru, denom);
               }
             }
           }
@@ -922,46 +925,6 @@
   `;
 
   /* ---------------------------------------------------------------
-     Saturn rings: planet shadow, lit/unlit side, forward scatter
-     --------------------------------------------------------------- */
-  const RING_FRAG = `
-    uniform sampler2D uMap;
-    uniform float uHasMap;
-    uniform vec3 uSunDir;
-    uniform vec3 uRingN;
-    uniform float uFullLight, uExposure, uSunI;
-    varying vec2 vUv;
-    varying vec3 vWorldPos;
-    ${LIGHT}
-    void main() {
-      vec4 ringTex = uHasMap > 0.5
-        ? texture2D(uMap, vec2(vUv.x, 0.5))
-        : vec4(0.92, 0.84, 0.66, smoothstep(0.02, 0.14, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x)) * (0.72 + 0.25 * sin(vUv.x * 58.0)));
-      if (ringTex.a < 0.03) discard;
-      float ringlet = 0.92 + 0.10 * sin(vUv.x * 240.0) * cos(vUv.x * 67.0);
-      if (uHasMap > 0.5) {
-        // the shipped profile is a grey opacity/brightness map: tint it cream/tan (B ring brightest, C faint, Cassini gap dark)
-        ringTex.rgb = clamp(ringTex.rgb * vec3(1.20, 1.05, 0.86) * 1.55, 0.0, 1.0);
-      }
-      vec3 sDir = normalize(uSunDir);
-      float proj = dot(vWorldPos, sDir);
-      float shadow = 1.0;
-      if (proj < 0.0) {
-        float perp = length(vWorldPos - sDir * proj);
-        shadow = mix(0.04, 1.0, smoothstep(0.96, 1.03, perp));
-      }
-      shadow = mix(shadow, 1.0, uFullLight);
-      vec3 toCam = normalize(cameraPosition - vWorldPos);
-      bool same = sign(dot(sDir, uRingN)) == sign(dot(toCam, uRingN));
-      float lit = same ? 1.0 : (0.08 + 0.35 * (1.0 - ringTex.a));
-      lit += 0.5 * pow(max(0.0, dot(-sDir, -toCam)), 8.0) * (1.0 - ringTex.a);
-      lit = mix(lit, 1.0, uFullLight);
-      vec3 col = toLin(ringTex.rgb) * ringlet * lit * (0.06 + 0.94 * shadow) * uSunI * 1.15;
-      gl_FragColor = vec4(toSrgb(filmic(col * uExposure)), clamp(ringTex.a, 0.0, 1.0));
-    }
-  `;
-
-  /* ---------------------------------------------------------------
      Exoplanets (procedural) with FX; cloud shell with FX
      --------------------------------------------------------------- */
   const EXO_FRAG = `
@@ -1108,6 +1071,6 @@
     VERT, NOISE, LIGHT, FX,
     PLANET_FRAG, EARTH_CLOUD_FRAG, ATMO_FRAG, AURORA_FRAG,
     TAIL_FRAG, TAIL_VERT, PROM_VERT, PROM_FRAG,
-    RING_FRAG, EXO_FRAG, EXO_CLOUD_FRAG,
+    EXO_FRAG, EXO_CLOUD_FRAG,
   };
 })(window);

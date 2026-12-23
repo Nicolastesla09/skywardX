@@ -100,7 +100,7 @@
 
       vec3 I;
       if (nv * nl >= 0.0) {
-        I = albedo * (mu0 / (mu + mu0)) * (1.0 - exp(-tau * (1.0 / mu + 1.0 / mu0))) * 0.45 * expo;
+        I = albedo * (mu0 / (mu + mu0)) * (1.0 - exp(-tau * (1.0 / mu + 1.0 / mu0))) * 0.9 * expo;   // 0.9: as bright beside the globe as in Cassini pictures
       } else {
         float c2 = 0.5 * (mu + mu0);
         float tr = abs(mu - mu0) < 0.01 ? mu0 * tau / (c2 * c2) * exp(-tau / c2) : mu0 / (mu - mu0) * (exp(-tau / mu) - exp(-tau / mu0));

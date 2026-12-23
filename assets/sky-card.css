@@ -17,6 +17,9 @@
 .shc-title { font-size: 16px; line-height: 1.3; padding-top: 10px; }
 .shc-x { flex: 0 0 44px; height: 44px; border-radius: 12px; color: #a9b1c2; font-size: 15px; }
 .shc-line { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #cfd5e2; }
+/* SKY-123: the ring card is longer than the others: it scrolls inside itself on a short screen */
+.sky-hit-card { max-height: min(52%, 420px); overflow-y: auto; }
+.shc-link { display: flex; align-items: center; min-height: 44px; font-size: 13px; line-height: 1.35; color: #dfbc72; text-decoration: underline; }
 .shc-acts { display: flex; gap: 8px; margin-top: 8px; }
 .shc-btn {
   flex: 1 1 0;
@@ -29,4 +32,4 @@
 }
 .shc-primary { background: #dfbc72; border-color: #dfbc72; color: #07090f; }
 /* on a PC it sits bottom left, so it does not cover the planet */
-#sky-stage.sk-wide .sky-hit-card { left: 12px; right: auto; width: 340px; margin: 0; }
+#sky-stage.sk-wide .sky-hit-card { left: 12px; right: auto; width: 340px; margin: 0; max-height: calc(100% - 24px); }

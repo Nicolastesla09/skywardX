@@ -179,7 +179,9 @@ Xong: `app/astronomy/body-spin.js`, `app/ui/spin-control.js`, `assets/spin-contr
 
 **Test:** unit `tests/body-spin.test.mjs` (bậc, liên tục khi chuyển mode, về real theo đường ngắn, dt lớn). E2e "SKY-122" cho 3 cảnh và 2 viewport.
 
-### [ ] SKY-123. Vành đai Sao Thổ từ số đo Cassini
+### [x] SKY-123. Vành đai Sao Thổ từ số đo Cassini
+
+Xong: cả 5 cảnh 3D dùng chung `assets/sky-rings.js` (profile đo Cassini `saturn_rings_uvis.png`); bỏ shader vành cũ và 2 ảnh vành cũ; chạm vào vành mở thẻ (`app/ui/ring-card.js`) nói rõ băng hay bụi, kèm nguồn; ghi công ở tab Tôi và `CREDITS.md`. Khác plan: hệ số độ sáng mặt được chiếu trong shader nâng từ 0,45 lên 0,9 vì vành nhìn quá tối (chỉnh cho mắt, không phải số đo). Ngày hiện tại của mô phỏng (12/2026) Mặt Trời chỉ cao khoảng 9° so với mặt phẳng vành nên vành mặt sáng vẫn mờ. E2E "SKY-123" đạt trên Chromium máy tính; chưa thử trên điện thoại thật và app native.
 
 **Sự thật cần dạy trong app:** vành đai chính là **băng nước gần như nguyên chất**, hạt từ cỡ cm tới khoảng 10 m, dày cỡ 10 m. Vành đai *bụi* thật là D, E, G, Phoebe của Sao Thổ và vành đai của Sao Mộc.
 

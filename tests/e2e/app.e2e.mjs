@@ -3458,3 +3458,64 @@ test("SKY-122: the globe can be spun slower, faster or held still, on a phone an
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-123: the measured rings compile in every scene, and a tap on them says whether it is ice or dust", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h, lang] of [[412, 900, "vi"], [1366, 768, "en"]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      page.on("console", (m) => { const s = m.text(); if (m.type() === "error" || /shader|GL_INVALID|WebGLProgram|feedback loop/i.test(s)) errors.push(s); });
+      await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
+      // every scene that draws the rings
+      const visit = async (fn, arg) => { await page.evaluate(fn, arg); await page.waitForTimeout(2500); };
+      await visit(() => window.__skyDebug.openSystem());
+      await visit(() => window.__skyDebug.sysSelect("Saturn"));
+      await visit(() => window.__skyDebug.startCockpit("Saturn", 1));
+      for (const mode of ["globe3d", "dome2d"]) {
+        await visit((m) => window.__skyDebug.setMode(m), mode);
+        await visit(() => window.__skyDebug.lockObj("Saturn"));
+      }
+      await visit(() => window.__skyDebug.openOrbit("Saturn", 5.6));
+      await visit(() => window.__skyDebug.setView(-20, -30, 5.6));
+      assert.deepEqual(errors, [], size);
+
+      // a point of the screen on a ring zone, clear of the buttons and the moons
+      const at = await page.evaluate(() => {
+        const cv = document.getElementById("sky-canvas"), r = cv.getBoundingClientRect(), moons = window.SkyHits.list();
+        for (let y = 20; y < r.height; y += 3) for (let x = 20; x < r.width; x += 3) {
+          const hit = window.SkyWebGLEngine.pickOrbitRing(x, y, r.width, r.height);
+          if (!hit || window.SkyRings.zoneAt(hit.km)?.id !== "B") continue;
+          if (document.elementFromPoint(r.left + x, r.top + y) !== cv) continue;
+          if (moons.some((m) => Math.hypot(m.x - x, m.y - y) < 60)) continue;
+          return { x: r.left + x, y: r.top + y, km: hit.km };
+        }
+        return null;
+      });
+      assert.ok(at && at.km >= 92000 && at.km < 117580, size + " a point on the B ring " + JSON.stringify(at));
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(500);
+      const c = await card(page);
+      assert.ok(c && c.inside, size + " card " + JSON.stringify(c));
+      assert.equal(c.title, lang === "en" ? "B ring" : "Vành B");
+      assert.match(c.text, lang === "en" ? /\d{2,3},\d{3} km.*3\.21.*water ice/ : /\d{2,3}\.\d{3} km.*3,21.*băng nước/, size);
+      const link = await page.evaluate(() => { const a = document.querySelector("#sky-hit-card a"); return a && { href: a.href, h: a.getBoundingClientRect().height, rel: a.rel }; });
+      assert.ok(link && link.href.startsWith("https://pds-rings.seti.org/") && link.h >= 44 && link.rel === "noopener", size + " " + JSON.stringify(link));
+      if (process.env.SKY_SHOTS) await page.screenshot({ path: process.env.SKY_SHOTS + "/after-ring-card-" + w + ".png" });
+
+      // the globe in front of the ring wins: the middle of the planet opens nothing and closes the card
+      await closeCard(page);
+      const mid = await page.evaluate(() => { const r = document.getElementById("sky-canvas").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, hit: window.SkyWebGLEngine.pickOrbitRing(r.width / 2, r.height / 2, r.width, r.height) }; });
+      assert.equal(mid.hit, null, size + " nothing of the ring in the middle of the globe");
+      await page.mouse.click(mid.x, mid.y);
+      await page.waitForTimeout(400);
+      assert.equal(await card(page), null, size);
+      // another planet has no rings to tap
+      await visit(() => window.__skyDebug.openOrbit("Mars", 5.6));
+      assert.equal(await page.evaluate(() => window.SkyWebGLEngine.pickOrbitRing(100, 100, 400, 400)), null, size);
+      assert.match(await page.evaluate(() => document.getElementById("ring-credits").textContent), /Cassini UVIS, NASA PDS.*2010/, size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

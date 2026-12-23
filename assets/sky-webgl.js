@@ -100,21 +100,6 @@
     ];
   }
 
-  function remapRingRadialUVs(geo, innerR, outerR) {
-    const pos = geo.attributes.position;
-    const uv = geo.attributes.uv;
-    const span = Math.max(0.0001, outerR - innerR);
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i);
-      const vy = pos.getY(i);
-      const rad = Math.hypot(vx, vy);
-      const u = Math.max(0.0, Math.min(1.0, (rad - innerR) / span));
-      uv.setXY(i, u, 0.5);
-    }
-    uv.needsUpdate = true;
-    return geo;
-  }
-
   /* =================================================================
      GLSL SHADERS
      ================================================================= */
@@ -1157,46 +1142,6 @@
     }
   `;
 
-  const ORBIT_RING_VERT = `
-    varying vec2 vUv;
-    varying vec3 vWorldPos;
-    void main() {
-      vUv = uv;
-      vec4 wp = modelMatrix * vec4(position, 1.0);
-      vWorldPos = wp.xyz;
-      gl_Position = projectionMatrix * viewMatrix * wp;
-    }
-  `;
-
-  const ORBIT_RING_FRAG = `
-    uniform sampler2D uMap;
-    uniform float uHasMap;
-    uniform vec3 uSunDir;
-    uniform float uFullLight;
-    varying vec2 vUv;
-    varying vec3 vWorldPos;
-    void main() {
-      vec4 ringTex = uHasMap > 0.5
-        ? texture2D(uMap, vec2(vUv.x, 0.5))
-        : vec4(0.92, 0.84, 0.66, smoothstep(0.02, 0.14, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x)) * (0.72 + 0.25 * sin(vUv.x * 58.0)));
-      if (ringTex.a < 0.03) discard;
-
-      // Fine ice-ringlet banding visible at close orbital pass
-      float ringlet = 0.90 + 0.12 * sin(vUv.x * 240.0) * cos(vUv.x * 67.0);
-
-      // Ray-sphere planetary shadow cast onto rings
-      vec3 sDir = normalize(uSunDir);
-      float proj = dot(vWorldPos, sDir);
-      float shadow = 1.0;
-      if (proj < 0.0) {
-        float perp = length(vWorldPos - sDir * proj);
-        shadow = mix(0.16, 1.0, smoothstep(0.96, 1.03, perp));
-      }
-      shadow = mix(shadow, 1.0, uFullLight);
-      gl_FragColor = vec4(ringTex.rgb * ringlet * (0.38 + 0.68 * shadow), clamp(ringTex.a * 0.94, 0.0, 1.0));
-    }
-  `;
-
   const ORBIT_EXO_FRAG = `
     uniform float uTime;
     uniform float uSeed;
@@ -1332,6 +1277,7 @@
             tex.anisotropy = Math.min(8, engine.renderer.capabilities.getMaxAnisotropy());
           } catch (_) {}
         }
+        if (key === "saturn_ring") global.SkyRings.configureTexture(THREE, tex, engine.renderer);   // clamped, not repeated
         tex.needsUpdate = true;
         if (isHd) {
           // lazily loaded orbit-only textures: never touch globe/dome/cockpit
@@ -1369,7 +1315,7 @@
   const ORBIT_BODY_TEXTURES = {
     Earth:   { map: "./assets/planets/earth_day_2k.webp", night: "./assets/planets/earth_night_2k.webp", brc: "./assets/planets/earth_brc_2k.webp" },
     Jupiter: { map: "./assets/planets/jupiter_2k.webp" },
-    Saturn:  { map: "./assets/planets/saturn_2k.webp", ring: "./assets/planets/saturn_ring_real.png" },
+    Saturn:  { map: "./assets/planets/saturn_2k.webp" },   // the ring profile is one small file, loaded at start (SkyRings.MAP_URL)
     Neptune: { map: "./assets/planets/neptune_2k.webp" },
     Moon:    { map: "./assets/planets/moon_2k.webp",    nrm: "./assets/planets/moon_nrm_1k.webp" },
     Mars:    { map: "./assets/planets/mars_2k.webp",    nrm: "./assets/planets/mars_nrm_1k.webp" },
@@ -1512,30 +1458,10 @@
         engine.orbit.earthCloudMat.needsUpdate = true;
       }
     } else if (key === "saturn_ring") {
-      if (engine.globe.saturnRingMat) {
-        engine.globe.saturnRingMat.map = tex;
-        engine.globe.saturnRingMat.opacity = 0.94;
-        engine.globe.saturnRingMat.needsUpdate = true;
-      }
-      if (engine.dome.saturnRingMat) {
-        engine.dome.saturnRingMat.map = tex;
-        engine.dome.saturnRingMat.opacity = 0.94;
-        engine.dome.saturnRingMat.needsUpdate = true;
-      }
-      if (engine.cockpit.saturnRingMat) {
-        engine.cockpit.saturnRingMat.map = tex;
-        engine.cockpit.saturnRingMat.opacity = 0.94;
-        engine.cockpit.saturnRingMat.needsUpdate = true;
-      }
-      if (engine.orbit.saturnRingMat && engine.orbit.saturnRingMat.uniforms) {
-        engine.orbit.saturnRingMat.uniforms.uMap.value = tex;
-        engine.orbit.saturnRingMat.uniforms.uHasMap.value = 1.0;
-      }
-      if (engine.system && engine.system.saturnRingMat) {
-        const m = engine.system.saturnRingMat;
-        if (m.uniforms) { m.uniforms.uMap.value = tex; m.uniforms.uHasMap.value = 1; }
-        else { m.map = tex; m.needsUpdate = true; }
-      }
+      [engine.globe, engine.dome, engine.cockpit, engine.orbit, engine.system].forEach((sc) => {
+        const u = sc && sc.saturnRingMat && sc.saturnRingMat.uniforms;
+        if (u) { u.uMap.value = tex; u.uHasMap.value = 1; }
+      });
     } else {
       // Planetary maps: sun, moon, mercury, venus, mars, jupiter, saturn
       const cap = key.charAt(0).toUpperCase() + key.slice(1);
@@ -1681,15 +1607,11 @@
       g.add(mesh);
 
       if (k === "Saturn") {
-        const ringGeo = remapRingRadialUVs(new THREE.RingGeometry(radiusBase * 1.28, radiusBase * 2.35, 64, 1), radiusBase * 1.28, radiusBase * 2.35);
-        const ringMat = new THREE.MeshBasicMaterial({
-          color: 0xf4e3b8,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.85,
-          depthWrite: false,
-        });
-        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        // SKY-123: the measured rings, the same shader in every scene
+        const R = global.SkyRings;
+        const ringMat = R.material(THREE, { unit: radiusBase, fromModel: true });
+        ringMat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
+        const ringMesh = new THREE.Mesh(new THREE.RingGeometry(radiusBase * R.INNER, radiusBase * R.OUTER, 96, 1), ringMat);
         ringMesh.rotation.x = Math.PI * 0.5 - 26.7 * DEG;
         ringMesh.rotation.y = 0.28;
         g.add(ringMesh);
@@ -3067,23 +2989,9 @@
     const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(OS ? 1.0 : 1.03, 96, 64), atmoMat);
     planetRoot.add(atmoMesh);
 
-    const saturnRingGeo = remapRingRadialUVs(new THREE.RingGeometry(1.24, 2.33, 128, 1), 1.24, 2.33);
-    const saturnRingMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uMap: { value: null },
-        uHasMap: { value: 0.0 },
-        uSunDir: { value: sunInit.clone() },
-        uRingN: { value: new THREE.Vector3(0, 1, 0) },
-        uFullLight: { value: 0.0 },
-        uExposure: { value: 1.0 },
-        uSunI: { value: 1.0 },
-      },
-      vertexShader: ORBIT_RING_VERT,
-      fragmentShader: OS ? OS.RING_FRAG : ORBIT_RING_FRAG,
-      side: THREE.DoubleSide,
-      transparent: true,
-      depthWrite: false,
-    });
+    const saturnRingGeo = new THREE.RingGeometry(global.SkyRings.INNER, global.SkyRings.OUTER, 256, 1);
+    const saturnRingMat = global.SkyRings.material(THREE, { fromModel: true });
+    saturnRingMat.uniforms.uSunDir.value.copy(sunInit);
     const saturnRingMesh = new THREE.Mesh(saturnRingGeo, saturnRingMat);
     // equatorial plane of the (tilted) planet; does not spin
     saturnRingMesh.rotation.x = -Math.PI * 0.5;
@@ -3418,14 +3326,13 @@
       bodies.push(b); byBody[def.id] = b;
     });
     // Saturn ring (child of orient: equatorial plane, not spinning)
-    const ringGeo = remapRingRadialUVs(new THREE.RingGeometry(1.24, 2.33, 96, 1), 1.24, 2.33);
-    const saturnRingMat = SB ? SB.ringMaterial(THREE) : new THREE.MeshBasicMaterial({ color: 0xE8D8B0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    const ringGeo = new THREE.RingGeometry(global.SkyRings.INNER, global.SkyRings.OUTER, 256, 1);
+    const saturnRingMat = global.SkyRings.material(THREE);
     const saturnRing = new THREE.Mesh(ringGeo, saturnRingMat);
     saturnRing.rotation.x = -Math.PI / 2;
     byBody.Saturn.orient.add(saturnRing);
     if (engine.textures && engine.textures.saturn_ring) {
-      if (SB) { saturnRingMat.uniforms.uMap.value = engine.textures.saturn_ring; saturnRingMat.uniforms.uHasMap.value = 1; }
-      else { saturnRingMat.map = engine.textures.saturn_ring; saturnRingMat.needsUpdate = true; }
+      saturnRingMat.uniforms.uMap.value = engine.textures.saturn_ring; saturnRingMat.uniforms.uHasMap.value = 1;
     }
 
     // SKY-108: faint rings of the other giants (equatorial plane, not spinning)
@@ -3503,7 +3410,7 @@
       }
       if (b.id === "Saturn") {
         T.n.set(0, 1, 0).applyQuaternion(b.orient.quaternion);
-        const rt = tx.saturn_ring_hd || tx.saturn_ring || null;
+        const rt = tx.saturn_ring || null;
         u.uCenter.value.copy(b.world); u.uRadius.value = b.group.scale.x; u.uRingN.value.copy(T.n);
         if (u.uRingMap.value !== rt) { u.uRingMap.value = rt; u.uHasRing.value = rt ? 1 : 0; }
         const rm = S.saturnRingMat && S.saturnRingMat.uniforms;
@@ -5687,11 +5594,11 @@
         u.uHexAmp.value = code === 1 ? 1.0 : 0.2;
         const ringMat = orb.saturnRingMat.uniforms;
         orb.saturnRingMesh.visible = true;
-        const ringTexHd = tex("saturn_ring_hd") || engine.textures.saturn_ring;
-        if (ringTexHd) {
-          ringMat.uMap.value = ringTexHd;
+        const ringTex = engine.textures.saturn_ring;
+        if (ringTex) {
+          ringMat.uMap.value = ringTex;
           ringMat.uHasMap.value = 1.0;
-          u.uRingMap.value = ringTexHd;
+          u.uRingMap.value = ringTex;
           u.uHasRing.value = 1.0;
         }
         orb.planetRoot.updateMatrixWorld(true);
@@ -6003,7 +5910,7 @@
       loadTex(THREE, "mars", "./assets/planets/mars.webp", false);
       loadTex(THREE, "jupiter", "./assets/planets/jupiter.webp", false);
       loadTex(THREE, "saturn", "./assets/planets/saturn.webp", false);
-      loadTex(THREE, "saturn_ring", "./assets/planets/saturn_ring.png", false);
+      loadTex(THREE, "saturn_ring", global.SkyRings.MAP_URL, false);
       loadTex(THREE, "venus", "./assets/planets/venus.webp", false);
       loadTex(THREE, "mercury", "./assets/planets/mercury.webp", false);
       loadTex(THREE, "sun", "./assets/planets/sun.webp", false);
@@ -6343,6 +6250,7 @@
           mat.uniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
         }
       });
+      if (g.saturnRingMat) g.saturnRingMat.uniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
 
       engine.renderer.render(g.scene, g.cam);
       return;
@@ -6446,6 +6354,7 @@
           mat.uniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
         }
       });
+      if (d.saturnRingMat) d.saturnRingMat.uniforms.uSunDir.value.set(sVec[0], sVec[1], sVec[2]);
 
       engine.renderer.render(d.scene, d.cam);
       return;
@@ -7035,6 +6944,24 @@
       out.push({ id: m.userData.moonId, x: ((pr.x + 1) / 2) * cw, y: ((1 - pr.y) / 2) * ch, r: px, vis: !hidden && pr.z < 1 });
     }
     return out;
+  };
+  /* SKY-123: what a tap at (x, y) on a cw x ch screen hits on Saturn's rings in the 3D planet view: {km} from the
+     planet's centre, or null when it misses them or the globe is in front */
+  engine.pickOrbitRing = function (x, y, cw, ch) {
+    const THREE = global.THREE, o = engine.orbit, R = global.SkyRings;
+    if (!THREE || !o || !o.saturnRingMesh.visible) return null;
+    o.cam.updateMatrixWorld(true);
+    o.planetRoot.updateMatrixWorld(true);
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2((x / cw) * 2 - 1, 1 - (y / ch) * 2), o.cam);
+    const ray = rc.ray.clone().applyMatrix4(new THREE.Matrix4().copy(o.saturnRingMesh.matrixWorld).invert());
+    const t = -ray.origin.z / ray.direction.z;   // the ring lies in its own XY plane, units are planet radii
+    if (!(t > 0)) return null;
+    const at = ray.origin.clone().addScaledVector(ray.direction, t), r = Math.hypot(at.x, at.y);
+    if (r < R.INNER || r > R.OUTER) return null;
+    const hit = o.planetMesh.visible ? rc.intersectObject(o.planetMesh)[0] : null;
+    if (hit && hit.distance < at.applyMatrix4(o.saturnRingMesh.matrixWorld).distanceTo(rc.ray.origin)) return null;
+    return { km: r * R.R_SATURN_KM };
   };
   engine.debugCockpitHero = function () {
     const ck = engine.cockpit; if (!ck || !ck.planetMeshes) return null;

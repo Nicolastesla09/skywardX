@@ -1,5 +1,5 @@
-/* SkyCard (SKY-118): the small card of something tapped on the sky (#sky-hit-card): a name, one or two lines and up
-   to two buttons. Text is written with textContent only. window.SkyCard in the browser. */
+/* SkyCard (SKY-118): the small card of something tapped on the sky (#sky-hit-card): a name, a few lines, maybe a
+   source link and up to two buttons. Text is written with textContent only. window.SkyCard in the browser. */
 (function (global) {
   "use strict";
   let cur = "";
@@ -18,6 +18,10 @@
     head.appendChild(x);
     c.appendChild(head);
     (o.lines || []).filter(Boolean).forEach((t) => c.appendChild(make("p", "shc-line", t)));
+    if (o.link) {   // SKY-123: a source the reader can open
+      const a = make("a", "shc-link", o.link.label); a.href = o.link.href; a.target = "_blank"; a.rel = "noopener";
+      c.appendChild(a);
+    }
     if (o.actions && o.actions.length) {
       const row = make("div", "shc-acts");
       o.actions.slice(0, 2).forEach((a) => {

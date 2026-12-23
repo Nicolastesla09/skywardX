@@ -2790,6 +2790,7 @@
                 <p class="text-[11px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><span id="ring-credits">Vành đai Sao Thổ: Cassini UVIS, NASA PDS (Colwell và cộng sự, 2010)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               </div>
             </details>
@@ -3159,6 +3160,7 @@
   <script src="./assets/catalog/near-stars.js"></script>
   <script src="./assets/cosmic-map.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
+  <script src="./assets/sky-rings.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
   <script src="./assets/sky-bodies.js"></script>
   <script src="./assets/sky-moons.js"></script>
@@ -3210,6 +3212,7 @@
     <script src="./app/ui/sky-hits.js"></script>
     <script src="./app/ui/cockpit-picks.js"></script>
     <script src="./app/ui/sky-card.js"></script>
+    <script src="./app/ui/ring-card.js"></script>
     <script src="./app/ui/panel-drag.js"></script>
     <script src="./app/core/time-play.js"></script>
     <script src="./app/astronomy/epoch-vec.js"></script>
@@ -3682,6 +3685,7 @@
           detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
           constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
+          ringCredit: "Vành đai Sao Thổ: Cassini UVIS, NASA PDS (Colwell và cộng sự, 2010)",
           voiceCredit: "Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
           detWeatherSimBtn: "🌦 Xem thời tiết trên hành tinh (3D)", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
@@ -4228,6 +4232,7 @@
           detConstArtTitle: "✦ Constellation Artwork & Mythology",
           constArtCredit: "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "88-constellation data: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
+          ringCredit: "Saturn's rings: Cassini UVIS, NASA PDS (Colwell et al., 2010)",
           voiceCredit: "Guide and story voices: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Planetary Weather & Climate",
           detWeatherSimBtn: "🌦 View weather on the globe (3D)", detWeatherSimMore: "🔍 Similar-Weather Worlds",
@@ -22832,6 +22837,7 @@
         setTxt("tex-credits", t("texCredits"));
         setTxt("const-art-credits", t("constArtCredit"));
         setTxt("con-data-credits", t("conDataCredit"));
+        setTxt("ring-credits", t("ringCredit"));
         setTxt("voice-credits", t("voiceCredit"));
         setTxt("pf-sources-title", state.lang === "en" ? "Sources & licences" : "Nguồn & giấy phép");
         { const ib = $("btn-immersive"); if (ib) { ib.title = t("immLabel"); ib.setAttribute("aria-label", t("immLabel")); }
@@ -24790,7 +24796,10 @@
             if (state.skyMode === "orbit3d") {
               try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) { openSkyObject(co, { craft: true }); return; } } catch (err) { /* optional */ }
               const r0 = canvas.getBoundingClientRect(), moon = window.SkyHits && window.SkyHits.pick(e.clientX - r0.left, e.clientY - r0.top);
-              if (moon) skyHitCard(moon); else hideHitCard();
+              if (moon) { skyHitCard(moon); return; }
+              // SKY-123: then Saturn's rings (moons keep priority; the globe in front wins)
+              const E = window.SkyWebGLEngine, ring = E && E.pickOrbitRing && E.pickOrbitRing(e.clientX - r0.left, e.clientY - r0.top, r0.width, r0.height);
+              if (ring && window.SkyRingCard && window.SkyRingCard.show(ring.km, state.lang)) placeHitCard(); else hideHitCard();
               return;
             }
             const rect = canvas.getBoundingClientRect();

@@ -394,14 +394,19 @@
     };
   }
 
+  // SKY-152: Vietnamese decimal comma and thousands dot; "1,344 năm" would read as one and a third there
   function formatDurationShort(years, lang) {
+    const text = durationText(years, lang);
+    return lang === "en" ? text : text.replace(/^\d+[.,\d]*/, (n) => (/,\d{3}/.test(n) ? n.replace(/,/g, ".") : n.replace(".", ",")));
+  }
+  function durationText(years, lang) {
     const isEn = lang === "en";
     if (years === Infinity) return isEn ? "∞ (stationary)" : "∞ (đứng yên)";
     if (!Number.isFinite(years) || years < 0) return "—";
     if (years === 0) return isEn ? "0 min" : "0 phút";
     if (years >= 1e9) return `${(years / 1e9).toFixed(2)} ${isEn ? "Gyr" : "tỷ năm"}`;
     if (years >= 1e6) return `${(years / 1e6).toFixed(2)} ${isEn ? "Myr" : "tr năm"}`;
-    if (years >= 1000) return `${Math.round(years).toLocaleString()} ${isEn ? "yr" : "năm"}`;
+    if (years >= 1000) return `${Math.round(years).toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
     if (years >= 1.5) return `${years.toFixed(1)} ${isEn ? "yr" : "năm"}`;
     const months = years * 12;
     if (months >= 1) return `${months.toFixed(1)} ${isEn ? "mo" : "tháng"}`;

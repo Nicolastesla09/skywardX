@@ -5784,9 +5784,18 @@
         return state.lang === "en" && E ? E.bright(tag) : tag;
       }
 
+      /* SKY-152: numbers inside a Vietnamese sentence use the Vietnamese marks: "1,344" reads as one and a third there.
+         Only shapes that cannot be misread are changed, so a text that is already Vietnamese passes through untouched. */
+      function viNumbers(text) {
+        return String(text)
+          .replace(/(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d.,]*\d)/g, (m, a, n) => a + n.replace(/,/g, "."))
+          .replace(/(^|[^\d.,])(0(?=\.\d)|\d+(?=\.(?:\d{1,2}|\d{4,})(?!\d)))\.(\d+)(?![\d.,]*\d)/g, "$1$2,$3");
+      }
+      const numbersFor = (text, lang) => (lang === "en" ? text : viNumbers(text));
+
       function fmtDistDisplay(dist, lang) {
         if (!dist) return dist || "";
-        if ((lang || state.lang) !== "en") return dist;
+        if ((lang || state.lang) !== "en") return viNumbers(dist);
         return String(dist)
           .replace(/\btỷ năm ánh sáng\b/gi, "Bly")
           .replace(/\btriệu năm ánh sáng\b/gi, "Mly")
@@ -5930,7 +5939,7 @@
       function formatKm(km, lang) {
         const isEn = lang === "en";
         if (km < 1) return `${Math.round(km * 1000)} m`;
-        if (km < 50) return `${km.toFixed(1)} km`;
+        if (km < 50) return numbersFor(`${km.toFixed(1)} km`, lang);
         return `${Math.round(km).toLocaleString(isEn ? "en-US" : "vi-VN")} km`;
       }
 
@@ -7027,7 +7036,8 @@
         return { mode: "normal", scale: 1 };
       }
 
-      function formatDistance(ly, lang) {
+      function formatDistance(ly, lang) { return numbersFor(formatDistanceRaw(ly, lang), lang); }
+      function formatDistanceRaw(ly, lang) {
         const isEn = lang === "en";
         if (!Number.isFinite(ly) || ly <= 0) return "--";
         if (ly < 0.000001) {
@@ -7044,7 +7054,8 @@
         return `${ly >= 100 ? Math.round(ly).toLocaleString("en-US") : ly.toFixed(2)} ${isEn ? "ly" : "năm ánh sáng"}`;
       }
 
-      function formatLookbackTime(ly, lang) {
+      function formatLookbackTime(ly, lang) { return numbersFor(formatLookbackTimeRaw(ly, lang), lang); }
+      function formatLookbackTimeRaw(ly, lang) {
         const isEn = lang === "en";
         if (!Number.isFinite(ly) || ly <= 0) return "--";
         if (ly < 0.001) {
@@ -7065,7 +7076,8 @@
         return isEn ? `Emitted ~${Math.round(ly).toLocaleString("en-US")} years ago` : `Ánh sáng phát ra ~${Math.round(ly).toLocaleString("en-US")} năm trước`;
       }
 
-      function formatTravelTimes(ly, lang) {
+      function formatTravelTimes(ly, lang) { return numbersFor(formatTravelTimesRaw(ly, lang), lang); }
+      function formatTravelTimesRaw(ly, lang) {
         const isEn = lang === "en";
         if (!Number.isFinite(ly) || ly <= 0) return "--";
         let atC;
@@ -7087,7 +7099,8 @@
         return `1c: ${atC} • Voyager: ${vStr}`;
       }
 
-      function formatLifecycleCountdown(remainingYears, lang) {
+      function formatLifecycleCountdown(remainingYears, lang) { return numbersFor(formatLifecycleCountdownRaw(remainingYears, lang), lang); }
+      function formatLifecycleCountdownRaw(remainingYears, lang) {
         const isEn = lang === "en";
         if (!Number.isFinite(remainingYears) || remainingYears <= 0) return "--";
         const now = new Date();
@@ -10123,10 +10136,10 @@
           const st = SC.craftState(c.id, getSimDate());
           if (st) {
             if (c.kind === "leo" || c.kind === "heo") {
-              orbitTxt = t("craftOrbitNear").replace("{h}", Math.round(st.altKm).toLocaleString("en-US")).replace("{p}", craftFmtPeriod(st.periodMin)).replace("{i}", st.incDeg.toFixed(1));
+              orbitTxt = t("craftOrbitNear").replace("{h}", Math.round(st.altKm).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN")).replace("{p}", craftFmtPeriod(st.periodMin)).replace("{i}", fmtDec(st.incDeg, 1));
               if (c.kind === "heo") orbitTxt += " " + t("craftCompressed");
-            } else if (c.kind === "l2") orbitTxt = t("craftOrbitL2").replace("{r}", st.rAU.toFixed(2));
-            else orbitTxt = t("craftOrbitHelio").replace("{r}", st.rAU.toFixed(st.rAU >= 100 ? 1 : 3)).replace("{lt}", SC.lightTimeText(st.rAU, state.lang));
+            } else if (c.kind === "l2") orbitTxt = t("craftOrbitL2").replace("{r}", fmtDec(st.rAU, 2));
+            else orbitTxt = t("craftOrbitHelio").replace("{r}", fmtDec(st.rAU, st.rAU >= 100 ? 1 : 3)).replace("{lt}", SC.lightTimeText(st.rAU, state.lang));
             acc = SC.badgeInfo(st, state.lang);
             if (cs.loading && (c.kind === "leo" || c.kind === "heo")) acc = { key: acc.key, text: acc.text + " • " + t("craftLoading") };
             if (st.accuracy === "live" || st.accuracy === "cached") credit = t("craftCredit");
@@ -15880,7 +15893,8 @@
         if (!(ly > 0)) return isEn ? "distance unknown" : "chưa rõ khoảng cách";
         return fmtDistDisplay((isEn && obj.distEn) || obj.dist, lang) || formatDistance(ly, lang);
       }
-      function formatOrbitAltitude(dist, radiusKm, lang, obj) {
+      function formatOrbitAltitude(dist, radiusKm, lang, obj) { return numbersFor(formatOrbitAltitudeRaw(dist, radiusKm, lang, obj), lang); }
+      function formatOrbitAltitudeRaw(dist, radiusKm, lang, obj) {
         const isEn = lang === "en";
         if (orbBH()) return `r = ${(dist * 2.598).toFixed(1)} Rs`;
         const far = orbDsoDistance(obj, lang);
@@ -16838,7 +16852,8 @@
         syncSystemUI();
         return true;
       }
-      function uniFmtLy(ly) {
+      function uniFmtLy(ly) { return numbersFor(uniFmtLyRaw(ly), state.lang); }
+      function uniFmtLyRaw(ly) {
         const f = (v) => (v >= 100 ? Math.round(v) : (v >= 10 ? v.toFixed(1) : v.toFixed(2))).toLocaleString("en-US");
         if (ly < 1e5) return (ly < 100 ? ly.toFixed(ly < 10 ? 2 : 1) : Math.round(ly).toLocaleString("en-US")) + " " + t("uniUnitLy");
         if (ly < 1e9) return f(ly / 1e6) + " " + t("uniUnitMly");
@@ -18879,7 +18894,8 @@
         }
         return best;
       }
-      function uniFmtYears(ly) {
+      function uniFmtYears(ly) { return numbersFor(uniFmtYearsRaw(ly), state.lang); }
+      function uniFmtYearsRaw(ly) {
         const f = (v) => (v >= 100 ? Math.round(v) : (v >= 10 ? v.toFixed(1) : v.toFixed(2))).toLocaleString("en-US");
         if (ly < 1e6) return (ly < 100 ? ly.toFixed(ly < 10 ? 2 : 1) : Math.round(ly).toLocaleString("en-US")) + " " + t("uniUnitYr");
         if (ly < 1e9) return f(ly / 1e6) + " " + t("uniUnitMyr");
@@ -18899,7 +18915,7 @@
         const st = CM.hasGalaxyData() ? CM.galaxyStats() : null;
         setTxt("sys-card-name", it.you ? t("uniYouHere") : uniItemText(it));
         if (gt) setTxt("sys-card-con", gt[state.lang === "en" ? "en" : "vi"] + (it.hubble ? " • " + it.hubble : ""));
-        else if (it.realData && st) setTxt("sys-card-con", t("uniRealCount").replace("{n}", (st.ngc + st.lv).toLocaleString("en-US")));
+        else if (it.realData && st) setTxt("sys-card-con", t("uniRealCount").replace("{n}", (st.ngc + st.lv).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN")));
         else setTxt("sys-card-con", t(kindKey) + (it.spec ? " • " + it.spec : ""));
         const hasDist = !it.you && !it.realData && it.dist > 0 && s.level !== "earth";
         show(["sys-card-l-helio", "sys-card-helio"], hasDist);
@@ -18910,7 +18926,7 @@
         setTxt("sys-card-l-helio", t("uniFromSun"));
         setTxt("sys-card-helio", hasDist ? uniFmtLy(it.dist) : "");
         setTxt("sys-card-l-earth", t("uniCz"));
-        setTxt("sys-card-earth", hasCz ? Math.round(it.cz).toLocaleString("en-US") + " km/s" : "");
+        setTxt("sys-card-earth", hasCz ? Math.round(it.cz).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + " km/s" : "");
         setTxt("sys-card-l-light", t("uniLookback"));
         setTxt("sys-card-light", hasLb ? t("uniLookbackFmt").replace("{t}", uniFmtYears(it.dist)) : "");
         let ev = it.illustrative ? t("uniIllus") : (it.approx ? t("uniApprox") : "");
@@ -18918,7 +18934,7 @@
           const cn = it.cluster ? ((CM.CLUSTERS.find((x) => x.id === it.cluster) || {})[state.lang === "en" ? "en" : "vi"] || it.cluster) : "";
           ev = { lvdb: t("uniDistLv"), lit: t("uniDistLit"), cluster: t("uniDistCluster").replace("{c}", cn), z: t("uniDistZ"), zu: t("uniDistZu") }[it.dSrc] || ev;
         }
-        if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString("en-US")) + (ev ? " • " + ev : "");
+        if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN")) + (ev ? " • " + ev : "");
         if (it.zoa) ev = t("uniZoa");
         if (it.realData) ev = t("uniGalCredit");
         const motionCard = s.level === "neigh" && uniEpochCard(it);
@@ -19244,7 +19260,7 @@
       }
 
       function sysFmtLight(sec) {
-        if (sec < 60) return t("sysLightS").replace("{s}", sec.toFixed(1));
+        if (sec < 60) return t("sysLightS").replace("{s}", fmtDec(sec, 1));
         if (sec < 3600) return t("sysLightMS").replace("{m}", String(Math.floor(sec / 60))).replace("{s}", String(Math.round(sec % 60)));
         return t("sysLightHM").replace("{h}", String(Math.floor(sec / 3600))).replace("{m}", String(Math.round((sec % 3600) / 60)));
       }
@@ -19318,16 +19334,16 @@
         show(["sys-card-l-earth", "sys-card-earth", "sys-card-l-light", "sys-card-light"], id !== "Earth");
         show(["sys-card-l-period", "sys-card-period"], c.periodDays != null);
         show(["sys-card-l-speed", "sys-card-speed"], id !== "Sun");
-        setTxt("sys-card-helio", c.helioAU.toFixed(3) + " AU");
+        setTxt("sys-card-helio", fmtDec(c.helioAU, 3) + " AU");
         if (c.earthAU != null) {
-          setTxt("sys-card-earth", id === "Moon" ? Math.round(c.earthAU * SS.KM_PER_AU).toLocaleString("en-US") + " km" : c.earthAU.toFixed(3) + " AU");
+          setTxt("sys-card-earth", id === "Moon" ? Math.round(c.earthAU * SS.KM_PER_AU).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + " km" : fmtDec(c.earthAU, 3) + " AU");
           setTxt("sys-card-light", sysFmtLight(c.lightSec));
         }
         if (c.periodDays != null) {
-          setTxt("sys-card-period", t("sysDays").replace("{n}", Math.round(c.periodDays).toLocaleString("en-US")) + (c.periodDays >= 365 ? t("sysYearsParen").replace("{n}", (c.periodDays / 365.25).toFixed(1)) : ""));
+          setTxt("sys-card-period", t("sysDays").replace("{n}", Math.round(c.periodDays).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN")) + (c.periodDays >= 365 ? t("sysYearsParen").replace("{n}", fmtDec(c.periodDays / 365.25, 1)) : ""));
         }
         setTxt("sys-card-l-speed", t(id === "Moon" ? "sysLSpeedMoon" : "sysLSpeed"));
-        setTxt("sys-card-speed", c.speedKms.toFixed(2) + " km/s");
+        setTxt("sys-card-speed", fmtDec(c.speedKms, 2) + " km/s");
         {   // tilt of the orbit to the reference plane (the Moon: to the ecliptic) and the current ecliptic latitude
           const fr = s.frame, pf = s.prefs, nE = [0, 0, 1];
           let incl = null, pl = pf.plane;
@@ -19606,7 +19622,7 @@
                 else if (lv === "lani") { key = "uniNoteLani"; n = CM.levelPoints("lani").n; }
                 else if (lv === "universe") { key = "uniNoteUniverse"; n = CM.levelPoints("universe").n; }
               }
-              nt.textContent = t(key).replace("{n}", n.toLocaleString("en-US"));
+              nt.textContent = t(key).replace("{n}", n.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN"));
             }
           }
           levelStoryBtnSync();

@@ -31,3 +31,9 @@ test("it matches the feedback store and does not promise that GPS coordinates st
   assert.match(read("worker/src/index.js"), /"fb:" \+ await sha256Hex\(/);
   assert.match(read("feedback.html"), /<input type="checkbox" id="fb-log" \/>/);
 });
+
+test("it says what happens to the microphone, since the app has voice commands", () => {
+  assert.match(read("_headers"), /microphone=\(self\)/);
+  assert.match(vi, /Giọng nói:[\s\S]*không ghi âm[\s\S]*máy chủ của hãng/);
+  assert.match(en, /Voice:[\s\S]*records and stores nothing[\s\S]*maker's servers/);
+});

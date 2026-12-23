@@ -124,7 +124,7 @@ test("Bug 04 fixed: Proxima Centauri mission copy matches active velocity (0.85c
   assert.equal(freeInfo.effectiveBeta, 0.85);
   assert.equal(freeInfo.title.includes("7 tháng"), false);
   assert.ok(freeInfo.title.includes("0.85c"));
-  assert.ok(freeInfo.title.includes("2.6 năm") && freeInfo.title.includes("5.0 năm"));
+  assert.ok(freeInfo.title.includes("2,6 năm") && freeInfo.title.includes("5,0 năm"));
 
   const proInfo = P.getMissionDisplay(m, true, "en");
   assert.equal(proInfo.effectiveBeta, 0.99);

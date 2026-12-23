@@ -511,7 +511,8 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 
 ### 4. Đường vẽ
 
-#### [ ] SKY-127: Du hành
+#### [x] SKY-127: Du hành
+> Done: app/ui/dso-app.js + assets/dso-render.js; the old populate functions are removed. E2E SKY-127.
 - Module mới `assets/dso-render.js`: `create(THREE, group)` trả `{ show(obj), update(t, camDir), dispose() }`, dùng chung cho Du hành và Soi 3D. Thay lời gọi ở ~2856 và ~5861; **xoá** hai hàm populate cũ cùng `fillHelixNebulaParticles` nếu không còn ai gọi.
 - Thứ tự hiện: hạt hình thái (tức thì), rồi ảnh `-m`, rồi `-l` crossfade 300 ms. Lỗi mạng thì giữ mức đang có.
 - Mặt phẳng ảnh: `MeshBasicMaterial`, `transparent`, `depthWrite:false`, texture `premultiplyAlpha=true` và material `premultipliedAlpha:true`, `ClampToEdgeWrapping` (vì `loadTex` mặc định Repeat), tỉ lệ `fw:fh`. **Bỏ quay liên tục** `rotation.y = timeSec*…`: ảnh thật không tự xoay. Chỉ lắc thị sai ±4°, tắt khi reduced motion.
@@ -523,7 +524,8 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - **Credit luôn thấy**: `#dso-credit`, một dòng 11-12px góc dưới của khung ảnh, chạm mở trang nguồn (`rel="noopener"`). Dài thì cắt một dòng, chạm lần đầu bung đủ. Chế độ ẩn thanh công cụ vẫn hiện credit, vì giấy phép đòi hỏi.
 - `#spin-ctl` ẩn với DSO, như Đợt 1. Giữ quy tắc Đợt 1: "Bay tới" xuất phát từ thiên thể vừa tới; khi tới nơi các hành tinh khác vẫn là điểm chạm.
 
-#### [ ] SKY-128: Soi 3D
+#### [x] SKY-128: Soi 3D
+> Done with the same module. E2E SKY-127. Open: Soi 3D still shows a km altitude readout for galaxies and nebulae (older behaviour).
 - Dùng cùng `dso-render`. Gọi θ là góc lệch khỏi hướng Trái Đất:
   - θ < 25°: ảnh 100%, hạt 25%.
   - 25-55°: ảnh mờ dần, hạt lên 100%.
@@ -532,6 +534,7 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - Dùng `heroRot` nếu có, để Đầu Ngựa đứng.
 
 #### [ ] SKY-129: Bầu trời 2D (dome2d, globe3d)
+> Partly done: photographs on dome and globe (app/ui/dso-sky.js), M31/Helix drawings and the fixed -0.4 rad ellipse removed, taps with planets first. E2E SKY-129. Not done: DsoMorph.sprite for sky:false / no photo (old symbols stay), hiding canvas stars under a large picture, a tap opens the detail sheet (no new SkyHits card).
 - Hàm chung `drawDsoPhoto(id, x, y, k, axN, axE, alpha)`, gọi từ `drawCatalogDsoLayer` (~13831) và `drawDsoMarker` (~14038).
 - **Hướng**: chiếu hai điểm phụ, một điểm lệch 0.05° về bắc và một về đông, lấy ma trận 2×2 rồi `ctx.transform`. Cách này tự đúng cả khi phép chiếu lật gương. Không cộng góc bằng tay.
 - Tâm vẽ là tâm **ảnh** (`ra,dec` trong manifest), không phải tâm vật thể. Kích thước là `fw/60*k` × `fh/60*k` px.
@@ -541,17 +544,20 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - Bỏ ellipse -0.4 rad, `drawM31Optical` và `drawHelixEye` sau khi ảnh thay chúng. Kiểm các chỗ gọi khác (~15279, ~14040) trước khi xoá.
 - Chạm: `SkyHits.add` với `r = max(22, min(W/2, 80))`, `pri` thấp hơn hành tinh, để LMC to không chặn các vật thể khác. `#sky-hit-card` hiện tên, loại, khoảng cách; nút "Soi 3D" và "Bay tới".
 
-#### [ ] SKY-130: thêm các ảnh còn lại
+#### [x] SKY-130: thêm các ảnh còn lại
+> Done: app/astronomy/dso-extra.js (21 objects; NGC 2899 and NGC 6781 have no distance because their pages give none).
 - Nướng 1a phần còn lại và toàn bộ 1b.
 - Vật thể `+` vào `app/astronomy/dso-extra.js` theo **đúng định dạng hàng của `SkyDsoData`**, nối vào trước `SC.buildDsoEntries` trong `buildExtCatalog` (~7327). Nhờ vậy tìm kiếm, vector, chạm hoạt động ngay. Chỉ tạo lại vector qua `buildDsoVectors`.
 - `ra/dec` của vật thể mới lấy từ OpenNGC nếu có, không thì từ tâm ảnh. **Khoảng cách và mô tả VI/EN phải lấy từ bài ESO/ESA kèm ảnh, ghi `distSrc` là URL; không có số thì để trống, không đoán.** Mô tả tự viết 2-3 câu, không chép nguyên văn.
 
-#### [ ] SKY-131: bảng chi tiết và Thư viện Tinh vân
+#### [x] SKY-131: bảng chi tiết và Thư viện Tinh vân
+> Done: app/ui/dso-gallery.js. E2E SKY-131. M45 and NGC 7000 use NOAO visible-light files, so they carry no Spitzer note.
 - `openDetailSheet` (~11712): khối `#det-photo` đầu nội dung, `-m` với `loading="lazy"`, tỉ lệ cố định để không giật layout. Dưới ảnh: credit đầy đủ, giấy phép có link, nhãn band. Nút "Xem lớn" mở `-l` toàn màn hình, vuốt xuống hoặc ✕ hoặc Back để đóng (qua `app/ui/back-nav.js`).
 - "Thư viện Tinh vân" trong menu Khám phá: lưới `-s`, lọc Phát xạ / Hành tinh / Tàn dư / Phản xạ / Tối / Thiên hà / Cụm sao, chạm mở bảng chi tiết. Điện thoại 2 cột, PC tối đa 5 cột ô 180px; không kéo dãn, không đụng `assets/pc-panels.css`.
 - Trang ghi nguồn: thêm mục từ manifest. M45 và NGC7000 có ghi chú "ảnh hồng ngoại Spitzer".
 
 #### [ ] SKY-132: offline, APK, ngân sách, nghiệm thu
+> Partly done: CORE_ASSETS, CACHE_NAME, _headers, mobile/build.mjs filter. Not done: asset budgets are exceeded (-s 0.65/0.5 MB, -m 4.08/3.2, -l 13.66/10, pts 2.88/2.5; APK adds about 7.6/6.5 MB); mobile/build.mjs not run (mobile/node_modules missing); no test on a phone.
 - `manifest.js`, `dso-morph.js`, `dso-render.js`, `dso-extra.js` vào `CORE_ASSETS`; tăng `CACHE_NAME`. Ảnh `.webp` và `.bin` đã được SW cache-first khi dùng, **không** đưa vào CORE.
 - Chỉ nạp ảnh khi cần. Texture `-l` giữ LRU 3 (máy yếu: 1, và chỉ dùng `-m`), gọi `dispose()`. Huỷ tải khi đổi mục tiêu, theo mẫu `hdAbort` của `ensureOrbitTextures`. Canvas 2D giữ LRU 12 ảnh `-m`.
 - APK: `mobile/build.mjs` loại `assets/dso/*-l.webp`, thay BASE sang site như cách làm với mp3 truyện. Cần `Access-Control-Allow-Origin: *` cho `/assets/dso/*` trong `_headers`, `crossOrigin="anonymous"`, và kiểm CSP của APK. Mất mạng thì dùng `-m`.

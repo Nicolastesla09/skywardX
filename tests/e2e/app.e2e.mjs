@@ -2640,3 +2640,39 @@ test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level
     assert.deepEqual(glErr, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+/* ---- SKY-141 to SKY-149: trust and sharing. A clean browser context per case, with a fixed clock where the sky matters. ---- */
+const EVENING = Date.parse("2026-01-01T13:00:00Z");   // 20:00 in Ho Chi Minh City
+async function openTrust(browser, { width = 390, height = 844, lang = "vi", fixed = EVENING, firstRun = true, url = APP, session = null, init = null, contextOptions = {} } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, locale: lang === "en" ? "en-US" : "vi-VN", ...contextOptions });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  if (fixed != null) await page.clock.setFixedTime(fixed);
+  await page.addInitScript(({ api, firstRun }) => {
+    window.SKYWARD_API_BASE = api;
+    try { localStorage.setItem("skw_news_init_v1", "1"); if (!firstRun) localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* no storage */ }
+  }, { api: API, firstRun });
+  if (init) await page.addInitScript(init);
+  await page.route(`${API}/api/**`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(session || { ok: true, active: false, authenticated: false, owner: false, tier: "explorer", user: null, googleAuthReady: true, loginReady: true, methods: [] }) }));
+  await page.goto(url);
+  await page.waitForFunction(() => window.__skyDebug, null, { timeout: 20000 });
+  return { context, page, errors };
+}
+
+test("SKY-141: the welcome card points where Jupiter is now, as the object card does (vi and en)", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const lang of ["vi", "en"]) {
+      const { context, page, errors } = await openTrust(browser, { lang });
+      await page.waitForSelector("#wow-card:not([hidden])", { timeout: 15000 });
+      const line = await page.textContent("#wow-line");
+      assert.match(line, lang === "vi" ? /hướng Đông \(phương vị 71°\), cao 22°/ : /look east \(azimuth 71°\), 22° above/);
+      await page.click("#wow-go");
+      await page.waitForFunction(() => /71°/.test(document.getElementById("thud-coords").textContent), null, { timeout: 8000 });
+      assert.match(await page.textContent("#thud-coords"), /71°.*\+22°/);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});

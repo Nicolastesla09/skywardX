@@ -12962,7 +12962,7 @@
         try { pick = FR.pickTarget(tonightData(now).sky, now); } catch (e) { pick = null; }
         const pname = (id) => (en ? id : TONIGHT_PLANET_VI[id] || id);
         const preset = state.profile.locSource === "preset";   // SKY-068: the default place was never chosen
-        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", preset, fmt: (ms) => tonightFmt(ms), planetName: pname });
+        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", preset, fmt: (ms) => tonightFmt(ms), planetName: pname, nowMs: now, now: pick ? planetNow(pick.id, now) : null });
         WOW.pick = pick; WOW.open = true;
         setTxt("wow-title", msg.title); setTxt("wow-line", msg.line);
         const go = $("wow-go");
@@ -12981,6 +12981,11 @@
         guideHideOffer();
         return true;
       }
+      /* SKY-141: where a planet is at this moment, computed every time (the hourly tonight cache holds only the peak) */
+      function planetNow(id, ms) {
+        try { return window.SkyTonight.nowAt(window.Astronomy, { lat: state.profile.lat, lon: state.profile.lon }, id, ms); } catch (e) { return null; }
+      }
+      setInterval(() => { if (WOW.open && !document.hidden) wowMaybeShow(true); }, 60000);   // the card's "right now" stays right
       function wowCanAR() {
         try { return typeof DeviceOrientationEvent !== "undefined" && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
       }
@@ -13002,7 +13007,8 @@
         const obj = getMasterCatalog().find((x) => x.id === pick.id && x.type === "planet");
         if (!obj) return;
         if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
-        if (!pick.upNow && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }   // below the horizon now: see it through the ground
+        const at = planetNow(pick.id, Date.now());
+        if ((!at || at.alt <= 0) && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }   // below the horizon now: see it through the ground
         lockOntoObject(obj);
       }
       function wowTuvi() { wowClose(); switchTab("eastern"); }   // SKY-092
@@ -13056,7 +13062,8 @@
           const name = en ? pl.id : TONIGHT_PLANET_VI[pl.id];
           const mag = en ? pl.mag.toFixed(1) : pl.mag.toFixed(1).replace(".", ",");
           rows.push(line("🪐 " + name + "  " + tonightFmt(pl.from) + "–" + tonightFmt(pl.to) +
-            (en ? " · up to " + pl.bestAlt + "° " + pl.dir8 + " · mag " + mag : " · cao " + pl.bestAlt + "° hướng " + pl.dir8 + " · độ sáng " + mag)));
+            (en ? " · peaks " + pl.bestAlt + "° " + pl.dir8 + " at " + tonightFmt(pl.peakAt) + " · mag " + mag
+              : " · cao nhất " + pl.bestAlt + "° hướng " + window.SkyFirstRun.dirName(pl.dir8, "vi") + " lúc " + tonightFmt(pl.peakAt) + " · độ sáng " + mag)));
         }
         skyEl.replaceChildren(...rows);
 

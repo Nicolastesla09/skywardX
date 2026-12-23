@@ -45,6 +45,14 @@
     return toMs(t);
   }
 
+  /* SKY-141: where a body is at this moment (never cached), with the Sun's height so callers know whether it is dark.
+     bestAlt / bestAz / dir8 in tonight() describe the night's highest point, not "now". */
+  function nowAt(A, observer, id, ms) {
+    const obs = new A.Observer(observer.lat, observer.lon, 0);
+    const h = altAz(A, obs, id, ms);
+    return { alt: h.alt, az: h.az, dir8: DIRS8[Math.round(h.az / 45) % 8], sunAlt: altAz(A, obs, "Sun", ms).alt };
+  }
+
   function tonight(A, observer, nowMs) {
     const obs = new A.Observer(observer.lat, observer.lon, 0);
     const sunNow = altAz(A, obs, "Sun", nowMs).alt;
@@ -103,7 +111,7 @@
         if (from == null) continue;
         const mag = A.Illumination(id, toTime(A, best.ms)).mag;
         planets.push({
-          id, from, to,
+          id, from, to, peakAt: best.ms,
           bestAlt: Math.round(best.alt), bestAz: Math.round(best.az) % 360,
           dir8: DIRS8[Math.round(best.az / 45) % 8],
           mag: Math.round(mag * 10) / 10,
@@ -125,7 +133,7 @@
     return { duskCivil, dawnCivil, darkStart, darkEnd, sunset, sunrise, polar, moon, planets };
   }
 
-  const api = { tonight, phaseKeyOf, PHASE_KEYS };
+  const api = { tonight, nowAt, phaseKeyOf, PHASE_KEYS };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkyTonight = api;
 })(typeof window !== "undefined" ? window : globalThis);

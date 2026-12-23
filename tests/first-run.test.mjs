@@ -51,7 +51,8 @@ test("message: says where you are and where to look, in plain words", () => {
   const vi = FR.message(FR.pickTarget(SKY, T0), { lang: "vi", place: "TP.HCM", fmt, planetName: (id) => ({ Jupiter: "Sao Mộc" })[id] || id });
   assert.equal(vi.title, "Chào bạn ở TP.HCM 👋");
   assert.equal(vi.line, "Tối nay Sao Mộc là hành tinh sáng nhất: lên cao 72° về hướng Đông Nam, thấy được 14:00–22:00.");
-  const now = FR.message(FR.pickTarget(SKY, T0 + 3 * H), { lang: "vi", place: "", fmt, planetName: () => "Sao Mộc" });
+  // SKY-141: "right now" needs the direction of this moment
+  const now = FR.message(FR.pickTarget(SKY, T0 + 3 * H), { lang: "vi", place: "", fmt, planetName: () => "Sao Mộc", nowMs: T0 + 3 * H, now: { alt: 25, az: 100, dir8: "E", sunAlt: -30 } });
   assert.equal(now.title, "Chào bạn 👋");
   assert.match(now.line, /^Ngay lúc này Sao Mộc đang ở trên trời/);
   const en = FR.message(FR.pickTarget(SKY, T0), { lang: "en", place: "Hanoi", fmt, planetName: (id) => id });

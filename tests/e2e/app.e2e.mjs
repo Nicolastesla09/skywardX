@@ -3157,3 +3157,84 @@ test("SKY-135: the tools panel drags anywhere and stays, its credits live on the
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-133: one press plays the timeline to the future or the past, pauses, plays from the start and stops at the end", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h, lang] of [[412, 900, "vi"], [1366, 768, "en"]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      const time = () => page.evaluate(() => window.__skyDebug.timeValues());
+      const until = (fn, message) => page.waitForFunction(fn, null, { timeout: 30000 }).catch(() => assert.fail(size + " " + message));
+      const sheet = () => visible(page, "#time-machine-bar"), mini = () => visible(page, "#tm-mini");
+      const fwd = '#tm-panel-millennia [data-tm="fwd"]', back = '#tm-panel-millennia [data-tm="back"]';
+      await page.evaluate(() => document.getElementById("btn-toggle-timemachine").click());
+      await page.click("#tm-tier-millennia");
+      await page.evaluate(() => window.__skyDebug.setYear(-7974));
+      for (const sel of [fwd, back, '#tm-panel-millennia [data-tm="start"]', '#tm-panel-millennia [data-tm="speed"]']) {
+        const r = await page.locator(sel).boundingBox();
+        assert.ok(r && r.height >= 44 && r.width >= 44, size + " " + sel + " " + JSON.stringify(r));
+      }
+      // forward from where it stands: the sheet folds into the small bar and the year climbs
+      await page.click(fwd);
+      assert.equal(await sheet(), false, size + " sheet folded");
+      assert.equal(await mini(), true, size + " mini bar");
+      await until(() => window.__skyDebug.timeValues().year > -6500, "the year climbs");
+      await page.click("#tm-mini-pp");
+      assert.equal(await sheet(), true, size + " sheet back");
+      assert.equal(await mini(), false);
+      const stopped = (await time()).year;
+      await page.waitForTimeout(700);
+      assert.equal((await time()).year, stopped, size + " stands still when paused");
+      assert.equal(await page.inputValue("#tm-year-slider") !== "-7974", true, size + " the slider was written");
+      // into the past
+      await page.click(back);
+      await page.waitForFunction((y) => window.__skyDebug.timeValues().year < y - 300, stopped, { timeout: 30000 });
+      // change direction and speed on the small bar; Back pauses and reopens the sheet
+      await page.click("#tm-mini-dir");
+      await page.click("#tm-mini-speed");
+      assert.equal((await page.textContent("#tm-mini-speed")).trim(), "2x", size);
+      assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+      assert.equal((await time()).playing, false);
+      assert.equal(await sheet(), true, size + " Back reopens the sheet");
+      // from the start
+      await page.click('#tm-panel-millennia [data-tm="start"]');
+      let t = await time();
+      assert.ok(t.playing && t.year <= -8000, size + " starts at the beginning " + JSON.stringify(t));
+      // the eye button does not stop it
+      await page.evaluate(() => document.getElementById("btn-immersive").click());
+      const a = (await time()).year;
+      await page.waitForFunction((y) => window.__skyDebug.timeValues().year > y + 300, a, { timeout: 30000 });
+      await page.evaluate(() => document.getElementById("btn-immersive-show").click());
+      await page.click("#tm-mini-pp");
+      // runs into the end and stops there by itself
+      await page.evaluate(() => window.__skyDebug.setYear(96000));
+      await page.click(fwd);
+      await until(() => !window.__skyDebug.timeValues().playing, "stops at the end");
+      assert.equal((await time()).year, 100000, size);
+      assert.equal(await sheet(), true, size + " sheet after the end");
+      assert.equal(await page.isDisabled(fwd), true, size + " no further forward");
+      assert.equal(await page.isDisabled(back), false);
+      // epochs: forward, then another tab pauses it
+      await page.click("#tm-tier-cosmic");
+      await page.click('#tm-panel-cosmic [data-tm="fwd"]');
+      await until(() => window.__skyDebug.timeValues().cosmic > 1e6, "epochs run");
+      assert.equal((await time()).year, 0, size + " millennia reset");
+      await page.click("#app-bottom-nav [data-tab=settings]");
+      assert.equal((await time()).playing, false, size + " leaving the sky pauses");
+      await page.click("#app-bottom-nav [data-tab=sky]");
+      // the date row goes backwards too
+      await page.evaluate(() => { document.getElementById("time-machine-bar").classList.add("hidden"); document.getElementById("btn-toggle-timemachine").click(); });
+      await page.click("#tm-tier-realtime");
+      const s0 = Number(await page.inputValue("#tm-slider"));
+      await page.click("#tm-btn-play-back");
+      assert.equal(await page.getAttribute("#tm-btn-play-back", "aria-pressed"), "true", size);
+      await page.waitForFunction((s0) => Number(document.getElementById("tm-slider").value) !== s0, s0, { timeout: 30000 });
+      assert.ok(Number(await page.inputValue("#tm-slider")) < s0 + 1, size + " goes back");
+      await page.click("#tm-btn-play-back");
+      assert.equal(await page.getAttribute("#tm-btn-play-back", "aria-pressed"), "false");
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

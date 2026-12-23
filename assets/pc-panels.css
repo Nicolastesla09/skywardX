@@ -29,7 +29,8 @@
 #sky-stage.sk-wide #target-hud,
 #sky-stage.sk-wide .replay-bar,
 #sky-stage.sk-wide .ar-bar,
-#sky-stage.sk-wide .sn-bar { left: var(--pc-l); right: var(--sk-side); max-width: 760px; margin-left: auto; margin-right: auto; }
+#sky-stage.sk-wide .sn-bar,
+#sky-stage.sk-wide #tm-mini { left: var(--pc-l); right: var(--sk-side); max-width: 760px; margin-left: auto; margin-right: auto; }
 /* the universe map keeps the right column for its sheet */
 #sky-stage.sk-wide #sys-deep-bar { left: var(--pc-l); right: calc(var(--sk-col) + var(--sk-side) + 12px); max-width: 760px; margin-left: auto; margin-right: auto; }
 #sky-stage.sk-wide #chip-more { right: auto; width: var(--pc-col); }

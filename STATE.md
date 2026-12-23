@@ -256,7 +256,9 @@ Chủ dự án (ảnh bảng "Công cụ & lớp hiển thị"): "cho phép drag
 
 Test: unit cho phần kẹp vị trí; E2E kéo bằng chuột và chạm, tải lại trang vẫn đúng chỗ, thu nhỏ cửa sổ vẫn thấy ✕, bảng không còn chữ nguồn, tab Tôi có đủ 4 nguồn với link mở được, không nút nào trong bảng bị cắt chữ (`scrollWidth <= clientWidth`) ở 412×900 và 1366×768, VI và EN.
 
-### [ ] SKY-133. Chạy / dừng dòng thời gian
+### [x] SKY-133. Chạy / dừng dòng thời gian
+
+Xong: gộp `app/core/time-play.js`, thêm `app/ui/time-transport.js` + `assets/time-transport.css`. Hàng nút Từ đầu / Về quá khứ / Tới tương lai / tốc độ ở cả Thiên niên kỷ và Kỷ nguyên; khi chạy thu thành thanh nhỏ; hàng Ngày & Giờ có thêm ◀ 600x. Đo trên máy này (Chromium, GPU thật): mỗi khung hình tốn script khoảng 3-5 ms khi đứng, 12-25 ms khi đang chạy; màn 1366 giảm từ 28 còn 19 khung hình/giây. Chưa tối ưu (nghi do tính lại vị trí danh mục mỗi khung hình, chưa đo riêng). Chưa thử trên điện thoại thật. SKY-134 chỉ mới gộp module, chưa gắn.
 
 Chủ dự án: "thêm tính năng play/pause để người dùng nhấn phát là đi 1 mạch tại điểm bắt đầu tới khi kết thúc, hoặc play tại vị trí năm đó tới tương lai hoặc quá khứ".
 

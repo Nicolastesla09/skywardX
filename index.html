@@ -733,6 +733,7 @@
   <link rel="stylesheet" href="./assets/feature-guide.css" />
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
+  <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
 </head>
 <body>
@@ -1405,6 +1406,7 @@
                 <div class="flex items-center gap-1.5">
                   <button id="tm-btn-live" type="button" class="px-2 py-0.5 rounded bg-jade/20 border border-jade/50 text-jade text-[12px] font-mono">LIVE</button>
                   <button id="tm-btn-tonight" type="button" class="px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-ivory text-[12px] font-mono">21:00 Tối nay</button>
+                  <button id="tm-btn-play-back" type="button" class="px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[12px] font-mono">◀ 600x</button>
                   <button id="tm-btn-play" type="button" class="px-2 py-0.5 rounded bg-gold/20 border border-gold/50 text-gold text-[12px] font-mono">▶ 600x</button>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -3208,6 +3210,8 @@
     <script src="./app/ui/cockpit-picks.js"></script>
     <script src="./app/ui/sky-card.js"></script>
     <script src="./app/ui/panel-drag.js"></script>
+    <script src="./app/core/time-play.js"></script>
+    <script src="./app/ui/time-transport.js"></script>
     <script src="./app/ui/back-nav.js"></script>
   <script src="./assets/audio/guides/manifest.js"></script>
   <script src="./assets/audio/stories/manifest.js"></script>
@@ -5502,6 +5506,7 @@
         timeOffsetMin: 0,
         customBaseMs: null,
         timelapseOn: false,
+        timelapseDir: 1,
         timeTier: "realtime",
         yearOffset: 0,
         cosmicEpoch: "now",
@@ -9765,6 +9770,8 @@
         } else if (state.skyMode === "cockpit3d" || state.skyMode === "system3d" || state.skyMode === "orbit3d") {
           stage.removeAttribute("data-sk-tuck");
           rb = 108;
+        } else if (!pc && $("tm-mini") && !$("tm-mini").classList.contains("hidden")) {
+          rb = 56 + $("tm-mini").offsetHeight + 8;
         } else if (tmOpen) {
           rb = Math.min(234, Math.max(206, (tmBar.offsetHeight || 148) + 64));
         } else if (drawerOpen) {
@@ -15899,17 +15906,28 @@
         }
         syncOrbitControlsUI();
       }
-      function toggleTimelapse() {
-        state.timelapseOn = !state.timelapseOn;
-        setTxt("tm-btn-play", state.timelapseOn ? "⏸ Stop" : "▶ 600x");
+      function syncTimelapseButtons() {
+        const pause = state.lang === "en" ? "⏸ Pause" : "⏸ Tạm dừng";
+        [["tm-btn-play", 1, "▶ 600x"], ["tm-btn-play-back", -1, "◀ 600x"]].forEach(([id, dir, idle]) => {
+          const on = state.timelapseOn && state.timelapseDir === dir;
+          setTxt(id, on ? pause : idle);
+          const b = $(id); if (b) b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      }
+      function toggleTimelapse(dir) {
+        const d = dir === -1 ? -1 : 1;
+        state.timelapseOn = !(state.timelapseOn && state.timelapseDir === d);
+        state.timelapseDir = d;
+        syncTimelapseButtons();
         syncOrbitControlsUI();
       }
       function goLiveTime() {
+        tmPause(false);
         replayHide();
         state.customBaseMs = null;
         state.timeOffsetMin = 0;
         state.timelapseOn = false;
-        setTxt("tm-btn-play", "▶ 600x");
+        syncTimelapseButtons();
         const sl = $("tm-slider"); if (sl) sl.value = "0";
         if (state.yearOffset !== 0) setMillenniaYear(0, true);
         if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
@@ -19294,7 +19312,7 @@
           showToast(t("sysEpochReset"));
         }
         state.timelapseOn = false;
-        setTxt("tm-btn-play", "▶ 600x");
+        syncTimelapseButtons();
         const entering = state.skyMode !== "system3d";
         setSkyMode("system3d");
         ensureGalaxyCatalog();
@@ -19749,6 +19767,8 @@
           setTimelapse: (b) => { state.timelapseOn = !!b; syncOrbitControlsUI(); },
           getDistLimits: () => ({ min: orbMinDist(), home: orbHomeDist(), max: orbMaxDist() }),
           setMode: (m) => setSkyMode(m),
+          timeValues: () => ({ year: state.yearOffset, cosmic: state.cosmicEpochYears, playing: !!(tmTransport && tmTransport.playing()) }),
+          setYear: (y) => setMillenniaYear(y),
           hits: () => { const r = canvas.getBoundingClientRect(); return (window.SkyHits ? window.SkyHits.list() : []).map((h) => ({ kind: h.kind, id: h.id, x: r.left + (h.r || !h.label ? h.x : h.label.x + h.label.w / 2), y: r.top + (h.r || !h.label ? h.y : h.label.y + h.label.h / 2), label: h.label })); },
           waypoints: () => { const lo = 0.00000000002, k = Math.max(2, getCockpitRouteInfo().routeDistLy / lo), cat = getMasterCatalog(); return SPACE_WAYPOINTS.map((w) => ({ id: w.id || null, bodyId: w.bodyId || null, found: !w.bodyId || cat.some((o) => o.id === w.bodyId), prog: Math.log(Math.max(lo * 2, w.distLy) / lo) / Math.log(k) })); },
           sysMoonFocus: () => state.sys.moonFocus,
@@ -21476,7 +21496,7 @@
       function skyFpsCap() {
         const idle = performance.now() - skyTouchedAt;
         if (idle < 3000) return 60;
-        let moving = !!state.slewingTo || !!state.timelapseOn;
+        let moving = !!state.slewingTo || !!state.timelapseOn || !!(tmTransport && tmTransport.playing());
         if (!moving && state.skyMode === "system3d") { try { const r = sysRate(); moving = r !== 0 && r !== 1; } catch (e) {} }
         return moving || idle < 20000 ? 30 : 20;
       }
@@ -21491,9 +21511,11 @@
         // SKY-055: easing and fling are tuned per 60 Hz frame; scale them by the real frame time (the loop runs at 20–60 fps)
         const F = state.frameF = Math.max(0.25, Math.min(3, dt / 0.016667));
 
+        if (tmTransport) tmTransport.frame(dt, ts);
         if (state.timelapseOn) {
-          state.timeOffsetMin += dt * 10;
+          state.timeOffsetMin += dt * 10 * state.timelapseDir;
           if (state.timeOffsetMin > 720) state.timeOffsetMin = -720;
+          if (state.timeOffsetMin < -720) state.timeOffsetMin = 720;
           const sl = $("tm-slider");
           if (sl) sl.value = String(Math.round(state.timeOffsetMin));
         }
@@ -21990,6 +22012,7 @@
         if (mode !== "system3d") $("sys-hint")?.remove();
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
+        if (prevMode !== mode && (mode === "cockpit3d" || mode === "orbit3d" || mode === "system3d")) tmPause(false);
         if (prevMode !== mode) { storyStop("mode"); closeStoryLib("mode"); }
         if (state.cameraOn && mode !== "dome2d") arStop();   // SKY-080
         if (state.starNavOn && mode !== "dome2d") snStop();   // SKY-081: the guide is drawn on the dome
@@ -22066,6 +22089,7 @@
       }
 
       function applyCustomDateTime() {
+        tmPause(false);
         const inp = $("tm-custom-datetime");
         const raw = String((inp && inp.value) || "").trim();
         const m = raw.match(/^(\d{4,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
@@ -22081,7 +22105,7 @@
         state.customBaseMs = dt.getTime();
         state.timeOffsetMin = 0;
         state.timelapseOn = false;
-        setTxt("tm-btn-play", "▶ 600x");
+        syncTimelapseButtons();
         const sl = $("tm-slider"); if (sl) sl.value = "0";
         if (state.yearOffset !== 0) setMillenniaYear(0, true);
         if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
@@ -22091,6 +22115,7 @@
 
       function setTimeTier(tier) {
         if (!["realtime", "millennia", "cosmic"].includes(tier)) return;
+        if (tier !== state.timeTier) tmPause(true);
         state.timeTier = tier;
         const activeCls = "px-1.5 py-0.5 rounded bg-gold text-obsidian font-bold text-[12px]";
         const idleCls = "px-1.5 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.14)] text-muted text-[12px]";
@@ -22104,12 +22129,22 @@
         syncZoomRockerPosition();
       }
 
-      function setMillenniaYear(yr, preserveCosmic = false) {
-        const clamped = Math.max(-1000000, Math.min(1000000, Math.round(Number(yr) || 0)));
-        state.yearOffset = clamped;
+      /* SKY-133: while time plays, the value is applied every frame and written at most 5 times a second */
+      let tmTransport = null;
+      function tmPause(reopen) { if (tmTransport) tmTransport.pause(reopen); }
+      function applyMillenniaYear(yr, preserveCosmic = false) {
+        state.yearOffset = Math.max(-1000000, Math.min(1000000, Math.round(Number(yr) || 0)));
         if (!preserveCosmic && state.cosmicEpochYears !== 0) {
-          setCosmicEpoch("now", true);
+          applyCosmicEpochYears(0, true);
+          writeCosmicEpoch();
         }
+      }
+      function setMillenniaYear(yr, preserveCosmic = false) {
+        tmPause(false);
+        applyMillenniaYear(yr, preserveCosmic);
+        writeMillenniaYear();
+      }
+      function writeMillenniaYear() {
         const sl = $("tm-year-slider");
         if (sl) sl.value = String(Math.max(-10000, Math.min(100000, state.yearOffset)));
         const yInp = $("tm-year-input");
@@ -22152,6 +22187,7 @@
             : "Mô phỏng Tuế sai trục Trái Đất (chu kỳ 25.772 năm) và chuyển động riêng thực tế của các ngôi sao.";
         }
         setTxt("tm-millennia-note", note);
+        if (tmTransport) tmTransport.refresh();
       }
 
       function applyCustomYearInput() {
@@ -22181,16 +22217,25 @@
       }
 
       function setCosmicEpochYears(years, preserveMillennia = false) {
+        if (!Number.isFinite(Number(years))) return;
+        tmPause(false);
+        applyCosmicEpochYears(years, preserveMillennia);
+        writeCosmicEpoch();
+      }
+      function applyCosmicEpochYears(years, preserveMillennia = false) {
         const num = Number(years);
         if (!Number.isFinite(num)) return;
         const clamped = Math.max(-13.8e9, Math.min(100e9, num));
         const normalized = Math.abs(clamped) < 1000 ? 0 : clamped;
         state.cosmicEpochYears = normalized;
-        const tag = formatCosmicEpochTag(normalized);
-        state.cosmicEpoch = tag;
+        state.cosmicEpoch = formatCosmicEpochTag(normalized);
         if (!preserveMillennia && state.yearOffset !== 0) {
-          setMillenniaYear(0, true);
+          applyMillenniaYear(0, true);
+          writeMillenniaYear();
         }
+      }
+      function writeCosmicEpoch() {
+        const normalized = state.cosmicEpochYears, tag = state.cosmicEpoch;
         const cInp = $("tm-cosmic-input");
         const uSel = $("tm-cosmic-unit");
         if (cInp && document.activeElement !== cInp) {
@@ -22258,6 +22303,7 @@
         }
         setTxt("tm-cosmic-note", note);
         if (typeof syncEpochBadge === "function") syncEpochBadge();
+        if (tmTransport) tmTransport.refresh();
       }
 
       function setCosmicEpoch(epoch, preserveMillennia = false) {
@@ -22413,6 +22459,7 @@
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
         if (shown("help-chat")) { helpOpen(false); return true; }
         if (state.cameraOn) { arStop(); return true; }
+        if (tmTransport && tmTransport.playing()) { tmPause(true); return true; }
         if (shown("snap-sheet")) { snapClose(); return true; }
         if (shown("life-modal")) { closeLifeModal(); return true; }
         if (shown("equations-modal")) { $("equations-modal").classList.add("hidden"); return true; }
@@ -22890,8 +22937,9 @@
         syncCockpitButtons();
         syncCustomDateTimeInput();
         syncLocationUI();
-        setMillenniaYear(state.yearOffset, true);
-        setCosmicEpochYears(state.cosmicEpochYears, true);
+        writeMillenniaYear();
+        writeCosmicEpoch();
+        syncTimelapseButtons();
         computeMergedVia();
         renderTuViUI();
         renderMeteorRadarUI();
@@ -23302,6 +23350,7 @@
 
       function switchTab(tab) {
         if (tab !== state.activeTab) guideStop("tab");
+        if (tab !== "sky") tmPause(false);
         guideCheck();
         if (tab !== "sky") $("sys-hint")?.remove();
         const EA = ["via", "tuvi", "profile"];   // SKY-064: one Tử Vi tab, three sub-tabs
@@ -23729,6 +23778,13 @@
           }
           pop.classList.toggle("hidden");
         });
+        tmTransport = window.SkyTimeTransport.init({
+          lang: () => state.lang,
+          value: (tier) => (tier === "cosmic" ? state.cosmicEpochYears : state.yearOffset),
+          apply: (tier, v) => (tier === "cosmic" ? applyCosmicEpochYears(v) : applyMillenniaYear(v)),
+          write: (tier) => (tier === "cosmic" ? writeCosmicEpoch() : writeMillenniaYear()),
+          layout: syncZoomRockerPosition,
+        });
         /* SKY-135: the tools panel drags on any screen; the other floating panels only on a PC, where they float */
         const stage = $("sky-stage");
         const pcOnly = () => stage.classList.contains("sk-wide");
@@ -23784,6 +23840,7 @@
 
         // 3-Tier Deep Time Machine & Status Pill
         const toggleTimeMachineBar = () => {
+          if (tmTransport && tmTransport.playing()) { tmPause(true); return; }   // Giờ while it plays: stop, and show the sheet
           const bar = $("time-machine-bar");
           if (!bar) return;
           const opening = bar.classList.contains("hidden");
@@ -23830,6 +23887,7 @@
         on("tm-btn-live", "click", goLiveTime);
         on("replay-live", "click", goLiveTime);
         on("tm-btn-tonight", "click", () => {
+          tmPause(false);
           state.customBaseMs = null;
           if (state.yearOffset !== 0) setMillenniaYear(0, true);
           if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);
@@ -23841,8 +23899,10 @@
           state.lastMeteorCalc = 0;
           syncCustomDateTimeInput();
         });
-        on("tm-btn-play", "click", toggleTimelapse);
+        on("tm-btn-play", "click", () => toggleTimelapse(1));
+        on("tm-btn-play-back", "click", () => toggleTimelapse(-1));
         on("tm-slider", "input", (e) => {
+          tmPause(false);
           state.timeOffsetMin = Number(e.target.value) || 0;
           if (state.yearOffset !== 0) setMillenniaYear(0, true);
           if (state.cosmicEpochYears !== 0) setCosmicEpoch("now", true);

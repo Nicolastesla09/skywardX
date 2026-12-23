@@ -3357,3 +3357,232 @@ test("SKY-121: flying to Uranus, Neptune, Pluto or the Earth shows that globe, n
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-136: every object with cards has \"Thử với {name}\" on its sheet and on the equations page; sparse data makes no numbers up; the card buttons work", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      const tap = (sel) => page.evaluate((sel) => document.querySelector(sel).click(), sel);
+      const cards = () => page.evaluate(() => [...document.querySelectorAll("#whatif-body .wi-card")].map((c) => c.dataset.card));
+      // every visible control is big enough to touch, nothing sticks out sideways, no two cards overlap
+      const layout = async (where) => {
+        const bad = await page.evaluate(() => {
+          const out = [], vis = (e) => e.getClientRects().length > 0;
+          for (const e of document.querySelectorAll("#whatif-modal button, #whatif-modal input")) if (vis(e)) { const r = e.getBoundingClientRect(); if (r.height < 43.5 || r.width < 43.5) out.push("small " + e.className + " " + e.textContent); }
+          const b = document.getElementById("whatif-body");
+          if (b.scrollWidth > b.clientWidth + 1) out.push("wider than the screen");
+          const boxes = [...b.querySelectorAll(".wi-card")].map((c) => c.getBoundingClientRect());
+          boxes.forEach((a, i) => boxes.slice(i + 1).forEach((c) => { if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) out.push("cards overlap"); }));
+          return out;
+        });
+        assert.deepEqual(bad, [], size + " " + where);
+      };
+      for (const [id, name, expect] of [["Jupiter", "Thử với Sao Mộc", "weight"], ["Sirius", "Thử với Sao Thiên Lang", "colour"], ["SgrA", "Thử với Hố đen Sagittarius A*", "shadow"]]) {
+        await page.evaluate((id) => window.__skyDebug.openDetail(id), id);
+        await page.waitForTimeout(400);
+        const b = await page.evaluate(() => { const e = document.getElementById("det-btn-whatif"); return { text: e.textContent, h: e.getBoundingClientRect().height }; });
+        assert.equal(b.text, "🧪 " + name, size);
+        assert.ok(b.h >= 44, size + " " + id + " entry height " + b.h);
+        await tap("#det-btn-whatif");
+        await page.waitForTimeout(200);
+        assert.equal(await page.textContent("#whatif-title"), name, size);
+        assert.equal((await cards())[0], expect, size + " " + id);
+        await layout(id);
+        // "Vì sao?" shows the formula, the numbers, the source and the limits
+        await tap("#whatif-body .wi-card .wi-foot .wi-btn");
+        assert.equal(await page.locator("#whatif-body .wi-why").first().isVisible(), true, size);
+        assert.equal(await page.locator("#whatif-body .wi-why").first().locator("dd").count(), 4);
+        // a slider changes what the card says
+        if (await page.locator("#whatif-body .wi-range").count()) {
+          const said = () => page.evaluate(() => document.querySelector("#whatif-body .wi-range").closest(".wi-card").querySelector(".wi-say").textContent);
+          const before = await said();
+          await page.evaluate(() => { const r = document.querySelector("#whatif-body .wi-range"); r.value = r.max; r.dispatchEvent(new Event("input")); });
+          assert.notEqual(await said(), before, size + " " + id + " slider");
+        }
+        await page.keyboard.press("Escape");
+        assert.equal(await page.isVisible("#whatif-modal"), false, size + " Escape closes the cards");
+        assert.equal(await page.isVisible("#detail-sheet"), true, size + " and leaves the sheet under it");
+        // the equations are still there, and offer the same page
+        await tap("#det-btn-equations");
+        await page.waitForTimeout(200);
+        assert.ok(await page.locator("#eq-modal-body > *").count() > 0, size + " equations");
+        assert.equal(await page.textContent("#eq-btn-whatif"), "🧪 " + name, size);
+        await tap("#eq-btn-whatif");
+        assert.equal(await page.isVisible("#whatif-modal"), true, size);
+        await tap("#whatif-close");
+        await tap("#btn-close-eq-modal");
+        await tap("#btn-close-detail");
+      }
+      // sparse data: nothing but a name gives no button; a distance alone gives only what a distance can tell
+      const sparse = await page.evaluate(() => {
+        const b = document.getElementById("det-btn-whatif");
+        window.SkyWhatIfSheet.entry(b, { id: "e2e-bare", type: "star", vi: "Sao thử", en: "Test star" });
+        const hidden = b.hidden && b.parentElement.hidden;
+        window.SkyWhatIfSheet.open({ id: "e2e-far", type: "star", vi: "Sao thử", en: "Test star", dist: "100 ly" });
+        return hidden;
+      });
+      assert.equal(sparse, true, size + " no button without data");
+      assert.deepEqual(await cards(), ["light", "travel", "ship"], size + " only what the distance says");
+      assert.doesNotMatch(await page.textContent("#whatif-body"), /NaN|undefined|độ C|R☉|M☉/, size);
+      await tap("#whatif-close");
+      // a constellation flies in: the Earth's view first, then from the side
+      await page.evaluate(() => window.__skyDebug.openDetail("Cyg"));
+      await page.waitForTimeout(400);
+      await tap("#det-btn-whatif");
+      await layout("Cyg");
+      await tap("#whatif-body .wi-go");
+      await page.waitForFunction(() => document.querySelector("#whatif-body .wi-3d")?.dataset.angle === "90", null, { timeout: 30000 });
+      assert.match(await page.textContent("#whatif-body .wi-say"), /bên hông/, size);
+      assert.ok(await page.locator("#whatif-body .wi-list li").count() >= 3, size);
+      await layout("Cyg 3D");
+      await tap("#whatif-body .wi-fly > .wi-btn");
+      assert.deepEqual(await cards(), ["depth", "nearfar"], size + " back to the cards");
+      // English, with the page open
+      await tap("#lang-pill-en");
+      await page.waitForTimeout(400);
+      assert.equal(await page.textContent("#whatif-title"), "Try it with Cygnus", size);
+      await tap("#whatif-close");
+      await page.evaluate(() => window.__skyDebug.openDetail("Jupiter"));
+      await page.waitForTimeout(400);
+      assert.equal(await page.textContent("#det-btn-whatif"), "🧪 Try it with Jupiter", size);
+      await tap("#det-btn-whatif");
+      await layout("Jupiter EN");
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* what the history of the universe is saying and playing right now */
+const cosNow = (page) => page.evaluate(() => { const s = window.__skyDebug.v31().state; return Object.assign({ playing: s.cos.playing, u: s.cos.u }, s.cosMedia.state()); });
+async function openHistory(page) {
+  await page.evaluate(() => { window.SkyLicense.can = () => true; window.__skyDebug.openSystem({}); });
+  await page.waitForTimeout(800);
+  await page.click("#cos-open", { timeout: 120000 });
+  await page.waitForTimeout(600);
+}
+
+test("SKY-137: the history of the universe has sound and narration switches that are remembered, follow the epoch, and fall silent with it", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      const tap = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
+      const seek = (id) => page.evaluate((id) => { const C = window.SkyCosmos, sl = document.getElementById("cos-u"); sl.value = String(C.uOfT(C.EPOCHS.find((e) => e.id === id).t) + 0.6); sl.dispatchEvent(new Event("input")); }, id);
+      const until = (f, arg) => page.waitForFunction(f, arg, { timeout: 30000 });
+      assert.equal(await page.evaluate(() => window.__skyDebug.v31().state.cosMedia || null), null, size + " no audio before the screen is opened");
+      await openHistory(page);
+      let s = await cosNow(page);
+      assert.deepEqual([s.playing, s.key, s.lang, s.sound, s.context], [true, "cosmos:planck", "vi", true, "running"], size + " " + JSON.stringify(s));
+      // every control of the panel: big enough, inside the screen, none on top of another
+      const bad = await page.evaluate(() => {
+        const out = [], list = [...document.querySelectorAll("#cos-modal button, #cos-modal input")].filter((e) => e.getClientRects().length);
+        const boxes = list.map((e) => [e.id, e.getBoundingClientRect()]);
+        for (const [id, r] of boxes) {
+          if (id !== "cos-u" && (r.height < 43.5 || r.width < 43.5)) out.push("small " + id);
+          if (r.left < 0 || r.right > innerWidth + 0.5 || r.top < 0 || r.bottom > innerHeight + 0.5) out.push("off screen " + id);
+        }
+        boxes.forEach(([a, x], i) => boxes.slice(i + 1).forEach(([b, y]) => { if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) out.push(a + " over " + b); }));
+        for (const [id] of boxes) { const e = document.getElementById(id); if (e.tagName === "BUTTON" && e.scrollWidth > e.clientWidth + 1) out.push("cut " + id); }
+        const stage = document.getElementById("cos-stage").getBoundingClientRect(), tag = document.getElementById("cos-illus").getBoundingClientRect();
+        if (stage.height < 200) out.push("no room for the picture " + stage.height);
+        if (tag.left < stage.left || tag.right > stage.right || tag.top < stage.top) out.push("label outside the picture");
+        return out;
+      });
+      assert.deepEqual(bad, [], size);
+      assert.equal(await page.textContent("#cos-illus"), "Hình minh họa, không theo tỷ lệ");
+      // pause holds the sentence, play takes it up again
+      await tap("cos-play");
+      s = await cosNow(page);
+      assert.deepEqual([s.playing, s.voice, s.sound], [false, "paused", false], size);
+      await tap("cos-play");
+      s = await cosNow(page);
+      assert.ok(s.playing && s.voice !== "paused" && s.voice !== "idle" && s.sound, size + " " + JSON.stringify(s));
+      // previous, next and the slider are read too
+      await tap("cos-next");
+      await until(() => window.__skyDebug.v31().state.cosMedia.state().key === "cosmos:inflation");
+      await seek("cmb");
+      await until(() => window.__skyDebug.v31().state.cosMedia.state().key === "cosmos:cmb");
+      assert.match((await cosNow(page)).sentences[0], /tám mươi nghìn năm/, size);
+      assert.match(await page.textContent("#cos-ep-desc"), /3000 K/, size + " the description stays as the subtitle");
+      // the two switches are separate and say so
+      await tap("cos-voice");
+      s = await cosNow(page);
+      assert.deepEqual([s.voice, s.prefs.voice, s.prefs.sound, await page.getAttribute("#cos-voice", "aria-pressed")], ["idle", false, true, "false"], size);
+      await tap("cos-voice");
+      await until(() => window.__skyDebug.v31().state.cosMedia.state().voice !== "idle");
+      await tap("cos-sound");
+      s = await cosNow(page);
+      assert.deepEqual([s.sound, s.prefs.sound, s.prefs.voice, await page.getAttribute("#cos-sound", "aria-pressed")], [false, false, true, "false"], size);
+      // language: goes on in the new one
+      if (!(await cosNow(page)).playing) await tap("cos-play");
+      await tap("lang-pill-en");
+      await until(() => { const m = window.__skyDebug.v31().state.cosMedia.state(); return m.lang === "en" && m.voice !== "idle"; });
+      assert.equal(await page.textContent("#cos-voice"), "🗣️ Narration", size);
+      // another voice of the app starts: the history stops
+      await page.evaluate(() => document.querySelector("[data-guide]").click());
+      s = await cosNow(page);
+      assert.deepEqual([s.playing, s.voice, s.sound], [false, "idle", false], size + " guide");
+      // hidden page
+      await tap("cos-sound");
+      await tap("cos-play");
+      await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+      s = await cosNow(page);
+      assert.deepEqual([s.playing, s.voice, s.sound], [false, "idle", false], size + " hidden");
+      await page.evaluate(() => { delete document.hidden; });
+      // close
+      await tap("cos-play");
+      await tap("cos-voice");
+      await tap("cos-close");
+      await page.waitForTimeout(400);
+      s = await cosNow(page);
+      assert.deepEqual([s.voice, s.sound, s.context], ["idle", false, "suspended"], size + " closed");
+      // remembered after a reload
+      await page.reload();
+      await page.waitForFunction(() => window.__skyDebug);
+      await page.waitForTimeout(1200);
+      await openHistory(page);
+      assert.equal(await page.getAttribute("#cos-voice", "aria-pressed"), "false", size);
+      assert.equal(await page.getAttribute("#cos-sound", "aria-pressed"), "true", size);
+      assert.equal((await cosNow(page)).voice, "idle", size);
+      await tap("cos-close");
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-137: blocked or missing recorded clips leave no errors", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const how of ["blocked", "missing"]) {
+      const page = await browser.newPage({ viewport: { width: 412, height: 900 } });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      // Chromium itself reports a failed request; anything else in the console is ours
+      page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+      await page.addInitScript((how) => {
+        localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false }));
+        if (how === "blocked") HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException("blocked", "NotAllowedError"));
+      }, how);
+      await page.route("**/*.mp3", (r) => r.abort());
+      await page.goto(srv.url);
+      await page.waitForFunction(() => window.__skyDebug && window.SkyCosmosMedia);
+      await page.waitForTimeout(1200);
+      await openHistory(page);
+      await page.waitForTimeout(3000);
+      const s = await cosNow(page);
+      // blocked: it waits for a tap; missing: it goes on with the device's voice or the text alone
+      if (how === "blocked") assert.equal(s.voice, "paused");
+      else assert.ok(["playing", "captions", "loading"].includes(s.voice), how + " " + s.voice);
+      assert.equal(await page.isVisible("#cos-ep-desc"), true);
+      await page.evaluate(() => document.getElementById("cos-close").click());
+      assert.deepEqual(errors, [], how);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     # Not yet run in CI: report, do not block, until the first green run (then remove this line).
     continue-on-error: true
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

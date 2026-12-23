@@ -2876,7 +2876,7 @@
             <button id="btn-close-life" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px] shrink-0" aria-label="Đóng">✕</button>
           </div>
           <div class="flex-1 overflow-y-auto scroll-area space-y-2.5 pr-0.5">
-            <canvas id="life-canvas" class="block w-full h-44 rounded-xl bg-black/70 border border-gold/25"></canvas>
+            <canvas id="life-canvas" class="block w-full h-44 rounded-xl bg-black/70 border border-gold/25" style="max-height:38vh"></canvas>
             <div id="life-bar" class="relative flex h-8 rounded-lg overflow-hidden border border-gold/30 text-[12px] font-mono"></div>
             <input id="life-t" type="range" min="0" max="1000" value="0" step="1" class="w-full accent-[#DFBC72]" aria-label="Thời điểm trong đời ngôi sao">
             <p id="life-now" class="text-[12px] font-mono text-ivory leading-snug">--</p>
@@ -12127,7 +12127,7 @@
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · sau {t}",
           src: "Thời gian các giai đoạn: công thức SSE (Hurley, Pols & Tout 2000), Z = 0,02. Ranh giới kết cục theo khối lượng là gần đúng (còn tùy tốc độ quay, sao đôi, kim loại). Kích thước, màu trong hình và độ sáng sau dãy chính: minh họa.",
           srcStar: " Khối lượng/tuổi: {s}.", play: "▶ Tua cả đời", playPro: "▶ Xem thử cả đời (cảnh kết: Pro)",
-          lockTitle: "🔒 Đoạn kết của {n} dành cho Pro", veil: "🔒 Đoạn kết: mở với Pro ↓", lockBody: "Kết cục: {f}. Cảnh kết động thuộc gói Pro, từ 29.000 ₫/tháng.", unlock: "Mở khóa Pro", later: "Để sau", stop: "⏸ Dừng", here: "📍 bây giờ",
+          lockTitle: "🔒 Đoạn kết của {n} dành cho Pro", veil: "🔒 Đoạn kết: mở với Pro ↓", lockBody: "Kết cục: {f}. Cảnh kết động thuộc gói Pro.", playSample: "▶ Xem trọn cả đời (bản mẫu miễn phí)", unlock: "Mở khóa Pro", later: "Để sau", stop: "⏸ Dừng", here: "📍 bây giờ",
           proMsg: "Tua cả đời và cảnh kết của ngôi sao thuộc gói Pro.", slider: "Thời điểm trong đời ngôi sao", close: "Đóng",
           y: ["năm", "nghìn năm", "triệu năm", "tỷ năm", "nghìn tỷ năm"],
         },
@@ -12151,7 +12151,7 @@
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · after {t}",
           src: "Stage durations: SSE formulas (Hurley, Pols & Tout 2000), Z = 0.02. Mass boundaries between end states are approximate (rotation, binarity and metallicity move them). Size, colour and post-main-sequence brightness in the picture are illustrative.",
           srcStar: " Mass/age: {s}.", play: "▶ Play the whole life", playPro: "▶ Preview the whole life (the end: Pro)",
-          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of SkywardX Pro, from $1.99/month.", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
+          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of SkywardX Pro.", playSample: "▶ Play the whole life (free sample)", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
           proMsg: "Playing a star's whole life and its end scene is part of SkywardX Pro.", slider: "Moment in the star's life", close: "Close",
           y: ["years", "thousand years", "million years", "billion years", "trillion years"],
         },
@@ -12334,7 +12334,7 @@
         setTxt("cos-now", t("cosNow"));
         {   // SKY-071
           const g = S.glimpse != null && performance.now() < S.glimpse, show = !!S.lock || g, lk = $("cos-lock");
-          if (lk) { lk.hidden = !show; if (show) { setTxt("cos-lock-t", futLockTxt(g)); setTxt("cos-unlock", state.lang === "en" ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"); } }
+          if (lk) { lk.hidden = !show; if (show) { setTxt("cos-lock-t", futLockTxt(g)); setTxt("cos-unlock", "⭐ " + proCta()); } }
         }
         [["cos-prev", "cosPrev"], ["cos-next", "cosNext"], ["cos-close", "cosClose"]].forEach(([id, k]) => { const b = $(id); if (b) b.setAttribute("aria-label", t(k)); });
       }
@@ -12415,7 +12415,7 @@
         }
         setTxt("life-src", T.src + (pr.src ? T.srcStar.replace("{s}", pr.src) : ""));
         const pro = !!(window.SkyLicense && window.SkyLicense.can && window.SkyLicense.can("star_life_scenes"));
-        setTxt("btn-life-play", L.playing ? T.stop : (pro ? T.play : T.playPro));
+        setTxt("btn-life-play", L.playing ? T.stop : (pro ? T.play : window.SkyFirstRun?.isSample(obj.id) ? T.playSample : T.playPro));
         const lk = $("life-lock"); if (lk && !lk.classList.contains("hidden")) lifeLockShow(true);
         renderLifeMoment();
       }
@@ -12509,7 +12509,7 @@
         const T = lifeT(), o = L.obj;
         setTxt("life-lock-title", T.lockTitle.replace("{n}", (state.lang === "en" ? o.en : o.vi) || o.en || o.id));
         setTxt("life-lock-body", T.lockBody.replace("{f}", T.fate[L.life.fate.key]));
-        setTxt("btn-life-unlock", T.unlock); setTxt("btn-life-lock-later", T.later);
+        setTxt("btn-life-unlock", proCta()); setTxt("btn-life-lock-later", T.later);
       }
       function lifePlayToggle() {
         const L = state.life;
@@ -12518,10 +12518,11 @@
         const lic = window.SkyLicense;
         // SKY-042 preview-then-lock: Explorer watches the life at full speed up to the end, the end scene is Pro
         const pro = !!(lic && lic.can && lic.can("star_life_scenes"));
-        const plan = window.SkyFirstRun ? window.SkyFirstRun.previewPlan({ pro, cutU: lifeTToU(L.life, L.life.total) - 0.003, durMs: 12000 }) : (pro ? { stopU: 1, scene: true, durMs: 12000, locked: false } : null);
+        const plan = window.SkyFirstRun ? window.SkyFirstRun.previewPlan({ pro, sample: window.SkyFirstRun.isSample(L.obj.id), cutU: lifeTToU(L.life, L.life.total) - 0.003, durMs: 12000 }) : (pro ? { stopU: 1, scene: true, durMs: 12000, locked: false } : null);
         if (!plan) { openPricingModal(lifeT().proMsg); return; }
         lifeLockShow(false);
         L.playing = true; L.u = 0; L.scene = 0; L.locked = false;
+        $("life-canvas")?.scrollIntoView({ block: "nearest" });   // SKY-143: the button sits below the picture: show what it plays
         const t0 = performance.now(), DUR = 12000, SCENE = 2500, END = plan.scene ? DUR + SCENE : plan.durMs;
         renderLifeUI();
         const step = (now) => {
@@ -16746,7 +16747,7 @@
         {   // SKY-071
           const lk = $("sys-deep-lock"), o = life ? s.life : { lock: s.deepLock, glimpse: s.deepGlimpse };
           const g = o.glimpse != null && performance.now() < o.glimpse, show = !!o.lock || g;
-          if (lk) { lk.hidden = !show; if (show) { setTxt("sys-deep-lock-t", futLockTxt(g)); setTxt("sys-deep-unlock", state.lang === "en" ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"); } }
+          if (lk) { lk.hidden = !show; if (show) { setTxt("sys-deep-lock-t", futLockTxt(g)); setTxt("sys-deep-unlock", "⭐ " + proCta()); } }
         }
         if (life) { lifeUI(); return; }
         const age = s.deepAge, sun = D.sunAt(age);
@@ -16774,8 +16775,8 @@
           : (en ? "🔒 Beyond 1 million years from now is Pro" : "🔒 Tương lai xa (sau 1 triệu năm nữa) thuộc Pro");
       }
       function futPricing() {
-        openPricingModal(state.lang === "en" ? "Unlock the far future — the Sun's red giant, dying stars, the universe going dark — SkywardX Pro, from $1.99/month"
-          : "Mở khóa tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — SkywardX Pro, từ 29.000 ₫/tháng");
+        openPricingModal(state.lang === "en" ? "The far future — the Sun's red giant, dying stars, the universe going dark — is part of SkywardX Pro."
+          : "Tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — thuộc gói SkywardX Pro.");
       }
       function deepGate() {
         const s = state.sys, D = window.SkyDeep, G = window.SkyProGates;
@@ -17641,7 +17642,7 @@
         $("emb-rows").textContent = "";
         setTxt("emb-note", en ? "That was an 8-second preview. Becoming any planet is always free." : "Bạn vừa xem thử 8 giây. Nhập vai hành tinh luôn miễn phí.");
         const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false; ac.dataset.sig = "";
-        const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = en ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"; ac.appendChild(b);
+        const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = "⭐ " + proCta(); ac.appendChild(b);
       }
       let _embAt = 0, _embLocked = false;
       function embHud(force) {
@@ -19425,7 +19426,7 @@
           const b = e.target.closest("button"), em = state.sys.embody; if (!b || (!em && !b.dataset.embUnlock)) return;
           if (b.dataset.embLook) { em.look = b.dataset.embLook; embFlyFrom(em, em.cam); embHud(true); }   // SKY-076: turn smoothly
           else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
-          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — SkywardX Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — SkywardX Pro, từ 29.000 ₫/tháng");
+          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Becoming JWST, Hubble, Voyager 1 or a ray of light is part of SkywardX Pro." : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng thuộc gói SkywardX Pro.");
           else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
         });
         on("orb-btn-deep", "click", () => {   // SKY-065: from a planet's surface to its formation / end in the Solar System map
@@ -25540,8 +25541,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with SkywardX Pro (from $1.99/month).`
-            : `Mở khóa nhiệm vụ Pro này với gói SkywardX Pro (từ 29.000 ₫/tháng).`);
+            ? `"${m.titleEn}" is part of SkywardX Pro.`
+            : `Nhiệm vụ này thuộc gói SkywardX Pro.`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -25640,6 +25641,12 @@
 
       function syncPricingUI() {
         window.SkyAccount.render(state.lang);
+      }
+
+      /* SKY-143: a button only says "unlock" when there is something to buy */
+      function proCta() {
+        const en = state.lang === "en", can = !!window.SkyAccount?.sellable?.();
+        return can ? (en ? "Unlock Pro" : "Mở khóa Pro") : (en ? "About Pro" : "Về gói Pro");
       }
 
       function openPricingModal(contextMsg) {
@@ -25835,8 +25842,8 @@
           const sp = P.spectrumFromLogEv(val);
           if (L && !L.isBandAllowed(sp.band.id)) {
             openPricingModal(state.lang === "en"
-              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — SkywardX Pro, from $1.99/month.`
-              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói SkywardX Pro, từ 29.000 ₫/tháng.`);
+              ? `${sp.band.nameEn} (${sp.energyLabel}) is part of SkywardX Pro.`
+              : `${sp.band.nameVi} (${sp.energyLabel}) thuộc gói SkywardX Pro.`);
             state.physics.specLogEv = -3.18;
             state.physics.specOn = true;
             syncPhysicsLabUI();
@@ -25863,8 +25870,8 @@
             state.physics.relBeta = maxB;
             e.target.value = String(C ? C.rapidityFromBeta(maxB) : maxB);
             openPricingModal(state.lang === "en"
-              ? "Unlock 0.9999c & Relativistic Beaming — SkywardX Pro, from $1.99/month"
-              : "Mở khóa 0.9999c & Relativistic Beaming — SkywardX Pro, từ 29.000 ₫/tháng");
+              ? "0.9999c & Relativistic Beaming are part of SkywardX Pro."
+              : "0.9999c & Relativistic Beaming thuộc gói SkywardX Pro.");
             syncPhysicsLabUI();
             return;
           }
@@ -25903,8 +25910,8 @@
         on("pl-rel-1g", "click", () => {
           if (L && !L.can("rocket_1g")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — SkywardX Pro, from $1.99/month"
-              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — SkywardX Pro, từ 29.000 ₫/tháng");
+              ? "The 1g Relativistic Rocket (Andromeda in 28.6 yrs) is part of SkywardX Pro."
+              : "Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) thuộc gói SkywardX Pro.");
             return;
           }
           state.physics.rel1gRocket = !state.physics.rel1gRocket;
@@ -25933,8 +25940,8 @@
           const isFreeMass = Math.abs(parseFloat(e.target.value) - freeLog) <= Number(e.target.step || 0.1);
           if (L && !L.can("bh_custom") && !isFreeMass) {
             openPricingModal(state.lang === "en"
-              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — SkywardX Pro, from $1.99/month"
-              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — SkywardX Pro, từ 29.000 ₫/tháng");
+              ? "Custom black hole mass & the Hawking primordial slider are part of SkywardX Pro."
+              : "Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking thuộc gói SkywardX Pro.");
             e.target.value = String(Math.log10(4.3e6));
             return;
           }
@@ -25950,7 +25957,7 @@
           b.addEventListener("click", () => {
             const m = Number(b.dataset.bhPreset);
             if (L && !L.can("bh_custom") && m !== 4.3e6) {
-              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with SkywardX Pro (from $1.99/month)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với SkywardX Pro (từ 29.000 ₫/tháng).");
+              openPricingModal(state.lang === "en" ? "Primordial & SMBH presets are part of SkywardX Pro." : "Tùy chỉnh Hố đen Nguyên thủy & M87* thuộc gói SkywardX Pro.");
               return;
             }
             const orbTarget = m >= 1e9 ? "M87BH" : (m > 1 && m <= 100 ? "CygX1" : "SgrA");
@@ -26030,7 +26037,7 @@
         });
         on("pl-exp-clip", "click", () => {
           if (L && !L.can("clean_export")) {
-            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — SkywardX Pro, from $1.99/month" : "Mở khóa Quay Clip 1080p Sạch Watermark — SkywardX Pro, from $1.99/month");
+            openPricingModal(state.lang === "en" ? "Clean 1080p clip recording is part of SkywardX Pro." : "Quay Clip 1080p Sạch Watermark thuộc gói SkywardX Pro.");
             return;
           }
           if (!L) return;

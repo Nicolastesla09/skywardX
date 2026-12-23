@@ -74,16 +74,21 @@
       : "Tối nay " + nm + " là hành tinh sáng nhất: lên cao " + pick.bestAlt + "° về hướng " + dir + (peak ? " lúc " + peak : "") + ", thấy được " + win + ".");
   }
 
-  /* playback plan for a feature with a free preview: Pro plays to the end with the closing scene; Explorer plays at the
-     same speed up to cutU (the start of the locked part) and stops there */
+  /* SKY-143: the one star story everybody sees to its end. A fixed id in the code: no setting, address or storage value
+     can name another, and it grants no other Pro feature. */
+  const SAMPLE_STAR = "Betelgeuse";
+  const isSample = (id) => id === SAMPLE_STAR;
+
+  /* playback plan for a feature with a free preview: Pro (and the sample story) plays to the end with the closing scene;
+     Explorer plays at the same speed up to cutU (the start of the locked part) and stops there */
   function previewPlan(o) {
     const durMs = o.durMs || 12000;
-    if (o.pro) return { stopU: 1, scene: true, durMs, locked: false };
+    if (o.pro || o.sample) return { stopU: 1, scene: true, durMs, locked: false };
     const cut = Number.isFinite(o.cutU) && o.cutU > 0 && o.cutU < 1 ? o.cutU : 0.6;
     return { stopU: cut, scene: false, durMs: Math.round(durMs * cut), locked: true };
   }
 
-  const api = { KEY, shouldShow, markSeen, pickTarget, dirName, upRightNow, message, previewPlan };
+  const api = { KEY, shouldShow, markSeen, pickTarget, dirName, upRightNow, message, previewPlan, SAMPLE_STAR, isSample };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkyFirstRun = api;
 })(typeof window !== "undefined" ? window : globalThis);

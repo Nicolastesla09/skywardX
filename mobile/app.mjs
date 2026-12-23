@@ -147,7 +147,9 @@ function render(language) {
   }));
   text("native-period", pro
     ? date ? (renewing ? tr("Gia hạn vào ", "Renews on ") : tr("Có hiệu lực đến ", "Access until ")) + date : "Pro"
-    : price ? price + tr(" / năm", " / year") : tr("Gói hằng năm", "Annual plan"));
+    : price ? price + tr(" / năm", " / year") : "");
+  // SKY-143: price and period come from a valid store package only; without one the screen names neither
+  $("native-period").hidden = !pro && !price;
   $("native-renew").hidden = !pro && !price;
   text("native-renew", !pro || renewing
     ? tr(`Tự động gia hạn mỗi năm đến khi bạn hủy trong ${storeName}.`, `Renews annually until cancelled in ${storeName}.`)
@@ -311,4 +313,4 @@ function init(language) {
   billing.refresh();
   hydrateNativeAuth();
 }
-window.SkyAccount = { open, render, init, onAccess(listener) { accessChanged = listener; } };
+window.SkyAccount = { open, render, init, sellable: () => Boolean(billing.current().price), onAccess(listener) { accessChanged = listener; } };

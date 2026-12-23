@@ -510,7 +510,7 @@ test("star search: HYG catalogue numbers and property questions load on demand a
   } finally { await browser.close(); }
 });
 
-test("first run: the welcome card names the place and tonight's planet, waits for the guide, shows once; the star's death is a preview that locks", { skip, timeout: 120000 }, async () => {
+test("first run: the welcome card names the place and tonight's planet, waits for the guide, shows once; the sample star plays to its end, another star's end locks", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
     const { page, errors } = await openApp(browser, { firstRun: true });
@@ -524,12 +524,22 @@ test("first run: the welcome card names the place and tonight's planet, waits fo
     await page.waitForTimeout(300);
     assert.equal(await visible(page, "#wow-card"), false);
     assert.equal(await visible(page, "#life-modal"), true);
-    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, true, "Explorer gets the preview, not the paywall");
-    await page.waitForFunction(() => !window.__skyDebug.life().playing, null, { timeout: 15000 });
+    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, true, "Explorer watches, no paywall");
+    // SKY-143: Betelgeuse is the free sample: to the very end, no lock
+    await page.waitForFunction(() => !window.__skyDebug.life().playing, null, { timeout: 25000 });
+    assert.equal((await page.evaluate(() => window.__skyDebug.life())).u, 1, "the sample reaches the end");
+    assert.equal(await visible(page, "#life-lock"), false);
+    await page.click("#btn-close-life");
+    // any other star still stops before its end
+    await page.evaluate(() => window.__skyDebug.openDetail("Arcturus"));
+    await page.click("#det-btn-life");
+    await page.click("#btn-life-play");
+    await page.waitForFunction(() => !window.__skyDebug.life().playing, null, { timeout: 25000 });
     const L = await page.evaluate(() => window.__skyDebug.life());
     assert.ok(L.u > 0.5 && L.u < 1, "stops before the end: " + L.u);
     assert.equal(await visible(page, "#life-lock"), true);
-    assert.match(await page.textContent("#life-lock-body"), /siêu tân tinh/);
+    assert.match(await page.textContent("#life-lock-body"), /tinh vân hành tinh/);
+    assert.doesNotMatch(await page.textContent("#life-lock"), /₫|\$/, "no price promised");
     assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), false, "no paywall pops up by itself");
     await page.click("#btn-life-unlock");
     await page.waitForTimeout(300);
@@ -2659,6 +2669,30 @@ async function openTrust(browser, { width = 390, height = 844, lang = "vi", fixe
   await page.waitForFunction(() => window.__skyDebug, null, { timeout: 20000 });
   return { context, page, errors };
 }
+
+test("SKY-143: with billing disabled there is nothing to buy and the panel says so; with a provider the plans show", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const [lang, width] of [["vi", 360], ["en", 1366]]) {
+      const { context, page, errors } = await openTrust(browser, { lang, width, firstRun: false });
+      await page.waitForTimeout(800);
+      await page.evaluate(() => window.SkyAccount.open("plans"));
+      assert.equal(await visible(page, "#pr-pay"), false);
+      assert.equal(await visible(page, "#pr-year-price"), false);
+      assert.match(await page.textContent("#pr-payment-note"), lang === "vi" ? /chưa mở bán/ : /not on sale/);
+      assert.doesNotMatch(await page.textContent("#pricing-modal"), /\/\s?(tháng|month)/);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    const session = { ok: true, active: false, authenticated: false, owner: false, tier: "explorer", user: null, googleAuthReady: true, loginReady: true, methods: ["stripe"] };
+    const { context, page } = await openTrust(browser, { session, firstRun: false });
+    await page.waitForFunction(() => window.SkyLicense.getInfo().methods.length === 1);
+    await page.evaluate(() => window.SkyAccount.open("plans"));
+    assert.equal(await visible(page, "#pr-pay"), true);
+    assert.equal(await visible(page, "#pr-year-price"), true);
+    await context.close();
+  } finally { await browser.close(); }
+});
 
 test("SKY-141: the welcome card points where Jupiter is now, as the object card does (vi and en)", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();

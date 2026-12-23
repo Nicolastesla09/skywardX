@@ -22,7 +22,8 @@ const SHEET = arg("sheet") && path.resolve(arg("sheet"));
 const SRC = JSON.parse(readFileSync(path.join(ROOT, "tools", "dso-photos.source.json"), "utf8"));
 
 const DEG = Math.PI / 180;
-const SIZES = { s: { px: 160, q: 70, cap: 10 * 1024 }, m: { px: 512, q: 78, cap: 70 * 1024 }, l: { px: 1024, q: 80, cap: 220 * 1024 } };
+const SIZES = { s: { px: 160, q: 70, cap: 10 * 1024 }, m: { px: 512, q: 78, cap: 60 * 1024 }, l: { px: 1024, q: 80, cap: 200 * 1024 } };
+// The per-picture caps above sit under the hard limits (70 KB and 220 KB) so that all 70 pictures fit the totals.
 const TOTAL_CAP = { s: 0.7 * 1048576, m: 4.2 * 1048576, l: 14 * 1048576, pts: 2.8 * 1048576 };
 const big = { limitInputPixels: false };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -301,12 +302,12 @@ async function bake(row) {
   // Encode the three sizes within their budgets and verify that the outer pixel ring is fully transparent.
   const item = { id: row.id, ra: null, dec: null, w: 0, h: 0, fw: null, fh: null, heroRot: row.heroRot || 0, band: row.band, sky, depth: row.depth,
     morph: m ? { maj: m.maj, min: m.min, pa: m.pa, type: m.type } : null, credit: row.credit, lic: row.lic, page: row.page, kb: {} };
-  const long = Math.max(CW, CH), quality = {}, shrunk = {};
+  const long = Math.max(CW, CH), quality = {}, shrunk = {}, files = [];
   for (const [name, size] of Object.entries(SIZES)) {
     // Star fields and survey noise can exceed the budget. A slightly smaller picture looks far better than a low
     // quality one (coarse alpha shows as rings and blotches), so shrink before lowering the quality further.
     let w, h, q, out, shrink;
-    search: for (shrink of [1, 0.88, 0.78, 0.68, 0.6]) {
+    search: for (shrink of [1, 0.88, 0.78, 0.68, 0.6, 0.52, 0.45]) {
       const k = Math.min(1, (size.px * shrink) / long);
       w = Math.max(1, Math.round(CW * k)); h = Math.max(1, Math.round(CH * k));
       const small = await sharp(crop, { raw: { width: CW, height: CH, channels: 4 } }).resize(w, h, { fit: "fill" }).raw().toBuffer();
@@ -324,11 +325,13 @@ async function bake(row) {
       if ((i === 0 || j === 0 || i === w - 1 || j === h - 1) && check.data[(j * w + i) * 4 + 3] !== 0) throw new Error(`${row.id}-${name}: opaque edge pixel at ${i},${j}`);
     }
     shrunk[name] = shrink;
-    writeFileSync(path.join(OUT, `${row.id}-${name}.webp`), out);
+    files.push([path.join(OUT, `${row.id}-${name}.webp`), out]); // written only once all three sizes fit
     item.kb[name] = +(out.length / 1024).toFixed(1);
     quality[name] = q;
     if (name === "l") { item.w = w; item.h = h; }
   }
+
+  for (const [file, bytes] of files) writeFileSync(file, bytes);
 
   // Where the picture is on the sky (its own centre, not the object's).
   if (scale) {
@@ -457,6 +460,7 @@ for (const row of SRC.images) {
   try {
     const { item, info } = await bake(row);
     done.set(row.id, item);
+    writeManifest(SRC.images.map((r) => done.get(r.id)).filter(Boolean));
     const reg = info.reg ? ` reg n=${info.reg.n} rms=${info.reg.rms.toFixed(2)}" max=${info.reg.max.toFixed(2)}" (tol ${info.reg.tol}")` : "";
     console.log(`${row.id}: src ${info.src} -> ${item.w}x${item.h}, turn cw ${info.cw.toFixed(2)}, ${info.scale ? info.scale.toFixed(4) + '"/px' : "no WCS"},` +
       ` field ${item.fw}x${item.fh}', centre ${item.ra},${item.dec}, sky ${item.sky}, bg ${info.bg.map((v) => Math.round(v * 255))},` +

@@ -15,5 +15,58 @@ sky background removed and edges feathered. CC BY 4.0: https://creativecommons.o
 | M104 | ESO/IDA/Danish 1.5 m/R. Gendler and J.-E. Ovaldsen | CC BY 4.0 | https://www.eso.org/public/images/sombrero/ |
 | LMC | ESO/VMC Survey | CC BY 4.0 | https://www.eso.org/public/images/eso1914a/ |
 | M42 | ESO/G. Beccari | CC BY 4.0 | https://www.eso.org/public/images/eso1723a/ |
+| M1 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso9948f/ |
+| M8 | ESO/VPHAS+ team | CC BY 4.0 | https://www.eso.org/public/images/eso1403a/ |
+| M16 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0926a/ |
+| M20 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0930a/ |
+| M27 | ESO/I. Appenzeller, W. Seifert, O. Stahl, M. Zamani | CC BY 4.0 | https://www.eso.org/public/images/eso9846a/ |
+| M57 | NASA, ESA and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration | PD-NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-57/ |
+| NGC7293 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0907a/ |
+| NGC3372 | ESO. Acknowledgement: VPHAS+ Consortium/Cambridge Astronomical Survey Unit | CC BY 4.0 | https://www.eso.org/public/images/eso1250a/ |
+| IC434 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0202a/ |
+| NGC7000 | NASA/JPL-Caltech | PD-NASA | https://images.nasa.gov/details/PIA13844 |
+| M45 | NASA/JPL-Caltech | PD-NASA | https://images.nasa.gov/details/PIA09262 |
+| M13 | Sloan Digital Sky Survey (SDSS), via Legacy Surveys viewer | CC BY 4.0 | https://www.sdss.org |
+| NGC5139 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0844a/ |
+| C103 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1816a/ |
+| M17 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1537a/ |
+| NGC6334 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1003a/ |
+| NGC3603 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1005a/ |
+| NGC2467 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0544a/ |
+| NGC2264 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0848a/ |
 | C100 | ESO/VPHAS+ team. Acknowledgement: CASU | CC BY 4.0 | https://www.eso.org/public/images/eso2320a/ |
+| NGC3324 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1207a/ |
+| NGC2359 | ESO/B. Bailleul | CC BY 4.0 | https://www.eso.org/public/images/eso1238a/ |
+| SH2-29 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1740a/ |
+| IC4628 | ESO. Acknowledgement: Martin Pugh | CC BY 4.0 | https://www.eso.org/public/images/eso1340a/ |
+| IC2177 | ESO/VPHAS+ team/N.J. Wright (Keele University) | CC BY 4.0 | https://www.eso.org/public/images/eso1913a/ |
+| NGC6188 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1510a/ |
+| NGC3247 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0837a/ |
+| NGC2024 | ESO/J. Emerson/VISTA. Acknowledgment: Cambridge Astronomical Survey Unit | CC BY 4.0 | https://www.eso.org/public/images/eso0949a/ |
+| NGC2014 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1335a/ |
 | C56 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso2019a/ |
+| NGC6781 | ESO | CC BY 4.0 | https://www.eso.org/public/images/ngc6781-potw/ |
+| ESO378-1 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1532a/ |
+| ABELL21 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1520a/ |
+| ABELL33 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1412a/ |
+| C74 | ESO | CC BY 4.0 | https://www.eso.org/public/images/ngc3132-cc/ |
+| IC5148 | ESO | CC BY 4.0 | https://www.eso.org/public/images/potw1242a/ |
+| C69 | ESA/Webb, NASA & CSA, K. Noll, J. Kastner, M. Zamani (ESA/Webb) | CC BY 4.0 | https://esawebb.org/images/weic2517d/ |
+| C6 | NASA, ESA, HEIC, and the Hubble Heritage Team (STScI/AURA); Acknowledgment: R. Corradi (Isaac Newton Group of Telescopes, Spain) and Z. Tsvetanov (NASA) | PD-NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-caldwell-catalog/caldwell-6/ |
+| M97 | Sloan Digital Sky Survey (SDSS), via Legacy Surveys viewer | CC BY 4.0 | https://www.sdss.org |
+| VELASNR | ESO/VPHAS+ team. Acknowledgement: Cambridge Astronomical Survey Unit | CC BY 4.0 | https://www.eso.org/public/images/eso2214a/ |
+| NGC2736 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1236a/ |
+| CASA | NASA, ESA, CSA, STScI, D. Milisavljevic (Purdue University), T. Temim (Princeton University), I. De Looze (University of Gent) | CC BY 4.0 | https://esawebb.org/images/weic2330a/ |
+| C34 | NASA/JPL-Caltech | PD-NASA | https://images.nasa.gov/details/PIA15415 |
+| M78 | ESO/Igor Chekalin | CC BY 4.0 | https://www.eso.org/public/images/eso1105a/ |
+| NGC1788 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1009a/ |
+| NGC6726 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1027a/ |
+| IC2631 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1605a/ |
+| IC2220 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1343a/ |
+| RHOOPH | NASA, ESA, CSA, STScI, K. Pontoppidan (STScI), A. Pagan (STScI) | CC BY 4.0 | https://esawebb.org/images/weic2316a/ |
+| B68 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0102a/ |
+| C99 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1539a/ |
+| LUPUS3 | ESO/F. Comeron | CC BY 4.0 | https://www.eso.org/public/images/eso1303a/ |
+| DARKWOLF | ESO/VPHAS+ team | CC BY 4.0 | https://www.eso.org/public/images/eso2416a/ |
+| B59 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1233a/ |
+| NGC2237 | NASA/JPL-Caltech/UCLA | PD-NASA | https://images.nasa.gov/details/PIA13126 |

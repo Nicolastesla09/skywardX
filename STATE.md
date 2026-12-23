@@ -97,7 +97,9 @@ Xong: vệ tinh, nhãn dọc đường và (khi đã tới) dấu của Mặt Tr
 
 **Test:** unit `tests/sky-hits.test.mjs`; e2e "SKY-118" dùng `__skyDebug.startCockpit("Saturn", 1)`. Thêm `__skyDebug.hits()` trả toạ độ trang và id.
 
-### [ ] SKY-119. Nút mắt chỉ ẩn thanh công cụ
+### [x] SKY-119. Nút mắt chỉ ẩn thanh công cụ
+
+Xong: bỏ toàn bộ việc ép tắt lớp hiển thị khi ẩn (`IMM_FLAGS`, `immersiveOn`); 👁 chỉ ẩn thanh công cụ. Chạm khi đang ẩn mở thẻ nhỏ, nút Chi tiết mở lại thanh công cụ rồi mở bảng đầy đủ; thẻ của Bản đồ vũ trụ vẫn hiện. Đổi chữ VI/EN. Nút 📸 nằm trên thanh công cụ nên cũng ẩn theo, hiện lại thì chụp bình thường.
 
 - Xoá `IMM_FLAGS`, `immApplyFlags`, `immRestoreFlags` và mọi lời gọi (21285-21299, đầu `drawSkyFrame`, 21376, `setImmersive`).
 - Bỏ tham số `immersive:` khi gọi `engine.render` (21467) và gỡ biến `immersiveOn` trong `sky-webgl.js` (18 chỗ, gán tại 6146). Lớp nào hiện do công tắc của người dùng quyết định.

@@ -2741,9 +2741,9 @@
     L.geo.attributes.position.needsUpdate = true; L.geo.attributes.aColor.needsUpdate = true; L.geo.attributes.aSize.needsUpdate = true;
     L.geo.setDrawRange(0, n);
     L.mat.uniforms.uPx.value = engine.renderer.getPixelRatio();
-    L.pts.visible = n > 0 && !immersiveOn;
+    L.pts.visible = n > 0;
     if (L.line) {
-      const m = track && !immersiveOn ? Math.min(track.length / 3, L.linePos.length / 3) : 0;
+      const m = track ? Math.min(track.length / 3, L.linePos.length / 3) : 0;
       for (let i = 0; i < m; i++) {
         T.v.set(track[i * 3], track[i * 3 + 1], track[i * 3 + 2]);
         if (xf) T.v.applyMatrix3(xf);
@@ -2764,7 +2764,7 @@
       const v = rtTmp(THREE).v.set(px, py, pz).project(cam);
       o.id = it.id; o.sel = !!it.sel;
       o.x = (v.x + 1) * 0.5 * cw; o.y = (1 - v.y) * 0.5 * ch;
-      let vis = v.z > -1 && v.z < 1 && !immersiveOn;
+      let vis = v.z > -1 && v.z < 1;
       o.depth = -rtTmp(THREE).v.set(px, py, pz).applyMatrix4(cam.matrixWorldInverse).z;   // SKY-103; SKY-114: reuses the vector `v` points to, so `vis` is read first
       if (vis && sphereR > 0) {
         const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
@@ -4590,7 +4590,7 @@
       if (L.xfOn) { L.bg.position.copy(S.cam.position); L.group.worldToLocal(L.bg.position); L.bg.scale.setScalar(1 / L.group.scale.x); L.bg.rotation.set(0, -L.group.rotation.y, 0); }
       else { L.bg.position.copy(S.cam.position); if (L.bg.scale.x !== 1) L.bg.scale.setScalar(1); if (L.bg.rotation.y !== 0) L.bg.rotation.set(0, 0, 0); }
     }
-    const aidsOn = !immersiveOn;
+    const aidsOn = true;
     for (let i = L.fadeStart; i < L.fadeEnd; i++) {
       const e = U.fades[i];
       e.mat.opacity = e.base * fade;
@@ -4793,7 +4793,7 @@
         const ad = f.axes && f.axes[b.id];
         // SKY-096: a body drawn as a globe (deep zoom) shows its axes only with ⟂ Trục on "all": a line across the face hides it
         const pxB = bsz / (wpp * Math.max(1e-9, b.world.distanceTo(cam.position)));
-        const on = !!ad && vis && lv === "solar" && !immersiveOn;
+        const on = !!ad && vis && lv === "solar";
         b.axis.root.visible = on && pxB <= 60 && !!f.axisCone;   // the overlay draws the axis; GL only the millennia cone   // SKY-103: on a globe only the overlay draws them, outside the disc
         b.axis.want = on;
         if (on) {
@@ -4814,7 +4814,7 @@
       else if (S.sunGlow.material.color.r !== 1 || S.sunGlow.material.color.b !== 1) S.sunGlow.material.color.setRGB(1, 1, 1);
       S.sunGlow.scale.set(sg, sg, 1);
       S.sunGlow.visible = !!f.vis.Sun;
-      sysDeepLayers(THREE, SS, S, f, scale, dt, lv === "solar" && !immersiveOn);
+      sysDeepLayers(THREE, SS, S, f, scale, dt, lv === "solar");
     }
     {
       const mr = S.moonRing;
@@ -4822,7 +4822,7 @@
       mr.scale.setScalar(S.moonOff);
       T.a.set(f.moonN[0], f.moonN[2], -f.moonN[1]).normalize();
       mr.quaternion.setFromUnitVectors(T.up, T.a);
-      mr.visible = !!f.show.orbits && !!f.vis.Earth && !immersiveOn;
+      mr.visible = !!f.show.orbits && !!f.vis.Earth;
     }
 
     // orientation basis (EQJ -> world), refreshed when the sampler resamples
@@ -4864,7 +4864,7 @@
     }
     for (let i = 0; i < S.orbits.length; i++) {
       const o = S.orbits[i], u = o.mat.uniforms;
-      o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id] && !immersiveOn && (o.id !== "Pluto" || f.selectedId === "Pluto" || f.focusId === "Pluto");
+      o.line.visible = o.ready && !!f.show.orbits && !!f.vis[o.id] && (o.id !== "Pluto" || f.selectedId === "Pluto" || f.focusId === "Pluto");
       if (o.ready) {   // SKY-062: widened orbit, drawn at the ratio of the mapped radii at its mean distance
         if (!o.aAU) { let sr = 0; for (let k = 0; k < SS.ORBIT_N; k++) sr += Math.hypot(o.raw[k * 3], o.raw[k * 3 + 1], o.raw[k * 3 + 2]); o.aAU = sr / SS.ORBIT_N || 1; }
         const kk = dk !== 1 ? SS.mapRadius(scale, o.aAU * dk) / Math.max(1e-9, SS.mapRadius(scale, o.aAU)) : 1;
@@ -4879,10 +4879,10 @@
     S.nfU.camDist.value = camDist;
     S.nfU.edgeOn.value = f.edgeView ? 0 : 1;
     { const pn = f.planeN || S.pn; S.nfU.planeN.value.set(pn[0], pn[1], pn[2]).normalize(); }
-    S.grid.visible = !!f.show.grid && !immersiveOn;
+    S.grid.visible = !!f.show.grid;
     if (S.zones) {
       if (S.zoneScale !== scale) sysRemapZones(SS, S, scale);
-      const zOn = lv === "solar" && !!f.show.orbits && !immersiveOn;
+      const zOn = lv === "solar" && !!f.show.orbits;
       S.zones.belt.pts.visible = zOn;
       S.zones.kuiper.pts.visible = zOn && scale !== "inner";
       S.zones.helio.visible = zOn && scale !== "inner";
@@ -4893,7 +4893,7 @@
     if (S.tno) {
       // beyond 34 AU: only the log scale frames them; the dots follow the simulation clock
       if (S.tnoScale !== scale) sysRemapTno(SS, S, scale);
-      const tOn = lv === "solar" && !!f.show.orbits && !immersiveOn && scale === "log";
+      const tOn = lv === "solar" && !!f.show.orbits && scale === "log";
       const T = global.SkyTno, ms = Number.isFinite(f.simMs) ? f.simMs : Date.now();
       S.tno.forEach((t) => {
         t.line.visible = tOn && f.tnoSel === t.id; t.dot.visible = tOn;   // SKY-106: a dwarf planet's orbit when it is picked
@@ -4905,7 +4905,7 @@
       });
     }
     {
-      const M = f.motion, on = !!(M && M.on) && lv === "solar" && !immersiveOn && f.scale === "true";
+      const M = f.motion, on = !!(M && M.on) && lv === "solar" && f.scale === "true";
       if (on && (M.seq !== S.motSeq || !S.motOn)) { sysBuildMotion(SS, S, f, M); S.motSeq = M.seq; }
       if (on !== S.motOn || on) { for (let i = 0; i < S.motLines.length; i++) S.motLines[i].visible = on && !!S.motLines[i].userData.ok && !!f.vis[SS.ORBITERS[i] || "Sun"]; }
       if (on) { const pr = engine.renderer.getPixelRatio(); S.motRes.value.set(cw * pr, ch * pr); S.motWidth.value = 2.5 * pr; }
@@ -4917,7 +4917,7 @@
         sp[0] = pn[0]; sp[1] = pn[1]; sp[2] = pn[2];
         S.grid.quaternion.setFromUnitVectors(T.up, T.n.set(sp[0], sp[1], sp[2]).normalize());
       } else if (!pn && (sp[0] !== 0 || sp[1] !== 1 || sp[2] !== 0)) { sp[0] = 0; sp[1] = 1; sp[2] = 0; S.grid.quaternion.set(0, 0, 0, 1); }
-      const dv = !!f.drop && !!f.show.grid && lv === "solar" && !immersiveOn && !S.closeUp;
+      const dv = !!f.drop && !!f.show.grid && lv === "solar" && !S.closeUp;
       if (dv) {
         const dp = S.dropPos;
         for (let i = 0; i < SS.ORBITERS.length; i++) {
@@ -5014,7 +5014,7 @@
       }
       // SKY-046: zooming in on the Earth lands in the Earth–Moon view, which draws its own Earth; its axes go on that Earth
       const UE = lv === "earth" && U && U.root.visible && U.levels && U.levels.earth && U.levels.earth.earth, dE = f.axes && f.axes.Earth;
-      if (UE && dE && !immersiveOn) {
+      if (UE && dE) {
         const ws = UE.ws || (UE.ws = new THREE.Vector3()), wc = UE.wc || (UE.wc = new THREE.Vector3());
         UE.eOrient.getWorldPosition(wc); UE.eOrient.getWorldScale(ws);
         const R = UE.RE * ws.x, dw = wc.distanceTo(cam.position);
@@ -5042,9 +5042,9 @@
       for (const k in S.moonMeshes) S.moonMeshes[k].visible = false;
       const jup = S.byBody.Jupiter && S.byBody.Jupiter.mat.uniforms.uShadow;
       if (jup) for (let i = 0; i < 4; i++) jup.value[i].set(0, 0, 0, 0);
-      if (lv === "solar" && !immersiveOn) sysAstMesh(THREE, SS, S, f, scale);
+      if (lv === "solar") sysAstMesh(THREE, SS, S, f, scale);
       const fm = f.moons, pb = fm && fm.parent ? bs[fm.parent] : null;
-      if (pb && lv === "solar" && pb.group.visible && !immersiveOn && fm.list && fm.list.length) {
+      if (pb && lv === "solar" && pb.group.visible && fm.list && fm.list.length) {
         const w = pb.world, base = (pb.pxR * f.gain * (/Saturn|Uranus|Neptune/.test(pb.id) ? 2.3 : 1.3) + 13) * wpp * Math.max(w.distanceTo(cam.position), lockD);
         const dPl = w.distanceTo(cam.position), pe = S.screenById[pb.id], RN = 40;
         let e1x = 0, e1y = 0, e1z = 0, e2x = 0, e2y = 0, e2z = 0, ring = !!(f.show.orbits && fm.pole);
@@ -5262,7 +5262,7 @@
       mat.uniforms.uAmbient.value = fullLight > 0.5 ? 0.96 : 0.18;
       mat.uniforms.uSunDir.value.set(sunX, sunY, sunZ);
 
-      trk.visible = orbitAidsOn && !immersiveOn;
+      trk.visible = orbitAidsOn;
       trk.scale.setScalar(sp.dist);
       if (real) {
         const T = rtTmp(global.THREE), mo = rt.moons[i];
@@ -6137,13 +6137,11 @@
     return true;
   };
 
-  let immersiveOn = false; // immersive view: no scene aids (orbit lines, grid, tracks, pin)
   let orbitAidsOn = false; // optional gold moon-track rings in orbit3d (pref: target rings)
   engine.render = function (p) {
     if (!engine.isReady() || !global.THREE || !p) return;
     engine.lastParams = p;
     orbitAidsOn = !!p.orbitAids;
-    immersiveOn = !!p.immersive;
     const THREE = global.THREE;
     const cw = Math.max(1, p.cw || engine.cw);
     const ch = Math.max(1, p.ch || engine.ch);
@@ -6616,7 +6614,7 @@
       }
 
       // Pin (real-time only): the observer on Earth, or a landmark / observatory on the body being shown
-      if (rt && tObj && p.orbitPin && !orb.bhActive && !immersiveOn) {
+      if (rt && tObj && p.orbitPin && !orb.bhActive) {
         latLonToObj(THREE, p.orbitPin.lat, p.orbitPin.lon - (rt.texLon0 || 0), T.v).multiplyScalar(1.003);
         orb.pinGroup.position.copy(T.v);
         orb.pinGroup.quaternion.setFromUnitVectors(T.a.set(0, 0, 1), T.v.normalize());

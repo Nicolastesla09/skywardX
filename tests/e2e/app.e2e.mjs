@@ -2947,3 +2947,95 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-119: the eye button hides the toolbars and nothing in the sky, and taps still answer", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      // what is written on the sky, with the numbers blanked (they tick)
+      await page.evaluate(() => {
+        window.__drawn = new Set();
+        const P = CanvasRenderingContext2D.prototype, f = P.fillText;
+        P.fillText = function (s) { window.__drawn.add(String(s).replace(/[0-9]+([.,][0-9]+)?/g, "#")); return f.apply(this, arguments); };
+      });
+      const sky = async () => {
+        await page.evaluate(() => window.__drawn.clear());
+        await page.waitForTimeout(900);
+        return page.evaluate(() => ({
+          words: [...window.__drawn], flags: window.__skyDebug.showFlags(),
+          hits: window.__skyDebug.hits().map((o) => o.kind + ":" + o.id).sort(),
+          stars: window.__skyDebug.projectedHits().map((o) => o.id),
+          moons: ((window.SkyWebGLEngine.getSystemScreen && window.SkyWebGLEngine.getSystemScreen().aux) || {}).moons,
+        }));
+      };
+      const eye = async (on) => { await page.evaluate((on) => document.getElementById(on ? "btn-immersive" : "btn-immersive-show").click(), on); await page.waitForTimeout(900); };
+      const bars = () => page.evaluate(() => [...document.querySelectorAll("#sky-stage > *:not(canvas):not(video):not(#btn-immersive-show):not(#sky-hit-card):not(#sys-card), .phone-shell > header, #app-bottom-nav, #sky-search-bar-wrap")]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== "none"; }).map((e) => e.id || e.className));
+      const MODES = [
+        ["dome2d", () => window.__skyDebug.setMode("dome2d")],
+        ["globe3d", () => window.__skyDebug.setMode("globe3d")],
+        ["cockpit3d", () => window.__skyDebug.startCockpit("Saturn", 1)],
+        ["orbit3d", () => window.__skyDebug.setMode("orbit3d")],
+        ["system3d", () => window.__skyDebug.openSystem({})],
+      ];
+      for (const [mode, go] of MODES) {
+        await page.evaluate(go);
+        await page.waitForTimeout(2500);
+        const where = size + " " + mode, a = await sky();
+        await eye(true);
+        const b = await sky();
+        assert.deepEqual(await bars(), [], where + " every toolbar is gone");
+        assert.deepEqual(b.flags, a.flags, where + " no display switch is touched");
+        if (mode === "cockpit3d") assert.deepEqual(b.hits, a.hits, where + " the same moons and marks");
+        if (a.stars.length) assert.ok(a.stars.filter((id) => b.stars.includes(id)).length >= a.stars.length * 0.8, where + " the same objects " + a.stars.length + " -> " + b.stars.length);
+        if (a.words.length) assert.ok(a.words.filter((t) => b.words.includes(t)).length >= a.words.length * 0.8, where + " the same words on the sky: lost " + JSON.stringify(a.words.filter((t) => !b.words.includes(t))));
+        if (mode === "system3d") assert.equal(!!b.moons, !!a.moons, where + " the moons stay");
+        await eye(false);
+      }
+      // a tap with the toolbars hidden has a visible answer: a moon
+      await page.evaluate(() => window.__skyDebug.startCockpit("Saturn", 1));
+      await page.waitForTimeout(2000);
+      await eye(true);
+      await tapHit(page, "moon", "Titan");
+      let c = await card(page);
+      assert.equal(c && c.title, "Titan", size + " Titan answers while hidden");
+      assert.ok(c.inside, size + " card on screen");
+      // Back: the card first, then the toolbars come back
+      assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+      assert.equal(await card(page), null);
+      assert.equal(await page.evaluate(() => document.getElementById("phone-shell").classList.contains("immersive")), true, size + " still hidden");
+      assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+      assert.equal(await page.evaluate(() => document.getElementById("phone-shell").classList.contains("immersive")), false, size + " Back brings the toolbars back");
+      // a star on the dome: the small card, whose Details brings the toolbars back and opens the full card
+      await page.evaluate(() => window.__skyDebug.setMode("dome2d"));
+      await page.waitForTimeout(1500);
+      await eye(true);
+      const star = await page.evaluate(() => window.__skyDebug.projectedHits().find((o) => document.elementFromPoint(o.x, o.y) === document.getElementById("sky-canvas")));
+      assert.ok(star, size + " something to tap on the dome");
+      await page.mouse.click(star.x, star.y);
+      await page.waitForTimeout(500);
+      c = await card(page);
+      assert.ok(c && c.acts.some((x) => x.id === "info"), size + " small card " + JSON.stringify(c));
+      await page.click('#sky-hit-card [data-act="info"]');
+      await page.waitForTimeout(900);
+      assert.equal(await visible(page, "#detail-sheet"), true, size + " the full card opens");
+      assert.equal(await page.evaluate(() => document.getElementById("phone-shell").classList.contains("immersive")), false);
+      await page.evaluate(() => document.getElementById("btn-close-detail").click());
+      // the universe map: its own card shows while hidden
+      await page.evaluate(() => { window.__skyDebug.openSystem({}); });
+      await page.waitForTimeout(2500);
+      await eye(true);
+      await page.evaluate(() => { const e = window.SkyWebGLEngine.getSystemScreen().bodies.find((x) => x.id === "Jupiter"), r = document.getElementById("sky-canvas").getBoundingClientRect(); window.__skyDebug.sysTapAt(r.left + e.x, r.top + e.y); });
+      await page.waitForTimeout(600);
+      assert.equal(await visible(page, "#sys-card"), true, size + " a body's card is visible while hidden");
+      await eye(false);
+      // the photo button still works afterwards
+      await page.evaluate(() => document.getElementById("btn-snap").click());
+      await page.waitForFunction(() => !!window.__skyDebug.snapLast(), null, { timeout: 20000 });
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

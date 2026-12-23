@@ -124,7 +124,7 @@
     .phone-shell.immersive #sky-search-bar-wrap {
       display: none !important;
     }
-    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show) {
+    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show):not(#sky-hit-card):not(#sys-card) {
       display: none !important;
     }
     .phone-shell.immersive #detail-sheet,
@@ -1081,7 +1081,7 @@
 
             <!-- Top-Right Mode-Aware Calm Action Rail -->
             <div id="sky-right-rail" class="absolute top-1.5 right-2.5 z-10">
-              <button id="btn-immersive" type="button" title="Chế độ đắm chìm (ẩn giao diện)" aria-label="Chế độ đắm chìm (ẩn giao diện)" aria-pressed="false"
+              <button id="btn-immersive" type="button" title="Ẩn thanh công cụ" aria-label="Ẩn thanh công cụ" aria-pressed="false"
                 class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center">👁</button>
               <button id="btn-toggle-fullscreen" type="button" title="Toàn màn hình" aria-pressed="false"
                 class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center" aria-label="Toàn màn hình">
@@ -3315,7 +3315,7 @@
           toolsTitle: "Công cụ & Lớp hiển thị",
           cleanHudOn: "✨ Ngắm sạch: ON", cleanHudOff: "✨ Ngắm sạch: OFF",
           markersOn: "◎ Vòng chỉ báo: BẬT", markersOff: "◎ Vòng chỉ báo: TẮT",
-          immLabel: "Chế độ đắm chìm (ẩn giao diện)", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Chạm 👁 để hiện lại giao diện",
+          immLabel: "Ẩn thanh công cụ", immShow: "👁 Hiện", immShowAria: "Hiện giao diện", immToast: "Đã ẩn thanh công cụ. Chạm 👁 để hiện lại",
           spotChip: "✕ Bỏ làm nổi bật", spotChipAria: "Bỏ làm nổi bật mục tiêu", thudCloseAria: "Đóng và bỏ làm nổi bật",
           mwLook: "🔭 Nhìn về tâm Ngân Hà", mwMap: "🗺 Xem trên bản đồ vũ trụ", mwTitle: "🌌 Thiên hà của chúng ta",
           catTitle: "📚 Thông tin danh mục", catType: "Loại", catMag: "Cấp sáng", catAbsMag: "Cấp sáng tuyệt đối", catSize: "Kích thước biểu kiến",
@@ -3855,7 +3855,7 @@
           toolsTitle: "Tools & Sky Layers",
           cleanHudOn: "✨ Clean View: ON", cleanHudOff: "✨ Clean View: OFF",
           markersOn: "◎ Target rings: ON", markersOff: "◎ Target rings: OFF",
-          immLabel: "Immersive view (hide interface)", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Tap 👁 to show the interface",
+          immLabel: "Hide toolbars", immShow: "👁 Show", immShowAria: "Show interface", immToast: "Toolbars hidden. Tap 👁 to show them",
           spotChip: "✕ Clear highlight", spotChipAria: "Clear the target highlight", thudCloseAria: "Close and clear highlight",
           mwLook: "🔭 Look toward the galactic centre", mwMap: "🗺 Open in universe map", mwTitle: "🌌 Our galaxy",
           catTitle: "📚 Catalogue facts", catType: "Type", catMag: "Magnitude", catAbsMag: "Absolute magnitude", catSize: "Apparent size",
@@ -10151,7 +10151,7 @@
       /* per-frame craft data for the engine (orbit3d: Earth radii, compressed for HEO) */
       function craftOrbitFrame(simDate) {
         const SC = spacecraftApi(), cs = state.craft, out = { list: null, track: null };
-        if (!SC || !state.showCraft || state.immersive || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth") return out;
+        if (!SC || !state.showCraft || state.skyMode !== "orbit3d" || state.orbit.targetId !== "Earth") return out;
         const list = [];
         SC.CRAFT.forEach((c) => {
           if (c.kind !== "leo" && c.kind !== "heo") return;
@@ -10172,7 +10172,7 @@
       function craftSysFrame(simDate, f) {
         const SC = spacecraftApi(), SS = sysSS(), CM = sysCM(), s = state.sys;
         state.craftSys = null;
-        if (!SC || !SS || !state.showCraft || state.immersive) return null;
+        if (!SC || !SS || !state.showCraft) return null;
         const lv = s.level, items = [], o3 = [0, 0, 0];
         if (lv === "solar") {
           const scale = f.scale, Rmax = 2.4 * SS.mapRadius(scale, SS.SCALES[scale].frameAU);
@@ -10205,7 +10205,7 @@
 
       function craftHitAt(scope, clientX, clientY, reach) {
         const E = window.SkyWebGLEngine;
-        if (!E || !E.getCraftScreen || !canvas || !state.showCraft || state.immersive) return null;
+        if (!E || !E.getCraftScreen || !canvas || !state.showCraft) return null;
         const sc = E.getCraftScreen(scope);
         if (!sc || !sc.n) return null;
         const rect = canvas.getBoundingClientRect();
@@ -10234,7 +10234,7 @@
       }
       function drawCraftOrbitOverlay() {
         const E = window.SkyWebGLEngine, list = state.craftOrbList;
-        if (!E || !state.showCraft || state.immersive || !list || state.orbit.targetId !== "Earth") return;
+        if (!E || !state.showCraft || !list || state.orbit.targetId !== "Earth") return;
         const sc = E.getCraftScreen("orbit");
         if (!sc || !sc.n) return;
         ctx.save();
@@ -10249,7 +10249,7 @@
       }
       function drawCraftSysOverlay() {
         const E = window.SkyWebGLEngine, cs = state.craftSys;
-        if (!E || !state.showCraft || state.immersive || !cs || cs.level !== state.sys.level) return;
+        if (!E || !state.showCraft || !cs || cs.level !== state.sys.level) return;
         const sc = E.getCraftScreen("system");
         if (!sc || !sc.n) return;
         ctx.save();
@@ -10279,7 +10279,7 @@
       /* sky layer (globe3d / dome2d): craft with a live / cached TLE only, above the horizon (or X-ray on). Priority-58 labels. */
       function drawCraftSky(projectFn, labelQueue, simDate, globe) {
         const SC = spacecraftApi();
-        if (!SC || !state.showCraft || state.immersive || state.cosmicEpochYears || state.yearOffset) return;
+        if (!SC || !state.showCraft || state.cosmicEpochYears || state.yearOffset) return;
         const lat = state.profile.lat, lon = state.profile.lon;
         for (let i = 0; i < CRAFT_SKY_IDS.length; i++) {
           const id = CRAFT_SKY_IDS[i];
@@ -13864,7 +13864,7 @@
       }
       function drawCatalogDsoLayer(mode, G) {
         DSOL.drawn = 0; DSOL.labels = 0;
-        if (state.immersive || !EXT_DSO.length || !DSO_VEC) return;
+        if (!EXT_DSO.length || !DSO_VEC) return;
         const lim = state.skyLim, Z = lim.Z;
         const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
         const yr = state.yearOffset || 0;
@@ -13994,7 +13994,7 @@
       // Labels and hit targets for catalogue stars (the points themselves are drawn by WebGL).
       function drawCatalogStarLabels(mode, G) {
         STARL.drawn = 0; STARL.labels = 0;
-        if (state.immersive || !EXT_STARS.length || !STAR_VEC) return;
+        if (!EXT_STARS.length || !STAR_VEC) return;
         const lim = state.skyLim, Z = lim.Z;
         const lockedId = state.lockedTarget ? state.lockedTarget.id : "";
         const yr = state.yearOffset || 0;
@@ -14070,7 +14070,6 @@
       }
 
       function drawDsoMarker(dso, x, y, zoomScale, alpha) {
-        if (state.immersive) return;
         ctx.save();
         ctx.globalAlpha *= alpha;
         if (dso.id === "M31") {
@@ -14166,7 +14165,6 @@
         return m && Number(m[4]) < 0.92 ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0.95)` : c;
       }
       function flushLabelQueue(queue) {
-        if (state.immersive) return;
         queue.sort((a, b) => b.priority - a.priority);
         const placed = [];
         const pad = 8;
@@ -14487,7 +14485,7 @@
         const en = state.lang === "en", tr = (vi, e) => (en ? e : vi);
         const find = (id) => getMasterCatalog().find((x) => x.id === id);
         const fly = (id) => ({ id: "fly", primary: true, label: tr("🚀 Bay tới", "🚀 Fly there"), run: () => { armCockpitDestination(id, { silent: true, fromHere: true }); launchCockpitTrip(); } });
-        const info = (o) => ({ id: "info", label: tr("ℹ Chi tiết", "ℹ Details"), run: () => openDetailSheet(o) });
+        const info = (o) => ({ id: "info", label: tr("ℹ Chi tiết", "ℹ Details"), run: () => { if (state.immersive) setImmersive(false); openDetailSheet(o); } });
         let o = null;
         if (hit.kind === "moon") {
           const m = window.SkyMoons && window.SkyMoons.byId(hit.id); if (!m) return;
@@ -14523,6 +14521,7 @@
           const r = el.getBoundingClientRect(), h = c.getBoundingClientRect();
           if (r.height > 4 && r.left < h.right && r.right > h.left && r.top > sr.top) floor = Math.min(floor, r.top);
         });
+        if (state.immersive && !st.classList.contains("sk-wide")) floor -= 48;       // the 👁 button keeps its corner
         const bottom = Math.max(8, Math.min(sr.bottom - floor + 8, sr.height - c.offsetHeight - 8));
         c.style.bottom = Math.round(bottom) + "px";
       }
@@ -16135,7 +16134,6 @@
       }
       function orbitLongPressAt(clientX, clientY) {
         const orb = state.orbit, E = window.SkyWebGLEngine;
-        if (state.immersive) return false;
         if (state.skyMode !== "orbit3d" || orb.targetId !== "Earth" || !orbitRtEffective() || !E || !E.pickOrbitSurface) return false;
         const canvas = $("sky-canvas") || E.getCanvas();
         const rect = (E.getCanvas() || canvas).getBoundingClientRect();
@@ -18284,7 +18282,6 @@
         ctx.lineCap = "butt";
       }
       function drawSystemOverlay() {
-        if (state.immersive) return;
         const E = sysEngine(), SS = sysSS(), s = state.sys;
         if (!E || !SS || !s.frame) return;
         sysLtpChipSync();
@@ -18418,7 +18415,7 @@
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#07090F"; ctx.beginPath(); ctx.arc(x, y - 17, 2.8, 0, Math.PI * 2); ctx.fill();
         sysReserve(x - 10, y - 27, 20, 27);
-        if (label && !state.immersive) {
+        if (label) {
           ctx.font = '700 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(7,9,15,0.9)"; ctx.fillStyle = "#DFBC72";
           let w = _uniPinW[label]; if (w === undefined) { w = ctx.measureText(label).width; _uniPinW[label] = w; }
@@ -18828,7 +18825,7 @@
           const b = sysHitAt(x, y), a = sysSmallNear(x, y, 8);
           reach = Math.min(b ? sysHitDist(b, x, y) : 24, a ? a.d : 24);
         }
-        try { const co = craftHitAt("system", x, y, reach); if (co) { openCraftSheet(co); return; } } catch (e) { /* optional */ }
+        try { const co = craftHitAt("system", x, y, reach); if (co) { openSkyObject(co, { craft: true }); return; } } catch (e) { /* optional */ }
         if (state.sys.level !== "solar") {
           const u = uniHitAt(x, y);
           if (u && u.you && state.sys.uniSel && state.sys.uniSel.you && state.sys.level !== "earth") { sysDiveHome(); return; }   // SKY-116
@@ -19747,6 +19744,7 @@
           hits: () => { const r = canvas.getBoundingClientRect(); return (window.SkyHits ? window.SkyHits.list() : []).map((h) => ({ kind: h.kind, id: h.id, x: r.left + (h.r || !h.label ? h.x : h.label.x + h.label.w / 2), y: r.top + (h.r || !h.label ? h.y : h.label.y + h.label.h / 2), label: h.label })); },
           waypoints: () => { const lo = 0.00000000002, k = Math.max(2, getCockpitRouteInfo().routeDistLy / lo), cat = getMasterCatalog(); return SPACE_WAYPOINTS.map((w) => ({ id: w.id || null, bodyId: w.bodyId || null, found: !w.bodyId || cat.some((o) => o.id === w.bodyId), prog: Math.log(Math.max(lo * 2, w.distLy) / lo) / Math.log(k) })); },
           sysMoonFocus: () => state.sys.moonFocus,
+          showFlags: () => Object.fromEntries(["showLabels", "showConstellations", "showConstellationArt", "showEcliptic", "showSatellites", "showMarkers"].map((k) => [k, !!state[k]])),
           projectedHits: () => { const r = canvas.getBoundingClientRect(); return state.projectedHits.map((h) => ({ id: h.obj.id, x: h.x + r.left, y: h.y + r.top })).sort((a, b) => Math.hypot(a.x - r.left - r.width / 2, a.y - r.top - r.height * 0.35) - Math.hypot(b.x - r.left - r.width / 2, b.y - r.top - r.height * 0.35)); },
           lockObj: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) lockOntoObject(o); },
           openDetail: (id) => { const o = getMasterCatalog().find((x) => x.id === id); if (o) openDetailSheet(o); },
@@ -20009,7 +20007,6 @@
       }
 
       function drawHorizonDisc3D() {
-        if (state.immersive) return;
         const pts = [];
         for (let az = 0; az <= 360; az += 5) {
           const p = project3DSphere(az, 0);
@@ -20127,7 +20124,7 @@
         }
 
         // LAYER 1: Outer Cosmic Aura & Brushed-Gold Astrolabe Bezel
-        if (!state.immersive) {
+        {
         const outerAura = ctx.createRadialGradient(cx0, cy0, R_vis * 0.88, cx0, cy0, R_vis * 1.22);
         outerAura.addColorStop(0, "rgba(223, 188, 114, 0.14)");
         outerAura.addColorStop(0.45, "rgba(75, 130, 210, 0.09)");
@@ -20164,7 +20161,7 @@
           ctx.stroke();
         }
         ctx.restore();
-        } // !immersive
+        }
 
         // LAYER 2: Clipped Translucent Celestial Sphere Interior
         ctx.save();
@@ -20184,7 +20181,7 @@
         // LAYER 3: Back Hemisphere (cz < 0)
         ctx.strokeStyle = "rgba(140, 175, 225, 0.09)";
         ctx.lineWidth = 0.7;
-        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
+        for (let ra = 0; ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 10) {
@@ -20255,7 +20252,7 @@
         // LAYER 5: Front Hemisphere (cz >= 0)
         ctx.strokeStyle = "rgba(140, 180, 230, 0.13)";
         ctx.lineWidth = 0.75;
-        for (let ra = 0; !state.immersive && ra < 360; ra += 45) {
+        for (let ra = 0; ra < 360; ra += 45) {
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 8) {
@@ -20272,7 +20269,7 @@
         ctx.lineWidth = 0.9;
         ctx.beginPath();
         let eqStarted = false;
-        for (let ra = 0; !state.immersive && ra <= 360; ra += 6) {
+        for (let ra = 0; ra <= 360; ra += 6) {
           const hor = raDecToAltAz(ra, 0, lst, state.profile.lat);
           const p = project3DSphere(hor.az, hor.alt);
           if (!p || !p.isFront) { eqStarted = false; continue; }
@@ -20647,7 +20644,7 @@
           const below = !state.xrayMode && hor.alt < 0;
           if (below && !isLocked) return;
           const r = isLocked ? 5 : 3.5;
-          if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
@@ -20688,7 +20685,7 @@
         ctx.restore(); // End Sphere Clip
 
         // Crisp Outer Rim Border of 3D Celestial Sphere
-        if (!state.immersive) {
+        {
         ctx.strokeStyle = "rgba(223, 188, 114, 0.52)";
         ctx.lineWidth = 1.3;
         ctx.beginPath();
@@ -21129,7 +21126,7 @@
           const p = projectAltAz(hor.az, hor.alt);
           if (!p || !p.visible) return;
           const r = isLocked ? 5 : 3.5;
-          if (!state.immersive) drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
+          drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
           if (state.showLabels || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
@@ -21407,7 +21404,7 @@
       }
       function spotDrawCon(e, globe) {
         const con = SPOT.con;
-        if (!state.immersive && window.SkyConstellationArt) {
+        if (window.SkyConstellationArt) {
           try { window.SkyConstellationArt.drawOnSky(ctx, con, spotArtProj, { isLocked: true, spot: true, alphaMul: e, cw, ch,
             zoomBoost: globe ? Math.max(0, (state.globeZoom - 1) * 0.8) : Math.max(0, (64 - state.fov) / 48) }); } catch (err) { /* art is optional */ }
         }
@@ -21451,7 +21448,7 @@
         if (SPOT.off) { ctx.globalAlpha = SPOT.dim; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); } else spotBlitMask(SPOT.dim);
         ctx.restore();
         if (!SPOT.off && SPOT.kind === "con") spotDrawCon(e, globe);
-        if (SPOT.ring && !SPOT.off && !state.immersive) {
+        if (SPOT.ring && !SPOT.off) {
           const o = SPOT.obj, nm = state.lang === "en" ? (o.en || o.vi) : (o.vi || o.en);
           ctx.save(); ctx.globalAlpha = e * (SPOT.below ? 0.6 : 1); ctx.strokeStyle = "#DFBC72"; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.arc(SPOT.ringX, SPOT.ringY, 13, 0, Math.PI * 2); ctx.stroke();
@@ -21459,21 +21456,8 @@
           ctx.fillText(nm, SPOT.ringX + (ctx.textAlign === "right" ? -17 : 17), SPOT.ringY - 12);
           ctx.restore();
         }
-        if (!state.immersive) spotDrawLabel(e);
+        spotDrawLabel(e);
         SPOT_LBL.on = false;
-      }
-      const IMM_FLAGS = ["showLabels", "showConstellations", "showConstellationArt", "showEcliptic", "showSatellites", "showMarkers"];
-      function immRestoreFlags() {
-        const sv = state._immSaved;
-        if (!sv) return;
-        state._immSaved = null;
-        for (const k of Object.keys(sv)) state[k] = sv[k];
-      }
-      function immApplyFlags() {
-        if (state._immSaved) return;
-        const sv = {};
-        for (const k of IMM_FLAGS) if (k in state) { sv[k] = state[k]; state[k] = false; }
-        state._immSaved = sv;
       }
       let skyRenderLoop = null;
       /* SKY-051: draw at most 60 frames a second while the user touches the sky (a 120 Hz phone would draw 120),
@@ -21490,7 +21474,6 @@
       }
       function drawSkyFrame(ts) {
         if (!skyRenderLoop) requestAnimationFrame(drawSkyFrame);
-        immRestoreFlags();
         if (state.activeTab !== "sky") return;
         state.webglReady = !!(window.SkyWebGLEngine && window.SkyWebGLEngine.isReady && window.SkyWebGLEngine.isReady());
         if (!ctx || cw <= 0 || ch <= 0) return;
@@ -21554,7 +21537,6 @@
         state.skyLim = window.SkyCatalog.limits({ mode: state.skyMode, globeZoom: state.globeZoom, fov: state.fov, atmosphereOn: state.atmosphereOn, sunAlt: ss.bodies && ss.bodies.Sun ? ss.bodies.Sun.alt : -30 }, state.proStarLimit || window.SkyCatalog.MAX_STAR_LIMIT);
 
         ctx.clearRect(0, 0, cw, ch);
-        if (state.immersive) immApplyFlags();
         syncDomeCompassVisibility();
 
         if (state.skyMode === "globe3d") {
@@ -21645,7 +21627,6 @@
             ckParked: state.cockpit.phase === "parked",
             orbitAids: !!state.showMarkers,
             starLimit: state.skyLim.star,
-            immersive: !!state.immersive,
             ckSpeedMult: state.cockpit.speedMult || 1,
             ckTargetObj: ckObj,
             ckTargetColor: ckColor,
@@ -21677,7 +21658,6 @@
           if (state.skyMode === "system3d") { const _pt2 = state.perf.on ? performance.now() : 0; try { drawSystemOverlay(); } catch (e) { /* overlay is optional */ } if (_pt2) { state.perf.n++; state.perf.ms += performance.now() - _pt2; } try { drawCraftSysOverlay(); } catch (e) { /* overlay is optional */ } }
           else if (state.skyMode === "orbit3d") { try { drawCraftOrbitOverlay(); } catch (e) { /* overlay is optional */ } }
         }
-        immRestoreFlags();
         syncSpotChip();
 
         const isEn = state.lang === "en";
@@ -22292,13 +22272,24 @@
         showToast(t("tmAppliedToast"));
       }
 
-      /* Immersive view: hide every piece of UI chrome and canvas aid, keep the scene and its gestures. */
+      /* SKY-119: a thing tapped while the toolbars are hidden answers with the small card (the full sheet is a toolbar);
+         its Details button brings the toolbars back and opens the sheet. */
+      function openSkyObject(obj, opts) {
+        const open = () => { if (opts && opts.craft) openCraftSheet(obj); else openDetailSheet(obj, opts); };
+        if (!state.immersive || !window.SkyCard) { open(); return; }
+        const en = state.lang === "en";
+        window.SkyCard.show({ key: "object:" + obj.id, title: objDisplayName(obj), lines: [(en ? obj.descEn : obj.desc) || ""], closeLabel: en ? "Close" : "Đóng",
+          actions: [{ id: "info", primary: true, label: en ? "ℹ Details" : "ℹ Chi tiết", run: () => { setImmersive(false); open(); } }] });
+        placeHitCard();
+      }
+
+      /* Immersive view: hide the toolbars; the sky keeps everything the user's own switches show (SKY-119). */
       function setImmersive(on, opts) {
         const gesture = !!(opts && opts.gesture);
         on = !!on;
         const was = state.immersive;
         state.immersive = on;
-        if (!on) immRestoreFlags();
+        hideHitCard();
         const shell = $("phone-shell");
         if (shell) shell.classList.toggle("immersive", on);
         const ib = $("btn-immersive"); if (ib) ib.setAttribute("aria-pressed", on ? "true" : "false");
@@ -24602,9 +24593,9 @@
           });
 
           canvas.addEventListener("click", (e) => {
-            if (moved || state.immersive) return;
+            if (moved) return;
             if (state.skyMode === "system3d") { sysTapAt(e.clientX, e.clientY); return; }
-            if (state.skyMode === "orbit3d") { try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) openCraftSheet(co); } catch (err) { /* optional */ } return; }
+            if (state.skyMode === "orbit3d") { try { const co = craftHitAt("orbit", e.clientX, e.clientY); if (co) openSkyObject(co, { craft: true }); } catch (err) { /* optional */ } return; }
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
@@ -24615,7 +24606,7 @@
               const hit = state.cockpitTargetHit;
               if (hit && Math.hypot(hit.x - x, hit.y - y) <= Math.max(30, (hit.r || 16) + 14)) {
                 const route = getCockpitRouteInfo();
-                if (route && route.destObj) openDetailSheet(route.destObj);
+                if (route && route.destObj) openSkyObject(route.destObj);
               }
               return;
             }
@@ -24625,7 +24616,7 @@
               const d = Math.hypot(h.x - x, h.y - y);
               if (d < bestD) { bestD = d; best = h.obj; }
             });
-            if (best) openDetailSheet(best, { snap: "mid" });
+            if (best) openSkyObject(best, { snap: "mid" }); else hideHitCard();
           });
 
           const orbitDoubleZoom = () => {

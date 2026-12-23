@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Pre-record the spoken feature guides.
+/* Pre-record the spoken feature guides and the narration of the history of the universe (SKY-137).
    Writes assets/audio/guides/<lang>-<hash>.mp3 and assets/audio/guides/manifest.js.
    The app plays a clip when one exists for the exact sentence, and falls back to the device voice otherwise.
 
@@ -28,6 +28,7 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const G = require(join(ROOT, "app/ui/feature-guide.js"));
 const S = require(join(ROOT, "assets/story-player.js"));
+const N = require(join(ROOT, "app/astronomy/cosmic-narration.js"));
 const OUT = join(ROOT, "assets/audio/guides");
 const API = "https://texttospeech.googleapis.com/v1";
 const LOCALE = { vi: "vi-VN", en: "en-US" };
@@ -44,6 +45,7 @@ export function clipList() {
   for (const id of G.ids()) for (const lang of ["vi", "en"]) {
     for (const text of G.speakSentences(id, lang)) { const key = S.clipKey(lang, text); if (!seen.has(key)) seen.set(key, { key, lang, text }); }
   }
+  for (const { lang, text } of N.allSentences()) { const key = S.clipKey(lang, text); if (!seen.has(key)) seen.set(key, { key, lang, text }); }
   return [...seen.values()];
 }
 

@@ -160,7 +160,7 @@
       const lang = String((opts && opts.lang) || "vi").slice(0, 2) === "en" ? "en" : "vi";
       let delay = 0;
       if (cur) {
-        if (cur.lang === lang) return false;
+        if (cur.lang === lang && !cur.stopped) return false;
         const old = cur;
         cur = null;
         release(old);
@@ -183,8 +183,16 @@
       timer(s, "settle", () => finish(s), s.rec ? 2000 : SETTLE_MS);
     }
     const setLang = (lang) => (cur ? start({ lang }) : false);
+    /* drop the session: the microphone closes and nothing heard is reported */
+    function abort() {
+      const s = cur;
+      if (!s) return;
+      cur = null;
+      release(s);
+      quietly(s);
+    }
 
-    return { engine, available: () => engine() !== "none", start, stop, setLang, listening: () => !!cur, on };
+    return { engine, available: () => engine() !== "none", start, stop, abort, setLang, listening: () => !!cur, on };
   }
 
   const api = { create, message, LOCALES };

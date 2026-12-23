@@ -2,7 +2,7 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), gyroscope=(self), magnetometer=(self), accelerometer=(self)
+  Permissions-Policy: camera=(self), microphone=(self), gyroscope=(self), magnetometer=(self), accelerometer=(self)
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com https://hpiers.obspm.fr https://svs.gsfc.nasa.gov https://sdo.gsfc.nasa.gov https://services.swpc.noaa.gov; connect-src 'self' https://*.r2.cloudflarestorage.com https://services.swpc.noaa.gov https://sdo.gsfc.nasa.gov https://gibs.earthdata.nasa.gov https://nominatim.openstreetmap.org; frame-ancestors 'none'
 
 /

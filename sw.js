@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky151-1";
+const CACHE_NAME = "skywardx-v3.6-sky152-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -126,6 +126,9 @@ const CORE_ASSETS = [
   "./app/time-jump.js",
   "./app/astronomy/my-star.js",
   "./app/ui/help-chat.js",
+  "./app/core/voice-commands.js",
+  "./app/ui/voice-input.js",
+  "./app/ui/voice-control.js",
   "./app/ui/fling.js",
   "./app/ui/sky-hits.js",
   "./app/ui/cockpit-picks.js",
@@ -147,6 +150,7 @@ const CORE_ASSETS = [
   "./assets/sky-card.css",
   "./assets/panel-drag.css",
   "./assets/time-transport.css",
+  "./assets/voice.css",
   "./assets/story-templates.js",
   "./assets/sky-registry.js",
   "./assets/catalog/names-vi.js",

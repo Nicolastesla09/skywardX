@@ -4249,3 +4249,159 @@ test("SKY-141: the welcome card points where Jupiter is now, as the object card 
     }
   } finally { await browser.close(); }
 });
+
+test("SKY-134: a spoken command drives the app, after a privacy notice and only from a tap", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  // a recogniser that hears exactly what the test says
+  const fake = () => {
+    const V = (window.__voice = { starts: 0, langs: [], cancels: 0, rec: null });
+    class Rec { start() { V.starts++; V.langs.push(this.lang); V.rec = this; } stop() { setTimeout(() => this.onend && this.onend(), 10); } abort() {} }
+    window.SpeechRecognition = window.webkitSpeechRecognition = Rec;
+    if (window.speechSynthesis) { const c = window.speechSynthesis.cancel.bind(window.speechSynthesis); window.speechSynthesis.cancel = () => { V.cancels++; c(); }; }
+  };
+  try {
+    for (const [w, h, lang] of [[412, 900, "vi"], [1366, 768, "en"]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang, vi = lang === "vi";
+      await page.addInitScript(fake);
+      await page.reload();
+      await page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
+      await page.waitForTimeout(1500);
+      const shot = async (name) => { if (process.env.SKY_SHOTS) await page.screenshot({ path: process.env.SKY_SHOTS + "/voice-" + name + "-" + w + ".png" }); };
+      const voice = () => page.evaluate(() => ({ starts: window.__voice.starts, lang: window.__voice.langs.at(-1), cancels: window.__voice.cancels }));
+      const text = (id) => page.evaluate((i) => document.getElementById(i).textContent, id);
+      const mode = () => page.evaluate(() => window.__skyDebug.getCockpitState().skyMode);
+      const say = async (sentence) => {
+        await page.click("#voice-mic-search");
+        await page.evaluate((s) => { const r = window.__voice.rec; r.onresult({ results: [[{ transcript: s }]] }); r.onend(); }, sentence);
+        await page.waitForTimeout(900);
+      };
+
+      // both buttons: big enough, on top, and clear of every other control
+      for (const sel of ["#voice-mic-search", "#voice-mic-rail"]) {
+        const m = await page.evaluate((s) => {
+          const b = document.querySelector(s), r = b.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const over = [...document.querySelectorAll("button, input, select")].filter((o) => {
+            const q = o.getBoundingClientRect();
+            return o !== b && q.width && q.height && getComputedStyle(o).visibility !== "hidden" && q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 1 && q.bottom > r.top + 1;
+          }).map((o) => o.id || o.className);
+          return { w: r.width, h: r.height, onTop: !!on && b.contains(on), over };
+        }, sel);
+        assert.ok(m.w >= 44 && m.h >= 44 && m.onTop, size + " " + sel + " " + JSON.stringify(m));
+        assert.deepEqual(m.over, [], size + " " + sel);
+      }
+      await shot("buttons");
+
+      // the first tap explains; the microphone is not touched until the person agrees
+      await page.click("#voice-mic-rail");
+      assert.match(await text("voice-privacy"), vi ? /máy chủ của hãng.*không ghi âm/ : /maker's servers.*records and stores nothing/, size);
+      assert.equal(await page.locator("#voice-intro li").count(), 4, size);
+      assert.equal((await voice()).starts, 0, size);
+      await shot("intro");
+      const small = () => page.evaluate(() => [...document.querySelectorAll("#voice-bar button")].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
+      assert.equal(await small(), 0, size);
+      await page.click("#voice-later");
+      assert.equal((await voice()).starts, 0, size);
+      await page.click("#voice-mic-search");
+      await page.click("#voice-start");
+      const v = await voice();
+      assert.equal(v.starts, 1, size);
+      assert.equal(v.lang, vi ? "vi-VN" : "en-US", size);
+      assert.ok(v.cancels >= 1, size + " the app stops its own voices while listening");
+      await shot("listening");
+      assert.equal(await small(), 0, size);
+      await page.click("#voice-close");
+      // closed: what arrives late is ignored
+      await page.evaluate(() => { const r = window.__voice.rec; if (r.onresult) r.onresult({ results: [[{ transcript: "bay tới sao Hoả" }]] }); if (r.onend) r.onend(); });
+      await page.waitForTimeout(300);
+      assert.notEqual(await mode(), "cockpit3d", size);
+
+      await say("bay tới sao Hoả");
+      assert.equal(await mode(), "cockpit3d", size);
+      assert.equal(await page.evaluate(() => window.__skyDebug.getCockpitState().phase), "flying", size);
+      assert.match(await text("voice-heard"), vi ? /Đã hiểu: Bay tới Sao Hỏa/ : /Understood: Fly to Mars/, size);
+      await shot("flying");
+      await say("dừng lại");
+      assert.equal(await page.evaluate(() => window.__skyDebug.getCockpitState().phase), "paused", size);
+
+      await say("chạy tới tương lai");
+      assert.ok(["globe3d", "dome2d"].includes(await mode()), size);
+      assert.equal(await page.locator("#tm-mini").isVisible(), true, size);
+      const y0 = await text("tm-mini-year");
+      await page.waitForTimeout(900);
+      assert.notEqual(await text("tm-mini-year"), y0, size);
+      await say("dừng lại");
+      assert.equal(await page.locator("#tm-mini").isVisible(), false, size);
+      await say("về hiện tại");
+
+      await say("show me Saturn");
+      assert.equal(await page.evaluate(() => window.__skyDebug.lockState().id), "Saturn", size);
+
+      await say("xem bề mặt sao thổ");
+      assert.equal(await mode(), "orbit3d", size);
+      await page.waitForTimeout(1500);
+      const speed = () => page.evaluate(() => document.querySelector("#spin-ctl .spc-speed").textContent);
+      const s0 = await speed();
+      await say("quay nhanh hơn");
+      assert.notEqual(await speed(), s0, size + " the globe spins faster: " + s0);
+      await shot("spin");
+
+      // two readings: up to three choices to tap, nothing done before the tap
+      await say("kim");
+      const n = await page.locator("#voice-choices button").count();
+      assert.ok(n >= 2 && n <= 3, size + " choices " + n);
+      assert.equal(await small(), 0, size);
+      assert.equal(await mode(), "orbit3d", size);
+      await shot("choose");
+      await say("hôm nay ăn gì nhỉ");
+      const u = await page.locator("#voice-choices button").count();
+      assert.ok(u >= 1 && u <= 3, size + " suggestions " + u);
+      assert.equal(await mode(), "orbit3d", size);
+
+      // permission refused: one helpful sentence
+      await page.click("#voice-mic-search");
+      await page.evaluate(() => { const r = window.__voice.rec; r.onerror({ error: "not-allowed" }); r.onend(); });
+      assert.match(await text("voice-heard"), vi ? /Chưa được dùng micro.*cài đặt/ : /Microphone not allowed.*settings/, size);
+      await shot("denied");
+      await page.click("#voice-close");
+
+      // payment and deletion: only the page opens
+      await say(vi ? "mua gói pro" : "buy pro");
+      assert.equal(await page.evaluate(() => !!document.querySelector("dialog[open]") && !document.getElementById("pr-plans").hidden), true, size);
+      assert.equal(await page.locator("#voice-bar").isVisible(), false, size);
+      await page.evaluate(() => window.SkyBack.back());
+      await page.evaluate(() => document.querySelector('.nav-btn[data-tab="sky"]').click());
+      await page.waitForTimeout(400);
+      await say(vi ? "xóa tài khoản" : "delete my account");
+      assert.equal(await page.locator("#pf-pane-account").isVisible(), true, size);
+      await page.evaluate(() => document.querySelector('.nav-btn[data-tab="sky"]').click());
+      await page.waitForTimeout(400);
+
+      // the spoken language can be switched, and the app's language by voice
+      await page.click("#voice-mic-search");
+      await page.click('#voice-bar [data-lang="' + (vi ? "en" : "vi") + '"]');
+      await page.waitForTimeout(500);
+      assert.equal((await voice()).lang, vi ? "en-US" : "vi-VN", size);
+      await page.click("#voice-close");
+      await say(vi ? "chuyển sang tiếng anh" : "switch to vietnamese");
+      assert.equal(await page.getAttribute("#voice-mic-search", "aria-label"), vi ? "Voice command" : "Ra lệnh bằng giọng nói", size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+
+      // a browser without speech recognition says so and opens the search box
+      const none = await openSky(browser, srv.url, w, h, lang);
+      await none.page.addInitScript(() => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; });
+      await none.page.reload();
+      await none.page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
+      await none.page.waitForTimeout(1500);
+      await none.page.click("#voice-mic-search");
+      await none.page.waitForTimeout(400);
+      assert.equal(await none.page.locator("#search-drawer").isVisible(), true, size);
+      assert.match(await none.page.locator("#voice-heard").textContent(), vi ? /chưa nhận được giọng nói/ : /cannot recognise speech/, size);
+      assert.equal(await none.page.locator("#voice-intro").isVisible(), false, size);
+      if (process.env.SKY_SHOTS) await none.page.screenshot({ path: process.env.SKY_SHOTS + "/voice-unsupported-" + w + ".png" });
+      assert.deepEqual(none.errors, [], size);
+      await none.page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

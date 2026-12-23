@@ -9,6 +9,12 @@
   const DEG = Math.PI / 180;
   const TYPES = { galaxy: 1, nebula: 1, cluster: 1 };
   const SUB = { galaxy: "gx", nebula: "en", cluster: "oc" };
+  // The app's own list (MASTER_DSOS in index.html) has no rows in the OpenNGC table: its classes are written here.
+  const APP_SUB = {
+    M31: "gx", M33: "gx", M51: "gx", M81: "gx", M82: "gx", M87: "gx", M101: "gx", M104: "gx", LMC: "gx",
+    M42: "en", M8: "en", M16: "cn", M20: "en", NGC3372: "en", NGC7000: "en", IC434: "dn", M1: "snr", M27: "pn", M57: "pn",
+    M45: "oc", M44: "oc", M7: "oc", NGC869: "oc", M13: "gc", NGC5139: "gc",
+  };
   const RADIUS = { ck: 2.0, orb: 1.1 }; // half of the longer picture side, in the units of the slot's parent
   const BAND = {
     ir: { vi: "ảnh hồng ngoại, màu quy ước", en: "infrared image, representative colours" },
@@ -55,7 +61,7 @@
   // What SkyDsoRender needs: the id of the picture (or of the object) and the shape from the catalogue.
   function describe(obj) {
     const r = row(obj) || {}, item = photoOf(obj), m = (item && item.morph) || {};
-    const sub = obj.sub || r.sub || SUB[obj.type];
+    const sub = obj.sub || r.sub || APP_SUB[key(obj.id)] || SUB[obj.type];
     return {
       id: item ? item.id : obj.id, sub, hubble: obj.hubble || r.hubble || (sub === "gx" ? m.type : "") || "",
       majAx: obj.majAx || r.majAx || m.maj || null, minAx: obj.minAx || r.minAx || m.min || null,

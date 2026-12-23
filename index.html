@@ -676,6 +676,9 @@
     .phone-shell.ceiling-mode #app-bottom-nav {
       display: none !important;
     }
+    /* SKY-150: on a 390 px phone the fourth chip (✨ Khám phá) was cut off; narrower chips keep the row whole */
+    @media (max-width: 400px) { #sky-quick-bar > button { padding-left: 6px; padding-right: 6px; } }
+    @media (max-width: 370px) { #sky-quick-bar { gap: 3px; } #sky-quick-bar > button { padding-left: 4px; padding-right: 4px; } }
     /* SKY-084: Camera AR fills the screen — the app's chrome steps aside until ✕ */
     .phone-shell.ar-full header,
     .phone-shell.ar-full #sky-search-bar-wrap,

@@ -66,8 +66,9 @@ const SESSIONS = {
   ],
 };
 
-async function openApp(browser, { width = 390, session = null, sessions = SESSIONS, firstRun = false } = {}) {
+async function openApp(browser, { width = 390, session = null, sessions = SESSIONS, firstRun = false, fixed = null } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
+  if (fixed != null) await page.clock.setFixedTime(fixed);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
@@ -2142,7 +2143,9 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
   };
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   try {
-    const { page, errors } = await openApp(browser);
+    // Where the Earth, the Moon and Ceres fall on the screen depends on the date: some weeks Ceres sits under the Moon and the
+    // tap below opens the Moon instead (24/12/2026 does). Fix the date.
+    const { page, errors } = await openApp(browser, { fixed: Date.parse("2026-09-01T12:00:00Z") });
     const glErr = [];
     page.on("console", (m) => { const t = m.text(); if (/Shader Error|WebGLProgram|GL_INVALID/i.test(t)) glErr.push(t.slice(0, 400)); });
     await page.evaluate(() => window.__skyDebug.openSystem({}));

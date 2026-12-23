@@ -114,6 +114,7 @@ const CORE_ASSETS = [
   "./app/ui/fling.js",
   "./app/ui/back-nav.js",
   "./app/core/comfort.js",
+  "./app/core/site-config.js",
   "./assets/audio/guides/manifest.js",
   "./assets/audio/stories/manifest.js",
   "./assets/feature-guide.css",

@@ -17,11 +17,24 @@ function originEnv(name) {
   }
   return JSON.stringify(value);
 }
+// SKY-140b: the public website the app streams recorded stories and news from (not the API origin).
+const PRODUCTION_SITE = "https://skywardx.pages.dev";
+const SITE = JSON.parse(originEnv("PUBLIC_SITE_ORIGIN")) || PRODUCTION_SITE;
+if (!(process.env.PUBLIC_SITE_ORIGIN || "").trim()) console.warn("PUBLIC_SITE_ORIGIN is not set: using " + PRODUCTION_SITE);
+if (!(process.env.SKYWARD_API_ORIGIN || "").trim()) console.warn("SKYWARD_API_ORIGIN is not set: sign-in and feedback are unavailable in this build");
 // SKY-115: about 60 MB of recorded stories stay on the site and are streamed; the phone app keeps only their list
-const STORY_AUDIO = "https://skywardx.netlify.app/assets/audio/stories/";
+const STORY_AUDIO = SITE + "/assets/audio/stories/";
 cpSync("../assets", "www/assets", { recursive: true, filter: (src) => !/audio[\\/]stories[\\/].*\.mp3$/.test(src) });
 cpSync("../app", "www/app", { recursive: true });
+// The app page runs on https://localhost, so both addresses must be written into the bundle.
+function replaceIn(file, from, to) {
+  const text = readFileSync(file, "utf8");
+  if (!text.includes(from)) throw Error(`${file}: cannot find ${from}`);
+  writeFileSync(file, text.replace(from, to));
+}
+replaceIn("www/app/core/site-config.js", 'var BUILD = "";', `var BUILD = ${JSON.stringify(SITE)};`);
 cpSync("../feedback.html", "www/feedback.html");
+replaceIn("www/feedback.html", "<!-- native-api -->", `<script>window.SKYWARD_API_BASE = ${originEnv("SKYWARD_API_ORIGIN")};</script>`);
 cpSync("mobile.css", "www/mobile.css");
 const html = readFileSync("../index.html", "utf8")
   .replace(/<dialog id="pricing-modal"[\s\S]*?<\/dialog>/, readFileSync("paywall.html", "utf8"))

@@ -209,7 +209,7 @@ const NATIVE_API_PATHS = new Set([
 ]);
 
 function resolveAllowedOrigin(req, env, path) {
-  const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.app";
+  const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.pages.dev";
   const reqOrigin = req.headers.get("Origin");
   if (!reqOrigin) return webOrigin;
   if (reqOrigin === webOrigin) return webOrigin;
@@ -221,8 +221,17 @@ function resolveAllowedOrigin(req, env, path) {
   return null;
 }
 
+// SKY-140b: the site's _headers file covers static files only, so API answers set their own.
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+};
+
 function corsHeaders(allowedOrigin) {
   return {
+    ...SECURITY_HEADERS,
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -240,7 +249,7 @@ function jsonResp(allowedOrigin, data, status = 200, extraHeaders = {}) {
 }
 
 function redirectResp(location, cookiesList = []) {
-  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  const headers = new Headers({ ...SECURITY_HEADERS, Location: location, "Cache-Control": "no-store" });
   for (const c of cookiesList) {
     if (c) headers.append("Set-Cookie", c);
   }
@@ -396,7 +405,7 @@ export default {
   async fetch(req, env) {
     const urlObj = new URL(req.url);
     const path = urlObj.pathname;
-    const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.app";
+    const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.pages.dev";
     const allowedOrigin = resolveAllowedOrigin(req, env, path);
     const reply = (data, status = 200, headers) =>
       jsonResp(allowedOrigin || webOrigin, { ok: status < 400, ...data }, status, headers);

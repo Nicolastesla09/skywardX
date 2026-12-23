@@ -2,9 +2,10 @@ name = "skywardx-api"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
-# Configure SKYWARD_API_ORIGIN in Netlify to use first-party cookies.
+# The site (Cloudflare Pages) forwards /api/* here through a service binding: docs/CLOUDFLARE.md.
+# Google sign-in returns to this origin, so it must be the address people actually open.
 [vars]
-ALLOWED_ORIGIN = "https://skywardx.netlify.app"
+ALLOWED_ORIGIN = "https://skywardx.pages.dev"
 ALLOWED_NATIVE_ORIGINS = "https://localhost,capacitor://localhost"
 # SHA-256 of the normalized owner's email (lengocson0309@gmail.com).
 FOUNDER_EMAIL_SHA256 = "70fca27e62c66d0e5758b6b9f283fb021a60e1ec5b4b4ff08bd32ad46c6860b5"

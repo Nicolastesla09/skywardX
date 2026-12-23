@@ -2749,7 +2749,6 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
     const sender = await openTrust(browser, {
       lang: "en", firstRun: false, url: APP + "&obj=Jupiter",
       init: () => {
-        window.SkySite = { origin: "https://public.example.test" };
         window.__copied = []; window.__shared = [];
         Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (s) => { if (window.__refuse) throw new Error("denied"); window.__copied.push(s); } } });
         navigator.share = async (d) => { window.__shared.push({ url: d.url, title: d.title, files: (d.files || []).length }); };
@@ -2758,6 +2757,8 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
     });
     const { page } = sender;
     await page.waitForTimeout(3000);   // the link's object is locked shortly after start
+    // app/core/site-config.js sets SkySite at load ("" on file://), so the public address is put in afterwards
+    await page.evaluate(() => { window.SkySite = { origin: "https://public.example.test" }; });
     await page.click("#btn-snap");
     await page.waitForSelector("#snap-link:not([hidden])", { timeout: 20000 });
     await page.click("#snap-link");

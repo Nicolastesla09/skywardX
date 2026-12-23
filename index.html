@@ -3229,6 +3229,7 @@
   <script src="./app/core/star-nav.js"></script>
   <script src="./assets/dso/manifest.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
+  <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
   <script src="./app/ui/dso-sky.js"></script>
   <script src="./app/ui/dso-app.js"></script>
@@ -7360,7 +7361,11 @@
         const names = window.SkyNamesVi || {};
         const cx = extContext();
         if (window.SkyDsoData && !EXT_DSO.length) {
-          const built = SC.buildDsoEntries(window.SkyDsoData, names, cx).filter((d) => {
+          // SKY-130: the photographed objects that OpenNGC's list here lacks join before the vectors are built
+          const extra = window.SkyDsoExtra;
+          const added = extra ? SC.buildDsoEntries(extra, { dso: Object.assign({}, names.dso, extra.names) }, cx) : [];
+          added.forEach((d) => { const x = extra.text[d.id]; d.desc = d.descVi = x.vi; d.descEn = x.en; d.catCredit = extra.catCredit; });
+          const built = SC.buildDsoEntries(window.SkyDsoData, names, cx).concat(added).filter((d) => {
             if (cx.claimedCatIds && cx.claimedCatIds.has(d.id)) return false;
             if (cx.taken.has(d.id)) { console.warn("catalogue id collides, dropped: " + d.id); return false; }
             return true;
@@ -12125,7 +12130,7 @@
           }
           setTxt("det-lbl-cat", t("catTitle"));
           setHtml("det-cat-list", rows.join(""));
-          setTxt("det-cat-credit", t(isDso ? "catCreditDso" : "catCreditStar"));
+          setTxt("det-cat-credit", obj.catCredit ? obj.catCredit[isEn ? "en" : "vi"] : t(isDso ? "catCreditDso" : "catCreditStar"));
           const pill = $("det-type-pill");
           if (pill) pill.textContent = isDso ? (isEn ? obj.subEn : obj.subVi) : (isEn ? "Star" : "Sao");
           setTxt("det-dist", distTxt);

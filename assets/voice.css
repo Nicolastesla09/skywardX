@@ -1,0 +1,28 @@
+/* SKY-134: the 🎤 buttons (rose, so they are not mistaken for the green read-aloud button) and the listening bar */
+.voice-mic { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 999px;
+  color: #FFC2CF; background: rgba(60, 14, 30, 0.82); border: 1.5px solid #FF7E9B; cursor: pointer; pointer-events: auto; }
+.voice-mic[aria-pressed="true"] { color: #fff; background: #C9264F; box-shadow: 0 0 0 4px rgba(255, 126, 155, 0.35); }
+.voice-mic:focus-visible, .voice-btn:focus-visible { outline: 2px solid #DFBC72; outline-offset: 2px; }
+#sky-right-rail #voice-mic-rail { grid-column: 1 / -1; justify-self: end; }
+
+.voice-bar { position: fixed; left: 8px; right: 8px; margin: 0 auto; max-width: 560px; max-height: 60vh; overflow-y: auto; z-index: 80;
+  padding: 10px 12px; border-radius: 16px; background: rgba(12, 14, 24, 0.97); border: 1px solid rgba(255, 126, 155, 0.6);
+  color: #F4F0E8; font-size: 14px; line-height: 1.45; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+.voice-bar[hidden], .voice-bar [hidden] { display: none !important; }
+.voice-head, .voice-row, .voice-langs, .voice-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.voice-head { align-items: center; justify-content: flex-end; }
+.voice-langs { margin-right: auto; }
+.voice-btn { min-width: 44px; min-height: 44px; padding: 8px 12px; border-radius: 12px; background: rgba(244, 240, 232, 0.08);
+  border: 1px solid rgba(244, 240, 232, 0.22); color: #F4F0E8; font-size: 14px; font-weight: 700; cursor: pointer; }
+.voice-btn[aria-pressed="true"] { background: rgba(223, 188, 114, 0.24); border-color: #DFBC72; color: #FFE3A6; }
+.voice-primary { background: #C9264F; border-color: #FF7E9B; color: #fff; }
+.voice-status { margin: 8px 0 0; color: #FFC2CF; font-weight: 700; }
+.voice-said { margin: 6px 0 0; font-size: 17px; overflow-wrap: anywhere; }
+.voice-heard { margin: 6px 0 0; color: #A8E6CF; }
+.voice-said:empty, .voice-heard:empty, .voice-choices:empty { display: none; }
+.voice-choices { margin-top: 8px; }
+.voice-intro p { margin: 8px 0 0; }
+.voice-intro ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+.voice-privacy { padding: 8px 10px; border-radius: 10px; background: rgba(140, 180, 255, 0.1); border: 1px solid rgba(140, 180, 255, 0.35); font-size: 13px; }
+.voice-row { margin-top: 10px; }
+.phone-shell.immersive #voice-mic-rail { display: none; }

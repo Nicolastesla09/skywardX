@@ -734,6 +734,7 @@
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
+  <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
 </head>
@@ -3208,6 +3209,9 @@
     <script src="./app/time-jump.js"></script>
     <script src="./app/astronomy/my-star.js"></script>
     <script src="./app/ui/help-chat.js"></script>
+    <script src="./app/core/voice-commands.js"></script>
+    <script src="./app/ui/voice-input.js"></script>
+    <script src="./app/ui/voice-control.js"></script>
     <script src="./app/ui/fling.js"></script>
     <script src="./app/ui/sky-hits.js"></script>
     <script src="./app/ui/cockpit-picks.js"></script>
@@ -22251,6 +22255,7 @@
 
       /* SKY-133: while time plays, the value is applied every frame and written at most 5 times a second */
       let tmTransport = null;
+      let voiceCtl = null;   // SKY-134 (app/ui/voice-control.js)
       function tmPause(reopen) { if (tmTransport) tmTransport.pause(reopen); }
       function applyMillenniaYear(yr, preserveCosmic = false) {
         state.yearOffset = Math.max(-1000000, Math.min(1000000, Math.round(Number(yr) || 0)));
@@ -22577,6 +22582,7 @@
         const shown = (id) => { const el = $(id); return !!(el && !el.hidden && !el.classList.contains("hidden")); };
         const dlg = document.querySelector("dialog[open]");
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
+        if (voiceCtl && voiceCtl.isOpen()) { voiceCtl.close(); return true; }
         if (shown("help-chat")) { helpOpen(false); return true; }
         if (state.cameraOn) { arStop(); return true; }
         if (tmTransport && tmTransport.playing()) { tmPause(true); return true; }
@@ -22726,6 +22732,7 @@
         setTxt("nav-lbl-news", state.lang === "en" ? "News" : "Thông Báo");
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", state.lang === "en" ? "Notifications" : "Thông báo"); }
         if (typeof helpI18n === "function") helpI18n();
+        if (voiceCtl) voiceCtl.refresh();
         { const zf = $("btn-zoom-fit"); if (zf) { const t = state.lang === "en" ? "Fit to screen" : "Vừa khung"; zf.title = t; zf.setAttribute("aria-label", t); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
         if (typeof syncAppModeUI === "function") syncAppModeUI();
@@ -23719,6 +23726,36 @@
         on("btn-open-search", "click", openSearch);
         on("btn-fs-search", "click", openSearch);
         on("btn-close-search", "click", () => { const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
+        /* SKY-134: voice commands call the same functions as the buttons */
+        voiceCtl = window.SkyVoiceControl.init({
+          state, openSearch, switchTab, setSkyMode, setImmersive, setLanguage, showToast, goLiveTime, toggleTimelapse,
+          setTimeTier, sysLive, helpOpen, helpAsk, tmPause, spinMoving: () => !!spinMoving(),
+          tmPlaying: () => !!(tmTransport && tmTransport.playing()),
+          stopSpeech: () => { guideStop("voice"); storyStop("voice"); if (window.speechSynthesis) window.speechSynthesis.cancel(); },
+          resolve: (key) => { const R = registryEnsure(); return (R && (regEntryFor(key) || R.resolve(key))) || null; },
+          hasMatch: (q) => regSearch(q).length > 0,
+          search: (q) => helpDo("search:" + q),
+          openEntry: (e) => openRegEntry(e),
+          flyable: (id) => !!ckFlyableBody(id),
+          fly: (id) => { armCockpitDestination(id, { silent: true, fromHere: true }); launchCockpitTrip(); },
+          arm: (id) => armCockpitDestination(id),
+          openOrbit: (id) => openPlanetOrbitMode(id),
+          openSystem: (id) => openSystemView(id ? { select: id, focus: true, level: "solar" } : {}),
+          setYearOffset: (v) => setMillenniaYear(v), setEpochYears: (v) => setCosmicEpochYears(v),
+          tonight: () => { const i = $("tm-custom-datetime"); if (i) { i.value = toDateTimeLocalValue(new Date()).slice(0, 10) + "T21:00"; applyCustomDateTime(); } },
+          sysSpeed: sysSetSpeed, sysReverse: sysToggleReverse,
+          spin: (mode) => {
+            const B = window.SkyBodySpin, c = spinCtx;
+            if (!B || !c || !c.show) return false;
+            const e = B.effective(state.spin, c.dflt, c.hasReal);
+            if (mode === "faster" || mode === "slower") pressSpin(mode);
+            else if (mode === "stop" ? !e.paused : e.paused) pressSpin("toggle");
+            return true;
+          },
+          back: () => backStep(),
+          openPricing: () => openPricingModal(),
+          snapshot: () => snapOpen(),
+        });
         on("search-input", "input", (e) => {
           state.searchQuery = e.target.value;
           state.searchSimilarTargetId = ""; state.searchMore = 0;

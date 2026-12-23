@@ -289,11 +289,11 @@ Chủ dự án: "thêm tính năng play/pause để người dùng nhấn phát 
 
 **Test**: unit cho biên, đổi chiều, tạm dừng giữ đúng giá trị, `dt` lớn, symlog đơn điệu và đi qua 0. E2E: từ −7974 bấm tới tương lai thì năm tăng; dừng thì đứng yên; về quá khứ thì giảm; Từ đầu chạy tới biên thì tự dừng; cả hai cỡ màn, VI và EN.
 
-### [x] SKY-134. 
-
 ### [x] SKY-133b. Chỉnh sau khi xem ảnh
 
-Xong: tiêu đề bảng thời gian không bị cắt trên điện thoại; năm ghi "Năm 2026" / "2000 TCN"; bốn nút chạy một dòng, cùng chiều cao; chấm "đang bật" không đè chữ; thanh nhỏ kéo được trên PC; `app/astronomy/epoch-vec.js` tính tuế sai một lần mỗi khung hình (khớp công thức cũ dưới 0,001 độ).Điều khiển bằng giọng nói (Việt / Anh)
+Xong: tiêu đề bảng thời gian không bị cắt trên điện thoại; năm ghi "Năm 2026" / "2000 TCN"; bốn nút chạy một dòng, cùng chiều cao; chấm "đang bật" không đè chữ; thanh nhỏ kéo được trên PC; `app/astronomy/epoch-vec.js` tính tuế sai một lần mỗi khung hình (khớp công thức cũ dưới 0,001 độ).
+
+### [x] SKY-134. Điều khiển bằng giọng nói (Việt / Anh)
 
 Chủ dự án: "thêm tính năng giọng nói cho phép người dùng bấm vào để nói thay vì thao tác bằng tay, có thể tiếng Anh hoặc tiếng Việt".
 

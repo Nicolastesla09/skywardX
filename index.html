@@ -15761,9 +15761,19 @@
           || cat[0];
       }
 
-      function formatOrbitAltitude(dist, radiusKm, lang) {
+      /* A galaxy, nebula or cluster has no surface to be above: the readouts give its distance from us, or say it is unknown. */
+      function orbDsoDistance(obj, lang) {
+        if (!(window.SkyDsoApp && window.SkyDsoApp.has(obj))) return null;
+        const isEn = lang === "en";
+        const ly = Number.isFinite(obj.distLy) ? obj.distLy : (obj.catSrc ? NaN : parseDistLyFromString(obj.dist));
+        if (!(ly > 0)) return isEn ? "distance unknown" : "chưa rõ khoảng cách";
+        return fmtDistDisplay((isEn && obj.distEn) || obj.dist, lang) || formatDistance(ly, lang);
+      }
+      function formatOrbitAltitude(dist, radiusKm, lang, obj) {
         const isEn = lang === "en";
         if (orbBH()) return `r = ${(dist * 2.598).toFixed(1)} Rs`;
+        const far = orbDsoDistance(obj, lang);
+        if (far) return far;
         const rKm = radiusKm || 6371;
         const altKm = Math.max(5, Math.round((dist - 1.0) * rKm));
         if (altKm >= 1e6) return `${(altKm / 1e6).toFixed(2)}${isEn ? "M km" : " tr km"}`;
@@ -15931,9 +15941,9 @@
         if (sl && document.activeElement !== sl) sl.value = String(orbitDistToSlider(orb.targetDist));
 
         const rKm = ORBIT_RADII_KM[obj ? obj.id : ""] || 6371;
-        setTxt("orb-alt-readout", formatOrbitAltitude(orb.dist, rKm, state.lang));
+        setTxt("orb-alt-readout", formatOrbitAltitude(orb.dist, rKm, state.lang, obj));
         const zInfo = getOrbitZoneInfo(orb.dist);
-        updateOrbPeekMeta(formatOrbitAltitude(orb.dist, rKm, state.lang), zInfo);
+        updateOrbPeekMeta(formatOrbitAltitude(orb.dist, rKm, state.lang, obj), zInfo);
         syncZoomRockerPosition();
       }
 
@@ -20136,7 +20146,8 @@
         }
 
         const rKm = ORBIT_RADII_KM[obj ? obj.id : ""] || 6371;
-        const altTxt = formatOrbitAltitude(orb.dist, rKm, state.lang);
+        const altTxt = formatOrbitAltitude(orb.dist, rKm, state.lang, obj);
+        const isDso = !!orbDsoDistance(obj, state.lang);
         const zInfo = getOrbitZoneInfo(orb.dist);
         setTxt("orb-alt-readout", altTxt);
         updateOrbPeekMeta(altTxt, zInfo);
@@ -20159,8 +20170,9 @@
         } else {
           setTxt("hud-az", `LAT ${latSign}${Math.round(orb.latDeg)}° • LON ${Math.round(orb.lonDeg)}°`);
         }
-        setTxt("hud-alt", `${wAlt()} ${altTxt}`);
-        setTxt("hud-time-mini", `${orb.dist.toFixed(2)}R`);
+        if (isDso) setTxt("hud-az", state.lang === "en" ? "From us" : "Cách ta");   // no latitude on a galaxy or a nebula
+        setTxt("hud-alt", isDso ? altTxt : `${wAlt()} ${altTxt}`);
+        setTxt("hud-time-mini", isDso ? `${(orbHomeDist() / orb.dist).toFixed(1)}×` : `${orb.dist.toFixed(2)}R`);
       }
 
       function drawHorizonDisc3D() {

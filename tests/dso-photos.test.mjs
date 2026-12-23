@@ -105,12 +105,15 @@ test("manifest: sky placement is consistent with the picture", () => {
     if (!item.sky) continue;
     assert.ok(item.ra >= 0 && item.ra < 360 && Math.abs(item.dec) <= 90, item.id);
     assert.ok(Math.abs(item.fw / item.fh / (item.w / item.h) - 1) <= 0.02, item.id);
-    // A nebula picture can be no wider than its source frame, and its faintest outskirts are faded by the mask.
-    const reach = SRC.images.find((r) => r.id === item.id).kind === "frame" ? Math.min(item.morph.maj, Math.max(...SRC.images.find((r) => r.id === item.id).field || [item.morph.maj])) : item.morph.maj;
-    assert.ok(Math.max(item.fw, item.fh) >= 0.6 * reach, `${item.id} field ${item.fw}x${item.fh} want ${reach}`);
     const row = SRC.images.find((r) => r.id === item.id);
+    if (!item.morph || !row.object) continue; // no catalogue entry to compare with
+    // A nebula picture can be no wider than its source frame, and its faintest outskirts are faded by the mask.
+    const reach = row.kind === "frame" ? Math.min(item.morph.maj, Math.max(...row.field || [item.morph.maj])) : item.morph.maj;
+    assert.ok(Math.max(item.fw, item.fh) >= 0.6 * reach, `${item.id} field ${item.fw}x${item.fh} want ${reach}`);
     const dra = (item.ra - row.object[0]) * Math.cos((item.dec * Math.PI) / 180);
-    assert.ok(Math.abs(dra) * 60 < item.fw / 2 && Math.abs(item.dec - row.object[1]) * 60 < item.fh / 2, `${item.id} object outside picture`);
+    // For a nebula the catalogue point may sit in the faded margin of the source frame (NGC 2264: S Mon, at its top).
+    const [bw, bh] = row.kind === "frame" && row.field ? [Math.max(item.fw, row.field[0]), Math.max(item.fh, row.field[1])] : [item.fw, item.fh];
+    assert.ok(Math.abs(dra) * 60 < bw / 2 && Math.abs(item.dec - row.object[1]) * 60 < bh / 2, `${item.id} object outside picture`);
   }
 });
 

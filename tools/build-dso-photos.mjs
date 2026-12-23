@@ -252,6 +252,9 @@ async function bake(row) {
   const cover = row.feather === "coverage" ? await coverageWeight(data, W, H) : null;
   const noise = valueNoise(row.id);
   const nebula = row.kind === "frame" && row.crop === "full" ? await nebulaWeight(data, W, H, bg, row.id) : null;
+  // Planetaries and clusters in a star field: an uneven round fade, and for a planetary only the sky near the nebula
+  // (a frame full of field stars shows as a rectangle and costs most of the file).
+  const round = (row.kind === "planetary" || row.kind === "cluster") && row.crop === "full" ? unevenRadius(row.id, 2) : null;
   const darkRadius = row.kind === "dark" ? unevenRadius(row.id, 2.2) : null;
   const rgba = Buffer.alloc(n * 4);
   const margin = Math.max(3, Math.min(W, H) * 0.015);
@@ -269,6 +272,9 @@ async function bake(row) {
       w = cover(p);
     } else if (nebula) {
       w = nebula(i, j);
+    } else if (round) {
+      w = 1 - smooth(0.72, 1, round(x, y));
+      if (row.kind === "planetary" && radius) w *= 1 - smooth(1.7, 3, radius(i, j) * wobble);
     } else if (darkRadius) {
       w = 1 - smooth(0.45, 1, darkRadius(x, y));
     } else {
@@ -307,7 +313,7 @@ async function bake(row) {
     // Star fields and survey noise can exceed the budget. A slightly smaller picture looks far better than a low
     // quality one (coarse alpha shows as rings and blotches), so shrink before lowering the quality further.
     let w, h, q, out, shrink;
-    search: for (shrink of [1, 0.88, 0.78, 0.68, 0.6, 0.52, 0.45]) {
+    search: for (shrink of [1, 0.88, 0.78, 0.68, 0.6, 0.52, 0.45, 0.4]) {
       const k = Math.min(1, (size.px * shrink) / long);
       w = Math.max(1, Math.round(CW * k)); h = Math.max(1, Math.round(CH * k));
       const small = await sharp(crop, { raw: { width: CW, height: CH, channels: 4 } }).resize(w, h, { fit: "fill" }).raw().toBuffer();

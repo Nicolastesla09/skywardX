@@ -28,6 +28,8 @@ sky background removed and edges feathered. CC BY 4.0: https://creativecommons.o
 | M45 | NASA/JPL-Caltech | PD-NASA | https://images.nasa.gov/details/PIA09262 |
 | M13 | Sloan Digital Sky Survey (SDSS), via Legacy Surveys viewer | CC BY 4.0 | https://www.sdss.org |
 | NGC5139 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0844a/ |
+| M44 | Sloan Digital Sky Survey (SDSS), via Legacy Surveys viewer | CC BY 4.0 | https://www.sdss.org |
+| M7 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1406a/ |
 | C103 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1816a/ |
 | M17 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1537a/ |
 | NGC6334 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1003a/ |
@@ -45,11 +47,14 @@ sky background removed and edges feathered. CC BY 4.0: https://creativecommons.o
 | NGC2024 | ESO/J. Emerson/VISTA. Acknowledgment: Cambridge Astronomical Survey Unit | CC BY 4.0 | https://www.eso.org/public/images/eso0949a/ |
 | NGC2014 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1335a/ |
 | C56 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso2019a/ |
+| NGC2899 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso2012a/ |
 | NGC6781 | ESO | CC BY 4.0 | https://www.eso.org/public/images/ngc6781-potw/ |
+| IC1295 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1317a/ |
 | ESO378-1 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1532a/ |
 | ABELL21 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1520a/ |
 | ABELL33 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1412a/ |
 | C74 | ESO | CC BY 4.0 | https://www.eso.org/public/images/ngc3132-cc/ |
+| NGC5189 | ESO | CC BY 4.0 | https://www.eso.org/public/images/potw1012a/ |
 | IC5148 | ESO | CC BY 4.0 | https://www.eso.org/public/images/potw1242a/ |
 | C69 | ESA/Webb, NASA & CSA, K. Noll, J. Kastner, M. Zamani (ESA/Webb) | CC BY 4.0 | https://esawebb.org/images/weic2517d/ |
 | C6 | NASA, ESA, HEIC, and the Hubble Heritage Team (STScI/AURA); Acknowledgment: R. Corradi (Isaac Newton Group of Telescopes, Spain) and Z. Tsvetanov (NASA) | PD-NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-caldwell-catalog/caldwell-6/ |

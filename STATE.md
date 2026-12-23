@@ -114,7 +114,9 @@ Xong: bỏ toàn bộ việc ép tắt lớp hiển thị khi ẩn (`IMM_FLAGS`,
 
 **Test:** e2e "SKY-119" so `hits()`, `projectedHits()`, `moonNdc()` và 6 cờ `state.show*` trước và sau khi bấm. Không test cũ nào nhắc tới `immersive`.
 
-### [ ] SKY-120. Vệ tinh có tên, chạm được trong Soi 3D
+### [x] SKY-120
+
+Xong: chế độ Bề Mặt có đủ vệ tinh chính, có tên và bấm được (Sao Hỏa 2, Sao Mộc 4, Sao Thổ 7, Sao Thiên Vương 5, Triton, Charon), mỗi vệ tinh mang vẻ riêng; nút Vệ tinh ẩn cả hình lẫn tên. Lưu ý: ở mức zoom mặc định trên điện thoại, vệ tinh xa của Sao Thổ nằm ngoài màn hình, cần thu nhỏ.. Vệ tinh có tên, chạm được trong Soi 3D
 
 - `configureOrbitMoons` (5197): bỏ bảng `specs` của Mars và Saturn, lấy từ `SkyMoons.listFor(targetId)`; thêm Uranus, Neptune, Pluto. Giữ nguyên nhánh vị trí thật của Trái Đất và Sao Mộc.
 - Tăng pool `moonMeshes`/`moonMats`/`moonTracks` (3177) từ 4 lên 7. Vật liệu dùng `SkyMoonLooks.moonMaterial(THREE, id)`; phải cập nhật uniform hướng Mặt Trời của nó (cần xác minh tên uniform trong `sky-moons.js`), nếu vướng thì tạm giữ material cũ với màu `LOOK`.
@@ -124,7 +126,9 @@ Xong: bỏ toàn bộ việc ép tắt lớp hiển thị khi ẩn (`IMM_FLAGS`,
 
 **Nghiệm thu:** Soi 3D Sao Thổ có 7 vệ tinh có tên, chạm được; Thiên Vương 5; Hải Vương có Triton; Diêm Vương có Charon.
 
-### [ ] SKY-121. Hành tinh còn thiếu trong Du hành
+### [x] SKY-121. Hành tinh còn thiếu trong Du hành
+
+Xong: bay tới Sao Thiên Vương, Sao Hải Vương, Diêm Vương, Trái Đất thấy quả cầu (không còn hiện thành ngôi sao); bản đồ 2K được nạp khi đổi đích. Thiên Vương và Diêm Vương còn là màu trơn (đã chỉnh tối để ra đúng màu trên màn hình), đợt bề mặt làm sau.
 
 - `createPlanetRegistry`: thêm Uranus `#A9DDE3`, Neptune `#4F74D9`, Pluto `#CDB59A`, Earth.
 - `updateHeroTarget`: gọi `engine.ensureOrbitTextures(id)` **một lần khi đổi đích** và gán `*_map_hd` khi có (Neptune, Earth, Mars, Jupiter, Saturn đã có bản 2K). Uranus và Pluto dùng màu trơn, đợt bề mặt sẽ làm sau.
@@ -238,6 +242,77 @@ Xong: bỏ toàn bộ việc ép tắt lớp hiển thị khi ẩn (`IMM_FLAGS`,
 3. Màu vành đai: tự chỉnh theo ảnh NASA hay dùng bảng của Björn Jónsson có ghi nguồn? **Mặc định: tự chỉnh.**
 
 Ghi chú nghiên cứu cho tinh vân, bề mặt hành tinh, Sao Hỏa và Titan vẫn giữ, sẵn sàng làm tiếp.
+
+### [x] SKY-135. Bảng công cụ kéo được, bỏ khối chữ nguồn
+
+Xong: `app/ui/panel-drag.js` + `assets/panel-drag.css`. Bảng công cụ kéo được trên mọi màn; Phòng Thí Nghiệm, nhiệm vụ, sao băng, Đêm nay, thanh thời gian chỉ kéo được trên màn rộng (chỉ gắn kéo, không đổi logic thanh thời gian). Bốn dòng nguồn chuyển sang tab Tôi, mục "Nguồn & giấy phép". Nút trong bảng xuống dòng thay vì cắt "…", trạng thái bật có chấm ở góc và `aria-pressed`.
+
+Chủ dự án (ảnh bảng "Công cụ & lớp hiển thị"): "cho phép drag tùy thích và xóa cái kia đi" (khối chữ nguồn ở cuối bảng bị gạch chéo).
+
+1. **Kéo tùy thích**: module mới `app/ui/panel-drag.js` (UMD `window.SkyPanelDrag`, `attach(panel, handle, opts)`), phần tính vị trí thuần để unit test.
+   - Nắm thanh tiêu đề của `#sky-tools-popover` để kéo, bằng chuột và ngón tay (pointer events, `touch-action:none` chỉ trên thanh tiêu đề). Con trỏ `grab`, có vạch nắm nhỏ. Nút ✕ và các nút khác vẫn bấm bình thường; chỉ tính là kéo sau 5 px.
+   - Không bao giờ mất bảng: kẹp trong khung trời, thanh tiêu đề và ✕ luôn thấy được; xoay máy hay đổi cỡ cửa sổ thì kẹp lại. Bảng cao hơn màn thì cuộn bên trong.
+   - Nhớ chỗ đã đặt trên máy (localStorage, bọc try/catch), lưu riêng cho màn hẹp và màn rộng. Bấm đúp thanh tiêu đề thì về chỗ mặc định.
+   - Kéo bảng không được làm xoay bầu trời và không mở thẻ thiên thể. Bàn phím: thanh tiêu đề nhận focus, phím mũi tên dời 16 px.
+   - Làm đồng bộ trên PC: dùng cùng module cho các bảng nổi khác (Phòng Thí Nghiệm, nhiệm vụ, sao băng, Đêm nay, thanh thời gian). Trên điện thoại các bảng đó vẫn là tấm trượt từ dưới lên, không đổi; riêng bảng công cụ kéo được trên cả hai.
+2. **Bỏ 4 dòng nguồn** (`tex-credits`, `const-art-credits`, `con-data-credits`, `voice-credits`) khỏi bảng. Giấy phép CC BY, Free Art License và BSD bắt buộc ghi nguồn, nên chuyển nguyên văn cùng link sang mục **"Nguồn & giấy phép"** ở tab Tôi (`#pf-pane-account`), đóng sẵn, chạm mới mở. Giữ nguyên id và chỗ `setTxt` để đổi VI/EN vẫn chạy. Nguồn mới (Cassini UVIS, ảnh ESO/NASA) sau này thêm vào mục này, không thêm vào bảng công cụ.
+3. **Chữ bị cắt trong nút** ("Vệ tinh: …", "Hoàng Đạo…", "Hình chò…", "Khí quyển…"): không dùng "…" nữa. Nhãn ngắn, trạng thái bật/tắt thể hiện bằng màu cộng dấu chấm và `aria-pressed`, hoặc cho xuống dòng. Kiểm cả EN.
+
+Test: unit cho phần kẹp vị trí; E2E kéo bằng chuột và chạm, tải lại trang vẫn đúng chỗ, thu nhỏ cửa sổ vẫn thấy ✕, bảng không còn chữ nguồn, tab Tôi có đủ 4 nguồn với link mở được, không nút nào trong bảng bị cắt chữ (`scrollWidth <= clientWidth`) ở 412×900 và 1366×768, VI và EN.
+
+### [x] SKY-133. Chạy / dừng dòng thời gian
+
+Xong: gộp `app/core/time-play.js`, thêm `app/ui/time-transport.js` + `assets/time-transport.css`. Hàng nút Từ đầu / Về quá khứ / Tới tương lai / tốc độ ở cả Thiên niên kỷ và Kỷ nguyên; khi chạy thu thành thanh nhỏ; hàng Ngày & Giờ có thêm ◀ 600x. Đo trên máy này (Chromium, GPU thật): mỗi khung hình tốn script khoảng 3-5 ms khi đứng, 12-25 ms khi đang chạy; màn 1366 giảm từ 28 còn 19 khung hình/giây. Chưa tối ưu (nghi do tính lại vị trí danh mục mỗi khung hình, chưa đo riêng). Chưa thử trên điện thoại thật. SKY-134 chỉ mới gộp module, chưa gắn.
+
+Chủ dự án: "thêm tính năng play/pause để người dùng nhấn phát là đi 1 mạch tại điểm bắt đầu tới khi kết thúc, hoặc play tại vị trí năm đó tới tương lai hoặc quá khứ".
+
+**Module mới `app/core/time-play.js`** (UMD `window.SkyTimePlay`, thuần toán, không DOM):
+- `RANGES`: `millennia` −10.000 … +100.000 năm (đúng thanh trượt), `cosmic` −4 … +5 tỷ năm (đúng hai nút ngoài cùng).
+- `create({tier, value, dir, speed})` trả `{ step(dtSec), pause(), resume(), setDir(±1), setSpeed(k), seek(v), state() }`. `state()` = `{tier, value, dir, speed, playing, ended, progress}`.
+- Thiên niên kỷ chạy đều: 1x = 1.000 năm/giây, cả dải khoảng 110 giây. Kỷ nguyên chạy theo thang symlog (hằng số 10 triệu năm) để đoạn quanh hiện tại không vụt qua; 1x = cả dải khoảng 60 giây. Ghi rõ trên màn "gần hiện tại chạy chậm lại" vì tốc độ không đều.
+- Tốc độ 0,5x / 1x / 2x / 4x. `dt` kẹp tối đa 0,1 giây để đổi tab về không nhảy vọt. Tới biên thì dừng đúng biên, `ended=true`, không lặp.
+- `fromStart()` đặt về đầu dải rồi chạy tới tương lai.
+- `milestones(tier, a, b)`: các mốc vừa đi qua giữa hai giá trị. Chỉ dùng mốc app đã có số (Thuban, hiện tại, Vega…), không thêm mốc không nguồn.
+
+**Giao diện** trong `#tm-panel-millennia` và `#tm-panel-cosmic`, cùng một hàng nút:
+`[⏮ Từ đầu] [◀ Về quá khứ] [▶ Tới tương lai] [1x]`. Nút đang chạy đổi thành `⏸ Tạm dừng`; bấm lại chạy tiếp từ năm đang đứng. Bấm chiều kia thì đổi chiều ngay. Đứng ở biên thì nút hướng ra ngoài biên bị mờ. Nút ≥ 44 px trên điện thoại.
+- Hàng Ngày & Giờ: `▶ 600x` thêm chiều lùi cho nhất quán.
+- Khi chạy, bảng thu gọn thành một thanh nhỏ (năm đang tới, ⏸, chiều, tốc độ, ✕) để thấy bầu trời; tạm dừng thì mở lại. Áp dụng cả PC và điện thoại.
+- Kéo thanh trượt, gõ năm, bấm mốc: tạm dừng tại đó. LIVE / Hiện tại: dừng và về hiện tại. Đổi tab thời gian, sang màn khác không dùng năm giả lập, hoặc ẩn trang: tạm dừng.
+- 👁 ẩn thanh công cụ thì vẫn chạy.
+
+**Hiệu năng**: không gọi `setMillenniaYear` / `setCosmicEpochYears` 60 lần mỗi giây vì chúng ghi nhiều DOM. Tách phần đặt giá trị (mỗi khung hình) khỏi phần ghi chữ (tối đa 5 lần/giây, và luôn ghi lần cuối khi dừng). Coi như đang chuyển động ở chỗ tính `moving` (~21486). Đo thời gian mỗi khung hình trước và sau, ghi số thật.
+
+**Test**: unit cho biên, đổi chiều, tạm dừng giữ đúng giá trị, `dt` lớn, symlog đơn điệu và đi qua 0. E2E: từ −7974 bấm tới tương lai thì năm tăng; dừng thì đứng yên; về quá khứ thì giảm; Từ đầu chạy tới biên thì tự dừng; cả hai cỡ màn, VI và EN.
+
+### [x] SKY-134. 
+
+### [x] SKY-133b. Chỉnh sau khi xem ảnh
+
+Xong: tiêu đề bảng thời gian không bị cắt trên điện thoại; năm ghi "Năm 2026" / "2000 TCN"; bốn nút chạy một dòng, cùng chiều cao; chấm "đang bật" không đè chữ; thanh nhỏ kéo được trên PC; `app/astronomy/epoch-vec.js` tính tuế sai một lần mỗi khung hình (khớp công thức cũ dưới 0,001 độ).Điều khiển bằng giọng nói (Việt / Anh)
+
+Chủ dự án: "thêm tính năng giọng nói cho phép người dùng bấm vào để nói thay vì thao tác bằng tay, có thể tiếng Anh hoặc tiếng Việt".
+
+**Nguyên tắc**: bấm mới nghe, bấm lại hoặc im lặng thì tắt; không bao giờ nghe ngầm. Lệnh thanh toán, đăng nhập, xoá, gửi góp ý, chia sẻ: giọng nói chỉ được mở trang, không bấm hộ bước cuối.
+
+**`app/core/voice-commands.js`** (UMD `window.SkyVoice`, thuần, không DOM): `parse(text, lang, ctx)` trả `{intent, args, confidence, say}`.
+- Chuẩn hoá: bỏ dấu, bỏ từ đệm ("ơi", "giúp tao", "please"), số viết bằng chữ Việt và Anh, "trước công nguyên/TCN/BC". Nhận cả tiếng Việt không dấu và lỗi nghe thường gặp.
+- Ý định: `show` (mở/tìm/bay tới một thiên thể), `view` (vòm trời, quả cầu, du hành, soi 3D, bản đồ vũ trụ), `zoom`, `turn` (nhìn hướng bắc, lên, xuống), `time.set`, `time.play` (tới tương lai / về quá khứ / từ đầu), `time.pause`, `time.now`, `layer` (bật/tắt chòm sao, nhãn, khí quyển), `ui.hide`/`ui.show`, `spin` (nhanh/chậm/đứng yên), `lang`, `back`, `close`, `help`, `ask` (câu hỏi, chuyển cho `SkyHelpChat.answer`), `unknown`.
+- "Sao Kim" và "Kim Ngưu", "Sao Hoả" và "sao Hoả tinh", "dừng" lúc tàu đang bay và lúc thời gian đang chạy: xử lý theo `ctx`. Không chắc thì trả tối đa 3 lựa chọn để người dùng chạm, không đoán bừa.
+
+**`app/ui/voice-input.js`** (UMD `window.SkyVoiceInput`): một giao diện chung `available() / start({lang}) / stop()` và sự kiện `partial`, `final`, `error`, `end`.
+- Web: `SpeechRecognition || webkitSpeechRecognition`, `vi-VN` / `en-US`, `interimResults`. Firefox và vài trình duyệt không có: nút vẫn hiện, bấm vào nói rõ là trình duyệt này chưa hỗ trợ và mở ô tìm kiếm.
+- App Android: chưa xác nhận được WebView có API này hay không, nên coi như không có và dùng plugin Capacitor; người code phải dò tính năng lúc chạy, không dựa vào giả định. Dự án đang ở Capacitor 8.7.1, còn bản mới nhất của `@capacitor-community/speech-recognition` (9.0.0, MIT) đòi Capacitor 9: chọn bản plugin tương thích 8, kiểm `peerDependencies` trước khi cài, không nâng Capacitor. Thêm quyền `RECORD_AUDIO`, chỉ hỏi khi bấm nút lần đầu.
+- Lỗi: từ chối micro, không có mạng, không nghe thấy gì, máy không có dịch vụ giọng nói; mỗi lỗi một câu ngắn có cách xử lý.
+- Khi bắt đầu nghe thì tạm dừng mọi giọng đọc của app, để app không tự nghe chính nó.
+
+**Giao diện**: nút 🎤 cạnh ô tìm kiếm và trong hàng nút trên bầu trời; khác hẳn nút giọng đọc màu xanh đang có. Khi nghe: thanh nhỏ ở dưới hiện chữ đang nghe được, nút đổi VI | EN, nút dừng, rồi một dòng "Đã hiểu: …". Lần đầu có gợi ý 4 câu mẫu. Mọi chữ hiện ra qua `textContent`. `aria-live`, ≥ 44 px, dùng được bằng bàn phím.
+
+**Quyền riêng tư**: app không ghi và không lưu âm thanh. Nhưng dịch vụ nhận giọng nói của trình duyệt hoặc điện thoại có thể gửi âm thanh lên máy chủ của hãng (ví dụ Chrome). Phải nói rõ một lần trước khi bật micro lần đầu. `_headers`: thêm `microphone=(self)`. Khi phát hành lên Google Play, chủ dự án phải tự cập nhật mục Data safety.
+
+**Test**: unit cho bảng ít nhất 120 câu Việt/Anh có và không dấu, gồm câu phải trả `unknown`. E2E với bộ nhận giọng nói giả: nói "bay tới sao Hoả", "chạy tới tương lai", "dừng lại", "show me Saturn", từ chối quyền, trình duyệt không hỗ trợ. Giọng nói thật phải thử tay trên Chrome PC và điện thoại Android; chưa thử thì ghi là chưa thử.
+
+**Thứ tự gắn vào app**: SKY-133 ngay sau SKY-119. SKY-134 sau SKY-122 vì lệnh giọng nói gọi lại các nút của những ticket đó.
 
 # Đợt 2: thiên hà, tinh vân, cụm sao thật
 

@@ -2785,46 +2785,57 @@ test("SKY-117b: the guide invitation and player never sit on an open page or car
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       const errors = [], size = w + "x" + h;
       page.on("pageerror", (e) => errors.push(String(e)));
-      await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) {} });
+      await page.addInitScript(() => {
+        try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) {}
+        // the invitation hides itself after 10 s; on a slow machine this test is longer than that, so hold that one timer
+        const timeout = window.setTimeout.bind(window);
+        window.setTimeout = (fn, ms, ...rest) => timeout(fn, ms === 10000 ? 3600000 : ms, ...rest);
+      });
       await page.goto(srv.url);
       await page.waitForFunction(() => document.readyState === "complete");
       await page.waitForFunction(() => !document.getElementById("guide-offer").hidden, null, { timeout: 20000 });
+      // the app follows pages by a 400 ms tick, later on a busy machine: wait for the state, not for a time
+      const until = (fn, arg, message) => page.waitForFunction(fn, arg, { timeout: 30000 }).catch(() => assert.fail(message));
+      const offerIs = (want, message) => until((want) => { const o = document.getElementById("guide-offer"); return (!o.hidden && o.getBoundingClientRect().height > 0) === want; }, want, message);
+      const openCover = async (id, btn) => { await click(btn); await until((id) => { const c = document.getElementById(id); return !c.classList.contains("hidden") && c.getBoundingClientRect().height > 4; }, id, size + " " + id + " opens"); };
       const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
       const shown = (sel) => visible(page, sel);
       const COVERS = [["search-drawer", "btn-open-search"], ["cockpit-route-sheet", "ck-btn-route"], ["location-sheet", "btn-sky-location"], ["habitable-drawer", "ck-btn-habitable"]];
-      const close = async (id) => { await page.evaluate((id) => document.getElementById(id).classList.add("hidden"), id); await page.waitForTimeout(700); };
+      const close = (id) => page.evaluate((id) => document.getElementById(id).classList.add("hidden"), id);
       // the invitation waits while a page is open and comes back afterwards
       for (const [id, btn] of COVERS) {
-        await click(btn); await page.waitForTimeout(900);
-        assert.equal(await shown("#guide-offer"), false, size + " no invitation over " + id);
+        await openCover(id, btn);
+        await offerIs(false, size + " no invitation over " + id);
         await close(id);
-        assert.equal(await shown("#guide-offer"), true, size + " the invitation is back after " + id);
+        await offerIs(true, size + " the invitation is back after " + id);
       }
       // while it is being read, the player sits on the bottom edge and the page gives it room
       await page.click("#guide-offer-play");
-      await page.waitForTimeout(500);
+      await until(() => document.getElementById("guide-bar").getBoundingClientRect().height > 0, null, size + " the player opens");
       const room = async (id) => page.evaluate((id) => {
         const c = document.getElementById(id), b = document.getElementById("guide-bar");
         const r = c.getBoundingClientRect(), br = b.getBoundingClientRect(), edge = parseFloat(getComputedStyle(c).borderBottomWidth) || 0;
         return { bar: !b.hidden && br.height > 0, barTop: br.top, barBottom: br.bottom, contentBottom: r.bottom - edge, coverBottom: r.bottom };
       }, id);
       for (const [id, btn] of COVERS) {
-        await click(btn); await page.waitForTimeout(900);
+        await openCover(id, btn);
+        await until((id) => document.getElementById(id).classList.contains("guide-room"), id, size + " room is made on " + id);
         const g = await room(id);
         assert.ok(g.bar, size + " the player stays on " + id);
         assert.ok(g.barTop >= g.contentBottom - 1 && g.barBottom <= g.coverBottom + 1, size + " the player has its own room on " + id + " " + JSON.stringify(g));
         await close(id);
-        const after = await page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)).borderBottomWidth) || 0, id);
-        assert.ok(after < 2, size + " the room is given back by " + id);
+        await until((id) => (parseFloat(getComputedStyle(document.getElementById(id)).borderBottomWidth) || 0) < 2, id, size + " the room is given back by " + id);
       }
-      await click("btn-open-search");
+      await openCover("search-drawer", "btn-open-search");
       await page.fill("#search-input", "Sirius");
-      await page.waitForTimeout(700);
+      await until(() => !!document.querySelector("#search-results-list [data-pick-id]"), null, size + " a search result");
       await page.evaluate(() => document.querySelector("#search-results-list [data-pick-id]").click());
-      await page.waitForTimeout(1500);
-      if (await page.evaluate(() => document.getElementById("detail-sheet").classList.contains("hidden"))) { await click("thud-btn-info"); await page.waitForTimeout(900); }
-      let g = await room("detail-sheet");
-      if (!g.bar) { await page.evaluate(() => document.querySelector("#detail-sheet [data-guide]") && document.querySelector("#detail-sheet [data-guide]").click()); await page.waitForTimeout(600); g = await room("detail-sheet"); }
+      await until(() => ["detail-sheet", "target-hud"].some((id) => { const e = document.getElementById(id); return !e.classList.contains("hidden") && e.getBoundingClientRect().height > 4; }), null, size + " Sirius is picked");
+      if (await page.evaluate(() => document.getElementById("detail-sheet").classList.contains("hidden"))) await click("thud-btn-info");
+      await until(() => !document.getElementById("detail-sheet").classList.contains("hidden"), null, size + " the detail card opens");
+      if (!(await room("detail-sheet")).bar) await page.evaluate(() => { const b = document.querySelector("#detail-sheet [data-guide]"); if (b) b.click(); });
+      await until(() => document.getElementById("detail-sheet").classList.contains("guide-room"), null, size + " room is made under the detail card");
+      const g = await room("detail-sheet");
       assert.ok(g.bar, size + " the player is up with the detail card");
       assert.ok(g.barTop >= g.contentBottom - 1 && g.barBottom <= g.coverBottom + 1, size + " the player has its own room under the detail card " + JSON.stringify(g));
       assert.deepEqual(errors, [], size);
@@ -2867,6 +2878,8 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
   try {
     for (const [w, h] of [[412, 900], [1366, 768]]) {
       const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      // the moons stand where they really are, so at some hours one is behind its planet: the test keeps one hour
+      await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
       const cockpit = async (id, p) => { await page.evaluate(([id, p]) => window.__skyDebug.startCockpit(id, p), [id, p]); await page.waitForTimeout(1500); };
       await cockpit("Saturn", 1);
       for (const moon of ["Titan", "Enceladus", "Rhea", "Iapetus"]) {
@@ -3037,5 +3050,310 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
       assert.deepEqual(errors, [], size);
       await page.close();
     }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-135: the tools panel drags anywhere and stays, its credits live on the Me tab, no label is cut", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  const rect = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
+  const openTools = async (page) => { await page.evaluate(() => { const p = document.getElementById("sky-tools-popover"); if (p.classList.contains("hidden")) document.getElementById("btn-toggle-tools").click(); }); await page.waitForTimeout(400); };
+  const inSky = async (page, sel, msg) => {
+    const s = await rect(page, "#sky-stage");
+    for (const part of [sel, "#btn-close-tools", "#tools-title"]) {
+      const r = await rect(page, part);
+      assert.ok(r.w > 0 && r.x >= s.x - 1 && r.y >= s.y - 1 && r.x + r.w <= s.x + s.w + 1 && r.y + r.h <= s.y + s.h + 1, msg + " " + part + " inside the sky " + JSON.stringify({ r, s }));
+    }
+  };
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) for (const lang of ["vi", "en"]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      await openTools(page);
+      // credits are gone from the panel, and no label is cut
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#sky-tools-popover :is(#tex-credits,#const-art-credits,#con-data-credits,#voice-credits)").length), 0, size);
+      const cut = await page.evaluate(() => [...document.querySelectorAll("#sky-tools-popover button, #sky-tools-popover button span")]
+        .filter((e) => e.getBoundingClientRect().width > 0 && (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 || getComputedStyle(e).textOverflow === "ellipsis"))
+        .map((e) => e.id + ":" + e.textContent.trim()));
+      assert.deepEqual(cut, [], size + " cut labels");
+      await inSky(page, "#sky-tools-popover", size + " first open");
+      // on/off is said to a screen reader too
+      const p0 = await page.getAttribute("#btn-toggle-labels", "aria-pressed");
+      await page.click("#btn-toggle-labels");
+      assert.notEqual(await page.getAttribute("#btn-toggle-labels", "aria-pressed"), p0, size + " aria-pressed follows");
+      await page.click("#btn-toggle-labels");
+      // drag with the mouse by the title bar
+      const a = await rect(page, "#sky-tools-popover"), t = await rect(page, "#tools-title");
+      const look = () => page.evaluate(() => window.__skyDebug.projectedHits().slice(0, 5));
+      const v0 = await look();
+      await page.mouse.move(t.x + 20, t.y + t.h / 2);
+      await page.mouse.down();
+      await page.mouse.move(t.x + 20 - 60, t.y + t.h / 2 + 40, { steps: 6 });
+      await page.mouse.up();
+      const b = await rect(page, "#sky-tools-popover");
+      assert.ok(Math.abs(b.x - (a.x - 60)) <= 2 || b.x <= 2, size + " moved left " + a.x + " -> " + b.x);
+      assert.ok(b.y !== a.y || a.h > 500, size + " moved down " + a.y + " -> " + b.y);
+      for (const o of await look()) { const p = v0.find((x) => x.id === o.id); if (p) assert.ok(Math.hypot(o.x - p.x, o.y - p.y) < 8, size + " the sky did not turn " + o.id); }
+      assert.equal(await page.evaluate(() => !!(window.SkyCard && window.SkyCard.isOpen())), false);
+      // far outside: still on screen
+      await page.mouse.move((await rect(page, "#tools-title")).x + 10, (await rect(page, "#tools-title")).y + 5);
+      await page.mouse.down();
+      await page.mouse.move(-500, -500, { steps: 4 });
+      await page.mouse.up();
+      await inSky(page, "#sky-tools-popover", size + " dragged out");
+      // arrows move it 16 px
+      const k0 = await rect(page, "#sky-tools-popover");
+      await page.focus("#sky-tools-popover .pd-handle");
+      await page.keyboard.press("ArrowRight");
+      assert.ok(Math.abs((await rect(page, "#sky-tools-popover")).x - k0.x - 16) <= 1, size + " arrow key");
+      // the place is remembered
+      const kept = await rect(page, "#sky-tools-popover");
+      await page.reload();
+      await page.waitForFunction(() => window.__skyDebug && window.SkyWebGLEngine, null, { timeout: 60000 });
+      await page.waitForTimeout(2500);
+      await openTools(page);
+      const again = await rect(page, "#sky-tools-popover");
+      assert.ok(Math.abs(again.x - kept.x) <= 1 && Math.abs(again.y - kept.y) <= 1, size + " remembered " + JSON.stringify({ kept, again }));
+      // a smaller window keeps the close button reachable
+      await page.setViewportSize({ width: w > 900 ? 1100 : 360, height: 640 });
+      await page.waitForTimeout(900);
+      await openTools(page);
+      await inSky(page, "#sky-tools-popover", size + " smaller window");
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(900);
+      // double click on the title bar: back to the default place
+      await openTools(page);
+      const tt = await rect(page, "#tools-title");
+      await page.mouse.dblclick(tt.x + 15, tt.y + tt.h / 2);
+      await page.waitForTimeout(300);
+      const d = await rect(page, "#sky-tools-popover");
+      assert.ok(Math.abs(d.x - a.x) <= 2 && Math.abs(d.y - a.y) <= 2, size + " default again " + JSON.stringify({ a, d }));
+      // the close button still works
+      await page.click("#btn-close-tools");
+      assert.equal(await visible(page, "#sky-tools-popover"), false);
+      // the credits: on the Me tab, closed until asked, links that resolve
+      await page.click("#app-bottom-nav [data-tab=settings]");
+      await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => document.getElementById("pf-sources").open), false, size + " closed");
+      await page.click("#pf-sources > summary");
+      for (const id of ["tex-credits", "const-art-credits", "con-data-credits", "voice-credits"]) {
+        assert.equal(await page.isVisible("#pf-sources #" + id), true, size + " " + id);
+        const href = await page.evaluate((id) => document.getElementById(id).parentElement.querySelector("a").href, id);
+        assert.equal((await page.request.get(href)).status(), 200, href);
+      }
+      assert.match(await page.textContent("#pf-sources"), lang === "en" ? /Sources & licences[\s\S]*Constellation art/ : /Nguồn & giấy phép[\s\S]*Hình chòm sao/, size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+    // a finger drags it too (phone)
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, hasTouch: true, isMobile: true });
+    const { page } = await openSky({ newPage: () => ctx.newPage() }, srv.url, 412, 900);
+    await openTools(page);
+    const a = await rect(page, "#sky-tools-popover"), t = await rect(page, "#tools-title");
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    await touch("touchStart", t.x + 20, t.y + 8);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", t.x + 20 - 10 * i, t.y + 8);
+    await touch("touchEnd");
+    await page.waitForTimeout(300);
+    assert.ok((await rect(page, "#sky-tools-popover")).x < a.x - 30, "finger drag");
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-133: one press plays the timeline to the future or the past, pauses, plays from the start and stops at the end", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h, lang] of [[412, 900, "vi"], [1366, 768, "en"]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      const time = () => page.evaluate(() => window.__skyDebug.timeValues());
+      const until = (fn, message) => page.waitForFunction(fn, null, { timeout: 30000 }).catch(() => assert.fail(size + " " + message));
+      const sheet = () => visible(page, "#time-machine-bar"), mini = () => visible(page, "#tm-mini");
+      const fwd = '#tm-panel-millennia [data-tm="fwd"]', back = '#tm-panel-millennia [data-tm="back"]';
+      await page.evaluate(() => document.getElementById("btn-toggle-timemachine").click());
+      await page.click("#tm-tier-millennia");
+      await page.evaluate(() => window.__skyDebug.setYear(-7974));
+      for (const sel of [fwd, back, '#tm-panel-millennia [data-tm="start"]', '#tm-panel-millennia [data-tm="speed"]']) {
+        const r = await page.locator(sel).boundingBox();
+        assert.ok(r && r.height >= 44 && r.width >= 44, size + " " + sel + " " + JSON.stringify(r));
+      }
+      // forward from where it stands: the sheet folds into the small bar and the year climbs
+      await page.click(fwd);
+      assert.equal(await sheet(), false, size + " sheet folded");
+      assert.equal(await mini(), true, size + " mini bar");
+      await until(() => window.__skyDebug.timeValues().year > -6500, "the year climbs");
+      await page.click("#tm-mini-pp");
+      assert.equal(await sheet(), true, size + " sheet back");
+      assert.equal(await mini(), false);
+      const stopped = (await time()).year;
+      await page.waitForTimeout(700);
+      assert.equal((await time()).year, stopped, size + " stands still when paused");
+      assert.equal(await page.inputValue("#tm-year-slider") !== "-7974", true, size + " the slider was written");
+      // into the past
+      await page.click(back);
+      await page.waitForFunction((y) => window.__skyDebug.timeValues().year < y - 300, stopped, { timeout: 30000 });
+      // change direction and speed on the small bar; Back pauses and reopens the sheet
+      await page.click("#tm-mini-dir");
+      await page.click("#tm-mini-speed");
+      assert.equal((await page.textContent("#tm-mini-speed")).trim(), "2x", size);
+      assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+      assert.equal((await time()).playing, false);
+      assert.equal(await sheet(), true, size + " Back reopens the sheet");
+      // from the start
+      await page.click('#tm-panel-millennia [data-tm="start"]');
+      let t = await time();
+      assert.ok(t.playing && t.year <= -8000, size + " starts at the beginning " + JSON.stringify(t));
+      // the eye button does not stop it
+      await page.evaluate(() => document.getElementById("btn-immersive").click());
+      const a = (await time()).year;
+      await page.waitForFunction((y) => window.__skyDebug.timeValues().year > y + 300, a, { timeout: 30000 });
+      await page.evaluate(() => document.getElementById("btn-immersive-show").click());
+      await page.click("#tm-mini-pp");
+      // runs into the end and stops there by itself
+      await page.evaluate(() => window.__skyDebug.setYear(96000));
+      await page.click(fwd);
+      await until(() => !window.__skyDebug.timeValues().playing, "stops at the end");
+      assert.equal((await time()).year, 100000, size);
+      assert.equal(await sheet(), true, size + " sheet after the end");
+      assert.equal(await page.isDisabled(fwd), true, size + " no further forward");
+      assert.equal(await page.isDisabled(back), false);
+      // epochs: forward, then another tab pauses it
+      await page.click("#tm-tier-cosmic");
+      await page.click('#tm-panel-cosmic [data-tm="fwd"]');
+      await until(() => window.__skyDebug.timeValues().cosmic > 1e6, "epochs run");
+      assert.equal((await time()).year, 0, size + " millennia reset");
+      await page.click("#app-bottom-nav [data-tab=settings]");
+      assert.equal((await time()).playing, false, size + " leaving the sky pauses");
+      await page.click("#app-bottom-nav [data-tab=sky]");
+      // the date row goes backwards too
+      await page.evaluate(() => { document.getElementById("time-machine-bar").classList.add("hidden"); document.getElementById("btn-toggle-timemachine").click(); });
+      await page.click("#tm-tier-realtime");
+      const s0 = Number(await page.inputValue("#tm-slider"));
+      await page.click("#tm-btn-play-back");
+      assert.equal(await page.getAttribute("#tm-btn-play-back", "aria-pressed"), "true", size);
+      await page.waitForFunction((s0) => Number(document.getElementById("tm-slider").value) !== s0, s0, { timeout: 30000 });
+      assert.ok(Number(await page.inputValue("#tm-slider")) < s0 + 1, size + " goes back");
+      await page.click("#tm-btn-play-back");
+      assert.equal(await page.getAttribute("#tm-btn-play-back", "aria-pressed"), "false");
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-133b: nothing is cut in the time sheet, years read naturally, the on-dot stays off the words, the small bar drags on a PC", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h, lang] of [[412, 900, "vi"], [412, 900, "en"], [1366, 768, "vi"]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
+      const cut = () => page.evaluate(() => {
+        const bar = document.getElementById("time-machine-bar"), B = bar.getBoundingClientRect();
+        return [...bar.querySelectorAll("button, select, option:checked, p, span")].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width > 0 && e.tagName !== "OPTION" && (r.right > B.right + 1 || r.left < B.left - 1 || (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1));
+        }).map((e) => (e.id || e.dataset.tm || e.tagName) + ":" + e.textContent.trim().slice(0, 30));
+      });
+      const title = async () => { await page.waitForTimeout(500); return (await page.textContent("#tm-display-time")).trim(); };
+      await page.evaluate(() => document.getElementById("btn-toggle-timemachine").click());
+      assert.deepEqual(await cut(), [], size + " date");
+      await page.click("#tm-tier-millennia");
+      const year = new Date().getFullYear();
+      assert.equal(await title(), lang === "en" ? String(year) : "Năm " + year, size);
+      assert.deepEqual(await cut(), [], size + " millennia");
+      const boxes = [];
+      for (const k of ["start", "back", "fwd", "speed"]) boxes.push(await page.locator(`#tm-panel-millennia [data-tm="${k}"]`).boundingBox());
+      assert.ok(boxes.every((b) => Math.abs(b.height - boxes[0].height) < 1 && b.height <= 46), size + " one line each " + JSON.stringify(boxes.map((b) => b.height)));
+      await page.evaluate(() => window.__skyDebug.setYear(-4025));
+      assert.match(await title(), lang === "en" ? /^\d{4} BC$/ : /^\d{4} TCN$/, size);
+      await page.waitForFunction((re) => new RegExp(re).test(document.getElementById("hud-time-mini").textContent), lang === "en" ? "−4,025 yr" : "−4\\.025 năm", { timeout: 15000 });
+      await page.click("#tm-tier-cosmic");
+      assert.deepEqual(await cut(), [], size + " cosmic");
+      assert.doesNotMatch(await title(), /now|Myr|kyr/, size);
+      if (w > 900) {
+        await page.click('#tm-panel-cosmic [data-tm="fwd"]');
+        const a = await page.locator("#tm-mini").boundingBox();
+        await page.mouse.move(a.x + 40, a.y + a.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(a.x + 40 - 150, a.y - 200, { steps: 6 });
+        await page.mouse.up();
+        const b = await page.locator("#tm-mini").boundingBox();
+        assert.ok(a.y - b.y > 150 && a.x - b.x > 100 && Math.abs(a.width - b.width) < 2, size + " the small bar moved " + JSON.stringify({ a, b }));
+        await page.click("#tm-mini-close");
+      }
+      // the tools panel: the dot of an "on" switch is clear of its words
+      await page.evaluate(() => { document.getElementById("time-machine-bar").classList.add("hidden"); document.getElementById("btn-toggle-tools").click(); });
+      await page.waitForTimeout(400);
+      const hit = await page.evaluate(() => [...document.querySelectorAll('#sky-tools-popover [id^="btn-toggle-"][aria-pressed="true"]')].filter((b) => {
+        const s = getComputedStyle(b, "::after"), r = b.getBoundingClientRect(), bw = parseFloat(getComputedStyle(b).borderTopWidth) || 0;
+        const dot = { top: r.top + bw + parseFloat(s.top), right: r.right - bw - parseFloat(s.right) };
+        dot.bottom = dot.top + parseFloat(s.height); dot.left = dot.right - parseFloat(s.width);
+        const range = document.createRange(); range.selectNodeContents(b);
+        return [...range.getClientRects()].some((t) => t.left < dot.right && dot.left < t.right && t.top + (t.height - 11) / 2 < dot.bottom && dot.top < t.bottom);
+      }).map((b) => b.id));
+      assert.deepEqual(hit, [], size + " dot on the words");
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-120: every major moon in the 3D planet view has its name and can be tapped", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
+      const MOONS = { Saturn: ["Mimas", "Enceladus", "Tethys", "Dione", "Rhea", "Titan", "Iapetus"], Uranus: ["Miranda", "Ariel", "Umbriel", "Titania", "Oberon"], Neptune: ["Triton"], Mars: ["Phobos", "Deimos"], Jupiter: ["Io", "Europa", "Ganymede", "Callisto"] };
+      for (const [planet, moons] of Object.entries(MOONS)) {
+        await page.evaluate((id) => window.__skyDebug.openOrbit(id, 30), planet);
+        // all of them drawn, whether or not one is behind its planet just now
+        await page.waitForFunction((n) => (window.SkyWebGLEngine.getOrbitMoonScreen(innerWidth, innerHeight) || []).length === n, moons.length, { timeout: 30000 })
+          .catch(() => assert.fail(size + " " + planet + " moons drawn"));
+        assert.deepEqual(await page.evaluate(() => window.SkyWebGLEngine.getOrbitMoonScreen(innerWidth, innerHeight).map((m) => m.id)), moons, size + " " + planet);
+      }
+      // named and tappable
+      await page.evaluate(() => window.__skyDebug.openOrbit("Saturn", 30));
+      await page.waitForTimeout(3500);
+      const hits = (await skyHits(page)).filter((o) => o.kind === "moon");
+      assert.ok(hits.length >= 3, size + " moons on screen " + JSON.stringify(hits.map((o) => o.id)));
+      const free = await page.evaluate((list) => list.find((o) => document.elementFromPoint(o.x, o.y) === document.getElementById("sky-canvas")), hits);
+      assert.ok(free, size + " a moon clear of the buttons");
+      await page.mouse.click(free.x, free.y);
+      await page.waitForTimeout(400);
+      const c = await card(page);
+      assert.ok(c && hits.some((o) => o.id === c.title) && c.inside, size + " card " + JSON.stringify(c));
+      assert.match(c.text, /Vệ tinh của Sao Thổ/);
+      await closeCard(page);
+      // the satellites switch takes them away, ball and name
+      await page.evaluate(() => document.getElementById("btn-toggle-satellites").click());
+      await page.waitForTimeout(1500);
+      assert.equal(await page.evaluate(() => window.SkyWebGLEngine.getOrbitMoonScreen(innerWidth, innerHeight).length), 0, size);
+      assert.equal((await skyHits(page)).filter((o) => o.kind === "moon").length, 0, size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-121: flying to Uranus, Neptune, Pluto or the Earth shows that globe, not a star", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 412, 900);
+    for (const id of ["Uranus", "Neptune", "Pluto", "Earth", "Mars"]) {
+      await page.evaluate((id) => window.__skyDebug.startCockpit(id, 0.96), id);
+      await page.waitForFunction((id) => { const h = window.SkyWebGLEngine.debugCockpitHero && window.SkyWebGLEngine.debugCockpitHero(); return h && h.planet === id && !h.stellar; }, id, { timeout: 20000 })
+        .catch(async () => assert.fail(id + " " + JSON.stringify(await page.evaluate(() => window.SkyWebGLEngine.debugCockpitHero && window.SkyWebGLEngine.debugCockpitHero()))));
+    }
+    // the 2K map arrives for those that have one
+    for (const id of ["Neptune", "Earth"]) {
+      await page.evaluate((id) => window.__skyDebug.startCockpit(id, 0.96), id);
+      await page.waitForFunction(() => window.SkyWebGLEngine.debugCockpitHero().hd, null, { timeout: 30000 }).catch(() => assert.fail(id + " 2K map"));
+    }
+    // the new entries are for the cockpit alone: the dome and the globe draw what they drew
+    assert.deepEqual(await page.evaluate(() => window.SkyWebGLEngine.debugCockpitHero().shared.filter((k) => ["Uranus", "Neptune", "Pluto", "Earth"].includes(k))), []);
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

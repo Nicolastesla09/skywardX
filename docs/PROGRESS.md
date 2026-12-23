@@ -122,6 +122,11 @@
 | 112 | `SKY-117b` | The spoken-guide invitation waits while a card or page is open; the player sits on its bottom edge in room the page gives up | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (plan: Claude Opus 5.6) |
 | 113 | `SKY-118` | Du hành: moons, passing labels and (on arrival) the Sun and planets can all be tapped; a small card with Fly there / Look closer; the next trip starts from the body just reached | P0 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (plan: Claude Opus 5.6) |
 | 114 | `SKY-119` | The eye button hides only the toolbars: moons, labels, lines and every display switch stay; taps while hidden answer with a small card | P0 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (plan: Claude Opus 5.6) |
+| 115 | `SKY-135` | The tools panel can be dragged anywhere and remembers its place (other floating panels too on PC); source credits moved to the Me tab; no switch label is cut | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
+| 116 | `SKY-133` | Play / pause for the timeline: one press plays from the start, or from the current year to the future or the past; small bar while it runs; the date row plays backwards too | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (core: feat/sky-133-134-core) |
+| 117 | `SKY-133b` | Time sheet touch-ups (nothing cut, natural year labels, one-line buttons), dot clear of the words, small bar drags on PC, faster playback | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
+| 118 | `SKY-120` | Named, tappable major moons in the 3D planet view (Saturn 7, Uranus 5, Triton, Charon), each with its own look | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
+| 119 | `SKY-121` | Uranus, Neptune, Pluto and the Earth are globes in the cockpit, with 2K maps where the app has them | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

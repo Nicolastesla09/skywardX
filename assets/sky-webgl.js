@@ -1652,7 +1652,7 @@
     });
   }
 
-  function createPlanetRegistry(THREE, radiusBase, withSaturnRingMatTarget) {
+  function createPlanetRegistry(THREE, radiusBase, withSaturnRingMatTarget, extraIds) {
     const sphereGeo = new THREE.SphereGeometry(radiusBase, 32, 24);
     const defs = {
       Sun:     { base: "#FFD98E", rim: "#FFAA44", amb: 1.0, em: 1.0 },
@@ -1663,6 +1663,14 @@
       Jupiter: { base: "#E6C79C", rim: "#F5DCBC", amb: 0.34, em: 0.0 },
       Saturn:  { base: "#DFC896", rim: "#F0DFA8", amb: 0.36, em: 0.0 },
     };
+    /* SKY-121: worlds only the cockpit flies to; the globe and the dome draw what they drew */
+    const extras = {
+      Uranus:  { base: "#86B6BD", rim: "#A9DDE3", amb: 0.34, em: 0.0 },
+      Neptune: { base: "#4F74D9", rim: "#7F9CEB", amb: 0.32, em: 0.0 },
+      Pluto:   { base: "#A8937B", rim: "#CDB59A", amb: 0.24, em: 0.0 },
+      Earth:   { base: "#3D6FB6", rim: "#8FC0FF", amb: 0.26, em: 0.0 },
+    };
+    (extraIds || []).forEach((k) => { defs[k] = extras[k]; });
     const mats = {};
     const groups = {};
     Object.keys(defs).forEach((k) => {
@@ -2461,7 +2469,7 @@
     };
 
     // Planet meshes inside heroGroup
-    const pReg = createPlanetRegistry(THREE, 1.0, cockpitObj);
+    const pReg = createPlanetRegistry(THREE, 1.0, cockpitObj, ["Uranus", "Neptune", "Pluto", "Earth"]);
     cockpitObj.planetMaterials = pReg.mats;
     cockpitObj.planetMeshes = pReg.groups;
     Object.keys(pReg.groups).forEach((k) => {
@@ -2806,6 +2814,7 @@
     ck.cloudPoints.visible = false;
     if (ck.craftHero) ck.craftHero.visible = false;
     ck.bhActive = false;
+    if (!targetObj || targetObj.type !== "planet") ck.hdFor = "";
 
     if (!targetObj) {
       clearBlackHoleFrame(ck.bhPass, ck.skyBox, ck.deepStarMat);
@@ -2837,6 +2846,13 @@
       m.visible = true;
       m.rotation.y = timeSec * 0.14;
       const mat = ck.planetMaterials[targetObj.id];
+      // SKY-121: the 2K map is asked for once per destination, and worn while it is in memory
+      if (ck.hdFor !== targetObj.id) { ck.hdFor = targetObj.id; engine.ensureOrbitTextures(targetObj.id); }
+      const lc = targetObj.id.toLowerCase(), map = engine.textures[lc + "_map_hd"] || engine.textures[lc] || null;
+      if (mat && mat.uniforms && mat.uniforms.uMap.value !== map) {
+        mat.uniforms.uMap.value = map;
+        mat.uniforms.uHasMap.value = map ? 1.0 : 0.0;
+      }
       if (mat && mat.uniforms && mat.uniforms.uSunDir) {
         mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
       }
@@ -3178,7 +3194,7 @@
     const moonMats = [];
     const moonTracks = [];
     const segN = 96;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 7; i++) {
       const mMat = createPlanetMaterial(THREE, "#DDDAD0", "#B8B6AE", 0.16, 0.0);
       const mMesh = new THREE.Mesh(new THREE.SphereGeometry(1.0, 24, 16), mMat);
       mMesh.visible = false;
@@ -5194,31 +5210,49 @@
     orb.cloudPoints.rotation.set(objType === "galaxy" ? 0.55 : 0.18, 0.25, -0.45);
   }
 
+  /* SKY-120: the moons of the 3D planet view. Earth and Jupiter keep their own distances (their real places are used in
+     real time); the others come from SkyMoons, the distance compressed as d0 * (a / a0)^0.45 and the size to scale. */
+  const ORBIT_FIXED_MOONS = {
+    Earth:   [{ id: "Moon", dist: 2.35, r: 0.145, speed: 0.14, tilt: 0.09, phase0: 0.4, tex: "moon", base: "#DDDAD0" }],
+    Jupiter: [{ id: "Io", dist: 1.56, r: 0.055, speed: 0.36, tilt: 0.03, phase0: 0.2, base: "#EAD078" },
+              { id: "Europa", dist: 1.92, r: 0.048, speed: 0.26, tilt: -0.04, phase0: 1.9, base: "#DCE6F2" },
+              { id: "Ganymede", dist: 2.36, r: 0.072, speed: 0.19, tilt: 0.05, phase0: 3.7, base: "#C8BBA8" },
+              { id: "Callisto", dist: 2.86, r: 0.065, speed: 0.13, tilt: -0.03, phase0: 5.1, base: "#A09A92" }],
+  };
+  const orbitMoonLists = {};
+  function orbitMoonList(planet) {
+    if (ORBIT_FIXED_MOONS[planet]) return ORBIT_FIXED_MOONS[planet];
+    const SM = global.SkyMoons; if (!SM) return [];
+    if (orbitMoonLists[planet]) return orbitMoonLists[planet];
+    const list = SM.listFor(planet), d0 = planet === "Saturn" ? 2.6 : 1.6;
+    return (orbitMoonLists[planet] = list.map((mo, i) => ({
+      id: mo.id, base: "#CFCBC2",
+      dist: d0 * Math.pow(mo.aKm / list[0].aKm, 0.45),
+      r: Math.max(0.03, mo.rKm / SM.PARENT_KM[planet]),
+      speed: (mo.retro ? -1 : 1) * Math.max(0.04, 0.34 * Math.sqrt(list[0].periodD / mo.periodD)),
+      tilt: 0.02, phase0: 0.8 + i * 2.4,
+    })));
+  }
+
   function configureOrbitMoons(orb, targetId, timeSec, fullLight, sunX, sunY, sunZ, rt) {
-    const specs = {
-      Earth:   [{ dist: 2.35, r: 0.145, speed: 0.14, tilt: 0.09, phase0: 0.4, tex: "moon", base: "#DDDAD0" }],
-      Mars:    [{ dist: 1.52, r: 0.044, speed: 0.42, tilt: 0.06, phase0: 1.1, base: "#B89A84" },
-                { dist: 1.92, r: 0.036, speed: 0.28, tilt: -0.05, phase0: 3.4, base: "#9C8474" }],
-      Jupiter: [{ dist: 1.56, r: 0.055, speed: 0.36, tilt: 0.03, phase0: 0.2, base: "#EAD078" },
-                { dist: 1.92, r: 0.048, speed: 0.26, tilt: -0.04, phase0: 1.9, base: "#DCE6F2" },
-                { dist: 2.36, r: 0.072, speed: 0.19, tilt: 0.05, phase0: 3.7, base: "#C8BBA8" },
-                { dist: 2.86, r: 0.065, speed: 0.13, tilt: -0.03, phase0: 5.1, base: "#A09A92" }],
-      Saturn:  [{ dist: 2.58, r: 0.044, speed: 0.32, tilt: 0.04, phase0: 0.8, base: "#EDF5FF" },
-                { dist: 2.86, r: 0.052, speed: 0.24, tilt: -0.05, phase0: 2.3, base: "#DDD8CE" },
-                { dist: 3.24, r: 0.088, speed: 0.16, tilt: 0.06, phase0: 4.1, base: "#E8BC68" },
-                { dist: 3.65, r: 0.056, speed: 0.11, tilt: -0.07, phase0: 5.5, base: "#B5AFA8" }],
-    };
-    const list = specs[targetId] || [];
-    for (let i = 0; i < 4; i++) {
+    const list = orbitMoonList(targetId);
+    for (let i = 0; i < orb.moonMeshes.length; i++) {
       const m = orb.moonMeshes[i];
-      const mat = orb.moonMats[i];
       const trk = orb.moonTracks[i];
-      const sp = list[i];
+      const sp = moonsShown ? list[i] : null;
       if (!sp) {
         m.visible = false;
         trk.visible = false;
         continue;
       }
+      // SKY-120: each moon wears its own look from sky-moons.js; the Moon keeps its photo map
+      const ML = global.SkyMoonLooks, own = ML && !sp.tex;
+      if (own) {
+        const cache = orb.moonLooks || (orb.moonLooks = {});
+        m.material = cache[sp.id] || (cache[sp.id] = ML.moonMaterial(global.THREE, sp.id));
+      } else m.material = orb.moonMats[i];
+      const mat = m.material;
+      m.userData.moonId = sp.id;
       const ang = sp.phase0 + timeSec * sp.speed;
       m.visible = true;
       m.scale.setScalar(sp.r);
@@ -5240,7 +5274,7 @@
         } else {
           m.rotation.set(0, 0, 0);
         }
-      } else if (rt && orb.rtQuat && (targetId === "Mars" || targetId === "Saturn" || targetId === "Earth" || targetId === "Jupiter")) {
+      } else if (rt && orb.rtQuat && targetId) {
         // stylised orbit placed in the body's real equatorial plane
         m.position.set(sp.dist * Math.cos(ang), sp.dist * Math.sin(ang) * Math.sin(sp.tilt), sp.dist * Math.sin(ang) * Math.cos(sp.tilt)).applyQuaternion(orb.rtQuat);
         m.rotation.set(0, ang + Math.PI * 0.5, 0);
@@ -5252,6 +5286,11 @@
         );
         m.rotation.set(0, ang + Math.PI * 0.5, 0);
       }
+      if (own) {
+        // the look is lit from a point far along the Sun's direction, or from the camera when everything is lit
+        if (fullLight > 0.5) mat.uniforms.uSunPos.value.copy(orb.cam.position).multiplyScalar(100);
+        else mat.uniforms.uSunPos.value.set(sunX, sunY, sunZ).multiplyScalar(1000);
+      } else {
       if (sp.tex && engine.textures[sp.tex]) {
         mat.uniforms.uMap.value = engine.textures[sp.tex];
         mat.uniforms.uHasMap.value = 1.0;
@@ -5261,6 +5300,7 @@
       mat.uniforms.uBaseColor.value.set(sp.base);
       mat.uniforms.uAmbient.value = fullLight > 0.5 ? 0.96 : 0.18;
       mat.uniforms.uSunDir.value.set(sunX, sunY, sunZ);
+      }
 
       trk.visible = orbitAidsOn;
       trk.scale.setScalar(sp.dist);
@@ -5268,7 +5308,7 @@
         const T = rtTmp(global.THREE), mo = rt.moons[i];
         T.v.set(mo.normal[0], mo.normal[1], mo.normal[2]).applyMatrix3(orb.cEqj).normalize();
         trk.quaternion.setFromUnitVectors(T.up, T.v);
-      } else if (rt && orb.rtQuat && (targetId === "Mars" || targetId === "Saturn" || targetId === "Earth" || targetId === "Jupiter")) {
+      } else if (rt && orb.rtQuat && targetId) {
         const T = rtTmp(global.THREE);
         T.q2.setFromAxisAngle(new global.THREE.Vector3(1, 0, 0), sp.tilt);
         trk.quaternion.copy(orb.rtQuat).multiply(T.q2);
@@ -6138,10 +6178,12 @@
   };
 
   let orbitAidsOn = false; // optional gold moon-track rings in orbit3d (pref: target rings)
+  let moonsShown = true;   // the satellites switch
   engine.render = function (p) {
     if (!engine.isReady() || !global.THREE || !p) return;
     engine.lastParams = p;
     orbitAidsOn = !!p.orbitAids;
+    moonsShown = p.orbitMoons !== false;
     const THREE = global.THREE;
     const cw = Math.max(1, p.cw || engine.cw);
     const ch = Math.max(1, p.ch || engine.ch);
@@ -6969,6 +7011,31 @@
     const w = o.spinRoot.localToWorld(latLonToObj(THREE, lat, lon, new THREE.Vector3()));
     const pr = w.clone().project(o.cam);
     return { x: pr.x, y: pr.y, z: pr.z, world: [w.x, w.y, w.z] };
+  };
+  /* where each drawn moon is on a cw x ch screen; vis is false while the planet (radius 1) is in front of it */
+  engine.getOrbitMoonScreen = function (cw, ch) {
+    const THREE = global.THREE, o = engine.orbit; if (!THREE || !o) return [];
+    const out = [], pr = new THREE.Vector3(), d = new THREE.Vector3();
+    o.cam.updateMatrixWorld(true);
+    const eye = o.cam.position;
+    for (const m of o.moonMeshes) {
+      if (!m.visible) continue;
+      pr.copy(m.position).project(o.cam);
+      d.copy(m.position).sub(eye);
+      const len = d.length(); d.divideScalar(len);
+      const along = -eye.dot(d), miss2 = eye.lengthSq() - along * along;
+      const hidden = along > 0 && miss2 < 1 && along - Math.sqrt(1 - miss2) < len;
+      const px = (m.scale.x / (len * Math.tan((o.cam.fov * Math.PI) / 360))) * (ch / 2);
+      out.push({ id: m.userData.moonId, x: ((pr.x + 1) / 2) * cw, y: ((1 - pr.y) / 2) * ch, r: px, vis: !hidden && pr.z < 1 });
+    }
+    return out;
+  };
+  engine.debugCockpitHero = function () {
+    const ck = engine.cockpit; if (!ck || !ck.planetMeshes) return null;
+    const planet = Object.keys(ck.planetMeshes).find((k) => ck.planetMeshes[k].visible) || null;
+    const mat = planet && ck.planetMaterials[planet], tex = mat && mat.uniforms && mat.uniforms.uMap.value;
+    return { planet, stellar: ck.stellarGroup.visible, hd: !!tex && tex === engine.textures[planet.toLowerCase() + "_map_hd"],
+      shared: Object.keys(engine.globe.planets || {}).concat(Object.keys(engine.dome.planets || {})) };
   };
   engine.debugMoonNdc = function () {
     const o = engine.orbit; if (!o) return [];

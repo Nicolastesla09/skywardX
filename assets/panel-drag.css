@@ -1,0 +1,20 @@
+/* SKY-135: draggable panels (app/ui/panel-drag.js) and the tools panel's labels. */
+.pd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; position: relative; }
+.pd-handle::before { content: ""; position: absolute; left: 50%; top: -6px; width: 36px; height: 3px; margin-left: -18px; border-radius: 2px; background: rgba(223, 188, 114, 0.55); }
+.pd-handle:focus-visible { outline: 2px solid var(--gold, #dfbc72); outline-offset: 2px; }
+.pd-dragging .pd-handle { cursor: grabbing; }
+
+/* the tools panel scrolls inside itself; its title bar and close button stay */
+#sky-tools-popover { overflow-y: auto; overscroll-behavior: contain; }
+#sky-tools-popover > :first-child { position: sticky; top: -12px; z-index: 1; margin-top: -12px; padding-top: 12px; background: #0b0e17; }
+#sky-tools-popover > :first-child.pd-handle::before { top: 4px; }
+
+/* no label is cut: it wraps, and on/off shows as colour, a dot and aria-pressed */
+#sky-tools-popover :is(button, button span) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.25; }
+/* the two-column switches: a little smaller, so "Constellations:" stays one word; the dot sits in the corner */
+#sky-tools-popover [id^="btn-toggle-"] { position: relative; padding-left: 3px; padding-right: 3px; font-size: 11px; letter-spacing: -0.02em; }
+#sky-tools-popover [id^="btn-toggle-"] { padding-top: 9px; padding-bottom: 5px; }   /* the dot has its own strip above the words */
+#sky-tools-popover [id^="btn-toggle-"][aria-pressed="true"]::after { content: ""; position: absolute; top: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+#pf-sources summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+#pf-sources a { display: inline-block; padding: 4px 0; }

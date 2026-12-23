@@ -1,8 +1,9 @@
-const CACHE_NAME = "skywardx-v3.6-sky116-1";
+const CACHE_NAME = "skywardx-v3.6-sky140-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./feedback.html",
   "./assets/skyward.css",
   "./assets/fonts/fonts.css",
   "./assets/fonts/be-vietnam-pro-latin-08d365.woff2",
@@ -137,9 +138,19 @@ const CORE_ASSETS = [
   "./assets/location-map.js",
 ];
 
+// SKY-143: Cloudflare Pages answers /index.html and /feedback.html with a 308 to the address without
+// ".html". A response that was redirected cannot answer a page load (the browser refuses it), so pages are
+// cached under one key each and stored as plain copies.
+const PAGES = { "/": "./index.html", "/index.html": "./index.html", "/feedback": "./feedback.html", "/feedback.html": "./feedback.html" };
+const plain = (r) => r && r.redirected ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers }) : r;
+const unredirectPages = (cache) => Promise.all([...new Set(Object.values(PAGES))].map(async (key) => {
+  const stored = await cache.match(key);
+  if (stored && stored.redirected) await cache.put(key, plain(stored));
+}));
+
 self.addEventListener("install", (ev) => {
   ev.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "reload" })))).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "reload" }))).then(() => unredirectPages(c))).then(() => self.skipWaiting())
   );
 });
 
@@ -156,15 +167,15 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin ||
       url.pathname.startsWith("/api/") || url.pathname === "/refresh.html") return;
 
-  const home = url.pathname === "/" || url.pathname === "/index.html";
+  const page = PAGES[url.pathname];
   const code = /\.(js|css|html|json)$/.test(url.pathname);
   const data = /\.(webp|bin|woff2|mp3)$/.test(url.pathname);
-  if (!home && !code && !data) return;
+  if (!page && !code && !data) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     // Checkout parameters are read by the app, never persisted as cache keys.
-    const key = home ? "./index.html" : request;
+    const key = page || request;
     const cached = await cache.match(key);
     if (data && cached && request.cache !== "reload") return cached;
     const network = (async () => {

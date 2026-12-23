@@ -10,7 +10,8 @@
    - planets: NASA/GSFC Planetary Fact Sheet (gravity, length of day, distance from the Sun, mean temperature, pressure).
    - moons: GM from JPL Solar System Dynamics "Planetary Satellite Physical Parameters", radii as app/astronomy/planet-moons.js;
      surface temperatures from NASA Science moon pages.
-   - apparent sizes of the hand-listed deep-sky objects: SEDS Messier Database (LMC: NASA/IPAC NED).
+   - apparent sizes of the hand-listed deep-sky objects: SEDS Messier Database (LMC: SEDS Local Group page),
+     checked 2026-12 against messier.seds.org; planet values checked against the NASA fact sheet.
    UMD: module.exports under node, window.SkyWhatIf in the browser. */
 (function (global) {
   "use strict";
@@ -24,7 +25,7 @@
   const PLANETS = {
     Mercury: [3.7, 4222.6, 0.387, 167, 0], Venus: [8.9, 2802, 0.723, 464, 92], Earth: [9.81, 24, 1, 15, 1.014], Moon: [1.62, 708.7, 1, -20, 0],
     Mars: [3.72, 24.66, 1.524, -65, 0.006], Jupiter: [23.1, 9.93, 5.204, -110, null], Saturn: [9.0, 10.66, 9.58, -140, null],
-    Uranus: [8.7, 17.24, 19.2, -195, null], Neptune: [11.0, 16.11, 30.05, -200, null], Pluto: [0.62, 153.3, 39.48, -225, 0.00001],
+    Uranus: [8.7, 17.24, 19.2, -195, null], Neptune: [11.0, 16.11, 30.18, -200, null], Pluto: [0.62, 153.3, 39.48, -225, 0.00001],
   };
   /* GM km³/s², radius km, orbital period days, parent, surface °C (null: no published typical value used) */
   const MOONS = {
@@ -41,26 +42,28 @@
   const MOON_SRC = "JPL Solar System Dynamics (GM, radius, period); NASA Science (temperature)";
   const PLANET_VI = { Mercury: "Sao Thủy", Venus: "Sao Kim", Earth: "Trái Đất", Moon: "Mặt Trăng", Mars: "Sao Hỏa", Jupiter: "Sao Mộc", Saturn: "Sao Thổ", Uranus: "Sao Thiên Vương", Neptune: "Sao Hải Vương", Pluto: "Sao Diêm Vương" };
   /* apparent long axis, arcminutes */
-  const DSO_ARCMIN = { M31: 178, M33: 73, M42: 85, M45: 110, M51: 11, M104: 9, M81: 26, M82: 11, M87: 7, M101: 22, LMC: 645, M1: 6, M8: 90, M16: 35, M20: 28, M27: 8, M57: 1.4, M13: 16.6, M44: 95, M7: 80 };
+  const DSO_ARCMIN = { M31: 178, M33: 73, M42: 85, M45: 110, M51: 11, M104: 9, M81: 21, M82: 9, M87: 7, M101: 22, LMC: 650, M1: 6, M8: 90, M16: 30, M20: 28, M27: 8, M57: 1.4, M13: 20, M44: 95, M7: 80 };
   const MOON_ARCMIN = 31.1;
 
-  /* what was happening on Earth: years before today -> [vi clause, en clause] */
+  /* what was happening on Earth: [{year} (calendar, negative = BCE) or {bp} (years before 1950, deep past), vi, en].
+     How long ago is worked out from the current year, so it stays right next year. */
   const EVENTS = [
-    [57, "con người đặt chân lên Mặt Trăng", "people first walked on the Moon"],
-    [123, "chiếc máy bay đầu tiên cất cánh", "the first aeroplane flew"],
-    [237, "Cách mạng Pháp nổ ra", "the French Revolution broke out"],
-    [534, "Columbus tới châu Mỹ", "Columbus reached the Americas"],
-    [598, "Lê Lợi lên ngôi, lập nhà Hậu Lê", "the Later Le dynasty began in Vietnam"],
-    [1016, "Lý Thái Tổ dời đô về Thăng Long", "Hanoi (Thang Long) became Vietnam's capital"],
-    [1986, "Hai Bà Trưng khởi nghĩa", "the Trung sisters rose in Vietnam"],
-    [4590, "người Ai Cập xây Đại kim tự tháp Giza", "Egyptians built the Great Pyramid of Giza"],
-    [11700, "kỷ băng hà cuối cùng kết thúc", "the last ice age ended"],
-    [23000, "kỷ băng hà cuối lạnh nhất", "the last ice age was at its coldest"],
-    [3e5, "loài người chúng ta vừa xuất hiện", "our species first appeared"],
-    [2.6e6, "tổ tiên loài người đã biết đẽo công cụ đá", "our ancestors were making stone tools"],
-    [66e6, "khủng long tuyệt chủng", "the dinosaurs died out"],
-    [539e6, "động vật bùng nổ đa dạng trong biển", "animal life burst into variety in the seas"],
+    [{ year: 1969 }, "con người đặt chân lên Mặt Trăng", "people first walked on the Moon"],
+    [{ year: 1903 }, "chiếc máy bay đầu tiên cất cánh", "the first aeroplane flew"],
+    [{ year: 1789 }, "Cách mạng Pháp nổ ra", "the French Revolution broke out"],
+    [{ year: 1492 }, "Columbus tới châu Mỹ", "Columbus reached the Americas"],
+    [{ year: 1428 }, "Lê Lợi lên ngôi, lập nhà Hậu Lê", "the Later Le dynasty began in Vietnam"],
+    [{ year: 1010 }, "Lý Thái Tổ dời đô về Thăng Long", "Hanoi (Thang Long) became Vietnam's capital"],
+    [{ year: 40 }, "Hai Bà Trưng khởi nghĩa", "the Trung sisters rose in Vietnam"],
+    [{ year: -2560 }, "người Ai Cập xây Đại kim tự tháp Giza", "Egyptians built the Great Pyramid of Giza"],
+    [{ bp: 11700 }, "kỷ băng hà cuối cùng kết thúc", "the last ice age ended"],
+    [{ bp: 23000 }, "kỷ băng hà cuối lạnh nhất", "the last ice age was at its coldest"],
+    [{ bp: 3e5 }, "loài người chúng ta vừa xuất hiện", "our species first appeared"],
+    [{ bp: 2.6e6 }, "tổ tiên loài người đã biết đẽo công cụ đá", "our ancestors were making stone tools"],
+    [{ bp: 66e6 }, "khủng long tuyệt chủng", "the dinosaurs died out"],
+    [{ bp: 539e6 }, "động vật bùng nổ đa dạng trong biển", "animal life burst into variety in the seas"],
   ];
+  const eventsAgo = (year) => EVENTS.map(([when, vi, en]) => ({ ago: when.year != null ? year - when.year : when.bp + (year - 1950), vi, en }));
 
   const math = {
     gravity: (id) => (PLANETS[id] ? PLANETS[id][0] : MOONS[id] ? MOONS[id][0] * 1e9 / Math.pow(MOONS[id][1] * 1000, 2) : NaN),
@@ -172,9 +175,9 @@
 
   /* ---------------- shared cards ---------------- */
   function lightCard(ly, lang, year, who, look) {
-    const vi = lang !== "en", depart = Math.round(year - ly);
+    const vi = lang !== "en", glow = look.icon === "bh", depart = Math.round(year - ly);
     let text, when;
-    if (ly < 200) {
+    if (ly < 200 && !glow) {
       when = String(depart);
       const age = Math.round(ly);
       text = age < 1 ? (vi ? "Ánh sáng bạn thấy đã rời đi chưa đầy một năm trước." : "The light you see left less than a year ago.")
@@ -183,16 +186,19 @@
     } else {
       when = `${big(ly, lang)} ${vi ? "năm trước" : "years ago"}`;
       const ago = sig(ly, 3);
-      let best = EVENTS[0];
-      for (const e of EVENTS) if (Math.abs(Math.log(e[0] / ly)) < Math.abs(Math.log(best[0] / ly))) best = e;
-      const what = vi ? best[1] : best[2], gap = best[0] - ly;   // positive: the event is older than the departure
-      const head = vi ? `Ánh sáng bạn thấy đã đi ${big(ago, lang)} năm` : `The light you see has travelled ${big(ago, lang)} years`;
+      const events = eventsAgo(year);
+      let best = events[0];
+      for (const e of events) if (Math.abs(Math.log(e.ago / ly)) < Math.abs(Math.log(best.ago / ly))) best = e;
+      const what = vi ? best.vi : best.en, gap = best.ago - ly;   // positive: the event is older than the departure
+      /* a black hole gives no light: what reaches us is the glow of the gas around it */
+      const head = glow ? (vi ? `Hố đen không tự phát sáng. Ánh sáng từ khí nóng quanh nó đã đi ${big(ago, lang)} năm` : `A black hole gives no light. The glow of the hot gas around it has travelled ${big(ago, lang)} years`)
+        : vi ? `Ánh sáng bạn thấy đã đi ${big(ago, lang)} năm` : `The light you see has travelled ${big(ago, lang)} years`;
       if (Math.abs(gap) <= ly * 0.12) text = head + (vi ? `: nó lên đường vào khoảng thời ${what}.` : `: it set off around the time ${what}.`);
-      else if (Math.abs(Math.log(best[0] / ly)) < Math.log(2.5)) {
+      else if (Math.abs(Math.log(best.ago / ly)) < Math.log(2.5)) {
         const g = big(sig(Math.abs(gap), 2), lang);
         text = head + (gap > 0 ? (vi ? `: lúc nó lên đường, đã ${g} năm trôi qua kể từ khi ${what}.` : `: it set off ${g} years after ${what}.`)
-          : (vi ? `: lúc nó lên đường, còn ${g} năm nữa ${what}.` : `: it set off ${g} years before ${what}.`));
-      } else text = head + (vi ? " mới tới mắt bạn." : " to reach your eyes.");
+          : (vi ? `: lúc nó lên đường, còn ${g} năm nữa mới đến lúc ${what}.` : `: it set off ${g} years before ${what}.`));
+      } else text = head + (glow ? (vi ? " mới tới chỗ chúng ta." : " to reach us.") : vi ? " mới tới mắt bạn." : " to reach your eyes.");
     }
     return card("light", vi ? "Bạn đang nhìn về quá khứ" : "You are looking into the past", text, "observed", "timeline", Object.assign({ depart: when, now: vi ? "hôm nay" : "today", from: who }, look),
       why(vi ? "thời gian ánh sáng đi (năm) = khoảng cách (năm ánh sáng)" : "light's travel time (years) = distance (light-years)",
@@ -300,11 +306,11 @@
     }
     const SL = (ctx && ctx.starLife) || global.SkyStarLife;
     const pr = SL ? SL.profileFor(o) : null;
-    if (pr && pr.kind !== "none") out.push(deathCard(o, SL, pr, lang));
+    if (pr && pr.kind !== "none") out.push(deathCard(o, SL, pr, lang, { color: tempColor(temp ? temp.k : T_SUN), giant: !sun && (pr.phase === "giant" || pr.phase === "heb" || !!(rad && rad.r >= 20)) }));
     return out;
   }
 
-  function deathCard(o, SL, pr, lang) {
+  function deathCard(o, SL, pr, lang, look) {
     const vi = lang !== "en", life = SL.lifeOf(pr.mass), key = life.fate.key;
     const FATE = {
       brown_dwarf: ["nguội dần và tối đi, không nổ", "slowly cool and go dark, with no explosion"],
@@ -321,9 +327,13 @@
       if (life.outlivesUniverse) when = vi ? " Nhưng còn hàng nghìn tỷ năm nữa, lâu hơn tuổi vũ trụ rất nhiều." : " But not for trillions of years, far longer than the universe has existed.";
       else if (left > 0) when = vi ? ` Nhiên liệu chính còn đủ cho khoảng ${big(sig(left, 1), lang)} năm nữa.` : ` Its main fuel lasts about ${big(sig(left, 1), lang)} more years.`;
     }
-    const f = FATE[key][vi ? 0 : 1];
-    return card("death", vi ? "Nó sẽ chết thế nào" : "How it will end", (vi ? `Một ngày nó sẽ ${f}.` : `One day it will ${f}.`) + when, "theoretical_model", "death",
-      { fate: key, now: vi ? "hôm nay" : "today", mid: key === "co_wd" || key === "ns" || key === "ns_or_bh" || key === "bh" ? (vi ? "phồng to" : "swells") : (vi ? "nguội dần" : "cools"),
+    let f = FATE[key][vi ? 0 : 1];
+    const giant = look.giant;
+    /* already swollen: the next step is shedding the layers, not swelling */
+    if (giant && key === "co_wd") f = vi ? "thổi bay lớp vỏ ngoài, để lại lõi nhỏ cỡ Trái Đất, không nổ tung" : "shed its outer layers and leave an Earth-sized core, with no explosion";
+    const lead = giant ? (vi ? "Nó đã phồng to thành sao khổng lồ. " : "It has already swollen into a giant. ") : "";
+    return card("death", vi ? "Nó sẽ chết thế nào" : "How it will end", lead + (vi ? `Một ngày nó sẽ ${f}.` : `One day it will ${f}.`) + when, "theoretical_model", "death",
+      { fate: key, giant, color: look.color, now: vi ? "hôm nay" : "today", mid: key === "co_wd" || key === "ns" || key === "ns_or_bh" || key === "bh" ? (vi ? "phồng to" : "swells") : (vi ? "nguội dần" : "cools"),
         end: key === "ns" ? (vi ? "nổ" : "explodes") : key === "bh" || key === "ns_or_bh" ? (vi ? "lõi sụp" : "collapse") : (vi ? "tàn lụi" : "ember") },
       why(vi ? "Khối lượng lúc sinh ra quyết định kết cục" : "The mass at birth decides the end",
         `M ≈ ${fmt(pr.mass, lang)} M☉` + (left > 0 && !life.outlivesUniverse ? (vi ? `, còn ≈ ${big(sig(left, 2), lang)} năm ở dãy chính` : `, ≈ ${big(sig(left, 2), lang)} years left on the main sequence`) : ""),
@@ -337,6 +347,7 @@
     const vi = lang !== "en", out = [], id = o.id, pl = PLANETS[id], mo = MOONS[id];
     const g = math.gravity(id), gas = pl && pl[4] === null, home = id === "Earth";
     const who = vi ? PLANET_VI[id] || shortName(o, lang) : id === "Moon" ? "the Moon" : shortName(o, lang);
+    const air = id === "Venus" || id === "Titan" ? (vi ? " Khí quyển ở đây rất dày; công thức bỏ qua sức cản của nó, nên thực tế còn chậm và thấp hơn." : " The air here is very thick; the formula ignores its drag, so in reality things are slower and lower.") : "";
     const src = pl ? SHEET : MOON_SRC, at = vi ? `Trên ${who}` : `On ${who}`;
     const deck = gas ? (vi ? " (nếu có sàn mà đứng, vì nó toàn khí)" : " (if there were a floor: it is all gas)") : "";
     if (!home) {
@@ -361,12 +372,12 @@
         vi ? `Cú nhảy nửa mét ở nhà sẽ cao ${hs} ${at.replace("Trên", "trên")}.` : `A half-metre hop at home would reach ${hs} ${at.replace("On", "on")}.`, "theoretical_model", "jump",
         { home: JUMP_M, there: h, homeText: `${fmt(JUMP_M, lang, 1)} m`, thereText: hs, homeLabel: vi ? "Trái Đất" : "Earth", thereLabel: who },
         why(R ? "h = R·h₀ / (R − h₀),  h₀ = 0,5 × 9,81 / g" : "h = 0,5 × 9,81 / g", `g = ${fmt(g, lang, g < 0.1 ? 4 : 2)} m/s² → ${hs}`, src,
-          vi ? "Giả sử chân đạp mạnh như ở nhà, không vướng bộ đồ du hành." : "Same push of the legs as at home, and no spacesuit in the way.")));
+          (vi ? "Giả sử chân đạp mạnh như ở nhà, không vướng bộ đồ du hành." : "Same push of the legs as at home, and no spacesuit in the way.") + air)));
       const t = Math.sqrt(2 * DROP_M / g), te = Math.sqrt(2 * DROP_M / G_EARTH), ts = `${fmt(t, lang, t < 10 ? 1 : 0)} ${vi ? "giây" : "seconds"}`;
       out.push(card("drop", vi ? "Thả một quả bóng" : "Drop a ball",
         vi ? `Thả bóng từ tầng ba (10 m), ${ts} sau nó mới chạm đất; ở Trái Đất là ${fmt(te, lang, 1)} giây.` : `Dropped from 10 m, a ball takes ${ts} to land; on Earth, ${fmt(te, lang, 1)}.`, "theoretical_model", "drop",
         { seconds: t, earthSeconds: te, homeText: `${fmt(te, lang, 1)} s`, thereText: `${fmt(t, lang, t < 10 ? 1 : 0)} s`, homeLabel: vi ? "Trái Đất" : "Earth", thereLabel: who },
-        why("t = √(2h / g)", `h = 10 m, g = ${fmt(g, lang, g < 0.1 ? 4 : 2)} m/s² → ${fmt(t, lang, 1)} s`, src, vi ? "Bỏ qua sức cản không khí (trên nơi có khí quyển dày, bóng rơi chậm hơn nữa)." : "Ignores air drag (where the air is thick the ball falls slower still).")));
+        why("t = √(2h / g)", `h = 10 m, g = ${fmt(g, lang, g < 0.1 ? 4 : 2)} m/s² → ${fmt(t, lang, 1)} s`, src, air ? air.trim() : vi ? "Bỏ qua sức cản không khí." : "Ignores air drag.")));
     }
     const day = mo ? mo[2] * 24 : pl[1];
     const dayText = day >= 48 ? `${fmt(day / 24, lang, 0)} ${vi ? "ngày Trái Đất" : "Earth days"}` : hours(day, lang);
@@ -449,13 +460,13 @@
       const tear = Math.cbrt(2 * G * m * M_SUN * BODY_M / (TIDE_G * G_EARTH)), torn = tear > rs;
       out.push(card("tide", vi ? "Bị kéo dài như sợi mì" : "Stretched like spaghetti",
         torn ? (vi ? `Bạn sẽ bị kéo đứt khi còn cách tâm ${km(tear / 1000, lang)}, từ trước khi tới mép hố đen.` : `You would be pulled apart ${km(tear / 1000, lang)} from the centre, well before reaching the edge.`)
-          : (vi ? `${who} to đến mức bạn lọt qua mép hố đen mà chưa thấy bị kéo; bị xé xảy ra ở bên trong.` : `${who} is so big you would cross its edge without feeling stretched; the tearing happens inside.`),
+          : (vi ? `${who} to đến mức bạn lọt qua mép hố đen mà chưa thấy bị kéo; mãi vào sâu bên trong mới bị xé toạc.` : `${who} is so big you would cross its edge without feeling stretched; the tearing happens inside.`),
         "theoretical_model", "tide", { torn, tear, rs, edge: vi ? "mép hố đen" : "edge", here: vi ? "bị kéo đứt" : "torn apart" },
         why("Δa = 2GM·h / r³", `h = 1,8 m, Δa = 10 g → r ≈ ${km(tear / 1000, lang)} ; Rs ≈ ${km(rs / 1000, lang)}`.replace("1,8", vi ? "1,8" : "1.8"), vi ? "Lực thủy triều (Newton, đúng cho rơi thẳng vào hố đen không quay)" : "Tidal force (exact for radial fall into a non-spinning hole)",
           vi ? "Ngưỡng chịu đựng 10 g giữa đầu và chân là giả định để hình dung." : "The 10 g head-to-toe limit is an assumption for the picture.")));
     }
     const ly = distLy(o, ctx);
-    if (ly > 0) out.push(lightCard(ly, lang, year, who, { icon: "bh" }));
+    if (ly > 0 && o.bh && o.bh.diskI > 0) out.push(lightCard(ly, lang, year, who, { icon: "bh" }));
     return out;
   }
 
@@ -469,11 +480,18 @@
     const across = prof ? num(prof[1]) * (prof[2] ? 1000 : 1) : ly > 0 && arc > 0 ? ly * arc / 60 * Math.PI / 180 : NaN;
     if (across > 0) {
       const a = big(sig(across, 2), lang);
-      out.push(card("crossing", vi ? "Đi ngang qua mất bao lâu" : "Crossing it", vi ? `Ngay cả ánh sáng cũng mất ${a} năm mới đi hết bề ngang ${kindWord}.` : `Even light needs ${a} years to cross ${kindWord}.`,
+      /* published width vs width worked out from the size in the sky: more than 25% apart needs saying why */
+      const seen = prof && ly > 0 && arc > 0 ? ly * arc / 60 * Math.PI / 180 : NaN;
+      const wider = across / seen > 1.25, narrower = seen / across > 1.25, s = seen > 0 ? big(sig(seen, 2), lang) : "";
+      const faint = wider ? (o.type === "galaxy" ? (vi ? "Tính cả đĩa ngoài rất mờ: " : "Counting the very faint outer disc: ") : (vi ? "Tính cả rìa ngoài rất mờ: " : "Counting the very faint outskirts: ")) : "";
+      const differ = wider ? (vi ? ` Kích thước đo trên trời (${fmt(arc, lang)}′) chỉ ứng với chừng ${s} năm ánh sáng, vì phần ngoài cùng quá mờ, không nằm trong số đo ấy.` : ` The size in the sky (${fmt(arc, lang)}′) works out to only about ${s} light-years, because the outermost part is too faint to be in that measurement.`)
+        : narrower ? (vi ? ` Con số này là phần chính. Kích thước đo trên trời (${fmt(arc, lang)}′) tính cả rìa rất mờ, ứng với chừng ${s} năm ánh sáng.` : ` This figure is the main body. The size in the sky (${fmt(arc, lang)}′) includes very faint outskirts and works out to about ${s} light-years.`) : "";
+      const plain = vi ? `ngay cả ánh sáng cũng mất ${a} năm mới đi hết bề ngang ${kindWord}.` : `even light needs ${a} years to cross ${kindWord}.`;
+      out.push(card("crossing", vi ? "Đi ngang qua mất bao lâu" : "Crossing it", faint ? faint + plain : plain[0].toUpperCase() + plain.slice(1),
         "theoretical_model", "crossing", { text: `${a} ${vi ? "năm ánh sáng" : "light-years"}`, type: o.type },
         why(prof ? (vi ? "bề ngang công bố" : "published width") : (vi ? "bề ngang = khoảng cách × góc nhìn (rad)" : "width = distance × apparent angle (rad)"),
           prof ? `${a} ${vi ? "năm ánh sáng" : "light-years"}` : `${big(ly, lang)} × ${fmt(arc, lang)}′ → ${a}`, prof ? (vi ? "Hồ sơ thiên thể của ứng dụng" : "The app's object profile") : "OpenNGC / SEDS Messier",
-          vi ? "Rìa thiên hà và tinh vân mờ dần, không có mép rõ." : "Galaxies and nebulae fade out; there is no sharp edge.")));
+          (vi ? "Rìa thiên hà và tinh vân mờ dần, không có mép rõ." : "Galaxies and nebulae fade out; there is no sharp edge.") + differ)));
     }
     if (arc > 0) {
       const times = arc / MOON_ARCMIN, big1 = times >= 1.3;
@@ -481,7 +499,7 @@
         : times >= 0.75 ? (vi ? "Trên trời nó rộng cỡ một Mặt Trăng, chỉ mờ hơn nhiều." : "In the sky it is about as wide as the Moon, only far fainter.")
           : (vi ? `Trên trời nó chỉ rộng bằng ${fmt(sig(times * 100), lang, 0)}% Mặt Trăng: phải dùng kính mới thấy hình dạng.` : `In the sky it is only ${fmt(sig(times * 100), lang, 0)}% as wide as the Moon: it takes a telescope to see its shape.`);
       out.push(card("moonsize", vi ? "So với Mặt Trăng trên trời" : "Next to the Moon in the sky", text, "observed", "moonsize", { times, type: o.type, moon: vi ? "Mặt Trăng" : "Moon", name: who },
-        why(vi ? "góc nhìn của vật thể ÷ góc nhìn của Mặt Trăng" : "its apparent size ÷ the Moon's", `${fmt(arc, lang)}′ ÷ ${fmt(MOON_ARCMIN, lang, 1)}′ = ${fmt(times, lang, 2)}`, o.majAx > 0 ? "OpenNGC" : "SEDS Messier / NED",
+        why(vi ? "góc nhìn của vật thể ÷ góc nhìn của Mặt Trăng" : "its apparent size ÷ the Moon's", `${fmt(arc, lang)}′ ÷ ${fmt(MOON_ARCMIN, lang, 1)}′ = ${fmt(times, lang, 2)}`, o.majAx > 0 ? "OpenNGC" : "SEDS",
           vi ? "Kích thước chụp được bằng phơi sáng lâu; mắt thường chỉ thấy phần lõi sáng." : "The size shows in long exposures; the eye sees only the bright core.")));
     }
     return out;
@@ -552,7 +570,7 @@
       empty: vi ? "Chưa đủ số liệu để thử với thiên thể này." : "Not enough data to try this object yet.", close: vi ? "Đóng" : "Close" };
   }
 
-  const api = { cardsFor, labels, kindOf, math, PLANETS, MOONS };
+  const api = { cardsFor, labels, kindOf, math, eventsAgo, tempColor, PLANETS, MOONS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkyWhatIf = api;
 })(typeof window !== "undefined" ? window : globalThis);

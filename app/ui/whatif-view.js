@@ -126,16 +126,17 @@
       return 86;
     },
     death(v, d) {
-      const xs = [46, 160, 274], cy = 52, big = d.mid && (d.fate === "co_wd" || d.fate === "ns" || d.fate === "ns_or_bh" || d.fate === "bh");
-      ball(v, xs[0], cy, 17, "#FFE7B0", true);
-      ball(v, xs[1], cy, big ? 36 : 13, big ? "#FF7852" : "#C9704A", big);
+      const xs = d.giant ? [78, null, 242] : [46, 160, 274], cy = 52, big = d.mid && (d.fate === "co_wd" || d.fate === "ns" || d.fate === "ns_or_bh" || d.fate === "bh");
+      /* today in the star's real colour; a giant starts big and has no "swells" step */
+      ball(v, xs[0], cy, d.giant ? 36 : 17, d.color, true);
+      if (!d.giant) ball(v, xs[1], cy, big ? 36 : 13, big ? "#FF7852" : "#C9704A", big);
       if (d.fate === "ns") {
         for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 26 : 38; line(v, xs[2] + 10 * Math.cos(a), cy + 10 * Math.sin(a), xs[2] + r * Math.cos(a), cy + r * Math.sin(a), GOLD, { "stroke-width": 3, "stroke-linecap": "round" }); }
         circle(v, xs[2], cy, 7, "#CFE0FF");
       } else if (d.fate === "bh" || d.fate === "ns_or_bh") { circle(v, xs[2], cy, 15, "#000", { stroke: GOLD, "stroke-width": 3 }); }
       else { circle(v, xs[2], cy, 22, "none", { stroke: JADE, "stroke-width": d.fate === "co_wd" ? 6 : 0, opacity: 0.35 }); ball(v, xs[2], cy, 6, "#CFE0FF", true); }
-      for (const x of [(xs[0] + xs[1]) / 2 - 8, (xs[1] + xs[2]) / 2 + 4]) s(v, "path", { d: `M${x - 7} ${cy} h12 m-5 -5 l5 5 l-5 5`, stroke: MUTED, fill: "none", "stroke-width": 2 });
-      [d.now, d.mid, d.end].forEach((t, i) => text(v, xs[i], 112, t));
+      for (const x of d.giant ? [(xs[0] + xs[2]) / 2] : [(xs[0] + xs[1]) / 2 - 8, (xs[1] + xs[2]) / 2 + 4]) s(v, "path", { d: `M${x - 7} ${cy} h12 m-5 -5 l5 5 l-5 5`, stroke: MUTED, fill: "none", "stroke-width": 2 });
+      [d.now, d.mid, d.end].forEach((t, i) => { if (xs[i] != null) text(v, xs[i], 112, t); });
       return 118;
     },
     scale(v, d) {

@@ -71,6 +71,42 @@ test("cards have a full explanation, a kind and no NaN; sliders work at both end
   }
 });
 
+test("a star's death is drawn in its own colour, and a giant does not swell a second time", () => {
+  const viz = (o, p) => get(W.cardsFor(o, { year: 2026, profile: p, starLife: require("../app/astronomy/star-life.js") }, "vi"), "death");
+  const sirius = viz(SIRIUS, profile.Sirius);
+  assert.equal(sirius.viz.data.giant, false);
+  assert.equal(sirius.viz.data.color, W.tempColor(9940));
+  const bet = viz({ id: "Betelgeuse", type: "star" }, { distLy: 548, tempK: "3,600 K", massRad: "16.5 M☉ • ~764 R☉" });
+  assert.equal(bet.viz.data.giant, true);
+  assert.equal(bet.viz.data.color, W.tempColor(3600));
+  const arc = viz({ id: "Arcturus", type: "star" }, { distLy: 36.7, tempK: "4,286 K", massRad: "1.08 M☉ • 25.4 R☉" });
+  assert.ok(!/sẽ phồng to/.test(arc.takeaway), arc.takeaway);
+});
+
+test("a black hole gives no light of its own: the look-back card needs glowing gas", () => {
+  const light = (id) => get(W.cardsFor(BH.find((b) => b.id === id), { year: 2026 }, "vi"), "light");
+  for (const id of ["SgrA", "M87BH", "CygX1"]) assert.match(light(id).takeaway, /khí nóng/);
+  assert.equal(light("GaiaBH1"), undefined);
+  assert.equal(light("GaiaBH3"), undefined);
+});
+
+test("historical events stay right in a later year", () => {
+  const values = (year) => W.eventsAgo(year).map((e) => e.ago);
+  assert.equal(values(2026)[0], 57);
+  assert.equal(values(2027)[0], 58);
+});
+
+test("when the two sizes of an object disagree the card says why", () => {
+  const cards = W.cardsFor({ id: "M31", type: "galaxy" }, { year: 2026, profile: { distLy: 2540000, massRad: "Đường kính 220k ly" } }, "vi");
+  assert.match(get(cards, "crossing").takeaway, /đĩa ngoài/);
+  assert.match(get(cards, "crossing").why.scope, /130\.000/);
+});
+
+test("thick air is mentioned where it matters", () => {
+  for (const id of ["Titan", "Venus"]) for (const c of ["drop", "jump"]) assert.match(get(W.cardsFor({ id, type: "planet" }, {}, "vi"), c).why.scope, /khí quyển.*dày/i, id + c);
+  assert.doesNotMatch(get(W.cardsFor(MARS, {}, "vi"), "drop").why.scope, /dày/);
+});
+
 test("missing data means no card", () => {
   assert.deepEqual(W.cardsFor({ id: "X", type: "star" }, {}, "vi"), []);
   assert.deepEqual(W.cardsFor({ id: "Y", type: "galaxy" }, {}, "vi"), []);

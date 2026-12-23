@@ -26,6 +26,8 @@ const CASES = [
   C("tìm cho tôi sao Thổ", show("Saturn")), C("bay tới sao Hỏa giúp tao", show("Mars")), C("sao Hỏa ở đâu vậy", show("Mars")), C("phóng to sao Hỏa", show("Mars")),
   C("mở giúp mình du hành", ["view", { view: "cockpit3d" }]), C("bạn mở bản đồ vũ trụ", ["view", { view: "system3d" }]), C("xem hình chòm sao", ["layer", { layer: "art", on: true }]),
   C("chụp ảnh", ["open", { page: "snapshot" }]), C("về lại hiện tại", ["time.now"]), C("tua nhanh tới tương lai", play(1)),
+  C("cho tao đi mặt trăng", ["show", { id: "Moon", fly: true }]), C("ngó sao Kim", show("Venus")), C("ngưng lại", ["time.pause"]),
+  C("thu nhỏ xíu", ["zoom", { dir: "out" }]), C("trở về trang trước", ["back"]), C("bật tiếng anh lên", ["lang", { lang: "en" }]),
   // views
   C("vòm trời", ["view", { view: "dome2d" }]), C("chuyển sang vòm trời", ["view", { view: "dome2d" }]), C("tinh cầu", ["view", { view: "globe3d" }]),
   C("qua cau", ["view", { view: "globe3d" }]), C("du hành", ["view", { view: "cockpit3d" }]), C("du hành tới sao Hỏa", ["view", { view: "cockpit3d", id: "Mars" }]),
@@ -165,6 +167,20 @@ test("the reply is in the asked language and the result has a confidence", () =>
   assert.equal(V.parse("asdf", "en").confidence, 0);
   assert.ok(V.parse("asdf", "en").say);
   assert.equal(V.parse("sao Hỏa là gì", "vi").args.text, "sao Hỏa là gì");
+});
+
+test("names from the app's catalogue, its moons, and names nobody knows", () => {
+  const asked = [];
+  const findObject = (text) => { asked.push(text); return text === "messier 82" ? { id: "M82", name: "Messier 82" } : null; };
+  const r = V.parse("cho tao coi messier 82", "vi", { findObject });
+  assert.deepEqual([r.intent, r.args.id, r.args.query], ["show", "M82", "Messier 82"]);
+  assert.match(r.say, /Messier 82/);
+  for (const { id } of createRequire(import.meta.url)("../app/astronomy/planet-moons.js").MOONS) assert.equal(V.parse("tìm " + id, "vi").args.id, id, id);
+  const u = V.parse("tìm sao kepler 452", "vi", { findObject });
+  assert.deepEqual([u.intent, u.args.id, u.confidence], ["show", undefined, 0.5]);
+  const boom = () => { throw new Error("catalogue not ready"); };
+  assert.equal(V.parse("tìm messier 82", "vi", { findObject: boom }).intent, "show");
+  assert.equal(V.parse("mua gói pro", "vi", { findObject: () => ({ id: "X" }) }).intent, "open");
 });
 
 test("odd input does not throw", () => {

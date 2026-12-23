@@ -731,6 +731,7 @@
   </style>
   <link rel="stylesheet" href="./assets/account.css" />
   <link rel="stylesheet" href="./assets/feature-guide.css" />
+  <link rel="stylesheet" href="./assets/pc-panels.css" />
 </head>
 <body>
   <div class="app-viewport">
@@ -9695,8 +9696,9 @@
         if (SK && !SK.el.classList.contains("hidden") && SK.snap !== "closed" && !st.classList.contains("sk-wide")) {   // SKY-112: on a PC the sheet is a side column
           occ = Math.max(occ, st._skh || 0);
         }
+        const pc = st.classList.contains("sk-wide");   // SKY-117: on a PC these are a left column or a centred card, clear of the zoom stack
         if (typeof SHEETS === "object" && SHEETS) {
-          ["detail", "craft", "lib"].forEach((k) => {
+          (pc ? ["craft"] : ["detail", "craft", "lib"]).forEach((k) => {
             const S = SHEETS[k];
             if (S && S.el && !S.el.classList.contains("hidden") && S.snap !== "closed") {
               const h = typeof S.hOf === "function" ? S.hOf(S.eff()) : 0;
@@ -9705,7 +9707,7 @@
             }
           });
         }
-        ["physics-lab-dock", "missions-drawer"].forEach((id) => {
+        (pc ? [] : ["physics-lab-dock", "missions-drawer"]).forEach((id) => {
           const el = $(id);
           if (el && !el.classList.contains("hidden")) {
             occ = Math.max(occ, Math.max(0, stRect.bottom - el.getBoundingClientRect().top));
@@ -9719,8 +9721,9 @@
         const H = stage.clientHeight;
         if (!H) return;
         const thud = $("target-hud"), tmBar = $("time-machine-bar"), mrDrawer = $("meteor-radar-drawer");
-        const tmOpen = tmBar && !tmBar.classList.contains("hidden");
-        const drawerOpen = (thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden"));
+        const pc = stage.classList.contains("sk-wide");   // SKY-117: the bars and drawers leave the corner to the zoom stack
+        const tmOpen = !pc && tmBar && !tmBar.classList.contains("hidden");
+        const drawerOpen = !pc && ((thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden")));
         const overlayOcc = getBottomOverlayOcclusion(stage);
         let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         const SK = skActive();
@@ -9764,7 +9767,7 @@
         const dcEl = $("sky-dome-compass");
         let rkHide = false;
         if (dcEl && DC.shown) {
-          const dEl0 = [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
+          const dEl0 = pc ? null : [thud, tmBar, mrDrawer].find((e) => e && !e.classList.contains("hidden"));
           let occ = null; // bottom offset of the top edge of the thing that owns the bottom
           if (dEl0) occ = Math.max(0, H - (dEl0.getBoundingClientRect().top - stage.getBoundingClientRect().top));
           else if (SK && !SK.el.classList.contains("hidden")) occ = stage._skh || 0;
@@ -11514,7 +11517,7 @@
           const el = $(id);
           if (!el || el.classList.contains("hidden") || el.hidden || el.closest("[hidden]")) return;
           const r = el.getBoundingClientRect();
-          if (r.height < 4 || r.width < sr.width * 0.4 || r.top < sr.top + sr.height * 0.35) return;
+          if (r.height < 4 || r.width < Math.min(sr.width * 0.4, 700) || r.top < sr.top + sr.height * 0.35) return;   // SKY-117: a 760 px card on a PC still counts
           floor = Math.min(floor, r.top);
         });
         // SKY-112: on a PC the sheet is a side column; the hint and the player stay in the free part beside it

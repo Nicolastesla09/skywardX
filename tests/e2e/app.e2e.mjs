@@ -649,7 +649,7 @@ test("SKY-046: reopening a sheet never scrolls the sky away; ▶ Chuyển độn
     await p2.click("#btn-physics-lab");
     await p2.waitForTimeout(2500);
     const dock = await p2.evaluate(() => { const r = document.getElementById("physics-lab-dock").getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top }; });
-    assert.ok(dock.w <= 480 && dock.h <= 900 * 0.5, "compact dock on a PC: " + JSON.stringify(dock));
+    assert.ok(dock.w <= 480 && dock.h <= Math.min(900 * 0.62, 560), "compact dock on a PC: " + JSON.stringify(dock));   // SKY-117: the column's half step may be 62% / 560 px
     await p2.evaluate(() => window.__skyDebug.uniSetLevel("earth"));
     await p2.waitForTimeout(2500);
     const ax = await p2.evaluate(() => (window.SkyWebGLEngine.getSystemScreen().aux.axes || []).find((a) => a.id === "Earth"));
@@ -2638,5 +2638,141 @@ test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level
     assert.equal(await visible(page, "#sys-level-guide"), false, "the choice is remembered");
     assert.deepEqual(errors, []);
     assert.deepEqual(glErr, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-117: on a PC the panels are compact (left column, centred cards, centred page content); phones keep every pixel", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  const open = async (width, height) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
+    await page.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, active: false, authenticated: false, tier: "explorer", methods: [] }) }));
+    await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) {} });
+    await page.goto(srv.url);
+    await page.waitForFunction(() => document.readyState === "complete");
+    await page.waitForTimeout(1500);
+    return { page, errors };
+  };
+  const click = (page, id) => page.evaluate((id) => document.getElementById(id).click(), id);
+  const rect = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
+  const apart = (x, y) => x.r <= y.l + 1 || y.r <= x.l + 1 || x.b <= y.t + 1 || y.b <= x.t + 1;
+  const hide = (page, id) => page.evaluate((id) => { document.getElementById(id).classList.add("hidden"); window.dispatchEvent(new Event("resize")); }, id);
+  const settle = (page) => page.waitForTimeout(900);
+  // the same element with and without the PC stylesheet: a phone must not move by a pixel
+  const unchanged = async (page, sel, where) => {
+    const a = await rect(page, sel);
+    await page.evaluate(() => { const l = document.querySelector('link[href$="pc-panels.css"]'); if (l) l.disabled = true; });
+    await page.waitForTimeout(400);
+    const b = await rect(page, sel);
+    await page.evaluate(() => { const l = document.querySelector('link[href$="pc-panels.css"]'); if (l) l.disabled = false; });
+    await page.waitForTimeout(300);
+    assert.deepEqual(a, b, where + " " + sel + " moved on a phone");
+  };
+  const LEFT = [["physics-lab-dock", "btn-physics-lab"], ["missions-drawer", "btn-chip-missions"], ["meteor-radar-drawer", "btn-toggle-meteors"], ["tonight-drawer", "btn-chip-tonight"]];
+  const CARDS = [["time-machine-bar", "btn-toggle-timemachine"]];
+  const PAGES = [["search-drawer", "btn-open-search"], ["habitable-drawer", "ck-btn-habitable"], ["location-sheet", "btn-sky-location"], ["cockpit-route-sheet", "ck-btn-route"]];
+  try {
+    for (const [w, h] of [[1920, 934], [1366, 768], [412, 900]]) {
+      const { page, errors } = await open(w, h), size = w + "x" + h, pc = w >= 1024;
+      assert.ok(await page.evaluate(() => !!document.querySelector('link[href$="pc-panels.css"]')), "pc-panels.css is loaded");
+      const stage = await rect(page, "#sky-stage"), rail = await rect(page, "#sky-right-rail"), rocker0 = await rect(page, "#sky-zoom-rocker");
+      for (const [id, btn] of [...LEFT, ...CARDS]) {
+        await click(page, btn);
+        await settle(page);
+        const where = size + " " + id, p = await rect(page, "#" + id);
+        assert.ok(p.w > 0, where + " is open");
+        if (!pc) await unchanged(page, "#" + id, where);
+        else {
+          assert.ok(p.l >= stage.l && p.r <= stage.r && p.t >= stage.t && p.b <= stage.b, where + " inside the sky " + JSON.stringify(p));
+          assert.ok(apart(p, await rect(page, "#sky-right-rail")), where + " clear of the right buttons " + JSON.stringify([p, rail]));
+          if (LEFT.some((x) => x[0] === id)) {
+            assert.ok(Math.abs(p.l - stage.l - 12) <= 1 && p.w >= 379 && p.w <= 461, where + " is a left column " + JSON.stringify(p));
+            assert.ok(p.t >= stage.t + 80, where + " leaves the status chips free " + JSON.stringify(p));
+            const rk = await rect(page, "#sky-zoom-rocker");
+            assert.ok(rk.b >= rocker0.b - 2, where + " does not push the zoom buttons up " + JSON.stringify([rocker0, rk]));
+          } else {
+            assert.ok(p.w <= 761 && Math.abs((p.l + p.r) / 2 - (stage.l + stage.r) / 2) <= 2, where + " is a centred card " + JSON.stringify(p));
+          }
+        }
+        await hide(page, id);
+        await page.waitForTimeout(300);
+      }
+      // the welcome card, alone and beside the lab
+      await page.evaluate(() => window.__skyDebug.wowShow());
+      await settle(page);
+      let wow = await rect(page, "#wow-card");
+      if (!pc) await unchanged(page, "#wow-card", size);
+      else {
+        assert.ok(wow.w <= 761 && apart(wow, await rect(page, "#sky-right-rail")), size + " welcome card " + JSON.stringify(wow));
+        await click(page, "btn-physics-lab");
+        await settle(page);
+        wow = await rect(page, "#wow-card");
+        const dock = await rect(page, "#physics-lab-dock");
+        assert.ok(apart(wow, dock), size + " welcome card beside the lab " + JSON.stringify([wow, dock]));
+        await click(page, "pl-btn-snap");
+        await settle(page);
+        const full = await rect(page, "#physics-lab-dock");
+        assert.ok(full.h >= dock.h && full.t >= stage.t + 80 && full.w <= 461, size + " lab, tallest step " + JSON.stringify([dock, full]));
+        await hide(page, "physics-lab-dock");
+      }
+      await click(page, "wow-skip");
+      // pages that cover the sky: the background still covers it, the content is a centred column
+      for (const [id, btn] of PAGES) {
+        await click(page, btn);
+        await settle(page);
+        const where = size + " " + id, p = await rect(page, "#" + id);
+        assert.ok(p.w >= w - 2, where + " still covers the width " + JSON.stringify(p));
+        const kids = await page.evaluate((id) => [...document.getElementById(id).children].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0).map((r) => ({ l: r.left, r: r.right, w: r.width })), id);
+        assert.ok(kids.length, where);
+        if (!pc) await unchanged(page, "#" + id + " > *", where);
+        else for (const k of kids) assert.ok(k.w <= 861 && Math.abs((k.l + k.r) / 2 - w / 2) <= 12, where + " content is centred " + JSON.stringify(k));
+        await hide(page, id);
+      }
+      // the detail card and the story library: centred cards
+      await click(page, "btn-open-search");
+      await page.fill("#search-input", "Sirius");
+      await page.waitForTimeout(700);
+      await page.evaluate(() => document.querySelector("#search-results-list [data-pick-id]").click());
+      await page.waitForTimeout(1500);
+      if (await page.evaluate(() => document.getElementById("detail-sheet").classList.contains("hidden"))) { await click(page, "thud-btn-info"); await settle(page); }
+      for (const id of ["detail-sheet", "story-lib"]) {
+        if (id === "story-lib") { await click(page, "btn-close-detail"); await page.waitForTimeout(500); await click(page, "btn-chip-stories"); await settle(page); }
+        const p = await rect(page, "#" + id);
+        assert.ok(p.w > 0, size + " " + id + " is open");
+        if (!pc) await unchanged(page, "#" + id, size);
+        else assert.ok(p.w <= 761 && Math.abs((p.l + p.r) / 2 - w / 2) <= 2 && p.b <= h, size + " " + id + " is a centred card " + JSON.stringify(p));
+      }
+      await hide(page, "story-lib");
+      // the map and the history of the universe stay full screen, their controls do not stretch
+      await click(page, "btn-sky-location");
+      await settle(page);
+      await click(page, "loc-btn-map");
+      await settle(page);
+      assert.ok((await rect(page, "#loc-map-wrap")).w >= w - 2, size + " the map is full width");
+      if (!pc) await unchanged(page, "#loc-map-card", size);
+      else assert.ok((await rect(page, "#loc-map-card")).w <= 761, size + " map controls");
+      await click(page, "loc-map-close");
+      await hide(page, "location-sheet");
+      await page.evaluate(() => window.__skyDebug.openSystem({}));
+      await settle(page);
+      await click(page, "cos-open");
+      await settle(page);
+      assert.ok((await rect(page, "#cos-stage")).w >= w - 2, size + " the history scene is full width");
+      if (pc) assert.ok((await rect(page, "#cos-modal .cos-panel")).w <= 761, size + " history controls");
+      else await unchanged(page, "#cos-modal .cos-panel", size);
+      await click(page, "cos-close");
+      // the universe map: the lab column, the right-hand sheet and the strip of bodies do not cover each other
+      await click(page, "btn-physics-lab");
+      await page.waitForTimeout(1500);
+      if (pc) {
+        const d = await rect(page, "#physics-lab-dock");
+        for (const sel of ["#system-controls", "#sys-strip", "#sky-right-rail"]) assert.ok(apart(d, await rect(page, sel)), size + " lab vs " + sel + " " + JSON.stringify([d, await rect(page, sel)]));
+      } else await unchanged(page, "#physics-lab-dock", size);
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });

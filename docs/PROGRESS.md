@@ -118,6 +118,7 @@
 | 108 | `SKY-113` | Brand “SkywardX” and the green pyramid logo with a bright star: tab, header, icons, manifest, phone app | P1 | Branch `release/2026-12-22`, not merged | Claude Opus 5.6 |
 | 109 | `SKY-114` | Spacecraft names and taps on the universe map are back; the nearest object to the finger wins | P0 | Branch `release/2026-12-22`, not merged | Claude Opus 5.6 |
 | 110 | `SKY-115` | Recorded voices for every story in Vietnamese and English, 12 new topics | P1 | Branch `feat/sky-115-story-audio` (on top of `release/2026-12-22`), not merged | Claude Opus 5.6 |
+| 111 | `SKY-117` | Compact panels on a PC (`assets/pc-panels.css`): lab, missions, meteor and tonight as a 380-460 px left column; time bar, target card, welcome card, detail card and story library centred (max 760 px); full pages with an 860 px content column. Phones unchanged | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 (plan: Claude Opus 5.6) |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

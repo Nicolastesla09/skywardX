@@ -118,10 +118,12 @@
 | 108 | `SKY-113` | Brand “SkywardX” and the green pyramid logo with a bright star: tab, header, icons, manifest, phone app | P1 | Branch `release/2026-12-22`, not merged | Claude Opus 5.6 |
 | 109 | `SKY-114` | Spacecraft names and taps on the universe map are back; the nearest object to the finger wins | P0 | Branch `release/2026-12-22`, not merged | Claude Opus 5.6 |
 | 110 | `SKY-115` | Recorded voices for every story in Vietnamese and English, 12 new topics | P1 | Branch `feat/sky-115-story-audio` (on top of `release/2026-12-22`), not merged | Claude Opus 5.6 |
+| 111 | `SKY-140` | Cloudflare: D1 migrations + staging, Pages with `/api` through a service binding, 404 page, feedback to D1, public address replaces Netlify, `docs/CLOUDFLARE.md` | P0 | Branch `feat/sky-140-cloudflare-site`, local tests only, not deployed, not merged | Claude Sonnet 5.6 (owner exception for this batch) |
+| 112 | `SKY-143` | Service worker: pages reached through Cloudflare's 308 redirects open offline | P0 | Same branch | Claude Sonnet 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.
 2. Create Google Cloud OAuth 2.0 Web Client ID + Client Secret and Android OAuth Client ID (matching `app.skywardx.mobile` + release/debug SHA-1).
 3. Configure Worker secrets (`JWT_SECRET`, `GOOGLE_WEB_CLIENT_SECRET`) and vars (`GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `ALLOWED_ORIGIN`) and deploy Worker.
-4. Set Netlify environment variable `SKYWARD_API_ORIGIN` to the deployed `https://...workers.dev` origin and redeploy web.
+4. Netlify is deleted. The site is `https://skywardx.pages.dev`; follow the ordered checklist in `docs/CLOUDFLARE.md` (D1 migrations, Google redirect URI, Worker deploy, Pages service binding `API`, merge).
 5. Verify Google Sign-In with `lengocson0309@gmail.com` on real web & Android device (Founder acceptance checklist).

@@ -1,6 +1,8 @@
 # Skyward trên Android
 
-Bản thử dùng Capacitor và RevenueCat. Toàn bộ mã giao diện và danh mục sao được đóng gói trong APK. Bản web trên Netlify vẫn dùng quy trình riêng trong `tools/build-site.mjs`.
+Bản thử dùng Capacitor và RevenueCat. Toàn bộ mã giao diện và danh mục sao được đóng gói trong APK. Bản web (Cloudflare Pages) dùng quy trình riêng trong `tools/build-site.mjs`.
+
+Hai địa chỉ khi build app: `PUBLIC_SITE_ORIGIN` là trang web công khai để nghe truyện và đọc tin (mặc định `https://skywardx.pages.dev`); `SKYWARD_API_ORIGIN` là địa chỉ Worker cho đăng nhập và góp ý (không có thì hai tính năng này báo chưa nối máy chủ).
 
 ## Chạy thử miễn phí
 

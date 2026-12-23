@@ -26389,12 +26389,15 @@
           initV31System();
           initSheets();
           if (window.SkyBackNav) window.SkyBackNav.install(window, backStep);   // SKY-085
+          const DSO_REMOTE_BASE = "./assets/dso/";   // SKY-132: where the -l pictures are (mobile/build.mjs points it at the site)
           if (window.SkyDsoGallery) window.SkyDsoGallery.init({   // SKY-131
+            remoteBase: DSO_REMOTE_BASE,
             lang: () => state.lang, catalog: () => getMasterCatalog(), name: (o) => objDisplayName(o),
             open: (o) => openSkyObject(o), ready: () => (window.SkyDsoData ? Promise.resolve() : loadCatalogExtras()),
           });
           if (window.SkyDsoGallery) window.SkyDsoGallery.sources();
           if (window.SkyDsoApp) window.SkyDsoApp.init({   // SKY-127/128: picture overlay
+            remoteBase: DSO_REMOTE_BASE,
             lang: () => state.lang,
             reducedMotion: () => comfortReduced(),
             earthView: (slot) => {

@@ -27,6 +27,8 @@ if (chromium) {
   } };
 }
 const skip = chromium ? false : "playwright is not installed";
+// SKY-149: in CI a skipped browser suite would look green, so a missing Playwright is a failure there
+if (skip && process.env.CI) throw new Error("e2e: playwright is not installed, so every browser test would be skipped");
 
 const APP = pathToFileURL(fileURLToPath(new URL("../../index.html", import.meta.url))).href + "?debug=1";
 

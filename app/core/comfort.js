@@ -83,7 +83,63 @@
     "skyward_profile", "skyward_tuvi", "skyward_location_v1", "skyward_lang_v1", "skyward_markers_v1", "skyward_lab_level",
     "skyward_ui_complexity", "skyward_guides_v1", "skyward_v31_app_mode", "skyward_rail_open_v1",
     "skw_sel_color_v1", "skw_red_night_v1", "skw_ar_cal", "skw_starnav_v1", "skw_ui_scale_v1", "skw_motion_v1",
+    "SKYWARD_PEOPLE_V1",   // the relatives list: their names and birth data
   ];
+  const PEOPLE_KEY = "SKYWARD_PEOPLE_V1", MAX_PEOPLE = 200;
+  const ID = /^[\w-]{1,64}$/, WORD = /^[a-z_]{0,40}$/i;
+
+  /* one person with known, well-shaped fields only, or null. The app puts id, dob and birthTime into HTML as they are. */
+  function cleanPerson(p) {
+    if (!p || typeof p !== "object") return null;
+    const text = (v, max) => typeof v === "string" && v.length <= max;
+    // the name box has no length limit, so a long name or work note is cut, never a reason to lose the person
+    const cut = (v) => (typeof v === "string" ? Array.from(v).slice(0, 120).join("") : v);
+    p = { ...p, name: cut(p.name), occupationDetail: cut(p.occupationDetail) };
+    const time = text(p.birthTime || "", 5) && /^(\d{1,2}:\d{2})?$/.test(p.birthTime || "");
+    const hc = p.hourChi === "" || p.hourChi == null ? null : Number(p.hourChi);
+    const chi = hc === null ? !!p.birthTime : Number.isInteger(hc) && hc >= 0 && hc <= 11;
+    if (!(ID.test(p.id || "") && typeof p.name === "string" && p.name.trim() && /^\d{4}-\d{2}-\d{2}$/.test(p.dob || "") && time && chi &&
+      (p.gender === "male" || p.gender === "female") && WORD.test(p.relation || "") && WORD.test(p.occupationGroup || "") && typeof (p.occupationDetail || "") === "string")) return null;
+    const out = {};
+    for (const k of ["id", "name", "relation", "dob", "birthTime", "birthSouth", "hourChi", "gender", "occupationGroup", "occupationDetail"]) {
+      if (p[k] !== undefined) out[k] = k === "birthSouth" ? p[k] === true : p[k];
+    }
+    return out;
+  }
+
+  function readPeople(raw) {
+    let v;
+    try { v = JSON.parse(raw); } catch (e) { return null; }
+    const list = Array.isArray(v) ? v : v && v.people;
+    return Array.isArray(list) ? { list, activeId: v.activeId } : null;
+  }
+
+  /* {value: the list as it may be stored, or null: then what is already on the device stays,
+      count: people in value, skipped: people left out (-1 when the list cannot be read at all)} */
+  function cleanPeople(raw) {
+    const got = readPeople(raw);
+    if (!got) return { value: null, count: 0, skipped: -1 };
+    const { list } = got;
+    const fits = list.length <= MAX_PEOPLE && raw.length <= MAX_VALUE;
+    const people = fits ? list.map(cleanPerson).filter(Boolean) : [];
+    if (!people.length) return { value: null, count: 0, skipped: list.length };
+    const activeId = people.some((p) => p.id === got.activeId) ? got.activeId : people[0].id;
+    return { value: JSON.stringify({ activeId, people }), count: people.length, skipped: list.length - people.length };
+  }
+
+  const isBackup = (obj) => !!(obj && obj.app === "skywardx" && obj.v === 1 && obj.data && typeof obj.data === "object");
+  const parsed = (obj) => { if (typeof obj !== "string") return obj; try { return JSON.parse(obj); } catch (e) { return undefined; } };
+
+  /* importing would replace a different, non-empty relatives list: {have, incoming}, else null (ask the user first) */
+  function peopleClash(store, obj) {
+    obj = parsed(obj);
+    if (!isBackup(obj) || typeof obj.data[PEOPLE_KEY] !== "string") return null;
+    const next = cleanPeople(obj.data[PEOPLE_KEY]);
+    const mine = readPeople(store.getItem(PEOPLE_KEY));
+    if (!next.value || !mine || !mine.list.length) return null;
+    if (JSON.stringify(JSON.parse(next.value).people) === JSON.stringify(mine.list)) return null;
+    return { have: mine.list.length, incoming: next.count };
+  }
   const DENY = /licen|session|token|activation|auth|owner|founder|tier|entitle/i;
   const MAX_VALUE = 200000, MAX_TOTAL = 1000000;
   const allowedKey = (k) => typeof k === "string" && !DENY.test(k) && BACKUP_KEYS.some((p) => k === p || k.startsWith(p));
@@ -101,18 +157,36 @@
     return { app: "skywardx", v: 1, at: new Date((nowFn || Date.now)()).toISOString(), data };
   }
 
-  function importData(store, obj) {
-    if (typeof obj === "string") { try { obj = JSON.parse(obj); } catch (e) { return { ok: false, error: "not_json" }; } }
-    if (!obj || obj.app !== "skywardx" || obj.v !== 1 || !obj.data || typeof obj.data !== "object") return { ok: false, error: "not_backup" };
-    const keys = Object.keys(obj.data).filter((k) => allowedKey(k) && typeof obj.data[k] === "string" && obj.data[k].length <= MAX_VALUE);
-    let total = 0;
-    for (const k of keys) total += obj.data[k].length;
+  function importData(store, obj, opts) {
+    obj = parsed(obj);
+    if (obj === undefined) return { ok: false, error: "not_json" };
+    if (!isBackup(obj)) return { ok: false, error: "not_backup" };
+    const values = new Map();
+    let total = 0, peopleSkipped = 0;
+    for (const k of Object.keys(obj.data)) {
+      let v = obj.data[k];
+      if (!allowedKey(k) || typeof v !== "string") continue;
+      if (k === PEOPLE_KEY) {
+        if (opts && opts.keepPeople) continue;
+        const got = cleanPeople(v);
+        peopleSkipped = got.skipped;
+        if (got.value === null) continue;
+        total += v.length; v = got.value;
+      } else {
+        if (v.length > MAX_VALUE) continue;
+        total += v.length;
+      }
+      values.set(k, v);
+    }
     if (total > MAX_TOTAL) return { ok: false, error: "too_big" };
-    for (const k of keys) { try { store.setItem(k, obj.data[k]); } catch (e) { return { ok: false, error: "storage" }; } }
-    return { ok: true, count: keys.length, skipped: Object.keys(obj.data).length - keys.length };
+    const keys = [...values.keys()];
+    for (const k of keys) { try { store.setItem(k, values.get(k)); } catch (e) { return { ok: false, error: "storage" }; } }
+    const out = { ok: true, count: keys.length, skipped: Object.keys(obj.data).length - keys.length };
+    if (peopleSkipped) out.peopleSkipped = peopleSkipped;
+    return out;
   }
 
-  const api = { pickLang, createWakeLock, createErrorLog, exportData, importData, allowedKey, BACKUP_KEYS };
+  const api = { pickLang, createWakeLock, createErrorLog, exportData, importData, peopleClash, allowedKey, BACKUP_KEYS };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.SkyComfort = api;
   // In the browser the error log starts as soon as this file loads, before the app's own scripts.

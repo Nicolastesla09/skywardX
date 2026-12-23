@@ -1,13 +1,13 @@
 # SkywardX · Đăng nhập Google, Tài khoản Founder & Thanh toán
 
-Bản web tĩnh chạy độc lập ở gói Explorer cho người dùng khách. Để đăng nhập bằng Google, lưu hồ sơ tài khoản trên D1, cấp quyền Founder (`lengocson0309@gmail.com`), kích hoạt mã và nhận thanh toán, cần triển khai Cloudflare Worker cùng D1. Trình duyệt chỉ gọi đường dẫn cùng nguồn `/api/*` trên Netlify. Không đặt khóa bí mật trong HTML, thư mục web, Git, chat hoặc biến build của Netlify.
+Bản web tĩnh chạy độc lập ở gói Explorer cho người dùng khách. Để đăng nhập bằng Google, lưu hồ sơ tài khoản trên D1, cấp quyền Founder (`lengocson0309@gmail.com`), kích hoạt mã, nhận góp ý và thanh toán, cần Cloudflare Worker cùng D1. Web chạy trên Cloudflare Pages (`https://skywardx.pages.dev`); trình duyệt chỉ gọi `/api/*` cùng nguồn, Pages Function chuyển tiếp tới Worker qua service binding. Không đặt khóa bí mật trong HTML, thư mục web, Git, chat hoặc biến build. **Thứ tự triển khai, sao lưu và hoàn tác: [docs/CLOUDFLARE.md](../docs/CLOUDFLARE.md).**
 
 ## Chạy thử trên máy
 
 Dùng Node 22+ và Wrangler. Từ thư mục gốc, kiểm tra và chạy web:
 
 ```bash
-node --test worker/test/account.test.mjs
+node --test worker/test/*.test.mjs
 node --test mobile/subscription.test.mjs
 node --test tests/*.test.mjs
 node tools/lint_stories.js
@@ -20,7 +20,9 @@ Kiểm thử tự động dùng SQLite trong bộ nhớ và cặp khóa RSA tạ
 
 ## Thiết lập Google OAuth 2.0, D1 & Worker (Miễn phí)
 
-### 1. Tạo Cloudflare D1 và áp dụng schema
+### 1. Tạo Cloudflare D1 và áp dụng migration
+
+Database production đã có sẵn: các bước tạo mới dưới đây chỉ dành cho môi trường mới.
 1. Đăng nhập Wrangler (`wrangler login`) với tài khoản Cloudflare của bạn.
 2. Từ `worker/`, tạo database D1 (gói miễn phí của Cloudflare hỗ trợ sẵn):
    ```bash
@@ -28,11 +30,11 @@ Kiểm thử tự động dùng SQLite trong bộ nhớ và cặp khóa RSA tạ
    wrangler d1 create skywardx-licenses
    ```
 3. Sao chép `database_id` trả về và điền vào `worker/wrangler.toml` thay cho `REPLACE_WITH_D1_DATABASE_ID`.
-4. Áp dụng `schema.sql` lên D1 từ xa:
+4. Áp dụng các file trong `migrations/` (bỏ `--remote` để chạy trên máy). Với database đang dùng, làm đủ mục 2 và 4 của `docs/CLOUDFLARE.md` trước:
    ```bash
-   wrangler d1 execute skywardx-licenses --remote --file schema.sql
+   wrangler d1 migrations apply skywardx-licenses --remote
    ```
-   Schema tạo các bảng `users` (ràng buộc duy nhất tối đa một tài khoản `is_owner = 1`), `user_sessions`, `user_entitlements` (đồng bộ gói RevenueCat theo `user_id`), `licenses`, `activations`, `rate_limits`, `founder_sessions` và `checkout_orders`.
+   Schema tạo các bảng `users` (ràng buộc duy nhất tối đa một tài khoản `is_owner = 1`), `user_sessions`, `user_entitlements` (đồng bộ gói RevenueCat theo `user_id`), `licenses`, `activations`, `rate_limits`, `founder_sessions`, `checkout_orders`, `order_terms`, `license_expiry` và `feedback`.
 
 ### 2. Tạo Google Cloud OAuth 2.0 Client IDs
 1. Mở Google Cloud Console → **APIs & Services → OAuth consent screen**:
@@ -40,8 +42,8 @@ Kiểm thử tự động dùng SQLite trong bộ nhớ và cặp khóa RSA tạ
    - Scope cần dùng: `openid`, `email`, `profile`.
    - Khi đang ở trạng thái Testing, thêm các email thử nghiệm (gồm `lengocson0309@gmail.com` và tài khoản khách hàng thử) hoặc Publish app.
 2. Tạo **Web application** OAuth 2.0 Client ID (dùng cho Website PKCE và làm `serverClientId` cho Android Credential Manager):
-   - **Authorized JavaScript origins**: `https://skywardx.netlify.app`
-   - **Authorized redirect URIs**: `https://skywardx.netlify.app/api/auth/google/callback`
+   - **Authorized JavaScript origins**: `https://skywardx.pages.dev`
+   - **Authorized redirect URIs**: `https://skywardx.pages.dev/api/auth/google/callback`
    - Lưu lại `Client ID` và `Client Secret`.
 3. Tạo **Android** OAuth 2.0 Client ID:
    - **Package name**: `app.skywardx.mobile`
@@ -50,7 +52,7 @@ Kiểm thử tự động dùng SQLite trong bộ nhớ và cặp khóa RSA tạ
 
 ### 3. Cấu hình Worker & Secrets
 1. Trong `worker/wrangler.toml`, đặt:
-   - `ALLOWED_ORIGIN = "https://skywardx.netlify.app"` (địa chỉ web chính thức, không dấu `/` cuối)
+   - `ALLOWED_ORIGIN = "https://skywardx.pages.dev"` (địa chỉ web chính thức, không dấu `/` cuối)
    - `GOOGLE_WEB_CLIENT_ID = "<Web Client ID>"`
    - `GOOGLE_ANDROID_CLIENT_ID = "<Android Client ID>"`
    - `FOUNDER_EMAIL_SHA256 = "70fca27e62c66d0e5758b6b9f283fb021a60e1ec5b4b4ff08bd32ad46c6860b5"` (SHA-256 của `lengocson0309@gmail.com`)
@@ -68,10 +70,10 @@ Kiểm thử tự động dùng SQLite trong bộ nhớ và cặp khóa RSA tạ
    wrangler deploy
    ```
 
-### 4. Kết nối Netlify & Kiểm tra
-1. Trong Netlify **Site settings → Environment variables**, đặt **SKYWARD_API_ORIGIN** thành URL HTTPS của Worker (`https://skywardx-api.<subdomain>.workers.dev`, không dấu `/` cuối), rồi trigger deploy lại.
+### 4. Nối Cloudflare Pages & Kiểm tra
+1. Trong Pages → **Settings → Bindings**, thêm Service binding tên `API` trỏ Worker `skywardx-api`, rồi deploy lại Pages (chi tiết: `docs/CLOUDFLARE.md`).
 2. Nếu dùng bản đồ phổ riêng trên R2, tạo bucket `skywardx-pro-assets`, cấu hình `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. (Không cần R2 để đăng nhập Google.)
-3. Kiểm tra `GET https://skywardx.netlify.app/api/session` trả JSON có `googleAuthReady: true` và `loginReady: true`.
+3. Kiểm tra `GET https://skywardx.pages.dev/api/session` trả JSON có `googleAuthReady: true` và `loginReady: true`.
 4. Đăng nhập Google bằng `lengocson0309@gmail.com` → xác nhận thẻ **FOUNDER** (mở toàn bộ Pro + Educator, không yêu cầu thanh toán). Đăng nhập bằng tài khoản Gmail khác → xác nhận cấp **Explorer**, bị chặn `403 pro_required` ở `/api/asset-url`.
 
 ### 5. Quy tắc bảo mật tài khoản

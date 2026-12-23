@@ -7,12 +7,22 @@
   <meta name="description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SkywardX" />
-  <meta property="og:url" content="https://skywardx.netlify.app/" />
-  <meta property="og:title" content="SkywardX — Bản Đồ Sao &amp; Tử Vi" />
-  <meta property="og:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="SkywardX — Bản Đồ Sao &amp; Tử Vi" />
-  <meta name="twitter:description" content="Interactive star map, 3D planetary weather seen from orbit, live sky tracker, daily energy forecast, and in-depth destiny chart readings." />
+  <meta property="og:url" content="https://skywardx.pages.dev/" />
+  <meta property="og:title" content="SkywardX - Bản đồ sao trực tiếp · Live star map" />
+  <meta property="og:description" content="Xem bầu trời sao và hành tinh ngay lúc này, tính trên máy bạn. See the stars and planets above you right now, computed on your own device." />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <!-- SKY-146: absolute for link previews; tools/build-site.mjs swaps the origin when PUBLIC_SITE_ORIGIN is set -->
+  <meta property="og:image" content="https://skywardx.pages.dev/assets/og/skywardx-og.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Sao Lạp Hộ trên nền trời đêm, do ứng dụng SkywardX vẽ. Orion in the night sky, drawn by SkywardX." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SkywardX - Bản đồ sao trực tiếp · Live star map" />
+  <meta name="twitter:description" content="Xem bầu trời sao và hành tinh ngay lúc này, tính trên máy bạn. See the stars and planets above you right now, computed on your own device." />
+  <meta name="twitter:image" content="https://skywardx.pages.dev/assets/og/skywardx-og.jpg" />
+  <meta name="twitter:image:alt" content="Sao Lạp Hộ trên nền trời đêm, do ứng dụng SkywardX vẽ. Orion in the night sky, drawn by SkywardX." />
   <meta name="application-name" content="SkywardX" />
   <meta name="apple-mobile-web-app-title" content="SkywardX" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -312,6 +322,9 @@
     .news-live { color: #E05A47; font-weight: 700; }
     .replay-bar { position: absolute; left: 10px; right: 90px; top: 80px; z-index: 25; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(224, 160, 90, 0.6); backdrop-filter: blur(6px); }
     .replay-bar[hidden] { display: none; }
+    #shared-bar { max-width: 460px; }
+    .snap-url { width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(223, 188, 114, 0.5); background: #07090F; color: #F4F0E8; font-size: 16px; }
+    .snap-url[hidden] { display: none; }
     .replay-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font: 500 12px/1.35 "Inter", sans-serif; color: #C9CED9; }
     .replay-txt b { color: #F4F0E8; font-size: 13px; }
     #replay-next { color: #E0A05A; }
@@ -663,6 +676,9 @@
     .phone-shell.ceiling-mode #app-bottom-nav {
       display: none !important;
     }
+    /* SKY-150: on a 390 px phone the fourth chip (✨ Khám phá) was cut off; narrower chips keep the row whole */
+    @media (max-width: 400px) { #sky-quick-bar > button { padding-left: 6px; padding-right: 6px; } }
+    @media (max-width: 370px) { #sky-quick-bar { gap: 3px; } #sky-quick-bar > button { padding-left: 4px; padding-right: 4px; } }
     /* SKY-084: Camera AR fills the screen — the app's chrome steps aside until ✕ */
     .phone-shell.ar-full header,
     .phone-shell.ar-full #sky-search-bar-wrap,
@@ -836,6 +852,10 @@
               <div class="replay-txt"><b id="replay-title"></b><span id="replay-sub"></span><span id="replay-next"></span></div>
               <button id="replay-snap" type="button" class="replay-live" aria-label="Chụp khoảnh khắc">📸</button>
               <button id="replay-live" type="button" class="replay-live">⟲ LIVE</button>
+            </div>
+            <div id="shared-bar" class="replay-bar" hidden role="status" aria-live="polite">
+              <div class="replay-txt"><b id="shared-title"></b><span id="shared-sub"></span></div>
+              <button id="shared-now" type="button" class="replay-live"></button>
             </div>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
 
@@ -1379,6 +1399,7 @@
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button id="thud-btn-story" type="button" class="story-btn hidden px-2.5 py-1 rounded-lg bg-surface border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
+                  <button id="thud-btn-share" type="button" aria-label="Chia sẻ" class="px-2.5 py-1 rounded-lg bg-surface border border-gold/45 text-xs text-gold">📤</button>
                   <button id="thud-close" type="button" aria-label="Đóng và bỏ làm nổi bật" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/60 text-xs font-bold text-gold hover:bg-gold/25">✕</button>
                 </div>
               </div>
@@ -2771,7 +2792,7 @@
                 <span id="comfort-motion-lbl" class="text-ivory text-[13px]">Giảm chuyển động</span>
                 <button id="comfort-motion" type="button" role="switch" aria-checked="false" aria-labelledby="comfort-motion-lbl" class="px-3 py-2 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-ivory text-[13px]">Tắt</button>
               </div>
-              <p id="comfort-backup-desc" class="text-muted leading-relaxed">Sao lưu hồ sơ bản mệnh, vị trí và cài đặt vào một file trên máy, để mở lại trên máy khác. Không gửi lên mạng.</p>
+              <p id="comfort-backup-desc" class="text-muted leading-relaxed">Sao lưu hồ sơ bản mệnh của bạn, tên và dữ liệu sinh của người thân, vị trí và cài đặt vào một file trên máy, để mở lại trên máy khác. Ai có file đều đọc được các thông tin này, hãy giữ riêng. Không gửi lên mạng.</p>
               <div class="flex gap-2">
                 <button id="comfort-export" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-surface border border-gold/50 text-gold text-xs font-bold">⬇ Xuất file</button>
                 <button id="comfort-import" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-surface border border-gold/50 text-gold text-xs font-bold">⬆ Nhập file</button>
@@ -2787,6 +2808,8 @@
               <p id="contact-desc" class="text-muted leading-relaxed">Đề xuất tính năng mới hoặc báo lỗi — gửi thẳng cho nhóm phát triển:</p>
               <a id="contact-feedback-btn" href="/feedback.html" target="_blank" rel="noopener"
                 class="block w-full text-center py-2.5 px-3 rounded-xl bg-gold text-obsidian text-xs font-bold font-mono hover:opacity-90 transition">💬 Gửi góp ý / Báo lỗi</a>
+              <a id="privacy-link" href="./assets/privacy.html" target="_blank" rel="noopener"
+                class="block w-full text-center py-2.5 px-3 rounded-xl bg-surface border border-gold/50 text-gold text-xs font-bold">🔒 Quyền riêng tư (bản nháp)</a>
             </div>
             <!-- SKY-135: the licences require these credits; new data and picture sources are added here, not to the sky tools -->
             <details id="pf-sources" class="e-card px-4 py-1 text-xs">
@@ -2898,7 +2921,7 @@
             <button id="btn-close-life" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px] shrink-0" aria-label="Đóng">✕</button>
           </div>
           <div class="flex-1 overflow-y-auto scroll-area space-y-2.5 pr-0.5">
-            <canvas id="life-canvas" class="block w-full h-44 rounded-xl bg-black/70 border border-gold/25"></canvas>
+            <canvas id="life-canvas" class="block w-full h-44 rounded-xl bg-black/70 border border-gold/25" style="max-height:38vh"></canvas>
             <div id="life-bar" class="relative flex h-8 rounded-lg overflow-hidden border border-gold/30 text-[12px] font-mono"></div>
             <input id="life-t" type="range" min="0" max="1000" value="0" step="1" class="w-full accent-[#DFBC72]" aria-label="Thời điểm trong đời ngôi sao">
             <p id="life-now" class="text-[12px] font-mono text-ivory leading-snug">--</p>
@@ -3075,19 +3098,27 @@
           <div class="snap-acts">
             <button id="snap-share" type="button" class="snap-btn snap-primary">📤 Chia sẻ</button>
             <button id="snap-save" type="button" class="snap-btn">⬇ Lưu ảnh</button>
+            <button id="snap-link" type="button" class="snap-btn" hidden></button>
           </div>
+          <input id="snap-url" class="snap-url" type="text" readonly hidden>
         </div>
       </div>
       <div id="wow-card" class="wow-card" role="dialog" aria-labelledby="wow-title" hidden>
         <button id="wow-skip" type="button" class="wow-skip" aria-label="Bỏ qua">✕</button>
         <p id="wow-title" class="wow-title"></p>
+        <p id="wow-place" class="wow-place"></p>
         <p id="wow-line" class="wow-line"></p>
         <div class="wow-acts">
-          <button id="wow-loc" type="button" class="wow-btn wow-primary" hidden></button>
-          <button id="wow-go" type="button" class="wow-btn wow-primary"></button>
+          <button id="wow-life" type="button" class="wow-btn wow-primary wow-lead"></button>
+          <button id="wow-go" type="button" class="wow-btn"></button>
           <button id="wow-ar" type="button" class="wow-btn" hidden></button>
-          <button id="wow-life" type="button" class="wow-btn"></button>
+          <button id="wow-city" type="button" class="wow-btn" aria-expanded="false" aria-controls="wow-city-box"></button>
+          <button id="wow-loc" type="button" class="wow-btn" hidden></button>
           <button id="wow-tuvi" type="button" class="wow-btn"></button>
+        </div>
+        <div id="wow-city-box" class="wow-city-box" hidden>
+          <input id="wow-city-input" type="search" autocomplete="off" spellcheck="false">
+          <div id="wow-city-results" class="hidden space-y-1"></div>
         </div>
         <p id="wow-hint" class="wow-hint"></p>
       </div>
@@ -3165,6 +3196,7 @@
   </div>
 
   <script src="./app/core/comfort.js"></script>
+  <script src="./app/core/site-config.js"></script>
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
@@ -3251,6 +3283,7 @@
   <script src="./app/core/pro-gates.js"></script>
   <script src="./app/ui/level-guide.js"></script>
   <script src="./app/core/snap-caption.js"></script>
+  <script src="./app/core/share-link.js"></script>
   <script src="./app/core/ar-fov.js"></script>
   <script src="./app/core/star-nav.js"></script>
   <script src="./assets/dso/manifest.js"></script>
@@ -6470,7 +6503,7 @@
         const name = (state.profile.locName || "").trim() || formatLatLon(state.profile.lat, state.profile.lon);
         const coordsStr = formatLatLon(state.profile.lat, state.profile.lon);
         const safePlace = `<span data-i18n-allow-vi="place">${escapeHtml(name)}</span>`;
-        setHtml("sky-loc-label", safePlace);
+        setHtml("sky-loc-label", isDemoPlace() ? (isEn ? "Demo · HCMC" : "Mẫu · HCM") : safePlace);   // SKY-144
         setHtml("tools-loc-label", `${escapeHtml(t("locBtnToolsPrefix"))}: ${safePlace}`);
         setHtml("pf-coords", `${escapeHtml(coordsStr)} (${safePlace})`);
 
@@ -11425,6 +11458,9 @@
         on("btn-chip-stories", "click", () => openStoryLib());
         // SKY-068: the welcome's 📍 asks the device, the same path as the location sheet's GPS button
         on("wow-loc", "click", () => { const b = $("loc-btn-gps"); if (b) b.click(); });
+        on("wow-city", "click", wowCityToggle);
+        on("wow-city-input", "input", wowCitySearch);
+        on("wow-city-input", "keydown", (e) => e.stopPropagation());   // typing is not a sky shortcut
         // SKY-068: ✨ Khám phá holds the less-used chips
         on("btn-chip-more", "click", () => chipMore($("chip-more").hidden));
         on("btn-chip-nebulae", "click", () => { if (window.SkyDsoGallery) window.SkyDsoGallery.open(); });   // SKY-131
@@ -12226,7 +12262,7 @@
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · sau {t}",
           src: "Thời gian các giai đoạn: công thức SSE (Hurley, Pols & Tout 2000), Z = 0,02. Ranh giới kết cục theo khối lượng là gần đúng (còn tùy tốc độ quay, sao đôi, kim loại). Kích thước, màu trong hình và độ sáng sau dãy chính: minh họa.",
           srcStar: " Khối lượng/tuổi: {s}.", play: "▶ Tua cả đời", playPro: "▶ Xem thử cả đời (cảnh kết: Pro)",
-          lockTitle: "🔒 Đoạn kết của {n} dành cho Pro", veil: "🔒 Đoạn kết: mở với Pro ↓", lockBody: "Kết cục: {f}. Cảnh kết động thuộc gói Pro, từ 29.000 ₫/tháng.", unlock: "Mở khóa Pro", later: "Để sau", stop: "⏸ Dừng", here: "📍 bây giờ",
+          lockTitle: "🔒 Đoạn kết của {n} dành cho Pro", veil: "🔒 Đoạn kết: mở với Pro ↓", lockBody: "Kết cục: {f}. Cảnh kết động thuộc gói Pro.", playSample: "▶ Xem trọn cả đời (bản mẫu miễn phí)", unlock: "Mở khóa Pro", later: "Để sau", stop: "⏸ Dừng", here: "📍 bây giờ",
           proMsg: "Tua cả đời và cảnh kết của ngôi sao thuộc gói Pro.", slider: "Thời điểm trong đời ngôi sao", close: "Đóng",
           y: ["năm", "nghìn năm", "triệu năm", "tỷ năm", "nghìn tỷ năm"],
         },
@@ -12250,7 +12286,7 @@
           readout: "{s} · t = {t} · L ≈ {L} L☉ · R ≈ {R} R☉ · T ≈ {T} K", readEnd: "{s} · after {t}",
           src: "Stage durations: SSE formulas (Hurley, Pols & Tout 2000), Z = 0.02. Mass boundaries between end states are approximate (rotation, binarity and metallicity move them). Size, colour and post-main-sequence brightness in the picture are illustrative.",
           srcStar: " Mass/age: {s}.", play: "▶ Play the whole life", playPro: "▶ Preview the whole life (the end: Pro)",
-          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of SkywardX Pro, from $1.99/month.", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
+          lockTitle: "🔒 The end of {n} is part of Pro", veil: "🔒 The end: unlock with Pro ↓", lockBody: "Its fate: {f}. The animated end scene is part of SkywardX Pro.", playSample: "▶ Play the whole life (free sample)", unlock: "Unlock Pro", later: "Later", stop: "⏸ Stop", here: "📍 now",
           proMsg: "Playing a star's whole life and its end scene is part of SkywardX Pro.", slider: "Moment in the star's life", close: "Close",
           y: ["years", "thousand years", "million years", "billion years", "trillion years"],
         },
@@ -12471,7 +12507,7 @@
         setTxt("cos-now", t("cosNow"));
         {   // SKY-071
           const g = S.glimpse != null && performance.now() < S.glimpse, show = !!S.lock || g, lk = $("cos-lock");
-          if (lk) { lk.hidden = !show; if (show) { setTxt("cos-lock-t", futLockTxt(g)); setTxt("cos-unlock", state.lang === "en" ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"); } }
+          if (lk) { lk.hidden = !show; if (show) { setTxt("cos-lock-t", futLockTxt(g)); setTxt("cos-unlock", "⭐ " + proCta()); } }
         }
         [["cos-prev", "cosPrev"], ["cos-next", "cosNext"], ["cos-close", "cosClose"]].forEach(([id, k]) => { const b = $(id); if (b) b.setAttribute("aria-label", t(k)); });
       }
@@ -12553,7 +12589,7 @@
         }
         setTxt("life-src", T.src + (pr.src ? T.srcStar.replace("{s}", pr.src) : ""));
         const pro = !!(window.SkyLicense && window.SkyLicense.can && window.SkyLicense.can("star_life_scenes"));
-        setTxt("btn-life-play", L.playing ? T.stop : (pro ? T.play : T.playPro));
+        setTxt("btn-life-play", L.playing ? T.stop : (pro ? T.play : window.SkyFirstRun?.isSample(obj.id) ? T.playSample : T.playPro));
         const lk = $("life-lock"); if (lk && !lk.classList.contains("hidden")) lifeLockShow(true);
         renderLifeMoment();
       }
@@ -12647,7 +12683,7 @@
         const T = lifeT(), o = L.obj;
         setTxt("life-lock-title", T.lockTitle.replace("{n}", (state.lang === "en" ? o.en : o.vi) || o.en || o.id));
         setTxt("life-lock-body", T.lockBody.replace("{f}", T.fate[L.life.fate.key]));
-        setTxt("btn-life-unlock", T.unlock); setTxt("btn-life-lock-later", T.later);
+        setTxt("btn-life-unlock", proCta()); setTxt("btn-life-lock-later", T.later);
       }
       function lifePlayToggle() {
         const L = state.life;
@@ -12656,10 +12692,11 @@
         const lic = window.SkyLicense;
         // SKY-042 preview-then-lock: Explorer watches the life at full speed up to the end, the end scene is Pro
         const pro = !!(lic && lic.can && lic.can("star_life_scenes"));
-        const plan = window.SkyFirstRun ? window.SkyFirstRun.previewPlan({ pro, cutU: lifeTToU(L.life, L.life.total) - 0.003, durMs: 12000 }) : (pro ? { stopU: 1, scene: true, durMs: 12000, locked: false } : null);
+        const plan = window.SkyFirstRun ? window.SkyFirstRun.previewPlan({ pro, sample: window.SkyFirstRun.isSample(L.obj.id), cutU: lifeTToU(L.life, L.life.total) - 0.003, durMs: 12000 }) : (pro ? { stopU: 1, scene: true, durMs: 12000, locked: false } : null);
         if (!plan) { openPricingModal(lifeT().proMsg); return; }
         lifeLockShow(false);
         L.playing = true; L.u = 0; L.scene = 0; L.locked = false;
+        $("life-canvas")?.scrollIntoView({ block: "nearest" });   // SKY-143: the button sits below the picture: show what it plays
         const t0 = performance.now(), DUR = 12000, SCENE = 2500, END = plan.scene ? DUR + SCENE : plan.durMs;
         renderLifeUI();
         const step = (now) => {
@@ -12717,12 +12754,12 @@
       /* SKY-047: 🔔 Thông Báo — the owner's posts from assets/news.json (fetched fresh, kept for offline) and the
          coming week's sky events for the user's place. Everything is rendered with textContent. */
       const NEWS = { feed: [], fetchedAt: 0, loading: false, failed: false };
-      const NEWS_SITE = "https://skywardx.netlify.app/assets/news.json";
+      const NEWS_SITE = window.SkySite && window.SkySite.origin ? window.SkySite.origin + "/assets/news.json" : "";
       function newsUrls() {
         const dbg = /[?&]debug=1\b/.test(location.search) && typeof window.SKYWARD_NEWS_URL === "string" ? [window.SKYWARD_NEWS_URL] : [];
         const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
         // the Android app reads the live site first (its bundled copy is only as new as the last build)
-        return dbg.concat(native ? [NEWS_SITE, "./assets/news.json"] : ["./assets/news.json"]);
+        return dbg.concat(native && NEWS_SITE ? [NEWS_SITE, "./assets/news.json"] : ["./assets/news.json"]);
       }
       function newsSeen() { return window.SkyNews ? window.SkyNews.parseSeen(storageGet(window.SkyNews.KEY_SEEN)) : []; }
       const NEWS_EV = { key: "", events: [] };
@@ -13094,17 +13131,20 @@
         const FR = window.SkyFirstRun, card = $("wow-card");
         if (!FR || !card || (WOW.open && !redo) || (redo && !WOW.open)) return false;
         let store = null; try { store = window.localStorage; } catch (e) { store = null; }
-        if (!redo && (!FR.shouldShow(store) || (location.hash && location.hash.length > 1))) return false;
+        if (!redo && (!FR.shouldShow(store) || (location.hash && location.hash.length > 1) || window.SkyShareLink?.parse(window.SkyShareLink.initialSearch, () => true))) return false;
         const now = Date.now(), en = state.lang === "en";
         let pick = null;
         try { pick = FR.pickTarget(tonightData(now).sky, now); } catch (e) { pick = null; }
         const pname = (id) => (en ? id : TONIGHT_PLANET_VI[id] || id);
-        const preset = state.profile.locSource === "preset";   // SKY-068: the default place was never chosen
-        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", preset, fmt: (ms) => tonightFmt(ms), planetName: pname });
+        const preset = isDemoPlace();   // SKY-068: the default place was never chosen
+        setTxt("wow-place", placeText(now));
+        const msg = FR.message(pick, { lang: state.lang, place: state.profile.locName || "", preset, labelled: true, fmt: (ms) => tonightFmt(ms), planetName: pname, nowMs: now, now: pick ? planetNow(pick.id, now) : null });
         WOW.pick = pick; WOW.open = true;
         setTxt("wow-title", msg.title); setTxt("wow-line", msg.line);
         const go = $("wow-go");
-        if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); go.classList.toggle("wow-primary", !preset); }
+        if (go) { go.classList.toggle("hidden", !pick); if (pick) go.textContent = (en ? "👀 Show me " : "👀 Chỉ cho tôi ") + pname(pick.id); }
+        setTxt("wow-city", en ? "🏙 Choose city" : "🏙 Chọn thành phố");
+        { const inp = $("wow-city-input"); if (inp) { inp.placeholder = en ? "City name, e.g. Paris" : "Tên thành phố, ví dụ Paris"; inp.setAttribute("aria-label", en ? "Choose city" : "Chọn thành phố"); } }
         { const lb = $("wow-loc"); if (lb) { lb.hidden = !preset || !navigator.geolocation; lb.textContent = en ? "📍 Use my location" : "📍 Dùng vị trí của tôi"; } }
         setTxt("wow-life", en ? "💥 See a star die" : "💥 Xem một ngôi sao chết");
         setTxt("wow-tuvi", en ? "🔮 I came for Tử Vi (Vietnamese astrology)" : "🔮 Tôi muốn xem Tử Vi");   // SKY-092: the other way in
@@ -13118,6 +13158,34 @@
         FR.markSeen(store);            // once per device, also when the card is left open
         guideHideOffer();
         return true;
+      }
+      /* SKY-141: where a planet is at this moment, computed every time (the hourly tonight cache holds only the peak) */
+      function planetNow(id, ms) {
+        try { return window.SkyTonight.nowAt(window.Astronomy, { lat: state.profile.lat, lon: state.profile.lon }, id, ms); } catch (e) { return null; }
+      }
+      setInterval(() => { if (WOW.open && !document.hidden) wowMaybeShow(true); }, 60000);   // the card's "right now" stays right
+      /* SKY-144: the demo place is the built-in default that nobody picked (a picked city is stored) */
+      function isDemoPlace() { return state.profile.locSource === "preset" && !storageGet(LOC_STORAGE_KEY); }
+      function placeText(ms) {
+        const tz = obsTz();
+        return window.SkyFirstRun.placeLine({ lang: state.lang, demo: isDemoPlace(), name: (state.profile.locName || "").trim(), offset: formatUtcOffset(tzOffsetMin(tz, new Date(ms))), tz: state.profile.tz });
+      }
+      /* "Choose city" on the card: the offline city list, no location permission */
+      function wowCityToggle() {
+        const box = $("wow-city-box"), btn = $("wow-city"); if (!box) return;
+        box.hidden = !box.hidden;
+        btn.setAttribute("aria-expanded", String(!box.hidden));
+        if (!box.hidden) { ensureWorldCities(); $("wow-city-input").focus(); }
+      }
+      async function wowCitySearch() {
+        const inp = $("wow-city-input"), res = $("wow-city-results"), v = inp.value;
+        if (v.trim().length < 2) { res.classList.add("hidden"); return; }
+        await ensureWorldCities();
+        if (inp.value !== v) return;
+        renderGeoCandidates(res, searchLocalPlaces(v, 4), (cand) => {
+          applyObservingLocation(cand, {});
+          inp.value = ""; res.classList.add("hidden"); wowCityToggle();
+        });
       }
       function wowCanAR() {
         try { return typeof DeviceOrientationEvent !== "undefined" && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
@@ -13140,7 +13208,8 @@
         const obj = getMasterCatalog().find((x) => x.id === pick.id && x.type === "planet");
         if (!obj) return;
         if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
-        if (!pick.upNow && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }   // below the horizon now: see it through the ground
+        const at = planetNow(pick.id, Date.now());
+        if ((!at || at.alt <= 0) && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }   // below the horizon now: see it through the ground
         lockOntoObject(obj);
       }
       function wowTuvi() { wowClose(); switchTab("eastern"); }   // SKY-092
@@ -13162,7 +13231,7 @@
         const close = $("btn-close-tonight");
         if (close) close.setAttribute("aria-label", en ? "Close" : "Đóng");
         const now = Date.now();
-        setText("tonight-sub", (p.locName || "") + " · " + tonightDay(now));
+        setText("tonight-sub", placeText(now) + " · " + tonightDay(now));
         const A = window.Astronomy;
         if (!A || !window.SkyTonight || !window.SkyEvents) { skyEl.textContent = en ? "Could not compute, try again later" : "Chưa tính được, thử lại sau"; return; }
         let sky, events;
@@ -13194,7 +13263,8 @@
           const name = en ? pl.id : TONIGHT_PLANET_VI[pl.id];
           const mag = en ? pl.mag.toFixed(1) : pl.mag.toFixed(1).replace(".", ",");
           rows.push(line("🪐 " + name + "  " + tonightFmt(pl.from) + "–" + tonightFmt(pl.to) +
-            (en ? " · up to " + pl.bestAlt + "° " + pl.dir8 + " · mag " + mag : " · cao " + pl.bestAlt + "° hướng " + pl.dir8 + " · độ sáng " + mag)));
+            (en ? " · peaks " + pl.bestAlt + "° " + pl.dir8 + " at " + tonightFmt(pl.peakAt) + " · mag " + mag
+              : " · cao nhất " + pl.bestAlt + "° hướng " + window.SkyFirstRun.dirName(pl.dir8, "vi") + " lúc " + tonightFmt(pl.peakAt) + " · độ sáng " + mag)));
         }
         skyEl.replaceChildren(...rows);
 
@@ -16093,6 +16163,7 @@
       function goLiveTime() {
         tmPause(false);
         replayHide();
+        sharedHide();
         state.customBaseMs = null;
         state.timeOffsetMin = 0;
         state.timelapseOn = false;
@@ -17114,7 +17185,7 @@
         {   // SKY-071
           const lk = $("sys-deep-lock"), o = life ? s.life : { lock: s.deepLock, glimpse: s.deepGlimpse };
           const g = o.glimpse != null && performance.now() < o.glimpse, show = !!o.lock || g;
-          if (lk) { lk.hidden = !show; if (show) { setTxt("sys-deep-lock-t", futLockTxt(g)); setTxt("sys-deep-unlock", state.lang === "en" ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"); } }
+          if (lk) { lk.hidden = !show; if (show) { setTxt("sys-deep-lock-t", futLockTxt(g)); setTxt("sys-deep-unlock", "⭐ " + proCta()); } }
         }
         if (life) { lifeUI(); return; }
         const age = s.deepAge, sun = D.sunAt(age);
@@ -17142,8 +17213,8 @@
           : (en ? "🔒 Beyond 1 million years from now is Pro" : "🔒 Tương lai xa (sau 1 triệu năm nữa) thuộc Pro");
       }
       function futPricing() {
-        openPricingModal(state.lang === "en" ? "Unlock the far future — the Sun's red giant, dying stars, the universe going dark — SkywardX Pro, from $1.99/month"
-          : "Mở khóa tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — SkywardX Pro, từ 29.000 ₫/tháng");
+        openPricingModal(state.lang === "en" ? "The far future — the Sun's red giant, dying stars, the universe going dark — is part of SkywardX Pro."
+          : "Tương lai xa — Mặt Trời thành sao khổng lồ đỏ, sao chết, vũ trụ tắt dần — thuộc gói SkywardX Pro.");
       }
       function deepGate() {
         const s = state.sys, D = window.SkyDeep, G = window.SkyProGates;
@@ -17538,6 +17609,10 @@
         setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
         setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
         setTxt("snap-save", en ? "⬇ Save" : "⬇ Lưu ảnh");
+        setTxt("snap-link", en ? "🔗 Copy link" : "🔗 Sao chép link");
+        { const l = $("snap-link"); if (l) l.hidden = !SNAP.link; }
+        { const h = $("thud-btn-share"); if (h) h.setAttribute("aria-label", en ? "Share" : "Chia sẻ"); }
+        { const u = $("snap-url"); if (u) u.setAttribute("aria-label", en ? "Link to this view" : "Liên kết tới cảnh này"); }
         const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = !(state.profile.locName || "").trim(); }
         const img = $("snap-img"); if (img) img.alt = SNAP.cap ? SNAP.cap.title + " · " + SNAP.cap.line : "";
       }
@@ -17547,6 +17622,8 @@
         if (!SNAP.base) { showToast(en ? "Could not take the photo here." : "Không chụp được ở màn hình này."); return; }
         SNAP.title = snapTitle();
         SNAP.withPlace = window.SkySnap.placeByDefault(state.profile.locSource);
+        SNAP.link = shareLink();
+        { const u = $("snap-url"); if (u) { u.hidden = true; u.value = ""; } }
         if (typeof guideHideOffer === "function") guideHideOffer();
         await snapCompose();
         snapRenderUi();
@@ -17565,16 +17642,80 @@
         const blob = await SNAP.ready, cap = SNAP.cap || {};
         let file = null;
         try { if (blob && typeof File === "function") file = new File([blob], snapName(), { type: "image/png" }); } catch (e) { file = null; }
-        if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: cap.title, text: cap.title + " — " + cap.line + " · SkyWardX" }); snapClose(); }
+        const words = { title: cap.title, text: cap.title + " — " + cap.line + " · SkyWardX" };
+        if (SNAP.link) words.url = SNAP.link;   // SKY-145
+        const data = file ? { files: [file], ...words } : null;
+        if (data && navigator.share && navigator.canShare && navigator.canShare(data)) {
+          try { await navigator.share(data); snapClose(); }
           catch (e) { if (!e || e.name !== "AbortError") snapSave(); }   // cancelled: stay on the sheet
+          return;
+        }
+        if (SNAP.link && navigator.share) {   // no picture sharing here: the link still goes out
+          try { await navigator.share(words); snapClose(); }
+          catch (e) { if (!e || e.name !== "AbortError") snapCopyLink(); }
           return;
         }
         snapSave();   // no share sheet here (most desktop browsers): save it instead
       }
+      /* SKY-145: what the link says: the object on screen, the time shown and the view. Nothing about the person. */
+      function catalogHas(id) { return getMasterCatalog().some((x) => x.id === id); }
+      function shareObjId() {
+        if (state.skyMode === "orbit3d") return state.orbit.targetId || "";
+        if (state.skyMode === "system3d") return (state.sys && state.sys.selectedId) || "";
+        const d = $("detail-sheet"), open = d && !d.classList.contains("hidden") && state.detailTargetObj;
+        return (open ? state.detailTargetObj.id : state.lockedTarget && state.lockedTarget.id) || "";
+      }
+      function shareLink() {
+        const S = window.SkyShareLink; if (!S) return "";
+        const now = state.yearOffset === 0 && state.cosmicEpochYears === 0;   // the far past/future has no link time
+        return S.build({ base: S.siteBase(window), id: shareObjId(), ms: now ? getSimDate().getTime() : NaN, mode: state.skyMode, knownId: catalogHas });
+      }
+      async function snapCopyLink() {
+        const en = state.lang === "en";
+        try {
+          await navigator.clipboard.writeText(SNAP.link);
+          showToast(en ? "Link copied" : "Đã sao chép liên kết");
+        } catch (e) {   // no clipboard, or refused: show it to copy by hand
+          const u = $("snap-url"); if (u) { u.hidden = false; u.value = SNAP.link; u.focus(); u.select(); }
+          showToast(en ? "Could not copy. Copy the link below by hand." : "Chưa sao chép được. Hãy tự sao chép liên kết bên dưới.");
+        }
+      }
+      /* an opened link: same object, time and view; a time that is not now is announced, with the way back */
+      const SHARED = { ms: null, timer: 0 };
+      function sharedHide() { const b = $("shared-bar"); if (b) b.hidden = true; SHARED.ms = null; clearInterval(SHARED.timer); }
+      function sharedRender() {
+        if (SHARED.ms == null) return;
+        if (state.customBaseMs !== SHARED.ms || state.timeOffsetMin !== 0) { sharedHide(); return; }   // the user moved on
+        const en = state.lang === "en";
+        setTxt("shared-title", en ? "Shared moment, not now" : "Thời điểm được chia sẻ, không phải bây giờ");
+        setTxt("shared-sub", tonightFmt(SHARED.ms, true) + " (" + formatUtcOffset(tzOffsetMin(obsTz(), new Date(SHARED.ms))) + ") · " + window.SkyShareLink.isoMinute(SHARED.ms).replace("T", " ").replace("Z", " UTC"));
+        setTxt("shared-now", en ? "Return to now" : "Về hiện tại");
+      }
+      function applyShareLink() {
+        const S = window.SkyShareLink; if (!S || !S.initialSearch) return;
+        const p = S.parse(S.initialSearch, () => true); if (!p) return;
+        switchTab("sky");
+        if (p.ms != null && Math.abs(p.ms - Date.now()) > 5 * 60000) {
+          state.customBaseMs = p.ms; state.timeOffsetMin = 0; state.timelapseOn = false; syncCustomDateTimeInput();
+          SHARED.ms = p.ms;
+          const b = $("shared-bar"); if (b) b.hidden = false;
+          sharedRender(); SHARED.timer = setInterval(sharedRender, 1000);
+        }
+        if (p.mode) setSkyMode(p.mode);
+        const open = (tries) => {
+          const obj = getMasterCatalog().find((x) => x.id === p.id);
+          if (obj) lockOntoObject(obj);
+          else if (tries > 0) setTimeout(() => open(tries - 1), 1000);   // the deeper catalogs load after start
+        };
+        if (p.id) setTimeout(() => open(10), 300);
+        try { history.replaceState(history.state, "", S.strip(location.href)); } catch (e) { /* keep the address */ }
+      }
       function snapInit() {
+        on("snap-link", "click", snapCopyLink);
+        on("shared-now", "click", () => { sharedHide(); goLiveTime(); });
         on("btn-snap", "click", snapOpen);
         on("replay-snap", "click", snapOpen);
+        on("thud-btn-share", "click", snapOpen);   // SKY-145: on short screens the rail's 📸 is under this card
         on("snap-x", "click", snapClose);
         on("snap-share", "click", snapShare);
         on("snap-save", "click", snapSave);
@@ -18009,7 +18150,7 @@
         $("emb-rows").textContent = "";
         setTxt("emb-note", en ? "That was an 8-second preview. Becoming any planet is always free." : "Bạn vừa xem thử 8 giây. Nhập vai hành tinh luôn miễn phí.");
         const ac = $("emb-acts"); ac.textContent = ""; ac.hidden = false; ac.dataset.sig = "";
-        const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = en ? "⭐ Unlock Pro" : "⭐ Mở khóa Pro"; ac.appendChild(b);
+        const b = document.createElement("button"); b.type = "button"; b.dataset.embUnlock = "1"; b.textContent = "⭐ " + proCta(); ac.appendChild(b);
       }
       let _embAt = 0, _embLocked = false;
       function embHud(force) {
@@ -19791,7 +19932,7 @@
           const b = e.target.closest("button"), em = state.sys.embody; if (!b || (!em && !b.dataset.embUnlock)) return;
           if (b.dataset.embLook) { em.look = b.dataset.embLook; embFlyFrom(em, em.cam); embHud(true); }   // SKY-076: turn smoothly
           else if (b.dataset.embReplay) { em.t0 = performance.now(); em.done = false; embHud(true); }
-          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Become JWST, Hubble, Voyager 1 or a ray of light — SkywardX Pro, from $1.99/month" : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng — SkywardX Pro, từ 29.000 ₫/tháng");
+          else if (b.dataset.embUnlock) openPricingModal(state.lang === "en" ? "Becoming JWST, Hubble, Voyager 1 or a ray of light is part of SkywardX Pro." : "Nhập vai JWST, Hubble, Voyager 1 hay tia nắng thuộc gói SkywardX Pro.");
           else if (b.dataset.embLab) { embodySet(null); if (typeof helpDo === "function") helpDo("lab:" + b.dataset.embLab); }
         });
         on("orb-btn-deep", "click", () => {   // SKY-065: from a planet's surface to its formation / end in the Solar System map
@@ -22668,8 +22809,10 @@
         setTxt("comfort-title", en ? "🙂 EASIER TO USE" : "🙂 DỄ DÙNG HƠN");
         setTxt("comfort-size-lbl", en ? "Text size on the pages" : "Cỡ chữ các trang");
         setTxt("comfort-motion-lbl", en ? "Reduce motion" : "Giảm chuyển động");
-        setTxt("comfort-backup-desc", en ? "Back up your natal profiles, place and settings to a file on this device, to open them on another one. Nothing is sent online."
-          : "Sao lưu hồ sơ bản mệnh, vị trí và cài đặt vào một file trên máy, để mở lại trên máy khác. Không gửi lên mạng.");
+        setTxt("comfort-backup-desc", en ? "Back up your birth profile, your relatives' names and birth data, your place and settings to a file on this device, to open them on another one. Anyone with the file can read these, so keep it private. Nothing is sent online."
+          : "Sao lưu hồ sơ bản mệnh của bạn, tên và dữ liệu sinh của người thân, vị trí và cài đặt vào một file trên máy, để mở lại trên máy khác. Ai có file đều đọc được các thông tin này, hãy giữ riêng. Không gửi lên mạng.");
+        setTxt("privacy-link", en ? "🔒 Privacy (draft)" : "🔒 Quyền riêng tư (bản nháp)");
+        { const a = $("privacy-link"); if (a) a.setAttribute("href", "./assets/privacy.html" + (en ? "#en" : "#vi")); }
         setTxt("comfort-export", en ? "⬇ Export file" : "⬇ Xuất file");
         setTxt("comfort-import", en ? "⬆ Import file" : "⬆ Nhập file");
         setTxt("net-pill", en ? "📡 Offline · the sky is still computed on this device" : "📡 Ngoại tuyến · bầu trời vẫn tính trên máy");
@@ -22707,10 +22850,19 @@
           if (!file || !window.SkyComfort) return;
           if (file.size > 1200000) { showToast(state.lang === "en" ? "That file is too big for a SkyWardX backup." : "File quá lớn, không phải file sao lưu SkyWardX."); return; }
           file.text().then((txt) => {
-            const r = window.SkyComfort.importData(window.localStorage, txt);
-            if (!r.ok) { showToast(state.lang === "en" ? "This is not a SkyWardX backup file." : "Đây không phải file sao lưu SkyWardX."); return; }
-            showToast(state.lang === "en" ? "Restored " + r.count + " settings. Reloading…" : "Đã khôi phục " + r.count + " mục. Đang tải lại…");
-            setTimeout(() => location.reload(), 1200);
+            const en = state.lang === "en";
+            const clash = window.SkyComfort.peopleClash(window.localStorage, txt);
+            const keepPeople = !!clash && !window.confirm(en
+              ? "Replace the " + clash.have + " people saved on this device with the " + clash.incoming + " in the file?\n\nOK: replace them. Cancel: keep yours (the other settings are still restored)."
+              : "Thay " + clash.have + " người đang lưu trên máy này bằng " + clash.incoming + " người trong file?\n\nOK: thay thế. Huỷ: giữ danh sách của bạn (các cài đặt khác vẫn được khôi phục).");
+            const r = window.SkyComfort.importData(window.localStorage, txt, { keepPeople });
+            if (!r.ok) { showToast(en ? "This is not a SkyWardX backup file." : "Đây không phải file sao lưu SkyWardX."); return; }
+            const n = r.peopleSkipped || 0;
+            const note = !n ? "" : n < 0
+              ? (en ? " The relatives list in the file could not be read and was not imported." : " Không đọc được danh sách người thân trong file nên chưa nhập danh sách này.")
+              : (en ? " Skipped " + n + " relative(s) with invalid data." : " Đã bỏ qua " + n + " người thân vì dữ liệu không hợp lệ.");
+            showToast((en ? "Restored " + r.count + " settings." : "Đã khôi phục " + r.count + " mục.") + note + (en ? " Reloading…" : " Đang tải lại…"), note ? 5000 : undefined);
+            setTimeout(() => location.reload(), note ? 5000 : 1200);
           }, () => showToast(state.lang === "en" ? "Could not read the file." : "Không đọc được file."));
         });
         // SKY-090: say plainly when the network is gone; the sky itself never needs it
@@ -26083,8 +26235,8 @@
         const isPro = !L || L.getInfo().isPro;
         if (m.tier === "pro" && !isPro) {
           openPricingModal(isEn
-            ? `Unlock "${m.titleEn}" with SkywardX Pro (from $1.99/month).`
-            : `Mở khóa nhiệm vụ Pro này với gói SkywardX Pro (từ 29.000 ₫/tháng).`);
+            ? `"${m.titleEn}" is part of SkywardX Pro.`
+            : `Nhiệm vụ này thuộc gói SkywardX Pro.`);
           return;
         }
         const dr = $("missions-drawer"); if (dr) dr.classList.add("hidden");
@@ -26190,6 +26342,12 @@
 
       function syncPricingUI() {
         window.SkyAccount.render(state.lang);
+      }
+
+      /* SKY-143: a button only says "unlock" when there is something to buy */
+      function proCta() {
+        const en = state.lang === "en", can = !!window.SkyAccount?.sellable?.();
+        return can ? (en ? "Unlock Pro" : "Mở khóa Pro") : (en ? "About Pro" : "Về gói Pro");
       }
 
       function openPricingModal(contextMsg) {
@@ -26385,8 +26543,8 @@
           const sp = P.spectrumFromLogEv(val);
           if (L && !L.isBandAllowed(sp.band.id)) {
             openPricingModal(state.lang === "en"
-              ? `Unlock ${sp.band.nameEn} (${sp.energyLabel}) — SkywardX Pro, from $1.99/month.`
-              : `Mở khóa ${sp.band.nameVi} (${sp.energyLabel}) — gói SkywardX Pro, từ 29.000 ₫/tháng.`);
+              ? `${sp.band.nameEn} (${sp.energyLabel}) is part of SkywardX Pro.`
+              : `${sp.band.nameVi} (${sp.energyLabel}) thuộc gói SkywardX Pro.`);
             state.physics.specLogEv = -3.18;
             state.physics.specOn = true;
             syncPhysicsLabUI();
@@ -26413,8 +26571,8 @@
             state.physics.relBeta = maxB;
             e.target.value = String(C ? C.rapidityFromBeta(maxB) : maxB);
             openPricingModal(state.lang === "en"
-              ? "Unlock 0.9999c & Relativistic Beaming — SkywardX Pro, from $1.99/month"
-              : "Mở khóa 0.9999c & Relativistic Beaming — SkywardX Pro, từ 29.000 ₫/tháng");
+              ? "0.9999c & Relativistic Beaming are part of SkywardX Pro."
+              : "0.9999c & Relativistic Beaming thuộc gói SkywardX Pro.");
             syncPhysicsLabUI();
             return;
           }
@@ -26453,8 +26611,8 @@
         on("pl-rel-1g", "click", () => {
           if (L && !L.can("rocket_1g")) {
             openPricingModal(state.lang === "en"
-              ? "Unlock 1g Relativistic Rocket (Andromeda in 28.6 yrs) — SkywardX Pro, from $1.99/month"
-              : "Mở khóa Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) — SkywardX Pro, từ 29.000 ₫/tháng");
+              ? "The 1g Relativistic Rocket (Andromeda in 28.6 yrs) is part of SkywardX Pro."
+              : "Tên lửa 1g (Tới Andromeda trong 28,6 năm tàu) thuộc gói SkywardX Pro.");
             return;
           }
           state.physics.rel1gRocket = !state.physics.rel1gRocket;
@@ -26483,8 +26641,8 @@
           const isFreeMass = Math.abs(parseFloat(e.target.value) - freeLog) <= Number(e.target.step || 0.1);
           if (L && !L.can("bh_custom") && !isFreeMass) {
             openPricingModal(state.lang === "en"
-              ? "Unlock Custom Black Hole Mass & Hawking Primordial Slider — SkywardX Pro, from $1.99/month"
-              : "Mở khóa Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking — SkywardX Pro, từ 29.000 ₫/tháng");
+              ? "Custom black hole mass & the Hawking primordial slider are part of SkywardX Pro."
+              : "Tùy chỉnh Khối lượng Hố đen & Bức xạ Hawking thuộc gói SkywardX Pro.");
             e.target.value = String(Math.log10(4.3e6));
             return;
           }
@@ -26500,7 +26658,7 @@
           b.addEventListener("click", () => {
             const m = Number(b.dataset.bhPreset);
             if (L && !L.can("bh_custom") && m !== 4.3e6) {
-              openPricingModal(state.lang === "en" ? "Unlock Primordial & SMBH presets with SkywardX Pro (from $1.99/month)." : "Mở khóa tùy chỉnh Hố đen Nguyên thủy & M87* với SkywardX Pro (từ 29.000 ₫/tháng).");
+              openPricingModal(state.lang === "en" ? "Primordial & SMBH presets are part of SkywardX Pro." : "Tùy chỉnh Hố đen Nguyên thủy & M87* thuộc gói SkywardX Pro.");
               return;
             }
             const orbTarget = m >= 1e9 ? "M87BH" : (m > 1 && m <= 100 ? "CygX1" : "SgrA");
@@ -26580,7 +26738,7 @@
         });
         on("pl-exp-clip", "click", () => {
           if (L && !L.can("clean_export")) {
-            openPricingModal(state.lang === "en" ? "Unlock Clean 1080p Clip Recording — SkywardX Pro, from $1.99/month" : "Mở khóa Quay Clip 1080p Sạch Watermark — SkywardX Pro, from $1.99/month");
+            openPricingModal(state.lang === "en" ? "Clean 1080p clip recording is part of SkywardX Pro." : "Quay Clip 1080p Sạch Watermark thuộc gói SkywardX Pro.");
             return;
           }
           if (!L) return;
@@ -26608,9 +26766,11 @@
             targetId: state.lockedTarget ? state.lockedTarget.id : "",
           });
           const full = `${location.origin}${location.pathname}${h}`;
-          try { if (navigator.clipboard) navigator.clipboard.writeText(full); } catch (_) {}
           location.hash = h;
-          showToast(state.lang === "en" ? "Preset link copied to URL/clipboard!" : "Đã tạo & sao chép link Preset!");
+          // SKY-145: "copied" only once the clipboard says so
+          Promise.resolve().then(() => navigator.clipboard.writeText(full)).then(
+            () => showToast(state.lang === "en" ? "Preset link copied" : "Đã sao chép link Preset"),
+            () => showToast(state.lang === "en" ? "The preset link is in the address bar" : "Link Preset nằm trên thanh địa chỉ"));
         });
 
         on("btn-chip-missions", "click", () => {
@@ -26737,6 +26897,7 @@
           }
           window.addEventListener("skyglrestored", updateCatalogPill);
           scheduleSkyCatalogLoad();
+          applyShareLink();   // SKY-145
         };
 
         if (window.SkyLifecycle && window.SkyLifecycle.runSafeBoot) {

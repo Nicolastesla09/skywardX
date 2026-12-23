@@ -1,8 +1,31 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-140 Cloudflare (2026-12-23) — branch `feat/sky-140-cloudflare-site`, not pushed, not deployed
+
+- State and every owner step: `docs/CLOUDFLARE.md`. Netlify is deleted; the sections below that mention it are history.
+- Commits: `255e9af` (SKY-140a D1), `0bd663f` (SKY-140b Pages), `b39c444` (SKY-143 service worker), `e5f32ec` (SKY-140c feedback), then SKY-140d docs.
+- Claude wrote the code (owner exception for this batch only); the normal roles in `AGENTS.md` stand.
+- Next: independent review, then the owner's checklist. Production still has no API on `skywardx.pages.dev`.
+- Local test: `node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/*.test.mjs`.
+
+## Before SKY-140
+
 - **Branch**: `main` (latest `feat/compass-clearance-and-cosmic-audio` off `bef1969`)
 - **Last Updated**: 2026-12-14
 - **Active Coding Model**: Antigravity Gemini Hydrogen High (per `AGENTS.md`)
+
+## 0. Batch `fix/sky-141-trust-share` (24/12/2026, local only; code by Claude at the owner's request)
+
+Done: `SKY-141` "right now" direction · `SKY-142` sign-in kept when the session check gets no answer · `SKY-143` no
+price or buy button without something to buy, one free sample story · `SKY-144` labelled demo sky and city choice ·
+`SKY-145` share links (`app/core/share-link.js`; reads `window.SkySite.origin` when present) · relatives list in the
+backup file · `SKY-146` link preview (`assets/og/CREDITS.md` describes the build hook for the absolute address) ·
+`SKY-147` no second download at service worker install · `SKY-148` `docs/IMAGE_RIGHTS.md` and the privacy draft
+`assets/privacy.html` · `SKY-149` e2e job blocks.
+
+Waiting on the owner: image replacements; privacy text and its legal points; keeping server rights in memory while the
+session check is unanswered; the web price table that stays in `assets/account.js`.
+Not tested: real phones, a real store, the live host, CI itself.
 
 ## 1. Completed Items (`SKY-001` .. `SKY-012` & UI/Simulation Upgrades)
 

@@ -70,6 +70,46 @@ test("without a cached copy the page waits for the network", async () => {
   assert.equal(await body(response), "first");
 });
 
+// SKY-143: Cloudflare Pages redirects the .html addresses; a redirected response cannot answer a page load.
+test("install stores pages that came through a redirect as plain copies", async () => {
+  const listeners = {}, store = new Map();
+  const redirected = text => Object.defineProperty(new Response(text, { headers: { "Content-Type": "text/html" } }), "redirected", { value: true });
+  const cache = {
+    match: async k => store.get(k),
+    put: async (k, r) => { store.set(k, r); },
+    addAll: async () => { store.set("./index.html", redirected("home")); store.set("./feedback.html", redirected("form")); store.set("./assets/privacy.html", redirected("policy")); },
+  };
+  let done;
+  vm.runInNewContext(src, {
+    self: { location: { origin: "https://app.test" }, addEventListener: (t, fn) => { listeners[t] = fn; }, skipWaiting() {} },
+    caches: { open: async () => cache },
+    URL, Request: class {}, Response, Promise,
+  });
+  listeners.install({ waitUntil: p => { done = p; } });
+  await done;
+  for (const [key, text] of [["./index.html", "home"], ["./feedback.html", "form"], ["./assets/privacy.html", "policy"]]) {
+    assert.equal(store.get(key).redirected, false, key);
+    assert.equal(store.get(key).headers.get("Content-Type"), "text/html");
+    assert.equal(await store.get(key).text(), text);
+  }
+});
+
+test("offline, the feedback page answers under both of its addresses, query included", async () => {
+  const h = harness({ cached: { "https://app.test/feedback.html": new Response("form") }, network: () => Promise.reject(new TypeError("offline")) });
+  for (const path of ["/feedback", "/feedback.html?lang=en", "/feedback?from=sky"]) {
+    const { response } = await h.get(path);
+    assert.equal(await response.clone().text(), "form", path);
+  }
+});
+
+test("offline, the privacy page answers under both of its addresses", async () => {
+  const h = harness({ cached: { "https://app.test/assets/privacy.html": new Response("policy") }, network: () => Promise.reject(new TypeError("offline")) });
+  for (const path of ["/assets/privacy", "/assets/privacy.html"]) {
+    const { response } = await h.get(path);
+    assert.equal(await response.clone().text(), "policy", path);
+  }
+});
+
 test("offline with a cached copy serves the cache", async () => {
   const url = "https://app.test/index.html";
   const h = harness({ cached: { [url]: new Response("home") }, network: () => Promise.reject(new TypeError("offline")) });

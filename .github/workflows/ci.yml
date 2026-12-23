@@ -31,8 +31,6 @@ jobs:
           npm run build
   e2e:
     runs-on: ubuntu-latest
-    # Not yet run in CI: report, do not block, until the first green run (then remove this line).
-    continue-on-error: true
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

@@ -27,6 +27,8 @@ if (chromium) {
   } };
 }
 const skip = chromium ? false : "playwright is not installed";
+// SKY-149: in CI a skipped browser suite would look green, so a missing Playwright is a failure there
+if (skip && process.env.CI) throw new Error("e2e: playwright is not installed, so every browser test would be skipped");
 
 const APP = pathToFileURL(fileURLToPath(new URL("../../index.html", import.meta.url))).href + "?debug=1";
 
@@ -64,8 +66,9 @@ const SESSIONS = {
   ],
 };
 
-async function openApp(browser, { width = 390, session = null, sessions = SESSIONS, firstRun = false } = {}) {
+async function openApp(browser, { width = 390, session = null, sessions = SESSIONS, firstRun = false, fixed = null } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
+  if (fixed != null) await page.clock.setFixedTime(fixed);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; }, API);
@@ -510,7 +513,7 @@ test("star search: HYG catalogue numbers and property questions load on demand a
   } finally { await browser.close(); }
 });
 
-test("first run: the welcome card names the place and tonight's planet, waits for the guide, shows once; the star's death is a preview that locks", { skip, timeout: 120000 }, async () => {
+test("first run: the welcome card names the place and tonight's planet, waits for the guide, shows once; the sample star plays to its end, another star's end locks", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
     const { page, errors } = await openApp(browser, { firstRun: true });
@@ -524,12 +527,22 @@ test("first run: the welcome card names the place and tonight's planet, waits fo
     await page.waitForTimeout(300);
     assert.equal(await visible(page, "#wow-card"), false);
     assert.equal(await visible(page, "#life-modal"), true);
-    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, true, "Explorer gets the preview, not the paywall");
-    await page.waitForFunction(() => !window.__skyDebug.life().playing, null, { timeout: 15000 });
+    assert.equal((await page.evaluate(() => window.__skyDebug.life())).playing, true, "Explorer watches, no paywall");
+    // SKY-143: Betelgeuse is the free sample: to the very end, no lock
+    await page.waitForFunction(() => !window.__skyDebug.life().playing, null, { timeout: 25000 });
+    assert.equal((await page.evaluate(() => window.__skyDebug.life())).u, 1, "the sample reaches the end");
+    assert.equal(await visible(page, "#life-lock"), false);
+    await page.click("#btn-close-life");
+    // any other star still stops before its end
+    await page.evaluate(() => window.__skyDebug.openDetail("Arcturus"));
+    await page.click("#det-btn-life");
+    await page.click("#btn-life-play");
+    await page.waitForFunction(() => !window.__skyDebug.life().playing, null, { timeout: 25000 });
     const L = await page.evaluate(() => window.__skyDebug.life());
     assert.ok(L.u > 0.5 && L.u < 1, "stops before the end: " + L.u);
     assert.equal(await visible(page, "#life-lock"), true);
-    assert.match(await page.textContent("#life-lock-body"), /siêu tân tinh/);
+    assert.match(await page.textContent("#life-lock-body"), /tinh vân hành tinh/);
+    assert.doesNotMatch(await page.textContent("#life-lock"), /₫|\$/, "no price promised");
     assert.equal(await page.evaluate(() => document.getElementById("pricing-modal").open), false, "no paywall pops up by itself");
     await page.click("#btn-life-unlock");
     await page.waitForTimeout(300);
@@ -1393,10 +1406,10 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     await page.goto(APP);
     await page.waitForSelector("#wow-card:not([hidden])", { timeout: 15000 });
     assert.equal(await page.textContent("#wow-title"), "Chào bạn 👋", "the default place is not the user's place");
-    assert.match(await page.textContent("#wow-line"), /^Tạm tính cho TP\.HCM\./);
+    assert.equal(await page.textContent("#wow-place"), "Bầu trời mẫu · TP. Hồ Chí Minh, Việt Nam (UTC+7)");   // SKY-144
     assert.ok(await page.isVisible("#wow-loc"));
     await page.click("#wow-loc");
-    await page.waitForFunction(() => !/Tạm tính/.test(document.getElementById("wow-line").textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => !/Bầu trời mẫu/.test(document.getElementById("wow-place").textContent), null, { timeout: 8000 });
     assert.ok(await page.isVisible("#wow-card"), "the card stays and is redone for the real place");
     assert.equal(await page.isVisible("#wow-loc"), false);
     await page.click("#wow-skip");
@@ -2130,7 +2143,9 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
   };
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   try {
-    const { page, errors } = await openApp(browser);
+    // Where the Earth, the Moon and Ceres fall on the screen depends on the date: some weeks Ceres sits under the Moon and the
+    // tap below opens the Moon instead (24/12/2026 does). Fix the date.
+    const { page, errors } = await openApp(browser, { fixed: Date.parse("2026-09-01T12:00:00Z") });
     const glErr = [];
     page.on("console", (m) => { const t = m.text(); if (/Shader Error|WebGLProgram|GL_INVALID/i.test(t)) glErr.push(t.slice(0, 400)); });
     await page.evaluate(() => window.__skyDebug.openSystem({}));
@@ -4011,4 +4026,226 @@ test("SKY-131: the Nebula gallery filters, opens the object with its photo and c
       await page.close();
     }
   } finally { await browser.close(); await srv.close(); }
+});
+
+/* ---- SKY-141 to SKY-149: trust and sharing. A clean browser context per case, with a fixed clock where the sky matters. ---- */
+const EVENING = Date.parse("2026-01-01T13:00:00Z");   // 20:00 in Ho Chi Minh City
+async function openTrust(browser, { width = 390, height = 844, lang = "vi", fixed = EVENING, firstRun = true, url = APP, session = null, init = null, contextOptions = {} } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, locale: lang === "en" ? "en-US" : "vi-VN", ...contextOptions });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  if (fixed != null) await page.clock.setFixedTime(fixed);
+  await page.addInitScript(({ api, firstRun }) => {
+    window.SKYWARD_API_BASE = api;
+    try { localStorage.setItem("skw_news_init_v1", "1"); if (!firstRun) localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* no storage */ }
+  }, { api: API, firstRun });
+  if (init) await page.addInitScript(init);
+  await page.route(`${API}/api/**`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(session || { ok: true, active: false, authenticated: false, owner: false, tier: "explorer", user: null, googleAuthReady: true, loginReady: true, methods: [] }) }));
+  await page.goto(url);
+  await page.waitForFunction(() => window.__skyDebug, null, { timeout: 20000 });
+  return { context, page, errors };
+}
+
+test("SKY-089: importing a backup asks before replacing relatives, and says how many were skipped", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  const person = (id, over) => ({ id, name: "Người " + id, relation: "mother", dob: "1960-02-03", birthTime: "", birthSouth: false, hourChi: 4, gender: "female", occupationGroup: "", occupationDetail: "", ...over });
+  const mine = JSON.stringify({ activeId: "p_mine", people: [person("p_mine")] });
+  const file = { name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "skywardx", v: 1, data: { SKYWARD_PEOPLE_V1: JSON.stringify([person("p_new"), person("p_bad", { dob: "x" })]) } })) };
+  try {
+    for (const [lang, accept, ids, said] of [
+      ["vi", false, ["p_mine"], /Đã khôi phục 0 mục\. Đang tải lại/],
+      ["en", true, ["p_new"], /Restored 1 settings\. Skipped 1 relative\(s\) with invalid data\. Reloading/],
+    ]) {
+      const { context, page, errors } = await openTrust(browser, { lang, firstRun: false });
+      await page.evaluate((v) => localStorage.setItem("SKYWARD_PEOPLE_V1", v), mine);
+      const asked = [];
+      page.on("dialog", (d) => { asked.push(d.message()); if (accept) d.accept(); else d.dismiss(); });
+      await page.setInputFiles("#comfort-import-file", file);
+      await page.waitForFunction((re) => new RegExp(re).test(document.body.textContent), said.source, { timeout: 8000 });
+      assert.equal(asked.length, 1);
+      assert.match(asked[0], lang === "vi" ? /Thay 1 người .* bằng 1 người/ : /Replace the 1 people .* with the 1 in the file/);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("SKYWARD_PEOPLE_V1")).people.map((p) => p.id)), ids);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("SKY-147: a first visit downloads each file once, and the app then works with the server gone", { skip, timeout: 180000 }, async () => {
+  const http = await import("node:http"), fs = await import("node:fs/promises"), path = await import("node:path"), { createHash } = await import("node:crypto");
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
+  const full = {};
+  // shaped like the live host: every file has an ETag and must be revalidated
+  const srv = http.createServer(async (req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, "http://x").pathname).slice(1) || "index.html";
+    try {
+      const body = await fs.readFile(path.join(root, rel)), etag = '"' + createHash("sha1").update(body).digest("hex") + '"';
+      const headers = { "Content-Type": TYPES[path.extname(rel)] || "application/octet-stream", "Cache-Control": "public, max-age=0, must-revalidate", ETag: etag };
+      if (req.headers["if-none-match"] === etag) { res.writeHead(304, headers); res.end(); return; }
+      full[rel] = (full[rel] || 0) + 1;
+      res.writeHead(200, headers); res.end(body);
+    } catch (e) { res.writeHead(404); res.end(); }
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    const { context, page, errors } = await openTrust(browser, { lang: "en", firstRun: false, fixed: null, url: "http://127.0.0.1:" + srv.address().port + "/?debug=1" });
+    await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active, null, { timeout: 90000 });
+    for (const f of ["assets/tuvi-engine.js", "assets/vendor/katex/katex.min.js", "app/first-run.js", "assets/sky-webgl.js", "assets/vendor/three.min.js"]) assert.equal(full[f], 1, f + " downloaded once");
+    // known leftovers: the page under its two addresses (/ and /index.html), and a font or the star file that the page
+    // is still reading while the worker installs; nothing else travels twice
+    assert.deepEqual(Object.keys(full).filter((f) => full[f] > 1 && !/^index\.html$|\.woff2$|^assets\/stars\/sky-a\.bin$/.test(f)), []);
+    srv.closeAllConnections();
+    await new Promise((r) => srv.close(r));
+    const failed = [];
+    // only the precached list is promised offline (planet and Milky Way pictures are cached when first used online)
+    const core = new Set([...(await fs.readFile(path.join(root, "sw.js"), "utf8")).matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]));
+    page.on("requestfailed", (r) => { const u = new URL(r.url()); if (core.has(u.pathname.slice(1)) && r.failure()?.errorText !== "net::ERR_ABORTED") failed.push(u.pathname + " " + r.failure()?.errorText); });
+    await page.reload();
+    // the star files really arrive from the cache (the browser can still report an aborted duplicate request)
+    await page.waitForFunction(() => window.__skyDebug?.catalogReady().starsB, null, { timeout: 60000 });
+    assert.deepEqual(await page.evaluate(() => [typeof window.SkyTuViEngine, typeof window.katex, typeof window.SkyShareLink, typeof window.Astronomy]), ["object", "object", "object", "object"]);
+    await page.click('.nav-btn[data-tab="eastern"]');
+    await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual(failed, []);
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally { await browser.close(); if (srv.listening) srv.close(); }
+});
+
+test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean browser opens them and offers the way back to now", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const sender = await openTrust(browser, {
+      lang: "en", firstRun: false, url: APP + "&obj=Jupiter",
+      init: () => {
+        window.__copied = []; window.__shared = [];
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (s) => { if (window.__refuse) throw new Error("denied"); window.__copied.push(s); } } });
+        navigator.share = async (d) => { window.__shared.push({ url: d.url, title: d.title, files: (d.files || []).length }); };
+        navigator.canShare = () => true;
+      },
+    });
+    const { page } = sender;
+    await page.waitForTimeout(3000);   // the link's object is locked shortly after start
+    // app/core/site-config.js sets SkySite at load ("" on file://), so the public address is put in afterwards
+    await page.evaluate(() => { window.SkySite = { origin: "https://public.example.test" }; });
+    await page.click("#btn-snap");
+    await page.waitForSelector("#snap-link:not([hidden])", { timeout: 20000 });
+    await page.click("#snap-link");
+    await page.waitForFunction(() => window.__copied.length === 1);
+    const link = await page.evaluate(() => window.__copied[0]);
+    assert.equal(link, "https://public.example.test/?obj=Jupiter&t=2026-01-01T13:00Z&view=dome2d");
+    assert.match(await page.textContent("body"), /Link copied/);
+    await page.evaluate(() => { window.__refuse = true; });
+    await page.click("#snap-link");
+    await page.waitForSelector("#snap-url:not([hidden])");
+    assert.equal(await page.inputValue("#snap-url"), link, "a refused clipboard shows the link to copy by hand");
+    await page.click("#snap-share");
+    await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => [window.__shared[0].url, window.__shared[0].files]), [link, 1]);
+    assert.deepEqual(sender.errors, []);
+    await sender.context.close();
+
+    // a clean browser, three days later, first visit
+    for (const [lang, width, height] of [["vi", 360, 740], ["en", 390, 844], ["en", 1366, 768]]) {
+      const url = APP + "&" + new URL(link).search.slice(1) + "&lat=1&token=nope";
+      const { context, page: p, errors } = await openTrust(browser, { lang, width, height, url, fixed: EVENING + 3 * 86400000 });
+      await p.waitForSelector("#shared-bar:not([hidden])", { timeout: 20000 });
+      await p.waitForFunction(() => /Jupiter|Mộc/.test(document.getElementById("target-hud")?.textContent || ""), null, { timeout: 30000 });
+      assert.match(await p.textContent("#shared-sub"), /20:00.*UTC\+7.*2026-01-01 13:00 UTC/);
+      assert.ok(await p.isHidden("#wow-card"), "the welcome does not cover a shared view");
+      const q = new URL(p.url()).searchParams;
+      assert.deepEqual([q.get("obj"), q.get("t"), q.get("view"), q.get("debug")], [null, null, null, "1"]);
+      await p.click("#thud-btn-share");   // reachable on the short 360 px screen too
+      await p.waitForSelector("#snap-sheet:not([hidden])", { timeout: 20000 });
+      await p.click("#snap-x");
+      await p.click("#shared-now");
+      assert.ok(await p.isHidden("#shared-bar"));
+      assert.match(await p.evaluate(() => document.getElementById("tm-custom-datetime").value), /^2026-01-04T/);
+      assert.ok(await overflowX(p) <= 0);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+
+    // no public address (http, localhost): no link is offered
+    const local = await openTrust(browser, { lang: "en", firstRun: false });
+    await local.page.click("#btn-snap");
+    await local.page.waitForSelector("#snap-sheet:not([hidden])", { timeout: 20000 });
+    assert.ok(await local.page.isHidden("#snap-link"));
+    await local.context.close();
+  } finally { await browser.close(); }
+});
+
+test("SKY-144: a visitor without GPS sees a labelled demo sky, picks a city on the card, and location is never asked unprompted", { skip, timeout: 180000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const [lang, width, height] of [["en", 360, 740], ["vi", 390, 844], ["en", 1366, 768]]) {
+      const { context, page, errors } = await openTrust(browser, {
+        lang, width, height, contextOptions: { timezoneId: "America/New_York" },   // no geolocation permission: denied
+        init: () => { window.__asked = 0; const g = navigator.geolocation; const real = g.getCurrentPosition.bind(g); g.getCurrentPosition = (...a) => { window.__asked++; return real(...a); }; },
+      });
+      await page.waitForSelector("#wow-card:not([hidden])", { timeout: 15000 });
+      assert.equal(await page.textContent("#wow-place"), lang === "en" ? "Demo sky · Ho Chi Minh City, Vietnam (UTC+7)" : "Bầu trời mẫu · TP. Hồ Chí Minh, Việt Nam (UTC+7)");
+      const first = await page.evaluate(() => [...document.querySelectorAll("#wow-card .wow-btn")].find((b) => b.offsetParent).id);
+      assert.equal(first, "wow-life", "the sample story leads");
+      assert.equal(await page.evaluate(() => window.__asked), 0, "no location prompt on arrival");
+      await page.click("#wow-city");
+      await page.fill("#wow-city-input", "Paris");
+      await page.click("#wow-city-results [data-geo-idx] >> nth=0");
+      await page.waitForFunction(() => /Paris/.test(document.getElementById("wow-place").textContent), null, { timeout: 8000 });
+      assert.match(await page.textContent("#wow-place"), /UTC\+1 \(Europe\/Paris\)/);
+      assert.equal(await page.evaluate(() => window.__asked), 0, "choosing a city needs no permission");
+      const box = await page.evaluate(() => { const r = document.getElementById("wow-card").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight }; });
+      assert.ok(box.top >= 0 && box.bottom <= box.h, "the card fits the screen: " + JSON.stringify(box));
+      await page.click("#wow-skip");
+      await page.click("#btn-chip-tonight");
+      await page.waitForFunction(() => /Paris.*UTC\+1/.test(document.getElementById("tonight-sub").textContent), null, { timeout: 30000 });
+      assert.ok(await overflowX(page) <= 0);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("SKY-143: with billing disabled there is nothing to buy and the panel says so; with a provider the plans show", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const [lang, width] of [["vi", 360], ["en", 1366]]) {
+      const { context, page, errors } = await openTrust(browser, { lang, width, firstRun: false });
+      await page.waitForTimeout(800);
+      await page.evaluate(() => window.SkyAccount.open("plans"));
+      assert.equal(await visible(page, "#pr-pay"), false);
+      assert.equal(await visible(page, "#pr-year-price"), false);
+      assert.match(await page.textContent("#pr-payment-note"), lang === "vi" ? /chưa mở bán/ : /not on sale/);
+      assert.doesNotMatch(await page.textContent("#pricing-modal"), /\/\s?(tháng|month)/);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    const session = { ok: true, active: false, authenticated: false, owner: false, tier: "explorer", user: null, googleAuthReady: true, loginReady: true, methods: ["stripe"] };
+    const { context, page } = await openTrust(browser, { session, firstRun: false });
+    await page.waitForFunction(() => window.SkyLicense.getInfo().methods.length === 1);
+    await page.evaluate(() => window.SkyAccount.open("plans"));
+    assert.equal(await visible(page, "#pr-pay"), true);
+    assert.equal(await visible(page, "#pr-year-price"), true);
+    await context.close();
+  } finally { await browser.close(); }
+});
+
+test("SKY-141: the welcome card points where Jupiter is now, as the object card does (vi and en)", { skip, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const lang of ["vi", "en"]) {
+      const { context, page, errors } = await openTrust(browser, { lang });
+      await page.waitForSelector("#wow-card:not([hidden])", { timeout: 15000 });
+      const line = await page.textContent("#wow-line");
+      assert.match(line, lang === "vi" ? /hướng Đông \(phương vị 71°\), cao 22°/ : /look east \(azimuth 71°\), 22° above/);
+      await page.click("#wow-go");
+      await page.waitForFunction(() => /71°/.test(document.getElementById("thud-coords").textContent), null, { timeout: 8000 });
+      assert.match(await page.textContent("#thud-coords"), /71°.*\+22°/);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
 });

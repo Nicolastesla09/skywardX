@@ -127,10 +127,12 @@
 | 117 | `SKY-133b` | Time sheet touch-ups (nothing cut, natural year labels, one-line buttons), dot clear of the words, small bar drags on PC, faster playback | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
 | 118 | `SKY-120` | Named, tappable major moons in the 3D planet view (Saturn 7, Uranus 5, Triton, Charon), each with its own look | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
 | 119 | `SKY-121` | Uranus, Neptune, Pluto and the Earth are globes in the cockpit, with 2K maps where the app has them | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
+| 120 | `SKY-140` | Cloudflare: D1 migrations + staging, Pages with `/api` through a service binding, 404 page, feedback to D1, public address replaces Netlify, `docs/CLOUDFLARE.md` | P0 | Branch `feat/sky-140-cloudflare-site`, local tests only, not deployed, not merged | Claude Sonnet 5.6 (owner exception for this batch) |
+| 121 | `SKY-143` | Service worker: pages reached through Cloudflare's 308 redirects open offline | P0 | Same branch | Claude Sonnet 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.
 2. Create Google Cloud OAuth 2.0 Web Client ID + Client Secret and Android OAuth Client ID (matching `app.skywardx.mobile` + release/debug SHA-1).
 3. Configure Worker secrets (`JWT_SECRET`, `GOOGLE_WEB_CLIENT_SECRET`) and vars (`GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `ALLOWED_ORIGIN`) and deploy Worker.
-4. Set Netlify environment variable `SKYWARD_API_ORIGIN` to the deployed `https://...workers.dev` origin and redeploy web.
+4. Netlify is deleted. The site is `https://skywardx.pages.dev`; follow the ordered checklist in `docs/CLOUDFLARE.md` (D1 migrations, Google redirect URI, Worker deploy, Pages service binding `API`, merge).
 5. Verify Google Sign-In with `lengocson0309@gmail.com` on real web & Android device (Founder acceptance checklist).

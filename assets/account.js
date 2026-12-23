@@ -46,7 +46,17 @@
     message("");
   }
 
+  // SKY-143: the server lists the providers it can take money through. None (billing disabled, or no answer): no offer.
+  const sellable = () => license.getInfo().methods.length > 0;
+
   function paymentOptions(info) {
+    const onSale = info.methods.length > 0;
+    for (const el of form.querySelectorAll("fieldset")) el.hidden = !onSale;
+    text("pr-sub", onSale
+      ? tr("Gói tháng hoặc năm, không tự gia hạn, dùng trên tối đa 3 thiết bị.", "Monthly or yearly pass, no auto-renewal, up to 3 devices.")
+      : tr("Pro thêm: chiếu trần, 5 dải phổ, bay tới 0,9999c, ảnh 4K và video 1080p không logo, thuyết trình và cảnh kết của các ngôi sao.",
+        "Pro adds ceiling mode, 5 spectra, flight to 0.9999c, clean 4K images and 1080p video, presentation mode and the ending scenes of stars."));
+    if (view === "plans") text("pr-title", onSale ? tr("Chọn gói SkywardX", "Choose a SkywardX plan") : "SkywardX Pro");
     if (!info.methods.includes(form.elements.provider.value)) {
       const first = providers.find(input => info.methods.includes(input.value));
       form.elements.provider.value = first?.value || "";
@@ -59,16 +69,20 @@
     const vnd = provider === "payos";
     // Shown prices only; the server fixes the amount charged (worker/src/billing.js PLANS).
     const price = vnd ? { pro_year: "199.000 ₫", pro_month: "29.000 ₫" } : { pro_year: "$11.99", pro_month: "$1.99" };
-    text("pr-year-price", price.pro_year + tr(" / năm", " / year"));
-    text("pr-month-price", price.pro_month + tr(" / tháng", " / month"));
+    text("pr-year-price", onSale ? price.pro_year + tr(" / năm", " / year") : "");
+    text("pr-month-price", onSale ? price.pro_month + tr(" / tháng", " / month") : "");
     const total = price[form.elements.plan.value] || price.pro_year;
     const name = { stripe: "Stripe", paypal: "PayPal", payos: "PayOS" }[provider];
     text("pr-payment-note", name
       ? tr(`Bạn sẽ thanh toán trên trang của ${name}.`, `Payment is completed on ${name}.`)
-      : tr("Chưa mở thanh toán. Bạn vẫn có thể dùng Explorer miễn phí.", "Checkout is not available yet. Explorer is still free."));
+      : info.sessionCheck === "unverified"
+        ? tr("Chưa kiểm tra được Pro có đang mở bán không (không kết nối được máy chủ). Explorer vẫn miễn phí.",
+          "Cannot check whether Pro is on sale (server unreachable). Explorer is still free.")
+        : tr("SkywardX Pro chưa mở bán trên web nên chưa có gì để mua. Explorer vẫn miễn phí. Đã có mã bản quyền thì nhập ở phần đăng nhập.",
+          "SkywardX Pro is not on sale on the web yet, so there is nothing to buy. Explorer stays free. If you have a licence key, enter it under sign in."));
     $("pr-pay").disabled = busy || !name;
     $("pr-pay").hidden = !name;
-    text("pr-pay", tr("Tiếp tục", "Continue") + " · " + total + (vnd ? "" : " USD"));
+    text("pr-pay", onSale ? tr("Tiếp tục", "Continue") + " · " + total + (vnd ? "" : " USD") : "");
   }
 
   function loginOptions(info) {
@@ -110,7 +124,10 @@
           tr(`Đã dùng ${info.devicesUsed}/${info.maxDevices} thiết bị`, `${info.devicesUsed} of ${info.maxDevices} devices active`)
         : info.authenticated
           ? (info.isPro ? tr("Tài khoản SkywardX đã kích hoạt", "Active SkywardX account") : tr("Tài khoản Explorer miễn phí", "Free Explorer account"))
-          : tr("Bản đồ sao 3D miễn phí", "Free 3D sky map");
+          : info.sessionCheck === "unverified"   // SKY-142: no answer from the account server is not "signed out"
+            ? tr("Chưa kiểm tra được đăng nhập (không kết nối được máy chủ). Sẽ tự thử lại khi có mạng.",
+              "Cannot check your sign-in (server unreachable). It retries when you are back online.")
+            : tr("Bản đồ sao 3D miễn phí", "Free 3D sky map");
 
     text("set-lic-title", info.owner ? "✦ SkywardX" : tr("Gói hiện tại", "Current plan"));
     text("set-lic-status", tier);
@@ -158,7 +175,6 @@
         : info.owner ? tr("Tài khoản Founder", "Founder Account") : tr("Tài khoản của bạn", "Your account"));
     $("btn-close-pricing").setAttribute("aria-label", tr("Đóng", "Close"));
 
-    text("pr-sub", tr("Gói tháng hoặc năm, không tự gia hạn, dùng trên tối đa 3 thiết bị.", "Monthly or yearly pass, no auto-renewal, up to 3 devices."));
     text("pr-year-name", tr("Pro 1 năm", "Pro, 1 year"));
     text("pr-month-name", tr("Pro 1 tháng", "Pro, 1 month"));
     text("pr-month-desc", tr("Toàn bộ tính năng Pro trong 31 ngày.", "Every Pro feature for 31 days."));
@@ -420,5 +436,5 @@
     });
   }
 
-  window.SkyAccount = { render, open, init };
+  window.SkyAccount = { render, open, init, sellable };
 })();

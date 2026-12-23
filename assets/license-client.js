@@ -111,8 +111,30 @@
     },
     nativeStorePro: false,
     expiresAt: null,
+    // SKY-142: "pending" until the first answer, "confirmed" after one, "unverified" when the last check got none
+    sessionCheck: "pending",
+    tokenRejected: false,
   };
   let revision = 0;
+  // SKY-142: retry an unanswered check: soon, then ever more rarely (15 min at most); at once when the browser is online
+  const RETRY_MS = [5000, 15000, 60000, 300000, 900000];
+  let retryTimer = null;
+  let retryStep = 0;
+
+  function stopRetry() {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    retryStep = 0;
+  }
+
+  function scheduleRetry(reason) {
+    clearTimeout(retryTimer);
+    if (reason === "rate_limited") retryStep = Math.max(retryStep, 2);
+    const delay = RETRY_MS[Math.min(retryStep, RETRY_MS.length - 1)];
+    retryStep++;
+    retryTimer = setTimeout(() => { retryTimer = null; checkSession(); }, delay);
+    retryTimer?.unref?.();
+  }
 
   function onChange(fn) {
     if (typeof fn === "function") state.listeners.push(fn);
@@ -131,6 +153,8 @@
       methods: [...state.methods],
       isPro: state.tier !== "explorer",
       expiresAt: state.expiresAt,
+      sessionCheck: state.sessionCheck,
+      tokenRejected: state.tokenRejected,
       maskedKey: state.maskedKey,
       devicesUsed: state.devicesUsed,
       maxDevices: state.maxDevices,
@@ -188,8 +212,12 @@
     for (const fn of state.listeners) fn(info);
   }
 
-  function applySession(data) {
+  function applySession(data, sentToken) {
     revision++;
+    stopRetry();
+    state.sessionCheck = "confirmed";
+    // only an answer to a request that carried the token is a verdict on that token
+    state.tokenRejected = Boolean(sentToken && data?.authenticated === false);
     const validPaidTier = data?.active && ["pro", "founder", "educator"].includes(data.tier);
     state.backendSession = {
       active: Boolean(validPaidTier),
@@ -249,16 +277,20 @@
     return headers;
   }
 
-  async function callApi(path, body) {
+  /* A failure carries `reason` when the answer is unknown (network, timeout, server, rate_limited, bad_reply), so a
+     session check can tell "no answer" from "no". `meta.sentToken` records that a bearer token went with the request. */
+  async function callApi(path, body, meta) {
     const base = defaultApiBase();
     if (isNativePlatform() && !base) {
       return { ok: false, error: "unavailable" };
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
+    let res = null;
     try {
       const headers = await authHeaders(Boolean(body));
-      const res = await fetch(`${base}/api/${path}`, {
+      if (meta) meta.sentToken = Boolean(headers.Authorization);
+      res = await fetch(`${base}/api/${path}`, {
         credentials: isNativePlatform() ? "omit" : "include",
         cache: "no-store",
         signal: controller.signal,
@@ -267,9 +299,11 @@
         ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
       });
       const data = await res.json();
-      return res.ok && data?.ok === true ? data : { ok: false, error: data?.error || "unavailable" };
+      if (res.ok && data?.ok === true) return data;
+      const reason = res.status === 429 ? "rate_limited" : res.status >= 500 ? "server" : res.ok ? "bad_reply" : undefined;
+      return { ok: false, error: data?.error || "unavailable", ...(reason ? { reason } : {}) };
     } catch {
-      return { ok: false, error: "network_unreachable" };
+      return { ok: false, error: "network_unreachable", reason: controller.signal.aborted ? "timeout" : res ? "bad_reply" : "network" };
     } finally {
       clearTimeout(timer);
     }
@@ -277,10 +311,34 @@
 
   async function checkSession() {
     const stamp = revision;
-    const data = await callApi("session");
-    if (stamp === revision && data.ok) applySession(data);
+    const meta = {};
+    const data = await callApi("session", undefined, meta);
+    if (stamp !== revision) return getInfo();   // signed in or out meanwhile: this answer is about the past
+    const answered = data.ok && (typeof data.authenticated === "boolean" || typeof data.active === "boolean");
+    if (answered) {
+      applySession(data, meta.sentToken);
+    } else {
+      const reason = data.ok ? "bad_reply" : data.reason;
+      const b = state.backendSession;
+      // Rights the server confirmed earlier in this run stay (they are never written to the device), except past their end.
+      const ended = Boolean(b.active && b.expiresAt && b.expiresAt * 1000 <= Date.now());
+      if (ended) Object.assign(b, { active: false, owner: false, tier: "explorer" });
+      // tell listeners only about a change: a silent retry must not reset the screen again and again
+      const changed = ended || state.sessionCheck !== "unverified";
+      state.sessionCheck = "unverified";
+      state.tokenRejected = false;
+      if (changed) recomputeEffectiveState();
+      if (reason) scheduleRetry(reason);
+    }
     return getInfo();
   }
+
+  // Sign-out on this device when the server cannot be told (Android offline): drop what is in memory.
+  function forgetSession() {
+    applySession({ active: false, authenticated: false, owner: false, tier: "explorer", user: null });
+  }
+
+  global.addEventListener?.("online", () => { if (state.sessionCheck === "unverified") { stopRetry(); checkSession(); } });
 
   async function changeSession(path, body) {
     ++revision;
@@ -568,6 +626,7 @@
     startCheckout,
     finishCheckout,
     checkSession,
+    forgetSession,
     activateKey,
     deactivateDevice,
     syncRevenueCatEntitlement,

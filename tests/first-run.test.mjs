@@ -51,7 +51,8 @@ test("message: says where you are and where to look, in plain words", () => {
   const vi = FR.message(FR.pickTarget(SKY, T0), { lang: "vi", place: "TP.HCM", fmt, planetName: (id) => ({ Jupiter: "Sao Mộc" })[id] || id });
   assert.equal(vi.title, "Chào bạn ở TP.HCM 👋");
   assert.equal(vi.line, "Tối nay Sao Mộc là hành tinh sáng nhất: lên cao 72° về hướng Đông Nam, thấy được 14:00–22:00.");
-  const now = FR.message(FR.pickTarget(SKY, T0 + 3 * H), { lang: "vi", place: "", fmt, planetName: () => "Sao Mộc" });
+  // SKY-141: "right now" needs the direction of this moment
+  const now = FR.message(FR.pickTarget(SKY, T0 + 3 * H), { lang: "vi", place: "", fmt, planetName: () => "Sao Mộc", nowMs: T0 + 3 * H, now: { alt: 25, az: 100, dir8: "E", sunAlt: -30 } });
   assert.equal(now.title, "Chào bạn 👋");
   assert.match(now.line, /^Ngay lúc này Sao Mộc đang ở trên trời/);
   const en = FR.message(FR.pickTarget(SKY, T0), { lang: "en", place: "Hanoi", fmt, planetName: (id) => id });
@@ -69,6 +70,14 @@ test("previewPlan: Explorer plays the life up to the end and stops there; Pro pl
   assert.equal(ex.locked, true);
   assert.equal(ex.durMs, 9600, "same speed as the full playback");
   assert.equal(FR.previewPlan({ pro: false, cutU: NaN, durMs: 12000 }).stopU, 0.6, "unknown cut: a safe share of the life");
+});
+
+test("SKY-144: the demo sky is labelled with place, country and UTC offset; a chosen place names its zone", () => {
+  assert.equal(FR.placeLine({ lang: "en", demo: true }), "Demo sky · Ho Chi Minh City, Vietnam (UTC+7)");
+  assert.equal(FR.placeLine({ lang: "vi", demo: true }), "Bầu trời mẫu · TP. Hồ Chí Minh, Việt Nam (UTC+7)");
+  assert.equal(FR.placeLine({ lang: "en", demo: false, name: "Paris", offset: "UTC+1", tz: "Europe/Paris" }), "📍 Paris · times in UTC+1 (Europe/Paris)");
+  const m = FR.message(null, { lang: "en", place: "TP.HCM", preset: true, labelled: true, fmt: () => "", planetName: (i) => i });
+  assert.doesNotMatch(m.line, /TP\.HCM/, "the label says it once");
 });
 
 test("SKY-068: the welcome never claims a place the user did not choose", () => {

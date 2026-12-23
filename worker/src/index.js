@@ -8,6 +8,7 @@ import * as founder from "./founder.js";
 import * as billing from "./billing.js";
 import * as googleAuth from "./google-auth.js";
 import * as revenuecat from "./revenuecat.js";
+import * as feedback from "./feedback.js";
 
 const ENC = new TextEncoder();
 
@@ -206,10 +207,11 @@ const NATIVE_API_PATHS = new Set([
   "/api/activate",
   "/api/deactivate",
   "/api/asset-url",
+  "/api/feedback",
 ]);
 
 function resolveAllowedOrigin(req, env, path) {
-  const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.app";
+  const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.pages.dev";
   const reqOrigin = req.headers.get("Origin");
   if (!reqOrigin) return webOrigin;
   if (reqOrigin === webOrigin) return webOrigin;
@@ -221,8 +223,17 @@ function resolveAllowedOrigin(req, env, path) {
   return null;
 }
 
+// SKY-140b: the site's _headers file covers static files only, so API answers set their own.
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+};
+
 function corsHeaders(allowedOrigin) {
   return {
+    ...SECURITY_HEADERS,
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -240,7 +251,7 @@ function jsonResp(allowedOrigin, data, status = 200, extraHeaders = {}) {
 }
 
 function redirectResp(location, cookiesList = []) {
-  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  const headers = new Headers({ ...SECURITY_HEADERS, Location: location, "Cache-Control": "no-store" });
   for (const c of cookiesList) {
     if (c) headers.append("Set-Cookie", c);
   }
@@ -396,7 +407,7 @@ export default {
   async fetch(req, env) {
     const urlObj = new URL(req.url);
     const path = urlObj.pathname;
-    const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.app";
+    const webOrigin = env.ALLOWED_ORIGIN || "https://skywardx.pages.dev";
     const allowedOrigin = resolveAllowedOrigin(req, env, path);
     const reply = (data, status = 200, headers) =>
       jsonResp(allowedOrigin || webOrigin, { ok: status < 400, ...data }, status, headers);
@@ -416,6 +427,12 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(allowedOrigin) });
     if (post && req.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") {
       return reply({ error: "bad_request" }, 415);
+    }
+
+    // Before the session lookup: feedback needs no account. The rate-limit key holds a hash, not the IP.
+    if (post && path === "/api/feedback") {
+      return feedback.submit(req, env, now, reply,
+        async (limit, windowSec) => checkRateLimit(db, "fb:" + await sha256Hex((env.JWT_SECRET || "") + ip), limit, windowSec));
     }
 
     const cookies = parseCookies(req);

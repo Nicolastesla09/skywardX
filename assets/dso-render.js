@@ -5,11 +5,16 @@
    const view = SkyDsoRender.create(THREE, group, options);
    const info = view.show(obj);                 // obj = { id, sub, hubble, majAx, minAx, pa }
    const state = view.update(seconds, camDir);  // camDir: from the object to the camera, in the group's own axes
+   camDir = view.settle(camDir, dt);            // when no finger is down: springs back inside info.maxAngle
    view.dispose();
+
+   How far an object can be turned depends on its kind (discs 45 degrees, globular clusters freely, the rest 28). Up
+   to that angle the whole photograph stays at full strength on its depth surface; particles are a light addition.
 
    Axes of the group: seen from Earth the camera is on +z, north is +y, east is -x. The longer side of the picture is
    2 * options.radius units. A camDir longer than 1.5 radii is also taken as the camera distance.
-   options: radius (1), base ("./assets/dso/"), remoteBase (where -l and .pts.bin come from; default base),
+   options: creditContainer (an element with position:relative; the credit line is put there once the picture is up),
+   radius (1), base ("./assets/dso/"), remoteBase (where -l and .pts.bin come from; default base),
    lowTier, reducedMotion, photos (window.SkyDsoPhotos), morph (window.DsoMorph).
 
    Pure parts are in api.math. Needs THREE r149 (WebGL2) only in create(). */
@@ -19,7 +24,7 @@
   const DEG = Math.PI / 180;
   const DISTANCE = 4; // camera distance assumed when camDir is a unit vector
   const RELIEF = 0.3; // 15% of the width (the picture is 2 units wide)
-  const TAN_MAX = 4;
+  const TAN_MAX = 2; // deeper than this, the correction for the camera's perspective bends the disc out of shape
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
   function rng(str) {
@@ -39,12 +44,15 @@
     // A few card-only pictures have no sky scale (fw null): then only the shape of the frame is known.
     const fw = item.fw || item.w, fh = item.fh || item.h, m = item.fw ? item.morph : null;
     const S = Math.max(fw, fh) / 2, hw = fw / 2 / S, hh = fh / 2 / S;
+    // Neighbours in the same picture (M32 and M110 with M31) as [x, y, radius] in scene units, x = west.
+    const companions = (item.companions || []).map(([ra, dec, arcmin]) =>
+      [(-(ra - item.ra) * Math.cos(dec * DEG) * 60) / S, ((dec - item.dec) * 60) / S, arcmin / S]);
     if (m && m.maj) {
       const min = m.min || m.maj;
-      return { hw, hh, a: m.maj / 2 / S, b: min / 2 / S, pa: m.pa == null || !m.min ? 0 : m.pa, q: min / m.maj };
+      return { hw, hh, a: m.maj / 2 / S, b: min / 2 / S, pa: m.pa == null || !m.min ? 0 : m.pa, q: min / m.maj, companions };
     }
     const r = 0.8 * Math.min(hw, hh);
-    return { hw, hh, a: r, b: r, pa: 0, q: 1 };
+    return { hw, hh, a: r, b: r, pa: 0, q: 1, companions };
   }
 
   function tanIncl(q) {
@@ -62,10 +70,22 @@
   // "shell" returns z (near side) and back (far side, null outside the sphere).
   function depth(kind, g, x, y, lum) {
     if (kind === "disc") {
-      const [major, minor] = axes(g, x, y);
-      const r = Math.hypot(major / g.a, minor / g.b);
-      // Outside the catalogue ellipse the picture holds sky and companions (M32, M110): they stay in the picture plane.
-      return { z: minor * tanIncl(g.q) * (1 - smooth(0.68, 0.9, r)) };
+      // Outside the catalogue ellipse the picture holds sky: it stays in the picture plane.
+      const plane = (px, py) => {
+        const [major, minor] = axes(g, px, py);
+        return minor * tanIncl(g.q) * (1 - smooth(0.85, 1.25, Math.hypot(major / g.a, minor / g.b)));
+      };
+      let z = plane(x, y);
+      // A neighbour beside the disc (M110) takes one depth over its whole area, so turning does not smear it.
+      // One lying on the disc (M32) stays on it: a depth of its own would cut a ring into the arms.
+      for (const [cx, cy, cr] of g.companions || []) {
+        const d = Math.hypot(x - cx, y - cy) / cr;
+        if (d >= 1.4) continue;
+        const [major, minor] = axes(g, cx, cy);
+        const k = (1 - smooth(0.8, 1.4, d)) * smooth(0.6, 1, Math.hypot(major / g.a, minor / g.b));
+        z = z * (1 - k) + plane(cx, cy) * k;
+      }
+      return { z };
     }
     if (kind === "shell") {
       const [major, minor] = axes(g, x, y);
@@ -84,18 +104,32 @@
     return [x * s, y * s, z];
   }
 
-  const limitAngle = (kind, deg) => (kind === "flat" ? Math.min(30, deg) : deg);
+  // Degrees the view may leave Earth's direction. kind: the manifest's depth, or the morphology kind without a photo.
+  const LIMIT = { disc: 45, spiral: 45, lenticular: 45, edge: 45, ball: 180, gc: 180, oc: 180, stars: 180 };
+  const limitOf = (kind) => LIMIT[kind] || 28;
 
-  // photo = share of the sharp picture. As it goes, what stays on the depth surface is the same picture softened (glow
-  // = its opacity, blur = texture levels): particles alone read as confetti.
-  const GLOW = { disc: [0.85, 1.3], shell: [0.7, 2.6], ellipsoid: [0.7, 2], relief: [0.55, 2.8], ball: [0.9, 0.4] };
-  function fade(kind, deg) {
-    if (kind === "flat") return { photo: 1, glow: 0, blur: 0, particles: 0, label: false };
-    // A star cluster gives way to its stars earlier than the others.
-    const f = kind === "ball" ? smooth(6, 40, deg) : smooth(25, 55, deg);
-    const [glow, blur] = GLOW[kind] || [0, 0];
-    return { photo: 1 - Math.pow(f, 1.6), glow, blur: blur * f, particles: 0.25 + 0.75 * f, label: deg > 55 };
+  // A disc turned toward its own plane becomes a line. From the camera direction (vx, vy: unit, x = west) a
+  // photographed disc may turn 45 degrees, or less: until it is seen 80 degrees from face-on.
+  function discLimit(vx, vy, g) {
+    const tan = tanIncl(g.q), s = Math.sin(g.pa * DEG), c = Math.cos(g.pa * DEG);
+    const norm = Math.hypot(1, tan), cap = Math.max(80, Math.atan(tan) / DEG);
+    let best = 0;
+    for (let t = 0; t <= 45; t += 0.5) {
+      const dot = (Math.cos(t * DEG) - Math.sin(t * DEG) * tan * (vx * c + vy * s)) / norm;
+      if (Math.acos(Math.min(1, Math.max(-1, dot))) / DEG > cap) break;
+      best = t;
+    }
+    return best;
   }
+
+  // No hard stop: the turn follows the finger up to 6 degrees short of the limit, then eases toward it.
+  function softAngle(deg, limit) {
+    const soft = Math.min(6, limit / 2), free = limit - soft;
+    return limit >= 180 || deg <= free ? deg : free + soft * Math.tanh((deg - free) / (soft || 1));
+  }
+
+  // After the finger lifts, the camera eases back to the limit.
+  const spring = (deg, limit, dt) => (deg <= limit ? deg : limit + (deg - limit) * Math.exp(-6 * dt));
 
   /* ---------- particles ---------- */
   function emptySamples(n) {
@@ -148,7 +182,7 @@
       const d = depth(kind, g, x, y, lum);
       let z = d.z;
       if (kind === "disc") z += gauss(R) * 0.04 * g.a;
-      else if (kind === "relief") z += gauss(R) * 0.14;
+      else if (kind === "relief") z += gauss(R) * 0.07;
       else if (kind === "shell") { const [major, minor] = axes(g, x, y), rim = smooth(0.4, 0.9, Math.hypot(major / g.a, minor / g.b));
         z = (d.back === null ? 0 : (R() < 0.6 ? d.z : d.back) * 0.65 * (1 - rim)) + gauss(R) * 0.1 * g.a; }
       else if (kind === "ellipsoid") {
@@ -194,6 +228,8 @@
   }
 
   const LABEL = {
+    real: { vi: "Ảnh thật", en: "Real photo" },
+    depth: { vi: "Ảnh thật · chiều sâu minh hoạ", en: "Real photo · depth illustrative" },
     photo: { vi: "Góc nhìn này không ai chụp được: dựng minh hoạ từ ảnh", en: "No one can photograph this angle: illustration built from the photo" },
     morph: { vi: "Dựng theo loại thiên thể, minh hoạ", en: "Built from the object's type, illustration" },
   };
@@ -201,25 +237,15 @@
   /* ---------- drawing ---------- */
   const RAY = "uniform float uD; vec3 ray(vec3 p){ float s = (uD - p.z) / uD; return vec3(p.xy * s, p.z); }";
   const SURFACE_VS = RAY + `
-    attribute float aShare, aRim; uniform float uTrim; varying vec2 vUv; varying float vShare, vEdge; varying vec3 vView;
-    void main(){ vUv = uv; vShare = aShare;
-      // away from Earth's direction the straight sides of the frame must not show: fade by the distance from the middle
-      vEdge = mix(1.0, 1.0 - smoothstep(0.45, 0.93, length(uv * 2.0 - 1.0)), uTrim)
-        * (1.0 - aRim * uTrim);
-      vec4 mv = modelViewMatrix * vec4(ray(position), 1.0); vView = mv.xyz;
-      gl_Position = projectionMatrix * mv; }`;
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(ray(position), 1.0); }`;
   const SURFACE_FS = `
-    uniform sampler2D map, mapB; uniform float uMix, uOpacity, uShare, uBias, uFace; varying vec2 vUv; varying float vShare, vEdge; varying vec3 vView;
+    uniform sampler2D map, mapB; uniform float uMix, uOpacity; varying vec2 vUv;
     void main(){
-      vec4 c = texture2D(map, vUv, uBias);                      // premultiplied
-      if (uMix > 0.0) c = mix(c, texture2D(mapB, vUv, uBias), uMix);
-      if (c.a < 0.004 || vShare <= 0.0) discard;
-      float a = 1.0 - pow(max(0.04, 1.0 - c.a), uShare * vShare);  // layers of one column add up to the photo's alpha
-      if (uFace > 0.0) {                                         // a cap seen edge-on must not draw its outline
-        float facing = abs(dot(normalize(cross(dFdx(vView), dFdy(vView))), normalize(vView)));
-        a *= mix(1.0, smoothstep(0.0, 0.75, facing), uFace);
-      }
-      gl_FragColor = vec4(c.rgb / c.a, 1.0) * (a * uOpacity * vEdge);
+      vec4 c = texture2D(map, vUv);                             // premultiplied
+      if (uMix > 0.0) c = mix(c, texture2D(mapB, vUv), uMix);   // the sharper file fading in
+      if (c.a < 0.004) discard;
+      gl_FragColor = c * uOpacity;
     }`;
   const POINT_VS = RAY + `
     attribute vec3 aColor; attribute float aSize; uniform float uH, uGrow; varying vec3 vColor;
@@ -325,49 +351,24 @@
       return x.getImageData(0, 0, img.width, img.height).data;
     }
 
+    // The whole photograph on one surface, displaced in depth.
     function surface(state, tex, lumAt) {
       const g = state.g, kind = state.kind, N = kind === "shell" || kind === "disc" || kind === "relief" ? 112 : 1;
-      // [offset in depth, share of the light, texture blur, which side of a shell]
-      const h = (g.a + g.b) / 2;
-      const layers = kind === "shell" ? [[0, 1, 0, "back"], [0, 1, 0, "mid"], [0, 1, 0, "front"]]
-        : kind === "relief" ? [[0, 0.6, 0], [0.13, 0.13, 3], [-0.13, 0.13, 3.5], [0.27, 0.07, 4], [-0.27, 0.07, 4.5]]
-        : kind === "disc" ? [[0, 0.82, 0], [0.045 * g.a, 0.09, 3], [-0.045 * g.a, 0.09, 3.5]]
-        : kind === "ellipsoid" ? [[0, 0.6, 0], [0.3 * h, 0.12, 2.5], [-0.3 * h, 0.12, 2.5], [0.15 * h, 0.08, 1.5], [-0.15 * h, 0.08, 1.5]]
-        : [[0, 1, 0]];
-      for (const [offset, share, bias, side] of layers) {
-        const geo = new THREE.PlaneGeometry(2 * g.hw, 2 * g.hh, N, N);
-        const p = geo.attributes.position, shares = new Float32Array(p.count), rim = new Float32Array(p.count);
-        for (let i = 0; i < p.count; i++) {
-          const x = p.getX(i), y = p.getY(i);
-          const d = depth(kind, g, x, y, lumAt ? lumAt(x / g.hw, y / g.hh) : 0);
-          let z = d.z, k = 1;
-          if (side) {
-            const [major, minor] = axes(g, x, y), r = Math.hypot(major / g.a, minor / g.b);
-            const mid = smooth(0.4, 0.85, r);
-            if (side === "mid") { z = 0; k = mid; }
-            else { z = (side === "back" ? -0.65 : 0.65) * (d.back === null ? 0 : d.z); k = (1 - mid) * (side === "back" ? 0.3 : 0.7); }
-          }
-          p.setZ(i, z + offset);
-          shares[i] = k;
-          if (kind === "disc") { // the rim of the deprojected disc thins out instead of ending in a drawn line
-            const [major, minor] = axes(g, x, y);
-            rim[i] = 0.8 * smooth(0.65, 1.05, Math.hypot(major / g.a, minor / g.b));
-          }
-        }
-        geo.setAttribute("aShare", new THREE.BufferAttribute(shares, 1));
-        geo.setAttribute("aRim", new THREE.BufferAttribute(rim, 1));
-        const mat = new THREE.ShaderMaterial({
-          uniforms: { map: { value: tex }, mapB: { value: tex }, uMix: { value: 0 }, uOpacity: { value: 0 }, uShare: { value: share }, uBias: { value: bias }, uTrim: { value: 0 }, uFace: { value: 0 }, uD: { value: DISTANCE } },
-          vertexShader: SURFACE_VS, fragmentShader: SURFACE_FS, transparent: true, depthWrite: false, depthTest: false, premultipliedAlpha: true, side: THREE.DoubleSide,
-        });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.frustumCulled = false;
-        mesh.userData.z = offset + (side === "back" ? -h : side === "front" ? h : 0);
-        mesh.userData.bias = bias;
-        mesh.userData.cap = side === "back" || side === "front";
-        root.add(mesh);
-        state.meshes.push(mesh);
+      const geo = new THREE.PlaneGeometry(2 * g.hw, 2 * g.hh, N, N);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i);
+        const z = depth(kind, g, x, y, lumAt ? lumAt(x / g.hw, y / g.hh) : 0).z;
+        p.setZ(i, kind === "shell" ? (0.45 * z * z) / ((g.a + g.b) / 2) : z); // a shallow bowl, no fold at the rim; the far side is particles
       }
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { map: { value: tex }, mapB: { value: tex }, uMix: { value: 0 }, uOpacity: { value: 0 }, uD: { value: DISTANCE } },
+        vertexShader: SURFACE_VS, fragmentShader: SURFACE_FS, transparent: true, depthWrite: false, depthTest: false, premultipliedAlpha: true, side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      root.add(mesh);
+      state.meshes.push(mesh);
     }
 
     function points(state, pos, col, sizes, soft, grow, alpha) {
@@ -393,29 +394,29 @@
       list.length = 0;
     }
 
-    // Particles of the photograph: a soft haze that reads as gas or unresolved stars, and fine grain on top.
+    // A light scatter of grains sampled from the photograph: parallax and the far side of shells and clusters.
     function photoParticles(state, samples) {
       drop(state.points);
       if (!samples.n) return;
-      const n = Math.min(samples.n, COUNT), s = samples, kind = state.kind, g = state.g;
-      const pos = placeSamples({ n, u: s.u, v: s.v }, kind, g, state.id, state.lumAt || (() => 0));
-      const col = new Float32Array(n * 3), haze = new Float32Array(n), grain = new Float32Array(n);
-      const R = rng(state.id + "s"), cluster = kind === "ball", few = Math.sqrt(6000 / n);
+      const n = Math.min(samples.n, COUNT), s = samples, kind = state.kind;
+      const pos = placeSamples({ n, u: s.u, v: s.v }, kind, state.g, state.id, state.lumAt || (() => 0));
+      const col = new Float32Array(n * 3), grain = new Float32Array(n);
+      const R = rng(state.id + "s"), cluster = kind === "ball";
       for (let i = 0; i < n; i++) {
         for (let c = 0; c < 3; c++) col[i * 3 + c] = s.rgb[i * 3 + c] / 255;
-        haze[i] = (0.1 + 0.11 * R()) * few;
-        grain[i] = cluster ? 0.003 + 0.016 * R() ** 5 + 0.002 * (s.size[i] / 255) : 0.006 + 0.006 * R() ** 3;
+        grain[i] = cluster ? 0.003 + 0.016 * R() ** 5 + 0.002 * (s.size[i] / 255) : 0.005 + 0.006 * R() ** 3;
       }
-      if (!cluster) state.points.push(points(state, pos, col, haze, true, 1, 0.03));
-      state.points.push(points(state, pos.slice(), col.slice(), grain, false, 1, cluster ? 0.45 : 0.4));
+      state.points.push(points(state, pos, col, grain, false, 1, cluster ? 0.35 : 0.25));
     }
 
     // No photograph (yet): the illustrative morphology of the object's type.
     function morphParticles(state, obj) {
       if (!morph || !obj) return;
       const cls = morph.classify(obj);
+      if (!state.item) state.kind = cls.kind;
       const stars = (obj.id === "M45" || obj.id === "NGC869") && global.SkyHygIndex ? morph.fromStars(obj.id, global.SkyHygIndex.rows) : null;
-      const pts = stars ? stars.points : morph.points(cls, COUNT, state.id);
+      const galaxy = !!(cls.arms || cls.kind === "edge" || cls.kind === "irregular"); // arms need more points than a cloud to be read
+      const pts = stars ? stars.points : morph.points(cls, galaxy ? COUNT * 3 : COUNT, state.id);
       const n = pts.length / 7;
       const scale = state.item ? state.g.a : 0.88;
       const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), haze = new Float32Array(n), grain = new Float32Array(n);
@@ -423,12 +424,14 @@
       for (let i = 0; i < n; i++) {
         pos.set([pts[i * 7] * scale, pts[i * 7 + 1] * scale, pts[i * 7 + 2] * scale], i * 3);
         col.set([pts[i * 7 + 3], pts[i * 7 + 4], pts[i * 7 + 5]], i * 3);
-        haze[i] = (0.11 + 0.14 * R()) * scale * few;
-        grain[i] = 0.0055 * pts[i * 7 + 6] * scale;
+        haze[i] = (galaxy ? 0.06 + 0.07 * R() : 0.11 + 0.14 * R()) * scale * few;
+        grain[i] = (galaxy ? 0.006 : 0.008) * pts[i * 7 + 6] * scale;
       }
       const sharp = !!stars || cls.kind === "gc" || cls.kind === "oc";
-      if (!sharp) state.points.push(points(state, pos, col, haze, true, 1, cls.kind === "dark" ? 0.06 : 0.017));
-      state.points.push(points(state, pos.slice(), col.slice(), grain, false, 1, sharp ? 0.95 : 0.55));
+      if (!sharp) state.points.push(points(state, pos, col, haze, true, 1, cls.kind === "dark" ? 0.06 : galaxy ? 0.045 : 0.014));
+      state.points.push(points(state, pos.slice(), col.slice(), grain, false, 1, sharp ? 0.95 : 0.7));
+      // Without a photograph nothing has to fall on a picture: the true shape, without the correction for perspective.
+      for (const p of state.points) p.userData.true3d = true;
       state.morph = true;
     }
 
@@ -449,6 +452,7 @@
       const img = texture.image;
       state.lumAt = state.kind === "relief" ? brightness(img) : null;
       surface(state, texture, state.lumAt);
+      if (opt.creditContainer) state.line = mountCredit(opt.creditContainer, state.item);
       state.level = "m";
       if (state.kind === "flat") drop(state.points);
       else loadParticles(state, img);
@@ -471,6 +475,7 @@
       for (const i of [cur.imgM, cur.imgL]) if (i && !i.complete) { i.onload = i.onerror = null; i.src = ""; }
       drop(cur.meshes);
       drop(cur.points);
+      if (cur.line) cur.line.remove();
       cur = null;
     }
 
@@ -496,7 +501,23 @@
           else state.imgM = loadTexture(base + state.id + "-m.webp", use);
         });
       }
-      return { id: state.id, src: item ? "photo" : "morph", depth: state.kind, maxAngle: state.kind === "flat" ? 30 : 180, band: item ? item.band : null, heroRot: item ? item.heroRot : 0, credit: credit(item), ready };
+      return { id: state.id, src: item ? "photo" : "morph", depth: state.kind, maxAngle: limitOf(state.kind), band: item ? item.band : null, heroRot: item ? item.heroRot : 0, credit: credit(item), ready };
+    }
+
+    const angleOf = (d) => Math.acos(Math.min(1, Math.max(-1, d.z / (Math.hypot(d.x, d.y, d.z) || 1)))) / DEG;
+
+    function limitToward(camDir) {
+      const side = Math.hypot(camDir.x, camDir.y);
+      return cur.kind === "disc" && cur.item && side > 1e-6 ? discLimit(camDir.x / side, camDir.y / side, cur.g) : limitOf(cur.kind);
+    }
+
+    function settle(camDir, dt) {
+      const raw = angleOf(camDir);
+      const next = cur ? spring(raw, limitToward(camDir), dt) : raw;
+      if (next === raw) return camDir;
+      const len = Math.hypot(camDir.x, camDir.y, camDir.z), side = Math.hypot(camDir.x, camDir.y);
+      const s = side ? Math.sin(next * DEG) / side : 0;
+      return new THREE.Vector3(side ? camDir.x * s : Math.sin(next * DEG), camDir.y * s, Math.cos(next * DEG)).multiplyScalar(len);
     }
 
     function update(t, camDir) {
@@ -504,20 +525,19 @@
       const len = Math.hypot(camDir.x, camDir.y, camDir.z) || 1;
       const D = len > 1.5 * radius ? len / radius : DISTANCE;
       axis.set(camDir.x / len, camDir.y / len, camDir.z / len);
-      const raw = Math.acos(Math.min(1, Math.max(-1, axis.z))) / DEG;
-      const angle = limitAngle(cur.kind, raw);
-      // A flat picture turns with the camera so that it is never seen more than 30 degrees from the front.
+      const raw = angleOf(camDir), limit = limitToward(camDir);
+      const angle = softAngle(raw, limit);
+      // Past the limit the object turns with the camera.
       root.quaternion.identity();
       if (raw > angle) {
         axis.crossVectors(Z, axis).normalize();
         root.quaternion.setFromAxisAngle(axis, (raw - angle) * DEG);
       }
-      if (!opt.reducedMotion) {
-        swing.setFromAxisAngle(Y, Math.sin(t * 0.45) * 4 * DEG);
+      if (!opt.reducedMotion) { // parallax of at most 4 degrees, never past the limit
+        swing.setFromAxisAngle(Y, Math.sin(t * 0.45) * Math.min(4, limit - angle) * DEG);
         root.quaternion.multiply(swing);
       }
       const hasPhoto = cur.meshes.length > 0;
-      const f = hasPhoto ? fade(cur.kind, angle) : { photo: 0, particles: 1, label: angle > 55 && !!cur.item };
       if (hasPhoto && cur.shownAt === null) cur.shownAt = t;
       const appear = !hasPhoto || opt.reducedMotion ? 1 : Math.min(1, (t - cur.shownAt) / 0.3 + 0.001);
       let mix = 0;
@@ -526,7 +546,6 @@
         mix = Math.min(1, (t - cur.sharpAt) / 0.3);
         if (mix >= 1) cur.level = "l";
       }
-      const front = camDir.z >= 0 ? 1 : -1;
       // A globular cluster is round: from every side it looks like its photograph, so the picture turns to the camera
       // and only its stars (the particles) move against it.
       if (cur.kind === "ball") {
@@ -536,24 +555,16 @@
       }
       for (const m of cur.meshes) {
         const u = m.material.uniforms;
-        u.uOpacity.value = (f.photo + (1 - f.photo) * f.glow) * appear;
-        u.uBias.value = m.userData.bias + f.blur;
+        u.uOpacity.value = appear;
         u.uMix.value = mix;
         u.uD.value = D;
-        u.uTrim.value = cur.kind === "ball" ? 0 : smooth(4, 40, angle);
-        u.uFace.value = m.userData.cap ? u.uTrim.value : 0;
-        m.renderOrder = m.userData.z * front;
-        m.visible = u.uOpacity.value > 0.002;
       }
       for (const p of cur.points) {
-        const u = p.material.uniforms;
-        // Behind the photograph the haze would only wash it out: the grain alone gives the parallax near Earth's view.
-        const k = !hasPhoto ? 1 : p.userData.soft ? Math.max(0, (f.particles - 0.25) / 0.75) : f.particles;
-        u.uOpacity.value = p.userData.alpha * k;
-        u.uD.value = D;
-        p.visible = u.uOpacity.value > 0.002;
+        p.material.uniforms.uOpacity.value = p.userData.alpha;
+        p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : D;
       }
-      return { angle, photo: f.photo, particles: f.particles, level: cur.level, label: !cur.item ? LABEL.morph : f.label ? LABEL.photo : null };
+      const label = !cur.item ? LABEL.morph : angle > 25 ? LABEL.photo : cur.kind === "flat" ? LABEL.real : LABEL.depth;
+      return { angle, level: cur.level, label };
     }
 
     function dispose() {
@@ -564,10 +575,10 @@
       group.remove(root);
     }
 
-    return { show, update, dispose };
+    return { show, update, settle, dispose };
   }
 
-  const api = { create, credit, mountCredit, math: { geometry, tanIncl, depth, onRay, limitAngle, fade, parsePts, sampleImage, placeSamples } };
+  const api = { create, credit, mountCredit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyDsoRender = api;
 })(typeof window !== "undefined" ? window : globalThis);

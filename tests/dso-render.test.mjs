@@ -74,26 +74,30 @@ test("relief: at most 15% of the width, brighter gas comes forward", () => {
   assert.ok(hi - lo <= 0.3 + 1e-9);
 });
 
-test("flat: no depth, and the view is limited to 30 degrees", () => {
+test("flat: no depth", () => {
   const g = M.geometry({ fw: 100, fh: 100, morph: null });
   assert.equal(M.depth("flat", g, 0.4, 0.4, 1).z, 0);
-  assert.equal(M.limitAngle("flat", 70), 30);
-  assert.equal(M.limitAngle("flat", 12), 12);
-  assert.equal(M.limitAngle("disc", 70), 70);
 });
 
-test("fade by angle: photo under 25, blend to 55, particles only above with the label", () => {
-  const a = M.fade("disc", 0), b = M.fade("disc", 40), c = M.fade("disc", 70);
-  assert.equal(a.photo, 1);
-  assert.equal(a.label, false);
-  assert.ok(b.photo > 0.3 && b.photo < 0.9 && b.particles > a.particles);
-  assert.equal(c.photo, 0);
-  assert.equal(c.particles, 1);
-  assert.equal(c.label, true);
-  assert.equal(M.fade("disc", 24.9).photo, 1);
-  assert.equal(M.fade("disc", 55).photo, 0);
-  assert.equal(M.fade("flat", 30).photo, 1);
-  for (let t = 0; t < 90; t++) assert.ok(M.fade("shell", t + 1).photo <= M.fade("shell", t).photo);
+test("turn limits: discs 45, globular clusters free, everything else 28", () => {
+  assert.equal(M.limitOf("disc"), 45);
+  assert.equal(M.limitOf("ball"), 180);
+  for (const k of ["shell", "relief", "ellipsoid", "flat", "irregular", "elliptical", "cloud"]) assert.equal(M.limitOf(k), 28, k);
+});
+
+test("turn limits: soft, never past the limit, and springing back to it", () => {
+  assert.equal(M.softAngle(10, 28), 10);
+  for (let a = 0; a < 179; a++) {
+    assert.ok(M.softAngle(a + 1, 28) >= M.softAngle(a, 28), "monotonic");
+    assert.ok(M.softAngle(a, 28) <= 28);
+    assert.ok(M.softAngle(a + 1, 28) - M.softAngle(a, 28) <= 1 + 1e-9, "no jump");
+  }
+  assert.ok(M.softAngle(90, 28) > 27.9);
+  assert.equal(M.softAngle(140, 180), 140);
+  assert.equal(M.spring(20, 28, 0.016), 20);
+  const once = M.spring(60, 28, 0.016);
+  assert.ok(once < 60 && once > 28);
+  near(M.spring(60, 28, 5), 28, 1e-6);
 });
 
 test("particles read from pts.bin and sampled from the picture use the same frame", () => {
@@ -140,4 +144,63 @@ test("cluster: the stars are as deep as the cluster is wide", () => {
   const p = M.placeSamples({ n, u, v }, "ball", g, "M13", () => 0);
   const mid = (c) => Array.from({ length: n }, (_, i) => Math.abs(p[i * 3 + c])).sort((a, b) => a - b)[n >> 1];
   near(mid(2) / mid(0), 1, 0.15);
+});
+
+// The scene part, with three.js in node and a stand-in for the browser's Image.
+function rig(ok) {
+  const THREE = require("../assets/vendor/three.min.js");
+  const made = [];
+  const container = {
+    ownerDocument: { createElement: () => ({ style: {}, addEventListener() {}, remove() { made.splice(made.indexOf(this), 1); } }) },
+    appendChild: (el) => made.push(el),
+  };
+  const waiting = [];
+  globalThis.Image = class { constructor() { this.width = 8; this.height = 8; this.complete = false; } set src(v) { if (v) waiting.push(() => { this.complete = true; (ok ? this.onload : this.onerror)(); }); } };
+  const view = R.create(THREE, new THREE.Group(), { photos: P, creditContainer: container, lowTier: true, reducedMotion: true });
+  return { THREE, view, made, load: () => waiting.splice(0).forEach((f) => f()) };
+}
+
+test("credit line: mounted only once the picture is up, removed on leaving", () => {
+  const r = rig(true);
+  const info = r.view.show({ id: "IC434", sub: "en", majAx: 6, minAx: 4, pa: 90 });
+  assert.equal(info.maxAngle, 28);
+  assert.equal(r.made.length, 0);
+  r.load();
+  assert.equal(r.made.length, 1);
+  const st = r.view.update(0, new r.THREE.Vector3(0, 0, 4));
+  assert.equal(st.label.vi, "Ảnh thật");
+  assert.equal(r.view.update(1, new r.THREE.Vector3(4, 0, 0.1)).angle <= 28, true);
+  const back = r.view.settle(new r.THREE.Vector3(4, 0, 0), 5);
+  near(Math.atan2(back.x, back.z) * 180 / Math.PI, 28, 0.01);
+  near(back.length(), 4, 1e-6);
+  r.view.dispose();
+  assert.equal(r.made.length, 0);
+});
+
+test("credit line: none when the picture cannot be loaded", () => {
+  const r = rig(false);
+  r.view.show({ id: "IC434", sub: "en", majAx: 6, minAx: 4, pa: 90 });
+  r.load();
+  assert.equal(r.made.length, 0);
+  assert.equal(r.view.update(0, new r.THREE.Vector3(0, 0, 4)).level, null);
+});
+
+test("disc turn: 45 degrees toward face-on, less toward edge-on so the galaxy never becomes a line", () => {
+  const g = M.geometry({ fw: 200, fh: 200, morph: { maj: 100, min: 39, pa: 0 } });
+  const tan = M.tanIncl(g.q), incl = Math.atan(tan) * 180 / Math.PI;
+  // the near side depth grows toward +x (west), so a camera moving to +x sees the disc more edge-on
+  near(M.discLimit(-1, 0, g), 45, 0.6);
+  near(M.discLimit(1, 0, g), 80 - incl, 0.6);
+  const up = M.discLimit(0, 1, g);
+  assert.ok(up > 40 && up <= 45);
+});
+
+test("a companion beside the disc keeps one depth; one lying on the disc stays on it", () => {
+  const g = M.geometry(P.get("M31"));
+  assert.equal(g.companions.length, 2);
+  const [m110, m32] = g.companions;
+  const span = (c) => M.depth("disc", g, c[0] + c[2] * 0.4, c[1], 0).z - M.depth("disc", g, c[0] - c[2] * 0.4, c[1], 0).z;
+  near(span(m110), 0, 1e-9);
+  const bare = Object.assign({}, g, { companions: [] });
+  near(M.depth("disc", g, m32[0], m32[1], 0).z, M.depth("disc", bare, m32[0], m32[1], 0).z, 1e-9);
 });

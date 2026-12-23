@@ -1,0 +1,115 @@
+// SKY-125: deep-sky photo source table, generated manifest and baked files.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, statSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const P = require("../assets/dso/manifest.js");
+const SRC = JSON.parse(readFileSync("tools/dso-photos.source.json", "utf8"));
+const GALAXIES = ["M31", "M33", "M51", "M81", "M82", "M87", "M101", "M104", "LMC"];
+const FORBIDDEN = /\bDSS|noirlab|eso1518e|eso1237c|eso1248e|eso0907b|eso0925b|eso1113a|eso2215c|eso1834b|PIA13240|PIA13845|PIA16606|ls-dr/i;
+const HOSTS = ["cdn.eso.org", "cdn.esawebb.org", "assets.science.nasa.gov", "science.nasa.gov", "images-assets.nasa.gov", "www.legacysurvey.org"];
+const CAP = { s: 10 * 1024, m: 70 * 1024, l: 220 * 1024 };
+
+// Width and height from a WebP header (VP8, VP8L or VP8X).
+function webpSize(file) {
+  const b = readFileSync(file);
+  assert.equal(b.toString("ascii", 8, 12), "WEBP");
+  const four = b.toString("ascii", 12, 16);
+  if (four === "VP8X") return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (four === "VP8L") { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1]; }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
+// Position angle (north through east) and axis ratio of the sampled light; u is west, v is north.
+function ptsShape(item) {
+  const b = readFileSync(`assets/dso/${item.id}.pts.bin`);
+  const n = b.length / 8;
+  let mx = 0, my = 0, see = 0, snn = 0, sen = 0;
+  const at = (i) => [-(b.readInt16LE(i * 8) / 32767) * (item.fw / 2), (b.readInt16LE(i * 8 + 2) / 32767) * (item.fh / 2)];
+  for (let i = 0; i < n; i++) { const [e, v] = at(i); mx += e / n; my += v / n; }
+  for (let i = 0; i < n; i++) { const [e, v] = at(i); see += (e - mx) ** 2; snn += (v - my) ** 2; sen += (e - mx) * (v - my); }
+  return ((0.5 * Math.atan2(2 * sen, snn - see) * 180) / Math.PI + 180) % 180;
+}
+
+test("source table: all rows of tables 1a and 1b, official hosts only", () => {
+  assert.equal(SRC.images.length, 70);
+  const ids = new Set(SRC.images.map((r) => r.id));
+  assert.equal(ids.size, 70);
+  for (const r of SRC.images) {
+    assert.ok(HOSTS.includes(new URL(r.url).host), r.url);
+    assert.equal(new URL(r.page).protocol, "https:");
+    assert.ok(r.credit && r.credit.length >= 3, r.id);
+    assert.ok(["CC BY 4.0", "PD-NASA"].includes(r.lic), r.id);
+    assert.ok(!FORBIDDEN.test(r.url + " " + r.page + " " + r.credit), r.id);
+    assert.ok(["disc", "ellipsoid", "shell", "relief", "ball", "flat"].includes(r.depth), r.id);
+    if (r.sky) assert.ok(r.sdss || (r.center && r.field && Number.isFinite(r.north)) || (r.register && r.register.length >= 3) || r.id === "C34", r.id);
+  }
+  for (const [from, to] of Object.entries(SRC.aliases)) assert.ok(ids.has(to), from);
+  assert.ok(SRC.fromStars.includes("NGC869"));
+});
+
+test("manifest: the nine named galaxies are baked, with credit, licence and source page", () => {
+  for (const id of GALAXIES) assert.ok(P.items.some((i) => i.id === id), id);
+  for (const item of P.items) {
+    const row = SRC.images.find((r) => r.id === item.id);
+    assert.ok(row, item.id);
+    assert.equal(item.credit, row.credit);
+    assert.equal(item.lic, row.lic);
+    assert.equal(item.page, row.page);
+    assert.ok(item.page.startsWith("https://"));
+    assert.ok(["vis", "nir", "ir", "uv"].includes(item.band));
+    assert.ok(!FORBIDDEN.test(JSON.stringify(item)), item.id);
+  }
+  assert.ok(!FORBIDDEN.test(readFileSync("assets/dso/CREDITS.md", "utf8")));
+});
+
+test("manifest: files exist, stay under budget and match the recorded size", () => {
+  for (const item of P.items) {
+    for (const size of ["s", "m", "l"]) {
+      const f = `assets/dso/${item.id}-${size}.webp`;
+      assert.ok(existsSync(f), f);
+      assert.ok(statSync(f).size <= CAP[size], `${f} ${statSync(f).size}`);
+    }
+    assert.deepEqual(webpSize(`assets/dso/${item.id}-l.webp`), [item.w, item.h], item.id);
+    const pts = `assets/dso/${item.id}.pts.bin`;
+    if (item.depth === "flat") assert.ok(!existsSync(pts), pts);
+    else assert.equal(statSync(pts).size, 6000 * 8, pts);
+  }
+  const known = new Set(P.items.map((i) => i.id));
+  for (const f of readdirSync("assets/dso")) {
+    const m = f.match(/^(.+?)(-[sml]\.webp|\.pts\.bin)$/);
+    if (m) assert.ok(known.has(m[1]), `orphan ${f}`);
+  }
+});
+
+test("manifest: sky placement is consistent with the picture", () => {
+  for (const item of P.items) {
+    if (!item.sky) continue;
+    assert.ok(item.ra >= 0 && item.ra < 360 && Math.abs(item.dec) <= 90, item.id);
+    assert.ok(Math.abs(item.fw / item.fh / (item.w / item.h) - 1) <= 0.02, item.id);
+    assert.ok(Math.max(item.fw, item.fh) >= 0.6 * item.morph.maj, `${item.id} field ${item.fw}x${item.fh} maj ${item.morph.maj}`);
+    const row = SRC.images.find((r) => r.id === item.id);
+    const dra = (item.ra - row.object[0]) * Math.cos((item.dec * Math.PI) / 180);
+    assert.ok(Math.abs(dra) * 60 < item.fw / 2 && Math.abs(item.dec - row.object[1]) * 60 < item.fh / 2, `${item.id} object outside picture`);
+  }
+});
+
+test("north is up: the long axis of the sampled light matches the catalogue PA", () => {
+  for (const [id, pa, tol] of [["M31", 35, 8], ["M33", 23, 12], ["M81", 157, 12], ["M82", 65, 12]]) {
+    const item = P.get(id);
+    const got = ptsShape(item);
+    assert.ok(Math.abs(((got - pa + 270) % 180) - 90) <= tol, `${id} PA ${got.toFixed(1)} want ${pa}`);
+  }
+});
+
+test("manifest API: aliases, spacing and URLs", () => {
+  assert.equal(P.get("NGC 224").id, "M31");
+  assert.equal(P.get("m82").id, "M82");
+  assert.equal(P.get("ESO 056-115").id, "LMC");
+  assert.equal(P.get("nothing"), null);
+  assert.equal(P.url("NGC 3034", "m"), "./assets/dso/M82-m.webp");
+  assert.equal(P.url("M82", "pts"), "./assets/dso/M82.pts.bin");
+  assert.equal(P.url("nothing", "m"), null);
+});

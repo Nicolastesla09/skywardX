@@ -45,3 +45,9 @@
 .dso-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .dso-caption { padding: 4px 12px 10px; max-height: 30%; overflow-y: auto; text-align: center; }
 .dso-caption .dso-links { justify-content: center; }
+#det-photo .dso-frame[hidden], .dso-btn[hidden] { display: none; }
+#det-photo .dso-note { overflow-wrap: anywhere; }
+.dso-grid > .dso-note { grid-column: 1 / -1; text-align: center; }
+.dso-source-list { margin: 0; padding: 0; list-style: none; }
+.dso-source-list li { overflow-wrap: anywhere; }
+.dso-source-list a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: #dfbc72; text-decoration: underline; }

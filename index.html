@@ -1518,6 +1518,7 @@
               <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
               
               <button id="btn-chip-stories" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">📖 Chuyện vũ trụ</button>
+              <button id="btn-chip-nebulae" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">🖼 Thư viện Tinh vân</button>
               <button id="btn-chip-habitable" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[12px] font-medium text-jade backdrop-blur-md">
                 🌍 Sự sống
@@ -2790,6 +2791,8 @@
                 <p class="text-[11px] leading-snug text-muted"><span id="tex-credits">Bản đồ: Solar System Scope (CC BY 4.0), Björn Jónsson &amp; Askaniy Anpilogov/NASA-JPL (CC BY 3.0)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><a href="./assets/dso/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline"><span id="dso-pic-credits">Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons</span> · CREDITS</a></p>
+                <div id="dso-sources"></div>
                 <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               </div>
             </details>
@@ -3233,6 +3236,7 @@
   <script src="./assets/dso-render.js"></script>
   <script src="./app/ui/dso-sky.js"></script>
   <script src="./app/ui/dso-app.js"></script>
+  <script src="./app/ui/dso-gallery.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -11396,6 +11400,7 @@
         on("wow-loc", "click", () => { const b = $("loc-btn-gps"); if (b) b.click(); });
         // SKY-068: ✨ Khám phá holds the less-used chips
         on("btn-chip-more", "click", () => chipMore($("chip-more").hidden));
+        on("btn-chip-nebulae", "click", () => { if (window.SkyDsoGallery) window.SkyDsoGallery.open(); });   // SKY-131
         // SKY-070: the view switcher
         on("btn-mode-pick", "click", (e) => { e.stopPropagation(); modeMenu($("mode-menu").hidden); });
         Object.values(MODE_PICK).forEach(([id]) => on(id, "click", () => modeMenu(false)));   // per button: some mode handlers stop propagation
@@ -11791,6 +11796,7 @@
           tpPill.style.borderColor = ap.typeColor || "rgba(223,188,114,0.4)";
         }
 
+        if (window.SkyDsoGallery) window.SkyDsoGallery.detail(obj);   // SKY-131
         setTxt("det-title", objTitleWithId(obj));
         { const dt = $("det-title"); if (dt) dt.title = objTitleWithId(obj); }
         setTxt("det-sub", isEn ? (obj.vi || "") : (obj.en || ""));
@@ -22470,6 +22476,7 @@
         const shown = (id) => { const el = $(id); return !!(el && !el.hidden && !el.classList.contains("hidden")); };
         const dlg = document.querySelector("dialog[open]");
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
+        if (window.SkyDsoGallery && window.SkyDsoGallery.back()) return true;   // SKY-131
         if (shown("help-chat")) { helpOpen(false); return true; }
         if (state.cameraOn) { arStop(); return true; }
         if (tmTransport && tmTransport.playing()) { tmPause(true); return true; }
@@ -22732,6 +22739,8 @@
         setTxt("con-data-credits", t("conDataCredit"));
         setTxt("voice-credits", t("voiceCredit"));
         setTxt("pf-sources-title", state.lang === "en" ? "Sources & licences" : "Nguồn & giấy phép");
+        setTxt("dso-pic-credits", state.lang === "en" ? "Astronomy pictures: ESO, NASA/ESA, Wikimedia Commons" : "Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons");   // SKY-131
+        if (window.SkyDsoGallery) window.SkyDsoGallery.sources();
         { const ib = $("btn-immersive"); if (ib) { ib.title = t("immLabel"); ib.setAttribute("aria-label", t("immLabel")); }
           const sb = $("btn-immersive-show"); if (sb) { sb.textContent = t("immShow"); sb.setAttribute("aria-label", t("immShowAria")); } }
         { const sc = $("spot-chip"); if (sc) { sc.textContent = t("spotChip"); sc.setAttribute("aria-label", t("spotChipAria")); sc.title = t("spotChipAria"); }
@@ -22778,6 +22787,7 @@
         setTxt("cos-open", t("cosOpen")); if (state.cos && state.cos.open) cosUI();   // SKY-061
         setTxt("sys-deep-btn", t("sysDeepBtn")); sysDeepUI();   // SKY-062
         setTxt("btn-chip-saturn", t("chipSaturn"));
+        setTxt("btn-chip-nebulae", isEn ? "🖼 Nebula gallery" : "🖼 Thư viện Tinh vân");   // SKY-131
         setTxt("btn-chip-meteors", t("chipMeteors"));
         setTxt("btn-chip-embody", isEn ? "🎭 Role-play" : "🎭 Nhập vai");   // SKY-068
         setTxt("btn-chip-more", isEn ? "✨ Explore" : "✨ Khám phá");
@@ -26379,6 +26389,11 @@
           initV31System();
           initSheets();
           if (window.SkyBackNav) window.SkyBackNav.install(window, backStep);   // SKY-085
+          if (window.SkyDsoGallery) window.SkyDsoGallery.init({   // SKY-131
+            lang: () => state.lang, catalog: () => getMasterCatalog(), name: (o) => objDisplayName(o),
+            open: (o) => openSkyObject(o), ready: () => (window.SkyDsoData ? Promise.resolve() : loadCatalogExtras()),
+          });
+          if (window.SkyDsoGallery) window.SkyDsoGallery.sources();
           if (window.SkyDsoApp) window.SkyDsoApp.init({   // SKY-127/128: picture overlay
             lang: () => state.lang,
             reducedMotion: () => comfortReduced(),

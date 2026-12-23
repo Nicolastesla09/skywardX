@@ -1,7 +1,7 @@
 """Record many sentences with one loaded Piper voice (used by tools/gen-story-audio.mjs).
 
-usage: python piper_batch.py MODEL.onnx JOBS.jsonl OUT_DIR FFMPEG
-Each job line is {"key": "vi-1234abcd", "say": "..."}; writes OUT_DIR/<key>.mp3 (mono, 32 kbps) and skips files that exist.
+usage: python piper_batch.py MODEL.onnx JOBS.jsonl OUT_DIR FFMPEG [BITRATE]   (default 32k; the guide clips use 40k)
+Each job line is {"key": "vi-1234abcd", "say": "..."}; writes OUT_DIR/<key>.mp3 (mono) and skips files that exist.
 Needs: pip install piper-tts
 """
 import json, os, subprocess, sys, tempfile, wave
@@ -30,6 +30,7 @@ ort.InferenceSession = _session
 
 def main():
     model, jobs, out, ffmpeg = sys.argv[1:5]
+    bitrate = sys.argv[5] if len(sys.argv) > 5 else "32k"
     voice = PiperVoice.load(model)
     todo = [json.loads(l) for l in open(jobs, encoding="utf-8") if l.strip()]
     os.makedirs(out, exist_ok=True)
@@ -42,7 +43,7 @@ def main():
                 continue
             with wave.open(wav, "wb") as w:
                 voice.synthesize_wav(job["say"], w)
-            subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", wav, "-ac", "1", "-ar", "22050", "-b:a", "32k", part], check=True)
+            subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", wav, "-ac", "1", "-ar", "22050", "-b:a", bitrate, part], check=True)
             with open(part, "rb") as f:
                 data = f.read()
             with open(dst + ".tmp", "wb") as f:

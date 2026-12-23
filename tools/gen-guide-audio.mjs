@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Pre-record the spoken feature guides.
+/* Pre-record the spoken feature guides and the narration of the history of the universe (SKY-137).
    Writes assets/audio/guides/<lang>-<hash>.mp3 and assets/audio/guides/manifest.js.
    The app plays a clip when one exists for the exact sentence, and falls back to the device voice otherwise.
 
@@ -12,6 +12,7 @@
    Usage:
      node tools/gen-guide-audio.mjs --dry-run                     # count clips and characters
      node tools/gen-guide-audio.mjs --models=/path/to/voices      # record missing clips with Piper
+     ... --python=PATH --ffmpeg=PATH                     # when python3 / ffmpeg are not the right ones (Windows)
      node tools/gen-guide-audio.mjs --prune            # also delete clips no guide uses any more
      node tools/gen-guide-audio.mjs --engine=google --vi=vi-VN-Chirp3-HD-Aoede --en=en-US-Chirp3-HD-Aoede
 
@@ -28,6 +29,7 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const G = require(join(ROOT, "app/ui/feature-guide.js"));
 const S = require(join(ROOT, "assets/story-player.js"));
+const N = require(join(ROOT, "app/astronomy/cosmic-narration.js"));
 const OUT = join(ROOT, "assets/audio/guides");
 const API = "https://texttospeech.googleapis.com/v1";
 const LOCALE = { vi: "vi-VN", en: "en-US" };
@@ -44,6 +46,7 @@ export function clipList() {
   for (const id of G.ids()) for (const lang of ["vi", "en"]) {
     for (const text of G.speakSentences(id, lang)) { const key = S.clipKey(lang, text); if (!seen.has(key)) seen.set(key, { key, lang, text }); }
   }
+  for (const { lang, text } of N.allSentences()) { const key = S.clipKey(lang, text); if (!seen.has(key)) seen.set(key, { key, lang, text }); }
   return [...seen.values()];
 }
 
@@ -62,19 +65,17 @@ async function pickVoice(lang) {
 
 const PIPER = { vi: "vi_VN-vais1000-medium", en: "en_US-ljspeech-high" };
 const PIPER_CREDIT = { vi: "Piper vi_VN-vais1000-medium (VAIS-1000, CC BY 4.0)", en: "Piper en_US-ljspeech-high (LJ Speech, public domain)" };
-function piperSynth(text, lang) {
+/* one Piper process per language: the voice is loaded once and runs on two threads (tools/piper_batch.py); mono 40 kbps MP3 */
+function piperRecord(lang, clips) {
   const dir = mkdtempSync(join(tmpdir(), "guide-"));
   try {
-    const wav = join(dir, "a.wav"), mp3 = join(dir, "a.mp3");
-    execFileSync("python3", ["-m", "piper", "-m", join(args.models, PIPER[lang] + ".onnx"), "-f", wav], { input: text + "\n", stdio: ["pipe", "ignore", "pipe"] });
-    // mono 40 kbps MP3
-    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", wav, "-ac", "1", "-ar", "22050", "-b:a", "40k", mp3]);
-    return require("node:fs").readFileSync(mp3);
+    const jobs = join(dir, "jobs.jsonl");
+    writeFileSync(jobs, clips.map((c) => JSON.stringify({ key: c.key, say: c.text })).join("\n") + "\n");
+    execFileSync(args.python || "python3", [join(ROOT, "tools/piper_batch.py"), join(args.models, PIPER[lang] + ".onnx"), jobs, OUT, args.ffmpeg || "ffmpeg", "40k"], { stdio: ["ignore", "inherit", "inherit"] });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 async function synth(text, lang, voice) {
-  if (ENGINE === "piper") return piperSynth(text, lang);
   const body = { input: { text }, voice: { languageCode: LOCALE[lang], name: voice }, audioConfig: { audioEncoding: "MP3", sampleRateHertz: 24000 } };
   for (let attempt = 0; ; attempt++) {
     const r = await fetch(`${API}/text:synthesize`, { method: "POST", headers, body: JSON.stringify(body) });
@@ -105,7 +106,13 @@ async function main() {
   } else for (const lang of ["vi", "en"]) if (missing.some((c) => c.lang === lang) || args[lang]) voices[lang] = await pickVoice(lang);
   console.log("voices:", voices);
   let done = 0;
-  for (const c of missing) {
+  if (ENGINE === "piper") {
+    for (const lang of ["vi", "en"]) {
+      const todo = missing.filter((c) => c.lang === lang);
+      if (todo.length) piperRecord(lang, todo);
+      done += todo.length;
+    }
+  } else for (const c of missing) {
     writeFileSync(join(OUT, c.key + ".mp3"), await synth(c.text, c.lang, voices[c.lang]));
     if (++done % 10 === 0) console.log(`  ${done}/${missing.length}`);
   }

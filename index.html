@@ -725,12 +725,14 @@
     .cos-src { font-size: 12px; color: #9AA3B5; }
     .cos-tag { font: 600 12px "JetBrains Mono", monospace; color: #DFBC72; border: 1px solid rgba(223,188,114,0.55); border-radius: 8px; padding: 0 6px; white-space: nowrap; }
     .cos-tag.cos-tag-hypo { color: #C9A8FF; border-color: rgba(201,168,255,0.6); }
-    .cos-btn { min-height: 38px; padding: 4px 10px; border-radius: 10px; background: rgba(20,24,36,0.95); border: 1px solid rgba(244,240,232,0.18); color: #F4F0E8; font: 600 13px "JetBrains Mono", monospace; white-space: nowrap; }
+    .cos-btn { min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 10px; background: rgba(20,24,36,0.95); border: 1px solid rgba(244,240,232,0.18); color: #F4F0E8; font: 600 13px "JetBrains Mono", monospace; white-space: nowrap; }
     .cos-btn.cos-play { background: #DFBC72; color: #07090F; border-color: #DFBC72; }
+    .cos-illus { position: absolute; left: 8px; top: 6px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 8px; background: rgba(2,3,9,0.72); color: #C9CFDC; font-size: 12px; line-height: 1.4; pointer-events: none; }
     .cos-open { min-height: 30px; padding: 2px 8px; border-radius: 9px; background: rgba(223,188,114,0.14); border: 1px solid rgba(223,188,114,0.6); color: #DFBC72; font: 700 12px "JetBrains Mono", monospace; white-space: nowrap; }
   </style>
   <link rel="stylesheet" href="./assets/account.css" />
   <link rel="stylesheet" href="./assets/feature-guide.css" />
+  <link rel="stylesheet" href="./assets/whatif.css" />
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
@@ -1972,6 +1974,7 @@
               </div>
                 <button id="det-btn-follow" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-jade/10 border border-jade/50 text-jade font-bold text-xs hover:bg-jade/20 transition">🧭 Đi theo hướng này</button>
                 <button id="det-btn-life" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-obsidian border border-gold/50 text-gold font-mono font-bold text-xs hover:bg-gold/15 transition">⏳ Vòng đời ngôi sao</button>
+                <div data-wi-box hidden><button id="det-btn-whatif" type="button" class="wi-entry" hidden></button></div>
               </div>
               <div data-tier="full" class="space-y-3">
               <!-- Cosmic Sound & Sonification Card -->
@@ -2919,7 +2922,7 @@
             </div>
             <button id="cos-close" type="button" class="cos-btn shrink-0" aria-label="Đóng">✕</button>
           </div>
-          <div id="cos-stage" class="flex-1 relative min-h-0"><canvas id="cos-canvas" class="absolute inset-0 w-full h-full"></canvas></div>
+          <div id="cos-stage" class="flex-1 relative min-h-0"><canvas id="cos-canvas" class="absolute inset-0 w-full h-full"></canvas><p id="cos-illus" class="cos-illus"></p></div>
           <div class="cos-panel mx-2.5 mb-2.5 mt-1 p-3 space-y-2">
             <div class="flex items-baseline gap-2 min-w-0">
               <p id="cos-ep-name" class="cos-ep-name flex-1 min-w-0">--</p>
@@ -2927,6 +2930,7 @@
             </div>
             <p id="cos-ep-desc" class="cos-ep-desc">--</p>
             <p id="cos-ep-src" class="cos-src">--</p>
+            <div class="cos-snd"><button id="cos-sound" type="button" class="cos-tgl" aria-pressed="true"></button><button id="cos-voice" type="button" class="cos-tgl" aria-pressed="true"></button></div>
             <input id="cos-u" type="range" min="0" max="1000" step="0.5" value="0" class="w-full sky-range" aria-label="Thời điểm">
             <div class="flex items-center gap-1.5">
               <button id="cos-prev" type="button" class="cos-btn" aria-label="Mốc trước">⏮</button>
@@ -2937,11 +2941,17 @@
             <p id="cos-lock" class="pro-lock-row" hidden><span id="cos-lock-t"></span><button id="cos-unlock" type="button" class="pro-lock-btn">⭐ Pro</button></p>
           </div>
         </div>
+        <!-- SKY-136: "try it with this object" (app/ui/whatif-sheet.js) -->
+        <div id="whatif-modal" role="dialog" aria-modal="true" aria-labelledby="whatif-title" class="hidden">
+          <div class="wi-top"><h2 id="whatif-title"></h2><button id="whatif-close" type="button" class="wi-btn" aria-label="Đóng">✕</button></div>
+          <div id="whatif-body" class="scroll-area"></div>
+        </div>
         <div id="equations-modal" class="hidden absolute inset-0 z-50 bg-obsidian/92 backdrop-blur-md flex flex-col p-3.5 overflow-hidden">
           <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(223,188,114,0.28)] shrink-0">
             <h2 id="eq-modal-title" class="text-sm font-bold text-gold truncate">Physics Equations &amp; Models</h2>
             <button id="btn-close-eq-modal" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.18)] text-xs font-mono text-ivory hover:border-gold">✕</button>
           </div>
+          <div class="pt-2.5 shrink-0" data-wi-box hidden><button id="eq-btn-whatif" type="button" class="wi-entry" hidden></button></div>
           <div id="eq-modal-body" class="flex-1 overflow-y-auto scroll-area py-3 space-y-2.5"></div>
         </div>
 
@@ -3168,6 +3178,9 @@
   <script src="./assets/physics-core.js"></script>
   <script src="./assets/vendor/katex/katex.min.js"></script>
   <script src="./assets/equations-ui.js"></script>
+  <script src="./app/physics/what-if.js"></script>
+  <script src="./app/ui/whatif-view.js"></script>
+  <script src="./app/ui/whatif-sheet.js"></script>
   <script src="./app/physics/lab-ui.js"></script>
   <script src="./app/physics/lab-controls.js"></script>
 <script src="./app/physics/workbench.js"></script>
@@ -3200,7 +3213,11 @@
     <script src="./app/astronomy/cosmic-history.js"></script>
     <script src="./app/astronomy/object-life.js"></script>
   <script src="./app/astronomy/solar-deep-time.js"></script>
+    <script src="./app/ui/cosmos-art.js"></script>
     <script src="./app/ui/cosmos-view.js"></script>
+    <script src="./assets/cosmos-audio.js"></script>
+    <script src="./app/astronomy/cosmic-narration.js"></script>
+    <script src="./app/ui/cosmos-media.js"></script>
     <script src="./app/astronomy/star-search.js"></script>
     <script src="./app/first-run.js"></script>
     <script src="./app/news.js"></script>
@@ -11105,6 +11122,7 @@
         const key = list.length === 1 ? list[0].id : "list:" + list.map((x) => x.id).join(",");
         if (storyCur && storyCur.key === key && P.state !== "idle") { storyStop("toggle"); return; }
         guideStop("story");
+        cosQuiet();   // SKY-137
         const cur = storyCur = { key, tg: list[0], list, lang, src: src || "", marks: [], secMarks: false };
         const build = () => {
           const out = []; cur.marks = [];
@@ -11500,6 +11518,7 @@
         const P = guidePlayer();
         if (guideCur === id && P.state !== "idle") { P.stop("toggle"); return; }
         storyStop("guide");
+        cosQuiet();   // SKY-137
         guideHideOffer();
         guideCur = id;
         guideDisplay = G.sentences(id, state.lang);
@@ -11547,7 +11566,7 @@
       let guidePlaceT = null;
       /* SKY-117b: while a card or a page is open, the invitation waits and the player sits on its bottom edge,
          in room the page gives up, so neither covers what is being read. */
-      const GUIDE_COVER_IDS = ["detail-sheet", "craft-sheet", "story-lib", "search-drawer", "cockpit-route-sheet", "habitable-drawer", "location-sheet", "equations-modal", "life-modal", "loc-map-sheet", "cos-modal", "help-chat"];
+      const GUIDE_COVER_IDS = ["detail-sheet", "craft-sheet", "story-lib", "search-drawer", "cockpit-route-sheet", "habitable-drawer", "location-sheet", "whatif-modal", "equations-modal", "life-modal", "loc-map-sheet", "cos-modal", "help-chat"];
       let guideCovered = false;
       function guideRoom() {
         const open = GUIDE_COVER_IDS.map((id) => $(id)).filter((el) => el && !el.hidden && !el.classList.contains("hidden") && el.getBoundingClientRect().height > 4);
@@ -12068,6 +12087,7 @@
           }
         }
         setTxt("det-btn-equations", t("detBtnEquations"));
+        whatifEntry($("det-btn-whatif"), obj);   // SKY-136
 
         // Milky Way card: facts instead of the star/lifecycle blocks; fly-to hidden; lock looks at the galactic centre
         const isMW = !!obj.ourGalaxy;
@@ -12324,11 +12344,43 @@
         cosResize();
         cosUI();
         state.cos.raf = requestAnimationFrame(cosStep);
+        { const m = cosMedia(); if (m) { m.unlock(); m.labels(); if (state.cos.playing) cosSay(); } }   // SKY-137: still inside the tap
+      }
+      /* SKY-137: sound and narration (app/ui/cosmos-media.js) */
+      function cosMedia() {
+        if (state.cosMedia || !window.SkyCosmosMedia || !window.SkyStory) return state.cosMedia || null;
+        state.cosMedia = window.SkyCosmosMedia.create({
+          soundButton: $("cos-sound"), voiceButton: $("cos-voice"), lang: () => state.lang, get: (k) => storageGet(k), set: (k, v) => storageSet(k, v),
+          createPlayer: () => window.SkyStory.createPlayer({
+            synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
+            onNotice: (k) => showToast(t(k)), clipFor: voiceClipFor,
+            getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
+          }),
+          silenceOthers: () => {
+            storyStop("cosmos"); guideStop("cosmos");
+            const A = v31Audio(), s = A && A.getState ? A.getState() : null;
+            if (s && (s.ambientOn || s.physicsMode !== "off")) { A.setAmbient(false); A.playPhysicsMode("off"); syncDetailSoundUI(state.detailTargetObj); }
+          },
+        });
+        return state.cosMedia;
+      }
+      /* another voice starts: the history falls silent and waits */
+      function cosQuiet() {
+        if (!state.cosMedia || !state.cos || !state.cos.open) return;
+        state.cos.playing = false; state.cosMedia.stop(); cosUI();
+      }
+      function cosEpoch(tt) { return window.SkyCosmos.epochAt(tt * (1 + 1e-9)); }   // arriving exactly on an epoch counts as that epoch
+      function cosSay(jump) {
+        const S = state.cos, C = window.SkyCosmos, m = state.cosMedia;
+        if (!S || !S.open || !m) return;
+        const tt = C.tOfU(S.u);
+        m.frame({ t: tt, id: cosEpoch(tt).id, playing: S.playing, jump: !!jump });
       }
       function closeCosmos() {
         const md = $("cos-modal");
         if (md) md.classList.add("hidden");
         if (state.cos) { state.cos.open = false; state.cos.playing = false; if (state.cos.raf) cancelAnimationFrame(state.cos.raf); }
+        if (state.cosMedia) state.cosMedia.close();   // SKY-137
         if (skyRenderLoop && skyRenderLoop.wake) skyRenderLoop.wake();   // the sky rested while the history played
       }
       function cosGate() {   // SKY-071: same rule as the ⏳ bar
@@ -12353,7 +12405,8 @@
         S.last = ts; S.drawn = ts;
         if (S.playing) {
           if (S.hold > 0) S.hold -= dt;
-          else {
+          else if (!(state.cosMedia && state.cosMedia.busy())) {   // SKY-137: wait for the narration
+
             const u0 = S.u, u1 = Math.min(C.U_MAX, u0 + dt * COS_SPEED);
             const k = S.epU.findIndex((x) => x > u0 && x <= u1);
             S.u = k >= 0 ? S.epU[k] : u1;
@@ -12363,13 +12416,18 @@
           cosUI();
         }
         cosGate();   // SKY-071
-        window.SkyCosmosView.draw(S.ctx, S.w, S.h, C.tOfU(S.u), ts / 1000, cosLabels());
+        {   // SKY-137: reduced motion shows a still picture, redrawn only when the moment or the size changes
+          const still = comfortReduced(), key = still ? [S.u, S.w, S.h, state.lang].join() : "";
+          if (!still || key !== S.stillKey) { S.stillKey = key; window.SkyCosmosView.draw(S.ctx, S.w, S.h, C.tOfU(S.u), ts / 1000, cosLabels(), still); }
+        }
+        cosSay();   // SKY-137
       }
       function cosUI() {
         const S = state.cos, C = window.SkyCosmos;
         if (!S || !C) return;
-        const en = state.lang === "en", tt = C.tOfU(S.u), ep = C.epochAt(tt), L = en ? ep.en : ep.vi;
+        const en = state.lang === "en", tt = C.tOfU(S.u), ep = cosEpoch(tt), L = en ? ep.en : ep.vi;
         setTxt("cos-title", t("cosTitle"));
+        setTxt("cos-illus", state.lang === "en" ? "Illustration, not to scale" : "Hình minh họa, không theo tỷ lệ");
         setTxt("cos-time", (tt >= C.NOW_S * 0.999999 && tt <= C.NOW_S * 1.000001 ? "" : (tt > C.NOW_S ? t("cosAhead").replace("{t}", C.fmtTime(tt - C.NOW_S, state.lang)) + " · " : "")) + t("cosAfter").replace("{t}", C.fmtTime(tt, state.lang)));
         let rd;
         if (tt < 1e-32) rd = t("cosReadInfl");
@@ -12408,6 +12466,7 @@
         if (dir > 0) { const k = eps.findIndex((x) => x > S.u + 0.01); S.u = k >= 0 ? eps[k] : C.U_MAX; }
         else { let k = -1; for (let i = 0; i < eps.length; i++) if (eps[i] < S.u - 0.01) k = i; S.u = k >= 0 ? eps[k] : 0; }
         cosUI();
+        if (state.cosMedia) { state.cosMedia.unlock(); cosSay(true); }   // SKY-137
       }
       function closeLifeModal() {
         const md = $("life-modal");
@@ -22582,6 +22641,7 @@
         if (tmTransport && tmTransport.playing()) { tmPause(true); return true; }
         if (shown("snap-sheet")) { snapClose(); return true; }
         if (shown("life-modal")) { closeLifeModal(); return true; }
+        if (window.SkyWhatIfSheet && window.SkyWhatIfSheet.isOpen()) { window.SkyWhatIfSheet.close(); return true; }
         if (shown("equations-modal")) { $("equations-modal").classList.add("hidden"); return true; }
         if (state.cos && state.cos.open) { closeCosmos(); return true; }
         if (shown("wow-card") || WOW.open) { wowClose(); return true; }
@@ -22738,6 +22798,8 @@
         { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
         if (typeof renderMissionsDrawer === "function") renderMissionsDrawer();
         setTxt("det-btn-equations", t("detBtnEquations"));
+        if (state.detailTargetObj) whatifEntry($("det-btn-whatif"), state.detailTargetObj);   // SKY-136
+        if (window.SkyWhatIfSheet) window.SkyWhatIfSheet.refresh();
         setTxt("det-lbl-quantum", t("detLblQuantum"));
         if (typeof syncDetailSoundUI === "function") syncDetailSoundUI();
 
@@ -22884,6 +22946,7 @@
         tlLabels();   // SKY-082
         { const lb = $("sys-lib-btn"); if (lb) { lb.setAttribute("aria-label", t("storyLibOpenAria")); lb.title = t("storyLibOpenAria"); } }
         setTxt("cos-open", t("cosOpen")); if (state.cos && state.cos.open) cosUI();   // SKY-061
+        if (state.cosMedia && state.cos && state.cos.open) { const tt = window.SkyCosmos.tOfU(state.cos.u); state.cosMedia.languageChanged({ t: tt, id: cosEpoch(tt).id, playing: state.cos.playing }); }   // SKY-137
         setTxt("sys-deep-btn", t("sysDeepBtn")); sysDeepUI();   // SKY-062
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-meteors", t("chipMeteors"));
@@ -23829,14 +23892,16 @@
         on("cos-close", "click", closeCosmos);
         on("cos-prev", "click", () => cosJump(-1));
         on("cos-next", "click", () => cosJump(1));
-        on("cos-now", "click", () => { if (state.cos) { state.cos.playing = false; state.cos.hold = 0; state.cos.u = window.SkyCosmos.U_NOW; cosUI(); } });
+        on("cos-now", "click", () => { if (state.cos) { state.cos.playing = false; state.cos.hold = 0; state.cos.u = window.SkyCosmos.U_NOW; cosUI(); if (state.cosMedia) { state.cosMedia.unlock(); cosSay(true); } } });
         on("cos-play", "click", () => {
           const S = state.cos, C = window.SkyCosmos;
           if (!S) return;
           if (!S.playing && S.u >= C.U_MAX) S.u = 0;
           S.playing = !S.playing; S.hold = 0; cosUI();
+          if (state.cosMedia) { if (S.playing) { state.cosMedia.unlock(); cosSay(); } else state.cosMedia.pause(); }   // SKY-137
         });
-        on("cos-u", "input", (e) => { if (state.cos) { const S = state.cos; S.playing = false; S.hold = 0; S.glimpse = null; S.lock = false; S.jumped = false; S.u = Number(e.target.value) || 0; cosGate(); cosUI(); } });
+        on("cos-u", "input", (e) => { if (state.cos) { const S = state.cos; S.playing = false; S.hold = 0; S.glimpse = null; S.lock = false; S.jumped = false; S.u = Number(e.target.value) || 0; cosGate(); cosUI(); if (state.cosMedia) { state.cosMedia.unlock(); cosSay(true); } } });
+        document.addEventListener("visibilitychange", () => { if (document.hidden) cosQuiet(); });   // SKY-137
         window.addEventListener("resize", () => { if (state.cos && state.cos.open) cosResize(); });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.cos && state.cos.open) closeCosmos(); });
         on("btn-life-play", "click", lifePlayToggle);
@@ -25977,6 +26042,12 @@
         showToast(isEn ? `Mission active: ${disp.title}` : `Đang chạy: ${disp.title}`);
       }
 
+      /* SKY-136: cards use the catalogue object and its real profile only, never the invented fallback of getAstroProfile */
+      function whatifCtx(obj) {
+        return { profile: ASTRO_PROFILES[obj.id], stars: obj.type === "constellation" ? getMasterCatalog().filter((x) => x.type === "star") : [], starLife: window.SkyStarLife, physics: window.SkyPhysicsCore };
+      }
+      function whatifEntry(btn, obj) { if (window.SkyWhatIfSheet) window.SkyWhatIfSheet.entry(btn, obj); }
+
       let lastEqContext = { obj: null, source: "lab" };
       function openEquationsModal(objOverride, source = "object") {
         const P = v31Core();
@@ -26010,6 +26081,7 @@
           });
           body.scrollTop = 0;
         }
+        whatifEntry($("eq-btn-whatif"), obj);   // SKY-136
         const m = $("equations-modal");
         if (m) m.classList.remove("hidden");
       }
@@ -26451,6 +26523,7 @@
         on("btn-close-eq-modal", "click", () => { const m = $("equations-modal"); if (m) m.classList.add("hidden"); });
 
         window.SkyAccount.init(state.lang);
+        if (window.SkyWhatIfSheet) window.SkyWhatIfSheet.init({ ctx: whatifCtx, lang: () => state.lang });   // SKY-136
 
         ["pl-pres-mode", "pl-share-preset", "pl-exp-clip"].forEach((id) => {
           const el = $(id);

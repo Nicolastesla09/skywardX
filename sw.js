@@ -141,10 +141,11 @@ const CORE_ASSETS = [
   "./assets/location-map.js",
 ];
 
-// SKY-143: Cloudflare Pages answers /index.html and /feedback.html with a 308 to the address without
+// SKY-143: Cloudflare Pages answers /index.html, /feedback.html and /assets/privacy.html with a 308 to the address without
 // ".html". A response that was redirected cannot answer a page load (the browser refuses it), so pages are
 // cached under one key each and stored as plain copies.
-const PAGES = { "/": "./index.html", "/index.html": "./index.html", "/feedback": "./feedback.html", "/feedback.html": "./feedback.html" };
+const PAGES = { "/": "./index.html", "/index.html": "./index.html", "/feedback": "./feedback.html", "/feedback.html": "./feedback.html",
+  "/assets/privacy": "./assets/privacy.html", "/assets/privacy.html": "./assets/privacy.html" };
 const plain = (r) => r && r.redirected ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers }) : r;
 const unredirectPages = (cache) => Promise.all([...new Set(Object.values(PAGES))].map(async (key) => {
   const stored = await cache.match(key);

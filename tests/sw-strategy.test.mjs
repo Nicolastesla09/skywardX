@@ -77,7 +77,7 @@ test("install stores pages that came through a redirect as plain copies", async 
   const cache = {
     match: async k => store.get(k),
     put: async (k, r) => { store.set(k, r); },
-    addAll: async () => { store.set("./index.html", redirected("home")); store.set("./feedback.html", redirected("form")); },
+    addAll: async () => { store.set("./index.html", redirected("home")); store.set("./feedback.html", redirected("form")); store.set("./assets/privacy.html", redirected("policy")); },
   };
   let done;
   vm.runInNewContext(src, {
@@ -87,7 +87,7 @@ test("install stores pages that came through a redirect as plain copies", async 
   });
   listeners.install({ waitUntil: p => { done = p; } });
   await done;
-  for (const [key, text] of [["./index.html", "home"], ["./feedback.html", "form"]]) {
+  for (const [key, text] of [["./index.html", "home"], ["./feedback.html", "form"], ["./assets/privacy.html", "policy"]]) {
     assert.equal(store.get(key).redirected, false, key);
     assert.equal(store.get(key).headers.get("Content-Type"), "text/html");
     assert.equal(await store.get(key).text(), text);
@@ -99,6 +99,14 @@ test("offline, the feedback page answers under both of its addresses, query incl
   for (const path of ["/feedback", "/feedback.html?lang=en", "/feedback?from=sky"]) {
     const { response } = await h.get(path);
     assert.equal(await response.clone().text(), "form", path);
+  }
+});
+
+test("offline, the privacy page answers under both of its addresses", async () => {
+  const h = harness({ cached: { "https://app.test/assets/privacy.html": new Response("policy") }, network: () => Promise.reject(new TypeError("offline")) });
+  for (const path of ["/assets/privacy", "/assets/privacy.html"]) {
+    const { response } = await h.get(path);
+    assert.equal(await response.clone().text(), "policy", path);
   }
 });
 

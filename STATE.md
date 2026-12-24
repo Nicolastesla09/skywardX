@@ -1,5 +1,14 @@
 # Đang ở đâu (24/12/2026)
 
+## Du hành trên nhánh `feat/sky-155-android-release-checks`
+
+- [x] Claude Opus thay mẫu vệ tinh dùng chung bằng 13 thiết kế cho 14 tàu và trạm trong `assets/sky-webgl.js`. Voyager 1 và 2 chung thiết kế. Cấu hình tàu neo ở ISS và tỷ lệ một số cần ăng-ten mang tính minh họa.
+- [x] Thêm 5 bài ở `tests/craft-models.test.mjs`. Chạy `node --test --test-concurrency=2 tests/*.test.mjs mobile/*.test.mjs worker/test/*.test.mjs` đạt 558/558. Build web và mobile đạt, cùng nội dung JS.
+- [x] Chromium 390 × 844 hiển thị đủ 14 mục. Đã thử xoay, phóng to ISS và chuyển ISS → Sao Hỏa → ISS. Ảnh ở `../sky-build/output/playwright/` gồm `before-ISS.png`, `after-ISS.png`, `zoom-detail.png` và `phone-*.png`.
+- Điểm dừng ở bản cục bộ. Chưa thử trên điện thoại thật, chưa tạo APK mới, chưa push hoặc deploy. Bản mobile kiểm tra không đặt `SKYWARD_API_ORIGIN` nên không có đăng nhập và gửi góp ý.
+
+## Ghi chép trước đó trên nhánh tích hợp
+
 - Mọi việc SKY-117 đến SKY-154 đã gộp trên nhánh `feat/sky-138-integration`. **Chưa push, chưa deploy, chưa merge vào `main`.**
 - Điểm dừng: code xong, đã kiểm trên máy. Việc tiếp theo là của chủ app (dưới đây).
 

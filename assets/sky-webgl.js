@@ -2498,26 +2498,799 @@
       o.vis = vis;
     }
   }
-  /* cockpit hero for spacecraft: gold-foil box body + two solar panels + a dish, lit by its own lights */
-  function buildCraftHero(THREE) {
-    const g = new THREE.Group();
-    const gold = new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.85, roughness: 0.32 });
-    const panel = new THREE.MeshStandardMaterial({ color: 0x2a4a8c, metalness: 0.4, roughness: 0.45, side: THREE.DoubleSide });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.7), gold);
-    g.add(body);
-    [-1, 1].forEach((s) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.03), gold);
-      arm.position.set(s * 0.4, 0, 0); g.add(arm);
-      const pn = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.012, 0.5), panel);
-      pn.position.set(s * 0.97, 0, 0); g.add(pn);
-    });
-    const dish = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.12, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e4da, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide }));
-    dish.rotation.x = -Math.PI / 2; dish.position.set(0, 0.04, -0.46); g.add(dish);
-    const sun = new THREE.DirectionalLight(0xfff4e0, 2.4); sun.position.set(0.7, 0.5, 0.9); g.add(sun);
-    g.add(new THREE.AmbientLight(0x6f86b8, 0.8));
-    g.scale.setScalar(0.62);
-    g.visible = false;
-    return g;
+  /* @craft-models:begin
+     SKY-155 cockpit spacecraft heroes: one procedural model per catalogue craft, built from the target ID.
+     Self-contained (needs only THREE; `document` only for three tiny canvas textures) so tests/craft-models.test.mjs
+     can lift this block out and build every model under node. Units are metres; build() fits the result.
+     Every part of a model is merged into ONE BufferGeometry per material (≈8–12 draw calls for the ISS), the source
+     geometries are disposed straight after the merge, and model.dispose() frees the merged buffers. Materials and
+     textures live in a shared kit that is created once per cockpit scene. */
+  const SkyCraftModels = (function () {
+    const TARGET_R = 2.1;    // hero units (a planet is radius 1): the bounding sphere of the craft body; at arrival ≈ 0.3 × the short screen side
+    const MAX_R = 3.0;       // thin booms may reach this far; still on screen at arrival whichever way it turns
+    const ARCH = {
+      ISS: "iss", CSS: "tiangong", HST: "hubble", JWST: "webb", Voyager1: "voyager", Voyager2: "voyager",
+      NewHorizons: "newhorizons", Parker: "parker", Chandra: "chandra", XMM: "xmm", Fermi: "fermi", TESS: "tess",
+      Gaia: "gaia", Euclid: "euclid",
+    };
+    // [tilt toward the viewer (rad), yaw at arrival (rad)] — a readable three-quarter view for each design
+    const POSE = {
+      iss: [0.42, -0.55], tiangong: [0.46, -0.6], hubble: [0.3, -0.75], webb: [0.4, -0.7], voyager: [0.55, -0.45],
+      newhorizons: [0.5, -0.6], parker: [0.25, -0.95], chandra: [0.3, -0.8], xmm: [0.3, -0.8], fermi: [0.38, -0.6],
+      tess: [0.36, -0.6], gaia: [0.55, -0.3], euclid: [0.3, -0.7], satellite: [0.36, -0.6],
+    };
+    const PI = Math.PI;
+    function archetypeFor(id) { return ARCH[id] || "satellite"; }
+
+    /* ---------- shared kit: Phong materials (cheap on phones, crisp highlights) + three small canvas textures ---------- */
+    function canvasTex(THREE, doc, w, h, draw, aniso) {
+      if (!doc || typeof doc.createElement !== "function") return null;
+      try {
+        const c = doc.createElement("canvas");
+        c.width = w; c.height = h;
+        const g = c.getContext && c.getContext("2d");
+        if (!g) return null;
+        draw(g, w, h);
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = Math.max(1, aniso || 1);
+        return t;
+      } catch (_) { return null; }
+    }
+    /* one tile = 2 × 4 solar cells, each split into a 3 × 4 grid of strings; the bottom gap is the hinge line */
+    function drawCells(base, hi, line, hinge) {
+      return function (g, w, h) {
+        g.fillStyle = line; g.fillRect(0, 0, w, h);
+        const cw = w / 2, chh = h / 4, gap = 2;
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) {
+          const x = c * cw + gap / 2, y = r * chh + gap / 2, ww = cw - gap, hh = chh - gap - (r === 3 ? 2 : 0);
+          const gr = g.createLinearGradient(x, y, x + ww, y + hh);
+          gr.addColorStop(0, hi); gr.addColorStop(1, base);
+          g.fillStyle = gr; g.fillRect(x, y, ww, hh);
+          g.fillStyle = "rgba(0,0,0,0.22)";
+          for (let k = 1; k < 4; k++) g.fillRect(x, Math.round(y + (hh * k) / 4), ww, 1);
+          for (let k = 1; k < 3; k++) g.fillRect(Math.round(x + (ww * k) / 3), y, 1, hh);
+        }
+        g.fillStyle = hinge; g.fillRect(0, h - 2, w, 1);
+      };
+    }
+    function drawFoil(g, w, h) {
+      g.fillStyle = "#dadada"; g.fillRect(0, 0, w, h);
+      let s = 20240611;
+      const rnd = () => ((s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296);
+      for (let i = 0; i < 240; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 4 + rnd() * 16, v = (150 + rnd() * 105) | 0;
+        g.fillStyle = "rgba(" + v + "," + v + "," + v + ",0.4)";
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + r, y + rnd() * r - r / 2); g.lineTo(x + rnd() * r - r / 2, y + r); g.closePath(); g.fill();
+      }
+      g.fillStyle = "rgba(120,120,120,0.55)"; g.fillRect(0, 0, w, 1); g.fillRect(0, 0, 1, h);   // blanket seams
+    }
+    function createKit(THREE, opts) {
+      opts = opts || {};
+      const doc = opts.document !== undefined ? opts.document : (typeof document !== "undefined" ? document : null);
+      const an = Math.min(4, opts.anisotropy || 1);
+      const tex = {
+        foil: canvasTex(THREE, doc, 128, 128, drawFoil, an),
+        gold: canvasTex(THREE, doc, 64, 128, drawCells("#6e4216", "#c88f40", "#26180a", "rgba(240,220,170,0.6)"), an),
+        blue: canvasTex(THREE, doc, 64, 128, drawCells("#111d44", "#3b5fae", "#080c18", "rgba(180,200,240,0.5)"), an),
+      };
+      const P = (o) => new THREE.MeshPhongMaterial(o);
+      const D = THREE.DoubleSide;
+      const mat = {
+        white: P({ color: 0xe8e6df, specular: 0x2e2e2e, shininess: 14, map: tex.foil }),
+        silver: P({ color: 0xc2c7cf, specular: 0x8c8c8c, shininess: 55, map: tex.foil }),
+        gold: P({ color: 0xe2a63a, specular: 0xffd27a, shininess: 70, map: tex.foil }),
+        soyuz: P({ color: 0x8f9877, specular: 0x333333, shininess: 18, map: tex.foil }),
+        truss: P({ color: 0xb6bac2, specular: 0x666666, shininess: 40 }),
+        dark: P({ color: 0x2b2f36, specular: 0x222222, shininess: 20, side: D }),
+        black: P({ color: 0x111317, specular: 0x3a3a3a, shininess: 32 }),
+        radiator: P({ color: 0xf2f1eb, specular: 0x555555, shininess: 22 }),
+        dish: P({ color: 0xeeebe2, specular: 0x444444, shininess: 26, side: D }),
+        solarGold: P({ color: tex.gold ? 0xffffff : 0xa0662a, specular: 0xffe2a8, shininess: 90, map: tex.gold }),
+        solarBlue: P({ color: tex.blue ? 0xffffff : 0x22386e, specular: 0xbfd4ff, shininess: 90, map: tex.blue }),
+        solarBack: P({ color: 0xcdc7b6, specular: 0x222222, shininess: 10 }),
+        mirror: P({ color: 0xf3be46, specular: 0xfff0c0, shininess: 140, emissive: 0x2a1a00 }),
+        kapton: P({ color: 0xb4c0d2, specular: 0xe8f0ff, shininess: 85, emissive: 0x06080c, map: tex.foil, side: D }),
+      };
+      return {
+        mat, tex,
+        dispose() {
+          Object.keys(mat).forEach((k) => mat[k].dispose());
+          Object.keys(tex).forEach((k) => { if (tex[k]) tex[k].dispose(); });
+        },
+      };
+    }
+
+    /* ---------- batch builder: collects transformed primitives per material, then merges them ---------- */
+    function makeBatch(THREE, low) {
+      const items = [], stack = [new THREE.Matrix4()], parts = {}, protos = {};
+      const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+      const _y = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();
+      const top = () => stack[stack.length - 1];
+      function local(x, y, z, rx, ry, rz, sc) {
+        _q.setFromEuler(_e.set(rx || 0, ry || 0, rz || 0));
+        _s.set(sc ? sc[0] : 1, sc ? sc[1] : 1, sc ? sc[2] : 1);
+        return new THREE.Matrix4().compose(_p.set(x || 0, y || 0, z || 0), _q, _s);
+      }
+      const B = {
+        THREE, low,
+        seg(n) { return low ? Math.max(6, Math.round(n * 0.6)) : n; },
+        tag(name, n) { parts[name] = (parts[name] || 0) + (n == null ? 1 : n); },
+        push(x, y, z, rx, ry, rz) { stack.push(top().clone().multiply(local(x, y, z, rx, ry, rz))); },
+        /* frame whose +Y points along (dx, dy, dz) */
+        pushDir(x, y, z, dx, dy, dz) {
+          _q.setFromUnitVectors(_y, _d.set(dx, dy, dz).normalize());
+          stack.push(top().clone().multiply(new THREE.Matrix4().compose(_p.set(x, y, z), _q, _s.set(1, 1, 1))));
+        },
+        pop() { if (stack.length > 1) stack.pop(); },
+        addM(key, geo, m, o) {
+          items.push({ key, geo, m: top().clone().multiply(m), nofit: !!(o && o.nofit), uv: (o && o.uv) || null });
+        },
+        add(key, geo, x, y, z, rx, ry, rz, o) { B.addM(key, geo, local(x, y, z, rx, ry, rz, o && o.scale), o); },
+        box(key, w, h, d, x, y, z, rx, ry, rz, o) {
+          const t = Math.max(1, Math.round(Math.max(w, h, d) / 3));
+          B.add(key, new THREE.BoxGeometry(Math.abs(w), Math.abs(h), Math.abs(d)), x, y, z, rx, ry, rz, Object.assign({ uv: [t, t] }, o));
+        },
+        /* cylinder along "x" | "y" | "z"; r1 is the radius at the + end */
+        cyl(key, r1, r2, len, axis, x, y, z, o) {
+          o = o || {};
+          const g = new THREE.CylinderGeometry(r1, r2, len, o.seg || B.seg(20), 1, !!o.open, o.t0 || 0, o.tl || PI * 2);
+          const uv = o.uv || [Math.max(1, Math.round((PI * (r1 + r2)) / 3)), Math.max(1, Math.round(len / 3))];
+          B.add(key, g, x, y, z, axis === "z" ? PI / 2 : 0, 0, axis === "x" ? -PI / 2 : 0, { uv, nofit: o.nofit, scale: o.scale });
+        },
+        sphere(key, r, x, y, z, o) {
+          o = o || {};
+          B.add(key, new THREE.SphereGeometry(r, B.seg(o.ws || 18), B.seg(o.hs || 12)), x, y, z, 0, 0, 0, { uv: [2, 1], scale: o.scale, nofit: o.nofit });
+        },
+        /* open cylinder between two points (shared unit prototype per segment count) */
+        strut(key, a, b, r, o) {
+          _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+          const len = _d.length();
+          if (len < 1e-6) return;
+          const seg = (o && o.seg) || 4;
+          let g = protos[seg];
+          if (!g) { g = protos[seg] = new THREE.CylinderGeometry(1, 1, 1, seg, 1, true); g._shared = true; }
+          _q.setFromUnitVectors(_y, _d.multiplyScalar(1 / len));
+          const m = new THREE.Matrix4().compose(_p.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), _q, _s.set(r, len, r));
+          B.addM(key, g, m, o);
+        },
+        /* a thin two-sided sheet: make() returns geometry in the local XY plane facing +Z; the back faces −Z */
+        sheet(front, back, make, x, y, z, rx, ry, rz, o) {
+          B.push(x, y, z, rx, ry, rz);
+          B.add(front, make(), 0, 0, 0.006, 0, 0, 0, { uv: o && o.uv, nofit: o && o.nofit });
+          if (back) B.add(back, make(), 0, 0, -0.006, 0, PI, 0, { nofit: o && o.nofit });
+          B.pop();
+        },
+        panel(front, back, w, h, x, y, z, rx, ry, rz, o) {
+          B.sheet(front, back, () => new THREE.PlaneGeometry(w, h), x, y, z, rx, ry, rz, o);
+        },
+        finish(kit) {
+          const buckets = {};
+          items.forEach((it) => { (buckets[it.key] = buckets[it.key] || []).push(it); });
+          const group = new THREE.Group(), geos = [], ranges = [];
+          const cMin = new THREE.Vector3(Infinity, Infinity, Infinity), cMax = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+          const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+          let verts = 0;
+          Object.keys(buckets).forEach((key) => {
+            const list = buckets[key];
+            let i = 0;
+            while (i < list.length) {
+              let nv = 0, ni = 0, j = i;
+              while (j < list.length) {
+                const g = list[j].geo, c = g.attributes.position.count;
+                if (nv > 0 && nv + c > 65535) break;
+                nv += c; ni += g.index ? g.index.count : c; j++;
+              }
+              const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uvs = new Float32Array(nv * 2);
+              const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+              let vo = 0, io = 0;
+              for (let k = i; k < j; k++) {
+                const it = list[k], g = it.geo, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, c = P.count;
+                const su = it.uv ? it.uv[0] : 1, sv = it.uv ? it.uv[1] : 1;
+                nm.getNormalMatrix(it.m);
+                for (let q = 0; q < c; q++) {
+                  const o3 = (vo + q) * 3;
+                  v.fromBufferAttribute(P, q).applyMatrix4(it.m);
+                  pos[o3] = v.x; pos[o3 + 1] = v.y; pos[o3 + 2] = v.z;
+                  if (!it.nofit) { cMin.min(v); cMax.max(v); }
+                  if (N) { v.fromBufferAttribute(N, q).applyMatrix3(nm).normalize(); nor[o3] = v.x; nor[o3 + 1] = v.y; nor[o3 + 2] = v.z; }
+                  if (U) { uvs[(vo + q) * 2] = U.getX(q) * su; uvs[(vo + q) * 2 + 1] = U.getY(q) * sv; }
+                }
+                if (g.index) { const I = g.index; for (let q = 0; q < I.count; q++) idx[io++] = I.getX(q) + vo; }
+                else for (let q = 0; q < c; q++) idx[io++] = q + vo;
+                ranges.push({ pos, a: vo, b: vo + c, nofit: it.nofit });
+                vo += c;
+                if (!g._shared) g.dispose();
+              }
+              const out = new THREE.BufferGeometry();
+              out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+              out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+              out.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+              out.setIndex(new THREE.BufferAttribute(idx, 1));
+              out.computeBoundingSphere();
+              geos.push(out);
+              const mesh = new THREE.Mesh(out, (kit && kit.mat[key]) || (kit && kit.mat.silver));
+              mesh.name = "craft:" + key;
+              group.add(mesh);
+              verts += nv;
+              i = j;
+            }
+          });
+          Object.keys(protos).forEach((k) => protos[k].dispose());
+          items.length = 0;
+          const center = isFinite(cMin.x) ? new THREE.Vector3().addVectors(cMin, cMax).multiplyScalar(0.5) : new THREE.Vector3();
+          let core2 = 0, full2 = 0;
+          ranges.forEach((r) => {
+            for (let q = r.a; q < r.b; q++) {
+              const dx = r.pos[q * 3] - center.x, dy = r.pos[q * 3 + 1] - center.y, dz = r.pos[q * 3 + 2] - center.z;
+              const d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 > full2) full2 = d2;
+              if (!r.nofit && d2 > core2) core2 = d2;
+            }
+          });
+          const coreR = Math.sqrt(core2) || 1, fullR = Math.max(Math.sqrt(full2), coreR);
+          group.position.copy(center).negate();   // the model turns about its own middle, so it never swings off screen
+          let alive = true;
+          return {
+            group, center, coreR, fullR, parts, verts, draws: group.children.length,
+            boxSize: [cMax.x - cMin.x, cMax.y - cMin.y, cMax.z - cMin.z],
+            fitScale: Math.min(TARGET_R / coreR, MAX_R / fullR),
+            dispose() {
+              if (!alive) return;
+              alive = false;
+              if (group.parent) group.parent.remove(group);
+              geos.forEach((g) => g.dispose());
+            },
+          };
+        },
+      };
+      return B;
+    }
+
+    /* ---------- reusable parts ---------- */
+    const cellsUV = (w, h, c) => [w / (2 * c), h / (4 * c)];
+    function mod(B, key, r, len, axis, x, y, z, bands) {
+      B.cyl(key, r, r, len, axis, x, y, z);
+      const n = bands == null ? Math.max(1, Math.round(len / 3)) : bands;
+      for (let i = 0; i <= n; i++) {
+        const t = -len / 2 + (len * i) / n;
+        B.cyl("silver", r * 1.025, r * 1.025, i === 0 || i === n ? 0.3 : 0.16, axis,
+          axis === "x" ? x + t : x, axis === "y" ? y + t : y, axis === "z" ? z + t : z, { open: true });
+      }
+      B.tag("module");
+    }
+    /* parabolic dish, concave along (dx, dy, dz); `feed` adds a tripod and a feed horn */
+    function dish(B, key, r, depth, x, y, z, dx, dy, dz, feed) {
+      const T = B.THREE, pts = [];
+      B.pushDir(x, y, z, dx, dy, dz);
+      for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new T.Vector2(Math.max(0.001, r * t), depth * t * t)); }
+      B.add(key, new T.LatheGeometry(pts, B.seg(24)), 0, 0, 0);
+      if (feed) {
+        for (let k = 0; k < 3; k++) {
+          const a = (k * 2 * PI) / 3;
+          B.strut("dark", [Math.cos(a) * r * 0.72, depth * 0.52, Math.sin(a) * r * 0.72], [0, r * 0.72, 0], Math.max(0.012, r * 0.018));
+        }
+        B.cyl("white", r * 0.05, r * 0.13, r * 0.16, "y", 0, r * 0.78, 0, { seg: 12 });
+      }
+      B.pop();
+      B.tag("antenna");
+    }
+    /* rigid array: n framed panels running out along +X from the origin, faces +Y, tilted `tilt` about X */
+    function rigidWing(B, key, n, pw, ph, root, tilt) {
+      B.strut("truss", [0, 0, 0], [root, 0, 0], Math.max(0.03, ph * 0.03));
+      B.push(root, 0, 0, tilt || 0, 0, 0);
+      const gap = pw * 0.04, rail = ph * 0.025;
+      for (let i = 0; i < n; i++) {
+        B.panel(key, "solarBack", pw, ph, i * (pw + gap) + pw / 2, 0, 0, -PI / 2, 0, 0, { uv: cellsUV(pw, ph, ph / 5) });
+        B.tag("solarPanel");
+      }
+      const L = n * (pw + gap) - gap;
+      [-1, 1].forEach((s) => B.box("dark", L, rail, rail, L / 2, 0, s * (ph / 2 + rail / 2)));
+      B.pop();
+    }
+    /* runs `fn` once on each side: local +X points outward (a half-turn about Y, so faces stay up) */
+    function bothSides(B, x, y, z, fn) {
+      [-1, 1].forEach((s) => { B.push(s * x, y, z, 0, s < 0 ? PI : 0, 0); fn(s); B.pop(); });
+    }
+    /* lattice truss along X: four longerons, square frames, alternating face diagonals, equipment boxes inside */
+    function latticeX(B, x0, x1, bays, cy, cz, h, d, rL, rD) {
+      const y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2, L = (x1 - x0) / bays;
+      [[y0, z0], [y0, z1], [y1, z0], [y1, z1]].forEach((c) => B.strut("truss", [x0, c[0], c[1]], [x1, c[0], c[1]], rL));
+      for (let i = 0; i <= bays; i++) {
+        const x = x0 + i * L;
+        B.strut("truss", [x, y0, z0], [x, y1, z0], rD); B.strut("truss", [x, y0, z1], [x, y1, z1], rD);
+        B.strut("truss", [x, y0, z0], [x, y0, z1], rD); B.strut("truss", [x, y1, z0], [x, y1, z1], rD);
+      }
+      for (let i = 0; i < bays; i++) {
+        const a = x0 + i * L, b = a + L, f = i % 2;
+        B.strut("truss", [a, f ? y0 : y1, z1], [b, f ? y1 : y0, z1], rD);
+        B.strut("truss", [a, f ? y1 : y0, z0], [b, f ? y0 : y1, z0], rD);
+        B.strut("truss", [a, y1, f ? z0 : z1], [b, y1, f ? z1 : z0], rD);
+        B.strut("truss", [a, y0, f ? z1 : z0], [b, y0, f ? z0 : z1], rD);
+        if (i % 2 === 0) B.box(i % 4 === 0 ? "silver" : "white", Math.abs(L) * 0.7, h * 0.5, d * 0.55, a + L / 2, cy, cz);
+      }
+      B.tag("trussBay", bays);
+    }
+    /* Soyuz / Progress, docking probe at the origin, body along +Z */
+    function soyuz(B, progress) {
+      B.cyl("silver", 0.35, 0.35, 0.5, "z", 0, 0, 0.25);
+      if (progress) { B.cyl("soyuz", 1.1, 1.1, 2.3, "z", 0, 0, 1.75); B.sphere("soyuz", 1.1, 0, 0, 0.6, { scale: [1, 1, 0.4] }); }
+      else B.sphere("soyuz", 1.1, 0, 0, 1.7, { scale: [1, 1, 1.15] });
+      if (progress) B.cyl("silver", 1.1, 1.1, 1.9, "z", 0, 0, 3.85);
+      else B.cyl("soyuz", 1.1, 0.72, 1.9, "z", 0, 0, 3.85);
+      B.cyl("white", 1.36, 1.36, 2.3, "z", 0, 0, 6.0);
+      B.cyl("dark", 1.0, 0.7, 0.5, "z", 0, 0, 7.4);
+      bothSides(B, 1.36, 0, 6.2, () => {
+        B.strut("truss", [0, 0, 0], [0.35, 0, 0], 0.06);
+        B.panel("solarBlue", "solarBack", 3.6, 1.1, 0.35 + 1.8, 0, 0, -PI / 2, 0, 0, { uv: cellsUV(3.6, 1.1, 0.27) });
+      });
+      B.tag("dockedCraft");
+    }
+    function dragon(B) {
+      B.cyl("silver", 0.62, 0.62, 0.5, "z", 0, 0, 0.25);
+      B.cyl("white", 1.85, 0.95, 3.1, "z", 0, 0, 2.05);
+      B.cyl("black", 1.87, 1.87, 0.22, "z", 0, 0, 3.65);
+      B.cyl("white", 1.85, 1.85, 2.7, "z", 0, 0, 5.1);
+      B.cyl("solarBlue", 1.9, 1.9, 2.3, "z", 0, 0, 5.1, { open: true, tl: PI, uv: [6, 1.2] });
+      [0, PI].forEach((a) => B.box("white", 0.7, 0.06, 1.0, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 6.0, 0, 0, a));   // trunk fins
+      B.tag("dockedCraft");
+    }
+    function cygnus(B) {
+      B.cyl("silver", 1.62, 1.62, 0.35, "z", 0, 0, 0.18);
+      B.cyl("white", 1.53, 1.53, 4.6, "z", 0, 0, 2.65);
+      B.cyl("dark", 1.53, 1.53, 1.3, "z", 0, 0, 5.6);
+      bothSides(B, 1.53, 0, 5.6, () => {
+        B.strut("truss", [0, 0, 0], [0.45, 0, 0], 0.07);
+        B.sheet("solarBlue", "solarBack", () => new B.THREE.CircleGeometry(1.85, 10), 2.3, 0, 0, -PI / 2, 0, 0, { uv: [4, 2] });   // UltraFlex fans
+      });
+      B.tag("dockedCraft");
+    }
+    function shenzhou(B) {
+      B.cyl("silver", 0.45, 0.45, 0.4, "z", 0, 0, 0.2);
+      B.sphere("white", 1.12, 0, 0, 1.75, { scale: [1, 1, 1.35] });
+      B.cyl("silver", 1.25, 0.8, 2.2, "z", 0, 0, 4.35);
+      B.cyl("white", 1.4, 1.4, 2.9, "z", 0, 0, 6.95);
+      B.cyl("dark", 0.9, 0.6, 0.5, "z", 0, 0, 8.65);
+      bothSides(B, 1.4, 0, 7.0, () => {
+        B.strut("truss", [0, 0, 0], [0.4, 0, 0], 0.07);
+        B.panel("solarBlue", "solarBack", 7.0, 2.0, 0.4 + 3.5, 0, 0, -PI / 2, 0, 0, { uv: cellsUV(7, 2, 0.5) });
+      });
+      B.tag("dockedCraft");
+    }
+    function tianzhou(B) {
+      B.cyl("silver", 0.5, 0.5, 0.4, "z", 0, 0, 0.2);
+      B.cyl("white", 1.68, 1.0, 0.9, "z", 0, 0, 0.85);
+      mod(B, "white", 1.68, 5.0, "z", 0, 0, 3.8, 2);
+      B.cyl("silver", 1.68, 1.68, 4.2, "z", 0, 0, 8.4);
+      bothSides(B, 1.68, 0, 8.6, () => {
+        B.strut("truss", [0, 0, 0], [0.4, 0, 0], 0.07);
+        B.panel("solarBlue", "solarBack", 6.2, 1.9, 0.4 + 3.1, 0, 0, -PI / 2, 0, 0, { uv: cellsUV(6.2, 1.9, 0.48) });
+      });
+      B.tag("dockedCraft");
+    }
+
+    /* ---------- the craft ---------- */
+    /* ISS: 109 m integrated truss with four SARJ-turned wing pairs (8 wings × 2 gridded blankets), PVR + HRS
+       radiators, the US/European/Japanese and Russian pressurised modules, Canadarm2, antennas, and five visiting craft */
+    function issWing(B) {   // from the beta gimbal at the origin along +Z, blankets face +Y
+      B.box("silver", 1.3, 1.1, 1.6, 0, 0, 1.0);
+      B.box("white", 10.6, 0.45, 0.7, 0, 0, 2.2);
+      const z0 = 2.6, L = 33.4;
+      B.strut("truss", [0, 0, z0], [0, 0, z0 + L], 0.2);
+      [-1, 1].forEach((s) => {
+        B.panel("solarGold", "solarBack", 4.6, L, s * 2.95, 0, z0 + L / 2, -PI / 2, 0, 0, { uv: [2, L / 4.6] });
+        B.tag("solarBlanket");
+      });
+      B.box("silver", 10.8, 0.22, 0.32, 0, 0, z0 + L + 0.12);
+      B.tag("solarWing");
+    }
+    function buildISS(B) {
+      const TY = 4.15, TZ = -0.8, alpha = 0.32;
+      latticeX(B, -23, 23, 10, TY, TZ, 3.2, 4.4, 0.24, 0.13);
+      [-1, 1].forEach((s) => {
+        latticeX(B, s * 23, s * 29.4, 2, TY, TZ, 2.8, 3.4, 0.22, 0.12);
+        B.cyl("silver", 2.0, 2.0, 1.2, "x", s * 30.0, TY, TZ, { seg: B.seg(24) });                 // SARJ
+        B.cyl("dark", 2.06, 2.06, 0.28, "x", s * 30.0, TY, TZ, { seg: B.seg(24), open: true });
+        latticeX(B, s * 30.6, s * 55, 6, TY, TZ, 2.6, 3.0, 0.2, 0.11);
+        [[36, [0.18, -0.12]], [50.5, [-0.1, 0.22]]].forEach((w) => {
+          B.box("silver", 3.6, 2.3, 2.6, s * w[0], TY, TZ);                                         // IEA batteries/electronics
+          B.push(s * w[0], TY, TZ, alpha, 0, 0);
+          B.push(0, 0, 0, 0, 0, w[1][0]); issWing(B); B.pop();
+          B.push(0, 0, 0, 0, PI, w[1][1]); issWing(B); B.pop();
+          B.strut("truss", [0, -1.2, 0], [0, -15.6, 0], 0.12);                                       // PVR radiator
+          for (let i = 0; i < 7; i++) B.box("radiator", 3.0, 1.85, 0.1, 0, -1.9 - i * 1.95 - 0.93, 0);
+          B.tag("radiator");
+          B.pop();
+        });
+        for (let k = 0; k < 3; k++) {                                                               // HRS main radiators
+          B.push(s * (13.6 + k * 3.4), TY, TZ, -0.5, 0, 0);
+          B.strut("truss", [0, 0, -1.4], [0, 0, -24.6], 0.12);
+          for (let i = 0; i < 8; i++) B.box("radiator", 3.1, 0.1, 2.6, 0, 0, -2.6 - i * 2.75 - 1.3);
+          B.pop();
+          B.tag("radiator");
+        }
+      });
+      // truss stand-offs onto Destiny, Mobile Base System
+      [[-1.4, -3.0], [1.4, -3.0], [-1.4, 1.4], [1.4, 1.4]].forEach((c) => B.strut("truss", [c[0], 1.55, c[1]], [c[0], TY - 1.6, c[1]], 0.16));
+      B.box("white", 5.0, 1.0, 4.2, 8, TY + 2.1, TZ);
+      // US orbital segment (+Z forward): Unity, Destiny, Harmony, PMA-2/IDA + Dragon
+      mod(B, "silver", 2.28, 5.5, "z", 0, 0, -7.85, 2);
+      B.cyl("silver", 1.45, 1.0, 2.0, "z", 0, 0, -11.6);                                            // PMA-1
+      mod(B, "white", 2.14, 8.5, "z", 0, 0, -0.85, 3);
+      mod(B, "white", 2.2, 7.2, "z", 0, 0, 7.0, 2);
+      B.cyl("silver", 0.95, 1.3, 2.2, "z", 0, 0, 11.7);
+      B.cyl("dark", 1.0, 1.0, 0.4, "z", 0, 0, 12.9);
+      B.push(0, 0, 13.1); dragon(B); B.pop();
+      mod(B, "white", 2.24, 6.9, "x", 5.65, 0, 7.0, 2);                                             // Columbus
+      B.box("silver", 0.9, 1.4, 1.1, 9.6, 0.9, 7.0); B.box("gold", 0.8, 1.0, 1.0, 9.6, -0.9, 7.6);
+      mod(B, "white", 2.2, 11.2, "x", -7.8, 0, 7.0, 3);                                             // Kibo PM
+      mod(B, "white", 2.2, 4.2, "y", -6.5, 4.3, 7.0, 1);                                            // Kibo ELM-PS
+      B.box("silver", 5.6, 0.9, 5.0, -16.2, -0.6, 7.0);                                             // Kibo exposed facility
+      [[-14.6, 6.2, "gold"], [-16.4, 7.6, "white"], [-18.0, 6.0, "silver"], [-16.8, 5.4, "white"]].forEach((pl) => B.box(pl[2], 1.2, 0.9, 1.1, pl[0], 0.3, pl[1]));
+      mod(B, "white", 2.25, 6.7, "x", -5.65, 0, -7.85, 2);                                          // Tranquility
+      B.cyl("silver", 1.5, 1.05, 1.2, "y", -6.0, -2.85, -7.85, { seg: 7 });                         // Cupola
+      B.cyl("black", 0.6, 0.6, 0.06, "y", -6.0, -3.47, -7.85, { seg: 16 });
+      mod(B, "white", 2.25, 6.6, "z", -6.4, 0, -2.3, 2);                                            // Leonardo PMM
+      B.sphere("white", 1.6, -6.4, 0, -12.1, { scale: [1, 1, 1.25] });                              // BEAM
+      B.cyl("white", 2.0, 2.0, 2.9, "x", 3.75, 0, -7.85);                                           // Quest
+      B.cyl("white", 1.0, 1.0, 2.6, "x", 6.5, 0, -7.85);
+      B.push(0, -2.28, -7.85, PI / 2, 0, 0); cygnus(B); B.pop();                                    // Cygnus at Unity nadir
+      // Z1 with Ku-band dish; S-band dishes on S1/P1
+      B.box("silver", 3.6, 3.0, 4.0, 0, 3.8, -7.85);
+      B.strut("truss", [1.0, 5.3, -8.4], [1.8, 8.6, -9.4], 0.12);
+      dish(B, "dish", 1.0, 0.28, 1.8, 8.7, -9.4, 0.3, 1, -0.4, true);
+      [-1, 1].forEach((s) => dish(B, "dish", 0.5, 0.14, s * 16.2, TY + 1.9, TZ + 1.2, 0, 1, 0.5, false));
+      // Russian segment (aft): Zarya, Zvezda + arrays, Poisk, Nauka/Prichal, Rassvet; Progress ×2 and Soyuz
+      mod(B, "white", 2.05, 9.6, "z", 0, 0, -20.4, 3);
+      B.cyl("white", 1.4, 2.05, 1.7, "z", 0, 0, -14.75);
+      B.cyl("white", 1.4, 1.4, 1.3, "z", 0, 0, -13.25);
+      B.push(0, 0, -18, PI / 2, 0, 0); B.cyl("white", 1.17, 1.17, 6.0, "z", 0, 0, 5.05); B.push(0, 0, 8.05); soyuz(B, false); B.pop(); B.pop();
+      B.sphere("white", 1.3, 0, 0, -25.9);
+      B.cyl("white", 1.45, 1.45, 2.1, "z", 0, 0, -28.25);
+      B.cyl("white", 1.45, 2.07, 1.5, "z", 0, 0, -30.05);
+      mod(B, "white", 2.07, 7.5, "z", 0, 0, -34.55, 2);
+      B.push(0, 0, -38.3, 0, PI, 0); soyuz(B, true); B.pop();
+      bothSides(B, 2.07, 0, -33.5, () => {
+        B.strut("truss", [0, 0, 0], [0.5, 0, 0], 0.1);
+        B.panel("solarBlue", "solarBack", 12.3, 3.3, 0.5 + 6.15, 0, 0, -PI / 2, 0, 0, { uv: cellsUV(12.3, 3.3, 0.8) });
+      });
+      mod(B, "white", 1.28, 4.0, "y", 0, 3.3, -25.9, 1);                                            // Poisk
+      B.push(0, 5.3, -25.9, -PI / 2, 0, 0); soyuz(B, true); B.pop();
+      mod(B, "white", 2.12, 13.0, "y", 0, -7.8, -25.9, 4);                                          // Nauka
+      B.sphere("silver", 1.6, 0, -15.9, -25.9);                                                     // Prichal
+      // Canadarm2
+      B.cyl("white", 0.45, 0.45, 1.2, "y", 8, TY + 3.2, 0.4, { seg: 12 });
+      B.strut("white", [8, TY + 3.8, 0.4], [5, 13.6, 3.8], 0.22, { seg: 10 });
+      B.sphere("silver", 0.5, 5, 13.6, 3.8);
+      B.strut("white", [5, 13.6, 3.8], [-1, 10.5, 9.5], 0.22, { seg: 10 });
+      B.sphere("silver", 0.42, -1, 10.5, 9.5);
+      B.strut("dark", [-1, 10.5, 9.5], [-1.2, 9.3, 10.2], 0.32, { seg: 10 });
+      B.tag("canadarm");
+    }
+    /* Tiangong: Tianhe core + Wentian/Mengtian labs in a T, each lab carrying a ~55 m flexible wing pair */
+    function cssWing(B) {
+      B.box("silver", 0.9, 0.9, 1.6, 0, 0, 1.6);
+      const z0 = 2.4, L = 26;
+      B.strut("truss", [0, 0, z0], [0, 0, z0 + L], 0.14);
+      [-1, 1].forEach((s) => {
+        B.panel("solarBlue", "solarBack", 2.15, L, s * 1.2, 0, z0 + L / 2, -PI / 2, 0, 0, { uv: cellsUV(2.15, L, 0.54) });
+        B.tag("solarBlanket");
+      });
+      B.box("silver", 4.7, 0.16, 0.26, 0, 0, z0 + L + 0.1);
+      B.tag("solarWing");
+    }
+    function buildTiangong(B) {
+      mod(B, "white", 2.1, 8.6, "z", 0, 0, -5.3, 3);
+      B.cyl("white", 1.4, 2.1, 1.4, "z", 0, 0, -0.3);
+      mod(B, "white", 1.4, 4.0, "z", 0, 0, 2.4, 2);
+      B.sphere("silver", 1.45, 0, 0, 5.8);
+      [-1, 1].forEach((s) => B.box("radiator", 2.8, 0.08, 5.0, s * 3.5, 0, -6.2));
+      bothSides(B, 0, 0, 5.8, (s) => {
+        B.cyl("silver", 1.25, 1.25, 1.2, "x", 1.9, 0, 0);
+        B.cyl("white", 2.1, 1.4, 1.3, "x", 3.15, 0, 0);
+        mod(B, "white", 2.1, 9.0, "x", 8.3, 0, 0, 3);
+        B.cyl("silver", 1.6, 2.1, 0.8, "x", 13.2, 0, 0);
+        mod(B, "silver", 1.6, 5.0, "x", 16.1, 0, 0, 2);
+        [6.2, 10.4].forEach((x) => B.strut("truss", [x, 2.0, 0], [x, 2.6, 0], 0.1));
+        B.box("radiator", 6.0, 0.1, 2.6, 8.3, 2.65, 0);
+        B.push(16.6, 0, 0, 0.22 * s, 0, 0);
+        B.push(0, 0, 0, 0, 0, 0.1); cssWing(B); B.pop();
+        B.push(0, 0, 0, 0, PI, -0.12); cssWing(B); B.pop();
+        B.pop();
+      });
+      B.push(0, 0, 7.25); shenzhou(B); B.pop();
+      B.push(0, -1.45, 5.8, PI / 2, 0, 0); shenzhou(B); B.pop();
+      B.push(0, 0, -9.6, 0, PI, 0); tianzhou(B); B.pop();
+      B.strut("white", [0, 1.4, 2.6], [0.4, 5.0, -1.5], 0.18, { seg: 8 });
+      B.sphere("silver", 0.3, 0.4, 5.0, -1.5);
+      B.strut("white", [0.4, 5.0, -1.5], [0.3, 2.9, -6.5], 0.18, { seg: 8 });
+      B.tag("roboticArm");
+    }
+    function buildHubble(B) {
+      mod(B, "silver", 2.13, 3.6, "z", 0, 0, -4.8, 2);
+      B.cyl("dark", 1.9, 1.9, 0.08, "z", 0, 0, -6.64);
+      B.cyl("silver", 2.16, 2.16, 3.0, "z", 0, 0, -1.5, { seg: 10 });
+      for (let k = 0; k < 10; k += 3) {                                              // a few darker equipment-bay doors
+        const a = (k + 0.5) * (PI / 5);
+        B.box("dark", 1.0, 0.04, 1.6, Math.sin(a) * 2.07, -Math.cos(a) * 2.07, -1.5, 0, 0, a + PI, { uv: [1, 1] });
+      }
+      B.cyl("silver", 1.6, 2.13, 0.5, "z", 0, 0, 0.25);
+      B.cyl("silver", 1.6, 1.6, 6.1, "z", 0, 0, 3.55, { open: true });
+      B.cyl("silver", 1.64, 1.64, 0.2, "z", 0, 0, 6.5, { open: true });
+      B.cyl("dark", 1.52, 1.52, 4.0, "z", 0, 0, 4.6, { open: true });
+      B.cyl("black", 1.52, 1.52, 0.05, "z", 0, 0, 2.6);
+      B.push(0, 1.6, 6.6, -1.83, 0, 0); B.cyl("silver", 1.62, 1.62, 0.1, "z", 0, -1.62, 0.05); B.pop();   // aperture door, open
+      bothSides(B, 1.6, 0, 1.8, (s) => rigidWing(B, "solarBlue", 2, 3.5, 2.45, 1.0, 0.35 * s));
+      [-1, 1].forEach((s) => {
+        B.strut("silver", [0, s * 2.1, -1.2], [0, s * 4.4, -1.2], 0.05, { seg: 6 });
+        dish(B, "dish", 0.66, 0.2, 0, s * 4.45, -1.2, 0.5, s * 0.7, 0.4, true);
+      });
+    }
+    /* JWST: 18 gold hexagons on a curved backplane, tripod secondary, 5-layer kite sunshield, bus + array below */
+    function buildWebb(B) {
+      const T = B.THREE;
+      /* tensioned foil kite in the XZ plane: 12-point rim (corners + sagging edge midpoints), an inner ring with
+         alternating fold heights and a raised centre, flat-shaded so each panel catches light differently */
+      const kite = (k, ph) => {
+        const C = [[0, 10.6], [7.08, 3.2], [7.08, -3.2], [0, -10.6], [-7.08, -3.2], [-7.08, 3.2]], rim = [], inn = [];
+        for (let j = 0; j < 6; j++) {
+          const a = C[j], b = C[(j + 1) % 6];
+          rim.push([a[0] * k, 0, -a[1] * k], [((a[0] + b[0]) / 2) * k * 0.97, -0.07, (-(a[1] + b[1]) / 2) * k * 0.97]);
+        }
+        rim.forEach((p, j) => inn.push([p[0] * 0.55, ((j + ph) % 2 ? 0.07 : -0.03) + 0.05, p[2] * 0.55]));
+        const c = [0, 0.11, 0], pos = [], uv = [];
+        const tri = (a, b, d) => {
+          const n = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]);   // y of (b−a)×(d−a)
+          (n >= 0 ? [a, b, d] : [a, d, b]).forEach((p) => { pos.push(p[0], p[1], p[2]); uv.push(p[0] / 3.5, p[2] / 3.5); });
+        };
+        for (let j = 0; j < 12; j++) {
+          const j1 = (j + 1) % 12;
+          tri(c, inn[j], inn[j1]); tri(inn[j], rim[j], rim[j1]); tri(inn[j], rim[j1], inn[j1]);
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+        g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+        g.computeVertexNormals();
+        return g;
+      };
+      // each layer is inset more than the one below so all five rims show as stepped edges; 0.3 spacing > fold depth
+      for (let i = 0; i < 5; i++) { B.add("kapton", kite(1 - i * 0.055, i), 0, 0.3 + i * 0.3, 0, 0, 0, 0, { uv: [1, 1] }); B.tag("sunshieldLayer"); }
+      [-1, 1].forEach((s) => B.strut("dark", [s * 0.5, 0.12, 0], [s * 7.1, 0.12, 0], 0.08));
+      B.strut("dark", [0, 0.12, -10.4], [0, 0.12, 10.4], 0.08);
+      B.box("dark", 2.2, 0.05, 1.4, 0, 0.6, -11.3, -0.35, 0, 0);                    // momentum trim flap
+      B.cyl("dark", 0.35, 0.35, 1.3, "y", 0, 1.85, -2.6, { seg: 8 });               // deployable tower
+      B.box("black", 2.0, 0.9, 2.0, 0, 2.3, -2.6);
+      B.push(0, 6.0, -1.4, -0.08, 0, 0);
+      const D = 1.36, R = 16, rc = 1.3 / Math.sqrt(3);
+      for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) {
+        const ring = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+        if (ring < 1 || ring > 2) continue;
+        const cx = ((D * Math.sqrt(3)) / 2) * q, cy = D * (r + q / 2);
+        const g = new T.CylinderGeometry(rc, rc, 0.12, 6);
+        g.rotateX(PI / 2); g.rotateZ(PI / 6);
+        B.add("mirror", g, cx, cy, (cx * cx + cy * cy) / (2 * R), cy / R, -cx / R, 0);
+        B.tag("mirrorSegment");
+      }
+      B.box("black", 4.4, 5.4, 0.5, 0, 0, -0.45);                                    // backplane
+      B.cyl("black", 0.32, 0.42, 0.9, "z", 0, 0, 0.35, { seg: 12 });                 // aft optics
+      B.box("black", 2.2, 2.4, 2.0, 0, -1.0, -1.7);                                  // ISIM
+      [[-2.6, -2.3, 0.4], [2.6, -2.3, 0.4], [0, 3.4, 0.55]].forEach((a) => B.strut("dark", a, [0, 0, 7.0], 0.09));
+      B.cyl("black", 0.45, 0.45, 0.3, "z", 0, 0, 7.15, { seg: 12 });
+      B.cyl("mirror", 0.37, 0.37, 0.06, "z", 0, 0, 6.98, { seg: 6 });
+      B.pop();
+      B.box("dark", 3.2, 1.6, 3.2, 0, -1.0, -0.8);                                   // spacecraft bus (sun side)
+      B.panel("solarBlue", "solarBack", 2.5, 6.0, 0, -1.85, -5.4, PI / 2, 0, 0, { uv: cellsUV(2.5, 6, 0.5) });
+      dish(B, "dish", 0.32, 0.1, 1.2, -2.0, 1.4, 0.2, -1, 0.3, false);
+    }
+    function buildVoyager(B) {
+      dish(B, "dish", 1.83, 0.42, 0, 0.12, 0, 0, 1, 0, true);
+      B.cyl("silver", 0.89, 0.89, 0.47, "y", 0, -0.12, 0, { seg: 10 });
+      B.cyl("gold", 0.91, 0.91, 0.12, "y", 0, -0.3, 0, { seg: 10, open: true });
+      B.cyl("gold", 0.16, 0.16, 0.02, "x", 0.86, -0.12, 0, { seg: 16 });            // the Golden Record
+      B.tag("goldenRecord");
+      B.sphere("silver", 0.36, 0, -0.7, 0);
+      B.pushDir(-0.8, -0.15, 0.1, -1, -0.15, 0.3);                                   // RTG boom
+      B.strut("truss", [0.06, 0, 0], [0.06, 3.0, 0], 0.035); B.strut("truss", [-0.06, 0, 0], [-0.06, 3.0, 0], 0.035);
+      [1.6, 2.15, 2.7].forEach((t) => {
+        B.cyl("black", 0.2, 0.2, 0.5, "y", 0, t, 0, { seg: 12 });
+        for (let k = 0; k < 3; k++) B.box("black", 0.72, 0.48, 0.025, 0, t, 0, 0, (k * PI) / 3, 0);
+        B.tag("rtg");
+      });
+      B.pop();
+      B.pushDir(0.8, -0.1, -0.1, 1, 0.08, -0.2);                                     // science boom + scan platform
+      B.strut("truss", [0.05, 0, 0], [0.05, 2.4, 0], 0.035); B.strut("truss", [-0.05, 0, 0], [-0.05, 2.4, 0], 0.035);
+      B.box("gold", 0.35, 0.35, 0.35, 0, 1.0, 0);
+      B.cyl("silver", 0.2, 0.2, 0.3, "x", 0, 1.55, 0.2, { seg: 12 });
+      B.box("silver", 0.5, 0.4, 0.45, 0, 2.5, 0);
+      B.cyl("silver", 0.1, 0.1, 0.95, "z", 0.12, 2.62, 0.3, { seg: 12 });
+      B.cyl("silver", 0.07, 0.07, 0.5, "z", -0.12, 2.62, 0.2, { seg: 12 });
+      B.cyl("gold", 0.24, 0.24, 0.42, "z", 0, 2.32, -0.35, { seg: 14 });
+      B.pop();
+      // magnetometer boom, drawn at ~40 % of its 13 m so the spacecraft itself stays readable
+      B.pushDir(0.2, -0.3, -0.75, 0.35, -0.25, -1);
+      B.strut("silver", [0, 0, 0], [0, 5.5, 0], 0.03, { nofit: true });
+      B.box("silver", 0.12, 0.12, 0.12, 0, 2.8, 0, 0, 0, 0, { nofit: true });
+      B.box("silver", 0.14, 0.14, 0.14, 0, 5.5, 0, 0, 0, 0, { nofit: true });
+      B.pop();
+    }
+    function buildNewHorizons(B) {
+      B.cyl("gold", 1.25, 1.25, 0.72, "y", 0, 0, 0, { seg: 3, scale: [1.1, 1, 0.9] });
+      B.cyl("silver", 0.3, 0.42, 0.22, "y", 0, 0.47, 0);
+      dish(B, "dish", 1.05, 0.3, 0, 0.58, 0, 0, 1, 0, true);
+      B.strut("truss", [0, 0, 1.0], [0, -0.06, 1.45], 0.08, { seg: 6 });
+      B.push(0, -0.08, 1.95);
+      B.cyl("black", 0.21, 0.21, 1.05, "z", 0, 0, 0, { seg: 12 });
+      for (let k = 0; k < 4; k++) B.box("black", 0.64, 0.025, 0.95, 0, 0, 0, 0, 0, (k * PI) / 4);
+      B.pop();
+      B.tag("rtg");
+      B.cyl("silver", 0.11, 0.11, 0.62, "x", -0.75, -0.12, -0.35, { seg: 12 });     // LORRI
+      B.box("gold", 0.32, 0.3, 0.4, 0.62, -0.12, -0.3);                             // Ralph
+      B.box("silver", 0.22, 0.2, 0.3, -0.25, -0.12, -0.55);                         // Alice
+      dish(B, "dish", 0.2, 0.06, 0.95, -0.2, -0.45, 1, 0, -0.3, false);              // SWAP
+    }
+    function buildParker(B) {
+      B.cyl("radiator", 1.15, 1.15, 0.115, "z", 0, 0, 1.1, { seg: B.seg(32) });     // heat shield, white sun face
+      B.cyl("dark", 1.13, 1.13, 0.02, "z", 0, 0, 1.03, { seg: B.seg(32) });
+      B.tag("heatShield");
+      for (let k = 0; k < 6; k++) {
+        const a = (k * PI) / 3;
+        B.strut("dark", [Math.cos(a) * 0.9, Math.sin(a) * 0.9, 1.02], [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.42], 0.03);
+      }
+      B.cyl("black", 0.6, 0.6, 1.0, "z", 0, 0, -0.1, { seg: 6 });
+      B.cyl("gold", 0.62, 0.62, 0.12, "z", 0, 0, 0.35, { seg: 6 });
+      [-1, 1].forEach((s) => B.box("radiator", 0.08, 0.7, 0.9, s * 0.3, 0.85, -0.15, 0, 0, s * 0.35));
+      bothSides(B, 0.6, 0, -0.1, (s) => {                                             // swept back into the shadow, cells sunward
+        B.push(0, 0, 0, 0, s, 0);
+        B.strut("truss", [0, 0, 0], [0.15, 0, 0], 0.03);
+        B.panel("solarBlue", "solarBack", 1.1, 0.7, 0.7, 0, 0, 0, s < 0 ? PI : 0, 0, { uv: cellsUV(1.1, 0.7, 0.12) });
+        B.pop();
+      });
+      dish(B, "dish", 0.3, 0.09, 0, -0.95, -0.4, 0, -1, -0.5, false);
+      B.strut("silver", [0, 0, -0.6], [0, 0, -3.0], 0.025, { nofit: true });
+      [-1.6, -2.4, -3.0].forEach((z) => B.box("silver", 0.08, 0.08, 0.08, 0, 0, z, 0, 0, 0, { nofit: true }));
+      for (let k = 0; k < 4; k++) {                                                   // FIELDS antennas past the shield rim
+        const a = PI / 4 + (k * PI) / 2;
+        B.strut("radiator", [Math.cos(a) * 0.55, Math.sin(a) * 0.55, 0.3], [Math.cos(a) * 2.6, Math.sin(a) * 2.6, 0.2], 0.012, { nofit: true });
+      }
+    }
+    function buildChandra(B) {
+      B.box("silver", 1.4, 1.4, 1.3, 0, 0, -6.0);
+      B.box("radiator", 1.2, 0.08, 1.1, 0, 0.75, -6.0);
+      B.cyl("silver", 0.85, 0.65, 8.2, "z", 0, 0, -1.25);
+      [-4.4, -2.0, 0.4].forEach((z) => B.cyl("dark", 0.8, 0.8, 0.12, "z", 0, 0, z, { open: true }));
+      B.cyl("gold", 1.95, 1.95, 1.9, "z", 0, 0, 3.8, { seg: 8 });
+      B.cyl("silver", 1.2, 1.2, 2.4, "z", 0, 0, 5.95, { open: true });
+      B.cyl("dark", 1.12, 1.12, 2.4, "z", 0, 0, 5.95, { open: true });
+      B.cyl("black", 1.12, 1.12, 0.05, "z", 0, 0, 4.9);
+      B.push(0, 1.2, 7.15, -1.9, 0, 0); B.cyl("silver", 1.22, 1.22, 0.08, "z", 0, -1.22, 0.04); B.pop();
+      bothSides(B, 1.95, 0, 3.8, (s) => rigidWing(B, "solarBlue", 3, 2.5, 1.5, 0.6, 0.5 * s));
+    }
+    function buildXMM(B) {
+      B.box("gold", 1.9, 1.9, 1.3, 0, 0, -5.3);
+      [[-0.45, 0.4], [0.45, 0.4], [0, -0.5]].forEach((c) => B.cyl("black", 0.25, 0.25, 0.5, "z", c[0], c[1], -6.2, { seg: 12 }));
+      [-1, 1].forEach((s) => B.box("radiator", 0.08, 1.4, 1.0, s * 1.0, 0, -5.3));
+      B.cyl("white", 0.95, 0.95, 6.8, "z", 0, 0, -1.25, { seg: 16 });
+      [-3.5, -1.25, 1.0].forEach((z) => B.cyl("silver", 0.98, 0.98, 0.14, "z", 0, 0, z, { seg: 16, open: true }));
+      B.cyl("silver", 1.6, 1.6, 1.4, "z", 0, 0, 2.9, { seg: 16 });
+      [[0, 0.62], [-0.62, -0.38], [0.62, -0.38]].forEach((c) => {
+        B.cyl("silver", 0.5, 0.5, 1.6, "z", c[0], c[1], 4.4, { seg: 16 });
+        B.cyl("black", 0.42, 0.42, 0.04, "z", c[0], c[1], 5.21, { seg: 16 });
+        B.tag("mirrorModule");
+      });
+      B.box("silver", 3.4, 0.08, 2.6, 0, 1.7, 4.3);
+      bothSides(B, 1.6, 0, 2.9, () => rigidWing(B, "solarBlue", 3, 2.0, 1.9, 0.5, 0));
+    }
+    function buildFermi(B) {
+      B.box("silver", 1.8, 0.72, 1.8, 0, 0.56, 0);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) B.box("radiator", 0.41, 0.03, 0.41, -0.675 + i * 0.45, 0.935, -0.675 + j * 0.45);
+      B.tag("latTower", 16);
+      B.box("gold", 1.4, 1.1, 1.4, 0, -0.35, 0);
+      [-1, 1].forEach((s) => B.cyl("white", 0.13, 0.13, 0.3, "y", s * 0.82, -0.2, 0.45, { seg: 12 }));
+      [-0.45, 0.45].forEach((x) => [-1, 1].forEach((s) => B.cyl("radiator", 0.08, 0.08, 0.06, "z", x, -0.1, s * 0.72, { seg: 10 })));   // GBM NaI
+      bothSides(B, 0.7, -0.35, 0, (s) => rigidWing(B, "solarBlue", 2, 1.5, 1.5, 0.35, 0.2 * s));
+      B.strut("silver", [0.3, -0.9, -0.4], [0.5, -1.5, -0.6], 0.03);
+      dish(B, "dish", 0.3, 0.09, 0.5, -1.55, -0.6, 0.3, -1, -0.2, false);
+    }
+    function buildTESS(B) {
+      B.box("gold", 1.2, 1.0, 1.2, 0, 0, 0);
+      B.box("silver", 0.7, 0.12, 1.7, 0, 0.56, 0);
+      for (let k = 0; k < 4; k++) {
+        const f = -1.5 + k;
+        B.push(0, 0.62, f * 0.42, f * 0.42, 0, 0);
+        B.cyl("silver", 0.17, 0.17, 0.35, "y", 0, 0.18, 0, { seg: 14 });
+        B.cyl("black", 0.27, 0.16, 0.55, "y", 0, 0.62, 0, { seg: 14 });
+        B.pop();
+        B.tag("camera");
+      }
+      bothSides(B, 0.6, 0, 0, () => rigidWing(B, "solarBlue", 2, 0.95, 1.1, 0.2, 0));
+      B.strut("silver", [0, -0.5, 0], [0, -0.75, 0], 0.04);
+      dish(B, "dish", 0.36, 0.1, 0, -0.78, 0, 0, -1, 0, true);
+    }
+    function buildGaia(B) {
+      const T = B.THREE, n = 12, tl = (2 * PI) / n;
+      for (let i = 0; i < n; i++) {
+        const a = i * tl + 0.01, l = tl - 0.02;
+        B.add("dark", new T.RingGeometry(1.9, 5.1, 1, 1, a, l), 0, 0.02, 0, -PI / 2, 0, 0);
+        B.add("solarBlue", new T.RingGeometry(1.9, 3.5, 1, 1, -a - l, l), 0, -0.02, 0, PI / 2, 0, 0, { uv: [3, 3] });
+        B.add("silver", new T.RingGeometry(3.5, 5.1, 1, 1, -a - l, l), 0, -0.02, 0, PI / 2, 0, 0);
+        B.strut("silver", [Math.cos(a) * 1.9, 0.04, -Math.sin(a) * 1.9], [Math.cos(a) * 5.1, 0.04, -Math.sin(a) * 5.1], 0.03);
+        B.tag("sunshieldPanel");
+      }
+      B.cyl("gold", 1.9, 1.9, 0.9, "y", 0, 0.47, 0, { seg: 12 });
+      B.cyl("black", 1.45, 1.75, 2.1, "y", 0, 1.97, 0, { seg: 12 });
+      [-1, 1].forEach((s) => B.box("silver", 1.1, 0.72, 0.05, 0, 2.45, s * 1.58, s * 0.14, 0, 0));
+      B.cyl("silver", 0.8, 0.8, 0.06, "y", 0, -0.08, 0, { seg: 8 });
+    }
+    function buildEuclid(B) {
+      B.cyl("gold", 1.6, 1.6, 1.0, "y", 0, -1.9, 0, { seg: 6 });
+      B.cyl("silver", 1.3, 1.3, 3.0, "y", 0, 0.1, 0);
+      B.cyl("dark", 0.65, 0.65, 0.7, "z", 0, 1.0, 1.25, { seg: 16 });
+      B.cyl("black", 0.6, 0.6, 0.04, "z", 0, 1.0, 1.61, { seg: 16 });
+      B.panel("solarBlue", "silver", 3.4, 3.9, -1.55, -0.45, 0, 0, -PI / 2, 0, { uv: cellsUV(3.4, 3.9, 0.42) });
+      B.push(-1.55, 1.5, 0, 0, 0, -PI / 4);
+      B.panel("solarBlue", "silver", 3.4, 1.2, 0, 0.6, 0, 0, -PI / 2, 0, { uv: cellsUV(3.4, 1.2, 0.42) });
+      B.pop();
+      B.tag("sunshield");
+      dish(B, "dish", 0.35, 0.1, 0.8, -2.5, 0.8, 0.2, -1, 0.2, false);
+    }
+    function buildSatellite(B) {
+      B.box("gold", 1.6, 1.6, 2.0, 0, 0, 0);
+      bothSides(B, 0.8, 0, 0, () => rigidWing(B, "solarBlue", 3, 1.6, 1.3, 0.6, 0));
+      dish(B, "dish", 0.6, 0.18, 0, 0.85, 0.3, 0, 1, 0.3, true);
+    }
+    const BUILD = {
+      iss: buildISS, tiangong: buildTiangong, hubble: buildHubble, webb: buildWebb, voyager: buildVoyager,
+      newhorizons: buildNewHorizons, parker: buildParker, chandra: buildChandra, xmm: buildXMM, fermi: buildFermi,
+      tess: buildTESS, gaia: buildGaia, euclid: buildEuclid, satellite: buildSatellite,
+    };
+
+    /* model = { group (add to a pivot), fitScale (pivot scale), tilt, phase, dispose(), … } */
+    function build(THREE, id, kit, opts) {
+      const arch = archetypeFor(id);
+      const B = makeBatch(THREE, !!(opts && opts.low));
+      BUILD[arch](B);
+      const out = B.finish(kit);
+      out.id = id; out.arch = arch;
+      out.tilt = POSE[arch][0]; out.phase = POSE[arch][1];
+      out.group.name = "craft-model:" + arch;
+      return out;
+    }
+    return { ARCH, POSE, TARGET_R, MAX_R, archetypeFor, createKit, build };
+  })();
+  /* @craft-models:end */
+
+  /* cockpit hero for a spacecraft: lights stay put while the pivot turns; one model kept in memory at a time */
+  function craftHeroFrame(THREE, ck, obj, timeSec, spinRad, p) {
+    if (!ck.craftHero) {
+      const root = new THREE.Group(), pivot = new THREE.Group(), aim = new THREE.Object3D();
+      const key = new THREE.DirectionalLight(0xfff2de, 1.05); key.position.set(-3, 2.6, 4); key.target = aim;
+      const rim = new THREE.DirectionalLight(0x9fc0ff, 0.45); rim.position.set(3.5, 0.8, -3); rim.target = aim;
+      root.add(pivot, aim, key, rim, new THREE.HemisphereLight(0xa3b8dc, 0x262c38, 0.55));
+      root.visible = false;
+      ck.heroGroup.add(root);
+      ck.craftHero = root; ck.craftPivot = pivot; ck.craftModel = null;
+    }
+    const low = engine.qualityTier === "low", mkey = obj.id + (low ? ":low" : "");
+    if (!ck.craftModel || ck.craftModel.key !== mkey) {
+      if (ck.craftModel) ck.craftModel.dispose();
+      if (!ck.craftKit) {
+        const r = engine.renderer;
+        ck.craftKit = SkyCraftModels.createKit(THREE, { anisotropy: r && r.capabilities ? r.capabilities.getMaxAnisotropy() : 1 });
+      }
+      const m = SkyCraftModels.build(THREE, obj.id, ck.craftKit, { low });
+      m.key = mkey;
+      ck.craftModel = m;
+      ck.craftPivot.add(m.group);
+      ck.craftPivot.scale.setScalar(m.fitScale);
+      ck.craftArriveT = null;
+    }
+    const M = ck.craftModel, prog = (p && p.ckProgress) || 0;
+    if (prog >= 0.99) { if (ck.craftArriveT == null) ck.craftArriveT = timeSec; } else ck.craftArriveT = null;
+    // arrive on the curated three-quarter view, then turn slowly; on the way in it only sways
+    const yaw = spinRad != null ? M.phase + spinRad
+      : M.phase + (ck.craftArriveT != null ? (timeSec - ck.craftArriveT) * 0.12 : 0.16 * Math.sin(timeSec * 0.35));
+    ck.craftPivot.rotation.set(M.tilt, yaw, 0);
+    ck.craftHero.visible = true;
   }
 
   function dsoFrame(THREE, slot, parent, camera, obj, timeSec) {
@@ -2581,9 +3354,7 @@
         mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
       }
     } else if (tType === "spacecraft") {
-      if (!ck.craftHero) { ck.craftHero = buildCraftHero(THREE); ck.heroGroup.add(ck.craftHero); }
-      ck.craftHero.visible = true;
-      ck.craftHero.rotation.set(0.35, timeSec * 0.35, 0.12);
+      craftHeroFrame(THREE, ck, targetObj, timeSec, spinRad, p);   // SKY-155: the real design of this craft, by ID
     } else if (tType === "exoplanet") {
       ck.exoMesh.visible = true;
       ck.exoMat.uniforms.uTime.value = spinRad != null ? 0 : timeSec;
@@ -6461,7 +7232,10 @@
     return {
       orbit: o && o.craft ? { n: o.craft.out.n, visible: o.craft.pts.visible, line: !!(o.craft.line && o.craft.line.visible), pin: !!(o.pinGroup && o.pinGroup.visible) } : null,
       system: S && S.craft ? { n: S.craft.out.n, visible: S.craft.pts.visible } : null,
-      hero: ck ? { craft: !!(ck.craftHero && ck.craftHero.visible), stellar: !!(ck.stellarGroup && ck.stellarGroup.visible) } : null,
+      hero: ck ? {
+        craft: !!(ck.craftHero && ck.craftHero.visible), stellar: !!(ck.stellarGroup && ck.stellarGroup.visible),
+        model: ck.craftModel ? { id: ck.craftModel.id, arch: ck.craftModel.arch, verts: ck.craftModel.verts, draws: ck.craftModel.draws, parts: ck.craftModel.parts } : null,
+      } : null,
     };
   };
   engine.getUniverseScreen = function () {

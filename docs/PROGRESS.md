@@ -141,12 +141,12 @@
 | 131 | `SKY-152` | Vietnamese decimal comma and thousands dot in distances and times; microphone item in the privacy page | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
 | 132 | `SKY-153` | The feedback log filter runs in linear time (a crafted 32 KB log used over 10 s) | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
 | 133 | `SKY-154` | Faults found by the full e2e run: `epPos` out of scope while time plays, and the second microphone pushing "Công cụ" under an object card | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
-| 134 | `SKY-156` | No label or credit text over galaxies and nebulae in Du hành and Soi 3D; licence links and the illustration note in Sources & licences | P1 | Branch `feat/sky-156-clean-dso-view`, local only, not merged | Claude Sonnet 5.6 |
-| 135 | `SKY-157` | No names on the sky while the toolbars are hidden; a tag button turns them on | P1 | Branch `feat/sky-156-clean-dso-view`, local only, not merged | Claude Sonnet 5.6, review Opus 5.6 |
-| 136 | `SKY-158` | Du hành shows only what the naked eye could see from there; no invented blobs or companion orbits | P1 | Branch `feat/sky-156-clean-dso-view`, local only, not merged | Claude Sonnet 5.6, review Opus 5.6 |
-| 137 | `SKY-159` | Pluto and Charon wear the New Horizons maps; Pluto gets the surface view | P1 | Branch `feat/sky-156-clean-dso-view`, local only, not merged | Claude Sonnet 5.6, review Opus 5.6 |
-| 138 | `SKY-160` | NASA 3D models for 8 spacecraft, loaded on demand | P1 | Branch `feat/sky-156-clean-dso-view`, local only, not merged | Claude Sonnet 5.6, review Opus 5.6 |
-| 139 | `SKY-161` | Cockpit planets use the surface-view materials; truer Neptune and Venus | P1 | Branch `feat/sky-156-clean-dso-view`, local only, not merged | Claude Sonnet 5.6, review Opus 5.6 |
+| 134 | `SKY-156` | No label or credit text over galaxies and nebulae in Du hành and Soi 3D; licence links and the illustration note in Sources & licences | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6 |
+| 135 | `SKY-157` | No names on the sky while the toolbars are hidden; a tag button turns them on | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
+| 136 | `SKY-158` | Du hành shows only what the naked eye could see from there; no invented blobs or companion orbits | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
+| 137 | `SKY-159` | Pluto and Charon wear the New Horizons maps; Pluto gets the surface view | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
+| 138 | `SKY-160` | NASA 3D models for 8 spacecraft, loaded on demand | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
+| 139 | `SKY-161` | Cockpit planets use the surface-view materials; truer Neptune and Venus | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

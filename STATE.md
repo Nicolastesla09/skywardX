@@ -2,7 +2,7 @@
 
 ## Chân thực hơn: nhãn, Du hành, Diêm Vương, tàu vũ trụ
 
-Nhánh `feat/sky-156-clean-dso-view` (đã gộp `feat/sky-159-real-pluto-craft`). **Chỉ ở máy: chưa push, chưa merge vào `main`, chưa deploy.**
+Nhánh `feat/sky-156-clean-dso-view` (đã gộp `feat/sky-159-real-pluto-craft`). **Chủ app đồng ý ngày 25/12/2026: đã đẩy lên `main` ở `8ab596a`, `skywardx.pages.dev` đang chạy bản này.**
 
 - [x] SKY-157: ẩn thanh công cụ thì không còn chữ nào trên trời ở cả 5 chế độ. Nút hình thẻ cạnh "👁 Hiện" bật hoặc tắt tên, có nhớ, không phụ thuộc công tắc nhãn thường.
 - [x] SKY-158: Du hành chỉ hiện thứ mắt thường thấy được từ chỗ đó (`app/astronomy/ship-sight.js`). Đã bỏ đốm mờ của các mốc ven đường và mọi vệ tinh quay theo quỹ đạo bịa.
@@ -15,7 +15,7 @@ Nhánh `feat/sky-156-clean-dso-view` (đã gộp `feat/sky-159-real-pluto-craft`
 
 ## Bỏ chữ trên ảnh thiên hà và tinh vân
 
-- [x] SKY-156 trên `feat/sky-156-clean-dso-view`. Du hành và Soi 3D không còn nhãn vàng và dòng credit trên bầu trời, chỉ còn nút Nhìn từ Trái Đất (ẩn cùng thanh công cụ). Danh sách nguồn có link giấy phép và câu ghi chú về chiều sâu minh hoạ. Điểm dừng ở bản cục bộ, chưa push, chưa merge, chưa deploy.
+- [x] SKY-156 trên `feat/sky-156-clean-dso-view`. Du hành và Soi 3D không còn nhãn vàng và dòng credit trên bầu trời, chỉ còn nút Nhìn từ Trái Đất (ẩn cùng thanh công cụ). Danh sách nguồn có link giấy phép và câu ghi chú về chiều sâu minh hoạ. Đã lên `main` ở `8ab596a`.
 
 ## Lớp sao theo ảnh trong Du hành và Soi 3D
 

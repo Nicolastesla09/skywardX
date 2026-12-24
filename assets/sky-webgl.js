@@ -3344,6 +3344,88 @@
     A.frame(slot, { THREE, parent, camera, obj, ts: timeSec, lowTier: engine.qualityTier === "low" });
   }
 
+  /* SKY-159: the longitude and latitude a world shows on arrival (Pluto: the heart) */
+  const COCKPIT_FACE = { Pluto: { lat: 18, lon: 175 } };
+  /* SKY-161: the destination planet drawn as Bề Mặt draws it: its own surface shader, Earth's clouds, the air on the limb,
+     lit from the cockpit's fixed Sun. Returns false where the simple ball must do (no shaders, weak phone). */
+  function cockpitPlanet(THREE, ck, id, group, spin, timeSec, sun) {
+    const orb = engine.orbit, look = BODY_LOOK[id];
+    if (ck.plainFor !== id) { ck.plainFor = id; ck.plain = engine.qualityTier === "low"; }   // not switched mid-view
+    if (!look || !orb || !orb.useOS || ck.plain) return false;
+    let g = group.userData.full;
+    if (!g) {
+      const pole = new THREE.Group(), turn = new THREE.Group();
+      pole.add(turn);
+      const mat = getOrbitPlanetMaterial(THREE, look.kind, ck.surfaceMats || (ck.surfaceMats = {}));
+      turn.add(new THREE.Mesh(orb.planetMesh.geometry, mat));
+      let cloud = null, atmo = null;
+      if (id === "Earth") {
+        cloud = orb.earthCloudMat.clone();
+        turn.add(new THREE.Mesh(orb.earthCloudMesh.geometry, cloud));
+      }
+      if (look.atmo) {
+        atmo = orb.atmoMat.clone();
+        const shell = new THREE.Mesh(orb.atmoMesh.geometry, atmo);
+        shell.scale.setScalar(look.atmo.scale);
+        pole.add(shell);
+      }
+      const ring = id === "Saturn" ? group.children[1] : null;
+      const ringN = new THREE.Vector3(0, 0, 1);
+      if (ring) {
+        ringN.applyEuler(ring.rotation);
+        if (ringN.y < 0) ringN.negate();
+        pole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ringN);
+      } else if (COCKPIT_FACE[id]) pole.rotation.x = COCKPIT_FACE[id].lat * DEG;
+      else pole.rotation.z = look.tilt * DEG;
+      group.add(pole);
+      g = group.userData.full = { pole, turn, mat, cloud, atmo, ringN };
+    }
+    g.turn.rotation.y = spin;
+    const u = g.mat.uniforms, tex = (k) => engine.textures[k] || null, lc = id.toLowerCase();
+    const map = tex(lc + "_map_hd") || (look.tex ? tex(look.tex) : null);
+    u.uMap.value = map; u.uHasMap.value = map ? 1 : 0;
+    const nrm = tex(lc + "_nrm_hd");
+    u.uNrm.value = nrm; u.uHasNrm.value = nrm ? 1 : 0;
+    u.uBaseColor.value.set(look.base);
+    u.uSunDir.value.copy(sun);
+    u.uTime.value = timeSec; u.uCamDist.value = 6;   // seen from well off: no close-up grain
+    u.uSeed.value = look.seed; u.uExposure.value = look.exp; u.uSunI.value = look.sunI;
+    if (look.tint) u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
+    u.uSat.value = look.sat || 1;
+    if (look.atmo) { u.uAtmoDay.value.set(look.atmo.day); u.uAtmoTwi.value.set(look.atmo.twi); }
+    u.uAtmoAmt.value = look.surfAtmo || 0;
+    if (look.jet) { u.uJetAmp.value = look.jet.amp; u.uJetFreq.value = look.jet.freq; u.uFlowRate.value = look.jet.rate; }
+    if (look.kind === "jupiter") u.uGrsSpin.value = tex("jupiter_map_hd") ? 0.25 : 0;
+    if (id === "Saturn") {
+      const ringTex = tex("saturn_ring");
+      u.uHexAmp.value = 0.2;
+      u.uRingMap.value = ringTex; u.uHasRing.value = ringTex ? 1 : 0;
+      u.uRingN.value.copy(g.ringN);
+      const c = ck.heroGroup.position;
+      u.uBody.value.set(c.x, c.y, c.z, ck.heroGroup.scale.x);
+    }
+    if (g.cloud) {
+      const night = tex("earth_night_hd"), brc = tex("earth_brc_hd"), drift = timeSec * 0.0015;
+      u.uNight.value = night; u.uHasNight.value = night ? 1 : 0;
+      u.uBrc.value = brc; u.uHasBrc.value = brc ? 1 : 0;
+      if (brc && brc.image) u.uTexel.value.set(1 / brc.image.width, 1 / brc.image.height);
+      u.uCloudDrift.value = drift;
+      const cu = g.cloud.uniforms;
+      cu.uBrc.value = brc; cu.uHasBrc.value = brc ? 1 : 0;
+      cu.uCloudMap.value = tex("earth_clouds");
+      cu.uHasLive.value = 0; cu.uLiveCloud.value = null; cu.uFx.value = 0; cu.uFullLight.value = 0;
+      cu.uCloudDrift.value = drift; cu.uTime.value = timeSec; cu.uSunI.value = look.sunI;
+      cu.uSunDir.value.copy(sun);
+    }
+    if (g.atmo) {
+      const au = g.atmo.uniforms;
+      au.uSunDir.value.copy(sun);
+      au.uDay.value.set(look.atmo.day); au.uTwi.value.set(look.atmo.twi);
+      au.uInner.value = look.atmo.inner; au.uIntensity.value = look.atmo.int;
+    }
+    return true;
+  }
+
   function updateHeroTarget(THREE, targetObj, typeColorHex, timeSec, p) {
     const ck = engine.cockpit;
     Object.keys(ck.planetMeshes).forEach((k) => { ck.planetMeshes[k].visible = false; });
@@ -3385,7 +3467,14 @@
       const m = ck.planetMeshes[targetObj.id];
       m.visible = true;
       // the ball turns; Saturn's tilted ring stays where it is instead of wobbling round with it
-      m.children[0].rotation.y = spinRad != null ? spinRad : timeSec * 0.14;
+      let spin = spinRad != null ? spinRad : timeSec * 0.14;
+      const face = COCKPIT_FACE[targetObj.id];
+      if (face) {   // held on that longitude until the ship is there, turning from then on
+        if (ck.faceFor !== targetObj.id || ((p && p.ckProgress) || 0) < 0.99) { ck.faceFor = targetObj.id; ck.faceSpin0 = spin; }
+        spin = (-90 - face.lon) * DEG + spin - ck.faceSpin0;
+      } else ck.faceFor = null;
+      m.children[0].rotation.y = spin;
+      if (face) m.children[0].rotation.order = "XYZ", m.children[0].rotation.x = face.lat * DEG;
       const mat = ck.planetMaterials[targetObj.id];
       // SKY-121: the 2K map is asked for once per destination, and worn while it is in memory
       if (ck.hdFor !== targetObj.id) { ck.hdFor = targetObj.id; engine.ensureOrbitTextures(targetObj.id); }
@@ -3397,6 +3486,9 @@
       if (mat && mat.uniforms && mat.uniforms.uSunDir) {
         mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
       }
+      const full = cockpitPlanet(THREE, ck, targetObj.id, m, spin, timeSec, mat.uniforms.uSunDir.value);
+      m.children[0].visible = !full;
+      if (m.userData.full) m.userData.full.pole.visible = full;
     } else if (tType === "spacecraft") {
       craftHeroFrame(THREE, ck, targetObj, timeSec, spinRad, p);   // SKY-155: the real design of this craft, by ID
     } else if (tType === "exoplanet") {
@@ -5860,9 +5952,9 @@
   }
 
   const _tmpV = { v: null };
-  function getOrbitPlanetMaterial(THREE, kind) {
-    const orb = engine.orbit;
-    if (orb.planetMats[kind]) return orb.planetMats[kind];
+  function getOrbitPlanetMaterial(THREE, kind, cache) {   // cache: another scene's own set (uniforms are per scene)
+    const store = cache || engine.orbit.planetMats;
+    if (store[kind]) return store[kind];
     const OS = global.SkyOrbitShaders;
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const mat = new THREE.ShaderMaterial({
@@ -5882,6 +5974,7 @@
         uFx: { value: 0 }, uFxT: { value: 0 },
         uDustO: { value: V3(0, 0, 1) }, uDustFront: { value: 0.3 },
         uRingN: { value: V3(0, 1, 0) }, uRingR: { value: new THREE.Vector2(1.24, 2.33) },
+        uBody: { value: new THREE.Vector4(0, 0, 0, 1) },   // globe centre + radius in the world (ring shadow)
         uJetAmp: { value: 0.015 }, uJetFreq: { value: 13 }, uFlowRate: { value: 0.04 },
         uGrs: { value: new THREE.Vector4(GRS_UV[0], GRS_UV[1], GRS_UV[2], GRS_UV[3]) },
         uGrsSpin: { value: 0.25 }, uHexAmp: { value: 0.35 },
@@ -5891,7 +5984,7 @@
       fragmentShader: OS.PLANET_FRAG,
       defines: ORBIT_KIND_DEFINES[kind] || {},
     });
-    orb.planetMats[kind] = mat;
+    store[kind] = mat;
     return mat;
   }
 

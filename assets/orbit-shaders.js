@@ -217,6 +217,7 @@
     uniform float uDustFront;
     uniform vec3 uRingN;
     uniform vec2 uRingR;
+    uniform vec4 uBody;   // the globe's centre and radius in the world: (0,0,0,1) in the orbit view
     uniform float uJetAmp, uJetFreq, uFlowRate;
     uniform vec4 uGrs;
     uniform float uGrsSpin, uHexAmp;
@@ -697,9 +698,10 @@
           if (uHasRing > 0.5) {
             float denom = dot(sDir, uRingN);
             if (abs(denom) > 1e-3) {
-              float tHit = -dot(vWorldPos, uRingN) / denom;
+              vec3 bp = (vWorldPos - uBody.xyz) / uBody.w;
+              float tHit = -dot(bp, uRingN) / denom;
               if (tHit > 0.0) {
-                float ru = (length(vWorldPos + sDir * tHit) - uRingR.x) / (uRingR.y - uRingR.x);
+                float ru = (length(bp + sDir * tHit) - uRingR.x) / (uRingR.y - uRingR.x);
                 lc *= skyRingShade(uRingMap, ru, denom);
               }
             }

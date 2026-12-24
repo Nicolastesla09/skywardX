@@ -7,7 +7,11 @@
 //
 // The API is mocked with page.route: this checks what the client renders, not what the
 // Worker allows. Server-side gating is covered by worker/test/*.test.mjs.
-import test from "node:test";
+//
+// Parallel CI jobs: SKY_E2E_SHARD="2/4" runs job 2 of 4. The Nth test in this file (counting every test(), in file
+// order) belongs to job (N mod 4)+1, so each test runs in exactly one job, none twice, none dropped. Unset (the normal
+// local run): every test runs. Each job prints "e2e shard i/n: k of T tests"; the k of all jobs add up to T.
+import nodeTest from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -26,6 +30,20 @@ if (chromium) {
     return b;
   } };
 }
+const SHARD = (() => {
+  const raw = process.env.SKY_E2E_SHARD;
+  if (!raw) return null;
+  const m = /^(\d+)\/(\d+)$/.exec(raw), job = m ? Number(m[1]) : 0, jobs = m ? Number(m[2]) : 0;
+  if (!m || jobs < 1 || job < 1 || job > jobs) throw new Error('e2e: SKY_E2E_SHARD must look like "2/4" (job/jobs), got "' + raw + '"');
+  return { job, jobs };
+})();
+let testsSeen = 0, testsRun = 0;
+const test = (...args) => {
+  const n = testsSeen++;
+  if (SHARD && n % SHARD.jobs !== SHARD.job - 1) return undefined;   // another job runs this one
+  testsRun++;
+  return nodeTest(...args);
+};
 const skip = chromium ? false : "playwright is not installed";
 // SKY-149: in CI a skipped browser suite would look green, so a missing Playwright is a failure there
 if (skip && process.env.CI) throw new Error("e2e: playwright is not installed, so every browser test would be skipped");
@@ -1660,13 +1678,14 @@ test("SKY-076: Nhập vai is alive (fly in, drag to look around, pull back to se
 });
 
 test("SKY-077: the open tab is lit from the first paint, and its colour is picked in Settings (remembered, whitelisted)", { skip, timeout: 120000 }, async () => {
+  const site = await serveRepo();   // over http: the reloads below must find the colour the first visit stored
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.addInitScript(() => { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); });
-    await page.goto(APP);
+    await page.goto(site.url);
     await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
     await page.waitForTimeout(600);
     const lit = (tab) => page.evaluate((t) => { const b = document.querySelector('#app-bottom-nav [data-tab="' + t + '"]'), cs = getComputedStyle(b); return { cur: b.getAttribute("aria-current"), bg: cs.backgroundColor, color: cs.color }; }, tab);
@@ -1681,8 +1700,9 @@ test("SKY-077: the open tab is lit from the first paint, and its colour is picke
     await page.waitForTimeout(400);
     assert.equal(await page.getAttribute('#set-sel-colors [data-sel-color="jade"]', "aria-checked"), "true");
     assert.equal((await lit("settings")).color, "rgb(74, 194, 154)", "the open tab takes the colour");
-    // Chromium batches localStorage commits; a reload within a few hundred ms under load can read the old value
-    await page.waitForTimeout(1500);
+    // This test runs over http (see serveRepo): on file:// Chromium sometimes drops the whole localStorage when the page
+    // navigates, so the reload below read nothing, the app fell back to gold and the first-paint checks saw gold instead of jade.
+    assert.equal(await page.evaluate(() => localStorage.getItem("skw_sel_color_v1")), "jade", "the picked colour is stored");
     // a slow network holds window.onload back (an image that never arrives): the chosen colour must not wait for it
     await page.route("http://hang.invalid/**", () => {});
     // the tab's .15 s colour transition only advances when frames are produced; a starved renderer can hold it at its
@@ -1692,8 +1712,10 @@ test("SKY-077: the open tab is lit from the first paint, and its colour is picke
     await page.waitForFunction(() => window.__skyDebug, null, { timeout: 15000 });
     // the tab eases into its colour (.15 s transition) and a loaded machine samples late: wait for it, with onload still held back
     assert.notEqual(await page.evaluate(() => document.readyState), "complete", "onload is still held back");
-    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue("--sel")), "rgb(74, 194, 154)", "the stored colour is applied by the first script run");
-    assert.equal((await lit("sky")).color, "rgb(74, 194, 154)", "remembered on this device, before the page finishes loading");
+    // what the page saw, so a failure names its cause (storage read, inline style, or the tab's own style) instead of just a colour
+    const probe = () => page.evaluate(() => { const b = document.querySelector('#app-bottom-nav [data-tab="sky"]'); return JSON.stringify({ stored: localStorage.getItem("skw_sel_color_v1"), inline: document.documentElement.style.getPropertyValue("--sel"), computed: getComputedStyle(document.documentElement).getPropertyValue("--sel"), cur: b.getAttribute("aria-current"), cls: b.className, color: getComputedStyle(b).color, ready: document.readyState }); });
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue("--sel")), "rgb(74, 194, 154)", "the stored colour is applied by the first script run: " + await probe());
+    assert.equal((await lit("sky")).color, "rgb(74, 194, 154)", "remembered on this device, before the page finishes loading: " + await probe());
     await page.unroute("http://hang.invalid/**");
     // anything not on the list falls back to gold (no CSS from storage)
     await page.evaluate(() => localStorage.setItem("skw_sel_color_v1", "red;}body{display:none"));
@@ -1703,7 +1725,7 @@ test("SKY-077: the open tab is lit from the first paint, and its colour is picke
     assert.equal((await lit("sky")).color, "rgb(223, 188, 114)");
     assert.equal(await page.isVisible("#app-bottom-nav"), true);
     assert.deepEqual(errors, []);
-  } finally { await browser.close(); }
+  } finally { await browser.close(); await site.close(); }
 });
 
 test("SKY-078: 📸 a clean photo of the sky (no app chrome) with a caption, shared through the phone's share sheet or saved", { skip, timeout: 150000 }, async () => {
@@ -4413,3 +4435,6 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+// last line of the file: every test() above has registered by now
+if (SHARD) console.log("e2e shard " + SHARD.job + "/" + SHARD.jobs + ": " + testsRun + " of " + testsSeen + " tests");

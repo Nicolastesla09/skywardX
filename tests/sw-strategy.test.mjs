@@ -116,3 +116,14 @@ test("offline with a cached copy serves the cache", async () => {
   const { response } = await h.get("/");
   assert.equal(await body(response), "home");
 });
+
+test("SKY-154: every precached file is one the fetch handler answers from the cache", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  const core = [...src.slice(src.indexOf("CORE_ASSETS = ["), src.indexOf("];", src.indexOf("CORE_ASSETS = ["))).matchAll(/"\.\/([^"]*)"/g)].map((m) => m[1]);
+  const kinds = [...src.matchAll(/const (?:code|data) = \/(.+?)\/\.test/g)].map((m) => new RegExp(m[1]));
+  assert.equal(kinds.length, 2);
+  assert.ok(core.length > 100);
+  // Saturn's ring profile was stored but never served, so the rings vanished offline
+  assert.deepEqual(core.filter((f) => f && !kinds.some((re) => re.test(f))), []);
+});

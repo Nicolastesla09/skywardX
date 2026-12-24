@@ -1,5 +1,11 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Where the work is now (2026-12-24)
+
+Everything below that is "not merged" (SKY-117..154) is together on `feat/sky-138-integration`. Nothing is pushed or deployed.
+State, test results and open owner decisions: `STATE.md`. Cloudflare steps for the owner: `docs/CLOUDFLARE.md`, sections 6 and 13.
+If the Pages project follows GitHub `main`, a merge into `main` deploys at once: do steps 1-6 first.
+
 ## SKY-140 Cloudflare (2026-12-23) — branch `feat/sky-140-cloudflare-site`, not pushed, not deployed
 
 - State and every owner step: `docs/CLOUDFLARE.md`. Netlify is deleted; the sections below that mention it are history.

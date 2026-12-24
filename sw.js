@@ -213,7 +213,7 @@ self.addEventListener("fetch", (event) => {
 
   const page = PAGES[url.pathname];
   const code = /\.(js|css|html|json)$/.test(url.pathname);
-  const data = /\.(webp|bin|woff2|mp3)$/.test(url.pathname);
+  const data = /\.(webp|png|bin|woff2|mp3)$/.test(url.pathname);
   if (!page && !code && !data) return;
 
   event.respondWith((async () => {

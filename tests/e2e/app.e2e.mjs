@@ -956,7 +956,8 @@ test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not 
       S.slewingTo = null; S.fov = 80; S.fovTarget = null;
       for (let i = 0; i < 10; i++) c.dispatchEvent(new WheelEvent("wheel", { deltaY: -20, bubbles: true, cancelable: true }));
       const target = S.fovTarget, right = S.fov;
-      await new Promise((res) => setTimeout(res, 1200));
+      // the glide is counted in frames, and a software renderer draws only a few a second
+      for (let i = 0; i < 60 && S.fovTarget !== null; i++) await new Promise((res) => setTimeout(res, 100));
       return { target, right, end: S.fov, left: S.fovTarget };
     });
     assert.ok(w.target > 55 && w.target < 70, "10 small trackpad steps zoom in proportionally: " + JSON.stringify(w));
@@ -4092,11 +4093,11 @@ test("SKY-147: a first visit downloads each file once, and the app then works wi
   const browser = await chromium.launch();
   try {
     const { context, page, errors } = await openTrust(browser, { lang: "en", firstRun: false, fixed: null, url: "http://127.0.0.1:" + srv.address().port + "/?debug=1" });
-    await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active, null, { timeout: 90000 });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 90000 });   // installed, active and in charge of this page
     for (const f of ["assets/tuvi-engine.js", "assets/vendor/katex/katex.min.js", "app/first-run.js", "assets/sky-webgl.js", "assets/vendor/three.min.js"]) assert.equal(full[f], 1, f + " downloaded once");
-    // known leftovers: the page under its two addresses (/ and /index.html), and a font or the star file that the page
-    // is still reading while the worker installs; nothing else travels twice
-    assert.deepEqual(Object.keys(full).filter((f) => full[f] > 1 && !/^index\.html$|\.woff2$|^assets\/stars\/sky-a\.bin$/.test(f)), []);
+    // known leftovers: the page under its two addresses (/ and /index.html), and a font, a star file or the 5 KB ring
+    // profile that the page is still reading while the worker installs; nothing else travels twice
+    assert.deepEqual(Object.keys(full).filter((f) => full[f] > 1 && !/^index\.html$|\.woff2$|^assets\/stars\/sky-[ab]\.bin$|saturn_rings_uvis\.png$/.test(f)), []);
     srv.closeAllConnections();
     await new Promise((r) => srv.close(r));
     const failed = [];
@@ -4277,8 +4278,14 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
         await page.waitForTimeout(900);
       };
 
-      // both buttons: big enough, on top, and clear of every other control
+      // one microphone at a time: next to the search box, or in the rail when fullscreen hides that box;
+      // big enough, on top, and clear of every other control
+      const shown = () => page.evaluate(() => ["voice-mic-search", "voice-mic-rail"].filter((id) => document.getElementById(id).getClientRects().length));
+      const fullscreen = (on) => page.evaluate((v) => document.querySelector(".phone-shell").classList.toggle("is-fullscreen", v), on);
       for (const sel of ["#voice-mic-search", "#voice-mic-rail"]) {
+        await fullscreen(sel === "#voice-mic-rail");
+        await page.waitForTimeout(300);
+        assert.deepEqual(await shown(), [sel.slice(1)], size);
         const m = await page.evaluate((s) => {
           const b = document.querySelector(s), r = b.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
           const over = [...document.querySelectorAll("button, input, select")].filter((o) => {
@@ -4294,6 +4301,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
 
       // the first tap explains; the microphone is not touched until the person agrees
       await page.click("#voice-mic-rail");
+      await fullscreen(false);
       assert.match(await text("voice-privacy"), vi ? /máy chủ của hãng.*không ghi âm/ : /maker's servers.*records and stores nothing/, size);
       assert.equal(await page.locator("#voice-intro li").count(), 4, size);
       assert.equal((await voice()).starts, 0, size);

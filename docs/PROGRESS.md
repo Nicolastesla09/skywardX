@@ -129,6 +129,18 @@
 | 119 | `SKY-121` | Uranus, Neptune, Pluto and the Earth are globes in the cockpit, with 2K maps where the app has them | P1 | Branch `feat/sky-117-tap-spin-rings`, local only, not merged | Claude Sonnet 5.6 |
 | 120 | `SKY-140` | Cloudflare: D1 migrations + staging, Pages with `/api` through a service binding, 404 page, feedback to D1, public address replaces Netlify, `docs/CLOUDFLARE.md` | P0 | Branch `feat/sky-140-cloudflare-site`, local tests only, not deployed, not merged | Claude Sonnet 5.6 (owner exception for this batch) |
 | 121 | `SKY-143` | Service worker: pages reached through Cloudflare's 308 redirects open offline | P0 | Same branch | Claude Sonnet 5.6 |
+| 122 | `SKY-122` | Spin control in every 3D scene: slower, faster, hold still, back to the real speed | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 123 | `SKY-123` | Saturn's rings from Cassini UVIS measurements in every scene, with a tap card (ice or dust) | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 124 | `SKY-124` | End of phase 1: help answers for the new tools, cache version, handover files | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 125 | `SKY-125..132` | Real observatory photographs of galaxies, nebulae and clusters: Du hành, Soi 3D, dome and globe, detail sheet, Nebula gallery, offline and APK rules; class shapes where no photograph exists | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 126 | `SKY-134` | Voice commands in Vietnamese and English, only from a tap, after a privacy notice | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 127 | `SKY-136, 137` | "Try it with {name}" physics cards; sound, narration and redrawn pictures for the history of the universe | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 128 | `SKY-141, 142` | "Right now" uses the direction at this moment; the sign-in survives an unanswered session check | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 129 | `SKY-143b..149` | No price without something to buy, labelled demo sky and city choice, share links, link preview, single download on a first visit, picture rights review, privacy draft, blocking e2e job | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 130 | `SKY-150, 151` | Cloudflare, trust and picture batches merged into one branch | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 131 | `SKY-152` | Vietnamese decimal comma and thousands dot in distances and times; microphone item in the privacy page | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 132 | `SKY-153` | The feedback log filter runs in linear time (a crafted 32 KB log used over 10 s) | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 133 | `SKY-154` | Faults found by the full e2e run: `epPos` out of scope while time plays, and the second microphone pushing "Công cụ" under an object card | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

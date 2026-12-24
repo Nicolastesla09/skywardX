@@ -6,7 +6,7 @@
      EARTH (day map, city lights on the night side, clouds, ocean glint), GAS (limb
      darkening), ICE (Uranus / Neptune haze), VENUS (featureless cloud deck: that is how it
      looks in visible light), ROCK (lunar-Lambert + normal map), SUN (limb darkening +
-     granulation), DWARF (Pluto, procedural albedo).
+     granulation), DWARF (Pluto, New Horizons map; procedural until it loads).
    - Saturn: the rings shade the planet and the planet shades the rings (analytic, no
      shadow maps). Atmospheres are a thin additive shell outside the limb.
    If this file is missing, sky-webgl.js keeps its legacy flat shader.
@@ -111,9 +111,11 @@
       if (uHasMap < 0.5) { float b = 0.5 + 0.5 * sin(vO.y * 18.0 + fbm(vO * 4.0) * 2.0); alb *= 0.95 + 0.06 * b; }
     #endif
     #ifdef DWARF
-      float d = fbm(vO * 5.0);
-      alb *= 0.65 + 0.7 * d;
-      if (vO.x > 0.2 && vO.y < 0.35 && vO.y > -0.45) alb = mix(alb, toLin(vec3(0.93, 0.9, 0.85)), smoothstep(0.3, 0.7, d + 0.3 * vO.x));
+      if (uHasMap < 0.5) {   // until the New Horizons map is in (or while Pluto is a small symbol)
+        float d = fbm(vO * 5.0);
+        alb *= 0.65 + 0.7 * d;
+        if (vO.x > 0.2 && vO.y < 0.35 && vO.y > -0.45) alb = mix(alb, toLin(vec3(0.93, 0.9, 0.85)), smoothstep(0.3, 0.7, d + 0.3 * vO.x));
+      }
     #endif
       float shade = 1.0;
     #ifdef GAS

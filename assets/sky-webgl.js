@@ -1290,6 +1290,7 @@
     Jupiter: { map: "./assets/planets/jupiter_2k.webp" },
     Saturn:  { map: "./assets/planets/saturn_2k.webp" },   // the ring profile is one small file, loaded at start (SkyRings.MAP_URL)
     Neptune: { map: "./assets/planets/neptune_2k.webp" },
+    Pluto:   { map: "./assets/planets/pluto_2k.webp" },   // SKY-159: New Horizons
     Moon:    { map: "./assets/planets/moon_2k.jpg",    nrm: "./assets/planets/moon_nrm_1k.png" },
     Mars:    { map: "./assets/planets/mars_2k.jpg",    nrm: "./assets/planets/mars_nrm_1k.png" },
     Mercury: { map: "./assets/planets/mercury_2k.jpg", nrm: "./assets/planets/mercury_nrm_1k.png" },
@@ -5526,7 +5527,9 @@
       if (lv === "solar") sysAstMesh(THREE, SS, S, f, scale);
       const fm = f.moons, pb = fm && fm.parent ? bs[fm.parent] : null;
       if (pb && lv === "solar" && pb.group.visible && fm.list && fm.list.length) {
-        const w = pb.world, base = (pb.pxR * f.gain * (/Saturn|Uranus|Neptune/.test(pb.id) ? 2.3 : 1.3) + 13) * wpp * Math.max(w.distanceTo(cam.position), lockD);
+        let base = (pb.pxR * f.gain * (/Saturn|Uranus|Neptune/.test(pb.id) ? 2.3 : 1.3) + 13) * wpp * Math.max(pb.world.distanceTo(cam.position), lockD);
+        if (pb.id === "Pluto") base = Math.max(base, pb.group.scale.x * 2.5);   // SKY-159: Charon (half its size) never touches the disc
+        const w = pb.world;
         const dPl = w.distanceTo(cam.position), pe = S.screenById[pb.id], RN = 40;
         let e1x = 0, e1y = 0, e1z = 0, e2x = 0, e2y = 0, e2z = 0, ring = !!(f.show.orbits && fm.pole);
         if (ring) {   // two unit vectors spanning the orbit plane (world = (x, z, -y) of the ecliptic pole)
@@ -5610,13 +5613,13 @@
     if (ORBIT_FIXED_MOONS[planet]) return ORBIT_FIXED_MOONS[planet];
     const SM = global.SkyMoons; if (!SM) return [];
     if (orbitMoonLists[planet]) return orbitMoonLists[planet];
-    const list = SM.listFor(planet), d0 = planet === "Saturn" ? 2.6 : 1.6;
+    const list = SM.listFor(planet), d0 = planet === "Saturn" ? 2.6 : planet === "Pluto" ? 2.5 : 1.6;   // SKY-159: Charon is half Pluto's size
     return (orbitMoonLists[planet] = list.map((mo, i) => ({
       id: mo.id, base: "#CFCBC2",
       dist: d0 * Math.pow(mo.aKm / list[0].aKm, 0.45),
       r: Math.max(0.03, mo.rKm / SM.PARENT_KM[planet]),
       speed: (mo.retro ? -1 : 1) * Math.max(0.04, 0.34 * Math.sqrt(list[0].periodD / mo.periodD)),
-      tilt: 0.02, phase0: 0.8 + i * 2.4,
+      tilt: 0.02, phase0: 0.8 + i * 2.4, locked: mo.id === "Charon",
     })));
   }
 
@@ -5643,7 +5646,14 @@
       m.visible = true;
       m.scale.setScalar(sp.r);
       const real = rt && rt.moons && rt.moons[i] && orb.cEqj && (targetId === "Earth" || targetId === "Jupiter");
-      if (real) {
+      if (sp.locked) {
+        // SKY-159: Charon stays over longitude 0 of the drawn globe and turns its own longitude 0 back to Pluto
+        orb.planetRoot.updateMatrixWorld(true);
+        orb.spinRoot.getWorldQuaternion(m.quaternion);
+        m.position.set(sp.dist, 0, 0).applyQuaternion(m.quaternion);
+        m.rotateY(Math.PI);
+        trk.quaternion.copy(orb.planetRoot.quaternion);
+      } else if (real) {
         // real direction + orbital plane, display radius compressed by (r / mean r)
         const T = rtTmp(global.THREE), C = orb.cEqj, mo = rt.moons[i];
         const ratio = Math.max(0.85, Math.min(1.15, mo.distRatio || 1));
@@ -5717,6 +5727,7 @@
     saturn:  { SURF_GIANT: 1, SATURN: 1 },
     neptune: { SURF_ICE: 1, NEPTUNE: 1 },
     uranus:  { SURF_ICE: 1, URANUS: 1 },
+    pluto:   { SURF_ROCKY: 1, SMOOTH_ROCK: 1 },   // SKY-159: the map only, no invented craters or grain
   };
 
   // Measured offline on jupiter_2k.webp (see CREDITS / notes): GRS centre u,v and half-extents (radians)
@@ -5744,7 +5755,12 @@
     Neptune: { kind: "neptune", tilt: 28.32, exp: 0.8, sunI: 1.15,  seed: 9.9, base: "#3A62C8", tex: "neptune", tint: [0.42, 0.58, 1.0], sat: 1.3,
                atmo: { day: "#5C8CFF", twi: "#2B4A9A", int: 0.40, scale: 1.04, inner: 0.72 }, surfAtmo: 0.4,
                jet: { amp: 0.02, freq: 6, rate: 0.03 } },
+    // SKY-159: the IAU north pole (map top) points below the orbit plane, as the negative tilt of Uranus does; a very thin blue haze on the limb only
+    Pluto:   { kind: "pluto",   tilt: -119.6, exp: 1.0, sunI: 0.85, seed: 1.0, base: "#A8937B", surfAtmo: 0,
+               atmo: { day: "#6F9BE0", twi: "#35528A", int: 0.14, scale: 1.015, inner: 0.72 } },
   };
+  /* a body without an entry is a plain grey ball, never another planet's surface */
+  const NEUTRAL_LOOK = { kind: "pluto", tilt: 0, exp: 1.0, sunI: 1.2, seed: 1.0, base: "#8C8C8C", surfAtmo: 0 };
 
   // FX id -> engine code (value of uFx inside that body's material). Aurora / tail / prom are aux meshes.
   const ORBIT_FX_TABLE = {
@@ -5961,7 +5977,7 @@
     }
 
     if (tType === "planet") {
-      const look = BODY_LOOK[id] || BODY_LOOK.Mars;
+      const look = BODY_LOOK[id] || NEUTRAL_LOOK;
       engine.ensureOrbitTextures(id);
       setPlanetFrame(orb, look.tilt, rt);
       const mat = getOrbitPlanetMaterial(THREE, look.kind);
@@ -7434,6 +7450,11 @@
     const hit = o.planetMesh.visible ? rc.intersectObject(o.planetMesh)[0] : null;
     if (hit && hit.distance < at.applyMatrix4(o.saturnRingMesh.matrixWorld).distanceTo(rc.ray.origin)) return null;
     return { km: r * R.R_SATURN_KM };
+  };
+  /* SKY-159 (tests): the picture the globe of the 3D surface view is wearing */
+  engine.debugOrbitBody = function () {
+    const m = engine.orbit && engine.orbit.planetMesh, u = m && m.visible && m.material.uniforms, t = u && u.uMap && u.uMap.value;
+    return u ? { defines: Object.keys(m.material.defines || {}), map: (t && t.image && t.image.src) || "" } : null;
   };
   engine.debugCockpitHero = function () {
     const ck = engine.cockpit; if (!ck || !ck.planetMeshes) return null;

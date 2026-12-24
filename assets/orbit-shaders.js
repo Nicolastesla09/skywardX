@@ -352,7 +352,9 @@
         tn.y = -tn.y; // Celestia normal maps: +x east, green channel points to image-down (south)
         tn.xy *= 1.4;
         n = normalize(wT * tn.x + wB * tn.y + wN * max(tn.z, 0.25));
-      } else if (uCamDist < 2.2) {
+      }
+    #ifndef SMOOTH_ROCK
+      else if (uCamDist < 2.2) {
         vec3 upRef = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
         vec3 oT = normalize(cross(upRef, p));
         vec3 oB = normalize(cross(p, oT));
@@ -366,8 +368,12 @@
         float dz = smoothstep(2.2, 1.5, uCamDist);
         n = normalize(wN - (wT * gx + wB * gy) * dz);
       }
+    #endif
       // procedural albedo detail stands in for sub-pixel texture resolution
       float detail = oFbm(p * 70.0 + vec3(uSeed)) - 0.5;
+      #ifdef SMOOTH_ROCK
+        detail = 0.0;
+      #endif
       if (uHasMap > 0.5) alb *= 1.0 + detail * 0.06 * smoothstep(1.6, 1.2, uCamDist);
       else alb *= 1.0 + detail * 0.42 * smoothstep(2.9, 1.3, uCamDist) * (1.0 + 0.5 * (1.0 - uHasNrm));
       float ejecta = mix(0.80, 1.18, clamp(h0 * 0.9 + 0.35, 0.0, 1.0));

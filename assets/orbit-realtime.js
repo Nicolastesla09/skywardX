@@ -16,10 +16,10 @@
   // IAU rotation rate (deg/day)
   const SPIN_RATE = {
     Sun: 14.1844, Mercury: 6.1385108, Venus: -1.4813688, Earth: 360.98564736629, Moon: 13.17635815,
-    Mars: 350.89198226, Jupiter: 870.536, Saturn: 810.7939024, Uranus: -501.1600928, Neptune: 536.3128492,
+    Mars: 350.89198226, Jupiter: 870.536, Saturn: 810.7939024, Uranus: -501.1600928, Neptune: 536.3128492, Pluto: 56.3625225,
   };
-  // body east longitude at texture u = 0.5 (verified: Earth, Moon, Mars; others arbitrary / approximate)
-  const TEX_LON0 = { Sun: 0, Mercury: 0, Venus: 0, Earth: 0, Moon: 0, Mars: 0, Jupiter: 0, Saturn: 0, Uranus: 0, Neptune: 0 };
+  // body east longitude at texture u = 0.5 (verified: Earth, Moon, Mars, Pluto; others arbitrary / approximate)
+  const TEX_LON0 = { Sun: 0, Mercury: 0, Venus: 0, Earth: 0, Moon: 0, Mars: 0, Jupiter: 0, Saturn: 0, Uranus: 0, Neptune: 0, Pluto: 0 };
   const MEAN_KM = { moon: 384400, io: 421700, europa: 671034, ganymede: 1070412, callisto: 1882709 };
   const NO_SEASONS = { Sun: 1, Mercury: 1, Venus: 1, Jupiter: 1, Moon: 1 };
 

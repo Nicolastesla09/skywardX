@@ -46,7 +46,7 @@
     true: [1, 2, 5, 10, 20, 30, 40],
     inner: [0.25, 0.5, 1, 1.5, 2, 2.5, 3],
   };
-  const PLUTO_SPIN = -56.3623195; // deg/day
+  const PLUTO_SPIN = 56.3625225; // deg/day about the IAU (positive) pole
   const MOON_PERIOD = 27.321661;
   const MOON_MR = 1 / 328900.56;
   const SIM_MIN_MS = Date.UTC(1600, 0, 1);

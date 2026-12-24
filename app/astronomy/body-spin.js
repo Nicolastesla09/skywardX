@@ -13,10 +13,10 @@
   const PERIOD = {
     Sun: { h: 609.1 }, Mercury: { h: 1407.6 }, Venus: { h: 5832.5, retro: true }, Earth: { h: 23.9345 }, Moon: { h: 655.72 },
     Mars: { h: 24.6229 }, Jupiter: { h: 9.925 }, Saturn: { h: 10.656 }, Uranus: { h: 17.24, retro: true }, Neptune: { h: 16.11 },
-    Pluto: { h: 153.29, retro: true },
+    Pluto: { h: 153.29, retro: true, northPositive: true },   // backwards to its orbit, forwards about its IAU north (map top)
   };
   const wrap = (r) => ((r % TAU) + TAU) % TAU;
-  const direction = (id) => (PERIOD[id] && PERIOD[id].retro ? -1 : 1);
+  const direction = (id) => (PERIOD[id] && PERIOD[id].retro && !PERIOD[id].northPositive ? -1 : 1);
 
   const create = () => ({ rad: 0, away: false, t: 0, from: 0 });
 

@@ -2066,6 +2066,7 @@
                 </div>
                 <p class="text-[12px]"><span id="det-lbl-atmo" class="text-muted">Khí quyển:</span> <span id="det-atmo" class="text-ivory/90">--</span></p>
                 <p class="text-[12px]"><span id="det-lbl-life-pot" class="text-muted">Tiềm năng sự sống:</span> <span id="det-life-potential" class="text-jade/95">--</span></p>
+                <p id="det-map-note" class="text-[12px] text-muted hidden"></p>
               </div>
 
               <!-- Milky Way facts (only for the Milky Way entry) -->
@@ -2820,6 +2821,7 @@
                 <p class="text-[11px] leading-snug text-muted"><span id="const-art-credits">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</span> · <a href="./assets/constellations/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="ring-credits">Vành đai Sao Thổ: Cassini UVIS, NASA PDS (Colwell và cộng sự, 2010)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><span id="pluto-credits">Sao Diêm Vương: NASA/JHUAPL/SwRI, bản đồ màu toàn cầu New Horizons, SkywardX làm dịu màu. Charon: NASA/JHUAPL/SwRI/USGS, bản ghép toàn cầu 300 m (2017), SkywardX tô màu vùng cực</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><a href="./assets/dso/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline"><span id="dso-pic-credits">Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons</span> · CREDITS</a></p>
                 <div id="dso-sources"></div>
                 <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
@@ -3351,7 +3353,7 @@
       const MARKERS_KEY = "skyward_markers_v1";
       const DC = { rot: 0, shown: false, az: null };
       const IMM_KEY = "skyward_immersive_v1";
-      const ORBIT_IDS = new Set(["Mercury", "Venus", "Earth", "Moon", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]);   // bodies the 3D surface view (orbit3d) can show; Pluto has no surface view
+      const ORBIT_IDS = new Set(["Mercury", "Venus", "Earth", "Moon", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);   // bodies the 3D surface view (orbit3d) can show
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
@@ -3751,6 +3753,8 @@
           constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
           ringCredit: "Vành đai Sao Thổ: Cassini UVIS, NASA PDS (Colwell và cộng sự, 2010)",
+          nhMapNote: "Bản đồ từ tàu New Horizons (7/2015); phần cực nam khi đó chìm trong đêm vùng cực, chưa từng được chụp nên để trơn.",
+          plutoCredits: "Sao Diêm Vương: NASA/JHUAPL/SwRI, bản đồ màu toàn cầu New Horizons, SkywardX làm dịu màu. Charon: NASA/JHUAPL/SwRI/USGS, bản ghép toàn cầu 300 m (2017), SkywardX tô màu vùng cực",
           voiceCredit: "Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Thời tiết & Khí hậu hành tinh",
           detWeatherSimBtn: "🌦 Xem thời tiết trên hành tinh (3D)", detWeatherSimMore: "🔍 Tìm hành tinh tương tự",
@@ -4298,6 +4302,8 @@
           constArtCredit: "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "88-constellation data: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
           ringCredit: "Saturn's rings: Cassini UVIS, NASA PDS (Colwell et al., 2010)",
+          nhMapNote: "The map is from New Horizons (July 2015); the far south was in polar night and has never been photographed, so it is left plain.",
+          plutoCredits: "Pluto: NASA/JHUAPL/SwRI, New Horizons global color map, colours muted by SkywardX. Charon: NASA/JHUAPL/SwRI/USGS, global mosaic 300 m (2017), pole tint by SkywardX",
           voiceCredit: "Guide and story voices: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
           detWeatherTitle: "🌦 Planetary Weather & Climate",
           detWeatherSimBtn: "🌦 View weather on the globe (3D)", detWeatherSimMore: "🔍 Similar-Weather Worlds",
@@ -12013,6 +12019,9 @@
               setTxt("det-orbit", isEn ? (ap.dayOrbitEn || "--") : (ap.dayOrbitVi || "--"));
               setTxt("det-atmo", isEn ? (ap.atmosphereEn || "--") : (ap.atmosphereVi || "--"));
               setTxt("det-life-potential", isEn ? (ap.lifeNoteEn || "--") : (ap.lifeNoteVi || "--"));
+              const mapNote = obj.id === "Pluto" ? t("nhMapNote") : "";   // SKY-159
+              { const el = $("det-map-note"); if (el) el.classList.toggle("hidden", !mapNote); }
+              setTxt("det-map-note", mapNote);
             }
           }
 
@@ -13464,7 +13473,6 @@
         setTxt("thud-meta", `${obj.mag != null ? "mag " + obj.mag.toFixed(1) + " • " : ""}${formatDistance(distLy, state.lang)}`);
         setTxt("thud-title", objTitleWithId(obj));
         setTxt("thud-coords", `${wAz()} ${Math.round(hor.az)}° • ${wAlt()} ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
-        { const ob = $("thud-btn-orbit"); if (ob) ob.classList.toggle("hidden", obj.id === "Pluto"); }
         {   // planets beyond the naked eye (Neptune, Pluto): say what it takes to see them
           const fEl = $("thud-faint"), mg = obj.type === "planet" && typeof obj.mag === "number" ? obj.mag : null;
           if (fEl) {
@@ -14739,7 +14747,7 @@
           return;
         } else if (hit.kind === "moon") {
           const m = window.SkyMoons && window.SkyMoons.byId(hit.id); if (!m) return;
-          o = { title: MOON_NAME(m.id), lines: [moonFacts(m, en) + ".", m.exact ? tr("Vị trí thật.", "True position.") : tr("Quỹ đạo thật; vị trí trên quỹ đạo là minh hoạ.", "Real orbit; the place on it is illustrative.")],
+          o = { title: MOON_NAME(m.id), lines: [moonFacts(m, en) + ".", m.exact ? tr("Vị trí thật.", "True position.") : tr("Quỹ đạo thật; vị trí trên quỹ đạo là minh hoạ.", "Real orbit; the place on it is illustrative.")].concat(m.id === "Charon" ? [t("nhMapNote")] : []),
             actions: [{ id: "near", primary: true, label: tr("🔭 Xem gần", "🔭 Look closer"), run: () => skyMoonNear(m) }] };
         } else if (hit.kind === "planet") {
           const obj = find(hit.id), here = getCockpitRouteInfo().destObj; if (!obj || !here) return;
@@ -15813,6 +15821,7 @@
         Saturn: 58232,
         Uranus: 25362,
         Neptune: 24622,
+        Pluto: 1188,
         Sun: 696340,
         HD_189733_b: 79000,
         WASP_76_b: 131000,
@@ -15823,7 +15832,7 @@
         Kepler_452b: 10380,
       };
       const ORBIT_QUICK_BODIES = [
-        "Saturn", "Mars", "Jupiter", "Earth", "Moon", "Venus", "Mercury", "Uranus", "Neptune", "Sun",
+        "Saturn", "Mars", "Jupiter", "Earth", "Moon", "Venus", "Mercury", "Uranus", "Neptune", "Pluto", "Sun",
         "HD_189733_b", "WASP_76_b", "55_Cancri_e", "Gliese_436_b",
         "Proxima_b", "TRAPPIST_1e", "Kepler_452b"
       ];
@@ -19127,8 +19136,8 @@
         s.targetDist = Math.max(sysMinDist(), R / (wpp * Math.min(0.14 * ch, 0.34 * cw)));
         s.flyId = m.parent;   // the day side, as seen from the Sun-planet line
         showUniCard({ id: "moon:" + id, kind: "moon", vi: MOON_VI[id] || id, en: id, dist: 0, info: {
-          vi: moonFacts(m, false) + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "hình dạng và bề mặt: mô hình 3D của NASA/JPL-Caltech." : "bề mặt là hình minh họa.") + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
-          en: moonFacts(m, true) + ". One face always to the planet. Size to scale, distance spread out; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "shape and surface: the NASA/JPL-Caltech 3D model." : "the surface is an illustration.") + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
+          vi: moonFacts(m, false) + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "hình dạng và bề mặt: mô hình 3D của NASA/JPL-Caltech." : id === "Charon" ? t("nhMapNote") : "bề mặt là hình minh họa.") + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
+          en: moonFacts(m, true) + ". One face always to the planet. Size to scale, distance spread out; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "shape and surface: the NASA/JPL-Caltech 3D model." : id === "Charon" ? t("nhMapNote") : "the surface is an illustration.") + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
         } });
         return true;
       }
@@ -19376,7 +19385,7 @@
           s.evCache[id] = ec;
         }
         setTxt("sys-card-events", ec.list.map(sysEventText).join(" • "));
-        const sf = $("sys-card-surface"); if (sf) sf.classList.toggle("hidden", id === "Pluto");
+        const sf = $("sys-card-surface"); if (sf) sf.classList.remove("hidden");
         const fl = $("sys-card-fly"); if (fl) { fl.classList.toggle("hidden", !sysFlyDest(id)); fl.textContent = t("sysCardFly"); }
         const fo = $("sys-card-follow");
         if (fo) { fo.classList.toggle("hidden", id === "Sun" && s.focusId === "Sun"); fo.textContent = s.focusId === id && id !== "Sun" ? t("sysCardUnfollow") : (id === "Sun" ? t("sysCardUnfollow") : t("sysCardFollow")); }
@@ -19918,7 +19927,7 @@
           state.sys.axesAt = 0; saveSysPrefs(); syncSystemUI();
         });
         on("sys-tgl-pluto", "click", () => sysToggle("pluto"));
-        on("sys-btn-surface", "click", () => openPlanetOrbitMode(s.selectedId && s.selectedId !== "Pluto" ? s.selectedId : (s.focusId !== "Sun" && s.focusId !== "Pluto" ? s.focusId : "Earth")));
+        on("sys-btn-surface", "click", () => openPlanetOrbitMode(s.selectedId || (s.focusId !== "Sun" ? s.focusId : "Earth")));
         on("sys-live", "click", sysLive);
         on("sys-reverse", "click", sysToggleReverse);
         on("sys-pause", "click", () => { s.paused = !s.paused; syncSystemUI(); });
@@ -23172,6 +23181,7 @@
         setTxt("const-art-credits", t("constArtCredit"));
         setTxt("con-data-credits", t("conDataCredit"));
         setTxt("ring-credits", t("ringCredit"));
+        setTxt("pluto-credits", t("plutoCredits"));
         setTxt("voice-credits", t("voiceCredit"));
         setTxt("pf-sources-title", state.lang === "en" ? "Sources & licences" : "Nguồn & giấy phép");
         setTxt("dso-pic-credits", state.lang === "en" ? "Astronomy pictures: ESO, NASA/ESA, Wikimedia Commons" : "Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons");   // SKY-131

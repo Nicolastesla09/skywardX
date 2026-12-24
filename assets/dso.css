@@ -1,17 +1,11 @@
-/* Deep-sky pictures (SKY-127..131): the label and credit on the sky, the photo block of the detail sheet, the
-   Nebula library. */
+/* Deep-sky pictures (SKY-127..131): the button on the sky, the photo block of the detail sheet, the Nebula
+   library. SKY-156: no text lies on the sky. */
 
 #dso-info { position: absolute; left: 8px; right: 8px; bottom: 4px; z-index: 21; display: flex; flex-direction: column;
   align-items: center; gap: 2px; pointer-events: none; text-align: center; }
-#dso-info.hidden, #dso-info .dso-credit-slot[hidden], #dso-earthview[hidden] { display: none; }
-#dso-label { margin: 0; max-width: 100%; font: 600 12px/1.35 system-ui, sans-serif; color: #dfbc72; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+#dso-info.hidden, #dso-earthview[hidden] { display: none; }
 #dso-earthview { pointer-events: auto; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 12px; color: #f4f0e8;
   background: rgba(7, 9, 15, .82); border: 1px solid rgba(223, 188, 114, .5); }
-.dso-credit-slot { position: relative; width: 100%; min-width: 0; display: flex; justify-content: center; }
-/* the credit line of SkyDsoRender, laid out as a finger-sized row */
-#dso-info a.dso-credit { position: static !important; display: block; box-sizing: border-box; min-width: 44px; max-width: 100% !important;
-  padding: 15px 6px !important; text-align: center !important; }
-.phone-shell.immersive #dso-earthview { display: none; }
 
 /* photo block of the detail sheet */
 #det-photo { margin: 0 0 10px; }
@@ -50,4 +44,4 @@
 .dso-grid > .dso-note { grid-column: 1 / -1; text-align: center; }
 .dso-source-list { margin: 0; padding: 0; list-style: none; }
 .dso-source-list li { overflow-wrap: anywhere; }
-.dso-source-list a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: #dfbc72; text-decoration: underline; }
+.dso-source-list a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-right: 12px; color: #dfbc72; text-decoration: underline; }

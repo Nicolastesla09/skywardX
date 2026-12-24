@@ -39,6 +39,10 @@
     fail: { vi: "Chưa tải được ảnh (kiểm tra mạng).", en: "The picture could not be loaded (check the connection)." },
     none: { vi: "Chưa có ảnh trong nhóm này.", en: "No pictures in this group." },
     sources: { vi: "Ảnh thiên hà, tinh vân và cụm sao (đã cắt, thu nhỏ)", en: "Galaxy, nebula and cluster pictures (cropped and resized)" },
+    depth: {
+      vi: "Khi xoay quanh trong 3D, chiều sâu và các góc nhìn khác là dựng minh hoạ từ ảnh.",
+      en: "When you turn around an object in 3D, the depth and the other angles are an illustration built from the picture.",
+    },
   };
 
   let cfg = {
@@ -232,10 +236,12 @@
     host.textContent = "";
     const d = el("details");
     d.append(el("summary", "dso-btn", t(TXT.sources) + " (" + P.items.length + ")"));
+    d.append(el("p", "dso-note", t(TXT.depth)));
     const ul = el("ul", "dso-source-list");
     for (const item of P.items) {
       const li = el("li", "dso-note");
-      li.append(el("span", "", item.id + " · " + item.credit + " · " + (LIC_NAME[item.lic] ? t(LIC_NAME[item.lic]) : item.lic) + " "));
+      const name = LIC_NAME[item.lic] ? t(LIC_NAME[item.lic]) : item.lic;
+      li.append(el("span", "", item.id + " · " + item.credit + " · "), LIC[item.lic] ? link(LIC[item.lic], name) : el("span", "", name), " ");
       if (/^https:\/\//.test(item.page || "")) li.append(link(item.page, t(TXT.src)));
       ul.append(li);
     }

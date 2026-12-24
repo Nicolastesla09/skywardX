@@ -1,5 +1,9 @@
 # Đang ở đâu (24/12/2026)
 
+## Bỏ chữ trên ảnh thiên hà và tinh vân
+
+- [x] SKY-156 trên `feat/sky-156-clean-dso-view`. Du hành và Soi 3D không còn nhãn vàng và dòng credit trên bầu trời, chỉ còn nút Nhìn từ Trái Đất (ẩn cùng thanh công cụ). Danh sách nguồn có link giấy phép và câu ghi chú về chiều sâu minh hoạ. Điểm dừng ở bản cục bộ, chưa push, chưa merge, chưa deploy.
+
 ## Lớp sao theo ảnh trong Du hành và Soi 3D
 
 - [x] Claude Opus đã sửa `assets/dso-render.js` và `tests/dso-volume.test.mjs`. Cả sao trong đám mây, cụm sao và sao tiền cảnh đều lấy mẫu độ sáng và màu từ từng ảnh. Có chiều sâu và thị sai khi bay, đã bỏ tự lắc. Vị trí sao là mô phỏng.
@@ -584,6 +588,7 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
   - `shell`: `z = ±sqrt(R²-r²)`. `relief`: z theo độ sáng, tối đa 15% bề rộng. `ball`: King.
 - Nhãn cạnh ảnh: "Ảnh thật · chiều sâu minh hoạ" / "Real photo · depth illustrative"; `flat`: "Ảnh thật"; không ảnh: "Dựng theo loại {hubble}, minh hoạ". Band `ir`, `nir`, `uv` thêm "ảnh hồng ngoại/tử ngoại, màu quy ước".
 - **Credit luôn thấy**: `#dso-credit`, một dòng 11-12px góc dưới của khung ảnh, chạm mở trang nguồn (`rel="noopener"`). Dài thì cắt một dòng, chạm lần đầu bung đủ. Chế độ ẩn thanh công cụ vẫn hiện credit, vì giấy phép đòi hỏi.
+  SKY-156 đã thay mục này (chủ app yêu cầu ngày 24/12/2026: không để chữ trên bầu trời). Credit nằm ở trang chi tiết thiên thể (`#det-photo`) và tab Tôi, mục Nguồn & giấy phép (`#dso-sources`).
 - `#spin-ctl` ẩn với DSO, như Đợt 1. Giữ quy tắc Đợt 1: "Bay tới" xuất phát từ thiên thể vừa tới; khi tới nơi các hành tinh khác vẫn là điểm chạm.
 
 #### [x] SKY-128: Soi 3D

@@ -141,6 +141,7 @@
 | 131 | `SKY-152` | Vietnamese decimal comma and thousands dot in distances and times; microphone item in the privacy page | P1 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
 | 132 | `SKY-153` | The feedback log filter runs in linear time (a crafted 32 KB log used over 10 s) | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
 | 133 | `SKY-154` | Faults found by the full e2e run: `epPos` out of scope while time plays, and the second microphone pushing "Công cụ" under an object card | P0 | Branch `feat/sky-138-integration`, local only, not merged | Claude |
+| 134 | `SKY-156` | No label or credit text over galaxies and nebulae in Du hành and Soi 3D; licence links and the illustration note in Sources & licences | P1 | Branch `feat/sky-156-clean-dso-view`, local only, not merged | Claude Sonnet 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

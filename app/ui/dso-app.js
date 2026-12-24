@@ -1,5 +1,6 @@
 /* Deep-sky objects in the app (SKY-127, SKY-128): joins SkyDsoRender to the Du hành (cockpit) and Soi 3D scenes and
-   owns the small overlay on the sky stage: the honesty label, the credit line and the "see it from Earth" button.
+   owns the small overlay on the sky stage: the "see it from Earth" button. SKY-156: no text lies on the sky; the
+   picture credits are in the detail sheet and on the Me tab. The honesty label is only reported by debug().
 
    The WebGL engine calls begin() once per frame and frame(slot, ...) while a deep-sky object is its target; a slot
    that is not asked for again is hidden. Everything written to the page goes through textContent. */
@@ -28,7 +29,7 @@
 
   let cfg = { lang: () => "vi", earthView: () => {}, reducedMotion: () => false, base: "./assets/dso/", remoteBase: "./assets/dso/" };
   const slots = {};
-  let box = null, labelEl = null, earthBtn = null, rows = null, rowsFrom = null, placedAt = 0;
+  let box = null, earthBtn = null, rows = null, rowsFrom = null, placedAt = 0;
 
   const key = (s) => String(s == null ? "" : s).replace(/\s+/g, "").toUpperCase();
   const has = (obj) => !!obj && !!TYPES[obj.type] && !obj.ourGalaxy;
@@ -83,24 +84,9 @@
     earthBtn.id = "dso-earthview";
     earthBtn.hidden = true;
     earthBtn.addEventListener("click", () => { for (const k of Object.keys(slots)) if (slots[k].used) cfg.earthView(k); });
-    labelEl = doc.createElement("p");
-    labelEl.id = "dso-label";
-    box.append(earthBtn, labelEl);
+    box.append(earthBtn);
     stage.appendChild(box);
     return box;
-  }
-
-  function holder(slot) {
-    const b = overlay();
-    if (!b) return null;
-    let h = b.querySelector("#dso-credit-" + slot);
-    if (!h) {
-      h = global.document.createElement("div");
-      h.id = "dso-credit-" + slot;
-      h.className = "dso-credit-slot";
-      b.appendChild(h);
-    }
-    return h;
   }
 
   // The overlay sits just above whatever sheet covers the lower part of the stage (or beside a side panel on PC).
@@ -126,16 +112,17 @@
 
   function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
 
+  // What the slot shows: a photograph or an illustration. Not written on the page; the tests read it.
+  function labelOf(s) {
+    const st = s.state, info = s.info;
+    if (!st) return "";
+    if (!st.level) return pick(TXT.illus).replace("{t}", info.hubble || pick({ vi: "thiên thể", en: "of object" }));
+    return pick(st.label) + (BAND[info.band] ? " · " + pick(BAND[info.band]) : "");
+  }
+
   function paint(s) {
     if (!box) return;
-    const st = s.state, info = s.info;
-    let text = "";
-    if (st) {
-      if (!st.level) text = pick(TXT.illus).replace("{t}", info.hubble || pick({ vi: "thiên thể", en: "of object" }));
-      else text = pick(st.label);
-      if (st.level && BAND[info.band]) text += " · " + pick(BAND[info.band]);
-    }
-    setText(labelEl, text);
+    const st = s.state;
     setText(earthBtn, pick(TXT.earth));
     earthBtn.hidden = !st || Math.hypot(s.lon, s.lat) < 3;
   }
@@ -149,13 +136,7 @@
       s.wanted = false;
       s.group.visible = false;
     }
-    if (box) {
-      box.classList.toggle("hidden", !any);
-      for (const h of box.querySelectorAll(".dso-credit-slot")) {
-        const s = slots[h.id.slice("dso-credit-".length)];
-        h.hidden = !(s && s.used);
-      }
-    }
+    if (box) box.classList.toggle("hidden", !any);
   }
 
   // o: { THREE, parent, camera, obj, ts (seconds), lowTier }
@@ -168,7 +149,7 @@
       const group = new o.THREE.Group();
       o.parent.add(group);
       const view = R.create(o.THREE, group, {
-        creditContainer: holder(slot), radius: RADIUS[slot], base: cfg.base, remoteBase: cfg.remoteBase,
+        radius: RADIUS[slot], base: cfg.base, remoteBase: cfg.remoteBase,
         lowTier: o.lowTier, reducedMotion: cfg.reducedMotion(), trueDistance: true, // SKY-155: the volume needs the real distance
         nearGrow: slot === "ck" ? 0.3 : 0, // SKY-155: about 30% larger at cockpit arrival, eased in with the volume
       });
@@ -195,8 +176,6 @@
     s.lat = Math.asin(Math.max(-1, Math.min(1, dir.y / len))) / DEG;
     overlay();
     box.classList.remove("hidden");
-    const h = holder(slot);
-    if (h) h.hidden = false;
     place();
     paint(s);
     return true;
@@ -220,14 +199,12 @@
   function debug() {
     const k = Object.keys(slots).find((n) => slots[n].used);
     if (!k) return null;
-    const s = slots[k], h = global.document.getElementById("dso-credit-" + k), a = h && h.querySelector("a.dso-credit");
-    const r = a && a.getBoundingClientRect();
+    const s = slots[k];
     return {
       slot: k, id: s.info.id, level: s.info.level, src: s.info.level ? "photo" : "morph", failed: s.info.failed,
       maxAngle: s.state && s.state.maxAngle != null ? s.state.maxAngle : s.info.maxAngle,
       volumeMix: s.state && s.state.volumeMix || 0, distance: s.state && s.state.D || 0, fill: s.state && s.state.fill || 0, // SKY-155: 0 = photograph, 1 = 3D volume
-      theta: s.state ? s.state.angle : 0, label: labelEl ? labelEl.textContent : "",
-      creditVisible: !!(r && r.width > 0 && r.height > 0), credit: a ? a.textContent : "",
+      theta: s.state ? s.state.angle : 0, label: labelOf(s),
     };
   }
 

@@ -149,24 +149,17 @@ test("cluster: the stars are as deep as the cluster is wide", () => {
 // The scene part, with three.js in node and a stand-in for the browser's Image.
 function rig(ok) {
   const THREE = require("../assets/vendor/three.min.js");
-  const made = [];
-  const container = {
-    ownerDocument: { createElement: () => ({ style: {}, addEventListener() {}, remove() { made.splice(made.indexOf(this), 1); } }) },
-    appendChild: (el) => made.push(el),
-  };
   const waiting = [];
   globalThis.Image = class { constructor() { this.width = 8; this.height = 8; this.complete = false; } set src(v) { if (v) waiting.push(() => { this.complete = true; (ok ? this.onload : this.onerror)(); }); } };
-  const view = R.create(THREE, new THREE.Group(), { photos: P, creditContainer: container, lowTier: true, reducedMotion: true });
-  return { THREE, view, made, load: () => waiting.splice(0).forEach((f) => f()) };
+  const view = R.create(THREE, new THREE.Group(), { photos: P, lowTier: true, reducedMotion: true });
+  return { THREE, view, load: () => waiting.splice(0).forEach((f) => f()) };
 }
 
-test("credit line: mounted only once the picture is up, removed on leaving", () => {
+test("photograph: labelled real once it is up, and the turn stays inside the limit", () => {
   const r = rig(true);
   const info = r.view.show({ id: "IC434", sub: "en", majAx: 6, minAx: 4, pa: 90 });
   assert.equal(info.maxAngle, 28);
-  assert.equal(r.made.length, 0);
   r.load();
-  assert.equal(r.made.length, 1);
   const st = r.view.update(0, new r.THREE.Vector3(0, 0, 4));
   assert.equal(st.label.vi, "Ảnh thật");
   assert.equal(r.view.update(1, new r.THREE.Vector3(4, 0, 0.1)).angle <= 28, true);
@@ -174,14 +167,12 @@ test("credit line: mounted only once the picture is up, removed on leaving", () 
   near(Math.atan2(back.x, back.z) * 180 / Math.PI, 28, 0.01);
   near(back.length(), 4, 1e-6);
   r.view.dispose();
-  assert.equal(r.made.length, 0);
 });
 
-test("credit line: none when the picture cannot be loaded", () => {
+test("photograph: no level when the picture cannot be loaded", () => {
   const r = rig(false);
   r.view.show({ id: "IC434", sub: "en", majAx: 6, minAx: 4, pa: 90 });
   r.load();
-  assert.equal(r.made.length, 0);
   assert.equal(r.view.update(0, new r.THREE.Vector3(0, 0, 4)).level, null);
 });
 

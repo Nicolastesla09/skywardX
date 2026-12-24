@@ -3832,8 +3832,17 @@ const dsoShown = async (page, slot, id) => {
   await page.waitForFunction(([slot, id]) => { const d = window.__skyDebug.dsoPhoto(); return !!d && d.slot === slot && d.id === id && !!d.level; }, [slot, id], { timeout: 60000 });
   return page.evaluate(() => window.__skyDebug.dsoPhoto());
 };
+// SKY-156: no honesty label and no credit line on the sky; the only words there are the button's own.
+const skyIsClean = async (page, where) => {
+  const s = await page.evaluate(() => {
+    const info = document.getElementById("dso-info"), b = document.getElementById("dso-earthview");
+    return { extra: document.querySelectorAll("#dso-label, a.dso-credit").length, text: info.innerText.trim(), button: b.hidden ? "" : b.innerText.trim() };
+  });
+  assert.equal(s.extra, 0, where + " has no label or credit on the sky");
+  assert.equal(s.text, s.button, where + " shows only the button");
+};
 
-test("SKY-127: Du hành and Soi 3D show the real photograph, its credit stays with the toolbars hidden, turned far it says illustration", { skip, timeout: 600000 }, async () => {
+test("SKY-127: Du hành and Soi 3D show the real photograph with no text on the sky, turned far it is labelled illustration for tests", { skip, timeout: 600000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();
   try {
@@ -3842,23 +3851,32 @@ test("SKY-127: Du hành and Soi 3D show the real photograph, its credit stays wi
       await page.evaluate((id) => window.__skyDebug.startCockpit(id, 1), id);
       const d = await dsoShown(page, "ck", id);
       assert.equal(d.src, "photo", id + " in Du hành");
-      assert.ok(d.creditVisible && d.credit.length > 3, id + " credit in Du hành");
+      await skyIsClean(page, id + " in Du hành");
       assert.match(d.label, /Ảnh thật/, id + " label");
     }
     for (const id of ["M82", "M87", "M104", "M31", "M42"]) {
       await page.evaluate((id) => window.__skyDebug.openOrbit(id), id);
       const d = await dsoShown(page, "orb", id);
       assert.equal(d.src, "photo", id + " in Soi 3D");
-      assert.ok(d.creditVisible && d.credit.length > 3, id + " credit in Soi 3D");
+      await skyIsClean(page, id + " in Soi 3D");
     }
     await page.evaluate(() => window.__skyDebug.openOrbit("M82"));
     await dsoShown(page, "orb", "M82");
     await page.evaluate(() => document.getElementById("btn-immersive").click());
     await page.waitForTimeout(600);
-    assert.ok((await page.evaluate(() => window.__skyDebug.dsoPhoto())).creditVisible, "credit with the toolbars hidden");
+    const hidden = () => page.evaluate(() => document.getElementById("dso-info").getClientRects().length);
+    assert.equal(await hidden(), 0, "nothing of the overlay with the toolbars hidden");
+    assert.equal(await page.evaluate(() => document.querySelectorAll("#dso-label, a.dso-credit").length), 0);
     await page.evaluate(() => window.__skyDebug.setView(0, 70));
     await page.waitForFunction(() => /dựng/i.test((window.__skyDebug.dsoPhoto() || {}).label || ""), null, { timeout: 15000, polling: "raf" });
     await page.waitForFunction(() => { const d = window.__skyDebug.dsoPhoto(); return d.theta <= d.maxAngle + 1; }, null, { timeout: 20000 });
+    assert.equal(await hidden(), 0, "nothing of the overlay, turned far with the toolbars hidden");
+    // with the toolbars back and the object still turned, the button is the only thing there
+    await page.evaluate(() => document.getElementById("btn-immersive-show").click());
+    await page.waitForFunction(() => document.getElementById("dso-info").getClientRects().length > 0, null, { timeout: 15000 });
+    await page.evaluate(() => window.__skyDebug.setView(0, 70));
+    await page.waitForFunction(() => !document.getElementById("dso-earthview").hidden, null, { timeout: 15000, polling: "raf" });
+    await skyIsClean(page, "M82 turned far");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
@@ -4045,6 +4063,19 @@ test("SKY-131: the Nebula gallery filters, opens the object with its photo and c
       await page.click("#dso-view .dso-close");
       await page.waitForFunction(() => !document.getElementById("dso-view"));
       assert.equal(await page.evaluate(() => document.querySelectorAll("#dso-sources li").length), n.items, "every picture is listed with its source");
+      // SKY-156: the credits are no longer on the sky, so the list and the sheet must carry the licence links
+      const cc = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll("#dso-sources li")].filter((li) => /CC BY/.test(li.textContent));
+        return { rows: rows.length, bare: rows.filter((li) => !li.querySelector('a[href*="creativecommons.org"]')).length };
+      });
+      assert.ok(cc.rows > 0, "there are CC BY pictures");
+      assert.equal(cc.bare, 0, "every CC BY picture links its licence");
+      await page.click("#btn-close-detail");
+      await open();
+      await page.click('.dso-tile[data-id="M82"]');
+      await page.waitForFunction(() => (document.querySelector("#det-photo .dso-credit-text") || {}).textContent?.includes(window.SkyDsoPhotos.get("M82").credit));
+      const licence = await page.evaluate(() => [...document.querySelectorAll("#det-photo .dso-links a")].find((a) => /^Giấy phép: /.test(a.textContent))?.href || "");
+      assert.match(licence, /^https:\/\/(www\.nasa\.gov|creativecommons\.org)\//, "M82's sheet links its licence");
       assert.deepEqual(errors, []);
       await page.close();
     }

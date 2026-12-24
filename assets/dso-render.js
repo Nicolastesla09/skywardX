@@ -13,8 +13,7 @@
 
    Axes of the group: seen from Earth the camera is on +z, north is +y, east is -x. The longer side of the picture is
    2 * options.radius units. A camDir longer than 1.5 radii is also taken as the camera distance.
-   options: creditContainer (an element with position:relative; the credit line is put there once the picture is up),
-   radius (1), base ("./assets/dso/"), remoteBase (where -l comes from; default base),
+   options: radius (1), base ("./assets/dso/"), remoteBase (where -l comes from; default base),
    lowTier, reducedMotion, photos (window.SkyDsoPhotos), morph (window.DsoMorph).
 
    Pure parts are in api.math. Needs THREE r149 (WebGL2) only in create(). */
@@ -459,27 +458,6 @@
     return { text: item.credit + " · " + item.lic, href: item.page, licHref };
   }
 
-  // One small line in the corner of the picture; it stays when the toolbars are hidden. A tap on the cut line opens
-  // it, the next tap on the link opens the source page. Returns the element (remove() it on leaving).
-  function mountCredit(container, item) {
-    const c = credit(item);
-    if (!c) return null;
-    const doc = container.ownerDocument, el = doc.createElement("a");
-    el.className = "dso-credit";
-    el.href = c.href;
-    el.target = "_blank";
-    el.rel = "noopener";
-    el.textContent = c.text;
-    el.style.cssText = "position:absolute;right:6px;bottom:4px;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;" +
-      "text-overflow:ellipsis;font:11px/1.35 system-ui,sans-serif;color:rgba(244,240,232,.78);text-shadow:0 0 3px #000,0 0 3px #000;" +
-      "text-decoration:none;pointer-events:auto;z-index:5";
-    el.addEventListener("click", (e) => {
-      if (el.scrollWidth > el.clientWidth) { e.preventDefault(); el.style.whiteSpace = "normal"; el.style.textAlign = "right"; }
-    });
-    container.appendChild(el);
-    return el;
-  }
-
   const LABEL = {
     real: { vi: "Ảnh thật", en: "Real photo" },
     depth: { vi: "Ảnh thật · chiều sâu minh hoạ", en: "Real photo · depth illustrative" },
@@ -821,7 +799,6 @@
       const img = texture.image;
       state.lumAt = state.kind === "relief" ? brightness(img) : null;
       surface(state, texture, state.lumAt);
-      if (opt.creditContainer) state.line = mountCredit(opt.creditContainer, state.item);
       state.level = "m";
       if (state.kind === "flat") drop(state.points);
       else loadParticles(state, img);
@@ -856,7 +833,6 @@
       drop(cur.meshes);
       drop(cur.points);
       drop(cur.volume);
-      if (cur.line) cur.line.remove();
       cur = null;
     }
 
@@ -981,7 +957,7 @@
     return { show, update, settle, dispose };
   }
 
-  const api = { create, credit, mountCredit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples, buildVolume, buildStars, starBudget, volumeMix, fillMix, fillOf, fbm } };
+  const api = { create, credit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples, buildVolume, buildStars, starBudget, volumeMix, fillMix, fillOf, fbm } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyDsoRender = api;
 })(typeof window !== "undefined" ? window : globalThis);

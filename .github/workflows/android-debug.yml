@@ -1,0 +1,68 @@
+name: Android debug build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/sky-155-android-release-checks
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install and sync web assets
+        working-directory: mobile
+        env:
+          PUBLIC_SITE_ORIGIN: https://skywardx.pages.dev
+          SKYWARD_API_ORIGIN: https://skywardx-api.pmnicolas0309.workers.dev
+        run: |
+          export GOOGLE_WEB_CLIENT_ID=$(awk -F'"' '/^GOOGLE_WEB_CLIENT_ID = / {print $2; exit}' ../worker/wrangler.toml)
+          test -n "$GOOGLE_WEB_CLIENT_ID"
+          npm ci
+          npm run sync
+
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: bash gradlew :app:assembleDebug
+
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          APK=$(find mobile/android/app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          test -n "$APK"
+          echo "APK: $APK"
+
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -n 1)
+          "$AAPT" dump permissions "$APK" | tee permissions.txt
+          grep -q 'android.permission.RECORD_AUDIO' permissions.txt
+
+          mkdir apk-extract
+          unzip -q "$APK" -d apk-extract
+          grep -Fq 'com.getcapacitor.community.speechrecognition.SpeechRecognition' apk-extract/assets/capacitor.plugins.json
+          for f in mars_2k.jpg mars_nrm_1k.png moon_2k.jpg moon_nrm_1k.png mercury_2k.jpg mercury_nrm_1k.png; do
+            test -f "apk-extract/assets/public/assets/planets/$f"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skywardx-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+          if-no-files-found: error

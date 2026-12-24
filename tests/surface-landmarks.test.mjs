@@ -44,5 +44,9 @@ test("landmarks on bodies with a verified texture carry coordinates the orbit vi
     for (const x of L.landmarksFor(id)) assert.ok(Number.isFinite(x.lat) && Number.isFinite(x.lon) && Math.abs(x.lon) <= 180 && Math.abs(x.lat) <= 90, id + " " + x.en);
   }
   // textures of these bodies are not georeferenced, so a fly-to would land on the wrong spot
-  for (const id of ["Jupiter", "Saturn", "Venus", "Mercury", "Pluto"]) assert.equal(L.canFly(id), false, id);
+  for (const id of ["Jupiter", "Saturn", "Venus", "Mercury"]) assert.equal(L.canFly(id), false, id);
+  // SKY-159: Pluto wears the New Horizons map, so its heart can be pinned
+  assert.equal(L.canFly("Pluto"), true);
+  const heart = L.landmarksFor("Pluto")[0];
+  assert.deepEqual([heart.lat, heart.lon], [25, 175]);
 });

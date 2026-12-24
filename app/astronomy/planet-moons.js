@@ -78,7 +78,9 @@
         toEcl(s.x, s.y, s.z, o);
       } else {
         if (!B) B = basis(A, parent, ms);
-        const th = (2 * Math.PI * (((ms - J2000_MS) / DAY / m.periodD) % 1)) * (m.retro ? -1 : 1);
+        // SKY-159: Charon and Pluto keep one face to each other, so Charon stands over Pluto's longitude 0 (IAU W)
+        const th = m.id === "Charon" ? A.RotationAxis(parent, toTime(A, ms)).spin * (Math.PI / 180)
+          : (2 * Math.PI * (((ms - J2000_MS) / DAY / m.periodD) % 1)) * (m.retro ? -1 : 1);
         const r = m.aKm / KM_AU, c = Math.cos(th) * r, s = Math.sin(th) * r;
         toEcl(c * B.U.x + s * B.V.x, c * B.U.y + s * B.V.y, c * B.U.z + s * B.V.z, o);
       }

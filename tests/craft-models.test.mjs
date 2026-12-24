@@ -21,7 +21,7 @@ function geometryOk(m, label) {
     let max = 0;
     for (let i = 0; i < g.index.count; i++) max = Math.max(max, g.index.getX(i));
     assert.ok(max < P.count, label + ": index in range");
-    assert.ok(mesh.material && mesh.material.isMeshPhongMaterial, label + ": lit kit material");
+    assert.ok(mesh.material && mesh.material.isMeshStandardMaterial, label + ": lit kit material");
   });
 }
 

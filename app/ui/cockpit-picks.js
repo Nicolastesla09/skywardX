@@ -41,7 +41,7 @@
     const list = SM.listFor(parent);
     const exact = {};
     if (list.some((m) => m.exact) && A) SM.positions(A, parent, ms).forEach((o) => { exact[o.id] = o; });
-    const d = moonDistances(list, parent === "Saturn" ? 2.6 : 1.7, fit);
+    const d = moonDistances(list, parent === "Saturn" ? 2.6 : parent === "Pluto" ? 2.4 : 1.7, fit);
     return list.map((m, i) => {
       const th = moonAngle(m, ms, m.exact ? exact[m.id] : null), r = R * d[i], c = Math.cos(th) * r, s = Math.sin(th) * r;
       return { m, rel: [U[0] * c + V[0] * s, U[1] * c + V[1] * s, U[2] * c + V[2] * s] };
@@ -105,7 +105,7 @@
         w = [o.centre[0] + rel[0] * k, o.centre[1] + rel[1] * k, o.centre[2] + rel[2] * k];
         p = o.project(w[0], w[1], w[2]);
         k -= 0.06;
-      } while (k > 0.4 && blocked(p));
+      } while (k > (o.parent === "Pluto" ? 0.75 : 0.4) && blocked(p));   // SKY-159: Charon is never drawn onto Pluto to make room
       if (!p.visible || p.x < -20 || p.x > o.cw + 20 || p.y < -20 || p.y > o.ch + 20) return;
       if (o.disc && dist(w) > dCentre && Math.hypot(p.x - o.disc.x, p.y - o.disc.y) < o.disc.r) return;   // behind the planet
       shown.push({ m, p, r: Math.max(2.5, Math.min(6, 2.5 + 3.5 * m.rKm / 2575)) });

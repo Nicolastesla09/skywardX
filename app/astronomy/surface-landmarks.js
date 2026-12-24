@@ -76,14 +76,15 @@
   };
 
   /* Planetocentric latitude and east-positive longitude (−180..180), degrees. Only for bodies whose orbit-view
-     texture is georeferenced (SkyOrbitRealtime.TEX_LON0 verified: Earth, Moon, Mars); a pin elsewhere would miss.
+     texture is georeferenced (SkyOrbitRealtime.TEX_LON0 verified: Earth, Moon, Mars, Pluto); a pin elsewhere would miss.
      Mars: USGS Gazetteer of Planetary Nomenclature; Moon: same; Earth: survey coordinates. */
   const POS = {
     "Olympus Mons": [18.65, -133.8], "Valles Marineris": [-13.9, -59.2], "Hellas Planitia": [-42.4, 70.5],
     "Mount Everest": [27.988, 86.925], "Challenger Deep (Mariana Trench)": [11.373, 142.591],
     "South Pole–Aitken basin": [-53.0, -169.0], "Mons Huygens": [19.92, -2.86],
+    "Sputnik Planitia": [25, 175],
   };
-  const FLY = { Earth: 1, Moon: 1, Mars: 1 };
+  const FLY = { Earth: 1, Moon: 1, Mars: 1, Pluto: 1 };
   Object.keys(FLY).forEach((id) => DATA[id].forEach((x) => {
     const c = POS[x.en];
     if (c) { x.lat = c[0]; x.lon = c[1]; }

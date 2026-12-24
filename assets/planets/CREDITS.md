@@ -11,6 +11,15 @@ The following WebP maps are resized or re-encoded to 2048×1024 from the origina
 
 The existing 1k textures used by the globe, dome and cockpit views are unchanged.
 
+## Pluto and Charon (New Horizons, July 2015)
+
+| File | Source | Credit |
+|---|---|---|
+| pluto_2k.webp | NASA Pluto Global Color Map | Pluto: NASA/JHUAPL/SwRI, New Horizons global color map, colours muted by SkywardX |
+| charon_1k.webp | USGS Charon New Horizons Global Mosaic 300 m (July 2017) | Charon: NASA/JHUAPL/SwRI/USGS, global mosaic 300 m (2017), pole tint by SkywardX |
+
+Longitude 0 is in the middle of both maps. South of about 30-38 degrees nothing was ever photographed (polar night during the flyby): that part is a plain, featureless tone. Scripts: `tools/models/`.
+
 ## Saturn's rings
 
 | File | Source | Author / credit |

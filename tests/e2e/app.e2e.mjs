@@ -4614,3 +4614,51 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
 
 // last line of the file: every test() above has registered by now
 if (SHARD) console.log("e2e shard " + SHARD.job + "/" + SHARD.jobs + ": " + testsRun + " of " + testsSeen + " tests");
+
+test("SKY-159: Bề Mặt shows Pluto with the New Horizons map, never the surface of Mars; Charon wears its own", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 412, 900), got = [];
+    page.on("request", (r) => got.push(r.url()));
+    await page.evaluate(() => window.__skyDebug.openOrbit("Pluto"));
+    await page.waitForFunction(() => /pluto_2k\.webp$/.test((window.SkyWebGLEngine.debugOrbitBody() || {}).map || ""), null, { timeout: 30000 });
+    const o = await page.evaluate(() => window.SkyWebGLEngine.debugOrbitBody());
+    assert.ok(o.defines.includes("SMOOTH_ROCK") && !o.defines.includes("SURF_MARS"), JSON.stringify(o));
+    await page.waitForTimeout(1500);
+    assert.ok(got.some((u) => /charon_1k\.webp$/.test(u)), "Charon's map is fetched when the moon is drawn");
+    assert.deepEqual(got.filter((u) => /\/mars[^/]*$/.test(u)), [], "nothing of Mars is asked for");
+    // north up on screen (the IAU axis points below the ecliptic), opening on the heart
+    const aim = await page.evaluate(() => { const E = window.SkyWebGLEngine; return { c: E.pickOrbitSurface(0, 0), n: E.worldDirForBodyLatLon(90, 0) }; });
+    assert.ok(Math.abs(aim.c.lat - 18) < 3 && Math.abs(aim.c.lon - 175) < 3, "centre " + JSON.stringify(aim.c));
+    assert.ok(aim.n.latDeg > 88, "north pole up " + JSON.stringify(aim.n));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-161: the cockpit planet wears Bề Mặt's surface (Earth with clouds); a weak phone keeps the simple ball", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 412, 900);
+    const look = (id) => page.evaluate((id) => {
+      const ck = window.SkyWebGLEngine.cockpit, g = ck.planetMeshes[id], full = g.userData.full;
+      return { full: !!(full && full.pole.visible), simple: g.children[0].visible, cloud: !!(full && full.cloud), defines: full ? Object.keys(full.mat.defines) : [] };
+    }, id);
+    const fly = async (id, tier) => {
+      await page.evaluate(([id, tier]) => { window.SkyWebGLEngine.setQualityTier(tier); window.__skyDebug.startCockpit(id, 1); }, [id, tier]);
+      await page.waitForFunction((id) => { const g = window.SkyWebGLEngine.cockpit.planetMeshes[id]; return g && g.visible; }, id, { timeout: 30000 });
+      await page.waitForTimeout(800);
+    };
+    for (const [id, kind] of [["Earth", "SURF_EARTH"], ["Mars", "SURF_MARS"], ["Saturn", "SATURN"]]) {
+      await fly(id, "high");
+      const o = await look(id);
+      assert.ok(o.full && !o.simple && o.defines.includes(kind), id + " " + JSON.stringify(o));
+      assert.equal(o.cloud, id === "Earth", id);
+    }
+    await fly("Jupiter", "low");
+    const low = await look("Jupiter");
+    assert.ok(!low.full && low.simple, JSON.stringify(low));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});

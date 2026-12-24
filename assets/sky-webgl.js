@@ -1290,6 +1290,7 @@
     Jupiter: { map: "./assets/planets/jupiter_2k.webp" },
     Saturn:  { map: "./assets/planets/saturn_2k.webp" },   // the ring profile is one small file, loaded at start (SkyRings.MAP_URL)
     Neptune: { map: "./assets/planets/neptune_2k.webp" },
+    Pluto:   { map: "./assets/planets/pluto_2k.webp" },   // SKY-159: New Horizons
     Moon:    { map: "./assets/planets/moon_2k.jpg",    nrm: "./assets/planets/moon_nrm_1k.png" },
     Mars:    { map: "./assets/planets/mars_2k.jpg",    nrm: "./assets/planets/mars_nrm_1k.png" },
     Mercury: { map: "./assets/planets/mercury_2k.jpg", nrm: "./assets/planets/mercury_nrm_1k.png" },
@@ -1859,6 +1860,13 @@
     root.scale.set(1, 1, -1);
   }
 
+  /* SKY-159: Pluto's IAU north points below the ecliptic. Its whole anchored frame (sky, Sun, globe, moon) is turned so that
+     north is up on screen; drags and lat / lon readouts then work as for any other world. */
+  const NORTH_UP = { Pluto: 1 };
+  function northUpTurn(THREE, poleWorld) {
+    return new THREE.Quaternion().setFromUnitVectors(poleWorld.clone().normalize(), new THREE.Vector3(0, 1, 0));
+  }
+
   // Pure helper: EQJ vector -> orbit/cockpit world frame, for a sky anchored on (raDeg, decDeg).
   // Returns a Matrix3 whose rows are (-r, u, -f) applied after the EQJ->local y/z swap (det +1).
   function eqjToWorldMat(THREE, raDeg, decDeg, out) {
@@ -2320,8 +2328,11 @@
     warpGeo.setAttribute("color", new THREE.BufferAttribute(warpCol, 3));
     const warpLines = new THREE.LineSegments(
       warpGeo,
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+      new THREE.LineBasicMaterial({ vertexColors: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
     );
+    // opaque queue, after the sky (-3) and before everything else: nothing of the drifting dust shows on a solid body
+    skyBox.renderOrder = -3;
+    warpLines.renderOrder = -2;
     rig.add(warpLines);
 
     // Receding Origin Earth behind canopy (+Z axis)
@@ -2522,7 +2533,8 @@
     const PI = Math.PI;
     function archetypeFor(id) { return ARCH[id] || "satellite"; }
 
-    /* ---------- shared kit: Phong materials (cheap on phones, crisp highlights) + three small canvas textures ---------- */
+    /* ---------- shared kit: standard (metal / roughness) materials + three small canvas textures. SKY-160: craftHeroFrame gives
+       them the same ending and surroundings as NASA's own models (assets/craft-models.js) ---------- */
     function canvasTex(THREE, doc, w, h, draw, aniso) {
       if (!doc || typeof doc.createElement !== "function") return null;
       try {
@@ -2533,6 +2545,7 @@
         draw(g, w, h);
         const t = new THREE.CanvasTexture(c);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.encoding = THREE.sRGBEncoding;
         t.anisotropy = Math.max(1, aniso || 1);
         return t;
       } catch (_) { return null; }
@@ -2574,23 +2587,28 @@
         gold: canvasTex(THREE, doc, 64, 128, drawCells("#6e4216", "#c88f40", "#26180a", "rgba(240,220,170,0.6)"), an),
         blue: canvasTex(THREE, doc, 64, 128, drawCells("#111d44", "#3b5fae", "#080c18", "rgba(180,200,240,0.5)"), an),
       };
-      const P = (o) => new THREE.MeshPhongMaterial(o);
+      /* colours are written as they look (sRGB); the lighting wants them linear */
+      const P = (o) => {
+        const m = new THREE.MeshStandardMaterial(o);
+        m.color.convertSRGBToLinear();
+        return m;
+      };
       const D = THREE.DoubleSide;
       const mat = {
-        white: P({ color: 0xe8e6df, specular: 0x2e2e2e, shininess: 14, map: tex.foil }),
-        silver: P({ color: 0xc2c7cf, specular: 0x8c8c8c, shininess: 55, map: tex.foil }),
-        gold: P({ color: 0xe2a63a, specular: 0xffd27a, shininess: 70, map: tex.foil }),
-        soyuz: P({ color: 0x8f9877, specular: 0x333333, shininess: 18, map: tex.foil }),
-        truss: P({ color: 0xb6bac2, specular: 0x666666, shininess: 40 }),
-        dark: P({ color: 0x2b2f36, specular: 0x222222, shininess: 20, side: D }),
-        black: P({ color: 0x111317, specular: 0x3a3a3a, shininess: 32 }),
-        radiator: P({ color: 0xf2f1eb, specular: 0x555555, shininess: 22 }),
-        dish: P({ color: 0xeeebe2, specular: 0x444444, shininess: 26, side: D }),
-        solarGold: P({ color: tex.gold ? 0xffffff : 0xa0662a, specular: 0xffe2a8, shininess: 90, map: tex.gold }),
-        solarBlue: P({ color: tex.blue ? 0xffffff : 0x22386e, specular: 0xbfd4ff, shininess: 90, map: tex.blue }),
-        solarBack: P({ color: 0xcdc7b6, specular: 0x222222, shininess: 10 }),
-        mirror: P({ color: 0xf3be46, specular: 0xfff0c0, shininess: 140, emissive: 0x2a1a00 }),
-        kapton: P({ color: 0xb4c0d2, specular: 0xe8f0ff, shininess: 85, emissive: 0x06080c, map: tex.foil, side: D }),
+        white: P({ color: 0xe8e6df, metalness: 0.1, roughness: 0.6, map: tex.foil }),
+        silver: P({ color: 0xc2c7cf, metalness: 0.85, roughness: 0.4 }),   // wrinkles come from the relief, not a patchy map
+        gold: P({ color: 0xffcf5a, metalness: 1, roughness: 0.3 }),   // bright yellow Kapton foil, as in the clean-room photographs
+        soyuz: P({ color: 0x8f9877, metalness: 0.1, roughness: 0.7, map: tex.foil }),
+        truss: P({ color: 0xb6bac2, metalness: 0.6, roughness: 0.5 }),
+        dark: P({ color: 0x2b2f36, metalness: 0.3, roughness: 0.6, side: D }),
+        black: P({ color: 0x17191e, metalness: 0.2, roughness: 0.45 }),
+        radiator: P({ color: 0xf2f1eb, metalness: 0.05, roughness: 0.55 }),
+        dish: P({ color: 0xeeebe2, metalness: 0.1, roughness: 0.55, side: D }),
+        solarGold: P({ color: tex.gold ? 0xffffff : 0xa0662a, metalness: 0.45, roughness: 0.34, map: tex.gold }),
+        solarBlue: P({ color: tex.blue ? 0xffffff : 0x22386e, metalness: 0.45, roughness: 0.28, map: tex.blue }),
+        solarBack: P({ color: 0xcdc7b6, metalness: 0.1, roughness: 0.7 }),
+        mirror: P({ color: 0xf3be46, metalness: 1, roughness: 0.14, emissive: 0x0a0600 }),
+        kapton: P({ color: 0xb4c0d2, metalness: 0.85, roughness: 0.32, map: tex.foil, side: D }),
       };
       return {
         mat, tex,
@@ -3114,19 +3132,20 @@
       B.pop();
     }
     function buildNewHorizons(B) {
-      B.cyl("gold", 1.25, 1.25, 0.72, "y", 0, 0, 0, { seg: 3, scale: [1.1, 1, 0.9] });
+      B.cyl("gold", 1.25, 1.25, 0.72, "y", 0, 0, 0, { seg: 3, scale: [0.95, 1, 1.1], t0: PI });   // flat short side toward the RTG
       B.cyl("silver", 0.3, 0.42, 0.22, "y", 0, 0.47, 0);
       dish(B, "dish", 1.05, 0.3, 0, 0.58, 0, 0, 1, 0, true);
-      B.strut("truss", [0, 0, 1.0], [0, -0.06, 1.45], 0.08, { seg: 6 });
+      B.cyl("gold", 0.99, 0.38, 0.27, "y", 0, 0.68, 0, { seg: B.seg(24), open: true });   // foil blanket under the dish
+      B.strut("truss", [0, 0, 0.66], [0, -0.06, 1.45], 0.08, { seg: 6 });
       B.push(0, -0.08, 1.95);
       B.cyl("black", 0.21, 0.21, 1.05, "z", 0, 0, 0, { seg: 12 });
       for (let k = 0; k < 4; k++) B.box("black", 0.64, 0.025, 0.95, 0, 0, 0, 0, 0, (k * PI) / 4);
       B.pop();
       B.tag("rtg");
-      B.cyl("silver", 0.11, 0.11, 0.62, "x", -0.75, -0.12, -0.35, { seg: 12 });     // LORRI
-      B.box("gold", 0.32, 0.3, 0.4, 0.62, -0.12, -0.3);                             // Ralph
-      B.box("silver", 0.22, 0.2, 0.3, -0.25, -0.12, -0.55);                         // Alice
-      dish(B, "dish", 0.2, 0.06, 0.95, -0.2, -0.45, 1, 0, -0.3, false);              // SWAP
+      B.cyl("silver", 0.11, 0.11, 0.62, "x", -0.7, -0.12, 0.1, { seg: 12 });       // LORRI
+      B.box("gold", 0.32, 0.3, 0.4, 0.62, -0.12, 0.08);                             // Ralph
+      B.box("silver", 0.22, 0.2, 0.3, -0.25, -0.12, -0.5);                          // Alice
+      dish(B, "dish", 0.2, 0.06, 0.95, -0.2, 0.3, 1, 0, -0.3, false);               // SWAP
     }
     function buildParker(B) {
       B.cyl("radiator", 1.15, 1.15, 0.115, "z", 0, 0, 1.1, { seg: B.seg(32) });     // heat shield, white sun face
@@ -3259,37 +3278,62 @@
   })();
   /* @craft-models:end */
 
-  /* cockpit hero for a spacecraft: lights stay put while the pivot turns; one model kept in memory at a time */
+  /* cockpit hero for a spacecraft: lights stay put while the pivot turns; one model kept in memory at a time.
+     SKY-160: the procedural model shows at once; where NASA published one, its file is fetched and takes over when in. */
   function craftHeroFrame(THREE, ck, obj, timeSec, spinRad, p) {
+    const CF = global.SkyCraftFiles;
     if (!ck.craftHero) {
       const root = new THREE.Group(), pivot = new THREE.Group(), aim = new THREE.Object3D();
-      const key = new THREE.DirectionalLight(0xfff2de, 1.05); key.position.set(-3, 2.6, 4); key.target = aim;
-      const rim = new THREE.DirectionalLight(0x9fc0ff, 0.45); rim.position.set(3.5, 0.8, -3); rim.target = aim;
-      root.add(pivot, aim, key, rim, new THREE.HemisphereLight(0xa3b8dc, 0x262c38, 0.55));
+      // hard sunlight from one side, a faint cold return and just enough fill for the shadow side to be read
+      const key = new THREE.DirectionalLight(0xfff2de, 1.0); key.position.set(-3, 2.6, 4); key.target = aim;
+      const rim = new THREE.DirectionalLight(0xc6d2ea, 0.2); rim.position.set(3.5, 0.8, -3); rim.target = aim;
+      root.add(pivot, aim, key, rim, new THREE.HemisphereLight(0xaaaeb8, 0x27292e, 0.16));
       root.visible = false;
       ck.heroGroup.add(root);
-      ck.craftHero = root; ck.craftPivot = pivot; ck.craftModel = null;
+      ck.craftHero = root; ck.craftPivot = pivot; ck.craftModel = null; ck.craftFile = null;
     }
     const low = engine.qualityTier === "low", mkey = obj.id + (low ? ":low" : "");
+    const env = CF ? CF.environment(THREE, engine.renderer, !!CF.NEAR_EARTH[obj.id]) : null;
+    const anisotropy = engine.renderer && engine.renderer.capabilities ? Math.min(4, engine.renderer.capabilities.getMaxAnisotropy()) : 1;
     if (!ck.craftModel || ck.craftModel.key !== mkey) {
       if (ck.craftModel) ck.craftModel.dispose();
       if (!ck.craftKit) {
-        const r = engine.renderer;
-        ck.craftKit = SkyCraftModels.createKit(THREE, { anisotropy: r && r.capabilities ? r.capabilities.getMaxAnisotropy() : 1 });
+        ck.craftKit = SkyCraftModels.createKit(THREE, { anisotropy });
+        if (CF) Object.keys(ck.craftKit.mat).forEach((k) => CF.dress(THREE, ck.craftKit.mat[k], { relief: k === "gold" || k === "kapton" || k === "silver" ? "foil" : "", freq: k === "gold" ? 34 : 14 }));
       }
+      Object.keys(ck.craftKit.mat).forEach((k) => {
+        const m = ck.craftKit.mat[k];
+        if (!m.envMap !== !env) m.needsUpdate = true;
+        m.envMap = env;
+      });
       const m = SkyCraftModels.build(THREE, obj.id, ck.craftKit, { low });
       m.key = mkey;
+      if (!ck.craftModel || ck.craftModel.id !== obj.id) ck.craftArriveT = ck.craftSpin0 = null;   // a tier change keeps the pose
       ck.craftModel = m;
       ck.craftPivot.add(m.group);
-      ck.craftPivot.scale.setScalar(m.fitScale);
-      ck.craftArriveT = null;
     }
-    const M = ck.craftModel, prog = (p && p.ckProgress) || 0;
+    // the file model wanted now (Voyager 1 and 2 share one); the ISS is too heavy to start on a weak phone, but one already
+    // loaded is not thrown away when the frame rate dips
+    let name = CF ? CF.fileFor(obj.id) : null;
+    if (low && name === "iss" && !(ck.craftFile && ck.craftFile.name === "iss")) name = null;
+    if ((ck.craftFile ? ck.craftFile.name : null) !== name) {
+      if (ck.craftFile && ck.craftFile.model) ck.craftFile.model.dispose();
+      const want = (ck.craftFile = name ? { name, model: null, failed: false } : null);
+      if (want) CF.load(THREE, name, { env, anisotropy }).then(
+        (model) => { if (ck.craftFile === want) { want.model = model; ck.craftPivot.add(model.group); ck.craftSpin0 = ck.craftArriveT = null; } else model.dispose(); },   // the chosen pose, from now
+        () => { want.failed = true; });   // the procedural model stays; asked again only after another craft was shown
+    }
+    const F = ck.craftFile && ck.craftFile.model, M = ck.craftModel, prog = (p && p.ckProgress) || 0;
+    M.group.visible = !F;
+    ck.craftPivot.scale.setScalar(F ? F.fit : M.fitScale);
     if (prog >= 0.99) { if (ck.craftArriveT == null) ck.craftArriveT = timeSec; } else ck.craftArriveT = null;
-    // arrive on the curated three-quarter view, then turn slowly; on the way in it only sways
-    const yaw = spinRad != null ? M.phase + spinRad
-      : M.phase + (ck.craftArriveT != null ? (timeSec - ck.craftArriveT) * 0.12 : 0.16 * Math.sin(timeSec * 0.35));
-    ck.craftPivot.rotation.set(M.tilt, yaw, 0);
+    // arrive on the curated three-quarter view, then turn slowly; on the way in it only sways. The app's spin angle has
+    // been running since it opened, so only what it turns after this arrival counts.
+    const phase = F ? F.view.yaw : M.phase;
+    if (spinRad != null && (ck.craftSpin0 == null || prog < 0.99)) ck.craftSpin0 = spinRad;
+    const yaw = spinRad != null ? phase + spinRad - ck.craftSpin0 + (prog < 0.99 ? 0.16 * Math.sin(timeSec * 0.35) : 0)
+      : phase + (ck.craftArriveT != null ? (timeSec - ck.craftArriveT) * 0.12 : 0.16 * Math.sin(timeSec * 0.35));
+    ck.craftPivot.rotation.set(F ? F.view.tilt : M.tilt, yaw, 0);
     ck.craftHero.visible = true;
   }
 
@@ -3298,6 +3342,88 @@
     if (!A) return;
     camera.updateMatrixWorld(true);
     A.frame(slot, { THREE, parent, camera, obj, ts: timeSec, lowTier: engine.qualityTier === "low" });
+  }
+
+  /* SKY-159: the longitude and latitude a world shows on arrival (Pluto: the heart) */
+  const COCKPIT_FACE = { Pluto: { lat: 18, lon: 175 } };
+  /* SKY-161: the destination planet drawn as Bề Mặt draws it: its own surface shader, Earth's clouds, the air on the limb,
+     lit from the cockpit's fixed Sun. Returns false where the simple ball must do (no shaders, weak phone). */
+  function cockpitPlanet(THREE, ck, id, group, spin, timeSec, sun) {
+    const orb = engine.orbit, look = BODY_LOOK[id];
+    if (ck.plainFor !== id) { ck.plainFor = id; ck.plain = engine.qualityTier === "low"; }   // not switched mid-view
+    if (!look || !orb || !orb.useOS || ck.plain) return false;
+    let g = group.userData.full;
+    if (!g) {
+      const pole = new THREE.Group(), turn = new THREE.Group();
+      pole.add(turn);
+      const mat = getOrbitPlanetMaterial(THREE, look.kind, ck.surfaceMats || (ck.surfaceMats = {}));
+      turn.add(new THREE.Mesh(orb.planetMesh.geometry, mat));
+      let cloud = null, atmo = null;
+      if (id === "Earth") {
+        cloud = orb.earthCloudMat.clone();
+        turn.add(new THREE.Mesh(orb.earthCloudMesh.geometry, cloud));
+      }
+      if (look.atmo) {
+        atmo = orb.atmoMat.clone();
+        const shell = new THREE.Mesh(orb.atmoMesh.geometry, atmo);
+        shell.scale.setScalar(look.atmo.scale);
+        pole.add(shell);
+      }
+      const ring = id === "Saturn" ? group.children[1] : null;
+      const ringN = new THREE.Vector3(0, 0, 1);
+      if (ring) {
+        ringN.applyEuler(ring.rotation);
+        if (ringN.y < 0) ringN.negate();
+        pole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ringN);
+      } else if (COCKPIT_FACE[id]) pole.rotation.x = COCKPIT_FACE[id].lat * DEG;
+      else pole.rotation.z = look.tilt * DEG;
+      group.add(pole);
+      g = group.userData.full = { pole, turn, mat, cloud, atmo, ringN };
+    }
+    g.turn.rotation.y = spin;
+    const u = g.mat.uniforms, tex = (k) => engine.textures[k] || null, lc = id.toLowerCase();
+    const map = tex(lc + "_map_hd") || (look.tex ? tex(look.tex) : null);
+    u.uMap.value = map; u.uHasMap.value = map ? 1 : 0;
+    const nrm = tex(lc + "_nrm_hd");
+    u.uNrm.value = nrm; u.uHasNrm.value = nrm ? 1 : 0;
+    u.uBaseColor.value.set(look.base);
+    u.uSunDir.value.copy(sun);
+    u.uTime.value = timeSec; u.uCamDist.value = 6;   // seen from well off: no close-up grain
+    u.uSeed.value = look.seed; u.uExposure.value = look.exp; u.uSunI.value = look.sunI;
+    if (look.tint) u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
+    u.uSat.value = look.sat || 1;
+    if (look.atmo) { u.uAtmoDay.value.set(look.atmo.day); u.uAtmoTwi.value.set(look.atmo.twi); }
+    u.uAtmoAmt.value = look.surfAtmo || 0;
+    if (look.jet) { u.uJetAmp.value = look.jet.amp; u.uJetFreq.value = look.jet.freq; u.uFlowRate.value = look.jet.rate; }
+    if (look.kind === "jupiter") u.uGrsSpin.value = tex("jupiter_map_hd") ? 0.25 : 0;
+    if (id === "Saturn") {
+      const ringTex = tex("saturn_ring");
+      u.uHexAmp.value = 0.2;
+      u.uRingMap.value = ringTex; u.uHasRing.value = ringTex ? 1 : 0;
+      u.uRingN.value.copy(g.ringN);
+      const c = ck.heroGroup.position;
+      u.uBody.value.set(c.x, c.y, c.z, ck.heroGroup.scale.x);
+    }
+    if (g.cloud) {
+      const night = tex("earth_night_hd"), brc = tex("earth_brc_hd"), drift = timeSec * 0.0015;
+      u.uNight.value = night; u.uHasNight.value = night ? 1 : 0;
+      u.uBrc.value = brc; u.uHasBrc.value = brc ? 1 : 0;
+      if (brc && brc.image) u.uTexel.value.set(1 / brc.image.width, 1 / brc.image.height);
+      u.uCloudDrift.value = drift;
+      const cu = g.cloud.uniforms;
+      cu.uBrc.value = brc; cu.uHasBrc.value = brc ? 1 : 0;
+      cu.uCloudMap.value = tex("earth_clouds");
+      cu.uHasLive.value = 0; cu.uLiveCloud.value = null; cu.uFx.value = 0; cu.uFullLight.value = 0;
+      cu.uCloudDrift.value = drift; cu.uTime.value = timeSec; cu.uSunI.value = look.sunI;
+      cu.uSunDir.value.copy(sun);
+    }
+    if (g.atmo) {
+      const au = g.atmo.uniforms;
+      au.uSunDir.value.copy(sun);
+      au.uDay.value.set(look.atmo.day); au.uTwi.value.set(look.atmo.twi);
+      au.uInner.value = look.atmo.inner; au.uIntensity.value = look.atmo.int;
+    }
+    return true;
   }
 
   function updateHeroTarget(THREE, targetObj, typeColorHex, timeSec, p) {
@@ -3341,7 +3467,14 @@
       const m = ck.planetMeshes[targetObj.id];
       m.visible = true;
       // the ball turns; Saturn's tilted ring stays where it is instead of wobbling round with it
-      m.children[0].rotation.y = spinRad != null ? spinRad : timeSec * 0.14;
+      let spin = spinRad != null ? spinRad : timeSec * 0.14;
+      const face = COCKPIT_FACE[targetObj.id];
+      if (face) {   // held on that longitude until the ship is there, turning from then on
+        if (ck.faceFor !== targetObj.id || ((p && p.ckProgress) || 0) < 0.99) { ck.faceFor = targetObj.id; ck.faceSpin0 = spin; }
+        spin = (-90 - face.lon) * DEG + spin - ck.faceSpin0;
+      } else ck.faceFor = null;
+      m.children[0].rotation.y = spin;
+      if (face) m.children[0].rotation.order = "XYZ", m.children[0].rotation.x = face.lat * DEG;
       const mat = ck.planetMaterials[targetObj.id];
       // SKY-121: the 2K map is asked for once per destination, and worn while it is in memory
       if (ck.hdFor !== targetObj.id) { ck.hdFor = targetObj.id; engine.ensureOrbitTextures(targetObj.id); }
@@ -3353,6 +3486,9 @@
       if (mat && mat.uniforms && mat.uniforms.uSunDir) {
         mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
       }
+      const full = cockpitPlanet(THREE, ck, targetObj.id, m, spin, timeSec, mat.uniforms.uSunDir.value);
+      m.children[0].visible = !full;
+      if (m.userData.full) m.userData.full.pole.visible = full;
     } else if (tType === "spacecraft") {
       craftHeroFrame(THREE, ck, targetObj, timeSec, spinRad, p);   // SKY-155: the real design of this craft, by ID
     } else if (tType === "exoplanet") {
@@ -5526,7 +5662,9 @@
       if (lv === "solar") sysAstMesh(THREE, SS, S, f, scale);
       const fm = f.moons, pb = fm && fm.parent ? bs[fm.parent] : null;
       if (pb && lv === "solar" && pb.group.visible && fm.list && fm.list.length) {
-        const w = pb.world, base = (pb.pxR * f.gain * (/Saturn|Uranus|Neptune/.test(pb.id) ? 2.3 : 1.3) + 13) * wpp * Math.max(w.distanceTo(cam.position), lockD);
+        let base = (pb.pxR * f.gain * (/Saturn|Uranus|Neptune/.test(pb.id) ? 2.3 : 1.3) + 13) * wpp * Math.max(pb.world.distanceTo(cam.position), lockD);
+        if (pb.id === "Pluto") base = Math.max(base, pb.group.scale.x * 2.5);   // SKY-159: Charon (half its size) never touches the disc
+        const w = pb.world;
         const dPl = w.distanceTo(cam.position), pe = S.screenById[pb.id], RN = 40;
         let e1x = 0, e1y = 0, e1z = 0, e2x = 0, e2y = 0, e2z = 0, ring = !!(f.show.orbits && fm.pole);
         if (ring) {   // two unit vectors spanning the orbit plane (world = (x, z, -y) of the ecliptic pole)
@@ -5610,13 +5748,13 @@
     if (ORBIT_FIXED_MOONS[planet]) return ORBIT_FIXED_MOONS[planet];
     const SM = global.SkyMoons; if (!SM) return [];
     if (orbitMoonLists[planet]) return orbitMoonLists[planet];
-    const list = SM.listFor(planet), d0 = planet === "Saturn" ? 2.6 : 1.6;
+    const list = SM.listFor(planet), d0 = planet === "Saturn" ? 2.6 : planet === "Pluto" ? 2.5 : 1.6;   // SKY-159: Charon is half Pluto's size
     return (orbitMoonLists[planet] = list.map((mo, i) => ({
       id: mo.id, base: "#CFCBC2",
       dist: d0 * Math.pow(mo.aKm / list[0].aKm, 0.45),
       r: Math.max(0.03, mo.rKm / SM.PARENT_KM[planet]),
       speed: (mo.retro ? -1 : 1) * Math.max(0.04, 0.34 * Math.sqrt(list[0].periodD / mo.periodD)),
-      tilt: 0.02, phase0: 0.8 + i * 2.4,
+      tilt: 0.02, phase0: 0.8 + i * 2.4, locked: mo.id === "Charon",
     })));
   }
 
@@ -5643,7 +5781,14 @@
       m.visible = true;
       m.scale.setScalar(sp.r);
       const real = rt && rt.moons && rt.moons[i] && orb.cEqj && (targetId === "Earth" || targetId === "Jupiter");
-      if (real) {
+      if (sp.locked) {
+        // SKY-159: Charon stays over longitude 0 of the drawn globe and turns its own longitude 0 back to Pluto
+        orb.planetRoot.updateMatrixWorld(true);
+        orb.spinRoot.getWorldQuaternion(m.quaternion);
+        m.position.set(sp.dist, 0, 0).applyQuaternion(m.quaternion);
+        m.rotateY(Math.PI);
+        trk.quaternion.copy(orb.planetRoot.quaternion);
+      } else if (real) {
         // real direction + orbital plane, display radius compressed by (r / mean r)
         const T = rtTmp(global.THREE), C = orb.cEqj, mo = rt.moons[i];
         const ratio = Math.max(0.85, Math.min(1.15, mo.distRatio || 1));
@@ -5717,6 +5862,7 @@
     saturn:  { SURF_GIANT: 1, SATURN: 1 },
     neptune: { SURF_ICE: 1, NEPTUNE: 1 },
     uranus:  { SURF_ICE: 1, URANUS: 1 },
+    pluto:   { SURF_ROCKY: 1, SMOOTH_ROCK: 1 },   // SKY-159: the map only, no invented craters or grain
   };
 
   // Measured offline on jupiter_2k.webp (see CREDITS / notes): GRS centre u,v and half-extents (radians)
@@ -5729,7 +5875,7 @@
     Mercury: { kind: "mercury", tilt: 0.03,  exp: 1.0, sunI: 1.35,  seed: 3.7, base: "#B8C4D4", tex: "mercury", surfAtmo: 0 },
     Mars:    { kind: "mars",    tilt: 25.19, exp: 1.0, sunI: 1.4,  seed: 2.4, base: "#DF6A49", tex: "mars",
                atmo: { day: "#E8C9A8", twi: "#7FA0C8", int: 0.45, scale: 1.035, inner: 0.70 }, surfAtmo: 0.35 },
-    Venus:   { kind: "venus", sat: 1.25,   tilt: 2.64,  exp: 0.95, sunI: 1.2, seed: 4.5, base: "#F5DFB0", tex: "venus", retro: true,
+    Venus:   { kind: "venus", sat: 0.72,   tilt: 2.64,  exp: 0.95, sunI: 1.2, seed: 4.5, base: "#F5DFB0", tex: "venus", retro: true,
                atmo: { day: "#FFE8B8", twi: "#FFB070", int: 0.9, scale: 1.05, inner: 0.70 }, surfAtmo: 0.6,
                jet: { amp: 0.03, freq: 1.0, rate: 0.03 } },
     Jupiter: { kind: "jupiter", sat: 1.45, tilt: 3.13,  exp: 0.85, sunI: 1.1,  seed: 6.1, base: "#E6C79C", tex: "jupiter",
@@ -5741,10 +5887,15 @@
     Uranus:  { kind: "uranus",  tilt: -97.77, exp: 1.0, sunI: 1.15,  seed: 9.1, base: "#A8D8E0",
                atmo: { day: "#9FE0E8", twi: "#5A8FA0", int: 0.35, scale: 1.04, inner: 0.72 }, surfAtmo: 0.4,
                jet: { amp: 0.0, freq: 5, rate: 0.02 } },
-    Neptune: { kind: "neptune", tilt: 28.32, exp: 0.8, sunI: 1.15,  seed: 9.9, base: "#3A62C8", tex: "neptune", tint: [0.42, 0.58, 1.0], sat: 1.3,
-               atmo: { day: "#5C8CFF", twi: "#2B4A9A", int: 0.40, scale: 1.04, inner: 0.72 }, surfAtmo: 0.4,
+    Neptune: { kind: "neptune", tilt: 28.32, exp: 0.8, sunI: 1.15,  seed: 9.9, base: "#8DB9D6", tex: "neptune", tint: [0.8, 0.96, 1.0], sat: 0.85,   // pale blue-green, a little bluer than Uranus (Irwin et al. 2024)
+               atmo: { day: "#8FC4F0", twi: "#3F6E9E", int: 0.36, scale: 1.04, inner: 0.72 }, surfAtmo: 0.4,
                jet: { amp: 0.02, freq: 6, rate: 0.03 } },
+    // SKY-159: the IAU north pole (map top) points below the orbit plane, as the negative tilt of Uranus does; a very thin blue haze on the limb only
+    Pluto:   { kind: "pluto",   tilt: -119.6, exp: 1.0, sunI: 0.85, seed: 1.0, base: "#A8937B", surfAtmo: 0,
+               atmo: { day: "#6F9BE0", twi: "#35528A", int: 0.14, scale: 1.015, inner: 0.72 } },
   };
+  /* a body without an entry is a plain grey ball, never another planet's surface */
+  const NEUTRAL_LOOK = { kind: "pluto", tilt: 0, exp: 1.0, sunI: 1.2, seed: 1.0, base: "#8C8C8C", surfAtmo: 0 };
 
   // FX id -> engine code (value of uFx inside that body's material). Aurora / tail / prom are aux meshes.
   const ORBIT_FX_TABLE = {
@@ -5801,9 +5952,9 @@
   }
 
   const _tmpV = { v: null };
-  function getOrbitPlanetMaterial(THREE, kind) {
-    const orb = engine.orbit;
-    if (orb.planetMats[kind]) return orb.planetMats[kind];
+  function getOrbitPlanetMaterial(THREE, kind, cache) {   // cache: another scene's own set (uniforms are per scene)
+    const store = cache || engine.orbit.planetMats;
+    if (store[kind]) return store[kind];
     const OS = global.SkyOrbitShaders;
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const mat = new THREE.ShaderMaterial({
@@ -5823,6 +5974,7 @@
         uFx: { value: 0 }, uFxT: { value: 0 },
         uDustO: { value: V3(0, 0, 1) }, uDustFront: { value: 0.3 },
         uRingN: { value: V3(0, 1, 0) }, uRingR: { value: new THREE.Vector2(1.24, 2.33) },
+        uBody: { value: new THREE.Vector4(0, 0, 0, 1) },   // globe centre + radius in the world (ring shadow)
         uJetAmp: { value: 0.015 }, uJetFreq: { value: 13 }, uFlowRate: { value: 0.04 },
         uGrs: { value: new THREE.Vector4(GRS_UV[0], GRS_UV[1], GRS_UV[2], GRS_UV[3]) },
         uGrsSpin: { value: 0.25 }, uHexAmp: { value: 0.35 },
@@ -5832,7 +5984,7 @@
       fragmentShader: OS.PLANET_FRAG,
       defines: ORBIT_KIND_DEFINES[kind] || {},
     });
-    orb.planetMats[kind] = mat;
+    store[kind] = mat;
     return mat;
   }
 
@@ -5961,9 +6113,9 @@
     }
 
     if (tType === "planet") {
-      const look = BODY_LOOK[id] || BODY_LOOK.Mars;
+      const look = BODY_LOOK[id] || NEUTRAL_LOOK;
       engine.ensureOrbitTextures(id);
-      setPlanetFrame(orb, look.tilt, rt);
+      setPlanetFrame(orb, NORTH_UP[id] ? 0 : look.tilt, rt);
       const mat = getOrbitPlanetMaterial(THREE, look.kind);
       if (orb.planetMesh.material !== mat) orb.planetMesh.material = mat;
       orb.planetMesh.visible = true;
@@ -6992,6 +7144,11 @@
       orb.cEqj.setFromMatrix4(orb.celestialRoot.matrixWorld).multiply(T.pswap);   // EQJ -> world, det +1
 
       const rt = p.orbitRt && tObj && p.orbitRt.bodyId === tObj.id ? p.orbitRt : null;
+      if (rt && skyRD && NORTH_UP[tObj.id]) {
+        orb.celestialRoot.quaternion.premultiply(northUpTurn(THREE, T.a.set(rt.P[0], rt.P[1], rt.P[2]).applyMatrix3(orb.cEqj)));
+        orb.celestialRoot.updateMatrixWorld(true);
+        orb.cEqj.setFromMatrix4(orb.celestialRoot.matrixWorld).multiply(T.pswap);
+      }
       const retro = tObj && tObj.id === "Venus" ? -1 : 1;
       orb.exoCloudMesh.rotation.y = timeSec * 0.012;
 
@@ -7125,7 +7282,7 @@
     }
     const spin = typeof spinRadOverride === "number" ? spinRadOverride : (p.orbitSpinRad || 0);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, retro * spin, 0));
-    const qt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, look.tilt * DEG));
+    const qt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, (NORTH_UP[bodyId] ? 0 : look.tilt) * DEG));
     d.applyQuaternion(q).applyQuaternion(qt);
     return { latDeg: Math.asin(Math.max(-1, Math.min(1, d.y))) * RAD, lonDeg: Math.atan2(d.x, d.z) * RAD };
   };
@@ -7158,11 +7315,12 @@
     return { lat: Math.asin(Math.max(-1, Math.min(1, l.y))) * RAD, lon: Math.atan2(-l.z, l.x) * RAD + lon0 };
   };
   /* camera lat/lon that looks at EQJ unit vector v when the sky is anchored on (raA, decA) */
-  engine.orbitViewForEqj = function (raA, decA, v) {
+  engine.orbitViewForEqj = function (raA, decA, v, northEqj) {   // northEqj: that body's pole, for a north-up frame
     const THREE = global.THREE;
     if (!THREE) return null;
     const m = eqjToWorldMat(THREE, raA, decA);
     const w = new THREE.Vector3(v[0] != null ? v[0] : v.x, v[1] != null ? v[1] : v.y, v[2] != null ? v[2] : v.z).applyMatrix3(m).normalize();
+    if (northEqj) w.applyQuaternion(northUpTurn(THREE, new THREE.Vector3(northEqj.x, northEqj.y, northEqj.z).applyMatrix3(m)));
     return { latDeg: Math.asin(Math.max(-1, Math.min(1, w.y))) * RAD, lonDeg: Math.atan2(w.x, w.z) * RAD };
   };
   /* ---- Solar System orrery API ---- */
@@ -7239,6 +7397,7 @@
       hero: ck ? {
         craft: !!(ck.craftHero && ck.craftHero.visible), stellar: !!(ck.stellarGroup && ck.stellarGroup.visible),
         model: ck.craftModel ? { id: ck.craftModel.id, arch: ck.craftModel.arch, verts: ck.craftModel.verts, draws: ck.craftModel.draws, parts: ck.craftModel.parts } : null,
+        file: ck.craftFile ? { name: ck.craftFile.name, ready: !!ck.craftFile.model, failed: ck.craftFile.failed, triangles: ck.craftFile.model ? ck.craftFile.model.triangles : 0 } : null,
       } : null,
     };
   };
@@ -7438,6 +7597,11 @@
     const hit = o.planetMesh.visible ? rc.intersectObject(o.planetMesh)[0] : null;
     if (hit && hit.distance < at.applyMatrix4(o.saturnRingMesh.matrixWorld).distanceTo(rc.ray.origin)) return null;
     return { km: r * R.R_SATURN_KM };
+  };
+  /* SKY-159 (tests): the picture the globe of the 3D surface view is wearing */
+  engine.debugOrbitBody = function () {
+    const m = engine.orbit && engine.orbit.planetMesh, u = m && m.visible && m.material.uniforms, t = u && u.uMap && u.uMap.value;
+    return u ? { defines: Object.keys(m.material.defines || {}), map: (t && t.image && t.image.src) || "" } : null;
   };
   engine.debugCockpitHero = function () {
     const ck = engine.cockpit; if (!ck || !ck.planetMeshes) return null;

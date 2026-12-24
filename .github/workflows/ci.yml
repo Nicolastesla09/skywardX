@@ -29,7 +29,7 @@ jobs:
           npm ci
           npm test
           npm run build
-  # The browser suite (78 tests) overran one 45-minute job. It now runs as 4 parallel jobs: tests/e2e/app.e2e.mjs gives
+  # The browser suite (82 tests) overran one 45-minute job. It now runs as 4 parallel jobs: tests/e2e/app.e2e.mjs gives
   # test N (file order) to job (N mod 4)+1 when SKY_E2E_SHARD="job/4" is set, so each test runs in exactly one job.
   # Keep the "/4" below equal to the number of matrix entries.
   e2e:

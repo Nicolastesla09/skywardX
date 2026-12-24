@@ -1,6 +1,7 @@
 /* SKY-108: the major moons as lit globes, and the faint rings of Jupiter, Uranus and Neptune.
-   No moon maps are shipped: the surfaces are drawn in the shader after each moon's known appearance (colour, craters,
-   Europa's cracks, Iapetus' dark leading face, Titan's haze) and the info card says they are illustrative.
+   The surfaces are drawn in the shader after each moon's known appearance (colour, craters, Europa's cracks, Iapetus'
+   dark leading face, Titan's haze) and the info card says they are illustrative. Charon (SKY-159) alone wears a real
+   map (New Horizons), fetched the first time it is drawn; it looks procedural until the picture is in.
    Loaded after sky-bodies.js and before sky-webgl.js; exposes window.SkyMoonLooks. */
 (function (global) {
   "use strict";
@@ -16,7 +17,7 @@
     Iapetus: { kind: 6, a: 0xcfcbc0, b: 0x3f3226 }, Miranda: { kind: 0, a: 0xb4b6b8, b: 0x808386 },
     Ariel: { kind: 0, a: 0xbdb8b2, b: 0x8c8780 }, Umbriel: { kind: 0, a: 0x716e6b, b: 0x56534f },
     Titania: { kind: 0, a: 0xa89f97, b: 0x7c746d }, Oberon: { kind: 0, a: 0x96877c, b: 0x6b5e55 },
-    Triton: { kind: 7, a: 0xd9c3bc, b: 0x9fa9a6 }, Charon: { kind: 0, a: 0xa6a19c, b: 0x74665f },
+    Triton: { kind: 7, a: 0xd9c3bc, b: 0x9fa9a6 }, Charon: { kind: 0, a: 0xa6a19c, b: 0x74665f, map: "./assets/planets/charon_1k.webp" },
   };
 
   const VERT = `
@@ -54,7 +55,8 @@
   `;
   const FRAG = NOISE + `
     uniform vec3 uA, uB, uSunPos;
-    uniform float uKind, uDetail;
+    uniform float uKind, uDetail, uHasMap;
+    uniform sampler2D uMap;
     varying vec3 vN, vP, vO;
     vec3 toLin(vec3 c){ return pow(max(c, 0.0), vec3(2.2)); }
     void main() {
@@ -84,6 +86,14 @@
         alb = mix(alb, uB, (1.0 - smoothstep(0.0, 0.03, abs(sin(p.x * 14.0 + 2.0 * n)))) * smoothstep(-0.55, -0.8, p.y));
       }
       alb = toLin(alb) * (uKind > 4.5 && uKind < 5.5 ? 1.0 : 0.82 + 0.36 * fine);
+      if (uHasMap > 0.5) {
+        // equirect lookup as latLonToObj (longitude 0 on +X, in the middle of the map). u has a jump on one meridian:
+        // take whichever of two wrappings is continuous here, so no mip level leaps and no seam shows
+        vec3 q = normalize(p);
+        float u0 = atan(-q.z, q.x) * 0.15915494 + 0.5, u1 = fract(u0), u2 = fract(u0 + 0.5) - 0.5;
+        float u = fwidth(u1) <= fwidth(u2) + 1e-5 ? u1 : u2;
+        alb = toLin(texture2D(uMap, vec2(u, asin(clamp(q.y, -1.0, 1.0)) * 0.31830989 + 0.5)).rgb);
+      }
       float mu0 = dot(N, L), mu = max(dot(N, V), 0.0);
       float lit = uKind > 4.5 && uKind < 5.5 ? pow(max(mu0, 0.0), 0.9) : 1.2 * max(mu0, 0.0) / (max(mu0, 0.0) + mu + 1e-3) + 0.4 * max(mu0, 0.0);
       vec3 col = alb * lit * 1.35 + alb * 0.015;
@@ -93,13 +103,30 @@
     }
   `;
 
+  const maps = {};   // url -> {tex, waiting: [material]}: one download, shared by every scene that draws the moon
+  function wearMap(THREE, mat, url) {
+    if (!global.document || !THREE.TextureLoader) return;
+    const wear = (m, tex) => { m.uniforms.uMap.value = tex; m.uniforms.uHasMap.value = 1; };
+    let e = maps[url];
+    if (e && e.tex) { wear(mat, e.tex); return; }
+    if (e) { e.waiting.push(mat); return; }
+    e = maps[url] = { tex: null, waiting: [mat] };
+    new THREE.TextureLoader().load(url, (tex) => {
+      tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+      e.tex = tex;
+      e.waiting.splice(0).forEach((m) => wear(m, tex));
+    }, undefined, () => { delete maps[url]; });   // the drawn look stays
+  }
   function moonMaterial(THREE, id) {
     const k = LOOK[id] || { kind: 0, a: 0xbbbbbb, b: 0x888888 };
     const v = (hex) => new THREE.Vector3(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
-    return new THREE.ShaderMaterial({
-      uniforms: { uA: { value: v(k.a) }, uB: { value: v(k.b) }, uKind: { value: k.kind }, uDetail: { value: 0 }, uSunPos: { value: new THREE.Vector3() } },
-      vertexShader: VERT, fragmentShader: FRAG,
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uA: { value: v(k.a) }, uB: { value: v(k.b) }, uKind: { value: k.kind }, uDetail: { value: 0 }, uSunPos: { value: new THREE.Vector3() },
+        uMap: { value: null }, uHasMap: { value: 0 } },
+      vertexShader: VERT, fragmentShader: FRAG, extensions: { derivatives: true },
     });
+    if (k.map) wearMap(THREE, mat, k.map);
+    return mat;
   }
 
   /* faint rings: [radius in planet equatorial radii, width, opacity]. The radii are the measured ones; the narrow rings

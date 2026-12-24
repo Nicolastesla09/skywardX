@@ -1290,9 +1290,9 @@
     Jupiter: { map: "./assets/planets/jupiter_2k.webp" },
     Saturn:  { map: "./assets/planets/saturn_2k.webp" },   // the ring profile is one small file, loaded at start (SkyRings.MAP_URL)
     Neptune: { map: "./assets/planets/neptune_2k.webp" },
-    Moon:    { map: "./assets/planets/moon_2k.webp",    nrm: "./assets/planets/moon_nrm_1k.webp" },
-    Mars:    { map: "./assets/planets/mars_2k.webp",    nrm: "./assets/planets/mars_nrm_1k.webp" },
-    Mercury: { map: "./assets/planets/mercury_2k.webp", nrm: "./assets/planets/mercury_nrm_1k.webp" },
+    Moon:    { map: "./assets/planets/moon_2k.jpg",    nrm: "./assets/planets/moon_nrm_1k.png" },
+    Mars:    { map: "./assets/planets/mars_2k.jpg",    nrm: "./assets/planets/mars_nrm_1k.png" },
+    Mercury: { map: "./assets/planets/mercury_2k.jpg", nrm: "./assets/planets/mercury_nrm_1k.png" },
     // Venus: the Celestia venus.jpg is a surface (radar) map, not cloud tops, so the shader keeps the 1k cloud-deck texture.
   };
   const ORBIT_HD_MAX_BODIES = 3;

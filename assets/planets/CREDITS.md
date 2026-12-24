@@ -1,6 +1,6 @@
 # Planet texture credits
 
-Only the files listed here are shipped. All are resized/re-encoded to WebP 2048x1024 from the originals.
+The following WebP maps are resized or re-encoded to 2048×1024 from the originals.
 
 | File | Source | Author / credit | License |
 |---|---|---|---|
@@ -19,15 +19,17 @@ The existing 1k textures used by the globe, dome and cockpit views are unchanged
 
 Only the red channel is a measurement (optical depth of the rings by radius). The green (particle brightness) and blue (warmth) channels are tuned by eye to NASA pictures and are **not** measured.
 
-## Celestia content (no explicit license file)
+## Moon, Mars and Mercury
 
-| File | Source | Credit |
+Colour maps © [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original 2048×1024 JPEGs, renamed only.
+
+The 1024×512 normal maps are adaptations by SkywardX of the shape models below, also under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). SkywardX evaluated the spherical harmonics at pixel centres and converted surface slopes to tangent-space normals. Lighting exaggerates relief for visibility.
+
+| Colour file and original | Normal file | Shape model and author |
 |---|---|---|
-| moon_2k.webp, moon_nrm_1k.webp | CelestiaContent `textures/hires/moon.jpg`, `textures/medres/moon-normal.png` | FarGetaNik / Bjorn Jonsson via CelestiaContent, derived from NASA / USGS data |
-| mars_2k.webp, mars_nrm_1k.webp | `textures/hires/mars.jpg`, `textures/medres/mars-normal.png` | same |
-| mercury_2k.webp, mercury_nrm_1k.webp | `textures/hires/mercury.jpg`, `textures/medres/mercury-normal.png` | same |
-
-https://github.com/CelestiaProject/CelestiaContent. The repository carries no explicit license file for these images; they are used with the maintainers' and the user's approval and remain the property of their authors. Please open an issue if you are an author and want a change.
+| [moon_2k.jpg](https://www.solarsystemscope.com/textures/download/2k_moon.jpg) | moon_nrm_1k.png | [Shape of the Moon, LOLA](https://doi.org/10.5281/zenodo.10820774), Mark A. Wieczorek |
+| [mars_2k.jpg](https://www.solarsystemscope.com/textures/download/2k_mars.jpg) | mars_nrm_1k.png | [Shape of Mars, MOLA](https://doi.org/10.5281/zenodo.10820719), Mark A. Wieczorek |
+| [mercury_2k.jpg](https://www.solarsystemscope.com/textures/download/2k_mercury.jpg) | mercury_nrm_1k.png | [Shape of Mercury](https://doi.org/10.5281/zenodo.10809345), Julia Maia |
 
 Venus (cloud deck), Uranus and all weather effects are generated procedurally in shaders. The existing 1k textures used by the globe, dome and cockpit views are unchanged.
 

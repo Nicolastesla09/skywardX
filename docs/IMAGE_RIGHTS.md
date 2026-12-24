@@ -1,37 +1,18 @@
-# SKY-148: six pictures without a clear licence
+# SKY-148 — Surface maps
 
-Checked 24/12/2026. The review listed seven; `saturn_ring_real.png` left the app with SKY-123 (the rings are now built from NASA Cassini
-UVIS measurements), so six remain. Nothing here claims rights, and no picture was removed or replaced; the owner decides.
+On 2026-12-24 SkywardX replaced the six HD CelestiaContent files whose redistribution terms could not be verified. The bundled [attribution table](../assets/planets/CREDITS.md) links each file to its author, original and CC BY 4.0 licence. The pre-existing lower-resolution globe textures are outside this review.
 
-## Facts
+## Source checks
 
-- All of them come from [CelestiaContent](https://github.com/CelestiaProject/CelestiaContent) (`assets/planets/CREDITS.md`).
-- Its [LICENSE.md](https://github.com/CelestiaProject/CelestiaContent/blob/master/LICENSE.md) licenses the *software* as
-  GPL-2.0-or-later and refers to the [README](https://github.com/CelestiaProject/CelestiaContent/blob/master/README) or
-  `.license` files for data. None of the files has a `.license` file, and
-  [REUSE.toml](https://github.com/CelestiaProject/CelestiaContent/blob/master/REUSE.toml) does not cover `textures/`.
-  `assets/planets/CREDITS.md` still says the repository has no licence file; that sentence is out of date in wording,
-  but the conclusion for these files is the same: **no licence statement**.
-- The README describes how they were derived (FarGetaNik section), not on what terms they may be reused.
+The colour files are original Solar System Scope JPEGs. The relief data are the degree-719 spherical harmonic models on Zenodo. The hashes below identify the downloaded files before any processing.
 
-## Per picture
+| Download | SHA-256 |
+|---|---|
+| 2k_moon.jpg | 2764ba6535ea0481a062846ee033cc7a909dae05b31a8fd13f3e98f3a7fd92bd |
+| 2k_mars.jpg | 2d187f3e77a98eaa8cea5f4cc722f633c122ef170b9e94ace6b5fb6cbc3f8e01 |
+| 2k_mercury.jpg | 5a5c80607f643496bac9a631e71957def35ed788895f18b678ac849c2b38e48a |
+| [Moon_LOLA_shape_719.bshc.gz](https://zenodo.org/records/10820774/files/Moon_LOLA_shape_719.bshc.gz) | 20cafa143fda3e5ba5af6868c9e95054fabf68d0050c4be64a83d44df1333b4c |
+| [Mars_MOLA_shape_719.bshc.gz](https://zenodo.org/records/10820719/files/Mars_MOLA_shape_719.bshc.gz) | d24497a57476bb24c9905886637a9ab53518c4b970c5325858007d72d3e2e79e |
+| [Mercury_shape_719.sh.gz](https://zenodo.org/records/10809345/files/Mercury_shape_719.sh.gz) | c481d89d3205dcda837868b25411f286d7f935a1a1f119a84558d88cb8b8da6b |
 
-| Shipped file | What the README says | Proposed replacement (terms as stated by the publisher) |
-|---|---|---|
-| `moon_2k.webp` | Derived from an LRO map posted on the Celestial Matters forum, improved with the CGI Moon Kit | NASA SVS [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) colour map, credit "NASA's Scientific Visualization Studio"; or Solar System Scope [2k moon](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_2k_moon.jpg), CC BY 4.0 |
-| `moon_nrm_1k.webp` | Normal map derived from a USGS DEM | Make our own normal map from the CGI Moon Kit elevation (LOLA) map on the same page |
-| `mars_2k.webp` | USGS Viking map with MGS/Surveyor detail (msss.com) and a NASA Photojournal colour map | USGS [Viking colorized mosaic](https://astrogeology.usgs.gov/search/map/mars_viking_colorized_global_mosaic_232m), marked public domain; or Solar System Scope [Mars](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_mars.jpg), CC BY 4.0 |
-| `mars_nrm_1k.webp` | Normal map derived from a USGS DEM | Make our own from the USGS [MOLA DEM](https://astrogeology.usgs.gov/search/map/mars_mgs_mola_dem_463m), marked CC0 |
-| `mercury_2k.webp` | USGS colour map, gaps filled with a greyscale map | Solar System Scope [Mercury](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_mercury.jpg), CC BY 4.0 |
-| `mercury_nrm_1k.webp` | USGS DEM, "details improved with a texture reposted by Kexitt" (origin of that texture not stated) | Make our own from the USGS [MESSENGER DEM](https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m) (page lists no access constraint; asks for citation) |
-
-Simplest route: the three Solar System Scope files (moon, Mars, Mercury) plus three normal maps generated from the
-public elevation data. Solar System Scope is already credited for the Earth maps.
-
-## Not verified
-
-- The licence of each replacement was read from the linked page only (solarsystemscope.com refused the automated request,
-  so its Wikimedia Commons file pages were used). Confirm at download time and record the exact file and date.
-- Whether shipping the current six is lawful in any country: **needs legal confirmation**.
-- The existing 1k textures used by the globe, dome and cockpit views were outside this review; `CREDITS.md` does not
-  list their source, which is worth a separate check.
+All three elevation archives contain little-endian BSHC coefficients. We synthesized degrees 2 through 511 on a 1024×512 equirectangular grid centred at longitude zero, with 4π normalization and no Condon–Shortley phase. East and north slopes use central differences divided by distance on the reference sphere. Longitude wraps at the seam. The tangent-space unit normals are encoded as linear RGB PNGs. The existing shader multiplies the horizontal components by 2.4 for visual contrast.

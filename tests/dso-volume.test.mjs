@@ -103,6 +103,72 @@ test("SKY-155: Soi 3D home is all volume in both orientations; its farthest zoom
   assert.equal(fillOf(3, null), 0, "no projection: distance alone decides");
 });
 
+test("SKY-155: a rich deterministic stellar population: counts, depth, foreground, few radiant, low budget", () => {
+  const { buildStars, starBudget } = R.math;
+  const { d, w, h } = picture();
+  assert.ok(starBudget("relief", false) >= 5000, "several thousand stars for a nebula");
+  assert.ok(starBudget("disc", false) > starBudget("relief", false), "more for galaxies");
+  for (const kind of ["relief", "disc", "ellipsoid", "ball", "shell"]) {
+    assert.ok(starBudget(kind, true) <= 0.35 * starBudget(kind, false), "low tier budget " + kind);
+    const n = starBudget(kind, false), s = buildStars(d, w, h, { kind, g, n, seed: "M42" });
+    assert.equal(s.n, n);
+    let zmin = Infinity, zmax = -Infinity, front = 0, radiant = 0, faint = 0;
+    for (let i = 0; i < s.n; i++) {
+      for (let c = 0; c < 3; c++) {
+        assert.ok(Number.isFinite(s.pos[i * 3 + c]));
+        assert.ok(s.rgb[i * 3 + c] >= 0 && s.rgb[i * 3 + c] <= 1.0001);
+      }
+      assert.ok(s.mag[i] > 0 && s.mag[i] <= 1 && s.halo[i] >= 0 && s.halo[i] <= 1);
+      zmin = Math.min(zmin, s.pos[i * 3 + 2]); zmax = Math.max(zmax, s.pos[i * 3 + 2]);
+      if (s.pos[i * 3 + 2] > 1.5) front++;
+      if (s.halo[i] > 0) radiant++;
+      if (s.mag[i] < 0.2) faint++;
+    }
+    assert.ok(zmax - zmin > 1, kind + " stars have real depth");
+    assert.ok(front > 0.02 * n && front < 0.15 * n, kind + " sparse stars pass the camera on approach: " + front);
+    assert.ok(radiant > 0 && radiant < 0.06 * n, kind + " few radiant stars: " + radiant);
+    assert.ok(faint > 0.6 * n, kind + " mostly faint");
+    const again = buildStars(d, w, h, { kind, g, n, seed: "M42" });
+    assert.deepEqual(Array.from(again.pos), Array.from(s.pos), "deterministic");
+    assert.deepEqual(Array.from(again.mag), Array.from(s.mag));
+  }
+  const other = buildStars(d, w, h, { kind: "relief", g, n: 500, seed: "M51" });
+  const one = buildStars(d, w, h, { kind: "relief", g, n: 500, seed: "M42" });
+  assert.notDeepEqual(Array.from(other.pos.slice(0, 30)), Array.from(one.pos.slice(0, 30)), "per-object");
+});
+
+test("SKY-155: stars follow the picture's light", () => {
+  const { buildStars } = R.math;
+  const { d, w, h } = picture();
+  const s = buildStars(d, w, h, { kind: "relief", g, n: 6000, seed: "x" });
+  let inner = 0, outer = 0;
+  for (let i = s.nFg; i < s.n; i++) {
+    const r = Math.hypot(s.pos[i * 3] / g.hw, s.pos[i * 3 + 1] / g.hh);
+    if (r < 0.4) inner++; else if (r > 0.9) outer++;
+  }
+  assert.ok(inner > outer * 3, "denser where the picture is bright");
+  const black = new Uint8ClampedArray(32 * 32 * 4);
+  const e = buildStars(black, 32, 32, { kind: "relief", g, n: 300, seed: "x" });
+  assert.ok(e.n === 0 && e.nFg === 0, "no picture light: no invented stars, not even a uniform foreground");
+});
+
+test("SKY-155: every star layer, foreground included, follows the picture: mirrored image, mirrored field", () => {
+  const { buildStars } = R.math;
+  const w = 96, h = 64, A = new Uint8ClampedArray(w * h * 4), B = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = (x / w) * 2 - 1, v = (y / h) * 2 - 1, glow = Math.exp(-((u + 0.55) ** 2 + v * v) * 10) * 230;
+    const i = (y * w + x) * 4, j = (y * w + (w - 1 - x)) * 4;
+    for (const [D, k] of [[A, i], [B, j]]) { D[k] = 6 + glow; D[k + 1] = 6 + glow * 0.4; D[k + 2] = 8 + glow * 0.9; D[k + 3] = 255; }
+  }
+  const n = 4000, a = buildStars(A, w, h, { kind: "relief", g, n, seed: "M42" }), b = buildStars(B, w, h, { kind: "relief", g, n, seed: "M42" });
+  assert.equal(a.n, n); assert.equal(b.n, n); assert.equal(a.nFg, b.nFg);
+  const west = (s, i0, i1) => { let l = 0; for (let i = i0; i < i1; i++) if (s.pos[i * 3] < 0) l++; return l / (i1 - i0); };
+  for (const [name, i0, i1] of [["foreground", 0, a.nFg], ["body and clusters", a.nFg, n], ["full field", 0, n]]) {
+    assert.ok(west(a, i0, i1) > 0.85, name + " follows the glow on the left: " + west(a, i0, i1));
+    assert.ok(west(b, i0, i1) < 0.15, name + " follows the mirrored glow: " + west(b, i0, i1));
+  }
+});
+
 test("SKY-155: gas is smooth light, not sand: broad splats, capped peaks, extinction tied to light", () => {
   const { d, w, h } = picture();
   const v = buildVolume(d, w, h, { kind: "relief", g, n: 6000, stars: 0, seed: "M42" });

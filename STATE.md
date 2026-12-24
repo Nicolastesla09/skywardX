@@ -1,5 +1,11 @@
 # Đang ở đâu (24/12/2026)
 
+## Lớp sao theo ảnh trong Du hành và Soi 3D
+
+- [x] Claude Opus đã sửa `assets/dso-render.js` và `tests/dso-volume.test.mjs`. Cả sao trong đám mây, cụm sao và sao tiền cảnh đều lấy mẫu độ sáng và màu từ từng ảnh. Có chiều sâu và thị sai khi bay, đã bỏ tự lắc. Vị trí sao là mô phỏng.
+- [x] 572/572 bài Node, 2/2 bài trình duyệt SKY-127, lint truyện, dữ liệu địa điểm, đóng gói web và mobile đều đạt. Đã thử lật ảnh với cùng seed. 71/71 ảnh cho mật độ sao ưu tiên vùng sáng. Trên Chromium 1280 × 680, M42 có 7.000 sao mô phỏng và 43 điểm sáng từ ảnh. Từ 86% đến 100% hành trình có 22 sao trong khung đi qua mặt phẳng máy quay. Khi tiến tới 2,2× có thêm 59 sao.
+- Ảnh kiểm tra ở `../sky-build/output/playwright/stars-*.png`. Điểm dừng ở bản cục bộ. Chưa đo trên điện thoại thật, chưa xuất APK, chưa push hoặc deploy. Bản mobile kiểm tra thiếu SKYWARD_API_ORIGIN.
+
 ## Tinh vân và thiên hà trong Du hành và Soi 3D
 
 - [x] Trên `feat/sky-155-android-release-checks` sau `4ab071c`, Claude Opus sửa `assets/dso-render.js` và `app/ui/dso-app.js`. Giữ ảnh ở xa, khi tới gần chuyển sang mô hình khí, bụi và sao lấy mẫu theo ảnh. Xoay tự do khi có khối 3D, giữ giới hạn góc nếu chỉ tải được ảnh. Chiều sâu là minh hoạ.

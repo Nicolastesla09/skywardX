@@ -366,6 +366,83 @@
     return { n: k, pos, rgb, alpha, size, stars: { n: ns, pos: sp, rgb: sc, size: ss } };
   }
 
+  /* Stellar population (SKY-155): many tiny pinprick stars inside the object, built once per picture and seed.
+     Positions follow the picture's light (arms, bulge, knots) with depth from the catalogue shape; a share is grouped
+     in clusters around bright knots and a sparse extended population reaches toward the viewer so near stars pass the
+     camera on approach. Most stars are faint, a few are radiant (halo > 0). Illustrative, deterministic. */
+  const STAR_PALETTE = [[0.62, 0.74, 1], [0.8, 0.87, 1], [1, 1, 1], [1, 0.94, 0.82], [1, 0.82, 0.62], [1, 0.7, 0.5]];
+  const STAR_COUNT = { cloud: 7000, shell: 6000, disc: 14000, ellipsoid: 12000, ball: 12000 };
+  function starBudget(kind, lowTier) {
+    const k = kind === "flat" || kind === "relief" ? "cloud" : kind;
+    const n = STAR_COUNT[k] || 7000;
+    return lowTier ? Math.round(n * 0.3) : n;
+  }
+  function buildStars(data, w, h, o) {
+    const P = w * h, g = o.g, kind = o.kind === "flat" || o.kind === "relief" ? "cloud" : o.kind;
+    const N = Math.max(0, o.n | 0), E = Math.max(g.hw, g.hh), A = Math.max(g.a, g.b, 0.3);
+    const col = new Float32Array(P * 3), lum = new Float32Array(P);
+    for (let i = 0; i < P; i++) {
+      const a = data[i * 4 + 3] / 255;
+      for (let c = 0; c < 3; c++) col[i * 3 + c] = (data[i * 4 + c] / 255) * a;
+      lum[i] = 0.3 * col[i * 3] + 0.59 * col[i * 3 + 1] + 0.11 * col[i * 3 + 2];
+    }
+    const sorted = Float32Array.from(lum).sort();
+    const bg = sorted[Math.floor(P * 0.18)] * 0.9, top = Math.max(0.02, sorted[Math.floor(P * 0.995)] - bg);
+    const gl = new Float32Array(P);
+    for (let i = 0; i < P; i++) gl[i] = Math.max(0, lum[i] - bg);
+    const blur = boxBlur(gl, w, h, Math.max(1, Math.round(w / 40)));
+    const R = rng(o.seed + "*"), si = (hash2(o.seed.length, P, 13) * 1e6) | 0;
+    const pos = new Float32Array(N * 3), rgb = new Float32Array(N * 3), mag = new Float32Array(N), halo = new Float32Array(N);
+    const cumOf = (wt) => { const c = new Float64Array(P); let W = 0; for (let i = 0; i < P; i++) { W += wt[i]; c[i] = W; } return { c, W }; };
+    const at = (cw) => { const t = R() * cw.W; let lo = 0, hi = P - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cw.c[m] > t) hi = m; else lo = m + 1; } return lo; };
+    const wt = new Float32Array(P), wk = new Float32Array(P);
+    // Tighter on the light (pixel brightness, not the blur, so dust lanes stay dark); knots only where pixels are bright.
+    for (let i = 0; i < P; i++) { const b = gl[i] / top; wt[i] = b > 0.03 ? Math.min(1, b) ** 1.15 : 0; wk[i] = wt[i] * Math.min(1, blur[i] / top) ** 1.2; }
+    const field = cumOf(wt), knots = cumOf(wk);
+    const xyOf = (i) => [((((i % w) + R()) / w) * 2 - 1) * g.hw, (1 - ((Math.floor(i / w) + R()) / h) * 2) * g.hh];
+    // Colour: a star temperature, nudged a little toward the local gas hue; warm in bulges and old systems.
+    const tint = (k, i, warm) => {
+      const pick = warm ? 2 + Math.floor(R() * 4) : Math.floor(R() ** 1.4 * 5);
+      const p = STAR_PALETTE[Math.min(5, pick)], m = i >= 0 ? Math.max(1e-3, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]) : 1;
+      for (let c = 0; c < 3; c++) rgb[k * 3 + c] = 0.8 * p[c] + 0.2 * (i >= 0 ? col[i * 3 + c] / m : p[c]);
+    };
+    // Luminosity: many faint, few radiant.
+    const lumi = (k, boost) => { const u = R(); mag[k] = Math.min(1, 0.06 + 0.94 * u ** 12 * boost + 0.12 * u); halo[k] = mag[k] > 0.85 ? (mag[k] - 0.85) / 0.15 : 0; };
+    // No picture light: no invented stars at all.
+    if (!field.W) return { n: 0, nFg: 0, pos, rgb, mag, halo };
+    const nFg = Math.round(N * 0.1), nCl = Math.round(N * 0.12);
+    let k = 0;
+    // Extended foreground/background: sparse, still drawn from the picture's light (position and tint), spread
+    // 1.35-1.7x wider so some pass the camera on approach.
+    for (; k < nFg; k++) {
+      const i = at(field), [x, y] = xyOf(i), sp = 1.35 + 0.35 * R();
+      pos[k * 3] = x * sp + gauss(R) * 0.03 * E; pos[k * 3 + 1] = y * sp + gauss(R) * 0.03 * E;
+      pos[k * 3 + 2] = R() < 0.6 ? 0.4 + 3.4 * R() : -A * (0.3 + 1.5 * R());
+      tint(k, i, false); lumi(k, 0.8);
+    }
+    // Clusters and knots: many small groups on bright pixels, little concentration.
+    const nC = Math.max(4, Math.round(nCl / 22)), centres = [];
+    for (let c = 0; c < nC; c++) {
+      const i = at(knots.W ? knots : field), [x, y] = xyOf(i);
+      centres.push([x, y, volumeZ(kind, g, x, y, Math.min(1, blur[i] / top), 0.6, R, si), (0.006 + 0.016 * R() ** 2) * E, i]);
+    }
+    for (let j = 0; j < nCl; j++, k++) {
+      const c = centres[Math.floor(R() * nC)], s = c[3];
+      pos[k * 3] = c[0] + gauss(R) * s; pos[k * 3 + 1] = c[1] + gauss(R) * s; pos[k * 3 + 2] = c[2] + gauss(R) * s;
+      tint(k, c[4], kind === "ball" || kind === "ellipsoid"); lumi(k, 1.3);
+    }
+    // The body: stars where the picture has light (arms, bulge, filaments), depth from the catalogue shape.
+    for (; k < N; k++) {
+      const i = at(field), [x, y] = xyOf(i), b = Math.min(1, blur[i] / top);
+      let z = volumeZ(kind, g, x, y, b, kind === "disc" ? 0.5 : 1, R, si);
+      if (kind === "cloud" || kind === "shell") z += gauss(R) * 0.12 * A; // stars are spread through the gas, not on its sheet
+      pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+      const [major, minor] = axes(g, x, y), rr = Math.hypot(major / g.a, minor / g.b);
+      tint(k, i, kind === "ball" || kind === "ellipsoid" || (kind === "disc" && rr < 0.3)); lumi(k, 1);
+    }
+    return { n: k, nFg, pos, rgb, mag, halo };
+  }
+
   // How much of the volume is shown at D picture half-sides from the object: 0 far (the photograph), 1 close.
   const volumeMix = (D) => 1 - smooth(2.6, 4.2, D);
   /* The same by what is on screen: fill = picture half-side / half of the smaller viewport side, i.e.
@@ -430,6 +507,36 @@
       if (r2 > 1.0) discard;
       float a = uStar > 0.5 ? exp(-r2 * 10.0) + 0.25 * exp(-r2 * 3.0) : (exp(-r2 * 3.0) - 0.05) / 0.95;
       gl_FragColor = vC * a;
+    }`;
+
+  // Pinprick stars: a compact subpixel-to-1.6 px core whatever the distance, a little brighter as the camera nears; a
+  // small halo only on the few radiant ones. Additive; the peak rolls off smoothly so the gas keeps its colour.
+  const STAR_VS = `
+    attribute vec3 aColor; attribute float aMag, aHalo; uniform float uH, uOpacity, uGain; varying vec3 vC; varying float vPx, vCore, vHalo;
+    void main(){
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float sc = length(modelMatrix[0].xyz), z = max(1e-5, -mv.z), s = max(1.0, uH / 900.0);
+      float near = clamp(3.0 * sc / z, 0.0, 6.0);
+      float I = aMag * clamp(0.8 * near, 0.4, 2.3);
+      float core = clamp(0.72 + 0.5 * sqrt(I), 0.8, 1.65) * s;
+      float halo = aHalo * clamp(2.5 + 3.5 * sqrt(I), 0.0, 9.0) * s;
+      float k = smoothstep(0.015 * sc, 0.08 * sc, z);                        // fades before the near plane
+      vec2 ndc = gl_Position.xy / max(1e-5, gl_Position.w);
+      k *= 1.0 - smoothstep(1.0, 1.15, max(abs(ndc.x), abs(ndc.y)));         // and at the screen edge
+      float peak = 0.85 * (1.0 - exp(-1.6 * I));                             // smooth limit, never white-hot
+      vC = aColor * (peak * uGain * k * uOpacity);
+      vCore = core; vHalo = aHalo;
+      vPx = max(2.0 * core + 1.0, 2.0 * halo);
+      gl_PointSize = vPx;
+    }`;
+  const STAR_FS = `
+    varying vec3 vC; varying float vPx, vCore, vHalo;
+    void main(){
+      vec2 p = (gl_PointCoord - 0.5) * vPx; float d2 = dot(p, p);
+      float a = exp(-d2 / (0.3 * vCore * vCore)) + vHalo * 0.08 * exp(-sqrt(d2) * 6.0 / vPx);
+      if (a < 0.004) discard;
+      gl_FragColor = vec4(vC * a, 0.0);
     }`;
 
   /* ---------- drawing ---------- */
@@ -663,12 +770,38 @@
         c.width = w; c.height = h;
         const x = c.getContext("2d", { willReadFrequently: true });
         x.drawImage(img, 0, 0, w, h);
-        v = buildVolume(x.getImageData(0, 0, w, h).data, w, h, { kind: state.kind, g: state.g, n: VOL.n, stars: VOL.stars, seed: state.id, nRef: 36000 });
+        const px = x.getImageData(0, 0, w, h).data;
+        v = buildVolume(px, w, h, { kind: state.kind, g: state.g, n: VOL.n, stars: VOL.stars, seed: state.id, nRef: 36000 });
+        v.field = buildStars(px, w, h, { kind: state.kind, g: state.g, n: starBudget(state.kind, opt.lowTier), seed: state.id });
         e.vol = v;
       }
       drop(state.volume);
       if (v.n) volPoints(state, v.pos, v.rgb, v.alpha, v.size, false);
+      if (v.field && v.field.n) starPoints(state, v.field);
       if (v.stars.n) volPoints(state, v.stars.pos, v.stars.rgb, new Float32Array(v.stars.n).fill(0.6), v.stars.size, true);
+    }
+
+    // The stellar population: one draw call, built once and kept with the picture.
+    function starPoints(state, f) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(f.pos.subarray(0, f.n * 3), 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(f.rgb.subarray(0, f.n * 3), 3));
+      geo.setAttribute("aMag", new THREE.BufferAttribute(f.mag.subarray(0, f.n), 1));
+      geo.setAttribute("aHalo", new THREE.BufferAttribute(f.halo.subarray(0, f.n), 1));
+      const mat = new THREE.ShaderMaterial({
+        // Dense galaxies stack many stars per pixel: lower gain so the arms stay readable.
+        uniforms: { uH: { value: 800 }, uOpacity: { value: 0 }, uGain: { value: state.kind === "disc" || state.kind === "ellipsoid" ? 0.6 : 0.85 } },
+        vertexShader: STAR_VS, fragmentShader: STAR_FS, transparent: true, depthWrite: false, depthTest: false,
+        blending: THREE.AdditiveBlending, premultipliedAlpha: true,
+      });
+      const p = new THREE.Points(geo, mat);
+      p.name = "dso-stars";
+      p.userData = { dsoStars: true, count: f.n, foreground: f.nFg };
+      p.frustumCulled = false;
+      p.renderOrder = 13;
+      p.onBeforeRender = (renderer) => { renderer.getDrawingBufferSize(size); mat.uniforms.uH.value = size.y; };
+      root.add(p);
+      state.volume.push(p);
     }
 
     function loadParticles(state, img) {
@@ -796,10 +929,7 @@
         axis.crossVectors(Z, axis).normalize();
         root.quaternion.setFromAxisAngle(axis, (raw - angle) * DEG);
       }
-      if (!opt.reducedMotion && near < 0.99) { // parallax of at most 4 degrees, never past the limit
-        swing.setFromAxisAngle(Y, Math.sin(t * 0.45) * Math.min(4, limit - angle) * (1 - near) * DEG);
-        root.quaternion.multiply(swing);
-      }
+      // No automatic sway: parallax comes only from the camera's own movement through the stars.
       const hasPhoto = cur.meshes.length > 0;
       if (hasPhoto && cur.shownAt === null) cur.shownAt = t;
       const appear = !hasPhoto || opt.reducedMotion ? 1 : Math.min(1, (t - cur.shownAt) / 0.3 + 0.001);
@@ -828,9 +958,13 @@
         p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : Math.max(D, 1.6);
         p.visible = vm < 0.999;
       }
+      // Close in, the stars lead: the gas steps back (keeping its colour), the pinpoints come up already on approach.
+      const close = 1 - smooth(0.8, 2.8, D), gasK = 1 - 0.55 * close;
       for (const p of cur.volume) {
-        p.material.uniforms.uOpacity.value = appear * vm;
-        p.visible = vm > 0.001;
+        const stars = p.userData && p.userData.dsoStars;
+        const k = stars ? smooth(0, 0.6, vm) : p.material.uniforms.uStar.value > 0.5 ? vm : vm * gasK;
+        p.material.uniforms.uOpacity.value = appear * k;
+        p.visible = k > 0.001;
       }
       const label = !cur.item || !cur.meshes.length ? LABEL.morph : vm > 0.5 ? LABEL.volume : angle > 25 ? LABEL.photo : cur.kind === "flat" ? LABEL.real : LABEL.depth;
       return { angle, level: cur.level, label, volumeMix: vm, maxAngle: near >= 0.5 ? 180 : limit0, D, fill: fillOf(D, proj) };
@@ -847,7 +981,7 @@
     return { show, update, settle, dispose };
   }
 
-  const api = { create, credit, mountCredit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples, buildVolume, volumeMix, fillMix, fillOf, fbm } };
+  const api = { create, credit, mountCredit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples, buildVolume, buildStars, starBudget, volumeMix, fillMix, fillOf, fbm } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyDsoRender = api;
 })(typeof window !== "undefined" ? window : globalThis);

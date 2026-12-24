@@ -430,10 +430,10 @@
       right: calc(98px + env(safe-area-inset-right, 0px));
       bottom: calc(6px + env(safe-area-inset-bottom, 0px));
       width: 44px; height: 44px;
-      opacity: 0.5;
+      opacity: 0.6;
       z-index: 60;
     }
-    #btn-immersive-labels[aria-pressed="true"] { opacity: 0.85; border-color: #DFBC72; }
+    #btn-immersive-labels[aria-pressed="true"] { opacity: 0.95; border-color: #DFBC72; color: #DFBC72; }
     .e-card {
       background: linear-gradient(180deg, rgba(22, 29, 44, 0.72) 0%, rgba(16, 21, 33, 0.92) 100%);
       border: 1px solid rgba(244, 240, 232, 0.1);
@@ -868,7 +868,7 @@
               <button id="shared-now" type="button" class="replay-live"></button>
             </div>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
-            <button id="btn-immersive-labels" type="button" aria-label="Hiện tên các thiên thể" aria-pressed="false" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[20px] text-ivory flex items-center justify-center">🏷</button>
+            <button id="btn-immersive-labels" type="button" aria-label="Hiện tên các thiên thể" aria-pressed="false" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-ivory flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7a2 2 0 0 1 1.4.6l6.8 6.8a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L3.6 13.6a2 2 0 0 1-.6-1.4Z"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg></button>
 
             <!-- Blueprint v3.1: Ceiling Mode Exit & Sleep Timer Floating Bar -->
             <div id="ceiling-exit-bar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-40 px-2.5 py-1.5 rounded-full glass-hud border border-gold/60 flex items-center gap-1.5 text-[12px] font-mono shadow-xl whitespace-nowrap max-w-[96%]">
@@ -7055,7 +7055,7 @@
         if (!Number.isFinite(ly) || ly <= 0) return "--";
         if (ly < 0.000001) {
           const km = Math.round(ly * 9.461e12);
-          return `${km.toLocaleString("en-US")} km (${ly.toFixed(8)} ly)`;
+          return `${km.toLocaleString("en-US")} km${ly >= 1e-8 ? ` (${ly.toFixed(8)} ly)` : ""}`;
         }
         if (ly < 0.01) {
           const au = ly * 63241.077;
@@ -15745,7 +15745,7 @@
         const shutdownEst = ap ? (isEn ? (ap.shutdownEn || ap.fateEn) : (ap.shutdownVi || ap.fateVi)) : "--";
         setTxt("ck-target-name", `${route.destLabel} • ${ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : "Custom"}`);
         setTxt("ck-waypoint-status", `${activeBanner} • ${isEn ? "Ends:" : "Tắt:"} ${shutdownEst}`);
-        setTxt("ck-dist-rem", formatDistance(remLy, state.lang));
+        setTxt("ck-dist-rem", ck.progress >= 0.9995 ? (isEn ? "Arrived" : "Đã tới") : formatDistance(remLy, state.lang));
         if (parked) {
           setTxt("ck-target-name", isEn ? "🛰 Earth orbit" : "🛰 Quỹ đạo Trái Đất");
           setTxt("ck-waypoint-status", isEn ? "Choose destination" : "Chọn điểm đến");

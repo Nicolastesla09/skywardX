@@ -2321,8 +2321,11 @@
     warpGeo.setAttribute("color", new THREE.BufferAttribute(warpCol, 3));
     const warpLines = new THREE.LineSegments(
       warpGeo,
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+      new THREE.LineBasicMaterial({ vertexColors: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
     );
+    // opaque queue, after the sky (-3) and before everything else: nothing of the drifting dust shows on a solid body
+    skyBox.renderOrder = -3;
+    warpLines.renderOrder = -2;
     rig.add(warpLines);
 
     // Receding Origin Earth behind canopy (+Z axis)
@@ -3276,8 +3279,8 @@
       const root = new THREE.Group(), pivot = new THREE.Group(), aim = new THREE.Object3D();
       // hard sunlight from one side, a faint cold return and just enough fill for the shadow side to be read
       const key = new THREE.DirectionalLight(0xfff2de, 1.0); key.position.set(-3, 2.6, 4); key.target = aim;
-      const rim = new THREE.DirectionalLight(0x9fc0ff, 0.22); rim.position.set(3.5, 0.8, -3); rim.target = aim;
-      root.add(pivot, aim, key, rim, new THREE.HemisphereLight(0x8ea4cc, 0x232936, 0.16));
+      const rim = new THREE.DirectionalLight(0xc6d2ea, 0.2); rim.position.set(3.5, 0.8, -3); rim.target = aim;
+      root.add(pivot, aim, key, rim, new THREE.HemisphereLight(0xaaaeb8, 0x27292e, 0.16));
       root.visible = false;
       ck.heroGroup.add(root);
       ck.craftHero = root; ck.craftPivot = pivot; ck.craftModel = null; ck.craftFile = null;
@@ -3289,7 +3292,7 @@
       if (ck.craftModel) ck.craftModel.dispose();
       if (!ck.craftKit) {
         ck.craftKit = SkyCraftModels.createKit(THREE, { anisotropy });
-        if (CF) Object.keys(ck.craftKit.mat).forEach((k) => CF.dress(THREE, ck.craftKit.mat[k], { crinkle: k === "gold" || k === "kapton", freq: k === "gold" ? 5 : 1.6 }));
+        if (CF) Object.keys(ck.craftKit.mat).forEach((k) => CF.dress(THREE, ck.craftKit.mat[k], { relief: k === "gold" || k === "kapton" ? "foil" : "", freq: k === "gold" ? 34 : 14 }));
       }
       Object.keys(ck.craftKit.mat).forEach((k) => {
         const m = ck.craftKit.mat[k];

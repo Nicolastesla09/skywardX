@@ -135,9 +135,21 @@
   }
 
   /* ---------------- materials ---------------- */
-  /* its own ending (ACES fit, then sRGB) and, for foil, crinkles: small flat facets that tip the normal */
+  /* Surface relief, as a small tilt of the normal in model space (all smooth: hard-edged cells read as camouflage).
+     foil: the fine soft wrinkles of MLI. film: a stretched sunshield, nearly smooth with faint long creases.
+     mirror: a slightly dished reflector, so its surroundings run across it. */
+  const RELIEF = {
+    foil: `vec3 q = vCraftP * uFreq; q += 0.9 * sin(q.yzx * 0.53);
+      vec3 r = (sin(q.yzx + 1.7 * sin(q.zxy * 0.61)) + 0.5 * sin(q.zxy * 2.3 + q.xyz)) * 0.055;`,
+    film: `float a = dot(vCraftP, vec3(0.89, 0.0, 0.45)) * uFreq, b = dot(vCraftP, vec3(-0.45, 0.0, 0.89)) * uFreq;
+      vec3 r = vec3(0.89, 0.0, 0.45) * sin(a + 1.6 * sin(b * 0.11) + 0.8 * sin(a * 0.37)) * 0.03;`,
+    mirror: `vec3 r = -(vCraftP - uCentre) * uFreq;`,
+  };
+
+  /* its own ending (ACES fit, then sRGB) and, where asked, one of the reliefs above */
   function dress(THREE, mat, o) {
-    const crinkle = !!(o && o.crinkle), freq = { value: (o && o.freq) || 1 };
+    const relief = (o && o.relief) || "";
+    const freq = { value: (o && o.freq) || 1 }, centre = { value: new THREE.Vector3().fromArray((o && o.centre) || [0, 0, 0]) };
     mat.toneMapped = false;
     mat.userData.craftFreq = freq;
     mat.onBeforeCompile = (sh) => {
@@ -145,16 +157,15 @@
         { vec3 x = max(gl_FragColor.rgb, 0.0);
           x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
           gl_FragColor.rgb = pow(x, vec3(1.0 / 2.2)); }`);
-      if (!crinkle) return;
-      sh.uniforms.uCrinkle = freq;
+      if (!relief) return;
+      sh.uniforms.uFreq = freq;
+      sh.uniforms.uCentre = centre;
       sh.vertexShader = "varying vec3 vCraftP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vCraftP = position;");
-      sh.fragmentShader = "uniform mat3 normalMatrix;\nuniform float uCrinkle;\nvarying vec3 vCraftP;\n" + sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-        { vec3 q = vCraftP * uCrinkle; q += 0.7 * sin(q.yzx * 1.7);
-          vec3 c = floor(q);
-          vec3 r = fract(sin(vec3(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)))) * 43758.5453) - 0.5;
-          normal = normalize(normal + normalize(normalMatrix * r + 1e-5) * 0.22 * length(r)); }`);
+      sh.fragmentShader = "uniform mat3 normalMatrix;\nuniform float uFreq;\nuniform vec3 uCentre;\nvarying vec3 vCraftP;\n" + sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        { ${RELIEF[relief]}
+          normal = normalize(normal + normalMatrix * r); }`);
     };
-    mat.customProgramCacheKey = () => (crinkle ? "craft-foil" : "craft");
+    mat.customProgramCacheKey = () => "craft-" + relief;
     return mat;
   }
 
@@ -174,13 +185,16 @@
       fragmentShader: `uniform vec3 uSun; uniform float uEarth; varying vec3 vD;
         void main(){
           vec3 d = normalize(vD); float s = max(dot(d, uSun), 0.0);
-          vec3 c = vec3(0.035, 0.042, 0.062) + vec3(0.16, 0.14, 0.12) * pow(max(d.y, 0.0), 2.0);
+          vec3 c = vec3(0.042, 0.043, 0.047) + vec3(0.16, 0.15, 0.13) * pow(max(d.y, 0.0), 2.0);
           c += vec3(30.0, 28.0, 24.0) * pow(s, 600.0) + vec3(1.3, 1.18, 1.0) * pow(s, 5.0);
-          c += vec3(0.22, 0.28, 0.42) * pow(max(dot(d, normalize(vec3(0.85, 0.15, 0.5))), 0.0), 4.0);
+          c += vec3(0.3, 0.31, 0.33) * pow(max(dot(d, normalize(vec3(0.85, 0.15, 0.5))), 0.0), 4.0);
           // a broad warm glow on the viewer's side, so a mirror or a foil face turned to the camera is not black
           c += vec3(0.75, 0.66, 0.5) * pow(max(dot(d, normalize(vec3(-0.25, 0.3, 0.92))), 0.0), 3.0);
           float e = smoothstep(0.05, -0.75, d.y);
-          c += uEarth * e * mix(vec3(0.16, 0.34, 0.7), vec3(0.75, 0.85, 1.0), 0.5 + 0.5 * sin(d.x * 7.0 + 2.0 * sin(d.z * 5.0))) * 0.9;
+          c += uEarth * e * mix(vec3(0.3, 0.38, 0.52), vec3(0.72, 0.75, 0.8), 0.5 + 0.5 * sin(d.x * 7.0 + 2.0 * sin(d.z * 5.0))) * 0.42;
+          // two soft bright bars: something for polished faces to show
+          c += vec3(1.1, 1.0, 0.85) * exp(-pow((d.y - 0.45 - 0.2 * d.x) * 9.0, 2.0)) * max(d.z, 0.0);
+          c += vec3(0.5, 0.5, 0.52) * exp(-pow((d.x + 0.55) * 8.0, 2.0)) * max(d.z, 0.0);
           gl_FragColor = vec4(c, 1.0);
         }`,
     }));
@@ -199,7 +213,7 @@
   /* ---------------- building ---------------- */
   /* The ISS file leaves metalness at glTF's default of 1; its painted modules and blankets are not mirrors */
   const ISS_PBR = [[/IROSA/, 0.45, 0.38], [/Truss/, 0.3, 0.48], [/./, 0.12, 0.55]];
-  const CRINKLED = /foil|MLI/i;
+  const CRINKLED = /foil|MLI/i, FILM = /FoilLayer/i, MIRROR = /JWST-(mirror|TopReflector)/;
 
   /* parsed file + decoded pictures (one per image, may be null) -> {group, view, fit, triangles, materials, dispose()} */
   function build(THREE, file, data, pictures, o) {
@@ -226,7 +240,14 @@
       tex.needsUpdate = true;
       return tex;
     });
-    const materials = data.materials.map((m) => {
+    const middleOf = (i) => {   // centre of the box around one material's vertices (already re-centred above)
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      data.prims.forEach((p) => {
+        if (p.material === i) for (let k = 0; k < p.position.length; k++) { const j = k % 3, v = p.position[k]; if (v < lo[j]) lo[j] = v; if (v > hi[j]) hi[j] = v; }
+      });
+      return lo.map((v, j) => (Number.isFinite(v) ? (v + hi[j]) / 2 : 0));
+    };
+    const materials = data.materials.map((m, i) => {
       const fix = file === "iss" ? ISS_PBR.find((q) => q[0].test(m.name)) : null;
       const mat = new THREE.MeshStandardMaterial({
         metalness: fix ? fix[1] : m.metalness, roughness: fix ? fix[2] : m.roughness,
@@ -235,7 +256,13 @@
       mat.color.setRGB(m.color[0], m.color[1], m.color[2]);   // glTF factors are linear
       mat.name = m.name;
       if (o && o.env) mat.envMap = o.env;
-      return dress(THREE, mat, { crinkle: CRINKLED.test(m.name), freq: 26 / radius });
+      if (file === "hst" && m.texture >= 0) { mat.metalness = 0.75; mat.roughness = 0.34; }   // bright silver blankets
+      if (FILM.test(m.name)) { mat.roughness = 0.36; return dress(THREE, mat, { relief: "film", freq: 120 / radius }); }
+      if (MIRROR.test(m.name)) {
+        mat.roughness = 0.07; mat.envMapIntensity = 2.2; mat.emissive.setRGB(0.05, 0.028, 0.004);
+        return dress(THREE, mat, { relief: "mirror", centre: middleOf(i), freq: 1.6 / radius });
+      }
+      return dress(THREE, mat, CRINKLED.test(m.name) ? { relief: "foil", freq: 170 / radius } : null);
     });
     const group = new THREE.Group();
     group.name = "craft-file:" + file;

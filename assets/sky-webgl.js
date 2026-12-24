@@ -6912,9 +6912,13 @@
       if (p.ckParked) {
         ck.origGroup.position.set(0, -2.7, -4.6);
         ck.origGroup.scale.setScalar(2.4);
+        ck.origGroup.visible = true;
       } else {
+      // SKY-158: gone once the Earth could no longer be seen from the ship
+      const origFade = p.ckOrigFade == null ? 1 : p.ckOrigFade;
       ck.origGroup.position.set(0, 0, 3.6 + prog * 18.0);
-      ck.origGroup.scale.setScalar(Math.max(0.28, 1.0 - prog * 0.65));
+      ck.origGroup.scale.setScalar(Math.max(0.28, 1.0 - prog * 0.65) * origFade);
+      ck.origGroup.visible = origFade > 0;
       }
       ck.origGroup.rotation.y = timeSec * 0.16;
       ck.origClouds.rotation.y = timeSec * 0.06;

@@ -132,6 +132,7 @@ const CORE_ASSETS = [
   "./app/ui/fling.js",
   "./app/ui/sky-hits.js",
   "./app/ui/cockpit-picks.js",
+  "./app/astronomy/ship-sight.js",
   "./app/ui/sky-card.js",
   "./app/ui/panel-drag.js",
   "./app/ui/time-transport.js",

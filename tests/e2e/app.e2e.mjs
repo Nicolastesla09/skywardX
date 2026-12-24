@@ -2930,7 +2930,8 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
         await closeCard(page);
       }
       const marks = (await skyHits(page)).filter((o) => o.kind === "planet").map((o) => o.id).sort();
-      assert.deepEqual(marks, ["Earth", "Jupiter", "Mars", "Mercury", "Neptune", "Sun", "Uranus", "Venus"], size + " every other planet has a mark");
+      // SKY-158: only what the eye could find from there: Neptune (magnitude about 7) is not marked from Saturn
+      assert.deepEqual(marks, ["Earth", "Jupiter", "Mars", "Mercury", "Sun", "Uranus", "Venus"], size + " every planet that can be seen has a mark");
       const boxes = (await skyHits(page)).filter((o) => o.kind === "planet").map((o) => o.label);
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], b = boxes[j];
@@ -2965,18 +2966,14 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
         await page.waitForFunction(() => window.__skyDebug.ckInfo().phase === "arrived", null, { timeout: 10000 });
         await page.waitForTimeout(900);
       }
-      // the labels passed on the way
+      // SKY-158: the places passed on the way are only named in the trip banner: nothing is painted on the sky for them
+      // (they used to be blurry dots with names at invented screen positions, and tapping one gave its card)
       await cockpit("Saturn", 1);
       const wps = await page.evaluate(() => window.__skyDebug.waypoints());
       assert.ok(wps.filter((o) => o.bodyId).every((o) => o.found), "every waypoint body is in the catalogue: " + JSON.stringify(wps));
-      for (const [id, title, button] of [["Jupiter", /Sao Mộc/, true], ["Mars", /Sao Hỏa/, true], ["belt", /Vành đai Tiểu hành tinh/, false]]) {
-        const p = wps.find((o) => (o.bodyId || o.id) === id).prog;
-        await cockpit("Saturn", Math.min(0.985, p));
-        await tapHit(page, "waypoint", id);
-        const c = await card(page);
-        assert.match(c ? c.title : "", title, size + " waypoint card " + id);
-        assert.equal(c.acts.some((a) => a.id === "fly"), button, size + " " + id + " fly button");
-        await closeCard(page);
+      for (const id of ["Jupiter", "Mars", "belt"]) {
+        await cockpit("Saturn", Math.min(0.985, wps.find((o) => (o.bodyId || o.id) === id).prog));
+        assert.deepEqual((await skyHits(page)).filter((o) => o.kind === "waypoint"), [], size + " nothing passing to tap near " + id);
       }
       // the planet itself still opens its own page
       await cockpit("Saturn", 1);
@@ -3155,7 +3152,7 @@ test("SKY-157: with the toolbars hidden nothing is written on the sky until 🏷
       ["dome2d", () => window.__skyDebug.setMode("dome2d")],
       ["globe3d", () => window.__skyDebug.setMode("globe3d")],
       ["cockpit3d at Saturn", () => window.__skyDebug.startCockpit("Saturn", 1)],
-      ["cockpit3d on the way", () => window.__skyDebug.startCockpit("Sirius", 0.4)],
+      ["cockpit3d on the way", () => window.__skyDebug.startCockpit("Saturn", 0.6)],
       ["orbit3d", () => window.__skyDebug.openOrbit("Jupiter")],
       ["system3d", () => window.__skyDebug.openSystem({})],
       ["system3d stars", () => window.__skyDebug.openSystem({ level: "neigh" })],
@@ -3189,6 +3186,45 @@ test("SKY-157: with the toolbars hidden nothing is written on the sky until 🏷
     assert.equal(await page.evaluate(() => document.getElementById("phone-shell").classList.contains("immersive")), true);
     assert.equal((await btn()).pressed, "true", "the choice survives a reload");
     assert.ok(await words() > 0);
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-158: travelling shows only what could be seen from there", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 412, 900);
+    await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
+    await page.evaluate(() => {
+      window.__drawn = new Set();
+      const P = CanvasRenderingContext2D.prototype, f = P.fillText;
+      P.fillText = function (s) { window.__drawn.add(String(s)); return f.apply(this, arguments); };
+    });
+    const arrive = async (id) => {
+      await page.evaluate((id) => window.__skyDebug.startCockpit(id, 1), id);
+      await page.waitForFunction(() => window.__skyDebug.ckInfo().phase === "arrived", null, { timeout: 15000 });
+      await page.waitForTimeout(1200);
+      await page.evaluate(() => window.__drawn.clear());
+      await page.waitForTimeout(900);
+      return { hits: await skyHits(page), words: await page.evaluate(() => [...window.__drawn]) };
+    };
+    // no invented blobs beside the star, no companion dots racing over its disc
+    for (const id of ["Sirius", "Betelgeuse"]) {
+      const at = await arrive(id);
+      assert.deepEqual(at.hits.filter((o) => o.kind === "waypoint" || o.kind === "companion"), [], id);
+      assert.ok(!at.words.some((t) => /Centauri|Pleiades|Sirius B|Oort|◀/.test(t)), id + " no names of far places: " + JSON.stringify(at.words));
+    }
+    // their companions are still named on the detail sheet
+    await page.evaluate(() => window.__skyDebug.openDetail("Sirius"));
+    assert.match(await page.evaluate(() => document.getElementById("det-sat-list").textContent), /Sirius B/);
+    await page.evaluate(() => document.getElementById("btn-close-detail").click());
+    // from Pluto the Sun is marked; Mercury, lost in its glare, is not
+    const pluto = await arrive("Pluto");
+    const marks = pluto.hits.filter((o) => o.kind === "planet").map((o) => o.id);
+    assert.ok(marks.includes("Sun"), "Sun " + marks);
+    assert.ok(!marks.includes("Mercury"), "Mercury " + marks);
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); await srv.close(); }

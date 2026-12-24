@@ -48,14 +48,14 @@
     });
   }
 
-  /* [{id, v:[x,y,z] (EQJ, AU, from `from`), au}] of the Sun and the planets seen from a Solar System body */
+  /* [{id, v:[x,y,z] (EQJ, AU, from `from`), au, rSun (AU from the Sun)}] of the Sun and the planets seen from a Solar System body */
   function planetDirections(A, from, date) {
     if (!A || !A.HelioVector || !SOLAR.has(from)) return [];
     const at = (id) => (id === "Sun" ? { x: 0, y: 0, z: 0 } : A.HelioVector(id, date));
     const o = at(from);
     return PLANETS.filter((id) => id !== from).map((id) => {
       const p = at(id), v = [p.x - o.x, p.y - o.y, p.z - o.z];
-      return { id, v, au: Math.hypot(v[0], v[1], v[2]) };
+      return { id, v, au: Math.hypot(v[0], v[1], v[2]), rSun: Math.hypot(p.x, p.y, p.z) };
     });
   }
 
@@ -139,42 +139,54 @@
     ctx.restore();
   }
 
-  /* o = {marks:[{id, p (projection: visible, x, y, side), text}], bounds, taken, disc, labels} */
+  /* o = {marks:[{id, p (projection: visible, x, y, side), name, text, mag}], bounds, taken, disc, labels}
+     A mark in the view is a sharp point of light in its true direction, sized by its magnitude, with its small name;
+     one outside the view is a pill at the edge. Without labels only the points are left (SKY-157/158). */
   function drawMarks(ctx, hits, o) {
     ctx.save();
     ctx.font = '600 11px "JetBrains Mono", monospace';
     const inView = (p) => p.visible && p.x >= o.bounds.x && p.x <= o.bounds.x + o.bounds.w && p.y >= o.bounds.y && p.y <= o.bounds.y + o.bounds.h;
-    o.marks.map((k) => Object.assign({ on: inView(k.p) }, k))
-      .sort((a, b) => (b.on - a.on) || (a.p.y - b.p.y))
-      .forEach((k) => {
-        const color = PLANET_DOT[k.id] || "#E8E2D4";
-        if (o.labels === false) {   // SKY-157: no names: the dot in its true place, nothing for what is out of view
-          if (!k.on || (o.disc && Math.hypot(k.p.x - o.disc.x, k.p.y - o.disc.y) < o.disc.r)) return;
-          dot(ctx, k.p.x, k.p.y, 4.5, color);
-          hits.add({ kind: "planet", id: k.id, x: k.p.x, y: k.p.y, r: 5, label: null, pri: 1 });
-          return;
-        }
-        const text = k.on ? k.text : (k.p.side < 0 ? "◀ " + k.text : k.text + " ▶");
-        const w = Math.ceil(ctx.measureText(text).width) + 18, h = 28;
-        const x = k.on ? k.p.x : (k.p.side < 0 ? o.bounds.x : o.bounds.x + o.bounds.w);
-        const y = k.on ? k.p.y : Math.max(o.bounds.y, Math.min(o.bounds.y + o.bounds.h, k.p.y));
-        const rect = hits.place(x, y, k.on ? 8 : 0, w, h, o.bounds, o.taken);
-        if (!rect) return;
-        o.taken.push({ x: rect.x, y: rect.y - 3, w: rect.w, h: rect.h + 6 });
-        // a direction that falls on the planet's face is behind it: no dot there, only the name beside it
-        const hidden = k.on && o.disc && Math.hypot(k.p.x - o.disc.x, k.p.y - o.disc.y) < o.disc.r;
-        if (k.on && !hidden) {
-          dot(ctx, k.p.x, k.p.y, 4.5, color);
-          const nx = Math.max(rect.x, Math.min(rect.x + rect.w, k.p.x)), ny = Math.max(rect.y, Math.min(rect.y + rect.h, k.p.y));
+    const behindDisc = (p) => o.disc && Math.hypot(p.x - o.disc.x, p.y - o.disc.y) < o.disc.r;
+    const all = o.marks.map((k) => Object.assign({ on: inView(k.p), r: k.id === "Sun" ? 4.5 : Math.max(1.2, Math.min(3.4, 2.4 - 0.25 * (k.mag || 0))) }, k));
+    // what stands behind the planet's face cannot be seen
+    const points = all.filter((k) => k.on && !behindDisc(k.p));
+    points.forEach((k) => {
+      ctx.fillStyle = PLANET_DOT[k.id] || "#E8E2D4";
+      ctx.beginPath(); ctx.arc(k.p.x, k.p.y, k.r, 0, Math.PI * 2); ctx.fill();
+      o.taken.push({ x: k.p.x - k.r, y: k.p.y - k.r, w: k.r * 2, h: k.r * 2 });
+    });
+    points.forEach((k) => {
+      let label = null;
+      if (o.labels !== false) {
+        const text = k.name || k.text, w = Math.ceil(ctx.measureText(text).width) + 4, h = 14;
+        label = hits.place(k.p.x, k.p.y, k.r + 3, w, h, o.bounds, o.taken);
+        if (label) {
+          o.taken.push(label);
+          const nx = Math.max(label.x, Math.min(label.x + w, k.p.x)), ny = Math.max(label.y, Math.min(label.y + h, k.p.y));
           if (Math.hypot(nx - k.p.x, ny - k.p.y) > 14) {
             ctx.strokeStyle = "rgba(244, 240, 232, 0.35)"; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(k.p.x, k.p.y); ctx.lineTo(nx, ny); ctx.stroke();
           }
+          ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(4, 6, 12, 0.85)";
+          ctx.strokeText(text, label.x + 2, label.y + h / 2);
+          ctx.fillStyle = "#F4F0E8";
+          ctx.fillText(text, label.x + 2, label.y + h / 2);
         }
-        chip(ctx, rect, text, color);
-        const own = k.on && !hidden;
-        hits.add({ kind: "planet", id: k.id, x: own ? k.p.x : rect.x + rect.w / 2, y: own ? k.p.y : rect.y + rect.h / 2, r: own ? 5 : 0, label: rect, pri: 1 });
+      }
+      hits.add({ kind: "planet", id: k.id, x: k.p.x, y: k.p.y, r: Math.max(5, k.r), label, pri: 1 });
+    });
+    if (o.labels !== false) {
+      all.filter((k) => !k.on).sort((a, b) => a.p.y - b.p.y).forEach((k) => {
+        const text = k.p.side < 0 ? "◀ " + k.text : k.text + " ▶";
+        const w = Math.ceil(ctx.measureText(text).width) + 18, h = 28;
+        const rect = hits.place(k.p.side < 0 ? o.bounds.x : o.bounds.x + o.bounds.w, Math.max(o.bounds.y, Math.min(o.bounds.y + o.bounds.h, k.p.y)), 0, w, h, o.bounds, o.taken);
+        if (!rect) return;
+        o.taken.push({ x: rect.x, y: rect.y - 3, w: rect.w, h: rect.h + 6 });
+        chip(ctx, rect, text, PLANET_DOT[k.id] || "#E8E2D4");
+        hits.add({ kind: "planet", id: k.id, x: rect.x + rect.w / 2, y: rect.y + rect.h / 2, r: 0, label: rect, pri: 1 });
       });
+    }
     ctx.restore();
   }
 

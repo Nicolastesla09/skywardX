@@ -2822,6 +2822,7 @@
                 <p class="text-[11px] leading-snug text-muted"><span id="con-data-credits">Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)</span> · <a href="./assets/SKY_DATA_CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="ring-credits">Vành đai Sao Thổ: Cassini UVIS, NASA PDS (Colwell và cộng sự, 2010)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><span id="pluto-credits">Sao Diêm Vương: NASA/JHUAPL/SwRI, bản đồ màu toàn cầu New Horizons, SkywardX làm dịu màu. Charon: NASA/JHUAPL/SwRI/USGS, bản ghép toàn cầu 300 m (2017), SkywardX tô màu vùng cực</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener" class="text-gold underline"><span id="model-credits">Mô hình tàu vũ trụ: NASA 3D Resources (ISS: NASA/JSC IGOAL), rút gọn và chỉnh vật liệu bởi SkywardX</span></a> · <a href="./assets/craft/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><a href="./assets/dso/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline"><span id="dso-pic-credits">Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons</span> · CREDITS</a></p>
                 <div id="dso-sources"></div>
                 <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
@@ -3299,6 +3300,7 @@
   <script src="./app/ui/dso-sky.js"></script>
   <script src="./app/ui/dso-app.js"></script>
   <script src="./app/ui/dso-gallery.js"></script>
+  <script src="./assets/craft-models.js"></script>
   <script src="./assets/sky-webgl.js"></script>
   <script src="./assets/constellations-88.js"></script>
   <script src="./assets/constellations/art-index.js"></script>
@@ -3753,6 +3755,7 @@
           constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
           ringCredit: "Vành đai Sao Thổ: Cassini UVIS, NASA PDS (Colwell và cộng sự, 2010)",
+          modelCredits: "Mô hình tàu vũ trụ: NASA 3D Resources (ISS: NASA/JSC IGOAL), rút gọn và chỉnh vật liệu bởi SkywardX",
           nhMapNote: "Bản đồ từ tàu New Horizons (7/2015); phần cực nam khi đó chìm trong đêm vùng cực, chưa từng được chụp nên để trơn.",
           plutoCredits: "Sao Diêm Vương: NASA/JHUAPL/SwRI, bản đồ màu toàn cầu New Horizons, SkywardX làm dịu màu. Charon: NASA/JHUAPL/SwRI/USGS, bản ghép toàn cầu 300 m (2017), SkywardX tô màu vùng cực",
           voiceCredit: "Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
@@ -4302,6 +4305,7 @@
           constArtCredit: "Constellation art: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "88-constellation data: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
           ringCredit: "Saturn's rings: Cassini UVIS, NASA PDS (Colwell et al., 2010)",
+          modelCredits: "Spacecraft models: NASA 3D Resources (ISS: NASA/JSC IGOAL), simplified and materials adjusted by SkywardX",
           nhMapNote: "The map is from New Horizons (July 2015); the far south was in polar night and has never been photographed, so it is left plain.",
           plutoCredits: "Pluto: NASA/JHUAPL/SwRI, New Horizons global color map, colours muted by SkywardX. Charon: NASA/JHUAPL/SwRI/USGS, global mosaic 300 m (2017), pole tint by SkywardX",
           voiceCredit: "Guide and story voices: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)",
@@ -23182,6 +23186,7 @@
         setTxt("con-data-credits", t("conDataCredit"));
         setTxt("ring-credits", t("ringCredit"));
         setTxt("pluto-credits", t("plutoCredits"));
+        setTxt("model-credits", t("modelCredits"));
         setTxt("voice-credits", t("voiceCredit"));
         setTxt("pf-sources-title", state.lang === "en" ? "Sources & licences" : "Nguồn & giấy phép");
         setTxt("dso-pic-credits", state.lang === "en" ? "Astronomy pictures: ESO, NASA/ESA, Wikimedia Commons" : "Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons");   // SKY-131

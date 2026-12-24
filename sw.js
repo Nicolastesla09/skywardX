@@ -157,6 +157,7 @@ const CORE_ASSETS = [
   "./assets/sky-bodies.js",
   "./assets/sky-moons.js",
   "./assets/sky-shapes.js",
+  "./assets/craft-models.js",
   "./assets/sky-webgl.js",
   "./assets/constellations-88.js",
   "./assets/constellations/art-index.js",
@@ -213,7 +214,7 @@ self.addEventListener("fetch", (event) => {
 
   const page = PAGES[url.pathname];
   const code = /\.(js|css|html|json)$/.test(url.pathname);
-  const data = /\.(webp|png|bin|woff2|mp3)$/.test(url.pathname);
+  const data = /\.(webp|png|bin|woff2|mp3|skm)$/.test(url.pathname);
   if (!page && !code && !data) return;
 
   event.respondWith((async () => {

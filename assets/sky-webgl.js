@@ -2523,7 +2523,8 @@
     const PI = Math.PI;
     function archetypeFor(id) { return ARCH[id] || "satellite"; }
 
-    /* ---------- shared kit: Phong materials (cheap on phones, crisp highlights) + three small canvas textures ---------- */
+    /* ---------- shared kit: standard (metal / roughness) materials + three small canvas textures. SKY-160: craftHeroFrame gives
+       them the same ending and surroundings as NASA's own models (assets/craft-models.js) ---------- */
     function canvasTex(THREE, doc, w, h, draw, aniso) {
       if (!doc || typeof doc.createElement !== "function") return null;
       try {
@@ -2534,6 +2535,7 @@
         draw(g, w, h);
         const t = new THREE.CanvasTexture(c);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.encoding = THREE.sRGBEncoding;
         t.anisotropy = Math.max(1, aniso || 1);
         return t;
       } catch (_) { return null; }
@@ -2575,23 +2577,28 @@
         gold: canvasTex(THREE, doc, 64, 128, drawCells("#6e4216", "#c88f40", "#26180a", "rgba(240,220,170,0.6)"), an),
         blue: canvasTex(THREE, doc, 64, 128, drawCells("#111d44", "#3b5fae", "#080c18", "rgba(180,200,240,0.5)"), an),
       };
-      const P = (o) => new THREE.MeshPhongMaterial(o);
+      /* colours are written as they look (sRGB); the lighting wants them linear */
+      const P = (o) => {
+        const m = new THREE.MeshStandardMaterial(o);
+        m.color.convertSRGBToLinear();
+        return m;
+      };
       const D = THREE.DoubleSide;
       const mat = {
-        white: P({ color: 0xe8e6df, specular: 0x2e2e2e, shininess: 14, map: tex.foil }),
-        silver: P({ color: 0xc2c7cf, specular: 0x8c8c8c, shininess: 55, map: tex.foil }),
-        gold: P({ color: 0xe2a63a, specular: 0xffd27a, shininess: 70, map: tex.foil }),
-        soyuz: P({ color: 0x8f9877, specular: 0x333333, shininess: 18, map: tex.foil }),
-        truss: P({ color: 0xb6bac2, specular: 0x666666, shininess: 40 }),
-        dark: P({ color: 0x2b2f36, specular: 0x222222, shininess: 20, side: D }),
-        black: P({ color: 0x111317, specular: 0x3a3a3a, shininess: 32 }),
-        radiator: P({ color: 0xf2f1eb, specular: 0x555555, shininess: 22 }),
-        dish: P({ color: 0xeeebe2, specular: 0x444444, shininess: 26, side: D }),
-        solarGold: P({ color: tex.gold ? 0xffffff : 0xa0662a, specular: 0xffe2a8, shininess: 90, map: tex.gold }),
-        solarBlue: P({ color: tex.blue ? 0xffffff : 0x22386e, specular: 0xbfd4ff, shininess: 90, map: tex.blue }),
-        solarBack: P({ color: 0xcdc7b6, specular: 0x222222, shininess: 10 }),
-        mirror: P({ color: 0xf3be46, specular: 0xfff0c0, shininess: 140, emissive: 0x2a1a00 }),
-        kapton: P({ color: 0xb4c0d2, specular: 0xe8f0ff, shininess: 85, emissive: 0x06080c, map: tex.foil, side: D }),
+        white: P({ color: 0xe8e6df, metalness: 0.1, roughness: 0.6, map: tex.foil }),
+        silver: P({ color: 0xc2c7cf, metalness: 0.85, roughness: 0.4, map: tex.foil }),
+        gold: P({ color: 0xf0b84a, metalness: 0.92, roughness: 0.36, map: tex.foil }),
+        soyuz: P({ color: 0x8f9877, metalness: 0.1, roughness: 0.7, map: tex.foil }),
+        truss: P({ color: 0xb6bac2, metalness: 0.6, roughness: 0.5 }),
+        dark: P({ color: 0x2b2f36, metalness: 0.3, roughness: 0.6, side: D }),
+        black: P({ color: 0x17191e, metalness: 0.2, roughness: 0.45 }),
+        radiator: P({ color: 0xf2f1eb, metalness: 0.05, roughness: 0.55 }),
+        dish: P({ color: 0xeeebe2, metalness: 0.1, roughness: 0.55, side: D }),
+        solarGold: P({ color: tex.gold ? 0xffffff : 0xa0662a, metalness: 0.45, roughness: 0.34, map: tex.gold }),
+        solarBlue: P({ color: tex.blue ? 0xffffff : 0x22386e, metalness: 0.45, roughness: 0.28, map: tex.blue }),
+        solarBack: P({ color: 0xcdc7b6, metalness: 0.1, roughness: 0.7 }),
+        mirror: P({ color: 0xf3be46, metalness: 1, roughness: 0.14, emissive: 0x0a0600 }),
+        kapton: P({ color: 0xb4c0d2, metalness: 0.85, roughness: 0.32, map: tex.foil, side: D }),
       };
       return {
         mat, tex,
@@ -3115,19 +3122,20 @@
       B.pop();
     }
     function buildNewHorizons(B) {
-      B.cyl("gold", 1.25, 1.25, 0.72, "y", 0, 0, 0, { seg: 3, scale: [1.1, 1, 0.9] });
+      B.cyl("gold", 1.25, 1.25, 0.72, "y", 0, 0, 0, { seg: 3, scale: [0.95, 1, 1.1], t0: PI });   // flat short side toward the RTG
       B.cyl("silver", 0.3, 0.42, 0.22, "y", 0, 0.47, 0);
       dish(B, "dish", 1.05, 0.3, 0, 0.58, 0, 0, 1, 0, true);
-      B.strut("truss", [0, 0, 1.0], [0, -0.06, 1.45], 0.08, { seg: 6 });
+      B.cyl("gold", 0.99, 0.38, 0.27, "y", 0, 0.68, 0, { seg: B.seg(24), open: true });   // foil blanket under the dish
+      B.strut("truss", [0, 0, 0.66], [0, -0.06, 1.45], 0.08, { seg: 6 });
       B.push(0, -0.08, 1.95);
       B.cyl("black", 0.21, 0.21, 1.05, "z", 0, 0, 0, { seg: 12 });
       for (let k = 0; k < 4; k++) B.box("black", 0.64, 0.025, 0.95, 0, 0, 0, 0, 0, (k * PI) / 4);
       B.pop();
       B.tag("rtg");
-      B.cyl("silver", 0.11, 0.11, 0.62, "x", -0.75, -0.12, -0.35, { seg: 12 });     // LORRI
-      B.box("gold", 0.32, 0.3, 0.4, 0.62, -0.12, -0.3);                             // Ralph
-      B.box("silver", 0.22, 0.2, 0.3, -0.25, -0.12, -0.55);                         // Alice
-      dish(B, "dish", 0.2, 0.06, 0.95, -0.2, -0.45, 1, 0, -0.3, false);              // SWAP
+      B.cyl("silver", 0.11, 0.11, 0.62, "x", -0.7, -0.12, 0.1, { seg: 12 });       // LORRI
+      B.box("gold", 0.32, 0.3, 0.4, 0.62, -0.12, 0.08);                             // Ralph
+      B.box("silver", 0.22, 0.2, 0.3, -0.25, -0.12, -0.5);                          // Alice
+      dish(B, "dish", 0.2, 0.06, 0.95, -0.2, 0.3, 1, 0, -0.3, false);               // SWAP
     }
     function buildParker(B) {
       B.cyl("radiator", 1.15, 1.15, 0.115, "z", 0, 0, 1.1, { seg: B.seg(32) });     // heat shield, white sun face
@@ -3260,37 +3268,62 @@
   })();
   /* @craft-models:end */
 
-  /* cockpit hero for a spacecraft: lights stay put while the pivot turns; one model kept in memory at a time */
+  /* cockpit hero for a spacecraft: lights stay put while the pivot turns; one model kept in memory at a time.
+     SKY-160: the procedural model shows at once; where NASA published one, its file is fetched and takes over when in. */
   function craftHeroFrame(THREE, ck, obj, timeSec, spinRad, p) {
+    const CF = global.SkyCraftFiles;
     if (!ck.craftHero) {
       const root = new THREE.Group(), pivot = new THREE.Group(), aim = new THREE.Object3D();
-      const key = new THREE.DirectionalLight(0xfff2de, 1.05); key.position.set(-3, 2.6, 4); key.target = aim;
-      const rim = new THREE.DirectionalLight(0x9fc0ff, 0.45); rim.position.set(3.5, 0.8, -3); rim.target = aim;
-      root.add(pivot, aim, key, rim, new THREE.HemisphereLight(0xa3b8dc, 0x262c38, 0.55));
+      // hard sunlight from one side, a faint cold return and just enough fill for the shadow side to be read
+      const key = new THREE.DirectionalLight(0xfff2de, 1.0); key.position.set(-3, 2.6, 4); key.target = aim;
+      const rim = new THREE.DirectionalLight(0x9fc0ff, 0.22); rim.position.set(3.5, 0.8, -3); rim.target = aim;
+      root.add(pivot, aim, key, rim, new THREE.HemisphereLight(0x8ea4cc, 0x232936, 0.16));
       root.visible = false;
       ck.heroGroup.add(root);
-      ck.craftHero = root; ck.craftPivot = pivot; ck.craftModel = null;
+      ck.craftHero = root; ck.craftPivot = pivot; ck.craftModel = null; ck.craftFile = null;
     }
     const low = engine.qualityTier === "low", mkey = obj.id + (low ? ":low" : "");
+    const env = CF ? CF.environment(THREE, engine.renderer, !!CF.NEAR_EARTH[obj.id]) : null;
+    const anisotropy = engine.renderer && engine.renderer.capabilities ? Math.min(4, engine.renderer.capabilities.getMaxAnisotropy()) : 1;
     if (!ck.craftModel || ck.craftModel.key !== mkey) {
       if (ck.craftModel) ck.craftModel.dispose();
       if (!ck.craftKit) {
-        const r = engine.renderer;
-        ck.craftKit = SkyCraftModels.createKit(THREE, { anisotropy: r && r.capabilities ? r.capabilities.getMaxAnisotropy() : 1 });
+        ck.craftKit = SkyCraftModels.createKit(THREE, { anisotropy });
+        if (CF) Object.keys(ck.craftKit.mat).forEach((k) => CF.dress(THREE, ck.craftKit.mat[k], { crinkle: k === "gold" || k === "kapton", freq: k === "gold" ? 5 : 1.6 }));
       }
+      Object.keys(ck.craftKit.mat).forEach((k) => {
+        const m = ck.craftKit.mat[k];
+        if (!m.envMap !== !env) m.needsUpdate = true;
+        m.envMap = env;
+      });
       const m = SkyCraftModels.build(THREE, obj.id, ck.craftKit, { low });
       m.key = mkey;
+      if (!ck.craftModel || ck.craftModel.id !== obj.id) ck.craftArriveT = ck.craftSpin0 = null;   // a tier change keeps the pose
       ck.craftModel = m;
       ck.craftPivot.add(m.group);
-      ck.craftPivot.scale.setScalar(m.fitScale);
-      ck.craftArriveT = null;
     }
-    const M = ck.craftModel, prog = (p && p.ckProgress) || 0;
+    // the file model wanted now (Voyager 1 and 2 share one); the ISS is too heavy to start on a weak phone, but one already
+    // loaded is not thrown away when the frame rate dips
+    let name = CF ? CF.fileFor(obj.id) : null;
+    if (low && name === "iss" && !(ck.craftFile && ck.craftFile.name === "iss")) name = null;
+    if ((ck.craftFile ? ck.craftFile.name : null) !== name) {
+      if (ck.craftFile && ck.craftFile.model) ck.craftFile.model.dispose();
+      const want = (ck.craftFile = name ? { name, model: null, failed: false } : null);
+      if (want) CF.load(THREE, name, { env, anisotropy }).then(
+        (model) => { if (ck.craftFile === want) { want.model = model; ck.craftPivot.add(model.group); ck.craftSpin0 = ck.craftArriveT = null; } else model.dispose(); },   // the chosen pose, from now
+        () => { want.failed = true; });   // the procedural model stays; asked again only after another craft was shown
+    }
+    const F = ck.craftFile && ck.craftFile.model, M = ck.craftModel, prog = (p && p.ckProgress) || 0;
+    M.group.visible = !F;
+    ck.craftPivot.scale.setScalar(F ? F.fit : M.fitScale);
     if (prog >= 0.99) { if (ck.craftArriveT == null) ck.craftArriveT = timeSec; } else ck.craftArriveT = null;
-    // arrive on the curated three-quarter view, then turn slowly; on the way in it only sways
-    const yaw = spinRad != null ? M.phase + spinRad
-      : M.phase + (ck.craftArriveT != null ? (timeSec - ck.craftArriveT) * 0.12 : 0.16 * Math.sin(timeSec * 0.35));
-    ck.craftPivot.rotation.set(M.tilt, yaw, 0);
+    // arrive on the curated three-quarter view, then turn slowly; on the way in it only sways. The app's spin angle has
+    // been running since it opened, so only what it turns after this arrival counts.
+    const phase = F ? F.view.yaw : M.phase;
+    if (spinRad != null && (ck.craftSpin0 == null || prog < 0.99)) ck.craftSpin0 = spinRad;
+    const yaw = spinRad != null ? phase + spinRad - ck.craftSpin0 + (prog < 0.99 ? 0.16 * Math.sin(timeSec * 0.35) : 0)
+      : phase + (ck.craftArriveT != null ? (timeSec - ck.craftArriveT) * 0.12 : 0.16 * Math.sin(timeSec * 0.35));
+    ck.craftPivot.rotation.set(F ? F.view.tilt : M.tilt, yaw, 0);
     ck.craftHero.visible = true;
   }
 
@@ -7251,6 +7284,7 @@
       hero: ck ? {
         craft: !!(ck.craftHero && ck.craftHero.visible), stellar: !!(ck.stellarGroup && ck.stellarGroup.visible),
         model: ck.craftModel ? { id: ck.craftModel.id, arch: ck.craftModel.arch, verts: ck.craftModel.verts, draws: ck.craftModel.draws, parts: ck.craftModel.parts } : null,
+        file: ck.craftFile ? { name: ck.craftFile.name, ready: !!ck.craftFile.model, failed: ck.craftFile.failed, triangles: ck.craftFile.model ? ck.craftFile.model.triangles : 0 } : null,
       } : null,
     };
   };

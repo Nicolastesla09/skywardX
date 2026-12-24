@@ -2891,6 +2891,8 @@ async function openSky(browser, url, w, h, lang = "vi", init = null) {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); if (!localStorage.getItem("skyward_system_v1")) localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) {} }, API);
   await page.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, active: false, authenticated: false, tier: "explorer", methods: [] }) }));
+  // the ISS orbit service is outside this repo: its bad days (a 404) are not the app's, which then uses its built-in orbit
+  await page.route("https://celestrak.org/**", (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "text/plain", body: "" }));
   await page.goto(url);
   await page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
   await page.waitForTimeout(1200);

@@ -199,6 +199,182 @@
     return pos;
   }
 
+  /* ---------- volume (SKY-155): the photograph rebuilt as a cloud of soft light in real 3D ----------
+     Seen from far away the photograph is shown unchanged. Coming closer it fades out and this cloud fades in: splats
+     at three scales sampled from the same picture (colour and brightness calibrated so that, seen from Earth's side,
+     they add up to the picture), dark dust where a lane cuts a bright region, and the picture's point stars. The depth
+     is an illustration: coherent turbulence on the catalogue shape (disc, shell, ball, cloud), never invented bodies. */
+  function hash2(i, j, s) {
+    let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s, 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function vnoise(x, y, s) {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = hash2(i, j, s), b = hash2(i + 1, j, s), c = hash2(i, j + 1, s), d = hash2(i + 1, j + 1, s);
+    return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
+  }
+  function fbm(x, y, s) {
+    let t = 0, amp = 0.5, f = 1;
+    for (let o = 0; o < 4; o++) { t += amp * vnoise(x * f + 17.3 * o, y * f - 9.1 * o, s + o); f *= 2.03; amp *= 0.5; }
+    return t / 0.9375;
+  }
+  function boxBlur(src, w, h, r) {
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s = 0, n = 0;
+      for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) { s += src[y * w + k]; n++; }
+      tmp[y * w + x] = s / n;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s = 0, n = 0;
+      for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) { s += tmp[k * w + x]; n++; }
+      out[y * w + x] = s / n;
+    }
+    return out;
+  }
+  // Most light sits at mid scales; the fine tier is still broad enough (radius >= 0.015) to read as gas, not sand.
+  const VOL_TIERS = [ // share of the light, splat radius range (scene units, picture half-side = 1), share of splats, weight power, thickness
+    { f: 0.3, s0: 0.06, s1: 0.12, frac: 0.18, pw: 0.55, thick: 0.9 },
+    { f: 0.5, s0: 0.028, s1: 0.06, frac: 0.44, pw: 0.8, thick: 0.6 },
+    { f: 0.2, s0: 0.015, s1: 0.025, frac: 0.38, pw: 1.05, thick: 0.4 },
+  ];
+  // Integral of the gas kernel (exp(-3 r^2) - 0.05) / 0.95 over the unit splat disc (r in splat radii).
+  const FOOT = ((Math.PI / 3) * (1 - Math.exp(-3)) - 0.05 * Math.PI) / 0.95;
+  const PEAK = 0.45; // brightest channel a single gas splat may carry at its centre; brighter ones grow instead
+  const S_MAX = 0.12; // largest splat radius (picture half-side = 1)
+
+  // Depth of a volume point: catalogue shape + coherent turbulence. b: smoothed brightness 0..1, th: tier thickness.
+  function volumeZ(kind, g, x, y, b, th, R, si) {
+    const E = Math.max(g.a, g.b, 0.3), warp = fbm(x * 1.7 + 3.1, y * 1.7 - 1.3, si), fine = fbm(x * 6.3, y * 6.3, si + 11);
+    const [major, minor] = axes(g, x, y), rr = Math.hypot(major / g.a, minor / g.b);
+    if (kind === "disc") {
+      const bulge = Math.exp(-((rr / 0.22) ** 2));
+      return depth("disc", g, x, y, 0).z + (gauss(R) * (0.03 + 0.22 * bulge) * th + 0.025 * warp) * g.a;
+    }
+    if (kind === "ball") {
+      const v = Math.cos((Math.acos(1 - 2 * (0.01 + 0.98 * R())) + 4 * Math.PI) / 3) * 2, core = 0.25 * g.a;
+      return Math.max(-1, Math.min(1, (Math.hypot(core, x, y) * v) / Math.sqrt(Math.max(1e-6, 1 - v * v))));
+    }
+    if (kind === "ellipsoid") return gauss(R) * ((g.a + g.b) / 2) * 0.42 * Math.sqrt(Math.max(0.08, 1 - rr * rr)) + 0.05 * warp * E;
+    if (kind === "shell" && rr < 1.1) {
+      const zs = ((g.a + g.b) / 2) * Math.sqrt(Math.max(0, 1 - Math.min(1, rr) ** 2));
+      return (R() < 0.55 ? zs : -zs) * (0.85 + 0.15 * fine) + gauss(R) * 0.06 * E * th + 0.08 * warp * E;
+    }
+    // Clouds (relief, flat, emission, reflection): a thick warped sheet; brighter gas is thicker and stands forward.
+    // Most of the depth is coherent (filaments stay connected when seen from the side); a little scatter gives body.
+    return E * (0.5 * warp + 0.16 * fine + gauss(R) * 0.12 * th * (0.35 + 0.65 * b)) + RELIEF * (b - 0.4);
+  }
+
+  // data: RGBA (straight alpha) of the picture, w x h (already reduced). o: { kind, g, n, stars, seed }.
+  function buildVolume(data, w, h, o) {
+    const P = w * h, g = o.g, kind = o.kind === "flat" || o.kind === "relief" ? "cloud" : o.kind;
+    const col = new Float32Array(P * 3), lum = new Float32Array(P);
+    for (let i = 0; i < P; i++) {
+      const a = data[i * 4 + 3] / 255;
+      for (let c = 0; c < 3; c++) col[i * 3 + c] = (data[i * 4 + c] / 255) * a;
+      lum[i] = 0.3 * col[i * 3] + 0.59 * col[i * 3 + 1] + 0.11 * col[i * 3 + 2];
+    }
+    const sorted = Float32Array.from(lum).sort();
+    const bg = sorted[Math.floor(P * 0.18)] * 0.9, top = Math.max(0.02, sorted[Math.floor(P * 0.995)] - bg);
+    // The dark sky of the picture is not gas: its level is taken off.
+    const gas = new Float32Array(P * 3), gl = new Float32Array(P);
+    for (let i = 0; i < P; i++) {
+      for (let c = 0; c < 3; c++) gas[i * 3 + c] = Math.max(0, col[i * 3 + c] - bg);
+      gl[i] = Math.max(0, lum[i] - bg);
+    }
+    const blur = boxBlur(boxBlur(gl, w, h, Math.max(1, Math.round(w / 48))), w, h, Math.max(1, Math.round(w / 48)));
+    const R = rng(o.seed + "v"), si = (hash2(o.seed.length, P, 7) * 1e6) | 0;
+    const Apx = (4 * g.hw * g.hh) / P, N = Math.max(0, o.n | 0), Nd = Math.round(N * 0.1);
+    const pos = new Float32Array(N * 3), rgb = new Float32Array(N * 3), alpha = new Float32Array(N), size = new Float32Array(N);
+    let k = 0;
+    const pick = (weights) => {
+      const cum = new Float64Array(P);
+      let W = 0;
+      for (let i = 0; i < P; i++) { W += weights[i]; cum[i] = W; }
+      return { W, at: () => { const t = R() * W; let lo = 0, hi = P - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] > t) hi = m; else lo = m + 1; } return lo; } };
+    };
+    const place = (i, S, th) => {
+      const x = ((((i % w) + R()) / w) * 2 - 1) * g.hw + gauss(R) * S * 0.25;
+      const y = (1 - ((Math.floor(i / w) + R()) / h) * 2) * g.hh + gauss(R) * S * 0.25;
+      pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = volumeZ(kind, g, x, y, Math.min(1, blur[i] / top), th, R, si);
+    };
+    const Ng = N - Nd, E = Math.max(g.hw, g.hh);
+    // Fewer splats (weak devices): each covers more, so the gas stays continuous instead of breaking into specks.
+    const grow = Math.min(2.2, Math.sqrt(Math.max(1, (o.nRef || N) / Math.max(1, N))));
+    for (const t of VOL_TIERS) {
+      const Nt = Math.round(Ng * t.frac), wts = new Float32Array(P);
+      for (let i = 0; i < P; i++) wts[i] = gl[i] > 1e-4 ? (gl[i] / top) ** t.pw : 0;
+      const s = pick(wts);
+      if (!s.W) continue;
+      for (let j = 0; j < Nt && k < N - Nd; j++, k++) {
+        const i = s.at();
+        let S = Math.min(S_MAX, (t.s0 + (t.s1 - t.s0) * R()) * grow) * E;
+        // The light this splat carries (fixed), spread over its footprint.
+        const L = (t.f * s.W * Apx) / (Nt * Math.max(1e-6, wts[i]) * FOOT);
+        let m = 0;
+        for (let c = 0; c < 3; c++) m = Math.max(m, gas[i * 3 + c]);
+        // Too hot at its centre: widen it (same light, lower peak) up to the largest size, then cap.
+        if ((m * L) / (S * S) > PEAK) S = Math.min(S_MAX * E, Math.sqrt((m * L) / PEAK));
+        const gain = L / (S * S), l = gl[i];
+        let e = 0;
+        for (let c = 0; c < 3; c++) {
+          const v = l + 1.2 * (gas[i * 3 + c] - l); // a touch more saturation: gas is coloured, not grey
+          rgb[k * 3 + c] = Math.min(PEAK, Math.max(0, v * gain));
+          e = Math.max(e, rgb[k * 3 + c]);
+        }
+        // Premultiplied: the splat also hides a share of what is behind it, in proportion to its light. Where many
+        // overlap (a nebula's core) the sum tends to the gas colour instead of burning to white.
+        alpha[k] = Math.min(0.38, 0.85 * e);
+        size[k] = 2 * S;
+        place(i, S, t.thick);
+      }
+    }
+    // Dust: where a lane is darker than the glow around it, and itself still inside the glow (not the dark gap
+    // around a bright compact neighbour). Soft and broad, never a black ball.
+    const dust = new Float32Array(P);
+    for (let i = 0; i < P; i++) dust[i] = Math.max(0, Math.min(1, (blur[i] - gl[i]) / (blur[i] + 0.02 * top))) * smooth(0.06, 0.3, blur[i] / top) * smooth(0.02, 0.12, gl[i] / top);
+    const sd = pick(dust);
+    for (; k < N; k++) {
+      if (!sd.W) { size[k] = 0; continue; }
+      const i = sd.at(), S = Math.min(S_MAX, (0.022 + 0.035 * R()) * grow) * E;
+      for (let c = 0; c < 3; c++) rgb[k * 3 + c] = col[i * 3 + c] * 0.15;
+      alpha[k] = 0.11 + 0.16 * dust[i];
+      size[k] = 2 * S;
+      place(i, S, 0.45);
+    }
+    // Stars: small local peaks well above the glow around them.
+    const peaks = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x, v = gl[i];
+      if (v < blur[i] * 1.6 + 0.06 * top) continue;
+      let max = true;
+      for (let dy = -1; dy <= 1 && max; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && gl[i + dy * w + dx] > v) { max = false; break; }
+      if (max) peaks.push(i);
+    }
+    peaks.sort((p, q) => gl[q] - gl[p]);
+    const ns = Math.min(peaks.length, Math.max(0, o.stars | 0));
+    const sp = new Float32Array(ns * 3), sc = new Float32Array(ns * 3), ss = new Float32Array(ns);
+    for (let j = 0; j < ns; j++) {
+      const i = peaks[j], x = (((i % w) + 0.5) / w * 2 - 1) * g.hw, y = (1 - ((Math.floor(i / w) + 0.5) / h) * 2) * g.hh;
+      const m = Math.max(1e-3, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]), b = Math.min(1, gl[i] / top);
+      for (let c = 0; c < 3; c++) sc[j * 3 + c] = (0.55 + 0.45 * b) * (col[i * 3 + c] / m);
+      const z = kind === "ball" || kind === "ellipsoid" || kind === "disc" ? volumeZ(kind, g, x, y, b, 1, R, si) : gauss(R) * 0.45 * Math.max(g.a, g.b, 0.3);
+      sp.set([x, y, z], j * 3);
+      ss[j] = (0.004 + 0.01 * b) * Math.max(g.hw, g.hh);
+    }
+    return { n: k, pos, rgb, alpha, size, stars: { n: ns, pos: sp, rgb: sc, size: ss } };
+  }
+
+  // How much of the volume is shown at D picture half-sides from the object: 0 far (the photograph), 1 close.
+  const volumeMix = (D) => 1 - smooth(2.6, 4.2, D);
+  /* The same by what is on screen: fill = picture half-side / half of the smaller viewport side, i.e.
+     max(P[0], P[5]) / D for the camera's projection matrix P (the field of view and the window shape both count).
+     Soi 3D home (fill about 0.8 to 1.1 in either orientation) is all volume; its farthest zoom (fill about 0.38) is
+     the photograph. */
+  const fillMix = (fill) => smooth(0.45, 0.78, fill);
+  const fillOf = (D, P) => (P && P[0] > 0 && P[5] > 0 ? Math.max(P[0], P[5]) / Math.max(1e-3, D) : 0);
+
   function credit(item) {
     if (!item) return null;
     const licHref = item.lic === "CC BY 4.0" ? "https://creativecommons.org/licenses/by/4.0/"
@@ -232,7 +408,29 @@
     depth: { vi: "Ảnh thật · chiều sâu minh hoạ", en: "Real photo · depth illustrative" },
     photo: { vi: "Góc nhìn này không ai chụp được: dựng minh hoạ từ ảnh", en: "No one can photograph this angle: illustration built from the photo" },
     morph: { vi: "Dựng theo loại thiên thể, minh hoạ", en: "Built from the object's type, illustration" },
+    volume: { vi: "Ảnh thật · dựng lại 3D (minh hoạ)", en: "Real photo · rebuilt in 3D (illustrative)" },
   };
+  const VOL_VS = `
+    attribute vec3 aColor; attribute float aSize, aAlpha; uniform float uH, uMaxPx, uOpacity; varying vec4 vC;
+    void main(){
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float sc = length(modelMatrix[0].xyz), z = max(1e-5, -mv.z);
+      float px = aSize * sc * projectionMatrix[1][1] * uH * 0.5 / z, k = 1.0;
+      if (px < 2.0) { k = px * px / 4.0; px = 2.0; }          // a splat under two pixels keeps its light, not its size
+      if (px > uMaxPx) { k *= uMaxPx / px; px = uMaxPx; }     // capped close up: it thins out instead of filling the screen
+      k *= smoothstep(0.02 * sc, 0.09 * sc, z);               // gas right at the camera fades away
+      vC = vec4(aColor, aAlpha) * (k * uOpacity);
+      gl_PointSize = px;
+    }`;
+  const VOL_FS = `
+    uniform float uStar; varying vec4 vC;
+    void main(){
+      vec2 p = gl_PointCoord * 2.0 - 1.0; float r2 = dot(p, p);
+      if (r2 > 1.0) discard;
+      float a = uStar > 0.5 ? exp(-r2 * 10.0) + 0.25 * exp(-r2 * 3.0) : (exp(-r2 * 3.0) - 0.05) / 0.95;
+      gl_FragColor = vC * a;
+    }`;
 
   /* ---------- drawing ---------- */
   const RAY = "uniform float uD; vec3 ray(vec3 p){ float s = (uD - p.z) / uD; return vec3(p.xy * s, p.z); }";
@@ -274,6 +472,8 @@
     const remote = opt.remoteBase || base;
     const COUNT = opt.lowTier ? 2000 : 6000;
     const KEEP = opt.lowTier ? 1 : 3;
+    const VOL = opt.lowTier ? { n: 9000, stars: 400, side: 160, px: 64 } : { n: 36000, stars: 1800, side: 288, px: 128 };
+    const NEAR_GROW = opt.nearGrow || 0; // close up the object is shown this much larger (smoothly, with the volume)
 
     const root = new THREE.Group();
     root.scale.setScalar(radius);
@@ -435,6 +635,42 @@
       state.morph = true;
     }
 
+    function volPoints(state, pos, col, alpha, sizes, star) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+      geo.setAttribute("aAlpha", new THREE.BufferAttribute(alpha, 1));
+      geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uH: { value: 800 }, uMaxPx: { value: star ? 24 : VOL.px }, uOpacity: { value: 0 }, uStar: { value: star ? 1 : 0 } },
+        vertexShader: VOL_VS, fragmentShader: VOL_FS, transparent: true, depthWrite: false, depthTest: false, premultipliedAlpha: true,
+      });
+      const p = new THREE.Points(geo, mat);
+      p.frustumCulled = false;
+      p.renderOrder = star ? 12 : 11;
+      p.onBeforeRender = (renderer) => { renderer.getDrawingBufferSize(size); mat.uniforms.uH.value = size.y; };
+      root.add(p);
+      state.volume.push(p);
+    }
+
+    // The volume of the photograph (once per picture, kept with it).
+    function loadVolume(state, img) {
+      const e = kept.get(state.id) || {};
+      let v = e.vol;
+      if (!v) {
+        const k = Math.min(1, VOL.side / Math.max(img.width, img.height)), w = Math.max(8, Math.round(img.width * k)), h = Math.max(8, Math.round(img.height * k));
+        const c = global.document.createElement("canvas");
+        c.width = w; c.height = h;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(img, 0, 0, w, h);
+        v = buildVolume(x.getImageData(0, 0, w, h).data, w, h, { kind: state.kind, g: state.g, n: VOL.n, stars: VOL.stars, seed: state.id, nRef: 36000 });
+        e.vol = v;
+      }
+      drop(state.volume);
+      if (v.n) volPoints(state, v.pos, v.rgb, v.alpha, v.size, false);
+      if (v.stars.n) volPoints(state, v.stars.pos, v.stars.rgb, new Float32Array(v.stars.n).fill(0.6), v.stars.size, true);
+    }
+
     function loadParticles(state, img) {
       const offline = () => sampleImage(imagePixels(img), img.width, img.height, COUNT, state.id);
       const set = (samples) => { if (state.gen === gen) { photoParticles(state, samples); state.morph = false; } };
@@ -456,6 +692,7 @@
       state.level = "m";
       if (state.kind === "flat") drop(state.points);
       else loadParticles(state, img);
+      try { loadVolume(state, img); } catch (err) { drop(state.volume); } // a tainted canvas: the photograph alone
       if (opt.lowTier) return;
       const e = remember(state.id);
       const upgrade = (t) => {
@@ -473,6 +710,7 @@
     function noPicture(state, obj, shape) {
       kept.delete(state.id);
       drop(state.points);
+      drop(state.volume);
       state.item = null;
       state.g = geometry(shape);
       morphParticles(state, obj);
@@ -484,6 +722,7 @@
       for (const i of [cur.imgM, cur.imgL]) if (i && !i.complete) { i.onload = i.onerror = null; i.src = ""; }
       drop(cur.meshes);
       drop(cur.points);
+      drop(cur.volume);
       if (cur.line) cur.line.remove();
       cur = null;
     }
@@ -493,7 +732,7 @@
       gen++;
       const item = photos && obj ? photos.get(obj.id) : null;
       const shape = obj && obj.majAx ? { fw: obj.majAx / 0.88, fh: obj.majAx / 0.88, morph: { maj: obj.majAx, min: obj.minAx, pa: obj.pa } } : { fw: 1, fh: 1, morph: null };
-      const state = (cur = { gen, id: obj ? String(item ? item.id : obj.id) : "", item, g: geometry(item || shape), kind: item ? item.depth : "cloud", meshes: [], points: [], level: null, morph: false, shownAt: null, sharp: null, sharpAt: null });
+      const state = (cur = { gen, id: obj ? String(item ? item.id : obj.id) : "", item, g: geometry(item || shape), kind: item ? item.depth : "cloud", meshes: [], points: [], volume: [], vm: 0, near: null, level: null, morph: false, shownAt: null, sharp: null, sharpAt: null });
       let ready = Promise.resolve();
       if (!item || (item.depth !== "flat" && obj.sub)) morphParticles(state, obj); // at once
       if (item) {
@@ -522,6 +761,9 @@
 
     function settle(camDir, dt) {
       const raw = angleOf(camDir);
+      // Close up (the volume's range): free orbit, no spring. Before the first update the range is not known yet:
+      // no spring either, so the home view never twitches on its first frame.
+      if (cur && cur.item && (cur.near === null || cur.near > 0.5)) return camDir;
       const next = cur ? spring(raw, limitToward(camDir), dt) : raw;
       if (next === raw) return camDir;
       const len = Math.hypot(camDir.x, camDir.y, camDir.z), side = Math.hypot(camDir.x, camDir.y);
@@ -529,12 +771,24 @@
       return new THREE.Vector3(side ? camDir.x * s : Math.sin(next * DEG), camDir.y * s, Math.cos(next * DEG)).multiplyScalar(len);
     }
 
-    function update(t, camDir) {
+    // proj (optional): the camera's projectionMatrix.elements, so "close" means how much of the screen it fills.
+    function update(t, camDir, proj) {
       if (!cur) return null;
       const len = Math.hypot(camDir.x, camDir.y, camDir.z) || 1;
-      const D = len > 1.5 * radius ? len / radius : DISTANCE;
+      // opt.trueDistance: camDir is always the real camera position (no reset to DISTANCE when close).
+      const D = opt.trueDistance ? Math.max(0.01, len / radius) : len > 1.5 * radius ? len / radius : DISTANCE;
+      const real = opt.trueDistance || len > 1.5 * radius;
+      // A bare photo (image loaded, no volume) keeps its angle clamp, spring and scale: no close-up range.
+      const bare = cur.meshes.length > 0 && cur.volume.length === 0;
+      const near = cur.item && real && !bare ? Math.max(volumeMix(D), fillMix(fillOf(D, proj))) : 0;
+      const vm = cur.volume.length ? near : 0;
+      cur.near = near;
+      cur.vm = vm;
+      // Smoothly larger close up (Du hành arrival); distances are untouched, only the object's own scale.
+      root.scale.setScalar(radius * (1 + NEAR_GROW * near));
       axis.set(camDir.x / len, camDir.y / len, camDir.z / len);
-      const raw = angleOf(camDir), limit = limitToward(camDir);
+      const raw = angleOf(camDir), limit0 = limitToward(camDir);
+      const limit = near >= 0.5 ? 180 : limit0 + (180 - limit0) * smooth(0, 0.5, near);
       const angle = softAngle(raw, limit);
       // Past the limit the object turns with the camera.
       root.quaternion.identity();
@@ -542,8 +796,8 @@
         axis.crossVectors(Z, axis).normalize();
         root.quaternion.setFromAxisAngle(axis, (raw - angle) * DEG);
       }
-      if (!opt.reducedMotion) { // parallax of at most 4 degrees, never past the limit
-        swing.setFromAxisAngle(Y, Math.sin(t * 0.45) * Math.min(4, limit - angle) * DEG);
+      if (!opt.reducedMotion && near < 0.99) { // parallax of at most 4 degrees, never past the limit
+        swing.setFromAxisAngle(Y, Math.sin(t * 0.45) * Math.min(4, limit - angle) * (1 - near) * DEG);
         root.quaternion.multiply(swing);
       }
       const hasPhoto = cur.meshes.length > 0;
@@ -564,16 +818,22 @@
       }
       for (const m of cur.meshes) {
         const u = m.material.uniforms;
-        u.uOpacity.value = appear;
+        u.uOpacity.value = appear * (1 - vm);
         u.uMix.value = mix;
-        u.uD.value = D;
+        u.uD.value = Math.max(D, 1.6);
+        m.visible = vm < 0.999;
       }
       for (const p of cur.points) {
-        p.material.uniforms.uOpacity.value = p.userData.alpha;
-        p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : D;
+        p.material.uniforms.uOpacity.value = p.userData.alpha * (1 - vm);
+        p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : Math.max(D, 1.6);
+        p.visible = vm < 0.999;
       }
-      const label = !cur.item || !cur.meshes.length ? LABEL.morph : angle > 25 ? LABEL.photo : cur.kind === "flat" ? LABEL.real : LABEL.depth;
-      return { angle, level: cur.level, label };
+      for (const p of cur.volume) {
+        p.material.uniforms.uOpacity.value = appear * vm;
+        p.visible = vm > 0.001;
+      }
+      const label = !cur.item || !cur.meshes.length ? LABEL.morph : vm > 0.5 ? LABEL.volume : angle > 25 ? LABEL.photo : cur.kind === "flat" ? LABEL.real : LABEL.depth;
+      return { angle, level: cur.level, label, volumeMix: vm, maxAngle: near >= 0.5 ? 180 : limit0, D, fill: fillOf(D, proj) };
     }
 
     function dispose() {
@@ -587,7 +847,7 @@
     return { show, update, settle, dispose };
   }
 
-  const api = { create, credit, mountCredit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples } };
+  const api = { create, credit, mountCredit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples, buildVolume, volumeMix, fillMix, fillOf, fbm } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyDsoRender = api;
 })(typeof window !== "undefined" ? window : globalThis);

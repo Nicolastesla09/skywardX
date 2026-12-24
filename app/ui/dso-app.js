@@ -169,7 +169,8 @@
       o.parent.add(group);
       const view = R.create(o.THREE, group, {
         creditContainer: holder(slot), radius: RADIUS[slot], base: cfg.base, remoteBase: cfg.remoteBase,
-        lowTier: o.lowTier, reducedMotion: cfg.reducedMotion(),
+        lowTier: o.lowTier, reducedMotion: cfg.reducedMotion(), trueDistance: true, // SKY-155: the volume needs the real distance
+        nearGrow: slot === "ck" ? 0.3 : 0, // SKY-155: about 30% larger at cockpit arrival, eased in with the volume
       });
       s = slots[slot] = { parent: o.parent, group, view, id: null, info: null, state: null, lon: 0, lat: 0, used: false, wanted: false };
     }
@@ -186,7 +187,8 @@
     s.group.visible = true;
     s.group.updateWorldMatrix(true, false);
     const dir = s.group.worldToLocal(o.camera.position.clone());
-    s.state = s.view.update(o.ts, dir);
+    // SKY-155: the projection tells how much of the screen the object fills (field of view and orientation).
+    s.state = s.view.update(o.ts, dir, o.camera.projectionMatrix && o.camera.projectionMatrix.elements);
     if (s.state && s.state.level) s.info.level = s.state.level;
     const len = dir.length() || 1;
     s.lon = Math.atan2(dir.x, dir.z) / DEG;
@@ -221,7 +223,9 @@
     const s = slots[k], h = global.document.getElementById("dso-credit-" + k), a = h && h.querySelector("a.dso-credit");
     const r = a && a.getBoundingClientRect();
     return {
-      slot: k, id: s.info.id, level: s.info.level, src: s.info.level ? "photo" : "morph", failed: s.info.failed, maxAngle: s.info.maxAngle,
+      slot: k, id: s.info.id, level: s.info.level, src: s.info.level ? "photo" : "morph", failed: s.info.failed,
+      maxAngle: s.state && s.state.maxAngle != null ? s.state.maxAngle : s.info.maxAngle,
+      volumeMix: s.state && s.state.volumeMix || 0, distance: s.state && s.state.D || 0, fill: s.state && s.state.fill || 0, // SKY-155: 0 = photograph, 1 = 3D volume
       theta: s.state ? s.state.angle : 0, label: labelEl ? labelEl.textContent : "",
       creditVisible: !!(r && r.width > 0 && r.height > 0), credit: a ? a.textContent : "",
     };

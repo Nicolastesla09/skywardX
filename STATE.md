@@ -1,5 +1,12 @@
 # Đang ở đâu (24/12/2026)
 
+## Tinh vân và thiên hà trong Du hành và Soi 3D
+
+- [x] Trên `feat/sky-155-android-release-checks` sau `4ab071c`, Claude Opus sửa `assets/dso-render.js` và `app/ui/dso-app.js`. Giữ ảnh ở xa, khi tới gần chuyển sang mô hình khí, bụi và sao lấy mẫu theo ảnh. Xoay tự do khi có khối 3D, giữ giới hạn góc nếu chỉ tải được ảnh. Chiều sâu là minh hoạ.
+- [x] Thêm `tests/dso-volume.test.mjs`. Codex tách kích thước vùng vẽ và toàn màn hình trong bài thử dọc. Đạt 569/569 bài Node, 4/4 bài Playwright SKY-127 và SKY-129, lint truyện, dữ liệu địa điểm, build web và mobile. Kiểm tra dữ liệu khối 3D từ 71/71 ảnh ở mức 9.000 điểm.
+- [x] Chromium xác nhận M42 ở 50% còn ảnh, ở 100% và phóng to đã ẩn lớp ảnh, xoay tới kinh độ 110°. Đã thử M31, M51, M57 và màn hình dọc. Ảnh kiểm tra ở `../sky-build/output/playwright/final-*.png` và `near-*.png`.
+- Điểm dừng ở bản cục bộ. Chưa đo tốc độ trên điện thoại thật, chưa tạo APK hoặc triển khai. Bản mobile kiểm tra không cấu hình `SKYWARD_API_ORIGIN`.
+
 ## Du hành trên nhánh `feat/sky-155-android-release-checks`
 
 - [x] Claude Opus thay mẫu vệ tinh dùng chung bằng 13 thiết kế cho 14 tàu và trạm trong `assets/sky-webgl.js`. Voyager 1 và 2 chung thiết kế. Cấu hình tàu neo ở ISS và tỷ lệ một số cần ăng-ten mang tính minh họa.

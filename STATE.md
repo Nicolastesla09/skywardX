@@ -1,3 +1,27 @@
+# Đang ở đâu (24/12/2026)
+
+- Mọi việc SKY-117 đến SKY-154 đã gộp trên nhánh `feat/sky-138-integration`. **Chưa push, chưa deploy, chưa merge vào `main`.**
+- Điểm dừng: code xong, đã kiểm trên máy. Việc tiếp theo là của chủ app (dưới đây).
+
+## Kết quả kiểm tra trên bản cuối
+- Unit: 549 bài, trượt 3 lỗi Windows có sẵn (terminology ×2, deploy-cloudflare ×1). Bài "400-day span" (giới hạn 1,5 giây) chỉ trượt khi máy bận; chạy riêng 1,2 giây, bằng bản gốc.
+- `lint_stories`, `check_location_data`, `build-site`, mobile test (10/10) và mobile build: đạt.
+- Cloudflare cục bộ (Pages + Worker + D1 local, Google giả): 78/78.
+- E2E: chạy trọn 78 bài thì 76 đạt; SKY-095 (quá giờ) và SKY-112 (đo bố cục 0,9 giây sau khi đổi cỡ cửa sổ) trượt lúc máy bận, chạy riêng từng bài thì đạt.
+
+## Chủ app cần quyết
+- [ ] Làm các bước 1-6 trong `docs/CLOUDFLARE.md` mục 6 **trước khi** merge vào `main` (Pages có thể tự deploy khi `main` đổi).
+- [ ] Sáu ảnh bề mặt chưa rõ quyền dùng (`docs/IMAGE_RIGHTS.md`).
+- [ ] Duyệt `assets/privacy.html`, thêm tên người chịu trách nhiệm và cách liên hệ.
+- [ ] Giữ góp ý bao lâu (đề xuất 180 ngày).
+- [ ] Làm tròn toạ độ khoảng 1 km trước khi gửi Nominatim?
+- [ ] Giảm sáng dải Ngân Hà ở vùng cháy trắng?
+
+## Chưa ai thử
+Micro thật, âm thanh nghe bằng tai, điện thoại thật, file APK, Google thật, D1 thật, xem trước link trên mạng xã hội.
+
+---
+
 # Goal
 Đợt 1: mọi thứ có tên trên màn Du hành đều bấm được, nút 👁 chỉ ẩn thanh công cụ, có nút quay chậm / nhanh / đứng yên, vành đai Sao Thổ thật, và các bảng trên PC không còn kéo dài hết màn hình.
 Nhánh `feat/sky-117-tap-spin-rings`, tách từ `main` (0a5a404). Plan và review: Opus 5.6 high. Code: Sonnet 5.6 medium (chủ app chỉ định). Chưa được gộp hay đưa lên web khi chủ app chưa gật.
@@ -18,8 +42,8 @@ Các đợt sau (tinh vân, bề mặt hành tinh, Sao Hỏa, Titan): plan riên
   - Xong: CSS mới `assets/pc-panels.css` (cột trái 380-460 px, thẻ giữa đáy tối đa 760 px, trang phủ kín có cột nội dung 860 px); `index.html` chỉ thêm thẻ link và vài dòng trong layout; điện thoại giữ nguyên. Đã làm thêm cho thẻ mục tiêu, khung nghe hướng dẫn, bảng Khám phá. Nấc half của phòng thí nghiệm cao tới min(62%, 560px) nên đã nới ngưỡng trong test SKY-046. E2E 52/53; SKY-084 (hàng chip ở 390 px, 375 > 370) lỗi y vậy khi chạy trên commit trước thay đổi này. Chưa push.
 - [x] **SKY-117b. Thanh "Nghe hướng dẫn" không đè nội dung**: khi bảng chi tiết, tìm kiếm, lộ trình hoặc một trang phủ kín đang mở, thanh mời nghe (.guide-offer / .guide-bar) không được nằm trên nội dung: ẩn lời mời cho tới khi đóng; nếu đang đọc thì đặt ở mép dưới và chừa chỗ cho nội dung. Cả PC và điện thoại.
   - Xong: khi bảng chi tiết hay trang phủ kín đang mở, lời mời nghe ẩn đi (đóng lại thì hiện, đếm lại 10 giây); đang đọc thì thanh nằm ở mép dưới của bảng và bảng chừa một dải riêng (`guideRoom` trong `index.html`, `.guide-room` trong `assets/feature-guide.css`).
-- [ ] **SKY-118 đến SKY-124**: chi tiết ở phần "Đợt 1" bên dưới.
-- [ ] **SKY-125 đến SKY-132**: đợt 2, chi tiết ở phần "Đợt 2" bên dưới. SKY-125/126 đang làm trên nhánh `feat/sky-125-real-dso`.
+- [x] **SKY-118 đến SKY-124**: chi tiết ở phần "Đợt 1" bên dưới.
+- [x] **SKY-125 đến SKY-132**: đợt 2, chi tiết ở phần "Đợt 2" bên dưới. Còn thiếu: APK và thử trên điện thoại thật.
 
 ## Verification
 - `node --test worker/test/*.test.mjs mobile/subscription.test.mjs`, `node --test tests/*.test.mjs` (chạy song song). Trên Windows có đúng 3 lỗi có sẵn: terminology ×2, deploy-cloudflare ×1.
@@ -224,7 +248,7 @@ Xong: cả 5 cảnh 3D dùng chung `assets/sky-rings.js` (profile đo Cassini `s
 
 **Test:** unit `tests/sky-rings.test.mjs`: PNG 4096x1, dưới 20 KB; τ trung bình sau giải mã: C 0,07-0,15, B > 2,5, khe Cassini 0,08-0,2, A 0,6-0,9, Encke < 0,02 (số đo thử: 0,11 / 3,4 / 0,13 / 0,75 / 0,001; B có thể thấp hơn chút do kẹp τ ở 6); `radiance` liên tục tại μ = μ0; mặt khuất B < C. E2e: không lỗi biên dịch shader ở cả 5 cảnh.
 
-### [ ] SKY-124. Chốt đợt
+### [x] SKY-124. Chốt đợt
 
 - `sw.js`: `CACHE_NAME = "skywardx-v3.7-sky124-1"`.
 - Cập nhật `docs/PROGRESS.md`, `docs/HANDOFF.md`, và câu trả lời trong `app/ui/help-chat.js` về nút mắt, tốc độ quay, chọn vệ tinh.
@@ -457,7 +481,7 @@ Khi lên bầu trời, M45 và NGC869 dùng **vị trí sao thật** từ `stars
 
 Tôi đã nhìn tận mắt ảnh của khoảng 25 vật thể, chưa xem hết 45 tinh vân. Coder phải xuất contact sheet để điều phối viên duyệt trước khi commit ảnh.
 
-### 2. [ ] SKY-125: tool nướng ảnh, manifest và 9 thiên hà
+### 2. [x] SKY-125: tool nướng ảnh, manifest và 9 thiên hà
 
 **File mới**
 - `tools/build-dso-photos.mjs`, `tools/dso-photos.source.json` (chép bảng trên)
@@ -509,7 +533,7 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - Tỉ lệ `fw/fh` khớp `w/h` ±2%. Trường không nhỏ hơn 0.6 lần `maj`.
 - Giải mã alpha ở mép cần sharp, nên kiểm trong tool: mép khác 0 thì tool thoát lỗi.
 
-### 3. [ ] SKY-126: hình thái cho vật thể không có ảnh
+### 3. [x] SKY-126: hình thái cho vật thể không có ảnh
 
 **File mới** `app/astronomy/dso-morph.js` (UMD, thuần toán, có seed) và test.
 - `classify(obj)` trả `{kind, arms, bar, bulge, q, pa, incl}` từ `hubble`, `sub`, `majAx`, `minAx`, `pa`:
@@ -549,8 +573,8 @@ Kèm `get(id)` (qua bảng bí danh NGC7293/C63, C33/C34, NGC2070/C103…) và `
 - `flat` giới hạn xoay ±30°. Mở mặc định đúng hướng Trái Đất. Nút "Nhìn từ Trái Đất" đưa về θ=0.
 - Dùng `heroRot` nếu có, để Đầu Ngựa đứng.
 
-#### [ ] SKY-129: Bầu trời 2D (dome2d, globe3d)
-> Partly done: photographs on dome and globe (app/ui/dso-sky.js), M31/Helix drawings and the fixed -0.4 rad ellipse removed, taps with planets first. DsoMorph.sprite for objects with no sky photograph (major axis 14 px or more). `#sky-hit-card` with "Soi 3D" / "Bay tới" opens on a tap on a photograph away from any symbol; a tap on the symbol still opens the detail sheet. No canvas-star hiding was added: WebGL stars lie under the 2D canvas and the 2D fallback draws stars before photographs. E2E SKY-129.
+#### [x] SKY-129: Bầu trời 2D (dome2d, globe3d)
+> Done: photographs on dome and globe (app/ui/dso-sky.js), M31/Helix drawings and the fixed -0.4 rad ellipse removed, taps with planets first. DsoMorph.sprite for objects with no sky photograph (major axis 14 px or more). `#sky-hit-card` with "Soi 3D" / "Bay tới" opens on a tap on a photograph away from any symbol; a tap on the symbol still opens the detail sheet. No canvas-star hiding was added: WebGL stars lie under the 2D canvas and the 2D fallback draws stars before photographs. E2E SKY-129.
 - Hàm chung `drawDsoPhoto(id, x, y, k, axN, axE, alpha)`, gọi từ `drawCatalogDsoLayer` (~13831) và `drawDsoMarker` (~14038).
 - **Hướng**: chiếu hai điểm phụ, một điểm lệch 0.05° về bắc và một về đông, lấy ma trận 2×2 rồi `ctx.transform`. Cách này tự đúng cả khi phép chiếu lật gương. Không cộng góc bằng tay.
 - Tâm vẽ là tâm **ảnh** (`ra,dec` trong manifest), không phải tâm vật thể. Kích thước là `fw/60*k` × `fh/60*k` px.

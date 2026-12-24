@@ -3344,8 +3344,8 @@
     A.frame(slot, { THREE, parent, camera, obj, ts: timeSec, lowTier: engine.qualityTier === "low" });
   }
 
-  /* SKY-159: the longitude and latitude a world shows on arrival (Pluto: the heart) */
-  const COCKPIT_FACE = { Pluto: { lat: 18, lon: 175 } };
+  /* SKY-159: the longitude and latitude a world shows on arrival (Pluto: the heart; the Moon: the side we know) */
+  const COCKPIT_FACE = { Pluto: { lat: 18, lon: 175 }, Moon: { lat: 0, lon: 0 } };
   /* SKY-161: the destination planet drawn as Bề Mặt draws it: its own surface shader, Earth's clouds, the air on the limb,
      lit from the cockpit's fixed Sun. Returns false where the simple ball must do (no shaders, weak phone). */
   function cockpitPlanet(THREE, ck, id, group, spin, timeSec, sun) {
@@ -5873,7 +5873,7 @@
                atmo: { day: "#4DB2FF", twi: "#BC490B", int: 1.0, scale: 1.045, inner: 0.73 }, surfAtmo: 1.0 },
     Moon:    { kind: "moon",    tilt: 1.54,  exp: 1.0, sunI: 1.3,  seed: 1.2, base: "#DEDBD2", tex: "moon", surfAtmo: 0 },
     Mercury: { kind: "mercury", tilt: 0.03,  exp: 1.0, sunI: 1.35,  seed: 3.7, base: "#B8C4D4", tex: "mercury", surfAtmo: 0 },
-    Mars:    { kind: "mars",    tilt: 25.19, exp: 1.0, sunI: 1.4,  seed: 2.4, base: "#DF6A49", tex: "mars",
+    Mars:    { kind: "mars", sat: 0.78, tint: [0.96, 1.08, 0.8],    tilt: 25.19, exp: 1.0, sunI: 1.4,  seed: 2.4, base: "#DF6A49", tex: "mars",
                atmo: { day: "#E8C9A8", twi: "#7FA0C8", int: 0.45, scale: 1.035, inner: 0.70 }, surfAtmo: 0.35 },
     Venus:   { kind: "venus", sat: 0.72,   tilt: 2.64,  exp: 0.95, sunI: 1.2, seed: 4.5, base: "#F5DFB0", tex: "venus", retro: true,
                atmo: { day: "#FFE8B8", twi: "#FFB070", int: 0.9, scale: 1.05, inner: 0.70 }, surfAtmo: 0.6,

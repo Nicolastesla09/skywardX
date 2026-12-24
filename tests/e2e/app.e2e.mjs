@@ -2364,7 +2364,8 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
       assert.ok(p.burnt <= 0.01, id + " burnt " + JSON.stringify(p));
       if (id === "Sun") assert.ok(p.edge <= 0.88 * p.center, "limb darkening: " + JSON.stringify(p));
       else {
-        assert.ok(p.mean >= 110 && p.mean <= 185, id + " brightness " + JSON.stringify(p));
+        // the lit part is what must not be dull: the Moon's phase follows today's date
+        assert.ok(p.mean / p.lit >= 110 && p.mean <= 185, id + " brightness " + JSON.stringify(p));
         assert.ok(p.sd >= 25, id + " contrast " + JSON.stringify(p));
       }
     }
@@ -3156,7 +3157,7 @@ test("SKY-157: with the toolbars hidden nothing is written on the sky until 🏷
       ["globe3d", () => window.__skyDebug.setMode("globe3d")],
       ["cockpit3d at Saturn", () => window.__skyDebug.startCockpit("Saturn", 1)],
       ["cockpit3d on the way", () => window.__skyDebug.startCockpit("Saturn", 0.6)],
-      ["orbit3d", () => window.__skyDebug.openOrbit("Jupiter")],
+      ["orbit3d", () => { window.__skyDebug.setSimTime(Date.UTC(2026, 0, 1)); window.__skyDebug.openOrbit("Jupiter"); }],   // Io is in front of Jupiter then
       ["system3d", () => window.__skyDebug.openSystem({})],
       ["system3d stars", () => window.__skyDebug.openSystem({ level: "neigh" })],
     ];

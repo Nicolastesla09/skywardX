@@ -17,7 +17,7 @@
   const VIEW = {
     iss: { base: [0, 0, 0], tilt: 0.5, yaw: -0.8, r: 2.6 },
     hst: { base: [0, 0, 0], tilt: 0.72, yaw: -0.75, r: 2.5 },
-    jwst: { base: [0, 0, 0], tilt: 0.4, yaw: 0.45, r: 2.45 },
+    jwst: { base: [0, 0, 0], tilt: 0.4, yaw: -0.9, r: 2.45 },
     voyager: { base: [0, 0, 0], tilt: 0.95, yaw: -0.3, r: 2.9 },
     fermi: { base: [0, 0, 0], tilt: 0.38, yaw: -0.6, r: 2.9 },
     chandra: { base: [0, 0, 0], tilt: 0.3, yaw: -0.8, r: 2.8 },

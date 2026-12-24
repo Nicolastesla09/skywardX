@@ -60,7 +60,7 @@
     uniform sampler2D uMap, uNight, uBrc, uNrm, uRingMap;
     uniform float uHasMap, uHasNight, uHasBrc, uHasNrm, uHasRing;
     uniform vec3 uBaseColor, uTint, uAtmo;
-    uniform float uTime, uDetail, uFull, uKey, uAtmoIn;
+    uniform float uTime, uDetail, uFull, uKey, uAtmoIn, uSat;
     uniform vec4 uShadow[4];   // SKY-108: moons casting shadows: position (planet radii, world axes), radius
     uniform vec3 uCenter, uRingN;
     uniform float uRadius;
@@ -76,10 +76,11 @@
       float mu0 = dot(N, L), mu = max(dot(N, V), 0.0);
       vec3 alb = uHasMap > 0.5 ? toLin(texture2D(uMap, vUv).rgb) : toLin(uBaseColor);
       alb *= uTint;
+      alb = max(mix(vec3(dot(alb, vec3(0.2126, 0.7152, 0.0722))), alb, uSat), 0.0);
       vec3 col;
     #ifdef SUN
       // SKY-101: limb darkening per channel (stronger in the blue), two octaves of granulation, low-latitude spots
-      vec3 I = pow(vec3(mu), vec3(0.42, 0.62, 0.95));
+      vec3 I = pow(vec3(mu), vec3(0.50, 0.72, 1.05));
       float g = fbm(vO * 38.0 + vec3(0.0, uTime * 0.05, 0.0)), g2 = fbm(vO * 90.0 + vec3(0.0, 0.0, uTime * 0.03));
       float sp = fbm(vO * 6.4 + 7.0) * smoothstep(0.6, 0.2, abs(vO.y));
       float spot = 1.0 - 0.75 * smoothstep(0.62, 0.70, sp);
@@ -203,14 +204,14 @@
 
   /* per-body look: shader defines and atmosphere. SKY-101: `key` is the light on the surface, set per body from the
      mean brightness of its 2K map so no disc burns to white or turns grey (`low` rescales it for the brighter 1K maps drawn while the body is small); `inner` is the haze seen inside the limb;
-     `flat` is the flattening (NASA fact sheets). */
+     `flat` is the flattening (NASA fact sheets); `sat` and `tint` pull a map's colour back to what the eye would see. */
   const LOOK = {
     Sun: { def: "SUN" },
-    Mercury: { def: "ROCK", key: 5.2, low: 0.38 },
+    Mercury: { def: "ROCK", key: 2.2 },
     Venus: { def: "VENUS", atmo: [1.0, 0.86, 0.55], amt: 0.7, inner: 0.3, key: 0.62 },
     Earth: { def: "EARTH", atmo: [0.32, 0.6, 1.0], amt: 1.25, inner: 1, key: 1.55, flat: 0.0034 },
-    Moon: { def: "ROCK", key: 5.6, low: 0.27 },
-    Mars: { def: "ROCK", atmo: [1.0, 0.62, 0.45], amt: 0.35, inner: 0.35, key: 3.4, flat: 0.0059, low: 0.47 },
+    Moon: { def: "ROCK", key: 2.6, low: 1.05 },
+    Mars: { def: "ROCK", atmo: [1.0, 0.62, 0.45], amt: 0.35, inner: 0.35, key: 1.7, sat: 0.78, tint: [0.92, 1.22, 0.72], flat: 0.0059 },
     Jupiter: { def: "GAS", key: 0.72, flat: 0.06487, low: 1.68 },
     Saturn: { def: "GAS", ringed: true, key: 0.78, flat: 0.09796, low: 1.23 },
     Uranus: { def: "ICE", atmo: [0.6, 0.9, 1.0], amt: 0.55, key: 1.0, flat: 0.0229 },
@@ -227,8 +228,8 @@
       uniforms: {
         uMap: { value: null }, uNight: { value: null }, uBrc: { value: null }, uNrm: { value: null }, uRingMap: { value: null },
         uHasMap: { value: 0 }, uHasNight: { value: 0 }, uHasBrc: { value: 0 }, uHasNrm: { value: 0 }, uHasRing: { value: 0 },
-        uBaseColor: { value: new THREE.Color(color) }, uTint: { value: new THREE.Color(1, 1, 1) }, uAtmo: { value: new THREE.Color(at[0], at[1], at[2]) },
-        uKey: { value: look.key || 1 }, uAtmoIn: { value: look.inner || 0 }, uTime: { value: 0 }, uDetail: { value: 0 }, uFull: { value: 0 },
+        uBaseColor: { value: new THREE.Color(color) }, uTint: { value: look.tint ? new THREE.Color(look.tint[0], look.tint[1], look.tint[2]) : new THREE.Color(1, 1, 1) }, uAtmo: { value: new THREE.Color(at[0], at[1], at[2]) },
+        uKey: { value: look.key || 1 }, uSat: { value: look.sat || 1 }, uAtmoIn: { value: look.inner || 0 }, uTime: { value: 0 }, uDetail: { value: 0 }, uFull: { value: 0 },
         uCenter: { value: new THREE.Vector3() }, uRingN: { value: new THREE.Vector3(0, 1, 0) }, uRadius: { value: 1 }, uRingR: { value: new THREE.Vector2(1.24, 2.33) },
         // legacy name kept so existing code that sets uEmissive keeps compiling (unused here)
         uEmissive: { value: id === "Sun" ? 1 : 0 },

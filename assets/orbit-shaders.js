@@ -339,7 +339,8 @@
     #elif defined(SURF_ROCKY) || defined(SURF_MARS)
       // ------------------------------------------------------ MOON / MERCURY / MARS
       vec3 rawAlb = uHasMap > 0.5 ? TEX(uMap, vUv).rgb : uBaseColor;
-      vec3 alb = toLin(rawAlb);
+      vec3 alb = toLin(rawAlb) * uTint;
+      alb = max(mix(vec3(dot(alb, vec3(0.2126, 0.7152, 0.0722))), alb, uSat), 0.0);
       #if defined(MOON)
         alb = pow(alb, vec3(1.08));
       #endif

@@ -10383,9 +10383,9 @@
           if (!o.vis || o.x < -30 || o.x > cw + 30 || o.y < -30 || o.y > ch + 30 || sysOccluded(o)) continue;
           if (it.sel && state.showMarkers) { ctx.strokeStyle = "rgba(223,188,114,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.stroke(); }
           if (it.kind === "l2" && cs.level === "solar") { l2.push(it.id); cx += o.x; cy += o.y; l2Depth = o.depth; continue; }
-          if (state.sys.prefs.labels) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8", !it.sel, o.depth);
+          if (sysLabelsOn()) drawCraftLabel(craftShortName(it.id), o.x + 8, o.y + 3, it.sel ? "#FFE9A8" : "#F4F0E8", !it.sel, o.depth);
         }
-        if (l2.length && state.sys.prefs.labels) {
+        if (l2.length && sysLabelsOn()) {
           cx /= l2.length; cy /= l2.length;
           drawCraftLabel(t("craftL2Group").replace("{names}", l2.map(craftShortName).join(" • ")), cx + 10, cy + 20, "#FFD98E", true, l2Depth);
         }
@@ -14236,7 +14236,7 @@
           DSOL.drawn++;
           if (dbg) { const r = DSOL.recs[d.id] || (DSOL.recs[d.id] = {}); r.x = x; r.y = y; r.rot = rot; r.rx = rx; r.ry = ry; r.k = k; r.t = performance.now(); }
           if (!below || locked || xray) state.projectedHits.push({ obj: d, x, y, r: Math.max(14, rx + 6) });
-          const lblOk = state.showLabels && !below && m != null && (m <= lim.dsoLbl || (d.m && Z >= 2.2));
+          const lblOk = labelsOn() && !below && m != null && (m <= lim.dsoLbl || (d.m && Z >= 2.2));
           if (locked || lblOk) {
             DSOL.labels++;
             lq.push({
@@ -14273,7 +14273,7 @@
         const fast = Math.abs(G.F.cosLat) > 1e-3;
         const vec = yr ? catEpochVec(EXT_STARS.length, (i) => EXT_STARS[i], yr, STARL) : STAR_VEC;
         const xray = state.xrayMode, lq = G.labelQueue;
-        const lblLim = state.showLabels ? lim.starLbl : -99;
+        const lblLim = labelsOn() ? lim.starLbl : -99;
         const hitLim = Z < 1.6 ? 3.5 : Math.min(lim.star, 4.5);
         const top = Math.max(lblLim, hitLim);
         const one = (i, locked) => {
@@ -14640,7 +14640,7 @@
       const ckDistLy = (routeLy, progress) => 0.00000000002 * Math.pow(Math.max(2, routeLy / 0.00000000002), progress);
       function ckOriginSight(route, distLy) {
         const S = window.SkyShipSight, ck = state.cockpit;
-        if (!S || ck.originType === "coords") return { show: "", mag: null, fade: 0 };
+        if (!S || ck.originType === "coords") return { show: "", mag: null };
         const id = ck.originType === "body" ? ck.originId || "Earth" : "Earth";
         let origin = { id };
         if (S.H[id] != null) {
@@ -14653,12 +14653,12 @@
         }
         return S.originSight(origin, distLy);
       }
-      /* the departing globe of the 3D scene is an Earth: it goes with the Earth's own visibility */
+      /* the departing globe is an Earth: drawn only while the eye could still make out its disc */
       function ckOriginMeshFade() {
         const ck = state.cockpit, S = window.SkyShipSight;
         const id = ck.originType === "body" ? ck.originId || "Earth" : ck.originType === "gps" ? "Earth" : "";
         if (!S || (id !== "Earth" && id !== "Moon" && id !== "ISS")) return 0;
-        return S.originSight({ id: "Earth", rSunAu: 1 }, ckDistLy(getCockpitRouteInfo().routeDistLy, ck.progress)).fade;
+        return S.globeFade(ckDistLy(getCockpitRouteInfo().routeDistLy, ck.progress));
       }
       /* the free part of the sky: inside the canvas, off the buttons and off the destination (and its rings) */
       let _ckUi = { t: 0, key: "", rects: [] };
@@ -14696,20 +14696,22 @@
         });
       }
       const auText = (au) => (au < 10 ? fmtDec(au, 1) : String(Math.round(au)));
+      /* the distance on a mark: km for what is closer than 0.01 AU (the Moon from the Earth), else AU */
+      const ckDistText = (au) => (au < 0.01 ? Math.round(au * 149597870.7).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + " km" : auText(au) + " AU");
       const ckNameOf = (id) => { const o = getMasterCatalog().find((x) => x.id === id); return o ? objDisplayName(o) : id; };
       let _ckNames = { key: "", map: {} };
       function drawCockpitMarks(here, picks, yaw, pitch, roll, simDate) {
         const P = window.SkyCockpitPicks, H = window.SkyHits;
         if (!P || !H) return;
         const key = state.lang + "|" + here.id;
-        if (_ckNames.key !== key) _ckNames = { key, map: Object.fromEntries(P.PLANETS.map((id) => [id, ckNameOf(id)])) };
+        if (_ckNames.key !== key) _ckNames = { key, map: Object.fromEntries(P.PLANETS.concat("Moon").map((id) => [id, ckNameOf(id)])) };
         const S = window.SkyShipSight, dirs = P.planetDirections(window.Astronomy, here.id, simDate);
         const marks = (S ? S.seen(dirs) : dirs).map((o) => {
           const w = P.eqjToWorld(here.ra || 0, here.dec || 0, o.v.map((v) => v / (o.au || 1))), r = ckWorldToShip(w[0], w[1], w[2]);
           const p = projectCockpitVec(r.x, r.y, r.z, yaw, pitch, roll);
           p.side = p.cx < 0 ? -1 : 1;
           if (!p.visible) p.y = ch * 0.45 - p.cy * ch * 0.35;
-          return { id: o.id, p, mag: o.mag, name: _ckNames.map[o.id], text: _ckNames.map[o.id] + " • " + auText(o.au) + " AU" };
+          return { id: o.id, p, mag: o.mag, name: _ckNames.map[o.id], text: _ckNames.map[o.id] + " • " + ckDistText(o.au) };
         });
         P.drawMarks(ctx, H, { marks, bounds: picks.bounds, taken: picks.taken, disc: picks.disc, labels: labelsOn() });
       }
@@ -14768,11 +14770,9 @@
           const obj = find(hit.id), here = getCockpitRouteInfo().destObj; if (!obj || !here) return;
           const d = window.SkyCockpitPicks.planetDirections(window.Astronomy, here.id, getSimDate()).find((x) => x.id === hit.id);
           const from = objDisplayName(here), min = d ? d.au * 8.317 : 0;
-          o = { title: objDisplayName(obj), lines: [d ? tr("Cách " + from + " " + auText(d.au) + " AU • ánh sáng đi " + Math.round(min) + " phút.", auText(d.au) + " AU from " + from + " • light takes " + Math.round(min) + " min.") : "",
+          const took = min < 1 ? (min * 60).toLocaleString(en ? "en-US" : "vi-VN", { maximumFractionDigits: 1 }) + (en ? " s" : " giây") : Math.round(min) + (en ? " min" : " phút");
+          o = { title: objDisplayName(obj), lines: [d ? tr("Cách " + from + " " + ckDistText(d.au) + " • ánh sáng đi " + took + ".", ckDistText(d.au) + " from " + from + " • light takes " + took + ".") : "",
             tr("Dấu chỉ đúng hướng nhìn từ " + from + ".", "The mark shows its true direction from " + from + ".")], actions: [fly(obj.id), info(obj)] };
-        } else if (hit.kind === "companion") {
-          const p = find(hit.parent);
-          o = { title: hit.id, lines: [tr("Thiên thể đồng hành của " + (p ? objDisplayName(p) : hit.parent) + " (vị trí vẽ minh hoạ).", "A companion of " + (p ? objDisplayName(p) : hit.parent) + " (drawn position is illustrative).")] };
         }
         if (!o) return;
         C.show(Object.assign(o, { key: hit.kind + ":" + hit.id, closeLabel: tr("Đóng", "Close") }));
@@ -14803,60 +14803,6 @@
         if (state.immersive && !st.classList.contains("sk-wide")) floor -= 54;       // the 👁 and 🏷 buttons keep their corner
         const bottom = Math.max(8, Math.min(sr.bottom - floor + 8, sr.height - c.offsetHeight - 8));
         c.style.bottom = Math.round(bottom) + "px";
-      }
-
-      function drawObjectSatellites(obj, x, y, parentR, timeSec, alpha, forceShow) {
-        if (!state.showSatellites || !obj) return;
-        const zoomedIn = state.skyMode === "globe3d" ? state.globeZoom >= 1.32 : state.fov <= 46;
-        if (!forceShow && !zoomedIn) return;
-        const ap = ASTRO_PROFILES[obj.id];
-        if (!ap || !ap.satellites || !ap.satellites.length) return;
-        if (obj.id === "Sun" || obj.id === "Moon" || obj.id === "M31") return; // handled separately
-        // SKY-158: a star's companions lie far outside the picture at true scale (Sirius B about 2,500 star radii out), and
-        // so do the things listed for other non-planets: their names are on the detail sheet, not dots racing round a disc
-        if (obj.type === "star" || (state.skyMode === "cockpit3d" && obj.type !== "planet")) return;
-
-        ctx.save();
-        ctx.globalAlpha *= alpha;
-        const count = Math.min(4, ap.satellites.length);
-        for (let i = 0; i < count; i++) {
-          const sat = ap.satellites[i];
-          const orbRx = parentR * (1.85 + i * 0.72);
-          const orbRy = orbRx * 0.42;
-          const tilt = (i % 2 === 0 ? -0.22 : 0.18);
-          if (state.showMarkers) {
-            ctx.strokeStyle = "rgba(74, 194, 154, 0.28)";
-            ctx.lineWidth = 0.75;
-            ctx.setLineDash([2, 3]);
-            ctx.beginPath();
-            ctx.ellipse(x, y, orbRx, orbRy, tilt, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
-
-          const ang = (timeSec || 0) * (1.15 / (1 + i * 0.65)) + i * 1.9;
-          const lx = Math.cos(ang) * orbRx;
-          const ly = Math.sin(ang) * orbRy;
-          const sx = x + lx * Math.cos(tilt) - ly * Math.sin(tilt);
-          const sy = y + lx * Math.sin(tilt) + ly * Math.cos(tilt);
-          const satR = Math.max(1.3, Math.min(5, parentR * 0.06 + 1));
-          const lit = obj.type === "star" ? "#B9D4FF" : "#E8E2D4";
-          const sg = ctx.createRadialGradient(sx - satR * 0.4, sy - satR * 0.4, satR * 0.1, sx, sy, satR);
-          sg.addColorStop(0, lit);
-          sg.addColorStop(1, "rgba(60, 58, 64, 0.95)");
-          ctx.fillStyle = sg;
-          ctx.beginPath();
-          ctx.arc(sx, sy, satR, 0, Math.PI * 2);
-          ctx.fill();
-          if (state.skyMode === "cockpit3d" && window.SkyHits) window.SkyHits.add({ kind: "companion", id: sat.name.split(" (")[0], x: sx, y: sy, r: satR, label: null, parent: obj.id });
-          if (labelsOn() && (forceShow || state.globeZoom >= 1.7 || state.fov <= 36)) {
-            ctx.fillStyle = "rgba(74, 194, 154, 0.9)";
-            ctx.font = '500 8px "JetBrains Mono", monospace';
-            ctx.textAlign = "left";
-            ctx.fillText(sat.name.split(" (")[0], sx + 4, sy + 2.5);
-          }
-        }
-        ctx.restore();
       }
 
       function drawCosmicEpochMarker(epState, x, y, r, alpha) {
@@ -14934,7 +14880,7 @@
               }
               ctx.restore();
 
-              if (state.showLabels) {
+              if (labelsOn()) {
                 labelQueue.push({
                   priority: 58,
                   text: `☄ ${state.lang === "en" ? hero.nameEn : hero.nameVi.split(" (")[0]}`,
@@ -15672,16 +15618,17 @@
         const atSolar = ckAtSolarBody(route);
         const behind = ckOriginSight(route, currentDistLy);   // SKY-158
         if (!parked && !atSolar && behind.show && origP.visible && origP.x > -40 && origP.x < cw + 40 && origP.y > -40 && origP.y < ch + 40) {
-          const origR = Math.max(4, (1 - ck.progress * 0.72) * 18);
+          const globe = behind.show === "origin" ? ckOriginMeshFade() : 0;
+          const origR = Math.max(4, (1 - ck.progress * 0.72) * 18 * globe);
           ctx.save();
-          if (behind.fade < 0.5 || behind.show === "sun") {   // too far for a globe: a sharp point of light
+          if (globe < 0.5) {   // too far for a disc: a sharp point of light
             ctx.fillStyle = behind.show === "sun" || route.origShort === "Sun" ? "#FFF2CF" : "#DCE9FF";
             ctx.beginPath();
             ctx.arc(origP.x, origP.y, Math.max(1, Math.min(3, 2.4 - 0.25 * behind.mag)), 0, Math.PI * 2);
             ctx.fill();
           }
-          if (!state.webglReady && behind.fade > 0) {
-            ctx.globalAlpha = behind.fade;
+          if (!state.webglReady && globe > 0) {
+            ctx.globalAlpha = globe;
             const og = ctx.createRadialGradient(origP.x - origR * 0.3, origP.y - origR * 0.3, 1, origP.x, origP.y, origR);
             og.addColorStop(0, "#7BD1FF");
             og.addColorStop(0.55, "#2C63B8");
@@ -15742,7 +15689,6 @@
             }
           }
           if (window.SkyMoons && window.SkyMoons.hasMoons(targetObj.id)) drawCockpitMoons(targetObj, picks, yaw, pitch, roll);
-          else drawObjectSatellites(targetObj, tgtP.x, tgtP.y, Math.max(12, tgtSize * 0.45), ts * 0.001, 1, ck.progress > 0.45);
           state.cockpitTargetHit = { x: tgtP.x, y: tgtP.y, r: Math.max(20, tgtSize) };
 
           if (state.showMarkers && !textOff() && !(state.webglReady && window.SkyDsoApp && window.SkyDsoApp.has(targetObj))) {   // SKY-127: no ring over the photograph
@@ -18857,7 +18803,7 @@
           if (so && so.vis && so.x > 0 && so.x < cw && so.y > 0 && so.y < ch && !sel.you) {
             ctx.strokeStyle = "rgba(223,188,114,0.95)"; ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.arc(so.x, so.y, 9, 0, Math.PI * 2); ctx.stroke();
-            if (pf.labels) {
+            if (sysLabelsOn()) {
               ctx.font = '600 10px "JetBrains Mono", monospace';
               ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
               selDrawn = uniLabelAt(so, sel, sel.kind || "galaxy", true);
@@ -18870,7 +18816,7 @@
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
           for (let i = 0; i < sc.n; i++) if (items[i] && items[i].kind === "ring" && sc.items[i].vis) uniLabelAt(sc.items[i], items[i], "ring", true);
         }
-        if (pf.labels) {
+        if (pf.labels || sysLabelsOn()) {   // the dots drawn with the names are objects: they stay while the words are hidden
           ctx.font = '600 10px "JetBrains Mono", monospace';
           ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,9,15,0.85)";
           const order = uniOrderOf(items);
@@ -20821,7 +20767,7 @@
             }
             ctx.restore();
 
-            if (cp && cp.isFront && cp.cz > 0.14 && (state.showLabels || isLocked)) {
+            if (cp && cp.isFront && cp.cz > 0.14 && (labelsOn() || isLocked)) {
               const below = !state.xrayMode && chHor.alt < 0;
               if (!below || isLocked || state.xrayMode) {
                 const lbl = conLabelText(con);
@@ -20881,7 +20827,7 @@
           }
 
           const forceShowMillennia = Math.abs(yrOff) >= 2000 && (s.id === "Thuban" || s.id === "Polaris" || s.id === "Vega");
-          if (isLocked || forceShowMillennia || (state.showLabels && s.mag < 1.3 && !below)) {
+          if (isLocked || forceShowMillennia || (labelsOn() && s.mag < 1.3 && !below)) {
             let lblTxt = objDisplayName(s);
             if (forceShowMillennia && s.id === "Thuban" && yrOff <= -2000) lblTxt = "★ Thuban (Bắc Cực 2000 TCN)";
             else if (forceShowMillennia && s.id === "Vega" && yrOff >= 8000) lblTxt = "★ Vega (Bắc Cực +12.000)";
@@ -20930,7 +20876,7 @@
             p = { x: p.x, y: p.y };   // the angle of the symbol was measured through the same scratch point
           }
 
-          if ((state.showLabels && !below) || isLocked || (!below && (dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293"))) {
+          if ((labelsOn() && !below) || isLocked || (!below && (dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293"))) {
             const lbl = epSt.mode === "milkomeda" ? "M31 Milkomeda!" : (isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id);
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
@@ -20967,8 +20913,6 @@
           const bodyDraw = epSt.mode === "red_giant" ? Object.assign({}, b, { color: "#FF6B42" }) : b;
 
           if (!state.webglReady || outer || epSt.mode === "red_giant") drawPlanetBody(bodyDraw, p.x, p.y, r, alpha);
-          drawObjectSatellites(b, p.x, p.y, r, timeSec, alpha, isLocked);
-
           if (!below || isLocked || state.xrayMode) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 75,
@@ -21024,7 +20968,7 @@
           if (below && !isLocked) return;
           const r = isLocked ? 5 : 3.5;
           drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
-          if (state.showLabels || isLocked) {
+          if (labelsOn() || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
               x: p.x, y: p.y - r - 8, altY: p.y + r + 14,
@@ -21320,7 +21264,7 @@
 
             if (state.xrayMode || chHor.alt >= 0) {
               const cp = projectAltAz(chHor.az, chHor.alt);
-              if (cp && cp.visible && (state.showLabels || isLocked)) {
+              if (cp && cp.visible && (labelsOn() || isLocked)) {
                 const lbl = conLabelText(con);
                 labelQueue.push({
                   spot: isLocked, priority: isLocked ? 100 : conLabelPriority(con),
@@ -21373,7 +21317,7 @@
           }
 
           const forceShowMillennia = Math.abs(yrOff) >= 2000 && (s.id === "Thuban" || s.id === "Polaris" || s.id === "Vega");
-          if (isLocked || forceShowMillennia || (state.showLabels && s.mag < 1.3)) {
+          if (isLocked || forceShowMillennia || (labelsOn() && s.mag < 1.3)) {
             let lblTxt = objDisplayName(s);
             if (forceShowMillennia && s.id === "Thuban" && yrOff <= -2000) lblTxt = "★ Thuban (Bắc Cực 2000 TCN)";
             else if (forceShowMillennia && s.id === "Vega" && yrOff >= 8000) lblTxt = "★ Vega (Bắc Cực +12.000)";
@@ -21424,7 +21368,7 @@
             p = at;
           }
 
-          if (state.showLabels || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293") {
+          if (labelsOn() || isLocked || dso.id === "M31" || dso.id === "M42" || dso.id === "M45" || dso.id === "NGC7293") {
             const lbl = epSt.mode === "milkomeda" ? "M31 Milkomeda!" : (isLocked ? `${dso.id} ${objDisplayName(dso)}` : dso.id);
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : (epSt.mode === "milkomeda" ? 90 : 60),
@@ -21458,8 +21402,6 @@
           const bodyDraw = epSt.mode === "red_giant" ? Object.assign({}, b, { color: "#FF6B42" }) : b;
 
           if (!state.webglReady || outer || epSt.mode === "red_giant") drawPlanetBody(bodyDraw, p.x, p.y, r, 1);
-          drawObjectSatellites(b, p.x, p.y, r, timeSec, 1, isLocked);
-
           labelQueue.push({
             spot: isLocked, priority: isLocked ? 100 : 75,
             force: isLocked,
@@ -21508,7 +21450,7 @@
           if (!p || !p.visible) return;
           const r = isLocked ? 5 : 3.5;
           drawBlackHoleMarker(p.x, p.y, r, below && !isLocked ? 0.35 : 1);
-          if (state.showLabels || isLocked) {
+          if (labelsOn() || isLocked) {
             labelQueue.push({
               spot: isLocked, priority: isLocked ? 100 : 56, force: isLocked, text: `🕳 ${objDisplayName(bh)}`,
               x: p.x, y: p.y - r - 8, altY: p.y + r + 14,
@@ -22785,8 +22727,9 @@
 
       /* SKY-157: with the toolbars hidden nothing is written on the sky unless the person asks with 🏷 */
       function textOff() { return state.immersive && !state.immLabels; }
-      function labelsOn() { return state.showLabels && !textOff(); }
-      function sysLabelsOn() { return state.sys.prefs.labels && !textOff(); }
+      // while they are hidden 🏷 alone decides; the ordinary label switches rule again on leaving
+      function labelsOn() { return state.immersive ? state.immLabels : state.showLabels; }
+      function sysLabelsOn() { return state.immersive ? state.immLabels : state.sys.prefs.labels; }
       function syncImmLabelsBtn() {
         const b = $("btn-immersive-labels"); if (!b) return;
         const name = t(state.immLabels ? "immNamesHide" : "immNamesShow");

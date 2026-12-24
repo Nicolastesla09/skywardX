@@ -36,12 +36,26 @@ test("Mercury from Pluto is lost in the Sun's glare; the Sun is not", () => {
 test("the place left behind: its name, then the Sun's, then nothing", () => {
   const earth = { id: "Earth", rSunAu: 1 }, at = (au) => S.originSight(earth, au / S.LY_AU);
   assert.equal(at(0.01).show, "origin");
-  assert.equal(at(0.01).fade, 1);
   assert.equal(at(200).show, "sun");
-  assert.equal(at(200).fade, 0);
   assert.equal(S.originSight(earth, 30).show, "sun");
   assert.equal(S.originSight(earth, 200).show, "");
   assert.equal(S.originSight({ abs: -5.8 }, 100).show, "origin", "a supergiant is seen from far");
   assert.equal(S.originSight({ abs: 15 }, 1).show, "", "a red dwarf is not");
   assert.equal(S.originSight(null, 0).show, "");
+});
+
+test("a globe only while the eye could make out a disc", () => {
+  const kmLy = 1 / (S.LY_AU * 149597870.7), at = (arcmin) => (12742 / (arcmin * Math.PI / 10800)) * kmLy;
+  near(S.discArcmin(12742, 384400), 114, 1, "the Earth from the Moon");
+  assert.equal(S.globeFade(at(30)), 1);
+  near(S.globeFade(at(4)), 1, 1e-6, "4 arcmin");
+  near(S.globeFade(at(2.5)), 0.5, 1e-6, "2.5 arcmin");
+  near(S.globeFade(at(1)), 0, 1e-6, "1 arcmin");
+  assert.equal(S.globeFade(0.29 / S.LY_AU) > 0, true);
+  assert.equal(S.globeFade(0.3 / S.LY_AU), 0, "a point from 0.3 AU");
+});
+
+test("the Earth seen from the Moon is not lost beside the Sun", () => {
+  const sun = { id: "Sun", v: [1, 0, 0], au: 1, rSun: 0 }, earth = { id: "Earth", v: [0.00257, 0, 0], au: 0.00257, rSun: 0.997 };
+  assert.deepEqual(S.seen([sun, earth]).map((o) => o.id), ["Sun", "Earth"]);
 });

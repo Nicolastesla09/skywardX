@@ -3057,7 +3057,10 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
         assert.deepEqual(b.flags, a.flags, where + " no display switch is touched");
         if (mode === "cockpit3d") assert.deepEqual(b.hits, a.hits, where + " the same moons and marks");
         if (a.stars.length) assert.ok(a.stars.filter((id) => b.stars.includes(id)).length >= a.stars.length * 0.8, where + " the same objects " + a.stars.length + " -> " + b.stars.length);
-        if (a.words.length) assert.ok(a.words.filter((t) => b.words.includes(t)).length >= a.words.length * 0.8, where + " the same words on the sky: lost " + JSON.stringify(a.words.filter((t) => !b.words.includes(t))));
+        // on the dome and the globe there are more names than places for them, so the bigger stage may give a place to
+        // another one (which ones depends on the hour): there it is the number of names that must hold
+        const kept = mode === "dome2d" || mode === "globe3d" ? b.words.length : a.words.filter((t) => b.words.includes(t)).length;
+        if (a.words.length) assert.ok(kept >= a.words.length * 0.8, where + " the words stay on the sky: lost " + JSON.stringify(a.words.filter((t) => !b.words.includes(t))));
         if (mode === "system3d") assert.equal(!!b.moons, !!a.moons, where + " the moons stay");
         await names();
         await eye(false);
@@ -3176,6 +3179,24 @@ test("SKY-157: with the toolbars hidden nothing is written on the sky until 🏷
       await page.waitForTimeout(700);
       assert.deepEqual(await flags(), before, mode + " the switches are as they were");
     }
+    // while hidden 🏷 alone decides: with the ordinary switches off it still brings the names, and they rule again on leaving
+    await page.evaluate(() => {
+      window.__said = new Set();
+      const P = CanvasRenderingContext2D.prototype, f = P.fillText;
+      P.fillText = function (s) { window.__said.add(String(s).replace(/[0-9]+([.,][0-9]+)?/g, "#")); return f.apply(this, arguments); };
+    });
+    const said = async () => { await page.waitForTimeout(900); await page.evaluate(() => window.__said.clear()); await page.waitForTimeout(1200); return page.evaluate(() => [...window.__said]); };
+    for (const [mode, go, toggle] of [["dome2d", MODES[0][1], "btn-toggle-labels"], ["orbit3d", MODES[4][1], "btn-toggle-labels"], ["system3d", MODES[5][1], "sys-tgl-labels"]]) {
+      await page.evaluate(go);
+      await page.waitForTimeout(2500);
+      const shown = async () => { await click("btn-immersive"); await click("btn-immersive-labels"); const w = await said(); await click("btn-immersive-labels"); assert.equal(await words(), 0, mode); await click("btn-immersive-show"); await page.waitForTimeout(700); return w; };
+      const on = await shown();
+      await click(toggle);
+      const off = await shown();
+      assert.ok(on.length > 0 && on.filter((w) => off.includes(w)).length >= on.length * 0.8, mode + " the switch off changes nothing while hidden: " + JSON.stringify([on, off]));
+      if (toggle === "btn-toggle-labels") assert.equal((await flags()).showLabels, false, mode + " the switch is still off");
+      await click(toggle);
+    }
     // remembered over a reload
     await page.evaluate(() => window.__skyDebug.setMode("dome2d"));
     await click("btn-immersive");
@@ -3220,6 +3241,21 @@ test("SKY-158: travelling shows only what could be seen from there", { skip, tim
     await page.evaluate(() => window.__skyDebug.openDetail("Sirius"));
     assert.match(await page.evaluate(() => document.getElementById("det-sat-list").textContent), /Sirius B/);
     await page.evaluate(() => document.getElementById("btn-close-detail").click());
+    // at the Earth the Moon is a mark in its true direction, and the other way round, with the distance in km
+    for (const [here, there, listed] of [["Earth", "Moon", ["Earth", /Moon/]], ["Moon", "Earth", ["Mars", /Phobos/]]]) {
+      const at = await arrive(here);
+      assert.deepEqual(at.hits.filter((o) => o.kind === "companion"), [], here);
+      await tapHit(page, "planet", there);
+      const c = await card(page);
+      assert.match(c ? c.text : "", /\d{3}[.,]\d{3} km/, here + " -> " + there);
+      assert.doesNotMatch(c.text, /0,0 AU/);
+      await closeCard(page);
+      // the moons no longer drawn as dots are still named on the sheet
+      await page.evaluate((id) => window.__skyDebug.openDetail(id), listed[0]);
+      assert.match(await page.evaluate(() => document.getElementById("det-sat-list").textContent), listed[1]);
+      await page.evaluate(() => document.getElementById("btn-close-detail").click());
+      await page.waitForTimeout(400);
+    }
     // from Pluto the Sun is marked; Mercury, lost in its glare, is not
     const pluto = await arrive("Pluto");
     const marks = pluto.hits.filter((o) => o.kind === "planet").map((o) => o.id);

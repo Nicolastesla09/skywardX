@@ -12,7 +12,7 @@
   const PLANETS = ["Sun", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
   const SOLAR = new Set(PLANETS.concat("Moon", "Pluto"));
   const DOT = { Titan: "#E3A94F", Io: "#E8D36A", Europa: "#D9CBB0", Ganymede: "#B7AFA3", Callisto: "#8F857A", Enceladus: "#F2F6FA", Triton: "#D8C3BC", Charon: "#B9AFA8" };
-  const PLANET_DOT = { Sun: "#FFD36B", Mercury: "#B8C4D4", Venus: "#F7E7C4", Earth: "#4DA8FF", Mars: "#E06A4E", Jupiter: "#E6C79C", Saturn: "#DFC896", Uranus: "#A9DDE3", Neptune: "#4F74D9" };
+  const PLANET_DOT = { Moon: "#D8D5CC", Sun: "#FFD36B", Mercury: "#B8C4D4", Venus: "#F7E7C4", Earth: "#4DA8FF", Mars: "#E06A4E", Jupiter: "#E6C79C", Saturn: "#DFC896", Uranus: "#A9DDE3", Neptune: "#4F74D9" };
 
   /* the orbit plane of the hero's equator: u, v span it (u × v = its pole) */
   const U = [Math.cos(TURN), Math.sin(RX) * Math.sin(TURN), -Math.cos(RX) * Math.sin(TURN)];
@@ -53,7 +53,8 @@
     if (!A || !A.HelioVector || !SOLAR.has(from)) return [];
     const at = (id) => (id === "Sun" ? { x: 0, y: 0, z: 0 } : A.HelioVector(id, date));
     const o = at(from);
-    return PLANETS.filter((id) => id !== from).map((id) => {
+    // from the Earth its Moon is one of them (from the Moon the Earth already is)
+    return PLANETS.concat(from === "Earth" ? "Moon" : []).filter((id) => id !== from).map((id) => {
       const p = at(id), v = [p.x - o.x, p.y - o.y, p.z - o.z];
       return { id, v, au: Math.hypot(v[0], v[1], v[2]), rSun: Math.hypot(p.x, p.y, p.z) };
     });

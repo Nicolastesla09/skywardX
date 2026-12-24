@@ -66,6 +66,8 @@ test("from a planet, the other planets are in their heliocentric directions", ()
   assert.deepEqual(d[0].v, [-9.5, 0, 0]);
   assert.ok(Math.abs(d.find((o) => o.id === "Jupiter").au - 4.3) < 1e-9);
   assert.deepEqual(P.planetDirections(A, "Sirius", new Date()), []);
+  pos.Moon = [1.0025, 0, 0];
+  assert.equal(P.planetDirections(A, "Earth", new Date()).at(-1).id, "Moon", "the Moon is marked from the Earth");
 });
 
 test("the destination is straight ahead in the Du hành frame", () => {

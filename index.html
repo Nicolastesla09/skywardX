@@ -16138,20 +16138,31 @@
         setOrbitCamera(E.orbitViewForEqj(0, 0, [v.x, v.y, v.z]), animate);
       }
       // turn the globe so a landmark / observatory pin faces the camera (real-time frame: the body's true orientation)
-      function orbitCenterOnPin(animate) {
-        const RT = window.SkyOrbitRealtime, E = window.SkyWebGLEngine, orb = state.orbit, pin = orb.pinOverride;
+      function orbitCenterOnPin(animate, at) {
+        const RT = window.SkyOrbitRealtime, E = window.SkyWebGLEngine, orb = state.orbit, pin = at || orb.pinOverride;
         if (!RT || !E || !E.orbitViewForEqj || !pin || !RT.supports(orb.targetId)) return false;
         const d = getSimDate(), id = orb.targetId;
         // the real-time world frame is oriented on the body's geocentric RA/Dec (drawOrbit3DFrame); use the same anchor
         if (!orb.rtAnchor || orb.rtAnchor.id !== id) { const g = RT.geoRaDecJ2000(id, d); orb.rtAnchor = { id, ra: g.ra, dec: g.dec }; }
         const v = RT.bodyToEqj(RT.bodyBasis(id, d), pin.lat, pin.lon);
-        setOrbitCamera(E.orbitViewForEqj(orb.rtAnchor.ra, orb.rtAnchor.dec, [v.x, v.y, v.z]), animate);
+        // SKY-159: Pluto is drawn north-up, so the engine needs its pole too
+        const north = id === "Pluto" ? RT.bodyToEqj(RT.bodyBasis(id, d), 90, 0) : null;
+        setOrbitCamera(E.orbitViewForEqj(orb.rtAnchor.ra, orb.rtAnchor.dec, [v.x, v.y, v.z], north), animate);
         return v;
+      }
+      const PLUTO_HEART = { lat: 18, lon: 175 };   // Sputnik Planitia: the face New Horizons made famous
+      /* a place that is in night right now would be black: light the whole globe (undone on leaving that world) */
+      function lightIfNight(bodyId, at) {
+        const RT = window.SkyOrbitRealtime, orb = state.orbit;
+        const v = RT.bodyToEqj(RT.bodyBasis(bodyId, getSimDate()), at.lat, at.lon), sd = RT.sunDirFrom(bodyId, getSimDate());
+        if (!sd || v.x * sd.x + v.y * sd.y + v.z * sd.z >= 0.05 || orb.fullLight) return;
+        orb.fullLight = true; orb.autoLitFor = bodyId; syncOrbitControlsUI();
       }
       function aimOrbitDefault(immediate) {
         const orb = state.orbit;
         if (orb.pinOverride && orbitCenterOnPin(!immediate)) { /* aimed at the pin */ }
         else if (orb.targetId === "Earth") orbitCenterOnObserver(!immediate);
+        else if (orb.targetId === "Pluto" && orbitCenterOnPin(!immediate, PLUTO_HEART)) lightIfNight("Pluto", PLUTO_HEART);
         else setOrbitCamera({ latDeg: 0, lonDeg: 0 }, !immediate);
         if (!immediate && orb.tween) orb.tween.dist = orb.targetDist;
       }
@@ -16477,6 +16488,7 @@
         if (op.pin && Number.isFinite(op.pin.lat) && Number.isFinite(op.pin.lon)) orb.pinOverride = { lat: op.pin.lat, lon: op.pin.lon, label: op.pin.label || "" };
         else if (changed || entering) orb.pinOverride = null;
         orb.targetId = nextId;
+        if (orb.autoLitFor && orb.autoLitFor !== nextId) { orb.autoLitFor = ""; orb.fullLight = false; syncOrbitControlsUI(); }
         orb.targetDist = orbClampDist(initialDist || orbHomeDist());
         { const db = $("orb-btn-deep"); if (db) db.classList.toggle("hidden", !(window.SkyDeep && window.SkyDeep.LIFE[nextId])); }   // SKY-065
         if (changed) {
@@ -16494,6 +16506,8 @@
           orb.tween = null;
           // SKY-128: a deep-sky object opens the way it is seen from Earth
           if (window.SkyDsoApp && window.SkyDsoApp.has(getOrbitTargetObj())) { orb.latDeg = 0; orb.lonDeg = 0; }
+          // SKY-159: Pluto opens on its heart (the real-time frame aims again below)
+          if (nextId === "Pluto" && window.SkyWebGLEngine) setOrbitCamera(window.SkyWebGLEngine.getOrbitViewForUv((PLUTO_HEART.lon + 180) / 360, (PLUTO_HEART.lat + 90) / 180, "Pluto", orb.spinPhase || 0), false);
         }
         setSkyMode("orbit3d");
         if (entering && SHEETS.orbit) SHEETS.orbit.reveal();

@@ -1860,6 +1860,13 @@
     root.scale.set(1, 1, -1);
   }
 
+  /* SKY-159: Pluto's IAU north points below the ecliptic. Its whole anchored frame (sky, Sun, globe, moon) is turned so that
+     north is up on screen; drags and lat / lon readouts then work as for any other world. */
+  const NORTH_UP = { Pluto: 1 };
+  function northUpTurn(THREE, poleWorld) {
+    return new THREE.Quaternion().setFromUnitVectors(poleWorld.clone().normalize(), new THREE.Vector3(0, 1, 0));
+  }
+
   // Pure helper: EQJ vector -> orbit/cockpit world frame, for a sky anchored on (raDeg, decDeg).
   // Returns a Matrix3 whose rows are (-r, u, -f) applied after the EQJ->local y/z swap (det +1).
   function eqjToWorldMat(THREE, raDeg, decDeg, out) {
@@ -6015,7 +6022,7 @@
     if (tType === "planet") {
       const look = BODY_LOOK[id] || NEUTRAL_LOOK;
       engine.ensureOrbitTextures(id);
-      setPlanetFrame(orb, look.tilt, rt);
+      setPlanetFrame(orb, NORTH_UP[id] ? 0 : look.tilt, rt);
       const mat = getOrbitPlanetMaterial(THREE, look.kind);
       if (orb.planetMesh.material !== mat) orb.planetMesh.material = mat;
       orb.planetMesh.visible = true;
@@ -7040,6 +7047,11 @@
       orb.cEqj.setFromMatrix4(orb.celestialRoot.matrixWorld).multiply(T.pswap);   // EQJ -> world, det +1
 
       const rt = p.orbitRt && tObj && p.orbitRt.bodyId === tObj.id ? p.orbitRt : null;
+      if (rt && skyRD && NORTH_UP[tObj.id]) {
+        orb.celestialRoot.quaternion.premultiply(northUpTurn(THREE, T.a.set(rt.P[0], rt.P[1], rt.P[2]).applyMatrix3(orb.cEqj)));
+        orb.celestialRoot.updateMatrixWorld(true);
+        orb.cEqj.setFromMatrix4(orb.celestialRoot.matrixWorld).multiply(T.pswap);
+      }
       const retro = tObj && tObj.id === "Venus" ? -1 : 1;
       orb.exoCloudMesh.rotation.y = timeSec * 0.012;
 
@@ -7173,7 +7185,7 @@
     }
     const spin = typeof spinRadOverride === "number" ? spinRadOverride : (p.orbitSpinRad || 0);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, retro * spin, 0));
-    const qt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, look.tilt * DEG));
+    const qt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, (NORTH_UP[bodyId] ? 0 : look.tilt) * DEG));
     d.applyQuaternion(q).applyQuaternion(qt);
     return { latDeg: Math.asin(Math.max(-1, Math.min(1, d.y))) * RAD, lonDeg: Math.atan2(d.x, d.z) * RAD };
   };
@@ -7206,11 +7218,12 @@
     return { lat: Math.asin(Math.max(-1, Math.min(1, l.y))) * RAD, lon: Math.atan2(-l.z, l.x) * RAD + lon0 };
   };
   /* camera lat/lon that looks at EQJ unit vector v when the sky is anchored on (raA, decA) */
-  engine.orbitViewForEqj = function (raA, decA, v) {
+  engine.orbitViewForEqj = function (raA, decA, v, northEqj) {   // northEqj: that body's pole, for a north-up frame
     const THREE = global.THREE;
     if (!THREE) return null;
     const m = eqjToWorldMat(THREE, raA, decA);
     const w = new THREE.Vector3(v[0] != null ? v[0] : v.x, v[1] != null ? v[1] : v.y, v[2] != null ? v[2] : v.z).applyMatrix3(m).normalize();
+    if (northEqj) w.applyQuaternion(northUpTurn(THREE, new THREE.Vector3(northEqj.x, northEqj.y, northEqj.z).applyMatrix3(m)));
     return { latDeg: Math.asin(Math.max(-1, Math.min(1, w.y))) * RAD, lonDeg: Math.atan2(w.x, w.z) * RAD };
   };
   /* ---- Solar System orrery API ---- */

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "dependencies": {
+    "@capacitor-community/speech-recognition": "8.0.0",
     "@capacitor/android": "8.7.1",
     "@capacitor/core": "8.7.1",
     "@revenuecat/purchases-capacitor": "15.2.0"

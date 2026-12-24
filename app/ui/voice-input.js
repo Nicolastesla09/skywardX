@@ -4,6 +4,8 @@
    Listens only after start(); one phrase per start. Records and stores nothing itself, but the recogniser of the
    browser or phone may send the audio to its maker's servers — say so before the first use.
    In the native app only the plugin is used (that the Android WebView can recognise speech is not confirmed).
+   Plugin: @capacitor-community/speech-recognition 8. On Android, with partialResults it answers start() at once and
+   never reports a failure, so the session also asks isListening() every WATCH_MS to learn that it ended.
    All browser objects come from env, so it runs under node. window.SkyVoiceInput in the browser. */
 (function (global) {
   "use strict";
@@ -40,7 +42,7 @@
     const win = e.window || global;
     const later = e.setTimeout || ((fn, ms) => setTimeout(fn, ms));
     const cancel = e.clearTimeout || ((id) => clearTimeout(id));
-    const MAX_MS = e.maxMs || 15000, SILENCE_MS = e.silenceMs || 8000, SETTLE_MS = e.settleMs || 800, RESTART_MS = 250;
+    const MAX_MS = e.maxMs || 15000, SILENCE_MS = e.silenceMs || 8000, SETTLE_MS = e.settleMs || 800, RESTART_MS = 250, WATCH_MS = e.watchMs || 700;
     const listeners = { partial: [], final: [], error: [], end: [] };
     let cur = null;
 
@@ -143,7 +145,22 @@
         timer(s, "max", close, MAX_MS);
         timer(s, "silence", close, SILENCE_MS);   // with partial results the plugin may swallow "no speech"
         const r = await p.start({ language: LOCALES[s.lang], maxResults: 3, partialResults: true, popup: false });
-        if (s === cur && r && r.matches && r.matches.length) { heard(s, r.matches[0], r.matches.slice(0, 3)); close(); }
+        if (s !== cur) return;
+        if (r && r.matches && r.matches.length) { heard(s, r.matches[0], r.matches.slice(0, 3)); close(); return; }
+        /* @capacitor-community/speech-recognition 8 (Android): with partialResults it answers start() at once and then
+           rejects Android's errors (no match, network, busy…) on that already-answered call, so nothing reaches us — and
+           no "stopped" event comes either. Its isListening() does turn false when the recogniser ended or failed, so ask
+           it; the end is then handled like "stopped" (a last result may still arrive), not left to the 8 s silence timer. */
+        if (typeof p.isListening === "function") {
+          const watch = () => timer(s, "watch", async () => {
+            let listening = true;
+            try { const st = await p.isListening(); listening = !(st && st.listening === false); } catch (err) { /* cannot ask: the silence timer still ends it */ }
+            if (s !== cur) return;
+            if (listening) return watch();
+            if (!s.ending) { s.ending = true; settle(); }
+          }, WATCH_MS);
+          watch();
+        }
       } catch (err) {
         finish(s, nativeError(err));
       }

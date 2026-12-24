@@ -152,18 +152,24 @@ test("web: a recogniser that never ends is closed after the time limit", () => {
 });
 
 /* ---- Capacitor plugin ---- */
+/* Mirrors @capacitor-community/speech-recognition 8 on Android (read from its source): start() with partialResults answers
+   at once with no data; the microphone flag turns on with it and off when Android ends or fails (end(): no event is sent
+   for a failure); stop() never answers. */
 function fakePlugin(o = {}) {
   const calls = [], on = {};
-  let removed = 0;
-  return {
-    calls, emit: (n, d) => on[n] && on[n](d), removed: () => removed,
+  let removed = 0, listening = false;
+  const plugin = {
+    calls, emit: (n, d) => on[n] && on[n](d), removed: () => removed, end: () => { listening = false; },
     available: async () => ({ available: o.available !== false }),
     checkPermissions: async () => ({ speechRecognition: o.permission || "granted" }),
     requestPermissions: async () => { calls.push("ask"); return { speechRecognition: o.answer || "granted" }; },
     addListener: async (n, fn) => { on[n] = fn; return { remove: async () => { removed++; delete on[n]; } }; },
-    start: async (opts) => { calls.push(["start", opts]); if (o.reject) throw new Error(o.reject); return {}; },
+    start: async (opts) => { calls.push(["start", opts]); if (o.reject) throw new Error(o.reject); listening = true; return {}; },
     stop: async () => { calls.push("stop"); },
+    isListening: async () => { calls.push("poll"); return { listening }; },
   };
+  if (o.noPoll) delete plugin.isListening;   // a build of the plugin without it
+  return plugin;
 }
 const native = (o, win) => {
   const p = fakePlugin(o);
@@ -215,9 +221,76 @@ for (const [name, opts, code] of [
   assert.equal(t.v.listening(), false);
 });
 
-test("native: silence with no error event still ends (offline is reported as network)", async () => {
+test("native: Android's failure (no match, network…) is never sent when partialResults is on; isListening() turning false ends it in about a second", async () => {
   for (const [onLine, code] of [[true, "no-speech"], [false, "network"]]) {
     const t = native({}, { navigator: { onLine } });
+    t.v.start({ lang: "vi" });
+    await tick();
+    t.c.run(700); await tick();   // still listening: nothing happens
+    t.c.run(700); await tick();
+    assert.deepEqual(t.types(), []);
+    assert.equal(t.v.listening(), true);
+    t.p.end();   // Android failed: the plugin only clears its flag, no event, start() was answered long ago
+    t.c.run(700); await tick();   // the next look sees it
+    t.c.run(800);                 // …and waits the same moment as after "stopped"
+    assert.deepEqual(t.types(), ["error", "end"]);
+    assert.equal(t.of("error")[0].code, code);
+    assert.equal(t.v.listening(), false);
+    assert.equal(t.c.pending(), 0, "no timer is left behind");
+  }
+});
+
+test("native: the flag turning false after something was heard (no 'stopped' event) gives that as the result", async () => {
+  const t = native();
+  t.v.start({ lang: "en" });
+  await tick();
+  t.p.emit("partialResults", { matches: ["zoom in"] });
+  t.p.end();
+  t.c.run(700); await tick();
+  t.p.emit("partialResults", { matches: ["zoom in", "zoom"] });   // the last result can still follow
+  t.c.run(800);
+  assert.deepEqual(t.types(), ["partial", "partial", "final", "end"]);
+  assert.deepEqual(t.of("final")[0].alternatives, ["zoom in", "zoom"]);
+});
+
+test("native: a normal 'stopped' then result is not cut short by the look at isListening()", async () => {
+  const t = native();
+  t.v.start({ lang: "vi" });
+  await tick();
+  t.p.emit("partialResults", { matches: ["sao"] });
+  t.p.emit("listeningState", { status: "stopped" });
+  t.p.end();   // Android's onEndOfSpeech clears the flag too
+  t.c.run(400);
+  t.p.emit("partialResults", { matches: ["sao kim"] });   // onResults, after the end of speech
+  t.c.run(700); await tick();   // the look: false, but the end is already being waited for
+  assert.deepEqual(t.types(), ["partial", "partial"]);
+  t.c.run(2000);
+  assert.deepEqual(t.types(), ["partial", "partial", "final", "end"]);
+  assert.equal(t.of("final")[0].text, "sao kim");
+});
+
+test("native: the look stops with the session (stop, language switch) and a plugin without isListening still ends by silence", async () => {
+  const t = native();
+  t.v.start({ lang: "vi" });
+  await tick();
+  t.v.stop();
+  t.c.run(2000); await tick();
+  const polls = () => t.p.calls.filter((c) => c === "poll").length;
+  const before = polls();
+  t.c.run(5000); await tick();
+  assert.equal(polls(), before, "no look after the session ended");
+  assert.equal(t.c.pending(), 0);
+  const u = native({ noPoll: true });
+  u.v.start({ lang: "vi" });
+  await tick();
+  u.c.run(20000);
+  assert.equal(u.of("error")[0].code, "no-speech");
+  assert.equal(u.p.calls.includes("poll"), false);
+});
+
+test("native: silence with no error event still ends (offline is reported as network)", async () => {
+  for (const [onLine, code] of [[true, "no-speech"], [false, "network"]]) {
+    const t = native({ noPoll: true }, { navigator: { onLine } });
     t.v.start({ lang: "vi" });
     await tick();
     t.c.run(20000);

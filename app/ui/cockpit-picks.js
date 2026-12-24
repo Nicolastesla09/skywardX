@@ -139,7 +139,7 @@
     ctx.restore();
   }
 
-  /* o = {marks:[{id, p (projection: visible, x, y, side), text}], bounds, taken, disc} */
+  /* o = {marks:[{id, p (projection: visible, x, y, side), text}], bounds, taken, disc, labels} */
   function drawMarks(ctx, hits, o) {
     ctx.save();
     ctx.font = '600 11px "JetBrains Mono", monospace';
@@ -148,6 +148,12 @@
       .sort((a, b) => (b.on - a.on) || (a.p.y - b.p.y))
       .forEach((k) => {
         const color = PLANET_DOT[k.id] || "#E8E2D4";
+        if (o.labels === false) {   // SKY-157: no names: the dot in its true place, nothing for what is out of view
+          if (!k.on || (o.disc && Math.hypot(k.p.x - o.disc.x, k.p.y - o.disc.y) < o.disc.r)) return;
+          dot(ctx, k.p.x, k.p.y, 4.5, color);
+          hits.add({ kind: "planet", id: k.id, x: k.p.x, y: k.p.y, r: 5, label: null, pri: 1 });
+          return;
+        }
         const text = k.on ? k.text : (k.p.side < 0 ? "◀ " + k.text : k.text + " ▶");
         const w = Math.ceil(ctx.measureText(text).width) + 18, h = 28;
         const x = k.on ? k.p.x : (k.p.side < 0 ? o.bounds.x : o.bounds.x + o.bounds.w);

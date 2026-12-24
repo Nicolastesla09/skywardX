@@ -2883,9 +2883,10 @@ test("SKY-117b: the guide invitation and player never sit on an open page or car
 });
 
 /* SKY-118/119: a page as a returning visitor, over http; pick() taps a registered sky hit by its id */
-async function openSky(browser, url, w, h, lang = "vi") {
+async function openSky(browser, url, w, h, lang = "vi", init = null) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "vi-VN" });
   const errors = [];
+  if (init) await page.addInitScript(init);
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript((api) => { window.SKYWARD_API_BASE = api; try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); if (!localStorage.getItem("skyward_system_v1")) localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) {} }, API);
   await page.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, active: false, authenticated: false, tier: "explorer", methods: [] }) }));
@@ -3024,7 +3025,7 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
       const zoom = () => page.evaluate(() => window.__skyDebug.skyZoom());
       const offCentre = () => page.evaluate(() => { const r = document.getElementById("sky-canvas").getBoundingClientRect(); return Object.fromEntries(window.__skyDebug.projectedHits().map((h) => [h.id, Math.hypot(h.x - r.left - r.width / 2, h.y - r.top - r.height / 2)])); });
       const eye = async (on) => { await page.evaluate((on) => document.getElementById(on ? "btn-immersive" : "btn-immersive-show").click(), on); await page.waitForTimeout(900); };
-      const bars = () => page.evaluate(() => [...document.querySelectorAll("#sky-stage > *:not(canvas):not(video):not(#btn-immersive-show):not(#sky-hit-card):not(#sys-card), .phone-shell > header, #app-bottom-nav, #sky-search-bar-wrap")]
+      const bars = () => page.evaluate(() => [...document.querySelectorAll("#sky-stage > *:not(canvas):not(video):not(#btn-immersive-show):not(#btn-immersive-labels):not(#sky-hit-card):not(#sys-card), .phone-shell > header, #app-bottom-nav, #sky-search-bar-wrap")]
         .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== "none"; }).map((e) => e.id || e.className));
       const MODES = [
         ["dome2d", () => window.__skyDebug.setMode("dome2d")],
@@ -3038,6 +3039,13 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
         await page.waitForTimeout(2500);
         const where = size + " " + mode, z0 = await zoom(), d0 = await offCentre(), a = await sky();
         await eye(true);
+        // SKY-157: hidden toolbars mean no words on the sky; 🏷 brings back exactly the words that were there
+        const quiet = await sky();
+        assert.deepEqual(quiet.words, [], where + " nothing is written on the sky");
+        assert.deepEqual(quiet.flags, a.flags, where + " no display switch is touched");
+        const names = () => page.evaluate(() => document.getElementById("btn-immersive-labels").click());
+        await names();
+        await page.waitForTimeout(900);
         const b = await sky(), d1 = await offCentre();
         if (mode === "dome2d" || mode === "globe3d") {   // the bigger stage only shows more sky: same px from the centre
           const moved = Object.keys(d0).filter((id) => id in d1).map((id) => Math.abs(d1[id] - d0[id])).sort((x, y) => x - y);
@@ -3054,6 +3062,7 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
         if (a.stars.length) assert.ok(a.stars.filter((id) => b.stars.includes(id)).length >= a.stars.length * 0.8, where + " the same objects " + a.stars.length + " -> " + b.stars.length);
         if (a.words.length) assert.ok(a.words.filter((t) => b.words.includes(t)).length >= a.words.length * 0.8, where + " the same words on the sky: lost " + JSON.stringify(a.words.filter((t) => !b.words.includes(t))));
         if (mode === "system3d") assert.equal(!!b.moons, !!a.moons, where + " the moons stay");
+        await names();
         await eye(false);
         assert.deepEqual(await zoom(), z0, where + " the zoom comes back exactly");
       }
@@ -3118,6 +3127,70 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
       assert.deepEqual(errors, [], size);
       await page.close();
     }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* SKY-157: count every word put on any 2D canvas, from before the app starts */
+const COUNT_TEXT = () => {
+  window.__txt = 0;
+  const P = CanvasRenderingContext2D.prototype;
+  for (const n of ["fillText", "strokeText"]) { const f = P[n]; P[n] = function () { window.__txt++; return f.apply(this, arguments); }; }
+};
+
+test("SKY-157: with the toolbars hidden nothing is written on the sky until 🏷 is tapped, and the choice is remembered", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 360, 740, "vi", COUNT_TEXT);
+    const words = async (ms = 1200) => { await page.waitForTimeout(700); await page.evaluate(() => { window.__txt = 0; }); await page.waitForTimeout(ms); return page.evaluate(() => window.__txt); };
+    const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
+    const flags = () => page.evaluate(() => window.__skyDebug.showFlags());
+    const btn = () => page.evaluate(() => {
+      const b = document.getElementById("btn-immersive-labels"), r = b.getBoundingClientRect(), s = document.getElementById("btn-immersive-show").getBoundingClientRect();
+      return { w: r.width, h: r.height, pressed: b.getAttribute("aria-pressed"), label: b.getAttribute("aria-label"), shown: r.width > 0 && getComputedStyle(b).display !== "none",
+        overlap: r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom, inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+    });
+    assert.equal((await btn()).shown, false, "no 🏷 while the toolbars are there");
+    const MODES = [
+      ["dome2d", () => window.__skyDebug.setMode("dome2d")],
+      ["globe3d", () => window.__skyDebug.setMode("globe3d")],
+      ["cockpit3d at Saturn", () => window.__skyDebug.startCockpit("Saturn", 1)],
+      ["cockpit3d on the way", () => window.__skyDebug.startCockpit("Sirius", 0.4)],
+      ["orbit3d", () => window.__skyDebug.openOrbit("Jupiter")],
+      ["system3d", () => window.__skyDebug.openSystem({})],
+      ["system3d stars", () => window.__skyDebug.openSystem({ level: "neigh" })],
+    ];
+    for (const [mode, go] of MODES) {
+      await page.evaluate(go);
+      await page.waitForTimeout(2500);
+      const before = await flags();
+      await click("btn-immersive");
+      assert.equal(await words(), 0, mode + ": nothing written by default");
+      const b = await btn();
+      assert.ok(b.shown && b.w >= 44 && b.h >= 44 && !b.overlap && b.inside, mode + " 🏷 " + JSON.stringify(b));
+      assert.deepEqual([b.pressed, b.label], ["false", "Hiện tên các thiên thể"], mode);
+      await click("btn-immersive-labels");
+      // the view ahead of a ship may have no name in it: turn towards the planet marks is not needed where names exist
+      assert.ok(await words() > 0, mode + ": names after 🏷");
+      assert.deepEqual([(await btn()).pressed, (await btn()).label], ["true", "Ẩn tên các thiên thể"], mode);
+      await click("btn-immersive-labels");
+      assert.equal(await words(), 0, mode + ": and none after a second tap");
+      await click("btn-immersive-show");
+      await page.waitForTimeout(700);
+      assert.deepEqual(await flags(), before, mode + " the switches are as they were");
+    }
+    // remembered over a reload
+    await page.evaluate(() => window.__skyDebug.setMode("dome2d"));
+    await click("btn-immersive");
+    await click("btn-immersive-labels");
+    await page.reload();
+    await page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
+    await page.waitForTimeout(2000);
+    assert.equal(await page.evaluate(() => document.getElementById("phone-shell").classList.contains("immersive")), true);
+    assert.equal((await btn()).pressed, "true", "the choice survives a reload");
+    assert.ok(await words() > 0);
+    assert.deepEqual(errors, []);
+    await page.close();
   } finally { await browser.close(); await srv.close(); }
 });
 

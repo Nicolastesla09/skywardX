@@ -2596,7 +2596,7 @@
       const D = THREE.DoubleSide;
       const mat = {
         white: P({ color: 0xe8e6df, metalness: 0.1, roughness: 0.6, map: tex.foil }),
-        silver: P({ color: 0xc2c7cf, metalness: 0.85, roughness: 0.4, map: tex.foil }),
+        silver: P({ color: 0xc2c7cf, metalness: 0.85, roughness: 0.4 }),   // wrinkles come from the relief, not a patchy map
         gold: P({ color: 0xf0b84a, metalness: 0.92, roughness: 0.36, map: tex.foil }),
         soyuz: P({ color: 0x8f9877, metalness: 0.1, roughness: 0.7, map: tex.foil }),
         truss: P({ color: 0xb6bac2, metalness: 0.6, roughness: 0.5 }),
@@ -3299,7 +3299,7 @@
       if (ck.craftModel) ck.craftModel.dispose();
       if (!ck.craftKit) {
         ck.craftKit = SkyCraftModels.createKit(THREE, { anisotropy });
-        if (CF) Object.keys(ck.craftKit.mat).forEach((k) => CF.dress(THREE, ck.craftKit.mat[k], { relief: k === "gold" || k === "kapton" ? "foil" : "", freq: k === "gold" ? 34 : 14 }));
+        if (CF) Object.keys(ck.craftKit.mat).forEach((k) => CF.dress(THREE, ck.craftKit.mat[k], { relief: k === "gold" || k === "kapton" || k === "silver" ? "foil" : "", freq: k === "gold" ? 34 : 14 }));
       }
       Object.keys(ck.craftKit.mat).forEach((k) => {
         const m = ck.craftKit.mat[k];

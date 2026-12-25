@@ -10,6 +10,7 @@ Nhánh `feat/sky-156-clean-dso-view` (đã gộp `feat/sky-159-real-pluto-craft`
 - [x] SKY-160: 8 mô hình 3D của NASA trong `assets/craft/*.skm` (3,9 MB, tải khi cần), đọc bằng `assets/craft-models.js`. Thiên Cung, XMM, Gaia, Euclid, New Horizons vẫn dựng bằng code. Cách làm lại: `tools/models/README.md`.
 - [x] SKY-161: hành tinh trong Du hành dùng cùng chất liệu với Bề Mặt. Hải Vương và Kim chỉnh về màu thật.
 - [x] Chỉnh lần cuối: độ sáng Thủy, Hỏa, Mặt Trăng khớp bản đồ 2K mới của SKY-148 (trước bị cháy trắng), Sao Hỏa bớt cam, rìa Mặt Trời tối hơn; Mặt Trăng trong Du hành hiện mặt gần và đứng yên (bấm ▶ thì quay); James Webb quay mặt gương ra; thẻ ở Vũ trụ không còn nằm dưới nút Hiện khi ẩn thanh. Ảnh trước/sau: `../anh-truoc-sau-2026-12-25/`.
+- [x] SKY-162 (**chưa lên `main`, chờ chủ app đồng ý**): trên máy tính, thẻ, thanh và trang chỉ rộng bằng nội dung và nằm giữa (`assets/pc-panels.css`). Trên điện thoại từ 412 px, dòng "Nghe hướng dẫn" không còn đè nút xoay; mở bảng Vũ trụ cao thì khối tốc độ xoay và thẻ giới thiệu tạm ẩn (`data-spin-tight`).
 - [ ] Đo tốc độ trên điện thoại thật. Trên máy bàn: ISS 8,8 ms mỗi khung (trước 5,5 ms).
 - [ ] Trang thử tự sập hai lần khi chụp nhiều tàu liên tiếp, chưa rõ nguyên nhân; đổi 14 tàu ba vòng thì bộ nhớ không tăng. Cần để ý trên điện thoại thật.
 

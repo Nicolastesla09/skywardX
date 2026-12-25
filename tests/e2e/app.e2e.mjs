@@ -2816,6 +2816,75 @@ test("SKY-117: on a PC the panels are compact (left column, centred cards, centr
   } finally { await browser.close(); await srv.close(); }
 });
 
+/* SKY-162: a box on a PC is about as wide as what it says, stands on the middle line, and covers nothing */
+test("SKY-162: on a PC cards, bars and pages are as wide as their content, not as the window; the guide hint covers no bar", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [w, h, lang] of [[1920, 950, "en"], [1366, 700, "vi"], [412, 900, "vi"]]) {
+      const pc = w >= 1024, size = w + " " + lang;
+      const { page, errors } = await openSky(browser, srv.url, w, h, lang);
+      const rect = (sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
+      const mid = (r) => Math.abs((r.l + r.r) / 2 - w / 2) <= 6;
+      const show = async (id, max, fn, arg) => {
+        await page.evaluate(fn, arg); await page.waitForTimeout(1200);
+        const r = await rect("#" + id), why = size + " " + id + " " + JSON.stringify(r);
+        assert.ok(r.w > 0 && r.b <= h + 1, why);
+        if (pc) assert.ok(r.w <= max && mid(r), why); else assert.ok(r.w >= w - 24, why);
+        return r;
+      };
+      const search = await rect("#btn-open-search");
+      if (pc) assert.ok(search.w <= 490, size + " search button " + JSON.stringify(search));
+      await show("target-hud", 481, () => window.__skyDebug.lockObj("Sirius"));
+      await show("craft-sheet", 481, () => window.__skyDebug.craft.open("JWST"));
+      if (pc) assert.ok(await page.evaluate(() => { const b = document.getElementById("craft-body"); return b.scrollHeight <= b.clientHeight + 1; }), size + " the craft card shows all of its text");
+      await page.evaluate(() => document.getElementById("btn-close-craft").click());
+      await show("detail-sheet", 561, () => window.__skyDebug.openDetail("M31"));
+      await page.evaluate(() => document.getElementById("btn-close-detail").click());
+      await show("story-lib", 481, () => window.__skyDebug.storyLib(true));
+      await page.evaluate(() => window.__skyDebug.storyLib(false));
+      await show("time-machine-bar", 541, () => document.getElementById("btn-toggle-timemachine").click());
+      // rows of the search page: a short stack, nothing cut
+      await page.evaluate(() => document.getElementById("btn-open-search").click());
+      await page.waitForTimeout(900);
+      const rows = await page.evaluate(() => [...document.querySelectorAll("#search-results-list [data-pick-id]")].slice(0, 4).map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, cut: e.scrollWidth > e.clientWidth + 1 }; }));
+      assert.ok(rows.length === 4 && rows.every((r) => !r.cut), size + " rows " + JSON.stringify(rows));
+      if (pc) assert.ok(rows.every((r) => r.w <= 700 && r.h <= 135), size + " compact rows " + JSON.stringify(rows));
+      await page.evaluate(() => document.getElementById("btn-close-search").click());
+      // Tử Vi: the three sub-tabs and the tab bar
+      await page.evaluate(() => window.__skyDebug.tuvi().switchTab("via"));
+      await page.waitForTimeout(700);
+      const seg = await rect("#ea-seg");
+      if (pc) assert.ok(seg.w <= 481 && mid(seg), size + " sub-tabs " + JSON.stringify(seg)); else assert.ok(seg.w >= w - 30, size + " sub-tabs " + JSON.stringify(seg));
+      assert.deepEqual(errors, [], size);
+      await page.close();
+
+      // a visitor who gets the invitation: it is as wide as its words and stands on nothing
+      const p2 = await browser.newPage({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "vi-VN" });
+      await p2.addInitScript((api) => { window.SKYWARD_API_BASE = api; try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) {} }, API);
+      await p2.route(API + "/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, authenticated: false }) }));
+      await p2.goto(srv.url);
+      await p2.waitForFunction(() => window.__skyDebug && !document.getElementById("guide-offer").hidden, null, { timeout: 30000 });
+      const boxes = () => p2.evaluate(() => { const o = document.getElementById("guide-offer"), f = (id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return !e.checkVisibility({ visibilityProperty: true }) || !r.height ? null : { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width }; }; return { hint: o.hidden ? null : f("guide-offer"), others: ["time-machine-bar", "app-bottom-nav", "sys-strip", "spin-ctl", "sky-zoom-rocker"].map(f).filter(Boolean), words: document.getElementById("guide-offer-play").scrollWidth }; });
+      for (const [where, fn] of [["time bar", () => document.getElementById("btn-toggle-timemachine").click()],
+        ["Universe", () => { document.getElementById("btn-toggle-timemachine").click(); window.__skyDebug.openSystem({}); window.__skyDebug.sheet("system", "peek"); }],
+        ["Universe, sheet open", () => { window.__skyDebug.sheet("system", "full"); }], ["Tử Vi", () => window.__skyDebug.tuvi().switchTab("tuvi")]]) {
+        await p2.evaluate(fn); await p2.waitForTimeout(1500);
+        const b = await boxes();
+        if (where === "Universe, sheet open") {
+          const u = await p2.evaluate(() => { const r = (id) => { const e = document.getElementById(id), q = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true }) && q.height ? { t: q.top, b: q.bottom } : null; }; return { sel: document.getElementById("sys-plane-sel").getBoundingClientRect().width, tip: r("sys-level-guide"), spin: r("spin-ctl") }; });
+          assert.ok(u.sel >= 110, size + " the plane list can be read " + JSON.stringify(u));
+          if (!pc) assert.ok(!u.tip || !u.spin || u.tip.b <= u.spin.t + 1, size + " the spin box is not on the caption " + JSON.stringify(u));
+        }
+        if (!b.hint) continue;
+        if (pc) assert.ok(b.hint.w <= 480, size + " " + where + " hint " + JSON.stringify(b));
+        for (const o of b.others) assert.ok(b.hint.b <= o.t + 1 || b.hint.t >= o.b - 1 || b.hint.r <= o.l || b.hint.l >= o.r, size + " " + where + " hint on a bar " + JSON.stringify(b));
+      }
+      await p2.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-117b: the guide invitation and player never sit on an open page or card", { skip, timeout: 300000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();

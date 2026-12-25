@@ -147,6 +147,7 @@
 | 137 | `SKY-159` | Pluto and Charon wear the New Horizons maps; Pluto gets the surface view | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
 | 138 | `SKY-160` | NASA 3D models for 8 spacecraft, loaded on demand | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
 | 139 | `SKY-161` | Cockpit planets use the surface-view materials; truer Neptune and Venus | P1 | On `main` (`8ab596a`) | Claude Sonnet 5.6, review Opus 5.6 |
+| 140 | `SKY-162` | PC cards, bars and pages as wide as their content and centred; phone overlays no longer cover each other | P1 | Local, waiting for the owner's OK | Claude Opus 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

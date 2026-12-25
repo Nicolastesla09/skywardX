@@ -96,8 +96,8 @@
     /* SKY-104: from 1024 px the app uses the whole window; the phone frame stays for 640-1023 px */
     @media (min-width: 1024px) {
       .phone-shell { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; border: none; box-shadow: none; }
-      #tab-panel-via, #tab-panel-tuvi, #tab-panel-profile, #tab-panel-news, #tab-panel-settings { padding-left: max(14px, calc((100% - 760px) / 2)); padding-right: max(14px, calc((100% - 760px) / 2)); }
-      .phone-shell #app-bottom-nav { width: min(520px, calc(100% - 20px)); margin-left: auto; margin-right: auto; }
+      #tab-panel-via, #tab-panel-tuvi, #tab-panel-profile, #tab-panel-news, #tab-panel-settings { padding-left: max(14px, calc((100% - 680px) / 2)); padding-right: max(14px, calc((100% - 680px) / 2)); }
+      .phone-shell #app-bottom-nav { width: min(440px, calc(100% - 20px)); margin-left: auto; margin-right: auto; }
     }
     .phone-shell.is-fullscreen {
       position: fixed !important;
@@ -315,6 +315,10 @@
     #sys-ltp-btn { border: 1px solid rgba(143,227,255,0.45); color: #8FE3FF; }
     #sys-ltp-chip { border: 1px solid rgba(143,227,255,0.55); color: #8FE3FF; background: rgba(7,9,15,0.92); }
     /* SKY-059: the object card reads in the UI font; figures keep even widths */
+    /* the display face has no Vietnamese letters: a Vietnamese title in it mixes two fonts */
+    html[lang="vi"] h3.font-display { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-weight: 700; }
+    /* the open view menu stands above the compass strip */
+    #sky-hud-left:has(#mode-menu:not([hidden])) { z-index: 46; }
     #sys-card { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
     /* SKY-054: missed sky events and the replay bar */
     .news-card.past { opacity: 0.92; border-style: dashed; }
@@ -352,8 +356,7 @@
     /* SKY-046 / SKY-104: on a wide scene (class sk-wide, set from the stage's own width) the sheets and the info cards
        keep to a right-hand column beside the rail, so the sky stays clear; the camera moves the focus into the free part */
     /* SKY-112: --sk-rail is the right rail's width, --sk-side what the side column keeps clear on the right */
-    #sky-stage.sk-wide { --sk-col: clamp(360px, 28vw, 460px); --sk-rail: 128px; --sk-side: 148px; }
-    #sky-stage.sk-wide #craft-sheet.sk-sheet { left: auto; right: var(--sk-side); bottom: 12px; width: var(--sk-col); border: 1px solid rgba(223,188,114,.45); border-radius: 24px; max-height: calc(100% - 96px); }
+    #sky-stage.sk-wide { --sk-col: clamp(382px, 23vw, 440px); --sk-rail: 128px; --sk-side: 148px; }
     #sky-stage.sk-wide #system-controls, #sky-stage.sk-wide #orbit-controls, #sky-stage.sk-wide #cockpit-controls,
     #sky-stage.sk-wide #sys-card, #sky-stage.sk-wide #orb-pick-card { left: auto; right: var(--sk-side); width: var(--sk-col); }
     /* SKY-106: the strip of bodies */
@@ -371,6 +374,7 @@
     /* SKY-112: what this level of the universe map shows */
     .level-guide { display: flex; align-items: flex-start; gap: 4px; width: fit-content; max-width: 340px; padding: 4px 4px 4px 10px; border-radius: 10px; pointer-events: auto; font: 500 12px/1.4 Inter, system-ui, sans-serif; color: #F4F0E8; background: rgba(7, 9, 15, 0.82); }
     .level-guide[hidden] { display: none; }
+    #sky-stage[data-spin-tight] .level-guide { visibility: hidden; }   /* SKY-162: a phone sheet opened high; keeps its place so the measure does not flip */
     .level-guide span { min-width: 0; padding: 4px 0; }
     .level-guide button { flex: none; width: 28px; height: 28px; border-radius: 8px; color: #B8C0D0; font-size: 12px; }
     .level-guide button:hover { color: #F4F0E8; background: rgba(244, 240, 232, 0.1); }
@@ -400,7 +404,7 @@
     #sky-stage.sk-wide #sky-right-rail > #btn-physics-lab, #sky-stage.sk-wide #sky-rail-scroll button { width: 100%; justify-content: flex-start; text-align: left; margin-left: 0; margin-right: 0; flex: none; }
     @media (min-width: 1024px) {
       #sky-search-bar-wrap { justify-content: center; }
-      #sky-search-bar-wrap #btn-open-search { flex: 0 1 660px; }
+      #sky-search-bar-wrap #btn-open-search { flex: 0 1 480px; }
     }
     /* SKY-071: the far-future / Pro preview row */
     .pro-lock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0; font: 12px Inter, system-ui, sans-serif; color: #E8D9AE; }
@@ -1823,7 +1827,7 @@
                 <select id="sys-scale-sel" class="sel-chip sel-gold flex-1 min-w-0" aria-label="Tỉ lệ khoảng cách"></select>
               </div>
               <div id="sys-real-row" data-tier="full" class="flex items-center gap-1.5 flex-wrap">
-                <select id="sys-plane-sel" class="sel-chip flex-1 min-w-0" aria-label="Mặt phẳng tham chiếu"></select>
+                <select id="sys-plane-sel" class="sel-chip" style="flex:1 0 116px" aria-label="Mặt phẳng tham chiếu"></select>
                 <button id="sys-btn-drop" type="button" aria-pressed="true" class="sel-chip btn-chip shrink-0">⟂ Chiếu</button>
                 <button id="sys-btn-edge" type="button" class="sel-chip btn-chip shrink-0">👁 Nhìn ngang</button>
                 <button id="sys-btn-motion" type="button" aria-pressed="false" class="sel-chip btn-chip shrink-0">🌀 Chuyển động</button>
@@ -9835,7 +9839,7 @@
         }
         const pc = st.classList.contains("sk-wide");   // SKY-117: on a PC these are a left column or a centred card, clear of the zoom stack
         if (typeof SHEETS === "object" && SHEETS) {
-          (pc ? ["craft"] : ["detail", "craft", "lib"]).forEach((k) => {
+          (pc ? [] : ["detail", "craft", "lib"]).forEach((k) => {   // SKY-162: on a PC all three are centred cards
             const S = SHEETS[k];
             if (S && S.el && !S.el.classList.contains("hidden") && S.snap !== "closed") {
               const h = typeof S.hOf === "function" ? S.hOf(S.eff()) : 0;
@@ -9862,6 +9866,10 @@
         const tmOpen = !pc && tmBar && !tmBar.classList.contains("hidden");
         const drawerOpen = !pc && ((thud && !thud.classList.contains("hidden")) || tmOpen || (mrDrawer && !mrDrawer.classList.contains("hidden")));
         const overlayOcc = getBottomOverlayOcclusion(stage);
+        // SKY-162: on a phone a sheet opened high leaves no room for the spin box under the caption at the top; both return when the sheet comes down
+        const hudL = $("sky-hud-left"), skNow = skActive();
+        stage.toggleAttribute("data-spin-tight", !pc && !!hudL && !!skNow && !skNow.el.classList.contains("hidden")
+          && H - (stage._skh || 0) - 8 - (stage.hasAttribute("data-strip") ? 50 : 0) - 104 < hudL.offsetTop + hudL.offsetHeight + 4);
         let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         const SK = skActive();
         const wide = stage.classList.contains("sk-wide");
@@ -11657,7 +11665,7 @@
       }
       /* The hint and the player sit at the bottom, just above whatever sheet or bar is open there,
          so they never cover the sky in the middle of the screen. */
-      const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "sky-hit-card", "spin-ctl", "target-hud", "sky-quick-bar", "app-bottom-nav"];
+      const GUIDE_FLOOR_IDS = ["sys-strip", "ck-route-foot", "detail-sheet", "orbit-controls", "system-controls", "craft-sheet", "story-lib", "cockpit-controls", "physics-lab-dock", "sys-card", "sky-hit-card", "spin-ctl", "target-hud", "time-machine-bar", "sky-quick-bar", "app-bottom-nav"];
       let guidePlaceT = null;
       /* SKY-117b: while a card or a page is open, the invitation waits and the player sits on its bottom edge,
          in room the page gives up, so neither covers what is being read. */
@@ -11684,11 +11692,14 @@
         const shell = $("phone-shell"); if (!shell) return;
         const sr = shell.getBoundingClientRect();
         let floor = sr.bottom;
+        // SKY-162: on a PC the hint is as narrow as its words: only what stands in its own columns lifts it
+        const pcG = sr.width >= 1024 ? ["guide-bar", "guide-offer", "wow-card"].map((id) => $(id)).filter((el) => el && !el.hidden).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0) : null;
         GUIDE_FLOOR_IDS.forEach((id) => {
           const el = $(id);
           if (!el || el.classList.contains("hidden") || el.hidden || el.closest("[hidden]")) return;
           const r = el.getBoundingClientRect();
-          if (r.height < 4 || r.width < Math.min(sr.width * 0.4, 700) || r.top < sr.top + sr.height * 0.35) return;   // SKY-117: a 760 px card on a PC still counts
+          if (r.height < 4 || r.top < sr.top + sr.height * 0.3) return;
+          if (pcG ? !pcG.some((g) => r.left < g.right + 8 && r.right > g.left - 8) : id !== "spin-ctl" && r.width < sr.width * 0.4) return;
           floor = Math.min(floor, r.top);
         });
         // SKY-112: on a PC the sheet is a side column; the hint and the player stay in the free part beside it
@@ -11696,7 +11707,13 @@
         if (S) floor = Math.min(floor, st.getBoundingClientRect().bottom);   // never over the app's tab bar
         const coverBottom = guideRoom();
         const bottom = coverBottom !== null ? Math.max(6, Math.round(sr.bottom - coverBottom + 6)) + "px" : Math.max(8, Math.round(sr.bottom - floor + 8)) + "px";
-        const right = S && coverBottom === null ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
+        let right = S && coverBottom === null ? Math.max(8, Math.round(sr.right - st.getBoundingClientRect().right + S.el.offsetWidth + 160)) + "px" : "";
+        // SKY-162: on a phone with a sheet open high it stands level with the zoom stack: leave that column free
+        const rk = $("sky-zoom-rocker"), hint = $("guide-offer");
+        if (!pcG && coverBottom === null && rk && hint && !hint.hidden && rk.checkVisibility({ visibilityProperty: true })) {
+          const z = rk.getBoundingClientRect(), low = sr.bottom - parseFloat(bottom), up = low - hint.offsetHeight;
+          if (z.height && z.top < low && z.bottom > up) right = Math.round(sr.right - z.left + 8) + "px";
+        }
         ["guide-bar", "guide-offer", "wow-card"].forEach((id) => {
           const el = $(id); if (!el) return;
           if (el.style.bottom !== bottom) el.style.bottom = bottom;
@@ -21878,6 +21895,7 @@
       }
       const spinCovered = () => {
         const st = $("sky-stage"); if (!st || st.clientWidth >= 900) return false;
+        if (st.hasAttribute("data-spin-tight")) return true;
         return ["sys-card", "orb-pick-card", "sky-hit-card"].some((id) => { const e = $(id); return e && !e.hidden && !e.classList.contains("hidden"); });
       };
       function drawSpinControl() {

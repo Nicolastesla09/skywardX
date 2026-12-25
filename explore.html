@@ -19,7 +19,7 @@
   #read { position: fixed; top: calc(var(--head, 66px) + 18px + var(--st)); left: 10px; padding: 8px 12px; display: grid; grid-template-columns: auto auto; gap: 1px 12px; font-size: 13px; } #read i { font-style: normal; color: var(--mut); } #read b { font: 500 13px "JetBrains Mono", monospace; text-align: right; white-space: nowrap; }
   #cut { position: fixed; top: calc(var(--cut, 66px) + 18px + var(--st)); right: 10px; width: 172px; padding: 8px; text-align: center; } #cut canvas { width: 154px; height: 154px; display: block; }
   #note { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--panel, 130px) + 20px + var(--sb)); max-width: min(560px, calc(100vw - 20px)); width: max-content; padding: 8px 14px; font-size: 14px; text-align: center; }
-  #note:empty { display: none; } body.touch #note { bottom: calc(var(--panel, 130px) + 236px + var(--sb)); }
+  #note:empty { display: none; } body.touch #note { bottom: calc(var(--panel, 130px) + 236px + var(--sb)); } @media (orientation: portrait) { body.touch #note { left: 10px; transform: none; max-width: calc(100vw - 206px); } }
   #panel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--sb)); max-width: calc(100vw - 20px); width: max-content; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
   .row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; align-items: center; } .row::-webkit-scrollbar { display: none; } .row button { white-space: nowrap; flex: 0 0 auto; }
   #ctl label { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 13px; white-space: nowrap; padding: 0 6px; min-height: 44px; } input[type=range] { accent-color: var(--gold); width: 120px; height: 28px; }
@@ -86,6 +86,7 @@
 <script src="./assets/explore/cockpit.js"></script>
 <script src="./assets/explore/jump.js"></script>
 <script src="./assets/explore/race.js"></script>
+<script src="./assets/explore/displays.js"></script>
 <script src="./assets/explore/post.js"></script>
 <script src="./assets/explore/sound.js"></script>
 <script src="./assets/explore/weather.js"></script>

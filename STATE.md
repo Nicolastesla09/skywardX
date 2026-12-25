@@ -1,5 +1,13 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-173: khoang lái như tàu thật
+
+Cùng nhánh, ngày 25/12/2026. Bố cục học theo ảnh buồng lái tàu con thoi, Dragon, Boeing 787, A350; hình tự dựng bằng mã, không chép ảnh hay logo.
+
+- [x] `assets/explore/cockpit.js`: bảng trần, mái che nắng có núm và số chạy, 5 màn hình có khung, bệ giữa có cần ga, khung cửa có đinh tán, hai bệ bên, la bàn nhỏ; lõi nhảy kim tự tháp nằm trên mái che.
+- [x] `assets/explore/displays.js`: đường chân trời, thước tốc độ và độ cao, bản đồ cung có mặt cắt 40 km phía trước, đồng hồ động cơ, trang bên ngoài, trang tàu (ghi rõ số của tàu là mô phỏng).
+- [x] Nặng hơn khoang cũ khoảng 4 đến 5 ms mỗi khung trên máy này (1280x720).
+
 ## SKY-172: Ngân Hà có khối, có bụi, có mây hồng
 
 Cùng nhánh `feat/sky-171-race-flight`, ngày 25/12/2026. Chủ app gửi ảnh labs.sntx.co/galaxy làm mẫu; làm bằng three.js, không tải thêm gì.

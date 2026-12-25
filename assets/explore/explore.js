@@ -173,19 +173,20 @@
     const [a, b, c] = pit.screens;
     if (S.mode === "fly" && jump.on && jump.stage !== "out") jumpScreens(a, b, c);
     else if (S.mode === "fly") {
-      const f = flight, [la, lo] = f.latlon(); const far = 40000; for (let i = 0; i <= 40; i++) { const q = i / 40 * far; prof[i] = f.ground(Math.sin(f.head) * q, Math.cos(f.head) * q); }
-      let g = base(a, lang === "vi" ? "ĐỊA HÌNH PHÍA TRƯỚC · 40 KM" : "GROUND AHEAD · 40 KM"); const lo2 = Math.min(...prof) - 300, hi = Math.max(f.alt, ...prof) + 600, Y = (v) => 284 - (v - lo2) / (hi - lo2) * 214, X0 = (i) => 20 + i * 11.8;
-      g.beginPath(); g.moveTo(20, 288); prof.forEach((p, i) => g.lineTo(X0(i), Y(p))); g.lineTo(X0(40), 288); g.closePath(); g.fillStyle = "rgba(143,163,181,.28)"; g.fill(); g.strokeStyle = "rgba(230,238,245,.85)"; g.lineWidth = 2.5; g.beginPath(); prof.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, X0(i), Y(p))); g.stroke();
-      g.strokeStyle = mint; g.setLineDash([7, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(34, Y(f.alt)); g.lineTo(492, Y(f.alt) - Math.max(-60, Math.min(60, f.vs * 0.1))); g.stroke(); g.setLineDash([]); g.fillStyle = mint; g.beginPath(); g.arc(28, Y(f.alt), 7, 0, 7); g.fill();
-      g = base(b, ""); const im = f.mapImage, X = (lo / 360 + 0.5) * im.width, Z = (0.5 - la / 180) * im.height, ww = 190, hh = ww * 300 / 512; g.drawImage(im, Math.max(0, Math.min(im.width - ww, X - ww / 2)), Math.max(0, Math.min(im.height - hh, Z - hh / 2)), ww, hh, 0, 0, 512, 300); g.fillStyle = "rgba(3,8,14,.34)"; g.fillRect(0, 0, 512, 300);
-      const E0 = [-Math.sin(lo * D2R), Math.cos(lo * D2R), 0], hd = f.head + Math.atan2(f.N[0] * E0[0] + f.N[1] * E0[1], f.E[0] * E0[0] + f.E[1] * E0[1]); g.save(); g.translate(256, 140); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2; for (const r of [45, 90]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } for (let i = 0; i < 24; i++) { const q = i * Math.PI / 12; g.beginPath(); g.moveTo(Math.sin(q) * 90, -Math.cos(q) * 90); g.lineTo(Math.sin(q) * (i % 6 ? 97 : 106), -Math.cos(q) * (i % 6 ? 97 : 106)); g.stroke(); } g.rotate(hd); g.fillStyle = mint; g.beginPath(); g.moveTo(0, -17); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.fill(); g.restore(); F(g, 23, "#fff"); g.fillText(num(la, 2) + "°  " + num(lo, 2) + "°", 24, 282);
-      g = base(c, f.world.age ? ago(f.world.age).toUpperCase() : t(f.world.name).toUpperCase() + "  ·  g " + num(f.world.g, 2) + " m/s²"); const cl = (f.alt - f.gnd) / 1000; ring(g, 134, 176, 84, cl / 8, mint); ring(g, 378, 176, 84, f.speed / (f.cruise() * 5), f.boost > 0.2 ? "#ffb35c" : "#fff"); F(g, 40, "#fff", 600); mid(g, num(cl, 1), 134, 184); mid(g, num(f.speed * 3.6), 378, 184); F(g, 18, ice); mid(g, "km", 134, 212); mid(g, "km/h", 378, 212); mid(g, t(TX.clr), 134, 284); mid(g, t(TX.spd), 378, 284);
+      const f = flight, D = window.ExploreDisplays, [la, lo] = f.latlon(), far = 40000; for (let i = 0; i <= 40; i++) { const q = i / 40 * far; prof[i] = f.ground(Math.sin(f.head) * q, Math.cos(f.head) * q); }
+      const E0 = [-Math.sin(lo * D2R), Math.cos(lo * D2R), 0], head = f.head + Math.atan2(f.N[0] * E0[0] + f.N[1] * E0[1], f.E[0] * E0[0] + f.E[1] * E0[1]), hdg = (Math.round(head / D2R) % 360 + 360) % 360, up = f.alt - f.gnd, wx = S.wx, vi = lang === "vi", thr = Math.min(1, f.speed / (f.cruise() * 5));
+      S.heat = (S.heat || 0) + (0.18 + 0.72 * f.boost - (S.heat || 0)) * 0.06; pit.push = Math.max(0.12, f.boost) * (1 - (f.brake || 0) * 0.9);
+      const o = { num, pitch: f.pitch, roll: f.roll, vs: f.vs, v: f.speed, spd: f.speed * 3.6, alt: up, hdg, head, auto: S.auto, boost: f.boost > 0.3, low: up < 260 && f.vs < -25, map: f.mapImage, la, lo, prof, alt0: f.alt, sites: f.world.sites.map((q) => (q.view ? q.view.slice(3) : q.path[0])), pos: num(la, 2) + "°  " + num(lo, 2) + "°" };
+      D.attitude(a, o); D.chart(b, o); pit.dials(num(o.spd), String(hdg).padStart(3, "0"), num(up), S.auto);
+      D.engines(c, Object.assign(o, { thr, heat: S.heat, title: (f.world.age ? ago(f.world.age) : t(f.world.name)).toUpperCase(), words: vi ? ["LỰC ĐẨY %", "NHIỆT °C"] : ["THRUST %", "HEAT °C"], list: [[vi ? "Mặt Trời" : "Sun", num(f.sunEl()) + "°"], [t(TX.grv), num(f.world.g, 2) + " m/s²"], [vi ? "Lên xuống" : "Climb", num(f.vs) + " m/s"], [t(TX.alt), num(f.gnd / 1000, 1) + " km"], [vi ? "Phanh" : "Brake", f.brake > 0.1 ? "ON" : "OFF", f.brake > 0.1 ? "#ffb347" : "#8d9aa5"], [vi ? "Va chạm" : "Impacts", String(S.crashes || 0), S.crashes ? "#ffb347" : null]] }));
+      if (!(S.wing = ((S.wing || 0) + 1) % 4) || !S.winged) { S.winged = true; const hour = hourText(); D.page(pit.wings[0], vi ? "BÊN NGOÀI" : "OUTSIDE", [[vi ? "Nơi này" : "Place", t(site().n)], hour ? [t(TX.hour), hour] : null, wx ? [t(TX.wx), t(wx.name)] : null, wx ? [t(TX.tmp), num(wx.temp) + " °C"] : null, wx && wx.wind ? [vi ? "Gió" : "Wind", num(wx.wind) + " m/s", wx.wind / 40] : null].filter(Boolean));
+        D.page(pit.wings[1], vi ? "TÀU" : "SHIP", [[vi ? "Pin" : "Battery", num(100 - 22 * f.boost) + " %", 1 - 0.22 * f.boost - 0.11], [vi ? "Lõi nhảy" : "Jump core", jump.on ? "ON" : "READY", 0.88, "#4fe08f"], [vi ? "Vỏ tàu" : "Hull", num(Math.max(4, 100 - 4 * (S.crashes || 0))) + " %", Math.max(0.04, 0.89 - 0.04 * (S.crashes || 0))], ["O₂", "21 %", 0.84], [vi ? "Áp suất khoang" : "Cabin", "101 kPa", 0.86]], vi ? "Số liệu của tàu là mô phỏng" : "The ship's own figures are simulated"); }
     } else if (dive) {
       const r = dive.read(), k = (r.T + 273) / 6000; let g = base(a, t(TX.tmp).toUpperCase()); F(g, 74, amber, 700); g.fillText(num(r.T) + "°C", 20, 130); for (let i = 0; i < 30; i++) { g.fillStyle = i / 30 < k ? `hsl(${48 - i},95%,${45 + i * 0.8}%)` : "rgba(255,255,255,.10)"; g.fillRect(20 + i * 15.6, 190, 11, 64); }
       g = base(b, t(TX.dep).toUpperCase()); F(g, 84, "#fff", 700); g.fillText(num(r.km, r.km < 100 ? 1 : 0) + " km", 20, 140); F(g, 30, ice); g.fillText(t(r.layer.n), 20, 200); g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(20, 230, 470, 16); g.fillStyle = amber; g.fillRect(20, 230, 470 * Math.min(1, r.km / (dive.body.floor || dive.body.R)), 16);
       g = base(c, t(TX.prs).toUpperCase()); F(g, 66, amber, 700); g.fillText(press(r.P), 20, 125); F(g, 26, ice); g.fillText(t(TX.grv) + "  " + num(r.g, 2) + " m/s²", 20, 200);
     }
-    pit.screens.forEach((s) => { s.t.needsUpdate = true; });
+    for (const q of [...pit.screens, ...pit.wings]) q.t.needsUpdate = true;
   }
   /* the dial and the round map of the phone */
   function hud() {
@@ -241,7 +242,7 @@
       else { dive.pose(w, h, cam.fov * D2R, S.yaw, S.pitch); renderer.render(dive.scene, dive.cam); const g = dive.glow(); C.setRGB(...g.c); A.copy(C).lerp(B2.setRGB(0.25, 0.28, 0.32), g.p > 0.05 ? 0.15 : 1); B2.copy(A).multiplyScalar(0.5); pit.light(v.set(0.25, 0.5, -1).normalize(), C, g.p * 1.1, A, B2, 0.45 + g.p * 0.5); }
       pit.sway(performance.now() / 1000, S.play ? 1.5 * Math.abs(S.pace) : 0, 0);
     }
-    pit.jump(jump.k, performance.now() / 1000); if (S.cabin) { ccam.rotation.set(S.pitch, S.yaw, 0, "YXZ"); renderer.clearDepth(); renderer.render(pit.scene, ccam); }
+    pit.jump(jump.k, performance.now() / 1000); if (S.cabin) { pit.look(S.pitch, ccam.fov * D2R / 2); ccam.rotation.set(S.pitch, S.yaw, 0, "YXZ"); renderer.clearDepth(); renderer.render(pit.scene, ccam); }
   }
   S.draw = draw; S.tickUi = () => { read(); screens(); };
   function loop(now) {

@@ -152,6 +152,8 @@
 | 142 | `SKY-164` | `explore.html`: new white cabin with one curved display slab and a pyramid window frame; a hypothetical space jump between places that hides loading | P1 | Pushed to `main` with SKY-166 | Claude |
 | 143 | `SKY-165` | `explore.html`: Earth in eight eras (today to 540 million years ago) from the PALEOMAP reconstructions, with sea, rivers, forest, ice and clouds that follow the era, and a time clock in the jump | P1 | Pushed to `main` with SKY-166 | Claude |
 | 144 | `SKY-166` | Du hành opens `explore.html` from a card in the planner and a button in its tools; the page is in the web and Android builds, Back returns to the app, credits moved to the sources page | P1 | Pushed to `main` | Claude |
+| 145 | `SKY-167` | Universe map: Mars and the Moon no longer burn out on any side or date, white ice keeps its colour; e2e tests wait for the condition instead of a fixed pause | P1 | Branch `fix/sky-167-mars-ice-steady-tests` | Claude |
+| 146 | `SKY-168` | Du hành zooms out (to a quarter) as well as in, parked and on arrival, without moving the ship back | P0 | Branch `fix/sky-167-mars-ice-steady-tests` | Claude |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

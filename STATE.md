@@ -1,5 +1,13 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-167, SKY-168: Sao Hỏa, Mặt Trăng, bài thử chập chờn, thu nhỏ trong Du hành
+
+Nhánh `fix/sky-167-mars-ice-steady-tests` (tách từ `main` ở `559d8fc`), ngày 25/12/2026.
+
+- [x] SKY-168: Du hành thu nhỏ được tới 1/4, lúc đậu và lúc đã tới nơi. Trước đó độ phóng bị khóa từ 1× trở lên. Có bài e2e.
+- [x] SKY-167: Bản đồ vũ trụ. Sao Hỏa dùng luật ánh sáng Minnaert, bớt tương phản, băng giữ màu trắng. Mặt Trăng giảm sáng (mặt khuất từng cháy trắng khoảng nửa tháng mỗi chu kỳ). Đã đo 12 mặt của mỗi hành tinh.
+- [x] Bài e2e SKY-101 đo thêm các mặt sáng nhất ở ngày cố định. Các bài SKY-108, 112, 123, 161, 162 và đăng nhập chờ đúng điều kiện thay vì chờ cố định; không ngưỡng nào bị nới.
+
 ## SKY-166: nút "Bay sát mặt đất" trong Du hành
 
 Nhánh `feat/sky-166-explore-in-travel` (chứa cả SKY-164 và SKY-165). Chủ app duyệt thêm nút và đẩy lên `main` ngày 25/12/2026.

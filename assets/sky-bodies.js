@@ -60,7 +60,7 @@
     uniform sampler2D uMap, uNight, uBrc, uNrm, uRingMap;
     uniform float uHasMap, uHasNight, uHasBrc, uHasNrm, uHasRing;
     uniform vec3 uBaseColor, uTint, uAtmo;
-    uniform float uTime, uDetail, uFull, uKey, uAtmoIn, uSat;
+    uniform float uTime, uDetail, uFull, uKey, uAtmoIn, uSat, uIce;
     uniform vec4 uShadow[4];   // SKY-108: moons casting shadows: position (planet radii, world axes), radius
     uniform vec3 uCenter, uRingN;
     uniform float uRadius;
@@ -75,7 +75,15 @@
       vec3 V = normalize(cameraPosition - vP);
       float mu0 = dot(N, L), mu = max(dot(N, V), 0.0);
       vec3 alb = uHasMap > 0.5 ? toLin(texture2D(uMap, vUv).rgb) : toLin(uBaseColor);
-      alb *= uTint;
+      // SKY-167: the tint corrects the colour of dust. White ice has no such cast: tinted it turned green, and at the
+      // ground's light it burnt out, so it keeps its own colour and uIce sets how bright it is against the dust
+      float chroma = 1.0 - min(alb.r, min(alb.g, alb.b)) / max(max(alb.r, max(alb.g, alb.b)), 1e-4);
+      float dust = smoothstep(0.30, 0.62, chroma);
+      alb *= mix(vec3(uIce), uTint, dust);
+    #ifdef DUSTY
+      // the map is stretched: bright dust to dark basalt is about 6:1 in it and about 3:1 on Mars (albedo 0.3 to 0.1)
+      alb *= mix(1.0, 1.0 / (0.80 + 0.75 * max(alb.r, max(alb.g, alb.b))), dust);
+    #endif
       alb = max(mix(vec3(dot(alb, vec3(0.2126, 0.7152, 0.0722))), alb, uSat), 0.0);
       vec3 col;
     #ifdef SUN
@@ -95,9 +103,15 @@
         N = normalize(vT * tn.x * 2.4 + vB * tn.y * 2.4 + N * tn.z);
         mu0 = dot(N, L);
       }
-      float alpha = acos(clamp(dot(L, V), -1.0, 1.0));
-      float Lw = mix(1.0, 0.4, smoothstep(0.0, 2.2, alpha));
-      lit = 2.0 * Lw * max(mu0, 0.0) / (max(mu0, 0.0) + mu + 1e-3) + (1.0 - Lw) * max(mu0, 0.0);
+      #ifdef DUSTY
+        // SKY-167: Mars through its dusty air follows Minnaert's law, as in the orbit view. The airless law below
+        // lifts the sunward limb by half and burnt it out
+        lit = pow(max(mu0, 0.0), 0.9) * pow(max(mu, 0.05), -0.1);
+      #else
+        float alpha = acos(clamp(dot(L, V), -1.0, 1.0));
+        float Lw = mix(1.0, 0.4, smoothstep(0.0, 2.2, alpha));
+        lit = 2.0 * Lw * max(mu0, 0.0) / (max(mu0, 0.0) + mu + 1e-3) + (1.0 - Lw) * max(mu0, 0.0);
+      #endif
     #elif defined(GAS) || defined(ICE) || defined(VENUS)
       // Minnaert limb darkening (k ~ 0.9 for cloud decks)
       lit = pow(max(mu0, 0.0), 0.9) * pow(max(mu, 0.05), -0.1);
@@ -204,14 +218,15 @@
 
   /* per-body look: shader defines and atmosphere. SKY-101: `key` is the light on the surface, set per body from the
      mean brightness of its 2K map so no disc burns to white or turns grey (`low` rescales it for the brighter 1K maps drawn while the body is small); `inner` is the haze seen inside the limb;
-     `flat` is the flattening (NASA fact sheets); `sat` and `tint` pull a map's colour back to what the eye would see. */
+     `flat` is the flattening (NASA fact sheets); `sat` and `tint` pull a map's colour back to what the eye would see;
+     `ice` dims white ground, which these maps show brighter than it is next to the dust. */
   const LOOK = {
     Sun: { def: "SUN" },
     Mercury: { def: "ROCK", key: 2.2 },
     Venus: { def: "VENUS", atmo: [1.0, 0.86, 0.55], amt: 0.7, inner: 0.3, key: 0.62 },
     Earth: { def: "EARTH", atmo: [0.32, 0.6, 1.0], amt: 1.25, inner: 1, key: 1.55, flat: 0.0034 },
-    Moon: { def: "ROCK", key: 2.6, low: 1.05 },
-    Mars: { def: "ROCK", atmo: [1.0, 0.62, 0.45], amt: 0.35, inner: 0.35, key: 1.7, sat: 0.78, tint: [0.92, 1.22, 0.72], flat: 0.0059 },
+    Moon: { def: "ROCK", key: 1.45, low: 1.05 },
+    Mars: { def: "ROCK", dusty: true, atmo: [1.0, 0.62, 0.45], amt: 0.35, inner: 0.25, key: 2.28, sat: 0.78, tint: [0.92, 1.22, 0.72], ice: 0.55, flat: 0.0059 },
     Jupiter: { def: "GAS", key: 0.72, flat: 0.06487, low: 1.68 },
     Saturn: { def: "GAS", ringed: true, key: 0.78, flat: 0.09796, low: 1.23 },
     Uranus: { def: "ICE", atmo: [0.6, 0.9, 1.0], amt: 0.55, key: 1.0, flat: 0.0229 },
@@ -223,13 +238,14 @@
     const look = LOOK[id] || { def: "ROCK" };
     const defines = {}; defines[look.def] = "";
     if (look.ringed) defines.RINGED = "";
+    if (look.dusty) defines.DUSTY = "";
     const at = look.atmo || [0, 0, 0];
     return new THREE.ShaderMaterial({
       uniforms: {
         uMap: { value: null }, uNight: { value: null }, uBrc: { value: null }, uNrm: { value: null }, uRingMap: { value: null },
         uHasMap: { value: 0 }, uHasNight: { value: 0 }, uHasBrc: { value: 0 }, uHasNrm: { value: 0 }, uHasRing: { value: 0 },
         uBaseColor: { value: new THREE.Color(color) }, uTint: { value: look.tint ? new THREE.Color(look.tint[0], look.tint[1], look.tint[2]) : new THREE.Color(1, 1, 1) }, uAtmo: { value: new THREE.Color(at[0], at[1], at[2]) },
-        uKey: { value: look.key || 1 }, uSat: { value: look.sat || 1 }, uAtmoIn: { value: look.inner || 0 }, uTime: { value: 0 }, uDetail: { value: 0 }, uFull: { value: 0 },
+        uKey: { value: look.key || 1 }, uSat: { value: look.sat || 1 }, uIce: { value: look.ice || 1 }, uAtmoIn: { value: look.inner || 0 }, uTime: { value: 0 }, uDetail: { value: 0 }, uFull: { value: 0 },
         uCenter: { value: new THREE.Vector3() }, uRingN: { value: new THREE.Vector3(0, 1, 0) }, uRadius: { value: 1 }, uRingR: { value: new THREE.Vector2(1.24, 2.33) },
         // legacy name kept so existing code that sets uEmissive keeps compiling (unused here)
         uEmissive: { value: id === "Sun" ? 1 : 0 },

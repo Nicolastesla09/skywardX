@@ -118,6 +118,15 @@ const visible = (page, sel) => page.evaluate((s) => {
   return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
 }, sel);
 
+/* SKY-167: a busy machine draws a few frames a second, so a fixed pause is sometimes too short. `soon` repeats a check until it
+   holds; when it still fails after `ms`, its own message is the test's failure. No limit is loosened by it. */
+const soon = async (check, ms = 10000) => {
+  const end = Date.now() + ms;
+  for (;;) {
+    try { return await check(); } catch (e) { if (Date.now() > end) throw e; }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+};
 const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test("five app tabs each show their own panel without errors", { skip, timeout: 120000 }, async () => {
@@ -212,8 +221,7 @@ test("mocked sign-in: account screen lists devices; a failed list explains itsel
       const { page, errors, calls } = await openApp(browser, { session: SIGNED_IN });
       assert.ok(calls.includes("/api/session"), "app asks the API for the session on boot");
       await page.evaluate(() => window.SkyAccount.open("manage"));
-      await page.waitForTimeout(400);
-      assert.ok(await visible(page, "#pr-sessions"), "device list shown");
+      await soon(async () => assert.ok(await visible(page, "#pr-sessions") && await page.$("#pr-sessions-list li"), "device list shown"));
       const rows = await page.$$eval("#pr-sessions-list li", (lis) => lis.map((li) => li.textContent));
       assert.equal(rows.length, 2);
       assert.match(rows[0], /Chrome/);
@@ -230,8 +238,7 @@ test("mocked sign-in: account screen lists devices; a failed list explains itsel
     {
       const { page, errors } = await openApp(browser, { session: SIGNED_IN, sessions: { ok: false, error: "unavailable" } });
       await page.evaluate(() => window.SkyAccount.open("manage"));
-      await page.waitForTimeout(400);
-      assert.ok(await visible(page, "#pr-sessions-error"), "error shown");
+      await soon(async () => assert.ok(await visible(page, "#pr-sessions-error"), "error shown"));
       assert.match(await page.innerText("#pr-sessions-error"), /thiết bị|devices/i);
       assert.ok(await visible(page, "#btn-retry-sessions"), "retry offered");
       assert.deepEqual(errors, []);
@@ -2349,7 +2356,7 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     // SKY-101: at the closest zoom, lit from 42° off the Sun line, no disc burns out or turns flat grey
     await page.evaluate(() => window.__skyDebug.openSystem({ select: "Sun", focus: false }));
     const stats = {};
-    for (const id of ["Sun", "Mercury", "Venus", "Moon", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
+    for (const id of ["Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
       await page.evaluate((id) => { window.__skyDebug.openSystem({ select: id, focus: true }); }, id);
       await page.waitForTimeout(1600);
       // zoom until the globe is large but still whole on a 390 px screen: the figures are for the full disc
@@ -2369,6 +2376,23 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
         assert.ok(p.sd >= 25, id + " contrast " + JSON.stringify(p));
       }
     }
+    // SKY-167: the figures above are for the side that faces us today. The brightest sides of Mars (Arabia, the ice cap)
+    // and of the Moon (the far side) come round at other hours and dates, so these are looked at on fixed ones. The Moon
+    // is looked at only there: a few days a month the Earth stands in front of it
+    const { page: far } = await open(390, 800, JSON.stringify({ lastBody: "overview" }));
+    for (const [id, at] of [["Mars", "2026-12-25T06:10:00Z"], ["Mars", "2026-12-25T08:13:00Z"], ["Mars", "2026-12-25T10:16:00Z"], ["Moon", "2026-12-27T11:00:00Z"], ["Moon", "2027-01-06T07:00:00Z"], ["Moon", "2027-01-11T05:00:00Z"], ["Moon", "2027-01-16T03:00:00Z"]]) {
+      await far.clock.setFixedTime(new Date(at));
+      await far.evaluate((id) => { window.__skyDebug.openSystem({ select: id, focus: true }); }, id);
+      await far.waitForTimeout(1600);
+      for (let i = 0; i < 60 && (await body(far, id)).r < 150; i++) { await far.evaluate(() => window.__skyDebug.uniZoom(0.8)); await far.waitForTimeout(250); }
+      await soon(async () => {
+        const p = await far.evaluate((id) => window.__skyDebug.sysPixels(id), id), where = id + " " + at + " " + JSON.stringify(p);
+        assert.ok(p.hasMap && p.r >= 150, where);
+        assert.ok(p.burnt <= 0.01, "burnt " + where);
+        assert.ok(p.mean / p.lit >= 110 && p.mean <= 185 && p.sd >= 25, "brightness " + where);
+      });
+    }
+    await far.close();
     // SKY-102: the camera flies to the day side
     for (const id of ["Mercury", "Pluto"]) assert.ok(stats[id].lit >= 0.6, id + " lit " + JSON.stringify(stats[id]));
 
@@ -2470,8 +2494,10 @@ test("SKY-108: moons are globes to fly to, sizes to scale; faint rings; one calm
       await go(parent, 40);
       assert.equal(await page.evaluate((id) => window.__skyDebug.moonOpen(id), moon), true, moon);
       await page.waitForTimeout(3500);
-      const r = await page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().aux.moons.list.find((o) => o.id === id), moon);
-      assert.ok(r.r > 40, moon + " fills part of the view: " + JSON.stringify(r.r));
+      await soon(async () => {
+        const r = await page.evaluate((id) => window.SkyWebGLEngine.getSystemScreen().aux.moons.list.find((o) => o.id === id), moon);
+        assert.ok(r.r > 40, moon + " fills part of the view: " + JSON.stringify(r.r));
+      }, 30000);
       assert.equal(await page.textContent("#sys-card-name"), moon);
       await snap(page, "b2-" + moon);
     }
@@ -2595,7 +2621,7 @@ test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level
     }
     return out;
   });
-  const clean = async (page, where, ids) => {
+  const clean = (page, where, ids) => soon(async () => {
     const b = await boxes(page), st = b["sky-stage"], names = (ids || Object.keys(b)).filter((n) => n !== "sky-stage" && b[n]);
     for (const n of names) assert.ok(b[n].l >= st.l - 1 && b[n].t >= st.t - 1 && b[n].r <= st.r + 1 && b[n].b <= st.b + 1, `${where}: ${n} is cut ${JSON.stringify([b[n], st])}`);
     for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
@@ -2603,7 +2629,7 @@ test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level
       assert.ok(x.r <= y.l + 1 || y.r <= x.l + 1 || x.b <= y.t + 1 || y.b <= x.t + 1, `${where}: ${names[i]} overlaps ${names[j]} ${JSON.stringify([x, y])}`);
     }
     return b;
-  };
+  });
   const txt = (page, id) => page.evaluate((id) => document.getElementById(id).textContent, id);
   try {
     for (const [w, h] of [[1920, 934], [1366, 768]]) {
@@ -2870,15 +2896,17 @@ test("SKY-162: on a PC cards, bars and pages are as wide as their content, not a
         ["Universe", () => { document.getElementById("btn-toggle-timemachine").click(); window.__skyDebug.openSystem({}); window.__skyDebug.sheet("system", "peek"); }],
         ["Universe, sheet open", () => { window.__skyDebug.sheet("system", "full"); }], ["Tử Vi", () => window.__skyDebug.tuvi().switchTab("tuvi")]]) {
         await p2.evaluate(fn); await p2.waitForTimeout(1500);
+        await soon(async () => {
         const b = await boxes();
         if (where === "Universe, sheet open") {
           const u = await p2.evaluate(() => { const r = (id) => { const e = document.getElementById(id), q = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true }) && q.height ? { t: q.top, b: q.bottom } : null; }; return { sel: document.getElementById("sys-plane-sel").getBoundingClientRect().width, tip: r("sys-level-guide"), spin: r("spin-ctl") }; });
           assert.ok(u.sel >= 110, size + " the plane list can be read " + JSON.stringify(u));
           if (!pc) assert.ok(!u.tip || !u.spin || u.tip.b <= u.spin.t + 1, size + " the spin box is not on the caption " + JSON.stringify(u));
         }
-        if (!b.hint) continue;
+        if (!b.hint) return;
         if (pc) assert.ok(b.hint.w <= 480, size + " " + where + " hint " + JSON.stringify(b));
         for (const o of b.others) assert.ok(b.hint.b <= o.t + 1 || b.hint.t >= o.b - 1 || b.hint.r <= o.l || b.hint.l >= o.r, size + " " + where + " hint on a bar " + JSON.stringify(b));
+        });
       }
       await p2.close();
     }
@@ -3745,7 +3773,9 @@ test("SKY-123: the measured rings compile in every scene, and a tap on them says
   try {
     for (const [w, h, lang] of [[412, 900, "vi"], [1366, 768, "en"]]) {
       const { page, errors } = await openSky(browser, srv.url, w, h, lang), size = w + " " + lang;
-      page.on("console", (m) => { const s = m.text(); if (m.type() === "error" || /shader|GL_INVALID|WebGLProgram|feedback loop/i.test(s)) errors.push(s); });
+      // a file of ours that is missing counts; a bad day of an outside service (weather, ISS orbit) does not
+      const own = new URL(srv.url).origin, outside = (m) => /Failed to load resource/.test(m.text()) && m.location().url && !m.location().url.startsWith(own);
+      page.on("console", (m) => { const s = m.text(); if ((m.type() === "error" && !outside(m)) || /shader|GL_INVALID|WebGLProgram|feedback loop/i.test(s)) errors.push(s + " " + m.location().url); });
       await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
       // every scene that draws the rings
       const visit = async (fn, arg) => { await page.evaluate(fn, arg); await page.waitForTimeout(2500); };
@@ -4718,7 +4748,12 @@ test("SKY-161: the cockpit planet wears Bề Mặt's surface (Earth with clouds)
       return { full: !!(full && full.pole.visible), simple: g.children[0].visible, cloud: !!(full && full.cloud), defines: full ? Object.keys(full.mat.defines) : [] };
     }, id);
     const fly = async (id, tier) => {
-      await page.evaluate(([id, tier]) => { window.SkyWebGLEngine.setQualityTier(tier); window.__skyDebug.startCockpit(id, 1); }, [id, tier]);
+      // the app measures its own speed and sets the tier again: hold the one under test
+      await page.evaluate(([id, tier]) => {
+        const E = window.SkyWebGLEngine; E.realSetTier = E.realSetTier || E.setQualityTier;
+        E.realSetTier(tier); E.setQualityTier = () => tier;
+        window.__skyDebug.startCockpit(id, 1);
+      }, [id, tier]);
       await page.waitForFunction((id) => { const g = window.SkyWebGLEngine.cockpit.planetMeshes[id]; return g && g.visible; }, id, { timeout: 30000 });
       await page.waitForTimeout(800);
     };

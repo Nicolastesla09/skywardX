@@ -42,6 +42,10 @@
   #load { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: var(--ob); transition: opacity .6s; z-index: 5; padding: 20px; } #load.off { opacity: 0; pointer-events: none; } #load b { color: var(--gold); font-size: 18px; }
   dialog { max-width: min(620px, calc(100vw - 24px)); max-height: 82vh; overflow: auto; color: var(--iv); background: #0d1119; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; } dialog::backdrop { background: rgba(0,0,0,.6); } dialog h2 { margin: 0 0 8px; font-size: 18px; } dialog h3 { margin: 14px 0 4px; font-size: 15px; color: var(--gold); } dialog p { margin: 4px 0; } dialog a { color: #9fd0ff; }
   body.bare #read, body.bare #cut, body.bare #note, body.bare #panel, body.bare #where, body.bare #lang, body.bare #home, body.bare #pad, body.bare #stick, body.bare #aim, body.bare #dial, body.bare #mini, body.bare #menu { display: none; } [hidden] { display: none !important; }
+  /* SKY-175: numbers on the windscreen, and the words of the ship's AI */
+  #hud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; } body.glasson #read, body.glasson #cut, body.glasson #note, body.glasson #panel, body.glasson #where, body.glasson #lang, body.glasson #home, body.glasson #pad, body.glasson #stick, body.glasson #aim, body.glasson #dial, body.glasson #mini, body.glasson #menu, body.bare #say { display: none !important; } body.glasson #hide, body.bare #hide { display: block !important; opacity: .72; }
+  #say { position: fixed; left: 50%; top: calc(var(--head, 66px) + 16px + var(--st)); transform: translateX(-50%); max-width: min(600px, calc(100vw - 24px)); width: max-content; padding: 7px 14px; border-radius: 12px; background: rgba(4,14,12,.74); border: 1px solid rgba(141,255,190,.45); color: #d9ffe9; font-size: 15px; line-height: 1.35; text-align: center; pointer-events: none; z-index: 2; } #say.warn { border-color: #ffc46b; color: #ffe9c6; } #say.alarm { border-color: #ff6a55; background: rgba(70,10,6,.82); color: #fff; font-weight: 700; } body.talk #note { display: none; } body.glasson #say { top: auto; bottom: calc(20px + var(--sb)); }
+  body.touch:not(.glasson) #say { max-width: calc(100vw - 260px); } @media (orientation: portrait) { body.touch:not(.glasson) #say { max-width: calc(100vw - 142px); left: 10px; transform: none; } body.touch.talk:not(.glasson) #read { visibility: hidden; } }
   body.hop #read { display: none; } @media (min-width: 900px) { #note { top: calc(var(--head, 66px) + 18px + var(--st)); bottom: auto; max-width: min(560px, calc(100vw - 580px)); } }
   @media (max-width: 640px) { #cut { width: 116px; padding: 6px; } #cut canvas { width: 102px; height: 102px; } #top { flex-wrap: wrap; } #where { order: 9; flex: 1 0 100%; max-width: none; padding: 7px 12px; } #where b { font-size: 15px; } #read { font-size: 12px; } #read b { font-size: 12px; } #note { font-size: 13px; } #panel { width: calc(100vw - 20px); } input[type=range] { width: 92px; } #top button { padding: 0 9px; } #places .grid { grid-template-columns: 1fr 1fr; } } 
   /* a phone held sideways: the picture is free, everything else hides behind the menu button */
@@ -69,6 +73,8 @@
 <div id="aim" aria-hidden="true" hidden></div>
 <div id="stick" hidden><i></i></div>
 <div id="pad" hidden><button id="p-hop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.6 2.6M16.4 16.4 19 19M19 5l-2.6 2.6M7.6 16.4 5 19"/></svg><span></span></button><button id="p-fire" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg><span></span></button><button id="p-brake" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h12l-2 14H8z"/><path d="M9 9h6M8.7 12.5h6.6M9.2 16h5.6"/></svg><span></span></button><button id="p-boost" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 5 13.5h6L10 22l9-12h-6.4z" fill="currentColor"/></svg><span></span></button></div>
+<canvas id="hud" aria-hidden="true" hidden></canvas>
+<div id="say" role="status" aria-live="polite" hidden></div>
 <canvas id="dial" aria-hidden="true" hidden></canvas>
 <canvas id="mini" aria-hidden="true" hidden></canvas>
 <div id="hurt" aria-hidden="true"></div>
@@ -92,6 +98,8 @@
 <script src="./assets/explore/weather.js"></script>
 <script src="./assets/explore/blast.js"></script>
 <script src="./assets/explore/dive.js"></script>
+<script src="./assets/story-player.js"></script>
+<script src="./assets/explore/copilot.js"></script>
 <script src="./assets/explore/explore.js"></script>
 </body>
 </html>

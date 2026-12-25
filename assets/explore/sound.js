@@ -45,6 +45,9 @@
     boom(world, dist, size) { const [loud, top] = AIR[world] || AIR.mars; if (loud <= 0) return; const k = size * loud * 1.5 / (1 + dist / 700), wait = Math.min(6, dist / (world === "earth" ? 340 : 240)); this.hit(this.brown, "lowpass", Math.min(top, 1200), 50, clamp(k * 1.6, 0.02, 1.1), 1.9, wait); this.hit(this.white, "lowpass", Math.min(top, 3000), 120, clamp(k * 0.3, 0.005, 0.3), 0.7, wait); }
     thunder(dist) { this.hit(this.brown, "lowpass", 420, 40, 0.9 / (1 + dist / 4000), 4.2, Math.min(9, dist / 340)); }
     jump() { this.beep(70, 520, 0.16, 1.8, "sawtooth"); this.hit(this.white, "bandpass", 200, 3400, 0.2, 1.9); }
+    /* SKY-175: the engines step back while the ship's AI speaks */
+    duck(v) { if (this.c && this.on) this.out.gain.setTargetAtTime(v ? 0.34 : 0.8, this.c.currentTime, 0.15); }
+    chime(kind) { if (kind === "alarm") { this.beep(420, 1050, 0.24, 0.34, "sawtooth"); setTimeout(() => this.beep(420, 1050, 0.24, 0.34, "sawtooth"), 420); } else if (kind === "warn") { this.beep(740, 740, 0.13, 0.16, "square"); setTimeout(() => this.beep(740, 740, 0.13, 0.16, "square"), 230); } else { this.beep(880, 880, 0.07, 0.12); setTimeout(() => this.beep(1320, 1320, 0.06, 0.22), 110); } }
     click() { this.beep(900, 700, 0.03, 0.05); }
   }
   window.ExploreSound = Sound; window.ExploreSound.AIR = AIR;

@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SkywardAuthPlugin.class);
         registerPlugin(SkywardScreenPlugin.class);
+        registerPlugin(SkywardVoicePlugin.class);
         super.onCreate(savedInstanceState);
         // SKY-085: Back first closes what is open in the app (sheet, drawer, camera, other tab);
         // the app answers through window.SkyBack.back(). Only when nothing is left does Back leave.

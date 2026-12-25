@@ -4,7 +4,7 @@
 
 - [x] `lab.html`, `assets/lab/`: năm thí nghiệm (rơi và nhảy, phóng vệ tinh, ném vào hố đen, lỗ giun, gần tốc độ ánh sáng). Phép tính ở `physics.js`, kiểm bằng `tests/lab.test.mjs`.
 - [x] Nút Thí nghiệm chỉ hiện khi ngắm thiên thể, ở Vũ trụ và trong tàu. Bảng công thức cũ nằm trong Lớp (vòm trời) và trong Công cụ (`index.html`).
-- [ ] Ý tiếp theo: bay xuyên vào tinh vân có thật như Orion (chủ app gửi mẫu nebula-lab ngày 25/12/2026). Chưa làm, chờ chủ app đồng ý.
+- [x] SKY-177: bay xuyên vào 6 tinh vân có thật (`nebula.html`, `assets/nebula/`), nhánh `feat/sky-177-nebula-flight`. Màu và sao từ ảnh ESO, chiều sâu dựng thêm.
 
 ## SKY-174: bốn bộ phim, và việc tiếp theo SKY-175
 

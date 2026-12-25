@@ -5099,3 +5099,34 @@ test("SKY-175: the flight page can put its numbers on the windscreen, and the sh
     await page.evaluate(() => window.SkyBack.back()); assert.equal(await page.evaluate(() => window.EXPLORE.view), "full"); assert.deepEqual(bad, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-177: the ways in: Explore on a nebula in 3D view, the button beside its photograph, and the one in the gallery", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[412, 900], [1366, 768]]) {
+      const { page, errors } = await openDso(browser, srv.url, { w, h }); await page.route(/\/nebula\.html/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<title>nebula</title>" }));
+      const gallery = async () => { await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 }); await page.click("#btn-chip-more"); await page.click("#btn-chip-nebulae"); await page.waitForSelector("#dso-gallery .dso-tile"); };
+      await gallery(); const b = await page.evaluate(() => { const r = document.getElementById("dso-fly-any").getBoundingClientRect(); return { h: r.height, in: r.left >= 0 && r.right <= innerWidth + 1, pressed: document.getElementById("dso-fly-any").getAttribute("aria-pressed") }; }); assert.ok(b.h >= 44 && b.in && b.pressed === null, JSON.stringify(b));
+      await page.click('.dso-tile[data-id="M57"]'); await page.waitForSelector("#det-photo img"); assert.equal(await page.locator("#dso-fly").count(), 0, "no way into one without a scene");
+      await page.goto(srv.url); await gallery(); await page.click('.dso-tile[data-id="M42"]'); await page.waitForSelector("#dso-fly"); await page.click("#dso-fly"); await page.waitForURL(/nebula\.html\?id=M42$/, { timeout: 15000 });
+      await page.goto(srv.url); await gallery(); await page.click("#dso-fly-any"); await page.waitForURL(/nebula\.html$/, { timeout: 15000 });
+      await page.goto(srv.url); await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 }); await page.evaluate(() => window.__skyDebug.openOrbit("M42")); await page.waitForTimeout(1200); await page.evaluate(() => document.getElementById("btn-explore").click()); await page.waitForURL(/nebula\.html\?id=M42$/, { timeout: 15000 });
+      assert.deepEqual(errors, []); await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-177: a nebula opens as gas one can fly through, by itself or by hand, on a PC and a phone", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    for (const [w, h, touch, lang] of [[1280, 720, false, "vi"], [390, 844, true, "vi"], [844, 390, true, "en"]]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (/THREE\.WebGLProgram|GL_INVALID/.test(m.text())) bad.push(m.text().slice(0, 300)); });
+      await page.goto(srv.url.replace(/[^/]*$/, "") + "nebula.html?low&fixed&id=M1&lang=" + lang); await page.waitForFunction(() => window.NEBULA && window.NEBULA.S.ready === "M1" && window.NEBULA.S.frames > 2, null, { timeout: 180000 });
+      // the block of gas is really painted: a target the graphics card refuses leaves it empty and the sky black
+      const mean = await page.evaluate(() => { const N = window.NEBULA, r = N.cam.r, gl = r.getContext(), t = N.cloud.rt, b = new Uint8Array(t.width * t.height * 4); r.setRenderTarget(t, t.depth >> 1); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.readPixels(0, 0, t.width, t.height, gl.RGBA, gl.UNSIGNED_BYTE, b); r.setRenderTarget(null); let s = 0; for (const v of b) s += v; return ok ? s / b.length : -1; }); assert.ok(mean > 1, "gas " + mean);
+      const lay = await page.evaluate(() => { const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, hit = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1, out = [], bs = ["home", "sound", "eye", "lang", "auto", "back", "ahead"].map((i) => document.getElementById(i)); for (const b of bs) { const r = box(b); if (r[0] < 0 || r[1] < 0 || r[2] > innerWidth + 1 || r[3] > innerHeight + 1) out.push(b.id + " outside"); if (r[2] - r[0] < 44 || r[3] - r[1] < 44) out.push(b.id + " small"); for (const c of bs) if (c !== b && hit(r, box(c))) out.push(b.id + " on " + c.id); if (hit(r, box(document.getElementById("info")))) out.push(b.id + " on text"); } return out; }); assert.deepEqual(lay, []);
+      assert.equal(await page.evaluate(() => window.NEBULA.S.auto), true); const z = await page.evaluate(() => window.NEBULA.S.pos.length()); await page.locator("#ahead").dispatchEvent("pointerdown", { pointerId: 1 }); await page.waitForFunction((z) => window.NEBULA.S.auto === false && Math.abs(window.NEBULA.S.pos.length() - z) > 0.01, z, { timeout: 60000 }); await page.locator("#ahead").dispatchEvent("pointerup", { pointerId: 1 });
+      await page.locator("#eye").click(); assert.equal(await page.evaluate(() => document.body.classList.contains("clean")), true); await page.evaluate(() => window.SkyBack.back()); assert.equal(await page.evaluate(() => document.body.classList.contains("clean")), false); assert.deepEqual(bad, []); await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

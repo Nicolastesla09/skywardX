@@ -33,6 +33,7 @@
     title: { vi: "Thư viện Tinh vân", en: "Nebula gallery" },
     close: { vi: "Đóng", en: "Close" },
     full: { vi: "🔍 Xem lớn", en: "🔍 View large" },
+    fly: { vi: "🚀 Bay vào trong", en: "🚀 Fly inside" },
     by: { vi: "Ảnh", en: "Image" },
     lic: { vi: "Giấy phép", en: "Licence" },
     src: { vi: "Trang nguồn", en: "Source page" },
@@ -115,6 +116,7 @@
     fail.hidden = true;
     const more = button("dso-btn dso-more", t(TXT.full), () => openView(item, name));
     box.append(frame, fail, credits(item), more);
+    if (global.NebulaList && global.NebulaList.find(item.id)) { const fly = button("dso-btn dso-more", t(TXT.fly), () => { global.location.href = "./nebula.html?id=" + item.id; }); fly.id = "dso-fly"; fly.style.marginLeft = "8px"; box.append(fly); }   // SKY-177
   }
 
   /* ---------- full-size view and gallery ---------- */
@@ -204,7 +206,7 @@
       g.append(tile);
     }
     if (!shown.length) g.append(el("p", "dso-note", t(TXT.none)));
-    for (const b of grid.querySelectorAll(".dso-filters button")) b.setAttribute("aria-pressed", b.dataset.filter === filter ? "true" : "false");
+    for (const b of grid.querySelectorAll(".dso-filters [data-filter]")) b.setAttribute("aria-pressed", b.dataset.filter === filter ? "true" : "false");
   }
 
   function openGallery() {
@@ -214,6 +216,7 @@
     const scroll = el("div", "dso-scroll");
     scroll.append(el("div", "dso-grid"));
     let list = [];
+    if (global.NebulaList) { const fly = button("dso-btn", t(TXT.fly), () => { global.location.href = "./nebula.html"; }); fly.id = "dso-fly-any"; fly.style.borderColor = "#DFBC72"; bar.append(fly); }   // SKY-177
     for (const f of FILTERS) {
       const b = button("dso-btn", t(f[1]), () => { filter = f[0]; fill(list); });
       b.dataset.filter = f[0];

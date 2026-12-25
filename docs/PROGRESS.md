@@ -150,6 +150,7 @@
 | 140 | `SKY-162` | PC cards, bars and pages as wide as their content and centred; phone overlays no longer cover each other | P1 | On `main` (b55f3f6) | Claude Opus 5.6 |
 | 141 | `SKY-163` | `explore.html`: cockpit flight over measured ground (Mars, Moon, Mercury), a dive to the core (Earth, Mars) and an under-ice ocean (Europa, Enceladus) | P1 | On `main` (b55f3f6) as a prototype, not linked from the app or in the web build | Claude Opus 5.6 |
 | 142 | `SKY-164` | `explore.html`: new white cabin with one curved display slab and a pyramid window frame; a hypothetical space jump between places that hides loading | P1 | Branch `feat/sky-164-cabin-jump`, local only | Claude Opus 5.6 |
+| 143 | `SKY-165` | `explore.html`: Earth in eight eras (today to 540 million years ago) from the PALEOMAP reconstructions, with sea, rivers, forest, ice and clouds that follow the era, and a time clock in the jump | P1 | Branch `feat/sky-165-earth-through-time`, local only | Claude Opus 5.6 |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

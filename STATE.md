@@ -1,5 +1,16 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-165: Trái Đất qua các thời
+
+Nhánh `feat/sky-165-earth-through-time` (tách từ `feat/sky-164-cabin-jump`, chứa cả SKY-164). Chủ app cho phép tải dữ liệu và yêu cầu làm ngày 25/12/2026. **Chỉ ở máy này, chưa đẩy lên GitHub.**
+
+- [x] `tools/build-explore-earth.mjs` tạo 8 file `assets/explore/data/earth<tuổi>_h.bin` (4,2 MB, mỗi thời tải khi cần) từ PaleoDEM của Scotese & Wright 2018 (CC BY 4.0). File gốc 207 MB, mã MD5 khớp Zenodo, không nằm trong repo.
+- [x] `assets/explore/eras.js`: 8 thời (0, 50, 66, 100, 150, 250, 300, 540 triệu năm), 18 đường bay, mô hình khí hậu đơn giản tô màu đất, rừng, băng. Ngày nay dùng ảnh vệ tinh có sẵn.
+- [x] `terrain.js` thêm biển, bờ cát, sông, rừng, tuyết, mây và trời Trái Đất. Sao Hỏa không đổi. `explore.js` thêm hàng chọn thời, nút "⏳ Thời khác", đồng hồ năm lúc nhảy.
+- [x] 6 bài mới ở `tests/explore-earth.test.mjs`. Toàn bộ Node 606/606. Chromium trên Intel UHD 620: khoảng 28-31 ms mỗi khung ở 1280 × 720, 17 ms ở 390 × 844, không lỗi console.
+- [ ] Chưa đo trên điện thoại thật. Chưa chạy lại đóng gói web và mobile, vì trang chưa nằm trong bản đóng gói.
+- Hạn chế: bản đồ chi tiết khoảng 28 km, nên khe núi, sông và đảo nhỏ (kể cả đảo đá Hạ Long) là máy tạo hoặc không có. Bản 100 triệu năm có vài đỉnh cao bất thường gần cực nam, do dữ liệu gốc; không đường bay nào qua đó.
+
 ## SKY-164: khoang lái mới và bước nhảy không gian
 
 Nhánh `feat/sky-164-cabin-jump` (tách từ `main` ở `b55f3f6`). Chủ app yêu cầu ngày 25/12/2026. **Chỉ ở máy này, chưa đẩy lên GitHub.**

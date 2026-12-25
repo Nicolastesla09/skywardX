@@ -1,8 +1,17 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-164: khoang lái mới và bước nhảy không gian
+
+Nhánh `feat/sky-164-cabin-jump` (tách từ `main` ở `b55f3f6`). Chủ app yêu cầu ngày 25/12/2026. **Chỉ ở máy này, chưa đẩy lên GitHub.**
+
+- [x] `assets/explore/cockpit.js`: vỏ trắng, một dải ba màn hình cong, khung cửa hình kim tự tháp, lõi nhảy là kim tự tháp xanh, cần gạt. Thiết kế riêng, không dùng logo của ai.
+- [x] `assets/explore/jump.js`: đường hầm che lúc tải nơi mới. Nút "✦ Nhảy", "Bỏ qua", đổi đích giữa chừng được, máy bật giảm chuyển động thì không chạy hiệu ứng. Ghi rõ là giả định; quãng đường và thời gian ánh sáng tính theo vị trí hành tinh hôm nay.
+- [x] 4 bài mới ở `tests/explore-jump.test.mjs`.
+- [ ] Du hành về Trái Đất các thời xưa: cần bộ PaleoDEM (Scotese & Wright 2018, CC BY 4.0, https://doi.org/10.5281/zenodo.5460860). Chờ chủ app cho phép tải.
+
 ## SKY-163: bay sát địa hình, vào lòng hành tinh, đại dương dưới băng
 
-Nhánh `feat/sky-163-planet-flight` (tách từ `feat/sky-156-clean-dso-view`). Chủ app yêu cầu ngày 25/12/2026. **Bản thử, chỉ ở máy này, chưa gắn vào app, chưa có trong `tools/build-site.mjs`.**
+Nhánh `feat/sky-163-planet-flight` (tách từ `feat/sky-156-clean-dso-view`). Chủ app yêu cầu ngày 25/12/2026. **Bản thử, mã đã lên `main` ở `b55f3f6`, chưa gắn vào app, chưa có trong `tools/build-site.mjs`.**
 
 - [x] `explore.html` + `assets/explore/*.js`, dùng three.js sẵn có, không cần Blender hay Unreal. Bay: Sao Hỏa 4 nơi, Mặt Trăng 3, Sao Thủy 2. Vào lòng: Trái Đất, Sao Hỏa. Đại dương: Europa, Enceladus (sinh vật ghi rõ là giả định).
 - [x] `tools/build-explore-terrain.mjs` tạo `assets/explore/data/*.bin` (5,3 MB) từ ba file Zenodo trong `../sky-build`. Độ cao là số đo thật, chi tiết khoảng 15 km. Khe rãnh nhỏ hơn là mô phỏng.
@@ -20,7 +29,7 @@ Nhánh `feat/sky-156-clean-dso-view` (đã gộp `feat/sky-159-real-pluto-craft`
 - [x] SKY-160: 8 mô hình 3D của NASA trong `assets/craft/*.skm` (3,9 MB, tải khi cần), đọc bằng `assets/craft-models.js`. Thiên Cung, XMM, Gaia, Euclid, New Horizons vẫn dựng bằng code. Cách làm lại: `tools/models/README.md`.
 - [x] SKY-161: hành tinh trong Du hành dùng cùng chất liệu với Bề Mặt. Hải Vương và Kim chỉnh về màu thật.
 - [x] Chỉnh lần cuối: độ sáng Thủy, Hỏa, Mặt Trăng khớp bản đồ 2K mới của SKY-148 (trước bị cháy trắng), Sao Hỏa bớt cam, rìa Mặt Trời tối hơn; Mặt Trăng trong Du hành hiện mặt gần và đứng yên (bấm ▶ thì quay); James Webb quay mặt gương ra; thẻ ở Vũ trụ không còn nằm dưới nút Hiện khi ẩn thanh. Ảnh trước/sau: `../anh-truoc-sau-2026-12-25/`.
-- [x] SKY-162 (**chưa lên `main`, chờ chủ app đồng ý**): trên máy tính, thẻ, thanh và trang chỉ rộng bằng nội dung và nằm giữa (`assets/pc-panels.css`). Trên điện thoại từ 412 px, dòng "Nghe hướng dẫn" không còn đè nút xoay; mở bảng Vũ trụ cao thì khối tốc độ xoay và thẻ giới thiệu tạm ẩn (`data-spin-tight`).
+- [x] SKY-162 (đã lên `main` ở `b55f3f6`): trên máy tính, thẻ, thanh và trang chỉ rộng bằng nội dung và nằm giữa (`assets/pc-panels.css`). Trên điện thoại từ 412 px, dòng "Nghe hướng dẫn" không còn đè nút xoay; mở bảng Vũ trụ cao thì khối tốc độ xoay và thẻ giới thiệu tạm ẩn (`data-spin-tight`).
 - [ ] Đo tốc độ trên điện thoại thật. Trên máy bàn: ISS 8,8 ms mỗi khung (trước 5,5 ms).
 - [ ] Trang thử tự sập hai lần khi chụp nhiều tàu liên tiếp, chưa rõ nguyên nhân; đổi 14 tàu ba vòng thì bộ nhớ không tăng. Cần để ý trên điện thoại thật.
 

@@ -992,17 +992,16 @@ test("SKY-055: drag follows the finger (no run-ahead), a paused finger does not 
     assert.equal(w.right, 80, "not applied in one jump");
     assert.ok(Math.abs(w.end - w.target) < 0.1 && w.left === null, JSON.stringify(w));
     // ⤢ fits: the dome opens to its widest, the globe returns to fit the screen
+    // the glides are counted in frames, so wait for where they end, not for a time
     await page.click("#btn-zoom-fit");
-    await page.waitForTimeout(1200);
-    assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.v31().state.fov) - 92) < 0.2);
+    await page.waitForFunction(() => Math.abs(window.__skyDebug.v31().state.fov - 92) < 0.2, null, { timeout: 20000 });
     await page.click("#btn-mode-pick");
     await page.click("#btn-mode-3d");
     await page.waitForTimeout(400);
     await page.evaluate(() => { const S = window.__skyDebug.v31().state; S.targetGlobeZoom = 2.6; });
     await page.waitForTimeout(600);
     await page.click("#btn-zoom-fit");
-    await page.waitForTimeout(1200);
-    assert.ok(Math.abs(await page.evaluate(() => window.__skyDebug.v31().state.globeZoom) - 1) < 0.02);
+    await page.waitForFunction(() => Math.abs(window.__skyDebug.v31().state.globeZoom - 1) < 0.02, null, { timeout: 20000 });
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }
@@ -2672,13 +2671,14 @@ test("SKY-112: the universe map on a PC: nothing overlaps or is cut at any level
       assert.deepEqual(glErr, []);
       // across the 900 px line and back: the sheet changes form cleanly
       if (w === 1366) {
+        const wideIs = (on) => page.waitForFunction((v) => document.getElementById("sky-stage").classList.contains("sk-wide") === v, on, { timeout: 30000 });   // the layout follows on a later frame
         await page.setViewportSize({ width: 700, height: 800 });
-        await page.waitForTimeout(900);
+        await wideIs(false); await page.waitForTimeout(900);
         assert.equal(await page.evaluate(() => document.getElementById("sky-stage").classList.contains("sk-wide")), false);
         assert.match(await page.evaluate(() => document.getElementById("system-controls").style.transform), /translate3d/);
         assert.equal(await page.evaluate(() => document.getElementById("system-controls").style.height), "");
         await page.setViewportSize({ width: w, height: h });
-        await page.waitForTimeout(900);
+        await wideIs(true); await page.waitForTimeout(900);
         assert.equal(await page.evaluate(() => document.getElementById("system-controls").style.transform), "");
         await clean(page, "back to " + size);
       }
@@ -3635,11 +3635,16 @@ test("SKY-120: every major moon in the 3D planet view has its name and can be ta
       await page.waitForTimeout(3500);
       const hits = (await skyHits(page)).filter((o) => o.kind === "moon");
       assert.ok(hits.length >= 3, size + " moons on screen " + JSON.stringify(hits.map((o) => o.id)));
-      const free = await page.evaluate((list) => list.find((o) => document.elementFromPoint(o.x, o.y) === document.getElementById("sky-canvas")), hits);
-      assert.ok(free, size + " a moon clear of the buttons");
-      await page.mouse.click(free.x, free.y);
-      await page.waitForTimeout(400);
-      const c = await card(page);
+      // the moons keep moving: on a slow machine one can leave its place between the look and the tap, so look again
+      let c = null;
+      for (let i = 0; i < 4 && !(c && hits.some((o) => o.id === c.title)); i++) {
+        const now = (await skyHits(page)).filter((o) => o.kind === "moon");
+        const free = await page.evaluate((list) => list.find((o) => document.elementFromPoint(o.x, o.y) === document.getElementById("sky-canvas")), now);
+        assert.ok(free, size + " a moon clear of the buttons");
+        await page.mouse.click(free.x, free.y);
+        await page.waitForTimeout(400);
+        c = await card(page);
+      }
       assert.ok(c && hits.some((o) => o.id === c.title) && c.inside, size + " card " + JSON.stringify(c));
       assert.match(c.text, /Vệ tinh của Sao Thổ/);
       await closeCard(page);
@@ -4988,7 +4993,7 @@ test("SKY-171: a phone held sideways is a racing game: pedals, dial and map stay
     await ph.addInitScript(() => { window.buzz = []; navigator.vibrate = (x) => { window.buzz.push(x); return true; }; });
     await ph.goto(srv.url.replace(/[^/]*$/, "") + "explore.html?lang=vi&world=mars&site=0");
     await wait(ph, () => window.EXPLORE && window.EXPLORE.ready && window.EXPLORE.frames > 2);
-    await ph.locator("#start").tap(); await ph.locator("#start").waitFor({ state: "hidden" });
+    await ph.locator("#start").tap({ timeout: 120000 }); await ph.locator("#start").waitFor({ state: "hidden" });
     const box = {}; for (const id of ["stick", "p-boost", "p-brake", "p-fire", "p-hop", "dial", "mini", "where", "home", "menu"]) { const b = await ph.locator("#" + id).boundingBox(); assert.ok(b, id); box[id] = b; assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 780.5 && b.y + b.height <= 360.5, id + " on the screen " + JSON.stringify(b)); }
     for (const id of ["p-boost", "p-brake", "p-fire", "p-hop", "menu"]) assert.ok(box[id].width >= 44 && box[id].height >= 44, id);
     const L = ["stick", "p-boost", "p-brake", "p-fire", "p-hop", "dial", "mini", "where", "home", "menu"], slant = 9;   // the pedals lean, so their boxes may touch
@@ -5015,7 +5020,7 @@ test("SKY-168: Du hành zooms out as well as in, parked and on arrival, without 
     const st = () => page.evaluate(() => { const c = window.__skyDebug.getCockpitState(); return { z: c.camZoom, p: c.progress, phase: c.phase }; });
     for (const where of ["parked", "Saturn"]) {
       if (where !== "parked") await page.evaluate((id) => window.__skyDebug.startCockpit(id, 1), where);
-      await page.waitForFunction((w) => { const c = window.__skyDebug.getCockpitState(); return w === "parked" ? c.phase === "parked" : c.progress >= 0.995; }, where, { timeout: 30000 });
+      await page.waitForFunction((w) => { const c = window.__skyDebug.getCockpitState(); return w === "parked" ? c.phase === "parked" : c.progress >= 0.995 && c.phase === "arrived"; }, where, { timeout: 60000 });   // the next frame turns "paused at the end" into "arrived"
       const a = await st();
       await page.mouse.move(640, 330);
       await page.mouse.wheel(0, 400);

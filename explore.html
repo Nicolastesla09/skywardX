@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Khám phá hành tinh · SkywardX</title>
+<meta name="theme-color" content="#07090F" />
+<link rel="stylesheet" href="./assets/fonts/fonts.css" />
+<style>
+  :root { --ob: #07090F; --iv: #F4F0E8; --gold: #DFBC72; --mut: #a9adb8; --line: rgba(223,188,114,.28); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); }
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ob); color: var(--iv); font: 15px/1.45 "Be Vietnam Pro", system-ui, sans-serif; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } canvas#view:active { cursor: grabbing; }
+  button { font: inherit; color: inherit; background: rgba(7,9,15,.62); border: 1px solid rgba(244,240,232,.16); border-radius: 10px; min-height: 44px; min-width: 44px; padding: 0 13px; cursor: pointer; }
+  button:hover { border-color: var(--gold); } button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; } button[aria-pressed="true"], button[aria-current="true"] { background: rgba(223,188,114,.2); border-color: var(--gold); color: #ffe6b0; }
+  .glass { background: rgba(7,9,15,.66); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border: 1px solid var(--line); border-radius: 14px; }
+  #top { position: fixed; top: calc(10px + var(--st)); left: 10px; right: 10px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; } #top > * { pointer-events: auto; } #top .sp { flex: 1; pointer-events: none; }
+  #where { padding: 8px 13px; max-width: min(430px, calc(100vw - 180px)); } #where b { display: block; font-size: 16px; line-height: 1.25; } #where span { color: var(--mut); font-size: 13px; }
+  #read { position: fixed; top: calc(var(--head, 66px) + 18px + var(--st)); left: 10px; padding: 8px 12px; display: grid; grid-template-columns: auto auto; gap: 1px 12px; font-size: 13px; } #read i { font-style: normal; color: var(--mut); } #read b { font: 500 13px "JetBrains Mono", monospace; text-align: right; white-space: nowrap; }
+  #cut { position: fixed; top: calc(var(--cut, 66px) + 18px + var(--st)); right: 10px; width: 172px; padding: 8px; text-align: center; } #cut canvas { width: 154px; height: 154px; display: block; }
+  #note { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--panel, 130px) + 20px + var(--sb)); max-width: min(560px, calc(100vw - 20px)); width: max-content; padding: 8px 14px; font-size: 14px; text-align: center; }
+  #note:empty { display: none; }
+  #panel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--sb)); max-width: calc(100vw - 20px); width: max-content; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; align-items: center; } .row::-webkit-scrollbar { display: none; } .row button { white-space: nowrap; flex: 0 0 auto; }
+  #ctl label { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 13px; white-space: nowrap; padding: 0 6px; min-height: 44px; } input[type=range] { accent-color: var(--gold); width: 120px; height: 28px; }
+  #stick { position: fixed; right: 18px; bottom: calc(var(--panel, 130px) + 26px + var(--sb)); width: 124px; height: 124px; border-radius: 50%; border: 1px solid var(--line); background: rgba(7,9,15,.4); touch-action: none; } #stick i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: rgba(223,188,114,.6); pointer-events: none; }
+  #load { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: var(--ob); transition: opacity .6s; z-index: 5; padding: 20px; } #load.off { opacity: 0; pointer-events: none; } #load b { color: var(--gold); font-size: 18px; }
+  dialog { max-width: min(620px, calc(100vw - 24px)); max-height: 82vh; overflow: auto; color: var(--iv); background: #0d1119; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; } dialog::backdrop { background: rgba(0,0,0,.6); } dialog h2 { margin: 0 0 8px; font-size: 18px; } dialog h3 { margin: 14px 0 4px; font-size: 15px; color: var(--gold); } dialog p { margin: 4px 0; } dialog a { color: #9fd0ff; }
+  body.bare #read, body.bare #cut, body.bare #note, body.bare #panel, body.bare #where, body.bare #info, body.bare #lang, body.bare #home { display: none; } [hidden] { display: none !important; }
+  @media (max-width: 640px) { #cut { width: 116px; padding: 6px; } #cut canvas { width: 102px; height: 102px; } #top { flex-wrap: wrap; } #where { order: 9; flex: 1 0 100%; max-width: none; padding: 7px 12px; } #where b { font-size: 15px; } #read { font-size: 12px; } #read b { font-size: 12px; } #note { font-size: 13px; } #panel { width: calc(100vw - 20px); } input[type=range] { width: 92px; } #top button { padding: 0 9px; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Cảnh nhìn từ khoang lái"></canvas>
+<div id="top">
+  <button id="home" aria-label="Về SkywardX">←</button>
+  <div id="where" class="glass"><b></b><span></span></div><div class="sp"></div>
+  <button id="lang">EN</button><button id="info" aria-label="Nguồn và ghi chú">ⓘ</button><button id="hide" aria-pressed="false">👁</button>
+</div>
+<div id="read" class="glass" aria-live="off"></div>
+<div id="cut" class="glass" hidden><canvas width="308" height="308"></canvas></div>
+<div id="note" class="glass" aria-live="polite"></div>
+<div id="stick" hidden><i></i></div>
+<div id="panel" class="glass"><div class="row" id="modes"></div><div class="row" id="places"></div><div class="row" id="ctl"></div></div>
+<dialog id="src"></dialog>
+<div id="load"><div><b>SkywardX</b><p></p></div></div>
+<script src="./assets/vendor/three.min.js"></script>
+<script src="./assets/explore/terrain.js"></script>
+<script src="./assets/explore/cockpit.js"></script>
+<script src="./assets/explore/dive.js"></script>
+<script src="./assets/explore/explore.js"></script>
+</body>
+</html>

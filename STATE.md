@@ -1,5 +1,15 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-163: bay sát địa hình, vào lòng hành tinh, đại dương dưới băng
+
+Nhánh `feat/sky-163-planet-flight` (tách từ `feat/sky-156-clean-dso-view`). Chủ app yêu cầu ngày 25/12/2026. **Bản thử, chỉ ở máy này, chưa gắn vào app, chưa có trong `tools/build-site.mjs`.**
+
+- [x] `explore.html` + `assets/explore/*.js`, dùng three.js sẵn có, không cần Blender hay Unreal. Bay: Sao Hỏa 4 nơi, Mặt Trăng 3, Sao Thủy 2. Vào lòng: Trái Đất, Sao Hỏa. Đại dương: Europa, Enceladus (sinh vật ghi rõ là giả định).
+- [x] `tools/build-explore-terrain.mjs` tạo `assets/explore/data/*.bin` (5,3 MB) từ ba file Zenodo trong `../sky-build`. Độ cao là số đo thật, chi tiết khoảng 15 km. Khe rãnh nhỏ hơn là mô phỏng.
+- [x] 5 bài mới ở `tests/explore-terrain.test.mjs`, toàn bộ Node 596/596. Chromium 1280 × 720 trên Intel UHD 620: 17-28 ms mỗi khung, không lỗi console.
+- [ ] Chủ app xem và quyết định có gắn vào app không. Nếu có: thêm nút ở Du hành, thêm vào `build-site.mjs`, `mobile/build.mjs`, `sw.js`, chuyển nguồn vào trang "Nguồn & giấy phép", viết bài e2e.
+- [ ] Đo trên điện thoại thật. Diêm Vương chưa bay được vì chưa có dữ liệu độ cao trên máy.
+
 ## Chân thực hơn: nhãn, Du hành, Diêm Vương, tàu vũ trụ
 
 Nhánh `feat/sky-156-clean-dso-view` (đã gộp `feat/sky-159-real-pluto-craft`). **Chủ app đồng ý ngày 25/12/2026: đã đẩy lên `main` ở `8ab596a`, `skywardx.pages.dev` đang chạy bản này.**

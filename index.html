@@ -1178,6 +1178,11 @@
                   <span>🧭</span>
                   <span id="ck-route-btn-lbl">Lộ trình</span>
                 </button>
+                <button id="ck-btn-explore" type="button" title="Fly low over real ground"
+                  class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(223,188,114,0.42)] text-[12px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
+                  <span>🏔</span>
+                  <span id="ck-explore-btn-lbl">Bay sát đất</span>
+                </button>
                 <button id="ck-btn-habitable" type="button" title="Potentially Habitable Worlds"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[12px] font-mono text-jade hover:bg-jade/15 transition flex items-center justify-center gap-1">
                   <span>🌍</span>
@@ -1856,6 +1861,12 @@
               <h3 id="ck-route-title" class="font-display text-lg text-gold">🧭 Lập Lộ Trình Bay Tự Do</h3>
               <button id="btn-close-route" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold">✕</button>
             </div>
+            <!-- SKY-166: the low flight, the trip to the core and Earth through time live on their own page -->
+            <button id="ck-explore-card" type="button" class="shrink-0 w-full text-left px-3 py-2 rounded-xl bg-gold/15 border border-gold/45 hover:bg-gold/25 transition flex items-center gap-3" style="min-height:52px">
+              <span class="text-lg" aria-hidden="true">🏔</span>
+              <span class="flex-1 min-w-0"><b id="ck-explore-title" class="block text-xs text-gold">Bay sát mặt đất</b><span id="ck-explore-sub" class="block text-[12px] text-muted leading-snug">Sao Hỏa, Mặt Trăng, Trái Đất thời xưa, lòng hành tinh</span></span>
+              <span class="text-gold" aria-hidden="true">→</span>
+            </button>
             <div id="ck-pick-block" class="p-2 rounded-xl bg-surface/85 border border-jade/35 space-y-2 text-xs">
               <div class="flex items-center justify-end gap-1.5">
                 <div class="flex shrink-0 rounded-lg overflow-hidden border border-gold/40 text-[12px] font-mono">
@@ -2840,6 +2851,7 @@
                 <p class="text-[11px] leading-snug text-muted"><span id="pluto-credits">Sao Diêm Vương: NASA/JHUAPL/SwRI, bản đồ màu toàn cầu New Horizons, SkywardX làm dịu màu. Charon: NASA/JHUAPL/SwRI/USGS, bản ghép toàn cầu 300 m (2017), SkywardX tô màu vùng cực</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener" class="text-gold underline"><span id="model-credits">Mô hình tàu vũ trụ: NASA 3D Resources (ISS: NASA/JSC IGOAL), rút gọn và chỉnh vật liệu bởi SkywardX</span></a> · <a href="./assets/craft/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <p class="text-[11px] leading-snug text-muted"><a href="./assets/dso/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline"><span id="dso-pic-credits">Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons</span> · CREDITS</a></p>
+                <p class="text-[11px] leading-snug text-muted"><span id="explore-credits">Bay sát mặt đất: độ cao Sao Hỏa (MOLA) và Mặt Trăng (LOLA) của M. A. Wieczorek, Sao Thủy của J. Maia; Trái Đất thời xưa: PALEOMAP PaleoDEM, C. R. Scotese &amp; N. Wright (2018). CC BY 4.0, SkywardX chỉnh lại. Lòng Trái Đất: PREM (Dziewonski &amp; Anderson, 1981). Lòng Sao Hỏa: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025)</span> · <a href="./assets/planets/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
                 <div id="dso-sources"></div>
                 <p class="text-[11px] leading-snug text-muted"><span id="voice-credits">Giọng hướng dẫn và kể chuyện: Piper — VAIS-1000 (CC BY 4.0), LJ Speech (public domain)</span> · <a href="./assets/audio/guides/CREDITS.md" target="_blank" rel="noopener" class="text-gold underline">CREDITS</a></p>
               </div>
@@ -3698,6 +3710,8 @@
           ckSurfaceChip: "🪐 Xuống bề mặt",
           ckOrbitBtn: "Soi 3D",
           ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
+          ckExploreBtn: "Bay sát đất", ckExploreTitle: "Bay sát mặt đất", ckExploreSub: "Sao Hỏa, Mặt Trăng, Trái Đất thời xưa, lòng hành tinh",
+          exploreCredits: "Bay sát mặt đất: độ cao Sao Hỏa (MOLA) và Mặt Trăng (LOLA) của M. A. Wieczorek, Sao Thủy của J. Maia; Trái Đất thời xưa: PALEOMAP PaleoDEM, C. R. Scotese & N. Wright (2018). CC BY 4.0, SkywardX chỉnh lại. Lòng Trái Đất: PREM (Dziewonski & Anderson, 1981). Lòng Sao Hỏa: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025)",
           ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
           ckOriginLbl: "Điểm xuất phát", ckDestLbl: "Điểm đến muốn tới",
           ckLaunchRoute: "🚀 Du hành",
@@ -4248,6 +4262,8 @@
           ckSurfaceChip: "🪐 Go to surface",
           ckOrbitBtn: "3D Zoom",
           ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
+          ckExploreBtn: "Low flight", ckExploreTitle: "Fly low over the ground", ckExploreSub: "Mars, the Moon, ancient Earth, inside planets",
+          exploreCredits: "Low flight: heights of Mars (MOLA) and the Moon (LOLA) by M. A. Wieczorek, of Mercury by J. Maia; ancient Earth: PALEOMAP PaleoDEMs, C. R. Scotese & N. Wright (2018). CC BY 4.0, adapted by SkywardX. Inside the Earth: PREM (Dziewonski & Anderson, 1981). Inside Mars: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025)",
           ckRouteTitle: "🧭 3D Space Route Planner",
           ckOriginLbl: "Departure Point", ckDestLbl: "Destination Target",
           ckLaunchRoute: "🚀 Launch",
@@ -23112,6 +23128,8 @@
         setTxt("tools-loc-change", t("locChange"));
         setTxt("ck-route-btn-lbl", t("ckRouteBtn"));
         setTxt("ck-hab-btn-lbl", t("ckHabBtn"));
+        setTxt("ck-explore-btn-lbl", t("ckExploreBtn")); setTxt("ck-explore-title", t("ckExploreTitle")); setTxt("ck-explore-sub", t("ckExploreSub"));
+        { const eb = $("ck-btn-explore"); if (eb) eb.title = t("ckExploreTitle"); }
         setTxt("ck-btn-info", t("ckInfoBtn"));
         const ckTgtBtn = $("ck-btn-target-route");
         if (ckTgtBtn) ckTgtBtn.title = t("ckTargetRouteHint");
@@ -23191,6 +23209,7 @@
         setTxt("ring-credits", t("ringCredit"));
         setTxt("pluto-credits", t("plutoCredits"));
         setTxt("model-credits", t("modelCredits"));
+        setTxt("explore-credits", t("exploreCredits"));
         setTxt("voice-credits", t("voiceCredit"));
         setTxt("pf-sources-title", state.lang === "en" ? "Sources & licences" : "Nguồn & giấy phép");
         setTxt("dso-pic-credits", state.lang === "en" ? "Astronomy pictures: ESO, NASA/ESA, Wikimedia Commons" : "Ảnh thiên văn: ESO, NASA/ESA, Wikimedia Commons");   // SKY-131
@@ -24726,6 +24745,9 @@
 
         // Cockpit Route Planner Sheet
         on("ck-btn-route", "click", openCockpitRouteSheet);
+        const openExplore = () => { location.href = "./explore.html"; };   // SKY-166
+        on("ck-btn-explore", "click", openExplore);
+        on("ck-explore-card", "click", openExplore);
         on("btn-close-route", "click", () => {
           const sh = $("cockpit-route-sheet");
           if (sh) sh.classList.add("hidden");

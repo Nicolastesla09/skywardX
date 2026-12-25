@@ -37,6 +37,8 @@ function replaceIn(file, from, to) {
 replaceIn("www/app/core/site-config.js", 'var BUILD = "";', `var BUILD = ${JSON.stringify(SITE)};`);
 cpSync("../feedback.html", "www/feedback.html");
 replaceIn("www/feedback.html", "<!-- native-api -->", `<script>window.SKYWARD_API_BASE = ${originEnv("SKYWARD_API_ORIGIN")};</script>`);
+// SKY-166: the low flight page; its data already travels with ../assets
+writeFileSync("www/explore.html", readFileSync("../explore.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 cpSync("mobile.css", "www/mobile.css");
 const html = readFileSync("../index.html", "utf8")
   .replace(/<dialog id="pricing-modal"[\s\S]*?<\/dialog>/, readFileSync("paywall.html", "utf8"))

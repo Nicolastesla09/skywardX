@@ -4734,3 +4734,37 @@ test("SKY-161: the cockpit planet wears Bề Mặt's surface (Earth with clouds)
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-166: Du hành opens the low flight page from its card and its side button, in the app's language, and Back returns to the app", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    for (const [lang, title, id] of [["vi", "Bay sát mặt đất", "ck-explore-card"], ["en", "Fly low over the ground", "ck-btn-explore"]]) {
+      const page = await browser.newPage({ viewport: { width: 360, height: 640 }, serviceWorkers: "block" });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript((lang) => { window.SKYWARD_API_BASE = "https://api.e2e.invalid"; localStorage.setItem("skw_firstrun_v1", "1"); if (!localStorage.getItem("skyward_lang_v1")) localStorage.setItem("skyward_lang_v1", lang); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); }, lang);
+      await page.route("https://api.e2e.invalid/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+      await page.goto(srv.url);
+      await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });
+      await page.evaluate(() => document.getElementById("btn-mode-cockpit").click());
+      await page.waitForFunction(() => !document.getElementById("cockpit-route-sheet").classList.contains("hidden"), null, { timeout: 30000 });
+      assert.equal(await page.textContent("#ck-explore-title"), title);
+      const h = await page.evaluate(() => document.getElementById("ck-explore-card").getBoundingClientRect().height);
+      assert.ok(h >= 44, "a finger-sized card: " + h);
+      if (id === "ck-btn-explore") { await page.click("#btn-close-route"); await page.click("#btn-rail-more"); }   // the side button sits in the tools menu
+      await page.click("#" + id);
+      await page.waitForURL(/\/explore\.html$/, { timeout: 30000 });
+      await page.waitForFunction(() => window.EXPLORE && window.EXPLORE.ready, null, { timeout: 180000 });
+      assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
+      // Android's Back: closes the notes first, then goes home; it never lets the app close
+      assert.equal(await page.evaluate(() => { document.getElementById("info").click(); return window.SkyBack.back(); }), true);
+      assert.equal(await page.evaluate(() => document.getElementById("src").open), false);
+      await page.evaluate(() => { window.SkyBack.back(); });
+      await page.waitForURL(/\/index\.html/, { timeout: 30000 });
+      await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

@@ -23,7 +23,7 @@ const api = httpsOrigin("SKYWARD_API_ORIGIN");
 // Start empty so a file removed from the sources cannot stay published.
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
-for (const path of ["index.html", "refresh.html", "feedback.html", "404.html", "assets", "app", "manifest.json", "sw.js", "LICENSE", "_headers"]) {
+for (const path of ["index.html", "refresh.html", "feedback.html", "explore.html", "404.html", "assets", "app", "manifest.json", "sw.js", "LICENSE", "_headers"]) {
   cpSync(path, "dist/" + path, { recursive: true });
 }
 

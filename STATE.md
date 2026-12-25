@@ -1,5 +1,12 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-174: bốn bộ phim, và việc tiếp theo SKY-175
+
+- [x] `films.html`, `assets/films/`: Vũ trụ, Mặt Trời, Trái Đất, Ngân Hà va Andromeda. Nút "Phim" cạnh nút Big Bang.
+- [ ] Xem lại phim trên cỡ điện thoại (dọc và ngang), chữ tiếng Anh, thêm nguồn vào trang Nguồn & giấy phép (`exploreCredits`).
+- [ ] SKY-175 (người dùng yêu cầu, chưa bắt đầu): trang bay có chế độ ẩn nút, số liệu hiện trên kính như HUD (`explore.html`, `assets/explore/explore.js`, `displays.js`); AI trên tàu nói bằng giọng máy (speechSynthesis, mượn `pickVoice` trong `assets/story-player.js`): độ cao, sắp tới nơi, cảnh báo va chạm, đã va chạm, thời tiết, nhảy không gian; có chuông báo khi máy không có giọng nói.
+- [ ] Chạy e2e đầy đủ cho SKY-170 tới SKY-175. Chưa đẩy lên GitHub (cần người dùng đồng ý).
+
 ## SKY-173: khoang lái như tàu thật
 
 Cùng nhánh, ngày 25/12/2026. Bố cục học theo ảnh buồng lái tàu con thoi, Dragon, Boeing 787, A350; hình tự dựng bằng mã, không chép ảnh hay logo.

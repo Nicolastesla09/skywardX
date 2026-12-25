@@ -1800,7 +1800,7 @@
               <div data-story-slot="system" class="sk-story-slot"></div>
               <div class="sk-head flex items-center gap-2 text-[12px] font-mono">
                 <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
-                <button id="cos-open" type="button" class="cos-open shrink-0">💥 Big Bang</button>
+                <button id="film-open" type="button" class="cos-open shrink-0">🎬 Phim</button><button id="cos-open" type="button" class="cos-open shrink-0">💥 Big Bang</button>
                 <button id="sys-level-story" type="button" class="story-btn hidden shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]" aria-label="Nghe chuyện">🔊</button>
                 <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
               </div>
@@ -23211,7 +23211,7 @@
         setTxt("ck-route-btn-lbl", t("ckRouteBtn"));
         setTxt("ck-hab-btn-lbl", t("ckHabBtn"));
         setTxt("ck-explore-title", t("ckExploreTitle")); setTxt("ck-explore-sub", t("ckExploreSub"));
-        setTxt("btn-explore-lbl", t("ckExploreBtn")); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } } askI18n();
+        setTxt("btn-explore-lbl", t("ckExploreBtn")); setTxt("film-open", state.lang === "en" ? "🎬 Films" : "🎬 Phim"); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } } askI18n();
         setTxt("ck-btn-info", t("ckInfoBtn"));
         const ckTgtBtn = $("ck-btn-target-route");
         if (ckTgtBtn) ckTgtBtn.title = t("ckTargetRouteHint");
@@ -24828,7 +24828,7 @@
         // Cockpit Route Planner Sheet
         on("ck-btn-route", "click", openCockpitRouteSheet);
         const openExplore = () => { location.href = "./explore.html" + exploreQuery(); };   // SKY-166, SKY-170
-        on("btn-explore", "click", openExplore); on("sys-card-explore", "click", openExplore);
+        on("film-open", "click", () => { location.href = "./films.html"; }); on("btn-explore", "click", openExplore); on("sys-card-explore", "click", openExplore);
         askInit();
         on("ck-explore-card", "click", openExplore);
         on("btn-close-route", "click", () => {

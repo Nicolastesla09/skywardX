@@ -59,5 +59,6 @@
   V.addEventListener("wheel", (e) => { e.preventDefault(); S.zoom = K.clamp(S.zoom * Math.exp(K.clamp(e.deltaY, -120, 120) * 0.0011), 0.25, 4); }, { passive: false }); V.addEventListener("dblclick", () => { S.yaw = S.pitch = 0; S.zoom = 1; });
   $("bar").addEventListener("pointermove", wake); addEventListener("resize", size); document.addEventListener("visibilitychange", () => { if (document.hidden && Snd.c) Snd.c.suspend(); else if (Snd.c && Snd.on) Snd.c.resume(); });
   addEventListener("keydown", (e) => { if (!S.set) return; const k = e.key; if (k === "Escape") menu(); else if (k === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); play(!S.on); } else if (e.target === $("seek")) return; else if (k === "ArrowRight") seek(S.t + 5); else if (k === "ArrowLeft") seek(S.t - 5); });
+  window.SkyBack = { back() { if ($("pick").hidden) menu(); else $("home").click(); return true; } };   // the Back key of Android
   window.FILMS = { S, frames: 0, ready: "", open, seek, play, get cam() { return cam3; } }; names(); cards(); requestAnimationFrame(loop); if (Q.get("film")) open(Q.get("film"), false).then(() => { if (Q.has("t")) seek(+Q.get("t")); });
 })();

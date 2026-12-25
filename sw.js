@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky175-1";
+const CACHE_NAME = "skywardx-v3.6-sky176-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -186,7 +186,7 @@ const CORE_ASSETS = [
 // ".html". A response that was redirected cannot answer a page load (the browser refuses it), so pages are
 // cached under one key each and stored as plain copies.
 const PAGES = { "/": "./index.html", "/index.html": "./index.html", "/feedback": "./feedback.html", "/feedback.html": "./feedback.html",
-  "/explore": "./explore.html", "/explore.html": "./explore.html", "/films": "./films.html", "/films.html": "./films.html", "/assets/privacy": "./assets/privacy.html", "/assets/privacy.html": "./assets/privacy.html" };
+  "/explore": "./explore.html", "/explore.html": "./explore.html", "/films": "./films.html", "/films.html": "./films.html", "/lab": "./lab.html", "/lab.html": "./lab.html", "/assets/privacy": "./assets/privacy.html", "/assets/privacy.html": "./assets/privacy.html" };
 const plain = (r) => r && r.redirected ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers }) : r;
 const unredirectPages = (cache) => Promise.all([...new Set(Object.values(PAGES))].map(async (key) => {
   const stored = await cache.match(key);

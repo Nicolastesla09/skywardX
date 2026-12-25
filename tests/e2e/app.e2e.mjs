@@ -656,7 +656,7 @@ test("SKY-046: reopening a sheet never scrolls the sky away; ▶ Chuyển độn
     await page.waitForTimeout(600);
     assert.equal(await page.evaluate(() => document.getElementById("system-controls").dataset.snap), "peek");
     // the physics lab dock sits on the bottom edge of the stage, no gap
-    await page.click("#btn-physics-lab");
+    await page.evaluate(() => document.getElementById("btn-physics-lab").click());
     await page.waitForTimeout(800);
     const gap = await page.evaluate(() => document.getElementById("sky-stage").getBoundingClientRect().bottom - document.getElementById("physics-lab-dock").getBoundingClientRect().bottom);
     assert.ok(gap >= 0 && gap <= 12, "dock flush with the bottom: gap " + gap);
@@ -687,7 +687,7 @@ test("SKY-046: reopening a sheet never scrolls the sky away; ▶ Chuyển độn
     await p2.waitForTimeout(600);
     await p2.evaluate(() => document.getElementById("sys-tgl-axes").click());
     await p2.evaluate(() => window.__skyDebug.sysSelect("Earth", true));
-    await p2.click("#btn-physics-lab");
+    await p2.evaluate(() => document.getElementById("btn-physics-lab").click());
     await p2.waitForTimeout(2500);
     const dock = await p2.evaluate(() => { const r = document.getElementById("physics-lab-dock").getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top }; });
     assert.ok(dock.w <= 480 && dock.h <= Math.min(900 * 0.62, 560), "compact dock on a PC: " + JSON.stringify(dock));   // SKY-117: the column's half step may be 62% / 560 px
@@ -1476,7 +1476,8 @@ test("SKY-069: on a phone the sky's chrome is lighter — no Full, no +/− (pin
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const ph = await shown(phone.page);
     for (const id of ["btn-toggle-fullscreen", "btn-zoom-in", "btn-zoom-out", "btn-guide"]) assert.ok(!ph.includes(id), id + " is hidden on a phone");
-    for (const id of ["btn-zoom-fit", "btn-view-reset", "btn-toggle-tools", "btn-physics-lab"]) assert.ok(ph.includes(id), id + " stays");
+    for (const id of ["btn-zoom-fit", "btn-view-reset", "btn-toggle-tools"]) assert.ok(ph.includes(id), id + " stays");
+    assert.ok(!ph.includes("btn-physics-lab"), "SKY-176: physics is not over the plain sky");
     await phone.page.tap("#btn-toggle-tools");
     assert.ok(await phone.page.isVisible("#btn-tools-guide"), "🗣 is in Lớp");
     assert.equal(await phone.page.getAttribute("#btn-tools-guide", "data-guide"), "auto");
@@ -5051,5 +5052,50 @@ test("SKY-172: the Milky Way is a glowing disc with a warm heart, blue arms and 
     }, [shot, c]);
     assert.ok(m.heart.r > m.heart.b * 1.2 && m.heart.r > 110, "a warm heart " + JSON.stringify(m)); assert.ok(m.arms.b > m.arms.r * 0.95 && m.arms.lit > 0.35 && m.arms.lit < 0.995, "arms and gaps " + JSON.stringify(m));
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-176: physics is not over the plain sky; round a world the app opens the experiment that fits it", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    { // the app: no physics over the plain sky; round a world, a button that opens that world
+      const { page, errors } = await openSky(browser, srv.url, 390, 844); const seen = () => page.evaluate(() => { const b = document.getElementById("btn-lab"); return !!b.offsetParent && b.getBoundingClientRect().height; });
+      assert.equal(await seen(), false, "not over the sky"); await page.click("#btn-toggle-tools"); assert.ok(await page.isVisible("#btn-physics-lab"), "formulas are in the tools"); await page.evaluate(() => document.getElementById("btn-physics-lab").click()); assert.ok(!(await page.isVisible("#sky-tools-popover")) && await page.isVisible("#physics-lab-dock")); await page.evaluate(() => document.getElementById("btn-close-physics-lab").click());
+      await page.evaluate(() => window.__skyDebug.openSystem({})); await page.waitForFunction(() => document.getElementById("btn-lab").offsetParent, null, { timeout: 20000 }); assert.deepEqual(errors, []);
+      await page.evaluate(() => document.getElementById("btn-lab").click()); await page.waitForURL(/lab\.html\?exp=orbit/, { timeout: 20000 }); await page.waitForFunction(() => window.LAB && window.LAB.S.ready === "orbit", null, { timeout: 60000 }); await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) test("SKY-176: the five experiments of the lab run at " + w + "x" + h + ", with the main button in reach", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+      const page = await browser.newPage({ viewport: { width: w, height: h } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|program/i.test(m.text())) bad.push(m.text().slice(0, 300)); }); await page.goto(srv.url.replace(/[^/]*$/, "") + "lab.html?low&exp=drop&world=mars");
+      for (const id of ["drop", "orbit", "hole", "worm", "fast"]) {
+        if (id !== "drop") await page.evaluate((id) => window.LAB.open(id), id); await page.waitForFunction((id) => window.LAB && window.LAB.S.ready === id && window.LAB.S.set, id, { timeout: 60000 }); const at = w + "x" + h + " " + id; if (id === "drop") assert.equal(await page.evaluate(() => window.LAB.S.set.state.world), "mars");
+        const small = await page.evaluate(() => [...document.querySelectorAll("button, .chk")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent)); assert.deepEqual(small, [], at + " buttons are big enough");
+        const m = await page.evaluate(() => { const r = document.querySelector("#ctl .main").getBoundingClientRect(), p = document.getElementById("panel").getBoundingClientRect(); return { in: r.bottom <= p.bottom && r.top >= p.top, wide: document.documentElement.scrollWidth }; }); assert.ok(m.in && m.wide <= w, at + " main button in reach " + JSON.stringify(m));
+        await page.click("#ctl .main"); await page.waitForTimeout(700); assert.ok((await page.textContent("#big")).length > 3, at);
+      }
+      await page.click("#lang"); assert.equal(await page.getAttribute("#ctl .main", "class"), "main"); assert.match(await page.textContent("#ctl .main"), /Fly|Depart/); assert.deepEqual(bad, [], w + "x" + h);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-174: the four films start without a fault", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    { const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|program/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
+      for (const f of ["universe", "sun", "earth", "collide"]) { await page.goto(srv.url.replace(/[^/]*$/, "") + "films.html?low&film=" + f); await page.waitForFunction(() => window.FILMS && window.FILMS.frames > 3, null, { timeout: 90000 }); } assert.deepEqual(bad, []); await page.close(); }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-175: the flight page can put its numbers on the windscreen, and the ship's AI writes what it says", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); await page.goto(srv.url.replace(/[^/]*$/, "") + "explore.html?lang=vi&world=mars&site=0");
+    await page.waitForFunction(() => window.EXPLORE && window.EXPLORE.ready && window.EXPLORE.frames > 2, null, { timeout: 180000 }); if (await page.locator("#start").isVisible()) await page.locator("#start").click();
+    await page.waitForFunction(() => document.getElementById("say").textContent.trim().length > 5, null, { timeout: 180000 });
+    await page.keyboard.press("h"); await page.waitForFunction(() => window.EXPLORE.view === "glass" && document.body.classList.contains("glasson"), null, { timeout: 60000 });
+    await page.evaluate(() => window.SkyBack.back()); assert.equal(await page.evaluate(() => window.EXPLORE.view), "full"); assert.deepEqual(bad, []);
   } finally { await browser.close(); await srv.close(); }
 });

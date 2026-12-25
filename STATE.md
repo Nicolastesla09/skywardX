@@ -1,11 +1,17 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-176: phòng thí nghiệm vật lý
+
+- [x] `lab.html`, `assets/lab/`: năm thí nghiệm (rơi và nhảy, phóng vệ tinh, ném vào hố đen, lỗ giun, gần tốc độ ánh sáng). Phép tính ở `physics.js`, kiểm bằng `tests/lab.test.mjs`.
+- [x] Nút Thí nghiệm chỉ hiện khi ngắm thiên thể, ở Vũ trụ và trong tàu. Bảng công thức cũ nằm trong Lớp (vòm trời) và trong Công cụ (`index.html`).
+- [ ] Ý tiếp theo: bay xuyên vào tinh vân có thật như Orion (chủ app gửi mẫu nebula-lab ngày 25/12/2026). Chưa làm, chờ chủ app đồng ý.
+
 ## SKY-174: bốn bộ phim, và việc tiếp theo SKY-175
 
 - [x] `films.html`, `assets/films/`: Vũ trụ, Mặt Trời, Trái Đất, Ngân Hà va Andromeda. Nút "Phim" cạnh nút Big Bang.
 - [x] Phim đã xem trên cỡ điện thoại dọc và ngang, chữ tiếng Anh, nguồn đã vào trang Nguồn & giấy phép.
 - [x] SKY-175: kính HUD ẩn nút (phím H hoặc nút con mắt) và AI trên tàu (`assets/explore/copilot.js`, `SkywardVoicePlugin.java`, chưa biên dịch được ở máy này vì không có Android SDK).
-- [ ] Chạy e2e đầy đủ cho SKY-170 tới SKY-175. Chưa đẩy lên GitHub (cần người dùng đồng ý).
+- [x] Chạy e2e đầy đủ cho SKY-170 tới SKY-176, rồi đẩy lên `main` (chủ app đã bảo "làm hết").
 
 ## SKY-173: khoang lái như tàu thật
 

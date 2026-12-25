@@ -436,10 +436,10 @@
     /* one rail width; the small round buttons share the first row */
     #sky-stage.sk-wide #sky-right-rail { width: var(--sk-rail); grid-template-columns: repeat(3, 1fr); justify-items: stretch; }
     #sky-stage.sk-wide #sky-right-rail > #btn-immersive, #sky-stage.sk-wide #sky-right-rail > #btn-toggle-fullscreen, #sky-stage.sk-wide #sky-right-rail > #btn-guide { width: 100%; height: 32px; border-radius: 10px; margin: 0; justify-content: center; }
-    #sky-stage.sk-wide #sky-right-rail > #btn-physics-lab { grid-column: 1 / -1; order: 1; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-lab { grid-column: 1 / -1; order: 1; }
     #sky-stage.sk-wide #sky-rail-scroll { order: 2; align-items: stretch; }
     #sky-stage.sk-wide #sky-rail-scroll > div:not(.hidden) { align-items: stretch; }
-    #sky-stage.sk-wide #sky-right-rail > #btn-physics-lab, #sky-stage.sk-wide #sky-rail-scroll button { width: 100%; justify-content: flex-start; text-align: left; margin-left: 0; margin-right: 0; flex: none; }
+    #sky-stage.sk-wide #sky-right-rail > #btn-lab, #sky-stage.sk-wide #sky-rail-scroll button { width: 100%; justify-content: flex-start; text-align: left; margin-left: 0; margin-right: 0; flex: none; }
     @media (min-width: 1024px) {
       #sky-search-bar-wrap { justify-content: center; }
       #sky-search-bar-wrap #btn-open-search { flex: 0 1 480px; }
@@ -1176,11 +1176,7 @@
                 </svg>
                 <span id="fs-btn-label" class="sk-sr">Full</span>
               </button>
-              <button id="btn-physics-lab" type="button" title="Physics Lab Dock"
-                class="px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.45)] text-[12px] font-mono text-gold hover:border-gold transition flex items-center justify-center gap-1">
-                <span>⚛</span>
-                <span id="physics-lab-btn-lbl">Vật lý</span>
-              </button>
+              <button id="btn-lab" type="button" class="hidden px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.45)] text-[12px] text-gold hover:border-gold transition flex items-center justify-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3M7.5 15h9"/></svg><span id="btn-lab-lbl">Thí nghiệm</span></button>
               <button id="btn-guide" type="button" data-guide="auto" class="guide-btn guide-btn-rail" aria-label="Nghe hướng dẫn" title="Nghe hướng dẫn"><span aria-hidden="true">🗣</span></button>
               <div id="sky-rail-scroll">
               <div id="sky-right-sky-group" class="flex flex-col gap-1.5 items-end">
@@ -1226,6 +1222,7 @@
                   <span>🪐</span>
                   <span id="ck-btn-orbit-lbl">Soi 3D</span>
                 </button>
+                <button type="button" data-lab-dock class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">⚛ Công thức</button>
               </div>
               <div id="sky-right-orbit-group" class="hidden flex flex-col gap-1.5 items-end">
                 <button id="orb-btn-target" type="button" title="Switch Planet"
@@ -1261,6 +1258,7 @@
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(229,193,108,0.35)] text-[12px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
                   <span id="orb-system-lbl">☀ Hệ MT</span>
                 </button>
+                <button type="button" data-lab-dock class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">⚛ Công thức</button>
               </div>
               <div id="sky-right-system-group" class="hidden flex flex-col gap-1.5 items-end">
                 <button id="sys-tgl-orbits" type="button" title="🪐 Quỹ đạo" aria-pressed="true"
@@ -1347,6 +1345,10 @@
                 <button id="btn-tools-ceiling" type="button"
                   class="col-span-2 px-2 py-1.5 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
                   <span>🌌</span><span id="btn-tools-ceiling-lbl">Chiếu trần</span>
+                </button>
+                <button id="btn-physics-lab" type="button"
+                  class="col-span-2 px-2 py-1.5 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                  <span aria-hidden="true">⚛</span><span id="physics-lab-btn-lbl">Công thức & âm thanh</span>
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
@@ -3754,7 +3756,7 @@
           ckOrbitBtn: "Soi 3D",
           ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
           ckExploreBtn: "Khám phá", ckExploreTitle: "Bay sát mặt đất", ckExploreSub: "Sao Hỏa, Mặt Trăng, Trái Đất thời xưa, lòng hành tinh",
-          exploreCredits: "Bay sát mặt đất: độ cao Sao Hỏa (MOLA) và Mặt Trăng (LOLA) của M. A. Wieczorek, Sao Thủy của J. Maia; các nơi nổi bật: MOLA, MESSENGER và Viking (NASA, USGS), LOLA và LROC (NASA), Trái Đất từ Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; EU-DEM của Copernicus; © Kartverket; LINZ; Geoscience Australia; Áo, Canada, Mexico, Anh, xem CREDITS) và Blue Marble (NASA GIBS); Trái Đất thời xưa: PALEOMAP PaleoDEM, C. R. Scotese & N. Wright (2018). CC BY 4.0, SkywardX chỉnh lại. Lòng Trái Đất: PREM (Dziewonski & Anderson, 1981). Lòng Sao Hỏa: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Đá nhỏ, âm thanh và thời tiết là mô phỏng, không phải dự báo. Bước nhảy, chuyến về quá khứ, súng và sinh vật dưới băng là giả định; đến nay chưa tìm thấy sự sống ngoài Trái Đất. Phim: quỹ đạo Ngân Hà và Andromeda tính từ khối lượng và vận tốc đo được (van der Marel 2012; khả năng va chạm khoảng 50%: Sawala 2025); đời Mặt Trời theo Schröder & Smith (2008); vũ trụ theo Planck (2018). Không liên kết với SpaceX.",
+          exploreCredits: "Bay sát mặt đất: độ cao Sao Hỏa (MOLA) và Mặt Trăng (LOLA) của M. A. Wieczorek, Sao Thủy của J. Maia; các nơi nổi bật: MOLA, MESSENGER và Viking (NASA, USGS), LOLA và LROC (NASA), Trái Đất từ Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; EU-DEM của Copernicus; © Kartverket; LINZ; Geoscience Australia; Áo, Canada, Mexico, Anh, xem CREDITS) và Blue Marble (NASA GIBS); Trái Đất thời xưa: PALEOMAP PaleoDEM, C. R. Scotese & N. Wright (2018). CC BY 4.0, SkywardX chỉnh lại. Lòng Trái Đất: PREM (Dziewonski & Anderson, 1981). Lòng Sao Hỏa: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Đá nhỏ, âm thanh và thời tiết là mô phỏng, không phải dự báo. Bước nhảy, chuyến về quá khứ, súng và sinh vật dưới băng là giả định; đến nay chưa tìm thấy sự sống ngoài Trái Đất. Phim: quỹ đạo Ngân Hà và Andromeda tính từ khối lượng và vận tốc đo được (van der Marel 2012; khả năng va chạm khoảng 50%: Sawala 2025); đời Mặt Trời theo Schröder & Smith (2008); vũ trụ theo Planck (2018). Thí nghiệm: khối lượng và bán kính các thiên thể theo NASA Planetary Fact Sheet; hình lỗ giun theo O. James và cộng sự (2015), lỗ giun là giả thuyết. Không liên kết với SpaceX.",
           ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
           ckOriginLbl: "Điểm xuất phát", ckDestLbl: "Điểm đến muốn tới",
           ckLaunchRoute: "🚀 Du hành",
@@ -4306,7 +4308,7 @@
           ckOrbitBtn: "3D Zoom",
           ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
           ckExploreBtn: "Explore", ckExploreTitle: "Fly low over the ground", ckExploreSub: "Mars, the Moon, ancient Earth, inside planets",
-          exploreCredits: "Low flight: heights of Mars (MOLA) and the Moon (LOLA) by M. A. Wieczorek, of Mercury by J. Maia; famous places: MOLA, MESSENGER and Viking (NASA, USGS), LOLA and LROC (NASA), Earth from Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; Copernicus EU-DEM; © Kartverket; LINZ; Geoscience Australia; Austria, Canada, Mexico, UK, see CREDITS) and Blue Marble (NASA GIBS); ancient Earth: PALEOMAP PaleoDEMs, C. R. Scotese & N. Wright (2018). CC BY 4.0, adapted by SkywardX. Inside the Earth: PREM (Dziewonski & Anderson, 1981). Inside Mars: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Small rocks, sounds and weather are simulated, not a forecast. The jumps, travel to the past, the gun and life under the ice are hypothetical; no life has been found beyond the Earth so far. Films: the orbits of the Milky Way and Andromeda are computed from measured masses and speeds (van der Marel 2012; chance of a merger about 50%: Sawala 2025); the life of the Sun follows Schröder & Smith (2008); the universe follows Planck (2018). Not affiliated with SpaceX.",
+          exploreCredits: "Low flight: heights of Mars (MOLA) and the Moon (LOLA) by M. A. Wieczorek, of Mercury by J. Maia; famous places: MOLA, MESSENGER and Viking (NASA, USGS), LOLA and LROC (NASA), Earth from Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; Copernicus EU-DEM; © Kartverket; LINZ; Geoscience Australia; Austria, Canada, Mexico, UK, see CREDITS) and Blue Marble (NASA GIBS); ancient Earth: PALEOMAP PaleoDEMs, C. R. Scotese & N. Wright (2018). CC BY 4.0, adapted by SkywardX. Inside the Earth: PREM (Dziewonski & Anderson, 1981). Inside Mars: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Small rocks, sounds and weather are simulated, not a forecast. The jumps, travel to the past, the gun and life under the ice are hypothetical; no life has been found beyond the Earth so far. Films: the orbits of the Milky Way and Andromeda are computed from measured masses and speeds (van der Marel 2012; chance of a merger about 50%: Sawala 2025); the life of the Sun follows Schröder & Smith (2008); the universe follows Planck (2018). Experiments: masses and radii of the worlds from the NASA Planetary Fact Sheets; the wormhole follows O. James et al. (2015), and wormholes are a hypothesis. Not affiliated with SpaceX.",
           ckRouteTitle: "🧭 3D Space Route Planner",
           ckOriginLbl: "Departure Point", ckDestLbl: "Destination Target",
           ckLaunchRoute: "🚀 Launch",
@@ -22982,6 +22984,14 @@
         const id = m === "orbit3d" ? state.orbit.targetId : m === "system3d" ? state.sys.selectedId : m === "cockpit3d" ? state.cockpit.targetId : (state.lockedTarget && state.lockedTarget.id);
         return exploreOf(id) || "?pick=1";
       }
+      /* SKY-176: the experiment that fits what is on screen */
+      function labQuery() {
+        const m = state.skyMode, id = m === "orbit3d" ? state.orbit.targetId : m === "system3d" ? state.sys.selectedId : "", k = String(id || "").toLowerCase();
+        if (m === "cockpit3d") return "?exp=fast";
+        const bh = MASTER_BLACKHOLES.find((b) => b.id === id); if (bh) return "?exp=hole&hole=" + (bh.bh.massSun < 1e4 ? "stellar" : bh.bh.massSun < 1e8 ? "sgr" : "m87");
+        if (m === "orbit3d" && ["earth", "moon", "mars", "venus", "mercury", "titan", "pluto"].includes(k)) return "?exp=drop&world=" + k;
+        return "?exp=orbit" + (["earth", "moon", "mars", "jupiter"].includes(k) ? "&world=" + k : "");
+      }
       function exploreOf(id) {
         const k = String(id || "").toLowerCase();
         if (["mars", "moon", "mercury", "earth"].includes(k)) return "?world=" + k;
@@ -25725,13 +25735,12 @@
         // SKY-111: the line under SkywardX is the app's name, the same in every mode (owner's decision)
         setTxt("brand-subtitle", t("brandSub"));
 
-        const labBtn = $("btn-physics-lab");
-        if (labBtn) {
-          const hideBtn = isCeiling || state.immersive;
-          labBtn.classList.toggle("hidden", hideBtn);
-          labBtn.classList.toggle("border-jade", !!state.physicsLabOpen);
-        }
-        setTxt("physics-lab-btn-lbl", isEn ? "Lab" : "Vật lý");
+        /* SKY-176: experiments only where they belong (a world, the Solar System, the ship), not over the plain sky */
+        const labBtn = $("btn-lab");
+        if (labBtn) { labBtn.classList.toggle("hidden", isSkyView || isCeiling || !!state.immersive); labBtn.title = isEn ? "Play with the physics of this place" : "Chơi thử vật lý của nơi này"; }
+        setTxt("btn-lab-lbl", isEn ? "Experiments" : "Thí nghiệm");
+        setTxt("physics-lab-btn-lbl", isEn ? "Formulas & sound" : "Công thức & âm thanh");
+        document.querySelectorAll("[data-lab-dock]").forEach((b) => { b.textContent = isEn ? "⚛ Formulas" : "⚛ Công thức"; });
 
         const relPill = $("ck-rel-hud-pill");
         if (relPill) relPill.classList.toggle("hidden", !isCockpit || !state.physics.relOn);
@@ -26653,7 +26662,9 @@
         });
 
         ensureLabControllers();
-        on("btn-physics-lab", "click", () => openPhysicsLab());
+        on("btn-physics-lab", "click", () => { const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden"); openPhysicsLab(); });
+        document.querySelectorAll("[data-lab-dock]").forEach((b) => b.addEventListener("click", () => openPhysicsLab()));
+        on("btn-lab", "click", () => { location.href = "./lab.html" + labQuery(); });
         on("btn-close-physics-lab", "click", () => openPhysicsLab(false));
         ["spectrum", "relativity", "bh", "media"].forEach((key) => {
           on(`pl-tab-${key}`, "click", () => {

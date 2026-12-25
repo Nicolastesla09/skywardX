@@ -6997,7 +6997,7 @@
       if (!T.m4) T.m4 = new THREE.Matrix4();
       // Orbit rig around the destination at (0,0,-22). At lon=lat=0, zoom=1 it equals the old fixed cockpit view.
       const oLo = (p.ckOrbitLonDeg || 0) * DEG, oLa = (p.ckOrbitLatDeg || 0) * DEG;
-      const camD = 22 / Math.max(1, p.ckCamZoom || 1);
+      const camD = 22 / Math.max(0.25, p.ckCamZoom || 1);   // SKY-168: CK_MIN_ZOOM of index.html
       const rigP = T.v1.set(Math.cos(oLa) * Math.sin(oLo), Math.sin(oLa), Math.cos(oLa) * Math.cos(oLo)).multiplyScalar(camD).add(T.v2.set(0, 0, -22));
       ck.rig.position.copy(rigP);
       ck.rig.quaternion.setFromEuler(T.e1.set(-oLa, oLo, 0, "YXZ"));

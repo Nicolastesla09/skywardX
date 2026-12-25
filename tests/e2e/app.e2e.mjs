@@ -4768,3 +4768,33 @@ test("SKY-166: Du hành opens the low flight page from its card and its side but
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-168: Du hành zooms out as well as in, parked and on arrival, without undoing the trip; ⤢ brings the usual distance back", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 1280, 720);
+    await page.evaluate(() => document.getElementById("btn-mode-cockpit").click());
+    await page.waitForFunction(() => !document.getElementById("cockpit-route-sheet").classList.contains("hidden"), null, { timeout: 30000 });
+    await page.click("#btn-close-route");
+    const st = () => page.evaluate(() => { const c = window.__skyDebug.getCockpitState(); return { z: c.camZoom, p: c.progress, phase: c.phase }; });
+    for (const where of ["parked", "Saturn"]) {
+      if (where !== "parked") await page.evaluate((id) => window.__skyDebug.startCockpit(id, 1), where);
+      await page.waitForFunction((w) => { const c = window.__skyDebug.getCockpitState(); return w === "parked" ? c.phase === "parked" : c.progress >= 0.995; }, where, { timeout: 30000 });
+      const a = await st();
+      await page.mouse.move(640, 330);
+      await page.mouse.wheel(0, 400);
+      await page.waitForFunction(() => window.__skyDebug.getCockpitState().camZoom < 0.95, null, { timeout: 15000 });
+      for (let i = 0; i < 12; i++) await page.click("#btn-zoom-out");
+      const far = await st();
+      assert.ok(far.z >= 0.25 && far.z < 0.3, where + " backs off to the limit " + JSON.stringify(far));
+      assert.deepEqual([far.p, far.phase], [a.p, a.phase], where + ": the trip stays where it was");
+      await page.click("#btn-zoom-fit");
+      assert.equal((await st()).z, 1, where + " fits again");
+      await page.click("#btn-zoom-in");
+      assert.ok((await st()).z > 1.2, where + " still zooms in");
+      await page.click("#btn-zoom-fit");
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});

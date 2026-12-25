@@ -15124,7 +15124,9 @@
         const bh = r && r.destObj && r.destObj.type === "blackhole";
         return Math.max(1, Math.min(60, 22 / (ckHeroRadius() * (bh ? 4.0 : 1.35))));
       }
-      /* f > 1 = closer. One "approach" axis: progress first, then dolly in; reverse for f < 1. */
+      const CK_MIN_ZOOM = 0.25;   // SKY-168: the camera may back off to four times the usual distance (sky-webgl reads the same limit)
+      /* f > 1 = closer. On the way, zooming moves the ship along the route. In orbit and on arrival it moves only the
+         camera, in both directions: zooming out never undoes the trip. */
       /* SKY-055: zoom-in factor for one wheel event, from how far it scrolled (pixels, lines or pages) */
       function wheelZoomK(e) {
         const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
@@ -15136,7 +15138,7 @@
         state.slewingTo = null;
         const m = state.skyMode;
         if (m === "globe3d") state.targetGlobeZoom = 1.0;
-        else if (m === "cockpit3d") { const ck = state.cockpit; if (ck.camZoom > 1.0001) ckZoomBy(1 / ck.camZoom); }
+        else if (m === "cockpit3d") { const ck = state.cockpit; ck.camZoom = 1; }
         else if (m === "system3d") { const s = state.sys; if (!s.dist) s.dist = sysHomeDist(); s.targetDist = sysHomeDist(); }
         else if (m === "orbit3d") { state.orbit.targetDist = orbHomeDist(); state.orbit.tween = null; syncOrbitControlsUI(); }
         else state.fovTarget = 92;
@@ -15145,18 +15147,22 @@
         const ck = state.cockpit;
         if (!(f > 0) || !Number.isFinite(f)) return;
         if (ck.phase === "parked") {
-          ck.camZoom = Math.max(1, Math.min(ckMaxZoom(), ck.camZoom * f));
+          ck.camZoom = Math.max(CK_MIN_ZOOM, Math.min(ckMaxZoom(), ck.camZoom * f));
           return;
         }
         if (f > 1) {
-          if (ck.progress < 0.995) {
+          if (ck.camZoom < 0.9999) {
+            ck.camZoom = Math.min(ckMaxZoom(), ck.camZoom * f);
+          } else if (ck.progress < 0.995) {
             ck.progress = Math.min(1, ck.progress + Math.log(f) * 0.35);
             if (ck.progress >= 1) ck.flying = false;
           } else {
             ck.camZoom = Math.min(ckMaxZoom(), ck.camZoom * f);
           }
         } else if (ck.camZoom > 1.0001) {
-          ck.camZoom = Math.max(1, ck.camZoom * f);
+          ck.camZoom = Math.max(ck.progress >= 0.995 ? CK_MIN_ZOOM : 1, ck.camZoom * f);
+        } else if (ck.progress >= 0.995 || ck.progress <= 0 || ck.camZoom < 0.9999) {
+          ck.camZoom = Math.max(CK_MIN_ZOOM, ck.camZoom * f);
         } else {
           ck.progress = Math.max(0, ck.progress + Math.log(f) * 0.35);
         }
@@ -15171,7 +15177,7 @@
       }
       function ckCamWorldPos() {
         const ck = state.cockpit, lo = ck.orbitLonDeg * DEG, la = ck.orbitLatDeg * DEG;
-        const d = 22 / Math.max(1, ck.camZoom);
+        const d = 22 / Math.max(CK_MIN_ZOOM, ck.camZoom);
         return { x: Math.cos(la) * Math.sin(lo) * d, y: Math.sin(la) * d, z: Math.cos(la) * Math.cos(lo) * d - 22 };
       }
       function ckResetOrbit(keepZoom) {
@@ -15608,7 +15614,7 @@
           const back = window.SkyDsoApp && window.SkyDsoApp.has(targetObj) ? window.SkyDsoApp.settle("ck", ck.orbitLonDeg, ck.orbitLatDeg, dt) : null;
           if (back) { ck.orbitLonDeg = back.lon; ck.orbitLatDeg = back.lat; ck.orbitVelLon = 0; ck.orbitVelLat = 0; }
         }
-        ck.camZoom = Math.max(1, Math.min(ckMaxZoom(), ck.camZoom));
+        ck.camZoom = Math.max(CK_MIN_ZOOM, Math.min(ckMaxZoom(), ck.camZoom));
 
         const yaw = ck.lookYawDeg || 0;
         const pitch = ck.lookPitchDeg || 0;

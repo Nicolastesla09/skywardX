@@ -18,16 +18,22 @@
   #read { position: fixed; top: calc(var(--head, 66px) + 18px + var(--st)); left: 10px; padding: 8px 12px; display: grid; grid-template-columns: auto auto; gap: 1px 12px; font-size: 13px; } #read i { font-style: normal; color: var(--mut); } #read b { font: 500 13px "JetBrains Mono", monospace; text-align: right; white-space: nowrap; }
   #cut { position: fixed; top: calc(var(--cut, 66px) + 18px + var(--st)); right: 10px; width: 172px; padding: 8px; text-align: center; } #cut canvas { width: 154px; height: 154px; display: block; }
   #note { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--panel, 130px) + 20px + var(--sb)); max-width: min(560px, calc(100vw - 20px)); width: max-content; padding: 8px 14px; font-size: 14px; text-align: center; }
-  #note:empty { display: none; }
+  #note:empty { display: none; } body.touch #note { bottom: calc(var(--panel, 130px) + 236px + var(--sb)); }
   #panel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--sb)); max-width: calc(100vw - 20px); width: max-content; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
   .row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; align-items: center; } .row::-webkit-scrollbar { display: none; } .row button { white-space: nowrap; flex: 0 0 auto; }
   #ctl label { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 13px; white-space: nowrap; padding: 0 6px; min-height: 44px; } input[type=range] { accent-color: var(--gold); width: 120px; height: 28px; }
   #stick { position: fixed; right: 18px; bottom: calc(var(--panel, 130px) + 26px + var(--sb)); width: 124px; height: 124px; border-radius: 50%; border: 1px solid var(--line); background: rgba(7,9,15,.4); touch-action: none; } #stick i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: rgba(223,188,114,.6); pointer-events: none; }
+  #stick { left: 18px; right: auto; }
+  #pad { position: fixed; right: 14px; bottom: calc(var(--panel, 64px) + 22px + var(--sb)); display: grid; grid-template-columns: auto auto; gap: 10px; touch-action: none; user-select: none; -webkit-user-select: none; } #pad button { width: 74px; height: 74px; border-radius: 50%; padding: 0; display: grid; place-content: center; line-height: 1.1; touch-action: none; -webkit-touch-callout: none; } #pad button { background: rgba(7,9,15,.5); border-color: rgba(244,240,232,.4); } #pad b { font-size: 24px; font-weight: 400; } #pad span { font-size: 11.5px; } #pad button.on { background: rgba(223,188,114,.45); border-color: var(--gold); } #p-boost { grid-column: 2; width: 86px !important; height: 86px !important; } #p-fire { align-self: end; } #p-hop { grid-column: 2; justify-self: center; width: 58px !important; height: 58px !important; }
+  #aim { position: fixed; left: 50%; top: 44%; width: 38px; height: 38px; margin: -19px 0 0 -19px; pointer-events: none; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(0,0,0,.35); } #aim::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #ffd58a; box-shadow: 0 0 3px #000; } #aim.hot { border-color: #ffb35c; transform: scale(.82); }
+  body.mouse canvas#view { cursor: none; }
+  #atlas { width: min(880px, calc(100vw - 20px)); max-width: none; max-height: 90vh; padding: 14px 16px 18px; } .ahead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .ahead h2 { margin: 0; } #atlas .row { margin-bottom: 8px; } #mapbox { position: relative; } #amap { width: 100%; aspect-ratio: 2; display: block; border-radius: 12px; border: 1px solid var(--line); cursor: crosshair; background: #000; } #a-tip { color: var(--mut); font-size: 13px; margin: 6px 0 4px; } #places h3 { margin: 12px 0 6px; } #places .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px; } #places .grid button { text-align: left; padding: 8px 12px; line-height: 1.25; }
+  @media (min-width: 900px) { #atlas[open] { width: min(1180px, calc(100vw - 40px)); display: grid; grid-template-columns: 1.45fr 1fr; column-gap: 16px; align-items: start; overflow: hidden; } .ahead, #modes, #worlds, #eras { grid-column: 1 / -1; min-width: 0; } #places { max-height: min(480px, calc(90vh - 250px)); overflow: auto; } #places h3:first-child { margin-top: 0; } #mapbox[hidden] ~ #places { grid-column: 1 / -1; } #places .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
   #load { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: var(--ob); transition: opacity .6s; z-index: 5; padding: 20px; } #load.off { opacity: 0; pointer-events: none; } #load b { color: var(--gold); font-size: 18px; }
   dialog { max-width: min(620px, calc(100vw - 24px)); max-height: 82vh; overflow: auto; color: var(--iv); background: #0d1119; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; } dialog::backdrop { background: rgba(0,0,0,.6); } dialog h2 { margin: 0 0 8px; font-size: 18px; } dialog h3 { margin: 14px 0 4px; font-size: 15px; color: var(--gold); } dialog p { margin: 4px 0; } dialog a { color: #9fd0ff; }
-  body.bare #read, body.bare #cut, body.bare #note, body.bare #panel, body.bare #where, body.bare #info, body.bare #lang, body.bare #home { display: none; } [hidden] { display: none !important; }
-  body.hop #read { display: none; } @media (min-width: 1100px) { body.hop #note { top: calc(var(--head, 66px) + 18px + var(--st)); bottom: auto; } }
-  @media (max-width: 640px) { #cut { width: 116px; padding: 6px; } #cut canvas { width: 102px; height: 102px; } #top { flex-wrap: wrap; } #where { order: 9; flex: 1 0 100%; max-width: none; padding: 7px 12px; } #where b { font-size: 15px; } #read { font-size: 12px; } #read b { font-size: 12px; } #note { font-size: 13px; } #panel { width: calc(100vw - 20px); } input[type=range] { width: 92px; } #top button { padding: 0 9px; } }
+  body.bare #read, body.bare #cut, body.bare #note, body.bare #panel, body.bare #where, body.bare #info, body.bare #lang, body.bare #home, body.bare #pad, body.bare #stick, body.bare #aim { display: none; } [hidden] { display: none !important; }
+  body.hop #read { display: none; } @media (min-width: 900px) { #note { top: calc(var(--head, 66px) + 18px + var(--st)); bottom: auto; max-width: min(560px, calc(100vw - 580px)); } }
+  @media (max-width: 640px) { #cut { width: 116px; padding: 6px; } #cut canvas { width: 102px; height: 102px; } #top { flex-wrap: wrap; } #where { order: 9; flex: 1 0 100%; max-width: none; padding: 7px 12px; } #where b { font-size: 15px; } #read { font-size: 12px; } #read b { font-size: 12px; } #note { font-size: 13px; } #panel { width: calc(100vw - 20px); } input[type=range] { width: 92px; } #top button { padding: 0 9px; } #places .grid { grid-template-columns: 1fr 1fr; } } @media (max-height: 480px) { body.touch #note { bottom: auto; top: calc(10px + var(--st)); max-width: 40vw; } #where span { display: none; } #pad button { width: 62px; height: 62px; } #p-boost { width: 72px !important; height: 72px !important; } #stick { bottom: calc(var(--panel, 64px) + 14px + var(--sb)); } }
 </style>
 </head>
 <body>
@@ -40,16 +46,25 @@
 <div id="read" class="glass" aria-live="off"></div>
 <div id="cut" class="glass" hidden><canvas width="308" height="308"></canvas></div>
 <div id="note" class="glass" aria-live="polite"></div>
+<div id="aim" aria-hidden="true" hidden></div>
 <div id="stick" hidden><i></i></div>
-<div id="panel" class="glass"><div class="row" id="modes"></div><div class="row" id="places"></div><div class="row" id="eras"></div><div class="row" id="ctl"></div></div>
+<div id="pad" hidden><button id="p-hop" type="button"><b>✦</b><span></span></button><button id="p-fire" type="button"><b>💥</b><span></span></button><button id="p-boost" type="button"><b>🚀</b><span></span></button></div>
+<div id="panel" class="glass"><div class="row" id="ctl"></div></div>
+<dialog id="atlas"><div class="ahead"><h2 id="a-title"></h2><button id="a-close" type="button">✕</button></div><div class="row" id="modes"></div><div class="row" id="worlds"></div><div class="row" id="eras"></div><div id="mapbox"><canvas id="amap" width="1440" height="720"></canvas><p id="a-tip"></p></div><div id="places"></div></dialog>
 <dialog id="src"></dialog>
 <div id="load"><div><b>SkywardX</b><p></p></div></div>
 <script src="./assets/vendor/three.min.js"></script>
 <script src="./app/core/comfort.js"></script>
+<script src="./assets/vendor/astronomy.browser.min.js"></script>
+<script src="./assets/orbit-realtime.js"></script>
+<script src="./assets/explore/patches.js"></script>
 <script src="./assets/explore/eras.js"></script>
 <script src="./assets/explore/terrain.js"></script>
 <script src="./assets/explore/cockpit.js"></script>
 <script src="./assets/explore/jump.js"></script>
+<script src="./assets/explore/sound.js"></script>
+<script src="./assets/explore/weather.js"></script>
+<script src="./assets/explore/blast.js"></script>
 <script src="./assets/explore/dive.js"></script>
 <script src="./assets/explore/explore.js"></script>
 </body>

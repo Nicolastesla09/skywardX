@@ -154,6 +154,7 @@
 | 144 | `SKY-166` | Du hành opens `explore.html` from a card in the planner and a button in its tools; the page is in the web and Android builds, Back returns to the app, credits moved to the sources page | P1 | Pushed to `main` | Claude |
 | 145 | `SKY-167` | Universe map: Mars and the Moon no longer burn out on any side or date, white ice keeps its colour; e2e tests wait for the condition instead of a fixed pause | P1 | Branch `fix/sky-167-mars-ice-steady-tests` | Claude |
 | 146 | `SKY-168` | Du hành zooms out (to a quarter) as well as in, parked and on arrival, without moving the ship back | P0 | Branch `fix/sky-167-mars-ice-steady-tests` | Claude |
+| 147 | `SKY-169` | Flight page as a game: 30 famous places with sharp measured ground (Olympus Mons, 21 on Earth), a map to fly anywhere, the real Sun, simulated weather, cabin sound, gun, boost and jump on Space or touch buttons, textured cabin | P1 | Branch `feat/sky-169-flight-game` | Claude |
 
 ## External Infrastructure Pending Owner Action (Outside Repo)
 1. Provision Cloudflare D1 database (`wrangler d1 create skywardx-licenses`) and set `database_id` in `worker/wrangler.toml`, then apply `worker/schema.sql`.

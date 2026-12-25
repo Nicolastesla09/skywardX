@@ -4804,6 +4804,69 @@ test("SKY-166: Du hành opens the low flight page from its card and its side but
   } finally { await browser.close(); await srv.close(); }
 });
 
+test("SKY-169: the flight page plays like a game: Space, mouse and fingers steer, speed up, fire and jump; the map takes you anywhere", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  const wait = (page, f, a) => page.waitForFunction(f, a, { timeout: 180000 });
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 560 }, serviceWorkers: "block" }), errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(srv.url.replace(/[^/]*$/, "") + "explore.html?lang=vi&world=mars&site=0");
+    await wait(page, () => window.EXPLORE && window.EXPLORE.ready && window.EXPLORE.frames > 2);
+    assert.equal(await page.evaluate(() => window.EXPLORE.flight.patch.p.id), "valles", "the sharp ground is there on arrival");
+    assert.equal(await page.locator("input[type=range]").count(), 0, "no Sun slider and no speed slider");
+    assert.equal(await page.evaluate(() => window.EXPLORE.sound.c), null, "silent until a key or a click");
+    await page.keyboard.down("Space");
+    await wait(page, () => window.EXPLORE.flight.boost > 0.3);
+    await page.keyboard.up("Space");
+    assert.ok(await page.evaluate(() => !!window.EXPLORE.sound.c), "a key starts the sound");
+    const head = await page.evaluate(() => window.EXPLORE.flight.head);
+    await page.keyboard.down("d");
+    await wait(page, (h) => window.EXPLORE.flight.head - h > 0.03, head);
+    await page.keyboard.up("d");
+    await page.evaluate(() => { const f = window.EXPLORE.flight; f.alt = f.gnd + 160; });
+    await page.mouse.move(450, 330);
+    await page.mouse.down();
+    await wait(page, () => window.EXPLORE.flight.hits.length > 0);
+    await page.mouse.up();
+    // two quick taps; sent from inside the page, since a slow test machine would spread them out
+    await page.evaluate(() => { for (const t of ["keydown", "keyup", "keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(t, { code: "Space", key: " ", bubbles: true })); });
+    await wait(page, () => window.EXPLORE.world !== "mars");
+    await wait(page, () => window.EXPLORE.ready && !document.body.classList.contains("hop"));
+    // the map: Earth, then a tap on Hanoi
+    await page.click("#ctl button");
+    await page.locator("#worlds button", { hasText: "Trái Đất" }).click();
+    assert.ok(await page.locator("#places button").count() >= 21);
+    const q = await page.locator("#amap").boundingBox();
+    await page.mouse.click(q.x + q.width * (105.85 + 180) / 360, q.y + q.height * (90 - 21.03) / 180);
+    await wait(page, () => window.EXPLORE.world === "earth" && !document.body.classList.contains("hop"));
+    const [la, lo] = await page.evaluate(() => window.EXPLORE.flight.latlon());
+    assert.ok(Math.hypot(la - 21, lo - 105.8) < 3, "over Hanoi: " + la + " " + lo);
+    assert.match(await page.textContent("#read"), /Giờ ở đây.*Thời tiết/s);
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), ph = await ctx.newPage();
+    ph.on("pageerror", (e) => errors.push(String(e)));
+    await ph.goto(srv.url.replace(/[^/]*$/, "") + "explore.html?lang=en&world=moon&site=0");
+    await wait(ph, () => window.EXPLORE && window.EXPLORE.ready && window.EXPLORE.frames > 2);
+    const cdp = await ctx.newCDPSession(ph), touch = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts }), mid = async (id, n) => { const b = await ph.locator(id).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44, id); return { x: b.x + b.width / 2, y: b.y + b.height / 2, id: n }; };
+    const boost = await mid("#p-boost", 1), stick = await mid("#stick", 2), fire = await mid("#p-fire", 3), h0 = await ph.evaluate(() => window.EXPLORE.flight.head);
+    await touch("touchStart", boost);
+    await touch("touchStart", boost, stick);
+    await touch("touchMove", boost, { ...stick, x: stick.x + 40 });
+    await wait(ph, (h) => window.EXPLORE.flight.boost > 0.3 && window.EXPLORE.flight.head - h > 0.02, h0);
+    await touch("touchEnd");
+    await ph.evaluate(() => { const f = window.EXPLORE.flight; f.alt = f.gnd + 160; window.EXPLORE.pitch = -0.35; });
+    await touch("touchStart", fire);
+    await wait(ph, () => window.EXPLORE.flight.hits.length > 0);
+    await touch("touchEnd");
+    await ph.locator("#p-hop").tap();
+    await wait(ph, () => window.EXPLORE.world !== "moon");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-168: Du hành zooms out as well as in, parked and on arrival, without undoing the trip; ⤢ brings the usual distance back", { skip, timeout: 600000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();

@@ -1,5 +1,18 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-169: trang bay như một trò chơi
+
+Nhánh `feat/sky-169-flight-game` (tách từ `fix/sky-167-mars-ice-steady-tests`, chứa cả SKY-167 và SKY-168), ngày 25/12/2026. Chủ app cho phép tải dữ liệu, giới hạn app tăng tối đa 25 MB (thực tế khoảng 12 MB).
+
+- [x] 30 nơi nổi bật có địa hình đo thật, 250 m đến 1 km mỗi điểm: `tools/build-explore-patches.mjs` tạo `assets/explore/data/p_*.bin/.webp` và `assets/explore/patches.js`. File gốc nằm ở `sky-build/explore-src`, không ở trong repo. Tham số `EARTH` cắt lại được từng nơi.
+- [x] "🧭 Chọn nơi": 21 nơi trên Trái Đất xếp theo châu lục, bản đồ có vùng ngày và đêm, chạm vào đâu bay tới đó.
+- [x] Mặt Trời theo giờ thật (`SkyOrbitRealtime`), bỏ thanh trượt. Bước nhảy ưu tiên nơi đang là ban ngày.
+- [x] Lái: PC dùng A D W S, giữ Space tăng tốc, nhấn đúp Space hoặc J để nhảy, chuột trái hoặc F bắn, chuột phải nhìn quanh. Điện thoại có cần tròn và ba nút.
+- [x] `blast.js` (súng, hố, đá), `sound.js` (âm thanh tổng hợp), `weather.js` (thời tiết mô phỏng, không phải dự báo), `cockpit.js` (vật liệu, bóng nắng, phím).
+- [x] Card đồ họa tích hợp dùng mặt đất nhẹ hơn để giữ hình nét.
+- [ ] Đảo nhỏ ở Hạ Long và núi nhỏ ở Quế Lâm bé hơn độ nét dữ liệu nên chưa hiện.
+- [ ] Chưa thử trên điện thoại thật.
+
 ## SKY-167, SKY-168: Sao Hỏa, Mặt Trăng, bài thử chập chờn, thu nhỏ trong Du hành
 
 Nhánh `fix/sky-167-mars-ice-steady-tests` (tách từ `main` ở `559d8fc`), ngày 25/12/2026.

@@ -5032,3 +5032,24 @@ test("SKY-168: Du hành zooms out as well as in, parked and on arrival, without 
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-172: the Milky Way is a glowing disc with a warm heart, blue arms and dark dust, and the first hint on a phone leaves the caption free", { skip, timeout: 240000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    const { page, errors } = await openSky(browser, srv.url, 390, 844);
+    await page.evaluate(() => window.__skyDebug.openSystem({ level: "galaxy" }));
+    const hint = await page.locator("#sys-hint").boundingBox(); assert.ok(hint && hint.y >= 262, "hint at " + JSON.stringify(hint));
+    await page.waitForFunction(() => { const s = window.__skyDebug.uniState(); return s.level === "galaxy" && s.fade >= 1 && s.counts.built.includes("galaxy"); }, null, { timeout: 60000 });
+    await page.addStyleTag({ content: "body *{visibility:hidden!important}canvas{visibility:visible!important}" }); await page.evaluate(() => window.__skyDebug.sysSetView(70, 180)); await page.waitForTimeout(2500);
+    const c = await page.evaluate(() => { const i = window.__skyDebug.uniScreen().items.find((q) => /^sgra$|sagittarius.?a/i.test(q.id)); const r = document.getElementById("sky-canvas").getBoundingClientRect(); return i && i.vis ? [r.left + i.x, r.top + i.y] : null; });   // the engine counts from the corner of its canvas
+    const shot = (await page.screenshot({ scale: "css" })).toString("base64");
+    const m = await page.evaluate(async ([b64, at]) => {
+      const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode(); const k = document.createElement("canvas"); k.width = im.width; k.height = im.height; const g = k.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+      const D = g.getImageData(0, 0, k.width, k.height).data, W = k.width, H = k.height, lum = (i) => D[i] + D[i + 1] + D[i + 2]; let cx = 0, cy = 0, sum = 0; if (at) [cx, cy] = at; else { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = lum((y * W + x) * 4) ** 2; cx += x * l; cy += y * l; sum += l; } cx /= sum; cy /= sum; }
+      const ring = (r0, r1) => { let r = 0, b = 0, lit = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - cx, y - cy); if (d < r0 || d >= r1) continue; const i = (y * W + x) * 4; n++; r += D[i]; b += D[i + 2]; if (lum(i) > 75) lit++; } return { r: r / n, b: b / n, lit: lit / n }; };
+      return { heart: ring(0, 14), arms: ring(45, 95) };
+    }, [shot, c]);
+    assert.ok(m.heart.r > m.heart.b * 1.2 && m.heart.r > 110, "a warm heart " + JSON.stringify(m)); assert.ok(m.arms.b > m.arms.r * 0.95 && m.arms.lit > 0.35 && m.arms.lit < 0.995, "arms and gaps " + JSON.stringify(m));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});

@@ -3279,6 +3279,7 @@
   <script src="./assets/label-place.js"></script>
   <script src="./assets/catalog/near-stars.js"></script>
   <script src="./assets/cosmic-map.js"></script>
+  <script src="./assets/galaxy-volume.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/sky-rings.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
@@ -19746,7 +19747,8 @@
             hn = document.createElement("div");
             hn.id = "sys-hint";
             hn.className = "fixed left-1/2 -translate-x-1/2 z-[60] px-3 py-1.5 rounded-full glass-hud text-[12px] text-white/90 pointer-events-none transition-opacity duration-500 text-center";
-            hn.style.top = "150px"; hn.style.maxWidth = "92vw";
+            hn.style.top = cw < 700 ? "272px" : "150px";   // on a phone below the caption of the level, not over it
+            hn.style.maxWidth = "92vw";
             document.body.appendChild(hn);
           }
           hn.textContent = t("sysHint");

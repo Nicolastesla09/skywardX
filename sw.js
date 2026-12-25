@@ -80,6 +80,7 @@ const CORE_ASSETS = [
   "./assets/label-place.js",
   "./assets/catalog/near-stars.js",
   "./assets/cosmic-map.js",
+  "./assets/galaxy-volume.js",
   "./assets/vendor/three.min.js",
   "./assets/sky-rings.js",
   "./assets/planets/saturn_rings_uvis.png",

@@ -4886,6 +4886,17 @@
     return { root, Rf, galQuat, eclQuat, pointMat: uniMakePointMat(THREE), galMat: uniMakeGalMat(THREE), galGeo: null, fades: [], levels: {}, out, pointCount: 0, cur: "", failed: "", buildMs: {}, cw: 1, ch: 1 };
   }
 
+  /* SKY-172: spiral galaxies as volumes (assets/galaxy-volume.js). null where the device cannot do it: the plain dots stay */
+  const GAL_PLAN = {
+    MW: { arms: 4, pitch: Math.tan(12 * Math.PI / 180), phase: Math.PI, bar: 1.3, barA: Math.PI - 27 * Math.PI / 180, spur: true, seed: 3 },
+    M31: { arms: 2, pitch: Math.tan(8 * Math.PI / 180), phase: 0.6, bar: 0.5, barA: 0.4, spur: false, seed: 31 },   // illustrative
+    M33: { arms: 2, pitch: Math.tan(24 * Math.PI / 180), phase: 1.9, bar: 0, barA: 0, spur: false, seed: 33 },       // illustrative
+  };
+  function uniVolume(THREE, S) {
+    const r = engine.renderer, low = engine.qualityTier === "low"; if (!global.SkyGalaxy || !r.capabilities.isWebGL2) return null;
+    const v = new global.SkyGalaxy.Field(THREE, r, { scale: low ? 0.4 : S.coarse ? 0.5 : 0.6, pixels: low ? 90000 : S.coarse ? 260000 : 620000 });
+    v.steps = low ? 10 : S.coarse ? 18 : 30; v.stars = low ? 9000 : S.coarse ? 34000 : 70000; v.map = low ? 512 : 1024; return v;
+  }
   function uniBuildLevel(THREE, S, U, id) {
     const CM = global.SkyCosmicMap, lv = CM.levelById[id];
     const g = new THREE.Group();
@@ -4990,10 +5001,11 @@
       uniLines(THREE, U, g, rp, 0x6f88b8, 0.3, "grid");
       uniEclRing(THREE, U, g, CM, [0, 0, 0], 1.5, s, 2);
     } else if (id === "galaxy") {
-      const gal = CM.buildGalaxy(coarse ? 12000 : 14000, 20240607);
-      uniPoints(THREE, U, g, gal, s, null, 1);
+      const vol = L.vol = uniVolume(THREE, S);
+      if (vol) U.pointCount += vol.add(g, s, { key: "MW" + vol.map, size: vol.map, plan: GAL_PLAN.MW, edge: 50000, steps: vol.steps, stars: vol.stars });
+      else uniPoints(THREE, U, g, CM.buildGalaxy(coarse ? 12000 : 14000, 20240607), s, null, 1);
       const glows = [
-        { p: [0, 0, 0], c: [1, 0.8, 0.45], size: 26 },
+        { p: [0, 0, 0], c: [1, 0.8, 0.45], size: vol ? 5 : 26 },
         { p: CM.helioToGalacto([0, 0, 0]), c: [1, 0.95, 0.7], size: 9 },
       ];
       if (real) {
@@ -5028,12 +5040,15 @@
       }
     } else if (id === "local") {
       const off = [CM.R0_LY, 0, -CM.Z_SUN_LY];
-      const mw = CM.buildGalaxy(coarse ? 2200 : 3000, 99);
-      uniPoints(THREE, U, g, mw, s, off, 0.7);
-      const glows = [{ p: off, c: [1, 0.9, 0.7], size: 16 }];
+      const vol = L.vol = uniVolume(THREE, S), few = vol ? Math.round(vol.stars / 8) : 0;
+      if (vol) U.pointCount += vol.add(g, s, { key: "MW" + vol.map, size: vol.map, plan: GAL_PLAN.MW, at: off, edge: 50000, steps: vol.steps, stars: few, gain: 1.7 });
+      else uniPoints(THREE, U, g, CM.buildGalaxy(coarse ? 2200 : 3000, 99), s, off, 0.7);
+      const glows = [{ p: off, c: [1, 0.9, 0.7], size: vol ? 11 : 16 }];
       const discs = (list) => list.forEach((q) => {   // M31 and M33 keep their illustrative discs; positions are real
         const v = q.p;
-        if (q.id === "M31" || q.id === "M33") {
+        if (vol && (q.id === "M31" || q.id === "M33")) {
+          const big = q.id === "M31"; U.pointCount += vol.add(g, s, { key: q.id + vol.map, size: vol.map, plan: GAL_PLAN[q.id], at: v, edge: big ? 76000 : 30000, steps: vol.steps, stars: big ? few : Math.round(few / 3), bulge: big ? 1.1 : 0.25, gain: 1.7, turn: big ? [77 * Math.PI / 180, 38 * Math.PI / 180, 0, "YXZ"] : [56 * Math.PI / 180, 23 * Math.PI / 180, 0, "YXZ"] });
+        } else if (q.id === "M31" || q.id === "M33") {
           const d = CM.buildDisc(q.id === "M31" ? 2600 : 900, q.id === "M31" ? 31 : 32, q.id === "M31" ? 110000 : 30000, 2);
           if (q.id === "M31") uniTilt(d, 77, 38); else uniTilt(d, 56, 23); // illustrative inclination / position angle
           uniPoints(THREE, U, g, d, s, v, 0.8);
@@ -5195,6 +5210,7 @@
     U.galMat.uniforms.uFade.value = fade;
     U.galMat.uniforms.uPx.value = prr;
     U.galMat.uniforms.uProj.value = (engine.renderer.domElement.height / prr) / (2 * DEG_WORLD_TAN25);
+    if (L.vol) L.vol.frame(fade, prr, U.galMat.uniforms.uProj.value, U.Rf * 1.9);
     {   // SKY-065: deep time on the map — the universe expands (scale = a(t)), the Milky Way turns (about its centre, world Y)
       const xf = f.uniXf, sc = xf ? xf.scale : 1, rot = xf ? xf.rot : 0, g = L.group;
       if (g.scale.x !== sc || g.rotation.y !== rot) { g.scale.setScalar(sc); g.rotation.set(0, rot, 0); g.updateMatrix(); g.updateMatrixWorld(true); }

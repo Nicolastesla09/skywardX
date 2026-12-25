@@ -1,5 +1,14 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-172: Ngân Hà có khối, có bụi, có mây hồng
+
+Cùng nhánh `feat/sky-171-race-flight`, ngày 25/12/2026. Chủ app gửi ảnh labs.sntx.co/galaxy làm mẫu; làm bằng three.js, không tải thêm gì.
+
+- [x] `assets/galaxy-volume.js`: đĩa có bề dày, nhánh xoắn, thanh giữa, dải bụi, mây hồng, cụm sao xanh nằm đúng trên khí. Dùng cho mức Ngân Hà và Nhóm Địa Phương (Tiên Nữ, Tam Giác) trong `assets/sky-webgl.js`.
+- [x] Ba mức chất lượng theo máy; máy không có WebGL2 dùng lại chấm sao cũ.
+- [x] Dòng nhắc lần đầu trên điện thoại không còn che lời giới thiệu (`index.html`).
+- [ ] Dạng nhánh là mô hình, không phải ảnh chụp. Muốn thêm sao thật Gaia hoặc HYG thì phải xin chủ app cho tải dữ liệu.
+
 ## SKY-171: trang bay lái như game đua xe
 
 Nhánh `feat/sky-171-race-flight` (tách từ SKY-170), ngày 25/12/2026. Chủ app muốn hình như Unreal, điều khiển và rung như game đua xe AAA.

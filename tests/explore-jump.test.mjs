@@ -23,5 +23,5 @@ test("SKY-164: distances between planets match known oppositions of Mars", () =>
   assert.ok(Math.abs(au("mars", "earth", "2020-10-06T14:00Z") - 0.4149) < 0.008); assert.ok(Math.abs(au("mars", "earth", "2027-02-19T16:00Z") - 0.678) < 0.01); assert.equal(au("moon", "earth", "2027-01-01T00:00Z"), 0);
 });
 test("SKY-164: the jump is labelled hypothetical and respects reduced motion", () => {
-  const js = text("assets/explore/explore.js"); assert.match(js, /Bước nhảy không gian là giả định/); assert.match(js, /GIẢ ĐỊNH/); assert.match(js, /prefers-reduced-motion/); assert.match(js, /Không liên kết với SpaceX/);
+  const js = text("assets/explore/explore.js"); assert.match(js, /Bước nhảy không gian là giả định/); assert.match(js, /GIẢ ĐỊNH/); assert.match(js, /prefers-reduced-motion/); assert.match(text("index.html"), /Không liên kết với SpaceX/);
 });

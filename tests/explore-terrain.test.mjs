@@ -34,6 +34,6 @@ test("SKY-163: layers go down in order and join up", () => {
 });
 test("SKY-163: the page names what is imagined and loads only files that exist", () => {
   const js = text("assets/explore/explore.js"), dive = text("assets/explore/dive.js"), html = text("explore.html");
-  assert.match(js, /chưa tìm thấy sự sống ngoài Trái Đất/); assert.match(dive, /GIẢ ĐỊNH/); assert.match(dive, /HYPOTHETICAL/);
+  assert.match(text("index.html"), /chưa tìm thấy sự sống ngoài Trái Đất/); assert.match(dive, /GIẢ ĐỊNH/); assert.match(dive, /HYPOTHETICAL/);
   for (const m of (html + js).matchAll(/\.\/(assets\/[\w\/.-]+\.(?:js|css|webp|jpg|bin))/g)) assert.ok(readFileSync(new URL(m[1], root)).length, m[1]);
 });

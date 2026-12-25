@@ -1,5 +1,16 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-170: nút Khám phá ở mọi chế độ, Hỏi ở thanh dưới, nút vừa ngón tay
+
+- [x] Nút **Khám phá** ở góc dưới phải cả 5 chế độ (`index.html`), mở đúng thiên thể đang xem; nơi chưa có địa hình thì mở bảng chọn (`explore.html?pick=1`). Thẻ hành tinh trong Vũ trụ cũng có nút này.
+- [x] Điện thoại: 🎤 và Hỏi đáp chuyển vào nút giữa thanh dưới (`#btn-ask`, `#ask-menu`). PC giữ cạnh ô tìm.
+- [x] Nút trên điện thoại lớn lên 44 px (máy màn ngắn 40 px); chip "✨ Khám phá" cũ đổi tên "✨ Thêm".
+- [x] Mặt Trăng có vùng sáng hình nêm trên điện thoại: ảnh địa hình nổi tới GPU bị đen; shader nay bỏ qua ảnh hỏng (`assets/orbit-shaders.js`, `assets/sky-bodies.js`). Chưa rõ vì sao điện thoại trả ảnh đen.
+- [x] Du hành: chụm hai ngón chỉ phóng cảnh, không còn đẩy tàu trên tuyến; ngón chạm trúng nút vẫn chụm được; lúc đỗ thì phóng về phía Trái Đất.
+- [x] Vũ trụ: hai ngón (PC: chuột phải hoặc Shift) dời khung, ⤢ đưa về; bật Thiên hà trên điện thoại thì Mặt Trời ở gần giữa.
+- [x] Bỏ cửa sổ "Cái gì là thật, cái gì là mô phỏng" và nút ⓘ ở trang bay; phần giả định ghi ở trang Nguồn & giấy phép.
+- [ ] Chủ app xem lại trên điện thoại thật.
+
 ## SKY-169: trang bay như một trò chơi
 
 Nhánh `feat/sky-169-flight-game` (tách từ `fix/sky-167-mars-ice-steady-tests`, chứa cả SKY-167 và SKY-168), ngày 25/12/2026. Chủ app cho phép tải dữ liệu, giới hạn app tăng tối đa 25 MB (thực tế khoảng 12 MB).

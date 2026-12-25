@@ -2,6 +2,7 @@
 .voice-mic { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 999px;
   color: #FFC2CF; background: rgba(60, 14, 30, 0.82); border: 1.5px solid #FF7E9B; cursor: pointer; pointer-events: auto; }
 .voice-mic[aria-pressed="true"] { color: #fff; background: #C9264F; box-shadow: 0 0 0 4px rgba(255, 126, 155, 0.35); }
+.voice-mic-lbl { display: none; }
 .voice-mic:focus-visible, .voice-btn:focus-visible { outline: 2px solid #DFBC72; outline-offset: 2px; }
 /* The rail's own microphone stands in for the one next to the search box when fullscreen hides that box.
    Showing both pushed "Công cụ (n)" down until an object's card covered it on a phone. */

@@ -100,7 +100,7 @@
     #ifdef ROCK
       if (uHasNrm > 0.5) {
         vec3 tn = texture2D(uNrm, vUv).xyz * 2.0 - 1.0;
-        N = normalize(vT * tn.x * 2.4 + vB * tn.y * 2.4 + N * tn.z);
+        if (tn.z > 0.0) N = normalize(vT * tn.x * 2.4 + vB * tn.y * 2.4 + N * tn.z);   // SKY-170: a map that came out black is ignored
         mu0 = dot(N, L);
       }
       #ifdef DUSTY

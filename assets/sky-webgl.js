@@ -5347,7 +5347,8 @@
     cam.near = f.focusMoon ? Math.max(0.000002, camDist * 0.08) : camDist >= 5 ? camDist * 0.004 : Math.max(0.0004, Math.min(0.02, camDist * 0.12)); cam.far = f.motion && f.motion.on && f.motion.trackWorld ? Math.max(4000, 1.2 * f.motion.trackWorld + camDist) : 4000;
     {   // SKY-045: the focus sits in the middle of the part of the screen no card or sheet covers (fraction of the height)
       const vs = Math.max(0, Math.min(0.4, f.viewShift || 0)), hx = Math.max(-0.3, Math.min(0.3, f.viewShiftX || 0));   // SKY-099: side panels shift it sideways
-      if (vs > 0.002 || Math.abs(hx) > 0.002) cam.setViewOffset(cw, ch, Math.round(-hx * cw), Math.round(vs * ch), cw, ch);
+      const px = f.panX || 0, py = f.panY || 0;   // SKY-170: moved by hand
+      if (vs > 0.002 || Math.abs(hx) > 0.002 || px || py) cam.setViewOffset(cw, ch, Math.round(-(hx + px) * cw), Math.round((vs - py) * ch), cw, ch);
       else if (cam.view && cam.view.enabled) cam.clearViewOffset();
     }
     cam.updateProjectionMatrix();
@@ -7062,13 +7063,16 @@
       // Receding Origin Earth behind ship (+Z)
       const prog = Math.max(0, Math.min(1, p.ckProgress || 0));
       if (p.ckParked) {
-        ck.origGroup.position.set(0, -2.7, -4.6);
+        // SKY-170: zooming goes to and from the Earth itself (radius 2.4), low in the window at zoom 1 and nearer its middle
+        // on either side; it is placed in the ship's own frame, so turning the view keeps it there
+        const z = Math.max(0.25, Math.min(2, p.ckCamZoom || 1)), eD = 2.62 + (5.334 / z - 2.667) * (2.714 / 2.667), low = 0.5308 * Math.max(0, 1 - Math.abs(Math.log(z)) / 1.1);
+        ck.origGroup.position.set(0, -Math.sin(low) * eD, -Math.cos(low) * eD).applyQuaternion(ck.rig.quaternion).add(ck.rig.position);
         ck.origGroup.scale.setScalar(2.4);
         ck.origGroup.visible = true;
       } else {
       // SKY-158: gone once the Earth could no longer be seen from the ship
       const origFade = p.ckOrigFade == null ? 1 : p.ckOrigFade;
-      ck.origGroup.position.set(0, 0, 3.6 + prog * 18.0);
+      ck.origGroup.position.set(0, 0, 3.6 + prog * 18.0 + Math.max(0, camD - 22));   // SKY-170: stays behind a camera that backs off, not between it and the destination
       ck.origGroup.scale.setScalar(Math.max(0.28, 1.0 - prog * 0.65) * origFade);
       ck.origGroup.visible = origFade > 0;
       }

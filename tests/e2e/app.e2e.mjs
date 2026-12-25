@@ -129,6 +129,9 @@ const soon = async (check, ms = 10000) => {
 };
 const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+// SKY-170: on a phone 🎤 and Hỏi đáp sit in the menu of the bottom bar's middle button; on a wide screen beside the search box
+const openAsk = async (page) => { if (await page.isVisible("#btn-ask") && !(await page.isVisible("#ask-menu"))) await page.click("#btn-ask"); };
+
 test("five app tabs each show their own panel without errors", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
@@ -1056,8 +1059,8 @@ test("SKY-053: 💬 Hỏi đáp answers offline, says not-yet features are in de
     });
     await page.goto(APP);
     await page.waitForTimeout(2500);
-    assert.ok(await visible(page, "#btn-help-chat"), "the 💬 button is in the header");
-    await page.click("#btn-help-chat");
+    await openAsk(page); assert.ok(await visible(page, "#btn-help-chat"), "Hỏi đáp is one tap from the bottom bar"); await page.click("#btn-ask");
+    await openAsk(page); await page.click("#btn-help-chat");
     assert.ok(await visible(page, "#help-chat"));
     assert.ok(await page.locator("#help-log .help-sug").count() >= 5, "welcome shows topic chips");
     const ask = async (q) => { await page.fill("#help-input", q); await page.press("#help-input", "Enter"); };
@@ -1074,7 +1077,7 @@ test("SKY-053: 💬 Hỏi đáp answers offline, says not-yet features are in de
     assert.ok(await visible(page, "#search-drawer"));
     await page.evaluate(() => document.getElementById("search-drawer").classList.add("hidden"));
     // a topic chip answers directly; its button jumps to ⭐ Sao của tôi in Vía (eastern layout)
-    await page.click("#btn-help-chat");
+    await openAsk(page); await page.click("#btn-help-chat");
     await page.locator('#help-log .help-sug[data-help-topic="mystar"]').first().click();
     await page.locator('#help-log .help-act[data-help-act="mystar"]').last().click();
     await page.waitForTimeout(800);
@@ -1421,7 +1424,7 @@ test("SKY-066: 🎭 Hóa thân — become a planet, a telescope, Voyager 1 or a 
   } finally { await browser.close(); }
 });
 
-test("SKY-068: a calm first screen — the welcome asks for your place instead of assuming one; 3 chips, the rest behind ✨ Khám phá", { skip, timeout: 120000 }, async () => {
+test("SKY-068: a calm first screen — the welcome asks for your place instead of assuming one; 3 chips, the rest behind ✨ Thêm", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, geolocation: { latitude: 21.0285, longitude: 105.8542 }, permissions: ["geolocation"] });
@@ -1450,7 +1453,7 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     // English labels
     await page.click("#lang-pill-en");
     assert.match(await page.textContent("#btn-chip-embody"), /Role-play/);
-    assert.match(await page.textContent("#btn-chip-more"), /Explore/);
+    assert.match(await page.textContent("#btn-chip-more"), /More/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -1975,7 +1978,7 @@ test("SKY-082: Lớp has a “Thực tế” row (Cam sau, Cam trước, Đi the
     const feed = (alpha) => page.evaluate((a) => { for (let i = 0; i < 60; i++) window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { alpha: a, beta: 80, gamma: 0, absolute: true })); }, alpha);
     const st = () => page.evaluate(() => { const s = window.__skyDebug.v31().state; return { viewAz: s.viewAz, viewAlt: s.viewAlt, phoneAz: s.phoneAz, phoneAlt: s.phoneAlt, compass: !!s.compassOn }; });
     const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
-    // Lớp → the real-world row, no need to look in ✨ Khám phá
+    // Lớp → the real-world row, no need to look in ✨ Thêm
     await page.click("#btn-toggle-tools");
     for (const [id, re] of [["#tl-cam-back", /Cam sau/], ["#tl-cam-front", /Cam trước/], ["#tl-starnav", /Đi theo sao/]]) {
       assert.equal(await page.isVisible(id), true, id);
@@ -2131,7 +2134,7 @@ test("SKY-084: 📷 Camera is on the Sky's own chip row, opens full screen (no h
     const box = await page.locator("#btn-chip-ar").boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= 390, "fully on screen: " + JSON.stringify(box));
     const qb = await page.evaluate(() => { const q = document.getElementById("sky-quick-bar"); return { sw: q.scrollWidth, cw: q.clientWidth }; });
-    assert.ok(qb.sw <= qb.cw + 1, "the four chips fit one row on a 390 px phone, ✨ Khám phá included: " + JSON.stringify(qb));
+    assert.ok(qb.sw <= qb.cw + 1, "the four chips fit one row on a 390 px phone, ✨ Thêm included: " + JSON.stringify(qb));
     assert.match(await page.textContent("#btn-chip-ar"), /Camera/);
     await page.tap("#btn-chip-ar");
     await page.waitForFunction(() => window.__skyDebug.arState().on && document.getElementById("ar-video").videoWidth > 0, null, { timeout: 10000 });
@@ -4573,7 +4576,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       const text = (id) => page.evaluate((i) => document.getElementById(i).textContent, id);
       const mode = () => page.evaluate(() => window.__skyDebug.getCockpitState().skyMode);
       const say = async (sentence) => {
-        await page.click("#voice-mic-search");
+        await openAsk(page); await page.click("#voice-mic-search");
         await page.evaluate((s) => { const r = window.__voice.rec; r.onresult({ results: [[{ transcript: s }]] }); r.onend(); }, sentence);
         await page.waitForTimeout(900);
       };
@@ -4584,6 +4587,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       const fullscreen = (on) => page.evaluate((v) => document.querySelector(".phone-shell").classList.toggle("is-fullscreen", v), on);
       for (const sel of ["#voice-mic-search", "#voice-mic-rail"]) {
         await fullscreen(sel === "#voice-mic-rail");
+        if (sel === "#voice-mic-search") await openAsk(page);   // SKY-170: on a phone it is in the middle button's menu
         await page.waitForTimeout(300);
         assert.deepEqual(await shown(), [sel.slice(1)], size);
         const m = await page.evaluate((s) => {
@@ -4595,7 +4599,8 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
           return { w: r.width, h: r.height, onTop: !!on && b.contains(on), over };
         }, sel);
         assert.ok(m.w >= 44 && m.h >= 44 && m.onTop, size + " " + sel + " " + JSON.stringify(m));
-        assert.deepEqual(m.over, [], size + " " + sel);
+        if (vi && sel === "#voice-mic-search") await page.click("#btn-ask");   // the menu lies over the sky's own buttons, so only the wide layout must be clear of them
+        else assert.deepEqual(m.over, [], size + " " + sel);
       }
       await shot("buttons");
 
@@ -4610,7 +4615,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       assert.equal(await small(), 0, size);
       await page.click("#voice-later");
       assert.equal((await voice()).starts, 0, size);
-      await page.click("#voice-mic-search");
+      await openAsk(page); await page.click("#voice-mic-search");
       await page.click("#voice-start");
       const v = await voice();
       assert.equal(v.starts, 1, size);
@@ -4667,7 +4672,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       assert.equal(await mode(), "orbit3d", size);
 
       // permission refused: one helpful sentence
-      await page.click("#voice-mic-search");
+      await openAsk(page); await page.click("#voice-mic-search");
       await page.evaluate(() => { const r = window.__voice.rec; r.onerror({ error: "not-allowed" }); r.onend(); });
       assert.match(await text("voice-heard"), vi ? /Chưa được dùng micro.*cài đặt/ : /Microphone not allowed.*settings/, size);
       await shot("denied");
@@ -4686,7 +4691,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       await page.waitForTimeout(400);
 
       // the spoken language can be switched, and the app's language by voice
-      await page.click("#voice-mic-search");
+      await openAsk(page); await page.click("#voice-mic-search");
       await page.click('#voice-bar [data-lang="' + (vi ? "en" : "vi") + '"]');
       await page.waitForTimeout(500);
       assert.equal((await voice()).lang, vi ? "en-US" : "vi-VN", size);
@@ -4702,7 +4707,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       await none.page.reload();
       await none.page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
       await none.page.waitForTimeout(1500);
-      await none.page.click("#voice-mic-search");
+      await openAsk(none.page); await none.page.click("#voice-mic-search");
       await none.page.waitForTimeout(400);
       assert.equal(await none.page.locator("#search-drawer").isVisible(), true, size);
       assert.match(await none.page.locator("#voice-heard").textContent(), vi ? /chưa nhận được giọng nói/ : /cannot recognise speech/, size);
@@ -4770,11 +4775,112 @@ test("SKY-161: the cockpit planet wears Bề Mặt's surface (Earth with clouds)
   } finally { await browser.close(); await srv.close(); }
 });
 
+test("SKY-170: from every view a phone reaches Explore, voice and help near the thumb, and Explore opens the world on screen", { skip, timeout: 240000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 384, height: 684 }, isMobile: true, hasTouch: true, serviceWorkers: "block" })).newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { window.SKYWARD_API_BASE = "https://api.e2e.invalid"; localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_lang_v1", "vi"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); });
+    await page.route("https://api.e2e.invalid/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.route(/\/explore\.html/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<title>explore</title>" }));   // only the address matters here
+    const views = [["globe3d", () => window.__skyDebug.setMode("globe3d"), /\?pick=1$/], ["dome2d", () => window.__skyDebug.setMode("dome2d"), /\?pick=1$/],
+      ["cockpit3d", () => window.__skyDebug.setMode("cockpit3d"), /\?(pick=1|world=earth)$/], ["orbit3d", () => window.__skyDebug.openOrbit("Moon", 4.6), /\?world=moon$/],
+      ["jupiter", () => window.__skyDebug.openOrbit("Jupiter"), /\?pick=1$/], ["system3d", () => window.__skyDebug.openSystem({ select: "Mars" }), /\?world=mars$/]];
+    for (const [name, go, want] of views) {
+      await page.goto(srv.url);
+      await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });
+      await page.evaluate(go);
+      await page.waitForTimeout(700);
+      await page.evaluate(() => { const r = document.getElementById("cockpit-route-sheet"); if (!r.classList.contains("hidden")) document.getElementById("btn-close-route").click(); });
+      await page.waitForTimeout(400);
+      const box = await page.evaluate(() => ["btn-explore", "btn-ask"].map((id) => { const c = document.getElementById("sys-card-explore"); if (id === "btn-explore" && c.getClientRects().length) { c.scrollIntoView({ block: "nearest" }); id = c.id; } const b = document.getElementById(id), r = b.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { id, w: r.width, h: r.height, mid: (r.top + r.height / 2) / innerHeight, onTop: b.contains(on) }; }));
+      for (const b of box) assert.ok(b.w >= 44 && b.h >= 40 && b.onTop && b.mid > 0.35, name + " " + JSON.stringify(b));
+      await page.tap("#btn-ask");
+      const menu = await page.evaluate(() => [...document.querySelectorAll("#ask-menu > button")].map((b) => ({ id: b.id, h: b.getBoundingClientRect().height, text: b.innerText.trim() })));
+      assert.deepEqual(menu.map((m) => m.id), ["voice-mic-search", "btn-help-chat"], name);
+      assert.ok(menu.every((m) => m.h >= 48 && m.text), name + " " + JSON.stringify(menu));
+      assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+      assert.equal(await page.isVisible("#ask-menu"), false, "Back closes the menu first");
+      await page.tap("#" + box[0].id);
+      await page.waitForURL(want, { timeout: 15000 });
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-170: a pinch in Du hành zooms the view and never moves the ship, also with a finger on the buttons; two fingers move the picture in Vũ trụ", { skip, timeout: 240000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 384, height: 684 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.addInitScript(() => { window.SKYWARD_API_BASE = "https://api.e2e.invalid"; localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); });
+    await page.route("https://api.e2e.invalid/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.goto(srv.url);
+    await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    const move = async (from, to) => {   // two fingers from one pair of places to another
+      await touch("touchStart", [from[0]]);
+      await touch("touchStart", from);
+      for (let i = 1; i <= 10; i++) await touch("touchMove", from.map(([x, y], k) => [x + (to[k][0] - x) * i / 10, y + (to[k][1] - y) * i / 10]));
+      await touch("touchEnd", []);
+      await page.waitForTimeout(150);
+    };
+    const near = [[150, 330], [230, 330]], wide = [[90, 330], [290, 330]];
+    const ck = () => page.evaluate(() => { const c = window.__skyDebug.getCockpitState(); return { z: c.camZoom, p: c.progress, phase: c.phase }; });
+    await page.evaluate(() => window.__skyDebug.setMode("cockpit3d"));
+    await page.waitForTimeout(700);
+    await page.evaluate(() => { const r = document.getElementById("cockpit-route-sheet"); if (!r.classList.contains("hidden")) document.getElementById("btn-close-route").click(); });
+    for (const p of [0, 0.3, 1]) {   // parked, on the way, there
+      if (p) await page.evaluate((v) => window.__skyDebug.startCockpit("Jupiter", v), p);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => window.__skyDebug.setCkZoom(1));
+      await move(near, wide);
+      const close = await ck();
+      await move(wide, near); await move(wide, near);
+      const far = await ck();
+      assert.ok(close.z > 1.3 && far.z < 0.7, p + " " + JSON.stringify([close, far]));
+      assert.ok(Math.abs(close.p - p) < 0.001 && Math.abs(far.p - p) < 0.001, "the ship stays where it is " + JSON.stringify([p, close, far]));
+    }
+    await page.evaluate(() => window.__skyDebug.setCkZoom(1));
+    const btn = await page.evaluate(() => { const b = document.getElementById("btn-zoom-fit").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    const sky = [60, btn[1] - 120];
+    await move([sky, btn], [[sky[0] + 90, sky[1]], [btn[0] - 120, btn[1]]]);
+    const a = await ck();
+    await page.evaluate(() => window.__skyDebug.setCkZoom(1));
+    await move([btn, sky], [[btn[0] - 120, btn[1]], [sky[0] + 90, sky[1]]]);
+    const b = await ck();
+    assert.ok(a.z < 0.8 && b.z < 0.8, "a finger that lands on a button is part of the pinch, first or second " + JSON.stringify([a, b]));
+
+    await page.evaluate(() => window.__skyDebug.openSystem({}));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { document.getElementById("sys-tgl-gal").click(); });
+    const sun = () => page.evaluate(() => { const s = window.__skyDebug.sysScreen().bodies.find((o) => o.id === "Sun"); return [s.x, s.y]; });
+    // the view glides in: measure from where it comes to rest
+    let s0 = await sun(); for (let i = 0; i < 60; i++) { await page.waitForTimeout(700); const q = await sun(); const still = q[0] === s0[0] && q[1] === s0[1]; s0 = q; if (still && i > 1) break; }
+    assert.ok(s0[0] > 384 * 0.35 && s0[0] < 384 * 0.65, "the Sun starts near the middle, not in the left corner " + s0);
+    await move([[150, 260], [230, 260]], [[110, 340], [190, 340]]);
+    await page.waitForTimeout(500);
+    const s1 = await sun();
+    assert.ok(s1[0] < s0[0] - 20 && s1[1] > s0[1] + 45, "two fingers move the system " + JSON.stringify([s0, s1]));
+    await page.evaluate(() => document.getElementById("btn-zoom-fit").click());
+    await page.waitForFunction(([x, y]) => { const q = window.__skyDebug.sysScreen().bodies.find((o) => o.id === "Sun"); return Math.hypot(q.x - x, q.y - y) < 4; }, s0, { timeout: 60000 }).catch(() => {});   // the way back is a glide: wait for its end, not for a fixed time
+    const s2 = await sun();
+    assert.ok(Math.hypot(s2[0] - s0[0], s2[1] - s0[1]) < 6, "⤢ brings it back " + JSON.stringify([s0, s2]));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-166: Du hành opens the low flight page from its card and its side button, in the app's language, and Back returns to the app", { skip, timeout: 600000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();
   try {
-    for (const [lang, title, id] of [["vi", "Bay sát mặt đất", "ck-explore-card"], ["en", "Fly low over the ground", "ck-btn-explore"]]) {
+    for (const [lang, title, id] of [["vi", "Bay sát mặt đất", "ck-explore-card"], ["en", "Fly low over the ground", "btn-explore"]]) {
       const page = await browser.newPage({ viewport: { width: 360, height: 640 }, serviceWorkers: "block" });
       const errors = [];
       page.on("pageerror", (e) => errors.push(String(e)));
@@ -4787,14 +4893,15 @@ test("SKY-166: Du hành opens the low flight page from its card and its side but
       assert.equal(await page.textContent("#ck-explore-title"), title);
       const h = await page.evaluate(() => document.getElementById("ck-explore-card").getBoundingClientRect().height);
       assert.ok(h >= 44, "a finger-sized card: " + h);
-      if (id === "ck-btn-explore") { await page.click("#btn-close-route"); await page.click("#btn-rail-more"); }   // the side button sits in the tools menu
+      if (id === "btn-explore") await page.click("#btn-close-route");
       await page.click("#" + id);
-      await page.waitForURL(/\/explore\.html$/, { timeout: 30000 });
+      await page.waitForURL(/\/explore\.html(\?|$)/, { timeout: 30000 });
       await page.waitForFunction(() => window.EXPLORE && window.EXPLORE.ready, null, { timeout: 180000 });
       assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
-      // Android's Back: closes the notes first, then goes home; it never lets the app close
-      assert.equal(await page.evaluate(() => { document.getElementById("info").click(); return window.SkyBack.back(); }), true);
-      assert.equal(await page.evaluate(() => document.getElementById("src").open), false);
+      // Android's Back: closes the place chooser first, then goes home; it never lets the app close
+      assert.equal(await page.evaluate(() => { const a = document.getElementById("atlas"); if (!a.open) a.showModal(); return window.SkyBack.back(); }), true);
+      assert.equal(await page.evaluate(() => document.getElementById("atlas").open), false);
+      assert.equal(await page.locator("#info, #src").count(), 0, "the owner had the notes window removed; credits are in Tôi → Nguồn & giấy phép");
       await page.evaluate(() => { window.SkyBack.back(); });
       await page.waitForURL(/\/index\.html/, { timeout: 30000 });
       await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });

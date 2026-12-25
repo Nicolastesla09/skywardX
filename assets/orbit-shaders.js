@@ -353,7 +353,9 @@
         vec3 tn = TEX(uNrm, vUv).xyz * 2.0 - 1.0;
         tn.y = -tn.y; // Celestia normal maps: +x east, green channel points to image-down (south)
         tn.xy *= 1.4;
-        n = normalize(wT * tn.x + wB * tn.y + wN * max(tn.z, 0.25));
+        // SKY-170: a real relief map always points outward (blue > 0.9). Some phones hand back a black one, which tilted
+        // the whole Moon and cut a wedge out of its lit side: without a valid map the globe is simply smooth
+        n = tn.z > 0.0 ? normalize(wT * tn.x + wB * tn.y + wN * max(tn.z, 0.25)) : wN;
       }
     #ifndef SMOOTH_ROCK
       else if (uCamDist < 2.2) {

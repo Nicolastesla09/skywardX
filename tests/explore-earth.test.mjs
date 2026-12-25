@@ -35,8 +35,8 @@ test("SKY-165: every route starts near land, and every text exists in both langu
       assert.ok(land / (n * 20) > 0.3, `${e.age} Ma ${s.n.en}: ${land / (n * 20)} land`); const [p, q] = s.path, km = Math.hypot((p[0] - q[0]) * 111, (p[1] - q[1]) * 111 * Math.cos(p[0] * Math.PI / 180)); let first = 1e9; for (let k = 0; k <= 60; k++) if (at(e.age, p[0] + (q[0] - p[0]) * k / 60, p[1] + (q[1] - p[1]) * k / 60) >= 0) { first = km * k / 60; break; } assert.ok(first < 90, `${e.age} Ma ${s.n.en}: land after ${first} km`); } }
 });
 test("SKY-165: the page says what is reconstructed and credits the authors", () => {
-  const js = text("assets/explore/explore.js"); for (const r of [/Quay về quá khứ là giả định/, /Travel to the past is hypothetical/, /Cảnh dựng lại từ nghiên cứu địa chất/, /minh họa, tính từ mô hình khí hậu/]) assert.match(js, r);
+  const js = text("assets/explore/explore.js"); for (const r of [/Cảnh dựng lại từ nghiên cứu địa chất/]) assert.match(js, r);
   // SKY-166: names and licences are listed on the app's one sources page, not in the tool
-  assert.doesNotMatch(js, /zenodo/); const app = text("index.html"); for (const r of [/id="explore-credits"[^\n]*Scotese/, /exploreCredits: "Low flight[^\n]*Scotese[^\n]*CC BY 4\.0/, /exploreCredits: "Bay sát[^\n]*Wieczorek/]) assert.match(app, r);
+  assert.doesNotMatch(js, /zenodo/); const app = text("index.html"); for (const r of [/id="explore-credits"[^\n]*Scotese/, /exploreCredits: "Low flight[^\n]*Scotese[^\n]*CC BY 4\.0/, /exploreCredits: "Bay sát[^\n]*Wieczorek/, /chuyến về quá khứ[^\n]*là giả định/, /travel to the past[^\n]*hypothetical/]) assert.match(app, r);
   assert.match(text("assets/planets/CREDITS.md"), /zenodo\.5460860/);
 });

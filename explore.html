@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Khám phá hành tinh · SkywardX</title>
 <meta name="theme-color" content="#07090F" />
+<meta name="color-scheme" content="dark" />
 <link rel="stylesheet" href="./assets/fonts/fonts.css" />
 <style>
   :root { --ob: #07090F; --iv: #F4F0E8; --gold: #DFBC72; --mut: #a9adb8; --line: rgba(223,188,114,.28); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); }
@@ -31,7 +32,7 @@
   @media (min-width: 900px) { #atlas[open] { width: min(1180px, calc(100vw - 40px)); display: grid; grid-template-columns: 1.45fr 1fr; column-gap: 16px; align-items: start; overflow: hidden; } .ahead, #modes, #worlds, #eras { grid-column: 1 / -1; min-width: 0; } #places { max-height: min(480px, calc(90vh - 250px)); overflow: auto; } #places h3:first-child { margin-top: 0; } #mapbox[hidden] ~ #places { grid-column: 1 / -1; } #places .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
   #load { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: var(--ob); transition: opacity .6s; z-index: 5; padding: 20px; } #load.off { opacity: 0; pointer-events: none; } #load b { color: var(--gold); font-size: 18px; }
   dialog { max-width: min(620px, calc(100vw - 24px)); max-height: 82vh; overflow: auto; color: var(--iv); background: #0d1119; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; } dialog::backdrop { background: rgba(0,0,0,.6); } dialog h2 { margin: 0 0 8px; font-size: 18px; } dialog h3 { margin: 14px 0 4px; font-size: 15px; color: var(--gold); } dialog p { margin: 4px 0; } dialog a { color: #9fd0ff; }
-  body.bare #read, body.bare #cut, body.bare #note, body.bare #panel, body.bare #where, body.bare #info, body.bare #lang, body.bare #home, body.bare #pad, body.bare #stick, body.bare #aim { display: none; } [hidden] { display: none !important; }
+  body.bare #read, body.bare #cut, body.bare #note, body.bare #panel, body.bare #where, body.bare #lang, body.bare #home, body.bare #pad, body.bare #stick, body.bare #aim { display: none; } [hidden] { display: none !important; }
   body.hop #read { display: none; } @media (min-width: 900px) { #note { top: calc(var(--head, 66px) + 18px + var(--st)); bottom: auto; max-width: min(560px, calc(100vw - 580px)); } }
   @media (max-width: 640px) { #cut { width: 116px; padding: 6px; } #cut canvas { width: 102px; height: 102px; } #top { flex-wrap: wrap; } #where { order: 9; flex: 1 0 100%; max-width: none; padding: 7px 12px; } #where b { font-size: 15px; } #read { font-size: 12px; } #read b { font-size: 12px; } #note { font-size: 13px; } #panel { width: calc(100vw - 20px); } input[type=range] { width: 92px; } #top button { padding: 0 9px; } #places .grid { grid-template-columns: 1fr 1fr; } } @media (max-height: 480px) { body.touch #note { bottom: auto; top: calc(10px + var(--st)); max-width: 40vw; } #where span { display: none; } #pad button { width: 62px; height: 62px; } #p-boost { width: 72px !important; height: 72px !important; } #stick { bottom: calc(var(--panel, 64px) + 14px + var(--sb)); } }
 </style>
@@ -41,7 +42,7 @@
 <div id="top">
   <button id="home" aria-label="Về SkywardX">←</button>
   <div id="where" class="glass"><b></b><span></span></div><div class="sp"></div>
-  <button id="lang">EN</button><button id="info" aria-label="Nguồn và ghi chú">ⓘ</button><button id="hide" aria-pressed="false">👁</button>
+  <button id="lang">EN</button><button id="hide" aria-pressed="false">👁</button>
 </div>
 <div id="read" class="glass" aria-live="off"></div>
 <div id="cut" class="glass" hidden><canvas width="308" height="308"></canvas></div>
@@ -51,7 +52,6 @@
 <div id="pad" hidden><button id="p-hop" type="button"><b>✦</b><span></span></button><button id="p-fire" type="button"><b>💥</b><span></span></button><button id="p-boost" type="button"><b>🚀</b><span></span></button></div>
 <div id="panel" class="glass"><div class="row" id="ctl"></div></div>
 <dialog id="atlas"><div class="ahead"><h2 id="a-title"></h2><button id="a-close" type="button">✕</button></div><div class="row" id="modes"></div><div class="row" id="worlds"></div><div class="row" id="eras"></div><div id="mapbox"><canvas id="amap" width="1440" height="720"></canvas><p id="a-tip"></p></div><div id="places"></div></dialog>
-<dialog id="src"></dialog>
 <div id="load"><div><b>SkywardX</b><p></p></div></div>
 <script src="./assets/vendor/three.min.js"></script>
 <script src="./app/core/comfort.js"></script>

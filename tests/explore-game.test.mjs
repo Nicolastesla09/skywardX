@@ -38,7 +38,7 @@ test("SKY-169: weather is a simulation that fits the world, the season and the h
 });
 test("SKY-169: the Sun is the real one, nobody can drag it, and the page says what is made up", () => {
   assert.doesNotMatch(js, /TX\.sun|S\.sun\b/); assert.match(js, /RT\.sunDirFrom\(n, d\)/); assert.match(html, /orbit-realtime\.js/); assert.match(html, /astronomy\.browser\.min\.js/);
-  for (const r of [/không phải dự báo/, /not a forecast/, /Súng, hố do bắn và đá rời là giả định/, /The gun, the craters it digs and the loose stones are hypothetical/]) assert.match(js, r);
+  for (const r of [/thời tiết là mô phỏng, không phải dự báo/, /not a forecast/, /súng và sinh vật dưới băng là giả định/, /the gun and life under the ice are hypothetical/]) assert.match(text("index.html"), r);   // the owner had the notes window of the flight page removed; the sources page says it
   for (const id of ["p-boost", "p-fire", "p-hop", "stick", "atlas", "amap"]) assert.match(html, new RegExp(`id="${id}"`)); assert.match(js, /e\.code === "Space"/);
 });
 test("SKY-169: everything the page loads is shipped, credited and works offline from the app's own files", () => {

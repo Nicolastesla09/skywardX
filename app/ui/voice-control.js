@@ -49,8 +49,8 @@
     const button = (cls, attrs) => el("button", cls, Object.assign({ type: "button" }, attrs));
 
     /* ---- the two buttons ---- */
-    const mics = ["voice-mic-search", "voice-mic-rail"].map((id) => { const b = button("voice-mic", { id }); b.innerHTML = MIC_SVG; b.addEventListener("click", toggle); return b; });
-    const wrap = $("sky-search-bar-wrap"); if (wrap) wrap.insertBefore(mics[0], $("btn-help-chat"));
+    const mics = ["voice-mic-search", "voice-mic-rail"].map((id) => { const b = button("voice-mic", { id }); b.innerHTML = MIC_SVG; const n = el("span", "voice-mic-lbl"); b.appendChild(n); b.addEventListener("click", toggle); return b; });
+    const help = $("btn-help-chat"); if (help) help.before(mics[0]);   // SKY-170: index.html moves both to the bottom bar on a phone
     const rail = $("sky-right-rail"); if (rail) rail.insertBefore(mics[1], $("sky-rail-scroll"));
 
     /* ---- the bar ---- */
@@ -91,7 +91,7 @@
       bar.setAttribute("aria-label", t.bar);
       for (const b of mics) {
         b.setAttribute("aria-label", on ? t.micStop : t.mic); b.title = on ? t.micStop : t.mic;
-        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.setAttribute("aria-pressed", on ? "true" : "false"); b.lastChild.textContent = on ? t.micStop : t.mic;
       }
       langs.setAttribute("aria-label", t.lang);
       for (const b of langBtns) b.setAttribute("aria-pressed", b.dataset.lang === speak ? "true" : "false");

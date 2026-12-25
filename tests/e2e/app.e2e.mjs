@@ -4957,6 +4957,8 @@ test("SKY-169: the flight page plays like a game: Space, mouse and fingers steer
     ph.on("pageerror", (e) => errors.push(String(e)));
     await ph.goto(srv.url.replace(/[^/]*$/, "") + "explore.html?lang=en&world=moon&site=0");
     await wait(ph, () => window.EXPLORE && window.EXPLORE.ready && window.EXPLORE.frames > 2);
+    // SKY-171: the first tap hands over the controls (and turns the screen where the phone allows it)
+    await ph.locator("#start").tap(); await ph.locator("#start").waitFor({ state: "hidden" }); assert.equal(await ph.evaluate(() => window.EXPLORE.auto), false);
     const cdp = await ctx.newCDPSession(ph), touch = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts }), mid = async (id, n) => { const b = await ph.locator(id).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44, id); return { x: b.x + b.width / 2, y: b.y + b.height / 2, id: n }; };
     const boost = await mid("#p-boost", 1), stick = await mid("#stick", 2), fire = await mid("#p-fire", 3), h0 = await ph.evaluate(() => window.EXPLORE.flight.head);
     await touch("touchStart", boost);
@@ -4971,6 +4973,33 @@ test("SKY-169: the flight page plays like a game: Space, mouse and fingers steer
     await ph.locator("#p-hop").tap();
     await wait(ph, () => window.EXPLORE.world !== "moon");
     assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-171: a phone held sideways is a racing game: pedals, dial and map stay apart, braking slows, and a dive ends in a crash you feel", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  const wait = (page, f, a) => page.waitForFunction(f, a, { timeout: 180000 });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), ph = await ctx.newPage(), errors = [];
+    ph.on("pageerror", (e) => errors.push(String(e)));
+    await ph.addInitScript(() => { window.buzz = []; navigator.vibrate = (x) => { window.buzz.push(x); return true; }; });
+    await ph.goto(srv.url.replace(/[^/]*$/, "") + "explore.html?lang=vi&world=mars&site=0");
+    await wait(ph, () => window.EXPLORE && window.EXPLORE.ready && window.EXPLORE.frames > 2);
+    await ph.locator("#start").tap(); await ph.locator("#start").waitFor({ state: "hidden" });
+    const box = {}; for (const id of ["stick", "p-boost", "p-brake", "p-fire", "p-hop", "dial", "mini", "where", "home", "menu"]) { const b = await ph.locator("#" + id).boundingBox(); assert.ok(b, id); box[id] = b; assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 780.5 && b.y + b.height <= 360.5, id + " on the screen " + JSON.stringify(b)); }
+    for (const id of ["p-boost", "p-brake", "p-fire", "p-hop", "menu"]) assert.ok(box[id].width >= 44 && box[id].height >= 44, id);
+    const L = ["stick", "p-boost", "p-brake", "p-fire", "p-hop", "dial", "mini", "where", "home", "menu"], slant = 9;   // the pedals lean, so their boxes may touch
+    for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) { const p = box[a], q = box[b]; assert.ok(p.x + p.width <= q.x + slant || q.x + q.width <= p.x + slant || p.y + p.height <= q.y + 1 || q.y + q.height <= p.y + 1, a + " covers " + b); }
+    assert.equal(await ph.locator("#panel").isVisible(), false); await ph.locator("#menu").tap(); assert.equal(await ph.locator("#panel").isVisible(), true); await ph.locator("#menu").tap();
+    const pedal = (type) => ph.evaluate((t) => document.getElementById("p-brake").dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true })), type);
+    const v0 = await ph.evaluate(() => { const f = window.EXPLORE.flight; f.alt = f.gnd + 900; f.speed = f.cruise(); return f.speed; });
+    await pedal("pointerdown"); await wait(ph, (v) => window.EXPLORE.flight.brake === 1 && window.EXPLORE.flight.speed < v * 0.7, v0); await pedal("pointerup");
+    await ph.evaluate(() => { const f = window.EXPLORE.flight; f.alt = f.gnd + 120; f.vs = -300; f.time = 9; window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); });
+    await wait(ph, () => window.EXPLORE.crashes > 0);
+    const after = await ph.evaluate(() => ({ alt: window.EXPLORE.flight.alt - window.EXPLORE.flight.gnd, speed: window.EXPLORE.flight.speed, buzz: window.buzz.some((b) => Array.isArray(b)) }));
+    assert.ok(after.alt >= 10 && after.speed > 0 && after.buzz, JSON.stringify(after)); assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
 

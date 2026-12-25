@@ -1,5 +1,16 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-171: trang bay lái như game đua xe
+
+Nhánh `feat/sky-171-race-flight` (tách từ SKY-170), ngày 25/12/2026. Chủ app muốn hình như Unreal, điều khiển và rung như game đua xe AAA.
+
+- [x] Điện thoại: chạm lần đầu thì toàn màn hình và xoay ngang (`assets/explore/race.js`, `SkywardScreenPlugin.java`); máy không cho web tự xoay thì có dòng nhắc. Màn hình ngang có cần lái, bốn bàn đạp, đồng hồ tốc độ, bản đồ tròn, còn lại nằm trong nút ☰.
+- [x] Phanh (Shift, bàn đạp), tay cầm chơi game trên PC.
+- [x] Va chạm thật khi tự lái: đâm đất thì nảy, mất tốc độ, rung hình, rung máy, tiếng kim loại và đá (`terrain.js`, `sound.js`). Tự động lái vẫn né địa hình.
+- [x] Hình: quầng sáng, tia nắng, nhoè tốc độ (`post.js`), sương thung lũng (`terrain.js`). Máy yếu tự bỏ các phần này.
+- [ ] Chưa thử trên điện thoại thật; chưa đóng gói lại app Android để thử `SkywardScreenPlugin`.
+- [ ] Unreal Engine 5.9: máy này không đủ sức (MX130 2 GB, RAM 16 GB); chờ chủ app quyết định.
+
 ## SKY-170: nút Khám phá ở mọi chế độ, Hỏi ở thanh dưới, nút vừa ngón tay
 
 - [x] Nút **Khám phá** ở góc dưới phải cả 5 chế độ (`index.html`), mở đúng thiên thể đang xem; nơi chưa có địa hình thì mở bảng chọn (`explore.html?pick=1`). Thẻ hành tinh trong Vũ trụ cũng có nút này.

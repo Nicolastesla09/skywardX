@@ -149,7 +149,7 @@
   }
   vec3 film(vec3 x){ x *= .82; x = clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); return pow(x, vec3(1. / 2.2)); }`;
   const FRAG = COMMON + SKY + `
-  uniform mat3 uF; uniform float uHaze, uHazeH, uDusty, uNight, uTime, uLamp, uSoft; uniform sampler2D uPC, uPL; uniform vec3 uFwd; uniform vec3 uTint; uniform vec2 uHeat; uniform float uBare, uSeas, uDry; in vec2 vL; in float vH; in vec3 vP; out vec4 o;
+  uniform mat3 uF; uniform float uHaze, uHazeH, uDusty, uNight, uTime, uLamp, uSoft, uMist, uExpo, uPunch; uniform sampler2D uPC, uPL; uniform vec3 uFwd; uniform vec3 uTint; uniform vec2 uHeat; uniform float uBare, uSeas, uDry; in vec2 vL; in float vH; in vec3 vP; out vec4 o;
   void main(){
     vec3 d = dirAt(vL), e = normalize(vec3(-d.y, d.x, 1e-6)), n = cross(d, e), m = macro(d); float slope = length(m.yz); vec2 w = relief(slope, m.x), g = vec2(0.); float hol = 0., fine = 0.;
     float inside = gIn, eye = length(vP);
@@ -179,6 +179,7 @@
         float away = abs(n - .5) / max(length(vec2(gx, gy)) / (2. * e * uDet[0].x), 1e-6), wide = 150. * low, px = length(vP) * .0016; river = low * (1. - smoothstep(wide - px, wide + px + 12., away)); alb = mix(alb, vec3(.50, .42, .30), (1. - smoothstep(wide, wide * 1.9, away)) * low * .6); water = max(water, river); }
     }
     alb *= 1. + fine * .42 + grit * .55 - clamp(hol, -.1, .16) * 1.5; alb *= 1. - .45 * smoothstep(0., -14., pit.x); alb = clamp(mix(alb, vec3(.56, .60, .67), snow), .006, .9); if (uSea > .5) { float wh = smoothstep(.30, .50, min(alb.r, min(alb.g, alb.b))) * (1. - water); alb = mix(alb, vec3(.56, .60, .67), wh * .9); alb = mix(alb, vec3(.20, .18, .165) * (.8 + .4 * uTint), wh * (1. - smoothstep(.78, .93, up + fine * .4)) * .92); }
+    if (uPunch > 0.) { float q = dot(alb, vec3(.3, .6, .1)); alb *= mix(1., clamp(pow(q / .30, 1.5), .25, 1.7), uPunch * smoothstep(.2, .8, uSun.y)); }   // a high Sun casts no shadows: what is left to see is light and dark ground
     float sh = 1.; vec3 S = transpose(uF) * uSun; float t = mix(1600., 380., inside), grow = mix(1.55, SHADOW > 8 ? 1.68 : 2.3, inside);
     for (int i = 0; i < SHADOW; i++) { vec3 q = normalize(d + S * t / uRad); float ray = max(vH, uSea > 0. ? 0. : vH) + mix(60., 25., inside) + eye * .006 + t * dot(S, d) + t * t / (2. * uRad); vec2 v = vec2(atan(q.y, q.x) / (2. * PI) + .5, .5 - atan(q.z, length(q.xy)) / PI);
       float top = textureLod(uHL, v, 0.).r; if (inside > 0.) { vec2 z = patchAt(q); if (z.x < 1. && z.y > 0. && z.y < 1.) top = mix(top, textureLod(uPL, z, 0.).r, inside); }
@@ -200,6 +201,10 @@
       sea = mix(sea, vec3(.85, .9, .92) * (uSunCol * max(uSun.y, .05) * 1.6 + .25 * day), (1. - step(.01, river)) * smoothstep(1.1, 0., deep) * smoothstep(.45, .75, texture(uClouds, duv(2, vL) * 5. + uTime * .004).r * .6 + texture(uClouds, duv(1, vL) * 7.).r * .4) * .4);   // surf
       col = mix(col, sea, water);
     }
+    col *= uExpo;   // the camera stops down when the Sun stands high
+    // SKY-171: mist that lies in valleys while the Sun is low, thicker the deeper the ground is below its surroundings; its shape is GENERATED
+    if (uMist > 0. && water < .5) { float mean = textureLod(uHL, vec2(uv.x, 1. - uv.y), 0.).r; vec2 q = (vL / 90000. + uCloudAt) * 4.; float n = texture(uClouds, q).r * .6 + texture(uClouds, q * 4. + .2).r * .3 + texture(uClouds, q * 13.).r * .1;
+      float f = smoothstep(40., 620., mean - vH - 260. * (n - .5)) * smoothstep(.28, .62, n) * uMist * smoothstep(250., 2600., dist); vec3 lit = mix(uHor, vec3(1.), .35) * (.34 + .30 * day) * mix(.03, 1., day) + uSunCol * .34 * max(uSun.y, 0.) + uSunCol * .30 * pow(max(dot(vP / dist, uSun), 0.), 6.) * smoothstep(-.05, .1, uSun.y); col = mix(col, lit, clamp(f, 0., .93)); }
     if (uHaze > 0.) { float dy = vP.y, k = dy / uHazeH, dens = uHaze * exp(-max(uCam, 0.) / uHazeH) * (abs(k) < .001 ? 1. : (1. - exp(-k)) / k), f = 1. - exp(-dens * dist);
       vec3 v = vP / dist; col = mix(col, sky(normalize(vec3(v.x, max(v.y, .015), v.z)), 0.), clamp(f, 0., 1.)); }
     o = vec4(film(col), 1.);
@@ -233,7 +238,7 @@
         uDet: { value: DET.map((d) => new T.Vector4(d[0], d[1], Math.cos(d[2]), Math.sin(d[2]))) }, uOff: { value: DET.map(() => new T.Vector2()) },
         uSun: { value: new T.Vector3(0, 1, 0) }, uZen: { value: new T.Color() }, uHor: { value: new T.Color() }, uSunCol: { value: new T.Color() }, uAir: { value: 1 }, uSunSize: { value: 0.004 }, uStars: { value: 0 },
         uHaze: { value: 0 }, uHazeH: { value: 11000 }, uDusty: { value: 1 }, uTint: { value: new T.Vector3(1, 1, 1) }, uNight: { value: 0 },
-        uSea: { value: 0 }, uHeat: { value: new T.Vector2() }, uBare: { value: 0 }, uSeas: { value: 0 }, uDry: { value: 0 }, uTime: { value: 0 }, uP: { value: null }, uPC: { value: null }, uPL: { value: null }, uPB: { value: new T.Vector4() }, uPN: { value: new T.Vector2() }, uPF: { value: 0.3 }, uHit: { value: Array.from({ length: HITS }, () => new T.Vector4(0, 0, 1, 0)) }, uHits: { value: 0 }, uStorm: { value: 0 }, uBall: { value: 1 }, uAirH: { value: 11000 }, uLamp: { value: 0 }, uSoft: { value: 0.42 }, uFwd: { value: new T.Vector3(0, 0, -1) }, uGlowHi: { value: new T.Color() }, uGlowLo: { value: new T.Color() }, uCloud: { value: 0 }, uClouds: { value: clouds() }, uCloudAt: { value: new T.Vector2() } };
+        uSea: { value: 0 }, uHeat: { value: new T.Vector2() }, uBare: { value: 0 }, uSeas: { value: 0 }, uDry: { value: 0 }, uTime: { value: 0 }, uP: { value: null }, uPC: { value: null }, uPL: { value: null }, uPB: { value: new T.Vector4() }, uPN: { value: new T.Vector2() }, uPF: { value: 0.3 }, uHit: { value: Array.from({ length: HITS }, () => new T.Vector4(0, 0, 1, 0)) }, uHits: { value: 0 }, uStorm: { value: 0 }, uBall: { value: 1 }, uAirH: { value: 11000 }, uLamp: { value: 0 }, uMist: { value: 0 }, uExpo: { value: 1 }, uPunch: { value: 0 }, uSoft: { value: 0.42 }, uFwd: { value: new T.Vector3(0, 0, -1) }, uGlowHi: { value: new T.Color() }, uGlowLo: { value: new T.Color() }, uCloud: { value: 0 }, uClouds: { value: clouds() }, uCloudAt: { value: new T.Vector2() } };
       const grid = (hole) => { const n = this.n, q = n / 2, p = new Float32Array((n + 1) * (n + 1) * 3), ix = []; let k = 0;
         for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) { p[k++] = x - q; p[k++] = y - q; p[k++] = 0; }
         const r = q / 2 - 2; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x - q, Y = y - q; if (hole && X >= -r && X < r && Y >= -r && Y < r) continue; const a = y * (n + 1) + x, b = a + 1, c = a + n + 1; ix.push(a, b, c, b, c + 1, c); }
@@ -298,8 +303,8 @@
     local(d) { const e = dot(d, this.E), n = dot(d, this.N), l = Math.max(1e-9, Math.hypot(e, n)), a = Math.atan2(l, dot(d, this.U)) * this.world.R; return [e / l * a, n / l * a]; }
     latlon() { const u = this.U; return [Math.atan2(u[2], Math.hypot(u[0], u[1])) / D2R, Math.atan2(u[1], u[0]) / D2R]; }
     step(dt) {
-      const s = this.site, R = this.world.R, b = this.boosting ? 1 : 0; this.boost += (b - this.boost) * (1 - Math.exp(-dt * (b ? 2.2 : 1.2))); this.time += dt; let want, climb;
-      this.speed += (this.cruise() * (this.pace == null ? 1 : this.pace) * (1 + 4 * this.boost) - this.speed) * (1 - Math.exp(-dt * 1.4)); const v = this.speed;
+      const s = this.site, R = this.world.R, b = this.boosting && !this.brake ? 1 : 0, br = this.brake || 0; this.boost += (b - this.boost) * (1 - Math.exp(-dt * (b ? 2.2 : 1.2))); this.time += dt; let want, climb;
+      this.speed += (this.cruise() * (this.pace == null ? 1 : this.pace) * (1 + 4 * this.boost) * (1 - 0.72 * br) - this.speed) * (1 - Math.exp(-dt * (br > 0.1 ? 2.4 : this.boost > 0.3 ? 1.9 : 1.4))); const v = this.speed;
       const ahead = (list, drop) => { let top = -1e9; for (const f of list) top = Math.max(top, this.ground(Math.sin(this.head) * v * f, Math.cos(this.head) * v * f) - f * drop); return top; };
       if (!this.manual) {
         const q = s.path[this.leg % s.path.length], T1 = dirOf(q[0], q[1]);
@@ -308,8 +313,9 @@
         this.hold = Math.max(0, this.hold - dt); if (this.hold > 0) want *= 0.15;      // first a moment to take in the view
         climb = this.hold > 0 ? 0 : Math.max(-v * 0.24, Math.min(v * 0.5, (ahead([0, 1.2, 2.6, 4.5, 7, 10], 60) + s.clear * 0.6 - this.alt) * 0.42));
       } else {
-        want = this.input.x * 0.66; climb = this.input.y * Math.max(70, v * 0.6);
-        const top = ahead([0, 0.5, 1.1, 1.9, 3], 25) + 42; if (this.alt + climb * 0.6 < top) climb = Math.max(climb, Math.min(v * 0.9 + 60, (top - this.alt) * 1.5));   // the ship lifts itself over what is ahead: no crashes
+        want = this.input.x * (0.70 + 0.45 * br); climb = this.input.y * Math.max(70, v * 0.6);   // braking turns tighter
+        /* SKY-171: the ship helps a pilot who flies level, less so at full boost, and not one who dives: then it hits the ground */
+        const help = this.input.y < -0.15 ? 0 : 1 - 0.55 * this.boost, top = ahead([0, 0.5, 1.1, 1.9, 3], 25) + 30; if (help && this.alt + climb * 0.6 < top) climb = Math.max(climb, Math.min(v * 0.9 + 60, (top - this.alt) * 1.5) * help);
       }
       const k = 1 - Math.exp(-dt * (this.manual ? 3.4 : 1.7)); this.turn += (want - this.turn) * k; this.vs += (climb - this.vs) * k; this.head += this.turn * dt; for (const h of this.hits) h.t += dt;
       this.roll += (Math.max(-0.85, Math.min(0.85, this.turn * 1.45)) - this.roll) * k; this.pitch += (Math.atan2(this.vs, v) * 0.75 - this.pitch) * k; this.alt += this.vs * dt; this.travel += v * dt;
@@ -317,7 +323,14 @@
       const U2 = norm(mix(this.U, Math.cos(a), F, Math.sin(a))), F2 = norm(mix(F, Math.cos(a), this.U, -Math.sin(a)));   // carry the frame along the sphere without turning it
       this.U = U2; this.E = norm(mix(F2, Math.sin(this.head), S, Math.cos(this.head))); this.N = cross(this.U, this.E); this.x += dx; this.y += dy;
       DET.forEach((D, i) => { const c = Math.cos(D[2]), z = Math.sin(D[2]), o = this.off[i]; o[0] = (o[0] + (c * dx - z * dy) / D[0]) % 1; o[1] = (o[1] + (z * dx + c * dy) / D[0]) % 1; });
-      this.gnd = this.ground(0, 0); const min = this.gnd + 34; if (this.alt < min) { this.alt += (min - this.alt) * Math.min(1, dt * 7); if (this.alt < this.gnd + 14) this.alt = this.gnd + 14; this.vs = Math.max(this.vs, 0); }
+      const g0 = this.gnd, g1 = this.gnd = this.ground(0, 0); this.scrape = Math.max(0, (this.scrape || 0) - dt * 3.5); this.bump = Math.max(0, (this.bump || 0) - dt);
+      if (this.manual && this.time > 1.5) {
+        const min = g1 + 11; if (this.alt < min) {
+          const rise = Math.max(-v, Math.min(v * 0.9, (g1 - g0) / Math.max(dt, 1e-3))), into = rise - this.vs; this.alt = min;
+          if (into > 24 && !this.bump) { const q = window.ExploreRace.knock(into, v); this.crash = Math.max(this.crash || 0, q.k); this.speed *= q.keep; this.vs = Math.max(rise, 0) + q.up; this.turn += (Math.random() - 0.5) * 0.9 * q.k; this.roll += (Math.random() - 0.5) * 0.9 * q.k; this.bump = 0.28; }
+          else { this.vs = Math.max(this.vs, rise, 0); this.speed *= Math.exp(-dt * 0.9); this.scrape = 1; }
+        }
+      } else { const min = g1 + 34; if (this.alt < min) { this.alt += (min - this.alt) * Math.min(1, dt * 7); if (this.alt < g1 + 14) this.alt = g1 + 14; this.vs = Math.max(this.vs, 0); } }
     }
     pose(cam, yaw, pitch) {
       const u = this.u; u.uU.value.set(...this.U); u.uE.value.set(...this.E); u.uN.value.set(...this.N); u.uCam.value = this.alt; u.uTime.value = this.time; const k1 = 1 / 90000; u.uCloudAt.value.set((this.x * k1 + this.time * 0.00012) % 1, (this.y * k1) % 1);
@@ -326,7 +339,7 @@
       for (const m of this.rings) { const c = m.material.uniforms.uCell.value * 2; m.material.uniforms.uOrg.value.set(Math.round(this.x / c) * c - this.x, Math.round(this.y / c) * c - this.y); }
       const up = Math.max(0, this.alt - this.gnd), tilt = this.tilt = (this.site.look || -0.17) - 0.16 * ss(6000, 60000, up); cam.position.set(0, 0, 0); cam.rotation.set(this.pitch + tilt + pitch, -this.head + yaw, -this.roll, "YXZ");
       const near = Math.max(1.5, Math.min(25, up * 0.12)); if (Math.abs(near - cam.near) > near * 0.1) { cam.near = near; cam.updateProjectionMatrix(); }
-      const el = u.uSun.value.y, w = this.world, dark = 1 - ss(-0.14, 0.02, el); u.uFwd.value.set(0, 0, -1).applyEuler(new T.Euler(this.pitch + tilt - 0.1, -this.head, 0, "YXZ")); u.uLamp.value = 1 - ss(-0.02, 0.10, el); u.uStars.value = w.air ? Math.max(0, dark - 0.2) * 0.7 * (1 - this.murk) : w.stars; u.uHaze.value = w.haze * (0.62 + ((this.hazy || 1) - 1) * Math.exp(-up / 6000)); u.uStars.value = Math.max(u.uStars.value, w.air ? 0.45 * ss(25000, 70000, up) : 0); u.uStorm.value = this.murk;
+      const el = u.uSun.value.y, w = this.world, dark = 1 - ss(-0.14, 0.02, el); u.uFwd.value.set(0, 0, -1).applyEuler(new T.Euler(this.pitch + tilt - 0.1, -this.head, 0, "YXZ")); u.uLamp.value = 1 - ss(-0.02, 0.10, el); u.uStars.value = w.air ? Math.max(0, dark - 0.2) * 0.7 * (1 - this.murk) : w.stars; u.uHaze.value = w.haze * (0.62 + ((this.hazy || 1) - 1) * Math.exp(-up / 6000)); u.uStars.value = Math.max(u.uStars.value, w.air ? 0.45 * ss(25000, 70000, up) : 0); u.uStorm.value = this.murk; { const hi = ss(0.12, 0.80, el); u.uExpo.value = 1 - hi * (w.sea ? 0.14 : w.air ? 0.42 : 0.74); u.uPunch.value = w.sea ? 0 : w.air ? 0.7 : 1; } u.uMist.value = w.air ? (w.sea ? 0.9 : 0.45) * (1 - 0.75 * ss(0.35, 0.75, el)) * (this.lowEnd ? 0 : 1) : 0;
       u.uHits.value = this.hits.length; this.hits.forEach((h, i) => { const [x, y] = this.local(h.d); u.uHit.value[i].set(x, y, h.r, h.t); });
       if (this.world.earth) { const e = this.world.earth, d = dirOf(e[0], e[1]), g = this.moonGlobe; g.visible = true; g.position.set(dot(d, this.E), dot(d, this.U), -dot(d, this.N)).multiplyScalar(3e5); g.scale.setScalar(3e5 * 0.0166 * 1.6); if (dot(d, this.U) < -0.02) g.visible = false; } else this.moonGlobe.visible = false;
     }

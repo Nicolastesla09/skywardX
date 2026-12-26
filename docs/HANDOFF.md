@@ -1,5 +1,9 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-189 · Point Nemo
+
+Codex trực tiếp thực hiện trên `feat/sky-183-starflight`, tiếp tục từ SKY-188 `d1bf85b`. [Prompt và kế hoạch](POINT-NEMO.md). Bước tiếp theo là tạo `tools/models/starflight/fleet.py` và chạy `blender -b -t 2 -P tools/models/starflight/fleet.py`. Không sửa mô hình cũ của Journey.
+
 ## SKY-188 · Starflight trên nhánh `feat/sky-183-starflight`
 
 Chủ dự án yêu cầu Codex trực tiếp lập kế hoạch và viết code. Các mục bên dưới ghi lại lịch sử. Gốc `main@dd9922b`, kế hoạch `7a011c1`, điều hướng `e311e6e`, khoang và bản đồ `78536ae`, bảng công cụ hành tinh `86c215e`. ASTRA và nhật ký `f9ccc90`. Tra SHA góc nhìn ngoài tàu bằng `git log -1 --format=%h -- assets/starflight/exterior.mjs`. Chưa merge hoặc phát hành.

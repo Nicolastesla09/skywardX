@@ -7,3 +7,7 @@ Share the bundled Three.js, film renderer, star material, nebula volumes and nat
 ## SKY-188 · Cameras
 
 The observer uses the same navigation state in all three views. Keep the exterior in metres and render it after the distant background. Apply the same relative rotation to the sky and the chase camera. The lag is disabled for reduced motion, scanning and jumps. Use the existing Journey ship and engine rig. Load the geometry only on demand and keep cockpit flight available when a model cannot be loaded. The shared GLB reader returns vertex colours only if requested.
+
+## SKY-189 · Point Nemo
+
+Use separate craft for the sea departure and interstellar exploration. A common launch profile drives animation, pressure, vibration and synthesized wind. Keep the chart in catalogue light-years and make fictional range limits explicit. The interactive sequence stays in the same WebGL context. See [art direction and simulation limits](POINT-NEMO.md).

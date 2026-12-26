@@ -1,3 +1,4 @@
+import { fleet, recommend, passage } from "./mission.mjs";
 import { KM_PER_LY } from "./navigation.mjs";
 const $=id=>document.getElementById(id);
 export function measure(d,lang) {
@@ -78,8 +79,29 @@ export function chart(ship,lang,depart) {
     if(Math.hypot(dx-sx,dy-sy)>32)label(sx,sy+25,tr("Tàu","Ship"),"#92fff3");
     $("scale").textContent=overview?tr("Mô hình · Ngân Hà","Milky Way · Model"):tr("↑ Tâm Ngân Hà · Vòng ","↑ Galactic centre · Ring ")+measure(radius/4,lang);
   }
+  const vessel=$("vessel");
+  vessel.setAttribute("aria-label",tr("Chọn chiến hạm","Select ship"));
+  const number=n=>n.toLocaleString(lang==="vi"?"vi-VN":"en-US",{maximumFractionDigits:2});
+  function budget(){
+    const craft=fleet.find(v=>v.id===vessel.value);
+    if(!craft)return;
+    const {allowed,years,properYears}=passage(distance(target),craft);
+    const eta=n=>n<.01?"<0.01":number(n);
+    const prefix=craft.metres+" m · "+number(craft.beta)+" c · ";
+    $("estimate").textContent=prefix+(allowed?
+      tr("Bay ≥ "+eta(years)+" năm Trái Đất · "+eta(properYears)+" năm trên tàu",
+         "Cruise ≥ "+eta(years)+" Earth years · "+eta(properYears)+" on board"):
+      tr("Ngoài tầm. Chọn hạm lớn hơn.","Out of range. Select a larger ship."));
+    $("fly").disabled=$("jump").disabled=!allowed;
+  }
+  vessel.onchange=budget;
   function select(body) {
+    const best=recommend(distance(body));
+    const current=body===target?vessel.value:"";
     target=body;
+    vessel.replaceChildren(...fleet.map(v=>new Option(v.name+" · "+number(v.range)+" ly"+(v===best?" ★":""),v.id)));
+    vessel.value=current||best?.id||fleet.at(-1).id;
+    budget();
     $("destination").textContent=name(body);
     $("distance").textContent=measure(distance(body),lang)+tr(" · Nhảy giả tưởng"," · Fictional jump");
     for(const b of $("targets").children)b.setAttribute("aria-pressed",String(b.dataset.id===body.id));
@@ -104,11 +126,12 @@ export function chart(ship,lang,depart) {
     $("targets").scrollTop=0;
     const empty=!rows.length;
     $("track").disabled=$("fly").disabled=$("jump").disabled=empty;
+    $("assignment").hidden=empty;
     if(empty){
       $("destination").textContent=tr("Không tìm thấy","No results");$("distance").textContent="";
       points=[];ctx.clearRect(0,0,canvas.width,canvas.height);return;
     }
-    if(!visible.includes(target)) target=visible[0];
+    if(!visible.includes(target)){target=visible[0];vessel.replaceChildren()}
     select(target);
     rows[visible.indexOf(target)].scrollIntoView({block:"nearest"});
   }
@@ -119,14 +142,14 @@ export function chart(ship,lang,depart) {
       $("targets").children[visible.indexOf(target)].scrollIntoView({block:"nearest"});
     }
   };
-  $("zoom").onclick=()=>{overview=!overview;paint()};
+  $("zoom").onclick=()=>{if(visible.length){overview=!overview;paint()}};
   $("stars").onclick=()=>{gas=false;$("search").value="";refresh()};
   $("clouds").onclick=()=>{gas=true;$("search").value="";refresh()};
   $("search").oninput=refresh;
-  for(const id of ["track","fly","jump"]) $(id).onclick=()=>{dialog.close();depart(target,id)};
+  for(const id of ["track","fly","jump"]) $(id).onclick=()=>{dialog.close();depart(target,id,fleet.find(v=>v.id===vessel.value))};
   new ResizeObserver(()=>{if(visible.length)paint()}).observe(canvas);
   return (choice=ship.target)=>{
-    target=choice;overview=false;gas=!!choice.cloud;$("search").value="";
+    vessel.replaceChildren();target=choice;overview=false;gas=!!choice.cloud;$("search").value="";
     dialog.showModal();refresh();
   };
 }

@@ -122,3 +122,19 @@ aside {display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
 #cameras button {flex:1;padding:0 4px;font-size:13px}
 #cameras [aria-pressed=true] {border-color:var(--ice)}
 #tilt {grid-column:1/-1}
+#assignment {display:flex;align-items:center;gap:12px}
+#vessel {font:500 14px 'Be Vietnam Pro',sans-serif;background:#102632;color:var(--ice);border-radius:10px;border:1px solid var(--edge);min-height:48px;padding:0 7px;max-width:52%}
+#estimate {font-size:12px;color:#c9dce3;line-height:1.5}
+@media(max-height:500px){
+  #atlas[open] {height:98dvh;max-height:98dvh}
+  #targets {min-height:56px}
+  #atlas .layout {min-height:176px;flex-shrink:0}
+  #assignment {gap:8px}
+  #route small {white-space:normal}
+}
+@media(max-width:540px){
+  #estimate{font-size:11px}
+  #vessel{font-size:12px}
+  #assignment {gap:6px}
+  #atlas .layout {min-height:282px}
+}

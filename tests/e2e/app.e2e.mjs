@@ -5480,7 +5480,7 @@ test("SKY-188: external view loads on demand, keeps the destination and recovers
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
     let requests=0;
-    await page.route("**/ship.skm",route=>{
+    await page.route("**/fleet/pelagos.skm",route=>{
       requests++;
       // The first download has corrupt content. A second request gets the original model.
       return requests===1?route.fulfill({status:200,body:"unavailable"}):route.continue();

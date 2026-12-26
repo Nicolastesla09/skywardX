@@ -1,5 +1,9 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-191 · Hạm đội và khoang lái
+
+Từ `4bc6288`, đã nối bản đồ, chọn hạm, đồng hồ, góc ngoài, lưu loại tàu theo phiên. Kiểm tra 14 test và thực hiện ba bước nhảy trên Chromium, kiểm tra khóa tầm M42. Ảnh ở docs/verification/sky-191. Tiếp theo thêm `assets/starflight/launch.mjs` và kiểm tra cả đường phóng.
+
 ## SKY-190 · Mô hình và hành trình
 
 Kế hoạch `3e78f43`. Đã tạo bốn mẫu bằng Blender 4.3.2 và hồ sơ phóng. Ba bài trong `node tests/nemo.test.mjs` đạt. Chưa nối giao diện. Tiếp theo sửa `assets/starflight/exterior.mjs:20`, chạy `node tests/starflight.test.mjs`.

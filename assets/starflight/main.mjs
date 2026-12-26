@@ -1,3 +1,4 @@
+import { fleet, passage } from "./mission.mjs";
 import { catalogue, Flight } from "./navigation.mjs";
 import { universe } from "./universe.mjs";
 import { chaseRotation, exterior } from "./exterior.mjs";
@@ -33,13 +34,14 @@ set("decline","Để sau","Later");
 set("lang","English","Tiếng Việt");
 set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ, C đổi góc nhìn. Lái để ngắt chuyến.",
   "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart, C camera. Any steering overrides cruise.");
-set("sources","Mô phỏng. Trái Đất ở gốc hệ Mặt Trời. Vị trí sao từ HYG, bản đồ chiếu xuống mặt phẳng Ngân Hà. Kích thước sao, độ sâu khí và tốc độ đã được minh họa. Tốc độ tính theo giây chơi.",
-  "Simulation. Earth at the solar origin. HYG positions projected onto the galactic plane. Stellar radii, gas depth and travel speeds are illustrative. Speed per second of play.");
+set("sources","Mô phỏng. Trái Đất ở gốc hệ Mặt Trời. Vị trí sao từ HYG, bản đồ chiếu xuống mặt phẳng Ngân Hà. Kích thước sao, độ sâu khí và tốc độ đã được minh họa. Tốc độ tính theo giây chơi. ★ gợi ý hạm nhỏ nhất đủ tầm. Chuyển hạm, tầm bay và bước nhảy là giả tưởng. Thời gian bay lý tưởng chưa tính tăng và giảm tốc.",
+  "Simulation. Earth at the solar origin. HYG positions projected onto the galactic plane. Stellar radii, gas depth and travel speeds are illustrative. Speed per second of play. ★ suggests the smallest suitable ship. Transfers, ranges and jumps are fictional. Cruise times ignore acceleration and braking.");
 for(const b of document.querySelectorAll(".close")){
   b.ariaLabel=t("Đóng","Close");b.onclick=()=>b.closest("dialog").close();
 }
 async function boot(){
   const list=catalogue(SkyNearStarsHYG,NebulaList.LIST), ship=new Flight(list);
+  ship.craft=fleet[2];
   const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
   const prefs={gain:1, alternate:false, left:store("skyward_pilot_left")==="1"};
   let scanning=false;
@@ -54,18 +56,25 @@ async function boot(){
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false;
   let pending=null, arrival=null;
   const chase=chaseRotation(), views=["cabin","external","clear"];
-  let viewpoint="cabin", shipModel=null, loadingModel=null;
-  const cameraMode=()=>viewpoint==="external"&&!shipModel?"cabin":viewpoint;
+  const models=new Map();
+  let viewpoint="cabin", reveal=0;
+  const cameraMode=()=>viewpoint==="external"&&!models.get(ship.craft.id)?.draw?"cabin":viewpoint;
   function switchView(next){
     viewpoint=next;
     chase.reset();
-    if(next==="external" && !shipModel && !loadingModel){
-      loadingModel=exterior().then(model=>{shipModel=model}).catch(()=>{
-        if(viewpoint==="external"){
-          viewpoint="cabin";
-          say(t("Không tải được mẫu tàu. Bạn vẫn có thể lái trong khoang.","Ship model unavailable. Cockpit controls remain active."));
-        }
-      }).finally(()=>{loadingModel=null;options()});
+    const id=ship.craft.id;
+    if(next==="external"){
+      reveal=calm.matches?0:4.2;
+      if(!models.has(id)){
+        models.set(id,null);
+        exterior(id).then(model=>models.set(id,model)).catch(()=>{
+          models.delete(id);
+          if(viewpoint==="external" && ship.craft.id===id){
+            viewpoint="cabin";
+            say(t("Không tải được mẫu tàu. Bạn vẫn có thể lái trong khoang.","Ship model unavailable. Cockpit controls remain active."));
+          }
+        }).finally(options);
+      }
     }
     options();
   }
@@ -157,11 +166,16 @@ async function boot(){
       t("Bạn muốn xem đường tới ","Would you like a course to ");
     say(proposal+next.name[lang]+"?",next);
   }
-  function depart(target,mode){
+  function depart(target,mode,craft){
+    if(mode!=="track"&&!passage(ship.position.distanceTo(target.pos),craft).allowed)return;
     dismiss();input.reset();wake();
     nextOffer=time+25;
     if(mode==="track"){ship.stop();ship.target=target;return}
-    if(mode==="fly"){ship.fly(target);return}
+    if(ship.craft!==craft){
+      ship.craft=craft;
+      switchView(viewpoint);
+    }
+    if(mode==="fly"){ship.fly(target);ship.course.seconds*=.14/craft.beta;return}
     ship.stop();
     if(calm.matches){ship.arrive(target);announce(target);return}
     pending=target;jump.start();sound.jump();
@@ -202,7 +216,7 @@ async function boot(){
     set("sound",sound.on?"Âm thanh bật":"Đã tắt tiếng",sound.on?"Audio on":"Muted");
     set("companion",voice.on?"ASTRA bật":"ASTRA tắt",voice.on?"ASTRA on":"ASTRA off");
     for(const id of views)$(id).setAttribute("aria-pressed",String(viewpoint===id));
-    $("external").setAttribute("aria-busy",String(!!loadingModel));
+    $("external").setAttribute("aria-busy",String(models.get(ship.craft.id)===null));
     $("space").dataset.view=cameraMode();
     for(const [key,on] of [["sound",sound.on],["companion",voice.on]])$(key).setAttribute("aria-pressed",on);
   }
@@ -239,7 +253,7 @@ async function boot(){
     sound.hush(document.hidden);if(document.hidden){silence();stopScan()}
   });
   function save(){
-    try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,seen:[...ship.visited]}))}catch{}
+    try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,craft:ship.craft.id,seen:[...ship.visited]}))}catch{}
   }
   function restore(){
     try{
@@ -248,6 +262,7 @@ async function boot(){
       const target=list.find(b=>b.id===state.id);
       if(!target||Math.hypot(...state.p)>1e8)return;
       ship.position.fromArray(state.p);ship.orientation.fromArray(state.q).normalize();
+      ship.craft=fleet.find(v=>v.id===state.craft)||fleet[2];
       ship.target=target;ship.visited=new Set(state.seen);
     }catch{}
   }
@@ -269,7 +284,7 @@ async function boot(){
     $("progress").hidden=fraction===null;
     if(fraction!==null)$("progress").value=fraction;
     $("location").textContent=b.name[lang];
-    $("mode").textContent=jump.on?t("Bước nhảy","Jump"):ship.course?t("Đang bay tới","Cruising to"):t("Lái tay · Mốc","Manual · Reference");
+    $("mode").textContent=ship.craft.name+" · "+(jump.on?t("Bước nhảy","Jump"):ship.course?t("Đang bay tới","Cruising to"):t("Lái tay","Manual"));
     $("range").textContent=range;
     $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : speed;
     $("map").disabled=$("options").disabled=jump.on;
@@ -302,6 +317,8 @@ async function boot(){
     }
     time+=dt;
     const axes=input.read(!!ship.course);
+    for(const key of ["yaw","pitch","roll"])axes[key]*=ship.craft.turn;
+    if(scanning||jump.on||Object.values(axes).some(Boolean))reveal=0;
 
     if(jump.on){
       const done=jump.step(dt);
@@ -317,6 +334,11 @@ async function boot(){
     if(time-hudAt>.12 || $("map").disabled!==jump.on){hud();hudAt=time}
     const active=cameraMode();
     const rotation=active==="external"?chase.update(ship.orientation,look,dt,calm.matches||jump.on||scanning):look;
+    if(active==="external" && reveal>0){
+      reveal=Math.max(0,reveal-dt);
+      const a=reveal/4.2,k=a*a*(3-2*a);
+      rotation.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.32*k,1.6*k,0,"YXZ")));
+    }
     view.draw(time,jump.wide,rotation);
     bearing();
     survey(dt);
@@ -324,7 +346,7 @@ async function boot(){
       jump.pose(Math.tan(cam.fov*Math.PI/360),cam.aspect,0,0,0);
       r.render(jump.scene,jump.cam);
     }
-    if(active==="external")shipModel.draw(r,cam.aspect,ship,rotation,axes,jump.k,dt);
+    if(active==="external")models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt);
     if(active==="cabin")cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
     const drive=Math.min(1,ship.velocity.length()/Math.max(1e-12,ship.position.distanceTo(ship.closest().pos)));
     sound.frame({world:"space",speed:drive*1800,load:axes.yaw,boost:Math.abs(axes.thrust),

@@ -186,3 +186,4 @@ Earth orbit replaces the Moon as the starting point. See the top of docs/HANDOFF
 - SKY-188 Cockpit, chase and unobstructed camera modes. Reused the Journey hull and engine rig on demand. Passed 652 project tests in serial, 24 account, 10 subscription, content checks, both builds and 4 targeted Chromium scenarios including recovery from a corrupt model. [Captured video and screenshots](verification/sky-188/README.md).
 - SKY-189 Point Nemo brief and acceptance plan. Start from `d1bf85b`, preserving the original Journey scenes.
 - SKY-190 Built Elytra, Nautilus, Mobula and Pelagos, launch profile and passage budgets. Three tests passed. Integration pending.
+- SKY-191 New bridge and external fleet, ship-aware map budgets, transfer on cruise or jump. Verified in Chromium with three destinations and out-of-range selection. See docs/verification/sky-191.

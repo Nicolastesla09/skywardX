@@ -17,13 +17,13 @@ export function chaseRotation(){
   };
 }
 
-export async function exterior(){
+export async function loadHull(id){
   await import("../craft-models.js");
   const {parse,unpack}=window.SkyCraftFiles;
-  const [model,rig]=await Promise.all(["ship.skm","rig.json"].map(async name=>{
-    const res=await fetch("./assets/journey/models/"+name);
+  const [model,rig]=await Promise.all([id+".skm","rig.json"].map(async name=>{
+    const res=await fetch("./assets/starflight/fleet/"+name);
     if(!res.ok)throw new Error("Missing "+name);
-    return name.endsWith(".json")?(await res.json()).ship:await unpack(await res.arrayBuffer());
+    return name.endsWith(".json")?(await res.json())[id]:await unpack(await res.arrayBuffer());
   }));
   const [mesh]=parse(model,{vertexColors:true}).prims;
   const geo=new T.BufferGeometry();
@@ -32,6 +32,11 @@ export async function exterior(){
   }
   geo.setIndex(new T.BufferAttribute(mesh.index,1));
 
+  return {geo,rig};
+}
+
+export async function exterior(id){
+  const {geo,rig}=await loadHull(id);
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.5,110);
   const sun={value:new T.Vector3()}, light={value:new T.Vector3()}, power={value:0};
   const hull=new T.ShaderMaterial({
@@ -57,15 +62,26 @@ export async function exterior(){
         float glint=pow(max(0.,dot(R,sun)),kind>19.?110.:38.);
         vec3 reflected=vec3(.14,.34,.63)*smoothstep(-.25,.25,R.y);
         // Soft occlusion at the nacelle roots and a cold spill from each nozzle.
-        float seam=length(vec2(abs(p.x)-1.3,p.y-.2));
+        float seam=abs(p.y);
         float occlusion=(1.-smoothstep(.65,1.32,seam))*smoothstep(1.2,5.,p.z);
-        vec3 c=paint*(bounce+light*direct)*(.94-.31*occlusion);
+        vec3 c=paint*(bounce+light*direct)*(.94-.27*occlusion);
+        vec2 panel=vec2(p.z*2.6+p.x*.42,p.x*5.+p.y*4.);
+        float seed=fract(sin(dot(floor(panel),vec2(17.27,53.61)))*2243.);
+        c*=.52+.57*seed;
+        vec2 sub=fract(panel*vec2(3.,2.));
+        if(seed<.18 && sub.x<.53 && sub.y<.4) c+=vec3(.96,.67,.32);
+        if(seed>.7)c*=.65+.33*step(.33,fract(panel.x*9.));
+        c*=.62+.38*smoothstep(-1.2,.87,p.y);
+        vec2 edge=abs(fract(panel)-.5);
+        float join=smoothstep(.445,.5,max(edge.x,edge.y));
+        c*=1.-.18*join*(1.-smoothstep(.13,.52,length(fwidth(panel))));
+        c+=vec3(.93,.49,.21)*pow(grazing,2.)*max(0.,dot(N,vec3(-.6,.75,-.25)));
         c+=vec3(.015,.12,.26)*power*smoothstep(5.,6.9,p.z)*exp(-seam*seam);
         c+=reflected*grazing*.7+light*glint*.45;
         if(abs(kind-20.)<.4) c=reflected*(.26+grazing)+light*glint;
         if(abs(kind-23.)<.4) c+=reflected*.36;
-        if(abs(kind-21.)<.4) c=vec3(.16,.63,1.)*(1.+3.*power);
-        if(abs(kind-22.)<.4) c=paint*2.2;
+        if(abs(kind-21.)<.4) c=vec3(.13,.48,1.)*(.48+3.*power);
+        if(abs(kind-22.)<.4) c=paint*2.;
         c=c*(1.+c*.5)/(1.+c);
         gl_FragColor=vec4(pow(c,vec3(.4545)),1.);
       }`
@@ -88,7 +104,7 @@ export async function exterior(){
       void main(){
         float r=dot(v,v);
         float a=exp(-r*35.)*.46+exp(-r*152.);
-        gl_FragColor=vec4(.22,.65,1.,a*(.27+power));
+        gl_FragColor=vec4(.22,.65,1.,a*(.46+power));
       }`
   });
   const plume=new T.ShaderMaterial({
@@ -143,9 +159,9 @@ export async function exterior(){
     camera.fov=aspect<1?60:47;
     camera.updateProjectionMatrix();
     camera.quaternion.copy(rot);
-    const distance=Math.max(22,13/aspect);
-    const offset=aspect<1 ? .2:.118;
-    const shoulder=Math.max(0,Math.min(.24,(aspect-1)*.28));
+    const distance=Math.max(28,(id==="mobula"?21:16)/aspect);
+    const offset=aspect<1 ? .19:.119;
+    const shoulder=Math.max(0,Math.min(.27,(aspect-1)*.28));
     camera.position.set(distance*shoulder,distance*offset,distance).applyQuaternion(rot);
     r.clearDepth();
     r.render(scene,camera);

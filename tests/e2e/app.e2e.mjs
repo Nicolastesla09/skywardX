@@ -5374,3 +5374,39 @@ test("SKY-178: the orb sits in the middle of the tabs and asks what to do, and a
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-185: interstellar map cancels, plots, jumps to a nebula and returns to Earth", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: {width:390,height:844}, hasTouch:true, reducedMotion:"reduce", serviceWorkers:"block" });
+    page.setDefaultTimeout(90000);
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("response",r=>{if(r.status()>=400) errors.push(r.url())});
+    page.on("console",m=>{if(m.type()==="error") errors.push(m.text())});
+    await page.goto(new URL("journey.html?lang=vi", srv.url).href);
+    await page.tap("#starflight");
+    await page.waitForSelector("#loading",{state:"hidden"});
+    assert.equal(await page.textContent("#location"),"Trái Đất");
+    await page.tap("#map");
+    await page.tap("#clouds");
+    await page.tap("[data-id=M42]");
+    await page.tap("#atlas .close");
+    assert.equal(await page.textContent("#location"),"Trái Đất");
+    await page.tap("#map");
+    await page.tap("#clouds");
+    await page.tap("[data-id=M42]");
+    await page.tap("#jump");
+    await page.waitForFunction(()=>document.querySelector("#location").textContent.includes("M42"));
+    await page.waitForFunction(()=>performance.getEntriesByType("resource").some(r=>r.name.includes("M42-m.webp")&&r.responseEnd));
+    await page.setViewportSize({width:844,height:390});
+    await page.tap("#map");
+    await page.tap("#stars");
+    await page.tap("[data-id=earth]");
+    await page.tap("#jump");
+    await page.waitForFunction(()=>document.querySelector("#location").textContent==="Trái Đất");
+    await page.tap("#options");
+    assert.ok(await page.isVisible("#surface"));
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); await srv.close(); }
+});

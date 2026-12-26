@@ -1,0 +1,225 @@
+import { catalogue, Flight } from "./navigation.mjs";
+import { universe } from "./universe.mjs";
+import { cockpit } from "./cabin.mjs";
+import { controls } from "./controls.mjs";
+import { chart, measure } from "./map.mjs";
+const $=id=>document.getElementById(id);
+const store=(key,val)=>{
+  try { if(val==null)return localStorage.getItem(key);localStorage.setItem(key,val); } catch {}
+};
+const params=new URLSearchParams(location.search);
+const lang=(params.get("lang")||store("skyward_lang_v1")||SkyComfort.pickLang(navigator.languages))==="vi"?"vi":"en";
+const t=(vi,en)=>lang==="vi"?vi:en;
+document.documentElement.lang=lang;
+const set=(id,vi,en)=>{$(id).textContent=t(vi,en)};
+$("back").ariaLabel=t("Về Hành trình","Back to Journey");
+$("back").href="./journey.html?lang="+lang;
+$("map").querySelector("span").textContent=t("Bản đồ · Nhảy","Map · Jump");
+$("translation").lastElementChild.textContent=t("Lực đẩy","Thrust");
+$("rotation").lastElementChild.textContent=t("Hướng","Steer");
+set("brake","Phanh","Brake");
+set("settingsTitle","Khoang lái","Cockpit");
+set("surface","Xuống Vịnh Hạ Long ↗","Explore Ha Long Bay ↗");
+$("surface").href+="&lang="+lang+"&from=starflight";
+set("accept","Xem bản đồ","Show map");
+set("decline","Để sau","Later");
+set("lang","English","Tiếng Việt");
+set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ. Lái để ngắt chuyến.",
+  "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart. Any steering overrides cruise.");
+set("sources","Mô phỏng. Trái Đất ở gốc hệ Mặt Trời. Vị trí sao từ HYG, bản đồ chiếu xuống mặt phẳng Ngân Hà. Kích thước sao, độ sâu khí và tốc độ đã được minh họa. Tốc độ tính theo giây chơi.",
+  "Simulation. Earth at the solar origin. HYG positions projected onto the galactic plane. Stellar radii, gas depth and travel speeds are illustrative. Speed per second of play.");
+for(const b of document.querySelectorAll(".close")){
+  b.ariaLabel=t("Đóng","Close");b.onclick=()=>b.closest("dialog").close();
+}
+async function boot(){
+  const list=catalogue(SkyNearStarsHYG,NebulaList.LIST), ship=new Flight(list);
+  const low=matchMedia("(pointer:coarse)").matches||navigator.hardwareConcurrency<=4;
+  const calm=matchMedia("(prefers-reduced-motion: reduce)");
+  const view=await universe($("space"),ship,low,error=>{
+    console.warn(error);say(t("Không tải được mây khí. Bạn vẫn có thể lái.","Cloud unavailable. Flight controls remain active."));
+  });
+  const {r,cam}=view.film;
+  const jump=new ExploreJump(), cabin=cockpit(), look=new THREE.Quaternion();
+  const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
+  let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false;
+  let cabinOn=true, pending=null, arrival=null;
+  const modal=()=>$("atlas").open||$("settings").open;
+  function silence(){voice.stop();sound.duck(false)}
+  function dismiss(){
+    silence();$("radio").hidden=true;suggestion=null;
+  }
+  function narrate(){
+    if(!voice.on || !sound.on || $("radio").hidden)return;
+    spoken=voice.say($("words").textContent,lang,false,()=>sound.duck(false));
+    if(spoken)sound.duck(true);
+  }
+  function say(text,choice=null){
+    silence();$("words").textContent=text;$("radio").hidden=false;
+    $("answers").hidden=!choice;suggestion=choice;
+    closeAt=time+(choice?13:6);spoken=false;narrate();
+  }
+  function wake(){
+    sound.wake();
+    if(!spoken)narrate();
+  }
+  function announce(b) {
+    nextOffer=time+21;
+    if(!voice.on)return;
+    const info=b.cloud?b.cloud.text[lang]:b.type==="earth"?t("Đã về nhà.","Welcome home."):b.spectrum?t("Loại quang phổ ","Spectral class ")+b.spectrum+".":t("Danh mục thiếu loại quang phổ.","Spectrum not catalogued.");
+    say(b.name[lang]+". "+info);
+  }
+  function companion(){
+    if(time>closeAt&&!$("radio").hidden)dismiss();
+    if(!voice.on || time<nextOffer || jump.on || ship.course || !$("radio").hidden)return;
+    const choices=["Proxima Centauri","M42","Sirius","NGC7293","M1","M16","M20","NGC3372"];
+    const id=choices.find(key=>!ship.visited.has(key));
+    const next=list.find(b=>b.id===id);
+    nextOffer=time+75;
+    if(!next)return;
+    const proposal=next.cloud?t("Tôi có thể đánh dấu vùng khí của ","Shall I mark the gas around "):
+      t("Bạn muốn xem đường tới ","Would you like a course to ");
+    say(proposal+next.name[lang]+"?",next);
+  }
+  function depart(target,mode){
+    dismiss();input.reset();wake();
+    nextOffer=time+25;
+    if(mode==="track"){ship.stop();ship.target=target;return}
+    if(mode==="fly"){ship.fly(target);return}
+    ship.stop();
+    if(calm.matches){ship.arrive(target);announce(target);return}
+    pending=target;jump.start();sound.jump();
+  }
+  const show=chart(ship,lang,depart);
+  function openMap(choice){
+    if(jump.on||modal())return;
+    input.reset();dismiss();show(choice);
+  }
+  $("accept").onclick=()=>openMap(suggestion);
+  $("decline").onclick=()=>{dismiss();nextOffer=time+120};
+  function brake(){
+    input.reset();
+    if(jump.on){jump.skip();return}
+    ship.stop();sound.click();
+  }
+  $("brake").onclick=brake;
+  $("map").onclick=()=>openMap();
+  function settings(){
+    if(jump.on||modal())return;
+    input.reset();dismiss();
+    $("surface").hidden=ship.position.length()>list[0].unit*30;
+    $("settings").showModal();
+  }
+  $("options").onclick=settings;
+  function options(){
+    set("sound",sound.on?"Âm thanh bật":"Đã tắt tiếng",sound.on?"Audio on":"Muted");
+    set("companion",voice.on?"ASTRA bật":"ASTRA tắt",voice.on?"ASTRA on":"ASTRA off");
+    set("cabin",cabinOn?"Ẩn khoang":"Hiện khoang",cabinOn?"Hide cockpit":"Show cockpit");
+    for(const [key,on] of [["sound",sound.on],["companion",voice.on],["cabin",cabinOn]])$(key).setAttribute("aria-pressed",on);
+  }
+  $("sound").onclick=()=>{silence();sound.set(!sound.on);options()};
+  $("companion").onclick=()=>{voice.set(!voice.on);nextOffer=time+.5;options()};
+  $("cabin").onclick=()=>{cabinOn=!cabinOn;options()};
+  $("lang").onclick=()=>{
+    const next=t("en","vi");
+    store("skyward_lang_v1",next);
+    params.set("lang",next);save();location.replace("?"+params);
+  };
+  options();
+  const input=controls(()=>!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings);
+  document.addEventListener("pointerdown",wake,{capture:true});
+  window.addEventListener("resize",view.resize);
+  document.addEventListener("visibilitychange",()=>{
+    sound.hush(document.hidden);if(document.hidden)silence();
+  });
+  function save(){
+    try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,seen:[...ship.visited]}))}catch{}
+  }
+  function restore(){
+    try{
+      const state=JSON.parse(sessionStorage.getItem("starflight"));
+      if(!state||state.p.length!==3||state.q.length!==4||![...state.p,...state.q].every(Number.isFinite))return;
+      const target=list.find(b=>b.id===state.id);
+      if(!target||Math.hypot(...state.p)>1e8)return;
+      ship.position.fromArray(state.p);ship.orientation.fromArray(state.q).normalize();
+      ship.target=target;ship.visited=new Set(state.seen);
+    }catch{}
+  }
+  restore();
+  window.SkyBack={back(){
+    const popup=document.querySelector("dialog[open]");
+    if(popup) popup.close();
+    else if(jump.on)jump.skip();
+    else $("back").click();
+    return true;
+  }};
+  window.addEventListener("pagehide",()=>{save();silence()});
+  let hudAt=-1,last=performance.now(),slow=0;
+  function hud(){
+    const b=pending||ship.target;
+    const range=measure(ship.position.distanceTo(b.pos),lang);
+    const speed=measure(ship.velocity.length(),lang)+"/s";
+    $("location").textContent=b.name[lang];
+    $("mode").textContent=jump.on?t("Bước nhảy","Jump"):ship.course?t("Đang bay tới","Cruising to"):t("Lái tay · Mốc","Manual · Reference");
+    $("range").textContent=range;
+    $("speed").textContent=speed;
+    $("map").disabled=$("options").disabled=jump.on;
+    set("brake",jump.on?"Tua nhanh":"Phanh",jump.on?"Skip":"Brake");
+    cabin.display(time,ship,range,speed,b.name[lang]);
+  }
+  const aim=new THREE.Vector3(), inv=new THREE.Quaternion();
+  function bearing(){
+    const pointer=$("bearing");
+    aim.subVectors(ship.target.pos,ship.position).normalize().applyQuaternion(inv.copy(cam.quaternion).invert());
+    pointer.hidden=jump.on || aim.z<-.999;
+    if(pointer.hidden)return;
+    const angle=Math.atan2(aim.x,aim.y);
+    const radius=Math.min(innerWidth,innerHeight)*.24;
+    const offset=Math.min(radius,Math.acos(Math.max(-1,Math.min(1,-aim.z)))*innerHeight*.68);
+    pointer.style.left=innerWidth/2+offset*Math.sin(angle)+"px";
+    pointer.style.top=innerHeight/2-offset*Math.cos(angle)+"px";
+    pointer.style.transform="translate(-50%,-50%) rotate("+angle+"rad)";
+  }
+  function frame(now){
+    const elapsed=(now-last)/1000;
+    const dt=Math.min(.1,elapsed);
+    last=now;
+    if(document.hidden||modal()){requestAnimationFrame(frame);return}
+    // Drop one resolution tier after sustained load. Rebuild targets only on a tier change.
+    slow=elapsed>.045?slow+1:Math.max(0,slow-2);
+    if(slow>=30 && view.film.q>.56){
+      view.film.q=Math.max(.55,view.film.q-.15);
+      view.resize();slow=0;
+    }
+    time+=dt;
+    const axes=input.read();
+    if(jump.on){
+      const done=jump.step(dt);
+      if(pending&&jump.covered){
+        ship.arrive(pending);arrival=pending;pending=null;jump.arrive();
+      }
+      if(done){announce(arrival);arrival=null}
+    }else{
+      const reached=ship.step(dt,axes);
+      if(reached)announce(reached);
+    }
+    companion();
+    if(time-hudAt>.12){hud();hudAt=time}
+    view.draw(time,jump.wide,look);
+    bearing();
+    if(jump.on){
+      jump.pose(Math.tan(cam.fov*Math.PI/360),cam.aspect,0,0,0);
+      r.render(jump.scene,jump.cam);
+    }
+    if(cabinOn)cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
+    sound.frame({world:"moon",speed:ship.velocity.length()?700:0,load:axes.yaw,boost:Math.abs(axes.thrust),
+      jump:jump.k,wind:0,rain:0,sand:0,still:!ship.velocity.length()});
+    $("loading").hidden=true;
+    requestAnimationFrame(frame);
+  }
+  frame(performance.now());
+}
+boot().catch(e=>{
+  console.error(e);
+  set("loading","Không tải được cảnh. Hãy kiểm tra WebGL2 và thử lại.","Scene unavailable. Check WebGL2 and try again.");
+  $("loading").append($("back"));
+});

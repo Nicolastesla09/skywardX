@@ -1,5 +1,15 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-185 · Bay liên sao — chủ dự án yêu cầu Codex trực tiếp làm tiếp
+
+Không cần đợi Antigravity. Dùng nhánh `feat/sky-183-starflight`. Kế hoạch `7a011c1`, lõi điều hướng `e311e6e`. Trạng thái ở đây thay thế phần “lúc tách nhánh” bên dưới.
+
+- Mở `starflight.html?lang=vi` qua HTTP hoặc Hành trình → Bay liên sao. Đã nối vào bảng địa điểm Explore, web, SW và mobile. Trái Đất là gốc, 106 vị trí sao gần (gộp tọa độ trùng) và 6 tinh vân ESO. Mô hình đẹp hóa độ sâu và tỉ lệ, không dùng để suy ra bán kính, phổ hay tốc độ thật.
+- Bản đồ có tìm kiếm, hai phạm vi, toàn cảnh và ba hành động. Đánh dấu cho lái tay, Bay đến có thể ngắt, Nhảy đến là giả tưởng. WASD, mũi tên, Q/E, R/F, Space, J, hai cần cảm ứng và kéo để ngắm. ASTRA hỏi trước, chờ người chơi, TTS khi trình duyệt cho phép. Nhớ vị trí và nơi đã thăm trong session. Có liên kết từ menu ở Trái Đất tới Explore Hạ Long.
+- Đã chạy 647 test dự án, 24 account, 10 subscription, lint truyện, dữ liệu địa điểm, web build, mobile test và mobile web build. Playwright trên Chromium 390×844 và 844×390 thử Journey → bản đồ → M42 → Proxima → phanh → ngắt chuyến → về Trái Đất. Không có lỗi console, HTTP hoặc pageerror trong lượt cuối. Ảnh ở docs/verification/sky-185, before là Explore cũ. Build mobile không cấu hình API đăng nhập. Chưa thử điện thoại thật hoặc chạy toàn bộ e2e.
+- Còn việc ở các mục 3–7. Khoang mới chỉ dùng ở Starflight. Mới có câu hỏi theo kịch bản và nút, chưa có đối thoại tự do. Chưa có chuyển tiếp liền mạch xuống mặt đất, mô hình Blender, kiểm thử FPS phần cứng, quay video dài hay phát hành. Tiếp theo kiểm tra jump bình thường (lượt ảnh bật giảm chuyển động), cải thiện điều khiển và giao diện quỹ đạo.
+- Lệnh tiếp tục: `node --test tests/starflight.test.mjs && node --test --test-name-pattern='SKY-185' tests/e2e/app.e2e.mjs`. Điểm vào `assets/starflight/main.mjs` hàm boot. Xem `git log -4 --oneline` để lấy SHA của cập nhật cùng commit.
+
 ## SKY-183 · Bàn giao ưu tiên cho Antigravity — thăm dò liên sao
 
 **Nhánh làm việc** `feat/sky-183-starflight`, gốc `origin/main@dd9922b` gồm cả SKY-182. Đọc phần này trước các ghi chú lịch sử. Chủ dự án yêu cầu Codex trực tiếp viết code, checkpoint trên GitHub để Antigravity tiếp quản. Không sửa đè phiên khác, không merge hoặc deploy. Kiểm tra `git fetch origin && git status -sb && git log -5 --oneline` trước khi viết tiếp.

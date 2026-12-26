@@ -64,3 +64,15 @@ test("a nebula can be traversed and left without a forced turnaround", () => {
   tick(s,17,{thrust:1});
   assert.ok(s.position.z < orion.pos.z - 3.6 * orion.unit);
 });
+test("a destination below the launch horizon does not send cruise through Earth or the destination", () => {
+  const s = new Flight(list);
+  const behind = {...proxima, pos: new THREE.Vector3(0,0,-4)};
+  s.fly(behind);
+  for(let i=0;i<1500;i++){
+    s.step(1/60);
+    assert.ok(s.position.length() > home.unit);
+    assert.ok(s.position.distanceTo(behind.pos) > behind.unit);
+  }
+  assert.equal(s.target,behind);
+  assert.equal(s.course,null);
+});

@@ -180,3 +180,4 @@
 ### SKY-183 — Interstellar exploration
 Earth orbit replaces the Moon as the starting point. See the top of docs/HANDOFF.md for priorities and acceptance checks on feat/sky-183-starflight.
 - SKY-184 navigation core and five deterministic tests passed. UI pending.
+- SKY-185 Starflight playable in its own cockpit with Earth, nearby stars and nebulae. 647 project tests passed. See docs/verification/sky-185 and HANDOFF for limitations.

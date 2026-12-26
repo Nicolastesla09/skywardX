@@ -26,7 +26,8 @@ export function catalogue(stars, clouds) {
   const seen = new Set();
   const list = [home];
   for (const [raw, ra, dec, ly, spectrum, , hip] of stars) {
-    const name = raw.trim().replace(/\s+/g, " ") + (raw.trim().replace(/\s+/g, " ") === "61 Cyg" ? (hip === 104214 ? " A" : " B") : "");
+    const base = raw.trim().replace(/\s+/g, " ");
+    const name = base === "61 Cyg" ? base + (hip === 104214 ? " A" : " B") : base;
     const key = [ra, dec, ly].join("/");
     if (seen.has(key)) continue;
     seen.add(key);
@@ -67,9 +68,9 @@ export class Flight {
     this.course = null;
     this.velocity.set(0, 0, 0);
   }
-  arrive(target) {
+  arrive(target, end = approach(target)) {
     this.stop();
-    this.position.copy(approach(target));
+    this.position.copy(end);
     this.orientation.copy(facing(this.position, target.pos));
     this.target = target;
     this.visited.add(target.id);
@@ -78,9 +79,28 @@ export class Flight {
     this.stop();
     this.target = target;
     const start = this.position.clone(), end = approach(target);
+    // Cruise stops on the near side. Otherwise an approach from -Z would cross the star.
+    if (target.type !== "gas") {
+      const standoff = end.distanceTo(target.pos);
+      end.subVectors(start,target.pos).setLength(standoff).add(target.pos);
+    }
     const distance = start.distanceTo(end);
+    const origin = this.closest();
+    const outward = start.clone().sub(origin.pos);
+    const dir = end.clone().sub(start).normalize();
+    let departure = null;
+    // If the destination is below the launch horizon, follow a short arc around
+    // the departure body before accelerating. Interpolate around its centre.
+    if (origin.type !== "gas" && origin!==target && dir.dot(outward)<0) {
+      const ray = outward.clone().normalize();
+      const tangent = dir.clone().addScaledVector(ray,-dir.dot(ray));
+      if (tangent.lengthSq()<1e-10) tangent.crossVectors(ray, Math.abs(ray.y)<.99 ? up : new Vector3(1,0,0));
+      tangent.setLength(outward.length());
+      departure = { origin, outward, tangent };
+      start.copy(origin.pos).add(tangent);
+    }
     const heading = facing(start, target.pos);
-    this.course = { start, end, heading, initial: this.orientation.clone(), t: 0,
+    this.course = { start, end, departure, heading, initial: this.orientation.clone(), t: 0,
       final: facing(end, target.pos), seconds: 11 + 2 * Math.log10(1 + distance) };
   }
   guided(dt) {
@@ -88,17 +108,22 @@ export class Flight {
     // separated by billions of their radii. Use the nearer endpoint to avoid cancellation.
     const c = this.course;
     c.t += dt;
-    const t = Math.min(1, c.t / c.seconds);
+    const arc = c.departure ? 1.5 : 0;
+    const t = Math.max(0, Math.min(1, (c.t - arc) / (c.seconds - arc)));
     const k = Math.min(48, Math.max(9, 2 * Math.log(c.start.distanceTo(c.end) / this.target.unit)));
     const edge = 1 / (1 + Math.exp(k / 2));
     const a = (1 / (1 + Math.exp(k * Math.abs(0.5 - t))) - edge) / (1 - 2 * edge);
     const before = this.position.clone();
-    if (t < 0.5) this.position.lerpVectors(c.start, c.end, a);
+    if (c.t < arc) {
+      const { origin, outward, tangent } = c.departure;
+      const angle = Math.PI * .5 * c.t / arc;
+      this.position.copy(origin.pos).addScaledVector(outward, Math.cos(angle)).addScaledVector(tangent, Math.sin(angle));
+    } else if (t < 0.5) this.position.lerpVectors(c.start, c.end, a);
     else this.position.lerpVectors(c.end, c.start, a);
     this.velocity.subVectors(this.position, before).multiplyScalar(1 / dt);
     this.orientation.slerpQuaternions(c.initial, c.heading, Math.min(1, t * 5));
     this.orientation.slerp(c.final, Math.max(0, (t - 0.72) / 0.28));
-    if (t === 1) { this.arrive(this.target); return this.target; }
+    if (t === 1) { this.arrive(this.target, c.end); return this.target; }
   }
   step(dt, { yaw = 0, pitch = 0, roll = 0, thrust = 0, strafe = 0, lift = 0, brake = false } = {}) {
     if (!(dt > 0)) return;

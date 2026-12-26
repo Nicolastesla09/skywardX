@@ -1,0 +1,68 @@
+const $=id=>document.getElementById(id);
+export function controls(enabled, wake, look, brake, map, settings) {
+  const keys=new Set(),resetters=[];
+  const axes={yaw:0,pitch:0,thrust:0,strafe:0};
+  function stick(id,xKey,yKey) {
+    const pad=$(id),knob=pad.querySelector("i");
+    let owner=null;
+    function release() {
+      owner=null;
+      axes[xKey]=axes[yKey]=0;
+      knob.style.transform="";
+    }
+    resetters.push(release);
+    function move(e) {
+      if(owner!==e.pointerId)return;
+      const rect=pad.getBoundingClientRect(),r=rect.width*.35;
+      const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
+      const n=Math.max(Math.hypot(x,y),.001);
+      const k=Math.min(1,Math.max(0,(n/r-.09)/.91))**1.45;
+      axes[xKey]=x*k/n;axes[yKey]=-y*k/n;
+      knob.style.transform="translate("+x*k*r/n+"px,"+y*k*r/n+"px)";
+    }
+    pad.onpointerdown=e=>{
+      if(owner!==null||!enabled())return;
+      wake();owner=e.pointerId;pad.setPointerCapture(owner);move(e);
+    };
+    pad.onpointermove=move;
+    pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===owner)release()};
+  }
+  stick("rotation","yaw","pitch");
+  stick("translation","strafe","thrust");
+  const canvas=$("space");
+  let drag=null;
+  canvas.onpointerdown=e=>{
+    if(!enabled()||drag)return;
+    wake();canvas.setPointerCapture(e.pointerId);drag=e;
+  };
+  canvas.onpointermove=e=>{
+    if(!drag||drag.pointerId!==e.pointerId)return;
+    look.setFromEuler(new THREE.Euler((e.clientY-drag.clientY)*.003,(e.clientX-drag.clientX)*.004,0,"YXZ"));
+  };
+  function center(){drag=null;look.identity()}
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=center;
+  const codes=["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","KeyR","KeyF","ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space","KeyM","KeyJ","Escape"];
+  addEventListener("keydown",e=>{
+    if(!enabled()||e.ctrlKey||e.metaKey||e.altKey||!codes.includes(e.code))return;
+    if(e.code==="Space" && e.target.matches("button:focus-visible"))return;
+    e.preventDefault();
+    if(e.repeat)return;
+    wake();
+    if(e.code==="KeyM"||e.code==="KeyJ")map();
+    else if(e.code==="Escape")settings();
+    else if(e.code==="Space")brake();
+    else keys.add(e.code);
+  });
+  addEventListener("keyup",e=>keys.delete(e.code));
+  function reset(){keys.clear();center();resetters.forEach(fn=>fn())}
+  addEventListener("blur",reset);
+  addEventListener("resize",reset);
+  document.addEventListener("visibilitychange",reset);
+  const diff=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+  const clamp=x=>Math.max(-1,Math.min(1,x));
+  return {reset,read:()=>({
+    thrust:clamp(axes.thrust+diff("KeyW","KeyS")),strafe:clamp(axes.strafe+diff("KeyD","KeyA")),
+    yaw:clamp(axes.yaw+diff("ArrowRight","ArrowLeft")),pitch:clamp(axes.pitch+diff("ArrowUp","ArrowDown")),
+    lift:diff("KeyR","KeyF"),roll:diff("KeyE","KeyQ")
+  })};
+}

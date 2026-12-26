@@ -129,8 +129,16 @@ const soon = async (check, ms = 10000) => {
 };
 const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-// SKY-170: on a phone 🎤 and Hỏi đáp sit in the menu of the bottom bar's middle button; on a wide screen beside the search box
-const openAsk = async (page) => { if (await page.isVisible("#btn-ask") && !(await page.isVisible("#ask-menu"))) await page.click("#btn-ask"); };
+// SKY-178: on a phone the orb in the bottom bar is the microphone, and Hỏi đáp is behind its ⌨; on a wide screen both sit beside the search box
+const openVoice = async (page) => {
+  if (!(await page.isVisible("#btn-ask"))) return page.click("#voice-mic-search");
+  if (await page.isVisible("#voice-bar")) await page.click("#voice-close");
+  await page.click("#btn-ask");
+};
+const openHelp = async (page) => {
+  if (!(await page.isVisible("#btn-ask"))) return page.click("#btn-help-chat");
+  await openVoice(page); await page.click("#voice-type");
+};
 
 test("five app tabs each show their own panel without errors", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
@@ -1058,8 +1066,7 @@ test("SKY-053: 💬 Hỏi đáp answers offline, says not-yet features are in de
     });
     await page.goto(APP);
     await page.waitForTimeout(2500);
-    await openAsk(page); assert.ok(await visible(page, "#btn-help-chat"), "Hỏi đáp is one tap from the bottom bar"); await page.click("#btn-ask");
-    await openAsk(page); await page.click("#btn-help-chat");
+    await openHelp(page);
     assert.ok(await visible(page, "#help-chat"));
     assert.ok(await page.locator("#help-log .help-sug").count() >= 5, "welcome shows topic chips");
     const ask = async (q) => { await page.fill("#help-input", q); await page.press("#help-input", "Enter"); };
@@ -1076,7 +1083,7 @@ test("SKY-053: 💬 Hỏi đáp answers offline, says not-yet features are in de
     assert.ok(await visible(page, "#search-drawer"));
     await page.evaluate(() => document.getElementById("search-drawer").classList.add("hidden"));
     // a topic chip answers directly; its button jumps to ⭐ Sao của tôi in Vía (eastern layout)
-    await openAsk(page); await page.click("#btn-help-chat");
+    await openHelp(page);
     await page.locator('#help-log .help-sug[data-help-topic="mystar"]').first().click();
     await page.locator('#help-log .help-act[data-help-act="mystar"]').last().click();
     await page.waitForTimeout(800);
@@ -4582,7 +4589,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       const text = (id) => page.evaluate((i) => document.getElementById(i).textContent, id);
       const mode = () => page.evaluate(() => window.__skyDebug.getCockpitState().skyMode);
       const say = async (sentence) => {
-        await openAsk(page); await page.click("#voice-mic-search");
+        await openVoice(page);
         await page.evaluate((s) => { const r = window.__voice.rec; r.onresult({ results: [[{ transcript: s }]] }); r.onend(); }, sentence);
         await page.waitForTimeout(900);
       };
@@ -4593,8 +4600,12 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       const fullscreen = (on) => page.evaluate((v) => document.querySelector(".phone-shell").classList.toggle("is-fullscreen", v), on);
       for (const sel of ["#voice-mic-search", "#voice-mic-rail"]) {
         await fullscreen(sel === "#voice-mic-rail");
-        if (sel === "#voice-mic-search") await openAsk(page);   // SKY-170: on a phone it is in the middle button's menu
         await page.waitForTimeout(300);
+        if (sel === "#voice-mic-search" && w < 1024) {   // SKY-178: a phone has the orb instead
+          assert.deepEqual(await shown(), [], size);
+          assert.equal(await page.isVisible("#btn-ask"), true, size);
+          continue;
+        }
         assert.deepEqual(await shown(), [sel.slice(1)], size);
         const m = await page.evaluate((s) => {
           const b = document.querySelector(s), r = b.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -4605,8 +4616,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
           return { w: r.width, h: r.height, onTop: !!on && b.contains(on), over };
         }, sel);
         assert.ok(m.w >= 44 && m.h >= 44 && m.onTop, size + " " + sel + " " + JSON.stringify(m));
-        if (vi && sel === "#voice-mic-search") await page.click("#btn-ask");   // the menu lies over the sky's own buttons, so only the wide layout must be clear of them
-        else assert.deepEqual(m.over, [], size + " " + sel);
+        assert.deepEqual(m.over, [], size + " " + sel);
       }
       await shot("buttons");
 
@@ -4621,7 +4631,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       assert.equal(await small(), 0, size);
       await page.click("#voice-later");
       assert.equal((await voice()).starts, 0, size);
-      await openAsk(page); await page.click("#voice-mic-search");
+      await openVoice(page);
       await page.click("#voice-start");
       const v = await voice();
       assert.equal(v.starts, 1, size);
@@ -4674,11 +4684,12 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       await shot("choose");
       await say("hôm nay ăn gì nhỉ");
       const u = await page.locator("#voice-choices button").count();
-      assert.ok(u >= 1 && u <= 3, size + " suggestions " + u);
+      assert.ok(u >= 2 && u <= 4, size + " suggestions " + u);   // SKY-178: the last one asks the assistant
+      assert.match(await page.locator("#voice-choices button").last().textContent(), vi ? /^Hỏi trợ lý: hôm nay/ : /^Ask the assistant: /, size);
       assert.equal(await mode(), "orbit3d", size);
 
       // permission refused: one helpful sentence
-      await openAsk(page); await page.click("#voice-mic-search");
+      await openVoice(page);
       await page.evaluate(() => { const r = window.__voice.rec; r.onerror({ error: "not-allowed" }); r.onend(); });
       assert.match(await text("voice-heard"), vi ? /Chưa được dùng micro.*cài đặt/ : /Microphone not allowed.*settings/, size);
       await shot("denied");
@@ -4697,7 +4708,7 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       await page.waitForTimeout(400);
 
       // the spoken language can be switched, and the app's language by voice
-      await openAsk(page); await page.click("#voice-mic-search");
+      await openVoice(page);
       await page.click('#voice-bar [data-lang="' + (vi ? "en" : "vi") + '"]');
       await page.waitForTimeout(500);
       assert.equal((await voice()).lang, vi ? "en-US" : "vi-VN", size);
@@ -4713,9 +4724,10 @@ test("SKY-134: a spoken command drives the app, after a privacy notice and only 
       await none.page.reload();
       await none.page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
       await none.page.waitForTimeout(1500);
-      await openAsk(none.page); await none.page.click("#voice-mic-search");
+      await openVoice(none.page);
       await none.page.waitForTimeout(400);
-      assert.equal(await none.page.locator("#search-drawer").isVisible(), true, size);
+      assert.equal(await none.page.locator("#search-drawer").isVisible(), w >= 1024, size);   // the orb offers typing to the assistant instead
+      assert.equal(await none.page.locator("#voice-type").isVisible(), true, size);
       assert.match(await none.page.locator("#voice-heard").textContent(), vi ? /chưa nhận được giọng nói/ : /cannot recognise speech/, size);
       assert.equal(await none.page.locator("#voice-intro").isVisible(), false, size);
       if (process.env.SKY_SHOTS) await none.page.screenshot({ path: process.env.SKY_SHOTS + "/voice-unsupported-" + w + ".png" });
@@ -4804,11 +4816,16 @@ test("SKY-170: from every view a phone reaches Explore, voice and help near the 
       const box = await page.evaluate(() => ["btn-explore", "btn-ask"].map((id) => { const c = document.getElementById("sys-card-explore"); if (id === "btn-explore" && c.getClientRects().length) { c.scrollIntoView({ block: "nearest" }); id = c.id; } const b = document.getElementById(id), r = b.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { id, w: r.width, h: r.height, mid: (r.top + r.height / 2) / innerHeight, onTop: b.contains(on) }; }));
       for (const b of box) assert.ok(b.w >= 44 && b.h >= 40 && b.onTop && b.mid > 0.35, name + " " + JSON.stringify(b));
       await page.tap("#btn-ask");
-      const menu = await page.evaluate(() => [...document.querySelectorAll("#ask-menu > button")].map((b) => ({ id: b.id, h: b.getBoundingClientRect().height, text: b.innerText.trim() })));
-      assert.deepEqual(menu.map((m) => m.id), ["voice-mic-search", "btn-help-chat"], name);
-      assert.ok(menu.every((m) => m.h >= 48 && m.text), name + " " + JSON.stringify(menu));
+      assert.equal((await page.textContent("#voice-title")).trim(), "Bạn muốn làm gì?", name);
+      assert.ok(await page.isVisible("#voice-title"), name);
+      await page.tap("#voice-type");
+      const tools = await page.evaluate(() => ["help-input", "help-send"].map((id) => ({ id, h: document.getElementById(id).getBoundingClientRect().height })));
+      assert.ok(tools.every((m) => m.h >= 44), name + " " + JSON.stringify(tools));
       assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
-      assert.equal(await page.isVisible("#ask-menu"), false, "Back closes the menu first");
+      assert.equal(await page.isVisible("#help-chat"), false, "Back closes the chat first");
+      await page.tap("#btn-ask");
+      assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+      assert.equal(await page.isVisible("#voice-bar"), false, "Back closes the voice bar");
       await page.tap("#" + box[0].id);
       await page.waitForURL(want, { timeout: 15000 });
     }
@@ -5133,5 +5150,128 @@ test("SKY-177: a nebula opens as gas one can fly through, by itself or by hand, 
       assert.equal(await page.evaluate(() => window.NEBULA.S.auto), true); const z = await page.evaluate(() => window.NEBULA.S.pos.length()); await page.locator("#ahead").dispatchEvent("pointerdown", { pointerId: 1 }); await page.waitForFunction((z) => window.NEBULA.S.auto === false && Math.abs(window.NEBULA.S.pos.length() - z) > 0.01, z, { timeout: 60000 }); await page.locator("#ahead").dispatchEvent("pointerup", { pointerId: 1 });
       await page.locator("#eye").click(); assert.equal(await page.evaluate(() => document.body.classList.contains("clean")), true); await page.evaluate(() => window.SkyBack.back()); assert.equal(await page.evaluate(() => document.body.classList.contains("clean")), false); assert.deepEqual(bad, []); await page.close();
     }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-178: the orb sits in the middle of the tabs and asks what to do, and a phone's rail reads bottom-right", { skip, timeout: 240000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  // a recogniser that only counts its starts and hears what the test says
+  const fake = () => {
+    const V = (window.__voice = { starts: 0, rec: null });
+    class Rec { start() { V.starts++; V.rec = this; } stop() { setTimeout(() => this.onend && this.onend(), 10); } abort() {} }
+    window.SpeechRecognition = window.webkitSpeechRecognition = Rec;
+  };
+  try {
+    const errors = [];
+    const open = async (w, h, lang, mobile, speech = fake) => {
+      const page = await (await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, serviceWorkers: "block" })).newPage();
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript((l) => { window.SKYWARD_API_BASE = "https://api.e2e.invalid"; localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_lang_v1", l); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); }, lang);
+      await page.addInitScript(speech);
+      await page.route("https://api.e2e.invalid/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+      await page.goto(srv.url);
+      await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });
+      return page;
+    };
+    const rects = (page, ids) => page.evaluate((list) => Object.fromEntries(list.map((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [id, r.width ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height } : null]; })), ids);
+    const starts = (page) => page.evaluate(() => window.__voice.starts);
+    const moving = (page) => page.evaluate(() => getComputedStyle(document.querySelector("#btn-ask .orb-b")).animationName);
+    for (const [w, h, lang] of [[412, 780, "en"], [360, 640, "vi"], [320, 568, "vi"]]) {
+      const page = await open(w, h, lang, true), size = w + "x" + h + " " + lang, title = lang === "vi" ? "Bạn muốn làm gì?" : "What would you like to do?";
+      await page.evaluate(() => window.__skyDebug.setMode("dome2d"));
+      await page.waitForTimeout(900);
+      const bar = await page.evaluate(() => {
+        const nav = document.getElementById("app-bottom-nav"), ask = document.getElementById("btn-ask"), n = nav.getBoundingClientRect(), a = ask.getBoundingClientRect();
+        const kids = [...nav.children], mids = kids.map((t) => { const r = t.getBoundingClientRect(); return r.left + r.width / 2; });
+        const mid = a.left + a.width / 2;
+        return { at: kids.indexOf(ask), kids: kids.length, offNav: Math.abs(mid - (n.left + n.width / 2)), offView: Math.abs(mid - innerWidth / 2), w: a.width, h: a.height, above: n.top - a.top,
+          onTop: ask.contains(document.elementFromPoint(mid, a.top + a.height / 2)), text: ask.innerText.trim(), gaps: mids.slice(1).map((x, i) => x - mids[i]),
+          cut: [...nav.querySelectorAll(".nav-btn > span:last-child")].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) };
+      });
+      assert.ok(bar.at === 2 && bar.kids === 5 && bar.offNav <= 2 && bar.offView <= 2 && bar.w >= 48 && bar.h >= 48 && bar.above <= 6 && bar.onTop && !bar.text, size + " " + JSON.stringify(bar));
+      assert.ok(bar.gaps.every((g) => g <= 74), size + " " + JSON.stringify(bar.gaps));
+      assert.deepEqual(bar.cut, [], size);
+      assert.ok((await overflowX(page)) <= 0, size);
+      assert.equal(await page.isVisible("#voice-mic-search"), false, size);
+      assert.equal(await moving(page), "orb-drift", size);
+      const r = await rects(page, ["sky-hud-status-row", "btn-mode-pick", "btn-toggle-tools", "btn-toggle-timemachine", "btn-immersive"]);
+      assert.ok(r["sky-hud-status-row"].bottom <= r["btn-mode-pick"].top, size + " " + JSON.stringify(r));
+      if (w >= 360) {
+        const [l, t, e] = [r["btn-toggle-tools"], r["btn-toggle-timemachine"], r["btn-immersive"]];
+        assert.ok(l.bottom <= t.top && t.bottom <= e.top, size + " " + JSON.stringify(r));
+        assert.ok(Math.abs(l.right - e.right) <= 1 && Math.abs(t.right - e.right) <= 1, size + " " + JSON.stringify(r));
+      }
+      // the mode menu opens under its button and lies over what is below
+      await page.tap("#btn-mode-pick");
+      const menu = await page.evaluate(() => { const m = document.getElementById("mode-menu"), r = m.getBoundingClientRect(), b = document.getElementById("btn-mode-pick").getBoundingClientRect(), on = document.elementFromPoint(r.left + 30, r.top + 20); return { under: r.top >= b.bottom, onTop: m.contains(on) }; });
+      assert.deepEqual(menu, { under: true, onTop: true }, size);
+      await page.tap("#btn-mode-pick");
+      // first time: the question and the privacy notice; the microphone waits for consent
+      await page.tap("#btn-ask");
+      assert.equal((await page.textContent("#voice-title")).trim(), title, size);
+      assert.ok(await page.isVisible("#voice-title") && await page.isVisible("#voice-privacy"), size);
+      assert.equal(await starts(page), 0, size);
+      const [vb, nb] = [(await rects(page, ["voice-bar"]))["voice-bar"], (await rects(page, ["app-bottom-nav"]))["app-bottom-nav"]];
+      assert.ok(vb.bottom <= nb.top && vb.top >= 0, size + " " + JSON.stringify([vb, nb]));
+      await page.tap("#voice-start");
+      assert.equal(await starts(page), 1, size);
+      assert.equal(await page.getAttribute("#btn-ask", "data-listening"), "", size);
+      assert.equal(await page.getAttribute("#btn-ask", "aria-expanded"), "true", size);
+      assert.equal(await page.locator("#voice-choices .voice-sample").count(), 4, size);
+      // heard something: the question and the samples step aside
+      await page.evaluate(() => window.__voice.rec.onresult({ results: [Object.assign([{ transcript: "abc" }], { isFinal: false })] }));
+      assert.equal(await page.isVisible("#voice-title"), false, size);
+      assert.equal(await page.locator("#voice-choices button").count(), 0, size);
+      await page.tap("#btn-ask");   // stops listening
+      await soon(async () => assert.equal(await page.getAttribute("#btn-ask", "data-listening"), null, size));
+      await page.tap("#btn-ask");   // closes
+      assert.equal(await page.isVisible("#voice-bar"), false, size);
+      await page.tap("#btn-ask");   // a second visit starts at once
+      assert.equal(await starts(page), 2, size);
+      await page.tap("#voice-type");
+      assert.equal(await page.isVisible("#voice-bar"), false, size);
+      assert.ok(await page.isVisible("#help-chat"), size);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "help-input", size);
+      const f = await rects(page, ["help-send", "help-close"]);
+      for (const id of ["help-send", "help-close"]) assert.ok(f[id].w >= 44 && f[id].h >= 44, size + " " + id + " " + JSON.stringify(f));
+      assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("help-input")).fontSize), "16px", size);
+      await page.tap("#btn-ask");
+      assert.equal(await page.isVisible("#help-chat"), false, size + " the orb closes the chat first");
+      await page.tap("#voice-close");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      assert.equal(await moving(page), "none", size);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      if (w === 412) {
+        const views = [["cockpit3d", () => window.__skyDebug.setMode("cockpit3d")], ["orbit3d", () => window.__skyDebug.openOrbit("Mars")], ["system3d", () => window.__skyDebug.openSystem({})]];
+        for (const [name, go] of views) {
+          await page.evaluate(go);
+          await page.waitForTimeout(900);
+          await page.evaluate(() => { const s = document.getElementById("cockpit-route-sheet"); if (!s.classList.contains("hidden")) document.getElementById("btn-close-route").click(); });
+          await soon(async () => {
+            const v = await page.evaluate(() => {
+              const box = (e) => e.getBoundingClientRect(), eye = box(document.getElementById("btn-immersive")), rk = box(document.getElementById("sky-zoom-rocker"));
+              const others = [...document.querySelectorAll("#sky-right-rail button")].filter((b) => b.id !== "btn-immersive" && b.getClientRects().length).map((b) => ({ id: b.id, r: box(b) }));
+              const sc = box(document.getElementById("sky-rail-scroll"));
+              return { eye: { top: eye.top, bottom: eye.bottom, right: eye.right }, rkTop: rk.top, scBottom: sc.bottom, low: others.filter((o) => o.r.top < sc.bottom && Math.min(o.r.bottom, sc.bottom) > eye.top).map((o) => o.id), right: others.filter((o) => o.r.right > eye.right + 1).map((o) => o.id) };
+            });
+            assert.ok(v.scBottom <= v.eye.top && v.eye.bottom <= v.rkTop && !v.low.length && !v.right.length, size + " " + name + " " + JSON.stringify(v));
+          });
+        }
+      }
+      await page.context().close();
+    }
+    // no speech recognition: the question, why, and typing
+    const none = await open(360, 640, "vi", true, () => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; });
+    await none.tap("#btn-ask");
+    assert.ok(await none.isVisible("#voice-title") && await none.isVisible("#voice-type"));
+    assert.match(await none.textContent("#voice-heard"), /chưa nhận được giọng nói/);
+    assert.equal(await none.isVisible("#search-drawer"), false);
+    await none.context().close();
+    const pc = await open(1366, 768, "en", false);
+    assert.equal(await pc.isVisible("#btn-ask"), false);
+    for (const id of ["btn-help-chat", "voice-mic-search"]) assert.ok(await pc.evaluate((i) => { const e = document.getElementById(i); return !!e.closest("#sky-search-bar-wrap") && e.getClientRects().length > 0; }, id), id);
+    assert.equal((await rects(pc, ["app-bottom-nav"]))["app-bottom-nav"].w, 440);
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

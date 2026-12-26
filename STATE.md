@@ -1,5 +1,14 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-178: quả cầu trợ lý giữa thanh dưới, cột phải đảo thứ tự
+
+Nhánh `claude/ui-layout-adjustments-n0qqh0`.
+
+- [x] Bốn tab nằm sát nhau, ở giữa là quả cầu ánh sáng nhiều màu (`assets/assistant-orb.css`). Bấm là hỏi "Bạn muốn làm gì?" rồi nghe luôn (lần đầu đọc lưu ý riêng tư trước); có nút "⌨ Gõ câu hỏi" mở Hỏi đáp. PC vẫn dùng micro và Hỏi đáp cạnh ô tìm.
+- [x] Hàng AZ/ALT và địa điểm lên trên nút chế độ xem.
+- [x] Điện thoại: cột phải đảo thứ tự và canh lề phải (Lớp, Giờ, rồi mắt ở góc dưới). PC giữ nguyên, trừ việc đổi chỗ hai hàng trên.
+- [ ] Chưa thử trên điện thoại thật.
+
 ## SKY-176: phòng thí nghiệm vật lý
 
 - [x] `lab.html`, `assets/lab/`: năm thí nghiệm (rơi và nhảy, phóng vệ tinh, ném vào hố đen, lỗ giun, gần tốc độ ánh sáng). Phép tính ở `physics.js`, kiểm bằng `tests/lab.test.mjs`.
@@ -44,7 +53,7 @@ Nhánh `feat/sky-171-race-flight` (tách từ SKY-170), ngày 25/12/2026. Chủ 
 ## SKY-170: nút Khám phá ở mọi chế độ, Hỏi ở thanh dưới, nút vừa ngón tay
 
 - [x] Nút **Khám phá** ở góc dưới phải cả 5 chế độ (`index.html`), mở đúng thiên thể đang xem; nơi chưa có địa hình thì mở bảng chọn (`explore.html?pick=1`). Thẻ hành tinh trong Vũ trụ cũng có nút này.
-- [x] Điện thoại: 🎤 và Hỏi đáp chuyển vào nút giữa thanh dưới (`#btn-ask`, `#ask-menu`). PC giữ cạnh ô tìm.
+- [x] Điện thoại: 🎤 và Hỏi đáp chuyển vào nút giữa thanh dưới (`#btn-ask`, `#ask-menu`). PC giữ cạnh ô tìm. SKY-178 đã thay: bỏ `#ask-menu`, nút giữa nay là quả cầu trợ lý.
 - [x] Nút trên điện thoại lớn lên 44 px (máy màn ngắn 40 px); chip "✨ Khám phá" cũ đổi tên "✨ Thêm".
 - [x] Mặt Trăng có vùng sáng hình nêm trên điện thoại: ảnh địa hình nổi tới GPU bị đen; shader nay bỏ qua ảnh hỏng (`assets/orbit-shaders.js`, `assets/sky-bodies.js`). Chưa rõ vì sao điện thoại trả ảnh đen.
 - [x] Du hành: chụm hai ngón chỉ phóng cảnh, không còn đẩy tàu trên tuyến; ngón chạm trúng nút vẫn chụm được; lúc đỗ thì phóng về phía Trái Đất.

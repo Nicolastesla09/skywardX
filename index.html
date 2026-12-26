@@ -157,6 +157,15 @@
     #sky-rail-scroll::-webkit-scrollbar { display: none; }
     #sky-rail-scroll.is-overflow { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
     #sky-rail-scroll > div:not(.hidden) { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    /* SKY-178: on a phone the rail reads the other way up, flush right: tools, fullscreen mic, then the pinned row with the eye in the corner */
+    #sky-stage:not(.sk-wide) #sky-right-rail { grid-template-columns: 1fr auto; }
+    #sky-stage:not(.sk-wide) #sky-rail-scroll { order: -2; padding-right: 0; }
+    #sky-stage:not(.sk-wide) #voice-mic-rail { order: -1; }
+    #sky-stage:not(.sk-wide) #sky-right-rail > #btn-lab { order: 1; grid-column: 1; }
+    #sky-stage:not(.sk-wide) #sky-right-rail > #btn-immersive { order: 2; grid-column: 2; }
+    #sky-stage:not(.sk-wide) #sky-right-sky-group:not(.hidden) { flex-direction: column-reverse; }
+    #sky-stage:not(.sk-wide) #btn-rail-more { order: -1; }
+    #sky-stage:not(.sk-wide) #sys-btn-time { margin-bottom: 0; }
     /* mode tools (cockpit, surface, universe map) fold behind one button so they don't cover the view */
     #sky-right-rail.rail-collapsed #sky-right-cockpit-group, #sky-right-rail.rail-collapsed #sky-right-orbit-group, #sky-right-rail.rail-collapsed #sky-right-system-group { display: none !important; }
     .rail-more-btn { pointer-events: auto; min-height: 36px; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #f4f0e8; background: rgba(7, 9, 15, 0.7); border: 1px solid rgba(223, 188, 114, 0.45); backdrop-filter: blur(8px); white-space: nowrap; }
@@ -202,7 +211,8 @@
     .help-open-btn { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; font: 700 12px "JetBrains Mono", monospace; white-space: nowrap; }
     .help-open-btn:hover { background: rgba(120, 170, 255, 0.22); }
     /* SKY-064: one-hand floating pill nav (Bầu Trời · Tử Vi · Thông Báo · Tôi) */
-    #app-bottom-nav { display: grid; grid-template-columns: 1.1fr .85fr .85fr 1.25fr .85fr; gap: 4px; margin: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); padding: 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+    /* SKY-178: the tabs sit close together round the assistant orb in the middle (assets/assistant-orb.css) */
+    #app-bottom-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 68px)) 64px repeat(2, minmax(0, 68px)); gap: 2px; width: fit-content; max-width: calc(100% - 20px); margin: 6px auto calc(6px + env(safe-area-inset-bottom, 0px)); padding: 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
     #app-bottom-nav .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 50px; border-radius: 999px; color: #A7A9B4; font: 600 12px Inter, system-ui, sans-serif; transition: background .15s, color .15s; position: relative; }
     #app-bottom-nav .nav-btn:hover { color: #F4F0E8; }
     #app-bottom-nav .nav-btn[aria-current="page"] { background: var(--sel-bg, rgba(223, 188, 114, 0.16)); color: var(--sel, #DFBC72); }   /* SKY-077: colour picked in Settings */
@@ -251,15 +261,11 @@
     .rk-explore:focus-visible, .nav-ask:focus-visible { outline: 2px solid #F4F0E8; outline-offset: -3px; }
     #sky-zoom-rocker > button { align-self: center; }
     #sky-zoom-rocker > .rk-explore { align-self: stretch; }
-    .nav-ask { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 50px; border-radius: 999px; color: #F4F0E8; font: 600 12px Inter, system-ui, sans-serif; }
-    .nav-ask-ic { display: grid; place-items: center; width: 40px; height: 28px; border-radius: 999px; background: #C9264F; color: #fff; transition: background .15s; }
-    .nav-ask:active .nav-ask-ic, .nav-ask[aria-expanded="true"] .nav-ask-ic { background: #8E1838; }
-    .ask-menu { position: fixed; left: 50%; transform: translateX(-50%); z-index: 75; display: grid; gap: 8px; width: min(320px, calc(100vw - 24px)); padding: 10px; border-radius: 20px; background: rgba(12, 14, 24, 0.98); border: 1px solid rgba(244, 240, 232, 0.2); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
-    .ask-menu[hidden] { display: none; }
-    .ask-menu > button { width: 100%; height: auto; min-height: 56px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 16px; border-radius: 14px; font: 700 15px Inter, system-ui, sans-serif; }
-    .ask-menu .voice-mic-lbl { display: inline; }
-    .help-ic svg { width: 18px; height: 18px; } .ask-menu .help-ic svg { width: 22px; height: 22px; }
-    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: repeat(4, 1fr); } .nav-ask, .ask-menu { display: none; } }
+    .help-ic svg { width: 18px; height: 18px; }
+    #btn-help-chat { display: none; }   /* SKY-178: below 1024 px the chat is reached through the orb */
+    @media (max-width: 360px) { #app-bottom-nav { grid-template-columns: repeat(2, minmax(0, 68px)) 56px repeat(2, minmax(0, 68px)); } }
+    @media (max-width: 370px) { #app-bottom-nav { max-width: calc(100% - 12px); padding: 4px; } }
+    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: repeat(4, 1fr); gap: 4px; } #btn-help-chat { display: inline-flex; } }
     /* SKY-068: ✨ Thêm panel */
     .chip-more { position: absolute; left: 10px; right: 10px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 16, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); backdrop-filter: blur(10px); }
     .chip-more[hidden] { display: none; }
@@ -335,6 +341,13 @@
     .help-send { width: 40px; border-radius: 10px; background: #DFBC72; color: #10131B; font-size: 15px; font-weight: 700; }
     @media (min-width: 1024px) { .help-chat { bottom: 24px; right: 24px; } }
     #app-bottom-nav .nav-btn > span:last-child { max-width: 100%; padding: 0 2px; text-align: center; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+    /* SKY-178: on a phone 44 px targets in the chat, and 16 px text so iOS does not zoom in */
+    @media (max-width: 1023px) {
+      #help-send { width: 44px; min-height: 44px; flex: none; }
+      #help-close { width: 44px; height: 44px; margin: -8px -8px -8px 0; flex: none; }
+      #help-input { font-size: 16px; }
+    }
+    @media (max-width: 370px) { #app-bottom-nav .nav-btn > span:last-child { padding: 0; } }
     .news-card { padding: 10px 12px; border-radius: 12px; background: rgba(16, 21, 33, 0.85); border: 1px solid rgba(244, 240, 232, 0.12); }
     .news-card.unread { border-color: rgba(223, 188, 114, 0.6); }
     .news-meta { display: flex; align-items: center; gap: 6px; font: 500 12px "JetBrains Mono", monospace; color: #9AA3B5; }
@@ -806,6 +819,7 @@
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
+  <link rel="stylesheet" href="./assets/assistant-orb.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/dso.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
@@ -1118,6 +1132,17 @@
 
             <!-- Top-Left Minimal 2-Row HUD (Mode Switcher + Clickable Telemetry Pill) -->
             <div id="sky-hud-left" class="absolute top-1.5 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none max-w-[calc(100%-96px)]">
+              <div id="sky-hud-status-row" class="flex items-center gap-1.5 pointer-events-auto max-w-full">
+                <button id="hud-status-pill" type="button"
+                  class="min-w-0 shrink px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory truncate text-left hover:border-gold transition">
+                  <span id="hud-az">Hướng 180°</span> • <span id="hud-alt">Cao +26°</span> • <span id="hud-time-mini" class="text-gold">Trực tiếp</span><span id="hud-fov" class="hidden">ZOOM 1.0×</span><span id="hud-sim-time-pill" class="hidden">LIVE</span>
+                </button>
+                <button id="btn-sky-location" type="button" title="Địa điểm ngắm sao"
+                  class="shrink-0 px-2 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[11px] font-mono text-jade hover:bg-jade/15 transition flex items-center gap-1 max-w-[116px]">
+                  <span aria-hidden="true">📍</span>
+                  <span id="sky-loc-label" class="truncate">TP.HCM</span>
+                </button>
+              </div>
               <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap">
                 <div id="mode-pick-wrap" class="relative">
                 <!-- SKY-070: one switcher; the 5 views live in its menu (ids unchanged) -->
@@ -1136,17 +1161,6 @@
                     <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
                   </svg>
                   <span id="fs-search-label">Tìm</span>
-                </button>
-              </div>
-              <div id="sky-hud-status-row" class="flex items-center gap-1.5 pointer-events-auto max-w-full">
-                <button id="hud-status-pill" type="button"
-                  class="min-w-0 shrink px-2.5 py-1 rounded-lg glass-hud text-[10px] font-mono text-ivory truncate text-left hover:border-gold transition">
-                  <span id="hud-az">Hướng 180°</span> • <span id="hud-alt">Cao +26°</span> • <span id="hud-time-mini" class="text-gold">Trực tiếp</span><span id="hud-fov" class="hidden">ZOOM 1.0×</span><span id="hud-sim-time-pill" class="hidden">LIVE</span>
-                </button>
-                <button id="btn-sky-location" type="button" title="Địa điểm ngắm sao"
-                  class="shrink-0 px-2 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[11px] font-mono text-jade hover:bg-jade/15 transition flex items-center gap-1 max-w-[116px]">
-                  <span aria-hidden="true">📍</span>
-                  <span id="sky-loc-label" class="truncate">TP.HCM</span>
                 </button>
               </div>
               <div id="sys-level-guide" class="level-guide glass-hud" hidden><span id="sys-level-guide-txt"></span><button id="sys-level-guide-x" type="button" aria-label="Đóng chú thích">✕</button></div>
@@ -3215,7 +3229,6 @@
       <!-- BOTTOM NAVIGATION BAR (2 tabs in Astrophysics default; 4 tabs when Eastern Sky toggled) -->
       <div id="red-night" hidden aria-hidden="true"></div>
       <button id="news-toast" type="button" class="news-toast" hidden aria-live="polite"></button>
-      <div id="ask-menu" class="ask-menu" role="group" hidden></div>
       <nav id="app-bottom-nav" class="shrink-0 z-30" aria-label="Điều hướng">
         <button data-tab="sky" type="button" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3235,11 +3248,8 @@
           </svg>
           <span id="nav-lbl-eastern">Tử Vi</span>
         </button>
-        <!-- SKY-170: voice and questions under the thumb; on a wide screen both stay beside the search box -->
-        <button id="btn-ask" type="button" class="nav-ask" aria-haspopup="true" aria-expanded="false" aria-controls="ask-menu">
-          <span class="nav-ask-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-4.5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span>
-          <span id="btn-ask-lbl">Hỏi</span>
-        </button>
+        <!-- SKY-178: tap and say what you want (app/ui/voice-control.js) -->
+        <button id="btn-ask" type="button" class="nav-ask" aria-haspopup="dialog" aria-expanded="false" aria-controls="voice-bar" aria-label="Trợ lý: bạn muốn làm gì?" title="Trợ lý: bạn muốn làm gì?"><span class="orb" aria-hidden="true"><i class="orb-b orb-b1"></i><i class="orb-b orb-b2"></i><i class="orb-b orb-b3"></i><i class="orb-b orb-b4"></i><i class="orb-b orb-b5"></i><i class="orb-gloss"></i></span></button>
         <button data-tab="news" type="button" aria-label="Thông báo" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/>
@@ -9932,6 +9942,7 @@
         const hudL = $("sky-hud-left"), skNow = skActive();
         stage.toggleAttribute("data-spin-tight", !pc && !!hudL && !!skNow && !skNow.el.classList.contains("hidden")
           && H - (stage._skh || 0) - 8 - (stage.hasAttribute("data-strip") ? 50 : 0) - 104 < hudL.offsetTop + hudL.offsetHeight + 4);
+        const railFoot = Math.max(0, rail.offsetHeight - sc.offsetTop - sc.offsetHeight);   // SKY-178: the pinned row under the scroller (0 on a PC)
         let rb = null; // rocker bottom in px; null = the CSS default (bottom-14 = 56px)
         const SK = skActive();
         const wide = stage.classList.contains("sk-wide");
@@ -9947,7 +9958,7 @@
           const card = state.skyMode === "system3d" ? $("sys-card") : (state.skyMode === "orbit3d" ? $("orb-pick-card") : null);
           const cardOn = !!card && !card.classList.contains("hidden");
           const cardH = cardOn ? (card.offsetHeight || 150) : 0;
-          const railMin = rail.offsetTop + sc.offsetTop + 34; // pinned row + one rail row must stay above the rocker
+          const railMin = rail.offsetTop + sc.offsetTop + 34 + railFoot; // one rail row + pinned row must stay above the rocker
           const rkH0 = rocker.offsetHeight || 104;
           const tuck = cardOn && (SK.eff() === "mid" || SK.eff() === "full") && SK.snap !== "closed" && (H - (rb + cardH + 8) - rkH0 < railMin + 8);
           stage.toggleAttribute("data-sk-tuck", !!tuck);
@@ -9990,7 +10001,7 @@
             rb = dcb + (dcEl.offsetHeight || 56) + 6;
           } else {
             const G = 8, rkH1 = rocker.offsetHeight || 104;
-            const topLimit = rail.offsetTop + sc.offsetTop + 34 + 8; // pinned row + one rail row stay clear
+            const topLimit = rail.offsetTop + sc.offsetTop + 34 + railFoot + 8; // one rail row + pinned row stay clear
             const avail = H - occ - topLimit;
             let size = 56, showRk = true, showDc = true;
             if (avail < G + 56 + G + rkH1) { size = 44; }
@@ -10009,7 +10020,7 @@
             }
           }
         }
-        const railTopLimit = rail.offsetTop + sc.offsetTop + 34 + 8;
+        const railTopLimit = rail.offsetTop + sc.offsetTop + 34 + railFoot + 8;
         const effRb = rb == null ? 56 : rb;
         if (overlayOcc > 0 && (effRb + (rocker.offsetHeight || 104) > H - railTopLimit)) {
           rkHide = true;
@@ -10042,7 +10053,7 @@
         const rkH = rkHide ? 0 : (rocker.offsetHeight || 104);
         const rkTop = H - (rb == null ? 56 : rb) - rkH;
         const scTop = rail.offsetTop + sc.offsetTop;
-        sc.style.maxHeight = Math.max(32, Math.floor(rkTop - 8 - scTop)) + "px";
+        sc.style.maxHeight = Math.max(32, Math.floor(rkTop - 8 - scTop - railFoot)) + "px";
         const over = sc.scrollHeight > sc.clientHeight + 1;
         sc.classList.toggle("is-overflow", over && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2);
         // the status pill row must stop before the rail column
@@ -13236,7 +13247,7 @@
           if (t.dataset.helpAct) { helpDo(t.dataset.helpAct); return; }
           const id = t.dataset.helpTopic; helpMsg("me", t.textContent); helpReply(window.SkyHelp.byId(id, helpLang()));
         });
-        box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); helpOpen(false); btn.focus(); } });
+        box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); helpOpen(false); (btn.getClientRects().length ? btn : $("btn-ask")).focus(); } });   // SKY-178
         helpI18n();
       }
       function newsInit() {
@@ -22999,40 +23010,11 @@
         { const n = window.NebulaList && window.NebulaList.find(id); if (n) return "?nebula=" + n.id; }   // SKY-177
         return ["europa", "enceladus"].includes(k) ? "?mode=sea&sea=" + k : "";
       }
-      /* SKY-170: on a phone 🎤 and Hỏi đáp move from the top edge into the menu of the middle button in the bottom bar */
-      const askWide = window.matchMedia("(min-width: 1024px)");
-      function askOpen(open) {
-        const p = $("ask-menu"), b = $("btn-ask"); if (!p || !b || p.hidden === !open) return;
-        p.hidden = !open; b.setAttribute("aria-expanded", String(!!open));
-        if (open) p.style.bottom = Math.max(8, window.innerHeight - b.parentElement.getBoundingClientRect().top + 8) + "px";
-      }
-      function askI18n() {
-        const en = state.lang === "en", b = $("btn-ask"), p = $("ask-menu"); if (!b || !p) return;
-        const l = en ? "Voice command and help" : "Ra lệnh bằng giọng nói và hỏi đáp";
-        setTxt("btn-ask-lbl", en ? "Ask" : "Hỏi"); b.setAttribute("aria-label", (en ? "Ask: " : "Hỏi: ") + l); p.setAttribute("aria-label", l);
-      }
-      function askPlace() {
-        const mic = $("voice-mic-search"), help = $("btn-help-chat"), box = askWide.matches ? $("sky-search-bar-wrap") : $("ask-menu");
-        if (!help || !box) return;
-        askOpen(false);
-        if (mic) box.appendChild(mic);
-        box.appendChild(help);
-      }
-      function askInit() {
-        const p = $("ask-menu"), b = $("btn-ask"); if (!p || !b) return;
-        askPlace(); askI18n();
-        if (askWide.addEventListener) askWide.addEventListener("change", askPlace);
-        b.addEventListener("click", () => { const open = p.hidden; if (open) { helpOpen(false); if (voiceCtl) voiceCtl.close(); } askOpen(open); });
-        p.addEventListener("click", () => askOpen(false));
-        document.addEventListener("pointerdown", (e) => { if (!p.hidden && !e.target.closest("#ask-menu, #btn-ask")) askOpen(false); }, true);
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !p.hidden) { askOpen(false); b.focus(); } });
-      }
       function backStep() {
         const shown = (id) => { const el = $(id); return !!(el && !el.hidden && !el.classList.contains("hidden")); };
         const dlg = document.querySelector("dialog[open]");
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
         if (window.SkyDsoGallery && window.SkyDsoGallery.back()) return true;   // SKY-131
-        if (shown("ask-menu")) { askOpen(false); return true; }
         if (voiceCtl && voiceCtl.isOpen()) { voiceCtl.close(); return true; }
         if (shown("help-chat")) { helpOpen(false); return true; }
         if (state.cameraOn) { arStop(); return true; }
@@ -23223,7 +23205,7 @@
         setTxt("ck-route-btn-lbl", t("ckRouteBtn"));
         setTxt("ck-hab-btn-lbl", t("ckHabBtn"));
         setTxt("ck-explore-title", t("ckExploreTitle")); setTxt("ck-explore-sub", t("ckExploreSub"));
-        setTxt("btn-explore-lbl", t("ckExploreBtn")); setTxt("film-open", state.lang === "en" ? "🎬 Films" : "🎬 Phim"); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } } askI18n();
+        setTxt("btn-explore-lbl", t("ckExploreBtn")); setTxt("film-open", state.lang === "en" ? "🎬 Films" : "🎬 Phim"); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } }
         setTxt("ck-btn-info", t("ckInfoBtn"));
         const ckTgtBtn = $("ck-btn-target-route");
         if (ckTgtBtn) ckTgtBtn.title = t("ckTargetRouteHint");
@@ -24841,7 +24823,6 @@
         on("ck-btn-route", "click", openCockpitRouteSheet);
         const openExplore = () => { const q = exploreQuery(); location.href = q.startsWith("?nebula=") ? "./nebula.html?id=" + q.slice(8) : "./explore.html" + q; };   // SKY-166, SKY-170
         on("film-open", "click", () => { location.href = "./films.html"; }); on("btn-explore", "click", openExplore); on("sys-card-explore", "click", openExplore);
-        askInit();
         on("ck-explore-card", "click", openExplore);
         on("btn-close-route", "click", () => {
           const sh = $("cockpit-route-sheet");

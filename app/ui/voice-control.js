@@ -2,7 +2,7 @@
    SkyVoice (app/core/voice-commands.js) decides what a sentence means; SkyVoiceInput (app/ui/voice-input.js) hears it.
    Every command is carried out with the app's own functions and buttons. Payment, sign-in, deletion, feedback and
    sharing are only ever OPENED, never confirmed. The microphone starts only from a tap, never in the background.
-   init(app) -> { refresh(), close(), isOpen() }. All text is written with textContent. */
+   init(app) -> { refresh(), close(), ask(), isOpen() }. All text is written with textContent. */
 (function () {
   "use strict";
 
@@ -10,7 +10,8 @@
   const HIDE_MS = 4000;
   const TEXT = {
     vi: {
-      mic: "Ra lệnh bằng giọng nói", micStop: "Dừng nghe", bar: "Điều khiển bằng giọng nói", listening: "Đang nghe…", ready: "Bấm 🎤 rồi nói một câu ngắn.",
+      mic: "Ra lệnh bằng giọng nói", micStop: "Dừng nghe", bar: "Điều khiển bằng giọng nói", listening: "Đang nghe…", ready: "Bấm “🎤 Nói tiếp” rồi nói một câu ngắn.",
+      orb: "Trợ lý: bạn muốn làm gì?", title: "Bạn muốn làm gì?", type: "⌨ Gõ câu hỏi", askAssistant: "Hỏi trợ lý: ",
       stop: "⏹ Dừng", again: "🎤 Nói tiếp", close: "Đóng", lang: "Ngôn ngữ nói", understood: "Đã hiểu: ",
       introTitle: "Thử nói một trong các câu này:", samples: ["Bay tới sao Hoả", "Chạy tới tương lai", "Phóng to", "Xem bề mặt sao Thổ"],
       privacy: "Khi nghe, dịch vụ nhận giọng nói của trình duyệt hoặc điện thoại có thể gửi âm thanh lên máy chủ của hãng làm ra nó. App này không ghi âm và không lưu gì.",
@@ -18,7 +19,8 @@
       compass: "La bàn AR đang bật: tắt nó để xoay bằng lệnh.",
     },
     en: {
-      mic: "Voice command", micStop: "Stop listening", bar: "Voice control", listening: "Listening…", ready: "Tap 🎤 and say a short sentence.",
+      mic: "Voice command", micStop: "Stop listening", bar: "Voice control", listening: "Listening…", ready: "Tap “🎤 Speak again” and say a short sentence.",
+      orb: "Assistant: what would you like to do?", title: "What would you like to do?", type: "⌨ Type instead", askAssistant: "Ask the assistant: ",
       stop: "⏹ Stop", again: "🎤 Speak again", close: "Close", lang: "Spoken language", understood: "Understood: ",
       introTitle: "Try saying one of these:", samples: ["Fly to Mars", "Play forward", "Zoom in", "Show Saturn surface"],
       privacy: "While listening, the speech service of your browser or phone may send the audio to its maker's servers. This app records and stores nothing.",
@@ -50,8 +52,9 @@
 
     /* ---- the two buttons ---- */
     const mics = ["voice-mic-search", "voice-mic-rail"].map((id) => { const b = button("voice-mic", { id }); b.innerHTML = MIC_SVG; const n = el("span", "voice-mic-lbl"); b.appendChild(n); b.addEventListener("click", toggle); return b; });
-    const help = $("btn-help-chat"); if (help) help.before(mics[0]);   // SKY-170: index.html moves both to the bottom bar on a phone
+    const help = $("btn-help-chat"); if (help) help.before(mics[0]);   // SKY-178: on a phone the orb in the bottom bar stands in for it (voice.css)
     const rail = $("sky-right-rail"); if (rail) rail.insertBefore(mics[1], $("sky-rail-scroll"));
+    const orb = $("btn-ask"); if (orb) orb.addEventListener("click", ask);
 
     /* ---- the bar ---- */
     const bar = el("section", "voice-bar", { id: "voice-bar", role: "dialog" }); bar.hidden = true;
@@ -67,6 +70,7 @@
     const action = button("voice-btn voice-action", { id: "voice-stop" }), x = button("voice-btn", { id: "voice-close" });
     x.textContent = "✕";
     const head = el("div", "voice-head"); head.append(langs, action, x);
+    const title = el("h2", "voice-title", { id: "voice-title" });
     const said = el("p", "voice-said", { id: "voice-said", "aria-live": "polite" });
     const heard = el("p", "voice-heard", { id: "voice-heard", "aria-live": "polite" });
     const choices = el("div", "voice-choices", { id: "voice-choices" });
@@ -75,10 +79,12 @@
     const startB = button("voice-btn voice-primary", { id: "voice-start" }), laterB = button("voice-btn", { id: "voice-later" });
     const introRow = el("div", "voice-row"); introRow.append(startB, laterB);
     intro.append(introTitle, list, privacy, introRow);
-    bar.append(head, status, said, heard, choices, intro);
+    const typeB = button("voice-btn", { id: "voice-type" }), typeRow = el("div", "voice-row"); typeRow.append(typeB);
+    bar.append(head, title, status, said, heard, choices, intro, typeRow);
     doc.body.appendChild(bar);
     x.addEventListener("click", close);
     laterB.addEventListener("click", close);
+    typeB.addEventListener("click", () => { close(); app.helpOpen(true); const i = $("help-input"); if (i) i.focus(); });
     startB.addEventListener("click", () => { try { localStorage.setItem(OK_KEY, "1"); } catch (e) { /* asked again next time */ } listen(); });
     action.addEventListener("click", () => { if (input.listening()) input.stop(); else listen(); });
     bar.addEventListener("pointerdown", () => clearTimeout(hideTimer));
@@ -102,6 +108,11 @@
       intro.hidden = phase !== "intro";
       status.hidden = phase === "intro" || phase === "error" || (!on && !!said.textContent);
       status.textContent = on ? t.listening : t.ready;
+      title.textContent = t.title; title.hidden = !!said.textContent; typeB.textContent = t.type;
+      if (orb) {
+        orb.setAttribute("aria-label", t.orb); orb.title = t.orb;
+        orb.setAttribute("aria-expanded", String(!bar.hidden)); orb.toggleAttribute("data-listening", on);
+      }
       introTitle.textContent = t.introTitle;
       list.textContent = "";
       for (const s of TEXT[speak].samples) { const li = el("li"); li.textContent = "“" + s + "”"; list.appendChild(li); }
@@ -126,23 +137,41 @@
     }
     function listen() {
       show("ready");
+      for (const s of TEXT[speak].samples) choice(s, () => sample(s)).classList.add("voice-sample");
       if (!input.start({ lang: speak })) return;
       draw();
+    }
+    function sample(s) {   // tapped instead of said
+      input.abort();
+      said.textContent = s;
+      handle(window.SkyVoice.parse(s, speak, context()), s);
+      draw();
+    }
+    function cannot() {
+      show("error");
+      heard.textContent = window.SkyVoiceInput.message("unsupported", lang());
+    }
+    /* SKY-178: the orb. A second tap stops the listening, or closes the bar */
+    function ask() {
+      if (!bar.hidden) { if (input.listening()) input.stop(); else close(); return; }
+      app.helpOpen(false);
+      if (!input.available()) cannot();
+      else if (!consented()) { show("intro"); startB.focus(); }
+      else listen();
     }
     function toggle() {
       if (input.listening()) { input.stop(); return; }
       if (!input.available()) {   // say so, and offer typing instead
         app.openSearch();
-        show("error");
-        heard.textContent = window.SkyVoiceInput.message("unsupported", lang());
+        cannot();
         return;
       }
       if (!consented()) { show("intro"); startB.focus(); return; }
       listen();
     }
 
-    input.on("partial", (e) => { said.textContent = e.text; });
-    input.on("error", (e) => { phase = "error"; heard.textContent = window.SkyVoiceInput.message(e.code, lang()); });
+    input.on("partial", (e) => { if (!said.textContent) choices.textContent = ""; said.textContent = e.text; title.hidden = !!e.text; });
+    input.on("error", (e) => { phase = "error"; choices.textContent = ""; heard.textContent = window.SkyVoiceInput.message(e.code, lang()); });
     input.on("end", () => draw());
     input.on("final", (e) => {
       said.textContent = e.text;
@@ -153,6 +182,7 @@
         if (one.intent !== "unknown") { r = one; said.textContent = text; break; }
       }
       handle(r, said.textContent);
+      draw();
     });
     doc.addEventListener("visibilitychange", () => { if (doc.hidden && input.listening()) close(); });
 
@@ -171,6 +201,7 @@
       const b = button("voice-btn voice-choice"); b.textContent = label;
       b.addEventListener("click", fn);
       choices.appendChild(b);
+      return b;
     }
     function handle(r, text) {
       choices.textContent = "";
@@ -188,6 +219,8 @@
           const c = window.SkyVoice.parse(s, lang(), context());
           if (c.intent !== "unknown" && c.intent !== "choose") choice(s, () => perform(c));
         }
+        const asked = String(text || "").trim();
+        if (asked) choice(tx().askAssistant + asked.slice(0, 80), () => { close(); app.helpOpen(true); app.helpAsk(asked); });
         return;
       }
       perform(r);
@@ -342,7 +375,7 @@
     function refresh() { speak = lang(); draw(); }
     window.addEventListener("resize", () => { if (!bar.hidden) place(); });
     refresh();
-    return { refresh, close, isOpen: () => !bar.hidden };
+    return { refresh, close, ask, isOpen: () => !bar.hidden };
   }
 
   window.SkyVoiceControl = { init };

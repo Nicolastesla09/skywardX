@@ -1,0 +1,35 @@
+/* SKY-178: the assistant orb in the middle of the bottom bar: a dark glass ball with coloured light moving inside.
+   Only transform and opacity move, so it stays cheap on a phone. data-listening is set by app/ui/voice-control.js. */
+.nav-ask { position: relative; top: -7px; justify-self: center; align-self: center; width: 56px; height: 56px; margin: -3px 0; padding: 0; border-radius: 50%; cursor: pointer;
+  box-shadow: -4px 0 14px rgba(255, 70, 120, 0.4), 4px 1px 14px rgba(40, 224, 180, 0.35), 0 0 16px rgba(90, 140, 255, 0.5); }
+.nav-ask:active { transform: scale(0.94); }
+.nav-ask:focus-visible { outline: 2px solid #F4F0E8; outline-offset: 2px; }
+.orb { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; isolation: isolate; transform: translateZ(0);
+  background: radial-gradient(circle at 50% 60%, #1c2044, #070914 72%); border: 1px solid rgba(205, 218, 255, 0.45); }
+.orb i { position: absolute; display: block; border-radius: 50%; }
+.orb .orb-b { left: 23%; top: 23%; width: 54%; height: 54%; filter: blur(5px); mix-blend-mode: screen; opacity: 0.9;
+  transform: rotate(var(--a)) translate(var(--r)); animation: orb-drift var(--d) linear infinite; }
+.orb .orb-b1 { background: #ff3d6e; --a: 0deg; --r: 52%; --d: 7s; }
+.orb .orb-b2 { background: #2f6bff; --a: 130deg; --r: 55%; --d: 9s; }
+.orb .orb-b3 { background: #16dfb0; --a: 235deg; --r: 50%; --d: 5s; animation-direction: reverse; }
+.orb .orb-b4 { background: #9b45ff; --a: 310deg; --r: 34%; --d: 11s; animation-direction: reverse; }
+.orb .orb-b5 { left: 35%; top: 35%; width: 30%; height: 30%; background: #ffbe3d; opacity: 0.75; --a: 75deg; --r: 80%; --d: 8s; }
+.orb .orb-gloss { inset: 0; background: radial-gradient(circle at 34% 22%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.1) 16%, transparent 34%);
+  box-shadow: inset 0 -6px 12px rgba(4, 6, 18, 0.65), inset 0 0 8px rgba(190, 210, 255, 0.25); }
+.nav-ask::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(200, 224, 255, 0.95); opacity: 0; pointer-events: none; }
+.nav-ask[data-listening]::after { animation: orb-ring 1.2s ease-out infinite; }
+.nav-ask[data-listening] .orb-b { opacity: 1; filter: blur(4px) brightness(1.2) saturate(1.5); animation-duration: calc(var(--d) * 0.35); }
+@keyframes orb-drift {
+  0% { transform: rotate(var(--a)) translate(var(--r)) scale(1); }
+  50% { transform: rotate(calc(var(--a) + 180deg)) translate(calc(var(--r) * 0.7)) scale(1.2); }
+  100% { transform: rotate(calc(var(--a) + 360deg)) translate(var(--r)) scale(1); }
+}
+@keyframes orb-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.14); opacity: 0; } }
+/* less motion: still, but no less colourful; listening keeps a steady ring */
+html.reduce-motion .nav-ask .orb-b, html.reduce-motion .nav-ask::after { animation: none !important; }
+html.reduce-motion .nav-ask[data-listening]::after { opacity: 0.9; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-ask .orb-b, .nav-ask::after { animation: none !important; }
+  .nav-ask[data-listening]::after { opacity: 0.9; }
+}
+@media (min-width: 1024px) { .nav-ask { display: none; } }

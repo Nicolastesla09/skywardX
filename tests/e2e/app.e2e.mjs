@@ -5166,7 +5166,7 @@ test("SKY-180: the journey flies in both modes; a knock in Challenge cracks the 
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("requestfailed", (r) => errors.push("failed: " + r.url()));
     await page.addInitScript(() => localStorage.setItem("skyward_lang_v1", "vi"));
-    await page.goto(new URL("journey.html", srv.url).href);
+    await page.goto(new URL("journey.html?ch=dino", srv.url).href);
     await page.waitForFunction(() => window.__journey && window.__journey.ready, null, { timeout: 120000 });
     const small = await page.evaluate(() => [...document.querySelectorAll("#start button, #start a")].filter((b) => !b.hidden && b.getBoundingClientRect().height < 43.5).map((b) => b.id));
     assert.deepEqual(small, [], "every choice on the start card is finger sized");
@@ -5177,6 +5177,26 @@ test("SKY-180: the journey flies in both modes; a knock in Challenge cracks the 
     assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
     await page.waitForFunction(() => !document.getElementById("hold").hidden);
     assert.match(page.url(), /journey\.html/, "the first Back only pauses");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-180: the journey asks which chapter, and the hollow Earth chapter loads, flies and says that science ruled the idea out", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, serviceWorkers: "block" }), errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("response", (r) => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
+    await page.addInitScript(() => localStorage.setItem("skyward_lang_v1", "vi"));
+    await page.goto(new URL("journey.html", srv.url).href);
+    await page.getByText("Trái Đất rỗng").first().click();
+    await page.waitForURL(/ch=hollow/);
+    await page.waitForFunction(() => window.__journey && window.__journey.ready, null, { timeout: 180000 });
+    await page.getByRole("button", { name: "Thử thách" }).click();
+    await page.waitForFunction(() => document.getElementById("start").hidden);
+    await page.evaluate(() => window.__journey.seek(165));
+    await page.waitForFunction(() => /đã bị bác/.test(document.getElementById("clock").innerText), null, { timeout: 60000 });
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

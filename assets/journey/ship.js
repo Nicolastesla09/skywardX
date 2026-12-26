@@ -2,10 +2,10 @@
    cameras: behind the ship with a little lag, a glance back at the sea, the seat in the cabin and the rear camera. */
 (function () {
   "use strict";
-  const T = window.THREE, R = window.JourneyRoute, W = window.JourneyWorld, D = window.JourneyDamage, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const T = window.THREE, W = window.JourneyWorld, D = window.JourneyDamage, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const HULL = `varying vec3 vP, vC, vN, vL; varying float vId; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vL = position; vC = color; vId = uv.x; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
   const HULL_F = `
-    uniform float uSoot, uDamp; varying vec3 vP, vC, vN, vL; varying float vId;
+    uniform float uSoot, uDamp; uniform vec3 uFill; varying vec3 vP, vC, vN, vL; varying float vId;
     ${D.HULL_GLSL}
     void main(){
       Broken b = broken(vL);
@@ -21,7 +21,7 @@
       float sun = max(dot(N, uSunDir), 0.0);
       vec3 env = r.y > 0.0 ? skyBase(r) : mix(skyBase(vec3(r.x, 0.02, r.z)), uGnd * 1.6, clamp(-r.y * 3.0, 0.0, 1.0));
       float fres = 0.07 + 0.93 * pow(1.0 - max(dot(N, V), 0.0), 4.0), gloss = 1.0 - 0.6 * soot + uDamp * 0.6;
-      vec3 light = uSunCol * sun * 0.85 + mix(uGnd, uAmb, N.y * 0.5 + 0.5) * 1.6 + uGlow * 1.2, lit;
+      vec3 light = uSunCol * sun * 0.85 + mix(uGnd, uAmb, N.y * 0.5 + 0.5) * 1.6 + uGlow * 1.2 + uFill * (0.55 + 0.45 * N.y), lit;
       float spark = pow(max(dot(r, uSunDir), 0.0), id == 20 ? 220.0 : 40.0);
       if (id == 20) lit = col * light * 0.35 + env * (0.16 + 0.84 * fres) * gloss + uSunCol * spark * 2.5;
       else if (id == 23) lit = col * light * 0.5 + col * env * 1.3 * gloss + env * fres * 0.4 + uSunCol * col * spark * 2.0;
@@ -50,7 +50,7 @@
 
   class Ship {
     constructor(scene) {
-      this.u = Object.assign({}, W.U, { uSoot: { value: 0 }, uDamp: { value: 0 } }, D.hullUniforms()); this.spots = new WeakMap(); this.ray = new T.Raycaster(); this.eye = new T.Vector3();
+      this.u = Object.assign({}, W.U, { uSoot: { value: 0 }, uDamp: { value: 0 }, uFill: { value: new T.Color(0, 0, 0) }, uFar: { value: 0 } }, D.hullUniforms()); this.spots = new WeakMap(); this.ray = new T.Raycaster(); this.eye = new T.Vector3();
       this.material = new T.ShaderMaterial({ uniforms: this.u, vertexShader: HULL, fragmentShader: "precision highp float;\n" + W.COMMON + HULL_F, vertexColors: true, side: T.DoubleSide });
       this.group = new T.Group(); this.group.rotation.order = "YXZ"; scene.add(this.group);
       this.body = new T.Mesh(stand(), this.material); this.group.add(this.body);
@@ -70,6 +70,11 @@
         const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: flameU, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: "attribute float aK; varying float vK; void main(){ vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform float uPow; varying float vK; void main(){ gl_FragColor = vec4(0.85, 0.9, 0.95, vK * vK * (0.07 + 0.3 * uPow)); }" }));
         m.frustumCulled = false; scene.add(m); return { m, p, sg, tip: new T.Vector3(), started: false };
       });
+      /* the lamps for the dark: a white glow at the nose and the wing tips */
+      const glow = new T.ShaderMaterial({ uniforms: { uK: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: "varying vec2 v; void main(){ v = position.xy; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy; mv.z += 0.6; gl_Position = projectionMatrix * mv; }",
+        fragmentShader: "uniform float uK; varying vec2 v; void main(){ float r = length(v); gl_FragColor = vec4(vec3(1.0, 0.93, 0.8) * (smoothstep(0.3, 0.05, r) * 1.6 + exp(-r * 3.5) * 0.5) * uK * smoothstep(1.0, 0.7, r), 1.0); }" });
+      this.lampMat = glow; this.lamps = [0, 1, 2].map(() => { const m = new T.Mesh(new T.PlaneGeometry(2.4, 2.4), glow); m.visible = false; m.frustumCulled = false; this.group.add(m); return m; });
       this.tmp = new T.Vector3(); this.fit();
     }
     /* where the engines and wing tips are, from the size of whatever hull is shown */
@@ -80,6 +85,7 @@
       const p = g.attributes.position; let n = 0, x = 0, y = 0, z = -1e9;
       for (let i = 0; i < p.count; i++) if (p.getZ(i) > b.max.z - len * 0.06 && Math.abs(p.getX(i)) > 0.2 && Math.abs(p.getX(i)) < w * 0.3) { x += Math.abs(p.getX(i)); y += p.getY(i); z = Math.max(z, p.getZ(i)); n++; }
       this.jet = n ? { x: x / n, y: y / n, z } : { x: w * 0.16, y: -0.1, z: b.max.z - 0.1 };
+      if (this.lamps) [[0, 0.1, b.min.z + 0.3], [-this.size.tipX, 0.2, this.size.tipZ], [this.size.tipX, 0.2, this.size.tipZ]].forEach((p, i) => this.lamps[i].position.set(...p));
     }
     /* the modelled hull has its own glowing mouths; rig says where they are */
     model(geo, info) {
@@ -99,6 +105,8 @@
         t.m.geometry.attributes.position.needsUpdate = true;
       }
     }
+    /* k 0..1: how dark the place is; the ship shows its lamps and its own hull catches a little of their light */
+    lamp(k) { this.lampMat.uniforms.uK.value = k; for (const m of this.lamps) m.visible = k > 0.02; this.u.uFill.value.setRGB(0.42 * k, 0.38 * k, 0.34 * k); }
     /* where a crack sits: its spot dropped onto the hull that is actually shown */
     spot(c) {
       let at = this.spots.get(c); if (at) return at;
@@ -115,10 +123,11 @@
     /* cracks from the flight state on to the hull; eye: where the camera is */
     damage(cracks, clock, eye) {
       const u = this.u; u.uTurn.value.setFromMatrix4(this.group.matrixWorld); u.uEye.value.copy(eye); this.group.worldToLocal(u.uEye.value);
+      const far = Math.max(0, Math.min(1, (u.uEye.value.length() - 12) / 16)); u.uFar.value = far;   // from a distance the marks are drawn a little bigger and bolder
       for (let i = 0; i < 10; i++) {
         const c = cracks[i]; if (!c) { u.uHitP.value[i].w = 0; continue; }
         const at = this.spot(c), n = at.n, turn = c.seed * 6.2832;
-        u.uHitP.value[i].set(at.p.x, at.p.y, at.p.z, c.size * 1.7); u.uHitN.value[i].set(n.x, n.y, n.z, turn);
+        u.uHitP.value[i].set(at.p.x, at.p.y, at.p.z, c.size * 1.7 * (1 + 0.22 * far)); u.uHitN.value[i].set(n.x, n.y, n.z, turn);
         /* a blow from the side drags its scratches along the ship, the others across */
         const t1 = this.eye.set(Math.abs(n.z) > 0.8 ? 1 : 0, 0, Math.abs(n.z) > 0.8 ? 0 : 1).clone(), a = new T.Vector3().crossVectors(n, t1).normalize(), b = new T.Vector3().crossVectors(n, a);
         const way = c.part === "left" || c.part === "right" ? new T.Vector3(c.part === "left" ? 0.2 : -0.2, 0, 1) : new T.Vector3(c.seed - 0.5, 0, 1);
@@ -134,7 +143,9 @@
 
   /* the cameras. s: ship state, head: yaw of the route, calm: little motion */
   class Cameras {
-    constructor() {
+    /* R: the chapter's route */
+    constructor(R) {
+      this.R = R;
       this.cam = new T.PerspectiveCamera(58, 1, 1.2, 9000); this.cam.rotation.order = "YXZ"; this.cam.layers.enable(1);
       this.rear = new T.PerspectiveCamera(36, 2.4, 2, 5000); this.rear.rotation.order = "YXZ";
       this.cab = new T.PerspectiveCamera(62, 1, 0.05, 5);
@@ -143,6 +154,7 @@
     size(w, h) { this.base = w < h ? 76 : 56; for (const c of [this.cam, this.cab]) { c.aspect = w / h; c.updateProjectionMatrix(); } this.cab.fov = w < h ? 74 : 62; this.cab.updateProjectionMatrix(); }
     /* sh: ship world position and heading */
     update(dt, sh, o) {
+      const R = this.R, roof = R.chapter.roof, top = roof ? roof(sh.x, sh.s) : Infinity, tight = top < Infinity;
       const k = o.snap ? 1 : 1 - Math.exp(-dt * 6), ky = o.snap ? 1 : 1 - Math.exp(-dt * 4);
       this.du += (sh.u - this.du) * k; this.dv += (sh.v - this.dv) * k; this.yaw += (sh.yaw - this.yaw) * ky;
       /* a camera held close to the hull, for looking at it */
@@ -157,18 +169,21 @@
         cam.rotation.set(sh.pitch - 0.05 + this.look.pitch + o.shy, sh.yaw + this.look.yaw + o.shx + o.glance * Math.PI, sh.roll * 0.75);
       } else {
         /* come in closer where the ship is down among the animals */
-        const g = o.glance, low = R.lowK(sh.s) * (1 - g), back = (o.portrait ? 30 : 23) - (o.portrait ? 3 : 0) * low, up = (o.portrait ? 8 : 6) - 0.6 * low, yaw = this.yaw + this.look.yaw + g * Math.PI;
+        const g = o.glance, low = R.lowK(sh.s) * (1 - g), back = tight ? (o.portrait ? 20 : 17) : (o.portrait ? 30 : 23) - (o.portrait ? 3 : 0) * low, up = tight ? (o.portrait ? 5 : 3.5) : (o.portrait ? 8 : 6) - 0.6 * low, yaw = this.yaw + this.look.yaw + g * Math.PI;
         const lag = R.midX(sh.s) - R.midX(sh.s - back);   // the camera trails along the same bend
         /* trail the ship sideways and in height, so that steering shows before the picture follows */
         const bx = sh.x + (this.du - sh.u) * 0.75, by = sh.y + (this.dv - sh.v) * 0.8, dist = back + g * 6;
         cam.position.set(bx + Math.sin(yaw) * dist - lag * 0.15 * (1 - g), by + up + g * 4, sh.z + Math.cos(yaw) * dist);
+        if (tight) cam.position.y += (R.midY(sh.s - back) - R.midY(sh.s)) * 0.7;   // down a shaft the camera follows from above
         const floor = R.surface(cam.position.x, -cam.position.z) + 3; if (cam.position.y < floor) cam.position.y = floor;
+        const over = roof ? roof(cam.position.x, -cam.position.z) - 3 : Infinity; if (cam.position.y > over) cam.position.y = Math.max(over, (over + floor) / 2);
         if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
         cam.rotation.set((o.portrait ? -0.085 : -0.075) + sh.pitch * 0.6 + this.look.pitch + o.shy + g * 0.04, yaw + o.shx, sh.roll * 0.28);
       }
+      if (R.chapter.camPitch) cam.rotateX(R.chapter.camPitch(o.t || 0));   // a chapter may lift or lower the gaze for a moment
       const back = clamp(o.gap || 300, 60, 300), s1 = sh.s - back;
       const wide = 36 + 22 * clamp((170 - (o.gap || 300)) / 90, 0, 1); if (Math.abs(this.rear.fov - wide) > 0.2) { this.rear.fov = wide; this.rear.updateProjectionMatrix(); }
-      this.rear.position.set(sh.x, sh.y + 10, sh.z + 6); this.rear.lookAt(R.midX(s1) + sh.u * 0.3, 46, -s1);
+      this.rear.position.set(sh.x, sh.y + 10, sh.z + 6); this.rear.lookAt(R.midX(s1) + sh.u * 0.3, o.rearY === undefined ? R.midY(s1) : o.rearY, -s1);
     }
   }
 

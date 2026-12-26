@@ -25,6 +25,7 @@
     const col = new Float32Array(pos.length); if (at.COLOR_0 != null) { const c = read(at.COLOR_0); for (let i = 0; i < pos.length / 3; i++) for (let k = 0; k < 3; k++) col[i * 3 + k] = c.array[i * c.size + k]; } else col.fill(0.2);
     g.setAttribute("color", new T.BufferAttribute(col, 3));
     g.setAttribute("uv", new T.BufferAttribute(at.TEXCOORD_0 != null ? read(at.TEXCOORD_0).array : new Float32Array(pos.length / 3 * 2), 2));
+    if (at.TEXCOORD_1 != null) g.setAttribute("card", new T.BufferAttribute(read(at.TEXCOORD_1).array, 2));   // leaf cards: across and stem to tip
     if (pr.indices != null) g.setIndex(new T.BufferAttribute(read(pr.indices, true).array, 1));
     return g;
   }
@@ -41,6 +42,12 @@
   const VERT = `
     attribute vec4 aAnim; attribute float aJaw; uniform vec3 uPivot[10];
     varying vec3 vP, vC, vN, vO;
+    #ifdef CARDS
+    attribute vec2 card; varying vec2 vCard;
+    #endif
+    #ifdef SELF
+    varying float vSelf;
+    #endif
     vec3 rx(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
     vec3 ry(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
     vec3 rz(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
@@ -63,14 +70,44 @@
         float sg = id == 7 ? -1.0 : 1.0; vec3 o = uPivot[id]; float a = sg * (sin(ph) * 0.30 * gait + 0.08) * smoothstep(0.0, 0.25, v), tip = sg * sin(ph - 1.1) * 0.25 * gait * smoothstep(0.35, 1.0, v);
         p = rz(p - o, a + tip) + o; n = rz(n, a + tip);
       }
+    #ifdef CARDS
+      vCard = card;
+    #endif
+    #ifdef SELF
+      vSelf = step(20.0, uv.x);
+    #endif
       vec4 w = instanceMatrix * vec4(p, 1.0);
       vP = w.xyz; vC = color; vN = normalize(mat3(instanceMatrix) * n); vO = position;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`;
   const FRAG = `
     varying vec3 vP, vC, vN, vO;
+    #ifdef CARDS
+    uniform float uLeaflets; varying vec2 vCard;
+    /* the spray of leaflets cut out of a card (models/README.md) */
+    float spray(vec2 c, float k) {
+      if (c.x < -0.5) return 1.0;
+      float x = abs(c.x - 0.5) * 2.0;
+      float w = pow(max(sin(3.14159 * clamp(c.y * 0.90 + 0.07, 0.0, 1.0)), 0.0), 0.6);
+      if (x > w) return 0.0;
+      if (x < 0.09 && c.y < 0.9) return 1.0;
+      float e = x / max(w, 1e-4);
+      float gap = abs(fract((c.y - 0.34 * x) * k) - 0.5) * 2.0;
+      float far = smoothstep(0.25, 0.6, fwidth(c.y) * k);
+      return gap <= mix(0.95 * sqrt(1.0 - e * e) + 0.08, 1.0, far) ? 1.0 : 0.0;
+    }
+    #endif
+    #ifdef SELF
+    uniform float uSelf; varying float vSelf;
+    #endif
     void main(){
-      vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+    #ifdef CARDS
+      if (spray(vCard, uLeaflets) < 0.5) discard;
+    #endif
+      vec3 N = normalize(vN);
+    #ifndef SHEET
+      if (!gl_FrontFacing) N = -N;   // thin sheets keep their own normal on the back
+    #endif
       vec3 V = normalize(cameraPosition - vP);
       // skin: folds and small scales, tied to the body so they do not swim; gone at a distance
       float close = exp(-distance(cameraPosition, vP) / 110.0);
@@ -85,11 +122,18 @@
       // a rim of sky around the outline lifts the animal off the ground behind it
       float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
       lit += (uSunCol * 0.07 * max(dot(-V, uSunDir), 0.0) + uHor * 0.05) * rim * (0.5 + N.y * 0.5);
+    #ifdef SELF
+      lit += vC * uSelf * vSelf;   // parts that shine by themselves
+    #endif
       gl_FragColor = vec4(haze(lit, vP), 1.0);${W.END}
     }`;
-  function material(pivots) {
-    const u = Object.assign({}, W.U, { uPivot: { value: pivots } });
-    return new T.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: "precision highp float;\n" + W.COMMON + FRAG, vertexColors: true, side: T.DoubleSide });
+  /* o, all optional: cards (leaflets per card: cut-out leaves), self (strength of the self-lit parts, u = 22), sheet (thin, two-sided) */
+  function material(pivots, o) {
+    o = o || {}; const defines = {}, u = Object.assign({}, W.U, { uPivot: { value: pivots } });
+    if (o.cards) { defines.CARDS = ""; u.uLeaflets = { value: o.cards }; }
+    if (o.self) { defines.SELF = ""; u.uSelf = { value: o.self }; }
+    if (o.sheet || o.cards) defines.SHEET = "";
+    return new T.ShaderMaterial({ uniforms: u, defines, extensions: { derivatives: !!o.cards }, vertexShader: VERT, fragmentShader: "precision highp float;\n" + W.COMMON + FRAG, vertexColors: true, side: T.DoubleSide });
   }
 
   /* plain shapes for a kind whose file is missing */
@@ -102,7 +146,6 @@
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); return g;
   }
 
-  const HERD = R.HERD;   // who lives where is in route.js, where the flight lane is tested
   const FLOCK = [{ du: 11, dy: 2.5, dz: -17, size: 1.25, ph: 0 }, { du: -14, dy: 4.5, dz: -31, size: 1.15, ph: 2 }, { du: 19, dy: 8, dz: -55, size: 1.2, ph: 4 }];
 
   class Beasts {
@@ -140,6 +183,7 @@
     }
     /* t story second, time wall seconds, ship: x, y, z, yaw */
     update(t, time, ship) {
+      const HERD = R.HERD;   // who lives where is in route.js, where the flight lane is tested
       if (!this.sets) this.sets = [this.birds, ...Object.values(this.kinds).flatMap((k) => [k.near, k.far])];
       for (const k of this.sets) k.m.count = 0;
       this.dust.geometry.instanceCount = 0;
@@ -187,5 +231,5 @@
   }
   function pivots(parts) { const out = []; for (let i = 0; i < 10; i++) { const p = parts && parts[i] && parts[i].pivot; out.push(new T.Vector3(p ? p[0] : 0, p ? p[1] : 2, p ? p[2] : 0)); } return out; }
 
-  window.JourneyBeasts = { Beasts, load, rig, parse, HERD, material, pivots };
+  window.JourneyBeasts = { Beasts, load, rig, parse, material, pivots };
 })();

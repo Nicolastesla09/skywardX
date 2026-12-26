@@ -23,7 +23,7 @@
       }
     };
     const rays = pane ? 13 : 9;
-    for (let i = 0; i < rays; i++) run(0, 0, (i + 0.7 * rnd(i, 1)) / rays * 6.2832, 0.42 + 0.55 * rnd(i, 2), pane ? 0.0042 + 0.003 * rnd(i, 4) : 0.012 + 0.009 * rnd(i, 4), i + 1, 0);
+    for (let i = 0; i < rays; i++) run(0, 0, (i + 0.7 * rnd(i, 1)) / rays * 6.2832, 0.42 + 0.55 * rnd(i, 2), pane ? 0.0042 + 0.003 * rnd(i, 4) : 0.019 + 0.01 * rnd(i, 4), i + 1, 0);
     /* glass: straight chords from ray to ray, ring on ring */
     if (pane) for (let ring = 0; ring < 4; ring++) for (let i = 0; i < rays; i++) {
       if (rnd(i + ring * 31, 15) < ring * 0.2) continue;
@@ -85,7 +85,7 @@
   api.hullUniforms = () => ({ uFrac: { value: api.texture() }, uHitP: { value: Array.from({ length: 10 }, () => new T.Vector4()) }, uHitN: { value: Array.from({ length: 10 }, () => new T.Vector4(0, 1, 0, 0)) }, uHitA: { value: Array.from({ length: 10 }, () => new T.Vector4()) }, uEye: { value: new T.Vector3() }, uTurn: { value: new T.Matrix3() } });
   /* declares `Broken broken(vec3 local)`; needs uNoise from the common code */
   api.HULL_GLSL = `
-    uniform sampler2D uFrac; uniform vec4 uHitP[10], uHitN[10], uHitA[10]; uniform vec3 uEye; uniform mat3 uTurn;
+    uniform sampler2D uFrac; uniform vec4 uHitP[10], uHitN[10], uHitA[10]; uniform vec3 uEye; uniform mat3 uTurn; uniform float uFar;
     struct Broken { float gap; float wall; float rim; float soot; float hot; float scratch; float bare; vec3 lean; };
     Broken broken(vec3 at){
       Broken b = Broken(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, vec3(0.0));
@@ -112,7 +112,7 @@
         // looking into the gap: the floor of it lies deeper, so it shifts with the eye and one wall shows
         vec3 v = normalize(uEye - at); vec2 shift = vec2(dot(v, a1), dot(v, a2)) / max(abs(dot(v, n)), 0.35);
         float deep = texture2D(uFrac, uv - shift * 0.014).r;
-        float gap = smoothstep(0.25, 0.75, f.r) * open;
+        float gap = smoothstep(0.25 - 0.17 * uFar, 0.75 - 0.35 * uFar, f.r) * open;   // thin lines survive distance
         b.gap = max(b.gap, gap * smoothstep(0.1, 0.6, deep));
         b.wall = max(b.wall, gap * (1.0 - smoothstep(0.1, 0.6, deep)));
         b.rim = max(b.rim, f.g * open);

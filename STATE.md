@@ -3,7 +3,7 @@
 ## SKY-181: nghiêng máy để lái
 
 - [x] Trang bay thấp, kính HUD: nghiêng máy để lên, xuống, rẽ (`assets/explore/tilt.js`, `tests/explore-tilt.test.mjs`). Tư thế cầm lúc mở HUD là mức bay ngang.
-- [ ] Hành trình, khoang lái: đang nối.
+- [x] Hành trình, khoang lái: nghiêng máy cũng lái được. Ngắm cảnh chỉ nhận khi nghiêng rõ, để tay cầm yên thì tàu vẫn tự bay.
 - [ ] Chưa thử trên máy thật: độ nhạy (vùng chết 2,5°, hết cỡ ở 20°), chiều lên xuống có thuận tay không.
 
 ## SKY-180: Hành trình, vết nứt, Thử thách và chặng 2
@@ -12,7 +12,8 @@ Kế hoạch: `docs/superpowers/plans/2026-12-26-sky-180-journey-hollow.md`.
 
 - [x] `assets/journey/flight.js` (phần bay thuần tính toán, dùng chung cho các chặng), `damage.js` (vết nứt vỏ và kính, báo động, khói, lửa). Hai chế độ Ngắm cảnh và Thử thách; kiểm bằng `tests/journey-challenge.test.mjs`.
 - [x] Mô hình chặng 2 (`tools/models/journey/build_hollow.py`) và mặt cắt hẻm vực đo thật (`tools/build-journey-gorge.py`, `assets/journey/gorge.bin`).
-- [ ] Cảnh chặng 2: Nam Cực xanh, hẻm vực, thác, đường hầm, Trái Đất rỗng.
+- [x] Cảnh chặng 2: Nam Cực xanh, hẻm vực, thác, đường hầm, Trái Đất rỗng, băng ngày nay (`route-hollow.js`, `hollow-world.js`, `hollow-deep.js`). Bảng chọn chặng: `chapters.js`; mỗi chặng chỉ tải phần của mình. Mức tải đo được: nhiều nhất 168 lệnh vẽ, 634 nghìn tam giác.
+- [ ] Chưa đo tốc độ khung hình trên điện thoại thật.
 - [ ] Độ khó mới chỉ thử bằng máy lái tự động, chưa có người chơi thử. Âm báo động chưa nghe thử.
 
 ## SKY-179: Hành trình, chặng đầu (66 triệu năm trước)

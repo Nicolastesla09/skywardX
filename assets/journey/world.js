@@ -2,7 +2,7 @@
    One shared set of uniforms and one piece of GLSL for haze, so that everything sinks into the same air. */
 (function () {
   "use strict";
-  const T = window.THREE, R = window.JourneyRoute, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const T = window.THREE, R = window.JourneyRoute || window.JourneyRouteHollow, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const SUN = new T.Vector3(0.80, 0.36, -0.47).normalize(), IMPACT = new T.Vector3(-0.50, 0, -0.866).normalize();
 
   /* tileable value noise: r broad, g fine, b ridged cracks, a speckle */

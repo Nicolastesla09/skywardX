@@ -4802,10 +4802,10 @@ test("SKY-170: from every view a phone reaches Explore, voice and help near the 
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.addInitScript(() => { window.SKYWARD_API_BASE = "https://api.e2e.invalid"; localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_lang_v1", "vi"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); });
     await page.route("https://api.e2e.invalid/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
-    await page.route(/\/explore\.html/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<title>explore</title>" }));   // only the address matters here
-    const views = [["globe3d", () => window.__skyDebug.setMode("globe3d"), /\?pick=1$/], ["dome2d", () => window.__skyDebug.setMode("dome2d"), /\?pick=1$/],
-      ["cockpit3d", () => window.__skyDebug.setMode("cockpit3d"), /\?(pick=1|world=earth)$/], ["orbit3d", () => window.__skyDebug.openOrbit("Moon", 4.6), /\?world=moon$/],
-      ["jupiter", () => window.__skyDebug.openOrbit("Jupiter"), /\?pick=1$/], ["system3d", () => window.__skyDebug.openSystem({ select: "Mars" }), /\?world=mars$/]];
+    await page.route(/\/(explore|journey)\.html/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<title>explore</title>" }));   // only the address matters here
+    const views = [["globe3d", () => window.__skyDebug.setMode("globe3d"), /\/journey\.html$/], ["dome2d", () => window.__skyDebug.setMode("dome2d"), /\/journey\.html$/],
+      ["cockpit3d", () => window.__skyDebug.setMode("cockpit3d"), /(\/journey\.html|\?world=earth)$/], ["orbit3d", () => window.__skyDebug.openOrbit("Moon", 4.6), /\?world=moon$/],
+      ["jupiter", () => window.__skyDebug.openOrbit("Jupiter"), /\/journey\.html$/], ["system3d", () => window.__skyDebug.openSystem({ select: "Mars" }), /\?world=mars$/]];
     for (const [name, go, want] of views) {
       await page.goto(srv.url);
       await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });

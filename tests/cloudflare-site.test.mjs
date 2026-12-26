@@ -64,7 +64,7 @@ test("SkySite.origin: build value, else the page's own https address, else unkno
 test("build targets: Cloudflare by default, Netlify keeps its proxy, stale files go, bad origins fail", (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), "sky-build-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const name of ["index.html", "refresh.html", "feedback.html", "explore.html", "films.html", "lab.html", "nebula.html", "404.html", "app", "manifest.json", "sw.js", "LICENSE", "_headers", "tools/build-site.mjs"]) {
+  for (const name of ["index.html", "refresh.html", "feedback.html", "explore.html", "journey.html", "films.html", "lab.html", "nebula.html", "404.html", "app", "manifest.json", "sw.js", "LICENSE", "_headers", "tools/build-site.mjs"]) {
     cpSync(path.join(root, name), path.join(dir, name), { recursive: true });
   }
   cpSync(path.join(root, "assets/news.json"), path.join(dir, "assets/news.json"));

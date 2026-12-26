@@ -22990,7 +22990,7 @@
       /* SKY-085: the Back button (Android, browser) closes the topmost layer first, then returns to the Sky tab, and
          only then leaves the app. Returns true when it closed or moved something. Wired by SkyBackNav (app/ui/back-nav.js);
          MainActivity calls window.SkyBack.back(). */
-      /* SKY-170: the flight page opens on the world being looked at; with none, or one without measured ground, it asks where to go */
+      /* SKY-170: the flight page opens on the world being looked at; with none, or one without measured ground, the journey starts (SKY-179) */
       function exploreQuery() {
         const m = state.skyMode;
         const id = m === "orbit3d" ? state.orbit.targetId : m === "system3d" ? state.sys.selectedId : m === "cockpit3d" ? state.cockpit.targetId : (state.lockedTarget && state.lockedTarget.id);
@@ -24821,7 +24821,7 @@
 
         // Cockpit Route Planner Sheet
         on("ck-btn-route", "click", openCockpitRouteSheet);
-        const openExplore = () => { const q = exploreQuery(); location.href = q.startsWith("?nebula=") ? "./nebula.html?id=" + q.slice(8) : "./explore.html" + q; };   // SKY-166, SKY-170
+        const openExplore = () => { const q = exploreQuery(); location.href = q === "?pick=1" ? "./journey.html" /* SKY-179: free flight is one tap further */ : q.startsWith("?nebula=") ? "./nebula.html?id=" + q.slice(8) : "./explore.html" + q; };   // SKY-166, SKY-170
         on("film-open", "click", () => { location.href = "./films.html"; }); on("btn-explore", "click", openExplore); on("sys-card-explore", "click", openExplore);
         on("ck-explore-card", "click", openExplore);
         on("btn-close-route", "click", () => {

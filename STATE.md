@@ -1,5 +1,15 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-179: Hành trình, chặng đầu (66 triệu năm trước)
+
+Nhánh `claude/ui-layout-adjustments-n0qqh0`. Kế hoạch: `docs/superpowers/plans/2026-12-26-sky-179-journey-66ma.md`.
+
+- [x] `journey.html`, `assets/journey/`: ba phút bay theo lộ trình, người dùng lái lách trong hành lang; khoang lái hoặc ngoài tàu. Lộ trình và lịch cảnh ở `route.js`, kiểm bằng `tests/journey.test.mjs`.
+- [x] Khủng long, cây, đá, phi thuyền dựng bằng Blender: `tools/models/journey/build.py` xuất ra `assets/journey/models/`.
+- [x] Nút Khám phá mở Hành trình khi không có thiên thể nào có địa hình trên màn hình; "Bay tự do" giữ trang `explore.html` cũ, bảng chọn ở đó có nút quay lại Hành trình.
+- [ ] Chưa thử trên điện thoại thật: độ mượt, cảm giác lái, âm thanh, rung.
+- [ ] Các chặng khác (Trái Đất hình thành, Permi, các nền văn minh, tương lai, vành đai tiểu hành tinh): chờ chủ dự án xem chặng này.
+
 ## SKY-178: quả cầu trợ lý giữa thanh dưới, cột phải đảo thứ tự
 
 Nhánh `claude/ui-layout-adjustments-n0qqh0`.

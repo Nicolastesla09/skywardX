@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Hành trình · SkywardX</title>
+<meta name="theme-color" content="#07090F" />
+<meta name="color-scheme" content="dark" />
+<link rel="stylesheet" href="./assets/fonts/fonts.css" />
+<style>
+  :root { --iv: #F4F0E8; --gold: #DFBC72; --mut: #c3c6ce; --line: rgba(244,240,232,.2); --ts: 1; --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--iv); font: 15px/1.45 "Be Vietnam Pro", system-ui, sans-serif; -webkit-user-select: none; user-select: none; } [hidden] { display: none !important; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button, a.btn { font: inherit; color: inherit; background: rgba(7,9,15,.58); border: 1px solid var(--line); border-radius: 12px; min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; touch-action: manipulation; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  button:hover, a.btn:hover { border-color: var(--gold); } button:focus-visible, a.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .icon { padding: 0; }
+  #top { position: fixed; top: calc(10px + var(--st)); left: calc(10px + var(--sl)); right: calc(10px + var(--sr)); display: flex; gap: 8px; z-index: 3; pointer-events: none; } #top > * { pointer-events: auto; } #top .sp { flex: 1; pointer-events: none; }
+  #clock { position: fixed; z-index: 2; top: calc(10px + var(--st)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 0 14px; height: 44px; border-radius: 12px; background: rgba(7,9,15,.5); white-space: nowrap; pointer-events: none; }
+  #clock b { font: 600 17px "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; } #badge { font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--gold); color: #ffe6b0; } #badge:empty { display: none; }
+  #cap { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--sb)); width: max-content; max-width: min(560px, calc(100vw - 400px)); padding: 9px 15px; border-radius: 12px; background: rgba(6,8,13,.66); font-size: calc(14.5px * var(--ts)); line-height: 1.45; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; } #cap.on { opacity: 1; }
+  #gauges { position: fixed; z-index: 2; right: calc(10px + var(--sr)); top: calc(64px + var(--st)); width: 148px; display: grid; gap: 6px; pointer-events: none; } .gauge { padding: 6px 10px; border-radius: 10px; background: rgba(6,8,13,.62); font-size: 12px; color: var(--mut); } .gauge b { float: right; color: var(--iv); font: 600 13px "JetBrains Mono", ui-monospace, monospace; } .bar { clear: both; height: 5px; margin-top: 3px; border-radius: 3px; background: rgba(255,255,255,.16); overflow: hidden; } .bar i { display: block; height: 100%; width: 100%; background: #7fd6a0; transform-origin: 0 50%; } #g-wave i { background: #e0a457; } #g-wave.near { background: rgba(92,16,8,.82); } #g-wave.near i { background: #ff6a4a; }
+  #rear { position: fixed; z-index: 1; border: 1.5px solid rgba(244,240,232,.55); border-radius: 8px; pointer-events: none; } #rear span { position: absolute; left: 6px; bottom: 2px; font-size: 11px; text-shadow: 0 0 4px #000; }
+  #stick { position: fixed; z-index: 2; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 1.5px solid rgba(244,240,232,.34); background: rgba(7,9,15,.22); pointer-events: none; left: calc(86px + var(--sl)); top: calc(100% - 86px - var(--sb)); opacity: .55; } #stick.on { opacity: 1; } #stick i { position: absolute; left: 36px; top: 36px; width: 50px; height: 50px; border-radius: 50%; background: rgba(223,188,114,.68); }
+  #pedals { position: fixed; z-index: 3; right: calc(12px + var(--sr)); bottom: calc(14px + var(--sb)); display: flex; gap: 10px; align-items: flex-end; touch-action: none; }
+  #pedals button { width: 78px; height: 74px; padding: 0; border-radius: 16px; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; touch-action: none; -webkit-touch-callout: none; border-width: 1.5px; } #pedals svg { width: 28px; height: 28px; }
+  #boost { height: 96px !important; width: 88px !important; color: #a9e2ff; border-color: rgba(77,196,255,.75); } #brake { color: #ffb9ae; } #boost.on { background: linear-gradient(180deg, #3fb7f5, #0b5e9a); color: #fff; } #brake.on { background: linear-gradient(180deg, #e2523f, #7d1c12); color: #fff; }
+  .veil { position: fixed; inset: 0; z-index: 6; display: flex; overflow: auto; padding: calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl)); background: linear-gradient(180deg, rgba(4,6,10,.30), rgba(4,6,10,.62)); }
+  .card { margin: auto; width: min(560px, 100%); background: rgba(10,13,20,.86); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; font-size: calc(15px * var(--ts)); } .card h1 { margin: 0 0 8px; font-size: 1.45em; line-height: 1.25; } .card p { margin: 0 0 10px; } .card .how { color: var(--mut); font-size: .92em; } .card ul { margin: 0 0 12px; padding-left: 18px; } .card li { margin-bottom: 6px; } .card small { display: block; color: var(--mut); font-size: 11.5px; line-height: 1.45; margin-top: 12px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; } .main { background: #DFBC72 !important; color: #171208 !important; border-color: #DFBC72 !important; font-weight: 700; flex: 1 1 150px; }
+  body.narrow #cap { bottom: auto; top: calc(108px + var(--st)); max-width: calc(100vw - 20px); width: max-content; }
+  body.narrow #clock { top: calc(62px + var(--st)); height: 36px; left: calc(10px + var(--sl)); transform: none; } body.narrow #gauges { top: auto; bottom: calc(128px + var(--sb)); }
+  /* portrait: Start on its own line, the three quiet ways share the next */
+  body.narrow #start .main { flex-basis: 100%; } body.narrow #start .acts > :not(.main) { flex: 1 1 auto; }
+  body.mouse #pedals { opacity: .8; }
+  /* in the cabin the words move up, off the instruments */
+  body.cab:not(.narrow) #cap { bottom: auto; top: calc(62px + var(--st)); left: calc(12px + var(--sl, 0px)); right: auto; transform: none; max-width: min(230px, 28vw); text-align: left; font-size: calc(12px * var(--ts)); }
+  /* drops thrown on the glass */
+  #spray { position: fixed; inset: 0; pointer-events: none; opacity: 0; background-repeat: no-repeat; background-image: radial-gradient(circle 7px at 9% 22%, rgba(214,222,230,.55), rgba(214,222,230,.18) 60%, transparent 100%), radial-gradient(circle 13px at 18% 63%, rgba(200,210,220,.42), rgba(200,210,220,.14) 65%, transparent 100%), radial-gradient(circle 4px at 27% 34%, rgba(230,236,240,.6), transparent 100%), radial-gradient(ellipse 9px 16px at 74% 19%, rgba(214,222,230,.45), rgba(214,222,230,.12) 70%, transparent 100%), radial-gradient(circle 16px at 88% 47%, rgba(200,210,220,.38), rgba(200,210,220,.12) 65%, transparent 100%), radial-gradient(circle 5px at 64% 71%, rgba(230,236,240,.55), transparent 100%), radial-gradient(circle 8px at 45% 12%, rgba(214,222,230,.45), transparent 100%), radial-gradient(circle 3px at 55% 41%, rgba(230,236,240,.6), transparent 100%), radial-gradient(circle 10px at 93% 82%, rgba(214,222,230,.4), transparent 100%), radial-gradient(circle 6px at 6% 87%, rgba(214,222,230,.5), transparent 100%), radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(150,140,125,.42) 100%); }
+  @media (orientation: landscape) and (max-height: 500px) { #cap { font-size: calc(13px * var(--ts)); max-width: min(520px, calc(100vw - 390px)); } .card { padding: 14px 18px; font-size: calc(13.5px * var(--ts)); } .card h1 { font-size: 1.3em; } .card p { margin-bottom: 7px; } }
+  @media (orientation: landscape) and (max-width: 700px) { #clock { left: calc(66px + var(--sl)); transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #cap { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Cảnh bay"></canvas>
+<div id="top" hidden>
+  <button id="home" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="sp"></div>
+  <button id="pause" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
+  <button id="sound" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="waves" d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg></button>
+  <button id="eye" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h11.5v9H3zM14.5 10.5 21 7.5v9l-6.5-3z"/></svg></button>
+  <button id="lang" type="button">EN</button>
+</div>
+<div id="clock" hidden><b></b><span id="badge"></span></div>
+<div id="cap" role="status" aria-live="polite"></div>
+<div id="gauges" hidden><div class="gauge" id="g-wave" hidden><span></span><b></b><div class="bar"><i></i></div></div><div class="gauge" id="g-hull"><span></span><b></b><div class="bar"><i></i></div></div></div>
+<div id="rear" hidden aria-hidden="true"><span></span></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="pedals" hidden>
+  <button id="brake" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12l-2 14H8z"/><path d="M9 9h6M8.7 12.5h6.6"/></svg><span></span></button>
+  <button id="boost" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 13.5h6L10 22l9-12h-6.4z" fill="currentColor"/></svg><span></span></button>
+</div>
+<div id="spray" aria-hidden="true"></div>
+<div class="veil" id="start" role="dialog" aria-modal="true" aria-labelledby="s-title"><div class="card"><h1 id="s-title"></h1><p id="s-intro"></p><p class="how" id="s-how"></p><div class="acts"><button class="main" id="s-go" type="button" disabled></button><button id="s-lang" type="button">EN</button><a class="btn" id="journey-free" href="./explore.html?pick=1"></a><button id="s-home" type="button"></button></div></div></div>
+<div class="veil" id="hold" role="dialog" aria-modal="true" aria-labelledby="h-title" hidden><div class="card"><h1 id="h-title"></h1><div class="acts"><button class="main" id="h-go" type="button"></button><button id="h-again" type="button"></button><button id="h-home" type="button"></button></div></div></div>
+<div class="veil" id="end" role="dialog" aria-modal="true" aria-labelledby="e-title" hidden><div class="card"><h1 id="e-title"></h1><ul id="e-facts"></ul><div class="acts"><button class="main" id="e-again" type="button"></button><a class="btn" id="e-free" href="./explore.html?world=earth&amp;era=66"></a><button id="e-home" type="button"></button></div><small id="e-src"></small></div></div>
+<div class="veil" id="broken" role="alertdialog" aria-labelledby="b-text" hidden><div class="card"><p id="b-text"></p><div class="acts"><button class="main" id="b-reload" type="button"></button><button id="b-home" type="button"></button></div></div></div>
+<script src="./assets/vendor/three.min.js"></script>
+<script src="./app/core/comfort.js"></script>
+<script src="./assets/craft-models.js"></script>
+<script src="./assets/explore/race.js"></script>
+<script src="./assets/explore/sound.js"></script>
+<script src="./assets/explore/post.js"></script>
+<script src="./assets/explore/cockpit.js"></script>
+<script src="./assets/explore/displays.js"></script>
+<script src="./assets/journey/route.js"></script>
+<script src="./assets/journey/world.js"></script>
+<script src="./assets/journey/doom.js"></script>
+<script src="./assets/journey/beasts.js"></script>
+<script src="./assets/journey/ship.js"></script>
+<script src="./assets/journey/journey.js"></script>
+</body>
+</html>

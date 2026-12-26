@@ -132,7 +132,8 @@ const overflowX = (page) => page.evaluate(() => document.documentElement.scrollW
 // SKY-178: on a phone the orb in the bottom bar is the microphone, and Hỏi đáp is behind its ⌨; on a wide screen both sit beside the search box
 const openVoice = async (page) => {
   if (!(await page.isVisible("#btn-ask"))) return page.click("#voice-mic-search");
-  if (await page.isVisible("#voice-bar")) await page.click("#voice-close");
+  // the bar also closes by itself a few seconds after an answer: look and close in one step, or it can go between the two
+  await page.evaluate(() => { if (!document.getElementById("voice-bar").hidden) document.getElementById("voice-close").click(); });
   await page.click("#btn-ask");
 };
 const openHelp = async (page) => {
@@ -3166,7 +3167,8 @@ test("SKY-119: the eye button hides the toolbars and nothing in the sky, and tap
         }
         assert.deepEqual(await bars(), [], where + " every toolbar is gone");
         assert.deepEqual(b.flags, a.flags, where + " no display switch is touched");
-        if (mode === "cockpit3d") assert.deepEqual(b.hits, a.hits, where + " the same moons and marks");
+        // Saturn's moons move with the hour and can leave a planet's tag no room between the buttons; without the buttons it may come back, but none may go
+        if (mode === "cockpit3d") assert.deepEqual(a.hits.filter((h) => !b.hits.includes(h)), [], where + " every moon and mark is still there");
         if (a.stars.length) assert.ok(a.stars.filter((id) => b.stars.includes(id)).length >= a.stars.length * 0.8, where + " the same objects " + a.stars.length + " -> " + b.stars.length);
         // on the dome and the globe there are more names than places for them, so the bigger stage may give a place to
         // another one (which ones depends on the hour): there it is the number of names that must hold
@@ -5163,6 +5165,7 @@ test("SKY-180: the journey flies in both modes; a knock in Challenge cracks the 
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
     const errors = [];
+    page.setDefaultTimeout(150000);   // drawn on the CPU here: a frame takes a second or more, and a click waits for several
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("requestfailed", (r) => errors.push("failed: " + r.url()));
     await page.addInitScript(() => localStorage.setItem("skyward_lang_v1", "vi"));
@@ -5173,7 +5176,7 @@ test("SKY-180: the journey flies in both modes; a knock in Challenge cracks the 
     await page.getByRole("button", { name: "Thử thách" }).click();
     await page.waitForFunction(() => document.getElementById("start").hidden);
     await page.evaluate(() => window.__journey.hit("left", 1));
-    await page.waitForFunction(() => /bên trái/.test(document.body.innerText), null, { timeout: 30000 });
+    await page.waitForFunction(() => /bên trái/.test(document.body.innerText), null, { timeout: 150000 });
     assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
     await page.waitForFunction(() => !document.getElementById("hold").hidden);
     assert.match(page.url(), /journey\.html/, "the first Back only pauses");
@@ -5186,6 +5189,7 @@ test("SKY-180: the journey asks which chapter, and the hollow Earth chapter load
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 844, height: 390 }, serviceWorkers: "block" }), errors = [];
+    page.setDefaultTimeout(150000);   // drawn on the CPU here: a frame takes a second or more, and a click waits for several
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("response", (r) => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
     await page.addInitScript(() => localStorage.setItem("skyward_lang_v1", "vi"));
@@ -5206,6 +5210,7 @@ test("SKY-182: the wormhole chapter loads, draws every scene without an error an
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 844, height: 390 }, serviceWorkers: "block" }), errors = [];
+    page.setDefaultTimeout(150000);   // drawn on the CPU here: a frame takes a second or more, and a click waits for several
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
     page.on("response", (r) => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });

@@ -25,7 +25,7 @@
   let lost = false; cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; sound.hush(true); fail(X(R.TEXT.lost)); });
 
   const scene = new T.Scene(), ship = new window.JourneyShip.Ship(scene), views = new window.JourneyShip.Cameras(R), falling = new window.JourneyHazards.Hazards(scene, R);
-  const place = Scene.make({ scene, Q, ship, falling }), glass = new D.Glass(), wounds = new D.Wounds(scene, window.JourneyWorld.COMMON, window.JourneyWorld.U);
+  const place = Scene.make({ scene, Q, ship, falling, renderer }), glass = new D.Glass(), wounds = new D.Wounds(scene, window.JourneyWorld.COMMON, window.JourneyWorld.U);
   const sound = new window.ExploreSound(), feel = new window.ExploreRace.Feel(), post = qName === "low" ? null : new window.ExplorePost(); feel.on = true;
   if (P.get("mute") === "1") sound.on = false;
   let pit = null; const pitDir = new T.Vector3(), inv = new T.Quaternion(), skyC = new T.Color(), gndC = new T.Color();

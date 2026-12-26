@@ -16,11 +16,12 @@ test("the address picks the chapter; without ?ch= the list is shown, but test ad
   assert.equal(C.pick(q("t=10&ch=hollow")).id, "hollow");
 });
 
-test("the chapter flown last comes first, and each end card knows the other one", () => {
-  assert.deepEqual(C.order(null).map((c) => c.id), ["dino", "hollow"]);
-  assert.deepEqual(C.order("hollow").map((c) => c.id), ["hollow", "dino"]);
+test("the chapter flown last comes first, and each end card leads to the next one", () => {
+  assert.deepEqual(C.order(null).map((c) => c.id), ["dino", "hollow", "worm"]);
+  assert.deepEqual(C.order("hollow").map((c) => c.id), ["hollow", "dino", "worm"]);
   assert.equal(C.other("dino").id, "hollow");
-  assert.equal(C.other("hollow").id, "dino");
+  assert.equal(C.other("hollow").id, "worm");
+  assert.equal(C.other("worm").id, "dino");
 });
 
 test("a best score is kept per chapter and survives a broken store", () => {

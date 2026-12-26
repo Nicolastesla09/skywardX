@@ -5201,6 +5201,30 @@ test("SKY-180: the journey asks which chapter, and the hollow Earth chapter load
   } finally { await browser.close(); await srv.close(); }
 });
 
+test("SKY-182: the wormhole chapter loads, draws every scene without an error and calls the wormhole a hypothesis", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, serviceWorkers: "block" }), errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    page.on("response", (r) => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
+    await page.addInitScript(() => localStorage.setItem("skyward_lang_v1", "vi"));
+    await page.goto(new URL("journey.html?ch=worm", srv.url).href);
+    await page.waitForFunction(() => window.__journey && window.__journey.ready, null, { timeout: 180000 });
+    await page.getByRole("button", { name: "Ngắm cảnh" }).click();
+    await page.waitForFunction(() => document.getElementById("start").hidden);
+    await page.evaluate(() => window.__journey.seek(53));
+    await page.waitForFunction(() => /Giả thuyết/.test(document.getElementById("clock").innerText), null, { timeout: 60000 });
+    for (const t of [20, 68, 100, 140, 158, 190, 236]) {
+      await page.evaluate((t) => window.__journey.seek(t), t); await page.waitForTimeout(1200);
+      const lit = await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => { const v = document.getElementById("view"), c = document.createElement("canvas"); c.width = 64; c.height = 30; window.__journey.frame && window.__journey.frame(); const g = c.getContext("2d"); g.drawImage(v, 0, 0, 64, 30); const d = g.getImageData(0, 0, 64, 30).data; const seen = new Set(); for (let i = 0; i < d.length; i += 4) seen.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); ok(seen.size); })));
+      assert.ok(lit > 12, "second " + t + " is a real picture: " + lit + " colours");
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-181: with the glass HUD on, tilting the phone climbs, dives and turns, and level is how it was held", { skip, timeout: 400000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();

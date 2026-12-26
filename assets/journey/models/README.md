@@ -102,3 +102,10 @@ float spray(vec2 c, float k) {
 }
 // if (spray(vCard, uLeaflets) < 0.5) discard;
 ```
+
+## Chapter 3 (SKY-182)
+
+Rebuild with `python tools/models/journey/build_worm.py [name ...]`; it only adds or replaces the `worm_*` entries of
+`rig.json`. Same file layout. All shapes are original and made by script. Trees: `worm_maple`, `worm_aspen`, `worm_fir`.
+Coast: `worm_arch_thick`, `worm_arch_lintel`, `worm_stack_tall`, `worm_stack_squat`, `worm_stack_broken`,
+`worm_stack_double`, `worm_boulder`, `worm_drift`. Every model has a `_low`. The ice, the basalt and the rings are built in code.

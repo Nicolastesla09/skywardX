@@ -1,5 +1,13 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-182: Hành trình chặng 3, xuyên lỗ sâu
+
+Kế hoạch: `docs/superpowers/plans/2026-12-26-sky-182-journey-wormhole.md`.
+
+- [x] Vành đai Sao Thổ, lỗ sâu (tính theo James và cộng sự 2015, ghi rõ là giả thuyết), hành tinh lửa, hố đen, vào khí quyển, bờ biển (`route-worm.js`, `worm-space.js`, `worm-ground.js`, `worm-worlds.js`, `scene-worm.js`).
+- [ ] Chưa đo tốc độ khung hình trên điện thoại thật; mặt biển và bầu trời lỗ sâu là hai phần nặng nhất.
+- [ ] Hình vẽ và va chạm lệch nhẹ ở vách nghiêng của hẻm lửa (tới khoảng 4 m, ở độ cao 28 đến 40 m).
+
 ## SKY-181: nghiêng máy để lái
 
 - [x] Trang bay thấp, kính HUD: nghiêng máy để lên, xuống, rẽ (`assets/explore/tilt.js`, `tests/explore-tilt.test.mjs`). Tư thế cầm lúc mở HUD là mức bay ngang.

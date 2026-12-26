@@ -12,6 +12,11 @@
     { id: "hollow", key: "hollow", free: "./explore.html?pick=1",
       title: b("Nam Cực xanh và Trái Đất rỗng", "Green Antarctica and the hollow Earth"), line: b("Rừng mưa ở Nam Cực, hẻm vực, rồi một chuyện kể đã bị bác bỏ.", "A rainforest at the South Pole, a gorge, then a story science ruled out."),
       scripts: list(["route-hollow", "world", "hazards", "beasts", "ship", "hollow-world", "hollow-deep", "scene-hollow", "journey"]) },
+    { id: "worm", key: "worm", free: "./explore.html?pick=1",
+      title: b("Xuyên lỗ sâu", "Through the wormhole"), line: b("Vành đai Sao Thổ, một lỗ sâu (giả thuyết), rồi một bầu trời khác.", "Saturn's rings, a wormhole (a hypothesis), then another sky."),
+      scripts: list(["worm-ground", "route-worm", "world", "hazards", "beasts", "ship", "worm-space", "worm-worlds", "scene-worm", "journey"]),
+      /* the page still runs, with plain stand-ins, if one of these is not there */
+      optional: list(["worm-ground", "worm-worlds"]) },
   ];
   const TEXT = { title: b("Hành trình", "Journey"), pick: b("Chọn một chuyến bay.", "Choose a flight."), best: b("Kỷ lục thử thách", "Challenge best"), none: b("chưa có", "none yet"), all: b("Chọn chương", "Chapters"), next: b("Chương khác", "Other chapter") };
   const BEST = "skyward_journey_best_v1", LAST = "skyward_journey_last_v1";   // game scores and the last flight, nothing more
@@ -21,7 +26,8 @@
   const pick = (params) => byId(params.get("ch")) || (params.has("t") || params.has("auto") ? CHAPTERS[0] : null);
   /* the one flown last comes first */
   const order = (last) => CHAPTERS.slice().sort((a, c) => (c.id === last) - (a.id === last));
-  const other = (id) => CHAPTERS.find((c) => c.id !== id);
+  /* the next one round the list */
+  const other = (id) => CHAPTERS[(CHAPTERS.findIndex((c) => c.id === id) + 1) % CHAPTERS.length];
   function scores(json) { try { const o = JSON.parse(json || "{}"); return o && typeof o === "object" ? o : {}; } catch (_) { return {}; } }
   const best = (json, key) => Math.max(0, Number(scores(json)[key]) || 0);
   /* a finished Challenge: what to keep, and whether it is a new best */
@@ -48,7 +54,7 @@
     let failed = false;
     for (const src of c.scripts) {
       const el = document.createElement("script"); el.src = src; el.async = false;
-      el.onerror = () => { if (failed) return; failed = true; $("start").hidden = true; $("broken").hidden = false; $("b-text").textContent = X(WORDS.failed); $("b-reload").textContent = X(WORDS.reload); $("b-home").textContent = X(WORDS.home); $("b-reload").onclick = () => location.reload(); $("b-home").onclick = home; $("b-reload").focus(); };
+      el.onerror = () => { if (failed || (c.optional || []).includes(src)) return; failed = true; $("start").hidden = true; $("broken").hidden = false; $("b-text").textContent = X(WORDS.failed); $("b-reload").textContent = X(WORDS.reload); $("b-home").textContent = X(WORDS.home); $("b-reload").onclick = () => location.reload(); $("b-home").onclick = home; $("b-reload").focus(); };
       document.body.appendChild(el);
     }
   }

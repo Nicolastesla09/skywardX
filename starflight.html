@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./assets/fonts/fonts.css">
 <link rel="stylesheet" href="./assets/starflight/bridge.css">
 </head>
-<body>
+<body class="launching">
 <canvas id="space" aria-hidden="true"></canvas>
 <header>
   <a href="./journey.html" id="back" class="icon">←</a>
@@ -66,10 +66,44 @@
     <button id="axes"></button><button id="sensitivity"></button>
   </div>
   <details><summary id="logTitle"></summary><div id="records"></div></details>
+  <button id="relaunch"></button>
   <a id="surface" href="./explore.html?world=earth&amp;site=0"></a>
   <p id="help"></p><p id="sources"></p>
   <a href="./assets/catalog/CREDITS.md">HYG · CC BY-SA 4.0</a> · <a href="./assets/dso/CREDITS.md">ESO</a> · <a href="./assets/planets/CREDITS.md">Earth</a>
 </dialog>
+<div id="nemo" hidden>
+  <div id="launchTop">
+    <a id="exitPort" class="icon" href="./journey.html">←</a>
+    <span id="simLabel"></span>
+    <button id="launchMute"></button>
+  </div>
+  <div id="boarding">
+    <small id="port"></small>
+    <h1 id="launchTitle"></h1>
+    <div class="coordinates">48°52.6′ S &nbsp; 123°23.6′ W</div>
+    <p id="brief"></p>
+    <div id="comfort">
+      <label><input type="checkbox" id="motion"><span id="motionLabel"></span></label>
+      <label id="vibeWrap"><input type="checkbox" id="vibe"><span id="vibeLabel"></span></label>
+    </div>
+    <button id="board"></button>
+  </div>
+  <div id="chair" hidden>
+    <small>ELYTRA &nbsp; / &nbsp; 01</small>
+    <p id="seated"></p>
+    <div><button id="unseat"></button><button id="ignite"></button></div>
+  </div>
+  <div id="telemetry" hidden>
+    <div id="phase" role="status"></div>
+    <div id="flightData">
+      <div><small id="altLabel"></small><b id="km"></b></div>
+      <div><small id="velLabel"></small><b id="ms"></b></div>
+      <div><small id="loadLabel"></small><b id="pressure"></b></div>
+    </div>
+    <progress id="meter" max="36" value="0" aria-labelledby="phase"></progress>
+  </div>
+  <button id="advance" hidden></button>
+</div>
 <div id="loading" role="status">SkywardX · Starflight</div>
 <script src="./assets/vendor/three.min.js"></script>
 <script src="./app/ui/voice-input.js"></script>

@@ -1,5 +1,26 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-192 · Từ Điểm Nemo đến đài chỉ huy
+
+Bản hiện hành trên `feat/sky-183-starflight`. Chủ dự án yêu cầu Codex trực tiếp làm tiếp. Các mục phía dưới là nhật ký các mốc cũ. Mốc gốc `d1bf85b` → [kịch bản và kế hoạch](POINT-NEMO.md) `3e78f43` → bốn mẫu Blender và hồ sơ bay `4bc6288` → đài chỉ huy và chọn hạm `eab8fe4`. Tra mã commit của cảnh phóng bằng `git log -1 --format=%h -- assets/starflight/launch.mjs`. Chưa merge vào main hoặc phát hành.
+
+**Chơi thử** qua Hành trình → Bay liên sao → Vào ghế lái → Phóng tàu. [Video, ảnh và thao tác](verification/sky-192/README.md) · [Lý do thiết kế](ADR-002-starflight.md). Mở `/starflight.html?lang=vi` trong phiên mới để bắt đầu trên boong. Tải lại sau khi vào quỹ đạo sẽ tiếp tục phiên bay. Khi ở gần Trái Đất, dùng menu → Phóng lại từ Point Nemo để bắt đầu lại. Nhật ký quét được lưu riêng.
+
+- Cảnh phóng trong cùng ngữ cảnh WebGL với bản đồ sao. Tàu mẹ Asteria giữ lại 14 càng và sàn phóng. Tàu con Elytra lên quỹ đạo, rồi chuyển cảnh sang Pelagos. Lần đầu tải cần có tài nguyên Elytra. Nếu tải hỏng, app thông báo và cho bay ngay ở quỹ đạo.
+- Sau khi nhấn Phóng tàu, đoạn 36 giây nén thời gian tự điều khiển. Chỉ sau khi kết thúc hoặc tua mới mở điều khiển tự do và bản đồ. Tải khí động, tiếng gió và rung cùng lấy dữ liệu từ `assets/starflight/mission.mjs:37`. Qua 100 km chưa đạt vận tốc quỹ đạo. Khi ở độ cao 340 km và vận tốc ngang khoảng 7,7 km/s mới chuyển cảnh sang hạm ở xa Trái Đất hơn.
+- Chọn đích, đổi hạm đủ tầm rồi chọn Bay hoặc Nhảy. Bản đồ hiển thị thời gian lý tưởng, tách với tốc độ trò chơi. Phím C đổi góc nhìn. Lái tay ngắt bay hành trình. Bước nhảy, đổi hạm, tầm bay, vận tốc và thiết kế sinh học là giả tưởng. Chưa có phân tích khối lượng, nhiệt hoặc độ bền.
+- Phần tiếp theo nằm ở `assets/starflight/launch.mjs:69` (bàn giao), `:97` (máy quay), `assets/starflight/asteria.mjs:187` (tàu mẹ và tàu con) và `assets/starflight/main.mjs:283` (vào Starflight). Chưa có cảnh áp sát và ghép nối liền mạch giữa Elytra và Pelagos. Cần đo FPS, bộ nhớ và độ nóng trên máy Android thật trong 20 phút, kiểm tra rung, cảm biến, mic, giọng đọc VI/EN và độ trễ âm thanh khi ẩn tab. Chưa xuất APK hay thay thế các chuyến có sẵn của Journey.
+
+**Kiểm tra**. Đã qua 656 test dự án tuần tự, 24 test tài khoản, 10 test thuê bao, kiểm tra nội dung và địa điểm, build web và mobile. Sau khi sửa Phóng lại, đã chạy lại 15 test điều hướng và phóng, 10 test mobile và hai build. Các tệp hạm đội, mã và CSS khớp ở cả hai bản. HTML mobile dùng viewport-fit=contain theo cấu hình. Build mobile thiếu API đăng nhập và phản hồi. Bốn bài Chromium chọn lọc đã qua. Đã chạy lại SKY-187 và SKY-192 sau khi sửa sự kiện pagehide để tải lại thường giữ chuyến còn Phóng lại quay về boong. Xem [kết quả, ảnh và video](verification/sky-192/README.md).
+
+Chạy lại trong môi trường đã cài Chromium và Playwright
+
+```sh
+git status -sb && git log -5 --oneline
+node --test tests/nemo.test.mjs tests/starflight.test.mjs
+node --test --test-name-pattern='SKY-185|SKY-187|SKY-188|SKY-192' tests/e2e/app.e2e.mjs
+```
+
 ## SKY-191 · Hạm đội và khoang lái
 
 Từ `4bc6288`, đã nối bản đồ, chọn hạm, đồng hồ, góc ngoài, lưu loại tàu theo phiên. Kiểm tra 14 test và thực hiện ba bước nhảy trên Chromium, kiểm tra khóa tầm M42. Ảnh ở docs/verification/sky-191. Tiếp theo thêm `assets/starflight/launch.mjs` và kiểm tra cả đường phóng.

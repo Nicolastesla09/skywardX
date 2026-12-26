@@ -44,7 +44,7 @@ async function boot(){
   ship.craft=fleet[2];
   const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
   const prefs={gain:1, alternate:false, left:store("skyward_pilot_left")==="1"};
-  let scanning=false;
+  let scanning=false, port=null;
   const low=matchMedia("(pointer:coarse)").matches||navigator.hardwareConcurrency<=4;
   const calm=matchMedia("(prefers-reduced-motion: reduce)");
   const view=await universe($("space"),ship,low,error=>{
@@ -197,7 +197,7 @@ async function boot(){
   function settings(){
     if(jump.on||modal())return;
     input.reset();stopScan();dismiss();journal();
-    $("surface").hidden=ship.position.length()>list[0].unit*30;
+    $("relaunch").hidden=$("surface").hidden=ship.position.length()>list[0].unit*30;
     $("settings").showModal();
   }
   $("options").onclick=settings;
@@ -231,7 +231,7 @@ async function boot(){
     store("skyward_lang_v1",next);
     params.set("lang",next);save();location.replace("?"+params);
   };
-  const input=controls(()=>!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings,prefs,
+  const input=controls(()=>!document.body.classList.contains("launching")&&!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings,prefs,
     ()=>switchView(views[(views.indexOf(viewpoint)+1)%views.length]));
   $("hand").onclick=()=>{
     prefs.left=!prefs.left;store("skyward_pilot_left",prefs.left?"1":"0");options();
@@ -253,6 +253,7 @@ async function boot(){
     sound.hush(document.hidden);if(document.hidden){silence();stopScan()}
   });
   function save(){
+    if(port)return;
     try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,craft:ship.craft.id,seen:[...ship.visited]}))}catch{}
   }
   function restore(){
@@ -263,10 +264,36 @@ async function boot(){
       if(!target||Math.hypot(...state.p)>1e8)return;
       ship.position.fromArray(state.p);ship.orientation.fromArray(state.q).normalize();
       ship.craft=fleet.find(v=>v.id===state.craft)||fleet[2];
-      ship.target=target;ship.visited=new Set(state.seen);
+      ship.target=target;ship.visited=new Set(state.seen);return true;
     }catch{}
   }
-  restore();
+  const resume=restore();
+  $("exitPort").href=$("back").href;
+  $("exitPort").ariaLabel=$("back").ariaLabel;
+  set("relaunch","Phóng lại từ Point Nemo","Relaunch from Point Nemo");
+  $("relaunch").onclick=()=>{
+    // A reload also fires pagehide. Do not recreate the orbit checkpoint we just cleared.
+    window.removeEventListener("pagehide",save);
+    try{sessionStorage.removeItem("starflight")}catch{}
+    location.reload();
+  };
+  if(!resume){
+    try{
+      const {launch}=await import("./launch.mjs");
+      port=await launch({view,cabin,ship,sound,calm,lang,onOrbit(){
+        port=null;options();input.reset();save();
+        if(voice.on)say(t("Đã chuyển đến đài chỉ huy Pelagos. Bạn muốn thử một chuyến tới Proxima Centauri?",
+          "Welcome aboard Pelagos. Shall I plot a course to Proxima Centauri?"),list.find(b=>b.id==="Proxima Centauri"));
+        nextOffer=60;
+        // Space must brake even if keyboard focus is still on the first flight control.
+        $("brake").focus({preventScroll:true});
+      }});
+    }catch(err){
+      console.warn("Nemo",err);
+      say(t("Bệ phóng chưa tải được. Đang dùng chế độ quỹ đạo.","Launch unavailable. Orbital mode active."));
+    }
+  }
+  if(!port)document.body.classList.remove("launching");
   window.SkyBack={back(){
     const popup=document.querySelector("dialog[open]");
     if(popup) popup.close();
@@ -274,7 +301,8 @@ async function boot(){
     else $("back").click();
     return true;
   }};
-  window.addEventListener("pagehide",()=>{save();silence()});
+  window.addEventListener("pagehide",save);
+  window.addEventListener("pagehide",silence);
   let hudAt=-1,last=performance.now(),slow=0;
   function hud(){
     const b=pending||ship.target;
@@ -309,6 +337,11 @@ async function boot(){
     const dt=Math.max(0,Math.min(.1,elapsed));
     last=now;
     if(document.hidden||modal()){requestAnimationFrame(frame);return}
+    if(port){
+      port.draw(Math.max(0,Math.min(.5,elapsed)));
+      $("loading").hidden=true;
+      requestAnimationFrame(frame);return;
+    }
     // Drop one resolution tier after sustained load. Rebuild targets only on a tier change.
     slow=elapsed>.045?slow+1:Math.max(0,slow-2);
     if(slow>=30 && view.film.q>.56){

@@ -5385,6 +5385,16 @@ test("SKY-178: the orb sits in the middle of the tabs and asks what to do, and a
   } finally { await browser.close(); await srv.close(); }
 });
 
+async function boardAndLaunch(page){
+  await page.waitForSelector("#board");
+  assert.equal(await page.isVisible("#map"),false);
+  assert.equal(await page.isVisible("#ignite"),false);
+  await page.tap("#board");
+  await page.tap("#ignite");
+  await page.tap("#advance");
+  await page.waitForFunction(()=>document.querySelector("#location").textContent.length>0);
+}
+
 test("SKY-185: interstellar map cancels, plots, jumps to a nebula and returns to Earth", { skip, timeout: 300000 }, async () => {
   const srv = await serveRepo(), browser = await chromium.launch();
   try {
@@ -5396,6 +5406,7 @@ test("SKY-185: interstellar map cancels, plots, jumps to a nebula and returns to
     page.on("console",m=>{if(m.type()==="error") errors.push(m.text())});
     await page.goto(new URL("journey.html?lang=vi", srv.url).href);
     await page.tap("#starflight");
+    await boardAndLaunch(page);
     await page.waitForSelector("#loading",{state:"hidden"});
     assert.equal(await page.textContent("#location"),"Trái Đất");
     await page.tap("#map");
@@ -5406,6 +5417,10 @@ test("SKY-185: interstellar map cancels, plots, jumps to a nebula and returns to
     await page.tap("#map");
     await page.tap("#clouds");
     await page.tap("[data-id=M42]");
+    assert.equal(await page.inputValue("#vessel"),"pelagos");
+    await page.selectOption("#vessel","nautilus");
+    assert.ok(await page.isDisabled("#jump") && await page.isDisabled("#fly"));
+    await page.selectOption("#vessel","pelagos");
     await page.tap("#jump");
     await page.waitForFunction(()=>document.querySelector("#location").textContent.includes("M42"));
     await page.waitForFunction(()=>performance.getEntriesByType("resource").some(r=>r.name.includes("M42-m.webp")&&r.responseEnd));
@@ -5443,11 +5458,13 @@ test("SKY-187: ASTRA asks first, records two observations and waits for explicit
       };
     });
     await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    await boardAndLaunch(page);
     for(const star of ["Proxima Centauri","Sirius"]){
       await page.tap("#accept");
       assert.ok((await page.innerText("#destination")).includes(star));
       await page.tap("#jump");
       await page.waitForFunction(id=>document.querySelector("#location").textContent===id,star);
+      assert.match(await page.innerText("#mode"),star==="Sirius"?/mobula/i:/nautilus/i);
       await page.tap("#scan");
       await page.waitForFunction(()=>document.querySelector("#scan").textContent==="Đã quét");
     }
@@ -5486,6 +5503,7 @@ test("SKY-188: external view loads on demand, keeps the destination and recovers
       return requests===1?route.fulfill({status:200,body:"unavailable"}):route.continue();
     });
     await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    await boardAndLaunch(page);
     await page.waitForSelector("#loading",{state:"hidden"});
     const view=id=>page.waitForSelector('#space[data-view="'+id+'"]');
     await view("cabin");
@@ -5510,4 +5528,39 @@ test("SKY-188: external view loads on demand, keeps the destination and recovers
     assert.equal(requests,2);
     assert.deepEqual(errors,[]);
   } finally {await browser.close();await srv.close()}
+});
+
+test("SKY-192: Nemo launch proceeds through peak load and orbital insertion before exploration", {skip,timeout:300000},async()=>{
+  const srv=await serveRepo(), browser=await chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:740,height:390},hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("response",r=>{if(r.status()>=400)errors.push(r.url())});
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    page.setDefaultTimeout(140000);
+    await page.goto(new URL("starflight.html?lang=en",srv.url).href);
+    await page.waitForSelector("#board");
+    assert.ok(await page.isChecked("#motion"));
+    assert.ok(await page.isDisabled("#vibe"));
+    await page.keyboard.press("j");
+    assert.equal(await page.isVisible("#atlas"),false);
+    await page.tap("#launchMute");
+    assert.equal(await page.getAttribute("#launchMute","aria-pressed"),"false");
+    await page.tap("#board");await page.tap("#unseat");
+    await page.tap("#board");await page.tap("#ignite");
+    await page.waitForFunction(()=>document.querySelector("#phase").textContent==="Peak dynamic pressure");
+    assert.equal(await page.isVisible("#map"),false);
+    await page.waitForFunction(()=>document.querySelector("#phase").textContent==="Building orbital speed");
+    assert.ok(parseFloat(await page.textContent("#km"))>=100);
+    await page.waitForSelector("#map");
+    await page.waitForFunction(()=>document.querySelector("#location").textContent==="Earth");
+    await page.keyboard.press("Space");
+    assert.equal(await page.isVisible("#atlas"),false);
+    assert.ok(await page.evaluate(()=>document.querySelector("#advance").onclick===null));
+    await page.tap("#options");await page.tap("#relaunch");
+    await page.waitForSelector("#board");
+    assert.equal(await page.getAttribute("#launchMute","aria-pressed"),"false");
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();await srv.close()}
 });

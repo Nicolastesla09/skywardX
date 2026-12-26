@@ -169,5 +169,5 @@ export async function universe(canvas, ship, low, warn) {
     scene.expo=scene.gas?1.13:1;
     film.draw(scene,time);
   }
-  return {film,draw,resize};
+  return {film,draw,resize,earth:earth.material.uniforms};
 }

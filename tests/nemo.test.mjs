@@ -51,3 +51,13 @@ test("Nemo: four distinct Blender meshes have paint, engine sockets and finite b
   }
   assert.equal(counts.size,4);
 });
+
+import {launchSamples,rate} from "../assets/starflight/launch-sound.mjs";
+test("Nemo audio peaks in air and loses its wind layer outside the atmosphere",()=>{
+  const data=launchSamples();
+  assert.equal(data.length,duration*rate);
+  assert.ok(data.every(x=>Number.isFinite(x)&&Math.abs(x)<1));
+  const rms=sec=>Math.sqrt(data.slice(sec*rate,(sec+1)*rate).reduce((a,b)=>a+b*b,0)/rate);
+  assert.ok(rms(13)>rms(25));
+  assert.ok(rms(25)>5*rms(35));
+});

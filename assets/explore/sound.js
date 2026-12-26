@@ -5,7 +5,7 @@
   "use strict";
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   /* how loud the outside is and the highest note that gets through (Hz) */
-  const AIR = { earth: [1, 9000], mars: [0.34, 900], moon: [0, 200], mercury: [0, 200] };
+  const AIR = { earth: [1, 9000], mars: [0.34, 900], moon: [0, 200], space: [0, 200], mercury: [0, 200] };
   class Sound {
     constructor() { this.on = true; this.c = null; this.v = {}; try { this.on = localStorage.getItem("skyward_explore_sound") !== "0"; } catch (_) {} }
     /* browsers allow sound only after a touch or a key */

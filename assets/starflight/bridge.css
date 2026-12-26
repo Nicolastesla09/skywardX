@@ -92,3 +92,28 @@ aside {display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
 #zoom {position:absolute;right:8px;top:8px;background:#0a1a28a8;font-size:12px;padding:0 12px}
 #bearing {position:fixed;color:var(--gold);font-size:16px;pointer-events:none;text-shadow:0 1px 4px black}
 @media(max-width:690px){#route button{font-size:13px;padding:0 6px}}
+.left-handed #translation {left:auto;right:max(var(--pad),4vw)}
+.left-handed #rotation {right:auto;left:max(var(--pad),4vw)}
+#scan {margin-left:auto;color:var(--gold);min-width:74px;padding:0 10px}
+#options {margin-left:0}
+#settings details {padding:0 10px;margin:8px 0;border-block:1px solid var(--edge)}
+#settings summary {cursor:pointer;padding:14px 0;color:var(--gold)}
+#records {padding-bottom:12px}
+#records button {margin-top:8px}
+@media (max-height:500px) and (max-width:665px) {
+  #radio {top:62px; width:min(65vw,380px)}
+  #readout {max-width:40vw}
+}
+#askForm {display:flex;gap:6px}
+#question {min-width:0;flex:1;user-select:text;font-size:16px}
+#mic {margin-bottom:12px}
+#privacy {font-size:12px;color:#b6c4d0}
+#response {color:#fff}
+
+#progress {position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 78px);width:min(42vw,270px);height:4px;accent-color:var(--ice)}
+@media(max-width:370px) {
+  header {gap:6px}
+  #scan {min-width:58px;padding:0 6px}
+  #instruments {font-size:10px;letter-spacing:0}
+  #readout small {font-size:9px}
+}

@@ -76,3 +76,45 @@ test("a destination below the launch horizon does not send cruise through Earth 
   assert.equal(s.target,behind);
   assert.equal(s.course,null);
 });
+
+import { surveyLog, description, comparison } from "../assets/starflight/survey.mjs";
+test("observations require uninterrupted alignment and range, compare in either order and persist locally",()=>{
+  let value;
+  const store={getItem:()=>value,setItem:(_,v)=>value=v};
+  const log=surveyLog(list,store);
+  const helix=list.find(x=>x.id==="NGC7293");
+  assert.equal(log.update(helix,1,true,true),undefined);
+  assert.equal(log.update(helix,2,false,true),undefined);
+  assert.equal(log.update(helix,1,true,true),undefined);
+  assert.equal(log.update(helix,1,true,true),helix);
+  assert.equal(log.next(helix),orion);
+  assert.equal(log.update(orion,3,true,false),undefined);
+  assert.equal(log.update(orion,3,true,true),orion);
+  assert.equal(log.update(orion,3,true,true),undefined);
+  const copy=surveyLog(list,store);
+  assert.equal(copy.next(helix),undefined);
+  assert.equal(copy.completed(),1);
+  assert.match(comparison(orion.id,"vi"),/M42/);
+  assert.match(comparison(helix.id,"en"),/NGC 7293/);
+  for(const b of list) for(const lang of ["vi","en"])assert.ok(description(b,lang).length>5);
+});
+test("bad saved data and unavailable storage never block a survey",()=>{
+  const log=surveyLog(list,{getItem:()=>'["unknown"]',setItem:()=>{throw Error()}});
+  assert.equal(log.recorded.size,0);
+  assert.equal(log.update(proxima,2,true,true),proxima);
+  assert.equal(log.next(proxima).id,"Sirius");
+});
+
+const {answer}=await import("../assets/starflight/astra.mjs");
+test("ASTRA resolves names and follow-up distance without steering or automatically jumping",()=>{
+  const ship=new Flight(list), original=ship.position.clone();
+  const reply=answer("Bay tới M16",ship,"vi");
+  assert.equal(reply.body.id,"M16");
+  assert.equal(answer("M42 cách bao xa?",ship,"vi").body,orion);
+  assert.equal(answer("Tinh vân Lạp Hộ",ship,"vi").body,orion);
+  assert.equal(answer("How far?",ship,"en",reply.body).body.id,"M16");
+  assert.equal(answer("Tàu ở đâu?",ship,"vi").body,home);
+  assert.equal(answer("completely unknown",ship,"en").body,undefined);
+  assert.equal(ship.target,home);
+  assert.deepEqual(ship.position,original);
+});

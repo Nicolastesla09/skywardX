@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
-export function controls(enabled, wake, look, brake, map, settings) {
+export function controls(enabled, wake, look, brake, map, settings, prefs) {
   const keys=new Set(),resetters=[];
+  const tilt = new ExploreTilt.Tilt();
   const axes={yaw:0,pitch:0,thrust:0,strafe:0};
   function stick(id,xKey,yKey) {
     const pad=$(id),knob=pad.querySelector("i");
@@ -54,15 +55,24 @@ export function controls(enabled, wake, look, brake, map, settings) {
     else keys.add(e.code);
   });
   addEventListener("keyup",e=>keys.delete(e.code));
-  function reset(){keys.clear();center();resetters.forEach(fn=>fn())}
+  function reset(){tilt.center();keys.clear();center();resetters.forEach(fn=>fn())}
   addEventListener("blur",reset);
   addEventListener("resize",reset);
   document.addEventListener("visibilitychange",reset);
   const diff=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
   const clamp=x=>Math.max(-1,Math.min(1,x));
-  return {reset,read:()=>({
-    thrust:clamp(axes.thrust+diff("KeyW","KeyS")),strafe:clamp(axes.strafe+diff("KeyD","KeyA")),
-    yaw:clamp(axes.yaw+diff("ArrowRight","ArrowLeft")),pitch:clamp(axes.pitch+diff("ArrowUp","ArrowDown")),
-    lift:diff("KeyR","KeyF"),roll:diff("KeyE","KeyQ")
-  })};
+  function read(cruising) {
+    // Incidental wrist motion must not cancel a long cruise. Stick overrides are immediate.
+    const useTilt=!cruising||Math.hypot(tilt.x,tilt.y)>.28;
+    const { alternate, gain }=prefs;
+    return {
+      thrust:clamp((alternate?0:axes.thrust)+diff("KeyW","KeyS")),
+      strafe:clamp((alternate?0:axes.strafe)+diff("KeyD","KeyA")),
+      yaw:clamp((axes.yaw+(useTilt?tilt.x:0))*gain+diff("ArrowRight","ArrowLeft")),
+      pitch:clamp((axes.pitch+(useTilt?tilt.y:0))*gain+diff("ArrowUp","ArrowDown")),
+      lift:clamp((alternate?axes.thrust:0)+diff("KeyR","KeyF")),
+      roll:clamp((alternate?axes.strafe:0)+diff("KeyE","KeyQ"))
+    };
+  }
+  return {reset,read,tilt};
 }

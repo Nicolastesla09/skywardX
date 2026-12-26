@@ -182,3 +182,4 @@ Earth orbit replaces the Moon as the starting point. See the top of docs/HANDOFF
 - SKY-184 navigation core and five deterministic tests passed. UI pending.
 - SKY-185 Starflight playable in its own cockpit with Earth, nearby stars and nebulae. 647 project tests passed. See docs/verification/sky-185 and HANDOFF for limitations.
 - SKY-186 Surface viewer tool sheet. Chromium tested open, keyboard dismissal, focus return and light action.
+- SKY-187 ASTRA text and opt-in voice questions, optional survey pairs and local journal, handedness, tilt and sensitivity. Passed 650 project tests serially, 24 account, 10 subscription, content checks, web and mobile builds, and 3 targeted browser tests. See [guide and gameplay capture](verification/sky-187/README.md). Real-device measurements and voice checks remain open.

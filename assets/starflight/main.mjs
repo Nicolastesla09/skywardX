@@ -1,6 +1,8 @@
 import { catalogue, Flight } from "./navigation.mjs";
 import { universe } from "./universe.mjs";
 import { cockpit } from "./cabin.mjs";
+import { consolePanel } from "./astra.mjs";
+import { surveyLog, description, comparison } from "./survey.mjs";
 import { controls } from "./controls.mjs";
 import { chart, measure } from "./map.mjs";
 const $=id=>document.getElementById(id);
@@ -33,6 +35,9 @@ for(const b of document.querySelectorAll(".close")){
 }
 async function boot(){
   const list=catalogue(SkyNearStarsHYG,NebulaList.LIST), ship=new Flight(list);
+  const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
+  const prefs={gain:1, alternate:false, left:store("skyward_pilot_left")==="1"};
+  let scanning=false;
   const low=matchMedia("(pointer:coarse)").matches||navigator.hardwareConcurrency<=4;
   const calm=matchMedia("(prefers-reduced-motion: reduce)");
   const view=await universe($("space"),ship,low,error=>{
@@ -44,19 +49,19 @@ async function boot(){
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false;
   let cabinOn=true, pending=null, arrival=null;
   const modal=()=>$("atlas").open||$("settings").open;
-  function silence(){voice.stop();sound.duck(false)}
+  function silence(){voice.stop();sound.duck(false);spoken=false}
   function dismiss(){
     silence();$("radio").hidden=true;suggestion=null;
   }
   function narrate(){
-    if(!voice.on || !sound.on || $("radio").hidden)return;
+    if(!voice.on || !sound.on || $("radio").hidden || modal())return;
     spoken=voice.say($("words").textContent,lang,false,()=>sound.duck(false));
     if(spoken)sound.duck(true);
   }
   function say(text,choice=null){
     silence();$("words").textContent=text;$("radio").hidden=false;
     $("answers").hidden=!choice;suggestion=choice;
-    closeAt=time+(choice?13:6);spoken=false;narrate();
+    closeAt=time+Math.max(choice?13:6,text.split(" ").length*.37);spoken=false;narrate();
   }
   function wake(){
     sound.wake();
@@ -65,12 +70,63 @@ async function boot(){
   function announce(b) {
     nextOffer=time+21;
     if(!voice.on)return;
-    const info=b.cloud?b.cloud.text[lang]:b.type==="earth"?t("Đã về nhà.","Welcome home."):b.spectrum?t("Loại quang phổ ","Spectral class ")+b.spectrum+".":t("Danh mục thiếu loại quang phổ.","Spectrum not catalogued.");
+    const info=b.type==="earth"?t("Đã về nhà.","Welcome home."):description(b,lang);
     say(b.name[lang]+". "+info);
+  }
+  function stopScan() {
+    scanning=false;
+    log.cancel();
+  }
+  function survey(dt) {
+    const b=ship.target, visited=log.recorded.has(b.id);
+    const scan=$("scan");
+    scan.hidden=!!ship.course||jump.on;
+    if(scan.hidden){stopScan();return}
+    if(scanning){
+      const range=ship.position.distanceTo(b.pos)/b.unit;
+      const aligned=aim.z<-.995;
+      if(!aligned||range>6){
+        stopScan();
+        say(range>6?t("Hãy bay gần mốc hơn.","Move closer to the target."):t("Đưa mốc vào tâm kính rồi quét lại.","Centre the target and scan again."));
+      } else if(log.update(b,dt,aligned,true)){
+        stopScan();nextOffer=time+60;
+        const next=log.next(b);
+        const result=next?t("Đã ghi nhận. So sánh với ","Logged. Compare with ")+next.name[lang]+"?":
+            comparison(b.id,lang)||description(b,lang);
+        say(result,next);
+      }
+    }
+    const text=scanning?Math.floor(100*log.fraction())+"%":visited?t("Đã quét","Logged"):t("Quét","Scan");
+    if(scan.textContent!==text) scan.textContent=text;
+    scan.setAttribute("aria-pressed",String(scanning));
+  }
+  $("scan").onclick=()=>{
+    if(log.recorded.has(ship.target.id)){say(description(ship.target,lang));return}
+    dismiss();
+    if(scanning)stopScan();else scanning=true;
+  };
+  function journal(){
+    $("logTitle").textContent=t("Nhật ký","Log")+" · "+log.recorded.size+t(" quan sát · "," observations · ")+log.completed()+t("/3 cặp","/3 pairs");
+    const rows=list.filter(b=>log.recorded.has(b.id)).map(b=>{
+      const row=document.createElement("p"),title=document.createElement("b");
+      title.textContent=b.name[lang];
+      row.append(title," · "+description(b,lang));
+      const compare=log.next(b);
+      if(compare){
+        const btn=document.createElement("button");
+        btn.textContent=t("So sánh với ","Compare with ")+compare.name[lang];
+        btn.onclick=()=>{$("settings").close();openMap(compare)};
+        row.append(btn);
+      }else if(comparison(b.id,lang))row.append(" "+comparison(b.id,lang));
+      return row;
+    });
+    $("records").replaceChildren(...rows);
+    if(!rows.length)set("records","Đưa mốc vào tâm kính và bấm Quét. Thử Proxima và Sirius, M42 và NGC 7293, M1 và M16.",
+      "Centre your target and scan. Try Proxima and Sirius, M42 and NGC 7293, M1 and M16.");
   }
   function companion(){
     if(time>closeAt&&!$("radio").hidden)dismiss();
-    if(!voice.on || time<nextOffer || jump.on || ship.course || !$("radio").hidden)return;
+    if(scanning || !voice.on || time<nextOffer || jump.on || ship.course || !$("radio").hidden)return;
     const choices=["Proxima Centauri","M42","Sirius","NGC7293","M1","M16","M20","NGC3372"];
     const id=choices.find(key=>!ship.visited.has(key));
     const next=list.find(b=>b.id===id);
@@ -92,7 +148,7 @@ async function boot(){
   const show=chart(ship,lang,depart);
   function openMap(choice){
     if(jump.on||modal())return;
-    input.reset();dismiss();show(choice);
+    input.reset();stopScan();dismiss();show(choice);
   }
   $("accept").onclick=()=>openMap(suggestion);
   $("decline").onclick=()=>{dismiss();nextOffer=time+120};
@@ -105,31 +161,55 @@ async function boot(){
   $("map").onclick=()=>openMap();
   function settings(){
     if(jump.on||modal())return;
-    input.reset();dismiss();
+    input.reset();stopScan();dismiss();journal();
     $("surface").hidden=ship.position.length()>list[0].unit*30;
     $("settings").showModal();
   }
   $("options").onclick=settings;
+  consolePanel(ship,lang,openMap,text=>{
+    silence();
+    if(voice.on && sound.on && voice.say(text,lang,false,()=>sound.duck(false)))sound.duck(true);
+  },silence);
   function options(){
+    document.body.classList.toggle("left-handed",prefs.left);
+    set("hand",prefs.left?"Tay trái":"Tay phải",prefs.left?"Left hand":"Right hand");
+    set("sensitivity","Độ nhạy ×"+prefs.gain,"Sensitivity ×"+prefs.gain);
+    set("axes",prefs.alternate?"Nâng và lăn":"Tiến và trượt",prefs.alternate?"Lift and roll":"Thrust and slide");
+    set("tilt",input.tilt.on?"Nghiêng bật":"Nghiêng tắt",input.tilt.on?"Tilt on":"Tilt off");
+    $("translation").lastElementChild.textContent=prefs.alternate?t("Nâng · Lăn","Lift · Roll"):t("Lực đẩy","Thrust");
+    for(const [key,on] of [["tilt",input.tilt.on],["hand",prefs.left],["axes",prefs.alternate]])$(key).setAttribute("aria-pressed",on);
     set("sound",sound.on?"Âm thanh bật":"Đã tắt tiếng",sound.on?"Audio on":"Muted");
     set("companion",voice.on?"ASTRA bật":"ASTRA tắt",voice.on?"ASTRA on":"ASTRA off");
     set("cabin",cabinOn?"Ẩn khoang":"Hiện khoang",cabinOn?"Hide cockpit":"Show cockpit");
     for(const [key,on] of [["sound",sound.on],["companion",voice.on],["cabin",cabinOn]])$(key).setAttribute("aria-pressed",on);
   }
   $("sound").onclick=()=>{silence();sound.set(!sound.on);options()};
-  $("companion").onclick=()=>{voice.set(!voice.on);nextOffer=time+.5;options()};
+  $("companion").onclick=()=>{silence();voice.set(!voice.on);nextOffer=time+.5;options()};
   $("cabin").onclick=()=>{cabinOn=!cabinOn;options()};
   $("lang").onclick=()=>{
     const next=t("en","vi");
     store("skyward_lang_v1",next);
     params.set("lang",next);save();location.replace("?"+params);
   };
+  const input=controls(()=>!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings,prefs);
+  $("hand").onclick=()=>{
+    prefs.left=!prefs.left;store("skyward_pilot_left",prefs.left?"1":"0");options();
+  };
+  $("axes").onclick=()=>{prefs.alternate=!prefs.alternate;options()};
+  $("sensitivity").onclick=()=>{prefs.gain=prefs.gain===1?1.5:prefs.gain===1.5 ? .55 : 1;options()};
+  $("tilt").onclick=async()=>{
+    if(input.tilt.on)input.tilt.stop();
+    else if(!(await input.tilt.start())){
+      input.tilt.stop();set("tilt","Không có cảm biến","Tilt unavailable");return;
+    }
+    options();
+  };
+  $("settings").addEventListener("close",input.reset);
   options();
-  const input=controls(()=>!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings);
   document.addEventListener("pointerdown",wake,{capture:true});
   window.addEventListener("resize",view.resize);
   document.addEventListener("visibilitychange",()=>{
-    sound.hush(document.hidden);if(document.hidden)silence();
+    sound.hush(document.hidden);if(document.hidden){silence();stopScan()}
   });
   function save(){
     try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,seen:[...ship.visited]}))}catch{}
@@ -158,10 +238,13 @@ async function boot(){
     const b=pending||ship.target;
     const range=measure(ship.position.distanceTo(b.pos),lang);
     const speed=measure(ship.velocity.length(),lang)+"/s";
+    const fraction=jump.on ? jump.progress() : ship.course ? ship.course.t/ship.course.seconds : null;
+    $("progress").hidden=fraction===null;
+    if(fraction!==null)$("progress").value=fraction;
     $("location").textContent=b.name[lang];
     $("mode").textContent=jump.on?t("Bước nhảy","Jump"):ship.course?t("Đang bay tới","Cruising to"):t("Lái tay · Mốc","Manual · Reference");
     $("range").textContent=range;
-    $("speed").textContent=speed;
+    $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : speed;
     $("map").disabled=$("options").disabled=jump.on;
     set("brake",jump.on?"Tua nhanh":"Phanh",jump.on?"Skip":"Brake");
     cabin.display(time,ship,range,speed,b.name[lang]);
@@ -181,7 +264,7 @@ async function boot(){
   }
   function frame(now){
     const elapsed=(now-last)/1000;
-    const dt=Math.min(.1,elapsed);
+    const dt=Math.max(0,Math.min(.1,elapsed));
     last=now;
     if(document.hidden||modal()){requestAnimationFrame(frame);return}
     // Drop one resolution tier after sustained load. Rebuild targets only on a tier change.
@@ -191,7 +274,8 @@ async function boot(){
       view.resize();slow=0;
     }
     time+=dt;
-    const axes=input.read();
+    const axes=input.read(!!ship.course);
+
     if(jump.on){
       const done=jump.step(dt);
       if(pending&&jump.covered){
@@ -203,15 +287,17 @@ async function boot(){
       if(reached)announce(reached);
     }
     companion();
-    if(time-hudAt>.12){hud();hudAt=time}
+    if(time-hudAt>.12 || $("map").disabled!==jump.on){hud();hudAt=time}
     view.draw(time,jump.wide,look);
     bearing();
+    survey(dt);
     if(jump.on){
       jump.pose(Math.tan(cam.fov*Math.PI/360),cam.aspect,0,0,0);
       r.render(jump.scene,jump.cam);
     }
     if(cabinOn)cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
-    sound.frame({world:"moon",speed:ship.velocity.length()?700:0,load:axes.yaw,boost:Math.abs(axes.thrust),
+    const drive=Math.min(1,ship.velocity.length()/Math.max(1e-12,ship.position.distanceTo(ship.closest().pos)));
+    sound.frame({world:"space",speed:drive*1800,load:axes.yaw,boost:Math.abs(axes.thrust),
       jump:jump.k,wind:0,rain:0,sand:0,still:!ship.velocity.length()});
     $("loading").hidden=true;
     requestAnimationFrame(frame);

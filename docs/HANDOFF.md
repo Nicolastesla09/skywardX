@@ -1,4 +1,25 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
+## SKY-187 · Bản đang chơi được trên nhánh `feat/sky-183-starflight`
+
+Chủ dự án yêu cầu Codex trực tiếp lập kế hoạch và viết code. Các mục bên dưới ghi lại lịch sử. Gốc `main@dd9922b`, kế hoạch `7a011c1`, điều hướng `e311e6e`, khoang và bản đồ `78536ae`, bảng công cụ hành tinh `86c215e`. Tra SHA của SKY-187 bằng `git log -1 --format=%h -- assets/starflight/survey.mjs`. Chưa merge hoặc phát hành.
+
+**Chơi thử** qua Hành trình → Bay liên sao hoặc `/starflight.html?lang=vi` trên máy chủ chứa nhánh này. [Hướng dẫn, ảnh và video](verification/sky-187/README.md) · [quyết định kiến trúc](ADR-002-starflight.md).
+
+- Bắt đầu gần Trái Đất, tự lái sáu bậc tự do, chọn trong 106 vị trí sao gần và 6 tinh vân, ngắt chuyến hoặc xác nhận bước nhảy trên bản đồ. Có hai cần cảm ứng, đổi bên, đổi trục, độ nhạy và nghiêng máy tùy chọn.
+- ASTRA chủ động gợi ý, trả lời câu hỏi VI/EN theo danh mục, hiển thị phụ đề và đọc khi bật tiếng và thiết bị hỗ trợ. Chỉ nghe một câu sau khi người chơi nhấn Nói. Nhận giọng nói của hệ thống có thể dùng dịch vụ mạng. Câu nói không tự điều tàu. Giữ mốc giữa kính hai giây khi quét để lưu vào nhật ký máy. Ba cặp khám phá tùy chọn có lời so sánh.
+- Qua 650/650 test dự án khi chạy tuần tự, 24 account, 10 subscription, kiểm tra truyện và địa điểm, web build, mobile test và mobile web build. Test tính 400 ngày vượt ngưỡng 1,5 giây khi chạy song song cùng Chromium, đạt 285 ms khi chạy tuần tự. Không đổi ngưỡng. Mobile build thiếu API đăng nhập và phản hồi.
+- Qua cả 3 bài Chromium được chọn cho công cụ quỹ đạo, bay và ASTRA. Không chạy toàn bộ e2e. Giọng nói đầu vào dùng giả lập. Chưa xác minh mic, giọng đọc, cảm biến và hiệu năng trên Android thật. Video Chromium dựng từ khung hình ghi trong lúc chơi, tốc độ phát cố định.
+- Khoang 3D Three.js mới thuộc Starflight. Journey và Explore giữ nguyên chuyến cũ. Menu ở gần Trái Đất mở trang Hạ Long, chưa có hạ cánh liền mạch. Còn phần mỹ thuật khoang với mesh và vật liệu chi tiết, chuyển tiếp quỹ đạo ↔ mặt đất, camera ngoài, gamepad, hội thoại ngoài danh mục và đo máy thật 20 phút. Xem tiêu chí trong kế hoạch gốc.
+
+**Điểm tiếp tục** sau checkpoint sạch ở `assets/starflight/main.mjs:36` (boot) và `:127` (companion). Trước khi thay đổi tiếp, đo chuyến Trái Đất → Proxima → M42 → Trái Đất trên điện thoại, thử phanh, hủy cảm ứng và TTS. Chạy lại bằng Playwright có Chromium và các lệnh sau.
+
+```sh
+git status -sb && git log -5 --oneline
+node --test tests/starflight.test.mjs
+node --test --test-name-pattern='SKY-185|SKY-187|orbit tools fold' tests/e2e/app.e2e.mjs
+```
+
+### Lịch sử
 
 ## SKY-186 · Bảng tùy chọn hành tinh
 
@@ -16,9 +37,9 @@ Không cần đợi Antigravity. Dùng nhánh `feat/sky-183-starflight`. Kế ho
 - Còn việc ở các mục 3–7. Khoang mới chỉ dùng ở Starflight. Mới có câu hỏi theo kịch bản và nút, chưa có đối thoại tự do. Chưa có chuyển tiếp liền mạch xuống mặt đất, mô hình Blender, kiểm thử FPS phần cứng, quay video dài hay phát hành. Tiếp theo kiểm tra jump bình thường (lượt ảnh bật giảm chuyển động), cải thiện điều khiển và giao diện quỹ đạo.
 - Lệnh tiếp tục: `node --test tests/starflight.test.mjs && node --test --test-name-pattern='SKY-185' tests/e2e/app.e2e.mjs`. Điểm vào `assets/starflight/main.mjs` hàm boot. Xem `git log -4 --oneline` để lấy SHA của cập nhật cùng commit.
 
-## SKY-183 · Bàn giao ưu tiên cho Antigravity — thăm dò liên sao
+## SKY-183 · Kế hoạch gốc về thăm dò liên sao
 
-**Nhánh làm việc** `feat/sky-183-starflight`, gốc `origin/main@dd9922b` gồm cả SKY-182. Đọc phần này trước các ghi chú lịch sử. Chủ dự án yêu cầu Codex trực tiếp viết code, checkpoint trên GitHub để Antigravity tiếp quản. Không sửa đè phiên khác, không merge hoặc deploy. Kiểm tra `git fetch origin && git status -sb && git log -5 --oneline` trước khi viết tiếp.
+**Nhánh làm việc** `feat/sky-183-starflight`, gốc `origin/main@dd9922b` gồm cả SKY-182. Chủ dự án yêu cầu Codex trực tiếp viết code và lưu từng mốc trên GitHub. Không sửa đè phiên khác, không merge hoặc deploy. Kiểm tra `git fetch origin && git status -sb && git log -5 --oneline` trước khi viết tiếp.
 
 **Quyết định sau khi rà lại prompt.** Dùng Trái Đất thay cho Mặt Trăng. Ưu tiên con tàu giữa các vì sao. Điểm bắt đầu là quỹ đạo Trái Đất, có đường về và lối xuống bề mặt. Hoãn dự án địa hình mới đến sau khi vòng chơi liên sao ổn. Không biến game thành phim 240 giây. Người chơi tự chọn đích, tự đổi ý, không có đồng hồ ép rời cảnh. Giữ Scenic / Challenge và các trang khoa học hiện có.
 

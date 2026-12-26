@@ -5420,3 +5420,53 @@ test("SKY-185: interstellar map cancels, plots, jumps to a nebula and returns to
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-187: ASTRA asks first, records two observations and waits for explicit speech input", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport:{width:768,height:420},hasTouch:true,reducedMotion:"reduce",serviceWorkers:"block"});
+    const errors=[];
+    page.setDefaultTimeout(120000);
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    await page.addInitScript(()=>{
+      window.micCount=0;
+      window.SpeechRecognition=class {
+        start(){
+          window.micCount++;
+          const result=[{transcript:"Proxima",confidence:1}];
+          result.isFinal=true;
+          setTimeout(()=>{this.onresult({results:[result]});this.onend()},60);
+        }
+        stop(){}
+        abort(){}
+      };
+    });
+    await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    for(const star of ["Proxima Centauri","Sirius"]){
+      await page.tap("#accept");
+      assert.ok((await page.innerText("#destination")).includes(star));
+      await page.tap("#jump");
+      await page.waitForFunction(id=>document.querySelector("#location").textContent===id,star);
+      await page.tap("#scan");
+      await page.waitForFunction(()=>document.querySelector("#scan").textContent==="Đã quét");
+    }
+    await page.reload();
+    await page.waitForSelector("#loading",{state:"hidden"});
+    await page.tap("#options");
+    assert.match(await page.innerText("#logTitle"),/1\/3/);
+    await page.tap("#askTitle");
+    await page.fill("#question","M42 cách bao xa?");
+    await page.tap("#submit");
+    assert.match(await page.innerText("#response"),/M42/);
+    assert.equal(await page.evaluate(()=>window.micCount),0);
+    await page.tap("#mic");
+    await page.waitForFunction(()=>document.querySelector("#response").textContent.includes("Proxima"));
+    assert.equal(await page.evaluate(()=>window.micCount),1);
+    await page.tap("#askMap");
+    assert.equal(await page.innerText("#destination"),"Proxima Centauri");
+    await page.tap("#atlas .close");
+    assert.equal(await page.textContent("#location"),"Sirius");
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); await srv.close(); }
+});

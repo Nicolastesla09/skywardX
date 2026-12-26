@@ -14,6 +14,7 @@
 <header>
   <a href="./journey.html" id="back" class="icon">←</a>
   <div id="readout"><small id="mode"></small><strong id="location"></strong></div>
+  <button id="scan"></button>
   <button id="options" class="icon" aria-label="Menu">☰</button>
 </header>
 <div id="radio" role="status" hidden><b>ASTRA</b><span id="words"></span>
@@ -21,6 +22,7 @@
 </div>
 <div id="reticle" aria-hidden="true"></div>
 <div id="bearing" aria-hidden="true" hidden>▲</div>
+<progress id="progress" max="1" value="0" aria-labelledby="mode" hidden></progress>
 <div id="instruments"><span id="range"></span><span id="speed"></span></div>
 <div class="stick" id="translation"><i></i><small></small></div>
 <div class="stick" id="rotation"><i></i><small></small></div>
@@ -44,16 +46,26 @@
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="row"><h1 id="settingsTitle"></h1><button class="icon close">×</button></div>
+  <details id="askPanel">
+    <summary id="askTitle"></summary>
+    <form id="askForm"><input id="question" autocomplete="off" maxlength="140"><button id="submit"></button></form>
+    <p id="response" role="status"></p><button id="askMap" hidden></button>
+    <p id="privacy"></p><button id="mic"></button>
+  </details>
   <div class="settings-grid">
     <button id="lang"></button><button id="sound"></button>
     <button id="companion"></button><button id="cabin"></button>
+    <button id="hand"></button><button id="tilt"></button>
+    <button id="axes"></button><button id="sensitivity"></button>
   </div>
+  <details><summary id="logTitle"></summary><div id="records"></div></details>
   <a id="surface" href="./explore.html?world=earth&amp;site=0"></a>
   <p id="help"></p><p id="sources"></p>
   <a href="./assets/catalog/CREDITS.md">HYG · CC BY-SA 4.0</a> · <a href="./assets/dso/CREDITS.md">ESO</a> · <a href="./assets/planets/CREDITS.md">Earth</a>
 </dialog>
 <div id="loading" role="status">SkywardX · Starflight</div>
 <script src="./assets/vendor/three.min.js"></script>
+<script src="./app/ui/voice-input.js"></script>
 <script src="./app/core/comfort.js"></script>
 <script src="./assets/catalog/near-stars.js"></script>
 <script src="./assets/films/kit.js"></script>
@@ -62,6 +74,7 @@
 <script src="./assets/explore/jump.js"></script>
 <script src="./assets/explore/sound.js"></script>
 <script src="./assets/story-player.js"></script>
+<script src="./assets/explore/tilt.js"></script>
 <script src="./assets/explore/copilot.js"></script>
 <script type="module" src="./assets/starflight/main.mjs"></script>
 </body>

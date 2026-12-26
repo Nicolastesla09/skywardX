@@ -35,6 +35,15 @@
   body.mouse #pedals { opacity: .8; }
   /* in the cabin the words move up, off the instruments */
   body.cab:not(.narrow) #cap { bottom: auto; top: calc(62px + var(--st)); left: calc(12px + var(--sl, 0px)); right: auto; transform: none; max-width: min(230px, 28vw); text-align: left; font-size: calc(12px * var(--ts)); }
+  #ship-map { width: 60px; height: 56px; margin: 4px auto 0; display: none; stroke-width: 1.2; stroke: rgba(244,240,232,.45); } #ship-map path { fill: rgba(244,240,232,.07); } #ship-map path.hurt { fill: rgba(255,150,70,.55); stroke: #ffb27a; } #ship-map path.now { fill: #ff5a3c; stroke: #ffd2c4; } #g-hull.torn #ship-map { display: block; } #g-hull.torn i { background: #ffb347; } #g-hull.bad i { background: #ff5a3c; } #gauges.flick { opacity: .45; }
+  #lamp { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 24px rgba(255,44,20,.9); }
+  #alarm, #toast { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); white-space: nowrap; border-radius: 10px; padding: 7px 14px; font-weight: 700; pointer-events: none; opacity: 0; font-size: calc(14px * var(--ts)); }
+  #alarm { top: calc(62px + var(--st)); background: rgba(122,18,8,.9); color: #fff; border: 1px solid #ff8a70; } #toast { top: calc(108px + var(--st)); background: rgba(8,10,16,.72); color: #ffe6b0; }
+  body.narrow #alarm { top: auto; bottom: calc(262px + var(--sb)); left: calc(10px + var(--sl)); transform: none; } body.narrow #toast { top: auto; bottom: calc(306px + var(--sb)); left: calc(10px + var(--sl)); transform: none; }
+  body.cab:not(.narrow) #alarm { top: calc(112px + var(--st)); } body.cab:not(.narrow) #toast { top: calc(158px + var(--st)); }
+  #fade { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: #050304; opacity: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; visibility: hidden; } #fade p { margin: 0; font-size: calc(17px * var(--ts)); max-width: 420px; }
+  .hard { background: rgba(160,48,24,.92) !important; color: #fff !important; border-color: #ff8a6a !important; }
+  body.narrow #start .hard { flex-basis: 100% !important; }
   /* drops thrown on the glass */
   #spray { position: fixed; inset: 0; pointer-events: none; opacity: 0; background-repeat: no-repeat; background-image: radial-gradient(circle 7px at 9% 22%, rgba(214,222,230,.55), rgba(214,222,230,.18) 60%, transparent 100%), radial-gradient(circle 13px at 18% 63%, rgba(200,210,220,.42), rgba(200,210,220,.14) 65%, transparent 100%), radial-gradient(circle 4px at 27% 34%, rgba(230,236,240,.6), transparent 100%), radial-gradient(ellipse 9px 16px at 74% 19%, rgba(214,222,230,.45), rgba(214,222,230,.12) 70%, transparent 100%), radial-gradient(circle 16px at 88% 47%, rgba(200,210,220,.38), rgba(200,210,220,.12) 65%, transparent 100%), radial-gradient(circle 5px at 64% 71%, rgba(230,236,240,.55), transparent 100%), radial-gradient(circle 8px at 45% 12%, rgba(214,222,230,.45), transparent 100%), radial-gradient(circle 3px at 55% 41%, rgba(230,236,240,.6), transparent 100%), radial-gradient(circle 10px at 93% 82%, rgba(214,222,230,.4), transparent 100%), radial-gradient(circle 6px at 6% 87%, rgba(214,222,230,.5), transparent 100%), radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(150,140,125,.42) 100%); }
   @media (orientation: landscape) and (max-height: 500px) { #cap { font-size: calc(13px * var(--ts)); max-width: min(520px, calc(100vw - 390px)); } .card { padding: 14px 18px; font-size: calc(13.5px * var(--ts)); } .card h1 { font-size: 1.3em; } .card p { margin-bottom: 7px; } }
@@ -53,7 +62,11 @@
 </div>
 <div id="clock" hidden><b></b><span id="badge"></span></div>
 <div id="cap" role="status" aria-live="polite"></div>
-<div id="gauges" hidden><div class="gauge" id="g-wave" hidden><span></span><b></b><div class="bar"><i></i></div></div><div class="gauge" id="g-hull"><span></span><b></b><div class="bar"><i></i></div></div></div>
+<div id="gauges" hidden><div class="gauge" id="g-wave" hidden><span></span><b></b><div class="bar"><i></i></div></div><div class="gauge" id="g-hull"><span></span><b></b><div class="bar"><i></i></div><svg id="ship-map" viewBox="0 0 60 56" aria-hidden="true"><path data-p="nose" d="M30 2c5 4 7 10 7.5 18h-15C23 12 25 6 30 2z"/><path data-p="left" d="M22.5 21 3 40v7l20-3z"/><path data-p="right" d="M37.5 21 57 40v7l-20-3z"/><path data-p="belly" d="M23.5 21h13v20h-13z"/><path data-p="tail" d="M23.5 42h13l-2 11h-9z"/></svg></div><div class="gauge" id="g-score" hidden><span></span><b></b></div></div>
+<div id="lamp" aria-hidden="true"></div>
+<div id="alarm" role="alert"></div>
+<div id="toast" role="status"></div>
+<div id="fade" aria-hidden="true"><p></p></div>
 <div id="rear" hidden aria-hidden="true"><span></span></div>
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <div id="pedals" hidden>
@@ -61,9 +74,9 @@
   <button id="boost" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 13.5h6L10 22l9-12h-6.4z" fill="currentColor"/></svg><span></span></button>
 </div>
 <div id="spray" aria-hidden="true"></div>
-<div class="veil" id="start" role="dialog" aria-modal="true" aria-labelledby="s-title"><div class="card"><h1 id="s-title"></h1><p id="s-intro"></p><p class="how" id="s-how"></p><div class="acts"><button class="main" id="s-go" type="button" disabled></button><button id="s-lang" type="button">EN</button><a class="btn" id="journey-free" href="./explore.html?pick=1"></a><button id="s-home" type="button"></button></div></div></div>
+<div class="veil" id="start" role="dialog" aria-modal="true" aria-labelledby="s-title"><div class="card"><h1 id="s-title"></h1><p id="s-intro"></p><p class="how" id="s-how"></p><p class="how" id="s-modes"></p><div class="acts"><button class="main" id="s-go" type="button" disabled></button><button class="main hard" id="s-hard" type="button" disabled></button><button id="s-lang" type="button">EN</button><a class="btn" id="journey-free" href="./explore.html?pick=1"></a><button id="s-home" type="button"></button></div></div></div>
 <div class="veil" id="hold" role="dialog" aria-modal="true" aria-labelledby="h-title" hidden><div class="card"><h1 id="h-title"></h1><div class="acts"><button class="main" id="h-go" type="button"></button><button id="h-again" type="button"></button><button id="h-home" type="button"></button></div></div></div>
-<div class="veil" id="end" role="dialog" aria-modal="true" aria-labelledby="e-title" hidden><div class="card"><h1 id="e-title"></h1><ul id="e-facts"></ul><div class="acts"><button class="main" id="e-again" type="button"></button><a class="btn" id="e-free" href="./explore.html?world=earth&amp;era=66"></a><button id="e-home" type="button"></button></div><small id="e-src"></small></div></div>
+<div class="veil" id="end" role="dialog" aria-modal="true" aria-labelledby="e-title" hidden><div class="card"><h1 id="e-title"></h1><p id="e-score"></p><ul id="e-facts"></ul><div class="acts"><button class="main" id="e-again" type="button"></button><a class="btn" id="e-free" href="./explore.html?world=earth&amp;era=66"></a><button id="e-home" type="button"></button></div><small id="e-src"></small></div></div>
 <div class="veil" id="broken" role="alertdialog" aria-labelledby="b-text" hidden><div class="card"><p id="b-text"></p><div class="acts"><button class="main" id="b-reload" type="button"></button><button id="b-home" type="button"></button></div></div></div>
 <script src="./assets/vendor/three.min.js"></script>
 <script src="./app/core/comfort.js"></script>
@@ -73,7 +86,9 @@
 <script src="./assets/explore/post.js"></script>
 <script src="./assets/explore/cockpit.js"></script>
 <script src="./assets/explore/displays.js"></script>
+<script src="./assets/journey/flight.js"></script>
 <script src="./assets/journey/route.js"></script>
+<script src="./assets/journey/damage.js"></script>
 <script src="./assets/journey/world.js"></script>
 <script src="./assets/journey/doom.js"></script>
 <script src="./assets/journey/beasts.js"></script>

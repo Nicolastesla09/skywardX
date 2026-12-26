@@ -5157,6 +5157,30 @@ test("SKY-177: a nebula opens as gas one can fly through, by itself or by hand, 
   } finally { await browser.close(); await srv.close(); }
 });
 
+test("SKY-180: the journey flies in both modes; a knock in Challenge cracks the hull, says which side, and Back pauses first", { skip, timeout: 240000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("requestfailed", (r) => errors.push("failed: " + r.url()));
+    await page.addInitScript(() => localStorage.setItem("skyward_lang_v1", "vi"));
+    await page.goto(new URL("journey.html", srv.url).href);
+    await page.waitForFunction(() => window.__journey && window.__journey.ready, null, { timeout: 120000 });
+    const small = await page.evaluate(() => [...document.querySelectorAll("#start button, #start a")].filter((b) => !b.hidden && b.getBoundingClientRect().height < 43.5).map((b) => b.id));
+    assert.deepEqual(small, [], "every choice on the start card is finger sized");
+    await page.getByRole("button", { name: "Thử thách" }).click();
+    await page.waitForFunction(() => document.getElementById("start").hidden);
+    await page.evaluate(() => window.__journey.hit("left", 1));
+    await page.waitForFunction(() => /bên trái/.test(document.body.innerText), null, { timeout: 30000 });
+    assert.equal(await page.evaluate(() => window.SkyBack.back()), true);
+    await page.waitForFunction(() => !document.getElementById("hold").hidden);
+    assert.match(page.url(), /journey\.html/, "the first Back only pauses");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-178: the orb sits in the middle of the tabs and asks what to do, and a phone's rail reads bottom-right", { skip, timeout: 240000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();

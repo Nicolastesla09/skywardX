@@ -1,5 +1,14 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-180: Hành trình, vết nứt, Thử thách và chặng 2
+
+Kế hoạch: `docs/superpowers/plans/2026-12-26-sky-180-journey-hollow.md`.
+
+- [x] `assets/journey/flight.js` (phần bay thuần tính toán, dùng chung cho các chặng), `damage.js` (vết nứt vỏ và kính, báo động, khói, lửa). Hai chế độ Ngắm cảnh và Thử thách; kiểm bằng `tests/journey-challenge.test.mjs`.
+- [x] Mô hình chặng 2 (`tools/models/journey/build_hollow.py`) và mặt cắt hẻm vực đo thật (`tools/build-journey-gorge.py`, `assets/journey/gorge.bin`).
+- [ ] Cảnh chặng 2: Nam Cực xanh, hẻm vực, thác, đường hầm, Trái Đất rỗng.
+- [ ] Độ khó mới chỉ thử bằng máy lái tự động, chưa có người chơi thử. Âm báo động chưa nghe thử.
+
 ## SKY-179: Hành trình, chặng đầu (66 triệu năm trước)
 
 Nhánh `claude/ui-layout-adjustments-n0qqh0`. Kế hoạch: `docs/superpowers/plans/2026-12-26-sky-179-journey-66ma.md`.

@@ -92,67 +92,6 @@
   const WAVE_T = 115, WAVE_GONE = 168, WAVE_HIGH = 112;
   const TARGET = [[115, 820], [124, 470], [129, 290], [135, 330], [149, 250], [153, 80], [157, 90], [163, 520], [168, 900]];
   const R = 4.5;   // the ship as a ball
-  function create(t) {
-    const s = sOfT(t || 0);
-    const o = { s, t: tOfS(s), u: 0, v: 0, vu: 0, vy: 0, speed: curve(V, t || 0), boost: 0, brake: 0, idle: 9, wave: null, gap: 1e9, push: 0, hull: 100, contacts: 0, catches: 0, clock: 0, scrape: 0, hit: 0, caught: 0, done: false, auto: true, minGap: 1e9 };
-    if (o.t >= WAVE_T && o.t < WAVE_GONE) { o.gap = curve(TARGET, o.t); o.wave = s - o.gap; }
-    return o;
-  }
-  /* one step. In: x, y -1..1, boost, brake, active (the person is touching a control), auto (forced autopilot) */
-  function step(o, inp, dt) {
-    inp = inp || {}; o.hit = 0; o.caught = 0; o.scrape = Math.max(0, o.scrape - dt * 3);
-    if (o.done) return o;
-    o.clock += dt;
-    const active = !inp.auto && (inp.active || inp.x || inp.y || inp.boost || inp.brake);
-    o.idle = active ? 0 : o.idle + dt; o.auto = !!inp.auto || o.idle > 3;
-    o.boost += ((inp.boost && !o.auto ? 1 : 0) - o.boost) * Math.min(1, dt * 4); o.brake += ((inp.brake && !o.auto ? 1 : 0) - o.brake) * Math.min(1, dt * 5);
-    o.push = Math.max(0, o.push - dt);
-    const nom = curve(V, o.t);
-    let want = nom * (1 + 0.42 * o.boost - 0.36 * o.brake); if (o.push > 0) want = nom * 1.35;
-    o.speed += (want - o.speed) * Math.min(1, dt * 2.6);
-    const s0 = o.s; o.s += o.speed * dt; o.t = tOfS(o.s);
-    /* steering: the stick asks for a speed sideways, a bend throws the ship outwards a little */
-    const hw = halfWidth(o.s);
-    let au, ay;
-    if (o.auto) { au = clamp(-o.u * 1.5, -55, 55); ay = clamp(-o.v * 1.4, -30, 30); }
-    else { au = (inp.x || 0) * 68; ay = (inp.y || 0) * 44; if (!inp.x) au -= o.u * 0.3; if (!inp.y) ay -= o.v * 0.3; const bend = midX(o.s + 40) - 2 * midX(o.s) + midX(o.s - 40); au -= clamp(bend / 1600 * o.speed * o.speed * 0.09, -24, 24); }
-    if (Math.abs(o.u) > hw) au -= Math.sign(o.u) * (Math.abs(o.u) - hw) * 3.2;
-    o.vu += (au - o.vu) * Math.min(1, dt * 7); o.vy += (ay - o.vy) * Math.min(1, dt * 7);
-    o.u += o.vu * dt; o.v += o.vy * dt;
-    if (o.v > CEIL) { o.v = CEIL; o.vy = Math.min(0, o.vy); }
-    const base = midY(o.s); if (o.v < FLOOR - base) { o.v = FLOOR - base; o.vy = Math.max(0, o.vy); }
-    collide(o, base, dt, s0);
-    wave(o, dt, nom);
-    if (o.t >= END - 0.001) o.done = true;
-    return o;
-  }
-  function knock(o, k) { if (o.scrape > 0.6) { o.scrape = 1; return; } o.scrape = 1; o.hit = k; o.contacts++; o.hull = Math.max(10, o.hull - 3 - 7 * k); o.speed *= 1 - 0.3 * k; }
-  function collide(o, base, dt, s0) {
-    const x = midX(o.s) + o.u, y = base + o.v, g = surface(x, o.s);
-    /* rock beside the ship: push back towards the middle */
-    const side = o.u === 0 ? 0 : Math.sign(o.u);
-    if (side && surface(x + side * (R + 2), o.s) > y - 1 && surface(x + side * (R + 2), o.s) > surface(x - side * R, o.s) + 3) { const k = clamp(Math.abs(o.vu) / 70 + 0.2, 0, 1); o.u -= side * (2 + 40 * dt); o.vu = -side * (14 + 22 * k); o.vy = Math.max(o.vy, 10); knock(o, k); }
-    if (y - R < g) { const k = clamp(0.2 - o.vy / 45, 0.15, 1); o.v = g + R - base; o.vy = 14 + 18 * k; if (Math.abs(o.u) > 4 && g > 12) { o.u -= side * 3; o.vu = -side * 18; } knock(o, k); }
-    for (let i = 0; i < NEEDLES.length; i++) {
-      const n = NEEDLES[i], du = o.u - n.u, ds = o.s - n.s, d = Math.hypot(du, ds), reach = n.r + R;
-      if (d < reach && base + o.v < n.high) { const away = du >= 0 ? 1 : -1; o.u = n.u + away * Math.sqrt(Math.max(0, reach * reach - ds * ds)) + away * 0.5; o.vu = away * 26; knock(o, 0.5); }
-    }
-    for (let i = 0; i < ARCHES.length; i++) {
-      const a = ARCHES[i]; if (o.s < a.s - a.depth / 2 - R || s0 > a.s + a.depth / 2 + R) continue;
-      const lo = underArch(a, o.u) - R * 0.6, hi = a.apex + a.thick, yy = base + o.v;
-      if (yy > lo && yy < hi) { const up = yy > (lo + hi) / 2 + 4; o.v = (up ? hi : lo) - base; o.vy = up ? 16 : -20; knock(o, 0.5); }
-    }
-  }
-  function wave(o, dt, nom) {
-    if (o.t < WAVE_T || o.t >= WAVE_GONE) { o.wave = null; o.gap = 1e9; return; }
-    if (o.wave === null) o.wave = o.s - curve(TARGET, WAVE_T);
-    let gap = o.s - o.wave;
-    o.wave += (nom + clamp((gap - curve(TARGET, o.t)) * (o.t > 149 && o.t < 158 ? 0.9 : 0.22), -40, 150)) * dt;
-    gap = o.s - o.wave;
-    if (gap < 45) { o.wave = o.s - 45; gap = 45; if (o.push <= 0) { o.push = 2.4; o.caught = 1; o.catches++; o.hull = Math.max(10, o.hull - 14); o.vy += 16; } }
-    o.gap = gap; if (o.t < 158 && gap < o.minGap) o.minGap = gap;
-  }
-
   /* ---------------- who lives where ---------------- */
   const LONG = { alamosaurus: [26.2, 4.2], edmontosaurus: [11.1, 2.1], triceratops: [8.2, 2.9], trex: [12.3, 2.2] };
   /* how far a body reaches towards the middle line, for one heading */
@@ -198,6 +137,39 @@
     u = side * Math.max(keep, Math.abs(u));
     if (running && wallHeight(s) > 20) u = side * Math.max(keep, Math.min(Math.abs(u), floorHalf(s) - 9));
     out = out || {}; out.s = s; out.u = u; out.yaw = yaw; out.running = running; out.walk = walk; out.dash = dash; out.went = went; out.before = before; return out;
+  }
+
+  /* ---------------- what flight.js needs to know about this chapter ---------------- */
+  const F = global.JourneyFlight || require("./flight.js");
+  /* stone that stands or hangs: needles, and each arch as a chain along its bow */
+  const STATICS = [];
+  for (const n of NEEDLES) STATICS.push({ a: [n.u, -4, n.s], b: [n.u, n.high, n.s], r: n.r, near: true });
+  for (const a of ARCHES) for (let i = 0; i < 8; i++) { const u0 = a.half * (i / 4 - 1), u1 = a.half * ((i + 1) / 4 - 1); STATICS.push({ a: [u0, underArch(a, u0) + 6, a.s], b: [u1, underArch(a, u1) + 6, a.s], r: 5.5 }); }
+  STATICS.sort((x, y) => x.a[2] - y.a[2]);
+  /* Challenge: what comes down in the danger scenes. Some aim at where you are when the warning lights, some beside it */
+  const HAZARDS = [];
+  for (let t = 58.5, i = 0; t < 157; i++) {
+    const s = sOfT(t), clear = ARCHES.every((a) => Math.abs(a.s - s) > 120) && NEEDLES.every((n) => Math.abs(n.s - s) > 80), h = hash(i, 301);
+    const kind = t >= 76 && t < 116 && i % 3 !== 1 ? "ember" : "rock";
+    if (clear) HAZARDS.push({ id: i, s, off: [0, 21, 0, -21, 0, 0, 24, -24][i % 8], v: [0, 0, 5, 0, -5, 0, 0, 0][i % 8], r: 4.2 + 2.8 * h, kind, side: hash(i, 302) < 0.5 ? -1 : 1 });
+    t += t < 75 ? 2.0 : t < 116 ? 1.35 : 1.75;
+  }
+  const CHECKPOINTS = [{ id: "quake", t: 56 }, { id: "fire", t: 76 }, { id: "wave", t: 114 }];
+  const danger = (t) => t >= 57 && t < 158;
+  const chapter = { id: "kpg", END, sOfT, tOfS, speed: (t) => curve(V, t), midX, midY, floor: surface, roof: null, halfWidth, CEIL, FLOOR, R, statics: STATICS, hazards: HAZARDS, checkpoints: CHECKPOINTS, danger, sceneAt,
+    /* where the sea stands when the ride starts or restarts in the middle */
+    start(o) { o.wave = null; o.gap = 1e9; if (o.t >= WAVE_T && o.t < WAVE_GONE) { o.gap = curve(TARGET, o.t); o.wave = o.s - o.gap; } },
+    after: wave };
+  const create = (t, opts) => F.create(chapter, t, opts);
+  const step = (o, inp, dt) => F.step(chapter, o, inp, dt);
+  function wave(o, dt, nom) {
+    if (o.t < WAVE_T || o.t >= WAVE_GONE) { o.wave = null; o.gap = 1e9; return; }
+    if (o.wave === null) o.wave = o.s - curve(TARGET, WAVE_T);
+    let gap = o.s - o.wave;
+    o.wave += (nom + clamp((gap - curve(TARGET, o.t)) * (o.t > 149 && o.t < 158 ? 0.9 : 0.22), -40, 150)) * dt;
+    gap = o.s - o.wave;
+    if (gap < 45) { o.wave = o.s - 45; gap = 45; if (o.push <= 0) { o.push = 2.4; o.caught = 1; o.catches++; o.hull = Math.max(o.challenge ? 0 : 10, o.hull - (o.challenge ? 24 : 14)); o.vy += 16; o.since = 0; F.addCrack(o, "tail", 0.9); } }
+    o.gap = gap; if (o.t < 158 && gap < o.minGap) o.minGap = gap;
   }
 
   /* ---------------- ground mesh ---------------- */
@@ -250,7 +222,12 @@
     intro: b("Ba phút bay qua một ngày cách đây 66 triệu năm. Thời gian đã được nén lại; hẻm núi và địa điểm cụ thể là tưởng tượng.", "A three-minute flight through one day, 66 million years ago. Time is compressed; the canyon and the exact place are made up."),
     howTouch: b("Kéo ngón tay để lái. Giữ Tăng tốc hoặc Phanh. Buông tay, tàu tự bay.", "Drag to steer. Hold Boost or Brake. Let go and the ship flies itself."),
     howKeys: b("Lái bằng phím mũi tên hoặc WASD, Cách: tăng tốc, Shift: phanh, V: đổi góc nhìn, Esc: tạm dừng.", "Steer with the arrows or WASD. Space boosts, Shift brakes, V changes view, Esc pauses."),
-    start: b("Bắt đầu", "Start"), loading: b("Đang dựng cảnh…", "Building the scene…"), home: b("Về SkywardX", "Back to SkywardX"),
+    start: b("Bắt đầu", "Start"), scenic: b("Ngắm cảnh", "Scenic"), hard: b("Thử thách", "Challenge"),
+    modes: b("Ngắm cảnh: buông tay, tàu tự bay. Thử thách: tự lái qua đá rơi và lửa, vỏ tàu vỡ thì quay lại điểm lưu.", "Scenic: let go and the ship flies itself. Challenge: you fly through falling rock and fire; if the hull breaks you go back to a checkpoint."),
+    score: b("Điểm", "Score"), best: b("Kỷ lục", "Best"), newBest: b("Kỷ lục mới!", "New best!"), nearMiss: b("Suýt trúng", "Near miss"), breaks: b("Số lần vỡ tàu", "Times broken up"), mode: b("Chế độ", "Mode"),
+    saved: b("Đã lưu điểm", "Checkpoint"), savedAt: { quake: b("Địa chấn", "The quake"), fire: b("Mưa lửa", "Rain of fire"), wave: b("Sóng thần", "The wave") },
+    broke: b("Vỏ tàu vỡ. Quay lại điểm lưu…", "Hull broken. Back to the checkpoint…"), warn: b("Đá rơi phía trước!", "Falling rock ahead!"),
+    cracked: { left: b("Nứt vỏ bên trái", "Hull cracked, left side"), right: b("Nứt vỏ bên phải", "Hull cracked, right side"), nose: b("Nứt mũi tàu", "Hull cracked at the nose"), tail: b("Nứt đuôi tàu", "Hull cracked at the tail"), belly: b("Nứt đáy tàu", "Hull cracked underneath") }, loading: b("Đang dựng cảnh…", "Building the scene…"), home: b("Về SkywardX", "Back to SkywardX"),
     boost: b("Tăng tốc", "Boost"), brake: b("Phanh", "Brake"), view: b("Đổi góc nhìn", "Change view"), pause: b("Tạm dừng", "Pause"), sound: b("Bật hoặc tắt âm thanh", "Sound on or off"), lang: b("Read in English", "Đọc tiếng Việt"),
     paused: b("Đang tạm dừng", "Paused"), resume: b("Bay tiếp", "Resume"), replay: b("Bay lại từ đầu", "Fly again"), free: b("Bay tự do 66 triệu năm", "Free flight, 66 million years ago"), freeStart: b("Bay tự do", "Free flight"),
     wave: b("Sóng phía sau", "Wave behind"), hull: b("Vỏ tàu", "Hull"), rear: b("Camera sau", "Rear camera"),
@@ -266,6 +243,6 @@
     lost: b("Cảnh 3D vừa bị máy đóng lại.", "The device closed the 3D scene."), reload: b("Tải lại", "Reload"),
   };
 
-  const api = { END, IMPACT, SHOCK, BLAST, SCENES, sceneAt, S_END, sOfT, tOfS, curve, realAt, clockText, hash, noise, midX, midY, riverAt, floorHalf, wallHeight, height, surface, halfWidth, ARCHES, underArch, CEIL, FLOOR, R, lowK, NEEDLES, HERD, herdAt, across, WAVE_T, WAVE_GONE, WAVE_HIGH, create, step, CHUNK, ROW, ROWS, COLS, column, row, chunk, CAPTIONS, TEXT, BADGE };
+  const api = { END, IMPACT, SHOCK, BLAST, SCENES, sceneAt, S_END, sOfT, tOfS, curve, realAt, clockText, hash, noise, midX, midY, riverAt, floorHalf, wallHeight, height, surface, halfWidth, ARCHES, underArch, CEIL, FLOOR, R, chapter, HAZARDS, CHECKPOINTS, lowK, NEEDLES, HERD, herdAt, across, WAVE_T, WAVE_GONE, WAVE_HIGH, create, step, CHUNK, ROW, ROWS, COLS, column, row, chunk, CAPTIONS, TEXT, BADGE };
   if (typeof module === "object" && module.exports) module.exports = api; else global.JourneyRoute = api;
 })(typeof window !== "undefined" ? window : globalThis);

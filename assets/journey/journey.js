@@ -2,7 +2,7 @@
    URL for tests: ?t=seconds&auto=1&q=low|mid|high&lang=vi|en&mute=1&view=cockpit&freeze=1 */
 (function () {
   "use strict";
-  const T = window.THREE, R = window.JourneyRoute, $ = (id) => document.getElementById(id), P = new URLSearchParams(location.search), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const T = window.THREE, R = window.JourneyRoute, F = window.JourneyFlight, D = window.JourneyDamage, $ = (id) => document.getElementById(id), P = new URLSearchParams(location.search), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
   let lang = P.get("lang") || store("skyward_lang_v1") || window.SkyComfort.pickLang(navigator.languages || [navigator.language]); if (lang !== "en") lang = "vi";
   const calmQuery = matchMedia("(prefers-reduced-motion: reduce)"), calm = () => calmQuery.matches || store("skw_motion_v1") === "reduce";
@@ -26,6 +26,7 @@
 
   const scene = new T.Scene(), world = new window.JourneyWorld.World(scene, Q), doom = new window.JourneyDoom.Doom(scene, Q), beasts = new window.JourneyBeasts.Beasts(scene, Q.low), ship = new window.JourneyShip.Ship(scene), views = new window.JourneyShip.Cameras();
   doom.rocks(world.forest.mat);
+  const falling = new window.JourneyDoom.Hazards(scene), glass = new D.Glass(), wounds = new D.Wounds(scene, window.JourneyWorld.COMMON, window.JourneyWorld.U);
   const sound = new window.ExploreSound(), feel = new window.ExploreRace.Feel(), post = qName === "low" ? null : new window.ExplorePost(); feel.on = true;
   if (P.get("mute") === "1") sound.on = false;
   let pit = null; const pitDir = new T.Vector3(), inv = new T.Quaternion(), skyC = new T.Color(), gndC = new T.Color();
@@ -33,7 +34,7 @@
   world.forest.rock.m.layers.set(1);
 
   /* ---------------- state ---------------- */
-  let S = R.create(0), phase = "load", view = P.get("view") === "cockpit" ? "cockpit" : "out", time = 0, snap = true;
+  let challenge = P.get("mode") === "challenge", S = R.create(0, { challenge }), phase = "load", view = P.get("view") === "cockpit" ? "cockpit" : "out", time = 0, snap = true;
   const auto = P.get("auto") === "1", freeze = P.get("freeze") === "1", sh = { x: 0, y: 0, z: 0, u: 0, v: 0, s: 0, yaw: 0, pitch: 0, roll: 0 };
   const keys = {}, hold = { boost: false, brake: false }, stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 };
   let padState = null;
@@ -49,7 +50,7 @@
   /* ---------------- words ---------------- */
   function words() {
     const t = R.TEXT; document.documentElement.lang = lang; document.title = X(t.title) + " · SkywardX";
-    $("s-title").textContent = $("h-title").textContent = X(t.title); $("s-intro").textContent = X(t.intro); $("s-how").textContent = X(touch ? t.howTouch : t.howKeys); $("s-go").textContent = X(phase === "load" ? t.loading : t.start); $("s-home").textContent = X(t.home); $("journey-free").textContent = X(t.freeStart);
+    $("s-title").textContent = $("h-title").textContent = X(t.title); $("s-intro").textContent = X(t.intro); $("s-how").textContent = X(touch ? t.howTouch : t.howKeys); $("s-go").textContent = X(phase === "load" ? t.loading : t.scenic); $("s-hard").textContent = X(phase === "load" ? t.loading : t.hard); $("s-modes").textContent = X(t.modes); $("g-score").querySelector("span").textContent = X(t.score); scoreCard(); $("s-home").textContent = X(t.home); $("journey-free").textContent = X(t.freeStart);
     $("h-title").textContent = X(t.paused); $("h-go").textContent = X(t.resume); $("h-again").textContent = $("e-again").textContent = X(t.replay); $("h-home").textContent = $("e-home").textContent = X(t.home);
     $("e-title").textContent = X(t.endTitle); $("e-free").textContent = X(t.free); $("e-src").textContent = X(t.source);
     $("e-facts").textContent = ""; for (const f of t.facts) { const li = document.createElement("li"); li.textContent = X(f); $("e-facts").appendChild(li); }
@@ -57,7 +58,7 @@
     $("g-wave").querySelector("span").textContent = X(t.wave); $("g-hull").querySelector("span").textContent = X(t.hull); $("rear").firstElementChild.textContent = X(t.rear);
     for (const [id, k] of [["home", "home"], ["pause", "pause"], ["sound", "sound"], ["eye", "view"], ["lang", "lang"]]) { $(id).setAttribute("aria-label", X(t[k])); $(id).title = X(t[k]); }
     $("lang").textContent = $("s-lang").textContent = lang === "vi" ? "EN" : "VI"; $("s-lang").setAttribute("aria-label", X(t.lang));
-    shown.cap = shown.clock = null;
+    shown.cap = shown.clock = null; if (alarm.part) $("alarm").textContent = X(t.cracked[alarm.part]);
   }
   const swap = () => { lang = lang === "vi" ? "en" : "vi"; store("skyward_lang_v1", lang); words(); if (phase !== "load") paint(); };
   $("lang").onclick = $("s-lang").onclick = swap;
@@ -71,7 +72,54 @@
     const w = $("g-wave"); w.hidden = S.wave === null;
     if (S.wave !== null) { w.querySelector("b").textContent = Math.round(S.gap / 5) * 5 + " m"; w.querySelector("i").style.transform = "scaleX(" + clamp(1 - (S.gap - 45) / 800, 0.04, 1).toFixed(3) + ")"; w.classList.toggle("near", S.gap < 200); }
     const h = $("g-hull"); h.querySelector("b").textContent = Math.round(S.hull) + " %"; h.querySelector("i").style.transform = "scaleX(" + (S.hull / 100).toFixed(3) + ")";
-    h.hidden = S.hull > 99.5 && S.wave === null;
+    h.hidden = S.hull > 99.5 && S.wave === null && !S.challenge; map();
+    const sc = $("g-score"); sc.hidden = !S.challenge; if (S.challenge) sc.querySelector("b").textContent = num(S.score);
+  }
+
+  /* ---------------- a hurt ship ---------------- */
+  const BEST = "skyward_journey_best_v1";   // a game score, nothing more
+  const best = () => { try { return Number((JSON.parse(store(BEST) || "{}") || {})[R.chapter.id]) || 0; } catch (_) { return 0; } };
+  const alarm = { part: "", at: -99 }, note = { at: -99 }, wound = new T.Vector3(), jet = new T.Vector3(), spots = [];
+  let result = null;
+  function struck(k) {
+    alarm.part = S.hitPart; alarm.at = S.clock; $("alarm").textContent = X(R.TEXT.cracked[S.hitPart]);
+    feel.hit(k); feel.crash(k, performance.now()); sound.crash(k);
+    /* two short notes of the alarm, then the frame complaining */
+    for (let i = 0; i < 4; i++) setTimeout(() => sound.beep(i % 2 ? 640 : 880, i % 2 ? 620 : 860, 0.1, 0.16, "square"), 120 + i * 210);
+    setTimeout(() => { sound.beep(96, 52, 0.16, 1.3, "sawtooth"); sound.hit(sound.brown, "bandpass", 260, 60, 0.7, 1.5); }, 260);
+    const c = S.cracks.filter((q) => q.part === S.hitPart).sort((a, b) => b.t - a.t)[0];
+    if (c) { pose(); ship.group.position.set(sh.x, sh.y, sh.z); ship.group.updateMatrixWorld(); wounds.burst(ship.world(c, wound), S.speed, calm()); }
+  }
+  function say(text) { note.at = S.clock; $("toast").textContent = text; }
+  let warned = false, kept = -99;   // a saved place keeps the line for its two seconds
+  /* after each step: the knock, the points, the saved place, the ship lost and found */
+  function events() {
+    const ahead = S.challenge && F.hazards(R.chapter, S).length > 0; if (ahead && !warned) say(X(R.TEXT.warn)); warned = ahead;
+    if (S.hit) struck(S.hit);
+    if (S.caught) { feel.hit(0.9); feel.crash(0.8, performance.now()); sound.crash(0.7); }
+    if (S.nearNow) { if (S.clock - kept > 2 || S.clock < kept) say(X(R.TEXT.nearMiss) + " +" + S.nearNow); sound.beep(520, 1040, 0.08, 0.18, "triangle"); }
+    if (S.saved) { kept = S.clock; say(X(R.TEXT.saved) + (R.TEXT.savedAt[S.checkpoint] ? ": " + X(R.TEXT.savedAt[S.checkpoint]) : "")); sound.beep(660, 990, 0.12, 0.35, "sine"); }
+    if (S.back) { snap = true; views.has = false; feel.trauma = 0; heard = {}; world.forest.at = -1e9; alarm.at = note.at = -99; alarm.part = ""; wounds.clear(); ship.trails.forEach((t) => { t.started = false; }); }
+  }
+  function signals() {
+    const still = calm(), since = S.clock - alarm.at, on = phase === "fly" || phase === "hold";
+    $("alarm").style.opacity = on && since < 3.5 && !S.broken ? Math.min(1, (3.5 - since) * 2).toFixed(2) : 0;
+    $("toast").style.opacity = on && S.clock - note.at < 2 && !S.broken ? Math.min(1, (2 - S.clock + note.at) * 2).toFixed(2) : 0;
+    /* a lamp that swells a little more than once a second; steady and faint when calm was asked for */
+    $("lamp").style.opacity = !on || S.broken || since > 2.4 ? 0 : still ? 0.16 : (0.5 * (0.5 - 0.5 * Math.cos(since * Math.PI * 2 * 1.25))).toFixed(3);
+    $("gauges").classList.toggle("flick", !still && since < 0.9 && Math.floor(since * 6) % 3 === 1);
+    const fade = $("fade"), k = S.broken ? clamp((S.broken - 0.5) / 1.4, 0, 1) : 0;
+    fade.style.opacity = k.toFixed(2); fade.style.visibility = k ? "visible" : "hidden"; if (k && !fade.firstChild.textContent.length) fade.firstChild.textContent = X(R.TEXT.broke); if (!k) fade.firstChild.textContent = "";
+  }
+  /* the little drawing of the ship: which sides are torn, and the last one struck */
+  function map() {
+    const h = $("g-hull"), hurt = new Set(S.cracks.map((c) => c.part));
+    h.classList.toggle("torn", S.cracks.length > 0); h.classList.toggle("bad", S.hull < 35);
+    for (const p of $("ship-map").children) { p.classList.toggle("hurt", hurt.has(p.dataset.p)); p.classList.toggle("now", p.dataset.p === alarm.part && S.clock - alarm.at < 4); }
+  }
+  function scoreCard() {
+    const t = R.TEXT;
+    $("e-score").textContent = !result ? "" : X(t.mode) + ": " + X(result.challenge ? t.hard : t.scenic) + (result.challenge ? ". " + X(t.score) + ": " + num(result.score) + ". " + (result.record ? X(t.newBest) + " " : X(t.best) + ": " + num(result.best) + ". ") + X(t.nearMiss) + ": " + result.near + ". " + X(t.breaks) + ": " + result.breaks + "." : "");
   }
 
   /* ---------------- cabin ---------------- */
@@ -85,7 +133,8 @@
     D.engines(c, Object.assign(o, { thr, heat: clamp(0.3 + 0.3 * S.boost + 0.3 * window.JourneyWorld.U.uFire.value, 0, 1), title: vi ? "ĐỘNG CƠ" : "ENGINES", words: vi ? ["LỰC ĐẨY %", "NHIỆT °C"] : ["THRUST %", "HEAT °C"], list: [[vi ? "Vỏ tàu" : "Hull", num(S.hull) + " %", S.hull < 50 ? "#ffb347" : null], [vi ? "Va chạm" : "Impacts", String(S.contacts)], [vi ? "Phanh" : "Brake", S.brake > 0.1 ? "ON" : "OFF"], [vi ? "Lái tự động" : "Autopilot", S.auto ? "ON" : "OFF"]] }));
     D.page(pit.wings[0], vi ? "BÊN NGOÀI" : "OUTSIDE", [[vi ? "Khói" : "Smoke", num(window.JourneyWorld.U.uSmoke.value * 100) + " %", window.JourneyWorld.U.uSmoke.value], [vi ? "Lửa" : "Fire", num(window.JourneyWorld.U.uFire.value * 100) + " %", window.JourneyWorld.U.uFire.value], [vi ? "Địa điểm" : "Place", vi ? "Bờ Vịnh" : "Gulf coast"]]);
     D.page(pit.wings[1], vi ? "TÀU" : "SHIP", [["O₂", "21 %", 0.84], [vi ? "Áp suất khoang" : "Cabin", "101 kPa", 0.86], [vi ? "Vỏ tàu" : "Hull", num(S.hull) + " %", S.hull / 100]], vi ? "Số liệu của tàu là mô phỏng" : "The ship's own figures are simulated");
-    pit.dials(num(o.spd), String(hdg).padStart(3, "0"), num(alt), S.auto);
+    const jolt = !calm() && S.clock - alarm.at < 0.9 && frames % 3 === 0;   // the needles jump just after a knock
+    pit.dials(jolt ? "--" : num(o.spd), jolt ? "---" : String(hdg).padStart(3, "0"), jolt ? "--" : num(alt), S.auto);
     for (const q of [...pit.screens, ...pit.wings]) q.t.needsUpdate = true;
   }
   function setView(v) {
@@ -121,6 +170,7 @@
     world.update(S.s, S.t, time, snap);
     renderer.toneMappingExposure = R.curve([[60, 1], [90, 1.08], [120, 1.45], [152, 1.4], [165, 1.3]], S.t);   // the eye opens in the dark
     fx = doom.update(S.t, time, sh, S, still);
+    falling.update(F.hazards(R.chapter, S), time);
     beasts.update(S.t, time, sh);
     const soot = clamp((S.t - 80) / 80, 0, 1), damp = clamp((S.t - 150) / 8, 0, 1);
     ship.update(sh.x, sh.y, sh.z, sh.yaw, sh.pitch, sh.roll, S.boost, time, soot, S.caught || S.gap < 70 ? 1 : damp);
@@ -129,7 +179,10 @@
     if (phase === "fly") feel.step(dt, { boost: S.boost, low: 0, wind: fx.quake * 2 + fx.roar * fx.roar, scrape: S.scrape, brake: S.brake, gun: 0 }, still);
     views.update(dt, sh, { snap, cockpit: view === "cockpit", calm: still, boost: S.boost, brake: S.brake, portrait: narrow, glance: views.glance, gap: S.gap, shx: feel.x * 0.5 + (still ? 0 : (fx.shake + clamp((160 - S.gap) / 90, 0, 1) * 0.7) * 0.009 * Math.sin(time * 33)), shy: feel.y * 0.5 + (still ? 0 : fx.shake * 0.008 * Math.sin(time * 41 + 1)) });
     ship.show(view !== "cockpit");
-    const cam = views.cam; world.sky.position.set(0, 0, 0);
+    const cam = views.cam;
+    ship.damage(S.cracks, S.clock, cam.position);
+    spots.length = 0; for (let i = 0; i < S.cracks.length && view !== "cockpit"; i++) spots.push(ship.world(S.cracks[i], new T.Vector3()));
+    wounds.update(dt, S.hull, spots, view !== "cockpit" ? ship.engine(jet) : null, S.speed); world.sky.position.set(0, 0, 0);
     renderer.info.reset(); renderer.setScissorTest(false); renderer.setViewport(0, 0, size.w, size.h); renderer.clear(); renderer.render(scene, cam);
     if (post) post.draw(renderer, cam, window.JourneyWorld.SUN, window.JourneyWorld.U.uSunCol.value, { rush: still ? 0 : clamp(S.boost * 0.9, 0, 1), hurt: clamp(feel.flash * 0.7, 0, 1), sunlit: clamp(1 - window.JourneyWorld.U.uSmoke.value * 1.4, 0, 1) });
     if (view === "cockpit" && pit) {
@@ -138,6 +191,7 @@
       inv.copy(cam.quaternion).invert(); pitDir.copy(window.JourneyWorld.SUN).applyQuaternion(inv);
       skyC.copy(U.uHor.value).lerp(U.uZen.value, 0.35); gndC.copy(U.uGnd.value);
       pit.light(pitDir, U.uSunCol.value, 1.6, skyC, gndC, 0.35); pit.wet(S.gap < 90 ? 0.8 : 0, clamp((S.t - 78) / 90, 0, 0.5), S.speed); pit.sway(time, (0.7 + S.boost) + (still ? 0 : fx.shake * 6 + feel.amount * 20), sh.roll * 0.3); pit.jump(0, time);
+      if (views.glance < 0.05) { glass.set(S.cracks, S.clock, S.hull); glass.draw(renderer); }
       const look = views.look; pit.look(look.pitch, views.cab.fov * Math.PI / 360); views.cab.rotation.set(look.pitch - 0.02, look.yaw + views.glance * Math.PI, 0, "YXZ"); renderer.clearDepth(); if (views.glance < 0.05) renderer.render(pit.scene, views.cab);
     }
     /* the rear camera while the sea is behind */
@@ -152,7 +206,7 @@
     }
     stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; frames++; snap = false;
   }
-  const paint = () => { hud(); draw(0); };
+  const paint = () => { hud(); signals(); draw(0); };
 
   /* ---------------- going ---------------- */
   function advance(dt) {
@@ -160,21 +214,25 @@
     const inp = input();
     for (let left = dt; left > 1e-6; left -= 1 / 60) {
       R.step(S, inp, Math.min(left, 1 / 60));
-      if (S.hit) { feel.hit(S.hit); feel.crash(S.hit, performance.now()); sound.crash(S.hit); }
-      if (S.caught) { feel.hit(0.9); feel.crash(0.8, performance.now()); sound.crash(0.7); }
+      events();
     }
     if (S.scrape > 0.5) feel.buzz(30, performance.now());
     if (S.done) finish();
   }
-  function finish() { if (phase === "end") return; phase = "end"; release(); $("end").hidden = false; controls(false); $("e-again").focus(); window.ExploreRace.Screen.free(); }
-  function controls(on) { for (const id of ["pedals", "stick"]) $(id).hidden = !on || !touch && id === "stick"; $("clock").hidden = !on; $("gauges").hidden = !on; $("pause").hidden = !on; $("eye").hidden = !on; if (!on) { $("cap").classList.remove("on"); $("rear").hidden = true; shown.cap = null; } }
+  function finish() {
+    if (phase === "end") return; phase = "end"; release(); signals();
+    const top = best(); result = { challenge: S.challenge, score: S.score, near: S.near, breaks: S.breaks, best: Math.max(top, S.score), record: S.challenge && S.score > top };
+    if (result.record) store(BEST, JSON.stringify({ [R.chapter.id]: S.score }));
+    scoreCard(); $("end").hidden = false; controls(false); $("e-again").focus(); window.ExploreRace.Screen.free(); }
+  function controls(on) { if (!on) for (const id of ["alarm", "toast", "lamp", "fade"]) { $(id).style.opacity = 0; if (id === "fade") $(id).style.visibility = "hidden"; } for (const id of ["pedals", "stick"]) $(id).hidden = !on || !touch && id === "stick"; $("clock").hidden = !on; $("gauges").hidden = !on; $("pause").hidden = !on; $("eye").hidden = !on; if (!on) { $("cap").classList.remove("on"); $("rear").hidden = true; shown.cap = null; } }
   function go() {
     phase = "fly"; $("start").hidden = $("hold").hidden = $("end").hidden = true; $("top").hidden = false; controls(true); release(); if (document.activeElement) document.activeElement.blur(); last = 0;
   }
   function pause() { if (phase !== "fly") return; phase = "hold"; release(); $("hold").hidden = false; $("h-go").focus(); sound.hush(true); }
   function resume() { if (phase !== "hold") return; sound.hush(false); go(); }
-  function restart() { S = R.create(0); heard = {}; snap = true; feel.trauma = 0; world.forest.at = -1e9; go(); }
-  $("s-go").onclick = () => { sound.wake(); if (touch && !auto) window.ExploreRace.Screen.wide().then(resize); go(); };
+  function restart() { S = R.create(0, { challenge }); heard = {}; snap = true; feel.trauma = 0; world.forest.at = -1e9; alarm.at = note.at = -99; alarm.part = ""; result = null; wounds.clear(); ship.trails.forEach((t) => { t.started = false; }); go(); }
+  const begin = (hard) => { challenge = hard; sound.wake(); if (touch && !auto) window.ExploreRace.Screen.wide().then(resize); S = R.create(S.t, { challenge }); go(); };
+  $("s-go").onclick = () => begin(false); $("s-hard").onclick = () => begin(true);
   $("h-go").onclick = resume; $("pause").onclick = pause; $("h-again").onclick = () => { sound.hush(false); restart(); }; $("e-again").onclick = restart;
   $("eye").onclick = () => setView();
   const waves = () => { $("waves").setAttribute("d", sound.on ? "M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11" : "M16 9.5l5 5M21 9.5l-5 5"); $("sound").setAttribute("aria-pressed", String(sound.on)); };
@@ -232,7 +290,7 @@
     if (phase === "end" && ++idle % 4) return;
     if (freeze) return;
     time += dt;
-    if (phase === "fly") { advance(dt); hud(); if (look.id === null && !padState) { views.look.yaw *= Math.exp(-dt * 1.5); views.look.pitch *= Math.exp(-dt * 1.5); } }
+    if (phase === "fly") { advance(dt); hud(); signals(); if (look.id === null && !padState) { views.look.yaw *= Math.exp(-dt * 1.5); views.look.pitch *= Math.exp(-dt * 1.5); } }
     draw(dt);
     if (sound.c) sound.frame({ world: "earth", speed: phase === "fly" ? S.speed : 0, boost: S.boost, load: S.vu / 70, wind: fx.shake, rain: 0, sand: 0, jump: 0, still: phase !== "fly", scrape: S.scrape > 0.6 ? 1 : 0, low: 0.3, brake: S.brake });
     noises(dt, fx);
@@ -245,13 +303,18 @@
   }
 
   /* for tests and screenshots */
-  function seek(s) { const was = view; S = R.create(clamp(+s || 0, 0, R.END - 0.01)); if (auto) S.auto = true; snap = true; heard = {}; world.forest.at = -1e9; time = S.t; if (phase === "end") go(); view = was; if (pit) pit.fresh = true; ship.trails.forEach((t) => { t.started = false; }); hud(); draw(0); }
+  function seek(s) { const was = view; S = R.create(clamp(+s || 0, 0, R.END - 0.01), { challenge }); if (auto) S.auto = true; alarm.at = note.at = -99; alarm.part = ""; wounds.clear(); snap = true; heard = {}; world.forest.at = -1e9; time = S.t; if (phase === "end") go(); view = was; if (pit) pit.fresh = true; ship.trails.forEach((t) => { t.started = false; }); hud(); draw(0); }
   window.__journey = {
     seek, setView: (v) => { setView(v); paint(); },
     /* advance the ride by a fixed time without waiting for frames, then draw once */
-    run(seconds) { if (phase !== "fly") return; for (let i = 0; i < Math.round(seconds * 30) && phase === "fly"; i++) { time += 1 / 30; advance(1 / 30); pose(); if (i % 3 === 0) { beasts.update(S.t, time, sh); views.update(0.1, sh, { calm: calm(), boost: S.boost, brake: S.brake, portrait: size.w < size.h, glance: views.glance, shx: 0, shy: 0, cockpit: view === "cockpit" }); } ship.update(sh.x, sh.y, sh.z, sh.yaw, sh.pitch, sh.roll, S.boost, time, 0, 0); } if (phase === "fly") { world.update(S.s, S.t, time, true); hud(); draw(1 / 30); } },
+    run(seconds) { if (phase !== "fly") return; for (let i = 0; i < Math.round(seconds * 30) && phase === "fly"; i++) { time += 1 / 30; advance(1 / 30); pose(); if (i % 3 === 0) { beasts.update(S.t, time, sh); views.update(0.1, sh, { calm: calm(), boost: S.boost, brake: S.brake, portrait: size.w < size.h, glance: views.glance, shx: 0, shy: 0, cockpit: view === "cockpit" }); } ship.update(sh.x, sh.y, sh.z, sh.yaw, sh.pitch, sh.roll, S.boost, time, 0, 0); } if (phase === "fly") { world.update(S.s, S.t, time, true); hud(); signals(); draw(1 / 30); } },
+    /* for screenshots: place a knock on one side of the hull, let time pass for the cracks */
+    hit: (part, hard) => { S.scrape = 0; S.safe = 0; S.hit = 0; if (F.knock(S, hard === undefined ? 0.6 : hard, part || "left")) struck(S.hit); S.hit = 0; },
+    age: (sec) => { S.clock += sec; hud(); signals(); wounds.update(sec, S.hull, spots, ship.engine(jet), S.speed); draw(0.04); },
+    close: (yaw, pitch, dist, x, z) => { views.close = yaw === undefined ? null : { yaw, pitch, dist, x: x || 0, z: z || 0 }; snap = true; paint(); },
+    mode: (m) => { challenge = m === "challenge"; seek(S.t); },
     frame: () => draw(1 / 60),
-    state: () => ({ t: S.t, s: S.s, scene: R.SCENES[R.sceneAt(S.t)].id, speed: S.speed, offset: [S.u, S.v], waveGap: S.wave === null ? null : S.gap, hull: S.hull, view, fps: Math.round(fps), calls: stats.calls, triangles: stats.triangles, errors: errors.slice(), contacts: S.contacts, phase }),
+    state: () => ({ t: S.t, s: S.s, scene: R.SCENES[R.sceneAt(S.t)].id, speed: S.speed, offset: [S.u, S.v], waveGap: S.wave === null ? null : S.gap, hull: S.hull, view, fps: Math.round(fps), calls: stats.calls, triangles: stats.triangles, errors: errors.slice(), contacts: S.contacts, phase, challenge: S.challenge, score: S.score, breaks: S.breaks, cracks: S.cracks.map((c) => c.part) }),
     ready: false,
   };
 
@@ -264,7 +327,7 @@
     seek(P.has("t") ? +P.get("t") : 0);
     if (view === "cockpit") { view = "out"; setView("cockpit"); }
     else try { pit = new window.ExploreCockpit(renderer, weak); } catch (e) { console.warn(e); errors.push("cockpit: " + e.message); }
-    phase = "card"; words(); $("s-go").disabled = false; draw(0);
+    phase = "card"; words(); $("s-go").disabled = $("s-hard").disabled = false; draw(0);
     if (auto) go(); else $("s-go").focus();
     window.__journey.ready = true; requestAnimationFrame(loop);
   }

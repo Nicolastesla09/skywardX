@@ -2,18 +2,22 @@
    cameras: behind the ship with a little lag, a glance back at the sea, the seat in the cabin and the rear camera. */
 (function () {
   "use strict";
-  const T = window.THREE, R = window.JourneyRoute, W = window.JourneyWorld, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const T = window.THREE, R = window.JourneyRoute, W = window.JourneyWorld, D = window.JourneyDamage, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const HULL = `varying vec3 vP, vC, vN, vL; varying float vId; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vL = position; vC = color; vId = uv.x; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
   const HULL_F = `
     uniform float uSoot, uDamp; varying vec3 vP, vC, vN, vL; varying float vId;
+    ${D.HULL_GLSL}
     void main(){
-      vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 V = normalize(cameraPosition - vP), r = reflect(-V, N);
+      Broken b = broken(vL);
+      vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; N = normalize(N + uTurn * b.lean * 1.5); vec3 V = normalize(cameraPosition - vP), r = reflect(-V, N);
       vec4 n = texture2D(uNoise, vL.xz / 4.3), m = texture2D(uNoise, vL.xz * 0.9 + vL.y);
       float soot = smoothstep(1.0 - uSoot * 0.75, 1.25 - uSoot * 0.6, n.r * 0.6 + m.g * 0.4) + uSoot * 0.18;
       int id = int(vId + 0.5);   // 0 paint, 20 glass, 21 engine mouth, 22 lamp, 23 bare metal
       if (id == 21 || id == 22) { gl_FragColor = vec4(haze(vC * (id == 21 ? 2.6 : 1.9), vP), 1.0);${W.END} return; }
       if (id == 20 || id == 23) soot *= 0.45;
       vec3 col = mix(vC * (0.92 + 0.16 * m.g), vec3(0.022, 0.018, 0.016), clamp(soot, 0.0, 0.85));
+      col = mix(col, vec3(0.34, 0.33, 0.33) * (0.6 + 0.8 * m.g), b.bare * 0.85);   // flaked to the metal
+      col = mix(col, mix(vec3(0.10, 0.055, 0.028), vec3(0.012, 0.009, 0.008), b.soot) * (0.8 + 0.4 * m.g), b.soot * 0.9);
       float sun = max(dot(N, uSunDir), 0.0);
       vec3 env = r.y > 0.0 ? skyBase(r) : mix(skyBase(vec3(r.x, 0.02, r.z)), uGnd * 1.6, clamp(-r.y * 3.0, 0.0, 1.0));
       float fres = 0.07 + 0.93 * pow(1.0 - max(dot(N, V), 0.0), 4.0), gloss = 1.0 - 0.6 * soot + uDamp * 0.6;
@@ -22,7 +26,17 @@
       if (id == 20) lit = col * light * 0.35 + env * (0.16 + 0.84 * fres) * gloss + uSunCol * spark * 2.5;
       else if (id == 23) lit = col * light * 0.5 + col * env * 1.3 * gloss + env * fres * 0.4 + uSunCol * col * spark * 2.0;
       else lit = col * light + env * fres * 0.45 * gloss + uSunCol * spark * 0.5 * gloss;
+      lit *= 1.0 - 0.55 * b.soot * (1.0 - b.bare);   // burnt paint has no shine left
       lit += col * uBlastL * max(dot(N, uImpact) * 0.8 + 0.2, 0.0);
+      /* torn metal: bright curled edges, dark inside, hot for a few seconds */
+      vec3 metal = vec3(0.50, 0.45, 0.38) * (light * 0.75 + 0.05) + env * 0.35 + uSunCol * spark * 1.6;
+      lit = mix(lit, metal * (0.6 + 1.0 * m.a), clamp(b.rim * 1.3, 0.0, 1.0));
+      lit = mix(lit, metal * 0.75, b.scratch * 0.8);
+      lit = mix(lit, vec3(0.085, 0.07, 0.062) * (light + 0.15) * (0.5 + m.g), b.wall);
+      lit = mix(lit, vec3(0.0025, 0.002, 0.002), b.gap);
+      float hot = smoothstep(0.04, 0.6, b.hot);
+      lit *= 1.0 - 0.6 * hot;   // the paint round a glowing edge looks dim beside it
+      lit = mix(lit, vec3(2.6 + 2.0 * m.g, 0.42 + 0.5 * hot * m.a, 0.02), hot * (1.0 - b.gap)) + vec3(0.7, 0.07, 0.0) * (b.wall + 0.35 * b.gap) * hot;
       gl_FragColor = vec4(haze(lit, vP), 1.0);${W.END}
     }`;
 
@@ -36,7 +50,7 @@
 
   class Ship {
     constructor(scene) {
-      this.u = Object.assign({}, W.U, { uSoot: { value: 0 }, uDamp: { value: 0 } });
+      this.u = Object.assign({}, W.U, { uSoot: { value: 0 }, uDamp: { value: 0 } }, D.hullUniforms()); this.spots = new WeakMap(); this.ray = new T.Raycaster(); this.eye = new T.Vector3();
       this.material = new T.ShaderMaterial({ uniforms: this.u, vertexShader: HULL, fragmentShader: "precision highp float;\n" + W.COMMON + HULL_F, vertexColors: true, side: T.DoubleSide });
       this.group = new T.Group(); this.group.rotation.order = "YXZ"; scene.add(this.group);
       this.body = new T.Mesh(stand(), this.material); this.group.add(this.body);
@@ -69,7 +83,7 @@
     }
     /* the modelled hull has its own glowing mouths; rig says where they are */
     model(geo, info) {
-      if (!geo) return; this.body.geometry.dispose(); this.body.geometry = geo; this.fit();
+      if (!geo) return; this.body.geometry.dispose(); this.body.geometry = geo; this.fit(); this.spots = new WeakMap();
       if (info && info.engines) { this.mouths = info.engines; this.mouth = info.nozzleRadius || 0.6; for (const e of this.engines) e.d.visible = false; }
     }
     update(x, y, z, yaw, pitch, roll, boost, time, soot, damp) {
@@ -85,6 +99,36 @@
         t.m.geometry.attributes.position.needsUpdate = true;
       }
     }
+    /* where a crack sits: its spot dropped onto the hull that is actually shown */
+    spot(c) {
+      let at = this.spots.get(c); if (at) return at;
+      const n = new T.Vector3(...c.n).normalize(), p = new T.Vector3(...c.p);
+      this.probe = this.probe || new T.Mesh(undefined, new T.MeshBasicMaterial({ side: T.DoubleSide })); this.probe.geometry = this.body.geometry;
+      /* if that place is off the hull, walk it in towards the middle line */
+      for (let k = 0; k < 8; k++) {
+        this.ray.set(p.clone().addScaledVector(n, 5), n.clone().negate()); const hit = this.ray.intersectObject(this.probe)[0];
+        if (hit) { const f = hit.face.normal.clone(); if (f.dot(n) < 0) f.negate(); at = { p: hit.point, n: f.add(n).normalize() }; break; }
+        p.x *= 0.82; p.z *= 0.92;
+      }
+      this.spots.set(c, at = at || { p, n }); return at;
+    }
+    /* cracks from the flight state on to the hull; eye: where the camera is */
+    damage(cracks, clock, eye) {
+      const u = this.u; u.uTurn.value.setFromMatrix4(this.group.matrixWorld); u.uEye.value.copy(eye); this.group.worldToLocal(u.uEye.value);
+      for (let i = 0; i < 10; i++) {
+        const c = cracks[i]; if (!c) { u.uHitP.value[i].w = 0; continue; }
+        const at = this.spot(c), n = at.n, turn = c.seed * 6.2832;
+        u.uHitP.value[i].set(at.p.x, at.p.y, at.p.z, c.size * 1.7); u.uHitN.value[i].set(n.x, n.y, n.z, turn);
+        /* a blow from the side drags its scratches along the ship, the others across */
+        const t1 = this.eye.set(Math.abs(n.z) > 0.8 ? 1 : 0, 0, Math.abs(n.z) > 0.8 ? 0 : 1).clone(), a = new T.Vector3().crossVectors(n, t1).normalize(), b = new T.Vector3().crossVectors(n, a);
+        const way = c.part === "left" || c.part === "right" ? new T.Vector3(c.part === "left" ? 0.2 : -0.2, 0, 1) : new T.Vector3(c.seed - 0.5, 0, 1);
+        const a1 = a.clone().multiplyScalar(Math.cos(turn)).addScaledVector(b, Math.sin(turn)), a2 = b.clone().multiplyScalar(Math.cos(turn)).addScaledVector(a, -Math.sin(turn)), x = way.dot(a1), y = way.dot(a2), l = Math.hypot(x, y) || 1;
+        u.uHitA.value[i].set(Math.max(0, Math.min(60, clock - c.t)), x / l, y / l, 0);
+      }
+    }
+    /* a place on the hull, in the world */
+    world(c, out) { return out.copy(this.spot(c).p).applyMatrix4(this.group.matrixWorld); }
+    engine(out) { const e = this.engines[0].d.position; return out.copy(e).applyMatrix4(this.group.matrixWorld); }
     show(on) { this.group.visible = on; for (const t of this.trails) t.m.visible = on; }
   }
 
@@ -101,6 +145,9 @@
     update(dt, sh, o) {
       const k = o.snap ? 1 : 1 - Math.exp(-dt * 6), ky = o.snap ? 1 : 1 - Math.exp(-dt * 4);
       this.du += (sh.u - this.du) * k; this.dv += (sh.v - this.dv) * k; this.yaw += (sh.yaw - this.yaw) * ky;
+      /* a camera held close to the hull, for looking at it */
+      const n = this.close;
+      if (n && !o.cockpit) { const c = this.cam, r = n.dist * Math.cos(n.pitch); c.position.set(sh.x + n.x + Math.sin(n.yaw) * r, sh.y + n.dist * Math.sin(n.pitch), sh.z + n.z + Math.cos(n.yaw) * r); c.lookAt(sh.x + n.x, sh.y, sh.z + n.z); if (c.fov !== 44) { c.fov = 44; c.updateProjectionMatrix(); } return; }
       const cam = this.cam, want = this.base - 7 * R.lowK(sh.s) + (o.calm ? 0 : 11 * o.boost - 3 * o.brake);
       this.fov = o.snap ? want : this.fov + (want - this.fov) * (1 - Math.exp(-dt * 5));
       if (o.cockpit) {

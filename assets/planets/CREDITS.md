@@ -60,6 +60,7 @@ The location picker (assets/location-map.js) reuses earth_day_2k.webp and earth_
 - Mercury: MESSENGER elevation model 665 m and MDIS mosaic, NASA / JHU APL / Carnegie Institution / USGS Astrogeology. Only the brightness of the mosaic is used.
 - Moon: LRO LOLA elevation, 64 points per degree, NASA PDS; LROC colour, CGI Moon Kit, NASA's Scientific Visualization Studio.
 - Earth colour: Blue Marble, NASA Earth Observatory, through NASA Global Imagery Browse Services (GIBS).
+- Gorge walls of the journey (`assets/journey/gorge.bin`): cross sections of Tiger Leaping Gorge and the Yarlung Tsangpo, made by `tools/build-journey-gorge.py` from the same Terrain Tiles (SRTM, GMTED2010); the credits below apply.
 - Earth heights: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), whose sources ask for these lines:
   - ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736;
   - Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017;

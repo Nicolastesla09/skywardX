@@ -56,3 +56,49 @@ enough. Leaf normals are bent outwards from the crown for soft light; do not rec
 u = material: **0** hull paint, **20** canopy glass, **21** engine emitter, **22** lamp, **23** bare metal. v = 0.
 `rig.json` > `ship.engines` gives the two nozzle mouths (exhaust leaves towards +z) and `nozzleRadius`.
 Colours of emitters and lamps are meant to be drawn unlit and bright; they carry no occlusion.
+
+## Chapter 2 (SKY-180)
+
+Rebuild with `python tools/models/journey/build_hollow.py [name ...]`; it only adds or replaces its own `rig.json`
+entries. Same file layout as above, plus TEXCOORD_1 on the three trees. Sizes are real; `rig.json` has them. Every
+model has a `_low`.
+
+| name | what | origin |
+|---|---|---|
+| tree_fern, podocarp, beech | the forest (about 12 m, 57 m, 30 m): wood and leaf cards | ground, middle of the trunk |
+| logbridge | a fallen trunk, 51 m along **x**, trunk radius about 2 m, moss hanging to 6 m below | middle of the log's axis |
+| mossboulder, fernbed | boulder about 10 x 6 x 6 m, undergrowth patch about 10 m across | ground, middle |
+| spike1..3, blade1..2 | rock teeth and toothed slabs, 16-29 m | ground, middle (the foot is cut flat) |
+| fang1..2 | hanging rock, 18 and 26 m | **the roof**: they reach from y = 0 downwards |
+| crystal1..2 | long crossed beams of milky selenite / dark amethyst out of rough rock, about 14 m | ground, middle |
+| glow1, glow2, capplant | thin bonnet troop, branching antlers with shining tips, great veiled caps (8, 6, 20 m) | ground |
+| walker | hill-sized creature, 139 m long, 90 m high with the grove on its back | ground, between the feet |
+| glider | soaring animal, 40 m span, long whip tail | middle of the body |
+
+TEXCOORD_0:
+
+- Plants: u = **0** lit by the scene or **22** self-lit (draw unlit and bright; no occlusion baked), v = sway weight.
+- Rocks: u = 0, v = 0. Crystals: the beams are u = 22 (draw near their own colour, not boosted), the rock u = 0.
+- `walker`: part ids of the table above (0 body with shell and grove, 1-4 legs, 5 neck, head and feelers, 6 tail; no
+  jaw). Move it slowly: a leg swing of 0.2 rad is already a 9 m step.
+- `glider`: 0 body and legs, 6 tail, 7 left wing, 8 right wing (v grows towards the tip).
+
+Draw `glow1`, `glow2`, `capplant`, `glider` and the trees double sided (thin sheets); keep the stored normal on the back.
+
+TEXCOORD_1 (trees only, float): a leaf card's own coordinates, u 0..1 across and v 0..1 from stem to tip; wood is
+(-1, 0). `rig.json` has `cards.leaflets` = k for each tree. The fragment shader cuts the spray out (alpha test):
+
+```glsl
+float spray(vec2 c, float k) {
+  if (c.x < -0.5) return 1.0;                                   // wood
+  float x = abs(c.x - 0.5) * 2.0;
+  float w = pow(max(sin(3.14159 * clamp(c.y * 0.90 + 0.07, 0.0, 1.0)), 0.0), 0.6);
+  if (x > w) return 0.0;
+  if (x < 0.09 && c.y < 0.9) return 1.0;                        // the twig
+  float e = x / max(w, 1e-4);
+  float gap = abs(fract((c.y - 0.34 * x) * k) - 0.5) * 2.0;
+  float far = smoothstep(0.25, 0.6, fwidth(c.y) * k);           // at a distance the gaps close: crowns keep their mass
+  return gap <= mix(0.95 * sqrt(1.0 - e * e) + 0.08, 1.0, far) ? 1.0 : 0.0;
+}
+// if (spray(vCard, uLeaflets) < 0.5) discard;
+```

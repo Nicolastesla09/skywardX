@@ -72,6 +72,33 @@
   "triangles": 13618,
   "lowTriangles": 1544
  },
+ "beech": {
+  "length": 26.08,
+  "height": 28.28,
+  "width": 26.55,
+  "parts": {},
+  "cards": {
+   "leaflets": 6
+  },
+  "triangles": 4846,
+  "lowTriangles": 850
+ },
+ "blade1": {
+  "length": 6.74,
+  "height": 20.03,
+  "width": 15.18,
+  "parts": {},
+  "triangles": 1900,
+  "lowTriangles": 280
+ },
+ "blade2": {
+  "length": 4.37,
+  "height": 27.75,
+  "width": 11.99,
+  "parts": {},
+  "triangles": 1900,
+  "lowTriangles": 280
+ },
  "broadleaf": {
   "length": 10.23,
   "height": 13.48,
@@ -80,6 +107,18 @@
   "triangles": 1572,
   "lowTriangles": 192
  },
+ "capplant": {
+  "length": 16.51,
+  "height": 19.52,
+  "width": 19.15,
+  "parts": {},
+  "materials": {
+   "0": "lit by the scene",
+   "22": "self-lit"
+  },
+  "triangles": 12156,
+  "lowTriangles": 1116
+ },
  "conifer": {
   "length": 10.64,
   "height": 25.4,
@@ -87,6 +126,30 @@
   "parts": {},
   "triangles": 1520,
   "lowTriangles": 208
+ },
+ "crystal1": {
+  "length": 11.27,
+  "height": 13.15,
+  "width": 15.0,
+  "parts": {},
+  "materials": {
+   "0": "rock",
+   "22": "self-lit crystal (soft: draw at about its own colour)"
+  },
+  "triangles": 3682,
+  "lowTriangles": 530
+ },
+ "crystal2": {
+  "length": 10.68,
+  "height": 13.13,
+  "width": 12.06,
+  "parts": {},
+  "materials": {
+   "0": "rock",
+   "22": "self-lit crystal (soft: draw at about its own colour)"
+  },
+  "triangles": 3682,
+  "lowTriangles": 530
  },
  "edmontosaurus": {
   "length": 11.09,
@@ -161,12 +224,117 @@
   "triangles": 13268,
   "lowTriangles": 1458
  },
+ "fang1": {
+  "length": 7.75,
+  "height": 17.58,
+  "width": 7.94,
+  "parts": {},
+  "triangles": 1600,
+  "lowTriangles": 240
+ },
+ "fang2": {
+  "length": 6.58,
+  "height": 25.54,
+  "width": 6.75,
+  "parts": {},
+  "triangles": 1600,
+  "lowTriangles": 240
+ },
  "fern": {
   "length": 1.5,
   "height": 1.2,
   "width": 1.54,
   "parts": {},
   "triangles": 616
+ },
+ "fernbed": {
+  "length": 10.15,
+  "height": 1.34,
+  "width": 10.56,
+  "parts": {},
+  "triangles": 3840,
+  "lowTriangles": 576
+ },
+ "glider": {
+  "length": 50.9,
+  "height": 4.7,
+  "width": 40.0,
+  "parts": {
+   "0": {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ]
+   },
+   "6": {
+    "name": "tail",
+    "pivot": [
+     0.0,
+     0.15,
+     13.0
+    ]
+   },
+   "7": {
+    "name": "left wing",
+    "pivot": [
+     -2.6,
+     0.5,
+     -3.0
+    ]
+   },
+   "8": {
+    "name": "right wing",
+    "pivot": [
+     2.6,
+     0.5,
+     -3.0
+    ]
+   }
+  },
+  "triangles": 15374,
+  "lowTriangles": 3144
+ },
+ "glow1": {
+  "length": 5.16,
+  "height": 8.3,
+  "width": 6.21,
+  "parts": {},
+  "materials": {
+   "0": "lit by the scene",
+   "22": "self-lit"
+  },
+  "triangles": 7746,
+  "lowTriangles": 1332
+ },
+ "glow2": {
+  "length": 4.75,
+  "height": 5.64,
+  "width": 4.0,
+  "parts": {},
+  "materials": {
+   "0": "lit by the scene",
+   "22": "self-lit"
+  },
+  "triangles": 6950,
+  "lowTriangles": 804
+ },
+ "logbridge": {
+  "length": 10.04,
+  "height": 6.32,
+  "width": 51.43,
+  "parts": {},
+  "triangles": 5872,
+  "lowTriangles": 656
+ },
+ "mossboulder": {
+  "length": 6.65,
+  "height": 5.49,
+  "width": 9.64,
+  "parts": {},
+  "triangles": 4790,
+  "lowTriangles": 520
  },
  "palm": {
   "length": 6.85,
@@ -175,6 +343,17 @@
   "parts": {},
   "triangles": 1456,
   "lowTriangles": 228
+ },
+ "podocarp": {
+  "length": 36.32,
+  "height": 56.75,
+  "width": 35.47,
+  "parts": {},
+  "cards": {
+   "leaflets": 10
+  },
+  "triangles": 8776,
+  "lowTriangles": 1604
  },
  "quetzalcoatlus": {
   "length": 8.4,
@@ -280,6 +459,41 @@
   ],
   "nozzleRadius": 0.6,
   "triangles": 14118
+ },
+ "spike1": {
+  "length": 9.43,
+  "height": 21.6,
+  "width": 10.48,
+  "parts": {},
+  "triangles": 1900,
+  "lowTriangles": 260
+ },
+ "spike2": {
+  "length": 10.27,
+  "height": 28.93,
+  "width": 10.31,
+  "parts": {},
+  "triangles": 1898,
+  "lowTriangles": 260
+ },
+ "spike3": {
+  "length": 11.9,
+  "height": 15.66,
+  "width": 15.48,
+  "parts": {},
+  "triangles": 1898,
+  "lowTriangles": 260
+ },
+ "tree_fern": {
+  "length": 12.16,
+  "height": 12.84,
+  "width": 11.96,
+  "parts": {},
+  "cards": {
+   "leaflets": 12
+  },
+  "triangles": 1272,
+  "lowTriangles": 180
  },
  "trex": {
   "length": 12.28,
@@ -410,5 +624,70 @@
   },
   "triangles": 14250,
   "lowTriangles": 1560
+ },
+ "walker": {
+  "length": 138.6,
+  "height": 89.9,
+  "width": 66.5,
+  "parts": {
+   "0": {
+    "name": "body",
+    "pivot": [
+     0,
+     52.0,
+     0
+    ]
+   },
+   "1": {
+    "name": "front left leg",
+    "pivot": [
+     -12.0,
+     48.0,
+     -20.0
+    ]
+   },
+   "2": {
+    "name": "front right leg",
+    "pivot": [
+     12.0,
+     48.0,
+     -20.0
+    ]
+   },
+   "3": {
+    "name": "hind left leg",
+    "pivot": [
+     -13.0,
+     48.0,
+     24.0
+    ]
+   },
+   "4": {
+    "name": "hind right leg",
+    "pivot": [
+     13.0,
+     48.0,
+     24.0
+    ]
+   },
+   "5": {
+    "name": "neck+head",
+    "pivot": [
+     0.0,
+     52.0,
+     -30.0
+    ]
+   },
+   "6": {
+    "name": "tail",
+    "pivot": [
+     0.0,
+     48.0,
+     38.0
+    ]
+   }
+  },
+  "triangles": 22996,
+  "lowTriangles": 3522
  }
 }

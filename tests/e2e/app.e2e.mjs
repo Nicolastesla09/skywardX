@@ -5470,3 +5470,44 @@ test("SKY-187: ASTRA asks first, records two observations and waits for explicit
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-188: external view loads on demand, keeps the destination and recovers from a missing hull", {skip,timeout:240000},async()=>{
+  const srv=await serveRepo(), browser=await chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,serviceWorkers:"block"});
+    page.setDefaultTimeout(90000);
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    let requests=0;
+    await page.route("**/ship.skm",route=>{
+      requests++;
+      // The first download has corrupt content. A second request gets the original model.
+      return requests===1?route.fulfill({status:200,body:"unavailable"}):route.continue();
+    });
+    await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    await page.waitForSelector("#loading",{state:"hidden"});
+    const view=id=>page.waitForSelector('#space[data-view="'+id+'"]');
+    await view("cabin");
+    assert.equal(requests,0);
+    await page.tap("#options");
+    await page.tap("#external");
+    await page.waitForFunction(()=>document.getElementById("words").textContent.includes("Không tải được mẫu tàu"));
+    await view("cabin");
+    await page.keyboard.press("c");
+    await view("external");
+    await page.keyboard.press("c");
+    await view("clear");
+    await page.keyboard.press("c");
+    await view("cabin");
+    await page.keyboard.press("c");
+    await view("external");
+    await page.tap("#options");
+    assert.equal(await page.getAttribute("#external","aria-pressed"),"true");
+    await page.tap("#cabin");
+    await view("cabin");
+    assert.equal(await page.textContent("#location"),"Trái Đất");
+    assert.equal(requests,2);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();await srv.close()}
+});

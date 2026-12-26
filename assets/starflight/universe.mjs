@@ -133,6 +133,10 @@ export async function universe(canvas, ship, low, warn) {
   }
   function resize() {
     film.size(innerWidth,innerHeight,devicePixelRatio || 1);
+    // Keep cockpit instruments sharp even if the expensive HDR sky is downsampled.
+    // Limit the final pass on large displays to avoid undoing the mobile budget.
+    const crisp=Math.min(1,Math.sqrt(1000000/(innerWidth*innerHeight)));
+    if(film.W<innerWidth*crisp)r.setSize(Math.round(innerWidth*crisp),Math.round(innerHeight*crisp),false);
     field.material.uniforms.uPx.value=Math.max(.8,film.H/720);
   }
   resize();

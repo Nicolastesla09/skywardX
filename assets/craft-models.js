@@ -59,7 +59,7 @@
   }
 
   /* GLB (ArrayBuffer) -> {materials, textures, images, prims, triangles, min, max}; node transforms are applied */
-  function parse(buffer) {
+  function parse(buffer, { vertexColors = false } = {}) {
     const dv = new DataView(buffer);
     if (buffer.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(4, true) !== 2) throw new Error("glb: not a glTF 2.0 binary");
     const jsonLen = dv.getUint32(12, true);
@@ -117,7 +117,11 @@
         }
         if (flip) for (let k = 0; k < index.length; k += 3) { const t = index[k + 1]; index[k + 1] = index[k + 2]; index[k + 2] = t; }
         triangles += index.length / 3;
-        prims.push({ material: pr.material == null ? plain : pr.material, position: P, normal: N, uv, index });
+        const primitive = { material: pr.material == null ? plain : pr.material, position: P, normal: N, uv, index };
+        if (vertexColors && pr.attributes.COLOR_0 != null) {
+          primitive.color = read(json, bin, pr.attributes.COLOR_0);
+        }
+        prims.push(primitive);
       });
     });
     return { materials, textures, images, prims, triangles, min, max };

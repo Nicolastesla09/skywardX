@@ -117,3 +117,8 @@ aside {display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
   #instruments {font-size:10px;letter-spacing:0}
   #readout small {font-size:9px}
 }
+
+#cameras {display:flex;gap:4px;margin-top:14px}
+#cameras button {flex:1;padding:0 4px;font-size:13px}
+#cameras [aria-pressed=true] {border-color:var(--ice)}
+#tilt {grid-column:1/-1}

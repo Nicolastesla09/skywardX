@@ -118,3 +118,31 @@ test("ASTRA resolves names and follow-up distance without steering or automatica
   assert.equal(ship.target,home);
   assert.deepEqual(ship.position,original);
 });
+
+const {chaseRotation}=await import("../assets/starflight/exterior.mjs");
+test("chase view lags a turn but never writes back to the ship and can snap on reduced motion",()=>{
+  const chase=chaseRotation(), q=new THREE.Quaternion(), drag=q.clone();
+  assert.equal(chase.update(q,drag,.01,false).angleTo(q),0);
+  q.setFromAxisAngle(new THREE.Vector3(0,1,0),.4);
+  const heading=q.clone();
+  const lag=chase.update(q,drag,.01,false).angleTo(drag);
+  assert.ok(lag>0 && lag<.4);
+  assert.ok(chase.update(q,drag,.1,false).angleTo(drag)<lag);
+  drag.setFromAxisAngle(new THREE.Vector3(1,0,0),-.25);
+  assert.ok(chase.update(q,drag,.01,true).angleTo(drag)<1e-6);
+  assert.deepEqual(q,heading);
+});
+
+test("optional external camera reads the real painted ship and engine rig",async()=>{
+  const files=require("../assets/craft-models.js");
+  const rig=require("../assets/journey/models/rig.json").ship;
+  const bytes=readFileSync(new URL("../assets/journey/models/ship.skm",import.meta.url));
+  const data=await files.unpack(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  const {prims:[hull],triangles}=files.parse(data,{vertexColors:true});
+  assert.equal(triangles,rig.triangles);
+  assert.equal(hull.color.length/4,hull.position.length/3);
+  assert.equal(hull.uv.length/2,hull.position.length/3);
+  assert.ok(hull.uv.includes(21));
+  assert.equal(rig.engines.length,2);
+  assert.ok(!files.parse(data).prims[0].color);
+});

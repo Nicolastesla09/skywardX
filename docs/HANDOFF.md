@@ -1,25 +1,27 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
-## SKY-187 · Bản đang chơi được trên nhánh `feat/sky-183-starflight`
 
-Chủ dự án yêu cầu Codex trực tiếp lập kế hoạch và viết code. Các mục bên dưới ghi lại lịch sử. Gốc `main@dd9922b`, kế hoạch `7a011c1`, điều hướng `e311e6e`, khoang và bản đồ `78536ae`, bảng công cụ hành tinh `86c215e`. Tra SHA của SKY-187 bằng `git log -1 --format=%h -- assets/starflight/survey.mjs`. Chưa merge hoặc phát hành.
+## SKY-188 · Starflight trên nhánh `feat/sky-183-starflight`
 
-**Chơi thử** qua Hành trình → Bay liên sao hoặc `/starflight.html?lang=vi` trên máy chủ chứa nhánh này. [Hướng dẫn, ảnh và video](verification/sky-187/README.md) · [quyết định kiến trúc](ADR-002-starflight.md).
+Chủ dự án yêu cầu Codex trực tiếp lập kế hoạch và viết code. Các mục bên dưới ghi lại lịch sử. Gốc `main@dd9922b`, kế hoạch `7a011c1`, điều hướng `e311e6e`, khoang và bản đồ `78536ae`, bảng công cụ hành tinh `86c215e`. ASTRA và nhật ký `f9ccc90`. Tra SHA góc nhìn ngoài tàu bằng `git log -1 --format=%h -- assets/starflight/exterior.mjs`. Chưa merge hoặc phát hành.
+
+**Chơi thử** qua Hành trình → Bay liên sao hoặc `/starflight.html?lang=vi` trên máy chủ chứa nhánh này. [Ảnh và video ngoài tàu](verification/sky-188/README.md) · [Hướng dẫn, bản đồ và video trong khoang](verification/sky-187/README.md) · [quyết định kiến trúc](ADR-002-starflight.md).
 
 - Bắt đầu gần Trái Đất, tự lái sáu bậc tự do, chọn trong 106 vị trí sao gần và 6 tinh vân, ngắt chuyến hoặc xác nhận bước nhảy trên bản đồ. Có hai cần cảm ứng, đổi bên, đổi trục, độ nhạy và nghiêng máy tùy chọn.
 - ASTRA chủ động gợi ý, trả lời câu hỏi VI/EN theo danh mục, hiển thị phụ đề và đọc khi bật tiếng và thiết bị hỗ trợ. Chỉ nghe một câu sau khi người chơi nhấn Nói. Nhận giọng nói của hệ thống có thể dùng dịch vụ mạng. Câu nói không tự điều tàu. Giữ mốc giữa kính hai giây khi quét để lưu vào nhật ký máy. Ba cặp khám phá tùy chọn có lời so sánh.
-- Qua 650/650 test dự án khi chạy tuần tự, 24 account, 10 subscription, kiểm tra truyện và địa điểm, web build, mobile test và mobile web build. Test tính 400 ngày vượt ngưỡng 1,5 giây khi chạy song song cùng Chromium, đạt 285 ms khi chạy tuần tự. Không đổi ngưỡng. Mobile build thiếu API đăng nhập và phản hồi.
-- Qua cả 3 bài Chromium được chọn cho công cụ quỹ đạo, bay và ASTRA. Không chạy toàn bộ e2e. Giọng nói đầu vào dùng giả lập. Chưa xác minh mic, giọng đọc, cảm biến và hiệu năng trên Android thật. Video Chromium dựng từ khung hình ghi trong lúc chơi, tốc độ phát cố định.
-- Khoang 3D Three.js mới thuộc Starflight. Journey và Explore giữ nguyên chuyến cũ. Menu ở gần Trái Đất mở trang Hạ Long, chưa có hạ cánh liền mạch. Còn phần mỹ thuật khoang với mesh và vật liệu chi tiết, chuyển tiếp quỹ đạo ↔ mặt đất, camera ngoài, gamepad, hội thoại ngoài danh mục và đo máy thật 20 phút. Xem tiêu chí trong kế hoạch gốc.
+- Dùng phím C hoặc menu để đổi giữa khoang lái, ngoài tàu và toàn kính. Góc ngoài tải mẫu tàu Blender sẵn có của Journey khi cần. Có thể kéo để xoay quanh tàu, quan sát động cơ và trở lại buồng lái mà vẫn giữ hành trình. Tách độ nét lớp hiển thị khoang khỏi độ phân giải hiệu ứng nền trời.
+- Qua 652/652 test dự án khi chạy tuần tự, 24 account, 10 subscription, kiểm tra truyện và địa điểm, web build, mobile test và mobile web build. Test tính 400 ngày vượt ngưỡng 1,5 giây khi chạy song song cùng Chromium, đạt 457 ms ở lần chạy tuần tự mới nhất. Không đổi ngưỡng. Mobile build thiếu API đăng nhập và phản hồi.
+- Qua cả 4 bài Chromium được chọn cho công cụ quỹ đạo, bay, ASTRA và camera ngoài. Đã giả lập tệp thân tàu bị hỏng, tiếp tục lái trong khoang và tải lại thành công. Không chạy toàn bộ e2e. Giọng nói đầu vào dùng giả lập. Chưa xác minh mic, giọng đọc, cảm biến và hiệu năng trên Android thật. Video Chromium dựng từ khung hình ghi trong lúc chơi, tốc độ phát cố định.
+- Khoang 3D Three.js mới thuộc Starflight. Journey và Explore giữ nguyên chuyến cũ. Menu ở gần Trái Đất mở trang Hạ Long, chưa có hạ cánh liền mạch. Còn phần mỹ thuật khoang với mesh và vật liệu chi tiết, chuyển tiếp quỹ đạo ↔ mặt đất, gamepad, hội thoại ngoài danh mục và đo máy thật 20 phút. Xem tiêu chí trong kế hoạch gốc.
 
-**Điểm tiếp tục** sau checkpoint sạch ở `assets/starflight/main.mjs:36` (boot) và `:127` (companion). Trước khi thay đổi tiếp, đo chuyến Trái Đất → Proxima → M42 → Trái Đất trên điện thoại, thử phanh, hủy cảm ứng và TTS. Chạy lại bằng Playwright có Chromium và các lệnh sau.
+**Điểm tiếp tục** sau checkpoint sạch ở `assets/starflight/main.mjs:41` (boot), `:59` (switchView) và `:148` (companion). Trước khi thay đổi tiếp, đo chuyến Trái Đất → Proxima → M42 → Trái Đất trên điện thoại, thử phanh, hủy cảm ứng và TTS. Chạy lại bằng Playwright có Chromium và các lệnh sau.
 
 ```sh
-git status -sb && git log -5 --oneline
+git status -sb && git log -6 --oneline
 node --test tests/starflight.test.mjs
-node --test --test-name-pattern='SKY-185|SKY-187|orbit tools fold' tests/e2e/app.e2e.mjs
+node --test --test-name-pattern='SKY-185|SKY-187|SKY-188|orbit tools fold' tests/e2e/app.e2e.mjs
 ```
 
-### Lịch sử
+---
 
 ## SKY-186 · Bảng tùy chọn hành tinh
 

@@ -1,5 +1,6 @@
 import { catalogue, Flight } from "./navigation.mjs";
 import { universe } from "./universe.mjs";
+import { chaseRotation, exterior } from "./exterior.mjs";
 import { cockpit } from "./cabin.mjs";
 import { consolePanel } from "./astra.mjs";
 import { surveyLog, description, comparison } from "./survey.mjs";
@@ -20,14 +21,18 @@ $("map").querySelector("span").textContent=t("Bản đồ · Nhảy","Map · Jum
 $("translation").lastElementChild.textContent=t("Lực đẩy","Thrust");
 $("rotation").lastElementChild.textContent=t("Hướng","Steer");
 set("brake","Phanh","Brake");
+$("cameras").setAttribute("aria-label",t("Góc nhìn","Camera"));
+set("cabin","Khoang lái","Cockpit");
+set("external","Ngoài tàu","Chase");
+set("clear","Toàn kính","Clear");
 set("settingsTitle","Khoang lái","Cockpit");
 set("surface","Xuống Vịnh Hạ Long ↗","Explore Ha Long Bay ↗");
 $("surface").href+="&lang="+lang+"&from=starflight";
 set("accept","Xem bản đồ","Show map");
 set("decline","Để sau","Later");
 set("lang","English","Tiếng Việt");
-set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ. Lái để ngắt chuyến.",
-  "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart. Any steering overrides cruise.");
+set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ, C đổi góc nhìn. Lái để ngắt chuyến.",
+  "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart, C camera. Any steering overrides cruise.");
 set("sources","Mô phỏng. Trái Đất ở gốc hệ Mặt Trời. Vị trí sao từ HYG, bản đồ chiếu xuống mặt phẳng Ngân Hà. Kích thước sao, độ sâu khí và tốc độ đã được minh họa. Tốc độ tính theo giây chơi.",
   "Simulation. Earth at the solar origin. HYG positions projected onto the galactic plane. Stellar radii, gas depth and travel speeds are illustrative. Speed per second of play.");
 for(const b of document.querySelectorAll(".close")){
@@ -47,7 +52,23 @@ async function boot(){
   const jump=new ExploreJump(), cabin=cockpit(), look=new THREE.Quaternion();
   const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false;
-  let cabinOn=true, pending=null, arrival=null;
+  let pending=null, arrival=null;
+  const chase=chaseRotation(), views=["cabin","external","clear"];
+  let viewpoint="cabin", shipModel=null, loadingModel=null;
+  const cameraMode=()=>viewpoint==="external"&&!shipModel?"cabin":viewpoint;
+  function switchView(next){
+    viewpoint=next;
+    chase.reset();
+    if(next==="external" && !shipModel && !loadingModel){
+      loadingModel=exterior().then(model=>{shipModel=model}).catch(()=>{
+        if(viewpoint==="external"){
+          viewpoint="cabin";
+          say(t("Không tải được mẫu tàu. Bạn vẫn có thể lái trong khoang.","Ship model unavailable. Cockpit controls remain active."));
+        }
+      }).finally(()=>{loadingModel=null;options()});
+    }
+    options();
+  }
   const modal=()=>$("atlas").open||$("settings").open;
   function silence(){voice.stop();sound.duck(false);spoken=false}
   function dismiss(){
@@ -180,18 +201,24 @@ async function boot(){
     for(const [key,on] of [["tilt",input.tilt.on],["hand",prefs.left],["axes",prefs.alternate]])$(key).setAttribute("aria-pressed",on);
     set("sound",sound.on?"Âm thanh bật":"Đã tắt tiếng",sound.on?"Audio on":"Muted");
     set("companion",voice.on?"ASTRA bật":"ASTRA tắt",voice.on?"ASTRA on":"ASTRA off");
-    set("cabin",cabinOn?"Ẩn khoang":"Hiện khoang",cabinOn?"Hide cockpit":"Show cockpit");
-    for(const [key,on] of [["sound",sound.on],["companion",voice.on],["cabin",cabinOn]])$(key).setAttribute("aria-pressed",on);
+    for(const id of views)$(id).setAttribute("aria-pressed",String(viewpoint===id));
+    $("external").setAttribute("aria-busy",String(!!loadingModel));
+    $("space").dataset.view=cameraMode();
+    for(const [key,on] of [["sound",sound.on],["companion",voice.on]])$(key).setAttribute("aria-pressed",on);
   }
   $("sound").onclick=()=>{silence();sound.set(!sound.on);options()};
   $("companion").onclick=()=>{silence();voice.set(!voice.on);nextOffer=time+.5;options()};
-  $("cabin").onclick=()=>{cabinOn=!cabinOn;options()};
+  for(const id of views)$(id).onclick=()=>{
+    $("settings").close();
+    switchView(id);
+  };
   $("lang").onclick=()=>{
     const next=t("en","vi");
     store("skyward_lang_v1",next);
     params.set("lang",next);save();location.replace("?"+params);
   };
-  const input=controls(()=>!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings,prefs);
+  const input=controls(()=>!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings,prefs,
+    ()=>switchView(views[(views.indexOf(viewpoint)+1)%views.length]));
   $("hand").onclick=()=>{
     prefs.left=!prefs.left;store("skyward_pilot_left",prefs.left?"1":"0");options();
   };
@@ -247,7 +274,7 @@ async function boot(){
     $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : speed;
     $("map").disabled=$("options").disabled=jump.on;
     set("brake",jump.on?"Tua nhanh":"Phanh",jump.on?"Skip":"Brake");
-    cabin.display(time,ship,range,speed,b.name[lang]);
+    if(cameraMode()==="cabin")cabin.display(time,ship,range,speed,b.name[lang]);
   }
   const aim=new THREE.Vector3(), inv=new THREE.Quaternion();
   function bearing(){
@@ -288,14 +315,17 @@ async function boot(){
     }
     companion();
     if(time-hudAt>.12 || $("map").disabled!==jump.on){hud();hudAt=time}
-    view.draw(time,jump.wide,look);
+    const active=cameraMode();
+    const rotation=active==="external"?chase.update(ship.orientation,look,dt,calm.matches||jump.on||scanning):look;
+    view.draw(time,jump.wide,rotation);
     bearing();
     survey(dt);
     if(jump.on){
       jump.pose(Math.tan(cam.fov*Math.PI/360),cam.aspect,0,0,0);
       r.render(jump.scene,jump.cam);
     }
-    if(cabinOn)cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
+    if(active==="external")shipModel.draw(r,cam.aspect,ship,rotation,axes,jump.k,dt);
+    if(active==="cabin")cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
     const drive=Math.min(1,ship.velocity.length()/Math.max(1e-12,ship.position.distanceTo(ship.closest().pos)));
     sound.frame({world:"space",speed:drive*1800,load:axes.yaw,boost:Math.abs(axes.thrust),
       jump:jump.k,wind:0,rain:0,sand:0,still:!ship.velocity.length()});

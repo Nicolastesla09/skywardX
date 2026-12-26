@@ -2,6 +2,8 @@
 
 Từ trang chủ chọn Khám phá → Hành trình → Bay liên sao. Nếu đang ở trang bay thấp, mở bảng địa điểm rồi chọn Bay liên sao. Đường dẫn trực tiếp là `/starflight.html?lang=vi` trên máy chủ chứa nhánh này.
 
+[Đổi góc nhìn, xem thân tàu và động cơ](../sky-188/README.md)
+
 ## Chuyến đầu từ Trái Đất
 
 1. ASTRA gợi ý Proxima Centauri. Chọn **Xem bản đồ** hoặc bỏ qua. Nút **Bản đồ · Nhảy** luôn cho phép tự chọn đích. Bấm **Toàn cảnh** để xem mô hình Ngân Hà. Trở về góc gần để phân biệt các sao sát nhau hoặc dùng ô tìm kiếm.

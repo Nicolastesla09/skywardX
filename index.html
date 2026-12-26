@@ -24821,7 +24821,7 @@
 
         // Cockpit Route Planner Sheet
         on("ck-btn-route", "click", openCockpitRouteSheet);
-        const openExplore = () => { const q = exploreQuery(); location.href = q === "?pick=1" ? "./journey.html" /* SKY-179: free flight is one tap further */ : q.startsWith("?nebula=") ? "./nebula.html?id=" + q.slice(8) : "./explore.html" + q; };   // SKY-166, SKY-170
+        const openExplore = (e) => { const q = exploreQuery(); location.href = q === "?pick=1" && e.currentTarget.id !== "ck-explore-card" ? "./journey.html" /* SKY-179: free flight is one tap further; the card says low flight and keeps it */ : q.startsWith("?nebula=") ? "./nebula.html?id=" + q.slice(8) : "./explore.html" + q; };   // SKY-166, SKY-170
         on("film-open", "click", () => { location.href = "./films.html"; }); on("btn-explore", "click", openExplore); on("sys-card-explore", "click", openExplore);
         on("ck-explore-card", "click", openExplore);
         on("btn-close-route", "click", () => {

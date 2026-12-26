@@ -4899,7 +4899,7 @@ test("SKY-170: a pinch in Du hành zooms the view and never moves the ship, also
   } finally { await browser.close(); await srv.close(); }
 });
 
-test("SKY-166: Du hành opens the low flight page from its card and its side button, in the app's language, and Back returns to the app", { skip, timeout: 600000 }, async () => {
+test("SKY-166: Du hành opens the low flight page from its card and, through the journey, its side button, in the app's language, and Back returns to the app", { skip, timeout: 600000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();
   try {
@@ -4918,6 +4918,9 @@ test("SKY-166: Du hành opens the low flight page from its card and its side but
       assert.ok(h >= 44, "a finger-sized card: " + h);
       if (id === "btn-explore") await page.click("#btn-close-route");
       await page.click("#" + id);
+      // SKY-179: parked, the side button starts the journey; free flight is the next button there
+      const viaJourney = id === "btn-explore";
+      if (viaJourney) { await page.waitForURL(/\/journey\.html$/, { timeout: 30000 }); await page.click("#journey-free"); }
       await page.waitForURL(/\/explore\.html(\?|$)/, { timeout: 30000 });
       await page.waitForFunction(() => window.EXPLORE && window.EXPLORE.ready, null, { timeout: 180000 });
       assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
@@ -4926,6 +4929,7 @@ test("SKY-166: Du hành opens the low flight page from its card and its side but
       assert.equal(await page.evaluate(() => document.getElementById("atlas").open), false);
       assert.equal(await page.locator("#info, #src").count(), 0, "the owner had the notes window removed; credits are in Tôi → Nguồn & giấy phép");
       await page.evaluate(() => { window.SkyBack.back(); });
+      if (viaJourney) { await page.waitForURL(/\/journey\.html$/, { timeout: 30000 }); await page.waitForFunction(() => window.SkyBack, null, { timeout: 60000 }); await page.evaluate(() => { window.SkyBack.back(); }); }
       await page.waitForURL(/\/index\.html/, { timeout: 30000 });
       await page.waitForFunction(() => window.__skyDebug, null, { timeout: 60000 });
       assert.deepEqual(errors, []);

@@ -5181,6 +5181,28 @@ test("SKY-180: the journey flies in both modes; a knock in Challenge cracks the 
   } finally { await browser.close(); await srv.close(); }
 });
 
+test("SKY-181: with the glass HUD on, tilting the phone climbs, dives and turns, and level is how it was held", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), page = await ctx.newPage(), errors = [];
+    await ctx.grantPermissions(["accelerometer", "gyroscope", "magnetometer"]);
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(new URL("explore.html?world=mars", srv.url).href);
+    await page.waitForFunction(() => window.EXPLORE && window.EXPLORE.ready, null, { timeout: 180000 });
+    const held = (beta, gamma) => page.evaluate(([beta, gamma]) => { clearInterval(window.__held); const a = (screen.orientation && screen.orientation.angle) || 0, side = a === 90 || a === 270; window.__held = setInterval(() => window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", side ? { alpha: 0, beta: gamma, gamma: (a === 90 ? -1 : 1) * beta } : { alpha: 0, beta, gamma })), 16); }, [beta, gamma]);
+    const steer = () => page.evaluate(() => ({ x: window.EXPLORE.flight.input.x, y: window.EXPLORE.flight.input.y }));
+    await held(60, 0); await page.waitForTimeout(400);
+    await page.evaluate(() => { const h = document.getElementById("start"); if (!h.hidden) h.click(); });
+    await page.evaluate(() => window.EXPLORE.setView("glass")); await page.waitForTimeout(1500);
+    assert.ok(Math.abs((await steer()).y) < 0.05, "held still, the ship flies level");
+    await held(45, 0); await page.waitForFunction(() => window.EXPLORE.flight.input.y < -0.3, null, { timeout: 30000 });
+    await held(75, 0); await page.waitForFunction(() => window.EXPLORE.flight.input.y > 0.3, null, { timeout: 30000 });
+    await page.evaluate(() => window.EXPLORE.setView("full")); await page.waitForFunction(() => window.EXPLORE.flight.input.y === 0, null, { timeout: 30000 });
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-178: the orb sits in the middle of the tabs and asks what to do, and a phone's rail reads bottom-right", { skip, timeout: 240000 }, async () => {
   const srv = await serveRepo();
   const browser = await chromium.launch();

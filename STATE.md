@@ -1,5 +1,11 @@
 # Đang ở đâu (25/12/2026)
 
+## SKY-181: nghiêng máy để lái
+
+- [x] Trang bay thấp, kính HUD: nghiêng máy để lên, xuống, rẽ (`assets/explore/tilt.js`, `tests/explore-tilt.test.mjs`). Tư thế cầm lúc mở HUD là mức bay ngang.
+- [ ] Hành trình, khoang lái: đang nối.
+- [ ] Chưa thử trên máy thật: độ nhạy (vùng chết 2,5°, hết cỡ ở 20°), chiều lên xuống có thuận tay không.
+
 ## SKY-180: Hành trình, vết nứt, Thử thách và chặng 2
 
 Kế hoạch: `docs/superpowers/plans/2026-12-26-sky-180-journey-hollow.md`.

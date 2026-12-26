@@ -1,5 +1,27 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-183 · Bàn giao ưu tiên cho Antigravity — thăm dò liên sao
+
+**Nhánh làm việc** `feat/sky-183-starflight`, gốc `origin/main@dd9922b` gồm cả SKY-182. Đọc phần này trước các ghi chú lịch sử. Chủ dự án yêu cầu Codex trực tiếp viết code, checkpoint trên GitHub để Antigravity tiếp quản. Không sửa đè phiên khác, không merge hoặc deploy. Kiểm tra `git fetch origin && git status -sb && git log -5 --oneline` trước khi viết tiếp.
+
+**Quyết định sau khi rà lại prompt.** Dùng Trái Đất thay cho Mặt Trăng. Ưu tiên con tàu giữa các vì sao. Điểm bắt đầu là quỹ đạo Trái Đất, có đường về và lối xuống bề mặt. Hoãn dự án địa hình mới đến sau khi vòng chơi liên sao ổn. Không biến game thành phim 240 giây. Người chơi tự chọn đích, tự đổi ý, không có đồng hồ ép rời cảnh. Giữ Scenic / Challenge và các trang khoa học hiện có.
+
+### Thứ tự triển khai và cách nghiệm thu
+
+1. **SKY-184 · Lõi điều hướng.** Dùng HYG gần và tọa độ xích đạo từ danh mục hiện có, đổi sang trục thiên hà và năm ánh sáng. Tính lại khoảng cách từ tàu, kể cả khi đang giữa hai sao. Tách vị trí chính xác cao khỏi tọa độ GPU. Kiểm tra quay 180°, lùi, trượt ngang, phanh về 0, đứng yên lâu, ngắt bay tự động và đi ngược hành trình. Gắn nhãn tốc độ nén, kích thước và nhảy là mô phỏng.
+2. **SKY-185 · Bản chơi liên sao.** Từ Journey và Explore mở buồng lái mới. Nút nhảy luôn mở bản đồ trước, hiện vị trí, đường nối, đích và cự ly. Hủy phải giữ vị trí. Chọn bay liên tục hoặc xác nhận nhảy. Thử Trái Đất → Proxima → M42 → Trái Đất. Cần nhìn được thị sai, bề mặt sao, đi qua mây khí bằng tay, dừng và nhìn lại. Tái sử dụng FilmKit, NebulaCloud, ExploreJump và nguồn ảnh kèm repo. Có đường thoát khi mất mạng hoặc thiếu WebGL2.
+3. **Khoang và điều khiển.** Thay bảng đồng hồ cũ trong chế độ mới bằng khung kính có chiều sâu, vật liệu và đèn riêng, màn hình lấy số thật từ tàu. Giữ trường nhìn rộng. Kiểm tra hai ngón, mất pointer, chuyển tab, xoay màn hình, phím, giọng VI/EN, safe area, giảm chuyển động, nút ≥48 px. Nâng tiếp bằng mesh Blender có bo mép, UV, normal/AO bake, LOD và kiểm kê license nếu đo được cải thiện. Sau kiểm thử hãy tách giao diện dùng chung cho Explore/Journey.
+4. **ASTRA và kịch bản.** Sau thao tác mở tiếng, chủ động đề nghị một phát hiện, chấp nhận / từ chối bằng nút, nhớ nơi đã tới, không cướp tay lái. TTS cục bộ, phụ đề nếu thiếu giọng, tắt tiếng, không tự mở mic. Mở rộng bằng lựa chọn điều tra tín hiệu ở sao lân cận hoặc kiểm tra phổ tại tinh vân, nhật ký lưu cục bộ, ưu tiên cảnh báo, thỉnh thoảng im lặng. Không bịa phép đo. Thêm push-to-talk sau khi có đồng ý, không nhúng khóa dịch vụ.
+5. **Trái Đất.** Dùng terrain và DEM có sẵn. Chọn một địa điểm như Hạ Long, thử hạ xuống từ quỹ đạo, đáp, bay ngược, trở lại cùng tọa độ. Kiểm tra chênh cao va chạm, cây ba tầng LOD, nước, đá, sương, bóng tiếp xúc và hoàng hôn. Mục tiêu tiếp theo là chuyển cảnh liền mạch. Không tuyên bố đã bay liên tục từ quỹ đạo nếu chỉ liên kết trang.
+6. **UI còn lại.** Gom cụm Fold / Worlds / Real Lit / Real-time / Experiments trong index.html thành bảng tùy chọn. Giữ điều khiển thiết yếu và focus bàn phím. Bổ sung bố trí tay trái, độ nhạy, gamepad, gyro tùy chọn, camera ngoài tàu, trợ lái và mô phỏng quán tính nâng cao. Mở rộng tới vành đai Sao Thổ và lỗ sâu sau khi chơi tự do đạt yêu cầu. Vẫn còn lỗi va chạm ở vách nghiêng SKY-182 trong STATE.md.
+7. **Bằng chứng.** Chụp gameplay thật trước và sau, kiểm tra console / network, kiểm thử VI/EN, 360°, đi ngược, hủy giữa đường, mất focus, tải lỗi và quay về. Đo p95 frame time và bộ nhớ 20 phút trên Android thật (mục tiêu 30 FPS), desktop (60 FPS). Không suy FPS điện thoại từ SwiftShader. Chạy gate AGENTS.md, mobile build và browser trước khi đề nghị merge. Mỗi mốc ghi SHA, tồn đọng và lệnh tiếp theo ở đầu file.
+
+### Trạng thái lúc tách nhánh
+
+Đã kiểm tra mã nguồn. Journey phụ thuộc tiến độ tuyến trong assets/journey/flight.js. Explore có lái thủ công nhưng vận tốc luôn dương trong assets/explore/terrain.js. Nebula có 6 thể tích khí nhưng khóa phạm vi. Bắt đầu tại assets/starflight/navigation.mjs. Lệnh thử tiếp theo sau khi tạo test là `node --test tests/starflight.test.mjs`.
+
+---
+
 ## Where the work is now (2026-12-24)
 
 Everything below that is "not merged" (SKY-117..154) is together on `feat/sky-138-integration`. Nothing is pushed or deployed.

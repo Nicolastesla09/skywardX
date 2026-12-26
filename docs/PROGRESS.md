@@ -176,3 +176,6 @@
 3. Configure Worker secrets (`JWT_SECRET`, `GOOGLE_WEB_CLIENT_SECRET`) and vars (`GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `ALLOWED_ORIGIN`) and deploy Worker.
 4. Netlify is deleted. The site is `https://skywardx.pages.dev`; follow the ordered checklist in `docs/CLOUDFLARE.md` (D1 migrations, Google redirect URI, Worker deploy, Pages service binding `API`, merge).
 5. Verify Google Sign-In with `lengocson0309@gmail.com` on real web & Android device (Founder acceptance checklist).
+
+### SKY-183 — Interstellar exploration
+Earth orbit replaces the Moon as the starting point. See the top of docs/HANDOFF.md for priorities and acceptance checks on feat/sky-183-starflight.

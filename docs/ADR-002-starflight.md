@@ -1,0 +1,5 @@
+# SKY-183 · Independent interstellar navigation
+
+Preserve Journey scoring, checkpoints and Explore terrain flight. Add a dedicated entry for interstellar navigation. A double-precision position in galactic light-years drives both the chart and flight. Subtract the camera position before sending local objects to the GPU. Distances use the bundled catalogues, with Earth standing for the solar origin at this scale. Radius, gas depth, light, time and propulsion are illustrative. Do not feed compressed flight time to any scientific calculator.
+
+Share the bundled Three.js, film renderer, star material, nebula volumes and native speech bridge. Keep large assets off the initial sky page. Preserve asset credits and expose simulator assumptions in the UI. No external data, accounts or microphone are required for play.

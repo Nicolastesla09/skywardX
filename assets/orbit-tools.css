@@ -1,0 +1,24 @@
+/* The surface viewer gets one launcher. Existing controls live in a modal sheet while it is open. */
+#sky-right-rail.orbit-tools #sky-right-orbit-group,
+#sky-right-rail.orbit-tools #btn-lab {display:none!important}
+#sky-right-rail.orbit-tools #btn-rail-more {min-height:48px;min-width:48px;font-size:14px}
+#orbit-tools {
+  width:min(96vw,460px);max-width:none;max-height:85dvh;overflow:auto;
+  margin:auto auto max(10px,env(safe-area-inset-bottom));padding:16px;
+  border:1px solid #e6cc8a40;border-radius:20px;background:#0c1220;color:#f8f2df;
+  box-shadow:0 20px 64px #000b;overscroll-behavior:contain;touch-action:pan-y
+}
+#orbit-tools:not([open]) {display:none}
+#orbit-tools::backdrop {background:#02061199}
+#orbit-tools header {display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#orbit-tools h2 {font-size:18px;font-weight:600}
+#orbit-tools #sky-right-orbit-group:not(.hidden) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#orbit-tools button:not(.hidden) {
+  width:100%;min-height:48px;min-width:0;padding:8px;
+  border:1px solid #dcdff226;border-radius:12px;background:#171e2e;color:#edeff2;
+  font:500 14px/1.4 'Be Vietnam Pro',system-ui,sans-serif;white-space:normal;text-align:center;touch-action:manipulation
+}
+#orbit-tools button[aria-pressed=true] {color:#9ce0ca;background:#122f31;border-color:#4d897a}
+#orbit-tools #orbit-tools-close {width:48px;font-size:22px}
+#orbit-tools #btn-lab {margin-top:8px}
+#orbit-tools button:focus-visible {outline:2px solid #f4ce8b}

@@ -350,18 +350,28 @@ test("guide bar sits at the bottom; mute keeps text, Aa hides it", { skip, timeo
 });
 
 test("orbit tools fold behind one button; a star card offers its sound", { skip, timeout: 120000 }, async () => {
-  const browser = await chromium.launch();
+  const srv = await serveRepo(), browser = await chromium.launch();
   try {
-    const { page, errors } = await openApp(browser);
+    const { page, errors } = await openSky(browser, srv.url, 390, 800);
     await page.evaluate(() => document.getElementById("btn-mode-orbit").click());
     await page.waitForTimeout(1500);
     assert.equal(await visible(page, "#btn-rail-more"), true);
     assert.equal(await visible(page, "#orb-btn-target"), false, "orbit tools start folded");
+    if (process.env.SKY_ORBIT_SHOTS) await page.screenshot({path:"/tmp/orbit-closed.jpg"});
     await page.click("#btn-rail-more");
     await page.waitForTimeout(200);
     assert.equal(await visible(page, "#orb-btn-target"), true, "the button unfolds them");
     assert.equal(await page.getAttribute("#btn-rail-more", "aria-expanded"), "true");
-    assert.equal(await page.evaluate(() => localStorage.getItem("skyward_rail_open_v1")), "1");
+    assert.equal(await visible(page, "#orbit-tools"), true);
+    assert.equal(await page.isVisible("#orbit-tools #btn-lab"), true);
+    if (process.env.SKY_ORBIT_SHOTS) await page.screenshot({path:"/tmp/orbit-open.jpg"});
+    await page.keyboard.press("Escape");
+    assert.equal(await visible(page, "#orb-btn-target"), false);
+    assert.equal(await page.getAttribute("#btn-rail-more", "aria-expanded"), "false");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "btn-rail-more");
+    await page.click("#btn-rail-more");
+    await page.click("#orb-btn-light");
+    assert.equal(await visible(page, "#orbit-tools"), false);
 
     await page.evaluate(() => document.getElementById("btn-mode-3d").click());
     await page.waitForTimeout(800);
@@ -374,7 +384,7 @@ test("orbit tools fold behind one button; a star card offers its sound", { skip,
     assert.equal(await page.evaluate(() => window.SkyPhysicsAudio.getState().physicsKey), "star:Vega");
     assert.deepEqual(errors, []);
     await page.close();
-  } finally { await browser.close(); }
+  } finally { await browser.close(); await srv.close(); }
 });
 
 test("travel planner: the 🚀 Du hành button is in view on a small phone", { skip, timeout: 120000 }, async () => {

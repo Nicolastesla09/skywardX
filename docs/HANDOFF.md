@@ -1,5 +1,11 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-186 · Bảng tùy chọn hành tinh
+
+Bản chơi Starflight đầu tiên được đẩy ở `78536ae`. Đã thử riêng bước nhảy thường có hiệu ứng (EN), hai ngón qua Chromium CDP, hủy chạm, phanh về 0 và bay liên tục từ Proxima về Trái Đất. Kiểm tra Chromium riêng của SKY-185 (giảm chuyển động) cũng đạt. Ảnh galaxy và tunnel trong docs/verification/sky-185.
+
+Đã gom các công cụ quỹ đạo và Thí nghiệm thành một bảng dưới, giữ nút gốc và trả focus khi đóng. Test trình duyệt `orbit tools fold` qua HTTP đạt. Ảnh orbit-open và orbit-closed trong cùng thư mục. Không dùng file:// trong môi trường Chromium này. Bước tiếp theo là hoạt động khám phá tự chọn, sau đó chạy lại gate cho toàn bộ thay đổi.
+
 ## SKY-185 · Bay liên sao — chủ dự án yêu cầu Codex trực tiếp làm tiếp
 
 Không cần đợi Antigravity. Dùng nhánh `feat/sky-183-starflight`. Kế hoạch `7a011c1`, lõi điều hướng `e311e6e`. Trạng thái ở đây thay thế phần “lúc tách nhánh” bên dưới.

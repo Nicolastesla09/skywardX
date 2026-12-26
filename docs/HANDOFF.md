@@ -1,5 +1,9 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-190 · Mô hình và hành trình
+
+Kế hoạch `3e78f43`. Đã tạo bốn mẫu bằng Blender 4.3.2 và hồ sơ phóng. Ba bài trong `node tests/nemo.test.mjs` đạt. Chưa nối giao diện. Tiếp theo sửa `assets/starflight/exterior.mjs:20`, chạy `node tests/starflight.test.mjs`.
+
 ## SKY-189 · Point Nemo
 
 Codex trực tiếp thực hiện trên `feat/sky-183-starflight`, tiếp tục từ SKY-188 `d1bf85b`. [Prompt và kế hoạch](POINT-NEMO.md). Bước tiếp theo là tạo `tools/models/starflight/fleet.py` và chạy `blender -b -t 2 -P tools/models/starflight/fleet.py`. Không sửa mô hình cũ của Journey.

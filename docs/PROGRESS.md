@@ -179,3 +179,4 @@
 
 ### SKY-183 — Interstellar exploration
 Earth orbit replaces the Moon as the starting point. See the top of docs/HANDOFF.md for priorities and acceptance checks on feat/sky-183-starflight.
+- SKY-184 navigation core and five deterministic tests passed. UI pending.

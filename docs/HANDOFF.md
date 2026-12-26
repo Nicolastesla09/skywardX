@@ -16,6 +16,10 @@
 6. **UI còn lại.** Gom cụm Fold / Worlds / Real Lit / Real-time / Experiments trong index.html thành bảng tùy chọn. Giữ điều khiển thiết yếu và focus bàn phím. Bổ sung bố trí tay trái, độ nhạy, gamepad, gyro tùy chọn, camera ngoài tàu, trợ lái và mô phỏng quán tính nâng cao. Mở rộng tới vành đai Sao Thổ và lỗ sâu sau khi chơi tự do đạt yêu cầu. Vẫn còn lỗi va chạm ở vách nghiêng SKY-182 trong STATE.md.
 7. **Bằng chứng.** Chụp gameplay thật trước và sau, kiểm tra console / network, kiểm thử VI/EN, 360°, đi ngược, hủy giữa đường, mất focus, tải lỗi và quay về. Đo p95 frame time và bộ nhớ 20 phút trên Android thật (mục tiêu 30 FPS), desktop (60 FPS). Không suy FPS điện thoại từ SwiftShader. Chạy gate AGENTS.md, mobile build và browser trước khi đề nghị merge. Mỗi mốc ghi SHA, tồn đọng và lệnh tiếp theo ở đầu file.
 
+### Checkpoint SKY-184
+
+Kế hoạch 7a011c1. Đã viết navigation.mjs và 5 test, chạy bằng `node tests/starflight.test.mjs`. Tiếp theo tạo starflight.html và assets/starflight/main.mjs, thử qua `python3 -m http.server 8080`. Chưa có UI ở mốc này.
+
 ### Trạng thái lúc tách nhánh
 
 Đã kiểm tra mã nguồn. Journey phụ thuộc tiến độ tuyến trong assets/journey/flight.js. Explore có lái thủ công nhưng vận tốc luôn dương trong assets/explore/terrain.js. Nebula có 6 thể tích khí nhưng khóa phạm vi. Bắt đầu tại assets/starflight/navigation.mjs. Lệnh thử tiếp theo sau khi tạo test là `node --test tests/starflight.test.mjs`.

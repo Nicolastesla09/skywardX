@@ -823,6 +823,8 @@
   <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/dso.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
+  <link rel="stylesheet" href="./assets/orbit-tools.css" />
+  <script src="./assets/orbit-tools.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -1317,6 +1319,9 @@
               </div>
             </div>
 
+            <dialog id="orbit-tools" aria-labelledby="orbit-tools-title">
+              <header><h2 id="orbit-tools-title">Góc nhìn hành tinh</h2><button id="orbit-tools-close" type="button" aria-label="Đóng">×</button></header>
+            </dialog>
             <!-- Floating Sky Tools & Layers Popover -->
             <div id="sky-tools-popover" class="hidden absolute top-10 right-24 w-64 max-w-[calc(100vw-7rem)] p-3 rounded-2xl glass-hud border border-gold/40 shadow-2xl z-30 space-y-2.5">
               <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[rgba(244,240,232,0.12)]">
@@ -11609,6 +11614,7 @@
       function railModeGroup() {
         return ["sky-right-cockpit-group", "sky-right-orbit-group", "sky-right-system-group"].map((id) => $(id)).find((g) => g && !g.classList.contains("hidden")) || null;
       }
+      let orbitTools;
       function syncRailMore() {
         const rail = $("sky-right-rail"), btn = $("btn-rail-more"); if (!rail || !btn) return;
         const g = railModeGroup();
@@ -11616,7 +11622,9 @@
         const open = storageGet(RAIL_KEY) === "1";
         rail.classList.toggle("rail-collapsed", !open);
         btn.classList.toggle("hidden", !g);
-        if (!g) return;
+        const surface = g === $("sky-right-orbit-group");
+        if (orbitTools) orbitTools.update(surface, state.lang === "en");
+        if (!g || (surface && orbitTools)) return;
         const n = g.querySelectorAll("button:not(.hidden):not([hidden])").length;
         const txt = open ? (state.lang === "en" ? "✕ Fold" : "✕ Thu gọn") : (state.lang === "en" ? `☰ Tools (${n})` : `☰ Công cụ (${n})`);
         if (btn.textContent !== txt) btn.textContent = txt;
@@ -11636,6 +11644,7 @@
         if (l && l.textContent !== txt) l.textContent = txt;
       }
       function railMoreInit() {
+        if (window.SkyOrbitTools) orbitTools = window.SkyOrbitTools(document, syncRailMore);
         on("sys-btn-time", "click", (e) => {
           e.stopPropagation();
           const S = SHEETS.system; if (!S) return;
@@ -11644,6 +11653,10 @@
         });
         on("btn-rail-more", "click", (e) => {
           e.stopPropagation();
+          if (orbitTools && railModeGroup() === $("sky-right-orbit-group")) {
+            orbitTools.show();
+            return;
+          }
           storageSet(RAIL_KEY, storageGet(RAIL_KEY) === "1" ? "0" : "1");
           syncRailMore();
         });

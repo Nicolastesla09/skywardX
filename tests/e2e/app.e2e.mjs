@@ -350,18 +350,28 @@ test("guide bar sits at the bottom; mute keeps text, Aa hides it", { skip, timeo
 });
 
 test("orbit tools fold behind one button; a star card offers its sound", { skip, timeout: 120000 }, async () => {
-  const browser = await chromium.launch();
+  const srv = await serveRepo(), browser = await chromium.launch();
   try {
-    const { page, errors } = await openApp(browser);
+    const { page, errors } = await openSky(browser, srv.url, 390, 800);
     await page.evaluate(() => document.getElementById("btn-mode-orbit").click());
     await page.waitForTimeout(1500);
     assert.equal(await visible(page, "#btn-rail-more"), true);
     assert.equal(await visible(page, "#orb-btn-target"), false, "orbit tools start folded");
+    if (process.env.SKY_ORBIT_SHOTS) await page.screenshot({path:"/tmp/orbit-closed.jpg"});
     await page.click("#btn-rail-more");
     await page.waitForTimeout(200);
     assert.equal(await visible(page, "#orb-btn-target"), true, "the button unfolds them");
     assert.equal(await page.getAttribute("#btn-rail-more", "aria-expanded"), "true");
-    assert.equal(await page.evaluate(() => localStorage.getItem("skyward_rail_open_v1")), "1");
+    assert.equal(await visible(page, "#orbit-tools"), true);
+    assert.equal(await page.isVisible("#orbit-tools #btn-lab"), true);
+    if (process.env.SKY_ORBIT_SHOTS) await page.screenshot({path:"/tmp/orbit-open.jpg"});
+    await page.keyboard.press("Escape");
+    assert.equal(await visible(page, "#orb-btn-target"), false);
+    assert.equal(await page.getAttribute("#btn-rail-more", "aria-expanded"), "false");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "btn-rail-more");
+    await page.click("#btn-rail-more");
+    await page.click("#orb-btn-light");
+    assert.equal(await visible(page, "#orbit-tools"), false);
 
     await page.evaluate(() => document.getElementById("btn-mode-3d").click());
     await page.waitForTimeout(800);
@@ -374,7 +384,7 @@ test("orbit tools fold behind one button; a star card offers its sound", { skip,
     assert.equal(await page.evaluate(() => window.SkyPhysicsAudio.getState().physicsKey), "star:Vega");
     assert.deepEqual(errors, []);
     await page.close();
-  } finally { await browser.close(); }
+  } finally { await browser.close(); await srv.close(); }
 });
 
 test("travel planner: the 🚀 Du hành button is in view on a small phone", { skip, timeout: 120000 }, async () => {
@@ -2277,6 +2287,7 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.motion), false);
     assert.deepEqual(glErr, [], "no shader errors");
     assert.deepEqual(errors, []);
+    await page.close(); // Release the phone WebGL renderer before opening the desktop scene.
 
     // SKY-099: a PC window — the info card is a right-hand column and the focus moves into the free part
     const pc = await openApp(browser, { width: 1600 });
@@ -2287,7 +2298,12 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     await p2.click("#btn-toggle-fullscreen");   // a PC window shows the app in a phone frame until full screen
     await p2.waitForTimeout(600);
     await p2.evaluate(() => window.__skyDebug.openSystem({ select: "Saturn", focus: true }));
-    await p2.waitForTimeout(3000);
+    // On software WebGL the first frame alone can take longer than three seconds.
+    // Wait for renderSystem to finish the focus transition, independent of the layout assertion.
+    await p2.waitForFunction(() => {
+      const scene = window.SkyWebGLEngine.system;
+      return scene?.focusId === "Saturn" && scene.lastTs >= scene.focusSnapAt;
+    });
     const card = await p2.evaluate(() => { const r = document.getElementById("sys-card").getBoundingClientRect(), g = document.getElementById("sky-stage").getBoundingClientRect(); return { l: r.left, w: r.width, sl: g.left, sw: g.width, hidden: document.getElementById("sys-card").classList.contains("hidden") }; });
     assert.ok(card.hidden || (card.w <= 0.5 * card.sw && card.l > card.sl + card.sw / 2), "the card keeps to the right of the scene: " + JSON.stringify(card));
     const sat = await p2.evaluate(() => window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === "Saturn"));
@@ -5373,4 +5389,224 @@ test("SKY-178: the orb sits in the middle of the tabs and asks what to do, and a
     assert.equal((await rects(pc, ["app-bottom-nav"]))["app-bottom-nav"].w, 440);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
+});
+
+async function boardAndLaunch(page){
+  await page.waitForSelector("#board");
+  assert.equal(await page.isVisible("#map"),false);
+  assert.equal(await page.isVisible("#ignite"),false);
+  await page.tap("#board");
+  await page.tap("#ignite");
+  await page.tap("#advance");
+  await page.waitForFunction(()=>document.querySelector("#location").textContent.length>0);
+}
+
+test("SKY-185: interstellar map cancels, plots, jumps to a nebula and returns to Earth", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: {width:390,height:844}, hasTouch:true, reducedMotion:"reduce", serviceWorkers:"block" });
+    page.setDefaultTimeout(90000);
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("response",r=>{if(r.status()>=400) errors.push(r.url())});
+    page.on("console",m=>{if(m.type()==="error") errors.push(m.text())});
+    await page.goto(new URL("journey.html?lang=vi", srv.url).href);
+    await page.tap("#starflight");
+    await boardAndLaunch(page);
+    await page.waitForSelector("#loading",{state:"hidden"});
+    assert.equal(await page.textContent("#location"),"Trái Đất");
+    await page.tap("#map");
+    await page.tap("#clouds");
+    await page.tap("[data-id=M42]");
+    await page.tap("#atlas .close");
+    assert.equal(await page.textContent("#location"),"Trái Đất");
+    await page.tap("#map");
+    await page.tap("#clouds");
+    await page.tap("[data-id=M42]");
+    assert.equal(await page.inputValue("#vessel"),"pelagos");
+    await page.selectOption("#vessel","nautilus");
+    assert.ok(await page.isDisabled("#jump") && await page.isDisabled("#fly"));
+    await page.selectOption("#vessel","pelagos");
+    await page.tap("#jump");
+    await page.waitForFunction(()=>document.querySelector("#location").textContent.includes("M42"));
+    await page.waitForFunction(()=>performance.getEntriesByType("resource").some(r=>r.name.includes("M42-m.webp")&&r.responseEnd));
+    await page.setViewportSize({width:844,height:390});
+    await page.tap("#map");
+    await page.tap("#stars");
+    await page.tap("[data-id=earth]");
+    await page.tap("#jump");
+    await page.waitForFunction(()=>document.querySelector("#location").textContent==="Trái Đất");
+    await page.tap("#options");
+    assert.ok(await page.isVisible("#surface"));
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-187: ASTRA asks first, records two observations and waits for explicit speech input", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport:{width:768,height:420},hasTouch:true,reducedMotion:"reduce",serviceWorkers:"block"});
+    const errors=[];
+    page.setDefaultTimeout(120000);
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    await page.addInitScript(()=>{
+      window.micCount=0;
+      window.SpeechRecognition=class {
+        start(){
+          window.micCount++;
+          const result=[{transcript:"Proxima",confidence:1}];
+          result.isFinal=true;
+          setTimeout(()=>{this.onresult({results:[result]});this.onend()},60);
+        }
+        stop(){}
+        abort(){}
+      };
+    });
+    await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    await boardAndLaunch(page);
+    for(const star of ["Proxima Centauri","Sirius"]){
+      await page.tap("#accept");
+      assert.ok((await page.innerText("#destination")).includes(star));
+      await page.tap("#jump");
+      await page.waitForFunction(id=>document.querySelector("#location").textContent===id,star);
+      assert.match(await page.innerText("#mode"),star==="Sirius"?/mobula/i:/nautilus/i);
+      await page.tap("#scan");
+      await page.waitForFunction(()=>document.querySelector("#scan").textContent==="Đã quét");
+    }
+    await page.reload();
+    await page.waitForSelector("#loading",{state:"hidden"});
+    await page.tap("#options");
+    assert.match(await page.innerText("#logTitle"),/1\/3/);
+    await page.tap("#askTitle");
+    await page.fill("#question","M42 cách bao xa?");
+    await page.tap("#submit");
+    assert.match(await page.innerText("#response"),/M42/);
+    assert.equal(await page.evaluate(()=>window.micCount),0);
+    await page.tap("#mic");
+    await page.waitForFunction(()=>document.querySelector("#response").textContent.includes("Proxima"));
+    assert.equal(await page.evaluate(()=>window.micCount),1);
+    await page.tap("#askMap");
+    assert.equal(await page.innerText("#destination"),"Proxima Centauri");
+    await page.tap("#atlas .close");
+    assert.equal(await page.textContent("#location"),"Sirius");
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-188: external view loads on demand, keeps the destination and recovers from a missing hull", {skip,timeout:240000},async()=>{
+  const srv=await serveRepo(), browser=await chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,serviceWorkers:"block"});
+    page.setDefaultTimeout(90000);
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    let requests=0;
+    await page.route("**/fleet/pelagos.skm",route=>{
+      requests++;
+      // The first download has corrupt content. A second request gets the original model.
+      return requests===1?route.fulfill({status:200,body:"unavailable"}):route.continue();
+    });
+    await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    await boardAndLaunch(page);
+    await page.waitForSelector("#loading",{state:"hidden"});
+    const view=id=>page.waitForSelector('#space[data-view="'+id+'"]');
+    await view("cabin");
+    assert.equal(requests,0);
+    await page.tap("#options");
+    await page.tap("#external");
+    await page.waitForFunction(()=>document.getElementById("words").textContent.includes("Không tải được mẫu tàu"));
+    await view("cabin");
+    await page.keyboard.press("c");
+    await view("external");
+    await page.keyboard.press("c");
+    await view("clear");
+    await page.keyboard.press("c");
+    await view("cabin");
+    await page.keyboard.press("c");
+    await view("external");
+    await page.tap("#options");
+    assert.equal(await page.getAttribute("#external","aria-pressed"),"true");
+    await page.tap("#cabin");
+    await view("cabin");
+    assert.equal(await page.textContent("#location"),"Trái Đất");
+    assert.equal(requests,2);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();await srv.close()}
+});
+
+test("SKY-192: Nemo launch proceeds through peak load and orbital insertion before exploration", {skip,timeout:300000},async()=>{
+  const srv=await serveRepo(), browser=await chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:740,height:390},hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("response",r=>{if(r.status()>=400)errors.push(r.url())});
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    page.setDefaultTimeout(140000);
+    await page.goto(new URL("starflight.html?lang=en",srv.url).href);
+    await page.waitForSelector("#board");
+    assert.ok(await page.isChecked("#motion"));
+    assert.ok(await page.isDisabled("#vibe"));
+    await page.keyboard.press("j");
+    assert.equal(await page.isVisible("#atlas"),false);
+    await page.tap("#launchMute");
+    assert.equal(await page.getAttribute("#launchMute","aria-pressed"),"false");
+    await page.tap("#board");await page.tap("#unseat");
+    await page.tap("#board");await page.tap("#ignite");
+    await page.waitForFunction(()=>document.querySelector("#phase").textContent==="Peak dynamic pressure");
+    assert.equal(await page.isVisible("#map"),false);
+    await page.waitForFunction(()=>document.querySelector("#phase").textContent==="Building orbital speed");
+    assert.ok(parseFloat(await page.textContent("#km"))>=100);
+    await page.waitForSelector("#map");
+    await page.waitForFunction(()=>document.querySelector("#location").textContent==="Earth");
+    await page.keyboard.press("Space");
+    assert.equal(await page.isVisible("#atlas"),false);
+    assert.ok(await page.evaluate(()=>document.querySelector("#advance").onclick===null));
+    await page.tap("#options");await page.tap("#relaunch");
+    await page.waitForSelector("#board");
+    assert.equal(await page.getAttribute("#launchMute","aria-pressed"),"false");
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();await srv.close()}
+});
+
+test("SKY-193: living shell seals and regrows on the real mesh and remembers a trait", {skip,timeout:240000},async()=>{
+  const srv=await serveRepo(),browser=await chromium.launch();
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:"block"});
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("response",r=>{if(r.status()>=400)errors.push(r.url())});
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    page.setDefaultTimeout(90000);
+    await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    await boardAndLaunch(page);
+    async function inspect(){
+      await page.tap("#options");await page.tap("#shellButton");
+      await page.waitForSelector("#tissue[open]");
+      assert.equal(await page.isVisible("#map"),false);
+      assert.ok(await page.evaluate(()=>document.querySelector("#tissue").scrollWidth<=innerWidth));
+    }
+    await inspect();
+    assert.equal(await page.innerText("#strengthValue"),"100%");
+    await page.tap("#impact");
+    await page.waitForSelector('#tissue[data-phase="seal"]');
+    assert.ok(await page.evaluate(()=>document.querySelector("#strength").value<100));
+    await page.waitForSelector('#tissue[data-phase="regrow"]');
+    await page.waitForSelector('#tissue[data-phase="whole"]');
+    assert.match(await page.textContent("#memory"),/1\/5/);
+    await page.tap("#shield");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#map");
+    await page.reload();
+    await page.waitForSelector("#loading",{state:"hidden"});
+    await page.setViewportSize({width:740,height:390});
+    await inspect();
+    assert.equal(await page.getAttribute("#shield","aria-pressed"),"true");
+    assert.match(await page.textContent("#memory"),/1\/5/);
+    await page.tap("#tissueExit");
+    await page.waitForSelector("#map");
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();await srv.close()}
 });

@@ -64,6 +64,15 @@
     $("s-lang").textContent = lang === "vi" ? "EN" : "VI"; $("s-lang").setAttribute("aria-label", X(WORDS.lang));
     for (const id of ["s-go", "s-hard", "s-how", "s-modes", "s-all"]) $(id).hidden = true;
     const box = $("s-chapters"); box.hidden = false; box.textContent = "";
+    const flight = document.createElement("button");
+    flight.type = "button";
+    flight.id = "starflight";
+    const title = document.createElement("b"), line = document.createElement("span");
+    title.textContent = lang === "vi" ? "Bay liên sao" : "Interstellar flight";
+    line.textContent = lang === "vi" ? "Tự lái từ Trái Đất, chọn sao hoặc tinh vân trên bản đồ." : "Pilot from Earth. Pick a star or nebula on the chart.";
+    flight.append(title, line);
+    flight.onclick = () => { location.href = "./starflight.html?lang=" + lang; };
+    box.appendChild(flight);
     for (const c of order(store(LAST))) {
       const el = document.createElement("button"); el.type = "button"; el.dataset.ch = c.id;
       const n = best(store(BEST), c.key);

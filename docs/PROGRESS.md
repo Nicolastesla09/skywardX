@@ -176,3 +176,17 @@
 3. Configure Worker secrets (`JWT_SECRET`, `GOOGLE_WEB_CLIENT_SECRET`) and vars (`GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `ALLOWED_ORIGIN`) and deploy Worker.
 4. Netlify is deleted. The site is `https://skywardx.pages.dev`; follow the ordered checklist in `docs/CLOUDFLARE.md` (D1 migrations, Google redirect URI, Worker deploy, Pages service binding `API`, merge).
 5. Verify Google Sign-In with `lengocson0309@gmail.com` on real web & Android device (Founder acceptance checklist).
+
+### SKY-183 — Interstellar exploration
+Earth orbit replaces the Moon as the starting point. See the top of docs/HANDOFF.md for priorities and acceptance checks on feat/sky-183-starflight.
+- SKY-184 navigation core and five deterministic tests passed. UI pending.
+- SKY-185 Starflight playable in its own cockpit with Earth, nearby stars and nebulae. 647 project tests passed. See docs/verification/sky-185 and HANDOFF for limitations.
+- SKY-186 Surface viewer tool sheet. Chromium tested open, keyboard dismissal, focus return and light action.
+- SKY-187 ASTRA text and opt-in voice questions, optional survey pairs and local journal, handedness, tilt and sensitivity. Passed 650 project tests serially, 24 account, 10 subscription, content checks, web and mobile builds, and 3 targeted browser tests. See [guide and gameplay capture](verification/sky-187/README.md). Real-device measurements and voice checks remain open.
+- SKY-188 Cockpit, chase and unobstructed camera modes. Reused the Journey hull and engine rig on demand. Passed 652 project tests in serial, 24 account, 10 subscription, content checks, both builds and 4 targeted Chromium scenarios including recovery from a corrupt model. [Captured video and screenshots](verification/sky-188/README.md).
+- SKY-189 Point Nemo brief and acceptance plan. Start from `d1bf85b`, preserving the original Journey scenes.
+- SKY-190 Built Elytra, Nautilus, Mobula and Pelagos, launch profile and passage budgets. Three tests passed. Integration pending.
+- SKY-191 New bridge and external fleet, ship-aware map budgets, transfer on cruise or jump. Verified in Chromium with three destinations and out-of-range selection. See docs/verification/sky-191.
+- SKY-192 Asteria sea launch, seven pairs of clamps, Elytra seat and ignition, atmospheric pressure driving wind and vibration, simulated insertion and transfer to Pelagos. Fixed automatic save on deliberate relaunch. Passed 656 serial tests, 24 account, 10 subscription, content checks and both builds. Four selected Chromium scenarios passed, including fresh runs of SKY-187 and SKY-192 after the relaunch fix. [45-second capture, before/after and test evidence](verification/sky-192/README.md). Physical phone checks and continuous docking remain open.
+- SKY-193 Rebuilt four hulls in Blender and added Akasha traits, damage, two-stage repair, per-vessel memory and a close-up inspection mode. Passed 661 serial project tests, 24 account and 10 subscription tests, content checks, web and mobile builds, asset parity and four Chromium scenarios. [Recording and evidence](verification/sky-193/README.md). Actual phone measurements remain open.
+- SKY-194 Stabilized the desktop Saturn layout check by releasing the phone WebGL page and waiting for the renderer's focus deadline. The card and planet assertions are unchanged. The complete SKY-095…100 scenario passed locally over loopback HTTP. [Saturn capture](verification/sky-194/pc-saturn.png). The 661 project tests, account and subscription tests, content checks and builds passed.

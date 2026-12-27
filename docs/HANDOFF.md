@@ -1,5 +1,128 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-194 · Kiểm tra vị trí Sao Thổ trên máy tính
+
+[PR #102](https://github.com/Nicolastesla09/skywardX/pull/102) gồm toàn bộ Starflight, vỏ sống ở `d944696` và bài thử ổn định camera. Tra SHA của bài thử bằng `git log -1 --format=%h -- tests/e2e/app.e2e.mjs`. Các mục tiếp theo là lịch sử. [Video và ảnh lớp vỏ](verification/sky-193/README.md).
+
+Tại `tests/e2e/app.e2e.mjs:2290` đóng trang điện thoại sau khi kiểm tra, tại `:2302` chờ khung hình đã lấy nét Sao Thổ theo `assets/sky-webgl.js:5351`. CI trước đó đo x ≈ 1.145 khi thẻ bắt đầu ở x = 1.070. Khi theo dõi từng khung hình ở 1.600 × 900, khung đầu cũng ở 1.145, khung tiếp theo ở 654, sau đó về gần 542. [Ảnh sau khi camera lấy nét](verification/sky-194/pc-saturn.png). Giữ nguyên kiểm tra vị trí và giới hạn thời gian. Không thay đổi mã hiển thị của ứng dụng.
+
+```sh
+git status -sb && git log -2 --oneline
+node --test --test-name-pattern='SKY-095.*axes turn fully off' tests/e2e/app.e2e.mjs
+```
+
+## SKY-193 · Vỏ sống Akasha
+
+Mốc trước `3d9b912` trên `feat/sky-183-starflight`. Chủ dự án yêu cầu Codex tự viết và tích hợp toàn bộ Starflight vào main qua pull request. Xem commit vỏ sống bằng `git log -1 --format=%h -- assets/starflight/living.mjs`. [Kịch bản](POINT-NEMO.md) · [Cách chơi, video và hình trước/sau](verification/sky-193/README.md) · [Kiến trúc](ADR-002-starflight.md). Các mục phía dưới là lịch sử trước khi tích hợp.
+
+- Từ Hành trình → Bay liên sao, vào ghế, phóng, rồi chọn ☰ → Vỏ sống → Thử va chạm. Chọn đặc tính giả tưởng Vảy giáp hoặc Tái sinh. Mỗi hạm giữ trạng thái độc lập trong phiên. Ký ức tăng khi hoàn tất phục hồi, tối đa năm lần. Chỉ số là quy ước game.
+- Bốn lưới trong `assets/starflight/fleet` được tạo bằng `blender -b -t 2 --python-exit-code 1 -P tools/models/starflight/fleet.py`. Mỗi lưới dưới 30.000 tam giác. Các lớp gân, vây và vành có hình học riêng. Màu, vết rách và đường khép nằm trong `assets/starflight/nacre.mjs`. Chưa mô phỏng thủng lưới, tải phá hủy hoặc vật liệu thực.
+- Logic nằm ở `assets/starflight/living.mjs:20`, kiểm tra cận cảnh ở `assets/starflight/inspection.mjs:4`, khôi phục phiên ở `assets/starflight/main.mjs:296` và vòng lặp ở `:375`. Tiếp theo đo máy Android thật khi thử va chạm liên tục, đổi góc nhìn và đổi hạm. Cần kiểm tra FPS, nhiệt, rung, âm thanh và mic. Cảnh chuyển từ Elytra lên Pelagos vẫn dùng cú cắt.
+
+```sh
+git status -sb && git log -3 --oneline
+node --test tests/living.test.mjs tests/nemo.test.mjs tests/starflight.test.mjs
+node --test --test-name-pattern='SKY-185|SKY-187|SKY-188|SKY-192|SKY-193' tests/e2e/app.e2e.mjs
+```
+
+## SKY-192 · Từ Điểm Nemo đến đài chỉ huy
+
+Bản hiện hành trên `feat/sky-183-starflight`. Chủ dự án yêu cầu Codex trực tiếp làm tiếp. Các mục phía dưới là nhật ký các mốc cũ. Mốc gốc `d1bf85b` → [kịch bản và kế hoạch](POINT-NEMO.md) `3e78f43` → bốn mẫu Blender và hồ sơ bay `4bc6288` → đài chỉ huy và chọn hạm `eab8fe4`. Tra mã commit của cảnh phóng bằng `git log -1 --format=%h -- assets/starflight/launch.mjs`. Chưa merge vào main hoặc phát hành.
+
+**Chơi thử** qua Hành trình → Bay liên sao → Vào ghế lái → Phóng tàu. [Video, ảnh và thao tác](verification/sky-192/README.md) · [Lý do thiết kế](ADR-002-starflight.md). Mở `/starflight.html?lang=vi` trong phiên mới để bắt đầu trên boong. Tải lại sau khi vào quỹ đạo sẽ tiếp tục phiên bay. Khi ở gần Trái Đất, dùng menu → Phóng lại từ Point Nemo để bắt đầu lại. Nhật ký quét được lưu riêng.
+
+- Cảnh phóng trong cùng ngữ cảnh WebGL với bản đồ sao. Tàu mẹ Asteria giữ lại 14 càng và sàn phóng. Tàu con Elytra lên quỹ đạo, rồi chuyển cảnh sang Pelagos. Lần đầu tải cần có tài nguyên Elytra. Nếu tải hỏng, app thông báo và cho bay ngay ở quỹ đạo.
+- Sau khi nhấn Phóng tàu, đoạn 36 giây nén thời gian tự điều khiển. Chỉ sau khi kết thúc hoặc tua mới mở điều khiển tự do và bản đồ. Tải khí động, tiếng gió và rung cùng lấy dữ liệu từ `assets/starflight/mission.mjs:37`. Qua 100 km chưa đạt vận tốc quỹ đạo. Khi ở độ cao 340 km và vận tốc ngang khoảng 7,7 km/s mới chuyển cảnh sang hạm ở xa Trái Đất hơn.
+- Chọn đích, đổi hạm đủ tầm rồi chọn Bay hoặc Nhảy. Bản đồ hiển thị thời gian lý tưởng, tách với tốc độ trò chơi. Phím C đổi góc nhìn. Lái tay ngắt bay hành trình. Bước nhảy, đổi hạm, tầm bay, vận tốc và thiết kế sinh học là giả tưởng. Chưa có phân tích khối lượng, nhiệt hoặc độ bền.
+- Phần tiếp theo nằm ở `assets/starflight/launch.mjs:69` (bàn giao), `:97` (máy quay), `assets/starflight/asteria.mjs:187` (tàu mẹ và tàu con) và `assets/starflight/main.mjs:283` (vào Starflight). Chưa có cảnh áp sát và ghép nối liền mạch giữa Elytra và Pelagos. Cần đo FPS, bộ nhớ và độ nóng trên máy Android thật trong 20 phút, kiểm tra rung, cảm biến, mic, giọng đọc VI/EN và độ trễ âm thanh khi ẩn tab. Chưa xuất APK hay thay thế các chuyến có sẵn của Journey.
+
+**Kiểm tra**. Đã qua 656 test dự án tuần tự, 24 test tài khoản, 10 test thuê bao, kiểm tra nội dung và địa điểm, build web và mobile. Sau khi sửa Phóng lại, đã chạy lại 15 test điều hướng và phóng, 10 test mobile và hai build. Các tệp hạm đội, mã và CSS khớp ở cả hai bản. HTML mobile dùng viewport-fit=contain theo cấu hình. Build mobile thiếu API đăng nhập và phản hồi. Bốn bài Chromium chọn lọc đã qua. Đã chạy lại SKY-187 và SKY-192 sau khi sửa sự kiện pagehide để tải lại thường giữ chuyến còn Phóng lại quay về boong. Xem [kết quả, ảnh và video](verification/sky-192/README.md).
+
+Chạy lại trong môi trường đã cài Chromium và Playwright
+
+```sh
+git status -sb && git log -5 --oneline
+node --test tests/nemo.test.mjs tests/starflight.test.mjs
+node --test --test-name-pattern='SKY-185|SKY-187|SKY-188|SKY-192' tests/e2e/app.e2e.mjs
+```
+
+## SKY-191 · Hạm đội và khoang lái
+
+Từ `4bc6288`, đã nối bản đồ, chọn hạm, đồng hồ, góc ngoài, lưu loại tàu theo phiên. Kiểm tra 14 test và thực hiện ba bước nhảy trên Chromium, kiểm tra khóa tầm M42. Ảnh ở docs/verification/sky-191. Tiếp theo thêm `assets/starflight/launch.mjs` và kiểm tra cả đường phóng.
+
+## SKY-190 · Mô hình và hành trình
+
+Kế hoạch `3e78f43`. Đã tạo bốn mẫu bằng Blender 4.3.2 và hồ sơ phóng. Ba bài trong `node tests/nemo.test.mjs` đạt. Chưa nối giao diện. Tiếp theo sửa `assets/starflight/exterior.mjs:20`, chạy `node tests/starflight.test.mjs`.
+
+## SKY-189 · Point Nemo
+
+Codex trực tiếp thực hiện trên `feat/sky-183-starflight`, tiếp tục từ SKY-188 `d1bf85b`. [Prompt và kế hoạch](POINT-NEMO.md). Bước tiếp theo là tạo `tools/models/starflight/fleet.py` và chạy `blender -b -t 2 -P tools/models/starflight/fleet.py`. Không sửa mô hình cũ của Journey.
+
+## SKY-188 · Starflight trên nhánh `feat/sky-183-starflight`
+
+Chủ dự án yêu cầu Codex trực tiếp lập kế hoạch và viết code. Các mục bên dưới ghi lại lịch sử. Gốc `main@dd9922b`, kế hoạch `7a011c1`, điều hướng `e311e6e`, khoang và bản đồ `78536ae`, bảng công cụ hành tinh `86c215e`. ASTRA và nhật ký `f9ccc90`. Tra SHA góc nhìn ngoài tàu bằng `git log -1 --format=%h -- assets/starflight/exterior.mjs`. Chưa merge hoặc phát hành.
+
+**Chơi thử** qua Hành trình → Bay liên sao hoặc `/starflight.html?lang=vi` trên máy chủ chứa nhánh này. [Ảnh và video ngoài tàu](verification/sky-188/README.md) · [Hướng dẫn, bản đồ và video trong khoang](verification/sky-187/README.md) · [quyết định kiến trúc](ADR-002-starflight.md).
+
+- Bắt đầu gần Trái Đất, tự lái sáu bậc tự do, chọn trong 106 vị trí sao gần và 6 tinh vân, ngắt chuyến hoặc xác nhận bước nhảy trên bản đồ. Có hai cần cảm ứng, đổi bên, đổi trục, độ nhạy và nghiêng máy tùy chọn.
+- ASTRA chủ động gợi ý, trả lời câu hỏi VI/EN theo danh mục, hiển thị phụ đề và đọc khi bật tiếng và thiết bị hỗ trợ. Chỉ nghe một câu sau khi người chơi nhấn Nói. Nhận giọng nói của hệ thống có thể dùng dịch vụ mạng. Câu nói không tự điều tàu. Giữ mốc giữa kính hai giây khi quét để lưu vào nhật ký máy. Ba cặp khám phá tùy chọn có lời so sánh.
+- Dùng phím C hoặc menu để đổi giữa khoang lái, ngoài tàu và toàn kính. Góc ngoài tải mẫu tàu Blender sẵn có của Journey khi cần. Có thể kéo để xoay quanh tàu, quan sát động cơ và trở lại buồng lái mà vẫn giữ hành trình. Tách độ nét lớp hiển thị khoang khỏi độ phân giải hiệu ứng nền trời.
+- Qua 652/652 test dự án khi chạy tuần tự, 24 account, 10 subscription, kiểm tra truyện và địa điểm, web build, mobile test và mobile web build. Test tính 400 ngày vượt ngưỡng 1,5 giây khi chạy song song cùng Chromium, đạt 457 ms ở lần chạy tuần tự mới nhất. Không đổi ngưỡng. Mobile build thiếu API đăng nhập và phản hồi.
+- Qua cả 4 bài Chromium được chọn cho công cụ quỹ đạo, bay, ASTRA và camera ngoài. Đã giả lập tệp thân tàu bị hỏng, tiếp tục lái trong khoang và tải lại thành công. Không chạy toàn bộ e2e. Giọng nói đầu vào dùng giả lập. Chưa xác minh mic, giọng đọc, cảm biến và hiệu năng trên Android thật. Video Chromium dựng từ khung hình ghi trong lúc chơi, tốc độ phát cố định.
+- Khoang 3D Three.js mới thuộc Starflight. Journey và Explore giữ nguyên chuyến cũ. Menu ở gần Trái Đất mở trang Hạ Long, chưa có hạ cánh liền mạch. Còn phần mỹ thuật khoang với mesh và vật liệu chi tiết, chuyển tiếp quỹ đạo ↔ mặt đất, gamepad, hội thoại ngoài danh mục và đo máy thật 20 phút. Xem tiêu chí trong kế hoạch gốc.
+
+**Điểm tiếp tục** sau checkpoint sạch ở `assets/starflight/main.mjs:41` (boot), `:59` (switchView) và `:148` (companion). Trước khi thay đổi tiếp, đo chuyến Trái Đất → Proxima → M42 → Trái Đất trên điện thoại, thử phanh, hủy cảm ứng và TTS. Chạy lại bằng Playwright có Chromium và các lệnh sau.
+
+```sh
+git status -sb && git log -6 --oneline
+node --test tests/starflight.test.mjs
+node --test --test-name-pattern='SKY-185|SKY-187|SKY-188|orbit tools fold' tests/e2e/app.e2e.mjs
+```
+
+---
+
+## SKY-186 · Bảng tùy chọn hành tinh
+
+Bản chơi Starflight đầu tiên được đẩy ở `78536ae`. Đã thử riêng bước nhảy thường có hiệu ứng (EN), hai ngón qua Chromium CDP, hủy chạm, phanh về 0 và bay liên tục từ Proxima về Trái Đất. Kiểm tra Chromium riêng của SKY-185 (giảm chuyển động) cũng đạt. Ảnh galaxy và tunnel trong docs/verification/sky-185.
+
+Đã gom các công cụ quỹ đạo và Thí nghiệm thành một bảng dưới, giữ nút gốc và trả focus khi đóng. Test trình duyệt `orbit tools fold` qua HTTP đạt. Ảnh orbit-open và orbit-closed trong cùng thư mục. Không dùng file:// trong môi trường Chromium này. Bước tiếp theo là hoạt động khám phá tự chọn, sau đó chạy lại gate cho toàn bộ thay đổi.
+
+## SKY-185 · Bay liên sao — chủ dự án yêu cầu Codex trực tiếp làm tiếp
+
+Không cần đợi Antigravity. Dùng nhánh `feat/sky-183-starflight`. Kế hoạch `7a011c1`, lõi điều hướng `e311e6e`. Trạng thái ở đây thay thế phần “lúc tách nhánh” bên dưới.
+
+- Mở `starflight.html?lang=vi` qua HTTP hoặc Hành trình → Bay liên sao. Đã nối vào bảng địa điểm Explore, web, SW và mobile. Trái Đất là gốc, 106 vị trí sao gần (gộp tọa độ trùng) và 6 tinh vân ESO. Mô hình đẹp hóa độ sâu và tỉ lệ, không dùng để suy ra bán kính, phổ hay tốc độ thật.
+- Bản đồ có tìm kiếm, hai phạm vi, toàn cảnh và ba hành động. Đánh dấu cho lái tay, Bay đến có thể ngắt, Nhảy đến là giả tưởng. WASD, mũi tên, Q/E, R/F, Space, J, hai cần cảm ứng và kéo để ngắm. ASTRA hỏi trước, chờ người chơi, TTS khi trình duyệt cho phép. Nhớ vị trí và nơi đã thăm trong session. Có liên kết từ menu ở Trái Đất tới Explore Hạ Long.
+- Đã chạy 647 test dự án, 24 account, 10 subscription, lint truyện, dữ liệu địa điểm, web build, mobile test và mobile web build. Playwright trên Chromium 390×844 và 844×390 thử Journey → bản đồ → M42 → Proxima → phanh → ngắt chuyến → về Trái Đất. Không có lỗi console, HTTP hoặc pageerror trong lượt cuối. Ảnh ở docs/verification/sky-185, before là Explore cũ. Build mobile không cấu hình API đăng nhập. Chưa thử điện thoại thật hoặc chạy toàn bộ e2e.
+- Còn việc ở các mục 3–7. Khoang mới chỉ dùng ở Starflight. Mới có câu hỏi theo kịch bản và nút, chưa có đối thoại tự do. Chưa có chuyển tiếp liền mạch xuống mặt đất, mô hình Blender, kiểm thử FPS phần cứng, quay video dài hay phát hành. Tiếp theo kiểm tra jump bình thường (lượt ảnh bật giảm chuyển động), cải thiện điều khiển và giao diện quỹ đạo.
+- Lệnh tiếp tục: `node --test tests/starflight.test.mjs && node --test --test-name-pattern='SKY-185' tests/e2e/app.e2e.mjs`. Điểm vào `assets/starflight/main.mjs` hàm boot. Xem `git log -4 --oneline` để lấy SHA của cập nhật cùng commit.
+
+## SKY-183 · Kế hoạch gốc về thăm dò liên sao
+
+**Nhánh làm việc** `feat/sky-183-starflight`, gốc `origin/main@dd9922b` gồm cả SKY-182. Chủ dự án yêu cầu Codex trực tiếp viết code và lưu từng mốc trên GitHub. Không sửa đè phiên khác, không merge hoặc deploy. Kiểm tra `git fetch origin && git status -sb && git log -5 --oneline` trước khi viết tiếp.
+
+**Quyết định sau khi rà lại prompt.** Dùng Trái Đất thay cho Mặt Trăng. Ưu tiên con tàu giữa các vì sao. Điểm bắt đầu là quỹ đạo Trái Đất, có đường về và lối xuống bề mặt. Hoãn dự án địa hình mới đến sau khi vòng chơi liên sao ổn. Không biến game thành phim 240 giây. Người chơi tự chọn đích, tự đổi ý, không có đồng hồ ép rời cảnh. Giữ Scenic / Challenge và các trang khoa học hiện có.
+
+### Thứ tự triển khai và cách nghiệm thu
+
+1. **SKY-184 · Lõi điều hướng.** Dùng HYG gần và tọa độ xích đạo từ danh mục hiện có, đổi sang trục thiên hà và năm ánh sáng. Tính lại khoảng cách từ tàu, kể cả khi đang giữa hai sao. Tách vị trí chính xác cao khỏi tọa độ GPU. Kiểm tra quay 180°, lùi, trượt ngang, phanh về 0, đứng yên lâu, ngắt bay tự động và đi ngược hành trình. Gắn nhãn tốc độ nén, kích thước và nhảy là mô phỏng.
+2. **SKY-185 · Bản chơi liên sao.** Từ Journey và Explore mở buồng lái mới. Nút nhảy luôn mở bản đồ trước, hiện vị trí, đường nối, đích và cự ly. Hủy phải giữ vị trí. Chọn bay liên tục hoặc xác nhận nhảy. Thử Trái Đất → Proxima → M42 → Trái Đất. Cần nhìn được thị sai, bề mặt sao, đi qua mây khí bằng tay, dừng và nhìn lại. Tái sử dụng FilmKit, NebulaCloud, ExploreJump và nguồn ảnh kèm repo. Có đường thoát khi mất mạng hoặc thiếu WebGL2.
+3. **Khoang và điều khiển.** Thay bảng đồng hồ cũ trong chế độ mới bằng khung kính có chiều sâu, vật liệu và đèn riêng, màn hình lấy số thật từ tàu. Giữ trường nhìn rộng. Kiểm tra hai ngón, mất pointer, chuyển tab, xoay màn hình, phím, giọng VI/EN, safe area, giảm chuyển động, nút ≥48 px. Nâng tiếp bằng mesh Blender có bo mép, UV, normal/AO bake, LOD và kiểm kê license nếu đo được cải thiện. Sau kiểm thử hãy tách giao diện dùng chung cho Explore/Journey.
+4. **ASTRA và kịch bản.** Sau thao tác mở tiếng, chủ động đề nghị một phát hiện, chấp nhận / từ chối bằng nút, nhớ nơi đã tới, không cướp tay lái. TTS cục bộ, phụ đề nếu thiếu giọng, tắt tiếng, không tự mở mic. Mở rộng bằng lựa chọn điều tra tín hiệu ở sao lân cận hoặc kiểm tra phổ tại tinh vân, nhật ký lưu cục bộ, ưu tiên cảnh báo, thỉnh thoảng im lặng. Không bịa phép đo. Thêm push-to-talk sau khi có đồng ý, không nhúng khóa dịch vụ.
+5. **Trái Đất.** Dùng terrain và DEM có sẵn. Chọn một địa điểm như Hạ Long, thử hạ xuống từ quỹ đạo, đáp, bay ngược, trở lại cùng tọa độ. Kiểm tra chênh cao va chạm, cây ba tầng LOD, nước, đá, sương, bóng tiếp xúc và hoàng hôn. Mục tiêu tiếp theo là chuyển cảnh liền mạch. Không tuyên bố đã bay liên tục từ quỹ đạo nếu chỉ liên kết trang.
+6. **UI còn lại.** Gom cụm Fold / Worlds / Real Lit / Real-time / Experiments trong index.html thành bảng tùy chọn. Giữ điều khiển thiết yếu và focus bàn phím. Bổ sung bố trí tay trái, độ nhạy, gamepad, gyro tùy chọn, camera ngoài tàu, trợ lái và mô phỏng quán tính nâng cao. Mở rộng tới vành đai Sao Thổ và lỗ sâu sau khi chơi tự do đạt yêu cầu. Vẫn còn lỗi va chạm ở vách nghiêng SKY-182 trong STATE.md.
+7. **Bằng chứng.** Chụp gameplay thật trước và sau, kiểm tra console / network, kiểm thử VI/EN, 360°, đi ngược, hủy giữa đường, mất focus, tải lỗi và quay về. Đo p95 frame time và bộ nhớ 20 phút trên Android thật (mục tiêu 30 FPS), desktop (60 FPS). Không suy FPS điện thoại từ SwiftShader. Chạy gate AGENTS.md, mobile build và browser trước khi đề nghị merge. Mỗi mốc ghi SHA, tồn đọng và lệnh tiếp theo ở đầu file.
+
+### Checkpoint SKY-184
+
+Kế hoạch 7a011c1. Đã viết navigation.mjs và 5 test, chạy bằng `node tests/starflight.test.mjs`. Tiếp theo tạo starflight.html và assets/starflight/main.mjs, thử qua `python3 -m http.server 8080`. Chưa có UI ở mốc này.
+
+### Trạng thái lúc tách nhánh
+
+Đã kiểm tra mã nguồn. Journey phụ thuộc tiến độ tuyến trong assets/journey/flight.js. Explore có lái thủ công nhưng vận tốc luôn dương trong assets/explore/terrain.js. Nebula có 6 thể tích khí nhưng khóa phạm vi. Bắt đầu tại assets/starflight/navigation.mjs. Lệnh thử tiếp theo sau khi tạo test là `node --test tests/starflight.test.mjs`.
+
+---
+
 ## Where the work is now (2026-12-24)
 
 Everything below that is "not merged" (SKY-117..154) is together on `feat/sky-138-integration`. Nothing is pushed or deployed.

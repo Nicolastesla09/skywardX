@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#03080e">
+<title>Starflight · SkywardX</title>
+<link rel="icon" href="./assets/icons/favicon-48.png">
+<link rel="stylesheet" href="./assets/fonts/fonts.css">
+<link rel="stylesheet" href="./assets/starflight/bridge.css">
+</head>
+<body class="launching">
+<canvas id="space" aria-hidden="true"></canvas>
+<header>
+  <a href="./journey.html" id="back" class="icon">←</a>
+  <div id="readout"><small id="mode"></small><strong id="location"></strong></div>
+  <button id="scan"></button>
+  <button id="options" class="icon" aria-label="Menu">☰</button>
+</header>
+<div id="radio" role="status" hidden><b>ASTRA</b><span id="words"></span>
+  <div id="answers"><button id="accept"></button><button id="decline"></button></div>
+</div>
+<div id="reticle" aria-hidden="true"></div>
+<div id="bearing" aria-hidden="true" hidden>▲</div>
+<progress id="progress" max="1" value="0" aria-labelledby="mode" hidden></progress>
+<div id="instruments"><span id="range"></span><span id="speed"></span></div>
+<div class="stick" id="translation"><i></i><small></small></div>
+<div class="stick" id="rotation"><i></i><small></small></div>
+<footer>
+  <button id="brake"></button>
+  <button id="map"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5"/></svg><span></span></button>
+</footer>
+<dialog id="atlas" aria-labelledby="mapTitle">
+  <div class="row"><h1 id="mapTitle"></h1><button class="icon close">×</button></div>
+  <div class="layout">
+    <section><canvas id="chart"></canvas><div id="scale"></div><button id="zoom"></button></section>
+    <aside>
+      <div class="row tabs"><button id="stars"></button><button id="clouds"></button></div>
+      <input type="search" id="search" autocomplete="off">
+      <div id="targets"></div>
+    </aside>
+  </div>
+  <div id="assignment">
+    <select id="vessel"></select>
+    <span id="estimate" role="status"></span>
+  </div>
+  <div id="route"><div><strong id="destination"></strong><small id="distance"></small></div>
+    <button id="track"></button><button id="fly"></button><button id="jump"></button>
+  </div>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="row"><h1 id="settingsTitle"></h1><button class="icon close">×</button></div>
+  <details id="askPanel">
+    <summary id="askTitle"></summary>
+    <form id="askForm"><input id="question" autocomplete="off" maxlength="140"><button id="submit"></button></form>
+    <p id="response" role="status"></p><button id="askMap" hidden></button>
+    <p id="privacy"></p><button id="mic"></button>
+  </details>
+  <div id="cameras" role="group">
+    <button id="cabin"></button><button id="external"></button><button id="clear"></button>
+  </div>
+  <button id="shellButton"></button>
+  <div class="settings-grid">
+    <button id="lang"></button><button id="sound"></button>
+    <button id="companion"></button>
+    <button id="hand"></button><button id="tilt"></button>
+    <button id="axes"></button><button id="sensitivity"></button>
+  </div>
+  <details><summary id="logTitle"></summary><div id="records"></div></details>
+  <button id="relaunch"></button>
+  <a id="surface" href="./explore.html?world=earth&amp;site=0"></a>
+  <p id="help"></p><p id="sources"></p>
+  <a href="./assets/catalog/CREDITS.md">HYG · CC BY-SA 4.0</a> · <a href="./assets/dso/CREDITS.md">ESO</a> · <a href="./assets/planets/CREDITS.md">Earth</a>
+</dialog>
+<dialog id="tissue" aria-labelledby="tissueTitle">
+  <div id="tissueTop">
+    <div><small id="hullNumber"></small><h1 id="tissueTitle"></h1><span id="memory"></span></div>
+    <div id="tissueMeters">
+      <div><span id="strengthLabel"></span> <b id="strengthValue"></b><meter id="strength" max="100" aria-labelledby="strengthLabel"></meter></div>
+      <div><span id="stockLabel"></span> <b id="stockValue"></b><meter id="stock" max="100" aria-labelledby="stockLabel"></meter></div>
+    </div>
+    <button id="tissueExit" class="icon close">×</button>
+  </div>
+  <div id="focusArea"><div id="repairPhase" role="status"></div></div>
+  <div id="traitControls">
+    <div><small id="traitLabel"></small><p id="traitInfo"></p></div>
+    <div role="group" aria-labelledby="traitLabel"><button id="shield"></button><button id="mend"></button></div>
+    <button id="impact"></button>
+  </div>
+</dialog>
+<div id="nemo" hidden>
+  <div id="launchTop">
+    <a id="exitPort" class="icon" href="./journey.html">←</a>
+    <span id="simLabel"></span>
+    <button id="launchMute"></button>
+  </div>
+  <div id="boarding">
+    <small id="port"></small>
+    <h1 id="launchTitle"></h1>
+    <div class="coordinates">48°52.6′ S &nbsp; 123°23.6′ W</div>
+    <p id="brief"></p>
+    <div id="comfort">
+      <label><input type="checkbox" id="motion"><span id="motionLabel"></span></label>
+      <label id="vibeWrap"><input type="checkbox" id="vibe"><span id="vibeLabel"></span></label>
+    </div>
+    <button id="board"></button>
+  </div>
+  <div id="chair" hidden>
+    <small>ELYTRA &nbsp; / &nbsp; 01</small>
+    <p id="seated"></p>
+    <div><button id="unseat"></button><button id="ignite"></button></div>
+  </div>
+  <div id="telemetry" hidden>
+    <div id="phase" role="status"></div>
+    <div id="flightData">
+      <div><small id="altLabel"></small><b id="km"></b></div>
+      <div><small id="velLabel"></small><b id="ms"></b></div>
+      <div><small id="loadLabel"></small><b id="pressure"></b></div>
+    </div>
+    <div id="ascentSkin"></div>
+    <progress id="meter" max="36" value="0" aria-labelledby="phase"></progress>
+  </div>
+  <button id="advance" hidden></button>
+</div>
+<div id="loading" role="status">SkywardX · Starflight</div>
+<script src="./assets/vendor/three.min.js"></script>
+<script src="./app/ui/voice-input.js"></script>
+<script src="./app/core/comfort.js"></script>
+<script src="./assets/catalog/near-stars.js"></script>
+<script src="./assets/films/kit.js"></script>
+<script src="./assets/nebula/list.js"></script>
+<script src="./assets/nebula/cloud.js"></script>
+<script src="./assets/explore/jump.js"></script>
+<script src="./assets/explore/sound.js"></script>
+<script src="./assets/story-player.js"></script>
+<script src="./assets/explore/tilt.js"></script>
+<script src="./assets/explore/copilot.js"></script>
+<script type="module" src="./assets/starflight/main.mjs"></script>
+</body>
+</html>

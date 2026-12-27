@@ -831,6 +831,7 @@
   <script src="./assets/my-sky/overlay.js"></script>
   <script src="./assets/my-sky/birth.js"></script>
   <script src="./assets/my-sky/birth-ui.js"></script>
+  <script src="./assets/my-sky/reflection.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -8499,13 +8500,16 @@
         if (emptyEl) emptyEl.classList.add("hidden");
         if (contentEl) contentEl.classList.remove("hidden");
 
-        const isEn = state.lang === "en";
+        const isEn = state.lang !== "vi";
         const parts = state.profile.dob.split("-").map(Number);
         const y = parts[0];
         const m = parts[1];
         const d = parts[2];
         const nb = btResolve(state.profile);
-        const natalDate = nb.timed ? new Date(nb.civil.y, nb.civil.m - 1, nb.civil.d, nb.h, nb.mi, 0) : new Date(y, m - 1, d, Number(state.profile.hourChi) * 2, 0, 0);
+        const bMs = (typeof myStarBirthMs === "function") ? myStarBirthMs(state.profile) : NaN;
+        const natalDate = Number.isFinite(bMs)
+          ? new Date(bMs)
+          : (nb.timed ? new Date(nb.civil.y, nb.civil.m - 1, nb.civil.d, nb.h, nb.mi, 0) : new Date(y, m - 1, d, Number(state.profile.hourChi) * 2, 0, 0));
         const natalSS = computeSolarSystem(natalDate, state.profile.lat, state.profile.lon);
 
         const aspects = [
@@ -8531,8 +8535,10 @@
         hits.slice(0, 5).forEach((h) => { score += Math.round(h.aspect.pts * (1 - h.orb / h.aspect.orb)); });
         score = Math.max(24, Math.min(97, score));
 
-        const top = hits[0] || { tk: "Jupiter", nk: "Sun", aspect: { name: "Tam hợp 120°", en: "Trine 120°", tone: "jade" }, orb: 1.8 };
-        const focusPlanet = liveSS.bodies[top.tk];
+        // SKY-208: Never fabricate a Jupiter-Sun 120° aspect when no real transit falls inside orb.
+        const top = hits.length ? hits[0] : null;
+        const focusKey = top ? top.tk : "Sun";
+        const focusPlanet = liveSS.bodies[focusKey];
         const tv = (state.tuviChart && state.tuviChart.napAm)
           ? state.tuviChart
           : computeEnhancedForPerson(state.profile);
@@ -8558,7 +8564,7 @@
         const gh = 8 + (seed % 10);
         const goldenHour = `${String(gh).padStart(2, "0")}:00 – ${String(gh + 2).padStart(2, "0")}:00`;
 
-        const baseVia = { score, top, focusKey: top.tk, color, goldenHour, dayCan, dayChi, dayHanh, lifePath, personalDay, hits };
+        const baseVia = { score, top, focusKey, color, goldenHour, dayCan, dayChi, dayHanh, lifePath, personalDay, hits };
         const ext = (window.SkyTuViEngine && window.SkyTuViEngine.buildDailyViaExtended)
           ? window.SkyTuViEngine.buildDailyViaExtended({
               profile: state.profile,
@@ -8575,7 +8581,7 @@
               goldenHour,
               now,
               computeSolarSystemFn: computeSolarSystem,
-            }, state.lang)
+            }, isEn ? "en" : "vi")
           : null;
         baseVia.extended = ext;
         state.dailyVia = baseVia;
@@ -8599,17 +8605,21 @@
         }
 
         setTxt("via-date-str", now.toLocaleDateString(isEn ? "en-US" : "vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }));
-        const aspName = isEn ? top.aspect.en : top.aspect.name;
         const fpName = objDisplayName(focusPlanet);
-        const npName = isEn ? PLANETS_META[top.nk].en : PLANETS_META[top.nk].vi;
-        setTxt("via-headline", isEn ? `${fpName} ${aspName} Natal ${npName}` : `${fpName} chiếu ${npName} (${aspName})`);
+        if (top) {
+          const aspName = isEn ? top.aspect.en : top.aspect.name;
+          const npName = isEn ? PLANETS_META[top.nk].en : PLANETS_META[top.nk].vi;
+          setTxt("via-headline", isEn ? `${fpName} ${aspName} Natal ${npName}` : `${fpName} chiếu ${npName} (${aspName})`);
+        } else {
+          setTxt("via-headline", isEn ? "Quiet transit sky today (no tight aspect)" : "Bầu trời quá cảnh hôm nay yên ắng (chưa có góc chiếu sát)");
+        }
 
         const dayCanChiEn = isEn && tvEn() ? tvEn().yearCanChi(dayCanIdx, dayChiIdx) : `${dayCan} ${dayChi}`;
         const dayHanhEn = isEn && tvEn() ? tvEn().hanh(dayHanh) : dayHanh;
         const safeUserHtml = `<span data-i18n-allow-vi="user">${escapeHtml(state.profile.name)}</span>`;
         setHtml("via-reading", isEn
-          ? `Day ${escapeHtml(dayCanChiEn)} (${escapeHtml(dayHanhEn)} Element) meets ${safeUserHtml}'s ${tv.activeDV.daiVan}y Major Decade in ${escapeHtml(palaceLabel(tv.activeDV.name))}. ${escapeHtml(fpName)} transiting ${escapeHtml(focusPlanet.sign.en)} creates ${score >= 75 ? "high-leverage clarity—stop overthinking and lock in your key move" : score >= 55 ? "steady traction—finish open loops before starting anything new" : "subtle friction—keep reactions short and protect your calendar"}.`
-          : `Hôm nay ngày ${escapeHtml(dayCan)} ${escapeHtml(dayChi)} (Hành ${escapeHtml(dayHanh)}), kết hợp Đại Vận ${tv.activeDV.daiVan}t tại cung ${escapeHtml(tv.activeDV.name)} (${escapeHtml(tv.activeDV.chi)}) của ${safeUserHtml}. ${escapeHtml(fpName)} đang đi qua ${escapeHtml(focusPlanet.sign.name)} tạo nhịp năng lượng ${score >= 75 ? "cực thuận lợi để chủ động chốt việc và mở rộng kết nối" : score >= 55 ? "ổn định, thích hợp xử lý dứt điểm việc cũ và giữ bình tĩnh" : "hơi căng thẳng nhẹ, nên đi chậm lại và tránh tranh luận không cần thiết"}.`
+          ? `Day ${escapeHtml(dayCanChiEn)} (${escapeHtml(dayHanhEn)} Element) meets ${safeUserHtml}'s ${tv.activeDV.daiVan}y Major Decade in ${escapeHtml(palaceLabel(tv.activeDV.name))}. ${top ? `${escapeHtml(fpName)} transiting ${escapeHtml(focusPlanet.sign.en)}` : `No major transit falls inside orb right now (${escapeHtml(fpName)} in ${escapeHtml(focusPlanet.sign.en)})`} — ${score >= 75 ? "steady clarity for calm focus." : score >= 55 ? "steady rhythm for finishing open loops." : "take extra care and keep decisions unhurried."}`
+          : `Hôm nay ngày ${escapeHtml(dayCan)} ${escapeHtml(dayChi)} (Hành ${escapeHtml(dayHanh)}), kết hợp Đại Vận ${tv.activeDV.daiVan}t tại cung ${escapeHtml(tv.activeDV.name)} (${escapeHtml(tv.activeDV.chi)}) của ${safeUserHtml}. ${top ? `${escapeHtml(fpName)} đang đi qua ${escapeHtml(focusPlanet.sign.name)}` : `Chưa có góc chiếu quá cảnh nào lọt ngưỡng (${escapeHtml(fpName)} tại ${escapeHtml(focusPlanet.sign.name)})`} — ${score >= 75 ? "nhịp rõ ràng để tập trung việc quan trọng." : score >= 55 ? "nhịp ổn định, thích hợp hoàn thiện việc cũ." : "nên đi chậm và kiểm tra kỹ trước khi quyết định."}`
         );
 
         if (ext) {
@@ -8693,12 +8703,14 @@
         setTxt("via-lifepath", isEn ? `Life Path ${lifePath}` : `Chủ đạo ${lifePath}`);
         setTxt("via-pday", isEn ? `Day ${personalDay}` : `Ngày ${personalDay}`);
 
-        const tItems = (hits.length ? hits.slice(0, 5) : [top]).map((h) => `
+        const tItems = hits.length
+          ? hits.slice(0, 5).map((h) => `
           <div class="flex items-center justify-between p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)] text-xs">
             <span class="text-ivory">${PLANETS_META[h.tk].symbol} ${isEn ? PLANETS_META[h.tk].en : PLANETS_META[h.tk].vi} → ${isEn ? PLANETS_META[h.nk].en : PLANETS_META[h.nk].vi}</span>
             <span class="font-mono text-[12px] ${TONE_TEXT_CLS[h.aspect.tone] || "text-gold"}">${isEn ? h.aspect.en : h.aspect.name} (±${h.orb.toFixed(1)}°)</span>
           </div>
-        `).join("");
+        `).join("")
+          : `<p class="text-xs text-muted p-2">${isEn ? "No transit aspect falls inside orb today — astronomy view remains active." : "Chưa có góc chiếu quá cảnh nào lọt ngưỡng hôm nay — bạn vẫn xem được vị trí thiên văn thật."}</p>`;
         setHtml("via-transits-list", tItems);
         myStarSoon();
       }

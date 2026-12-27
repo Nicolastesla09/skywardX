@@ -140,6 +140,92 @@ export async function universe(canvas, ship, low, warn) {
     field.material.uniforms.uPx.value=Math.max(.8,film.H/720);
   }
   resize();
+  const texLoader = new T.TextureLoader();
+  const planetMeshes = new Map(), planetPending = new Set();
+  const sunDir = new T.Vector3(.803, .548, .234).normalize();
+  let ringTex = null;
+  function ensurePlanet(body) {
+    if (planetMeshes.has(body.id) || planetPending.has(body.id)) return planetMeshes.get(body.id) || null;
+    planetPending.add(body.id);
+    const grp = new T.Group();
+    const mat = new T.ShaderMaterial({
+      uniforms: {
+        uMap: { value: null },
+        uHasMap: { value: 0 },
+        uSun: { value: sunDir },
+        uAtmo: { value: new T.Color(body.atmo || "#000000") },
+        uHasAtmo: { value: body.atmo ? 1 : 0 },
+        uBase: { value: new T.Color(body.atmo || "#b9b5ad") },
+      },
+      vertexShader: `
+        varying vec2 vUv; varying vec3 vN, vEye;
+        void main(){
+          vUv = uv; vN = mat3(modelMatrix) * normal;
+          vec4 p = modelMatrix * vec4(position, 1.);
+          vEye = cameraPosition - p.xyz;
+          gl_Position = projectionMatrix * viewMatrix * p;
+        }`,
+      fragmentShader: `
+        varying vec2 vUv; varying vec3 vN, vEye;
+        uniform sampler2D uMap; uniform float uHasMap, uHasAtmo; uniform vec3 uSun, uAtmo, uBase;
+        void main(){
+          vec3 N = normalize(vN), V = normalize(vEye);
+          float ndl = dot(N, uSun);
+          float rim = pow(1. - max(0., dot(N, V)), 3.2);
+          vec3 albedo = uHasMap > 0.5 ? pow(texture2D(uMap, vUv).rgb, vec3(2.2)) : pow(uBase, vec3(2.2));
+          vec3 c = albedo * (0.025 + 1.55 * max(ndl, 0.));
+          if (uHasAtmo > 0.5) c += pow(uAtmo, vec3(2.2)) * rim * smoothstep(-0.35, 0.45, ndl) * 0.72;
+          c = c / (1. + c * 0.3);
+          gl_FragColor = vec4(pow(max(c, 0.), vec3(1. / 2.2)), 1.);
+        }`,
+    });
+    grp.add(new T.Mesh(new T.SphereGeometry(1, 72, 48), mat));
+    if (body.rings) {
+      const rg = new T.RingGeometry(1.24, 2.33, 96, 1);
+      const pos = rg.attributes.position, uv = rg.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const r = Math.hypot(pos.getX(i), pos.getY(i));
+        uv.setXY(i, (r - 1.24) / (2.33 - 1.24), 0.5);
+      }
+      const rMat = new T.ShaderMaterial({
+        transparent: true, depthWrite: false, side: T.DoubleSide,
+        uniforms: { uMap: { value: ringTex }, uHasMap: { value: ringTex ? 1 : 0 }, uSun: { value: sunDir } },
+        vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: `
+          varying vec2 vUv; varying vec3 vW; uniform sampler2D uMap; uniform float uHasMap; uniform vec3 uSun;
+          void main(){
+            vec3 c = uHasMap > 0.5 ? texture2D(uMap, vec2(vUv.x, 0.5)).rgb : vec3(0.75, 0.7, 0.58);
+            float t = clamp(length(c) * 0.9, 0.05, 0.92);
+            float b = dot(vW, uSun);
+            float perp = length(vW - uSun * b);
+            float sh = b < 0.0 ? smoothstep(0.96, 1.05, perp) : 1.0;
+            vec3 col = mix(vec3(0.84, 0.76, 0.62), vec3(0.62, 0.56, 0.48), vUv.x) * (0.2 + 0.85 * sh);
+            gl_FragColor = vec4(col, t * smoothstep(0., .04, vUv.x) * smoothstep(1., .96, vUv.x));
+          }`,
+      });
+      const rMesh = new T.Mesh(rg, rMat);
+      rMesh.rotation.x = Math.PI * 0.5;
+      grp.add(rMesh);
+      grp.rotation.z = 0.46; // Saturn axial tilt ~26.7°
+      if (!ringTex) {
+        texLoader.load("./assets/planets/saturn_rings_uvis.png", (tx) => {
+          tx.wrapS = T.ClampToEdgeWrapping; tx.wrapT = T.ClampToEdgeWrapping;
+          ringTex = tx; rMat.uniforms.uMap.value = tx; rMat.uniforms.uHasMap.value = 1;
+        });
+      }
+    }
+    grp.visible = false;
+    scene.front.add(grp);
+    planetMeshes.set(body.id, grp);
+    texLoader.load(body.map, (tx) => {
+      mat.uniforms.uMap.value = tx;
+      mat.uniforms.uHasMap.value = 1;
+      planetPending.delete(body.id);
+    }, undefined, () => {
+      planetPending.delete(body.id);
+    });
+    return grp;
+  }
   const relative = new T.Vector3();
   function draw(time,wide,look) {
     const body=ship.closest(), d=ship.position.distanceTo(body.pos)/body.unit;
@@ -150,9 +236,18 @@ export async function universe(canvas, ship, low, warn) {
     if (cluster) { cluster.visible=!!scene.gas; cluster.material.uniforms.uPx.value=film.H; }
     earth.visible=body.type==="earth" && d<2000;
     star.g.visible=body.type==="star" && d<2000;
+    let activePlanet = null;
+    planetMeshes.forEach((m) => { m.visible = false; });
+    if (body.type === "planet" && d < 2000) {
+      activePlanet = ensurePlanet(body);
+      if (activePlanet) {
+        activePlanet.visible = true;
+        activePlanet.rotation.y = time * 0.015;
+      }
+    }
     relative.subVectors(ship.position,body.pos).divideScalar(body.unit);
     cam.position.set(0,0,0);
-    if (gas || earth.visible || star.g.visible) cam.position.copy(relative);
+    if (gas || earth.visible || star.g.visible || activePlanet) cam.position.copy(relative);
     cam.quaternion.copy(ship.orientation).multiply(look);
     cam.fov=(innerWidth<innerHeight?79:59)+wide;
     cam.far=35000;
@@ -165,7 +260,7 @@ export async function universe(canvas, ship, low, warn) {
       const temperature={O:30000,B:16000,A:9300,F:6800,G:5600,K:4300,M:3000,D:12000};
       star.set({K:temperature[body.spectrum[0]]||4100,gain:1.85,glow:1,t:time, R:1});
     }
-    stars.update(ship,gas||earth.visible||star.g.visible?body:null,cam);
+    stars.update(ship,gas||earth.visible||star.g.visible||activePlanet?body:null,cam);
     scene.expo=scene.gas?1.13:1;
     film.draw(scene,time);
   }

@@ -38,6 +38,15 @@ export function description(body,lang) {
   if(body.cloud)return body.cloud.text[lang];
   if(body.type==="earth")return t("Khí quyển tán xạ ánh sáng xanh. Nhìn dọc đường chân trời, lớp khí mỏng ấy hiện thành một viền sáng.",
     "The atmosphere scatters blue light. Viewed along the horizon, this thin layer forms a luminous rim.");
+  if(body.type==="planet"){
+    const info={
+      Moon:t("Vệ tinh tự nhiên của Trái Đất, bề mặt phủ hố va chạm và biển dung nham cổ.","Earth's natural satellite, covered in impact craters and ancient basaltic maria."),
+      Mars:t("Hành tinh đá có khí quyển CO₂ mỏng, bề mặt giàu oxit sắt và chỏm băng theo mùa.","A rocky planet with a thin CO₂ atmosphere, iron-oxide dust and seasonal polar caps."),
+      Jupiter:t("Hành tinh khí khổng lồ lớn nhất Hệ Mặt Trời, nổi bật với các dải mây song song và Vết Đỏ Lớn.","The largest gas giant in the Solar System, marked by zonal cloud bands and the Great Red Spot."),
+      Saturn:t("Hành tinh khí có hệ vành băng rộng và mảnh dựa trên dữ liệu quang phổ Cassini UVIS.","A gas giant encircled by wide, thin icy rings mapped from Cassini UVIS profiles.")
+    };
+    return info[body.id]||t("Thiên thể thuộc Hệ Mặt Trời.","Solar System world.");
+  }
   const label=body.spectrum;
   if(!label)return t("HYG chưa có loại quang phổ của sao này.","No spectral class in this catalogue.");
   const intro=t("Loại quang phổ ","Spectral class ")+label+". ";

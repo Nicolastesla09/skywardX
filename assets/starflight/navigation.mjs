@@ -2,6 +2,52 @@
 const { Vector3, Quaternion, Euler, Matrix4 } = globalThis.THREE;
 const rad = Math.PI / 180;
 export const KM_PER_LY = 9.46073047258e12;
+const AU_KM = 149597870.7;
+const AU_LY = AU_KM / KM_PER_LY;
+
+// Major Solar System destinations (heliocentric illustrative positions in the ecliptic plane for quick orbital warp-jumps).
+export const SOLAR_PLANETS = [
+  {
+    id: "Moon",
+    type: "planet",
+    name: { vi: "Mặt Trăng", en: "Moon" },
+    pos: new Vector3(0.00257 * AU_LY * 40, 0, -0.001 * AU_LY * 40),
+    unit: 1737.4 / KM_PER_LY,
+    map: "./assets/planets/moon_2k.jpg",
+    atmo: null,
+    rings: false,
+  },
+  {
+    id: "Mars",
+    type: "planet",
+    name: { vi: "Sao Hỏa", en: "Mars" },
+    pos: new Vector3(1.524 * AU_LY, 0.03 * AU_LY, -0.45 * AU_LY),
+    unit: 3389.5 / KM_PER_LY,
+    map: "./assets/planets/mars_2k.jpg",
+    atmo: "#d87a52",
+    rings: false,
+  },
+  {
+    id: "Jupiter",
+    type: "planet",
+    name: { vi: "Sao Mộc", en: "Jupiter" },
+    pos: new Vector3(3.9 * AU_LY, -0.1 * AU_LY, -3.4 * AU_LY),
+    unit: 69911 / KM_PER_LY,
+    map: "./assets/planets/jupiter_2k.webp",
+    atmo: "#c8b28e",
+    rings: false,
+  },
+  {
+    id: "Saturn",
+    type: "planet",
+    name: { vi: "Sao Thổ", en: "Saturn" },
+    pos: new Vector3(-6.4 * AU_LY, 0.2 * AU_LY, -7.1 * AU_LY),
+    unit: 58232 / KM_PER_LY,
+    map: "./assets/planets/saturn_2k.webp",
+    atmo: "#d9c28a",
+    rings: true,
+  },
+];
 const directions = { // J2000 degrees, from the main viewer's deep-sky catalogue
   M42: [83.8221, -5.3911], M16: [274.7, -13.8167], M20: [270.675, -23.0333],
   NGC3372: [161.265, -59.8678], M1: [83.6331, 22.0145], NGC7293: [337.4107, -20.8373]
@@ -19,12 +65,15 @@ export function galactic(ra, dec, distance) {
   ).normalize().multiplyScalar(distance);
 }
 
-export function catalogue(stars, clouds) {
+export function catalogue(stars, clouds, planets = []) {
   const home = { id: "earth", type: "earth", name: { vi: "Trái Đất", en: "Earth" },
     pos: new Vector3(), unit: 6371 / KM_PER_LY };
   // Coincident binaries cannot be navigated separately at the precision of this catalogue.
   const seen = new Set();
   const list = [home];
+  for (const p of planets) {
+    list.push({ ...p, pos: p.pos.clone ? p.pos.clone() : new Vector3(p.pos.x, p.pos.y, p.pos.z) });
+  }
   for (const [raw, ra, dec, ly, spectrum, , hip] of stars) {
     const base = raw.trim().replace(/\s+/g, " ");
     const name = base === "61 Cyg" ? base + (hip === 104214 ? " A" : " B") : base;
@@ -42,9 +91,9 @@ export function catalogue(stars, clouds) {
 const up = new Vector3(0, 1, 0);
 const facing = (from, to) => new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(from, to, up));
 function approach(target) {
-  // Approach nebulae on their photographic axis. Leave room to fly into the cloud.
-  const offset = target.type === "gas" ? 1.95 : target.type === "earth" ? 3.25 : 4.8;
-  return target.pos.clone().add(new Vector3(0, 0, offset * target.unit));
+  // Approach nebulae on their photographic axis. Leave room to fly into the cloud or frame Saturn's rings.
+  const offset = target.type === "gas" ? 1.95 : target.rings ? 4.4 : target.type === "earth" ? 3.25 : target.type === "planet" ? 3.35 : 4.8;
+  return target.pos.clone().add(new Vector3(0, target.rings ? 0.55 * target.unit : 0, offset * target.unit));
 }
 
 export class Flight {

@@ -146,3 +146,15 @@ test("optional external camera reads the real painted ship and engine rig",async
   assert.equal(rig.engines.length,2);
   assert.ok(!files.parse(data).prims[0].color);
 });
+
+const { SOLAR_PLANETS } = await import("../assets/starflight/navigation.mjs");
+test("SKY-198: optional Solar System planets extend the Starflight catalogue with planet descriptions",()=>{
+  const extended = catalogue(sky.SkyNearStarsHYG, require("../assets/nebula/list.js").LIST, SOLAR_PLANETS);
+  for (const id of ["Moon", "Mars", "Jupiter", "Saturn"]) {
+    const p = extended.find(x => x.id === id);
+    assert.ok(p && p.type === "planet", "missing " + id);
+    assert.ok(description(p, "vi").length > 20 && description(p, "en").length > 20);
+    assert.doesNotMatch(description(p, "vi"), /HYG/);
+  }
+  assert.equal(extended.find(x => x.id === "Saturn").rings, true);
+});

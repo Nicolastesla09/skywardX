@@ -26,8 +26,9 @@ export function cockpit() {
     color,specular,shininess:42,bumpMap:texture,bumpScale:.0016
   });
   const light = color => new T.MeshBasicMaterial({color});
-  const carbon=metal(0x0c1119), alloy=metal(0x151d29), gasket=metal(0x070b10,0x121a23);
-  const cyan=light(0x419d9d), amber=light(0xffb556);
+  const carbon=metal(0x0b0f17), alloy=metal(0x161d28), gasket=metal(0x06090e,0x121822);
+  // SkywardX champagne-gold trim with restrained cyan instrument accents.
+  const cyan=light(0xdfbc72), amber=light(0xffb556);
   function mesh(g,m,x=0,y=0,z=0,parent=shell) {
     const item=new T.Mesh(g,m);
     item.position.set(x,y,z);
@@ -47,10 +48,35 @@ export function cockpit() {
     panel([[-1.28,.68],[-.82,.5],[-.44,.553],[.44,.553],[.82,.5],[1.28,.68],[1.28,1],[-1.28,1]]
       .map(([x,y])=>[x,y+dy]),.032,m,depth);
   }
-  const halo=new T.MeshBasicMaterial({color:0x96dfec,transparent:true,opacity:.6});
+  const halo=new T.MeshBasicMaterial({color:0xdfbc72,transparent:true,opacity:.48});
   for(const sign of [-1,1]){
     const trim=new T.CatmullRomCurve3([new T.Vector3(.45*sign,.55,-.97),new T.Vector3(.76*sign,.49,-1),new T.Vector3(.83*sign,.49,-1)]);
     mesh(new T.TubeGeometry(trim,12,.003,6),halo);
+  }
+  // SKY-198: enclosed 360° side bulkheads, roof arch, window mullions & lower floor deck so ultrawide/side views never clip into empty void.
+  const innerMat = new T.MeshPhongMaterial({ color: 0x090d14, specular: 0x1a202c, shininess: 28, side: T.DoubleSide });
+  const roof = mesh(new T.BoxGeometry(3.2, .12, 2.2), innerMat, 0, .92, -.12);
+  roof.rotation.x = .08;
+  const floorDeck = mesh(new T.BoxGeometry(3.2, .14, 2.2), innerMat, 0, -.79, -.12);
+  const rearBulk = mesh(new T.BoxGeometry(3.2, 1.85, .12), innerMat, 0, .06, .92);
+  for (const side of [-1, 1]) {
+    const sideWall = mesh(new T.BoxGeometry(.10, 1.45, 2.18), innerMat, side * 1.54, -.24, -.12);
+    sideWall.rotation.z = side * .12;
+    const upperSill = mesh(new T.BoxGeometry(.12, .22, 2.18), alloy, side * 1.42, .66, -.12);
+    upperSill.rotation.z = -side * .28;
+    const shoulder = mesh(new T.BoxGeometry(.44, .32, 1.85), carbon, side * 1.18, -.54, -.16);
+    shoulder.rotation.z = side * .22;
+    const trimRail = mesh(new T.BoxGeometry(.02, .016, 1.82), cyan, side * 1.02, -.36, -.18);
+    trimRail.rotation.z = side * .22;
+    // Side window mullions tying canopy arch smoothly into the wrap-around fuselage.
+    for (const mz of [-.86, -.36, .18]) {
+      const mullion = mesh(new T.CylinderGeometry(.024, .03, 1.28, 10), alloy, side * 1.28, .22, mz);
+      mullion.rotation.z = -side * .28;
+      mullion.rotation.x = .08;
+    }
+    // Curved wing extension panels flanking the front console down to floor level.
+    const flank = mesh(new T.BoxGeometry(.65, .72, .08), carbon, side * 1.24, -.54, -1.03);
+    flank.rotation.y = -side * .22;
   }
   for (const side of [-1,1]) {
     // Curved canopy rails and inset seals. Vary depth so that looking sideways reveals their profile.
@@ -162,17 +188,23 @@ export function cockpit() {
       texture.needsUpdate=true;
     });
   }
+  const clampedLook = new T.Euler(0, 0, 0, "YXZ");
   function draw(renderer,aspect,look,thrust,warp,seat=1) {
     cam.aspect=aspect;
     cam.fov=aspect<1?78:65;
     cam.updateProjectionMatrix();
-    cam.quaternion.copy(look);
+    clampedLook.setFromQuaternion(look, "YXZ");
+    clampedLook.y = Math.max(-0.78, Math.min(0.78, clampedLook.y));
+    clampedLook.x = Math.max(-0.45, Math.min(0.62, clampedLook.x));
+    clampedLook.z = Math.max(-0.12, Math.min(0.12, clampedLook.z));
+    cam.quaternion.setFromEuler(clampedLook);
     cam.position.set(0,.1*(1-seat),.46*(1-seat));
     const portrait=aspect<1;
-    shell.scale.set(aspect/(portrait?1.12:1.76),portrait?1.35:1,1);
-    rails.scale.x=portrait?1.14:1;
+    // Clamp horizontal stretch so ultrawide monitors keep solid proportions without opening side seams.
+    shell.scale.set(Math.min(1.28, Math.max(0.92, aspect/(portrait?1.12:1.65))), portrait?1.25:1, 1);
+    rails.scale.x=portrait?1.12:1;
     shell.position.z=-thrust*.012;
-    sun.color.setHex(warp>.15?0x77d6ff:0xffe1b5);
+    sun.color.setHex(warp>.15?0x77d6ff:0xffe4b8);
     sun.intensity=.65+warp;
     renderer.clearDepth();
     const encoding=renderer.outputEncoding;

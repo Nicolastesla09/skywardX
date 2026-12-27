@@ -12,10 +12,10 @@ export function chart(ship,lang,depart) {
   const distance=b=>ship.position.distanceTo(b.pos);
   const name=b=>b.name[lang];
   let target, gas, overview=false, points=[],visible=[];
-  $("mapTitle").textContent=tr("Bản đồ Ngân Hà","Galactic chart");
-  $("search").placeholder=tr("Tìm sao hoặc tinh vân","Find a star or nebula");
+  $("mapTitle").textContent=tr("Bản đồ Không Gian","Space chart");
+  $("search").placeholder=tr("Tìm hành tinh, sao hoặc tinh vân","Find a planet, star or nebula");
   $("search").setAttribute("aria-label",$("search").placeholder);
-  $("stars").textContent=tr("Sao gần","Stars");
+  $("stars").textContent=tr("Hành tinh & Sao","Planets & Stars");
   $("clouds").textContent=tr("Tinh vân","Nebulae");
   $("track").textContent=tr("Đánh dấu","Mark");
   $("fly").textContent=tr("Bay đến","Cruise");
@@ -26,7 +26,8 @@ export function chart(ship,lang,depart) {
     const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(devicePixelRatio,2);
     canvas.width=w*k;canvas.height=h*k;ctx.scale(k,k);
     const local=!overview && !gas && target.pos.length()<21;
-    const radius=overview?57000:local?21:Math.max(9300,ship.position.length()*1.12,target.pos.length()*1.12);
+    const solar=!overview && !gas && target.type==="planet";
+    const radius=overview?57000:solar?Math.max(0.00025,ship.position.length()*1.35,target.pos.length()*1.35):local?21:Math.max(9300,ship.position.length()*1.12,target.pos.length()*1.12);
     const centre=overview?26670:0;
     $("zoom").textContent=overview?tr("Thu gần","Zoom in"):tr("Toàn cảnh","Galaxy");
     const scale=Math.min(w,h)*.44/radius;
@@ -68,9 +69,9 @@ export function chart(ship,lang,depart) {
       ctx.fillStyle=color;ctx.fillText(text,Math.max(5,Math.min(w-size-6,x+10)),Math.max(15,Math.min(h-25,y-10)));
     };
     for(const {b,p:[x,y]} of points) {
-      const c=b.cloud?"#edafef":ship.visited.has(b.id)?"#79efd5":"#cfebff";
-      dot(x,y,b.cloud?10:4,c+"22");dot(x,y,b.cloud?4:2,c);
-      if(!overview&&(gas||b.id==="Sirius") && b!==target && Math.hypot(dx-x,dy-y)>42 && Math.hypot(sx-x,sy-y)>42)
+      const c=b.cloud?"#edafef":b.type==="planet"?"#f3c97b":ship.visited.has(b.id)?"#79efd5":"#cfebff";
+      dot(x,y,b.cloud?10:b.type==="planet"?7:4,c+"22");dot(x,y,b.cloud?4:b.type==="planet"?3:2,c);
+      if(!overview&&(gas||b.type==="planet"||b.id==="Sirius") && b!==target && Math.hypot(dx-x,dy-y)>42 && Math.hypot(sx-x,sy-y)>42)
         label(x,y,b.cloud?b.id:name(b),c);
     }
     ctx.strokeStyle="#ffd18a";ctx.beginPath();ctx.arc(dx,dy,9,0,Math.PI*2);ctx.stroke();
@@ -112,7 +113,7 @@ export function chart(ship,lang,depart) {
     $("clouds").setAttribute("aria-pressed",String(gas));
     const q=$("search").value.trim().toLowerCase();
     visible=ship.list.filter(b=>q?[b.id,b.name.vi,b.name.en].some(s=>s.toLowerCase().includes(q)):!!b.cloud===gas);
-    visible.sort((a,b)=>a.id==="earth"?-1:b.id==="earth"?1:distance(a)-distance(b));
+    visible.sort((a,b)=>a.id==="earth"?-1:b.id==="earth"?1:(a.type==="planet"?0:1)-(b.type==="planet"?0:1)||distance(a)-distance(b));
     const rows=visible.map(b=>{
       const row=document.createElement("button");
       row.dataset.id=b.id;

@@ -1,7 +1,5 @@
-import {mantle,heal,transit,condition} from "./living.mjs";
-import {inspection} from "./inspection.mjs";
 import { fleet, passage } from "./mission.mjs";
-import { catalogue, Flight } from "./navigation.mjs";
+import { catalogue, Flight, SOLAR_PLANETS } from "./navigation.mjs";
 import { universe } from "./universe.mjs";
 import { chaseRotation, exterior } from "./exterior.mjs";
 import { cockpit } from "./cabin.mjs";
@@ -14,12 +12,13 @@ const store=(key,val)=>{
   try { if(val==null)return localStorage.getItem(key);localStorage.setItem(key,val); } catch {}
 };
 const params=new URLSearchParams(location.search);
+const fullMode=params.get("full")==="1";
 const lang=(params.get("lang")||store("skyward_lang_v1")||SkyComfort.pickLang(navigator.languages))==="vi"?"vi":"en";
 const t=(vi,en)=>lang==="vi"?vi:en;
 document.documentElement.lang=lang;
 const set=(id,vi,en)=>{$(id).textContent=t(vi,en)};
-$("back").ariaLabel=t("Về Hành trình","Back to Journey");
-$("back").href="./journey.html?lang="+lang;
+$("back").ariaLabel=fullMode?t("Về Hành trình","Back to Journey"):t("Về Bầu Trời","Back to Sky");
+$("back").href=(fullMode?"./journey.html":"./index.html")+"?lang="+lang;
 $("map").querySelector("span").textContent=t("Bản đồ · Nhảy","Map · Jump");
 $("translation").lastElementChild.textContent=t("Lực đẩy","Thrust");
 $("rotation").lastElementChild.textContent=t("Hướng","Steer");
@@ -42,7 +41,13 @@ for(const b of document.querySelectorAll(".close")){
   b.ariaLabel=t("Đóng","Close");b.onclick=()=>b.closest("dialog").close();
 }
 async function boot(){
-  const list=catalogue(SkyNearStarsHYG,NebulaList.LIST), ship=new Flight(list);
+  // SKY-198: load Akasha living-hull / inspection / Point Nemo extras only under ?full=1.
+  const living = fullMode ? await import("./living.mjs") : null;
+  const mantle = living ? living.mantle : () => ({ gap: 0, scar: 0, reserve: 1, memory: 0, trait: "none" });
+  const heal = living ? living.heal : () => {};
+  const transit = living ? living.transit : () => {};
+  const condition = living ? living.condition : () => ({ phase: "whole", integrity: 100, reserve: 100 });
+  const list=catalogue(SkyNearStarsHYG,NebulaList.LIST,SOLAR_PLANETS), ship=new Flight(list);
   ship.craft=fleet[2];
   const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
   const prefs={gain:1, alternate:false, left:store("skyward_pilot_left")==="1"};
@@ -61,7 +66,14 @@ async function boot(){
   const models=new Map(),pendingModels=new Map();
   const shells=Object.fromEntries(fleet.map(v=>[v.id,mantle()]));
   const current=()=>shells[ship.craft.id];
-  const inspector=inspection(ship,current,t);
+  const inspector = fullMode ? (await import("./inspection.mjs")).inspection(ship,current,t) : { panel: { open: false }, show() {}, read() {} };
+  if (!fullMode) {
+    $("shellButton").hidden = true;
+    $("relaunch").hidden = true;
+    $("surface").hidden = true;
+    $("nemo").hidden = true;
+    $("tissue").hidden = true;
+  }
   let pulse=0;
   function getModel(id){
     if(models.has(id))return Promise.resolve(models.get(id));
@@ -216,7 +228,7 @@ async function boot(){
   function settings(){
     if(jump.on||modal())return;
     input.reset();stopScan();dismiss();journal();
-    $("relaunch").hidden=$("surface").hidden=ship.position.length()>list[0].unit*30;
+    $("relaunch").hidden=$("surface").hidden=!fullMode||ship.position.length()>list[0].unit*30;
     $("settings").showModal();
   }
   $("options").onclick=settings;
@@ -262,7 +274,9 @@ async function boot(){
       }
     }finally{button.disabled=false;button.removeAttribute("aria-busy")}
   };
-  inspector.panel.addEventListener("close",()=>{input.reset();save();$("options").focus({preventScroll:true})});
+  if (fullMode && inspector.panel.addEventListener) {
+    inspector.panel.addEventListener("close",()=>{input.reset();save();$("options").focus({preventScroll:true})});
+  }
   $("lang").onclick=()=>{
     const next=t("en","vi");
     store("skyward_lang_v1",next);
@@ -306,6 +320,11 @@ async function boot(){
     }catch{}
   }
   const resume=restore();
+  const requestedTarget=params.get("target");
+  if(!resume && requestedTarget){
+    const hit=list.find(b=>b.id.toLowerCase()===requestedTarget.toLowerCase());
+    if(hit)ship.target=hit;
+  }
   $("exitPort").href=$("back").href;
   $("exitPort").ariaLabel=$("back").ariaLabel;
   set("relaunch","Phóng lại từ Point Nemo","Relaunch from Point Nemo");
@@ -315,7 +334,7 @@ async function boot(){
     try{sessionStorage.removeItem("starflight")}catch{}
     location.reload();
   };
-  if(!resume){
+  if(fullMode && !resume){
     try{
       const {launch}=await import("./launch.mjs");
       port=await launch({view,cabin,ship,sound,calm,lang,onOrbit(){

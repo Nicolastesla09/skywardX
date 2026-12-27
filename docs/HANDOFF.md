@@ -1,5 +1,21 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-200 · Nâng cấp toàn diện `lab.html` (Vòm Mặt Trời Dyson, Hố đen xé hành tinh, Mặt Trăng DEM thật, Điểm Nemo, Lỗ giun Morris–Thorne, Bay tới 46,5 tỷ ly)
+
+Nhánh: `feat/sky-200-lab-cinematic-overhaul` (base `main @ 35b76d2`).
+
+- **Tạo mới**: `assets/lab/lab-fx.js` (`damp`, `Ribbon` GLSL3 chống răng cưa, `createEarthGlobe` ngày/đêm/mây/Rayleigh, `loadLunarPatch` giải mã DEM NASA LRO/LOLA `apollo11`/`tycho`/`copernicus`), `assets/lab/narration.js` (kịch bản song ngữ VI/EN + `speechSynthesis` ưu tiên giọng neural + timer fallback + âm nền Web Audio + `sonicBoom`), `assets/lab/dyson.js` (Mặt Trời + tai lửa từ trường + vòm sắt lục giác Dyson + họng lỗ giun Morris–Thorne uốn cong không gian + Trạm nhận Trái Đất + Audio tour VI/EN), `assets/lab/cosmos-flight.js` (hành trình liên tục Trái Đất → 46,5 tỷ năm ánh sáng tái sử dụng `SkyCosmicMap`, thanh tốc độ 0 → Mach 1 → sát `c`, nón sóng Prandtl–Glauert, quang sai & dịch chuyển Doppler).
+- **Nâng cấp**: `assets/lab/physics.js` (`rocheBody`, `wormEmbed`, `wormExoticDensity`, `dysonHarvest`, `speedFromControl` chuẩn hóa Mach 1 tại `u=0.13` và giữ `beta < 1` cùng `gamma = cosh(eta)`, `cosmicMilestone`), `assets/lab/ground.js` (`drop` địa hình LRO DEM thật + phi hành gia đi bộ/nhảy trọng lực thấp + bụi parabol; `orbit` phóng trực tiếp 3D Point Nemo `pacific.mjs`/`asteria.mjs`/`elytra.skm` qua `S.customDraw` sRGB không bị double-gamma rồi chuyển mượt sang quỹ đạo Trái Đất), `assets/lab/bent.js` (`hole` xé thủy triều hành tinh quanh Sgr A* + dải mảnh vỡ kép + góc nhìn toàn cảnh thấy rõ hành tinh bên trái; `worm` sơ đồ nhúng Flamm/Morris–Thorne 3D + cổng cầu raytrace), `lab.html` & `assets/lab/lab.js` (6 tab, thanh phụ đề audio `#narration`, camera damped, giữ sàn chất lượng `0.72` hồi phục được, chuyển tiếp phím `WASD`/Arrows/`Space`, favicon sửa 404).
+- **Build & SW**: `tools/build-profile.mjs` giữ 6 file DEM Mặt Trăng nhẹ (~770 KB) và module Point Nemo (~86 KB) trong `core` (vẫn loại `mars_h.bin`, `explore.js`, `journey/*`, `launch.mjs`, `inspection.mjs`). `sw.js` đổi `CACHE_NAME = "skywardx-v3.6-sky200-1"`. Cập nhật `tests/build-profile.test.mjs` và `tests/lab.test.mjs`.
+- **Lỗi WebGL/GLSL đã bắt và sửa khi chạy Chromium thật**: thiếu `uN: { value: K.noiseBlock() }` trong `createEarthGlobe`, `dyson.js makePortal`, `cosmos-flight.js machCone`/`cmbShell`; từ khóa dành riêng GLSL3 `patch` trong `cmbShell` (đổi sang `pAmt`); nhãn `"Kéo để ngắm"` đọng khi vào cảnh Point Nemo (`S.labels = []`); hành tinh bị `#panel` che bên phải ở `hole` (đổi `dist: 25.5, yaw: 2.05`); `/favicon.ico` 404.
+- **Bằng chứng & Kiểm tra**: Ảnh chụp 8 cảnh đã lưu trong `docs/verification/sky-200/` (`dyson-overview.png`, `dyson-tour.png`, `hole.png`, `drop.png`, `orbit-earth.png`, `orbit-nemo.png`, `worm.png`, `fast.png`). Cả 6 tab desktop `1366×768` và 4 tab kiểm tra mobile `390×844` (`drop`, `hole`, `dyson`, `fast`): 0 lỗi console, 0 lỗi WebGL shader, nút ≥44 px, `#ctl .main` nằm trong `#panel`, không tràn ngang, `q >= 0.9`. Unit/build gate: worker account tests PASS, mobile subscription `10/10`, `tests/*.test.mjs` **`668/668`**, `lint_stories.js` ok, `check_location_data.js` OK, `tools/build-site.mjs` (`dist/` = **140M**), `npm --prefix mobile ci && test && build` (`mobile/www/` = **43M**).
+- **Hạn chế còn lại**: Chưa kiểm chứng FPS/nhiệt/audio TTS `vi-VN` trên điện thoại Android thật; `mobile/www` chưa cấu hình `SKYWARD_API_ORIGIN` (giống các bản trước).
+
+```sh
+git status -sb && git log -4 --oneline
+node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/lab.test.mjs tests/build-profile.test.mjs
+```
+
 ## SKY-195 .. SKY-199 · Tinh gọn bản `core`, 5 tab chính, lazy WebGL & Starflight quỹ đạo
 
 Nhánh: `feat/sky-195-core-polish` (base `main @ 3941767`, PR #102).

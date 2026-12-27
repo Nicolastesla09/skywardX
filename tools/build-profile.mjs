@@ -17,18 +17,25 @@ const CORE_PAGES = [
   "404.html",
 ];
 
-// Minimal explore modules kept in "core" because starflight.html loads Space Jump, audio, tilt & voice helpers.
-export const CORE_EXPLORE_KEEP = new Set(["jump.js", "sound.js", "tilt.js", "copilot.js"]);
+// Minimal explore modules & lunar DEM patches kept in "core" for starflight.html and lab.html.
+export const CORE_EXPLORE_KEEP = new Set([
+  "jump.js",
+  "sound.js",
+  "tilt.js",
+  "copilot.js",
+  "data/p_apollo11.bin",
+  "data/p_apollo11.webp",
+  "data/p_tycho.bin",
+  "data/p_tycho.webp",
+  "data/p_copernicus.bin",
+  "data/p_copernicus.webp",
+]);
 
-// Point Nemo launch sequence & Akasha living-hull extras are archived under "full".
+// Standalone Point Nemo launch & Akasha living-hull inspection extras stay archived under "full".
+// Shared Point Nemo 3D scene modules (~86 KB) are kept in "core" for lab.html's Point Nemo satellite launch.
 export const FULL_ONLY_STARFLIGHT = new Set([
-  "asteria.mjs",
   "launch.mjs",
-  "launch-sound.mjs",
-  "pacific.mjs",
-  "living.mjs",
   "inspection.mjs",
-  "fleet/elytra.skm",
 ]);
 
 export function resolveProfile(env = process.env) {

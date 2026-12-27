@@ -35,23 +35,29 @@ test("SKY-195: core profile excludes surface/journey/Nemo/Akasha/orb assets whil
     "assets/journey",
     "assets/assistant-orb.css",
     "assets/starflight/launch.mjs",
-    "assets/starflight/launch-sound.mjs",
-    "assets/starflight/asteria.mjs",
-    "assets/starflight/pacific.mjs",
-    "assets/starflight/living.mjs",
     "assets/starflight/inspection.mjs",
-    "assets/starflight/fleet/elytra.skm",
   ]) {
     assert.equal(includeAsset(`/repo/${rel}`, "core"), false, `expected excluded in core: ${rel}`);
     assert.equal(includeAsset(`/repo/${rel}`, "full"), true, `expected included in full: ${rel}`);
   }
 
-  // Kept in core (for astronomy, cosmos, planets, Tử Vi, news, starflight + warp jump)
+  // Kept in core (for astronomy, cosmos, planets, Tử Vi, news, starflight + warp jump, and SKY-200 lab)
   for (const rel of [
     "assets/explore/jump.js",
     "assets/explore/sound.js",
     "assets/explore/tilt.js",
     "assets/explore/copilot.js",
+    "assets/explore/data/p_apollo11.bin",
+    "assets/explore/data/p_apollo11.webp",
+    "assets/explore/data/p_tycho.bin",
+    "assets/explore/data/p_tycho.webp",
+    "assets/explore/data/p_copernicus.bin",
+    "assets/explore/data/p_copernicus.webp",
+    "assets/starflight/asteria.mjs",
+    "assets/starflight/launch-sound.mjs",
+    "assets/starflight/pacific.mjs",
+    "assets/starflight/living.mjs",
+    "assets/starflight/fleet/elytra.skm",
     "assets/planets/saturn_2k.webp",
     "assets/planets/saturn_rings_uvis.png",
     "assets/tuvi-engine.js",

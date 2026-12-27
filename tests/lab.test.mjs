@@ -18,3 +18,77 @@ test("SKY-176: wormhole rays: straight ones cross, wide ones stay; near light sp
   const w = P.worm(0, 1, 0.1, 0.1); assert.equal(w.r, 1); near(P.worm(50, 1, 0.1, 0.1).dr, 1, 0.01, "flat far away"); assert.ok(P.wormRay(8, -1, 1, 0.1, 0.1).l < 0); assert.ok(P.wormRay(8, -0.9, 1, 0.1, 0.1).l > 0); assert.ok(P.wormRay(8, -Math.cos(0.08), 1, 0.1, 0.1).l < 0);
   const t = P.trip(4.2465, 0.99); near(t.home, 4.289, 0.001, "Earth years"); near(t.ship, 0.605, 0.002, "ship years"); near(P.seen(0, 0.9), -0.9, 1e-9, "sideways light came from behind"); near(P.doppler(1, 0.6), 2, 1e-9, "blue shift");
 });
+
+test("SKY-200: Roche planetary tidal disruption, wormhole embedding, and exotic energy density", () => {
+  const sgr = P.rocheBody(4.3e6 * P.SUN, P.EARTH_KG, P.EARTH_R);
+  near(sgr.at, 13.8, 0.05, "Earth around Sgr A* Roche limit in Rs");
+  const m87 = P.rocheBody(6.5e9 * P.SUN, P.EARTH_KG, P.EARTH_R);
+  assert.ok(m87.at < 1.0, "M87* swallows Earth whole: " + m87.at);
+  assert.equal(P.rocheBody(0, P.EARTH_KG, P.EARTH_R).at, 0);
+
+  const w0 = P.wormEmbed(0, 1.0, 0.5, 0.4);
+  assert.equal(w0.r, 1.0);
+  assert.equal(w0.z, 0);
+  const wp = P.wormEmbed(3.5, 1.0, 0.5, 0.4);
+  const wn = P.wormEmbed(-3.5, 1.0, 0.5, 0.4);
+  near(wp.z, -wn.z, 1e-9, "odd symmetry of z(l)");
+  assert.ok(wp.z > P.wormEmbed(1.5, 1.0, 0.5, 0.4).z, "monotonic embedding height");
+
+  const ex1 = P.wormExoticDensity(1000);
+  const ex2 = P.wormExoticDensity(2000);
+  assert.ok(Number.isFinite(ex1) && ex1 < 0, "negative exotic energy density");
+  near(ex1 / ex2, 4, 1e-6, "scales as -1/rho^2");
+});
+
+test("SKY-200: Dyson solar harvest, velocity control (0 -> Mach 1 -> c), and cosmic milestones", () => {
+  const h0 = P.dysonHarvest(0, 0.35);
+  assert.equal(h0.watts, 0);
+  assert.equal(h0.kardashev, 0);
+  const h1 = P.dysonHarvest(1, 1);
+  near(h1.watts, P.L_SUN, 1e-9, "full solar luminosity");
+  near(h1.kardashev, 2.058, 0.01, "Type II Kardashev index");
+
+  const s0 = P.speedFromControl(0);
+  assert.equal(s0.v, 0);
+  assert.equal(s0.gamma, 1);
+  assert.equal(s0.regime, "rest");
+  const sM1 = P.speedFromControl(0.13);
+  near(sM1.v, P.SOUND_MS, 0.05, "Mach 1 crossing near u=0.13");
+  const sMax = P.speedFromControl(1.0);
+  assert.ok(sMax.beta < 1 && sMax.beta > 0.999999, "beta stays strictly below 1");
+  assert.ok(Number.isFinite(sMax.gamma) && sMax.gamma > 1e10, "gamma > 1e10 at max rapidity");
+
+  assert.equal(P.cosmicMilestone(0).id, "earth");
+  assert.equal(P.cosmicMilestone(4e-5).id, "moon");
+  assert.equal(P.cosmicMilestone(0.001).id, "solar");
+  assert.equal(P.cosmicMilestone(4.2465).id, "neigh");
+  assert.equal(P.cosmicMilestone(26673).id, "galaxy");
+  assert.equal(P.cosmicMilestone(2.5e6).id, "local");
+  assert.equal(P.cosmicMilestone(2e8).id, "lani");
+  assert.equal(P.cosmicMilestone(5e9).id, "web");
+  assert.equal(P.cosmicMilestone(46.5e9).id, "horizon");
+});
+
+test("SKY-200: bilingual narration scripts & lab.html script paths are complete", () => {
+  const nm = { exports: {} };
+  new Function("module", "window", text("assets/lab/narration.js"))(nm, undefined);
+  const N = nm.exports;
+  for (const id of ["dyson", "worm", "hole", "drop", "orbit", "fast"]) {
+    const sc = N.SCRIPTS[id];
+    assert.ok(Array.isArray(sc) && sc.length >= 2, "script exists: " + id);
+    for (const ch of sc) {
+      assert.ok(typeof ch.vi === "string" && ch.vi.length > 20, id + " vi text");
+      assert.ok(typeof ch.en === "string" && ch.en.length > 20, id + " en text");
+      assert.ok(Number.isFinite(ch.dur) && ch.dur > 0, id + " dur");
+    }
+  }
+  assert.match(N.SCRIPTS.dyson.map((c) => c.vi + " " + c.en).join(" "), /giả thuyết|hypothesis/i);
+  assert.match(N.SCRIPTS.worm.map((c) => c.vi + " " + c.en).join(" "), /giả thuyết|hypothesis/i);
+
+  const html = text("lab.html");
+  const srcs = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((x) => x[1]);
+  assert.ok(srcs.length >= 10, "expected all lab modules in lab.html");
+  for (const src of srcs) {
+    assert.ok(existsSync(new URL(src.replace(/^\.\//, ""), root)), "missing script: " + src);
+  }
+});

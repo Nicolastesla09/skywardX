@@ -8663,11 +8663,18 @@
         const min = bt != null ? bt : (Number.isFinite(Number(p.hourChi)) && p.hourChi !== "" ? ((Number(p.hourChi) * 2) % 24) * 60 : 12 * 60);
         return Date.UTC(y, m - 1, d, 0, min) - 7 * 3600e3;   // birth time as kept by the Tử Vi chart: Vietnam time (UTC+7)
       }
-      function myStarData() {
+      let myStarCapturedNowMs = null;
+      function myStarData(nowOverrideMs) {
         const MS = window.SkyMyStar, A = window.Astronomy, p = state.profile;
         if (!MS || !A || !hasCompleteProfile(p)) return null;
-        const now = Date.now();
-        const key = [p.dob, p.birthTime, p.hourChi, p.gender, p.lat, p.lon, Math.floor(now / 600000)].join("|");
+        if (Number.isFinite(nowOverrideMs)) myStarCapturedNowMs = nowOverrideMs;
+        else if (!Number.isFinite(myStarCapturedNowMs)) myStarCapturedNowMs = Date.now();
+        const now = myStarCapturedNowMs;
+        const vObs = MS.validateObserver ? MS.validateObserver({ lat: p.lat, lon: p.lon }) : { ok: false };
+        const obs = vObs.ok ? { lat: vObs.lat, lon: vObs.lon } : { lat: 10.8231, lon: 106.6297 };
+        const obsKey = vObs.ok ? `${vObs.lat.toFixed(4)},${vObs.lon.toFixed(4)}` : "sample";
+        const tierKey = (window.SkyLicense && window.SkyLicense.getInfo && window.SkyLicense.getInfo().tier) || "explorer";
+        const key = [MS.ALGO_VERSION || "2", state.activePersonId || "", p.dob, p.birthTime, p.hourChi, p.gender, obsKey, tierKey, Math.floor(now / 600000)].join("|");
         if (myStarCache && myStarCache.key === key) return myStarCache;
         const [y, m, d] = p.dob.split("-").map(Number);
         const birthLunar = convertSolar2Lunar(d, m, y, 7).year;
@@ -8676,10 +8683,36 @@
         const age = MS.tuoiMu(birthLunar, nowLunar);
         const star = MS.cuuDieu(age, p.gender);
         const sign = MS.sunSign(A, myStarBirthMs(p));
-        const obs = { lat: Number(p.lat) || 10.8231, lon: Number(p.lon) || 106.6297 };
-        // the Moon changes sign every 2–3 days: a month is plenty; everything else gets the year ahead
-        const one = (body) => { const days = body === "Moon" ? 30 : 365; return { body, days, now: MS.where(A, body, now, obs), path: MS.path(A, body, now, days) }; };
-        myStarCache = { key, nowLunar, age, star, sign, items: [star ? Object.assign(one(star.body), { kind: "year" }) : null, Object.assign(one(MS.ruler(sign)), { kind: "ruler" })].filter(Boolean) };
+        const rulerBody = MS.ruler(sign);
+        const one = (body) => {
+          const days = body === "Moon" ? 30 : 365;
+          return { body, days, now: MS.where(A, body, now, obs), path: MS.path(A, body, now, days) };
+        };
+        const items = [];
+        if (star) {
+          const yItem = Object.assign(one(star.body), { kind: "year", sharedWith: star.body === rulerBody ? ["year", "ruler"] : ["year"] });
+          items.push(yItem);
+        }
+        if (star && star.body === rulerBody) {
+          // Shared planet: reuse the same position & full schedule (no duplicate compute/card)
+          items[0].rulerShared = true;
+        } else {
+          items.push(Object.assign(one(rulerBody), { kind: "ruler", sharedWith: ["ruler"] }));
+        }
+        myStarCache = {
+          key,
+          algoVersion: MS.ALGO_VERSION || "2",
+          capturedNowMs: now,
+          observer: obs,
+          observerIsSample: !vObs.ok,
+          nowLunar,
+          age,
+          star,
+          sign,
+          rulerBody,
+          sharedBody: !!(star && star.body === rulerBody),
+          items,
+        };
         return myStarCache;
       }
       function myStarSkyLine(w, en) {

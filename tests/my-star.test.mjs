@@ -98,3 +98,105 @@ test("readings are plain text in both languages for every star and event kind", 
   assert.match(M.describe({ kind: "conj", other: "Sun", at: 0 }, "Jupiter", "vi"), /Mặt Trời/);
   assert.equal(M.bodyName("NorthNode", "vi"), "La Hầu (điểm giao lên của quỹ đạo Mặt Trăng)");
 });
+
+test("My Star includes the last partial step of a 365-day window", () => {
+  const day = 86_400_000;
+  const start = Date.UTC(2025, 11, 22);
+  const end = start + 365 * day;
+  const findLastIngress = (days) => M.path(A, "Sun", start, days).find(
+    (e) => e.kind === "ingress" && e.sign === 9 &&
+      e.at > end - day && e.at < end
+  );
+  const reference = findLastIngress(366);
+  assert.ok(reference, "the wider scan should find the December ingress");
+  const actual = findLastIngress(365);
+  assert.ok(actual, "the final partial step was dropped");
+  assert.ok(Math.abs(actual.at - reference.at) < 60_000);
+  assert.ok(Math.abs(actual.at - Date.UTC(2026, 11, 21, 20, 50)) < 2 * 3_600_000);
+});
+
+test("A1: short, odd (21d), zero/negative, and empty windows behave cleanly with stable IDs", () => {
+  assert.equal(M.ALGO_VERSION, "2.0.0");
+  assert.deepEqual(M.path(A, "Sun", Date.UTC(2026, 0, 1), 0), []);
+  assert.deepEqual(M.path(A, "Sun", Date.UTC(2026, 0, 1), -5), []);
+  // 21-day window from 2026-12-01 covers the solstice ingress
+  const w21 = M.path(A, "Sun", Date.UTC(2026, 11, 1), 21);
+  assert.ok(w21.some((e) => e.kind === "ingress" && e.sign === 9));
+  // 1-day window shorter than the 2-day planet step still finds the solstice
+  const w1 = M.path(A, "Sun", Date.UTC(2026, 11, 21, 12), 1);
+  assert.equal(w1.length, 1);
+  assert.equal(w1[0].kind, "ingress");
+  assert.equal(w1[0].sign, 9);
+  assert.ok(w1[0].id && w1[0].id.startsWith("Sun:ingress:9:"));
+  // Quiet 1-day window for Saturn yields empty list
+  assert.deepEqual(M.path(A, "Saturn", Date.UTC(2026, 5, 10), 1), []);
+});
+
+test("A1: 359°/0° vernal equinox wrap, retrograde velocity checks, and shared-boundary dedup", () => {
+  // Sun crosses 359° -> 0° (Pisces -> Aries) around 2026-03-20
+  const eqx = M.path(A, "Sun", Date.UTC(2026, 2, 18), 5);
+  assert.ok(eqx.some((e) => e.kind === "ingress" && e.sign === 0));
+  // Mercury Apr 2024 stations have opposite longitudinal velocity signs on either side
+  const st = M.path(A, "Mercury", Date.UTC(2024, 2, 25), 40).filter((e) => e.kind === "station");
+  assert.equal(st.length, 2);
+  const spd = (ms) => M.dLon(M.eclLon(A, "Mercury", ms + 6 * 3600e3), M.eclLon(A, "Mercury", ms - 6 * 3600e3));
+  assert.ok(spd(st[0].at - 24 * 3600e3) > 0 && spd(st[0].at + 24 * 3600e3) < 0, "first station turns retrograde");
+  assert.ok(spd(st[1].at - 24 * 3600e3) < 0 && spd(st[1].at + 24 * 3600e3) > 0, "second station turns direct");
+  // Same event computed over overlapping windows produces stable IDs
+  const a = M.path(A, "Sun", Date.UTC(2026, 11, 1), 25).find((e) => e.kind === "ingress" && e.sign === 9);
+  const b = M.path(A, "Sun", Date.UTC(2026, 11, 19), 5).find((e) => e.kind === "ingress" && e.sign === 9);
+  assert.equal(a.id, b.id);
+});
+
+test("A1: Venus 2026-12-27 365d has >12 events and first event horizon state differs from initial time", () => {
+  const start = Date.UTC(2026, 11, 27);
+  const evs = M.path(A, "Venus", start, 365);
+  assert.ok(evs.length > 12, `expected >12 Venus events, got ${evs.length}`);
+  assert.ok(evs.every((e, i) => i === 0 || e.at >= evs[i - 1].at));
+  assert.ok(evs.every((e) => typeof e.id === "string" && e.id.length > 0));
+  const conj = evs.find((e) => e.kind === "conj");
+  if (conj) assert.ok(Number.isFinite(conj.sepDeg), "conjunction includes true angular sepDeg");
+  const wStart = M.where(A, "Venus", start, HCMC);
+  const wEv = M.where(A, "Venus", evs[0].at, HCMC);
+  assert.ok(Number.isFinite(wStart.alt) && Number.isFinite(wEv.alt));
+  // Section 7.2: Venus enters Capricorn ~2027-01-07T08:48Z (below horizon in HCMC)
+  assert.ok(Math.abs(evs[0].at - Date.UTC(2027, 0, 7, 8, 48)) < 2 * 3600e3, new Date(evs[0].at).toISOString());
+  assert.ok(wEv.alt < 0, `expected below horizon at first event, got alt=${wEv.alt}`);
+});
+
+test("A1: validateObserver accepts 0 coords and rejects empty/NaN/out-of-range", () => {
+  assert.deepEqual(M.validateObserver({ lat: 0, lon: 0 }), { ok: true, lat: 0, lon: 0, elevM: 0 });
+  assert.deepEqual(M.validateObserver({ lat: 0, lon: 106 }), { ok: true, lat: 0, lon: 106, elevM: 0 });
+  assert.deepEqual(M.validateObserver({ lat: 51.48, lon: 0 }), { ok: true, lat: 51.48, lon: 0, elevM: 0 });
+  assert.equal(M.validateObserver({ lat: "", lon: 106 }).ok, false);
+  assert.equal(M.validateObserver({ lat: NaN, lon: 0 }).ok, false);
+  assert.equal(M.validateObserver({ lat: 95, lon: 0 }).ok, false);
+  assert.equal(M.validateObserver({ lat: 10, lon: 185 }).ok, false);
+  assert.equal(M.validateObserver(null).ok, false);
+  // where() works at Null Island (0, 0)
+  const w0 = M.where(A, "Sun", Date.UTC(2026, 2, 20, 12), { lat: 0, lon: 0 });
+  assert.ok(Number.isFinite(w0.alt) && Number.isFinite(w0.az));
+});
+
+test("A1: sampleTrack separates EQJ stars vs topocentric Alt/Az, bestViewingMoment guards Sun/nodes, non-VI falls back to EN", () => {
+  const t0 = Date.UTC(2026, 11, 27, 12);
+  const trStars = M.sampleTrack(A, "Mercury", t0, t0 + 20 * 86400e3, { mode: "stars", steps: 20 });
+  const trNight = M.sampleTrack(A, "Jupiter", t0, t0 + 12 * 3600e3, { mode: "tonight", observer: HCMC, steps: 20 });
+  assert.equal(trStars.length, 21);
+  assert.equal(trStars[0].frame, "eqj_geocentric");
+  assert.ok(Number.isFinite(trStars[0].raDeg) && Number.isFinite(trStars[0].decDeg));
+  assert.equal(trNight.length, 21);
+  assert.equal(trNight[0].frame, "altaz_topocentric");
+  assert.ok(Number.isFinite(trNight[0].alt) && Number.isFinite(trNight[0].az));
+
+  assert.equal(M.bestViewingMoment(A, "Sun", t0, HCMC).reason, "sun_safety");
+  assert.equal(M.bestViewingMoment(A, "NorthNode", t0, HCMC).reason, "invisible_node");
+  const sep = M.angularSepDeg(A, "NorthNode", "SouthNode", t0);
+  assert.ok(Math.abs(sep - 180) < 0.01, `nodes should be ~180° apart, got ${sep}`);
+
+  // Non-VI locales fall back to EN, never VI
+  for (const lang of ["en", "zh", "ja", "ko", "es", "hi"]) {
+    assert.equal(M.bodyName("Venus", lang, true), "Venus");
+    assert.match(M.describe({ kind: "station", retro: true, at: 0 }, "Mercury", lang), /retrograde/i);
+  }
+});

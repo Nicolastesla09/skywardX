@@ -15,3 +15,7 @@ Use separate craft for the sea departure and interstellar exploration. A common 
 ## SKY-193 · Akasha living hull
 
 Treat Akasha as game lore. Replace the painted metal plates of the four flight vehicles with swept shells, overlapping ribs and a shared procedural skin. Keep the carrier on Earth. Give each vessel independent damage, repair stock and an inherited fictional trait. A jump or a simulated impact opens the same fissure shown in close-up and chase views. Atmospheric pressure drives Elytra's stress during launch. Inspection uses the existing renderer while flight is paused. No biological protocol or engineering performance is implied.
+
+## SKY-194 · Verify the desktop after the focus transition
+
+The desktop layout test must measure the selected planet after the renderer has focused it. Software WebGL can still present the first frame after a fixed wall-clock delay. Release the completed phone scene, then wait until the renderer reports Saturn and its rendered timestamp reaches the transition deadline. The position and card-width assertions stay independent of that wait. No changes to flight or camera code.

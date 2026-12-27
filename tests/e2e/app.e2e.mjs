@@ -2287,6 +2287,7 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.motion), false);
     assert.deepEqual(glErr, [], "no shader errors");
     assert.deepEqual(errors, []);
+    await page.close(); // Release the phone WebGL renderer before opening the desktop scene.
 
     // SKY-099: a PC window — the info card is a right-hand column and the focus moves into the free part
     const pc = await openApp(browser, { width: 1600 });
@@ -2297,7 +2298,12 @@ test("SKY-095…100: axes turn fully off; a focused planet zooms into a globe; t
     await p2.click("#btn-toggle-fullscreen");   // a PC window shows the app in a phone frame until full screen
     await p2.waitForTimeout(600);
     await p2.evaluate(() => window.__skyDebug.openSystem({ select: "Saturn", focus: true }));
-    await p2.waitForTimeout(3000);
+    // On software WebGL the first frame alone can take longer than three seconds.
+    // Wait for renderSystem to finish the focus transition, independent of the layout assertion.
+    await p2.waitForFunction(() => {
+      const scene = window.SkyWebGLEngine.system;
+      return scene?.focusId === "Saturn" && scene.lastTs >= scene.focusSnapAt;
+    });
     const card = await p2.evaluate(() => { const r = document.getElementById("sys-card").getBoundingClientRect(), g = document.getElementById("sky-stage").getBoundingClientRect(); return { l: r.left, w: r.width, sl: g.left, sw: g.width, hidden: document.getElementById("sys-card").classList.contains("hidden") }; });
     assert.ok(card.hidden || (card.w <= 0.5 * card.sw && card.l > card.sl + card.sw / 2), "the card keeps to the right of the scene: " + JSON.stringify(card));
     const sat = await p2.evaluate(() => window.SkyWebGLEngine.getSystemScreen().bodies.find((b) => b.id === "Saturn"));

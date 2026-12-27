@@ -1,5 +1,16 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-194 · Kiểm tra vị trí Sao Thổ trên máy tính
+
+[PR #102](https://github.com/Nicolastesla09/skywardX/pull/102) gồm toàn bộ Starflight, vỏ sống ở `d944696` và bài thử ổn định camera. Tra SHA của bài thử bằng `git log -1 --format=%h -- tests/e2e/app.e2e.mjs`. Các mục tiếp theo là lịch sử. [Video và ảnh lớp vỏ](verification/sky-193/README.md).
+
+Tại `tests/e2e/app.e2e.mjs:2290` đóng trang điện thoại sau khi kiểm tra, tại `:2302` chờ khung hình đã lấy nét Sao Thổ theo `assets/sky-webgl.js:5351`. CI trước đó đo x ≈ 1.145 khi thẻ bắt đầu ở x = 1.070. Khi theo dõi từng khung hình ở 1.600 × 900, khung đầu cũng ở 1.145, khung tiếp theo ở 654, sau đó về gần 542. [Ảnh sau khi camera lấy nét](verification/sky-194/pc-saturn.png). Giữ nguyên kiểm tra vị trí và giới hạn thời gian. Không thay đổi mã hiển thị của ứng dụng.
+
+```sh
+git status -sb && git log -2 --oneline
+node --test --test-name-pattern='SKY-095.*axes turn fully off' tests/e2e/app.e2e.mjs
+```
+
 ## SKY-193 · Vỏ sống Akasha
 
 Mốc trước `3d9b912` trên `feat/sky-183-starflight`. Chủ dự án yêu cầu Codex tự viết và tích hợp toàn bộ Starflight vào main qua pull request. Xem commit vỏ sống bằng `git log -1 --format=%h -- assets/starflight/living.mjs`. [Kịch bản](POINT-NEMO.md) · [Cách chơi, video và hình trước/sau](verification/sky-193/README.md) · [Kiến trúc](ADR-002-starflight.md). Các mục phía dưới là lịch sử trước khi tích hợp.

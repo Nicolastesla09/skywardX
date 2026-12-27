@@ -1,5 +1,19 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-193 · Vỏ sống Akasha
+
+Mốc trước `3d9b912` trên `feat/sky-183-starflight`. Chủ dự án yêu cầu Codex tự viết và tích hợp toàn bộ Starflight vào main qua pull request. Xem commit vỏ sống bằng `git log -1 --format=%h -- assets/starflight/living.mjs`. [Kịch bản](POINT-NEMO.md) · [Cách chơi, video và hình trước/sau](verification/sky-193/README.md) · [Kiến trúc](ADR-002-starflight.md). Các mục phía dưới là lịch sử trước khi tích hợp.
+
+- Từ Hành trình → Bay liên sao, vào ghế, phóng, rồi chọn ☰ → Vỏ sống → Thử va chạm. Chọn đặc tính giả tưởng Vảy giáp hoặc Tái sinh. Mỗi hạm giữ trạng thái độc lập trong phiên. Ký ức tăng khi hoàn tất phục hồi, tối đa năm lần. Chỉ số là quy ước game.
+- Bốn lưới trong `assets/starflight/fleet` được tạo bằng `blender -b -t 2 --python-exit-code 1 -P tools/models/starflight/fleet.py`. Mỗi lưới dưới 30.000 tam giác. Các lớp gân, vây và vành có hình học riêng. Màu, vết rách và đường khép nằm trong `assets/starflight/nacre.mjs`. Chưa mô phỏng thủng lưới, tải phá hủy hoặc vật liệu thực.
+- Logic nằm ở `assets/starflight/living.mjs:20`, kiểm tra cận cảnh ở `assets/starflight/inspection.mjs:4`, khôi phục phiên ở `assets/starflight/main.mjs:296` và vòng lặp ở `:375`. Tiếp theo đo máy Android thật khi thử va chạm liên tục, đổi góc nhìn và đổi hạm. Cần kiểm tra FPS, nhiệt, rung, âm thanh và mic. Cảnh chuyển từ Elytra lên Pelagos vẫn dùng cú cắt.
+
+```sh
+git status -sb && git log -3 --oneline
+node --test tests/living.test.mjs tests/nemo.test.mjs tests/starflight.test.mjs
+node --test --test-name-pattern='SKY-185|SKY-187|SKY-188|SKY-192|SKY-193' tests/e2e/app.e2e.mjs
+```
+
 ## SKY-192 · Từ Điểm Nemo đến đài chỉ huy
 
 Bản hiện hành trên `feat/sky-183-starflight`. Chủ dự án yêu cầu Codex trực tiếp làm tiếp. Các mục phía dưới là nhật ký các mốc cũ. Mốc gốc `d1bf85b` → [kịch bản và kế hoạch](POINT-NEMO.md) `3e78f43` → bốn mẫu Blender và hồ sơ bay `4bc6288` → đài chỉ huy và chọn hạm `eab8fe4`. Tra mã commit của cảnh phóng bằng `git log -1 --format=%h -- assets/starflight/launch.mjs`. Chưa merge vào main hoặc phát hành.

@@ -11,3 +11,7 @@ The observer uses the same navigation state in all three views. Keep the exterio
 ## SKY-189 · Point Nemo
 
 Use separate craft for the sea departure and interstellar exploration. A common launch profile drives animation, pressure, vibration and synthesized wind. Keep the chart in catalogue light-years and make fictional range limits explicit. The interactive sequence stays in the same WebGL context. See [art direction and simulation limits](POINT-NEMO.md).
+
+## SKY-193 · Akasha living hull
+
+Treat Akasha as game lore. Replace the painted metal plates of the four flight vehicles with swept shells, overlapping ribs and a shared procedural skin. Keep the carrier on Earth. Give each vessel independent damage, repair stock and an inherited fictional trait. A jump or a simulated impact opens the same fissure shown in close-up and chase views. Atmospheric pressure drives Elytra's stress during launch. Inspection uses the existing renderer while flight is paused. No biological protocol or engineering performance is implied.

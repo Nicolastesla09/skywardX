@@ -1,3 +1,4 @@
+import {nacre,surfaceSignals} from "./nacre.mjs";
 import {ease} from "./mission.mjs";
 import {loadHull} from "./exterior.mjs";
 const T=globalThis.THREE;
@@ -191,19 +192,15 @@ export async function asteria(scene){
   const release=clamps(base);
   const {geo}=await loadHull("elytra");
   const craft=new T.Group();
-  const skin=new T.MeshPhongMaterial({vertexColors:true,shininess:65,specular:0x667787,side:T.DoubleSide});
+  const surface=surfaceSignals();
+  const skin=new T.MeshPhongMaterial({vertexColors:true,shininess:30,specular:0x24454a,side:T.DoubleSide});
   skin.onBeforeCompile=shader=>{
-    shader.vertexShader="varying vec3 plate;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n plate=position;");
-    shader.fragmentShader="varying vec3 plate;\n"+shader.fragmentShader.replace("#include <color_fragment>",`
+    Object.assign(shader.uniforms,surface.uniforms);
+    const vary="varying vec3 plate; varying float kind;\n";
+    shader.vertexShader=vary+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n plate=position;kind=uv.x;");
+    shader.fragmentShader=vary+nacre+shader.fragmentShader.replace("#include <color_fragment>",`
       #include <color_fragment>
-      float angle=atan(plate.x,plate.y);
-      vec2 p=vec2(angle*5.09,plate.z*1.46);
-      vec2 a=abs(fract(p)-.5);
-      float patina=fract(sin(dot(floor(p),vec2(83.2,42.2)))*7039.);
-      float joints=1.-smoothstep(.0,max(.016,fwidth(p.x)),.5-max(a.x,a.y));
-      diffuseColor.rgb*=.67+.29*patina-.24*joints;
-      if(plate.y<-.05 && abs(angle)>1.79)diffuseColor.rgb*=.58;
-      if(abs(plate.z-3.74)<.13)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.57,.24,.041),.88);
+      if(kind<3.)diffuseColor.rgb=shellLight(plate,diffuseColor.rgb,kind,.32,.85);
     `);
   };
   craft.add(new T.Mesh(geo,skin));
@@ -241,7 +238,8 @@ export async function asteria(scene){
     particle.userData={u:rng(),a:rng()*6.28,h:rng()};
     mist.add(particle);
   }
-  return {base,craft,animate(state,time){
+  return {base,craft,animate(state,time,mantle){
+    surface.update(mantle,time);
     const {t,burn,km}=state;
     release(t);
     base.visible=km<.45;

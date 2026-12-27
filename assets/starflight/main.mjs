@@ -1,3 +1,5 @@
+import {mantle,heal,transit,condition} from "./living.mjs";
+import {inspection} from "./inspection.mjs";
 import { fleet, passage } from "./mission.mjs";
 import { catalogue, Flight } from "./navigation.mjs";
 import { universe } from "./universe.mjs";
@@ -56,7 +58,20 @@ async function boot(){
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false;
   let pending=null, arrival=null;
   const chase=chaseRotation(), views=["cabin","external","clear"];
-  const models=new Map();
+  const models=new Map(),pendingModels=new Map();
+  const shells=Object.fromEntries(fleet.map(v=>[v.id,mantle()]));
+  const current=()=>shells[ship.craft.id];
+  const inspector=inspection(ship,current,t);
+  let pulse=0;
+  function getModel(id){
+    if(models.has(id))return Promise.resolve(models.get(id));
+    if(!pendingModels.has(id)){
+      pendingModels.set(id,exterior(id).then(model=>{
+        models.set(id,model);return model;
+      }).finally(()=>pendingModels.delete(id)));
+    }
+    return pendingModels.get(id);
+  }
   let viewpoint="cabin", reveal=0;
   const cameraMode=()=>viewpoint==="external"&&!models.get(ship.craft.id)?.draw?"cabin":viewpoint;
   function switchView(next){
@@ -66,9 +81,7 @@ async function boot(){
     if(next==="external"){
       reveal=calm.matches?0:4.2;
       if(!models.has(id)){
-        models.set(id,null);
-        exterior(id).then(model=>models.set(id,model)).catch(()=>{
-          models.delete(id);
+        getModel(id).catch(()=>{
           if(viewpoint==="external" && ship.craft.id===id){
             viewpoint="cabin";
             say(t("Không tải được mẫu tàu. Bạn vẫn có thể lái trong khoang.","Ship model unavailable. Cockpit controls remain active."));
@@ -78,7 +91,7 @@ async function boot(){
     }
     options();
   }
-  const modal=()=>$("atlas").open||$("settings").open;
+  const modal=()=>$("atlas").open||$("settings").open||inspector.panel.open;
   function silence(){voice.stop();sound.duck(false);spoken=false}
   function dismiss(){
     silence();$("radio").hidden=true;suggestion=null;
@@ -175,7 +188,13 @@ async function boot(){
       ship.craft=craft;
       switchView(viewpoint);
     }
-    if(mode==="fly"){ship.fly(target);ship.course.seconds*=.14/craft.beta;return}
+    if(mode==="fly"){
+      ship.fly(target);
+      ship.course.seconds*=.14/craft.beta;
+      ship.course.distance=ship.position.distanceTo(target.pos);
+      return;
+    }
+    transit(current(),ship.position.distanceTo(target.pos),true);
     ship.stop();
     if(calm.matches){ship.arrive(target);announce(target);return}
     pending=target;jump.start();sound.jump();
@@ -216,7 +235,7 @@ async function boot(){
     set("sound",sound.on?"Âm thanh bật":"Đã tắt tiếng",sound.on?"Audio on":"Muted");
     set("companion",voice.on?"ASTRA bật":"ASTRA tắt",voice.on?"ASTRA on":"ASTRA off");
     for(const id of views)$(id).setAttribute("aria-pressed",String(viewpoint===id));
-    $("external").setAttribute("aria-busy",String(models.get(ship.craft.id)===null));
+    $("external").setAttribute("aria-busy",String(pendingModels.has(ship.craft.id)));
     $("space").dataset.view=cameraMode();
     for(const [key,on] of [["sound",sound.on],["companion",voice.on]])$(key).setAttribute("aria-pressed",on);
   }
@@ -226,6 +245,24 @@ async function boot(){
     $("settings").close();
     switchView(id);
   };
+  $("shellButton").onclick=async()=>{
+    const button=$("shellButton");
+    button.disabled=true;
+    button.setAttribute("aria-busy","true");
+    const id=ship.craft.id;
+    try{
+      await getModel(id);
+      if(!$("settings").open||ship.craft.id!==id)return;
+      $("settings").close();dismiss();input.reset();
+      inspector.show();
+    }catch{
+      if($("settings").open){
+        $("settings").close();
+        say(t("Không tải được vỏ tàu. Hãy thử lại.","Shell unavailable. Try again."));
+      }
+    }finally{button.disabled=false;button.removeAttribute("aria-busy")}
+  };
+  inspector.panel.addEventListener("close",()=>{input.reset();save();$("options").focus({preventScroll:true})});
   $("lang").onclick=()=>{
     const next=t("en","vi");
     store("skyward_lang_v1",next);
@@ -254,7 +291,7 @@ async function boot(){
   });
   function save(){
     if(port)return;
-    try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,craft:ship.craft.id,seen:[...ship.visited]}))}catch{}
+    try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,craft:ship.craft.id,shells,seen:[...ship.visited]}))}catch{}
   }
   function restore(){
     try{
@@ -264,6 +301,7 @@ async function boot(){
       if(!target||Math.hypot(...state.p)>1e8)return;
       ship.position.fromArray(state.p);ship.orientation.fromArray(state.q).normalize();
       ship.craft=fleet.find(v=>v.id===state.craft)||fleet[2];
+      for(const v of fleet)shells[v.id]=mantle(state.shells?.[v.id]);
       ship.target=target;ship.visited=new Set(state.seen);return true;
     }catch{}
   }
@@ -312,7 +350,9 @@ async function boot(){
     $("progress").hidden=fraction===null;
     if(fraction!==null)$("progress").value=fraction;
     $("location").textContent=b.name[lang];
-    $("mode").textContent=ship.craft.name+" · "+(jump.on?t("Bước nhảy","Jump"):ship.course?t("Đang bay tới","Cruising to"):t("Lái tay","Manual"));
+    const status=condition(current());
+    const skin=status.phase==="whole"?"":t(" · Vỏ "," · Hull ")+status.integrity+"%";
+    $("mode").textContent=ship.craft.name+" · "+(jump.on?t("Bước nhảy","Jump"):ship.course?t("Đang bay tới","Cruising to"):t("Lái tay","Manual"))+skin;
     $("range").textContent=range;
     $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : speed;
     $("map").disabled=$("options").disabled=jump.on;
@@ -336,10 +376,19 @@ async function boot(){
     const elapsed=(now-last)/1000;
     const dt=Math.max(0,Math.min(.1,elapsed));
     last=now;
-    if(document.hidden||modal()){requestAnimationFrame(frame);return}
+    if(document.hidden||$("atlas").open||$("settings").open){requestAnimationFrame(frame);return}
     if(port){
       port.draw(Math.max(0,Math.min(.5,elapsed)));
       $("loading").hidden=true;
+      requestAnimationFrame(frame);return;
+    }
+    const tick=Math.min(.5,Math.max(0,elapsed));
+    if(!calm.matches)pulse+=tick;
+    if(!jump.on)heal(current(),tick);
+    if(inspector.panel.open){
+      inspector.read();
+      r.clear();
+      models.get(ship.craft.id).draw(r,cam.aspect,ship,look,{thrust:0},0,dt,current(),pulse,true);
       requestAnimationFrame(frame);return;
     }
     // Drop one resolution tier after sustained load. Rebuild targets only on a tier change.
@@ -360,8 +409,12 @@ async function boot(){
       }
       if(done){announce(arrival);arrival=null}
     }else{
+      const distance=ship.course?.distance;
       const reached=ship.step(dt,axes);
-      if(reached)announce(reached);
+      if(reached){
+        transit(current(),distance,false);
+        announce(reached);
+      }
     }
     companion();
     if(time-hudAt>.12 || $("map").disabled!==jump.on){hud();hudAt=time}
@@ -379,7 +432,7 @@ async function boot(){
       jump.pose(Math.tan(cam.fov*Math.PI/360),cam.aspect,0,0,0);
       r.render(jump.scene,jump.cam);
     }
-    if(active==="external")models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt);
+    if(active==="external")models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse);
     if(active==="cabin")cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
     const drive=Math.min(1,ship.velocity.length()/Math.max(1e-12,ship.position.distanceTo(ship.closest().pos)));
     sound.frame({world:"space",speed:drive*1800,load:axes.yaw,boost:Math.abs(axes.thrust),

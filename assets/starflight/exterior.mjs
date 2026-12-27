@@ -1,3 +1,4 @@
+import {nacre,surfaceSignals} from "./nacre.mjs";
 // Camera and engine coordinates in metres, independent of the galactic position.
 // The same relative rotation is used on the sky and the orbit camera.
 const T=globalThis.THREE;
@@ -39,8 +40,9 @@ export async function exterior(id){
   const {geo,rig}=await loadHull(id);
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.5,110);
   const sun={value:new T.Vector3()}, light={value:new T.Vector3()}, power={value:0};
+  const surface=surfaceSignals();
   const hull=new T.ShaderMaterial({
-    uniforms:{sun,light,power},vertexColors:true,side:T.DoubleSide,
+    uniforms:{sun,light,power,...surface.uniforms},vertexColors:true,side:T.DoubleSide,
     vertexShader:`
       varying vec3 n,p,paint;
       varying float kind;
@@ -51,6 +53,7 @@ export async function exterior(id){
     fragmentShader:`
       varying vec3 n,p,paint;
       varying float kind;
+      ${nacre}
       uniform vec3 sun,light;
       uniform float power;
       void main(){
@@ -64,22 +67,11 @@ export async function exterior(id){
         // Soft occlusion at the nacelle roots and a cold spill from each nozzle.
         float seam=abs(p.y);
         float occlusion=(1.-smoothstep(.65,1.32,seam))*smoothstep(1.2,5.,p.z);
-        vec3 c=paint*(bounce+light*direct)*(.94-.27*occlusion);
-        vec2 panel=vec2(p.z*2.6+p.x*.42,p.x*5.+p.y*4.);
-        float seed=fract(sin(dot(floor(panel),vec2(17.27,53.61)))*2243.);
-        c*=.52+.57*seed;
-        vec2 sub=fract(panel*vec2(3.,2.));
-        if(seed<.18 && sub.x<.53 && sub.y<.4) c+=vec3(.96,.67,.32);
-        if(seed>.7)c*=.65+.33*step(.33,fract(panel.x*9.));
-        c*=.62+.38*smoothstep(-1.2,.87,p.y);
-        vec2 edge=abs(fract(panel)-.5);
-        float join=smoothstep(.445,.5,max(edge.x,edge.y));
-        c*=1.-.18*join*(1.-smoothstep(.13,.52,length(fwidth(panel))));
-        c+=vec3(.93,.49,.21)*pow(grazing,2.)*max(0.,dot(N,vec3(-.6,.75,-.25)));
+        vec3 c=shellLight(p,paint,kind,grazing,direct);
+        c*=(bounce+light*.85)*(.88-.28*occlusion);
         c+=vec3(.015,.12,.26)*power*smoothstep(5.,6.9,p.z)*exp(-seam*seam);
-        c+=reflected*grazing*.7+light*glint*.45;
+        c+=reflected*grazing*.32+light*glint*.1;
         if(abs(kind-20.)<.4) c=reflected*(.26+grazing)+light*glint;
-        if(abs(kind-23.)<.4) c+=reflected*.36;
         if(abs(kind-21.)<.4) c=vec3(.13,.48,1.)*(.48+3.*power);
         if(abs(kind-22.)<.4) c=paint*2.;
         c=c*(1.+c*.5)/(1.+c);
@@ -140,7 +132,8 @@ export async function exterior(id){
     }
   }
   const inv=new T.Quaternion();
-  function draw(r,aspect,ship,rot,axes,warp,dt){
+  function draw(r,aspect,ship,rot,axes,warp,dt,mantle,clock,inspect=false){
+    surface.update(mantle,clock);
     const body=ship.closest();
     const nearStar=body.type==="star" && ship.position.distanceTo(body.pos)<body.unit*100;
     inv.copy(ship.orientation).invert();
@@ -163,6 +156,13 @@ export async function exterior(id){
     const offset=aspect<1 ? .19:.119;
     const shoulder=Math.max(0,Math.min(.27,(aspect-1)*.28));
     camera.position.set(distance*shoulder,distance*offset,distance).applyQuaternion(rot);
+    if(inspect){
+      // Fixed macro lens between the two rings. Keep the tear in focus on narrow screens.
+      camera.position.set(2.1,1.72+Math.max(6.2,5.25/aspect),1.48);
+      camera.lookAt(0,1.72,0);
+      sun.value.set(.32,.84,-.43).normalize();
+      light.value.set(1.18,1.19,1.13);
+    }
     r.clearDepth();
     r.render(scene,camera);
   }

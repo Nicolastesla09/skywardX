@@ -23,3 +23,11 @@ Hạm đội là ba kiến trúc khác nhau. Nautilus có nhiều đốt giáp g
 2. SKY-191 tích hợp hạm đội với bản đồ, buồng lái, camera ngoài, lưu phiên và điều khiển. Giữ Journey cũ tách biệt.
 3. SKY-192 dựng biển, tàu mẹ, cơ cấu kẹp, đi vào ghế, đếm ngược, phóng và chuyển sang bay tự do. Có tắt tiếng, giảm rung, tạm ngừng khi ẩn tab, phát lại, chữ Việt và Anh.
 4. Kiểm tra chuyển trạng thái bằng Chromium, quay video có tiếng từ engine, chụp màn hình ngang dọc. Chạy các kiểm tra AGENTS và ghi lại giới hạn phần cứng trong HANDOFF.
+
+## SKY-193 · Vỏ sống Akasha
+
+**Chỉ đạo hình ảnh**. Hãy hình dung một loài sinh vật đại dương đã thích nghi với khoảng không trong thế giới của SkywardX. Elytra có hai cánh cứng ôm sát thân và vây thuôn về sau. Dưới ánh bình minh, đường gân tối nhô khỏi lớp xà cừ. Hạ độ bóng để ánh sáng xiên đọc được từng thớ. Trên Pelagos, những vảy lưng nối tới cặp vành ngoài. Ở góc gần, nhìn thấy các nhánh xanh chạy qua nền vỏ sẫm và những chấm cảm quang màu hổ phách. Mỗi hạm giữ dáng riêng ngay cả khi tắt đèn phát sáng.
+
+**Kịch bản**. Ở vùng tải khí động lớn, chỉ báo Elytra giảm. Vỏ khép vết rách trước, bồi lại vùng suy yếu sau. Trên hạm, người chơi có thể chọn đặc tính di truyền hư cấu và thử va chạm. Vết nứt phát sáng màu hổ phách ở hai mép. Hai đầu thu ngắn dần, tia sáng xanh phủ lên phần vừa khép rồi tan đi. Sau một chu kỳ hoàn chỉnh, tăng một bậc ký ức. Mọi góc máy đọc cùng một trạng thái của hạm đang điều khiển.
+
+Akasha là chi tiết hư cấu về ký ức của tàu. Các giá trị trong game là tham số cân bằng. Lớp vỏ lấy cảm hứng từ sinh vật có mai, cấu trúc phân lớp của xà cừ và khả năng liền vết thương trong tự nhiên. Chưa có cơ sở để kết luận một lớp vỏ sống như vậy chịu được chân không, bức xạ, tải cơ học và nhiệt của chuyến bay vũ trụ. Mô phỏng không có dữ liệu về gene, giá thành, sức bền hay mức tiết kiệm khối lượng thực tế. [Cách chơi và bằng chứng kiểm tra](verification/sky-193/README.md).

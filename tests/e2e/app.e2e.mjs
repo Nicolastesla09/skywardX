@@ -5564,3 +5564,43 @@ test("SKY-192: Nemo launch proceeds through peak load and orbital insertion befo
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await srv.close()}
 });
+
+test("SKY-193: living shell seals and regrows on the real mesh and remembers a trait", {skip,timeout:240000},async()=>{
+  const srv=await serveRepo(),browser=await chromium.launch();
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:"block"});
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("response",r=>{if(r.status()>=400)errors.push(r.url())});
+    page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+    page.setDefaultTimeout(90000);
+    await page.goto(new URL("starflight.html?lang=vi",srv.url).href);
+    await boardAndLaunch(page);
+    async function inspect(){
+      await page.tap("#options");await page.tap("#shellButton");
+      await page.waitForSelector("#tissue[open]");
+      assert.equal(await page.isVisible("#map"),false);
+      assert.ok(await page.evaluate(()=>document.querySelector("#tissue").scrollWidth<=innerWidth));
+    }
+    await inspect();
+    assert.equal(await page.innerText("#strengthValue"),"100%");
+    await page.tap("#impact");
+    await page.waitForSelector('#tissue[data-phase="seal"]');
+    assert.ok(await page.evaluate(()=>document.querySelector("#strength").value<100));
+    await page.waitForSelector('#tissue[data-phase="regrow"]');
+    await page.waitForSelector('#tissue[data-phase="whole"]');
+    assert.match(await page.textContent("#memory"),/1\/5/);
+    await page.tap("#shield");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#map");
+    await page.reload();
+    await page.waitForSelector("#loading",{state:"hidden"});
+    await page.setViewportSize({width:740,height:390});
+    await inspect();
+    assert.equal(await page.getAttribute("#shield","aria-pressed"),"true");
+    assert.match(await page.textContent("#memory"),/1\/5/);
+    await page.tap("#tissueExit");
+    await page.waitForSelector("#map");
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();await srv.close()}
+});

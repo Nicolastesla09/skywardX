@@ -189,3 +189,58 @@ aside {display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
   #boarding {width:55vw}
   #brief {font-size:12px}
 }
+
+/* Akasha uses the actual flight mesh, with flight controls suspended during inspection. */
+#ascentSkin {font-size:12px;color:var(--ice);margin:4px 0}
+#shellButton {width:100%;margin-top:10px;color:var(--ice);border-color:#81d8cd70}
+body:has(#tissue[open]) > :is(header,footer,.stick,#instruments,#bearing,#reticle,#radio,#progress) {display:none}
+#tissue[open] {
+  width:100vw;height:100dvh;max-height:none;padding:0;margin:0;border:0;border-radius:0;
+  display:grid;grid-template-rows:auto 1fr auto;overflow:auto;
+  background:linear-gradient(#030c18eb,transparent 33%,transparent 60%,#020a15d6);
+}
+#tissue::backdrop {background:none;backdrop-filter:none}
+#tissueTop,#traitControls {display:flex;align-items:center;justify-content:space-between;gap:18px}
+#tissueTop {padding:max(15px,env(safe-area-inset-top)) var(--pad) 10px;background:linear-gradient(180deg,#031021ed,#031021bb);border-bottom:1px solid #c7fbff24}
+#tissueTop small,#traitLabel {color:var(--ice);letter-spacing:.13em}
+#tissueTop h1 {margin-top:3px}
+#tissueMeters {display:flex;gap:20px;font-size:13px;margin-left:auto}
+#tissueMeters b {float:right;margin-left:8px;font:500 13px 'JetBrains Mono',monospace}
+#tissueMeters meter {display:block;height:10px;width:clamp(122px,17vw,230px);margin-top:6px}
+#tissueMeters meter::-webkit-meter-bar {background:#416173;border:none}
+#strength::-webkit-meter-optimum-value {background:#8fffe4}
+#stock::-webkit-meter-optimum-value {background:var(--gold)}
+#focusArea {display:grid;justify-items:center;align-items:end;min-height:124px}
+#repairPhase {padding:8px 16px;margin:10px;background:#020c18ed;border:1px solid var(--edge);border-radius:25px;font-size:14px;color:var(--ice)}
+#tissue[data-phase=seal] #repairPhase {color:#ffbb80}
+#traitControls {width:min(960px,100%);margin:auto;padding:16px var(--pad) max(var(--foot),16px);background:#041120ed;border-top:1px solid #c7fbff30}
+#traitControls div:first-child {flex:1}
+#traitInfo {margin:4px 0 0;font-size:13px;line-height:1.5;color:#e1ecf4}
+#traitControls div[role] {display:flex;gap:4px}
+#traitControls button {white-space:nowrap;min-height:48px}
+#traitControls button[aria-pressed=true] {border-color:var(--ice);background:#153f46}
+#impact {background:var(--gold);color:#142433}
+@media(max-width:720px) {
+  #traitControls {display:grid;grid-template-columns:1fr auto;gap:11px}
+  #traitControls div:first-child {grid-column:1/-1}
+  #traitControls button {padding:0 10px;font-size:13px;flex:1}
+  #tissueMeters {gap:10px}
+  #tissueTop {flex-wrap:wrap;gap:12px}
+}
+@media(max-width:570px) {
+  #tissueMeters {order:1;width:100%;gap:24px}
+  #tissueMeters div {flex:1}
+  #tissueMeters meter {width:100%}
+}
+@media(max-height:450px) and (min-width:571px) {
+  #tissueTop,#traitControls {padding-top:7px;padding-bottom:7px;gap:10px}
+  #traitControls {display:flex}
+  #traitControls button {font-size:12px;padding:0 9px}
+  #traitInfo {font-size:11px;line-height:1.25}
+  #repairPhase {font-size:12px;padding:5px 12px;margin:5px}
+}
+#memory {font:11px 'JetBrains Mono',monospace;color:#d3e9ef}
+@media(max-width:360px) {
+  #traitControls {padding-left:8px;padding-right:8px;gap:6px}
+  #traitControls button {padding:0 7px;font-size:12px}
+}

@@ -1,3 +1,4 @@
+import {mantle,strike,heal,condition} from "./living.mjs";
 import {ascent,duration,ease} from "./mission.mjs";
 import {pacific} from "./pacific.mjs";
 import {asteria} from "./asteria.mjs";
@@ -10,6 +11,8 @@ export async function launch({view,cabin,ship,sound,calm,lang,onOrbit}){
   const r=view.film.r,cam=new T.PerspectiveCamera(48,1,.1,5000);
   const scene=new T.Scene(),sky=pacific(scene,view.earth);
   const {base,craft,animate}=await asteria(scene);
+  const hull=mantle();
+  let stressed=false;
   const audio=ascentAudio(sound),head=new T.Quaternion();
   const phases={
     count:tr("Nhả kẹp","Releasing clamps"),liftoff:tr("Rời boong","Liftoff"),
@@ -85,13 +88,16 @@ export async function launch({view,cabin,ship,sound,calm,lang,onOrbit}){
     onOrbit();
   }
   $("advance").onclick=finish;
-  const phase=$("phase");
+  const phaseLabel=$("phase");
   function telemetry(s){
     const line=(s.t<3?Math.ceil(3-s.t)+" · ":"")+phases[s.phase];
-    if(phase.textContent!==line)phase.textContent=line;
+    if(phaseLabel.textContent!==line)phaseLabel.textContent=line;
     $("km").textContent=s.km.toFixed(s.km<1?3:1)+" km";
     $("ms").textContent=Math.round(s.speed)+" m/s";
     $("pressure").textContent=s.q.toFixed(1)+" kPa";
+    const {phase,integrity}=condition(hull);
+    const status=phase==="seal"?tr("Khép vết rách","Sealing"):phase==="regrow"?tr("Tái tạo","Regrowing"):tr("Ổn định","Stable");
+    $("ascentSkin").textContent=tr("Vỏ sống","Living hull")+" · "+status+" · "+integrity+"%";
     $("meter").value=s.t;
   }
   function draw(dt){
@@ -106,6 +112,11 @@ export async function launch({view,cabin,ship,sound,calm,lang,onOrbit}){
     const seated=stage!=="deck";
     if(seated)seat=still||flying?1:Math.min(1,seat+dt*1.48);
     if(flying){
+      if(!stressed && s.q>=28){
+        stressed=true;
+        strike(hull,.76);
+      }
+      heal(hull,dt);
       telemetry(s);
       if(!still&&$("vibe").checked && s.shake>.35 && t-lastShake>.58){
         navigator.vibrate?.(Math.round(s.shake*42));lastShake=t;
@@ -120,7 +131,7 @@ export async function launch({view,cabin,ship,sound,calm,lang,onOrbit}){
     const cutaway=flying && t>=.75 && t<6.9;
     const limb=flying && t>=21.3 && t<28.1;
     const inside=!deck&&!cutaway&&!limb;
-    animate(s,moving);
+    animate(s,moving,hull);
     craft.visible=!inside;
     base.visible=!inside && s.km<.45;
     const y=32+s.km*1000;

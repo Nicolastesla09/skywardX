@@ -1,5 +1,22 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-195 .. SKY-199 · Tinh gọn bản `core`, 5 tab chính, lazy WebGL & Starflight quỹ đạo
+
+Nhánh: `feat/sky-195-core-polish` (base `main @ 3941767`, PR #102).
+
+- **SKY-195 (`402404e`)**: `tools/build-profile.mjs` (`core` mặc định / `full` lưu trữ). `dist/` (`core`) = **131,21 MB**, `mobile/www/` (`core`) = **40,98 MB** (loại `explore.html`, `journey.html`, `assets/journey/*`, `assets/explore/data/*`, `assets/assistant-orb.css`, Point Nemo & Akasha; giữ `jump.js`, `sound.js`, `tilt.js`, `copilot.js`, `pelagos.skm`). `mobile/build.mjs` xoá sạch `www/` trước khi build.
+- **SKY-196 (`27d95d3`)**: Bỏ quả cầu AI (`#btn-ask`, `assistant-orb.css`), khôi phục icon hình người `#btn-help-chat` hiển thị trên cả mobile và desktop. Thanh dưới 5 tab: **Bầu Trời (`sky`) · Vũ Trụ (`universe`) · Tử Vi (`eastern`) · Thông Báo (`news`) · Tôi (`settings`)**. Mặc định `showConstellationArt: false`, `atmosphereOn: true`, xoá 2.200 sao ngẫu nhiên trong `assets/sky-webgl.js`. CTA `#btn-explore` trỏ về `starflight.html` / `nebula.html` / `orbit3d`.
+- **SKY-197 (`92cd3ac`)**: Lazy-init 5 cảnh WebGL trong `assets/sky-webgl.js` (chỉ dựng `dome` + Milky Way 2K khi mở app; `globe`/`cockpit`/`orbit`/`system` và texture hành tinh nạp theo nhu cầu / sau 1,2 s).
+- **SKY-198 (`c8b31ca`)**: Starflight `core` vào thẳng quỹ đạo Trái Đất (`?full=1` mở lại Point Nemo & Akasha). Khoang lái `cabin.mjs` đóng kín 360°, giới hạn kéo ngang và góc nhìn trong khoang. Thêm `SOLAR_PLANETS` (Moon, Mars, Jupiter, Saturn với vành UVIS) vào `navigation.mjs`/`universe.mjs`/`map.mjs`/`survey.mjs`.
+- **SKY-199**: Sửa `sw.js` (`skywardx-v3.6-sky195-1`), `font-size: 11px` tối thiểu ở `<=360px`, cập nhật `tests/dso-release.test.mjs` và `tests/e2e/app.e2e.mjs` (`?full=1` cho test SKY-188/192/193).
+- **Kiểm tra đã chạy**: Worker `40/40`, Mobile `10/10` + `mobile/www` build OK (`40,98 MB`), Web build `core` (`131,21 MB`) & `full` OK, `lint_stories.js` OK, `check_location_data.js` OK, unit tests (`sky-events` 7/7 standalone, các nhóm sửa `build-profile`/`cloudflare-site`/`sw-strategy`/`modules-parity`/`ui-i18n-ux`/`help-chat`/`lifecycle-webgl`/`sky-coords`/`sky-rings`/`cosmic-audio-compass`/`dso-release`/`typography`/`starflight`/`nemo`/`living` đều PASS).
+- **Hạn chế còn lại**: Máy local không cài Playwright (`NO_PLAYWRIGHT`), kiểm chứng E2E qua GitHub Actions CI. Chưa test hiệu năng, nhiệt và AR trên điện thoại Android thật.
+
+```sh
+git status -sb && git log -6 --oneline
+node --test worker/test/*.test.mjs mobile/subscription.test.mjs tests/build-profile.test.mjs tests/starflight.test.mjs
+```
+
 ## SKY-194 · Kiểm tra vị trí Sao Thổ trên máy tính
 
 [PR #102](https://github.com/Nicolastesla09/skywardX/pull/102) gồm toàn bộ Starflight, vỏ sống ở `d944696` và bài thử ổn định camera. Tra SHA của bài thử bằng `git log -1 --format=%h -- tests/e2e/app.e2e.mjs`. Các mục tiếp theo là lịch sử. [Video và ảnh lớp vỏ](verification/sky-193/README.md).

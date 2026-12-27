@@ -1,3 +1,18 @@
+# Đang ở đâu (27/12/2026)
+
+## SKY-195 .. SKY-198: Tinh gọn bản core (Bầu Trời · Vũ Trụ · Tử Vi · Thông Báo · Tôi), lazy WebGL, Starflight quỹ đạo
+
+Nhánh: `feat/sky-195-core-polish` (gốc `main @ 3941767` PR #102).
+
+- [x] **SKY-195 (`402404e`)**: Tách build profile `core` (mặc định) và `full` (`tools/build-profile.mjs`). Giữ toàn bộ file trong git, nhưng bản `core` (`dist/` và `mobile/www/`) loại `explore.html`, `assets/explore/*` (trừ `jump.js`, `sound.js`, `tilt.js`, `copilot.js`), `journey.html`, `assets/journey/*`, `assets/assistant-orb.css`, và phần Point Nemo / Akasha trong Starflight (`launch*`, `asteria`, `pacific`, `living`, `inspection`, `elytra.skm`). `mobile/build.mjs` dọn sạch `www/` trước khi đóng gói.
+  - Dung lượng đo được: **`mobile/www` (`core`) = 40,98 MB** (giảm ~26,7 MB so với ~67,7 MB trước đây), **`dist/` (`core`) = 131,21 MB**.
+- [x] **SKY-196 (`27d95d3`)**: Bỏ quả cầu AI phát sáng (`#btn-ask`, `assistant-orb.css`); khôi phục nút icon hình người (`#btn-help-chat`) mở thẳng `#help-chat` trên cả điện thoại và PC. Thanh điều hướng đáy 5 mục gọn gàng: **Bầu Trời · Vũ Trụ · Tử Vi · Thông Báo · Tôi**. Mặc định bật khí quyển (`atmosphereOn: true`), tắt hình vẽ chòm sao rườm rà (`showConstellationArt: false`), bỏ 2.200 sao ngẫu nhiên trong `assets/sky-webgl.js`. Nút tàu bay chuyển về `starflight.html` / `nebula.html` / `orbit3d` thay vì link sang `explore.html`/`journey.html`.
+- [x] **SKY-197 (`92cd3ac`)**: Khởi tạo WebGL lười (lazy-init) trong `assets/sky-webgl.js`: lúc mở app chỉ dựng duy nhất cảnh `dome` + Milky Way 2K; `globe`, `cockpit`, `orbit`, `system` dựng khi người dùng mở lần đầu; texture hành tinh hoãn tải sau khung đầu (1,2 s hoặc khi vào cảnh hành tinh/vũ trụ). Đã null-guard toàn bộ đường nạp texture & dispose.
+- [x] **SKY-198 (`c8b31ca`)**: Starflight (`core`) khởi đầu ngay ở quỹ đạo Trái Đất (không ép Point Nemo/Akasha trừ khi mở `?full=1`, hỗ trợ `?target=<id>`). Đóng kín khoang lái 360° (`cabin.mjs`: vách hông, trụ cửa sổ, mái, sàn, vách sau, kẹp tỉ lệ màn hình rộng & góc nhìn trong khoang, phối màu obsidian/gold). Bổ sung **Mặt Trăng, Sao Hỏa, Sao Mộc, Sao Thổ (vành UVIS)** vào `navigation.mjs`, `universe.mjs`, `map.mjs`, `survey.mjs` để bay/nhảy không gian tới cả hành tinh.
+- [x] **SKY-199**: Sửa `sw.js` (`skywardx-v3.6-sky195-1`), cỡ chữ `>=11px` ở `<=360px`, cập nhật `tests/dso-release.test.mjs`, cập nhật `tests/e2e/app.e2e.mjs` khớp thanh 5 tab, `#btn-help-chat` và Starflight quỹ đạo (`?full=1` cho test Nemo/Akasha).
+- [ ] Chưa chạy Playwright local (`NO_PLAYWRIGHT`) — kiểm tra qua GitHub Actions CI.
+- [ ] Chưa đo FPS, nhiệt độ, AR thực tế trên điện thoại Android vật lý.
+
 # Đang ở đâu (25/12/2026)
 
 ## SKY-182: Hành trình chặng 3, xuyên lỗ sâu

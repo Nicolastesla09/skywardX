@@ -27,17 +27,17 @@ test("SKY-130: extra rows follow the catalogue's format, have a photograph and o
   }
 });
 
-test("SKY-132: the service worker holds the picture code but no picture; the APK build leaves the -l files on the site", () => {
+test("SKY-132: the service worker holds the picture code but no picture; the APK build leaves the -l files on the site", async () => {
   const sw = read("sw.js");
   for (const file of ["assets/dso.css", "assets/dso/manifest.js", "assets/dso-render.js", "app/astronomy/dso-morph.js", "app/astronomy/dso-extra.js",
     "app/ui/dso-sky.js", "app/ui/dso-app.js", "app/ui/dso-gallery.js"]) assert.ok(sw.includes('"./' + file + '"'), file);
   assert.doesNotMatch(sw, /"\.\/assets\/dso\/[^"]+\.(webp|bin)"/);
   assert.match(read("_headers"), /\/assets\/dso\/\*\r?\n\s+Access-Control-Allow-Origin: \*/);
   assert.equal(read("index.html").split('const DSO_REMOTE_BASE = "./assets/dso/";').length, 2, "the line mobile/build.mjs rewrites");
-  const build = read("mobile/build.mjs");
-  const filter = /!(\/assets\[[^\n]*?-l\\\.webp\$\/)\.test\(src\)/.exec(build);
-  assert.ok(filter, "the -l filter");
-  const large = new Function("return " + filter[1])();
-  assert.ok(large.test("..\\assets\\dso\\M31-l.webp") && large.test("../assets/dso/M31-l.webp"));
-  assert.ok(!large.test("../assets/dso/M31-m.webp") && !large.test("../assets/dso/M31.pts.bin"));
+  const { includeAsset } = await import("../tools/build-profile.mjs");
+  assert.equal(includeAsset("..\\assets\\dso\\M31-l.webp", "core", { isMobile: true }), false);
+  assert.equal(includeAsset("../assets/dso/M31-l.webp", "core", { isMobile: true }), false);
+  assert.equal(includeAsset("../assets/dso/M31-l.webp", "full", { isMobile: true }), false);
+  assert.equal(includeAsset("../assets/dso/M31-m.webp", "core", { isMobile: true }), true);
+  assert.equal(includeAsset("../assets/dso/M31.pts.bin", "core", { isMobile: true }), true);
 });

@@ -407,7 +407,8 @@
 
 .mysky-horizon-warn[hidden] { display: none !important; }
 /* While a My Sky session is active, collapse search gap and hide competing sky chrome */
-.phone-shell.mysky-active #sky-search-bar-wrap {
+.phone-shell.mysky-active #sky-search-bar-wrap,
+.phone-shell.mysky-active #wow-card {
   display: none !important;
 }
 .phone-shell.mysky-active #sky-quick-bar,

@@ -830,6 +830,7 @@
   <script src="./assets/my-sky/ui.js"></script>
   <script src="./assets/my-sky/overlay.js"></script>
   <script src="./assets/my-sky/birth.js"></script>
+  <script src="./assets/my-sky/birth-ui.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -2333,6 +2334,10 @@
             <button id="btn-via-setup-profile" type="button"
               class="w-full py-2.5 px-4 rounded-xl bg-gold text-obsidian font-bold text-xs hover:brightness-110 transition">
               + Nhập Hồ Sơ Ngay
+            </button>
+            <button id="btn-via-try-birth" type="button"
+              class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-obsidian border border-gold/45 text-gold font-semibold text-xs hover:bg-gold/10 transition">
+              🌌 Thử Bầu trời lúc sinh (không cần lưu)
             </button>
           </div>
 
@@ -9038,6 +9043,43 @@
           },
         });
         S.onChange(() => { if (!S.isActive() && window.SkyMySkyUI) window.SkyMySkyUI.updateStageUI(null); });
+      }
+      window.SkyMySkyBirthHost = {
+        getCurrentObserver: () => {
+          const valid = (v) => v !== "" && v !== null && v !== undefined && Number.isFinite(Number(v));
+          const lat = valid(state.profile.lat) ? Number(state.profile.lat) : 10.8231;
+          const lon = valid(state.profile.lon) ? Number(state.profile.lon) : 106.6297;
+          const tz = state.profile.tz || (typeof resolveTz === "function" ? resolveTz(lat, lon, state.profile.cc) : "Asia/Ho_Chi_Minh");
+          return { lat, lon, tz, locName: state.profile.locName || "" };
+        },
+      };
+      function openMyBirthSky(person, opts) {
+        if (!window.SkyMySkyBirthUI || typeof window.SkyMySkyBirthUI.open !== "function") return false;
+        mySkyAttachSession();
+        const o = Object.assign({
+          lang: state.lang,
+          attachHost: mySkyAttachSession,
+          getCurrentObserver: window.SkyMySkyBirthHost.getCurrentObserver,
+        }, opts || {});
+        window.SkyMySkyBirthUI.open(person || {}, o);
+        const S = window.SkyMySkySession;
+        const st = S && S.getState ? S.getState() : null;
+        if (st && st.kind === "birth" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const isVi = state.lang === "vi";
+          const place = (st.birthContext && st.birthContext.place) || "";
+          const cert = (st.birthContext && st.birthContext.certainty) || "exact";
+          const label = cert === "illustrative"
+            ? (isVi ? "giờ minh họa" : "illustrative hour")
+            : cert === "estimated"
+              ? (isVi ? "giờ ước lượng" : "estimated hour")
+              : (isVi ? "mô phỏng tại nơi sinh" : "simulated at birthplace");
+          if (typeof showToast === "function") {
+            showToast(isVi
+              ? `🌌 Bầu trời lúc sinh${place ? " · " + place : ""} (${label})`
+              : `🌌 Birth Sky${place ? " · " + place : ""} (${label})`, 2500);
+          }
+        }
+        return true;
       }
       function myStarFind(body) {
         const MS = window.SkyMyStar, D = myStarCache;
@@ -23796,6 +23838,7 @@
         setTxt("via-empty-title", t("viaEmptyTitle"));
         setTxt("via-empty-desc", t("viaEmptyDesc"));
         setTxt("btn-via-setup-profile", t("viaEmptyBtn"));
+        setTxt("btn-via-try-birth", state.lang === "vi" ? "🌌 Thử Bầu trời lúc sinh (không cần lưu)" : "🌌 Try Birth Sky (without saving)");
         setTxt("via-score-lbl", t("viaScoreLbl"));
         setTxt("via-reading-lbl", t("viaReadingLbl"));
         setTxt("btn-via-lock-sky", t("viaLockSky"));
@@ -24418,6 +24461,9 @@
           if (inp) setTimeout(() => inp.focus(), 50);
         };
         on("btn-via-setup-profile", "click", goSetup);
+        on("btn-via-try-birth", "click", () => {
+          if (typeof openMyBirthSky === "function") openMyBirthSky({}, { source: "via_empty" });
+        });
         on("btn-tuvi-setup-profile", "click", goSetup);
         on("btn-pf-go-via", "click", () => switchTab("via"));
         on("btn-pf-go-tuvi", "click", () => switchTab("tuvi"));

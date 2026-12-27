@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky202-1";
+const CACHE_NAME = "skywardx-v3.6-sky204-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -9,6 +9,9 @@ const CORE_ASSETS = [
   "./assets/orbit-tools.css",
   "./assets/orbit-tools.js",
   "./assets/i18n-locales.js",
+  "./assets/my-sky/my-sky.css",
+  "./assets/my-sky/session.js",
+  "./assets/my-sky/ui.js",
   "./assets/fonts/fonts.css",
   "./assets/fonts/be-vietnam-pro-latin-08d365.woff2",
   "./assets/fonts/be-vietnam-pro-latin-8b6c7c.woff2",

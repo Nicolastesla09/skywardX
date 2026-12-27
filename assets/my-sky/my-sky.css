@@ -1,0 +1,454 @@
+/* SkywardX My Cosmic Journey (SKY-204..211)
+   Obsidian / Ivory / Gold astronomical instrument styling.
+   Touch targets >= 44px, contrast >= 4.5:1, Night Vision red-mode safe. */
+
+/* Upgraded My Star card inside Vía */
+#mystar-list .mystar-blk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#mystar-list .mystar-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+#mystar-list .mystar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#mystar-list .mystar-find,
+#mystar-list .mystar-birth-btn,
+#mystar-list .mystar-ev-btn,
+#mystar-list .mystar-more-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#mystar-list .mystar-find {
+  background: #dfbc72;
+  color: #07090f;
+  border: 1px solid #dfbc72;
+}
+#mystar-list .mystar-birth-btn {
+  background: rgba(244, 240, 232, 0.08);
+  color: #f4f0e8;
+  border: 1px solid rgba(223, 188, 114, 0.45);
+}
+#mystar-list .mystar-ev-btn {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f4f0e8;
+  border: 1px solid rgba(244, 240, 232, 0.14);
+  line-height: 1.35;
+}
+#mystar-list .mystar-ev-btn:hover,
+#mystar-list .mystar-ev-btn:focus-visible {
+  border-color: #dfbc72;
+  background: rgba(223, 188, 114, 0.1);
+}
+#mystar-list .mystar-ev-btn .ev-date {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: #dfbc72;
+  white-space: nowrap;
+}
+#mystar-list .mystar-ev-btn .ev-main {
+  flex: 1;
+  min-width: 0;
+}
+#mystar-list .mystar-ev-btn .ev-go {
+  color: #dfbc72;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#mystar-list .mystar-ev.locked {
+  filter: none !important;
+  user-select: none;
+  pointer-events: none;
+  min-height: 36px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, rgba(244, 240, 232, 0.05) 0%, rgba(244, 240, 232, 0.1) 50%, rgba(244, 240, 232, 0.05) 100%);
+  border: 1px dashed rgba(223, 188, 114, 0.25);
+  color: transparent;
+}
+#mystar-list .mystar-more-btn {
+  background: transparent;
+  color: #dfbc72;
+  border: 1px solid rgba(223, 188, 114, 0.35);
+  align-self: flex-start;
+}
+#mystar-list .mystar-sample-note {
+  font-size: 12px;
+  color: #d7be83;
+  background: rgba(223, 188, 114, 0.09);
+  border: 1px solid rgba(223, 188, 114, 0.3);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+/* Sky Stage: My Cosmic Journey Top Pill & Bottom Timeline Sheet */
+#mysky-hud {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(7, 9, 15, 0.9);
+  border: 1px solid rgba(223, 188, 114, 0.42);
+  backdrop-filter: blur(10px);
+  color: #f4f0e8;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
+}
+#mysky-hud[hidden] { display: none !important; }
+#mysky-hud .mysky-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+#mysky-hud .mysky-hud-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+#mysky-hud .mysky-hud-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f4f0e8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mysky-hud .mysky-hud-sub {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: #d6dbe6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mysky-hud .mysky-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(223, 188, 114, 0.18);
+  border: 1px solid rgba(223, 188, 114, 0.55);
+  color: #dfbc72;
+  margin-right: 4px;
+}
+#mysky-hud .mysky-badge.is-live {
+  background: rgba(74, 194, 154, 0.18);
+  border-color: rgba(74, 194, 154, 0.6);
+  color: #6ee0b8;
+}
+.mysky-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 240, 232, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f0e8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.mysky-btn[hidden] { display: none !important; }
+.mysky-btn:hover,
+.mysky-btn:focus-visible {
+  border-color: #dfbc72;
+  background: rgba(223, 188, 114, 0.14);
+  outline: none;
+}
+.mysky-btn.is-gold {
+  background: #dfbc72;
+  color: #07090f;
+  border-color: #dfbc72;
+}
+.mysky-btn.is-active {
+  background: rgba(223, 188, 114, 0.22);
+  border-color: #dfbc72;
+  color: #f7e4b6;
+}
+
+#mysky-sheet {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 36;
+  border-radius: 16px;
+  background: rgba(7, 9, 15, 0.94);
+  border: 1px solid rgba(223, 188, 114, 0.4);
+  backdrop-filter: blur(12px);
+  color: #f4f0e8;
+  box-shadow: 0 -8px 34px rgba(0, 0, 0, 0.62);
+  max-height: 52vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#mysky-sheet[hidden] { display: none !important; }
+#mysky-sheet.is-collapsed .mysky-sheet-extra {
+  display: none !important;
+}
+.mysky-sheet-top {
+  padding: 8px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mysky-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.mysky-status-text {
+  color: #e6e9f0;
+  min-width: 0;
+  flex: 1;
+}
+.mysky-horizon-warn {
+  color: #f0ca7d;
+  font-size: 12px;
+  background: rgba(223, 188, 114, 0.1);
+  border-left: 3px solid #dfbc72;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.mysky-scrub-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  touch-action: none;
+}
+.mysky-scrubber {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.mysky-scrubber-rail {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(244, 240, 232, 0.18);
+  position: relative;
+}
+.mysky-scrubber-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(223, 188, 114, 0.45), #dfbc72);
+  width: 0%;
+}
+.mysky-scrubber-now-tick {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  background: #4ac29a;
+  pointer-events: none;
+}
+.mysky-scrubber-ev-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #f4f0e8;
+  border: 2px solid #07090f;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.mysky-scrubber-ev-dot.is-sel {
+  width: 13px;
+  height: 13px;
+  background: #dfbc72;
+}
+.mysky-scrubber-thumb {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #dfbc72;
+  border: 2px solid #07090f;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+.mysky-scrubber:focus-visible .mysky-scrubber-thumb {
+  outline: 3px solid #f4f0e8;
+  outline-offset: 2px;
+}
+.mysky-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mysky-sheet-extra {
+  padding: 0 10px 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid rgba(244, 240, 232, 0.12);
+}
+.mysky-section-lbl {
+  font-size: 11px;
+  font-family: "JetBrains Mono", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #cbd2df;
+  margin-top: 6px;
+}
+.mysky-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mysky-refl-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 240, 232, 0.14);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mysky-refl-card h4 {
+  font-size: 11px;
+  font-family: "JetBrains Mono", monospace;
+  color: #dfbc72;
+  text-transform: uppercase;
+  margin: 0;
+}
+.mysky-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(4, 6, 11, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.mysky-modal[hidden] { display: none !important; }
+.mysky-modal-card {
+  width: min(100%, 440px);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: #0d111b;
+  border: 1px solid rgba(223, 188, 114, 0.45);
+  color: #f4f0e8;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mysky-modal-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #e6e9f0;
+}
+.mysky-modal-card input,
+.mysky-modal-card select {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 240, 232, 0.22);
+  background: #141926;
+  color: #f4f0e8;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.mysky-horizon-warn[hidden] { display: none !important; }
+/* While a My Sky session is active, collapse search gap and hide competing sky chrome */
+.phone-shell.mysky-active #sky-search-bar-wrap {
+  display: none !important;
+}
+.phone-shell.mysky-active #sky-quick-bar,
+.phone-shell.mysky-active #chip-more,
+.phone-shell.mysky-active #sky-hud-status-row,
+.phone-shell.mysky-active #sky-right-rail,
+.phone-shell.mysky-active #sky-zoom-rocker,
+.phone-shell.mysky-active #btn-mode-pick,
+.phone-shell.mysky-active #btn-toggle-timemachine,
+.phone-shell.mysky-active #btn-toggle-tools,
+.phone-shell.mysky-active #target-hud {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Night Vision red-mode safety */
+.phone-shell.night-vision #mysky-hud,
+.phone-shell.night-vision #mysky-sheet,
+.phone-shell.night-vision .mysky-modal-card {
+  background: #120404 !important;
+  border-color: rgba(255, 80, 60, 0.65) !important;
+  color: #ff9c8a !important;
+}
+.phone-shell.night-vision .mysky-btn,
+.phone-shell.night-vision .mysky-btn.is-gold {
+  background: #2b0707 !important;
+  border-color: #ff5b4a !important;
+  color: #ffb2a6 !important;
+}
+.phone-shell.night-vision .mysky-horizon-warn {
+  background: rgba(255, 50, 30, 0.14) !important;
+  border-left-color: #ff5b4a !important;
+  color: #ffb2a6 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mysky-hud, #mysky-sheet, .mysky-btn {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-height: 520px) {
+  #mysky-sheet { max-height: 60vh; }
+}

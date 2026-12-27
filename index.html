@@ -825,6 +825,9 @@
   <link rel="stylesheet" href="./assets/orbit-tools.css" />
   <script src="./assets/orbit-tools.js"></script>
   <script src="./assets/i18n-locales.js"></script>
+  <link rel="stylesheet" href="./assets/my-sky/my-sky.css" />
+  <script src="./assets/my-sky/session.js"></script>
+  <script src="./assets/my-sky/ui.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -5292,7 +5295,7 @@
       /* Fast constellation vertex path: J2000 unit vector -> the "x east-ish, y up, z" frame shared by
          project3DSphere/projectAltAz (same maths as raDecToAltAz + rotateCamVec, minus the per-vertex trig). */
       function conCamFrame(lstDeg) {
-        const lat = state.profile.lat * DEG, lstR = lstDeg * DEG, va = state.viewAz * DEG, vh = state.viewAlt * DEG;
+        const lat = activeObserver().lat * DEG, lstR = lstDeg * DEG, va = state.viewAz * DEG, vh = state.viewAlt * DEG;
         return {
           sinLat: Math.sin(lat), cosLat: Math.cos(lat), sL: Math.sin(lstR), cL: Math.cos(lstR),
           cA: Math.cos(va), sA: Math.sin(va), cH: Math.cos(vh), sH: Math.sin(vh),
@@ -6152,8 +6155,21 @@
         return "UTC";
       }
 
+      function activeObserver() {
+        const S = window.SkyMySkySession;
+        const ov = S && S.getObserverOverride && S.getObserverOverride();
+        if (ov && Number.isFinite(ov.lat) && Number.isFinite(ov.lon)) return ov;
+        return {
+          lat: state.profile.lat,
+          lon: state.profile.lon,
+          tz: state.profile.tz || "",
+          locName: state.profile.locName || "",
+          cc: state.profile.cc || "",
+        };
+      }
+
       function obsTz() {
-        const p = state.profile;
+        const p = activeObserver();
         return p.tz && isValidTz(p.tz) ? p.tz : resolveTz(p.lat, p.lon, p.cc);
       }
 
@@ -7537,10 +7553,11 @@
         if (obj && obj.id === "Earth") return { az: 180, alt: 90, isHomeWorld: true };
         if (obj && obj.orbitOnly) return { az: 0, alt: -90, orbitOnly: true };
         if (obj && obj.craftOnly) return { az: 0, alt: -90, craftOnly: true };
+        const obs = activeObserver();
         const jd = toJulianDate(date);
-        const lst = getLST(jd, state.profile.lon);
+        const lst = getLST(jd, obs.lon);
         if (obj.type === "planet") {
-          const ss = computeSolarSystem(date, state.profile.lat, state.profile.lon);
+          const ss = computeSolarSystem(date, obs.lat, obs.lon);
           const b = ss.bodies[obj.id];
           if (b) return { az: b.az, alt: b.alt };
         }
@@ -7548,7 +7565,7 @@
         const coords = state.yearOffset
           ? getApparentRaDecAtEpoch(obj.ra, obj.dec, ap ? ap.pmRA : (obj.pmRA || 0), ap ? ap.pmDec : (obj.pmDec || 0), state.yearOffset)
           : { ra: obj.ra, dec: obj.dec };
-        return raDecToAltAz(coords.ra, coords.dec, lst, state.profile.lat);
+        return raDecToAltAz(coords.ra, coords.dec, lst, obs.lat);
       }
 
       const _ephRaDecCache = {};
@@ -8732,58 +8749,21 @@
         if (w.retro && !MS.isNode(w.body)) s += en ? " Retrograde now." : " Đang nghịch hành.";
         return s;
       }
+      let mySkySwitching = false;
       function myStarRender() {
         const list = $("mystar-list"); if (!list) return;
-        const MS = window.SkyMyStar, en = state.lang === "en";
-        setTxt("mystar-title", en ? "⭐ My star" : "⭐ Sao của tôi");
-        setTxt("mystar-tag", en ? "Folk lore × the real sky" : "Văn hóa × Thiên văn thật");
-        setTxt("mystar-note", en
-          ? "Sao hạn and ruling planets are folk and astrology culture, for reflection, not prediction. The positions are real, computed on this phone (Astronomy Engine). Signs are tropical, so they no longer match the constellations behind them (precession)."
-          : "Sao hạn và hành tinh chủ là văn hóa dân gian và chiêm tinh, để chiêm nghiệm, không phải dự báo. Vị trí là thật, tính ngay trên máy (Astronomy Engine). Cung là cung hoàng đạo nhiệt đới nên đã lệch khỏi chòm sao phía sau do tuế sai.");
         let D = null;
         try { D = myStarData(); } catch (e) { console.warn("myStarData", e); }
-        list.textContent = "";
-        const card = $("mystar-card"); if (card) card.classList.toggle("hidden", !D);
-        if (!D) return;
-        const pro = !!(window.SkyLicense && window.SkyLicense.can && window.SkyLicense.can("my_star_forecast"));
-        const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
-        D.items.forEach((it) => {
-          const b = el("div", "mystar-blk"); b.dataset.mystar = it.kind;
-          const sg = MS.SIGNS[D.sign];
-          const yr = MYSTAR_CAN[(D.nowLunar + 6) % 10] + " " + MYSTAR_CHI[(D.nowLunar + 8) % 12];
-          if (it.kind === "year") {
-            b.appendChild(el("p", "mystar-k", en ? `Folk year star (Cửu Diệu), lunar year ${D.nowLunar} ${MYSTAR_CHI_EN[(D.nowLunar + 8) % 12]}, age ${D.age}` : `Sao chiếu mệnh năm ${yr} ${D.nowLunar} (tuổi mụ ${D.age})`));
-            const real = MS.isNode(it.body) ? (en ? (it.body === "NorthNode" ? "the Moon's ascending node" : "the Moon's descending node") : (it.body === "NorthNode" ? "điểm giao lên của quỹ đạo Mặt Trăng" : "điểm giao xuống của quỹ đạo Mặt Trăng")) : MS.bodyName(it.body, state.lang, true);
-            const n = el("p", "mystar-name", (en ? D.star.en : D.star.vi) + " → " + real);
-            n.appendChild(el("span", "mystar-tone " + D.star.tone, D.star.tone === "good" ? (en ? "benefic" : "cát") : D.star.tone === "bad" ? (en ? "malefic" : "hung") : (en ? "mixed" : "trung")));
-            b.appendChild(n);
-            b.appendChild(el("p", "mystar-p", en ? D.star.mean.en : D.star.mean.vi));
-          } else {
-            b.appendChild(el("p", "mystar-k", en ? `Your sun sign ${sg.sym} ${sg.en} → ruling planet` : `Cung Mặt Trời ${sg.sym} ${sg.vi} → hành tinh chủ`));
-            b.appendChild(el("p", "mystar-name", MS.bodyName(it.body, state.lang, true)));
-          }
-          b.appendChild(el("p", "mystar-sky", myStarSkyLine(it.now, en)));
-          const f = el("button", "mystar-find", en ? "🔭 Find it in the sky" : "🔭 Tìm trên trời"); f.type = "button"; f.dataset.mystarFind = it.body;
-          b.appendChild(f);
-          const pa = el("div", "mystar-path");
-          pa.appendChild(el("p", "mystar-k", it.days > 30 ? (en ? "📅 The year ahead" : "📅 Một năm tới") : (en ? "📅 Next 30 days" : "📅 30 ngày tới")));
-          const evs = it.path.slice(0, 12);
-          if (!evs.length) pa.appendChild(el("p", "mystar-ev", en ? "Quiet: no sign change, no turn, no meeting." : "Yên ắng: không đổi cung, không đổi chiều, không giao hội."));
-          evs.forEach((ev, i) => {
-            if (!pro && i > 3) return;   // Explorer: the next one in full, three blurred, then the unlock row
-            const r = el("p", "mystar-ev" + (!pro && i > 0 ? " locked" : ""));
-            r.appendChild(el("b", null, it.days > 30 ? fmtObsDate(new Date(ev.at), state.lang) : fmtObsDate(new Date(ev.at), state.lang).slice(0, 5)));
-            r.appendChild(document.createTextNode(MS.describe(ev, it.body, state.lang)));
-            if (!pro && i > 0) r.setAttribute("aria-hidden", "true");
-            pa.appendChild(r);
+        if (window.SkyMySkyUI && window.SkyMySkyUI.renderMyStarCard) {
+          window.SkyMySkyUI.renderMyStarCard({
+            lang: state.lang,
+            tz: obsTz(),
+            data: D,
+            skyLine: myStarSkyLine,
           });
-          if (!pro && evs.length > 1) {
-            const lk = el("div", "mystar-lock"); lk.appendChild(el("span", null, en ? `🔒 ${evs.length - 1} more with Pro` : `🔒 Còn ${evs.length - 1} mốc nữa với Pro`));
-            const u = el("button", null, en ? "Unlock" : "Mở khóa"); u.type = "button"; u.dataset.mystarUnlock = "1"; lk.appendChild(u); pa.appendChild(lk);
-          }
-          b.appendChild(pa);
-          list.appendChild(b);
-        });
+          return;
+        }
+        const card = $("mystar-card"); if (card) card.classList.toggle("hidden", !D);
       }
       /* only while Vía is on screen, and after the frame: the year-ahead path takes ~0.1–0.3 s on a phone */
       let myStarIdle = 0;
@@ -8793,20 +8773,246 @@
         myStarIdle = 1;
         (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(run, { timeout: 800 });
       }
+      function mySkyFocusBody(bodyId, instantMs, opts) {
+        opts = opts || {};
+        const MS = window.SkyMyStar, A = window.Astronomy;
+        if (!MS || !A || !bodyId) return;
+        const obs = activeObserver();
+        const ms = Number.isFinite(instantMs) ? instantMs : getSimDate().getTime();
+        const w = MS.where(A, bodyId, ms, obs);
+        if (!MS.isNode(bodyId)) {
+          const obj = getMasterCatalog().find((x) => x.id === bodyId && x.type === "planet");
+          if (obj) state.lockedTarget = obj;
+        } else {
+          state.lockedTarget = null;
+        }
+        // Below horizon: never clamp altitude up to +5°; show honest X-ray view only with label.
+        if (w.alt < 0 && !state.xrayMode) {
+          state.xrayMode = true;
+          syncSkyToggleButtons();
+        }
+        const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (reduced || opts.instant) {
+          state.slewingTo = null;
+          state.viewAz = w.az;
+          state.viewAlt = Math.max(-85, Math.min(89, w.alt));
+          state.fov = opts.fov || 60;
+        } else {
+          state.slewingTo = { az: w.az, alt: Math.max(-85, Math.min(89, w.alt)), fov: opts.fov || 60, globeZoom: 1.05 };
+        }
+        return w;
+      }
+      function mySkyRefreshStageUI() {
+        const S = window.SkyMySkySession, UI = window.SkyMySkyUI, MS = window.SkyMyStar, A = window.Astronomy;
+        if (!S || !UI) return;
+        const st = S.getState();
+        if (!st) { UI.updateStageUI(null); return; }
+        const obs = activeObserver();
+        let bodyWhere = null, sunAlt = -20;
+        if (MS && A) {
+          try { bodyWhere = MS.where(A, st.bodyId, st.cursorMs, obs); } catch (_) {}
+          try { sunAlt = MS.where(A, "Sun", st.cursorMs, obs).alt; } catch (_) {}
+        }
+        UI.updateStageUI({
+          lang: state.lang,
+          tz: obsTz(),
+          bodyWhere,
+          sunAlt,
+          onBestView: () => {
+            if (!MS || !A) return;
+            const res = MS.bestViewingMoment(A, st.bodyId, st.eventMs, obs);
+            if (!res.ok) {
+              const vi = state.lang === "vi";
+              const msg = res.reason === "sun_safety"
+                ? (vi ? "Không gợi ý quan sát trực tiếp Mặt Trời." : "Direct Sun viewing is never recommended.")
+                : res.reason === "invisible_node"
+                  ? (vi ? "Điểm giao quỹ đạo không có ánh sáng để quan sát." : "Orbital node has no visible light.")
+                  : (vi ? "Chưa tìm thấy thời điểm đêm thuận lợi trong ±18 giờ." : "No dark-sky viewing window found within ±18h.");
+              showToast(msg);
+              return;
+            }
+            S.setBestViewingMoment(res);
+          },
+          onExport: () => {
+            if (window.SkyMySkyExport && window.SkyMySkyExport.openModal) window.SkyMySkyExport.openModal(st);
+            else if (typeof snapOpen === "function") snapOpen();
+          },
+          onRemind: () => {
+            if (window.SkyMySkyReminders && window.SkyMySkyReminders.openOrToggle && st.selectedEvent) {
+              window.SkyMySkyReminders.openOrToggle(st.selectedEvent, st.bodyId, st.personId || state.activePersonId || "", state.lang);
+            }
+          },
+          snapBirthYearMs: window.SkyBirthTime && window.SkyBirthTime.snapYearMs ? window.SkyBirthTime.snapYearMs : null,
+          renderExtras: (curSt, mounts) => {
+            if (window.SkyMySkyOverlay && window.SkyMySkyOverlay.renderControls && mounts.overlayMount) {
+              window.SkyMySkyOverlay.renderControls(curSt, mounts.overlayMount, state.lang);
+            }
+            if (window.SkyMySkyBirthUI && window.SkyMySkyBirthUI.renderControls && mounts.birthMount) {
+              window.SkyMySkyBirthUI.renderControls(curSt, mounts.birthMount, state.lang);
+            }
+            if (window.SkyReflection && window.SkyReflection.renderControls && mounts.reflectionMount) {
+              window.SkyReflection.renderControls(curSt, mounts.reflectionMount, state.lang, bodyWhere);
+            }
+          },
+        });
+      }
+      function mySkyAttachSession() {
+        const S = window.SkyMySkySession;
+        if (!S || S._skywardAttached) return;
+        S._skywardAttached = true;
+        S.attach({
+          captureSnapshot: () => {
+            const panel = $(`tab-panel-${state.activeTab}`);
+            const ae = document.activeElement;
+            const obs = activeObserver();
+            return {
+              tab: state.activeTab,
+              skyMode: state.skyMode,
+              viewAz: state.viewAz,
+              viewAlt: state.viewAlt,
+              fov: state.fov,
+              globeZoom: state.globeZoom,
+              targetGlobeZoom: state.targetGlobeZoom,
+              lockedTargetId: state.lockedTarget ? state.lockedTarget.id : null,
+              isLive: state.customBaseMs === null && state.timeOffsetMin === 0 && state.yearOffset === 0 && state.cosmicEpochYears === 0,
+              customBaseMs: state.customBaseMs,
+              timeOffsetMin: state.timeOffsetMin,
+              yearOffset: state.yearOffset,
+              cosmicEpoch: state.cosmicEpoch,
+              cosmicEpochYears: state.cosmicEpochYears,
+              timelapseOn: !!state.timelapseOn,
+              xrayMode: !!state.xrayMode,
+              atmosphereOn: !!state.atmosphereOn,
+              showConstellations: !!state.showConstellations,
+              showConstellationArt: !!state.showConstellationArt,
+              showLabels: !!state.showLabels,
+              showEcliptic: !!state.showEcliptic,
+              scrollTop: panel ? panel.scrollTop : 0,
+              focusId: ae && ae.id ? ae.id : "",
+              observer: { lat: obs.lat, lon: obs.lon, tz: obs.tz, locName: obs.locName, cc: obs.cc },
+            };
+          },
+          applySession: (st, opts) => {
+            if (!st) return;
+            if (typeof tmPause === "function") tmPause(false);
+            state.timelapseOn = false;
+            if (state.cameraOn && typeof arStop === "function") arStop();
+            state.compassOn = false;
+            state.yearOffset = 0;
+            state.cosmicEpoch = "now";
+            state.cosmicEpochYears = 0;
+            state.timeOffsetMin = 0;
+            state.customBaseMs = st.isLive ? null : st.cursorMs;
+            if (st.kind === "birth") state.atmosphereOn = !st.starsBehindDaylight;
+            mySkySwitching = true;
+            try {
+              if (state.activeTab !== "sky") switchTab("sky");
+              if (state.skyMode !== "dome2d" && state.skyMode !== "globe3d") setSkyMode("dome2d");
+            } finally { mySkySwitching = false; }
+            const obs = activeObserver();
+            state.solarSystem = computeSolarSystem(new Date(st.cursorMs), obs.lat, obs.lon);
+            if (opts && opts.focusBody) mySkyFocusBody(st.bodyId, st.cursorMs, { instant: false, fov: st.kind === "birth" ? 72 : 60 });
+            syncSkyToggleButtons();
+            mySkyRefreshStageUI();
+            requestAnimationFrame(resizeCanvas);
+          },
+          applyCursor: (st) => {
+            if (!st) return;
+            state.yearOffset = 0;
+            state.cosmicEpoch = "now";
+            state.cosmicEpochYears = 0;
+            state.timeOffsetMin = 0;
+            state.customBaseMs = st.isLive ? null : st.cursorMs;
+            const obs = activeObserver();
+            state.solarSystem = computeSolarSystem(new Date(st.cursorMs), obs.lat, obs.lon);
+            if (!st.followPaused) mySkyFocusBody(st.bodyId, st.cursorMs, { instant: true });
+            mySkyRefreshStageUI();
+          },
+          applySessionFlags: (st) => {
+            if (!st) return;
+            if (st.kind === "birth") state.atmosphereOn = !st.starsBehindDaylight;
+            syncSkyToggleButtons();
+            mySkyRefreshStageUI();
+          },
+          focusCurrentBody: (st) => {
+            if (!st) return;
+            mySkyFocusBody(st.bodyId, st.cursorMs, { instant: false });
+            mySkyRefreshStageUI();
+          },
+          applyNow: (st) => {
+            if (!st) return;
+            state.customBaseMs = null;
+            state.timeOffsetMin = 0;
+            state.yearOffset = 0;
+            state.cosmicEpoch = "now";
+            state.cosmicEpochYears = 0;
+            const obs = activeObserver();
+            state.solarSystem = computeSolarSystem(new Date(), obs.lat, obs.lon);
+            mySkyFocusBody(st.bodyId, Date.now(), { instant: false });
+            mySkyRefreshStageUI();
+          },
+          applyRestore: (snap, opts) => {
+            if (!snap) return;
+            opts = opts || {};
+            if (window.SkyMySkyUI) window.SkyMySkyUI.stopPlay();
+            state.timelapseOn = !!snap.timelapseOn;
+            state.yearOffset = snap.yearOffset;
+            state.cosmicEpoch = snap.cosmicEpoch;
+            state.cosmicEpochYears = snap.cosmicEpochYears;
+            state.timeOffsetMin = snap.timeOffsetMin;
+            state.customBaseMs = snap.isLive ? null : snap.customBaseMs;
+            state.xrayMode = snap.xrayMode;
+            state.atmosphereOn = snap.atmosphereOn;
+            state.showConstellations = snap.showConstellations;
+            state.showConstellationArt = snap.showConstellationArt;
+            state.showLabels = snap.showLabels;
+            state.showEcliptic = snap.showEcliptic;
+            state.slewingTo = null;
+            state.viewAz = snap.viewAz;
+            state.viewAlt = snap.viewAlt;
+            state.fov = snap.fov;
+            state.globeZoom = snap.globeZoom;
+            state.targetGlobeZoom = snap.targetGlobeZoom;
+            state.lockedTarget = snap.lockedTargetId ? (getMasterCatalog().find((x) => x.id === snap.lockedTargetId) || null) : null;
+            if (opts.restoreTab) {
+              mySkySwitching = true;
+              try {
+                if (state.skyMode !== snap.skyMode) setSkyMode(snap.skyMode);
+                if (state.activeTab !== snap.tab) switchTab(snap.tab);
+              } finally { mySkySwitching = false; }
+            }
+            syncSkyToggleButtons();
+            if (window.SkyMySkyUI) window.SkyMySkyUI.updateStageUI(null);
+            if (opts.restoreScroll) {
+              const p = $(`tab-panel-${snap.tab}`);
+              if (p) p.scrollTop = snap.scrollTop || 0;
+            }
+            if (opts.restoreFocus && snap.focusId) {
+              const el = $(snap.focusId);
+              if (el && el.focus) setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (_) {} }, 30);
+            }
+          },
+        });
+        S.onChange(() => { if (!S.isActive() && window.SkyMySkyUI) window.SkyMySkyUI.updateStageUI(null); });
+      }
       function myStarFind(body) {
-        const MS = window.SkyMyStar, D = myStarCache; if (!MS || !D) return;
-        const it = D.items.find((x) => x.body === body); if (!it) return;
-        switchTab("sky");
+        const MS = window.SkyMyStar, D = myStarCache;
+        if (!MS || !D) return;
+        const it = D.items.find((x) => x.body === body);
+        if (!it) return;
+        mySkyAttachSession();
+        // Enter dome2d BEFORE locking so cockpit/orbit never intercepts Find in Sky.
+        mySkySwitching = true;
+        try {
+          if (state.activeTab !== "sky") switchTab("sky");
+          if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
+        } finally { mySkySwitching = false; }
         if (!MS.isNode(body)) {
           const obj = getMasterCatalog().find((x) => x.id === body && x.type === "planet");
           if (obj) { lockOntoObject(obj); return; }
         }
-        if (state.skyMode !== "globe3d" && state.skyMode !== "dome2d") setSkyMode("dome2d");
-        const ss = state.solarSystem || computeSolarSystem(getSimDate(), state.profile.lat, state.profile.lon);
-        const hor = raDecToAltAz(it.now.ra, it.now.dec, ss.lst, state.profile.lat);
-        if (hor.alt < 0 && !state.xrayMode) { state.xrayMode = true; syncSkyToggleButtons(); }
-        state.slewingTo = { az: hor.az, alt: hor.alt, fov: 60, globeZoom: 1.1 };
-        showToast(state.lang === "en" ? MS.bodyName(body, "en") + " — centre of the view" : MS.bodyName(body, "vi") + " — ở giữa khung nhìn");
+        mySkyFocusBody(body, D.capturedNowMs || Date.now(), { instant: false, fov: 60 });
+        showToast(state.lang === "vi" ? MS.bodyName(body, "vi") + " — ở giữa khung nhìn" : MS.bodyName(body, "en") + " — centre of the view");
       }
 
       /* =================================================================
@@ -20305,7 +20511,7 @@
           setCkProgress: (v) => { state.cockpit.progress = v; },
           ckInfo: () => { const c = state.cockpit; const sh = $("cockpit-route-sheet"); const nl = $("ck-next-leg"); return { phase: c.phase, flying: c.flying, progress: c.progress, route: c.route.slice(), legIndex: c.legIndex, originType: c.originType, originId: c.originId, targetId: c.targetId, sheetVisible: !!sh && !sh.classList.contains("hidden"), title: ($("ck-route-title") || {}).textContent, nextLegVisible: !!nl && !nl.classList.contains("hidden"), summary: ($("ck-pick-summary") || {}).textContent, play: ($("ck-btn-play") || {}).textContent }; },
           conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
-          skyProject: (ra, dec) => { const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, state.profile.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
+          skyProject: (ra, dec) => { const obs = activeObserver(); const hor = raDecToAltAz(ra, dec, state.solarSystem.lst, obs.lat); const p = state.skyMode === "dome2d" ? projectAltAz(hor.az, hor.alt) : project3DSphere(hor.az, hor.alt); return p ? { x: p.x, y: p.y, front: p.isFront !== false, cw, ch, alt: hor.alt } : null; },
           skyStats: () => Object.assign({}, window.SkyWebGLEngine.skyStarStats(), { lim: Object.assign({}, state.skyLim), pill: ($("status-catalog-label") || {}).textContent || "" }),
           skyZoom: () => ({ fov: state.fov, globeZoom: state.globeZoom }),   // SKY-119
           catalogReady: () => Object.assign({}, state.catReady),
@@ -20628,7 +20834,7 @@
           const pt = con.lines[si][j];
           const pm = yrOff ? lookupPmForCoord(pt[0], pt[1]) : { pmRA: 0, pmDec: 0 };
           const e = epPos(pt[0], pt[1], pm.pmRA, pm.pmDec);
-          const h = raDecToAltAz(e.ra, e.dec, lst, state.profile.lat);
+          const h = raDecToAltAz(e.ra, e.dec, lst, activeObserver().lat);
           const pr = project3DSphere(h.az, h.alt);
           if (!pr) { conOut.front = false; conOut.x = conOut.y = 0; conOut.sa = 0; conOut.none = true; return null; }
           conOut.x = pr.x; conOut.y = pr.y; conOut.front = pr.isFront; conOut.sa = Math.sin(h.alt * DEG);
@@ -20640,7 +20846,7 @@
           if (!c) {
             const con = MASTER_CONSTELLATIONS[ci];
             const ceq = epPos(con.ra, con.dec, 0, 0);
-            const hor = raDecToAltAz(ceq.ra, ceq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(ceq.ra, ceq.dec, lst, activeObserver().lat);
             c = conCen[ci] = { hor, p: project3DSphere(hor.az, hor.alt) };
           }
           return c;
@@ -20739,7 +20945,7 @@
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 10) {
-            const hor = raDecToAltAz(ra, dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(ra, dec, lst, activeObserver().lat);
             const p = project3DSphere(hor.az, hor.alt);
             if (!p || p.isFront) { started = false; continue; }
             if (!started) { ctx.moveTo(p.x, p.y); started = true; }
@@ -20751,7 +20957,7 @@
         if (!state.webglReady) {
           MILKY_WAY_WAYPOINTS.forEach((mp) => {
             const eq = epPos(mp.ra, mp.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             const p = project3DSphere(hor.az, hor.alt);
             if (!p || p.isFront) return;
             const rad = Math.max(22, R_vis * 0.24);
@@ -20767,7 +20973,7 @@
           for (let i = 0; i < (state.catStars2d.length ? 0 : OFFLINE_STARFIELD.length); i += 2) {
             const st = OFFLINE_STARFIELD[i];
             const eq = epPos(st.ra, st.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             const p = project3DSphere(hor.az, hor.alt);
             if (!p || p.isFront) continue;
             ctx.fillStyle = "rgba(210, 225, 248, 0.16)";
@@ -20810,7 +21016,7 @@
           ctx.beginPath();
           let started = false;
           for (let dec = -80; dec <= 80; dec += 8) {
-            const hor = raDecToAltAz(ra, dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(ra, dec, lst, activeObserver().lat);
             const p = project3DSphere(hor.az, hor.alt);
             if (!p || !p.isFront) { started = false; continue; }
             if (!started) { ctx.moveTo(p.x, p.y); started = true; }
@@ -20824,7 +21030,7 @@
         ctx.beginPath();
         let eqStarted = false;
         for (let ra = 0; ra <= 360; ra += 6) {
-          const hor = raDecToAltAz(ra, 0, lst, state.profile.lat);
+          const hor = raDecToAltAz(ra, 0, lst, activeObserver().lat);
           const p = project3DSphere(hor.az, hor.alt);
           if (!p || !p.isFront) { eqStarted = false; continue; }
           if (!eqStarted) { ctx.moveTo(p.x, p.y); eqStarted = true; }
@@ -20836,7 +21042,7 @@
         if (!state.webglReady) {
           MILKY_WAY_WAYPOINTS.forEach((mp) => {
             const eq = epPos(mp.ra, mp.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             const p = project3DSphere(hor.az, hor.alt);
             if (!p || !p.isFront) return;
             const rad = Math.max(24, R_vis * 0.27);
@@ -20860,7 +21066,7 @@
           for (let i = 0; i < ECLIPTIC_RING_POINTS.length; i++) {
             const pt = ECLIPTIC_RING_POINTS[i];
             const eq = epPos(pt.ra, pt.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             const p = project3DSphere(hor.az, hor.alt);
             if (!p || !p.isFront) { ecStarted = false; continue; }
             if (!ecStarted) { ctx.moveTo(p.x, p.y); ecStarted = true; }
@@ -20874,7 +21080,7 @@
             ctx.textAlign = "center";
             ECLIPTIC_ZODIAC_POINTS.forEach((zp) => {
               const eq = epPos(zp.ra, zp.dec, 0, 0);
-              const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+              const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
               const p = project3DSphere(hor.az, hor.alt);
               if (!p || !p.isFront || p.cz < 0.16) return;
               ctx.fillStyle = (!state.xrayMode && hor.alt < 0) ? "rgba(223, 188, 114, 0.25)" : "rgba(223, 188, 114, 0.58)";
@@ -20887,7 +21093,7 @@
           for (let i = 0; i < (state.catStars2d.length ? 0 : OFFLINE_STARFIELD.length); i++) {
             const st = OFFLINE_STARFIELD[i];
             const eq = epPos(st.ra, st.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             const p = project3DSphere(hor.az, hor.alt);
             if (!p || !p.isFront) continue;
             const below = !state.xrayMode && hor.alt < 0;
@@ -20907,7 +21113,7 @@
             for (let i = 0; i < state.catStars2d.length; i++) {
               const st = state.catStars2d[i];
               const eq = epPos(st.ra, st.dec, 0, 0);
-              const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+              const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
               const p = project3DSphere(hor.az, hor.alt);
               if (!p || !p.isFront) continue;
               const below = !state.xrayMode && hor.alt < 0;
@@ -20931,7 +21137,7 @@
                   return { x: cw * 0.5 + _cc.cx * _sphS * persp, y: ch * 0.5 - _cc.cy * _sphS * persp, visible: true, below: !state.xrayMode && _cc.sa < 0 };
                 }
                 const eq = epPos(ra, dec, 0, 0);
-                const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+                const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
                 const p = project3DSphere(hor.az, hor.alt);
                 if (!p || !p.isFront) return null;
                 return { x: p.x, y: p.y, visible: true, below: !state.xrayMode && hor.alt < 0 };
@@ -21020,7 +21226,7 @@
         MASTER_STARS.forEach((s) => {
           const ap = ASTRO_PROFILES[s.id];
           const eq = epPos(s.ra, s.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
-          const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+          const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
           const p = project3DSphere(hor.az, hor.alt);
           if (!p || !p.isFront) return;
           const below = !state.xrayMode && hor.alt < 0;
@@ -21091,7 +21297,7 @@
           } else {
             const ap = ASTRO_PROFILES[dso.id];
             const eq = epPos(dso.ra, dso.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             p = project3DSphere(hor.az, hor.alt);
             if (!p || !p.isFront) return;
             below = !state.xrayMode && hor.alt < 0;
@@ -21333,7 +21539,7 @@
           // Milky Way Band
           MILKY_WAY_WAYPOINTS.forEach((mp) => {
             const eq = epPos(mp.ra, mp.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             if (!state.xrayMode && hor.alt < -12) return;
             const p = projectAltAz(hor.az, hor.alt);
             if (!p || !p.visible) return;
@@ -21358,7 +21564,7 @@
           for (let i = 0; i < ECLIPTIC_RING_POINTS.length; i++) {
             const pt = ECLIPTIC_RING_POINTS[i];
             const eq = epPos(pt.ra, pt.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             if (!state.xrayMode && hor.alt < -4) { ecStarted = false; continue; }
             const p = projectAltAz(hor.az, hor.alt);
             if (!p) { ecStarted = false; continue; }
@@ -21374,7 +21580,7 @@
           for (let i = 0; i < (state.catStars2d.length ? 0 : OFFLINE_STARFIELD.length); i++) {
             const st = OFFLINE_STARFIELD[i];
             const eq = epPos(st.ra, st.dec, 0, 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             if (!state.xrayMode && hor.alt < 0) continue;
             const p = projectAltAz(hor.az, hor.alt);
             if (!p || !p.visible) continue;
@@ -21395,7 +21601,7 @@
             for (let i = 0; i < state.catStars2d.length; i++) {
               const st = state.catStars2d[i];
               const eq = epPos(st.ra, st.dec, 0, 0);
-              const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+              const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
               if (!state.xrayMode && hor.alt < 0) continue;
               const p = projectAltAz(hor.az, hor.alt);
               if (!p || !p.visible) continue;
@@ -21419,7 +21625,7 @@
                   return { x: cw * 0.5 + domeScale * domeCc.cx / domeCc.cz, y: ch * 0.5 - domeScale * domeCc.cy / domeCc.cz, visible: true, below: domeCc.sa < 0 };
                 }
                 const eq = epPos(ra, dec, 0, 0);
-                const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+                const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
                 if (!state.xrayMode && hor.alt < -12) return null;
                 const p = projectAltAz(hor.az, hor.alt);
                 if (!p) return null; // anchors may lie off-screen: the affine still holds
@@ -21439,7 +21645,7 @@
             const isLocked = state.lockedTarget && state.lockedTarget.id === con.id;
             const ghostCon = isPreOriMissing && con.id === "Ori";
             const ceq = epPos(con.ra, con.dec, 0, 0);
-            const chHor = raDecToAltAz(ceq.ra, ceq.dec, lst, state.profile.lat);
+            const chHor = raDecToAltAz(ceq.ra, ceq.dec, lst, activeObserver().lat);
             if (!isLocked) {
               const cosA = Math.sin(vh0) * Math.sin(chHor.alt * DEG) + Math.cos(vh0) * Math.cos(chHor.alt * DEG) * Math.cos(chHor.az * DEG - va0);
               if (Math.acos(Math.max(-1, Math.min(1, cosA))) / DEG > domeHalfDiag + con.br + 5) return;
@@ -21478,7 +21684,7 @@
                   const pt = seg[j];
                   const pm = yrOff ? lookupPmForCoord(pt[0], pt[1]) : { pmRA: 0, pmDec: 0 };
                   const eq = epPos(pt[0], pt[1], pm.pmRA, pm.pmDec);
-                  const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+                  const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
                   if (!state.xrayMode && hor.alt < -4) { started = false; continue; }
                   const p = projectAltAz(hor.az, hor.alt);
                   if (!p) { started = false; continue; }
@@ -21514,7 +21720,7 @@
         MASTER_STARS.forEach((s) => {
           const ap = ASTRO_PROFILES[s.id];
           const eq = epPos(s.ra, s.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
-          const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+          const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
           if (!state.xrayMode && hor.alt < 0) return;
           const p = projectAltAz(hor.az, hor.alt);
           if (!p || !p.visible) return;
@@ -21583,7 +21789,7 @@
           } else {
             const ap = ASTRO_PROFILES[dso.id];
             const eq = epPos(dso.ra, dso.dec, ap ? ap.pmRA : 0, ap ? ap.pmDec : 0);
-            const hor = raDecToAltAz(eq.ra, eq.dec, lst, state.profile.lat);
+            const hor = raDecToAltAz(eq.ra, eq.dec, lst, activeObserver().lat);
             if (!state.xrayMode && hor.alt < 0) return;
             p = projectAltAz(hor.az, hor.alt);
             if (!p || !p.visible) return;
@@ -21845,13 +22051,13 @@
       function spotProjRaDec(ra, dec, out, domeMinAlt, usePm) {
         const yr = state.yearOffset || 0;
         if (yr) { const pm = usePm ? lookupPmForCoord(ra, dec) : null; const e = getApparentRaDecAtEpoch(ra, dec, pm ? pm.pmRA : 0, pm ? pm.pmDec : 0, yr); ra = e.ra; dec = e.dec; }
-        const h = raDecToAltAz(ra, dec, SPOT.lst, state.profile.lat);
+        const h = raDecToAltAz(ra, dec, SPOT.lst, activeObserver().lat);
         return spotProjHor(h.az, h.alt, out, domeMinAlt);
       }
       function spotArtProj(ra, dec) {   // same contract as projGlobeArt / projDomeArt
         const yr = state.yearOffset || 0;
         if (yr) { const e = getApparentRaDecAtEpoch(ra, dec, 0, 0, yr); ra = e.ra; dec = e.dec; }
-        const h = raDecToAltAz(ra, dec, SPOT.lst, state.profile.lat);
+        const h = raDecToAltAz(ra, dec, SPOT.lst, activeObserver().lat);
         if (state.skyMode === "dome2d") {
           if (!state.xrayMode && h.alt < -12) return null;
           const p = projectAltAz(h.az, h.alt);
@@ -22172,7 +22378,8 @@
         if (state.skyMode === "system3d" && state.solarSystem && ts - state.sys.ssAt < 1000 && ts >= state.sys.ssAt) {
           ss = state.solarSystem;
         } else {
-          ss = computeSolarSystem(simDate, state.profile.lat, state.profile.lon);
+          const obsF = activeObserver();
+          ss = computeSolarSystem(simDate, obsF.lat, obsF.lon);
           state.sys.ssAt = ts;
         }
         state.solarSystem = ss;
@@ -22256,7 +22463,7 @@
             xrayMode: state.xrayMode,
             yearOffset: state.yearOffset || 0,
             cosmicTint,
-            latDeg: state.profile.lat,
+            latDeg: activeObserver().lat,
             lstDeg: lst,
             precLocal: skyPrecLocal(),
             bodies: ss.bodies,
@@ -23127,6 +23334,11 @@
         const shown = (id) => { const el = $(id); return !!(el && !el.hidden && !el.classList.contains("hidden")); };
         const dlg = document.querySelector("dialog[open]");
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
+        for (const mid of ["mysky-export-modal", "mysky-remind-modal", "mysky-birth-modal", "mysky-twoskies-modal"]) {
+          const mel = $(mid);
+          if (mel && !mel.hidden) { mel.hidden = true; return true; }
+        }
+        if (window.SkyMySkySession && window.SkyMySkySession.back()) return true;
         if (window.SkyDsoGallery && window.SkyDsoGallery.back()) return true;   // SKY-131
         if (voiceCtl && voiceCtl.isOpen()) { voiceCtl.close(); return true; }
         if (shown("help-chat")) { helpOpen(false); return true; }
@@ -23881,6 +24093,11 @@
       function deletePersonFromRoster(personId) {
         state.people = state.people.filter((p) => p.id !== personId);
         state.tuviRelSelectedIds = state.tuviRelSelectedIds.filter((id) => id !== personId);
+        myStarCache = null;
+        myStarCapturedNowMs = null;
+        if (window.SkyMySkySession && window.SkyMySkySession.isActive()) window.SkyMySkySession.cancel("profile_deleted");
+        if (window.SkyMySkyReminders && window.SkyMySkyReminders.deleteForPerson) window.SkyMySkyReminders.deleteForPerson(personId);
+        if (window.SkyTwoSkies && window.SkyTwoSkies.handlePersonDeleted) window.SkyTwoSkies.handlePersonDeleted(personId);
         if (state.activePersonId === personId) {
           const next = state.people[0] || null;
           state.activePersonId = next ? next.id : "";
@@ -24066,6 +24283,9 @@
         const toUniverse = tab === "universe";
         const fromNavSky = tab === "sky";
         if (toUniverse) tab = "sky";
+        if (!mySkySwitching && tab !== "sky" && window.SkyMySkySession && window.SkyMySkySession.isActive()) {
+          window.SkyMySkySession.cancel("tab_switch");
+        }
         if (tab !== state.activeTab) guideStop("tab");
         if (tab !== "sky") tmPause(false);
         guideCheck();
@@ -25141,8 +25361,53 @@
         on("btn-story-sky", "click", exportStoryPng);
         on("btn-story-via", "click", exportStoryPng);
         on("mystar-list", "click", (e) => {
-          const f = e.target.closest("[data-mystar-find]"); if (f) { myStarFind(f.dataset.mystarFind); return; }
-          if (e.target.closest("[data-mystar-unlock]")) openPricingModal(state.lang === "en" ? "Pro shows your star's whole path for the year ahead." : "Pro mở trọn đường đi của sao bạn trong năm tới.");
+          const f = e.target.closest("[data-mystar-find]");
+          if (f) { myStarFind(f.dataset.mystarFind); return; }
+          const evBtn = e.target.closest("[data-mysky-event-at]");
+          if (evBtn) {
+            const body = evBtn.dataset.myskyEventBody;
+            const id = evBtn.dataset.myskyEventId;
+            const at = Number(evBtn.dataset.myskyEventAt);
+            const D = myStarCache;
+            const it = D && D.items ? D.items.find((x) => x.body === body) : null;
+            const ev = it && it.path ? it.path.find((x) => (id && x.id === id) || x.at === at) : null;
+            if (!ev || !window.SkyMySkySession) return;
+            const pro = !!(window.SkyLicense && window.SkyLicense.can && window.SkyLicense.can("my_star_forecast"));
+            const idx = it.path.indexOf(ev);
+            if (!pro && idx > 0) {
+              openPricingModal(state.lang === "vi" ? "Pro mở trọn đường đi của sao bạn trong năm tới." : "Pro shows your star's whole path for the year ahead.");
+              return;
+            }
+            mySkyAttachSession();
+            window.SkyMySkySession.openMySky({
+              source: "mystar",
+              kind: "event",
+              personId: state.activePersonId || "",
+              bodyId: body,
+              eventId: ev.id,
+              selectedEvent: ev,
+              events: it.path,
+              capturedNowMs: D.capturedNowMs || Date.now(),
+              instantMs: ev.at,
+              rangeDays: pro ? (body === "Moon" ? 30 : 365) : 7,
+              privateSession: false,
+              observerOverride: D.observerIsSample ? Object.assign({}, D.observer, { isSample: true, locName: state.lang === "vi" ? "Mẫu · TP.HCM" : "Sample · HCMC", tz: "Asia/Ho_Chi_Minh" }) : null,
+            });
+            return;
+          }
+          const moreBtn = e.target.closest("[data-mysky-toggle-more]");
+          if (moreBtn && window.SkyMySkyUI) {
+            window.SkyMySkyUI.toggleCardExpanded(moreBtn.dataset.myskyToggleMore);
+            myStarRender();
+            return;
+          }
+          if (e.target.closest("[data-mysky-birth]")) {
+            if (typeof openMyBirthSky === "function") openMyBirthSky(state.profile, { source: "mystar" });
+            return;
+          }
+          if (e.target.closest("[data-mystar-unlock]")) {
+            openPricingModal(state.lang === "vi" ? "Pro mở trọn đường đi của sao bạn trong năm tới." : "Pro shows your star's whole path for the year ahead.");
+          }
         });
         on("btn-via-lock-sky", "click", () => {
           if (!hasCompleteProfile(state.profile) || !state.dailyVia) {
@@ -25460,6 +25725,7 @@
               state.orbit.velLon = dLon * 0.35;
               state.orbit.velLat = dLat * 0.35;
             } else {
+              if (window.SkyMySkySession && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) window.SkyMySkySession.onUserSkyDrag();
               const sens = dragSens();
               state.viewAz = mod360(state.viewAz - dx * sens);
               state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + dy * sens));
@@ -25480,6 +25746,9 @@
             if (!dragging) return;
             const dx = e.clientX - lastX;
             const dy = e.clientY - lastY;
+            if ((Math.abs(dx) > 2 || Math.abs(dy) > 2) && (state.skyMode === "dome2d" || state.skyMode === "globe3d") && window.SkyMySkySession) {
+              window.SkyMySkySession.onUserSkyDrag();
+            }
             if (Math.hypot(dx, dy) > 3) moved = true;
             if (state.skyMode === "system3d" && (e.shiftKey || (e.buttons & 6))) { sysPan(dx, dy); lastX = e.clientX; lastY = e.clientY; return; }   // SKY-170: right button, wheel button or Shift
             applyDrag(dx, dy); vsPush(e.clientX, e.clientY, dx, dy, e);

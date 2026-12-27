@@ -829,6 +829,7 @@
   <script src="./assets/my-sky/session.js"></script>
   <script src="./assets/my-sky/ui.js"></script>
   <script src="./assets/my-sky/overlay.js"></script>
+  <script src="./assets/my-sky/birth.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -2722,6 +2723,33 @@
                     <option value="10">Tuất (19h–21h)</option>
                     <option value="11">Hợi (21h–23h)</option>
                   </select>
+                </div>
+                <div id="pf-birth-place-wrap" class="pt-2 mt-1 border-t border-[rgba(244,240,232,0.08)] space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label id="pf-lbl-birthplace" for="pf-birth-city" class="text-[12px] font-mono text-muted">Nơi sinh &amp; múi giờ (Bầu trời lúc sinh)</label>
+                    <button id="btn-pf-birth-sky" type="button" class="px-2.5 py-1 min-h-[34px] rounded-lg border border-gold/45 bg-gold/10 text-gold text-[12px] font-semibold">🌌 Xem bầu trời</button>
+                  </div>
+                  <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    <select id="pf-birth-city" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold">
+                      <option value="">-- Giữ giả định / chọn thành phố --</option>
+                      <option value="Ho Chi Minh City|10.8231|106.6297|Asia/Ho_Chi_Minh">TP. Hồ Chí Minh (UTC+7)</option>
+                      <option value="Hanoi|21.0285|105.8542|Asia/Ho_Chi_Minh">Hà Nội (UTC+7)</option>
+                      <option value="Da Nang|16.0544|108.2022|Asia/Ho_Chi_Minh">Đà Nẵng (UTC+7)</option>
+                      <option value="Singapore|1.3521|103.8198|Asia/Singapore">Singapore</option>
+                      <option value="Bangkok|13.7563|100.5018|Asia/Bangkok">Bangkok</option>
+                      <option value="Tokyo|35.6762|139.6503|Asia/Tokyo">Tokyo</option>
+                      <option value="Seoul|37.5665|126.978|Asia/Seoul">Seoul</option>
+                      <option value="Beijing|39.9042|116.4074|Asia/Shanghai">Beijing</option>
+                      <option value="Mumbai|19.076|72.8777|Asia/Kolkata">Mumbai</option>
+                      <option value="Sydney|-33.8688|151.2093|Australia/Sydney">Sydney</option>
+                      <option value="London|51.5074|-0.1278|Europe/London">London</option>
+                      <option value="Paris|48.8566|2.3522|Europe/Paris">Paris</option>
+                      <option value="New York|40.7128|-74.006|America/New_York">New York</option>
+                      <option value="Los Angeles|34.0522|-118.2437|America/Los_Angeles">Los Angeles</option>
+                    </select>
+                    <input id="pf-birth-tz" type="text" placeholder="IANA TZ (vd: Asia/Ho_Chi_Minh)" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs font-mono text-ivory focus:outline-none focus:border-gold" />
+                  </div>
+                  <p id="pf-birth-tz-note" class="text-[11px] font-mono text-muted">Không gửi dữ liệu sinh ra mạng; tách biệt với vị trí quan sát hiện tại.</p>
                 </div>
               </div>
 
@@ -8676,10 +8704,14 @@
       const MYSTAR_CHI_EN = ["Rat", "Ox", "Tiger", "Cat", "Dragon", "Snake", "Horse", "Goat", "Monkey", "Rooster", "Dog", "Pig"];
       let myStarCache = null;
       function myStarBirthMs(p) {
+        if (window.SkyBirthTime && p && (p.birthTz || Number.isFinite(p.birthTzOffsetMin))) {
+          const r = window.SkyBirthTime.resolveBirthInstant(p);
+          if (r && r.ok && Number.isFinite(r.utcMs)) return r.utcMs;
+        }
         const [y, m, d] = p.dob.split("-").map(Number);
         const bt = btParse(p.birthTime);
         const min = bt != null ? bt : (Number.isFinite(Number(p.hourChi)) && p.hourChi !== "" ? ((Number(p.hourChi) * 2) % 24) * 60 : 12 * 60);
-        return Date.UTC(y, m - 1, d, 0, min) - 7 * 3600e3;   // birth time as kept by the Tử Vi chart: Vietnam time (UTC+7)
+        return Date.UTC(y, m - 1, d, 0, min) - 7 * 3600e3;   // legacy fallback: Vietnam time (UTC+7)
       }
       let myStarCapturedNowMs = null;
       function myStarData(nowOverrideMs) {
@@ -23925,6 +23957,16 @@
       }
 
       function applyActivePersonToProfile(personObj) {
+        const clearBirthCtx = () => {
+          delete state.profile.birthCtxVersion;
+          delete state.profile.birthPlace;
+          delete state.profile.birthLat;
+          delete state.profile.birthLon;
+          delete state.profile.birthTz;
+          delete state.profile.birthTzOffsetMin;
+          delete state.profile.birthDstChoice;
+          delete state.profile.birthTimeCertainty;
+        };
         if (!personObj) {
           state.profile.name = "";
           state.profile.dob = "";
@@ -23935,6 +23977,7 @@
           state.profile.occupationGroup = "";
           state.profile.occupationDetail = "";
           state.profile.relation = "self";
+          clearBirthCtx();
           return;
         }
         state.profile.name = personObj.name || "";
@@ -23946,6 +23989,8 @@
         state.profile.occupationGroup = typeof personObj.occupationGroup === "string" ? personObj.occupationGroup : "";
         state.profile.occupationDetail = typeof personObj.occupationDetail === "string" ? personObj.occupationDetail.trim() : "";
         state.profile.relation = personObj.relation || "self";
+        clearBirthCtx();
+        if (window.SkyBirthTime) Object.assign(state.profile, window.SkyBirthTime.sanitizeBirthContext(personObj));
       }
 
       function loadProfile() {
@@ -23972,6 +24017,7 @@
               gender: p.gender,
               occupationGroup: typeof p.occupationGroup === "string" ? p.occupationGroup : "",
               occupationDetail: typeof p.occupationDetail === "string" ? p.occupationDetail.trim() : "",
+              ...(window.SkyBirthTime ? window.SkyBirthTime.sanitizeBirthContext(p) : {}),
             }));
             const wantedActive = parsed && parsed.activeId;
             const activeObj = state.people.find((p) => p.id === wantedActive) || state.people[0] || null;
@@ -24092,6 +24138,7 @@
           gender: candidate.gender,
           occupationGroup: candidate.occupationGroup || "",
           occupationDetail: candidate.occupationDetail || "",
+          ...(window.SkyBirthTime ? window.SkyBirthTime.sanitizeBirthContext(candidate) : {}),
         };
         if (idx >= 0) {
           state.people[idx] = rec;
@@ -24103,7 +24150,9 @@
         if (!state.tuviRelSelectedIds.includes(rec.id)) {
           state.tuviRelSelectedIds.push(rec.id);
         }
-        state.profile = Object.assign({}, candidate);
+        myStarCache = null;
+        myStarCapturedNowMs = null;
+        state.profile = Object.assign({}, candidate, window.SkyBirthTime ? window.SkyBirthTime.sanitizeBirthContext(candidate) : {});
         persistPeopleAndActive();
         syncProfileAndRecompute();
       }
@@ -25515,6 +25564,15 @@
           });
         });
 
+        on("pf-birth-city", "change", () => {
+          const sel = $("pf-birth-city"), tzEl = $("pf-birth-tz");
+          if (!sel || !sel.value) return;
+          const parts = sel.value.split("|");
+          if (parts.length >= 4 && tzEl) tzEl.value = parts[3];
+        });
+        on("btn-pf-birth-sky", "click", () => {
+          if (typeof openMyBirthSky === "function") openMyBirthSky(state.profile, { source: "profile" });
+        });
         on("profile-form", "submit", (e) => {
           e.preventDefault();
           const n = $("pf-name");
@@ -25523,8 +25581,18 @@
           const relEl = $("pf-relation");
           const occEl = $("pf-occupation");
           const occDetEl = $("pf-occupation-detail");
+          const cityEl = $("pf-birth-city");
+          const tzEl = $("pf-birth-tz");
           const birth = pfReadBirth();
-          const candidate = {
+          let birthCtx = {};
+          if (cityEl && cityEl.value) {
+            const pts = cityEl.value.split("|");
+            if (pts.length >= 4) {
+              birthCtx = { birthPlace: pts[0], birthLat: Number(pts[1]), birthLon: Number(pts[2]), birthTz: pts[3] };
+            }
+          }
+          if (tzEl && tzEl.value.trim()) birthCtx.birthTz = tzEl.value.trim();
+          const candidate = Object.assign({
             id: state.editingPersonId || ("p_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
             name: n ? n.value.trim() : "",
             relation: relEl ? (relEl.value || "self") : "self",
@@ -25540,7 +25608,15 @@
             locName: state.profile.locName,
             address: state.profile.address || "",
             locSource: state.profile.locSource || "preset",
-          };
+          }, window.SkyBirthTime ? window.SkyBirthTime.sanitizeBirthContext(birthCtx) : {});
+          if (window.SkyBirthTime && candidate.birthTz && candidate.dob && candidate.birthTime) {
+            const chk = window.SkyBirthTime.resolveBirthInstant(candidate);
+            if (chk && chk.status === "nonexistent") {
+              showToast(state.lang === "vi" ? "Giờ sinh này không tồn tại do đổi giờ DST tại nơi sinh." : "That civil time does not exist due to DST spring-forward at birthplace.");
+              return;
+            }
+            if (chk && chk.status) candidate.birthTimeCertainty = chk.status;
+          }
           if (!birth.ok && n && n.value.trim() && d && d.value && g && g.value) { showToast(t("pfTimeNeed")); return; }
           if (!hasCompleteProfile(candidate)) {
             showToast(t("pfIncomplete"));

@@ -104,6 +104,14 @@
     for (const k of ["id", "name", "relation", "dob", "birthTime", "birthSouth", "hourChi", "gender", "occupationGroup", "occupationDetail"]) {
       if (p[k] !== undefined) out[k] = k === "birthSouth" ? p[k] === true : p[k];
     }
+    if (p.birthCtxVersion === 1) out.birthCtxVersion = 1;
+    if (typeof p.birthPlace === "string" && p.birthPlace.trim()) out.birthPlace = Array.from(p.birthPlace.trim()).slice(0, 80).join("");
+    if (p.birthLat !== undefined && p.birthLat !== null && p.birthLat !== "" && Number.isFinite(Number(p.birthLat)) && Number(p.birthLat) >= -90 && Number(p.birthLat) <= 90) out.birthLat = Number(p.birthLat);
+    if (p.birthLon !== undefined && p.birthLon !== null && p.birthLon !== "" && Number.isFinite(Number(p.birthLon)) && Number(p.birthLon) >= -180 && Number(p.birthLon) <= 180) out.birthLon = Number(p.birthLon);
+    if (typeof p.birthTz === "string" && /^[A-Za-z0-9_+\-/]{1,64}$/.test(p.birthTz.trim())) out.birthTz = p.birthTz.trim();
+    if (p.birthTzOffsetMin !== undefined && p.birthTzOffsetMin !== null && p.birthTzOffsetMin !== "" && Number.isFinite(Number(p.birthTzOffsetMin)) && Math.abs(Number(p.birthTzOffsetMin)) <= 840) out.birthTzOffsetMin = Math.round(Number(p.birthTzOffsetMin));
+    if (p.birthDstChoice === 0 || p.birthDstChoice === 1) out.birthDstChoice = p.birthDstChoice;
+    if (["exact", "ambiguous", "estimated", "illustrative", "manual_offset", "legacy_vn"].includes(p.birthTimeCertainty)) out.birthTimeCertainty = p.birthTimeCertainty;
     return out;
   }
 

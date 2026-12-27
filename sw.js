@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky209-1";
+const CACHE_NAME = "skywardx-v3.6-sky210-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   "./assets/my-sky/birth-ui.js",
   "./assets/my-sky/reflection.js",
   "./assets/my-sky/two-skies.js",
+  "./assets/my-sky/export.js",
   "./assets/fonts/fonts.css",
   "./assets/fonts/be-vietnam-pro-latin-08d365.woff2",
   "./assets/fonts/be-vietnam-pro-latin-8b6c7c.woff2",

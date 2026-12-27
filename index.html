@@ -833,6 +833,7 @@
   <script src="./assets/my-sky/birth-ui.js"></script>
   <script src="./assets/my-sky/reflection.js"></script>
   <script src="./assets/my-sky/two-skies.js"></script>
+  <script src="./assets/my-sky/export.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -18064,11 +18065,13 @@
         const x = c.getContext("2d"); if (!x) return null;
         x.fillStyle = "#07090F"; x.fillRect(0, 0, w, h);
         SNAP.cam = false;
-        { const v = $("ar-video");   // SKY-080: the live camera picture, cropped the way the stage shows it
+        if (typeof isPrivateMySky !== "function" || !isPrivateMySky()) {
+          const v = $("ar-video");   // SKY-080: the live camera picture, cropped the way the stage shows it
           if (state.cameraOn && v && v.videoWidth > 0) {
             const sc = Math.max(w / v.videoWidth, h / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
             try { x.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh); SNAP.cam = true; } catch (e) { /* no frame yet */ }
-          } }
+          }
+        }
         if (gl && gl.width > 1) x.drawImage(gl, 0, 0, w, h);
         if (top) x.drawImage(top, 0, 0, w, h);
         try {   // how much of the frame is lit (a blank frame is a failed capture)
@@ -18080,11 +18083,17 @@
         } catch (e) { SNAP.lit = 0; }
         return c;
       }
+      function isPrivateMySky() {
+        return !!(window.SkyMySkySession && window.SkyMySkySession.isPrivateSession && window.SkyMySkySession.isPrivateSession());
+      }
       function snapCompose() {
         const b = SNAP.base; if (!b) return Promise.resolve(null);
         const w = b.width, h = b.height, c = document.createElement("canvas"); c.width = w; c.height = h;
         const x = c.getContext("2d"); x.drawImage(b, 0, 0);
-        const cap = window.SkySnap.caption({ title: SNAP.title, ms: getSimDate().getTime(), tz: obsTz(), lang: state.lang, place: state.profile.locName, withPlace: SNAP.withPlace });
+        const priv = isPrivateMySky();
+        const cap = priv
+          ? { title: state.lang === "vi" ? "Bầu trời riêng tư" : "Private Sky", line: state.lang === "vi" ? "Đã ẩn thông tin cá nhân trên ảnh" : "Personal details hidden on image", brand: "SkywardX" }
+          : window.SkySnap.caption({ title: SNAP.title, ms: getSimDate().getTime(), tz: obsTz(), lang: state.lang, place: state.profile.locName, withPlace: SNAP.withPlace });
         SNAP.cap = cap;
         const u = Math.max(1, w / 390), band = 78 * u;
         const g = x.createLinearGradient(0, h - band * 1.7, 0, h);
@@ -18117,7 +18126,7 @@
         return SNAP.ready;
       }
       function snapRenderUi() {
-        const en = state.lang === "en";
+        const en = state.lang !== "vi";
         setTxt("snap-h", en ? "📸 This moment" : "📸 Khoảnh khắc");
         setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
         setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
@@ -18126,15 +18135,19 @@
         { const l = $("snap-link"); if (l) l.hidden = !SNAP.link; }
         { const h = $("thud-btn-share"); if (h) h.setAttribute("aria-label", en ? "Share" : "Chia sẻ"); }
         { const u = $("snap-url"); if (u) u.setAttribute("aria-label", en ? "Link to this view" : "Liên kết tới cảnh này"); }
-        const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = !(state.profile.locName || "").trim(); }
+        const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = isPrivateMySky() || !(state.profile.locName || "").trim(); }
         const img = $("snap-img"); if (img) img.alt = SNAP.cap ? SNAP.cap.title + " · " + SNAP.cap.line : "";
       }
       async function snapOpen() {
-        const en = state.lang === "en";
+        if (isPrivateMySky() && window.SkyMySkyExport && window.SkyMySkyExport.openModal) {
+          window.SkyMySkyExport.openModal(window.SkyMySkySession.getState(), state.lang);
+          return;
+        }
+        const en = state.lang !== "vi";
         SNAP.base = snapGrab();
         if (!SNAP.base) { showToast(en ? "Could not take the photo here." : "Không chụp được ở màn hình này."); return; }
         SNAP.title = snapTitle();
-        SNAP.withPlace = window.SkySnap.placeByDefault(state.profile.locSource);
+        SNAP.withPlace = isPrivateMySky() ? false : window.SkySnap.placeByDefault(state.profile.locSource);
         SNAP.link = shareLink();
         { const u = $("snap-url"); if (u) { u.hidden = true; u.value = ""; } }
         if (typeof guideHideOffer === "function") guideHideOffer();
@@ -18144,11 +18157,14 @@
         const b = $("snap-share"); if (b) b.focus();
       }
       function snapClose() { const sh = $("snap-sheet"); if (sh) sh.hidden = true; }
-      function snapName() { return window.SkySnap.fileName(getSimDate().getTime(), obsTz()); }
+      function snapName() {
+        if (isPrivateMySky()) return "skywardx-sky.png";
+        return window.SkySnap.fileName(getSimDate().getTime(), obsTz());
+      }
       async function snapSave() {
         await SNAP.ready;
         const a = document.createElement("a"); a.download = snapName(); a.href = SNAP.url; document.body.appendChild(a); a.click(); a.remove();
-        showToast(state.lang === "en" ? "Photo saved" : "Đã lưu ảnh");
+        showToast(state.lang !== "vi" ? "Photo saved" : "Đã lưu ảnh");
         snapClose();
       }
       async function snapShare() {
@@ -18156,14 +18172,14 @@
         let file = null;
         try { if (blob && typeof File === "function") file = new File([blob], snapName(), { type: "image/png" }); } catch (e) { file = null; }
         const words = { title: cap.title, text: cap.title + " — " + cap.line + " · SkyWardX" };
-        if (SNAP.link) words.url = SNAP.link;   // SKY-145
+        if (SNAP.link && !isPrivateMySky()) words.url = SNAP.link;   // SKY-145 / SKY-210 privacy guard
         const data = file ? { files: [file], ...words } : null;
         if (data && navigator.share && navigator.canShare && navigator.canShare(data)) {
           try { await navigator.share(data); snapClose(); }
           catch (e) { if (!e || e.name !== "AbortError") snapSave(); }   // cancelled: stay on the sheet
           return;
         }
-        if (SNAP.link && navigator.share) {   // no picture sharing here: the link still goes out
+        if (SNAP.link && !isPrivateMySky() && navigator.share) {   // no picture sharing here: the link still goes out
           try { await navigator.share(words); snapClose(); }
           catch (e) { if (!e || e.name !== "AbortError") snapCopyLink(); }
           return;
@@ -18179,6 +18195,7 @@
         return (open ? state.detailTargetObj.id : state.lockedTarget && state.lockedTarget.id) || "";
       }
       function shareLink() {
+        if (isPrivateMySky()) return "";
         const S = window.SkyShareLink; if (!S) return "";
         const now = state.yearOffset === 0 && state.cosmicEpochYears === 0;   // the far past/future has no link time
         return S.build({ base: S.siteBase(window), id: shareObjId(), ms: now ? getSimDate().getTime() : NaN, mode: state.skyMode, knownId: catalogHas });

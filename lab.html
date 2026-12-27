@@ -80,6 +80,11 @@
     #tabs button[aria-current="true"] span { display: inline; }
     #narration { max-width: calc(100% - 344px - var(--sl) - var(--sr)); }
   }
+  #red-night { position: fixed; inset: 0; background: #b81400; mix-blend-mode: multiply; pointer-events: none; z-index: 2147483000; }
+  html.night-vision, html.night-vision body, html.night-vision #load { background: #050000 !important; color: #ff9c8a !important; }
+  html.night-vision #panel, html.night-vision #narration, html.night-vision .tag, html.night-vision button { background: rgba(18, 2, 2, 0.92) !important; border-color: rgba(255, 72, 56, 0.6) !important; color: #ffaca0 !important; }
+  html.night-vision button[aria-pressed="true"], html.night-vision button[aria-current="true"], html.night-vision .acts .main { background: #4b0b0b !important; border-color: #ff5b4a !important; color: #ffd0c6 !important; }
+  #btn-red-night[aria-pressed="true"] { background: rgba(120, 14, 14, 0.85); border-color: #ff5b4a; color: #ffd0c6; box-shadow: 0 0 12px rgba(255, 50, 35, 0.45); }
 </style>
 </head>
 <body>
@@ -88,8 +93,10 @@
 <div id="top">
   <button id="home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div id="tabs"></div>
+  <button id="btn-red-night" type="button" aria-pressed="false" aria-label="Red night vision" title="Red night vision">🔴</button>
   <button id="lang" type="button">EN</button>
 </div>
+<div id="red-night" hidden aria-hidden="true"></div>
 <section id="panel">
   <button id="fold" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <span id="kind"></span>

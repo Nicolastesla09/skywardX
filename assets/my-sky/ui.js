@@ -215,6 +215,7 @@
         '</div>',
         '<div style="display:flex;gap:6px;align-items:center">',
         '  <button type="button" class="mysky-btn is-gold" id="mysky-recenter-btn" hidden></button>',
+        '  <button type="button" class="mysky-btn" id="mysky-red-btn" aria-pressed="false" aria-label="Red night vision" title="Red night vision">🔴</button>',
         '  <button type="button" class="mysky-btn" id="mysky-now-btn"></button>',
         '</div>',
       ].join("");
@@ -331,6 +332,10 @@
 
     on("mysky-back-btn", "click", () => { stopPlay(); if (S) S.back(); });
     on("mysky-now-btn", "click", () => { stopPlay(); if (S) S.goNow(); });
+    on("mysky-red-btn", "click", () => {
+      const target = document.getElementById("btn-red-night") || document.getElementById("btn-toggle-nightvis");
+      if (target) target.click();
+    });
     on("mysky-recenter-btn", "click", () => { if (S) S.recenter(); });
     on("mysky-sheet-toggle", "click", () => {
       sheetExpanded = !sheetExpanded;

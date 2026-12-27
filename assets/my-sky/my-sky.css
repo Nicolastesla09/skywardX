@@ -424,24 +424,55 @@
   pointer-events: none;
 }
 
-/* Night Vision red-mode safety */
+/* Night Vision red-mode safety (zero white flashes, high contrast active pills) */
+html.night-vision .mysky-modal,
+.phone-shell.night-vision .mysky-modal {
+  background: rgba(6, 0, 0, 0.9) !important;
+}
+html.night-vision #mysky-hud,
+html.night-vision #mysky-sheet,
+html.night-vision .mysky-modal-card,
+html.night-vision #mysky-two-skies-card,
 .phone-shell.night-vision #mysky-hud,
 .phone-shell.night-vision #mysky-sheet,
-.phone-shell.night-vision .mysky-modal-card {
-  background: #120404 !important;
-  border-color: rgba(255, 80, 60, 0.65) !important;
+.phone-shell.night-vision .mysky-modal-card,
+.phone-shell.night-vision #mysky-two-skies-card {
+  background: #100202 !important;
+  border-color: rgba(255, 72, 56, 0.65) !important;
   color: #ff9c8a !important;
 }
+html.night-vision .mysky-btn,
+html.night-vision .mysky-btn.is-gold,
+html.night-vision .mysky-btn.is-active,
 .phone-shell.night-vision .mysky-btn,
-.phone-shell.night-vision .mysky-btn.is-gold {
-  background: #2b0707 !important;
+.phone-shell.night-vision .mysky-btn.is-gold,
+.phone-shell.night-vision .mysky-btn.is-active {
+  background: #2b0606 !important;
   border-color: #ff5b4a !important;
-  color: #ffb2a6 !important;
+  color: #ffb9ad !important;
 }
+html.night-vision .mysky-btn.is-gold,
+html.night-vision .mysky-btn.is-active,
+.phone-shell.night-vision .mysky-btn.is-gold,
+.phone-shell.night-vision .mysky-btn.is-active {
+  background: #480b0b !important;
+  box-shadow: 0 0 10px rgba(255, 60, 40, 0.32) !important;
+}
+html.night-vision .mysky-modal-card input,
+html.night-vision .mysky-modal-card select,
+html.night-vision #mysky-two-skies-card input,
+html.night-vision #mysky-two-skies-card select,
+.phone-shell.night-vision #mysky-two-skies-card input,
+.phone-shell.night-vision #mysky-two-skies-card select {
+  background: #160303 !important;
+  border-color: rgba(255, 80, 60, 0.55) !important;
+  color: #ffaca0 !important;
+}
+html.night-vision .mysky-horizon-warn,
 .phone-shell.night-vision .mysky-horizon-warn {
   background: rgba(255, 50, 30, 0.14) !important;
   border-left-color: #ff5b4a !important;
-  color: #ffb2a6 !important;
+  color: #ffb9ad !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

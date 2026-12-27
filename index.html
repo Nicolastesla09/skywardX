@@ -710,28 +710,71 @@
         transparent 4px
       );
     }
-    /* Blueprint v3.1: Night Vision Red, Ceiling Mode & Presentation Mode */
+    /* Blueprint v3.1 / SKY-212: Astronomer Red Night Vision Mode (zero white flashes, high contrast active pills) */
+    html.night-vision,
+    html.night-vision body,
     .phone-shell.night-vision {
       background: #060000 !important;
     }
+    html.night-vision header,
+    html.night-vision nav,
+    html.night-vision .glass-hud,
+    html.night-vision .e-card,
+    html.night-vision .e-card-gold,
+    html.night-vision #sky-search-bar-wrap,
+    html.night-vision #physics-lab-dock,
+    html.night-vision #missions-drawer,
+    html.night-vision #pricing-modal,
+    html.night-vision #equations-modal,
+    html.night-vision #snap-sheet,
+    html.night-vision input,
+    html.night-vision select,
+    html.night-vision textarea,
     .phone-shell.night-vision header,
     .phone-shell.night-vision nav,
     .phone-shell.night-vision .glass-hud,
     .phone-shell.night-vision .e-card,
+    .phone-shell.night-vision .e-card-gold,
     .phone-shell.night-vision #sky-search-bar-wrap,
     .phone-shell.night-vision #physics-lab-dock,
     .phone-shell.night-vision #missions-drawer,
     .phone-shell.night-vision #pricing-modal,
-    .phone-shell.night-vision #equations-modal {
+    .phone-shell.night-vision #equations-modal,
+    .phone-shell.night-vision #snap-sheet,
+    .phone-shell.night-vision input,
+    .phone-shell.night-vision select,
+    .phone-shell.night-vision textarea {
       background-color: rgba(14, 2, 2, 0.94) !important;
-      border-color: rgba(255, 42, 42, 0.48) !important;
-      color: #FF4D4D !important;
+      border-color: rgba(255, 62, 50, 0.55) !important;
+      color: #ff9c8a !important;
     }
     .phone-shell.night-vision header *,
     .phone-shell.night-vision nav *,
     .phone-shell.night-vision .glass-hud * {
-      color: #FF5555 !important;
-      border-color: rgba(255, 42, 42, 0.45) !important;
+      color: #ff9c8a !important;
+      border-color: rgba(255, 62, 50, 0.48) !important;
+    }
+    /* Fix active/gold pill contrast so text is never red-on-red */
+    html.night-vision .bg-gold,
+    .phone-shell.night-vision .bg-gold,
+    .phone-shell.night-vision header .is-active,
+    .phone-shell.night-vision #lang-pill-en.is-active,
+    .phone-shell.night-vision #lang-pill-vi.is-active,
+    .phone-shell.night-vision #lang-pill-en[aria-pressed="true"],
+    .phone-shell.night-vision #lang-pill-vi[aria-pressed="true"] {
+      background: #480b0b !important;
+      border-color: #ff5b4a !important;
+      color: #ffd1c7 !important;
+    }
+    .phone-shell.night-vision .bg-gold *,
+    .phone-shell.night-vision header .is-active * {
+      color: #ffd1c7 !important;
+    }
+    #btn-red-night[aria-pressed="true"] {
+      background: rgba(110, 12, 12, 0.88) !important;
+      border-color: #ff5b4a !important;
+      color: #ffd1c7 !important;
+      box-shadow: 0 0 12px rgba(255, 50, 35, 0.5);
     }
     .phone-shell.ceiling-mode header,
     .phone-shell.ceiling-mode #sky-search-bar-wrap,
@@ -1208,6 +1251,8 @@
             <div id="sky-right-rail" class="absolute top-1.5 right-2.5 z-10">
               <button id="btn-immersive" type="button" title="Ẩn thanh công cụ" aria-label="Ẩn thanh công cụ" aria-pressed="false"
                 class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.5 2.5 0 0 0 3.4 3.4"/><path d="M9.9 5.3A10.4 10.4 0 0 1 12 5c5.5 0 9.5 7 9.5 7a16.8 16.8 0 0 1-3.3 4.2"/><path d="M6.4 6.5A16.8 16.8 0 0 0 2.5 12s4 7 9.5 7a10 10 0 0 0 4.1-.9"/></svg></button>
+              <button id="btn-red-night" type="button" title="Red night vision" aria-label="Red night vision" aria-pressed="false"
+                class="w-8 h-8 rounded-lg glass-hud border-[rgba(255,90,70,0.45)] text-[#ff8a7a] hover:border-[#ff5b4a] transition flex items-center justify-center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><circle cx="15.5" cy="8.5" r="2.2" fill="currentColor" stroke="none"/></svg></button>
               <button id="btn-toggle-fullscreen" type="button" title="Toàn màn hình" aria-pressed="false"
                 class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center" aria-label="Toàn màn hình">
                 <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2910,6 +2955,7 @@
               </div>
               <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
               <button id="set-opt-atmo" type="button" role="switch" aria-checked="true"></button>
+              <button id="set-opt-nightvis" type="button" role="switch" aria-checked="false"></button>
               <a id="check-update" href="./refresh.html" class="account-link block text-center">Kiểm tra cập nhật</a>
             </section>
 
@@ -3913,6 +3959,9 @@
           orbWeatherTapHint: "Tương tự ▸",
           lblOn: "🏷 Nhãn: ON", lblOff: "🏷 Nhãn: OFF",
           atmoOn: "🌤 Khí quyển: ON", atmoOff: "🌤 Khí quyển: OFF",
+          nightVisTitle: "Chế độ đêm đỏ",
+          nightVisOn: "🔴 Đèn đỏ đêm: BẬT",
+          nightVisOff: "🔴 Đèn đỏ đêm: TẮT",
           clearNight: "Đêm quang mây", realAtmo: "Khí quyển thực",
           thudRise: "⏩ Giờ đẹp", thudInfo: "ⓘ Chi tiết", thudOrbitBtn: "🪐 Bề mặt",
           targetLocked: "✓ ĐÃ KHÓA MỤC TIÊU TRONG TÂM",
@@ -4478,6 +4527,9 @@
           orbWeatherTapHint: "Similar worlds ▸",
           lblOn: "🏷 Labels: ON", lblOff: "🏷 Labels: OFF",
           atmoOn: "🌤 Atmosphere: ON", atmoOff: "🌤 Atmosphere: OFF",
+          nightVisTitle: "Red night vision",
+          nightVisOn: "🔴 Night Vision: ON",
+          nightVisOff: "🔴 Night Vision: OFF",
           clearNight: "Clear Night", realAtmo: "Real Atmosphere",
           thudRise: "⏩ Best Time", thudInfo: "ⓘ Details", thudOrbitBtn: "🪐 Surface",
           targetLocked: "✓ TARGET LOCKED IN CENTER",
@@ -13527,8 +13579,9 @@
       const RED_KEY = "skw_red_night_v1";
       function redNightToggle() {
         setNightVision(!state.nightVision);
-        showToast(state.nightVision ? (state.lang === "en" ? "🔴 Red light on: your eyes stay dark-adapted" : "🔴 Đã bật đèn đỏ: mắt giữ được độ quen tối")
-                                    : (state.lang === "en" ? "Red light off" : "Đã tắt đèn đỏ"));
+        const tt = t("nightVisTitle");
+        showToast(state.nightVision ? (state.lang === "vi" ? "🔴 Đã bật chế độ đêm đỏ: giữ độ quen tối cho mắt" : `🔴 ${tt}: dark adaptation preserved`)
+                                    : (state.lang === "vi" ? "Đã tắt chế độ đêm đỏ" : `${tt}: OFF`));
       }
       function redNightInit() {
         on("btn-red-night", "click", redNightToggle);
@@ -22873,10 +22926,12 @@
         const markersBtn = $("btn-toggle-markers");
         if (markersBtn) markersBtn.classList.add("w-full");
 
-        setTxt("set-opt-xray", state.lang === "en" ? "X-ray view" : "Chế độ X-Ray");
-        setTxt("set-opt-atmo", state.lang === "en" ? "Atmosphere" : "Khí quyển");
+        setTxt("set-opt-xray", state.lang !== "vi" ? "X-ray view" : "Chế độ X-Ray");
+        setTxt("set-opt-atmo", state.lang !== "vi" ? "Atmosphere" : "Khí quyển");
+        setTxt("set-opt-nightvis", t("nightVisTitle"));
         $("set-opt-xray").setAttribute("aria-checked", String(state.xrayMode));
         $("set-opt-atmo").setAttribute("aria-checked", String(state.atmosphereOn));
+        if ($("set-opt-nightvis")) $("set-opt-nightvis").setAttribute("aria-checked", String(!!state.nightVision));
         if (typeof syncV31HudVisibility === "function") syncV31HudVisibility();
 
         const mBtn = $("btn-meteor-canvas-toggle");
@@ -24572,6 +24627,7 @@
         }
         on("set-opt-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
+        on("set-opt-nightvis", "click", redNightToggle);
 
         initFeedbackLink();
         initDomeCompass();
@@ -26263,12 +26319,20 @@
 
       function setNightVision(on) {
         state.nightVision = !!on;
+        if (document.documentElement) document.documentElement.classList.toggle("night-vision", state.nightVision);
         const sh = $("phone-shell");
         if (sh) sh.classList.toggle("night-vision", state.nightVision);
-        // SKY-059: the whole screen, sky and cards included, goes red (the class above only tinted the bars); remembered
+        // SKY-059 / SKY-212: full-screen red multiply filter + theme-color sync across all views & modals
         const ov = $("red-night"); if (ov) ov.hidden = !state.nightVision;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", state.nightVision ? "#0a0000" : "#07090F");
+        const tt = t("nightVisTitle");
         const b = $("btn-red-night");
-        if (b) { b.setAttribute("aria-pressed", state.nightVision ? "true" : "false"); const tt = state.lang === "en" ? "Red night light" : "Đèn đỏ khi ngắm sao"; b.title = tt; b.setAttribute("aria-label", tt); }
+        if (b) { b.setAttribute("aria-pressed", state.nightVision ? "true" : "false"); b.title = tt; b.setAttribute("aria-label", tt); }
+        const mb = $("mysky-red-btn");
+        if (mb) { mb.setAttribute("aria-pressed", state.nightVision ? "true" : "false"); mb.title = tt; mb.setAttribute("aria-label", tt); }
+        const sb = $("set-opt-nightvis");
+        if (sb) { sb.setAttribute("aria-checked", state.nightVision ? "true" : "false"); sb.textContent = tt; }
         storageSet(RED_KEY, state.nightVision ? "1" : "0");
         syncV31HudVisibility();
       }
@@ -26399,13 +26463,17 @@
 
         const nvBtn = $("btn-toggle-nightvis");
         if (nvBtn) {
-          const I = window.SkyI18nV32;
-          nvBtn.textContent = state.nightVision
-            ? (I ? I.t("nightVisOn", isVi ? "vi" : "en") : (isEn ? "🔴 Night Vision: ON" : "🔴 Đèn Đỏ Đêm: BẬT"))
-            : (I ? I.t("nightVisOff", isVi ? "vi" : "en") : (isEn ? "🔴 Night Vision: OFF" : "🔴 Đèn Đỏ Đêm: TẮT"));
+          nvBtn.textContent = state.nightVision ? t("nightVisOn") : t("nightVisOff");
           nvBtn.className = state.nightVision
-            ? "w-full px-2.5 py-1.5 rounded-lg bg-[#FF2A2A]/20 border border-[#FF2A2A] text-[12px] font-mono text-[#FF6B6B] transition"
+            ? "w-full px-2.5 py-1.5 rounded-lg bg-[#480b0b] border border-[#ff5b4a] text-[12px] font-mono text-[#ffd1c7] transition"
             : "w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[12px] font-mono text-ivory hover:border-gold transition";
+        }
+        {
+          const nvt = t("nightVisTitle");
+          const brn = $("btn-red-night");
+          if (brn) { brn.setAttribute("aria-pressed", state.nightVision ? "true" : "false"); brn.title = nvt; brn.setAttribute("aria-label", nvt); }
+          const mrn = $("mysky-red-btn");
+          if (mrn) { mrn.setAttribute("aria-pressed", state.nightVision ? "true" : "false"); mrn.title = nvt; mrn.setAttribute("aria-label", nvt); }
         }
 
         const calBtn = $("btn-ar-calibrate");

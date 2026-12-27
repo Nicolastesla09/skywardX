@@ -438,13 +438,37 @@
   window.SkyBack = { back() { home(); return true; } };
   $("lang").onclick = () => { lang = lang === "en" ? "vi" : "en"; store.set("skyward_lang_v1", lang); names(); };
   $("fold").onclick = () => { $("panel").classList.toggle("small"); };
+  const RED_KEY = "skw_red_night_v1";
+  const applyRedNight = (on) => {
+    const active = !!on;
+    document.documentElement.classList.toggle("night-vision", active);
+    const ov = $("red-night"); if (ov) ov.hidden = !active;
+    const rb = $("btn-red-night");
+    if (rb) {
+      rb.setAttribute("aria-pressed", active ? "true" : "false");
+      const lbl = lang === "vi" ? "Chế độ đêm đỏ" : "Red night vision";
+      rb.title = lbl;
+      rb.setAttribute("aria-label", lbl);
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", active ? "#0a0000" : "#07090F");
+  };
+  const redBtn = $("btn-red-night");
+  if (redBtn) {
+    redBtn.onclick = () => {
+      const next = !document.documentElement.classList.contains("night-vision");
+      store.set(RED_KEY, next ? "1" : "0");
+      applyRedNight(next);
+    };
+  }
+  applyRedNight(store.get(RED_KEY) === "1");
   addEventListener("resize", size);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && narration && narration.state.active && !narration.state.paused) narration.togglePause();
     if (Snd.c) { if (document.hidden) Snd.c.suspend(); else Snd.c.resume(); }
   });
 
-  window.LAB = { S, open, ctx, get cam() { return cam3; } };
+  window.LAB = { S, open, ctx, applyRedNight, get cam() { return cam3; } };
   names();
   requestAnimationFrame(loop);
   open(Q.get("exp") || "drop", (s) => {

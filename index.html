@@ -832,6 +832,7 @@
   <script src="./assets/my-sky/birth.js"></script>
   <script src="./assets/my-sky/birth-ui.js"></script>
   <script src="./assets/my-sky/reflection.js"></script>
+  <script src="./assets/my-sky/two-skies.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -9121,8 +9122,20 @@
         const needEl = $("tuvi-rel-empty");
         const groupEl = $("tuvi-rel-group-card");
         const pairsEl = $("tuvi-rel-pairs-list");
-        const isEn = state.lang === "en";
+        const isEn = state.lang !== "vi";
         const eng = window.SkyTuViEngine;
+
+        if (window.SkyTwoSkies && window.SkyTwoSkies.renderHost) {
+          window.SkyTwoSkies.renderHost({
+            container: $("tuvi-rel-view"),
+            people: state.people,
+            lang: state.lang,
+            attachHost: mySkyAttachSession,
+            openBirthSky: (person, opts) => {
+              if (typeof openMyBirthSky === "function") openMyBirthSky(person, opts);
+            },
+          });
+        }
 
         if (state.people.length < 2) {
           if (needEl) needEl.classList.remove("hidden");

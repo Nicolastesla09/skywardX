@@ -194,3 +194,183 @@ html.ui-basic .ux-advanced-only {
     line-height: 1.1;
   }
 }
+
+/* SKY-202: Modern branded launch splash ("SkywardX" + "by LSN") */
+#app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 42%, rgba(28, 44, 78, 0.55) 0%, rgba(7, 9, 15, 0.98) 58%, #04060b 100%);
+  color: #f4f0e8;
+  opacity: 1;
+  transition: opacity 0.42s ease, visibility 0.42s ease;
+  cursor: pointer;
+}
+#app-splash.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+#app-splash.is-hidden {
+  display: none !important;
+}
+.splash-logo-wrap {
+  width: 78px;
+  height: 78px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 21, 36, 0.72);
+  border: 1px solid rgba(223, 188, 114, 0.36);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 42px rgba(223, 188, 114, 0.14);
+  animation: skySplashIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.splash-title {
+  margin: 0;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #dfbc72;
+  animation: skySplashIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+.splash-by {
+  margin: 0;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(244, 240, 232, 0.62);
+  animation: skySplashIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+@keyframes skySplashIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-splash, .splash-logo-wrap, .splash-title, .splash-by {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* SKY-202: Collapsible right zoom/tools rocker */
+#sky-zoom-rocker .rk-toggle {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dfbc72;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+#sky-zoom-rocker .rk-items {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(244, 240, 232, 0.12);
+}
+#sky-zoom-rocker.rk-collapsed .rk-items {
+  display: none !important;
+}
+#sky-zoom-rocker:not(.rk-collapsed) .rk-toggle {
+  background: rgba(223, 188, 114, 0.14);
+}
+#sky-zoom-rocker .rk-items > button {
+  align-self: center;
+}
+#sky-zoom-rocker:not(.rk-collapsed) {
+  min-width: 56px;
+}
+#sky-zoom-rocker .rk-items > .rk-explore {
+  align-self: stretch;
+  font-size: 9.5px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  #sky-zoom-rocker .rk-toggle { width: 44px; height: 44px; margin-inline: auto; }
+  #sky-zoom-rocker .rk-items > button { width: 44px; height: 44px; }
+  #sky-zoom-rocker .rk-items > .rk-explore { width: 100%; height: auto; min-height: 58px; }
+}
+
+/* SKY-202: Header EN-first + 7-language dropdown popover */
+#lang-wrap {
+  position: relative;
+}
+#btn-lang-more {
+  min-width: 30px;
+  min-height: 26px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: #cbd2df;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+#btn-lang-more[aria-expanded="true"],
+#btn-lang-more.is-active {
+  background: #dfbc72;
+  color: #07090f;
+  font-weight: 700;
+}
+#lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 148px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(11, 15, 25, 0.96);
+  border: 1px solid rgba(223, 188, 114, 0.42);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 80;
+}
+#lang-menu[hidden] {
+  display: none !important;
+}
+#lang-menu button {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f4f0e8;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+#lang-menu button:hover {
+  background: rgba(223, 188, 114, 0.12);
+}
+#lang-menu button[aria-checked="true"] {
+  background: rgba(223, 188, 114, 0.22);
+  border-color: rgba(223, 188, 114, 0.55);
+  color: #dfbc72;
+  font-weight: 700;
+}
+#app-settings .setting-options {
+  flex-wrap: wrap;
+}

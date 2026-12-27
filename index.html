@@ -824,10 +824,19 @@
   <link rel="stylesheet" href="./assets/pc-panels.css" />
   <link rel="stylesheet" href="./assets/orbit-tools.css" />
   <script src="./assets/orbit-tools.js"></script>
+  <script src="./assets/i18n-locales.js"></script>
 </head>
 <body>
   <div class="app-viewport">
     <div class="phone-shell" id="phone-shell">
+      <!-- SKY-202: Branded launch splash (tap anywhere to skip; respects prefers-reduced-motion) -->
+      <div id="app-splash" role="presentation" aria-label="SkywardX by LSN">
+        <div class="splash-logo-wrap">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.4L2.6 21.4H14.2Z" fill="#A6D487"/><path d="M12 8.4L14.2 21.4H21.4Z" fill="#3F8250"/><path d="M12 .8Q12.8 6.4 18.2 7.6Q12.8 8.8 12 14.4Q11.2 8.8 5.8 7.6Q11.2 6.4 12 .8Z" fill="#FFF1C2"/></svg>
+        </div>
+        <p class="splash-title">SKYWARDX</p>
+        <p class="splash-by">by LSN</p>
+      </div>
 
       <!-- ===============================================================
            STATUS BAR & BRAND HEADER
@@ -846,11 +855,21 @@
             <span id="brand-subtitle" class="text-[11px] font-sans text-muted truncate max-w-[185px]">Bản Đồ Sao &amp; Tử Vi</span>
           </div>
 
-          <!-- Compact VI | EN Pill Switcher -->
-          <div class="flex items-center gap-1 shrink-0">
+          <!-- Compact EN | VI | 7-Language Dropdown Switcher (SKY-202) -->
+          <div id="lang-wrap" class="flex items-center gap-1 shrink-0">
             <div class="inline-flex items-center p-0.5 rounded-full bg-surface border border-[rgba(223,188,114,0.38)]" role="group" aria-label="Language">
-              <button id="lang-pill-vi" type="button" class="px-2 py-0.5 rounded-full text-[12px] font-mono font-bold bg-gold text-obsidian transition">VI</button>
               <button id="lang-pill-en" type="button" class="px-2 py-0.5 rounded-full text-[12px] font-mono font-semibold text-muted hover:text-ivory transition">EN</button>
+              <button id="lang-pill-vi" type="button" class="px-2 py-0.5 rounded-full text-[12px] font-mono font-bold bg-gold text-obsidian transition">VI</button>
+              <button id="btn-lang-more" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="lang-menu" aria-label="Choose language" title="Choose language"><span id="lang-more-lbl">🌐</span><span aria-hidden="true" style="font-size:9px">▾</span></button>
+            </div>
+            <div id="lang-menu" role="menu" aria-label="Choose language" hidden>
+              <button type="button" role="menuitemradio" data-lang-opt="en" aria-checked="false"><span>English</span><span class="font-mono text-[11px] opacity-75">EN</span></button>
+              <button type="button" role="menuitemradio" data-lang-opt="vi" aria-checked="true"><span>Tiếng Việt</span><span class="font-mono text-[11px] opacity-75">VI</span></button>
+              <button type="button" role="menuitemradio" data-lang-opt="zh" aria-checked="false"><span>中文</span><span class="font-mono text-[11px] opacity-75">ZH</span></button>
+              <button type="button" role="menuitemradio" data-lang-opt="ja" aria-checked="false"><span>日本語</span><span class="font-mono text-[11px] opacity-75">JA</span></button>
+              <button type="button" role="menuitemradio" data-lang-opt="ko" aria-checked="false"><span>한국어</span><span class="font-mono text-[11px] opacity-75">KO</span></button>
+              <button type="button" role="menuitemradio" data-lang-opt="es" aria-checked="false"><span>Español</span><span class="font-mono text-[11px] opacity-75">ES</span></button>
+              <button type="button" role="menuitemradio" data-lang-opt="hi" aria-checked="false"><span>हिन्दी</span><span class="font-mono text-[11px] opacity-75">HI</span></button>
             </div>
           </div>
         </div>
@@ -866,7 +885,7 @@
           <button data-tab="via" type="button" class="nav-btn ea-b"><span id="nav-lbl-via">Vía Hôm Nay</span></button>
           <button data-tab="tuvi" type="button" class="nav-btn ea-b"><span id="nav-lbl-tuvi">Lá Số</span></button>
           <button data-tab="profile" type="button" class="nav-btn ea-b"><span id="nav-lbl-profile">Hồ Sơ</span></button>
-          <button id="btn-ea-help" type="button" class="ea-help" aria-label="Hỏi đáp" title="Hỏi đáp">💬</button>
+          <button id="btn-ea-help" type="button" class="ea-help" aria-label="Hỏi đáp" title="Hỏi đáp">?</button>
         </div>
 
         <!-- =============================================================
@@ -887,7 +906,7 @@
               </div>
               <span id="sky-search-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/30 text-gold font-mono text-[12px] font-semibold">TÌM</span>
             </button>
-            <button id="btn-help-chat" type="button" class="help-open-btn help-in-search" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-chat" title="Hỏi đáp — trợ lý SkywardX"><span aria-hidden="true" class="help-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.6"/><path d="M5 20c1.4-3.7 4-5.5 7-5.5s5.6 1.8 7 5.5"/></svg></span> <span id="btn-help-chat-lbl">Hỏi đáp</span></button>
+            <button id="btn-help-chat" type="button" class="help-open-btn help-in-search" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-chat" title="Hỏi đáp — cách dùng app"><span aria-hidden="true" class="help-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.4 9.2a2.6 2.6 0 0 1 5.1.9c0 1.7-2.5 2.2-2.5 3.6"/><circle cx="12" cy="17.2" r="0.95" fill="currentColor" stroke="none"/></svg></span> <span id="btn-help-chat-lbl">Hỏi đáp</span></button>
           </div>
 
           <!-- SKY CANVAS STAGE -->
@@ -1178,7 +1197,7 @@
             <!-- Top-Right Mode-Aware Calm Action Rail -->
             <div id="sky-right-rail" class="absolute top-1.5 right-2.5 z-10">
               <button id="btn-immersive" type="button" title="Ẩn thanh công cụ" aria-label="Ẩn thanh công cụ" aria-pressed="false"
-                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+                class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[14px] text-ivory hover:border-gold transition flex items-center justify-center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.5 2.5 0 0 0 3.4 3.4"/><path d="M9.9 5.3A10.4 10.4 0 0 1 12 5c5.5 0 9.5 7 9.5 7a16.8 16.8 0 0 1-3.3 4.2"/><path d="M6.4 6.5A16.8 16.8 0 0 0 2.5 12s4 7 9.5 7a10 10 0 0 0 4.1-.9"/></svg></button>
               <button id="btn-toggle-fullscreen" type="button" title="Toàn màn hình" aria-pressed="false"
                 class="w-8 h-8 rounded-lg glass-hud border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center" aria-label="Toàn màn hình">
                 <svg id="fs-icon-expand" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1435,20 +1454,25 @@
             <button id="ck-surface-chip" type="button"
               class="hidden absolute left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-obsidian/90 border border-jade/60 text-[12px] font-mono text-jade shadow-lg backdrop-blur-md hover:bg-jade/15 transition">🪐 Xuống bề mặt</button>
 
-            <!-- Zoom Rocker & Reset Controls -->
-            <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
-              <!-- SKY-196: launch the unified orbital starship & space jump mode -->
-              <button id="btn-explore" type="button" class="rk-explore"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c3.5 3.6 5 8.1 5 12.2l2.2 2.6v2.2l-3.6-1.1h-7.2l-3.6 1.1v-2.2L7 14.7c0-4.1 1.5-8.6 5-12.2z"/><circle cx="12" cy="10.2" r="1.8"/><path d="M10.2 19.6 12 22l1.8-2.4"/></svg><span id="btn-explore-lbl">Tàu bay</span></button>
-              <button id="btn-snap" type="button" title="Chụp khoảnh khắc" aria-label="Chụp khoảnh khắc"
-                class="w-8 h-8 flex items-center justify-center text-sm text-ivory hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h4l1.5-2.5h6L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-              <button id="btn-zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
-                class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">+</button>
-              <button id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
-                class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">−</button>
-              <button id="btn-zoom-fit" type="button" title="Vừa khung" aria-label="Vừa khung"
-                class="w-8 h-8 flex items-center justify-center text-sm font-mono text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5"/></svg></button>
-              <button id="btn-view-reset" type="button" title="Reset View" aria-label="Reset View"
-                class="w-8 h-8 flex items-center justify-center text-xs font-mono text-gold hover:bg-gold/15 transition"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.7"/><path d="M4.5 4v4.7h4.7"/></svg></button>
+            <!-- Zoom Rocker & Reset Controls (collapsed by default — SKY-202) -->
+            <div id="sky-zoom-rocker" class="rk-collapsed absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
+              <button id="btn-rocker-toggle" type="button" class="rk-toggle" aria-expanded="false" aria-controls="sky-rocker-items" aria-label="Công cụ bầu trời" title="Công cụ bầu trời">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M11 8.5v5M8.5 11h5M20 20l-4.2-4.2"/></svg>
+              </button>
+              <div id="sky-rocker-items" class="rk-items">
+                <!-- SKY-196: launch the unified orbital starship & space jump mode -->
+                <button id="btn-explore" type="button" class="rk-explore"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c3.5 3.6 5 8.1 5 12.2l2.2 2.6v2.2l-3.6-1.1h-7.2l-3.6 1.1v-2.2L7 14.7c0-4.1 1.5-8.6 5-12.2z"/><circle cx="12" cy="10.2" r="1.8"/><path d="M10.2 19.6 12 22l1.8-2.4"/></svg><span id="btn-explore-lbl">Tàu bay</span></button>
+                <button id="btn-snap" type="button" title="Chụp khoảnh khắc" aria-label="Chụp khoảnh khắc"
+                  class="w-8 h-8 flex items-center justify-center text-sm text-ivory hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h4l1.5-2.5h6L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+                <button id="btn-zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
+                  class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">+</button>
+                <button id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
+                  class="w-8 h-8 flex items-center justify-center text-sm font-mono font-bold text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition">−</button>
+                <button id="btn-zoom-fit" type="button" title="Vừa khung" aria-label="Vừa khung"
+                  class="w-8 h-8 flex items-center justify-center text-sm font-mono text-ivory hover:text-gold hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+                <button id="btn-view-reset" type="button" title="Reset View" aria-label="Reset View"
+                  class="w-8 h-8 flex items-center justify-center text-xs font-mono text-gold hover:bg-gold/15 transition"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.7"/><path d="M4.5 4v4.7h4.7"/></svg></button>
+              </div>
             </div>
 
             <!-- Dome compass rose (dome2d only): rotates by -azimuth, tap = face North -->
@@ -1605,16 +1629,16 @@
               </div>
             </div>
 
-            <!-- Bottom Quick-Lock Bar: 3 chips; the rest behind ✨ (SKY-068) -->
+            <!-- Bottom Quick-Lock Bar: 2 chips + More (SKY-202: Role-play moved into More) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1 overflow-x-auto no-scrollbar z-10">
               <button id="btn-chip-tonight" type="button" class="shrink-0 px-2 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
               <button id="btn-chip-ar" type="button" class="shrink-0 px-2 py-1 rounded-full bg-jade/20 border border-jade text-[12px] font-bold text-jade backdrop-blur-md">📷 Camera</button>
-              <button id="btn-chip-embody" type="button" class="shrink-0 px-2 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Nhập vai</button>
               <button id="btn-chip-more" type="button" aria-expanded="false" aria-controls="chip-more" class="shrink-0 px-2 py-1 rounded-full bg-surface/80 border border-[rgba(244,240,232,0.25)] text-[12px] font-bold text-ivory backdrop-blur-md">✨ Thêm</button>
             </div>
 
             <!-- SKY-068: the less-used chips, one tap away -->
             <div id="chip-more" class="chip-more" hidden>
+              <button id="btn-chip-embody" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-surface/80 border border-[rgba(190,150,255,0.6)] text-[12px] font-bold text-[#D9C6FF] backdrop-blur-md">🎭 Nhập vai</button>
               <button id="btn-chip-starnav" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-bold text-gold backdrop-blur-md">🧭 Đi theo sao</button>
               <button id="btn-chip-missions" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-mono font-bold text-gold backdrop-blur-md">⚛ 5 Thám Hiểm</button>
               
@@ -2814,9 +2838,14 @@
               <h2 id="set-title">Cài đặt</h2>
               <div class="settings-row">
                 <span id="set-lang-lbl">Ngôn ngữ</span>
-                <div class="setting-options" role="group" aria-labelledby="set-lang-lbl">
+                <div class="setting-options" style="flex-wrap:wrap" role="group" aria-labelledby="set-lang-lbl">
+                  <button id="set-lang-en" type="button" data-i18n-allow-vi="lang">English</button>
                   <button id="set-lang-vi" type="button" data-i18n-allow-vi="lang">Tiếng Việt</button>
-                  <button id="set-lang-en" type="button">English</button>
+                  <button id="set-lang-zh" type="button" data-i18n-allow-vi="lang">中文</button>
+                  <button id="set-lang-ja" type="button" data-i18n-allow-vi="lang">日本語</button>
+                  <button id="set-lang-ko" type="button" data-i18n-allow-vi="lang">한국어</button>
+                  <button id="set-lang-es" type="button" data-i18n-allow-vi="lang">Español</button>
+                  <button id="set-lang-hi" type="button" data-i18n-allow-vi="lang">हिन्दी</button>
                 </div>
               </div>
               <div class="mode-options">
@@ -3434,9 +3463,9 @@
       };
 
       /* SKY-059: plain words for the HUD in Vietnamese (AZ / ALT / LIVE stay in English) */
-      const wAz = () => (typeof state !== "undefined" && state.lang === "en" ? "AZ" : "Hướng");
-      const wAlt = () => (typeof state !== "undefined" && state.lang === "en" ? "ALT" : "Cao");
-      const wLive = () => (typeof state !== "undefined" && state.lang === "en" ? "LIVE" : "Trực tiếp");
+      const wAz = () => (typeof state !== "undefined" && state.lang !== "vi" ? "AZ" : "Hướng");
+      const wAlt = () => (typeof state !== "undefined" && state.lang !== "vi" ? "ALT" : "Cao");
+      const wLive = () => (typeof state !== "undefined" && state.lang !== "vi" ? (typeof t === "function" ? t("live") : "LIVE") : "Trực tiếp");
       const DEG = Math.PI / 180;
       const RAD = 180 / Math.PI;
       const STORAGE_KEY = "skyward_profile_v2";
@@ -3950,6 +3979,19 @@
           storyNoProfileTitle: "3D CELESTIAL SPHERE",
           storySaved: "Đã lưu ảnh Story 9:16 (1080×1920)!",
           langSwitched: "Đã chuyển sang Tiếng Việt.",
+          navCosmos: "Vũ Trụ",
+          navNews: "Thông Báo",
+          zoomFit: "Vừa khung",
+          filmsBtn: "🎬 Phim",
+          helpBtn: "Hỏi đáp",
+          helpTitle: "Hỏi đáp — cách dùng app",
+          chipTonight: "🌙 Đêm nay",
+          chipCamera: "📷 Camera",
+          chipRoleplay: "🎭 Nhập vai",
+          chipMore: "✨ Thêm",
+          rockerToggle: "Công cụ bầu trời",
+          splashBy: "by LSN",
+          langMenuAria: "Chọn ngôn ngữ",
           profileSaved: "Đã cập nhật hồ sơ & lá số!",
           gpsOk: "Đã khóa tọa độ GPS!",
           gpsFail: "Không lấy được GPS, giữ tọa độ hiện tại.",
@@ -4502,6 +4544,19 @@
           storyNoProfileTitle: "3D CELESTIAL SPHERE",
           storySaved: "Saved 9:16 Story PNG (1080×1920)!",
           langSwitched: "Switched to English.",
+          navCosmos: "Cosmos",
+          navNews: "News",
+          zoomFit: "Fit to screen",
+          filmsBtn: "🎬 Films",
+          helpBtn: "Help",
+          helpTitle: "Help — how to use the app",
+          chipTonight: "🌙 Tonight",
+          chipCamera: "📷 Camera",
+          chipRoleplay: "🎭 Role-play",
+          chipMore: "✨ More",
+          rockerToggle: "Sky tools",
+          splashBy: "by LSN",
+          langMenuAria: "Choose language",
           profileSaved: "Profile & charts updated!",
           gpsOk: "GPS coordinates locked!",
           gpsFail: "GPS unavailable, keeping current location.",
@@ -5259,7 +5314,7 @@
         return new Float64Array([cd * Math.cos(r), cd * Math.sin(r), Math.sin(d)]);
       }
       function conLabelText(con) {
-        return state.lang === "en" ? (con.enShort || con.en) : (con.short || con.vi.replace("Chòm sao ", ""));
+        return state.lang !== "vi" ? (con.enShort || con.en) : (con.short || con.vi.replace("Chòm sao ", ""));
       }
       function conRankAlpha(con) { return con.rank === 3 ? 0.6 : con.rank === 2 ? 0.8 : 1; }
       function conLabelPriority(con) { return con.rank === 3 ? 20 : con.rank === 2 ? 28 : 45; }
@@ -5685,9 +5740,9 @@
         cameraOn: false,
         xrayMode: false,
         showConstellations: true,
-        showConstellationArt: false,
+        showConstellationArt: true,
         showLabels: true,
-        atmosphereOn: true,
+        atmosphereOn: false,
         lastSkyObsMode: "dome2d",
         timeOffsetMin: 0,
         customBaseMs: null,
@@ -5814,14 +5869,16 @@
       /* =================================================================
          5. PURE HELPER FUNCTIONS
          ================================================================= */
+      if (window.SkyLocales) window.SkyLocales.mergeInto(I18N);
       function t(key) {
-        const dict = I18N[state.lang] || I18N.vi;
-        return dict[key] !== undefined ? dict[key] : I18N.vi[key];
+        if (window.SkyLocales) return window.SkyLocales.lookup(I18N, state.lang, key);
+        const dict = I18N[state.lang] || I18N.en || I18N.vi;
+        return dict[key] !== undefined ? dict[key] : (I18N.en && I18N.en[key] !== undefined ? I18N.en[key] : I18N.vi[key]);
       }
 
       function objDisplayName(obj) {
         if (!obj) return "";
-        return state.lang === "en" ? (obj.en || obj.vi || obj.id) : (obj.vi || obj.en || obj.id);
+        return state.lang === "vi" ? (obj.vi || obj.en || obj.id) : (obj.en || obj.vi || obj.id);
       }
 
       function tvEn() {
@@ -5829,7 +5886,7 @@
       }
 
       function palaceLabel(vnName) {
-        if (state.lang !== "en") return vnName;
+        if (state.lang === "vi") return vnName;
         const E = tvEn();
         if (E) return E.palace(vnName);
         return PALACE_EN[vnName] ? PALACE_EN[vnName].split(" ")[0] : vnName;
@@ -6624,7 +6681,7 @@
       }
 
       function syncLocationUI() {
-        const isEn = state.lang === "en";
+        const isEn = state.lang !== "vi";
         const name = (state.profile.locName || "").trim() || formatLatLon(state.profile.lat, state.profile.lon);
         const coordsStr = formatLatLon(state.profile.lat, state.profile.lon);
         const safePlace = `<span data-i18n-allow-vi="place">${escapeHtml(name)}</span>`;
@@ -13158,7 +13215,7 @@
         }
       }
       /* SKY-053: 💬 Hỏi đáp — offline, rule-based (app/ui/help-chat.js). Nothing typed here leaves the device. */
-      function helpLang() { return state.lang === "en" ? "en" : "vi"; }
+      function helpLang() { return state.lang === "vi" ? "vi" : "en"; }
       function helpMsg(who, text, actions, suggest, kind) {
         const log = $("help-log"); if (!log) return;
         const row = document.createElement("div"); row.className = "help-msg " + who + (kind === "dev" ? " dev" : "");
@@ -13196,12 +13253,13 @@
       }
       function helpI18n() {
         const en = helpLang() === "en";
-        const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
-        set("btn-help-chat-lbl", en ? "Help" : "Hỏi đáp");
+        const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+        set("btn-help-chat-lbl", t("helpBtn"));
         set("help-title", en ? "💬 SkyWardX help" : "💬 Hỏi đáp SkyWardX");
         set("help-sub", en ? "Instant answers · works offline" : "Trả lời ngay · không cần mạng");
         const i = $("help-input"); if (i) { i.placeholder = en ? "Type a question… e.g. find Mars" : "Gõ câu hỏi… vd: tìm sao Hỏa"; i.setAttribute("aria-label", en ? "Question" : "Câu hỏi"); }
-        const b = $("btn-help-chat"); if (b) b.title = en ? "Help — how to use the app" : "Hỏi đáp — cách dùng app";
+        const b = $("btn-help-chat"); if (b) b.title = t("helpTitle");
+        const ea = $("btn-ea-help"); if (ea) { ea.title = t("helpTitle"); ea.setAttribute("aria-label", t("helpBtn")); }
         const c = $("help-close"); if (c) c.setAttribute("aria-label", en ? "Close" : "Đóng");
       }
       function helpDo(act) {
@@ -17627,7 +17685,7 @@
           storageSet(SEL_KEY, b.dataset.selColor); selColorApply(b.dataset.selColor); selColorRender();
         });
         selColorRender();
-        ["set-lang-vi", "set-lang-en"].forEach((id) => on(id, "click", () => setTimeout(selColorRender, 0)));
+        ["en", "vi", "zh", "ja", "ko", "es", "hi"].forEach((code) => on("set-lang-" + code, "click", () => setTimeout(selColorRender, 0)));
         navSync(state.activeTab || "sky");
       }
       /* SKY-082: paint the open tab and its colour as soon as the script runs — event wiring waits for window.onload,
@@ -23170,7 +23228,8 @@
       }
 
       function applyLanguageUI() {
-        const isEn = state.lang === "en";
+        const isVi = state.lang === "vi";
+        const isEn = !isVi;
         storyStop("lang"); closeStoryLib("mode");
         setTimeout(storyRefreshBtns, 0);
         Object.values(SHEETS).forEach((S) => S.labels());
@@ -23181,22 +23240,23 @@
 
         setTxt("brand-subtitle", t("brandSub"));
         setTxt("nav-lbl-sky", t("navSky"));
-        setTxt("nav-lbl-universe", isEn ? "Cosmos" : "Vũ Trụ");
+        setTxt("nav-lbl-universe", t("navCosmos"));
         setTxt("nav-lbl-via", t("navVia"));
         setTxt("nav-lbl-tuvi", t("navTuvi"));
         setTxt("nav-lbl-profile", t("navProfile"));
         setTxt("nav-lbl-settings", t("navSettings"));
-        setTxt("nav-lbl-news", state.lang === "en" ? "News" : "Thông Báo");
-        { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", state.lang === "en" ? "Notifications" : "Thông báo"); }
+        setTxt("nav-lbl-news", t("navNews"));
+        { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", t("navNews")); }
         if (typeof helpI18n === "function") helpI18n();
         if (voiceCtl) voiceCtl.refresh();
-        { const zf = $("btn-zoom-fit"); if (zf) { const t = state.lang === "en" ? "Fit to screen" : "Vừa khung"; zf.title = t; zf.setAttribute("aria-label", t); } }
+        { const zf = $("btn-zoom-fit"); if (zf) { const l = t("zoomFit"); zf.title = l; zf.setAttribute("aria-label", l); } }
+        { const rt = $("btn-rocker-toggle"); if (rt) { const l = t("rockerToggle"); rt.title = l; rt.setAttribute("aria-label", l); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
         if (typeof syncAppModeUI === "function") syncAppModeUI();
         if (typeof syncPhysicsLabUI === "function") syncPhysicsLabUI();
         if (typeof syncCulturalNatureBanners === "function") syncCulturalNatureBanners();
         if (window.SkyUXControls && window.SkyI18nV32) {
-          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, "ceiling", window.SkyI18nV32);
+          window.SkyUXControls.syncSettingsUXStrings(document, isVi ? "vi" : "en", "ceiling", window.SkyI18nV32);
         }
         if (typeof syncPricingUI === "function") syncPricingUI();
         { const eqM = $("equations-modal"); if (eqM && !eqM.classList.contains("hidden") && typeof openEquationsModal === "function") openEquationsModal(lastEqContext.obj, lastEqContext.source); }
@@ -23209,11 +23269,30 @@
 
         const activePill = "px-2 py-0.5 rounded-full text-[12px] font-mono font-bold bg-gold text-obsidian transition";
         const idlePill = "px-2 py-0.5 rounded-full text-[12px] font-mono font-semibold text-muted hover:text-ivory transition";
-        setCls("lang-pill-vi", isEn ? idlePill : activePill);
-        setCls("lang-pill-en", isEn ? activePill : idlePill);
-
-        $("set-lang-vi").setAttribute("aria-pressed", String(!isEn));
-        $("set-lang-en").setAttribute("aria-pressed", String(isEn));
+        setCls("lang-pill-en", state.lang === "en" ? activePill : idlePill);
+        setCls("lang-pill-vi", state.lang === "vi" ? activePill : idlePill);
+        const lmBtn = $("btn-lang-more");
+        const isExtraLang = state.lang !== "en" && state.lang !== "vi";
+        if (lmBtn) {
+          lmBtn.classList.toggle("is-active", isExtraLang);
+          lmBtn.setAttribute("aria-label", t("langMenuAria"));
+          lmBtn.title = t("langMenuAria");
+        }
+        const lmLbl = $("lang-more-lbl");
+        if (lmLbl) {
+          lmLbl.textContent = isExtraLang ? String(state.lang).toUpperCase() : "🌐";
+        }
+        const lmMenu = $("lang-menu");
+        if (lmMenu) {
+          lmMenu.setAttribute("aria-label", t("langMenuAria"));
+          lmMenu.querySelectorAll("[data-lang-opt]").forEach((btn) => {
+            btn.setAttribute("aria-checked", String(btn.dataset.langOpt === state.lang));
+          });
+        }
+        ["en", "vi", "zh", "ja", "ko", "es", "hi"].forEach((code) => {
+          const b = $("set-lang-" + code);
+          if (b) b.setAttribute("aria-pressed", String(state.lang === code));
+        });
 
         setTxt("sky-search-placeholder", t("searchPlaceholder"));
         setTxt("sky-search-badge", t("searchBadge"));
@@ -23228,7 +23307,7 @@
         setTxt("ck-route-btn-lbl", t("ckRouteBtn"));
         setTxt("ck-hab-btn-lbl", t("ckHabBtn"));
         setTxt("ck-explore-title", t("ckExploreTitle")); setTxt("ck-explore-sub", t("ckExploreSub"));
-        setTxt("btn-explore-lbl", t("ckExploreBtn")); setTxt("film-open", state.lang === "en" ? "🎬 Films" : "🎬 Phim"); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } }
+        setTxt("btn-explore-lbl", t("ckExploreBtn")); setTxt("film-open", t("filmsBtn")); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } }
         setTxt("ck-btn-info", t("ckInfoBtn"));
         const ckTgtBtn = $("ck-btn-target-route");
         if (ckTgtBtn) ckTgtBtn.title = t("ckTargetRouteHint");
@@ -23363,8 +23442,10 @@
         setTxt("btn-chip-saturn", t("chipSaturn"));
         setTxt("btn-chip-nebulae", isEn ? "🖼 Nebula gallery" : "🖼 Thư viện Tinh vân");   // SKY-131
         setTxt("btn-chip-meteors", t("chipMeteors"));
-        setTxt("btn-chip-embody", isEn ? "🎭 Role-play" : "🎭 Nhập vai");   // SKY-068
-        setTxt("btn-chip-more", isEn ? "✨ More" : "✨ Thêm");
+        setTxt("btn-chip-tonight", t("chipTonight"));
+        setTxt("btn-chip-ar", t("chipCamera"));
+        setTxt("btn-chip-embody", t("chipRoleplay"));   // SKY-068 / SKY-202
+        setTxt("btn-chip-more", t("chipMore"));
         setTxt("thud-btn-rise", t("thudRise"));
         setTxt("thud-btn-info", t("thudInfo"));
         setTxt("thud-btn-orbit", t("thudOrbitBtn"));
@@ -23560,9 +23641,10 @@
       }
 
       function setLanguage(lang) {
-        if (lang !== "vi" && lang !== "en") return;
-        state.lang = lang;
-        storageSet(LANG_STORAGE_KEY, lang);
+        const ok = window.SkyLocales ? window.SkyLocales.isSupported(lang) : (lang === "vi" || lang === "en");
+        if (!ok) return;
+        state.lang = window.SkyLocales ? window.SkyLocales.normalize(lang) : lang;
+        storageSet(LANG_STORAGE_KEY, state.lang);
         applyLanguageUI();
         guideLangChanged();
         syncRailMore();
@@ -23605,7 +23687,9 @@
 
       function loadProfile() {
         const savedLang = storageGet(LANG_STORAGE_KEY);
-        if (savedLang === "en" || savedLang === "vi") state.lang = savedLang;
+        if (window.SkyLocales && window.SkyLocales.isSupported(savedLang)) state.lang = window.SkyLocales.normalize(savedLang);
+        else if (savedLang === "en" || savedLang === "vi") state.lang = savedLang;
+        else if (window.SkyLocales) state.lang = window.SkyLocales.pickSupportedLang(navigator.languages || [navigator.language]);
         else if (window.SkyComfort) state.lang = window.SkyComfort.pickLang(navigator.languages || [navigator.language]);   // SKY-086: first visit follows the device
 
         storageRemove(LEGACY_V1_KEY);
@@ -24018,10 +24102,65 @@
         on("btn-pf-go-via", "click", () => switchTab("via"));
         on("btn-pf-go-tuvi", "click", () => switchTab("tuvi"));
 
-        on("lang-pill-vi", "click", () => setLanguage("vi"));
         on("lang-pill-en", "click", () => setLanguage("en"));
-        on("set-lang-vi", "click", () => setLanguage("vi"));
-        on("set-lang-en", "click", () => setLanguage("en"));
+        on("lang-pill-vi", "click", () => setLanguage("vi"));
+        ["en", "vi", "zh", "ja", "ko", "es", "hi"].forEach((code) => on("set-lang-" + code, "click", () => setLanguage(code)));
+        {
+          const lmBtn = $("btn-lang-more"), lmMenu = $("lang-menu");
+          const closeLangMenu = () => {
+            if (!lmMenu || lmMenu.hidden) return;
+            lmMenu.hidden = true;
+            if (lmBtn) lmBtn.setAttribute("aria-expanded", "false");
+          };
+          if (lmBtn && lmMenu) {
+            lmBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const open = lmMenu.hidden;
+              lmMenu.hidden = !open;
+              lmBtn.setAttribute("aria-expanded", String(open));
+            });
+            lmMenu.addEventListener("click", (e) => {
+              const opt = e.target.closest("[data-lang-opt]");
+              if (!opt) return;
+              setLanguage(opt.dataset.langOpt);
+              closeLangMenu();
+            });
+            document.addEventListener("click", (e) => {
+              if (!lmMenu.hidden && !e.target.closest("#lang-wrap")) closeLangMenu();
+            });
+            document.addEventListener("keydown", (e) => {
+              if (e.key === "Escape" && !lmMenu.hidden) { closeLangMenu(); lmBtn.focus(); }
+            });
+          }
+          const rk = $("sky-zoom-rocker"), rkBtn = $("btn-rocker-toggle");
+          const setRockerOpen = (open) => {
+            if (!rk || !rkBtn) return;
+            rk.classList.toggle("rk-collapsed", !open);
+            rkBtn.setAttribute("aria-expanded", String(open));
+          };
+          if (rk && rkBtn) {
+            rkBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              setRockerOpen(rk.classList.contains("rk-collapsed"));
+            });
+            document.addEventListener("keydown", (e) => {
+              if (e.key === "Escape" && !rk.classList.contains("rk-collapsed")) setRockerOpen(false);
+            });
+          }
+          const sp = $("app-splash");
+          if (sp) {
+            let spDone = false;
+            const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+            const hideSplash = () => {
+              if (spDone) return;
+              spDone = true;
+              sp.classList.add("is-fading");
+              setTimeout(() => sp.classList.add("is-hidden"), reduced ? 40 : 450);
+            };
+            sp.addEventListener("click", hideSplash);
+            setTimeout(hideSplash, reduced ? 150 : 1100);
+          }
+        }
         on("set-opt-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
 
@@ -25718,14 +25857,15 @@
       }
 
       function syncAppModeUI() {
-        const isEn = state.lang === "en";
+        const isVi = state.lang === "vi";
+        const isEn = !isVi;
         const mode = state.appMode || "astrophysics";
-        setTxt("nav-lbl-eastern", isEn ? "Astrology" : "Tử Vi");
-        setTxt("nav-lbl-settings", isEn ? "Me" : "Tôi");
+        setTxt("nav-lbl-eastern", isVi ? "Tử Vi" : (state.lang === "en" ? "Astrology" : t("navTuvi")));
+        setTxt("nav-lbl-settings", t("navSettings"));
         setTxt("btn-tools-ceiling-lbl", isEn ? "Ceiling" : "Chiếu trần");
         setTxt("btn-tools-guide-lbl", isEn ? "Hear this screen's guide" : "Nghe hướng dẫn màn này");   // SKY-069
-        setTxt("btn-me-help-lbl", isEn ? "Help" : "Hỏi đáp");
-        { const eh = $("btn-ea-help"); if (eh) { const l = isEn ? "Help" : "Hỏi đáp"; eh.setAttribute("aria-label", l); eh.title = l; } }
+        setTxt("btn-me-help-lbl", t("helpBtn"));
+        { const eh = $("btn-ea-help"); if (eh) { const l = t("helpBtn"); eh.setAttribute("aria-label", l); eh.title = t("helpTitle"); } }
 
         const ceilBar = $("ceiling-exit-bar");
         if (ceilBar) ceilBar.classList.toggle("hidden", mode !== "ceiling");
@@ -25743,13 +25883,14 @@
         }
 
         if (window.SkyUXControls && window.SkyI18nV32) {
-          window.SkyUXControls.syncSettingsUXStrings(document, state.lang, "ceiling", window.SkyI18nV32);
+          window.SkyUXControls.syncSettingsUXStrings(document, isVi ? "vi" : "en", "ceiling", window.SkyI18nV32);
         }
         syncV31HudVisibility();
       }
 
       function syncV31HudVisibility() {
-        const isEn = state.lang === "en";
+        const isVi = state.lang === "vi";
+        const isEn = !isVi;
         const isSkyView = state.skyMode === "globe3d" || state.skyMode === "dome2d";
         const isCockpit = state.skyMode === "cockpit3d";
         const isCeiling = state.appMode === "ceiling";
@@ -25771,8 +25912,8 @@
         if (nvBtn) {
           const I = window.SkyI18nV32;
           nvBtn.textContent = state.nightVision
-            ? (I ? I.t("nightVisOn", state.lang) : (isEn ? "🔴 Night Vision: ON" : "🔴 Đèn Đỏ Đêm: BẬT"))
-            : (I ? I.t("nightVisOff", state.lang) : (isEn ? "🔴 Night Vision: OFF" : "🔴 Đèn Đỏ Đêm: TẮT"));
+            ? (I ? I.t("nightVisOn", isVi ? "vi" : "en") : (isEn ? "🔴 Night Vision: ON" : "🔴 Đèn Đỏ Đêm: BẬT"))
+            : (I ? I.t("nightVisOff", isVi ? "vi" : "en") : (isEn ? "🔴 Night Vision: OFF" : "🔴 Đèn Đỏ Đêm: TẮT"));
           nvBtn.className = state.nightVision
             ? "w-full px-2.5 py-1.5 rounded-lg bg-[#FF2A2A]/20 border border-[#FF2A2A] text-[12px] font-mono text-[#FF6B6B] transition"
             : "w-full px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-[rgba(244,240,232,0.2)] text-[12px] font-mono text-ivory hover:border-gold transition";
@@ -25784,7 +25925,7 @@
         const chipMis = $("btn-chip-missions");
         if (chipMis) chipMis.textContent = isEn ? "⚛ 5 Missions" : "⚛ 5 Thám Hiểm";
         const chipTonight = $("btn-chip-tonight");
-        if (chipTonight) chipTonight.textContent = isEn ? "🌙 Tonight" : "🌙 Đêm nay";
+        if (chipTonight) chipTonight.textContent = t("chipTonight");
         const tdOpen = $("tonight-drawer");
         if (tdOpen && !tdOpen.classList.contains("hidden")) renderTonightUI();
         { const lm = $("life-modal"); if (lm && !lm.classList.contains("hidden")) renderLifeUI(); }

@@ -1,5 +1,14 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-202 · Sky Dome default, branded splash, rocker/icon UX & EN-first 7 locales
+
+Nhánh: `feat/sky-200-lab-cinematic-overhaul` (tiếp nối `b948d8a`).
+
+- **Giao diện khởi động & mặc định**: Vào thẳng `dome2d`, `atmosphereOn: false`, `showConstellationArt: true`. Thêm splash `#app-splash` (`SKYWARDX` / `by LSN`, tự mờ sau 1,1 s, hỗ trợ chạm bỏ qua và `prefers-reduced-motion`).
+- **Tối ưu điều khiển**: Chuyển `#btn-chip-embody` (Nhập vai / Role-play) vào `#chip-more`. Thu gọn `#sky-zoom-rocker` mặc định (`.rk-collapsed` + `#btn-rocker-toggle`). Đổi icon `#btn-zoom-fit` (khung 4 góc + tâm), `#btn-immersive` (mắt gạch chéo), và `#btn-help-chat` / `#btn-ea-help` (biểu tượng `?`).
+- **Đa ngôn ngữ EN đứng trước + 7 ngôn ngữ**: Tạo `assets/i18n-locales.js` (`en`, `vi`, `zh`, `ja`, `ko`, `es`, `hi`, non-VI fallback về `en`, không bao giờ rò rỉ `vi`). Đặt EN trước VI ở header và Settings, thêm dropdown `#lang-menu`, badge 2 chữ hoa (`JA ▾`…), sửa `conLabelText`, `wAz`/`wAlt`/`wLive`, `syncLocationUI`, `syncAppModeUI`, `syncV31HudVisibility`. `sw.js`: `skywardx-v3.6-sky202-1`.
+- **Kiểm tra**: `tests/sky-202-ui-locales.test.mjs`, `ui-i18n-ux`, `comfort`, `help-chat`, `cosmic-audio-compass` **`34/34` PASS**. Cập nhật `SKY-068`/`SKY-069` trong `tests/e2e/app.e2e.mjs`. Ảnh: `docs/verification/sky-202/{splash,dome-default,rocker-expanded,lang-menu,ja-locale,more-roleplay,desktop}.png`.
+
 ## SKY-201 · Siêu đám Laniakea: Dòng vận tốc 3D, Vật Hút Lớn (Norma) & Chấm đỏ Dải Ngân Hà
 
 Nhánh: `feat/sky-200-lab-cinematic-overhaul` (tiếp nối `4247840`).

@@ -1451,12 +1451,12 @@ test("SKY-068: a calm first screen — the welcome asks for your place instead o
     assert.ok(await page.isVisible("#wow-card"), "the card stays and is redone for the real place");
     assert.equal(await page.isVisible("#wow-loc"), false);
     await page.click("#wow-skip");
-    // the quick bar: three chips, the rest behind ✨
+    // the quick bar: two chips + More (SKY-202 moved Role-play into #chip-more)
     const shown = await page.evaluate(() => [...document.querySelectorAll("#sky-quick-bar > button")].filter((b) => b.offsetParent).map((b) => b.id));
-    assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-ar", "btn-chip-embody", "btn-chip-more"], "SKY-084: 📷 Camera joins the first row");
+    assert.deepEqual(shown, ["btn-chip-tonight", "btn-chip-ar", "btn-chip-more"], "SKY-202: Role-play lives in More");
     await page.click("#btn-chip-more");
     assert.equal(await page.getAttribute("#btn-chip-more", "aria-expanded"), "true");
-    assert.equal(await page.locator("#chip-more button:visible").count(), 9, "SKY-081 adds 🧭 Đi theo sao, SKY-131 🖼 Thư viện Tinh vân; 📷 Camera moved to the first row (SKY-084)");
+    assert.equal(await page.locator("#chip-more button:visible").count(), 10, "SKY-202 adds Role-play to #chip-more");
     await page.click("#btn-chip-andromeda");
     assert.equal(await page.isVisible("#chip-more"), false, "picking one closes the panel");
     // English labels
@@ -1483,6 +1483,9 @@ test("SKY-069: on a phone the sky's chrome is lighter — no Full, no +/− (pin
       return { page, errors };
     };
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    assert.equal(await phone.page.getAttribute("#btn-rocker-toggle", "aria-expanded"), "false", "SKY-202: rocker starts collapsed");
+    await phone.page.tap("#btn-rocker-toggle");
+    assert.equal(await phone.page.getAttribute("#btn-rocker-toggle", "aria-expanded"), "true");
     const ph = await shown(phone.page);
     for (const id of ["btn-toggle-fullscreen", "btn-zoom-in", "btn-zoom-out", "btn-guide"]) assert.ok(!ph.includes(id), id + " is hidden on a phone");
     for (const id of ["btn-zoom-fit", "btn-view-reset", "btn-toggle-tools"]) assert.ok(ph.includes(id), id + " stays");

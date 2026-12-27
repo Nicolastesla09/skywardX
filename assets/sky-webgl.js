@@ -1387,74 +1387,139 @@
     return (engine.softSky = t);
   }
 
-  function onTextureReady(key, tex) {
+  function applyTextureToScene(key, tex, sceneKey) {
     if (key.endsWith("_hd")) return;
     if (key === "milkyway") {
-      if (engine.system && engine.system.skyUniforms) {
+      if (sceneKey === "system" && engine.system && engine.system.skyUniforms) {
         const u = engine.system.skyUniforms;
         let soft = tex;
         try { soft = softSkyTexture(global.THREE, tex.image); } catch (_) {}
         u.uMilkyWayMap.value = soft;
         u.uHasMap.value = 1.0;
       }
-      [engine.globe.skyUniforms, engine.dome.skyUniforms, engine.cockpit.skyUniforms, engine.orbit.skyUniforms].forEach((u) => {
-        if (u) {
-          u.uMilkyWayMap.value = tex;
-          u.uHasMap.value = 1.0;
-        }
-      });
+      const sc = engine[sceneKey];
+      if (sceneKey !== "system" && sc && sc.skyUniforms) {
+        sc.skyUniforms.uMilkyWayMap.value = tex;
+        sc.skyUniforms.uHasMap.value = 1.0;
+      }
     } else if (key === "earth") {
-      if (engine.globe.earthMat && engine.globe.earthMat.uniforms) {
+      if (sceneKey === "globe" && engine.globe && engine.globe.earthMat && engine.globe.earthMat.uniforms) {
         engine.globe.earthMat.uniforms.uMap.value = tex;
         engine.globe.earthMat.uniforms.uHasMap.value = 1.0;
       }
-      if (engine.cockpit.origEarthMat && engine.cockpit.origEarthMat.uniforms) {
+      if (sceneKey === "cockpit" && engine.cockpit && engine.cockpit.origEarthMat && engine.cockpit.origEarthMat.uniforms) {
         engine.cockpit.origEarthMat.uniforms.uMap.value = tex;
         engine.cockpit.origEarthMat.uniforms.uHasMap.value = 1.0;
       }
-      if (engine.system && engine.system.mats.Earth) {
+      if (sceneKey === "system" && engine.system && engine.system.mats.Earth) {
         engine.system.mats.Earth.uniforms.uMap.value = tex;
         engine.system.mats.Earth.uniforms.uHasMap.value = 1.0;
       }
     } else if (key === "earth_clouds") {
-      if (engine.globe.earthCloudMat) {
+      if (sceneKey === "globe" && engine.globe && engine.globe.earthCloudMat) {
         engine.globe.earthCloudMat.map = tex;
         engine.globe.earthCloudMat.needsUpdate = true;
         if (engine.globe.earthClouds) engine.globe.earthClouds.visible = true;
       }
-      if (engine.cockpit.origCloudMat) {
+      if (sceneKey === "cockpit" && engine.cockpit && engine.cockpit.origCloudMat) {
         engine.cockpit.origCloudMat.map = tex;
         engine.cockpit.origCloudMat.needsUpdate = true;
         if (engine.cockpit.origClouds) engine.cockpit.origClouds.visible = true;
       }
-      if (engine.orbit.earthCloudMat) {
+      if (sceneKey === "orbit" && engine.orbit && engine.orbit.earthCloudMat) {
         engine.orbit.earthCloudMat.map = tex;
         engine.orbit.earthCloudMat.needsUpdate = true;
       }
     } else if (key === "saturn_ring") {
-      [engine.globe, engine.dome, engine.cockpit, engine.orbit, engine.system].forEach((sc) => {
-        const u = sc && sc.saturnRingMat && sc.saturnRingMat.uniforms;
-        if (u) { u.uMap.value = tex; u.uHasMap.value = 1; }
-      });
+      const sc = engine[sceneKey];
+      const u = sc && sc.saturnRingMat && sc.saturnRingMat.uniforms;
+      if (u) { u.uMap.value = tex; u.uHasMap.value = 1; }
     } else {
       // Planetary maps: sun, moon, mercury, venus, mars, jupiter, saturn
       const cap = key.charAt(0).toUpperCase() + key.slice(1);
-      [engine.globe.planets[cap], engine.dome.planets[cap], engine.cockpit.planetMaterials[cap]].forEach((mat) => {
-        if (mat && mat.uniforms) {
+      if (sceneKey === "globe" && engine.globe && engine.globe.planets && engine.globe.planets[cap]) {
+        const mat = engine.globe.planets[cap];
+        if (mat.uniforms) {
           mat.uniforms.uMap.value = tex;
           if (mat.uniforms.uHasMap) mat.uniforms.uHasMap.value = 1.0;
           if (mat.uniforms.uUseTex) mat.uniforms.uUseTex.value = 1.0;
         }
-      });
-      if (engine.system && engine.system.mats[cap] && engine.system.mats[cap].uniforms) {
+      }
+      if (sceneKey === "dome" && engine.dome && engine.dome.planets && engine.dome.planets[cap]) {
+        const mat = engine.dome.planets[cap];
+        if (mat.uniforms) {
+          mat.uniforms.uMap.value = tex;
+          if (mat.uniforms.uHasMap) mat.uniforms.uHasMap.value = 1.0;
+          if (mat.uniforms.uUseTex) mat.uniforms.uUseTex.value = 1.0;
+        }
+      }
+      if (sceneKey === "cockpit" && engine.cockpit && engine.cockpit.planetMaterials && engine.cockpit.planetMaterials[cap]) {
+        const mat = engine.cockpit.planetMaterials[cap];
+        if (mat.uniforms) {
+          mat.uniforms.uMap.value = tex;
+          if (mat.uniforms.uHasMap) mat.uniforms.uHasMap.value = 1.0;
+          if (mat.uniforms.uUseTex) mat.uniforms.uUseTex.value = 1.0;
+        }
+      }
+      if (sceneKey === "system" && engine.system && engine.system.mats[cap] && engine.system.mats[cap].uniforms) {
         engine.system.mats[cap].uniforms.uMap.value = tex;
         engine.system.mats[cap].uniforms.uHasMap.value = 1.0;
       }
-      if (key === "sun" && engine.orbit.stellarMat && engine.orbit.stellarMat.uniforms) {
+      if (sceneKey === "orbit" && key === "sun" && engine.orbit && engine.orbit.stellarMat && engine.orbit.stellarMat.uniforms) {
         engine.orbit.stellarMat.uniforms.uMap.value = tex;
         engine.orbit.stellarMat.uniforms.uUseTex.value = 1.0;
       }
     }
+  }
+
+  function onTextureReady(key, tex) {
+    if (key.endsWith("_hd")) return;
+    ["globe", "dome", "cockpit", "orbit", "system"].forEach((scName) => {
+      if (engine[scName]) applyTextureToScene(key, tex, scName);
+    });
+  }
+
+  function ensurePlanetTextures(THREE) {
+    if (engine.planetTexStarted || !THREE || !engine.renderer) return;
+    engine.planetTexStarted = true;
+    loadTex(THREE, "earth", "./assets/planets/earth.webp", false);
+    loadTex(THREE, "earth_clouds", "./assets/planets/earth_clouds.webp", false);
+    loadTex(THREE, "moon", "./assets/planets/moon.webp", false);
+    loadTex(THREE, "mars", "./assets/planets/mars.webp", false);
+    loadTex(THREE, "jupiter", "./assets/planets/jupiter.webp", false);
+    loadTex(THREE, "saturn", "./assets/planets/saturn.webp", false);
+    loadTex(THREE, "saturn_ring", global.SkyRings.MAP_URL, false);
+    loadTex(THREE, "venus", "./assets/planets/venus.webp", false);
+    loadTex(THREE, "mercury", "./assets/planets/mercury.webp", false);
+    loadTex(THREE, "sun", "./assets/planets/sun.webp", false);
+  }
+
+  function ensureScene(sceneKey) {
+    const THREE = global.THREE;
+    if (!THREE || !engine.renderer) return null;
+    if (engine[sceneKey]) return engine[sceneKey];
+    if (sceneKey === "dome") initDomeScene(THREE);
+    else if (sceneKey === "globe") initGlobeScene(THREE);
+    else if (sceneKey === "cockpit") initCockpitScene(THREE);
+    else if (sceneKey === "orbit") initOrbitScene(THREE);
+    else if (sceneKey === "system") {
+      try { initSystemScene(THREE); } catch (e) { engine.system = null; }
+    }
+    if (!engine[sceneKey]) return null;
+    if (!engine.initializedScenes) engine.initializedScenes = new Set();
+    engine.initializedScenes.add(sceneKey);
+    if (sceneKey !== "dome") ensurePlanetTextures(THREE);
+    Object.keys(engine.textures || {}).forEach((k) => {
+      applyTextureToScene(k, engine.textures[k], sceneKey);
+    });
+    if (sceneKey === "globe" || sceneKey === "dome") {
+      if (engine.cachedSkyStars) {
+        engine.setSkyStars(engine.cachedSkyStars);
+      } else if (engine.cachedStarArgs) {
+        engine.setStarCatalog.apply(engine, engine.cachedStarArgs);
+      }
+    }
+    return engine[sceneKey];
   }
 
   /* =================================================================
@@ -6524,27 +6589,22 @@
         engine.isSoftwareGL = /swiftshader|llvmpipe|software|basic render/i.test(rStr);
       } catch (_) {}
 
-      initGlobeScene(THREE);
-      initDomeScene(THREE);
-      initCockpitScene(THREE);
-      initOrbitScene(THREE);
+      // SKY-197: lazy-init WebGL scenes — boot only the active startup sky dome + 2K Milky Way.
+      engine.globe = null;
+      engine.dome = null;
+      engine.cockpit = null;
+      engine.orbit = null;
       engine.system = null;
-      try { initSystemScene(THREE); } catch (e) { engine.system = null; }
+      engine.planetTexStarted = false;
+      engine.initializedScenes = new Set();
+      ensureScene("dome");
 
       // NASA Milky Way: 2K first (fast first sky), 4K later on devices that can afford it (SKY-067)
       engine.mwRes = "2k";
       loadTex(THREE, "milkyway", "./assets/nasa_milkyway_2k.webp", true);
       scheduleMilkyWay4k(THREE);
-      loadTex(THREE, "earth", "./assets/planets/earth.webp", false);
-      loadTex(THREE, "earth_clouds", "./assets/planets/earth_clouds.webp", false);
-      loadTex(THREE, "moon", "./assets/planets/moon.webp", false);
-      loadTex(THREE, "mars", "./assets/planets/mars.webp", false);
-      loadTex(THREE, "jupiter", "./assets/planets/jupiter.webp", false);
-      loadTex(THREE, "saturn", "./assets/planets/saturn.webp", false);
-      loadTex(THREE, "saturn_ring", global.SkyRings.MAP_URL, false);
-      loadTex(THREE, "venus", "./assets/planets/venus.webp", false);
-      loadTex(THREE, "mercury", "./assets/planets/mercury.webp", false);
-      loadTex(THREE, "sun", "./assets/planets/sun.webp", false);
+      // Defer planet maps until idle so first frame paints immediately without blocking network/decode.
+      setTimeout(() => ensurePlanetTextures(THREE), 1200);
 
       engine.ready = true;
       return true;
@@ -6575,7 +6635,7 @@
     const data = buildStarAttributes(masterStars, offlineStars, githubStars, 2026);
     engine.starCount = data.n;
 
-    [engine.globe.starPoints, engine.dome.starPoints].forEach((pts) => {
+    [engine.globe && engine.globe.starPoints, engine.dome && engine.dome.starPoints].forEach((pts) => {
       if (!pts) return;
       const oldGeo = pts.geometry;
       const geo = new THREE.BufferGeometry();
@@ -6763,7 +6823,8 @@
     const sunObj = p.bodies && p.bodies.Sun ? p.bodies.Sun : { az: 180, alt: -30 };
 
     if (mode === "globe3d") {
-      const g = engine.globe;
+      const g = ensureScene("globe");
+      if (!g) return;
       const R_vis = Math.min(cw, ch) * (p.isFullscreen ? 0.42 : 0.405) * (p.globeZoom || 1);
       g.cam.aspect = cw / ch;
       g.cam.fov = 2 * Math.atan(ch / (2 * R_vis * Math.sqrt(GLOBE_CAM_DIST * GLOBE_CAM_DIST - 1))) * RAD;
@@ -6889,7 +6950,8 @@
     }
 
     if (mode === "dome2d") {
-      const d = engine.dome;
+      const d = ensureScene("dome");
+      if (!d) return;
       const fov = Math.max(20, Math.min(92, p.fov || 64));
       const vFov = 2 * Math.atan((ch / Math.min(cw, ch)) * Math.tan(fov * 0.5 * DEG)) * RAD;
       d.cam.aspect = cw / ch;
@@ -6993,7 +7055,8 @@
     }
 
     if (mode === "cockpit3d") {
-      const ck = engine.cockpit;
+      const ck = ensureScene("cockpit");
+      if (!ck) return;
       const focalPx = Math.min(cw, ch) * 0.72;
       ck.cam.aspect = cw / ch;
       ck.cam.fov = 2 * Math.atan(ch / (2 * focalPx)) * RAD;
@@ -7108,12 +7171,14 @@
     }
 
     if (mode === "system3d") {
+      if (!ensureScene("system")) return;
       renderSystem(THREE, p, cw, ch);
       return;
     }
 
     if (mode === "orbit3d") {
-      const orb = engine.orbit;
+      const orb = ensureScene("orbit");
+      if (!orb) return;
       const dist = Math.max(1.03, Math.min(60, p.orbitDist || 2.85));
       const latR = Math.max(-89, Math.min(89, p.orbitLatDeg || 0)) * DEG;
       const lonR = (p.orbitLonDeg || 0) * DEG;
@@ -7620,7 +7685,7 @@
     const planet = Object.keys(ck.planetMeshes).find((k) => ck.planetMeshes[k].visible) || null;
     const mat = planet && ck.planetMaterials[planet], tex = mat && mat.uniforms && mat.uniforms.uMap.value;
     return { planet, stellar: ck.stellarGroup.visible, hd: !!tex && tex === engine.textures[planet.toLowerCase() + "_map_hd"],
-      shared: Object.keys(engine.globe.planets || {}).concat(Object.keys(engine.dome.planets || {})) };
+      shared: Object.keys((engine.globe && engine.globe.planets) || {}).concat(Object.keys((engine.dome && engine.dome.planets) || {})) };
   };
   /* the angle each scene is drawing its globe at (rad) */
   engine.debugSpin = function () {
@@ -7795,6 +7860,7 @@
       isSoftwareGL: !!engine.isSoftwareGL,
       glBackend: engine.glBackend || "WebGL1",
       starCount: engine.starCount || 0,
+      initializedScenes: engine.initializedScenes ? Array.from(engine.initializedScenes) : [],
     };
   };
 
@@ -7808,6 +7874,13 @@
     engine.softSky = null;
     engine.textures = {};
     engine.specTextures = {};
+    engine.globe = null;
+    engine.dome = null;
+    engine.cockpit = null;
+    engine.orbit = null;
+    engine.system = null;
+    engine.planetTexStarted = false;
+    engine.initializedScenes = new Set();
     engine.ready = false;
   };
 

@@ -165,7 +165,7 @@
       const ok = tmp.z < 1 && x > 30 && x < innerWidth - 40 && y > 62 && !(x > box.left - 44 && x < box.right && y > box.top - 28 && y < box.bottom);
       e.hidden = !ok;
       if (ok) {
-        while (used.some((u) => Math.abs(u[0] - x) < 88 && Math.abs(u[1] - y) < 24)) y -= 22;
+        while (used.some((u) => Math.abs(u[0] - x) < 160 && Math.abs(u[1] - y) < 26)) y -= 26;
         used.push([x, y]);
         const s = say(l[2]);
         if (e.textContent !== s) e.textContent = s;

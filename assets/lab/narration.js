@@ -142,6 +142,13 @@
         en: "Near light speed c, relativistic aberration crowds stars forward and shifts them blue, while stars behind turn red and dim. Higher Lorentz factor γ slows ship proper time relative to Earth.",
       },
       {
+        id: "laniakea",
+        cam: "lani",
+        dur: 11.5,
+        vi: "Siêu đám Laniakea rộng khoảng 520 triệu năm ánh sáng và chứa khoảng 100.000 thiên hà lớn (Tully và cộng sự, 2014, Đại học Hawaii). Chấm đỏ phóng to minh họa Dải Ngân Hà ở vùng rìa, xuôi theo các dòng vận tốc vàng cam đổ về Vật Hút Lớn ở hướng Norma. Do giãn nở vũ trụ, Laniakea không liên kết vĩnh viễn; dữ liệu Cosmicflows-4 năm 2024 còn gợi ý nó có thể thuộc lưu vực Shapley lớn hơn.",
+        en: "The Laniakea Supercluster spans roughly 520 million light-years and holds about 100,000 large galaxies (Tully et al., 2014, University of Hawaii). The enlarged red dot marks our Milky Way on its outskirts, drifting along golden peculiar-velocity streams toward the Great Attractor near Norma. Cosmic expansion prevents Laniakea from staying bound forever, and 2024 Cosmicflows-4 data suggests it may belong to the larger Shapley basin.",
+      },
+      {
         id: "horizon",
         cam: "flight",
         dur: 10.0,

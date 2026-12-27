@@ -1,5 +1,18 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-201 · Siêu đám Laniakea: Dòng vận tốc 3D, Vật Hút Lớn (Norma) & Chấm đỏ Dải Ngân Hà
+
+Nhánh: `feat/sky-200-lab-cinematic-overhaul` (tiếp nối `4247840`).
+
+- **Xác minh khoa học**: Khẳng định đúng các dữ kiện cốt lõi (Tully, Courtois, Hoffman & Pomarède, *Nature* 2014, ĐH Hawaii, Cosmicflows-2: rộng ~520 triệu ly / ~160 Mpc, chứa ~100.000 thiên hà lớn, khối lượng ~10¹⁷ M☉, Dải Ngân Hà ở vùng rìa đổ về Vật Hút Lớn/Norma). Ghi rõ lưu ý: bản đồ sợi vàng là dòng vận tốc đặc trưng (không phải ảnh chụp kính thiên văn), chấm đỏ phóng to để dễ thấy, Laniakea không liên kết hấp dẫn vĩnh viễn, và Cosmicflows-4 (Valade & cs., *Nature Astronomy* 2024) gợi ý có thể nằm trong lưu vực Shapley lớn hơn.
+- **Thay đổi**:
+  - `assets/cosmic-map.js`: bổ sung siêu dữ liệu chuẩn cho `LANIAKEA`, hàm thuần xác định `buildLaniakeaFlows(opts)` (sợi vàng hội tụ Norma, sợi xanh lưu vực lân cận Perseus/Coma/Shapley, nhánh nổi bật `kind=2` từ Ngân Hà, đám hạt mịn), và `info` song ngữ cho mục `Laniakea`.
+  - `assets/sky-webgl.js`: thay 12 đường thẳng mờ ở cấp `lani` bằng dòng chảy 3D uốn cong, hạt mịn, hào quang vàng Norma và mốc đỏ Ngân Hà; bảo toàn ~10.000 thiên hà OpenNGC/LVDB thật và chọn điểm (`L.pick`).
+  - `assets/lab/cosmos-flight.js` & `assets/lab/lab.js`: nâng cấp tầng Laniakea trong `lab.html?exp=fast` với shader xung dòng chảy, chấm đỏ đặc nổi bật, giảm dịch xanh nền trời khi dừng/ngắm Laniakea, tăng ngưỡng chống chồng nhãn (`88 -> 160 px`).
+  - `assets/lab/narration.js` & `assets/catalog/stories.js`: thêm chương audio song ngữ `laniakea` và cập nhật truyện `Laniakea` (`lint ok`). `sw.js`: `skywardx-v3.6-sky201-1`.
+  - `tests/lab.test.mjs`: thêm test `SKY-201` (tất định, biên, hình học vùng rìa ~150 Mly / Norma ~220 Mly, `info`, narration).
+- **Bằng chứng**: `docs/verification/sky-201/{lab-laniakea,lab-laniakea-mobile,uni-laniakea}.png`, `tests/lab.test.mjs` `8/8`, `tests/*.test.mjs` `669/669`, `lint_stories.js` ok, `check_location_data.js` OK, `build-site.mjs` & `mobile` build OK.
+
 ## SKY-200 · Nâng cấp toàn diện `lab.html` (Vòm Mặt Trời Dyson, Hố đen xé hành tinh, Mặt Trăng DEM thật, Điểm Nemo, Lỗ giun Morris–Thorne, Bay tới 46,5 tỷ ly)
 
 Nhánh: `feat/sky-200-lab-cinematic-overhaul` (base `main @ 35b76d2`).

@@ -92,3 +92,67 @@ test("SKY-200: bilingual narration scripts & lab.html script paths are complete"
     assert.ok(existsSync(new URL(src.replace(/^\.\//, ""), root)), "missing script: " + src);
   }
 });
+
+test("SKY-201: Laniakea velocity streamlines, Milky Way outskirts geometry, metadata, and narration", () => {
+  const cmMod = { exports: {} };
+  new Function("module", "window", text("assets/cosmic-map.js"))(cmMod, undefined);
+  const CM = cmMod.exports;
+
+  assert.equal(CM.LANIAKEA.diameterLy, 520e6);
+  assert.equal(CM.LANIAKEA.galaxiesApprox, 100000);
+  assert.ok(CM.LANIAKEA.massSolarApprox > 0);
+  assert.match(CM.LANIAKEA.source, /Tully et al\. 2014/);
+  assert.match(CM.LANIAKEA.update2024, /Cosmicflows-4/);
+
+  const f1 = CM.buildLaniakeaFlows({ count: 60, outerCount: 24, dots: 300 });
+  const f2 = CM.buildLaniakeaFlows({ count: 60, outerCount: 24, dots: 300 });
+  assert.equal(f1.lines.segs, f2.lines.segs);
+  assert.deepEqual(f1.lines.pos, f2.lines.pos);
+  assert.deepEqual(f1.lines.col, f2.lines.col);
+  assert.deepEqual(f1.dots.pos, f2.dots.pos);
+
+  assert.deepEqual(f1.milkyWay, [0, 0, 0]);
+  const dCentre = Math.hypot(
+    f1.milkyWay[0] - f1.centre[0],
+    f1.milkyWay[1] - f1.centre[1],
+    f1.milkyWay[2] - f1.centre[2]
+  );
+  const dAttr = Math.hypot(
+    f1.milkyWay[0] - f1.attractor[0],
+    f1.milkyWay[1] - f1.attractor[1],
+    f1.milkyWay[2] - f1.attractor[2]
+  );
+  near(dCentre, 150e6, 0.01, "Milky Way sits on outskirts ~150 Mly from centre");
+  assert.ok(dCentre < CM.LANIAKEA.radiusLy, "Milky Way inside illustrative radius");
+  near(dAttr, 220e6, 0.01, "Great Attractor / Norma ~220 Mly away");
+
+  let hasInner = false, hasOuter = false, hasMw = false;
+  for (let i = 0; i < f1.lines.segs; i++) {
+    const k = f1.lines.kind[i];
+    if (k === 0) hasInner = true;
+    if (k === 1) hasOuter = true;
+    if (k === 2) hasMw = true;
+    assert.ok(f1.lines.prog[i * 2] >= 0 && f1.lines.prog[i * 2] <= 1);
+    assert.ok(f1.lines.prog[i * 2 + 1] >= 0 && f1.lines.prog[i * 2 + 1] <= 1);
+  }
+  assert.ok(hasInner && hasOuter && hasMw, "contains golden, outer blue, and Milky Way streams");
+
+  for (let i = 0; i < f1.lines.pos.length; i++) assert.ok(Number.isFinite(f1.lines.pos[i]));
+  for (let i = 0; i < f1.lines.col.length; i++) assert.ok(Number.isFinite(f1.lines.col[i]) && f1.lines.col[i] >= 0 && f1.lines.col[i] <= 1);
+  for (let i = 0; i < f1.dots.n; i++) {
+    assert.ok(Number.isFinite(f1.dots.size[i]) && f1.dots.size[i] > 0);
+    assert.ok(Number.isFinite(f1.dots.pos[i * 3]) && Number.isFinite(f1.dots.pos[i * 3 + 1]) && Number.isFinite(f1.dots.pos[i * 3 + 2]));
+  }
+
+  const laniItem = CM.levelItems("lani").find((x) => x.id === "Laniakea");
+  assert.ok(laniItem && laniItem.info && laniItem.info.vi && laniItem.info.en);
+  assert.match(laniItem.info.vi, /520.*100\.000.*Shapley/);
+  assert.match(laniItem.info.en, /520.*100,000.*Shapley/);
+
+  const nm = { exports: {} };
+  new Function("module", "window", text("assets/lab/narration.js"))(nm, undefined);
+  const lc = nm.exports.SCRIPTS.fast.find((c) => c.id === "laniakea");
+  assert.ok(lc, "fast script contains laniakea chapter");
+  assert.match(lc.vi, /Laniakea.*520.*100\.000.*Norma.*Shapley/);
+  assert.match(lc.en, /Laniakea.*520.*100,000.*Norma.*Shapley/);
+});

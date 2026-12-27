@@ -283,19 +283,125 @@
     lgGroup.add(m31.pts, mwSmall.pts, m33.pts);
     front.add(lgGroup);
 
-    // ---------- Layer 5: Virgo & Laniakea Clusters (SkyCosmicMap.CLUSTERS) ----------
-    const clN = CM.CLUSTERS.length;
-    const clData = { n: clN, pos: new Float32Array(clN * 3), col: new Float32Array(clN * 3), size: new Float32Array(clN) };
-    const clAnchors = [];
-    CM.CLUSTERS.forEach((c, i) => {
-      const v = CM.galToCart(c.l, c.b, c.dist / 3e8);
-      clData.pos[i * 3] = v[0]; clData.pos[i * 3 + 1] = v[1]; clData.pos[i * 3 + 2] = v[2];
-      clData.col.set([1.35, 0.92, 0.55], i * 3);
-      clData.size[i] = 4.2;
-      clAnchors.push({ name: L(c.vi, c.en), p: new T.Vector3(v[0], v[2], -v[1]) });
+    // ---------- Layer 5: Laniakea Supercluster (velocity streamlines + Great Attractor + red Milky Way dot) ----------
+    const laniGroup = new T.Group();
+    const laniFlows = CM.buildLaniakeaFlows({
+      count: ctx.low ? 170 : 320,
+      outerCount: ctx.low ? 65 : 115,
+      dots: ctx.low ? 2200 : 4600,
     });
-    const laniCloud = makePointsCloud(clData, { scale: 1.0, sizeK: 2.8 });
-    front.add(laniCloud.pts);
+    const LANI_SC = 1 / 1.05e8;
+    const laniOff = laniFlows.centre;
+    const toLaniVec = (v) => new T.Vector3(
+      (v[0] - laniOff[0]) * LANI_SC,
+      (v[2] - laniOff[2]) * LANI_SC,
+      -(v[1] - laniOff[1]) * LANI_SC
+    );
+    const laniPosAttr = new Float32Array(laniFlows.lines.segs * 6);
+    for (let i = 0; i < laniFlows.lines.segs * 2; i++) {
+      const lx = laniFlows.lines.pos[i * 3] - laniOff[0];
+      const ly = laniFlows.lines.pos[i * 3 + 1] - laniOff[1];
+      const lz = laniFlows.lines.pos[i * 3 + 2] - laniOff[2];
+      laniPosAttr[i * 3] = lx * LANI_SC;
+      laniPosAttr[i * 3 + 1] = lz * LANI_SC;
+      laniPosAttr[i * 3 + 2] = -ly * LANI_SC;
+    }
+    const laniLineGeo = new T.BufferGeometry();
+    laniLineGeo.setAttribute("position", new T.BufferAttribute(laniPosAttr, 3));
+    laniLineGeo.setAttribute("aCol", new T.BufferAttribute(laniFlows.lines.col, 3));
+    laniLineGeo.setAttribute("aProg", new T.BufferAttribute(laniFlows.lines.prog, 1));
+    laniLineGeo.setAttribute("aPhase", new T.BufferAttribute(laniFlows.lines.phase, 1));
+    const laniLineU = { uAlpha: { value: 1 }, uT: { value: 0 } };
+    const laniLines = new T.LineSegments(
+      laniLineGeo,
+      K.mat({
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: laniLineU,
+        vertexShader: `
+          in vec3 aCol; in float aProg; in float aPhase;
+          uniform float uT;
+          out vec3 vC;
+          void main(){
+            float pulse = 0.80 + 0.34 * sin(aProg * 14.0 - uT * 2.1 + aPhase);
+            vC = aCol * pulse * 1.32;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          }`,
+        fragmentShader: "in vec3 vC; out vec4 o; uniform float uAlpha; void main(){ o = vec4(vC * uAlpha, clamp(0.72 * uAlpha, 0., 1.)); }",
+      })
+    );
+    laniLines.frustumCulled = false;
+    laniGroup.add(laniLines);
+
+    // Velvety galaxy-knot tracer cloud along streamlines (pre-shifted into galactic frame for makePointsCloud)
+    const laniDotPos = new Float32Array(laniFlows.dots.n * 3);
+    for (let i = 0; i < laniFlows.dots.n; i++) {
+      laniDotPos[i * 3] = (laniFlows.dots.pos[i * 3] - laniOff[0]) * LANI_SC;
+      laniDotPos[i * 3 + 1] = (laniFlows.dots.pos[i * 3 + 1] - laniOff[1]) * LANI_SC;
+      laniDotPos[i * 3 + 2] = (laniFlows.dots.pos[i * 3 + 2] - laniOff[2]) * LANI_SC;
+    }
+    const laniDots = makePointsCloud({ n: laniFlows.dots.n, pos: laniDotPos, col: laniFlows.dots.col, size: laniFlows.dots.size }, { scale: 1.0, sizeK: 1.05 });
+    laniGroup.add(laniDots.pts);
+
+    // Radiant Great Attractor (Norma) core dual-shell halo
+    const gaPos = toLaniVec(laniFlows.attractor);
+    const gaU = { uAlpha: { value: 1 }, uT: { value: 0 } };
+    const gaCore = new T.Mesh(
+      new T.SphereGeometry(0.18, 24, 16),
+      K.mat({
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: gaU,
+        vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+        fragmentShader: "out vec4 o; uniform float uAlpha, uT; void main(){ float p = 0.92 + 0.08 * sin(uT * 2.4); o = vec4(vec3(1.5, 1.18, 0.72) * p * uAlpha, uAlpha); }",
+      })
+    );
+    const gaHalo = new T.Mesh(
+      new T.SphereGeometry(0.95, 32, 24),
+      K.mat({
+        transparent: true, depthWrite: false, side: T.FrontSide, blending: T.AdditiveBlending, uniforms: gaU,
+        vertexShader: "out vec3 vN, vE; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vE = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+        fragmentShader: "in vec3 vN, vE; out vec4 o; uniform float uAlpha, uT; void main(){ float d = max(dot(normalize(vN), normalize(vE)), 0.); float g = pow(d, 3.0) * (0.94 + 0.06 * sin(uT * 1.8)); o = vec4(vec3(1.35, 0.74, 0.24) * g * uAlpha, g * uAlpha); }",
+      })
+    );
+    gaCore.position.copy(gaPos);
+    gaHalo.position.copy(gaPos);
+    laniGroup.add(gaCore, gaHalo);
+
+    // Unmistakable pulsing crimson-red Milky Way outskirts beacon (enlarged for visibility)
+    const mwPos = toLaniVec(laniFlows.milkyWay);
+    const mwU = { uAlpha: { value: 1 }, uT: { value: 0 } };
+    const mwCore = new T.Mesh(
+      new T.SphereGeometry(0.085, 24, 16),
+      K.mat({
+        transparent: true, depthWrite: false, uniforms: mwU,
+        vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+        fragmentShader: "out vec4 o; uniform float uAlpha; void main(){ o = vec4(1.0, 0.12, 0.08, clamp(uAlpha, 0., 1.)); }",
+      })
+    );
+    const mwHalo = new T.Mesh(
+      new T.SphereGeometry(0.28, 24, 16),
+      K.mat({
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: mwU,
+        vertexShader: "out vec3 vN, vE; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vE = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+        fragmentShader: "in vec3 vN, vE; out vec4 o; uniform float uAlpha, uT; void main(){ float d = max(dot(normalize(vN), normalize(vE)), 0.); float pulse = 0.82 + 0.28 * sin(uT * 3.2); float g = pow(d, 2.2) * pulse; o = vec4(vec3(1.7, 0.18, 0.12) * g * uAlpha, g * uAlpha); }",
+      })
+    );
+    const mwRing = new T.Mesh(
+      new T.RingGeometry(0.145, 0.182, 48),
+      K.mat({
+        transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: mwU,
+        vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+        fragmentShader: "out vec4 o; uniform float uAlpha, uT; void main(){ float p = 0.62 + 0.38 * sin(uT * 3.2); o = vec4(vec3(1.4, 0.26, 0.18) * p * uAlpha, clamp(0.85 * p * uAlpha, 0., 1.)); }",
+      })
+    );
+    mwCore.position.copy(mwPos);
+    mwHalo.position.copy(mwPos);
+    mwRing.position.copy(mwPos);
+    laniGroup.add(mwCore, mwHalo, mwRing);
+
+    const clAnchorById = {};
+    CM.CLUSTERS.forEach((c) => {
+      clAnchorById[c.id] = { name: L(c.vi, c.en), p: toLaniVec(CM.galToCart(c.l, c.b, c.dist)) };
+    });
+    const laniBannerLocal = new T.Vector3(0, 2.15, 0);
+    front.add(laniGroup);
 
     // ---------- Layer 6: Cosmic Web + CMB Shell (45.7 Gly) + Particle Horizon (46.5 Gly) ----------
     const webGroup = new T.Group();
@@ -464,9 +570,18 @@
         relativistic: L("Tương đối tính", "Relativistic"),
         ultrarelativistic: L("Siêu tương đối tính", "Ultra-relativistic"),
       }[sp.regime];
+      const why = ms.id === "lani"
+        ? L(
+          "Laniakea (Tully & cs. 2014, Nature · ĐH Hawaii): lưu vực dòng vận tốc rộng ~520 triệu năm ánh sáng, chứa ~100.000 thiên hà lớn (~10¹⁷ M☉). Sợi vàng cam minh họa dòng chảy đổ về Vật Hút Lớn (Norma), sợi xanh là lưu vực lân cận; chấm đỏ là Dải Ngân Hà ở vùng rìa (phóng to minh họa). Không liên kết hấp dẫn vĩnh viễn; Cosmicflows-4 (2024) gợi ý nó có thể thuộc lưu vực Shapley lớn hơn.",
+          "Laniakea (Tully et al. 2014, Nature · Univ. of Hawaii): a ~520 Mly velocity basin holding ~100,000 large galaxies (~10¹⁷ M☉). Golden streams illustrate flows converging on the Great Attractor (Norma), outer blue streams trace neighboring basins, and the red dot marks the Milky Way on the outskirts (enlarged). Not permanently bound; Cosmicflows-4 (2024) suggests it may lie within the larger Shapley basin."
+        )
+        : L(
+          "Tái sử dụng bản đồ SkyCosmicMap. Khi vượt Mach 1 có sóng nén âm thanh; gần c có co độ dài Lorentz γ và dịch xanh Doppler. Vũ trụ giãn nở tăng tốc khiến chân trời sự kiện chỉ ~16,5 tỷ ly.",
+          "Built on SkyCosmicMap. Crossing Mach 1 creates a sonic shock cone; near c relativistic aberration & Lorentz γ take over. Dark energy limits our cosmic event horizon to ~16.5 Gly."
+        );
       return {
         big: L(`${fmtDist(st.distLy, n)} · ${ms.vi}`, `${fmtDist(st.distLy, n)} · ${ms.en}`),
-        why: L("Tái sử dụng bản đồ SkyCosmicMap. Khi vượt Mach 1 có sóng nén âm thanh; gần c có co độ dài Lorentz γ và dịch xanh Doppler. Vũ trụ giãn nở tăng tốc khiến chân trời sự kiện chỉ ~16,5 tỷ ly.", "Built on SkyCosmicMap. Crossing Mach 1 creates a sonic shock cone; near c relativistic aberration & Lorentz γ take over. Dark energy limits our cosmic event horizon to ~16.5 Gly."),
+        why,
         lines: [
           [L("Vận tốc / Chế độ", "Velocity / Regime"), fmtSpeed(sp, n)],
           [L("Trạng thái", "Phase"), ctx.say(regimeName)],
@@ -476,6 +591,15 @@
           [L("Khoảng cách co (d/γ)", "Contracted (d/γ)"), fmtDist(st.distLy / Math.max(1, sp.gamma), n)],
         ],
       };
+    };
+
+    S.onChapter = (ch) => {
+      if (!ch) return;
+      if (ch.id === "mach") { jumpTo(JUMP_LY.earth); st.u = 0.14; st.flying = true; }
+      else if (ch.id === "relativity") { jumpTo(JUMP_LY.galaxy); st.u = 0.62; st.flying = true; }
+      else if (ch.id === "laniakea") { jumpTo(JUMP_LY.lani); st.flying = false; }
+      else if (ch.id === "horizon") { jumpTo(JUMP_LY.horizon); st.flying = false; }
+      ctx.refresh();
     };
 
     const lblHor = new T.Vector3(0, 4.2, -9.2);
@@ -519,8 +643,11 @@
       }
 
       const logD = st.logD;
-      skyU.uB.value = Math.min(0.9995, sp.beta);
-      skyU.uG.value = Math.min(1e4, sp.gamma);
+      const wLaniPre = layerWeight(logD, 7.0, 7.8, 9.0, 9.8);
+      const effB = (st.flying && wLaniPre < 0.3) ? Math.min(0.9995, sp.beta) : Math.min(0.9995, sp.beta) * (st.flying ? 0.25 : 0.08);
+      const effG = 1 / Math.sqrt(Math.max(1e-8, 1 - effB * effB));
+      skyU.uB.value = effB;
+      skyU.uG.value = Math.min(1e4, effG);
       skyU.uT.value = t;
 
       // Dynamic warp streaks scaled smoothly by speed
@@ -610,19 +737,31 @@
         m31.u.uPx.value = mwSmall.u.uPx.value = m33.u.uPx.value = px;
       }
 
-      const wLani = layerWeight(logD, 7.0, 7.8, 9.0, 9.8);
-      laniCloud.pts.visible = wLani > 0.01;
-      if (laniCloud.pts.visible) {
-        const sc = Math.pow(10, K.clamp((8.4 - logD) * 0.75, -0.9, 0.8)) * 4.2;
-        laniCloud.pts.scale.setScalar(sc);
-        laniCloud.pts.rotation.y = t * 0.03;
-        laniCloud.u.uAlpha.value = wLani;
-        laniCloud.u.uPx.value = px;
+      const wLani = wLaniPre;
+      laniGroup.visible = wLani > 0.01;
+      if (laniGroup.visible) {
+        const sc = Math.pow(10, K.clamp((8.34 - logD) * 0.75, -0.85, 0.75)) * 1.38;
+        laniGroup.scale.setScalar(sc);
+        laniGroup.rotation.set(0.24, 0.85 + t * 0.028, -0.06);
+        laniGroup.updateMatrixWorld(true);
+        laniLineU.uAlpha.value = wLani;
+        laniLineU.uT.value = t;
+        laniDots.u.uAlpha.value = wLani * 0.88;
+        laniDots.u.uPx.value = px;
+        gaU.uAlpha.value = wLani;
+        gaU.uT.value = t;
+        mwU.uAlpha.value = wLani;
+        mwU.uT.value = t;
+        mwRing.lookAt(cam.position);
         if (wLani > 0.45) {
-          for (let i = 0; i < Math.min(4, clAnchors.length); i++) {
-            const wp = clAnchors[i].p.clone().multiplyScalar(sc).applyAxisAngle(new T.Vector3(0, 1, 0), t * 0.03);
-            S.labels.push([wp, 0.35, clAnchors[i].name]);
-          }
+          const mwWorld = mwPos.clone().applyMatrix4(laniGroup.matrixWorld);
+          const gaWorld = gaPos.clone().applyMatrix4(laniGroup.matrixWorld);
+          const virgo = clAnchorById.Virgo;
+          const bannerWorld = laniBannerLocal.clone().applyMatrix4(laniGroup.matrixWorld);
+          S.labels.push([mwWorld, 0.25, L("🔴 Dải Ngân Hà (vùng rìa)", "🔴 Milky Way (outskirts)")]);
+          S.labels.push([gaWorld, 0.35, L("Vật Hút Lớn (Norma)", "Great Attractor (Norma)")]);
+          if (virgo) S.labels.push([virgo.p.clone().applyMatrix4(laniGroup.matrixWorld), 0.25, virgo.name]);
+          S.labels.push([bannerWorld, 0.15, L("Laniakea (~100.000 thiên hà · ~520 triệu ly)", "Laniakea (~100,000 galaxies · ~520 Mly)")]);
         }
       }
 

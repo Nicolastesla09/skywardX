@@ -349,8 +349,18 @@
   ];
   const CLUSTERS = CL.map((r) => ({ id: r[0], vi: r[1], en: r[2], l: r[3], b: r[4], dist: r[5] * 1e6 }));
 
-  // Illustrative Laniakea boundary: ellipsoid centred toward Norma / Great Attractor. approx.
-  const LANIAKEA = { toward: "Norma", centreLy: 150e6, radiusLy: 260e6, axes: [1.0, 0.8, 0.7] };
+  // Illustrative Laniakea boundary: ellipsoid centred toward Norma / Great Attractor (Tully et al. 2014, Nature, Cosmicflows-2; ~520 Mly, ~100,000 galaxies).
+  const LANIAKEA = {
+    toward: "Norma",
+    centreLy: 150e6,
+    radiusLy: 260e6,
+    diameterLy: 520e6,
+    axes: [1.0, 0.8, 0.7],
+    galaxiesApprox: 100000,
+    massSolarApprox: 1e17,
+    source: "Tully et al. 2014 (Nature, Cosmicflows-2, Univ. of Hawaii)",
+    update2024: "Valade et al. 2024 (Nature Astronomy, Cosmicflows-4)",
+  };
   const UNIVERSE = { horizonLy: 46.5e9, cmbLy: 45.7e9 }; // particle horizon; CMB last-scattering shell. approx.
 
   /* ---------------- galaxy model (illustrative) ---------------- */
@@ -495,6 +505,283 @@
       size[i] = 1.0 + 1.6 * bright * rand();
     }
     return { n, pos, col, size, nodes };
+  }
+
+  /* Illustrative Laniakea peculiar-velocity streamlines inspired by Tully et al. 2014 (Nature, Cosmicflows-2).
+     Builds golden converging basin rivers toward Norma (Great Attractor), outer blue neighboring-basin flows,
+     a highlighted Milky Way outskirts tributary (kind = 2), and velvety tracer dots. Deterministic, galactic Cartesian (ly). */
+  function buildLaniakeaFlows(opts) {
+    const o = opts || {};
+    const numOpt = (v, def) => (Number.isFinite(v) ? v : def);
+    const seed = numOpt(o.seed, 20140904);
+    const innerCount = Math.max(12, Math.floor(numOpt(o.count, 260)));
+    const outerCount = Math.max(0, Math.floor(numOpt(o.outerCount, 90)));
+    const steps = Math.max(8, Math.floor(numOpt(o.steps, 22)));
+    const dotCount = Math.max(0, Math.floor(numOpt(o.dots, 2600)));
+    const rand = mulberry32(seed);
+
+    const norma = CLUSTERS.find((c) => c.id === LANIAKEA.toward) || CLUSTERS[4];
+    const attractor = galToCart(norma.l, norma.b, norma.dist);
+    const centre = galToCart(norma.l, norma.b, LANIAKEA.centreLy);
+    const milkyWay = [0, 0, 0];
+    const R = LANIAKEA.radiusLy;
+
+    const innerHubs = ["Virgo", "Fornax", "Hydra", "Centaurus"]
+      .map((id) => CLUSTERS.find((c) => c.id === id))
+      .filter(Boolean)
+      .map((c) => galToCart(c.l, c.b, c.dist));
+    const outerHubs = ["Perseus", "Coma", "Shapley"]
+      .map((id) => CLUSTERS.find((c) => c.id === id))
+      .filter(Boolean)
+      .map((c) => galToCart(c.l, c.b, c.dist));
+
+    // Orthonormal basis aligned with the Supergalactic Plane (e3 = SG_N)
+    const e3 = SG_N.slice();
+    const dx0 = attractor[0] - centre[0], dy0 = attractor[1] - centre[1], dz0 = attractor[2] - centre[2];
+    const dDot = dx0 * e3[0] + dy0 * e3[1] + dz0 * e3[2];
+    let e1x = dx0 - dDot * e3[0], e1y = dy0 - dDot * e3[1], e1z = dz0 - dDot * e3[2];
+    const e1l = Math.hypot(e1x, e1y, e1z) || 1;
+    const e1 = [e1x / e1l, e1y / e1l, e1z / e1l];
+    const e2 = [
+      e3[1] * e1[2] - e3[2] * e1[1],
+      e3[2] * e1[0] - e3[0] * e1[2],
+      e3[0] * e1[1] - e3[1] * e1[0],
+    ];
+
+    const totalLines = innerCount + 1 + outerCount; // +1 dedicated Milky Way outskirts tributary
+    const maxSegs = totalLines * steps;
+    const segPos = new Float32Array(maxSegs * 6);
+    const segCol = new Float32Array(maxSegs * 6);
+    const segProg = new Float32Array(maxSegs * 2);
+    const segPhase = new Float32Array(maxSegs * 2);
+    const segKind = new Uint8Array(maxSegs);
+    const segPtr = new Float32Array(maxSegs); // store mid progress for dot sampling weight
+    let sc = 0;
+
+    const curlW = 1.1e8; // ~110 Mly swirl wavelength
+    const curlVel = (x, y, z, out) => {
+      const u = x / curlW, v = y / curlW, w = z / curlW;
+      out[0] = Math.sin(v * 2.1 + 0.7) * Math.cos(w * 1.9 - 0.4) + 0.45 * Math.cos(u * 1.6 + v * 1.7);
+      out[1] = Math.sin(w * 2.3 - 0.9) * Math.cos(u * 1.8 + 0.5) + 0.45 * Math.cos(v * 1.5 + w * 1.8);
+      out[2] = Math.sin(u * 2.0 + 1.1) * Math.cos(v * 2.2 - 0.3) + 0.45 * Math.cos(w * 1.7 + u * 1.4);
+    };
+
+    const innerVel = (x, y, z, out) => {
+      const tx = attractor[0] - x, ty = attractor[1] - y, tz = attractor[2] - z;
+      const dist = Math.hypot(tx, ty, tz) || 1;
+      let vx = tx / dist, vy = ty / dist, vz = tz / dist;
+      // Gentle capture into nearest intermediate tributary spine (Virgo, Fornax, Hydra, Centaurus)
+      let bestH = null, bestD = 1e30;
+      for (let h = 0; h < innerHubs.length; h++) {
+        const hb = innerHubs[h];
+        const hd = Math.hypot(hb[0] - x, hb[1] - y, hb[2] - z);
+        if (hd < bestD) { bestD = hd; bestH = hb; }
+      }
+      if (bestH && dist > 6.5e7 && bestD > 1.8e7 && bestD < 2.1e8) {
+        const hw = 0.42 * Math.min(1, (dist - 6.5e7) / 1.2e8) * (1 - bestD / 2.1e8);
+        vx += ((bestH[0] - x) / bestD) * hw;
+        vy += ((bestH[1] - y) / bestD) * hw;
+        vz += ((bestH[2] - z) / bestD) * hw;
+      }
+      // Subtle planar flattening toward the Supergalactic sheet as rivers converge
+      const relX = x - centre[0], relY = y - centre[1], relZ = z - centre[2];
+      const offSG = relX * e3[0] + relY * e3[1] + relZ * e3[2];
+      const flat = 0.14 * clamp(offSG / 1.2e8, -1.5, 1.5);
+      vx -= e3[0] * flat; vy -= e3[1] * flat; vz -= e3[2] * flat;
+      // Organic braided curl swirl
+      const cw = [0, 0, 0];
+      curlVel(relX, relY, relZ, cw);
+      const sw = 0.34 * clamp(dist / 1.4e8, 0.08, 1.0);
+      vx += cw[0] * sw; vy += cw[1] * sw; vz += cw[2] * sw;
+      const vl = Math.hypot(vx, vy, vz) || 1;
+      out[0] = vx / vl; out[1] = vy / vl; out[2] = vz / vl;
+    };
+
+    const outerVel = (x, y, z, out) => {
+      const rx = x - centre[0], ry = y - centre[1], rz = z - centre[2];
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      let vx = rx / rl, vy = ry / rl, vz = rz / rl;
+      // Bias outward flow toward nearest neighboring basin attractor (Perseus, Coma, Shapley)
+      let bestH = null, bestD = 1e30;
+      for (let h = 0; h < outerHubs.length; h++) {
+        const hb = outerHubs[h];
+        const hd = Math.hypot(hb[0] - x, hb[1] - y, hb[2] - z);
+        if (hd < bestD) { bestD = hd; bestH = hb; }
+      }
+      if (bestH && bestD > 1e6) {
+        vx = vx * 0.55 + ((bestH[0] - x) / bestD) * 0.65;
+        vy = vy * 0.55 + ((bestH[1] - y) / bestD) * 0.65;
+        vz = vz * 0.55 + ((bestH[2] - z) / bestD) * 0.65;
+      }
+      const cw = [0, 0, 0];
+      curlVel(rx + 4e7, ry - 3e7, rz + 2e7, cw);
+      vx += cw[0] * 0.38; vy += cw[1] * 0.38; vz += cw[2] * 0.38;
+      const vl = Math.hypot(vx, vy, vz) || 1;
+      out[0] = vx / vl; out[1] = vy / vl; out[2] = vz / vl;
+    };
+
+    const colorAt = (kind, p, out) => {
+      const fade = Math.pow(Math.sin(Math.PI * clamp(p, 0, 1)), 0.45);
+      let r, g, b;
+      if (kind === 1) {
+        // Cool cerulean/slate blue neighboring basins
+        const t = clamp(p, 0, 1);
+        r = (0.16 + 0.22 * t) * 0.72;
+        g = (0.34 + 0.34 * t) * 0.72;
+        b = (0.68 + 0.30 * t) * 0.72;
+        const m = 0.28 + 0.72 * fade;
+        out[0] = clamp(r * m, 0, 1); out[1] = clamp(g * m, 0, 1); out[2] = clamp(b * m, 0, 1);
+      } else if (kind === 2) {
+        // Highlighted Milky Way tributary: warm coral-red -> luminous gold
+        const t = clamp(p, 0, 1);
+        r = 1.0;
+        g = 0.42 + 0.42 * t;
+        b = 0.22 + 0.24 * t;
+        const m = 0.65 + 0.35 * fade;
+        out[0] = clamp(r * m, 0, 1); out[1] = clamp(g * m, 0, 1); out[2] = clamp(b * m, 0, 1);
+      } else {
+        // Inner Laniakea golden-amber rivers converging into radiant cream-gold core
+        const t = clamp(p, 0, 1);
+        if (t < 0.55) {
+          const u = t / 0.55;
+          r = 0.42 + (1.0 - 0.42) * u;
+          g = 0.18 + (0.64 - 0.18) * u;
+          b = 0.05 + (0.18 - 0.05) * u;
+        } else {
+          const u = (t - 0.55) / 0.45;
+          r = 1.0;
+          g = 0.64 + (0.90 - 0.64) * u;
+          b = 0.18 + (0.64 - 0.18) * u;
+        }
+        const m = 0.32 + 0.68 * fade;
+        out[0] = clamp(r * m, 0, 1); out[1] = clamp(g * m, 0, 1); out[2] = clamp(b * m, 0, 1);
+      }
+    };
+
+    const trace = (start, kind, stepLen) => {
+      let x = start[0], y = start[1], z = start[2];
+      const phase = rand() * Math.PI * 2;
+      const v1 = [0, 0, 0], v2 = [0, 0, 0], c0 = [0, 0, 0], c1 = [0, 0, 0];
+      const velFn = kind === 1 ? outerVel : innerVel;
+      for (let j = 0; j < steps; j++) {
+        const p0 = j / steps, p1 = (j + 1) / steps;
+        let ds = stepLen;
+        if (kind !== 1) {
+          const dist = Math.hypot(attractor[0] - x, attractor[1] - y, attractor[2] - z);
+          if (dist < 1.1e7) break;
+          ds = Math.min(stepLen, dist * 0.48);
+        }
+        velFn(x, y, z, v1);
+        const mx = x + v1[0] * ds * 0.5, my = y + v1[1] * ds * 0.5, mz = z + v1[2] * ds * 0.5;
+        velFn(mx, my, mz, v2);
+        const nx = x + v2[0] * ds, ny = y + v2[1] * ds, nz = z + v2[2] * ds;
+        colorAt(kind, p0, c0);
+        colorAt(kind, p1, c1);
+        const i6 = sc * 6, i2 = sc * 2;
+        segPos[i6] = x; segPos[i6 + 1] = y; segPos[i6 + 2] = z;
+        segPos[i6 + 3] = nx; segPos[i6 + 4] = ny; segPos[i6 + 5] = nz;
+        segCol[i6] = c0[0]; segCol[i6 + 1] = c0[1]; segCol[i6 + 2] = c0[2];
+        segCol[i6 + 3] = c1[0]; segCol[i6 + 4] = c1[1]; segCol[i6 + 5] = c1[2];
+        segProg[i2] = p0; segProg[i2 + 1] = p1;
+        segPhase[i2] = phase; segPhase[i2 + 1] = phase;
+        segKind[sc] = kind;
+        segPtr[sc] = (p0 + p1) * 0.5;
+        sc++;
+        x = nx; y = ny; z = nz;
+      }
+    };
+
+    const basisPt = (a, b, c) => [
+      centre[0] + e1[0] * a + e2[0] * b + e3[0] * c,
+      centre[1] + e1[1] * a + e2[1] * b + e3[1] * c,
+      centre[2] + e1[2] * a + e2[2] * b + e3[2] * c,
+    ];
+
+    // 1. Dedicated Milky Way outskirts tributary (kind = 2)
+    trace(milkyWay, 2, 1.35e7);
+
+    // 2. Inner Laniakea golden-amber converging streams (kind = 0)
+    for (let i = 0; i < innerCount; i++) {
+      const u = rand();
+      let start;
+      if (u < 0.45) {
+        // Feathered multi-lobed watershed rim flattened along Supergalactic Plane
+        const th = rand() * Math.PI * 2;
+        const lobe = 1 + 0.16 * Math.sin(th * 3 + 0.6) + 0.10 * Math.cos(th * 5 - 0.9);
+        const rad = R * (0.78 + 0.30 * rand()) * lobe;
+        const zOff = gauss(rand) * R * 0.42 * 0.48;
+        start = basisPt(Math.cos(th) * rad, Math.sin(th) * rad * 0.88, zOff);
+      } else if (u < 0.85) {
+        // Seed near Virgo, Fornax, Hydra, Centaurus, and Milky Way outer arm
+        const pick = (i % (innerHubs.length + 1));
+        const anchor = pick < innerHubs.length ? innerHubs[pick] : milkyWay;
+        const sp = pick < innerHubs.length ? 6.2e7 : 4.5e7;
+        start = [anchor[0] + gauss(rand) * sp, anchor[1] + gauss(rand) * sp, anchor[2] + gauss(rand) * sp * 0.52];
+      } else {
+        // Mid-basin rivers
+        const th = rand() * Math.PI * 2;
+        const rad = R * (0.35 + 0.42 * rand());
+        start = basisPt(Math.cos(th) * rad, Math.sin(th) * rad * 0.82, gauss(rand) * R * 0.20);
+      }
+      const dist = Math.hypot(attractor[0] - start[0], attractor[1] - start[1], attractor[2] - start[2]);
+      trace(start, 0, Math.max(8e6, (dist * 1.15) / steps));
+    }
+
+    // 3. Outer neighboring-basin cerulean-blue streams flowing outward (kind = 1)
+    for (let i = 0; i < outerCount; i++) {
+      let start;
+      if (i % 3 === 0) {
+        // Emphasize Perseus-Pisces / opposite hemisphere boundary
+        const th = Math.PI + (rand() - 0.5) * 1.9;
+        const rad = R * (1.03 + 0.36 * rand());
+        start = basisPt(Math.cos(th) * rad, Math.sin(th) * rad * 0.92, gauss(rand) * R * 0.34);
+      } else {
+        const th = rand() * Math.PI * 2;
+        const rad = R * (1.03 + 0.42 * rand());
+        start = basisPt(Math.cos(th) * rad, Math.sin(th) * rad * 0.92, gauss(rand) * R * 0.40);
+      }
+      trace(start, 1, 1.45e7 + rand() * 0.65e7);
+    }
+
+    const posOut = segPos.slice(0, sc * 6);
+    const colOut = segCol.slice(0, sc * 6);
+    const progOut = segProg.slice(0, sc * 2);
+    const phaseOut = segPhase.slice(0, sc * 2);
+    const kindOut = segKind.slice(0, sc);
+
+    // 4. Velvety galaxy-knot tracer cloud along streamline segments
+    const innerIdx = [], outerIdx = [];
+    for (let i = 0; i < sc; i++) {
+      if (kindOut[i] === 1) outerIdx.push(i);
+      else innerIdx.push(i);
+    }
+    const dPos = new Float32Array(dotCount * 3);
+    const dCol = new Float32Array(dotCount * 3);
+    const dSize = new Float32Array(dotCount);
+    for (let i = 0; i < dotCount; i++) {
+      const wantOuter = outerIdx.length > 0 && rand() >= 0.78;
+      const pool = wantOuter ? outerIdx : (innerIdx.length ? innerIdx : outerIdx);
+      const k = pool[(rand() * pool.length) | 0];
+      const t = rand();
+      const i6 = k * 6;
+      const jitter = wantOuter ? 1.15e7 : (4.2e6 + (1 - segPtr[k]) * 7.0e6);
+      dPos[i * 3] = posOut[i6] + (posOut[i6 + 3] - posOut[i6]) * t + gauss(rand) * jitter;
+      dPos[i * 3 + 1] = posOut[i6 + 1] + (posOut[i6 + 4] - posOut[i6 + 1]) * t + gauss(rand) * jitter;
+      dPos[i * 3 + 2] = posOut[i6 + 2] + (posOut[i6 + 5] - posOut[i6 + 2]) * t + gauss(rand) * jitter * 0.72;
+      const boost = wantOuter ? 0.85 : (0.85 + 0.55 * segPtr[k]);
+      dCol[i * 3] = clamp((colOut[i6] + (colOut[i6 + 3] - colOut[i6]) * t) * boost, 0, 1);
+      dCol[i * 3 + 1] = clamp((colOut[i6 + 1] + (colOut[i6 + 4] - colOut[i6 + 1]) * t) * boost, 0, 1);
+      dCol[i * 3 + 2] = clamp((colOut[i6 + 2] + (colOut[i6 + 5] - colOut[i6 + 2]) * t) * boost, 0, 1);
+      dSize[i] = wantOuter ? (0.9 + rand() * 1.1) : (1.0 + rand() * 1.85 + segPtr[k] * 0.6);
+    }
+
+    return {
+      centre,
+      attractor,
+      milkyWay,
+      lines: { segs: sc, pos: posOut, col: colOut, prog: progOut, phase: phaseOut, kind: kindOut },
+      dots: { n: dotCount, pos: dPos, col: dCol, size: dSize },
+    };
   }
 
   /* ---------------- levels ---------------- */
@@ -843,7 +1130,20 @@
         if (_gal) { it.members = _gal.stats.collapsed[c.id] || 0; if (c.id === "Norma") it.zoa = true; }
       });
       const cn = CLUSTERS.find((c) => c.id === LANIAKEA.toward), cv = cartOf(cn.l, cn.b, LANIAKEA.centreLy);
-      pushItem(A, { id: "Laniakea", kind: "region", vi: "Laniakea (ranh giới minh họa)", en: "Laniakea (illustrative boundary)", p: [cv[0], cv[1], cv[2] + LANIAKEA.radiusLy * 0.55], dist: LANIAKEA.centreLy, illustrative: true, imp: 60 });
+      pushItem(A, {
+        id: "Laniakea",
+        kind: "region",
+        vi: "Laniakea (dòng vận tốc minh họa)",
+        en: "Laniakea (illustrative velocity flows)",
+        p: [cv[0], cv[1], cv[2] + LANIAKEA.radiusLy * 0.55],
+        dist: LANIAKEA.centreLy,
+        illustrative: true,
+        imp: 60,
+        info: {
+          vi: "Siêu đám Laniakea (Tully & cs. 2014, Nature · ĐH Hawaii): lưu vực dòng vận tốc rộng ~520 triệu năm ánh sáng, chứa ~100.000 thiên hà lớn (~10¹⁷ M☉). Các sợi vàng cam minh họa dòng chảy hấp dẫn đổ về Vật Hút Lớn (Norma), sợi xanh là các lưu vực lân cận; chấm đỏ là Dải Ngân Hà ở vùng rìa (phóng to minh họa). Laniakea không liên kết hấp dẫn vĩnh viễn; dữ liệu Cosmicflows-4 (2024) gợi ý nó có thể là một phần của lưu vực Shapley lớn hơn.",
+          en: "Laniakea Supercluster (Tully et al. 2014, Nature · Univ. of Hawaii): a ~520 million ly velocity basin holding ~100,000 large galaxies (~10¹⁷ M☉). Golden streams illustrate peculiar-velocity flows converging on the Great Attractor (Norma), outer blue streams trace neighboring basins, and the red dot marks the Milky Way on the outskirts (enlarged for visibility). Not permanently gravitationally bound; Cosmicflows-4 (2024) suggests it may lie within the larger Shapley basin.",
+        },
+      });
       if (_gal) {
         const N = _gal.ngc, MLY15 = 15e6;
         for (let i = 0; i < N.n; i++) {
@@ -879,7 +1179,7 @@
     raDecToGal, raDecToGalVec, galToRaDec, galToCart, helioToGalacto, toWorld, mulberry32, gauss,
     planeFit, satPlane, sgStats, SG_N, normToLB, sunVelEcl, sunVelTiltDeg, starVelGal, setNearMotion, nearMotion, motionIndex, motionPos, sunPos, closestApproach, SUN_LSR_KMS, KMS_TO_LYYR,
     NEARBY_STARS, LOCAL_GROUP, CLUSTERS, LANIAKEA, UNIVERSE, ARM_NAMES, ORION_SPUR, BAR, DISK, BULGE_SIGMA_LY,
-    armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb,
+    armTheta, armRadiusAt, armPoint, spurPoint, buildGalaxy, buildDisc, buildWeb, buildLaniakeaFlows,
     LEVELS, LEVEL_IDS, levelById, levelIndex, levelName, breadcrumb, youAreHere, levelItems, itemName, YOU, YOU_LABEL, EARTH_ZONES,
     vLG, GAL_TYPES, hubbleType, setGalaxyData, hasGalaxyData, galaxyData, galaxyStats, levelPoints, galaxyBackdrop, galaxyItem, findGalaxy, MERGE_DROPPED,
   };

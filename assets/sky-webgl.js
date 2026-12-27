@@ -5138,7 +5138,15 @@
       }
     } else if (id === "lani") {
       const cn = CM.CLUSTERS.find((c) => c.id === CM.LANIAKEA.toward), cv = CM.galToCart(cn.l, cn.b, CM.LANIAKEA.centreLy);
-      const glows = [{ p: [0, 0, 0], c: [1, 0.9, 0.6], size: 12 }];
+      const flows = CM.buildLaniakeaFlows({ count: coarse ? 140 : 260, outerCount: coarse ? 50 : 95, dots: coarse ? 1200 : 2400 });
+      const glows = [
+        // Crimson-red Milky Way outskirts beacon (enlarged for visibility)
+        { p: [0, 0, 0], c: [1.0, 0.14, 0.10], size: 22 },
+        { p: [0, 0, 0], c: [1.0, 0.54, 0.42], size: 8 },
+        // Radiant Great Attractor (Norma) core glow
+        { p: flows.attractor, c: [1.0, 0.66, 0.24], size: 36 },
+        { p: flows.attractor, c: [1.0, 0.94, 0.76], size: 15 },
+      ];
       if (real) {
         // the data is the content: the real galaxies replace the procedural web and the cluster glows
         const P = CM.levelPoints("lani"), r = uniSharedGalaxies(THREE, U, g, CM, P, s);
@@ -5154,28 +5162,52 @@
       const ax = CM.LANIAKEA.axes, rr = CM.LANIAKEA.radiusLy * s;
       const bGeo = new THREE.SphereGeometry(1, 96, 64);
       const bCol = new Float32Array(bGeo.attributes.position.count * 3);
-      for (let i = 0; i < bCol.length; i += 3) { bCol[i] = 0.5; bCol[i + 1] = 0.69; bCol[i + 2] = 1; }
+      for (let i = 0; i < bCol.length; i += 3) { bCol[i] = 0.92; bCol[i + 1] = 0.66; bCol[i + 2] = 0.34; }
       bGeo.setAttribute("color", new THREE.BufferAttribute(bCol, 3));
-      const bm = uniRimMaterial(THREE, 0, 0.3);
+      const bm = uniRimMaterial(THREE, 0, 0.18);
       const bmesh = new THREE.Mesh(bGeo, bm);
       bmesh.scale.set(rr * ax[0], rr * ax[2], rr * ax[1]);
       bmesh.position.set(cv[0] * s, cv[2] * s, -cv[1] * s);
       g.add(bmesh);
       U.fades.push({ obj: bmesh, mat: bm, base: 1, kind: "orbits" });
-      // flow lines toward the Great Attractor (illustrative)
-      const rand = CM.mulberry32(88), NL = 12, SEGS = 14, fp = new Float32Array(NL * SEGS * 6);
-      let k = 0;
-      for (let i = 0; i < NL; i++) {
-        const th = rand() * Math.PI * 2, ph = Math.acos(rand() * 2 - 1), r0 = rr * (0.8 + 0.2 * rand());
-        const sx = cv[0] * s + r0 * Math.sin(ph) * Math.cos(th) * ax[0], sy = cv[2] * s + r0 * Math.cos(ph) * ax[2], sz = -cv[1] * s + r0 * Math.sin(ph) * Math.sin(th) * ax[1];
-        const tx = cv[0] * s, ty = cv[2] * s, tz = -cv[1] * s;
-        for (let j = 0; j < SEGS; j++) {
-          const a = j / SEGS, b = (j + 1) / SEGS;
-          fp[k++] = sx + (tx - sx) * a; fp[k++] = sy + (ty - sy) * a; fp[k++] = sz + (tz - sz) * a;
-          fp[k++] = sx + (tx - sx) * b; fp[k++] = sy + (ty - sy) * b; fp[k++] = sz + (tz - sz) * b;
-        }
+      // curved 3D velocity streamlines (illustrative, Tully et al. 2014 style): gold converging on Norma + outer blue basins
+      const flN = flows.lines.segs, fp = new Float32Array(flN * 6), fc = flows.lines.col;
+      for (let i = 0; i < flN * 2; i++) {
+        const x = flows.lines.pos[i * 3], y = flows.lines.pos[i * 3 + 1], z = flows.lines.pos[i * 3 + 2];
+        fp[i * 3] = x * s; fp[i * 3 + 1] = z * s; fp[i * 3 + 2] = -y * s;
       }
-      uniLines(THREE, U, g, fp, 0x9fc4ff, 0.16, "orbits");
+      const flGeo = new THREE.BufferGeometry();
+      flGeo.setAttribute("position", new THREE.BufferAttribute(fp, 3));
+      flGeo.setAttribute("color", new THREE.BufferAttribute(fc, 3));
+      const flBaseOp = real ? 0.56 : 0.78;
+      const flMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: flBaseOp, depthWrite: false, blending: THREE.AdditiveBlending });
+      const flowLines = new THREE.LineSegments(flGeo, flMat);
+      flowLines.frustumCulled = false;
+      g.add(flowLines);
+      U.fades.push({ obj: flowLines, mat: flMat, base: flBaseOp, kind: "orbits" });
+      // velvety galaxy-knot tracer cloud along streamlines (toggled & faded with orbits)
+      const dn = flows.dots.n, dp = new Float32Array(dn * 3);
+      for (let i = 0; i < dn; i++) {
+        const x = flows.dots.pos[i * 3], y = flows.dots.pos[i * 3 + 1], z = flows.dots.pos[i * 3 + 2];
+        dp[i * 3] = x * s; dp[i * 3 + 1] = z * s; dp[i * 3 + 2] = -y * s;
+      }
+      const fpGeo = new THREE.BufferGeometry();
+      fpGeo.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+      fpGeo.setAttribute("aColor", new THREE.BufferAttribute(flows.dots.col, 3));
+      fpGeo.setAttribute("aSize", new THREE.BufferAttribute(flows.dots.size, 1));
+      const fpBaseOp = real ? 0.38 : 0.72;
+      const fpMat = new THREE.ShaderMaterial({
+        uniforms: { uOp: { value: fpBaseOp }, uPx: { value: 1 } },
+        vertexShader: "attribute vec3 aColor; attribute float aSize; uniform float uPx; varying vec3 vC; void main(){ vC = aColor; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(1.0, aSize * 1.15 * uPx); }",
+        fragmentShader: "uniform float uOp; varying vec3 vC; void main(){ vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0; if (r2 > 1.0) discard; float a = exp(-r2 * 3.8); gl_FragColor = vec4(vC * a * uOp, a * uOp); }",
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      const flowPts = new THREE.Points(fpGeo, fpMat);
+      flowPts.frustumCulled = false;
+      g.add(flowPts);
+      L.flowPtMat = fpMat;
+      U.pointCount += dn;
+      U.fades.push({ obj: flowPts, mat: fpMat, base: fpBaseOp, kind: "orbits" });
     } else if (id === "universe") {
       const web = CM.buildWeb(coarse ? 6500 : 8000, 1313, CM.UNIVERSE.horizonLy);
       uniPoints(THREE, U, g, web, s, null, 1);
@@ -5266,6 +5298,7 @@
     U.pointMat.uniforms.uPx.value = prr;
     U.galMat.uniforms.uFade.value = fade;
     U.galMat.uniforms.uPx.value = prr;
+    if (L.flowPtMat) L.flowPtMat.uniforms.uPx.value = prr;
     U.galMat.uniforms.uProj.value = (engine.renderer.domElement.height / prr) / (2 * DEG_WORLD_TAN25);
     if (L.vol) L.vol.frame(fade, prr, U.galMat.uniforms.uProj.value, U.Rf * 1.9);
     {   // SKY-065: deep time on the map — the universe expands (scale = a(t)), the Milky Way turns (about its centre, world Y)

@@ -1,8 +1,10 @@
 import { build } from "esbuild";
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { includeAsset, resolveProfile } from "../tools/build-profile.mjs";
 
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
+const profile = resolveProfile(process.env);
 function publicKey(name, prefix) {
   const value = process.env[name] || "";
   if (value && !new RegExp("^" + prefix + "_[a-zA-Z0-9]+$").test(value)) {
@@ -22,11 +24,17 @@ const PRODUCTION_SITE = "https://skywardx.pages.dev";
 const SITE = JSON.parse(originEnv("PUBLIC_SITE_ORIGIN")) || PRODUCTION_SITE;
 if (!(process.env.PUBLIC_SITE_ORIGIN || "").trim()) console.warn("PUBLIC_SITE_ORIGIN is not set: using " + PRODUCTION_SITE);
 if (!(process.env.SKYWARD_API_ORIGIN || "").trim()) console.warn("SKYWARD_API_ORIGIN is not set: sign-in and feedback are unavailable in this build");
+// Start empty so archived assets/pages from earlier builds never linger in mobile/www.
+rmSync("www", { recursive: true, force: true });
+mkdirSync("www", { recursive: true });
 // SKY-115: about 60 MB of recorded stories stay on the site and are streamed; the phone app keeps only their list
 const STORY_AUDIO = SITE + "/assets/audio/stories/";
 // SKY-132: the large -l photographs stay on the site too; the app keeps -s, -m and the point samples
 const DSO_LARGE = SITE + "/assets/dso/";
-cpSync("../assets", "www/assets", { recursive: true, filter: (src) => !/audio[\\/]stories[\\/].*\.mp3$/.test(src) && !/assets[\\/]dso[\\/].*-l\.webp$/.test(src) });
+cpSync("../assets", "www/assets", {
+  recursive: true,
+  filter: (src) => includeAsset(src, profile, { isMobile: true }),
+});
 cpSync("../app", "www/app", { recursive: true });
 // The app page runs on https://localhost, so both addresses must be written into the bundle.
 function replaceIn(file, from, to) {
@@ -37,10 +45,11 @@ function replaceIn(file, from, to) {
 replaceIn("www/app/core/site-config.js", 'var BUILD = "";', `var BUILD = ${JSON.stringify(SITE)};`);
 cpSync("../feedback.html", "www/feedback.html");
 replaceIn("www/feedback.html", "<!-- native-api -->", `<script>window.SKYWARD_API_BASE = ${originEnv("SKYWARD_API_ORIGIN")};</script>`);
-// SKY-166: the low flight page; its data already travels with ../assets
-writeFileSync("www/explore.html", readFileSync("../explore.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
+if (profile === "full") {
+  writeFileSync("www/explore.html", readFileSync("../explore.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
+  writeFileSync("www/journey.html", readFileSync("../journey.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
+}
 writeFileSync("www/starflight.html", readFileSync("../starflight.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
-writeFileSync("www/journey.html", readFileSync("../journey.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 writeFileSync("www/films.html", readFileSync("../films.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 writeFileSync("www/lab.html", readFileSync("../lab.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 writeFileSync("www/nebula.html", readFileSync("../nebula.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));

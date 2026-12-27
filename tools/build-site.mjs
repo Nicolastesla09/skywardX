@@ -3,11 +3,13 @@
 //                                         the live site is Cloudflare Pages and runs this plain command.
 //   node tools/build-site.mjs netlify     rollback target: writes the Netlify /api proxy in _redirects.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { includeAsset, pagesForProfile, resolveProfile } from "./build-profile.mjs";
 
 export const PRODUCTION_SITE = "https://skywardx.pages.dev";
 
 const target = process.argv[2] || "cloudflare";
 if (!["cloudflare", "netlify"].includes(target)) throw Error("Unknown build target: " + target);
+const profile = resolveProfile(process.env);
 
 function httpsOrigin(name) {
   const value = process.env[name] || "";
@@ -23,9 +25,13 @@ const api = httpsOrigin("SKYWARD_API_ORIGIN");
 // Start empty so a file removed from the sources cannot stay published.
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
-for (const path of ["index.html", "refresh.html", "feedback.html", "explore.html", "journey.html", "starflight.html", "films.html", "lab.html", "nebula.html", "404.html", "assets", "app", "manifest.json", "sw.js", "LICENSE", "_headers"]) {
+for (const path of [...pagesForProfile(profile), "app", "manifest.json", "sw.js", "LICENSE", "_headers"]) {
   cpSync(path, "dist/" + path, { recursive: true });
 }
+cpSync("assets", "dist/assets", {
+  recursive: true,
+  filter: (src) => includeAsset(src, profile, { isMobile: false }),
+});
 
 function replaceIn(file, from, to) {
   const text = readFileSync(file, "utf8");

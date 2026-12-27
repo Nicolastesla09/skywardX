@@ -64,17 +64,24 @@ test("SkySite.origin: build value, else the page's own https address, else unkno
 test("build targets: Cloudflare by default, Netlify keeps its proxy, stale files go, bad origins fail", (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), "sky-build-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const name of ["index.html", "refresh.html", "feedback.html", "explore.html", "journey.html", "starflight.html", "films.html", "lab.html", "nebula.html", "404.html", "app", "manifest.json", "sw.js", "LICENSE", "_headers", "tools/build-site.mjs"]) {
+  for (const name of ["index.html", "refresh.html", "feedback.html", "explore.html", "journey.html", "starflight.html", "films.html", "lab.html", "nebula.html", "404.html", "app", "manifest.json", "sw.js", "LICENSE", "_headers", "tools/build-site.mjs", "tools/build-profile.mjs"]) {
     cpSync(path.join(root, name), path.join(dir, name), { recursive: true });
   }
   cpSync(path.join(root, "assets/news.json"), path.join(dir, "assets/news.json"));
-  const env = { ...process.env, PUBLIC_SITE_ORIGIN: "", SKYWARD_API_ORIGIN: "" };
+  const env = { ...process.env, PUBLIC_SITE_ORIGIN: "", SKYWARD_API_ORIGIN: "", SKYWARD_BUILD_PROFILE: "" };
   const build = (args = [], extra = {}) => execFileSync(process.execPath, ["tools/build-site.mjs", ...args], { cwd: dir, env: { ...env, ...extra }, stdio: "pipe" });
   const dist = name => path.join(dir, "dist", name);
 
   const previews = () => [...readFileSync(dist("index.html"), "utf8").matchAll(/(?:og|twitter):image" content="([^"]*)"/g)].map((m) => m[1]);
   build();
   assert.deepEqual(previews(), Array(2).fill("https://skywardx.pages.dev/assets/og/skywardx-og.jpg"));
+  assert.equal(existsSync(dist("explore.html")), false, "core build archives explore.html");
+  assert.equal(existsSync(dist("journey.html")), false, "core build archives journey.html");
+  assert.equal(existsSync(dist("starflight.html")), true, "core build keeps starflight.html");
+  build([], { SKYWARD_BUILD_PROFILE: "full" });
+  assert.equal(existsSync(dist("explore.html")), true, "full build includes explore.html");
+  assert.equal(existsSync(dist("journey.html")), true, "full build includes journey.html");
+  build();
   writeFileSync(dist("stale.txt"), "old");
   build();
   assert.equal(existsSync(dist("stale.txt")), false);

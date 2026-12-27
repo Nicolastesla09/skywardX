@@ -828,6 +828,7 @@
   <link rel="stylesheet" href="./assets/my-sky/my-sky.css" />
   <script src="./assets/my-sky/session.js"></script>
   <script src="./assets/my-sky/ui.js"></script>
+  <script src="./assets/my-sky/overlay.js"></script>
 </head>
 <body>
   <div class="app-viewport">
@@ -8860,6 +8861,17 @@
         const S = window.SkyMySkySession;
         if (!S || S._skywardAttached) return;
         S._skywardAttached = true;
+        window.SkyMySkyOverlayHost = {
+          setGlobe: () => {
+            mySkySwitching = true;
+            try { setSkyMode("globe3d"); } finally { mySkySwitching = false; }
+          },
+          setConstellations: (on) => {
+            state.showConstellations = !!on;
+            syncSkyToggleButtons();
+          },
+          openPro: () => openPricingModal(state.lang === "vi" ? "Pro mở trọn đường đi của sao bạn trong năm tới." : "Pro shows your star's whole path for the year ahead."),
+        };
         S.attach({
           captureSnapshot: () => {
             const panel = $(`tab-panel-${state.activeTab}`);
@@ -21471,6 +21483,9 @@
           }
         });
 
+        if (window.SkyMySkyOverlay && window.SkyMySkySession && window.SkyMySkySession.isActive()) {
+          try { window.SkyMySkyOverlay.draw({ ctx, simDate, obs: activeObserver(), project: project3DSphere, cw, ch, xrayMode: !!state.xrayMode, nightVision: !!state.nightVision }); } catch (e) { /* optional overlay */ }
+        }
         flushLabelQueue(labelQueue);
         try { drawSpotlight(ss, simDate, lst, R_vis); } catch (e) { if (!SPOT.err) { SPOT.err = 1; console.warn("spotlight", e); } }
 
@@ -21950,6 +21965,9 @@
         });
 
         if (state.starNavOn) { try { snDraw(ctx, projectAltAz, labelQueue, lst); } catch (e) { /* the guide overlay is optional */ } }   // SKY-081
+        if (window.SkyMySkyOverlay && window.SkyMySkySession && window.SkyMySkySession.isActive()) {
+          try { window.SkyMySkyOverlay.draw({ ctx, simDate, obs: activeObserver(), project: projectAltAz, cw, ch, xrayMode: !!state.xrayMode, nightVision: !!state.nightVision }); } catch (e) { /* optional overlay */ }
+        }
         flushLabelQueue(labelQueue);
         try { drawSpotlight(ss, simDate, lst, 0); } catch (e) { if (!SPOT.err) { SPOT.err = 1; console.warn("spotlight", e); } }
 
@@ -25778,6 +25796,10 @@
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
+            if ((state.skyMode === "dome2d" || state.skyMode === "globe3d") && window.SkyMySkyOverlay && window.SkyMySkySession && window.SkyMySkySession.isActive()) {
+              const evHit = window.SkyMySkyOverlay.hitTest(x, y);
+              if (evHit) { window.SkyMySkySession.selectEvent(evHit); return; }
+            }
             if (state.skyMode === "cockpit3d") {
               const picked = window.SkyHits && window.SkyHits.pick(x, y);
               if (picked) { skyHitCard(picked); return; }

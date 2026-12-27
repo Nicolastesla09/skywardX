@@ -98,7 +98,7 @@
     @media (min-width: 1024px) {
       .phone-shell { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; border: none; box-shadow: none; }
       #tab-panel-via, #tab-panel-tuvi, #tab-panel-profile, #tab-panel-news, #tab-panel-settings { padding-left: max(14px, calc((100% - 680px) / 2)); padding-right: max(14px, calc((100% - 680px) / 2)); }
-      .phone-shell #app-bottom-nav { width: min(440px, calc(100% - 20px)); margin-left: auto; margin-right: auto; }
+      .phone-shell #app-bottom-nav { width: min(500px, calc(100% - 20px)); margin-left: auto; margin-right: auto; }
     }
     .phone-shell.is-fullscreen {
       position: fixed !important;
@@ -210,10 +210,9 @@
     /* SKY-053: help chat */
     .help-open-btn { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; font: 700 12px "JetBrains Mono", monospace; white-space: nowrap; }
     .help-open-btn:hover { background: rgba(120, 170, 255, 0.22); }
-    /* SKY-064: one-hand floating pill nav (Bầu Trời · Tử Vi · Thông Báo · Tôi) */
-    /* SKY-178: the tabs sit close together round the assistant orb in the middle (assets/assistant-orb.css) */
-    #app-bottom-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 68px)) 64px repeat(2, minmax(0, 68px)); gap: 2px; width: fit-content; max-width: calc(100% - 20px); margin: 6px auto calc(6px + env(safe-area-inset-bottom, 0px)); padding: 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
-    #app-bottom-nav .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 50px; border-radius: 999px; color: #A7A9B4; font: 600 12px "Be Vietnam Pro", Inter, system-ui, sans-serif; transition: background .15s, color .15s; position: relative; }
+    /* SKY-196: clean 5-tab pill nav (Bầu Trời · Vũ Trụ · Tử Vi · Thông Báo · Tôi), no glowing orb */
+    #app-bottom-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; width: min(460px, calc(100% - 14px)); margin: 6px auto calc(6px + env(safe-area-inset-bottom, 0px)); padding: 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+    #app-bottom-nav .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 4px 2px; border-radius: 999px; color: #A7A9B4; font: 600 11px "Be Vietnam Pro", Inter, system-ui, sans-serif; transition: background .15s, color .15s; position: relative; min-width: 0; }
     #app-bottom-nav .nav-btn:hover { color: #F4F0E8; }
     #app-bottom-nav .nav-btn[aria-current="page"] { background: var(--sel-bg, rgba(223, 188, 114, 0.16)); color: var(--sel, #DFBC72); }   /* SKY-077: colour picked in Settings */
     .sel-colors { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
@@ -255,17 +254,18 @@
       #sky-right-rail > #btn-immersive { height: 36px; }
     }
     #sky-zoom-rocker, #sky-zoom-rocker button, #spin-ctl, #spin-ctl button { touch-action: none; }   /* a pinch may start on them */
-    .rk-explore { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 44px; min-height: 52px; padding: 5px 3px; color: #10131B; background: #DFBC72; font: 700 12px/1.1 Inter, system-ui, sans-serif; text-align: center; }
+    .rk-explore { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 44px; min-height: 52px; padding: 5px 3px; color: #DFBC72; background: rgba(16, 20, 32, 0.92); border-bottom: 1px solid rgba(223, 188, 114, 0.32); font: 700 11px/1.1 Inter, system-ui, sans-serif; text-align: center; }
     .rk-explore span { max-width: 46px; }
-    .rk-explore:hover { background: #EACB88; } .rk-explore:active { background: #C9A65C; }
-    .rk-explore:focus-visible, .nav-ask:focus-visible { outline: 2px solid #F4F0E8; outline-offset: -3px; }
+    .rk-explore:hover { background: rgba(223, 188, 114, 0.22); color: #F4F0E8; } .rk-explore:active { background: rgba(223, 188, 114, 0.32); }
+    .rk-explore:focus-visible { outline: 2px solid #F4F0E8; outline-offset: -3px; }
     #sky-zoom-rocker > button { align-self: center; }
     #sky-zoom-rocker > .rk-explore { align-self: stretch; }
     .help-ic svg { width: 18px; height: 18px; }
-    #btn-help-chat { display: none; }   /* SKY-178: below 1024 px the chat is reached through the orb */
-    @media (max-width: 360px) { #app-bottom-nav { grid-template-columns: repeat(2, minmax(0, 68px)) 56px repeat(2, minmax(0, 68px)); } }
-    @media (max-width: 370px) { #app-bottom-nav { max-width: calc(100% - 12px); padding: 4px; } }
-    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: repeat(4, 1fr); gap: 4px; } #btn-help-chat { display: inline-flex; } }
+    /* SKY-196: classic person-icon helper button visible on both mobile and desktop */
+    #btn-help-chat { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+    @media (max-width: 420px) { #btn-help-chat { padding: 0; border-radius: 999px; } #btn-help-chat-lbl { display: none; } }
+    @media (max-width: 360px) { #app-bottom-nav { width: calc(100% - 10px); padding: 4px 3px; gap: 1px; } #app-bottom-nav .nav-btn { font-size: 10px; } }
+    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } }
     /* SKY-068: ✨ Thêm panel */
     .chip-more { position: absolute; left: 10px; right: 10px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 16, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); backdrop-filter: blur(10px); }
     .chip-more[hidden] { display: none; }
@@ -340,7 +340,7 @@
     .help-form input:focus { border-color: rgba(223, 188, 114, 0.7); }
     .help-send { width: 40px; border-radius: 10px; background: #DFBC72; color: #10131B; font-size: 15px; font-weight: 700; }
     @media (min-width: 1024px) { .help-chat { bottom: 24px; right: 24px; } }
-    #app-bottom-nav .nav-btn > span:last-child { max-width: 100%; padding: 0 2px; text-align: center; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+    #app-bottom-nav .nav-btn > span:last-child { max-width: 100%; padding: 0 2px; text-align: center; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* SKY-178: on a phone 44 px targets in the chat, and 16 px text so iOS does not zoom in */
     @media (max-width: 1023px) {
       #help-send { width: 44px; min-height: 44px; flex: none; }
@@ -778,7 +778,7 @@
     .phone-shell.presentation-mode #equations-modal div {
       font-size: 13px !important;
     }
-    #app-bottom-nav button span { font-size: 12px; }
+    #app-bottom-nav button span { font-size: 11px; }
     #app-mode-bar button, #lang-pill-vi, #lang-pill-en { min-height: 26px; font-size: 11px; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
     #app-mode-bar button { padding-inline: 8px; }
     @media (max-width: 359px) {
@@ -819,7 +819,6 @@
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
-  <link rel="stylesheet" href="./assets/assistant-orb.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/dso.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
@@ -888,7 +887,7 @@
               </div>
               <span id="sky-search-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/30 text-gold font-mono text-[12px] font-semibold">TÌM</span>
             </button>
-            <button id="btn-help-chat" type="button" class="help-open-btn help-in-search" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-chat" title="Hỏi đáp — cách dùng app"><span aria-hidden="true" class="help-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-4.5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span> <span id="btn-help-chat-lbl">Hỏi đáp</span></button>
+            <button id="btn-help-chat" type="button" class="help-open-btn help-in-search" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-chat" title="Hỏi đáp — trợ lý SkywardX"><span aria-hidden="true" class="help-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.6"/><path d="M5 20c1.4-3.7 4-5.5 7-5.5s5.6 1.8 7 5.5"/></svg></span> <span id="btn-help-chat-lbl">Hỏi đáp</span></button>
           </div>
 
           <!-- SKY CANVAS STAGE -->
@@ -1392,16 +1391,16 @@
                   ✦ Chòm sao: ON
                 </button>
                 <button id="btn-toggle-const-art" type="button"
-                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-jade/45 text-[12px] font-mono text-jade truncate">
-                  🎨 Hình chòm sao: ON
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[12px] font-mono text-ivory truncate">
+                  🎨 Hình chòm sao: OFF
                 </button>
                 <button id="btn-toggle-labels" type="button"
                   class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/40 text-[12px] font-mono text-gold truncate">
                   🏷 Nhãn: ON
                 </button>
                 <button id="btn-toggle-atmo" type="button"
-                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-[rgba(244,240,232,0.18)] text-[12px] font-mono text-ivory truncate">
-                  🌤 Khí quyển: OFF
+                  class="px-2 py-1 rounded-lg bg-obsidian/80 border border-gold/40 text-[12px] font-mono text-gold truncate">
+                  🌤 Khí quyển: ON
                 </button>
               </div>
               <button id="btn-tools-location" type="button"
@@ -1438,8 +1437,8 @@
 
             <!-- Zoom Rocker & Reset Controls -->
             <div id="sky-zoom-rocker" class="absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
-              <!-- SKY-170: fly low over the real ground of the world on screen, from every view -->
-              <button id="btn-explore" type="button" class="rk-explore"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 19.5 9 8l3.6 6.2L15 10.5l6.5 9z"/><path d="M14 5.5 21 3l-2.5 7-1.7-3z"/></svg><span id="btn-explore-lbl">Khám phá</span></button>
+              <!-- SKY-196: launch the unified orbital starship & space jump mode -->
+              <button id="btn-explore" type="button" class="rk-explore"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c3.5 3.6 5 8.1 5 12.2l2.2 2.6v2.2l-3.6-1.1h-7.2l-3.6 1.1v-2.2L7 14.7c0-4.1 1.5-8.6 5-12.2z"/><circle cx="12" cy="10.2" r="1.8"/><path d="M10.2 19.6 12 22l1.8-2.4"/></svg><span id="btn-explore-lbl">Tàu bay</span></button>
               <button id="btn-snap" type="button" title="Chụp khoảnh khắc" aria-label="Chụp khoảnh khắc"
                 class="w-8 h-8 flex items-center justify-center text-sm text-ivory hover:bg-gold/10 border-b border-[rgba(244,240,232,0.1)] transition"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h4l1.5-2.5h6L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
               <button id="btn-zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
@@ -2840,7 +2839,7 @@
                 <div id="set-sel-colors" class="sel-colors" role="radiogroup" aria-labelledby="set-sel-lbl"></div>
               </div>
               <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
-              <button id="set-opt-atmo" type="button" role="switch" aria-checked="false"></button>
+              <button id="set-opt-atmo" type="button" role="switch" aria-checked="true"></button>
               <a id="check-update" href="./refresh.html" class="account-link block text-center">Kiểm tra cập nhật</a>
             </section>
 
@@ -3243,6 +3242,14 @@
           </svg>
           <span id="nav-lbl-sky">Bầu Trời</span>
         </button>
+        <button data-tab="universe" type="button" class="nav-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5"/>
+            <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/>
+            <circle cx="19" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+          <span id="nav-lbl-universe">Vũ Trụ</span>
+        </button>
         <button data-tab="eastern" type="button" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3.5" y="3.5" width="17" height="17" rx="3"/>
@@ -3253,8 +3260,6 @@
           </svg>
           <span id="nav-lbl-eastern">Tử Vi</span>
         </button>
-        <!-- SKY-178: tap and say what you want (app/ui/voice-control.js) -->
-        <button id="btn-ask" type="button" class="nav-ask" aria-haspopup="dialog" aria-expanded="false" aria-controls="voice-bar" aria-label="Trợ lý: bạn muốn làm gì?" title="Trợ lý: bạn muốn làm gì?"><span class="orb" aria-hidden="true"><i class="orb-b orb-b1"></i><i class="orb-b orb-b2"></i><i class="orb-b orb-b3"></i><i class="orb-b orb-b4"></i><i class="orb-b orb-b5"></i><i class="orb-gloss"></i></span></button>
         <button data-tab="news" type="button" aria-label="Thông báo" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/>
@@ -3771,7 +3776,7 @@
           ckSurfaceChip: "🪐 Xuống bề mặt",
           ckOrbitBtn: "Soi 3D",
           ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
-          ckExploreBtn: "Khám phá", ckExploreTitle: "Bay sát mặt đất", ckExploreSub: "Sao Hỏa, Mặt Trăng, Trái Đất thời xưa, lòng hành tinh",
+          ckExploreBtn: "Tàu bay", ckExploreTitle: "Bay tàu không gian", ckExploreSub: "Hành tinh, sao gần, tinh vân và bước nhảy không gian",
           exploreCredits: "Bay sát mặt đất: độ cao Sao Hỏa (MOLA) và Mặt Trăng (LOLA) của M. A. Wieczorek, Sao Thủy của J. Maia; các nơi nổi bật: MOLA, MESSENGER và Viking (NASA, USGS), LOLA và LROC (NASA), Trái Đất từ Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; EU-DEM của Copernicus; © Kartverket; LINZ; Geoscience Australia; Áo, Canada, Mexico, Anh, xem CREDITS) và Blue Marble (NASA GIBS); Trái Đất thời xưa: PALEOMAP PaleoDEM, C. R. Scotese & N. Wright (2018). CC BY 4.0, SkywardX chỉnh lại. Lòng Trái Đất: PREM (Dziewonski & Anderson, 1981). Lòng Sao Hỏa: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Đá nhỏ, âm thanh và thời tiết là mô phỏng, không phải dự báo. Bước nhảy, chuyến về quá khứ, súng và sinh vật dưới băng là giả định; đến nay chưa tìm thấy sự sống ngoài Trái Đất. Phim: quỹ đạo Ngân Hà và Andromeda tính từ khối lượng và vận tốc đo được (van der Marel 2012; khả năng va chạm khoảng 50%: Sawala 2025); đời Mặt Trời theo Schröder & Smith (2008); vũ trụ theo Planck (2018). Thí nghiệm: khối lượng và bán kính các thiên thể theo NASA Planetary Fact Sheet; tinh vân bay vào được: ảnh của ESO (CC BY 4.0, đã bỏ sao và dựng thêm chiều sâu); hình lỗ giun theo O. James và cộng sự (2015), lỗ giun là giả thuyết. Không liên kết với SpaceX.",
           ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
           ckOriginLbl: "Điểm xuất phát", ckDestLbl: "Điểm đến muốn tới",
@@ -4323,7 +4328,7 @@
           ckSurfaceChip: "🪐 Go to surface",
           ckOrbitBtn: "3D Zoom",
           ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
-          ckExploreBtn: "Explore", ckExploreTitle: "Fly low over the ground", ckExploreSub: "Mars, the Moon, ancient Earth, inside planets",
+          ckExploreBtn: "Starship", ckExploreTitle: "Starship flight", ckExploreSub: "Planets, nearby stars, nebulae & space jump",
           exploreCredits: "Low flight: heights of Mars (MOLA) and the Moon (LOLA) by M. A. Wieczorek, of Mercury by J. Maia; famous places: MOLA, MESSENGER and Viking (NASA, USGS), LOLA and LROC (NASA), Earth from Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; Copernicus EU-DEM; © Kartverket; LINZ; Geoscience Australia; Austria, Canada, Mexico, UK, see CREDITS) and Blue Marble (NASA GIBS); ancient Earth: PALEOMAP PaleoDEMs, C. R. Scotese & N. Wright (2018). CC BY 4.0, adapted by SkywardX. Inside the Earth: PREM (Dziewonski & Anderson, 1981). Inside Mars: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Small rocks, sounds and weather are simulated, not a forecast. The jumps, travel to the past, the gun and life under the ice are hypothetical; no life has been found beyond the Earth so far. Films: the orbits of the Milky Way and Andromeda are computed from measured masses and speeds (van der Marel 2012; chance of a merger about 50%: Sawala 2025); the life of the Sun follows Schröder & Smith (2008); the universe follows Planck (2018). Experiments: masses and radii of the worlds from the NASA Planetary Fact Sheets; nebulae to fly into: ESO photographs (CC BY 4.0, stars separated and depth added); the wormhole follows O. James et al. (2015), and wormholes are a hypothesis. Not affiliated with SpaceX.",
           ckRouteTitle: "🧭 3D Space Route Planner",
           ckOriginLbl: "Departure Point", ckDestLbl: "Destination Target",
@@ -5680,9 +5685,10 @@
         cameraOn: false,
         xrayMode: false,
         showConstellations: true,
-        showConstellationArt: true,
+        showConstellationArt: false,
         showLabels: true,
-        atmosphereOn: false,
+        atmosphereOn: true,
+        lastSkyObsMode: "dome2d",
         timeOffsetMin: 0,
         customBaseMs: null,
         timelapseOn: false,
@@ -13260,7 +13266,7 @@
           if (t.dataset.helpAct) { helpDo(t.dataset.helpAct); return; }
           const id = t.dataset.helpTopic; helpMsg("me", t.textContent); helpReply(window.SkyHelp.byId(id, helpLang()));
         });
-        box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); helpOpen(false); (btn.getClientRects().length ? btn : $("btn-ask")).focus(); } });   // SKY-178
+        box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); helpOpen(false); btn.focus(); } });   // SKY-196
         helpI18n();
       }
       function newsInit() {
@@ -17576,8 +17582,9 @@
       /* SKY-077: mark the open tab (also on first paint: the tab bar used to stay unlit until the first tap) */
       function navSync(tab) {
         const EA = ["via", "tuvi", "profile"];
+        const effective = tab === "sky" && state.skyMode === "system3d" ? "universe" : tab;
         document.querySelectorAll(".nav-btn").forEach((btn) => {
-          const active = btn.dataset.tab === tab || (btn.dataset.tab === "eastern" && EA.includes(tab));
+          const active = btn.dataset.tab === effective || (btn.dataset.tab === "eastern" && EA.includes(effective));
           btn.setAttribute("aria-current", active ? "page" : "false");
           btn.classList.toggle("text-gold", active);
           btn.classList.toggle("border-gold", active);
@@ -19402,7 +19409,7 @@
         }
         sysAstRow(id === "Sun");   // SKY-109
         sysDeepCard();   // SKY-062
-        { const xb = $("sys-card-explore"); if (xb) { xb.classList.toggle("hidden", !exploreOf(id)); xb.textContent = "🏔 " + t("ckExploreBtn"); } }   // SKY-170: the card covers the corner button on a phone
+        { const xb = $("sys-card-explore"); if (xb) { const targetOk = ["earth", "moon", "mars", "jupiter", "saturn", "mercury", "venus"].includes(String(id).toLowerCase()) || !!(window.NebulaList && window.NebulaList.find(id)); xb.classList.toggle("hidden", !targetOk); xb.textContent = "🚀 " + t("ckExploreBtn"); } }   // SKY-196
         { const eb = $("sys-card-embody"); if (eb) { eb.classList.toggle("hidden", !(id === "Sun" || EMB_FACTS[id])); eb.textContent = id === "Sun" ? (state.lang === "en" ? "🎭 Be a ray of sunlight" : "🎭 Thành tia nắng") : (state.lang === "en" ? "🎭 Play it" : "🎭 Nhập vai"); } }   // SKY-066
         setTxt("sys-card-l-helio", t("sysLHelio"));
         setTxt("sys-card-l-earth", t("sysLEarth"));
@@ -22535,6 +22542,8 @@
         if (state.cameraOn && mode !== "dome2d") arStop();   // SKY-080
         if (state.starNavOn && mode !== "dome2d") snStop();   // SKY-081: the guide is drawn on the dome
         state.skyMode = mode;
+        if (mode === "dome2d" || mode === "globe3d") state.lastSkyObsMode = mode;
+        try { navSync(state.activeTab || "sky"); } catch (e) {}
         if (prevMode !== mode) hideHitCard();
         if (mode !== "globe3d" && mode !== "dome2d") spotClear(true);
         const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
@@ -23172,6 +23181,7 @@
 
         setTxt("brand-subtitle", t("brandSub"));
         setTxt("nav-lbl-sky", t("navSky"));
+        setTxt("nav-lbl-universe", isEn ? "Cosmos" : "Vũ Trụ");
         setTxt("nav-lbl-via", t("navVia"));
         setTxt("nav-lbl-tuvi", t("navTuvi"));
         setTxt("nav-lbl-profile", t("navProfile"));
@@ -23936,6 +23946,9 @@
       }
 
       function switchTab(tab) {
+        const toUniverse = tab === "universe";
+        const fromNavSky = tab === "sky";
+        if (toUniverse) tab = "sky";
         if (tab !== state.activeTab) guideStop("tab");
         if (tab !== "sky") tmPause(false);
         guideCheck();
@@ -23956,6 +23969,8 @@
             panel.scrollTop = 0;
           }
         });
+        if (toUniverse && state.skyMode !== "system3d") setSkyMode("system3d");
+        else if (fromNavSky && state.skyMode === "system3d") setSkyMode(state.lastSkyObsMode || "dome2d");
         navSync(tab);
         if (tab !== "sky" && state.cameraOn) arStop();   // SKY-080: the camera never runs behind another tab
         if (tab !== "sky" && state.starNavOn) snStop();   // SKY-081
@@ -24834,7 +24849,18 @@
 
         // Cockpit Route Planner Sheet
         on("ck-btn-route", "click", openCockpitRouteSheet);
-        const openExplore = (e) => { const q = exploreQuery(); location.href = q === "?pick=1" && e.currentTarget.id !== "ck-explore-card" ? "./journey.html" /* SKY-179: free flight is one tap further; the card says low flight and keeps it */ : q.startsWith("?nebula=") ? "./nebula.html?id=" + q.slice(8) : "./explore.html" + q; };   // SKY-166, SKY-170
+        // SKY-196: route core flight CTA to unified orbital Starflight (or flyable nebula / 3D planet orbit), never archived explore.html/journey.html.
+        const openExplore = (e) => {
+          const m = state.skyMode;
+          const id = m === "orbit3d" ? state.orbit.targetId : m === "system3d" ? state.sys.selectedId : m === "cockpit3d" ? state.cockpit.targetId : (state.lockedTarget && state.lockedTarget.id);
+          const neb = window.NebulaList && window.NebulaList.find(id);
+          if (neb) { location.href = "./nebula.html?id=" + encodeURIComponent(neb.id) + "&lang=" + encodeURIComponent(state.lang); return; }
+          if (e && e.currentTarget && e.currentTarget.id === "sys-card-explore" && id && ["earth", "moon", "mars", "jupiter", "saturn", "mercury", "venus"].includes(String(id).toLowerCase())) {
+            openPlanetOrbitMode(id); return;
+          }
+          const sfTarget = id && /^(moon|mars|jupiter|saturn|earth)$/i.test(String(id)) ? "&target=" + encodeURIComponent(String(id).charAt(0).toUpperCase() + String(id).slice(1).toLowerCase()) : "";
+          location.href = "./starflight.html?lang=" + encodeURIComponent(state.lang) + sfTarget;
+        };
         on("film-open", "click", () => { location.href = "./films.html"; }); on("btn-explore", "click", openExplore); on("sys-card-explore", "click", openExplore);
         on("ck-explore-card", "click", openExplore);
         on("btn-close-route", "click", () => {

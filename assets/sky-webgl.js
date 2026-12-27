@@ -1498,16 +1498,8 @@
       githubStars.forEach((s) => addStar(s.ra, s.dec, s.mag, s.bv != null ? s.bv : 0.25, 0, 0));
     }
 
-    // Add 2,200 crisp galactic micro-stars for shimmering depth even offline
+    // SKY-196: plot only real catalogue stars (no synthetic random background dots).
     const rand = seededRand(randSeed || 90210);
-    for (let i = 0; i < 2200; i++) {
-      const ra = rand() * 360;
-      const dec = Math.asin(rand() * 2 - 1) * RAD;
-      const mag = 4.3 + rand() * 1.9;
-      const bv = -0.15 + rand() * 1.45;
-      addStar(ra, dec, mag, bv, 0, 0);
-    }
-
     const n = list.length;
     const positions = new Float32Array(n * 3);
     const colors = new Float32Array(n * 3);

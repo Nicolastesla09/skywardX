@@ -325,7 +325,7 @@
     const art = el("article", "wi-card");
     art.dataset.card = c.id;
     const head = el("header", "wi-head");
-    head.append(el("h4", "wi-title", c.title), el("span", "wi-kind wi-" + c.kind, L[c.kind]));
+    head.append(el("h4", "wi-title", c.title));
     const pic = el("div", "wi-pic"), say = el("p", "wi-say", c.takeaway);
     picture(pic, c.viz, c.takeaway);
     art.append(head, pic);
@@ -347,7 +347,7 @@
     art.appendChild(say);
     const foot = el("div", "wi-foot"), btn = el("button", "wi-btn", L.why), more = el("dl", "wi-why");
     btn.type = "button"; btn.setAttribute("aria-expanded", "false"); more.hidden = true;
-    for (const [k, v] of [[L.formula, c.why.formula], [L.values, c.why.values], [L.source, c.why.source], [L.scope, c.why.scope]]) more.append(el("dt", "", k), el("dd", "", v));
+    for (const [k, v] of [[L.formula, c.why.formula], [L.values, c.why.values]]) more.append(el("dt", "", k), el("dd", "", v));
     btn.addEventListener("click", () => { more.hidden = !more.hidden; btn.setAttribute("aria-expanded", String(!more.hidden)); });
     foot.appendChild(btn);
     if (c.action && onAction) {

@@ -35,8 +35,8 @@ set("decline","Để sau","Later");
 set("lang","English","Tiếng Việt");
 set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ, C đổi góc nhìn. Lái để ngắt chuyến.",
   "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart, C camera. Any steering overrides cruise.");
-set("sources","Mô phỏng. Trái Đất ở gốc hệ Mặt Trời. Vị trí sao từ HYG, bản đồ chiếu xuống mặt phẳng Ngân Hà. Kích thước sao, độ sâu khí và tốc độ đã được minh họa. Tốc độ tính theo giây chơi. ★ gợi ý hạm nhỏ nhất đủ tầm. Chuyển hạm, tầm bay và bước nhảy là giả tưởng. Thời gian bay lý tưởng chưa tính tăng và giảm tốc.",
-  "Simulation. Earth at the solar origin. HYG positions projected onto the galactic plane. Stellar radii, gas depth and travel speeds are illustrative. Speed per second of play. ★ suggests the smallest suitable ship. Transfers, ranges and jumps are fictional. Cruise times ignore acceleration and braking.");
+set("sources","Trái Đất ở gốc hệ Mặt Trời. ★ gợi ý hạm nhỏ nhất đủ tầm. Thời gian bay lý tưởng chưa tính tăng và giảm tốc.",
+  "Earth at the solar origin. ★ suggests the smallest suitable ship. Cruise times ignore acceleration and braking.");
 for(const b of document.querySelectorAll(".close")){
   b.ariaLabel=t("Đóng","Close");b.onclick=()=>b.closest("dialog").close();
 }

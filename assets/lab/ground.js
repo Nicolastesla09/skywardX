@@ -557,13 +557,13 @@
         : st.run
           ? L(f(st.t) + " giây", f(st.t) + " s")
           : st.world === "moon" && activeSampler
-            ? L(activeSampler.spec.vi + " · DEM thật LRO", activeSampler.spec.en + " · Real LRO DEM")
+            ? L(activeSampler.spec.vi, activeSampler.spec.en)
             : L("Đoán xem: bi thép hay lông chim chạm đất trước?", "Guess: which lands first, the steel ball or the feather?");
       return {
         big,
         why: rho()
           ? L("Không khí cản lông chim ở vận tốc đều " + f(Math.sqrt(g / (P.FEATHER * rho()))) + " m/s. Dùng WASD/Mũi tên hoặc bật tự đi bộ.", "Air slows the feather to " + f(Math.sqrt(g / (P.FEATHER * rho()))) + " m/s. Use WASD/Arrows or auto-walk.")
-          : L("Không có không khí: mọi vật rơi như nhau. Dữ liệu bề mặt Mặt Trăng từ LRO/LOLA; dùng WASD/Mũi tên + Space để đi bộ & nhảy.", "Without air everything falls alike. Lunar terrain from NASA LRO/LOLA; use WASD/Arrows + Space to walk & jump."),
+          : L("Không có không khí: mọi vật rơi như nhau. Dùng WASD/Mũi tên + Space để đi bộ & nhảy.", "Without air everything falls alike. Use WASD/Arrows + Space to walk & jump."),
         lines: [
           ["g = G M / R²", f(g) + " m/s²"],
           [rho() ? L("t của bi thép", "t of the steel ball") : "t = √(2h / g)", f(a.t) + " s"],

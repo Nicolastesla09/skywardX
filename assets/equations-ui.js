@@ -359,11 +359,7 @@
     const h3 = doc.createElement("h3");
     h3.className = "eq-card-title";
     h3.textContent = card.title;
-    const badge = doc.createElement("span");
-    badge.className = "eq-provenance";
-    badge.dataset.kind = card.dataKind || "theoretical_model";
-    badge.textContent = provenanceLabel(card.dataKind, lang);
-    head.append(h3, badge);
+    head.append(h3);
     article.appendChild(head);
 
     // 2. Textbook KaTeX display formula
@@ -408,20 +404,6 @@
       liveBox.appendChild(warnEl);
     }
     article.appendChild(liveBox);
-
-    // 5. Scientific source & model scope
-    const footer = doc.createElement("footer");
-    footer.className = "eq-footer";
-    const src = doc.createElement("div");
-    const srcStrong = doc.createElement("strong");
-    srcStrong.textContent = isEn ? "Source: " : "Nguồn khoa học: ";
-    src.append(srcStrong, doc.createTextNode(card.source));
-    const scp = doc.createElement("div");
-    const scpStrong = doc.createElement("strong");
-    scpStrong.textContent = isEn ? "Scope & Limits: " : "Phạm vi áp dụng: ";
-    scp.append(scpStrong, doc.createTextNode(card.scope));
-    footer.append(src, scp);
-    article.appendChild(footer);
 
     return article;
   }

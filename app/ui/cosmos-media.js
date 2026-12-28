@@ -8,8 +8,8 @@
   const KEY = "skw_cosmos_media_v1";
   const SCRUB_MS = 2500;   // how long the sound follows a slider that moves while the history is paused
   const TXT = {
-    vi: { sound: "Âm thanh (mô phỏng)", voice: "Giọng kể", on: "Đang bật", off: "Đang tắt" },
-    en: { sound: "Sound (simulated)", voice: "Narration", on: "On", off: "Off" },
+    vi: { sound: "Âm thanh", voice: "Giọng kể", on: "Đang bật", off: "Đang tắt" },
+    en: { sound: "Sound", voice: "Narration", on: "On", off: "Off" },
   };
 
   function create(o) {

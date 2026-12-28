@@ -126,7 +126,7 @@
     const fail = el("p", "dso-note dso-fail", t(TXT.fail));
     fail.hidden = true;
     const more = button("dso-btn dso-more", t(TXT.full), () => openView(item, name));
-    box.append(frame, fail, credits(item), more);
+    box.append(frame, fail, more);
     if (global.NebulaList && global.NebulaList.find(item.id)) { const fly = button("dso-btn dso-more", t(TXT.fly), () => { global.location.href = "./nebula.html?id=" + item.id; }); fly.id = "dso-fly"; fly.style.marginLeft = "8px"; box.append(fly); }   // SKY-177
   }
 
@@ -176,9 +176,7 @@
     area.addEventListener("pointerdown", (e) => { from = e.clientY; });
     area.addEventListener("pointercancel", () => { from = null; });
     area.addEventListener("pointerup", (e) => { if (from != null && e.clientY - from > 80) closeView(); from = null; });
-    const cap = el("div", "dso-caption");
-    cap.append(credits(item));
-    view.append(area, cap);
+    view.append(area);
   }
 
   // Every picture with its catalogue object (the first that claims it: the app's own entries come first).
@@ -252,7 +250,6 @@
     host.textContent = "";
     const d = el("details");
     d.append(el("summary", "dso-btn", t(TXT.sources) + " (" + P.items.length + ")"));
-    d.append(el("p", "dso-note", t(TXT.depth)));
     const ul = el("ul", "dso-source-list");
     for (const item of P.items) {
       const li = el("li", "dso-note");

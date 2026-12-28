@@ -213,7 +213,7 @@
 
     const timeInp = document.createElement("input");
     timeInp.type = "time";
-    mkField(txt(lang, "Giờ (bỏ trống = giờ minh họa)", "Time (blank = illustrative)"), timeInp);
+    mkField(txt(lang, "Giờ (tùy chọn)", "Time (optional)"), timeInp);
 
     const citySel = document.createElement("select");
     (BT.OFFLINE_BIRTH_CITIES || []).forEach((c) => {

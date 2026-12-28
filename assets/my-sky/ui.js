@@ -493,9 +493,7 @@
     const subEl = document.getElementById("mysky-hud-sub");
     if (subEl) {
       subEl.textContent = "";
-      const badge = el("span", "mysky-badge" + (st.isLive ? " is-live" : ""),
-        st.isLive ? txt(lang, "LIVE", "LIVE") : txt(lang, "Mô phỏng", "Simulated"));
-      subEl.appendChild(badge);
+      if (st.isLive) subEl.appendChild(el("span", "mysky-badge is-live", txt(lang, "LIVE", "LIVE")));
       subEl.appendChild(document.createTextNode(formatLocalDateTime(st.cursorMs, tz, lang)));
     }
 

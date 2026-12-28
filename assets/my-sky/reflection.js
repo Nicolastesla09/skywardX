@@ -255,8 +255,8 @@
         ? txt(lang, "nghịch hành", "retrograde")
         : txt(lang, "thuận hành", "direct");
       skyText = vi
-        ? `Nhìn từ Trái Đất (mô hình tính toán), ${bodyLabel} bắt đầu dịch ${dir} so với nền sao. Kéo qua dấu mốc để xem hướng thay đổi.`
-        : `From Earth (calculated model), ${bodyLabel} turns ${dir} against the background stars. Scrub across the marker to see the path reverse.`;
+        ? `Nhìn từ Trái Đất, ${bodyLabel} bắt đầu dịch ${dir} so với nền sao. Kéo qua dấu mốc để xem hướng thay đổi.`
+        : `From Earth, ${bodyLabel} turns ${dir} against the background stars. Scrub across the marker to see the path reverse.`;
     } else if (ev && ev.kind === "ingress") {
       skyText = vi
         ? `${bodyLabel} đi qua ranh giới một đoạn 30° trên hoàng đạo nhiệt đới (quy ước chia đều, tách biệt với chòm sao thật phía sau).`
@@ -266,16 +266,16 @@
         ? (vi ? ` Khoảng cách góc thực: ${ev.sepDeg.toFixed(1)}° (chỉ đồng kinh độ, không hàm ý che khuất hay va chạm).` : ` True angular separation: ${ev.sepDeg.toFixed(1)}° (equal ecliptic longitude only — not an eclipse or collision).`)
         : "";
       skyText = vi
-        ? `${bodyLabel} có cùng kinh độ hoàng đạo với thiên thể còn lại theo mô hình Astronomy Engine.${sepStr}`
-        : `${bodyLabel} shares the same ecliptic longitude with the paired body in Astronomy Engine.${sepStr}`;
+        ? `${bodyLabel} có cùng kinh độ hoàng đạo với thiên thể còn lại.${sepStr}`
+        : `${bodyLabel} shares the same ecliptic longitude with the paired body.${sepStr}`;
     } else if (ctx.kind === "birth") {
       skyText = vi
-        ? "Vị trí các thiên thể tại thời điểm và nơi sinh được dựng bằng mô hình Astronomy Engine. Dấu rỗng (○) là lúc sinh, dấu đặc (●) là mốc đang xem."
-        : "Celestial positions at the birth instant and place are simulated with Astronomy Engine. Hollow markers (○) show birth; solid markers (●) show the cursor instant.";
+        ? "Vị trí các thiên thể tại thời điểm và nơi sinh. Dấu rỗng (○) là lúc sinh, dấu đặc (●) là mốc đang xem."
+        : "Celestial positions at the birth instant and place. Hollow markers (○) show birth; solid markers (●) show the cursor instant.";
     } else {
       skyText = vi
-        ? `Vị trí của ${bodyLabel} được tính từ mô hình thiên văn trên máy cho thời điểm đang chọn (không phải số đo trực tiếp).`
-        : `${bodyLabel}'s position is calculated locally from astronomical models for the selected instant (not a direct observation).`;
+        ? `Vị trí của ${bodyLabel} tại thời điểm đang chọn.`
+        : `${bodyLabel}'s position at the selected instant.`;
     }
 
     // Part 2: Cultural traditions — strictly separated and gated by layer toggles

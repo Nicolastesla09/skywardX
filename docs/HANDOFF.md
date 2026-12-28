@@ -1,5 +1,19 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-219 · Remove Inline Simulation, Illustrative & Source Disclaimers Across UI
+
+Nhánh: `main` (base `0491aa7`), đẩy thẳng lên `origin/main`.
+
+- **Gỡ chú thích mô phỏng/minh hoạ/nguồn nội tuyến (18 file)**:
+  - `app/ui/spin-control.js`: chip đặt lại đổi từ `"minh hoạ • về tốc độ thật"` / `"illustrative • back to real speed"` → **`"⟲ Tốc độ thật"`** / **`"⟲ Real speed"`**.
+  - `app/ui/cosmos-media.js`: nhãn âm thanh Big Bang đổi sang **`"Âm thanh"`** / **`"Sound"`** (bỏ `"(mô phỏng)"`).
+  - `app/ui/dso-gallery.js`, `assets/equations-ui.js`, `app/ui/whatif-view.js`: bỏ hiển thị credit ảnh/note độ sâu trong detail & viewer DSO; bỏ badge `.eq-provenance` và footer `Nguồn khoa học:`/`Source:` trong `buildCardElement()`; bỏ `.wi-kind` và dòng `L.source`/`L.scope`.
+  - `app/physics/lab-ui.js`, `app/ui/help-chat.js`: làm gọn câu giải thích âm thanh (bỏ `"Âm thanh tổng hợp minh hoạ..."`, `"(${meta.methodEn/Vi})"`, `"Nguồn mô hình:"`).
+  - `assets/my-sky/{ui,birth-ui,two-skies,reflection}.js`, `assets/lab/{ground,dyson,cosmos-flight}.js`, `assets/starflight/{launch,main}.mjs`: bỏ badge `"Mô phỏng"`/`"Simulated"`, note `"illustrative"`, `"· DEM thật LRO"`, nhãn giả thuyết/trích dẫn dài trong UI.
+  - `index.html`: ẩn `#cos-illus`, `#cos-ep-src`, `#cos-ep-tag`, `#life-src`, `#det-cat-credit`, `#det-const-art-credit`, `#det-sound-badge`, `#det-sound-method`, `#det-map-note`, `#pl-aud-info-badge`, `#pl-aud-info-method`, wrapper `#loc-data-credits`, wrapper `#tm-ephemeris-badge`; gỡ `.pl-aud-prov-pill` động, bỏ `t("texCredits")` khỏi `#orb-fx-fact`, đồng bộ `#missions-sub` tĩnh với JS, bỏ tag `[Minh họa]`/`[Mô hình lý thuyết]` trong `#det-quantum-body`. `sw.js`: `skywardx-v3.6-sky219-1`.
+- **Giữ nguyên tuân thủ giấy phép & kiểm thử nền**: Vẫn giữ `<details id="pf-sources">` đang thu gọn ở cuối tab `Tôi`, toàn bộ file `CREDITS.md`, các câu đã thu âm trong `app/ui/feature-guide.js`, và các trường metadata nội bộ trong JS (`provenance`, `dataKind`, `methodVi`/`methodEn`, `item.credit`, `DISCLAIMER`, `buildCardsSpec()`).
+- **Kiểm chứng & Đóng gói**: `tests/sky-219-no-inline-disclaimers.test.mjs` + nới regex tên cache `tests/sky-218-hud-tools-layout.test.mjs` → toàn bộ `tests/*.test.mjs` **`738/738` PASS (`0` FAIL)**; `worker/test/account.test.mjs` **`24/24` PASS**; `mobile/subscription.test.mjs` **`10/10` PASS**; `lint_stories.js` OK; `check_location_data.js` OK; `dist/` `core` (chạy sau `full`) = **140M**; `mobile/www/` = **44M** (< 50 MB). Chrome DevTools MCP (`390×844` trên `dist/`): `orbit3d` Saturn (`⟲ Tốc độ thật`, cách nút zoom `8px`), chi tiết Saturn & `M16` (`visibleBad: []`), `#cos-modal` Big Bang (`#cos-illus`/`#cos-ep-src`/`#cos-ep-tag` `display: none`, nút `🔊 Âm thanh`), `#physics-lab-dock` tab `🎧 Âm / Xuất` với Crab Pulsar đang chọn (`visiblePills: 0`, badge/method `display: none`) — **0** lỗi JS/WebGL/asset cục bộ (chỉ `4` lần `GET /api/session` `404` do server tĩnh). Ảnh: `docs/verification/sky-219/{orbit3d-saturn-spin-mobile,detail-m16-mobile,bigbang-mobile,lab-audio-mobile}.png`.
+
 ## SKY-218 · Right-Rail Flush Alignment, Unified "Công cụ" (+ Lab Inside), Hidden Planet Strip & Compact Bottom-Right Spin Control
 
 Nhánh: `main` (base `6751c66`), đẩy thẳng lên `origin/main`.

@@ -5,8 +5,8 @@
   "use strict";
 
   const TEXT = {
-    vi: { group: "Tốc độ quay của thiên thể", slower: "Quay chậm lại", faster: "Quay nhanh hơn", stop: "dừng", go: "quay", stopA: "Cho đứng yên", goA: "Cho quay tiếp", chip: "minh hoạ • về tốc độ thật" },
-    en: { group: "Spin speed of the globe", slower: "Spin slower", faster: "Spin faster", stop: "stop", go: "spin", stopA: "Hold it still", goA: "Spin again", chip: "illustrative • back to real speed" },
+    vi: { group: "Tốc độ quay của thiên thể", slower: "Quay chậm lại", faster: "Quay nhanh hơn", stop: "dừng", go: "quay", stopA: "Cho đứng yên", goA: "Cho quay tiếp", chip: "⟲ Tốc độ thật" },
+    en: { group: "Spin speed of the globe", slower: "Spin slower", faster: "Spin faster", stop: "stop", go: "spin", stopA: "Hold it still", goA: "Spin again", chip: "⟲ Real speed" },
   };
 
   function init(stage, onPress) {

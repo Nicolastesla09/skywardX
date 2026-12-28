@@ -1128,7 +1128,7 @@
                       <span id="pl-aud-info-badge" class="hidden pl-aud-prov-pill">Minh hoạ</span>
                     </div>
                     <p id="pl-aud-info-desc" class="text-[12px] text-ivory/85 leading-snug"></p>
-                    <p id="pl-aud-info-method" class="text-[12px] font-mono text-jade"></p>
+                    <p id="pl-aud-info-method" class="hidden text-[12px] font-mono text-jade"></p>
                     <button id="pl-aud-view-ngc7293" type="button" class="hidden w-full py-1.5 px-2 rounded-lg bg-jade/15 border border-jade/45 text-[12px] font-mono font-bold text-jade hover:bg-jade/25 transition">👁 Soi NGC 7293 trên bầu trời</button>
                   </div>
                   <div class="grid grid-cols-2 gap-1.5">
@@ -1197,7 +1197,7 @@
               <div class="flex items-center justify-between gap-2 shrink-0">
                 <div class="min-w-0">
                   <p id="missions-title" class="text-xs font-bold text-gold truncate">⚛ 5 Chuyến Thám Hiểm Vật Lý</p>
-                  <p id="missions-sub" class="text-[12px] font-mono text-muted truncate">Khởi chạy mô phỏng vật lý thực chỉ với 1 chạm</p>
+                  <p id="missions-sub" class="text-[12px] font-mono text-muted truncate">Khởi chạy 5 thám hiểm vũ trụ chỉ với 1 chạm</p>
                 </div>
                 <button id="btn-close-missions" type="button" class="px-2 py-0.5 rounded bg-surface text-muted text-[12px] hover:text-ivory">✕</button>
               </div>
@@ -1650,7 +1650,7 @@
                     class="shrink-0 px-2.5 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[12px] hover:brightness-110 transition">Đi tới</button>
                 </div>
                 <p id="tm-cosmic-note" class="text-[12px] text-ivory/85 leading-tight bg-surface/80 p-1.5 rounded-lg border border-[rgba(244,240,232,0.1)]">Kỷ nguyên hiện tại: Bầu trời sao hiện đại với Đai Lạp Hộ, Sirius và Thiên hà Tiên Nữ cách 2,54 triệu năm ánh sáng.</p>
-                <div class="p-1.5 rounded-lg bg-obsidian/70 border border-jade/25 space-y-0.5">
+                <div class="hidden p-1.5 rounded-lg bg-obsidian/70 border border-jade/25 space-y-0.5">
                   <span id="tm-ephemeris-badge" class="inline-block text-[11px] font-mono font-bold text-jade">VSOP87 [-2000, +6000]</span>
                   <p id="tm-ephemeris-note" class="text-[12px] text-muted leading-tight"></p>
                 </div>
@@ -1870,7 +1870,7 @@
                     <span id="sys-ltp-out" class="flex-1 min-w-0 text-[12px] leading-snug text-ivory/90">--</span>
                     <button id="sys-ltp-now" type="button" class="shrink-0 px-1.5 py-0.5 rounded bg-surface border border-jade/45 text-jade text-[12px]">⟲ Hiện tại</button>
                   </div>
-                  <p id="sys-ltp-note" class="text-[12px] leading-snug text-muted">Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.</p>
+                  <p id="sys-ltp-note" class="text-[12px] leading-snug text-muted">Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem.</p>
                 </div>
               </div>
               <div id="sys-deep-card" class="hidden space-y-1">
@@ -2176,7 +2176,7 @@
                   <span id="det-sound-badge" class="hidden pl-aud-prov-pill">Minh hoạ</span>
                 </div>
                 <p id="det-sound-desc" class="text-[12px] text-ivory/90 leading-relaxed">--</p>
-                <p id="det-sound-method" class="text-[12px] font-mono text-jade">--</p>
+                <p id="det-sound-method" class="hidden text-[12px] font-mono text-jade">--</p>
                 <button id="det-btn-cosmic-sound" type="button" class="w-full py-2 px-3 rounded-xl bg-jade text-obsidian font-mono font-bold text-xs hover:brightness-110 transition">🎧 Nghe âm thanh vũ trụ</button>
               </div>
               <!-- Distance & Look-back Time + Discovery -->
@@ -2193,7 +2193,7 @@
               <div id="det-const-art-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-gold/35 space-y-2 text-xs">
                 <p id="det-lbl-const-art" class="text-[12px] font-mono uppercase tracking-wider text-gold">✦ Hình minh họa &amp; Thần thoại chòm sao</p>
                 <canvas id="det-const-art-canvas" width="320" height="170" class="w-full h-[140px] rounded-lg border border-[rgba(244,240,232,0.1)] bg-[#060B16]"></canvas>
-                <p id="det-const-art-credit" class="text-[11px] leading-snug text-muted">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</p>
+                <p id="det-const-art-credit" class="hidden text-[11px] leading-snug text-muted">Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3</p>
                 <p id="det-const-myth" class="text-[12px] text-ivory/85 leading-relaxed">--</p>
               </div>
 
@@ -2245,7 +2245,7 @@
               <div id="det-cat-card" class="hidden p-3 rounded-xl bg-obsidian/85 border border-gold/35 space-y-1.5 text-xs">
                 <p id="det-lbl-cat" class="text-[12px] font-mono uppercase tracking-wider text-gold">📚 Thông tin danh mục</p>
                 <ul id="det-cat-list" class="space-y-1 text-[12px] text-ivory/90 leading-snug"></ul>
-                <p id="det-cat-credit" class="text-[11px] leading-snug text-muted"></p>
+                <p id="det-cat-credit" class="hidden text-[11px] leading-snug text-muted"></p>
               </div>
 
               <!-- Physical Composition & Lifecycle Timer -->
@@ -3089,7 +3089,7 @@
               </select>
             </div>
             <div id="loc-nearby-list" class="space-y-2"></div>
-            <p class="text-[11px] font-mono text-muted/80 leading-snug"><span id="loc-data-credits">Bortle là giá trị ước tính. Dữ liệu: OpenStreetMap (ODbL), Natural Earth (public domain), tz-lookup (CC0), bản đồ Solar System Scope (CC BY 4.0).</span> <a id="loc-credits-link" href="./assets/LOCATION_CREDITS.md" target="_blank" rel="noopener" class="underline">Chi tiết</a></p>
+            <p class="hidden text-[11px] font-mono text-muted/80 leading-snug"><span id="loc-data-credits">Bortle là giá trị ước tính. Dữ liệu: OpenStreetMap (ODbL), Natural Earth (public domain), tz-lookup (CC0), bản đồ Solar System Scope (CC BY 4.0).</span> <a id="loc-credits-link" href="./assets/LOCATION_CREDITS.md" target="_blank" rel="noopener" class="underline">Chi tiết</a></p>
           </div>
         </div>
 
@@ -3146,7 +3146,7 @@
                 <button id="btn-life-lock-later" type="button" class="px-3 py-1.5 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px]">Để sau</button>
               </div>
             </div>
-            <p id="life-src" class="text-[12px] text-muted leading-snug"></p>
+            <p id="life-src" class="hidden text-[12px] text-muted leading-snug"></p>
           </div>
         </div>
         <!-- SKY-061: the history of the universe, from the Big Bang to the last stars -->
@@ -3159,14 +3159,14 @@
             </div>
             <button id="cos-close" type="button" class="cos-btn shrink-0" aria-label="Đóng">✕</button>
           </div>
-          <div id="cos-stage" class="flex-1 relative min-h-0"><canvas id="cos-canvas" class="absolute inset-0 w-full h-full"></canvas><p id="cos-illus" class="cos-illus"></p></div>
+          <div id="cos-stage" class="flex-1 relative min-h-0"><canvas id="cos-canvas" class="absolute inset-0 w-full h-full"></canvas><p id="cos-illus" class="hidden cos-illus"></p></div>
           <div class="cos-panel mx-2.5 mb-2.5 mt-1 p-3 space-y-2">
             <div class="flex items-baseline gap-2 min-w-0">
               <p id="cos-ep-name" class="cos-ep-name flex-1 min-w-0">--</p>
               <span id="cos-ep-tag" class="cos-tag" hidden></span>
             </div>
             <p id="cos-ep-desc" class="cos-ep-desc">--</p>
-            <p id="cos-ep-src" class="cos-src">--</p>
+            <p id="cos-ep-src" class="hidden cos-src">--</p>
             <div class="cos-snd"><button id="cos-sound" type="button" class="cos-tgl" aria-pressed="true"></button><button id="cos-voice" type="button" class="cos-tgl" aria-pressed="true"></button></div>
             <input id="cos-u" type="range" min="0" max="1000" step="0.5" value="0" class="w-full sky-range" aria-label="Thời điểm">
             <div class="flex items-center gap-1.5">
@@ -3652,7 +3652,7 @@
           uniUnitYr: "năm", uniUnitMyr: "triệu năm", uniUnitGyr: "tỉ năm",
           uniDist: "Khoảng cách", uniType: "Loại", uniFromSun: "Cách Mặt Trời",
           uniTypeStar: "Sao", uniTypeGalaxy: "Thiên hà", uniTypeBh: "Hố đen siêu khối lượng", uniTypeCluster: "Đám thiên hà",
-          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng (minh họa)", uniTypeArm: "Nhánh xoắn ốc (minh họa)", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Vật thể ngoài Hải Vương", uniTypeTnoCand: "Ứng viên hành tinh lùn (mới phát hiện)",
+          uniTypeGroup: "Nhóm thiên hà", uniTypeRegion: "Vùng", uniTypeArm: "Nhánh xoắn ốc", uniTypeYou: "Vị trí của bạn", uniTypeMoon: "Vệ tinh tự nhiên", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Vật thể ngoài Hải Vương", uniTypeTnoCand: "Ứng viên hành tinh lùn (mới phát hiện)",
           uniApprox: "Giá trị gần đúng.", uniIllus: "Minh họa, không phải số đo.",
           uniUnitLy: "năm ánh sáng", uniUnitMly: "triệu năm ánh sáng", uniUnitGly: "tỉ năm ánh sáng", uniUnitKm: "km",
           uniFail: "Không hiển thị được cấp bản đồ này. Quay về Hệ Mặt Trời.",
@@ -3707,10 +3707,10 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "(cả đĩa quay minh họa)", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê · vị trí thật", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem. Mô hình tuế sai dài hạn Vondrák 2011.", sysMoonsApprox: "{n} vệ tinh chính · quỹ đạo thật, vị trí minh họa", sysFaintRings: "vành đai rất mờ, được làm sáng và rộng hơn để nhìn thấy", sysAxisShort: "trục", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục", sysAxesEvery: "⟂ Trục mọi hành tinh", sysTglAxesTip: "Bật hoặc tắt trục của thiên thể đang chọn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem.", sysMoonsApprox: "{n} vệ tinh chính", sysFaintRings: "vành đai rất mờ, được làm sáng và rộng hơn để nhìn thấy", sysAxisShort: "trục", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục", sysAxesEvery: "⟂ Trục mọi hành tinh", sysTglAxesTip: "Bật hoặc tắt trục của thiên thể đang chọn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
-          m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%, nên kết quả vẫn chưa chắc chắn. Mũi tên chỉ có độ dài minh họa.",
+          m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%.",
           motionBtn: "🌀 Vệt thiên hà",
           motionBtnOff: "🌀 Tắt vệt thiên hà",
           motionSpanLbl: "Khoảng thời gian vẽ vệt",
@@ -3791,7 +3791,7 @@
           sysCNum: "Số",
           sysCUnit: "Đơn vị",
           sysCCapped: "Nhanh nhất 100 năm mỗi giây",
-          sysCNote: "Lịch thiên văn hợp lệ 1600–2400. Trong khoảng này bề mặt hành tinh chỉ đổi theo ngày/đêm, mùa, độ nghiêng trục và pha Mặt Trăng; lục địa trôi cần hàng triệu năm nên chưa mô phỏng. Nhập số âm ở Tốc độ để chạy lùi.",
+          sysCNote: "Lịch thiên văn hợp lệ 1600–2400. Nhập số âm ở Tốc độ để chạy lùi.",
           sysCU_minute: "phút",
           sysCU_hour: "giờ",
           sysCU_day: "ngày",
@@ -3823,7 +3823,7 @@
           orbFxBtnOff: "🌦 Tắt thời tiết",
           orbFxPick: "🌦 Chọn hiện tượng thời tiết ▶",
           orbFxNone: "Không có hiện tượng thời tiết",
-          orbToastFx: "Đang mô phỏng:",
+          orbToastFx: "Hiệu ứng:",
           searchFxSection: "🌦 Hiện tượng thời tiết 3D",
           searchFxBadge: "THỜI TIẾT 3D",
           searchFxView: "Xem ▸",
@@ -3846,8 +3846,8 @@
           orbRtOff: "⏱ Minh hoạ",
           orbRtPaused: "⏱ Tạm dừng",
           orbRtToastOn: "Vị trí, góc quay và ánh sáng theo thời điểm thực",
-          orbRtToastOff: "Chế độ minh hoạ: xoay tự do",
-          orbRtSuspended: "Hiệu ứng minh hoạ — tạm tắt Thời gian thực",
+          orbRtToastOff: "Xoay tự do",
+          orbRtSuspended: "Tạm tắt Thời gian thực",
           orbRtNA: "Chỉ áp dụng cho Hệ Mặt Trời ở thời điểm hiện đại",
           orbTlPlay: "⏩ Tua ×600",
           orbTlStop: "⏸ ×600",
@@ -3872,11 +3872,11 @@
           liveTagLive: "🛰 dữ liệu thực",
           liveTagModel: "📐 mô hình theo mùa",
           liveLoading: "Đang tải dữ liệu thực…",
-          liveFailed: "Không tải được dữ liệu thực — đang dùng hình mô phỏng",
-          liveCloudsCredit: "Mây thực: NASA GIBS ({layer}), cập nhật {date}",
-          liveAuroraCredit: "Cực quang: NOAA SWPC OVATION {time} UTC • Kp {kp}",
+          liveFailed: "Chế độ ngoại tuyến",
+          liveCloudsCredit: "Mây trực tiếp ({date})",
+          liveAuroraCredit: "Cực quang {time} UTC • Kp {kp}",
           liveAuroraNowOnly: "Cực quang thực chỉ có cho hiện tại",
-          liveSunCredit: "Mặt Trời: NOAA SWPC • tia X {cls} • {n} vùng hoạt động",
+          liveSunCredit: "Mặt Trời • tia X {cls} • {n} vùng hoạt động",
           liveSources: "Nguồn dữ liệu thực",
           marsCaps: "Chỏm băng: Bắc tới ~{n}°N, Nam tới ~{s}°S",
           marsDustSeason: "Mùa bão bụi (Ls 180–330): khả năng cao",
@@ -3893,7 +3893,7 @@
           moonPhWaningGibbous: "Trăng khuyết cuối tháng",
           moonPhLastQuarter: "Bán nguyệt cuối tháng",
           moonPhWaningCrescent: "Lưỡi liềm cuối tháng",
-          orbMoonsModel: "vị trí vệ tinh minh hoạ",
+          orbMoonsModel: "",
           orbFeatLonApprox: "kinh độ chi tiết: ước lượng",
           ckGyroOn: "Xoay ĐT: ON", ckGyroOff: "Xoay ĐT",
           ckDragOrbit: "🪐 Xoay quanh", ckDragLook: "👀 Nhìn quanh",
@@ -4217,7 +4217,7 @@
           uniUnitYr: "years", uniUnitMyr: "million years", uniUnitGyr: "billion years",
           uniDist: "Distance", uniType: "Type", uniFromSun: "From the Sun",
           uniTypeStar: "Star", uniTypeGalaxy: "Galaxy", uniTypeBh: "Supermassive black hole", uniTypeCluster: "Galaxy cluster",
-          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region (illustrative)", uniTypeArm: "Spiral arm (illustrative)", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Trans-Neptunian object", uniTypeTnoCand: "Dwarf-planet candidate (new discovery)",
+          uniTypeGroup: "Galaxy group", uniTypeRegion: "Region", uniTypeArm: "Spiral arm", uniTypeYou: "Your position", uniTypeMoon: "Natural satellite", uniTypeSmall: "Thiên thể nhỏ", uniTypeTno: "Trans-Neptunian object", uniTypeTnoCand: "Dwarf-planet candidate (new discovery)",
           uniApprox: "Approximate value.", uniIllus: "Illustrative, not a measurement.",
           uniUnitLy: "light-years", uniUnitMly: "million light-years", uniUnitGly: "billion light-years", uniUnitKm: "km",
           uniFail: "This map level could not be drawn. Back to the Solar System.",
@@ -4272,10 +4272,10 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "(the disc turns as a whole: illustration)", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons · true positions", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown. Vondrák 2011 long-term precession.", sysMoonsApprox: "{n} main moons · true orbits, illustrative positions", sysFaintRings: "very faint rings, drawn brighter and wider so they can be seen", sysAxisShort: "axis", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes", sysAxesEvery: "⟂ Every planet\u2019s axis", sysTglAxesTip: "Show or hide the picked body\u2019s axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown.", sysMoonsApprox: "{n} main moons", sysFaintRings: "very faint rings, drawn brighter and wider so they can be seen", sysAxisShort: "axis", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes", sysAxesEvery: "⟂ Every planet\u2019s axis", sysTglAxesTip: "Show or hide the picked body\u2019s axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
-          m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years, so the outcome is far from certain. The arrow length is illustrative.",
+          m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years.",
           motionBtn: "🌀 Galactic trail",
           motionBtnOff: "🌀 Leave galactic trail",
           motionSpanLbl: "Length of the trails",
@@ -4356,7 +4356,7 @@
           sysCNum: "Amount",
           sysCUnit: "Unit",
           sysCCapped: "Fastest is 100 years per second",
-          sysCNote: "The ephemeris calendar covers 1600–2400. Within it a planet's surface only changes with day/night, seasons, axial tilt and the Moon's phase; continental drift takes millions of years and is not simulated. Type a negative speed to run backwards.",
+          sysCNote: "Calendar range: 1600–2400. Enter a negative speed to run backwards.",
           sysCU_minute: "minute",
           sysCU_minutes: "minutes",
           sysCU_hour: "hour",
@@ -4418,7 +4418,7 @@
           orbRtPaused: "⏱ Paused",
           orbRtToastOn: "Real positions, rotation and lighting",
           orbRtToastOff: "Stylised mode: free spin",
-          orbRtSuspended: "Illustrative effect — Real-time paused",
+          orbRtSuspended: "Real-time paused",
           orbRtNA: "Only for Solar System bodies at present-day epochs",
           orbTlPlay: "⏩ ×600",
           orbTlStop: "⏸ ×600",
@@ -4443,11 +4443,11 @@
           liveTagLive: "🛰 live data",
           liveTagModel: "📐 seasonal model",
           liveLoading: "Loading live data…",
-          liveFailed: "Live data unavailable — showing simulated look",
-          liveCloudsCredit: "Live clouds: NASA GIBS ({layer}), updated {date}",
-          liveAuroraCredit: "Aurora: NOAA SWPC OVATION {time} UTC • Kp {kp}",
+          liveFailed: "Offline view",
+          liveCloudsCredit: "Live clouds ({date})",
+          liveAuroraCredit: "Aurora {time} UTC • Kp {kp}",
           liveAuroraNowOnly: "Live aurora is only available for now",
-          liveSunCredit: "Sun: NOAA SWPC • X-ray {cls} • {n} active regions",
+          liveSunCredit: "Sun • X-ray {cls} • {n} active regions",
           liveSources: "Live data sources",
           marsCaps: "Caps reach ~{n}°N / ~{s}°S",
           marsDustSeason: "Dust-storm season (Ls 180–330): likely",
@@ -4464,7 +4464,7 @@
           moonPhWaningGibbous: "Waning gibbous",
           moonPhLastQuarter: "Last quarter",
           moonPhWaningCrescent: "Waning crescent",
-          orbMoonsModel: "illustrative moon positions",
+          orbMoonsModel: "",
           orbFeatLonApprox: "feature longitude: approximate",
           ckGyroOn: "Gyro: ON", ckGyroOff: "Phone Gyro",
           ckDragOrbit: "🪐 Orbit", ckDragLook: "👀 Look around",
@@ -9211,11 +9211,9 @@
           const isVi = state.lang === "vi";
           const place = (st.birthContext && st.birthContext.place) || "";
           const cert = (st.birthContext && st.birthContext.certainty) || "exact";
-          const label = cert === "illustrative"
-            ? (isVi ? "giờ minh họa" : "illustrative hour")
-            : cert === "estimated"
-              ? (isVi ? "giờ ước lượng" : "estimated hour")
-              : (isVi ? "mô phỏng tại nơi sinh" : "simulated at birthplace");
+          const label = cert === "estimated"
+            ? (isVi ? "giờ ước lượng" : "estimated hour")
+            : (isVi ? "tại nơi sinh" : "at birthplace");
           if (typeof showToast === "function") {
             showToast(isVi
               ? `🌌 Bầu trời lúc sinh${place ? " · " + place : ""} (${label})`
@@ -10796,7 +10794,7 @@
             else orbitTxt = t("craftOrbitHelio").replace("{r}", fmtDec(st.rAU, st.rAU >= 100 ? 1 : 3)).replace("{lt}", SC.lightTimeText(st.rAU, state.lang));
             acc = SC.badgeInfo(st, state.lang);
             if (cs.loading && (c.kind === "leo" || c.kind === "heo")) acc = { key: acc.key, text: acc.text + " • " + t("craftLoading") };
-            if (st.accuracy === "live" || st.accuracy === "cached") credit = t("craftCredit");
+            credit = "";
           }
           if (c.kind === "leo" && !cs.loading) pass = craftPassText(c.id);
         }
@@ -12525,10 +12523,7 @@
           if (meta) {
             setTxt("det-sound-title", `${meta.icon} ${isEn ? meta.nameEn : meta.nameVi}`);
             const badge = $("det-sound-badge");
-            if (badge) {
-              badge.classList.toggle("hidden", meta.provenance !== "illustrative");
-              badge.textContent = t32("audProvTag", isEn ? "Illustrative" : "Minh hoạ");
-            }
+            if (badge) badge.classList.add("hidden");
             setTxt("det-sound-desc", isEn ? meta.descEn : meta.descVi);
             setTxt("det-sound-method", A.methodFor ? A.methodFor(snd, state.lang) : (isEn ? meta.methodEn : meta.methodVi));
             const btn = $("det-btn-cosmic-sound");
@@ -12700,9 +12695,8 @@
               setTxt("det-orbit", isEn ? (ap.dayOrbitEn || "--") : (ap.dayOrbitVi || "--"));
               setTxt("det-atmo", isEn ? (ap.atmosphereEn || "--") : (ap.atmosphereVi || "--"));
               setTxt("det-life-potential", isEn ? (ap.lifeNoteEn || "--") : (ap.lifeNoteVi || "--"));
-              const mapNote = obj.id === "Pluto" ? t("nhMapNote") : "";   // SKY-159
-              { const el = $("det-map-note"); if (el) el.classList.toggle("hidden", !mapNote); }
-              setTxt("det-map-note", mapNote);
+              { const el = $("det-map-note"); if (el) el.classList.add("hidden"); }
+              setTxt("det-map-note", "");
             }
           }
 
@@ -12827,7 +12821,6 @@
               : (isEn ? "Illustrative model" : "Minh họa");
           if (!qd.hasSpecificModel) {
             qBody.innerHTML = [
-              `<p class="text-[12px] font-mono text-gold">[${escapeHtml(kindLbl)}]</p>`,
               `<p class="text-ivory/90">${escapeHtml(qd.reaction)}</p>`,
               `<p class="text-[12px] font-mono text-gold">Chandrasekhar: ${qd.chandrasekharMsun} M☉ • TOV: ${escapeHtml(qd.tovRangeMsun)}</p>`,
               `<p class="text-[12px] text-ivory/85">${escapeHtml(qd.thresholdNote)}</p>`,
@@ -12839,7 +12832,7 @@
                   : `Đỉnh Gamow E₀ = ${qd.gamowKev.toFixed(1)} keV vs Nhiệt k_B T = ${qd.thermalKev.toFixed(2)} keV (Xuyên hầm ${qd.tunnelRatio.toFixed(1)}×)`)
               : (isEn ? "Relativistic horizon (no thermal nuclear fusion core)" : "Chân trời sự kiện tương đối tính (không có phản ứng nhiệt hạch)");
             qBody.innerHTML = [
-              `<p><span class="text-[12px] font-mono text-gold">[${escapeHtml(kindLbl)}]</span> <span class="text-muted">${isEn ? "Mechanism:" : "Cơ chế:"}</span> <span class="text-ivory font-semibold">${escapeHtml(qd.reaction)}</span></p>`,
+              `<p><span class="text-muted">${isEn ? "Mechanism:" : "Cơ chế:"}</span> <span class="text-ivory font-semibold">${escapeHtml(qd.reaction)}</span></p>`,
               `<p class="font-mono text-[12px] text-jade">${escapeHtml(gamowLine)}</p>`,
               `<p class="text-[12px] font-mono text-gold">Chandrasekhar: ${qd.chandrasekharMsun} M☉ • TOV: ${escapeHtml(qd.tovRangeMsun)}</p>`,
               `<p class="text-[12px] text-ivory/85">${escapeHtml(qd.thresholdNote)}</p>`,
@@ -13205,7 +13198,7 @@
           setTxt("cos-ep-desc", L.desc);
           setTxt("cos-ep-src", t("cosSrc") + " " + ep.src);
           const tag = $("cos-ep-tag");
-          if (tag) { tag.hidden = !(ep.hypo || ep.approx); tag.textContent = ep.hypo ? t("cosHypo") : t("cosApprox"); tag.classList.toggle("cos-tag-hypo", !!ep.hypo); }
+          if (tag) tag.hidden = true;
         }
         const sl = $("cos-u"); if (sl && document.activeElement !== sl) sl.value = String(S.u);
         if (sl) sl.setAttribute("aria-valuetext", C.fmtTime(tt, state.lang) + " · " + L.name);
@@ -15449,7 +15442,7 @@
           return;
         } else if (hit.kind === "moon") {
           const m = window.SkyMoons && window.SkyMoons.byId(hit.id); if (!m) return;
-          o = { title: MOON_NAME(m.id), lines: [moonFacts(m, en) + ".", m.exact ? tr("Vị trí thật.", "True position.") : tr("Quỹ đạo thật; vị trí trên quỹ đạo là minh hoạ.", "Real orbit; the place on it is illustrative.")].concat(m.id === "Charon" ? [t("nhMapNote")] : []),
+          o = { title: MOON_NAME(m.id), lines: [moonFacts(m, en) + "."],
             actions: [{ id: "near", primary: true, label: tr("🔭 Xem gần", "🔭 Look closer"), run: () => skyMoonNear(m) }] };
         } else if (hit.kind === "planet") {
           const obj = find(hit.id), here = getCockpitRouteInfo().destObj; if (!obj || !here) return;
@@ -16641,7 +16634,7 @@
           const showFact = fxOn && orb.fxFactOpen;
           factEl.classList.toggle("hidden", !showFact);
           if (showFact) {
-            factEl.textContent = `${isEn ? curFx.captionEn : curFx.captionVi}\n${t("texCredits")}`;
+            factEl.textContent = isEn ? curFx.captionEn : curFx.captionVi;
             factEl.style.whiteSpace = "pre-line";
           }
         }
@@ -19601,14 +19594,9 @@
         setTxt("sys-card-earth", hasCz ? Math.round(it.cz).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN") + " km/s" : "");
         setTxt("sys-card-l-light", t("uniLookback"));
         setTxt("sys-card-light", hasLb ? t("uniLookbackFmt").replace("{t}", uniFmtYears(it.dist)) : "");
-        let ev = it.illustrative ? t("uniIllus") : (it.approx ? t("uniApprox") : "");
-        if (gt && it.dSrc) {
-          const cn = it.cluster ? ((CM.CLUSTERS.find((x) => x.id === it.cluster) || {})[state.lang === "en" ? "en" : "vi"] || it.cluster) : "";
-          ev = { lvdb: t("uniDistLv"), lit: t("uniDistLit"), cluster: t("uniDistCluster").replace("{c}", cn), z: t("uniDistZ"), zu: t("uniDistZu") }[it.dSrc] || ev;
-        }
-        if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN")) + (ev ? " • " + ev : "");
+        let ev = "";
+        if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN"));
         if (it.zoa) ev = t("uniZoa");
-        if (it.realData) ev = t("uniGalCredit");
         const motionCard = s.level === "neigh" && uniEpochCard(it);
         if (it.satPlane) { const sp = CM.satPlane(); if (sp) ev = t("satPlane").replace("{n}", String(sp.count)).replace("{rms}", String(Math.round(sp.rms / 1000))); }
         if (it.sgPlane) { const R = 1e7, st = CM.sgStats(R); if (st) ev = t("sgStat").replace("{r}", String(R / 1e6)).replace("{n}", String(st.n)).replace("{pct}", String(Math.round(st.ratio * 100))); }
@@ -19783,8 +19771,8 @@
         s.targetDist = Math.max(sysMinDist(), R / (wpp * Math.min(0.14 * ch, 0.34 * cw)));
         s.flyId = m.parent;   // the day side, as seen from the Sun-planet line
         showUniCard({ id: "moon:" + id, kind: "moon", vi: MOON_VI[id] || id, en: id, dist: 0, info: {
-          vi: moonFacts(m, false) + ". Một mặt luôn hướng về hành tinh. Kích thước đúng tỉ lệ, khoảng cách vẽ giãn ra; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "hình dạng và bề mặt: mô hình 3D của NASA/JPL-Caltech." : id === "Charon" ? t("nhMapNote") : "bề mặt là hình minh họa.") + (m.exact ? " Vị trí thật." : " Quỹ đạo thật, vị trí trên quỹ đạo là minh họa."),
-          en: moonFacts(m, true) + ". One face always to the planet. Size to scale, distance spread out; " + (window.SkyShapes && window.SkyShapes.MOONS[id] ? "shape and surface: the NASA/JPL-Caltech 3D model." : id === "Charon" ? t("nhMapNote") : "the surface is an illustration.") + (m.exact ? " True position." : " Real orbit, the place on it is illustrative."),
+          vi: moonFacts(m, false) + ". Một mặt luôn hướng về hành tinh.",
+          en: moonFacts(m, true) + ". One face always to the planet.",
         } });
         return true;
       }
@@ -20268,7 +20256,7 @@
           const nt = $("uni-note");
           if (nt) {
             const tiltOn = !!CM && state.sys.tiltUntil > performance.now();
-            const show = !!CM && (tiltOn || CM.levelIndex(lv) >= CM.levelIndex("galaxy"));
+            const show = !!CM && tiltOn;
             nt.classList.toggle("hidden", !show);
             if (show && tiltOn) {
               const tx = t("tiltNote").replace("{deg}", fmtDec(state.sys.tiltDeg, 1));
@@ -23308,12 +23296,12 @@
             : `🕰 Mốc sâu (${yrText}): Tuế sai & chuyển động riêng làm biến dạng rõ hình dáng các chòm sao.`;
         } else if (state.yearOffset !== 0) {
           note = isEn
-            ? `🕰 Year ${yrText}: Simulating Earth's 25,772-year precession & stellar proper motion.`
-            : `🕰 Năm ${yrText}: Đang mô phỏng Tuế sai trục Trái Đất (25.772 năm) và chuyển động riêng các sao.`;
+            ? `🕰 Year ${yrText}: Earth's 25,772-year precession & stellar proper motion.`
+            : `🕰 Năm ${yrText}: Tuế sai trục Trái Đất (25.772 năm) và chuyển động riêng các sao.`;
         } else {
           note = isEn
-            ? "Simulating Earth's 25,772-year axial precession + individual stellar proper motion (pmRA, pmDec)."
-            : "Mô phỏng Tuế sai trục Trái Đất (chu kỳ 25.772 năm) và chuyển động riêng thực tế của các ngôi sao.";
+            ? "Earth's 25,772-year axial precession + stellar proper motion."
+            : "Tuế sai trục Trái Đất (25.772 năm) và chuyển động riêng các sao.";
         }
         setTxt("tm-millennia-note", note);
         if (tmTransport) tmTransport.refresh();
@@ -25135,7 +25123,7 @@
         on("btn-meteor-burst", "click", () => {
           if (state.skyMode === "cockpit3d") setSkyMode("dome2d");
           spawnMeteorBurst(8);
-          showToast(state.lang === "en" ? "Meteor outburst launched!" : "Đã phóng đợt sao băng mô phỏng!");
+          showToast(state.lang === "en" ? "Meteor outburst launched!" : "Đã phóng đợt sao băng!");
         });
 
         on("btn-toggle-tools", "click", (e) => {
@@ -27126,7 +27114,7 @@
             const chips = items.map((it) => {
               const active = aud.physicsMode === it.id;
               const lbl = `${it.icon} ${isEn ? it.shortEn : it.shortVi}`;
-              const badge = it.provenance === "illustrative" ? `<span class="pl-aud-prov-pill">${escapeHtml(provLbl)}</span>` : "";
+              const badge = "";
               return `<button type="button" data-aud-mode="${escapeHtml(it.id)}" class="pl-aud-chip${active ? " is-active" : ""}" aria-pressed="${active ? "true" : "false"}"><span class="pl-aud-chip-label">${escapeHtml(lbl)}</span>${badge}</button>`;
             }).join("");
             return `<div class="pl-aud-group"><p class="pl-aud-group-title">${escapeHtml(titleTxt)}</p><div class="pl-aud-grid">${chips}</div></div>`;
@@ -27139,10 +27127,7 @@
           if (activeAudMeta) {
             setTxt("pl-aud-info-title", `${t32("audNowPlaying", isEn ? "Now playing:" : "Đang phát:")} ${activeAudMeta.icon} ${isEn ? activeAudMeta.nameEn : activeAudMeta.nameVi}`);
             const bEl = $("pl-aud-info-badge");
-            if (bEl) {
-              bEl.classList.toggle("hidden", activeAudMeta.provenance !== "illustrative");
-              bEl.textContent = t32("audProvTag", isEn ? "Illustrative" : "Minh hoạ");
-            }
+            if (bEl) bEl.classList.add("hidden");
             setTxt("pl-aud-info-desc", isEn ? activeAudMeta.descEn : activeAudMeta.descVi);
             setTxt("pl-aud-info-method", isEn ? activeAudMeta.methodEn : activeAudMeta.methodVi);
             const viewNgc = $("pl-aud-view-ngc7293");
@@ -27264,7 +27249,7 @@
         if (!P || !P.GUIDED_MISSIONS) return;
         const isPro = !L || L.getInfo().isPro;
         setTxt("missions-title", isEn ? "⚛ 5 Guided Physics Expeditions" : "⚛ 5 Chuyến Thám Hiểm Vật Lý");
-        setTxt("missions-sub", isEn ? "1-tap real relativistic & astrophysics simulations" : "Khởi chạy mô phỏng vật lý thực chỉ với 1 chạm");
+        setTxt("missions-sub", isEn ? "1-tap cosmic astrophysics missions" : "Khởi chạy 5 thám hiểm vũ trụ chỉ với 1 chạm");
         const box = $("missions-list");
         if (!box) return;
         box.innerHTML = P.GUIDED_MISSIONS.map((m) => {

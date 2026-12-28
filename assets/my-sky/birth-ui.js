@@ -117,7 +117,7 @@
     const timeInp = document.createElement("input");
     timeInp.type = "time";
     timeInp.value = (initial && initial.birthTime) || "";
-    mkField(txt(lang, "Giờ sinh (tùy chọn — bỏ trống = giờ minh họa)", "Birth time (optional — blank = illustrative)"), timeInp);
+    mkField(txt(lang, "Giờ sinh (tùy chọn)", "Birth time (optional)"), timeInp);
 
     const citySel = document.createElement("select");
     const cities = (BT && BT.OFFLINE_BIRTH_CITIES) || [];
@@ -311,11 +311,14 @@
 
     const note = document.createElement("p");
     note.style.cssText = "font-size:12px;color:#cbd2df;margin:4px 0 0;line-height:1.35";
-    note.textContent = bc.certainty === "illustrative"
-      ? txt(lang, "Giờ minh họa (chưa có giờ sinh chính xác).", "Illustrative hour (exact birth time not provided).")
-      : bc.certainty === "estimated"
-        ? txt(lang, "Giờ ước lượng theo khoảng giờ Chi.", "Estimated midpoint from Earthly Branch hour range.")
-        : txt(lang, "○ = vị trí lúc sinh · ● = vị trí tại thời điểm đang xem.", "○ = birth position · ● = current cursor position.");
+    if (bc.certainty === "illustrative") {
+      note.textContent = "";
+      note.hidden = true;
+    } else if (bc.certainty === "estimated") {
+      note.textContent = txt(lang, "Giờ ước lượng theo khoảng giờ Chi.", "Estimated midpoint from Earthly Branch hour range.");
+    } else {
+      note.textContent = txt(lang, "○ = vị trí lúc sinh · ● = vị trí tại thời điểm đang xem.", "○ = birth position · ● = current cursor position.");
+    }
     mount.appendChild(note);
   }
 

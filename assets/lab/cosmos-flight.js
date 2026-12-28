@@ -590,8 +590,8 @@
       }[sp.regime];
       const why = ms.id === "lani"
         ? L(
-          "Laniakea (Tully & cs. 2014, Nature · ĐH Hawaii): lưu vực dòng vận tốc rộng ~520 triệu năm ánh sáng, chứa ~100.000 thiên hà lớn (~10¹⁷ M☉). Sợi vàng cam minh họa dòng chảy đổ về Vật Hút Lớn (Norma), sợi xanh là lưu vực lân cận; chấm đỏ là Dải Ngân Hà ở vùng rìa (phóng to minh họa). Không liên kết hấp dẫn vĩnh viễn; Cosmicflows-4 (2024) gợi ý nó có thể thuộc lưu vực Shapley lớn hơn.",
-          "Laniakea (Tully et al. 2014, Nature · Univ. of Hawaii): a ~520 Mly velocity basin holding ~100,000 large galaxies (~10¹⁷ M☉). Golden streams illustrate flows converging on the Great Attractor (Norma), outer blue streams trace neighboring basins, and the red dot marks the Milky Way on the outskirts (enlarged). Not permanently bound; Cosmicflows-4 (2024) suggests it may lie within the larger Shapley basin."
+          "Laniakea: lưu vực dòng vận tốc rộng ~520 triệu năm ánh sáng, chứa ~100.000 thiên hà lớn (~10¹⁷ M☉). Sợi vàng cam là dòng chảy đổ về Vật Hút Lớn (Norma), sợi xanh là lưu vực lân cận; chấm đỏ là vị trí Dải Ngân Hà ở vùng rìa.",
+          "Laniakea: a ~520 Mly velocity basin holding ~100,000 large galaxies (~10¹⁷ M☉). Golden streams trace flows converging on the Great Attractor (Norma), outer blue streams trace neighboring basins, and the red dot marks the Milky Way on the outskirts."
         )
         : ms.id === "horizon"
           ? L(
@@ -599,8 +599,8 @@
             "Beyond the ~46.5 Gly particle horizon, light has not had time to reach Earth since the Big Bang, so the exterior is rendered as pure black cosmic void with no Milky Way or foreground star backdrop. Dark energy limits our cosmic event horizon to ~16.5 Gly."
           )
           : L(
-            "Tái sử dụng bản đồ SkyCosmicMap. Khi vượt Mach 1 có sóng nén âm thanh; gần c có co độ dài Lorentz γ và dịch xanh Doppler. Vũ trụ giãn nở tăng tốc khiến chân trời sự kiện chỉ ~16,5 tỷ ly.",
-            "Built on SkyCosmicMap. Crossing Mach 1 creates a sonic shock cone; near c relativistic aberration & Lorentz γ take over. Dark energy limits our cosmic event horizon to ~16.5 Gly."
+            "Khi vượt Mach 1 có sóng nén âm thanh; gần c có co độ dài Lorentz γ và dịch xanh Doppler. Vũ trụ giãn nở tăng tốc khiến chân trời sự kiện chỉ ~16,5 tỷ ly.",
+            "Crossing Mach 1 creates a sonic shock cone; near c relativistic aberration & Lorentz γ take over. Dark energy limits our cosmic event horizon to ~16.5 Gly."
           );
       return {
         big: L(`${fmtDist(st.distLy, n)} · ${ms.vi}`, `${fmtDist(st.distLy, n)} · ${ms.en}`),

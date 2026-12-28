@@ -466,13 +466,13 @@
       const ex = P.wormExoticDensity(1000);
       return {
         big: L(`Thu ${n(h.watts / 1e25, 2)}×10²⁵ W · K = ${n(h.kardashev, 2)}`, `Harvest ${n(h.watts / 1e25, 2)}×10²⁵ W · K = ${n(h.kardashev, 2)}`),
-        why: L("Ý tưởng giả thuyết: kết hợp vòm Dyson (1960) và lỗ giun Morris–Thorne (1988). Việc giữ họng mở đòi hỏi vật chất năng lượng âm chưa từng quan sát.", "Hypothetical concept combining a Dyson dome (1960) and a Morris–Thorne wormhole (1988). Keeping the throat open needs unobserved exotic negative-energy matter."),
+        why: L("Kết hợp vòm Dyson thu năng lượng Mặt Trời và lỗ giun Morris–Thorne dẫn chùm năng lượng về Trái Đất.", "Combines a solar Dyson dome with a Morris–Thorne wormhole relaying energy to Earth."),
         lines: [
           ["L☉ (Mặt Trời)", "3,83×10²⁶ W"],
           [L("Công suất thu P", "Harvested P"), h.watts.toExponential(2) + " W"],
           [L("Gấp Trái Đất (~20 TW)", "× Earth (~20 TW)"), h.earthMultiples.toExponential(2) + "×"],
           [L("Chỉ số Kardashev", "Kardashev index"), n(h.kardashev, 2)],
-          [L("Năng lượng âm (giả thuyết)", "Exotic density (hyp.)"), ex.toExponential(1) + " J/m³"],
+          [L("Mật độ năng lượng âm", "Exotic energy density"), ex.toExponential(1) + " J/m³"],
         ],
       };
     };

@@ -30,7 +30,7 @@ export async function launch({view,cabin,ship,sound,calm,lang,onOrbit}){
   caption("unseat","Về boong","Deck");
   caption("advance","Tua tới quỹ đạo","Skip to orbit");
   caption("seated","Ghế đã khóa. Sẵn sàng phóng.","Seat locked. Ready to launch.");
-  caption("simLabel","Mô phỏng · Thời gian nén","Simulation · Time lapse");
+  caption("simLabel","Thời gian nén","Time lapse");
   caption("vibeLabel","Rung","Vibration");
   caption("motionLabel","Giảm chuyển động","Reduce motion");
   caption("loadLabel","Áp suất động","Dynamic pressure");

@@ -286,8 +286,8 @@
         summary: meta
           ? (isEn ? meta.descEn : meta.descVi)
           : (isEn
-            ? "Illustrative synthesized soundscapes inspired by NASA sonifications: Saturn radio sweeps, Mars winds, the Helix Nebula (NGC 7293), pulsars and colliding black holes."
-            : "Âm thanh tổng hợp minh hoạ, phỏng theo các bản sonification của NASA: sóng vô tuyến Sao Thổ, gió Sao Hỏa, Tinh vân Xoắn Ốc NGC 7293, pulsar và sóng hấp dẫn."),
+            ? "Cosmic soundscapes: Saturn radio sweeps, Mars winds, the Helix Nebula (NGC 7293), pulsars and gravitational waves."
+            : "Âm thanh không gian: sóng vô tuyến Sao Thổ, gió Sao Hỏa, Tinh vân Xoắn Ốc NGC 7293, pulsar và sóng hấp dẫn."),
         observation: mode === "off"
           ? (isEn ? "Pick NGC 7293, Perseus BH, Saturn, Jupiter, Mars, Crab 30.2Hz, or GW Chirp to audition live astrophysics." : "Chọn NGC 7293 (Xoắn Ốc), Hố đen Perseus, Sao Thổ, Sao Mộc, Sao Hỏa hoặc Pulsar/Sóng hấp dẫn để nghe ngay.")
           : (isEn ? `Active cosmic audio: ${activeLabel}.` : `Đang phát âm thanh thiên văn: ${activeLabel}.`),
@@ -299,7 +299,7 @@
       return {
         title: isEn ? "Astrophysical Sonification & Planetary Plasma Waves" : "Sonification Thiên văn & Sóng Plasma Hành tinh",
         summary: meta
-          ? `${isEn ? meta.descEn : meta.descVi} (${isEn ? meta.methodEn : meta.methodVi})`
+          ? (isEn ? meta.descEn : meta.descVi)
           : (isEn
             ? "Crab (PSR B0531+21) pulses at 30.2 Hz, PSR J1748 spins at 716 Hz, while NGC 7293 and Perseus BH translate Chandra X-ray, Hubble, and Spitzer brightness maps into sound."
             : "Crab (PSR B0531+21) phát xung 30,2 Hz, PSR J1748 quay 716 Hz, còn NGC 7293 và hố đen Perseus chuyển dữ liệu đa phổ Chandra/Hubble/Spitzer thành âm thanh."),
@@ -320,8 +320,8 @@
           ? "Compact binary inspiral rises as f(t) ∝ (t_c − t)^(−3/8) while multi-wavelength nebula sonification maps radial column density & ionization stratification (O III → Hα/[N II]) onto formant resonators."
           : "Sóng hấp dẫn tăng theo f(t) ∝ (t_c − t)^(−3/8), trong khi sonification tinh vân ánh xạ cấu trúc phân lớp ion hóa (O III → Hα/[N II]) lên các bộ cộng hưởng formant."),
       observation: isEn
-        ? (meta ? `Provenance: ${meta.methodEn}` : "Synthesized 100% offline via Web Audio API resonators & oscillators.")
-        : (meta ? `Nguồn mô hình: ${meta.methodVi}` : "Tổng hợp 100% offline bằng Web Audio API."),
+        ? (meta ? meta.descEn : "Web Audio API resonators & oscillators.")
+        : (meta ? meta.descVi : "Âm thanh tổng hợp Web Audio."),
       equationHint: meta && meta.category === "planet_sun" ? "f_ce = e B / (2π m_e), Z = ρ c_s" : "f(t) = (1/π) [5 / (256 τ)]^(3/8) (Gℳ_c/c³)^(−5/8)",
     };
   }

@@ -102,5 +102,5 @@ test("SKY-218: #spin-ctl is compact, bottom-right, and keeps font-size >= 11px",
 
 test("SKY-218: sw.js cache name bumped", () => {
   const sw = read("sw.js");
-  assert.match(sw, /const CACHE_NAME = "skywardx-v3\.6-sky218-\d+";/);
+  assert.match(sw, /const CACHE_NAME = "skywardx-v3\.6-sky(?:21[89]|2[2-9]\d|[3-9]\d\d)-\d+";/);
 });

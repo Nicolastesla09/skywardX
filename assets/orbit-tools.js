@@ -19,7 +19,7 @@ window.SkyOrbitTools = function (doc, sync) {
     dialog.showModal();
     sync();
   }
-  function update(active,en) {
+  function update(active,en,opts) {
     rail.classList.toggle("orbit-tools",active);
     trigger.setAttribute("aria-controls",active?dialog.id:"sky-rail-scroll");
     if(!active){
@@ -27,13 +27,14 @@ window.SkyOrbitTools = function (doc, sync) {
       trigger.removeAttribute("aria-haspopup");
       return;
     }
-    const label=en?"View settings":"Tùy chọn";
+    const word=(opts&&opts.toolsLabel)||(en?"Tools":"Công cụ");
+    const label="☰ "+word;
     trigger.textContent=label;
-    trigger.setAttribute("aria-label",label);
+    trigger.setAttribute("aria-label",word);
     trigger.setAttribute("aria-haspopup","dialog");
     trigger.setAttribute("aria-expanded",String(dialog.open));
-    byId("orbit-tools-title").textContent=en?"Planet view":"Góc nhìn hành tinh";
-    byId("orbit-tools-close").setAttribute("aria-label",en?"Close":"Đóng");
+    byId("orbit-tools-title").textContent=word;
+    byId("orbit-tools-close").setAttribute("aria-label",(opts&&opts.closeLabel)||(en?"Close":"Đóng"));
   }
   dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
   dialog.addEventListener("click",e=>{

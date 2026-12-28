@@ -14,7 +14,7 @@
         "Kéo để nhìn quanh, chụm hai ngón để phóng to, và chạm vào một ngôi sao hay hành tinh để mở hồ sơ của nó.",
         "Ô tìm kiếm trên cùng tìm được sao, hành tinh, thiên hà và chòm sao.",
         "Các nút “Tinh Cầu”, “Vòm Trời”, “Du hành”, “Bề Mặt” và “Bản đồ vũ trụ” đổi cách xem, từ bầu trời đêm đến bay giữa vũ trụ.",
-        "Nút “Giờ” đưa bạn tới thời điểm khác, còn nút “Lớp” bật hoặc tắt chòm sao, nhãn, khí quyển và AR.",
+        "Nút “Giờ” đưa bạn tới thời điểm khác, còn nút “Công cụ” bật hoặc tắt chòm sao, nhãn, khí quyển và AR.",
         "Muốn bắt đầu nhanh, hãy chạm “5 Thám Hiểm” hoặc “Chuyện vũ trụ” ở hàng dưới cùng.",
       ],
       en: [
@@ -22,7 +22,7 @@
         "Drag to look around, pinch to zoom, and tap a star or planet to open its profile.",
         "The search box at the top finds stars, planets, galaxies and constellations.",
         "The “3D Sphere”, “Sky Dome”, “Cockpit”, “Surface” and “Universe map” buttons change the view, from the night sky to flying through space.",
-        "“Time” takes you to another moment, and “Layers” turns constellations, labels, atmosphere and AR on or off.",
+        "“Time” takes you to another moment, and “Tools” turns constellations, labels, atmosphere and AR on or off.",
         "For a quick start, tap “5 Missions” or “Cosmic stories” in the bottom row.",
       ],
     },
@@ -44,16 +44,16 @@
       ],
     },
     layers: {
-      title: { vi: "Lớp hiển thị và AR", en: "Layers and AR" },
+      title: { vi: "Công cụ và AR", en: "Tools and AR" },
       vi: [
-        "Bảng Lớp chọn những gì hiện trên bầu trời.",
+        "Bảng Công cụ chọn những gì hiện trên bầu trời.",
         "Bật hoặc tắt “Chòm sao”, “Nhãn”, vệ tinh và “Khí quyển” để bầu trời dễ nhìn hơn.",
         "Nút “AR” dùng la bàn và cảm biến của điện thoại: giơ máy lên trời, bản đồ xoay theo hướng bạn nhìn.",
         "Nếu bản đồ lệch so với trời thật, hãy dùng “Căn AR Mặt Trời / Trăng” khi Mặt Trời hoặc Mặt Trăng đang ở trên trời.",
         "Khi ngắm sao ngoài trời ban đêm, bật “Đèn Đỏ Đêm” để mắt không bị chói.",
       ],
       en: [
-        "The Layers panel chooses what appears on the sky.",
+        "The Tools panel chooses what appears on the sky.",
         "Turn “Constellations”, “Labels”, satellites and “Atmosphere” on or off to keep the sky easy to read.",
         "“AR” uses your phone's compass and motion sensors: hold the phone up and the map turns with you.",
         "If the map drifts from the real sky, use “Align Sun / Moon” while the Sun or Moon is up.",

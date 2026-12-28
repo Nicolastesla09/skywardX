@@ -1,7 +1,7 @@
 /* The surface viewer gets one launcher. Existing controls live in a modal sheet while it is open. */
 #sky-right-rail.orbit-tools #sky-right-orbit-group,
 #sky-right-rail.orbit-tools #btn-lab {display:none!important}
-#sky-right-rail.orbit-tools #btn-rail-more {min-height:48px;min-width:48px;font-size:14px}
+#sky-right-rail.orbit-tools #btn-rail-more {min-height:36px;min-width:44px;font-size:12px}
 #orbit-tools {
   width:min(96vw,460px);max-width:none;max-height:85dvh;overflow:auto;
   margin:auto auto max(10px,env(safe-area-inset-bottom));padding:16px;

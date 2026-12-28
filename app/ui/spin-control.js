@@ -32,7 +32,7 @@
         const t = TEXT[m.lang === "en" ? "en" : "vi"];
         el.setAttribute("aria-label", t.group);
         q(".spc-period").textContent = m.period;
-        q(".spc-speed").textContent = m.speed.replace(" • ", "\n");
+        q(".spc-speed").textContent = m.speed;
         q(".spc-chip").textContent = t.chip;
         q(".spc-chip").hidden = !m.chip;
         q('[data-spin="slower"]').setAttribute("aria-label", t.slower);

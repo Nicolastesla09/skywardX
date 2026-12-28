@@ -156,3 +156,31 @@ test("SKY-201: Laniakea velocity streamlines, Milky Way outskirts geometry, meta
   assert.match(lc.vi, /Laniakea.*520.*100\.000.*Norma.*Shapley/);
   assert.match(lc.en, /Laniakea.*520.*100,000.*Norma.*Shapley/);
 });
+
+test("SKY-213: cosmos flight fades Milky Way, foreground stars, and warp streaks to pure void outside the galaxy", () => {
+  const src = text("assets/lab/cosmos-flight.js");
+  const cfMod = { exports: {} };
+  new Function("module", "window", src)(cfMod, { LabPhysics: P });
+  const bw = cfMod.exports.backdropWeights;
+  assert.equal(typeof bw, "function", "backdropWeights exported");
+
+  for (const logD of [-10.5, -3.8, 0.63]) {
+    assert.deepEqual(bw(logD), { milky: 1, stars: 1 }, `full backdrop inside galaxy at logD=${logD}`);
+  }
+  const mid1 = bw(3.2);
+  assert.ok(mid1.milky > 0 && mid1.milky < 1, "milky fading at logD=3.2");
+  assert.equal(mid1.stars, 1, "stars still full at logD=3.2");
+
+  const mid2 = bw(3.8);
+  assert.equal(mid2.milky, 0, "milky faded out at logD=3.8");
+  assert.ok(mid2.stars > 0 && mid2.stars < 1, "stars fading at logD=3.8");
+
+  for (const logD of [4.43, 6.40, 8.34, 10.67]) {
+    assert.deepEqual(bw(logD), { milky: 0, stars: 0 }, `pure void outside galaxy at logD=${logD}`);
+  }
+
+  assert.match(src, /uMilkyFade/);
+  assert.match(src, /uStarFade/);
+  assert.match(src, /vec4\(0\.0,\s*0\.0,\s*0\.0,\s*1\.0\)/);
+  assert.match(src, /streakAmt[\s\S]*bw\.stars/);
+});

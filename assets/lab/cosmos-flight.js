@@ -4,10 +4,12 @@
    -> escape velocity -> relativistic beta -> gamma > 1e10, with live aberration & Doppler shift. */
 (function () {
   "use strict";
-  const T = window.THREE, K = window.FilmKit, P = window.LabPhysics, FX = window.LabFX, CM = window.SkyCosmicMap;
+  const G = typeof window !== "undefined" ? window : globalThis;
+  const T = G.THREE, K = G.FilmKit, P = G.LabPhysics, FX = G.LabFX, CM = G.SkyCosmicMap;
+  const HORIZON_LY = (P && P.HORIZON_LY) ? P.HORIZON_LY : 46.5e9;
   const L = (vi, en) => ({ vi, en });
   const LOG_MIN = -10.9; // ~120 km LEO in light-years
-  const LOG_MAX = Math.log10(P.HORIZON_LY); // ~10.667
+  const LOG_MAX = Math.log10(HORIZON_LY); // ~10.667
 
   const JUMP_LY = {
     earth: 1.5e-9,
@@ -16,7 +18,7 @@
     galaxy: 26673,
     andromeda: 2.54e6,
     lani: 2.2e8,
-    horizon: P.HORIZON_LY,
+    horizon: HORIZON_LY,
   };
 
   const SPEED_PRESETS = [
@@ -84,6 +86,18 @@
     return s(up) * s(dn);
   }
 
+  function smoothstep(edge0, edge1, x) {
+    const t = Math.min(1, Math.max(0, (x - edge0) / Math.max(1e-5, edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  function backdropWeights(logD) {
+    return {
+      milky: 1 - smoothstep(2.6, 3.8, logD),
+      stars: 1 - smoothstep(3.2, 4.4, logD),
+    };
+  }
+
   function buildFast(ctx) {
     const back = new T.Scene(), front = new T.Scene();
     const S = { back, front, expo: 1.0, bloom: 0.11, labels: [], fade: 1 };
@@ -99,14 +113,14 @@
       coneAlpha: 0,
     };
 
-    // Relativistic starfield & aberration backdrop
-    const skyU = { uInv: ctx.inv, uA: { value: null }, uB: { value: 0 }, uG: { value: 1 }, uT: { value: 0 } };
+    // Relativistic starfield & aberration backdrop (fades to pure void outside the galaxy)
+    const skyU = { uInv: ctx.inv, uA: { value: null }, uB: { value: 0 }, uG: { value: 1 }, uT: { value: 0 }, uMilkyFade: { value: 1 }, uStarFade: { value: 1 } };
     back.add(K.full(K.mat({
       depthTest: false, depthWrite: false, uniforms: skyU,
       vertexShader: "uniform mat4 uInv; out vec3 d; void main(){ vec4 p = uInv * vec4(position.xy, 1., 1.); d = p.xyz / p.w; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
         in vec3 d; out vec4 o;
-        uniform sampler2D uA; uniform float uB, uG, uT;
+        uniform sampler2D uA; uniform float uB, uG, uT, uMilkyFade, uStarFade;
         vec3 sky(sampler2D s, vec3 q){ q = normalize(q); vec2 t = vec2(atan(q.z, q.x) * .15915494 + .5, asin(clamp(q.y, -1., 1.)) * .31830989 + .5); vec3 c = textureLod(s, t, 0.).rgb; return c * c * 1.3; }
         float h1(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
         vec3 dots(vec3 n){
@@ -124,6 +138,10 @@
           return s;
         }
         void main(){
+          if (uMilkyFade <= 0.001 && uStarFade <= 0.001) {
+            o = vec4(0.0, 0.0, 0.0, 1.0);
+            return;
+          }
           vec3 n = normalize(d);
           float c = -n.z;
           float b = clamp(uB, 0., 0.9999);
@@ -132,7 +150,7 @@
           vec2 t = length(n.xy) > 1e-5 ? normalize(n.xy) : vec2(1., 0.);
           vec3 r = vec3(t * sn, -q);
           float D = 1. / max(1e-4, uG * (1. - b * c));
-          vec3 s = sky(uA, vec3(r.z, r.y, r.x)) * 0.35 + dots(r) * 0.85;
+          vec3 s = sky(uA, vec3(r.z, r.y, r.x)) * (0.35 * uMilkyFade) + dots(r) * (0.85 * uStarFade);
           float l = dot(s, vec3(.3, .55, .15)), x = log2(max(D, 1e-4));
           vec3 shift = mix(s, x > 0. ? l * vec3(.52, .80, 1.65) : l * vec3(1.65, .42, .12), clamp(abs(x) * 0.72, 0., 0.9));
           float vis = x > 0. ? min(pow(D, 1.05), 3.0) * exp(-max(x - 2.2, 0.) * 0.5) : pow(D, 2.8);
@@ -575,10 +593,15 @@
           "Laniakea (Tully & cs. 2014, Nature · ĐH Hawaii): lưu vực dòng vận tốc rộng ~520 triệu năm ánh sáng, chứa ~100.000 thiên hà lớn (~10¹⁷ M☉). Sợi vàng cam minh họa dòng chảy đổ về Vật Hút Lớn (Norma), sợi xanh là lưu vực lân cận; chấm đỏ là Dải Ngân Hà ở vùng rìa (phóng to minh họa). Không liên kết hấp dẫn vĩnh viễn; Cosmicflows-4 (2024) gợi ý nó có thể thuộc lưu vực Shapley lớn hơn.",
           "Laniakea (Tully et al. 2014, Nature · Univ. of Hawaii): a ~520 Mly velocity basin holding ~100,000 large galaxies (~10¹⁷ M☉). Golden streams illustrate flows converging on the Great Attractor (Norma), outer blue streams trace neighboring basins, and the red dot marks the Milky Way on the outskirts (enlarged). Not permanently bound; Cosmicflows-4 (2024) suggests it may lie within the larger Shapley basin."
         )
-        : L(
-          "Tái sử dụng bản đồ SkyCosmicMap. Khi vượt Mach 1 có sóng nén âm thanh; gần c có co độ dài Lorentz γ và dịch xanh Doppler. Vũ trụ giãn nở tăng tốc khiến chân trời sự kiện chỉ ~16,5 tỷ ly.",
-          "Built on SkyCosmicMap. Crossing Mach 1 creates a sonic shock cone; near c relativistic aberration & Lorentz γ take over. Dark energy limits our cosmic event horizon to ~16.5 Gly."
-        );
+        : ms.id === "horizon"
+          ? L(
+            "Bên ngoài chân trời hạt ~46,5 tỷ năm ánh sáng, ánh sáng chưa kịp tới Trái Đất kể từ Vụ Nổ Lớn nên vùng ngoài được vẽ là khoảng không đen tuyệt đối — không có Dải Ngân Hà hay nền sao tiền cảnh. Vũ trụ giãn nở tăng tốc khiến chân trời sự kiện chỉ ~16,5 tỷ ly.",
+            "Beyond the ~46.5 Gly particle horizon, light has not had time to reach Earth since the Big Bang, so the exterior is rendered as pure black cosmic void with no Milky Way or foreground star backdrop. Dark energy limits our cosmic event horizon to ~16.5 Gly."
+          )
+          : L(
+            "Tái sử dụng bản đồ SkyCosmicMap. Khi vượt Mach 1 có sóng nén âm thanh; gần c có co độ dài Lorentz γ và dịch xanh Doppler. Vũ trụ giãn nở tăng tốc khiến chân trời sự kiện chỉ ~16,5 tỷ ly.",
+            "Built on SkyCosmicMap. Crossing Mach 1 creates a sonic shock cone; near c relativistic aberration & Lorentz γ take over. Dark energy limits our cosmic event horizon to ~16.5 Gly."
+          );
       return {
         big: L(`${fmtDist(st.distLy, n)} · ${ms.vi}`, `${fmtDist(st.distLy, n)} · ${ms.en}`),
         why,
@@ -637,21 +660,32 @@
           const dLy = (dEarthS * sp.v) / P.LY;
           st.shipSec += dShipS;
           st.earthSec += dEarthS;
-          st.distLy = Math.min(P.HORIZON_LY, st.distLy + dLy);
+          st.distLy = Math.min(HORIZON_LY, st.distLy + dLy);
           st.logD = Math.max(LOG_MIN, Math.log10(Math.max(1e-12, st.distLy)));
+        }
+        if (st.distLy >= HORIZON_LY * 0.998 || st.logD >= LOG_MAX - 1e-4) {
+          st.logD = LOG_MAX;
+          st.distLy = HORIZON_LY;
+          st.flying = false;
+          ctx.refresh();
         }
       }
 
       const logD = st.logD;
+      const bw = backdropWeights(logD);
       const wLaniPre = layerWeight(logD, 7.0, 7.8, 9.0, 9.8);
       const effB = (st.flying && wLaniPre < 0.3) ? Math.min(0.9995, sp.beta) : Math.min(0.9995, sp.beta) * (st.flying ? 0.25 : 0.08);
       const effG = 1 / Math.sqrt(Math.max(1e-8, 1 - effB * effB));
       skyU.uB.value = effB;
       skyU.uG.value = Math.min(1e4, effG);
       skyU.uT.value = t;
+      skyU.uMilkyFade.value = bw.milky;
+      skyU.uStarFade.value = bw.stars;
+      S.bloom = 0.035 + 0.075 * (1 - smoothstep(8.0, 9.6, logD));
 
-      // Dynamic warp streaks scaled smoothly by speed
-      const streakAmt = st.flying ? K.clamp((st.u - 0.08) * 1.4, 0, 0.85) : 0;
+      // Dynamic warp streaks fade out outside the galaxy and stop at the particle horizon
+      const atHorizon = st.distLy >= HORIZON_LY * 0.998;
+      const streakAmt = (st.flying && !atHorizon) ? K.clamp((st.u - 0.08) * 1.4, 0, 0.85) * bw.stars : 0;
       stMat.uniforms.uA.value = streakAmt;
       stMat.uniforms.uBlue.value = K.clamp((sp.beta - 0.1) * 1.5, 0, 1);
       streaks.visible = streakAmt > 0.02;
@@ -788,11 +822,14 @@
     return S;
   }
 
-  window.LabCosmosFlight = {
+  const exp = {
     id: "fast",
     kind: "mod",
     icon: "M12 12L3 5M12 12l9-7M12 12L3 19M12 12l9 7M12 12V4M12 12v8",
     name: L("Gần tốc độ ánh sáng", "Near the speed of light"),
     build: buildFast,
+    backdropWeights,
   };
+  if (typeof window !== "undefined") window.LabCosmosFlight = exp;
+  if (typeof module !== "undefined" && module.exports) module.exports = exp;
 })();

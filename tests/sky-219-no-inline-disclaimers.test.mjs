@@ -95,5 +95,5 @@ test("SKY-219: index.html hides inline disclaimers while keeping collapsed #pf-s
 
 test("SKY-219: service worker cache bumped for SKY-219", () => {
   const sw = read("sw.js");
-  assert.match(sw, /skywardx-v3\.6-sky219-/);
+  assert.match(sw, /skywardx-v3\.6-sky(?:219|2[2-9]\d|[3-9]\d\d)-/);
 });

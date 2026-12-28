@@ -190,13 +190,14 @@
       d.className = b ? "" : "all";
       put(box.children[i * 2 + 1], b);
     });
+    if (typeof S.set.updateHud === "function") S.set.updateHud(num, S.t);
   }
 
   let shape = "";
   function panel() {
     if (!S.set) return;
     const C = S.set.controls();
-    const key = lang + S.cur.id + C.map((c) => c.type + (c.options ? c.options.map((o) => o[0]).join() : "")).join("|");
+    const key = lang + S.cur.id + C.map((c) => c.type + (c.proOnly ? "P" : "") + (c.options ? c.options.map((o) => o[0]).join() : "")).join("|");
     const box = $("ctl");
     put($("kind"), X()[S.cur.kind]);
     $("kind").className = S.cur.kind;
@@ -209,11 +210,20 @@
           if (!acts) { acts = document.createElement("div"); acts.className = "acts"; box.append(acts); }
           const b = document.createElement("button"); b.type = "button";
           if (c.main) b.className = "main";
+          if (c.proOnly) b.classList.add("ux-advanced-only");
           acts.append(b); c.el = b; continue;
         }
         acts = null;
+        if (c.type === "specs") {
+          const card = document.createElement("div");
+          card.className = "spec-card" + (c.proOnly ? " ux-advanced-only" : "");
+          const sum = document.createElement("p"); sum.className = "spec-summary";
+          const grid = document.createElement("div"); grid.className = "spec-grid ux-advanced-only";
+          card.append(sum, grid);
+          box.append(card); c.el = card; continue;
+        }
         const d = document.createElement(c.type === "check" ? "label" : "div");
-        d.className = c.type === "check" ? "chk" : "row";
+        d.className = (c.type === "check" ? "chk" : "row") + (c.proOnly ? " ux-advanced-only" : "");
         if (c.type === "check") {
           const i = document.createElement("input"), s = document.createElement("span");
           i.type = "checkbox"; d.append(i, s);
@@ -239,6 +249,23 @@
       if (c.type === "btn") {
         put(e, say(c.label));
         e.onclick = () => { Snd.wake(); c.act(); done(); };
+      } else if (c.type === "specs") {
+        const data = c.get(num);
+        put(e.firstChild, say(data.summary));
+        const grid = e.lastChild;
+        const cells = data.cells || [];
+        if (grid.childElementCount !== cells.length) {
+          grid.replaceChildren(...cells.map(() => {
+            const cell = document.createElement("div");
+            cell.className = "spec-cell";
+            cell.append(document.createElement("small"), document.createElement("b"));
+            return cell;
+          }));
+        }
+        cells.forEach(([lbl, val], k) => {
+          put(grid.children[k].firstChild, say(lbl));
+          put(grid.children[k].lastChild, val);
+        });
       } else if (c.type === "check") {
         const q = e.firstChild; q.checked = c.get(); q.disabled = !!c.off;
         put(e.lastChild, say(c.label));
@@ -290,7 +317,7 @@
     last = now;
     if (!S.set || document.hidden) return;
     draw(dt);
-    if (S.frames++ % 6 === 0) numbers();
+    if (S.frames++ % 3 === 0) numbers();
     slow = K.mix(slow || dt, dt, 0.05);
     if (!Q.has("fixed")) {
       if (slow > 0.045) {
@@ -348,6 +375,10 @@
     const e = LIST.find((x) => x.id === id) || LIST[0], my = ++job;
     if (S.set && typeof S.set.onLeave === "function") S.set.onLeave();
     if (narration) narration.stop();
+    const isOrbit = e.id === "orbit";
+    if ($("flight-hud")) $("flight-hud").hidden = !isOrbit;
+    if ($("orbit-pip")) $("orbit-pip").hidden = !isOrbit;
+    document.body.classList.toggle("has-flight-hud", isOrbit);
     $("load").hidden = false;
     put($("load").firstElementChild, X().load);
     S.set = null;
@@ -438,6 +469,21 @@
   window.SkyBack = { back() { home(); return true; } };
   $("lang").onclick = () => { lang = lang === "en" ? "vi" : "en"; store.set("skyward_lang_v1", lang); names(); };
   $("fold").onclick = () => { $("panel").classList.toggle("small"); };
+  // SKY-221: Sync Basic | Pro UI complexity mode with index.html
+  if (window.SkyUXControls) {
+    const urlUi = Q.get("ui");
+    const initMode = (urlUi === "pro" || urlUi === "advanced" || urlUi === "basic")
+      ? window.SkyUXControls.setUiMode(urlUi)
+      : window.SkyUXControls.getUiMode();
+    window.SkyUXControls.applyUiMode(document, initMode);
+    const setLabUi = (m) => {
+      const next = window.SkyUXControls.setUiMode(m);
+      window.SkyUXControls.applyUiMode(document, next);
+      panel();
+    };
+    if ($("lab-ui-basic")) $("lab-ui-basic").onclick = () => setLabUi("basic");
+    if ($("lab-ui-pro")) $("lab-ui-pro").onclick = () => setLabUi("advanced");
+  }
   const RED_KEY = "skw_red_night_v1";
   const applyRedNight = (on) => {
     const active = !!on;

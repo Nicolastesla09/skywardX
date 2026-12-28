@@ -75,15 +75,52 @@ async function boot(){
     $("tissue").hidden = true;
   }
   let pulse=0;
+  const cat=globalThis.SkyFleetCatalog;
+  let activeMatId=cat?cat.loadSavedMaterial("akasha"):"akasha";
   function getModel(id){
-    if(models.has(id))return Promise.resolve(models.get(id));
+    if(models.has(id)){
+      const mod=models.get(id);
+      if(mod && mod.setMaterial)mod.setMaterial(activeMatId);
+      return Promise.resolve(mod);
+    }
     if(!pendingModels.has(id)){
-      pendingModels.set(id,exterior(id).then(model=>{
+      pendingModels.set(id,exterior(id,activeMatId).then(model=>{
         models.set(id,model);return model;
       }).finally(()=>pendingModels.delete(id)));
     }
     return pendingModels.get(id);
   }
+  function renderShipAndMatPickers(){
+    const fp=$("fleet-pick"), mp=$("mat-pick");
+    if(fp){
+      fp.replaceChildren(...fleet.map(v=>{
+        const b=document.createElement("button");
+        b.type="button"; b.style.flex="1"; b.style.padding="0 8px"; b.textContent=v.name;
+        b.setAttribute("aria-pressed",String(ship.craft.id===v.id));
+        b.onclick=()=>{
+          ship.craft=v;
+          if(viewpoint==="external")getModel(v.id).catch(()=>{});
+          renderShipAndMatPickers(); options(); save();
+        };
+        return b;
+      }));
+    }
+    if(mp && cat){
+      mp.replaceChildren(...cat.MATERIALS.map(m=>{
+        const b=document.createElement("button");
+        b.type="button"; b.style.flex="1"; b.style.minWidth="64px"; b.style.padding="0 6px"; b.style.fontSize="12px";
+        b.textContent=m.short[lang==="en"?"en":"vi"];
+        b.setAttribute("aria-pressed",String(activeMatId===m.id));
+        b.onclick=()=>{
+          activeMatId=cat.saveMaterial(m.id);
+          models.forEach(mod=>{if(mod && mod.setMaterial)mod.setMaterial(activeMatId);});
+          renderShipAndMatPickers();
+        };
+        return b;
+      }));
+    }
+  }
+  renderShipAndMatPickers();
   let viewpoint="cabin", reveal=0;
   const cameraMode=()=>viewpoint==="external"&&!models.get(ship.craft.id)?.draw?"cabin":viewpoint;
   function switchView(next){

@@ -1,5 +1,24 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-220 & SKY-221 · Ship/Rocket Hangar, Aerospace Materials, Asteria Polish, Orbit PiP, Live Speed HUD & 1-Tap Basic/Pro Toggle
+
+Nhánh: `main` (base `2f9611f`), đẩy thẳng lên `origin/main`.
+
+- **SKY-220 (Xưởng tàu/tên lửa, vật liệu, bệ phóng Asteria, màn hình nhỏ định vị & tốc độ trực tiếp)**:
+  - `assets/lab/fleet-catalog.js` (mới): hợp nhất 4 tàu chiến `.skm` (`elytra`, `nautilus`, `mobula`, `pelagos`) + dựng 4 tên lửa 3D nhiều tầng bằng code (`falcon9`, `saturnv`, `starship`, `ariane5`) và 5 vật liệu hàng không (`titanium`, `steel`, `carbon`, `ceramic`, `akasha`); hàm `computeVehicleSpecs()` tính Δv theo Tsiolkovsky (chỉ nhân `dryTons * mat.massFactor`), TWR, lực đẩy, nhiệt độ, độ bền kéo; shader vỏ tàu GLSL1 hỗ trợ sRGB/HDR, micro-seam, Earthshine và xà cừ Akasha; sửa hướng mũi `LatheGeometry` (`rotateX(Math.PI / 2)`) và nâng cấp cánh lái Starship bằng `ExtrudeGeometry`.
+  - `assets/lab/orbit-pip.js` (mới): màn hình radar/quả địa cầu mini `#orbit-pip` hỗ trợ DPR — hiển thị mặt cắt phóng từ Điểm Nemo (`NEMO` → `100 km` → `340 km`) khi `phase === "nemo"` và địa cầu quay + quỹ đạo dự kiến + vệt bay + tọa độ `lat/lon` + nút `🎯 Soi tàu` / `🌍 Toàn cảnh` khi `phase === "orbit"`, định dạng gọn trên mobile (`118px` canvas trong khung `132px`).
+  - `assets/starflight/asteria.mjs`: nâng cấp ánh sáng hoàng hôn + 4 trụ đèn pha có nón sáng, 3 bồn cầu LOX/LH2 + đường ống, bãi trực thăng `H`, radar quay, đèn báo đỏ nhấp nháy, rãnh xả lửa phát sáng, hơi lạnh LOX bốc khói (`cryoGroup`), luồng lửa kép có đĩa Mach (`plumeCore`), và `setVehicle(shipId, matId)`.
+  - `lab.html`, `assets/lab/lab.js`, `assets/lab/ground.js`: gắn `#flight-hud` (luôn hiện tốc độ thực, pha bay, độ cao/Mach), `#orbit-pip`, bảng thông số 6 ô `.spec-card` (`74,4MN·380s` không cắt chữ), camera bám tàu `camFocus: "ship"`, cổng `proOnly` cho điều khiển nâng cao; tinh chỉnh `#tabs` có fade mask phải, `#orbit-pip` `132px` tránh mép Trái Đất trên `390×844`, và `.acts button` dùng `flex: 1 1 auto; min-width: max-content` để cả 4 nút nằm gọn 1 hàng (không tràn hay chồng chữ).
+  - `assets/starflight/exterior.mjs`, `starflight.html`, `assets/starflight/main.mjs`: đồng bộ chọn tàu & vật liệu (`#fleet-pick`, `#mat-pick`, `setMaterial`).
+- **SKY-221 (Gạt 1 chạm `Basic | Pro`)**:
+  - `index.html` (`#ui-mode-wrap`: `#ui-mode-basic`/`#ui-mode-pro`), `lab.html` (`#lab-ui-wrap`: `#lab-ui-basic`/`#lab-ui-pro`), `app/ui/ux-controls.js`, `app/localization/i18n-v32.js`, `assets/i18n-locales.js`, `assets/ui-upgrade.css`: đồng bộ `skyward_ui_complexity` và hỗ trợ `?ui=basic`/`?ui=pro`, giữ nguyên nhãn `uiModeBasic`/`uiModeAdvanced` trong Cài đặt để khớp clip giọng đọc `feature-guide.js`. `html.ui-basic` ẩn gọn `#voice-mic-search`, `#btn-help-chat`, `#hud-telemetry-pill`, `#btn-immersive`, `#btn-toggle-fullscreen`, `#btn-guide`, `#btn-toggle-timemachine`, `#sky-quick-chips`, `#sky-compass-bar`, `#sky-zoom-rocker`, `#sky-loc-badge` và các mục phụ trong `#sky-tools-popover`.
+  - `sw.js`: `skywardx-v3.6-sky220-1` (precache `fleet-catalog.js`, `orbit-pip.js`).
+  - `tests/sky-220-fleet-launch-uimode.test.mjs` (mới) + nới regex tên cache trong `tests/sky-219-no-inline-disclaimers.test.mjs`.
+- **Kiểm chứng & Đóng gói**: `tests/*.test.mjs` **`743/743` PASS (`0` FAIL)**; `worker/test/account.test.mjs` **`24/24` PASS**; `mobile/subscription.test.mjs` **`10/10` PASS**; `lint_stories.js` OK; `check_location_data.js` OK; `dist/` `core` (chạy sau `full`) = **140M**; `mobile/www/` = **44M** (< 50 MB). Chrome DevTools MCP trên bản build `dist/`:
+  - `lab.html` (`390×844` & `1366×768`): `Starship · Thép 304L` trên Điểm Nemo (`19 km`, `656 m/s`, `Mach 1,9`, `VƯỢT TRỜI`, mũi hướng thẳng lên), trong LEO, và góc soi tàu desktop (`74,4MN·380s` đủ chữ, `.acts button` `ok: true` cả 4 nút cùng hàng `y: 606`, **0** lỗi JS/WebGL/shader); cũng đã xem trước `Pelagos · Akasha` hướng mũi chuẩn.
+  - `index.html` (`390×844`): `Basic` & `Pro` chuyển 1 chạm, `#brand-row` cân xứng (`scrollW === innerW === 390`), 0 chồng lấn (chỉ `4` lần `GET /api/session 404` do server tĩnh).
+  - Ảnh: `docs/verification/sky-220/{lab-orbit-pad-mobile,lab-orbit-space-mobile,lab-orbit-chase-desktop,index-basic-mobile,index-pro-mobile}.png`.
+
 ## SKY-219 · Remove Inline Simulation, Illustrative & Source Disclaimers Across UI
 
 Nhánh: `main` (base `0491aa7`), đẩy thẳng lên `origin/main`.

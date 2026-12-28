@@ -36,13 +36,20 @@ export async function loadHull(id){
   return {geo,rig};
 }
 
-export async function exterior(id){
+export async function exterior(id, matId){
   const {geo,rig}=await loadHull(id);
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.5,110);
   const sun={value:new T.Vector3()}, light={value:new T.Vector3()}, power={value:0};
+  const cat=globalThis.SkyFleetCatalog;
+  const initMat=cat?cat.getMaterial(matId||cat.loadSavedMaterial()):{color:[.46,.76,.74],accent:[.92,.62,.22],metalness:.62,roughness:.26,nacre:1};
+  const matTint={value:new T.Vector3(...initMat.color)};
+  const matAccent={value:new T.Vector3(...initMat.accent)};
+  const matMetal={value:initMat.metalness};
+  const matRough={value:initMat.roughness};
+  const matNacre={value:initMat.nacre};
   const surface=surfaceSignals();
   const hull=new T.ShaderMaterial({
-    uniforms:{sun,light,power,...surface.uniforms},vertexColors:true,side:T.DoubleSide,
+    uniforms:{sun,light,power,matTint,matAccent,matMetal,matRough,matNacre,...surface.uniforms},vertexColors:true,side:T.DoubleSide,
     vertexShader:`
       varying vec3 n,p,paint;
       varying float kind;
@@ -54,31 +61,47 @@ export async function exterior(id){
       varying vec3 n,p,paint;
       varying float kind;
       ${nacre}
-      uniform vec3 sun,light;
-      uniform float power;
+      uniform vec3 sun,light,matTint,matAccent;
+      uniform float power,matMetal,matRough,matNacre;
       void main(){
         vec3 N=normalize(n)*(gl_FrontFacing?1.:-1.);
         vec3 V=normalize(cameraPosition-p), R=reflect(-V,N);
-        float grazing=pow(1.-max(0.,dot(V,N)),3.);
-        vec3 bounce=mix(vec3(.016,.035,.072),vec3(.14,.2,.31),.5+.5*N.y);
+        vec3 H=normalize(V+sun);
+        float grazing=pow(1.-max(0.,dot(V,N)),3.5);
+        vec3 bounce=mix(vec3(.025,.058,.12),vec3(.16,.24,.36),.5+.5*N.y);
         float direct=max(0.,dot(N,sun));
-        float glint=pow(max(0.,dot(R,sun)),kind>19.?110.:38.);
-        vec3 reflected=vec3(.14,.34,.63)*smoothstep(-.25,.25,R.y);
-        // Soft occlusion at the nacelle roots and a cold spill from each nozzle.
+        float shininess=mix(26.,150.,1.-matRough);
+        float glint=pow(max(0.,dot(N,H)),kind>19.?140.:shininess)*mix(.35,1.25,matMetal);
+        vec3 reflected=vec3(.16,.38,.72)*smoothstep(-.3,.3,R.y)+vec3(.26,.22,.16)*pow(max(0.,dot(R,sun)),14.);
         float seam=abs(p.y);
         float occlusion=(1.-smoothstep(.65,1.32,seam))*smoothstep(1.2,5.,p.z);
-        vec3 c=shellLight(p,paint,kind,grazing,direct);
-        c*=(bounce+light*.85)*(.88-.28*occlusion);
-        c+=vec3(.015,.12,.26)*power*smoothstep(5.,6.9,p.z)*exp(-seam*seam);
-        c+=reflected*grazing*.32+light*glint*.1;
-        if(abs(kind-20.)<.4) c=reflected*(.26+grazing)+light*glint;
-        if(abs(kind-21.)<.4) c=vec3(.13,.48,1.)*(.48+3.*power);
-        if(abs(kind-22.)<.4) c=paint*2.;
-        c=c*(1.+c*.5)/(1.+c);
-        gl_FragColor=vec4(pow(c,vec3(.4545)),1.);
+        float cavity=clamp(dot(paint,vec3(.333))*1.45,.32,1.08);
+        vec3 pf=abs(fract(vec3(p.x*1.1,p.y*1.1,p.z*.8))-.5);
+        float panelAO=1.-smoothstep(.46,.495,max(pf.x,pf.z))*.2;
+        vec3 baseCol=pow(max(matTint,vec3(.001)),vec3(2.2))*cavity;
+        if(kind>.5&&kind<1.5)baseCol*=0.44;
+        if(kind>1.5&&kind<3.)baseCol=pow(max(matAccent,vec3(.001)),vec3(2.2))*cavity;
+        vec3 c=mix(baseCol*(.26+direct*.96),shellLight(p,paint,kind,grazing,direct),matNacre);
+        c*=(bounce+light*.92)*(.9-.26*occlusion)*panelAO;
+        c+=vec3(.03,.18,.38)*power*smoothstep(5.,6.9,p.z)*exp(-seam*seam);
+        c+=reflected*grazing*mix(.28,.65,matMetal)+light*glint*.22;
+        if(abs(kind-20.)<.4) c=reflected*(.36+grazing*1.2)+light*glint*1.6;
+        if(abs(kind-21.)<.4) c=vec3(.2,.62,1.6)*(.55+3.*power);
+        if(abs(kind-22.)<.4) c=paint*2.4;
+        c=c*(1.+c*.45)/(1.+c);
+        gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.4545)),1.);
       }`
   });
   scene.add(new T.Mesh(geo,hull));
+  function setMaterial(nextId){
+    if(!cat)return;
+    const m=cat.getMaterial(nextId);
+    matTint.value.set(...m.color);
+    matAccent.value.set(...m.accent);
+    matMetal.value=m.metalness;
+    matRough.value=m.roughness;
+    matNacre.value=m.nacre;
+  }
   // One fading plume and one camera-facing glow at each engine mouth.
   const glow=new T.ShaderMaterial({
     uniforms:{power},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -166,5 +189,5 @@ export async function exterior(id){
     r.clearDepth();
     r.render(scene,camera);
   }
-  return {draw};
+  return {draw,setMaterial};
 }

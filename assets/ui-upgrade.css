@@ -97,8 +97,74 @@
   color: rgba(244, 240, 232, 0.78);
 }
 
-/* Progressive disclosure: hide expert telemetry/export items in Basic UI mode */
-html.ui-basic .ux-advanced-only {
+/* SKY-221: Tactile Basic | Pro segmented pill matching header language switcher */
+#ui-mode-wrap.ui-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(15, 21, 36, 0.92);
+  border: 1px solid rgba(223, 188, 114, 0.38);
+  gap: 1px;
+  flex-shrink: 0;
+}
+.ui-mode-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgba(244, 240, 232, 0.68);
+  cursor: pointer;
+  min-height: 24px;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.ui-mode-btn:hover { color: #f4f0e8; }
+.ui-mode-btn[aria-pressed="true"], .ui-mode-btn.is-active {
+  background: #dfbc72;
+  color: #07090f;
+  font-weight: 700;
+}
+html.night-vision #ui-mode-wrap.ui-mode-pill {
+  background: rgba(24, 3, 3, 0.95);
+  border-color: rgba(255, 72, 56, 0.65);
+}
+html.night-vision .ui-mode-btn { color: #ffaca0; }
+html.night-vision .ui-mode-btn[aria-pressed="true"],
+html.night-vision .ui-mode-btn.is-active {
+  background: #6b1111;
+  color: #ffd8d0;
+}
+
+/* Progressive disclosure: keep Sky clean in Basic mode; reveal all expert chrome in Pro mode */
+html.ui-basic .ux-advanced-only,
+html.ui-basic #voice-mic-search,
+html.ui-basic #btn-help-chat,
+html.ui-basic #hud-telemetry-pill,
+html.ui-basic #btn-immersive,
+html.ui-basic #btn-toggle-fullscreen,
+html.ui-basic #btn-guide,
+html.ui-basic #btn-toggle-timemachine,
+html.ui-basic #sky-quick-chips,
+html.ui-basic #sky-compass-bar,
+html.ui-basic #sky-zoom-rocker,
+html.ui-basic #sky-loc-badge,
+html.ui-basic #btn-toggle-xray,
+html.ui-basic #btn-toggle-ecliptic,
+html.ui-basic #btn-toggle-satellites,
+html.ui-basic #btn-toggle-craft,
+html.ui-basic #btn-toggle-clean-hud,
+html.ui-basic #btn-toggle-markers,
+html.ui-basic #btn-ar-calibrate,
+html.ui-basic #btn-story-sky,
+html.ui-basic #btn-tools-ceiling,
+html.ui-basic #btn-physics-lab,
+html.ui-basic #btn-tools-guide,
+html.ui-basic #btn-toggle-meteors,
+html.ui-basic #btn-toggle-compass {
   display: none !important;
 }
 

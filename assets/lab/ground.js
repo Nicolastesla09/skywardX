@@ -765,7 +765,26 @@
   function buildOrbit(ctx) {
     const back = new T.Scene(), front = new T.Scene();
     const S = { back, front, expo: 1.0, bloom: 0.08, labels: [], fade: 1 };
-    const st = { world: "earth", h: 400, v: 1, a: 90, field: false, nemo: true, phase: "orbit", nemoT: 0, nemoDur: 13.5, last: null };
+    const Cat = window.SkyFleetCatalog;
+    const initShip = Cat ? Cat.loadSavedShip() : "elytra";
+    const initShipDef = Cat ? Cat.getShip(initShip) : { id: "elytra", defaultMat: "titanium", defaultV: 1.0, scaleOrbit: 0.017 };
+    const initMat = Cat ? Cat.loadSavedMaterial(initShipDef.defaultMat) : "titanium";
+
+    const st = {
+      world: "earth",
+      h: 400,
+      v: initShipDef.defaultV || 1,
+      a: 90,
+      field: false,
+      nemo: true,
+      phase: "orbit",
+      nemoT: 0,
+      nemoDur: 16.5,
+      last: null,
+      ship: initShip,
+      mat: initMat,
+      camFocus: "overview",
+    };
     const sun = new T.Vector3(-0.62, 0.35, 0.70).normalize();
     back.add(K.stars(ctx.low ? 3200 : 5800, 14));
 
@@ -808,32 +827,41 @@
     arrows.visible = false; arrows.frustumCulled = false;
     front.add(arrows);
 
-    // Anti-aliased glowing Ribbons for predicted orbit & aim arrow!
+    // Anti-aliased glowing Ribbons for predicted orbit & aim arrow
     const NP = 420;
     const planRib = new FX.Ribbon(NP, { width: 0.015, screenSpace: true, color: [0.35, 1.55, 1.0, 0.85], pulse: 0.55, pulseSpeed: 0.28, pulseFreq: 3.0 });
     const shaftRib = new FX.Ribbon(4, { width: 0.014, screenSpace: true, color: [1.8, 1.35, 0.55, 0.95], pulse: 0.5, pulseSpeed: 1.8, pulseFreq: 1.5 });
     front.add(planRib.mesh, shaftRib.mesh);
 
-    // Satellite ship template: upgraded once real Elytra .skm loads
-    const shipTemplate = new T.Group();
+    // Exhaust plume template shared by active orbiting vehicles
+    const plumeGeo = new T.ConeGeometry(0.022, 0.16, 14);
+    const plumeMat = K.mat({
+      uniforms: {}, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: "out float vY; void main(){ vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "in float vY; out vec4 o; void main(){ vec3 c = mix(vec3(1.0, 0.45, 0.12), vec3(0.45, 0.88, 2.0), vY); o = vec4(c * pow(1. - vY, 1.25), 1.); }",
+    });
+    const makePlume = (tailOffset) => {
+      const pm = new T.Mesh(plumeGeo, plumeMat);
+      pm.rotation.x = Math.PI;
+      pm.position.set(0, tailOffset - 0.08, 0);
+      return pm;
+    };
+
+    // Ship container builder (bow -> +Y in orbital frame, dorsal -> +Z toward camera)
+    const hullCache = new Map();
+    let extModRef = null;
+    let shipTemplate = new T.Group();
+    let activeTailOffset = -0.10;
     const hullFallback = new T.Group();
     hullFallback.add(
-      new T.Mesh(new T.BoxGeometry(0.036, 0.036, 0.075), lit([0.85, 0.78, 0.62], { glow: 0.35 })),
-      new T.Mesh(new T.BoxGeometry(0.18, 0.004, 0.042), lit([0.10, 0.26, 0.68], { glow: 0.55 }))
+      new T.Mesh(new T.BoxGeometry(0.036, 0.075, 0.036), lit([0.85, 0.78, 0.62], { glow: 0.35 })),
+      new T.Mesh(new T.BoxGeometry(0.18, 0.042, 0.004), lit([0.10, 0.26, 0.68], { glow: 0.55 }))
     );
-    const plumeOrb = new T.Mesh(
-      new T.ConeGeometry(0.018, 0.12, 12),
-      K.mat({
-        uniforms: {}, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-        vertexShader: "out float vY; void main(){ vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-        fragmentShader: "in float vY; out vec4 o; void main(){ o = vec4(vec3(0.35, 0.78, 1.9) * pow(1. - vY, 1.5), 1.); }",
-      })
-    );
-    plumeOrb.rotation.x = Math.PI / 2; plumeOrb.position.set(0, -0.07, 0);
     shipTemplate.add(hullFallback);
 
     const tip = new T.Mesh(new T.SphereGeometry(1, 20, 14), lit([1, 0.85, 0.42], { glow: 1.8 }));
-    const pad = shipTemplate.clone();
+    const pad = new T.Group();
+    pad.add(shipTemplate.clone());
     front.add(pad, tip);
 
     const sats = [], cols = [[1.4, 1.15, 0.48], [0.35, 1.45, 1.15], [1.45, 0.65, 1.2], [0.55, 1.0, 1.85]];
@@ -841,6 +869,7 @@
     const start = () => { const r = r0(), v = st.v / Math.sqrt(r), a = st.a * Math.PI / 180; return { r: [0, r], v: [v * Math.sin(a), v * Math.cos(a)] }; };
 
     const planBuf = new Float32Array(NP * 3);
+    let planN = 0;
     function predict() {
       const s = start(), o = P.orbit(1, 1, s.r.slice(), s.v.slice());
       const T1 = o.kind === "orbit" ? o.T : 60;
@@ -853,6 +882,7 @@
         planBuf[n * 3] = s.r[0]; planBuf[n * 3 + 1] = s.r[1]; planBuf[n * 3 + 2] = 0;
         P.swing(1, s, dt * (o.kind === "orbit" ? 1 : Math.max(1, d * 0.6)));
       }
+      planN = n;
       planRib.setPoints(planBuf, n, o.kind === "orbit");
       if (o.kind === "hit") planRib.setColor(1.7, 0.36, 0.22, 0.88);
       else if (o.kind === "escape") planRib.setColor(0.42, 0.95, 1.9, 0.88);
@@ -860,7 +890,65 @@
       st.o = o;
     }
 
-    // Dynamic Point Nemo real-time 3D scene loader (60 FPS, ~86 KB total)
+    // Build & refresh selected warship/rocket with selected hull material across orbit & Point Nemo
+    let shipJob = 0;
+    async function rebuildOrbitShip(shipId, matId) {
+      const myJob = ++shipJob;
+      const sid = Cat ? Cat.getShip(shipId).id : "elytra";
+      const sDef = Cat ? Cat.getShip(sid) : { id: "elytra", kind: "skm", scaleOrbit: 0.017, tailZ: 7.75 };
+      const mid = Cat ? Cat.getMaterial(matId || sDef.defaultMat).id : "titanium";
+      const mDef = Cat ? Cat.getMaterial(mid) : null;
+
+      let inner = null;
+      let tailOffset = -0.10;
+      if (sDef.kind === "rocket" && Cat) {
+        const rObj = Cat.buildRocketGroup(T, sid, mDef, { linear: true, sunDir: sun, power: 0.72 });
+        inner = rObj.group;
+        const sc = sDef.scaleOrbit || 0.018;
+        inner.scale.setScalar(sc);
+        inner.rotation.set(Math.PI / 2, 0, 0);
+        tailOffset = -rObj.tailZ * sc;
+      } else {
+        try {
+          if (!extModRef) extModRef = await import("../starflight/exterior.mjs");
+          let cached = hullCache.get(sid);
+          if (!cached) {
+            cached = await extModRef.loadHull(sid);
+            hullCache.set(sid, cached);
+          }
+          if (myJob !== shipJob) return;
+          const skin = (Cat && mDef)
+            ? Cat.createHullShaderMaterial(T, mDef, { linear: true, vertexColors: true, sunDir: sun, power: 0.55 })
+            : lit([0.78, 0.81, 0.86], { spec: 1.0 });
+          inner = new T.Mesh(cached.geo, skin);
+          const sc = sDef.scaleOrbit || 0.015;
+          inner.scale.setScalar(sc);
+          inner.rotation.set(Math.PI / 2, 0, 0);
+          tailOffset = -(sDef.tailZ || 8.0) * sc;
+        } catch (err) {
+          console.warn("Hull load fallback:", sid, err);
+        }
+      }
+      if (myJob !== shipJob) return;
+      if (inner) {
+        shipTemplate = new T.Group();
+        shipTemplate.add(inner);
+        activeTailOffset = tailOffset;
+        pad.clear();
+        pad.add(inner.clone());
+        for (const sat of sats) {
+          sat.g.clear();
+          sat.g.add(inner.clone());
+          sat.g.add(makePlume(activeTailOffset));
+        }
+      }
+      if (nemoObj && nemoObj.ast && typeof nemoObj.ast.setVehicle === "function") {
+        await nemoObj.ast.setVehicle(sid, mid);
+      }
+      ctx.refresh();
+    }
+
+    // Dynamic Point Nemo real-time 3D scene loader
     let nemoReady = null, nemoObj = null, nemoAudio = null;
     async function ensureNemo() {
       if (nemoObj) return nemoObj;
@@ -875,28 +963,19 @@
             import("../starflight/living.mjs"),
             import("../starflight/exterior.mjs"),
           ]);
+          extModRef = extMod;
           const tex = await FX.loadEarthTextures();
-          // Upgrade orbital satellite model with the real Blender Elytra .skm hull!
-          extMod.loadHull("elytra").then(({ geo }) => {
-            const ely = new T.Mesh(geo, lit([0.78, 0.81, 0.86], { spec: 1.0 }));
-            ely.scale.setScalar(0.015);
-            ely.rotation.set(0, Math.PI, Math.PI / 2);
-            hullFallback.clear();
-            hullFallback.add(ely);
-            pad.clear();
-            const padCopy = ely.clone();
-            pad.add(padCopy);
-          }).catch(() => {});
-
           const nScene = new T.Scene();
           const nCam = new T.PerspectiveCamera(48, 1, 0.1, 5000);
           const sky = pacMod.pacific(nScene, { weather: { value: tex.clouds }, day: { value: tex.day } });
-          const ast = await astMod.asteria(nScene);
+          const ast = await astMod.asteria(nScene, { shipId: st.ship, matId: st.mat });
           const hull = livMod.mantle();
           nemoObj = { scene: nScene, cam: nCam, sky, ast, mis: misMod, liv: livMod, snd: sndMod, hull };
+          await rebuildOrbitShip(st.ship, st.mat);
           return nemoObj;
         } catch (err) {
           console.warn("Point Nemo module unavailable, using orbital launch directly:", err);
+          await rebuildOrbitShip(st.ship, st.mat);
           return null;
         }
       })();
@@ -910,7 +989,7 @@
         old.rib.dispose();
       }
       const s = start(), g = shipTemplate.clone();
-      g.add(plumeOrb.clone());
+      g.add(makePlume(activeTailOffset));
       const c = cols[sats.length % cols.length];
       const rib = new FX.Ribbon(240, { width: 0.011, screenSpace: true, color: [c[0], c[1], c[2], 0.72], pulse: 0.35, pulseSpeed: 0.6, pulseFreq: 2.0 });
       front.add(g, rib.mesh);
@@ -946,6 +1025,7 @@
     function clear() {
       stopNemoAudio();
       st.phase = "orbit";
+      st.camFocus = "overview";
       for (const o of sats) { front.remove(o.g, o.rib.mesh); o.rib.dispose(); }
       sats.length = 0; st.last = null;
     }
@@ -966,6 +1046,17 @@
       otherU.uRim.value.set(RIM[id][0], RIM[id][1], RIM[id][2], RIM[id][3]);
     }
 
+    // Initialize Space Tracker PiP mini-screen
+    const pipEl = document.getElementById("orbit-pip");
+    const pip = (window.LabOrbitPip && pipEl)
+      ? window.LabOrbitPip.create(pipEl, {
+          onToggleFocus: () => {
+            st.camFocus = st.camFocus === "ship" ? "overview" : "ship";
+            ctx.refresh();
+          },
+        })
+      : null;
+
     S.ready = Promise.all([earth.ready, ensureNemo(), loadWorld()]);
     predict();
 
@@ -981,47 +1072,10 @@
       predict(); ctx.refresh();
     };
 
+    const shipOptions = Cat ? Cat.SHIPS.map((sh) => [sh.id, { vi: sh.short.vi, en: sh.short.en }]) : [["elytra", L("Elytra", "Elytra")]];
+    const matOptions = Cat ? Cat.MATERIALS.map((mt) => [mt.id, { vi: mt.short.vi, en: mt.short.en }]) : [["titanium", L("Titan", "Titanium")]];
+
     S.controls = () => [
-      {
-        type: "seg", label: L("Phóng quanh", "World"),
-        get: () => st.world,
-        set: (v) => { st.world = v; clear(); loadWorld(); predict(); },
-        options: ["earth", "moon", "mars", "jupiter"].map((k) => [k, NAMES[k]]),
-      },
-      {
-        type: "seg", label: L("Chế độ phóng", "Launch mode"),
-        get: () => (st.world === "earth" && st.nemo ? "nemo" : "direct"),
-        set: (v) => { st.nemo = v === "nemo"; if (!st.nemo) { stopNemoAudio(); st.phase = "orbit"; } },
-        options: st.world === "earth"
-          ? [["nemo", L("Từ Điểm Nemo", "Point Nemo")], ["direct", L("Quỹ đạo trực tiếp", "Direct orbit")]]
-          : [["direct", L("Quỹ đạo trực tiếp", "Direct orbit")]],
-      },
-      {
-        type: "seg", label: L("Thử nhanh", "Try"),
-        get: () => (st.a !== 90 ? "" : String(st.v)),
-        set: (v) => { st.v = +v; st.a = 90; st.phase = "orbit"; stopNemoAudio(); predict(); },
-        options: [["0.8", L("Rơi xuống", "Falls back")], ["1", L("Quỹ đạo tròn", "Circle")], ["1.25", L("Elip", "Ellipse")], ["1.42", L("Thoát đi", "Escapes")]],
-      },
-      {
-        type: "range", label: L("Tốc độ phóng", "Launch speed"), min: 0, max: 1.8, step: 0.01,
-        get: () => st.v, set: (v) => { st.v = v; predict(); },
-        fmt: (v, n) => n(v * P.circ(GM(), r0() * W().R) / 1000, 2) + " km/s",
-      },
-      {
-        type: "range", label: L("Hướng phóng", "Direction"), min: 0, max: 180, step: 1,
-        get: () => st.a, set: (v) => { st.a = v; predict(); },
-        fmt: (v, n) => n(90 - v) + "°",
-      },
-      {
-        type: "range", label: L("Độ cao", "Height"), min: 0, max: 100, step: 1,
-        get: () => Math.round(Math.log(st.h / 200) / Math.log(200) * 100),
-        set: (v) => { const h = 200 * 200 ** (v / 100); st.h = Math.round(h / (h < 2000 ? 50 : 500)) * (h < 2000 ? 50 : 500); predict(); },
-        fmt: (v, n) => n(st.h) + " km",
-      },
-      {
-        type: "check", label: L("Hiện trường hấp dẫn", "Show the pull"),
-        get: () => st.field, set: (v) => { st.field = v; },
-      },
       {
         type: "btn", main: true,
         label: st.phase === "nemo" ? L("Vào quỹ đạo ngay", "Skip to orbit") : L("Phóng", "Launch"),
@@ -1035,6 +1089,11 @@
           }
         },
       },
+      {
+        type: "btn",
+        label: st.camFocus === "ship" ? L("🌍 Toàn cảnh", "🌍 Overview") : L("🎯 Theo tàu", "🎯 Track ship"),
+        act: () => { st.camFocus = st.camFocus === "ship" ? "overview" : "ship"; },
+      },
       { type: "btn", label: L("Xóa hết", "Clear"), act: clear },
       {
         type: "btn", label: L("Audio", "Audio"),
@@ -1044,33 +1103,221 @@
           else ctx.narration.start("orbit", ctx.lang());
         },
       },
+      {
+        type: "seg", label: L("Tàu / Tên lửa", "Ship / Rocket"),
+        get: () => st.ship,
+        set: (v) => {
+          st.ship = Cat ? Cat.saveShip(v) : v;
+          if (Cat) {
+            const def = Cat.getShip(st.ship);
+            st.v = def.defaultV || st.v;
+            predict();
+          }
+          rebuildOrbitShip(st.ship, st.mat);
+        },
+        options: shipOptions,
+      },
+      {
+        type: "seg", label: L("Vật liệu vỏ", "Hull material"),
+        get: () => st.mat,
+        set: (v) => {
+          st.mat = Cat ? Cat.saveMaterial(v) : v;
+          rebuildOrbitShip(st.ship, st.mat);
+        },
+        options: matOptions,
+      },
+      {
+        type: "specs",
+        get: (n) => {
+          if (!Cat) return { summary: L("Elytra · Ti-6Al-4V", "Elytra · Ti-6Al-4V"), cells: [] };
+          const sp = Cat.computeVehicleSpecs(st.ship, st.mat, W().g);
+          const lang = ctx.lang();
+          return {
+            summary: {
+              vi: `${sp.ship.name} · ${sp.mat.short.vi} · ${n(sp.mat.densityGcm3, 2)} g/cm³ · ${n(sp.mat.maxTempC, 0)} °C · Δv ${n(sp.deltaVKms, 1)} km/s · TWR ${n(sp.twr, 2)}`,
+              en: `${sp.ship.name} · ${sp.mat.short.en} · ${n(sp.mat.densityGcm3, 2)} g/cm³ · ${n(sp.mat.maxTempC, 0)} °C · Δv ${n(sp.deltaVKms, 1)} km/s · TWR ${n(sp.twr, 2)}`,
+            },
+            cells: [
+              [L("Khối lượng riêng", "Density"), n(sp.mat.densityGcm3, 2) + " g/cm³"],
+              [L("Độ bền kéo", "Tensile"), n(sp.mat.tensileMpa, 0) + " MPa"],
+              [L("Nhiệt tối đa", "Max temp"), n(sp.mat.maxTempC, 0) + " °C"],
+              [L("Lực đẩy / Isp", "Thrust / Isp"), `${n(sp.ship.thrustMN, sp.ship.thrustMN >= 100 ? 0 : 1)}MN·${sp.ship.ispS}s`],
+              ["Δv (Tsiolkovsky)", n(sp.deltaVKms, 2) + " km/s"],
+              [L("TWR / Tầng", "TWR / Stages"), `${n(sp.twr, 2)} / ${sp.ship.stages}`],
+            ],
+          };
+        },
+      },
+      {
+        type: "seg", label: L("Thử nhanh", "Try"),
+        get: () => (st.a !== 90 ? "" : String(st.v)),
+        set: (v) => { st.v = +v; st.a = 90; st.phase = "orbit"; stopNemoAudio(); predict(); },
+        options: [["0.8", L("Rơi xuống", "Falls back")], ["1", L("Quỹ đạo tròn", "Circle")], ["1.25", L("Elip", "Ellipse")], ["1.42", L("Thoát đi", "Escapes")]],
+      },
+      {
+        type: "seg", label: L("Chế độ phóng", "Launch mode"),
+        get: () => (st.world === "earth" && st.nemo ? "nemo" : "direct"),
+        set: (v) => { st.nemo = v === "nemo"; if (!st.nemo) { stopNemoAudio(); st.phase = "orbit"; } },
+        options: st.world === "earth"
+          ? [["nemo", L("Từ Điểm Nemo", "Point Nemo")], ["direct", L("Quỹ đạo trực tiếp", "Direct orbit")]]
+          : [["direct", L("Quỹ đạo trực tiếp", "Direct orbit")]],
+      },
+      {
+        type: "seg", proOnly: true, label: L("Phóng quanh", "World"),
+        get: () => st.world,
+        set: (v) => { st.world = v; clear(); loadWorld(); predict(); },
+        options: ["earth", "moon", "mars", "jupiter"].map((k) => [k, NAMES[k]]),
+      },
+      {
+        type: "range", proOnly: true, label: L("Tốc độ phóng", "Launch speed"), min: 0, max: 1.8, step: 0.01,
+        get: () => st.v, set: (v) => { st.v = v; predict(); },
+        fmt: (v, n) => n(v * P.circ(GM(), r0() * W().R) / 1000, 2) + " km/s",
+      },
+      {
+        type: "range", proOnly: true, label: L("Hướng phóng", "Direction"), min: 0, max: 180, step: 1,
+        get: () => st.a, set: (v) => { st.a = v; predict(); },
+        fmt: (v, n) => n(90 - v) + "°",
+      },
+      {
+        type: "range", proOnly: true, label: L("Độ cao", "Height"), min: 0, max: 100, step: 1,
+        get: () => Math.round(Math.log(st.h / 200) / Math.log(200) * 100),
+        set: (v) => { const h = 200 * 200 ** (v / 100); st.h = Math.round(h / (h < 2000 ? 50 : 500)) * (h < 2000 ? 50 : 500); predict(); },
+        fmt: (v, n) => n(st.h) + " km",
+      },
+      {
+        type: "check", proOnly: true, label: L("Hiện trường hấp dẫn", "Show the pull"),
+        get: () => st.field, set: (v) => { st.field = v; },
+      },
     ];
 
+    function liveTelemetry() {
+      const w = W(), R = w.R, u = unit();
+      if (st.phase === "nemo" && nemoObj) {
+        const sTime = Math.min(nemoObj.mis.duration, (st.nemoT / st.nemoDur) * nemoObj.mis.duration);
+        const a = nemoObj.mis.ascent(sTime);
+        return {
+          phase: "nemo",
+          a,
+          altKm: a.km,
+          speedMs: a.speed,
+          speedKms: a.speed / 1000,
+          mach: a.speed / P.SOUND_MS,
+          latDeg: -48.9,
+          lonDeg: -123.4,
+          kind: "orbit",
+          shipPos: [0, 1 + a.km * 1000 / R],
+          shipVel: [0, 1],
+        };
+      }
+      const sat = st.last && st.last.live ? st.last : null;
+      const sr = sat ? sat.s.r : [0, r0()];
+      const sv = sat ? sat.s.v : start().v;
+      const rMag = Math.max(0.5, Math.hypot(sr[0], sr[1]));
+      const altKm = Math.max(0, (rMag - 1) * R / 1000);
+      const speedMs = Math.hypot(sv[0], sv[1]) * u;
+      const angRad = Math.atan2(sr[1], sr[0]);
+      const latDeg = Math.sin(angRad) * 51.6;
+      const rot = earth.group.rotation.y || 0;
+      let lonDeg = (((angRad - rot) * 180 / Math.PI) % 360 + 540) % 360 - 180;
+      if (!Number.isFinite(lonDeg)) lonDeg = 0;
+      return {
+        phase: "orbit",
+        sat,
+        altKm,
+        speedMs,
+        speedKms: speedMs / 1000,
+        mach: speedMs / P.SOUND_MS,
+        latDeg,
+        lonDeg,
+        kind: sat ? sat.kind : (st.o ? st.o.kind : "orbit"),
+        shipPos: sr,
+        shipVel: sv,
+      };
+    }
+
+    S.updateHud = (n, clockT) => {
+      const hud = document.getElementById("flight-hud");
+      if (!hud) return;
+      const tel = liveTelemetry();
+      const lang = ctx.lang();
+      const sDef = Cat ? Cat.getShip(st.ship) : { name: "Elytra" };
+      const mDef = Cat ? Cat.getMaterial(st.mat) : { short: { vi: "Titan", en: "Titanium" } };
+      const shipEl = hud.querySelector("[data-hud='ship']");
+      const phaseEl = hud.querySelector("[data-hud='phase']");
+      const speedEl = hud.querySelector("[data-hud='speed']");
+      const altEl = hud.querySelector("[data-hud='alt']");
+      const sector = window.LabOrbitPip ? window.LabOrbitPip.classifySector(tel.altKm, tel.kind, lang) : "";
+
+      if (shipEl) shipEl.textContent = `${sDef.name} · ${mDef.short[lang === "en" ? "en" : "vi"]}`;
+      if (phaseEl) {
+        if (tel.phase === "nemo") {
+          phaseEl.textContent = tel.a.phase === "count" ? (lang === "en" ? "HOLD" : "NHẢ KẸP") : tel.a.phase === "maxq" ? "MAX-Q" : tel.altKm < 100 ? (lang === "en" ? "ASCENT" : "VƯỢT TRỜI") : "LEO";
+        } else {
+          phaseEl.textContent = tel.kind === "escape" ? (lang === "en" ? "ESCAPE" : "THOÁT") : tel.kind === "hit" ? (lang === "en" ? "SUB-ORB" : "RƠI") : (tel.altKm < 2000 ? "LEO" : tel.altKm < 35000 ? "MEO" : "HEO");
+        }
+      }
+      if (speedEl) {
+        speedEl.textContent = tel.phase === "nemo" && tel.speedMs < 1000
+          ? `${n(tel.speedMs, 0)} m/s`
+          : `${n(tel.speedKms, 2)} km/s`;
+      }
+      if (altEl) {
+        altEl.textContent = tel.phase === "nemo"
+          ? `${n(tel.altKm, tel.altKm < 1 ? 2 : 0)} km · Mach ${n(tel.mach, 1)}`
+          : `${n(tel.altKm, 0)} km · ${n(tel.speedKms * 3600, 0)} km/h`;
+      }
+      if (pip) {
+        pip.update({
+          lang,
+          phase: tel.phase,
+          world: st.world,
+          altKm: tel.altKm,
+          latDeg: tel.latDeg,
+          lonDeg: tel.lonDeg,
+          kind: tel.kind,
+          sector,
+          camFocus: st.camFocus,
+          r0: r0(),
+          highR: st.o ? st.o.high : 2,
+          rotRad: earth.group.rotation.y || 0,
+          time: clockT || 0,
+          planBuf,
+          planCount: planN,
+          trailBuf: tel.sat ? tel.sat.buf : null,
+          trailCount: tel.sat ? tel.sat.n : 0,
+          shipPos: tel.shipPos,
+          shipVel: tel.shipVel,
+        });
+      }
+    };
+
     S.read = (n) => {
+      const sDef = Cat ? Cat.getShip(st.ship) : { name: "Elytra" };
       if (st.phase === "nemo" && nemoObj) {
         const sTime = (st.nemoT / st.nemoDur) * nemoObj.mis.duration;
         const a = nemoObj.mis.ascent(sTime);
         return {
-          big: L(`Điểm Nemo → ${n(a.km, a.km < 1 ? 2 : 0)} km`, `Point Nemo → ${n(a.km, a.km < 1 ? 2 : 0)} km`),
-          why: L("Tàu Elytra đang rời boong Asteria (48°52,6′N, 123°23,6′T), vượt Max-Q rồi bàn giao thẳng vào quỹ đạo Trái Đất.", "Elytra is lifting off Asteria (48°52.6′S, 123°23.6′W), punching through Max-Q straight into interactive Earth orbit."),
+          big: L(`${n(a.speed, 0)} m/s · Điểm Nemo → ${n(a.km, a.km < 1 ? 2 : 0)} km`, `${n(a.speed, 0)} m/s · Point Nemo → ${n(a.km, a.km < 1 ? 2 : 0)} km`),
+          why: L(`${sDef.name} rời boong Asteria (48°52,6′N, 123°23,6′T), vượt Max-Q rồi bàn giao thẳng vào quỹ đạo.`, `${sDef.name} lifts off Asteria (48°52.6′S, 123°23.6′W), clears Max-Q, and inserts straight into orbit.`),
           lines: [
-            [L("Giai đoạn", "Phase"), a.phase === "count" ? "Nhả kẹp" : a.phase === "maxq" ? "Max-Q" : a.km < 100 ? "Vượt khí quyển" : "Tăng tốc quỹ đạo"],
+            [L("Giai đoạn", "Phase"), a.phase === "count" ? L("Nhả kẹp", "Clamps") : a.phase === "maxq" ? "Max-Q" : a.km < 100 ? L("Vượt khí quyển", "Ascent") : L("Tăng tốc quỹ đạo", "Orbital burn")],
             [L("Độ cao", "Altitude"), n(a.km, a.km < 1 ? 3 : 1) + " km"],
-            [L("Vận tốc", "Speed"), n(a.speed, 0) + " m/s"],
+            [L("Vận tốc", "Speed"), `${n(a.speed, 0)} m/s (Mach ${n(a.speed / P.SOUND_MS, 1)})`],
             [L("Áp suất động q", "Dynamic pressure q"), n(a.q, 1) + " kPa"],
           ],
         };
       }
-      const o = st.o, r = r0() * W().R, v = st.v * P.circ(GM(), r), R = W().R;
+      const o = st.o, tel = liveTelemetry(), r = r0() * W().R, R = W().R;
       const hrs = (s) => { const m = s / 60; return m < 180 ? [n(m, 0) + " phút", n(m, 0) + " min"] : m < 4320 ? [n(m / 60, 1) + " giờ", n(m / 60, 1) + " h"] : [n(m / 1440, 1) + " ngày", n(m / 1440, 1) + " days"]; };
       const TT = o.T < 1e9 ? hrs(o.T * R / unit()) : null, km = (x) => n((x - 1) * R / 1000, 0) + " km";
+      const spd = n(tel.speedKms, 2) + " km/s";
       return {
-        big: o.kind === "hit" ? L("Quá chậm: tàu rơi xuống", "Too slow: it falls back") : o.kind === "escape" ? L("Đủ nhanh để thoát đi mãi mãi", "Fast enough to leave for good") : L("Bay quanh, mỗi vòng " + TT[0], "In orbit, one lap takes " + TT[1]),
+        big: o.kind === "hit" ? L(`${spd} · Quá chậm: rơi xuống`, `${spd} · Too slow: falls back`) : o.kind === "escape" ? L(`${spd} · Đủ nhanh thoát đi`, `${spd} · Escape velocity`) : L(`${spd} · Bay quanh, ${TT[0]}/vòng`, `${spd} · Orbit, ${TT[1]}/lap`),
         why: o.kind === "orbit"
-          ? L("Tàu Elytra vẫn luôn rơi, nhưng bay ngang đủ nhanh nên mặt đất cong đi kịp.", "Elytra is always falling, yet moves sideways fast enough that Earth curves away.")
+          ? L(`${sDef.name} luôn rơi tự do nhưng bay ngang đủ nhanh để mặt đất cong đi kịp.`, `${sDef.name} keeps falling while moving sideways fast enough that the horizon curves away.`)
           : L("Kéo từ mũi tàu để đổi hướng và tốc độ phóng, hoặc chọn chế độ Từ Điểm Nemo.", "Drag from the aim bead to change direction and speed, or launch from Point Nemo."),
         lines: [
-          ["v", n(v / 1000, 2) + " km/s"],
+          [L("Tốc độ tức thời", "Live speed"), `${spd} (${n(tel.speedKms * 3600, 0)} km/h)`],
           [L("Tròn: v = √(GM / r)", "Circle: v = √(GM / r)"), n(P.circ(GM(), r) / 1000, 2) + " km/s"],
           [L("Thoát: v = √(2GM / r)", "Escape: v = √(2GM / r)"), n(P.esc(GM(), r) / 1000, 2) + " km/s"],
           ["g = GM / r²", n(GM() / r / r, 2) + " m/s²"],
@@ -1079,7 +1326,7 @@
       };
     };
 
-    // Custom sRGB draw during Point Nemo Phase 1 so colors match Starflight with zero double-gamma!
+    // Custom sRGB draw during Point Nemo Phase 1
     S.customDraw = (cam3, dt, t) => {
       if (st.phase !== "nemo" || !nemoObj) return false;
       S.labels = [];
@@ -1099,10 +1346,10 @@
       nemoObj.ast.craft.position.set(0, y, 0);
       nemoObj.ast.craft.rotation.set(Math.PI / 2, 0, 0);
       nemoObj.ast.base.visible = s.km < 0.45;
-      if (sTime < 7.2) {
-        const rise = ease(2.8, 7.2, sTime);
-        nCam.position.set(78 + rise * 28, 22 + rise * (y - 16), aspect < 1 ? 110 : 76);
-        nCam.lookAt(0, Math.max(10, y - 6), 0);
+      if (sTime < 7.5) {
+        const rise = ease(3.0, 7.5, sTime);
+        nCam.position.set(76 + rise * 28, 22 + rise * (y - 16), aspect < 1 ? 112 : 78);
+        nCam.lookAt(0, Math.max(12, y - 6), 0);
         nCam.fov = aspect < 1 ? 64 : 48;
       } else {
         const limb = ease(18, 30, sTime);
@@ -1145,6 +1392,7 @@
       shaftRib.update(t, cam);
 
       const sp = 1.05 * Math.max(1, Math.pow(r0(), 1.1));
+      const shipScale = st.camFocus === "ship" ? 1.35 : Math.max(0.85, camD * 0.165);
       for (const o of sats) {
         o.rib.update(t, cam);
         if (!o.live) { o.k += dt; o.g.scale.setScalar(Math.max(0.001, 1 - o.k * 2.5)); continue; }
@@ -1152,7 +1400,7 @@
         const d = Math.hypot(o.s.r[0], o.s.r[1]);
         o.g.position.set(o.s.r[0], o.s.r[1], 0);
         o.g.rotation.z = Math.atan2(o.s.v[1], o.s.v[0]) - Math.PI / 2;
-        o.g.scale.setScalar(Math.max(0.75, camD * 0.14));
+        o.g.scale.setScalar(shipScale);
         o.acc += dt;
         if (o.acc > 0.03) {
           o.acc = 0;
@@ -1164,16 +1412,24 @@
       }
       const far = Math.max(r0(), st.o.kind === "orbit" ? Math.min(st.o.high, 9) : 2.4);
       camD = 2.6 + far * 1.5;
+      const sInit = start();
       pad.position.set(0, r0(), 0);
-      pad.scale.setScalar(Math.max(0.75, camD * 0.14));
-      const s = start(), l = Math.hypot(s.v[0], s.v[1]) || 1, len = st.v / 0.9;
-      tip.position.set(s.v[0] / l * len, r0() + s.v[1] / l * len, 0);
+      pad.rotation.z = Math.atan2(sInit.v[1], sInit.v[0]) - Math.PI / 2;
+      pad.scale.setScalar(shipScale);
+      const l = Math.hypot(sInit.v[0], sInit.v[1]) || 1, len = st.v / 0.9;
+      tip.position.set(sInit.v[0] / l * len, r0() + sInit.v[1] / l * len, 0);
       tip.scale.setScalar(camD * 0.015);
       shaftBuf[0] = 0; shaftBuf[1] = r0(); shaftBuf[2] = 0;
       shaftBuf[3] = tip.position.x; shaftBuf[4] = tip.position.y; shaftBuf[5] = 0;
       shaftRib.setPoints(shaftBuf, 2, false);
-      S.labels = st.phase === "nemo" ? [] : [[tip.position, 0.12, L("Kéo để ngắm", "Drag to aim")]];
-      view({ at: [0, 0, 0], dist: camD * 1.25, yaw: 0, pitch: 0.0, fov: 42, min: 1.6, max: 60 });
+      S.labels = (st.phase === "nemo" || st.camFocus === "ship") ? [] : [[tip.position, 0.12, L("Kéo để ngắm", "Drag to aim")]];
+
+      if (st.camFocus === "ship") {
+        const active = st.last && st.last.live ? st.last.g.position : pad.position;
+        view({ at: [active.x, active.y, active.z], dist: 0.78, yaw: 0.36, pitch: 0.24, fov: 44, min: 0.38, max: 6 });
+      } else {
+        view({ at: [0, 0, 0], dist: camD * 1.25, yaw: 0, pitch: 0.0, fov: 42, min: 1.6, max: 60 });
+      }
     };
 
     S.state = st; S.sats = sats; S.launch = launch;

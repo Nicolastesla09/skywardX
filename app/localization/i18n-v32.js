@@ -11,7 +11,7 @@
     vi: {
       accountSectionHeading: "Tài khoản & Gói thành viên",
       uiComplexityLabel: "Mức hiển thị giao diện",
-      uiComplexityDesc: "Cơ bản giữ màn hình gọn nhẹ; Nâng cao mở toàn bộ nút chia sẻ, thuyết trình & công cụ chuyên gia.",
+      uiComplexityDesc: "Cơ bản (Basic) giữ màn hình gọn gàng; Nâng cao (Pro) mở toàn bộ nút chia sẻ, thuyết trình & công cụ chuyên gia.",
       uiModeBasic: "Cơ bản (Gọn)",
       uiModeAdvanced: "Nâng cao (Đầy đủ)",
       modeAstroDesc: "Bầu trời thực, phổ điện từ, tương đối hẹp & thấu kính hố đen chuẩn IAU.",
@@ -71,7 +71,7 @@
     en: {
       accountSectionHeading: "Account & Membership",
       uiComplexityLabel: "Interface Complexity",
-      uiComplexityDesc: "Basic keeps controls uncluttered; Advanced reveals view sharing, presentation mode & full controls.",
+      uiComplexityDesc: "Basic keeps the sky uncluttered; Advanced (Pro) reveals telemetry, quick chips, sharing & expert tools.",
       uiModeBasic: "Basic (Clean)",
       uiModeAdvanced: "Advanced (Full)",
       modeAstroDesc: "IAU star catalog, multi-wavelength sky, special relativity & black hole optics.",

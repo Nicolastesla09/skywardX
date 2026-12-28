@@ -38,7 +38,7 @@
   }
 
   function normalizeUiMode(mode) {
-    return mode === "advanced" ? "advanced" : "basic";
+    return (mode === "advanced" || mode === "pro") ? "advanced" : "basic";
   }
 
   function getUiMode() {
@@ -68,11 +68,27 @@
       rootEl.classList.toggle("ui-basic", m === "basic");
       rootEl.classList.toggle("ui-advanced", m === "advanced");
     }
-    const basicBtn = doc.getElementById("set-ui-basic");
-    const advBtn = doc.getElementById("set-ui-advanced");
-    if (basicBtn) basicBtn.setAttribute("aria-pressed", String(m === "basic"));
-    if (advBtn) advBtn.setAttribute("aria-pressed", String(m === "advanced"));
+    const syncPair = (basicId, proId) => {
+      const b = doc.getElementById(basicId);
+      const p = doc.getElementById(proId);
+      if (b) {
+        b.setAttribute("aria-pressed", String(m === "basic"));
+        if (b.classList) b.classList.toggle("is-active", m === "basic");
+      }
+      if (p) {
+        p.setAttribute("aria-pressed", String(m === "advanced"));
+        if (p.classList) p.classList.toggle("is-active", m === "advanced");
+      }
+    };
+    syncPair("set-ui-basic", "set-ui-advanced");
+    syncPair("ui-mode-basic", "ui-mode-pro");
+    syncPair("lab-ui-basic", "lab-ui-pro");
     return m;
+  }
+
+  function toggleUiMode(doc) {
+    const next = setUiMode(getUiMode() === "advanced" ? "basic" : "advanced");
+    return applyUiMode(doc, next);
   }
 
   function syncSettingsUXStrings(doc, lang, appMode, i18n) {
@@ -122,6 +138,7 @@
     getUiMode,
     setUiMode,
     applyUiMode,
+    toggleUiMode,
     syncSettingsUXStrings,
     computeCompassClearance,
   };

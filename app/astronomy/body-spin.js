@@ -66,13 +66,13 @@
       const min = Math.round(p.h * 60);
       span = Math.floor(min / 60) + (en ? " h " : " giờ ") + (min % 60) + (en ? " min" : " phút");
     }
-    return (en ? "Real: " + span + " per turn" : "Thật: " + span + "/vòng") + (p.retro ? (en ? " (backwards)" : " (quay ngược)") : "");
+    return (en ? span + " per turn" : span + "/vòng") + (p.retro ? (en ? " (backwards)" : " (quay ngược)") : "");
   }
 
   function speedText(id, eff, lang) {
     const en = lang === "en";
     if (eff.paused) return en ? "Standing still" : "Đứng yên";
-    if (eff.mode === "real") return en ? "Real speed" : "Tốc độ thật";
+    if (eff.mode === "real") return en ? "Speed" : "Tốc độ";
     const sec = SECONDS[eff.mode], base = en ? sec + " s per turn" : sec + " s/vòng", p = PERIOD[id];
     return p ? base + " • " + (en ? num(p.h * 3600 / sec, lang) + "× faster" : "nhanh gấp " + num(p.h * 3600 / sec, lang) + " lần") : base;
   }

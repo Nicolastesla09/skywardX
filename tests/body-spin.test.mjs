@@ -63,12 +63,13 @@ test("returning to real turns the short way in 0.6 s, or jumps with reduced moti
 });
 
 test("the real rotation period is told beside the speed, in words", () => {
-  assert.equal(S.periodText("Jupiter", "vi"), "Thật: 9 giờ 56 phút/vòng");
-  assert.equal(S.periodText("Earth", "en"), "Real: 23 h 56 min per turn");
-  assert.equal(S.periodText("Venus", "vi"), "Thật: 243 ngày/vòng (quay ngược)");
+  assert.equal(S.periodText("Jupiter", "vi"), "9 giờ 56 phút/vòng");
+  assert.equal(S.periodText("Earth", "en"), "23 h 56 min per turn");
+  assert.equal(S.periodText("Venus", "vi"), "243 ngày/vòng (quay ngược)");
   assert.equal(S.periodText("Proxima_b", "vi"), "Chưa đo được chu kỳ quay");
   assert.equal(S.speedText("Jupiter", { mode: "slow", paused: false }, "vi"), "60 s/vòng • nhanh gấp 596 lần");
-  assert.equal(S.speedText("Jupiter", { mode: "real", paused: false }, "en"), "Real speed");
+  assert.equal(S.speedText("Jupiter", { mode: "real", paused: false }, "en"), "Speed");
+  assert.equal(S.speedText("Jupiter", { mode: "real", paused: false }, "vi"), "Tốc độ");
   assert.equal(S.speedText("Jupiter", { mode: "fast", paused: true }, "vi"), "Đứng yên");
   assert.equal(S.speedText("Proxima_b", { mode: "mid", paused: false }, "en"), "20 s per turn");
 });

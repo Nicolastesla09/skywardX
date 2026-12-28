@@ -20185,7 +20185,7 @@
         { const b = $("sys-tgl-axes"); if (b) { b.title = t("sysTglAxesTip"); b.setAttribute("aria-label", t("sysTglAxes") + ". " + t("sysTglAxesTip")); } }
         { const b = $("sys-axes-every"); if (b) { b.textContent = t("sysAxesEvery"); b.setAttribute("aria-pressed", pf.axes === "on" && pf.axesEvery ? "true" : "false"); b.hidden = s.level !== "solar"; } }
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
-        { const b = $("sys-motion-badge"); if (b) { const on1 = !!pf.motion && s.level === "solar" && pf.motionCompress !== 1; b.hidden = !on1; if (on1) b.textContent = t("motionSquash"); } }   // SKY-105
+        { const b = $("sys-motion-badge"); if (b) { b.hidden = true; b.textContent = ""; } }   // SKY-222: badge removed from 3D stage
         tg("sys-tgl-gal", "motion", "sysTglGal", !!pf.motion);   // SKY-100: the galactic-frame trails, one tap from the rail
         { const b = $("sys-tgl-gal"); if (b) { b.title = t("sysTglGalTip"); b.hidden = s.level !== "solar"; b.classList.toggle("hidden", s.level !== "solar"); } }   // SKY-112: the class too, .flex beats [hidden]
         setTxt("sys-btn-surface-lbl", t("sysTglSurface"));

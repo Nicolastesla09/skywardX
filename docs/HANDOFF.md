@@ -1,5 +1,18 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-222 · Hide `#sys-motion-badge` Overlay & Remove "Thật" / "Real" Wording from Spin Control
+
+Nhánh: `main` (base `d74a508`), đẩy thẳng lên `origin/main`.
+
+- **Ẩn badge đường xoắn (`index.html`)**: Giữ phần tử `#sys-motion-badge` ở trạng thái `hidden = true; textContent = ""` khi bật chuyển động xoắn `system3d` (không che quỹ đạo Mặt Trời; vẫn giữ `#sys-motion-note` bên trong bảng thu gọn để không vỡ `window.__skyDebug.sysMotion().note`).
+- **Bỏ chữ `"Thật:"` / `"thật"` (và `"Real:"` / `"Real"` tiếng Anh)**:
+  - `app/astronomy/body-spin.js`: `periodText()` bỏ tiền tố `"Thật: "`/`"Real: "` (`"23 giờ 56 phút/vòng"`, `"23 h 56 min per turn"`); `speedText()` đổi `"Tốc độ thật"`/`"Real speed"` → **`"Tốc độ"`** / **`"Speed"`**.
+  - `app/ui/spin-control.js`: chip đặt lại đổi sang **`"⟲ Tốc độ 1×"`** / **`"⟲ 1× speed"`**.
+  - `app/ui/help-chat.js`: đồng bộ hướng dẫn mục `spin` theo nhãn mới.
+  - `sw.js`: `skywardx-v3.6-sky222-1`.
+  - Cập nhật test: `tests/body-spin.test.mjs`, `tests/sky-219-no-inline-disclaimers.test.mjs`, `tests/e2e/app.e2e.mjs`, và nới regex phiên bản cache `sw.js` trong `tests/sky-220-fleet-launch-uimode.test.mjs`.
+- **Kiểm chứng & Đóng gói**: `tests/*.test.mjs` **`743/743` PASS (`0` FAIL)**; `worker/test/account.test.mjs` **`24/24` PASS**; `mobile/subscription.test.mjs` **`10/10` PASS**; `lint_stories.js` OK; `check_location_data.js` OK; `dist/` `core` (chạy sau `full`) = **140M**; `mobile/www/` = **44M** (< 50 MB). Chrome DevTools MCP (`390×844` trên `dist/`): `system3d` bật đường xoắn (`#sys-motion-badge` `hidden: true`, `display: none`, `noteLen: 629`), `orbit3d` (`10 giờ 39 phút/vòng`, `⟲ Tốc độ 1×`, nhấn về `Tốc độ`, `SkyBodySpin.periodText("Earth","vi") === "23 giờ 56 phút/vòng"`, 0 chữ `"thật"`, 0 lỗi JS/WebGL/asset cục bộ — chỉ `4× /api/session 404` & `1× celestrak 404`). Ảnh: `docs/verification/sky-222/{system3d-helix-mobile,orbit3d-spin-mobile}.png`.
+
 ## SKY-220 & SKY-221 · Ship/Rocket Hangar, Aerospace Materials, Asteria Polish, Orbit PiP, Live Speed HUD & 1-Tap Basic/Pro Toggle
 
 Nhánh: `main` (base `2f9611f`), đẩy thẳng lên `origin/main`.

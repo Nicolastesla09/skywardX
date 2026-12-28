@@ -2429,11 +2429,11 @@ test("SKY-101…106: no burnt discs, lit side first, axes and labels know front 
     await page.evaluate(() => document.getElementById("sys-tgl-axes").click());
     assert.equal(await page.evaluate(() => window.__skyDebug.sysState().prefs.axes), "off");
 
-    // SKY-105: the helices show, and the screen says the travel is shortened
+    // SKY-222: the helix motion badge is kept hidden from the 3D stage
     await page.evaluate(() => window.__skyDebug.openSystem({ select: "Sun", focus: false }));
     await page.evaluate(() => window.__skyDebug.sysMotion(true, { span: 12, compress: 12 }));
     await page.waitForTimeout(3500);
-    assert.equal(await page.isVisible("#sys-motion-badge"), true);
+    assert.equal(await page.isVisible("#sys-motion-badge"), false);
     await snap(page, "phone-helix");
     await page.evaluate(() => window.__skyDebug.sysMotion(undefined, { compress: 1 }));
     await page.waitForTimeout(1500);
@@ -3727,7 +3727,7 @@ test("SKY-122: the globe can be spun slower, faster or held still, on a phone an
       // 3D planet view
       await page.evaluate(() => window.__skyDebug.openOrbit("Jupiter"));
       await page.waitForFunction(() => { const c = document.getElementById("spin-ctl"); return c && !c.hidden; }, null, { timeout: 20000 });
-      assert.match(await text(), lang === "en" ? /Real: 9 h 56 min per turn/ : /Thật: 9 giờ 56 phút\/vòng/, size);
+      assert.match(await text(), lang === "en" ? /9 h 56 min per turn/ : /9 giờ 56 phút\/vòng/, size);
       await page.waitForTimeout(1500);
       assert.deepEqual(await clear(), [], size + " orbit");
       for (let i = 0; i < 3; i++) await press("faster");
@@ -3783,7 +3783,7 @@ test("SKY-122: the globe can be spun slower, faster or held still, on a phone an
       // back to the real speed from the chip
       await page.click('#spin-ctl .spc-chip');
       await page.waitForTimeout(900);
-      assert.match(await text(), lang === "en" ? /Real speed/ : /Tốc độ thật/, size);
+      assert.match(await text(), lang === "en" ? /Speed/ : /Tốc độ/, size);
       assert.ok((await turned("system", 1000)) < 0.01, size + " real again");
       assert.equal(await page.locator("#spin-ctl .spc-chip").isVisible(), false);
       // the eye button takes the control away with the toolbars

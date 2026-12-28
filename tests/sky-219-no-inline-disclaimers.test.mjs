@@ -7,12 +7,18 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-test("SKY-219: spin control pill drops illustrative disclaimer", () => {
+test("SKY-219: spin control pill drops illustrative disclaimer and SKY-222 drops Thật/Real wording", () => {
   const src = read("app/ui/spin-control.js");
-  assert.match(src, /⟲ Tốc độ thật/);
-  assert.match(src, /⟲ Real speed/);
+  const bodySpin = read("app/astronomy/body-spin.js");
+  const html = read("index.html");
+  assert.match(src, /⟲ Tốc độ 1×/);
+  assert.match(src, /⟲ 1× speed/);
   assert.doesNotMatch(src, /minh ho[aạ]/i);
   assert.doesNotMatch(src, /illustrative/i);
+  for (const s of [src, bodySpin]) {
+    assert.doesNotMatch(s, /Thật:|Tốc độ thật|Real:|Real speed/);
+  }
+  assert.match(html, /\$\("sys-motion-badge"\); if \(b\) \{ b\.hidden = true; b\.textContent = ""; \}/);
 });
 
 test("SKY-219: cosmos media audio label drops simulated disclaimer", () => {

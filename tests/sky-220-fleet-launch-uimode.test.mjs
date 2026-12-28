@@ -145,7 +145,7 @@ test("SKY-221: Basic/Pro mode toggle syncs header, settings, and lab pills with 
   }
 
   const sw = read("sw.js");
-  assert.match(sw, /skywardx-v3\.6-sky220-/);
+  assert.match(sw, /skywardx-v3\.6-sky(?:22\d|2[3-9]\d|[3-9]\d\d)-/);
   assert.match(sw, /assets\/lab\/fleet-catalog\.js/);
   assert.match(sw, /assets\/lab\/orbit-pip\.js/);
 });

@@ -3394,11 +3394,27 @@
     ck.craftHero.visible = true;
   }
 
-  function dsoFrame(THREE, slot, parent, camera, obj, timeSec) {
+  function computeDeepSpaceBackdrop(opts) {
+    const fn = global.SkyDsoRender && global.SkyDsoRender.math && global.SkyDsoRender.math.deepSpaceBackdrop;
+    if (fn) return fn(opts);
+    const o = opts || {}, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const d = Math.max(0, Number(o.distLy) || 0), logD = d > 1e-6 ? Math.log10(d) : -6;
+    const mwByDist = 1 - smooth(2.0, 3.6, logD), starByDist = 1 - smooth(3.3, 4.7, logD);
+    const arr = Math.max(0, Math.min(1, Number(o.arrival) || 0)), specOn = !!o.specOn;
+    let mwExp = 0, starExp = 0, starLimit = 8.1, floor = [0, 0, 0], showSkyBox = false;
+    if (o.isBlackHole) { mwExp = 0.28 * (1 - smooth(4.2, 5.2, logD)); starExp = 0.9 * starByDist; starLimit = 7.4; }
+    else if (o.isDso) { mwExp = 0.48 * mwByDist * (1 - arr); starExp = (0.28 + 1.22 * (1 - arr)) * starByDist; starLimit = 5.8 + 2.5 * (1 - arr); floor = mwExp > 0.05 ? [0.004 * mwByDist, 0.006 * mwByDist, 0.012 * mwByDist] : [0, 0, 0]; showSkyBox = specOn || mwExp > 0.004; }
+    else { mwExp = 0.50 * mwByDist; starExp = 1.65 * starByDist; floor = [0.003 * mwByDist, 0.005 * mwByDist, 0.010 * mwByDist]; showSkyBox = specOn || mwExp > 0.004; }
+    if (specOn) { showSkyBox = !o.isBlackHole; mwExp = Math.max(mwExp, 0.45); }
+    return { mwExp, starExp, starLimit, floor, showSkyBox, starByDist, mwByDist };
+  }
+  engine.deepSpaceBackdrop = computeDeepSpaceBackdrop;
+
+  function dsoFrame(THREE, slot, parent, camera, obj, timeSec, nightVis) {
     const A = global.SkyDsoApp;
     if (!A) return;
     camera.updateMatrixWorld(true);
-    A.frame(slot, { THREE, parent, camera, obj, ts: timeSec, lowTier: engine.qualityTier === "low" });
+    A.frame(slot, { THREE, parent, camera, obj, ts: timeSec, lowTier: engine.qualityTier === "low", nightVis: nightVis ? 1 : 0 });
   }
 
   /* SKY-159: the longitude and latitude a world shows on arrival (Pluto: the heart; the Moon: the side we know) */
@@ -3557,7 +3573,7 @@
       ck.exoMat.uniforms.uOceanColor.value.set("#114B86");
       ck.exoMat.uniforms.uLandColor.value.set("#3C8D64").lerp(c, 0.25);
     } else if (tType === "galaxy" || tType === "nebula" || tType === "cluster") {
-      dsoFrame(THREE, "ck", ck.heroGroup, ck.cam, targetObj, timeSec);   // SKY-127: the real photograph with depth
+      dsoFrame(THREE, "ck", ck.heroGroup, ck.cam, targetObj, timeSec, p && p.nightVision ? 1 : 0);   // SKY-127: the real photograph with depth
     } else {
       ck.stellarGroup.visible = true;
       ck.stellarMat.uniforms.uTime.value = timeSec;
@@ -6142,10 +6158,10 @@
     }
   }
 
-  function updateOrbitTarget(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ, fxId, fxT, rt) {
+  function updateOrbitTarget(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ, fxId, fxT, rt, nightVis) {
     const orb = engine.orbit;
     if (!orb.useOS) {
-      updateOrbitTargetLegacy(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ);
+      updateOrbitTargetLegacy(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ, nightVis);
       return;
     }
     fxT = fxT || 0;
@@ -6417,10 +6433,10 @@
     }
 
     // galaxies / nebulae / clusters / generic stars: legacy path
-    updateOrbitTargetLegacy(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ);
+    updateOrbitTargetLegacy(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ, nightVis);
   }
 
-  function updateOrbitTargetLegacy(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ) {
+  function updateOrbitTargetLegacy(THREE, targetObj, typeColorHex, timeSec, camDist, fullLight, sunX, sunY, sunZ, nightVis) {
     const orb = engine.orbit;
     orb.planetMesh.visible = false;
     orb.earthCloudMesh.visible = false;
@@ -6541,7 +6557,7 @@
     }
 
     if (tType === "galaxy" || tType === "nebula" || tType === "cluster") {
-      dsoFrame(THREE, "orb", orb.scene, orb.cam, targetObj, timeSec);   // SKY-128
+      dsoFrame(THREE, "orb", orb.scene, orb.cam, targetObj, timeSec, nightVis ? 1 : 0);   // SKY-128
       configureOrbitMoons(orb, "", timeSec, fullLight, sunX, sunY, sunZ);
       return;
     }
@@ -7197,6 +7213,24 @@
         ck.heroGroup.visible = true;
         updateHeroTarget(THREE, tObj, p.ckTargetColor, timeSec, p);
       }
+      {
+        const tType = tObj ? tObj.type : "";
+        const isDso = tType === "galaxy" || tType === "nebula" || tType === "cluster";
+        const curDistLy = p.ckParked ? 0 : (Number.isFinite(p.ckCurDistLy) ? p.ckCurDistLy : 0);
+        const arrLin = p.ckParked ? 0 : Math.min(1, Math.max(0, (prog - 0.35) / 0.50));
+        const arr = arrLin * arrLin * (3 - 2 * arrLin);
+        const bd = computeDeepSpaceBackdrop({ distLy: curDistLy, isDso, isBlackHole: !!ck.bhActive, arrival: arr, specOn: specOn > 0.5 });
+        ck.skyUniforms.uExposure.value = bd.mwExp;
+        ck.skyUniforms.uFloor.value.set(bd.floor[0], bd.floor[1], bd.floor[2]);
+        ck.skyBox.visible = !ck.bhActive && bd.showSkyBox;
+        ck.deepStarMat.uniforms.uExposure.value = bd.starExp;
+        ck.deepStarMat.uniforms.uLimit.value = bd.starLimit;
+        if (ck.spaceStars) ck.spaceStars.visible = bd.starExp > 0.01;
+        engine.renderer.setClearColor(bd.showSkyBox ? 0x04070e : 0x000000, p.cameraOn ? 0.0 : 1.0);
+        const warpOp = p.ckFlying ? 0.62 * (0.15 + 0.85 * bd.starByDist) : 0;
+        ck.warpLines.material.opacity = warpOp;
+        ck.warpLines.visible = warpOp > 0.01;
+      }
       if (ck.bhActive) { adaptPixelRatio(); engine.orbPerfActive = true; }
 
       engine.renderer.render(ck.scene, ck.cam);
@@ -7295,7 +7329,7 @@
       } else {
         orb.bhActive = false;
         clearBlackHoleFrame(orb.bhPass, orb.skyBox, orb.deepStarMat);
-        updateOrbitTarget(THREE, tObj, p.orbitTargetColor, timeSec, dist, p.orbitFullLight ? 1.0 : 0.0, sunX, sunY, sunZ, p.orbitFxId || "", p.orbitFxT || 0, rt);
+        updateOrbitTarget(THREE, tObj, p.orbitTargetColor, timeSec, dist, p.orbitFullLight ? 1.0 : 0.0, sunX, sunY, sunZ, p.orbitFxId || "", p.orbitFxT || 0, rt, nightVis);
         if (p.solarEpochRedGiant && tObj && tObj.id === "Sun") {
           orb.stellarGroup.scale.setScalar(1.58);
           if (orb.stellarMat && orb.stellarMat.uniforms && orb.stellarMat.uniforms.uStarColor) {
@@ -7308,6 +7342,19 @@
         } else if (orb.stellarGroup) {
           orb.stellarGroup.scale.setScalar(1.0);
         }
+      }
+
+      {
+        const isDso = !!(tObj && (tObj.type === "galaxy" || tObj.type === "nebula" || tObj.type === "cluster"));
+        const orbDistLy = Number.isFinite(p.orbitDistLy) ? p.orbitDistLy : 0;
+        const bd = computeDeepSpaceBackdrop({ distLy: orbDistLy, isDso, isBlackHole: !!orb.bhActive, arrival: 1, specOn: specOn > 0.5 });
+        orb.skyUniforms.uExposure.value = bd.mwExp;
+        orb.skyUniforms.uFloor.value.set(bd.floor[0], bd.floor[1], bd.floor[2]);
+        orb.skyBox.visible = !orb.bhActive && bd.showSkyBox;
+        orb.deepStarMat.uniforms.uExposure.value = bd.starExp;
+        orb.deepStarMat.uniforms.uLimit.value = bd.starLimit;
+        if (orb.spaceStars) orb.spaceStars.visible = bd.starExp > 0.01;
+        engine.renderer.setClearColor(bd.showSkyBox ? 0x04070e : 0x000000, p.cameraOn ? 0.0 : 1.0);
       }
 
       // Pin (real-time only): the observer on Earth, or a landmark / observatory on the body being shown

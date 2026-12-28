@@ -22693,9 +22693,11 @@
             : (epYr >= 3e9 ? [1.18, 0.86, 0.78] : [1.0, 1.0, 1.0]);
           let ckObj = null;
           let ckColor = "#DFBC72";
+          let ckCurDistLy = 0;
           if (state.skyMode === "cockpit3d") {
             const ckRoute = getCockpitRouteInfo();
             ckObj = ckRoute ? ckRoute.destObj : null;
+            ckCurDistLy = state.cockpit.phase === "parked" ? 0 : (ckRoute ? ckDistLy(ckRoute.routeDistLy, state.cockpit.progress || 0) : 0);
             const ckAp = ckObj ? getAstroProfile(ckObj) : null;
             ckColor = (ckAp && ckAp.typeColor) || (ckObj && ckObj.color) || "#DFBC72";
           }
@@ -22703,10 +22705,16 @@
           try { _cf = craftOrbitFrame(simDate); } catch (e) { _cf = { list: null, track: null }; }
           let orbObj = null;
           let orbColor = "#DFBC72";
+          let orbDistLy = 0;
           if (state.skyMode === "orbit3d") {
             orbObj = getOrbitTargetObj();
             const orbAp = orbObj ? getAstroProfile(orbObj) : null;
             orbColor = (orbAp && orbAp.typeColor) || (orbObj && orbObj.color) || "#DFBC72";
+            orbDistLy = Number.isFinite(orbObj && orbObj.distLy)
+              ? orbObj.distLy
+              : (orbAp && Number.isFinite(orbAp.distLy)
+                ? orbAp.distLy
+                : (orbObj && orbObj.dist ? parseDistLyFromString(orbObj.dist) : 0));
           }
           const ph = state.physics || {};
           let effRelBeta = 0;
@@ -22747,6 +22755,7 @@
             ckOrbitLatDeg: state.cockpit.orbitLatDeg || 0,
             ckCamZoom: state.cockpit.camZoom || 1,
             ckProgress: state.cockpit.progress || 0,
+            ckCurDistLy,
             ckOrigFade: state.skyMode === "cockpit3d" ? ckOriginMeshFade() : 1,
             ckFlying: !!state.cockpit.flying,
             ckParked: state.cockpit.phase === "parked",
@@ -22758,6 +22767,7 @@
             ckTargetColor: ckColor,
             orbitTargetObj: orbObj,
             orbitTargetColor: orbColor,
+            orbitDistLy: orbDistLy,
             orbitLonDeg: state.orbit.lonDeg || 0,
             orbitLatDeg: state.orbit.latDeg || 0,
             orbitDist: state.orbit.dist || 2.85,

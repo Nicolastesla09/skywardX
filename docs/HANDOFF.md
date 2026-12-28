@@ -1,5 +1,13 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-217 · Unified Deep-Space Void Backdrop & Cinematic 3D DSO Lighting/Parallax
+
+Nhánh: `main` (base `56d4c24`), đẩy thẳng lên `origin/main`.
+
+- **Nền vũ trụ đồng nhất (`cockpit3d` & `orbit3d`)**: Thêm `deepSpaceBackdrop(opts)` trong `assets/dso-render.js` (dùng chung với `assets/sky-webgl.js`, đồng bộ triết lý `system3d` / `SKY-213`), truyền `ckCurDistLy` & `orbitDistLy` từ `index.html`. Tắt hẳn nền Milky Way, haze sàn và tia warp khi đã tới DSO hoặc rời vùng lân cận Mặt Trời; tắt sao Ngân Hà khi ra ngoài thiên hà (`M31` / `M87` = `#000000` tuyệt đối), giữ nền sao nhẹ hợp lý ở Hệ Mặt Trời (`Saturn`).
+- **Ánh sáng, phối cảnh & độ nét khi zoom gần (`assets/dso-render.js`, `app/ui/dso-app.js`, `assets/sky-webgl.js`)**: Nâng cấp `SURFACE_VS`/`SURFACE_FS` thành 3 lớp (rear scatter, hero relief với micro-normal + directional lighting + rim glow khóa trong vùng đục `innerMask` + unsharp detail theo độ zoom + viền tan mềm `softA`, foreground ionized veil); bo phẳng độ nổi quanh rìa (`zMask`), `uD >= 3.2`, thu gọn `uLayerZ` khi zoom gần, tia sao JWST 6 cánh trắng tinh tế hơn (`STAR_FS`), tăng sáng khí góc nghiêng sâu (`VOL_FS`), luôn nâng cấp `-l.webp` 1024px kể cả trên `lowTier`, đồng bộ Red Night Vision (`nightVis`) và sửa `ReferenceError: nightVis is not defined` trong `updateOrbitTargetLegacy`. `sw.js`: `skywardx-v3.6-sky217-1`.
+- **Kiểm chứng & Đóng gói**: `tests/sky-217-dso-cinematic-void.test.mjs` + toàn bộ `tests/*.test.mjs` **`722/722` PASS (`0` FAIL)**; `worker/test/account.test.mjs` **`24/24` PASS**; `mobile/subscription.test.mjs` **`10/10` PASS**; `lint_stories.js` OK; `check_location_data.js` OK; `dist/` `full` = **166M**, `core` (chạy sau cùng) = **140M**; `mobile/www/` = **44M** (< 50 MB). Chrome DevTools MCP (`390×844` trên bản build `dist/`): `M16-l.webp`, `M31-l.webp`, `NGC3324-l.webp` đều `200`, **0** lỗi JS/WebGL (chỉ `/api/session` 404 do server tĩnh cục bộ); `M31` 4 góc `(0,0,0)`, `M16` cockpit zoom góc void `(0,0,0)`. Ảnh: `docs/verification/sky-217/{cockpit-m16-zoom-mobile,orbit-m16-zoom-mobile,orbit-m31-void-mobile,orbit-ngc3324-zoom-mobile,orbit-saturn-mobile}.png`.
+
 ## SKY-213 .. SKY-216 · Cosmic Void, Birth Sky Full-Screen/HUD, Target HUD Travel CTA & JWST DSO Upgrade
 
 Nhánh: `main` (base `0962290`), 4 commit atomic đẩy thẳng lên `origin/main`.

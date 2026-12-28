@@ -169,7 +169,7 @@
     s.group.updateWorldMatrix(true, false);
     const dir = s.group.worldToLocal(o.camera.position.clone());
     // SKY-155: the projection tells how much of the screen the object fills (field of view and orientation).
-    s.state = s.view.update(o.ts, dir, o.camera.projectionMatrix && o.camera.projectionMatrix.elements);
+    s.state = s.view.update(o.ts, dir, o.camera.projectionMatrix && o.camera.projectionMatrix.elements, o.nightVis ? 1 : 0);
     if (s.state && s.state.level) s.info.level = s.state.level;
     const len = dir.length() || 1;
     s.lon = Math.atan2(dir.x, dir.z) / DEG;

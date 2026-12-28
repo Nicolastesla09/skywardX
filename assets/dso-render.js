@@ -451,6 +451,44 @@
   const fillMix = (fill) => smooth(0.45, 0.78, fill);
   const fillOf = (D, P) => (P && P[0] > 0 && P[5] > 0 ? Math.max(P[0], P[5]) / Math.max(1e-3, D) : 0);
 
+  // Unified deep-space backdrop policy across cockpit3d & orbit3d (matches SKY-213 cosmos void):
+  // fades Earth's Milky Way wallpaper outside the solar neighborhood and removes galactic stars
+  // outside the Milky Way so DSOs float dramatically in cosmic dark instead of over flat wallpaper.
+  function deepSpaceBackdrop(opts) {
+    const o = opts || {};
+    const d = Math.max(0, Number(o.distLy) || 0);
+    const logD = d > 1e-6 ? Math.log10(d) : -6;
+    const mwByDist = 1 - smooth(2.0, 3.6, logD);
+    const starByDist = 1 - smooth(3.3, 4.7, logD);
+    const arr = Math.max(0, Math.min(1, Number(o.arrival) || 0));
+    const specOn = !!o.specOn;
+    let mwExp = 0, starExp = 0, starLimit = 8.1, floor = [0, 0, 0], showSkyBox = false;
+    if (o.isBlackHole) {
+      mwExp = 0.28 * (1 - smooth(4.2, 5.2, logD));
+      starExp = 0.9 * starByDist;
+      starLimit = 7.4;
+      floor = [0, 0, 0];
+      showSkyBox = false;
+    } else if (o.isDso) {
+      mwExp = 0.48 * mwByDist * (1 - arr);
+      starExp = (0.28 + 1.22 * (1 - arr)) * starByDist;
+      starLimit = 5.8 + 2.5 * (1 - arr);
+      floor = mwExp > 0.05 ? [0.004 * mwByDist, 0.006 * mwByDist, 0.012 * mwByDist] : [0, 0, 0];
+      showSkyBox = specOn || mwExp > 0.004;
+    } else {
+      mwExp = 0.50 * mwByDist;
+      starExp = 1.65 * starByDist;
+      starLimit = 8.1;
+      floor = [0.003 * mwByDist, 0.005 * mwByDist, 0.010 * mwByDist];
+      showSkyBox = specOn || mwExp > 0.004;
+    }
+    if (specOn) {
+      showSkyBox = !o.isBlackHole;
+      mwExp = Math.max(mwExp, 0.45);
+    }
+    return { mwExp, starExp, starLimit, floor, showSkyBox, starByDist, mwByDist };
+  }
+
   function credit(item) {
     if (!item) return null;
     const licHref = item.lic === "CC BY 4.0" ? "https://creativecommons.org/licenses/by/4.0/"
@@ -473,18 +511,24 @@
       float sc = length(modelMatrix[0].xyz), z = max(1e-5, -mv.z);
       float px = aSize * sc * projectionMatrix[1][1] * uH * 0.5 / z, k = 1.0;
       if (px < 2.0) { k = px * px / 4.0; px = 2.0; }          // a splat under two pixels keeps its light, not its size
-      if (px > uMaxPx) { k *= uMaxPx / px; px = uMaxPx; }     // capped close up: it thins out instead of filling the screen
+      if (px > uMaxPx) { k *= sqrt(uMaxPx / px); px = uMaxPx; } // keep side-angle 3D gas rich close up
       k *= smoothstep(0.02 * sc, 0.09 * sc, z);               // gas right at the camera fades away
       vC = vec4(aColor, aAlpha) * (k * uOpacity);
       gl_PointSize = px;
     }`;
   const VOL_FS = `
-    uniform float uStar; varying vec4 vC;
+    uniform float uStar, uNightVision; varying vec4 vC;
     void main(){
       vec2 p = gl_PointCoord * 2.0 - 1.0; float r2 = dot(p, p);
       if (r2 > 1.0) discard;
       float a = uStar > 0.5 ? exp(-r2 * 10.0) + 0.25 * exp(-r2 * 3.0) : (exp(-r2 * 3.0) - 0.05) / 0.95;
-      gl_FragColor = vC * a;
+      vec4 col = vC * a;
+      if (uStar < 0.5) col.rgb *= 1.45;
+      if (uNightVision > 0.5) {
+        float l = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+        col.rgb = vec3(l * 1.05, l * 0.12, l * 0.12);
+      }
+      gl_FragColor = col;
     }`;
 
   // Pinprick stars: a compact subpixel-to-1.6 px core whatever the distance, a little brighter as the camera nears; a
@@ -509,26 +553,139 @@
       gl_PointSize = vPx;
     }`;
   const STAR_FS = `
+    uniform float uNightVision;
     varying vec3 vC; varying float vPx, vCore, vHalo;
     void main(){
       vec2 p = (gl_PointCoord - 0.5) * vPx; float d2 = dot(p, p);
       float a = exp(-d2 / (0.3 * vCore * vCore)) + vHalo * 0.08 * exp(-sqrt(d2) * 6.0 / vPx);
+      vec3 col = vC * a;
+      if (vHalo > 0.62) {
+        vec2 q = p / max(1.0, vPx * 0.5);
+        float rq = length(q);
+        float fade = pow(max(0.0, 1.0 - rq), 3.6);
+        float s1 = exp(-abs(q.y) * 95.0);
+        vec2 q2 = vec2(q.x * 0.5 - q.y * 0.8660254, q.x * 0.8660254 + q.y * 0.5);
+        vec2 q3 = vec2(q.x * 0.5 + q.y * 0.8660254, -q.x * 0.8660254 + q.y * 0.5);
+        float s2 = exp(-abs(q2.y) * 95.0);
+        float s3 = exp(-abs(q3.y) * 95.0);
+        float sp = (vHalo - 0.62) * 0.22 * (s1 + s2 + s3) * fade;
+        vec3 spikeCol = mix(vC, vec3(1.0, 0.98, 0.94), 0.55);
+        col += spikeCol * sp;
+        a += sp;
+      }
       if (a < 0.004) discard;
-      gl_FragColor = vec4(vC * a, 0.0);
+      if (uNightVision > 0.5) {
+        float l = dot(col, vec3(0.299, 0.587, 0.114));
+        col = vec3(l * 1.05, l * 0.12, l * 0.12);
+      }
+      gl_FragColor = vec4(col, 0.0);
     }`;
 
   /* ---------- drawing ---------- */
   const RAY = "uniform float uD; vec3 ray(vec3 p){ float s = (uD - p.z) / uD; return vec3(p.xy * s, p.z); }";
   const SURFACE_VS = RAY + `
+    uniform float uLayerZ, uScaleXY;
+    uniform vec3 uCamLocal;
     varying vec2 vUv;
-    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(ray(position), 1.0); }`;
-  const SURFACE_FS = `
-    uniform sampler2D map, mapB; uniform float uMix, uOpacity; varying vec2 vUv;
+    varying vec3 vNormal, vViewDir;
     void main(){
-      vec4 c = texture2D(map, vUv);                             // premultiplied
-      if (uMix > 0.0) c = mix(c, texture2D(mapB, vUv), uMix);   // the sharper file fading in
-      if (c.a < 0.004) discard;
-      gl_FragColor = c * uOpacity;
+      vUv = uv;
+      vec3 q = vec3(position.xy * uScaleXY, position.z + uLayerZ);
+      vec3 rp = ray(q);
+      vNormal = normalize(normal);
+      vViewDir = normalize(uCamLocal - rp);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(rp, 1.0);
+    }`;
+  const SURFACE_FS = `
+    uniform sampler2D map, mapB;
+    uniform float uMix, uOpacity, uTime, uZoomClarity, uLayer, uNightVision;
+    uniform vec2 uTexel;
+    uniform vec3 uLightDir;
+    varying vec2 vUv;
+    varying vec3 vNormal, vViewDir;
+    vec4 sampleTex(vec2 uv) {
+      vec4 c = texture2D(map, uv);
+      if (uMix > 0.0) c = mix(c, texture2D(mapB, uv), uMix);
+      return c;
+    }
+    vec3 unpremul(vec4 c) {
+      return c.rgb / max(c.a, 0.004);
+    }
+    float lumOf(vec3 c) {
+      return dot(c, vec3(0.299, 0.587, 0.114));
+    }
+    vec3 applyNv(vec3 col) {
+      if (uNightVision > 0.5) {
+        float l = lumOf(col);
+        return vec3(l * 1.08, l * 0.12, l * 0.12);
+      }
+      return col;
+    }
+    void main(){
+      float edge = smoothstep(0.0, 0.06, vUv.x) * smoothstep(0.0, 0.06, 1.0 - vUv.x)
+                 * smoothstep(0.0, 0.06, vUv.y) * smoothstep(0.0, 0.06, 1.0 - vUv.y);
+      if (uLayer < -0.5) {
+        vec2 o = uTexel * 5.5;
+        vec4 c0 = sampleTex(vUv);
+        vec4 c1 = sampleTex(vUv + vec2(o.x, 0.0));
+        vec4 c2 = sampleTex(vUv - vec2(o.x, 0.0));
+        vec4 c3 = sampleTex(vUv + vec2(0.0, o.y));
+        vec4 c4 = sampleTex(vUv - vec2(0.0, o.y));
+        vec3 avg = (c0.rgb * 1.4 + c1.rgb + c2.rgb + c3.rgb + c4.rgb) / 5.4;
+        float lm = lumOf(avg);
+        float w = smoothstep(0.10, 0.62, lm);
+        vec3 sat = mix(vec3(lm), avg, 1.24);
+        vec3 glow = max(vec3(0.0), sat) * w * pow(c0.a, 1.5) * 0.24 * edge * uOpacity;
+        if (lumOf(glow) < 0.001) discard;
+        gl_FragColor = vec4(applyNv(glow), 0.0);
+        return;
+      }
+      vec4 c = sampleTex(vUv);
+      if (c.a < 0.003) discard;
+      vec3 base = unpremul(c);
+      float lum = lumOf(base);
+      if (uLayer > 0.5) {
+        vec2 o = uTexel * 4.0;
+        vec3 avgWide = (unpremul(sampleTex(vUv + vec2(o.x, 0.0)))
+                      + unpremul(sampleTex(vUv - vec2(o.x, 0.0)))
+                      + unpremul(sampleTex(vUv + vec2(0.0, o.y)))
+                      + unpremul(sampleTex(vUv - vec2(0.0, o.y)))) * 0.25;
+        vec3 ridge = max(vec3(0.0), base - avgWide) * 1.4;
+        vec3 hot = base * smoothstep(0.45, 0.92, lum) * 0.28;
+        vec3 veil = (ridge + hot) * 0.22 * edge * pow(c.a, 1.5) * uOpacity;
+        if (lumOf(veil) < 0.001) discard;
+        gl_FragColor = vec4(applyNv(veil), 0.0);
+        return;
+      }
+      vec3 bL = unpremul(sampleTex(vUv - vec2(uTexel.x, 0.0)));
+      vec3 bR = unpremul(sampleTex(vUv + vec2(uTexel.x, 0.0)));
+      vec3 bD = unpremul(sampleTex(vUv - vec2(0.0, uTexel.y)));
+      vec3 bU = unpremul(sampleTex(vUv + vec2(0.0, uTexel.y)));
+      vec3 avg4 = (bL + bR + bD + bU) * 0.25;
+      float lL = lumOf(bL), lR = lumOf(bR), lD = lumOf(bD), lU = lumOf(bU);
+      vec3 microN = normalize(vec3((lL - lR) * 2.6, (lD - lU) * 2.6, 1.0));
+      vec3 N = normalize(mix(normalize(vNormal), microN, 0.65));
+      vec3 L = normalize(uLightDir);
+      vec3 V = normalize(vViewDir);
+      float ndl = dot(N, L) * 0.5 + 0.5;
+      float rim = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 2.2);
+      float innerMask = smoothstep(0.35, 0.92, c.a);
+      vec3 detail = base - avg4;
+      vec3 col = max(vec3(0.0), base + detail * (uZoomClarity * innerMask));
+      // Deepen muddy low-gray sky floor while preserving vivid emission hues
+      col = pow(max(col, vec3(0.0)), vec3(1.08));
+      float bright = smoothstep(0.06, 0.52, lum);
+      float litK = mix(1.0, 0.92 + 0.20 * ndl, innerMask);
+      col = col * litK + col * rim * bright * innerMask * 0.22;
+      float mx = max(col.r, max(col.g, col.b));
+      col = col * (1.14 / (1.0 + 0.16 * mx));
+      if (uTime > 0.0) {
+        col *= 1.0 + 0.015 * sin(uTime * 0.5 + vUv.x * 5.0 - vUv.y * 4.0);
+      }
+      col = applyNv(max(col, vec3(0.0)));
+      float softA = pow(smoothstep(0.02, 0.98, c.a), 1.35);
+      float a = clamp(softA * edge * uOpacity, 0.0, 1.0);
+      gl_FragColor = vec4(col * a, a);
     }`;
   const POINT_VS = RAY + `
     attribute vec3 aColor; attribute float aSize; uniform float uH, uGrow; varying vec3 vColor;
@@ -636,24 +793,50 @@
       return x.getImageData(0, 0, img.width, img.height).data;
     }
 
-    // The whole photograph on one surface, displaced in depth.
+    // The whole photograph on a relief surface plus subtle volumetric scatter & foreground veil layers.
     function surface(state, tex, lumAt) {
       const g = state.g, kind = state.kind, N = kind === "shell" || kind === "disc" || kind === "relief" ? 112 : 1;
       const geo = new THREE.PlaneGeometry(2 * g.hw, 2 * g.hh, N, N);
       const p = geo.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i);
-        const z = depth(kind, g, x, y, lumAt ? lumAt(x / g.hw, y / g.hh) : 0).z;
+        const rEdge = Math.hypot(x / g.hw, y / g.hh);
+        const zMask = kind === "relief" ? 1 - smooth(0.55, 0.92, rEdge) : 1;
+        const z = depth(kind, g, x, y, lumAt ? lumAt(x / g.hw, y / g.hh) : 0).z * zMask;
         p.setZ(i, kind === "shell" ? (0.45 * z * z) / ((g.a + g.b) / 2) : z); // a shallow bowl, no fold at the rim; the far side is particles
       }
-      const mat = new THREE.ShaderMaterial({
-        uniforms: { map: { value: tex }, mapB: { value: tex }, uMix: { value: 0 }, uOpacity: { value: 0 }, uD: { value: DISTANCE } },
-        vertexShader: SURFACE_VS, fragmentShader: SURFACE_FS, transparent: true, depthWrite: false, depthTest: false, premultipliedAlpha: true, side: THREE.DoubleSide,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.frustumCulled = false;
-      root.add(mesh);
-      state.meshes.push(mesh);
+      geo.computeVertexNormals();
+      const img = tex.image || {};
+      const texel = new THREE.Vector2(1 / Math.max(8, img.width || 256), 1 / Math.max(8, img.height || 256));
+      const lightDir = new THREE.Vector3(0.35, 0.52, 0.78).normalize();
+      const addLayer = (layer, layerZ, scaleXY, order, additive, gSrc) => {
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            map: { value: tex }, mapB: { value: tex },
+            uMix: { value: 0 }, uOpacity: { value: 0 }, uD: { value: DISTANCE },
+            uTexel: { value: texel.clone() }, uTime: { value: 0 }, uZoomClarity: { value: 0.2 },
+            uLightDir: { value: lightDir.clone() }, uCamLocal: { value: new THREE.Vector3(0, 0, DISTANCE) },
+            uLayer: { value: layer }, uLayerZ: { value: layerZ }, uScaleXY: { value: scaleXY },
+            uNightVision: { value: 0 },
+          },
+          vertexShader: SURFACE_VS, fragmentShader: SURFACE_FS,
+          transparent: true, depthWrite: false, depthTest: false,
+          blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+          premultipliedAlpha: !additive,
+          side: THREE.DoubleSide,
+        });
+        const mesh = new THREE.Mesh(gSrc, mat);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = order;
+        mesh.userData = { layer, baseZ: layerZ };
+        root.add(mesh);
+        state.meshes.push(mesh);
+      };
+      addLayer(0.0, 0.0, 1.0, 7, false, geo);
+      if (kind !== "ball") {
+        addLayer(-1.0, -0.075, 1.025, 6, true, geo.clone());
+        addLayer(1.0, 0.042, 1.0, 8, true, geo.clone());
+      }
     }
 
     function points(state, pos, col, sizes, soft, grow, alpha) {
@@ -727,7 +910,7 @@
       geo.setAttribute("aAlpha", new THREE.BufferAttribute(alpha, 1));
       geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uH: { value: 800 }, uMaxPx: { value: star ? 24 : VOL.px }, uOpacity: { value: 0 }, uStar: { value: star ? 1 : 0 } },
+        uniforms: { uH: { value: 800 }, uMaxPx: { value: star ? 24 : VOL.px }, uOpacity: { value: 0 }, uStar: { value: star ? 1 : 0 }, uNightVision: { value: 0 } },
         vertexShader: VOL_VS, fragmentShader: VOL_FS, transparent: true, depthWrite: false, depthTest: false, premultipliedAlpha: true,
       });
       const p = new THREE.Points(geo, mat);
@@ -768,7 +951,7 @@
       geo.setAttribute("aHalo", new THREE.BufferAttribute(f.halo.subarray(0, f.n), 1));
       const mat = new THREE.ShaderMaterial({
         // Dense galaxies stack many stars per pixel: lower gain so the arms stay readable.
-        uniforms: { uH: { value: 800 }, uOpacity: { value: 0 }, uGain: { value: state.kind === "disc" || state.kind === "ellipsoid" ? 0.6 : 0.85 } },
+        uniforms: { uH: { value: 800 }, uOpacity: { value: 0 }, uGain: { value: state.kind === "disc" || state.kind === "ellipsoid" ? 0.6 : 0.85 }, uNightVision: { value: 0 } },
         vertexShader: STAR_VS, fragmentShader: STAR_FS, transparent: true, depthWrite: false, depthTest: false,
         blending: THREE.AdditiveBlending, premultipliedAlpha: true,
       });
@@ -803,14 +986,19 @@
       if (state.kind === "flat") drop(state.points);
       else loadParticles(state, img);
       try { loadVolume(state, img); } catch (err) { drop(state.volume); } // a tainted canvas: the photograph alone
-      if (opt.lowTier) return;
       const e = remember(state.id);
       const upgrade = (t) => {
         if (!t || state.gen !== gen) { if (t && state.gen !== gen) t.dispose(); return; }
         e.l = t;
         state.sharp = t;
         state.sharpAt = null;
-        for (const m of state.meshes) m.material.uniforms.mapB.value = t;
+        const ti = t.image || {};
+        for (const m of state.meshes) {
+          m.material.uniforms.mapB.value = t;
+          if (m.material.uniforms.uTexel && ti.width && ti.height) {
+            m.material.uniforms.uTexel.value.set(1 / Math.max(8, ti.width), 1 / Math.max(8, ti.height));
+          }
+        }
       };
       if (e.l) upgrade(e.l);
       else state.imgL = loadTexture(remote + state.id + "-l.webp", upgrade);
@@ -881,7 +1069,7 @@
     }
 
     // proj (optional): the camera's projectionMatrix.elements, so "close" means how much of the screen it fills.
-    function update(t, camDir, proj) {
+    function update(t, camDir, proj, nightVis) {
       if (!cur) return null;
       const len = Math.hypot(camDir.x, camDir.y, camDir.z) || 1;
       // opt.trueDistance: camDir is always the real camera position (no reset to DISTANCE when close).
@@ -922,35 +1110,53 @@
         axis.set(camDir.x / len, camDir.y / len, camDir.z / len);
         for (const m of cur.meshes) m.quaternion.setFromUnitVectors(Z, axis).premultiply(swing);
       }
-      // Keep the real telescope photograph sharp when viewed roughly head-on (12-30 deg),
-      // while letting the 3D volume take over smoothly as the user rotates around or flies inside.
+      // Keep the real telescope photograph sharp even zoomed deep into cockpit3d/orbit3d,
+      // fading smoothly into the full 3D cloud only when orbiting past steep side angles.
+      const nv = nightVis ? 1.0 : 0.0;
+      const startDeg = cur.kind === "disc" ? 46 : 36, endDeg = cur.kind === "disc" ? 74 : 66;
       const photoKeep = cur.item && hasPhoto
-        ? (1 - smooth(12, 30, raw)) * smooth(0.95, 1.85, D)
+        ? (1 - smooth(startDeg, endDeg, raw)) * smooth(0.16, 0.42, D)
         : 0;
-      const meshOp = Math.max(1 - vm, photoKeep * 0.96);
-      const gasFade = 1 - 0.82 * photoKeep;
+      const zoomClarity = 0.16 + 0.32 * (1 - smooth(0.7, 2.8, D));
+      const meshOp = Math.max(1 - vm, photoKeep);
+      const gasFade = 1 - 0.90 * photoKeep;
+      const veilAngle = 1 - smooth(24, 48, raw);
+      const camLx = camDir.x / radius, camLy = camDir.y / radius, camLz = camDir.z / radius;
       for (const m of cur.meshes) {
         const u = m.material.uniforms;
-        u.uOpacity.value = appear * meshOp;
+        const ly = (m.userData && m.userData.layer) || 0;
+        const op = ly === 0
+          ? meshOp
+          : (ly < 0 ? meshOp * 0.85 : meshOp * veilAngle * (0.45 + 0.55 * (1 - smooth(0.8, 2.6, D))));
+        u.uOpacity.value = appear * op;
         u.uMix.value = mix;
-        u.uD.value = Math.max(D, 1.6);
-        m.visible = meshOp > 0.002;
+        u.uD.value = Math.max(D, 3.2);
+        if (u.uLayerZ && m.userData && m.userData.baseZ) {
+          u.uLayerZ.value = m.userData.baseZ * (0.45 + 0.55 * smooth(0.6, 2.2, D));
+        }
+        if (u.uTime) u.uTime.value = opt.reducedMotion ? 0 : t;
+        if (u.uZoomClarity) u.uZoomClarity.value = zoomClarity;
+        if (u.uNightVision) u.uNightVision.value = nv;
+        if (u.uCamLocal) u.uCamLocal.value.set(camLx, camLy, camLz);
+        m.visible = op > 0.002;
       }
       for (const p of cur.points) {
         p.material.uniforms.uOpacity.value = p.userData.alpha * Math.max(1 - vm, photoKeep * 0.42);
-        p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : Math.max(D, 1.6);
+        p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : Math.max(D, 3.2);
         p.visible = (1 - vm > 0.002) || photoKeep > 0.01;
       }
-      // Close in, the stars lead: the gas steps back (keeping its colour), the pinpoints come up already on approach.
-      const close = 1 - smooth(0.8, 2.8, D), gasK = 1 - 0.55 * close;
+      // Close in, the stars lead: keep crisp parallax stars flying past while the gas volume fades smoothly underneath.
+      const close = 1 - smooth(0.8, 2.8, D), gasK = 1 - 0.25 * close;
       for (const p of cur.volume) {
+        const u = p.material.uniforms;
+        if (u.uNightVision) u.uNightVision.value = nv;
         const stars = p.userData && p.userData.dsoStars;
         const k = stars
-          ? smooth(0, 0.6, vm) * (1 - 0.45 * photoKeep)
-          : p.material.uniforms.uStar.value > 0.5
-            ? vm * (1 - 0.65 * photoKeep)
+          ? smooth(0, 0.55, vm) * (0.58 + 0.42 * (1 - photoKeep))
+          : u.uStar.value > 0.5
+            ? vm * (1 - 0.72 * photoKeep)
             : vm * gasK * gasFade;
-        p.material.uniforms.uOpacity.value = appear * k;
+        u.uOpacity.value = appear * k;
         p.visible = k > 0.001;
       }
       const label = !cur.item || !cur.meshes.length ? LABEL.morph : vm > 0.5 ? LABEL.volume : angle > 25 ? LABEL.photo : cur.kind === "flat" ? LABEL.real : LABEL.depth;
@@ -968,7 +1174,7 @@
     return { show, update, settle, dispose };
   }
 
-  const api = { create, credit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples, buildVolume, buildStars, starBudget, volumeMix, fillMix, fillOf, fbm } };
+  const api = { create, credit, math: { geometry, tanIncl, depth, onRay, limitOf, discLimit, softAngle, spring, parsePts, sampleImage, placeSamples, buildVolume, buildStars, starBudget, volumeMix, fillMix, fillOf, fbm, deepSpaceBackdrop } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyDsoRender = api;
 })(typeof window !== "undefined" ? window : globalThis);

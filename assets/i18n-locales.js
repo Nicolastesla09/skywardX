@@ -89,6 +89,7 @@
       nowBtn: "回到现在",
       backBtn: "返回",
       langMenuAria: "选择语言",
+      thudFly: "🚀 航行",
     },
     ja: {
       title: "SkywardX — 星座図と天文",
@@ -163,6 +164,7 @@
       nowBtn: "現在に戻る",
       backBtn: "戻る",
       langMenuAria: "言語を選択",
+      thudFly: "🚀 宇宙飛行",
     },
     ko: {
       title: "SkywardX — 별자리 지도 & 천문",
@@ -237,6 +239,7 @@
       nowBtn: "현재로",
       backBtn: "뒤로",
       langMenuAria: "언어 선택",
+      thudFly: "🚀 여행",
     },
     es: {
       title: "SkywardX — Mapa Estelar y Astronomía",
@@ -311,6 +314,7 @@
       nowBtn: "Ahora",
       backBtn: "Volver",
       langMenuAria: "Elegir idioma",
+      thudFly: "🚀 Viajar",
     },
     hi: {
       title: "SkywardX — तारामंडल और खगोल विज्ञान",
@@ -385,6 +389,7 @@
       nowBtn: "अभी",
       backBtn: "वापस",
       langMenuAria: "भाषा चुनें",
+      thudFly: "🚀 यात्रा",
     },
   };
 

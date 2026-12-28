@@ -1561,6 +1561,7 @@
               </div>
               <p id="thud-guidance" class="text-xs font-mono font-semibold text-gold">--</p>
               <p id="thud-faint" class="hidden text-[12px] font-mono text-muted leading-snug"></p>
+              <button id="thud-btn-fly" type="button" class="w-full py-2 px-3 rounded-xl bg-gold text-obsidian font-mono font-bold text-[12px] hover:brightness-110 transition whitespace-nowrap truncate" style="min-height:40px">🚀 Du hành</button>
               <div class="grid grid-cols-3 gap-1.5">
                 <button id="thud-btn-rise" type="button" class="py-1.5 px-1.5 rounded-lg bg-gold/15 border border-gold/45 text-[12px] font-mono text-gold hover:bg-gold/25 whitespace-nowrap truncate">⏩ Giờ đẹp</button>
                 <button id="thud-btn-info" type="button" class="py-1.5 px-1.5 rounded-lg bg-surface border border-[rgba(244,240,232,0.14)] text-[12px] font-mono text-ivory hover:border-gold whitespace-nowrap truncate">ⓘ Chi tiết</button>
@@ -3963,7 +3964,7 @@
           nightVisOn: "🔴 Đèn đỏ đêm: BẬT",
           nightVisOff: "🔴 Đèn đỏ đêm: TẮT",
           clearNight: "Đêm quang mây", realAtmo: "Khí quyển thực",
-          thudRise: "⏩ Giờ đẹp", thudInfo: "ⓘ Chi tiết", thudOrbitBtn: "🪐 Bề mặt",
+          thudRise: "⏩ Giờ đẹp", thudInfo: "ⓘ Chi tiết", thudOrbitBtn: "🪐 Bề mặt", thudFly: "🚀 Du hành",
           targetLocked: "✓ ĐÃ KHÓA MỤC TIÊU TRONG TÂM",
           turnRight: "Xoay phải", turnLeft: "Xoay trái", tiltUp: "Ngẩng lên", tiltDown: "Hạ xuống",
           detMag: "CẤP SÁNG", detAz: "PHƯƠNG VỊ", detAlt: "ĐỘ CAO", detDist: "Khoảng cách:",
@@ -4531,7 +4532,7 @@
           nightVisOn: "🔴 Night Vision: ON",
           nightVisOff: "🔴 Night Vision: OFF",
           clearNight: "Clear Night", realAtmo: "Real Atmosphere",
-          thudRise: "⏩ Best Time", thudInfo: "ⓘ Details", thudOrbitBtn: "🪐 Surface",
+          thudRise: "⏩ Best Time", thudInfo: "ⓘ Details", thudOrbitBtn: "🪐 Surface", thudFly: "🚀 Travel",
           targetLocked: "✓ TARGET LOCKED IN CENTER",
           turnRight: "Turn right", turnLeft: "Turn left", tiltUp: "Tilt up", tiltDown: "Tilt down",
           detMag: "MAGNITUDE", detAz: "AZIMUTH", detAlt: "ALTITUDE", detDist: "Distance:",
@@ -11261,6 +11262,17 @@
         const nm = SYS_NAMES && SYS_NAMES[id] ? SYS_NAMES[id][state.lang === "en" ? "en" : "vi"] : id;
         return geoDestOfBody(id, nm);
       }
+      function thudFlyDest(obj) {
+        if (!obj || obj.id === "Earth" || obj.ourGalaxy || obj.noFly) return null;
+        const body = ckFlyableBody(obj.id);
+        if (body) return { body };
+        const ap = getAstroProfile(obj);
+        const distLy = ap ? ap.distLy : parseDistLyFromString(obj.dist);
+        if (Number.isFinite(obj.ra) && Number.isFinite(obj.dec) && Number.isFinite(distLy) && distLy > 0) {
+          return { label: objTitleWithId(obj), ra: obj.ra, dec: obj.dec, distLy };
+        }
+        return null;
+      }
       function cockpitFlyNow(dest) {
         if (!dest) return false;
         if (dest.body) { armCockpitDestination(dest.body, { silent: true }); launchCockpitTrip(); return true; }
@@ -14129,6 +14141,14 @@
         setTxt("thud-meta", `${obj.mag != null ? "mag " + obj.mag.toFixed(1) + " • " : ""}${formatDistance(distLy, state.lang)}`);
         setTxt("thud-title", objTitleWithId(obj));
         setTxt("thud-coords", `${wAz()} ${Math.round(hor.az)}° • ${wAlt()} ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
+        {
+          const flyBtn = $("thud-btn-fly");
+          if (flyBtn) {
+            const canFly = !!thudFlyDest(obj);
+            flyBtn.classList.toggle("hidden", !canFly);
+            if (flyBtn.textContent !== t("thudFly")) flyBtn.textContent = t("thudFly");
+          }
+        }
         {   // planets beyond the naked eye (Neptune, Pluto): say what it takes to see them
           const fEl = $("thud-faint"), mg = obj.type === "planet" && typeof obj.mag === "number" ? obj.mag : null;
           if (fEl) {
@@ -23948,6 +23968,7 @@
         setTxt("thud-btn-rise", t("thudRise"));
         setTxt("thud-btn-info", t("thudInfo"));
         setTxt("thud-btn-orbit", t("thudOrbitBtn"));
+        setTxt("thud-btn-fly", t("thudFly"));
 
         setTxt("det-lbl-mag", t("detMag"));
         setTxt("det-lbl-az", t("detAz"));
@@ -24935,6 +24956,10 @@
         on("thud-btn-info", "click", () => openDetailSheet(state.lockedTarget));
         on("thud-btn-orbit", "click", () => {
           if (state.lockedTarget) openPlanetOrbitMode(state.lockedTarget.id);
+        });
+        on("thud-btn-fly", "click", () => {
+          const dest = thudFlyDest(state.lockedTarget);
+          if (dest) cockpitFlyNow(dest);
         });
         on("btn-close-detail", "click", () => closeDetailSheet("btn"));
         storyBtnsInit();

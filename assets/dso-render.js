@@ -922,23 +922,34 @@
         axis.set(camDir.x / len, camDir.y / len, camDir.z / len);
         for (const m of cur.meshes) m.quaternion.setFromUnitVectors(Z, axis).premultiply(swing);
       }
+      // Keep the real telescope photograph sharp when viewed roughly head-on (12-30 deg),
+      // while letting the 3D volume take over smoothly as the user rotates around or flies inside.
+      const photoKeep = cur.item && hasPhoto
+        ? (1 - smooth(12, 30, raw)) * smooth(0.95, 1.85, D)
+        : 0;
+      const meshOp = Math.max(1 - vm, photoKeep * 0.96);
+      const gasFade = 1 - 0.82 * photoKeep;
       for (const m of cur.meshes) {
         const u = m.material.uniforms;
-        u.uOpacity.value = appear * (1 - vm);
+        u.uOpacity.value = appear * meshOp;
         u.uMix.value = mix;
         u.uD.value = Math.max(D, 1.6);
-        m.visible = vm < 0.999;
+        m.visible = meshOp > 0.002;
       }
       for (const p of cur.points) {
-        p.material.uniforms.uOpacity.value = p.userData.alpha * (1 - vm);
+        p.material.uniforms.uOpacity.value = p.userData.alpha * Math.max(1 - vm, photoKeep * 0.42);
         p.material.uniforms.uD.value = p.userData.true3d ? 1e6 : Math.max(D, 1.6);
-        p.visible = vm < 0.999;
+        p.visible = (1 - vm > 0.002) || photoKeep > 0.01;
       }
       // Close in, the stars lead: the gas steps back (keeping its colour), the pinpoints come up already on approach.
       const close = 1 - smooth(0.8, 2.8, D), gasK = 1 - 0.55 * close;
       for (const p of cur.volume) {
         const stars = p.userData && p.userData.dsoStars;
-        const k = stars ? smooth(0, 0.6, vm) : p.material.uniforms.uStar.value > 0.5 ? vm : vm * gasK;
+        const k = stars
+          ? smooth(0, 0.6, vm) * (1 - 0.45 * photoKeep)
+          : p.material.uniforms.uStar.value > 0.5
+            ? vm * (1 - 0.65 * photoKeep)
+            : vm * gasK * gasFade;
         p.material.uniforms.uOpacity.value = appear * k;
         p.visible = k > 0.001;
       }

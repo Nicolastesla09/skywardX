@@ -90,6 +90,16 @@
     return box;
   }
 
+  function applyHeroRot(img, item) {
+    if (!img || !item || !item.heroRot || Math.abs(item.heroRot) < 0.5) return;
+    const rad = Math.abs(item.heroRot) * Math.PI / 180;
+    const w = item.w || 1, h = item.h || 1;
+    const rw = w * Math.abs(Math.cos(rad)) + h * Math.abs(Math.sin(rad));
+    const rh = w * Math.abs(Math.sin(rad)) + h * Math.abs(Math.cos(rad));
+    const fit = Math.min(w / rw, h / rh);
+    img.style.transform = `rotate(${item.heroRot}deg) scale(${fit.toFixed(3)})`;
+  }
+
   /* ---------- the photo block of the detail sheet ---------- */
   function detail(obj) {
     const body = doc().getElementById("detail-body");
@@ -110,6 +120,7 @@
     img.decoding = "async";
     img.alt = name;
     img.onerror = () => { frame.hidden = true; more.hidden = true; fail.hidden = false; };
+    applyHeroRot(img, item);
     img.src = file(item, "m");
     frame.append(img);
     const fail = el("p", "dso-note dso-fail", t(TXT.fail));
@@ -158,6 +169,7 @@
       if (img.dataset.step !== "m") { img.dataset.step = "m"; img.src = file(item, "m"); }   // offline: the smaller one
       else area.textContent = t(TXT.fail);
     };
+    applyHeroRot(img, item);
     img.src = file(item, "l");
     area.append(img);
     let from = null;
@@ -200,6 +212,7 @@
       img.decoding = "async";
       img.alt = "";
       img.onerror = () => { img.hidden = true; };
+      applyHeroRot(img, e.item);
       img.src = file(e.item, "s");
       thumb.append(img);
       tile.append(thumb, el("span", "dso-name", name));

@@ -18,7 +18,7 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 | M42 | ESO/G. Beccari | CC BY 4.0 | https://www.eso.org/public/images/eso1723a/ |
 | M1 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso9948f/ |
 | M8 | ESO/VPHAS+ team | CC BY 4.0 | https://www.eso.org/public/images/eso1403a/ |
-| M16 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0926a/ |
+| M16 | NASA, ESA, CSA, STScI; Joseph DePasquale (STScI), Anton M. Koekemoer (STScI), Alyssa Pagan (STScI) | CC BY 4.0 | https://esawebb.org/images/weic2216b/ |
 | M20 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0930a/ |
 | M27 | T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA) | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:M27_-_Noao-m27-kpno-mayall-4-m_(north_up).jpg |
 | M57 | NASA, ESA and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration | PD-NASA | https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-57/ |
@@ -39,7 +39,7 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 | NGC2467 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0544a/ |
 | NGC2264 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso0848a/ |
 | C100 | ESO/VPHAS+ team. Acknowledgement: CASU | CC BY 4.0 | https://www.eso.org/public/images/eso2320a/ |
-| NGC3324 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1207a/ |
+| NGC3324 | NASA, ESA, CSA, STScI | CC BY 4.0 | https://esawebb.org/images/weic2205a/ |
 | NGC2359 | ESO/B. Bailleul | CC BY 4.0 | https://www.eso.org/public/images/eso1238a/ |
 | SH2-29 | ESO | CC BY 4.0 | https://www.eso.org/public/images/eso1740a/ |
 | IC4628 | ESO. Acknowledgement: Martin Pugh | CC BY 4.0 | https://www.eso.org/public/images/eso1340a/ |

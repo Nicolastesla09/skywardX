@@ -126,3 +126,40 @@ test("A2: LIVE session restores LIVE, Now exits private mode, tab-switch cancel 
   assert.equal(state.isLive, true);
   assert.equal(state.customBaseMs, null);
 });
+
+test("SKY-214: fullView toggles cleanly, Back exits fullView before exiting session, and cancel cleans up", () => {
+  const fullCalls = [];
+  const { state } = makeHarness();
+  S.attach({
+    captureSnapshot: () => JSON.parse(JSON.stringify(state)),
+    applySession: () => {},
+    applyCursor: () => {},
+    applySessionFlags: () => {},
+    focusCurrentBody: () => {},
+    applyNow: () => {},
+    applyFullView: (on) => fullCalls.push(on),
+    applyRestore: () => {},
+  });
+
+  S.openMySky({ source: "birth", kind: "birth", bodyId: "Moon", instantMs: Date.UTC(2000, 0, 10, 3, 30) });
+  assert.equal(S.getState().fullView, false);
+  assert.equal(S.isFullView(), false);
+
+  S.setFullView(true);
+  assert.equal(S.isFullView(), true);
+  assert.deepEqual(fullCalls, [true]);
+
+  // First Back exits fullView only, keeping session active
+  assert.equal(S.back(), true);
+  assert.equal(S.isFullView(), false);
+  assert.equal(S.isActive(), true);
+  assert.deepEqual(fullCalls, [true, false]);
+
+  // Re-enter fullView, then cancel cleans it up
+  S.setFullView(true);
+  assert.equal(S.isFullView(), true);
+  S.cancel("tab_switch");
+  assert.equal(S.isActive(), false);
+  assert.equal(S.isFullView(), false);
+  assert.deepEqual(fullCalls, [true, false, true, false]);
+});

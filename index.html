@@ -8855,6 +8855,7 @@
         return s;
       }
       let mySkySwitching = false;
+      let mySkyNativeFs = false, mySkyFsAt = 0;
       function myStarRender() {
         const list = $("mystar-list"); if (!list) return;
         let D = null;
@@ -8897,13 +8898,19 @@
           syncSkyToggleButtons();
         }
         const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        const hasFov = Number.isFinite(opts.fov);
+        const hasZoom = Number.isFinite(opts.globeZoom);
         if (reduced || opts.instant) {
           state.slewingTo = null;
           state.viewAz = w.az;
           state.viewAlt = Math.max(-85, Math.min(89, w.alt));
-          state.fov = opts.fov || 60;
+          if (hasFov) { state.fov = opts.fov; state.fovTarget = null; }
+          if (hasZoom) { state.globeZoom = opts.globeZoom; state.targetGlobeZoom = opts.globeZoom; }
         } else {
-          state.slewingTo = { az: w.az, alt: Math.max(-85, Math.min(89, w.alt)), fov: opts.fov || 60, globeZoom: 1.05 };
+          const slew = { az: w.az, alt: Math.max(-85, Math.min(89, w.alt)) };
+          if (hasFov) { slew.fov = opts.fov; state.fovTarget = null; }
+          if (hasZoom) slew.globeZoom = opts.globeZoom;
+          state.slewingTo = slew;
         }
         return w;
       }
@@ -9027,7 +9034,14 @@
             } finally { mySkySwitching = false; }
             const obs = activeObserver();
             state.solarSystem = computeSolarSystem(new Date(st.cursorMs), obs.lat, obs.lon);
-            if (opts && opts.focusBody) mySkyFocusBody(st.bodyId, st.cursorMs, { instant: false, fov: st.kind === "birth" ? 72 : 60 });
+            if (opts && opts.focusBody) {
+              const fOpts = { instant: false };
+              if (opts.initial) {
+                fOpts.fov = st.kind === "birth" ? 70 : 62;
+                fOpts.globeZoom = 1.05;
+              }
+              mySkyFocusBody(st.bodyId, st.cursorMs, fOpts);
+            }
             syncSkyToggleButtons();
             mySkyRefreshStageUI();
             requestAnimationFrame(resizeCanvas);
@@ -9050,6 +9064,39 @@
             syncSkyToggleButtons();
             mySkyRefreshStageUI();
           },
+          applyFullView: (on) => {
+            const shell = $("phone-shell");
+            on = !!on;
+            const was = !!(shell && shell.classList.contains("mysky-full"));
+            if (on !== was && typeof immToggle === "function") immToggle(on);
+            if (shell) shell.classList.toggle("mysky-full", on);
+            try {
+              const docEl = document.documentElement;
+              if (on) {
+                mySkyFsAt = Date.now();
+                mySkyNativeFs = false;
+                const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+                if (document.fullscreenEnabled !== false && req) {
+                  const pr = req.call(docEl);
+                  if (pr && pr.catch) pr.catch(() => {});
+                }
+              } else {
+                mySkyNativeFs = false;
+                if (document.fullscreenElement || document.webkitFullscreenElement) {
+                  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+                  if (ex) {
+                    const pr = ex.call(document);
+                    if (pr && pr.catch) pr.catch(() => {});
+                  }
+                }
+              }
+            } catch (_) { /* optional native fullscreen */ }
+            mySkyRefreshStageUI();
+            resizeCanvas();
+            requestAnimationFrame(resizeCanvas);
+            setTimeout(resizeCanvas, 120);
+            setTimeout(resizeCanvas, 260);
+          },
           focusCurrentBody: (st) => {
             if (!st) return;
             mySkyFocusBody(st.bodyId, st.cursorMs, { instant: false });
@@ -9071,6 +9118,21 @@
             if (!snap) return;
             opts = opts || {};
             if (window.SkyMySkyUI) window.SkyMySkyUI.stopPlay();
+            const shell = $("phone-shell");
+            if (shell && shell.classList.contains("mysky-full")) {
+              if (typeof immToggle === "function") immToggle(false);
+              shell.classList.remove("mysky-full");
+            }
+            mySkyNativeFs = false;
+            try {
+              if (document.fullscreenElement || document.webkitFullscreenElement) {
+                const ex = document.exitFullscreen || document.webkitExitFullscreen;
+                if (ex) {
+                  const pr = ex.call(document);
+                  if (pr && pr.catch) pr.catch(() => {});
+                }
+              }
+            } catch (_) { /* ignore */ }
             state.timelapseOn = !!snap.timelapseOn;
             state.yearOffset = snap.yearOffset;
             state.cosmicEpoch = snap.cosmicEpoch;
@@ -9099,6 +9161,8 @@
             }
             syncSkyToggleButtons();
             if (window.SkyMySkyUI) window.SkyMySkyUI.updateStageUI(null);
+            requestAnimationFrame(resizeCanvas);
+            setTimeout(resizeCanvas, 120);
             if (opts.restoreScroll) {
               const p = $(`tab-panel-${snap.tab}`);
               if (p) p.scrollTop = snap.scrollTop || 0;
@@ -9109,7 +9173,7 @@
             }
           },
         });
-        S.onChange(() => { if (!S.isActive() && window.SkyMySkyUI) window.SkyMySkyUI.updateStageUI(null); });
+        S.onChange((st) => { if (st) mySkyRefreshStageUI(); else if (window.SkyMySkyUI) window.SkyMySkyUI.updateStageUI(null); });
       }
       window.SkyMySkyBirthHost = {
         getCurrentObserver: () => {
@@ -24651,11 +24715,19 @@
 
         const onNativeFsChange = () => {
           const nativeEl = document.fullscreenElement || document.webkitFullscreenElement;
+          const ms = window.SkyMySkySession;
           if (nativeEl) {
             if (state.isFullscreen && nativeEl === document.documentElement) state.fullscreenNativeActive = true;
-          } else if (state.fullscreenNativeActive && state.isFullscreen && (Date.now() - state.fullscreenEnteredAt > 400)) {
-            state.fullscreenNativeActive = false;
-            toggleFullscreen(false);
+            if (ms && ms.isFullView && ms.isFullView() && nativeEl === document.documentElement) mySkyNativeFs = true;
+          } else {
+            if (mySkyNativeFs && ms && ms.isFullView && ms.isFullView() && (Date.now() - mySkyFsAt > 400)) {
+              mySkyNativeFs = false;
+              ms.setFullView(false);
+            }
+            if (state.fullscreenNativeActive && state.isFullscreen && (Date.now() - state.fullscreenEnteredAt > 400)) {
+              state.fullscreenNativeActive = false;
+              toggleFullscreen(false);
+            }
           }
         };
         document.addEventListener("fullscreenchange", onNativeFsChange);
@@ -24704,6 +24776,7 @@
             }
           }
           if (e.key === "Escape") {
+            if (window.SkyMySkySession && window.SkyMySkySession.isFullView && window.SkyMySkySession.isFullView()) { e.preventDefault(); window.SkyMySkySession.setFullView(false); return; }
             const lmap = $("loc-map-sheet");
             if (lmap && !lmap.classList.contains("hidden")) { closeLocMap(); return; }
             const loc = $("location-sheet");

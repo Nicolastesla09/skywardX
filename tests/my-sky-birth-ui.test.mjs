@@ -117,3 +117,28 @@ test("SKY-207: open() rejects empty-string coords while keeping numeric 0 valid 
     globalThis.SkyMyStar = prevMS;
   }
 });
+
+test("SKY-214: My Sky HUD stays stable with floating recenter pill, full-screen toggle, and preserved FOV", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("../assets/my-sky/ui.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../assets/my-sky/my-sky.css", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+  assert.match(ui, /id="mysky-full-btn"/);
+  assert.match(ui, /mysky-exit-full-btn/);
+  assert.match(ui, /mysky-recenter-btn/);
+  // Recenter button must be mounted outside #mysky-hud markup
+  const hudBlock = ui.match(/hudEl\.innerHTML\s*=\s*\[([\s\S]*?)\]\.join/);
+  assert.ok(hudBlock && !hudBlock[1].includes("mysky-recenter-btn"), "recenter button must not live inside #mysky-hud");
+
+  assert.match(css, /\.phone-shell\.mysky-full\s*\{/);
+  assert.match(css, /\.mysky-btn\s*\{[^}]*flex-shrink:\s*0/);
+  assert.match(css, /\.phone-shell\.mysky-active\s+#sky-compass-bar/);
+  assert.match(css, /\.phone-shell\.mysky-active\s+#sky-dome-compass/);
+  assert.match(css, /#mysky-exit-full-btn/);
+
+  const focusFn = html.match(/function mySkyFocusBody[\s\S]*?return w;\s*\}/);
+  assert.ok(focusFn, "mySkyFocusBody exists");
+  assert.match(focusFn[0], /Number\.isFinite\(opts\.fov\)/);
+  assert.doesNotMatch(focusFn[0], /opts\.fov\s*\|\|\s*60/);
+});

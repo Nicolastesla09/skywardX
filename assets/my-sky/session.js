@@ -102,6 +102,7 @@
       rangeDays,
       trackMode: opts.trackMode === "tonight" ? "tonight" : (opts.kind === "birth" ? "stars" : prevMode),
       followPaused: false,
+      fullView: false,
       playing: false,
       playSpeedMsPerSec: opts.bodyId === "Moon" ? 6 * 3600e3 : 2 * 86400e3,
       observerOverride: opts.observerOverride ? {
@@ -272,8 +273,24 @@
     return true;
   }
 
+  function setFullView(on) {
+    if (!session) return false;
+    const next = !!on;
+    if (session.fullView === next) return true;
+    session.fullView = next;
+    if (host && typeof host.applyFullView === "function") {
+      host.applyFullView(next, getState());
+    }
+    emit();
+    return true;
+  }
+
   function back() {
     if (!session) return false;
+    if (session.fullView) {
+      setFullView(false);
+      return true;
+    }
     seq++;
     const snap = snapshot;
     session = null;
@@ -285,6 +302,9 @@
 
   function cancel(reason) {
     if (!session) return false;
+    if (session.fullView && host && typeof host.applyFullView === "function") {
+      host.applyFullView(false, null);
+    }
     seq++;
     const snap = snapshot;
     session = null;
@@ -311,6 +331,7 @@
   function isActive() { return !!session; }
   function isPrivateSession() { return !!(session && session.privateSession); }
   function isFollowPaused() { return !!(session && session.followPaused); }
+  function isFullView() { return !!(session && session.fullView); }
   function isStale(s) { return s !== seq; }
 
   const api = {
@@ -327,6 +348,7 @@
     patch,
     onUserSkyDrag,
     recenter,
+    setFullView,
     goNow,
     back,
     cancel,
@@ -336,6 +358,7 @@
     isActive,
     isPrivateSession,
     isFollowPaused,
+    isFullView,
     isStale,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

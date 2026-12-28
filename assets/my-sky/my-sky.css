@@ -101,10 +101,11 @@
 /* Sky Stage: My Cosmic Journey Top Pill & Bottom Timeline Sheet */
 #mysky-hud {
   position: absolute;
-  top: 6px;
+  top: calc(6px + env(safe-area-inset-top, 0px));
   left: 8px;
   right: 8px;
   z-index: 36;
+  min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -116,6 +117,7 @@
   backdrop-filter: blur(10px);
   color: #f4f0e8;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
+  box-sizing: border-box;
 }
 #mysky-hud[hidden] { display: none !important; }
 #mysky-hud .mysky-hud-left {
@@ -125,11 +127,22 @@
   min-width: 0;
   flex: 1;
 }
+#mysky-hud .mysky-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+#mysky-hud .mysky-now-btn {
+  padding: 0 9px;
+  font-size: 12px;
+}
 #mysky-hud .mysky-hud-meta {
   min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 #mysky-hud .mysky-hud-title {
   font-size: 13px;
@@ -180,6 +193,15 @@
   justify-content: center;
   gap: 4px;
   white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.mysky-icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
 }
 .mysky-btn[hidden] { display: none !important; }
 .mysky-btn:hover,
@@ -197,6 +219,15 @@
   background: rgba(223, 188, 114, 0.22);
   border-color: #dfbc72;
   color: #f7e4b6;
+}
+#mysky-recenter-btn.mysky-recenter-pill {
+  position: absolute;
+  top: calc(68px + env(safe-area-inset-top, 0px));
+  right: 10px;
+  z-index: 35;
+  padding: 0 12px;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 }
 
 #mysky-sheet {
@@ -221,10 +252,10 @@
   display: none !important;
 }
 .mysky-sheet-top {
-  padding: 8px 10px 6px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 .mysky-status-row {
   display: flex;
@@ -242,10 +273,16 @@
 .mysky-horizon-warn {
   color: #f0ca7d;
   font-size: 12px;
+  line-height: 1.35;
   background: rgba(223, 188, 114, 0.1);
   border-left: 3px solid #dfbc72;
   padding: 4px 8px;
   border-radius: 6px;
+}
+#mysky-sheet.is-collapsed .mysky-horizon-warn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mysky-scrub-wrap {
   display: flex;
@@ -320,9 +357,14 @@
 }
 .mysky-controls-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   align-items: center;
   gap: 6px;
+}
+.mysky-controls-row::-webkit-scrollbar {
+  display: none;
 }
 .mysky-sheet-extra {
   padding: 0 10px 10px;
@@ -416,6 +458,8 @@
 .phone-shell.mysky-active #sky-hud-status-row,
 .phone-shell.mysky-active #sky-right-rail,
 .phone-shell.mysky-active #sky-zoom-rocker,
+.phone-shell.mysky-active #sky-compass-bar,
+.phone-shell.mysky-active #sky-dome-compass,
 .phone-shell.mysky-active #btn-mode-pick,
 .phone-shell.mysky-active #btn-toggle-timemachine,
 .phone-shell.mysky-active #btn-toggle-tools,
@@ -424,6 +468,40 @@
   pointer-events: none;
 }
 
+/* True full-screen sky inside My Sky / Birth Sky */
+.phone-shell.mysky-full {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 9000 !important;
+}
+.phone-shell.mysky-full > header,
+.phone-shell.mysky-full > nav,
+.phone-shell.mysky-full #sky-search-bar-wrap {
+  display: none !important;
+}
+#mysky-exit-full-btn.mysky-exit-full {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: 10px;
+  z-index: 42;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(7, 9, 15, 0.78);
+  border: 1px solid rgba(223, 188, 114, 0.55);
+  backdrop-filter: blur(10px);
+  color: #f4f0e8;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+}
+#mysky-exit-full-btn[hidden] { display: none !important; }
+
 /* Night Vision red-mode safety (zero white flashes, high contrast active pills) */
 html.night-vision .mysky-modal,
 .phone-shell.night-vision .mysky-modal {
@@ -431,10 +509,12 @@ html.night-vision .mysky-modal,
 }
 html.night-vision #mysky-hud,
 html.night-vision #mysky-sheet,
+html.night-vision #mysky-exit-full-btn,
 html.night-vision .mysky-modal-card,
 html.night-vision #mysky-two-skies-card,
 .phone-shell.night-vision #mysky-hud,
 .phone-shell.night-vision #mysky-sheet,
+.phone-shell.night-vision #mysky-exit-full-btn,
 .phone-shell.night-vision .mysky-modal-card,
 .phone-shell.night-vision #mysky-two-skies-card {
   background: #100202 !important;
@@ -444,17 +524,21 @@ html.night-vision #mysky-two-skies-card,
 html.night-vision .mysky-btn,
 html.night-vision .mysky-btn.is-gold,
 html.night-vision .mysky-btn.is-active,
+html.night-vision #mysky-recenter-btn,
 .phone-shell.night-vision .mysky-btn,
 .phone-shell.night-vision .mysky-btn.is-gold,
-.phone-shell.night-vision .mysky-btn.is-active {
+.phone-shell.night-vision .mysky-btn.is-active,
+.phone-shell.night-vision #mysky-recenter-btn {
   background: #2b0606 !important;
   border-color: #ff5b4a !important;
   color: #ffb9ad !important;
 }
 html.night-vision .mysky-btn.is-gold,
 html.night-vision .mysky-btn.is-active,
+html.night-vision #mysky-recenter-btn,
 .phone-shell.night-vision .mysky-btn.is-gold,
-.phone-shell.night-vision .mysky-btn.is-active {
+.phone-shell.night-vision .mysky-btn.is-active,
+.phone-shell.night-vision #mysky-recenter-btn {
   background: #480b0b !important;
   box-shadow: 0 0 10px rgba(255, 60, 40, 0.32) !important;
 }

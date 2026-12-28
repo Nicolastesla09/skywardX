@@ -10,6 +10,8 @@
   const DAY = 86400000;
   let hudEl = null;
   let sheetEl = null;
+  let recenterEl = null;
+  let exitFullEl = null;
   let expandedCards = new Set();
   let sheetExpanded = false;
   let playRaf = 0;
@@ -207,19 +209,35 @@
       hudEl.setAttribute("role", "region");
       hudEl.innerHTML = [
         '<div class="mysky-hud-left">',
-        '  <button type="button" class="mysky-btn" id="mysky-back-btn">←</button>',
+        '  <button type="button" class="mysky-btn mysky-icon-btn" id="mysky-back-btn" aria-label="Back">←</button>',
         '  <div class="mysky-hud-meta">',
         '    <span class="mysky-hud-title" id="mysky-hud-title"></span>',
         '    <span class="mysky-hud-sub" id="mysky-hud-sub"></span>',
         '  </div>',
         '</div>',
-        '<div style="display:flex;gap:6px;align-items:center">',
-        '  <button type="button" class="mysky-btn is-gold" id="mysky-recenter-btn" hidden></button>',
-        '  <button type="button" class="mysky-btn" id="mysky-red-btn" aria-pressed="false" aria-label="Red night vision" title="Red night vision">🔴</button>',
-        '  <button type="button" class="mysky-btn" id="mysky-now-btn"></button>',
+        '<div class="mysky-hud-actions">',
+        '  <button type="button" class="mysky-btn mysky-icon-btn" id="mysky-full-btn" aria-pressed="false" aria-label="Full screen" title="Full screen">',
+        '    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>',
+        '  </button>',
+        '  <button type="button" class="mysky-btn mysky-icon-btn" id="mysky-red-btn" aria-pressed="false" aria-label="Red night vision" title="Red night vision">🔴</button>',
+        '  <button type="button" class="mysky-btn mysky-now-btn" id="mysky-now-btn"></button>',
         '</div>',
       ].join("");
       stage.appendChild(hudEl);
+    }
+    if (!recenterEl) {
+      recenterEl = el("button", "mysky-btn is-gold mysky-recenter-pill");
+      recenterEl.type = "button";
+      recenterEl.id = "mysky-recenter-btn";
+      recenterEl.hidden = true;
+      stage.appendChild(recenterEl);
+    }
+    if (!exitFullEl) {
+      exitFullEl = el("button", "mysky-btn mysky-exit-full");
+      exitFullEl.type = "button";
+      exitFullEl.id = "mysky-exit-full-btn";
+      exitFullEl.hidden = true;
+      stage.appendChild(exitFullEl);
     }
     if (!sheetEl) {
       sheetEl = el("div", "is-collapsed");
@@ -262,7 +280,7 @@
       stage.appendChild(sheetEl);
       bindStageEvents();
     }
-    return { hudEl, sheetEl };
+    return { hudEl, sheetEl, recenterEl, exitFullEl };
   }
 
   function scrubRange(s) {
@@ -337,6 +355,8 @@
       if (target) target.click();
     });
     on("mysky-recenter-btn", "click", () => { if (S) S.recenter(); });
+    on("mysky-full-btn", "click", () => { if (S && S.setFullView) S.setFullView(!S.isFullView()); });
+    on("mysky-exit-full-btn", "click", () => { if (S && S.setFullView) S.setFullView(false); });
     on("mysky-sheet-toggle", "click", () => {
       sheetExpanded = !sheetExpanded;
       if (sheetEl) sheetEl.classList.toggle("is-collapsed", !sheetExpanded);
@@ -419,13 +439,19 @@
       stopPlay();
       if (hudEl) hudEl.hidden = true;
       if (sheetEl) sheetEl.hidden = true;
-      if (shell) shell.classList.remove("mysky-active");
+      if (recenterEl) recenterEl.hidden = true;
+      if (exitFullEl) exitFullEl.hidden = true;
+      if (shell) shell.classList.remove("mysky-active", "mysky-full");
       return;
     }
     ensureStageUI();
-    if (shell) shell.classList.add("mysky-active");
-    hudEl.hidden = false;
-    sheetEl.hidden = false;
+    const isFull = !!st.fullView;
+    if (shell) {
+      shell.classList.add("mysky-active");
+      shell.classList.toggle("mysky-full", isFull);
+    }
+    hudEl.hidden = isFull;
+    sheetEl.hidden = isFull;
 
     const lang = (lastCtx && lastCtx.lang) || "en";
     const MS = global.SkyMyStar;
@@ -437,11 +463,28 @@
         : (MS ? MS.bodyName(st.bodyId, lang, true) : st.bodyId);
 
     const set = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
-    set("mysky-back-btn", txt(lang, "← Quay lại", "← Back"));
+    const backBtn = document.getElementById("mysky-back-btn");
+    if (backBtn) {
+      backBtn.textContent = "←";
+      const lbl = txt(lang, "Quay lại", "Back");
+      backBtn.setAttribute("aria-label", lbl);
+      backBtn.title = lbl;
+    }
+    const fullBtn = document.getElementById("mysky-full-btn");
+    if (fullBtn) {
+      fullBtn.setAttribute("aria-pressed", String(isFull));
+      const lbl = txt(lang, "Xem toàn màn hình", "Full screen sky");
+      fullBtn.setAttribute("aria-label", lbl);
+      fullBtn.title = lbl;
+    }
     set("mysky-now-btn", txt(lang, "Bây giờ", "Now"));
     set("mysky-recenter-btn", txt(lang, "◎ Căn giữa", "◎ Recenter"));
-    const rc = document.getElementById("mysky-recenter-btn");
-    if (rc) rc.hidden = !st.followPaused;
+    if (recenterEl) recenterEl.hidden = isFull || !st.followPaused;
+    if (exitFullEl) {
+      exitFullEl.hidden = !isFull;
+      exitFullEl.textContent = txt(lang, "✕ Thu nhỏ", "✕ Exit full");
+      exitFullEl.setAttribute("aria-label", txt(lang, "Thoát toàn màn hình", "Exit full screen"));
+    }
 
     const titleEl = document.getElementById("mysky-hud-title");
     if (titleEl) {

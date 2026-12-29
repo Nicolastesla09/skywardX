@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky223-1";
+const CACHE_NAME = "skywardx-v3.6-sky226-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -123,6 +123,7 @@ const CORE_ASSETS = [
   "./app/astronomy/tonight.js",
   "./app/astronomy/sky-events.js",
   "./app/astronomy/star-life.js",
+  "./assets/star-life-view.js",
   "./app/astronomy/cosmic-history.js",
   "./app/astronomy/object-life.js",
   "./app/core/device-tier.js",

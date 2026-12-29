@@ -5104,7 +5104,17 @@ for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) test("SKY-176: the f
         const m = await page.evaluate(() => { const r = document.querySelector("#ctl .main").getBoundingClientRect(), p = document.getElementById("panel").getBoundingClientRect(); return { in: r.bottom <= p.bottom && r.top >= p.top, wide: document.documentElement.scrollWidth }; }); assert.ok(m.in && m.wide <= w, at + " main button in reach " + JSON.stringify(m));
         await page.click("#ctl .main"); await page.waitForTimeout(700); assert.ok((await page.textContent("#big")).length > 3, at);
       }
-      await page.click("#lang"); assert.equal(await page.getAttribute("#ctl .main", "class"), "main"); assert.match(await page.textContent("#ctl .main"), /Fly|Depart/); assert.deepEqual(bad, [], w + "x" + h);
+      await page.click("#btn-more"); await page.click("#lang"); assert.equal(await page.getAttribute("#ctl .main", "class"), "main"); assert.match(await page.textContent("#ctl .main"), /Fly|Depart/); await page.keyboard.press("Escape");
+      // SKY-224: the full view hides the panel; Escape or the exit button brings it back
+      await page.click("#btn-full"); assert.ok(!(await page.isVisible("#panel")) && !(await page.isVisible("#top")) && await page.isVisible("#full-exit"), "full view"); await page.keyboard.press("Escape"); assert.ok(await page.isVisible("#panel") && !(await page.isVisible("#full-exit")), "Escape leaves");
+      await page.click("#btn-full"); await page.click("#full-exit"); assert.ok(await page.isVisible("#panel"), "the exit button leaves");
+      // a story opens the full view by itself, and its captions leave the scene free
+      await page.locator("#ctl button", { hasText: "Hear the story" }).click(); await page.waitForFunction(() => document.body.classList.contains("full") && !document.getElementById("narration").hidden);
+      await page.waitForFunction(() => document.body.classList.contains("idle"), null, { timeout: 30000 }); await page.waitForTimeout(600);
+      const share = await page.evaluate(() => (innerHeight - document.getElementById("narration").getBoundingClientRect().top) / innerHeight); assert.ok(share > 0 && share < (h > w ? 0.3 : 0.38), w + "x" + h + " captions take " + share);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(700);
+      const clear = await page.evaluate(() => { const a = document.getElementById("narration").getBoundingClientRect(), p = document.getElementById("panel").getBoundingClientRect(); return { story: window.LAB.ctx.narration.state.active, over: a.left < p.right - 1 && p.left < a.right - 1 && a.top < p.bottom - 1 && p.top < a.bottom - 1 }; }); assert.deepEqual(clear, { story: true, over: false }, w + "x" + h + " docked captions");
+      await page.click("#nar-close"); assert.ok(!(await page.isVisible("#narration"))); assert.deepEqual(bad, [], w + "x" + h);
   } finally { await browser.close(); await srv.close(); }
 });
 
@@ -5113,6 +5123,120 @@ test("SKY-174: the four films start without a fault", { skip, timeout: 400000 },
   try {
     { const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|program/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
       for (const f of ["universe", "sun", "earth", "collide"]) { await page.goto(srv.url.replace(/[^/]*$/, "") + "films.html?low&film=" + f); await page.waitForFunction(() => window.FILMS && window.FILMS.frames > 3, null, { timeout: 90000 }); } assert.deepEqual(bad, []); await page.close(); }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* SKY-226: the four films from the lab's menu and from the tools; captions stay small, the view can be full, nothing is black. */
+test("SKY-226: the life cycles open from the lab's menu; captions fit, full view works, no sampled moment is black", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    const page = await browser.newPage({ viewport: { width: 384, height: 677 } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.setDefaultTimeout(120000);
+    for (const film of ["universe", "sun", "earth", "collide"]) {
+      await page.setViewportSize({ width: 384, height: 677 }); await page.goto(base + "lab.html?low"); await page.waitForFunction(() => window.LAB && window.LAB.S.ready, null, { timeout: 90000 });
+      await page.click("#exp-title"); assert.deepEqual(await page.$$eval("#tabs .mhead", (h) => h.map((e) => e.textContent)), ["Thí nghiệm", "Vòng đời"]);
+      await page.click(`#tabs [data-life="${film}"]`); await page.waitForURL(new RegExp(`films\\.html\\?.*film=${film}.*from=lab`)); await page.waitForFunction((f) => window.FILMS && window.FILMS.ready === f, film, { timeout: 120000 });
+      assert.equal(await page.evaluate(() => window.FILMS.S.on), false, "ready to play, not playing");
+      assert.equal(await page.isVisible("#fly"), false);
+      for (const [w, h, most, idle] of [[384, 677, 0.34, 0.3], [773, 337, 0.42, 0.38]]) {
+        await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(800);
+        const got = await page.evaluate(() => {
+          const F = window.FILMS, n = document.getElementById("narration"), share = () => (innerHeight - n.getBoundingClientRect().top) / innerHeight, settle = () => n.getAnimations({ subtree: true }).forEach((a) => a.finish());
+          let full = 0, folded = 0, over = 0;
+          for (let i = 0; i < F.S.film.chapters.length; i++) {
+            const c = F.S.film.chapters, a = c[i][0], b = i + 1 < c.length ? c[i + 1][0] : F.S.film.dur;
+            for (const k of [0.15, 0.5, 0.85]) {
+              F.seek(a + (b - a) * k); settle(); full = Math.max(full, share()); if (n.getBoundingClientRect().top < document.getElementById("head").getBoundingClientRect().bottom) over++;
+              document.body.classList.add("idle"); settle(); folded = Math.max(folded, share()); document.body.classList.remove("idle"); settle();
+            }
+          }
+          return { full, folded, over };
+        });
+        assert.ok(got.full <= most && got.folded <= idle && !got.over, film + " " + w + "x" + h + " " + JSON.stringify(got));
+      }
+      await page.setViewportSize({ width: 384, height: 677 });
+      await page.click("#btn-full"); assert.ok(!(await page.isVisible("#top")) && await page.isVisible("#full-exit") && await page.isVisible("#clock"), "full view"); await page.click("#full-exit"); assert.ok(await page.isVisible("#top"));
+      // eight moments, away from the fades at the ends of the chapters; the universe ends in the dark on purpose
+      await page.addStyleTag({ content: "#top, #head, #narration, #tags { visibility: hidden !important; }" });
+      for (let k = 0; k < 8; k++) {
+        const t = await page.evaluate(([k, film]) => {
+          const F = window.FILMS, c = F.S.film.chapters; let t = (k + 0.5) / 8 * F.S.film.dur, i = 0; while (i + 1 < c.length && c[i + 1][0] <= t) i++;
+          const a = c[i][0], b = i + 1 < c.length ? c[i + 1][0] : F.S.film.dur; t = Math.min(b - 2, Math.max(a + 2, t));
+          if (film === "universe" && i === c.length - 1) return null;
+          F.seek(t); return t;
+        }, [k, film]);
+        if (t == null) continue;
+        await page.waitForTimeout(500);
+        const png = (await page.screenshot({ timeout: 120000 })).toString("base64");
+        const mean = await page.evaluate(async (png) => { const img = new Image(); img.src = "data:image/png;base64," + png; await img.decode(); const c = document.createElement("canvas"); c.width = 96; c.height = 170; const g = c.getContext("2d"); g.drawImage(img, 0, 0, 96, 170); const d = g.getImageData(0, 0, 96, 170).data; let n = 0, max = 0; for (let i = 0; i < d.length; i += 4) { const v = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n += v; max = Math.max(max, v); } return { mean: n / (d.length / 4), max }; }, png);
+        console.log(`SKY-226 ${film} t=${t.toFixed(1)} mean ${mean.mean.toFixed(1)} max ${mean.max.toFixed(0)}`);
+        assert.ok(mean.mean > 1 && mean.max > 60, `${film} is black at ${t.toFixed(1)} s: ${JSON.stringify(mean)}`);
+      }
+    }
+    assert.deepEqual(bad, []); await page.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-226: the tools hold the same five life cycles, on a small phone too", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 640 } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.setDefaultTimeout(120000);
+    await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (_) {} });
+    const tool = async (id) => { await page.goto(srv.url); await page.waitForTimeout(1200); await page.click("#btn-toggle-tools"); await page.click("#tl-life-" + id); };
+    for (const film of ["universe", "sun", "earth", "collide"]) { await tool(film); await page.waitForURL(new RegExp(`films\\.html\\?film=${film}`)); await page.waitForFunction((f) => window.FILMS && window.FILMS.ready === f, film, { timeout: 120000 }); }
+    await tool("star"); await page.waitForSelector("#life-modal:not(.hidden)");
+    await page.goto(srv.url.replace(/[^/]*$/, "") + "index.html?life=1"); await page.waitForSelector("#life-modal:not(.hidden)");
+    assert.deepEqual(bad, []); await page.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-226: the life of a star is a live picture: context released every time, still under reduced motion, 2D without WebGL", { skip, timeout: 400000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const open = async ({ noGl = false, reducedMotion = "no-preference" } = {}) => {
+    const page = await browser.newPage({ viewport: { width: 384, height: 677 }, reducedMotion }), bad = [];
+    page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (/star-life-view|WebGL contexts/i.test(m.text())) bad.push(m.text()); });
+    page.setDefaultTimeout(120000);
+    await page.addInitScript((off) => {
+      try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (_) { /* no storage */ }
+      const get = HTMLCanvasElement.prototype.getContext; window.__lifeGl = [];
+      HTMLCanvasElement.prototype.getContext = function (type, o) {
+        if (this.id !== "life-gl") return get.call(this, type, o);
+        const gl = off ? null : get.call(this, type, o); if (gl) window.__lifeGl.push(gl); return gl;
+      };
+    }, noGl);
+    await page.goto(srv.url); await page.waitForTimeout(1500);
+    await page.evaluate(() => window.__skyDebug.openDetail("Betelgeuse"));
+    await page.click("#det-btn-life"); await page.waitForSelector("#life-modal:not(.hidden)");
+    return { page, bad };
+  };
+  const state = (page) => page.evaluate(() => ({ canvases: document.querySelectorAll("#life-gl").length, live: window.SkyStarLifeView.live, made: window.__lifeGl.length, held: window.__lifeGl.filter((g) => !g.isContextLost()).length }));
+  try {
+    const { page, bad } = await open();
+    await page.waitForSelector("#life-gl", { state: "attached" });
+    for (let i = 0; i < 20; i++) {
+      await page.evaluate(() => document.getElementById("btn-close-life").click());
+      await page.evaluate(() => document.getElementById("det-btn-life").click());
+    }
+    assert.deepEqual(await state(page), { canvases: 1, live: 1, made: 21, held: 1 });
+    const lit = await page.locator("#life-canvas").screenshot(); await page.waitForTimeout(900);
+    assert.ok(!lit.equals(await page.locator("#life-canvas").screenshot()), "it moves");
+    // the preview of another star still ends under its lock, over the live picture
+    await page.evaluate(() => { document.getElementById("btn-close-life").click(); window.__skyDebug.openDetail("Sirius"); });
+    await page.click("#det-btn-life"); await page.click("#btn-life-play");
+    await page.waitForSelector("#life-lock:not(.hidden)");
+    await page.evaluate(() => document.getElementById("btn-close-life").click());
+    assert.deepEqual([(await state(page)).canvases, (await state(page)).held], [0, 0], "nothing left after closing");
+    assert.deepEqual(bad, []); await page.close();
+
+    const still = await open({ reducedMotion: "reduce" });
+    await still.page.waitForSelector("#life-gl", { state: "attached" }); await still.page.waitForTimeout(600);
+    const a = await still.page.locator("#life-canvas").screenshot(); await still.page.waitForTimeout(900);
+    assert.ok(a.equals(await still.page.locator("#life-canvas").screenshot()), "a still picture under reduced motion");
+    assert.deepEqual(still.bad, []); await still.page.close();
+
+    const flat = await open({ noGl: true }); await flat.page.waitForTimeout(1500);
+    assert.equal(await flat.page.locator("#life-gl").count(), 0);
+    assert.ok(await flat.page.evaluate(() => { const c = document.getElementById("life-canvas"); return c.getContext("2d").getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 200; }), "the 2D star is drawn");
+    assert.deepEqual(flat.bad, []); await flat.page.close();
   } finally { await browser.close(); await srv.close(); }
 });
 

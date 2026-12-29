@@ -556,6 +556,10 @@
     .sn-course[data-state="near"] { color: #DFBC72; background: rgba(223, 188, 114, 0.16); }
     .sn-course[data-state="off"] { color: #FF9A9A; background: rgba(255, 110, 110, 0.2); }
     .tl-real-lbl { display: block; margin-bottom: 4px; font: 700 12px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: #4AC29A; }
+    /* SKY-226: the picture of a star's life; on a phone held sideways it takes what is left above the fold */
+    #life-canvas { position: relative; height: 42vh; min-height: 170px; max-height: 400px; }
+    @media (max-height: 500px) { #life-canvas { height: calc(100vh - 210px); min-height: 110px; } }
+    .tl-life-lbl { display: block; margin-bottom: 4px; font: 700 12px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: #DFBC72; }
     .tl-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 4px; border-radius: 12px; border: 1px solid rgba(74, 194, 154, 0.45); background: rgba(74, 194, 154, 0.08); color: #CFF5E6; font: 600 12px/1.2 Inter, system-ui, sans-serif; text-align: center; }
     .tl-btn[aria-pressed="true"] { background: rgba(74, 194, 154, 0.3); border-color: #4AC29A; color: #fff; }
     .tl-ic { font-size: 18px; line-height: 1; }
@@ -1454,6 +1458,32 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3M7.5 15h9"/></svg><span id="btn-tools-lab-lbl">Phòng thí nghiệm</span>
                 </button>
               </div>
+              <!-- SKY-226: the life cycles: four films and the life of one star -->
+              <div id="tl-life" role="group" aria-labelledby="tl-life-lbl">
+                <span id="tl-life-lbl" class="tl-life-lbl">Vòng đời</span>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="tl-life-universe" type="button" data-life="universe"
+                    class="px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.35)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/></svg><span id="tl-life-universe-lbl">Vũ trụ</span>
+                  </button>
+                  <button id="tl-life-sun" type="button" data-life="sun"
+                    class="px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.35)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M16 12a4 4 0 11-8 0 4 4 0 018 0zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg><span id="tl-life-sun-lbl">Mặt Trời</span>
+                  </button>
+                  <button id="tl-life-earth" type="button" data-life="earth"
+                    class="col-span-2 px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.35)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="tl-life-earth-lbl">Trái Đất</span>
+                  </button>
+                  <button id="tl-life-collide" type="button" data-life="collide"
+                    class="col-span-2 px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.35)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M14 9a5 5 0 11-8 4M6 13c-2 0-3-1-3-2M10 15a5 5 0 118-4M18 11c2 0 3 1 3 2"/></svg><span id="tl-life-collide-lbl">Ngân Hà và Andromeda</span>
+                  </button>
+                  <button id="tl-life-star" type="button" data-life="star"
+                    class="col-span-2 px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.35)] text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M12 3l2.4 6.2 6.6.4-5.1 4.2 1.7 6.4L12 16.6l-5.6 3.6 1.7-6.4L3 9.6l6.6-.4z"/></svg><span id="tl-life-star-lbl">Một ngôi sao</span>
+                  </button>
+                </div>
+              </div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button id="btn-toggle-satellites" type="button"
                   class="px-2 py-1 rounded-lg bg-jade/15 border border-jade/50 text-[12px] font-mono text-jade truncate">
@@ -1911,7 +1941,7 @@
               <div data-story-slot="system" class="sk-story-slot"></div>
               <div class="sk-head flex items-center gap-2 text-[12px] font-mono">
                 <span id="sys-peek" class="flex-1 min-w-0 truncate text-gold">--</span>
-                <button id="film-open" type="button" class="cos-open shrink-0">🎬 Phim</button><button id="cos-open" type="button" class="cos-open shrink-0">💥 Big Bang</button>
+                <button id="film-open" type="button" class="cos-open shrink-0">Vòng đời</button><button id="cos-open" type="button" class="cos-open shrink-0">💥 Big Bang</button>
                 <button id="sys-level-story" type="button" class="story-btn hidden shrink-0 px-2 py-0.5 rounded-lg bg-surface border border-gold/45 text-gold text-[12px]" aria-label="Nghe chuyện">🔊</button>
                 <button type="button" class="sk-x" aria-label="Đóng bảng" title="Đóng bảng">✕</button>
               </div>
@@ -3131,15 +3161,15 @@
         <!-- Blueprint v3.1: Inspect Equations Modal -->
         <!-- SKY-041: star life cycle -->
         <div id="life-modal" role="dialog" aria-modal="true" aria-labelledby="life-title" class="hidden absolute inset-0 z-50 bg-obsidian/94 backdrop-blur-md flex flex-col p-3.5 gap-2 overflow-hidden">
-          <div class="flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center justify-between gap-3 shrink-0">
             <div class="min-w-0">
-              <p id="life-title" class="text-sm font-bold text-gold truncate">⏳ Vòng đời</p>
-              <p id="life-sub" class="text-[12px] font-mono text-muted">--</p>
+              <p id="life-title" class="text-sm font-bold text-gold leading-snug">Vòng đời</p>
+              <p id="life-sub" class="text-[12px] font-mono text-muted leading-snug">--</p>
             </div>
-            <button id="btn-close-life" type="button" class="px-2 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[12px] shrink-0" aria-label="Đóng">✕</button>
+            <button id="btn-close-life" type="button" class="rounded-full bg-surface border border-[rgba(244,240,232,0.16)] text-ivory text-[14px] shrink-0" style="width:44px;height:44px" aria-label="Đóng">✕</button>
           </div>
           <div class="flex-1 overflow-y-auto scroll-area space-y-2.5 pr-0.5">
-            <canvas id="life-canvas" class="block w-full h-44 rounded-xl bg-black/70 border border-gold/25" style="max-height:38vh"></canvas>
+            <div style="position:relative"><canvas id="life-canvas" class="block w-full rounded-xl bg-black/70 border border-gold/25"></canvas></div>
             <div id="life-bar" class="relative flex h-8 rounded-lg overflow-hidden border border-gold/30 text-[12px] font-mono"></div>
             <input id="life-t" type="range" min="0" max="1000" value="0" step="1" class="w-full accent-[#DFBC72]" aria-label="Thời điểm trong đời ngôi sao">
             <p id="life-now" class="text-[12px] font-mono text-ivory leading-snug">--</p>
@@ -4089,7 +4119,8 @@
           navCosmos: "Vũ Trụ",
           navNews: "Thông Báo",
           zoomFit: "Vừa khung",
-          filmsBtn: "🎬 Phim",
+          filmsBtn: "Vòng đời",
+          lifeUniverse: "Vũ trụ", lifeSun: "Mặt Trời", lifeEarth: "Trái Đất", lifeCollide: "Ngân Hà và Andromeda", lifeStar: "Một ngôi sao",
           helpBtn: "Hỏi đáp",
           helpTitle: "Hỏi đáp — cách dùng app",
           chipTonight: "🌙 Đêm nay",
@@ -4660,7 +4691,8 @@
           navCosmos: "Cosmos",
           navNews: "News",
           zoomFit: "Fit to screen",
-          filmsBtn: "🎬 Films",
+          filmsBtn: "Life cycles",
+          lifeUniverse: "The universe", lifeSun: "The Sun", lifeEarth: "The Earth", lifeCollide: "Milky Way and Andromeda", lifeStar: "One star",
           helpBtn: "Help",
           helpTitle: "Help — how to use the app",
           chipTonight: "🌙 Tonight",
@@ -12951,7 +12983,7 @@
          Display axis: each stage gets a fixed share of the bar (weights in SkyStarLife.lifeOf), plus one share for the end. */
       const LIFE_TXT = {
         vi: {
-          title: "⏳ Vòng đời: {n}", stage: { pms: "Hình thành", ms: "Dãy chính", hg: "Chuyển tiếp", giant: "Khổng lồ đỏ", heb: "Đốt heli", end: "Kết cục" },
+          title: "Vòng đời: {n}", stage: { pms: "Hình thành", ms: "Dãy chính", hg: "Chuyển tiếp", giant: "Khổng lồ đỏ", heb: "Đốt heli", end: "Kết cục" },
           desc: {
             pms: "Đám mây khí co lại dưới lực hấp dẫn; tiền sao nóng lên nhờ co rút cho tới khi lõi đủ nóng để đốt hiđrô.",
             ms: "Đốt hiđrô thành heli trong lõi: giai đoạn dài và ổn định nhất đời sao.",
@@ -12975,7 +13007,7 @@
           y: ["năm", "nghìn năm", "triệu năm", "tỷ năm", "nghìn tỷ năm"],
         },
         en: {
-          title: "⏳ Life of {n}", stage: { pms: "Birth", ms: "Main sequence", hg: "Transition", giant: "Red giant", heb: "Helium burning", end: "End" },
+          title: "Life of {n}", stage: { pms: "Birth", ms: "Main sequence", hg: "Transition", giant: "Red giant", heb: "Helium burning", end: "End" },
           desc: {
             pms: "A gas cloud collapses under gravity; the protostar heats up as it contracts until its core is hot enough to burn hydrogen.",
             ms: "Hydrogen fuses into helium in the core: the longest, steadiest part of a star's life.",
@@ -13070,7 +13102,33 @@
         state.life = { obj, pr, life, tNow, moved, u: tNow != null ? lifeTToU(life, tNow) : lifeTToU(life, life.stages[1].start + life.stages[1].dur * 0.3), playing: false, scene: 0 };
         md.classList.remove("hidden");
         lifeLockShow(false);
+        lifeViewOpen();
         renderLifeUI();
+      }
+      /* SKY-226: the live picture (assets/star-life-view.js), loaded on first use; without WebGL the 2D drawing below stays */
+      function lifeViewClose() { const v = state.lifeView; state.lifeView = null; if (v && v.destroy) v.destroy(); }
+      function lifeViewOpen() {
+        lifeViewClose();
+        const mount = () => {
+          const V = window.SkyStarLifeView, v = state.lifeView = V ? V.mount($("life-canvas")) : null;
+          if (v) v.onlost = () => { state.lifeView = null; renderLifeMoment(); };
+        };
+        if (window.SkyStarLifeView || !window.SkyCatalog) return mount();
+        const wait = state.lifeView = {};   // while loading: nothing is drawn
+        window.SkyCatalog.loadScript("./assets/star-life-view.js").catch(() => {}).then(() => { if (state.lifeView === wait) { mount(); renderLifeMoment(); } });
+      }
+      function lifeViewDraw(st, pos) {
+        const L = state.life, SL = window.SkyStarLife, life = L.life;
+        let m;
+        if (st) {
+          const s = SL.stageAt(life, pos.t);
+          m = { stage: st.stage, k: st.k, R: st.R, T: st.T, prev: s.start > 0 ? SL.stateAt(life, s.start * (1 - 1e-9)) : null };
+        } else {   // the ending: run by the slider, or by the end scene while it plays
+          const z = SL.stateAt(life, life.total * (1 - 1e-9));
+          m = { stage: "end", k: 1, R: z.R, T: z.T, e: L.playing && L.sceneOn ? L.scene : Math.max(pos.ek, Math.min(1, L.scene)) };
+        }
+        m.fate = life.fate.key; m.mass = life.M;
+        state.lifeView.set(m, { label: state.lang === "en" ? "Sun today" : "Mặt Trời nay", still: comfortReduced() });
       }
       /* SKY-061: the history of the universe (app/astronomy/cosmic-history.js + app/ui/cosmos-view.js) */
       const COS_SPEED = 9, COS_HOLD = 2.4;   // slider units per second while playing; seconds of pause at each epoch
@@ -13233,6 +13291,7 @@
         const md = $("life-modal");
         if (md) md.classList.add("hidden");
         if (state.life) { state.life.playing = false; if (state.life.raf) cancelAnimationFrame(state.life.raf); }
+        lifeViewClose();
       }
       function renderLifeUI() {
         const L = state.life, T = lifeT(), SL = window.SkyStarLife;
@@ -13330,6 +13389,7 @@
       function drawLifeCanvas(st, pos) {
         const cv = $("life-canvas"), L = state.life;
         if (!cv || !L) return;
+        if (state.lifeView) { if (state.lifeView.set) lifeViewDraw(st, pos); return; }
         const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 300, H = cv.clientHeight || 170;
         if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
         const g = cv.getContext("2d");
@@ -13403,7 +13463,7 @@
         const plan = window.SkyFirstRun ? window.SkyFirstRun.previewPlan({ pro, sample: window.SkyFirstRun.isSample(L.obj.id), cutU: lifeTToU(L.life, L.life.total) - 0.003, durMs: 12000 }) : (pro ? { stopU: 1, scene: true, durMs: 12000, locked: false } : null);
         if (!plan) { openPricingModal(lifeT().proMsg); return; }
         lifeLockShow(false);
-        L.playing = true; L.u = 0; L.scene = 0; L.locked = false;
+        L.playing = true; L.u = 0; L.scene = 0; L.locked = false; L.sceneOn = plan.scene;
         $("life-canvas")?.scrollIntoView({ block: "nearest" });   // SKY-143: the button sits below the picture: show what it plays
         const t0 = performance.now(), DUR = 12000, SCENE = 2500, END = plan.scene ? DUR + SCENE : plan.durMs;
         renderLifeUI();
@@ -13841,7 +13901,7 @@
         const FR = window.SkyFirstRun, card = $("wow-card");
         if (!FR || !card || (WOW.open && !redo) || (redo && !WOW.open)) return false;
         let store = null; try { store = window.localStorage; } catch (e) { store = null; }
-        if (!redo && (!FR.shouldShow(store) || (location.hash && location.hash.length > 1) || window.SkyShareLink?.parse(window.SkyShareLink.initialSearch, () => true))) return false;
+        if (!redo && (!FR.shouldShow(store) || (location.hash && location.hash.length > 1) || window.SkyShareLink?.parse(window.SkyShareLink.initialSearch, () => true) || /[?&]life=1\b/.test(location.search))) return false;
         const now = Date.now(), en = state.lang === "en";
         let pick = null;
         try { pick = FR.pickTarget(tonightData(now).sky, now); } catch (e) { pick = null; }
@@ -23869,7 +23929,7 @@
         setTxt("ck-route-btn-lbl", t("ckRouteBtn"));
         setTxt("ck-hab-btn-lbl", t("ckHabBtn"));
         setTxt("ck-explore-title", t("ckExploreTitle")); setTxt("ck-explore-sub", t("ckExploreSub"));
-        setTxt("btn-explore-lbl", t("ckExploreBtn")); setTxt("film-open", t("filmsBtn")); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } }
+        setTxt("btn-explore-lbl", t("ckExploreBtn")); setTxt("film-open", t("filmsBtn")); setTxt("tl-life-lbl", t("filmsBtn")); for (const f of ["universe", "sun", "earth", "collide", "star"]) setTxt("tl-life-" + f + "-lbl", t("life" + f[0].toUpperCase() + f.slice(1))); { const eb = $("btn-explore"); if (eb) { eb.title = t("ckExploreTitle"); eb.setAttribute("aria-label", t("ckExploreBtn") + ": " + t("ckExploreTitle")); } }
         setTxt("ck-btn-info", t("ckInfoBtn"));
         const ckTgtBtn = $("ck-btn-target-route");
         if (ckTgtBtn) ckTgtBtn.title = t("ckTargetRouteHint");
@@ -25084,6 +25144,17 @@
           syncZoomRockerPosition();
         };
         on("det-btn-life", "click", () => { if (state.lifeObj) openLifeModal(state.lifeObj); });
+        /* SKY-226: the life of one star, from the tools or from the lab's link (index.html?life=1): Betelgeuse, as on the welcome card */
+        const openOneStar = () => {
+          const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden");
+          const o = getMasterCatalog().find((x) => x.id === "Betelgeuse");
+          if (o) openLifeModal(o);
+        };
+        document.querySelectorAll("#tl-life [data-life]").forEach((b) => b.addEventListener("click", () => {
+          if (b.dataset.life === "star") openOneStar();
+          else location.href = "./films.html?film=" + b.dataset.life;
+        }));
+        if (new URLSearchParams(location.search).get("life") === "1") setTimeout(() => { switchTab("sky"); openOneStar(); }, 0);
         on("btn-close-life", "click", closeLifeModal);
         on("cos-open", "click", () => openCosmos());
         on("cos-close", "click", closeCosmos);

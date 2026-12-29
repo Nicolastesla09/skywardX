@@ -38,6 +38,8 @@ function replaceIn(file, from, to) {
   if (!text.includes(from)) throw Error(`${file}: cannot find ${from}`);
   writeFileSync(file, text.replaceAll(from, to));
 }
+// SKY-226: explore.html is not in the default build, so the films must not offer their way to it.
+if (profile !== "full") replaceIn("dist/films.html", 'data-explore="1"', 'data-explore="0"');
 // Without PUBLIC_SITE_ORIGIN the page uses its own https address (previews and staging included).
 if (site) {
   replaceIn("dist/app/core/site-config.js", 'var BUILD = "";', `var BUILD = ${JSON.stringify(site)};`);

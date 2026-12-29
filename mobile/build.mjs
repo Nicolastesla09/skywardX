@@ -51,6 +51,8 @@ if (profile === "full") {
 }
 writeFileSync("www/starflight.html", readFileSync("../starflight.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 writeFileSync("www/films.html", readFileSync("../films.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
+// SKY-226: without explore.html in the app, the films do not offer it
+if (profile !== "full") replaceIn("www/films.html", 'data-explore="1"', 'data-explore="0"');
 writeFileSync("www/lab.html", readFileSync("../lab.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 writeFileSync("www/nebula.html", readFileSync("../nebula.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 cpSync("mobile.css", "www/mobile.css");

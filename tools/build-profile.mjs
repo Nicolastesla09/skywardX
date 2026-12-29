@@ -29,6 +29,8 @@ export const CORE_EXPLORE_KEEP = new Set([
   "data/p_tycho.webp",
   "data/p_copernicus.bin",
   "data/p_copernicus.webp",
+  // SKY-226: the heights of the Earth through the ages, read by assets/films/globe.js (films "earth" and "sun")
+  ...[0, 50, 66, 100, 150, 250, 300, 540].map((age) => `data/earth${age}_h.bin`),
 ]);
 
 // Standalone Point Nemo launch & Akasha living-hull inspection extras stay archived under "full".
@@ -82,7 +84,8 @@ export function includeAsset(srcPath, profile = "core", { isMobile = false } = {
   // Exclude surface terrain exploration except jump/sound/tilt/copilot shared with Starflight.
   if (rel.startsWith("explore/")) {
     const sub = rel.slice("explore/".length);
-    return CORE_EXPLORE_KEEP.has(sub);
+    // a folder is copied when something in it is kept: cpSync never looks inside a refused one
+    return CORE_EXPLORE_KEEP.has(sub) || [...CORE_EXPLORE_KEEP].some((kept) => kept.startsWith(sub + "/"));
   }
 
   // Exclude Point Nemo launch sequence & Akasha living-hull modules.

@@ -1,5 +1,26 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-224 / SKY-225 / SKY-226 · Cinematic Lab, Rebuilt Life-cycle Films & "Vòng đời" in Lab and Tools
+
+Nhánh: `ccr-ecab452b-iac2fb` (base `ad868d1`). Chưa mở PR, chưa deploy. Chủ dự án yêu cầu: kế hoạch bằng Claude Opus (high), viết code bằng Claude Sonnet (medium).
+
+- **SKY-224 · Phòng thí nghiệm kiểu điện ảnh (`lab.html`, `assets/lab/lab.css`, `lab.js`, `narration.js`, `narration-scripts.js`, `cosmos-flight.js`, `ground.js`, `dyson.js`, `bent.js`, `orbit-pip.js`)**:
+  - Cảnh trước, bảng sau: thanh trên gọn, một menu chọn thí nghiệm, nút toàn màn hình, bảng điều khiển thu gọn; khi kể chuyện chỉ còn phụ đề phim và nút tự ẩn.
+  - Lời kể mới dài nhiều chương cho cả sáu thí nghiệm (VI, EN, VI+EN), kể lại bằng lời riêng, ghi tên sách nguồn. Ba cảnh riêng cho "Gần tốc độ ánh sáng": bức tường âm thanh, đuổi theo tia sáng, tới Andromeda.
+- **SKY-225 · Dựng lại bốn phim vòng đời (`assets/films/{universe,sun,earth,collide}.js`, `fx-*.js`, `globe.js`, `assets/films/data/`, `tools/blender/earth_models.py`, `tools/films/bake-universe-web.py`)**. Kế hoạch: `docs/superpowers/plans/2026-12-29-sky-225-life-cycle-films.md`.
+  - Phim Vũ trụ thêm hai chương "Chỉ còn hố đen" và "Im lặng".
+  - Phần minh họa, không phải kết quả mô phỏng: đuôi thủy triều dài trong phim Ngân Hà và Andromeda là hình vẽ (mô phỏng N-body nhỏ gần như không tạo đuôi); vị trí Mặt Trời sau hợp nhất chỉ là một khả năng; hai hố đen vẽ phóng to và không đúng tỉ lệ (có nhãn "vẽ phóng to"); cảnh máy bay vượt âm nhìn từ độ cao khoảng 300 km thay vì khoảng 13 km.
+- **SKY-226 · Giọng kể trong phim và nhóm "Vòng đời" (`assets/films/player.js`, `stories.js`, `story-time.js`, `films.css`, `assets/lab/story.css`, `films.html`, `lab.html`, `index.html`, `assets/i18n-locales.js`)**:
+  - Phim chạy theo từng câu kể; phụ đề, giọng đọc và nút điều khiển dùng chung với Phòng thí nghiệm.
+  - Nhóm "Vòng đời" (Vũ trụ, Mặt Trời, Trái Đất, Ngân Hà và Andromeda, Một ngôi sao) trong menu Phòng thí nghiệm và trong Công cụ, 7 ngôn ngữ. `index.html?life=1` mở vòng đời Betelgeuse.
+  - "Một ngôi sao" (`assets/star-life-view.js`, một shader, tải khi mở): thay đĩa phẳng bằng ngôi sao đổi liên tục theo thanh kéo, từ đám mây khí tới tinh vân hành tinh, sao neutron hoặc hố đen; số liệu và công thức giữ nguyên. Hình 2D cũ còn làm dự phòng khi không có WebGL.
+  - Menu Phòng thí nghiệm có nền đặc, không còn lộ chữ phía sau.
+  - **Lỗi có sẵn đã sửa (`tools/build-profile.mjs`)**: profile `core` loại `assets/explore/data/earth*_h.bin` nên phim Mặt Trời và Trái Đất không mở được trong bản phát hành; bộ lọc cũng chặn cả thư mục nên các mảnh địa hình Mặt Trăng bị thiếu. Có test `tests/film-assets-build.test.mjs`.
+  - `sw.js`: `skywardx-v3.6-sky226-1`.
+- **Kiểm chứng & Đóng gói**: `tests/*.test.mjs` **775/775** PASS; `worker/test` + `mobile/subscription` **50/50** PASS; `mobile` `npm test` **10/10** PASS; `lint_stories.js` và `check_location_data.js` OK; `dist/` và `mobile/www/` build được, `mobile/www/` = 48,7 MiB (trần 50 MB, còn rất ít chỗ); cả bốn phim mở được từ `dist/`. Bộ e2e đầy đủ: đang chạy lúc ghi mục này, kết quả bổ sung sau.
+- **Chưa kiểm được**: tốc độ khung hình và giọng đọc trên điện thoại thật (chỉ chạy GPU phần mềm và `speechSynthesis` giả); toàn màn hình gốc của iOS/Android; đối chiếu từng nguồn với bản in của sách.
+- Ảnh: `docs/verification/sky-224/`, `sky-225/` (có cả bản trước khi sửa), `sky-226/`.
+
 ## SKY-223 · Draggable Floating Panels, Compact Settings Language Combobox & Full-App Accent Colour Themes
 
 Nhánh: `main` (base `d7f1af7`), đẩy thẳng lên `origin/main`.

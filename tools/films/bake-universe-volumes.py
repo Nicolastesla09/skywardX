@@ -86,12 +86,12 @@ def write(name, chans, extra=None):
     """arrays indexed [x, y, z]; the file runs x fastest"""
     a = np.stack([c.transpose(2, 1, 0) for c in chans], -1)
     raw = a.tobytes()
-    with gzip.GzipFile(os.path.join(OUT, name + ".vol.gz"), "wb", 9, mtime=0) as g:
+    with gzip.GzipFile(os.path.join(OUT, name + ".vol.bin"), "wb", 9, mtime=0) as g:
         g.write(raw)
     j = {"size": [int(a.shape[2]), int(a.shape[1]), int(a.shape[0])], "channels": len(chans), "scale": 1 / 255, "bias": 0}
     j.update(extra or {})
     json.dump(j, open(os.path.join(OUT, name + ".vol.json"), "w"))
-    print(name, a.shape, round(os.path.getsize(os.path.join(OUT, name + ".vol.gz")) / 1e6, 2), "MB", flush=True)
+    print(name, a.shape, round(os.path.getsize(os.path.join(OUT, name + ".vol.bin")) / 1e6, 2), "MB", flush=True)
 
 def peaks(dens, n_max, nb_size, floor):
     mx = maximum_filter(dens, nb_size, mode="wrap")

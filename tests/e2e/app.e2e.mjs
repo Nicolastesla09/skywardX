@@ -5229,8 +5229,18 @@ test("SKY-226: the life of a star is a live picture: context released every time
 
     const still = await open({ reducedMotion: "reduce" });
     await still.page.waitForSelector("#life-gl", { state: "attached" }); await still.page.waitForTimeout(600);
-    const a = await still.page.locator("#life-canvas").screenshot(); await still.page.waitForTimeout(900);
-    assert.ok(a.equals(await still.page.locator("#life-canvas").screenshot()), "a still picture under reduced motion");
+    // the surface map of a giant arrives once, after the page; the sky behind the frame may shift its edge by one level in 255
+    const moved = async (page) => {
+      const shot = async () => (await page.locator("#life-canvas").screenshot()).toString("base64"), a = await shot(); await page.waitForTimeout(900);
+      return page.evaluate(async (pair) => {
+        const px = await Promise.all(pair.map(async (png) => { const i = new Image(); i.src = "data:image/png;base64," + png; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; }));
+        let n = 0; for (let i = 0; i < px[0].length; i++) if (Math.abs(px[0][i] - px[1][i]) > 2) n++; return n;
+      }, [a, await shot()]);
+    };
+    await still.page.waitForLoadState("networkidle"); await still.page.waitForTimeout(1500);
+    assert.equal(await moved(still.page), 0, "a still picture under reduced motion");
+    await still.page.emulateMedia({ reducedMotion: "no-preference" }); await still.page.evaluate(() => { document.getElementById("btn-close-life").click(); document.getElementById("det-btn-life").click(); });
+    await still.page.waitForTimeout(1500); assert.ok(await moved(still.page) > 100, "the same measure sees a moving picture");
     assert.deepEqual(still.bad, []); await still.page.close();
 
     const flat = await open({ noGl: true }); await flat.page.waitForTimeout(1500);
@@ -5695,4 +5705,22 @@ test("SKY-193: living shell seals and regrows on the real mesh and remembers a t
     await page.waitForSelector("#map");
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await srv.close()}
+});
+
+test("SKY-227: on a phone held sideways the star's life fills the screen, picture beside text", { skip, timeout: 240000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    await Promise.all([[844, 390], [667, 337]].map(async ([width, height]) => {
+      const page = await browser.newPage({ viewport: { width, height } }); page.setDefaultTimeout(120000);
+      await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (_) { /* no storage */ } });
+      await page.goto(srv.url.replace(/[^/]*$/, "") + "index.html?life=1"); await page.waitForSelector("#life-modal:not(.hidden)");
+      const box = await page.evaluate(() => {
+        const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+        const x = r("btn-close-life"); return { canvas: r("life-canvas"), bar: r("life-bar"), modal: r("life-modal"), close: document.elementFromPoint((x.l + x.r) / 2, (x.t + x.b) / 2).id };
+      });
+      assert.ok(box.modal.w >= width - 1 && box.modal.h >= height - 1, JSON.stringify(box));
+      assert.ok(box.canvas.h > height * 0.7 && box.canvas.b <= height && box.bar.l > box.canvas.r, JSON.stringify(box));
+      assert.equal(box.close, "btn-close-life"); await page.close();
+    }));
+  } finally { await browser.close(); await srv.close(); }
 });

@@ -2,7 +2,7 @@
 """The burst of the first star: a real 3D hydrodynamic run (compressible Euler, gamma = 5/3, MUSCL-Hancock with HLL fluxes,
 176^3 cells) of fast ejecta with uneven density ploughing into a thin dense shell and the gas beyond it. It grows a forward
 shock, a reverse shock and Rayleigh-Taylor fingers between them. Units are arbitrary and the star is not modelled; the film
-scales the result in size. Writes assets/films/data/hd/universe-nova{0,1}.vol.gz: channels log10 density, temperature
+scales the result in size. Writes assets/films/data/hd/universe-nova{0,1}.vol.bin: channels log10 density, temperature
 (p / density), share of ejecta, unused.
 usage: python bake-universe-nova.py WORKDIR   (numpy, numba, scipy; about 6 minutes on 2 cores)"""
 import gzip, json, os, sys, time
@@ -123,10 +123,10 @@ def save(U, i):
     hi = float(np.percentile(T, 99.7))
     a = np.stack([np.clip((ld + 1.3) / 2.8 * 255, 0, 255), np.clip((T - hi + 2.6) / 2.6 * 255, 0, 255), np.clip(s * 255, 0, 255)], -1).astype(np.uint8)
     a = np.concatenate([a.transpose(2, 1, 0, 3), np.zeros((128, 128, 128, 1), np.uint8)], -1)     # four bytes a voxel
-    with gzip.GzipFile(os.path.join(OUT, f"universe-nova{i}.vol.gz"), "wb", 9, mtime=0) as g:
+    with gzip.GzipFile(os.path.join(OUT, f"universe-nova{i}.vol.bin"), "wb", 9, mtime=0) as g:
         g.write(a.tobytes())
     json.dump({"size": [128, 128, 128], "channels": 4, "scale": 1 / 255, "bias": 0}, open(os.path.join(OUT, f"universe-nova{i}.vol.json"), "w"))
-    print("saved", i, "density", round(float(r.min()), 3), round(float(r.max()), 2), os.path.getsize(os.path.join(OUT, f"universe-nova{i}.vol.gz")) // 1024, "KB", flush=True)
+    print("saved", i, "density", round(float(r.min()), 3), round(float(r.max()), 2), os.path.getsize(os.path.join(OUT, f"universe-nova{i}.vol.bin")) // 1024, "KB", flush=True)
 
 def main():
     dx = 2.0 / N

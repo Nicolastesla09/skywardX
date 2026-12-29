@@ -351,7 +351,7 @@ gl_FragColor = vec4(col, 1.);
     if (!giantMap) giantMap = (async () => {
       const get = async (u) => { const r = await global.fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r; };
       const meta = await (await get(GIANT + ".json")).json();
-      let buf = new Uint8Array(await (await get(GIANT + ".gz")).arrayBuffer());
+      let buf = new Uint8Array(await (await get(GIANT + ".bin")).arrayBuffer());
       if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new global.Response(new global.Blob([buf]).stream().pipeThrough(new global.DecompressionStream("gzip"))).arrayBuffer());
       const [W, H, D] = meta.size, out = new Uint8Array(512 * 256 * 4);
       if (buf.length < W * H * D) throw new Error("short volume");

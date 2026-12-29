@@ -559,6 +559,15 @@
     /* SKY-226: the picture of a star's life; on a phone held sideways it takes what is left above the fold */
     #life-canvas { position: relative; height: 42vh; min-height: 170px; max-height: 400px; }
     @media (max-height: 500px) { #life-canvas { height: calc(100vh - 210px); min-height: 110px; } }
+    /* SKY-227: held sideways, it takes the whole screen: the picture on the left, the text scrolls beside it */
+    @media (max-height: 500px) and (min-width: 600px) {
+      #life-modal { position: fixed; z-index: 90; background: #05070d; }
+      #life-modal > .scroll-area { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 14px; align-content: start; }
+      #life-modal > .scroll-area > * { grid-column: 2; }
+      #life-modal > .scroll-area > :first-child { grid-column: 1; grid-row: 1 / span 9; position: sticky !important; top: 0; align-self: start; }
+      #life-modal > .scroll-area > :nth-child(2) { margin-top: 0; }
+      #life-canvas { height: calc(100vh - 90px); min-height: 170px; }
+    }
     .tl-life-lbl { display: block; margin-bottom: 4px; font: 700 12px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: #DFBC72; }
     .tl-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 4px; border-radius: 12px; border: 1px solid rgba(74, 194, 154, 0.45); background: rgba(74, 194, 154, 0.08); color: #CFF5E6; font: 600 12px/1.2 Inter, system-ui, sans-serif; text-align: center; }
     .tl-btn[aria-pressed="true"] { background: rgba(74, 194, 154, 0.3); border-color: #4AC29A; color: #fff; }

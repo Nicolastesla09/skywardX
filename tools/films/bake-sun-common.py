@@ -15,12 +15,12 @@ def save_vol(name, data, **extra):
         data = data[..., None]
     z, y, x, c = data.shape
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, name + ".vol.gz"), "wb") as f:
+    with open(os.path.join(OUT, name + ".vol.bin"), "wb") as f:
         f.write(gzip.compress(np.ascontiguousarray(data).tobytes(), 9, mtime=0))
     head = dict(size=[x, y, z], channels=c, **extra)
     with open(os.path.join(OUT, name + ".vol.json"), "w") as f:
         json.dump(head, f)
-    print(name, head, os.path.getsize(os.path.join(OUT, name + ".vol.gz")) / 1e6, "MB")
+    print(name, head, os.path.getsize(os.path.join(OUT, name + ".vol.bin")) / 1e6, "MB")
 
 
 def save_img(name, data, quality=88):

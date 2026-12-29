@@ -2,7 +2,7 @@
 """First light of "The universe": one Gaussian random sky drawn from the temperature power spectrum that CAMB computes for
 Planck 2018 cosmology (lensed TT, up to multipole 2200), written as equirectangular pictures
 assets/films/data/hd/cmb-sky_{2k,4k}.webp (grey 128 = mean, 0 and 255 = -4 and +4 standard deviations). It is a sky with the
-right statistics, not the map the telescopes measured. Also writes universe-fog.vol.gz: two tiling 3D Gaussian random
+right statistics, not the map the telescopes measured. Also writes universe-fog.vol.bin: two tiling 3D Gaussian random
 fields used for the glowing plasma (a picture of fog, not a computed plasma).
 usage: python bake-universe-cmb.py      (numpy, camb, ducc0, pillow; 1 minute)"""
 import gzip, json, os
@@ -50,6 +50,6 @@ for c, slope in enumerate((-3.3, -2.6)):
     f = np.fft.irfftn(np.fft.rfftn(rng.standard_normal((N, N, N))) * amp, s=(N,) * 3, axes=(0, 1, 2))
     f /= f.std()
     vol[..., c] = np.clip(f * 48 + 128, 0, 255)
-with gzip.GzipFile(os.path.join(OUT, "universe-fog.vol.gz"), "wb", 9, mtime=0) as g:
+with gzip.GzipFile(os.path.join(OUT, "universe-fog.vol.bin"), "wb", 9, mtime=0) as g:
     g.write(vol.tobytes())
 json.dump({"size": [N, N, N], "channels": 2, "scale": 1 / 255, "bias": 0}, open(os.path.join(OUT, "universe-fog.vol.json"), "w"))

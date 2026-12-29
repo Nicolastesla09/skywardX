@@ -20,7 +20,7 @@ A phone cannot path-trace. The way to film quality in real time is to do the hea
 ## Contract between the packages (all in `assets/films/kit.js`, package A)
 - `K.tier`: 0 weak phone, 1 good phone, 2 computer. `?tier=0|1|2` forces it; `?low` means 0. `build(low)` keeps its boolean (`tier === 0`); read `K.tier` for more.
 - `K.map(name, opts)`: returns at once a `T.Texture` holding a small version and later the large one. Files `assets/films/data/hd/<name>_2k.webp`, `_4k.webp`, `_8k.webp`; picks by tier (0: 2k, 1: 4k, 2: 8k) and by the GPU's texture limit; anisotropy 8; `opts.linear` for data.
-- `K.volume(name)`: promise of a `T.Data3DTexture` from `hd/<name>.vol.gz` with `<name>.vol.json` ({size, channels, scale, bias}). Uses `DecompressionStream`, with a plain-JS fallback.
+- `K.volume(name)`: promise of a `T.Data3DTexture` from `hd/<name>.vol.bin` with `<name>.vol.json` ({size, channels, scale, bias}). Uses `DecompressionStream`, with a plain-JS fallback.
 - `S.dof = {focus, range, amount}`, `S.shutter` (motion blur amount), `S.grade = {lift, gamma, gain, sat}` are optional fields of what a film hands to `Camera.draw`.
 - Volumes jitter their start by `K.jitter()` each frame; the camera accumulates.
 

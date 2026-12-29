@@ -5,7 +5,7 @@
                        Colour maps are sRGB (the shader reads LINEAR light); o.linear: raw numbers, no decoding.
                        o.fallback: a light picture to show first; o.sizes: files that exist, default ["2k","4k","8k"];
                        o.color: [r,g,b] 0..255 before anything has arrived. t.userData.ready: promise of the first picture.
-     K.volume(name, o) promise of a T.Data3DTexture from hd/<name>.vol.gz + <name>.vol.json
+     K.volume(name, o) promise of a T.Data3DTexture from hd/<name>.vol.bin + <name>.vol.json
                        {size: n or [x,y,z], channels: 1|2|4, scale, bias, type?: "half"}; t.userData = the header.
      K.sky(o)          the real sky (see below)
      K.jitter()        0..1, changes every frame: add it to the start of a march (fract(dith + j)); 0 on tier 0.
@@ -160,7 +160,7 @@
 
   /* ---- volumes ---- */
   K.volume = async function (name, o) {
-    const [h, r] = await Promise.all([root.fetch(BASE + name + ".vol.json"), root.fetch(BASE + name + ".vol.gz")]);
+    const [h, r] = await Promise.all([root.fetch(BASE + name + ".vol.json"), root.fetch(BASE + name + ".vol.bin")]);
     if (!h.ok || !r.ok) throw new Error("volume " + name);
     const head = await h.json();
     let bytes = new Uint8Array(await r.arrayBuffer());

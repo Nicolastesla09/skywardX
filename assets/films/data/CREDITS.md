@@ -88,3 +88,4 @@ wormhole, the engine plumes and the drawing of the pressure waves.
 | `*-lo.vol.gz`, `sun-*-lo_2k.webp` | `bake-sun-lo.py` | half-size copies of the files above, for weak phones |
 - In the fly-along, matter away from the filament's path is dimmed to about a fourteenth so that the one thread can be
   read: a choice of lighting, the structure itself is the run's.
+- Also in the fly-along, threads finer than the run resolves are drawn into the gas with noise: by eye, not simulated.

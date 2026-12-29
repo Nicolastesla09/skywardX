@@ -28,7 +28,7 @@
   }
 
   /* ---------------------------------------------------------------- full-screen pictures ------------------------------- */
-  const RAY = `in vec2 v; out vec4 o; uniform vec3 uCam, uX, uY, uZ; uniform float uT, uS, uAsp, uLift; uniform int uSteps;
+  const RAY = `in vec2 v; out vec4 o; uniform vec3 uCam, uX, uY, uZ; uniform float uT, uS, uAsp, uLift, uJ; uniform int uSteps;
     vec3 ray(){ return normalize(uZ + uX * (v.x * 2. - 1.) + uY * (v.y * 2. - 1.)); }
     /* screen place counted from where the subject stands, in picture heights */
     vec2 mid(){ return (v - vec2(.5, .5 + uLift)) * vec2(uAsp, 1.); }
@@ -38,153 +38,147 @@
     vec3 sky(vec3 rd, float scale, float few){ vec3 sp = rd * scale, c = floor(sp); float h = h31(c); if (h < few) return vec3(0.); vec3 q = fract(sp) - .5 - (vec3(h31(c + 1.3), h31(c + 2.1), h31(c + 3.7)) - .5) * .5; float k = (h - few) / (1. - few);
       return mix(vec3(.75, .85, 1.2), vec3(1.2, .85, .6), h31(c + 9.)) * smoothstep(.16, .0, length(q)) * (.15 + 1.2 * k * k * k); }`;
 
-  /* 0. before: a trembling foam of space in deep indigo, faint caustic light; five sheets come towards us one after another */
-  const FOAM = `uniform float uK;
-    vec2 h22(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-    /* cells that shiver: r = distance to the nearest centre, g = distance to the wall */
-    vec2 cells(vec2 p, float t){ vec2 n = floor(p), f = fract(p); float a = 8., b = 8.;
-      for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(i, j), h = h22(n + g), q = g + .5 + .40 * sin(t * (.6 + h) + h.yx * 6.283) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
-      return vec2(sqrt(a), sqrt(b) - sqrt(a)); }
+  /* 0. before: darkness in which space itself trembles. Sheets of tiny ripples lie one behind another and we push slowly
+     through them; there is light only where two trains of ripples cross, now and then a warm glint. No edges, no cells.
+     A picture of an idea, not of anything seen. */
+  const FOAM = `uniform float uK, uPoint;
+    /* an even random field: five trains of waves of one length crossing from all sides */
+    float train(vec2 p, float id, float t){ float h = 0.; for (int k = 0; k < 5; k++) { float an = (float(k) + .8 * h11(id + float(k) * 7.3)) * 1.2566, L = .72 + .62 * h11(id * 1.7 + float(k)); h += sin(dot(p, vec2(cos(an), sin(an))) / L + 6.283 * h11(id + float(k) * 3.1) + t * (h11(float(k) + id * 2.) - .5) * 2.4); } return h * .45; }
     void main(){
-      vec2 c = mid(); vec3 col = vec3(.0014, .0009, .0058) + vec3(.008, .0035, .030) * exp(-dot(c, c) * 3.5);
-      for (int i = 4; i >= 0; i--) {
-        float f = fract((float(i) + .5) / 5. - uT * .085), depth = .30 + 2.6 * f * f, w = smoothstep(.0, .20, f) * smoothstep(1., .55, f), near = smoothstep(.45, .05, f);
-        vec2 p = c * depth * 4.6 + vec2(float(i) * 7.3, float(i) * 3.9);
-        p += (vec2(texture(uN, vec3(p * .16, uS * .05)).r, texture(uN, vec3(p * .16 + .4, uS * .045)).r) - .5) * 1.0;
-        p += (vec2(texture(uN, vec3(p * .55, uS * .16)).b, texture(uN, vec3(p * .55 + .7, uS * .14)).b) - .5) * .30;
-        vec2 q = cells(p, uS * 1.3 + float(i) * 2.);
-        float light = smoothstep(.40, .72, texture(uN, vec3(p * .10, uS * .03 + float(i) * .3)).r);
-        float wall = exp(-q.y * q.y * mix(380., 130., near)), halo = exp(-q.y * 9.);
-        vec3 tint = mix(vec3(.10, .06, .55), vec3(.38, .14, .80), h11(float(i) * 3.1));
-        col += w * (tint * (wall * (.004 + .085 * light) * (1. - .5 * near) + halo * .018 * light + smoothstep(.6, .0, q.x) * .006) + vec3(.45, .55, 1.35) * wall * pow(light, 3.) * .13 * (1. - .92 * near)) / (.55 + depth * .35);
-        /* pairs that live for an instant */
-        vec2 pr = c * depth * 4.6 + vec2(float(i) * 7.3, float(i) * 3.9), g = floor(pr * 1.7); float h = h11(dot(g, vec2(1., 57.)) + float(i)); if (h > .84) { float life = fract(uS * (.25 + .4 * h) + h * 9.); vec2 d = fract(pr * 1.7) - .5 - (h22(g) - .5) * .5; col += vec3(.55, .65, 1.5) * w * exp(-dot(d, d) * 240.) * sin(3.14159 * life) * .55; }
+      vec2 c = mid(); float r = length(c);
+      vec3 col = vec3(.0004, .0006, .0030) + vec3(.004, .008, .030) * exp(-r * r * 3.);
+      for (int i = 0; i < 7; i++) {
+        float x = (float(i) + .5) / 7. + uT * .040, f = fract(x), id = floor(x) * 7. + float(i);
+        float z = mix(3.2, .28, f), w = smoothstep(.0, .22, f) * smoothstep(1., .72, f), blur = abs(f - .55);
+        vec2 p = c * z * 44. + vec2(h11(id), h11(id + 5.)) * 90.;
+        float a = train(p, id, uS * .9), b = train(p * 1.13 + 17., id + 40., uS * .7);
+        float k = mix(16., 2.2, smoothstep(.0, .45, blur));
+        float cross_ = exp(-(a * a + b * b) * k), line = exp(-a * a * k * 1.6) + exp(-b * b * k * 1.6);
+        /* the trembling comes and goes in patches */
+        float patch_ = smoothstep(.36, .70, texture(uN, vec3(c * z * .55 + h11(id + 2.), uS * .020 + h11(id))).r);
+        float warm = smoothstep(.66, .78, texture(uN, vec3(c * z * 1.3 + h11(id + 3.) * 3., uS * .031)).r);
+        vec3 tint = mix(vec3(.12, .30, 1.0), vec3(1.25, .62, .24), warm);
+        float fade_ = w / (.55 + z * .42);
+        col += tint * (cross_ * (.48 / (1. + 3. * blur)) + line * .006) * patch_ * patch_ * fade_ * (1. + 1.5 * warm * cross_);
       }
-      col += vec3(.18, .16, .60) * exp(-dot(c, c) * 30.) * .09;
+      /* all of it drawing towards the first point of light */
+      col *= 1. - .55 * uPoint * smoothstep(.02, .5, r);
+      col += vec3(.75, .86, 1.3) * uPoint * (exp(-r * r * 2600. / (.15 + uPoint)) * 2.4 + exp(-r * 22.) * .30 + exp(-r * 6.) * .05);
       o = vec4(col * uK, 1.);
     }`;
 
-  /* 1. inflation: ripples in the fabric, each one born tiny and stretched until it is wider than the picture */
+  /* 1. inflation: the same ripples stretched without end out of the middle, past us, new fine ones always appearing inside;
+     what moves fast is drawn out along its way. A picture, not a computation. */
   const INFL = `uniform float uZoom, uK, uWarm;
-    vec2 h22(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-    /* the ripples of the sheet at p: each generation is born as fine as sand and is stretched without end.
-       returns height; grad = slope; crest = bright lines on the wave tops */
-    float waves(vec2 p, float px, out vec2 grad, out float crest){
-      float hgt = 0.; grad = vec2(0.); crest = 0.;
-      for (int i = 0; i < 5; i++) {
-        float x = float(i) / 5. + uZoom, f = fract(x), id = floor(x) * 5. + float(i), w = sin(3.14159 * f); w *= w;
-        float S = exp2(mix(-3.6, 1.7, f)); vec2 q = p / S + h22(vec2(id, 3.)) * 17.; vec2 n = floor(q);
-        float aa = smoothstep(.18, .60, px / S * 17.);
-        for (int k = 0; k < 4; k++) {
-          vec2 g = n + vec2(k & 1, k >> 1) - step(fract(q), vec2(.5)) , h = h22(g + id), d = q - g - .2 - .6 * h; float r = length(d) + 1e-4;
-          float env = smoothstep(.85, .10, r); if (env <= 0.) continue;
-          float ph = r * 19. - uS * (1.6 + h.x) + h.y * 6.283, sn = sin(ph);
-          env *= env * w * (.4 + .9 * h.x);
-          hgt += sn * env * (1. - aa); grad += cos(ph) * env * d / r * (1. - aa);
-          crest += pow(.5 + .5 * sn, 14.) * env * (1. - aa);
-        }
-      }
-      return hgt;
-    }
-    /* a woven grid drawn in the sheet: when the cells have doubled, new lines have appeared between */
-    float weave(vec2 p, float px){ float f = fract(uZoom * 2.), S = .22 * exp2(f); float fine = 0.;
-      for (int k = 0; k < 2; k++) { vec2 q = p / (S * (k == 0 ? 1. : .5)); vec2 d = abs(fract(q) - .5); float ww = px / (S * (k == 0 ? 1. : .5)); vec2 l = smoothstep(.5 - ww * 1.6 - .006, .5, d) / (1. + ww * 9.); fine += max(l.x, l.y) * (k == 0 ? 1. - f : f); }
-      return fine; }
+    /* an even random field: five trains of waves of one length crossing from all sides */
+    float train(vec2 p, float id, float t){ float h = 0.; for (int k = 0; k < 5; k++) { float an = (float(k) + .8 * h11(id + float(k) * 7.3)) * 1.2566, L = .72 + .62 * h11(id * 1.7 + float(k)); h += sin(dot(p, vec2(cos(an), sin(an))) / L + 6.283 * h11(id + float(k) * 3.1) + t * (h11(float(k) + id * 2.) - .5) * 2.4); } return h * .45; }
     void main(){
+      vec2 c = mid(); float r = length(c);
+      vec3 cool = mix(vec3(.14, .26, 1.0), vec3(1.0, .62, .34), smoothstep(.0, .65, uWarm)), hot = mix(vec3(.55, .80, 1.5), vec3(1.35, 1.2, 1.05), smoothstep(.2, 1., uWarm));
+      float soft = 0., sharp = 0., jit = fract(dith(gl_FragCoord.xy) + uJ);
+      for (int i = 0; i < 6; i++) {
+        float x = float(i) / 6. + uZoom, f = fract(x), id = floor(x) * 6. + float(i);
+        float S = exp2(mix(-7.3, -2.3, f)), w = smoothstep(.0, .20, f) * smoothstep(1., .66, f);
+        float a = 0., b = 0.;
+        for (int m = 0; m < 6; m++) {                            /* drawn out from the middle */
+          float q = 1. - (float(m) + jit) / 6. * .17;
+          vec2 p = c * q / S + vec2(h11(id), h11(id + 5.)) * 60.;
+          float u = train(p, id, uS * .6), v = train(p * 1.21 + 9., id + 40., uS * .5);
+          a += exp(-u * u * 2.6); b += exp(-(u * u + v * v) * 5.);
+        }
+        float far = smoothstep(.0, .03 + S * 3., r);
+        soft += a / 6. * w * far; sharp += b / 6. * w * far;
+      }
+      vec3 col = mix(vec3(.001, .002, .010), vec3(.030, .016, .012), uWarm) + cool * soft * soft * .070 + hot * sharp * sharp * .55 + hot * sharp * .12;
+      col *= .55 + .9 * exp(-r * r * 2.2);
+      /* the middle everything comes out of */
+      col += hot * (exp(-r * r * 420.) * 1.0 + exp(-r * 15.) * .30 + exp(-r * 5.) * .04);
+      col += hot * uWarm * uWarm * uWarm * (.04 + .30 * exp(-r * r * 4.));
+      col *= 1. - .35 * smoothstep(.35, 1.0, r);
+      col = col * col / (col + .30) * .80;                    /* dark between the streaks of light */
+      o = vec4(col * uK, 1.);
+    }`;
+
+  /* smooth look into a volume (cubic B-spline out of eight linear reads): no grid to be seen */
+  const CUBIC = `vec4 cubic(highp sampler3D s, vec3 uv){ vec3 n = vec3(textureSize(s, 0)), x = uv * n - .5, i = floor(x), f = x - i, f2 = f * f, f3 = f2 * f;
+      vec3 w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (3. * f3 - 6. * f2 + 4.) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, a = (i - .5 + w1 / g0) / n, b = (i + 1.5 + w3 / g1) / n;
+      return mix(mix(mix(texture(s, vec3(b.x, b.y, b.z)), texture(s, vec3(a.x, b.y, b.z)), g0.x), mix(texture(s, vec3(b.x, a.y, b.z)), texture(s, vec3(a.x, a.y, b.z)), g0.x), g0.y),
+                 mix(mix(texture(s, vec3(b.x, b.y, a.z)), texture(s, vec3(a.x, b.y, a.z)), g0.x), mix(texture(s, vec3(b.x, a.y, a.z)), texture(s, vec3(a.x, a.y, a.z)), g0.x), g0.y), g0.z); }
+    `;
+
+  /* 2. the furnace: plasma as real glowing fog, marched with depth. uFog holds two tiling random fields (baked). Its colour
+     is its temperature (given from outside); the brightest knots burn towards white. A picture of fog, not a computation
+     of the plasma. */
+  const SEA = `uniform sampler3D uFog3; uniform vec3 uHot, uDeep; uniform float uK, uFlow;
+    void main(){
+      vec3 rd = ray(), ro = uCam * .42; vec3 col = vec3(0.); float tr = 1.;
+      float n = float(uSteps) * .9, t = .14, j = fract(dith(gl_FragCoord.xy) + uJ);
+      for (int i = 0; i < 46; i++) {
+        if (float(i) >= n) break;
+        float dt = .045 + t * .080; vec3 p = ro + rd * (t + dt * j);
+        vec2 w = texture(uFog3, p * .21 + vec3(uFlow * .11, -uFlow * .06, uS * .006)).rg - .5;
+        vec3 q = p * .30 + vec3(w, w.x - w.y) * .55 + vec3(0., uFlow * .20, uFlow * .42);
+        vec2 w2 = texture(uFog3, q * 1.7 + vec3(uS * .011, 0., 0.)).rg - .5; q += vec3(w2.y, w2.x, w2.x + w2.y) * .16;
+        float a = texture(uFog3, q).r, b = texture(uFog3, q * 2.1 - vec3(0., 0., uFlow * .3)).r;
+        float heat = a * .72 + b * .28;
+        float body = smoothstep(.49, .74, heat);
+        float fil = pow(1. - clamp(abs(b - .5) * 4.2, 0., 1.), 3.) * smoothstep(.42, .66, a);
+        float core = smoothstep(.66, .82, heat); core *= core;
+        float near = smoothstep(.12, .8, t);
+        /* great dark billows and bright ones */
+        float big = smoothstep(.40, .62, texture(uFog3, p * .10 + vec3(w * .10, 0.) + vec3(uFlow * .03, 2.7, uS * .002)).r);
+        float al = 1. - exp(-(body * 2.0 + fil * 1.1) * near * dt * 2.4);
+        vec3 white = mix(uHot, vec3(1.7), .50);
+        vec3 e = uDeep * (.02 + 1.3 * body * body) + uHot * fil * .60 + white * core * 3.6;
+        col += tr * (al * e + uHot * fil * fil * near * dt * .35) * (.02 + 1.8 * big * big * big);
+        tr *= 1. - al * .92; t += dt; if (tr < .015) break;
+      }
+      col += tr * uDeep * .06;
+      /* the blaze deep inside, seen through the gaps */
+      vec2 c = mid(); float r2 = dot(c - vec2(.04, .10), c - vec2(.04, .10));
+      col += uHot * (exp(-r2 * 30.) * .45 + exp(-r2 * 4.) * .06) * (.3 + .7 * tr);
+      col = col * col * 1.5 / (col + .55);                     /* deep shadow between the bright threads */
+      col *= 1. - .35 * smoothstep(.2, .95, length(c));
+      o = vec4(col * uK, 1.);
+    }`;
+
+  /* 3. first light: we stand at the middle of the glowing shell, so every patch has its true size in the sky (the large
+     ones about one degree). uSky: a Gaussian sky with the measured spectrum (bake-universe-cmb.py), contrast drawn far
+     stronger than it is. Before it, the last of the opaque plasma as billows that thin and part. */
+  const CMB = `uniform sampler2D uSky; uniform sampler3D uFog3; uniform float uFog, uRed, uK;
+    vec3 wall(vec3 d){
+      /* turned so that neither pole of the picture is near the line of sight */
+      vec3 q = vec3(d.x, d.z * .80 - d.y * .60, d.y * .80 + d.z * .60);
+      vec2 uv = vec2(atan(q.x, -q.z) / 6.2831853 + .5, asin(clamp(q.y, -1., 1.)) / 3.14159265 + .5);
+      float T = (textureLod(uSky, uv, 0.).r - .502) * 4.;                          /* in standard deviations */
+      float x = clamp(.5 + T * .27, 0., 1.);
+      vec3 hot = mix(mix(vec3(.085, .007, .002), vec3(.50, .085, .006), smoothstep(.02, .36, x)), mix(vec3(1.02, .36, .040), vec3(1.55, 1.02, .46), smoothstep(.66, .97, x)), smoothstep(.36, .66, x));
+      vec3 cool = mix(mix(vec3(.022, .001, .001), vec3(.15, .012, .003), smoothstep(.02, .36, x)), mix(vec3(.38, .044, .007), vec3(.72, .17, .030), smoothstep(.66, .97, x)), smoothstep(.36, .66, x));
+      return mix(hot, cool, uRed);
+    }
+    void main(){
+      vec3 rd = ray();
       vec2 c = mid();
-      vec3 rd = ray(); 
-      /* the sheet is seen from above and a little ahead; it runs to a horizon near the top of the picture */
-      float a = c.y - .46; vec3 col = mix(vec3(.0018, .0014, .010), vec3(.018, .006, .016), uWarm);
-      vec3 hz = mix(vec3(.16, .13, .62), vec3(.75, .36, .22), uWarm);
-      col += hz * (exp(-abs(a) * 16.) * .14 + exp(-abs(a) * 4.) * .035);
-      col += hz * exp(-(c.x * c.x * 3. + a * a * 40.)) * .30;
-      for (int pl = 0; pl < 2; pl++) {
-        float below = pl == 0 ? -a : a; if (below <= .004) continue;
-        float H = pl == 0 ? 1. : .8, dist = H / below * .62; vec2 p = vec2(c.x * dist * 1.55, dist * 1.55);
-        p += vec2(sin(uS * .05) * .1 + (pl == 1 ? 9.3 : 0.), uS * .030);
-        float px = dist * dist * .0042 + dist * .0012;
-        vec2 grad; float crest; float h = waves(p, px, grad, crest);
-        vec2 grad2; float crest2; float h2 = waves(p - grad * .035, px, grad2, crest2);
-        vec3 n = normalize(vec3(-grad2 * 1.05, 1.)), L = normalize(vec3(-.45, .75, .50));
-        float dif = max(dot(n, L), 0.), spec = pow(max(dot(n, normalize(L + vec3(0., -.35, 1.))), 0.), 40.);
-        float fog = exp(-dist * .34) * smoothstep(.004, .06, below), lively = smoothstep(.0, .30, length(grad2));
-        vec3 deep = mix(vec3(.020, .016, .12), vec3(.11, .035, .085), uWarm), lit = mix(vec3(.13, .13, .62), vec3(.70, .28, .28), uWarm), hot = mix(vec3(.75, .80, 1.7), vec3(1.6, 1.05, .60), uWarm);
-        vec3 s = deep * (.5 + dif) + lit * pow(dif, 3.) * (.10 + .55 * lively) + hot * spec * lively * .75;
-        s += hot * crest2 * (.20 + .80 * dif) * .65;
-        s += lit * weave(p - grad2 * .09, px) * .30;
-        s += lit * max(h2, 0.) * .10;
-        col = mix(col, s, fog * (pl == 0 ? 1. : .55));
-      }
-      o = vec4(col * uK, 1.);
-    }`;
-
-  /* 2. the furnace: a glowing sea at three depths; its colour is its temperature (given from outside) */
-  const SEA = `uniform vec3 uHot, uDeep; uniform float uK, uFlow;
-    void main(){
-      vec3 rd = ray(); vec3 col = uDeep * .28;
-      for (int i = 0; i < 3; i++) {
-        float z = 1.15 + float(i) * 1.55; vec3 p = (rd * z + uCam * .55) * (.30 + float(i) * .015) + vec3(float(i) * .37, float(i) * .71, uFlow * (.55 + .2 * float(i)));
-        vec3 w = vec3(texture(uN, p * .9 + uS * .012).r, texture(uN, p * .9 + .37 - uS * .010).r, texture(uN, p * .9 + .71).r) - .5;
-        float n = fbm(p * 1.35 + w * 1.1), f = ridge(p * 1.05 + w * .8 + n * .35), cell = fbm(p * 3.3 - w);
-        float body = smoothstep(.34, .70, n), fil = pow(f, 6.), k = i == 0 ? .55 : i == 1 ? .75 : 1.;
-        col += mix(uDeep, uHot, body) * (body * body * .34 + fil * 1.05 * smoothstep(.45, .62, cell)) * .34 * k;
-      }
-      /* light bumping from particle to particle: short bright dashes */
-      vec2 c = mid() * 9.; vec2 g = floor(c); float h = fract(sin(dot(g, vec2(41.3, 289.1))) * 43758.5), ph = fract(uS * (.5 + h) + h * 7.);
-      vec2 q = fract(c) - .5; float a = h * 63.; vec2 d = vec2(cos(a), sin(a)); float al = dot(q, d) - (ph - .5) * .7, ac = dot(q, vec2(-d.y, d.x));
-      col += uHot * exp(-al * al * 60. - ac * ac * 900.) * sin(3.14159 * ph) * step(.45, h) * .75;
-      col *= 1. - .22 * smoothstep(.2, .9, length(mid()));
-      o = vec4(col * uK, 1.);
-    }`;
-
-  /* 3. light breaks free: we stand inside the glowing wall of the first light; the last fog thins before it */
-  const CMB = `uniform float uFog, uRed, uK;
-    /* smooth round patches: noise computed, not read, so that it stays soft when we look closely */
-    vec3 hg(vec3 p){ p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453) * 2. - 1.; }
-    float gd(vec3 i, vec3 f, vec3 c){ return dot(hg(i + c), f - c); }
-    float vn(vec3 p){ vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6. - 15.) + 10.);
-      return 1.55 * mix(mix(mix(gd(i, f, vec3(0)), gd(i, f, vec3(1, 0, 0)), u.x), mix(gd(i, f, vec3(0, 1, 0)), gd(i, f, vec3(1, 1, 0)), u.x), u.y),
-                 mix(mix(gd(i, f, vec3(0, 0, 1)), gd(i, f, vec3(1, 0, 1)), u.x), mix(gd(i, f, vec3(0, 1, 1)), gd(i, f, vec3(1, 1, 1)), u.x), u.y), u.z); }
-    /* the glowing sphere all round us: structure at several sizes, most of it about one degree across */
-    vec3 wall(vec3 q){
-      const mat3 M = mat3(.00, .80, .60, -.80, .36, -.48, -.60, -.48, .64);      /* turned each time, so no grid shows */
-      vec3 p = M * q; float m = vn(p * 4.5 + 1.7) * .26; p = M * p; m += vn(p * 11. + 5.1) * .34; p = M * p; m += vn(p * 27. + 2.9) * .50; p = M * p; m += vn(p * 55. + 8.3) * .16; p = M * p; m += vn(p * 110. + 4.4) * .05;
-      float x = clamp(.5 + m * .68, 0., 1.);
-      vec3 orange = mix(mix(vec3(.46, .085, .010), vec3(.90, .29, .035), smoothstep(.0, .5, x)), vec3(1.28, .66, .22), smoothstep(.5, 1., x));
-      vec3 red = mix(mix(vec3(.075, .005, .004), vec3(.27, .022, .008), smoothstep(.0, .5, x)), vec3(.58, .085, .020), smoothstep(.5, 1., x));
-      return mix(orange, red, uRed);
-    }
-    void main(){
-      vec3 rd = ray(), ro = uCam;
-      /* we are inside the sphere and not quite at its middle: patches nearer to us look larger and are seen aslant */
-      vec3 eye = -.55 * normalize(uZ); float be = dot(eye, rd), te = -be + sqrt(be * be - dot(eye, eye) + 1.); vec3 q = eye + rd * te; float aslant = dot(q, rd);
-      vec2 c = mid(); float r = length(c), an = atan(c.y, c.x);
-      vec3 col = wall(q) * (.45 + .55 * aslant * aslant) * (1.02 - .42 * smoothstep(.15, 1., r)) * (.92 - .14 * uRed);
-      /* straight rays of light, free at last */
-      for (int i = 0; i < 2; i++) {
-        float n = 23. + 18. * float(i), a = (an / 6.2832 + .5) * n, id = floor(a), h = h11(id + float(i) * 91.), x = fract(uS * (.16 + .2 * h) + h * 5.);
-        float across = (fract(a) - .5 - (h - .5) * .5) * r * 6.2832 / n, along = r - x * 1.15;
-        col += vec3(1.5, 1.05, .65) * exp(-across * across * 120000.) * smoothstep(.075, .0, abs(along)) * step(.80, h) * (1. - uFog) * smoothstep(.03, .2, r) * .22;
-      }
-      /* the fog: soft billows behind billows, brighter the deeper we look; the nearest ones are the blurriest and clear first */
+      vec3 col = wall(rd) * (1. - .30 * smoothstep(.2, 1., length(c))) * .86;
       if (uFog > .002) {
-        float gone = 1. - uFog;
-        vec3 pool = normalize(uY * .5 - uX * .3 - uZ);
-        vec2 in_ = mid() - vec2(-.04, .06); float rr = dot(in_, in_), pl = exp(-rr * 22.), wide_ = exp(-rr * 5.);
-        col = mix(col, vec3(.13, .022, .002) + vec3(.55, .20, .025) * wide_ + vec3(.75, .48, .18) * pl, smoothstep(.20, .90, uFog));
-        for (int i = 3; i >= 0; i--) {
-          float fi = float(i), near = 1. - fi / 3., sc = 4.6 - near * 2.3;
-          vec3 p = rd * sc + vec3(fi * 3.7, fi * 7.1, fi * 1.3) + vec3(uS * .050, uS * .016, -uS * .030) * (.6 + near) + uZ * gone * (.3 + .5 * near);
-          float detail = .34 - .26 * near;
-          float n = vn(p) + detail * vn(p * 2.3 + 11.);
-          float n2 = vn(p + pool * .45 + vec3(0., .25, 0.)) + detail * vn(p * 2.3 + 11.);
-          float thin = clamp(gone * 2.2 - (1. - near) * .7, 0., 1.);
-          float d = smoothstep(-.08 - .14 * near, .42 + .12 * near, n - thin * .6) * (1. - thin * thin);
-          float lit = smoothstep(-.28, .34, n - n2);
-          vec3 shade = mix(vec3(.20, .038, .004), vec3(.030, .004, .001), near), shine = mix(vec3(.62, .22, .030), vec3(.36, .090, .010), near);
-          vec3 e = mix(shade, shine, lit) * (.65 + .75 * wide_) + vec3(.60, .36, .12) * wide_ * lit * (1. - .55 * near);
-          col = mix(col, e, d * (.88 - .18 * near));
+        /* glowing fog seen from inside: no surfaces, only more and less light; it thins from where we stand outwards */
+        float gone = 1. - uFog, tr = 1.; vec3 L = vec3(0.); float j = fract(dith(gl_FragCoord.xy) + uJ);
+        float t = .15;
+        for (int i = 0; i < 26; i++) {
+          float dt = .12 + t * .09; vec3 p = rd * (t + dt * j) + vec3(uS * .016, uS * .006, -uS * .011) - uZ * gone * .9;
+          vec2 w = texture(uFog3, p * .19).rg - .5;
+          vec3 q = p * .34 + vec3(w, w.y - w.x) * .26;
+          float a = texture(uFog3, q).r * .72 + texture(uFog3, q * 2.6 + uS * .003).r * .28;
+          float body = smoothstep(.44, .66, a);
+          float al = 1. - exp(-(.10 + 1.6 * body) * dt * 1.7 * uFog * uFog * uFog * smoothstep(gone * 4. - .6, gone * 4. + .8, t));
+          float far = 1. - exp(-t * .45);
+          /* brighter where light from deeper in comes through */
+          float thin = smoothstep(.40, .62, texture(uFog3, q * .55 + 3.1).r);
+          vec3 e = mix(vec3(.10, .010, .001), vec3(.62, .17, .012), smoothstep(.0, .55, body)) + vec3(1.1, .62, .22) * smoothstep(.55, 1., body) * (.3 + 1.4 * thin);
+          L += tr * al * e * (.30 + .80 * far) * (.25 + 1.35 * thin); tr *= 1. - al; t += dt; if (tr < .02) break;
         }
+        vec3 deep = vec3(.75, .30, .040) * (.25 + 1.5 * exp(-dot(c, c) * 3.));
+        col = L + tr * mix(col, deep, smoothstep(.55, 1., uFog));
       }
       o = vec4(col * uK, 1.);
     }`;
@@ -255,110 +249,257 @@
       o = vec4(col * uK, 1.);
     }`;
 
-  /* 7. a cluster: the hot gas between the galaxies, far galaxies, and the thin arcs into which the mass bends them */
-  const CLUSTER = `uniform float uK, uArc;
+  /* 6'. the web from the particle-mesh run (bake-universe-volumes.py): the column of matter along each look is added up
+     and coloured by its amount and by how fast things move in it (the run's stand-in for shock heating), as pictures of
+     simulations are made. Two ages are blended in log density. uFil*: a finer cube round the filament we fly along. */
+  const WEBV = `uniform sampler3D uA, uB, uFa, uFb; uniform float uMix, uFmix, uFilOn, uGain, uCon, uLo, uHi, uExt, uDim, uTube; uniform vec4 uFil; uniform vec3 uCool; uniform vec3 uWay[8];
+    /* how near a place is to the thread we fly along */
+    float nearWay(vec3 p){ float d = 9.; for (int i = 0; i < 7; i++) { vec3 a = uWay[i], b = uWay[i + 1] - a, q = p - a; q -= b * clamp(dot(q, b) / max(dot(b, b), 1e-6), 0., 1.); d = min(d, dot(q, q)); } return exp(-d / .00075); }
+    vec2 matter(vec3 p){
+      vec2 v = texture(uA, vec3(p.xy, (p.z - .375) * 4.)).rg; v = mix(v, texture(uB, vec3(p.xy, (p.z - .375) * 4.)).rg, uMix);
+      if (uFilOn > 0.) {
+        vec3 q = p - uFil.xyz; q.xy = fract(q.xy); vec3 f = q / uFil.w;
+        vec3 e = min(f, 1. - f); float k = smoothstep(0., .14, min(e.x, min(e.y, e.z))) * uFilOn;
+        if (k > 0.) { if (uTube > 0.) { vec3 g = f + (vec3(texture(uN, f * 5.).r, texture(uN, f * 5. + .37).r, texture(uN, f * 5. + .71).r) - .5) * .022; v = mix(v, mix(texture(uFa, g).rg, texture(uFb, g).rg, uFmix), k); }
+          else v = mix(v, mix(texture(uFa, f).rg, texture(uFb, f).rg, uFmix), k); }
+      }
+      return v;
+    }
     void main(){
-      vec3 rd = ray(), ro = uCam; float tm = -dot(ro, rd); vec3 q = ro + rd * max(tm, 0.); float b = length(q);
-      vec3 col = vec3(.0026, .0028, .0085) + sky(rd, 80., .972) * .35;
-      /* far smudges behind the city */
-      vec3 sp = rd * 16. + 3.; vec3 g = floor(sp); float h = h31(g); if (h > .80) { vec3 f = fract(sp) - .5 - (vec3(h31(g + 1.), h31(g + 2.), h31(g + 3.)) - .5) * .5; vec3 ax = normalize(vec3(h31(g + 4.), h31(g + 5.), h31(g + 6.)) - .5); f += ax * dot(f, ax) * 1.6;
-        col += mix(vec3(.55, .62, 1.), vec3(1., .62, .36), h31(g + 7.)) * exp(-dot(f, f) * 90.) * .16; }
-      float glow = pow(1. + b * b / .34, -1.35), n = fbm(q * .55 + vec3(0., uS * .004, 0.)), n2 = ridge(q * .9 + n);
-      col += mix(vec3(.16, .040, .20), vec3(.07, .07, .25), smoothstep(.1, 1.4, b)) * glow * (.35 + 1.3 * n * n + .7 * n2 * n2 * n2) * .85;
-      /* arcs: stretched pictures of galaxies far behind, all centred on the heart of the cluster */
-      if (tm > 0. && uArc > 0.) {
-        vec3 right = normalize(uX), up = normalize(uY); float an = atan(dot(q, up), dot(q, right));
-        for (int i = 0; i < 6; i++) {
-          float fi = float(i);
-          float R = i == 0 ? .52 : i == 1 ? .66 : i == 2 ? .91 : i == 3 ? 1.22 : i == 4 ? .78 : 1.04;
-          float a0 = i == 0 ? .5 : i == 1 ? 3.5 : i == 2 ? 5.6 : i == 3 ? 2.2 : i == 4 ? 1.5 : 4.3;
-          float len = i == 0 ? .58 : i == 1 ? .40 : i == 2 ? .46 : i == 3 ? .22 : i == 4 ? .20 : .30;
-          float da = atan(sin(an - a0), cos(an - a0)), w = 1. - smoothstep(len * .25, len, abs(da));
-          if (w <= 0.) continue;
-          float x = (b - R - .05 * da * da - .03 * da * (h11(fi * 4.1) - .5)) / (.0030 + .0052 * w);
-          float n = texture(uN, vec3(da * 4.5 + fi * 1.7, fi * .31, .4)).b, knot = .12 + 2.6 * pow(smoothstep(.30, .78, n), 2.);
-          vec3 tint = i == 2 ? vec3(1.3, .62, .36) : mix(vec3(.45, .70, 1.5), vec3(.90, .96, 1.3), h11(fi));
-          col += tint * exp(-x * x) * w * (knot * .55 + .30) * uArc * (i == 3 || i == 4 ? .85 : 1.25);
+      vec3 rd = ray(), ro = uCam;
+      /* only the slab of the box */
+      float a = (.375 - ro.z) / rd.z, b = (.625 - ro.z) / rd.z; float t0 = max(min(a, b), .004), t1 = min(max(a, b), t0 + 1.4);
+      float S = 0., H = 0., N = 0.;
+      if (t1 > t0) {
+        float n = float(uSteps) * 1.9, j = fract(dith(gl_FragCoord.xy) + uJ);
+        float dx = 1. / n, x = j * dx, L = t1 - t0;
+        for (int i = 0; i < 100; i++) {
+          if (x >= 1.) break;
+          /* finer steps near the eye */
+          float t = t0 + L * mix(x, x * x, .35), dt = L * (.65 + .7 * x) * dx;
+          vec2 v = matter(ro + rd * t);
+          float ld = (v.r * 4. - 1.3) * uCon;
+          float f = dt * exp(-max(t - t0 - .01, 0.) * uExt) * smoothstep(.004, .05, t), w = exp2(ld * 3.32 * 1.45) * f; N += f;
+          /* along the flight the thread stands out; what lies off it is left faint and deep */
+          if (uTube > 0. && v.r > .30) {
+            vec3 pw = ro + rd * t; vec3 run = normalize(uWay[7] - uWay[0]);
+            /* fine threads drawn along the way of the filament, below what the run resolves */
+            vec3 st = (pw - run * dot(pw, run) * .72) * 17.; st += (vec3(texture(uN, pw * 6.).r, texture(uN, pw * 6. + .5).r, 0.) - .5) * 1.3;
+            float th = pow(1. - abs(texture(uN, st).r * 2. - 1.), 4.), th2 = pow(1. - abs(texture(uN, st * 2.3 + .3).r * 2. - 1.), 5.);
+            w *= mix(1., (.07 + .93 * nearWay(pw)) * (.30 + 2.3 * th + 1.3 * th2), uTube); }
+          S += w; H += w * v.g;
+          x += dx;
         }
+      }
+      /* the dark ages: nearly even matter, so the mean along a short look, its contrast drawn up */
+      float lg = log((uDim > .5 ? S / max(N, 1e-6) : S * 6.) + 1e-6) * .4343;
+      float x = clamp((lg - uLo) / (uHi - uLo), 0., 1.3), heat = smoothstep(.20, .62, H / max(S, 1e-6));
+      /* cold matter: black, deep blue, violet; hot: violet, rose, orange, straw white */
+      vec3 cold = mix(vec3(.0006, .0006, .0050), vec3(.012, .010, .085), smoothstep(.05, .35, x));
+      cold = mix(cold, vec3(.10, .045, .34), smoothstep(.32, .60, x)); cold = mix(cold, vec3(.38, .20, .78), smoothstep(.58, .82, x)); cold = mix(cold, vec3(.80, .72, 1.25), smoothstep(.82, 1.05, x));
+      vec3 warm = mix(vec3(.0006, .0006, .0050), vec3(.020, .007, .070), smoothstep(.05, .35, x));
+      warm = mix(warm, vec3(.20, .030, .22), smoothstep(.32, .58, x)); warm = mix(warm, vec3(.85, .17, .16), smoothstep(.55, .74, x)); warm = mix(warm, vec3(1.45, .66, .13), smoothstep(.72, .90, x)); warm = mix(warm, vec3(2.3, 1.85, 1.15), smoothstep(.90, 1.15, x));
+      vec3 col = mix(cold, warm, heat * (1. - uCool.z)) * uGain;
+      col /= 1. + uTube * .65 * max(max(col.r, col.b) - .55, 0.);                  /* no burnt knots close up */
+      col = mix(col, col * uCool, uDim);
+      vec2 c = mid(); col *= 1. - .22 * smoothstep(.3, 1., length(c));
+      o = vec4(col, 1.);
+    }`;
+
+  /* 5'. the first stars: a 25 Mpc/h cube of the run. uDawn holds matter at z = 15 and 8, the film second at which each
+     place turns ionised (a front spread from the densest places, slower through dense gas) and the velocity spread. The
+     burst of one star is a 3D hydrodynamic run (bake-universe-nova.py), scaled up as it flies out. */
+  const DAWN = CUBIC + `uniform sampler3D uDawn, uNa, uNb; uniform float uGrow, uK, uNovaK, uNmix, uNsize, uNight, uSeed; uniform vec4 uNova; uniform vec4 uSrc[14]; uniform float uSrcB[14];
+    const float HALF_ = 2.7;
+    vec4 burst(vec3 q){
+      /* q: from the middle of the burst, in units of its outer edge */
+      vec3 a = texture(uNa, q * .235 + .5).rgb, b = texture(uNb, q * .40 + .5).rgb;
+      return vec4(mix(a, b, uNmix), 1.);
+    }
+    void main(){
+      vec3 rd = ray(), ro = uCam; vec3 col = vec3(0.); float tr = 1.;
+      vec3 ta = (-vec3(HALF_) - ro) / rd, tb = (vec3(HALF_) - ro) / rd, lo = min(ta, tb), hi = max(ta, tb);
+      float t0 = max(max(max(lo.x, lo.y), lo.z), .05), t1 = min(min(hi.x, hi.y), hi.z);
+      float tn = dot(uNova.xyz - ro, rd), trN = 1.; 
+      if (t1 > t0) {
+        float n = float(uSteps) * 1.55, dt = (t1 - t0) / n, t = t0 + dt * fract(dith(gl_FragCoord.xy) + uJ);
+        for (int i = 0; i < 90; i++) {
+          if (t > t1) break;
+          vec3 p = ro + rd * t; vec3 uv = p / (HALF_ * 2.) + .5;
+          vec4 v = uNight > 0. && abs(t - length(ro)) < 1.2 ? cubic(uDawn, uv) : texture(uDawn, uv);
+          float win = smoothstep(1.02, .55, length(p * vec3(1., .92, 1.1)) / HALF_) * smoothstep(.3, 1.8, t);
+          if (win > 0.) {
+            float ld = mix(v.r, v.g, uGrow) * 4. - 1.3, rho = exp2(ld * 3.32);
+            float arr = v.b * 20. + 53. + (v.a - .5) * .25;
+            /* the edge is torn a little finer than the run's cells */
+            arr += (texture(uN, p * 1.3 + .4).r - .5) * .55;
+            float ion = smoothstep(arr - .04, arr + .12, uT), front = exp(-pow((uT - arr) / .085, 2.)) * step(v.b, .97) * smoothstep(52.9, 53.6, uT);
+            float gas = min(pow(rho, 2.3), 90.) * .085 * win;
+            if (uNight > 0.) {
+              /* the dark ages: cold neutral gas; its faint radio glow (drawn as cold light) gathers where it is denser, and
+                 the densest knots end a dull warm red */
+              float l = ld * uSeed, thick = min(exp2(l * 3.32 * 2.1), 50.);
+              /* a slice through the cube, so that the threads are not lost in all the matter before and behind them */
+              float sl = exp(-pow((t - length(ro)) / .62, 2.)), gather = smoothstep(.02, .85, l);
+              vec3 e = vec3(.0016, .0050, .0120) * min(thick, 3.) + mix(vec3(.030, .085, .175), vec3(.16, .42, .70), smoothstep(.35, 1.1, l)) * gather * gather * min(thick, 40.) * .55;
+              e = mix(e, vec3(1.0, .30, .05) * dot(e, vec3(.5, 1., .8)) * 1.3, smoothstep(.30, .75, l) * smoothstep(46.5, 52., uT));
+              e += vec3(1.0, .24, .03) * smoothstep(.34, .80, l) * min(thick, 30.) * .10 * smoothstep(47., 53., uT);
+              col += tr * e * win * sl * dt * 1.5;
+              tr *= 1. - (1. - exp(-thick * win * sl * dt * .10)) * .8;
+              if (t < tn) trN = tr; if (tr < .02) break; t += dt; continue;
+            }
+            /* cold gas: faint, deep blue, the dense threads violet */
+            /* wisps finer than the run's cells, drawn by eye */
+            float wisp = .35 + 1.5 * pow(1. - abs(texture(uN, p * .55 + v.a * .3).r * 2. - 1.), 3.);
+            vec3 cold = mix(vec3(.014, .018, .085), vec3(.26, .11, .40), smoothstep(.0, .9, ld)) * gas * wisp * (1. - .93 * ion);
+            /* ionised: the threads glow where the light reaches them; the thin gas turns clear */
+            vec3 lit = mix(vec3(.030, .20, .34), vec3(.55, .30, .48), smoothstep(.2, 1.1, ld)) * min(rho * rho * rho, 160.) * win * ion * .014;
+            vec3 rim = mix(vec3(.95, .16, .42), vec3(1.5, .62, .30), smoothstep(0., 1., ld)) * front * min(pow(rho, 1.3), 10.) * win * 1.15;
+            float a = 1. - exp(-(gas * (1. - .95 * ion) * 1.3 + gas * ion * .05) * dt);
+            col += tr * (cold + lit + rim) * dt * 1.35;
+            tr *= 1. - a * .8;
+          }
+          if (t < tn) trN = tr;
+          if (tr < .02) break;
+          t += dt;
+        }
+      }
+      col += (vec3(.0004, .0004, .0028)) * tr;
+      /* the burst outshines its surroundings */
+      col *= 1. - .78 * clamp(uNovaK, 0., 1.);
+      /* the burst */
+      if (uNovaK > 0.) {
+        float R = uNova.w; vec3 oc = ro - uNova.xyz; float b = dot(oc, rd), h = b * b - dot(oc, oc) + R * R * 1.10;
+        if (h > 0.) {
+          h = sqrt(h); float s0 = max(-b - h, .05), s1 = -b + h; float ns = float(uSteps) * 1.3, dt = (s1 - s0) / ns, t = s0 + dt * fract(dith(gl_FragCoord.xy) + uJ);
+          vec3 E = vec3(0.); float k = 1.;
+          for (int i = 0; i < 80; i++) {
+            if (t > s1) break;
+            vec3 q = (oc + rd * t) / R; float r = length(q);
+            vec4 g = burst(q);
+            float d = g.r * 2.8 - 1.3, rho = exp2(d * 3.32), T_ = g.g, ej = g.b;
+            float inside = smoothstep(1.05, .93, r);
+            /* where thrown-out star stuff meets swept gas: the crumpled face with its mushroom caps */
+            float face = exp(-pow((ej - .45) / .17, 2.)) * inside;
+            /* thin threads along that face, finer than the run resolves */
+            float th = 1. - abs(texture(uN, q * 1.9 + .2).r * 2. - 1.), th2 = 1. - abs(texture(uN, q * 4.3 + th * .4).r * 2. - 1.);
+            float thread = pow(th, 6.) * 1.6 + pow(th2, 8.) * 1.4 + .10;
+            /* the thrown-out matter: hot and straw white within, orange then deep red in its fingers, teal where oxygen glows */
+            vec3 cej = mix(vec3(1.6, .34, .02), vec3(.03, .70, .80), smoothstep(.52, .66, texture(uN, q * .8 + .6).r));
+            vec3 e = cej * face * thread * thread * min(rho, 5.) * .85;
+            float dens = max(rho - 1.25, 0.) * inside;
+            /* the swept shell: dark within, a thin blue white skin at the forward shock */
+            e += vec3(.30, .015, .05) * dens * (1. - ej) * thread * .12;
+            e += vec3(.30, .62, 1.8) * smoothstep(.62, .92, T_) * smoothstep(1.4, 2.6, rho) * (1. - ej) * inside * .22;
+            float deep_ = exp(-r * r * 9.);
+            e += mix(vec3(1.4, .42, .06), vec3(2.2, 1.7, 1.0), deep_) * ej * thread * (.07 + 1.3 * deep_) * min(rho + .3, 2.);
+            e += vec3(1.5, 1.15, .75) * exp(-r * r * 45.) * .9 * uNovaK * max(.25, 1.5 - uNsize);
+            E += k * e * dt / R * .85; k *= exp(-(dens * .5 + face * .9) * dt / R * .5);
+            t += dt;
+          }
+          col = col * mix(1., k, min(uNovaK, 1.)) + E * uNovaK * trN;
+        }
+      }
+      /* the first stars themselves: small, very hot points with a short glow */
+      for (int i = 0; i < 14; i++) {
+        if (uSrcB[i] <= 0.) continue;
+        vec3 q = uSrc[i].xyz - ro; float d = dot(q, rd); if (d <= 0.) continue;
+        float a = length(q - rd * d) / d;
+        col += (vec3(1.5, 2.2, 4.2) * exp(-a * a / .0000055) * 2.6 + vec3(.14, .34, 1.45) * (exp(-a * 150.) * .50 + exp(-a * 40.) * .03)) * uSrcB[i] * (.35 + .65 * smoothstep(1.5, 4., d));
       }
       o = vec4(col * uK, 1.);
     }`;
 
-  /* 8-9. one galaxy, seen from any side: a disc in five thin sheets (stars above and below, dust in the middle), a bulge,
-     and, when uMerge is 1, the smooth giant that our galaxy and Andromeda will have become */
-  const GALAXY = `uniform float uK, uMerge, uRed;
-    const float BAR = -.45;
-    float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    /* computed noise: it never repeats, so no pattern shows across the disc */
-    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash2(i), hash2(i + vec2(1., 0.)), f.x), mix(hash2(i + vec2(0., 1.)), hash2(i + vec2(1., 1.)), f.x), f.y); }
-    float vn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 o = vec2(17., 59.); float z = i.z;
-      return mix(vn(i.xy + z * o + f.xy), vn(i.xy + (z + 1.) * o + f.xy), f.z); }
-    /* a barred spiral: two main arms from the ends of the bar, two weaker between them, all wound tightly */
-    void disc(vec3 p, float layer, out vec3 e, out float a){
-      e = vec3(0.); a = 0.; float R = length(p.xz); if (R > 1.45) return;
-      float az = atan(p.z, p.x) + uS * .003;
-      vec2 sp = vec2(cos(az), sin(az)) * R;
-      vec3 q = vec3(sp * .55, layer * .11);
-      float w1 = texture(uN, q * .8).r - .5, w2 = texture(uN, q * 2.1 + .4).r - .5;
-      vec2 wp = sp + vec2(w1, w2) * .055;
-      float lr = log(R + .04), ph = 2. * (az - BAR) + 8.4 * (lr - log(.34)) + w1 * 1.3 + w2 * .7;
-      float c2 = .5 + .5 * cos(ph), c4 = .5 + .5 * cos(2. * ph + .4 + w2 * 3.);
-      float from = smoothstep(.22, .40, R), edge = smoothstep(1.32, .62, R + w1 * .45);
-      float arm = (pow(c2, 3.5) + .34 * pow(c4, 3.) * smoothstep(.38, .6, R)) * from;
-      /* the bar */
-      vec2 bp = mat2(cos(BAR), -sin(BAR), sin(BAR), cos(BAR)) * sp; float br = length(bp / vec2(.28, .11)), bar = exp(-br * br);
-      float fine = vn(wp * 34. + layer * 7.) * .55 + vn(mat2(.8, -.6, .6, .8) * wp * 79.) * .45;
-      /* dust: a thin lane on the inner edge of each arm, feathers branching off it, and two lanes along the bar */
-      vec3 sc = vec3(cos(ph) * 2.3, sin(ph) * 2.3, lr * 17. + az * 1.3);
-      float wob = vn3(sc * 1.7) - .5, lane = atan(sin(ph + 1.05 + wob * 1.5), cos(ph + 1.05 + wob * 1.5));
-      float thin = exp(-lane * lane * 5.5);
-      float th1 = 1. - abs(vn3(vec3(cos(az) * 9., sin(az) * 9., lr * 9. - az * 2.) + wob * 2.) * 2. - 1.), th2 = 1. - abs(vn(wp * 46.) * 2. - 1.);
-      float feather = pow(th1, 7.) * smoothstep(.1, 1., c2 + .25) * .75 + pow(th2, 8.) * arm * .5;
-      float broken = smoothstep(.22, .72, vn(wp * 8.5 + 3.));
-      float dark = clamp((thin * (.45 + .9 * th2 * th2) + feather) * broken * from * smoothstep(1.15, .7, R), 0., 1.);
-      vec3 warm = vec3(1.0, .72, .42), pale = vec3(.55, .60, .78);
-      if (abs(layer) > .5) {       /* the old stars, a smooth light above and below the dust */
-        e = mix(warm, pale * .8, smoothstep(.15, .9, R)) * (exp(-R * 2.7) * (.24 + .10 * arm)) * edge * (1. - .68 * dark);
-      } else if (layer == 0.) {    /* young light in the arms, nurseries, dust */
-        e = mix(vec3(.66, .66, .78), vec3(.33, .52, 1.05), smoothstep(.3, .9, R)) * arm * exp(-R * 1.15) * (.62 + .76 * fine) * edge * .80;
-        e += warm * exp(-R * 3.0) * (.16 + .16 * arm) * edge;
-        vec2 hg = wp * 52., hi = floor(hg); float h = hash2(hi + 5.3);
-        if (h > .76) { vec2 d = fract(hg) - .5 - (vec2(hash2(hi + 1.7), hash2(hi + 9.1)) - .5) * .5; float on = smoothstep(.30, .75, max(c2 * c2, c4 * c4 * c4 * .85) * from) * smoothstep(.45, .7, vn(wp * 9.)) * edge;
-          e += vec3(2.1, .34, .66) * exp(-dot(d, d) * 14.) * (.35 + (h - .76) * 5.) * on; }
-        e *= 1. - .80 * dark; a = dark * .80;
-      } else {                     /* the thin sheet of the youngest stars */
-        vec2 hg = wp * 68., hi = floor(hg); float h = hash2(hi + 2.1);
-        if (h > .80) { vec2 d = fract(hg) - .5 - (vec2(hash2(hi + 4.), hash2(hi + 8.)) - .5) * .6; e = vec3(.55, .75, 1.6) * exp(-dot(d, d) * 26.) * (h - .80) * 9. * pow(c2, 3.) * from * edge * (1. - .7 * dark); }
-      }
-      /* fine grain of single stars, clearer as we come close */
-      vec2 g = sp * 150. + layer * 37.; vec2 id = floor(g); float h = hash2(id); if (h > .88) { vec2 f = fract(g) - .5 - (vec2(hash2(id + 3.1), hash2(id + 7.7)) - .5) * .6;
-        float near = smoothstep(2.8, .6, length(uCam - p)); e += mix(vec3(1.2, .88, .60), vec3(.72, .84, 1.35), step(.95, h)) * exp(-dot(f, f) * 46.) * (h - .88) * 5.5 * edge * (.25 + arm + bar) * near * (1. - .7 * dark); }
-      e *= 1. - uMerge; a *= 1. - uMerge;
-    }
+  /* 7. a cluster bends a deep field: the far galaxies (uDeep) are looked up where each ray really comes from, after the
+     pull of the heaviest halo of the run (a cored, slightly squashed mass with an NFW skirt) and of its larger members.
+     The members and the giant in the middle are old, golden galaxies with wide haloes. */
+  const CLUSTER = `uniform sampler2D uDeep; uniform mat3 uCamM; uniform vec4 uMem[24]; uniform float uK, uArc, uE, uDist, uAng; uniform vec2 uCen, uDrift;
+    /* deflection by an NFW halo, in units of its value at the scale radius */
+    float nfw(float x){ x = max(x, 1e-3); float F = x < 1. ? log((1. + sqrt(1. - x * x)) / x) / sqrt(1. - x * x) : x > 1. ? acos(1. / x) / sqrt(x * x - 1.) : 1.; return (log(x * .5) + F) / x / .3069; }
     void main(){
-      vec3 rd = ray(), ro = uCam; vec3 col = vec3(.0022, .0026, .0075) + sky(rd, 85., .968) * .42;
-      vec3 sp = rd * 13. + 7.; vec3 gid = floor(sp); float hh = h31(gid); if (hh > .84) { vec3 f = fract(sp) - .5 - (vec3(h31(gid + 1.), h31(gid + 2.), h31(gid + 3.)) - .5) * .5; vec3 ax = normalize(vec3(h31(gid + 4.), h31(gid + 5.), h31(gid + 6.)) - .5); f += ax * dot(f, ax) * 1.8;
-        col += mix(vec3(.55, .62, 1.), vec3(1., .66, .40), h31(gid + 7.)) * exp(-dot(f, f) * 110.) * .14 * (1. - uMerge); }
-      float tMid = abs(rd.y) > 1e-4 ? -ro.y / rd.y : -1.;
-      /* bulge and halo: light added up along the whole look, partly in front of the dust, partly behind */
-      vec3 s = vec3(1., 1.75, 1.), o2 = ro * s, d2 = rd * s; float dl = length(d2); d2 /= dl; float tc = -dot(o2, d2), b2 = dot(o2 + d2 * tc, o2 + d2 * tc), ahead = smoothstep(-.25, .25, tc);
-      vec3 bulge = (vec3(1.55, 1.04, .60) * exp(-b2 / .0036) * .55 + vec3(1.0, .62, .30) * exp(-sqrt(b2) * 10.) * .30) * ahead;
-      /* the bar: a long soft egg of old stars lying in the plane of the disc, seen through its whole depth */
-      float ba = BAR - uS * .003; vec3 bx = vec3(cos(ba), 0., sin(ba)), bz = vec3(-sin(ba), 0., cos(ba));
-      vec3 bo = vec3(dot(ro, bx) / .34, ro.y / .060, dot(ro, bz) / .078), bd = vec3(dot(rd, bx) / .34, rd.y / .060, dot(rd, bz) / .078);
-      float bl = length(bd); bd /= bl; float bt = -dot(bo, bd); vec3 bc = bo + bd * bt;
-      bulge += vec3(1.12, .74, .38) * exp(-dot(bc, bc) * .85) * min(15. / bl, 1.6) * .50 * step(0., bt) * (1. - uMerge);
-      vec3 e; float a; vec3 disc_ = vec3(0.); float trans = 1., dust = 0.;
-      if (abs(rd.y) > .006) {
-        float sg = rd.y > 0. ? 1. : -1.;           /* from the far sheet to the near one */
-        for (int i = 4; i >= 0; i--) {
-          float layer = (i == 4 ? 1. : i == 3 ? .25 : i == 2 ? 0. : i == 1 ? -.25 : -1.), y = layer * sg * (abs(layer) > .5 ? .030 : .022);
-          float t = (y - ro.y) / rd.y; if (t <= 0.) continue; disc(ro + rd * t, abs(layer) > .5 ? layer * sg : abs(layer) > .1 ? .25 : 0., e, a);
-          float slant = clamp(.20 / abs(rd.y), .5, 1.7);
-          disc_ = disc_ * (1. - a) + e * slant + vec3(.022, .010, .005) * a; trans *= 1. - a; dust = max(dust, a);
+      vec3 rd = ray(); vec3 cd = rd * uCamM; vec2 th = cd.xy / max(-cd.z, .05);      /* the look in the camera's own plane */
+      vec2 q = th - uCen; float cs = cos(uAng), sn = sin(uAng); vec2 e = mat2(cs, -sn, sn, cs) * q;
+      /* squashed: the pull is that of an ellipse */
+      vec2 el = e * vec2(.84, 1.19); float r = length(el) + 1e-5, core = uE * .10;
+      float a = uE * (.62 * r / sqrt(r * r + core * core) + .38 * nfw(r / (uE * 3.2)) * .9);
+      vec2 al = mat2(cs, sn, -sn, cs) * (el / r * vec2(.84, 1.19)) * a;
+      for (int i = 0; i < 24; i++) { if (uMem[i].w <= 0.) continue; vec2 d = th - uMem[i].xy; float l = length(d) + 1e-5; al += d / l * uMem[i].w * smoothstep(0., uMem[i].w * .8, l) * min(1., uMem[i].w * 14. / l); }
+      vec2 beta = q - al * uArc + uDrift;
+      vec2 uv = beta / 2. + .5;
+      vec3 bg = texture(uDeep, uv).rgb; bg = bg * bg * 1.61;
+      vec3 col = vec3(.0009, .0011, .0042) + bg;
+      /* light of the members: de Vaucouleurs fall-off */
+      for (int i = 0; i < 24; i++) {
+        float re = uMem[i].z; if (re <= 0.) continue;
+        vec2 d = th - uMem[i].xy; float an = float(i) * 2.4; d = mat2(cos(an), -sin(an), sin(an), cos(an)) * d; d.y *= 1.15 + .5 * h11(float(i) * 3.3);
+        float x = length(d) / re;
+        float I = exp(-3.9 * (pow(x + .02, .40) - 1.)) * exp(-x * x / 40.);
+        vec3 tint = mix(vec3(1.10, .72, .40), vec3(1.05, .84, .60), h11(float(i) * 7.1));
+        col += tint * I * (i == 0 ? .085 : .10 + .05 * h11(float(i)));
+      }
+      /* stars torn from galaxies fill the middle */
+      float rr = length(e * vec2(.8, 1.25)) / uE;
+      col += vec3(.20, .12, .075) * (exp(-rr * 2.4) * .32 + exp(-rr * .8) * .030);
+      o = vec4(col * uK, 1.);
+    }`;
+
+  /* 8-9. our galaxy from the baked face-on maps (bake-universe-pictures.py: arms, bar and the Sun's place from
+     measurements), as sheets of old stars, young stars and dust with a boxy bar in the middle; and, when uMerge is 1, the
+     smooth giant that our galaxy and Andromeda will have become */
+  const GALAXY = `uniform sampler2D uMw, uDust; uniform float uK, uMerge, uRed;
+    const float TURN = .779, HALF_ = 1.23;                                      /* 18 kpc; the Sun is .56 from the middle */
+    const vec3 BARX = vec3(-.949, 0., .316);
+    vec2 place(vec3 p){ float c = cos(TURN), s = sin(TURN); vec2 g = vec2(c * p.x + s * p.z, s * p.x - c * p.z); return g / HALF_ * .5 + .5; }
+    void main(){
+      vec3 rd = ray(), ro = uCam; vec3 col = vec3(.0012, .0016, .0050) + sky(rd, 120., .984) * .30;
+      vec3 sp = rd * 13. + 7.; vec3 gid = floor(sp); float hh = h31(gid); if (hh > .86) { vec3 f = fract(sp) - .5 - (vec3(h31(gid + 1.), h31(gid + 2.), h31(gid + 3.)) - .5) * .5; vec3 ax = normalize(vec3(h31(gid + 4.), h31(gid + 5.), h31(gid + 6.)) - .5); f += ax * dot(f, ax) * 2.6;
+        col += mix(vec3(.55, .62, 1.), vec3(1., .66, .40), h31(gid + 7.)) * exp(-dot(f, f) * 220.) * .10 * (1. - uMerge); }
+      /* the bulge and bar: light added along the whole look through a boxy body of old stars */
+      vec3 bz = vec3(-BARX.z, 0., BARX.x);
+      vec3 bo = vec3(dot(ro, BARX) / .23, ro.y / .060, dot(ro, bz) / .085), bd = vec3(dot(rd, BARX) / .23, rd.y / .060, dot(rd, bz) / .085);
+      float bl = length(bd); bd /= bl; float bt = -dot(bo, bd); vec3 bc = bo + bd * bt; float ahead = smoothstep(-.3, .3, bt);
+      float box = sqrt(sqrt(dot(bc * bc, bc * bc)) * length(bc));
+      vec3 bulge = vec3(1.25, .76, .32) * (exp(-box * 2.3) * 1.05 + exp(-box * box * 1.1) * .10) * min(9. / bl, 1.5) * ahead;
+      vec3 s3 = vec3(1., 1.6, 1.), o2 = ro * s3, d2 = rd * s3; float dl = length(d2); d2 /= dl; float tc = -dot(o2, d2), b2 = dot(o2 + d2 * tc, o2 + d2 * tc);
+      bulge += (vec3(1.6, 1.15, .70) * exp(-b2 / .0012) * .75 + vec3(1.0, .66, .36) * exp(-sqrt(b2) * 19.) * .24 + vec3(.50, .34, .24) * exp(-sqrt(b2) * 5.5) * .10) * smoothstep(-.25, .25, tc);
+      /* the faint round halo of old stars */
+      bulge += vec3(.55, .42, .34) * (exp(-sqrt(b2) * 3.2) * .035) * step(0., tc);
+      bulge *= (1. - uMerge) * 1.22;
+      vec3 disc_ = vec3(0.); float trans = 1., dust = 0.;
+      if (abs(rd.y) > .008 && uMerge < .999) {
+        float sg = rd.y > 0. ? 1. : -1., slant = clamp(.28 / abs(rd.y), .7, 1.8);
+        for (int i = 6; i >= 0; i--) {                                        /* from the far sheet to the near one */
+          float layer = float(i - 3) / 3.;
+          float y = sg * layer * .030;
+          float t = (y - ro.y) / rd.y; if (t <= 0.) continue;
+          vec3 p = ro + rd * t; vec2 uv = place(p); float R = length(p.xz);
+          if (R > 1.22) continue;
+          float edge = smoothstep(1.22, 1.0, R);
+          float k = abs(layer);
+          vec3 e = texture(uMw, uv, k > .8 ? 4. : k > .5 ? 2.5 : k > .2 ? 1. : 0.).rgb; e *= e * 1.82;
+          float d = texture(uDust, uv, k > .2 ? 1.5 : 0.).r;
+          if (i == 3) {                                                        /* young stars and the dust among them */
+            float a = clamp(d * 1.8, 0., .96);
+            /* bluer arms, and in them the rose clouds where stars are born */
+            float lum = dot(e, vec3(.3, .55, .15)), arm = smoothstep(.07, .24, lum) * smoothstep(.20, .42, R);
+            e = max(mix(vec3(lum), e, 1.9), 0.) * mix(vec3(1.), vec3(.82, 1.02, 1.55), arm) * (1. + .7 * arm);
+            { vec2 g2 = uv * 130. + (texture(uN, vec3(uv * 9., .3)).rg - .5) * 1.4, id2 = floor(g2); float h2 = h11(dot(id2, vec2(7., 311.)));
+              if (h2 > .78) { vec2 f2 = fract(g2) - .5 - (vec2(h11(h2 * 13.), h11(h2 * 29.)) - .5) * .5; float q2 = dot(f2, f2); e += vec3(2.4, .22, .62) * (exp(-q2 * 38.) + .25 * exp(-q2 * 9.)) * arm * (h2 - .78) * 5.; } }
+            /* single bright stars, clearer as we come close */
+            vec2 g = uv * 620., id = floor(g); float h = h11(dot(id, vec2(1., 157.)));
+            if (h > .90) { vec2 f = fract(g) - .5 - (vec2(h11(h * 31.), h11(h * 57.)) - .5) * .6; float near = smoothstep(2.6, .5, t);
+              e += mix(vec3(1.2, .90, .62), vec3(.70, .84, 1.4), step(.955, h)) * exp(-dot(f, f) * 60.) * (h - .90) * 26. * near * min(1., length(e) * 3.); }
+            e = e * edge * .72 * (1. - .86 * a) + vec3(.040, .014, .004) * a * smoothstep(1., .1, R);
+            disc_ = disc_ * (1. - a) + e * slant; trans *= 1. - a * edge; dust = max(dust, a * edge);
+          } else {                                                             /* old stars above and below */
+            float w = k > .8 ? .09 : k > .5 ? .12 : .17;
+            float a = d * .12;
+            disc_ = disc_ * (1. - a) + e * w * slant * edge * (1. - .4 * d);
+            trans *= 1. - a * edge;
+          }
         }
       }
-      col = col * trans + disc_ + bulge * (1. - dust * .62);
+      col = col * trans + disc_ * (1. - uMerge) + bulge * (1. - dust * .78);
       if (uMerge > .001) {
         vec3 se = vec3(1.12, 1.45, 1.), o3 = ro * se, d3 = normalize(rd * se); float t3 = -dot(o3, d3); vec3 p = o3 + d3 * max(t3, 0.); float r = length(p);
         float n = fbm(p * 1.6), shell = 0.; for (int i = 0; i < 4; i++) { float rs = .34 + .19 * float(i); float x = r - rs - (n - .5) * .16; shell += (x > 0. ? exp(-x * x * 6000.) : exp(x * 26.) * .45) * smoothstep(.55, .95, abs(dot(normalize(p + 1e-4), normalize(vec3(1., .5 * float(i) - .7, .9 - .6 * float(i)))))) * smoothstep(.35, .65, fbm(p * 2.7 + float(i))) * (1. - .17 * float(i)); }
@@ -371,10 +512,19 @@
       o = vec4(col * uK, 1.);
     }`;
 
-  /* 10. a red dwarf close up: churning grains, dark spots, loops and flares; a dark world beside us; other dwarfs far off */
+  /* 10. a red dwarf close up: granules too small to tell apart, large spots with fibrous rims, faculae, two flare ribbons;
+     all drawn by rule. Loops and flares; a dark world beside us; other dwarfs far off. */
   const DWARF = `uniform sampler3D uC; uniform float uDim, uFlare, uOut, uK; uniform vec4 uRock; uniform vec3 uAct[3];
+    /* x: how far inside a spot (penumbra), y: the black middle, z: the fibres of the rim, w: bright ground around */
+    vec4 spot(vec3 n, vec3 c, float R){
+      vec3 e1 = normalize(cross(c, vec3(0., 1., .13))), e2 = cross(c, e1); vec3 d = n - c;
+      float torn = texture(uN, n * 4.5 + c).r - .5, r = length(d) / R * (1. + torn * 1.1);
+      float an = atan(dot(d, e2), dot(d, e1));
+      float fib = texture(uN, vec3(cos(an) * 1.9, sin(an) * 1.9, r * .10) + c).g;
+      return vec4(smoothstep(1.06, .90, r), smoothstep(.56, .40, r), fib, exp(-pow((r - 1.55) / .55, 2.)));
+    }
     void main(){
-      vec3 rd = ray(), ro = uCam; vec3 col = vec3(.0022, .0014, .0034) + sky(rd, 95., .982) * .16 * (1. - .7 * uOut);
+      vec3 rd = ray(), ro = uCam; vec3 col = vec3(.0022, .0014, .0034) + sky(rd, 150., .988) * .14 * (1. - .7 * uOut);
       /* other red dwarfs, far away, going out one after another */
       for (int i = 0; i < 14; i++) {
         float fi = float(i); vec2 at = vec2(h11(fi * 3.7) - .5, h11(fi * 8.3) - .5) * vec2(uAsp * 1.05, .72) + vec2(0., .04); if (length(at) < .24) at *= .26 / max(length(at), .01);
@@ -382,92 +532,123 @@
         float m = .18 + 1.3 * pow(h11(fi * 5.1), 3.); col += vec3(1.5, .36, .12) * (exp(-r * r * 200000. / (.4 + m)) * 1.5 + exp(-r * 130.) * .10) * on * m;
       }
       float b = dot(ro, rd), c = dot(ro, ro) - 1., h = b * b - c, miss = sqrt(max(dot(ro, ro) - b * b, 0.));
-      vec3 heat = mix(vec3(.36, .10, .045), vec3(1., 1., 1.), uDim); vec3 F = uAct[0];
-      if (h > 0.) {
-        float t = -b - sqrt(h); vec3 n = ro + rd * t; float mu = max(dot(n, -rd), 0.);
-        float sp = uS * .002; vec3 nr = vec3(n.x * cos(sp) - n.z * sin(sp), n.y, n.x * sin(sp) + n.z * cos(sp));
-        vec3 w = vec3(texture(uN, nr * 1.9 + uS * .006).r, texture(uN, nr * 1.9 + .4).r, texture(uN, nr * 1.9 + .8 - uS * .005).r) - .5;
-        /* fine granulation: small bright cells with dark lanes */
-        float g1 = texture(uC, nr * 2.9 + w * .20 + vec3(0., uS * .006, 0.)).g, g2 = texture(uC, nr * 6.3 - w * .12 + vec3(uS * .011, 0., .3)).g;
-        float soft = fbm(nr * 1.3 + w * .5);
-        float gran = .70 + .30 * smoothstep(.02, .34, g1) + .22 * smoothstep(.02, .36, g2) - .22 + (soft - .5) * .45;
-        vec3 base = vec3(.70, .122, .019) * gran * gran * 1.08 + vec3(.55, .18, .028) * pow(clamp(gran - .66, 0., 1.), 1.5);
-        /* a few large spot groups: dark middles, lighter rims, bright ground round them */
-        vec3 jag = (vec3(texture(uN, n * 3.6).r, texture(uN, n * 3.6 + .37).r, texture(uN, n * 3.6 + .71).r) - .5) * .17;
-        float umbra = 0., pen = 0., fac = 0.;
-        for (int i = 0; i < 3; i++) {
-          vec3 A = uAct[i], T1 = normalize(cross(A, vec3(.1, 1., .2))), T2 = cross(A, T1);
-          float big = i == 0 ? 1. : i == 1 ? 1.15 : .8;
-          for (int j = 0; j < 3; j++) {
-            vec3 ce = normalize(A + big * (j == 0 ? -T1 * .10 : j == 1 ? T1 * .13 + T2 * .04 : T2 * -.12 + T1 * .02));
-            float d = length(n + jag - ce) / (big * (j == 0 ? .150 : j == 1 ? .105 : .060));
-            umbra = max(umbra, smoothstep(.62, .42, d)); pen = max(pen, smoothstep(1.25, 1.0, d));
-          }
-          float da = length(n + jag * 2. - A) / big; fac = max(fac, exp(-da * da * 10.));
-        }
-        float spoke = texture(uN, n * 9. + jag * 3.).b;
-        base *= 1. + fac * smoothstep(.45, .75, spoke) * .9;
-        base = mix(base, vec3(.36, .058, .008) * (.45 + 1.3 * spoke), pen);
-        base = mix(base, vec3(.030, .004, .001), umbra);
-        base += vec3(.9, .34, .06) * smoothstep(.18, .0, abs(pen - .35)) * .0;
-        float limb = .07 + .93 * pow(mu, 1.35);
-        col = base * mix(vec3(.75, .45, .35), vec3(1.), mu) * limb * heat * (.25 + .95 * uDim);
-        /* the flare lights the ground about it */
-        float df = length(n - F);
-        col += uFlare * (vec3(3.0, 1.9, .9) * exp(-df * df * 420.) + vec3(1.3, .55, .16) * exp(-df * df * 22.) * (.5 + gran) + vec3(.35, .10, .02) * exp(-df * 2.2));
-      } else {
-        vec3 q = ro - rd * b; float an = fbm(normalize(q) * 1.7 + vec3(0., 0., miss * .6 - uS * .025)), fine = texture(uN, normalize(q) * 7.).b, x = miss - 1.;
-        col += vec3(.72, .095, .016) * (exp(-x * 38.) * (.3 + 1.2 * fine) * .8 + exp(-x * 9.) * (.10 + .50 * an) + exp(-x * 2.6) * .12 * an * an) * uDim * (1. + .7 * uFlare);
+      vec3 F = uAct[0];
+      /* one ray past the edge as well, so that the slopes of the picture stay defined there */
+      float t = -b - sqrt(max(h, 0.)); vec3 n = normalize(ro + rd * t);
+      float sp = uS * .002; vec3 nr = vec3(n.x * cos(sp) - n.z * sin(sp), n.y, n.x * sin(sp) + n.z * cos(sp));
+      float px = fwidth(miss);
+      float disc = smoothstep(1. + px, 1. - px, miss);
+      float mu = max(dot(n, -rd), 0.);
+      vec3 heat = mix(vec3(.45, .16, .075), vec3(1.), uDim);
+      if (h > -0.02) {
+        /* granules too small to tell apart, over broad faint mottling */
+        float fine = texture(uN, nr * 17. + vec3(0., uS * .012, 0.)).g - .5, finer = texture(uN, nr * 39. - vec3(uS * .016, 0., 0.)).g - .5, broad = texture(uN, nr * 1.6 + .3).r - .5;
+        float g = .70 + fine * .34 + finer * .24 + broad * .30;
+        /* brightness to colour, as a body near 3000 K */
+        vec3 base = mix(mix(vec3(.11, .010, .002), vec3(.60, .085, .010), smoothstep(.10, .50, g)), mix(vec3(1.05, .24, .030), vec3(1.55, .62, .13), smoothstep(.72, 1.05, g)), smoothstep(.48, .76, g));
+        vec4 sum = spot(n, uAct[0], .21), q1 = spot(n, uAct[1], .17), q2 = spot(n, uAct[2], .13), q3 = spot(n, normalize(vec3(.20, -.42, .88)), .095), q4 = spot(n, normalize(uAct[0] + vec3(-.24, -.10, .02)), .075);
+        float pen = max(max(max(sum.x, q1.x), max(q2.x, q3.x)), q4.x), umb = max(max(max(sum.y, q1.y), max(q2.y, q3.y)), q4.y);
+        float fib = sum.x > .0 ? sum.z : q1.x > .0 ? q1.z : q2.x > .0 ? q2.z : q3.x > .0 ? q3.z : q4.z;
+        /* bright faculae round the spots, seen best near the edge */
+        float fac = min(1., sum.w + q1.w + q2.w + q3.w + q4.w) * smoothstep(.50, .72, texture(uN, nr * 7. + .2).r) * (1. - pen);
+        base += vec3(.75, .28, .040) * fac * (.20 + 1.1 * (1. - mu));
+        base = mix(base, vec3(.36, .050, .006) * (.45 + 1.5 * smoothstep(.30, .72, fib)) * (1. + fine), pen);
+        base = mix(base, vec3(.030, .0035, .0008) * (1. + 3. * fine * fine), umb);
+        float limb = .09 + .91 * pow(mu, 1.15);
+        vec3 face = base * mix(vec3(.80, .46, .36), vec3(1.), mu) * limb * heat * (.22 + .98 * uDim) * 1.08;
+        /* the flare: two bright ribbons at the feet of the loops */
+        vec3 e1 = normalize(cross(F, vec3(0., 1., .13))), e2 = cross(F, e1); vec3 df = n - F; float u_ = dot(df, e1), w_ = dot(df, e2) + .03 * sin(u_ * 23.);
+        float rib = (exp(-pow((w_ - .052) / .011, 2.)) + exp(-pow((w_ + .052) / .011, 2.))) * exp(-u_ * u_ * 70.) * (.6 + texture(uN, nr * 14.).r);
+        face += uFlare * (vec3(3.0, 1.9, .9) * rib + vec3(1.0, .42, .10) * exp(-dot(df, df) * 30.) * .55 + vec3(.30, .09, .02) * exp(-length(df) * 2.4));
+        col = mix(col, face, disc * step(0., h + .02));
       }
-      if (uFlare > .01) { float t = max(dot(F * 1.02 - ro, rd), 0.); float d = length(ro + rd * t - F * 1.02); col += vec3(2.2, 1.15, .45) * (exp(-d * d * 900.) * 1.6 + exp(-d * 13.) * .28 + exp(-d * 3.5) * .05) * uFlare; }
+      if (miss > 1. - px) {
+        vec3 q = ro - rd * b; float an = fbm(normalize(q) * 1.7 + vec3(0., 0., miss * .6 - uS * .025)), fine = texture(uN, normalize(q) * 7.).b, x = max(miss - 1., 0.);
+        col += (vec3(.72, .095, .016) * (exp(-x * 38.) * (.3 + 1.2 * fine) * .8 + exp(-x * 9.) * (.10 + .50 * an) + exp(-x * 2.6) * .12 * an * an) + vec3(1.3, .34, .05) * exp(-x * 140.) * (.4 + fine) * .7) * uDim * (1. + .7 * uFlare) * (1. - disc);
+      }
+      if (uFlare > .01) { float tf = max(dot(F * 1.02 - ro, rd), 0.); float d = length(ro + rd * tf - F * 1.02); col += vec3(2.2, 1.15, .45) * (exp(-d * d * 900.) * 1.6 + exp(-d * 13.) * .28 + exp(-d * 3.5) * .05) * uFlare; }
       /* a dark world nearer to us, lit only by its ember of a sun */
       if (uRock.w > 0.) {
         vec3 oc = ro - uRock.xyz; float bb = dot(oc, rd), hh = bb * bb - dot(oc, oc) + uRock.w * uRock.w;
         if (hh > 0. && -bb > 0.) {
-          float t = -bb - sqrt(hh); vec3 n = normalize(ro + rd * t - uRock.xyz); vec3 L = normalize(-uRock.xyz);
-          vec3 m = n * 1.4; float a0 = fbm(m), a1 = fbm(m + L * .05), c0 = texture(uC, m * .9).r, c1 = texture(uC, (m + L * .05) * .9).r;
-          float relief = clamp(1. + (a0 - a1) * 9. + (c1 - c0) * 3.5, .2, 2.2); float dif = smoothstep(-.12, .5, dot(n, L));
+          float tr_ = -bb - sqrt(hh); vec3 nk = normalize(ro + rd * tr_ - uRock.xyz); vec3 L = normalize(-uRock.xyz);
+          vec3 m = nk * 1.4; float a0 = fbm(m), a1 = fbm(m + L * .05), c0 = texture(uC, m * .9).r, c1 = texture(uC, (m + L * .05) * .9).r;
+          float relief = clamp(1. + (a0 - a1) * 9. + (c1 - c0) * 3.5, .2, 2.2); float dif = smoothstep(-.12, .5, dot(nk, L));
           vec3 rock = mix(vec3(.10, .060, .050), vec3(.30, .14, .085), a0) * (.45 + 1.1 * texture(uN, m * 3.3).b);
-          col = rock * vec3(3.4, 1.15, .55) * dif * relief * (.2 + .8 * uDim + 1.2 * uFlare) + vec3(.004, .0024, .004) * (.3 + 1.6 * a0 * relief) + vec3(1.0, .20, .04) * pow(1. - max(dot(n, -rd), 0.), 3.5) * smoothstep(-.4, .3, dot(n, L)) * (.35 + .9 * uDim + uFlare);
+          col = rock * vec3(3.4, 1.15, .55) * dif * relief * (.2 + .8 * uDim + 1.2 * uFlare) + vec3(.004, .0024, .004) * (.3 + 1.6 * a0 * relief) + vec3(1.0, .20, .04) * pow(1. - max(dot(nk, -rd), 0.), 3.5) * smoothstep(-.4, .3, dot(nk, L)) * (.35 + .9 * uDim + uFlare);
         }
       }
       o = vec4(col * uK, 1.);
     }`;
 
-  /* 11. a lone black hole: the last light of the sky is bent round it into a thin ring; it shrinks, warms, and ends in a flash */
-  const HOLE = `uniform float uR, uHeat, uFlash, uBoom, uK;
-    vec3 beyond(vec3 d){
-      vec3 c = vec3(.0030, .0028, .0060) + sky(d, 60., .955) * .55;
-      vec3 n = normalize(vec3(.18, .93, .31)); float y = dot(d, n), a = fbm(d * 2.2), f = fbm(d * 6.5 + a);
-      c += mix(vec3(.20, .040, .022), vec3(.34, .12, .045), f) * exp(-pow((y + (a - .5) * .28) / .10, 2.)) * smoothstep(.34, .72, a * .55 + f * .45) * .85;
-      c += vec3(.030, .016, .055) * smoothstep(.45, .75, fbm(d * 1.4 + 3.));
-      return c;
+  /* 11. a lone black hole that does not spin (Schwarzschild). Each look is bent by the exact angle for its closest pass
+     (uBend, computed at the start) and then meets the real sky: stars from their catalogue, the Milky Way from NASA's Deep
+     Star Maps. Looks that pass closer than 2.598 Schwarzschild radii never come out. Its warmth is drawn far brighter. */
+  const HOLE = `uniform float uR, uHeat, uFlash, uBoom, uK, uDisc, uPoint, uAfter;
+    /* the light that reaches the eye, followed backwards: the Schwarzschild path u'' = -u + 1.5 u^2 (u = Rs / r), stepped
+       in its own plane; wherever it passes through the plane of the ring of matter it picks up that matter's light, shifted
+       by gravity and by the matter's own motion. Nothing else is left to be seen behind: no stars at this age. */
+    vec3 matter(float r, vec3 p, vec3 e1, vec3 e2, float g){
+      float win = smoothstep(2.9, 3.3, r) * smoothstep(8.6, 4.2, r); if (win <= 0.) return vec3(0.);
+      float ph = atan(dot(p, e2), dot(p, e1)) - uS * 2.2 / pow(r, 1.5);
+      float n = texture(uN, vec3(r * .23, cos(ph) * .13, sin(ph) * .13)).r, m = texture(uN, vec3(r * .62 + .3, cos(ph) * .22, sin(ph) * .22)).r;
+      float streak = .35 + 1.5 * pow(smoothstep(.32, .70, n * .55 + m * .45), 2.);
+      float I = pow(3. / r, 2.4) * streak * win * pow(g, 3.6);
+      vec3 c = mix(vec3(.55, .085, .012), vec3(1.15, .50, .13), smoothstep(.55, 1.05, g * pow(3. / r, .5)));
+      c = mix(c, vec3(1.25, 1.02, .80), smoothstep(1.0, 1.45, g * pow(3. / r, .4)));
+      return c * I;
     }
     void main(){
       vec3 rd = ray(), ro = uCam; float tc = -dot(ro, rd); vec3 q = ro + rd * tc; float b = length(q), x = b / max(uR, 1e-4);
-      vec3 col = vec3(0.);
-      if (tc <= 0. || uR < .002) col = beyond(rd);
-      else {
-        vec3 toC = -q / max(b, 1e-5);
-        float al = min(2. * uR / b + .9 * max(0., -log(max(x - 2.55, 1e-3)) * .35) * step(x, 4.6), 6.);
-        vec3 d = normalize(rd * cos(al) + toC * sin(al));
-        if (x > 2.6) col = beyond(d) * (1. + .9 * exp(-pow((x - 3.3) / .9, 2.)));
-        /* the ring of light that went round the hole before it reached us */
-        vec3 right = normalize(uX), up = normalize(uY); float an = atan(dot(q, up), dot(q, right));
-        float turn = .55 + .45 * cos(an - 2.4) + .5 * (texture(uN, vec3(cos(an), sin(an), uS * .025) * .7).r - .5);
-        col += mix(vec3(1.0, .42, .16), vec3(1.0, .90, .82), uHeat) * exp(-pow((x - 2.66) / (.055 + .03 * uHeat), 2.)) * turn * (.75 + 1.1 * uHeat);
-        col += vec3(.55, .20, .10) * exp(-pow((x - 3.05) / .025, 2.)) * turn * .5;
-        /* Hawking's warmth, drawn far brighter than it would be */
-        float out_ = smoothstep(2.55, 2.75, x), n = fbm(vec3(cos(an), sin(an), x * .35 - uS * .12) * 1.4);
+      vec3 col = vec3(.00012, .00012, .00022);
+      if (tc > 0. && uR > .002) {
+        float rs = uR / 2.598076, r0 = length(ro) / rs;
+        vec3 er = normalize(ro), et = rd - er * dot(rd, er); float st = length(et); et /= max(st, 1e-5);
+        /* the ring lies a little askew, seen almost edge on */
+        vec3 N = normalize(uY - uX / max(length(uX), 1e-5) * .20 * length(uY) - uZ * .12 * length(uY));
+        vec3 e1 = normalize(cross(N, uZ)), e2 = cross(N, e1);
+        if (x < 9. && uDisc > 0.) {
+          float u = 1. / r0, du = u * (-dot(rd, er)) / max(st, 1e-4) * sqrt(1. - u), phi = 0.;
+          float next = atan(-dot(er, N), dot(et, N)); next = mod(next, 3.14159265); if (next < 1e-3) next += 3.14159265;
+          float Ln = dot(cross(er, et), N) / max(sqrt(1. - u), 1e-3) * r0 * st, left = 1.;
+          for (int i = 0; i < 150; i++) {
+            float h = .045, uOld = u, pOld = phi;
+            du += (-u + 1.5 * u * u) * h * .5; u += du * h; du += (-u + 1.5 * u * u) * h * .5; phi += h;
+            if (phi >= next) {
+              float f = (next - pOld) / h, uc = mix(uOld, u, f);
+              if (uc > 0. && uc < .345) {
+                float r = 1. / uc; vec3 p = (er * cos(next) + et * sin(next)) * r;
+                /* redshift: gravity and the orbit's speed (the light ran the other way to the path followed here) */
+                float g = sqrt(1. - 1.5 * uc) / (1. + Ln * sqrt(.5 * uc * uc * uc));
+                col += matter(r, p, e1, e2, g) * uDisc * left; left *= .55;
+              }
+              next += 3.14159265;
+            }
+            if (u >= 1. || (u <= 0.) || (du < 0. && u < .08)) break;
+          }
+        }
+        /* the thin ring of light that went round the hole before it reached us, and Hawking's warmth at the very end */
+        float an = atan(dot(q, normalize(uY)), dot(q, normalize(uX)));
+        float turn = .65 + .35 * cos(an - 3.0);
+        vec3 ring = mix(vec3(1.0, .50, .20), vec3(1.0, .92, .85), uHeat);
+        col += ring * exp(-pow((x - 1.015) / (.008 + .025 * uHeat * uHeat), 2.)) * (.10 * uDisc + 1.3 * uHeat * uHeat) * turn;
+        float w = smoothstep(.985, 1.04, x);
         vec3 warm = mix(mix(vec3(.55, .075, .030), vec3(1.2, .55, .18), smoothstep(.0, .5, uHeat)), vec3(.70, .85, 1.5), smoothstep(.5, 1., uHeat));
-        col += warm * out_ * (exp(-(x - 2.6) * 1.7) * (.10 + 1.0 * uHeat) + exp(-(x - 2.6) * .45) * .05 * uHeat) * (.35 + 1.5 * n);
-        col += warm * exp(-pow((x - 2.5) / .09, 2.)) * .16;
+        col += warm * w * exp(-(x - 1.) * 4.) * uHeat * uHeat * .55;
       }
+      /* the last instant: a point that heats through red, white and blue, a thin smooth front of light that leaves, a faint
+         glow where it was, then nothing */
       vec2 c = mid(); float r = length(c);
-      if (uFlash > 0.) col += vec3(.85, .92, 1.25) * uFlash * (exp(-r * r * 2600.) * 7. + exp(-r * 26.) * 1.1 + exp(-r * 6.) * .16);
-      if (uBoom > 0.) { float rw = uBoom * .55, n = texture(uN, vec3(normalize(c + 1e-5) * .8, uBoom * .2)).r; col += mix(vec3(.55, .70, 1.4), vec3(1.2, .55, .30), uBoom) * exp(-pow((r - rw * (.93 + .14 * n)) / (.005 + .028 * uBoom), 2.)) * (1. - uBoom) * (1. - uBoom) * 1.4; }
-      /* the last dust, near us */
-      for (int i = 0; i < 2; i++) { vec2 g = (c + vec2(uS * (.004 + .006 * float(i)), uS * .002)) * (7. + 6. * float(i)); vec2 id = floor(g); float h = h31(vec3(id, float(i) + 4.)); if (h > .80) { vec2 f = fract(g) - .5 - (vec2(h31(vec3(id, 1.)), h31(vec3(id, 2.))) - .5) * .6; col += vec3(.45, .26, .24) * exp(-dot(f, f) * (i == 0 ? 90. : 180.)) * (i == 0 ? .10 : .07); } }
+      if (uFlash > 0.) {
+        vec3 tint = mix(vec3(1.1, .22, .05), vec3(1.1, 1.0, .9), smoothstep(.0, .5, uPoint)); tint = mix(tint, vec3(.70, .84, 1.35), smoothstep(.55, 1., uPoint));
+        col += tint * uFlash * (exp(-r * r * 9000.) * 9. + exp(-r * 45.) * 1.3 + exp(-r * 9.) * .10 + exp(-r * 2.6) * .035 * uFlash);
+      }
+      if (uBoom > 0. && uBoom < 1.) {
+        float rw = uBoom * 1.25, wd = .003 + .007 * uBoom, d = (r - rw) / wd;
+        vec3 front = mix(vec3(.75, .88, 1.3), vec3(1.0, .80, .70), uBoom);
+        col += front * (exp(-d * d) * 1.1 + smoothstep(rw, rw * .55, r) * smoothstep(rw * .2, rw, r) * .05) * pow(1. - uBoom, 1.6);
+      }
+      col += vec3(.45, .50, .85) * uAfter * (exp(-r * r * 60.) * .09 + exp(-r * r * 700.) * .12);
       o = vec4(col * uK, 1.);
     }`;
 
@@ -495,24 +676,72 @@
   /* the red dwarf's active places: spots and arcades stand here */
   const ACT = [[0.52, 0.36, 0.77], [-0.66, -0.20, 0.72], [-0.06, 0.70, 0.71]];
 
+
+  /* what the particle-mesh and hydrodynamic runs left (assets/films/data/hd/universe-*), fetched one after another so that
+     the first chapters play while the rest arrives. h fills as they come; h.done resolves at the end. */
+  function loadRuns(tier, got) {
+    const h = { web: [], fil: [], nova: [], dawn: null, run: null };
+    const vol = async (name, wrap) => { const t = await K.volume(name); if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+    const run = async () => { const meta = await (await fetch("./assets/films/data/hd/universe-run.json")).json(), buf = await (await fetch("./assets/films/data/hd/universe-run.bin")).arrayBuffer(), n = meta.galaxies, A = meta.ages.length;
+      meta.pos = new Uint16Array(buf, 0, n * A * 3); meta.mass = new Uint8Array(buf, n * A * 6, n); return meta; };
+    const jobs = [
+      async () => { h.fog = await vol("universe-fog"); h.fog.wrapS = h.fog.wrapT = h.fog.wrapR = T.RepeatWrapping; },
+      async () => { h.run = await run(); },
+      async () => { h.dawn = await vol("universe-dawn"); },
+      async () => { h.nova = [await vol("universe-nova0"), await vol("universe-nova1")]; },
+      async () => { for (let i = 1; i < 5; i++) h.web[i] = await vol("universe-web" + i, true); h.web[0] = h.web[1]; },
+      async () => { if (tier > 0) { const late = await vol("universe-fil1"); h.fil = [tier > 1 ? await vol("universe-fil0") : late, late]; } },     // phones keep only the later age
+    ];
+    h.done = (async () => { if (!K.volume) return; for (const j of jobs) { try { await j(); if (got) got(h); if (K.touch) K.touch(); } catch (e) { console.warn(e.message); } } })();
+    return h;
+  }
+
+  /* the galaxies of the run: each a point that goes where its particle went */
+  function runPoints(meta) {
+    const n = meta.galaxies, A = meta.ages.length, g = new T.BufferGeometry();
+    for (let a = 0; a < A; a++) { const d = new Uint16Array(n * 3); for (let i = 0; i < n; i++) d.set(meta.pos.subarray((i * A + a) * 3, (i * A + a) * 3 + 3), i * 3); g.setAttribute("a" + a, new T.BufferAttribute(d, 3, true)); }
+    g.setAttribute("position", new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("aM", new T.BufferAttribute(meta.mass, 1, true));
+    const u = { uI: U(0), uPx: U(500), uK: U(1), uBorn: U(1), uFar: U(2), uTint: U(1), uSize: U(1) };
+    const m = mat(Object.assign({ uniforms: u, depthTest: false, vertexShader: `in vec3 a0, a1, a2, a3, a4; in float aM; uniform float uI, uPx, uK, uBorn, uFar, uTint, uSize; out vec3 c; out float big; out vec2 look_;
+        vec3 step_(vec3 a, vec3 b, float f){ vec3 d = b - a; d -= floor(d + .5); return a + d * f; }
+        void main(){ float i = floor(uI), f = uI - i; vec3 p = i < .5 ? step_(a0, a1, f) : i < 1.5 ? step_(a1, a2, f) : i < 2.5 ? step_(a2, a3, f) : step_(a3, a4, f);
+          p = fract(p);
+          vec4 v = viewMatrix * vec4(p, 1.); float d = max(-v.z, 1e-4); gl_Position = projectionMatrix * v;
+          float born = smoothstep(0., .12, uBorn * 1.25 - (1. - aM) - .02);
+          float size = (.0016 + .0125 * aM * aM * aM) * uPx / d * uSize; vec2 hs = fract(sin(vec2(dot(a0, vec3(127.1, 311.7, 74.7)), dot(a0, vec3(269.5, 183.3, 246.1)))) * 43758.5453); look_ = vec2(hs.x * 3.14159, .28 + .62 * hs.y); big = smoothstep(4., 12., size);
+          float b = 1.; if (size < 2.) { b = size * size / 4.; size = 2.; } gl_PointSize = min(size, 40.);
+          float slab = smoothstep(.115, .09, abs(p.z - .5)) * step(.0, p.x);
+          c = mix(vec3(.75, .80, 1.35), mix(vec3(.80, .86, 1.2), vec3(1.5, 1.05, .66), smoothstep(.25, .7, aM)), uTint) * uK * born * slab * b * (.12 + 1.6 * aM * aM) * smoothstep(uFar, uFar * .5, d) * smoothstep(.008, .04, d); }`,
+      fragmentShader: `in vec3 c; in float big; in vec2 look_; out vec4 o; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r2 = dot(q, q);
+        /* seen large enough, each is a small tilted disc with a bright middle */
+        float sn = sin(look_.x), cs = cos(look_.x); vec2 e = mat2(cs, -sn, sn, cs) * q; e.y /= mix(1., look_.y, big); float d2 = dot(e, e);
+        o = vec4(c * (exp(-d2 * mix(9., 34., big)) + mix(.12, .45, big) * exp(-d2 * mix(2.5, 6., big))) * smoothstep(1., .5, r2), 1.); }` }, ADD));
+    const x = new T.Points(g, m); x.frustumCulled = false; x.u = u; return x;
+  }
+
   /* draws one of the pictures above into its own target and lays it over the (empty) sky; the player treats it as its gas */
   class Stage {
     constructor(low) {
       this.on = true; this.low = low; this.steps = low ? 28 : 48; this.cur = null; this.rt = null; this.c = new T.Camera(); this.warm = []; this.lift = 0;
-      const common = { uN: U(K.noiseBlock()), uCam: U(V3()), uX: U(V3()), uY: U(V3()), uZ: U(V3()), uT: U(0), uS: U(0), uAsp: U(1), uLift: U(0), uSteps: U(28) }, C = cellBlock();
+      const common = { uN: U(K.noiseBlock()), uCam: U(V3()), uX: U(V3()), uY: U(V3()), uZ: U(V3()), uT: U(0), uS: U(0), uAsp: U(1), uLift: U(0), uSteps: U(28), uJ: U(0) }, C = cellBlock();
+      const blank = new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
+      const map = (name, color) => K.map ? K.map(name, { linear: true, sizes: ["2k", "4k"], color }) : blank;
+      const none3 = new T.Data3DTexture(new Uint8Array(4), 1, 1, 1); none3.needsUpdate = true;
       /* res: share of the full picture */
       const make = (body, u, res) => { const uni = Object.assign({}, common, u), m = mat({ depthTest: false, depthWrite: false, uniforms: uni, vertexShader: FULL, fragmentShader: NOISE + RAY + body }), s = new T.Scene(); s.add(full(m)); return { s, u: uni, res: low ? res : Math.min(1, res * 1.3) }; };
       this.kinds = {
-        foam: make(FOAM, { uC: U(C), uK: U(1) }, 0.7),
-        infl: make(INFL, { uZoom: U(0), uK: U(1), uWarm: U(0) }, 0.8),
-        sea: make(SEA, { uHot: U(V3(1, 1, 1)), uDeep: U(V3()), uK: U(1), uFlow: U(0) }, 0.55),
-        cmb: make(CMB, { uFog: U(1), uRed: U(0), uK: U(1) }, 1.0),
+        foam: make(FOAM, { uK: U(1), uPoint: U(0) }, 0.9),
+        infl: make(INFL, { uZoom: U(0), uK: U(1), uWarm: U(0) }, 0.75),
+        sea: make(SEA, { uFog3: U(K.noiseBlock()), uHot: U(V3(1, 1, 1)), uDeep: U(V3()), uK: U(1), uFlow: U(0) }, 0.6),
+        cmb: make(CMB, { uSky: U(map("cmb-sky", [128, 128, 128])), uFog3: U(K.noiseBlock()), uFog: U(1), uRed: U(0), uK: U(1) }, 0.9),
+        web: make(WEBV, { uA: U(none3), uB: U(none3), uFa: U(none3), uFb: U(none3), uMix: U(0), uFmix: U(0), uFilOn: U(0), uGain: U(1), uCon: U(1), uLo: U(-0.8), uHi: U(1.9), uExt: U(0), uDim: U(0), uFil: U(new T.Vector4(0, 0, 0, 1)), uCool: U(V3(1, 1, 0)), uTube: U(0), uWay: U(Array.from({ length: 8 }, () => V3(9, 9, 9))) }, 0.72),
+        dawn: make(DAWN, { uNight: U(0), uSeed: U(1), uDawn: U(none3), uNa: U(none3), uNb: U(none3), uGrow: U(0), uK: U(1), uNovaK: U(0), uNmix: U(0), uNsize: U(0), uNova: U(new T.Vector4(0, 0, 0, 1)), uSrc: U(Array.from({ length: 14 }, () => new T.Vector4())), uSrcB: U(new Array(14).fill(0)) }, 0.55),
         dark: make(DARK, { uG: U(0), uK: U(1) }, 0.55),
         stars: make(STARS, { uSt: U([0, 1, 2, 3, 4].map(() => new T.Vector4())), uSB: U([0, 0, 0, 0, 0]), uK: U(1) }, 0.55),
-        cluster: make(CLUSTER, { uK: U(1), uArc: U(1) }, 0.9),
-        galaxy: make(GALAXY, { uK: U(1), uMerge: U(0), uRed: U(0) }, 0.95),
+        cluster: make(CLUSTER, { uDeep: U(map("universe-deep")), uCamM: U(new T.Matrix3()), uMem: U(Array.from({ length: 24 }, () => new T.Vector4())), uK: U(1), uArc: U(1), uE: U(0.17), uDist: U(4), uAng: U(0.5), uCen: U(new T.Vector2()), uDrift: U(new T.Vector2()) }, 1.0),
+        galaxy: make(GALAXY, { uMw: U(map("universe-mw")), uDust: U(map("universe-mwdust")), uK: U(1), uMerge: U(0), uRed: U(0) }, 0.95),
         dwarf: make(DWARF, { uC: U(C), uDim: U(1), uFlare: U(0), uOut: U(0), uK: U(1), uRock: U(new T.Vector4()), uAct: U(ACT.map((a) => new T.Vector3(...a).normalize())) }, 0.9),
-        hole: make(HOLE, { uR: U(0.3), uHeat: U(0), uFlash: U(0), uBoom: U(0), uK: U(1) }, 0.85),
+        hole: make(HOLE, { uR: U(0.3), uHeat: U(0), uFlash: U(0), uBoom: U(0), uK: U(1), uDisc: U(1), uPoint: U(0), uAfter: U(0) }, 0.85),
         silence: make(SILENCE, { uPhoton: U(0), uHome: U(0), uK: U(1) }, 0.85),
       };
       this.none = new T.DataTexture(new Uint8Array(4), 1, 1); this.none.needsUpdate = true; this.lay = { uPic: U(null) }; this.over = new T.Scene(); this.over.add(full(mat(Object.assign({ depthTest: false, uniforms: this.lay, vertexShader: FULL, fragmentShader: "in vec2 v; out vec4 o; uniform sampler2D uPic; void main(){ o = texture(uPic, v); }" }, OVER))));
@@ -521,9 +750,9 @@
     draw(r, cam, rt) {
       if (!this.warmed) { this.warmed = true; r.setRenderTarget(rt); for (const k in this.kinds) r.compile(this.kinds[k].s, this.c); for (const s of this.warm) r.compile(s, cam); r.compile(this.over, this.c); }
       const k = this.cur; if (!k) { this.lay.uPic.value = this.none; return; }
-      const whole = rt.width / (this.low ? 0.34 : 0.45), w = Math.max(2, Math.round(whole * k.res)), h = Math.max(2, Math.round(w * rt.height / rt.width));
+      const whole = cam.__w || rt.width / (this.low ? 0.34 : 0.45), w = Math.max(2, Math.round(whole * k.res)), h = Math.max(2, Math.round(w * rt.height / rt.width));
       if (!this.rt) this.rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false }); else if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);
-      const u = k.u, e = cam.matrixWorld.elements, f = Math.tan(cam.fov * Math.PI / 360); u.uCam.value.setFromMatrixPosition(cam.matrixWorld); u.uX.value.set(e[0], e[1], e[2]).multiplyScalar(f * cam.aspect); u.uY.value.set(e[4], e[5], e[6]).multiplyScalar(f); u.uZ.value.set(-e[8], -e[9], -e[10]); u.uAsp.value = cam.aspect; u.uLift.value = this.lift; u.uSteps.value = Math.max(18, Math.round(this.steps));
+      const u = k.u, e = cam.matrixWorld.elements, f = Math.tan(cam.fov * Math.PI / 360); u.uCam.value.setFromMatrixPosition(cam.matrixWorld); u.uX.value.set(e[0], e[1], e[2]).multiplyScalar(f * cam.aspect); u.uY.value.set(e[4], e[5], e[6]).multiplyScalar(f); u.uZ.value.set(-e[8], -e[9], -e[10]); u.uAsp.value = cam.aspect; u.uLift.value = this.lift; u.uSteps.value = Math.max(18, Math.round(this.steps)); u.uJ.value = K.jitter ? K.jitter() : 0;
       r.setRenderTarget(this.rt); r.render(k.s, this.c); this.lay.uPic.value = this.rt.texture;
     }
   }
@@ -558,7 +787,7 @@
   /* protons and neutrons: soft glowing bodies seen through the plasma. Before about two minutes only single ones (and pairs
      that light breaks again); after that they come together four by four into helium, with a warm flash and a ripple. */
   function nuclei(low) {
-    const C = low ? 30 : 52, free = low ? 340 : 620, lens = 9, N = C * 4 + free + lens, r = rng(41), home = new Float32Array(N * 3), off = new Float32Array(N * 3), tet = new Float32Array(N * 3), inf = new Float32Array(N * 4), fh = new Float32Array(C * 4);
+    const C = low ? 30 : 52, free = low ? 130 : 220, lens = 0, N = C * 4 + free + lens, r = rng(41), home = new Float32Array(N * 3), off = new Float32Array(N * 3), tet = new Float32Array(N * 3), inf = new Float32Array(N * 4), fh = new Float32Array(C * 4);
     const TET = [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]];
     for (let c = 0; c < C; c++) {
       /* the first few are close to the camera and in the middle of the picture, so that the joining is plain to see */
@@ -571,14 +800,12 @@
       if (pair && i % 2) { home.set(home.subarray((k - 1) * 3, k * 3), k * 3); off.set([-off[(k - 1) * 3], -off[(k - 1) * 3 + 1], -off[(k - 1) * 3 + 2]], k * 3); inf.set([1e6, 1, inf[(k - 1) * 4 + 2], -3], k * 4); continue; }
       home.set([(r() - 0.5) * (far ? 13 : 6), (r() - 0.45) * (far ? 10 : 5), far ? -8 + r() * 5 : pair ? -0.2 + r() * 2 : -3 + r() * 5], k * 3); off.set([r() - 0.5, r() - 0.5, r() - 0.5], k * 3); inf.set([1e6, pair ? 0 : r() < 0.875 ? 0 : 1, r(), pair ? -3 : -1], k * 4);
     }
-    /* a few very close to the lens, large and out of focus: placed in the camera's own space */
-    [[-0.34, 0.42, 0.95], [0.40, 0.20, 0.80], [0.30, -0.45, 1.05], [-0.46, -0.20, 0.85], [0.12, 0.55, 1.2], [-0.95, 0.30, 1.1], [0.98, -0.12, 1.15], [0.80, 0.50, 1.0], [-0.75, -0.40, 1.2]].forEach((p, i) => { const k = N - lens + i; home.set(p, k * 3); off.set([r(), r(), r()], k * 3); inf.set([1e6, i % 3 ? 0 : 1, r(), -2], k * 4); });
     const u = { uT: U(0), uS: U(0), uK: U(1), uAmb: U(V3(0.6, 0.6, 0.8)), uFocus: U(1.6), uN: U(K.noiseBlock()) };
     const GLSL = `uniform float uT, uS;
       vec3 jit(float k, float f){ return vec3(sin(uS * f + k * 61.), sin(uS * f * 1.13 + k * 37.), sin(uS * f * .91 + k * 17.)); }
       mat3 turn(float a, float b){ float s = sin(a), c = cos(a), s2 = sin(b), c2 = cos(b); return mat3(c, 0., -s, 0., 1., 0., s, 0., c) * mat3(1., 0., 0., 0., c2, s2, 0., -s2, c2); }`;
-    const body = mat({ transparent: true, depthWrite: false, depthTest: false, uniforms: u, vertexShader: GLSL + `in vec3 aH, aO, aE; in vec4 aI; uniform float uFocus; out vec2 v; out vec3 col; out float al, soft, haze; out float seed;
-        void main(){ float tj = aI.x, type = aI.y, k = aI.z, mode = aI.w; float j = smoothstep(tj - 1.2, tj, uT), R = .062, gain = 1.; vec4 mv;
+    const body = mat({ transparent: true, depthWrite: false, depthTest: false, uniforms: u, vertexShader: GLSL + `in vec3 aH, aO, aE; in vec4 aI; uniform float uFocus; out vec2 v; out vec3 col; out float al, soft, haze, trk; out float seed;
+        void main(){ float tj = aI.x, type = aI.y, k = aI.z, mode = aI.w; float j = smoothstep(tj - 1.2, tj, uT), R = .030, gain = 1.; vec4 mv; vec3 dir = vec3(0.); float len = 0.; trk = 0.;
           if (mode < -1.5 && mode > -2.5) {             /* by the lens */
             vec3 p = aH + .05 * jit(k * 9., .21); mv = vec4(p.x * p.z * .52, p.y * p.z * .52, -p.z, 1.); R = .085;
           } else {
@@ -588,40 +815,47 @@
               float ph = fract(uS * (.11 + .09 * k) + k * 7.), held = smoothstep(.18, .32, ph) * (1. - smoothstep(.68, .70, ph));
               loose = aO * mix(.34, .0, held) + (type < .5 ? -1. : 1.) * vec3(.022, .014, 0.) * held; gain = 1. + 1.6 * exp(-pow((ph - .70) / .025, 2.)); drift = jit(k * 7., .23) * .22; R = .050;
             }
-            vec3 bound = turn(uS * .6 + floor(mode), uS * .47 + floor(mode) * 2.) * aE * .033;
-            vec3 p = aH + drift + (mode < -.5 ? loose : mix(loose, bound, j * j));
+            vec3 bound = turn(uS * .6 + floor(mode), uS * .47 + floor(mode) * 2.) * aE * .020;
+            /* the four wind round each other as they fall together */
+            vec3 wound = turn(j * j * 7., j * 3.) * loose;
+            vec3 p = aH + drift + (mode < -.5 ? loose : mix(wound, bound, j * j));
+            if (mode >= 0. && j > .02 && j < .98) { vec3 ahead = mix(turn((j + .03) * (j + .03) * 7., (j + .03) * 3.) * loose, bound, (j + .03) * (j + .03)) - mix(wound, bound, j * j); dir = ahead; len = .10 * sin(3.14159 * j); }
+            if (mode < -.5 && mode > -1.5) {             /* loose ones: thrown, struck, thrown again */
+              float ph = uS * (1.7 + 2.3 * k) + k * 31., leg = floor(ph), f = fract(ph);
+              vec3 d0 = normalize(sin(vec3(leg * 12.9 + k * 78., leg * 41.3 + k * 11., leg * 7.7 + k * 53.)) + 1e-3);
+              p = aH + aO * .35 + d0 * (f - .5) * .34; dir = d0; len = .11 * min(1., f * 4.); R = .010; trk = 1.; gain = 1.6 * (1. - f * f) + .2;
+            }
             mv = viewMatrix * vec4(p, 1.);
             if (mode >= 0.) gain += 1.5 * exp(-pow((uT - tj - .1) / .35, 2.));
-            if (mode > -2.5 && mode < -.5) R = .034;
-          }
-          float d = -mv.z, blur = clamp((abs(d - uFocus) / max(d, .3) - .12) * (d < uFocus ? .95 : .48), 0., 1.);
+            }
+          float d = -mv.z, blur = clamp((abs(d - uFocus) / max(d, .3) - .12) * .30, 0., .5);
           soft = .05 + .95 * blur; haze = smoothstep(uFocus, uFocus + 7., d); seed = k;
           al = smoothstep(.18, .5, d) * (1. - .72 * haze) * (mode < -1.5 && mode > -2.5 ? .40 : 1. - .35 * blur);
-          v = position.xy * 1.5; mv.xy += v * R * (1. + .35 * blur); gl_Position = projectionMatrix * mv;
+          v = position.xy * 1.5; vec2 ax = (viewMatrix * vec4(dir, 0.)).xy; float al_ = length(ax); ax = al_ > 1e-5 ? ax / al_ : vec2(1., 0.);
+          float ext = len * min(1., al_ / max(length(dir), 1e-5));
+          mv.xy += (ax * v.x * (R + ext) - ax * ext * .5 + vec2(-ax.y, ax.x) * v.y * R) * (1. + .15 * blur); gl_Position = projectionMatrix * mv;
           col = (type < .5 ? vec3(.92, .45, .16) : vec3(.34, .55, .92)) * gain; }`,
-      fragmentShader: `precision highp sampler3D; in vec2 v; in vec3 col; in float al, soft, haze, seed; out vec4 o; uniform float uK, uS; uniform vec3 uAmb; uniform sampler3D uN;
+      fragmentShader: `in vec2 v; in vec3 col; in float al, soft, haze, trk, seed; out vec4 o; uniform float uK, uS; uniform vec3 uAmb;
+        /* a spark: a small fierce point with a short glow; a track: thin, bright at its head */
         void main(){ float r = length(v); if (r > 1.5) discard;
-          float z = sqrt(max(1. - r * r, 0.)), edge = smoothstep(1. + soft * .38, 1. - soft * .90 - .03, r);
-          /* a turbulent glow inside, turning slowly on a ball */
-          vec3 n = vec3(v, z);
-          float a1 = texture(uN, n * .34 + seed + vec3(uS * .045, -uS * .03, 0.)).r, a2 = texture(uN, n * .85 + a1 * .5 + seed * 2.).r;
-          float mott = clamp(.5 + (a1 - .5) * 1.6 + (a2 - .5) * 1.2, 0., 1.);
-          float fres = pow(clamp(r, 0., 1.), 4.) * smoothstep(1.07, .97, r) * (1. - soft * .85);
-          float core = exp(-r * r * 3.2);
-          vec3 c = col * (.12 + .42 * core + .46 * mott * mott * (1. - soft * .6)) + (col * .9 + vec3(.16)) * fres * .95;
-          c = mix(c, uAmb, clamp(haze * .75 + soft * .22 + .06, 0., 1.));
-          float halo = exp(-max(r - .9, 0.) * 6.) * (1. - smoothstep(1.2, 1.5, r)) * smoothstep(.85, 1.1, r) * .20;
-          float a = edge * mix(.93, .72, soft);
-          float A = clamp(a + halo * (1. - a), 0., 1.) * al; if (A < .012) discard;
-          vec3 rgb = (c * a + col * halo * (1. - a) * 1.3) / max(a + halo * (1. - a), 1e-3);
-          o = vec4(rgb * uK, A * uK); }` });
+          vec3 hue = col / max(col.r, max(col.g, col.b)), rgb;
+          if (trk > .5) { float head = smoothstep(-1.3, .9, v.x); rgb = mix(hue, vec3(1.), .55 * head) * exp(-v.y * v.y * 7.) * head * head * smoothstep(1.3, .8, v.x) * 1.6; }
+          else {
+            float core = exp(-r * r * mix(22., 9., soft));
+            float ray = exp(-abs(v.x * v.y) * 26.) * exp(-r * 3.2) * (1. - soft);
+            rgb = mix(hue, vec3(1.), .85) * core * 3.2 + hue * (exp(-r * r * 4.) * .55 + ray * .5);
+          }
+          rgb = mix(rgb, uAmb * exp(-r * r * 6.), clamp(haze * .8, 0., 1.));
+          o = vec4(rgb * al * uK * max(col.r, max(col.g, col.b)) * smoothstep(1.5, 1.0, r), 0.); }` });
+    body.blending = T.CustomBlending; body.blendSrc = T.OneFactor; body.blendDst = T.OneFactor;
     const balls = mesh(quad(N, { aH: [home, 3], aO: [off, 3], aE: [tet, 3], aI: [inf, 4] }), body);
     const flash = mat(Object.assign({ uniforms: u, depthTest: false, vertexShader: GLSL + `in vec4 aF; out vec2 v; out float k, x;
         void main(){ float dt = uT - aF.w; k = dt > -.25 ? exp(-pow(dt / .55, 2.)) : 0.; x = clamp(dt * .9, 0., 1.);
           vec4 mv = viewMatrix * vec4(aF.xyz + jit(float(gl_InstanceID) * .123, .23) * .10, 1.); v = position.xy; mv.xy += v * (.18 + .42 * x); k *= smoothstep(.3, .9, -mv.z); gl_Position = k < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * mv; }`,
       fragmentShader: `in vec2 v; in float k, x; out vec4 o; uniform float uK; void main(){ float r = length(v); if (r > 1.) discard;
-          float ring = exp(-pow((r - .18 - .72 * x) / .060, 2.)) + .5 * exp(-pow((r - .08 - .50 * x) / .045, 2.));
-          vec3 c = vec3(1.6, .95, .45) * (exp(-r * r * 26.) * 1.1 + exp(-r * 5.) * .28) + vec3(1.2, .80, .45) * ring * (1. - x) * .55;
+          float ring = exp(-pow((r - .10 - .80 * x) / .018, 2.)) * .7;
+          float an = atan(v.y, v.x), ray = pow(.5 + .5 * cos(an * 7. + 1.3), 24.) + .6 * pow(.5 + .5 * cos(an * 11.), 40.);
+          vec3 c = vec3(1.7, 1.25, .75) * (exp(-r * r * 90.) * 2.4 + exp(-r * 9.) * .35 + ray * exp(-r * 4.) * (1. - x) * .8) + vec3(1.2, .85, .55) * ring * (1. - x) * .55;
           o = vec4(c * k * uK * smoothstep(1., .75, r), 1.); }` }, ADD));
     const fl = mesh(quad(C, { aF: [fh, 4] }), flash, 2), grp = new T.Group(); grp.add(balls, fl); grp.u = u; return grp;
   }
@@ -758,5 +992,5 @@
     const x = mesh(quad(n, { aP: [P, 3], aN: [N, 3], aD: [D, 4], aS: [S, 4] }), m, 1); x.u = u; return x;
   }
 
-  window.FxUniverse = { Stage, lattice, nuclei, loadWeb, webPoints, strands, nova, arcades, galaxies, cellBlock };
+  window.FxUniverse = { Stage, loadRuns, runPoints, lattice, nuclei, loadWeb, webPoints, strands, nova, arcades, galaxies, cellBlock };
 })();

@@ -3,14 +3,15 @@
 (function () {
   "use strict";
   const T = window.THREE, K = window.FilmKit, G = window.FilmGlobe, { ease, key, mix } = K, L = (vi, en) => ({ vi, en }), HIT = 37, ROCK = 149;
+  const FX = () => window.FilmFxEarth, D = Math.PI / 180;
   /* film second -> million years ago */
-  const AGO = [[0, 4567], [13, 4560], [30, 4520], [37, 4500], [50, 4480], [62, 4400], [74, 3700], [88, 2400], [97, 717], [107, 640], [112, 540], [121, 300], [128, 250], [136, 150], [143, 100], [148.5, 66], [156, 66], [161, 50], [166.5, 0.021], [171.5, 0]], ago = (t) => { for (let i = 1; i < AGO.length; i++) if (t <= AGO[i][0]) { const a = AGO[i - 1], b = AGO[i]; return mix(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return 0; };
-  const MAPS = [[84, "m0"], [94, "m1"], [107, "m1"], [112, 540], [121, 300], [128, 250], [136, 150], [143, 100], [148, 66], [156, 66], [161, 50], [166, 0]];
+  const AGO = [[0, 4567], [13, 4560], [30, 4520], [37, 4500], [52, 4480], [62, 4400], [74, 3700], [88, 2450], [96.98, 2000], [97.02, 720], [107, 640], [112, 540], [121, 300], [128, 250], [136, 150], [143, 100], [145.5, 66], [156, 66], [161, 50], [166.5, 0.021], [171.5, 0]], ago = (t) => { for (let i = 1; i < AGO.length; i++) if (t <= AGO[i][0]) { const a = AGO[i - 1], b = AGO[i]; return mix(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return 0; };
+  const MAPS = [[84, "m0"], [94, "m1"], [107, "m1"], [112, 540], [121, 300], [128, 250], [136, 150], [143, 100], [145.5, 66], [156, 66], [161, 50], [166, 0]];
   const CH = [
     [0, L("Đĩa bụi quanh Mặt Trời", "A disc of dust around the Sun"), L("Bụi dính vào nhau thành sỏi, thành đá, rồi thành những khối lớn hàng kilômét.", "Dust sticks together into pebbles, then rocks, then bodies kilometres across."), "mod"],
     [13, L("Trái Đất lớn dần", "The Earth grows"), L("Va chạm liên tục làm hành tinh non trẻ nóng chảy. Sắt nặng chìm xuống thành lõi.", "Endless collisions melt the young planet. Heavy iron sinks to form the core."), "mod"],
     [30, L("Cú va tạo ra Mặt Trăng", "The blow that made the Moon"), L("Một hành tinh cỡ Sao Hỏa, thường gọi là Theia, đâm vào Trái Đất. Mảnh vỡ bay lên quỹ đạo rồi kết lại thành Mặt Trăng.", "A planet about the size of Mars, often called Theia, hits the Earth. The debris goes into orbit and gathers into the Moon."), "mod"],
-    [50, L("Vỏ đá đầu tiên", "The first crust"), L("Biển dung nham nguội dần và đóng vỏ. Mặt Trăng khi đó ở gần hơn bây giờ rất nhiều.", "The sea of lava cools and grows a crust. The Moon is much closer than it is today."), "mod"],
+    [52, L("Vỏ đá đầu tiên", "The first crust"), L("Biển dung nham nguội dần và đóng vỏ. Mặt Trăng khi đó ở gần hơn bây giờ rất nhiều.", "The sea of lava cools and grows a crust. The Moon is much closer than it is today."), "mod"],
     [62, L("Mưa và biển", "Rain and seas"), L("Hơi nước ngưng tụ thành mưa. Tinh thể zircon 4,4 tỷ năm tuổi cho thấy có thể đã có nước lỏng từ rất sớm.", "Steam turns to rain. Zircon crystals 4.4 billion years old suggest that liquid water came very early."), "mod"],
     [74, L("Sự sống đầu tiên", "First life"), L("Vi sinh vật để lại dấu vết trong đá khoảng 3,5 tỷ năm tuổi. Không khí chưa có oxy, bầu trời có lúc có thể phủ sương màu cam.", "Microbes leave traces in rocks about 3.5 billion years old. The air has no oxygen, and the sky may at times have been hazy orange."), "mod"],
     [88, L("Oxy xuất hiện", "Oxygen arrives"), L("Khoảng 2,4 tỷ năm trước, vi khuẩn lam bắt đầu làm không khí có oxy. Vị trí lục địa thời này là hình dung.", "About 2.4 billion years ago, cyanobacteria begin to fill the air with oxygen. The place of the land at this time is imagined."), "mod"],
@@ -18,8 +19,8 @@
     [110, L("Sự sống bùng nổ", "Life takes off"), L("Kỷ Cambri: phần lớn các nhóm động vật chính xuất hiện dưới biển. Trên đất liền gần như chưa có gì.", "The Cambrian: most main groups of animals appear in the sea. The land is still almost bare."), "mod", "world=earth&era=540"],
     [119, L("Siêu lục địa Pangaea", "The supercontinent Pangaea"), L("Rừng phủ xanh đất liền. Các lục địa dồn lại thành một khối duy nhất.", "Forests turn the land green. The continents gather into a single one."), "mod", "world=earth&era=300"],
     [132, L("Thời khủng long", "Age of the dinosaurs"), L("Pangaea tách ra, Đại Tây Dương mở dần. Khí hậu ấm và hai cực gần như không có băng.", "Pangaea breaks apart and the Atlantic opens. The climate is warm and the poles have little or no ice."), "mod", "world=earth&era=150"],
-    [146.5, L("Ngày tàn của khủng long", "The end of the dinosaurs"), L("Một tiểu hành tinh rộng khoảng 10 km đâm xuống vùng Yucatán. Bụi và muội che Mặt Trời, khoảng ba phần tư số loài biến mất.", "An asteroid about 10 km wide strikes Yucatán. Dust and soot hide the Sun, and about three quarters of all species disappear."), "mod", "world=earth&era=66"],
-    [158, L("Thời của thú", "Age of mammals"), L("Ấn Độ húc vào châu Á, dãy Himalaya bắt đầu dựng lên.", "India runs into Asia and the Himalaya begins to rise."), "mod", "world=earth&era=50"],
+    [145.5, L("Ngày tàn của khủng long", "The end of the dinosaurs"), L("Một tiểu hành tinh rộng khoảng 10 km đâm xuống vùng Yucatán. Bụi và muội che Mặt Trời, khoảng ba phần tư số loài biến mất.", "An asteroid about 10 km wide strikes Yucatán. Dust and soot hide the Sun, and about three quarters of all species disappear."), "mod", "world=earth&era=66"],
+    [157.5, L("Thời của thú", "Age of mammals"), L("Ấn Độ húc vào châu Á, dãy Himalaya bắt đầu dựng lên.", "India runs into Asia and the Himalaya begins to rise."), "mod", "world=earth&era=50"],
     [164.5, L("Kỷ băng hà", "The last ice age"), L("21.000 năm trước, băng dày hàng kilômét phủ Bắc Mỹ và Bắc Âu. Biển thấp hơn bây giờ khoảng 120 m.", "21,000 years ago, ice kilometres thick covers North America and northern Europe. The sea is about 120 m lower than today."), "mod"],
     [171, L("Hôm nay", "Today"), L("Ảnh vệ tinh thật của NASA. Về đêm, ánh đèn cho thấy nơi hơn tám tỷ người đang sống.", "Real satellite pictures from NASA. At night, the lights show where more than eight billion people live."), "obs", "world=earth&era=0"],
   ];
@@ -27,42 +28,212 @@
     id: "earth", dur: 192, name: L("4,5 tỷ năm Trái Đất", "4.5 billion years of the Earth"), sub: L("Từ biển dung nham tới thành phố sáng đèn", "From a sea of lava to cities full of light"), chapters: CH, booms: [[19, 0.3], [25, 0.35], [HIT, 1], [ROCK, 1]], ago, mood: (t) => ({ bright: key([[0, 0.2], [30, 0.35], [37, 0.9], [46, 0.3], [62, 0.35], [97, 0.5], [102, 0.75], [110, 0.45], [148.9, 0.5], [149.5, 1], [155, 0.1], [171, 0.6], [192, 0.3]], t), air: key([[0, 0.1], [13, 0.4], [37, 1], [50, 0.4], [66, 0.7], [90, 0.3], [102, 0.9], [112, 0.3], [149, 0.3], [150, 1], [160, 0.3], [192, 0.2]], t), key: t < 37 ? 0.7937 : t < 62 ? 0.7071 : t < 97 ? 0.8909 : t < 110 ? 1.1225 : t < 149 ? 1 : t < 158 ? 0.7071 : 1 }),
     clock(t, lang) { const a = ago(t), en = lang === "en", loc = en ? "en-US" : "vi-VN"; if (a <= 0.0005) return en ? "Today" : "Hôm nay"; if (a < 1) { const y = Math.round(a * 1000) * 1000; return y < 1000 ? (en ? "Today" : "Hôm nay") : y.toLocaleString(loc) + (en ? " years ago" : " năm trước"); } if (a >= 1000) return (a / 1000).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (en ? " billion years ago" : " tỷ năm trước"); return Math.round(a).toLocaleString(loc) + (en ? " million years ago" : " triệu năm trước"); },
     async build(low) {
-      const ids = [...new Set(MAPS.map((m) => m[1]))], land = {}; await Promise.all(ids.map(async (i) => { land[i] = await (typeof i === "string" ? G.made(+i[1]) : G.land(i)); })); const [day, night, moonPic] = await Promise.all(["earth_day_2k.webp", "earth_night_2k.webp", "moon_2k.jpg"].map((n) => G.pic("./assets/planets/" + n)));
-      const back = new T.Scene(), front = new T.Scene(), sky = K.stars(low ? 3500 : 6500, 21), gas = new K.Gas(), sun = new K.Star(), E = new G.Globe(), M = new G.Globe({ moon: true }); gas.steps = low ? 28 : 44; back.add(sky, sun.g); front.add(E.g, M.g); E.set({ uDay: day, uNight: night, uBase: [0.035, 0.029, 0.027] }); M.set({ uMoon: moonPic, uAirK: 0, uBase: [0.05, 0.043, 0.04] });
-      /* falling rocks */
-      const NR = low ? 130 : 260, rock = new T.InstancedMesh((() => { const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.55 * K.noise(x * 1.3 + 3, y * 1.3, z * 1.3) + 0.2 * K.noise(x * 3.1, y * 3.1 + 7, z * 3.1); p.setXYZ(i, x * k, y * k * 0.8, z * k); } g.computeVertexNormals(); return g; })(), K.mat({ uniforms: { uSun: { value: new T.Vector3(1, 0.3, 0.6) }, uHot: { value: 0 } }, vertexShader: "out vec3 n; out float h; void main(){ mat4 m = modelMatrix * instanceMatrix; n = normalize(mat3(m) * normal); vec4 w = m * vec4(position, 1.); h = smoothstep(2.1, 1.05, length(w.xyz)); gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: "in vec3 n; in float h; out vec4 o; uniform vec3 uSun; uniform float uHot; void main(){ float d = max(dot(normalize(n), normalize(uSun)), 0.); o = vec4(vec3(.20, .165, .135) * (d * 2.6 + .03) + vec3(2.6, .62, .10) * h * uHot, 1.); }" }), NR); rock.frustumCulled = false; front.add(rock);
-      const rnd = K.rng(5), RO = Array.from({ length: NR }, () => ({ a: rnd() * 6.283, r: 1.5 + rnd() * 5.5, y: (rnd() - 0.5) * 0.9, s: 0.012 + 0.07 * Math.pow(rnd(), 4), w: rnd() * 6, f: 14 + rnd() * 17, v: 0.6 + rnd() * 0.6 })), m4 = new T.Matrix4(), qq = new T.Quaternion(), eu = new T.Euler(), vp = new T.Vector3(), vs = new T.Vector3();
-      /* what the great blow throws up: a spray, then a ring, then the Moon */
-      const ND = low ? 9000 : 22000, da = new Float32Array(ND * 4); for (let i = 0; i < ND; i++) da.set([rnd(), rnd(), rnd(), rnd()], i * 4); const dg = new T.BufferGeometry(); dg.setAttribute("position", new T.BufferAttribute(new Uint8Array(ND), 1)); dg.setAttribute("aR", new T.BufferAttribute(da, 4));
-      const du = { uT: { value: 0 }, uDir: { value: new T.Vector3() }, uMoonP: { value: new T.Vector3() }, uPx: { value: 500 }, uSun: { value: new T.Vector3(1, 0.3, 0.6) } }, spray = new T.Points(dg, K.mat({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: du, vertexShader: `in vec4 aR; uniform float uT, uPx; uniform vec3 uDir, uMoonP, uSun; out vec4 c; void main(){ float r0 = 1.45 + 2.5 * aR.x * aR.x + .5 * aR.y, a0 = aR.y * 6.2832, w = 2.1 * pow(r0, -1.5); vec3 side = normalize(vec3(aR.x - .5, aR.y - .5, aR.z - .5)), v = normalize(uDir + side * 1.25) * (1.0 + 2.6 * aR.w * aR.w); vec3 fly = uDir * .95 + v * (1. - exp(-uT * .75)) * 1.9 + vec3(0., 0., 0.); float a = a0 + w * uT; vec3 ring = vec3(cos(a) * r0, (aR.z - .5) * .16 * exp(-uT * .1), sin(a) * r0); vec3 p = mix(fly, ring, smoothstep(1.2 + 2. * aR.w, 5. + 2. * aR.w, uT)); float g = smoothstep(5.5 + aR.z * 4., 9. + aR.z * 4., uT); p = mix(p, uMoonP + side * .27, g); float l = length(p); p *= max(1.015, l) / l; vec4 q = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; float s = (.006 + .03 * pow(aR.z, 8.)) * uPx / max(-q.z, .1); gl_PointSize = clamp(s, 1.2, 22.); float cool = exp(-uT * (.22 + .25 * aR.w)); vec3 hot = mix(vec3(.75, .07, .01), vec3(4.6, 1.9, .5), cool * cool) * (.12 + cool); float lit = .25 + .75 * smoothstep(-.4, .5, dot(normalize(p), normalize(uSun))); c = vec4(hot + vec3(.17, .145, .125) * lit * (1. - cool), 1.) * smoothstep(0., .08, uT) * (1. - smoothstep(.9, 1., g)) * min(1., s * s); }`, fragmentShader: "in vec4 c; out vec4 o; void main(){ float d = length(gl_PointCoord - .5) * 2.; o = c * smoothstep(1., .55, d); }" })); spray.frustumCulled = false; front.add(spray);
-      const bolt = new K.Star(); bolt.set({ R: 0.012, col: [1, 0.72, 0.4], gain: 9, glow: 0, dot: 1, dotS: 0.05, spot: 0 }); front.add(bolt.g);
-      const S = { back, front, gas, labels: [], expo: 1, bloom: 0.07, fade: 1 }, mp = new T.Vector3(), cd = new T.Vector3(), up = new T.Vector3(0, 1, 0);
-      const face = (lon, camYaw) => camYaw - lon * Math.PI / 180;
-      S.frame = (t, cam, view) => {
-        S.labels.length = 0; S.white = 0; S.expo = 1; S.bloom = 0.07; const early = t < 13; gas.on = t < 24; sun.g.visible = early; E.g.visible = !early; rock.visible = t < 36; rock.material.uniforms.uHot.value = ease(12, 15, t); spray.visible = t > HIT - 0.02 && t < 51.5; bolt.g.visible = t > ROCK - 1.7 && t < ROCK; M.g.visible = false; sky.material.uniforms.uK.value = 0.7;
-        if (gas.on) gas.set({ uCloud: 0, uDisc: early ? 1 : 0.55 * (1 - ease(16, 24, t)), uHole: 0.10, uGap: ease(4, 12, t), uJet: 0, uShell: 0, uLight: K.hot(5400).map((c) => c * 5.5), uAmb: [0.12, 0.13, 0.16], uStop: 0 });
-        for (let i = 0; i < NR && rock.visible; i++) { const o = RO[i]; let r, a, y = o.y; if (early) { r = 0.32 + (o.r - 1.5) / 5.5 * 0.75; a = o.a + t * 0.10 * Math.pow(r, -1.5); vp.set(r * Math.cos(a), y * 0.05, r * Math.sin(a)); vs.setScalar(o.s * 0.055); } else { const k = K.clamp((t - o.f + 10) / 10, 0, 1); r = mix(o.r, 0.4, k * k); a = o.a + (t - 13) * 0.5 * o.v + k * k * 1.2; vp.set(r * Math.cos(a), y * (1 - k * 0.8), r * Math.sin(a)); vs.setScalar(t > o.f ? 0 : o.s * (1 - ease(32, 35.5, t))); } qq.setFromEuler(eu.set(t * o.v * 0.7 + o.w, t * 0.4 + o.a, 0)); rock.setMatrixAt(i, m4.compose(vp, qq, vs)); } if (rock.visible) rock.instanceMatrix.needsUpdate = true;
-        if (early) { gas.scale = 1; sun.g.position.set(0, 0, 0); sun.set({ R: 0.02, K: 5400, gain: 5, glow: 1, dot: 0.7, dotS: 0.28, t }); rock.material.uniforms.uSun.value.set(-0.6, 0.4, -0.7); view({ dist: key([[0, 2.0], [8, 1.35], [13, 0.92]], t), yaw: 0.5 + t * 0.02, pitch: key([[0, 0.5], [13, 0.16]], t), fov: 48, min: 0.5, max: 6 }); S.expo = 1.05; S.bloom = 0.09; S.fade = ease(0, 2, t) * (1 - ease(12, 13, t)); return; }
-        gas.scale = 9; du.uPx.value = cam.__h / (2 * Math.tan(cam.fov * Math.PI / 360));
-        /* the camera */
-        const yaw = key([[13, 0.3], [37, 0.55], [50, 0.9], [74, 1.2], [110, 1.55], [147, 1.9], [171, 2.2], [178, 2.35], [192, 2.75]], t); view({ at: [-0.42 * ease(13, 16, t) * (cam.aspect > 1.2 ? 1 : 0) * Math.cos(yaw), 0, 0.42 * (cam.aspect > 1.2 ? 1 : 0) * Math.sin(yaw)], dist: key([[13, 5.2], [28, 4.6], [35, 6.2], [41, 6.6], [50, 5.4], [62, 3.6], [74, 3.3], [97, 3.5], [112, 3.3], [146, 3.2], [149, 3.0], [156, 3.6], [171, 3.4], [181, 3.0], [192, 2.7]], t), yaw, pitch: key([[13, 0.25], [37, 0.32], [50, 0.24], [74, 0.12], [112, 0.18], [149, 0.28], [171, 0.3], [192, 0.42]], t), fov: 42, min: 1.35, max: 26 });
-        /* light: from the left of the picture; at the very end it goes behind */
-        const s = yaw + key([[13, -0.95], [97, -0.8], [146, -0.62], [171, -0.7], [180, -2.35], [192, -2.5]], t); E.sun.set(Math.sin(s), 0.32, Math.cos(s)); M.sun.copy(E.sun); du.uSun.value.copy(E.sun); rock.material.uniforms.uSun.value.copy(E.sun);
-        /* the land: two maps that fade into each other */
-        let i = 0; while (i + 1 < MAPS.length && MAPS[i + 1][0] <= t) i++; const A = MAPS[i], B = MAPS[Math.min(i + 1, MAPS.length - 1)]; E.set({ uA: land[A[1]], uB: land[B[1]], uMix: A === B || t < A[0] ? 0 : ease(A[0] + (B[0] - A[0]) * 0.15, B[0], t) });
-        const lava = key([[13, 0.86], [30, 0.62], [HIT, 0.66], [HIT + 0.8, 1.12], [46, 0.95], [55, 0.48], [62, 0.20], [68, 0.05], [71, 0]], t), snow = ease(97, 102.5, t) * (1 - ease(107, 111, t)), ice = ease(162.5, 166, t) * (1 - ease(167.5, 171, t)), dark = ease(ROCK + 0.6, ROCK + 3, t) * (1 - ease(155, 159, t)), haze = ease(72, 77, t) * (1 - ease(85, 91, t)), warm = ease(119, 135, t) * (1 - ease(150, 164, t));
-        E.set({ uLava: lava, uSea: -0.12 * ice + 0.0, uVeg: ease(113, 121, t), uHeat: [27 + 4 * warm - 47 * snow - 6 * ice, mix(mix(45, 30, warm), 46, ice) - 6 * snow], uDry: 0, uReal: ease(168, 171.5, t), uCloud: key([[56, 0], [62, 1.05], [68, 0.95], [74, 0.55], [97, 0.5], [103, 0.22], [110, 0.5], [150, 0.5], [153, 0.95], [159, 0.5], [166, 0.42], [192, 0.5]], t), uCloudC: [1 - 0.55 * dark, 1 - 0.65 * dark - 0.16 * haze, 1 - 0.75 * dark - 0.42 * haze], uAir: haze + dark > 0.001 ? [mix(0.26, 0.85, Math.max(haze, dark * 0.5)), mix(0.5, 0.42, haze), mix(1, 0.16, Math.max(haze, dark * 0.8))] : [0.26, 0.5, 1], uAirK: key([[13, 0.1], [55, 0.25], [66, 1], [192, 1]], t) * (1 - 0.4 * dark), uHaze: 0.62 * haze + 0.35 * dark + 0.25 * ease(56, 62, t) * (1 - ease(66, 72, t)), uSunK: 1.95 - 1.35 * dark, uWater: [mix(0.008, 0.012, haze), mix(0.034, 0.065, haze), mix(0.085, 0.045, haze)], uShoal: [0.03, 0.20, mix(0.22, 0.12, haze)], uCity: ease(172, 180, t), uAmb: 0.010 + 0.004 * dark });
-        /* which side is seen */
-        const LON = [[84, -20], [97, 0], [111, 60], [121, 0], [128, 10], [136, -10], [143, -30], [148, -62], [156, -55], [161, 65], [166, 15], [171, 60], [180, 100], [192, 108]]; E.spin.rotation.y = t < 84 ? face(-20, yaw) + (t - 84) * 0.05 : face(key(LON, t), yaw); E.g.scale.setScalar(t < 30 ? key([[13, 0.62], [30, 0.95]], t) : 1);
-        E.set({ uHit: t < 120 ? [Math.sin(0.55 + 0.9), 0.25, Math.cos(0.55 + 0.9), 0] : [0, 0, 0, 0] });
-        if (t > ROCK - 0.01 && t < 156) { const la = 22 * Math.PI / 180, lo = -75 * Math.PI / 180, q = t - ROCK; E.u.uHit.value.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo), 1.5 * Math.exp(-q * 0.62)); E.u.uRing.value = 0.06 + q * 0.42; S.white = 0.55 * Math.exp(-q * 3.2); }
-        if (bolt.g.visible) { const la = 22 * Math.PI / 180, lo = -75 * Math.PI / 180 + E.spin.rotation.y, q = (ROCK - t) / 1.7; vp.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)); cd.set(Math.sin(yaw - 1.2), 0.9, Math.cos(yaw - 1.2)); bolt.g.position.copy(vp).multiplyScalar(1.0).addScaledVector(cd, q * 1.8); }
-        /* Theia, then the Moon */
-        const side = yaw + 1.05; cd.set(Math.sin(0.55 + 1.05), 0.22, Math.cos(0.55 + 1.05)).normalize(); du.uDir.value.copy(cd); du.uT.value = Math.max(0, t - HIT); const ma = side + (t - 50) * 0.018, md = key([[HIT, 2.6], [50, 2.7], [62, 3.4], [74, 6], [110, 9], [192, 14]], t); mp.set(Math.sin(ma) * md, 0.10 * md, Math.cos(ma) * md); if (t < 50) { const a0 = 0.9 + 1.05 - (50 - t) * 0.10; mp.set(Math.sin(a0) * md, 0.12 * md, Math.cos(a0) * md); } du.uMoonP.value.copy(mp);
-        if (t > 28 && t < HIT) { const q = HIT - t; M.g.visible = true; M.g.position.copy(cd).multiplyScalar(1.38 + q * 0.62).add(vp.set(0, q * q * 0.012, 0)); M.g.scale.setScalar(0.53); M.set({ uLava: 0.50 + 0.2 * ease(33, 37, t), uSunK: 3, uRock: 1 }); }
-        else if (t > 44 && t < 176) { M.g.visible = true; M.g.position.copy(mp); M.g.scale.setScalar(0.27 * ease(44, 51, t)); M.set({ uLava: key([[44, 0.8], [52, 0.5], [60, 0.18], [68, 0]], t), uSunK: 3 }); M.spin.rotation.y = ma + Math.PI; }
-        if (t >= HIT) S.white = Math.max(S.white, t < 60 ? 0.85 * Math.exp(-(t - HIT) * 2.4) : 0); if (t > 34 && t < 36.8) S.labels.push([M.g.position, 0.55, L("Theia", "Theia")]); if (t > 51 && t < 70) S.labels.push([M.g.position, 0.30, L("Mặt Trăng", "The Moon")]);
-        E.frame(cam, t); M.frame(cam, t); S.fade = ease(13, 14, t) * (1 - ease(189.5, 192, t)); void up;
+      const F = FX(), ids = [...new Set(MAPS.map((m) => m[1]))], land = {}; await Promise.all(ids.map(async (i) => { land[i] = await (typeof i === "string" ? G.made(+i[1]) : G.land(i)); })); const [day, night, md] = await Promise.all([...["earth_day_2k.webp", "earth_night_2k.webp"].map((n) => G.pic("./assets/planets/" + n)), F.models(low)]); const moonMip = await new Promise((ok, no) => new T.TextureLoader().load("./assets/planets/moon_2k.jpg", (x) => { x.wrapS = T.RepeatWrapping; ok(x); }, undefined, no));
+      const back = new T.Scene(), front = new T.Scene(), sky = K.stars(low ? 3500 : 6500, 21), gas = new K.Gas(), sun = new K.Star(), dust = F.dustSky(), E = new G.Globe(), M = new G.Globe({ moon: true }), Th = new G.Globe(); gas.steps = low ? 26 : 44; back.add(dust, sky, sun.g); front.add(E.g, M.g, Th.g);
+      E.set({ uDay: day, uNight: night, uBase: [0.035, 0.029, 0.027] }); M.set({ uMoon: moonMip, uAirK: 0, uBase: [0.05, 0.043, 0.04] }); Th.set({ uA: land.m1, uB: land.m1, uSea: -6, uVeg: 0, uCloud: 0, uHeat: [90, 0], uBase: [0.055, 0.040, 0.036], uDay: day, uNight: night });
+      const rnd = K.rng(5), add = (...o) => { for (const x of o) front.add(x); return o[0]; };
+      /* rocks of the young disc */
+      const discMat = F.rockMat(md.rocks); Object.assign(discMat.uniforms.uPoint, { value: 0 }); discMat.uniforms.uLight.value.set(4.6, 3.1, 1.9); discMat.uniforms.uRim.value.set(1.5, 0.75, 0.3); discMat.uniforms.uFill.value.set(0.045, 0.030, 0.028); discMat.uniforms.uFogC.value.set(0.075, 0.038, 0.02); discMat.uniforms.uFogK.value = 0.35;
+      const per = low ? 36 : 70, disc = [0, 1, 2, 3].map((k) => new F.Swarm(md.geo["rock" + k], discMat, per)), DR = Array.from({ length: per * 4 }, (_, i) => ({ x: rnd(), y: rnd() * 2 - 1, z: rnd(), s: 0.0035 + 0.017 * Math.pow(rnd(), 5), v: 0.004 + 0.014 * rnd(), w: 0.15 + 0.7 * rnd() })); add(...disc.map((d) => d.mesh));
+      const grains = add(F.stream(low ? 7000 : 14000));
+      /* bodies that fall on the growing Earth */
+      const rockM = F.rockMat(md.rocks), heroM = F.rockMat(md.hero), inc = new F.Swarm(md.geo.rock0, rockM, 8), incT = add(F.trail(low ? 700 : 1600)), ej = [0, 1, 2].map((i) => add(F.ejecta(low ? 2600 : 5000, 60 + i))); add(inc.mesh);
+      const IMP = [[14.6, -0.25, 0.35], [16.8, 0.55, 0.05], [19, -0.05, -0.22], [21.2, 0.75, 0.42], [23.2, -0.6, 0.05], [25, 0.2, 0.25], [26.8, -0.35, -0.3], [28.6, 0.5, 0.12]];
+      /* the great blow */
+      const spray = add(F.theia(low ? 30000 : 52000)), blast = add(F.blast(low ? 500 : 900)), flash = add(F.flare()), flash2 = add(F.flare()), fm = F.fragMat(), frags = Array.from({ length: 16 }, (_, i) => add(new T.Mesh(md.geo["frag" + i], fm))), FR = frags.map(() => ({ r: 1.5 + rnd() * 1.9, a: rnd() - 0.5, h: rnd() - 0.5, s: 0.20 + 0.26 * rnd() * rnd(), d: rnd() * 0.8, w: 0.6 + rnd() * 1.6 }));
+      const nd = low ? 40 : 80, deb = [1, 3].map((k) => new F.Swarm(md.geo["rock" + k], rockM, nd)), DB = Array.from({ length: nd * 2 }, () => ({ r: 1.5 + rnd() * 2.2, a: rnd() - 0.5, h: rnd() - 0.5, s: 0.010 + 0.045 * Math.pow(rnd(), 3), d: rnd() * 1.4, w: 0.5 + rnd() * 2 })); add(...deb.map((d) => d.mesh));
+      const lets = new F.Swarm(md.geo.rock2, rockM, 6), disk = add(F.sheet()); add(lets.mesh);
+      /* volcanoes (ride on the turning globe) */
+      const smoke = F.plumes(low ? 5000 : 9000, 5); E.spin.add(smoke);
+      /* the asteroid */
+      const hero = new F.Swarm(md.geo.hero, heroM, 1), astT = add(F.trail(low ? 1800 : 3600)), curtain = add(F.ejecta(low ? 9000 : 18000, 91)); add(hero.mesh);
+      /* tonight */
+      const glow = F.aurora(); E.spin.add(glow);
+
+      const S = { back, front, gas, labels: [], expo: 1, bloom: 0.07, fade: 1 };
+      const up = new T.Vector3(0, 1, 0), p = new T.Vector3(), q = new T.Vector3(), o = new T.Vector3(), mp = new T.Vector3(), cp = new T.Vector3(), cf = new T.Vector3(), cr = new T.Vector3(), cu = new T.Vector3(), qa = new T.Quaternion(), qb = new T.Quaternion(), m1 = new T.Matrix4(), m2 = new T.Matrix4();
+      const dirAz = (out, az, el) => out.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+      const geoDir = (out, lat, lon) => dirAz(out, lon * D, lat * D);
+      /* slow turn of the camera round the world; all layouts are laid out from it */
+      const Y = (t) => key([[13, 0.3], [30, 0.5], [52, 0.62], [62, 0.9], [74, 1.1], [110, 1.5], [145.5, 1.9], [171, 2.3], [192, 2.6]], t);
+      const LON = [[84, 150], [96.5, 170], [97, 170], [97.02, 10], [109, 40], [112, 8], [118, -4], [121, 0], [131, 14], [134, -5], [145.5, -40]], AFTER = [[157.5, -48], [160, 58], [164.5, 80], [166, -55], [170.5, -40], [172.5, 80], [177, 115]];
+      const HITAZ = Y(HIT), YUC = -75, spinAt = (t) => { if (t < 84) return Y(t) - 150 * D + (t - 84) * 0.05; if (t < 145.5) return Y(t) - key(LON, t) * D; if (t < 157.5) return Y(ROCK) - (aspect < 1 ? 0.62 : 0.92) - YUC * D + (t - ROCK) * 0.012; return Y(t) - key(AFTER, t) * D; };
+      /* the great blow: where the two worlds touch, and how Theia comes */
+      const CD = dirAz(new T.Vector3(), HITAZ + 1.12, 0.18), TG = new T.Vector3().crossVectors(up, CD).normalize(), VIN = new T.Vector3().copy(CD).multiplyScalar(-0.72).addScaledVector(TG, 0.69).normalize(), A0 = Math.atan2(CD.x, CD.z);
+      const theiaAt = (out, age) => { out.copy(CD).multiplyScalar(1.50); if (age < 0) out.addScaledVector(VIN, age * 0.17 + age * age * -0.006); else out.addScaledVector(VIN, 0.55 * (1 - Math.exp(-age * 1.1))).addScaledVector(CD, -0.22 * age); return out; };
+      const moonAt = (out, t) => { const a = HITAZ + 1.0 + (t - 50) * (t < 50 ? 0.085 : 0.018), r = key([[HIT, 2.75], [52, 2.75], [62, 3.4], [74, 6]], t); return out.set(Math.sin(a) * r, 0.14 * r, Math.cos(a) * r); };
+      /* a camera given as: what it looks at, how far, from which side; near = do not step back on tall screens */
+      let aspect = 1;
+      const aim = (cam, view, c) => {
+        aspect = cam.aspect; const tall = K.clamp(0.92 / cam.aspect, 1, 1.75), dist = c.dist * mix(tall, 1, c.near || 0), fov = (c.fov || 42) * (cam.aspect < 0.8 ? 1 + 0.12 * (c.near || 0) : 1);
+        view({ at: c.at, dist, yaw: c.yaw, pitch: c.pitch, fov, near: 1, min: 0.3, max: 60, far: 900 }); cam.rotateX(-Math.atan(2 * (c.shift == null ? 0.07 : c.shift) * Math.tan(fov * D / 2))); cam.updateMatrixWorld(true);
+        /* the same place without the hand's turning: things are laid out from it */
+        dirAz(q, c.yaw, c.pitch); cp.set(...c.at).addScaledVector(q, dist); cf.copy(q).negate(); cr.crossVectors(cf, up).normalize(); cu.crossVectors(cr, cf);
+      };
+      const fromCam = (out, right, upward, ahead) => out.copy(cp).addScaledVector(cr, right).addScaledVector(cu, upward).addScaledVector(cf, ahead);
+      /* globe shots between 62 and 177: t, distance, pitch, height looked at, near, sun azimuth from the camera, sun height */
+      const SHOT = [[62, 3.6, 0.26, 0, 0, -1.7, 0.30], [73, 3.3, 0.2, 0, 0, -1.35, 0.3], [75.5, 3.3, 0.24, 0.05, 0.15, -0.95, 0.3], [87, 3.0, 0.2, 0.08, 0.2, -0.85, 0.3], [89.5, 3.4, 0.2, 0, 0, -0.75, 0.3], [96.5, 3.3, 0.22, 0, 0, -0.8, 0.3], [98.8, 2.75, 0.36, 0.2, 0.4, -1.25, 0.2], [109, 2.55, 0.42, 0.22, 0.4, -1.1, 0.24], [111.5, 2.9, 0.02, 0.1, 0.2, -0.85, 0.32], [118, 3.2, -0.04, 0, 0, -0.8, 0.32], [120.5, 3.7, 0.2, 0, 0, -0.75, 0.32], [131, 3.4, 0.24, 0, 0, -0.85, 0.3], [134, 2.7, 0.34, 0.22, 0.4, -1.05, 0.28], [145.5, 2.6, 0.38, 0.22, 0.4, -0.9, 0.3],
+        [157.5, 3.8, 0.22, 0, 0, -1.3, 0.35], [160, 3.25, 0.3, 0, 0, -0.7, 0.3], [163.5, 3.1, 0.3, 0, 0, -0.7, 0.3], [166.2, 3.0, 0.82, 0, 0, -0.9, 0.3], [170.5, 3.0, 0.86, 0, 0, -0.8, 0.3], [172.8, 3.45, 0.3, 0, 0, -0.7, 0.3], [177, 3.0, 0.24, 0, 0, -0.9, 0.25]].map((r) => [r[0], r.slice(1)]);
+      const sunDir = (az, h) => { E.sun.set(Math.sin(az), h, Math.cos(az)).normalize(); M.sun.copy(E.sun); Th.sun.copy(E.sun); };
+      const CUTS = [13, 30, 52, 62, 97, 145.5, 177];
+
+      S.frame = (t, cam, view, s) => {
+        if (s == null) s = t; aspect = cam.aspect;
+        S.labels.length = 0; S.white = 0; S.expo = 1; S.bloom = 0.07; flash.material.depthTest = flash2.material.depthTest = false;
+        const early = t < 13, sway = 0.025 * Math.sin(s * 0.11);
+        let dip = 1; for (const c of CUTS) dip *= ease(0.04, 0.55, Math.abs(t - c)); S.fade = ease(0, 1.4, t) * (1 - ease(189.8, 192, t)) * dip;
+        /* everything off, then each shot turns on what it uses */
+        for (const x of [E.g, M.g, Th.g, inc.mesh, incT, spray, blast, flash, flash2, smoke, hero.mesh, astT, curtain, glow, grains, ...ej, ...frags, lets.mesh, disk, ...disc.map((d) => d.mesh), ...deb.map((d) => d.mesh)]) x.visible = false;
+        gas.on = t < 13; sun.g.visible = early; sky.material.uniforms.uK.value = 0.7; E.spin.quaternion.identity(); E.g.scale.setScalar(1); E.g.quaternion.identity(); M.set({ uLod: 0 });
+        dust.visible = t < 52; dust.u.uT.value = s; dust.u.uK.value = t < 13 ? 0.22 : t < 30 ? 0.30 : 0.26;
+        const px = () => cam.__h / (2 * Math.tan(cam.fov * D / 2)), pts = (x, sunv) => { x.visible = true; x.u.uPx.value = px(); x.u.uT.value = s; x.u.uSun.value.copy(sunv || E.sun); };
+
+        /* ---------- 1: the disc ---------- */
+        if (early) {
+          const ya = 0.5 + t * 0.028 + sway, off = 0.30 * Math.min(1.2, cam.aspect); aim(cam, view, { at: [Math.cos(ya) * off, 0, -Math.sin(ya) * off], dist: key([[0, 1.75], [13, 1.12]], t), yaw: ya, pitch: key([[0, 0.30], [13, 0.17]], t), fov: 50, near: 0.6 });
+          discMat.uniforms.uSun.value.copy(cr).multiplyScalar(-0.95).addScaledVector(cu, 0.45).addScaledVector(cf, 0.1).normalize();
+          gas.scale = 1; gas.set({ uCloud: 0, uDisc: 0.55, uHole: 0.10, uGap: ease(5, 12, t) * 0.7, uJet: 0, uShell: 0, uLight: K.hot(5200).map((c) => c * 3.4), uAmb: [0.07, 0.07, 0.10], uStop: 0 });
+          sun.g.position.set(0, 0, 0); sun.set({ R: 0.022, K: 5200, gain: 5, glow: 1, dot: 0.75, dotS: 0.3, t: s });
+          pts(grains); grains.u.uO.value.copy(cp); grains.u.uX.value.copy(cr); grains.u.uY.value.copy(cu); grains.u.uZ.value.copy(cf); discMat.uniforms.uT.value = s; dust.u.uSun.value.set(-Math.sin(ya), 0.05, -Math.cos(ya));
+          const wide = Math.min(1.3, Math.max(0.6, cam.aspect));
+          disc.forEach((sw, k) => { sw.mesh.visible = true; for (let i = 0; i < per; i++) { const d = DR[k * per + i]; let depth = 0.14 + 1.5 * d.z * d.z, x = (((d.x + s * d.v * (0.5 + 0.2 / depth)) % 1) + 1) % 1 - 0.5, y = d.y * Math.abs(d.y) * (0.04 + depth * 0.36), size = d.s * (0.6 + depth * 0.7), across = x * (0.2 + depth * 1.9);
+            /* one boulder and two companions pass very close */
+            if (k === 0 && i === 0) { depth = 0.40 - t * 0.006; across = (0.17 - t * 0.017) * wide; y = 0.055 - t * 0.0025; size = 0.040; } else if (k === 1 && i === 0) { depth = 0.66; across = (-0.33 + t * 0.012) * wide; y = -0.015; size = 0.034; } else if (k === 2 && i === 0) { depth = 0.9; across = (0.12 + t * 0.008) * wide; y = 0.17; size = 0.03; }
+            fromCam(p, across, y, depth); sw.put(i, p, size, s * d.w * 0.35, d.x * 9, 0); } sw.done(); });
+          S.expo = 0.95; S.bloom = 0.085; return;
+        }
+        gas.on = false; E.g.visible = true;
+
+        /* ---------- the state of the Earth ---------- */
+        const lava = key([[13, 0.95], [28, 0.72], [HIT, 0.66], [HIT + 0.8, 1.15], [46, 1.0], [52, 0.50], [60.5, 0.34], [62.5, 0.12], [65, 0]], t), snow = ease(96.9, 99.5, t) * (1 - ease(108.8, 111.6, t)), ice = ease(164.6, 166.4, t) * (1 - ease(168.6, 171, t)), haze = ease(72, 76, t), warm = ease(119, 135, t) * (1 - ease(150, 164, t)), dark = ease(ROCK + 0.8, ROCK + 4, t) * (1 - ease(157.5, 161.5, t)), steam = ease(56, 63, t) * (1 - ease(67, 73, t));
+        const orange = t < 97 ? haze : 0, clearing = t > 88.6 ? ease(89, 95.5, t) : 0, hz = t < 97 ? 0.40 * haze * (1 - ease(95.5, 96.5, t)) : 0;
+        let i = 0; while (i + 1 < MAPS.length && MAPS[i + 1][0] <= t) i++; const A = MAPS[i], B = MAPS[Math.min(i + 1, MAPS.length - 1)];
+        E.set({ uA: land[A[1]], uB: land[B[1]], uMix: A === B || t < A[0] ? 0 : ease(A[0] + (B[0] - A[0]) * 0.15, B[0], t), uLava: lava,
+          uSea: t < 74 ? mix(-5.6, -0.25, ease(62.6, 73, t)) : t < 97 ? -1.0 : -0.12 * ice, uVeg: ease(113, 121, t), uHeat: [27 + 4 * warm - 47 * snow - 6 * ice, mix(mix(45, 30, warm), 46, ice) - 6 * snow], uDry: 0, uReal: ease(169, 172, t),
+          uCloud: key([[56, 0], [62, 0.9], [69, 0.9], [74, 0.55], [97, 0.55], [103, 0.24], [110, 0.52], [145.5, 0.52], [157.5, 0.55], [166, 0.42], [192, 0.52]], t), uCloudC: [1 - 0.55 * dark - 0.1 * steam, 1 - 0.65 * dark - 0.14 * haze * (1 - clearing) - 0.1 * steam, 1 - 0.75 * dark - 0.36 * haze * (1 - clearing) - 0.08 * steam],
+          uAir: [mix(0.24, 0.85, Math.max(orange * (1 - clearing), dark * 0.5)), mix(0.48, 0.42, orange * (1 - clearing)), mix(1, 0.16, Math.max(orange * (1 - clearing), dark * 0.8))], uAirK: key([[13, 0.14], [52, 0.3], [66, 1], [192, 1]], t) * (1 - 0.4 * dark), uHaze: hz + 0.16 * steam + 0.12 * dark,
+          uSunK: key([[13, 2.3], [97, 2.2], [101, 1.65], [107, 1.7], [112, 2.0], [192, 2.0]], t) - 1.1 * dark, uWater: [mix(0.007, 0.012, haze * (1 - clearing)), mix(0.030, 0.060, haze * (1 - clearing)), mix(0.080, 0.045, haze * (1 - clearing))], uShoal: [0.028, mix(0.17, 0.20, haze * (1 - clearing)), mix(0.22, 0.10, haze * (1 - clearing))], uCity: ease(176, 179, t), uAmb: 0.010 + 0.004 * dark + 0.035 * ease(60, 64, t) * (1 - ease(71.5, 74.5, t)),
+          uSnow: snow, uRust: ease(89.5, 93.5, t) * (1 - ease(97, 99, t)), uAlgae: ease(75, 80, t) * (1 - ease(89, 94, t)), uStorm: ease(60, 64, t) * (1 - ease(71.5, 74.5, t)), uSheet: ice, uSpark: t > 171 ? 1 : 0, uFireK: 0, uVeilK: 0, uRing: 0, uHit: [0, 1, 0, 0], uSweep: [0, 1, 0, -2] });
+        for (const v of E.u.uImp.value) v.w = -1;
+        /* under the veil the world goes dark, cold and still */
+        const cold = ease(153.2, 156.4, t) * (1 - ease(157.6, 160.5, t)); if (cold > 0) E.set({ uSunK: E.u.uSunK.value * (1 - 0.5 * cold), uAirK: E.u.uAirK.value * (1 - 0.3 * cold) });
+        if (t < 145.5 || t >= 157.5) E.spin.rotation.y = spinAt(t); else E.spin.rotation.y = spinAt(t);
+        const geo = (out, w) => out.copy(w).applyAxisAngle(up, -E.spin.rotation.y);
+
+        /* ---------- 2: the Earth grows ---------- */
+        if (t < 30) {
+          const yaw = Y(t) + sway, size = key([[13, 0.66], [29, 0.97]], t); E.g.scale.setScalar(size);
+          aim(cam, view, { at: [0, 0, 0], dist: key([[13, 3.5], [22, 3.9], [30, 4.3]], t), yaw, pitch: key([[13, 0.22], [30, 0.30]], t), near: 0.2 }); sunDir(Y(t) - 1.2, 0.3); dust.u.uSun.value.copy(E.sun); rockM.uniforms.uSun.value.copy(E.sun); rockM.uniforms.uRim.value.set(1.6, 0.5, 0.12); rockM.uniforms.uFill.value.set(0.20, 0.08, 0.035); rockM.uniforms.uT.value = s;
+          inc.mesh.visible = true; let slot = 0, live = -1;
+          for (let k = 0; k < IMP.length; k++) { const [ti, off, el] = IMP[k], age = t - ti, spin = spinAt(ti); dirAz(p, Y(ti) + off, el); o.copy(p).applyAxisAngle(up, -spin); if (age >= 0 && age < 7) E.u.uImp.value[k % 6].set(o.x, o.y, o.z, age);
+            p.copy(o).applyAxisAngle(up, E.spin.rotation.y);
+            /* the body on its way in */
+            const way = (t - ti + 2.2) / 2.2; const R = dirAz(q, Y(ti) + off + (k % 2 ? 1.0 : -1.0), el + (k % 3 === 0 ? 0.55 : -0.1)); if (way > 0 && way < 1) { const from = o.copy(R).multiplyScalar(2.6 * size).addScaledVector(p, size); const at = from.clone().lerp(p.clone().multiplyScalar(size), way * way * 0.5 + way * 0.5); inc.put(k, at, 0.065 + 0.04 * (k % 3 === 0 ? 1 : 0), s * 2.2, k + 1.3, 0.25 + 0.6 * ease(0.6, 1, way)); live = k; pts(incT); incT.u.uA.value.copy(from); incT.u.uC.value.copy(p).multiplyScalar(size); incT.u.uB.value.copy(from).add(incT.u.uC.value).multiplyScalar(0.5); incT.u.uU.value = way * way * 0.5 + way * 0.5; incT.u.uLen.value = 0.28; incT.u.uW.value = 0.045; incT.u.uK.value = 0.55 + 0.45 * ease(0.5, 1, way); } else inc.hide(k);
+            if (age >= 0 && age < 3.4 && slot < 3) { const e = ej[slot++]; pts(e); e.u.uP.value.copy(p); e.u.uAge.value = age; e.u.uSize.value = k % 3 === 0 ? 1.35 : 1.0; e.u.uCool.value = 0.75; e.u.uR.value = 1; e.scale.setScalar(size); if (age < 0.7) { const f = slot % 2 ? flash : flash2; f.visible = true; f.position.copy(p).multiplyScalar(size * 1.04); f.u.uS.value = 0.5; f.u.uK.value = 1.3 * Math.exp(-age * 5); f.u.uC.value.set(1, 0.72, 0.4); } }
+          }
+          void live; inc.done(); S.expo = 1.02;
+        }
+        /* ---------- 3: Theia ---------- */
+        else if (t < 52) {
+          dust.u.uSun.value.copy(dirAz(o, HITAZ + Math.PI - 0.5, 0.02));
+          const age = t - HIT, yaw = HITAZ + (t - HIT) * 0.006 + sway * 0.6; moonAt(mp, t);
+          /* before the blow the frame is fitted to the two bodies; after it the camera pulls back to watch the ring */
+          theiaAt(o, age); const k = 1 - ease(-0.3, 1.6, age), rx = Math.cos(yaw), rz = -Math.sin(yaw), side = o.x * rx + o.z * rz, mid = (side + 0.55 - 1.05) / 2, half = (side + 0.55 + 1.05) / 2, tv = Math.tan(21 * D), fit = Math.max(half / (0.86 * tv * cam.aspect), 1.0 / (0.58 * tv));
+          const at = key([[30, [CD.x * 0.6, 0.1, CD.z * 0.6]], [39.5, [CD.x * 0.6, 0.1, CD.z * 0.6]], [43.5, [0, 0, 0]], [48.5, [0, 0, 0]], [52, [mp.x * 0.42, mp.y * 0.42, mp.z * 0.42]]], t), tall = cam.aspect < 1 ? 1 + 0.75 * Math.min(1, (1 - cam.aspect) * 2) : 1;
+          const far = key([[37, 5.4], [40, 5.6], [44, 8.0], [48.5, 7.0], [52, 6.6]], t) * (cam.aspect < 1 ? tall * 0.96 : 1), atK = [mix(at[0], rx * mid + o.x * 0.04, k), mix(at[1], o.y * 0.5, k), mix(at[2], rz * mid + o.z * 0.04, k)];
+          aim(cam, view, { at: atK, dist: mix(far, fit, k), yaw, pitch: key([[30, 0.16], [37, 0.17], [40, 0.28], [44.5, 0.55], [48, 0.45], [52, 0.2]], t), near: 1, fov: 42 });
+          sunDir(HITAZ - 0.62, 0.34); rockM.uniforms.uSun.value.copy(E.sun); rockM.uniforms.uRim.value.set(1.2, 0.5, 0.15); rockM.uniforms.uFill.value.set(0.14, 0.07, 0.04); rockM.uniforms.uT.value = s;
+          /* Theia coming, then sinking into the Earth */
+          const pull = ease(-4.5, 0, age) * (1 - ease(0, 0.9, age));
+          if (age < 2.3) { Th.g.visible = true; const k2 = ease(0, 2.0, age); theiaAt(Th.g.position, age);
+            const r = 0.55 * (1 - 0.75 * ease(0.3, 2.3, age)); q.copy(Th.g.position).normalize(); Th.g.quaternion.setFromUnitVectors(p.set(0, 0, 1), q); Th.g.scale.set(r * (1 + 0.55 * k2 - 0.09 * pull), r * (1 + 0.45 * k2 - 0.09 * pull), r * (1 - 0.45 * k2 + 0.25 * pull)); Th.set({ uLava: key([[30, 0.30], [36, 0.46], [HIT + 0.5, 1.15]], t), uOld: 1 - ease(-0.5, 0.6, age), uSunK: 2.6, uAirK: 0.16, uAir: [0.8, 0.45, 0.25], uHit: [0, 0, 1, 0] });
+            /* the side that meets the Earth heats first */
+            if (age > -1.6) { q.copy(CD).negate().applyQuaternion(qa.copy(Th.g.quaternion).invert()); Th.u.uHit.value.set(q.x, q.y, q.z, 0.30 * ease(-1.6, 0, age) + 0.8 * ease(0, 0.4, age)); Th.set({ uRing: Math.max(0, age) * 1.2 }); } }
+          /* the Earth is drawn out towards Theia too (its ground keeps its place) */
+          if (pull > 0.001) { q.copy(Th.g.position).normalize(); E.g.quaternion.setFromUnitVectors(p.set(0, 0, 1), q); E.g.scale.set(1 - 0.045 * pull, 1 - 0.045 * pull, 1 + 0.12 * pull); E.spin.quaternion.setFromAxisAngle(up, E.spin.rotation.y).premultiply(qb.copy(E.g.quaternion).invert()); }
+          if (age > 0) {
+            geo(o, CD); E.u.uHit.value.set(o.x, o.y, o.z, 1.5 * Math.exp(-age * 0.20)); E.set({ uRing: 0.05 + age * 0.52 });
+            S.white = 0.14 * Math.exp(-age * 7); flash.visible = age < 2.5; flash.position.copy(CD).multiplyScalar(1.16); flash.u.uS.value = 2.0 + age * 0.6; flash.u.uK.value = 2.0 * Math.exp(-age * 2.3) * ease(0, 0.08, age); flash.u.uC.value.set(1, 0.74, 0.45); flash.u.uRay.value = 0.6;
+            pts(blast); blast.u.uC.value.copy(CD).multiplyScalar(1.05); blast.u.uAge.value = age; blast.u.uSize.value = 1.25; blast.visible = age < 6;
+            pts(spray); spray.u.uT.value = age; spray.u.uC.value.copy(CD); spray.u.uMoonP.value.copy(mp); spray.u.uA0.value = A0;
+            fm.uniforms.uSun.value.copy(E.sun); fm.uniforms.uT.value = s; fm.uniforms.uHeat.value = Math.exp(-age * 0.11);
+            const orbit = (out, d, lag) => { const a1 = Math.max(0, age - lag), grow = 1 - Math.exp(-a1 * 0.75), rad = 1.08 + (d.r - 1.08) * grow + 0.8 * a1 * Math.exp(-a1 * 0.9) * (d.h + 0.5), a = A0 + d.a * 0.7 + 2.9 * Math.pow(1 + (d.r - 1) * 0.55, -1.5) * a1 + d.a * 1.1 * grow, h = d.h * (0.95 * Math.exp(-a1 * 0.32) + 0.08); return out.set(Math.sin(a) * rad, h + CD.y * Math.exp(-a1 * 0.8), Math.cos(a) * rad); };
+            frags.forEach((m, k) => { const d = FR[k], gone = ease(7.5 + d.d * 3, 10.5 + d.d * 3, age); m.visible = age > d.d * 0.5 && gone < 1; if (!m.visible) return; orbit(m.position, d, d.d * 0.5); m.scale.setScalar(d.s * (1 - gone) * ease(0, 0.5, age - d.d * 0.5)); m.rotation.set(k + s * d.w * 0.5, k * 2.3 + s * d.w * 0.33, k * 0.7); });
+            deb.forEach((sw, k) => { sw.mesh.visible = true; for (let j = 0; j < nd; j++) { const d = DB[k * nd + j], gone = ease(8 + d.d * 2.5, 12 + d.d * 2.5, age), on = age > d.d; if (!on || gone >= 1) { sw.hide(j); continue; } orbit(p, d, d.d); sw.put(j, p, d.s * (1 - gone) * ease(0, 0.6, age - d.d), s * d.w, j + k * 31, Math.exp(-(age - d.d) * 0.22)); } sw.done(); });
+          }
+          /* the glowing sheet close in */
+          if (age > 2.2) { disk.visible = true; disk.u.uK.value = ease(2.4, 5.5, age) * (1 - 0.6 * ease(9.5, 13, age)) * (1 - ease(13, 15, age)); disk.u.uAge.value = age; disk.u.uMoonP.value.copy(mp); disk.u.uSun.value.copy(E.sun); }
+          /* moonlets grow in the ring and join, one after another */
+          const um = spray.u.uM.value; let got = 0; lets.mesh.visible = true;
+          for (let k = 0; k < 6; k++) { const tm = 7.2 + k * 1.15, r = 2.15 + 0.19 * ((k * 3) % 6), a = A0 + 1.6 + k * 1.9 + 2.9 * Math.pow(r, -1.5) * (age - 4), g = ease(tm - 2.2, tm, age); p.set(Math.sin(a) * r, 0.05 * Math.sin(k * 7), Math.cos(a) * r).lerp(mp, g * g); um[k].set(p.x, p.y, p.z, tm); got += ease(tm - 0.25, tm + 0.25, age);
+            if (age > 3.6 + k * 0.3 && age < tm) lets.put(k, p, (0.11 + 0.045 * ((k * 5) % 3)) * ease(3.6 + k * 0.3, 6 + k * 0.4, age), s * (0.3 + k * 0.05), k * 2.3 + 1, 0.85 * Math.exp(-(age - 3.6) * 0.06)); else lets.hide(k);
+            const since = age - tm; if (since > 0 && since < 0.8) { flash2.visible = true; flash2.position.copy(mp); flash2.u.uS.value = 0.65; flash2.u.uK.value = 0.9 * Math.exp(-since * 4) * ease(0, 0.06, since); flash2.u.uC.value.set(1, 0.6, 0.28); flash2.u.uRay.value = 0.25; } }
+          lets.done();
+          if (age > 6.6) { M.g.visible = true; M.g.position.copy(mp); M.g.scale.setScalar(0.42 * Math.cbrt((got + 0.6) / 6.6) * ease(6.6, 7.6, age)); M.set({ uLava: key([[HIT + 7, 1.0], [52, 0.55]], t), uSunK: 3 }); M.spin.rotation.y = s * 0.05; }
+          S.bloom = 0.075; S.expo = 1 - 0.16 * ease(0, 0.5, age) * (1 - ease(3, 8, age));
+          if (t > 31.5 && t < 36.2) S.labels.push([Th.g.position, 0.62, L("Theia", "Theia")]);
+        }
+        /* ---------- 4: first crust, the Moon huge in the sky ---------- */
+        else if (t < 62) {
+          const yaw = Y(t) + sway * 0.4; aim(cam, view, { at: [0, key([[52, 1.04], [62, 1.0]], t), 0], dist: key([[52, 1.25], [62, 1.02]], t), yaw, pitch: key([[52, 0.11], [62, 0.06]], t), near: 1, shift: 0.02, fov: 46 });
+          sunDir(yaw - 1.35, 0.42); q.set(Math.cos(yaw), 0, -Math.sin(yaw)); qa.setFromAxisAngle(q, (t - 57) * 0.011); qb.setFromAxisAngle(up, spinAt(57)); E.spin.quaternion.copy(qa).multiply(qb);
+          /* the Moon rises behind the limb */
+          const side = Math.min(1, cam.aspect); M.g.visible = true; M.g.position.copy(cp).addScaledVector(cf, 9).addScaledVector(cu, 1.62 + (t - 52) * 0.030).addScaledVector(cr, 1.15 * side - (t - 57) * 0.05); M.g.scale.setScalar(1.0); M.set({ uLava: key([[52, 0.34], [58, 0.12], [62, 0.05]], t), uSunK: 2.7 }); M.spin.rotation.y = yaw + 0.6;
+          /* vents on the ground ahead */
+          qb.setFromAxisAngle(up, spinAt(57)); const inv = qa.copy(qb).invert(); o.copy(cp).normalize();
+          [[0.36, -0.20], [0.56, 0.20], [0.62, -0.42], [0.30, 0.42], [0.78, 0.02]].forEach(([ahead, sideA], k) => { p.copy(o).addScaledVector(cf, Math.tan(ahead) * 0.9).addScaledVector(cr, Math.tan(sideA * Math.min(1, cam.aspect * 0.8))).normalize().applyQuaternion(inv); smoke.u.uV.value[k].set(p.x, p.y, p.z, ease(52.2 + k * 0.5, 55 + k * 0.5, t)); });
+          pts(smoke); smoke.u.uSunL.value.copy(E.sun).applyQuaternion(qb.copy(E.spin.quaternion).invert()); smoke.u.uH.value = 0.13; smoke.u.uK.value = 1;
+          sky.material.uniforms.uK.value = 0.9; S.expo = 1.0; if (t > 52.8 && t < 60) S.labels.push([M.g.position, 1.05, L("Mặt Trăng", "The Moon")]);
+        }
+        /* ---------- 12: the asteroid ---------- */
+        else if (t >= 145.5 && t < 157.5) {
+          const yaw = Y(t < ROCK ? ROCK : t) * ease(145.5, 147, t) + Y(t) * (1 - ease(145.5, 147, t)) - 0.28 * ease(149.6, 154, t) + sway * 0.3;
+          aim(cam, view, { at: [0, 0, 0], dist: key([[145.5, 3.25], [149, 2.95], [151.5, 3.25], [157.5, 3.8]], t), yaw, pitch: key([[145.5, 0.28], [149, 0.24], [157.5, 0.22]], t), near: cam.aspect < 1 ? -0.15 : 0.12 });
+          sunDir(Y(ROCK) - 1.45, 0.42); const hitAge = t - ROCK; geoDir(o, 22, YUC); const P = o.clone().applyAxisAngle(up, E.spin.rotation.y), P0 = geoDir(new T.Vector3(), 22, YUC).applyAxisAngle(up, spinAt(ROCK));
+          if (hitAge < 0) {
+            const u = K.clamp((t - 145.5) / 3.5, 0, 1), go = 0.07 * u + 0.93 * u * u * u * u, tall = K.clamp(cam.aspect, 0.5, 1.2);
+            const A = fromCam(new T.Vector3(), 0.17 * tall, 0.045, 0.60), C = P.clone().multiplyScalar(1.01), Bp = A.clone().lerp(C, 0.5).addScaledVector(cu, 0.42).addScaledVector(cr, 0.22 * tall);
+            p.copy(A).lerp(Bp, go).lerp(q.copy(Bp).lerp(C, go), go);
+            const hot = ease(0.66, 0.90, u); heroM.uniforms.uSun.value.copy(E.sun); heroM.uniforms.uLight.value.set(3.4, 3.1, 2.8); heroM.uniforms.uRim.value.set(mix(0.5, 3.5, hot), mix(0.55, 1.3, hot), mix(0.8, 0.35, hot)); heroM.uniforms.uFill.value.set(0.09 + 0.2 * hot, 0.10 + 0.05 * hot, 0.14); heroM.uniforms.uT.value = s;
+            hero.mesh.visible = true; hero.put(0, p, mix(0.100, 0.034, Math.pow(u, 1.5)), s * 0.32, 4.2, hot * 0.9); hero.done();
+            if (u > 0.55) { pts(astT); astT.u.uA.value.copy(A); astT.u.uB.value.copy(Bp); astT.u.uC.value.copy(C); astT.u.uU.value = go; astT.u.uLen.value = mix(0.10, 0.34, hot); astT.u.uW.value = mix(0.035, 0.05, hot); astT.u.uK.value = ease(0.55, 0.85, u); flash.visible = true; flash.position.copy(p).addScaledVector(q.copy(C).sub(p).normalize(), 0.03); flash.u.uS.value = 0.22; flash.u.uK.value = 0.8 * hot * (0.85 + 0.15 * Math.sin(s * 40)); flash.u.uC.value.set(1, 0.6, 0.3); flash.u.uRay.value = 0.15; }
+          } else {
+            E.u.uHit.value.set(o.x, o.y, o.z, 1.05 * Math.exp(-hitAge * 0.42)); E.set({ uRing: 0.03 + hitAge * 0.22 });
+            S.white = 0.10 * Math.exp(-hitAge * 6); flash.visible = hitAge < 3; flash.position.copy(P).multiplyScalar(1.05); flash.u.uS.value = 0.9 + hitAge * 0.5; flash.u.uK.value = 2.0 * Math.exp(-hitAge * 1.7); flash.u.uC.value.set(1, 0.72, 0.42); flash.u.uRay.value = 0.55;
+            pts(curtain); curtain.u.uP.value.copy(P); curtain.u.uAge.value = hitAge; curtain.u.uSize.value = 1.05; curtain.u.uCool.value = 0.48; curtain.visible = hitAge < 4.6;
+            pts(blast); blast.u.uC.value.copy(P); blast.u.uAge.value = hitAge; blast.u.uSize.value = 0.36; blast.visible = hitAge < 3;
+            E.u.uFire.value.set(o.x, o.y, o.z, Math.min(3.2, Math.max(0, hitAge - 0.5) * 0.52)); E.set({ uFireK: ease(0.6, 1.8, hitAge) * (1 - 0.82 * cold) * (1 - ease(156, 157.6, t)) });
+            E.u.uVeil.value.set(o.x, o.y, o.z, 0.10 + 0.36 * Math.max(0, hitAge - 0.8) + 0.14 * Math.min(1, hitAge)); E.set({ uVeilK: ease(0.5, 1.8, hitAge) });
+            S.expo = 1 - 0.2 * Math.exp(-hitAge * 0.7) - 0.06 * cold; void P0;
+          }
+        }
+        /* ---------- 15: tonight, low over the night side ---------- */
+        else if (t >= 177) {
+          const yaw = Y(177) + sway * 0.3, H = 1.27, dipA = Math.acos(1 / H), pitch = key([[177, 0.68], [192, 0.62]], t), dist = 0.5, fwd = dirAz(new T.Vector3(), yaw + Math.PI, 0), right = new T.Vector3().crossVectors(fwd, up);
+          dirAz(q, yaw, pitch); aim(cam, view, { at: [-q.x * dist, H - q.y * dist, -q.z * dist], dist, yaw, pitch, near: 1, shift: 0.035, fov: 50 });
+          const lat = (31 + (t - 177) * 0.62) * D, lon = (6 + (t - 177) * 0.75) * D, U = new T.Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)), N = new T.Vector3(-Math.sin(lat) * Math.sin(lon), Math.cos(lat), -Math.sin(lat) * Math.cos(lon)), Ea = new T.Vector3().crossVectors(N, U);
+          m1.makeBasis(right, up, fwd.clone().negate()); m2.makeBasis(Ea, U, N.negate()).transpose(); E.spin.quaternion.setFromRotationMatrix(m1.multiply(m2));
+          const low2 = dipA - key([[177, -0.55], [182, -0.30], [186, -0.11], [189, 0.035], [192, 0.10]], t); E.sun.copy(fwd).multiplyScalar(Math.cos(low2)).addScaledVector(up, -Math.sin(low2)).addScaledVector(right, 0.12).normalize(); M.sun.copy(E.sun);
+          E.set({ uCloud: 0.46, uSunK: 2.2, uAirK: 1, uCity: 1, uAmb: 0.016 });
+          glow.visible = true; glow.u.uMid.value = lon; glow.u.uT.value = s; glow.u.uK.value = ease(177.3, 179, t) * (1 - 0.6 * ease(186, 190, t));
+          const rise = ease(184.5, 189.5, t); flash.material.depthTest = true; flash.visible = rise > 0; flash.position.copy(cp).addScaledVector(E.sun, 40); flash.u.uS.value = (9 + 7 * rise) * (cam.aspect < 1 ? 0.65 : 1); flash.u.uK.value = 1.35 * rise; flash.u.uC.value.set(1, mix(0.55, 0.85, ease(187, 191, t)), mix(0.25, 0.7, ease(187, 191, t))); flash.u.uRay.value = 0.5;
+          sky.material.uniforms.uK.value = 0.9 - 0.4 * rise; S.expo = 1.12; S.bloom = 0.085;
+        }
+        /* ---------- the other ages ---------- */
+        else {
+          const c = key(SHOT, t), yaw = Y(t) + sway; aim(cam, view, { at: [0, c[2], 0], dist: c[0], yaw, pitch: c[1], near: cam.aspect > 1 ? c[3] : 0 }); sunDir(Y(t) + c[4], c[5]);
+          if (t > 88 && t < 97) { geo(o, cr); E.u.uSweep.value.set(o.x, o.y, o.z, mix(-1.35, 1.35, clearing)); }
+          if (t > 157.5 && t < 162) { geoDir(o, 22, YUC); E.u.uVeil.value.set(o.x, o.y, o.z, 3.6); E.set({ uVeilK: 1 - ease(157.5, 161.5, t) }); }
+          /* volcanoes breathe out the gas that melts the ice */
+          if (t > 104 && t < 111) { const back2 = qa.setFromAxisAngle(up, -E.spin.rotation.y); [[0.15, -0.25], [-0.1, 0.3], [0.35, 0.15], [-0.3, -0.05], [0.05, 0.55]].forEach(([el, off], k) => { dirAz(p, yaw + off, el).applyQuaternion(back2); smoke.u.uV.value[k].set(p.x, p.y, p.z, ease(104.3 + k * 0.4, 106 + k * 0.4, t) * (1 - ease(109.5, 111, t))); }); pts(smoke); smoke.u.uSunL.value.copy(E.sun).applyQuaternion(back2); smoke.u.uH.value = 0.09; smoke.u.uK.value = 0.9; }
+          /* the far Moon: [time, x, y on the screen (-1..1)], only in some shots; it drifts out rather than vanishing */
+          const wide = cam.aspect > 1.1, way = t < 97 ? [[62, -0.66, 0.50], [74, -0.74, 0.52], [79, -0.76, 0.53], [84, -1.45, 0.58]] : t < 145.5 ? [[97, 0.70, 0.55], [108, 0.62, 0.50], [119, 1.30, 0.40]] : [[160, -1.35, 0.10], [166, -0.72, 0.30], [177, -0.60, 0.44]];
+          if (t >= way[0][0] && t <= way[way.length - 1][0] && !(t > 119 && t < 160)) { let mx = key(way.map((w) => [w[0], w[1]]), t), my = key(way.map((w) => [w[0], w[2]]), t); if (!wide) { mx *= Math.abs(mx) > 1 ? 1.25 : 0.95; my = 0.66 + (my - 0.5) * 0.25; }
+            const tv = Math.tan(cam.fov * D / 2), dm = 16; M.g.visible = true; M.g.position.copy(cp).addScaledVector(cf, dm).addScaledVector(cr, mx * tv * cam.aspect * dm).addScaledVector(cu, (my - 0.14) * tv * dm); const rm = wide ? 0.30 : 0.26; M.g.scale.setScalar(rm); M.spin.rotation.y = yaw + Math.PI;
+            M.set({ uLava: 0, uSunK: 1.55, uLod: Math.max(0, Math.log2(2048 / Math.max(8, Math.PI * 2 * rm / (dm * tv) * cam.__h / 2))) }); }
+          S.expo = key([[74, 1], [77, 0.84], [88, 0.86], [96, 1], [99, 0.80], [107, 0.82], [112, 1], [163.5, 1], [165.5, 0.84], [169, 0.86], [171.5, 1]], t); S.bloom = 0.055;
+        }
+        E.frame(cam, s); M.frame(cam, s); Th.frame(cam, s);
       };
       return S;
     },

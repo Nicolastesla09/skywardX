@@ -1,0 +1,80 @@
+/* SKY-226: the film page. The captions and controls look like the lab's (assets/lab/story.css);
+   here are the page's own parts: the top bar, the clock, the time line and the "Life cycles" chooser. */
+:root { --iv: #F4F0E8; --gold: #DFBC72; --mut: #a9adb8; --fill: rgba(244,240,232,.08); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--iv); font: 15px/1.45 "Be Vietnam Pro", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas#view:active { cursor: grabbing; }
+
+button { font: inherit; color: inherit; background: transparent; border: 0; border-radius: 12px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; transition: background .18s ease, color .18s ease, transform .12s ease, opacity .3s ease; }
+button:hover { background: var(--fill); }
+button:active { transform: scale(0.97); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- top bar and clock ---------- */
+#top { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 2px; align-items: center; pointer-events: none; padding: calc(6px + var(--st)) calc(8px + var(--sr)) 14px calc(8px + var(--sl)); background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.3) 60%, transparent); transition: opacity .3s ease; }
+#top button { pointer-events: auto; flex: none; display: grid; place-items: center; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+#top button svg { filter: drop-shadow(0 1px 3px rgba(0,0,0,.9)); }
+#name { flex: 1; min-width: 0; padding: 0 6px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+#lang { font-size: 13px; font-weight: 700; }
+#head { position: fixed; z-index: 3; left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); top: calc(54px + var(--st)); pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.7); }
+#clock { font-size: 21px; font-weight: 600; line-height: 1.25; }
+#line { font-size: 12.5px; line-height: 1.35; color: #d7d9df; }
+body.idle #top { opacity: 0; }
+body.idle #top button { pointer-events: none; }
+body.cinema #top { display: none; }
+#full-exit { display: none; position: fixed; z-index: 5; top: calc(8px + var(--st)); right: calc(8px + var(--sr)); width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 50%; background: rgba(0,0,0,.45); }
+body.cinema #full-exit { display: grid; }
+body.cinema.idle #full-exit { opacity: 0; pointer-events: none; }
+
+/* ---------- the story's kind, the time line and the controls ---------- */
+#nar-kind { margin-left: 10px; font-weight: 400; color: var(--mut); white-space: nowrap; }
+body.no-story #nar-cap { min-height: 0; }
+#nar-ctl { display: flex; flex-direction: column; }
+#nar-progress { position: relative; height: 36px; flex: none; transition: height .25s ease; }
+#nar-progress::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: linear-gradient(90deg, var(--gold) var(--p, 0%), rgba(244,240,232,.24) var(--p, 0%)); }
+#ticks i { position: absolute; top: 50%; width: 2px; height: 9px; margin: -4.5px 0 0 -1px; border-radius: 2px; background: rgba(244,240,232,.55); }
+#seek { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; -webkit-appearance: none; appearance: none; pointer-events: auto; touch-action: none; cursor: pointer; }
+#seek::-webkit-slider-runnable-track { height: 100%; background: none; }
+#seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 36px; border: 0; background: radial-gradient(circle, #fff3d6 0 6px, transparent 6.5px); }
+#seek::-moz-range-track { background: none; }
+#seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff3d6; }
+body.idle #nar-progress { height: 8px; }
+body.idle #seek { opacity: 0; pointer-events: none; }
+#nar-bar button[aria-pressed="false"] { color: var(--mut); }
+#nar-bar #fly { width: auto; border-radius: 12px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--gold); white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #head { top: calc(50px + var(--st)); }
+  #clock { font-size: 20px; }
+  #nar-ctl { flex-direction: row-reverse; align-items: center; gap: 12px; }
+  #nar-ctl #nar-progress { flex: 1; min-width: 0; height: 44px; }
+  body.idle #nar-ctl #nar-progress { height: 8px; }
+  #narration #nar-bar #nar-pause { height: 44px; width: 44px; }
+  #narration #nar-src { margin-top: 0; }
+  body.full #narration > * { max-width: 46rem; }   /* in px-like units: smaller type then really takes fewer lines */
+  body.idle #nar-bar { width: 0; }
+}
+
+/* ---------- scene labels, loading ---------- */
+.tag { position: fixed; left: 0; top: 0; z-index: 1; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: rgba(7,9,15,.55); white-space: nowrap; pointer-events: none; will-change: transform; }
+#load { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: #000; text-align: center; padding: 24px; }
+
+/* ---------- "Life cycles" ---------- */
+#pick { position: fixed; inset: 0; z-index: 6; overflow: auto; background: #05070c; padding: calc(8px + var(--st)) calc(14px + var(--sr)) calc(20px + var(--sb)) calc(14px + var(--sl)); }
+#pick .in { max-width: 1120px; margin: 0 auto; }
+#pick header { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; }
+#pick header button { display: grid; place-items: center; }
+#pick h1 { flex: 1; margin: 0; font-size: clamp(22px, 3.4vw, 30px); font-weight: 600; line-height: 1.2; }
+#pick-lang { font-size: 13px; font-weight: 700; }
+#cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+.card { display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; padding: 4px; text-align: left; border-radius: 14px; }
+.card img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; display: block; border-radius: 10px; background: #0a0d15; }
+.card b { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.card small { color: var(--mut); font-size: 12.5px; line-height: 1.4; }
+.card em { font-style: normal; font-size: 12px; color: var(--gold); }
+@media (max-width: 330px) { #cards { grid-template-columns: 1fr; } }
+@media (min-width: 700px) { #cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } #pick header { margin: 8px 0 24px; } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

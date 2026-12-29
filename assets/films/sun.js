@@ -23,43 +23,168 @@
     clock(t, lang) { const a = age(t); if (t < 30) return lang === "en" ? "About 4.6 billion years ago" : "Khoảng 4,6 tỷ năm trước"; return D.fmtRel(Math.abs(a - D.NOW_AGE) < 0.002 ? D.NOW_AGE : a, lang); },
     line(t, lang) { const a = age(t); if (t < 30) return ""; const s = D.sunAt(a), n = (v) => (v >= 10 ? Math.round(v) : v >= 0.1 ? Math.round(v * 100) / 100 : Number(v.toPrecision(2))).toLocaleString(lang === "en" ? "en-US" : "vi-VN"); return lang === "en" ? `${n(s.R)} × today's width · ${n(s.L)} × today's light · ${n(s.T)} K` : `Rộng ${n(s.R)} lần · sáng ${n(s.L)} lần · ${n(s.T)} K`; },
     async build(low) {
-      const back = new T.Scene(), front = new T.Scene(), sky = K.stars(low ? 3500 : 6500, 11), star = new K.Star(), gas = new K.Gas(); gas.steps = low ? 30 : 46; back.add(sky, star.g); await window.FilmGlobe.made(1);
-      const earth = new window.FilmGlobe.Globe(), A = await window.FilmGlobe.land(0), day = await window.FilmGlobe.pic("./assets/planets/earth_day_2k.webp"); earth.set({ uA: A, uB: A, uDay: day }); front.add(earth.g);
-      const rings = ORB.map(([id, a, n, c]) => { const N = 256, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) p.set([Math.cos(i / N * 6.28319), 0, Math.sin(i / N * 6.28319)], i * 3); const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); const m = new T.LineLoop(g, new T.LineBasicMaterial({ color: c, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false })); back.add(m); return m; });
-      const pearls = ORB.map(([, , , c]) => { const m = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: c, toneMapped: false })); back.add(m); return m; });
-      const S = { back, front, gas, labels: [], expo: 1, bloom: 0.07, fade: 1 };
-      S.frame = (t, cam, view) => {
-        const a = age(t), s = D.sunAt(Math.max(a, 0)), born = ease(12, 30, t), cloud = 1 - ease(19, 31, t), disc = ease(15, 27, t) * (1 - ease(44, 55, t)), far = t < 57;
-        /* gas scenes: 1 unit = one tenth of the disc; the camera glides down onto it */
-        S.labels.length = 0; S.white = 0; sky.material.uniforms.uK.value = key([[0, 0.55], [30, 0.6], [56, 1], [84, 1], [100, 0.45], [119, 0.8], [160, 1]], t); star.set({ t: t * 1.0, dot: 0, soft: 0, spot: 1, cell: 1 });
-        const neb = ease(118, 124, t) * (1 - ease(138, 152, t));
-        gas.on = cloud > 0.002 || disc > 0.002 || neb > 0.002; earth.g.visible = false;
-        for (let i = 0; i < 4; i++) rings[i].visible = pearls[i].visible = false;
-        if (far) {
-          gas.scale = 1; gas.set({ uCloud: cloud, uIn: ease(4, 24, t), uDisc: disc, uJet: ease(19, 24, t) * (1 - ease(33, 40, t)) * 1.1, uGap: ease(33, 44, t), uHole: key([[24, 0.03], [44, 0.10], [56, 0.5]], t), uShell: 0, uStop: 0, uLight: K.hot(key([[12, 2200], [30, 4300], [40, 5600]], t)).map((c) => c * key([[8, 0], [18, 2.2], [30, 7], [44, 5.5]], t)), uAmb: [0.16, 0.2, 0.26], uTintA: [0.07, 0.19, 0.24], uTintB: [0.42, 0.17, 0.09] });
-          star.g.visible = born > 0.001; star.set({ R: 0.022 * (0.4 + 0.6 * born), K: key([[12, 2000], [30, 4300], [40, 5600]], t), gain: 5 * born, glow: 1.4 * born, dot: 0.8 * born * (1 - ease(50, 57, t)), dotS: 0.30 });
-          view({ dist: key([[0, 4.5], [16, 3.1], [30, 1.55], [44, 1.9], [57, 0.20]], t), yaw: 0.35 + t * 0.012, pitch: key([[0, 0.12], [16, 0.22], [26, 0.14], [40, 0.55], [50, 0.42], [57, 0.12]], t), fov: 46, min: 0.06, max: 9 }); S.expo = key([[0, 1.5], [16, 1.35], [28, 1.0], [57, 0.9]], t); S.bloom = 0.10; S.fade = ease(0, 2.5, t) * (1 - ease(56, 57, t)); return;
-        }
-        const wd = t > 119; S.bloom = 0.075;
-        if (t < 71 || t >= 138) {   /* face to face with the star */
-          const end = t >= 138, dwarf = 0.0125 * D.R_SUN_AU, R = end ? 1 : 1; star.g.visible = true;
-          star.set({ R, col: end ? K.hot(key([[138, 30000], [146, 12000], [156, 5200]], t)) : [1, 0.50, 0.13], gain: end ? key([[138, 2.6], [146, 1.5], [158, 0.3]], t) : 1.15, glow: end ? key([[138, 0.45], [150, 0.08]], t) : 0.42, cell: end ? 0.25 : 2.3, spot: end ? 0 : 1 }); sky.material.uniforms.uK.value = end ? 1.0 : 0.35;
-          if (end) { gas.on = neb > 0.002; earth.g.visible = true; const f = 0.0125 * 109.1, e = 1 / f; earth.g.position.set(3.1, -0.25, -0.7); earth.g.scale.setScalar(e); earth.spin.rotation.set(0.2, t * 0.06, 0); earth.sun.set(-3.1, 0.25, 0.9); earth.set({ uSunK: key([[138, 1.9], [150, 1.2]], t), uReal: 1, uCloud: 0.5, uCloudC: [1, 1, 1], uDry: 0, uSunC: [1, 0.98, 0.95] }); S.labels.push([earth.g.position, 1.05, L("Trái Đất ngày nay, để so cỡ", "Today's Earth, to compare sizes")]); gas.scale = 14; gas.set({ uCloud: 0, uDisc: 0, uJet: 0, uStop: 0, uShell: neb * 0.6, uShellR: 1.7 }); }
-          view({ dist: end ? key([[138, 5.0], [150, 6.4], [160, 9]], t) : key([[57, 5.2], [64, 3.1], [71, 3.4]], t), yaw: end ? -0.32 + (t - 138) * 0.008 : 0.4 + t * 0.015, pitch: end ? 0.1 : 0.12, fov: 42, min: 1.35, max: 30, at: end ? [1.35, 0, 0] : [0, 0, 0] }); S.expo = end ? 1.05 : 0.95; S.fade = end ? ease(138, 139.5, t) * (1 - ease(157, 160, t)) : ease(57, 58.4, t) * (1 - ease(69.8, 71, t)); if (end) earth.frame(cam, t); return;
-        }
-        if (t < 84) {   /* the Earth dries out */
-          const q = ease(73, 82, t); star.g.visible = true; star.g.position.set(-10.5, 3.2, -17); star.set({ R: 0.62 + 0.55 * q, K: s.T, gain: 7, glow: 1.3, cell: 0.6, dot: 0.9 + 0.8 * q, dotS: 0.42 }); earth.g.visible = true; earth.g.position.set(0, 0, 0); earth.g.scale.setScalar(1); earth.spin.rotation.set(0.25, -1.4 + t * 0.03, 0); earth.sun.set(-7, 2.0, 4.2);
-          earth.set({ uSunK: 1.95 + 1.6 * q, uSunC: [1, 0.95, 0.86], uReal: 1 - ease(72.5, 75, t), uVeg: 1 - ease(72, 76, t), uHeat: [27 + 60 * q, 45 - 25 * q], uDry: ease(74, 81, t), uCloud: key([[71, 0.5], [76, 0.92], [80, 0.55], [83, 0.12]], t), uCloudC: [1, 0.97, 0.92], uAir: [0.3 + 0.4 * q, 0.5, 1 - 0.55 * q], uLava: 0.14 * ease(81, 84, t) });
-          view({ dist: key([[71, 3.4], [84, 2.9]], t), yaw: 0.02, pitch: 0.06, fov: 42, min: 1.3, max: 12 }); S.expo = 1; S.fade = ease(71, 72.2, t) * (1 - ease(82.8, 84, t)); earth.frame(cam, t); return;
-        }
-        star.g.position.set(0, 0, 0);
-        /* true scale, seen from a few AU: the Sun reaches the orbits */
-        const R = s.AU, wide = s.orbit || 1 / s.M; star.g.visible = true; const cool = ease(8, 60, s.R);
-        star.set({ R: Math.max(R, 1e-5), col: K.hot(s.T).map((c, i) => mix(c, [1, 0.27, 0.05][i], cool)), gain: mix(4.5, 1.35, cool), glow: mix(1.1, 0.5, cool), cell: mix(1.2, 0.34, cool), spot: 0, dot: mix(1.1, 0, ease(20, 110, s.R)) * (wd ? 1.5 : 1), dotS: 0.22, soft: 0.5 * cool });
-        for (let i = 0; i < 4; i++) { const [id, a0, n, , per] = ORB[i], A = a0 / s.M, gone = id !== "Mars" && (a >= D.LIFE[id].end.age || t > 104), vis = !gone && !wd; rings[i].visible = pearls[i].visible = vis; if (!vis) continue; rings[i].scale.setScalar(A); const w = t * 0.35 / per + i * 1.9; pearls[i].position.set(A * Math.cos(w), 0, A * Math.sin(w)); pearls[i].scale.setScalar(0.016); S.labels.push([pearls[i].position, 0.03, n]); }
-        if (wd) { gas.on = neb > 0.002; gas.scale = 1; gas.set({ uCloud: 0, uDisc: 0, uJet: 0, uGap: 0, uStop: 0, uShell: neb, uShellR: key([[118, 0.25], [126, 1.25], [138, 2.0]], t), uLight: [0, 0, 0] }); }
-        view({ dist: key([[84, 2.6], [100, 5.4], [106, 3.0], [115, 4.2], [121, 4.4], [138, 6.0]], t), yaw: 0.6 + (t - 84) * 0.015, pitch: key([[84, 0.42], [104, 0.26], [122, 0.35], [138, 0.12]], t), fov: 46, min: 0.8, max: 30 }); S.expo = 1; S.white = 0.5 * ease(117.6, 118.6, t) * (1 - ease(118.6, 121, t)); S.fade = ease(84, 85.4, t) * (1 - ease(136.6, 138, t));
+      const F = window.FilmFxSun, G = window.FilmGlobe;
+      const back = new T.Scene(), front = new T.Scene(), sky = K.stars(low ? 3500 : 6500, 11), gas = new F.Volume(low); back.add(sky);
+      const add = (o, to) => { (to || front).add(o); return o; };
+      /* the Sun today */
+      const sun = new T.Group(), face = F.sunBall(low), arcs = F.loops(low), fringe = F.spicules(low), crown = F.corona(); sun.add(face, arcs, fringe); add(sun); add(crown);
+      const flash = add(F.glow());
+      /* the giant and what is around it */
+      const giant = add(F.giantBall(low)), shed = add(F.shells()), air = add(F.halo()), small = add(F.dwarfBall()), shine = add(F.glow());
+      /* rocks of the young disc, placed in the camera's own frame */
+      const rk = [[-.84, .19, -1.25, .140, .10], [.98, .33, -1.45, .120, -.08], [-.62, .36, -1.9, .055, .22], [.80, .03, -2.0, .065, -.18], [.46, .50, -2.5, .034, .3], [-.36, .56, -3.0, .028, -.24], [1.34, .14, -2.6, .070, .13], [-1.30, .06, -2.4, .038, .2]];
+      { const r = K.rng(31); for (let i = 0; i < (low ? 34 : 60); i++) { const z = -1.7 - 2.6 * r(), y = (r() * .62 - .02) * -z * .62, x = (r() - .5) * -z * 1.8; rk.push([x, y, z, .004 + .015 * r() * r() * r(), (r() - .5) * .9]); } }
+      const stones = add(F.rocks(rk.map(([x, y, z, sz, w]) => ({ p: [x, y, z], s: sz, w })), await F.stoneModels(low)));
+      /* the Earth, today's and scorched */
+      await G.made(0);
+      const earth = new G.Globe(), A = await G.land(0), day = await G.pic("./assets/planets/earth_day_2k.webp"); earth.set({ uA: A, uB: A, uDay: day }); add(earth.g);
+      const crust = F.salt(earth); earth.spin.add(crust); const burnt = F.scorched(earth.u); earth.spin.add(burnt); const blown = add(F.leak(low ? 900 : 1800));
+      const ice = new G.Globe(), B = await G.made(0); ice.set({ uA: B, uB: B }); add(ice.g);
+      /* planets of the giant's time */
+      const rings = ORB.map(([, , , c]) => { const N = 256, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) p.set([Math.cos(i / N * 6.28319), 0, Math.sin(i / N * 6.28319)], i * 3); const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); const m = new T.LineLoop(g, new T.LineBasicMaterial({ color: c, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false })); back.add(m); return m; });
+      const pearls = ORB.map(([, , , c]) => add(F.pearl(c))), wakes = [add(F.trail(60)), add(F.trail(60))], sparks = [add(F.glow()), add(F.glow())], burst = [add(F.glow()), add(F.glow())];
+      /* the neighbourhood of the white dwarf */
+      const tufts = add(F.knots(low));
+      const gauge = (() => { const N = 160, p = []; for (let i = 0; i <= N; i++) p.push(new T.Vector3(Math.cos(i / N * 6.28319), Math.sin(i / N * 6.28319), 0)); const g = new T.BufferGeometry().setFromPoints(p), m = new T.Line(g, new T.LineDashedMaterial({ color: 0x9fc4ff, dashSize: 0.09, gapSize: 0.07, transparent: true, opacity: 0.7, toneMapped: false, depthWrite: false })); m.computeLineDistances(); add(m); return m; })();
+      gas.warm = [back, front];
+      /* film second at which a planet is reached */
+      const when = (a) => { let lo = 84, hi = 104; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (age(m) < a) lo = m; else hi = m; } return hi; };
+      const gulp = [when(D.LIFE.Mercury.end.age), when(D.LIFE.Venus.end.age)];
+      const S = { back, front, gas, labels: [], expo: 1, bloom: 0.07, fade: 1, white: 0 };
+      air.renderOrder = -1;
+      const all = [sun, crown, flash, giant, shed, air, small, shine, stones, earth.g, blown, ice.g, tufts, gauge, ...pearls, ...wakes, ...sparks, ...burst, ...rings];
+      const v = new T.Vector3(), axis = new T.Vector3(), yawAt = (t) => 0.6 + (t - 84) * 0.015;
+      /* the subject sits a little above the middle: the words are below */
+      const look = (view, cam, o) => { view(o); const up = cam.aspect < 1 ? 0.095 : 0.075; cam.rotateX(-Math.atan(2 * up * Math.tan(cam.fov * Math.PI / 360))); cam.updateMatrixWorld(true); };
+      const colour = (m, c, k) => { m.u.uC.value.set(c[0] * k, c[1] * k, c[2] * k); };
+      const fade = (t, a, b, i, o) => ease(a, a + (i == null ? 0.8 : i), t) * (1 - ease(b - (o == null ? 0.9 : o), b, t));
+      /* names never on top of each other: the Earth's comes first, one that would cover another is left out */
+      const at2 = new T.Vector3(), tidy = (cam) => {
+        const W = window.innerWidth || 1000, H = window.innerHeight || 600, list = S.labels.slice().sort((p, q) => (q[2].en === "Earth") - (p[2].en === "Earth")), kept = [];
+        S.labels.length = 0;
+        for (const l of list) { at2.copy(l[0]); at2.y += l[1]; at2.project(cam); const x = (at2.x * 0.5 + 0.5) * W, y = (0.5 - at2.y * 0.5) * H, half = l[2].vi.length * 3.6 + 10; if (kept.some((k) => Math.abs(k[0] - x) < k[2] + half && Math.abs(k[1] - y) < 24)) continue; kept.push([x, y, half]); S.labels.push(l); }
       };
+      const draw_ = (t, cam, view, s) => {
+        if (s == null) s = t;
+        const a = age(t), now = D.sunAt(Math.max(a, 0)), asp = cam.aspect, narrow = Math.min(1, asp / 1.5);
+        S.labels.length = 0; S.white = 0; S.bloom = 0.08; S.expo = 1; S.fade = 1; for (const o of all) o.visible = false; sky.visible = true; sky.material.uniforms.uK.value = 0.8;
+        if (t < 17) {   /* 1. the cold cloud */
+          gas.show("cloud", { uT: t, uS: s, uDim: asp < 1 ? 0.46 : 1 }); const k = ease(12.5, 17, t), drop = asp < 1 ? 0.55 : 0;
+          look(view, cam, { dist: mix(key([[0, 6.7], [13, 5.0]], t), 3.0, k), yaw: -0.17 + t * 0.014, pitch: key([[0, -0.03], [17, 0.06]], t), fov: 46, at: [mix(0.05, -0.62, k), mix(0.12 + drop, 0.72 + drop * 0.4, k), 0], min: 2, max: asp < 1 ? 10.6 : 9, near: true });
+          S.expo = asp < 1 ? 1.05 : 1.2; S.bloom = 0.11; S.fade = (0.18 + 0.82 * ease(0, 1.1, t)) * (1 - 0.9 * ease(16.1, 17, t)); return;
+        }
+        if (t < 30) {   /* 2. protostar */
+          gas.show("proto", { uT: t, uS: s, uJet: ease(17, 22.5, t), uIn: 1 - 0.65 * ease(24, 30, t), uGlow: key([[17, 0.55], [30, 1.5]], t) });
+          look(view, cam, { dist: key([[17, 7.6], [24, 6.4], [30, 4.8]], t), yaw: 0.35 + (t - 17) * 0.03, pitch: key([[17, 0.14], [23, 0.20], [30, 0.34]], t), fov: 46, min: 2.5, max: 10 });
+          S.expo = 1.15; S.bloom = 0.11; S.fade = 0.1 + 0.9 * fade(t, 17, 30, 0.8, 0.7); return;
+        }
+        if (t < 58) {   /* 3. the Sun lights up in its ringed disc */
+          const dive = ease(53.5, 58, t); gas.show("disc", { uT: t, uS: s, uGap: ease(31, 43, t), uClear: ease(46, 55.5, t), uStar: key([[30, 0.55], [33, 1.0], [50, 1.1], [58, 3.0]], t), uFade: 1 - 0.88 * ease(50, 55.5, t) });
+          look(view, cam, { dist: mix(key([[30, 4.2], [40, 4.9], [53.5, 3.9]], t), 1.1, dive), yaw: 0.2 + (t - 30) * 0.017, pitch: key([[30, 0.30], [40, 0.66], [50, 0.42], [58, 0.16]], t), fov: 46, min: 0.8, max: 10 });
+          stones.visible = true; stones.u.uStar.value.set(0, 0, 0); stones.u.uK.value = 1 - ease(52, 55, t); stones.place(cam, s, K.clamp(asp / 1.78, 0.36, 1)); if (t > 55) stones.visible = false;
+          S.expo = 1.1; S.bloom = 0.09; S.fade = 0.1 + 0.9 * fade(t, 30, 58, 0.7, 0.9); return;
+        }
+        if (t < 71) {   /* 4. today, in the light the SDO telescope sees */
+          gas.show(null); const yaw = 0.4 + t * 0.015, up = ease(63.6, 70.6, t), pop = Math.exp(-Math.pow((t - 64.6) / 0.75, 2));
+          sun.visible = crown.visible = arcs.visible = true; sun.scale.setScalar(1); face.u.uK.value = 1; sun.rotation.set(0, 0.4 + 64 * 0.015 + (t - 64) * 0.004, 0);
+          face.u.uS.value = arcs.u.uS.value = fringe.u.uS.value = crown.u.uS.value = s; face.u.uFlare.value = pop; arcs.u.uFlare.value = up; colour(crown, [0.95, 0.50, 0.13], 0.85);
+          look(view, cam, { dist: key([[58, 4.9], [65, 3.9], [71, 4.3]], t), yaw, pitch: 0.10, fov: 42, min: 1.6, max: 14 });
+          if (pop > 0.02) { flash.visible = true; flash.position.copy(F.REG[2].d).applyEuler(sun.rotation).multiplyScalar(1.02); flash.u.uSize.value = 0.22; colour(flash, [2.6, 1.7, 0.7], pop); }
+          sky.material.uniforms.uK.value = 0.45; S.expo = 1.0; S.bloom = 0.075; S.fade = 0.1 + 0.9 * fade(t, 58, 71, 0.9, 0.9); return;
+        }
+        if (t < 84) {   /* 5. growing brighter: the Earth dries */
+          gas.show(null); const q = ease(73, 82, t);
+          earth.g.visible = blown.visible = true; earth.ball.visible = earth.air.visible = crust.visible = true; burnt.visible = false; earth.g.position.set(0, 0, 0); earth.g.scale.setScalar(1); earth.spin.rotation.set(0.25, -1.45 + t * 0.028 + 0.08 * Math.sin(s * 0.05), 0); earth.sun.set(-6, 2.0, 4.4);
+          earth.set({ uSunK: 1.85 + 0.9 * q, uSunC: [1, 0.95 - 0.08 * q, 0.86 - 0.18 * q], uReal: 1 - ease(72.3, 74.8, t), uVeg: 1 - ease(72, 76.5, t), uHeat: [27 + 60 * q, 45 - 25 * q], uSea: -3.6 * ease(74, 82.5, t), uDry: 0.72 * ease(74.5, 82, t), uCloud: key([[71, 0.5], [75.5, 0.88], [79, 0.5], [82.5, 0.08]], t), uCloudC: [1, 0.96, 0.90], uAir: [0.26 + 0.5 * q, 0.5 - 0.06 * q, 1 - 0.55 * q], uAirK: 1 - 0.3 * q, uHaze: 0.10 * q, uLava: 0.10 * ease(81, 84, t), uRing: 0, uAmb: 0.014, uCity: 0 });
+          crust.u.uSalt.value = ease(75.5, 80, t); blown.u.uS.value = s; blown.u.uK.value = ease(74, 79, t); blown.u.uFar.value.set(0.35, 0.55, 1); blown.u.uSun.value.copy(earth.sun).normalize(); blown.u.uPx.value = cam.__h || 700;
+          look(view, cam, { dist: key([[71, 4.4], [78, 3.55], [84, 3.0]], t), yaw: key([[71, -0.16], [84, 0.20]], t), pitch: key([[71, 0.10], [84, 0.02]], t), fov: 42, min: 1.3, max: 12 });
+          earth.frame(cam, s);
+          /* the Sun behind, growing */
+          small.visible = shine.visible = air.visible = true; shine.material.depthTest = true; small.position.set(-11.5 * Math.min(1, asp * 0.62), 4.3, -16); shine.position.copy(small.position); air.position.copy(small.position);
+          const rs = 0.62 + 0.5 * q; small.scale.setScalar(rs); colour(small, [1.0, 0.82 - 0.14 * q, 0.55 - 0.22 * q], 3.0); small.u.uS.value = air.u.uS.value = s; air.u.uSize.value = rs * 3.2; air.u.uFall.value = 4; colour(air, [1.0, 0.62, 0.28], 0.8); shine.u.uSize.value = 4.2 + 2 * q; colour(shine, [1.0, 0.72, 0.42], 0.30);
+          S.expo = 1; S.bloom = 0.07; S.fade = 0.1 + 0.9 * fade(t, 71, 84, 0.8, 0.9); return;
+        }
+        if (t < 105) {   /* 6. red giant */
+          gas.show(null); const R = now.AU, sunny = now.R < 24, scorch = t >= 99.8 && t < 105;
+          if (!scorch) {   /* true scale, seen from a few AU */
+            const cool = ease(8, 60, now.R), yaw = yawAt(t);
+            /* first close to the swelling Sun, then back until the orbits are in view */
+            const back_ = ease(88, 93.5, t), far_ = key([[88, 1.6], [92, 2.2], [95, 2.8], [99.8, 3.35]], t), close = Math.max(R, 0.01) * key([[84, 5.2], [88, 4.0]], t);
+            look(view, cam, { dist: Math.exp(mix(Math.log(close), Math.log(far_), back_)), yaw, pitch: key([[84, 0.20], [91, 0.42], [99.8, 0.26]], t), fov: 46, min: 0.02, max: 30 });
+            const col = K.hot(now.T);
+            if (sunny) { sun.visible = air.visible = true; arcs.visible = false; sun.scale.setScalar(Math.max(R, 1e-5)); sun.rotation.set(0, yaw + (t - 84) * 0.05, 0); face.u.uS.value = fringe.u.uS.value = s; face.u.uFlare.value = 0; face.u.uK.value = mix(1, 0.8, ease(2, 24, now.R)); air.position.set(0, 0, 0); air.u.uSize.value = R * 3.2; air.u.uFall.value = 8; colour(air, col, 0.55); shine.visible = true; shine.position.set(0, 0, 0); shine.u.uSize.value = R * 2.4; colour(shine, col, 0.16 * back_ * (1 - ease(12, 24, now.R))); }
+            else { giant.visible = air.visible = true; giant.position.set(0, 0, 0); air.position.set(0, 0, 0); giant.scale.setScalar(R); giant.u.uK.value = 1.0; giant.u.uLump.value = cool; giant.rotation.set(0, s * 0.012, 0); air.u.uSize.value = R * 3.2; air.u.uFall.value = 8; colour(air, [0.62, 0.14, 0.022], 0.8); }
+            shed.visible = now.R > 30; shed.position.set(0, 0, 0); shed.scale.setScalar(1); shed.u.uSize.value = R * 3.4; shed.u.uS.value = s; shed.u.uK.value = ease(40, 200, now.R); colour(shed, [0.85, 0.24, 0.06], 1);
+            small.u.uS.value = air.u.uS.value = giant.u.uS.value = s;
+            const wide = 1 / now.M;
+            for (let i = 0; i < 4; i++) {
+              const [, a0, n, , per] = ORB[i], te = i < 2 ? gulp[i] : 1e9, sink = K.clamp((t - te) / 1.5, 0, 1), rad = a0 * wide * (1 - 0.24 * sink * sink);
+              const w0 = Math.PI / 2 - yawAt(i === 0 ? te : i === 1 ? te : 97) + [-0.95, 0.85, 2.3, -2.4][i], sp = [0.62, 0.34, 0.2, 0.12][i], ang = (x) => w0 - (x - Math.min(te, 97 + (i > 1 ? 0 : te - 97))) * sp;
+              rings[i].visible = !(sink >= 1); rings[i].scale.setScalar(a0 * wide); const open_ = ease(0.15, 0.85, ease(88, 93.5, t)); rings[i].material.opacity = 0.28 * (1 - sink) * open_;
+              if (sink >= 1) { } else { const w = ang(t), p = pearls[i]; p.visible = open_ > 0.3; p.position.set(rad * Math.cos(w), 0, rad * Math.sin(w)); p.scale.setScalar((i === 0 ? 0.017 : i === 3 ? 0.022 : 0.028) * ease(84, 90, t) * (1 - sink * 0.6) + 0.004); p.u.uStar.value.set(0, 0, 0); p.u.uHot.value = i < 2 ? ease(0.7, 0.98, R / (a0 * wide)) : 0.25 * ease(0.6, 1.2, R); p.material.depthTest = sink <= 0; if (sink < 0.5 && open_ > 0.6) S.labels.push([p.position, 0.03, n]); }
+              if (i < 2) {
+                const skim = ease(0.68, 0.99, R / (a0 * wide)), k = skim * (1 - ease(te + 0.6, te + 2.6, t));
+                if (k > 0.01) { const m = wakes[i]; m.visible = true; m.material.depthTest = sink <= 0; m.u.uS.value = s; m.u.uW.value = 0.020 + 0.012 * i; m.u.uK.value = k; colour(m, [2.4, 1.0, 0.24], 1); const len = i === 0 ? 1.5 : 1.1;
+                  m.set((f, o) => { const x = t - f * len / sp, sk = K.clamp((x - te) / 1.5, 0, 1), rr = a0 * wide * (1 - 0.24 * sk * sk), w = ang(x); o.set(rr * Math.cos(w), 0, rr * Math.sin(w)); });
+                  const g = sparks[i]; if (sink < 1) { g.visible = true; g.position.copy(pearls[i].position); g.material.depthTest = false; g.u.uSize.value = 0.11 + 0.03 * i; colour(g, [2.2, 0.9, 0.28], skim * (1 - sink) * 0.55); } }
+                const dt = t - te; if (dt > 0 && dt < 2.2) { const g = burst[i], w = ang(te); g.visible = true; g.material.depthTest = false; g.position.set(a0 * wide * 0.97 * Math.cos(w), 0, a0 * wide * 0.97 * Math.sin(w)); g.u.uSize.value = 0.20 + dt * 0.22; colour(g, [3.0, 1.6, 0.55], Math.exp(-dt * 2.4) * ease(0, 0.12, dt)); g.u.uRing.value = 0; }
+              }
+            }
+            sky.material.uniforms.uK.value = 0.6; S.expo = 1.0; S.fade = 0.1 + 0.9 * fade(t, 84, 99.8, 0.9, 0.5); return;
+          }
+          /* beside the scorched Earth: the giant fills the sky */
+          const u = ease(99.8, 105, t), tall = asp < 1;
+          const P = v.set(tall ? -3.4 : -7.2, tall ? 6.4 : 2.6, -15), Rg = tall ? 7.4 : 9.0;
+          giant.visible = air.visible = true; giant.position.copy(P); air.position.copy(P); giant.scale.setScalar(Rg); giant.u.uK.value = 0.92; giant.u.uLump.value = 0.6; giant.rotation.set(0.1, s * 0.008, 0); giant.u.uS.value = air.u.uS.value = shed.u.uS.value = s; air.u.uSize.value = Rg * 3.2; air.u.uFall.value = 14; colour(air, [0.55, 0.12, 0.02], 0.75);
+          earth.g.visible = blown.visible = true; earth.ball.visible = earth.air.visible = crust.visible = false; burnt.visible = true; burnt.u.uS.value = s; earth.g.position.set(0.25 * narrow, -0.05, 0); earth.g.scale.setScalar(1); earth.spin.rotation.set(0.3, -0.6 + u * 0.5, 0); earth.sun.set(-0.86, 0.34, 0.20);
+          blown.u.uS.value = s; blown.u.uK.value = 0.6; blown.u.uFar.value.set(0.55, 0.12, 0.04); blown.u.uSun.value.copy(earth.sun).normalize(); blown.u.uPx.value = cam.__h || 700;
+          shine.visible = true; shine.material.depthTest = true; shine.position.set(earth.g.position.x, earth.g.position.y, -0.6); shine.u.uSize.value = 2.3; colour(shine, [1.0, 0.22, 0.04], 0.10);
+          look(view, cam, { dist: mix(5.3, 4.1, u), yaw: mix(-0.10, 0.13, u), pitch: mix(0.02, 0.09, u), fov: 46, min: 1.6, max: 14 });
+          earth.frame(cam, s);
+          /* Venus, seen from here, goes into the giant */
+          { const te = gulp[1], dt = t - te, hit = new T.Vector3(tall ? 0.45 : 0.55, tall ? -0.55 : -0.16, 0.73).normalize(), at = (x, o) => o.copy(hit).multiplyScalar(Rg * (1.02 + Math.max(0, te - x) * 0.085)).add(P).add(axis.set((x - te) * 0.35, (te - x) * 0.05, 0));
+            const m = wakes[1]; if (dt < 1.8) { m.visible = true; m.material.depthTest = false; m.u.uS.value = s; m.u.uW.value = 0.11; m.u.uK.value = 1 - ease(0.3, 1.8, dt); colour(m, [2.6, 1.3, 0.4], 1); m.set((f, o) => at(Math.min(t, te) - f * 2.2, o));
+              if (dt < 0) { const g = sparks[1]; g.visible = true; g.material.depthTest = false; at(t, g.position); g.u.uSize.value = 0.55; colour(g, [2.6, 1.6, 0.7], 0.8); S.labels.push([g.position, 0.2, ORB[1][2]]); } }
+            if (dt > 0 && dt < 2.4) { const g = burst[1]; g.visible = true; g.material.depthTest = false; at(te, g.position); g.u.uSize.value = 1.2 + dt * 1.3; colour(g, [3.0, 1.7, 0.6], Math.exp(-dt * 1.9) * ease(0, 0.12, dt)); g.u.uRing.value = 0; } }
+          if (asp >= 1 || t > 102) S.labels.push([earth.g.position, 1.08, L("Trái Đất bị nung chảy", "The scorched Earth")]);
+          sky.material.uniforms.uK.value = 0.35; S.expo = 0.95; S.bloom = 0.085; S.fade = 0.1 + 0.9 * fade(t, 99.8, 105, 0.5, 0.6); return;
+        }
+        if (t < 118.6) {   /* 7. helium: the star cut open */
+          const Rv = key([[105, 1.22], [108.2, 1.30], [109.4, 1.27], [115.5, 0.90], [118.6, 1.18]], t), fl = Math.exp(-Math.pow((t - 108.5) / 0.8, 2)), wave = t > 108.4 && t < 115.4 ? 0.17 + (t - 108.4) * 0.30 : 0;
+          gas.show("cut", { uT: t, uS: s, uR: Rv, uFlash: fl + 0.10 * ease(108.5, 111, t), uWave: wave, uCut: ease(105.2, 106.9, t) });
+          look(view, cam, { dist: key([[105, 5.5], [108, 4.6], [110.5, 4.9], [118.6, 5.1]], t), yaw: 0.66 + (t - 105) * 0.019, pitch: key([[105, 0.34], [118.6, 0.24]], t), fov: 42, min: 2.4, max: 12 });
+          if (t > 106.4 && t < 117.6) {
+            S.labels.push([v.set(0, 0.30 * Rv, 0), 0, L("Lõi heli (vẽ phóng to)", "Helium core (drawn enlarged)")]);
+            S.labels.push([axis.set(0.30 * Rv, -0.22 * Rv, 0), 0, L("Vỏ đang đốt hydro", "Hydrogen-burning shell")]);
+            if (wave > 0.3 && wave < 1) S.labels.push([new T.Vector3(0, -wave * Rv * 0.7, wave * Rv * 0.7), 0, L("Chớp heli", "Helium flash")]);
+          }
+          S.expo = 1.0 + 0.25 * fl; S.bloom = 0.085 + 0.08 * fl; S.white = 0.55 * ease(117.7, 118.6, t); S.fade = 0.1 + 0.9 * ease(105, 105.7, t); return;
+        }
+        if (t < 138) {   /* 8. planetary nebula */
+          const Rn = key([[118.6, 0.42], [122, 0.86], [126, 1.10], [138, 1.45]], t), k = key([[118.6, 1.4], [123, 0.95], [138, 0.80]], t);
+          axis.set(0.20, 0.38, 0.90).normalize(); gas.show("neb", { uT: t, uS: s, uR: Rn, uK: k, uAx: axis });
+          tufts.visible = true; tufts.orient(axis); tufts.u.uPix.value = 0.85 / Math.max(300, cam.__h || 600); tufts.u.uR.value = Rn; tufts.u.uS.value = s; tufts.u.uK.value = ease(119, 123, t);
+          look(view, cam, { dist: key([[118.6, 4.0], [127, 4.9], [138, 5.6]], t), yaw: key([[118.6, -0.10], [124, 0.14], [138, 1.05]], t), pitch: key([[118.6, 0.34], [128, 0.20], [138, 0.02]], t), fov: 46, min: 1.5, max: 30 });
+          small.visible = shine.visible = true; small.position.set(0, 0, 0); shine.position.set(0, 0, 0); small.scale.setScalar(0.022); colour(small, [0.75, 0.86, 1.25], 6); small.u.uS.value = s; shine.material.depthTest = false; shine.u.uSize.value = 0.34; colour(shine, [0.55, 0.72, 1.2], 0.85);
+          S.expo = 1.0; S.bloom = 0.075; S.white = 0.55 * (1 - ease(118.6, 120.6, t)); S.fade = 0.1 + 0.9 * (1 - ease(137.1, 138, t)); return;
+        }
+        /* 9. white dwarf */
+        { const end = ease(138, 160, t);
+          gas.show("remains", { uT: t, uS: s, uR: mix(11, 17, end), uK: key([[138, 0.85], [146, 0.55], [152, 0.38], [160, 0.16]], t) });
+          const col = K.hot(key([[138, 30000], [146, 12000], [156, 5200], [160, 4300]], t)), gain = key([[138, 0.80], [146, 0.72], [156, 0.62], [160, 0.46]], t);
+          look(view, cam, { dist: key([[138, 5.6], [146, 7.2], [160, 8.6]], t), yaw: -0.25 + (t - 138) * 0.012, pitch: key([[138, 0.14], [160, 0.04]], t), fov: 42, min: 2.2, max: 30 });
+          small.visible = shine.visible = air.visible = true; small.position.set(0, 0, 0); shine.position.set(0, 0, 0); air.position.set(0, 0, 0); small.scale.setScalar(1); colour(small, col, gain); small.u.uS.value = air.u.uS.value = s;
+          air.u.uSize.value = 3.2; air.u.uFall.value = 16; colour(air, col, 0.20 * gain); shine.material.depthTest = false; shine.u.uSize.value = 2.6; colour(shine, col, 0.075 * gain);
+          /* the circle and its name stay together: beside the dwarf when the picture is wide, above it and overlapping a little when tall */
+          const g = fade(t, 139.2, 147, 1, 1); if (g > 0.01) { gauge.visible = true; gauge.material.opacity = 0.8 * g; const tall = asp < 1; v.set(tall ? 0.95 : 1.72, tall ? 0.66 : 0.12, 0.3).applyQuaternion(cam.quaternion); gauge.position.copy(v); gauge.quaternion.copy(cam.quaternion); gauge.scale.setScalar(1 / 1.36); if (g > 0.15) S.labels.push([gauge.position, 0.80, L("Cỡ Trái Đất, để so", "The size of the Earth")]); }
+          if (t > 146 && t < 157.5) {
+            const f = (t - 146) / 11.5; ice.g.visible = true; v.set(mix(2.7, -2.7, f) * Math.max(0.55, narrow), mix(-0.20, 0.34, f), 2.6).applyQuaternion(cam.quaternion); ice.g.position.copy(v); ice.g.scale.setScalar(0.34); ice.spin.rotation.set(0.3, s * 0.05, 0.1); ice.sun.copy(v).multiplyScalar(-1).normalize().addScaledVector(axis.set(1, 0.45, 0).applyQuaternion(cam.quaternion), 0.95);
+            ice.set({ uSunK: 3.2, uSunC: [0.75, 0.85, 1], uHeat: [-30, 25], uSea: 0.2, uDry: 0.3, uCloud: 0.1, uVeg: 0, uAir: [0.35, 0.55, 1], uAirK: 0.8, uAmb: 0.02, uReal: 0, uLava: 0 }); ice.frame(cam, s); if (t > 148 && t < 155.5) S.labels.push([ice.g.position, 0.42, L("Một hành tinh đóng băng còn lại", "A frozen planet that is left")]);
+          }
+          S.expo = 1; S.bloom = 0.075; S.fade = (0.1 + 0.9 * ease(138, 139.2, t)) * (1 - 0.86 * ease(157.6, 160, t));
+        }
+      };
+      S.frame = (t, cam, view, s) => { draw_(t, cam, view, s); if (S.labels.length > 1) tidy(cam); };
       return S;
     },
   };

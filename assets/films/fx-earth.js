@@ -105,7 +105,7 @@
 
   /* the great blow: a splash at the point of contact, an arm of molten rock that winds into a ring, and the ring feeding the moonlets */
   function theia(n) {
-    return points(n, 5, { uC: { value: new T.Vector3(1, 0, 0) }, uMoonP: V(), uM: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4()) }, uA0: v(0) }, `uniform vec3 uC, uMoonP; uniform vec4 uM[6]; uniform float uA0;
+    return points(n, 5, { uC: { value: new T.Vector3(1, 0, 0) }, uMoonP: V(), uM: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4()) }, uA0: v(0), uFade: v(1) }, `uniform vec3 uC, uMoonP; uniform vec4 uM[6]; uniform float uA0, uFade;
       void main(){ vec3 cd = normalize(uC), up = vec3(0., 1., 0.), tg = normalize(cross(up, cd)); float kind = fract(aR.w * 7.13), delay = aR.x * aR.x * 1.1, age = uT - delay; vec3 p, col; float size = .008 + .050 * pow(fract(aR.z * 3.7), 9.), alpha = .9, cool;
         vec3 jit = vec3(fract(aR.x * 91.3), fract(aR.y * 53.7), fract(aR.z * 37.1)) - .5;
         if (kind < .66) { float rf = 1.35 + 2.3 * pow(aR.y, 1.5), w = 2.9 * pow(rf, -1.5), grow = 1. - exp(-max(age, 0.) * (.45 + .5 * aR.z)), rad = 1.02 + (rf - 1.02) * grow + 1.1 * age * exp(-age * .9) * aR.z * step(0., age);
@@ -116,7 +116,7 @@
           } else { vec3 d = normalize(tg * 1.25 + cd * (.25 + .9 * aR.y) + jit * .85); float speed = .5 + 1.9 * aR.z * aR.y; p = cd * 1.05 + d * (1. - exp(-max(age, 0.) * .55)) * speed * 2.6 + jit * .12 * age; cool = exp(-max(age, 0.) * (.30 + .4 * aR.w)); alpha *= 1. - smoothstep(3.5 + 3. * aR.x, 7.5 + 4. * aR.x, uT); }
         float l = length(p); p *= max(1.012, l) / max(l, 1e-4); vec4 q = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; ${SIZE.replace("MAXS", "24.")}
         float lit = .22 + .78 * smoothstep(-.4, .6, dot(normalize(p), normalize(uSun))); col = ember(cool * 1.22 - .08) * smoothstep(0., .3, cool) * (.55 + .7 * fract(aR.x * 17.)) + vec3(.175, .130, .100) * lit * (1. - cool);
-        c = vec4(col, 1. - .55 * cool) * alpha * thin * smoothstep(0., .07, age); if (aR.z > .985 && kind > .5) { gl_PointSize = min(gl_PointSize * 3.2, 56.); c = vec4(ember(cool) * .16, .10) * alpha * smoothstep(0., .1, age) * cool; } }`);
+        c = vec4(col, 1. - .55 * cool) * alpha * uFade * thin * smoothstep(0., .07, age); if (aR.z > .985 && kind > .5) { gl_PointSize = min(gl_PointSize * 3.2, 56.); c = vec4(ember(cool) * .16, .10) * alpha * smoothstep(0., .1, age) * cool; } }`);
   }
 
   /* a hot glowing gas cloud where two worlds meet */
@@ -160,11 +160,13 @@
   /* curtains of light over the far north (hangs on the turning globe): folded, of uneven height, a fainter one behind, red on top */
   function aurora() {
     const group = new T.Group(), u = { uN: v(K.noiseBlock()), uT: v(0), uK: v(0), uMid: v(0) };
-    for (const [layer, lat0, gain, tall] of [[0, 64.0, .95, 1], [1, 70.0, .42, 1.55], [2, 60.5, .14, .45]]) {
+    // the oval sits round the magnetic pole (80.7 N, 72.7 W), about 20 degrees from it
+    group.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-0.1543, 0.9869, 0.0480).normalize());
+    for (const [layer, lat0, gain, tall] of [[0, 68.5, .80, 1], [1, 72.5, .34, 1.5], [2, 65.5, .12, .45]]) {
       const n = 480, rows = 7, pos = new Float32Array((n + 1) * rows * 3), uvs = new Float32Array((n + 1) * rows * 2), idx = [];
       for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, lat = (lat0 + 3.4 * Math.sin(a * 3 + layer * 2) + 3.0 * Math.sin(a * 9 + layer * 5) + 1.4 * Math.sin(a * 17 + layer) + .5 * Math.sin(a * 43 + 2 * layer)) * Math.PI / 180, lon = a + .040 * Math.sin(a * 17 + layer * 3 + 1.2) + .006 * Math.sin(a * 41);
         const top = .030 + .040 * Math.pow(.5 + .5 * Math.sin(a * 7 + layer * 2 + 1.6 * Math.sin(a * 4)), 1.6) + .008 * Math.sin(a * 23 + layer);
-        for (let j = 0; j < rows; j++) { const h = j / (rows - 1), r = 1.008 + top * tall * h; pos.set([r * Math.cos(lat) * Math.sin(lon), r * Math.sin(lat), r * Math.cos(lat) * Math.cos(lon)], (i * rows + j) * 3); uvs.set([i / n + layer * .37, h], (i * rows + j) * 2); if (i < n && j < rows - 1) { const q = i * rows + j; idx.push(q, q + rows, q + 1, q + 1, q + rows, q + rows + 1); } } }
+        for (let j = 0; j < rows; j++) { const h = j / (rows - 1), r = 1.015 + top * tall * h; /* from about 100 km up, drawn a little tall */ pos.set([r * Math.cos(lat) * Math.sin(lon), r * Math.sin(lat), r * Math.cos(lat) * Math.cos(lon)], (i * rows + j) * 3); uvs.set([i / n + layer * .37, h], (i * rows + j) * 2); if (i < n && j < rows - 1) { const q = i * rows + j; idx.push(q, q + rows, q + 1, q + 1, q + rows, q + rows + 1); } } }
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("uv", new T.BufferAttribute(uvs, 2)); g.setIndex(idx);
       const m = new T.Mesh(g, K.mat({ uniforms: Object.assign({ uG: v(gain) }, u), transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: "out vec2 q; out vec2 w; out vec3 pv; void main(){ q = uv; w = position.xz; pv = (modelViewMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
         fragmentShader: K.NOISE + "in vec2 q; in vec2 w; in vec3 pv; out vec4 o; uniform float uT, uK, uG, uMid; void main(){ float x = q.x, h = q.y; float fold = texture(uN, vec3(x * 6. + uT * .004, uT * .012, .3)).r, ray = texture(uN, vec3(x * 23. + fold * 2.6, uT * .04, h * .10)).r, ray2 = texture(uN, vec3(x * 67. - uT * .025 + fold * 2., uT * .055, .2)).r, lump = texture(uN, vec3(x * 11. - uT * .006, .6, uT * .008)).r; float shape = smoothstep(0., .10, h) * exp(-h * (2.6 - 1.2 * smoothstep(.36, .70, ray))) * smoothstep(1., .55, h), rays = .70 + .55 * smoothstep(.40, .68, ray) + .22 * smoothstep(.46, .66, ray2), bright = .28 + 1.1 * smoothstep(.34, .68, lump) * (.4 + .6 * smoothstep(.34, .62, fold)); vec3 c = mix(vec3(.08, 1.0, .40), vec3(.10, .55, .50), smoothstep(.25, .6, h)); c = mix(c, vec3(.85, .08, .16), smoothstep(.55, .82, h)); c = mix(vec3(.55, .9, .55), c, smoothstep(.0, .14, h)); float d = atan(w.x, w.y) - uMid; d = abs(atan(sin(d), cos(d))) + (texture(uN, vec3(x * 9., .2, uT * .006)).r - .5) * .22; float ends = 1. - smoothstep(.42, .98, d); float face = smoothstep(0., .5, abs(dot(normalize(cross(dFdx(pv), dFdy(pv))), normalize(pv)))); o = vec4(c * shape * rays * bright * ends * ends * face * uG * uK * .95, 1.); }" }));
@@ -186,9 +188,73 @@
     const u = { uN: v(K.noiseBlock()), uK: v(0), uAge: v(0), uMoonP: V(), uSun: { value: new T.Vector3(1, .3, .6) } };
     const g = new T.RingGeometry(1.08, 3.9, 180, 24); g.rotateX(-Math.PI / 2);
     const m = new T.Mesh(g, K.mat({ uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, vertexShader: "out vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-      fragmentShader: K.NOISE + EMBER + "in vec3 p; out vec4 o; uniform float uK, uAge; uniform vec3 uMoonP, uSun; void main(){ float r = length(p.xz), a = atan(p.x, p.z); float w = 2.9 * pow(r, -1.5), a1 = a - w * uAge * .55 - log(r) * 2.2; vec3 q = vec3(cos(a1) * r, r * 2.3, sin(a1) * r); float clump = fbm(q * .55), rings = texture(uN, vec3(r * 1.35, .3, .6)).r * .6 + texture(uN, vec3(r * 3.9 + clump * .4, .7, .2)).r * .4, grain = texture(uN, q * 2.7).r; float dens = smoothstep(1.08, 1.30, r) * smoothstep(3.85, 2.3, r) * (.20 + 1.35 * smoothstep(.34, .66, rings)) * (.12 + 1.6 * smoothstep(.38, .64, clump)) * (.7 + .6 * grain); float dm = length(p.xz - uMoonP.xz); dens *= .15 + .85 * smoothstep(.20, .75, dm); float alpha = clamp(dens * .85, 0., .92) * uK; float heat = clamp(1.25 - (r - 1.1) * .50 - uAge * .022 + (clump - .5) * .7, 0., 1.); vec3 c = ember(heat) * .44 * smoothstep(0., .25, heat) + vec3(.085, .060, .045) * (.3 + .7 * smoothstep(-.3, .6, dot(normalize(p), normalize(uSun)))); o = vec4(c * alpha, alpha * (.9 - .45 * heat)); }" }));
+      fragmentShader: K.NOISE + EMBER + "in vec3 p; out vec4 o; uniform float uK, uAge; uniform vec3 uMoonP, uSun; void main(){ float r = length(p.xz), a = atan(p.x, p.z); float w = 2.9 * pow(r, -1.5), a1 = a - w * uAge * .55 - log(r) * 2.2; vec3 q = vec3(cos(a1) * r, r * 2.3, sin(a1) * r); float clump = fbm(q * .55), rings = texture(uN, vec3(r * 1.35, .3, .6)).r * .6 + texture(uN, vec3(r * 3.9 + clump * .4, .7, .2)).r * .4, grain = texture(uN, q * 2.7).r; float dens = smoothstep(1.08, 1.30, r) * smoothstep(3.85, 2.3, r) * (.20 + 1.35 * smoothstep(.34, .66, rings)) * (.12 + 1.6 * smoothstep(.38, .64, clump)) * (.7 + .6 * grain); float arm = .5 + .5 * cos(2. * a - 2. * w * uAge * .55 + 9. * log(r) + (clump - .5) * 5.); dens *= (.22 + 1.9 * arm * arm * arm) * (.45 + 1.1 * smoothstep(.40, .62, texture(uN, q * 6.5).r)); float dm = length(p.xz - uMoonP.xz); dens *= .15 + .85 * smoothstep(.20, .75, dm); float alpha = clamp(dens * .85, 0., .92) * uK; float heat = clamp(1.25 - (r - 1.1) * .50 - uAge * .022 + (clump - .5) * .7, 0., 1.); heat = clamp(heat + (arm - .5) * .35, 0., 1.); vec3 c = ember(heat) * (.34 + .5 * arm) * smoothstep(0., .25, heat) + vec3(.085, .060, .045) * (.3 + .7 * smoothstep(-.3, .6, dot(normalize(p), normalize(uSun)))); o = vec4(c * alpha, alpha * (.9 - .45 * heat)); }" }));
     m.frustumCulled = false; m.u = u; return m;
   }
 
-  window.FilmFxEarth = { models, rockMat, Swarm, fragMat, molten, stream, ejecta, theia, blast, plumes, trail, flare, aurora, dustSky, sheet };
+  /* debris coming back down all over the globe: fine streaks, each a short line */
+  function streaks(n, seed) {
+    const r = K.rng(seed), a = new Float32Array(n * 8), end = new Float32Array(n * 2), g = new T.BufferGeometry();
+    for (let i = 0; i < n; i++) { const q = [r(), r(), r(), r()]; a.set(q, i * 8); a.set(q, i * 8 + 4); end[i * 2 + 1] = 1; }
+    g.setAttribute("position", new T.BufferAttribute(new Uint8Array(n * 2), 1)); g.setAttribute("aR", new T.BufferAttribute(a, 4)); g.setAttribute("aEnd", new T.BufferAttribute(end, 1));
+    const u = { uC: V(), uAge: v(0), uK: v(1) };
+    const m = new T.LineSegments(g, K.mat({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fragmentShader: "in vec4 col; out vec4 o; void main(){ o = col; }", vertexShader: `in vec4 aR; in float aEnd; uniform vec3 uC; uniform float uAge, uK; out vec4 col;
+      void main(){ vec3 c = normalize(uC); float z = aR.x * 2. - 1., f = aR.y * 6.28318; vec3 d = vec3(sqrt(1. - z * z) * cos(f), z, sqrt(1. - z * z) * sin(f)); if (aR.w > .72) d = normalize(c + d * .75);
+        float far_ = acos(clamp(dot(d, c), -1., 1.)), when = .55 + far_ * 1.2 + aR.z * aR.z * 2.2, k = (uAge - when) / .6; vec3 on = normalize(d * dot(d, c) - c + 1e-4);
+        vec3 w = normalize(d - on * (.07 * (1. - k) + aEnd * .03)) * (1.004 + .045 * (1. - k) + aEnd * .013);
+        col = vec4(mix(vec3(2.6, 1.7, .9), vec3(1.6, .36, .06), aEnd) * uK * step(0., k) * step(k, 1.) * sin(3.14159 * clamp(k, 0., 1.)) * (1. - .85 * aEnd), 1.);
+        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }` }));
+    m.frustumCulled = false; m.u = u; return m;
+  }
+  /* the ejecta curtain: one thin, even sheet in the shape of an opening cone, hot at its foot at first, then dust */
+  function curtain() {
+    const u = { uN: v(K.noiseBlock()), uC: V(), uAge: v(0), uK: v(1), uSun: { value: new T.Vector3(1, .3, .6) } };
+    const m = new T.Mesh(new T.PlaneGeometry(1, 1, 160, 24), K.mat(Object.assign({}, PREMUL, { side: T.DoubleSide, uniforms: u,
+      vertexShader: "uniform vec3 uC; uniform float uAge; out vec3 w; out vec2 st; void main(){ vec3 c = normalize(uC), e = normalize(cross(c, vec3(.31, .9, .29))), g = cross(c, e); float f = uv.x * 6.28318, s = uv.y; vec3 d = e * cos(f) + g * sin(f); float foot = .012 + .085 * (1. - exp(-uAge * .75)), len = .13 * (1. - exp(-uAge * 1.3)); float along = foot + s * len * .80, high = s * len * .74 - s * s * len * .022 * uAge; w = (c * cos(along) + d * sin(along)) * (1.0015 + max(high, 0.)); st = uv; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }",
+      fragmentShader: K.NOISE + EMBER + "in vec3 w; in vec2 st; out vec4 o; uniform float uAge, uK; uniform vec3 uSun; void main(){ float f = st.x * 6.28318; vec3 q = vec3(cos(f), sin(f), 0.); float ray = texture(uN, q * 3.1 + vec3(0., 0., st.y * .25)).r, soft = texture(uN, q * 1.1 + vec3(0., 0., st.y * 1.2 - uAge * .2)).r; float top = 1. - smoothstep(.62 + .3 * (ray - .5), 1., st.y); float a = (.66 + .24 * (ray - .5) + .18 * (soft - .5)) * top * smoothstep(0., .05, st.y) * uK; float heat = clamp(1.05 - uAge * .62 - st.y * .75, 0., 1.); float lit = .2 + .8 * smoothstep(-.2, .7, dot(normalize(w), normalize(uSun))); vec3 col = mix(vec3(.50, .36, .25) * lit, ember(heat) * 1.1, smoothstep(.02, .5, heat)); o = vec4(col * a, a * (1. - .35 * heat)); }" })));
+    m.frustumCulled = false; m.u = u; return m;
+  }
+  /* the fireball of an impact: it stands on the ground, white hot and smooth at first; then it widens and flattens, tears, and cools to brown */
+  function fireball() {
+    const u = { uN: v(K.noiseBlock()), uAge: v(0), uK: v(1) };
+    const m = new T.Mesh(new T.SphereGeometry(1, 96, 64), K.mat(Object.assign({}, PREMUL, { uniforms: u,
+      vertexShader: "precision highp sampler3D; uniform sampler3D uN; uniform float uAge; out vec3 p, nv, toEye; void main(){ p = position; float torn = smoothstep(.35, 1.7, uAge), flat_ = smoothstep(.25, 1.8, uAge), up = max(position.y, 0.); float b = texture(uN, position * .42 + vec3(0., -uAge * .10, 0.)).r - .5; vec3 w = position * (1. + b * .75 * torn); w.xz *= 1. + flat_ * (.25 + .85 * smoothstep(.2, .85, up)); w.y = max(w.y, -.08) * (1. - .45 * flat_); vec4 m = modelViewMatrix * vec4(w, 1.); nv = normalize(normalMatrix * position); toEye = -m.xyz; gl_Position = projectionMatrix * m; }",
+      fragmentShader: K.NOISE + EMBER + "in vec3 p, nv, toEye; out vec4 o; uniform float uAge, uK; void main(){ float face = abs(dot(normalize(nv), normalize(toEye))), torn = smoothstep(.3, 1.5, uAge); vec3 q = p - vec3(0., uAge * .22, 0.); float t = texture(uN, q * .75).r, t2 = texture(uN, q * 2.1 + .4).r; float heat = 1.55 - uAge * .72 + ((t - .5) * 1.5 + (t2 - .5) * .7) * torn - p.y * .25 * torn; vec3 col = mix(vec3(.060, .036, .024) * (.6 + .9 * max(p.y, 0.)), ember(clamp(heat, 0., 1.1)), smoothstep(.08, .55, heat)) + vec3(5., 4.4, 3.5) * smoothstep(.85, 1.4, heat); float holes = smoothstep(.30 + .22 * smoothstep(.9, 2.6, uAge), .62, t * .6 + t2 * .4); float a = smoothstep(.0, .75, face) * mix(1., holes, torn * .85) * uK; o = vec4(col * a, a); }" })));
+    m.frustumCulled = false; m.u = u; return m;
+  }
+  /* rock that flows: the bodies and drops of the great impact as one liquid surface, marched through per pixel */
+  function melt(steps) {
+    const N = 48, u = { uN: v(K.noiseBlock()), uB: { value: Array.from({ length: N }, () => new T.Vector4()) }, uE: { value: Array.from({ length: N }, () => new T.Vector4()) }, uAge: v(0), uT: v(0), uK: v(1), uSun: { value: new T.Vector3(1, .3, .6) }, uFlow: v(0) };
+    const m = new T.Mesh(new T.SphereGeometry(5, 32, 24), K.mat(Object.assign({}, PREMUL, { side: T.BackSide, depthTest: false, uniforms: u,
+      vertexShader: "out vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: K.NOISE + EMBER + `in vec3 p; out vec4 o; uniform vec4 uB[${N}], uE[${N}]; uniform float uAge, uT, uK, uFlow; uniform vec3 uSun;
+      vec3 turn(vec3 q){ float a = uFlow / (.6 + length(q.xz)), c = cos(a), s = sin(a); return vec3(c * q.x - s * q.z, q.y, s * q.x + c * q.z); }
+      int near_[${N}]; int count = 0;
+      float field(vec3 q){ float d = 9.; for (int j = 0; j < count; j++) { int i = near_[j]; vec4 b = uB[i], c = uE[i]; vec3 pa = q - b.xyz, ba = c.xyz - b.xyz; float along = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0., 1.); float e = length(pa - ba * along) - mix(b.w, c.w, along), h = clamp(.5 + .5 * (d - e) / .13, 0., 1.); d = mix(d, e, h) - .13 * h * (1. - h); } return d; }
+      float rough(vec3 q){ vec3 w = turn(q); return (texture(uN, w * .55).r - .5) * .22 + (texture(uN, w * 1.5 + .3).r - .5) * .075; }
+      void main(){ vec3 ro = cameraPosition, rd = normalize(p - cameraPosition); float t0 = 1e3, t1 = 0.;
+        for (int i = 0; i < ${N}; i++) { vec4 b = uB[i], c = uE[i]; if (max(b.w, c.w) < .004) continue; vec3 oc = ro - (b.xyz + c.xyz) * .5; float B = dot(oc, rd), R = max(b.w, c.w) + length(c.xyz - b.xyz) * .5 + .2, h = B * B - dot(oc, oc) + R * R; if (h <= 0.) continue; h = sqrt(h); near_[count++] = i; t0 = min(t0, -B - h); t1 = max(t1, -B + h); }
+        if (count == 0) discard;
+        float B = dot(ro, rd), h = B * B - dot(ro, ro) + .998; if (h > 0.) t1 = min(t1, -B - sqrt(h));
+        float t = max(t0, 0.), haze = 0., d = 1.; bool hit = false;
+        t += fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) * .012;
+        for (int i = 0; i < ${steps}; i++) { if (t > t1) break; vec3 q = ro + rd * t; d = field(q); if (d < .2) d += rough(q); if (d < .004) { hit = true; break; } float st = max(d * .7, .012); haze += exp(-max(d, 0.) * 11.) * st; t += st; }
+        vec3 glowC = mix(vec3(1.35, .42, .09), vec3(.55, .10, .02), smoothstep(.5, 4., uAge)) * (1. - exp(-haze * 1.3)) * .42;
+        if (!hit) { o = vec4(glowC, (1. - exp(-haze * 1.6)) * .22) * uK; return; }
+        vec3 q = ro + rd * t; vec2 e = vec2(.012, -.012);
+        vec3 n = normalize(e.xyy * (field(q + e.xyy) + rough(q + e.xyy)) + e.yyx * (field(q + e.yyx) + rough(q + e.yyx)) + e.yxy * (field(q + e.yxy) + rough(q + e.yxy)) + e.xxx * (field(q + e.xxx) + rough(q + e.xxx)));
+        vec3 w = turn(q); float big = texture(uN, w * .8 + .5).r, fine = texture(uN, w * 2.3).r, grain = texture(uN, w * 7.).r;
+        float cool = clamp(.22 + uAge * .16 + smoothstep(1.0, 2.6, length(q)) * .25, 0., 1.);
+        // a crust that darkens and cracks as it cools; the cracks and the fresh tears stay bright
+        float crack = 1. - smoothstep(.0, .045 + .09 * (1. - cool), abs(big - .5 + (fine - .5) * .45)), plate = smoothstep(.66 - .24 * cool, .50 - .22 * cool, big + (grain - .5) * .16);
+        float heat = clamp(.72 - cool * .24 + (fine - .5) * 1.3 + (grain - .5) * .35 + crack * .45 - (1. - plate) * (.25 + cool * .8), 0., 1.05);
+        float crust = smoothstep(.45, .12, heat), sun = max(dot(n, normalize(uSun)), 0.);
+        vec3 col = ember(heat) * (.55 + .5 * grain) * (1. - .75 * crust) + vec3(.062, .030, .019) * crust * (.25 + 1.1 * sun) * (.6 + .8 * grain);
+        col *= .5 + .65 * smoothstep(-.5, .9, dot(n, normalize(uSun)));
+        col += vec3(1.1, .30, .05) * pow(1. - max(dot(n, -rd), 0.), 3.) * (.75 - .5 * cool);
+        o = vec4(col + glowC * .5, 1.) * uK; }` })));
+    m.frustumCulled = false; m.u = u; return m;
+  }
+
+  window.FilmFxEarth = { streaks, curtain, fireball, melt, models, rockMat, Swarm, fragMat, molten, stream, ejecta, theia, blast, plumes, trail, flare, aurora, dustSky, sheet };
 })();

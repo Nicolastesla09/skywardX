@@ -1,5 +1,18 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-227 · Cinema-quality Films and Lab from Real Data and Baked Simulations
+
+Nhánh: `ccr-ecab452b-iac2fb`. Chủ dự án yêu cầu hình ở mức phim và game lớn, chấp nhận app nặng hơn, và merge vào `main`. Kế hoạch: `docs/superpowers/plans/2026-12-29-sky-227-cinema-quality.md`. Trần `mobile/www/` 50 MB cũ không còn áp dụng; ngân sách mới: 180 MB cho `mobile/www/`, 150 MB cho `assets/films/data/hd/`, 20 MB mỗi tệp.
+
+- **Nền chung (`assets/films/hd.js`, `kit.js`, `player.js`)**: ba mức chất lượng theo máy, bản đồ và khối dữ liệu tải khi cần, tự hạ độ phân giải khi khung hình chậm.
+- **Phim Mặt Trời, Trái Đất, Vũ trụ và sáu thí nghiệm trong Phòng thí nghiệm** dựng lại từ dữ liệu đo (NASA, NOAA, PALEOMAP, Terrain Tiles) và mô phỏng nướng sẵn (`tools/films/bake-*`). Phần nào đo được, mô phỏng, hay vẽ theo mắt: `assets/films/data/CREDITS.md`.
+- **Phim Ngân Hà và Andromeda chưa đổi hình** (vẫn là bản SKY-225, chỉ dùng chung nền mới). Bản vẽ lại từ mô phỏng N-body đang làm.
+- **Vòng đời ngôi sao (`index.html`)**: điện thoại xoay ngang thì chiếm trọn màn hình, hình bên trái, chữ bên phải.
+- **Tệp dữ liệu không được mang đuôi `.gz`**: `sw.js` chỉ giữ `.webp` và `.bin`, và công cụ đóng gói Android có thể tự giải nén `.gz` (chưa thử trên máy). `tests/film-assets-build.test.mjs` kiểm việc này.
+- `sw.js`: `skywardx-v3.6-sky227-1`.
+- **Chưa kiểm được**: tốc độ khung hình, bộ nhớ và nhiệt trên điện thoại thật (chỉ chạy GPU phần mềm).
+- Ảnh: `docs/verification/sky-227/`.
+
 ## SKY-224 / SKY-225 / SKY-226 · Cinematic Lab, Rebuilt Life-cycle Films & "Vòng đời" in Lab and Tools
 
 Nhánh: `ccr-ecab452b-iac2fb` (base `ad868d1`). Chưa mở PR, chưa deploy. Chủ dự án yêu cầu: kế hoạch bằng Claude Opus (high), viết code bằng Claude Sonnet (medium).
@@ -17,7 +30,7 @@ Nhánh: `ccr-ecab452b-iac2fb` (base `ad868d1`). Chưa mở PR, chưa deploy. Ch�
   - Menu Phòng thí nghiệm có nền đặc, không còn lộ chữ phía sau.
   - **Lỗi có sẵn đã sửa (`tools/build-profile.mjs`)**: profile `core` loại `assets/explore/data/earth*_h.bin` nên phim Mặt Trời và Trái Đất không mở được trong bản phát hành; bộ lọc cũng chặn cả thư mục nên các mảnh địa hình Mặt Trăng bị thiếu. Có test `tests/film-assets-build.test.mjs`.
   - `sw.js`: `skywardx-v3.6-sky226-1`.
-- **Kiểm chứng & Đóng gói**: `tests/*.test.mjs` **775/775** PASS; `worker/test` + `mobile/subscription` **50/50** PASS; `mobile` `npm test` **10/10** PASS; `lint_stories.js` và `check_location_data.js` OK; `dist/` và `mobile/www/` build được, `mobile/www/` = 48,7 MiB (trần 50 MB, còn rất ít chỗ); cả bốn phim mở được từ `dist/`. Bộ e2e đầy đủ: đang chạy lúc ghi mục này, kết quả bổ sung sau.
+- **Kiểm chứng & Đóng gói**: `tests/*.test.mjs` **775/775** PASS; `worker/test` + `mobile/subscription` **50/50** PASS; `mobile` `npm test` **10/10** PASS; `lint_stories.js` và `check_location_data.js` OK; `dist/` và `mobile/www/` build được, `mobile/www/` = 48,7 MiB (trần 50 MB, còn rất ít chỗ); cả bốn phim mở được từ `dist/`. Bộ e2e đầy đủ trên nhánh: 78 đạt, 33 hỏng; cả 33 bài này cũng hỏng y như vậy trên `main` cũ (`ad868d1`).
 - **Chưa kiểm được**: tốc độ khung hình và giọng đọc trên điện thoại thật (chỉ chạy GPU phần mềm và `speechSynthesis` giả); toàn màn hình gốc của iOS/Android; đối chiếu từng nguồn với bản in của sách.
 - Ảnh: `docs/verification/sky-224/`, `sky-225/` (có cả bản trước khi sửa), `sky-226/`.
 

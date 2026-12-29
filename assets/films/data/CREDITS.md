@@ -8,22 +8,6 @@ use with this credit. The bright stars are `assets/stars/hip7.bin` (see `assets/
 star map and calibrated against the catalogue, scatter about 0.3 magnitude) and the shape and colour of the Milky Way.
 Chosen by eye: how bright the Milky Way and the star points appear on a screen.
 
-## The Milky Way and Andromeda (`hd/collide-lake.webp`), SKY-227
-
-**Simulated** by this project, offline (`tools/films/bake-collide.py`, `tools/films/collide-nbody.c`): 854,000 bodies,
-two live dark halos, discs, bulges and gas, a Barnes-Hut tree. From it the film takes the paths of the two centres,
-3.4 to 5.4 billion years (the figures in `assets/films/fx-collide.js`), used from 40 to 63 s. **Simulated in the
-player**: the outer discs in those seconds are sheets of test stars pulled along these paths (rigid galaxy pulls, no
-self-gravity). Starting place, velocity and disc tilts of Andromeda **from measurements** (van der Marel et al. 2012,
-ApJ 753, 8 and 9, typed from memory of the paper); sideways speed used 28 km/s (measured 17, under 34 at one standard
-deviation); masses chosen. **Chosen by eye**: the painted pictures on discs and sheets, brightness, the breadth given to
-the arms, the clumps and dark lanes. After 63 s the galaxies are painted, with an orbit from a small run in the player.
-The black holes are drawn enlarged.
-
-`hd/collide-lake.webp`: the horizon seen from the Salar de Uyuni (20.02 S, 67.63 W), computed by
-`tools/films/bake-collide-lake.py` from Terrain Tiles (Mapzen / AWS Open Data; sources and licences as listed in
-`assets/planets/CREDITS.md`). Heights measured; the light on them chosen by eye. The night sky over it is the Deep Star Maps 2020 picture above.
-
 ## Earth and Moon (`hd/earth-*`, `hd/moon-*`)
 
 Baked by `tools/films/bake-earth.py` (loops in `bake-earth-kernels.c`).

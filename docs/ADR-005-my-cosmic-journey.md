@@ -33,4 +33,4 @@ SkywardX connects Vietnamese cultural astrology (Cửu Diệu, Tử Vi Đẩu S�
 
 ## Consequences
 - Every astronomy view, chart, reflection card, and export derives from one unified `Astronomy Engine` state with zero fake fallback aspects and zero client-side privilege escalation.
-- All modules live under `assets/my-sky/`, stay compatible with both `core` and `full` builds (`mobile/www/` < 50 MB), and are cached offline in `sw.js`.
+- All modules live under `assets/my-sky/`, stay compatible with both `core` and `full` builds (`mobile/www/` was under 50 MB then; SKY-227 raised the budget to 180 MB), and are cached offline in `sw.js`.

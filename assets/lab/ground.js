@@ -471,6 +471,19 @@
     S.ready = Promise.all([earthrise.ready, loadSite(st.site)]);
     raise(); reset(); look();
 
+    S.onChapter = (ch) => {
+      if (!ch) return;
+      const world = ch.world && P.WORLDS[ch.world] ? ch.world : null;
+      if (world || typeof ch.air === "boolean") {
+        if (world) st.world = world;
+        if (typeof ch.air === "boolean") st.air = ch.air;
+        reset(); look();
+      }
+      if (ch.cam === "tower" || ch.cam === "astronaut") st.camMode = ch.cam;
+      if (ch.do === "drop") { reset(); st.run = true; st.camMode = "tower"; }
+      ctx.refresh();
+    };
+
     S.onKey = (code, down) => {
       if (down) keys.add(code); else keys.delete(code);
       if (down && code === "Space" && !walkState.hop) {
@@ -535,14 +548,7 @@
             }
           },
         },
-        {
-          type: "btn", label: L("Audio", "Audio"),
-          act: () => {
-            if (!ctx.narration) return;
-            if (ctx.narration.state.active && ctx.narration.state.scriptId === "drop") ctx.narration.stop();
-            else ctx.narration.start("drop", ctx.lang());
-          },
-        }
+        ctx.storyButton("drop")
       );
       return c;
     };
@@ -1050,6 +1056,7 @@
     const pipEl = document.getElementById("orbit-pip");
     const pip = (window.LabOrbitPip && pipEl)
       ? window.LabOrbitPip.create(pipEl, {
+          minimized: innerWidth < 900 || innerHeight <= 500,
           onToggleFocus: () => {
             st.camFocus = st.camFocus === "ship" ? "overview" : "ship";
             ctx.refresh();
@@ -1061,6 +1068,22 @@
     predict();
 
     S.onLeave = () => { stopNemoAudio(); };
+
+    S.onChapter = (ch) => {
+      if (!ch) return;
+      if (ch.do === "nemo" && st.phase !== "nemo") {
+        if (st.world !== "earth") { st.world = "earth"; clear(); loadWorld(); predict(); }
+        st.nemo = true;
+        st.camFocus = "overview";
+        launch();
+      } else if (ch.do === "orbit") {
+        stopNemoAudio();
+        st.phase = "orbit";
+        st.camFocus = "overview";
+        if (!sats.some((o) => o.live)) spawnSatellite();
+      }
+      ctx.refresh();
+    };
 
     S.drag = (x, y) => {
       if (st.phase === "nemo") return;
@@ -1091,18 +1114,11 @@
       },
       {
         type: "btn",
-        label: st.camFocus === "ship" ? L("🌍 Toàn cảnh", "🌍 Overview") : L("🎯 Theo tàu", "🎯 Track ship"),
+        label: st.camFocus === "ship" ? L("Toàn cảnh", "Overview") : L("Theo tàu", "Track ship"),
         act: () => { st.camFocus = st.camFocus === "ship" ? "overview" : "ship"; },
       },
       { type: "btn", label: L("Xóa hết", "Clear"), act: clear },
-      {
-        type: "btn", label: L("Audio", "Audio"),
-        act: () => {
-          if (!ctx.narration) return;
-          if (ctx.narration.state.active && ctx.narration.state.scriptId === "orbit") ctx.narration.stop();
-          else ctx.narration.start("orbit", ctx.lang());
-        },
-      },
+      ctx.storyButton("orbit"),
       {
         type: "seg", label: L("Tàu / Tên lửa", "Ship / Rocket"),
         get: () => st.ship,
@@ -1360,6 +1376,9 @@
         nCam.lookAt(0, 2, 0);
         nCam.fov = aspect < 1 ? 68 : 54;
       }
+      const shift = Math.round(ctx.viewShift || 0);
+      if (shift) nCam.setViewOffset(innerWidth, innerHeight, 0, shift, innerWidth, innerHeight);
+      else nCam.clearViewOffset();
       nCam.updateProjectionMatrix();
       nemoObj.sky(nCam, t, s);
       const r = cam3.r;

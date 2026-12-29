@@ -1,5 +1,6 @@
 /* SKY-200: The lab shell — 6 experiments, silky damped camera, hysteresis quality guard (floor 0.72),
-   sRGB customDraw support for Point Nemo, keyboard forwarding, and bilingual VI/EN audio narration bar. */
+   sRGB customDraw support for Point Nemo, keyboard forwarding, and bilingual VI/EN audio narration bar.
+   SKY-224: full view, the story as film subtitles, and a quieter shell. */
 (function () {
   "use strict";
   const T = window.THREE, K = window.FilmKit, FX = window.LabFX, $ = (id) => document.getElementById(id);
@@ -23,12 +24,22 @@
   if (lang !== "en") lang = "vi";
 
   const TX = {
-    vi: { h: "Thí nghiệm", home: "Về SkywardX", load: "Đang dựng thí nghiệm…", fail: "Máy này không mở được cảnh 3D.", fold: "Thu gọn hoặc mở bảng", mod: "Tính theo công thức thật", hyp: "Giả thuyết", pause: "Tạm dừng", play: "Tiếp tục", mute: "Tắt tiếng", unmute: "Bật tiếng", close: "Đóng" },
-    en: { h: "Experiments", home: "Back to SkywardX", load: "Setting up the experiment…", fail: "This device cannot open the 3D scene.", fold: "Fold or open the panel", mod: "Computed from the real formulas", hyp: "Hypothesis", pause: "Pause", play: "Resume", mute: "Mute", unmute: "Unmute", close: "Close" },
+    vi: { h: "Thí nghiệm", life: "Vòng đời", home: "Về SkywardX", load: "Đang dựng thí nghiệm…", fail: "Máy này không mở được cảnh 3D.", fold: "Thu gọn hoặc mở bảng", mod: "Tính theo công thức thật", hyp: "Giả thuyết", pause: "Tạm dừng", play: "Tiếp tục", mute: "Tắt tiếng", unmute: "Bật tiếng", close: "Đóng kể chuyện", hear: "Nghe kể chuyện", stop: "Dừng kể chuyện", prev: "Chương trước", next: "Chương sau", narLang: "Ngôn ngữ kể chuyện", chapters: "Các chương", full: "Toàn màn hình", exit: "Thoát toàn màn hình", more: "Thêm tuỳ chọn", pick: "Chọn thí nghiệm", ui: "Giao diện", basic: "Cơ bản", pro: "Đầy đủ", red: "Chế độ đêm đỏ", language: "Ngôn ngữ", langName: "Tiếng Việt" },
+    en: { h: "Experiments", life: "Life cycles", home: "Back to SkywardX", load: "Setting up the experiment…", fail: "This device cannot open the 3D scene.", fold: "Fold or open the panel", mod: "Computed from the real formulas", hyp: "Hypothesis", pause: "Pause", play: "Resume", mute: "Mute", unmute: "Unmute", close: "Close the story", hear: "Hear the story", stop: "Stop the story", prev: "Previous chapter", next: "Next chapter", narLang: "Story language", chapters: "Chapters", full: "Full screen", exit: "Leave full screen", more: "More options", pick: "Choose an experiment", ui: "Interface", basic: "Basic", pro: "Full", red: "Red night vision", language: "Language", langName: "English" },
   };
   const X = () => TX[lang];
   const say = (o) => (o == null ? "" : typeof o === "string" ? o : o[lang]);
   const num = (v, d) => (Number.isFinite(v) ? v : 0).toLocaleString(lang === "vi" ? "vi-VN" : "en-US", { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
+
+  /* SKY-226: the life cycles, listed beside the experiments: four films and the life of one star (in the app) */
+  const LIFE = [
+    { id: "universe", name: { vi: "Vũ trụ", en: "The universe" }, icon: "M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3" },
+    { id: "sun", name: { vi: "Mặt Trời", en: "The Sun" }, icon: "M16 12a4 4 0 11-8 0 4 4 0 018 0zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" },
+    { id: "earth", name: { vi: "Trái Đất", en: "The Earth" }, icon: "M21 12a9 9 0 11-18 0 9 9 0 0118 0zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" },
+    { id: "collide", name: { vi: "Ngân Hà và Andromeda", en: "Milky Way and Andromeda" }, icon: "M14 9a5 5 0 11-8 4M6 13c-2 0-3-1-3-2M10 15a5 5 0 118-4M18 11c2 0 3 1 3 2" },
+    { id: "star", name: { vi: "Một ngôi sao", en: "One star" }, icon: "M12 3l2.4 6.2 6.6.4-5.1 4.2 1.7 6.4L12 16.6l-5.6 3.6 1.7-6.4L3 9.600l6.600-.4z" },
+  ];
+  const lifeHref = (id) => (id === "star" ? "./index.html?life=1" : "./films.html?film=" + id + "&from=lab");
 
   const S = { yaw: 0, pitch: 0, zoom: 1, yawCur: 0, pitchCur: 0, zoomCur: 1, cur: null, set: null, t: 0, frames: 0 };
   let cam3 = null, last = 0, slow = 0, badFrames = 0, goodFrames = 0, job = 0;
@@ -55,41 +66,197 @@
     whoosh() { this.tone(180, 620, 0.06, 0.5, "triangle"); },
   };
 
+  const NAR_KEY = "skyward_lab_nar_mode", MODES = ["vi", "en", "both"];
+  const body = document.body;
+  const phone = () => innerWidth < 900 || innerHeight <= 500;
+
+  /* ---------- full view: the scene alone, with the story over it ---------- */
+  let full = false, storyFull = false, nativeWas = false, idleTimer = 0;
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const quietly = (fn, self, arg) => {
+    try { const p = fn.call(self, arg); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  };
+  function goNative() {
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    // without a user gesture the browser would refuse; the class alone still gives a clean scene
+    if (!req || fsElement() || (navigator.userActivation && !navigator.userActivation.isActive)) return;
+    quietly(req, el, { navigationUI: "hide" });
+  }
+  function endNative() {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit && fsElement()) quietly(exit, document);
+  }
+  function sleep() {
+    if (!full) return;
+    const a = document.activeElement;
+    const held = a && a.matches && a.matches("#full-exit:focus-visible, #narration :focus-visible");
+    if (held || (narration && narration.state.active && narration.state.paused)) { idleTimer = setTimeout(sleep, 3000); return; }
+    body.classList.add("idle");
+  }
+  function wake() {
+    body.classList.remove("idle");
+    clearTimeout(idleTimer);
+    if (full) idleTimer = setTimeout(sleep, 3000);
+  }
+  function setFull(on, byStory) {
+    if (on === full) return;
+    const a = document.activeElement, keyboard = !!(a && a !== body && a.matches && a.matches(":focus-visible"));
+    full = on;
+    storyFull = on && !!byStory;
+    body.classList.toggle("full", on);
+    $("btn-full").setAttribute("aria-pressed", String(on));
+    closeMenus();
+    if (on) {
+      goNative();
+      if (keyboard) $(byStory ? "nar-pause" : "full-exit").focus();
+    } else {
+      nativeWas = false;
+      endNative();
+      if (narration && narration.state.active && phone()) fold(true);
+      if (keyboard) $("btn-full").focus();
+    }
+    wake();
+    dock();
+    fit();
+    size();
+  }
+  for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => {
+    if (fsElement()) { if (full) nativeWas = true; else endNative(); }
+    else if (nativeWas) { nativeWas = false; setFull(false); }
+    size();
+  });
+
+  /* ---------- the player ---------- */
+  // Outside full view the captions stand beside (or above) the panel, never on it.
+  function dock() {
+    const n = $("narration"), s = n.style;
+    const box = full || n.hidden ? null : panelBox();
+    n.classList.toggle("docked", !full);
+    let left = 0, right = 0, bottom = 0;
+    if (box) {
+      if (tall()) bottom = innerHeight - box.top;
+      else if (box.left + box.width / 2 > innerWidth / 2) right = innerWidth - box.left;
+      else left = box.right;
+    }
+    const want = [left, right, bottom].map((v) => (v ? Math.round(v) + "px" : ""));
+    if (s.left !== want[0]) s.left = want[0];
+    if (s.right !== want[1]) s.right = want[1];
+    if (s.bottom !== want[2]) s.bottom = want[2];
+  }
+
+  // A long pair of sentences gets smaller type, so the captions never climb over the scene.
+  // Docked beside an open sheet, the line that is not being spoken gives way if there is still no room.
+  function fit() {
+    const n = $("narration");
+    n.style.fontSize = "";
+    n.classList.remove("tight");
+    if (n.hidden) return;
+    const limit = full
+      ? innerHeight * (tall() ? 0.3 : 0.38) - 18 // room for the hairline under the text
+      : innerHeight - (parseFloat(n.style.bottom) || 0) - (body.classList.contains("has-flight-hud") ? 128 : 60) - 56; // top bar or flight numbers, and the controls
+    let size = parseFloat(getComputedStyle(n).fontSize);
+    while (size > 13 && $("nar-cap").offsetHeight > limit) n.style.fontSize = (size -= 0.5) + "px";
+    if ($("nar-cap").offsetHeight > limit) n.classList.add("tight");
+  }
+
+  let progressKey = "", told = "";
   function updateNarrationBar(ns) {
     const box = $("narration");
     if (!ns || !ns.active) { box.hidden = true; return; }
     box.hidden = false;
-    $("nar-step").textContent = `${ns.speakingLang === "en" ? "EN" : "VI"} · ${ns.index + 1}/${ns.total}`;
-    $("nar-text").textContent = ns.text || "";
-    ["vi", "en", "both"].forEach((m) => {
-      $("nar-" + m).setAttribute("aria-pressed", String(ns.mode === m));
+    const both = ns.mode === "both", ui = both ? lang : ns.mode;
+    box.classList.toggle("both", both);
+    put($("nar-title"), ns.title ? ns.title[ui] : "");
+    put($("nar-text"), both ? ns.textVi : ns.text);
+    $("nar-text2").hidden = !both;
+    put($("nar-text2"), both ? ns.textEn : "");
+    $("nar-text").classList.toggle("dim", both && ns.speakingLang !== "vi");
+    $("nar-text2").classList.toggle("dim", ns.speakingLang !== "en");
+    for (const id of ["nar-text", "nar-text2"]) $(id).setAttribute("aria-live", ns.speech && !ns.muted ? "off" : "polite");
+    put($("nar-src"), ns.src ? ns.src[ui] : "");
+
+    const script = window.LabNarration.SCRIPTS[ns.scriptId] || [], bar = $("nar-progress");
+    const key = ns.scriptId + ui;
+    if (key !== progressKey) {
+      progressKey = key;
+      bar.setAttribute("aria-label", X().chapters);
+      bar.replaceChildren(...script.map((ch, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", ch.title ? ch.title[ui] : String(i + 1));
+        b.append(document.createElement("i"));
+        b.onclick = () => narration.goTo(i);
+        return b;
+      }));
+    }
+    [...bar.children].forEach((b, i) => {
+      const f = i < ns.index ? 1 : i > ns.index ? 0 : (ns.line + 1) / Math.max(1, ns.lines);
+      b.firstChild.style.width = (f * 100).toFixed(1) + "%";
+      if (i === ns.index) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
-    $("nar-pause").textContent = ns.paused ? "▶" : "⏸";
-    $("nar-pause").setAttribute("aria-label", ns.paused ? X().play : X().pause);
-    $("nar-mute").textContent = ns.muted ? "🔇" : "🔊";
-    $("nar-mute").setAttribute("aria-label", ns.muted ? X().unmute : X().mute);
+
+    const label = (id, text) => { $(id).setAttribute("aria-label", text); $(id).title = text; };
+    $("nar-pause").toggleAttribute("data-paused", ns.paused);
+    label("nar-pause", ns.paused ? X().play : X().pause);
+    $("nar-mute").toggleAttribute("data-muted", ns.muted);
+    label("nar-mute", ns.muted ? X().unmute : X().mute);
+    label("nar-prev", X().prev);
+    label("nar-next", X().next);
+    label("nar-close", X().close);
+    put($("nar-lang"), both ? "VI+EN" : ns.mode.toUpperCase());
+    $("nar-lang").setAttribute("aria-label", X().narLang + ": " + $("nar-lang").textContent);
+    $("nar-next").disabled = ns.index >= ns.total - 1;
+    dock();
+    fit();
   }
 
   const narration = window.LabNarration
     ? window.LabNarration.createEngine({
       sound: Snd,
-      onState: (ns) => { updateNarrationBar(ns); if (S.set && ns.scriptId === (S.cur && S.cur.id)) panel(); },
+      onState: (ns) => {
+        const was = told;
+        told = ns.active ? ns.scriptId + ns.paused : "";
+        updateNarrationBar(ns);
+        if (!was && told) { wake(); setFull(true, true); }
+        else if (was && !told && storyFull) setFull(false);
+        if (was !== told) {
+          if (full) wake();
+          if (S.set && ns.scriptId === (S.cur && S.cur.id)) panel();
+        }
+      },
       onChapter: (ch) => { if (S.set && typeof S.set.onChapter === "function") S.set.onChapter(ch); },
     })
     : null;
 
-  $("nar-vi").onclick = () => narration && narration.setMode("vi");
-  $("nar-en").onclick = () => narration && narration.setMode("en");
-  $("nar-both").onclick = () => narration && narration.setMode("both");
+  $("nar-lang").onclick = () => {
+    if (!narration) return;
+    const mode = MODES[(MODES.indexOf(narration.state.mode) + 1) % MODES.length];
+    store.set(NAR_KEY, mode);
+    narration.setMode(mode);
+  };
   $("nar-mute").onclick = () => narration && narration.setMuted(!narration.state.muted);
   $("nar-pause").onclick = () => narration && narration.togglePause();
+  $("nar-prev").onclick = () => narration && narration.prev();
+  $("nar-next").onclick = () => narration && narration.next();
   $("nar-close").onclick = () => narration && narration.stop();
+
+  const telling = (id) => !!narration && narration.state.active && narration.state.scriptId === id;
+  function story(id) {
+    if (!narration) return;
+    if (telling(id)) narration.stop();
+    else narration.start(id, MODES.includes(store.get(NAR_KEY)) ? store.get(NAR_KEY) : lang);
+  }
 
   const ctx = {
     inv: { value: new T.Matrix4() },
     low,
     sound: Snd,
     narration,
+    viewShift: 0, // pixels the picture is moved up to stay clear of the sheet and captions
+    storyButton: (id) => {
+      const k = telling(id) ? "stop" : "hear";
+      return { type: "btn", label: { vi: TX.vi[k], en: TX.en[k] }, act: () => story(id) };
+    },
     say,
     lang: () => lang,
     refresh: (light) => { if (light) numbers(); else panel(); },
@@ -100,6 +267,38 @@
   const eu = new T.Euler(), tmp = new T.Vector3(), rot = new T.Matrix4();
   const tall = () => innerHeight > innerWidth;
   let camDistCur = 12, camFovCur = 46, camSnap = true, lastDt = 0.016;
+  let offX = 0, offY = 0, freeCur = 1;
+
+  const boxOf = (id) => {
+    const e = $(id);
+    if (!e || e.hidden) return null;
+    const r = e.getBoundingClientRect();
+    return r.width && r.height ? r : null;
+  };
+  const panelBox = () => boxOf("panel");
+
+  // How much of the screen the panel and the captions take; the picture glides to the free part.
+  function inset() {
+    const w = innerWidth, h = innerHeight, box = panelBox(), cap = boxOf("narration");
+    const capH = cap ? Math.max(0, h - cap.top) : 0;
+    let x = 0, y, free;
+    if (tall()) {
+      const covered = Math.min(h * 0.6, Math.max(box ? Math.min(box.height, h * 0.5) : 0, capH));
+      y = covered ? covered / 2 - (box ? 22 : 0) : 0;
+      free = w / Math.max(120, h - covered);
+    } else {
+      x = box ? (w - box.left) / 2 : 0;
+      y = capH / 2;
+      free = box ? Math.max(180, box.left) / h : w / h;
+    }
+    if (camSnap) { offX = x; offY = y; freeCur = free; }
+    else {
+      offX = FX.damp(offX, x, 6, lastDt);
+      offY = FX.damp(offY, y, 6, lastDt);
+      freeCur = FX.damp(freeCur, free, 6, lastDt);
+    }
+    ctx.viewShift = offY;
+  }
 
   function view(v) {
     const c = cam3.cam, w = innerWidth, h = innerHeight;
@@ -108,16 +307,14 @@
     c.fov = camFovCur;
     c.near = 0.05;
     c.far = 2000;
-    const box = $("panel").getBoundingClientRect();
-    if (tall()) c.setViewOffset(w, h, 0, Math.round(Math.min(box.height, h * 0.5) / 2 - 22), w, h);
-    else c.setViewOffset(w, h, Math.round((w - box.left) / 2), v.look ? 0 : -14, w, h);
+    const lift = !tall() && !v.look && panelBox() ? -14 : 0;
+    c.setViewOffset(w, h, Math.round(offX), Math.round(offY + lift), w, h);
 
     if (v.look) {
       c.position.set(0, 0, 0);
       c.quaternion.setFromEuler(eu.set(K.clamp(v.pitch + S.pitchCur, -1.5, 1.5), v.yaw + S.yawCur, 0, "YXZ"));
     } else {
-      const free = tall() ? w / Math.max(120, h - Math.min(box.height, h * 0.5)) : Math.max(180, box.left) / h;
-      const targetDist = K.clamp(v.dist * S.zoomCur * Math.min(2.1, Math.max(1, 1.25 / free) * (tall() ? 1.25 : 1)), v.min, v.max);
+      const targetDist = K.clamp(v.dist * S.zoomCur * Math.min(2.1, Math.max(1, 1.25 / freeCur) * (tall() ? 1.25 : 1)), v.min, v.max);
       atTgt.set(v.at[0], v.at[1], v.at[2]);
       if (camSnap) {
         atCur.copy(atTgt);
@@ -154,7 +351,9 @@
       $("tags").appendChild(e);
       tags.push(e);
     }
-    const box = $("panel").getBoundingClientRect();
+    // labels never sit on the panel, the tracker, the captions or the exit button
+    const covers = ["panel", "flight-hud", "orbit-pip", "narration", "full-exit"].map(boxOf).filter(Boolean);
+    if (full && body.classList.contains("idle") && covers.length && boxOf("full-exit")) covers.pop();
     const used = [];
     tags.forEach((e, i) => {
       const l = list[i];
@@ -162,7 +361,8 @@
       tmp.copy(l[0]); tmp.y += l[1]; tmp.project(cam3.cam);
       const x = (tmp.x * 0.5 + 0.5) * innerWidth, y0 = (0.5 - tmp.y * 0.5) * innerHeight;
       let y = y0;
-      const ok = tmp.z < 1 && x > 30 && x < innerWidth - 40 && y > 62 && !(x > box.left - 44 && x < box.right && y > box.top - 28 && y < box.bottom);
+      const ok = tmp.z < 1 && x > 30 && x < innerWidth - 40 && y > (full ? 30 : 62)
+        && !covers.some((b) => x > b.left - 44 && x < b.right + 20 && y > b.top - 8 && y < b.bottom + 28);
       e.hidden = !ok;
       if (ok) {
         while (used.some((u) => Math.abs(u[0] - x) < 160 && Math.abs(u[1] - y) < 26)) y -= 26;
@@ -300,6 +500,8 @@
     S.yawCur = FX.damp(S.yawCur, S.yaw, 12, dt);
     S.pitchCur = FX.damp(S.pitchCur, S.pitch, 12, dt);
     S.zoomCur = FX.damp(S.zoomCur, S.zoom, 10, dt);
+    dock();
+    inset();
 
     if (S.set.customDraw && S.set.customDraw(cam3, dt, S.t)) {
       labels();
@@ -343,18 +545,68 @@
     if (cam3) cam3.size(innerWidth, innerHeight, devicePixelRatio || 1);
   }
 
+  function fold(small) {
+    $("panel").classList.toggle("small", small);
+    $("fold").setAttribute("aria-expanded", String(!small));
+    dock();
+    fit();
+  }
+
+  const MENUS = [["exp-title", "tabs"], ["btn-life", "life-menu"], ["btn-more", "more-menu"]];
+  const menuOpen = (id) => (id === "tabs" ? $(id).classList.contains("open") : !$(id).hidden);
+  function showMenu(id, on) {
+    if (id === "tabs") $(id).classList.toggle("open", on);
+    else $(id).hidden = !on;
+    // SKY-226: the list of life cycles hangs under its button, wherever the top row has put it
+    if (id === "life-menu" && on) Object.assign($(id).style, { left: Math.min($("btn-life").getBoundingClientRect().left, innerWidth - 280) + "px", right: "auto" });
+    $(MENUS.find((m) => m[1] === id)[0]).setAttribute("aria-expanded", String(on));
+  }
+  function closeMenus() {
+    let closed = false;
+    for (const [btn, id] of MENUS) if (menuOpen(id)) {
+      const inside = $(id).contains(document.activeElement);
+      showMenu(id, false);
+      if (inside) $(btn).focus();
+      closed = true;
+    }
+    return closed;
+  }
+  for (const [btn, id] of MENUS) $(btn).onclick = () => { const on = !menuOpen(id); closeMenus(); showMenu(id, on); };
+  document.addEventListener("pointerdown", (e) => {
+    for (const [btn, id] of MENUS) if (menuOpen(id) && !$(id).contains(e.target) && !$(btn).contains(e.target)) showMenu(id, false);
+  }, true);
+
   function names() {
     document.documentElement.lang = lang;
     document.title = X().h + " · SkywardX";
-    put($("lang"), lang === "en" ? "VI" : "EN");
-    $("lang").setAttribute("aria-label", lang === "en" ? "Tiếng Việt" : "English");
-    for (const [id, k] of [["home", "home"], ["fold", "fold"]]) {
+    put($("lang").firstElementChild, X().language);
+    put($("lang").lastElementChild, X().langName);
+    put($("ui-label"), X().ui);
+    put($("lab-ui-basic"), X().basic);
+    put($("lab-ui-pro"), X().pro);
+    put($("btn-red-night").firstElementChild, X().red);
+    put($("exp-title").firstElementChild, S.cur ? say(S.cur.name) : X().h);
+    $("exp-title").setAttribute("aria-label", X().pick + ": " + $("exp-title").textContent);
+    for (const [id, k] of [["home", "home"], ["fold", "fold"], ["btn-full", "full"], ["full-exit", "exit"], ["btn-more", "more"]]) {
       $(id).setAttribute("aria-label", X()[k]);
       $(id).title = X()[k];
     }
-    $("nar-close").setAttribute("aria-label", X().close);
+    if (narration) updateNarrationBar(narration.state);
     $("view").setAttribute("aria-label", S.cur ? say(S.cur.name) : X().h);
-    $("tabs").replaceChildren(...LIST.map((e) => {
+    const head = (text) => { const h = document.createElement("p"); h.className = "mhead"; h.textContent = text; return h; };
+    const films = () => LIFE.map((f) => {
+      const b = document.createElement("button"), s = document.createElement("span");
+      b.type = "button"; b.dataset.life = f.id;
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.icon}"/></svg>`;
+      s.textContent = say(f.name);
+      b.append(s);
+      b.onclick = () => { closeMenus(); if (narration) narration.stop(); location.href = lifeHref(f.id); };
+      return b;
+    });
+    put($("btn-life").lastElementChild, X().life);
+    $("btn-life").setAttribute("aria-label", X().life);
+    $("life-menu").replaceChildren(...films());
+    $("tabs").replaceChildren(head(X().h), ...LIST.map((e) => {
       const b = document.createElement("button"), s = document.createElement("span");
       b.type = "button"; b.dataset.exp = e.id;
       b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${e.icon}"/></svg>`;
@@ -362,9 +614,9 @@
       b.append(s);
       b.setAttribute("aria-label", say(e.name));
       b.setAttribute("aria-current", String(S.cur === e));
-      b.onclick = () => { Snd.wake(); open(e.id); };
+      b.onclick = () => { Snd.wake(); closeMenus(); open(e.id); };
       return b;
-    }));
+    }), head(X().life), ...films());
     const c = $("tabs").querySelector('[aria-current="true"]');
     if (c) c.scrollIntoView({ block: "nearest", inline: "center" });
     shape = "";
@@ -373,6 +625,7 @@
 
   async function open(id, init) {
     const e = LIST.find((x) => x.id === id) || LIST[0], my = ++job;
+    closeMenus();
     if (S.set && typeof S.set.onLeave === "function") S.set.onLeave();
     if (narration) narration.stop();
     const isOrbit = e.id === "orbit";
@@ -417,7 +670,9 @@
     ray.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 }, cam3.cam);
     return ray.ray.intersectPlane(plane, hit);
   };
+  let tap = null;
   V.addEventListener("pointerdown", (e) => {
+    tap = pts.size ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
     Snd.wake();
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     gap = 0;
@@ -434,6 +689,7 @@
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p[0], dy = e.clientY - p[1];
     p[0] = e.clientX; p[1] = e.clientY;
+    if (tap && tap.id === e.pointerId) tap.far = Math.max(tap.far, Math.hypot(e.clientX - tap.x, e.clientY - tap.y));
     if (aim === e.pointerId) { if (onPlane(e)) S.set.drag(hit.x, hit.y); return; }
     if (pts.size === 1) { S.yaw -= dx * 0.0052; S.pitch = K.clamp(S.pitch + dy * 0.0042, -1.5, 1.5); }
     else {
@@ -443,6 +699,16 @@
     }
   });
   for (const n of ["pointerup", "pointercancel"]) V.addEventListener(n, (e) => { pts.delete(e.pointerId); gap = 0; aim = null; });
+  // a tap (not a drag) shows or hides the controls of the full view
+  V.addEventListener("pointerup", (e) => {
+    if (!full || !tap || tap.id !== e.pointerId || tap.far >= 8) return;
+    if (body.classList.contains("idle")) wake();
+    else { clearTimeout(idleTimer); body.classList.add("idle"); }
+  });
+  addEventListener("pointermove", (e) => { if (full && e.pointerType === "mouse") wake(); });
+  for (const id of ["narration", "full-exit"]) {
+    for (const n of ["pointerdown", "focusin", "keydown"]) $(id).addEventListener(n, wake);
+  }
   V.addEventListener("wheel", (e) => {
     e.preventDefault();
     S.zoom = K.clamp(S.zoom * Math.exp(K.clamp(e.deltaY, -120, 120) * 0.0011), 0.35, 2.5);
@@ -450,7 +716,16 @@
   V.addEventListener("dblclick", () => { S.yaw = S.pitch = 0; S.zoom = 1; });
 
   addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (closeMenus()) e.preventDefault();
+      else if (full) { e.preventDefault(); setFull(false); }
+      return;
+    }
+    if (full && e.key === "Tab") wake();
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName)) return;
+    if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) { setFull(!full); return; }
+    // Space on a button presses the button; it is not a jump
+    if (e.code === "Space" && e.target && e.target.tagName === "BUTTON") return;
     if (S.set && typeof S.set.onKey === "function") {
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
       S.set.onKey(e.code, true);
@@ -466,9 +741,35 @@
     else location.href = "./index.html";
   };
   $("home").onclick = home;
-  window.SkyBack = { back() { home(); return true; } };
+  window.SkyBack = {
+    back() {
+      if (closeMenus()) return true;
+      if (full) { setFull(false); return true; }
+      home();
+      return true;
+    },
+  };
+  $("btn-full").onclick = () => setFull(!full);
+  $("full-exit").onclick = () => setFull(false);
   $("lang").onclick = () => { lang = lang === "en" ? "vi" : "en"; store.set("skyward_lang_v1", lang); names(); };
-  $("fold").onclick = () => { $("panel").classList.toggle("small"); };
+  // phones open on the scene: the panel starts folded; the arrow, the grabber or the headline open it
+  $("fold").onclick = () => fold(!$("panel").classList.contains("small"));
+  fold(phone());
+  for (const id of ["grab", "big"]) {
+    let from = null;
+    $(id).addEventListener("pointerdown", (e) => {
+      if (!phone() && !tall()) return;
+      from = e.clientY;
+      try { $(id).setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    $(id).addEventListener("pointercancel", () => { from = null; });
+    $(id).addEventListener("pointerup", (e) => {
+      if (from == null) return;
+      const dy = e.clientY - from;
+      from = null;
+      fold(Math.abs(dy) < 8 ? !$("panel").classList.contains("small") : dy > 0);
+    });
+  }
   // SKY-221: Sync Basic | Pro UI complexity mode with index.html
   if (window.SkyUXControls) {
     const urlUi = Q.get("ui");
@@ -510,12 +811,12 @@
   applyRedNight(store.get(RED_KEY) === "1");
   // SKY-223: Allow dragging lab panels freely on wide screens (double-click resets)
   if (window.SkyPanelDrag && typeof window.SkyPanelDrag.attach === "function") {
-    const labWide = () => window.innerWidth >= 900;
+    const labWide = () => window.innerWidth >= 900 && window.innerHeight > 500;
     window.SkyPanelDrag.attach($("panel"), [$("big"), $("kind")], { key: "lab-panel", fixed: true, enabled: labWide });
     window.SkyPanelDrag.attach($("orbit-pip"), document.querySelector("#orbit-pip .pip-head"), { key: "lab-pip", fixed: true, enabled: labWide });
-    window.SkyPanelDrag.attach($("narration"), $("nar-bar"), { key: "lab-narration", fixed: true, enabled: labWide });
   }
-  addEventListener("resize", size);
+  addEventListener("resize", () => { size(); dock(); fit(); });
+  addEventListener("orientationchange", () => setTimeout(size, 250));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && narration && narration.state.active && !narration.state.paused) narration.togglePause();
     if (Snd.c) { if (document.hidden) Snd.c.suspend(); else Snd.c.resume(); }

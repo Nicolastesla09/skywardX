@@ -49,12 +49,18 @@
     let dpr = 1;
     let sizePx = 152;
 
-    if (foldBtn) {
-      foldBtn.onclick = () => {
-        minimized = !minimized;
-        container.classList.toggle("pip-min", minimized);
+    const setMinimized = (v) => {
+      minimized = !!v;
+      container.classList.toggle("pip-min", minimized);
+      if (foldBtn) {
         foldBtn.textContent = minimized ? "＋" : "−";
         foldBtn.setAttribute("aria-expanded", String(!minimized));
+      }
+    };
+    if (opts && opts.minimized) setMinimized(true);
+    if (foldBtn) {
+      foldBtn.onclick = () => {
+        setMinimized(!minimized);
       };
     }
     if (focusBtn && typeof o.onToggleFocus === "function") {
@@ -162,8 +168,8 @@
       if (focusBtn) {
         const tracking = state.camFocus === "ship";
         focusBtn.textContent = tracking
-          ? (lang === "en" ? "🌍 Overview" : "🌍 Toàn cảnh")
-          : (lang === "en" ? "🎯 Track ship" : "🎯 Soi tàu");
+          ? (lang === "en" ? "Overview" : "Toàn cảnh")
+          : (lang === "en" ? "Track ship" : "Soi tàu");
         focusBtn.setAttribute("aria-pressed", String(tracking));
       }
       if (sectorEl) {
@@ -346,7 +352,7 @@
       ctx.restore();
     }
 
-    return { update, setMinimized(v) { minimized = !!v; container.classList.toggle("pip-min", minimized); } };
+    return { update, setMinimized };
   }
 
   return { create, classifySector };

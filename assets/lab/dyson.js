@@ -26,7 +26,6 @@
       throat: 0.92,
       showGrid: true,
       cam: "overview",
-      audioMode: "both",
     };
 
     back.add(K.stars(ctx.low ? 2600 : 5200, 42));
@@ -395,30 +394,8 @@
       }
     };
 
-    function toggleTour() {
-      if (!ctx.narration) return;
-      const ns = ctx.narration.state;
-      if (ns.active && ns.scriptId === "dyson") {
-        ctx.narration.togglePause();
-      } else {
-        ctx.narration.start("dyson", st.audioMode);
-      }
-      ctx.refresh();
-    }
-
     S.controls = () => {
-      const ns = ctx.narration ? ctx.narration.state : { active: false, paused: false };
-      const tourOn = ns.active && ns.scriptId === "dyson" && !ns.paused;
       return [
-        {
-          type: "seg", label: L("Ngôn ngữ Audio", "Audio language"),
-          get: () => st.audioMode,
-          set: (v) => {
-            st.audioMode = v;
-            if (ctx.narration && ctx.narration.state.scriptId === "dyson") ctx.narration.setMode(v);
-          },
-          options: [["both", L("Song ngữ VI+EN", "Both VI+EN")], ["vi", L("Tiếng Việt", "Vietnamese")], ["en", L("English", "English")]],
-        },
         {
           type: "seg", label: L("Góc máy", "Viewpoint"),
           get: () => st.cam,
@@ -453,11 +430,7 @@
           get: () => st.showGrid,
           set: (v) => { st.showGrid = v; },
         },
-        {
-          type: "btn", main: true,
-          label: tourOn ? L("Tạm dừng thuyết minh", "Pause tour") : L("Nghe & Tham quan", "Audio tour"),
-          act: toggleTour,
-        },
+        { ...ctx.storyButton("dyson"), main: true },
       ];
     };
 

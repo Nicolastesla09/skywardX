@@ -69,21 +69,28 @@ test("SKY-200: Dyson solar harvest, velocity control (0 -> Mach 1 -> c), and cos
   assert.equal(P.cosmicMilestone(46.5e9).id, "horizon");
 });
 
-test("SKY-200: bilingual narration scripts & lab.html script paths are complete", () => {
+const narrationModule = () => {
+  const sm = { exports: {} };
+  new Function("module", "window", text("assets/lab/narration-scripts.js"))(sm, undefined);
   const nm = { exports: {} };
   new Function("module", "window", text("assets/lab/narration.js"))(nm, undefined);
-  const N = nm.exports;
+  return nm.exports;
+};
+const spoken = (script) => script.map((c) => c.vi.join(" ") + " " + c.en.join(" ")).join(" ");
+
+test("SKY-200: bilingual narration scripts & lab.html script paths are complete", () => {
+  const N = narrationModule();
   for (const id of ["dyson", "worm", "hole", "drop", "orbit", "fast"]) {
     const sc = N.SCRIPTS[id];
     assert.ok(Array.isArray(sc) && sc.length >= 2, "script exists: " + id);
     for (const ch of sc) {
-      assert.ok(typeof ch.vi === "string" && ch.vi.length > 20, id + " vi text");
-      assert.ok(typeof ch.en === "string" && ch.en.length > 20, id + " en text");
-      assert.ok(Number.isFinite(ch.dur) && ch.dur > 0, id + " dur");
+      assert.ok(Array.isArray(ch.vi) && ch.vi.join(" ").length > 20, id + " vi text");
+      assert.ok(Array.isArray(ch.en) && ch.en.join(" ").length > 20, id + " en text");
+      assert.equal(ch.vi.length, ch.en.length, id + " sentences match");
     }
   }
-  assert.match(N.SCRIPTS.dyson.map((c) => c.vi + " " + c.en).join(" "), /giả thuyết|hypothesis/i);
-  assert.match(N.SCRIPTS.worm.map((c) => c.vi + " " + c.en).join(" "), /giả thuyết|hypothesis/i);
+  assert.match(spoken(N.SCRIPTS.dyson), /giả thuyết|hypothesis/i);
+  assert.match(spoken(N.SCRIPTS.worm), /giả thuyết|hypothesis/i);
 
   const html = text("lab.html");
   const srcs = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((x) => x[1]);
@@ -149,12 +156,12 @@ test("SKY-201: Laniakea velocity streamlines, Milky Way outskirts geometry, meta
   assert.match(laniItem.info.vi, /520.*100\.000.*Shapley/);
   assert.match(laniItem.info.en, /520.*100,000.*Shapley/);
 
-  const nm = { exports: {} };
-  new Function("module", "window", text("assets/lab/narration.js"))(nm, undefined);
-  const lc = nm.exports.SCRIPTS.fast.find((c) => c.id === "laniakea");
+  const lc = narrationModule().SCRIPTS.fast.find((c) => c.id === "laniakea");
   assert.ok(lc, "fast script contains laniakea chapter");
-  assert.match(lc.vi, /Laniakea.*520.*100\.000.*Norma.*Shapley/);
-  assert.match(lc.en, /Laniakea.*520.*100,000.*Norma.*Shapley/);
+  for (const [words, galaxies] of [[lc.vi.join(" "), /một trăm nghìn/i], [lc.en.join(" "), /a hundred thousand/i]]) {
+    assert.match(words, galaxies);
+    for (const name of [/Laniakea/, /520/, /Norma/, /Shapley/]) assert.match(words, name);
+  }
 });
 
 test("SKY-213: cosmos flight fades Milky Way, foreground stars, and warp streaks to pure void outside the galaxy", () => {

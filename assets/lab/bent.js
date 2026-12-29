@@ -252,19 +252,29 @@
     // Auto-start dramatic planetary tidal disruption immediately upon opening!
     go();
 
-    const ch = (f) => (v) => { f(v); reset(); predict(); go(); };
+    const redo = (f) => (v) => { f(v); reset(); predict(); go(); };
+
+    S.onChapter = (chapter) => {
+      if (!chapter) return;
+      if (chapter.cam === "overview" || chapter.cam === "chase") st.camMode = chapter.cam;
+      const throwPlanet = (hole) => redo(() => Object.assign(st, { hole, what: "planet", r: 12.2, v: 0.21, a: 74 }))();
+      if (chapter.do === "tear") throwPlanet("sgr");
+      else if (chapter.do === "swallow") throwPlanet("m87");
+      else if (chapter.do === "clock") redo(() => Object.assign(st, { hole: "sgr", what: "clock", r: 8, v: 0, a: 90, far: true }))();
+      ctx.refresh();
+    };
 
     S.controls = () => [
       {
         type: "seg", label: L("Hố đen", "Black hole"),
         get: () => st.hole,
-        set: ch((v) => { st.hole = v; }),
+        set: redo((v) => { st.hole = v; }),
         options: Object.entries(HOLES).map(([k, v]) => [k, v[1]]),
       },
       {
         type: "seg", label: L("Ném", "Throw"),
         get: () => st.what,
-        set: ch((v) => {
+        set: redo((v) => {
           st.what = v;
           if (v === "planet") { st.r = 12.2; st.v = 0.21; st.a = 74; }
           else if (v === "star") { st.r = 10.5; st.v = 0.24; st.a = 78; }
@@ -280,7 +290,7 @@
       {
         type: "seg", label: L("Thử nhanh", "Try"),
         get: () => "",
-        set: ch((v) => {
+        set: redo((v) => {
           if (v === "tear") { st.r = 12.2; st.v = 0.21; st.a = 74; }
           else if (v === "fall") { st.v = 0; st.a = 90; }
           else if (v === "circle") { st.r = Math.max(4, st.r); st.v = Math.round(P.circV(st.r) * 1000) / 1000; st.a = 90; }
@@ -296,17 +306,17 @@
       },
       {
         type: "range", label: L("Thả từ", "Start at"), min: 1.8, max: 16, step: 0.1,
-        get: () => st.r, set: ch((v) => { st.r = v; }),
+        get: () => st.r, set: redo((v) => { st.r = v; }),
         fmt: (v, n) => n(v, 1) + " Rₛ",
       },
       {
         type: "range", label: L("Tốc độ ném", "Speed"), min: 0, max: 0.95, step: 0.005, off: isLight(),
-        get: () => (isLight() ? 0.95 : st.v), set: ch((v) => { st.v = v; }),
+        get: () => (isLight() ? 0.95 : st.v), set: redo((v) => { st.v = v; }),
         fmt: (v, n) => (isLight() ? "c" : n(st.v, 2) + " c"),
       },
       {
         type: "range", label: L("Hướng ném", "Direction"), min: 0, max: 180, step: 1,
-        get: () => st.a, set: ch((v) => { st.a = v; }),
+        get: () => st.a, set: redo((v) => { st.a = v; }),
         fmt: (v) => v + "°",
       },
       {
@@ -318,14 +328,7 @@
       { type: "check", label: L("Đĩa khí nóng", "Hot gas disc"), get: () => st.disc, set: (v) => { st.disc = v; } },
       { type: "check", label: L("Đường quỹ đạo", "Orbit guides"), get: () => st.guides, set: (v) => { st.guides = v; } },
       { type: "btn", main: true, label: st.run ? L("Ném lại", "Throw again") : L("Ném", "Throw"), act: go },
-      {
-        type: "btn", label: L("Audio", "Audio"),
-        act: () => {
-          if (!ctx.narration) return;
-          if (ctx.narration.state.active && ctx.narration.state.scriptId === "hole") ctx.narration.stop();
-          else ctx.narration.start("hole", ctx.lang());
-        },
-      },
+      ctx.storyButton("hole"),
     ];
 
     const dur = (s, n) => {
@@ -700,21 +703,14 @@
         label: st.l > 0 ? L("Bay qua", "Fly through") : L("Bay về", "Fly back"),
         act: () => { st.fly = st.l > 0 ? -1 : 1; ctx.sound.whoosh(); },
       },
-      {
-        type: "btn", label: L("Audio VI/EN", "Audio VI/EN"),
-        act: () => {
-          if (!ctx.narration) return;
-          if (ctx.narration.state.active && ctx.narration.state.scriptId === "worm") ctx.narration.stop();
-          else ctx.narration.start("worm", ctx.lang() === "vi" ? "both" : "both");
-        },
-      },
+      ctx.storyButton("worm"),
     ];
 
     S.onChapter = (ch) => {
-      if (ch && (ch.cam === "portal" || ch.cam === "embed")) {
-        st.mode = ch.cam;
-        ctx.refresh();
-      }
+      if (!ch) return;
+      if (ch.cam === "portal" || ch.cam === "embed") st.mode = ch.cam;
+      if (ch.do === "fly") { st.fly = st.l > 0 ? -1 : 1; ctx.sound.whoosh(); }
+      ctx.refresh();
     };
 
     S.read = (n) => {

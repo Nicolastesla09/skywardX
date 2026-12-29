@@ -1,0 +1,50 @@
+/* SKY-224/226: the story shown as film subtitles, shared by the lab and the films.
+   The page gives --gold and --mut, the button reset, and body.full / body.idle. */
+#narration { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; padding: 0 calc(16px + var(--sr)) calc(6px + var(--sb)) calc(16px + var(--sl)); font-size: 18px; }
+#narration::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: -88px; bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.1) 26px, rgba(0,0,0,.32) 56px, rgba(0,0,0,.6) 88px, rgba(0,0,0,.76) 132px, rgba(0,0,0,.84)); }
+#narration.docked::before { -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+#narration > * { width: 100%; max-width: 34em; margin: 0; }
+#narration p { margin: 0; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.6); }
+#nar-cap { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: calc(2.84em + 22px); }
+#nar-title { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--gold); }
+#nar-text { font-weight: 500; line-height: 1.42; text-wrap: balance; color: #fff; }
+#nar-text2 { font-size: .82em; font-weight: 500; line-height: 1.4; text-wrap: balance; }
+#narration p.dim { color: rgba(244,240,232,.58); }
+#narration.tight p.dim { display: none; }
+#nar-src { font-size: 12px; color: var(--mut); line-height: 1.4; }
+#narration #nar-src { margin-top: 4px; }
+#nar-progress { display: flex; gap: 4px; }
+#nar-progress button { flex: 1; min-width: 0; height: 44px; padding: 0; border-radius: 4px; position: relative; pointer-events: auto; }
+#nar-progress button:hover { background: none; }
+#nar-progress button::before, #nar-progress i { content: ""; position: absolute; left: 0; top: 50%; margin-top: -1.5px; height: 3px; border-radius: 2px; }
+#nar-progress button::before { right: 0; background: rgba(244,240,232,.24); }
+#nar-progress i { background: var(--gold); }
+#nar-bar { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 4px; }
+#nar-bar button { pointer-events: auto; flex: none; display: grid; place-items: center; padding: 0; width: 44px; height: 44px; border-radius: 50%; }
+#nar-bar #nar-pause { width: 52px; height: 52px; }
+#nar-pause svg { width: 30px; height: 30px; }
+#nar-bar #nar-lang { width: 58px; font-size: 13px; font-weight: 700; letter-spacing: .02em; border-radius: 12px; }
+#nar-pause:not([data-paused]) .i-play, #nar-pause[data-paused] .i-pause, #nar-mute:not([data-muted]) .i-off, #nar-mute[data-muted] .i-on { display: none; }
+#nar-src, #nar-bar { transition: opacity .25s ease, max-height .25s ease; max-height: 60px; overflow: hidden; flex: none; }
+body.full.idle #nar-src, body.full.idle #nar-bar { opacity: 0; max-height: 0; margin: 0; }
+body.full.idle #nar-bar button { pointer-events: none; }
+body.full.idle #nar-progress button { height: 8px; min-height: 0; pointer-events: none; }
+@media (orientation: portrait) {
+  #narration.both { font-size: 16px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #narration { font-size: 17px; }
+  #narration > * { max-width: 40em; }
+  #narration.both { font-size: 15px; }
+  #narration.both > * { max-width: 48em; }
+  #nar-cap { min-height: calc(1.42em + 22px); }
+  #nar-bar #nar-pause { height: 48px; }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  #narration { font-size: 21px; padding-bottom: 14px; }
+}
+@media (max-width: 899px), (max-height: 500px) {
+  #narration.docked { font-size: 15px; }
+  #narration.docked #nar-src, #narration.docked #nar-progress { display: none; }
+  #narration.docked #nar-cap { min-height: 0; }
+}

@@ -98,6 +98,304 @@
     };
   }
 
+  // One step of flight. While a story holds the place, the speed and both clocks run but the distance does not.
+  function advanceFlight(st, dt, sp) {
+    if (!st.flying || !(sp.v > 0)) return false;
+    if (st.hold) {
+      st.shipSec += dt;
+      st.earthSec += dt * sp.gamma;
+      return false;
+    }
+    if (st.mode === "cruise") {
+      const logRate = (0.12 + st.u * 1.15) * (sp.mach >= 1 ? 1.0 : 0.45);
+      const prev = st.distLy;
+      st.logD = Math.min(LOG_MAX, st.logD + logRate * dt);
+      st.distLy = Math.pow(10, st.logD);
+      const dEarth = Math.max(0, st.distLy - prev) / Math.max(1e-9, sp.beta);
+      st.earthSec += dEarth * P.YEAR;
+      st.shipSec += (dEarth / Math.max(1, sp.gamma)) * P.YEAR;
+    } else {
+      // Real proper-time travel: delta_d = gamma * beta * c * delta_tau
+      const dShipS = dt * (sp.beta < 1e-4 ? 1.0 : sp.gamma > 100 ? 1e5 : 100);
+      const dEarthS = dShipS * sp.gamma;
+      st.shipSec += dShipS;
+      st.earthSec += dEarthS;
+      st.distLy = Math.min(HORIZON_LY, st.distLy + (dEarthS * sp.v) / P.LY);
+      st.logD = Math.max(LOG_MIN, Math.log10(Math.max(1e-12, st.distLy)));
+    }
+    if (st.distLy >= HORIZON_LY * 0.998 || st.logD >= LOG_MAX - 1e-4) {
+      st.logD = LOG_MAX;
+      st.distLy = HORIZON_LY;
+      st.flying = false;
+      return true; // arrived
+    }
+    return false;
+  }
+
+  // The slider position that gives this Mach number or this beta (the curve only rises).
+  function controlFor(key, value) {
+    let a = 0, b = 1;
+    for (let i = 0; i < 50; i++) {
+      const m = (a + b) / 2;
+      if (P.speedFromControl(m)[key] < value) a = m; else b = m;
+    }
+    return (a + b) / 2;
+  }
+
+  // How fast the story is flying at this sentence: Yeager goes through Mach 1, the starship climbs towards c.
+  function storySpeed(scene, line, lines) {
+    const f = lines > 1 ? Math.min(1, Math.max(0, line / (lines - 1))) : 0;
+    if (scene === "mach") return [0.8, 0.85, 0.92, 0.99, 1.07, 1.1][Math.round(f * 5)];
+    if (scene === "nearc") return 0.9 + 0.09 * f;
+    return null;
+  }
+
+  /* ---------- story pictures: built for the chapters the scale layers cannot show ---------- */
+  const QUAD_VS = "out vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
+
+  // High above the Mojave by day: the real Earth map seen in perspective, cloud decks and haze up to the limb.
+  function makeDayLimb() {
+    const blank = (v) => { const t = new T.DataTexture(new Uint8Array([v * 0.8, v * 0.66, v * 0.5, 255]), 1, 1); t.needsUpdate = true; return t; };
+    const u = { uN: { value: K.noiseBlock() }, uDay: { value: blank(190) }, uCl: { value: blank(0) }, uY: { value: -0.1 }, uAsp: { value: 1 }, uT: { value: 0 } };
+    let asked = false;
+    const load = () => {
+      if (asked) return;
+      asked = true;
+      const loader = new T.TextureLoader();
+      for (const [key, url] of [["uDay", "./assets/planets/earth_day_2k.webp"], ["uCl", "./assets/planets/earth_clouds.webp"]]) {
+        loader.load(url, (tex) => { tex.wrapS = T.RepeatWrapping; tex.anisotropy = 8; u[key].value = tex; });
+      }
+    };
+    const mesh = K.full(K.mat({
+      depthTest: false, depthWrite: false, uniforms: u,
+      vertexShader: "out vec2 p; void main(){ p = position.xy; gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader: K.NOISE + `
+        in vec2 p; out vec4 o; uniform sampler2D uDay, uCl; uniform float uY, uAsp, uT;
+        const float H = .05, F = 1.92;
+        float shell(vec3 ro, vec3 rd, float r){ float b = dot(ro, rd), q = b * b - dot(ro, ro) + r * r; return q < 0. ? -1. : -b - sqrt(q); }
+        // local frame (east, up, south) over latitude 27 N, longitude 115 W, to map coordinates
+        vec2 mapAt(vec3 n){
+          const float la = .4712, lo = -2.0071;
+          vec3 U = vec3(cos(la) * cos(lo), cos(la) * sin(lo), sin(la));
+          vec3 E = vec3(-sin(lo), cos(lo), 0.), N = cross(U, E);
+          vec3 g = E * n.x + U * n.y - N * n.z;
+          return vec2(atan(g.y, g.x) / 6.28318 + .5, asin(clamp(g.z, -1., 1.)) / 3.14159 + .5);
+        }
+        float deck(vec3 n){ vec3 w = n * 11. + vec3(uT * .0016, 0., 0.); float warp = fbm(w * .55 + .3); return smoothstep(.57, .80, fbm(w + warp * .9) + (fbm(w * 5.3) - .5) * .42); }
+        void main(){
+          float th = acos(1. / (1. + H)) + atan(uY / F);
+          vec3 c0 = normalize(vec3(p.x * uAsp, p.y, -F));
+          vec3 rd = vec3(c0.x, c0.y * cos(th) + c0.z * sin(th), c0.z * cos(th) - c0.y * sin(th));
+          vec3 ro = vec3(0., 1. + H, 0.);
+          float close = sqrt(max(0., dot(ro, ro) - pow(dot(ro, rd), 2.))) - 1.; // how far the ray passes above the ground
+          float up = max(close, 0.) / H;
+          vec3 sky = mix(vec3(.055, .17, .44), vec3(.003, .010, .050), smoothstep(0., .9, up));
+          sky += vec3(.30, .55, .95) * exp(-up * 7.) * .85;
+          vec3 c = sky;
+          float t = shell(ro, rd, 1.);
+          if (t > 0.) {
+            vec3 sun = normalize(vec3(-.45, .75, .35));
+            vec3 n = normalize(ro + rd * t);
+            vec2 m = mapAt(n);
+            vec3 g = pow(texture(uDay, m).rgb, vec3(2.2));
+            float sea = smoothstep(0., .05, g.b - max(g.r, g.g));
+            // the map is some 20 km to a texel: relief and soil colour come from noise, gently
+            float rough = ridge(n * 26. + fbm(n * 14.) * .6), soil = fbm(n * 75.);
+            vec3 land = g * vec3(1.25, .98, .72) * (.80 + .34 * rough + .50 * (soil - .5));
+            land = mix(land, land * vec3(1.35, .88, .62), smoothstep(.45, .68, fbm(n * 31. + 2.)) * .5);
+            vec3 ground = mix(land, g * 1.3, sea) * (.16 + .52 * max(dot(n, sun), 0.));
+            // shadows, then two cloud decks above the ground
+            ground *= 1. - .42 * deck(normalize(n + sun * .006));
+            float t1 = shell(ro, rd, 1.005), t2 = shell(ro, rd, 1.013);
+            vec3 n1 = normalize(ro + rd * t1), n2 = normalize(ro + rd * t2);
+            float low = max(deck(n1) * .85, texture(uCl, mapAt(n1)).r * .6);
+            vec3 cloudC = vec3(.70, .73, .79) * (.30 + .42 * max(dot(n1, sun), 0.)) * (.80 + .4 * fbm(n1 * 60.));
+            ground = mix(ground, cloudC, low);
+            float high = smoothstep(.58, .84, fbm(n2 * vec3(7., 22., 9.) + fbm(n2 * 6.))) * .32;
+            ground = mix(ground, vec3(.56, .60, .68), high);
+            // air between: thickens towards the horizon
+            float graze = 1. - max(dot(-rd, n), 0.);
+            float haze = clamp(.03 + pow(graze, 5.) * 1.1, 0., .95);
+            ground = mix(ground, vec3(.27, .46, .80), haze);
+            c = mix(sky, ground, smoothstep(.0, -.0012, close));
+          }
+          c += vec3(.55, .78, 1.1) * exp(-abs(close) / H * 30.) * .42;
+          o = vec4(c, 1.);
+        }`,
+    }));
+    mesh.renderOrder = 2;
+    return { mesh, u, load };
+  }
+
+  // A small orange rocket plane in the manner of the Bell X-1. Length 1, nose towards +x.
+  function makeRocketPlane() {
+    const g = new T.Group();
+    const lit = (r, gr, b, gloss) => K.mat({
+      side: T.DoubleSide,
+      uniforms: { uC: { value: new T.Vector3(r, gr, b) }, uG: { value: gloss } },
+      vertexShader: "out vec3 vN, vE, vP; out float vDown; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normalize(normal)); vDown = normal.y; vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: `
+        in vec3 vN, vE, vP; in float vDown; out vec4 o; uniform vec3 uC; uniform float uG;
+        float seam(float v, float step){ float d = abs(fract(v / step + .5) - .5) * step; return 1. - smoothstep(0., fwidth(v) * 1.3, d); }
+        void main(){
+          vec3 E = normalize(vE), N = normalize(vN); if (dot(N, E) < 0.) N = -N;
+          vec3 S = normalize(vec3(-.62, .66, .42)), Hh = normalize(S + E);
+          float d = max(dot(N, S), 0.), nh = max(dot(N, Hh), 0.);
+          float belly = smoothstep(.35, -.55, vDown);
+          vec3 base = uC * (1. - .68 * belly);
+          // panel seams: frames round the body, spars along the wings
+          float line = max(seam(vP.x + .02, .135), seam(abs(vP.z) - .19, .38) * step(.1, abs(vP.z)));
+          base *= 1. - .30 * line;
+          vec3 c = base * (vec3(.10, .14, .24) + vec3(1.25, 1.18, 1.05) * d);
+          c += base * vec3(.20, .42, .85) * max(-N.y, 0.) * .9 + vec3(.010, .030, .085) * max(-N.y, 0.) * uG; // blue light off the sea and air below
+          c += vec3(1., .95, .88) * (pow(nh, 110.) * 1.5 + pow(nh, 18.) * .16) * uG * (1. - .5 * line);
+          c += vec3(.20, .42, .85) * pow(max(1. - dot(N, E), 0.), 4.) * .5;
+          o = vec4(c, 1.);
+        }`,
+    });
+    const paint = lit(0.86, 0.19, 0.008, 0.9), dark = lit(0.015, 0.035, 0.08, 1.4), metal = lit(0.35, 0.37, 0.4, 0.9);
+    const profile = [[0, -0.47], [0.036, -0.465], [0.052, -0.4], [0.078, -0.24], [0.094, -0.04], [0.095, 0.08], [0.084, 0.22], [0.062, 0.34], [0.036, 0.43], [0.012, 0.49], [0, 0.5]];
+    const body = new T.Mesh(new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 32), paint);
+    body.geometry.rotateZ(-Math.PI / 2);
+    g.add(body);
+    const slab = (points, depth, mat) => {
+      const shape = new T.Shape();
+      points.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+      const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+      geo.translate(0, 0, -depth / 2);
+      return new T.Mesh(geo, mat);
+    };
+    // straight, thin wings and tailplane (drawn flat, then laid into the x-z plane)
+    const wing = slab([[0.09, 0], [0.035, 0.38], [-0.055, 0.38], [-0.09, 0], [-0.055, -0.38], [0.035, -0.38]], 0.012, paint);
+    wing.geometry.rotateX(Math.PI / 2);
+    wing.geometry.translate(0.02, -0.015, 0);
+    const tail = slab([[0.04, 0], [0.0, 0.17], [-0.055, 0.17], [-0.06, 0], [-0.055, -0.17], [0.0, -0.17]], 0.009, paint);
+    tail.geometry.rotateX(Math.PI / 2);
+    tail.geometry.translate(-0.4, 0.055, 0);
+    const fin = slab([[-0.27, 0.03], [-0.41, 0.21], [-0.475, 0.21], [-0.465, 0.03]], 0.011, paint);
+    const canopy = new T.Mesh(new T.SphereGeometry(1, 24, 14), dark);
+    canopy.scale.set(0.085, 0.032, 0.046);
+    canopy.position.set(0.21, 0.064, 0);
+    const probe = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 0.12, 8), metal);
+    probe.rotation.z = Math.PI / 2;
+    probe.position.x = 0.55;
+    g.add(wing, tail, fin, canopy, probe);
+    const fu = { uT: { value: 0 } };
+    const flame = new T.Mesh(new T.ConeGeometry(0.036, 0.34, 20, 1, true), K.mat({
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: fu,
+      vertexShader: QUAD_VS,
+      fragmentShader: "in vec2 vUv; out vec4 o; uniform float uT; void main(){ float k = pow(max(1. - vUv.y, 0.), 1.6) * (.8 + .2 * sin(vUv.y * 60. - uT * 40.)); o = vec4(mix(vec3(1.8, .55, .12), vec3(.9, 1.3, 2.2), 1. - vUv.y) * k, k); }",
+    }));
+    flame.rotation.z = Math.PI / 2; // tip points back
+    flame.position.x = -0.64;
+    g.add(flame);
+    // the brief ring of cloud as it goes through Mach 1
+    const cu = { uA: { value: 0 } };
+    const collar = new T.Mesh(new T.CylinderGeometry(0.11, 0.33, 0.26, 40, 1, true), K.mat({
+      transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: cu,
+      vertexShader: "out vec2 vUv; out float vE; void main(){ vUv = uv; vec4 q = modelViewMatrix * vec4(position, 1.); vE = 1. - abs(dot(normalize(normalMatrix * normal), normalize(q.xyz))); gl_Position = projectionMatrix * q; }",
+      fragmentShader: "in vec2 vUv; in float vE; out vec4 o; uniform float uA; void main(){ float a = uA * smoothstep(0., .45, vUv.y) * smoothstep(1., .75, vUv.y) * (.22 + .6 * vE); o = vec4(vec3(1.05, 1.1, 1.2), a); }",
+    }));
+    collar.rotation.z = -Math.PI / 2;
+    collar.position.x = -0.07;
+    g.add(collar);
+    return { g, flame: fu, collar: cu };
+  }
+
+  // Sound leaving the nose, seen from the side: circles emitted along the path (physics of the Mach cone).
+  // Units are plane lengths; the origin is the nose.
+  function makeWaves() {
+    const u = { uM: { value: 0.8 }, uPh: { value: 0 } };
+    const mesh = new T.Mesh(new T.PlaneGeometry(6, 5), K.mat({
+      transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u,
+      vertexShader: QUAD_VS,
+      fragmentShader: `
+        in vec2 vUv; out vec4 o; uniform float uM, uPh;
+        float line(float d, float w){ return exp(-d * d / (w * w)); }
+        void main(){
+          vec2 p = (vUv - .5) * vec2(6., 5.);
+          float a = 0.;
+          for (int k = 0; k < 8; k++) {
+            float r = (float(k) + uPh) * .2;
+            float d = abs(length(p - vec2(-uM * r, 0.)) - r);
+            a += line(d, .0062) * smoothstep(0., .14, r) * max(0., 1. - r / 1.25) * (.42 - .26 * smoothstep(.98, 1.07, uM));
+          }
+          float cone = smoothstep(1.0, 1.04, uM);
+          if (cone > 0.) {
+            float mu = asin(1. / max(uM, 1.0001)), tm = min(tan(mu), 6.);
+            vec2 dir = vec2(-cos(mu), sin(mu)), q = vec2(p.x, abs(p.y));
+            const float L = .62; // length of the cone that is drawn
+            float s = dot(q, dir), reach = smoothstep(L / cos(mu) + .03, L / cos(mu) - .03, s) * step(0., s);
+            a += cone * reach * (.85 * line(q.x * dir.y - q.y * dir.x, .0095) + .25 * line(q.x * dir.y - q.y * dir.x, .048));
+            if (p.x < 0. && abs(p.y) < -p.x * tm) {
+              float across = abs(p.y) / max(-p.x * tm, 1e-3); // 0 on the axis, 1 on the skin of the cone
+              float R = L * tm, base = length(vec2((p.x + L) / (R * .22), p.y / R));
+              a += cone * (.08 + .30 * pow(across, 4.)) * max(step(-L, p.x), step(base, 1.)) * mix(1., .55, clamp(-p.x / L, 0., 1.));
+              float mid = length(vec2((p.x + L * .5) / (R * .11), p.y / (R * .5)));
+              a += cone * line((mid - 1.) * R * .11, .005) * (p.x > -L * .5 ? .28 : .08);
+              a += cone * line((base - 1.) * R * .22, .0085) * (p.x > -L ? .6 : .34);
+            }
+          }
+          o = vec4(vec3(.92, .97, 1.1), clamp(a * .7, 0., .85));
+        }`,
+    }));
+    return { mesh, u };
+  }
+
+  // A tilted spiral galaxy drawn on one disc: warm bulge, blue arms, the ring of young stars and dust lanes.
+  function makeGalaxy(gain) {
+    const u = { uN: { value: K.noiseBlock() }, uG: { value: gain } };
+    const tilt = new T.Group();
+    const disc = new T.Mesh(new T.PlaneGeometry(2, 2), K.mat({
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: u,
+      vertexShader: QUAD_VS,
+      fragmentShader: `
+        in vec2 vUv; out vec4 o; uniform float uG;
+        vec2 hash(vec2 c){ return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
+        float vn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(hash(i).x, hash(i + vec2(1., 0.)).x, f.x), mix(hash(i + vec2(0., 1.)).x, hash(i + 1.).x, f.x), f.y); }
+        float soft(vec2 x){ const mat2 m = mat2(.8, .6, -.6, .8); return vn(x) * .57 + vn(m * x * 2.1) * .29 + vn(m * m * x * 4.3) * .14; }
+        // one star, sometimes, in each cell of a grid; faded out when a cell is smaller than a few pixels
+        float grain(vec2 p, float k, float keep){
+          vec2 c = floor(p * k), f = fract(p * k) - .5, h = hash(c);
+          float px = max(fwidth(p.x * k), fwidth(p.y * k));
+          return smoothstep(max(.16, px), 0., length(f - (h - .5) * .6)) * step(keep, fract(h.x * 7.13 + h.y * 3.7)) * (.3 + fract(h.y * 11.3)) * clamp(1.4 - px * 1.6, 0., 1.);
+        }
+        float band(float ph, float w){ return exp(-pow(atan(sin(ph), cos(ph)) / w, 2.)); }
+        void main(){
+          vec2 p = (vUv - .5) * 2.; float r = length(p); if (r >= 1.) discard;
+          float w = soft(p * 3.1) - .5, w2 = soft(p * 7. + 4.) - .5;
+          float ph = 2. * atan(p.y, p.x) - 7.5 * log(r + .06) + w * 1.6;
+          float arm = .5 + .5 * cos(ph); arm *= arm;
+          float edge = smoothstep(1., .55, r);
+          // unresolved starlight, smooth
+          vec3 c = mix(vec3(.34, .28, .27), vec3(.24, .36, .66), smoothstep(.15, .62, r)) * exp(-r * 2.1) * (.6 + 1.05 * arm);
+          float ring = exp(-pow((r - .57 - w * .09) / .075, 2.));
+          c += vec3(.30, .48, .92) * ring * (.34 + .5 * soft(p * 13.));
+          c += vec3(.30, .46, .86) * arm * smoothstep(.22, .45, r) * smoothstep(.95, .6, r) * (.14 + .42 * smoothstep(.45, .75, soft(p * 11. + 9.)));
+          // dust: two continuous spiral lanes, a finer pair and a broken ring
+          float inR = smoothstep(.07, .2, r) * smoothstep(.93, .55, r);
+          float lane = band(ph + 1.7 + w2 * .9, .50) * inR;
+          float thin = band(2. * ph + 2.6 + w2 * 2.2, .55) * inR * .5;
+          float dring = exp(-pow((r - .41 - w * .10) / .028, 2.)) * (.55 + .45 * soft(p * 9. + 2.));
+          float dust = clamp((lane * .85 + thin * .7 + dring * .75) * (.7 + .6 * soft(p * 19.)), 0., .9);
+          c *= mix(vec3(1.), vec3(.20, .12, .085), dust);
+          // warm bulge, only lightly crossed by the dust
+          c += (vec3(1.25, .86, .46) * exp(-r * r * 60.) + vec3(.60, .39, .22) * exp(-r * 7.5)) * (1. - .45 * dust);
+          // fine grain of bright stars
+          float lit = exp(-r * 1.7) * (.35 + arm + ring) * (1. - .8 * dust);
+          c *= .80 + .40 * soft(p * 34.);
+          c += vec3(.78, .85, 1.) * (grain(p, 46., .60) + .7 * grain(p + .37, 83., .55)) * lit * 2.4;
+          // a few pink star-forming regions on the ring and the arms
+          vec2 hc = floor(p * 17.), hh = hash(hc + 31.);
+          float spot = exp(-dot(fract(p * 17.) - .3 - .4 * hh, fract(p * 17.) - .3 - .4 * hh) * 26.);
+          c += vec3(.95, .28, .42) * spot * step(.80, fract(hh.x * 9.7)) * clamp(ring + arm * smoothstep(.3, .5, r) * smoothstep(.85, .6, r), 0., 1.) * .75;
+          o = vec4(c * edge * uG, edge);
+        }`,
+    }));
+    tilt.add(disc);
+    return { g: tilt, disc };
+  }
+
   function buildFast(ctx) {
     const back = new T.Scene(), front = new T.Scene();
     const S = { back, front, expo: 1.0, bloom: 0.11, labels: [], fade: 1 };
@@ -111,16 +409,19 @@
       earthSec: 0,
       lastMach: 0,
       coneAlpha: 0,
+      hold: false,  // a story chapter keeps the place while the speed effects run
+      scene: "",    // "mach" | "nearc" | "andromeda": the story has its own picture
     };
+    const release = () => { st.hold = false; st.scene = ""; };
 
     // Relativistic starfield & aberration backdrop (fades to pure void outside the galaxy)
-    const skyU = { uInv: ctx.inv, uA: { value: null }, uB: { value: 0 }, uG: { value: 1 }, uT: { value: 0 }, uMilkyFade: { value: 1 }, uStarFade: { value: 1 } };
+    const skyU = { uInv: ctx.inv, uA: { value: null }, uB: { value: 0 }, uG: { value: 1 }, uT: { value: 0 }, uMilkyFade: { value: 1 }, uStarFade: { value: 1 }, uBoost: { value: 1 } };
     back.add(K.full(K.mat({
       depthTest: false, depthWrite: false, uniforms: skyU,
       vertexShader: "uniform mat4 uInv; out vec3 d; void main(){ vec4 p = uInv * vec4(position.xy, 1., 1.); d = p.xyz / p.w; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
         in vec3 d; out vec4 o;
-        uniform sampler2D uA; uniform float uB, uG, uT, uMilkyFade, uStarFade;
+        uniform sampler2D uA; uniform float uB, uG, uT, uMilkyFade, uStarFade, uBoost;
         vec3 sky(sampler2D s, vec3 q){ q = normalize(q); vec2 t = vec2(atan(q.z, q.x) * .15915494 + .5, asin(clamp(q.y, -1., 1.)) * .31830989 + .5); vec3 c = textureLod(s, t, 0.).rgb; return c * c * 1.3; }
         float h1(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
         vec3 dots(vec3 n){
@@ -150,7 +451,7 @@
           vec2 t = length(n.xy) > 1e-5 ? normalize(n.xy) : vec2(1., 0.);
           vec3 r = vec3(t * sn, -q);
           float D = 1. / max(1e-4, uG * (1. - b * c));
-          vec3 s = sky(uA, vec3(r.z, r.y, r.x)) * (0.35 * uMilkyFade) + dots(r) * (0.85 * uStarFade);
+          vec3 s = sky(uA, vec3(r.z, r.y, r.x)) * (0.35 * uBoost * uMilkyFade) + dots(r) * (0.85 * (0.6 + 0.4 * uBoost) * uStarFade);
           float l = dot(s, vec3(.3, .55, .15)), x = log2(max(D, 1e-4));
           vec3 shift = mix(s, x > 0. ? l * vec3(.52, .80, 1.65) : l * vec3(1.65, .42, .12), clamp(abs(x) * 0.72, 0., 0.9));
           float vis = x > 0. ? min(pow(D, 1.05), 3.0) * exp(-max(x - 2.2, 0.) * 0.5) : pow(D, 2.8);
@@ -412,7 +713,17 @@
     mwCore.position.copy(mwPos);
     mwHalo.position.copy(mwPos);
     mwRing.position.copy(mwPos);
-    laniGroup.add(mwCore, mwHalo, mwRing);
+    for (const m of [mwCore, mwHalo, mwRing]) m.scale.setScalar(1.5);
+    const dotU = { uS: { value: new T.Vector2() }, uAlpha: mwU.uAlpha };
+    const mwDot = new T.Mesh(new T.PlaneGeometry(2, 2), K.mat({
+      transparent: true, depthWrite: false, depthTest: false, uniforms: dotU,
+      vertexShader: "out vec2 p; uniform vec2 uS; void main(){ p = position.xy; vec4 c = projectionMatrix * modelViewMatrix * vec4(0., 0., 0., 1.); c.xy += position.xy * uS * c.w; gl_Position = c; }",
+      fragmentShader: "in vec2 p; out vec4 o; uniform float uAlpha; void main(){ float r = length(p); vec3 c = mix(vec3(1., .03, .01), vec3(.05, 0., 0.), smoothstep(.45, .55, r)); o = vec4(c, smoothstep(1., .75, r) * clamp(uAlpha, 0., 1.)); }",
+    }));
+    mwDot.renderOrder = 30;
+    mwDot.frustumCulled = false;
+    mwDot.position.copy(mwPos);
+    laniGroup.add(mwCore, mwHalo, mwRing, mwDot);
 
     const clAnchorById = {};
     CM.CLUSTERS.forEach((c) => {
@@ -461,6 +772,61 @@
     );
     webGroup.add(cmbShell, horizonShell);
     front.add(webGroup);
+
+    const limb = makeDayLimb();
+    back.add(limb.mesh);
+    const plane = makeRocketPlane(), waves = makeWaves(), machShot = new T.Group();
+    machShot.add(plane.g, waves.mesh);
+    plane.g.rotation.set(0.34, -0.42, 0.07);
+    const noseAt = new T.Vector3(0.55, 0, 0).applyEuler(plane.g.rotation);
+    waves.mesh.position.copy(noseAt);
+    const andro = makeGalaxy(1.0), home = makeGalaxy(1.5), deepStars = K.stars(ctx.low ? 1400 : 2600, 57);
+    andro.g.rotation.set(-1.12, 0, 0.6, "ZXY");
+    home.g.rotation.set(-0.8, 0.3, -0.4, "ZXY");
+    front.add(machShot, andro.g, home.g);
+    back.add(deepStars);
+    let collarK = 0, told = 0;
+    const lblAndro = new T.Vector3(), lblHome = new T.Vector3(), camAt = new T.Vector3(), camX = new T.Vector3(), camY = new T.Vector3(), camZ = new T.Vector3();
+
+    // Puts an object in front of the camera, in screen pixels from the middle of the free part of the screen.
+    function place(obj, cam, x, y, size) {
+      const depth = 10, unit = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / innerHeight;
+      cam.matrixWorld.extractBasis(camX, camY, camZ);
+      camAt.setFromMatrixPosition(cam.matrixWorld);
+      obj.position.copy(camAt).addScaledVector(camZ, -depth).addScaledVector(camX, x * unit).addScaledVector(camY, y * unit);
+      obj.scale.setScalar(size * unit);
+    }
+
+    function stage(dt, t, cam) {
+      const scene = st.scene, w = innerWidth, free = Math.max(160, innerHeight - 2 * (ctx.viewShift || 0));
+      machShot.visible = limb.mesh.visible = scene === "mach";
+      andro.g.visible = home.g.visible = deepStars.visible = scene === "andromeda";
+      if (scene === "mach") {
+        limb.load();
+        const mach = P.speedFromControl(st.u).mach, size = Math.min(w * 0.5, free * 0.55);
+        place(machShot, cam, w * 0.1, Math.sin(t * 1.3) * 2 + free * 0.04, size);
+        waves.u.uM.value = mach;
+        waves.u.uPh.value = (t * 0.55) % 1;
+        plane.flame.uT.value = t;
+        collarK = Math.max(0, collarK - dt / 7);
+        plane.collar.uA.value = Math.max(Math.exp(-(((mach - 1) / 0.025) ** 2)), Math.min(1, collarK * 1.6));
+        // the horizon sits a little under the plane
+        limb.u.uY.value = (2 * (ctx.viewShift || 0)) / innerHeight - (free * 0.34) / innerHeight;
+        limb.u.uAsp.value = w / innerHeight;
+        limb.u.uT.value = t;
+      } else if (scene === "andromeda") {
+        const wide = w > innerHeight;
+        const size = Math.min(w * 0.94, free * (wide ? 1.2 : 1.5)) / 2;
+        place(andro.g, cam, w * 0.04, free * (wide ? 0.05 : -0.01), size);
+        andro.disc.rotation.z = 0.4 + t * 0.012;
+        place(home.g, cam, -Math.min(w * 0.3, size * 1.05), -free * (wide ? 0.2 : 0.27), size * 0.2);
+        home.disc.rotation.z = -t * 0.02;
+        lblAndro.copy(andro.g.position).addScaledVector(camY, andro.g.scale.x * 0.62);
+        lblHome.copy(home.g.position);
+        S.labels.push([lblAndro, 0, L("Andromeda (M31)", "Andromeda (M31)")]);
+        S.labels.push([lblHome, -home.g.scale.x * 1.6, L("Dải Ngân Hà", "Milky Way")]);
+      }
+    }
 
     const moonLoad = new T.TextureLoader().loadAsync("./assets/planets/moon_2k.jpg").then((t) => {
       moon.material.uniforms.uP.value = t;
@@ -514,6 +880,7 @@
         st.distLy = Math.pow(10, LOG_MIN);
         st.shipSec = 0; st.earthSec = 0;
       }
+      release();
       st.flying = true;
       ctx.sound.whoosh();
       ctx.refresh();
@@ -523,13 +890,14 @@
       {
         type: "seg", label: L("Chế độ đồng hồ", "Flight mode"),
         get: () => st.mode,
-        set: (v) => { st.mode = v; },
+        set: (v) => { release(); st.mode = v; },
         options: [["cruise", L("Tua khám phá", "Scale cruise")], ["proper", L("Giờ tàu thực (Δτ)", "Ship proper time")]],
       },
       {
         type: "seg", label: L("Chọn tốc độ nhanh", "Speed presets"),
         get: () => "",
         set: (k) => {
+          release();
           const hit = SPEED_PRESETS.find((p) => p[0] === k);
           if (hit) { st.u = hit[1]; if (hit[1] > 0) st.flying = true; }
         },
@@ -539,13 +907,13 @@
         type: "range", label: L("Vận tốc (0 → Mach 1 → sát c)", "Velocity (0 → Mach 1 → c)"),
         min: 0, max: 1, step: 0.002,
         get: () => st.u,
-        set: (v) => { st.u = v; },
+        set: (v) => { release(); st.u = v; },
         fmt: (v, n) => fmtSpeed(P.speedFromControl(v), n),
       },
       {
         type: "seg", label: L("Nhảy tới mốc vũ trụ", "Jump to scale"),
         get: () => "",
-        set: (k) => { if (JUMP_LY[k] != null) jumpTo(JUMP_LY[k]); },
+        set: (k) => { if (JUMP_LY[k] != null) { release(); jumpTo(JUMP_LY[k]); } },
         options: [
           ["earth", L("Trái Đất", "Earth")],
           ["solar", L("Hệ Mặt Trời", "Solar")],
@@ -563,16 +931,9 @@
       },
       {
         type: "btn", label: st.flying ? L("Dừng", "Pause") : L("Tiếp tục", "Resume"),
-        act: () => { st.flying = !st.flying; },
+        act: () => { release(); st.flying = !st.flying; },
       },
-      {
-        type: "btn", label: L("Audio", "Audio"),
-        act: () => {
-          if (!ctx.narration) return;
-          if (ctx.narration.state.active && ctx.narration.state.scriptId === "fast") ctx.narration.stop();
-          else ctx.narration.start("fast", ctx.lang());
-        },
-      },
+      ctx.storyButton("fast"),
     ];
 
     S.read = (n) => {
@@ -618,10 +979,18 @@
 
     S.onChapter = (ch) => {
       if (!ch) return;
-      if (ch.id === "mach") { jumpTo(JUMP_LY.earth); st.u = 0.14; st.flying = true; }
-      else if (ch.id === "relativity") { jumpTo(JUMP_LY.galaxy); st.u = 0.62; st.flying = true; }
-      else if (ch.id === "laniakea") { jumpTo(JUMP_LY.lani); st.flying = false; }
-      else if (ch.id === "horizon") { jumpTo(JUMP_LY.horizon); st.flying = false; }
+      release();
+      st.hold = true;
+      told = 0;
+      if (ch.do === "mach") {
+        jumpTo(Math.pow(10, LOG_MIN));
+        st.scene = "mach"; st.u = controlFor("mach", 0.8); st.lastMach = 0.8; st.flying = true; collarK = 0;
+      } else if (ch.do === "nearc") {
+        jumpTo(100); // a hundred light-years: still well inside the galaxy
+        st.scene = "nearc"; st.u = controlFor("beta", 0.9); st.flying = true;
+      } else if (ch.do === "andromeda") { jumpTo(JUMP_LY.andromeda); st.scene = "andromeda"; st.flying = false; }
+      else if (ch.do === "lani") { jumpTo(JUMP_LY.lani); st.flying = false; }
+      else if (ch.do === "horizon") { jumpTo(JUMP_LY.horizon); st.flying = false; }
       ctx.refresh();
     };
 
@@ -630,46 +999,30 @@
     const lblEarth = new T.Vector3(0, 2.75, 0);
 
     S.frame = (dt, t, view, cam) => {
+      const nar = ctx.narration && ctx.narration.state;
+      if (st.hold && !(nar && nar.active && nar.scriptId === "fast")) release(); // the story is over
+      const target = st.scene && nar ? storySpeed(st.scene, nar.line, nar.lines) : null;
+      if (target != null && st.flying) {
+        const key = st.scene === "mach" ? "mach" : "beta";
+        const now = P.speedFromControl(st.u)[key];
+        st.u = controlFor(key, FX.damp(now, target, 0.7, dt));
+        if (t - told > 0.3) { told = t; ctx.refresh(true); }
+      }
       const sp = P.speedFromControl(st.u);
       // Fire sonic boom burst & Prandtl-Glauert cone when crossing Mach 1 upward!
       if (st.lastMach < 1.0 && sp.mach >= 1.0) {
         st.coneAlpha = 1.0;
+        collarK = 1;
         if (ctx.narration) ctx.narration.sonicBoom();
       }
       st.lastMach = sp.mach;
-      const targetCone = sp.mach >= 0.96 && sp.mach <= 5.5 && st.distLy < 1e-6 ? 0.85 : 0;
+      const targetCone = !st.scene && sp.mach >= 0.96 && sp.mach <= 5.5 && st.distLy < 1e-6 ? 0.85 : 0;
       st.coneAlpha = FX.damp(st.coneAlpha, targetCone, targetCone > st.coneAlpha ? 8 : 3.2, dt);
       machU.uA.value = st.coneAlpha;
       machU.uT.value = t;
-      machCone.visible = st.coneAlpha > 0.01;
+      machCone.visible = !st.scene && st.coneAlpha > 0.01;
 
-      if (st.flying && sp.v > 0) {
-        if (st.mode === "cruise") {
-          const logRate = (0.12 + st.u * 1.15) * (sp.mach >= 1 ? 1.0 : 0.45);
-          const prev = st.distLy;
-          st.logD = Math.min(LOG_MAX, st.logD + logRate * dt);
-          st.distLy = Math.pow(10, st.logD);
-          const dLy = Math.max(0, st.distLy - prev);
-          const dEarth = dLy / Math.max(1e-9, sp.beta);
-          st.earthSec += dEarth * P.YEAR;
-          st.shipSec += (dEarth / Math.max(1, sp.gamma)) * P.YEAR;
-        } else {
-          // Real proper-time travel: delta_d = gamma * beta * c * delta_tau
-          const dShipS = dt * (sp.beta < 1e-4 ? 1.0 : sp.gamma > 100 ? 1e5 : 100);
-          const dEarthS = dShipS * sp.gamma;
-          const dLy = (dEarthS * sp.v) / P.LY;
-          st.shipSec += dShipS;
-          st.earthSec += dEarthS;
-          st.distLy = Math.min(HORIZON_LY, st.distLy + dLy);
-          st.logD = Math.max(LOG_MIN, Math.log10(Math.max(1e-12, st.distLy)));
-        }
-        if (st.distLy >= HORIZON_LY * 0.998 || st.logD >= LOG_MAX - 1e-4) {
-          st.logD = LOG_MAX;
-          st.distLy = HORIZON_LY;
-          st.flying = false;
-          ctx.refresh();
-        }
-      }
+      if (advanceFlight(st, dt, sp)) ctx.refresh();
 
       const logD = st.logD;
       const bw = backdropWeights(logD);
@@ -679,13 +1032,15 @@
       skyU.uB.value = effB;
       skyU.uG.value = Math.min(1e4, effG);
       skyU.uT.value = t;
-      skyU.uMilkyFade.value = bw.milky;
-      skyU.uStarFade.value = bw.stars;
+      const dark = st.scene === "mach" || st.scene === "andromeda";
+      skyU.uMilkyFade.value = dark ? 0 : bw.milky;
+      skyU.uStarFade.value = dark ? 0 : bw.stars;
+      skyU.uBoost.value = st.scene === "nearc" ? 2.6 : 1;
       S.bloom = 0.035 + 0.075 * (1 - smoothstep(8.0, 9.6, logD));
 
       // Dynamic warp streaks fade out outside the galaxy and stop at the particle horizon
       const atHorizon = st.distLy >= HORIZON_LY * 0.998;
-      const streakAmt = (st.flying && !atHorizon) ? K.clamp((st.u - 0.08) * 1.4, 0, 0.85) * bw.stars : 0;
+      const streakAmt = (st.flying && !atHorizon && !dark) ? K.clamp((st.u - 0.08) * 1.4, 0, 0.85) * bw.stars : 0;
       stMat.uniforms.uA.value = streakAmt;
       stMat.uniforms.uBlue.value = K.clamp((sp.beta - 0.1) * 1.5, 0, 1);
       streaks.visible = streakAmt > 0.02;
@@ -787,12 +1142,13 @@
         mwU.uAlpha.value = wLani;
         mwU.uT.value = t;
         mwRing.lookAt(cam.position);
+        dotU.uS.value.set(22 / innerWidth, 22 / innerHeight);
         if (wLani > 0.45) {
           const mwWorld = mwPos.clone().applyMatrix4(laniGroup.matrixWorld);
           const gaWorld = gaPos.clone().applyMatrix4(laniGroup.matrixWorld);
           const virgo = clAnchorById.Virgo;
           const bannerWorld = laniBannerLocal.clone().applyMatrix4(laniGroup.matrixWorld);
-          S.labels.push([mwWorld, 0.25, L("🔴 Dải Ngân Hà (vùng rìa)", "🔴 Milky Way (outskirts)")]);
+          S.labels.push([mwWorld, -2.1, L("Dải Ngân Hà (vùng rìa)", "Milky Way (outskirts)")]);
           S.labels.push([gaWorld, 0.35, L("Vật Hút Lớn (Norma)", "Great Attractor (Norma)")]);
           if (virgo) S.labels.push([virgo.p.clone().applyMatrix4(laniGroup.matrixWorld), 0.25, virgo.name]);
           S.labels.push([bannerWorld, 0.15, L("Laniakea (~100.000 thiên hà · ~520 triệu ly)", "Laniakea (~100,000 galaxies · ~520 Mly)")]);
@@ -815,7 +1171,14 @@
         }
       }
 
+      if (st.scene) {
+        for (const layer of [earthGroup, solarGroup, nbCloud.pts, mwCloud.pts, lgGroup, laniGroup, webGroup]) layer.visible = false;
+        S.labels = [];
+        S.bloom = st.scene === "nearc" ? 0.1 : 0.045;
+      }
+
       view({ at: [0, 0, 0], dist: 14.5, yaw: 0.12 * Math.sin(t * 0.12), pitch: 0.14, fov: 62, min: 4, max: 32 });
+      stage(dt, t, cam);
     };
 
     S.state = st;
@@ -829,6 +1192,9 @@
     name: L("Gần tốc độ ánh sáng", "Near the speed of light"),
     build: buildFast,
     backdropWeights,
+    advanceFlight,
+    controlFor,
+    storySpeed,
   };
   if (typeof window !== "undefined") window.LabCosmosFlight = exp;
   if (typeof module !== "undefined" && module.exports) module.exports = exp;

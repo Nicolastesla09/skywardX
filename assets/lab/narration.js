@@ -1,162 +1,12 @@
-/* SKY-200: Bilingual VI/EN astronomy narration & subtle procedural ambient audio for lab.html.
-   Pure SCRIPTS export under Node for unit tests; full speechSynthesis + reading-timer fallback in browser. */
+/* SKY-200/224: Bilingual VI/EN story narration & subtle procedural ambient audio for lab.html.
+   Sentence-by-sentence playback (one utterance each: Android Chrome cuts long ones), with a
+   reading-timer fallback when muted or without a voice. Testable in node with fake timers. */
 (function (root) {
   "use strict";
 
-  const SCRIPTS = {
-    dyson: [
-      {
-        id: "sun",
-        cam: "sun",
-        dur: 9.5,
-        vi: "Mặt Trời phát ra khoảng 3,83×10²⁶ oát nhờ phản ứng nhiệt hạch ở lõi 15 triệu độ. Các vòng từ trường phóng tia nhiệt và plasma siêu nóng ra không gian.",
-        en: "The Sun radiates about 3.83×10²⁶ watts from core nuclear fusion at 15 million kelvin. Magnetic loops hurl superheated plasma flares and thermal radiation into space.",
-      },
-      {
-        id: "dome",
-        cam: "dome",
-        dur: 10.5,
-        vi: "Lấy cảm hứng từ Freeman Dyson (1960) và Kardashev (1964), vòm sắt thu nhiệt hấp thụ bức xạ này và hội tụ thành chùm năng lượng. Chỉ 0,00001% công suất Mặt Trời đã vượt mức tiêu thụ 20 TW của cả Trái Đất.",
-        en: "Inspired by Freeman Dyson (1960) and Nikolai Kardashev (1964), a metallic geodesic collector dome captures escaping thermal rays into a focused beam. Even 0.00001% of solar output exceeds all of humanity's 20 TW power use.",
-      },
-      {
-        id: "warp",
-        cam: "wormhole",
-        dur: 10.0,
-        vi: "Theo Thuyết Tương đối rộng của Einstein (1915) và cầu Einstein–Rosen (1935), năng lượng và khối lượng bẻ cong không-thời gian. Sơ đồ nhúng cho thấy việc gấp không gian giúp nối hai vùng xa nhau qua một họng ngắn.",
-        en: "In Einstein's General Relativity (1915) and the Einstein–Rosen bridge (1935), mass-energy curves spacetime. In an embedding diagram, folding space links two distant orbits through a short throat.",
-      },
-      {
-        id: "wormhole",
-        cam: "wormhole",
-        dur: 11.5,
-        vi: "Giả thuyết: lỗ giun Morris–Thorne (1988) là một miệng cầu ba chiều bẻ cong ánh sáng thành vành Einstein. Để giữ họng mở cần vật chất ngoại lai có mật độ năng lượng âm — thứ chưa từng được quan sát ở quy mô vĩ mô.",
-        en: "Hypothesis: a Morris–Thorne traversable wormhole (1988) is a three-dimensional sphere bending light into an Einstein ring. Holding the throat open requires exotic matter with negative energy density, never observed at macroscopic scale.",
-      },
-      {
-        id: "earth",
-        cam: "earth",
-        dur: 9.0,
-        vi: "Chùm năng lượng đi vào miệng A, xuyên qua họng không gian cong mà không phải vượt 150 triệu km chân không, rồi thoát ra miệng B đến vòng thu trên quỹ đạo Trái Đất để phân phối an toàn.",
-        en: "The focused beam enters Mouth A, traverses the warped throat without crossing 150 million kilometres of vacuum, emerges at Mouth B, and is captured safely by Earth's orbital collector ring.",
-      },
-    ],
-    worm: [
-      {
-        id: "metric",
-        cam: "portal",
-        dur: 9.0,
-        vi: "Giả thuyết Morris–Thorne mô tả đường hầm bằng mêtric ds² = −c²dt² + dℓ² + r(ℓ)²dΩ². Ở xa họng, bán kính r(ℓ) tiệm cận tuyến tính như không gian phẳng bình thường.",
-        en: "The Morris–Thorne hypothesis describes a tunnel with metric ds² = −c²dt² + dℓ² + r(ℓ)²dΩ². Far from the throat, r(ℓ) grows linearly like ordinary flat space.",
-      },
-      {
-        id: "sphere",
-        cam: "portal",
-        dur: 9.5,
-        vi: "Không giống đĩa tròn phẳng trong phim cũ, miệng lỗ giun trong không gian 3D là một quả cầu. Ánh sáng từ vũ trụ bên kia bị bẻ cong quanh họng tạo thành hiệu ứng thấu kính hấp dẫn.",
-        en: "Unlike a flat disk in old movies, a wormhole mouth in 3D space is a sphere. Light from the far universe bends around the throat, forming a shimmering gravitational lens.",
-      },
-      {
-        id: "embed",
-        cam: "embed",
-        dur: 10.0,
-        vi: "Chuyển sang sơ đồ nhúng Flamm / Morris–Thorne: mặt cong thể hiện hai tấm không gian nối liền bởi cổ họng bán kính ρ. Tia sáng chạy dọc theo đường trắc địa uốn cong mượt mà.",
-        en: "In the Flamm / Morris–Thorne embedding diagram, the curved surface links two sheets of space across a throat of radius ρ. Light rays glide along smooth curved geodesics.",
-      },
-      {
-        id: "exotic",
-        cam: "embed",
-        dur: 10.0,
-        vi: "Lỗ giun đi xuyên qua được vẫn chỉ là giả thuyết toán học. Theo sách Black Holes and Time Warps của Kip Thorne, việc chống sập họng đòi hỏi vật chất ngoại lai vi phạm điều kiện năng lượng rỗng.",
-        en: "Traversable wormholes remain a mathematical hypothesis. As Kip Thorne notes in Black Holes and Time Warps, preventing throat collapse demands exotic matter violating the null energy condition.",
-      },
-    ],
-    hole: [
-      {
-        id: "horizon",
-        cam: "overview",
-        dur: 8.5,
-        vi: "Chân trời sự kiện nằm ở bán kính Schwarzschild Rₛ = 2GM/c². Bên ngoài, đĩa bồi tụ quay gần tốc độ ánh sáng nên phía lao về phía ta sáng trắng xanh do hiệu ứng Doppler tương đối tính.",
-        en: "The event horizon sits at the Schwarzschild radius Rₛ = 2GM/c². Outside it, plasma orbits near light speed, so the approaching side beams blue-white gold from relativistic Doppler boosting.",
-      },
-      {
-        id: "roche",
-        cam: "chase",
-        dur: 9.5,
-        vi: "Khi hành tinh giống Trái Đất tới gần Sgr A* hơn giới hạn Roche (~13,8 Rₛ), lực thủy triều kéo giãn lớp vỏ thành hai dải plasma và đá nóng chảy. Ngược lại, M87* lớn đến mức nuốt trọn Trái Đất trước khi kịp xé.",
-        en: "When an Earth-like planet enters Sgr A*'s Roche limit (~13.8 Rₛ), tidal forces stretch it into twin molten streams. By contrast, M87* is so massive that it swallows Earth whole before tearing it apart.",
-      },
-      {
-        id: "time",
-        cam: "overview",
-        dur: 8.5,
-        vi: "Đồng hồ rơi càng gần chân trời càng chạy chậm hơn so với người đứng xa theo hệ số √(1 − Rₛ/r), đồng thời ánh sáng bị dịch đỏ hấp dẫn và mờ dần.",
-        en: "A clock falling near the horizon ticks slower than a distant observer's clock by √(1 − Rₛ/r), while escaping photons suffer gravitational redshift and dim toward darkness.",
-      },
-    ],
-    drop: [
-      {
-        id: "galileo",
-        cam: "tower",
-        dur: 8.5,
-        vi: "Trong chân không không có lực cản không khí, bi thép và lông chim chịu cùng gia tốc g = GM/R² nên chạm đất cùng một lúc — thí nghiệm nổi tiếng của Apollo 15 trên Mặt Trăng.",
-        en: "In a vacuum without air drag, a steel ball and a feather experience the exact same acceleration g = GM/R² and land together — recreated by Apollo 15 on the Moon.",
-      },
-      {
-        id: "terrain",
-        cam: "astronaut",
-        dur: 8.5,
-        vi: "Địa hình được dựng từ dữ liệu độ cao thật của tàu LRO/LOLA. Với trọng lực chỉ 1,62 m/s² (bằng 1/6 Trái Đất), phi hành gia di chuyển bằng những bước bật nhảy dài và tung bụi theo quỹ đạo parabol.",
-        en: "This terrain is built from real NASA LRO/LOLA elevation data. At 1.62 m/s² — one-sixth of Earth gravity — the astronaut moves in long bounding strides while dust arcs along pure ballistic parabolas.",
-      },
-    ],
-    orbit: [
-      {
-        id: "nemo",
-        cam: "nemo",
-        dur: 9.0,
-        vi: "Từ Điểm Nemo giữa Thái Bình Dương, tàu con Elytra rời boong tuần dương hạm Asteria, vượt qua cực đại áp suất động Max-Q và đường Kármán 100 km khi bầu trời chuyển đen và lộ rõ đường cong Trái Đất.",
-        en: "From Point Nemo in the South Pacific, the Elytra shuttle lifts off cruiser Asteria, punches through Max-Q and the 100 km Kármán line as the sky turns black and Earth's blue limb curves below.",
-      },
-      {
-        id: "newton",
-        cam: "orbit",
-        dur: 9.0,
-        vi: "Ở độ cao 400 km, vận tốc quỹ đạo tròn khoảng 7,67 km/s. Vệ tinh thực ra luôn rơi về phía Trái Đất, nhưng bay ngang đủ nhanh khiến mặt đất cong đi kịp.",
-        en: "At 400 km altitude, circular orbital speed is about 7.67 km/s. A satellite is continuously falling toward Earth, yet moving sideways fast enough that the horizon curves away beneath it.",
-      },
-    ],
-    fast: [
-      {
-        id: "mach",
-        cam: "flight",
-        dur: 8.5,
-        vi: "Khi vượt mốc âm thanh Mach 1 (343 m/s), sóng áp suất nén thành hình nón Prandtl–Glauert và tạo ra tiếng nổ siêu thanh. Khi tốc độ tiếp tục tăng, quỹ đạo Trái Đất và Hệ Mặt Trời nhanh chóng lùi lại.",
-        en: "Crossing Mach 1 (343 m/s) compresses pressure waves into a Prandtl–Glauert shock cone and a sonic boom. Accelerating further leaves Earth and the Solar System swiftly behind.",
-      },
-      {
-        id: "relativity",
-        cam: "flight",
-        dur: 9.5,
-        vi: "Gần tốc độ ánh sáng c, quang sai tương đối tính gom các ngôi sao về phía trước và dịch xanh; phía sau đỏ và tối dần. Hệ số Lorentz γ càng lớn, đồng hồ trên tàu chạy càng chậm so với Trái Đất.",
-        en: "Near light speed c, relativistic aberration crowds stars forward and shifts them blue, while stars behind turn red and dim. Higher Lorentz factor γ slows ship proper time relative to Earth.",
-      },
-      {
-        id: "laniakea",
-        cam: "lani",
-        dur: 11.5,
-        vi: "Siêu đám Laniakea rộng khoảng 520 triệu năm ánh sáng và chứa khoảng 100.000 thiên hà lớn (Tully và cộng sự, 2014, Đại học Hawaii). Chấm đỏ phóng to minh họa Dải Ngân Hà ở vùng rìa, xuôi theo các dòng vận tốc vàng cam đổ về Vật Hút Lớn ở hướng Norma. Do giãn nở vũ trụ, Laniakea không liên kết vĩnh viễn; dữ liệu Cosmicflows-4 năm 2024 còn gợi ý nó có thể thuộc lưu vực Shapley lớn hơn.",
-        en: "The Laniakea Supercluster spans roughly 520 million light-years and holds about 100,000 large galaxies (Tully et al., 2014, University of Hawaii). The enlarged red dot marks our Milky Way on its outskirts, drifting along golden peculiar-velocity streams toward the Great Attractor near Norma. Cosmic expansion prevents Laniakea from staying bound forever, and 2024 Cosmicflows-4 data suggests it may belong to the larger Shapley basin.",
-      },
-      {
-        id: "horizon",
-        cam: "flight",
-        dur: 10.0,
-        vi: "Chân trời hạt hiện ở khoảng 46,5 tỷ năm ánh sáng nhờ không gian giãn nở. Do năng lượng tối tăng tốc giãn nở vũ trụ, chân trời sự kiện vũ trụ hiện chỉ khoảng 16,5 tỷ năm ánh sáng.",
-        en: "The particle horizon lies about 46.5 billion light-years away due to cosmic expansion. Because dark energy accelerates expansion, our cosmic event horizon is roughly 16.5 billion light-years.",
-      },
-    ],
-  };
+  // The stories themselves live in narration-scripts.js (chapter = title, src, vi[], en[] sentence by sentence).
+  const SCRIPTS = root.LabNarrationScripts
+    || (typeof require === "function" && typeof module !== "undefined" ? require("./narration-scripts.js") : {});
 
   function pickVoice(voices, lang) {
     const want = lang === "vi" ? "vi-vn" : "en-us";
@@ -181,34 +31,54 @@
     return best;
   }
 
+  const GAP_LINE = 250, GAP_CHAPTER = 900;
+  const readMs = (text) => Math.max(2200, (text.length / 14) * 1000);
+
   function createEngine(opts) {
     opts = opts || {};
     const onState = typeof opts.onState === "function" ? opts.onState : () => {};
     const sound = opts.sound || null;
+    const scripts = opts.scripts || SCRIPTS; // SKY-226: the films bring their own stories
     const st = {
       active: false,
       paused: false,
       muted: false,
       mode: "both", // "vi" | "en" | "both"
       scriptId: null,
-      index: 0,
+      index: 0,      // chapter
+      total: 0,
+      line: 0,       // sentence within the chapter
+      lines: 0,
+      part: 0,       // in "both" mode: 0 = vi, 1 = en
       speakingLang: "vi",
       text: "",
+      textVi: "",
+      textEn: "",
+      title: null,   // { vi, en }
+      src: null,     // { vi, en }
       cam: null,
+      speech: false, // true while the current sentence goes through a voice
       token: 0,
     };
     let timer = null;
+    let utterance = null; // kept referenced: Android Chrome may otherwise drop onend
     let ambNodes = null;
 
     function clearTimer() {
       if (timer) { clearTimeout(timer); timer = null; }
     }
 
-    function cancelSpeech() {
-      if (typeof window !== "undefined" && window.speechSynthesis) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
-      }
+    function synthesis() {
+      return typeof window !== "undefined" ? window.speechSynthesis || null : null;
     }
+
+    function cancelSpeech() {
+      const synth = synthesis();
+      if (synth) { try { synth.cancel(); } catch (_) {} }
+    }
+
+    // ask early: some browsers fill the voice list only after the first request
+    if (synthesis() && synthesis().getVoices) { try { synthesis().getVoices(); } catch (_) {} }
 
     function stopAmbient() {
       if (!ambNodes) return;
@@ -252,111 +122,121 @@
       } catch (_) {}
     }
 
+    const chapters = () => scripts[st.scriptId] || [];
+    const langs = () => (st.mode === "both" ? ["vi", "en"] : [st.mode]);
+
     function emit() {
-      const list = SCRIPTS[st.scriptId] || [];
-      onState({
-        active: st.active,
-        paused: st.paused,
-        muted: st.muted,
-        mode: st.mode,
-        scriptId: st.scriptId,
-        index: st.index,
-        total: list.length,
-        speakingLang: st.speakingLang,
-        text: st.text,
-        cam: st.cam,
-      });
+      const out = Object.assign({}, st);
+      delete out.token;
+      onState(out);
     }
 
-    function speakLine(text, lang, durSec, myToken, done) {
-      if (myToken !== st.token || !st.active || st.paused) return;
-      st.speakingLang = lang;
-      st.text = text;
+    function fill() {
+      const list = chapters(), ch = list[st.index];
+      if (!ch) return;
+      st.total = list.length;
+      st.lines = ch.vi.length;
+      st.title = ch.title || null;
+      st.src = ch.src || null;
+      st.cam = ch.cam || null;
+      st.textVi = ch.vi[st.line] || "";
+      st.textEn = ch.en[st.line] || "";
+      const l = langs();
+      st.speakingLang = l[st.part] || l[0];
+      st.text = st.speakingLang === "en" ? st.textEn : st.textVi;
+    }
+
+    function announce() {
+      fill();
+      if (typeof opts.onChapter === "function") opts.onChapter(chapters()[st.index], st.index, st.total);
+    }
+
+    function halt() {
+      ++st.token;
+      clearTimer();
+      cancelSpeech();
+      utterance = null;
+    }
+
+    // Speak (or time) the current sentence from the start.
+    function run() {
+      halt();
+      const token = st.token;
+      fill();
+      const synth = synthesis(), text = st.text, lang = st.speakingLang;
+      const voice = !st.muted && synth && typeof SpeechSynthesisUtterance !== "undefined"
+        ? pickVoice(synth.getVoices ? synth.getVoices() : [], lang) : null;
+      st.speech = !!voice;
       emit();
+      if (token !== st.token) return;
 
-      const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
-      if (st.muted || !synth || typeof SpeechSynthesisUtterance === "undefined") {
-        timer = setTimeout(() => { if (myToken === st.token) done(); }, Math.max(2500, durSec * 1000));
-        return;
-      }
+      const done = () => { if (token === st.token) advance(); };
+      const read = () => { clearTimer(); st.speech = false; timer = setTimeout(done, readMs(text)); };
+      if (!voice) { read(); return; }
 
-      let finished = false;
-      const finishOnce = () => {
-        if (finished || myToken !== st.token) return;
-        finished = true;
-        clearTimer();
+      let over = false;
+      const settle = (next) => () => {
+        if (over || token !== st.token) return;
+        over = true;
+        next();
+      };
+      // Watchdog for browsers that never fire onend; it must not cut a sentence still being spoken.
+      const estimate = (text.length / 11 + 4) * 1000;
+      let waited = 0;
+      const watch = () => {
+        waited += estimate;
+        if (synth.speaking && waited < estimate * 3) { timer = setTimeout(watch, estimate); return; }
+        over = true;
+        if (synth.speaking) cancelSpeech();
         done();
       };
-
-      const voices = synth.getVoices ? synth.getVoices() : [];
-      const voice = pickVoice(voices, lang);
-      // Fallback timer guarantees tour never hangs even if headless browser blocks TTS callbacks
-      timer = setTimeout(finishOnce, Math.max(3500, (durSec + 2.5) * 1000));
-
       try {
-        if (!voice) {
-          clearTimer();
-          timer = setTimeout(finishOnce, Math.max(2600, durSec * 1000));
-          return;
-        }
-        const u = new SpeechSynthesisUtterance(text);
+        const u = utterance = new SpeechSynthesisUtterance(text);
         u.voice = voice;
         u.lang = voice.lang || (lang === "vi" ? "vi-VN" : "en-US");
         u.rate = lang === "vi" ? 0.96 : 0.95;
         u.pitch = 1.0;
-        u.onend = () => {
-          clearTimer();
-          timer = setTimeout(finishOnce, 350);
-        };
-        u.onerror = () => {
-          clearTimer();
-          timer = setTimeout(finishOnce, Math.max(2600, durSec * 700));
-        };
+        u.onend = settle(done);
+        u.onerror = settle(() => { read(); emit(); });
+        timer = setTimeout(watch, estimate);
         synth.speak(u);
       } catch (_) {
-        clearTimer();
-        timer = setTimeout(finishOnce, Math.max(2600, durSec * 1000));
+        over = true;
+        read();
       }
     }
 
-    function playStep(idx) {
-      const list = SCRIPTS[st.scriptId];
-      if (!list || !list.length || idx >= list.length) {
-        stop();
-        return;
-      }
+    function advance() {
       clearTimer();
-      cancelSpeech();
-      const myToken = ++st.token;
-      st.index = idx;
-      const ch = list[idx];
-      st.cam = ch.cam || null;
-      if (typeof opts.onChapter === "function") opts.onChapter(ch, idx, list.length);
-
-      const next = () => {
-        if (myToken !== st.token || !st.active || st.paused) return;
-        if (idx + 1 < list.length) playStep(idx + 1);
-        else stop();
-      };
-
-      if (st.mode === "both") {
-        speakLine(ch.vi, "vi", ch.dur * 0.52, myToken, () => {
-          speakLine(ch.en, "en", ch.dur * 0.52, myToken, next);
-        });
-      } else {
-        const l = st.mode === "en" ? "en" : "vi";
-        speakLine(ch[l], l, ch.dur * 0.85, myToken, next);
+      const token = st.token;
+      let { index, line, part } = st, gap = GAP_LINE;
+      if (++part >= langs().length) {
+        part = 0;
+        if (++line >= st.lines) { line = 0; index++; gap = GAP_CHAPTER; }
       }
+      timer = setTimeout(() => {
+        if (token !== st.token) return;
+        if (index >= chapters().length) { stop(); return; }
+        const changed = index !== st.index;
+        Object.assign(st, { index, line, part });
+        if (changed) announce();
+        if (st.active && !st.paused) run();
+      }, gap);
     }
 
-    function start(scriptId, mode) {
-      if (!SCRIPTS[scriptId]) return;
+    const lineAt = (i, line) => Math.max(0, Math.min(Math.floor(line) || 0, chapters()[i].vi.length - 1));
+
+    // at, line: begin there instead of at the first sentence
+    function start(scriptId, mode, at, line) {
+      if (!scripts[scriptId] || !scripts[scriptId].length) return;
+      halt();
       if (mode === "vi" || mode === "en" || mode === "both") st.mode = mode;
-      st.active = true;
-      st.paused = false;
-      st.scriptId = scriptId;
+      Object.assign(st, { active: true, paused: false, scriptId, index: 0, line: 0, part: 0 });
+      if (at > 0 && at < chapters().length) st.index = Math.floor(at);
+      if (line > 0) st.line = lineAt(st.index, line);
       startAmbient(scriptId);
-      playStep(0);
+      announce();
+      if (st.active && !st.paused) run();
     }
 
     function togglePause() {
@@ -364,12 +244,10 @@
       if (st.paused) {
         st.paused = false;
         startAmbient(st.scriptId);
-        playStep(st.index);
+        run();
       } else {
         st.paused = true;
-        ++st.token;
-        clearTimer();
-        cancelSpeech();
+        halt();
         stopAmbient();
         emit();
       }
@@ -378,30 +256,39 @@
     function setMode(mode) {
       if (mode !== "vi" && mode !== "en" && mode !== "both") return;
       st.mode = mode;
-      if (st.active && !st.paused) playStep(st.index);
-      else emit();
-    }
-
-    function setMuted(m) {
-      st.muted = !!m;
-      if (st.muted) {
-        cancelSpeech();
-        stopAmbient();
-      } else if (st.active && !st.paused) {
-        startAmbient(st.scriptId);
-      }
+      st.part = 0;
+      if (st.active && !st.paused) { run(); return; }
+      if (st.active) fill();
       emit();
     }
 
+    function setMuted(m) {
+      if (st.muted === !!m) return;
+      st.muted = !!m;
+      if (st.muted) stopAmbient();
+      else if (st.active && !st.paused) startAmbient(st.scriptId);
+      if (st.active && !st.paused) { run(); return; } // same sentence again, the new way
+      emit();
+    }
+
+    function goTo(i, line) {
+      if (!st.active || !(i >= 0 && i < chapters().length)) return;
+      halt();
+      Object.assign(st, { index: Math.floor(i), line: lineAt(Math.floor(i), line), part: 0 });
+      announce();
+      if (!st.active) return;
+      if (st.paused) emit();
+      else run();
+    }
+
+    function next() { goTo(st.index + 1); }
+
+    function prev() { goTo(st.line > 0 ? st.index : Math.max(0, st.index - 1)); }
+
     function stop() {
-      ++st.token;
-      clearTimer();
-      cancelSpeech();
+      halt();
       stopAmbient();
-      st.active = false;
-      st.paused = false;
-      st.text = "";
-      st.cam = null;
+      Object.assign(st, { active: false, paused: false, text: "", textVi: "", textEn: "", title: null, src: null, cam: null, speech: false, line: 0, part: 0 });
       emit();
     }
 
@@ -430,7 +317,7 @@
       } catch (_) {}
     }
 
-    return { start, stop, togglePause, setMode, setMuted, sonicBoom, get state() { return Object.assign({}, st); } };
+    return { start, stop, togglePause, setMode, setMuted, next, prev, goTo, sonicBoom, get state() { return Object.assign({}, st); } };
   }
 
   const api = { SCRIPTS, pickVoice, createEngine };

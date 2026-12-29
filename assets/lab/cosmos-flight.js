@@ -153,193 +153,361 @@
   /* ---------- story pictures: built for the chapters the scale layers cannot show ---------- */
   const QUAD_VS = "out vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
 
-  // High above the Mojave by day: the real Earth map seen in perspective, cloud decks and haze up to the limb.
+  // High above the Mojave by day, from about 13 km, looking north as the plane flies east: real colour (Sentinel-2,
+  // Blue Marble beyond) on real relief (Terrain Tiles), a round Earth, and air computed by single scattering. The
+  // pressure waves are not drawn: they bend the light of what lies behind them, as a schlieren photograph shows them.
   function makeDayLimb() {
-    const blank = (v) => { const t = new T.DataTexture(new Uint8Array([v * 0.8, v * 0.66, v * 0.5, 255]), 1, 1); t.needsUpdate = true; return t; };
-    const u = { uN: { value: K.noiseBlock() }, uDay: { value: blank(190) }, uCl: { value: blank(0) }, uY: { value: -0.1 }, uAsp: { value: 1 }, uT: { value: 0 } };
+    const u = {
+      uN: { value: K.noiseBlock() }, uDay: { value: null }, uHgt: { value: null }, uFar: { value: null }, uFarH: { value: null },
+      uY: { value: -0.1 }, uAsp: { value: 1 }, uT: { value: 0 }, uAt: { value: new T.Vector2(4, -86) },
+      uNose: { value: new T.Vector2() }, uAxis: { value: new T.Vector2(1, 0) }, uLen: { value: 0.3 }, uM: { value: 0.8 }, uPh: { value: 0 },
+    };
     let asked = false;
     const load = () => {
       if (asked) return;
       asked = true;
-      const loader = new T.TextureLoader();
-      for (const [key, url] of [["uDay", "./assets/planets/earth_day_2k.webp"], ["uCl", "./assets/planets/earth_clouds.webp"]]) {
-        loader.load(url, (tex) => { tex.wrapS = T.RepeatWrapping; tex.anisotropy = 8; u[key].value = tex; });
-      }
+      u.uDay.value = K.map("lab-mojave", { linear: true, sizes: ["2k", "4k"], color: [150, 118, 84] });
+      u.uHgt.value = K.map("lab-mojave-h", { linear: true, sizes: ["2k"], color: [40, 128, 128] });
+      u.uFar.value = K.map("lab-mojave-far", { linear: true, sizes: ["2k"], color: [130, 105, 80] });
+      u.uFarH.value = K.map("lab-mojave-farh", { linear: true, sizes: ["2k"], color: [30, 128, 128] });
+      for (const k of ["uDay", "uHgt", "uFar", "uFarH"]) { u[k].value.wrapS = T.ClampToEdgeWrapping; u[k].value.anisotropy = 16; }
     };
     const mesh = K.full(K.mat({
       depthTest: false, depthWrite: false, uniforms: u,
+      defines: { STEPS: (K.tier === 0 ? 26 : K.tier === 2 ? 72 : 48) },
       vertexShader: "out vec2 p; void main(){ p = position.xy; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: K.NOISE + `
-        in vec2 p; out vec4 o; uniform sampler2D uDay, uCl; uniform float uY, uAsp, uT;
-        const float H = .05, F = 1.92;
-        float shell(vec3 ro, vec3 rd, float r){ float b = dot(ro, rd), q = b * b - dot(ro, ro) + r * r; return q < 0. ? -1. : -b - sqrt(q); }
-        // local frame (east, up, south) over latitude 27 N, longitude 115 W, to map coordinates
-        vec2 mapAt(vec3 n){
-          const float la = .4712, lo = -2.0071;
-          vec3 U = vec3(cos(la) * cos(lo), cos(la) * sin(lo), sin(la));
-          vec3 E = vec3(-sin(lo), cos(lo), 0.), N = cross(U, E);
-          vec3 g = E * n.x + U * n.y - N * n.z;
-          return vec2(atan(g.y, g.x) / 6.28318 + .5, asin(clamp(g.z, -1., 1.)) / 3.14159 + .5);
-        }
-        float deck(vec3 n){ vec3 w = n * 11. + vec3(uT * .0016, 0., 0.); float warp = fbm(w * .55 + .3); return smoothstep(.57, .80, fbm(w + warp * .9) + (fbm(w * 5.3) - .5) * .42); }
-        void main(){
-          float th = acos(1. / (1. + H)) + atan(uY / F);
-          vec3 c0 = normalize(vec3(p.x * uAsp, p.y, -F));
-          vec3 rd = vec3(c0.x, c0.y * cos(th) + c0.z * sin(th), c0.z * cos(th) - c0.y * sin(th));
-          vec3 ro = vec3(0., 1. + H, 0.);
-          float close = sqrt(max(0., dot(ro, ro) - pow(dot(ro, rd), 2.))) - 1.; // how far the ray passes above the ground
-          float up = max(close, 0.) / H;
-          vec3 sky = mix(vec3(.055, .17, .44), vec3(.003, .010, .050), smoothstep(0., .9, up));
-          sky += vec3(.30, .55, .95) * exp(-up * 7.) * .85;
-          vec3 c = sky;
-          float t = shell(ro, rd, 1.);
-          if (t > 0.) {
-            vec3 sun = normalize(vec3(-.45, .75, .35));
-            vec3 n = normalize(ro + rd * t);
-            vec2 m = mapAt(n);
-            vec3 g = pow(texture(uDay, m).rgb, vec3(2.2));
-            float sea = smoothstep(0., .05, g.b - max(g.r, g.g));
-            // the map is some 20 km to a texel: relief and soil colour come from noise, gently
-            float rough = ridge(n * 26. + fbm(n * 14.) * .6), soil = fbm(n * 75.);
-            vec3 land = g * vec3(1.25, .98, .72) * (.80 + .34 * rough + .50 * (soil - .5));
-            land = mix(land, land * vec3(1.35, .88, .62), smoothstep(.45, .68, fbm(n * 31. + 2.)) * .5);
-            vec3 ground = mix(land, g * 1.3, sea) * (.16 + .52 * max(dot(n, sun), 0.));
-            // shadows, then two cloud decks above the ground
-            ground *= 1. - .42 * deck(normalize(n + sun * .006));
-            float t1 = shell(ro, rd, 1.005), t2 = shell(ro, rd, 1.013);
-            vec3 n1 = normalize(ro + rd * t1), n2 = normalize(ro + rd * t2);
-            float low = max(deck(n1) * .85, texture(uCl, mapAt(n1)).r * .6);
-            vec3 cloudC = vec3(.70, .73, .79) * (.30 + .42 * max(dot(n1, sun), 0.)) * (.80 + .4 * fbm(n1 * 60.));
-            ground = mix(ground, cloudC, low);
-            float high = smoothstep(.58, .84, fbm(n2 * vec3(7., 22., 9.) + fbm(n2 * 6.))) * .32;
-            ground = mix(ground, vec3(.56, .60, .68), high);
-            // air between: thickens towards the horizon
-            float graze = 1. - max(dot(-rd, n), 0.);
-            float haze = clamp(.03 + pow(graze, 5.) * 1.1, 0., .95);
-            ground = mix(ground, vec3(.27, .46, .80), haze);
-            c = mix(sky, ground, smoothstep(.0, -.0012, close));
+        in vec2 p; out vec4 o;
+        uniform sampler2D uDay, uHgt, uFar, uFarH;
+        uniform float uY, uAsp, uT, uLen, uM, uPh;
+        uniform vec2 uAt, uNose, uAxis;
+        const float R = 6371., ALT = 13.1, TOP = 4.6, F = 1.92, PI = 3.14159265;
+        const vec3 BR = vec3(5.8e-3, 13.5e-3, 33.1e-3); const float BM = 1.6e-3, HR = 8., HM = 1.2;
+        const vec3 SUN = normalize(vec3(-.72, .31, .55));      // a low morning sun over the left shoulder, so that the ridges cast shadows
+
+        /* ---- the pressure field of the flight, seen from the side; lengths in plane lengths ---- */
+        float wig(float s){ return 2.33 * s * exp(-s * s); }  // a compression followed by a rarefaction, peaks of one
+        vec3 waves(vec2 sp){
+          vec2 d = (sp - uNose) * vec2(uAsp, 1.) / uLen;
+          vec2 ax = normalize(uAxis * vec2(uAsp, 1.)), ay = vec2(-ax.y, ax.x);
+          vec2 q = vec2(dot(d, ax), dot(d, ay));
+          vec2 g = vec2(0.); float shade = 0.;
+          // sound sent out earlier: each pulse is a sphere about the place it left
+          for (int k = 0; k < 8; k++) {
+            float r = (float(k) + uPh) * .23;
+            vec2 v = q - vec2(-uM * r, 0.); float l = length(v) + 1e-5;
+            // the fronts are thinner where they crowd together
+            float w = (.018 + .008 * r) * clamp(1. - uM * v.x / l, .38, 1.5), s = (l - r) / w;
+            float a = wig(s) * smoothstep(.02, .2, r) * (1. - smoothstep(1.2, 1.84, r)) * (1. - .75 * smoothstep(1.0, 1.08, uM));
+            g += v / l * a; shade += a;
           }
-          c += vec3(.55, .78, 1.1) * exp(-abs(close) / H * 30.) * .42;
-          o = vec4(c, 1.);
+          // above the speed of sound they pile up into cones: one from the nose, one from the tail
+          if (uM > 1.001) {
+            float mu = asin(1. / uM), c = cos(mu), s1 = sin(mu), on = smoothstep(1.001, 1.03, uM);
+            for (int j = 0; j < 2; j++) {
+              vec2 v = q + vec2(float(j) * 1.02, 0.); float side = sign(v.y);
+              vec2 n = vec2(s1, c * side);
+              float dist = dot(v, n), along = dot(v, vec2(-c, s1 * side));
+              float w = .018 + .008 * max(along, 0.), s = dist / w;
+              float a = wig(s) * smoothstep(-.02, .06, along) * exp(-max(along, 0.) * .3) * on * (j == 0 ? 1.8 : 1.4);
+              g += n * a; shade += a;
+            }
+          }
+          vec2 scr = (ax * g.x + ay * g.y) / vec2(uAsp, 1.);
+          return vec3(scr * uLen * .007, shade);
+        }
+
+        /* ---- the ground ---- */
+        vec2 ground(vec3 q){ return uAt + vec2(q.x, -q.z) / q.y * R; }    // km east, north of the middle of the picture
+        float nearness(vec2 k){ return smoothstep(128., 112., max(abs(k.x), abs(k.y))); }
+        float height(vec2 k, float lod){
+          float w = nearness(k);
+          float f = textureLod(uFarH, k / 1400. + .5, max(lod - 2.4, 0.)).r;
+          float n = w > 0. ? textureLod(uHgt, k / 260. + .5, lod).r : 0.;
+          return mix(f, n, w) * 4.6;
+        }
+        float alt(vec3 q){ return length(q) - R; }
+
+        /* ---- the air ---- */
+        vec2 depthTo(float h){ return vec2(HR * exp(-max(h, 0.) / HR), HM * exp(-max(h, 0.) / HM)); }
+        vec3 sunThrough(float h, float up){ vec2 d = depthTo(h) / max(up + .06, .03); return exp(-(BR * d.x + vec3(BM * 1.1) * d.y)); }
+        vec3 air(vec3 ro, vec3 rd, float far, out vec3 through){
+          const int N = 14; vec2 od = vec2(0.); vec3 L = vec3(0.); float mu = dot(rd, SUN);
+          float pr = 3. / (16. * PI) * (1. + mu * mu), pm = 3. / (8. * PI) * (1. - .58) * (1. + mu * mu) / (2. + .58) / pow(1. + .58 - 1.52 * mu, 1.5);
+          float prev = 0.;
+          for (int i = 0; i < N; i++) {
+            float a = float(i + 1) / float(N), t = far * a * a, dt = t - prev; vec3 q = ro + rd * (prev + dt * .5); prev = t;
+            float h = max(alt(q), 0.); vec2 den = vec2(exp(-h / HR), exp(-h / HM)) * dt;
+            od += den * .5;
+            vec3 T = exp(-(BR * od.x + vec3(BM * 1.1) * od.y));
+            L += T * sunThrough(h, dot(normalize(q), SUN)) * (BR * den.x * (pr * 1.0 + .022) + BM * den.y * (pm + .02));
+            od += den * .5;
+          }
+          through = exp(-(BR * od.x + vec3(BM * 1.1) * od.y));
+          return L * 2.3;
+        }
+        void main(){
+          vec3 w = waves(p);
+          vec2 sp = p + w.xy;
+          float camR = R + ALT;
+          float th = acos(R / camR) + atan(uY / F);
+          vec3 c0 = normalize(vec3(sp.x * uAsp, sp.y, -F));
+          vec3 rd = vec3(c0.x, c0.y * cos(th) + c0.z * sin(th), c0.z * cos(th) - c0.y * sin(th));
+          vec3 ro = vec3(0., camR, 0.);
+          float b = dot(ro, rd), c2 = camR * camR;
+          float qT = b * b - c2 + (R + TOP) * (R + TOP), qG = b * b - c2 + R * R;
+          vec3 sunC = vec3(1., .955, .89) * 2.7;
+          vec3 col = vec3(0.); float far = 0.; bool hit = false;
+          float px = 2. * length(fwidth(p)) * .5 / F;               // angle of one pixel
+          vec2 at = vec2(0.);
+          if (qT > 0. && b < 0.) {
+            float t0 = -b - sqrt(qT), t1 = qG > 0. ? -b - sqrt(qG) : min(-b + sqrt(qT), t0 + 520.);
+            t1 = min(t1, t0 + 620.);
+            float prevT = t0, prevD = 1., j = dith(gl_FragCoord.xy) * .0;
+            for (int i = 1; i <= STEPS; i++) {
+              float a = (float(i) + j) / float(STEPS), t = t0 + (t1 - t0) * mix(a, a * a, .45);
+              vec3 q = ro + rd * t; vec2 k = ground(q);
+              float lod = log2(max(t * px / .127, 1.)) + .5;
+              float d = alt(q) - height(k, lod);
+              if (d < 0. || i == STEPS && qG > 0.) {
+                float lo = prevT, hi = t;
+                for (int n = 0; n < 5; n++) { float m = (lo + hi) * .5; vec3 qm = ro + rd * m; if (alt(qm) - height(ground(qm), lod) < 0.) hi = m; else lo = m; }
+                far = (lo + hi) * .5; hit = true; break;
+              }
+              prevT = t; prevD = d;
+            }
+          }
+          if (hit) {
+            vec3 q = ro + rd * far; vec2 k = ground(q); vec3 up = normalize(q);
+            float nw = nearness(k), mu = max(dot(-rd, up), .03);
+            // texture derivatives from the pixel's footprint on the ground
+            vec3 ex = normalize(cross(rd, up)), fw = normalize(cross(up, ex));
+            vec2 dx = vec2(ex.x, -ex.z) * far * px, dy = vec2(fw.x, -fw.z) * far * px / mu;
+            vec4 hn = textureGrad(uHgt, k / 260. + .5, dx / 260., dy / 260.), hf = textureGrad(uFarH, k / 1400. + .5, dx / 1400., dy / 1400.);
+            vec2 sl = (mix(hf.gb, hn.gb, nw) - .502) * 2.;
+            vec3 day = textureGrad(uDay, k / 260. + .5, dx / 260., dy / 260.).rgb;
+            vec3 dfar = textureGrad(uFar, k / 1400. + .5, dx / 1400., dy / 1400.).rgb;
+            vec3 pic = mix(dfar, day, nw);
+            // fine grain of the desert below the picture's resolution
+            float grain = texture(uN, vec3(k * .9, .3)).r + texture(uN, vec3(k * 3.7, .7)).b - 1.;
+            // washes, scrub and fan lines between a few hundred metres and a few kilometres
+            float land = (texture(uN, vec3(k * .11, .15)).g - .5) + .7 * (texture(uN, vec3(k * .37 + .2, .55)).r - .5);
+            float px60 = far * px * 60.;
+            vec3 albedo = pow(pic, vec3(2.3)) * .36 * (1. + .42 * grain * smoothstep(60., 8., px60) + .38 * land * smoothstep(140., 20., px60));
+            bool sea = height(k, 0.) < .004 && pic.b > pic.r * 1.15;
+            albedo *= 1. + 1.1 * smoothstep(.60, .80, pic.b) * nw;          // the dry lake beds, pale salt and clay
+            vec3 n = normalize(vec3(-sl.x * 2.6, 1., sl.y * 2.6));
+            // hills throw shadows
+            float sh = 1.; float h0 = height(k, 1.);
+            for (int i = 1; i <= 8; i++) { float s = .09 * float(i * i); vec2 kk = k + vec2(SUN.x, -SUN.z) * s; float over = height(kk, 1.) - (h0 + s * SUN.y / length(SUN.xz)); sh = min(sh, 1. - smoothstep(0., .08, over)); }
+            vec3 sl0 = sunThrough(h0, SUN.y);
+            col = albedo * (sunC * 1.9 * sl0 * max(dot(n, SUN), 0.) * sh + vec3(.16, .28, .56) * (.62 + .38 * n.y)) / PI * 1.5;
+            if (sea) { col = vec3(.006, .022, .05) + sunC * sl0 * pow(max(dot(reflect(rd, up), SUN), 0.), 90.) * .5; }
+          }
+          float reach = hit ? far : (b < 0. && qT > 0. ? -b + 400. : 520.);
+          vec3 T; vec3 L = air(ro, rd, min(reach, 900.), T);
+          if (hit) { L *= .55; T = pow(T, vec3(.62)); }     // the veil over the ground, thinned as a haze filter would
+          col = col * T + L;
+          // schlieren: air squeezed or thinned bends the light and shades what is behind, softly
+          float z = clamp(w.z, -1.1, 1.5);
+          col = max(col * (1. + z * .13) + vec3(.008, .012, .020) * z, 0.);
+          o = vec4(col, 1.);
         }`,
     }));
     mesh.renderOrder = 2;
     return { mesh, u, load };
   }
 
-  // A small orange rocket plane in the manner of the Bell X-1. Length 1, nose towards +x.
+  // The Bell X-1 (tools/films/bake-lab-x1.py). Its own length is 1, nose towards +x.
   function makeRocketPlane() {
     const g = new T.Group();
-    const lit = (r, gr, b, gloss) => K.mat({
-      side: T.DoubleSide,
-      uniforms: { uC: { value: new T.Vector3(r, gr, b) }, uG: { value: gloss } },
-      vertexShader: "out vec3 vN, vE, vP; out float vDown; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normalize(normal)); vDown = normal.y; vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-      fragmentShader: `
-        in vec3 vN, vE, vP; in float vDown; out vec4 o; uniform vec3 uC; uniform float uG;
-        float seam(float v, float step){ float d = abs(fract(v / step + .5) - .5) * step; return 1. - smoothstep(0., fwidth(v) * 1.3, d); }
+    const pu = { uN: { value: K.noiseBlock() } };
+    const paint = K.mat({
+      side: T.DoubleSide, uniforms: pu,
+      vertexShader: "in vec4 aCol; in float aMat; out vec3 vN, vE, vP, vO, vS, vA; out vec4 vC; out float vM; void main(){ vP = position; vO = normal; vS = normalize(vec3(-.72, .31, .55) * mat3(modelMatrix)); vA = normalize(mat3(modelMatrix) * vec3(1., 0., 0.)); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; vC = aCol; vM = aMat; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: K.NOISE + `
+        in vec3 vN, vE, vP, vO, vS, vA; in vec4 vC; in float vM; out vec4 o;
+        /* shadows of the flat surfaces on the aircraft itself: the wing and tailplane (level) and the fin (upright) */
+        float level(vec3 p, float y, float z0, float z1, float xl, float chord, float sweep){
+          float t = (y - p.y) / (abs(vS.y) < 1e-3 ? 1e-3 : vS.y); if (t < .05) return 1.;
+          vec3 q = p + vS * t; float az = abs(q.z), f = (az - z0) / (z1 - z0), le = xl - sweep * f, c = chord * (1. - .45 * f);
+          return 1. - smoothstep(0., .06, min(min(az - z0, z1 - az), min(le - q.x, q.x - (le - c))));
+        }
+        float fin(vec3 p){
+          float t = -p.z / (abs(vS.z) < 1e-3 ? 1e-3 : vS.z); if (t < .05) return 1.;
+          vec3 q = p + vS * t; float f = (q.y - .45) / 1.8, le = -2.55 - 1.35 * f, c = 2. - 1.28 * f;
+          return 1. - smoothstep(0., .06, min(min(f, 1. - f) * 1.8, min(le - q.x, q.x - (le - c))));
+        }
+        float seam(float v, float at){ float w = max(fwidth(v), .004); return 1. - smoothstep(.009, .009 + w * 1.2, abs(v - at)); }
+        float every(float v, float step){ return seam(mod(v + step * .5, step) - step * .5, 0.); }
+        float star(vec2 q, float r){ float a = atan(q.x, q.y), k = 1.2566371; a = abs(mod(a + k * .5, k) - k * .5); vec2 s = length(q) * vec2(cos(a), sin(a)); vec2 A = vec2(r, 0.), B = vec2(r * .382 * cos(k * .5), r * .382 * sin(k * .5)); return step(0., (B.x - A.x) * (s.y - A.y) - (B.y - A.y) * (s.x - A.x)); }
+        vec3 sky(vec3 r){
+          // what the paint mirrors: dark blue overhead, pale at the horizon, the sunlit desert below
+          vec3 c = mix(vec3(.30, .46, .70), vec3(.012, .035, .12), smoothstep(0., .7, r.y));
+          return mix(vec3(.20, .14, .085), c, smoothstep(-.12, .04, r.y));
+        }
         void main(){
           vec3 E = normalize(vE), N = normalize(vN); if (dot(N, E) < 0.) N = -N;
-          vec3 S = normalize(vec3(-.62, .66, .42)), Hh = normalize(S + E);
-          float d = max(dot(N, S), 0.), nh = max(dot(N, Hh), 0.);
-          float belly = smoothstep(.35, -.55, vDown);
-          vec3 base = uC * (1. - .68 * belly);
-          // panel seams: frames round the body, spars along the wings
-          float line = max(seam(vP.x + .02, .135), seam(abs(vP.z) - .19, .38) * step(.1, abs(vP.z)));
-          base *= 1. - .30 * line;
-          vec3 c = base * (vec3(.10, .14, .24) + vec3(1.25, 1.18, 1.05) * d);
-          c += base * vec3(.20, .42, .85) * max(-N.y, 0.) * .9 + vec3(.010, .030, .085) * max(-N.y, 0.) * uG; // blue light off the sea and air below
-          c += vec3(1., .95, .88) * (pow(nh, 110.) * 1.5 + pow(nh, 18.) * .16) * uG * (1. - .5 * line);
-          c += vec3(.20, .42, .85) * pow(max(1. - dot(N, E), 0.), 4.) * .5;
+          vec3 S = normalize(vec3(-.72, .31, .55)), H = normalize(S + E);
+          int m = int(vM + .5); vec3 base = vC.rgb; float gloss = m == 1 ? .7 : .35, metal = m == 1 ? 1. : 0.;
+          vec3 p = vP, on = normalize(vO);
+          float rad = length(p.yz), ang = atan(p.z, p.y);               // round the body, 0 at the top
+          bool body = abs(rad - length(vec2(p.y, p.z))) < .01 && rad < .72;
+          if (m == 0) {
+            float panel = 0.;
+            if (body) {
+              panel = max(every(p.x + .13, .62), max(every(ang, 1.0472) * .7, 0.));
+              // the canopy: flush with the body, in two panes with a frame
+              // a long teardrop that narrows with the nose
+              float along = (p.x - 1.45) / 1.75, wide = .78 * sqrt(max(0., 1. - pow(along * 2. - 1., 2.))) * (1.12 - .45 * along);
+              if (along > 0. && along < 1. && abs(ang) < wide) {
+                float frame = max(max(seam(along, .50) * step(.006, wide), seam(along, .17)), max(seam(abs(ang), wide - .05), seam(ang, 0.)));
+                if (frame < .5) { base = vec3(.012, .018, .026); gloss = 1.; metal = .5; }
+                else base = vec3(.30, .32, .34);
+              }
+              panel = max(panel, seam(length(vec2(p.x - .75, (ang - 1.25) * .65)), .30));       // the side hatch
+            } else if (abs(p.z) > .6 && abs(p.y) < .35) {
+              // wings: spar, ribs, flap and aileron
+              float az = abs(p.z), te = -1.0 - .0 * az;
+              panel = max(seam(p.x + .10 * az, .28), max(every(az, .72) * .8, seam(p.x - .037 * az, -.52) * step(az, 3.9)));
+              vec2 q = vec2(p.z - 2.95, p.x - .22);
+              float d = length(q);
+              float bar = step(abs(q.y), .13) * step(abs(q.x), .76);
+              if (on.y > .3 && (p.z > 0.) && (d < .40 || bar > 0.)) {
+                base = vec3(.012, .03, .16);
+                if (bar > 0. && d > .40 && abs(q.x) < .71 && abs(q.y) < .085) base = abs(q.y) < .03 ? vec3(.45, .02, .015) : vec3(.72);
+                if (star(vec2(q.y, -q.x), .36) > .5) base = vec3(.78);
+              }
+            } else {
+              panel = max(every(p.y, .55), seam(p.x + 1.15 * max(p.y, 0.), -2.6));      // fin, tailplane, rudder line
+            }
+            base *= 1. - .42 * panel;
+            // each skin panel its own shade, rivet rows, grime drawn out along the airflow, chips on the leading edges
+            float tile = fract(sin(dot(floor(vec3((p.x + .13) / .62, ang * .955, p.z / .72)), vec3(12.9, 78.2, 37.7))) * 4375.8);
+            float rivet = step(.6, fract(p.x * 14.)) * (body ? max(every(ang + .07, 1.0472), 0.) : every(p.z + .08, .72)) + step(.6, fract((body ? ang * rad : p.z) * 14.)) * every(p.x + .19, .62);
+            float grime = texture(uN, vec3(p.x * .09, (body ? ang : p.z) * 1.6, p.y * 1.4)).g;
+            base *= .9 + .2 * tile;
+            base *= (1. - .14 * rivet) * (.95 + .09 * smoothstep(.2, .72, grime));
+            base *= .9 + .2 * texture(uN, p * 1.7).b;
+            // frost on the skin round the liquid oxygen tank, just behind the wing
+            float frost = 0.;
+            if (body) {
+              float n1 = texture(uN, vec3(p.x * .5, ang * .5, .2)).r - .5, n2 = texture(uN, p * 2.4).b - .5;
+              frost = smoothstep(-2.9, -2.0, p.x + n1 * .9 + n2 * .45) * (1. - smoothstep(-1.35, -.9, p.x + n1 * .45 + n2 * .35));
+              base = mix(base, vec3(.60, .66, .74) * (.85 + .5 * n2), frost * .88);
+              gloss *= 1. - .7 * frost;
+            }
+            // scorched by the rocket flame: dark streaks drawn forward from the tail
+            float streak = texture(uN, vec3(p.x * .22, (body ? ang : p.y) * 2.2, .5)).r;
+            float burn = smoothstep(-3.4, -4.6, p.x + (streak - .5) * (body ? 1.3 : .3));
+            base = mix(base, mix(vec3(.11, .045, .018), vec3(.012, .009, .008), smoothstep(.4, 1., burn)), burn * .92);
+            gloss *= 1. - .6 * burn;
+          }
+          if (m == 3) { gloss = .1; }
+          float lit = 1.;
+          if (m != 3) lit = min(min(level(p, -.06, .62, 4.26, .85, 1.85, .40), level(p, .72, .10, 1.73, -3.45, 1.05, .40)), abs(p.z) > .06 ? fin(p) : 1.);
+          float nd = max(dot(N, S), 0.) * lit, nv = max(dot(N, E), 0.);
+          float fres = mix(metal > .5 ? .5 : .06, 1., pow(1. - nv, 5.));
+          float wear = .75 + .5 * texture(uN, p * .8).r;
+          // blue light from the sky above, warm light thrown up by the desert, and little of either low on the sides
+          // round the body the light goes from the lit shoulder down into a dark belly
+          float belly = body ? mix(.2, 1., smoothstep(-.6, .65, on.y)) : 1.;
+          vec3 amb = vec3(.13, .25, .58) * pow(max(N.y * .5 + .5, 0.), 2.) + vec3(.20, .11, .05) * pow(max(-N.y, 0.), 1.5);
+          vec3 diff = base * (amb * vC.a * mix(.55, 1., belly) + vec3(1.2, 1.08, .9) * pow(nd, 1.8) * (.55 + .45 * vC.a) * belly);
+          if (body) diff += base * (vec3(.05, .13, .42) * smoothstep(.2, .95, on.y) + vec3(.10, .05, .02) * smoothstep(-.7, -1., on.y)) * vC.a;
+          vec3 c = diff * (1. - .6 * metal);
+          c += sky(reflect(-E, N)) * (metal > .5 ? base * 2.2 + .1 : vec3(fres * 1.5)) * vC.a * (gloss + .25) * wear;
+          c += vec3(1., .93, .82) * (pow(max(dot(N, H), 0.), 420.) * 5. + pow(max(dot(N, H), 0.), 48.) * .42) * gloss * wear * lit * step(0., dot(N, S));
+          // the sun's line along the round body
+          if (body && m != 3) {
+            vec3 A = normalize(vA), Hp = normalize(H - A * dot(H, A));
+            float line = pow(max(dot(N, Hp), 0.), 260.);
+            c += vec3(1., .9, .74) * line * 1.25 * gloss * lit * step(0., dot(N, S)) * (1. - .6 * smoothstep(1.6, 3.6, p.x) - .6 * smoothstep(-1., -3., p.x));
+          }
           o = vec4(c, 1.);
         }`,
     });
-    const paint = lit(0.86, 0.19, 0.008, 0.9), dark = lit(0.015, 0.035, 0.08, 1.4), metal = lit(0.35, 0.37, 0.4, 0.9);
-    const profile = [[0, -0.47], [0.036, -0.465], [0.052, -0.4], [0.078, -0.24], [0.094, -0.04], [0.095, 0.08], [0.084, 0.22], [0.062, 0.34], [0.036, 0.43], [0.012, 0.49], [0, 0.5]];
-    const body = new T.Mesh(new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 32), paint);
-    body.geometry.rotateZ(-Math.PI / 2);
+    const body = new T.Group();
+    body.scale.setScalar(1 / 9.45);
     g.add(body);
-    const slab = (points, depth, mat) => {
-      const shape = new T.Shape();
-      points.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
-      const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
-      geo.translate(0, 0, -depth / 2);
-      return new T.Mesh(geo, mat);
-    };
-    // straight, thin wings and tailplane (drawn flat, then laid into the x-z plane)
-    const wing = slab([[0.09, 0], [0.035, 0.38], [-0.055, 0.38], [-0.09, 0], [-0.055, -0.38], [0.035, -0.38]], 0.012, paint);
-    wing.geometry.rotateX(Math.PI / 2);
-    wing.geometry.translate(0.02, -0.015, 0);
-    const tail = slab([[0.04, 0], [0.0, 0.17], [-0.055, 0.17], [-0.06, 0], [-0.055, -0.17], [0.0, -0.17]], 0.009, paint);
-    tail.geometry.rotateX(Math.PI / 2);
-    tail.geometry.translate(-0.4, 0.055, 0);
-    const fin = slab([[-0.27, 0.03], [-0.41, 0.21], [-0.475, 0.21], [-0.465, 0.03]], 0.011, paint);
-    const canopy = new T.Mesh(new T.SphereGeometry(1, 24, 14), dark);
-    canopy.scale.set(0.085, 0.032, 0.046);
-    canopy.position.set(0.21, 0.064, 0);
-    const probe = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 0.12, 8), metal);
-    probe.rotation.z = Math.PI / 2;
-    probe.position.x = 0.55;
-    g.add(wing, tail, fin, canopy, probe);
-    const fu = { uT: { value: 0 } };
-    const flame = new T.Mesh(new T.ConeGeometry(0.036, 0.34, 20, 1, true), K.mat({
-      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: fu,
-      vertexShader: QUAD_VS,
-      fragmentShader: "in vec2 vUv; out vec4 o; uniform float uT; void main(){ float k = pow(max(1. - vUv.y, 0.), 1.6) * (.8 + .2 * sin(vUv.y * 60. - uT * 40.)); o = vec4(mix(vec3(1.8, .55, .12), vec3(.9, 1.3, 2.2), 1. - vUv.y) * k, k); }",
-    }));
-    flame.rotation.z = Math.PI / 2; // tip points back
-    flame.position.x = -0.64;
-    g.add(flame);
-    // the brief ring of cloud as it goes through Mach 1
-    const cu = { uA: { value: 0 } };
-    const collar = new T.Mesh(new T.CylinderGeometry(0.11, 0.33, 0.26, 40, 1, true), K.mat({
-      transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: cu,
-      vertexShader: "out vec2 vUv; out float vE; void main(){ vUv = uv; vec4 q = modelViewMatrix * vec4(position, 1.); vE = 1. - abs(dot(normalize(normalMatrix * normal), normalize(q.xyz))); gl_Position = projectionMatrix * q; }",
-      fragmentShader: "in vec2 vUv; in float vE; out vec4 o; uniform float uA; void main(){ float a = uA * smoothstep(0., .45, vUv.y) * smoothstep(1., .75, vUv.y) * (.22 + .6 * vE); o = vec4(vec3(1.05, 1.1, 1.2), a); }",
-    }));
-    collar.rotation.z = -Math.PI / 2;
-    collar.position.x = -0.07;
-    g.add(collar);
-    return { g, flame: fu, collar: cu };
-  }
+    const ready = (async () => {
+      const r = await fetch("./assets/films/data/hd/lab-x1.bin");
+      if (!r.ok) throw new Error("x1 " + r.status);
+      let bytes = new Uint8Array(await r.arrayBuffer());
+      if (bytes[0] === 31 && bytes[1] === 139) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      const buf = bytes.slice().buffer, len = new DataView(buf).getUint32(0, true), e = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)))[0];
+      let o = 4 + len + e.off;
+      const P0 = new Int16Array(buf, o, e.n * 4); o += e.n * 8;
+      const N0 = new Int8Array(buf, o, e.n * 4); o += e.n * 4;
+      const C0 = new Uint8Array(buf, o, e.n * 4); o += e.n * 4;
+      const pos = new Float32Array(e.n * 3), nrm = new Float32Array(e.n * 3), col = new Float32Array(e.n * 4), mat = new Float32Array(e.n);
+      for (let i = 0; i < e.n; i++) {
+        for (let k = 0; k < 3; k++) { pos[i * 3 + k] = P0[i * 4 + k] * e.scale; nrm[i * 3 + k] = N0[i * 4 + k] / 127; col[i * 4 + k] = (C0[i * 4 + k] / 255) ** 2; }
+        col[i * 4 + 3] = C0[i * 4 + 3] / 255; mat[i] = N0[i * 4 + 3];
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+      geo.setAttribute("normal", new T.BufferAttribute(nrm, 3));
+      geo.setAttribute("aCol", new T.BufferAttribute(col, 4));
+      geo.setAttribute("aMat", new T.BufferAttribute(mat, 1));
+      geo.setIndex(new T.BufferAttribute(new Uint16Array(buf, o, e.ni).slice(), 1));
+      const mesh = new T.Mesh(geo, paint);
+      mesh.frustumCulled = false;
+      body.add(mesh);
+    })().catch((e) => console.warn(e.message));
 
-  // Sound leaving the nose, seen from the side: circles emitted along the path (physics of the Mach cone).
-  // Units are plane lengths; the origin is the nose.
-  function makeWaves() {
-    const u = { uM: { value: 0.8 }, uPh: { value: 0 } };
-    const mesh = new T.Mesh(new T.PlaneGeometry(6, 5), K.mat({
-      transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u,
-      vertexShader: QUAD_VS,
+    // four rocket chambers: each plume with its standing shock diamonds
+    const fu = { uT: { value: 0 } };
+    const jet = K.mat({
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: fu,
+      vertexShader: "out vec2 q; out vec3 vN, vE; void main(){ q = vec2(position.x, position.y); vN = normalMatrix * normal; vec4 c = modelViewMatrix * vec4(position, 1.); vE = -c.xyz; gl_Position = projectionMatrix * c; }",
       fragmentShader: `
-        in vec2 vUv; out vec4 o; uniform float uM, uPh;
-        float line(float d, float w){ return exp(-d * d / (w * w)); }
+        in vec2 q; in vec3 vN, vE; out vec4 o; uniform float uT;
         void main(){
-          vec2 p = (vUv - .5) * vec2(6., 5.);
-          float a = 0.;
-          for (int k = 0; k < 8; k++) {
-            float r = (float(k) + uPh) * .2;
-            float d = abs(length(p - vec2(-uM * r, 0.)) - r);
-            a += line(d, .0062) * smoothstep(0., .14, r) * max(0., 1. - r / 1.25) * (.42 - .26 * smoothstep(.98, 1.07, uM));
-          }
-          float cone = smoothstep(1.0, 1.04, uM);
-          if (cone > 0.) {
-            float mu = asin(1. / max(uM, 1.0001)), tm = min(tan(mu), 6.);
-            vec2 dir = vec2(-cos(mu), sin(mu)), q = vec2(p.x, abs(p.y));
-            const float L = .62; // length of the cone that is drawn
-            float s = dot(q, dir), reach = smoothstep(L / cos(mu) + .03, L / cos(mu) - .03, s) * step(0., s);
-            a += cone * reach * (.85 * line(q.x * dir.y - q.y * dir.x, .0095) + .25 * line(q.x * dir.y - q.y * dir.x, .048));
-            if (p.x < 0. && abs(p.y) < -p.x * tm) {
-              float across = abs(p.y) / max(-p.x * tm, 1e-3); // 0 on the axis, 1 on the skin of the cone
-              float R = L * tm, base = length(vec2((p.x + L) / (R * .22), p.y / R));
-              a += cone * (.08 + .30 * pow(across, 4.)) * max(step(-L, p.x), step(base, 1.)) * mix(1., .55, clamp(-p.x / L, 0., 1.));
-              float mid = length(vec2((p.x + L * .5) / (R * .11), p.y / (R * .5)));
-              a += cone * line((mid - 1.) * R * .11, .005) * (p.x > -L * .5 ? .28 : .08);
-              a += cone * line((base - 1.) * R * .22, .0085) * (p.x > -L ? .6 : .34);
-            }
-          }
-          o = vec4(vec3(.92, .97, 1.1), clamp(a * .7, 0., .85));
+          float x = -q.x;                                   // metres behind the nozzle
+          float face = abs(dot(normalize(vN), normalize(vE)));
+          float cell = x / .34 + .12 * sin(uT * 37. + x * 3.);
+          float knot = pow(abs(cos(cell * 3.14159)), 14.) * exp(-x * .85);
+          float body = exp(-x * 1.15) * (.55 + .45 * sin(x * 23. - uT * 61.) * sin(x * 9. - uT * 29.));
+          vec3 c = vec3(1.0, .42, .20) * body * pow(face, 1.6) * .9 + vec3(.55, .65, 1.6) * exp(-x * 2.4) * pow(face, 3.) * 2.4 + vec3(1.7, 1.25, 1.5) * knot * pow(face, 4.) * 3.6;
+          o = vec4(c * smoothstep(3.9, 2.2, x), 1.);
         }`,
-    }));
-    return { mesh, u };
+    });
+    const plume = [];
+    for (let i = 0; i <= 40; i++) { const x = i / 40 * 3.9; plume.push(new T.Vector2(0.075 * (1 + x * 0.55) * (0.9 + 0.1 * Math.cos(x / 0.34 * 6.283)), x)); }
+    const plumeGeo = new T.LatheGeometry(plume, 20);
+    plumeGeo.rotateZ(Math.PI / 2);                             // the axis points back
+    for (const [dy, dz] of [[0.115, 0], [-0.115, 0], [0, 0.115], [0, -0.115]]) {
+      const m = new T.Mesh(plumeGeo, jet);
+      m.position.set(-4.86, dy, dz);
+      m.frustumCulled = false;
+      body.add(m);
+    }
+    // the cloud that stands on the aircraft as it nears Mach 1: water condensing where the pressure has dropped
+    const cu = { uA: { value: 0 }, uT: { value: 0 }, uN: pu.uN };
+    const collar = new T.Group();
+    for (const [x0, size] of [[0.02, 1], [-0.34, 0.58]]) for (let k = 0; k < 6; k++) {
+      const w = (1 - k * 0.1) * size;
+      const geo = new T.LatheGeometry([[0.075, 0.05], [0.16, -0.01], [0.245, -0.09], [0.31, -0.19]].map(([r, y]) => new T.Vector2(r * w, y * size)), 56);
+      geo.rotateZ(-Math.PI / 2);
+      const m = new T.Mesh(geo, K.mat({
+        transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uA: cu.uA, uT: cu.uT, uN: cu.uN, uS: { value: size } },
+        vertexShader: "out vec3 q, vN, vE; void main(){ q = position; vN = normalMatrix * normal; vec4 c = modelViewMatrix * vec4(position, 1.); vE = -c.xyz; gl_Position = projectionMatrix * c; }",
+        fragmentShader: K.NOISE + `
+          in vec3 q, vN, vE; out vec4 o; uniform float uA, uT, uS;
+          void main(){
+            float face = abs(dot(normalize(vN), normalize(vE)));
+            float ang = atan(q.z, q.y), x = q.x / uS;
+            float n = fbm(vec3(ang * .55, x * 5. + uT * 2.3, length(q.yz) * 7.));
+            float a = uA * smoothstep(.05, -.02, x) * smoothstep(-.19, -.03, x) * smoothstep(.22, .8, n) * smoothstep(0., .35, face) * .30;
+            o = vec4(vec3(.82, .86, .93), a);
+          }`,
+      }));
+      m.position.x = x0;
+      collar.add(m);
+    }
+    g.add(collar);
+    return { g, flame: fu, collar: cu, ready };
   }
 
   // A tilted spiral galaxy drawn on one disc: warm bulge, blue arms, the ring of young stars and dust lanes.
@@ -775,11 +943,10 @@
 
     const limb = makeDayLimb();
     back.add(limb.mesh);
-    const plane = makeRocketPlane(), waves = makeWaves(), machShot = new T.Group();
-    machShot.add(plane.g, waves.mesh);
-    plane.g.rotation.set(0.34, -0.42, 0.07);
-    const noseAt = new T.Vector3(0.55, 0, 0).applyEuler(plane.g.rotation);
-    waves.mesh.position.copy(noseAt);
+    const plane = makeRocketPlane(), machShot = new T.Group();
+    machShot.add(plane.g);
+    plane.g.rotation.set(0.30, -0.42, 0.06);
+    const nose = new T.Vector3(), tail = new T.Vector3();
     const andro = makeGalaxy(1.0), home = makeGalaxy(1.5), deepStars = K.stars(ctx.low ? 1400 : 2600, 57);
     andro.g.rotation.set(-1.12, 0, 0.6, "ZXY");
     home.g.rotation.set(-0.8, 0.3, -0.4, "ZXY");
@@ -805,11 +972,20 @@
         limb.load();
         const mach = P.speedFromControl(st.u).mach, size = Math.min(w * 0.5, free * 0.55);
         place(machShot, cam, w * 0.1, Math.sin(t * 1.3) * 2 + free * 0.04, size);
-        waves.u.uM.value = mach;
-        waves.u.uPh.value = (t * 0.55) % 1;
+        // where the nose and the tail are on the screen, for the waves that bend the view behind them
+        machShot.updateMatrixWorld(true);
+        nose.set(0.5, 0, 0).applyMatrix4(plane.g.matrixWorld).project(cam);
+        tail.set(-0.5, 0, 0).applyMatrix4(plane.g.matrixWorld).project(cam);
+        limb.u.uNose.value.set(nose.x, nose.y);
+        limb.u.uAxis.value.set(nose.x - tail.x, nose.y - tail.y);
+        limb.u.uLen.value = 2 * size / innerHeight;
+        limb.u.uM.value = mach;
+        limb.u.uPh.value = (t * 0.55) % 1;
+        limb.u.uAt.value.set(Math.abs(((t * 0.3 + 12) % 40) - 20) - 6, -86);
         plane.flame.uT.value = t;
+        plane.collar.uT.value = t;
         collarK = Math.max(0, collarK - dt / 7);
-        plane.collar.uA.value = Math.max(Math.exp(-(((mach - 1) / 0.025) ** 2)), Math.min(1, collarK * 1.6));
+        plane.collar.uA.value = Math.exp(-(((mach - 1) / 0.045) ** 2));
         // the horizon sits a little under the plane
         limb.u.uY.value = (2 * (ctx.viewShift || 0)) / innerHeight - (free * 0.34) / innerHeight;
         limb.u.uAsp.value = w / innerHeight;
@@ -831,7 +1007,7 @@
     const moonLoad = new T.TextureLoader().loadAsync("./assets/planets/moon_2k.jpg").then((t) => {
       moon.material.uniforms.uP.value = t;
     }).catch(() => {});
-    S.ready = Promise.all([milk().then((t) => { skyU.uA.value = t; }), earth.ready, moonLoad]);
+    S.ready = Promise.all([milk().then((t) => { skyU.uA.value = t; }), earth.ready, moonLoad, plane.ready]);
 
     function fmtSpeed(sp, n) {
       if (sp.v <= 0) return ctx.lang() === "vi" ? "0 km/h (Đứng yên)" : "0 km/h (Rest)";

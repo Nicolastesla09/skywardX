@@ -19,7 +19,7 @@
 
   function buildDyson(ctx) {
     const back = new T.Scene(), front = new T.Scene();
-    const S = { back, front, expo: 1.0, bloom: 0.12, labels: [], fade: 1 };
+    const S = { back, front, expo: 1.0, bloom: 0.05, labels: [], fade: 1 };
     const st = {
       coverage: 0.62,
       flare: 1.25,
@@ -28,12 +28,14 @@
       cam: "overview",
     };
 
-    back.add(K.stars(ctx.low ? 2600 : 5200, 42));
+    let sky = null;
+    if (K.sky) { sky = K.sky(); sky.rotation.set(1.05, 0.6, 0.35); sky.material.uniforms.uK.value = 0.8; sky.material.uniforms.uMW.value = 0.7; back.add(sky); }
+    else back.add(K.stars(ctx.low ? 2600 : 5200, 42));
 
     // ---------- 1) Sun & boiling corona ----------
     const sun = new K.Star();
     sun.g.position.set(SUN_X, 0, 0);
-    sun.set({ R: 1.62, K: 5772, gain: 3.1, glow: 1.15, cell: 1.35, spot: 1, dot: 0 });
+    sun.set({ R: 1.62, col: [1.25, 0.82, 0.4], gain: 0.92, glow: 0.02, cell: 1.35, spot: 1, dot: 0 });
     front.add(sun.g);
 
     // 8 magnetic coronal prominence loops arcing off the Sun
@@ -74,15 +76,30 @@
     // ---------- 2) Instanced metallic geodesic hexagonal Dyson Collector Dome ----------
     const DOME_R = 2.65;
     const PANEL_MAX = ctx.low ? 140 : 220;
-    const hexGeo = new T.CylinderGeometry(0.24, 0.27, 0.065, 6, 1);
-    hexGeo.rotateX(Math.PI / 2); // Align face normal along +Z for lookAt(sun)
+    /* one collector: a deep hexagonal frame, the thin mirror sunk inside it with an open slot round it, three spars
+       and a hub behind */
+    const hexGeo = (() => {
+      const hex = (r, path) => { for (let i = 0; i <= 6; i++) { const a = i * Math.PI / 3; path[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } return path; };
+      const frame = hex(0.262, new T.Shape()); frame.holes.push(hex(0.232, new T.Path()));
+      const parts = [new T.ExtrudeGeometry(frame, { depth: 0.05, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }).translate(0, 0, -0.025),
+        new T.ExtrudeGeometry(hex(0.208, new T.Shape()), { depth: 0.008, bevelEnabled: false }).translate(0, 0, 0.004)];
+      for (let i = 0; i < 3; i++) parts.push(new T.BoxGeometry(0.47, 0.014, 0.022).rotateZ(i * Math.PI / 3).translate(0, 0, -0.016));
+      parts.push(new T.CylinderGeometry(0.036, 0.046, 0.05, 12).rotateX(Math.PI / 2).translate(0, 0, -0.03));
+      const flat = parts.map((g) => (g.index ? g.toNonIndexed() : g));
+      const n = flat.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), part = new Float32Array(n);
+      let o = 0;
+      flat.forEach((g, k) => { pos.set(g.attributes.position.array, o * 3); nrm.set(g.attributes.normal.array, o * 3); part.fill(k === 1 ? 0 : 1, o, o + g.attributes.position.count); o += g.attributes.position.count; });
+      const out = new T.BufferGeometry();
+      out.setAttribute("position", new T.BufferAttribute(pos, 3)); out.setAttribute("normal", new T.BufferAttribute(nrm, 3)); out.setAttribute("aPart", new T.BufferAttribute(part, 1));
+      return out;
+    })();
     const domeU = { uT: { value: 0 }, uFlare: { value: st.flare } };
     const domeMat = K.mat({
       uniforms: domeU,
       vertexShader: `
-        out vec3 vN, vE, vLoc, vW; out float vSeed;
+        in float aPart; out vec3 vN, vE, vLoc, vW; out float vSeed, vPart;
         void main(){
-          vLoc = position;
+          vLoc = position; vPart = aPart;
           vSeed = float(gl_InstanceID) * 0.6180339;
           mat4 m = modelMatrix * instanceMatrix;
           vN = normalize(mat3(m) * normal);
@@ -92,24 +109,49 @@
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
       fragmentShader: `
-        in vec3 vN, vE, vLoc, vW; in float vSeed; out vec4 o;
+        in vec3 vN, vE, vLoc, vW; in float vSeed, vPart; out vec4 o;
         uniform float uT, uFlare;
+        /* a line of width w at every whole number of x, smoothed over a pixel (and faded when finer than one) */
+        float line(float x, float w){ float f = fwidth(x), d = abs(fract(x - .5) - .5); return mix(1. - smoothstep(w - f, w + f, d), w * 2., smoothstep(.25, .8, f)); }
+        float hex(vec2 q){ q = abs(q); return max(q.x * .866 + q.y * .5, q.y); }
         void main(){
           vec3 N = normalize(vN), V = normalize(vE);
-          vec3 toSun = normalize(vec3(${SUN_X.toFixed(1)}, 0., 0.) - vW);
-          float inner = smoothstep(0.0, 0.75, dot(N, toSun));
-          float pulse = 0.65 + 0.35 * sin(uT * 3.4 + vSeed * 25.0);
-          // Forged dark iron-titanium exterior with sharp metallic specular highlights
-          vec3 iron = vec3(0.05, 0.062, 0.082);
-          float rim = pow(1. - max(dot(N, V), 0.), 2.8);
-          float spec = pow(max(dot(N, normalize(V + toSun)), 0.), 36.0);
-          vec3 ext = iron * (0.4 + 0.8 * max(dot(N, normalize(vec3(0.5, 0.7, 0.5))), 0.)) + vec3(0.28, 0.42, 0.62) * rim * 0.75 + vec3(0.95, 0.82, 0.58) * spec * 0.55;
-          // Molten amber-gold honeycomb heat collector facing the Sun
-          float hexEdge = smoothstep(0.16, 0.25, length(vLoc.xy));
-          vec3 heat = mix(vec3(1.55, 0.54, 0.06), vec3(2.2, 1.55, 0.45), pulse * (1.0 - hexEdge * 0.5)) * uFlare;
-          vec3 col = mix(ext, mix(ext * 1.2, heat, 0.68 + 0.22 * hexEdge), inner);
-          // Glowing conduit rim on each plate
-          col += vec3(1.2, 0.62, 0.12) * hexEdge * 0.42 * pulse * uFlare;
+          vec3 S = normalize(vec3(${SUN_X.toFixed(1)}, 0., 0.) - vW);
+          float inner = step(0., dot(N, S));
+          vec2 q = vLoc.xy;
+          float h = hex(q.yx) / .2208;                              // 0 at the middle, 1 on the rim of the plate
+          float frame = smoothstep(.83, .87, h) * step(h, 1.);
+          float spokes = line(atan(q.y, q.x) * .9549, .02) * step(.2, h);
+          float cell = max(line(q.x * 34., .045), max(line(dot(q, vec2(.5, .866)) * 34., .045), line(dot(q, vec2(-.5, .866)) * 34., .045)));
+          float fine = line(q.y * 150., .12);
+          float each = fract(vSeed * 7.31), tone = fract(vSeed * 3.17);
+          vec3 col;
+          if (vPart > .5) {
+            // machined frame and spars: sun-gold where the light grazes past into the gaps, the cool sky behind
+            vec3 r = reflect(-V, N);
+            vec3 K1 = normalize(vec3(.45, .7, .55));
+            float graze = smoothstep(-.25, .15, dot(N, S)) * (1. - .6 * smoothstep(.3, .9, dot(N, S)));
+            vec3 env = mix(vec3(.012, .016, .028), vec3(.16, .20, .30), smoothstep(-.3, .8, r.y)) + vec3(1.6, .9, .35) * pow(max(dot(r, S), 0.), 6.);
+            col = vec3(.10, .11, .13) * (.25 + 1.1 * max(dot(N, K1), 0.)) * (.75 + .5 * tone) + env * (.5 + .5 * pow(1. - abs(dot(N, V)), 3.));
+            col += vec3(1.5, .72, .16) * graze * (.55 + .45 * uFlare) * (dot(V, S) > 0. ? 1. : .45);
+            col *= 1. - .35 * line(atan(q.y, q.x) * 3.82, .03);
+          } else if (dot(N, S) > 0.) {
+            // towards the star: thin gold-coated mirror cells
+            vec3 H = normalize(S + V);
+            float glint = pow(max(dot(N, H), 0.), 40.);
+            col = vec3(1.25, .66, .16) * (.55 + .25 * tone + glint * 1.6) * (.6 + .4 * uFlare) * (1. - .5 * cell - .25 * fine);
+            col = mix(col, vec3(.16, .11, .06), max(frame, spokes));
+          } else {
+            // the night side: radiator fins and structure; one low light models the whole sphere, bright to dark
+            vec3 K1 = normalize(vec3(.3, .62, .72));
+            float dif = max(dot(N, K1), 0.), sp = pow(max(dot(N, normalize(K1 + V)), 0.), 30.);
+            float rim = pow(1. - abs(dot(N, V)), 3.);
+            col = vec3(.020, .023, .032) * (.8 + .5 * tone) * (.12 + 2.2 * pow(dif, 1.6)) * (1. - .45 * fine);
+            col += vec3(.12, .15, .22) * cell * dif * dif + vec3(.75, .72, .68) * sp * (.3 + .5 * cell);
+            col = mix(col, vec3(.09, .08, .07) * (.1 + 1.9 * dif) + sp * .5, max(frame, spokes * .7));
+            // the light spilling round the edges warms the rims
+            col += vec3(1.1, .30, .02) * uFlare * (rim * .4 + smoothstep(.93, 1., h) * .22);
+          }
           o = vec4(col, 1.);
         }`,
     });
@@ -127,6 +169,8 @@
     }
     allDirs.sort((a, b) => b.x - a.x); // Apex (+X) first, opening outward over the Sun as coverage grows
     const m4 = new T.Matrix4(), dummy = new T.Object3D();
+    // each collector sized to its share of the sphere, leaving a narrow seam to its neighbours
+    const fit = 0.90 * Math.sqrt(8 * Math.PI * DOME_R * DOME_R / (Math.sqrt(3) * totalPts)) / 0.454;
     for (let i = 0; i < PANEL_MAX; i++) {
       const dir = allDirs[i] || new T.Vector3(1, 0, 0);
       // Leave clean aperture hole at exact apex (+X) for the energy focusing ring
@@ -134,7 +178,7 @@
       panelDirs.push(dir);
       dummy.position.set(SUN_X + dir.x * DOME_R, dir.y * DOME_R, dir.z * DOME_R);
       dummy.lookAt(SUN_X, 0, 0);
-      dummy.scale.setScalar(1.0);
+      dummy.scale.set(fit, fit, 1.0);
       dummy.updateMatrix();
       panels.setMatrixAt(i, dummy.matrix);
     }
@@ -153,8 +197,8 @@
     // Structural titanium ribs & collector rings + heavy Apex Energy Focusing Ring
     const ribMat = K.mat({
       uniforms: domeU,
-      vertexShader: "out vec3 vN, vE; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-      fragmentShader: "in vec3 vN, vE; out vec4 o; uniform float uT, uFlare; void main(){ vec3 N = normalize(vN), V = normalize(vE); float f = pow(1. - max(dot(N, V), 0.), 2.5); o = vec4(vec3(0.24, 0.27, 0.32) + vec3(1.2, 0.72, 0.25) * f * 0.55 * uFlare, 1.); }",
+      vertexShader: "out vec3 vN, vE; out vec2 vU; void main(){ vU = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: "in vec3 vN, vE; in vec2 vU; out vec4 o; uniform float uT, uFlare; void main(){ vec3 N = normalize(vN), V = normalize(vE), S = normalize(vec3(.45, .7, .55)); float f = pow(1. - max(dot(N, V), 0.), 2.5); o = vec4(vec3(0.03, 0.035, 0.045) + vec3(.22, .24, .28) * max(dot(N, S), 0.) + pow(max(dot(N, normalize(S + V)), 0.), 48.) * .9 + vec3(1.2, 0.62, 0.18) * f * 0.6 * uFlare, 1.); float seg = step(.06, fract(vU.x * 36.)) * step(.05, fract(vU.y * 6.)); float tone = fract(sin(floor(vU.x * 36.) * 12.9 + floor(vU.y * 6.) * 4.7) * 43.7); o.rgb *= mix(.25, .7 + .6 * tone, seg); o.rgb += vec3(1.6, 1.1, .45) * step(.93, tone) * seg * step(.4, fract(vU.x * 144.)) * step(.6, fract(vU.y * 24.)) * uFlare; }",
     });
     const apexRing = new T.Mesh(new T.TorusGeometry(0.62, 0.11, 16, 48), ribMat);
     apexRing.position.set(APEX_X, 0, 0);
@@ -183,9 +227,45 @@
       conduits.push(rib);
     }
 
+    const seamU = { uCut: { value: 0 }, uT: domeU.uT, uFlare: domeU.uFlare, uN: { value: K.noiseBlock() } };
+    const seam = new T.Mesh(new T.SphereGeometry(DOME_R - 0.2, ctx.low ? 64 : 96, ctx.low ? 40 : 64), K.mat({
+      uniforms: seamU, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8,     // well behind the collectors, also with a shallow depth buffer
+      vertexShader: "out vec3 vD, vN, vE; void main(){ vD = normalize(position); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: K.NOISE + `
+        in vec3 vD, vN, vE; out vec4 o; uniform float uCut, uT, uFlare;
+        void main(){
+          // only where collectors stand; the rest of the sphere is still open to space
+          float n = texture(uN, vD * .9 + vec3(uT * .012, 0., 0.)).r;
+          if (vD.x < uCut + (n - .5) * .08 || vD.x > .962) discard;
+          float mu = max(dot(normalize(vN), normalize(vE)), 0.);
+          vec3 c = mix(vec3(.65, .10, .004), vec3(3.0, 2.15, 1.15), pow(mu, 2.4));
+          o = vec4(c * (.65 + .7 * n) * (.55 + .45 * uFlare), 1.);
+        }`,
+    }));
+    seam.position.set(SUN_X, 0, 0);
+    const corona = new T.Mesh(new T.PlaneGeometry(1, 1), K.mat({
+      transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: seamU,
+      vertexShader: "out vec2 q; void main(){ q = position.xy * 2.; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.); c.xy += position.xy * " + (DOME_R * 3.4).toFixed(3) + "; gl_Position = projectionMatrix * c; }",
+      fragmentShader: K.NOISE + `
+        in vec2 q; out vec4 o; uniform float uT, uFlare;
+        void main(){
+          float r = length(q) * 1.7;                      // in radii of the sphere
+          if (r < .985 || r > 1.69) discard;
+          vec2 a = q / length(q);
+          float ray = texture(uN, vec3(a * .9, r * .09 - uT * .02)).r, fine = texture(uN, vec3(a * 2.6 + .4, r * .2 - uT * .05)).b;
+          float g = exp(-(r - 1.) * 9.) * .5 + exp(-(r - 1.) * 4.) * smoothstep(.42, .75, ray) * (.3 + .9 * fine) * .55;
+          g *= smoothstep(.985, 1.02, r) * (1. - smoothstep(1.35, 1.69, r));
+          o = vec4(vec3(1.5, .72, .2) * g * (.6 + .4 * uFlare), 1.);
+        }`,
+    }));
+    corona.position.set(SUN_X, 0, 0);
+    corona.frustumCulled = false;
+    front.add(seam, corona);
+
     function updateCoverage() {
       const n = Math.max(12, Math.floor(validDirs.length * st.coverage));
       panels.count = n;
+      seamU.uCut.value = validDirs[n - 1].x + 0.06;
       // Also match conduit length softly via opacity/coverage visibility
       conduits.forEach((c) => { c.setColor(2.2, 1.35, 0.32, 0.35 + 0.6 * st.coverage); });
     }
@@ -296,39 +376,63 @@
     rebuildWormhole();
 
     // Dual spherical gravitational lensing Wormhole Mouths A (hints blue Earth) and B (hints golden Sun)
-    function makePortal(xPos, tintInner, tintRim) {
+    /* A wormhole mouth is a ball in which one sees the sky round the other mouth, squeezed towards the rim (the look of
+       the Morris-Thorne lens; the turn of each ray is chosen by eye). Mouth A shows the Earth end, mouth B the Sun end. */
+    const skyPic = K.map("sky_mw", { linear: true, sizes: ["2k"] }), earthPic = K.map("earth-day", { sizes: ["2k"], color: [30, 60, 110] });
+    function makePortal(xPos, sunSide, tintRim) {
       const g = new T.Group();
       g.position.set(xPos, 0, 0);
-      const uP = { uN: { value: K.noiseBlock() }, uT: { value: 0 }, uIn: { value: new T.Color(...tintInner) }, uRim: { value: new T.Color(...tintRim) } };
+      const uP = { uN: { value: K.noiseBlock() }, uT: { value: 0 }, uSky: { value: skyPic }, uEarth: { value: earthPic }, uSide: { value: sunSide }, uRim: { value: new T.Color(...tintRim) } };
       const sphere = new T.Mesh(
-        new T.SphereGeometry(0.76, 48, 32),
+        new T.SphereGeometry(0.8, 64, 48),
         K.mat({
-          transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: uP,
+          uniforms: uP,
           vertexShader: "out vec3 vN, vE; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
           fragmentShader: K.NOISE + `
             in vec3 vN, vE; out vec4 o;
-            uniform float uT; uniform vec3 uIn, uRim;
+            uniform float uT, uSide; uniform vec3 uRim; uniform sampler2D uSky, uEarth;
             void main(){
               vec3 N = normalize(vN), V = normalize(vE);
-              float ndv = max(dot(N, V), 0.);
-              float fres = pow(1. - ndv, 2.2);
-              float swirl = fbm(N * 2.2 + vec3(uT * 0.25, -uT * 0.18, uT * 0.12));
-              vec3 col = uIn * (0.45 + 1.15 * swirl) * pow(ndv, 0.7) + uRim * fres * 2.4;
-              float a = clamp(0.45 + fres * 0.85, 0., 1.);
-              o = vec4(col * a, a);
+              float ndv = clamp(dot(N, V), 0., 1.), r = sqrt(1. - ndv * ndv);
+              vec3 side = normalize(N - V * ndv + 1e-5);
+              float turn = 1.25 * r + 2.2 * pow(r, 9.);
+              vec3 d = -V * cos(turn) + side * sin(turn);
+              float c = cos(uT * .03), s = sin(uT * .03);
+              vec3 q = mat3(c, 0., -s, 0., 1., 0., s, 0., c) * mat3(.36, .80, -.48, -.48, .60, .64, .80, 0., .60) * d;
+              vec2 uv = vec2(.5 + atan(q.z, q.x) * .15915494, .5 + asin(clamp(q.y, -1., 1.)) * .31830989);
+              vec3 m = textureLod(uSky, uv, 0.).rgb;
+              vec3 col = max(m * m * .22 - .0024, 0.) * 4.2;
+              vec3 cell = floor(q * 90.); float h = fract(sin(dot(cell, vec3(12.9, 78.2, 37.7))) * 43758.5);
+              col += vec3(.9, .95, 1.1) * step(.988, h) * smoothstep(.5, .1, length(fract(q * 90.) - .5)) * (h - .988) * 140.;
+              // what stands by the other mouth
+              if (uSide > .5) {
+                float mu = dot(d, normalize(vec3(-.75, .25, -.6)));
+                col += vec3(3.2, 1.7, .55) * smoothstep(.955, .985, mu) * (.8 + .5 * texture(uN, q * 5. + uT * .02).b) + vec3(1., .45, .1) * pow(max(mu, 0.), 24.) * .5;
+              } else {
+                vec3 e = normalize(vec3(.55, -.15, -.82)); float mu = dot(d, e);
+                vec3 ex = normalize(cross(e, vec3(0., 1., 0.))), ey = cross(ex, e);
+                vec2 k = vec2(dot(d, ex), dot(d, ey)) / .42; float z = sqrt(max(0., 1. - dot(k, k)));
+                vec3 on = vec3(k, z);
+                vec3 earth = textureLod(uEarth, vec2(.55 + atan(on.x, on.z) * .15915494, .5 + asin(clamp(on.y, -1., 1.)) * .31830989), 1.).rgb;
+                earth = mix(earth, vec3(.75), smoothstep(.55, .75, texture(uN, on * 1.9 + uT * .01).g));
+                col = mix(col, earth * (.35 + 1.3 * max(dot(normalize(d - e * .9), normalize(vec3(-.6, .5, .3))), 0.)), smoothstep(.905, .915, mu));
+                col += vec3(.12, .3, .9) * exp(-pow((mu - .908) / .012, 2.));
+              }
+              col += uRim * (pow(r, 14.) * .34 + exp(-pow((r - .90) / .022, 2.)) * .35);
+              o = vec4(col, 1.);
             }`,
         })
       );
-      const ring = new FX.Ribbon(64, { width: 0.015, screenSpace: true, color: [tintRim[0] * 1.4, tintRim[1] * 1.4, tintRim[2] * 1.4, 0.9], pulse: 0.7, pulseSpeed: 1.8, pulseFreq: 4.0 });
+      const ring = new FX.Ribbon(64, { width: 0.006, screenSpace: true, color: [tintRim[0], tintRim[1], tintRim[2], 0.55], pulse: 0.7, pulseSpeed: 1.8, pulseFreq: 4.0 });
       const rp = [];
-      for (let i = 0; i <= 60; i++) { const a = (i / 60) * Math.PI * 2; rp.push([0, Math.sin(a) * 0.96, Math.cos(a) * 0.96]); }
+      for (let i = 0; i <= 60; i++) { const a = (i / 60) * Math.PI * 2; rp.push([0, Math.sin(a) * 0.98, Math.cos(a) * 0.98]); }
       ring.setPoints(rp, rp.length, true);
       g.add(sphere, ring.mesh);
       front.add(g);
       return { g, sphere, uP, ring };
     }
-    const mouthA = makePortal(MA_X, [0.22, 0.65, 1.55], [0.45, 1.4, 2.0]);
-    const mouthB = makePortal(MB_X, [2.1, 1.15, 0.28], [1.9, 1.35, 0.45]);
+    const mouthA = makePortal(MA_X, 0, [0.45, 1.4, 2.0]);
+    const mouthB = makePortal(MB_X, 1, [1.9, 1.35, 0.45]);
 
     // Animated energy packets traveling Apex -> Mouth A -> Throat -> Mouth B -> Earth Receiver
     const PKT_N = ctx.low ? 600 : 1100;
@@ -353,7 +457,7 @@
     front.add(pktPts);
 
     // ---------- 5) Photorealistic Earth & Orbital Rectenna Receiver ----------
-    const earth = FX.createEarthGlobe({ radius: 1.32, low: ctx.low, sunDir: new T.Vector3(-1, 0.25, 0.5) });
+    const earth = FX.createEarthGlobe({ radius: 1.32, low: ctx.low, rim: 0.55, sunDir: new T.Vector3(-1, 0.25, 0.5) });
     earth.group.position.set(EARTH_X, 0, 0);
     front.add(earth.group);
 
@@ -385,7 +489,7 @@
       distArcs.push(rib);
     }
 
-    S.ready = earth.ready;
+    S.ready = Promise.all([earth.ready, skyPic.userData.ready, earthPic.userData.ready]);
 
     S.onChapter = (ch) => {
       if (ch && CAM_PRESETS[ch.cam]) {
@@ -450,16 +554,16 @@
       };
     };
 
-    const lblSun = new T.Vector3(SUN_X - 0.8, 2.35, 0);
-    const lblDome = new T.Vector3(APEX_X - 0.7, -2.55, 0);
-    const lblMA = new T.Vector3(MA_X, -1.65, 0);
-    const lblThroat = new T.Vector3(0.2, 1.85, 0);
-    const lblMB = new T.Vector3(MB_X, -1.65, 0);
-    const lblEarth = new T.Vector3(EARTH_X, 1.95, 0);
+    const lblSun = new T.Vector3(SUN_X - 0.8, 3.35, 0);
+    const lblDome = new T.Vector3(APEX_X - 0.9, -3.45, 0);
+    const lblMA = new T.Vector3(MA_X, -2.15, 0);
+    const lblThroat = new T.Vector3(0.2, 2.5, 0);
+    const lblMB = new T.Vector3(MB_X, -2.15, 0);
+    const lblEarth = new T.Vector3(EARTH_X, 2.45, 0);
 
     S.frame = (dt, t, view, cam) => {
-      S.bloom = 0.072;
-      sun.set({ t: t * 1.15, gain: 2.3 + 0.35 * st.flare, glow: 0.42 + 0.14 * st.flare });
+      S.bloom = 0.042;
+      sun.set({ t: t * 1.15, gain: 0.72 + 0.16 * st.flare, glow: 0.015 + 0.015 * st.flare });
       promUniforms.uT.value = t; promUniforms.uFlare.value = st.flare;
       domeU.uT.value = t; domeU.uFlare.value = st.flare;
       wormGridU.uT.value = t; wormGridU.uFlare.value = st.flare;

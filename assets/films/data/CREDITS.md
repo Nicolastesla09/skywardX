@@ -10,8 +10,15 @@ Chosen by eye: how bright the Milky Way and the star points appear on a screen.
 
 ## The Milky Way and Andromeda (`hd/collide-lake.webp`), SKY-227
 
-The galaxies of this film are painted by its own shaders, with an orbit from a small run in the player. A large
-offline run exists (`tools/films/bake-collide.py`, `tools/films/collide-nbody.c`) but is not shipped or drawn.
+**Simulated** by this project, offline (`tools/films/bake-collide.py`, `tools/films/collide-nbody.c`): 854,000 bodies,
+two live dark halos, discs, bulges and gas, a Barnes-Hut tree. From it the film takes the paths of the two centres,
+3.4 to 5.4 billion years (the figures in `assets/films/fx-collide.js`), used from 40 to 63 s. **Simulated in the
+player**: the outer discs in those seconds are sheets of test stars pulled along these paths (rigid galaxy pulls, no
+self-gravity). Starting place, velocity and disc tilts of Andromeda **from measurements** (van der Marel et al. 2012,
+ApJ 753, 8 and 9, typed from memory of the paper); sideways speed used 28 km/s (measured 17, under 34 at one standard
+deviation); masses chosen. **Chosen by eye**: the painted pictures on discs and sheets, brightness, the breadth given to
+the arms, the clumps and dark lanes. After 63 s the galaxies are painted, with an orbit from a small run in the player.
+The black holes are drawn enlarged.
 
 `hd/collide-lake.webp`: the horizon seen from the Salar de Uyuni (20.02 S, 67.63 W), computed by
 `tools/films/bake-collide-lake.py` from Terrain Tiles (Mapzen / AWS Open Data; sources and licences as listed in
@@ -62,20 +69,20 @@ so there is no third-party licence to credit. They are models made for the pictu
 
 | File in `hd/` | Script | What it is |
 | --- | --- | --- |
-| `sun-gran.vol.gz` | `bake-sun-granulation.py` | granulation, frames in time (drawn procedurally after high resolution solar pictures; not a simulation) |
-| `sun-giant.vol.gz` | `bake-sun-giant.py` | a few large convection cells: a coarse star-in-a-box run, on a map of the globe |
+| `sun-gran.vol.bin` | `bake-sun-granulation.py` | granulation, frames in time (drawn procedurally after high resolution solar pictures; not a simulation) |
+| `sun-giant.vol.bin` | `bake-sun-giant.py` | a few large convection cells: a coarse star-in-a-box run, on a map of the globe |
 | `sun-spots_2k.webp` | `bake-sun-spots.py` | sunspot groups, penumbral filaments, plage (drawn procedurally) |
 | `sun-corona_2k.webp` | `bake-sun-corona.py` | corona from a potential field with a source surface |
-| `sun-disc.vol.gz` | `bake-sun-disc.py` | flared disc around the young star, with its own shadows |
-| `nebula-sun.vol.gz` | `bake-sun-nebula.py` | planetary nebula: O III, H-alpha with N II, He II and dust from a simple ionisation model |
+| `sun-disc.vol.bin` | `bake-sun-disc.py` | flared disc around the young star, with its own shadows |
+| `nebula-sun.vol.bin` | `bake-sun-nebula.py` | planetary nebula: O III, H-alpha with N II, He II and dust from a simple ionisation model |
 
 ## The Lab (SKY-227, package F)
 
 | File in `hd/` | Script in `tools/films/` | What it is and where it comes from |
 | --- | --- | --- |
-| `lab-moon-h.bin.gz`, `lab-moon-near_2k.webp`, `lab-regolith_2k.webp` | `bake-lab-moon.py` | near ground: heights of the Apollo 11 patch from LRO/LOLA (the files in `assets/explore/data/`, credited there) with a computed crater field, N(>D) = 0.047 D^-2 per square metre; the repeating regolith is drawn procedurally |
-| `lab-moon-props.bin.gz` | `bake-lab-moon-props.py` | our own models made in Blender: astronaut suit parts and boulders, with shading baked into the vertices |
-| `lab-x1.bin.gz` | `bake-lab-x1.py` | our own model of the Bell X-1, made in Blender from its published proportions |
+| `lab-moon-h.bin`, `lab-moon-near_2k.webp`, `lab-regolith_2k.webp` | `bake-lab-moon.py` | near ground: heights of the Apollo 11 patch from LRO/LOLA (the files in `assets/explore/data/`, credited there) with a computed crater field, N(>D) = 0.047 D^-2 per square metre; the repeating regolith is drawn procedurally |
+| `lab-moon-props.bin` | `bake-lab-moon-props.py` | our own models made in Blender: astronaut suit parts and boulders, with shading baked into the vertices |
+| `lab-x1.bin` | `bake-lab-x1.py` | our own model of the Bell X-1, made in Blender from its published proportions |
 | `lab-mojave*.webp` | `bake-lab-mojave.py` | colour: Copernicus Sentinel-2 L2A, 2023, from the public cloud-optimised files on AWS ("Contains modified Copernicus Sentinel data 2023"; free and open, commercial use allowed), small gaps from NASA Blue Marble (public domain); heights: Terrain Tiles on AWS (credit lines as in `assets/planets/CREDITS.md`) |
 
 The Lab also draws with the Moon colour, Earth and sky maps listed in other sections of this file, and the bright
@@ -85,7 +92,7 @@ Measured: Moon, Mojave and Earth maps, star positions. Computed: light paths rou
 wormhole, the disc's Doppler shift, redshift and temperature law, the crater sizes. Chosen by eye: exposure and colour
 grading, the disc's gas pattern, where the Earth and the Sun stand in the lunar sky, the sky on the far side of the
 wormhole, the engine plumes and the drawing of the pressure waves.
-| `*-lo.vol.gz`, `sun-*-lo_2k.webp` | `bake-sun-lo.py` | half-size copies of the files above, for weak phones |
+| `*-lo.vol.bin`, `sun-*-lo_2k.webp` | `bake-sun-lo.py` | half-size copies of the files above, for weak phones |
 - In the fly-along, matter away from the filament's path is dimmed to about a fourteenth so that the one thread can be
   read: a choice of lighting, the structure itself is the run's.
 - Also in the fly-along, threads finer than the run resolves are drawn into the gas with noise: by eye, not simulated.

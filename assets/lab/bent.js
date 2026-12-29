@@ -9,22 +9,124 @@
   const T = window.THREE, K = window.FilmKit, P = window.LabPhysics, FX = window.LabFX;
   const L = (vi, en) => ({ vi, en }), D2R = Math.PI / 180;
   const RAY = "uniform mat4 uInv; out vec3 d; void main(){ vec4 p = uInv * vec4(position.xy, 1., 1.); d = p.xyz / p.w; gl_Position = vec4(position.xy, 0., 1.); }";
-  const SKY = "vec3 sky(sampler2D s, vec3 q){ q = normalize(q); vec2 t = vec2(atan(q.z, q.x) * .15915494 + .5, asin(clamp(q.y, -1., 1.)) * .31830989 + .5); vec3 c = textureLod(s, t, 0.).rgb; return c * c * 1.45; }";
-  let milky = null;
-  const milk = () => milky || (milky = new T.TextureLoader().loadAsync("./assets/nasa_milkyway_2k.webp").then((t) => {
-    t.wrapS = T.RepeatWrapping; t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.needsUpdate = true; return t;
-  }));
+  /* the real sky in a direction: the Milky Way picture plus the catalogue stars, seam-safe */
+  const FAR = `uniform sampler2D uSky, uStar; uniform mat3 uTurn;
+      vec3 farB(vec3 dir, float band, float lo, float hi){
+        vec3 n = uTurn * normalize(dir);
+        vec2 c = vec2(.5 + atan(n.z, n.x) * .15915494, .5 + asin(clamp(n.y, -1., 1.)) * .31830989);
+        vec2 c2 = vec2(fract(c.x + .5) - .5, c.y), dx = dFdx(c), dy = dFdy(c), ex = dFdx(c2), ey = dFdy(c2);
+        if (abs(ex.x) + abs(ey.x) < abs(dx.x) + abs(dy.x)) { dx = ex; dy = ey; }
+        float l = max(length(dx), length(dy)), w = clamp(l, lo, hi);
+        if (l < 1e-7) { dx = vec2(w, 0.); dy = vec2(0., w); } else { dx *= w / l; dy *= w / l; }
+        vec3 m = textureGrad(uSky, c, dx, dy).rgb, st = textureLod(uStar, c, 0.).rgb;
+        return max(m * m * .22 - .0024, 0.) * .55 * band + st * st * 1.9;
+      }
+      vec3 far(vec3 dir, float band){ return farB(dir, band, 0., .004); }
+`;
   const quad = (u, fs) => {
-    const m = K.full(K.mat({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: RAY, fragmentShader: "in vec3 d; out vec4 o;" + SKY + fs }));
+    const m = K.full(K.mat({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: RAY, fragmentShader: "in vec3 d; out vec4 o;" + fs }));
     m.renderOrder = -20; return m;
   };
+
+  /* the real sky behind the hole: how to turn a direction in the scene into J2000 equatorial coordinates, so that
+     the hole is first seen against a field of stars far from the galactic plane (a lensed bright band would draw rings
+     round it that read as a fault) */
+  function skyTurn() {
+    const eq = (ra, dec) => new T.Vector3(Math.cos(dec) * Math.cos(ra), Math.sin(dec), -Math.cos(dec) * Math.sin(ra));
+    const pole = eq(192.859 * D2R, 27.128 * D2R), centre = eq(266.405 * D2R, -28.936 * D2R);
+    const galY = pole.clone().cross(centre);
+    const at = (l, b) => centre.clone().multiplyScalar(Math.cos(b) * Math.cos(l)).addScaledVector(galY, Math.cos(b) * Math.sin(l)).addScaledVector(pole, Math.sin(b));
+    // the first view: from yaw 2.05, pitch 0.34, looking at the hole
+    const f = new T.Vector3(-Math.sin(2.05) * Math.cos(0.34), -Math.sin(0.34), -Math.cos(2.05) * Math.cos(0.34)).normalize();
+    const r = f.clone().cross(new T.Vector3(0, 1, 0)).normalize(), up = r.clone().cross(f);
+    const tilt = 0.42, f2 = at(75 * D2R, -64 * D2R), r0 = f2.clone().cross(pole).normalize(), u0 = r0.clone().cross(f2);
+    const r2 = r0.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(u0, -Math.sin(tilt));
+    const u2 = u0.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(r0, Math.sin(tilt));
+    const scene = new T.Matrix4().makeBasis(r, up, f), sky = new T.Matrix4().makeBasis(r2, u2, f2);
+    return new T.Matrix3().setFromMatrix4(sky.multiply(scene.transpose()));
+  }
+  /* the catalogue stars painted once onto a whole-sky picture (square root of the light), so that rays can be bent to them */
+  let starPic = null;
+  function starSky(width) {
+    return starPic || (starPic = (async () => {
+      const W = width, H = W / 2, px = new Uint8Array(W * H * 4);
+      const get = (u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+      const sets = await Promise.all([get("./assets/stars/hip7.bin"), get("./assets/films/data/hd/sky_faint.bin")]);
+      for (const buf of sets) {
+        if (!buf) continue;
+        const d = new DataView(buf), n = d.getUint32(4, true);
+        for (let i = 0, o = 8; i < n; i++, o += 8) {
+          const ra = (d.getInt16(o, true) / 100 + 180) / 360, dec = d.getInt16(o + 2, true) / 100 / 180, mag = d.getInt16(o + 4, true) / 1000, bv = d.getInt16(o + 6, true) / 1000;
+          const col = K.hot(4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)));
+          const light = Math.min(1.6, 0.85 * Math.pow(10, -0.27 * (mag - 2)));
+          const x = ((0.5 - ra) % 1 + 1) % 1 * W - 0.5, y = (0.5 + dec) * H - 0.5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+          for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+            const w = (a ? fx : 1 - fx) * (b ? fy : 1 - fy), k = ((Math.min(H - 1, Math.max(0, y0 + b))) * W + ((x0 + a + W) % W)) * 4;
+            for (let c = 0; c < 3; c++) { const old = (px[k + c] / 255) ** 2; px[k + c] = Math.round(255 * Math.sqrt(Math.min(1, old + col[c] * light * w))); }
+            px[k + 3] = 255;
+          }
+        }
+      }
+      const t = new T.DataTexture(px, W, H, T.RGBAFormat);
+      t.wrapS = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true;
+      return t;
+    })());
+  }
+
+  /* the Earth thrown at the hole (real day map), lit by the hot disc; as the tide works it, the crust breaks into
+     glowing cracks and its matter is drawn out along the line to the hole */
+  function makeDoomedPlanet(radius, low) {
+    const group = new T.Group();
+    const u = { uN: { value: K.noiseBlock() }, uDay: { value: K.map("earth-day", { sizes: ["2k"], color: [30, 60, 120] }) }, uCl: { value: K.map("earth-cloud", { linear: true, sizes: ["2k"] }) }, uSun: { value: new T.Vector3(1, 0, 0) }, uMelt: { value: 0 }, uT: { value: 0 } };
+    group.add(new T.Mesh(new T.SphereGeometry(radius, low ? 64 : 112, low ? 48 : 80), K.mat({
+      uniforms: u,
+      vertexShader: K.NOISE + `
+        uniform float uMelt; out vec3 vP, vN, vE; out vec2 vUv;
+        void main(){
+          vec3 n = normalize(position);
+          // the tide pulls hardest on the two ends, and the broken crust is uneven
+          float end = n.x * n.x, lump = texture(uN, n * .45 + .31).r - .5;
+          vec3 p = position * (1. + uMelt * (lump * .4 * (.35 + end) + .10 * end * end * end));
+          vP = n; vUv = uv; vN = normalize(mat3(modelMatrix) * normal);
+          vec4 w = modelMatrix * vec4(p, 1.); vE = cameraPosition - w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: K.NOISE + `
+        in vec3 vP, vN, vE; in vec2 vUv; out vec4 o; uniform sampler2D uDay, uCl; uniform vec3 uSun; uniform float uMelt, uT;
+        void main(){
+          vec3 N = normalize(vN), V = normalize(vE), S = normalize(uSun);
+          float mu = max(dot(N, S), 0.), end = vP.x * vP.x;
+          float cl = smoothstep(.1, .9, texture(uCl, vUv).r) * (1. - uMelt);
+          vec3 alb = mix(texture(uDay, vUv).rgb, vec3(.8), cl);
+          vec3 light = vec3(1.5, 1.08, .72) * (smoothstep(-.1, .25, dot(N, S)) * mu * 1.7) + vec3(.012, .016, .03);
+          alb = mix(alb, vec3(.035, .022, .018), smoothstep(.05, .7, uMelt));
+          vec3 c = alb * light;
+          c += vec3(.12, .28, .75) * pow(1. - max(dot(N, V), 0.), 3.) * (.3 + mu) * (1. - uMelt);
+          // a dark crust in a few big plates; the hot inside shows only in the seams, wider towards the stretched ends
+          vec3 q = vP + (texture(uN, vP * .33).rgb - .5) * .45;
+          float a = abs(texture(uN, q * .15 + .2).r - .5), b = abs(texture(uN, q * .26 + .6).r - .5);
+          float wide = .022 + .07 * uMelt * end;
+          float crack = max(1. - smoothstep(wide * .3, wide, a), .55 * (1. - smoothstep(wide * .2, wide * .8, b)));
+          float open = smoothstep(0., .5, uMelt * (.6 + .8 * end));
+          float T = crack * open;
+          c *= 1. - .5 * open;
+          c += T * mix(vec3(1.7, .18, .01), vec3(4.5, 2.0, .4), smoothstep(.4, 1., T) * (.4 + .6 * end));
+          c += vec3(.5, .05, .004) * pow(1. - max(dot(N, V), 0.), 2.) * uMelt;
+          o = vec4(c, 1.);
+        }`,
+    })));
+    return {
+      group, ready: Promise.all([u.uDay.value.userData.ready, u.uCl.value.userData.ready]),
+      setSun(v) { u.uSun.value.copy(v).normalize(); }, setMelt(m) { u.uMelt.value = m; }, update(t) { u.uT.value = t; },
+    };
+  }
 
   /* ---------- black hole & planetary tidal disruption ---------- */
   const HOLES = { stellar: [10, L("10 Mặt Trời", "10 Suns")], sgr: [4.3e6, L("Sgr A*", "Sgr A*")], m87: [6.5e9, L("M87*", "M87*")] };
 
   function buildHole(ctx) {
     const back = new T.Scene(), front = new T.Scene();
-    const S = { back, front, expo: 1.0, bloom: 0.11, labels: [], fade: 1 };
+    const S = { back, front, expo: 1.0, bloom: 0.007, labels: [], fade: 1 };
     const st = {
       hole: "sgr", what: "planet", bodyType: "earth",
       r: 12.2, v: 0.21, a: 74, far: false, disc: true, guides: false, camMode: "overview",
@@ -33,33 +135,50 @@
     const u = {
       uInv: ctx.inv,
       uSky: { value: null },
+      uStar: { value: new T.DataTexture(new Uint8Array(4), 1, 1) },
+      uTurn: { value: skyTurn() },
       uCam: { value: new T.Vector3() },
       uT: { value: 0 },
       uDisc: { value: 1 },
       uN: { value: K.noiseBlock() },
     };
+    u.uStar.value.needsUpdate = true;
 
-    // High-accuracy Schwarzschild raymarcher with volumetric multi-band Doppler disk & photon ring
-    back.add(quad(u, K.NOISE + `
-      uniform sampler2D uSky; uniform vec3 uCam; uniform float uT, uDisc;
-      vec3 heat(float t){
-        vec3 deep = vec3(0.68, 0.08, 0.015);
-        vec3 mid = vec3(1.15, 0.48, 0.09);
-        vec3 hot = vec3(1.0, 0.88, 0.62);
-        vec3 blue = vec3(0.76, 0.90, 1.35);
-        vec3 c = mix(deep, mid, smoothstep(0.15, 0.72, t));
-        c = mix(c, hot, smoothstep(0.68, 1.35, t));
-        return mix(c, blue, smoothstep(1.30, 2.05, t));
+    /* Schwarzschild ray tracer (lengths in Rs). Light paths: d2x/dl2 = -1.5 h^2 x / r^5, which holds the exact
+       orbit equation, so the shadow (critical impact 2.6 Rs) and the images of the far side come out of it. The thin
+       disc starts at the last stable orbit (3 Rs); its gas turns at the Kepler speed, its temperature follows the
+       thin-disc law r^-3/4 (1 - sqrt(3/r))^1/4, and what is seen is shifted by g = Doppler x sqrt(1 - Rs/r):
+       colour of a body at g T, brightness as g^4 (compressed for the screen). The peak colour, the exposure and the
+       fine structure of the gas are chosen by eye. The stars behind are the real ones, bent by the same paths. */
+    back.add(quad(u, K.NOISE + FAR + `
+      uniform vec3 uCam; uniform float uT, uDisc;
+      vec3 heat(float t){        // deep red, orange, amber, white-yellow (grading chosen by eye)
+        vec3 c = mix(vec3(.16, .006, .001), vec3(.80, .13, .004), smoothstep(.16, .42, t));
+        c = mix(c, vec3(1.08, .45, .045), smoothstep(.40, .70, t));
+        c = mix(c, vec3(1.12, .86, .44), smoothstep(.68, 1.02, t));
+        return mix(c, vec3(1.06, 1.03, .92), smoothstep(1.0, 1.45, t));
+      }
+      /* streaks drawn out along the orbit: fine in radius, long in angle */
+      float streaks(float R, float an){
+        vec2 cs = vec2(cos(an), sin(an));
+        float warp = texture(uN, vec3(R * .093, cs * .21)).r - .5;
+        float x = R + warp * 1.3;
+        float a = texture(uN, vec3(x * .41, cs * .23 + .11)).r;
+        float b = texture(uN, vec3(x * 1.13 + .37, cs * .51)).b;
+        float c = texture(uN, vec3(x * 2.87 + .71, cs * 1.19 + .53)).b;
+        float e = texture(uN, vec3(x * 7.3 + .19, cs * 2.6 + .29)).a;
+        return (a - .5) * .9 + (b - .5) * .8 + (c - .5) * .65 + (e - .5) * .35;
       }
       void main(){
         vec3 p = uCam, v = normalize(d), sum = vec3(0.);
-        float h2 = dot(cross(p, v), cross(p, v)), pass = 1., minR = 999.;
+        float h2 = dot(cross(p, v), cross(p, v)), pass = 1.;
         bool in1 = false;
+        int hits = 0;
         vec3 q;
-        float j = dith(gl_FragCoord.xy);
+        // no jitter near the critical rays: there it would decide at random who falls in and draw dotted arcs
+        float j = mix(.5, dith(gl_FragCoord.xy), smoothstep(9., 14., h2));
         for (int i = 0; i < STEPS; i++) {
           float r = length(p);
-          minR = min(minR, r);
           if (r < 1.0) { in1 = true; break; }
           if (r > 32. && dot(p, v) > 0.) break;
           float s = clamp(0.105 * (r - 0.78), 0.028, 2.2) * (i == 0 ? 0.45 + j * 0.6 : 1.0);
@@ -69,32 +188,32 @@
           if (uDisc > 0.01 && q.y * p.y < 0.) {
             vec3 c = mix(q, p, q.y / (q.y - p.y));
             float R = length(c.xz);
-            if (R > 2.65 && R < 12.2) {
-              float w = 1. / pow(R, 1.5) * 0.7071;
-              float an = atan(c.z, c.x) - uT * w * 3.8;
-              float spiral = sin(an * 3.0 + R * 1.45) * 0.5 + 0.5;
-              float n = texture(uN, vec3(R * 0.48, cos(an) * 0.34, sin(an) * 0.34)).r;
-              float f = texture(uN, vec3(R * 1.65, cos(an) * 0.72, sin(an) * 0.72 + 0.25)).g;
-              float band = smoothstep(2.65, 3.35, R) * smoothstep(12.2, 5.2, R);
-              float dens = band * (0.20 + 1.45 * n * n + 0.55 * f * n + 0.24 * spiral * n);
-              vec3 dirv = normalize(vec3(-c.z, 0., c.x));
+            hits++;                       // every pass through the disc's plane counts, on the gas or not
+            if (R > 3.0 && R < 13. && (hits < 2 || (hits == 2 && h2 > 6.9))) {
+              float w = .7071 / pow(R, 1.5);
+              float an = atan(c.z, c.x);
+              // two copies of the pattern take over from each other, so the shear never winds them up
+              float T0 = 34., f1 = fract(uT / T0), f2 = fract(uT / T0 + .5), k1 = 1. - abs(2. * f1 - 1.);
+              float turb = streaks(R, an - w * 3.8 * (f1 - .5) * T0 - uT * .02) * k1
+                         + streaks(R + 3.7, an - w * 3.8 * (f2 - .5) * T0 + 2.4) * (1. - k1);
+              turb /= sqrt(k1 * k1 + (1. - k1) * (1. - k1));
+              float band = smoothstep(3.0, 3.2, R) * smoothstep(11.5, 5.0, R);
+              float dens = band * clamp(.72 + .9 * turb + .55 * turb * turb, .08, 1.9);
+              vec3 dirv = vec3(-c.z, 0., c.x) / R;
               float be = min(0.85, sqrt(0.5 / max(R - 1., 0.15)));
-              float D = sqrt(1. - be * be) / max(0.22, 1. + be * dot(dirv, normalize(v))) * sqrt(max(0.01, 1. - 1. / R));
-              float temp = pow(3.0 / R, 0.72) * D * 1.18;
-              float bright = pow(D, 2.85) * 1.25 * pow(3.1 / R, 1.42) * uDisc;
-              sum += pass * heat(temp) * dens * bright;
-              pass *= 1. - clamp(0.76 * dens * uDisc, 0., 0.96);
+              float D = sqrt(1. - be * be) / max(0.22, 1. + be * dot(dirv, normalize(v)));
+              float g = D * sqrt(max(0.01, 1. - 1. / R));
+              float seen = g * pow(3.7 / R, .85) * (1. + .12 * turb);
+              float bright = 1.25 * pow(3.7 / R, 1.7) * pow(g, 3.2) * smoothstep(3.0, 3.6, R);
+              sum += pass * heat(seen) * dens * bright * uDisc;
+              pass *= 1. - clamp(1.15 * dens * uDisc, 0., 0.97);
             }
           }
         }
-        // Subtle crisp luminous photon ring hugging r_min ~= 1.5 Rs (impact parameter ~2.598 Rs)
-        if (!in1) {
-          float pr = exp(-pow((minR - 1.52) / 0.085, 2.0));
-          sum += heat(1.35) * pr * 0.42 * (0.45 + 0.55 * uDisc);
-        }
-        vec3 c = in1 ? vec3(0.) : sky(uSky, v) * 0.26;
+        // the sky kept very faint (the exposure is the disc's), softened where the bending stretches it
+        vec3 c = in1 || (length(p) < 6. && dot(p, v) < 0.) ? vec3(0.) : farB(v, .006, .0025, .05) * .7;
         o = vec4(sum + c * pass, 1.);
-      }`.replace("STEPS", ctx.low ? "115" : "185")));
+      }`.replace("STEPS", ctx.low ? "130" : K.tier === 2 ? "240" : "190")));
 
     // Invisible occluder sphere matching the black hole shadow
     const hide = new T.Mesh(new T.SphereGeometry(1.0, 48, 32), new T.MeshBasicMaterial({ colorWrite: false }));
@@ -118,7 +237,7 @@
     front.add(planRib.mesh, trailRib.mesh);
 
     // 3D bodies: Earth-like planet, boiling Star, glowing Clock probe
-    const planet = FX.createEarthGlobe({ radius: 0.52, low: ctx.low, rim: 1.2 });
+    const planet = makeDoomedPlanet(0.52, ctx.low);
     front.add(planet.group);
     const starObj = new K.Star();
     starObj.set({ R: 0.58, K: 5600, gain: 3.4, glow: 0.9, dot: 0, spot: 1, cell: 1.2 });
@@ -128,7 +247,7 @@
     front.add(dot.g);
 
     // Continuous Twin S-shaped Tidal Debris Stream Particles
-    const NS = ctx.low ? 1800 : 3600;
+    const NS = ctx.low ? 2600 : 7000;
     const sg = new T.BufferGeometry();
     const sp = new Float32Array(NS * 3);
     const sc = new Float32Array(NS * 3);
@@ -136,24 +255,30 @@
     sg.setAttribute("position", new T.BufferAttribute(sp, 3));
     sg.setAttribute("aCol", new T.BufferAttribute(sc, 3));
     sg.setAttribute("aSz", new T.BufferAttribute(ss, 1));
+    const sd = new Float32Array(NS * 3);
+    sg.setAttribute("aDir", new T.BufferAttribute(sd, 3));
     const cloud = new T.Points(sg, K.mat({
       transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       uniforms: { uPx: { value: 6 } },
       vertexShader: `
-        in vec3 aCol; in float aSz; uniform float uPx; out vec3 vC;
+        in vec3 aCol, aDir; in float aSz; uniform float uPx; out vec3 vC; out vec2 vDir;
         void main(){
           vC = aCol;
-          vec4 q = viewMatrix * modelMatrix * vec4(position, 1.);
+          vec4 q = viewMatrix * modelMatrix * vec4(position, 1.), q2 = viewMatrix * modelMatrix * vec4(position + aDir * .05, 1.);
           gl_Position = projectionMatrix * q;
-          gl_PointSize = aSz > 0.01 ? clamp(aSz * uPx / max(-q.z, 0.5), 1.4, 22.0) : 0.0;
+          vec4 c2 = projectionMatrix * q2;
+          vec2 a = c2.xy / c2.w - gl_Position.xy / gl_Position.w; a.x *= projectionMatrix[1][1] / projectionMatrix[0][0];
+          vDir = normalize(vec2(a.x, -a.y) + 1e-6);
+          gl_PointSize = aSz > 0.01 ? clamp(aSz * uPx * 3.0 / max(-q.z, 0.5), 2.0, 56.0) : 0.0;
         }`,
       fragmentShader: `
-        in vec3 vC; out vec4 o;
+        in vec3 vC; in vec2 vDir; out vec4 o;
         void main(){
-          float d = length(gl_PointCoord - 0.5) * 2.0;
-          if (d > 1.0) discard;
-          float g = exp(-d * d * 4.2) + 0.25 * (1.0 - d);
-          o = vec4(vC * g, g);
+          vec2 c = (gl_PointCoord - 0.5) * 2.0;
+          float along = dot(c, vDir), across = dot(c, vec2(-vDir.y, vDir.x));
+          float g = exp(-along * along * 4.5 - across * across * 38.) + .12 * exp(-dot(c, c) * 5.);
+          if (dot(c, c) > 1.0 || g < .004) discard;
+          o = vec4(vC * g * .7, g * .7);
         }`,
     }));
     cloud.frustumCulled = false;
@@ -161,6 +286,76 @@
 
     const bits = [];
     let bitCursor = 0;
+    /* the stream: a chain of pieces of the planet, set free together where the tide wins, each then falling on its own
+       path (a small spread of angular momentum and radial speed across the body); the ribbon through them is drawn */
+    const NQ = 220, chain = [];
+    const qPos = new Float32Array(NQ * 6), qData = new Float32Array(NQ * 8), qIdx = [];
+    for (let i = 0; i < NQ - 1; i++) { const a = i * 2; qIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const qg = new T.BufferGeometry();
+    qg.setAttribute("position", new T.BufferAttribute(qPos, 3));
+    qg.setAttribute("aD", new T.BufferAttribute(qData, 4));
+    qg.setIndex(qIdx);
+    const streamU = { uN: u.uN, uT: u.uT };
+    const stream = new T.Mesh(qg, K.mat({
+      transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: streamU,
+      blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+      vertexShader: "in vec4 aD; out vec4 vD; void main(){ vD = aD; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }",
+      fragmentShader: K.NOISE + `
+        in vec4 vD; out vec4 o; uniform float uT;
+        void main(){
+          float l = vD.y, thin = vD.z, seen = vD.w;               // along (-1..1), how thin, frequency ratio seen
+          float n = texture(uN, vec3(l * 2.1, .37, uT * .02)).r, f = texture(uN, vec3(l * 3.1 - uT * .1, vD.x * .22, .6)).b;
+          float x = vD.x + (f - .5) * .9 + (n - .5) * .5;         // ragged edges, a wandering middle
+          float body = 1.35 * exp(-x * x * 4.) * (1. - smoothstep(.7, 1., abs(vD.x))) * (1. - smoothstep(.55, 1., abs(l)));
+          float clump = .5 + 1.7 * smoothstep(.38, .68, texture(uN, vec3(l * 5.4 + .3, vD.x * .18, uT * .04)).r);
+          float outer = smoothstep(.05, .8, l);                   // the far arm spreads out into the disc
+          float heat = clamp(1. - .6 * abs(x) - .25 * thin + .9 * (f - .5), 0., 1.) * mix(1., .55, outer);
+          vec3 c = mix(vec3(.62, .09, .004), vec3(1.35, .46, .045), smoothstep(.2, .7, heat));
+          c = mix(c, vec3(2.3, 1.4, .55), smoothstep(.75, 1., heat) * (1. - outer));
+          // gravitational redshift and beaming: the light falls off steeply and turns deep red
+          float k = smoothstep(.6, 1.02, seen);
+          c = mix(vec3(.62, .018, .0), c, k) * min(2.6, 2.1 * pow(seen, 3.6));
+          float a = clamp(body * clump, 0., 1.) * mix(1., .6, thin) * mix(1., .55, outer) * (.25 + .75 * k);
+          o = vec4(c * a, a * .85 * k);
+        }`,
+    }));
+    stream.frustumCulled = false; stream.visible = false; stream.renderOrder = 3;
+    front.add(stream);
+    function breakUp(c) {
+      chain.length = 0;
+      for (let i = 0; i < NQ; i++) {
+        const l = i / (NQ - 1) * 2 - 1;
+        chain.push({ r: Math.max(1.08, c.r + l * 0.55), phi: c.phi, pr: c.pr + l * 0.040, L: c.L * (1 + l * 0.13), E: c.E, tau: 0, t: 0, light: false });
+      }
+    }
+    const qa = new T.Vector3(), qb = new T.Vector3(), qt = new T.Vector3(), qe = new T.Vector3();
+    function drawStream(cam) {
+      stream.visible = chain.length > 0 && st.what === "planet";
+      if (!stream.visible) return;
+      for (let i = 0; i < NQ; i++) {
+        const p = chain[i], a = chain[Math.max(0, i - 1)], b = chain[Math.min(NQ - 1, i + 1)], l = i / (NQ - 1) * 2 - 1;
+        const at = posOf(p); qa.set(...posOf(a)); qb.set(...posOf(b));
+        qt.subVectors(qb, qa);
+        const gap = qt.length() / 2;
+        qe.set(cam.position.x - at[0], cam.position.y - at[1], cam.position.z - at[2]).normalize();
+        qt.cross(qe).normalize();
+        // the same matter over a longer length makes a narrower stream
+        const thin = K.clamp(1 - Math.sqrt(0.012 / Math.max(gap, 0.005)), 0, 1);
+        const gone = p.r <= 1.03 || a.r <= 1.03 || b.r <= 1.03 || gap > 0.9;
+        // narrow while the pieces are still close together; the far arm fans out only as it is drawn out
+        const w = gone ? 0 : 0.44 * K.clamp(gap / 0.03, 0.4, 1) * (1 - 0.55 * thin) * (l > 0 ? 1 + 3.2 * l * l * K.clamp(thin * 2.5, 0, 1) : 1 - 0.6 * l * l);
+        // frequency seen over frequency sent: the depth in the well and the motion towards or away from the eye
+        const sl = gone ? 0 : P.slow(p.r), be = Math.min(0.75, Math.sqrt(0.5 / Math.max(p.r - 1, 0.2)));
+        const turn = p.L >= 0 ? 1 : -1, toEye = turn * (-Math.sin(p.phi) * qe.x - Math.cos(p.phi) * qe.z);
+        const seen = sl * Math.sqrt(1 - be * be) / Math.max(0.3, 1 - be * toEye * 0.6);
+        for (let s2 = 0; s2 < 2; s2++) {
+          const k = i * 2 + s2, side = s2 ? 1 : -1;
+          qPos[k * 3] = at[0] + qt.x * w * side; qPos[k * 3 + 1] = at[1] + qt.y * w * side; qPos[k * 3 + 2] = at[2] + qt.z * w * side;
+          qData[k * 4] = side; qData[k * 4 + 1] = l; qData[k * 4 + 2] = thin; qData[k * 4 + 3] = seen;
+        }
+      }
+      qg.attributes.position.needsUpdate = true; qg.attributes.aD.needsUpdate = true;
+    }
     let core = null, trailN = 0;
     const trailBuf = new Float32Array(NP * 3);
 
@@ -195,7 +390,7 @@
     }
 
     function clearBits() {
-      bits.length = 0; bitCursor = 0;
+      bits.length = 0; bitCursor = 0; chain.length = 0; stream.visible = false;
       ss.fill(0);
       sg.attributes.aSz.needsUpdate = true;
     }
@@ -220,7 +415,7 @@
             E: c.E,
             tau: 0, t: 0, light: false,
           },
-          yOff: (Math.random() - 0.5) * bRad * 0.8,
+          yOff: (Math.random() - 0.5) * (Math.random() + 0.15) * bRad * 0.55,
           vy: (Math.random() - 0.5) * 0.08,
           kind: isPlanet ? (kind < 0.25 ? "atmo" : kind < 0.72 ? "magma" : "core") : "star",
           sz: 0.75 + Math.random() * 1.45,
@@ -247,7 +442,9 @@
       ctx.refresh();
     }
 
-    S.ready = Promise.all([milk().then((t) => { u.uSky.value = t; }), planet.ready]);
+    const mw = K.map("sky_mw", { linear: true, sizes: ["2k", "4k"] });
+    u.uSky.value = mw;
+    S.ready = Promise.all([mw.userData.ready, starSky(K.tier === 0 ? 2048 : 4096).then((t) => { u.uStar.value = t; if (K.touch) K.touch(); }), planet.ready]);
     predict();
     // Auto-start dramatic planetary tidal disruption immediately upon opening!
     go();
@@ -391,6 +588,7 @@
             trailN++;
             trailRib.setPoints(trailBuf, trailN, false);
           }
+          for (let i = 0; i < chain.length; i++) if (chain[i].r > 1.01) P.ride(chain[i], h);
           for (let i = 0; i < bits.length; i++) {
             const b = bits[i];
             if (b.s.r > 0.92) {
@@ -403,10 +601,10 @@
 
         // Continuous tidal stripping once inside 1.35 * Roche radius (when Roche > 1 Rs)
         if ((st.what === "planet" || st.what === "star") && W.at > 1.0 && core.r > 1.05 && core.r < W.at * 1.35) {
-          if (!st.torn && core.r < W.at * 1.05) { st.torn = true; ctx.refresh(); }
+          if (!st.torn && core.r < W.at * 1.05) { st.torn = true; if (st.what === "planet") breakUp(core); ctx.refresh(); }
           const intensity = K.clamp((W.at * 1.35 - core.r) / (W.at * 0.85), 0.15, 1.8);
-          st.shedAcc += dt * (ctx.low ? 150 : 280) * intensity;
-          const emit = Math.min(48, Math.floor(st.shedAcc));
+          st.shedAcc += dt * (ctx.low ? 260 : 620) * intensity;
+          const emit = Math.min(96, Math.floor(st.shedAcc));
           if (emit > 0) { st.shedAcc -= emit; spawnTidalParticles(core, emit, intensity); }
         }
         if (core.r <= 1 && !st.said) { st.said = true; ctx.sound.thud(0.5); ctx.refresh(); }
@@ -424,14 +622,17 @@
         ? K.clamp((W.at * 1.45 - c.r) / (W.at * 0.75), 0, 1)
         : 0;
       const shrink = st.torn ? Math.max(0.28, K.clamp((c.r - 1.0) / Math.max(2.0, W.at * 0.6), 0.25, 1.0)) : 1.0;
-      const sq = 1.0 / Math.sqrt(stretch);
+      // once torn, the body that is left is smaller and rounder: the length is in the stream
+      const long = st.torn && st.what === "planet" ? Math.min(stretch, 1.6) : stretch;
+      const sq = 1.0 / Math.sqrt(long);
 
       planet.group.visible = show && st.what === "planet";
       if (planet.group.visible) {
         planet.group.position.copy(bodyPos);
         planet.group.rotation.set(0, c.phi, 0);
-        planet.group.scale.set(stretch * shrink, sq * shrink, sq * shrink);
-        planet.setSun(new T.Vector3(-q[0], 2.5, -q[2]));
+        const left = st.torn ? Math.min(shrink, K.clamp(1 - (W.at * 1.05 - c.r) / (W.at * 0.45), 0.9, 1)) : shrink;
+        planet.group.scale.set(long * left, sq * left, sq * left);
+        planet.setSun(new T.Vector3(-q[0], 0.35 * c.r, -q[2]));
         planet.setMelt(melt);
         planet.update(t);
       }
@@ -455,25 +656,33 @@
         const b = bits[i];
         if (b.s.r <= 1.02) { ss[i] = 0; continue; }
         const p2 = posOf(b.s);
+        // the way it is moving: radial part pr, angular part L / r
+        const cs = Math.cos(b.s.phi), sn = Math.sin(b.s.phi), vr = b.s.pr || 0, vt = (b.s.L || 0) / Math.max(1, b.s.r);
+        sd[i * 3] = cs * vr - sn * vt; sd[i * 3 + 1] = 0; sd[i * 3 + 2] = -sn * vr - cs * vt;
         sp[i * 3] = p2[0]; sp[i * 3 + 1] = b.yOff; sp[i * 3 + 2] = p2[2];
         const red = P.slow(b.s.r);
         const heat = K.clamp((10.0 - b.s.r) / 6.5, 0, 1);
         if (b.kind === "atmo") {
-          sc[i * 3] = (0.28 + heat * 1.1) * red;
-          sc[i * 3 + 1] = (0.78 + heat * 0.4) * red;
-          sc[i * 3 + 2] = (1.65 - heat * 0.7) * red;
+          // thin outer gas, stripped first
+          sc[i * 3] = (0.16 + heat * 0.42) * red;
+          sc[i * 3 + 1] = (0.24 + heat * 0.2) * red;
+          sc[i * 3 + 2] = (0.42 - heat * 0.2) * red;
         } else if (b.kind === "magma") {
-          sc[i * 3] = (1.45 + heat * 0.8) * red;
-          sc[i * 3 + 1] = (0.35 + heat * 0.85) * red;
-          sc[i * 3 + 2] = (0.08 + heat * 0.65) * red;
+          sc[i * 3] = (0.62 + heat * 0.55) * red;
+          sc[i * 3 + 1] = (0.10 + heat * 0.34) * red;
+          sc[i * 3 + 2] = (0.012 + heat * 0.18) * red;
         } else {
-          sc[i * 3] = (1.95 + heat * 0.4) * red;
-          sc[i * 3 + 1] = (1.15 + heat * 0.6) * red;
-          sc[i * 3 + 2] = (0.45 + heat * 0.95) * red;
+          sc[i * 3] = (1.05 + heat * 0.35) * red;
+          sc[i * 3 + 1] = (0.52 + heat * 0.42) * red;
+          sc[i * 3 + 2] = (0.15 + heat * 0.5) * red;
         }
         ss[i] = b.sz * (0.65 + 0.55 * heat);
       }
+      // for a planet the stream is the ribbon; loose sparks stay only for a star's gas
+      cloud.visible = st.what !== "planet";
+      drawStream(cam);
       sg.attributes.position.needsUpdate = true;
+      sg.attributes.aDir.needsUpdate = true;
       sg.attributes.aCol.needsUpdate = true;
       sg.attributes.aSz.needsUpdate = true;
       cloud.material.uniforms.uPx.value = (cam.__h || 720) * 0.025;
@@ -492,47 +701,41 @@
   }
 
   /* ---------- wormhole: 3D spherical lensing portal + textbook embedding funnel ---------- */
-  function farSky() {
-    const W = 1024, H = 512, d = new Uint8Array(W * H * 4), r = K.rng(77);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const la = (y / H - 0.5) * Math.PI, lo = x / W * 2 * Math.PI, c = Math.cos(la);
-      const X = c * Math.cos(lo), Y = Math.sin(la), Z = c * Math.sin(lo);
-      let a = 0, b = 0, f = 1.6, k = 0.5;
-      for (let i = 0; i < 4; i++) {
-        a += k * K.noise(X * f + 40, Y * f + 40, Z * f + 40);
-        b += k * (1 - Math.abs(K.noise(X * f + 90, Y * f + 60, Z * f + 30)) * 2);
-        f *= 2.1; k *= 0.5;
-      }
-      const band = Math.exp(-((Y + 0.32 * X) ** 2) * 5.2);
-      const n = K.clamp(a * 1.55 + 0.38, 0, 1) * (0.35 + band);
-      const m = K.clamp(b - 0.40, 0, 1) * band;
-      const i = (y * W + x) * 4;
-      d[i] = K.clamp(14 + 165 * n * n + 190 * m, 0, 255);
-      d[i + 1] = K.clamp(22 + 125 * n * n * 0.85 + 75 * m + 75 * n * band, 0, 255);
-      d[i + 2] = K.clamp(42 + 215 * n * (1 - 0.35 * m), 0, 255);
-      d[i + 3] = 255;
-    }
-    for (let s = 0; s < 5800; s++) {
-      const z = r() * 2 - 1, y = Math.floor((Math.asin(z) / Math.PI + 0.5) * H), x = Math.floor(r() * W);
-      const b = 95 + 160 * r() ** 3, i = (Math.min(H - 1, y) * W + x) * 4, h = r();
-      d[i] = Math.max(d[i], b * (h < 0.5 ? 1 : 0.72));
-      d[i + 1] = Math.max(d[i + 1], b * 0.88);
-      d[i + 2] = Math.max(d[i + 2], b * (h < 0.5 ? 0.72 : 1));
-    }
-    const t = new T.DataTexture(d, W, H);
-    t.wrapS = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true;
-    return t;
+  /* a small ship for the diagram: hull, crew ring, dish, radiator panels and a lit nozzle */
+  function makeCraft() {
+    const g = new T.Group();
+    const mat = (col, glow) => K.mat({
+      uniforms: { uC: { value: new T.Vector3(...col) }, uG: { value: glow || 0 } },
+      vertexShader: "out vec3 n, e; out vec2 vU; void main(){ vU = uv; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); e = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: "in vec3 n, e; in vec2 vU; out vec4 o; uniform vec3 uC; uniform float uG; void main(){ vec3 N = normalize(n), V = normalize(e), S = normalize(vec3(.6, .7, .4)); float d = max(dot(N, S), 0.), sp = pow(max(dot(N, normalize(S + V)), 0.), 40.); float seam = step(.05, fract(vU.y * 9.)) * step(.04, fract(vU.x * 12.)); o = vec4(uC * (.14 + 1.15 * d) * (.75 + .25 * seam) + sp * .8 + uC * uG, 1.); }",
+    });
+    const hull = mat([0.62, 0.64, 0.68]), dark = mat([0.07, 0.09, 0.16]), gold = mat([0.75, 0.48, 0.16]);
+    const add = (geo, m, x, y, z, rx, rz) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx || 0, 0, rz || 0); g.add(o); };
+    add(new T.CylinderGeometry(0.055, 0.055, 0.5, 20), hull, 0, 0, 0);
+    add(new T.ConeGeometry(0.055, 0.13, 20), hull, 0, 0.315, 0);
+    add(new T.TorusGeometry(0.19, 0.035, 12, 40), hull, 0, 0.06, 0, Math.PI / 2);
+    add(new T.BoxGeometry(0.36, 0.012, 0.014), gold, 0, 0.06, 0);
+    add(new T.BoxGeometry(0.014, 0.012, 0.36), gold, 0, 0.06, 0);
+    add(new T.BoxGeometry(0.5, 0.17, 0.006), dark, 0, -0.14, 0);
+    add(new T.CylinderGeometry(0.075, 0.075, 0.09, 20), gold, 0, -0.2, 0);
+    add(new T.CylinderGeometry(0.035, 0.07, 0.08, 20), dark, 0, -0.29, 0);
+    add(new T.CircleGeometry(0.052, 20), mat([0.5, 0.8, 1.6], 2.5), 0, -0.332, 0, Math.PI / 2);
+    g.rotation.set(0.35, 0, -1.0);
+    return g;
   }
 
   function buildWorm(ctx) {
     const back = new T.Scene(), front = new T.Scene();
     const S = { back, front, expo: 1.06, bloom: 0.09, labels: [], fade: 1 };
     const st = { mode: "embed", l: 6.0, a: 0.55, m: 0.42, fly: 0 };
-    const u = { uInv: ctx.inv, uA: { value: null }, uB: { value: farSky() }, uL: { value: 6 }, uW: { value: new T.Vector3(1, 0.55, 0.42) } };
+    const skyMap = K.map("sky_mw", { linear: true, sizes: ["2k", "4k"] }), stars0 = new T.DataTexture(new Uint8Array(4), 1, 1); stars0.needsUpdate = true;
+    // through the middle of the mouth one looks towards +x: put the bright heart of the Milky Way there
+    const turnB = new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), new T.Vector3(-0.0549, -0.4838, 0.8734))));
+    const u = { uInv: ctx.inv, uSky: { value: skyMap }, uStar: { value: stars0 }, uTurn: { value: skyTurn() }, uTurnB: { value: turnB }, uL: { value: 6 }, uW: { value: new T.Vector3(1, 0.55, 0.42) } };
 
     // 1) Raytraced spherical wormhole portal (James, von Tunzelmann, Franklin & Thorne 2015)
-    const portalQuad = quad(u, `
-      uniform sampler2D uA, uB; uniform float uL; uniform vec3 uW;
+    const portalQuad = quad(u, FAR + `
+      uniform mat3 uTurnB; uniform float uL; uniform vec3 uW;
       vec2 worm(float l){
         float q = abs(l) - uW.y;
         if (q <= 0.) return vec2(uW.x, 0.);
@@ -561,16 +764,19 @@
         vec3 up = vec3(0., 0., -1.) * s + side * c;
         float k = l > 0. ? p : -p;
         vec3 q = ur * k + up * (B / w.x);
-        vec3 col = l > 0. ? sky(uA, vec3(q.z, q.y, q.x)) : sky(uB, vec3(q.z, q.y, q.x)) * 1.45;
+        vec3 w3 = normalize(vec3(q.z, q.y, q.x));
+        // our side: the real sky; the far side is nobody's to know: the same stars turned another way and warmer (chosen)
+        vec3 col = l > 0. ? far(w3, 1.) * 2.2 : far(transpose(uTurn) * (uTurnB * w3), 1.) * vec3(17., 11., 8.) + vec3(.030, .022, .052);
         // Subtle luminous Einstein rim right on the photon transition around the throat
-        float rim = exp(-pow(abs(B - uW.x * 1.03) / 0.14, 2.0));
-        col += vec3(0.45, 0.82, 1.35) * rim * (crossed ? 0.35 : 0.15);
+        float rim = exp(-pow(abs(B - uW.x * 1.015) / 0.045, 2.0));
+        col += vec3(0.45, 0.82, 1.35) * rim * (crossed ? 0.22 : 0.12);
         o = vec4(col, 1.);
       }`.replace("STEPS", ctx.low ? "170" : "280"));
     back.add(portalQuad);
 
     // Stars behind the embedding diagram
-    const embStars = K.stars(ctx.low ? 2200 : 4200, 31);
+    const embStars = K.sky ? K.sky() : K.stars(ctx.low ? 2200 : 4200, 31);
+    if (K.sky) { embStars.rotation.set(1.1, 2.2, 0.4); embStars.material.uniforms.uK.value = 0.6; embStars.material.uniforms.uMW.value = 0.35; }
     back.add(embStars);
 
     // 2) Textbook Flamm / Morris–Thorne curved spacetime embedding diagram
@@ -601,6 +807,10 @@
           float gp = abs(fract(vUv.x * 24.0) - 0.5);
           float gl = abs(fract(vUv.y * 22.0) - 0.5);
           float line = smoothstep(0.06, 0.012, min(gp, gl));
+          vec2 sub = abs(fract(vUv * vec2(96.0, 88.0)) - 0.5);
+          float fine = smoothstep(0.09, 0.02, min(sub.x, sub.y)) * 0.11;
+          vec3 nn = normalize(cross(dFdx(vP), dFdy(vP)));
+          float skin = pow(1.0 - abs(dot(nn, normalize(vE))), 3.0) * 0.22;
           // Color grades from Milky Way gold-blue (top sheet) -> cyan throat -> deep violet (lower sheet)
           float throat = exp(-l * l * 22.0);
           vec3 topC = vec3(0.32, 0.72, 1.45);
@@ -609,7 +819,7 @@
           col = mix(col, vec3(0.35, 1.75, 1.65), throat * 0.85);
           float pulse = 0.65 + 0.35 * sin(vUv.y * 28.0 - uT * 2.2);
           float fade = smoothstep(1.0, 0.68, abs(l));
-          float alpha = (0.08 + 0.68 * line * pulse + 0.32 * throat) * fade;
+          float alpha = (0.045 + 0.68 * line * pulse + fine + skin + 0.32 * throat) * fade;
           o = vec4(col * alpha, alpha);
         }`,
     }));
@@ -628,10 +838,7 @@
     rays.forEach((r) => embGroup.add(r.mesh));
 
     // Spacecraft position beacon riding the curved funnel
-    const craftMarker = new T.Mesh(
-      new T.SphereGeometry(0.18, 24, 18),
-      K.mat({ uniforms: {}, vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "out vec4 o; void main(){ o = vec4(2.2, 1.75, 0.7, 1.); }" })
-    );
+    const craftMarker = makeCraft();
     embGroup.add(craftMarker);
 
     function rebuildEmbed() {
@@ -675,7 +882,7 @@
     }
     rebuildEmbed();
 
-    S.ready = milk().then((t) => { u.uA.value = t; });
+    S.ready = Promise.all([skyMap.userData.ready, starSky(K.tier === 0 ? 2048 : 4096).then((t) => { u.uStar.value = t; if (K.touch) K.touch(); })]);
     S.controls = () => [
       {
         type: "seg", label: L("Chế độ hiển thị", "View mode"),

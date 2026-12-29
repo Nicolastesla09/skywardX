@@ -19,7 +19,7 @@
     window.LabCosmosFlight,
   ].filter(Boolean);
 
-  const low = Q.has("low") || matchMedia("(pointer: coarse)").matches || (navigator.deviceMemory || 8) < 4;
+  const low = K.tier === 0;
   let lang = Q.get("lang") || store.get("skyward_lang_v1") || "vi";
   if (lang !== "en") lang = "vi";
 
@@ -42,7 +42,7 @@
   const lifeHref = (id) => (id === "star" ? "./index.html?life=1" : "./films.html?film=" + id + "&from=lab");
 
   const S = { yaw: 0, pitch: 0, zoom: 1, yawCur: 0, pitchCur: 0, zoomCur: 1, cur: null, set: null, t: 0, frames: 0 };
-  let cam3 = null, last = 0, slow = 0, badFrames = 0, goodFrames = 0, job = 0;
+  let cam3 = null, last = 0, slow = 0, job = 0;
 
   const Snd = {
     c: null,
@@ -334,6 +334,7 @@
       );
       if (v.floor != null) c.position.y = Math.max(v.floor, c.position.y);
       c.lookAt(atCur);
+      c.__d = camDistCur; // where the camera gathers frames from
     }
     camSnap = false;
     c.updateProjectionMatrix();
@@ -504,6 +505,7 @@
     inset();
 
     if (S.set.customDraw && S.set.customDraw(cam3, dt, S.t)) {
+      cam3.reset();
       labels();
       return;
     }
@@ -512,32 +514,16 @@
     labels();
   }
 
-  // Hysteresis adaptive quality guard with sharp floor 0.72 (never degrades to blocky 0.4!)
+  // the camera's guard keeps the frame rate: smaller pictures first, then a lower tier (kit.js)
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     if (!S.set || document.hidden) return;
+    cam3.tune(dt);
     draw(dt);
     if (S.frames++ % 3 === 0) numbers();
     slow = K.mix(slow || dt, dt, 0.05);
-    if (!Q.has("fixed")) {
-      if (slow > 0.045) {
-        badFrames++; goodFrames = 0;
-        if (badFrames > 60 && cam3.q > 0.72) {
-          cam3.q = Math.max(0.72, cam3.q * 0.90);
-          badFrames = 0; size();
-        }
-      } else if (slow < 0.019) {
-        goodFrames++; badFrames = 0;
-        if (goodFrames > 90 && cam3.q < 1.0) {
-          cam3.q = Math.min(1.0, cam3.q * 1.08);
-          goodFrames = 0; size();
-        }
-      } else {
-        badFrames = goodFrames = 0;
-      }
-    }
     S.ms = slow * 1000;
   }
 
@@ -639,7 +625,6 @@
     try {
       if (!cam3) {
         cam3 = new K.Camera($("view"), low);
-        cam3.q = low ? 0.85 : 1.0;
         size();
       }
       const s = e.made || (e.made = e.build(ctx));
@@ -649,7 +634,7 @@
       S.cur = e; S.set = s;
       S.yaw = S.pitch = S.yawCur = S.pitchCur = 0;
       S.zoom = S.zoomCur = 1;
-      camSnap = true; badFrames = goodFrames = 0;
+      camSnap = true;
       const q = new URLSearchParams(location.search);
       q.set("exp", e.id);
       history.replaceState(null, "", "?" + q);

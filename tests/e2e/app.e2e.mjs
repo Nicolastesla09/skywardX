@@ -5110,7 +5110,7 @@ for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) test("SKY-176: the f
       await page.click("#btn-full"); await page.click("#full-exit"); assert.ok(await page.isVisible("#panel"), "the exit button leaves");
       // a story opens the full view by itself, and its captions leave the scene free
       await page.locator("#ctl button", { hasText: "Hear the story" }).click(); await page.waitForFunction(() => document.body.classList.contains("full") && !document.getElementById("narration").hidden);
-      await page.waitForFunction(() => document.body.classList.contains("idle"), null, { timeout: 30000 }); await page.waitForTimeout(600);
+      await page.waitForFunction(() => document.body.classList.contains("idle") && document.getElementById("nar-bar").getBoundingClientRect().height < 1, null, { timeout: 30000 }); // the bar has folded away, however slow the machine
       const share = await page.evaluate(() => (innerHeight - document.getElementById("narration").getBoundingClientRect().top) / innerHeight); assert.ok(share > 0 && share < (h > w ? 0.3 : 0.38), w + "x" + h + " captions take " + share);
       await page.keyboard.press("Escape"); await page.waitForTimeout(700);
       const clear = await page.evaluate(() => { const a = document.getElementById("narration").getBoundingClientRect(), p = document.getElementById("panel").getBoundingClientRect(); return { story: window.LAB.ctx.narration.state.active, over: a.left < p.right - 1 && p.left < a.right - 1 && a.top < p.bottom - 1 && p.top < a.bottom - 1 }; }); assert.deepEqual(clear, { story: true, over: false }, w + "x" + h + " docked captions");

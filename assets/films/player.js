@@ -3,14 +3,14 @@
 (function () {
   "use strict";
   const T = window.THREE, K = window.FilmKit, ST = window.FilmStoryTime, $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
-  const FILMS = [window.FilmUniverse, window.FilmSun, window.FilmEarth, window.FilmCollide].filter(Boolean), touch = matchMedia("(pointer: coarse)").matches, low = Q.has("low") || touch || (navigator.deviceMemory || 8) < 4;
+  const FILMS = [window.FilmUniverse, window.FilmSun, window.FilmEarth, window.FilmCollide].filter(Boolean), low = K.tier === 0;
   const NAR_KEY = "skyward_lab_nar_mode", MODES = ["vi", "en", "both"], body = document.body;
   let lang = Q.get("lang") || store.get("skyward_lang_v1") || "vi"; if (lang !== "en") lang = "vi";
   let mode = MODES.includes(store.get(NAR_KEY)) && !Q.has("lang") ? store.get(NAR_KEY) : lang;
   const say = (o) => (o ? o[lang] : "");
   const TX = { vi: { h: "Vòng đời", lab: "Về phòng thí nghiệm", back: "Về SkywardX", all: "Các vòng đời khác", play: "Phát", pause: "Tạm dừng", prev: "Chương trước", next: "Chương sau", words: "Kể chuyện", sound: "Tắt tiếng", unmute: "Bật tiếng", narLang: "Ngôn ngữ kể chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", seek: "Thời điểm trong phim", load: "Đang dựng cảnh…", fail: "Máy này không mở được cảnh 3D.", fly: "Bay thử", flyLong: "Bay thử trên mặt đất thời này", kind: { obs: "Đo được", mod: "Mô hình khoa học", hyp: "Giả thuyết" }, about: "khoảng", min: "phút" },
     en: { h: "Life cycles", lab: "Back to the lab", back: "Back to SkywardX", all: "Other life cycles", play: "Play", pause: "Pause", prev: "Previous chapter", next: "Next chapter", words: "Story", sound: "Mute", unmute: "Unmute", narLang: "Story language", full: "Full screen", exit: "Leave full screen", seek: "Moment in the film", load: "Building the scene…", fail: "This device cannot open the 3D scene.", fly: "Fly there", flyLong: "Fly over the ground of this time", kind: { obs: "Measured", mod: "Scientific model", hyp: "Hypothesis" }, about: "about", min: "min" } };
-  const X = () => TX[lang], S = { t: 0, s: 0, on: false, film: null, set: null, yaw: 0, pitch: 0, zoom: 1, calm: 0, story: store.get("skyward_film_words") !== "0" }; let cam3 = null, last = 0, slow = 0, count = 0, job = 0;
+  const X = () => TX[lang], S = { t: 0, s: 0, on: false, film: null, set: null, yaw: 0, pitch: 0, zoom: 1, calm: 0, story: store.get("skyward_film_words") !== "0" }; let cam3 = null, last = 0, job = 0;
 
   /* sound: a slow chord of tones, air, and a deep blow at the great moments; nothing is recorded */
   const Snd = { on: store.get("skyward_film_sound") !== "0", c: null,
@@ -57,7 +57,7 @@
   /* ---------- the camera ---------- */
   const at = new T.Vector3(), dir = new T.Vector3(), tmp = new T.Vector3(), eu = new T.Euler(), qt = new T.Quaternion(), tags = [];
   /* v: { dist, yaw, pitch, fov, at, min, max, roll }; the hand adds to it */
-  function view(v) { const c = cam3.cam; if (v.frame) { c.position.set(...v.at); eu.set(K.clamp(v.pitch + S.pitch, -1.2, 1.5), v.yaw + S.yaw, 0, "YXZ"); c.quaternion.copy(v.frame).multiply(qt.setFromEuler(eu)); c.fov = K.clamp((v.fov || 60) * Math.sqrt(S.zoom) * (cam3.w < cam3.h ? 1.15 : 1), 20, 95); c.near = v.nearPlane; c.far = v.far; c.updateProjectionMatrix(); c.updateMatrixWorld(true); return; } const tall = Math.max(1, 0.92 / (cam3.w / cam3.h)), d = K.clamp(v.dist * S.zoom * (v.near ? 1 : Math.min(tall, 1.75)), v.min || 0, v.max || 1e9), p = K.clamp(v.pitch + S.pitch, -1.5, 1.5), y = v.yaw + S.yaw; at.set(...(v.at || [0, 0, 0])); if (v.at && tall > 1 && !v.near) at.multiplyScalar(1 / tall); dir.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); c.position.copy(at).addScaledVector(dir, d); c.up.set(0, 1, 0); c.lookAt(at); if (v.roll) c.rotateZ(v.roll); c.fov = v.fov || 45; c.near = v.nearPlane || Math.max(1e-3, d * 0.004); c.far = v.far || d * 60 + 400; c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
+  function view(v) { const c = cam3.cam; if (v.frame) { c.__d = 0; c.position.set(...v.at); eu.set(K.clamp(v.pitch + S.pitch, -1.2, 1.5), v.yaw + S.yaw, 0, "YXZ"); c.quaternion.copy(v.frame).multiply(qt.setFromEuler(eu)); c.fov = K.clamp((v.fov || 60) * Math.sqrt(S.zoom) * (cam3.w < cam3.h ? 1.15 : 1), 20, 95); c.near = v.nearPlane; c.far = v.far; c.updateProjectionMatrix(); c.updateMatrixWorld(true); return; } const tall = Math.max(1, 0.92 / (cam3.w / cam3.h)), d = K.clamp(v.dist * S.zoom * (v.near ? 1 : Math.min(tall, 1.75)), v.min || 0, v.max || 1e9), p = K.clamp(v.pitch + S.pitch, -1.5, 1.5), y = v.yaw + S.yaw; at.set(...(v.at || [0, 0, 0])); if (v.at && tall > 1 && !v.near) at.multiplyScalar(1 / tall); dir.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); c.position.copy(at).addScaledVector(dir, d); c.up.set(0, 1, 0); c.lookAt(at); c.__d = d; if (v.roll) c.rotateZ(v.roll); c.fov = v.fov || 45; c.near = v.nearPlane || Math.max(1e-3, d * 0.004); c.far = v.far || d * 60 + 400; c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
   function chapter(t) { const C = S.film.chapters; let i = 0; while (i + 1 < C.length && C[i + 1][0] <= t) i++; return i; }
 
   /* ---------- clock, captions, time line ---------- */
@@ -115,6 +115,8 @@
   function loop(now) {
     requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; if (!S.set || document.hidden) return; const was = S.t;
     S.s += S.on ? dt : dt * 0.25; // the gas and the seas keep a little life while paused
+    if (Q.has("fixed") && !S.on) S.s = S.t; // the same moment gives the same picture
+    else cam3.tune(dt, S.set.gas); // before drawing: a change of size clears the canvas
     if (S.on && !scrub) {
       if (S.story && telling()) S.t = follow.step(S.t, dt);
       else { S.t = Math.min(S.film.dur, S.t + dt); if (S.t >= S.film.dur) play(false); }
@@ -122,7 +124,6 @@
     }
     if (S.on && now > S.calm && !held()) body.classList.add("idle");
     draw(); Snd.frame(Object.assign({ bright: 0.4, air: 0.2, key: 1 }, S.film.mood ? S.film.mood(S.t) : null), S.story && telling() && engine.state.speech);
-    if (!Q.has("fixed")) { slow = K.mix(slow || dt, dt, 0.04); if (++count > 70) { const c = cam3; if (slow > 0.030 && c.q > 0.45) { c.q = Math.max(0.45, c.q * 0.84); count = 0; size(); } else if (slow > 0.030 && S.set.gas && S.set.gas.steps > 24) { S.set.gas.steps -= 6; count = 0; } } }
     if (window.FILMS) window.FILMS.frames++;
   }
   function size() { if (cam3) cam3.size(innerWidth, innerHeight, devicePixelRatio || 1); }

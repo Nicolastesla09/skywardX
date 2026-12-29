@@ -40,6 +40,8 @@
       cell: mix(mix(mix(11, 7, cool), 15, hot), 1.7, giant), contrast: mix(mix(.27, .07, hot), .42, giant),
       limb: mix(mix(.62, .42, hot), .8, giant), spot: (1 - giant) * smooth(6600, 3600, T), flare: (1 - giant) * smooth(4300, 3300, T),
       fuzz: .085 * giant * giant, corona: mix(mix(.65, 1.15, hot), .35, giant), shell: smooth(1.5, 2.6, lr),
+      /* so that the cool giants differ: sup, the enormous ones with a few vast cells; calm, the helium-burning ones */
+      sup: smooth(2.25, 2.85, lr) * giant, calm: m.stage === "heb" ? giant * smooth(0, .1, m.k) * (1 - smooth(.9, 1, m.k)) * (1 - smooth(2.25, 2.85, lr)) : 0,
       cloud: 0, disk: 0, jet: 0, starA: 1, neb: 0, nebR: 0, sn: 0, snR: 0, flash: 0, rem: 0, remA: 0, sunA: 1,
     };
     if (m.stage === "pms") {
@@ -87,13 +89,17 @@ uniform sampler2D tN, tC;
 uniform vec2 uC; uniform float uU, uT;
 uniform vec3 uCol;
 uniform float uR, uCell, uCon, uLimb, uSpot, uFlare, uFuzz, uCor, uHot, uGiant, uShell, uCloud, uDisk, uJet, uStarA,
-uNeb, uNebR, uSn, uSnR, uFlash, uRem, uRemA;
+uNeb, uNebR, uSn, uSnR, uFlash, uRem, uRemA, uMap, uSup, uCalm;
+uniform sampler2D tG;
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); vec2 uv = i.xy + vec2(37.,17.)*i.z + f.xy;
 vec2 rg = texture2D(tN, (uv+.5)/256.).yx; return mix(rg.x, rg.y, f.z); }
 float fbm(vec3 p){ return .5*n3(p) + .25*n3(p*2.03) + .125*n3(p*4.01) + .0625*n3(p*8.05); }
 float ridge(vec3 p){ float a = 1.-abs(2.*n3(p)-1.), b = 1.-abs(2.*n3(p*2.1)-1.), c = 1.-abs(2.*n3(p*4.3)-1.); return a*a*.55 + b*b*.3 + c*c*.15; }
 vec3 cells(vec3 n, float f){ vec3 w = n*n; w *= w; w /= (w.x+w.y+w.z); float s = f/16.;
 return texture2D(tC, n.yz*s).rgb*w.x + texture2D(tC, n.zx*s+.37).rgb*w.y + texture2D(tC, n.xy*s+.71).rgb*w.z; }
+/* a star-in-a-box convection run on a map of the globe: three moments of it in the three channels */
+float gmap(vec3 q){ vec2 uv = vec2(atan(q.x, q.z)/6.2831853+.5, .5-asin(clamp(q.y,-1.,1.))/3.14159265); vec3 s = texture2D(tG, uv).rgb;
+vec3 k = .5+.5*cos(6.2831853*(uT/48.+vec3(0.,.3333,.6667))); k *= k; return dot(s, k)/(k.x+k.y+k.z); }
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 vec3 space(vec2 p){
 vec3 c = vec3(.006,.008,.018);
@@ -120,6 +126,14 @@ if (uGiant > .01) { /* a few very large convection cells, soft, lopsided */
 vec3 qq = q + w*.55;
 float a = fbm(qq*1.45 + uT*.028), b = fbm(qq*3.4 - uT*.05 + 3.), c = n3(q*11. + w*3. + uT*.12);
 float g = (a - .47)*3.0 + (b - .47)*1.15 + (c - .5)*.25;
+if (uMap > .5) { /* red giants: many cells; the enormous ones: a few, vast and lopsided */
+float m1 = gmap(normalize(q + w*.10)), m2 = gmap(normalize(q.zxy*vec3(1.,-1.,1.) + w*.08));
+float m = mix((m1 + m2 - 1.04)*.95 + (n3(q*3.1 + w) - .5)*.55, (m1 - .52)*1.35 + (n3(q*2.2 - w) - .5)*.3, uSup);
+g = m + (b - .47)*.7 + (c - .5)*.18;
+}
+if (uCalm > .001) { /* helium burners have settled: smaller, quieter cells */
+vec3 h = cells(normalize(q + w*.09), 5.2); g = mix(g, (h.g - .38)*.9 + (b - .47)*1.2, uCalm*.8);
+}
 v += g*(.25 + .75*uGiant)*smoothstep(0., .35, uGiant); hi = mix(hi, smoothstep(.2, .75, g), uGiant);
 }
 float blue = smoothstep(.72, .98, uCol.b);
@@ -329,6 +343,38 @@ gl_FragColor = vec4(col, 1.);
   let tex = null;
 
 
+  /* The giants' surface, baked by tools/films/bake-sun-giant.py (about 1.6 MB), fetched only when a cool giant is
+     first shown. Until it is there, or if it cannot be had, the procedural face stays. */
+  const GIANT = "./assets/films/data/hd/sun-giant.vol";
+  let giantMap = null;   // promise of a 512 x 256 RGBA map
+  function loadGiant() {
+    if (!giantMap) giantMap = (async () => {
+      const get = async (u) => { const r = await global.fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r; };
+      const meta = await (await get(GIANT + ".json")).json();
+      let buf = new Uint8Array(await (await get(GIANT + ".gz")).arrayBuffer());
+      if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new global.Response(new global.Blob([buf]).stream().pipeThrough(new global.DecompressionStream("gzip"))).arrayBuffer());
+      const [W, H, D] = meta.size, out = new Uint8Array(512 * 256 * 4);
+      if (buf.length < W * H * D) throw new Error("short volume");
+      for (let y = 0; y < 256; y++) {
+        const fy = clamp((y + .5) * H / 256 - .5, 0, H - 1), y0 = fy | 0, y1 = Math.min(H - 1, y0 + 1), ty = fy - y0;
+        for (let x = 0; x < 512; x++) {
+          const fx = ((x + .5) * W / 512 - .5 + W) % W, x0 = fx | 0, x1 = (x0 + 1) % W, tx = fx - x0, o = (y * 512 + x) * 4;
+          for (let c = 0; c < 3; c++) { const b = ((c * D / 3) | 0) * W * H; out[o + c] = mix(mix(buf[b + y0 * W + x0], buf[b + y0 * W + x1], tx), mix(buf[b + y1 * W + x0], buf[b + y1 * W + x1], tx), ty); }
+          out[o + 3] = 255;
+        }
+      }
+      /* what ALMA and the VLTI see is soft: a few wide blobs, no sharp lanes. Blur the run, then restore its range */
+      const line = new Float32Array(512);
+      for (let c = 0; c < 3; c++) for (let pass = 0; pass < 2; pass++) {
+        for (let y = 0; y < 256; y++) { for (let x = 0; x < 512; x++) line[x] = out[(y * 512 + x) * 4 + c]; for (let x = 0; x < 512; x++) { let a = 0; for (let k = -7; k <= 7; k++) a += line[(x + k + 512) % 512]; out[(y * 512 + x) * 4 + c] = a / 15; } }
+        for (let x = 0; x < 512; x++) { for (let y = 0; y < 256; y++) line[y] = out[(y * 512 + x) * 4 + c]; for (let y = 0; y < 256; y++) { let a = 0; for (let k = -7; k <= 7; k++) a += line[clamp(y + k, 0, 255)]; out[(y * 512 + x) * 4 + c] = a / 15; } }
+      }
+      for (let i = 0; i < out.length; i += 4) for (let c = 0; c < 3; c++) out[i + c] = clamp(132 + (out[i + c] - 132) * 1.25, 0, 255);
+      return out;
+    })();
+    return giantMap;
+  }
+
   function mount(over) {
     if (!over || !over.parentNode) return null;
     const cv = document.createElement("canvas");
@@ -357,7 +403,22 @@ gl_FragColor = vec4(col, 1.);
     });
     const u = {};
     for (let i = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(prog, i).name; u[n] = gl.getUniformLocation(prog, n); }
-    gl.uniform1i(u.tN, 0); gl.uniform1i(u.tC, 1);
+    gl.uniform1i(u.tN, 0); gl.uniform1i(u.tC, 1); gl.uniform1i(u.tG, 2);
+    gl.activeTexture(gl.TEXTURE2); const gTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, gTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]));
+    let mapped = false, asked = false;
+    function wantGiant() {
+      if (asked || !P || P.giant < .05 || !global.fetch || !global.DecompressionStream) return;
+      asked = true;
+      loadGiant().then((data) => {
+        if (dead) return;
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        mapped = true; frame();
+      }).catch(() => { /* the procedural face stays */ });
+    }
 
     over.parentNode.insertBefore(cv, over);
     over.style.background = "transparent";
@@ -372,8 +433,8 @@ gl_FragColor = vec4(col, 1.);
       gl.viewport(0, 0, w, h);
       gl.uniform2f(u.uC, L.cx * dpr, (H - L.cy) * dpr); gl.uniform1f(u.uU, L.unit * dpr); gl.uniform1f(u.uT, still ? 7 : clock);
       gl.uniform3fv(u.uCol, P.color);
-      const f = { uR: P.rs, uCell: P.cell, uCon: P.contrast, uLimb: P.limb, uSpot: P.spot, uFlare: P.flare, uFuzz: P.fuzz, uCor: P.corona, uHot: P.hot, uGiant: P.giant, uShell: P.shell, uCloud: P.cloud,
-        uDisk: P.disk, uJet: P.jet, uStarA: P.starA, uNeb: P.neb, uNebR: P.nebR, uSn: P.sn, uSnR: P.snR, uFlash: P.flash, uRem: P.rem, uRemA: P.remA };
+      const f = { uR: P.rs, uCell: P.cell, uCon: P.contrast, uLimb: P.limb, uSpot: P.spot, uFlare: P.flare, uFuzz: P.fuzz * (1 + .7 * P.sup - .5 * P.calm), uCor: P.corona, uHot: P.hot, uGiant: P.giant, uShell: P.shell * (1 - .5 * P.calm), uCloud: P.cloud,
+        uDisk: P.disk, uJet: P.jet, uStarA: P.starA, uSup: P.sup, uCalm: P.calm, uMap: mapped ? 1 : 0, uNeb: P.neb, uNebR: P.nebR, uSn: P.sn, uSnR: P.snR, uFlash: P.flash, uRem: P.rem, uRemA: P.remA };
       for (const n in f) gl.uniform1f(u[n], f[n]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -437,6 +498,7 @@ gl_FragColor = vec4(col, 1.);
       set onlost(f) { onLost = f; },
       set(model, opts) {
         P = params(model); label = (opts && opts.label) || ""; still = !!(opts && opts.still);
+        wantGiant();
         redraw();
         return P;
       },

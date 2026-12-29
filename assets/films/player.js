@@ -8,8 +8,8 @@
   let lang = Q.get("lang") || store.get("skyward_lang_v1") || "vi"; if (lang !== "en") lang = "vi";
   let mode = MODES.includes(store.get(NAR_KEY)) && !Q.has("lang") ? store.get(NAR_KEY) : lang;
   const say = (o) => (o ? o[lang] : "");
-  const TX = { vi: { h: "Vòng đời", lab: "Về phòng thí nghiệm", back: "Về SkywardX", all: "Các vòng đời khác", play: "Phát", pause: "Tạm dừng", prev: "Chương trước", next: "Chương sau", words: "Kể chuyện", sound: "Tắt tiếng", unmute: "Bật tiếng", narLang: "Ngôn ngữ kể chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", seek: "Thời điểm trong phim", load: "Đang dựng cảnh…", fail: "Máy này không mở được cảnh 3D.", fly: "Bay thử", flyLong: "Bay thử trên mặt đất thời này", kind: { obs: "Đo được", mod: "Mô hình khoa học", hyp: "Giả thuyết" }, about: "khoảng", min: "phút" },
-    en: { h: "Life cycles", lab: "Back to the lab", back: "Back to SkywardX", all: "Other life cycles", play: "Play", pause: "Pause", prev: "Previous chapter", next: "Next chapter", words: "Story", sound: "Mute", unmute: "Unmute", narLang: "Story language", full: "Full screen", exit: "Leave full screen", seek: "Moment in the film", load: "Building the scene…", fail: "This device cannot open the 3D scene.", fly: "Fly there", flyLong: "Fly over the ground of this time", kind: { obs: "Measured", mod: "Scientific model", hyp: "Hypothesis" }, about: "about", min: "min" } };
+  const TX = { vi: { h: "Vòng đời", lab: "Về phòng thí nghiệm", back: "Về màn chính SkywardX", sky: "Màn chính", all: "Các vòng đời khác", play: "Phát", pause: "Tạm dừng", prev: "Chương trước", next: "Chương sau", words: "Kể chuyện", sound: "Tắt tiếng", unmute: "Bật tiếng", narLang: "Ngôn ngữ kể chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", seek: "Thời điểm trong phim", load: "Đang dựng cảnh…", fail: "Máy này không mở được cảnh 3D.", fly: "Bay thử", flyLong: "Bay thử trên mặt đất thời này", kind: { obs: "Đo được", mod: "Mô hình khoa học", hyp: "Giả thuyết" }, about: "khoảng", min: "phút" },
+    en: { h: "Life cycles", lab: "Back to the lab", back: "Back to the SkywardX home screen", sky: "Home", all: "Other life cycles", play: "Play", pause: "Pause", prev: "Previous chapter", next: "Next chapter", words: "Story", sound: "Mute", unmute: "Unmute", narLang: "Story language", full: "Full screen", exit: "Leave full screen", seek: "Moment in the film", load: "Building the scene…", fail: "This device cannot open the 3D scene.", fly: "Fly there", flyLong: "Fly over the ground of this time", kind: { obs: "Measured", mod: "Scientific model", hyp: "Hypothesis" }, about: "about", min: "min" } };
   const X = () => TX[lang], S = { t: 0, s: 0, on: false, film: null, set: null, yaw: 0, pitch: 0, zoom: 1, calm: 0, story: store.get("skyward_film_words") !== "0" }; let cam3 = null, last = 0, job = 0;
 
   /* sound: a slow chord of tones, air, and a deep blow at the great moments; nothing is recorded */
@@ -173,7 +173,9 @@
     document.documentElement.lang = lang; document.title = X().h + " · SkywardX"; $("pick").querySelector("h1").textContent = X().h;
     for (const id of ["lang", "pick-lang"]) { $(id).textContent = lang === "en" ? "VI" : "EN"; $(id).setAttribute("aria-label", lang === "en" ? "Tiếng Việt" : "English"); }
     if (S.film) $("name").textContent = say(S.film.name);
-    for (const [id, k] of [["home", fromLab() ? "lab" : "back"], ["back", "all"], ["nar-prev", "prev"], ["nar-next", "next"], ["words", "words"], ["seek", "seek"], ["btn-full", "full"], ["full-exit", "exit"]]) label(id, X()[k]);
+    for (const [id, k] of [["home", fromLab() ? "lab" : "back"], ["back", "all"], ["nar-prev", "prev"], ["nar-next", "next"], ["words", "words"], ["seek", "seek"], ["btn-full", "full"], ["full-exit", "exit"], ["sky", "back"], ["pick-sky", "back"], ["full-home", "back"]]) label(id, X()[k]);
+    for (const id of ["sky", "pick-sky"]) put($(id).lastElementChild, X().sky);
+    $("home").hidden = !fromLab();   // SKY-228: the arrow leads to the lab; the house, always there, to the star screen
     label("nar-mute", Snd.on ? X().sound : X().unmute); $("nar-mute").toggleAttribute("data-muted", !Snd.on);
     put($("nar-lang"), mode === "both" ? "VI+EN" : mode.toUpperCase()); label("nar-lang", X().narLang + ": " + $("nar-lang").textContent);
     put($("fly"), X().fly); label("fly", X().flyLong);
@@ -200,6 +202,8 @@
   for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => { if (fsElement()) nativeWas = true; else if (nativeWas) { nativeWas = false; setFull(false); } size(); });
 
   const home = () => { hush(); location.href = fromLab() ? "./lab.html" : "./index.html"; };
+  const sky = () => { hush(); location.href = "./index.html"; };
+  $("sky").onclick = $("pick-sky").onclick = $("full-home").onclick = sky;
   $("home").onclick = home; $("back").onclick = menu; $("lang").onclick = flipLang; $("pick-lang").onclick = flipLang;
   $("btn-full").onclick = () => setFull(true); $("full-exit").onclick = () => setFull(false);
   $("nar-pause").onclick = () => play(!S.on); $("nar-prev").onclick = () => step(-1); $("nar-next").onclick = () => step(1);
@@ -217,7 +221,7 @@
   V.addEventListener("pointermove", (e) => { const p = pts.get(e.pointerId); if (!p) { if (e.pointerType === "mouse") wake(); return; } const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (pts.size === 1) { S.yaw -= dx * 0.005; S.pitch = K.clamp(S.pitch + dy * 0.004, -1.5, 1.5); } else { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) S.zoom = K.clamp(S.zoom * gap / g, 0.25, 4); gap = g; } });
   for (const n of ["pointerup", "pointercancel"]) V.addEventListener(n, (e) => { if (!pts.delete(e.pointerId)) return; gap = 0; if (n === "pointerup" && moved < 8) { if (body.classList.contains("idle")) wake(); else if (e.pointerType === "mouse") play(!S.on); else { S.calm = 0; body.classList.add("idle"); } } });
   V.addEventListener("wheel", (e) => { e.preventDefault(); S.zoom = K.clamp(S.zoom * Math.exp(K.clamp(e.deltaY, -120, 120) * 0.0011), 0.25, 4); }, { passive: false }); V.addEventListener("dblclick", () => { S.yaw = S.pitch = 0; S.zoom = 1; });
-  for (const id of ["narration", "top", "full-exit"]) for (const n of ["pointerdown", "pointermove", "focusin", "keydown"]) $(id).addEventListener(n, wake);
+  for (const id of ["narration", "top", "full-home", "full-exit"]) for (const n of ["pointerdown", "pointermove", "focusin", "keydown"]) $(id).addEventListener(n, wake);
   addEventListener("resize", () => { size(); shown = ""; if (S.set) captions(); });
   // a hidden page pauses both the film and the voice
   document.addEventListener("visibilitychange", () => { if (document.hidden && S.on) play(false); if (document.hidden && Snd.c) Snd.c.suspend(); else if (Snd.c && Snd.on) Snd.c.resume(); });

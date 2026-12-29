@@ -25,6 +25,10 @@ button svg { width: 22px; height: 22px; display: block; fill: none; stroke: curr
 #exp-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #exp-title svg { width: 16px; height: 16px; }
 #btn-full { margin-left: auto; }
+/* SKY-228: the way back to the star screen says so in words */
+#top > .to-sky { display: flex; align-items: center; gap: 7px; padding: 0 12px 0 9px; border-radius: 999px; background: rgba(20,24,36,.72); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+#top > .to-sky svg { width: 20px; height: 20px; }
+@media (max-width: 420px) { #top > .to-sky { gap: 5px; padding: 0 10px 0 8px; font-size: 13px; } #top > #exp-title { gap: 3px; padding: 0 4px 0 6px; font-size: 14px; } }
 #btn-more svg { stroke-width: 2.8; }
 /* the panel and tracker can still be dragged on wide screens; no grip bar is drawn over their text */
 #panel .pd-handle::before, #orbit-pip .pd-handle::before { display: none; }
@@ -151,9 +155,10 @@ button svg { width: 22px; height: 22px; display: block; fill: none; stroke: curr
 
 /* ---------- full view ---------- */
 body.full #top, body.full #panel, body.full #flight-hud, body.full #orbit-pip { display: none !important; }
-#full-exit { display: none; position: fixed; z-index: 5; top: calc(8px + var(--st)); right: calc(8px + var(--sr)); width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 50%; background: rgba(0,0,0,.45); transition: opacity .3s ease; }
-body.full #full-exit { display: grid; }
-body.full.idle #full-exit { opacity: 0; pointer-events: none; }
+#full-exit, #full-home { display: none; position: fixed; z-index: 5; top: calc(8px + var(--st)); right: calc(8px + var(--sr)); width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 50%; background: rgba(0,0,0,.45); transition: opacity .3s ease; }
+#full-home { right: auto; left: calc(8px + var(--sl)); }
+body.full #full-exit, body.full #full-home { display: grid; }
+body.full.idle #full-exit, body.full.idle #full-home { opacity: 0; pointer-events: none; }
 
 /* ---------- scene labels, loading ---------- */
 .tag { position: fixed; left: 0; top: 0; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: rgba(7,9,15,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; pointer-events: none; z-index: 2; will-change: transform; }
@@ -165,7 +170,7 @@ body.full.idle #full-exit { opacity: 0; pointer-events: none; }
 
 /* ---------- red night vision: nothing blue or white ---------- */
 html.night-vision, html.night-vision body, html.night-vision #load { background: #050000 !important; color: #ff9c8a !important; }
-html.night-vision #panel, html.night-vision .menu, html.night-vision #flight-hud, html.night-vision #orbit-pip, html.night-vision .tag, html.night-vision #full-exit { background: rgba(18, 2, 2, 0.92) !important; color: #ffaca0 !important; }
+html.night-vision #panel, html.night-vision .menu, html.night-vision #flight-hud, html.night-vision #orbit-pip, html.night-vision .tag, html.night-vision #full-exit, html.night-vision #full-home { background: rgba(18, 2, 2, 0.92) !important; color: #ffaca0 !important; }
 html.night-vision .menu { background: #120202 !important; }   /* a menu never lets the panel show through */
 html.night-vision #top { background: linear-gradient(rgba(5,0,0,.85), transparent) !important; }
 html.night-vision button, html.night-vision #nar-text, html.night-vision #nar-text2, html.night-vision #nar-src, html.night-vision #nar-title, html.night-vision #big, html.night-vision #why, html.night-vision #kind, html.night-vision .mrow b, html.night-vision .fh-ship, html.night-vision .fh-phase, html.night-vision .fh-speed, html.night-vision .fh-sub, html.night-vision .pip-head span, html.night-vision .pip-coord, html.night-vision .spec-summary, html.night-vision .spec-cell b { color: #ffaca0 !important; }

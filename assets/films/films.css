@@ -18,6 +18,10 @@ button svg { width: 22px; height: 22px; display: block; fill: none; stroke: curr
 #top button { pointer-events: auto; flex: none; display: grid; place-items: center; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
 #top button svg { filter: drop-shadow(0 1px 3px rgba(0,0,0,.9)); }
 #name { flex: 1; min-width: 0; padding: 0 6px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+/* SKY-228: the way back to the star screen says so in words */
+#top .to-sky, #pick header .to-sky { display: flex; align-items: center; gap: 7px; padding: 0 12px 0 9px; border-radius: 999px; background: rgba(20,24,36,.72); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.to-sky svg { width: 20px; height: 20px; }
+@media (max-width: 480px) { #top .to-sky { padding: 0 12px; } #top .to-sky span { display: none; } }   /* the film's name needs the room; the house stays */
 #lang { font-size: 13px; font-weight: 700; }
 #head { position: fixed; z-index: 3; left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); top: calc(54px + var(--st)); pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.7); }
 #clock { font-size: 21px; font-weight: 600; line-height: 1.25; }
@@ -25,9 +29,10 @@ button svg { width: 22px; height: 22px; display: block; fill: none; stroke: curr
 body.idle #top { opacity: 0; }
 body.idle #top button { pointer-events: none; }
 body.cinema #top { display: none; }
-#full-exit { display: none; position: fixed; z-index: 5; top: calc(8px + var(--st)); right: calc(8px + var(--sr)); width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 50%; background: rgba(0,0,0,.45); }
-body.cinema #full-exit { display: grid; }
-body.cinema.idle #full-exit { opacity: 0; pointer-events: none; }
+#full-exit, #full-home { display: none; position: fixed; z-index: 5; top: calc(8px + var(--st)); right: calc(8px + var(--sr)); width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 50%; background: rgba(0,0,0,.45); }
+#full-home { right: auto; left: calc(8px + var(--sl)); }
+body.cinema #full-exit, body.cinema #full-home { display: grid; }
+body.cinema.idle #full-exit, body.cinema.idle #full-home { opacity: 0; pointer-events: none; }
 
 /* ---------- the story's kind, the time line and the controls ---------- */
 #nar-kind { margin-left: 10px; font-weight: 400; color: var(--mut); white-space: nowrap; }

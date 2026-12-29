@@ -24,8 +24,8 @@
   if (lang !== "en") lang = "vi";
 
   const TX = {
-    vi: { h: "Thí nghiệm", life: "Vòng đời", home: "Về SkywardX", load: "Đang dựng thí nghiệm…", fail: "Máy này không mở được cảnh 3D.", fold: "Thu gọn hoặc mở bảng", mod: "Tính theo công thức thật", hyp: "Giả thuyết", pause: "Tạm dừng", play: "Tiếp tục", mute: "Tắt tiếng", unmute: "Bật tiếng", close: "Đóng kể chuyện", hear: "Nghe kể chuyện", stop: "Dừng kể chuyện", prev: "Chương trước", next: "Chương sau", narLang: "Ngôn ngữ kể chuyện", chapters: "Các chương", full: "Toàn màn hình", exit: "Thoát toàn màn hình", more: "Thêm tuỳ chọn", pick: "Chọn thí nghiệm", ui: "Giao diện", basic: "Cơ bản", pro: "Đầy đủ", red: "Chế độ đêm đỏ", language: "Ngôn ngữ", langName: "Tiếng Việt" },
-    en: { h: "Experiments", life: "Life cycles", home: "Back to SkywardX", load: "Setting up the experiment…", fail: "This device cannot open the 3D scene.", fold: "Fold or open the panel", mod: "Computed from the real formulas", hyp: "Hypothesis", pause: "Pause", play: "Resume", mute: "Mute", unmute: "Unmute", close: "Close the story", hear: "Hear the story", stop: "Stop the story", prev: "Previous chapter", next: "Next chapter", narLang: "Story language", chapters: "Chapters", full: "Full screen", exit: "Leave full screen", more: "More options", pick: "Choose an experiment", ui: "Interface", basic: "Basic", pro: "Full", red: "Red night vision", language: "Language", langName: "English" },
+    vi: { h: "Thí nghiệm", life: "Vòng đời", home: "Về màn chính SkywardX", sky: "Màn chính", load: "Đang dựng thí nghiệm…", fail: "Máy này không mở được cảnh 3D.", fold: "Thu gọn hoặc mở bảng", mod: "Tính theo công thức thật", hyp: "Giả thuyết", pause: "Tạm dừng", play: "Tiếp tục", mute: "Tắt tiếng", unmute: "Bật tiếng", close: "Đóng kể chuyện", hear: "Nghe kể chuyện", stop: "Dừng kể chuyện", prev: "Chương trước", next: "Chương sau", narLang: "Ngôn ngữ kể chuyện", chapters: "Các chương", full: "Toàn màn hình", exit: "Thoát toàn màn hình", more: "Thêm tuỳ chọn", pick: "Chọn thí nghiệm", ui: "Giao diện", basic: "Cơ bản", pro: "Đầy đủ", red: "Chế độ đêm đỏ", language: "Ngôn ngữ", langName: "Tiếng Việt" },
+    en: { h: "Experiments", life: "Life cycles", home: "Back to the SkywardX home screen", sky: "Home", load: "Setting up the experiment…", fail: "This device cannot open the 3D scene.", fold: "Fold or open the panel", mod: "Computed from the real formulas", hyp: "Hypothesis", pause: "Pause", play: "Resume", mute: "Mute", unmute: "Unmute", close: "Close the story", hear: "Hear the story", stop: "Stop the story", prev: "Previous chapter", next: "Next chapter", narLang: "Story language", chapters: "Chapters", full: "Full screen", exit: "Leave full screen", more: "More options", pick: "Choose an experiment", ui: "Interface", basic: "Basic", pro: "Full", red: "Red night vision", language: "Language", langName: "English" },
   };
   const X = () => TX[lang];
   const say = (o) => (o == null ? "" : typeof o === "string" ? o : o[lang]);
@@ -89,7 +89,7 @@
   function sleep() {
     if (!full) return;
     const a = document.activeElement;
-    const held = a && a.matches && a.matches("#full-exit:focus-visible, #narration :focus-visible");
+    const held = a && a.matches && a.matches("#full-exit:focus-visible, #full-home:focus-visible, #narration :focus-visible");
     if (held || (narration && narration.state.active && narration.state.paused)) { idleTimer = setTimeout(sleep, 3000); return; }
     body.classList.add("idle");
   }
@@ -353,8 +353,8 @@
       tags.push(e);
     }
     // labels never sit on the panel, the tracker, the captions or the exit button
-    const covers = ["panel", "flight-hud", "orbit-pip", "narration", "full-exit"].map(boxOf).filter(Boolean);
-    if (full && body.classList.contains("idle") && covers.length && boxOf("full-exit")) covers.pop();
+    const covers = ["panel", "flight-hud", "orbit-pip", "narration", "full-home", "full-exit"].map(boxOf).filter(Boolean);
+    if (full && body.classList.contains("idle") && covers.length && boxOf("full-exit")) covers.splice(-2);
     const used = [];
     tags.forEach((e, i) => {
       const l = list[i];
@@ -573,7 +573,8 @@
     put($("btn-red-night").firstElementChild, X().red);
     put($("exp-title").firstElementChild, S.cur ? say(S.cur.name) : X().h);
     $("exp-title").setAttribute("aria-label", X().pick + ": " + $("exp-title").textContent);
-    for (const [id, k] of [["home", "home"], ["fold", "fold"], ["btn-full", "full"], ["full-exit", "exit"], ["btn-more", "more"]]) {
+    put($("home").lastElementChild, X().sky);
+    for (const [id, k] of [["home", "home"], ["full-home", "home"], ["fold", "fold"], ["btn-full", "full"], ["full-exit", "exit"], ["btn-more", "more"]]) {
       $(id).setAttribute("aria-label", X()[k]);
       $(id).title = X()[k];
     }
@@ -691,7 +692,7 @@
     else { clearTimeout(idleTimer); body.classList.add("idle"); }
   });
   addEventListener("pointermove", (e) => { if (full && e.pointerType === "mouse") wake(); });
-  for (const id of ["narration", "full-exit"]) {
+  for (const id of ["narration", "full-home", "full-exit"]) {
     for (const n of ["pointerdown", "focusin", "keydown"]) $(id).addEventListener(n, wake);
   }
   V.addEventListener("wheel", (e) => {
@@ -720,12 +721,19 @@
     if (S.set && typeof S.set.onKey === "function") S.set.onKey(e.code, false);
   });
 
+  /* SKY-228: always the star screen. Going one step back is only right when that step is the star screen itself
+     (it then comes back as it was left); after a film it would only lead to the films again. */
+  const fromSky = () => {
+    if (history.length < 2 || !document.referrer) return false;
+    const r = new URL(document.referrer);
+    return r.origin === location.origin && r.pathname.replace(/index\.html$/, "") === new URL("./", location.href).pathname;
+  };
   const home = () => {
     if (narration) narration.stop();
-    if (history.length > 1 && document.referrer.startsWith(location.origin + "/")) history.back();
+    if (fromSky()) history.back();
     else location.href = "./index.html";
   };
-  $("home").onclick = home;
+  $("home").onclick = $("full-home").onclick = home;
   window.SkyBack = {
     back() {
       if (closeMenus()) return true;

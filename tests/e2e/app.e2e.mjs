@@ -5126,6 +5126,28 @@ test("SKY-174: the four films start without a fault", { skip, timeout: 400000 },
   } finally { await browser.close(); await srv.close(); }
 });
 
+/* SKY-228: from the lab, its full view, a film and the films' list, one press leads to the star screen; never a loop between the lab and the films. */
+test("SKY-228: the way back to the star screen is in sight everywhere", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    for (const [w, h] of [[360, 640], [384, 677], [773, 337], [1366, 768]]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" }), at = w + "x" + h; page.setDefaultTimeout(120000);
+      const lab = () => page.waitForFunction(() => window.LAB && window.LAB.S.ready);
+      const free = (sel) => page.evaluate((q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 43.5 && r.left >= 0 && r.right <= innerWidth && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }, sel);
+      // a full view that has gone quiet shows its buttons again when the mouse moves; pressed at once, since a slow machine lets it go quiet once more
+      const home = async (sel) => { await page.mouse.move(w / 2, h / 2 + Math.random() * 40); assert.ok(await free(sel), at + " " + sel + " is in sight"); const b = await page.locator(sel).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForURL(/(\/|index\.html)$/, { waitUntil: "commit" }); };
+      await page.goto(base + "lab.html?low"); await lab(); assert.equal(await page.textContent("#home"), "Màn chính"); await home("#home");
+      await page.goto(base + "lab.html?low"); await lab(); await page.click("#btn-full"); await home("#full-home");
+      // lab, then a film, then the lab again: the house still leads out, not back to the film
+      await page.goto(base + "films.html?low&film=universe&from=lab"); await page.waitForFunction(() => window.FILMS && window.FILMS.ready === "universe");
+      assert.ok(await free("#sky"), at + " in a film"); await page.click("#back"); assert.ok(await free("#pick-sky") && await free("#home"), at + " in the list");
+      await page.click("#home"); await page.waitForURL(/lab\.html/); await lab(); await home("#home");
+      await page.goto(base + "films.html?low&film=universe"); await page.waitForFunction(() => window.FILMS && window.FILMS.ready === "universe"); await page.click("#btn-full"); await home("#full-home");
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
 /* SKY-226: the four films from the lab's menu and from the tools; captions stay small, the view can be full, nothing is black. */
 test("SKY-226: the life cycles open from the lab's menu; captions fit, full view works, no sampled moment is black", { skip, timeout: 900000 }, async () => {
   const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");

@@ -1,5 +1,11 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-228 · Lối về màn chính luôn trong tầm mắt
+
+- `lab.html`, `films.html`: nút hình ngôi nhà "Màn chính" ở thanh trên, cả khi xem toàn màn hình (`#full-home`) và trong danh sách "Vòng đời". Trên điện thoại, trong phim chỉ hiện hình ngôi nhà.
+- Sửa vòng lặp: đi Phòng thí nghiệm → phim → Phòng thí nghiệm rồi bấm về, trước đây quay lại phim. Giờ chỉ lùi một bước khi trang trước đúng là màn chính (`assets/lab/lab.js`, `fromSky`).
+- Test: e2e `SKY-228` ở bốn cỡ màn hình. Ảnh: `docs/verification/sky-228/`.
+
 ## SKY-227 · Cinema-quality Films and Lab from Real Data and Baked Simulations
 
 Nhánh: `ccr-ecab452b-iac2fb`. Chủ dự án yêu cầu hình ở mức phim và game lớn, chấp nhận app nặng hơn, và merge vào `main`. Kế hoạch: `docs/superpowers/plans/2026-12-29-sky-227-cinema-quality.md`. Trần `mobile/www/` 50 MB cũ không còn áp dụng; ngân sách mới: 180 MB cho `mobile/www/`, 150 MB cho `assets/films/data/hd/`, 20 MB mỗi tệp.

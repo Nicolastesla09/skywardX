@@ -4,7 +4,7 @@
    film passes in (film time and real seconds); nothing is remembered between frames. */
 (function () {
   "use strict";
-  const T = window.THREE, K = window.FilmKit, { mat, full, FULL, NOISE, rng, hot } = K;
+  const T = window.THREE, K = window.FilmKit, { mat, full, FULL, NOISE, rng, hot, ease } = K;
   const U = (v) => ({ value: v });
   const ADD = { transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending };
   /* rgb is added, alpha takes away what lies behind: light and dust in one pass */
@@ -277,9 +277,9 @@
   /* The night over a still salt lake, more than three billion years from now: the band of the Milky Way, Andromeda as it
      really stands in the run (its plane is cut by each line of sight), faint airglow, ranges, rocks and their reflections. */
   function sky(low) {
-    const u = Object.assign(rayU(), { uR: U(new T.Vector3()), uU: U(new T.Vector3()), uF: U(new T.Vector3()), uBand: U(new T.Vector3()), uHeart: U(new T.Vector3()), uM: U(new T.Vector3()), uMA: U(new T.Vector3()), uMB: U(new T.Vector3()), uNear: U(1), uFov: U(1) });
+    const u = Object.assign(rayU(), { uR: U(new T.Vector3()), uU: U(new T.Vector3()), uF: U(new T.Vector3()), uBand: U(new T.Vector3()), uHeart: U(new T.Vector3()), uM: U(new T.Vector3()), uMA: U(new T.Vector3()), uMB: U(new T.Vector3()), uNear: U(1), uFov: U(1), uSkyMap: U(null), uMWOn: U(0), uLake: U(null), uLakeOn: U(0), uAz: U(0) });
     const m = full(mat({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: FULL, fragmentShader: NOISE + GALAXY + RAY + `
-      uniform vec3 uR, uU, uF, uBand, uHeart, uM, uMA, uMB; uniform float uNear, uFov;
+      uniform vec3 uR, uU, uF, uBand, uHeart, uM, uMA, uMB; uniform float uNear, uFov, uMWOn, uLakeOn, uAz; uniform sampler2D uSkyMap, uLake;
       vec3 heaven(vec3 rd, float el){
         float hz = exp(-max(el, 0.) * 7.);
         vec3 col = mix(vec3(.0045, .0085, .024), vec3(.016, .040, .070), exp(-max(el, 0.) * 3.2));
@@ -301,6 +301,11 @@
         rift = clamp(rift * 1.2 + smoothstep(.56, .72, t2 * .72 + t3 * .28) * band * .45, 0., .90);
         milky *= mix(vec3(1.), vec3(.16, .13, .15), rift);
         milky += vec3(1.1, .16, .36) * smoothstep(.70, .76, fbm(wq * 23. + 1.7)) * exp(-pow(b / .045, 2.)) * .14;
+        /* the real Milky Way (NASA Deep Star Maps 2020), laid along our own disc: galactic direction, then the map's sky coordinates */
+        if (uMWOn > .5) { vec3 gd = vec3(along, dot(rd, cross(uBand, uHeart)), b);
+          vec3 eq = vec3(dot(gd, vec3(-.05488, .49411, -.86767)), dot(gd, vec3(-.87344, -.44483, -.19808)), dot(gd, vec3(-.48384, .74698, .45598)));
+          vec2 mc = vec2(.5 + atan(-eq.y, eq.x) / 6.2831853, .5 + asin(clamp(eq.z, -1., 1.)) / 3.14159265);
+          vec3 mv = textureLod(uSkyMap, mc, 0.).rgb; milky = max(mv * mv * .22 - .0024, 0.) * 1.5; rift *= .3; }
         col += milky;
         float dim = 1. - rift * .7;
         col += starLayer(rd, 70., .965 - .02 * wide, 1.) * dim + starLayer(rd, 190., .955 - .07 * band, .6) * .55 * dim + starLayer(rd, 420., .93 - .12 * band, 0.) * .26 * dim * (.2 + band + wide * .5) + starLayer(rd, 22., .965, 1.) * 1.3;
@@ -308,6 +313,7 @@
         float den = dot(rd, uMB), D = length(uM); vec3 g = vec3(0.); float hide = 0.;
         vec3 nA = normalize(cross(uMA, uMB)); float dn = dot(rd, nA);
         if (abs(dn) > .02) { float t = dot(uM, nA) / dn; if (t > 0.) { vec3 p = rd * t - uM; vec4 G = galaxy(vec2(dot(p, uMA), dot(p, uMB)), 1., t * .0011); float k = smoothstep(.02, .2, abs(dn)); g = G.rgb * k; hide = G.a * k; } }
+        /* with the baked run: its picture of Andromeda, looked up where this direction (or its mirror image) falls */
         float c = dot(rd, uM) / D; if (c > 0.) { float miss = length(cross(uM, rd)); g += vec3(1., .80, .54) * exp(-miss / 2.4) * .36 * (1. - hide * .6) + vec3(.34, .40, .66) * exp(-miss / 13.) * .045; }
         col = col * (1. - hide * .84) + g * 1.75;
         return col * (1. - hz * .18);
@@ -325,7 +331,15 @@
         float m1 = smoothstep(fa + px, fa - px, wel), m2 = smoothstep(mid + px, mid - px, wel);
         vec3 rock1 = vec3(.0085, .0160, .033) + vec3(.012, .030, .030) * exp(-max(wel, 0.) * 40.) + vec3(.012, .016, .028) * smoothstep(.55, .75, fbm(vec3(az * .6, wel * 4., .1))) * smoothstep(fa - .045, fa, wel);
         vec3 rock2 = vec3(.0028, .0050, .0110) + vec3(.008, .016, .018) * exp(-max(wel, 0.) * 55.);
-        col = mix(col, rock1, m1); col += vec3(.04, .07, .09) * smoothstep(.0035, 0., abs(wel - fa)) * (1. - m2) * .5; col = mix(col, rock2, m2);
+        if (uLakeOn < .5) { col = mix(col, rock1, m1); col += vec3(.04, .07, .09) * smoothstep(.0035, 0., abs(wel - fa)) * (1. - m2) * .5; col = mix(col, rock2, m2); }
+        else { /* the true horizon from the Salar de Uyuni: the volcano Tunupa to the north, lit by a low pale light */
+          vec2 lc = vec2(fract((az + uAz) / 6.2831853 + .5), (degrees(wel - shore) + .5) / 9.5);
+          if (lc.y < 1.) { vec3 k = textureLod(uLake, vec2(lc.x, max(lc.y, .056)), 0.).rgb;
+            float far_ = k.g * k.g * 120.; float air = 1. - exp(-far_ / 55.);
+            float grain = texture(uN, vec3(az * 9., wel * 30., .5)).b;
+            vec3 rock = vec3(.0016, .0028, .0062) + vec3(.020, .031, .056) * pow(k.r, 1.6) * (.7 + .6 * grain);
+            rock = mix(rock, vec3(.012, .030, .044) + vec3(.014, .022, .020) * exp(-max(wel, 0.) * 40.), air * .85);
+            col = mix(col, rock, smoothstep(0., 1., k.b)); } }
         if (water) { float graze = exp(el * 3.6); col *= (.30 + .55 * graze) * (1. + wob * .5); col += vec3(.004, .009, .017);
           /* salt crust: broken pale plates that come closer to the eye */
           vec2 gp = vec2(dot(rd, uR), dot(rd, uF)) / max(-l.y, .02);
@@ -361,12 +375,16 @@
         g = p * 9.; c = floor(g); h = fract(sin(dot(c, vec2(269.5, 183.3))) * 43758.5453); if (h > .93) col += vec3(1., .88, .72) * smoothstep(.13, .01, length(fract(g) - .5 - (vec2(fract(h * 91.), fract(h * 53.)) - .5) * .6)) * (h - .93) * 30.;
         return col;
       }
-      /* the ring of hot gas at place e of its own plane, in hole radii */
+      /* the ring of hot gas at place e of its own plane, in hole radii. Inner gas laps the outer; left to run, the streaks
+         would wind up finer than a pixel, so two pictures of the gas, each wound for four seconds, take turns */
       vec4 ringGas(vec2 e, float spin, vec3 tint){
-        float r = length(e); if (r < 1.45 || r > 4.3) return vec4(0.); float an = atan(e.y, e.x) - uS * spin / (r * .6) - uPhase * .2;
-        float st = fbm(vec3(cos(an) * .42, sin(an) * .42, r * .36)), fine = texture(uN, vec3(cos(an) * .8, sin(an) * .8, r * 1.3)).r;
+        float r = length(e); if (r < 1.45 || r > 4.3) return vec4(0.); float an0 = atan(e.y, e.x) - uPhase * .2 - uS * spin * .55, st = 0., fine = 0.;
+        for (int k = 0; k < 2; k++) {
+          float c = uS / 4. + float(k) * .5, f = fract(c), w = 1. - abs(2. * f - 1.), an = an0 - (f - .5) * 4. * spin * (1.67 / r - .55), z = fract(floor(c) * .37 + float(k) * .19);
+          st += w * fbm(vec3(cos(an) * .42 + z, sin(an) * .42, r * .36)); fine += w * texture(uN, vec3(cos(an) * .8, sin(an) * .8 + z, r * 1.3)).r;
+        }
         float a = smoothstep(1.45, 1.85, r) * smoothstep(4.3, 2.3, r + (st - .5) * 1.6);
-        vec3 col = mix(vec3(1.7, 1.25, .85), tint, smoothstep(1.6, 3.2, r)) * (.18 + 1.9 * pow(max(st - .28, 0.) * 2., 2.) + .5 * fine) * (1.9 / (r * r * .5 + .4));
+        vec3 col = mix(vec3(1.7, 1.25, .85), tint, smoothstep(1.6, 3.2, r)) * (.18 + 2.2 * pow(max(st - .28, 0.) * 2., 2.) + .5 * fine) * (1.9 / (r * r * .5 + .4));
         return vec4(col * a, a * .7);
       }
       void main(){
@@ -377,24 +395,24 @@
         vec2 wp = p + p / r * (rip * .055 + rd_ * .09 * sin((r - uRing) * 30.));
         vec2 src = wp; float shadow = 0., glowRing = 0.;
         for (int i = 0; i < 2; i++) { vec3 H = i == 0 ? uH1 : uH2; if (H.z <= 0.) continue; vec2 d = wp - H.xy; float E = H.z * 2.1; src -= E * E * d / (dot(d, d) + H.z * H.z * .25); }
-        vec3 col = backdrop(src * .9);
+        vec3 col = backdrop(src * .9) * .22;      // little gas round them, so that the holes and their rings stand in the dark
         col += vec3(.40, .56, 1.) * pow(max(rip * 3.2, 0.), 2.) * .07 + vec3(.55, .72, 1.) * rd_ * .28;
         for (int i = 0; i < 2; i++) {
           vec3 H = i == 0 ? uH1 : uH2; if (H.z <= 0.) continue; float R = H.z; vec2 d = (wp - H.xy) / R; float L = length(d);
           if (L > 7.) continue;
           float tilt = i == 0 ? .30 : -.42; float c = cos(tilt), s = sin(tilt); vec2 q = mat2(c, -s, s, c) * d;
           vec3 tint = i == 0 ? vec3(1.6, .50, .13) : vec3(1.35, .75, .34); float spin = i == 0 ? 2.2 : 3.4, incl = i == 0 ? .20 : .26;
-          float beam = 1. + .75 * clamp(-q.x / 2.6, -1., 1.);
+          float beam = 1. + .9 * clamp(-q.x / 2.6, -1., 1.);
           /* the shadow swallows what is behind */
           float sh = smoothstep(1.07, .97, L); col *= 1. - sh;
           /* far side of the ring, lifted over the top by the bending of light */
           float E = 1.75; vec2 sq = q - q * (E * E / (L * L + .05));
-          if (L > 1.) { vec4 g = ringGas(vec2(sq.x, abs(sq.y) / .62), spin, tint); float k = q.y > 0. ? 1. : .45; col = col * (1. - g.a * k * smoothstep(1., 1.15, L)) + g.rgb * beam * k * smoothstep(1., 1.12, L); }
+          if (L > 1.) { vec4 g = ringGas(vec2(sq.x, abs(sq.y) / .62), spin, tint); float k = mix(.45, 1., smoothstep(-.9, .9, q.y)); col = col * (1. - g.a * k * smoothstep(1., 1.15, L)) + g.rgb * beam * k * smoothstep(1., 1.12, L); }
           /* the thin ring of light that has gone once round */
-          col += vec3(1.7, 1.15, .66) * (exp(-pow((L - 1.09) / .040, 2.)) * 1.5 + exp(-pow((L - 1.13) / .19, 2.)) * .26) * beam;
+          col += vec3(1.7, 1.15, .66) * (exp(-pow((L - 1.09) / .040, 2.)) * 1.5 + exp(-pow((L - 1.13) / .19, 2.)) * .15 * smoothstep(1., 1.1, L)) * beam;
           /* near side, in front of the hole */
-          if (q.y < .06) { vec4 g = ringGas(vec2(q.x, q.y / incl), spin, tint); col = col * (1. - g.a) + g.rgb * beam * 1.15; }
-          col += tint * exp(-L * .9) * .035;
+          if (q.y < .24) { vec4 g = ringGas(vec2(q.x, q.y / incl), spin, tint) * smoothstep(.24, -.10, q.y); col = col * (1. - g.a) + g.rgb * beam * 1.15; }
+          col += tint * exp(-L * .9) * .02 * smoothstep(.98, 1.2, L);
         }
         col += vec3(1., .86, .66) * uFlash * exp(-r * r * 9.) * .55 + vec3(.6, .7, 1.) * uFlash * .025;
         o = vec4(col, 1.);
@@ -440,5 +458,120 @@
     const scene = new T.Scene(); scene.add(m); return { scene, u };
   }
 
-  window.FilmCollideFx = { disc, tail, soft, elliptical, burstCore, stars, deepField, marker, clusters, sky, holes, futures, aimRay };
+  /* ------------------------------------------------------------------------- the discs pulled by the big run (SKY-227) -- */
+  /* The two centres of the offline run (tools/films/bake-collide.py: live dark halos, dynamical friction) from 3.4 to
+     5.4 billion years, every 0.04, and the lean of the two discs after van der Marel et al. 2012. The outer discs are
+     sheets of test stars that the two galaxies pull at along this orbit; each piece of sheet keeps the painted picture,
+     so arms and dust lanes are drawn out into the tails and the bridge. */
+  const RUN = { t0: 3.4, dt: 0.04, axes: [[[0.63705,-0.77082,0.0],[0.67852,0.56077,0.47449],[-0.36575,-0.30228,0.88026]],[[0.97454,0.22421,-0.0],[-0.07615,0.33099,0.94055],[0.21088,-0.91661,0.33964]]], c: [-91.6,40.71,0.32,77.2,-34.27,-0.01,-84.34,40.31,0.33,71.41,-33.78,0.06,-77.05,39.49,0.18,65.06,-33.3,-0.26,-69.53,38.98,0.29,58.57,-32.71,-0.16,-61.47,38.02,0.43,51.69,-32.11,-0.38,-53.28,36.64,0.39,44.78,-30.98,0.32,-44.94,35.25,0.32,37.95,-29.91,-0.07,-35.62,33.72,0.42,29.78,-28.48,-0.2,-25.76,31.49,0.53,21.9,-26.4,-0.04,-15.5,27.97,0.37,13.21,-23.83,-0.35,-5.06,23.62,0.3,4.2,-19.98,-0.32,5.91,16.75,0.21,-5,-13.92,-0.17,15.36,7.39,0.21,-12.48,-5.96,-0.43,22,-3.67,0.27,-17.76,3.19,-0.24,25.92,-14.61,0.03,-20.65,12.03,-0.24,28.3,-23.7,-0.2,-22.51,19.71,0.21,30.35,-31.12,-0.29,-23.88,26.19,0.27,31.9,-37.06,-0.29,-25.29,31.14,0.14,33.06,-41.7,-0.13,-26.42,35.46,0.52,34.54,-46,-0.17,-27.29,38.93,0.59,35.05,-49.75,-0.43,-28.16,41.76,0.37,35.63,-52.88,-0.61,-28.92,44.22,0.46,35.64,-54.84,-0.4,-29.29,46.26,0.48,35.9,-56.73,-0.35,-29.53,47.89,0.38,35.56,-58.58,-0.51,-29.74,49.46,0.92,35.1,-60.14,-0.65,-29.45,50.8,1.02,34.74,-61.17,-0.78,-29.3,51.48,0.62,33.9,-62.11,-1.09,-29.06,52.13,0.49,32.81,-62.48,-1.21,-28.4,52.73,0.44,31.94,-62.61,-1.18,-27.8,53.06,0.47,30.74,-62.62,-1.31,-27.16,53,0.36,29.36,-62.13,-1.28,-26.75,52.65,0.43,28.35,-61.39,-1.26,-26,52.35,0.72,26.83,-60.64,-1.45,-24.69,52,0.68,24.84,-58.98,-1.3,-23.48,51.11,0.36,23.44,-57.2,-1.15,-22.71,49.86,0.35,21.75,-55.25,-1.13,-21.58,48.73,0.32,19.89,-53.15,-1.2,-21.01,46.99,0.17,17.63,-50.65,-1.25,-19.98,45.43,0.53,15.33,-47.6,-1.12,-18.15,43.72,0.32,13.21,-44.2,-1.05,-16.68,41.32,-0.07,10.72,-40.3,-0.99,-15.02,38.93,-0.21,8.06,-36.06,-1.07,-13.41,35.97,-0.44,5.13,-30.78,-1.06,-11.82,32.28,-0.32,2.13,-24.81,-1.06,-9.96,28.01,-0.31,-0.84,-17.73,-1.09,-7.92,23.06,-0.21,-4.23,-8.97,-1.16,-5.84,16.62,-0.12,-7.78,4.32,-0.98,-3.95,6.82,-0.21,-4.58,17.1,0.31,-6.78,-2.57,-1,-3.08,23.34,0.55,-7.37,-6.65,-1.74,-3.22,25.78,0.71,-7.58,-8.25,-1.97] };
+  const RUNN = RUN.c.length / 6;
+  /* where the two centres are at g: [xyz of the Milky Way, xyz of Andromeda], smooth between the stored moments */
+  function centres(g, out) {
+    const x = Math.min(Math.max((g - RUN.t0) / RUN.dt, 0), RUNN - 1.0001), i = Math.floor(x), f = x - i, a = Math.max(i - 1, 0), d = Math.min(i + 2, RUNN - 1), f2 = f * f, f3 = f2 * f;
+    for (let k = 0; k < 6; k++) { const p0 = RUN.c[a * 6 + k], p1 = RUN.c[i * 6 + k], p2 = RUN.c[i * 6 + 6 + k], p3 = RUN.c[d * 6 + k]; out[k] = p1 + 0.5 * f * (p2 - p0) + f2 * (p0 - 2.5 * p1 + 2 * p2 - 0.5 * p3) + f3 * (1.5 * (p1 - p2) + 0.5 * (p3 - p0)); }
+    return out;
+  }
+  /* gals: the two galaxies' {M, a, m, b}; G and KMS as in the film. Returns the meshes and set(g, centres, turn). */
+  async function sheets(gals, G, KMS, low) {
+    const G0 = 3.52, G1 = 4.12, DF = 0.04, F = Math.round((G1 - G0) / DF) + 1, NR = low ? 80 : 130, NA = low ? 220 : 320, W = 1024, H = Math.ceil(NR * NA / W), h = 0.004;
+    const half = T.DataUtils.toHalfFloat, c = new Float64Array(6), out = [];
+    for (let w = 0; w < 2; w++) {
+      const me = gals[w], it = gals[1 - w], A = RUN.axes[w][0], B = RUN.axes[w][1], r0 = 8, r1 = w ? 31 : 25, n = NR * NA, P = new Float64Array(n * 3), V = new Float64Array(n * 3), pos = new Uint16Array(W * H * F * 4), now = new Float32Array(n * 3);
+      const acc = (g, x, y, z) => g.M / ((x + g.a) * (x + g.a) * x) + g.m / Math.pow(x * x + g.b * g.b, 1.5), K2 = G * KMS * KMS;
+      for (let i = 0; i < NR; i++) { const r = r0 + (r1 - r0) * i / (NR - 1), om = Math.sqrt(K2 * acc(me, r));
+        for (let j = 0; j < NA; j++) { const q = (i * NA + j) * 3, t = j / NA * 2 * Math.PI, cs = Math.cos(t), sn = Math.sin(t); for (let k = 0; k < 3; k++) { P[q + k] = r * (cs * A[k] + sn * B[k]); V[q + k] = om * r * (sn * A[k] - cs * B[k]); } } }
+      let g = RUN.t0, last = performance.now();
+      const kick = (dt) => { centres(g, c); const s = w ? -1 : 1, ox = s * (c[3] - c[0]), oy = s * (c[4] - c[1]), oz = s * (c[5] - c[2]), d = Math.sqrt(ox * ox + oy * oy + oz * oz), f0 = K2 * acc(it, Math.max(d, 1)), k = dt * K2, a1 = me.a, a2 = it.a;
+        for (let q = 0; q < n * 3; q += 3) { const x = P[q], y = P[q + 1], z = P[q + 2], rr = x * x + y * y + z * z + 0.02, r = Math.sqrt(rr), p = rr + me.b * me.b, fm = me.M / ((r + a1) * (r + a1) * r) + me.m / (p * Math.sqrt(p)); const ex = ox - x, ey = oy - y, ez = oz - z, ss = ex * ex + ey * ey + ez * ez + 1, t = Math.sqrt(ss), u = ss + it.b * it.b, ft = it.M / ((t + a2) * (t + a2) * t) + it.m / (u * Math.sqrt(u));
+          V[q] += k * (ft * ex - fm * x) - dt * f0 * ox; V[q + 1] += k * (ft * ey - fm * y) - dt * f0 * oy; V[q + 2] += k * (ft * ez - fm * z) - dt * f0 * oz; } };
+      for (let f = 0; f < F; f++) {
+        const to = G0 + f * DF, steps = Math.round((to - g) / h);
+        for (let s = 0; s < steps; s++) { kick(h / 2); for (let q = 0; q < n * 3; q++) P[q] += V[q] * h; g += h; kick(h / 2); if (performance.now() - last > 40) { await new Promise((ok) => setTimeout(ok, 0)); last = performance.now(); } }
+        g = to; now.set(P);
+        /* how much each piece of the sheet has been stretched: its area over its area at the start */
+        for (let i = 0; i < NR; i++) { const r = r0 + (r1 - r0) * i / (NR - 1), a0 = r * (r1 - r0) / (NR - 1) * 2 * Math.PI / NA, iu = Math.max(i - 1, 0), id = Math.min(i + 1, NR - 1);
+          for (let j = 0; j < NA; j++) { const q = (i * NA + j) * 3, u = (iu * NA + j) * 3, d = (id * NA + j) * 3, l = (i * NA + (j + NA - 1) % NA) * 3, rt = (i * NA + (j + 1) % NA) * 3, k = id - iu, ax = (now[d] - now[u]) / k, ay = (now[d + 1] - now[u + 1]) / k, az = (now[d + 2] - now[u + 2]) / k, bx = (now[rt] - now[l]) / 2, by = (now[rt + 1] - now[l + 1]) / 2, bz = (now[rt + 2] - now[l + 2]) / 2;
+            const st = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) / a0, o = (f * W * H + i * NA + j) * 4; pos[o] = half(now[q]); pos[o + 1] = half(now[q + 1]); pos[o + 2] = half(now[q + 2]); pos[o + 3] = half(Math.min(st, 100)); } }
+      }
+      const tex = new T.DataArrayTexture(pos, W, H, F); tex.format = T.RGBAFormat; tex.type = T.HalfFloatType; tex.minFilter = tex.magFilter = T.NearestFilter; tex.needsUpdate = true;
+      const u = { uUp: U(new T.Vector3().crossVectors(new T.Vector3(...A), new T.Vector3(...B))), uN: U(K.noiseBlock()), uP: { value: tex }, uF: U(0), uC: U(new T.Vector3()), uTurn: U(0), uDt: U(0), uK: U(1), uW: U(w), uTear: U(0), uOm: U(new T.Vector4(me.M, me.a, me.m, me.b)), uK2: U(K2), uNR: { value: NR }, uNA: { value: NA }, uR: U(new T.Vector2(r0, r1)), uPx: U(800) };
+      const FETCH = `precision highp sampler2DArray; uniform sampler2DArray uP; uniform vec3 uC; uniform float uF; uniform int uNA;
+        vec4 node(int i, int j){ int k = i * uNA + j; ivec2 at = ivec2(k % 1024, k / 1024); int f = int(floor(uF)), top = textureSize(uP, 0).z - 1; float x = uF - float(f);
+          vec4 a = texelFetch(uP, ivec3(at, max(f - 1, 0)), 0), b = texelFetch(uP, ivec3(at, f), 0), c = texelFetch(uP, ivec3(at, min(f + 1, top)), 0), d = texelFetch(uP, ivec3(at, min(f + 2, top)), 0);
+          return b + .5 * x * (c - a) + x * x * (a - 2.5 * b + 2. * c - .5 * d) + x * x * x * (1.5 * (b - c) + .5 * (d - a)); }\n`;
+      /* the picture each piece of sheet carries, drawn once: across the angle, up the radius from 7 kpc to the edge */
+      const RT = () => new T.WebGLRenderTarget(low ? 1024 : 2048, low ? 256 : 384, { type: T.HalfFloatType, depthBuffer: false, wrapS: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
+      const pics = [RT(), RT()], bake = [0, 1].map((part) => mat({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: "out vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }",
+        fragmentShader: NOISE + GALAXY + `in vec2 v; out vec4 o; uniform float uW; uniform vec2 uR;
+        void main(){ float a = v.x * 6.2831853, r = mix(7., uR.y, v.y); vec2 q = r * vec2(cos(a), sin(a)); float rim = smoothstep(uR.y, uR.y * .55, r);
+          ${part === 0 ? "o = galaxy(q, uW, .06);" : `/* the faint outer disc, which only shows once it is drawn out into arms: long threads of young stars */
+          vec3 sq = vec3(cos(a) * 1.3, sin(a) * 1.3, r * .11 + uW * .37); float fil = ridge(sq * 1.6), n = fbm(sq * 3.1), fine = fbm(vec3(cos(a) * 7., sin(a) * 7., r * .55));
+          float thread = smoothstep(.35, .95, fil) * (.4 + 1.2 * n) + .6 * smoothstep(.52, .75, fine);
+          float patch_ = .35 + 1.4 * pow(smoothstep(.28, .78, fbm(vec3(q * .23, uW * .5 + .2))), 1.5);
+          vec3 outer = mix(vec3(.66, .58, .54), vec3(.34, .50, .92), smoothstep(.45, .72, n)) * (.055 + .15 * thread) * patch_ * smoothstep(9., 14., r) * rim;
+          outer += vec3(1.1, .24, .45) * pow(smoothstep(.66, .80, fbm(vec3(q * .55, .3))), 2.) * .22 * thread * rim;
+          o = vec4(outer, 1.);`} }` }));
+      /* the sheet */
+      u.uMap = { value: pics[0].texture }; u.uOuter = { value: pics[1].texture };
+      const geo = new T.InstancedBufferGeometry(), copies = low ? 3 : 5; geo.instanceCount = copies; u.uCopies = { value: copies }; const ij = new Float32Array(NR * (NA + 1) * 3), idx = new Uint32Array((NR - 1) * NA * 6);
+      for (let i = 0; i < NR; i++) for (let j = 0; j <= NA; j++) ij.set([i, j, 0], (i * (NA + 1) + j) * 3);
+      for (let i = 0, k = 0; i < NR - 1; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; idx.set([a, b, a + 1, a + 1, b, b + 1], k); k += 6; }
+      geo.setAttribute("position", new T.BufferAttribute(ij, 3)); geo.setIndex(new T.BufferAttribute(idx, 1));
+      const m = new T.Mesh(geo, mat(Object.assign({ side: T.DoubleSide, uniforms: u, vertexShader: FETCH + `uniform int uNR; uniform float uTear; uniform float uCopies; uniform vec2 uR; uniform vec3 uUp; out vec2 ref; out float st; out float away;
+        void main(){ int i = int(position.x), j = int(position.y); vec4 p = node(i, j % uNA); ref = vec2(mix(uR.x, uR.y, float(i) / float(uNR - 1)), position.y / float(uNA) * 6.2831853); st = max(p.w, 0.);
+          /* stars do not all move alike: a few copies, each a little wider or tighter and lifted, give the arms their breadth */
+          float c = (float(gl_InstanceID) + .5) / uCopies - .5, far_ = smoothstep(9., 19., length(p.xyz)) * uTear, wob = sin(ref.y * 3. + ref.x * .9 + float(gl_InstanceID) * 2.4);
+          vec3 q = p.xyz * (1. + far_ * (.30 * c + .045 * wob)) + uUp * far_ * (c * 4.5 + wob * 1.1) * (mod(float(gl_InstanceID), 2.) * 2. - 1.);
+          away = length(p.xyz); gl_Position = projectionMatrix * viewMatrix * vec4(uC + q, 1.); }`,
+        fragmentShader: NOISE + `in vec2 ref; in float st; in float away; out vec4 o; uniform float uCopies; uniform float uK, uW, uTurn, uDt, uTear, uK2; uniform vec4 uOm; uniform vec2 uR; uniform sampler2D uMap, uOuter;
+        void main(){ float r = ref.x, p2 = r * r + uOm.w * uOm.w, om = sqrt(uK2 * (uOm.x / ((r + uOm.y) * (r + uOm.y) * r) + uOm.z / (p2 * sqrt(p2))));
+          /* this piece of sheet shows the part of the painted disc it would be passing now, had nothing pulled it */
+          vec2 at = vec2((ref.y - om * uDt - uTurn) / 6.2831853, (r - 7.) / (uR.y - 7.));
+          vec4 g = texture(uMap, at); vec3 outer = texture(uOuter, at).rgb * uTear;
+          /* light spread over a larger area is fainter; squeezed together it is brighter */
+          float s = max(st, .05), bright = min(pow(s, -.5), .85) * smoothstep(34., 12., s);
+          /* near its own middle a galaxy is drawn by the painted disc; the sheet is what has been pulled away from it */
+          float in0 = mix(11., 15., uW), k = uK * smoothstep(9., 12., r) * smoothstep(in0, in0 + 9., away), share = mix(1., 1. / uCopies, smoothstep(10., 16., r) * uTear);
+          /* clumps of stars and thin dark lanes that are carried along with the material */
+          vec2 cq = vec2(cos(ref.y), sin(ref.y)); float n1 = fbm(vec3(cq * r * .16, uW * .4 + .3)), n2 = fbm(vec3(cq * r * .55, uW * .4 + .7));
+          float clump = mix(1., .18 + 2.1 * pow(smoothstep(.30, .72, n1 * .62 + n2 * .38), 1.6), uTear), lane = 1. - .65 * uTear * smoothstep(.55, .70, fbm(vec3(cq * r * .30 + 3., .2)));
+          vec3 col = g.rgb + outer * (1. - g.a); col = mix(col, dot(col, vec3(.3, .5, .2)) * vec3(.92, .97, 1.12), .3 * smoothstep(11., 19., r) * uTear);      // drawn out, most of the light is that of older stars
+          /* close round a galaxy many turns of the sheet lie on one another: they are held down so that the disc and the long tails read */
+          float wound = mix(.34, 1.8, smoothstep(20., 46., away)); wound = mix(1., wound, uTear);
+          o = vec4(col * wound * bright * k * share * clump * lane * mix(1., .85, smoothstep(12., 20., r) * uTear), g.a * clamp(1. / s, 0., 1.) * k * share * .8 * wound); }` }, OVER)));
+      m.frustumCulled = false;
+      /* single young clusters and pink nurseries riding on the sheet */
+      const ns = low ? 2600 : 9000, sp = new Float32Array(ns * 3), lk = new Float32Array(ns * 4), rnd = K.rng(71 + w);
+      for (let i = 0; i < ns; i++) { const r = 9 + (r1 - 10) * Math.pow(rnd(), 1.3), pink = rnd() < 0.16, wm = rnd() < 0.2; sp.set([(r - r0) / (r1 - r0) * (NR - 1), rnd() * NA, 0], i * 3); lk.set(pink ? [1, 0.34, 0.55, 1.8] : wm ? [1, 0.82, 0.6, 0.8] : [0.62, 0.75, 1, 0.55 + 3.6 * Math.pow(rnd(), 9)], i * 4); }
+      const sg = new T.BufferGeometry(); sg.setAttribute("position", new T.BufferAttribute(sp, 3)); sg.setAttribute("look", new T.BufferAttribute(lk, 4));
+      const pts = new T.Points(sg, mat(Object.assign({ uniforms: u, vertexShader: FETCH + `in vec4 look; uniform float uTear, uPx, uK; uniform int uNR; out vec3 col;
+        void main(){ int i = min(int(position.x), uNR - 2), j = int(position.y) % uNA; vec2 f = vec2(position.x - float(i), fract(position.y)); vec4 p = mix(mix(node(i, j), node(i, (j + 1) % uNA), f.y), mix(node(i + 1, j), node(i + 1, (j + 1) % uNA), f.y), f.x);
+          vec4 v = viewMatrix * vec4(uC + p.xyz, 1.); gl_Position = projectionMatrix * v; float d = .22 * sqrt(look.a) * uPx / max(-v.z, 1.); gl_PointSize = clamp(d, 1.8, 14.); col = look.rgb * look.a * .42 * uK * uTear * min(d * d / 2.25, 1.) * smoothstep(12., 3., p.w) * smoothstep(12., 20., length(p.xyz)); }`,
+        fragmentShader: "in vec3 col; out vec4 o; void main(){ float r = length(gl_PointCoord - .5) * 2.; o = vec4(col * exp(-r * r * 4.) * step(r, 1.), 0.); }" }, ADD)));
+      pts.frustumCulled = false;
+      out.push({ m, pts, u, pics, bake });
+    }
+    /* the pictures are drawn the first time the camera has need of them */
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), flat = new T.Camera(), lone = new T.Scene(); quad.frustumCulled = false; lone.add(quad); let baked = false;
+    const sheetsOnly = new T.Scene(); for (const d of out) sheetsOnly.add(d.m);
+    const R2 = () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }), sharp = R2(), wide = [R2(), R2()], size = new T.Vector2(), clear = new T.Color();
+    const VS = "out vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }";
+    const blurU = { uT: U(null), uD: U(new T.Vector2()) }, blur = mat({ uniforms: blurU, depthTest: false, depthWrite: false, vertexShader: VS,
+      fragmentShader: "in vec2 v; out vec4 o; uniform sampler2D uT; uniform vec2 uD; void main(){ vec4 s = vec4(0.); float n = 0.; for (int i = -6; i <= 6; i++) { float w = exp(-float(i * i) / 14.); s += w * texture(uT, v + uD * float(i)); n += w; } o = s / n; }" });
+    const overU = { uA: U(sharp.texture), uB: U(wide[1].texture) }, over = new T.Scene(), cover = new T.Mesh(new T.PlaneGeometry(2, 2), mat(Object.assign({ uniforms: overU, vertexShader: VS,
+      fragmentShader: "in vec2 v; out vec4 o; uniform sampler2D uA, uB; void main(){ vec4 s = texture(uA, v) * .72 + texture(uB, v) * .42; float l = dot(s.rgb, vec3(.3, .5, .2));\n        /* faint tails are lifted and the crowded rings held down, as in a long exposure shown on a screen */\n        vec3 c = s.rgb * (.50 * (1. - exp(-l * 9.)) / max(l * (1. + 1.1 * l), .056)); o = vec4(c, min(s.a, .9)); }" }, OVER)));
+    cover.frustumCulled = false; over.add(cover);
+    const gas = { on: false, steps: 0, over, draw(r, cam) {
+      if (!baked) { baked = true; for (const d of out) d.bake.forEach((mm, i) => { quad.material = mm; r.setRenderTarget(d.pics[i]); r.render(lone, flat); }); }
+      r.getDrawingBufferSize(size); const w = Math.max(4, Math.round(size.x * .6)), hh = Math.max(4, Math.round(size.y * .6)), qw = Math.max(4, w >> 1), qh = Math.max(4, hh >> 1);
+      if (sharp.width !== w || sharp.height !== hh) { sharp.setSize(w, hh); wide[0].setSize(qw, qh); wide[1].setSize(qw, qh); }
+      r.getClearColor(clear); const al = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(sharp); r.clear(); r.render(sheetsOnly, cam); r.setClearColor(clear, al);
+      const step = Math.max(qh, qw) * .0024; quad.material = blur;
+      blurU.uT.value = sharp.texture; blurU.uD.value.set(step / qw, 0); r.setRenderTarget(wide[0]); r.render(lone, flat);
+      blurU.uT.value = wide[0].texture; blurU.uD.value.set(0, step / qh); r.setRenderTarget(wide[1]); r.render(lone, flat); r.setRenderTarget(null);
+    } };
+    return { discs: out, gas, set(g, cen, turn, k, px) { for (let w = 0; w < 2; w++) { const s = out[w], u = s.u; u.uF.value = Math.min(Math.max((g - G0) / DF, 0), F - 1); u.uC.value.copy(cen[w]); u.uTurn.value = turn[w]; u.uDt.value = g - RUN.t0; u.uTear.value = ease(3.72, 4.05, g); u.uK.value = k; u.uPx.value = px; } } };
+  }
+
+  window.FilmCollideFx = { RUN, centres, sheets, disc, tail, soft, elliptical, burstCore, stars, deepField, marker, clusters, sky, holes, futures, aimRay };
 })();

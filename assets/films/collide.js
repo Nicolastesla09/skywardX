@@ -80,13 +80,13 @@
       const discs = [add(X.disc(0, AXES[0]), 1), add(X.disc(1, AXES[1]), 1)], tails = [add(X.tail(AXES[0], 2.4), 1), add(X.tail(AXES[1], 0.6), 1)];
       const bulge = [add(X.soft("bulge", [1.25, 0.74, 0.36]), 2), add(X.soft("bulge", [1.20, 0.80, 0.46]), 2)];
       const ell = add(X.elliptical(), 2);
-      for (const p of X.stars({ n, side, frames, copies, u, kind: R.kind })) back.add(p);
+      const grains = X.stars({ n, side, frames, copies, u, kind: R.kind }); for (const p of grains) back.add(p);
       const core = add(X.burstCore(), 7);
       const comp = [add(X.soft("irr", [0.50, 0.62, 1.05], 0.13), 8), add(X.soft("irr", [0.46, 0.56, 0.95], 0.71), 8), add(X.soft("ell", [1.0, 0.78, 0.52]), 8), add(X.soft("ell", [0.66, 0.53, 0.40]), 8)];   // the two Clouds of Magellan, M32, M110
       const glob = X.clusters(14, low ? 40 : 70); back.add(glob.m);
       const skyShot = X.sky(low), holeShot = X.holes(), twoShot = X.futures();
 
-      const S = { back, front, gas: null, labels: [], expo: 1, bloom: 0.06, fade: 1 }, cen = [new T.Vector3(), new T.Vector3()], mid = new T.Vector3(), C = R.path, here = new T.Vector3(), quat = new T.Quaternion(), m4 = new T.Matrix4();
+      const S = { back, front, gas: null /* set below */, labels: [], expo: 1, bloom: 0.06, fade: 1 }, cen = [new T.Vector3(), new T.Vector3()], mid = new T.Vector3(), C = R.path, here = new T.Vector3(), quat = new T.Quaternion(), m4 = new T.Matrix4();
       const V = () => new T.Vector3(), N = AXES.map((a) => new T.Vector3(...a[2])), UP = new T.Vector3(0, 1, 0);
       const row = (g) => { const x = Math.min(g / R.h, C.length - 1.001), i = Math.floor(x), f = x - i; return C[i].map((v, j) => v + (C[i + 1][j] - v) * f); }; S.gap = (g) => row(g)[7]; const r0 = row(T0); u.uC0.value[0].set(r0[1], r0[2], r0[3]); u.uC0.value[1].set(r0[4], r0[5], r0[6]); S.sim = R;
       const homeAt = (g, o) => { if (g < T0) { o.set(sunAt[0], sunAt[1], sunAt[2]).sub(u.uC0.value[0]).applyAxisAngle(u.uAx.value[0], u.uTurn.value.x).add(cen[0]); } else { const x = Math.min((g - T0) / DT, frames - 1.001), i = Math.floor(x), f = x - i; o.set(...[0, 1, 2].map((c) => sunAt[i * 3 + c] * (1 - f) + sunAt[i * 3 + 3 + c] * f)); } return o; };
@@ -104,8 +104,20 @@
       const fit = (cam, fov, w, h) => { const th = Math.tan(fov * Math.PI / 360); return Math.max(w / (th * cam.aspect), h / th); };
       const marks = [V(), V(), V()], mark = (cam, i, nx, ny) => { const th = Math.tan(cam.fov * Math.PI / 360); return marks[i].set(nx * th * cam.aspect * 10, ny * th * 10, -10).applyMatrix4(cam.matrixWorld); };
       const over = (cam, i, p, dy) => { dv.copy(p).project(cam); return mark(cam, i, dv.x, dv.y + dy); };
-      const dip = (t) => [12, 26.5, 40, 63, 70, 77, 90.5, 101, 115].reduce((a, c) => Math.min(a, ease(0.03, 0.45, Math.abs(t - c))), 1);
+      const CUT = 53.8;   // after it the run's bridge folds into a hard-edged fan: back to the painted galaxies
+      const dip = (t) => [12, 26.5, 40, CUT, 63, 70, 77, 90.5, 101, 115].reduce((a, c) => Math.min(a, ease(0.03, 0.45, Math.abs(t - c))), 1);
       front.add(skyShot.scene, holeShot.scene, twoShot.scene);
+      /* the first pass (40 to 53.8 s) follows the big run; if its sheets cannot be made the
+         painted tails and the small run stay */
+      let SH = null; try { SH = await X.sheets([MW, AN], G, KMS, low); for (const d of SH.discs) { d.m.renderOrder = 1.5; d.pts.renderOrder = 3; front.add(d.pts); } } catch (e) { console.warn("collide: " + e.message); }
+      const rc = new Float64Array(6), N0 = N.map((v) => v.clone()), NB = X.RUN.axes.map((a) => new T.Vector3(...a[2]));
+      if (SH) S.gas = SH.gas;
+      /* the distance in the clock line: the big run's from the lake shot on, handed over to the small run before the merger */
+      const gc = new Float64Array(6); S.gap = (g) => { const own = row(g)[7], k = g < 3.4 || !SH ? 0 : 1 - ease(4.8, 5.36, g); if (!k) return own; X.centres(g, gc); return K.mix(own, Math.hypot(gc[0] - gc[3], gc[1] - gc[4], gc[2] - gc[5]), k); };
+      /* the lake shot's real sky and real mountains; if either does not arrive, the painted ones stay */
+      const within = (p) => Promise.race([p, new Promise((ok) => setTimeout(ok, 6000))]);
+      if (K.map) { const m = K.map("sky_mw", { linear: true, sizes: ["2k", "4k"] }); skyShot.u.uSkyMap.value = m; await within(m.userData.ready.then(() => { skyShot.u.uMWOn.value = 1; })); }
+      await within(new Promise((ok) => new T.TextureLoader().load("./assets/films/data/hd/collide-lake.webp", (m) => { m.wrapS = T.RepeatWrapping; m.generateMipmaps = false; m.minFilter = T.LinearFilter; skyShot.u.uLake.value = m; skyShot.u.uLakeOn.value = 1; ok(); }, undefined, () => ok())));
       /* close on one galaxy with the other beyond it: the camera stands d from "near", and "far" shows at the angle psi from
          it on the screen, in the screen direction ang */
       const toFar = V(), sideQ = V(), fromN = V();
@@ -120,13 +132,16 @@
       const clouds = (cam, port) => { const from = pos.clone().sub(cen[0]).normalize(), f = from.clone().negate(), rr = V().crossVectors(f, UP).normalize(), uu = V().crossVectors(rr, f), th = Math.tan(cam.fov * Math.PI / 360), d = pos.distanceTo(cen[0]);
         [[port ? 0.55 : 0.50, port ? 0.66 : -0.02, 1.35], [port ? 0.76 : 0.62, port ? 0.54 : -0.20, 1.55]].forEach((c, i) => cloudAt[i].copy(pos).addScaledVector(f, d * c[2]).addScaledVector(rr, c[0] * th * cam.aspect * d * c[2]).addScaledVector(uu, c[1] * th * d * c[2]).sub(cen[0])); };
       S.frame = (t, cam, view, s) => {
-        const sec = s == null ? t : s, g = when(t), r = row(g); cen[0].set(r[1], r[2], r[3]); cen[1].set(r[4], r[5], r[6]); u.uC.value[0].copy(cen[0]); u.uC.value[1].copy(cen[1]); u.uF.value = g < T0 ? -1 : (g - T0) / DT;
-        const shot = t < 12 ? 0 : t < 26.5 ? 1 : t < 40 ? 2 : t < 55 ? 3 : t < 77 ? 4 : t < 90.5 ? 5 : t < 101 ? 6 : t < 115 ? 7 : 8, port = cam.aspect < 1;
-        const turn = g < T0 ? (g - T0) * (shot === 2 ? 0.6 : 3.2) : (g - T0) * 1.3; u.uTurn.value.set(g < T0 ? turn - t * 0.006 * ease(30, 0, t) : 0, g < T0 ? (g - T0) * 2.6 : 0);   // the pattern turns slowly, or the discs would spin like wheels
+        const sec = s == null ? t : s, g = when(t), r = row(g); cen[0].set(r[1], r[2], r[3]); cen[1].set(r[4], r[5], r[6]);
+        const run_ = !!SH && t >= 40 && t < CUT, ax = run_ ? X.RUN.axes : AXES; if (run_) { X.centres(g, rc); cen[0].set(rc[0], rc[1], rc[2]); cen[1].set(rc[3], rc[4], rc[5]); }
+        for (let w = 0; w < 2; w++) { N[w].copy(run_ ? NB[w] : N0[w]); discs[w].u.uA.value.set(...ax[w][0]); discs[w].u.uB.value.set(...ax[w][1]); if (SH) SH.discs[w].m.visible = SH.discs[w].pts.visible = run_; }
+        u.uC.value[0].copy(cen[0]); u.uC.value[1].copy(cen[1]); u.uF.value = g < T0 ? -1 : (g - T0) / DT;
+        const shot = t < 12 ? 0 : t < 26.5 ? 1 : t < 40 ? 2 : t < CUT ? 3 : t < 77 ? 4 : t < 90.5 ? 5 : t < 101 ? 6 : t < 115 ? 7 : 8, port = cam.aspect < 1;
+        const turn = run_ ? -(g - T0) * 1.3 : g < T0 ? (g - T0) * (shot === 2 ? 0.6 : 3.2) : (g - T0) * 1.3; u.uTurn.value.set(run_ ? turn : g < T0 ? turn - t * 0.006 * ease(30, 0, t) : 0, run_ ? turn : g < T0 ? (g - T0) * 2.6 : 0);   // the pattern turns slowly, or the discs would spin like wheels
         /* the painted discs are the bodies of the galaxies until the real merger begins; the stars show what is pulled out of them */
         const old = ease(5.75, 6.6, g), discK = 1 - ease(82.5, 87.5, t);
         u.uBodyOn.value = shot >= 3 ? 1 : 0; u.uOld.value = old; u.uDisc.value = discK; u.uSmooth.value = ease(3.7, 4.15, g) * (1 - old); u.uBurst.value = 0.75 * Math.exp(-(((g - 3.86) / 0.17) ** 2)) + Math.exp(-(((g - 5.55) / 0.24) ** 2));
-        homeAt(g, here); mid.copy(cen[0]).add(cen[1]).multiplyScalar(0.5); S.labels.length = 0; S.bloom = 0.06; S.expo = 1 - 0.3 * ease(87.4, 90.4, t); S.fade = ease(0, 0.9, t) * dip(t) * (1 - 0.7 * ease(125.3, 126, t));
+        homeAt(g, here); if (run_) { const c_ = Math.cos(turn - 2.2) * 8.2, s_ = Math.sin(turn - 2.2) * 8.2; here.set(...[0, 1, 2].map((k) => ax[0][0][k] * c_ + ax[0][1][k] * s_)).add(cen[0]); } mid.copy(cen[0]).add(cen[1]).multiplyScalar(0.5); S.labels.length = 0; S.bloom = 0.06; S.expo = 1 - 0.3 * ease(87.4, 90.4, t); S.fade = ease(0, 0.9, t) * dip(t) * (1 - 0.7 * ease(125.3, 126, t));
         const space = shot !== 2 && shot !== 6 && shot !== 8; back.visible = space; skyShot.scene.visible = shot === 2; holeShot.scene.visible = shot === 6; twoShot.scene.visible = shot === 8;
         const sep = cen[0].distanceTo(cen[1]);
 
@@ -154,7 +169,15 @@
           const U2 = skyShot.u; U2.uR.value.copy(right); U2.uU.value.copy(up); U2.uF.value.copy(fw); U2.uBand.value.copy(N[0]); U2.uHeart.value.subVectors(cen[0], here).normalize(); U2.uM.value.copy(to); U2.uMA.value.set(...AXES[1][0]); U2.uMB.value.set(...AXES[1][1]); U2.uMA.value.applyAxisAngle(N[1], u.uTurn.value.y); U2.uMB.value.applyAxisAngle(N[1], u.uTurn.value.y);
           m4.makeBasis(right, up, fw.clone().negate()); quat.setFromRotationMatrix(m4);
           view({ frame: quat, at: [here.x, here.y, here.z], yaw: (port ? 0.015 : 0.09) - x * (port ? 0.03 : 0.08), pitch, fov, nearPlane: 0.05, far: 9000 });
-          U2.uFov.value = Math.tan(fov * Math.PI / 360) / Math.tan(25 * Math.PI / 180); U2.uNear.value = (port ? 2.1 : 1) / U2.uFov.value; U2.uS.value = sec; X.aimRay(U2, cam); S.labels.push([cen[1], 0, L("Andromeda", "Andromeda")]); S.bloom = 0.07; S.expo = 1.1;
+          U2.uAz.value = -0.078 + (port ? 0.11 : 0.36); U2.uFov.value = Math.tan(fov * Math.PI / 360) / Math.tan(25 * Math.PI / 180); U2.uNear.value = (port ? 2.1 : 1) / U2.uFov.value; U2.uS.value = sec; X.aimRay(U2, cam); S.labels.push([cen[1], 0, L("Andromeda", "Andromeda")]); S.bloom = 0.07; S.expo = 1.1;
+        } else if (run_) {
+          /* the first pass, whole: tails, bridge and both discs, from the side where they spread widest.
+             half: how far from the middle the picture reaches, in kpc, along the line between the two galaxies */
+          const turnBy = (t - 40) / 15, from = dir(0.36 - 0.13 * turnBy, -0.50 + 0.045 * turnBy, 0.80);
+          const half = key([[40, 92], [45, 66], [48.4, 48], [52, 72], [55, 82]], t);
+          const d = port ? fit(cam, 40, half * 0.56, half) : fit(cam, 40, half, half * 0.52), axis = V().subVectors(cen[0], cen[1]).normalize();
+          aim(view, cam, mid, from, d, 0, port ? 0.14 : 0.12, axis, port ? 1.45 : 0.22, 40);
+          if (t > 41 && t < 53) S.labels.push([here, 0, L("Mặt Trời", "The Sun")]);
         } else if (shot === 3) {
           const x = (t - 40) / 15, from = dir(0.30 - 0.45 * x, -0.20 - 0.10 * x, 0.93), axis = dir(-1, 0.75, 0);
           const hs = K.mix(sep, 80, 0.25) * 0.5, d = port ? fit(cam, 46, 24 + 0.1 * hs, hs + 27) : fit(cam, 46, hs + 34, 34);
@@ -193,7 +216,7 @@
           const zoom = Math.min(1.08, cam.aspect * 1.42) * K.mix(0.90, 1.14, x), my = 0.18;
           H.uAsp.value = cam.aspect; H.uZoom.value = zoom; H.uMid.value.set(0, my); H.uS.value = sec; H.uPhase.value = one ? ph * 2 + (t - tm) * 9 * Math.exp(-(t - tm)) : ph * 2;
           H.uWave.value = one ? Math.exp(-(t - tm) * 1.6) : K.clamp(0.10 + 0.75 * Math.pow(1 - left, 2.2), 0, 1); H.uRing.value = one ? (t - tm) * 1.15 : -1; H.uFlash.value = Math.exp(-(((t - tm) / 0.28) ** 2)) * 0.6;
-          X.aimRay(H, cam); S.bloom = 0.05; S.expo = 0.82;
+          X.aimRay(H, cam); S.bloom = 0.012; S.expo = 0.82;
           const sx = (p) => [p.x * zoom / cam.aspect, p.y * zoom + my];
           if (!one && t < 96.5) { const p1 = sx(H.uH1.value), p2 = sx(H.uH2.value); S.labels.push([mark(cam, 0, p1[0], p1[1] - (port ? 0.22 : 0.27) * zoom), 0, L("Hố đen của Andromeda", "Andromeda's black hole")], [mark(cam, 1, p2[0], p2[1] + (port ? 0.10 : 0.20) * zoom), 0, L("Hố đen của Ngân Hà", "The Milky Way's black hole")]); }
           S.labels.push([mark(cam, 2, port ? 0 : -0.52, port ? 0.68 : 0.44), 0, L("Hai hố đen, vẽ phóng to", "The two black holes, drawn enlarged")]);
@@ -219,11 +242,14 @@
           for (let w = 0; w < 2; w++) {
             const D = discs[w]; D.u.uC.value.copy(cen[w]); D.u.uTurn.value = w ? u.uTurn.value.y : u.uTurn.value.x; D.u.uK.value = discK * 0.92; D.m.visible = discK > 0.001;
             D.u.uToward.value.subVectors(cen[1 - w], cen[w]).normalize(); D.u.uTide.value = 0.30 * ease(3.66, 3.9, g) * (1 - 0.55 * ease(4.0, 4.5, g)) + 0.22 * ease(5.1, 5.34, g); D.u.uTwo.value = 0.75 * ease(3.84, 4.2, g);
-            const Q = tails[w]; Q.u.uC.value.copy(cen[w]); Q.u.uTurn.value = (g - 3.9) * 0.45; Q.u.uLen.value = 0.45 + 0.55 * ease(3.9, 4.55, g); Q.u.uK.value = (w ? 0.45 : 1) * ease(3.9, 4.3, g) * discK; Q.m.visible = Q.u.uK.value > 0.001;
+            const Q = tails[w]; Q.u.uC.value.copy(cen[w]); Q.u.uTurn.value = (g - 3.9) * 0.45; Q.u.uLen.value = 0.45 + 0.55 * ease(3.9, 4.55, g); Q.u.uK.value = (w ? 0.45 : 1) * ease(3.9, 4.3, g) * discK; Q.m.visible = !run_ && Q.u.uK.value > 0.001;
             const B = bulge[w]; B.m.position.copy(cen[w]); B.u.uR.value = 8 + w * 1.5; B.u.uK.value = (0.42 - 0.10 * discK) * (1 - old) * (shot === 5 ? 0.6 : 1);
             const H = halo[w]; H.m.position.copy(cen[w]); H.u.uR.value = 66 + w * 8; H.u.uK.value = 0.062 * ease(59.8, 61, t) * (1 - ease(68.5, 70, t)) * (t < 63 ? 0.7 : 1); H.m.visible = H.u.uK.value > 0.001;
             glob.u.uC.value[w].copy(cen[w]).lerp(mid, old);
           }
+          for (const p of grains) p.visible = !run_;
+          if (SH) SH.gas.on = run_;
+          if (run_) SH.set(g, cen, [turn, turn], 0.92, cam.__h / (2 * Math.tan(cam.fov * Math.PI / 360)));
           ell.m.position.copy(mid); ell.u.uK.value = old * 1.15; ell.m.visible = old > 0.001;
           core.m.position.copy(mid); core.u.uS.value = sec; core.u.uR.value = 23; core.u.uK.value = ease(5.38, 5.58, g) * (1 - ease(5.78, 6.05, g)) * (shot === 5 ? 1 : 0.0) * ease(83, 87, t) * (1 - 0.55 * ease(87.6, 90.3, t)); core.m.visible = core.u.uK.value > 0.001;
           const small = 1 - ease(3.2, 3.6, g);

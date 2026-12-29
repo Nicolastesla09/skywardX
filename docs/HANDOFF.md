@@ -6,10 +6,11 @@ Nhánh: `ccr-ecab452b-iac2fb`. Chủ dự án yêu cầu hình ở mức phim v�
 
 - **Nền chung (`assets/films/hd.js`, `kit.js`, `player.js`)**: ba mức chất lượng theo máy, bản đồ và khối dữ liệu tải khi cần, tự hạ độ phân giải khi khung hình chậm.
 - **Phim Mặt Trời, Trái Đất, Vũ trụ và sáu thí nghiệm trong Phòng thí nghiệm** dựng lại từ dữ liệu đo (NASA, NOAA, PALEOMAP, Terrain Tiles) và mô phỏng nướng sẵn (`tools/films/bake-*`). Phần nào đo được, mô phỏng, hay vẽ theo mắt: `assets/films/data/CREDITS.md`.
-- **Phim Ngân Hà và Andromeda chưa đổi hình** (vẫn là bản SKY-225, chỉ dùng chung nền mới). Bản vẽ lại từ mô phỏng N-body đang làm.
+- **Phim Ngân Hà và Andromeda**: đường đi của hai tâm từ giây 40 đến 53,8 lấy từ mô phỏng N-body 854.000 hạt chạy ngoài máy (`tools/films/bake-collide.py`, `collide-nbody.c`); cầu nối và đuôi sao trong đoạn đó là sao thử kéo theo hai đường ấy. Sau giây 53,8 vẫn là hình vẽ của SKY-225, vì bản mô phỏng chưa đẹp hơn; con số khoảng cách trên đồng hồ dùng mô phỏng tới gần lúc hợp nhất. Cảnh hồ dùng Ngân Hà và đường chân trời thật; vòng khí quanh hố đen hết vân sọc.
 - **Vòng đời ngôi sao (`index.html`)**: điện thoại xoay ngang thì chiếm trọn màn hình, hình bên trái, chữ bên phải.
 - **Tệp dữ liệu không được mang đuôi `.gz`**: `sw.js` chỉ giữ `.webp` và `.bin`, và công cụ đóng gói Android có thể tự giải nén `.gz` (chưa thử trên máy). `tests/film-assets-build.test.mjs` kiểm việc này.
-- `sw.js`: `skywardx-v3.6-sky227-1`.
+- `sw.js`: `skywardx-v3.6-sky227-2`.
+- **Kiểm chứng**: `tests/*.test.mjs` 782/782, worker và subscription 50/50, mobile 10/10, `dist/` và `mobile/www/` (142 MB) build được. Bộ e2e đầy đủ: 76 đạt, 33 hỏng, đúng 33 bài vốn hỏng trên `main` cũ (`ad868d1`).
 - **Chưa kiểm được**: tốc độ khung hình, bộ nhớ và nhiệt trên điện thoại thật (chỉ chạy GPU phần mềm).
 - Ảnh: `docs/verification/sky-227/`.
 

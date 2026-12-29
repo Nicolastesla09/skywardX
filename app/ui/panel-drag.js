@@ -26,36 +26,51 @@
   };
 
   function attach(panel, handle, opts) {
-    if (!panel || !handle) return;
-    const stage = opts.stage, enabled = opts.enabled || (() => true);
-    const wide = () => stage.classList.contains("sk-wide");
-    const key = () => "skyward_panel_" + opts.key + (wide() ? "_w" : "_n");
+    const handles = (Array.isArray(handle) ? handle : [handle]).filter(Boolean);
+    if (!panel || !handles.length) return;
+    const o = opts || {};
+    const mainHandle = handles[0];
+    const stage = o.stage || null;
+    const enabled = o.enabled || (() => true);
+    const isFixed = () => !!o.fixed || !stage || (global.getComputedStyle && global.getComputedStyle(panel).position === "fixed");
+    const wide = () => (stage && stage.classList && stage.classList.contains("sk-wide")) || (global.innerWidth || 0) >= 900;
+    const key = () => "skyward_panel_" + o.key + (wide() ? "_w" : "_n");
     let drag = null, moved = false;
     const shown = () => panel.offsetWidth > 0;
-    const bounds = () => ({ w: stage.clientWidth, h: stage.clientHeight });
+    const bounds = () => (isFixed() ? { w: global.innerWidth, h: global.innerHeight } : { w: stage.clientWidth, h: stage.clientHeight });
     const size = () => ({ w: panel.offsetWidth, h: panel.offsetHeight });
-    const where = () => ({ left: panel.offsetLeft, top: panel.offsetTop });
+    const where = () => {
+      if (isFixed()) {
+        const r = panel.getBoundingClientRect();
+        return { left: r.left, top: r.top };
+      }
+      return { left: panel.offsetLeft, top: panel.offsetTop };
+    };
 
     function put(pos) {
       const p = clamp(pos, size(), bounds());
-      Object.assign(panel.style, { left: p.left + "px", top: p.top + "px", right: "auto", bottom: "auto", margin: "0" });
+      Object.assign(panel.style, { left: p.left + "px", top: p.top + "px", right: "auto", bottom: "auto", margin: "0", transform: "none" });
+      if (panel.dataset) panel.dataset.pdMoved = "1";
       return p;
     }
     function free() {
-      for (const k of ["left", "top", "right", "bottom", "margin", "width", "maxHeight"]) panel.style[k] = "";
+      for (const k of ["left", "top", "right", "bottom", "margin", "width", "maxHeight", "transform"]) panel.style[k] = "";
+      if (panel.dataset) delete panel.dataset.pdMoved;
     }
     /* called when the panel opens and when the window changes: the default place, then the saved one */
     function place() {
       if (!shown()) return;
       free();
       const on = enabled();
-      handle.classList.toggle("pd-handle", on);
+      for (const h of handles) h.classList.toggle("pd-handle", on);
       panel.classList.toggle("pd-panel", on);
-      if (on) handle.tabIndex = 0; else handle.removeAttribute("tabindex");
+      if (on) mainHandle.tabIndex = 0; else mainHandle.removeAttribute("tabindex");
       if (!on) return;
+      const b = bounds();
       const width = panel.offsetWidth;                       // left+right layouts would lose their width once moved
-      const max = stage.clientHeight - 8;
-      if (panel.offsetHeight > max - panel.offsetTop && !read(key())) panel.style.maxHeight = Math.max(120, max - panel.offsetTop) + "px";
+      const max = b.h - 8;
+      const top0 = where().top;
+      if (panel.offsetHeight > max - top0 && !read(key())) panel.style.maxHeight = Math.max(120, max - top0) + "px";
       const saved = read(key());
       if (!saved) return;
       panel.style.width = width + "px";
@@ -67,14 +82,23 @@
       return put(pos);
     }
 
-    handle.addEventListener("pointerdown", (e) => {
-      moved = false;
-      if (!enabled() || e.button > 0) return;
-      const control = e.target.closest("button, a, input, select, textarea");
-      if (control && control !== handle) return;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: where() };
-      e.stopPropagation();
-    });
+    for (const h of handles) {
+      h.addEventListener("pointerdown", (e) => {
+        moved = false;
+        if (!enabled() || e.button > 0) return;
+        const control = e.target.closest("button, a, input, select, textarea");
+        if (control && !handles.includes(control)) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: where(), handle: h };
+        e.stopPropagation();
+      });
+      h.addEventListener("dblclick", (e) => {
+        if (!enabled()) return;
+        const control = e.target.closest("button, a, input, select, textarea");
+        if (control && !handles.includes(control)) return;
+        write(key(), null);
+        place();
+      });
+    }
     // a fast pointer leaves the title bar before the drag starts, so moves are read from the window
     global.addEventListener("pointermove", (e) => {
       if (!drag || e.pointerId !== drag.id) return;
@@ -82,7 +106,7 @@
       if (!moved) {
         if (Math.hypot(dx, dy) < START) return;
         moved = true;
-        try { handle.setPointerCapture(drag.id); } catch (err) { /* the pointer is gone */ }
+        try { (drag.handle || mainHandle).setPointerCapture(drag.id); } catch (err) { /* the pointer is gone */ }
         panel.classList.add("pd-dragging");
       }
       e.preventDefault();
@@ -101,14 +125,9 @@
     };
     global.addEventListener("pointerup", end);
     global.addEventListener("pointercancel", end);
-    handle.addEventListener("dblclick", (e) => {
-      if (!enabled() || e.target.closest("button, a, input")) return;
-      write(key(), null);
-      place();
-    });
-    handle.addEventListener("keydown", (e) => {
+    mainHandle.addEventListener("keydown", (e) => {
       const d = ARROWS[e.key];
-      if (!d || e.target !== handle || !enabled()) return;
+      if (!d || e.target !== mainHandle || !enabled()) return;
       e.preventDefault();
       e.stopPropagation();
       const from = where();
@@ -117,11 +136,14 @@
 
     let wasShown = false;
     new global.MutationObserver(() => {
-      const now = !panel.classList.contains("hidden");
+      const now = shown();
       if (now && !wasShown) place();
       wasShown = now;
-    }).observe(panel, { attributes: true, attributeFilter: ["class"] });
-    if (global.ResizeObserver) new global.ResizeObserver(() => global.requestAnimationFrame(place)).observe(stage);
+    }).observe(panel, { attributes: true, attributeFilter: ["class", "hidden"] });
+    const onResize = () => global.requestAnimationFrame(place);
+    if (stage && global.ResizeObserver) new global.ResizeObserver(onResize).observe(stage);
+    else global.addEventListener("resize", onResize);
+    if (o.fixed && stage && global.ResizeObserver) global.addEventListener("resize", onResize);
     wasShown = shown();
     place();
   }

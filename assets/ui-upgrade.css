@@ -440,3 +440,51 @@ html.ui-basic #btn-toggle-compass {
 #app-settings .setting-options {
   flex-wrap: wrap;
 }
+/* SKY-223: Compact Settings language combobox */
+.set-lang-combo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 170px;
+  max-width: 240px;
+}
+.set-lang-combo-wrap::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--sel, #dfbc72);
+  border-bottom: 2px solid var(--sel, #dfbc72);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+.set-lang-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 34px 8px 12px;
+  border-radius: 12px;
+  background: #080d17;
+  border: 1px solid rgba(var(--sel-rgb, 223, 188, 114), 0.35);
+  color: #f4f0e8;
+  font-size: 14px;
+  font-weight: 600;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  color-scheme: dark;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.set-lang-select:hover,
+.set-lang-select:focus-visible {
+  border-color: var(--sel, #dfbc72);
+  outline: 2px solid var(--sel, #dfbc72);
+  outline-offset: 2px;
+}
+@media (max-width: 360px) {
+  .set-lang-combo-wrap {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+}

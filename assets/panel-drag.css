@@ -1,8 +1,12 @@
 /* SKY-135: draggable panels (app/ui/panel-drag.js) and the tools panel's labels. */
 .pd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; position: relative; }
-.pd-handle::before { content: ""; position: absolute; left: 50%; top: -6px; width: 36px; height: 3px; margin-left: -18px; border-radius: 2px; background: rgba(223, 188, 114, 0.55); }
-.pd-handle:focus-visible { outline: 2px solid var(--gold, #dfbc72); outline-offset: 2px; }
+.pd-handle::before { content: ""; position: absolute; left: 50%; top: -6px; width: 36px; height: 3px; margin-left: -18px; border-radius: 2px; background: rgba(var(--sel-rgb, 223, 188, 114), 0.58); }
+.pd-handle:focus-visible { outline: 2px solid var(--sel, var(--gold, #dfbc72)); outline-offset: 2px; }
 .pd-dragging .pd-handle { cursor: grabbing; }
+.sk-sheet.pd-panel .sk-head.pd-handle::before,
+.sk-sheet.pd-panel .sk-grab.pd-handle::before { display: none; }
+.sk-sheet.pd-panel .sk-grab::before { background: rgba(var(--sel-rgb, 223, 188, 114), 0.65); }
+.pd-panel.pd-dragging { box-shadow: 0 22px 64px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(var(--sel-rgb, 223, 188, 114), 0.75); }
 
 /* the tools panel scrolls inside itself; its title bar and close button stay */
 #sky-tools-popover { overflow-y: auto; overscroll-behavior: contain; }

@@ -879,6 +879,8 @@
   <script src="./assets/my-sky/two-skies.js"></script>
   <script src="./assets/my-sky/export.js"></script>
   <script src="./assets/my-sky/reminders.js"></script>
+  <script src="./assets/accent-theme.js"></script>
+  <link rel="stylesheet" href="./assets/accent-theme.css" />
 </head>
 <body>
   <div class="app-viewport">
@@ -2933,15 +2935,17 @@
             <section id="app-settings" class="e-card" aria-labelledby="set-title">
               <h2 id="set-title">Cài đặt</h2>
               <div class="settings-row">
-                <span id="set-lang-lbl">Ngôn ngữ</span>
-                <div class="setting-options" style="flex-wrap:wrap" role="group" aria-labelledby="set-lang-lbl">
-                  <button id="set-lang-en" type="button" data-i18n-allow-vi="lang">English</button>
-                  <button id="set-lang-vi" type="button" data-i18n-allow-vi="lang">Tiếng Việt</button>
-                  <button id="set-lang-zh" type="button" data-i18n-allow-vi="lang">中文</button>
-                  <button id="set-lang-ja" type="button" data-i18n-allow-vi="lang">日本語</button>
-                  <button id="set-lang-ko" type="button" data-i18n-allow-vi="lang">한국어</button>
-                  <button id="set-lang-es" type="button" data-i18n-allow-vi="lang">Español</button>
-                  <button id="set-lang-hi" type="button" data-i18n-allow-vi="lang">हिन्दी</button>
+                <label id="set-lang-lbl" for="set-lang-select">Ngôn ngữ</label>
+                <div class="set-lang-combo-wrap">
+                  <select id="set-lang-select" class="set-lang-select" aria-labelledby="set-lang-lbl" data-i18n-allow-vi="lang">
+                    <option id="set-lang-en" value="en">English (EN)</option>
+                    <option id="set-lang-vi" value="vi">Tiếng Việt (VI)</option>
+                    <option id="set-lang-zh" value="zh">中文 (ZH)</option>
+                    <option id="set-lang-ja" value="ja">日本語 (JA)</option>
+                    <option id="set-lang-ko" value="ko">한국어 (KO)</option>
+                    <option id="set-lang-es" value="es">Español (ES)</option>
+                    <option id="set-lang-hi" value="hi">हिन्दी (HI)</option>
+                  </select>
                 </div>
               </div>
               <div class="mode-options">
@@ -2960,7 +2964,7 @@
                 <p id="set-ui-desc" class="set-mode-desc"></p>
               </div>
               <div class="settings-row sel-row">
-                <span id="set-sel-lbl">🎨 Màu mục đang chọn</span>
+                <span id="set-sel-lbl">🎨 Màu giao diện ứng dụng</span>
                 <div id="set-sel-colors" class="sel-colors" role="radiogroup" aria-labelledby="set-sel-lbl"></div>
               </div>
               <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
@@ -4033,7 +4037,7 @@
           tuviRelNeedMore: "Hãy thêm ít nhất 2 người (Ba / Mẹ / Vợ / Chồng / Con trai / Con gái / Đối tác / Người yêu / Đối thủ...) để hệ thống luận giải tương quan chi tiết!",
           tuviRelGoAdd: "+ Thêm người vào danh sách",
           tuviLegSel: "Cung chọn", tuviLegTh: "Tam Hợp", tuviLegXc: "Xung Chiếu",
-          setTitle: "Cài đặt ứng dụng", setLangLbl: "Ngôn ngữ",
+          setTitle: "Cài đặt ứng dụng", setLangLbl: "Ngôn ngữ", setAccentLbl: "🎨 Màu giao diện ứng dụng",
           pfPeopleTitle: "Hồ sơ đã lưu",
           pfPeopleSub: "Lưu trên thiết bị này",
           pfAddPersonBtn: "+ Thêm người",
@@ -4604,7 +4608,7 @@
           tuviRelNeedMore: "Add at least 2 people (Father / Mother / Wife / Husband / Son / Daughter / Partner / Lover / Rival) to view relationship synastry!",
           tuviRelGoAdd: "+ Add Another Person",
           tuviLegSel: "Selected", tuviLegTh: "Trine", tuviLegXc: "Opposite",
-          setTitle: "App Settings", setLangLbl: "Language",
+          setTitle: "App Settings", setLangLbl: "Language", setAccentLbl: "🎨 App accent colour",
           pfPeopleTitle: "Saved profiles",
           pfPeopleSub: "Stored on this device",
           pfAddPersonBtn: "+ Add Person",
@@ -11977,7 +11981,7 @@
         const toggle = () => { state.sys.zoomFold = false; state.sys.zoomHand = true; sysCardFold(!c.hasAttribute("data-fold")); };
         btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
         let d = null, swiped = false;
-        head.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; swiped = false; });
+        head.addEventListener("pointerdown", (e) => { if (c.classList.contains("pd-panel") || e.target.closest("button")) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; swiped = false; });
         head.addEventListener("pointermove", (e) => {
           if (!d || e.pointerId !== d.id) return;
           const dy = e.clientY - d.y, dx = e.clientX - d.x;
@@ -18161,14 +18165,21 @@
       };
       function selColorKey() { const k = storageGet(SEL_KEY); return Object.prototype.hasOwnProperty.call(SEL_COLORS, k) ? k : "gold"; }
       function selColorApply(k) {
+        if (window.SkyAccentTheme && typeof window.SkyAccentTheme.applyAccent === "function") {
+          return window.SkyAccentTheme.applyAccent(k, document);
+        }
         const c = SEL_COLORS[k] || SEL_COLORS.gold, r = document.documentElement.style;
         r.setProperty("--sel", "rgb(" + c.rgb.join(", ") + ")");
         r.setProperty("--sel-bg", "rgba(" + c.rgb.join(", ") + ", 0.16)");
+        r.setProperty("--sel-rgb", c.rgb.join(", "));
+        r.setProperty("--sel-space", c.rgb.join(" "));
+        r.setProperty("--gold", "rgb(" + c.rgb.join(", ") + ")");
       }
       function selColorRender() {
         const box = $("set-sel-colors"); if (!box) return;
         const en = state.lang === "en", cur = selColorKey();
-        setTxt("set-sel-lbl", en ? "🎨 Colour of the selected tab" : "🎨 Màu mục đang chọn");
+        const lbl = typeof t === "function" ? t("setAccentLbl") : "";
+        setTxt("set-sel-lbl", lbl && lbl !== "setAccentLbl" ? lbl : (en ? "🎨 App accent colour" : "🎨 Màu giao diện ứng dụng"));
         box.textContent = "";
         Object.keys(SEL_COLORS).forEach((k) => {
           const c = SEL_COLORS[k], b = document.createElement("button");
@@ -18186,7 +18197,6 @@
           storageSet(SEL_KEY, b.dataset.selColor); selColorApply(b.dataset.selColor); selColorRender();
         });
         selColorRender();
-        ["en", "vi", "zh", "ja", "ko", "es", "hi"].forEach((code) => on("set-lang-" + code, "click", () => setTimeout(selColorRender, 0)));
         navSync(state.activeTab || "sky");
       }
       /* SKY-082: paint the open tab and its colour as soon as the script runs — event wiring waits for window.onload,
@@ -20374,6 +20384,7 @@
         const S = { name: o.name, el, tab, body, snap: o.reopen || "peek", h: { closed: 0, peek: 0, mid: null, full: 0 }, H: 0, ty: 0, drag: null, lastV: 0, last: null, suppress: false };
         S.hOf = (s) => (s === "closed" ? 0 : S.h[s]);
         const wide = () => !o.modal && $("sky-stage").classList.contains("sk-wide");   // SKY-112: a floating card with real height, no drag
+        const freeFloat = () => o.modal && $("sky-stage").classList.contains("sk-wide") && window.innerWidth >= 1024;   // SKY-223: desktop centered modal sheets drag freely
         S.eff = () => (S.snap === "mid" && S.h.mid == null ? "full" : S.snap);
         const list = () => (S.h.mid != null ? ["closed", "peek", "mid", "full"] : ["closed", "peek", "full"]);
         const tyOf = (s) => (s === "closed" ? S.H + 14 : S.H - S.h[s]);
@@ -20395,8 +20406,8 @@
           if (sn !== "full" && body.scrollTop) body.scrollTop = 0; // a scrolled body must not show deep content at mid / peek
           if (!anim || skReduced()) el.setAttribute("data-noanim", "");
           el.dataset.snap = sn;
-          el.style.transform = wide() ? "" : `translate3d(0,${S.ty}px,0)`;
-          el.style.height = wide() && sn === "peek" ? S.h.peek + "px" : "";
+          el.style.transform = (wide() || freeFloat()) ? (el.dataset.pdMoved ? "none" : "") : `translate3d(0,${S.ty}px,0)`;
+          el.style.height = (wide() || freeFloat()) && sn === "peek" ? S.h.peek + "px" : "";
           el.toggleAttribute("data-scroll", sn === "full" && body.scrollHeight > body.clientHeight + 1);
           grab.setAttribute("aria-expanded", sn === "mid" || sn === "full" ? "true" : "false");
           const gl = t(sn === "full" ? "skGrabCollapse" : "skGrabExpand");
@@ -20412,6 +20423,10 @@
         S.open = (snap) => { el.classList.remove("hidden"); clearTimeout(S._hideT); S.snap = snap; if (measure()) apply(false); };
         S.dismiss = (animate) => {
           clearTimeout(S._hideT);
+          if (freeFloat() || el.dataset.pdMoved) {
+            S.snap = "closed"; el.classList.add("hidden"); syncZoomRockerPosition();
+            return;
+          }
           if (animate && !skReduced() && !el.classList.contains("hidden")) {
             S.snap = "closed"; if (measure()) apply(true);
             syncZoomRockerPosition();
@@ -20432,7 +20447,7 @@
         };
         // gesture core: pointer events on the sheet only
         el.addEventListener("pointerdown", (e) => {
-          if (S.drag || wide() || (e.pointerType === "mouse" && e.button !== 0)) return;
+          if (S.drag || wide() || el.classList.contains("pd-panel") || (e.pointerType === "mouse" && e.button !== 0)) return;
           if (e.target.closest("input, select, textarea, [data-no-drag]")) return; // slider, selects, inputs keep native behaviour
           if (el.hasAttribute("data-scroll") && body.contains(e.target) && e.pointerType !== "mouse") return; // scrolling body: drag from the head only
           S.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ty0: S.ty, from: S.eff(), on: false, pts: [[e.timeStamp, e.clientY]], raf: 0 };
@@ -23829,10 +23844,15 @@
             btn.setAttribute("aria-checked", String(btn.dataset.langOpt === state.lang));
           });
         }
+        {
+          const ls = $("set-lang-select");
+          if (ls) ls.value = state.lang;
+        }
         ["en", "vi", "zh", "ja", "ko", "es", "hi"].forEach((code) => {
           const b = $("set-lang-" + code);
-          if (b) b.setAttribute("aria-pressed", String(state.lang === code));
+          if (b && b.tagName === "BUTTON") b.setAttribute("aria-pressed", String(state.lang === code));
         });
+        if (typeof selColorRender === "function") selColorRender();
 
         setTxt("sky-search-placeholder", t("searchPlaceholder"));
         setTxt("sky-search-badge", t("searchBadge"));
@@ -24676,7 +24696,7 @@
 
         on("lang-pill-en", "click", () => setLanguage("en"));
         on("lang-pill-vi", "click", () => setLanguage("vi"));
-        ["en", "vi", "zh", "ja", "ko", "es", "hi"].forEach((code) => on("set-lang-" + code, "click", () => setLanguage(code)));
+        on("set-lang-select", "change", (e) => setLanguage(e.target.value));
         {
           const lmBtn = $("btn-lang-more"), lmMenu = $("lang-menu");
           const closeLangMenu = () => {
@@ -25148,13 +25168,30 @@
           write: (tier) => (tier === "cosmic" ? writeCosmicEpoch() : writeMillenniaYear()),
           layout: syncZoomRockerPosition,
         });
-        /* SKY-135: the tools panel drags on any screen; the other floating panels only on a PC, where they float */
+        /* SKY-135 / SKY-223: tools panel drags on any screen; floating sheets/cards/modals drag freely on wide screens */
         const stage = $("sky-stage");
+        const tabSky = $("tab-panel-sky");
         const pcOnly = () => stage.classList.contains("sk-wide");
+        const modalPcOnly = () => stage.classList.contains("sk-wide") && window.innerWidth >= 1024;
         const firstRow = (id) => $(id) && $(id).firstElementChild;
         window.SkyPanelDrag.attach($("sky-tools-popover"), firstRow("sky-tools-popover"), { key: "tools", stage });
-        [["physics-lab-dock", $("pl-dock-head")], ["missions-drawer"], ["meteor-radar-drawer"], ["tonight-drawer"], ["time-machine-bar"], ["tm-mini", $("tm-mini")]].forEach(([id, head]) =>
+        [["physics-lab-dock", $("pl-dock-head")], ["missions-drawer"], ["meteor-radar-drawer"], ["tonight-drawer"], ["time-machine-bar"], ["tm-mini", $("tm-mini")], ["sys-card", $("sys-card-head")], ["orb-pick-card"], ["target-hud"]].forEach(([id, head]) =>
           window.SkyPanelDrag.attach($(id), head || firstRow(id), { key: id, stage, enabled: pcOnly }));
+        ["orbit-controls", "cockpit-controls", "system-controls"].forEach((id) => {
+          const el = $(id);
+          if (el) window.SkyPanelDrag.attach(el, [el.querySelector(".sk-head"), el.querySelector(".sk-grab")], { key: id, stage, enabled: pcOnly });
+        });
+        ["detail-sheet", "craft-sheet", "story-lib"].forEach((id) => {
+          const el = $(id);
+          if (el) window.SkyPanelDrag.attach(el, [el.querySelector(".sk-head"), el.querySelector(".sk-grab")], { key: id, stage: tabSky || stage, enabled: modalPcOnly });
+        });
+        {
+          const hc = $("help-chat");
+          if (hc) window.SkyPanelDrag.attach(hc, hc.querySelector(".help-head"), { key: "help-chat", fixed: true, enabled: () => window.innerWidth >= 640 });
+          const cosM = $("cos-modal");
+          const cosP = cosM && cosM.querySelector(".cos-panel");
+          if (cosP) window.SkyPanelDrag.attach(cosP, cosP.firstElementChild, { key: "cos-panel", stage: cosM, enabled: () => window.innerWidth >= 768 });
+        }
         on("btn-close-tools", "click", () => {
           const pop = $("sky-tools-popover");
           if (pop) pop.classList.add("hidden");

@@ -508,6 +508,13 @@
     };
   }
   applyRedNight(store.get(RED_KEY) === "1");
+  // SKY-223: Allow dragging lab panels freely on wide screens (double-click resets)
+  if (window.SkyPanelDrag && typeof window.SkyPanelDrag.attach === "function") {
+    const labWide = () => window.innerWidth >= 900;
+    window.SkyPanelDrag.attach($("panel"), [$("big"), $("kind")], { key: "lab-panel", fixed: true, enabled: labWide });
+    window.SkyPanelDrag.attach($("orbit-pip"), document.querySelector("#orbit-pip .pip-head"), { key: "lab-pip", fixed: true, enabled: labWide });
+    window.SkyPanelDrag.attach($("narration"), $("nar-bar"), { key: "lab-narration", fixed: true, enabled: labWide });
+  }
   addEventListener("resize", size);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && narration && narration.state.active && !narration.state.paused) narration.togglePause();

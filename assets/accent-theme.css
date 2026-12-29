@@ -1,0 +1,351 @@
+/* SKY-223: Full-app dynamic accent theme overrides.
+   Loaded last in <head>; every rule is guarded with html:not(.night-vision)
+   so Astronomer Red Night Vision stays 100% pure red. */
+
+html:not(.night-vision) {
+  --sel: rgb(223, 188, 114);
+  --sel-bg: rgba(223, 188, 114, 0.16);
+  --sel-rgb: 223, 188, 114;
+  --sel-space: 223 188 114;
+  --sel-hover: rgb(244, 213, 154);
+  --sel-tint: #ffe8b5;
+  --gold: var(--sel);
+  --accent: var(--sel);
+}
+
+/* Override locally shadowed --gold in assets/account.css */
+html:not(.night-vision) #tab-panel-profile,
+html:not(.night-vision) #tab-panel-settings,
+html:not(.night-vision) #pricing-modal {
+  --gold: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .account-primary {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .account-primary:hover {
+  background: var(--sel-hover, #f4d59a);
+}
+html:not(.night-vision) #account-card {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.42);
+}
+html:not(.night-vision) #account-card.is-owner {
+  border-color: var(--sel, #dfbc72);
+  box-shadow: 0 0 0 1px rgba(var(--sel-rgb, 223, 188, 114), 0.35);
+}
+html:not(.night-vision) .founder-perks {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.28);
+}
+
+/* Tailwind compiled gold utility classes */
+html:not(.night-vision) .bg-gold {
+  background-color: var(--sel, #dfbc72) !important;
+  color: #07090f;
+}
+html:not(.night-vision) .bg-gold\/5 { background-color: rgb(var(--sel-space, 223 188 114) / 0.05) !important; }
+html:not(.night-vision) .bg-gold\/10 { background-color: rgb(var(--sel-space, 223 188 114) / 0.1) !important; }
+html:not(.night-vision) .bg-gold\/15 { background-color: rgb(var(--sel-space, 223 188 114) / 0.15) !important; }
+html:not(.night-vision) .bg-gold\/20 { background-color: rgb(var(--sel-space, 223 188 114) / 0.2) !important; }
+html:not(.night-vision) .bg-gold\/25 { background-color: rgb(var(--sel-space, 223 188 114) / 0.25) !important; }
+html:not(.night-vision) .hover\:bg-gold\/10:hover { background-color: rgb(var(--sel-space, 223 188 114) / 0.1) !important; }
+html:not(.night-vision) .hover\:bg-gold\/15:hover { background-color: rgb(var(--sel-space, 223 188 114) / 0.15) !important; }
+html:not(.night-vision) .hover\:bg-gold\/25:hover { background-color: rgb(var(--sel-space, 223 188 114) / 0.25) !important; }
+html:not(.night-vision) .hover\:bg-gold\/90:hover { background-color: var(--sel-hover, #f4d59a) !important; }
+
+html:not(.night-vision) .text-gold { color: var(--sel, #dfbc72) !important; }
+html:not(.night-vision) .text-gold\/75 { color: rgb(var(--sel-space, 223 188 114) / 0.75) !important; }
+html:not(.night-vision) .text-gold\/90 { color: rgb(var(--sel-space, 223 188 114) / 0.9) !important; }
+html:not(.night-vision) .text-gold\/95 { color: rgb(var(--sel-space, 223 188 114) / 0.95) !important; }
+html:not(.night-vision) .hover\:text-gold:hover { color: var(--sel, #dfbc72) !important; }
+html:not(.night-vision) .group:hover .group-hover\:text-gold { color: var(--sel, #dfbc72) !important; }
+
+html:not(.night-vision) .border-gold { border-color: var(--sel, #dfbc72) !important; }
+html:not(.night-vision) .border-gold\/25 { border-color: rgb(var(--sel-space, 223 188 114) / 0.25) !important; }
+html:not(.night-vision) .border-gold\/30 { border-color: rgb(var(--sel-space, 223 188 114) / 0.3) !important; }
+html:not(.night-vision) .border-gold\/35 { border-color: rgb(var(--sel-space, 223 188 114) / 0.35) !important; }
+html:not(.night-vision) .border-gold\/40 { border-color: rgb(var(--sel-space, 223 188 114) / 0.4) !important; }
+html:not(.night-vision) .border-gold\/45 { border-color: rgb(var(--sel-space, 223 188 114) / 0.45) !important; }
+html:not(.night-vision) .border-gold\/50 { border-color: rgb(var(--sel-space, 223 188 114) / 0.5) !important; }
+html:not(.night-vision) .border-gold\/55 { border-color: rgb(var(--sel-space, 223 188 114) / 0.55) !important; }
+html:not(.night-vision) .border-gold\/60 { border-color: rgb(var(--sel-space, 223 188 114) / 0.6) !important; }
+html:not(.night-vision) .border-gold\/70 { border-color: rgb(var(--sel-space, 223 188 114) / 0.7) !important; }
+html:not(.night-vision) .border-l-gold { border-left-color: var(--sel, #dfbc72) !important; }
+html:not(.night-vision) .hover\:border-gold:hover { border-color: var(--sel, #dfbc72) !important; }
+html:not(.night-vision) .hover\:border-gold\/45:hover { border-color: rgb(var(--sel-space, 223 188 114) / 0.45) !important; }
+html:not(.night-vision) .focus\:border-gold:focus { border-color: var(--sel, #dfbc72) !important; }
+html:not(.night-vision) .ring-gold { --tw-ring-color: var(--sel, #dfbc72) !important; }
+html:not(.night-vision) .decoration-gold\/50 { text-decoration-color: rgb(var(--sel-space, 223 188 114) / 0.5) !important; }
+
+/* Arbitrary gold rgba border utilities in assets/skyward.css */
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.22\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.22) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.28\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.28) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.3\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.3) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.35\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.35) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.38\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.38) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.4\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.4) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.42\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.42) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.45\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.45) !important; }
+html:not(.night-vision) .border-\[rgba\(223\2c 188\2c 114\2c 0\.72\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.72) !important; }
+html:not(.night-vision) .border-\[rgba\(229\2c 193\2c 108\2c 0\.35\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.35) !important; }
+html:not(.night-vision) .border-\[rgba\(229\2c 193\2c 108\2c 0\.42\)\] { border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.42) !important; }
+
+/* Header, Settings, Language Combobox & Mode Controls */
+html:not(.night-vision) #ui-mode-wrap.ui-mode-pill {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.38);
+}
+html:not(.night-vision) .ui-mode-btn[aria-pressed="true"],
+html:not(.night-vision) .ui-mode-btn.is-active {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .set-ui-btn[aria-pressed="true"] {
+  background: var(--sel, #dfbc72);
+  border-color: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .account-section-heading {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .pf-subtabs {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.25);
+}
+html:not(.night-vision) .pf-subtab-btn.is-active {
+  background: var(--sel, #dfbc72);
+  border-color: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) #btn-lang-more[aria-expanded="true"],
+html:not(.night-vision) #btn-lang-more.is-active {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) #lang-menu {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.42);
+}
+html:not(.night-vision) #lang-menu button:hover {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.12);
+}
+html:not(.night-vision) #lang-menu button[aria-checked="true"] {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.22);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.55);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .setting-options [aria-pressed="true"] {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.2);
+  color: #f4f0e8;
+  box-shadow: inset 0 0 0 1px rgba(var(--sel-rgb, 223, 188, 114), 0.55);
+}
+html:not(.night-vision) .set-lang-select {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.35);
+}
+html:not(.night-vision) .set-lang-select:hover,
+html:not(.night-vision) .set-lang-select:focus-visible {
+  border-color: var(--sel, #dfbc72);
+  outline-color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .set-lang-combo-wrap::after {
+  border-color: var(--sel, #dfbc72);
+}
+
+/* Search magnifier SVG */
+html:not(.night-vision) #btn-open-search svg {
+  stroke: var(--sel, #dfbc72);
+}
+
+/* Sky HUD, Sheets, Drawers, Modals, Cards & Controls */
+html:not(.night-vision) .phone-shell {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.28);
+}
+html:not(.night-vision) #net-pill {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.55);
+}
+html:not(.night-vision) .comfort-size[aria-pressed="true"],
+html:not(.night-vision) #comfort-motion[aria-checked="true"] {
+  border-color: var(--sel, #dfbc72);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .ea-seg {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.22);
+}
+html:not(.night-vision) .rk-explore {
+  color: var(--sel, #dfbc72);
+  border-bottom-color: rgba(var(--sel-rgb, 223, 188, 114), 0.32);
+}
+html:not(.night-vision) .rk-explore:hover {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.22);
+}
+html:not(.night-vision) .rk-explore:active {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.32);
+}
+html:not(.night-vision) #sky-zoom-rocker .rk-toggle {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) #sky-zoom-rocker:not(.rk-collapsed) .rk-toggle {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.14);
+}
+html:not(.night-vision) .snap-box {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.5);
+}
+html:not(.night-vision) .snap-box .emb-top b {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .snap-primary {
+  background: var(--sel, #dfbc72);
+  border-color: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .me-q-pro {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.15);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.5);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .help-chat {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.4);
+}
+html:not(.night-vision) .help-msg.me .help-bub {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.92);
+  color: #07090f;
+}
+html:not(.night-vision) .help-act {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.16);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.55);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .help-act:hover {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.28);
+}
+html:not(.night-vision) .help-send {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .help-form input:focus {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.7);
+}
+html:not(.night-vision) .news-card.unread {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.6);
+}
+html:not(.night-vision) .news-tag {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.45);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .news-toast {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.7);
+}
+html:not(.night-vision) .news-toast b {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .news-act {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .pro-lock-btn {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .mode-pick-car {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .mode-menu {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.35);
+}
+html:not(.night-vision) .cos-panel {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.45);
+}
+html:not(.night-vision) .cos-ep-name {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .cos-tag {
+  color: var(--sel, #dfbc72);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.55);
+}
+html:not(.night-vision) .cos-btn.cos-play {
+  background: var(--sel, #dfbc72);
+  border-color: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .cos-open {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.14);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.6);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) #story-bar {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.1);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.4);
+}
+html:not(.night-vision) #story-bar button:focus-visible {
+  outline-color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .mystar {
+  border-left-color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .mystar-h,
+html:not(.night-vision) .mystar-ev b,
+html:not(.night-vision) .mystar-lock {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .mystar-find {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .mystar-lock button {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.6);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .sys-custom-btn {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.12);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.6);
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .sys-custom-btn[aria-expanded="true"] {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .sys-custom {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.28);
+}
+html:not(.night-vision) .sys-c-in:focus {
+  border-color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .sys-c-go {
+  background: var(--sel, #dfbc72);
+  color: #07090f;
+}
+html:not(.night-vision) .sys-c-ghost {
+  color: var(--sel, #dfbc72);
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.6);
+}
+html:not(.night-vision) #spin-ctl .spc-period {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) #spin-ctl .spc-chip {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.58);
+}
+html:not(.night-vision) .splash-logo-wrap {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.36);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 42px rgba(var(--sel-rgb, 223, 188, 114), 0.14);
+}
+html:not(.night-vision) .splash-title {
+  color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) .phone-shell #detail-sheet.sk-sheet,
+html:not(.night-vision) .phone-shell #craft-sheet.sk-sheet,
+html:not(.night-vision) .phone-shell #story-lib.sk-sheet {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.45);
+}
+html:not(.night-vision) #sky-stage .sk-sheet.pd-panel .sk-grab::before,
+html:not(.night-vision) .pd-handle::before {
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.6);
+}
+html:not(.night-vision) .pd-handle:focus-visible {
+  outline-color: var(--sel, #dfbc72);
+}
+html:not(.night-vision) #sky-stage.sk-wide #system-controls,
+html:not(.night-vision) #sky-stage.sk-wide #orbit-controls,
+html:not(.night-vision) #sky-stage.sk-wide #cockpit-controls,
+html:not(.night-vision) #sky-stage.sk-wide #sys-card,
+html:not(.night-vision) #sky-stage.sk-wide #orb-pick-card {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.45);
+}
+html:not(.night-vision) input[type="range"] {
+  accent-color: var(--sel, #dfbc72);
+}

@@ -1,5 +1,26 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-223 · Draggable Floating Panels, Compact Settings Language Combobox & Full-App Accent Colour Themes
+
+Nhánh: `main` (base `d7f1af7`), đẩy thẳng lên `origin/main`.
+
+- **1. Kéo-thả tự do toàn bộ bảng nổi (`app/ui/panel-drag.js`, `assets/panel-drag.css`, `index.html`, `assets/lab/lab.js`, `lab.html`)**:
+  - Nâng cấp `SkyPanelDrag.attach()` hỗ trợ mảng nhiều tay cầm (`[head, grab]`), `fixed: true` cho panel cố định, `transform: "none"` + `dataset.pdMoved`, bỏ qua nút bấm con (nhưng giữ handle là nút như `.sk-grab`), và quan sát cả `class` lẫn `hidden`.
+  - Gắn vào `#detail-sheet`, `#craft-sheet`, `#story-lib` (thêm `freeFloat()` trong `makeSheet()`), `#orbit-controls`, `#cockpit-controls`, `#system-controls`, `#sys-card` (chặn `sysCardFoldInit` kéo dọc trên PC), `#orb-pick-card`, `#target-hud`, `#help-chat`, `.cos-panel`, và bên `lab.html`: `#panel`, `#orbit-pip`, `#narration`. Nhấp đúp tiêu đề để trả về vị trí mặc định; ẩn dấu kéo trùng trên `.sk-sheet.pd-panel`.
+- **2. Combobox ngôn ngữ gọn (`index.html`, `assets/ui-upgrade.css`, `assets/i18n-locales.js`)**:
+  - Thay dãy 7 nút tràn dòng trong `App Settings` bằng `<select id="set-lang-select">` (đủ 7 ngôn ngữ, EN đứng trước VI, mũi tên CSS đổi theo màu chủ đạo, `min-height: 44px`, `170×44px` gọn 1 hàng trên cả desktop và `390×844` mobile). Đồng bộ `applyLang()` và nhãn `setAccentLbl` trên đủ 7 ngôn ngữ.
+- **3. Màu giao diện đồng bộ toàn ứng dụng (`assets/accent-theme.js`, `assets/accent-theme.css`, `index.html`, `lab.html`, `sw.js`)**:
+  - Module UMD `SkyAccentTheme` tự áp dụng 6 màu allowlist (`gold`, `jade`, `sky`, `violet`, `rose`, `ember` — chặn chuỗi CSS tiêm qua storage) ngay trước first paint trên cả `index.html` và `lab.html`.
+  - `assets/accent-theme.css` ánh xạ toàn bộ utility vàng Tailwind, border rgba tùy ý, biến `--gold` cục bộ trong `account.css`, pill `Basic | Pro`, `EN | VI`, `Advanced (Full)`, `View Pro plans`, khung tìm kiếm, tab đang chọn, modal, drawer và thanh kéo `input[type=range]` — mọi rule đều khóa trong `html:not(.night-vision)` để giữ nguyên chế độ đêm đỏ.
+  - `sw.js`: `skywardx-v3.6-sky223-1` (precache `accent-theme.js`, `accent-theme.css`).
+  - `tests/sky-223-drag-lang-accent.test.mjs` (mới).
+- **Kiểm chứng & Đóng gói**: `tests/*.test.mjs` **`748/748` PASS (`0` FAIL)**; `worker/test/account.test.mjs` **`24/24` PASS**; `mobile/subscription.test.mjs` **`10/10` PASS**; `lint_stories.js` OK; `check_location_data.js` OK; `dist/` `core` (chạy sau `full`) = **140M**; `mobile/www/` = **44M** (< 50 MB). Chrome DevTools MCP trên bản build `dist/`:
+  - `desktop-detail-dragged.png` (`1366×768`): kéo `#detail-sheet` `C33` trái `320px` (`403 → 83`, `141 → 101`, `pdMoved: "1"`, không trùng dấu kéo), nhấp đúp trả về `403`.
+  - `settings-combobox-ember-desktop.png` (`1366×768`): combobox `English (EN) ⌄` (`170×44`, `overflowsRow: false`), chọn Cam (`ember`) → tất cả nút/pill/header/tab chuyển sang `rgb(255, 159, 90)`.
+  - `settings-combobox-jade-mobile.png` & `sky-dome-jade-mobile.png` (`390×844`): chọn Ngọc (`jade`) → đồng bộ `rgb(74, 194, 154)`, `scrollW === innerW === 390`; bật đêm đỏ đổi `ui-mode`/`lang-pill` về `rgb(72, 11, 11)` (ghi chú: `#btn-set-license.account-primary` theo `account.css` cũ giữ `rgb(232, 197, 128)` dưới lớp phủ đỏ `#red-night`).
+  - `lab-ember-drag-desktop.png` (`1366×768`): `lab.html` nhận Cam (`rgb(255, 159, 90)` ở `#lab-ui-pro` & `.acts .main`), kéo `#panel` `1000 → 860`, **0** lỗi console; `index.html` chỉ có `4× /api/session 404` do server tĩnh.
+  - Ảnh: `docs/verification/sky-223/{desktop-detail-dragged,settings-combobox-ember-desktop,settings-combobox-jade-mobile,sky-dome-jade-mobile,lab-ember-drag-desktop}.png`.
+
 ## SKY-222 · Hide `#sys-motion-badge` Overlay & Remove "Thật" / "Real" Wording from Spin Control
 
 Nhánh: `main` (base `d74a508`), đẩy thẳng lên `origin/main`.

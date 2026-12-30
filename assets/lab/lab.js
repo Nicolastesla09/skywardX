@@ -25,8 +25,8 @@
   if (lang !== "en") lang = "vi";
 
   const TX = {
-    vi: { h: "Thí nghiệm", life: "Vòng đời", home: "Về màn chính SkywardX", sky: "Màn chính", load: "Đang dựng thí nghiệm…", fail: "Máy này không mở được cảnh 3D.", fold: "Thu gọn hoặc mở bảng", mod: "Tính theo công thức thật", hyp: "Giả thuyết", pause: "Tạm dừng", play: "Tiếp tục", mute: "Tắt tiếng", unmute: "Bật tiếng", close: "Đóng kể chuyện", hear: "Nghe kể chuyện", stop: "Dừng kể chuyện", prev: "Chương trước", next: "Chương sau", narLang: "Ngôn ngữ kể chuyện", chapters: "Các chương", full: "Toàn màn hình", exit: "Thoát toàn màn hình", more: "Thêm tuỳ chọn", pick: "Chọn thí nghiệm", ui: "Giao diện", basic: "Cơ bản", pro: "Đầy đủ", red: "Chế độ đêm đỏ", language: "Ngôn ngữ", langName: "Tiếng Việt" },
-    en: { h: "Experiments", life: "Life cycles", home: "Back to the SkywardX home screen", sky: "Home", load: "Setting up the experiment…", fail: "This device cannot open the 3D scene.", fold: "Fold or open the panel", mod: "Computed from the real formulas", hyp: "Hypothesis", pause: "Pause", play: "Resume", mute: "Mute", unmute: "Unmute", close: "Close the story", hear: "Hear the story", stop: "Stop the story", prev: "Previous chapter", next: "Next chapter", narLang: "Story language", chapters: "Chapters", full: "Full screen", exit: "Leave full screen", more: "More options", pick: "Choose an experiment", ui: "Interface", basic: "Basic", pro: "Full", red: "Red night vision", language: "Language", langName: "English" },
+    vi: { h: "Thí nghiệm", life: "Vòng đời", home: "Về màn chính SkywardX", sky: "Màn chính", load: "Đang dựng thí nghiệm…", fail: "Máy này không mở được cảnh 3D.", fold: "Thu gọn hoặc mở bảng", mod: "Tính theo công thức thật", hyp: "Giả thuyết", pause: "Tạm dừng", play: "Tiếp tục", mute: "Tắt tiếng", unmute: "Bật tiếng", close: "Đóng kể chuyện", hear: "Nghe kể chuyện", stop: "Dừng kể chuyện", prev: "Chương trước", next: "Chương sau", narLang: "Ngôn ngữ kể chuyện", chapters: "Các chương", speed: "Tốc độ", seek: "Vị trí trong câu chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", more: "Thêm tuỳ chọn", pick: "Chọn thí nghiệm", ui: "Giao diện", basic: "Cơ bản", pro: "Đầy đủ", red: "Chế độ đêm đỏ", language: "Ngôn ngữ", langName: "Tiếng Việt" },
+    en: { h: "Experiments", life: "Life cycles", home: "Back to the SkywardX home screen", sky: "Home", load: "Setting up the experiment…", fail: "This device cannot open the 3D scene.", fold: "Fold or open the panel", mod: "Computed from the real formulas", hyp: "Hypothesis", pause: "Pause", play: "Resume", mute: "Mute", unmute: "Unmute", close: "Close the story", hear: "Hear the story", stop: "Stop the story", prev: "Previous chapter", next: "Next chapter", narLang: "Story language", chapters: "Chapters", speed: "Speed", seek: "Position in the story", full: "Full screen", exit: "Leave full screen", more: "More options", pick: "Choose an experiment", ui: "Interface", basic: "Basic", pro: "Full", red: "Red night vision", language: "Language", langName: "English" },
   };
   const X = () => TX[lang];
   const say = (o) => (o == null ? "" : typeof o === "string" ? o : o[lang]);
@@ -91,7 +91,7 @@
     if (!full) return;
     const a = document.activeElement;
     const held = a && a.matches && a.matches("#full-exit:focus-visible, #full-home:focus-visible, #narration :focus-visible");
-    if (held || (narration && narration.state.active && narration.state.paused)) { idleTimer = setTimeout(sleep, 3000); return; }
+    if (held || drag || (speed && speed.open) || (narration && narration.state.active && narration.state.paused)) { idleTimer = setTimeout(sleep, 3000); return; }
     body.classList.add("idle");
   }
   function wake() {
@@ -160,10 +160,133 @@
     if ($("nar-cap").offsetHeight > limit) n.classList.add("tight");
   }
 
-  let progressKey = "", told = "";
+  /* SKY-233: the time line is one slider. A segment for each chapter, as long as the chapter takes to tell. */
+  const N = window.LabNarration;
+  let progressKey = "", told = "", line = null, drag = null, speed = null;
+  function buildLine(script, ns, ui) {
+    const el = $("nar-progress"), tl = N.timeline(script, ns.mode), spans = [];
+    for (const p of tl.parts) (spans[p.index] || (spans[p.index] = [p.a, p.b]))[1] = p.b;
+    const segs = spans.map(([a, b]) => {
+      const e = document.createElement("span");
+      e.className = "seg";
+      e.style.flexGrow = (b - a).toFixed(3);
+      e.append(document.createElement("i"));
+      return e;
+    });
+    const thumb = document.createElement("b");
+    el.replaceChildren(...segs, thumb);
+    el.setAttribute("aria-valuemax", String(Math.round(tl.total)));
+    line = { tl, spans, segs, thumb, titles: script.map((ch, i) => (ch.title ? ch.title[ui] : String(i + 1))), boxes: null, drawn: "", said: "" };
+  }
+  const chapterAt = (sec) => { let i = 0; while (i + 1 < line.spans.length && line.spans[i + 1][0] <= sec) i++; return i; };
+  // where the segments lie; measured again only when the bar changes size
+  function boxes() {
+    if (!line.boxes && $("nar-progress").offsetWidth) line.boxes = line.segs.map((e) => [e.offsetLeft, e.offsetWidth]);
+    return line.boxes;
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => { if (line) { line.boxes = null; line.drawn = ""; } }).observe($("nar-progress"));
+  // every frame: only transforms change, no text is laid out
+  function paintLine(sec) {
+    const box = line && boxes();
+    if (!box) return;
+    const i = chapterAt(sec), [a, b] = line.spans[i], f = K.clamp((sec - a) / (b - a), 0, 1), x = box[i][0] + f * box[i][1];
+    const drawn = i + " " + x.toFixed(1);
+    if (drawn === line.drawn) return;
+    line.drawn = drawn;
+    line.segs.forEach((e, j) => {
+      e.firstChild.style.transform = `scaleX(${j < i ? 1 : j > i ? 0 : f.toFixed(4)})`;
+      if (j === i) e.setAttribute("aria-current", "step"); else e.removeAttribute("aria-current");
+    });
+    line.thumb.style.transform = `translateX(${x.toFixed(1)}px)`;
+    const said = Math.floor(sec) + " " + i;
+    if (said === line.said) return;
+    line.said = said;
+    const el = $("nar-progress"), time = N.clock(sec) + " / " + N.clock(line.tl.total);
+    el.setAttribute("aria-valuenow", String(Math.floor(sec)));
+    el.setAttribute("aria-valuetext", line.titles[i] + ", " + time);
+  }
+
+  // while a finger is on the line the scene follows, a chapter at most every 120 ms
+  function follow(index) {
+    drag.want = index;
+    if (drag.timer) return;
+    const d = drag, show = () => {
+      d.timer = 0;
+      if (drag !== d || d.want === d.shown) return;
+      d.shown = d.want;
+      d.at = performance.now();
+      const ch = (N.SCRIPTS[narration.state.scriptId] || [])[d.shown];
+      if (ch && S.set && typeof S.set.onChapter === "function") S.set.onChapter(ch);
+    };
+    const wait = 120 - (performance.now() - d.at);
+    if (wait <= 0) show(); else d.timer = setTimeout(show, wait);
+  }
+  // the caption of the sentence under the finger
+  function preview(p) {
+    const ns = narration.state, ch = (N.SCRIPTS[ns.scriptId] || [])[p.index];
+    const lg = ns.mode === "both" ? ["vi", "en"][p.part] : ns.mode;
+    updateNarrationBar(Object.assign(ns, { index: p.index, line: p.line, part: p.part, title: ch.title, src: ch.src, textVi: ch.vi[p.line], textEn: ch.en[p.line], text: ch[lg][p.line], speakingLang: lg, preview: true }));
+  }
+  function endDrag() {
+    const d = drag;
+    if (!d) return null;
+    drag = null;
+    clearTimeout(d.timer);
+    body.classList.remove("peek");
+    $("nar-progress").classList.remove("dragging");
+    return d;
+  }
+  if (N) N.scrubber($("nar-progress"), {
+    begin() {
+      if (!narration.state.active || !line) return false;
+      const ns = narration.state, el = $("nar-progress");
+      // from a quiet full view the buttons come back after the finger leaves, so the line does not move under it
+      if (body.classList.contains("idle")) body.classList.add("peek");
+      drag = { from: [ns.index, ns.line, ns.part], shown: ns.index, want: ns.index, at: 0, timer: 0, part: null, left: el.getBoundingClientRect().left };
+      el.classList.add("dragging");
+      line.boxes = null;
+      narration.hold();
+    },
+    at(clientX) {
+      const box = drag && boxes();
+      if (!box) return;
+      const x = clientX - drag.left;
+      let i = 0;
+      while (i + 1 < box.length && box[i + 1][0] <= x) i++;
+      const [a, b] = line.spans[i], sec = Math.min(b - 0.001, a + K.clamp((x - box[i][0]) / box[i][1], 0, 1) * (b - a));
+      const p = N.find(line.tl, sec);
+      if (p !== drag.part) { drag.part = p; preview(p); follow(p.index); }
+      paintLine(sec);
+      // the time stands beside the chapter's name, clear of the finger and of the words
+      put($("nar-title"), line.titles[p.index] + " · " + N.clock(sec) + " / " + N.clock(line.tl.total));
+    },
+    end(cancelled) {
+      const d = endDrag();
+      if (!d || !narration.state.active) return;
+      // the story goes on from the sentence let go on; a touch taken away by the system changes nothing
+      if (!cancelled && d.part) narration.goTo(d.part.index, d.part.line, d.part.part);
+      else if (d.shown !== d.from[0]) narration.goTo(...d.from);
+      else narration.release();
+      updateNarrationBar(narration.state);
+      wake();
+    },
+  });
+  $("nar-progress").addEventListener("keydown", (e) => {
+    const by = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key];
+    if (!line || !narration || !narration.state.active || (!by && e.key !== "Home" && e.key !== "End")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const parts = line.tl.parts, ns = narration.state;
+    const now = parts.findIndex((p) => p.index === ns.index && p.line === ns.line && p.part === ns.part);
+    let i = e.key === "Home" ? 0 : e.key === "End" ? parts.length - 1 : parts.indexOf(N.find(line.tl, narration.position() + by));
+    if (by && i === now) i = K.clamp(now + Math.sign(by), 0, parts.length - 1); // a sentence longer than five seconds
+    narration.goTo(parts[i].index, parts[i].line, parts[i].part);
+  });
+
   function updateNarrationBar(ns) {
     const box = $("narration");
-    if (!ns || !ns.active) { box.hidden = true; return; }
+    if (!ns || !ns.active) { box.hidden = true; endDrag(); if (speed) speed.close(); return; }
+    if (drag && !ns.preview) return;
     box.hidden = false;
     const both = ns.mode === "both", ui = both ? lang : ns.mode;
     box.classList.toggle("both", both);
@@ -173,28 +296,17 @@
     put($("nar-text2"), both ? ns.textEn : "");
     $("nar-text").classList.toggle("dim", both && ns.speakingLang !== "vi");
     $("nar-text2").classList.toggle("dim", ns.speakingLang !== "en");
-    for (const id of ["nar-text", "nar-text2"]) $(id).setAttribute("aria-live", ns.speech && !ns.muted ? "off" : "polite");
+    for (const id of ["nar-text", "nar-text2"]) $(id).setAttribute("aria-live", ns.preview || (ns.speech && !ns.muted) ? "off" : "polite");
     put($("nar-src"), ns.src ? ns.src[ui] : "");
 
-    const script = window.LabNarration.SCRIPTS[ns.scriptId] || [], bar = $("nar-progress");
-    const key = ns.scriptId + ui;
+    const script = window.LabNarration.SCRIPTS[ns.scriptId] || [];
+    const key = ns.scriptId + ui + ns.mode;
     if (key !== progressKey) {
       progressKey = key;
-      bar.setAttribute("aria-label", X().chapters);
-      bar.replaceChildren(...script.map((ch, i) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.setAttribute("aria-label", ch.title ? ch.title[ui] : String(i + 1));
-        b.append(document.createElement("i"));
-        b.onclick = () => narration.goTo(i);
-        return b;
-      }));
+      buildLine(script, ns, ui);
     }
-    [...bar.children].forEach((b, i) => {
-      const f = i < ns.index ? 1 : i > ns.index ? 0 : (ns.line + 1) / Math.max(1, ns.lines);
-      b.firstChild.style.width = (f * 100).toFixed(1) + "%";
-      if (i === ns.index) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
-    });
+    $("nar-progress").setAttribute("aria-label", X().seek);
+    if (speed) speed.paint();
 
     const label = (id, text) => { $(id).setAttribute("aria-label", text); $(id).title = text; };
     $("nar-pause").toggleAttribute("data-paused", ns.paused);
@@ -209,6 +321,7 @@
     $("nar-next").disabled = ns.index >= ns.total - 1;
     dock();
     fit();
+    if (!ns.preview) paintLine(narration ? narration.position() : 0);
   }
 
   const narration = window.LabNarration
@@ -228,6 +341,15 @@
       onChapter: (ch) => { if (S.set && typeof S.set.onChapter === "function") S.set.onChapter(ch); },
     })
     : null;
+
+  if (narration) {
+    narration.setRate(N.rateOf(store.get(N.RATE_KEY)));
+    speed = N.speedMenu($("nar-rate"), {
+      rate: () => narration.state.rate,
+      pick: (r) => { store.set(N.RATE_KEY, String(r)); narration.setRate(r); speed.paint(); wake(); },
+      words: () => ({ lang, speed: X().speed }),
+    });
+  }
 
   $("nar-lang").onclick = () => {
     if (!narration) return;
@@ -561,6 +683,7 @@
     if (!S.set || document.hidden) return;
     cam3.tune(dt);
     draw(dt);
+    if (narration && !drag && narration.state.active) paintLine(narration.position());
     if (S.frames++ % 3 === 0) numbers();
     slow = K.mix(slow || dt, dt, 0.05);
     S.ms = slow * 1000;

@@ -190,6 +190,7 @@ html.night-vision #narration p.dim { color: #a85a50 !important; }
 html.night-vision .opts button, html.night-vision .acts button, html.night-vision #lab-ui-wrap, html.night-vision .spec-card, html.night-vision #orbit-pip [data-pip="focus"] { background: rgba(90, 14, 10, 0.32) !important; }
 html.night-vision button[aria-pressed="true"], html.night-vision .acts .main, html.night-vision #lab-ui-wrap button[aria-pressed="true"] { background: #4b0b0b !important; color: #ffd0c6 !important; }
 html.night-vision .mhead, html.night-vision #btn-full[aria-pressed], html.night-vision #tabs button[aria-current="true"] { color: #ffd0c6 !important; }
-html.night-vision #nar-progress button::before { background: rgba(255,72,56,.28); }
-html.night-vision #nar-progress i { background: #ff5b4a; }
+html.night-vision #nar-progress .seg::before { background: rgba(255,72,56,.28); }
+html.night-vision #nar-progress i, html.night-vision #nar-progress b { background: #ff5b4a; }
+html.night-vision #nar-rates { background: #120202; color: #ffaca0; }
 html.night-vision #grab::before { background: rgba(255,72,56,.4); }

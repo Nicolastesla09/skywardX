@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky234-1";
+const CACHE_NAME = "skywardx-v3.6-sky233-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",

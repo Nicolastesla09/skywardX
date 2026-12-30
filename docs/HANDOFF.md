@@ -1,5 +1,12 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-233 · Kéo tua và chọn tốc độ trong Phòng thí nghiệm và phim Vòng đời
+
+- Thanh dưới là một thanh trượt: đặt ngón tay hay chuột vào đâu cũng kéo được, kể cả khi các nút đã mờ. Trong lúc kéo, cảnh, tên chương và câu thuyết minh đổi theo, giọng đọc im. Thả ra thì đọc từ câu đó. Bàn phím: mũi tên, Home, End.
+- Nút tốc độ 0,5 đến 2 lần, nhớ lại lần sau, dùng chung cho hai trang (`skyward_play_rate_v1`). Đang đọc mà đổi thì câu đang đọc được đọc lại ở tốc độ mới.
+- Mã chung: `assets/lab/narration.js` (`timeline`, `setRate`, `scrubber`, `speedMenu`). Thời lượng ước theo độ dài câu, không phải giọng thật. Kế hoạch: `docs/superpowers/plans/2026-12-30-sky-233-seek-and-speed.md`.
+- **Chưa thử trên điện thoại thật:** giọng đọc của máy ở 1,5 và 2 lần, độ mượt của phim khi kéo.
+
 ## SKY-234 · Ngắm đường dài trong Phòng du hành (bước 3)
 
 - Nút "Ngắm" khi tàu đang đi, hoặc tự bật sau 5 phút không ai chạm (tắt được trong Cài đặt). Giao diện mờ hết, còn một dòng: nơi đến, thời gian còn lại, tốc độ, việc sắp tới. Chạm thì giao diện hiện lại 5 giây.

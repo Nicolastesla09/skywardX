@@ -21,13 +21,14 @@
   <div id="nar-cap"><p id="nar-title"><span></span><span id="nar-kind"></span></p><p id="nar-text" aria-live="polite"></p><p id="nar-text2" aria-live="polite" hidden></p></div>
   <p id="nar-src"></p>
   <div id="nar-ctl">
-    <div id="nar-progress"><div id="ticks" aria-hidden="true"></div><input id="seek" type="range" min="0" max="1000" step="1" value="0" /></div>
+    <div id="nar-progress"><div id="ticks" aria-hidden="true"></div><input id="seek" type="range" min="0" max="1000" step="0.1" value="0" /></div>
     <div id="nar-bar">
       <button id="nar-prev" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 5l-8 7 8 7z"/></svg></button>
       <button id="nar-pause" type="button" data-paused><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
       <button id="nar-next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 5l8 7-8 7z"/></svg></button>
       <button id="nar-lang" type="button">VI</button>
       <button id="nar-mute" type="button"><svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L13 5v14l-5.500-4.500H4zM16.500 9a4 4 0 010 6M19 6.500a7.500 7.500 0 010 11"/></svg><svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L13 5v14l-5.500-4.500H4zM16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
+      <button id="nar-rate" type="button" aria-haspopup="menu" aria-expanded="false">1×</button>
       <button id="words" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h9"/></svg></button>
       <button id="fly" type="button" hidden></button>
     </div>

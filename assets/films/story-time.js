@@ -62,7 +62,10 @@
     };
   }
 
-  const api = { estimate, plan, find, at, curve, follower };
+  // SKY-233: film second after dt real seconds at this speed: the story's follower sets the pace, or the clock alone
+  const tick = (t, dt, rate, follow, dur) => (follow ? follow.step(t, dt * rate) : Math.min(dur, t + dt * rate));
+
+  const api = { estimate, plan, find, at, curve, follower, tick };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.FilmStoryTime = api;
 })(typeof window !== "undefined" ? window : globalThis);

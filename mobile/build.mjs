@@ -50,6 +50,7 @@ if (profile === "full") {
   writeFileSync("www/journey.html", readFileSync("../journey.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 }
 writeFileSync("www/starflight.html", readFileSync("../starflight.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
+replaceIn("www/starflight.html", "<!-- native-api -->", `<script>window.SKYWARD_API_BASE = ${originEnv("SKYWARD_API_ORIGIN")};</script>`);
 writeFileSync("www/films.html", readFileSync("../films.html", "utf8").replace("viewport-fit=cover", "viewport-fit=contain"));
 // SKY-226: without explore.html in the app, the films do not offer it
 if (profile !== "full") replaceIn("www/films.html", 'data-explore="1"', 'data-explore="0"');

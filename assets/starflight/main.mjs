@@ -3,7 +3,8 @@ import { Flight } from "./navigation.mjs";
 import { places, settle } from "./places.mjs";
 import { open as openJourney, marks, KEY } from "./journey.mjs";
 import { at as roadAt, along } from "./voyage.mjs";
-import { logbook } from "./logbook.mjs";
+import { logbook, cleanJourney } from "./logbook.mjs";
+import { syncer, api, has, place, DEVICE_KEY } from "./sync.mjs";
 import { universe } from "./universe.mjs";
 import { chaseRotation, exterior } from "./exterior.mjs";
 import { cockpit } from "./cabin.mjs";
@@ -160,7 +161,7 @@ async function boot(){
     }
     options();
   }
-  const modal=()=>$("atlas").open||$("settings").open||$("voyageLog").open||$("leave").open||inspector.panel.open;
+  const modal=()=>$("atlas").open||$("settings").open||$("voyageLog").open||$("leave").open||$("choose").open||inspector.panel.open;
   // Under way on the wall clock: a real voyage, or a compressed one of ten minutes or more.
   const long=()=>!!ship.course?.wall;
   function silence(){voice.stop();sound.duck(false);spoken=false}
@@ -240,7 +241,7 @@ async function boot(){
   }
   function companion(){
     if(time>closeAt&&!$("radio").hidden)dismiss();
-    if(scanning || !voice.on || time<nextOffer || jump.on || ship.course || !$("radio").hidden)return;
+    if(scanning || !voice.on || time<nextOffer || jump.on || ship.course || watching() || !$("radio").hidden)return;
     const choices=["Proxima Centauri","M42","Sirius","NGC7293","M1","M16","M20","NGC3372"];
     const id=choices.find(key=>!ship.visited.has(key));
     const next=list.find(b=>b.id===id);
@@ -270,6 +271,7 @@ async function boot(){
       keep:t("Đi tiếp","Keep going"),leave:t("Dừng chuyến","Stop the voyage")},then);
   }
   function depart(target,mode,craft,seconds){
+    if(watching())return;
     if((mode==="fly"||mode==="jump")&&!passage(ship.position.distanceTo(target.pos),craft).allowed)return;
     dismiss();input.reset();wake();
     nextOffer=time+25;
@@ -304,7 +306,7 @@ async function boot(){
   }
   const show=chart(ship,lang,depart);
   function openMap(choice){
-    if(jump.on||modal())return;
+    if(jump.on||modal()||watching())return;
     input.reset();stopScan();dismiss();settle(list,Date.now());show(choice);
   }
   $("accept").onclick=()=>openMap(suggestion);
@@ -312,6 +314,7 @@ async function boot(){
   function brake(){
     input.reset();
     if(jump.on){jump.skip();return}
+    if(watching())return;
     leaving(()=>{ship.stop();sound.click();persist();hud()});
   }
   $("brake").onclick=brake;
@@ -337,7 +340,7 @@ async function boot(){
     // Both lie under us only near Earth; a long voyage can also be given up from here.
     const earth=list.find(p=>p.id==="earth"), near=ship.position.distanceTo(earth.pos)<=earth.unit*30;
     $("surface").hidden=!fullMode||!near;
-    $("relaunch").hidden=!fullMode||!(near||long());
+    $("relaunch").hidden=!fullMode||!(near||long())||watching();
     $("settings").showModal();
   }
   $("options").onclick=settings;
@@ -504,6 +507,97 @@ async function boot(){
   }};
   window.addEventListener("pagehide",save);
   window.addEventListener("pagehide",silence);
+  // SKY-231: the same journey on another device. Local first; the server only hears of decisions.
+  let device=store(DEVICE_KEY);
+  if(!/^[\w-]{8,64}$/.test(device||"")){
+    device=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+    store(DEVICE_KEY,device);
+  }
+  // Put a journey from elsewhere on screen. `backup`: the one it replaces, kept for the log to restore.
+  function adopt(next,{backup}={}){
+    const before=journey.data, move=place(before)!==place(next);
+    if(backup&&has(backup))book.aside(backup);
+    if(!journey.take(next,ship,move)){stale();return false}
+    if(move){
+      if($("leave").open)$("leave").close();
+      $("away").hidden=true;pending=null;stopScan();folded=!long();renderShipAndMatPickers();options();
+    }
+    book.draw();hud();
+    return true;
+  }
+  // One question with a few answers; closing it without one answers nothing.
+  let answer=null;
+  function ask(title,words,choices){
+    for(const d of document.querySelectorAll("dialog[open]"))d.close();
+    input.reset();dismiss();
+    $("chooseTitle").textContent=title;$("chooseText").textContent=words;
+    return new Promise(done=>{
+      answer=done;
+      $("choices").replaceChildren(...choices.map(([value,head,detail])=>{
+        const b=document.createElement("button"),strong=document.createElement("b");
+        b.type="button";b.dataset.value=value??"";strong.textContent=head;b.append(strong);
+        if(detail){const small=document.createElement("small");small.textContent=detail;b.append(small)}
+        b.onclick=()=>{answer=null;$("choose").close();done(value)};
+        return b;
+      }));
+      $("choose").showModal();
+    });
+  }
+  $("choose").addEventListener("close",()=>{if(!$("choose").open){answer?.(null);answer=null}});
+  function describe(j){
+    const c=j.course;
+    if(c){
+      const left=c.wall?c.seconds-(Date.now()-c.began)/1000:c.seconds-c.t;
+      return left>0?t("Tới "+c.target.name.vi+", còn "+span(left,lang),"To "+c.target.name.en+", "+span(left,lang)+" to go"):
+        t("Đã tới "+c.target.name.vi,"Arrived at "+c.target.name.en);
+    }
+    const at=list.find(p=>p.id===j.anchor);
+    return t("Neo ở ","Moored at ")+(at?at.name[lang]:j.anchor);
+  }
+  const sync=syncer({
+    request:api(),device,storage,clean:raw=>cleanJourney(raw,list),apply:adopt,keep:other=>book.aside(other),
+    peek:()=>journey.data,
+    prepare:()=>port||jump.on||!persist()?null:journey.data,
+    choose:{
+      journeys:(mine,theirs)=>ask(t("Giữ chuyến đi nào?","Which journey do you keep?"),
+        t("Máy này và tài khoản của bạn có hai chuyến khác nhau. Chuyến không chọn được giữ lại, lấy lại được trong nhật ký.",
+          "This device and your account hold two different journeys. The one not chosen is kept, and the log can restore it."),
+        [["mine",describe(mine),t("Chuyến trên máy này","On this device")],["theirs",describe(theirs),t("Chuyến trong tài khoản","In your account")],
+          [null,t("Để sau","Later")]]),
+      account:async()=>!!await ask(t("Gửi vào tài khoản này?","Send to this account?"),
+        t("Chuyến đi trên máy này đã đồng bộ với một tài khoản khác.","The journey on this device was synced with another account."),
+        [["yes",t("Gửi vào tài khoản đang đăng nhập","Send it to the account signed in now")],[null,t("Không gửi","Do not send")]]),
+    },
+    onChange(state,watches){
+      book.syncState();book.watching(watches);
+      if(watches){input.reset();for(const id of ["atlas","settings","leave"])if($(id).open)$(id).close()}
+      document.body.classList.toggle("watching",watches);
+      $("helm").hidden=!watches;
+    },
+  });
+  function watching(){return document.body.classList.contains("watching")}
+  set("helmText","Máy khác đang cầm lái","Another device has the helm");
+  set("takeHelm","Cầm lái ở đây","Take the helm here");
+  $("takeHelm").onclick=async()=>{
+    $("takeHelm").disabled=true;
+    await sync.run({take:true});
+    $("takeHelm").disabled=false;
+    if(sync.state!=="ok")say(t("Chưa đồng bộ được, chưa cầm lái được.","Cannot sync right now, so the helm has not moved."));
+  };
+  book.connect(sync,{occupied:()=>has(journey.data),replace(next){
+    const before=journey.data;
+    return adopt(next,{backup:before});
+  }});
+  // Send five seconds after something changed.
+  let sendTimer=null;
+  function noticed(){
+    if(!sendTimer&&sync.changed())sendTimer=setTimeout(()=>{sendTimer=null;sync.run()},5000);
+  }
+  setInterval(noticed,1000);
+  setInterval(()=>{if(!document.hidden)sync.run()},300000);
+  addEventListener("online",()=>sync.run());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)sync.leave();else sync.run()});
+  addEventListener("pagehide",()=>sync.leave());
   let hudAt=-1,last=performance.now(),slow=0,watchedAt=0,awake=false,back=false;
   const wakeLock=window.SkyComfort.createWakeLock(navigator,document);
   const relativity="view" in view;
@@ -709,6 +803,7 @@ async function boot(){
     }
     time+=dt;
     const axes=input.read(!!ship.course);
+    if(watching())for(const key in axes)axes[key]=0;
     for(const key of ["yaw","pitch","roll"])axes[key]*=ship.craft.turn;
     if(scanning||jump.on||Object.values(axes).some(Boolean))reveal=0;
 
@@ -758,6 +853,12 @@ async function boot(){
     requestAnimationFrame(frame);
   }
   frame(performance.now());
+  const typed=params.get("code");
+  if(typed!==null){
+    params.delete("code");history.replaceState(null,"",location.pathname+(params.size?"?"+params:""));
+    book.enter(typed);
+  }
+  sync.run();
   // With a journey saved, another place is only shown: nothing moves until the traveller says so.
   // After the first frame, so that the sky is drawn behind the chart.
   if(requested&&resume&&!port){$("away").hidden=true;openMap(requested)}

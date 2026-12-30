@@ -5768,3 +5768,227 @@ test("SKY-227: on a phone held sideways the star's life fills the screen, pictur
     }));
   } finally { await browser.close(); await srv.close(); }
 });
+
+/* SKY-230: the cockpit of the long journey. The clock is moved by rewriting when the saved road began, on a page of
+   the same origin that runs no script, which is what the same journey looks like hours later. */
+const KEPT = "skyward_voyage_v1";
+async function voyagePage(browser, srv, size = { width: 384, height: 677 }, extra = {}) {
+  const context = await browser.newContext({ viewport: size, reducedMotion: "reduce", serviceWorkers: "block", hasTouch: true, ...extra });
+  const page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(150000);
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  const base = srv.url.replace(/[^/]*$/, "");
+  const open = async (query = "lang=vi") => { await page.goto(base + "starflight.html?" + query); await page.waitForSelector("#loading", { state: "hidden" }); };
+  const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEPT);
+  const later = async (seconds) => {
+    await page.goto(base + "assets/starflight/bridge.css");
+    await page.evaluate(([k, ms]) => {
+      const d = JSON.parse(localStorage.getItem(k));
+      if (d.course) d.course.began -= ms;
+      d.updated -= ms;
+      localStorage.setItem(k, JSON.stringify(d));
+    }, [KEPT, seconds * 1000]);
+    await open();
+  };
+  const setOut = async (id, way = "#sail", seconds) => {
+    await page.tap("#map");
+    await page.tap(`[data-id="${id}"]`);
+    if (seconds) await page.selectOption("#length", String(seconds));
+    await page.tap(way);
+  };
+  return { context, page, errors, base, open, saved, later, setOut };
+}
+
+test("SKY-230: a real voyage survives touch, brake asks first, it goes on while away and arrives once", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const v = await voyagePage(browser, srv), { page } = v;
+    await v.open();
+    await page.tap("#map");
+    await page.tap('[data-id="Moon"]');
+    assert.match(await page.innerText("#facts"), /giờ/);
+    assert.match(await page.innerText("#facts"), /tốc độ ánh sáng|km mỗi giây/);
+    assert.match(await page.innerText("#fiction"), /hư cấu/);
+    await page.tap("#sail");
+    await page.waitForSelector("#watch");
+    assert.equal((await v.saved()).course.mode, "real");
+    assert.equal(await page.isVisible("#translation"), false);
+    await page.mouse.click(190, 130);
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("w");
+    assert.ok((await v.saved()).course);
+    await page.tap("#brake");
+    await page.waitForSelector("#leave[open]");
+    await page.tap("#leaveNo");
+    await page.locator("#space").focus().catch(() => {});
+    await page.keyboard.press("Space");
+    await page.waitForSelector("#leave[open]");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#leave", { state: "hidden" });
+    await page.tap("#map");
+    await page.tap('[data-id="Mars"]');
+    await page.tap("#jump");
+    await page.tap("#leaveNo");
+    assert.equal((await v.saved()).course.target.id, "Moon");
+
+    await v.later(7200);
+    await page.waitForSelector("#away");
+    assert.match(await page.innerText("#awayText"), /2 giờ[\s\S]*km[\s\S]*Mặt Trăng/);
+    await page.tap("#awayClose");
+    assert.match(await page.innerText("#watchTitle"), /tới Mặt Trăng/);
+    const ship = await page.innerText("#clocks");
+    assert.match(ship, /02:00:/);
+
+    await v.open("lang=vi&target=Mars");
+    await page.waitForSelector("#atlas[open]");
+    assert.equal(await page.innerText("#destination"), "Sao Hỏa");
+    await page.tap("#atlas .close");
+    assert.equal((await v.saved()).course.target.id, "Moon");
+
+    await v.later(12 * 3600);
+    await page.waitForSelector("#away");
+    assert.match(await page.innerText("#awayText"), /Đã tới Mặt Trăng/);
+    await page.tap("#awayClose");
+    assert.equal((await v.saved()).course, null);
+    assert.equal(await page.isVisible("#watch"), false);
+    await v.open();
+    assert.equal(await page.isVisible("#away"), false);
+    assert.equal((await v.saved()).log.filter((e) => e.type === "arrive").length, 1);
+    assert.deepEqual(v.errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-230: a compressed trip to Andromeda, the edge of the real voyage, and a note that stays", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const v = await voyagePage(browser, srv), { page } = v;
+    await v.open();
+    await page.tap("#map");
+    await page.tap('[data-level="universe"]');
+    await page.tap('[data-id="Horizon"]');
+    assert.ok(await page.isDisabled("#sail"));
+    assert.match(await page.innerText("#facts"), /4 triệu năm ánh sáng/);
+    await page.fill("#search", "tien nu");
+    await page.tap('[data-id="M31"]');
+    assert.ok(await page.isEnabled("#sail"));
+    await page.selectOption("#length", "600");
+    await page.tap("#fly");
+    await page.waitForSelector("#watch");
+    assert.match(await page.innerText("#watchMode"), /Đi nén/);
+    await page.tap("#watchFold").catch(() => {});
+    await page.waitForFunction(() => /Sắp tới: .+, sau .+(giây|phút)/.test(document.getElementById("watchNext").textContent));
+    await page.tap("#logButton");
+    await page.fill("#noteText", "<b>Đêm đầu</b>");
+    await page.tap("#noteAdd");
+    await page.tap("#shoot");
+    await page.waitForSelector("#entries img");
+    await page.tap("#voyageLog .close");
+    await v.later(700);
+    assert.match(await page.textContent("#location"), /M31/);
+    await page.tap("#awayClose");
+    await page.tap("#logButton");
+    const log = await page.innerText("#entries");
+    assert.ok(log.includes("<b>Đêm đầu</b>") && log.includes("Khởi hành") && log.includes("Tới "), log);
+    await page.waitForSelector("#entries img");
+    assert.doesNotMatch(log, /Ngày đầu tiên trên tàu/);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.tap("#exportLog")]);
+    const fs = await import("node:fs/promises");
+    const file = JSON.parse(await fs.readFile(await download.path(), "utf8"));
+    assert.equal(Object.keys(file.pictures).length, 1);
+    const give = (content) => page.setInputFiles("#importFile", { name: "v.json", mimeType: "application/json", buffer: Buffer.from(content) });
+    await give(JSON.stringify({ ...file, journey: { ...file.journey, local: ["x", 0, 0] } }));
+    await page.waitForFunction(() => document.getElementById("logStatus").textContent.includes("Không có gì thay đổi"));
+    file.journey.log.push({ type: "note", at: Date.now(), text: "Từ máy kia" });
+    await give(JSON.stringify(file));
+    await page.waitForSelector("#leave[open]");
+    await Promise.all([page.waitForEvent("load"), page.tap("#leaveYes")]);
+    await page.waitForSelector("#loading", { state: "hidden" });
+    assert.ok((await v.saved()).log.some((e) => e.text === "Từ máy kia"));
+    await page.tap("#logButton");
+    await page.tap("#restorePrevious");
+    await Promise.all([page.waitForEvent("load"), page.tap("#leaveYes")]);
+    await page.waitForSelector("#loading", { state: "hidden" });
+    assert.ok(!(await v.saved()).log.some((e) => e.text === "Từ máy kia"));
+    assert.ok((await v.saved()).log.some((e) => e.text === "<b>Đêm đầu</b>"));
+    assert.deepEqual(v.errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-230: relaunch keeps the journey, an older tab stops writing, the lab leads there and back", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const v = await voyagePage(browser, srv, { width: 740, height: 390 }), { page, context, base } = v;
+    await page.goto(base + "lab.html?low");
+    await page.waitForFunction(() => window.LAB && window.LAB.S.ready);
+    await page.click("#exp-title");
+    await page.click('#tabs [data-go="voyage"]');
+    await page.waitForURL(/starflight\.html\?from=lab/);
+    await page.waitForSelector("#loading", { state: "hidden" });
+    assert.match(await page.getAttribute("#back", "href"), /lab\.html/);
+
+    await page.goto(base + "assets/starflight/bridge.css");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(base + "starflight.html?lang=vi&full=1");
+    await boardAndLaunch(page);
+    await page.tap("#logButton");
+    await page.fill("#noteText", "Trước khi phóng lại");
+    await page.tap("#noteAdd");
+    await page.tap("#voyageLog .close");
+    await page.tap("#options");
+    await page.tap("#relaunch");
+    await page.waitForSelector("#board");
+    assert.ok((await v.saved()).log.some((e) => e.text === "Trước khi phóng lại"));
+
+    await v.open();
+    const other = await context.newPage();
+    other.setDefaultTimeout(150000);
+    await other.goto(base + "starflight.html?lang=vi");
+    await other.waitForSelector("#loading", { state: "hidden" });
+    await page.waitForSelector("#stale");
+    const rev = (await v.saved()).rev;
+    await page.bringToFront();
+    await page.tap("#logButton");
+    await page.fill("#noteText", "Thẻ cũ");
+    await page.tap("#noteAdd");
+    assert.equal((await v.saved()).rev, rev);
+    assert.deepEqual(v.errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-230: chart, watch and log on three screens without overlap, targets of 44 px", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    for (const [width, height] of [[384, 677], [773, 337], [1366, 768]]) {
+      const v = await voyagePage(browser, srv, { width, height }), { page } = v, at = width + "x" + height;
+      await v.open();
+      // Every listed control is big enough and, once scrolled to, is the thing under its own middle.
+      const free = (selectors) => page.evaluate((list) => list.filter((q) => {
+        const e = document.querySelector(q);
+        e.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const r = e.getBoundingClientRect();
+        return !(r.width >= 43.5 && r.height >= 43.5 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 &&
+          e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)));
+      }), selectors);
+      await page.tap("#map");
+      await page.tap('[data-id="Proxima Centauri"]');
+      if (width === 384) {
+        const share = await page.evaluate(() => document.getElementById("picture").offsetHeight / document.getElementById("atlas").offsetHeight);
+        assert.ok(share >= .4, "picture " + share);
+        const foot = await page.evaluate(() => document.getElementById("sail").getBoundingClientRect().bottom <= document.getElementById("atlas").getBoundingClientRect().bottom);
+        assert.ok(foot, "the main button is in the foot");
+      }
+      assert.deepEqual(await free(['[data-level="neigh"]', "#atlas .close", "#stars", "#clouds", "#search", '[data-id="Proxima Centauri"]', "#sail", "#length", "#fly", "#jump", "#track", "#vessel"]), [], at + " chart");
+      await page.tap("#sail");
+      await page.waitForSelector("#watch");
+      assert.deepEqual(await free(["#back", "#options", "#brake", "#logButton", "#map", "#watchFold", "#viewMode", "#lookBack"].filter(Boolean)), [], at + " under way");
+      await page.tap("#watchFold");
+      assert.deepEqual(await free(["#brake", "#logButton", "#map", "#watchFold"]), [], at + " folded");
+      await page.tap("#logButton");
+      assert.deepEqual(await free(["#voyageLog .close", "#noteText", "#noteAdd", "#shoot", "#exportLog", "#importLog"]), [], at + " log");
+      assert.deepEqual(v.errors, [], at);
+      await v.context.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

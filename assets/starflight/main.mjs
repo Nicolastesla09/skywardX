@@ -1,12 +1,16 @@
 import { fleet, passage } from "./mission.mjs";
-import { catalogue, Flight, SOLAR_PLANETS } from "./navigation.mjs";
+import { Flight } from "./navigation.mjs";
+import { places, settle } from "./places.mjs";
+import { open as openJourney, marks, KEY } from "./journey.mjs";
+import { at as roadAt, along } from "./voyage.mjs";
+import { logbook } from "./logbook.mjs";
 import { universe } from "./universe.mjs";
 import { chaseRotation, exterior } from "./exterior.mjs";
 import { cockpit } from "./cabin.mjs";
 import { consolePanel } from "./astra.mjs";
 import { surveyLog, description, comparison } from "./survey.mjs";
 import { controls } from "./controls.mjs";
-import { chart, measure } from "./map.mjs";
+import { chart, measure, span, clock, speed, date } from "./map.mjs";
 const $=id=>document.getElementById(id);
 const store=(key,val)=>{
   try { if(val==null)return localStorage.getItem(key);localStorage.setItem(key,val); } catch {}
@@ -17,9 +21,12 @@ const lang=(params.get("lang")||store("skyward_lang_v1")||SkyComfort.pickLang(na
 const t=(vi,en)=>lang==="vi"?vi:en;
 document.documentElement.lang=lang;
 const set=(id,vi,en)=>{$(id).textContent=t(vi,en)};
-$("back").ariaLabel=fullMode?t("Về Hành trình","Back to Journey"):t("Về Bầu Trời","Back to Sky");
-$("back").href=(fullMode?"./journey.html":"./index.html")+"?lang="+lang;
-$("map").querySelector("span").textContent=t("Bản đồ · Nhảy","Map · Jump");
+// Back goes where the visitor came from.
+const fromLab=params.get("from")==="lab";
+$("back").ariaLabel=fromLab?t("Về phòng thí nghiệm","Back to the lab"):fullMode?t("Về Hành trình","Back to Journey"):t("Về Bầu Trời","Back to Sky");
+$("back").href=(fromLab?"./lab.html":fullMode?"./journey.html":"./index.html")+"?lang="+lang;
+$("map").querySelector("span").textContent=t("Bản đồ","Chart");
+set("logButton","Nhật ký","Log");
 $("translation").lastElementChild.textContent=t("Lực đẩy","Thrust");
 $("rotation").lastElementChild.textContent=t("Hướng","Steer");
 set("brake","Phanh","Brake");
@@ -33,10 +40,10 @@ $("surface").href+="&lang="+lang+"&from=starflight";
 set("accept","Xem bản đồ","Show map");
 set("decline","Để sau","Later");
 set("lang","English","Tiếng Việt");
-set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ, C đổi góc nhìn. Lái để ngắt chuyến.",
-  "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart, C camera. Any steering overrides cruise.");
-set("sources","Trái Đất ở gốc hệ Mặt Trời. ★ gợi ý hạm nhỏ nhất đủ tầm. Thời gian bay lý tưởng chưa tính tăng và giảm tốc.",
-  "Earth at the solar origin. ★ suggests the smallest suitable ship. Cruise times ignore acceleration and braking.");
+set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ, C đổi góc nhìn. Lái tay ngắt chuyến đi nén ngắn. Chuyến đi thật và chuyến từ 10 phút trở lên chỉ dừng khi bạn bấm Phanh rồi xác nhận, và vẫn đi tiếp khi bạn đóng trang.",
+  "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart, C camera. Steering ends a short compressed trip. A real voyage, or one of 10 minutes or more, stops only when you press Brake and confirm, and goes on while the page is closed.");
+set("sources","Mặt Trời ở gốc tọa độ. Vị trí Mặt Trăng và hành tinh tính bằng Astronomy Engine cho lúc này; sao và thiên hà theo danh mục. Thời gian bay tính cả lúc tăng tốc và giảm tốc ở 1 g theo thuyết tương đối hẹp, bỏ qua giãn nở vũ trụ nên chuyến đi thật dừng ở 4 triệu năm ánh sáng. Động cơ làm được việc đó, các con tàu và bước nhảy là hư cấu. ★ là tàu nhỏ nhất đủ tầm để nhảy hoặc đi nén.",
+  "The Sun is at the origin. The Moon and planets are placed for the present moment by Astronomy Engine; stars and galaxies follow their catalogues. Flight times include speeding up and braking at 1 g under special relativity and leave out the expansion of space, so the real voyage stops at 4 million light-years. The engine that could do this, the ships and the jump are fiction. ★ marks the smallest ship able to jump or compress that far.");
 for(const b of document.querySelectorAll(".close")){
   b.ariaLabel=t("Đóng","Close");b.onclick=()=>b.closest("dialog").close();
 }
@@ -47,7 +54,20 @@ async function boot(){
   const heal = living ? living.heal : () => {};
   const transit = living ? living.transit : () => {};
   const condition = living ? living.condition : () => ({ phase: "whole", integrity: 100, reserve: 100 });
-  const list=catalogue(SkyNearStarsHYG,NebulaList.LIST,SOLAR_PLANETS), ship=new Flight(list);
+  const list=places({stars:SkyNearStarsHYG,clouds:NebulaList.LIST,map:SkyCosmicMap,galaxies:window.SkyGalaxyData,astronomy:Astronomy}), ship=new Flight(list);
+  const storage={getItem:key=>store(key),setItem:(key,value)=>localStorage.setItem(key,value)};
+  // How far the saved road had come when the page last wrote it, to say what happened since.
+  function lastSeen(){
+    try{
+      const data=JSON.parse(store(KEY));
+      if(!data.course)return null;
+      const probe=new Flight(list);
+      probe.unpack(data);probe.resume(data.updated);
+      return probe.course?{when:data.updated,x:probe.course.state.x,course:probe.course}:null;
+    }catch{return null}
+  }
+  settle(list,Date.now());
+  const journey=openJourney(storage,list);
   ship.craft=fleet[2];
   const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
   const prefs={gain:1, alternate:false, left:store("skyward_pilot_left")==="1"};
@@ -60,7 +80,7 @@ async function boot(){
   const {r,cam}=view.film;
   const jump=new ExploreJump(), cabin=cockpit(), look=new THREE.Quaternion();
   const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
-  let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false;
+  let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false, folded=false;
   let pending=null, arrival=null;
   const chase=chaseRotation(), views=["cabin","external","clear"];
   const models=new Map(),pendingModels=new Map();
@@ -140,7 +160,9 @@ async function boot(){
     }
     options();
   }
-  const modal=()=>$("atlas").open||$("settings").open||inspector.panel.open;
+  const modal=()=>$("atlas").open||$("settings").open||$("voyageLog").open||$("leave").open||inspector.panel.open;
+  // Under way on the wall clock: a real voyage, or a compressed one of ten minutes or more.
+  const long=()=>!!ship.course?.wall;
   function silence(){voice.stop();sound.duck(false);spoken=false}
   function dismiss(){
     silence();$("radio").hidden=true;suggestion=null;
@@ -198,7 +220,7 @@ async function boot(){
     if(scanning)stopScan();else scanning=true;
   };
   function journal(){
-    $("logTitle").textContent=t("Nhật ký","Log")+" · "+log.recorded.size+t(" quan sát · "," observations · ")+log.completed()+t("/3 cặp","/3 pairs");
+    $("logTitle").textContent=t("Quan sát","Observations")+" · "+log.recorded.size+t(" nơi · "," places · ")+log.completed()+t("/3 cặp","/3 pairs");
     const rows=list.filter(b=>log.recorded.has(b.id)).map(b=>{
       const row=document.createElement("p"),title=document.createElement("b");
       title.textContent=b.name[lang];
@@ -228,44 +250,94 @@ async function boot(){
       t("Bạn muốn xem đường tới ","Would you like a course to ");
     say(proposal+next.name[lang]+"?",next);
   }
-  function depart(target,mode,craft){
-    if(mode!=="track"&&!passage(ship.position.distanceTo(target.pos),craft).allowed)return;
+  // One question before a long voyage is given up, whatever asks for it.
+  let onLeave=null, asked=false;
+  function confirm(words,then){
+    $("leaveTitle").textContent=words.title;$("leaveText").textContent=words.text;
+    $("leaveNo").textContent=words.keep;$("leaveYes").textContent=words.leave;
+    onLeave=then;asked=!!words.voyage;
+    input.reset();$("leave").showModal();$("leaveNo").focus();
+  }
+  $("leaveNo").onclick=()=>$("leave").close();
+  $("leaveYes").onclick=()=>{const then=onLeave;$("leave").close();then?.()};
+  $("leave").addEventListener("close",()=>{onLeave=null;asked=false});
+  function leaving(then){
+    if(!long())return then();
+    const c=ship.course;
+    confirm({voyage:true,title:t("Dừng chuyến đi?","Give up this voyage?"),
+      text:t("Còn "+span(c.seconds-c.t,lang)+" nữa tới "+c.target.name.vi+". Dừng thì tàu đứng lại ở đây, muốn đi tiếp phải đặt đường mới.",
+        span(c.seconds-c.t,lang)+" still to go to "+c.target.name.en+". If you stop, the ship stays here and needs a new course."),
+      keep:t("Đi tiếp","Keep going"),leave:t("Dừng chuyến","Stop the voyage")},then);
+  }
+  function depart(target,mode,craft,seconds){
+    if((mode==="fly"||mode==="jump")&&!passage(ship.position.distanceTo(target.pos),craft).allowed)return;
     dismiss();input.reset();wake();
     nextOffer=time+25;
-    if(mode==="track"){ship.stop();ship.target=target;return}
-    if(ship.craft!==craft){
-      ship.craft=craft;
-      switchView(viewpoint);
+    if(mode==="track"){
+      if(!long())ship.stop();
+      ship.target=target;persist();return;
     }
-    if(mode==="fly"){
-      ship.fly(target);
-      ship.course.seconds*=.14/craft.beta;
-      ship.course.distance=ship.position.distanceTo(target.pos);
-      return;
-    }
-    transit(current(),ship.position.distanceTo(target.pos),true);
-    ship.stop();
-    if(calm.matches){ship.arrive(target);announce(target);return}
-    pending=target;jump.start();sound.jump();
+    leaving(()=>{
+      $("away").hidden=true;
+      if(ship.craft!==craft){
+        ship.craft=craft;
+        switchView(viewpoint);
+      }
+      if(mode==="sail"||mode==="fly"){
+        try{ship.sail(target,{mode:mode==="sail"?"real":"cruise",seconds,now:Date.now()})}
+        catch(e){
+          if(!(e instanceof RangeError))throw e;
+          say(t("Xa quá, không tính được chuyến đi thật.","Too far for a real voyage."));return;
+        }
+        folded=!ship.course.wall;
+        persist();hud();return;
+      }
+      transit(current(),ship.position.distanceTo(target.pos),true);
+      ship.stop();persist();
+      if(calm.matches){ship.arrive(target);jumped(target);return}
+      pending=target;jump.start();sound.jump();
+    });
+  }
+  function jumped(target){
+    book.add("jump");
+    announce(target);
   }
   const show=chart(ship,lang,depart);
   function openMap(choice){
     if(jump.on||modal())return;
-    input.reset();stopScan();dismiss();show(choice);
+    input.reset();stopScan();dismiss();settle(list,Date.now());show(choice);
   }
   $("accept").onclick=()=>openMap(suggestion);
   $("decline").onclick=()=>{dismiss();nextOffer=time+120};
   function brake(){
     input.reset();
     if(jump.on){jump.skip();return}
-    ship.stop();sound.click();
+    leaving(()=>{ship.stop();sound.click();persist();hud()});
   }
   $("brake").onclick=brake;
   $("map").onclick=()=>openMap();
+  // A picture of what is outside is taken right after the next frame is drawn.
+  let shoot=null;
+  const snapshot=()=>new Promise((done,fail)=>{
+    shoot={done,fail};
+    setTimeout(()=>fail(Error("No frame")),15000);
+  });
+  const book=logbook({lang,list,journey,save:()=>persist(),snapshot,confirm,here:()=>ship.closest(),
+    replace(write){
+      window.removeEventListener("pagehide",save);
+      write();location.reload();
+    }});
+  $("logButton").onclick=()=>{
+    if(jump.on||modal())return;
+    input.reset();stopScan();dismiss();$("away").hidden=true;book.show();
+  };
   function settings(){
     if(jump.on||modal())return;
     input.reset();stopScan();dismiss();journal();
-    $("relaunch").hidden=$("surface").hidden=!fullMode||ship.position.length()>list[0].unit*30;
+    // Both lie under us only near Earth; a long voyage can also be given up from here.
+    const earth=list.find(p=>p.id==="earth"), near=ship.position.distanceTo(earth.pos)<=earth.unit*30;
+    $("surface").hidden=!fullMode||!near;
+    $("relaunch").hidden=!fullMode||!(near||long());
     $("settings").showModal();
   }
   $("options").onclick=settings;
@@ -340,38 +412,69 @@ async function boot(){
   document.addEventListener("visibilitychange",()=>{
     sound.hush(document.hidden);if(document.hidden){silence();stopScan()}
   });
+  const SHELLS="skyward_voyage_shells";
   function save(){
     if(port)return;
-    try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,craft:ship.craft.id,shells,seen:[...ship.visited]}))}catch{}
+    journey.save(ship);
+    store(SHELLS,JSON.stringify(shells));
   }
+  function persist(){
+    save();stale();
+    return !journey.stale;
+  }
+  function stale(){
+    if(!journey.stale||!$("stale").hidden)return;
+    set("staleText","Chuyến đi đang tiếp tục ở một thẻ khác. Thẻ này không ghi lại gì nữa.",
+      "The journey goes on in another tab. This tab no longer saves anything.");
+    set("staleReload","Tiếp tục ở đây","Continue here");
+    $("stale").hidden=false;
+  }
+  $("staleReload").onclick=()=>{window.removeEventListener("pagehide",save);location.reload()};
+  addEventListener("storage",e=>{if(e.key===KEY&&!port)persist()});
+  const seen=lastSeen();
+  let status="new";
   function restore(){
-    try{
-      const state=JSON.parse(sessionStorage.getItem("starflight"));
-      if(!state||state.p.length!==3||state.q.length!==4||![...state.p,...state.q].every(Number.isFinite))return;
-      const target=list.find(b=>b.id===state.id);
-      if(!target||Math.hypot(...state.p)>1e8)return;
-      ship.position.fromArray(state.p);ship.orientation.fromArray(state.q).normalize();
-      ship.craft=fleet.find(v=>v.id===state.craft)||fleet[2];
-      for(const v of fleet)shells[v.id]=mantle(state.shells?.[v.id]);
-      ship.target=target;ship.visited=new Set(state.seen);return true;
-    }catch{}
+    status=journey.restore(ship);
+    if(status==="new")return false;
+    try{const kept=JSON.parse(store(SHELLS))||{};for(const v of fleet)shells[v.id]=mantle(kept[v.id])}catch{}
+    return true;
   }
   const resume=restore();
-  const requestedTarget=params.get("target");
-  if(!resume && requestedTarget){
-    const hit=list.find(b=>b.id.toLowerCase()===requestedTarget.toLowerCase());
-    if(hit)ship.target=hit;
+  folded=!long();
+  // What passed since the page last looked: on the card, not one announcement after another.
+  function comeBack(before,events,arrived){
+    const seconds=(Date.now()-before.when)/1000;
+    if(seconds<120)return false;
+    const c=before.course;
+    dismiss();
+    book.away({seconds,covered:(arrived?c.length:ship.course.state.x)-before.x,left:arrived?0:ship.course.state.left,
+      events,arrived,target:c.target.name[lang]});
+    return true;
   }
+  if(resume){
+    const events=journey.watch(ship);
+    if(seen&&(status==="under way"||status==="arrived"))comeBack(seen,events,status==="arrived");
+  }
+  const requestedTarget=params.get("target");
+  const requested=requestedTarget&&list.find(b=>b.id.toLowerCase()===requestedTarget.toLowerCase());
   $("exitPort").href=$("back").href;
   $("exitPort").ariaLabel=$("back").ariaLabel;
   set("relaunch","Phóng lại từ Point Nemo","Relaunch from Point Nemo");
+  // The journey is kept: the ship is moored at Earth again, its log and clocks as they were.
+  const AGAIN="skyward_relaunch";
   $("relaunch").onclick=()=>{
-    // A reload also fires pagehide. Do not recreate the orbit checkpoint we just cleared.
-    window.removeEventListener("pagehide",save);
-    try{sessionStorage.removeItem("starflight")}catch{}
-    location.reload();
+    $("settings").close();
+    leaving(()=>{
+      ship.stop();ship.arrive(list.find(p=>p.id==="earth"));persist();
+      try{sessionStorage.setItem(AGAIN,"1")}catch{}
+      location.reload();
+    });
   };
-  if(fullMode && !resume){
+  let relaunched=false;
+  try{relaunched=sessionStorage.getItem(AGAIN)==="1";sessionStorage.removeItem(AGAIN)}catch{}
+  if(fullMode && (!resume || relaunched)){
+    // The flight controls stay out of sight until the launch has put the ship in orbit.
+    document.body.classList.add("launching");
     try{
       const {launch}=await import("./launch.mjs");
       port=await launch({view,cabin,ship,sound,calm,lang,onOrbit(){
@@ -387,7 +490,11 @@ async function boot(){
       say(t("Bệ phóng chưa tải được. Đang dùng chế độ quỹ đạo.","Launch unavailable. Orbital mode active."));
     }
   }
-  if(!port)document.body.classList.remove("launching");
+  if(!port){
+    document.body.classList.remove("launching");
+    persist();   // this tab now holds the journey
+  }
+  if(requested&&!resume)ship.target=requested;
   window.SkyBack={back(){
     const popup=document.querySelector("dialog[open]");
     if(popup) popup.close();
@@ -397,28 +504,166 @@ async function boot(){
   }};
   window.addEventListener("pagehide",save);
   window.addEventListener("pagehide",silence);
-  let hudAt=-1,last=performance.now(),slow=0;
+  let hudAt=-1,last=performance.now(),slow=0,watchedAt=0,awake=false,back=false;
+  const wakeLock=window.SkyComfort.createWakeLock(navigator,document);
+  const relativity="view" in view;
+  function viewButtons(){
+    $("viewMode").hidden=!relativity;
+    if(relativity){
+      const plainView=view.view==="plain";
+      set("viewMode",plainView?"Đang xem: không hiệu ứng":"Đang xem: như mắt thấy",plainView?"Showing: no effects":"Showing: as the eye sees");
+      $("viewMode").setAttribute("aria-pressed",String(plainView));
+    }
+    set("lookBack",back?"Nhìn về trước":"Nhìn lại phía sau",back?"Look ahead":"Look behind");
+    $("lookBack").setAttribute("aria-pressed",String(back));
+  }
+  if(relativity&&store("skyward_voyage_view")==="plain")view.view="plain";
+  $("viewMode").onclick=()=>{
+    view.view=view.view==="plain"?"true":"plain";
+    store("skyward_voyage_view",view.view);viewButtons();
+  };
+  $("lookBack").onclick=()=>{back=!back;viewButtons()};
+  $("watchFold").onclick=()=>{folded=!folded;hud()};
+  // The road ahead on a logarithmic line, so that the first hours and the last light-years are both visible.
+  const roads=new WeakMap();
+  function roadPlaces(c){
+    let found=roads.get(c);
+    if(!found){
+      const plan=c.road;
+      found=marks(c).map(m=>({...m,x:m.x??roadAt(plan,m.ship).x,ship:m.ship??along(plan,m.x).ship})).sort((a,b)=>a.x-b.x);
+      roads.set(c,found);
+    }
+    return found;
+  }
+  // A compressed trip eases in and out: the second of the trip at which it reaches a mark is found by asking
+  // the flight itself, on a copy of the course, and remembered.
+  function secondsTo(c,mark){
+    if(mark.at!==undefined)return mark.at;
+    const probe=new Flight(list);
+    let low=0,high=c.seconds;
+    for(let i=0;i<30;i++){
+      const copy={...c,wall:false,t:(low+high)/2};
+      probe.course=copy;probe.advance(0,0);
+      if(copy.state.x<mark.x)low=(low+high)/2;else high=(low+high)/2;
+    }
+    return mark.at=high;
+  }
+  function drawRoad(c,passed){
+    const canvas=$("road"),w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(devicePixelRatio,2);
+    if(!w||!h)return;
+    canvas.width=w*k;canvas.height=h*k;
+    const g=canvas.getContext("2d");g.scale(k,k);
+    const all=roadPlaces(c),first=Math.max(c.length*1e-7,all[0]?.x||c.length*1e-3);
+    const u=x=>8+(w-16)*Math.min(1,Math.log1p(x/first)/Math.log1p(c.length/first));
+    const y=13, gone=u(c.state.x);
+    g.lineWidth=2;
+    for(const [from,to,colour] of [[8,gone,"#a5f5ed"],[gone,w-8,"#54707f"]]){
+      g.strokeStyle=colour;g.beginPath();g.moveTo(from,y);g.lineTo(to,y);g.stroke();
+    }
+    for(const m of all){
+      const x=u(m.x),done=passed(m);
+      g.fillStyle=done?"#a5f5ed":"#0b1622";g.strokeStyle=done?"#a5f5ed":"#9dbccb";
+      g.beginPath();g.arc(x,y,3,0,Math.PI*2);g.fill();g.stroke();
+    }
+    g.fillStyle="#ffd493";g.beginPath();g.moveTo(gone,y-3);g.lineTo(gone-5,y-12);g.lineTo(gone+5,y-12);g.fill();
+    g.font="11px 'Be Vietnam Pro',sans-serif";g.fillStyle="#c4d8e3";
+    const room=(w-24)/2;
+    g.fillText(c.origin.name[lang],8,h-4,room);
+    g.textAlign="right";g.fillText(c.target.name[lang],w-8,h-4,room);
+  }
+  const rows=(box,cells)=>{
+    while(box.children.length<cells.length){const d=document.createElement("div");d.append(document.createElement("small"),document.createElement("span"));box.append(d)}
+    cells.forEach(([term,value,share],i)=>{
+      const [a,b]=box.children[i].children;
+      if(a.textContent!==term)a.textContent=term;
+      if(b.textContent!==value)b.textContent=value;
+      if(share!==undefined)box.children[i].style.setProperty("--share",share);
+    });
+  };
+  function watchPanel(){
+    const c=ship.course;
+    document.body.classList.toggle("under-way",!!c);
+    document.body.classList.toggle("voyaging",long());
+    document.body.classList.toggle("folded",!!c&&folded);
+    $("watch").hidden=!c;
+    if(!c){if(back){back=false}return}
+    const real=c.mode==="real", left=Math.max(0,c.seconds-c.t), s=c.state;
+    set("watchMode",real?"Chuyến đi thật":"Đi nén, nhanh gấp "+measureTimes(c.road.ship/c.seconds),
+      real?"Real voyage":"Compressed, "+measureTimes(c.road.ship/c.seconds)+" times faster");
+    $("watchTitle").textContent=t("Còn "+span(left,lang)+" tới "+c.target.name.vi,span(left,lang)+" to "+c.target.name.en);
+    set("watchFold",folded?"Mở bảng":"Thu gọn",folded?"Open":"Fold");
+    $("watchFold").setAttribute("aria-expanded",String(!folded));
+    if(folded)return;
+    const all=roadPlaces(c), passed=m=>c.passed?c.passed.includes(m.id):s.x>=m.x, next=all.find(m=>!passed(m));
+    $("watchNext").textContent=next?t("Sắp tới: ","Next: ")+next[lang]+", "+t("sau ","in ")+span((real?next.ship:secondsTo(c,next))-c.t,lang)+".":
+      t("Sắp tới: ","Next: ")+t("đến "+c.target.name.vi+".","arrival at "+c.target.name.en+".");
+    drawRoad(c,passed);
+    $("road").setAttribute("aria-label",t("Đường đi từ ","The road from ")+c.origin.name[lang]+t(" tới "," to ")+c.target.name[lang]);
+    const most=Math.max(s.ship,s.earth,1e-9);
+    rows($("clocks"),[[t("Đồng hồ trên tàu","Clock aboard"),clock(s.ship,lang),s.ship/most],
+      [t("Đồng hồ Trái Đất","Clock on Earth"),clock(s.earth,lang),s.earth/most]]);
+    rows($("watchFacts"),[[t("Còn lại","Distance left"),measure(s.left,lang)],[t("Đang bay","Speed"),speed(s.beta,lang)],
+      [t("Tới nơi","Arrival"),date(c.began+c.seconds*1000,lang)]]);
+    viewButtons();
+  }
+  const measureTimes=n=>n.toLocaleString(lang==="vi"?"vi-VN":"en-US",{maximumSignificantDigits:2,notation:"compact",compactDisplay:"long"});
   function hud(){
-    const b=pending||ship.target;
-    const range=measure(ship.position.distanceTo(b.pos),lang);
-    const speed=measure(ship.velocity.length(),lang)+"/s";
-    const fraction=jump.on ? jump.progress() : ship.course ? ship.course.t/ship.course.seconds : null;
+    const c=ship.course;
+    const b=pending||c?.target||ship.target;
+    const range=measure(c?c.state.left:ship.position.distanceTo(b.pos),lang);
+    const rate=c?speed(c.state.beta,lang):measure(ship.velocity.length(),lang)+"/s";
+    const fraction=jump.on ? jump.progress() : c&&!c.wall ? c.t/c.seconds : null;
     $("progress").hidden=fraction===null;
     if(fraction!==null)$("progress").value=fraction;
     $("location").textContent=b.name[lang];
     const status=condition(current());
     const skin=status.phase==="whole"?"":t(" · Vỏ "," · Hull ")+status.integrity+"%";
-    $("mode").textContent=ship.craft.name+" · "+(jump.on?t("Bước nhảy","Jump"):ship.course?t("Đang bay tới","Cruising to"):t("Lái tay","Manual"))+skin;
+    const doing=jump.on?t("Bước nhảy","Jump"):c?c.mode==="real"?t("Đang đi thật","On a real voyage"):t("Đang bay tới","Cruising to"):t("Lái tay","Manual");
+    $("mode").textContent=ship.craft.name+" · "+doing+skin;
     $("range").textContent=range;
-    $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : speed;
-    $("map").disabled=$("options").disabled=jump.on;
-    set("brake",jump.on?"Tua nhanh":"Phanh",jump.on?"Skip":"Brake");
-    if(cameraMode()==="cabin")cabin.display(time,ship,range,speed,b.name[lang]);
+    $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : rate;
+    $("map").disabled=$("options").disabled=$("logButton").disabled=jump.on;
+    set("brake",jump.on?"Tua nhanh":long()?"Dừng chuyến":"Phanh",jump.on?"Skip":long()?"Stop voyage":"Brake");
+    if(!!c!==awake){awake=!!c;wakeLock.want("voyage",awake)}
+    watchPanel();
+    if(cameraMode()==="cabin")cabin.display(time,ship,range,rate,b.name[lang],null,c?t("Đang bay","Under way"):t("Lái tay","Manual"));
   }
+  // Once a second: the planets move on, the journey looks at what has been passed.
+  function arrived(target,distance){
+    transit(current(),distance,false);
+    if(asked)$("leave").close();
+    if($("away").hidden)announce(target);
+    persist();
+  }
+  function keep(){
+    if(performance.now()-watchedAt<1000)return;
+    watchedAt=performance.now();
+    settle(list,Date.now());
+    const events=journey.watch(ship);
+    stale();
+    if(events.length){
+      if($("away").hidden&&!ship.course?.target.cloud)say(events.at(-1)[lang]+".");
+      book.draw();
+    }
+  }
+  let hidden=null;
+  document.addEventListener("visibilitychange",()=>{
+    if(port)return;
+    if(document.hidden){
+      persist();
+      hidden=long()?{when:Date.now(),x:ship.course.state.x,course:ship.course}:null;
+      return;
+    }
+    if(!hidden||ship.course!==hidden.course)return;
+    const length=hidden.course.length, reached=ship.resume(Date.now()), events=journey.watch(ship);
+    if(comeBack(hidden,events,!!reached))persist();
+    if(reached)arrived(reached,length);
+    hidden=null;
+  });
   const aim=new THREE.Vector3(), inv=new THREE.Quaternion();
   function bearing(){
     const pointer=$("bearing");
-    aim.subVectors(ship.target.pos,ship.position).normalize().applyQuaternion(inv.copy(cam.quaternion).invert());
+    aim.subVectors((ship.course?.target||ship.target).pos,ship.position).normalize().applyQuaternion(inv.copy(cam.quaternion).invert());
     pointer.hidden=jump.on || aim.z<-.999;
     if(pointer.hidden)return;
     const angle=Math.atan2(aim.x,aim.y);
@@ -432,7 +677,16 @@ async function boot(){
     const elapsed=(now-last)/1000;
     const dt=Math.max(0,Math.min(.1,elapsed));
     last=now;
-    if(document.hidden||$("atlas").open||$("settings").open){requestAnimationFrame(frame);return}
+    if(document.hidden){requestAnimationFrame(frame);return}
+    if($("atlas").open||$("settings").open||$("voyageLog").open){
+      // The road does not wait for a closed chart.
+      if(long()){
+        const length=ship.course.length, reached=ship.step(Math.max(.001,Math.min(.1,elapsed)),{},Date.now());
+        if(reached)arrived(reached,length);
+      }
+      if(!port)keep();
+      requestAnimationFrame(frame);return;
+    }
     if(port){
       port.draw(Math.max(0,Math.min(.5,elapsed)));
       $("loading").hidden=true;
@@ -463,19 +717,20 @@ async function boot(){
       if(pending&&jump.covered){
         ship.arrive(pending);arrival=pending;pending=null;jump.arrive();
       }
-      if(done){announce(arrival);arrival=null}
+      if(done){jumped(arrival);arrival=null}
     }else{
-      const distance=ship.course?.distance;
-      const reached=ship.step(dt,axes);
-      if(reached){
-        transit(current(),distance,false);
-        announce(reached);
-      }
+      const course=ship.course;
+      const reached=ship.step(dt,axes,Date.now());
+      if(reached)arrived(reached,course.length);
+      else if(course&&!ship.course)persist();   // steered out of a short trip
     }
+    keep();
     companion();
-    if(time-hudAt>.12 || $("map").disabled!==jump.on){hud();hudAt=time}
-    const active=cameraMode();
-    const rotation=active==="external"?chase.update(ship.orientation,look,dt,calm.matches||jump.on||scanning):look;
+    if(time-hudAt>(long()?.5:.12) || $("map").disabled!==jump.on){hud();hudAt=time}
+    if(!ship.course)back=false;
+    const active=back?"clear":cameraMode();
+    const rotation=back?new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.PI,0)).multiply(look):
+      active==="external"?chase.update(ship.orientation,look,dt,calm.matches||jump.on||scanning):look;
     if(active==="external" && reveal>0){
       reveal=Math.max(0,reveal-dt);
       const a=reveal/4.2,k=a*a*(3-2*a);
@@ -490,6 +745,12 @@ async function boot(){
     }
     if(active==="external")models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse);
     if(active==="cabin")cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
+    if(shoot){
+      const picture=document.createElement("canvas"),from=r.domElement;
+      picture.width=Math.min(480,from.width);picture.height=Math.round(from.height*picture.width/from.width);
+      picture.getContext("2d").drawImage(from,0,0,picture.width,picture.height);
+      shoot.done(picture.toDataURL("image/jpeg",.78));shoot=null;
+    }
     const drive=Math.min(1,ship.velocity.length()/Math.max(1e-12,ship.position.distanceTo(ship.closest().pos)));
     sound.frame({world:"space",speed:drive*1800,load:axes.yaw,boost:Math.abs(axes.thrust),
       jump:jump.k,wind:0,rain:0,sand:0,still:!ship.velocity.length()});
@@ -497,6 +758,9 @@ async function boot(){
     requestAnimationFrame(frame);
   }
   frame(performance.now());
+  // With a journey saved, another place is only shown: nothing moves until the traveller says so.
+  // After the first frame, so that the sky is drawn behind the chart.
+  if(requested&&resume&&!port){$("away").hidden=true;openMap(requested)}
 }
 boot().catch(e=>{
   console.error(e);

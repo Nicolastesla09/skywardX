@@ -2,7 +2,8 @@
 export const fleet=[
   {id:"nautilus",name:"Nautilus",range:6,beta:.08,turn:1.12,metres:340,color:"#87efe0"},
   {id:"mobula",name:"Mobula",range:32,beta:.14,turn:.92,metres:680,color:"#ffd48a"},
-  {id:"pelagos",name:"Pelagos",range:20000,beta:.2,turn:.72,metres:1240,color:"#a0caff"}
+  // SKY-230: the flagship goes to every place of the map. Ranges bound jumps and cruises, never a real voyage.
+  {id:"pelagos",name:"Pelagos",range:Infinity,beta:.2,turn:.72,metres:1240,color:"#a0caff"}
 ];
 export function passage(distance,craft){
   if(!Number.isFinite(distance)||distance<0||!fleet.includes(craft))throw RangeError("Invalid passage");

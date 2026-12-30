@@ -23,30 +23,64 @@
 <div id="reticle" aria-hidden="true"></div>
 <div id="bearing" aria-hidden="true" hidden>▲</div>
 <progress id="progress" max="1" value="0" aria-labelledby="mode" hidden></progress>
+<section id="watch" aria-labelledby="watchTitle" hidden>
+  <div class="watch-head"><div><small id="watchMode"></small><strong id="watchTitle"></strong></div><button id="watchFold"></button></div>
+  <div id="watchBody">
+    <p id="watchNext"></p>
+    <canvas id="road" role="img"></canvas>
+    <div id="clocks"></div>
+    <div id="watchFacts"></div>
+    <div class="watch-buttons"><button id="viewMode" hidden></button><button id="lookBack"></button></div>
+  </div>
+</section>
+<section id="away" aria-labelledby="awayTitle" hidden>
+  <h1 id="awayTitle"></h1><p id="awayText"></p><ul id="awayEvents"></ul>
+  <div><button id="awayLog"></button><button id="awayClose"></button></div>
+</section>
+<div id="stale" role="alert" hidden><span id="staleText"></span><button id="staleReload"></button></div>
 <div id="instruments"><span id="range"></span><span id="speed"></span></div>
 <div class="stick" id="translation"><i></i><small></small></div>
 <div class="stick" id="rotation"><i></i><small></small></div>
 <footer>
   <button id="brake"></button>
+  <button id="logButton"></button>
   <button id="map"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5"/></svg><span></span></button>
 </footer>
 <dialog id="atlas" aria-labelledby="mapTitle">
-  <div class="row"><h1 id="mapTitle"></h1><button class="icon close">×</button></div>
-  <div class="layout">
-    <section><canvas id="chart"></canvas><div id="scale"></div><button id="zoom"></button></section>
+  <div class="row atlas-head"><h1 id="mapTitle"></h1><nav id="steps"></nav><button class="icon close">×</button></div>
+  <section id="picture"><canvas id="chart"></canvas><div id="scale"></div></section>
+  <div id="chartList">
     <aside>
       <div class="row tabs"><button id="stars"></button><button id="clouds"></button></div>
       <input type="search" id="search" autocomplete="off">
       <div id="targets"></div>
     </aside>
+    <div id="more">
+      <div id="ways"><select id="length"></select><button id="fly"></button><button id="jump"></button><button id="track"></button></div>
+      <div id="assignment"><select id="vessel"></select><span id="estimate" role="status"></span></div>
+      <p id="fiction"></p>
+    </div>
   </div>
-  <div id="assignment">
-    <select id="vessel"></select>
-    <span id="estimate" role="status"></span>
+  <div id="route">
+    <div class="dest"><strong id="destination"></strong><small id="distance"></small></div>
+    <div id="facts" role="status"></div>
+    <button id="sail"></button>
   </div>
-  <div id="route"><div><strong id="destination"></strong><small id="distance"></small></div>
-    <button id="track"></button><button id="fly"></button><button id="jump"></button>
-  </div>
+</dialog>
+<dialog id="voyageLog" aria-labelledby="voyageTitle">
+  <div class="row"><h1 id="voyageTitle"></h1><button class="icon close">×</button></div>
+  <div id="totals"></div>
+  <form id="noteForm"><textarea id="noteText" rows="2" maxlength="500"></textarea><button id="noteAdd"></button></form>
+  <div class="log-tools"><button id="shoot"></button><button id="exportLog"></button><button id="importLog"></button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden></div>
+  <button id="restorePrevious" hidden></button>
+  <p id="logStatus" role="status"></p>
+  <div id="copyBox" hidden><textarea id="copyText" rows="4" readonly></textarea><button id="copyButton"></button></div>
+  <ol id="entries"></ol>
+</dialog>
+<dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveText">
+  <h1 id="leaveTitle"></h1><p id="leaveText"></p>
+  <div><button id="leaveNo" autofocus></button><button id="leaveYes"></button></div>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="row"><h1 id="settingsTitle"></h1><button class="icon close">×</button></div>
@@ -129,6 +163,9 @@
 <script src="./app/ui/voice-input.js"></script>
 <script src="./app/core/comfort.js"></script>
 <script src="./assets/catalog/near-stars.js"></script>
+<script src="./assets/vendor/astronomy.browser.min.js"></script>
+<script src="./assets/cosmic-map.js"></script>
+<script src="./assets/catalog/galaxies.js"></script>
 <script src="./assets/films/kit.js"></script>
 <script src="./assets/nebula/list.js"></script>
 <script src="./assets/nebula/cloud.js"></script>

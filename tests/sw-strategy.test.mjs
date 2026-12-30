@@ -127,3 +127,15 @@ test("SKY-154: every precached file is one the fetch handler answers from the ca
   // Saturn's ring profile was stored but never served, so the rings vanished offline
   assert.deepEqual(core.filter((f) => f && !kinds.some((re) => re.test(f))), []);
 });
+
+test("SKY-230: the cockpit opened from the lab opens again without a network", async () => {
+  let up = true;
+  const h = harness({ network: async () => { if (!up) throw new Error("offline"); return new Response("cockpit", { status: 200 }); } });
+  const first = await h.get("/starflight.html?from=lab&lang=vi");
+  assert.equal(await body(first.response), "cockpit");
+  await first.settle();
+  up = false;
+  const again = await h.get("/starflight.html?lang=en");
+  assert.equal(await body(again.response), "cockpit");
+  await again.settle();
+});

@@ -535,6 +535,19 @@ async function boot(){
     }
     return found;
   }
+  // A compressed trip eases in and out: the second of the trip at which it reaches a mark is found by asking
+  // the flight itself, on a copy of the course, and remembered.
+  function secondsTo(c,mark){
+    if(mark.at!==undefined)return mark.at;
+    const probe=new Flight(list);
+    let low=0,high=c.seconds;
+    for(let i=0;i<30;i++){
+      const copy={...c,wall:false,t:(low+high)/2};
+      probe.course=copy;probe.advance(0,0);
+      if(copy.state.x<mark.x)low=(low+high)/2;else high=(low+high)/2;
+    }
+    return mark.at=high;
+  }
   function drawRoad(c,passed){
     const canvas=$("road"),w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(devicePixelRatio,2);
     if(!w||!h)return;
@@ -582,8 +595,7 @@ async function boot(){
     $("watchFold").setAttribute("aria-expanded",String(!folded));
     if(folded)return;
     const all=roadPlaces(c), passed=m=>c.passed?c.passed.includes(m.id):s.x>=m.x, next=all.find(m=>!passed(m));
-    $("watchNext").textContent=next?t("Sắp tới: ","Next: ")+next[lang]+", "+
-      (real?t("sau ","in ")+span(next.ship-c.t,lang):t("còn ","")+measure(Math.max(0,next.x-s.x),lang)+t(""," ahead"))+".":
+    $("watchNext").textContent=next?t("Sắp tới: ","Next: ")+next[lang]+", "+t("sau ","in ")+span((real?next.ship:secondsTo(c,next))-c.t,lang)+".":
       t("Sắp tới: ","Next: ")+t("đến "+c.target.name.vi+".","arrival at "+c.target.name.en+".");
     drawRoad(c,passed);
     $("road").setAttribute("aria-label",t("Đường đi từ ","The road from ")+c.origin.name[lang]+t(" tới "," to ")+c.target.name[lang]);

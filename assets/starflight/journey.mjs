@@ -210,6 +210,15 @@ export function open(storage, list, now = Date.now()) {
       entry("note", moment, { text: words });
       write(moment);
     },
+    // An entry the course does not tell of: a jump, or a picture of the view (the log keeps only its id).
+    record(kind, { id, vi, en, pic } = {}, moment = Date.now()) {
+      if (kind !== "jump" && kind !== "picture") return false;
+      const rest = {};
+      for (const [key, value, max] of [["id", id, 80], ["vi", vi, 300], ["en", en, 300], ["pic", pic, 64]])
+        if (typeof value === "string") rest[key] = [...value].slice(0, max).join("");
+      entry(kind, moment, rest);
+      return write(moment);
+    },
     watch(ship, moment = Date.now()) {
       track(ship, moment);
       const events = pending;

@@ -6389,6 +6389,7 @@ test("SKY-234: braking fast the cockpit looks at the goal once, and the panel's 
     await browser.close();
     await srv.close();
   }
+});
 
 /* SKY-233: the time line is dragged by finger or mouse, and there is a speed button. The voice is a stand-in that
    counts what it is asked to say. */

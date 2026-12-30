@@ -11,6 +11,8 @@
 </head>
 <body>
 <canvas id="space" aria-hidden="true"></canvas>
+<canvas id="fade" aria-hidden="true" hidden></canvas>
+<p id="quiet"></p>
 <header>
   <a href="./index.html" id="back" class="icon">←</a>
   <div id="readout"><small id="mode"></small><strong id="location"></strong></div>
@@ -30,8 +32,8 @@
     <canvas id="road" role="img"></canvas>
     <div id="clocks"></div>
     <div id="watchFacts"></div>
-    <div class="watch-buttons"><button id="viewMode" hidden></button><button id="lookBack"></button></div>
   </div>
+  <div class="watch-buttons"><button id="viewMode" hidden></button><button id="lookBack"></button><button id="lookGoal" hidden></button></div>
 </section>
 <section id="away" aria-labelledby="awayTitle" hidden>
   <h1 id="awayTitle"></h1><p id="awayText"></p><ul id="awayEvents"></ul>
@@ -44,6 +46,7 @@
 <div class="stick" id="rotation"><i></i><small></small></div>
 <footer>
   <button id="brake"></button>
+  <button id="observe" hidden></button>
   <button id="logButton"></button>
   <button id="map"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5"/></svg><span></span></button>
 </footer>
@@ -115,6 +118,7 @@
     <button id="companion"></button>
     <button id="hand"></button><button id="tilt"></button>
     <button id="axes"></button><button id="sensitivity"></button>
+    <button id="autoWatch"></button><button id="nightDim"></button>
   </div>
   <details><summary id="logTitle"></summary><div id="records"></div></details>
   <button id="relaunch"></button>

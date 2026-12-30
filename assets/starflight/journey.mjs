@@ -30,7 +30,7 @@ function sphere(start, dir, centre, radius, outward) {
   return [big, c / big].filter(x => x > 0).sort((p, q) => p - q);
 }
 
-export function marks(course) {
+export function marks(course, places = []) {
   const line = course.line, out = [];
   if (!(line > 0)) return out;
   const start = course.start, dir = course.end.clone().sub(start).normalize(), length = course.length;
@@ -49,6 +49,7 @@ export function marks(course) {
   pass("heliopause", course.sun, HELIOPAUSE_AU * AU_LY, "Qua nhật quyển, ra không gian liên sao (cỡ nơi Voyager 1 đã qua)",
     "Through the heliopause into interstellar space, as far as where Voyager 1 crossed it");
   pass("lightday", course.sun, 1 / 365.25, "Cách Mặt Trời một ngày ánh sáng", "One light-day from the Sun", true);
+  pass("lightmonth", course.sun, 1 / 12, "Cách Mặt Trời một tháng ánh sáng", "One light-month from the Sun", true);
   pass("lightyear", course.sun, 1, "Cách Mặt Trời một năm ánh sáng", "One light-year from the Sun", true);
   pass("sun:1", course.sun, sunAt(1), "Mặt Trời chỉ còn là một ngôi sao sáng cấp 1", "The Sun is now just a first-magnitude star", true);
   pass("sun:6", course.sun, sunAt(6), "Mặt Trời mờ tới cấp 6, gần giới hạn mắt thường", "The Sun has faded to magnitude 6, near the limit of the naked eye", true);
@@ -64,26 +65,67 @@ export function marks(course) {
     }
     add("disc", Math.min(...exits), "Rời đĩa Ngân Hà", "Leaving the disc of the Milky Way");
   }
+  // The one star the road passes closest to, if it comes within a light-year.
+  let best = null, closest = 1;
+  for (const p of places) {
+    if (p.type !== "star" || p.id === course.target?.id || p.id === course.origin?.id) continue;
+    const w = p.pos.clone().sub(start), x = w.dot(dir), off = Math.sqrt(Math.max(0, w.lengthSq() - x * x));
+    if (off < closest && w.length() > 1 && x > 0 && x < line) { best = { p, x }; closest = off; }
+  }
+  if (best) {
+    const far = lang => closest.toLocaleString(lang, { maximumSignificantDigits: 2 });
+    add(("star:" + best.p.id).slice(0, 40), best.x, "Ngang qua " + best.p.name.vi + ", cách " + far("vi-VN") + " năm ánh sáng",
+      "Passing " + best.p.name.en + ", " + far("en-US") + " light-years off");
+  }
   // The speeds are reached on the way up, at gamma - 1 = distance in c2/g.
   const c2g = 299792458 / 9.80665 / YEAR;
   const speedAt = (id, gamma, vi, en) => {
     const x = (gamma - 1) * c2g;
     if (x < length / 2) add(id, x - course.arc, vi, en);
   };
+  const gammaAt = beta => 1 / Math.sqrt(1 - beta * beta);
+  speedAt("speed:10", gammaAt(.1), "Đạt 10% vận tốc ánh sáng", "10% of the speed of light");
   speedAt("halfc", 2 / Math.sqrt(3), "Đạt nửa vận tốc ánh sáng", "Half the speed of light");
+  speedAt("speed:90", gammaAt(.9), "Đạt 90% vận tốc ánh sáng", "90% of the speed of light");
+  speedAt("speed:99", gammaAt(.99), "Đạt 99% vận tốc ánh sáng", "99% of the speed of light");
   const d = DRAPER_K / CMB_K;
   speedAt("cmb", (d + 1 / d) / 2, "Bức xạ nền vũ trụ phía trước dịch vào vùng ánh sáng thấy được",
     "The cosmic background ahead is shifted into visible light");
   add("midpoint", length / 2 - course.arc, "Nửa đường: quay đuôi tàu để giảm tốc", "Midpoint: turning tail first to slow down");
   // Days aboard are days somebody lived through: a compressed trip does not count.
-  if (course.mode === "real") for (const [id, after, vi, en] of [["day", DAY, "Ngày đầu tiên trên tàu", "First day aboard"],
-    ["week", 7 * DAY, "Tuần đầu tiên trên tàu", "First week aboard"], ["month", YEAR / 12, "Tháng đầu tiên trên tàu", "First month aboard"],
-    ["year", YEAR, "Năm đầu tiên trên tàu", "First year aboard"]]) {
-    const ship = after - (course.aboard || 0);
-    if (ship > 0 && ship <= road.ship) out.push({ id: "aboard:" + id, ship, vi, en });
+  if (course.mode === "real") {
+    const aboard = (id, after, vi, en) => {
+      const ship = after - (course.aboard || 0);
+      if (ship > 0 && ship <= road.ship) out.push({ id: "aboard:" + id, ship, vi, en });
+    };
+    aboard("day", DAY, "Ngày đầu tiên trên tàu", "First day aboard");
+    aboard("week", 7 * DAY, "Tuần đầu tiên trên tàu", "First week aboard");
+    aboard("month", YEAR / 12, "Tháng đầu tiên trên tàu", "First month aboard");
+    aboard("100", 100 * DAY, "Trăm ngày trên tàu", "A hundred days aboard");
+    aboard("year", YEAR, "Năm đầu tiên trên tàu", "First year aboard");
+    for (let n = 2; n * YEAR <= (course.aboard || 0) + road.ship && n <= 100; n++)
+      aboard("y" + n, n * YEAR, n + " năm trên tàu", n + " years aboard");
+    // Years gone by at home, counted from departure: each of the first ten, then only the round ones.
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 50, 100, 1e3, 1e4, 1e5, 1e6]) {
+      if (n * YEAR >= road.earth) break;
+      const x = earthAt(road, n * YEAR);
+      out.push({ id: "earth:y" + n, ship: along(road, x).ship, vi: "Trái Đất đã qua " + n.toLocaleString("vi-VN") + " năm",
+        en: n.toLocaleString("en-US") + (n === 1 ? " year has" : " years have") + " gone by on Earth" });
+    }
   }
   return out;
 }
+// The ship second at which the clock at home shows `earth`: found on the road itself.
+function earthAt(road, earth) {
+  let low = 0, high = road.ship;
+  for (let i = 0; i < 80; i++) {
+    const mid = (low + high) / 2;
+    if (roadAt(road, mid).earth < earth) low = mid; else high = mid;
+  }
+  return roadAt(road, high).x;
+}
+// Every further day lived aboard is an event too. Only the latest is kept in the log.
+export const dayMark = n => ({ id: "day:" + n, vi: "Ngày thứ " + n.toLocaleString("vi-VN") + " trên tàu", en: "Day " + n.toLocaleString("en-US") + " aboard" });
 
 const random = () => Math.random().toString(36).slice(2, 10);
 const bytes = text => new TextEncoder().encode(text).length;
@@ -123,10 +165,16 @@ export function open(storage, list, now = Date.now()) {
     data.clocks.earth += s.earth - c.counted.earth;
     c.counted = { ship: s.ship, earth: s.earth };
     const road = plan(c.length);
-    const due = marks(c).filter(m => !c.passed.includes(m.id) && (m.x !== undefined ? s.x >= m.x : s.ship >= m.ship))
-      .map(m => ({ ...m, ship: m.ship ?? along(road, m.x).ship })).sort((a, b) => a.ship - b.ship);
+    const due = marks(c, list).filter(m => !c.passed.includes(m.id) && (m.x !== undefined ? s.x >= m.x : s.ship >= m.ship))
+      .map(m => ({ ...m, ship: m.ship ?? along(road, m.x).ship }));
+    const isDay = e => e.type === "event" && e.id?.startsWith("day:") && e.at >= c.began - 60000;
+    const day = c.mode === "real" ? Math.floor(((c.aboard || 0) + s.ship) / DAY) : 0;
+    if (day > 1 && day !== 100 && day > Math.max(1, ...data.log.filter(isDay).map(e => +e.id.slice(4) || 0)))
+      due.push({ ...dayMark(day), ship: day * DAY - (c.aboard || 0), daily: true });
+    due.sort((a, b) => a.ship - b.ship);
     for (const m of due) {
-      c.passed.push(m.id);
+      if (m.daily) data.log = data.log.filter(e => !isDay(e));
+      else c.passed.push(m.id);
       // On a real voyage the moment is known; a compressed one is noticed when it happens.
       const at = c.mode === "real" ? c.began + m.ship * 1000 : moment;
       pending.push({ id: m.id, vi: m.vi, en: m.en, at, ship: m.ship, earth: roadAt(road, m.ship).earth });

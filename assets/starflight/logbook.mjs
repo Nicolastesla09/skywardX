@@ -23,7 +23,7 @@ function road(c){
   const out={mode:c.mode==="real"||c.mode==="cruise"?c.mode:bad(),wall:!!c.wall,began:number(c.began,8.6e15),
     seconds:number(c.seconds),t:number(c.t),line:number(c.line),arc:number(c.arc),origin:place(c.origin),target:place(c.target),
     initial:numbers(c.initial,4),outward:c.outward?numbers(c.outward,3):null,tangent:c.tangent?numbers(c.tangent,3):null,
-    aboard:positive(c.aboard,1e13),passed:Array.isArray(c.passed)?c.passed.slice(0,64).map(x=>text(x,40)):[],
+    aboard:positive(c.aboard,1e13),passed:Array.isArray(c.passed)?c.passed.slice(0,256).map(x=>text(x,40)):[],
     counted:{ship:number(c.counted?.ship),earth:number(c.counted?.earth)}};
   for(const key of ["startOff","endAt","endOff","start","end","earthAt","sun"])out[key]=numbers(c[key],3);
   return out;
@@ -348,8 +348,8 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
     if(covered>0)lines.push(t("Tàu đi thêm ","The ship covered ")+measure(covered,lang)+".");
     lines.push(arrived?t("Đã tới ","Arrived at ")+target+".":t("Còn ","Still ")+measure(left,lang)+t(" nữa tới ", " to go to ")+target+".");
     $("awayText").textContent=lines.join(" ");
-    const rows=events.slice(-6).map(e=>{const li=document.createElement("li");li.textContent=e[lang];return li});
-    if(events.length>6){const li=document.createElement("li");li.textContent=t("Và ","And ")+(events.length-6)+t(" mốc trước đó, có trong nhật ký."," earlier ones, in the log.");rows.unshift(li)}
+    const rows=events.slice(-12).map(e=>{const li=document.createElement("li");li.textContent=e[lang];return li});
+    if(events.length>12){const li=document.createElement("li");li.textContent=t("Và ","And ")+(events.length-12)+t(" mốc trước đó, có trong nhật ký."," earlier ones, in the log.");rows.unshift(li)}
     $("awayEvents").replaceChildren(...rows);
     $("awayLog").textContent=t("Mở nhật ký","Open the log");
     $("awayClose").textContent=t("Đi tiếp","Carry on");

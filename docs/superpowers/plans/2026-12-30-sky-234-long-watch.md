@@ -1,0 +1,21 @@
+# SKY-234 Long watch (step 3 of the voyage laboratory)
+
+**For:** people who leave a computer or phone running on a voyage for a day or a year.
+**Spec:** `docs/superpowers/specs/2026-12-30-voyage-lab-design.md`, "Long watch".
+
+**Files:** new `assets/starflight/watch.mjs` (pure logic, tested in node), `assets/starflight/main.mjs`, `voyage.mjs` or `journey.mjs` for events, `logbook.mjs`, `starflight.html`, `assets/starflight/bridge.css`, `assets/starflight/heavens.mjs` only if a view needs it, `tests/voyage-watch.test.mjs`, `tests/e2e/app.e2e.mjs`.
+
+## Decisions
+1. **Observation mode** button `#observe` ("Ngắm" / "Watch") beside the other view buttons and in the footer's place on a phone if there is room. Only while under way on a real or compressed course. Everything fades except one quiet line: destination, time left, speed, next event. A touch, key or mouse move brings the interface back for 5 s; a second tap on "Thôi ngắm" or Escape leaves. It asks for the full screen when the browser allows. Steering keys and sticks do nothing in it.
+2. **It may start by itself** after 5 minutes without input on a course, if "Tự chuyển sang ngắm" is on in Settings (default on). Any input leaves the automatic one at once. Never over an open dialog, the port, a jump, or the helm notice.
+3. **The view looks at what there is to see.** Braking, the ship flies tail first, and the window shows the nearly empty side. In observation mode the view turns by itself, slowly (at least 8 s for a turn, eased; no turn with reduced motion: a cross-fade instead), between: the goal, the way back (Sun or departure place), and a slow sweep; the goal gets at least half of the time. Outside observation mode a button "Nhìn về đích" / "Look at the goal" stands beside "Nhìn lại phía sau" while braking. What is shown stays true (aberration and Doppler unchanged; nothing brighter than it is).
+4. **30 frames a second** in observation mode, by skipping frames on the rAF clock, steady to ±2 ms on 60, 90, 120 and 144 Hz; `dt` stays right. On battery power (`navigator.getBattery` where it exists, not charging) 20. After 30 minutes in observation mode resolution goes one tier down on phones. Quality falls when frames take over 60 percent of their time for 30 s, before the present rule (sustained 45 ms), and may rise again once after 10 quiet minutes, at most twice an hour, so it does not swing.
+5. **Against burn-in:** the quiet line and any fixed bright interface move along a slow path (up to 24 px, one place a minute, no visible jump), brightness of text at most 60 percent; the cabin model itself drifts with a slow camera sway of at most 0.6 degrees (off with reduced motion).
+6. **Night dimming:** a choice in Settings, off by default: between 22:00 and 6:00 device time the page's brightness is halved in observation mode.
+7. **True events for long roads**, computed, never invented: time marks (each day aboard, 100 days, each year aboard and on Earth), speed marks (10, 50, 90, 99 percent of light speed), turnover, distance marks (1 light-day, 1 light-month, 1 light-year, half the way), the Sun dropping under magnitude 6 (seen no more by eye), the nearest star passed within 1 light-year. Extend what `journey.watch` already has; do not repeat ones it already tells. After an absence they arrive in the card and the log in order, at most 12 listed and the rest counted. The log stays under its present size limit for a road of 20 years.
+8. **Nothing leaks:** no per-frame allocation of render targets, textures, listeners or DOM nodes in the new code.
+
+## Tests
+- node: frame gate at 60/90/120/144 Hz; the view plan (goal at least half the time, never faster than the limit); burn-in path bounds; quality rule without swinging; events (order, once only, right times against `plan()`, 20-year road under the log limit).
+- e2e `SKY-234` at 384×677, 773×337, 1366×768: enter, interface gone, quiet line there, frames 24 to 34 per second reported by the page's own counter (skip the lower bound on software GL), input brings it back, leave; automatic start with a short test-only wait (`?debug=1&idle=2`); goal in view while braking (its projected place inside the middle half); no page error.
+- Existing SKY-230 and SKY-231 tests stay green; a watcher (another device has the helm) can observe too.

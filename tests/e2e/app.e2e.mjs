@@ -6246,3 +6246,147 @@ test("SKY-232: the voice goes on when the eye hides the toolbars, can be paused 
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+const watching234 = (page) => page.evaluate(() => document.body.classList.contains("observe"));
+const inMiddle = (page) => page.evaluate(() => { const g = window.__watch.goal(); return !!g && Math.abs(g[0]) < .5 && Math.abs(g[1]) < .5; });
+const meets = (page, a, b) => page.evaluate(([a, b]) => {
+  const p = document.querySelector(a).getBoundingClientRect(), q = document.querySelector(b).getBoundingClientRect();
+  return p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
+}, [a, b]);
+
+test("SKY-234: the watch fades everything but one line, comes back at a touch, and faces the goal while braking", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    for (const [width, height] of [[384, 677], [773, 337], [1366, 768]]) {
+      const at = width + "x" + height, v = await voyagePage(browser, srv, { width, height }), { page } = v;
+      await v.open("lang=vi&debug=1");
+      assert.equal(await page.isVisible("#observe"), false, at + ": only under way");
+      await v.setOut("Moon");
+      await page.waitForSelector("#observe");
+      for (const id of ["#brake", "#observe", "#logButton", "#map"]) {
+        const box = await page.locator(id).boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width && box.height >= 43.5, at + " " + id);
+      }
+      await page.tap("#observe");
+      for (const id of ["header", "footer", "#watch"]) await page.waitForSelector(id, { state: "hidden" });
+      await page.waitForSelector("#quiet", { state: "visible" });
+      assert.match(await page.innerText("#quiet"), /Mặt Trăng.*còn.*Sắp tới/, at);
+      // steering and the brake do nothing: the first key only wakes the screen
+      await page.keyboard.press("Space");
+      assert.equal(await page.isVisible("#leave"), false, at);
+      await page.waitForFunction(() => window.__watch.fps > 0, null, { timeout: 60000 });
+      assert.ok(await page.evaluate(() => window.__watch.fps) <= 34, at);
+      await page.mouse.move(width / 2, height / 3);
+      await page.mouse.move(width / 2 + 60, height / 3 + 30);
+      await page.waitForSelector("footer", { state: "visible" });
+      assert.equal(await page.innerText("#observe"), "Thôi ngắm", at);
+      assert.equal(await page.isVisible("#translation"), false, at);
+      await page.waitForSelector("footer", { state: "hidden" });   // five seconds later
+      await page.mouse.click(width / 2, height / 3);
+      await page.waitForSelector("footer", { state: "visible" });
+      await page.tap("#observe");
+      assert.equal(await watching234(page), false, at);
+      assert.ok((await v.saved()).course, at);
+      // braking: the ship flies tail first
+      await v.later(9500);
+      await v.open("lang=vi&debug=1");
+      if (await page.isVisible("#awayClose")) await page.tap("#awayClose");
+      await page.waitForSelector("#lookGoal");
+      assert.equal(await inMiddle(page), false, at + ": the goal is behind");
+      await page.tap("#lookGoal");
+      await until("the goal by the button", () => inMiddle(page));
+      await page.tap("#lookGoal");
+      await page.tap("#observe");
+      await until("the goal in the watch", () => inMiddle(page));
+      await page.keyboard.press("Escape");
+      assert.equal(await watching234(page), false, at);
+      assert.equal(await page.isVisible("#settings"), false, at);
+      if (height < 500) assert.equal(await meets(page, "footer", "#watch"), false, at);
+      assert.deepEqual(v.errors, [], at);
+      await v.context.close();
+    }
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});
+
+test("SKY-234: the watch begins by itself, ends at any input, and a watching device may watch too", { skip, timeout: 900000 }, async () => {
+  const srv = await voyageApi(), browser = await chromium.launch();
+  try {
+    const v = await voyagePage(browser, srv), { page } = v;
+    await srv.signIn(v.context);
+    await v.open("lang=vi&debug=1&idle=2");
+    await v.setOut("Moon");
+    await until("the watch begins", () => watching234(page));
+    await page.keyboard.press("Space");
+    assert.equal(await watching234(page), false);
+    assert.equal(await page.isVisible("#leave"), false);
+    await page.waitForSelector("footer", { state: "visible" });
+    // never over a dialog
+    await page.tap("#logButton");
+    await page.waitForTimeout(4000);
+    assert.equal(await watching234(page), false);
+    await page.click("#voyageLog .close");
+    // switched off in the settings
+    await page.tap("#options");
+    await page.tap("#autoWatch");
+    await page.click("#settings .close");
+    await page.waitForTimeout(4000);
+    assert.equal(await watching234(page), false);
+    await until("the server has the course", () => srv.row()?.body.course);
+    const other = await voyagePage(browser, srv);
+    await srv.signIn(other.context);
+    await other.open("lang=vi&debug=1&idle=2");
+    await other.page.waitForSelector("#helm");
+    await other.page.waitForTimeout(4000);
+    assert.equal(await watching234(other.page), false, "not by itself over the helm notice");
+    await other.page.tap("#observe");
+    await other.page.waitForSelector("#helm", { state: "hidden" });
+    await other.page.waitForSelector("#quiet", { state: "visible" });
+    assert.deepEqual([...v.errors, ...other.errors].filter((e) => !/Failed to load resource/.test(e)), []);
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});
+
+// Every button of the travel panel whole: inside what is seen of the panel and inside the window.
+const cutButtons = (page) => page.evaluate(() => {
+  const panel = document.getElementById("watch").getBoundingClientRect();
+  return [...document.querySelectorAll(".watch-buttons button:not([hidden])")].filter((b) => {
+    const r = b.getBoundingClientRect();
+    return r.height < 43.5 || r.left < panel.left || r.right > panel.right || r.top < panel.top || r.bottom > Math.min(panel.bottom, innerHeight) || r.right > innerWidth;
+  }).map((b) => b.id);
+});
+
+test("SKY-234: braking fast the cockpit looks at the goal once, and the panel's buttons are whole", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    for (const [lang, width, height] of [["vi", 773, 337], ["en", 773, 337], ["vi", 667, 375], ["en", 667, 375], ["vi", 384, 677]]) {
+      const at = lang + " " + width + "x" + height, v = await voyagePage(browser, srv, { width, height }), { page } = v;
+      await v.open("lang=" + lang + "&debug=1");
+      await v.setOut("Proxima Centauri");
+      await page.waitForSelector("#lookBack", { state: "visible" });
+      assert.deepEqual(await cutButtons(page), [], at + " rising");
+      await v.later(84000000);
+      await v.open("lang=" + lang + "&debug=1");
+      if (await page.isVisible("#awayClose")) await page.tap("#awayClose");
+      await until("the cockpit turns to the goal " + at, () => inMiddle(page));
+      assert.equal(await page.getAttribute("#lookGoal", "aria-pressed"), "true", at);
+      assert.deepEqual(await cutButtons(page), [], at + " braking");
+      // a long "next" line, two lines and more, does not push them out
+      await page.evaluate(() => { document.getElementById("watchNext").textContent = "Sắp tới: ".repeat(14); });
+      assert.deepEqual(await cutButtons(page), [], at + " long line");
+      await page.tap("#lookGoal");   // look ahead again
+      await page.waitForTimeout(3000);
+      assert.equal(await page.getAttribute("#lookGoal", "aria-pressed"), "false", at + ": once only");
+      assert.equal(await inMiddle(page), false, at);
+      assert.deepEqual(v.errors, [], at);
+      await v.context.close();
+    }
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});

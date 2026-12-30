@@ -98,6 +98,8 @@
         "Cùng lúc ấy, mặt bụng nóng lên và nở ra, còn mặt lưng vẫn mát.",
         "Kim loại nở bên nóng mà bị bên nguội níu lại, nên sinh ra ứng suất nhiệt rất lớn.",
         "Cả con tàu cong đi một chút, như một quả chuối, và hình vẽ phóng to độ cong ấy cho dễ thấy.",
+        "Chỗ nối bị nung có thể chảy dẻo một chút, nhưng đó chưa phải mối hàn gãy: kim loại nhường ra một lần, ứng suất nhiệt dịu đi, và các chuyến sau nó lại đàn hồi.",
+        "Chỉ khi ứng suất dao động quá hai lần sức chịu chảy thì nó mới chảy đi chảy lại mỗi chuyến, rồi nứt vì mỏi.",
         "Vì vậy tấm chắn nhiệt không chỉ giữ cho thép khỏi mềm, mà còn giữ cho con tàu khỏi vênh.",
       ],
       en: [
@@ -106,6 +108,8 @@
         "At the same time the belly grows hot and expands, while the back stays cool.",
         "The hot side wants to grow and the cool side holds it back, and that builds up great thermal stress.",
         "The whole ship bows a little, like a banana, and the picture enlarges that bend so you can see it.",
+        "A heated joint may yield a little, but that is not a broken weld: the metal gives way once, the thermal stress eases, and on later flights it springs as before.",
+        "Only when the stress swings by more than twice what it takes to yield does it give again on every flight, and then it cracks from fatigue.",
         "So the heat shield does more than keep the steel from softening: it keeps the ship from warping.",
       ],
     },

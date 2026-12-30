@@ -23,6 +23,9 @@ Alloy properties and absorptivity; joint strength shares (laser .85, TIG .8, spo
 - Printed chamber: walls and channels enlarged for legibility; layers shown far thicker and fewer than 30 um; powder cut away.
 - Test tank: swelling drawn 3 times (switchable to true size); the A-scan screen is an illustration.
 - Heat-tint band widths and colours, frost, sparks, smoke and chip shapes are drawn by eye.
+- The ink stencil and chalk marks on the steel (grade, heat number, ring number) are made up and drawn in the browser.
+- Stir-weld ridges are spaced one advance per turn from the sliders; their height and shading are exaggerated.
+- With reduced motion asked for, the camera holds one overview per phase instead of following the tool.
 
 ### Sources seen only as search result excerpts (no page could be opened in full)
 ntrs.nasa.gov, en.wikipedia.org and pmc.ncbi.nlm.nih.gov were not reachable from the build session.
@@ -76,6 +79,9 @@ No photograph, scan or texture was used. All shapes are built by script; all mar
 | ../heal.js (healing time, air loss) | | formulas, computed live | tests/ship-heal.test.mjs |
 
 Plate: 99 kg per square metre at 24 mm of ceramic against 32 for 4 mm of steel (density 4110 and 8000 kg/m3, arithmetic).
+
+### How the cut is drawn
+The face is one sheet through the solver's particle positions; their damage goes to a 360 x 48 texture read with a cubic filter, and a threshold with fine noise (drawn by eye) sets the crack's edge, its dark inside and pale rim. Crack paths are the solver's; widths and grain below about 0.5 mm are drawing, not results. Loose particles are drawn as angular chips (shape, size, turn and thickness by eye). Cracks on the outer and inner surfaces fade out after a few millimetres of depth: a slice says nothing about that. On a tall phone screen the camera is rolled.
 
 ### What the strike speeds stand for, and 10 km/s
 80 to 300 m/s: stones and ice at launch, dropped or flung tools, slow fragments behind a bumper. Debris in low orbit meets a hull at about 10 km/s and meteoroids at about 20 km/s (representative). There pellet and target shock, melt and partly vaporise; a brittle peridynamic model with no equation of state is not valid, so the station does not run it. The "10 km/s" choice shows an aluminium Whipple shield sized with Christiansen's equations (NASA TP-2003-210788), normal impact, above 7 km/s:
@@ -172,3 +178,98 @@ Colours and brightness of the glowing gas (hot regions and density are solved); 
 layer and wake; the Earth, sky, stars, sunlight; tile pattern, weld rings, engine bells and flap shapes of this
 station's own hull; the condensation uses a humidity of 60 % (assumed) with the solved pressure and Magnus' formula.
 The story's account of flight STS-27 is from memory.
+
+## Future (station "future", package F)
+
+One thread: strong is not safe. Names used for the flaw: `a` in s = K / sqrt(pi a), half of a through crack in a wide sheet.
+
+### Files
+- `future_crack.bin` (1.35 MB), **simulated here** by `tools/ship/future_md.c`, packed by `tools/ship/future_bake.py`.
+  Graphene: flat sheet of 8184 atoms, 15.9 x 12.8 nm, centre crack of 2.5 nm, pulled at 2.2e9 per second, modified Morse
+  potential of Belytschko, Xiao, Schatz and Ruoff, Phys. Rev. B 65, 235430 (2002) (parameters from memory, paper not opened),
+  bonds break at 1.3 times their length, no new bonds. Metal: a two dimensional hexagonal Morse **model crystal** with an edge
+  notch; it shows slip and blunting and is not steel, its numbers are not used anywhere.
+- `future_gyroid.bin` (56 KB), **model geometry** built by `tools/ship/future_bake.py`: one periodic cell (6 nm) of the gyroid
+  level surface covered with a three-bonded carbon net. 3964 atoms, 95.9 % with three bonds, mean bond 0.146 nm (real 0.142),
+  rings mostly six with five and seven (a few of 2 to 4 are defects of the builder). Not an energy-minimised structure.
+
+### Computed, and the second check (tests/ship-future.test.mjs)
+- Griffith on the three baked cracks (half lengths 0.75, 1.25, 2 nm; peaks 45.4, 37.0, 29.3 GPa) gives K = 2.21, 2.35,
+  2.42 MPa sqrt(m): one toughness within 9 %, but about half the measured 4.4. Nanometre cracks in a 2D potential with
+  no out-of-plane motion; the station uses the measured value.
+- Gyroid: scaling laws of Qin et al. at their 366 kg/m3 sample give E 6.8 GPa and tensile strength 3.2 GPa; the sample
+  itself is quoted as 2.8 and 2.7 GPa (+140 % and +20 %). The quoted compressive law gives 4.0 GPa against 0.6, so it is
+  not used. Surface area of the cell 3.09 L^2 here (paper 2.96 L^2).
+- Ti3Au density from the crystal: 681.14 g/mol per cell, a = 0.50974 nm, 8540 kg/m3, gold 57.8 % of the mass, 1.9 times
+  titanium. The Ti-Au distance of these positions reproduces the paper's 2.845 angstrom.
+- Tank: floor pressure and area as in the Materials station, wall = the largest of pressure with safety 1.4 on the flawed
+  strength, buckling (`ShipCore.bucklingN`) and 1 mm. 1 mm flaw: steel 51 t, CrCoNi 37 t, one-sheet graphene 168 t.
+- Layered wall: the layers share one strain; heat mismatch as a flat stack, E/(1-nu) (strain - alpha dT), from -183 C
+  (dT -203) and +200 K. Result: the carbon-wrapped wall is about half the steel mass, but cooling plus pressure takes the
+  steel liner past yield. Joints, domes' winding, glue and fatigue are not modelled.
+- Merits by task are the textbook load-case indices (thin pressure wall s/rho, panel buckling E^(1/3)/rho, thermal shock
+  s(1-nu)/(E alpha), crack energy K^2/E, Archard hardness, cable s/(rho g)); the radiation figure (Z/A)/A^(1/3) is a
+  rough ordering only, not a dose calculation. Gyroid toughness is a Gibson-Ashby cellular estimate.
+
+### Figures taken from a source, and how far it was opened
+Opened in full text (through the PubMed connector or arXiv):
+- Jaddi et al., Nat. Commun. 2024, 10.1038/s41467-024-49426-3: graphene toughness 4.4 MPa sqrt(m), design strength 57 GPa;
+  quotes Zhang et al. 2014 (4 +- 0.6), which itself was not opened.
+- arXiv 2411.01440: centimetre single-crystal graphene 27.4 GPa (the "tested piece" of one sheet).
+- Nat. Commun. 2024, 10.1038/s41467-024-44692-7: graphene fibre 2.9 GPa, 901 GPa.
+- Qin, Jung, Kang, Buehler, Sci. Adv. 2017 (PMC5218516): gyroid scaling laws and sample (molecular simulation).
+- Crook et al., Nat. Commun. 2020 (PMC7101344): carbon plate nanolattice, up to 3 GPa compression, micrometre specimens.
+  The station uses that compressive figure as its strength.
+- Svanidze et al., Sci. Adv. 2016 (PMC4956191): beta-Ti3Au, A15, about 800 HV, about four times titanium; no toughness.
+- Osada et al., Sci. Rep. 2020 (PMC7643164): Ti2AlC heals cracks at 1473 K in air, up to three times; about 240-275 MPa.
+Search excerpt only (page not reachable from the build session):
+- Lee et al., Science 2008: 130 GPa, 1 TPa. Liu et al., Science 2022: CrCoNi 459 MPa sqrt(m) at 20 K.
+  Bai et al., Nat. Nanotech. 2018: nanotube bundles 43 GPa engineering, 80 true. Barr et al., Nature 2023: a crack in
+  40 nm platinum foil closed by 18 nm in vacuum. Cedillos-Barraza et al., Sci. Rep. 2016: HfC melts near 3958 C.
+  NASA NTRS 20160010096 and 20250000962: boron nitride nanotube shielding.
+  Caplan, Schneider, Horowitz, PRL 121, 132701 (2018): nuclear pasta shear modulus about 1e29 Pa, breaking strain above
+  0.1. Its strength here (1e28 Pa) is the product of the two, an order of magnitude only.
+
+### Representative values (no source opened)
+Densities, moduli, strengths, toughness, service temperatures, expansion and prices marked in the `rep` list of each
+material in `future.js`; all of steel, aluminium and polyethylene beyond the ship's table; the carbon-fibre wrap of
+today's wall (1580 kg/m3, 140 GPa, 2 GPa, K 35); CrCoNi except its toughness; the CNT bundle toughness (20), on which
+the "laboratory" wall result depends directly; gold price behind the Ti3Au cost.
+
+### Drawn by eye (not to be measured)
+Layer thicknesses, lattice cell size and tile size of the opened wall; the weave; electron-density clouds (a sum of
+Gaussians placed on atoms and bonds, not a quantum solution) and their exaggerated thermal motion; atom radii in the
+crystal; the drill and the bead; the colours.
+
+## Strength station, finite elements (package A)
+
+The ship's shell solved with CalculiX 2.21. Half of the ship (x >= 0, plane of symmetry), structured patches of S8R and S6 shell elements built from ShipCore.GEO: 10,854 elements and 32,927 nodes with stringers (9,790 and 29,645 without). The page says the whole-ship count, twice the half. Skin, three domes, frames, blade stringers on skirt and bay, the door cut-out. Engines, flaps and the header tanks are point loads, not solved parts.
+
+### Files
+| File | What it is | Kind | Script |
+|---|---|---|---|
+| fea.json | patches, masses, loads, reactions, scales; mesh study, buckling modes, wall check | solved | tools/ship/fea_run.py bake, fea_check.py |
+| fea_s1.bin, fea_s0.bin | 14 unit cases at walls of 3, 4, 5 mm, with and without stringers: displacements and both-face stresses at the nodes, element-corner differences at 4 mm; int16, gzip | solved | tools/ship/fea_mesh.py, fea_run.py, fea_bake.py |
+| ../fea.js, ../story/fea.js | superposition, failure search, scene | computed in the page; look drawn by eye | tests/ship-fea.test.mjs |
+
+To bake again: `fea_run.py solve <wall mm> <0|1>` for 3, 4, 5 mm both ways and `solve 3.5 1`, then `fea_run.py bake`, then `fea_check.py wall`, `study`, `buckle`.
+
+### Computed, and the second check (tests/ship-fea.test.mjs)
+- Plain barrel, 1 bar, 4 mm: hoop 112.50 MPa against p r / t = 112.5; along 56.25 against p r / 2 t.
+- Ellipsoidal dome away from its rim against the membrane solution: within 0.2 MPa at the radii compared (test limit 3 %).
+- Equilibrium of every unit case, both variants, three walls: applied plus reaction is under 0.2 N. ccx's RF is the reaction plus the load sitting on that node, so the latter is taken off. Pressure is applied as the consistent nodal forces of the mid surface: ccx's own *DLOAD on the expanded shell left 0.1 % of a dome's push unbalanced.
+- Wall between the solved walls (interpolation used by the page) against a direct solution at 3.5 mm: von Mises error, 99th percentile at most 2.8 % of the case's peak (thrust), largest 4.0 %.
+- Mesh study at the aft dome joint, smallest element 100, 50, 25, 12.5 mm, 1 bar: 50 mm from the joint 51, 56, 53, 51 MPa (settles); at the three-wall node itself 61, 64, 73, 81 MPa (keeps climbing: a knot, not a stress). Test plate with a sharp cut-out 787, 1245, 2019, 3326 MPa (diverges); 200 mm corner radius 498, 549, 561, 564 MPa.
+- Buckling, *BUCKLE on one ring bay, 4 mm, MN/m at 0 / 3 / 6 bar: bare 0.34 / 1.03 / 1.70 (classical 0.414 without pressure), with stringers 0.43 / 1.54 / 2.39. The page does not use these as limits: it uses ShipCore.bucklingN with the NASA SP-8007 knockdown (0.21 at this wall).
+
+### Assumed or representative
+Material strengths are ShipCore.MATERIALS (representative, no source opened); cold strengths inside the tanks while the wall is under 40 C, a hot reduction above room temperature, a weld factor on seams. Masses: engines 1.6 t each, flaps 3 t (aft) and 1.6 t (fore) a side, 30 t of header propellant in the nose, payload 100 t, tanks 97 % full (8 % at cut-off). Thicker than the wall setting, chosen here and not from a drawing: lowest oxygen course 1.4 t, door band 3 t, rings at dome joints and dome rims 2 t, 20 mm doubler at the catch pins, aft dome 30 mm in the middle. Accelerations per moment and the 1 MN unit loads are teaching values; air loads are Newtonian.
+
+### How the result is judged
+A hot weld that yields once is not a broken weld. Thermal stress, and the bending where walls meet at a dome joint, are strain the metal is forced to take up: it yields a little, the stress drops, and the next flight it behaves elastically, as long as the whole swing stays under about twice yield. So the verdict and the break test use only the primary part (pressure, inertia, air load) against yield and breaking strength, and the total is judged against twice yield: below yield, yields once then settles, or yields at every flight. The idea is the shakedown (3 Sm) rule of ASME BPVC VIII-2 part 5, cited from memory; this is not a code check. Stresses are not linearised along paths: within 0.5 m of a dome joint the mean of the two faces is taken as membrane (primary) and the rest as bending (secondary); elsewhere the whole stress from loads counts as primary. Buckling is judged on the squeeze of the loads too; where the heat's squeeze would take the hot skin past the buckling figure the panel says it may ripple (not analysed: no thermal post-buckling). Choosing "belly first" sets the tanks to 2 bar, an assumption (nearly empty tanks); at 6 bar the pressure alone takes the hot belly welds past yield, and the page says so.
+
+### Where it stops
+Linear elastic, small displacements: past yield every figure is an estimate. Dome buckling is not checked. Sharp door corners, point loads and stringer ends are left out of the peak and the failure search. The tear and the buckle waves are drawn by eye at the place and load the search found (the waves follow the *BUCKLE mode, enlarged). Displacements are drawn enlarged (the factor is on screen).
+
+### Sources
+Named in the story (Turner et al. 1956; Timoshenko and Woinowsky-Krieger 1959; Bushnell 1985; NASA SP-8007; Allen and Eggers, NACA 1381; Gordon 1978): cited from memory, not opened during this work.

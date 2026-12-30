@@ -26,7 +26,7 @@
 
   /* ---------- the gyroid of graphene: scaling laws fitted to molecular simulations, Qin, Jung, Kang, Buehler 2017 */
   const GS = { E: 1.02e12, s: 130e9, rho: 2300 };
-  const gyroid = (rel) => ({ rho: rel * GS.rho, E: GS.E * rel ** 2.73, tensile: GS.s * rel ** 2.01, compress: GS.E * rel ** 3.01 });
+  const gyroid = (rel) => ({ rho: rel * GS.rho, E: GS.E * rel ** 2.73, tensile: GS.s * rel ** 2.01 });
   /* toughness of an open cellular solid after Gibson and Ashby: K = 0.65 s sqrt(pi l) rel^1.5; an estimate only */
   const cellK = (rel, cell) => 0.65 * GS.s * Math.sqrt(PI * cell) * rel ** 1.5 / 1e6;
 
@@ -43,7 +43,7 @@
     M({ id: "crconi", rho: 8300, E: 230e9, s: 1300e6, K: 459, Tmax: 900, lox: true, ready: 1, big: 0.1, usd: 20, H: 2.2e9, alpha: 13e-6, f: [[24, 52, 1], [27, 58.93, 1], [28, 58.69, 1]], rep: ["rho", "E", "s", "Tmax", "lox", "H"] }),
     M({ id: "alu", rho: 2710, E: 70e9, s: 100e6, K: 30, Tmax: 150, lox: true, ready: 2, big: 10, usd: 2.5, H: 0.4e9, alpha: 23e-6, f: [[13, 26.98, 1]], rep: ["s", "K"] }),
     M({ id: "graphene", rho: 2267, E: 1.0e12, s: 27.4e9, bond: 130e9, K: 4.4, Tmax: 400, ready: 1, big: 0.01, usd: 1, alpha: -4e-6, nu: 0.17, f: C_, rep: ["Tmax", "alpha"] }),
-    M({ id: "gfiber", rho: 2000, E: 342e9, s: 3.4e9, bond: 130e9, K: 10, Tmax: 400, ready: 1, big: 1, usd: 1, alpha: -1e-6, f: C_, rep: ["K", "Tmax", "alpha", "big"] }),
+    M({ id: "gfiber", rho: 2000, E: 901e9, s: 2.9e9, bond: 130e9, K: 10, Tmax: 400, ready: 1, big: 1, usd: 1, alpha: -1e-6, f: C_, rep: ["K", "Tmax", "alpha", "big"] }),
     M({ id: "gyroid", rho: GY.rho, E: GY.E, s: GY.tensile, bond: 130e9, K: cellK(0.15, 1e-8), Tmax: 400, ready: 0, big: 2e-8, usd: 1, seal: false, alpha: -1e-6, f: C_, rep: ["K", "Tmax"] }),
     M({ id: "cnt", rho: 1600, E: 1.0e12, s: 43e9, bond: 80e9, K: 20, Tmax: 400, ready: 1, big: 0.01, usd: 1, alpha: -0.5e-6, f: C_, rep: ["rho", "E", "K", "Tmax", "alpha"] }),
     M({ id: "nanolat", rho: 790, E: 21.6e9, s: 3e9, bond: 30e9, K: 0.5, Tmax: 500, ready: 1, big: 3e-5, usd: 1, seal: false, alpha: 2e-6, f: C_, rep: ["K", "Tmax", "alpha"] }),
@@ -110,7 +110,7 @@
     const squeeze = TANK.fs * C.runningN(150e3 * TANK.g * G0, 0), holds = sandwichN(C, lay[0], lay[1], h, TANK.R) + TANK.p * TANK.R / 2;
     const perM2 = liner.rho * tl + w.rho * tw + core.rho * h + 2 * 0.3;          // and two films of glue
     const steel = tank(C, material("steel"), a);
-    return { kind, yield: yield_, chilled: sh.parts[0].stress + cold[0], liner: liner.id, wrap: w.id, core: core.id, tl, tw, h, mass: perM2 * AREA(C), steel: steel.mass, steelT: steel.t, share: sh, cold, hot, squeeze, holds };
+    return { kind, limit: yield_ / liner.E <= strength(w, a) / w.E ? "liner" : "flaw", used: sh.parts[1].stress / strength(w, a), yield: yield_, chilled: sh.parts[0].stress + cold[0], liner: liner.id, wrap: w.id, core: core.id, tl, tw, h, mass: perM2 * AREA(C), steel: steel.mass, steelT: steel.t, share: sh, cold, hot, squeeze, holds };
   }
   /* a carbon-fibre hoop wrap as wound today (representative): what the "now" hull uses */
   const CFRP = Object.freeze({ id: "cfrp", rho: 1580, E: 140e9, s: 2.0e9, K: 35, alpha: 0, nu: 0.3 });
@@ -591,23 +591,16 @@
         }
       }
 
-      /* ---------- 8. the chart, and the veil of the cuts ---------- */
+      /* ---------- 8. the chart, and the veil of the cuts ----------
+         the chart is a canvas of the page, laid over the picture: its letters stay sharp whatever the render scale */
       const cv = document.createElement("canvas"), g2 = cv.getContext("2d");
-      const tex = new T.CanvasTexture(cv); tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false;
-      const chartU = { uPic: { value: tex }, uRect: { value: new T.Vector4(0, 0, 1, 1) }, uAsp: { value: 1 } };
-      const chart = new T.Mesh(new T.PlaneGeometry(2, 2), K.mat({ depthTest: false, depthWrite: false, transparent: true, uniforms: chartU,
-        vertexShader: "uniform vec4 uRect; out vec2 v, q; void main(){ v = position.xy * .5 + .5; q = uRect.xy + position.xy * uRect.zw; gl_Position = vec4(q, 0., 1.); }",
-        /* the camera tones the picture like film; the chart is drawn so that it comes out as it was painted */
-        fragmentShader: `in vec2 v, q; out vec4 o; uniform sampler2D uPic; uniform float uAsp;
-          void main(){ vec4 s = texture(uPic, v); vec3 y = min(pow(s.rgb, vec3(2.2)), vec3(.96));
-            vec3 a = 2.51 - 2.43 * y, b = .03 - .59 * y, c = -.14 * y; vec3 x = (-b + sqrt(b * b - 4. * a * c)) / (2. * a);
-            vec2 w = q * .5 * vec2(min(uAsp, 1.5), 1.); float vig = 1. - .30 * smoothstep(.25, .95, length(w));
-            o = vec4(x / (.82 * vig), s.a); }` }));
-      chart.frustumCulled = false; chart.renderOrder = 10; chart.visible = false;
+      cv.id = "future-chart"; cv.setAttribute("aria-hidden", "true");
+      cv.style.cssText = "position:fixed;left:0;top:0;z-index:1;pointer-events:none;display:none";
+      const hideChart = () => { cv.style.display = "none"; };
       const veil = new T.Mesh(new T.PlaneGeometry(2, 2), K.mat({ depthTest: false, depthWrite: false, transparent: true, uniforms: { uA: { value: 0 } },
         vertexShader: "void main(){ gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "out vec4 o; uniform float uA; void main(){ o = vec4(.004, .003, .004, uA); }" }));
       veil.frustumCulled = false; veil.renderOrder = 20;
-      const front = new T.Scene(); front.add(chart, veil);
+      const front = new T.Scene(); front.add(veil);
 
       const box = (id) => { const e = document.getElementById(id); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? r : null; };
       /* the part of the screen that is free for the chart */
@@ -621,24 +614,25 @@
       }
       let drawnChart = "";
       function drawChart(r) {
-        const dpr = Math.min(2, root.devicePixelRatio || 1) * (K.tier ? 1.25 : 1), W = Math.round(r.w * dpr), H = Math.round(r.h * dpr);
+        const dpr = Math.min(3, root.devicePixelRatio || 1), W = Math.round(r.w * dpr), H = Math.round(r.h * dpr);
         const key = [W, H, kit.ctx.lang(), st.mat, st.la, st.ready].join("|");
         if (key === drawnChart) return;
         drawnChart = key;
-        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; tex.dispose(); }
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        cv.style.left = r.x + "px"; cv.style.top = r.y + "px"; cv.style.width = r.w + "px"; cv.style.height = r.h + "px";
         g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, r.w, r.h);
         const w = r.w, h = r.h, small = w < 520;
         g2.fillStyle = "rgba(9,12,19,.93)"; g2.beginPath(); g2.roundRect ? g2.roundRect(0, 0, w, h, 12) : g2.rect(0, 0, w, h); g2.fill();
         const short = h < 290;
         const L0 = 40, R0 = small ? 74 : 112, T0 = short ? 24 : 46, B0 = short ? 22 : 34, pw = w - L0 - R0, ph = h - T0 - B0;
-        const X = (la) => L0 + (la + 9) / 7 * pw, Y = (s) => T0 + ph - (Math.log10(s) - 1) / (Math.log10(2e11) - 1) * ph;   // 10 MPa .. 200 GPa
+        const X = (la) => L0 + (la + 9) / 7 * pw, Y = (s) => T0 + ph - (Math.log10(s) - 6) / (Math.log10(2e11) - 6) * ph;   // 1 MPa .. 200 GPa
         g2.textBaseline = "alphabetic";
         g2.fillStyle = "#ffe8b5"; g2.font = "600 " + (small ? 13 : 15) + "px system-ui, sans-serif"; g2.textAlign = "left";
         g2.fillText(say(L("Sức bền còn lại khi có vết nứt", "Strength left when there is a crack")), 10, short ? 16 : 20);
         g2.font = "11.5px system-ui, sans-serif"; g2.fillStyle = "#93a3bd";
         if (!short) g2.fillText(say(L("kéo, MPa (thang log)", "tension, MPa (log scale)")), 10, 37);
         g2.lineWidth = 1;
-        for (const [s, t] of [[1e7, "10"], [1e8, "100"], [1e9, "1000"], [1e10, "10 000"], [1e11, "100 000"]]) {
+        for (const [s, t] of [[1e6, "1"], [1e7, "10"], [1e8, "100"], [1e9, "1000"], [1e10, "10 000"], [1e11, "100 000"]]) {
           g2.strokeStyle = "rgba(150,170,205,.16)"; g2.beginPath(); g2.moveTo(L0, Y(s)); g2.lineTo(L0 + pw, Y(s)); g2.stroke();
           g2.fillStyle = "#93a3bd"; g2.textAlign = "right"; g2.fillText(t === "10 000" ? "10k" : t === "100 000" ? "100k" : t, L0 - 5, Y(s) + 4);
         }
@@ -666,7 +660,7 @@
         g2.strokeStyle = "rgba(255,255,255,.75)"; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(X(st.la), T0); g2.lineTo(X(st.la), T0 + ph); g2.stroke();
         g2.restore();
         /* names at the right end of the lines, pushed apart */
-        const ends = ids.filter((id) => id !== "pasta").map((id) => ({ id, y: Y(Math.max(1e7, P.strength(P.material(id), 0.01))), v: P.strength(P.material(id), flawA()) }));
+        const ends = ids.filter((id) => id !== "pasta").map((id) => ({ id, y: Y(Math.max(1e6, P.strength(P.material(id), 0.01))), v: P.strength(P.material(id), flawA()) }));
         ends.sort((a, b) => a.y - b.y);
         const gap = 12.5;
         for (let i = 1; i < ends.length; i++) if (ends[i].y < ends[i - 1].y + gap) ends[i].y = ends[i - 1].y + gap;
@@ -676,7 +670,7 @@
         for (const e of ends) {
           g2.font = (e.id === st.mat ? "700 " : "500 ") + "11px system-ui, sans-serif"; g2.fillStyle = COL[e.id];
           g2.fillText(say(SHORT[e.id]), L0 + pw + 5, e.y + 4, R0 - 7);
-          g2.beginPath(); g2.arc(X(st.la), Y(Math.max(1e7, e.v)), e.id === st.mat ? 4.5 : 2.5, 0, 7); g2.fill();
+          g2.beginPath(); g2.arc(X(st.la), Y(Math.max(1e6, e.v)), e.id === st.mat ? 4.5 : 2.5, 0, 7); g2.fill();
         }
         g2.font = "700 " + (small ? 12 : 13) + "px system-ui, sans-serif"; g2.textAlign = X(st.la) > L0 + pw * 0.55 ? "right" : "left"; g2.fillStyle = "#fff";
         const vx = X(st.la) + (g2.textAlign === "right" ? -7 : 7);
@@ -684,7 +678,6 @@
         /* the fourth ceiling, far off the paper */
         g2.textAlign = "right"; g2.font = "500 11px system-ui, sans-serif"; g2.fillStyle = COL.pasta;
         g2.fillText("↑ " + say(L("mì hạt nhân: thêm 17 bậc nữa", "nuclear pasta: 17 decades higher")), w - 8, T0 - 6);
-        tex.needsUpdate = true;
       }
 
       /* ---------- loading ---------- */
@@ -744,7 +737,7 @@
           const t = scenes.tank; if (t) { t.s.add(hall.group, model.group); model.explode(0); model.cut(0); model.fill(0, 0); model.glow(0, 0); model.setMaterial("steel"); hall.dim(0.6); }
           drawnChart = "";
         },
-        leave() { st.journey = -1; },
+        leave() { st.journey = -1; hideChart(); },
         frame(dt, t, view, cam) {
           st.clock += calm.matches ? 0 : dt; st.vt += dt; backU.uT.value = st.clock;
           /* the cut to the next view: the eye dives into the old one while it darkens */
@@ -756,8 +749,7 @@
           S.bloom = v === "crack" || v === "atoms" ? 0.03 : 0.06; S.expo = v === "tank" ? 0.82 : 1;
           S.cur = sc.s;
           veil.material.uniforms.uA.value = v === "chart" && !st.out && st.inT >= 1 ? 0.55 : dark;
-          veil.renderOrder = v === "chart" && !st.out && st.inT >= 1 ? 9 : 20;
-          chart.visible = v === "chart";
+          if (v !== "chart") hideChart();
           labels.length = 0;
           let at = [0, 0, 0], dist = 5, yaw = 0, pitch = 0.1, fov = 36, min = 0.5, max = 60, dofAmt = 0.012, dofRange = 0.6, floor;
           if (v === "tank") {
@@ -780,14 +772,15 @@
             if (v === "weave") sc.g.rotation.z = 0.32 + st.clock * 0.008;
           } else if (v === "gyroid") {
             sc.g.rotation.set(0.42, 0.62 + st.clock * 0.05, 0.05);
-            at = [0, 0, 0]; dist = tl ? 5.6 : 9.6; pitch = 0.06; fov = 38; dofRange = 0.9; dofAmt = 0.014;
+            at = [0, 0, 0]; dist = tl ? 6.4 : 9.6; pitch = 0.06; fov = 38; dofRange = 0.9; dofAmt = 0.014;
           } else if (v === "atoms") {
             sc.u.uT.value = st.clock; sc.g.rotation.z = 0.12 + Math.sin(st.clock * 0.05) * 0.3;
             at = [0, 0, 0]; dist = tl ? 5.4 : 5.6; yaw = 0; pitch = 0.04; fov = 36; dofAmt = 0; max = 30;
           } else if (v === "crystal") {
             sc.g.rotation.set(0.12, 0.5 + st.clock * 0.07, 0);
-            if (tl) { sc.g.position.set(0, 0.8, 0); sc.things.position.set(0, -2.15, 0.2); sc.things.scale.setScalar(1.05); at = [0, -0.35, 0]; dist = 5.8; }
-            else { sc.g.position.set(-1.05, 0.05, 0); sc.things.position.set(1.65, -0.45, 0.2); sc.things.scale.setScalar(0.9); at = [0.2, 0, 0]; dist = short() ? 8.8 : 7.4; }
+            if (short()) { sc.g.position.set(-1.45, 0, 0); sc.things.position.set(1.0, -0.2, 0.2); sc.things.scale.setScalar(0.82); at = [0.1, 0, 0]; dist = 8.4; }
+            else if (tl) { sc.g.position.set(0, 0.8, 0); sc.things.position.set(0, -2.15, 0.2); sc.things.scale.setScalar(1.05); at = [0, -0.08, 0]; dist = 6.0; }
+            else { sc.g.position.set(-1.05, 0.05, 0); sc.things.position.set(1.65, -0.45, 0.2); sc.things.scale.setScalar(0.9); at = [0.2, 0, 0]; dist = 7.4; }
             yaw = Math.sin(t * 0.09) * 0.08 * drift; pitch = 0.22; fov = 34; dofRange = 1.0; dofAmt = 0.01;
           } else if (v === "crack") {
             const [a, b] = sc.parts;
@@ -798,7 +791,7 @@
             crackFrame(a, k < 0.4 ? k / 0.4 * 13 : 13 + (k - 0.4) / 0.6 * (a.d.frames - 14));
             crackFrame(b, k * (b.d.frames - 1));
             st.frame = k;
-            at = [0, short() ? 0.2 : 0, 0]; dist = tl ? 5.7 : short() ? 6.8 : 6.3; yaw = 0; pitch = 0; fov = 36; dofAmt = 0;
+            at = [0, tl ? 0.2 : short() ? 0.2 : 0, 0]; dist = tl ? 5.8 : short() ? 6.8 : 6.3; yaw = 0; pitch = 0; fov = 36; dofAmt = 0;
           }
           view({ at, dist: dist * dive, yaw, pitch, fov, min: min, max, floor });
           if (cam) {
@@ -808,10 +801,9 @@
             sc.s.updateMatrixWorld();
             const settled = !st.out && st.inT > 0.7;
             if (v === "chart") {
-              const r = freeRect(), w = root.innerWidth, h = root.innerHeight;
-              S.bloom = 0; drawChart(r);
-              /* lab.js shifts the whole picture by a view offset; a quad given in screen terms is not moved by it */
-              chartU.uRect.value.set((r.x + r.w / 2) / w * 2 - 1, 1 - (r.y + r.h / 2) / h * 2, r.w / w, r.h / h); chartU.uAsp.value = w / h;
+              if (!cv.isConnected) document.body.appendChild(cv);
+              cv.style.display = "block"; cv.style.opacity = st.out ? 1 - Math.min(1, st.outT) : st.inT;
+              drawChart(freeRect());
             } else if (settled) {
               if (v === "tank") { tag(0, null, ...sc.at(0.5, 1.02).toArray(), L("Mảng vỏ sắp mở ra", "The patch we will open")); tag(1, null, Math.sin(PATCH.phi) * 4.6, 7.6, Math.cos(PATCH.phi) * 4.6, L("Vách bình: thép 9 m", "Tank wall: 9 m of steel")); }
               else if (v === "layers" && st.open > 0.9) {
@@ -822,7 +814,7 @@
               else if (v === "atoms") { tag(0, sc.g, 0, 0, 0.5, L("Nguyên tử cacbon", "A carbon atom")); tag(1, sc.g, 0.615, 1.78, 0.2, L("Liên kết: đám electron chung", "A bond: shared electrons")); tag(2, sc.g, -2.46, -2.84, 0.6, L("Đám π trên và dưới tờ", "π clouds above and below")); }
               else if (v === "crystal") {
                 tag(0, sc.g, 0, 1.15, 1.15, L("Vàng (ở góc và tâm ô)", "Gold (corners and centre)")); tag(1, sc.g, -0.575, 1.15, 0, L("Chuỗi titan", "Chains of titanium"));
-                tag(2, sc.things, -0.62, tall() || short() ? -0.62 : 0.22, 0, L("Titan vàng: màu xám", "Titanium gold: grey")); tag(3, sc.things, 0.6, tall() || short() ? -0.95 : 0.1, 0.05, L("Mũi khoan phủ TiN: chỉ có màu vàng", "TiN-coated drill: only gold-coloured"));
+                tag(2, sc.things, -0.62, tl ? -0.85 : short() ? -0.85 : 0.22, 0, L("Titan vàng: màu xám", "Titanium gold: grey")); tag(3, sc.things, 0.6, tl ? 0.42 : short() ? 0.45 : 0.1, 0.05, L("Mũi khoan phủ TiN: chỉ có màu vàng", "TiN-coated drill: only gold-coloured"));
               } else if (v === "crack") {
                 tag(0, sc.parts[0].g, 0, 1.08, 0, L("Graphene: nứt thẳng một mạch", "Graphene: the crack runs straight")); tag(1, sc.parts[1].g, 0, 1.08, 0, L("Kim loại: trượt, làm cùn mũi nứt", "Metal: slips, blunting the tip"));
               }
@@ -865,7 +857,8 @@
             big = d < 0 ? L("Vỏ lớp nhẹ hơn thép " + num(-d, 0) + " %, nhưng chưa ai làm được", "The layered wall is " + num(-d, 0) + " % lighter than steel, but nobody can build it yet") : L("Vỏ lớp nặng hơn thép " + num(d, 0) + " %", "The layered wall is " + num(d, 0) + " % heavier than steel");
             if (h.kind === "now" && d < 0) big = L("Ngay hôm nay: vỏ lớp nhẹ hơn thép " + num(-d, 0) + " %", "Possible today: a layered wall " + num(-d, 0) + " % lighter than steel");
             const pl = h.share.parts[1];
-            why = L("Sợi quấn chỉ dùng được " + num(pl.used * 100, 0) + " % sức của nó, vì vách kim loại bên trong chảy trước.", "The wound fibre uses only " + num(pl.used * 100, 0) + " % of its strength, because the metal inside yields first.");
+            why = h.limit === "liner" ? L("Sợi quấn chỉ dùng được " + num(h.used * 100, 0) + " % sức của nó, vì vách kim loại bên trong chảy trước.", "The wound fibre uses only " + num(h.used * 100, 0) + " % of its strength, because the metal inside yields first.")
+              : L("Với vết nứt " + size(a) + ", chính lớp sợi bền nhất trên giấy chỉ còn " + press(P.strength(P.material(h.wrap), a)) + ": vết nứt quyết định bề dày.", "With a " + size(a) + " crack, the fibre that is strongest on paper keeps only " + press(P.strength(P.material(h.wrap), a)) + ": the flaw sets the thickness.");
             const worst = Math.max(Math.abs(h.cold[0]), Math.abs(h.hot[0]));
             lines = [
               [L("Hai thành bình và ba vòm, vỏ lớp", "Tank walls and domes, layered"), num(h.mass / 1000, 1) + " t"],
@@ -887,7 +880,7 @@
             lines = [[L("Việc: " + task.name.vi, "Job: " + task.name.en), ""], ...best(), ...out, [L("Bình 9 m bằng thép, vết nứt " + size(a), "9 m tank in steel, " + size(a) + " crack"), tm("steel")], [L("Bằng graphene, cùng vết nứt", "In graphene, same crack"), tm("graphene")], [L("Luật chấm điểm: " + task.law.vi, "Scored by: " + task.law.en), ""]];
           } else if (v === "weave") {
             const f = P.material("gfiber");
-            big = L("Dệt thành sợi, graphene còn một phần bốn mươi sức", "Spun into fibre, graphene keeps about a fortieth of its strength");
+            big = L("Dệt thành sợi, graphene chỉ còn vài phần trăm sức", "Spun into fibre, graphene keeps only a few per cent of its strength");
             why = L("Sợi graphene tốt nhất đứt ở khoảng 3 GPa, một tờ hoàn hảo ở 130 GPa: các mảnh trượt trên nhau và có lỗ rỗng.", "The best graphene fibres break near 3 GPa, a perfect sheet at 130 GPa: the flakes slide and there are voids.");
             lines = [[L("Sợi graphene đã đo", "Graphene fibre measured"), press(f.s)], [L("Một tờ cỡ xentimét đã đo", "A centimetre sheet measured"), press(27.4e9)], [L("Thiết kế cho tờ lớn (đề xuất 2024)", "Design value for large sheets (2024)"), press(57e9)], [L("Hình dệt là vẽ, không phải ảnh chụp", "The weave is drawn, not photographed"), ""]];
           } else if (v === "gyroid") {
@@ -903,7 +896,7 @@
             const t = P.ti3au();
             big = L("Titan vàng rất cứng, nhưng nặng gần gấp đôi titan", "Titanium gold is very hard, but nearly twice as heavy as titanium");
             why = L("Nó hợp cho ổ bản lề và đế van, không phải vỏ tàu. Lớp phủ màu vàng người ta hay gọi là titan vàng thật ra là titan nitrua.", "It suits hinge bearings and valve seats, not a hull. The gold-coloured coat often called titanium gold is in fact titanium nitride.");
-            lines = [[L("Độ cứng Vickers", "Vickers hardness"), "≈ 800 HV"], [L("Khối lượng riêng (tính từ tinh thể)", "Density (from the crystal)"), num(t.rho, 0) + " kg/m³"], [L("Titan", "Titanium"), "4500 kg/m³"], [L("Vàng theo khối lượng", "Gold by mass"), num(t.gold * 100, 0) + " %"], [L("Cạnh ô (kiểu A15)", "Cell edge (A15)"), "0,51 nm"], [L("Độ dai của khối lớn", "Toughness in bulk"), say(L("chưa thấy số công bố", "no published value found"))], [L("Giá vàng và titan thô", "Raw gold and titanium"), "≈ " + num(P.material("ti3au").usd, 0) + " USD/kg"]];
+            lines = [[L("Độ cứng Vickers", "Vickers hardness"), "≈ 800 HV"], [L("Khối lượng riêng (tính từ tinh thể)", "Density (from the crystal)"), num(t.rho, 0) + " kg/m³"], [L("Titan", "Titanium"), "4500 kg/m³"], [L("Vàng theo khối lượng", "Gold by mass"), num(t.gold * 100, 0) + " %"], [L("Cạnh ô (kiểu A15)", "Cell edge (A15)"), "0,51 nm"], [L("Độ dai của khối lớn", "Toughness in bulk"), say(L("chưa thấy số công bố", "no published value found"))], [L("Giá vàng và titan thô", "Raw gold and titanium"), "≈ " + num(Math.round(P.material("ti3au").usd / 1000) * 1000, 0) + " USD/kg"]];
           } else if (v === "crack") {
             const g = crk && crk.g, i = g ? Math.round(Math.min(1, st.frame / 0.9) * (g.frames - 1)) : 0;
             big = L("Cùng kéo: graphene đứt ngay, kim loại nhường rồi giữ", "Same pull: graphene snaps, the metal gives and holds");

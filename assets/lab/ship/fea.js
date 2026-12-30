@@ -228,10 +228,36 @@
     return { y, u };
   }
 
+  /* ---------- two kinds of stress ----------
+     Primary: what pressure, weight, inertia and air load need for balance. It does not go away when the metal yields,
+     so it is judged against yield and breaking strength.
+     Secondary: thermal stress, and the bending where the walls meet at a dome joint. It is strain that must be taken
+     up; a little yielding takes it up. It is judged by the range of primary + secondary against twice yield
+     (shakedown), the idea behind the 3 Sm limit of ASME BPVC VIII-2 part 5. No conformity with the code is claimed.
+     The split is linear, so it holds for every load factor: the force part is all minus heat, and within JOINT of a
+     dome joint only its membrane share (mean of the two faces) is primary, the bending share is secondary. */
+  const JOINT = 0.5;                                           // m, the thickened band of the mesh
+  const atJoint = (D, k) => [3, 8, 13].some((n) => Math.abs(D.nodes.y[k] - n * RING) < JOINT);
+  function primary(D, q, heat, out) {
+    out = out || new Float32Array(D.n * COMP);
+    const near = D.joint || (D.joint = Uint8Array.from({ length: D.n }, (_, k) => (atJoint(D, k) ? 1 : 0)));
+    for (let k = 0; k < D.n; k++) {
+      const p = k * COMP;
+      for (let i = 0; i < COMP; i++) out[p + i] = q[p + i] - (heat ? heat[p + i] : 0);
+      if (near[k]) for (let i = 3; i < 6; i++) out[p + i] = out[p + i + 3] = (out[p + i] + out[p + i + 3]) / 2;
+    }
+    return out;
+  }
+  /* largest von Mises of primary + secondary over yield -> "elastic" below yield, "once" yields a little and then
+     settles, "every" yields again at every flight */
+  const verdict = (ratio) => (ratio <= 1 ? "elastic" : ratio <= 2 ? "once" : "every");
+
   /* fix, grow: from combine(); heat: combine(.., "heat") or null. Load factor 1 = the load shown.
-     Returns the load factor at first yield, first tear and first buckle of a squeezed barrel, with the node of each. */
+     Returns the load factor at first yield and first tear (primary stress only) and first buckle of a squeezed
+     barrel, with the node of each; the peaks of the primary, thermal and total stress; and the range ratio. */
   function strength(D, C, o, fix, grow, heat, allow) {
-    const out = { yield: { k: -1, f: Infinity }, tear: { k: -1, f: Infinity }, buckle: { k: -1, f: Infinity }, peak: { k: -1, v: 0 }, safety: new Float32Array(D.n) };
+    const out = { yield: { k: -1, f: Infinity }, tear: { k: -1, f: Infinity }, buckle: { k: -1, f: Infinity }, peak: { k: -1, v: 0 }, prim: { k: -1, v: 0 }, therm: { k: -1, v: 0 }, range: { k: -1, r: 0 }, safety: new Float32Array(D.n) };
+    const pf = (out.pf = primary(D, fix, heat)), pg = (out.pg = primary(D, grow, null));
     const skip = D.skip || (D.skip = Uint8Array.from({ length: D.n }, (_, k) => (singular(D, k) ? 1 : 0)));
     const A = new Float64Array(3), B = new Float64Array(3);
     for (let k = 0; k < D.n; k++) {
@@ -240,14 +266,17 @@
       for (let face = 3; face < 9; face += 3) {
         const p = k * COMP + face;
         const v = vm(fix[p] + grow[p], fix[p + 1] + grow[p + 1], fix[p + 2] + grow[p + 2]);
-        worst = Math.max(worst, v);
+        const main = vm(pf[p] + pg[p], pf[p + 1] + pg[p + 1], pf[p + 2] + pg[p + 2]);
+        worst = Math.max(worst, main);
         if (skip[k]) continue;
         if (v > out.peak.v) { out.peak.v = v; out.peak.k = k; }
-        const a = bil(grow, p, grow, p), b = 2 * bil(fix, p, grow, p), c = bil(fix, p, fix, p) - Y * Y;
+        if (main > out.prim.v) { out.prim.v = main; out.prim.k = k; }
+        if (v > out.range.r * Y) { out.range.r = v / Y; out.range.k = k; }
+        if (heat) { const h = vm(heat[p], heat[p + 1], heat[p + 2]); if (h > out.therm.v) { out.therm.v = h; out.therm.k = k; } }
+        const a = bil(pg, p, pg, p), b = 2 * bil(pf, p, pg, p), c = bil(pf, p, pf, p) - Y * Y;
         const f = c >= 0 ? 0 : a > 0 ? (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a) : Infinity;
         if (f < out.yield.f) { out.yield.f = f; out.yield.k = k; }
-        /* a tear is carried by the loads alone: heat stress is strain it cannot keep up once the metal yields */
-        for (let m = 0; m < 3; m++) { A[m] = fix[p + m] - (heat ? heat[p + m] : 0); B[m] = grow[p + m]; }
+        for (let m = 0; m < 3; m++) { A[m] = pf[p + m]; B[m] = pg[p + m]; }
         const s1 = (f2) => first(A[0] + f2 * B[0], A[1] + f2 * B[1], A[2] + f2 * B[2]);
         const top = Math.min(out.tear.f, 60);
         if (s1(top) <= U) continue;
@@ -273,9 +302,13 @@
         const t = thickness(D, k, o.t), share = braced ? 1 + STR.h * STR.t / (STR.b * t) : 1;
         const st = braced ? { A: STR.h * STR.t, I: STR.t * STR.h ** 3 / 12, e: STR.h / 2 + t / 2, b: STR.b } : null;
         const room = C.bucklingN(m.E, m.nu, t, 0, st, R);
-        let a = 0, b = 0, c = 0;
-        for (let d = -1; d <= 1; d++) { const q = skin.off + i * skin.nj + Math.min(skin.nj - 1, Math.max(0, j + d)); a += N(fix, q); b += N(grow, q); c++; }
-        a *= t * share / c; b *= t * share / c;
+        let a = 0, b = 0, h = 0, c = 0;
+        for (let d = -1; d <= 1; d++) { const q = skin.off + i * skin.nj + Math.min(skin.nj - 1, Math.max(0, j + d)); a += N(fix, q); b += N(grow, q); if (heat) h += N(heat, q); c++; }
+        a *= t * share / c; b *= t * share / c; h *= t * share / c;
+        /* the squeeze of the heat is forced strain like its stress: it can ripple the hot skin but does not bring the
+           ship down, so it is told apart and left out of the factor */
+        if (a + b >= room && a - h + b < room) out.wrinkle = true;
+        a -= h;
         const f = a >= room ? 0 : b > 1 ? (room - a) / b : Infinity;
         if (f < out.buckle.f) { out.buckle.f = f; out.buckle.k = k; out.buckle.N = a + b; out.buckle.room = room; }
       }
@@ -301,7 +334,7 @@
     return { load, react, gross, residual: Math.hypot(load[0] + react[0], load[1] + react[1]) };
   }
 
-  const Pure = { unpack, loads, combine, rawDiff, allowables, strength, firstFailure, balance, thickness, singular, welded, wallTemp, wallWeights, hotShare, MOMENTS, vm, bil };
+  const Pure = { unpack, loads, combine, primary, verdict, rawDiff, allowables, strength, firstFailure, balance, thickness, singular, welded, wallTemp, wallWeights, hotShare, MOMENTS, vm, bil };
   if (typeof module === "object" && module.exports) { module.exports = Pure; return; }
   root.ShipFEA = Pure;
   if (root.ShipStations) root.ShipStations.fea = { build: (kit) => station(kit) };
@@ -425,20 +458,21 @@
       g.fillStyle = gr; g.fillRect(0, 0, 256, 1);
       const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; lut[k] = t;
     }
-    const U = { uLut: { value: lut.size }, uScale: { value: 30 }, uBuckle: { value: 0 }, uMesh: { value: 0 }, uCut: { value: 1 }, uMark: { value: new T.Vector4(0, 0, 0, 0) }, uT: { value: 0 } };
+    const U = { uLut: { value: lut.size }, uScale: { value: 30 }, uBuckle: { value: 0 }, uBoth: { value: 0 }, uMesh: { value: 0 }, uCut: { value: 1 }, uMark: { value: new T.Vector4(0, 0, 0, 0) }, uT: { value: 0 } };
     const shellMat = (side, part) => K.mat({
       side: T.DoubleSide,
       uniforms: Object.assign({ uSide: { value: side }, uPart: { value: part }, uCrack: { value: new T.Vector4(0, 0, 0, 0) }, uAlong: { value: 0 } }, U),
-      vertexShader: `in vec3 aDisp, aOut, aFail, aPar, aUv; in vec2 aVal;
-        uniform float uScale, uBuckle, uSide, uAlong; uniform vec4 uCrack;
+      vertexShader: `in vec3 aDisp, aOut, aFail, aBend, aPar, aUv; in vec2 aVal;
+        uniform float uScale, uBuckle, uBoth, uSide, uAlong; uniform vec4 uCrack;
         out vec3 w, n, base; out vec2 val, uvw; out float hole;
         float nz(float x){ return fract(sin(x * 127.1) * 43758.5); }
+        float turn(float a){ return atan(sin(a), cos(a)); }
         void main(){
-          vec3 p = position + aDisp * uScale + aFail * uBuckle * step(0., uSide);
+          vec3 p = position + aDisp * uScale + aFail * uBuckle * max(uBoth, step(0., uSide));
           hole = 0.;
           if (uCrack.w > 0. && uSide > 0.) {                         // the lips of a tear stand open and curl out
-            float s = uAlong > .5 ? (aPar.y - uCrack.x) : (aPar.z - uCrack.y) * aPar.x;
-            float d = uAlong > .5 ? (aPar.z - uCrack.y) * aPar.x : (aPar.y - uCrack.x);
+            float s = uAlong > .5 ? (aPar.y - uCrack.x) : turn(aPar.z - uCrack.y) * aPar.x;
+            float d = uAlong > .5 ? turn(aPar.z - uCrack.y) * aPar.x : (aPar.y - uCrack.x);
             float k = clamp(1. - pow(s / uCrack.z, 2.), 0., 1.);
             float lip = k * uCrack.w * exp(-abs(d) / .55);
             p += aOut * lip * 1.7;
@@ -446,10 +480,11 @@
             p += across * sign(d + 1e-4) * lip * .55;
           }
           base = position; val = aVal; uvw = aUv.xy;
-          vec4 q = modelMatrix * vec4(p, 1.); w = q.xyz; n = normalize(mat3(modelMatrix) * aOut);
+          vec4 q = modelMatrix * vec4(p, 1.); w = q.xyz; n = normalize(mat3(modelMatrix) * (aOut + aBend * uBuckle * max(uBoth, step(0., uSide))));
           gl_Position = projectionMatrix * viewMatrix * q; }`,
       fragmentShader: `in vec3 w, n, base; in vec2 val, uvw; in float hole; out vec4 o;
         uniform sampler2D uLut; uniform float uMesh, uCut, uSide, uPart, uAlong, uT; uniform vec4 uMark, uCrack;
+        float turn(float a){ return atan(sin(a), cos(a)); }
         float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
         float tone(float x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
@@ -464,7 +499,7 @@
           float ang = atan(base.x, base.z) , y = base.y;
           if (uCut > .5 && uPart < .5 && uSide * base.x >= -.001 && w.x > .02 && w.z > .02 && y > .05) discard;
           if (uCrack.w > 0. && uSide > 0.) {
-            float rr = length(base.xz), s = uAlong > .5 ? (y - uCrack.x) : (ang - uCrack.y) * rr, d = uAlong > .5 ? (ang - uCrack.y) * rr : (y - uCrack.x);
+            float rr = length(base.xz), s = uAlong > .5 ? (y - uCrack.x) : turn(ang - uCrack.y) * rr, d = uAlong > .5 ? turn(ang - uCrack.y) * rr : (y - uCrack.x);
             float k = 1. - pow(s / uCrack.z, 2.);
             if (k > 0. && abs(d + (nz(vec2(s * 5., 3.)) - .5) * .34 + (nz(vec2(s * 17., 7.)) - .5) * .12) < uCrack.w * .24 * sqrt(k)) discard;
           }
@@ -530,7 +565,7 @@
         }
         const geo = new T.BufferGeometry(), at = (name, arr, size, live) => { const b = new T.BufferAttribute(arr, size); if (live) b.setUsage(T.DynamicDrawUsage); geo.setAttribute(name, b); return b; };
         at("position", pos, 3); at("aOut", out, 3); at("aPar", par, 3); at("aUv", uv, 3);
-        const g = { geo, src, wgt, cor, n, disp: at("aDisp", disp, 3, true), fail: at("aFail", fail, 3, true), val: at("aVal", val, 2, true), meshes: [] };
+        const g = { geo, src, wgt, cor, n, disp: at("aDisp", disp, 3, true), fail: at("aFail", fail, 3, true), bend: at("aBend", new Float32Array(fail.length), 3, true), val: at("aVal", val, 2, true), meshes: [] };
         geo.setIndex(new T.BufferAttribute(idx, 1));
         geo.boundingSphere = new T.Sphere(new T.Vector3(0, 25, 0), 40);
         for (const side of [1, -1]) { const m = new T.Mesh(geo, shellMat(side, part)); m.scale.x = side; m.frustumCulled = false; g.meshes.push(m); ship.add(m); }
@@ -672,7 +707,7 @@
     function crackOf(mesh) { return mesh.material.uniforms; }
     function clearBreak() {
       st.brk = null; U.uBuckle.value = 0; puff.visible = false;
-      for (const g of groups) { g.fail.array.fill(0); g.fail.needsUpdate = true; for (const m of g.meshes) crackOf(m).uCrack.value.set(0, 0, 0, 0); }
+      for (const g of groups) { g.fail.array.fill(0); g.fail.needsUpdate = true; g.bend.array.fill(0); g.bend.needsUpdate = true; for (const m of g.meshes) crackOf(m).uCrack.value.set(0, 0, 0, 0); }
       dirty = true;
     }
     function startBreak() {
@@ -686,6 +721,24 @@
       st.cam = "break"; st.tap = -1;
       ctx.sound.tone(60, 240, 0.05, 2.6, "sawtooth");
     }
+    /* how far the buckled wall turns its face: without it the waves would keep the shading of a flat wall */
+    function bendNormals(g) {
+      const pos = g.geo.attributes.position.array, out = g.geo.attributes.aOut.array, idx = g.geo.index.array, a = g.fail.array, sum = new Float32Array(a.length);
+      const hit = (v) => a[v * 3] || a[v * 3 + 1] || a[v * 3 + 2];
+      for (let f = 0; f < idx.length; f += 3) {
+        const v = [idx[f], idx[f + 1], idx[f + 2]];
+        if (!hit(v[0]) && !hit(v[1]) && !hit(v[2])) continue;
+        const face = (k) => {
+          const e = [];
+          for (const q of [v[1], v[2]]) for (let c = 0; c < 3; c++) e.push(pos[q * 3 + c] + k * a[q * 3 + c] - pos[v[0] * 3 + c] - k * a[v[0] * 3 + c]);
+          const n = [e[1] * e[5] - e[2] * e[4], e[2] * e[3] - e[0] * e[5], e[0] * e[4] - e[1] * e[3]], l = Math.hypot(...n) || 1;
+          return n.map((x) => x / l);
+        };
+        const n0 = face(0), n1 = face(1), o = v[0] * 3, s = n0[0] * out[o] + n0[1] * out[o + 1] + n0[2] * out[o + 2] < 0 ? -1 : 1;
+        for (const q of v) for (let c = 0; c < 3; c++) sum[q * 3 + c] += (n1[c] - n0[c]) * s / 6;       // six triangles meet at a node
+      }
+      g.bend.array.set(sum); g.bend.needsUpdate = true;
+    }
     function breakNow() {
       const b = st.brk, o = R_.o;
       b.broke = true; b.since = 0;
@@ -696,23 +749,28 @@
         const list = (head.buckle || []).filter((m) => m.stringers === stiff);
         const mode = list.sort((a, c) => Math.abs(a.p - (b.y > 5.49 && b.y < 23.79 ? mem.p : 0)) - Math.abs(c.p - (b.y > 5.49 && b.y < 23.79 ? mem.p : 0)))[0];
         if (!mode) return;
+        /* the other half of the hull is this half mirrored: waves that reach the plane of symmetry are centred on it and go round both */
+        const edge = Math.cos(b.th) > 0 ? 0 : Math.PI, off = Math.atan2(Math.sin(b.th - edge), Math.cos(b.th - edge));
+        U.uBoth.value = Math.abs(off) < 4.6 / R ? 1 : 0;
+        if (U.uBoth.value) b.th = edge;
         for (const g of groups) {
           const par = g.geo.attributes.aPar.array, out = g.geo.attributes.aOut.array, a = g.fail.array;
           for (let v = 0; v < g.n; v++) {
-            const y = par[v * 3 + 1], th = par[v * 3 + 2], r = par[v * 3], dy = y - b.y, ds = (th - b.th) * R;
+            const y = par[v * 3 + 1], th = par[v * 3 + 2], r = par[v * 3], dy = y - b.y, dth = Math.atan2(Math.sin(th - b.th), Math.cos(th - b.th)), ds = dth * R;
             if (r < 3.9 || Math.abs(dy) > 1.6 || Math.abs(ds) > 4.6) continue;
             const win = Math.pow(Math.cos(Math.min(1, Math.abs(dy) / 1.6) * Math.PI / 2), 1.2) * Math.pow(Math.cos(Math.min(1, Math.abs(ds) / 4.6) * Math.PI / 2), 1.5);
             const row = Math.min(mode.ny - 1.001, Math.max(0, ((dy + mode.H / 2) / mode.H % 1 + 1) % 1 * (mode.ny - 1)));
-            let col = Math.abs(th - b.th) / mode.dth % (2 * (mode.nth - 1)); if (col > mode.nth - 1) col = 2 * (mode.nth - 1) - col;
+            let col = Math.abs(dth) / mode.dth % (2 * (mode.nth - 1)); if (col > mode.nth - 1) col = 2 * (mode.nth - 1) - col;
             const i = Math.floor(row), j = Math.min(mode.nth - 2, Math.floor(col)), fi = row - i, fj = col - j, at = (p, q) => mode.mode[p * mode.nth + q] / 99;
             const w = ((at(i, j) * (1 - fj) + at(i, j + 1) * fj) * (1 - fi) + (at(i + 1, j) * (1 - fj) + at(i + 1, j + 1) * fj) * fi) * win - 0.45 * win * win;
-            for (let c = 0; c < 3; c++) a[v * 3 + c] = out[v * 3 + c] * w * 0.55;
+            for (let c = 0; c < 3; c++) a[v * 3 + c] = out[v * 3 + c] * w * 0.75;
           }
           g.fail.needsUpdate = true;
+          bendNormals(g);
         }
       } else {
         /* a tear runs square to the larger pull */
-        const p = b.k * COMP, q = R_.fix, w = R_.grow;
+        const p = b.k * COMP, q = R_.S.pf, w = R_.S.pg;
         const along = q[p + 3] + b.lam * w[p + 3] + q[p + 6] + b.lam * w[p + 6], round = q[p + 4] + b.lam * w[p + 4] + q[p + 7] + b.lam * w[p + 7];
         b.upright = round > along;
         b.gas = mem.p > 0 && b.y > 2.8 && b.y < 26.5 && st.moment !== "entry" && st.moment !== "catch";
@@ -788,7 +846,11 @@
     })();
 
     const refresh = () => { dirty = true; if (st.brk) clearBreak(); ctx.refresh(); };
-    const setMoment = (m) => { st.moment = m; mem.g = MOMENTS[m].g; st.study = false; st.cam = m === "catch" ? "catch" : "full"; refresh(); };
+    const setMoment = (m) => {
+      /* belly first is flown with the main tanks nearly empty: enter it at 2 bar (the slider is free), and give the
+         other moments back their own pressure */
+      if (m === "entry" && st.moment !== "entry") { st.kept = mem.p; mem.p = 2e5; } else if (m !== "entry" && st.moment === "entry" && st.kept != null) { mem.p = st.kept; st.kept = null; }
+      st.moment = m; mem.g = MOMENTS[m].g; st.study = false; st.cam = m === "catch" ? "catch" : "full"; refresh(); };
 
     /* ---- the eye ---- */
     const VIEWS = {
@@ -890,9 +952,19 @@
         why = both("Chỗ yếu nhất là " + wh.vi + ". Tăng độ dày, đổi vật liệu, hay đổi áp suất rồi xem lại.", "The weakest place is " + wh.en + ". Change the wall, the material or the pressure and look again.");
       } else if (S.yield.f < 1) {
         big = both("Chảy dẻo ở " + WHERE(S.yield.k).vi + ": vỏ sẽ méo vĩnh viễn", "Yield at " + WHERE(S.yield.k).en + ": it will keep a dent");
-        why = st.moment === "entry" && S.yield.f < 0.005
-          ? both("Riêng nhiệt và áp đã đẩy chỗ đó quá giới hạn chảy. Phép tính đàn hồi nói quá: thép chảy một chút thì ứng suất nhiệt tự giãn ra.", "Heat and pressure alone already push that place past yield. An elastic solution overstates it: steel that yields a little relieves its thermal stress.")
-          : both("Ứng suất tương đương đã vượt giới hạn chảy, nhưng chưa tới độ bền đứt.", "The equivalent stress is past yield but not yet past the breaking strength.");
+        why = both("Riêng phần do lực đã vượt giới hạn chảy, nhưng chưa tới độ bền đứt.", "The part carried by the loads alone is past yield, though not yet past the breaking strength.");
+      } else if (verdict(S.range.r) !== "elastic" || S.wrinkle) {
+        const at = WHERE(S.range.k);
+        if (verdict(S.range.r) === "elastic") {
+          big = both("Chịu được lực; vỏ bụng nóng có thể gợn sóng", "The loads are carried; the hot belly may ripple");
+          why = both("Phần vỏ nóng bị giữ không cho nở nên bị ép. Đó là biến dạng bị ép buộc, không làm sập thân.", "The hot skin is held back from growing, so it is squeezed. That is forced strain; it does not bring the hull down.");
+        } else if (verdict(S.range.r) === "once") {
+          big = both("Chịu được lực; ở " + at.vi + " chảy nhẹ một lần rồi yên", "The loads are carried; " + at.en + " yields a little once, then settles");
+          why = both("Nhiệt và chỗ uốn ở mối nối là biến dạng bị ép buộc: kim loại nhường một chút là đủ. Đó chưa phải là hỏng.", "Heat and the bending at a joint are forced strain: a little give in the metal takes it up. That is not a failure.");
+        } else {
+          big = both("Chịu được lực, nhưng " + at.vi + " sẽ chảy lại ở mỗi chuyến bay", "The loads are carried, but " + at.en + " would yield again at every flight");
+          why = both("Ứng suất dao động quá hai lần giới hạn chảy: chảy tới chảy lui, rồi nứt vì mỏi. Thiết kế này không dùng lại được.", "The stress swings by more than twice yield: it yields back and forth and then cracks from fatigue. This design cannot be flown again and again.");
+        }
       } else {
         big = F.kind === "buckle" ? both("Vách sẽ nhăn trước khi rách", "The wall buckles before it tears") : both("Vách sẽ rách trước khi nhăn", "The wall tears before it buckles");
         why = F.kind === "buckle"
@@ -908,7 +980,13 @@
         for (const [c, share] of q.list.slice(0, 2)) lines.push([both("Do " + LOADS[c].vi, "From " + LOADS[c].en), num(share * 100, 0) + " %"]);
       }
       const bal = R_.bal, supported = st.moment === "fill" || st.moment === "lift" || st.moment === "maxq";
+      const total = { elastic: both("dưới giới hạn chảy", "below yield"), once: both("chảy cục bộ một lần rồi ổn định", "a little local yielding once, then it settles"), every: both("chảy lại ở mỗi chuyến", "would yield again at every flight") }[verdict(S.range.r)];
       lines.push(
+        [both("Ứng suất do lực, đỉnh (phần chính)", "From the loads, peak (primary)"), mpa(S.prim.v)],
+        [both("Ứng suất do nhiệt, đỉnh", "From heat, peak"), mpa(S.therm.v)],
+        [both("Tổng, so với hai lần giới hạn chảy", "Total, against twice yield"), total[ctx.lang()] + " (" + num(S.range.r, 2) + "× " + (ctx.lang() === "vi" ? "chảy" : "yield") + ")"],
+        ...(S.wrinkle ? [[both("Nhiệt ép vỏ bụng: có thể gợn sóng nhẹ, tính tuyến tính không theo được sóng ấy", "Heat squeezes the belly skin: it may ripple, which a linear solution cannot follow"), ""]] : []),
+        [both("Mượn ý của ASME VIII-2 phần 5, không phải chứng nhận; màng và uốn tách bằng trung bình hai mặt, chỉ ở mối nối vòm", "Idea borrowed from ASME VIII-2 part 5, not a code check; membrane and bending split by averaging the two faces, at dome joints only"), ""],
         [both(st.moment === "fill" ? "Hệ số tải (áp và chất lỏng) đến khi chảy" : "Hệ số tải bay đến khi chảy", st.moment === "fill" ? "Load factor to yield" : "Flight load factor to yield"), x(S.yield.f)],
         [both("… đến khi rách", "… to tearing"), x(S.tear.f)],
         [both("… đến khi nhăn (SP-8007)", "… to buckling (SP-8007)"), x(S.buckle.f)],
@@ -951,19 +1029,19 @@
         const S = R_.S;
         if (st.tap >= 0) { labels.push([markAt(st.tap, U.uMark.value), 0.6, L("Điểm đã chạm", "Tapped")]); }
         else U.uMark.value.w = 0;
-        if (st.brk && st.brk.broke) labels.push([markAt(st.brk.k), 1.1, st.brk.kind === "buckle" ? L("Mất ổn định", "Buckled") : L("Rách dọc mối hàn", "Torn open")]);
+        if (st.brk && st.brk.broke) labels.push([markAt(st.brk.k), 1.1, st.brk.kind === "buckle" ? L("Mất ổn định (sóng vẽ phóng to)", "Buckled (waves enlarged)") : L("Rách dọc mối hàn", "Torn open")]);
         else if (S.peak.k >= 0 && !st.study) {
           const v = Math.round(S.peak.v / 1e6);
           labels.push([markAt(S.peak.k), 0.5, st.brk ? L("Tải " + st.brk.lam.toFixed(2).replace(".", ",") + "×", "Load " + st.brk.lam.toFixed(2) + "×") : L("Đỉnh " + v + " MPa", "Peak " + v + " MPa")]);
         }
         if (st.study) labels.push([new T.Vector3(R * Math.sin(0.9), 5.49, R * Math.cos(0.9)), 0, L("Mối nối vòm đáy", "Aft dome joint")]);
-        if (!st.brk && !st.study && st.cam !== "joint") for (const g of tags) if (labels.length < (innerHeight < 500 ? 3 : innerWidth < 700 ? 4 : 6)) labels.push(g);
+        if (!st.brk && !st.study && st.cam !== "joint") for (const g of tags) if (!(innerHeight < 500 && g[0].y > 27) && labels.length < (innerHeight < 500 ? 3 : innerWidth < 700 ? 4 : 6)) labels.push(g);
       },
       read,
       legend() {
         if (!R_) return null;
         const v = R_.vmax, f = (a) => String(Math.round(a)), sign = st.show === "s" || st.show === "h";
-        if (st.show === "safe") return { title: L("Hệ số an toàn theo giới hạn chảy", "Safety factor on yield"), css: css("safe"), ticks: ["≤ 1", "2", "3", "≥ 4"] };
+        if (st.show === "safe") return { title: L("Hệ số an toàn chảy, phần do lực", "Safety on yield, load part"), css: css("safe"), ticks: ["≤ 1", "2", "3", "≥ 4"] };
         if (st.show === "u") return { title: L("Chuyển vị, mm", "Displacement, mm"), css: css("size"), ticks: ["0", f(v * 500), f(v * 1000)] };
         if (sign) return { title: st.show === "s" ? L("Ứng suất dọc, MPa (− nén, + kéo)", "Stress along, MPa (− squeeze, + pull)") : L("Ứng suất vòng, MPa (− nén, + kéo)", "Hoop stress, MPa (− squeeze, + pull)"), css: css("sign"), ticks: ["−" + f(v / 1e6), "0", "+" + f(v / 1e6)] };
         return { title: L("Ứng suất von Mises, MPa", "Von Mises stress, MPa"), css: css("size"), ticks: ["0", f(v / 2e6), "≥ " + f(v / 1e6)] };

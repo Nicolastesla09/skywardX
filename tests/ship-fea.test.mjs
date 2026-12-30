@@ -122,6 +122,40 @@ test("failure search: the load found really is where the limit is reached", () =
   assert.equal(P.firstFailure(Se).kind, "buckle");
 });
 
+const judge = (moment, o) => {
+  const d = D.s1, q = opts(moment, o), L = P.loads(d, moment, q);
+  const fix = P.combine(d, L, q.t, q.mat, "fix"), grow = P.combine(d, L, q.t, q.mat, "grow");
+  const heat = L.factor.heat ? P.combine(d, L, q.t, q.mat, "heat") : null;
+  return P.strength(d, C, q, fix, grow, heat, P.allowables(d, moment, q, C));
+};
+
+test("verdict below yield: belly first with a cool belly", () => {
+  const S = judge("entry", { Tw: 20, p: 2e5 });
+  assert.equal(P.verdict(S.range.r), "elastic", "ratio " + S.range.r);
+  assert.equal(S.therm.v, 0);
+});
+
+test("verdict yields once then settles: belly first at 180 degC, the loads alone still below yield", () => {
+  const S = judge("entry", { Tw: 180, p: 2e5 });
+  assert.equal(P.verdict(S.range.r), "once", "ratio " + S.range.r);
+  assert.ok(S.yield.f > 1 && S.tear.f > 1, "primary " + S.yield.f + " " + S.tear.f);
+});
+
+test("verdict yields at every flight: a belly far too hot", () => {
+  const S = judge("entry", { Tw: 500, p: 2e5 });
+  assert.equal(P.verdict(S.range.r), "every", "ratio " + S.range.r);
+});
+
+test("the primary part of belly first does not contain the thermal case", () => {
+  const a = judge("entry", { Tw: 20 }), b = judge("entry", { Tw: 500 });
+  assert.ok(b.therm.v > 1e8, "there is heat to leave out");
+  near(b.buckle.f, a.buckle.f, 1e-3, "buckling factor without the heat");
+  for (let i = 3; i < a.pf.length; i++) {
+    if (i % 9 < 3) continue;
+    assert.ok(Math.abs(a.pf[i] + a.pg[i] - b.pf[i] - b.pg[i]) < 2e3, "at " + i);
+  }
+});
+
 test("story: six chapters, lines that match, written for the ear", () => {
   assert.ok(story.length >= 5 && story.length <= 7);
   const bad = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺₀-₉ₛ^~≈≥≤×%°☉·–—=√ρΩℓγ0-9]|(?<!\p{L})(K|AU|km|m\/s)(?!\p{L})/u;

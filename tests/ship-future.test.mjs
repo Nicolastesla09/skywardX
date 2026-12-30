@@ -60,10 +60,10 @@ test("choosing by the job", () => {
 
 test("graphene gyroid scaling against the paper's sample", () => {
   const g = P.gyroid(366 / 2300);
-  // the fitted laws against the three values quoted for the 366 kg/m3 sample
-  near(g.E, 2.8e9 * 2.5, 1.6);
-  assert.ok(g.tensile > 2e9 && g.tensile < 4e9, String(g.tensile));
-  assert.ok(g.compress > 2e9 && g.compress < 5e9);
+  // the fitted laws against the paper's own 366 kg/m3 sample (2.8 GPa stiffness, 2.7 GPa strength): the difference
+  // is written down in CREDITS.md
+  near(g.tensile, 2.7e9, 0.25);
+  assert.ok(g.E > 2.8e9 && g.E < 2.8e9 * 2.5, String(g.E));
 });
 
 test("layers stretch together and fight over heat", () => {

@@ -798,7 +798,7 @@
       belly: { at: [0, 24, 0], h: 56, w: 24, yaw: 1.32, pitch: 0.06, fov: 30 },
       door: { at: [-1, 30, -3], h: 16, w: 12, yaw: 3.75, pitch: 0.08, fov: 32 },
       catch: { at: [0, 30, 0], h: 40, w: 20, yaw: 0.45, pitch: 0.02, fov: 30 },
-      low: { at: [0, 16.5, 0], h: 33, w: 16, yaw: 0.72, pitch: 0.07, fov: 30 },
+      low: { at: [0, 19, 0], h: 39, w: 16, yaw: 0.72, pitch: 0.07, fov: 30 },
       bay: { at: [0, 29, 0], h: 24, w: 12, yaw: 0.75, pitch: 0.06, fov: 30 },
     };
     function eye() {
@@ -860,12 +860,14 @@
     function read(num) {
       if (!R_) return { big: L("Đang giải…", "Solving…"), why: L("", ""), lines: [] };
       const S = R_.S, F = R_.fail, o = R_.o, both = (vi, en) => L(vi, en);
-      const x = (f) => (f >= 60 ? "> 60×" : num(f, 2) + "×"), mpa = (v) => num(v / 1e6, 0) + " MPa";
+      const x = (f) => (f >= 60 ? "> 60×" : f < 0.005 ? (ctx.lang() === "vi" ? "đã vượt" : "already past") : num(f, 2) + "×"), mpa = (v) => num(v / 1e6, 0) + " MPa";
       let big, why;
       if (st.study && head.study) {
         const j = head.study.joint, s = head.study.sharp, r = head.study.rounded;
         big = both("Chia lưới mịn hơn: mối nối đứng yên, góc nhọn thì không", "Refine the mesh: the joint settles, a sharp corner never does");
         why = both("Góc trong nhọn tuyệt đối không có ứng suất hữu hạn; máy chỉ trả về con số của cỡ lưới. Góc bo tròn cho một con số thật.", "A perfectly sharp inner corner has no finite stress; the solver only echoes the element size. A rounded corner gives a real number.");
+        why.vi += " Nút ghép ba tấm cũng là một góc nhọn, nên đọc con số cách nó 50 mm.";
+        why.en += " The node where three walls meet is such a corner too, so read the figure 50 mm from it.";
         const row = (a) => a.map((d) => num(d.peak / 1e6, 0)).join(" → ") + " MPa";
         return { big, why, lines: [
           [both("Phần tử nhỏ nhất ở mối nối", "Smallest element at the joint"), j.map((d) => num(d.h * 1000, 0)).join(" → ") + " mm"],
@@ -888,7 +890,9 @@
         why = both("Chỗ yếu nhất là " + wh.vi + ". Tăng độ dày, đổi vật liệu, hay đổi áp suất rồi xem lại.", "The weakest place is " + wh.en + ". Change the wall, the material or the pressure and look again.");
       } else if (S.yield.f < 1) {
         big = both("Chảy dẻo ở " + WHERE(S.yield.k).vi + ": vỏ sẽ méo vĩnh viễn", "Yield at " + WHERE(S.yield.k).en + ": it will keep a dent");
-        why = both("Ứng suất tương đương đã vượt giới hạn chảy, nhưng chưa tới độ bền đứt.", "The equivalent stress is past yield but not yet past the breaking strength.");
+        why = st.moment === "entry" && S.yield.f < 0.005
+          ? both("Riêng nhiệt và áp đã đẩy chỗ đó quá giới hạn chảy. Phép tính đàn hồi nói quá: thép chảy một chút thì ứng suất nhiệt tự giãn ra.", "Heat and pressure alone already push that place past yield. An elastic solution overstates it: steel that yields a little relieves its thermal stress.")
+          : both("Ứng suất tương đương đã vượt giới hạn chảy, nhưng chưa tới độ bền đứt.", "The equivalent stress is past yield but not yet past the breaking strength.");
       } else {
         big = F.kind === "buckle" ? both("Vách sẽ nhăn trước khi rách", "The wall buckles before it tears") : both("Vách sẽ rách trước khi nhăn", "The wall tears before it buckles");
         why = F.kind === "buckle"

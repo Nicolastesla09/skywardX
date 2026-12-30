@@ -16,7 +16,7 @@ import os
 import numpy as np
 
 TS = [3, 4, 5]
-FULL_SCALE = 4000            # steps from zero to the largest value of one case: 0.025 % of it
+FULL_SCALE = 3000            # steps from zero to the largest value of one case: 0.033 % of it (keeps the files under 6 MB)
 
 
 def rigid_free(U, pos, skin):

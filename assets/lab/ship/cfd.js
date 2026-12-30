@@ -256,7 +256,7 @@
             col *= light * .9;
             float seam = smoothstep(.035, .0, abs(fract(p.y / 1.83 + .5) - .5) * 1.83); col *= 1. - .25 * seam;
           } else {
-            vec3 sunc = uPhase > .5 ? vec3(1., .62, .36) * 2.1 * uDusk : vec3(1., .93, .82) * 2.6;
+            vec3 sunc = uPhase > .5 ? vec3(1., .66, .42) * 3.0 * uDusk : vec3(1., .93, .82) * 2.6;
             vec3 nn = N; float rough, spec; vec3 alb;
             vec3 hx = hex((part > .5 ? p.xy : vec2(arc, p.y)) / .34);
             float far = smoothstep(.02, .10, fwidth(p.y) );
@@ -298,7 +298,7 @@
             float glow = pow(clamp((Tw - 850.) / 900., 0., 1.4), 3.);
             float patchy = .7 + .6 * fbm(p * .35 + vec3(0., uT * .02, 0.));
             col += hot(Tw) * glow * (tile > .5 ? 1.5 * patchy * mix(.6 + .8 * hx.y, 1., far) : .8);
-            if (uLost > .5 && part < .5) {
+            if (uLost > .5 && part < .5 && p.x < 0.) {
               vec2 d = vec2(arc - ${(4.5 * LOST.th).toFixed(3)}, p.y - ${LOST.y.toFixed(2)});
               float m = max(abs(d.y), abs(d.y * .5 + abs(d.x) * .866));
               if (m < .27) { float Tb = pow(uQ * 1.3 / (.8 * 5.67e-8), .25); col = vec3(.30, .26, .22) * .2 + hot(Tb) * pow(clamp((Tb - 750.) / 700., .0, 1.6), 3.) * 5. * (.8 + .4 * nz(p * 2.)); }
@@ -407,7 +407,7 @@
     /* ---------------------------------------------------------------- the gas -------------------------------------- */
     const G = {
       uN: U(noise), uV: U(null), uV2: U(null), uT: U(0), uJit: U(0), uCam: U(V3()), uLo: U(V3()), uHi: U(V3()), uMin: U(V3()), uMax: U(V3()),
-      uFlow: U(V3(0, -1, 0)), uGain: U(1), uSch: U(0), uKnife: U(V3(0, 1, 0)), uSteps: U(low ? 70 : K.tier === 2 ? 190 : 120), uMode: U(0), uVap: U(1), uSun: U(V3(0, 0, 1)), uFade: U(1),
+      uFlow: U(V3(0, -1, 0)), uGain: U(1), uSch: U(0), uKnife: U(V3(0.55, 0.835, 0)), uSteps: U(low ? 56 : K.tier === 2 ? 160 : 90), uMode: U(0), uVap: U(1), uSun: U(V3(0, 0, 1)), uFade: U(1),
     };
     const gasMat = K.mat({
       uniforms: G, side: T.BackSide, transparent: true, depthWrite: false, depthTest: false,
@@ -428,24 +428,29 @@
         /* r: density over free density, g: temperature K, b: vapour or speed */
         vec3 gas(vec3 q){
           vec3 m = vec3(abs(q.x), q.y, q.z), u = (m - uLo) / (uHi - uLo);
-          if (any(lessThan(u, vec3(0.))) || any(greaterThan(u, vec3(1.)))) return vec3(1., 250., uSch > .5 ? 0. : 1.);
+          if (any(lessThan(u, vec3(0.))) || any(greaterThan(u, vec3(1.)))) return vec3(1., 250., uSch > .5 || uMode == 4 ? 0. : 1.);
           vec4 t = texture(uV, u);
           vec3 r = vec3(exp2((t.r * 65280. + t.g * 255.) / 65535. * 9. - 4.), t.b * t.b * 12000., t.a);
           vec3 e3 = min(u, 1. - u); float fade = smoothstep(0., .06, min(min(e3.y, e3.z), 1. - u.x));
-          return mix(vec3(1., 250., uSch > .5 ? 0. : 1.), r, fade);
+          return mix(vec3(1., 250., uSch > .5 || uMode == 4 ? 0. : 1.), r, fade);
         }
         void main(){
           vec3 rd = normalize(p - uCam), ro = uCam, inv = 1. / rd;
           vec3 a = (uMin - ro) * inv, b = (uMax - ro) * inv, lo = min(a, b), hi = max(a, b);
           float t0 = max(max(max(lo.x, lo.y), lo.z), 0.), t1 = min(min(hi.x, hi.y), hi.z); if (t1 <= t0) discard;
+          /* where the ray meets the ship: found once, so that the march itself need not ask at every step */
+          float th = t0;
+          for (int i = 0; i < 40; i++) { float d = body(ro + rd * th); if (d < .03) { t1 = min(t1, th); break; } th += max(d * .9, .03); if (th > t1) break; }
+          if (t1 <= t0) discard;
           float ds = max((t1 - t0) / float(uSteps), .22);
           float j = fract(dith(gl_FragCoord.xy) + uJit);
           float t = t0 + ds * j; vec3 col = vec3(0.); float tr = 1., sch = 0., sq = 0.;
-          for (int i = 0; i < 400; i++) {
+          for (int i = 0; i < 240; i++) {
             if (t >= t1 || tr < .02) break;
-            vec3 q = ro + rd * t; float d = body(q);
-            if (d < .02) break;
-            float h = clamp(d * .75, .09, ds);
+            vec3 q = ro + rd * t;
+            /* short steps only close round the hull, where the layer is thin */
+            float near = max(length(q.xz) - 4.5, max(-q.y, q.y - 50.));
+            float h = min(clamp(near * .5, .22, ds), t1 - t);
             if (uSch > .5) {
               /* knife-edge schlieren: the slope of density across the knife, summed along the light */
               float up = gas(q + uKnife * .32).x, dn = gas(q - uKnife * .32).x;
@@ -455,29 +460,34 @@
               float hotk = smoothstep(1300., 4200., g.y);
               float dens = max(g.x, 0.);
               if (hotk > 0.001) {
-                /* turbulence behind the ship is drawn; in front of it the solved field stands as it is */
-                float along = dot(q - vec3(0., 24., 0.), uFlow);
-                float back = smoothstep(2., 14., along);
-                vec3 w = q * .11 - uFlow * uT * 1.6; float n = fbm(vec3(w.x * 1.2, w.y, w.z * 1.2));
-                float streak = mix(1., .25 + 2.2 * smoothstep(.36, .70, n), back);
-                float e = pow(dens, 1.35) * hotk * streak;
-                float hotter = smoothstep(4200., 6600., g.y), thin = smoothstep(2.4, .5, dens);
-                vec3 c = mix(vec3(1., .20, .055), vec3(1., .26, .36), smoothstep(2400., 4800., g.y));
-                c = mix(c, vec3(.80, .36, 1.), hotter * .75);
-                c = mix(c, vec3(1., .16, .04), thin * .8);
-                col += tr * c * e * h * uGain * (.0125 + .06 * thin * back);
+                /* the squeezed layer: light goes with how much the gas is packed, so only the belly side shines strongly */
+                float e = max(dens - 1.5, 0.);
+                vec3 s1 = normalize(cross(uFlow, vec3(1., 0., 0.)));
+                float hotter = smoothstep(4200., 6600., g.y);
+                vec3 c = mix(vec3(1., .22, .05), vec3(1., .25, .30), smoothstep(2400., 4800., g.y));
+                c = mix(c, vec3(.85, .34, .95), hotter * .7);
+                /* fine threads drawn along the flow show which way the layer is sliding */
+                float thread = .45 + 1.1 * smoothstep(.34, .72, fbm(vec3(q.x * .42, dot(q, s1) * .42, dot(q - vec3(0., 24., 0.), uFlow) * .06 - uT * 2.2)));
+                col += tr * c * e * h * uGain * .016 * thread;
                 /* the front of the shock: the gas jumps here and radiates most before it settles */
-                float jump = max(gas(q - uFlow * .55).x - gas(q + uFlow * .55).x, 0.) ;
-                col += tr * vec3(.66, .42, 1.) * pow(jump * .16, 2.) * hotk * h * uGain * .22;
-                tr *= exp(-e * h * .0016);
+                if (dens > 1.6) { float jump = max(gas(q - uFlow * .5).x - gas(q + uFlow * .5).x, 0.); col += tr * vec3(.62, .45, 1.) * pow(jump * .12, 2.) * hotk * h * uGain * .12; }
+                /* behind the ship: thin hot gas, torn into streaks along the flow (the streaks are drawn) */
+                float along = dot(q - vec3(0., 24., 0.), uFlow), across = dot(q - vec3(0., 24., 0.), s1);
+                float back = smoothstep(4., 11., along) * smoothstep(1.5, .3, dens);
+                if (back > 0.) {
+                  float n = fbm(vec3(q.x * .17, across * .17, along * .022 - uT * .9)), m = fbm(vec3(q.x * .5, across * .5, along * .06 - uT * 1.9));
+                  float streak = smoothstep(.54, .76, n * .7 + m * .3) * (.3 + 1.4 * smoothstep(.4, .66, texture(uN, vec3(q.y * .06, q.x * .09, uT * .05)).r));
+                  col += tr * vec3(1., .22, .05) * back * streak * smoothstep(.02, .4, dens) * exp(-max(along - 10., 0.) / 6.) * smoothstep(17., 7., along) * h * uGain * .085;
+                }
+                tr *= exp(-e * h * .0012);
               }
               h = max(h, .12);
             } else if (uMode == 4) {
               vec3 g = gas(q);
               float n = fbm(q * .19 - uFlow * uT * .9);
-              float v = g.z * uVap;
-              if (v > .01) {
-                float dens = v * smoothstep(.28, .75, n + v * .35) * .55;
+              float v = sqrt(g.z) * uVap;
+              if (v > .03) {
+                float dens = v * smoothstep(.30, .72, n + v * .3) * 1.9;
                 float lit = .55 + .45 * clamp((gas(q + uSun * .8).z - v) * -3., 0., 1.);
                 float al = 1. - exp(-dens * h);
                 col += tr * al * mix(vec3(.30, .38, .52), vec3(1.02, 1., .97), lit) * .9; tr *= 1. - al;
@@ -486,14 +496,15 @@
             t += h;
           }
           if (uSch > .5) {
-            float s = sch * .085, soft = s / (1. + abs(s) * 2.6);
-            col = vec3(.62, .63, .65) * soft + vec3(.012, .016, .02) * min(sq * .1, 1.);
+            float s = sch * .3, soft = s / (1. + abs(s) * 3.2);
+            col = vec3(.66, .67, .7) * soft;
             o = vec4(col * uFade, 0.); return;
           }
           o = vec4(col * uFade, (1. - tr) * uFade);
         }`,
     });
     let gasBox = null;
+    const toShip = new T.Matrix4();
     function setBox(lo, hi, flow, photo) {
       // the march also goes some way behind the ship, where only the drawn tail of the wake lives
       const min = V3(-hi.x, lo.y, lo.z), max = V3(hi.x, hi.y, hi.z);
@@ -501,6 +512,8 @@
       const g = new T.BoxGeometry(max.x - min.x, max.y - min.y, max.z - min.z);
       g.translate((max.x + min.x) / 2, (max.y + min.y) / 2, (max.z + min.z) / 2);
       gasBox = new T.Mesh(g, gasMat); gasBox.renderOrder = 5; gasBox.frustumCulled = false;
+      // the march runs in the ship's own frame
+      gasBox.onBeforeRender = (r, sc, cam) => { G.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(toShip.copy(gasBox.matrixWorld).invert()); };
       ship.add(gasBox);
       G.uMin.value.copy(min); G.uMax.value.copy(max); G.uLo.value.copy(lo); G.uHi.value.copy(hi);
     }
@@ -559,14 +572,14 @@
     back.add(ship);
 
     /* ---------------------------------------------------------------- state ---------------------------------------- */
-    const flow = V3(0, -1, 0), M4 = new T.Matrix4(), inv = new T.Matrix4(), tmp = V3(), labels = [];
+    const sunTurn = new T.Matrix3(), flow = V3(0, -1, 0), M4 = new T.Matrix4(), inv = new T.Matrix4(), tmp = V3(), labels = [];
     let shown = "", cur = null, time = 0, camMat = null;
     const world = (x, y, z) => V3(x, y, z).applyMatrix4(ship.matrix);
 
     function orient() {
       const a = (S.phase === "entry" ? S.aoa : 2) * Math.PI / 180;
       if (S.phase === "entry") M4.set(0, Math.cos(a), Math.sin(a), 0, 0, Math.sin(a), -Math.cos(a), 0, -1, 0, 0, 0, 0, 0, 0, 1);
-      else M4.set(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1);
+      else M4.identity();                 // climbing straight up, belly to the eye, so that the flaps show in outline
       ship.matrix.copy(M4).multiply(inv.makeTranslation(0, -MID, 0));
       ship.matrixWorldNeedsUpdate = true;
       H.uM.value.setFromMatrix4(ship.matrix);
@@ -593,7 +606,7 @@
       H.uPhase.value = B.uPhase.value = entry ? 1 : 0;
       H.uH.value = B.uH.value = row.h / 1000;
       H.uSch.value = B.uSch.value = G.uSch.value = sch ? 1 : 0;
-      H.uSun.value.set(entry ? 0.62 : -0.55, entry ? 0.3 : 0.5, entry ? 0.5 : 0.66).normalize();
+      H.uSun.value.set(entry ? 0.12 : -0.55, entry ? 0.42 : 0.5, entry ? 0.85 : 0.66).normalize();
       H.uWind.value.copy(flow).negate().applyMatrix3(H.uM.value);
       const heat = entry ? row.q : 0;
       H.uPlasma.value = entry ? Math.min(1.5, Math.sqrt(heat / 176000)) * 0.55 : 0;
@@ -608,10 +621,10 @@
       G.uJit.value = K.jitter();
       G.uFlow.value.copy(flow);
       // the glow goes with the heating; thinner air higher up gives a fainter layer
-      G.uGain.value = entry ? Math.min(1.35, Math.pow(Math.max(0, row.q) / 176000, 0.8)) * 1.15 : 0;
+      G.uGain.value = entry ? Math.min(1.35, Math.pow(Math.max(0, row.q) / 176000, 0.8)) * (S.lost ? 0.4 : 1.15) : 0;                // the glow steps back so that the bare spot can be seen
       G.uMode.value = entry ? (mode === 0 && S.view === "photo" ? 0 : 9) : (S.view === "photo" ? 4 : 9);
       G.uVap.value = entry ? 0 : Math.max(0, 1 - Math.abs(row.M - 1.05) / 0.75);
-      G.uSun.value.copy(H.uSun.value).applyMatrix3(inv.identity && new T.Matrix3().setFromMatrix4(ship.matrix).transpose());
+      G.uSun.value.copy(H.uSun.value).applyMatrix3(sunTurn.setFromMatrix4(ship.matrix).transpose());
       if (gasBox) gasBox.visible = !!cur && (sch || (entry ? S.view === "photo" : S.view === "photo" && G.uVap.value > 0.01));
       if (ribbons) ribbons.visible = S.view === "flow";
       stars.visible = !sch;
@@ -628,14 +641,14 @@
       if (entry) {
         if (st.length > 1) {
           const [y, d] = st[1], z = C.radius(y) + d;
-          if (S.view === "photo") put(world(0, y, z + 0.4), 0, "Sóng xung kích, cách bụng " + d.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " m", "Shock wave, " + d.toFixed(1) + " m off the belly");
+          if (S.view === "photo") put(world(0, y - 3, z + 5), 0, "Sóng xung kích, cách bụng " + d.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " m", "Shock wave, " + d.toFixed(1) + " m off the belly");
         }
-        if (S.view === "photo") put(world(0, -7, -7), 0, "Vệt khí nóng", "Hot wake");
-        if (H.uLost.value) put(world(4.5 * Math.sin(LOST.th), LOST.y, 4.5 * Math.cos(LOST.th)), 1.4, "Mất một viên gạch", "One tile lost");
+        if (S.view === "photo") put(world(0, 32, -13), 0, "Vệt khí nóng", "Hot wake");
+        if (H.uLost.value) put(world(-4.5 * Math.sin(LOST.th), LOST.y, 4.5 * Math.cos(LOST.th)), 1.4, "Mất một viên gạch", "One tile lost");
       } else if (S.view === "schlieren") {
-        if (I.mach >= 1.2) put(world(0, 52.5, 3), 0, "Sóng xung kích mũi", "Bow shock");
-        else put(world(0, 44, 9), 0, "Vùng khí vượt âm cục bộ", "Pocket of supersonic flow");
-      } else if (S.view === "photo" && G.uVap.value > 0.05) put(world(0, 38, 9), 0, "Hơi nước ngưng tụ", "Condensed vapour");
+        if (I.mach >= 1.2) put(world(7, 50, 0), 0, "Sóng xung kích mũi", "Bow shock");
+        else put(world(10, 44, 0), 0, "Vùng khí vượt âm cục bộ", "Pocket of supersonic flow");
+      } else if (S.view === "photo" && G.uVap.value > 0.05) put(world(10, 38, 0), 0, "Hơi nước ngưng tụ", "Condensed vapour");
       if (S.probe) put(world(S.probe.x, S.probe.y, S.probe.z), 0.8, probeText("vi"), probeText("en"));
     }
     function probeValues() {
@@ -761,11 +774,15 @@
         const drift = reduced ? 0 : Math.sin(t * 0.09) * 0.045;
         const tall = root.innerHeight > root.innerWidth;
         let v;
-        if (S.phase === "entry") v = { at: tall ? [1, -3.5, 0] : [-4.5, -1.5, 0], dist: tall ? 70 : 74, yaw: 0.34 + drift, pitch: 0.07, fov: 40 };
-        else v = { at: [0, tall ? -1 : -1, 0], dist: tall ? 80 : 88, yaw: 0.1 + drift * 0.5, pitch: 0.02, fov: 40 };
+        if (S.phase === "entry") v = { at: tall ? [0, -2, 0] : [-3, -0.5, 0], dist: tall ? 66 : 100, yaw: -0.3 + drift, pitch: -0.06, fov: 40 };
+        else v = { at: [0, -0.5, 0], dist: tall ? 68 : 96, yaw: 0.06 + drift * 0.5, pitch: 0.02, fov: 40 };
         if (S.view === "pressure" || S.view === "heat" || S.view === "temp") { v.yaw = 0.95 + drift; v.pitch = -0.32; v.dist *= 0.86; v.at = [0, 0, 0]; }
+        if (S.phase === "entry" && S.lost && S.tiles && S.view === "photo") {
+          const w = world(-4.5 * Math.sin(LOST.th), LOST.y, 4.5 * Math.cos(LOST.th));
+          v = { at: [w.x, w.y - (tall ? 2 : 0), w.z], dist: 30, yaw: 1.15 + drift, pitch: -0.22, fov: 36 };
+        }
         if (station.cam) Object.assign(v, station.cam);
-        view(Object.assign(v, { min: 24, max: 220 }));
+        view(Object.assign(v, { min: 14, max: 220 }));
       },
       read, controls, legend,
       tap(ray) {
@@ -778,7 +795,7 @@
         S.phase = ch.phase || "entry"; S.view = ch.view || (S.phase === "climb" ? "schlieren" : "photo");
         if (ch.pos != null) { if (S.phase === "climb") S.cpos = ch.pos; else S.pos = ch.pos; }
         S.aoa = ch.aoa || 65; S.lost = !!ch.lost; S.tiles = ch.tiles !== false; S.nose = ch.nose || "ceramic"; S.play = !!ch.play && !reduced; S.probe = null;
-        station.cam = { entry: null, belly: { yaw: 0.75, pitch: -0.28, dist: 62 }, nose: { yaw: 0.25, pitch: 0.1, dist: 56 }, wake: { yaw: 0.45, pitch: 0.2, dist: 100 }, lost: { yaw: 0.9, pitch: -0.3, dist: 42 }, climb: null, side: null }[ch.cam] || null;
+        station.cam = { entry: null, belly: { yaw: 0.75, pitch: -0.28, dist: 62 }, nose: { yaw: 0.25, pitch: 0.1, dist: 56 }, wake: { yaw: 0.45, pitch: 0.2, dist: 100 }, lost: null, climb: null, side: null }[ch.cam] || null;
         K.touch();
       },
       cam: null,

@@ -68,7 +68,7 @@
       ],
     },
     {
-      id: "lime", cam: "wall", set: "site", view: "wall",
+      id: "lime", cam: "mortar", set: "site", view: "lime",
       title: L("Vữa La Mã tự vá mình", "Roman mortar that mends itself"),
       src: L("Seymour, Maragh, Sabatini, Di Tommaso, Weaver và Masic, Science Advances, 2023", "Seymour, Maragh, Sabatini, Di Tommaso, Weaver and Masic, Science Advances, 2023"),
       vi: [
@@ -97,18 +97,20 @@
         "Ta cắt ngang ba bức vách gốm: một tấm liền, một hàng khối khớp xếp khô, và hàng khối có mạch kim loại mềm.",
         "Các mặt khớp uốn lượn như mảnh ghép hình, để không khối nào tuột ra được.",
         "Máy tính coi vách là hàng vạn hạt nối nhau bằng liên kết. Liên kết kéo quá mức thì đứt, và không ai vẽ trước đường nứt.",
-        "Trong tấm liền, vết nứt tỏa ra xa. Ở vách khối, mạch nối chặn chúng lại.",
+        "Trong tấm liền, vết nứt tỏa ra xa. Ở vách khối khô, mạch ngắt được vết nứt, nhưng cú va vẫn truyền sang khối bên.",
         "Mạch kim loại mềm giữ phần lớn đổ vỡ trong đúng một khối.",
-        "Đạn thật ngoài quỹ đạo nhanh hơn hàng chục lần, nên đây chỉ là bài học về đường đi của vết nứt.",
+        "Những cú bắn này chậm, cỡ đá băng văng lúc phóng, dụng cụ tuột tay, hay mảnh đã bị tấm chắn hãm lại.",
+        "Mảnh vụn quỹ đạo lao khoảng mười cây số mỗi giây, thiên thạch khoảng hai mươi, đạn và vách đều chảy và bốc hơi, nên phải dùng tấm chắn nhiều lớp.",
       ],
       en: [
         "Now carry that lesson to the skin of a ship, and test it by calculation.",
         "We cut across three ceramic walls: one solid plate, a row of interlocking blocks laid dry, and blocks with soft metal seams.",
         "The joints curve like the pieces of a puzzle, so that no block can slip out.",
         "The computer treats the wall as many thousands of grains joined by bonds. A bond pulled too far breaks, and nobody draws the crack in advance.",
-        "In the solid plate the cracks spread far. In the block walls the joints stop them.",
+        "In the solid plate the cracks spread far. In the dry blocks a joint cuts a crack off, but the blow still travels into the next block.",
         "The soft metal seams keep most of the damage inside a single block.",
-        "Real debris in orbit moves tens of times faster, so this is only a lesson about the paths that cracks take.",
+        "These are slow strikes, like stones and ice thrown up at launch, a tool let go, or a fragment already slowed by a shield.",
+        "Debris in low orbit moves about ten kilometres a second and meteoroids about twenty; pellet and wall melt and boil, so it takes a shield of several layers.",
       ],
     },
     {
@@ -133,7 +135,7 @@
       ],
     },
     {
-      id: "price", cam: "hole", set: "wall", wall: 1, do: "fire", d: 12, v: 300, liner: true,
+      id: "price", cam: "hole", set: "wall", wall: 1, do: "fire", d: 8, v: 150, liner: true,
       title: L("Cái giá của một ý tưởng hay", "The price of a good idea"),
       src: L("NASA, Puncture-healing polymers, LAR-TOPS-132", "NASA, Puncture-healing polymers, LAR-TOPS-132"),
       vi: [

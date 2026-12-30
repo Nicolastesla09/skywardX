@@ -23,7 +23,7 @@
       rig: G, color: [0.45, 0.46, 0.47], rough: 0.4, metal: 1, uniforms: U,
       head: "uniform float uX, uPitch, uDown, uEnd;",
       frag: `float roll = texture(uN, vec3(vW.x * 1.6, vW.z * 55., .4)).b, st = fbm(vW * 9.);
-        albedo *= .78 + .16 * roll + .18 * st; rough += (st - .5) * .24;
+        albedo *= .86 + .2 * roll + .05 * st; rough += (st - .5) * .07 + (roll - .5) * .08;
         if (vW.y > -.0005) {
           float z = vW.z, az = abs(z);
           if (az < .00045 && !(vW.x < uX && vW.x > ${X0} && uDown > 0.)) { albedo *= .18; rough = .7; }                  /* the butt joint, still open ahead */
@@ -35,8 +35,8 @@
               float ph = min(vW.x + c, uX + c) / uPitch, keep = 1. - smoothstep(.3, .65, fwidth((vW.x + c) / uPitch));
               float f = fract(ph), ridge = (smoothstep(.0, .7, f) - smoothstep(.7, 1., f) - .5) * keep;
               vec2 dir = normalize(vec2(c, z));
-              N = normalize(N + vec3(dir.x, 0., dir.y) * ridge * .26);
-              albedo = vec3(.47, .48, .50) * (1. + .05 * ridge + .10 * (st - .5)); rough = .32 + .03 * ridge;
+              N = normalize(N + vec3(dir.x, 0., dir.y) * ridge * .13);
+              albedo = vec3(.50, .51, .53) * (1. + .08 * ridge + .10 * (st - .5)); rough = .44 + .02 * ridge;
               albedo *= 1. - .3 * smoothstep(${RS * 0.86}, ${RS}, az);
               ao *= 1. - .22 * smoothstep(${RS * 0.8}, ${RS}, az);
             }
@@ -61,8 +61,6 @@
     back.add(flash.mesh);
     const tool = make("fsw", "tool", G), head = make("fsw", "head", G); back.add(tool, head);
     const man = make("person", "all", G); man.position.set(-1.6, -0.9, 0.7); man.rotation.y = 1.9; back.add(man);
-    const curl = sparks({ n: env.low ? 14 : 40, vel: [-0.1, 0.12, -0.25], spread: 0.25, life: 0.35, floor: 0, width: 0.0009, streak: 0.006, gain: 0.5, col: [0.7, 0.72, 0.78], wet: true, seed: 41 });
-    back.add(curl.mesh);
     const pitch = () => o.v / 1000 / o.rpm;
     const state = { x: X0, down: 0, y: 0.03 };
     const P = {
@@ -76,7 +74,6 @@
         tool.position.set(x, y, 0); head.position.set(x, y, 0);
         tool.rotation.y = t * o.rpm / 60 * TAU;
         flash.g.setDrawRange(0, Math.max(0, Math.floor((x - X0 - RS) / (X1 - X0) * flash.n)) * flash.per);
-        curl.mesh.visible = p > 0.08 && p < 0.92; curl.u.uT.value = t; curl.u.uFrom.value.set(x - 0.006, 0.001, -RS);
         light(G, 0, [x + 0.2, 0.22, 0.16], [1, 0.94, 0.84], 0.035);
         light(G, 1, [-0.9, 0.7, 0.6], [0.75, 0.85, 1], 0.7);
         light(G, 2, [0.8, 0.25, -0.6], [1, 0.68, 0.38], 0.45);

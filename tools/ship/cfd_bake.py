@@ -158,14 +158,19 @@ def surface_points():
 def surface(F, p, qinf):
     P, N = surface_points()
     vals = np.full(len(P), np.nan)
-    for off in (0.22, 0.4, 0.65):
+    # at the wall itself: across a shock layer thinner than a cell or two any point further out already reads the free stream
+    for off in (0.03, 0.12, 0.25, 0.5):
         s = P + off * N
         v = F.at("p", s, fluid=True)
         sd = F.at("sdf", s, fluid=False)
-        take = np.isnan(vals) & (sd > 0.02)
+        take = np.isnan(vals) & (sd > 0.01)
         vals[take] = v[take]
     vals = np.where(np.isnan(vals), F.at("p", P + 0.8 * N, fluid=True), vals)
     cp = np.nan_to_num((vals - p) / qinf)
+    # the stair steps of the grid leave ripples along the hull, worst on the thin layer round the nose: a running median
+    h = cp[:HULL_Y * HULL_T].reshape(HULL_Y, HULL_T)
+    wide = np.pad(h, ((3, 3), (0, 0)), mode="edge")
+    h[:] = np.median(np.stack([wide[k:k + HULL_Y] for k in range(7)]), axis=0)
     return np.clip(np.round(cp * 8000), -32767, 32767).astype(np.int16)
 
 

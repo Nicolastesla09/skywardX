@@ -2,7 +2,7 @@
  - cylinder and sphere: shock stand-off against Billig (1967), stagnation pressure against the Rayleigh pitot formula,
    three grids
  - sharp cone: forebody pressure coefficient against the Taylor-Maccoll equation (integrated here)
- - equilibrium gas: normal shock from cfd_air.py against the stand-off of the sphere with that gas
+ - equilibrium gas: cylinder against the normal shock of cfd_air.py
 usage: python cfd_checks.py WORKDIR"""
 import sys, os, json, numpy as np
 from cfd_lib import run, Field
@@ -107,17 +107,26 @@ for M in (2, 3):
         res["cone"].append(row)
         print(row)
 
-# equilibrium gas on the sphere: the layer must be thinner; compare with the density-ratio scaling of the ideal gas
-F, kw = blunt("sphere", 20, 1 / 32, gas=True)
-g0 = 1.4
-a = np.sqrt(g0 * 75 / 1e-3)
-ratio, T2, p2 = cfd_air.normal_shock(1e-3, 75.0, 75 / (1e-3 * 287.05), 20 * a)
-d = F.standoff((0, 0, 1), (0, 0, 1), 75.0, float(p2), far=1.6, step=1 / 256)
-s = np.array([1.0, 1.7, 2.4]) / 32
-res["gas"] = dict(mach=20, density_ratio=round(float(ratio), 2), ideal_density_ratio=round(2.4 * 400 / (0.4 * 400 + 2), 2), T2=round(float(T2)),
-                  sphere_standoff=round(float(d), 4), ideal_billig=round(float(billig(20, "sphere")), 4),
-                  wall_T=round(float(F.at("T", [[0, 0, 1 + 2 / 32]])[0])), wall_p=float(np.polyval(np.polyfit(s, F.at("p", np.c_[0 * s, 0 * s, 1 + s]), 1), 0)),
-                  shock_p=round(float(p2), 1))
+# equilibrium gas, on a cylinder fine enough for its thinner layer (two dimensions cost little). Second ways: the
+# stagnation pressure from the equilibrium normal shock of cfd_air.py, p2 + rho1 V^2 / (2 rho2/rho1), and the stand-off
+# scaled from the cold-gas one by the ratio of the density jumps (first order of thin-layer theory)
+V = 20 * np.sqrt(1.4 * 75 / 1e-3)
+ratio, T2, p2 = cfd_air.normal_shock(1e-3, 75.0, 75 / (1e-3 * 287.05), V)
+ideal = 2.4 * 400 / (0.4 * 400 + 2)
+rows = []
+for h in (1 / 48, 1 / 96):
+    out = os.path.join(work, f"chk_cyl_eq_{int(1/h)}.bin")
+    if not os.path.exists(out):
+        run(work, out, shape="cylinder", mach=20, rho=1.0e-3, p=75.0, air=os.path.join(work, "air.bin"), n=int(90 / h),
+            x=f"0,{2 * h},0,{2 * h},{h},1", y=f"-3,3,-1.3,1.3,{h},1.07", z=f"-0.8,2.2,-0.2,1.4,{h},1.07")
+    F = Field(out)
+    d = float(F.standoff((0, 0, 1), (0, 0, 1), 75.0, float(p2), far=1.2, step=h / 8))
+    s = np.array([1.0, 1.7, 2.4]) * h
+    p0 = float(np.polyval(np.polyfit(s, F.at("p", np.c_[0 * s, 0 * s, 1 + s]), 1), 0))
+    rows.append(dict(cells_per_radius=round(1 / h), standoff=round(d, 4), pitot_ratio=round(p0 / (float(p2) + 1e-3 * V * V / (2 * ratio)), 4)))
+    print(rows[-1])
+res["gas"] = dict(mach=20, density_ratio=round(float(ratio), 2), ideal_density_ratio=round(ideal, 2), T2=round(float(T2)),
+                  standoff_scaled=round(float(billig(20, "cylinder") * ideal / ratio), 4), grids=rows)
 print(res["gas"])
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/lab/ship/data/cfd-checks.json")
 json.dump(res, open(out, "w"), indent=1)

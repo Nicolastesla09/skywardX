@@ -116,7 +116,7 @@
       vi: [
         "Người làm tên lửa có lúc cố ý bơm một bình thử cho đến khi nó vỡ, để biết giới hạn thật nằm ở đâu.",
         "Ta làm điều đó ở đây, bằng cách tăng dần áp suất và sức nặng chất lỏng.",
-        "Chỗ đỏ nhất sẽ chịu thua trước, và thường đó là một đường hàn gần chỗ nối vòm.",
+        "Chỗ căng nhất sẽ chịu thua trước, và thường đó là một đường hàn ở phần thấp của bình ô-xy, nơi chất lỏng đè mạnh nhất.",
         "Vết rách chạy vuông góc với lực kéo lớn nhất, và khí trong bình phụt ra theo nó.",
         "Phép tính này coi vật liệu luôn đàn hồi, nên từ lúc kim loại chảy dẻo trở đi, nó chỉ còn là ước lượng.",
         "Thép chảy dẻo biết dàn bớt ứng suất sang chỗ bên cạnh, điều mà chỉ một phép tính phi tuyến mới theo được.",
@@ -124,7 +124,7 @@
       en: [
         "Rocket builders sometimes pump up a test tank on purpose until it bursts, to learn where the true limit lies.",
         "We do the same here, by raising the pressure and the weight of the liquid step by step.",
-        "The hottest colour gives way first, and often that is a weld close to where a dome joins.",
+        "The most strained place gives way first, often a weld low in the oxygen tank, where the liquid presses hardest.",
         "The tear runs square to the greatest pull, and the gas in the tank rushes out along it.",
         "This calculation treats the metal as forever springy, so once the metal yields, it is only an estimate.",
         "Yielding steel can hand some of the stress to its neighbours, which only a nonlinear analysis can follow.",

@@ -37,7 +37,7 @@ def chip(p, amt, f=9.0):
     return Vector(p) + n * amt
 
 
-def block(c, s, mat=MARBLE, res=0.09, top=None, wear=0.006, cut_x=None, open_top=False):
+def block(c, s, mat=MARBLE, res=0.09, top=None, wear=0.006, cut_x=None, open_top=False, cut_front=False):
     """a squared stone: centre c, size s; corners a little rounded and knocked; top(x, z) -> depth below the top face"""
     cx, cy, cz = c; hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
     R = min(0.012, hx * 0.3, hy * 0.3, hz * 0.3)
@@ -64,7 +64,7 @@ def block(c, s, mat=MARBLE, res=0.09, top=None, wear=0.006, cut_x=None, open_top
                 a = base + j * w + i; q = (a, a + 1, a + w + 1, a + w)
                 for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
                     F.append(t[::-1] if flip else t)
-    sheet(xs, ys, lambda x, y: shape(x, y, hz), False, mat)
+    sheet(xs, ys, lambda x, y: shape(x, y, hz), False, CUT if cut_front else mat)
     sheet(xs, ys, lambda x, y: shape(x, y, -hz), True, mat)
     sheet(zs, ys, lambda z, y: shape(hx, y, z), True, CUT if cut_x == 1 else mat)
     sheet(zs, ys, lambda z, y: shape(-hx, y, z), False, CUT if cut_x == -1 else mat)
@@ -107,7 +107,7 @@ def drum(cx, cz, y0, y1, H, r0, r1, rot, res=NF * 6, nv=4, base=0.0, caps=(True,
                 if rad < 0.70: d = 0.008                     # middle worked a little low, the rim ground to touch
                 if max(abs(x), abs(z)) < 0.085: d = 0.11      # square socket
             return Vector((cx + x, base + y - (d if top else -d), cz + z))
-        grid(cap, res, 24 if socket else 4, MARBLE, flip=top == 0, wrap=True)
+        grid(cap, res, 24 if socket else 4, CUT if socket and top else MARBLE, flip=top == 1, wrap=True)
 
 def column(cx, cz, H=8.6, r0=0.86, r1=0.66, n=8, base=0.0):
     h = H / n
@@ -204,7 +204,7 @@ def build():
     zf, y0 = 0.95, 0.0
     for s in (-1, 1):
         xa, xb = (1.05, 1.648) if s < 0 else (1.652, 2.25)
-        block(((xa + xb) / 2, y0 + 0.15, zf - 0.20), (xb - xa, 0.30, 0.40), res=0.06, wear=0.003, open_top=True)
+        block(((xa + xb) / 2, y0 + 0.15, zf - 0.20), (xb - xa, 0.30, 0.40), res=0.04, wear=0.0015, open_top=True, cut_front=True)
         top = y0 + 0.30
         def cutdepth(x, z, s=s):
             bar = abs(x - 1.65) < 0.21 and z > zf - 0.05
@@ -215,8 +215,8 @@ def build():
     rough_box((1.65, top - 0.052, zf - 0.016), (0.36, 0.036, 0.030), IRON, res=0.012, wear=0.001)
     for s in (-1, 1):
         rough_box((1.65 + s * 0.18, top - 0.052, zf - 0.062), (0.030, 0.036, 0.085), IRON, res=0.012, wear=0.001)
-    grid(lambda u, v: chip((1.44 + 0.42 * u, top - 0.022 - 0.005 * np.sin(np.pi * u), zf - 0.047 + 0.047 * v), 0.002, 50.0), 60, 8, LEAD, flip=True)
-    grid(lambda u, v: Vector((1.44 + 0.42 * u, top - 0.085 + 0.063 * v, zf + 0.0012)), 60, 8, lambda p: IRON if abs(p.y - (top - 0.052)) < 0.019 else LEAD)
+    grid(lambda u, v: chip((1.44 + 0.42 * u, top - 0.010 - 0.005 * np.sin(np.pi * u), zf - 0.047 + 0.047 * v), 0.002, 50.0), 60, 8, LEAD, flip=True)
+    grid(lambda u, v: Vector((1.44 + 0.42 * u, top - 0.085 + 0.075 * v, zf + 0.0012)), 60, 8, lambda p: IRON if abs(p.y - (top - 0.052)) < 0.019 else LEAD)
     # a surveyor's staff, two metres in bands of 25 cm
     for k in range(8):
         revolve(3.05, k * 0.25, 0.35, 0.022, 0.249, RED if k % 2 == 0 else WHITE, n=10)

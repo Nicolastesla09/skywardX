@@ -1,5 +1,5 @@
 /* SKY-229 package C: the station "Materials". Ten samples lie in the light of the hall; a test bar is pulled cold, warm
-   and red-hot, a torch is held to a plate, a plate goes into liquid nitrogen, and a screen draws what happens.
+   and red-hot, a torch is held to a plate, a plate goes into liquid nitrogen, and a chart draws what happens.
    Room and cold properties are those of ShipCore.MATERIALS; strength against temperature, elongation, specific heat and
    melting points below are representative values (see data/CREDITS.md), never design allowables. */
 (function (root) {
@@ -142,80 +142,144 @@
       rig.position.copy(P0); rig.rotation.y = YAW; back.add(rig);
       const st = { id: ORDER.includes(kit.mem.mat) ? kit.mem.mat : "steel", mode: "look", temp: "room", chart: false, run: 0, e: 0, broke: false, plate: ROOM, torch: false, dip: false, time: 0 };
       const trace = [];
-      let hall = null, model = null, clock = 0, scr = null, drawn = "", stale = 0;
+      let hall = null, model = null, clock = 0, drawn = "", stale = 0;
       const M = (id) => C.material(id), lang = () => kit.ctx.lang(), say = (o) => o[lang()];
       const tempK = () => (st.temp === "cold" ? COLD : st.temp === "red" ? RED : ROOM);
       const samples = {}, things = {};
 
-      /* ---- the screen ---- */
-      const cv = document.createElement("canvas"); cv.width = 960; cv.height = 640;
+      /* ---- the chart ----
+         a flat canvas over the picture, not a board in the scene: it keeps its pixels, whatever the lens does */
+      const cv = document.createElement("canvas"); cv.id = "ship-chart"; cv.setAttribute("role", "img");
+      cv.style.cssText = "position:fixed;z-index:2;pointer-events:none;border-radius:10px;background:rgba(8,11,18,.9);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.45);display:none";
       const g2 = cv.getContext("2d");
-      const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 8;
-      const screen = new T.Group();
-      const panelMesh = new T.Mesh(new T.PlaneGeometry(1.5, 1.0), new T.MeshBasicMaterial({ map: tex, color: new T.Color(0.92, 0.92, 0.92) }));
-      panelMesh.position.z = 0.026;
-      const frameMesh = new T.Mesh(new T.BoxGeometry(1.57, 1.07, 0.05), new T.MeshStandardMaterial({ color: 0x14161a, metalness: 0.6, roughness: 0.35 }));
-      screen.add(frameMesh, panelMesh); rig.add(screen); scr = screen;
-      function axes(title, xl, yl, xmax, ymax, xf, yf) {
-        const W = cv.width, H = cv.height, X = (v) => 112 + v / xmax * (W - 150), Y = (v) => H - 92 - v / ymax * (H - 210);
-        g2.fillStyle = "#0a0e16"; g2.fillRect(0, 0, W, H);
-        g2.font = "600 36px system-ui, sans-serif"; g2.fillStyle = "#ffe8b5"; g2.textAlign = "left"; g2.fillText(title, 40, 54);
-        g2.font = "26px system-ui, sans-serif"; g2.lineWidth = 1.5;
-        for (let i = 0; i <= 4; i++) {
-          const x = xmax * i / 4, y = ymax * i / 4;
-          g2.strokeStyle = "rgba(150,170,200,.18)"; g2.beginPath(); g2.moveTo(X(x), Y(0)); g2.lineTo(X(x), Y(ymax)); g2.moveTo(X(0), Y(y)); g2.lineTo(X(xmax), Y(y)); g2.stroke();
-          g2.fillStyle = "#93a3bd"; g2.textAlign = "center"; g2.fillText(xf(x), X(x), Y(0) + 34); g2.textAlign = "right"; if (i) g2.fillText(yf(y), X(0) - 12, Y(y) + 9);
-        }
-        g2.textAlign = "right"; g2.fillStyle = "#c6d2e6"; g2.fillText(xl, W - 38, H - 20); g2.textAlign = "left"; g2.fillText(yl, 40, 96);
+      const dec = (v, d) => v.toLocaleString(lang() === "vi" ? "vi-VN" : "en-US", { maximumFractionDigits: d });
+      const F = (px, bold) => (bold ? "600 " : "") + px + "px system-ui, sans-serif";
+      let CW = 360, CH = 220;
+      function axes(title, yl, xl, xr, yr, xticks, yticks, pad, big, bigCol, root2) {
+        const X = (v) => 40 + (v - xr[0]) / (xr[1] - xr[0]) * (CW - 40 - pad), up = root2 ? (v) => Math.sqrt(Math.max(0, v) / yr[1]) : (v) => (v - yr[0]) / (yr[1] - yr[0]), Y = (v) => CH - 34 - up(v) * (CH - 34 - 46);
+        g2.clearRect(0, 0, CW, CH);
+        g2.textBaseline = "alphabetic"; g2.textAlign = "right";
+        let room = CW - 20;
+        if (big) { g2.font = F(14, true); g2.fillStyle = bigCol || "#fff"; g2.fillText(big, CW - 10, 18); room -= g2.measureText(big).width + 10; }
+        g2.textAlign = "left"; g2.font = F(13, true); g2.fillStyle = "#ffe8b5"; g2.fillText(title, 10, 18, room);
+        g2.font = F(11); g2.fillStyle = "#b9c6dc"; g2.fillText(yl, 10, 34);
+        g2.textAlign = "right"; g2.fillText(xl, CW - 10, CH - 6);
+        g2.lineWidth = 1; g2.strokeStyle = "rgba(160,180,210,.2)"; g2.fillStyle = "#a9b6cc";
+        for (const x of xticks) { g2.beginPath(); g2.moveTo(X(x[0]), Y(yr[0])); g2.lineTo(X(x[0]), Y(yr[1])); g2.stroke(); g2.textAlign = "center"; g2.fillText(x[1], X(x[0]), CH - 20); }
+        for (const y of yticks) { g2.beginPath(); g2.moveTo(X(xr[0]), Y(y[0])); g2.lineTo(X(xr[1]), Y(y[0])); g2.stroke(); g2.textAlign = "right"; g2.fillText(y[1], 36, Y(y[0]) + 4); }
         return { X, Y };
       }
-      function line(pts, X, Y, col, w) { g2.strokeStyle = col; g2.lineWidth = w; g2.lineJoin = "round"; g2.beginPath(); pts.forEach((p, i) => (i ? g2.lineTo(X(p[0]), Y(p[1])) : g2.moveTo(X(p[0]), Y(p[1])))); g2.stroke(); }
-      const dec = (v, d) => v.toLocaleString(lang() === "vi" ? "vi-VN" : "en-US", { maximumFractionDigits: d });
+      function line(pts, a, col, w) { g2.strokeStyle = col; g2.lineWidth = w; g2.lineJoin = "round"; g2.lineCap = "round"; g2.beginPath(); pts.forEach((p, i) => (i ? g2.lineTo(a.X(p[0]), a.Y(p[1])) : g2.moveTo(a.X(p[0]), a.Y(p[1])))); g2.stroke(); }
+      /* names at the ends of curves: each takes the nearest free place, with a hair line back if it had to move */
+      function names(list) {
+        const used = [];
+        for (const n of list) {
+          g2.font = F(11, n.bold);
+          const w = g2.measureText(n.text).width;
+          let best = null;
+          for (let k = 0; k < 120 && !best; k++) {
+            const ring = Math.floor(k / 6), side = k % 6, dy = [0, -1, 1, -2, 2, 3][side] * 12 - (ring % 2 ? 0 : 0), dx = -Math.floor(ring / 1) * 16;
+            const x = Math.max(42, Math.min(CW - w - 3, n.x + 4 + dx)), y = Math.max(48, Math.min(CH - 37, n.y + 4 + dy));
+            if (!used.some((u) => x < u[0] + u[2] + 3 && x + w + 3 > u[0] && Math.abs(y - u[1]) < 12)) best = [x, y];
+          }
+          if (!best) best = [Math.min(CW - w - 3, n.x + 4), n.y + 4];
+          used.push([best[0], best[1], w]);
+          if (Math.hypot(best[0] - n.x - 4, best[1] - n.y - 4) > 14) { g2.strokeStyle = "rgba(200,210,230,.35)"; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(n.x, n.y); g2.lineTo(best[0], best[1] - 4); g2.stroke(); }
+          g2.textAlign = "left"; g2.fillStyle = n.col; g2.fillText(n.text, best[0], best[1]);
+        }
+      }
       function draw() {
-        const m = M(st.id);
-        const key = [lang(), st.id, st.mode, st.temp, st.chart, st.e.toFixed(4), st.broke, st.plate.toFixed(0), trace.length].join("|");
+        const m = M(st.id), dpr = Math.min(3, root.devicePixelRatio || 1);
+        const key = [lang(), st.id, st.mode, st.temp, st.chart, st.e.toFixed(4), st.broke, st.plate.toFixed(0), trace.length, CW, CH, dpr].join("|");
         if (key === drawn) return;
         drawn = key;
+        if (cv.width !== Math.round(CW * dpr) || cv.height !== Math.round(CH * dpr)) { cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); }
+        g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const col = LINECOL[st.id];
+        let title;
         if (st.chart || st.mode === "look") {
-          const a = axes(say(L("Độ bền theo nhiệt độ", "Strength against temperature")), say(L("Nhiệt độ, °C", "Temperature, °C")), say(L("Bền kéo, MPa", "Ultimate strength, MPa")), 1800, 2000, (x) => dec(x - 200, 0), (y) => dec(y, 0));
-          const pts = (id) => { const o = []; for (let t = -196; t <= 1600; t += 12) o.push([t + 200, props(M(id), t + 273.15).u / 1e6]); return o; };
-          for (const id of ORDER) if (id !== st.id) line(pts(id), a.X, a.Y, LINECOL[id] + "55", 3);
-          line(pts(st.id), a.X, a.Y, LINECOL[st.id], 8);
-          let y = 118; g2.font = "600 24px system-ui, sans-serif"; g2.textAlign = "left";
-          for (const id of ORDER) { g2.fillStyle = id === st.id ? LINECOL[id] : LINECOL[id] + "99"; g2.fillRect(790, y - 14, 20, 6); g2.fillText(say(SHORT[id]), 818, y - 3); y += 30; }
+          title = say(L("Độ bền theo nhiệt độ", "Strength against temperature"));
+          const a = axes(title, say(L("Bền kéo, MPa", "Ultimate strength, MPa")), "°C", [-196, 1800], [0, 2000], [[-196, "-196"], [500, "500"], [1100, "1100"], [1800, "1800"]], [0, 100, 500, 1000, 2000].map((v) => [v, dec(v, 0)]), 52, null, null, true);   // a root scale opens out the weak ones
+          const ends = [];
+          for (const id of ORDER.filter((i) => i !== st.id).concat(st.id)) {
+            const pts = [];
+            for (let t = -196; t <= 1800; t += 10) { const u = props(M(id), t + 273.15).u / 1e6; pts.push([t, u]); if (u < 30) break; }
+            const me = id === st.id;
+            line(pts, a, me ? col : "rgba(160,170,188,.55)", me ? 3.5 : 1);
+            /* the name stands where the curve leaves the sheet or has fallen to a fifth of its best */
+            const top = Math.max(...pts.map((p) => p[1]));
+            let e = pts[pts.length - 1];
+            for (const p of pts) if (p[0] > 0 && p[1] < Math.max(60, top * 0.16)) { e = p; break; }
+            ends.push({ x: a.X(e[0]), y: a.Y(e[1]), text: say(SHORT[id]), col: me ? col : "#aab4c6", bold: me });
+          }
+          names([ends.pop()].concat(ends.sort((p, q) => p.x - q.x)));
         } else if (st.mode === "pull") {
           const all = [COLD, ROOM, RED].map((t) => curve(m, t));
-          const xmax = Math.max(...all.map((c) => c.el)) * 1.08, ymax = Math.max(...all.map((c) => c.u)) * 1.12 / 1e6;
-          const a = axes(say(NAMES[st.id]), say(L("Độ giãn, %", "Strain, %")), say(L("Ứng suất, MPa", "Stress, MPa")), xmax, ymax || 1, (x) => dec(x * 100, xmax < 0.03 ? 2 : 0), (y) => dec(y, 0));
-          const mpa = (c) => c.pts.map((p) => [p[0], p[1] / 1e6]);
-          [["cold", COLD, "#6cc4ff"], ["room", ROOM, "#e8e2d8"], ["red", RED, "#ff7a45"]].forEach(([k, t, col], i) => {
-            const c = all[i];
-            if (k !== st.temp) line(mpa(c), a.X, a.Y, col + "3a", 3);
-            else {
-              line(mpa(c), a.X, a.Y, col + "44", 3);
-              const done = mpa(c).filter((p) => p[0] <= st.e); done.push([Math.min(st.e, c.el), stressAt(c, Math.min(st.e, c.el)) / 1e6]);
-              line(done, a.X, a.Y, col, 8);
-              const last = done[done.length - 1];
-              g2.fillStyle = col; g2.beginPath(); g2.arc(a.X(last[0]), a.Y(last[1]), 11, 0, 7); g2.fill();
-              g2.font = "700 44px system-ui, sans-serif"; g2.textAlign = "right"; g2.fillText(dec(last[1], 0) + " MPa", cv.width - 40, 100);
-              if (st.broke) { g2.font = "700 34px system-ui, sans-serif"; g2.fillStyle = "#ff6a50"; g2.fillText(say(c.u > 0 ? L("Đứt", "Broken") : L("Đã chảy mất", "Already gone")), cv.width - 40, 144); }
-            }
+          const xmax = Math.max(...all.map((c) => c.el)) * 1.04 * 100, ymax = Math.max(1, Math.max(...all.map((c) => c.u)) * 1.12 / 1e6);
+          const nice = (v) => { const e = Math.pow(10, Math.floor(Math.log10(v / 3))), f = v / 3 / e; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * e; };
+          const ticks = (max, d) => { const step = nice(max), o = []; for (let v = 0; v <= max * 1.001; v += step) o.push([v, dec(v, d)]); return o; };
+          const k = st.temp === "cold" ? 0 : st.temp === "room" ? 1 : 2, c = all[k], now = Math.min(st.e, c.el), stress = stressAt(c, now) / 1e6;
+          const hue = ["#6cc4ff", "#f1ece2", "#ff7a45"];
+          const big = st.broke ? say(c.u > 0 ? L("Đứt", "Broken") : L("Đã chảy", "Gone")) + " · " + dec(c.u / 1e6, 0) + " MPa" : dec(stress, 0) + " MPa";
+          const a = axes(say(NAMES[st.id]), say(L("Ứng suất, MPa", "Stress, MPa")), say(L("Độ giãn, %", "Strain, %")), [0, xmax], [0, ymax], ticks(xmax, xmax < 3 ? 1 : 0), ticks(ymax, 0), 50, big, st.broke ? "#ff8a70" : hue[k]);
+          const pc = (cc) => cc.pts.map((p) => [p[0] * 100, p[1] / 1e6]), ends = [], lab = ["-196 °C", "20 °C", "800 °C"];
+          all.forEach((cc, i) => {
+            const pts = pc(cc), e = pts[pts.length - 1];
+            line(pts, a, i === k ? hue[i] + "55" : "rgba(160,170,188,.6)", i === k ? 2 : 1);
+            ends.push({ x: a.X(e[0]), y: a.Y(e[1]), text: lab[i], col: i === k ? hue[i] : "#aab4c6", bold: i === k });
           });
-          g2.font = "24px system-ui, sans-serif"; g2.textAlign = "left";
-          [["-196 °C", "#6cc4ff"], ["20 °C", "#e8e2d8"], ["800 °C", "#ff7a45"]].forEach(([s, col], i) => { g2.fillStyle = col; g2.fillText(s, 120 + i * 130, 134); });
+          const done = pc(c).filter((p) => p[0] <= now * 100); done.push([now * 100, stress]);
+          line(done, a, hue[k], 3.5);
+          g2.fillStyle = hue[k]; g2.beginPath(); g2.arc(a.X(now * 100), a.Y(stress), 5, 0, 7); g2.fill();
+          names([ends[k]].concat(ends.filter((e, i) => i !== k)));
         } else {
-          const p = props(m, st.plate), d = DATA[st.id], xmax = st.dip ? 60 : 90, ymin = 0;
-          const top = st.dip ? 320 : Math.max(1600, Math.ceil((st.plate - 273) / 400) * 400);
-          const a = axes(say(NAMES[st.id]), say(L("Thời gian, giây", "Time, seconds")), say(st.dip ? L("Nhiệt độ, K", "Temperature, K") : L("Nhiệt độ, °C", "Temperature, °C")), xmax, top - ymin, (x) => dec(x, 0), (y) => dec(y, 0));
-          const conv = (k) => (st.dip ? k : k - 273.15);
-          if (!st.dip && d.melt - 273 < top) { line([[0, d.melt - 273], [xmax, d.melt - 273]], a.X, a.Y, "#ff4a3a", 3); g2.fillStyle = "#ff8a76"; g2.font = "24px system-ui, sans-serif"; g2.textAlign = "right"; g2.fillText(say(st.id === "carbon" ? L("nhựa cháy", "resin chars") : L("chảy hoặc phân hủy", "melts or breaks down")), cv.width - 46, a.Y(d.melt - 273) - 10); }
-          if (trace.length > 1) line(trace.map((q) => [q[0], Math.max(0, conv(q[1]))]), a.X, a.Y, st.dip ? "#6cc4ff" : "#ffb04a", 7);
-          g2.font = "700 40px system-ui, sans-serif"; g2.textAlign = "right"; g2.fillStyle = "#fff";
-          g2.fillText(dec(st.dip ? st.plate : st.plate - 273.15, 0) + (st.dip ? " K" : " °C"), cv.width - 40, 100);
-          g2.font = "28px system-ui, sans-serif"; g2.fillStyle = "#c6d2e6";
-          g2.fillText(say(L("bền còn ", "strength left ")) + dec(Math.min(999, p.u / m.u * 100), 0) + " %", cv.width - 40, 140);
+          const p = props(m, st.plate), d = DATA[st.id], dip = st.mode === "dip", xmax = dip ? 60 : 90;
+          const top = dip ? 300 : Math.max(1500, Math.ceil((st.plate - 273) / 500) * 500);
+          const big = dec(dip ? st.plate : st.plate - 273.15, 0) + (dip ? " K" : " °C");
+          const a = axes(say(NAMES[st.id]), say(dip ? L("Nhiệt độ tấm, K", "Plate temperature, K") : L("Nhiệt độ tấm, °C", "Plate temperature, °C")), say(L("Thời gian, giây", "Time, seconds")), [0, xmax], [0, top],
+            [0, xmax / 3, 2 * xmax / 3, xmax].map((v) => [v, dec(v, 0)]), [0, 1, 2, 3].map((i) => [top * i / 3, dec(top * i / 3, 0)]), 14, big, dip ? "#8fd0ff" : "#ffc270");
+          if (!dip && d.melt - 273 < top) { line([[0, d.melt - 273], [xmax, d.melt - 273]], a, "#ff5a48", 1.5); g2.font = F(11); g2.fillStyle = "#ff9a88"; g2.textAlign = "right"; g2.fillText(say(st.id === "carbon" ? L("nhựa cháy", "resin chars") : L("chảy hoặc phân hủy", "melts or breaks down")), a.X(xmax), a.Y(d.melt - 273) - 4); }
+          if (trace.length > 1) line(trace.map((q) => [q[0], Math.max(0, dip ? q[1] : q[1] - 273.15)]), a, dip ? "#6cc4ff" : "#ffb04a", 3.5);
+          g2.font = F(11); g2.fillStyle = "#c6d2e6"; g2.textAlign = "right";
+          g2.fillText(say(L("bền so với 20 °C: ", "strength, against 20 °C: ")) + dec(Math.min(999, p.u / m.u * 100), 0) + " %", CW - 10, 34);
         }
-        tex.needsUpdate = true;
+        cv.setAttribute("aria-label", title || say(NAMES[st.id]));
+      }
+
+      /* ---- the free part of the screen, and where the chart and the thing looked at go in it ---- */
+      const rectOf = (id) => { const e = document.getElementById(id); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? r : null; };
+      function frameUp() {
+        const w = innerWidth, h = innerHeight, tall = h > w, panel = rectOf("panel"), cap = rectOf("narration"), capH = cap ? Math.max(0, h - cap.top) : 0;
+        const covered = Math.min(h * 0.6, Math.max(panel ? Math.min(panel.height, h * 0.5) : 0, capH));
+        const free = tall ? w / Math.max(120, h - covered) : panel ? Math.max(180, panel.left) / h : w / h;
+        const factor = Math.min(2.1, Math.max(1, 1.25 / free) * (tall ? 1.25 : 1));   // the same as lab.js
+        const cx = tall || !panel ? w / 2 : panel.left / 2, cy = tall ? h / 2 - (covered ? covered / 2 - (panel ? 22 : 0) : 0) : h / 2 - capH / 2 + (panel ? 14 : 0);
+        const top = 56, right = tall || !panel ? w : panel.left, bottom = Math.min(tall && panel ? panel.top : h, cap ? cap.top : h) - 6;
+        const on = st.chart || st.mode !== "look";
+        let chart = null, box = { x: 10, y: top, w: right - 20, h: bottom - top };
+        if (on) {
+          if (tall) {
+            const ch = Math.max(150, Math.min(236, (bottom - top) * 0.54));
+            chart = { x: 8, y: top, w: w - 16, h: ch };
+            box = { x: 16, y: top + ch + 6, w: w - 32, h: Math.max(90, bottom - top - ch - 6) };
+          } else if (h < 500) {
+            const cw = Math.min(300, (right - 16) * 0.64), ch = Math.min(232, bottom - top);
+            chart = { x: 8, y: top + Math.max(0, (bottom - top - ch) / 2), w: cw, h: ch };
+            box = { x: cw + 14, y: top, w: Math.max(100, right - cw - 20), h: bottom - top };
+          } else {
+            const cw = Math.min(520, right * 0.48), ch = cw * 0.66;
+            chart = { x: right - cw - 16, y: top + (bottom - top - ch) / 2, w: cw, h: ch };
+            box = { x: 20, y: top + 20, w: right - cw - 56, h: bottom - top - 40 };
+          }
+        }
+        return { w, h, tall, factor, cx, cy, chart, box };
+      }
+      function placeChart(f) {
+        const c = f.chart;
+        cv.style.display = c ? "block" : "none";
+        if (!c) return;
+        CW = Math.round(c.w); CH = Math.round(c.h);
+        cv.style.left = Math.round(c.x) + "px"; cv.style.top = Math.round(c.y) + "px"; cv.style.width = CW + "px"; cv.style.height = CH + "px";
       }
 
       /* ---- the specimens ---- */
@@ -260,23 +324,87 @@
       }
 
       /* the plate of the torch and of the nitrogen */
-      let plate = null, plateMat = null, holder = null, flame = null, mist = null, liquid = null, torchLight = null;
-      const flameMat = K.mat({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uT: { value: 0 }, uN: { value: K.noiseBlock() }, uK: { value: 1 } },
-        vertexShader: "out vec2 v; out vec3 n, e, p; void main(){ v = uv; p = position; n = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.); e = -q.xyz; gl_Position = projectionMatrix * q; }",
-        fragmentShader: "precision highp sampler3D; uniform sampler3D uN; uniform float uT, uK; in vec2 v; in vec3 n, e, p; out vec4 o; void main(){ float a = abs(dot(normalize(n), normalize(e))); float s = v.y; float fl = texture(uN, vec3(p.x * 9. - uT * 3.1, p.y * 14., p.z * 14.)).r; vec3 blue = vec3(.15, .4, 2.2) * smoothstep(.55, .05, s) * pow(a, 1.5); vec3 org = vec3(2.2, .62, .08) * smoothstep(.2, .65, s) * smoothstep(1., .72, s) * (.2 + 1.4 * fl * fl) * a * a; o = vec4((blue + org) * uK, 1.); }" });
+      let plate = null, plateMat = null, holder = null, flame = null, mist = null, liquid = null, torchLight = null, keyLight = null, plies = [];
+      const heatU = { uHot: { value: ROOM }, uOn: { value: 0 }, uChar: { value: 0 } };
+      /* one heat balance gives the temperature at the spot; the fall of it towards the edges is drawn */
+      function heatedMat(env) {
+        const m = specimenMat(env);
+        m.onBeforeCompile = (s) => {
+          Object.assign(s.uniforms, heatU);
+          s.vertexShader = "varying vec3 vPl;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPl = position;");
+          s.fragmentShader = `varying vec3 vPl; uniform float uHot, uOn, uChar;
+            float hh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+            float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
+          ` + s.fragmentShader
+            .replace("#include <color_fragment>", `#include <color_fragment>
+              float nz = vn(vPl.xy * 60.) * .65 + vn(vPl.xy * 190.) * .35;
+              float spot = exp(-dot(vPl.xy, vPl.xy) / .0075);
+              float tl = 293. + (uHot - 293.) * (.3 + .7 * spot) * uOn;
+              float temper = uOn * (1. - uChar) * smoothstep(480., 620., tl + 40. * nz);
+              vec3 oxide = mix(vec3(1.0, .72, .34), vec3(.42, .26, .62), smoothstep(600., 760., tl));
+              oxide = mix(oxide, vec3(.30, .42, .62), smoothstep(760., 900., tl));
+              oxide = mix(oxide, vec3(.34, .31, .29), smoothstep(880., 1050., tl));
+              diffuseColor.rgb *= mix(vec3(1.), oxide, temper * .85);
+              float weave = .75 + .5 * step(.5, fract((floor(vPl.x * 170.) + floor(vPl.y * 170.)) * .5));
+              float charK = uChar * uOn * smoothstep(520., 640., tl + 140. * (nz - .5));
+              diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., weave, uChar), vec3(.008, .007, .006) * weave, charK);
+              diffuseColor.rgb += vec3(.22, .2, .18) * charK * smoothstep(.72, .95, nz) * smoothstep(700., 900., tl);`)
+            .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .95, charK); roughnessFactor = mix(roughnessFactor, .55, temper * .6);")
+            .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n metalnessFactor *= 1. - charK;")
+            .replace("#include <emissivemap_fragment>", `float gk = pow(max(0., tl - 760.) / 650., 2.2) * 2.4;
+              totalEmissiveRadiance += gk * vec3(1., .05 + .6 * smoothstep(950., 2000., tl), .012 + .5 * smoothstep(1400., 2700., tl)) * (.85 + .3 * nz);
+              float burn = uChar * uOn * smoothstep(700., 900., tl);
+              float crack = 1. - smoothstep(.02, .09, abs(vn(vPl.xy * 34. + 3.) - .5));
+              totalEmissiveRadiance += burn * vec3(1., .24, .025) * (2.6 * smoothstep(.6, .88, vn(vPl.xy * 110. + 7.)) * (.25 + spot) + 1.7 * crack * spot + .32 * spot * spot);`);
+        };
+        m.customProgramCacheKey = () => "ship-heated";
+        return m;
+      }
+      /* a charred laminate opens: the outer plies lift and curl away from the face */
+      function makePlies(env) {
+        for (let k = 0; k < 3; k++) {
+          const g = new T.PlaneGeometry(0.3 - k * 0.04, 0.34 - k * 0.05, 8, 14); g.userData.base = g.attributes.position.array.slice();
+          const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: new T.Color(0.09, 0.08, 0.07).multiplyScalar(1 + k * 0.55), roughness: 0.42, metalness: 0.3, side: T.DoubleSide, envMap: env }));
+          m.userData.k = k; m.visible = false; plate.add(m); plies.push(m);
+        }
+      }
+      let peeled = -1;
+      function peel(amount) {
+        for (const p of plies) p.visible = amount > 0.02;
+        if (Math.abs(amount - peeled) < 0.005) return;
+        peeled = amount;
+        for (const p of plies) {
+          const k = p.userData.k, a = p.geometry.attributes.position, b = p.geometry.userData.base, hgt = 0.34 - k * 0.05, side = k % 2 ? -1 : 1;
+          for (let i = 0; i < a.count; i++) {
+            const x = b[i * 3], y = b[i * 3 + 1], f = Math.max(0, y / hgt + 0.5 - 0.36 + side * x * 1.3);
+            a.setXYZ(i, x + side * 0.012 * amount * k, y - 0.05 * amount * f * f, 0.0095 + k * 0.0015 + amount * f * f * (0.11 + 0.08 * k) + 0.004 * amount * Math.sin(x * 90 + y * 60 + k));
+          }
+          a.needsUpdate = true; p.geometry.computeVertexNormals();
+        }
+      }
+      /* a gas torch: a short sharp blue cone at the mouth, then burnt gas that is almost clear */
+      const flameMat = K.mat({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uT: { value: 0 }, uN: { value: K.noiseBlock() }, uCore: { value: 0 } },
+        vertexShader: "out vec3 n, e, p; void main(){ p = position; n = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.); e = -q.xyz; gl_Position = projectionMatrix * q; }",
+        fragmentShader: "precision highp sampler3D; uniform sampler3D uN; uniform float uT, uCore; in vec3 n, e, p; out vec4 o; void main(){ float a = abs(dot(normalize(n), normalize(e))); float fl = texture(uN, vec3(p.x * 8. - uT * 3.3, p.y * 13., p.z * 13.)).r; float s = clamp(p.x / .41, 0., 1.); vec3 plume = mix(vec3(.05, .13, .55), vec3(.16, .07, .09), smoothstep(.25, .85, s)) * pow(a, 2.5) * (.35 + 1.1 * fl) * smoothstep(1., .7, s) * smoothstep(0., .05, s); o = vec4(plume, 1.); }" });
+      const coreMat = K.mat({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: flameMat.uniforms,
+        vertexShader: "out vec3 n, e, p; void main(){ p = position; n = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.); e = -q.xyz; gl_Position = projectionMatrix * q; }",
+        fragmentShader: "uniform float uT; in vec3 n, e, p; out vec4 o; void main(){ float a = abs(dot(normalize(n), normalize(e))); float s = clamp(p.x / .14, 0., 1.); o = vec4(vec3(.08, .42, 1.5) * (pow(1. - a, 1.5) * .9 + .35) * (1. - .55 * s) + vec3(.5, .8, 1.) * pow(a, 6.) * (1. - s) * .5, 1.); }" });
+      const cone = (rows, mat) => new T.Mesh(new T.LatheGeometry(rows.map((r) => new T.Vector2(r[1], r[0])), 28).rotateZ(-Math.PI / 2), mat);
       function mistPoints(n) {
         const g = new T.BufferGeometry(), p = new Float32Array(n * 3), r = K.rng(5);
         const seed = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) seed[i] = r();
         g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setAttribute("aS", new T.BufferAttribute(seed, 3));
+        /* cold vapour is heavier than air: over the rim, down the side, out across the stand and off its edge */
         const m = K.mat({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uK: { value: 1 }, uH: { value: 800 } },
-          vertexShader: "in vec3 aS; uniform float uT, uK, uH; out float a; void main(){ float t = fract(aS.x + uT * (.11 + .07 * aS.y)); float ang = aS.z * 6.2832 + sin(uT * .6 + aS.y * 9.) * .4; float r = .2 * sqrt(aS.y) + t * .34; float y = .45 + .14 * smoothstep(0., .25, t) - t * t * .62; vec3 q = vec3(cos(ang) * r, y, sin(ang) * r); vec4 v = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = uH * (.05 + .16 * t) / -v.z; a = smoothstep(0., .12, t) * (1. - t) * .16 * uK; }",
-          fragmentShader: "in float a; out vec4 o; void main(){ float d = length(gl_PointCoord - .5) * 2.; o = vec4(vec3(.55, .62, .74), a * smoothstep(1., .1, d)); }" });
-        const s = new T.Points(g, m); s.frustumCulled = false; return s;
+          vertexShader: "in vec3 aS; uniform float uT, uK, uH; out float a; void main(){ float t = fract(aS.x + uT * (.13 + .07 * aS.y)); float ang = aS.z * 6.2832 + sin(uT * .5 + aS.y * 9.) * .25 * t; float r, y; if (t < .2) { float f = t / .2; r = mix(.2 * sqrt(aS.y), .29, f * f); y = .455 + .035 * sin(f * 3.14159); } else if (t < .52) { float f = (t - .2) / .32; r = .29 + .045 * f + .02 * aS.y * f; y = mix(.455, .03, f * f * .6 + f * .4); } else { float f = (t - .52) / .48; r = .33 + f * (.35 + .5 * aS.y); y = .025 + .02 * aS.y - max(0., r - .4) * 1.5; } vec3 q = vec3(cos(ang) * r, y, sin(ang) * r); vec4 v = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = uH * (.13 + .2 * t) / -v.z; a = smoothstep(0., .08, t) * smoothstep(1., .62, t) * .014 * uK; }",
+          fragmentShader: "in float a; out vec4 o; void main(){ float d = length((gl_PointCoord - .5) * vec2(1., 2.3)) * 2.; o = vec4(vec3(.62, .69, .82), a * exp(-d * d * 2.5) * smoothstep(1.2, .8, d)); }" });
+        const s = new T.Points(g, m); s.frustumCulled = false; s.renderOrder = 6; return s;
       }
 
       const ready = Promise.all([kit.hall(), kit.model(), root.ShipModel.unpack(kit, "material.bin")]).then(([h, mo, head]) => {
         hall = h; model = mo;
         const mat = mo.surface({ side: T.DoubleSide });
+        mat.envMapIntensity = 1.35;
         for (const { e, g } of head.list) { const m = new T.Mesh(g, mat); m.frustumCulled = false; things[e.name] = m; }
         ORDER.forEach((id) => {
           const holderG = new T.Group(), p = things.plinth.clone(), s = things[id];
@@ -286,19 +414,21 @@
         barMat = specimenMat(h.env);
         for (let k = 0; k < 2; k++) { const m = new T.Mesh(barGeo(), barMat); m.frustumCulled = false; halves.push(m); bar.add(m); }
         rig.add(bar);
-        plateMat = specimenMat(h.env);
-        plate = new T.Mesh(new T.BoxGeometry(0.2, 0.26, 0.012, 8, 12, 1), plateMat); rig.add(plate);
+        plateMat = heatedMat(h.env);
+        plate = new T.Mesh(new T.BoxGeometry(0.34, 0.42, 0.016), plateMat); rig.add(plate); makePlies(h.env);
         holder = new T.Group();
         const steel = new T.MeshStandardMaterial({ color: 0x6a6c70, metalness: 1, roughness: 0.35, envMap: h.env });
         const rod = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.5, 10), steel); rod.position.y = 0.37; holder.add(rod);
         const grip = new T.Mesh(new T.BoxGeometry(0.1, 0.05, 0.035), steel); grip.position.y = 0.13; holder.add(grip);
         rig.add(holder);
-        flame = new T.Mesh(new T.LatheGeometry([0, 0.1, 0.22, 0.4, 0.62, 0.82, 1].map((v) => new T.Vector2(0.004 + 0.075 * Math.sin(Math.PI * Math.min(0.93, v * 0.9 + 0.06)) * (1 - v * 0.35), v * 0.52)), 32).rotateZ(-Math.PI / 2), flameMat);
+        flame = new T.Group();
+        flame.add(cone([[0, 0.014], [0.04, 0.017], [0.09, 0.01], [0.14, 0.0005]], coreMat), cone([[0, 0.016], [0.08, 0.032], [0.2, 0.048], [0.32, 0.058], [0.41, 0.07]], flameMat));
         rig.add(flame);
-        torchLight = new T.PointLight(0xff9040, 0, 3, 2); rig.add(torchLight);
+        torchLight = new T.PointLight(0xff7830, 0, 1.6, 2); rig.add(torchLight);
+        keyLight = new T.PointLight(0xfff0dc, 1.6, 4.5, 1.5); rig.add(keyLight);
         liquid = new T.Mesh(new T.CircleGeometry(0.224, 48).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x9fc4e0, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.72, envMap: h.env }));
         rig.add(liquid);
-        mist = mistPoints(420); rig.add(mist);
+        mist = mistPoints(1100); rig.add(mist);
         layout();
       });
 
@@ -324,14 +454,6 @@
         }
         things.stands[0].position.set(tx, 0, tz); things.stands[1].position.set(dx, 0, dz);
         liquid.position.set(dx, 0.92 + 0.34, dz); mist.position.set(dx, 0.92, dz);
-        /* the screen goes to the experiment in hand: above on a tall screen, beside on a wide one */
-        const c = AT[st.mode];
-        if (st.mode === "pull") screen.position.set(tall ? 0 : 1.55, tall ? 3.0 : 1.62, tall ? 0 : 0.05);
-        else if (st.mode === "look") screen.position.set(tall ? 0 : 1.15, tall ? 2.5 : 1.5, tall ? 0.3 : 0.5);
-        else screen.position.set(c[0] + (tall ? 0 : 1.15), tall ? 2.48 : 1.5, c[2] - (tall ? 0.1 : 0.2));
-        screen.rotation.y = tall || st.mode === "torch" ? 0 : -0.22;
-        screen.scale.setScalar(st.mode === "look" ? (tall ? 0.95 : 0.72) : tall ? (st.mode === "pull" ? 1.3 : 1.0) : 0.86);
-        screen.visible = st.mode !== "look" || st.chart;
       }
 
       function restart() { st.e = 0; st.broke = false; st.run = 0; trace.length = 0; clock = 0; }
@@ -347,14 +469,35 @@
         if (samples.steel) layout();
       }
 
+      /* this station looks at small things: the shed, the ship and the lamps in the air step back, and come back on leaving.
+         On the weakest phones what stands behind the samples is left out altogether. */
+      const hushed = [];
+      function quiet(on) {
+        if (!on) { for (const undo of hushed.splice(0).reverse()) undo(); return; }
+        const set = (o, k, v) => { const was = o[k]; o[k] = v; hushed.push(() => { o[k] = was; }); };
+        const seen = new Set();
+        for (const g of [hall.group, model.group]) g.traverse((o) => {
+          if (o.isDirectionalLight) set(o, "intensity", o.intensity * 0.3);
+          const m = o.material;
+          if (o.isMesh && m && m.blending === T.AdditiveBlending) set(o, "visible", false);
+          else if (m && m.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); set(m, "envMapIntensity", m.envMapIntensity * 0.3); }
+        });
+        if (K.tier === 0) { set(model.group, "visible", false); for (const k in hall.gear) set(hall.gear[k], "visible", false); }
+      }
+
       const labels = [], tagV = [];
       const S = {
-        ready, back, expo: 1.0, bloom: 0.07, labels,
-        grade: { lift: [0.004, 0.006, 0.012], gain: [1.02, 1, 0.98], sat: 1.05 },
-        dof: { focus: 3, range: 0.6, amount: 0.012 },
+        ready, back, expo: 0.95, bloom: 0.035, labels,
+        grade: { lift: [0, 0, 0.002], gamma: [0.94, 0.94, 0.95], gain: [1.02, 1, 0.98], sat: 1.05 },
+        dof: { focus: 3, range: 1.1, amount: 0.0045 },
         state: st,
-        enter() { back.add(hall.group, model.group); hall.dim(0.62); model.explode(0); model.cut(0); model.fill(0, 0); model.setMaterial(kit.mem.mat); if (ORDER.includes(kit.mem.mat) && M(st.id).role === "shell") st.id = kit.mem.mat; layout(); drawn = ""; },
-        leave() { if (hall) hall.dim(1); },
+        enter() {
+          back.add(hall.group, model.group); hall.dim(0.3); quiet(true); document.body.appendChild(cv);
+          model.explode(0); model.cut(0); model.fill(0, 0); model.setMaterial(kit.mem.mat);
+          if (ORDER.includes(kit.mem.mat) && M(st.id).role === "shell") st.id = kit.mem.mat;
+          layout(); drawn = "";
+        },
+        leave() { if (hall) { hall.dim(1); quiet(false); } cv.remove(); },
         frame(dt, t, view, cam) {
           clock += dt; st.time += calm.matches ? 0 : dt;
           const m = M(st.id), tall = innerHeight > innerWidth;
@@ -382,44 +525,50 @@
             dress(barMat, st.id, barT);
             const [tx, , tz] = AT.torch, [dx, , dz] = AT.dip;
             plate.visible = holder.visible = st.mode === "torch" || st.mode === "dip";
+            heatU.uOn.value = st.mode === "torch" ? 1 : 0; heatU.uHot.value = st.plate; heatU.uChar.value = st.id === "carbon" ? 1 : 0;
+            let open = 0;
             if (st.mode === "torch") {
-              const d = DATA[st.id], melted = st.plate >= d.melt - 1;
-              plate.position.set(tx + 0.06, 1.32 - (melted ? 0.04 : 0), tz); plate.rotation.set(0, -0.4, 0); plate.scale.set(1, melted ? 0.72 : 1, melted ? 1.8 : 1);
-              holder.position.set(tx + 0.06, 0.92, tz);
-              dress(plateMat, st.id, st.plate);
-              if (st.id === "carbon") { const ch = Math.max(0, Math.min(1, (st.plate - 560) / 250)); plateMat.color.multiplyScalar(1 - ch * 0.6); plateMat.roughness = 0.4 + 0.5 * ch; }
+              const d = DATA[st.id], melted = st.plate >= d.melt - 1 && st.id !== "carbon";
+              /* turned half to the flame and half to the eye */
+              plate.position.set(tx + 0.07, 1.32 - (melted ? 0.05 : 0), tz); plate.rotation.set(0, -0.87, 0); plate.scale.set(1, melted ? 0.72 : 1, melted ? 1.8 : 1);
+              holder.position.set(tx + 0.07, 1.24, tz); holder.rotation.z = Math.PI;
+              dress(plateMat, st.id, ROOM);
+              if (st.id === "carbon") open = Math.max(0, Math.min(1, (st.plate - 640) / 420));
             } else if (st.mode === "dip") {
               const down = Math.min(1, Math.max(0, (clock - 0.4) / 1.2));
-              plate.position.set(dx, 1.72 - down * 0.47, dz); plate.rotation.set(0, 0.35, 0); plate.scale.set(1, 1, 1);
-              holder.position.set(dx, plate.position.y - 0.0, dz);
+              plate.position.set(dx, 1.72 - down * 0.47, dz); plate.rotation.set(0, 0.35, 0); plate.scale.set(0.6, 0.62, 0.8);
+              holder.position.set(dx, plate.position.y, dz); holder.rotation.z = 0;
               dress(plateMat, st.id, st.plate);
             }
+            peel(open);
             things.torch.visible = st.mode === "torch";
             things.dewar.visible = liquid.visible = mist.visible = st.mode === "dip";
             things.stands[0].visible = st.mode === "torch"; things.stands[1].visible = st.mode === "dip";
             flame.visible = st.mode === "torch";
-            torchLight.intensity = st.mode === "torch" ? 1.6 + (calm.matches ? 0 : 0.2 * Math.sin(st.time * 23)) : 0; torchLight.position.set(tx - 0.12, 1.34, tz + 0.12);
+            torchLight.intensity = st.mode === "torch" ? Math.min(1.4, 0.25 + Math.max(0, st.plate - 800) / 500) + (calm.matches ? 0 : 0.05 * Math.sin(st.time * 23)) : 0; torchLight.position.set(tx - 0.08, 1.34, tz + 0.16);
+            { const p = AT[st.mode]; keyLight.position.set(p[0] + 0.7, 2.5, p[2] + 1.1); keyLight.intensity = st.mode === "torch" ? 1.1 : 1.5; }
             flameMat.uniforms.uT.value = st.time;
             mist.material.uniforms.uT.value = st.time; mist.material.uniforms.uH.value = innerHeight * (root.devicePixelRatio || 1);
             mist.material.uniforms.uK.value = st.mode === "dip" && st.plate > 90 && clock > 1.2 ? 2.4 : 0.9;
             if (st.mode === "look") samples[st.id].rotation.y = calm.matches ? 0.3 : Math.sin(t * 0.25) * 0.55;
             for (const id of ORDER) if (id !== st.id) samples[id].rotation.y = 0;
           }
-          draw();
-          /* the eye */
-          let at, dist, pitch = 0.16, fov = 36;
-          /* a short wide screen: the panel covers much of it, so the subject and the screen stand closer to the middle */
-          if (st.mode === "look") { at = [0, tall ? (st.chart ? 1.85 : 1.25) : 1.24, AT.look[2]]; dist = tall ? (st.chart ? 2.2 : 1.9) : st.chart ? 3.2 : 2.75; if (!tall && st.chart) at[0] = 0.72; pitch = 0.2; }
-          else if (st.mode === "pull") { at = tall ? [0, 2.4, 0] : [0.78, 1.46, 0]; dist = tall ? 3.7 : 4.0; pitch = 0.05; }
-          else { const p = AT[st.mode]; at = [p[0] + (tall ? 0 : 0.6), tall ? 2.08 : 1.42, p[2]]; dist = tall ? 2.7 : 3.2; pitch = st.mode === "dip" ? 0.3 : 0.12; }
-          const cs = Math.cos(YAW), sn = Math.sin(YAW), w = [P0.x + at[0] * cs + at[2] * sn, P0.y + at[1], P0.z - at[0] * sn + at[2] * cs];
-          const drift = calm.matches ? 0 : Math.sin(t * 0.13) * 0.03;
-          view({ at: w, dist, yaw: YAW + drift + (tall ? 0 : 0), pitch, fov, min: 1.2, max: 16, floor: -2.4 });
+          const f = frameUp(); placeChart(f); if (f.chart) draw();
+          /* the eye: far enough for the thing to fill its part of the free screen, and aimed so that it stands there */
+          const AIM = { look: [0, 1.13, 1.3, 1.3], pull: [0, 1.48, 1.05, 1.75], torch: [-0.04, 1.31, 0.66, 0.52], dip: [0, 1.34, 0.86, 0.92] };
+          const [ax, ay, sw, sh] = AIM[st.mode], p = AT[st.mode], sx = p[0] + ax, sz = p[2];
+          const pitch = st.mode === "dip" ? 0.3 : st.mode === "look" ? 0.2 : st.mode === "torch" ? 0.14 : 0.06, fov = 36, th = Math.tan(Math.min(100, fov * (f.tall ? 1.18 : 1)) * Math.PI / 360);
+          const mpp = Math.max(sw / f.box.w, sh / f.box.h), real = mpp * f.h / (2 * th);
+          const right = -(f.box.x + f.box.w / 2 - f.cx) * mpp, up = (f.box.y + f.box.h / 2 - f.cy) * mpp;
+          const at = [sx + right, ay + up, sz], dist = real / f.factor;
+          const cs = Math.cos(YAW), sn = Math.sin(YAW), world = (x, y, z) => [P0.x + x * cs + z * sn, P0.y + y, P0.z - x * sn + z * cs];
+          const drift = calm.matches ? 0 : Math.sin(t * 0.13) * 0.025;
+          view({ at: world(...at), dist, yaw: YAW + drift, pitch, fov, min: 0.6, max: 16, floor: -2.4 });
           if (cam) {
-            S.dof.focus = cam.position.distanceTo(tagV.length ? tagV[0].set(...w) : new T.Vector3(...w)) || dist;
+            if (!tagV.length) for (let i = 0; i < 7; i++) tagV.push(new T.Vector3());
+            S.dof.focus = cam.position.distanceTo(tagV[0].set(...world(sx, ay, sz)));
             labels.length = 0;
             if (st.mode === "look" && !st.chart) {
-              if (!tagV.length) for (let i = 0; i < 7; i++) tagV.push(new T.Vector3());
               let n = 1;
               for (const id of ORDER) {
                 if (id === st.id || n > 6 || !samples[id]) continue;
@@ -497,7 +646,7 @@
             list.push({ type: "choice", label: L("Nhiệt độ mẫu", "Bar temperature"), options: [["cold", L("Lạnh sâu", "Cryogenic")], ["room", L("Phòng", "Room")], ["red", L("Nóng đỏ", "Red hot")]], get: () => st.temp, set: (v) => { st.temp = v; mode("pull"); } });
             list.push({ type: "btn", main: true, label: L("Kéo lại", "Pull again"), act: () => mode("pull") });
           } else if (st.mode !== "look") list.push({ type: "btn", main: true, label: L("Làm lại", "Again"), act: () => mode(st.mode) });
-          list.push({ type: "check", label: L("Đồ thị độ bền của mọi vật liệu", "Chart of all the strengths"), get: () => st.chart, set: (v) => { st.chart = v; if (samples.steel) layout(); } });
+          list.push({ type: "check", label: L("Đồ thị độ bền của mọi vật liệu", "Chart of all the strengths"), get: () => st.chart, set: (v) => { st.chart = v; } });
           return list;
         },
       };

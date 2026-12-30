@@ -22,6 +22,12 @@ test("solver: stand-off on cylinder and sphere against Billig, stagnation pressu
     assert.ok(Math.abs(r.standoff / r.billig - 1) < 0.15, `${r.shape} M${r.mach}: stand-off ${r.standoff} against ${r.billig}`);
   }
 });
+test("solver: equilibrium air on a cylinder agrees with the normal shock of the same gas", () => {
+  const g = json("cfd-checks.json").gas, fine = g.grids.at(-1);
+  assert.ok(Math.abs(fine.pitot_ratio - 1) < 0.04, "pitot " + fine.pitot_ratio);
+  assert.ok(Math.abs(fine.standoff / g.standoff_scaled - 1) < 0.2, `stand-off ${fine.standoff} against ${g.standoff_scaled}`);
+  assert.ok(g.density_ratio > 2 * g.ideal_density_ratio);
+});
 test("solver: a sharp cone against Taylor-Maccoll on the finest grid", () => {
   const rows = json("cfd-checks.json").cone;
   for (const M of [2, 3]) {
@@ -52,7 +58,9 @@ test("baked cases: at entry a shock stands off the belly, closer the more the ga
   for (const id of ["entry-06", "entry-12", "entry-22"]) {
     const c = cases[id];
     for (const [y, d] of c.standoff.slice(0, 3)) assert.ok(d > 0.6 && d < 3.5, `${id} y=${y}: ${d} m`);
-    assert.ok(c.ratio > 6, id + " equilibrium air packs more than the six of cold air");
+    // air that comes apart is packed tighter than air that does not, at the same speed into the shock
+    const M = c.mach * Math.sin((c.alpha * Math.PI) / 180), cold = (2.4 * M * M) / (0.4 * M * M + 2);
+    assert.ok(c.ratio > 1.05 * cold && c.ratio < 20, `${id}: density jump ${c.ratio} against ${cold} for cold air`);
   }
   assert.ok(cases["entry-22"].standoff[1][1] < cases["entry-06"].standoff[1][1] * 1.1);
 });

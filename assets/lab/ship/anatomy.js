@@ -202,6 +202,16 @@
             const bb = m.geometry.boundingBox, c = bb.getCenter(pos).add(m.position), size = bb.getSize(scl).length();
             at = [c.x * 0.5, c.y, c.z * 0.5]; dist = Math.min(dist, Math.max(tall ? 20 : 25, size * 1.9 + 7));
           }
+          /* a phone held sideways: the whole part inside what the panel and the tabs leave free */
+          if (st.pick && !tall && innerHeight < 500) {
+            const panel = document.getElementById("panel"), pr = panel && !panel.hidden ? panel.getBoundingClientRect() : null;
+            const freeW = (pr && pr.width ? pr.left : innerWidth) - 16, freeH = innerHeight - 62;
+            const box = new T.Box3(), one = new T.Box3();
+            for (const m of model.parts[st.pick].children) { if (!m.geometry) continue; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(one.copy(m.geometry.boundingBox).translate(m.position)); }
+            const c = box.getCenter(pos), size = box.getSize(scl), mpp = Math.max(size.y / freeH, Math.hypot(size.x, size.z) / freeW) * 1.22;
+            const factor = Math.min(2.1, Math.max(1, 1.25 * innerHeight / Math.max(180, freeW + 16)));
+            at = [c.x, c.y + 8 * mpp, c.z]; dist = Math.max(24, mpp * innerHeight / (2 * Math.tan(20 * Math.PI / 180))) / factor;
+          }
           const drift = calm.matches ? 0 : Math.sin(t * 0.07) * 0.045;
           view({ at, dist, yaw: 2.18 + drift, pitch: -0.1, fov: 40 + 14 * (st.pick ? 0 : exNow), min: 9, max: 122, floor: -1.4 });
           if (cam) placeLabels(cam);

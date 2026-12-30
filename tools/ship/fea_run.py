@@ -189,6 +189,9 @@ def deck(M, t, stringers):
     info['levels'] = levels
     info['mass'] = dict(shell=float(mass.sum()) * 2, lumps=float(sum(m for _, m in lumps)) * 2,
                         skin=float(sum(mass[e] for e, el in enumerate(M.els) if M.patches[el['patch']]['part'] == 'skin')) * 2)
+    def node_at(x, y, z):
+        return min(skin_nodes, key=lambda n: (X[n - 1][0] - x) ** 2 + (X[n - 1][1] - y) ** 2 + (X[n - 1][2] - z) ** 2)
+
     # applied force on the half ship per case, N (y along the axis, z towards the belly)
     applied = {}
     for c in CASES:
@@ -202,12 +205,36 @@ def deck(M, t, stringers):
         applied[c] = [float(f[1]), float(f[2])]
     info['applied'] = applied
 
+    # ccx prints as RF the whole external force at a node: the support's reaction plus whatever load sits on that
+    # node. The share of the loads on the printed nodes is found here, to be taken off again.
+    held_nodes = {True: {node_at(0, 0, F.R), node_at(0, 0, -F.R)}, False: set(ring_at(0.0))}
+    own = {c: np.zeros(3) for c in CASES}
+    for c in CASES:
+        nodes, L = held_nodes[c in FREE], loads[c]
+        press = dict()
+        for e, p in L['dload']:
+            press[e] = press.get(e, 0) + p
+        grav = {e: (g, d) for e, g, d in L.get('grav', [])}
+        for e, el in enumerate(M.els):
+            at = [i for i, n in enumerate(el['n']) if n in nodes]
+            if not at or (e not in press and e not in grav):
+                continue
+            pts = list(F.integrate(M, el))
+            area = sum(np.linalg.norm(nda) for _, _, nda in pts)
+            for i in at:
+                own[c] += press.get(e, 0) * sum(N[i] * nda for N, _, nda in pts)
+                if e in grav:
+                    g, d = grav[e]
+                    own[c] += mass[e] * g * np.array(d) * sum(N[i] * np.linalg.norm(nda) for N, _, nda in pts) / area
+        for n, dof, v in L['cload']:
+            if n in nodes:
+                own[c][dof - 1] += v
+    info['atSupport'] = {c: [float(own[c][1]), float(own[c][2])] for c in CASES}
+
     # ----- the deck -----
     def nset(name, ns):
         return '*NSET,NSET=%s\n' % name + ''.join(','.join(map(str, ns[i:i + 12])) + ',\n' for i in range(0, len(ns), 12))
 
-    def node_at(x, y, z):
-        return min(skin_nodes, key=lambda n: (X[n - 1][0] - x) ** 2 + (X[n - 1][1] - y) ** 2 + (X[n - 1][2] - z) ** 2)
 
     used = sorted({n for el in M.els for n in el['n']})
     o = ['*NODE,NSET=NALL\n'] + ['%d,%.7f,%.7f,%.7f\n' % ((i + 1,) + tuple(X[i])) for i in range(len(X))]
@@ -234,9 +261,19 @@ def deck(M, t, stringers):
         L = loads[c]
         o = ['*STEP\n*STATIC\n']
         o.append('*BOUNDARY\n' + held + ('PA,2,3\nPB,2,2\n' if c in FREE else 'BASE,2,2\nPA,3,3\n'))
-        o.append('*DLOAD\n' + ''.join('%d,P,%.6g\n' % (e + 1, p) for e, p in L['dload']))
-        o.append(''.join('%d,GRAV,%.8g,%.8f,%.8f,%.8f\n' % ((e + 1, g) + tuple(d)) for e, g, d in L.get('grav', [])))
-        o.append('*CLOAD\n' + ''.join('%d,%d,%.8g\n' % v for v in L['cload']))
+        # pressure goes in as the equal nodal forces of the mid surface, not as *DLOAD: ccx integrates a pressure over
+        # the bricks it grows from a shell, and where three walls meet they do not close (0.1 % of a dome's push was
+        # left over). With nodal forces a closed tank sums to nothing; stresses differ by 0.14 MPa at the most.
+        push = {}
+        for e, p in L['dload']:
+            for N, _, nda in F.integrate(M, M.els[e]):
+                for k, n in enumerate(M.els[e]['n']):
+                    push[n] = push.get(n, 0) + p * N[k] * nda
+        o.append('*DLOAD\n' + ''.join('%d,GRAV,%.8g,%.8f,%.8f,%.8f\n' % ((e + 1, g) + tuple(d)) for e, g, d in L.get('grav', [])))
+        point = {(n, d + 1): v[d] for n, v in push.items() for d in range(3) if abs(v[d]) > 1e-9}
+        for n, dof, v in L['cload']:
+            point[n, dof] = point.get((n, dof), 0) + v
+        o.append('*CLOAD\n' + ''.join('%d,%d,%.8g\n' % (n, dof, v) for (n, dof), v in point.items()))
         T = L['temp']
         o.append('*TEMPERATURE\nNALL,20\n' + (''.join('%d,%.4f\n' % kv for kv in T.items()) if T else ''))
         o.append('*NODE PRINT,NSET=NALL\nU\n')
@@ -449,7 +486,7 @@ def post(M, info, name):
     patches = [{k: p[k] for k in ('name', 'kind', 'part', 'r', 'y', 'th', 'ni', 'nj', 'off')} for p in M.patches]
     for p, q in zip(patches, M.patches):
         p['cells'] = sorted([list(k) for k in q['els']])
-    info.update(patches=patches, nodes=total, elements=len(M.els), meshNodes=len(M.xyz), rf={c: [float(res[c]['rf'][1]), float(res[c]['rf'][2])] for c in CASES})
+    info.update(patches=patches, nodes=total, elements=len(M.els), meshNodes=len(M.xyz), rf={c: [float(res[c]['rf'][1] - info['atSupport'][c][0]), float(res[c]['rf'][2] - info['atSupport'][c][1])] for c in CASES})
     np.savez_compressed(os.path.join(WORK, name + '.npz'), U=U.astype(np.float32), S=S.astype(np.float32), E=np.array(corner, np.float32), slot=slot)
     json.dump(info, open(os.path.join(WORK, name + '.json'), 'w'))
     print('read', round(time.time() - t0, 1), 's')

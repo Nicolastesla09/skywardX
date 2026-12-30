@@ -66,11 +66,14 @@ def pieces(r):
 
 
 def leak(r, piece):
-    """the narrowest clear width through the wall after the strike, m (0 if nothing passes)"""
+    """the narrowest clear width through the wall once the air has pushed the small rubble out, m (0 if nothing passes).
+    Rubble: pieces no longer joined to the frame and under 200 particles (50 mm2 of the cut). Whole blocks stay."""
     p = r["pos"][-1].astype(float)
     attached = np.unique(r["lab"][(ix < 4) | (ix >= NX - 4)])
-    gone = ~np.isin(r["lab"], attached) & ((np.abs(p[:, 1] - X[:, 1]) > 1.5e-3) | (p[:, 1] < 0) | (p[:, 1] > HT))
-    keep = ~gone
+    free = ~np.isin(r["lab"], attached)
+    gone = free & ((np.abs(p[:, 1] - X[:, 1]) > 1.5e-3) | (p[:, 1] < 0) | (p[:, 1] > HT))
+    _, inv, count = np.unique(r["lab"], return_inverse=True, return_counts=True)
+    keep = ~(gone | (free & (count[inv] < 200)))
     h = DX / 5
     xs = 0.09
     W, H = int(xs / h), int(HT / h)

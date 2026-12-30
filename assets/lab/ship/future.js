@@ -194,6 +194,7 @@
 
       const scenes = {};
       const tall = () => root.innerHeight > root.innerWidth;
+      const short = () => root.innerHeight < 500;                  // a phone held sideways
       let env = null, hall = null, model = null, gyr = null, crk = null;
 
       /* ---------- shared pieces ---------- */
@@ -312,7 +313,8 @@
         for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const x = (i + (j & 1) * 0.5) * 0.291, y = j * 0.252; if (Math.abs(x) < W / 2 - 0.12 && Math.abs(y) < H / 2 - 0.13) spots.push([x, y]); }
         const tm = new T.InstancedMesh(hex, std(0x0d0c0d, 0.25, 0.42), spots.length), q = new T.Object3D(), rn = K.rng(4);
         spots.forEach(([x, y], i) => { const a = x / R; q.position.set(Math.sin(a) * R, y, Math.cos(a) * R - R); q.rotation.set((rn() - 0.5) * 0.03, a + (rn() - 0.5) * 0.03, 0); q.updateMatrix(); tm.setMatrixAt(i, q.matrix); tm.setColorAt(i, new T.Color().setScalar(0.75 + rn() * 0.6)); });
-        tiles.add(tm);
+        tiles.add(tm, slab(0.012, std(0x3a302a, 0.1, 0.9, { envMapIntensity: 0.1 })));
+        tm.position.z = 0.04;
         add("tile", tiles, 0.08);
         return { s, items, W, H };
       }
@@ -437,56 +439,64 @@
           vertexShader: "out vec3 n, e; void main(){ vec4 q = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; e = -q.xyz; gl_Position = projectionMatrix * q; }",
           fragmentShader: "in vec3 n, e; out vec4 o; void main(){ float f = 1. - abs(dot(normalize(n), normalize(e))); o = vec4(vec3(.012, .03, .06) * (.12 + 1.3 * f * f * f), 1.); }" }));
         g.add(skin);
-        return { s, g, unit, atoms: n * nc };
+        return { s, g, unit, atoms: n * nc, fog: [[sa.m, sb.m], -2, 3] };
       }
 
       /* ---------- 5. the hexagons and their electrons ---------- */
+      /* the density of one repeating block of the flat sheet (2.46 x 4.26 angstrom, four atoms), worked out once:
+         r atomic cores, g the bonds, b the pi clouds above and below */
+      function densityCell() {
+        const D = 1.42, W = D * Math.sqrt(3), H = 3 * D, Z = 1.5, nx = 32, ny = 56, nz = 40;
+        const atoms = [[0, 0], [0, D], [W / 2, 1.5 * D], [W / 2, 2.5 * D]], bonds = [], wrap = (d, p) => d - p * Math.round(d / p);
+        for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+          const dx = wrap(atoms[j][0] - atoms[i][0], W), dy = wrap(atoms[j][1] - atoms[i][1], H);
+          for (const ex of Math.abs(Math.abs(dx) - W / 2) < 1e-6 ? [dx, -dx] : [dx]) if (Math.abs(Math.hypot(ex, dy) - D) < 0.01) bonds.push([atoms[i][0] + ex / 2, atoms[i][1] + dy / 2, ex / D, dy / D]);
+        }
+        const data = new Uint8Array(nx * ny * nz * 4);
+        for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+          const x = (i + 0.5) / nx * W, y = (j + 0.5) / ny * H, z = (k + 0.5) / nz * 2 * Z - Z, o = 4 * (i + nx * (j + ny * k));
+          let core = 0, bond = 0, pi = 0;
+          for (const [ax, ay] of atoms) { const dx = wrap(x - ax, W), dy = wrap(y - ay, H), d2 = dx * dx + dy * dy + z * z; core += Math.exp(-d2 / 0.045) + 0.1 * Math.exp(-d2 / 0.3); pi += (z / 0.62) ** 2 * Math.exp(-d2 / 0.42); }
+          for (const [mx, my, tx, ty] of bonds) { const dx = wrap(x - mx, W), dy = wrap(y - my, H), al = dx * tx + dy * ty, ac = dx * dx + dy * dy + z * z - al * al; bond += Math.exp(-al * al / 0.2 - ac / 0.085); }
+          data[o] = Math.min(255, core * 230); data[o + 1] = Math.min(255, bond * 230); data[o + 2] = Math.min(255, pi * 500); data[o + 3] = 255;
+        }
+        const t = new T.Data3DTexture(data, nx, ny, nz);
+        t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = T.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+        return { t, size: new V3(W, H, 2 * Z), bonds: bonds.length };
+      }
       function buildAtoms() {
         const s = new T.Scene(); studio(s, { amb: 0.1 });
-        /* units: angstrom. A round patch of the sheet; density is added up in the shader from the nearest atoms */
-        const u = { uT: { value: 0 }, uCam: { value: new V3() }, uSteps: { value: K.tier ? 90 : 50 }, uJit: { value: 0 }, uShake: { value: 0.045 } };
+        /* units: angstrom. A round patch of the sheet; the shader reads the density and warps it for the thermal motion */
+        const cell = densityCell();
+        const u = { uT: { value: 0 }, uCam: { value: new V3() }, uSteps: { value: K.tier ? 56 : 32 }, uJit: { value: 0 }, uShake: { value: 0.055 }, uD: { value: cell.t }, uS: { value: cell.size } };
         const m = K.mat({ transparent: true, depthWrite: false, side: T.BackSide, uniforms: u, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
           vertexShader: "out vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-          fragmentShader: `precision highp float; in vec3 p; out vec4 o; uniform vec3 uCam; uniform float uT, uJit, uShake; uniform int uSteps;
-            const float D = 1.42; const vec2 A1 = vec2(2.4595, 0.), A2 = vec2(1.22975, 2.13);
-            vec2 shake(vec2 q){ float h = dot(q, vec2(1.71, 2.93)); return uShake * vec2(sin(uT * 3.1 + h) + sin(uT * 1.7 + h * 2.3), sin(uT * 2.6 + h * 1.9) + sin(uT * 3.7 + h * .7)) * .5; }
-            float lift(vec2 q){ return uShake * 1.6 * sin(q.x * .55 + uT * 1.3) * sin(q.y * .47 - uT * 1.1) + .06 * sin(q.x * .31 + q.y * .22); }
-            /* x: core, y: bond, z: pi cloud */
-            vec3 dens(vec3 x){
-              float j0 = floor(x.y / A2.y + .5), i0 = floor((x.x - j0 * A2.x) / A1.x + .5); vec3 r = vec3(0.);
-              for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) {
-                vec2 c = (i0 + float(di)) * A1 + (j0 + float(dj)) * A2;
-                if (length(c) > 9.) continue;
-                vec2 a = c + shake(c);
-                vec2 b = c + vec2(0., D); b += shake(b);
-                for (int s = 0; s < 2; s++) { vec2 q = s == 0 ? a : b; vec3 d = x - vec3(q, lift(q)); float d2 = dot(d, d);
-                  r.x += exp(-d2 / .045); float z = d.z / .62; r.z += z * z * exp(-d2 / .42); r.x += .1 * exp(-d2 / .3); }
-                /* the three bonds of the lower atom */
-                for (int k = 0; k < 3; k++) { vec2 n = k == 0 ? vec2(0., D) : k == 1 ? vec2(D * .866, -D * .5) : vec2(-D * .866, -D * .5);
-                  vec2 e = a + n + shake(c + n); if (length(c + n) > 10.) continue; vec2 m = (a + e) * .5, t = normalize(e - a); vec3 d = x - vec3(m, lift(m));
-                  float along = dot(d.xy, t), across = dot(d, d) - along * along; r.y += exp(-along * along / .2 - across / .085); }
-              }
-              return r; }
+          fragmentShader: `precision highp float; precision highp sampler3D; in vec3 p; out vec4 o; uniform sampler3D uD; uniform vec3 uCam, uS; uniform float uT, uJit, uShake; uniform int uSteps;
             void main(){
               vec3 rd = normalize(p - uCam);
-              float t0 = (1.5 - uCam.z) / rd.z, t1 = (-1.5 - uCam.z) / rd.z; float a = max(0., min(t0, t1)), b = max(t0, t1);
+              float t0 = (1.4 - uCam.z) / rd.z, t1 = (-1.4 - uCam.z) / rd.z; float a = max(0., min(t0, t1)), b = max(t0, t1);
               float dt = min((b - a) / float(uSteps), .5); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uJit);
               vec3 col = vec3(0.); float tr = 1.;
               for (int i = 0; i < uSteps; i++) {
-                float t = a + (float(i) + j) * dt; if (t > b) break; vec3 x = uCam + rd * t; float R = length(x.xy); if (R > 10.5) continue;
-                float fade = smoothstep(9.6, 5.5, R); vec3 r = dens(x);
+                float t = a + (float(i) + j) * dt; if (t > b) break; vec3 x = uCam + rd * t; float R = length(x.xy); if (R > 9.6) continue;
+                float fade = smoothstep(9.6, 5.5, R);
+                vec3 w = x;
+                w.xy += uShake * vec2(sin(x.y * 2.1 + uT * 3.1) + sin(x.x * 1.3 - uT * 1.7), sin(x.x * 1.9 - uT * 2.6) + sin(x.y * 1.1 + uT * 3.7)) * .5;
+                w.z -= uShake * 1.6 * sin(x.x * .55 + uT * 1.3) * sin(x.y * .47 - uT * 1.1) + .06 * sin(x.x * .31 + x.y * .22);
+                if (abs(w.z) > .5 * uS.z) continue;
+                vec3 r = texture(uD, w / uS + vec3(0., 0., .5)).rgb * vec3(1.11, 1.11, .51);
                 /* shells: the light gathers where the density crosses a level, like thin glass skins */
                 float all = r.x * .5 + r.y * .55 + r.z * .9;
                 float sh = exp(-pow((all - .24) / .055, 2.)), in1 = exp(-pow((all - .62) / .09, 2.));
-                vec3 e = vec3(.02, .09, .25) * r.z * 1.3 + vec3(1.3, .48, .12) * r.y * r.y * 1.9 + vec3(.07, .24, .55) * sh * 1.5 + vec3(.9, .5, .25) * in1 * .8 + vec3(5., 3.6, 2.4) * pow(r.x, 3.);
+                vec3 e = vec3(.02, .09, .25) * r.z * 1.3 + vec3(1.3, .48, .12) * r.y * r.y * 1.9 + vec3(.07, .24, .55) * sh * 1.5 + vec3(.9, .5, .25) * in1 * .8 + vec3(5., 3.6, 2.4) * r.x * r.x * r.x;
                 float k = (sh * .7 + in1 * .8 + r.y * .5 + r.x * 1.2) * fade;
-                col += tr * e * fade * dt * 1.5; tr *= exp(-k * dt * 1.6); if (tr < .02) break; }
+                col += tr * e * fade * dt * 1.05; tr *= exp(-k * dt * 1.6); if (tr < .02) break; }
               o = vec4(col, 1. - tr); }` });
-        const box = new T.Mesh(new T.BoxGeometry(22, 22, 3), m); box.frustumCulled = false;
+        const box = new T.Mesh(new T.BoxGeometry(20, 20, 2.8), m); box.frustumCulled = false;
         const inv = new T.Matrix4();
         box.onBeforeRender = (r, sc, cam) => { u.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(box.matrixWorld).invert()); u.uJit.value = K.jitter(); };
         const g = new T.Group(); g.add(box); g.scale.setScalar(0.34); g.rotation.x = -0.78; s.add(g);
-        return { s, g, u };
+        return { s, g, u, bonds: cell.bonds };
       }
 
       /* ---------- 6. the crystal of titanium gold, and what it is mistaken for ---------- */
@@ -503,7 +513,7 @@
         /* metallic radius about 1.45 angstrom for both, on a cell of 5.1 */
         const rad = a * 1.45 / 5.097;
         const core = new T.InstancedMesh(new T.IcosahedronGeometry(1, 3), std(0xffffff, 1, 0.28), at.length), o = new T.Object3D(), col = new T.Color();
-        const sh = clouds(at.length, { k: 0.6, core: 0.1, shake: 0.008, near: 4.5, far: 9 });
+        const sh = clouds(at.length, { k: 0.2, core: 0.1, shake: 0.008, near: 4.5, far: 9 });
         at.forEach(([x, y, z, gold], i) => {
           o.position.set(x, y, z); o.scale.setScalar(rad * (gold ? 0.55 : 0.4)); o.updateMatrix(); core.setMatrixAt(i, o.matrix);
           core.setColorAt(i, col.setRGB(...(gold ? [1.0, 0.66, 0.2] : [0.36, 0.38, 0.45])));
@@ -534,7 +544,7 @@
         const shank = new T.Mesh(new T.CylinderGeometry(0.135, 0.135, 0.35, 48).rotateZ(PI / 2), std(0x77797d, 1, 0.3)); shank.position.x = -0.67;
         drill.add(new T.Mesh(twist, gold), shank);
         things.add(table, bead, drill);
-        return { s, g, things, atoms: at.length };
+        return { s, g, things, atoms: at.length, fog: [[sh.m, sb.m], -1.6, 3] };
       }
 
       /* ---------- 7. two cracks ---------- */
@@ -543,8 +553,8 @@
         const make = (key) => {
           const d = crk[key], g = new T.Group(); s.add(g);
           const unit = 2.5 / d.W;                                  // graphene in nm, the model crystal in its spacing
-          const atoms = clouds(d.n, { k: key === "g" ? 0.55 : 0.8, core: key === "g" ? 0.6 : 0.45 });
-          const bonds = key === "g" ? sticks(d.bond.length / 2, 0.0036) : null;
+          const atoms = clouds(d.n, { k: key === "g" ? 0.22 : 0.6, core: key === "g" ? 0.9 : 0.5 });
+          const bonds = key === "g" ? sticks(d.bond.length / 2, 0.0042) : null;
           if (bonds) g.add(bonds.mesh);
           g.add(atoms.mesh);
           return { key, d, g, unit, atoms, bonds, xy: new Float32Array(d.n * 2), shown: -1 };
@@ -557,11 +567,12 @@
         part.shown = fi;
         const q = d.q, xy = part.xy, o = fi * d.n * 2, u = part.unit * d.span / 32000;
         for (let i = 0; i < d.n * 2; i++) xy[i] = q[o + i] * u;
-        const r = part.key === "g" ? 0.026 : 0.03;
+        const r = part.key === "g" ? 0.019 : 0.024;
         for (let i = 0; i < d.n; i++) {
           part.atoms.at.setXYZ(i, xy[i * 2], xy[i * 2 + 1], 0);
           if (part.key === "m") {
-            const lost = d.lost[fi * d.n + i];
+            /* the rows held by the grips have lost neighbours only because they are the edge of the model */
+            const y0 = q[i * 2 + 1] * d.span / 32000, lost = Math.abs(y0) > d.H / 2 - 2.6 ? 0 : d.lost[fi * d.n + i];
             const c = lost === 0 ? [0.11, 0.14, 0.19] : lost === 1 ? [0.95, 0.5, 0.1] : lost === 2 ? [1.1, 0.24, 0.06] : [1.4, 0.12, 0.08];
             part.atoms.col.setXYZW(i, c[0], c[1], c[2], r * (lost ? 1.25 : 1));
           } else part.atoms.col.setXYZW(i, 0.16, 0.2, 0.28, r);
@@ -605,7 +616,7 @@
         let x0 = 8, y0 = 54, x1 = w - 8, y1 = h - 8;
         if (p) { if (tall()) y1 = Math.min(y1, p.top - 6); else x1 = Math.min(x1, p.left - 8); }
         if (cap) y1 = Math.min(y1, cap.top - 4);
-        if (h < 500) y0 = 40;
+        if (h < 500) y0 = 56;
         return { x: x0, y: y0, w: Math.max(200, x1 - x0), h: Math.max(160, y1 - y0) };
       }
       let drawnChart = "";
@@ -647,8 +658,9 @@
           g2.setLineDash([7, 5]); g2.beginPath(); g2.moveTo(L0, Y(m.s)); g2.lineTo(L0 + pw, Y(m.s)); g2.stroke(); g2.setLineDash([]);
           g2.lineWidth = 3.6; curve(m);
           g2.fillStyle = COL[st.mat]; g2.textAlign = "left"; g2.font = "600 11.5px system-ui, sans-serif";
-          g2.fillText(say(L("liên kết", "bonds")) + " " + press(m.bond), L0 + 6, Y(m.bond) - 4);
-          if (m.s < m.bond * 0.7) g2.fillText(say(L("mẫu đã thử ", "tested piece ")) + size(m.big), L0 + 6, Y(m.s) - 4);
+          const by = Y(m.bond), under = by < T0 + 14;
+          g2.fillText(say(L("liên kết", "bonds")) + " " + press(m.bond), L0 + 6, under ? by + 13 : by - 4);
+          if (m.s < m.bond * 0.7) g2.fillText(say(L("mẫu đã thử ", "tested piece ")) + size(m.big), L0 + 6, under && Y(m.s) - by < 30 ? Y(m.s) + 13 : Y(m.s) - 4);
         }
         /* the cursor */
         g2.strokeStyle = "rgba(255,255,255,.75)"; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(X(st.la), T0); g2.lineTo(X(st.la), T0 + ph); g2.stroke();
@@ -741,6 +753,7 @@
           if (!st.out && st.inT < 1) { st.inT = Math.min(1, st.inT + dt / (calm.matches ? 0.25 : 0.9)); const e = 1 - st.inT; dive = 1 + 0.55 * e * e * e; dark = e * e; }
           if (st.journey >= 0 && !st.out) { st.jt += dt; if (st.jt > 4.2) { st.jt = 0; st.journey++; if (st.journey >= JOURNEY.length) st.journey = -1; else go(JOURNEY[st.journey], true); } }
           const v = st.view, sc = scene(v), tl = tall(), drift = calm.matches ? 0 : 1;
+          S.bloom = v === "crack" || v === "atoms" ? 0.03 : 0.06; S.expo = v === "tank" ? 0.82 : 1;
           S.cur = sc.s;
           veil.material.uniforms.uA.value = v === "chart" && !st.out && st.inT >= 1 ? 0.55 : dark;
           veil.renderOrder = v === "chart" && !st.out && st.inT >= 1 ? 9 : 20;
@@ -755,26 +768,26 @@
           } else if (v === "layers") {
             st.open = Math.min(1, st.open + dt / (calm.matches ? 0.01 : 3.2));
             const e = st.open * st.open * (3 - 2 * st.open);
+            /* fanned like cards so that a strip of every layer shows: sideways on a wide screen, stepped down on a tall one */
             sc.items.forEach((it, i) => {
-              const lead = Math.max(0, Math.min(1, e * 1.5 - (4 - i) * 0.12));
-              it.hinge.rotation.y = -lead * (0.2 + i * 0.07);
-              it.hinge.position.x = -sc.W / 2 + lead * (i - 2) * (tl ? 0.3 : 0.56);
-              it.hinge.position.z = (i - 2) * 0.085 + lead * (i - 2) * 0.2;
+              const lead = Math.max(0, Math.min(1, e * 1.5 - (4 - i) * 0.12)), k = (i - 2) * lead;
+              it.hinge.rotation.y = -lead * (tl ? 0.1 : 0.2);
+              it.hinge.position.set(-sc.W / 2 + k * (tl ? 0.36 : 0.9), tl ? -k * 0.66 : 0, (i - 2) * 0.085 + k * (tl ? 0.3 : 0.22));
             });
-            at = [tl ? 0 : -0.1, 0, 0.3]; dist = tl ? 8.6 : 7.4; yaw = 0.52 + Math.sin(t * 0.11) * 0.07 * drift; pitch = 0.2; fov = 36; dofRange = 1.3; dofAmt = 0.008;
+            at = [0, tl ? 0.22 : 0, 0.1]; dist = tl ? 5.8 : 8.6; yaw = (tl ? 0.3 : 0.36) + Math.sin(t * 0.11) * 0.05 * drift; pitch = 0.16; fov = 36; dofRange = 2; dofAmt = 0.006;
           } else if (v === "weave" || v === "chart") {
             at = [0, 0, 0]; dist = v === "chart" ? 6 : 4.8; yaw = 0.35 + Math.sin(t * 0.07) * 0.12 * drift; pitch = 0.2; fov = 34; dofRange = 0.35; dofAmt = 0.02;
             if (v === "weave") sc.g.rotation.z = 0.32 + st.clock * 0.008;
           } else if (v === "gyroid") {
             sc.g.rotation.set(0.42, 0.62 + st.clock * 0.05, 0.05);
-            at = [0, 0, 0]; dist = tl ? 9.4 : 9.6; pitch = 0.06; fov = 38; dofRange = 0.9; dofAmt = 0.014;
+            at = [0, 0, 0]; dist = tl ? 5.6 : 9.6; pitch = 0.06; fov = 38; dofRange = 0.9; dofAmt = 0.014;
           } else if (v === "atoms") {
             sc.u.uT.value = st.clock; sc.g.rotation.z = 0.12 + Math.sin(st.clock * 0.05) * 0.3;
-            at = [0, 0, 0]; dist = 3.9; yaw = 0; pitch = 0.04; fov = 36; dofAmt = 0; max = 30;
+            at = [0, 0, 0]; dist = tl ? 5.4 : 5.6; yaw = 0; pitch = 0.04; fov = 36; dofAmt = 0; max = 30;
           } else if (v === "crystal") {
             sc.g.rotation.set(0.12, 0.5 + st.clock * 0.07, 0);
-            if (tl) { sc.g.position.set(0, 0.55, 0); sc.things.position.set(0, -1.75, 0.2); sc.things.scale.setScalar(0.92); at = [0, -0.25, 0]; dist = 6.4; }
-            else { sc.g.position.set(-0.72, 0.05, 0); sc.things.position.set(1.72, -0.45, 0.2); sc.things.scale.setScalar(0.82); at = [0.35, 0, 0]; dist = 6.0; }
+            if (tl) { sc.g.position.set(0, 0.8, 0); sc.things.position.set(0, -2.15, 0.2); sc.things.scale.setScalar(1.05); at = [0, -0.35, 0]; dist = 5.8; }
+            else { sc.g.position.set(-1.05, 0.05, 0); sc.things.position.set(1.65, -0.45, 0.2); sc.things.scale.setScalar(0.9); at = [0.2, 0, 0]; dist = short() ? 8.8 : 7.4; }
             yaw = Math.sin(t * 0.09) * 0.08 * drift; pitch = 0.22; fov = 34; dofRange = 1.0; dofAmt = 0.01;
           } else if (v === "crack") {
             const [a, b] = sc.parts;
@@ -785,29 +798,31 @@
             crackFrame(a, k < 0.4 ? k / 0.4 * 13 : 13 + (k - 0.4) / 0.6 * (a.d.frames - 14));
             crackFrame(b, k * (b.d.frames - 1));
             st.frame = k;
-            at = [0, 0, 0]; dist = tl ? 6.6 : 6.3; yaw = 0; pitch = 0; fov = 36; dofAmt = 0;
+            at = [0, short() ? 0.2 : 0, 0]; dist = tl ? 5.7 : short() ? 6.8 : 6.3; yaw = 0; pitch = 0; fov = 36; dofAmt = 0;
           }
           view({ at, dist: dist * dive, yaw, pitch, fov, min: min, max, floor });
           if (cam) {
-            S.dof.focus = cam.position.distanceTo(tags[6].set(...at)); S.dof.range = dofRange; S.dof.amount = K.tier && v !== "chart" ? dofAmt : 0;
+            S.dof.focus = cam.position.distanceTo(tags[6].set(...at));
+            /* depth haze follows the eye, wherever the screen's shape puts it */
+            if (sc.fog) for (const m of sc.fog[0]) m.uniforms.uFog.value.set(S.dof.focus + sc.fog[1], S.dof.focus + sc.fog[2]); S.dof.range = dofRange; S.dof.amount = K.tier && v !== "chart" ? dofAmt : 0;
             sc.s.updateMatrixWorld();
             const settled = !st.out && st.inT > 0.7;
             if (v === "chart") {
               const r = freeRect(), w = root.innerWidth, h = root.innerHeight;
-              drawChart(r);
+              S.bloom = 0; drawChart(r);
               /* lab.js shifts the whole picture by a view offset; a quad given in screen terms is not moved by it */
               chartU.uRect.value.set((r.x + r.w / 2) / w * 2 - 1, 1 - (r.y + r.h / 2) / h * 2, r.w / w, r.h / h); chartU.uAsp.value = w / h;
             } else if (settled) {
               if (v === "tank") { tag(0, null, ...sc.at(0.5, 1.02).toArray(), L("Mảng vỏ sắp mở ra", "The patch we will open")); tag(1, null, Math.sin(PATCH.phi) * 4.6, 7.6, Math.cos(PATCH.phi) * 4.6, L("Vách bình: thép 9 m", "Tank wall: 9 m of steel")); }
               else if (v === "layers" && st.open > 0.9) {
                 const text = { tile: L("Gạch nóng (bụng tàu)", "Hot tiles (belly)"), felt: L("Bông cách nhiệt", "Felt"), wrap: L("Sợi quấn chịu kéo", "Wound fibre"), core: L("Lõi mạng chống oằn", "Lattice core"), liner: L("Vách kim loại dai, giữ ôxy", "Tough metal, holds oxygen") };
-                sc.items.forEach((it, i) => tag(i, it.inner, sc.W * (0.42 - i * 0.012), -sc.H * 0.54 + i * 0.0 + (i % 2 ? sc.H * 1.08 : 0), 0.05, text[it.key]));
+                sc.items.forEach((it, i) => tag(i, it.inner, tl ? -sc.W * 0.12 : -sc.W / 2 + 0.4, tl ? sc.H / 2 - 0.2 : sc.H * (i % 2 ? 1 : -1) * (short() ? 0.36 : 0.55), 0.06, text[it.key]));
               } else if (v === "weave") { tag(0, sc.g, 0, 0.68, 0.14, L("Bó sợi: hàng nghìn sợi mảnh", "A tow: thousands of filaments")); tag(1, sc.g, -0.7, -0.6, 0.14, L("Vết nứt khó nhảy sang sợi bên", "A crack can hardly jump to the next")); }
-              else if (v === "gyroid") { tag(0, sc.g, 0, 1.9, 0, L("Một tờ graphene uốn thành gyroid", "One sheet of graphene bent into a gyroid")); tag(1, sc.g, 1.6, -1.4, 1.2, L("Vòng năm, sáu, bảy nguyên tử", "Rings of five, six and seven")); }
-              else if (v === "atoms") { tag(0, sc.g, 0, 0, 0.5, L("Nguyên tử cacbon", "A carbon atom")); tag(1, sc.g, 1.23, 0.71, 0.3, L("Liên kết: đám electron chung", "A bond: shared electrons")); tag(2, sc.g, -3.69, -1.42, 0.6, L("Đám π trên và dưới tờ", "π clouds above and below")); }
+              else if (v === "gyroid") { tag(0, null, 0, 1.9, 0, L("Một tờ graphene uốn thành gyroid", "One sheet of graphene bent into a gyroid")); tag(1, null, tl ? 0 : 1.6, tl ? -1.6 : -1.4, 1.2, L("Vòng năm, sáu, bảy nguyên tử", "Rings of five, six and seven")); }
+              else if (v === "atoms") { tag(0, sc.g, 0, 0, 0.5, L("Nguyên tử cacbon", "A carbon atom")); tag(1, sc.g, 0.615, 1.78, 0.2, L("Liên kết: đám electron chung", "A bond: shared electrons")); tag(2, sc.g, -2.46, -2.84, 0.6, L("Đám π trên và dưới tờ", "π clouds above and below")); }
               else if (v === "crystal") {
-                tag(0, sc.g, 1.15, 1.15, 1.15, L("Vàng (ở góc và tâm ô)", "Gold (corners and centre)")); tag(1, sc.g, -0.575, 1.15, 0, L("Chuỗi titan", "Chains of titanium"));
-                tag(2, sc.things, -0.62, 0.22, 0, L("Titan vàng: màu xám", "Titanium gold: grey")); tag(3, sc.things, 0.6, 0.1, 0.05, L("Mũi khoan phủ TiN: chỉ có màu vàng", "TiN-coated drill: only gold-coloured"));
+                tag(0, sc.g, 0, 1.15, 1.15, L("Vàng (ở góc và tâm ô)", "Gold (corners and centre)")); tag(1, sc.g, -0.575, 1.15, 0, L("Chuỗi titan", "Chains of titanium"));
+                tag(2, sc.things, -0.62, tall() || short() ? -0.62 : 0.22, 0, L("Titan vàng: màu xám", "Titanium gold: grey")); tag(3, sc.things, 0.6, tall() || short() ? -0.95 : 0.1, 0.05, L("Mũi khoan phủ TiN: chỉ có màu vàng", "TiN-coated drill: only gold-coloured"));
               } else if (v === "crack") {
                 tag(0, sc.parts[0].g, 0, 1.08, 0, L("Graphene: nứt thẳng một mạch", "Graphene: the crack runs straight")); tag(1, sc.parts[1].g, 0, 1.08, 0, L("Kim loại: trượt, làm cùn mũi nứt", "Metal: slips, blunting the tip"));
               }
@@ -818,7 +833,7 @@
         },
         legend() {
           const v = st.view;
-          if (!WIDE[v] || tall()) return null;
+          if (!WIDE[v] || tall() || short()) return null;
           /* where this view sits between ten metres and a tenth of a nanometre */
           const p = Math.max(0, Math.min(100, (1.3 - Math.log10(WIDE[v])) / 11.3 * 100));
           return { title: L("Bề ngang: " + size(WIDE[v]), "Across: " + size(WIDE[v])), css: `linear-gradient(90deg, #4a5570 0 ${p - 1.5}%, #ffd27a ${p - 1.5}% ${p + 1.5}%, #222a3c ${p + 1.5}% 100%)`, ticks: ["10 m", "1 mm", "0,1 nm"] };

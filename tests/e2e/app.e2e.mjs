@@ -6313,6 +6313,14 @@ test("SKY-234: the watch fades everything but one line, comes back at a touch, a
   }
 });
 
+// With the watch set to begin after two idle seconds, a slow machine may see it begin again before the tap lands:
+// wake the cockpit and tap, until the tap has landed.
+const tapAwake = async (page, sel) => {
+  for (let i = 0; ; i++) {
+    await page.keyboard.press("Shift");
+    try { return await page.tap(sel, { timeout: 1800 }); } catch (e) { if (i > 40 || e.name !== "TimeoutError") throw e; }
+  }
+};
 test("SKY-234: the watch begins by itself, ends at any input, and a watching device may watch too", { skip, timeout: 900000 }, async () => {
   const srv = await voyageApi(), browser = await chromium.launch();
   try {
@@ -6326,12 +6334,12 @@ test("SKY-234: the watch begins by itself, ends at any input, and a watching dev
     assert.equal(await page.isVisible("#leave"), false);
     await page.waitForSelector("footer", { state: "visible" });
     // never over a dialog
-    await page.tap("#logButton");
+    await tapAwake(page, "#logButton");
     await page.waitForTimeout(4000);
     assert.equal(await watching234(page), false);
     await page.click("#voyageLog .close");
     // switched off in the settings
-    await page.tap("#options");
+    await tapAwake(page, "#options");
     await page.tap("#autoWatch");
     await page.click("#settings .close");
     await page.waitForTimeout(4000);

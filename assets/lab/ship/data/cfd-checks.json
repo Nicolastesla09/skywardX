@@ -1,0 +1,142 @@
+{
+ "blunt": [
+  {
+   "shape": "cylinder",
+   "mach": 3,
+   "cells_per_radius": 16,
+   "standoff": 0.7188,
+   "billig": 0.6485,
+   "pitot_ratio": 0.996
+  },
+  {
+   "shape": "cylinder",
+   "mach": 3,
+   "cells_per_radius": 32,
+   "standoff": 0.707,
+   "billig": 0.6485,
+   "pitot_ratio": 0.9993
+  },
+  {
+   "shape": "cylinder",
+   "mach": 6,
+   "cells_per_radius": 16,
+   "standoff": 0.4688,
+   "billig": 0.4395,
+   "pitot_ratio": 0.9907
+  },
+  {
+   "shape": "cylinder",
+   "mach": 6,
+   "cells_per_radius": 32,
+   "standoff": 0.457,
+   "billig": 0.4395,
+   "pitot_ratio": 0.9966
+  },
+  {
+   "shape": "cylinder",
+   "mach": 6,
+   "cells_per_radius": 48,
+   "standoff": 0.4531,
+   "billig": 0.4395,
+   "pitot_ratio": 0.9957
+  },
+  {
+   "shape": "cylinder",
+   "mach": 12,
+   "cells_per_radius": 32,
+   "standoff": 0.4062,
+   "billig": 0.3987,
+   "pitot_ratio": 0.9935
+  },
+  {
+   "shape": "sphere",
+   "mach": 3,
+   "cells_per_radius": 24,
+   "standoff": 0.2188,
+   "billig": 0.205,
+   "pitot_ratio": 0.9933
+  },
+  {
+   "shape": "sphere",
+   "mach": 6,
+   "cells_per_radius": 16,
+   "standoff": 0.1484,
+   "billig": 0.1565,
+   "pitot_ratio": 1.331
+  },
+  {
+   "shape": "sphere",
+   "mach": 6,
+   "cells_per_radius": 24,
+   "standoff": 0.1562,
+   "billig": 0.1565,
+   "pitot_ratio": 0.9677
+  },
+  {
+   "shape": "sphere",
+   "mach": 6,
+   "cells_per_radius": 32,
+   "standoff": 0.1523,
+   "billig": 0.1565,
+   "pitot_ratio": 0.9858
+  },
+  {
+   "shape": "sphere",
+   "mach": 12,
+   "cells_per_radius": 24,
+   "standoff": 0.1354,
+   "billig": 0.1463,
+   "pitot_ratio": 1.0067
+  }
+ ],
+ "grid": [],
+ "cone": [
+  {
+   "mach": 2,
+   "cells_per_radius": 16,
+   "cp": 0.3257,
+   "taylor_maccoll": 0.3257,
+   "shock_deg": 37.8
+  },
+  {
+   "mach": 2,
+   "cells_per_radius": 24,
+   "cp": 0.3257,
+   "taylor_maccoll": 0.3257,
+   "shock_deg": 37.8
+  },
+  {
+   "mach": 3,
+   "cells_per_radius": 16,
+   "cp": 0.2853,
+   "taylor_maccoll": 0.2844,
+   "shock_deg": 29.62
+  },
+  {
+   "mach": 3,
+   "cells_per_radius": 24,
+   "cp": 0.2842,
+   "taylor_maccoll": 0.2844,
+   "shock_deg": 29.62
+  }
+ ],
+ "gas": {
+  "mach": 20,
+  "density_ratio": 14.53,
+  "ideal_density_ratio": 5.93,
+  "T2": 6305,
+  "standoff_scaled": 0.1592,
+  "grids": [
+   {
+    "cells_per_radius": 48,
+    "standoff": 0.1562,
+    "pitot_ratio": 0.9826
+   },
+   {
+    "cells_per_radius": 96,
+    "standoff": 0.1562,
+    "pitot_ratio": 0.9885
+   }
+  ]
+ }
+}

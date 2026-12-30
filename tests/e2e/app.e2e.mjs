@@ -5148,6 +5148,28 @@ test("SKY-228: the way back to the star screen is in sight everywhere", { skip, 
   } finally { await browser.close(); await srv.close(); }
 });
 
+/* SKY-229: every station of the spacecraft workshop opens from its tab, in both languages, with its words and its story. */
+for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) test("SKY-229: the seven stations of the spacecraft workshop run at " + w + "x" + h, { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" }), bad = []; page.setDefaultTimeout(240000);
+    page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error") bad.push(m.text().slice(0, 300)); });
+    await page.goto(base + "lab.html?low&exp=ship"); await page.waitForFunction(() => window.LAB && window.LAB.S.ready === "ship");
+    const ids = await page.$$eval("#stations [data-station]", (b) => b.map((e) => e.dataset.station)); assert.deepEqual(ids, ["anatomy", "material", "future", "fea", "cfd", "heal", "make"]);
+    for (const lang of ["vi", "en"]) {
+      if (lang === "en") { await page.click("#btn-more"); await page.click("#lang"); await page.keyboard.press("Escape"); }
+      for (const id of ids) {
+        await page.evaluate((i) => document.querySelector(`#stations [data-station="${i}"]`).click(), id); const at = [w, h, lang, id].join(" ");
+        await page.waitForFunction((i) => window.LAB.S.ready === "ship" && window.LAB.S.set.state.station === i && window.LAB.S.set.stations.get() === i && document.querySelector("#ctl button"), id); await page.waitForTimeout(600);
+        const big = await page.textContent("#big"); assert.ok(big.length > 5, at); if (lang === "en") assert.doesNotMatch(big + (await page.textContent("#ctl")), /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệịỉĩọỏốồổỗộớờởỡợụủũứừửữựỳỵỷỹ]/i, at);
+        const m = await page.evaluate(() => { const r = [...document.querySelectorAll("#ctl button")].find((b) => /Nghe kể chuyện|Hear the story/.test(b.textContent)).getBoundingClientRect(), p = document.getElementById("panel").getBoundingClientRect(); return { in: r.bottom <= p.bottom + 1 && r.top >= p.top, box: [r.top, r.bottom, p.top, p.bottom], wide: document.documentElement.scrollWidth, small: [...document.querySelectorAll("#panel button, #panel .chk")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent) }; });
+        assert.ok(m.in && m.wide <= w, at + JSON.stringify(m)); assert.deepEqual(m.small, [], at);
+      }
+    }
+    assert.deepEqual(bad, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 /* SKY-226: the four films from the lab's menu and from the tools; captions stay small, the view can be full, nothing is black. */
 test("SKY-226: the life cycles open from the lab's menu; captions fit, full view works, no sampled moment is black", { skip, timeout: 900000 }, async () => {
   const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");

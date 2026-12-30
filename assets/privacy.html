@@ -67,7 +67,7 @@
   <li><b>Camera:</b> the picture is only used to draw stars over the real view. It is not uploaded. A photo leaves the device only when you share or save it.</li>
   <li><b>Voice:</b> the microphone turns on only when you tap 🎤 and turns off when you finish. The app records and stores nothing. The speech service of your browser or phone may, however, send the audio to its maker's servers (for example Google with Chrome).</li>
   <li><b>Birth date and time:</b> yours and those of relatives you add are stored on the device for the daily and astrology readings, and are not synced to your account. A backup file you export contains them.</li>
-  <li><b>Voyages:</b> your journey, its notes and the pictures you take through the glass are stored on the device. The journey file leaves the device only when you save or share it yourself.</li>
+  <li><b>Voyages:</b> your journey, its notes and the pictures you take through the glass are stored on the device. The journey file leaves the device only when you save or share it yourself. Apart from that, the journey is sent to the server only when you are signed in or ask for a code (see "Going on at another device" below).</li>
   <li><b>Settings and error log:</b> stored on the device. The error log is sent only when you send feedback and tick the box to attach it (off by default).</li>
 </ul>
 
@@ -80,6 +80,7 @@
   <li><b>Hosting:</b> the website is served by Cloudflare; like any host it processes your IP address and browser details. <span class="legal">[needs legal confirmation]</span></li>
   <li><b>Feedback:</b> it goes to the SkywardX server and is stored in a Cloudflare D1 database: the kind, your message, your name and email if you fill them in, the language, the time, the view you came from, screen size, browser details and app version. The error log is attached only if you tick it (off by default); e-mails, secrets and coordinates are filtered out of it, but the filter cannot promise to catch everything.</li>
   <li><b>IP address and feedback:</b> no IP address is stored with feedback. The anti-spam limiter keeps a hash of the IP. There is <b>no automatic deletion yet</b> of feedback or of these hashes. <span class="legal">[needs legal confirmation: retention]</span></li>
+  <li><b>Going on at another device:</b> while you are signed in, the Voyage page sends your journey (ship, course, place in the universe, places visited, log and notes; no pictures) to the SkywardX server. One copy per account is kept in Cloudflare D1 until you delete the account. When you ask for a code, a copy is kept for the other device to fetch: a code works once, within 10 minutes; the copy is deleted when the code is used, and expired ones the next time somebody makes a code.</li>
   <li><b>Share links:</b> they carry only the object, the time (UTC) and the view. No location, profile or birth data. A photo names your city only while "Show the place" is on.</li>
 </ul>
 
@@ -88,7 +89,7 @@
   <li>Google sign-in: the server stores your Google identifier, email, name, avatar address, entitlements and sign-in sessions (platform, device name, times).</li>
   <li>To prevent abuse the server records IP addresses in rate-limit counters (sign-in, activation, checkout) and in licence activations. These records are not deleted automatically yet.</li>
   <li>Purchases (when on sale): payment is handled by Google Play, the App Store (through RevenueCat) or a web payment provider. The app does not receive card numbers.</li>
-  <li><b>Delete account</b> in the Account panel removes your profile, sessions and entitlements. Order and licence records of purchases may be kept. <span class="legal">[needs legal confirmation: retention]</span></li>
+  <li><b>Delete account</b> in the Account panel removes your profile, sessions, entitlements and the synced copy of your voyage. Order and licence records of purchases may be kept. <span class="legal">[needs legal confirmation: retention]</span></li>
 </ul>
 
 <h2>Still to add before publishing</h2>

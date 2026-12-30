@@ -1,5 +1,13 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-234 · Ngắm đường dài trong Phòng du hành (bước 3)
+
+- Nút "Ngắm" khi tàu đang đi, hoặc tự bật sau 5 phút không ai chạm (tắt được trong Cài đặt). Giao diện mờ hết, còn một dòng: nơi đến, thời gian còn lại, tốc độ, việc sắp tới. Chạm thì giao diện hiện lại 5 giây.
+- Khung nhìn tự quay chậm giữa đích, đường về và một vòng lướt quanh; ít nhất nửa thời gian nhìn đích. Trên 0,3 tốc độ ánh sáng, phía sau gần như đen thật nên được thay bằng vòng lướt thứ hai, không làm sáng giả. Khi hãm nhanh, khoang lái cũng nhìn sẵn về đích, một lần cho mỗi chuyến.
+- 30 hình một giây (20 khi chạy pin), tự giảm độ nét khi máy chậm, dòng chữ đổi chỗ mỗi phút để không ám màn hình, tuỳ chọn dịu sáng từ 22 giờ tới 6 giờ. Mã: `assets/starflight/watch.mjs`. Kế hoạch: `docs/superpowers/plans/2026-12-30-sky-234-long-watch.md`.
+- Mốc mới trong nhật ký, đều tính ra: mỗi ngày trên tàu (chỉ giữ dòng mới nhất), 100 ngày, từng năm trên tàu và ở Trái Đất, các mốc tốc độ và quãng đường, Mặt Trời mờ khỏi mắt thường, sao đi ngang gần.
+- Chạy thử 5 phút ở chế độ ngắm: bộ nhớ, texture, số phần tử trang không tăng. **Chưa đo trên máy thật:** tốc độ khung hình, nhiệt, điện, một đêm liền, nhận biết pin.
+
 ## SKY-232 · Nút con mắt không còn tắt giọng đọc; bỏ nhãn hành tinh ở mép màn hình
 
 - Trước đây 👁 đóng bảng chứa thanh nghe, `storyDock` không còn chỗ đặt thanh nên tắt giọng. Giờ có chỗ riêng `#imm-story`: tạm dừng và dừng ở góc dưới trái; phụ đề hiện khi bật 🏷 hoặc khi máy không có giọng đọc. Hiện lại giao diện thì bảng cũ mở lại.

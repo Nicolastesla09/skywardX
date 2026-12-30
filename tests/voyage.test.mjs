@@ -329,7 +329,8 @@ test("journey: each event fires once, also those passed while the page was close
   const ids = rest.map((e) => e.id);
   assert.ok(ids.includes("lightyear") && ids.includes("midpoint") && ids.includes("halfc"));
   assert.ok(!ids.some((id) => first.includes(id)), "fired twice");
-  assert.deepEqual([...first, ...ids].sort(), all.map((m) => m.id).sort());
+  // SKY-234: the latest day aboard is told as well, and a star passed (marks() needs the stars for that).
+  assert.deepEqual([...first, ...ids].filter((id) => !id.startsWith("day:")).sort(), marks(course, list).map((m) => m.id).sort());
   assert.ok(rest.every((e) => e.at <= end && e.at > T0 + 14 * DAY * 1000));
   close(again.clocks.ship, course.seconds, 1);
   close(again.clocks.earth, plan(course.length).earth, 1);

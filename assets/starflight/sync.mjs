@@ -44,7 +44,11 @@ function union(first, second) {
     const i = out.findIndex((other, n) => !taken.has(n) && sameEntry(other, row));
     if (i < 0) extra.push(row); else taken.add(i);
   }
-  return [...out, ...extra].map(row => row.e).sort((a, b) => a.at - b.at).slice(-MAX_ENTRIES);
+  const all = [...out, ...extra].sort((a, b) => a.e.at - b.e.at);
+  // Of the days aboard of one voyage only the latest line is kept (journey.mjs).
+  const day = row => row.e.type === "event" && row.e.id?.startsWith("day:");
+  const latest = new Map(all.filter(day).map(row => [Math.round(row.set / TOLERANCE), row]));
+  return all.filter(row => !day(row) || latest.get(Math.round(row.set / TOLERANCE)) === row).map(row => row.e).slice(-MAX_ENTRIES);
 }
 const arrivedOn = (j, c) => !j.course && j.log.some(e => e.type === "arrive" && e.id === c.target.id && e.at >= c.began - TOLERANCE);
 

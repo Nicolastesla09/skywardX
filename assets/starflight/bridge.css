@@ -292,7 +292,7 @@ aside {grid-area:list;display:grid;grid-template-columns:auto minmax(0,1fr);grid
 #watchFacts span {display:block}
 .watch-buttons {display:flex;gap:6px;margin-top:8px}
 .watch-buttons button {flex:1;min-height:44px;font-size:12px;padding:0 8px}
-body.folded #watchBody {display:none}
+body.folded :is(#watchBody,.watch-buttons) {display:none}
 body:has(#away:not([hidden])) :is(#watch,#radio) {visibility:hidden}
 body.voyaging #bearing,body.under-way #instruments,body.voyaging .stick,body.voyaging #reticle {display:none}
 body.folded:not(.voyaging) #watch {bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 56px);width:min(300px,calc(100vw - 2*var(--pad)))}
@@ -383,4 +383,41 @@ body.watching #watch {bottom:calc(var(--foot) + 126px);max-height:calc(100dvh - 
   #helm {right:auto;width:300px;margin:0}
   body.watching footer {left:var(--pad);transform:none}
   body.watching #watch {bottom:var(--foot);max-height:calc(100dvh - var(--foot) - 70px)}
+}
+
+/* SKY-234: the long watch. Everything fades but one quiet line; a touch brings it back for five seconds. */
+#fade {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fade.going {opacity:0;transition:opacity 1.6s ease-in-out}
+#quiet {position:fixed;left:var(--pad);right:var(--pad);bottom:calc(var(--foot) + 8px);margin:0 auto;max-width:900px;pointer-events:none;
+  text-align:center;font-size:14px;line-height:1.6;color:#f4faff;text-shadow:0 1px 4px #000,0 0 10px #000;font-variant-numeric:tabular-nums;
+  opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s,transform 30s linear}
+body.observe:not(.shown) #quiet {opacity:.6;visibility:visible}
+#quiet {width:fit-content;padding:4px 14px;border-radius:14px;background:#02050b99}
+body.observe > :is(header,footer,#watch,#radio,#helm,#instruments,#progress) {transition:opacity .8s,visibility .8s}
+body.observe:not(.shown) {cursor:none}
+body.observe:not(.shown) > :is(header,footer,#watch,#radio,#helm,#instruments,#progress) {opacity:0;visibility:hidden}
+body.observe > :is(#reticle,#bearing,.stick,#scan),body.observe #scan,body.observe #radio {display:none}
+body.night.observe > :is(#space,#fade) {filter:brightness(.5)}
+/* dimmer, but still readable: about 4 to 1 against black */
+body.night.observe #quiet {color:#bcc3ca}
+.watch-buttons {flex-wrap:wrap}
+.watch-buttons button {min-width:104px}
+/* The buttons never scroll away: only what is above them does. */
+#watch {display:flex;flex-direction:column;overflow:hidden}
+.watch-head,.watch-buttons {flex:none}
+#watchBody {min-height:0;overflow:auto}
+@media(max-height:500px) {
+  .watch-buttons button {min-width:0;padding:0 4px;line-height:1.2}
+}
+#observe {white-space:nowrap}
+footer {width:max-content;max-width:calc(100vw - 8px)}
+@media(max-width:400px) {
+  footer button {padding:0 9px;font-size:13px}
+  footer {gap:5px}
+  #map svg {width:18px;height:18px}
+}
+/* A fourth button in the footer: compact where the panel stands beside it. */
+@media(max-height:500px) {
+  footer button {padding:0 9px;font-size:13px}
+  footer {gap:5px}
 }

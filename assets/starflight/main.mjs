@@ -1,8 +1,9 @@
 import { fleet, passage } from "./mission.mjs";
 import { Flight } from "./navigation.mjs";
 import { places, settle } from "./places.mjs";
-import { open as openJourney, marks, KEY } from "./journey.mjs";
+import { open as openJourney, marks, dayMark, KEY } from "./journey.mjs";
 import { at as roadAt, along } from "./voyage.mjs";
+import { observatory } from "./watch.mjs";
 import { logbook, cleanJourney } from "./logbook.mjs";
 import { syncer, api, has, place, DEVICE_KEY } from "./sync.mjs";
 import { universe } from "./universe.mjs";
@@ -313,11 +314,12 @@ async function boot(){
   $("decline").onclick=()=>{dismiss();nextOffer=time+120};
   function brake(){
     input.reset();
+    if(observer.on)return;
     if(jump.on){jump.skip();return}
     if(watching())return;
     leaving(()=>{ship.stop();sound.click();persist();hud()});
   }
-  $("brake").onclick=brake;
+  $("brake").onclick=()=>{observer.leave();brake()};
   $("map").onclick=()=>openMap();
   // A picture of what is outside is taken right after the next frame is drawn.
   let shoot=null;
@@ -394,7 +396,7 @@ async function boot(){
     store("skyward_lang_v1",next);
     params.set("lang",next);save();location.replace("?"+params);
   };
-  const input=controls(()=>!document.body.classList.contains("launching")&&!modal()&&!jump.on,wake,look,brake,()=>openMap(),settings,prefs,
+  const input=controls(()=>!document.body.classList.contains("launching")&&!modal()&&!jump.on&&!observer.on,wake,look,brake,()=>openMap(),settings,prefs,
     ()=>switchView(views[(views.indexOf(viewpoint)+1)%views.length]));
   $("hand").onclick=()=>{
     prefs.left=!prefs.left;store("skyward_pilot_left",prefs.left?"1":"0");options();
@@ -415,6 +417,42 @@ async function boot(){
   document.addEventListener("visibilitychange",()=>{
     sound.hush(document.hidden);if(document.hidden){silence();stopScan()}
   });
+  // The turn of the head, in the ship's frame, that brings the goal (or the way back) to the middle of the glass.
+  const sight=new THREE.Vector3(), unturn=new THREE.Quaternion(), head=new THREE.Euler(0,0,0,"YXZ"), turned=new THREE.Quaternion();
+  function direction(kind,out){
+    const c=ship.course;
+    if(!c){out[0]=out[1]=0;return out}
+    ship.to(kind==="goal"?c.target:c.origin,sight).normalize().applyQuaternion(unturn.copy(ship.orientation).invert());
+    out[0]=Math.atan2(-sight.x,-sight.z);out[1]=Math.asin(Math.max(-1,Math.min(1,sight.y)));
+    return out;
+  }
+  const angles=[0,0];
+  // Fast enough, seen as the eye would, that the sky gathers at one end and the other is nearly black.
+  const swift=()=>{const c=ship.course;return !!c&&c.mode==="real"&&view.view==="true"&&c.state.beta>.3};
+  const observer=observatory({canvas:r.domElement,film:view.film,resize:view.resize,low,calm,t,store,
+    idle:params.get("debug")==="1"&&+params.get("idle")||300,
+    underWay:()=>!!ship.course,
+    // Never over a dialog, the port, a jump, or a notice about who holds the voyage.
+    busy:()=>!!port||jump.on||modal()||watching()||!$("stale").hidden||!$("away").hidden||!!document.querySelector("dialog[open]"),
+    aim:direction,swift,cameraMode:()=>cameraMode(),
+    line(){
+      const c=ship.course;
+      if(!c)return "";
+      return c.target.name[lang]+" · "+t("còn ","")+span(Math.max(0,c.seconds-c.t),lang)+t(""," to go")+" · "+speed(c.state.beta,lang)+" · "+nextEvent(c);
+    },
+    changed(){toward=null;input.reset();dismiss();stopScan();if(ship.course){viewButtons();hudAt=-1}},
+  });
+  if(params.get("debug")==="1")window.__watch={
+    get on(){return observer.on},get fps(){return observer.fps},
+    // where the goal stands in the picture: -1 to 1 each way, null behind the camera
+    goal(){
+      const c=ship.course;
+      if(!c)return null;
+      ship.to(c.target,sight).normalize().applyQuaternion(unturn.copy(cam.quaternion).invert());
+      const half=Math.tan(cam.fov*Math.PI/360);
+      return sight.z<0?[sight.x/-sight.z/(half*cam.aspect),sight.y/-sight.z/half]:null;
+    },
+  };
   const SHELLS="skyward_voyage_shells";
   function save(){
     if(port)return;
@@ -449,7 +487,7 @@ async function boot(){
     const seconds=(Date.now()-before.when)/1000;
     if(seconds<120)return false;
     const c=before.course;
-    dismiss();
+    dismiss();observer.leave();
     book.away({seconds,covered:(arrived?c.length:ship.course.state.x)-before.x,left:arrived?0:ship.course.state.left,
       events,arrived,target:c.target.name[lang]});
     return true;
@@ -598,7 +636,8 @@ async function boot(){
   addEventListener("online",()=>sync.run());
   document.addEventListener("visibilitychange",()=>{if(document.hidden)sync.leave();else sync.run()});
   addEventListener("pagehide",()=>sync.leave());
-  let hudAt=-1,last=performance.now(),slow=0,watchedAt=0,awake=false,back=false;
+  // `toward`: where the head is turned, "back" (the way we came), "goal", or null for ahead.
+  let hudAt=-1,last=performance.now(),slow=0,watchedAt=0,awake=false,toward=null,sought=0;
   const wakeLock=window.SkyComfort.createWakeLock(navigator,document);
   const relativity="view" in view;
   function viewButtons(){
@@ -608,15 +647,23 @@ async function boot(){
       set("viewMode",plainView?"Đang xem: không hiệu ứng":"Đang xem: như mắt thấy",plainView?"Showing: no effects":"Showing: as the eye sees");
       $("viewMode").setAttribute("aria-pressed",String(plainView));
     }
+    const back=toward==="back", goal=toward==="goal";
     set("lookBack",back?"Nhìn về trước":"Nhìn lại phía sau",back?"Look ahead":"Look behind");
     $("lookBack").setAttribute("aria-pressed",String(back));
+    // Braking, the ship flies tail first and the goal is behind the pilot.
+    const c=ship.course;
+    $("lookGoal").hidden=!(c?.mode==="real"&&c.state.phase==="fall");
+    if($("lookGoal").hidden&&goal)toward=null;
+    set("lookGoal",goal?"Nhìn về trước":"Nhìn về đích",goal?"Look ahead":"Look at the goal");
+    $("lookGoal").setAttribute("aria-pressed",String(goal));
   }
   if(relativity&&store("skyward_voyage_view")==="plain")view.view="plain";
   $("viewMode").onclick=()=>{
     view.view=view.view==="plain"?"true":"plain";
     store("skyward_voyage_view",view.view);viewButtons();
   };
-  $("lookBack").onclick=()=>{back=!back;viewButtons()};
+  $("lookBack").onclick=()=>{toward=toward==="back"?null:"back";viewButtons()};
+  $("lookGoal").onclick=()=>{toward=toward==="goal"?null:"goal";viewButtons()};
   $("watchFold").onclick=()=>{folded=!folded;hud()};
   // The road ahead on a logarithmic line, so that the first hours and the last light-years are both visible.
   const roads=new WeakMap();
@@ -674,13 +721,23 @@ async function boot(){
       if(share!==undefined)box.children[i].style.setProperty("--share",share);
     });
   };
+  const hasPassed=(c,m)=>c.passed?c.passed.includes(m.id):c.state.x>=m.x;
+  function nextEvent(c){
+    const real=c.mode==="real";
+    let next=roadPlaces(c).find(m=>!hasPassed(c,m)), when=next?(real?next.ship:secondsTo(c,next)):c.seconds;
+    // On a real voyage the next day aboard may come sooner than the next mark.
+    const lived=c.aboard||0, day=Math.floor((lived+c.t)/86400)+1;
+    if(real&&day>1&&day!==100&&day*86400-lived<Math.min(when,c.seconds)){next=dayMark(day);when=day*86400-lived}
+    return t("Sắp tới: ","Next: ")+(next?next[lang]+", "+t("sau ","in ")+span(Math.max(0,when-c.t),lang):
+      t("đến "+c.target.name.vi,"arrival at "+c.target.name.en));
+  }
   function watchPanel(){
     const c=ship.course;
     document.body.classList.toggle("under-way",!!c);
     document.body.classList.toggle("voyaging",long());
     document.body.classList.toggle("folded",!!c&&folded);
     $("watch").hidden=!c;
-    if(!c){if(back){back=false}return}
+    if(!c){toward=null;return}
     const real=c.mode==="real", left=Math.max(0,c.seconds-c.t), s=c.state;
     set("watchMode",real?"Chuyến đi thật":"Đi nén, nhanh gấp "+measureTimes(c.road.ship/c.seconds),
       real?"Real voyage":"Compressed, "+measureTimes(c.road.ship/c.seconds)+" times faster");
@@ -688,9 +745,8 @@ async function boot(){
     set("watchFold",folded?"Mở bảng":"Thu gọn",folded?"Open":"Fold");
     $("watchFold").setAttribute("aria-expanded",String(!folded));
     if(folded)return;
-    const all=roadPlaces(c), passed=m=>c.passed?c.passed.includes(m.id):s.x>=m.x, next=all.find(m=>!passed(m));
-    $("watchNext").textContent=next?t("Sắp tới: ","Next: ")+next[lang]+", "+t("sau ","in ")+span((real?next.ship:secondsTo(c,next))-c.t,lang)+".":
-      t("Sắp tới: ","Next: ")+t("đến "+c.target.name.vi+".","arrival at "+c.target.name.en+".");
+    const all=roadPlaces(c), passed=m=>hasPassed(c,m);
+    $("watchNext").textContent=nextEvent(c)+".";
     drawRoad(c,passed);
     $("road").setAttribute("aria-label",t("Đường đi từ ","The road from ")+c.origin.name[lang]+t(" tới "," to ")+c.target.name[lang]);
     const most=Math.max(s.ship,s.earth,1e-9);
@@ -719,6 +775,7 @@ async function boot(){
     $("map").disabled=$("options").disabled=$("logButton").disabled=jump.on;
     set("brake",jump.on?"Tua nhanh":long()?"Dừng chuyến":"Phanh",jump.on?"Skip":long()?"Stop voyage":"Brake");
     if(!!c!==awake){awake=!!c;wakeLock.want("voyage",awake)}
+    $("observe").hidden=!c;
     watchPanel();
     if(cameraMode()==="cabin")cabin.display(time,ship,range,rate,b.name[lang],null,c?t("Đang bay","Under way"):t("Lái tay","Manual"));
   }
@@ -768,6 +825,9 @@ async function boot(){
     pointer.style.transform="translate(-50%,-50%) rotate("+angle+"rad)";
   }
   function frame(now){
+    // Watching, not every frame of the display gets a picture; the time between is kept for the next one.
+    if(!observer.tick(now)){requestAnimationFrame(frame);return}
+    const began=performance.now();
     const elapsed=(now-last)/1000;
     const dt=Math.max(0,Math.min(.1,elapsed));
     last=now;
@@ -796,14 +856,15 @@ async function boot(){
       requestAnimationFrame(frame);return;
     }
     // Drop one resolution tier after sustained load. Rebuild targets only on a tier change.
-    slow=elapsed>.045?slow+1:Math.max(0,slow-2);
+    // Watching, the pace is slow on purpose and the watch has its own rule.
+    slow=observer.on?0:elapsed>.045?slow+1:Math.max(0,slow-2);
     if(slow>=30 && view.film.q>.56){
       view.film.q=Math.max(.55,view.film.q-.15);
       view.resize();slow=0;
     }
     time+=dt;
     const axes=input.read(!!ship.course);
-    if(watching())for(const key in axes)axes[key]=0;
+    if(watching()||observer.on)for(const key in axes)axes[key]=0;
     for(const key of ["yaw","pitch","roll"])axes[key]*=ship.craft.turn;
     if(scanning||jump.on||Object.values(axes).some(Boolean))reveal=0;
 
@@ -822,10 +883,24 @@ async function boot(){
     keep();
     companion();
     if(time-hudAt>(long()?.5:.12) || $("map").disabled!==jump.on){hud();hudAt=time}
-    if(!ship.course)back=false;
-    const active=back?"clear":cameraMode();
-    const rotation=back?new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.PI,0)).multiply(look):
-      active==="external"?chase.update(ship.orientation,look,dt,calm.matches||jump.on||scanning):look;
+    if(!ship.course)toward=null;
+    // Braking that fast the glass ahead is black, so the head turns to the goal: once a voyage, and not from
+    // someone who is looking somewhere already.
+    const road=ship.course;
+    if(!observer.on&&!jump.on&&road?.state.phase==="fall"&&sought!==road.began&&swift()&&cameraMode()==="cabin"){
+      sought=road.began;
+      if(!toward&&Math.abs(look.w)>.9999){toward="goal";viewButtons()}
+    }
+    let active=cameraMode(), rotation;
+    if(observer.on){
+      rotation=observer.look(now,look);
+      if(active!=="external")active=observer.cabin()?"cabin":"clear";
+    }else if(toward){
+      direction(toward,angles);
+      rotation=turned.setFromEuler(head.set(angles[1],angles[0],0)).multiply(look);
+      // Ahead of the nose the glass is the cockpit's; any other way there is only the sky.
+      active="clear";
+    }else rotation=active==="external"?chase.update(ship.orientation,look,dt,calm.matches||jump.on||scanning):look;
     if(active==="external" && reveal>0){
       reveal=Math.max(0,reveal-dt);
       const a=reveal/4.2,k=a*a*(3-2*a);
@@ -839,7 +914,8 @@ async function boot(){
       r.render(jump.scene,jump.cam);
     }
     if(active==="external")models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse);
-    if(active==="cabin")cabin.draw(r,cam.aspect,look,calm.matches?0:axes.thrust,jump.k);
+    if(active==="cabin")cabin.draw(r,cam.aspect,observer.on?rotation:look,calm.matches?0:axes.thrust,jump.k);
+    observer.after(began);
     if(shoot){
       const picture=document.createElement("canvas"),from=r.domElement;
       picture.width=Math.min(480,from.width);picture.height=Math.round(from.height*picture.width/from.width);

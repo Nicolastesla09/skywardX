@@ -19,7 +19,6 @@ function need(global, src) {
 export async function universe(canvas, ship, low, warn) {
   await Promise.all([
     need(() => K.map, "./assets/films/hd.js"),
-    need(() => window.SkyGalaxy, "./assets/galaxy-volume.js"),
     need(() => window.SkyPhysicsCore, "./assets/physics-core.js"),
     need(() => window.SkyBlackHoleShaders, "./assets/blackhole-shaders.js")
   ]);
@@ -179,7 +178,7 @@ export async function universe(canvas, ship, low, warn) {
     window.__voyageSky = {
       tune: heavens,
       ids: ship.list.map(p => p.id),
-      place: id => { const p = byId(id); return p && { id, type: p.type, pos: p.pos.toArray(), unit: p.unit }; },
+      place: id => { const p = byId(id); return p && { id, catId: p.catId, type: p.type, pos: p.pos.toArray(), unit: p.unit }; },
       // o: {id | at:[x,y,z], dist (units from the place), from:[x,y,z] (direction from the place to the ship),
       //     aim:[x,y,z] | aimId, yaw, pitch (radians), beta, view, time, date}
       async set(o = {}) {

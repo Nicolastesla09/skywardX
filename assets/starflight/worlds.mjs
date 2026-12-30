@@ -375,20 +375,20 @@ export class Worlds {
       const lut = window.SkyPhysicsCore.buildSchwarzschildLUT(512);
       const table = new T.DataTexture(lut.rgba, lut.size, 1, T.RGBAFormat);
       table.minFilter = table.magFilter = T.LinearFilter; table.needsUpdate = true;
-      const sky = "vec3 skyCol(vec3 dW, float bOff) { vec3 d = normalize(dW); return textureCube(uCube, vec3(-d.x, d.y, d.z)).rgb; }\n\n    ";
+      const sky = "vec3 skyCol(vec3 dW, float bOff) { vec3 d = normalize(dW); return textureCube(uCube, d).rgb; }\n\n    ";
       let frag = window.SkyBlackHoleShaders.FRAG;
       const from = frag.indexOf("vec3 skyCol("), until = frag.indexOf("float lookupLutPhi(");
       frag = frag.slice(0, from) + sky + frag.slice(until);
-      frag = frag.replace("uniform sampler2D uMilkyWayMap;", "uniform samplerCube uCube; uniform float uFade;")
+      frag = frag.replace("uniform sampler2D uMilkyWayMap;", "uniform samplerCube uCube; uniform float uFade, uExpo;")
         .replace("vec3 bg = cap ? vec3(0.0) : skyCol(uFromDisk * outD, abs(b - BC)) * 0.5;", "vec3 bg = cap ? vec3(0.0) : skyCol(uFromDisk * outD, abs(b - BC));")
         .replace("vec3 finalCol = (1.0 - exp(-em * 1.2)) + trans * bg;", "vec3 finalCol = (1.0 - exp(-em * 0.9)) * 1.5 + trans * bg;")
-        .replace("gl_FragColor = vec4(finalCol, 1.0);", "gl_FragColor = vec4(finalCol, uFade);");
+        .replace("gl_FragColor = vec4(finalCol, 1.0);", "gl_FragColor = vec4(finalCol * uExpo, uFade);");
       // the disc is tilted a little towards the way the ship comes from (+X is away from the Sun)
       const tilt = new T.Matrix4().makeRotationFromEuler(new T.Euler(.09, 0, -.16));
       const toDisk = new T.Matrix3().setFromMatrix4(tilt);
       this.cube = U(null);
       this.lensU = {
-        uCube: this.cube, uFade: U(1), uDeflectLut: U(table), uSpecTex: U(null), uHasLut: U(1), uHasSpecTex: U(0), uHasMap: U(1),
+        uCube: this.cube, uFade: U(1), uExpo: U(1), uDeflectLut: U(table), uSpecTex: U(null), uHasLut: U(1), uHasSpecTex: U(0), uHasMap: U(1),
         uLutLogMin: U(lut.logMin), uLutLogMax: U(lut.logMax), uLutMaxPhi: U(lut.maxPhi), uExposure: U(1), uGamma: U(2.2),
         uSteps: U(this.tier ? 130 : 70), uDtK: U(120 / (this.tier ? 130 : 70)), uDiskI: U(.68), uDiskT: U(5200), uDiskOut: U(11), uTime: U(0), uRs: U(1),
         uHawkingGlow: U(0), uSpecOn: U(0), uSpecEnergy: U(.35), uNightVision: U(0), uCosmicTint: U(new T.Vector3(1, 1, 1)), uFloor: U(new T.Vector3()),
@@ -406,6 +406,9 @@ export class Worlds {
     this.lens.visible = !!this.cube.value;
     this.lensU.uCamPos.value.copy(to).divideScalar(-hole.unit);
     this.lensU.uFade.value = this.holeWeight;
+    // the camera closes down as the bright disc fills the window, over the whole approach and not at its end
+    const near = smoothstep(Math.log10(900), Math.log10(14), Math.log10(to.length() / hole.unit));
+    this.lensU.uExpo.value = 1 - .69 * near * near * near;
     this.lensU.uTime.value = time;
   }
 }

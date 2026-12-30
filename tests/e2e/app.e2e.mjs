@@ -5811,7 +5811,9 @@ async function voyagePage(browser, srv, size = { width: 384, height: 677 }, extr
   const page = await context.newPage(), errors = [];
   page.setDefaultTimeout(150000);
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // The page has no touch listeners of its own. Playwright's tap() cancels a touch that lands while the button is still
+  // covered and taps again; on a busy machine Chromium reports that as an error.
+  page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Ignored attempt to cancel a touchstart event")) errors.push(m.text()); });
   const base = srv.url.replace(/[^/]*$/, "");
   const open = async (query = "lang=vi") => { await page.goto(base + "starflight.html?" + query); await page.waitForSelector("#loading", { state: "hidden" }); };
   const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEPT);
@@ -6311,6 +6313,14 @@ test("SKY-234: the watch fades everything but one line, comes back at a touch, a
   }
 });
 
+// With the watch set to begin after two idle seconds, a slow machine may see it begin again before the tap lands:
+// wake the cockpit and tap, until the tap has landed.
+const tapAwake = async (page, sel) => {
+  for (let i = 0; ; i++) {
+    await page.keyboard.press("Shift");
+    try { return await page.tap(sel, { timeout: 1800 }); } catch (e) { if (i > 40 || e.name !== "TimeoutError") throw e; }
+  }
+};
 test("SKY-234: the watch begins by itself, ends at any input, and a watching device may watch too", { skip, timeout: 900000 }, async () => {
   const srv = await voyageApi(), browser = await chromium.launch();
   try {
@@ -6324,12 +6334,12 @@ test("SKY-234: the watch begins by itself, ends at any input, and a watching dev
     assert.equal(await page.isVisible("#leave"), false);
     await page.waitForSelector("footer", { state: "visible" });
     // never over a dialog
-    await page.tap("#logButton");
+    await tapAwake(page, "#logButton");
     await page.waitForTimeout(4000);
     assert.equal(await watching234(page), false);
     await page.click("#voyageLog .close");
     // switched off in the settings
-    await page.tap("#options");
+    await tapAwake(page, "#options");
     await page.tap("#autoWatch");
     await page.click("#settings .close");
     await page.waitForTimeout(4000);
@@ -6530,5 +6540,76 @@ test("SKY-233: the bar stays in one row of 44 px buttons on small phones", { ski
       await page.evaluate(() => window.FILMS.seek(window.FILMS.S.film.chapters.find((c) => c[4])[0] + 3)); await page.waitForSelector("#fly:not([hidden])"); await check("film with Fly there");
       assert.deepEqual(bad, []); await ctx.close();
     }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* SKY-235: the daily data file (assets/live/daily.json) on the page: asteroids passing near, and a craft's TLE with its day.
+   The file is served by the test, dated from today, so that it does not age with the repository. */
+function dailySample() {
+  const now = Date.now(), day = 86400000, iso = (d) => new Date(now + d * day).toISOString().slice(0, 16) + "Z";
+  const line = (s) => s + String([...s].reduce((n, c) => n + (/\d/.test(c) ? Number(c) : c === "-" ? 1 : 0), 0) % 10);
+  const d = new Date(now - 0.2 * day), y = d.getUTCFullYear();
+  const epoch = String(y % 100).padStart(2, "0") + ((d - Date.UTC(y, 0, 1)) / day + 1).toFixed(8).padStart(12, "0");
+  return { v: 1, kind: "daily", made: new Date(now).toISOString(), counts: {},
+    close: [1, 2, 5, 9, 30].map((n) => ({ id: "2026 T" + n, name: n === 1 ? "99942 Apophis (2004 MN4)" : "2026 T" + n, t: iso(n), au: 0.002 * n, v: 7.4, h: 22.1 })),
+    tle: { ISS: { l1: line("1 25544U 98067A   " + epoch + "  .00009385  00000+0  17180-3 0  999"), l2: line("2 25544  51.6326  49.8177 0006427 183.1613 176.9336 15.5006036460214") } } };
+}
+async function dailyPage(browser, url, w, h, data, lang = "vi") {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", locale: lang === "en" ? "en-US" : "vi-VN" });
+  const page = await context.newPage(), errors = [], celestrak = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); localStorage.setItem("skyward_guides_v1", JSON.stringify({ offers: false })); } catch (e) { /* ignore */ } });
+  await page.route("**/assets/live/daily.json", (route) => (data ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(data) }) : route.fulfill({ status: 404, body: "" })));
+  await page.route("https://celestrak.org/**", (route) => { celestrak.push(route.request().url()); return route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*" }, body: "" }); });
+  await page.goto(url);
+  await page.waitForFunction(() => document.readyState === "complete" && window.__skyDebug);
+  return { context, page, errors, celestrak };
+}
+const openNews = async (page) => { await page.click('.nav-btn[data-tab="news"]'); await page.waitForSelector("#tab-panel-news:not(.hidden)"); };
+
+test("SKY-235: the close passes are a short list in 🔔 at the three sizes; without the file there is none", { skip, timeout: 180000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
+      const { context, page, errors } = await dailyPage(browser, srv.url, w, h, dailySample());
+      // a stand-in for the solar map's small worlds (SKY-237): it knows one of the passes
+      await page.evaluate(() => { window.SkySmallWorlds = { load: async () => true, find: (id) => (id === "2026 T2" ? {} : null) }; window.SkySmallWorldsUI = { show: (id) => { window.__shown = id; } }; });
+      await openNews(page);
+      await page.waitForSelector("#close-pass-more");
+      assert.equal(await page.locator("#news-close article").count(), 3);
+      const first = await page.locator("#news-close article").first().textContent();
+      assert.match(first, /99942 Apophis.*0,78 lần khoảng cách Mặt Trăng · 299\.000 km.*Cỡ khoảng .* m.*7,4 km\/s/);
+      assert.match(await page.locator("#news-close").textContent(), /Số liệu ngày \d\d\/\d\d\/\d{4} · NASA\/JPL/);
+      await page.click("#close-pass-more");
+      assert.equal(await page.locator("#news-close article").count(), 5);
+      const size = await page.evaluate(() => { const b = document.getElementById("close-pass-more").getBoundingClientRect(), box = document.getElementById("news-close"); return { h: b.height, over: box.scrollWidth - box.clientWidth }; });
+      assert.ok(size.h >= 44 && size.over <= 0, w + " " + JSON.stringify(size));
+      assert.deepEqual(await page.locator("#news-close article button").allTextContents(), ["Xem trên bản đồ"]);
+      await page.click("#news-close article button");
+      assert.equal(await page.evaluate(() => window.__shown), "2026 T2");
+      await page.waitForSelector("#tab-panel-news.hidden", { state: "attached" });
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    const { context, page, errors } = await dailyPage(browser, srv.url, 384, 677, null);
+    await openNews(page); await page.waitForTimeout(800);
+    assert.equal(await page.locator("#news-close > *").count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-235: a craft's card takes the TLE of the daily file, shows its day and does not ask CelesTrak", { skip, timeout: 120000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    const data = dailySample();
+    const { context, page, errors, celestrak } = await dailyPage(browser, srv.url, 384, 677, data);
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__skyDebug.craft.open("ISS")), true);
+    await page.waitForFunction(() => /TLE ngày/.test(window.__skyDebug.craft.sheet().acc), null, { timeout: 15000 });
+    assert.match((await page.evaluate(() => window.__skyDebug.craft.sheet())).acc, /TLE ngày \d\d\/\d\d\/\d{4}$/);
+    assert.deepEqual(celestrak, []);
+    assert.deepEqual(errors, []);
+    await context.close();
   } finally { await browser.close(); await srv.close(); }
 });

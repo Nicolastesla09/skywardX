@@ -141,6 +141,8 @@ const CORE_ASSETS = [
   "./app/astronomy/star-search.js",
   "./app/first-run.js",
   "./app/news.js",
+  "./app/core/live-data.js",
+  "./app/ui/close-passes.js",
   "./app/notify.js",
   "./app/time-jump.js",
   "./app/astronomy/my-star.js",

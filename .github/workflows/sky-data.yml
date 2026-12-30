@@ -1,0 +1,82 @@
+# SKY-235: renews assets/live/*.json and publishes ticked news (docs/DATA-UPDATES.md).
+# A push made with GITHUB_TOKEN does not start ci.yml, so the tests run here, before the push.
+name: Sky data
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Also renew comets, asteroids and exoplanets (as on Mondays)"
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: sky-data
+  cancel-in-progress: false
+jobs:
+  renew:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 50
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # A source that fails keeps its old data; the run goes on and ends red in the last step.
+      - name: Fetch and check
+        id: data
+        continue-on-error: true
+        env:
+          ALL: ${{ inputs.all }}
+        run: |
+          names="daily"
+          if [ "$(date -u +%u)" = "1" ] || [ "$ALL" = "true" ]; then names="daily small-worlds exoplanets"; fi
+          node tools/live/run.mjs $names
+      - name: Publish ticked news
+        id: publish
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/live/news.mjs publish
+      - name: Tests and web build
+        run: |
+          node --test tests/*.test.mjs
+          node tools/build-site.mjs
+      - name: Commit the data files
+        run: |
+          set -euo pipefail
+          files="assets/live/daily.json assets/live/small-worlds.json assets/live/exoplanets.json assets/news.json"
+          changed="$(git status --porcelain --untracked-files=all)"
+          if [ -z "$changed" ]; then echo "Nothing new."; exit 0; fi
+          other="$(printf '%s\n' "$changed" | cut -c4- | grep -vxF -f <(printf '%s\n' $files) || true)"
+          if [ -n "$other" ]; then echo "Unexpected changes, nothing is committed:"; printf '%s\n' "$other"; exit 1; fi
+          for f in $files; do if [ -f "$f" ]; then git add -- "$f"; fi; done
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sky data: daily renewal"
+          if ! git push origin HEAD:main; then
+            git fetch origin main
+            git rebase origin/main
+            node --test tests/*.test.mjs
+            git push origin HEAD:main
+          fi
+      - name: Update the news issue
+        id: issue
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/live/news.mjs issue
+      - name: Report failed sources
+        if: steps.data.outcome == 'failure' || steps.publish.outcome == 'failure' || steps.issue.outcome == 'failure'
+        run: |
+          echo "A source failed; see the steps above. What could be renewed was published."
+          exit 1

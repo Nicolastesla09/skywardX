@@ -2,6 +2,8 @@
 
 The app reads `assets/news.json` every time it starts, when the 🔔 tab opens, and every 30 minutes. Edit the file, merge to `main`, and Cloudflare Pages deploys it (if the Pages project is connected to GitHub; otherwise deploy it, see docs/CLOUDFLARE.md). Users see a red count on the bell for every item they have not opened yet. The Android app reads the live site, so it gets new posts without a rebuild.
 
+News from NASA and ESA can also be published by ticking a line in the issue "Tin chờ duyệt": see [DATA-UPDATES.md](DATA-UPDATES.md).
+
 ```json
 {
   "v": 1,

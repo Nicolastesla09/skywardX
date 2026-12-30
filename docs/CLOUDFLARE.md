@@ -110,6 +110,10 @@ tức là có ghi.
 - `0001_baseline.sql` giống `schema.sql`, toàn bộ `IF NOT EXISTS`. Trên production (đã có 11 bảng, chưa có
   `d1_migrations`) nó chỉ được ghi nhận, không đụng dòng nào. Đã thử trên DB rỗng và DB giả lập có dữ liệu.
 - `0002_feedback.sql` thêm bảng `feedback`.
+- `0003_voyage.sql` (SKY-231) thêm bảng `voyages` (một chuyến đi cho mỗi tài khoản, xóa cùng tài khoản) và
+  `voyage_codes` (mã chuyển máy 6 ký tự: chỉ lưu HMAC của mã, sống 10 phút, dùng một lần; mã hết hạn bị xóa khi
+  có người tạo mã mới). Chạy migration trước, rồi `npx wrangler deploy`. Chưa chạy thì `/api/voyage*` trả `503`,
+  phần còn lại (kể cả xóa tài khoản) vẫn chạy. Sau khi áp dụng, `check_d1_schema.mjs d1-schema.json --all` phải ra `OK`.
 
 ```bash
 npx wrangler d1 migrations apply skywardx-licenses            # local (mặc định)
@@ -173,7 +177,7 @@ app Android tiếp tục gọi Worker như cũ. **Bước merge làm cuối cùn
 |---|---|---|---|
 | 1 | Mục 2: kiểm tra D1, ghi Version ID, biến, số dòng | Script ra `OK` | Không đổi gì |
 | 2 | Mục 4: ghi bookmark và export | Có file, mở được | Không đổi gì |
-| 3 | `cd worker` rồi `npx wrangler d1 migrations apply skywardx-licenses --remote` | Số dòng như cũ; có bảng `feedback`; `check_d1_schema.mjs ... --all` ra `OK` | Để nguyên bảng mới (Worker cũ không dùng). Chỉ Time Travel nếu dữ liệu cũ hỏng |
+| 3 | `cd worker` rồi `npx wrangler d1 migrations apply skywardx-licenses --remote` | Số dòng như cũ; có bảng `feedback`, `voyages`, `voyage_codes`; `check_d1_schema.mjs ... --all` ra `OK` | Để nguyên bảng mới (Worker cũ không dùng). Chỉ Time Travel nếu dữ liệu cũ hỏng |
 | 4 | Google Cloud → Credentials → OAuth Web client: **thêm** origin `https://skywardx.pages.dev` và redirect URI `https://skywardx.pages.dev/api/auth/google/callback` | Đã lưu (Google có thể mất vài phút) | Xóa hai dòng vừa thêm |
 | 5 | So biến ở bước 1 với `wrangler.toml`, rồi `npx wrangler deploy` (trong `worker/`) | `curl -i https://skywardx-api.pmnicolas0309.workers.dev/api/session` → 200; Đăng nhập trên app Android | `npx wrangler rollback <VERSION_ID bước 1>` |
 | 6 | Pages → Settings → Bindings → Add → Service binding: tên `API`, service `skywardx-api` (Production) | Thấy binding trong Settings | Xóa binding, deploy lại Pages |
@@ -275,7 +279,7 @@ Chưa làm (ngoài phạm vi): CSP cũng chặn `celestrak.org` mà `assets/spac
 
 1. Account Cloudflare đúng; kết quả mục 2 (Worker, binding, UUID, schema).
 2. Đã ghi bookmark và export; chỗ cất file export.
-3. Đồng ý chạy migration `0001`, `0002` trên D1 thật.
+3. Đồng ý chạy migration `0001`, `0002`, `0003` trên D1 thật.
 4. Thêm origin và redirect URI Pages trên Google OAuth.
 5. So biến đang chạy với `wrangler.toml` (đặc biệt `GOOGLE_ANDROID_CLIENT_ID`, `R2_ENDPOINT`), rồi deploy Worker
    với `ALLOWED_ORIGIN = https://skywardx.pages.dev`.

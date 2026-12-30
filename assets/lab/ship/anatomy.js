@@ -172,7 +172,7 @@
         grade: { lift: [0.004, 0.006, 0.012], gain: [1.02, 1, 0.98], sat: 1.06 },
         state: st,
         enter() { back.add(hall.group, model.group); model.setMaterial(kit.mem.mat); model.explode(0); model.cut(0, az); model.fill(0, 0); model.glow(0, 0); cutNow = exNow = fillNow = 0; },
-        leave() { if (model) { model.explode(0); model.cut(0); model.fill(0, 0); model.glow(0, 0); } },
+        leave() { if (model) { model.parts.skirt.visible = true; model.explode(0); model.cut(0); model.fill(0, 0); model.glow(0, 0); } },
         frame(dt, t, view, cam) {
           time += calm.matches ? 0 : dt;
           const tall = innerHeight > innerWidth;
@@ -189,6 +189,8 @@
           arrows.visible = fillNow > 0.02 && cutNow > 0.5 && exNow < 0.05;
           if (arrows.visible) placeArrows(fillNow, time);
           haloMat.uniforms.uT.value = time;
+          /* what stands inside the skirt cannot be seen through it: the skirt steps aside while one of them is chosen */
+          model.parts.skirt.visible = !["engines_sea", "engines_vac", "puck"].includes(st.pick) || cutNow > 0.5;
           haloMat.uniforms.uCut.value = st.pick && ["skirt", "loxwall", "ch4wall", "bay", "nose", "door", "raceway", "tps", "stringers", "frames", "dome_aft", "dome_common", "dome_fwd"].includes(st.pick) ? cutNow * 1.22 : 0;
           haloMat.uniforms.uDir.value.set(Math.sin(az), Math.cos(az));
           for (const m of halo.children) { m.position.copy(m.userData.src.position); m.rotation.y = m.userData.src.rotation.y; }

@@ -1,5 +1,14 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-229 · Xưởng tàu vũ trụ
+
+- Mở: `lab.html?exp=ship&station=<anatomy|material|future|fea|cfd|heal|make>`. Khung ở `assets/lab/ship/ship.js`; mỗi trạm là một tệp cùng tên, chỉ tải khi được mở. Lời kể ở `assets/lab/ship/story/`. Kế hoạch: `docs/superpowers/plans/2026-12-30-sky-229-spacecraft-workshop.md`.
+- Dữ liệu tính sẵn ở `assets/lab/ship/data/`, dựng lại bằng `tools/ship/*` (cần Blender/bpy, gmsh, CalculiX). Nguồn, bảng đối chiếu và giới hạn của từng con số: `data/CREDITS.md`. Đọc tệp đó trước khi sửa số liệu.
+- Bền (FEA): đàn hồi tuyến tính, mất ổn định theo SP-8007. Phán hỏng chỉ dựa vào ứng suất do lực (sơ cấp); ứng suất nhiệt (thứ cấp) so với hai lần giới hạn chảy, mượn ý ASME VIII-2 Phần 5, không phải kiểm tra theo tiêu chuẩn. Chưa có: mất ổn định của vòm, sau mất ổn định do nhiệt.
+- Tự chữa: mô phỏng nứt chỉ dùng cho 80–300 m/s. 10 km/s là cảnh riêng với công thức lá chắn Whipple; công thức chưa đối chiếu được với bản gốc NASA TP-2003-210788.
+- Con tàu theo số liệu công khai, không mang tên, logo hay màu của hãng nào.
+- Test: `tests/ship-*.test.mjs`, e2e `SKY-229` ở ba cỡ màn hình. Ảnh: `docs/verification/sky-229/`.
+
 ## SKY-228 · Lối về màn chính luôn trong tầm mắt
 
 - `lab.html`, `films.html`: nút hình ngôi nhà "Màn chính" ở thanh trên, cả khi xem toàn màn hình (`#full-home`) và trong danh sách "Vòng đời". Trên điện thoại, trong phim chỉ hiện hình ngôi nhà.

@@ -6256,6 +6256,15 @@ const meets = (page, a, b) => page.evaluate(([a, b]) => {
   return p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
 }, [a, b]);
 
+// The quiet view comes back by itself after some idle seconds, and a slow machine may see that before its tap lands:
+// wake the cockpit and tap, until the tap has landed.
+const tapAwake = async (page, sel, ms) => {
+  for (let i = 0; ; i++) {
+    await page.keyboard.press("Shift");
+    try { return await page.tap(sel, { timeout: ms }); } catch (e) { if (i > 40 || e.name !== "TimeoutError") throw e; }
+  }
+};
+
 test("SKY-234: the watch fades everything but one line, comes back at a touch, and faces the goal while braking", { skip, timeout: 900000 }, async () => {
   const srv = await serveRepo(), browser = await chromium.launch();
   try {
@@ -6286,7 +6295,7 @@ test("SKY-234: the watch fades everything but one line, comes back at a touch, a
       await page.waitForSelector("footer", { state: "hidden" });   // five seconds later
       await page.mouse.click(width / 2, height / 3);
       await page.waitForSelector("footer", { state: "visible" });
-      await page.tap("#observe");
+      await tapAwake(page, "#observe", 4500);
       assert.equal(await watching234(page), false, at);
       assert.ok((await v.saved()).course, at);
       // braking: the ship flies tail first
@@ -6313,20 +6322,12 @@ test("SKY-234: the watch fades everything but one line, comes back at a touch, a
   }
 });
 
-// With the watch set to begin after two idle seconds, a slow machine may see it begin again before the tap lands:
-// wake the cockpit and tap, until the tap has landed.
-const tapAwake = async (page, sel) => {
-  for (let i = 0; ; i++) {
-    await page.keyboard.press("Shift");
-    try { return await page.tap(sel, { timeout: 1800 }); } catch (e) { if (i > 40 || e.name !== "TimeoutError") throw e; }
-  }
-};
 test("SKY-234: the watch begins by itself, ends at any input, and a watching device may watch too", { skip, timeout: 900000 }, async () => {
   const srv = await voyageApi(), browser = await chromium.launch();
   try {
     const v = await voyagePage(browser, srv), { page } = v;
     await srv.signIn(v.context);
-    await v.open("lang=vi&debug=1&idle=2");
+    await v.open("lang=vi&debug=1&idle=8");
     await v.setOut("Moon");
     await until("the watch begins", () => watching234(page));
     await page.keyboard.press("Space");
@@ -6334,22 +6335,22 @@ test("SKY-234: the watch begins by itself, ends at any input, and a watching dev
     assert.equal(await page.isVisible("#leave"), false);
     await page.waitForSelector("footer", { state: "visible" });
     // never over a dialog
-    await tapAwake(page, "#logButton");
-    await page.waitForTimeout(4000);
+    await tapAwake(page, "#logButton", 7500);
+    await page.waitForTimeout(10000);
     assert.equal(await watching234(page), false);
     await page.click("#voyageLog .close");
     // switched off in the settings
-    await tapAwake(page, "#options");
+    await tapAwake(page, "#options", 7500);
     await page.tap("#autoWatch");
     await page.click("#settings .close");
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(10000);
     assert.equal(await watching234(page), false);
     await until("the server has the course", () => srv.row()?.body.course);
     const other = await voyagePage(browser, srv);
     await srv.signIn(other.context);
-    await other.open("lang=vi&debug=1&idle=2");
+    await other.open("lang=vi&debug=1&idle=8");
     await other.page.waitForSelector("#helm");
-    await other.page.waitForTimeout(4000);
+    await other.page.waitForTimeout(10000);
     assert.equal(await watching234(other.page), false, "not by itself over the helm notice");
     await other.page.tap("#observe");
     await other.page.waitForSelector("#helm", { state: "hidden" });

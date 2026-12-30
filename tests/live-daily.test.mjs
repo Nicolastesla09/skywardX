@@ -54,8 +54,10 @@ test("a run builds the file from all the sources and a second run changes nothin
   assert.ok(!d.stale);
   assert.ok(tools.asked.some((u) => u.includes("date-min=2026-12-30&date-max=2027-02-28")));
   // later the same day: the craft that already has elements is not asked for again
+  // and a craft without public elements (TESS, 404) is no failure when the others already have theirs
   const again = net();
-  assert.equal(await renew("daily", daily, { tools: again, now: new Date("2026-12-30T18:00:00Z"), dir }), "same");
+  assert.equal(await renew("daily", daily, { tools: again, now: new Date("2026-12-30T18:00:00Z"), dir, problem: (m) => problems.push(m) }), "same");
+  assert.deepEqual(problems, []);
   assert.ok(!again.asked.some((u) => u.includes("CATNR=25544")));
 });
 

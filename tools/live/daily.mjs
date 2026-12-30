@@ -65,11 +65,12 @@ function inRange(counts, old) {
 async function tles({ getText, now, old, problem, pause }) {
   const out = {}, before = (old && old.tle) || {};
   const askedToday = old && day(Date.parse(old.made)) === day(+now);
-  let down = false, asked = 0, got = 0;
+  let down = false, asked = 0, hoped = 0, got = 0;
   for (const c of CRAFT) {
     if (before[c.id]) out[c.id] = before[c.id];
     if (down || (askedToday && before[c.id])) continue;
     if (asked++) await pause(3000);
+    if (before[c.id] || !Object.keys(before).length) hoped++;   // TESS has no public elements: its empty answer is no news
     let text = "";
     try { text = await getText(SC.CONST.CELESTRAK + c.norad + "&FORMAT=TLE", 1); }
     catch (e) {
@@ -83,7 +84,7 @@ async function tles({ getText, now, old, problem, pause }) {
     console.log("TLE: nothing usable for " + c.id);
     if (before[c.id] && +now - SC.tleEpochMs(before[c.id].l1) > OLD_TLE_DAYS * DAY) problem("TLE: " + c.id + " has had no new elements for " + OLD_TLE_DAYS + " days");
   }
-  if (!down && asked && !got) problem("TLE: no usable elements for any craft");
+  if (!down && hoped && !got) problem("TLE: no usable elements for any craft");
   return out;
 }
 function checkTle(tle) {

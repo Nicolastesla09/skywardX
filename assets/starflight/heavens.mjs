@@ -3,6 +3,9 @@
 // aberration and Doppler shift (Misner, Thorne & Wheeler; see optics() in voyage.mjs). The pure parts are exported
 // for tests/voyage-sky.test.mjs. Scene axes: +X galactic centre, +Y galactic north, -Z towards l = 90; light-years.
 
+import { galaxyFrame, hash, GALAXY_RADIUS } from "./galaxy-axis.mjs";
+import { MAPS } from "./data/gal-table.mjs";
+
 /* ---------------------------------------------------------------- pure --------------------------------------- */
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const smoothstep = smooth;
@@ -35,7 +38,7 @@ export const photoWeight = dSun => 1 - smooth(Math.log10(120), Math.log10(4000),
 // The cosmic background takes over towards the edge of what can be seen.
 export const edgeWeight = dSun => smooth(Math.log10(3e9), Math.log10(3e10), Math.log10(Math.max(1, dSun)));
 // A galaxy is a soft point of the catalogue until it covers some pixels, then a volume.
-export const volumeWeight = radiusPx => smooth(14, 44, radiusPx);
+export const volumeWeight = radiusPx => smooth(11, 30, radiusPx);
 
 export function parseStars(buffer) {
   const d = new DataView(buffer);
@@ -77,28 +80,23 @@ export const POINT = `
 /* ---------------------------------------------------------------- the sky ----------------------------------- */
 const IN_PHOTO = /^(LMC|SMC|M31|M33)$/;
 const R0 = 26670;   // Sun to galactic centre, as cosmic-map.js
-// Inclination and position angle of the line of nodes, degrees, for the best known galaxies (NED / HyperLEDA, rounded).
-// Everything else gets a tilt made from its name: the catalogue does not carry it.
-const TILT = { LMC: [35, 123], SMC: [60, 45], M31: [77, 38], M33: [54, 23], M51: [22, 170], M81: [59, 157], M82: [80, 65],
-  M101: [18, 39], M104: [84, 89], M64: [60, 115], M63: [59, 105], M106: [68, 160], NGC253: [78, 52], M83: [25, 45] };
-// Arms of the generated discs (parameters as in the universe map, sky-webgl.js GAL_PLAN). Illustrative.
 const deg = Math.PI / 180;
-const PLANS = {
-  MW: { arms: 4, pitch: Math.tan(12 * deg), phase: Math.PI, bar: 1.3, barA: Math.PI - 27 * deg, spur: true, seed: 3 },
-  M31: { arms: 2, pitch: Math.tan(8 * deg), phase: .6, bar: .5, barA: .4, spur: false, seed: 31 },
-  M33: { arms: 2, pitch: Math.tan(24 * deg), phase: 1.9, bar: 0, barA: 0, spur: false, seed: 33 },
-  M51: { arms: 2, pitch: Math.tan(19 * deg), phase: .2, bar: 0, barA: 0, spur: false, seed: 51 },
-  LMC: { arms: 1, pitch: Math.tan(26 * deg), phase: 2.4, bar: 1.5, barA: .5, spur: false, seed: 12 },
-  many: { arms: 4, pitch: Math.tan(17 * deg), phase: 1.1, bar: 0, barA: 0, spur: false, seed: 77 }
-};
-const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
-
+// Which photograph lends its face to a galaxy that has none of its own, by Hubble type.
+const LENT = [[/^(S0|Sa)$/, ["M81"]], [/^Sab$/, ["M81", "M31"]], [/^Sb$/, ["M31", "M81"]], [/^Sbc$/, ["M51", "M101"]],
+  [/^(Sc|Scd)$/, ["M101", "M33", "M51"]], [/^(Sd|Sm|dIrr|Irr)$/, ["LMC", "M33"]], [/./, ["M101", "M51", "M33"]]];
 const NOISE = `uniform sampler3D uN;`;
 const PIXEL = `uniform mat3 uCam; uniform vec2 uTan, uOff; in vec2 v; out vec4 o;
   vec3 pixelRay(){ return normalize(uCam * vec3((v * 2. - 1. + uOff) * uTan, -1.)); }`;
-// ICRS equator of a scene direction (transpose of equatorial() in navigation.mjs), then the frame of the star map.
-const PANO = `uniform sampler2D uPic; uniform float uLight;
-  void main(){ float D; vec3 n = toRest(pixelRay(), D);
+// The Milky Way. Near the Sun this is the photograph itself. Elsewhere in the disc it is the same photograph seen
+// towards the true direction of the galactic centre (uTurn), the centre growing as the ship nears it (uNear), the band
+// sinking as the ship rises above the plane (uDrop), with other dust clouds in front (uFar). A model away from the Sun.
+// Then the frame of the star map: ICRS equator of a scene direction (transpose of equatorial() in navigation.mjs).
+const PANO = `uniform sampler2D uPic; uniform sampler3D uN; uniform vec2 uTurn; uniform float uLight, uNear, uDrop, uFar; uniform vec3 uAt;
+  void main(){ float D; vec3 rest = toRest(pixelRay(), D), n = rest;
+    n = vec3(n.x * uTurn.x + n.z * uTurn.y, n.y, n.z * uTurn.x - n.x * uTurn.y);
+    n = normalize(n + vec3(0., uDrop, 0.));
+    if (uNear != 1.) { float c = n.x; vec3 p = n - vec3(c, 0., 0.); float l = length(p), t = (c >= 0. ? l / (1. + c) : (1. - c) / max(l, 1e-6)) / uNear;
+      n = vec3((1. - t * t) / (1. + t * t), 0., 0.) + p / max(l, 1e-6) * (2. * t / (1. + t * t)); }
     vec3 q = vec3(dot(n, vec3(-.0548755604, -.8676661490, -.4941094279)), dot(n, vec3(-.8734370902, -.1980763734, .4448296300)),
       dot(n, vec3(-.4838350155, .4559837762, -.7469822445)));
     vec3 e = vec3(q.x, q.z, -q.y);
@@ -107,8 +105,16 @@ const PANO = `uniform sampler2D uPic; uniform float uLight;
     if (abs(ex.x) + abs(ey.x) < abs(dx.x) + abs(dy.x)) { dx = ex; dy = ey; }
     vec3 t = textureGrad(uPic, c, dx, dy).rgb;
     t = max(t + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255., 0.);
-    vec3 col = max(t * t * .25 - .0046, 0.) * uLight;
-    o = vec4(shifted(col, 5200., D), 1.); }`;
+    vec3 col = max(t * t * .25 - .0046, 0.);
+    if (uFar > 0.) {   /* dark clouds that the Sun does not see in this shape: several octaves of turbulence, drawn out along the plane */
+      float tau = 0.;
+      for (int i = 0; i < 4; i++) { float d = i == 0 ? 500. : i == 1 ? 1300. : i == 2 ? 3000. : 6500.;
+        vec3 p = (uAt + rest * d) * vec3(1., 2.6, 1.) / 1700.;
+        float a = texture(uN, p * .37).r, b = texture(uN, p * 1.13 + a * .4).r, f = texture(uN, p * 3.7 + b * .5).r, g = texture(uN, p * 11. + f * .4).r;
+        float v = a * .34 + b * .32 + f * .22 + g * .12, fil = 1. - abs(2. * texture(uN, p * 2.3 + b * .6).r - 1.);
+        tau += (pow(smoothstep(.50, .74, v), 1.5) * 1.1 + pow(fil, 7.) * smoothstep(.42, .66, v) * .45) * exp(-abs(uAt.y + rest.y * d) / 330.); }
+      col *= exp(-tau * uFar * vec3(.55, .72, .95)) * (1. + .22 * uFar); }
+    o = vec4(shifted(col * uLight, 5200., D), 1.); }`;
 
 // The cosmic background, false colour (our own Gaussian sky with the measured spectrum, contrast far stronger than
 // real). Shown towards the edge of the map: what we see at that distance is the glow of that place as it was then.
@@ -119,66 +125,81 @@ const EDGE = `uniform sampler2D uPic; uniform float uLight;
     vec3 c = mix(mix(vec3(.022, .002, .001), vec3(.20, .028, .006), smoothstep(.04, .42, x)), mix(vec3(.46, .13, .022), vec3(.80, .46, .18), smoothstep(.64, .96, x)), smoothstep(.34, .68, x));
     o = vec4(shifted(c * uLight, 2900., D), 1.); }`;
 
-// A galaxy as a volume: old and young stars, gas and dust of a thin disc (plan baked by galaxy-volume.js), a bulge
-// or an elliptical body in closed form, the jet of M87. All structure inside is generated, not observed.
-const VOLUME = `uniform sampler2D uPlan, uGrain; uniform vec3 uEye; uniform mat3 uLocal; uniform float uRagged, uFade, uGain, uBulge, uBulgeA, uFlat, uDisc, uDust, uPix, uJet; uniform vec3 uYoung, uOld, uCore;
-  float ball(vec3 o_, vec3 d, float a){ float l = length(d); vec3 n = d / l; float tc = -dot(o_, n), b2 = max(dot(o_, o_) - tc * tc, 0.), A = a * a + b2;
-    return a / A * (1. + tc / sqrt(A + tc * tc)) * exp(-b2 / (64. * a * a)) / l; }
-  void main(){ float D; vec3 rest = toRest(pixelRay(), D), d = uLocal * rest, inv = 1. / (d + vec3(1e-6) * (step(0., d) * 2. - 1.)), H = vec3(6., 6., .17), a = (-H - uEye) * inv, b = (H - uEye) * inv, lo = min(a, b), hi = max(a, b);
-    float t0 = max(max(lo.x, lo.y), max(lo.z, 0.)), t1 = min(hi.x, min(hi.y, hi.z)), jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-    vec3 S = vec3(1. / uBulgeA), T = vec3(1.), col = vec3(0.), Tm = vec3(1.);
-    float bul = ball(uEye * vec3(1., 1., uFlat), d * vec3(1., 1., uFlat), uBulgeA) * uBulge, tm = -dot(uEye, d);
-    if (uDisc > 0. && t1 > t0) { float len = t1 - t0, p = t0 > 0. ? 1. : 1.9; bool past = false; float was = 0.;
-      for (int i = 0; i < STEPS; i++) {
-        float x = pow((float(i) + 1.) / float(STEPS), p) * len, dt = x - was, t = t0 + was + dt * jit; was = x;
-        vec3 q = uEye + d * t; float z = abs(q.z), lod = clamp(log2(t * uPix * 85.), 0., 6.);
-        vec4 m = textureLod(uPlan, q.xy / 12. + .5, lod); float gl = log2(max(1e-4, t * uPix * float(textureSize(uGrain, 0).x)));   /* the grain's own level of detail, so it never tiles */
-        vec2 g1 = textureLod(uGrain, q.xy * 1.15 + q.z * 2.1, max(0., gl + 1.)).rg, g2 = textureLod(uGrain, q.xy * 4.7 - q.z * 5., max(0., gl + 3.)).rg;
-        float puff = .35 + 1.3 * g1.x * (.5 + g2.x), thin = .35 + 1.3 * g1.y * (.45 + 1.1 * g2.y);
-        if (uRagged > 0.) { float k1 = textureLod(uGrain, q.xy * .23 + .37, max(0., lod - 2.)).r, k2 = textureLod(uGrain, q.xy * .43 + .11, lod).g;   /* dwarfs: knots and holes, no order */
-          float lump = smoothstep(.2, .85, k1); m.r *= .6 + .8 * lump; m.g = m.g * (.55 + 1.1 * lump) + .55 * pow(smoothstep(.5, .9, k2), 2.) * m.r; m.a += .8 * pow(smoothstep(.6, .9, k2 * (.4 + k1)), 2.) * m.r; m.b *= .5; }
-        float rim = smoothstep(5.3, 3., length(q.xy)); m.g *= rim * rim; m.a *= rim; m.r *= .4 + .6 * rim;
-        vec3 j = uOld * m.r * 1.6 * exp(-z / .055) + uYoung * m.g * puff * 3.1 * exp(-z / .030) + vec3(.95, .34, .42) * m.a * puff * 1.6 * exp(-z / .022);
-        vec3 kd = vec3(.60, 1., 1.55) * m.b * thin * 62. * uDust * exp(-z / .019), tr = exp(-kd * dt);
-        if (!past && t > tm) { Tm = T; past = true; }
-        col += T * j * dt * 4.6 * (1. + tr) * .5; T *= tr;
+// A named or large galaxy as a volume: a thin disc whose face is a map (a photograph turned face-on, data/gal-*.webp,
+// or one of those lent to a galaxy of the same type), dust lying in the middle of the disc, a round bulge or an
+// elliptical body in closed form, the jet of M87, the wind of M82. Lengths in units of the drawn radius.
+const GALAXY = `uniform sampler2D uMap; uniform sampler3D uN; uniform vec3 uEye, uCore, uTint, uCast; uniform mat3 uLocal, uSpin;
+  uniform vec2 uBulge; uniform float uFade, uGain, uDisc, uDust, uThick, uBall, uFine, uJet, uWind, uRing, uJit, uPix;
+  float ball(vec3 eye, vec3 d, float s){ float tc = -dot(eye, d), b2 = max(dot(eye, eye) - tc * tc, 0.);
+    return exp(-b2 / (s * s)) * smoothstep(-1.6 * s, 1.6 * s, tc); }
+  float soft(vec3 eye, vec3 d, float a){ float tc = -dot(eye, d), b2 = max(dot(eye, eye) - tc * tc, 0.), A = a * a + b2;
+    return .5 * a * a / A * (1. + tc / sqrt(A + tc * tc)) * exp(-b2 / (.45)); }
+  void main(){ float D; vec3 d = uLocal * toRest(pixelRay(), D);
+    float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uJit);
+    vec3 col = vec3(0.), T = vec3(1.); float tm = abs(d.z) > 1e-5 ? -uEye.z / d.z : 1e9;
+    vec3 Tm = vec3(1.); bool past = false;
+    if (uDisc > 0.) {
+      float H = uThick * 7., dz = abs(d.z) > 1e-5 ? d.z : 1e-5, za = (-H - uEye.z) / dz, zb = (H - uEye.z) / dz;
+      float A = dot(d.xy, d.xy), B = dot(uEye.xy, d.xy), C = dot(uEye.xy, uEye.xy) - 1.03 * 1.03, q = B * B - A * C;
+      float t0 = max(min(za, zb), 0.), t1 = max(za, zb);
+      if (A > 1e-7) { if (q > 0.) { t0 = max(t0, (-B - sqrt(q)) / A); t1 = min(t1, (-B + sqrt(q)) / A); } else t1 = -1.; }
+      else if (C > 0.) t1 = -1.;
+      if (t1 > t0) {
+        /* samples gather where the ray crosses the middle of the disc */
+        float mid = clamp(tm, t0, t1), L = max(max(t1 - mid, mid - t0), 1e-5), k = 2.6, sk = sinh(k);
+        float u0 = asinh((t0 - mid) / L * sk) / k, u1 = asinh((t1 - mid) / L * sk) / k, was = t0, flatness = abs(d.z);
+        for (int i = 0; i < STEPS; i++) {
+          float x1 = mid + L * sinh(k * mix(u0, u1, float(i + 1) / float(STEPS))) / sk, t = mix(was, x1, jit), dt = x1 - was; was = x1;
+          vec3 p = uEye + d * t; float z = abs(p.z);
+          float texel = t * uPix * float(textureSize(uMap, 0).x) * .5, along = dt * length(d.xy) * float(textureSize(uMap, 0).x) * .05;
+          vec2 uv = (uSpin * vec3(p.xy, 0.)).xy * .5 + .5;
+          vec4 m = textureLod(uMap, uv, clamp(log2(max(max(texel, along), 1.)) - .4, 0., 7.));
+          vec3 c = m.rgb * m.rgb * uCast; float dust = clamp((1. - m.a) / .75, 0., 1.);
+          /* finer than the photograph, seen only from close by: star clouds and dust in wisps */
+          float near = uFine * smoothstep(1.6, .25, texel);
+          if (near > 0.) { float a = texture(uN, p * vec3(3.1, 3.1, 6.)).r, b = texture(uN, p * vec3(11., 11., 18.) + a * .5).r, e = texture(uN, p * 41. + b * .5).r;
+            float grain = (a - .5) * .6 + (b - .5) * 1. + (e - .5) * .9; c *= max(1. + near * grain * 1.1, 0.); dust *= max(1. + near * (.5 - b) * 2.2 + near * (.5 - e), 0.); }
+          float young = smoothstep(-.02, .22, (m.b - m.g) + .4 * (m.r - m.g));   /* blue stars and pink gas lie flatter */
+          float h = uThick * mix(1.7, .65, young), hd = uThick * .42;
+          float ez = exp(-z / h) / (2. * h) * smoothstep(1.03, .9, length(p.xy));
+          float kd = uDust * (dust * 1.5 + .12 * dot(c, vec3(1.6))) * exp(-z / hd) / (2. * hd);
+          if (uRing > 0.) { float rr = (length(p.xy) - .68) / .09; kd += uRing * 5. * exp(-rr * rr) * (.55 + .9 * texture(uN, vec3(p.xy * 5., .4)).r) * exp(-z / (hd * 5.)) / (10. * hd); }
+          vec3 ext = vec3(.72, 1., 1.32) * kd, tr = exp(-ext * dt);
+          if (!past && t > tm) { Tm = T; past = true; }
+          /* what the dust takes from a face-on view is already in the photograph: give it back */
+          vec3 back = .5 + .5 * exp(-vec3(.72, 1., 1.32) * uDust * (dust * 1.5 + .12 * dot(c, vec3(1.6))));
+          col += T * c / back * ez * dt * (1. + tr) * .5 * min(1., .35 + flatness * 2.) * uDisc; T *= tr;
+        }
+        /* a flat disc seen almost edge-on is a long path: the eye of the camera closes a little */
       }
-      if (!past) Tm = T;
     }
-    col *= uDisc; col += mix(vec3(1.), Tm, .8) * bul * uCore;
+    if (!past) Tm = T;
+    vec3 through = tm > 0. ? mix(Tm, T, .5) : vec3(1.);
+    if (uBulge.x + uBulge.y > 0.) { vec3 sq = vec3(1., 1., 1.5);
+      col += through * uCore * (ball(uEye * sq, normalize(d * sq), .06) * uBulge.x + ball(uEye * sq, normalize(d * sq), .17) * uBulge.y); }
+    if (uBall > 0.) { vec3 sq = vec3(1., 1., 1.28); vec3 e = uEye * sq, n = normalize(d * sq);
+      float light = soft(e, n, .045) * .55 + soft(e, n, .2) * .5 + soft(e, n, .5) * .12;
+      col += uTint * light * uBall * (.94 + .12 * texture(uN, (e + n * max(-dot(e, n), 0.)) * 9.).r); }
     if (uJet > 0.) { vec3 axis = normalize(vec3(.55, .25, .8)); float c = dot(d, axis), den = 1. - c * c * .999, tr_ = (c * dot(uEye, axis) - dot(uEye, d)) / den, s = (dot(uEye, axis) - c * dot(uEye, d)) / den;
-      if (tr_ > 0. && s > .05 && s < 2.6) { float r = length(uEye + d * tr_ - axis * s), w = .02 + .03 * s; col += vec3(.45, .62, 1.) * uJet * exp(-r * r / (w * w)) * smoothstep(2.6, 1.2, s) * (.45 + 1.1 * texture(uGrain, vec2(s * 1.7, .3)).g) / (.4 + s); } }
-    col = 1. - exp(-col * uGain); float l = dot(col, vec3(.3, .6, .1)), hide = (1. - dot(T, vec3(.3333))) * uDisc;
-    col = max(mix(vec3(l), col, 1.12), 0.) + (jit - .5) / 700. * step(.004, l);
-    o = vec4(shifted(max(col, 0.), 4800., D), clamp(hide * .9, 0., 1.)) * uFade; }`;
+      if (tr_ > 0. && s > .02 && s < .55) { float r = length(uEye + d * tr_ - axis * s), w = .006 + .012 * s; col += vec3(.45, .62, 1.) * uJet * exp(-r * r / (w * w)) * smoothstep(.55, .25, s) * (.3 + 1.4 * texture(uN, vec3(s * 9., .3, .6)).r) / (1. + s * 6.); } }
+    if (uWind > 0. && abs(d.z) < 2.) for (int i = 0; i < 20; i++) {
+      float t = max(-dot(uEye, d), 0.) + (float(i) + jit - 10.) * .06; if (t < 0.) continue; vec3 p = uEye + d * t; float z = abs(p.z), r = length(p.xy), w = .09 + .55 * z;
+      float e = exp(-r * r / (w * w)) * smoothstep(.02, .14, z) * smoothstep(.75, .2, z); if (e < .01) continue;
+      float f = texture(uN, vec3(p.xy / w * .7, z * 1.6)).r * .65 + texture(uN, p * 9.).r * .35;
+      col += vec3(1., .2, .16) * e * pow(smoothstep(.42, .75, f), 2.) * uWind * .06 * through; }
+    col *= uGain; col = col / (1. + col * .38);
+    col = max(col + (jit - .5) / 500. * step(.002, col), 0.);
+    o = vec4(shifted(col, 5200., D) * uFade, (1. - dot(T, vec3(.3333))) * uFade * uDisc); }`;
 
-// The Milky Way from inside its disc, seen from the ship's true place: a smooth disc and bulge of stars, arms from
-// the same baked plan as the outside view, and dust in clouds of 4000, 1200 and 350 light-years. A model; its
-// exposure was set by eye against the photograph at the Sun.
-const INSIDE = `uniform sampler2D uPlan; uniform sampler3D uN; uniform vec3 uPos; uniform float uFade;
-  void main(){ float D; vec3 d = toRest(pixelRay(), D);
-    float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), far = 80000.;
-    if (abs(d.y) > 1e-3) far = min(far, (7000. - uPos.y * sign(d.y)) / abs(d.y));
-    float grow = log(1. + max(far, 100.) / 60.) / float(STEPS), was = 0.; vec3 col = vec3(0.), T = vec3(1.);
-    for (int i = 0; i < STEPS; i++) {
-      float x = 60. * (exp(grow * float(i + 1)) - 1.), dt = x - was, t = was + dt * jit; was = x;
-      vec3 p = uPos + d * t; float R = length(p.xz), z = abs(p.y);
-      vec4 m = textureLod(uPlan, vec2(p.x, -p.z) / 120000. + .5, clamp(log2(t / 1500.), 0., 4.));
-      float disc = exp(-R / 9500.) * smoothstep(56000., 42000., R);
-      float bulge = exp(-sqrt(R * R / 3.2e6 + z * z / 1.3e6));
-      vec3 j = vec3(1., .82, .62) * (disc * (exp(-z / 650.) + .06 * exp(-z / 2600.)) * (.6 + .8 * m.r) + bulge * 2.6)
-        + vec3(.55, .70, 1.) * m.g * exp(-z / 260.) * .55 + vec3(1., .36, .42) * m.a * exp(-z / 220.) * .45;
-      vec3 w = p / 4300.; float n1 = texture(uN, w).r, n2 = texture(uN, w * 3.3 + .31 + n1 * .35).r, n3 = texture(uN, w * 12.7 + .7 + n2 * .4).r;
-      float near = smoothstep(15000., 5000., t), n4 = texture(uN, w * 41. + n3 * .5).r, f = n1 * .36 + n2 * .34 + (n3 * .2 + n4 * .1) * near + .15 * (1. - near);
-      float cloud = .05 + 13. * pow(smoothstep(.42, .70, f), 2.4);
-      float k = 6.2e-4 * exp(-(R - 26670.) / 14000.) * smoothstep(52000., 36000., R) * exp(-z / 230.) * cloud * (.85 + .9 * m.b) * smoothstep(300., 5000., t);
-      vec3 tr = exp(-vec3(.74, 1., 1.38) * k * dt);
-      col += T * j * dt * (1. + tr) * .5; T *= tr;
-    }
-    col *= 1.25e-4 / (1. + 14. * exp(-length(uPos) / 6000.));   /* the camera closes down near the centre */ col = col * col * col / (col * col + .0042); col = col / (1. + col * 6.5);
-    col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, .72);
-    col += (jit - .5) / 900. * step(.002, col);
-    o = vec4(shifted(max(col, 0.), 5200., D) * uFade, 0.); }`;
+// Stars and clusters of a galaxy, sharp when the ship is near: drawn in proportion to the light of the map.
+const CLUSTER_V = `${REL} in vec3 aC; in float aS; uniform vec3 uEye; uniform mat3 uBack; uniform float uUnit, uLight, uPx; out vec3 c; out float big;
+  void main(){ vec3 rel = uBack * (position - uEye); float d = max(length(rel), 1e-5), D; vec3 dir = toShip(rel / d, D);
+    vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * dir, 1.); q.z = q.w * .9999; gl_Position = q;
+    float f = aS * min(.55 / (d * d + .04), 6.);
+    big = clamp(.6 + sqrt(f) * .9, 1., 4.); gl_PointSize = big * uPx + 1.;
+    c = shifted(aC * min(f, 1.6) * uLight, 6500., D) * smoothstep(.002, .03, d);
+    if (max(c.r, max(c.g, c.b)) < .004) gl_Position = vec4(2., 2., 2., 1.); }`;
+const CLUSTER_F = `in vec3 c; in float big; out vec4 o; void main(){ vec2 p = gl_PointCoord * 2. - 1.; o = vec4(c * exp(-dot(p, p) * 3.2), 1.); }`;
 
 // Galaxies of the catalogue: a small picture of a spiral, an elliptical or a ragged dwarf set in space.
 const SPRITE_V = `${REL} in vec3 aP, aN, aC; in vec4 aD; in vec2 aV; uniform vec3 uShip; uniform float uFocal, uPhoto, uLight, uMin;
@@ -197,18 +218,18 @@ const SPRITE_V = `${REL} in vec3 aP, aN, aC; in vec4 aD; in vec2 aV; uniform vec
   }`;
 const SPRITE_F = `${NOISE} in vec2 v; in vec3 col; in vec2 kind; out vec4 o;
   void main(){ float r = length(v); if (r > 1.) discard; float type = kind.x, seed = kind.y, end = smoothstep(1., .65, r); float i; vec3 c = col;
-    if (type < .5) { float n1 = texture(uN, vec3(v * 1.3, seed * 9.)).r, n2 = texture(uN, vec3(v * 4.1, seed * 7.)).b;
-      float ph = 2. * atan(v.y, v.x) + (4.5 + 2. * seed) * log(r + .09) + (n1 - .5) * 4., arm = pow(.5 + .5 * cos(ph), 2.);
-      float core = exp(-r * r * 40.) * 1.1 + exp(-r * 9.) * .25; i = exp(-r * 3.4) * (.22 + .9 * arm * smoothstep(.3, .75, n2)) + core;
-      c *= mix(vec3(.80, .90, 1.12), vec3(1.15, 1., .80), clamp(core * 1.6, 0., 1.)); c *= 1. - .45 * pow(.5 + .5 * cos(ph + 1.2), 4.) * smoothstep(.1, .3, r) * n1;
+    if (type < .5) { float n1 = texture(uN, vec3(v * 1.3, seed * 9.)).r, n2 = texture(uN, vec3(v * 3.7 + n1 * .6, seed * 7.)).r;
+      float ph = 2. * atan(v.y, v.x) + (4.5 + 2. * seed) * log(r + .09) + (n1 - .5) * 7. + (n2 - .5) * 3., arm = .5 + .5 * cos(ph);
+      float core = exp(-r * r * 40.) * 1.1 + exp(-r * 9.) * .25; i = exp(-r * 3.4) * (.45 + .55 * arm * smoothstep(.25, .8, n2)) + core;
+      c *= mix(vec3(.84, .92, 1.08), vec3(1.12, 1., .84), clamp(core * 1.6, 0., 1.));
     } else if (type < 1.5) i = exp(-r * r * 30.) * .8 + exp(-r * 5.5) * .55;
     else i = exp(-r * r * 4.5) * (.35 + .5 * smoothstep(.25, .8, texture(uN, vec3(v * .55 + seed, seed * 4.)).r) + .15 * texture(uN, vec3(v * 1.1, seed * 2.)).g);
     o = vec4(c * i * end * .85, 1.); }`;
 
 // Points: the catalogue stars, the unmeasured stars between far places, the faint galaxies beyond the catalogue.
-const STARS_V = `${REL} ${POINT} in vec2 aS; uniform vec3 uShip; uniform float uPx, uLight, uSpan, uMode; uniform vec3 uShift; out vec3 c; out float big;
+const STARS_V = `${REL} ${POINT} in vec2 aS; uniform vec3 uShip; uniform float uPx, uLight, uSpan, uMode; uniform vec3 uShift; uniform vec2 uRot; out vec3 c; out float big;
   void main(){ vec3 rel; float fade = 1.;
-    if (uMode < .5) rel = position - uShip;
+    if (uMode < .5) { rel = position - uShip; rel.xz = vec2(rel.x * uRot.x - rel.z * uRot.y, rel.x * uRot.y + rel.z * uRot.x); }
     else { rel = (fract(position - uShift + .5) - .5) * uSpan; fade = smoothstep(.5, .3, length(rel) / uSpan) * smoothstep(.004, .03, length(rel) / uSpan); }
     float d = max(length(rel), 1e-4), D; vec3 dir = toShip(rel / d, D);
     vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * dir, 1.); q.z = q.w * .9999; gl_Position = q;
@@ -251,7 +272,7 @@ export class Heavens {
     this.full = full;
 
     // The photograph around the Sun, and the background at the edge. Both load only when first wanted.
-    this.photo = full(PANO, { uPic: U(null), uLight: U(1) }, -30);
+    this.photo = full(PANO, { uPic: U(null), uN: U(K.noiseBlock()), uLight: U(1), uTurn: U(new T.Vector2(1, 0)), uNear: U(1), uDrop: U(0), uFar: U(0), uAt: U(V3()) }, -30);
     this.edge = full(EDGE, { uPic: U(null), uLight: U(1) }, -28);
     this.photo.visible = this.edge.visible = false;
     this.scene.add(this.photo, this.edge);
@@ -261,16 +282,14 @@ export class Heavens {
     this.volTarget = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
     this.over = K.full(K.mat({ transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor,
       blendDst: T.OneMinusSrcAlphaFactor, uniforms: { uPic: U(this.volTarget.texture) }, vertexShader: K.FULL,
-      fragmentShader: "in vec2 v; out vec4 o; uniform sampler2D uPic; void main(){ vec2 p = .6 / vec2(textureSize(uPic, 0)); o = texture(uPic, v) * .4 + .15 * (texture(uPic, v + p) + texture(uPic, v - p) + texture(uPic, v + vec2(p.x, -p.y)) + texture(uPic, v + vec2(-p.x, p.y))); }" }));
+      fragmentShader: "in vec2 v; out vec4 o; uniform sampler2D uPic; void main(){ o = texture(uPic, v); }" }));
     this.over.renderOrder = -20;
     this.scene.add(this.over);
     this.volumes = new Map();
 
     this.galaxies(env);
     this.points();
-    this.inside = full(INSIDE, { uPlan: U(null), uN: U(K.noiseBlock()), uPos: U(new T.Vector3()), uFade: U(0) }, 20, { defines: { STEPS: tier ? 56 : 36 }, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
-    this.inside.visible = false;
-    this.volScene.add(this.inside);
+    this.maps = new Map();
     const beacon = new T.BufferGeometry();
     beacon.setAttribute("position", new T.BufferAttribute(new Float32Array(3), 3));
     this.beacon = new T.Points(beacon, K.mat({ ...add, uniforms: { ...this.rel, uPx: U(1) }, vertexShader: BEACON_V, fragmentShader: BEACON_F }));
@@ -295,7 +314,8 @@ export class Heavens {
     const colour = code => { const c = (map.GAL_TYPES[code] || map.GAL_TYPES.unk).col; return c.map(x => .45 + .55 * x); };
     // Dwarfs are thin: how bright their face looks against that of a galaxy like the LMC (light over area, compressed).
     const face = (M, R, type) => type < 2 ? 1 : Math.max(.004, Math.min(1, Math.pow(Math.pow(10, -.4 * (M + 19)) * (3e4 / R) ** 2, .75)));
-    const add = (id, pos, R, M, code, name = id) => all.push({ id, name, pos, R, M, type: typeOf(code), code, col: colour(code), seed: hash(id), face: face(M, R, typeOf(code)) });
+    const listed = new Map(list.filter(p => p.type === "galaxy").map(p => [p.id, p]));
+    const add = (id, pos, R, M, code, name = id) => { const at = listed.get(id); if (at) { pos = [at.pos.x, at.pos.y, at.pos.z]; name = at.catId || at.id; } all.push({ id, name, pos, R, M, type: typeOf(code), code, col: colour(code), seed: hash(id), face: face(M, R, typeOf(code)) }); };
     for (const o of data.lv) {
       const M = Number.isFinite(o.mv) ? o.mv : -8, R = o.rPc > 0 ? 2.5 * o.rPc * 3.26156 : 5e4 * Math.pow(10, -.2 * (M + 21));
       add(o.id, scene(o.l, o.b, o.dLy), R, M, map.hubbleType(o.type), o.catId || o.id);
@@ -334,54 +354,104 @@ export class Heavens {
     this.scene.add(this.sprites);
     // The galaxies that may become volumes: the Milky Way and every galaxy of the places list.
     this.candidates = list.filter(p => p.type === "galaxy" && this.galIndex.has(p.id)).map(p => ({ p, g: all[this.galIndex.get(p.id)] }));
+    this.units = new Map(this.candidates.map(({ p }) => [p.id, p.unit]));
     this.faded = [];
   }
 
-  // Normal of a galaxy's disc, from inclination and position angle as seen from the Sun.
   normal(g) {
-    const T = this.T, l = new T.Vector3(...g.pos).normalize(), pole = new T.Vector3(-.4838350155, .4559837762, -.7469822445);
-    const north = pole.clone().addScaledVector(l, -pole.dot(l)).normalize(), east = pole.clone().cross(l).normalize();
-    const [i, pa] = TILT[g.name] || [Math.acos(1 - .85 * hash(g.id + "i")) / deg, 360 * hash(g.id + "p")];
-    const major = north.multiplyScalar(Math.cos(pa * deg)).addScaledVector(east, Math.sin(pa * deg));
-    const n = l.clone().multiplyScalar(-Math.cos(i * deg)).addScaledVector(l.clone().cross(major), Math.sin(i * deg));
-    g.major = major.toArray();
-    return n.normalize().toArray();
+    const f = galaxyFrame(g);
+    g.major = f.major;
+    return f.normal;
+  }
+
+  map(name) {
+    let m = this.maps.get(name);
+    if (m) return m;
+    const T = this.T, t = new T.Texture();
+    t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4;
+    m = { texture: t, ready: false, image: null };
+    this.maps.set(name, m);
+    this.track(new Promise(done => {
+      const img = new Image();
+      img.onload = () => { t.image = img; t.needsUpdate = true; m.ready = true; m.image = img; done(); };
+      img.onerror = () => done();
+      img.src = `./assets/starflight/data/gal-${name}.webp`;
+    }));
+    return m;
+  }
+
+  // Stars and clusters drawn from the light of the map, in the galaxy's own frame.
+  clusters(v) {
+    const T = this.T, size = 192, canvas = document.createElement("canvas"), rnd = this.K.rng(Math.floor(v.seed * 1e6) + 7);
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    g.drawImage(v.source.image, 0, 0, size, size);
+    const data = g.getImageData(0, 0, size, size).data, sum = new Float32Array(size * size);
+    let total = 0;
+    for (let i = 0; i < sum.length; i++) { total += data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]; sum[i] = total; }
+    const n = this.tier ? 14000 : 6000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), flux = new Float32Array(n);
+    const turn = v.u.uSpin.value.elements, gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2831853 * rnd());
+    for (let i = 0; i < n; i++) {
+      let lo = 0, hi = sum.length - 1;
+      const want = rnd() * total;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (sum[mid] < want) lo = mid + 1; else hi = mid; }
+      const u = ((lo % size) + rnd()) / size * 2 - 1, w = 1 - (Math.floor(lo / size) + rnd()) / size * 2;
+      // the map is drawn turned by uSpin (rows of the matrix): turn the point back into the galaxy's frame
+      pos.set([turn[0] * u + turn[1] * w, turn[3] * u + turn[4] * w, gauss() * v.u.uThick.value], i * 3);
+      const rgb = [data[lo * 4], data[lo * 4 + 1], data[lo * 4 + 2]], top = Math.max(1, ...rgb), bright = rnd() < .03;
+      for (let k = 0; k < 3; k++) col[i * 3 + k] = Math.pow(rgb[k] / top, bright ? 2.6 : 1.3);
+      flux[i] = bright ? .8 + 2 * rnd() ** 3 : .1 + .4 * rnd() ** 4;
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+    geo.setAttribute("aC", new T.BufferAttribute(col, 3));
+    geo.setAttribute("aS", new T.BufferAttribute(flux, 1));
+    const u = { ...this.rel, uEye: v.u.uEye, uBack: { value: v.local.clone().transpose() }, uUnit: { value: v.unit }, uLight: { value: 1 }, uPx: { value: 1 } };
+    const points = new T.Points(geo, this.K.mat({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: u, vertexShader: CLUSTER_V, fragmentShader: CLUSTER_F }));
+    points.frustumCulled = false; points.renderOrder = -10; points.u = u; points.visible = false;
+    this.scene.add(points);
+    return points;
   }
 
   volume(id) {
     let v = this.volumes.get(id);
     if (v) return v;
     const T = this.T, K = this.K, U = x => ({ value: x });
-    const mw = id === "MW", g = mw ? null : this.gal[this.galIndex.get(id)];
-    const name = mw ? "MW" : g.name, sphere = !mw && g.type === 1, key = PLANS[name] ? name : g.type === 2 ? "LMC" : /S0/.test(g.code) ? "M31" : "many";
-    this.field ||= new window.SkyGalaxy.Field(T, this.r, { scale: .5, pixels: 1e5 });
-    this.field.add(new T.Group(), 1, { key: "voyage" + key, size: this.tier ? 1024 : 512, plan: PLANS[key], edge: 50000, steps: 8, stars: 2 });
-    const baked = this.field.list[this.field.list.length - 1].m.material.uniforms;
-    // local frame: x, y in the disc, z along its axis, one unit = a fifth of the radius
+    const mw = id === "MW", g = mw ? null : this.gal[this.galIndex.get(id)], name = mw ? "" : g.name;
+    const sphere = !mw && (g.type === 1 || g.code === "dSph"), own = !mw && MAPS[name] ? name : null;
+    const lent = mw ? "M51" : (LENT.find(([re]) => re.test(g.code)) || LENT[LENT.length - 1])[1];
+    const seed = mw ? .31 : g.seed, key = own || (name === "M82" ? "LMC" : Array.isArray(lent) ? lent[Math.floor(seed * lent.length)] : lent);
+    const source = sphere ? null : this.map(key);
+    // local frame: x, y in the disc (x along the major axis), z along its axis; one unit = the drawn radius
     const local = new T.Matrix3();
     let centre, unit;
-    if (mw) { local.set(1, 0, 0, 0, 0, -1, 0, 1, 0); centre = this.home; unit = 1e4; }
+    if (mw) { local.set(1, 0, 0, 0, 0, -1, 0, 1, 0); centre = this.home; unit = 55000; }
     else {
       const n = new T.Vector3(...g.normal), x = new T.Vector3(...g.major), y = n.clone().cross(x);
-      local.set(x.x, x.y, x.z, y.x, y.y, y.z, n.x, n.y, n.z); centre = new T.Vector3(...g.pos); unit = g.R / 5;
+      local.set(x.x, x.y, x.z, y.x, y.y, y.z, n.x, n.y, n.z); centre = new T.Vector3(...g.pos); unit = (this.units.get(id) || g.R) * GALAXY_RADIUS;
     }
-    const dwarf = !mw && g.type === 2;
+    // a lent face is turned (and mirrored for half of them) so that two galaxies of one type do not look alike
+    const a = own ? 0 : seed * 6.2831853 * 7, flip = !own && !mw && seed * 16 % 1 < .5 ? -1 : 1, spin = new T.Matrix3();
+    spin.set(Math.cos(a), -Math.sin(a), 0, Math.sin(a) * flip, Math.cos(a) * flip, 0, 0, 0, 1);
+    const irregular = !mw && g.type === 2, dSph = !mw && g.code === "dSph";
+    const bulge = mw ? [.12, .2] : name === "M104" ? [.5, .42] : own ? MAPS[own].bulge : irregular ? [0, 0] : [.05, .08];
     const material = K.mat({
       transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-      defines: { STEPS: this.tier === 2 ? 56 : this.tier ? 36 : 24 },
+      defines: { STEPS: this.tier === 2 ? 56 : this.tier ? 40 : 28 },
       uniforms: {
-        ...this.rel, ...this.pix, uPlan: baked.uPlan, uGrain: baked.uGrain, uEye: U(new T.Vector3()), uLocal: U(local), uFade: U(1), uPix: U(.002),
-        uGain: U(mw ? .5 : .92), uDisc: U(sphere ? 0 : dwarf ? .75 : 1), uDust: U(mw ? 1.9 : dwarf ? .3 : /S0/.test(g.code) ? .5 : .85),
-        uBulge: U(sphere ? 1.5 : mw ? .55 : dwarf ? .08 : name === "M33" ? .12 : .6), uBulgeA: U(sphere ? .55 : .28), uFlat: U(sphere ? 1.25 : 1.9),
-        uJet: U(name === "M87" ? 1.3 : 0), uRagged: U(0),
-        uOld: U(dwarf ? new T.Vector3(.80, .76, .78) : new T.Vector3(1, .80, .58)), uYoung: U(new T.Vector3(.52, .70, 1)), uCore: U(dwarf ? new T.Vector3(.8, .8, .85) : new T.Vector3(1, .79, .54))
+        ...this.rel, ...this.pix, uMap: U(source?.texture || null), uN: U(K.noiseBlock()), uEye: U(new T.Vector3()), uLocal: U(local), uSpin: U(spin),
+        uCore: U(new T.Vector3(...(own ? MAPS[own].core : [1, .82, .58]).map(x => x * x))), uBulge: U(new T.Vector2(...bulge)),
+        uTint: U(dSph ? new T.Vector3(.60, .54, .50) : new T.Vector3(1, .74, .48)),
+        uCast: U(mw ? new T.Vector3(1.05, .86, .66) : new T.Vector3(1, 1, 1)), uFade: U(1), uPix: U(.002), uJit: U(0), uGain: U(mw ? .34 : .62), uDisc: U(sphere ? 0 : name === "M104" ? .55 : 1),
+        uDust: U(name === "M104" ? 2.4 : irregular ? .25 : .8), uThick: U(irregular && name !== "NGC292" ? .022 : irregular ? .0065 : .0055), uBall: U(sphere ? 1 : name === "M104" ? .5 : 0),
+        uFine: U(1), uJet: U(name === "M87" ? 1.1 : 0), uWind: U(name === "M82" ? 1 : 0), uRing: U(name === "M104" ? 1 : 0)
       },
-      vertexShader: K.FULL, fragmentShader: REL + PIXEL + VOLUME
+      vertexShader: K.FULL, fragmentShader: REL + PIXEL + GALAXY
     });
     const mesh = K.full(material);
     mesh.visible = false;
     this.volScene.add(mesh);
-    v = { id, mesh, centre, unit, local, dwarf, u: material.uniforms };
+    v = { id, mesh, centre, unit, local, source, seed, u: material.uniforms, stars: null };
     this.volumes.set(id, v);
     return v;
   }
@@ -393,7 +463,7 @@ export class Heavens {
       geo.setAttribute("position", new T.BufferAttribute(new Float32Array(3), 3));
       geo.setAttribute("aS", new T.BufferAttribute(new Float32Array(2), 2));
       geo.setDrawRange(0, 0);
-      const u = { ...this.rel, uShip: U(new T.Vector3()), uPx: U(1), uLight: U(1), uSpan: U(1), uMode: U(mode), uShift: U(new T.Vector3()) };
+      const u = { ...this.rel, uShip: U(new T.Vector3()), uPx: U(1), uLight: U(1), uSpan: U(1), uMode: U(mode), uShift: U(new T.Vector3()), uRot: U(new T.Vector2(1, 0)) };
       const m = K.mat({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: u, vertexShader: STARS_V, fragmentShader: STARS_F });
       const p = new T.Points(geo, m);
       p.frustumCulled = false; p.renderOrder = order; p.u = u;
@@ -401,6 +471,9 @@ export class Heavens {
       return p;
     };
     this.stars = layer(0, -8);
+    this.round = layer(0, -8);
+    this.round.u.uShip.value.set(0, 0, 0);
+    this.round.visible = false;
     this.field2 = layer(1, -9);   // stars of the disc that no catalogue holds: a model
     this.deep = layer(2, -11);    // galaxies beyond the reach of the catalogue: a model
     const rnd = K.rng(31);
@@ -431,6 +504,8 @@ export class Heavens {
     geo.setAttribute("position", new T.BufferAttribute(s.pos, 3));
     geo.setAttribute("aS", new T.BufferAttribute(s.data, 2));
     geo.setDrawRange(0, this.tier ? n : Math.min(n, 32000));
+    this.round.geometry.dispose();
+    this.round.geometry = geo;
     this.count = n;
   }
 
@@ -440,15 +515,36 @@ export class Heavens {
     this.rel.uVel.value.set(...f.v); this.rel.uK.value = f.k;
     const focal = H / 2 / Math.abs(Math.tan(cam.fov * Math.PI / 360)), px = Math.max(.8, H / 900);
 
-    this.photo.visible = photo > .002;
-    if (this.photo.visible) { this.picture(this.photo, "sky_mw", ["2k", "4k"]); this.photo.material.uniforms.uLight.value = .85 * photo * light; }
+    // Inside the disc the sky is the photograph; outside it the galaxy is a body of its own.
+    const c = this.tmp.subVectors(p, this.home), R = Math.hypot(c.x, c.z);
+    const inside = this.force ?? smooth(7000, 1800, Math.abs(c.y)) * smooth(52000, 38000, R);
+    const away = smooth(100, 5000, dSun);
+    this.photo.visible = inside > .002;
+    if (this.photo.visible) {
+      this.picture(this.photo, "sky_mw", ["2k", "4k"]);
+      const u = this.photo.material.uniforms, turn = smooth(30, 2000, dSun), at = turn * Math.atan2(-c.z, -c.x);
+      // turn the pixel's direction so that the true bearing of the centre lands on the centre of the photograph
+      u.uTurn.value.set(Math.cos(at), Math.sin(at));
+      u.uNear.value = 1 + away * (Math.min(2.6, Math.max(.75, Math.pow(R0 / Math.max(R, 1), .7))) - 1);
+      u.uDrop.value = away * Math.max(-1.2, Math.min(1.2, c.y / (R * .45 + 6000)));
+      u.uFar.value = smooth(150, 6000, dSun); u.uAt.value.copy(p);
+      u.uLight.value = .85 * inside * light * (1 - .25 * smooth(12000, 500, R));
+    }
     this.edge.visible = edge > .002;
     if (this.edge.visible) { this.picture(this.edge, "cmb-sky", ["2k", "4k"]); this.edge.material.uniforms.uLight.value = .3 * edge * light; }
 
     this.stars.u.uShip.value.copy(p);
     this.stars.u.uPx.value = px; this.stars.u.uLight.value = light;
-    // the model stars of the disc, thicker towards the centre, gone outside the galaxy and near the Sun
-    const c = this.tmp.subVectors(p, this.home), R = Math.hypot(c.x, c.z);
+    // Away from the Sun the catalogue is left behind, but a sky from inside the disc is just as full of stars: the
+    // same sky, turned as the photograph is, stands in for the stars nobody has measured from there.
+    const round = smooth(300, 3000, dSun) * inside;
+    this.round.visible = round > .003;
+    if (this.round.visible) {
+      this.round.u.uPx.value = px; this.round.u.uLight.value = light * round;
+      const at = smooth(30, 2000, dSun) * Math.atan2(-c.z, -c.x);
+      this.round.u.uRot.value.set(Math.cos(at), Math.sin(at));
+    }
+    // the model stars of the disc between the measured ones: they give the flight its parallax
     const density = Math.min(2.4, Math.exp(-(R - R0) / 11000)) * Math.exp(-Math.abs(c.y) / 1400) * smooth(60000, 45000, R);
     const wrap = (layer, span, weight) => {
       layer.visible = weight > .003;
@@ -466,23 +562,16 @@ export class Heavens {
     this.galU.uFocal.value = focal; this.galU.uPhoto.value = photo; this.galU.uLight.value = light * (1 - .9 * edge);
     this.galU.uMin.value = 1.6 * px;
 
-    // Which galaxies are volumes now: the Milky Way once away from the Sun, and the two that look largest.
+    // Which galaxies are volumes now: the Milky Way from outside, and the three that look largest.
     const want = [];
-    const mwFar = Math.hypot(c.x, c.y, c.z), inside = smooth(5000, 1200, Math.abs(c.y)) * smooth(52000, 38000, Math.hypot(c.x, c.z));
-    if (photo < .998 && inside < .998) want.push({ id: "MW", w: (1 - photo) * (1 - inside), dist: mwFar, px: 1e9 });
-    this.inside.visible = (1 - photo) * inside > .002;
-    if (this.inside.visible) {
-      const u = this.inside.material.uniforms;
-      u.uPlan.value = this.volume("MW").u.uPlan.value;
-      u.uPos.value.copy(c); u.uFade.value = (1 - photo) * inside * light * (1 - edge);
-    }
+    if (inside < .998) want.push({ id: "MW", w: 1 - inside, dist: c.length(), px: 1e9 });
     const big = [];
     for (const { g } of this.candidates) {
-      const d = Math.hypot(g.pos[0] - p.x, g.pos[1] - p.y, g.pos[2] - p.z), r = g.R / Math.max(d, 1) * focal;
-      if (r > 14 * px) big.push({ id: g.id, w: volumeWeight(r / px), dist: d, px: r });
+      const d = Math.hypot(g.pos[0] - p.x, g.pos[1] - p.y, g.pos[2] - p.z), r = this.units.get(g.id) * GALAXY_RADIUS / Math.max(d, 1) * focal;
+      if (r > 11 * px) big.push({ id: g.id, w: volumeWeight(r / px), dist: d, px: r });
     }
     big.sort((a, b) => b.px - a.px);
-    want.push(...big.slice(0, 2));
+    want.push(...big.slice(0, 3));
     want.sort((a, b) => b.dist - a.dist);
 
     const V = this.sprites.geometry.getAttribute("aV");
@@ -493,17 +582,23 @@ export class Heavens {
       for (const [i, w] of now) V.array[i * 2] = w;
       V.needsUpdate = true; this.faded = now; this.fadeKey = key;
     }
-    for (const v of this.volumes.values()) v.mesh.visible = false;
+    for (const v of this.volumes.values()) { v.mesh.visible = false; if (v.stars) v.stars.visible = false; }
+    let shown = 0;
     want.forEach((x, order) => {
-      const v = this.volume(x.id);
-      v.mesh.visible = true; v.mesh.renderOrder = order;
-      v.u.uFade.value = x.w * light * (x.id === "MW" ? 1 : this.gal[this.galIndex.get(x.id)].face) * (x.id !== "MW" && IN_PHOTO.test(this.gal[this.galIndex.get(x.id)].name) ? 1 - .85 * photo : 1) * (1 - edge);
+      const v = this.volume(x.id), g = x.id === "MW" ? null : this.gal[this.galIndex.get(x.id)];
+      if (v.source && !v.source.ready) return;
+      v.mesh.visible = true; v.mesh.renderOrder = order; shown++;
+      const known = g && IN_PHOTO.test(g.name) ? 1 - .85 * photo : 1;
+      v.u.uFade.value = x.w * light * (g ? Math.max(g.face, g.code === "dSph" ? .2 : .03) : 1) * known * (1 - edge);
       v.u.uEye.value.subVectors(p, v.centre).divideScalar(v.unit).applyMatrix3(v.local);
-      v.u.uPix.value = 1 / focal;
-      if (v.dwarf) v.u.uRagged.value = smooth(60, 260, x.px);   // knots only where there are pixels to draw them
+      // near by, the stars take over from the smooth light
+      const close = v.source ? smooth(60, 420, x.px / px) : 0;
+      if (close > .003) {
+        v.stars ||= this.clusters(v);
+        v.stars.visible = true; v.stars.u.uPx.value = px; v.stars.u.uLight.value = close * v.u.uFade.value;
+      }
     });
-    this.active = want.length;
-    this.over.visible = want.length > 0 || this.inside.visible;
+    this.over.visible = shown > 0;
   }
 
   // Set the pixel rays for this camera and draw the volumes. Call before the scene is rendered.
@@ -513,9 +608,10 @@ export class Heavens {
     this.pix.uTan.value.set(1 / p[0], 1 / p[5]);
     this.pix.uOff.value.set(p[8], p[9]);
     if (!this.over.visible) return;
-    const k = [.34, .45, .55][this.tier], w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k)), r = this.r;
+    const k = [.75, .85, 1][this.tier], w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k)), r = this.r;
     if (this.volTarget.width !== w || this.volTarget.height !== h) this.volTarget.setSize(w, h);
-    for (const v of this.volumes.values()) v.u.uPix.value = 2 * this.pix.uTan.value.y / h;
+    const jit = window.FilmKit.jitter();
+    for (const v of this.volumes.values()) { v.u.uPix.value = 2 * this.pix.uTan.value.y / h; v.u.uJit.value = jit; }
     const old = r.getRenderTarget(), a = r.getClearAlpha();
     r.setClearAlpha(0); r.setRenderTarget(this.volTarget); r.clear(); r.render(this.volScene, cam); r.setRenderTarget(old); r.setClearAlpha(a);
   }

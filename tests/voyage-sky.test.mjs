@@ -70,3 +70,26 @@ test("surface temperature and planet brightness", () => {
   // Jupiter at opposition: 5.2 AU from the Sun, 4.2 AU from here, about -2.7 (Mallama & Hilton 2018).
   close(planetMagnitude(-9.4, 5.2, 4.2, 0), -2.7, .2);
 });
+
+const { galaxyAxis, galaxyFrame, TILT, GALAXY_STAND, GALAXY_RADIUS } = await import("../assets/starflight/galaxy-axis.mjs");
+const { MAPS } = await import("../assets/starflight/data/gal-table.mjs");
+
+test("a galaxy's axis: unit length, tilted to the line of sight by its inclination, the seen side towards the Sun", () => {
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const [name, [i]] of Object.entries(TILT)) {
+    const pos = [1e6, 2e6, -5e5], l = pos.map(x => x / Math.hypot(...pos)), f = galaxyFrame({ pos, name });
+    close(Math.hypot(...f.normal), 1, 1e-9, name); close(dot(f.normal, f.major), 0, 1e-9, name + " major");
+    close(-dot(f.normal, l), Math.cos(i * Math.PI / 180), 1e-9, name + " inclination");
+  }
+  const place = { id: "LV_ngc_5194", catId: "M51", pos: { x: 3, y: 4, z: 0 } };
+  assert.deepEqual(galaxyAxis(place), galaxyFrame({ pos: [3, 4, 0], name: "M51", id: "LV_ngc_5194" }).normal);
+  close(Math.hypot(...galaxyAxis({ id: "G:N1", pos: { x: 1, y: 0, z: 0 } })), 1, 1e-9, "made from the name");
+  assert.ok(GALAXY_STAND > GALAXY_RADIUS);
+});
+
+test("the galaxy maps are there and the whole voyage adds less than 8 MB", () => {
+  let total = 0;
+  for (const name of Object.keys(MAPS)) total += statSync(new URL(`../assets/starflight/data/gal-${name}.webp`, import.meta.url)).size;
+  total += statSync(new URL("../assets/starflight/data/stars.bin", import.meta.url)).size;
+  assert.ok(total < 8e6, String(total));
+});

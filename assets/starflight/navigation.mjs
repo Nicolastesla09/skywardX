@@ -1,5 +1,6 @@
 // SKY-184. Use the same three.js vectors in the browser and in the Node flight tests.
 import { REAL_MAX_LY, plan, at, along } from "./voyage.mjs";
+import { galaxyAxis } from "./galaxy-axis.mjs";
 const { Vector3, Quaternion, Euler, Matrix4 } = globalThis.THREE;
 const rad = Math.PI / 180;
 export const KM_PER_LY = 9.46073047258e12;
@@ -97,14 +98,27 @@ const YEAR = 31557600;       // s; beta light-years per year
 const WALL_SECONDS = 600;    // a cruise this long runs on the wall clock, like a real voyage
 const ARC_SECONDS = 1.5;     // cruise: the swing round the body behind which the goal lies
 // Stopping distance from the centre, in the place's unit.
-const standoffs = { earth: 3.25, sun: 4.8, planet: 3.35, star: 4.8, gas: 1.95, hole: 14, galaxy: 2.6, cluster: 1.6, edge: 2 };
+const standoffs = { earth: 3.25, sun: 4.8, planet: 3.35, star: 4.8, gas: 1.95, hole: 14, galaxy: 1.1, cluster: 1.6, edge: 2 };
 const solid = new Set(["earth", "sun", "planet", "star", "hole"]);
 const soft = new Set(["gas", "galaxy", "cluster", "edge"]);
-function standoff(target) {
+const ABOVE = 35 * rad;      // a galaxy is met from this far above its disc, never edge-on
+// `back`: from the goal towards where the ship comes from.
+function standoff(target, back) {
   // Approach nebulae on their photographic axis. Leave room to fly into the cloud or frame Saturn's rings.
   const out = new Vector3(0, target.rings ? 0.55 * target.unit : 0, (target.rings ? 4.4 : standoffs[target.type] || 4.8) * target.unit);
+  const length = out.length();
+  if (target.type === "galaxy") {
+    const from = (back?.lengthSq() > 0 ? back.clone() : target.pos.clone().negate()).normalize();
+    const axis = new Vector3(...galaxyAxis(target)), height = from.dot(axis);
+    if (Math.abs(height) < Math.sin(ABOVE)) {
+      from.addScaledVector(axis, -height).setLength(Math.cos(ABOVE)).addScaledVector(axis, (height < 0 ? -1 : 1) * Math.sin(ABOVE));
+    }
+    return from.setLength(length);
+  }
   // The horizon is only approached from our side of it.
-  return target.type === "edge" ? target.pos.clone().negate().setLength(out.length()) : out;
+  if (target.type === "edge") return target.pos.clone().negate().setLength(length);
+  // Stop on the near side. Otherwise an approach from -Z would cross the star.
+  return target.type !== "gas" && back?.lengthSq() > 0 ? back.clone().setLength(length) : out;
 }
 
 const brief = p => ({ id: p.id, type: p.type, unit: p.unit, rings: !!p.rings, name: p.name, pos: p.pos.toArray() });
@@ -220,10 +234,7 @@ export class Flight {
     // with the Earth's own 30 km/s and never has to win it back: the length is the gap at half time, not the way the
     // Earth travels meanwhile.
     const geometry = gap => {
-      const endOff = standoff(target);
-      // Cruise stops on the near side. Otherwise an approach from -Z would cross the star.
-      const back = out.clone().sub(gap);
-      if (target.type !== "gas" && back.lengthSq() > 0) endOff.copy(back.setLength(endOff.length()));
+      const endOff = standoff(target, out.clone().sub(gap));
       const toEnd = gap.clone().sub(out).add(endOff);
       const startOff = out.clone(), dir = toEnd.clone().normalize();
       let outward = null, tangent = null;

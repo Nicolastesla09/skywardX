@@ -48,21 +48,23 @@
 </footer>
 <dialog id="atlas" aria-labelledby="mapTitle">
   <div class="row atlas-head"><h1 id="mapTitle"></h1><nav id="steps"></nav><button class="icon close">×</button></div>
-  <div class="layout">
-    <section><canvas id="chart"></canvas><div id="scale"></div></section>
+  <section id="picture"><canvas id="chart"></canvas><div id="scale"></div></section>
+  <div id="chartList">
     <aside>
       <div class="row tabs"><button id="stars"></button><button id="clouds"></button></div>
       <input type="search" id="search" autocomplete="off">
       <div id="targets"></div>
     </aside>
+    <div id="more">
+      <div id="ways"><select id="length"></select><button id="fly"></button><button id="jump"></button><button id="track"></button></div>
+      <div id="assignment"><select id="vessel"></select><span id="estimate" role="status"></span></div>
+      <p id="fiction"></p>
+    </div>
   </div>
   <div id="route">
     <div class="dest"><strong id="destination"></strong><small id="distance"></small></div>
     <div id="facts" role="status"></div>
     <button id="sail"></button>
-    <div id="ways"><select id="length"></select><button id="fly"></button><button id="jump"></button><button id="track"></button></div>
-    <div id="assignment"><select id="vessel"></select><span id="estimate" role="status"></span></div>
-    <p id="fiction"></p>
   </div>
 </dialog>
 <dialog id="voyageLog" aria-labelledby="voyageTitle">
@@ -71,7 +73,9 @@
   <form id="noteForm"><textarea id="noteText" rows="2" maxlength="500"></textarea><button id="noteAdd"></button></form>
   <div class="log-tools"><button id="shoot"></button><button id="exportLog"></button><button id="importLog"></button>
     <input type="file" id="importFile" accept=".json,application/json" hidden></div>
+  <button id="restorePrevious" hidden></button>
   <p id="logStatus" role="status"></p>
+  <div id="copyBox" hidden><textarea id="copyText" rows="4" readonly></textarea><button id="copyButton"></button></div>
   <ol id="entries"></ol>
 </dialog>
 <dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveText">

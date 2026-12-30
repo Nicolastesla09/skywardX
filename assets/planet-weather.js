@@ -426,8 +426,8 @@
       precipEn: "Cool sleet & snow flurries under crimson starlight",
       tempShort: "-85°C (0°C nếu dày CO₂)",
       tags: ["ice_blizzard", "water_rain"],
-      summaryVi: "Nằm ở rìa ngoài vùng ở được nên khí hậu mát lạnh quanh năm với mưa tuyết lấp lánh dưới sắc nắng đỏ dịu.",
-      summaryEn: "Outer habitable edge bathed in perpetual sunset amber casting drifting frost and cool rains.",
+      summaryVi: "Nằm ở rìa ngoài vùng ôn hòa nên khí hậu mát lạnh quanh năm với mưa tuyết lấp lánh dưới sắc nắng đỏ dịu.",
+      summaryEn: "Outer temperate-zone edge bathed in perpetual sunset amber casting drifting frost and cool rains.",
       keywords: "tuyet bang lanh mua lanh hoang hon do kepler 186f snow",
     },
   };

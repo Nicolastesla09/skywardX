@@ -135,7 +135,7 @@
     .phone-shell.immersive #sky-search-bar-wrap {
       display: none !important;
     }
-    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show):not(#btn-immersive-labels):not(#sky-hit-card):not(#sys-card) {
+    .phone-shell.immersive #sky-stage > :not(canvas):not(video):not(#btn-immersive-show):not(#btn-immersive-labels):not(#sky-hit-card):not(#sys-card):not(#imm-story) {
       display: none !important;
     }
     .phone-shell.immersive #detail-sheet,
@@ -483,6 +483,15 @@
       opacity: 0.5;
       z-index: 60;
     }
+    /* SKY-232: the voice goes on with the toolbars hidden: pause and stop, as faint as 👁; the words come with 🏷, or when there is no voice */
+    #imm-story { position: absolute; left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); z-index: 60; margin: 0 !important; }
+    #imm-story #story-bar { padding: 0; border: 0; background: none; }
+    #imm-story #story-bar button { width: 44px; height: 44px; opacity: 0.75; font-size: 16px; }
+    #imm-story #story-bar #story-next, #imm-story #story-bar #story-rate, #imm-story #story-cap { display: none; }
+    .phone-shell.imm-names #imm-story #story-cap, #imm-story #story-bar[data-silent] #story-cap {
+      display: block; position: absolute; left: 0; bottom: 54px; width: min(560px, calc(100vw - 20px)); font-size: 14px; line-height: 1.4; max-height: 2.8em; text-shadow: 0 1px 4px #000, 0 0 2px #000;
+    }
+    .phone-shell.immersive:has(#sys-card:not(.hidden)) #imm-story #story-cap { display: none; }
     #btn-immersive-labels {   /* SKY-157: beside 👁, as faint; 44 px for a finger */
       position: absolute;
       right: calc(98px + env(safe-area-inset-right, 0px));
@@ -1018,6 +1027,7 @@
               <div class="replay-txt"><b id="shared-title"></b><span id="shared-sub"></span></div>
               <button id="shared-now" type="button" class="replay-live"></button>
             </div>
+            <div id="imm-story" data-story-slot="imm" class="sk-story-slot"></div>
             <button id="btn-immersive-show" type="button" aria-label="Hiện giao diện" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-[12px] font-mono text-ivory flex items-center justify-center">👁 Hiện</button>
             <button id="btn-immersive-labels" type="button" aria-label="Hiện tên các thiên thể" aria-pressed="false" class="hidden rounded-xl glass-hud border border-[rgba(223,188,114,0.38)] text-ivory flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7a2 2 0 0 1 1.4.6l6.8 6.8a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L3.6 13.6a2 2 0 0 1-.6-1.4Z"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg></button>
 
@@ -12057,6 +12067,7 @@
       }
       function storySlotName() {
         const vis = (id) => { const el = $(id); return !!el && !el.classList.contains("hidden"); };
+        if (state.immersive) return "imm";   // SKY-232
         if (vis("story-lib")) return "lib";
         if (vis("detail-sheet")) return "detail";
         if (vis("search-drawer")) return "search";
@@ -12142,6 +12153,7 @@
         const nx = b.querySelector("#story-next"), showNx = !!(storyCur && storyCur.marks && storyCur.marks.length > 1);
         if (nx.hidden === showNx) nx.hidden = !showNx;
         if (showNx) { const nl = t(storyCur.secMarks ? "storyNextSection" : "storyNextTopic"); if (nx.getAttribute("aria-label") !== nl) nx.setAttribute("aria-label", nl); }
+        b.toggleAttribute("data-silent", !!P.captionsOnly);
         const live = P.captionsOnly ? "polite" : "off";
         if (cap.getAttribute("aria-live") !== live) cap.setAttribute("aria-live", live);
         const m = cap.querySelector("mark");
@@ -15464,9 +15476,7 @@
         const marks = (S ? S.seen(dirs) : dirs).map((o) => {
           const w = P.eqjToWorld(here.ra || 0, here.dec || 0, o.v.map((v) => v / (o.au || 1))), r = ckWorldToShip(w[0], w[1], w[2]);
           const p = projectCockpitVec(r.x, r.y, r.z, yaw, pitch, roll);
-          p.side = p.cx < 0 ? -1 : 1;
-          if (!p.visible) p.y = ch * 0.45 - p.cy * ch * 0.35;
-          return { id: o.id, p, mag: o.mag, name: _ckNames.map[o.id], text: _ckNames.map[o.id] + " • " + ckDistText(o.au) };
+          return { id: o.id, p, mag: o.mag, name: _ckNames.map[o.id] };
         });
         P.drawMarks(ctx, H, { marks, bounds: picks.bounds, taken: picks.taken, disc: picks.disc, labels: labelsOn() });
       }
@@ -20851,6 +20861,7 @@
           glMemory: () => (window.SkyWebGLEngine && window.SkyWebGLEngine.renderer ? Object.assign({}, window.SkyWebGLEngine.renderer.info.memory) : null),
           startCockpit: (id, prog) => { armCockpitDestination(id, { silent: true }); const ck = state.cockpit; ck.progress = prog; ck.flying = false; ck.phase = prog > 0 ? "paused" : "armed"; syncCockpitButtons(); },
           sysSelect: (id) => sysSelect(id, { focus: true }),
+          ckLook: (yaw, pitch) => { state.cockpit.lookYawDeg = yaw; state.cockpit.lookPitchDeg = pitch; },   // SKY-232
           setCkProgress: (v) => { state.cockpit.progress = v; },
           ckInfo: () => { const c = state.cockpit; const sh = $("cockpit-route-sheet"); const nl = $("ck-next-leg"); return { phase: c.phase, flying: c.flying, progress: c.progress, route: c.route.slice(), legIndex: c.legIndex, originType: c.originType, originId: c.originId, targetId: c.targetId, sheetVisible: !!sh && !sh.classList.contains("hidden"), title: ($("ck-route-title") || {}).textContent, nextLegVisible: !!nl && !nl.classList.contains("hidden"), summary: ($("ck-pick-summary") || {}).textContent, play: ($("ck-btn-play") || {}).textContent }; },
           conInfo: (id) => { const c = MASTER_CONSTELLATIONS.find((x) => x.id === id); if (!c) return null; const hor = raDecToAltAz(c.ra, c.dec, state.solarSystem.lst, state.profile.lat); const p = project3DSphere(hor.az, hor.alt); return { br: c.br, rank: c.rank, ang: p ? Math.acos(Math.max(-1, Math.min(1, p.cz))) / DEG : null }; },
@@ -23552,6 +23563,7 @@
         const b = $("btn-immersive-labels"); if (!b) return;
         const name = t(state.immLabels ? "immNamesHide" : "immNamesShow");
         b.classList.toggle("hidden", !state.immersive);
+        { const s = $("phone-shell"); if (s) s.classList.toggle("imm-names", state.immersive && !!state.immLabels); }
         b.setAttribute("aria-pressed", state.immLabels ? "true" : "false");
         b.setAttribute("aria-label", name); b.title = name;
       }
@@ -23566,7 +23578,11 @@
         const gesture = !!(opts && opts.gesture);
         on = !!on;
         const was = state.immersive;
+        // SKY-232: the sheet somebody listens in closes, the voice does not; the sheet comes back with the toolbars
+        const talking = !!storyP && storyP.state !== "idle";
+        if (on && !was) state.immStoryHome = talking ? { detail: "detail-sheet", search: "search-drawer", thud: "target-hud" }[storySlotName()] || "" : "";
         state.immersive = on;
+        if (!on && was && talking && state.immStoryHome) $(state.immStoryHome).classList.remove("hidden");
         if (on !== !!was && !(opts && opts.boot)) immToggle(on);   // SKY-119: before the stage changes size
         hideHitCard();
         const shell = $("phone-shell");
@@ -23578,6 +23594,7 @@
         if (on) {
           ["detail-sheet", "search-drawer", "cockpit-route-sheet", "habitable-drawer", "sky-tools-popover", "time-machine-bar", "meteor-radar-drawer", "target-hud", "location-sheet", "loc-map-sheet"].forEach((id) => { const e = $(id); if (e) e.classList.add("hidden"); });
         }
+        storyDock();
         requestAnimationFrame(resizeCanvas);
         setTimeout(resizeCanvas, 120);
         try {

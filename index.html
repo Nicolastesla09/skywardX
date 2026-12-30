@@ -19722,7 +19722,7 @@
         if (home) ev = t("uniYouTip");
         if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
-        sysAstRow(it.kind === "asteroid");   // SKY-109
+        sysAstRow(it.kind === "asteroid" && !/^sw:/.test(it.id));   // SKY-109; not under a small near-Earth asteroid (SKY-237)
         show(["sys-card-fly"], home || !!uniFlyDest(it));
         setTxt("sys-card-fly", t(home ? "uniFlyHome" : "sysCardFly"));
         uniLifeCard();   // SKY-065

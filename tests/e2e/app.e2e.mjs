@@ -6551,7 +6551,7 @@ function dailySample() {
   const d = new Date(now - 0.2 * day), y = d.getUTCFullYear();
   const epoch = String(y % 100).padStart(2, "0") + ((d - Date.UTC(y, 0, 1)) / day + 1).toFixed(8).padStart(12, "0");
   return { v: 1, kind: "daily", made: new Date(now).toISOString(), counts: {},
-    close: [1, 2, 5, 9, 30].map((n) => ({ id: "2026 T" + n, name: n === 1 ? "99942 Apophis (2004 MN4)" : "2026 T" + n, t: iso(n), au: 0.002 * n, v: 7.4, h: 22.1 })),
+    close: [1, 2, 5, 9, 30].map((n) => ({ id: n === 1 ? "99942" : "2026 T" + n, name: n === 1 ? "99942 Apophis (2004 MN4)" : "2026 T" + n, t: iso(n), au: 0.002 * n, v: 7.4, h: 22.1 })),
     tle: { ISS: { l1: line("1 25544U 98067A   " + epoch + "  .00009385  00000+0  17180-3 0  999"), l2: line("2 25544  51.6326  49.8177 0006427 183.1613 176.9336 15.5006036460214") } } };
 }
 async function dailyPage(browser, url, w, h, data, lang = "vi") {
@@ -6594,6 +6594,23 @@ test("SKY-235: the close passes are a short list in 🔔 at the three sizes; wit
     const { context, page, errors } = await dailyPage(browser, srv.url, 384, 677, null);
     await openNews(page); await page.waitForTimeout(800);
     assert.equal(await page.locator("#news-close > *").count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-235: Show on the map opens the asteroid's card on the first visit to the map, and it stays", { skip, timeout: 180000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    const { context, page, errors } = await dailyPage(browser, srv.url, 384, 677, dailySample());
+    await openNews(page);
+    await page.locator("#news-close article button").first().click({ timeout: 30000 });
+    // the galaxy catalogue arrives after the map has opened; it used to close the card
+    await page.waitForFunction(() => window.SkyGalaxyData && window.SkySmallWorldsUI.following, null, { timeout: 40000 });
+    await page.waitForTimeout(2500);
+    assert.equal(await page.isVisible("#sys-card"), true);
+    assert.match(await page.textContent("#sys-card"), /Apophis/);
+    assert.equal(await page.isVisible("#sys-card-ast"), false);
     assert.deepEqual(errors, []);
     await context.close();
   } finally { await browser.close(); await srv.close(); }

@@ -24,7 +24,7 @@ Method: the app's data files were compared with the sources on the same day: JPL
 | Galaxies | 114 with a card, 10,792 as points | Local Volume Database unchanged | current; 27 named ones without a card |
 | Spacecraft near Earth | live orbits on Android only | CelesTrak | website shows approximate places |
 
-One plain mistake: M71 is NGC 6838; the catalogue says 6839. Its place in the sky is right.
+One plain mistake, found with M71 (NGC 6838, shown as 6839): 14 objects carried a duplicate number instead of their own (M47, M69, M71, M76, NGC 2903, NGC 4214 and others). Their places in the sky are right. Because of it a few galaxies were first counted here as missing. Corrected on 30 December 2026 in the catalogue and in the tool that makes it.
 
 ## Moons against JPL Horizons, 30 December 2026, 12:00
 

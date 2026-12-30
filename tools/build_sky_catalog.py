@@ -293,8 +293,9 @@ def build_dso():
             elif sub == "gx" and z is not None and z > 0.005:
                 l_, b_ = gal(ra, dec)
                 dist, dsrc = (v_lg(C_KMS * z, l_, b_) / H0) * MLY_PER_MPC * 1e6, "z"
-            nn = int(ngcnum) if ngcnum.isdigit() else (int(name[3:]) if name.startswith("NGC") and name[3:].isdigit() else 0)
-            ic = int(icnum) if icnum.isdigit() else (int(name[2:]) if name.startswith("IC") and name[2:].isdigit() else 0)
+            # the object's own number first: the NGC and IC columns hold duplicate (sometimes doubtful) identifications
+            nn = int(name[3:]) if name.startswith("NGC") and name[3:].isdigit() else (int(ngcnum) if ngcnum.isdigit() else 0)
+            ic = int(name[2:]) if name.startswith("IC") and name[2:].isdigit() else (int(icnum) if icnum.isdigit() else 0)
             row = [oid, mnum or 0, cnum or 0, nn, ic, sub,
                    round(ra, 4), round(dec, 4),
                    None if mag is None else round(mag, 2), msrc or "",

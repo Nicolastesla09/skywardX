@@ -5257,6 +5257,10 @@
       const p = L.items[i].p;
       wp[i * 3] = p[0] * s; wp[i * 3 + 1] = p[2] * s; wp[i * 3 + 2] = -p[1] * s;
     }
+    {   // SKY-238: exoplanet systems at their true places, one draw call; engine.uniExtra gives them in the level's frame
+      const d = engine.uniExtra ? engine.uniExtra(id) : null;
+      if (d) L.exo = uniPoints(THREE, U, g, d, s, null, 1);
+    }
     L.wpos = wp;
     L.points = U.pointCount - pc0;
     U.buildMs[id] = Math.round((performance.now() - t0) * 10) / 10;
@@ -5326,6 +5330,7 @@
     }
     if (L.mot && lv === "neigh" && ((f.neighT || 0) !== L.mot.T || (f.neighFrame || "sun") !== L.mot.F)) uniMotionUpdate(L, f.neighT || 0, f.neighFrame || "sun");
     if (L.stalk) uniSelStalk(L, f.uniSel || "");
+    if (L.exo) L.exo.visible = !(lv === "neigh" && f.neighT);   // SKY-238: their places are today's
     if (L.bg) {   // direction-only backdrop follows the camera (undo the level's deep-time transform)
       if (L.xfOn) { L.bg.position.copy(S.cam.position); L.group.worldToLocal(L.bg.position); L.bg.scale.setScalar(1 / L.group.scale.x); L.bg.rotation.set(0, -L.group.rotation.y, 0); }
       else { L.bg.position.copy(S.cam.position); if (L.bg.scale.x !== 1) L.bg.scale.setScalar(1); if (L.bg.rotation.y !== 0) L.bg.rotation.set(0, 0, 0); }
@@ -7615,6 +7620,19 @@
     out.vis = Math.abs(nx) <= 1.05 && Math.abs(ny) <= 1.05 && w < cam.far;
     return true;
   }
+  /* SKY-238: the nearest point of engine.uniExtra to a tap, as its index; -1 if none */
+  engine.uniExtraPick = function (x, y, rPx) {
+    const S = engine.system, U = S && S.uni, L = U && U.levels[U.out.level];
+    if (!L || !L.exo || !L.exo.visible) return -1;
+    const pos = L.exo.geometry.attributes.position, pk = { pos: pos.array, k: 1 }, o = { x: 0, y: 0, vis: false };
+    let best = -1, bd = rPx;
+    for (let j = 0; j < pos.count; j++) {
+      if (!uniPointXY(S, U, pk, j, o) || !o.vis) continue;
+      const d = Math.hypot(o.x - x, o.y - y);
+      if (d < bd) { bd = d; best = j; }
+    }
+    return best;
+  };
   engine.uniPick = function (x, y, rPx) {
     const S = engine.system, U = S && S.uni, L = U && U.levels[U.out.level], pk = L && L.pick;
     if (!pk) return null;

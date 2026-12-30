@@ -881,6 +881,7 @@
   <link rel="stylesheet" href="./assets/account.css" />
   <link rel="stylesheet" href="./assets/feature-guide.css" />
   <link rel="stylesheet" href="./assets/whatif.css" />
+  <link rel="stylesheet" href="./assets/exo.css" />
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
@@ -1330,10 +1331,10 @@
                   <span>🧭</span>
                   <span id="ck-route-btn-lbl">Lộ trình</span>
                 </button>
-                <button id="ck-btn-habitable" type="button" title="Potentially Habitable Worlds"
+                <button id="ck-btn-habitable" type="button" title="Temperate worlds"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.42)] text-[12px] font-mono text-jade hover:bg-jade/15 transition flex items-center justify-center gap-1">
                   <span>🌍</span>
-                  <span id="ck-hab-btn-lbl">Sự sống</span>
+                  <span id="ck-hab-btn-lbl">Vùng ôn hòa</span>
                 </button>
                 <button id="ck-btn-orbit" type="button" title="Zoom Bề Mặt 3D"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(74,194,154,0.45)] text-[12px] font-mono text-jade hover:bg-jade/15 transition flex items-center justify-center gap-1">
@@ -1766,7 +1767,7 @@
               <button id="btn-chip-nebulae" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/50 text-[12px] font-medium text-gold backdrop-blur-md">🖼 Thư viện Tinh vân</button>
               <button id="btn-chip-habitable" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-jade/15 border border-jade/50 text-[12px] font-medium text-jade backdrop-blur-md">
-                🌍 Sự sống
+                🌍 Vùng ôn hòa
               </button>
               <button id="btn-chip-andromeda" type="button"
                 class="shrink-0 px-2.5 py-1 rounded-full bg-gold/20 border border-gold/60 text-[12px] font-medium text-gold backdrop-blur-md">
@@ -2146,7 +2147,7 @@
             </div>
           </div>
 
-          <!-- Habitable Exoplanets Drawer Overlay -->
+          <!-- Temperate worlds drawer -->
           <div id="habitable-drawer" class="hidden absolute inset-0 z-40 bg-obsidian/92 backdrop-blur-md p-4 flex flex-col gap-3 overflow-hidden">
             <div class="flex items-start justify-between gap-2 pb-2 border-b border-[rgba(244,240,232,0.12)]">
               <div>
@@ -3542,6 +3543,8 @@
     <script src="./app/astronomy/cosmic-narration.js"></script>
     <script src="./app/ui/cosmos-media.js"></script>
     <script src="./app/astronomy/star-search.js"></script>
+    <script src="./app/astronomy/exoplanets.js"></script>
+    <script src="./app/ui/exo-view.js"></script>
     <script src="./app/first-run.js"></script>
     <script src="./app/news.js"></script>
     <script src="./app/core/live-data.js"></script>
@@ -3971,14 +3974,14 @@
           ckHintOrbit: "☝ Vuốt để xoay quanh mục tiêu • 🤏 Chụm/mở 2 ngón để tiến gần/lùi xa",
           ckSurfaceChip: "🪐 Xuống bề mặt",
           ckOrbitBtn: "Soi 3D",
-          ckRouteBtn: "Lộ trình", ckHabBtn: "Sự sống", ckInfoBtn: "ℹ Hồ sơ",
+          ckRouteBtn: "Lộ trình", ckHabBtn: "Vùng ôn hòa", ckInfoBtn: "ℹ Hồ sơ",
           ckExploreBtn: "Tàu bay", ckExploreTitle: "Bay tàu không gian", ckExploreSub: "Hành tinh, sao gần, tinh vân và bước nhảy không gian",
           exploreCredits: "Bay sát mặt đất: độ cao Sao Hỏa (MOLA) và Mặt Trăng (LOLA) của M. A. Wieczorek, Sao Thủy của J. Maia; các nơi nổi bật: MOLA, MESSENGER và Viking (NASA, USGS), LOLA và LROC (NASA), Trái Đất từ Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; EU-DEM của Copernicus; © Kartverket; LINZ; Geoscience Australia; Áo, Canada, Mexico, Anh, xem CREDITS) và Blue Marble (NASA GIBS); Trái Đất thời xưa: PALEOMAP PaleoDEM, C. R. Scotese & N. Wright (2018). CC BY 4.0, SkywardX chỉnh lại. Lòng Trái Đất: PREM (Dziewonski & Anderson, 1981). Lòng Sao Hỏa: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Đá nhỏ, âm thanh và thời tiết là mô phỏng, không phải dự báo. Bước nhảy, chuyến về quá khứ, súng và sinh vật dưới băng là giả định; đến nay chưa tìm thấy sự sống ngoài Trái Đất. Phim: quỹ đạo Ngân Hà và Andromeda tính từ khối lượng và vận tốc đo được (van der Marel 2012; khả năng va chạm khoảng 50%: Sawala 2025); đời Mặt Trời theo Schröder & Smith (2008); vũ trụ theo Planck (2018). Thí nghiệm: khối lượng và bán kính các thiên thể theo NASA Planetary Fact Sheet; tinh vân bay vào được: ảnh của ESO (CC BY 4.0, đã bỏ sao và dựng thêm chiều sâu); hình lỗ giun theo O. James và cộng sự (2015), lỗ giun là giả thuyết. Không liên kết với SpaceX.",
           ckRouteTitle: "🧭 Lộ Trình Phi Thuyền 3D",
           ckOriginLbl: "Điểm xuất phát", ckDestLbl: "Điểm đến muốn tới",
           ckLaunchRoute: "🚀 Du hành",
           ckHintParked: "Bạn đang ở quỹ đạo Trái Đất — chọn điểm đến rồi bấm 🚀 Du hành",
-          habTitle: "🌍 Hành Tinh Tiềm Năng Có Sự Sống",
+          habTitle: "🌍 Vùng ôn hòa",
           habSub: "Xếp hạng chỉ số giống Trái Đất (ESI) • Kèm dự kiến sao chủ tắt",
           fsFull: "Full",
           fsExit: "Thu nhỏ",
@@ -4028,7 +4031,7 @@
           tmUnitMyr: "Triệu năm", tmUnitGyr: "Tỷ năm",
           tmAppliedToast: "Đã chuyển tới mốc thời gian tùy chọn!",
           tmInvalidInput: "Vui lòng nhập mốc thời gian hợp lệ!",
-          chipHabitable: "🌍 Sự sống", chipSaturn: "🪐 Sao Thổ", chipStarNav: "🧭 Đi theo sao",
+          chipHabitable: "🌍 Vùng ôn hòa", chipSaturn: "🪐 Sao Thổ", chipStarNav: "🧭 Đi theo sao",
           chipMeteors: "☄ Sao băng",
           satsOn: "🛰 Vệ tinh: ON", satsOff: "🛰 Vệ tinh: OFF",
           eclipticOn: "☉ Hoàng Đạo: ON", eclipticOff: "☉ Hoàng Đạo: OFF",
@@ -4544,14 +4547,14 @@
           ckHintOrbit: "☝ Drag to orbit the target • 🤏 Pinch to move closer/farther",
           ckSurfaceChip: "🪐 Go to surface",
           ckOrbitBtn: "3D Zoom",
-          ckRouteBtn: "Route", ckHabBtn: "Habitable", ckInfoBtn: "ℹ Info",
+          ckRouteBtn: "Route", ckHabBtn: "Temperate", ckInfoBtn: "ℹ Info",
           ckExploreBtn: "Starship", ckExploreTitle: "Starship flight", ckExploreSub: "Planets, nearby stars, nebulae & space jump",
           exploreCredits: "Low flight: heights of Mars (MOLA) and the Moon (LOLA) by M. A. Wieczorek, of Mercury by J. Maia; famous places: MOLA, MESSENGER and Viking (NASA, USGS), LOLA and LROC (NASA), Earth from Terrain Tiles (USGS 3DEP, SRTM, GMTED2010; ETOPO1; Copernicus EU-DEM; © Kartverket; LINZ; Geoscience Australia; Austria, Canada, Mexico, UK, see CREDITS) and Blue Marble (NASA GIBS); ancient Earth: PALEOMAP PaleoDEMs, C. R. Scotese & N. Wright (2018). CC BY 4.0, adapted by SkywardX. Inside the Earth: PREM (Dziewonski & Anderson, 1981). Inside Mars: InSight (Stähler 2021; Samuel 2023; Khan 2023; Bi 2025). Small rocks, sounds and weather are simulated, not a forecast. The jumps, travel to the past, the gun and life under the ice are hypothetical; no life has been found beyond the Earth so far. Films: the orbits of the Milky Way and Andromeda are computed from measured masses and speeds (van der Marel 2012; chance of a merger about 50%: Sawala 2025); the life of the Sun follows Schröder & Smith (2008); the universe follows Planck (2018). Experiments: masses and radii of the worlds from the NASA Planetary Fact Sheets; nebulae to fly into: ESO photographs (CC BY 4.0, stars separated and depth added); the wormhole follows O. James et al. (2015), and wormholes are a hypothesis. Not affiliated with SpaceX.",
           ckRouteTitle: "🧭 3D Space Route Planner",
           ckOriginLbl: "Departure Point", ckDestLbl: "Destination Target",
           ckLaunchRoute: "🚀 Launch",
           ckHintParked: "You're parked in Earth orbit — pick a destination, then tap 🚀 Launch",
-          habTitle: "🌍 Potentially Habitable Worlds",
+          habTitle: "🌍 Temperate worlds",
           habSub: "Ranked by Earth Similarity Index (ESI) + host shutdown forecast",
           fsFull: "Full",
           fsExit: "Exit",
@@ -4601,7 +4604,7 @@
           tmUnitMyr: "Million yrs", tmUnitGyr: "Billion yrs",
           tmAppliedToast: "Jumped to custom time!",
           tmInvalidInput: "Please enter a valid time!",
-          chipHabitable: "🌍 Habitable", chipSaturn: "🪐 Saturn", chipStarNav: "🧭 Star guide",
+          chipHabitable: "🌍 Temperate worlds", chipSaturn: "🪐 Saturn", chipStarNav: "🧭 Star guide",
           chipMeteors: "☄ Meteors",
           satsOn: "🛰 Satellites: ON", satsOff: "🛰 Satellites: OFF",
           eclipticOn: "☉ Ecliptic: ON", eclipticOff: "☉ Ecliptic: OFF",
@@ -4902,7 +4905,7 @@
         { id: "Sirius", vi: "Sao Thiên Lang (Sirius)", en: "Sirius", ra: 101.287, dec: -16.716, mag: -1.46, bv: 0.0, dist: "8.6 ly", desc: "Ngôi sao sáng nhất bầu trời đêm.", descEn: "Brightest star in Earth's night sky, orbited by white dwarf Sirius B." },
         { id: "Canopus", vi: "Sao Lão Nhân (Canopus)", en: "Canopus", ra: 95.988, dec: -52.696, mag: -0.74, bv: 0.15, dist: "310 ly", desc: "Ngôi sao sáng thứ hai bầu trời đêm.", descEn: "Second-brightest star in the night sky and a luminous southern supergiant." },
         { id: "RigilKent", vi: "Alpha Centauri", en: "Alpha Centauri", ra: 219.902, dec: -60.834, mag: -0.27, bv: 0.71, dist: "4.37 ly", desc: "Hệ sao gần Mặt Trời nhất.", descEn: "Closest star system to our Sun, composed of twin G/K stars and Proxima." },
-        { id: "Proxima", vi: "Sao Cận Tinh (Proxima Centauri)", en: "Proxima Centauri", ra: 217.429, dec: -62.679, mag: 11.13, bv: 1.82, dist: "4.24 ly", desc: "Ngôi sao lùn đỏ gần Hệ Mặt Trời nhất, có ngoại hành tinh Proxima b.", descEn: "Closest known star to the Sun, a small red dwarf hosting habitable-zone planet Proxima b." },
+        { id: "Proxima", vi: "Sao Cận Tinh (Proxima Centauri)", en: "Proxima Centauri", ra: 217.429, dec: -62.679, mag: 11.13, bv: 1.82, dist: "4.24 ly", desc: "Ngôi sao lùn đỏ gần Hệ Mặt Trời nhất, có ngoại hành tinh Proxima b.", descEn: "Closest known star to the Sun, a small red dwarf hosting temperate-zone planet Proxima b." },
         { id: "Arcturus", vi: "Sao Đại Giác (Arcturus)", en: "Arcturus", ra: 213.915, dec: 19.182, mag: -0.05, bv: 1.23, dist: "36.7 ly", desc: "Sao khổng lồ cam sáng nhất bán cầu Bắc.", descEn: "Brightest orange giant star in the northern celestial hemisphere." },
         { id: "Vega", vi: "Sao Chức Nữ (Vega)", en: "Vega", ra: 279.235, dec: 38.784, mag: 0.03, bv: 0.0, dist: "25 ly", desc: "Ngôi sao chuẩn cấp sáng 0.0 trong chòm Thiên Cầm, sẽ là Sao Bắc Cực vào năm +12.000.", descEn: "Magnitude 0.0 reference star in Lyra that will serve as our North Star around 12,000 AD." },
         { id: "Capella", vi: "Sao Ngũ Xa (Capella)", en: "Capella", ra: 79.172, dec: 45.998, mag: 0.08, bv: 0.8, dist: "42.9 ly", desc: "Hệ sao vàng sáng rực trong chòm Ngự Phu.", descEn: "Bright quadruple system dominated by two golden giant stars in Auriga." },
@@ -5144,7 +5147,7 @@
           satellites: [
             { name: "Alpha Centauri B", kindVi: "Sao Lùn Cam đồng hành", kindEn: "Orange Dwarf", dist: "11 – 36 AU" },
             { name: "Proxima Centauri", kindVi: "Sao Lùn Đỏ gần Trái Đất nhất", kindEn: "Nearest Red Dwarf", dist: "13,000 AU" },
-            { name: "Proxima Centauri b", kindVi: "Ngoại hành tinh vùng ở được", kindEn: "Habitable-zone Exoplanet", dist: "0.048 AU quanh Proxima" },
+            { name: "Proxima Centauri b", kindVi: "Ngoại hành tinh vùng ôn hòa", kindEn: "Temperate-zone Exoplanet", dist: "0.048 AU quanh Proxima" },
           ],
           bestSeasonVi: "Tháng 4 – Tháng 7 (sáng rõ gần chân trời Nam từ Việt Nam)", bestSeasonEn: "April – July (low southern sky from VN)",
         },
@@ -5155,7 +5158,7 @@
           discoveredYear: "1915", discovererVi: "Robert T. A. Innes (Đài thiên văn Nam Phi)", discovererEn: "Robert T. A. Innes (Union Observatory)",
           pmRA: -3781, pmDec: 769, past4Gyr: "normal", future4Gyr: "normal",
           satellites: [
-            { name: "Proxima b", kindVi: "Ngoại hành tinh đất đá vùng ở được (1.07 M⊕)", kindEn: "Habitable Rocky Exoplanet", dist: "0.0485 AU" },
+            { name: "Proxima b", kindVi: "Ngoại hành tinh đất đá vùng ôn hòa (1.07 M⊕)", kindEn: "Temperate-zone Rocky Exoplanet", dist: "0.0485 AU" },
             { name: "Proxima d", kindVi: "Siêu tiểu hành tinh / hành tinh nhẹ", kindEn: "Sub-Earth Exoplanet", dist: "0.029 AU" },
           ],
           bestSeasonVi: "Tháng 4 – Tháng 7 (cần kính thiên văn >150mm vì mag 11.1)", bestSeasonEn: "April – July (telescope needed, mag 11.1)",
@@ -5527,10 +5530,10 @@
           dayOrbitVi: "11.2 ngày / Quỹ đạo khóa thủy triều", dayOrbitEn: "11.2 days / Tidally locked",
           atmosphereVi: "Có thể giữ khí quyển N₂/CO₂; vùng chạng vạng ôn hòa nếu có đại dương phân phối nhiệt",
           atmosphereEn: "Potential N₂/CO₂ atmosphere; temperate terminator if oceans circulate heat",
-          coreVi: "Hành tinh đất đá lõi sắt-silicat lớn nằm giữa vùng ở được quanh sao lùn đỏ",
-          coreEn: "Rocky silicate-iron interior orbiting inside M-dwarf habitable zone",
+          coreVi: "Hành tinh đất đá lõi sắt-silicat lớn nằm giữa vùng ôn hòa quanh sao lùn đỏ",
+          coreEn: "Rocky silicate-iron interior orbiting inside M-dwarf temperate zone",
           lifeNoteVi: "Ứng viên số 1 gần Trái Đất nhất (4.24 ly)! Vùng ranh giới ngày–đêm có thể duy trì nước lỏng lâu dài dù sao chủ hay lóa tia X.",
-          lifeNoteEn: "Closest habitable-zone rocky exoplanet (4.24 ly); twilight belt could sustain liquid water oceans.",
+          lifeNoteEn: "Closest temperate-zone rocky exoplanet (4.24 ly); twilight belt could sustain liquid water oceans.",
           shutdownVi: "~4.000 tỷ năm nữa (sao chủ Proxima sống lâu gấp 300× tuổi vũ trụ)",
           shutdownEn: "In ~4 Trillion yrs (host Proxima Centauri outlives universe age 300×)",
           ageYears: 4.85e9, totalLifeYears: 4.0e12, remainingYears: 3.995e12,
@@ -5539,7 +5542,7 @@
           discoveredYear: "2016", discovererVi: "Guillem Anglada-Escudé & ESO (HARPS)", discovererEn: "Guillem Anglada-Escudé & ESO (HARPS)",
           hostStar: "Proxima Centauri", bestSeasonVi: "Tháng 4 – Tháng 7", bestSeasonEn: "April – July",
           desc: "Ngoại hành tinh đất đá gần Trái Đất nhất nằm trong vùng có thể tồn tại nước lỏng.",
-          descEn: "Closest rocky exoplanet to Earth, orbiting within Proxima Centauri's temperate habitable zone.",
+          descEn: "Closest rocky exoplanet to Earth, orbiting within Proxima Centauri's temperate zone.",
         },
         {
           id: "Ross_128_b", vi: "Ross 128 b (Sao chủ hiền hòa)", en: "Ross 128 b",
@@ -5572,7 +5575,7 @@
           coreVi: "Lõi sắt mật độ cao nhất trong chuỗi 7 hành tinh TRAPPIST-1 — có thể tạo từ trường bảo vệ",
           coreEn: "Dense iron-rich terrestrial core likely sustaining a magnetic shield",
           lifeNoteVi: "Được NASA/JWST đánh giá là nơi GIỐNG TRÁI ĐẤT NHẤT từng biết với nhiệt độ lý tưởng để có đại dương lỏng rộng khắp.",
-          lifeNoteEn: "Leading JWST habitable-world benchmark with dense iron core & surface ocean potential.",
+          lifeNoteEn: "Leading JWST temperate-world benchmark with dense iron core & surface ocean potential.",
           shutdownVi: "~12.000 tỷ năm nữa (sao lùn siêu lạnh sống lâu nhất vũ trụ)",
           shutdownEn: "In ~12 Trillion yrs (ultra-cool M8V star longevity)",
           ageYears: 7.6e9, totalLifeYears: 1.2e13, remainingYears: 1.199e13,
@@ -5593,7 +5596,7 @@
           coreVi: "Siêu Trái Đất đá-nước với lực hấp dẫn 1.3 g giữ khí quyển cực tốt",
           coreEn: "Rocky Super-Earth (1.3g) ideal for retaining breathable gases",
           lifeNoteVi: "Điểm số có thể cư trú vượt chuẩn 0.83: quay quanh sao lùn cam bền bỉ — không bị khóa thủy triều gắt như lùn đỏ!",
-          lifeNoteEn: "K-dwarf superhabitable candidate avoiding extreme tidal locking.",
+          lifeNoteEn: "K-dwarf temperate candidate avoiding extreme tidal locking.",
           shutdownVi: "~27 tỷ năm nữa (sao lùn cam Kepler-442 chuyển Khổng lồ Đỏ)",
           shutdownEn: "In ~27 Billion yrs (K-type host swells to Red Giant)",
           ageYears: 2.9e9, totalLifeYears: 30e9, remainingYears: 27.1e9,
@@ -5622,8 +5625,8 @@
           fateEn: "Faces runaway moist greenhouse as solar twin ages toward Red Giant",
           discoveredYear: "2015", discovererVi: "Jon Jenkins / NASA Kepler", discovererEn: "Jon Jenkins / NASA Kepler",
           hostStar: "Kepler-452", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
-          desc: "Hành tinh đầu tiên cỡ cận Trái Đất quay trong vùng ở được của một ngôi sao loại G2 hệt Mặt Trời.",
-          descEn: "First near-Earth-sized planet confirmed in the habitable zone of a Sun-like G2 host star.",
+          desc: "Hành tinh đầu tiên cỡ cận Trái Đất quay trong vùng ôn hòa của một ngôi sao loại G2 hệt Mặt Trời.",
+          descEn: "First near-Earth-sized planet confirmed in the temperate zone of a Sun-like G2 host star.",
         },
         {
           id: "TOI_700_d", vi: "TOI-700 d (Vùng ôn đới TESS)", en: "TOI-700 d",
@@ -5634,8 +5637,8 @@
           atmosphereEn: "NASA 3D climate models support cloud-cooled liquid oceans",
           coreVi: "Kích thước gần như 1:1 với Trái Đất (1.07 R⊕)",
           coreEn: "Near Earth-radius (1.07 R⊕) silicate world",
-          lifeNoteVi: "Hành tinh cỡ Trái Đất ĐẦU TIÊN trong vùng ở được được kính NASA TESS khám phá (chòm Kiếm Ngư).",
-          lifeNoteEn: "First Earth-sized habitable-zone exoplanet discovered by NASA TESS.",
+          lifeNoteVi: "Hành tinh cỡ Trái Đất ĐẦU TIÊN trong vùng ôn hòa được kính NASA TESS khám phá (chòm Kiếm Ngư).",
+          lifeNoteEn: "First Earth-sized temperate-zone exoplanet discovered by NASA TESS.",
           shutdownVi: "~95 tỷ năm nữa (sao lùn đỏ TOI-700 cực kỳ trường thọ)",
           shutdownEn: "In ~95 Billion yrs (long-lived M2V host star)",
           ageYears: 1.5e9, totalLifeYears: 100e9, remainingYears: 98.5e9,
@@ -5643,8 +5646,8 @@
           fateEn: "Host stays steady ~95+ Gyr before cooling into White Dwarf",
           discoveredYear: "2020", discovererVi: "Emily Gilbert & NASA TESS", discovererEn: "Emily Gilbert & NASA TESS",
           hostStar: "TOI-700", bestSeasonVi: "Tháng 12 – Tháng 3", bestSeasonEn: "December – March",
-          desc: "Thế giới đất đá kích thước gần hệt Trái Đất, có chị em TOI-700 e cũng nằm sát vùng ở được.",
-          descEn: "Nearly Earth-sized habitable-zone rocky world discovered by TESS alongside sibling TOI-700 e.",
+          desc: "Thế giới đất đá kích thước gần hệt Trái Đất, có chị em TOI-700 e cũng nằm sát vùng ôn hòa.",
+          descEn: "Nearly Earth-sized temperate-zone rocky world discovered by TESS alongside sibling TOI-700 e.",
         },
         {
           id: "LHS_1140_b", vi: "LHS 1140 b (Thế giới Đại dương Mắt Bò)", en: "LHS 1140 b",
@@ -5698,7 +5701,7 @@
           coreVi: "Khối lượng chứa tới 5% nước (gấp ~200 lần tổng lượng nước các đại dương Trái Đất!)",
           coreEn: "Water-rich interior holding ~200× Earth's total ocean mass",
           lifeNoteVi: "Kích thước hệt Trái Đất (1.04 R⊕) và chứa lượng nước khổng lồ — có thể có đại dương ngầm hoặc mặt nước nhờ hiệu ứng nhà kính.",
-          lifeNoteEn: "Earth-radius twin holding huge water inventory inside TRAPPIST-1 habitable zone.",
+          lifeNoteEn: "Earth-radius twin holding huge water inventory inside TRAPPIST-1 temperate zone.",
           shutdownVi: "~12.000 tỷ năm nữa (theo sao lùn siêu lạnh TRAPPIST-1)",
           shutdownEn: "In ~12 Trillion yrs (ultra-cool TRAPPIST-1 longevity)",
           ageYears: 7.6e9, totalLifeYears: 1.2e13, remainingYears: 1.199e13,
@@ -5713,13 +5716,13 @@
           id: "Kepler_186f", vi: "Kepler-186f (Cột mốc lịch sử 2014)", en: "Kepler-186f",
           ra: 298.653, dec: 43.955, mag: 14.6, dist: "582 năm ánh sáng", distLy: 582, bv: 1.5, color: "#7ED2A8",
           esi: 0.64, gravity: "1.17 g", tempK: "188 K (-85°C nếu không khí quyển)", massRad: "~1.4 M⊕ • 1.17 R⊕",
-          dayOrbitVi: "129.9 ngày / Rìa ngoài vùng ở được", dayOrbitEn: "129.9 days / Outer habitable edge",
+          dayOrbitVi: "129.9 ngày / Rìa ngoài vùng ôn hòa", dayOrbitEn: "129.9 days / Outer temperate-zone edge",
           atmosphereVi: "Nếu có 0.5–5 bar CO₂ giữ nhiệt sẽ duy trì nhiệt độ ôn hòa >0°C",
           atmosphereEn: "Needs moderate CO₂ warming to keep surface water unfrozen",
           coreVi: "Hành tinh đất đá silicat kích thước tương đồng Trái Đất",
           coreEn: "Earth-sized rocky planet orbiting stable M1 red dwarf",
-          lifeNoteVi: "Hành tinh cỡ Trái Đất ĐẦU TIÊN từng được phát hiện nằm gọn trong vùng ở được của ngôi sao khác (chòm Thiên Nga).",
-          lifeNoteEn: "Historic milestone: first Earth-sized exoplanet ever found inside a habitable zone.",
+          lifeNoteVi: "Hành tinh cỡ Trái Đất ĐẦU TIÊN từng được phát hiện nằm gọn trong vùng ôn hòa của ngôi sao khác (chòm Thiên Nga).",
+          lifeNoteEn: "Historic milestone: first Earth-sized exoplanet ever found inside a temperate zone.",
           shutdownVi: "~66 tỷ năm nữa (sao lùn đỏ M1 Kepler-186)",
           shutdownEn: "In ~66 Billion yrs (M1 red dwarf host)",
           ageYears: 4.0e9, totalLifeYears: 70e9, remainingYears: 66e9,
@@ -5728,7 +5731,7 @@
           discoveredYear: "2014", discovererVi: "Elisa Quintana / NASA Kepler", discovererEn: "Elisa Quintana / NASA Kepler",
           hostStar: "Kepler-186", bestSeasonVi: "Tháng 7 – Tháng 10", bestSeasonEn: "July – October",
           desc: "Hành tinh lịch sử mở màn kỷ nguyên săn 'Trái Đất thứ hai' năm 2014 ở chòm Thiên Nga.",
-          descEn: "Historic 2014 milestone: first Earth-sized planet discovered in the habitable zone of another star (Cygnus).",
+          descEn: "Historic 2014 milestone: first Earth-sized planet discovered in the temperate zone of another star (Cygnus).",
         },
         {
           id: "HD_189733_b", vi: "HD 189733 b (Mưa Thủy Tinh Siêu Thanh)", en: "HD 189733 b (Glass Rain)",
@@ -5844,7 +5847,7 @@
 
       const SEARCH_CATS = [
         { id: "all", vi: "Tất cả", en: "All" },
-        { id: "exoplanet", vi: "🌍 Có thể có sự sống", en: "🌍 Habitable Worlds" },
+        { id: "exoplanet", vi: "🪐 Ngoại hành tinh", en: "🪐 Exoplanets" },
         { id: "weather", vi: "🌦 Thời tiết hành tinh", en: "🌦 Planet Weather" },
         { id: "tonight", vi: "✨ Đáng xem tối nay", en: "✨ Tonight's Best" },
         { id: "galaxy", vi: "🌌 Thiên hà", en: "🌌 Galaxies" },
@@ -7308,13 +7311,14 @@
         if (!obj) return null;
         if (obj.type === "exoplanet" || obj.shutdownVi) {
           const isExt = Boolean(obj.extremeWeather);
+          if (obj.exoGen != null) return Object.assign({ spectralClass: "Ngoại hành tinh", starTypeVi: "Ngoại Hành Tinh", starTypeEn: "Exoplanet", typeColor: "#4AC29A", pmRA: 0, pmDec: 0, satellites: [] }, obj);   // SKY-238
           return Object.assign({
-            spectralClass: isExt ? "Thời tiết cực đoan" : "Hành tinh vùng ở được",
-            starTypeVi: isExt ? "Ngoại Hành Tinh Cực Đoan" : "Ngoại Hành Tinh Tiềm Năng Sự Sống",
-            starTypeEn: isExt ? "Extreme Exoplanet" : "Habitable Exoplanet",
+            spectralClass: isExt ? "Thời tiết cực đoan" : "Hành tinh vùng ôn hòa",
+            starTypeVi: isExt ? "Ngoại Hành Tinh Cực Đoan" : "Ngoại Hành Tinh Vùng Ôn Hòa",
+            starTypeEn: isExt ? "Extreme Exoplanet" : "Temperate-zone Exoplanet",
             typeColor: isExt ? "#FF7B54" : "#4AC29A",
             pmRA: 0, pmDec: 0,
-            satellites: obj.hostStar ? [{ name: obj.hostStar, kindVi: "Sao chủ", kindEn: "Host Star", dist: isExt ? "Quỹ đạo cực cận" : "Vùng ở được", distEn: isExt ? "Ultra-short orbit" : "Habitable Zone" }] : [],
+            satellites: obj.hostStar ? [{ name: obj.hostStar, kindVi: "Sao chủ", kindEn: "Host Star", dist: isExt ? "Quỹ đạo cực cận" : "Vùng ôn hòa", distEn: isExt ? "Ultra-short orbit" : "Temperate zone" }] : [],
           }, obj);
         }
         const base = ASTRO_PROFILES[obj.id];
@@ -7744,6 +7748,13 @@
         return raDecToAltAz(coords.ra, coords.dec, lst, obs.lat);
       }
 
+      /* SKY-238: where a host star's mark goes on the sky, or null when it is not drawn */
+      function exoSkyPoint(ra, dec, date, project, seen) {
+        const hor = getObjHorizontal({ id: "", ra, dec }, date);
+        if (!state.xrayMode && hor.alt < 0) return null;
+        const p = project(hor.az, hor.alt);
+        return p && p[seen] ? p : null;
+      }
       const _ephRaDecCache = {};
       /* Our own galaxy: searchable and has a facts card, but it is NOT in MASTER_DSOS (that would plot a marker at
          Sagittarius) and not a black hole. Sgr A* mass/distance agree with MASTER_BLACKHOLES.SgrA. */
@@ -7963,7 +7974,7 @@
           const wKw = PW ? PW.getSearchKeywords(e.id) : "";
           list.push(Object.assign({}, e, {
             type: "exoplanet",
-            searchText: normalizeVi(`${e.id} ${e.vi} ${e.en} ${e.hostStar} exoplanet ${e.extremeWeather ? "extreme weather thoi tiet cuc doan" : "habitable su song hanh tinh song"} ngoai hanh tinh esi ${wKw}`),
+            searchText: normalizeVi(`${e.id} ${e.vi} ${e.en} ${e.hostStar} exoplanet ${e.extremeWeather ? "extreme weather thoi tiet cuc doan" : "habitable temperate su song hanh tinh song vung on hoa"} ngoai hanh tinh esi ${wKw}`),
           }));
         });
         MASTER_BLACKHOLES.forEach((b) => {
@@ -8006,7 +8017,7 @@
       const REG_KIND_TEXT = {
         sun: "mat troi ngoi sao sun star", moon: "mat trang ve tinh tu nhien moon natural satellite", planet: "hanh tinh planet", dwarf: "hanh tinh lun dwarf planet", star: "sao star", nm: "sao lan can nearby star",
         galaxy: "thien ha galaxy", lvgalaxy: "thien ha lun dwarf galaxy thien ha ve tinh satellite galaxy", nebula: "tinh van nebula", cluster: "cum sao cluster", constellation: "chom sao constellation",
-        blackhole: "ho den lo den black hole", exoplanet: "ngoai hanh tinh exoplanet su song habitable", spacecraft: "tau vu tru ve tinh spacecraft satellite kinh vien vong telescope space telescope",
+        blackhole: "ho den lo den black hole", exoplanet: "ngoai hanh tinh exoplanet su song habitable vung on hoa temperate", spacecraft: "tau vu tru ve tinh spacecraft satellite kinh vien vong telescope space telescope",
         observatory: "dai thien van kinh thien van observatory telescope", meteor: "mua sao bang sao bang meteor shower", arm: "nhanh ngan ha nhanh xoan spiral arm", region: "vung vu tru cosmic region",
         galaxycluster: "dam thien ha galaxy cluster cau truc vu tru", galaxygroup: "nhom thien ha galaxy group cau truc vu tru", supercluster: "sieu dam supercluster cau truc vu tru",
       };
@@ -8252,9 +8263,24 @@
         opts = Object.assign({ extraResolvers: [regGalaxyResolver] }, opts || {});
         const base = R.search(q, opts);
         const hy = hygHits(q, R);
-        if (!hy.length) return base;
-        const seen = new Set(hy.map((x) => x.e.id));
-        return hy.concat(base.filter((x) => !seen.has(x.e.id)));
+        const all = hy.length ? hy.concat(base.filter((x) => !hy.some((y) => y.e.id === x.e.id))) : base;
+        return exoMerge(q, R, all);
+      }
+      /* SKY-238: planets of the exoplanet file, which is read the first time a query could name one. A name typed in full
+         comes first; otherwise after the app's own strong answers */
+      function exoMerge(q, R, list) {
+        const X = window.SkyExo;
+        if (!X || String(q).trim().length < 3) return list;
+        if (!X.store()) {
+          X.load().then((s) => { if (HYG.memo) HYG.memo.clear(); const dr = $("search-drawer"); if (s && dr && !dr.classList.contains("hidden") && state.searchQuery) renderSearchResults(); });
+          return list;
+        }
+        const ex = window.SkyExoView.hits(q, (id) => R.get(id) || R.resolve(id), REG.synth, MASTER_EXOPLANETS);
+        if (!ex.length) return list;
+        const ids = new Set(ex.map((x) => x.e.id)), rest = list.filter((x) => !ids.has(x.e.id));
+        const cut = ex[0].tier === 0 ? 0 : rest.findIndex((x) => x.tier > 2);
+        const at = cut < 0 ? rest.length : cut;
+        return rest.slice(0, at).concat(ex, rest.slice(at));
       }
       /* ---------------- SKY-043: the whole HYG v4.1 catalogue (120,000 stars) for catalogue numbers and property questions ---------------- */
       const HYG = { idx: null, loading: false, failed: false, prop: null, n: 0, tags: new Map() };
@@ -8406,6 +8432,10 @@
         if (how === "uni") { if (!e.uni) return false; hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
         if (e.kind === "meteor") { openMeteorEntry(e); return true; }
         const skyable = regNum(e.ra) && regNum(e.dec);
+        if (how === "primary" && ref.exoGen != null) {   // SKY-238
+          if (state.skyMode === "dome2d" || state.skyMode === "globe3d") lockOntoObject(ref);
+          hide("search-drawer"); openDetailSheet(ref); return true;
+        }
         if (how === "sky") { if (!skyable) return false; ref.hasPos = true; lockOntoObject(ref); return true; }
         // primary route by kind
         if (e.route === "uni" && e.uni) { hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
@@ -10044,7 +10074,7 @@
             if (item && item.extremeWeather) {
               return { icon: "⚡", label: isEn ? "EXTREME WEATHER" : "THỜI TIẾT CỰC ĐOAN", cls: "text-vermilion bg-vermilion/15" };
             }
-            return { icon: "🌍", label: isEn ? "HABITABLE WORLD" : "TIỀM NĂNG SỰ SỐNG", cls: "text-jade bg-jade/15" };
+            return { icon: "🪐", label: isEn ? "EXOPLANET" : "NGOẠI HÀNH TINH", cls: "text-jade bg-jade/15" };   // SKY-238: no promise of life
           default: return { icon: "★", label: isEn ? "BRIGHT STAR" : "SAO SÁNG", cls: "text-ivory bg-elevated" };
         }
       }
@@ -10376,7 +10406,8 @@
         const loadingHtml = (lazyNeeded && REG.loading) || hygWait ? `<p class="px-2 py-2 text-[12px] font-mono text-muted" data-reg-loading="1">${escapeHtml(hygWait ? t("searchHygLoading") : t("searchLoadingMore"))}</p>` : "";
         const hygProp = qNorm && HYG.prop && HYG.n ? HYG.prop : null;
         const propHtml = hygProp ? `<div class="px-1 pt-0.5" data-hyg-prop="${hygProp.prop}"><p class="text-[12px] font-mono font-semibold text-gold">⭐ ${escapeHtml(t("hygProp_" + hygProp.prop))}${hygProp.naked ? " · " + escapeHtml(t("hygNaked")) : ""}</p><p class="text-[12px] text-muted">${escapeHtml(t("hygPropNote"))}</p></div>` : "";
-        listEl.innerHTML = swHtml + topicHtml + sysHtml + fxHtml + propHtml + filtered.slice(0, state.searchQuery ? (state.searchMore || 20) : 60).map((item) => {
+        const exoHtml = window.SkyExoView ? window.SkyExoView.banner(qNorm, qNorm ? "" : state.searchCat) : "";
+        listEl.innerHTML = exoHtml + swHtml + topicHtml + sysHtml + fxHtml + propHtml + filtered.slice(0, state.searchQuery ? (state.searchMore || 20) : 60).map((item) => {
           const ent = regEntryFor(item.id);
           const noPos = !!item.regOnly && !item.hasPos;
           const hor = noPos ? { az: 0, alt: -90 } : getObjHorizontal(item, now);
@@ -10434,6 +10465,7 @@
             </div>
           `;
         }).join("") + (state.searchQuery && filtered.length > (state.searchMore || 20) ? `<button type="button" data-search-more="1" class="w-full py-2 rounded-xl border border-gold/40 text-[12px] font-mono text-gold">${escapeHtml(t("searchShowMore").replace("{n}", String(filtered.length - (state.searchMore || 20))))}</button>` : "") + loadingHtml;
+        if (window.SkyExoView) window.SkyExoView.bind(listEl);
         const moreBtn = listEl.querySelector("[data-search-more]");
         if (moreBtn) moreBtn.addEventListener("click", () => { state.searchMore = (state.searchMore || 20) + 40; renderSearchResults(); });
 
@@ -12677,8 +12709,8 @@
             .replace(/Mặt Trăng \(Moon\)/g, "Moon")
             .replace(/Tàu quỹ đạo/g, "Orbiters")
             .replace(/Nhiều sao/g, "Multiple stars")
-            .replace(/Hành tinh vùng ở được/g, "Habitable Zone Planet")
-            .replace(/Vùng ở được/g, "Habitable Zone")
+            .replace(/Hành tinh vùng ôn hòa/g, "Temperate Zone Planet")
+            .replace(/Vùng ôn hòa/g, "Temperate Zone")
             .replace(/Quỹ đạo cực cận/g, "Ultra-short orbit")
             .replace(/Thời tiết cực đoan/g, "Extreme Weather")
             .replace(/Hành tinh Đất đá/g, "Terrestrial Planet")
@@ -12768,7 +12800,7 @@
               setTxt(
                 "det-esi-badge",
                 esiVal == null ? "ESI —" : esiVal >= 0.6
-                  ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Habitable Zone" : "Vùng ở được"}`
+                  ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Temperate Zone" : "Vùng ôn hòa"}`
                   : (obj.extremeWeather ? `ESI ${esiVal.toFixed(2)} • ${isEn ? "Extreme Weather" : "Thời tiết cực đoan"}` : `ESI ${esiVal.toFixed(2)}`)
               );
               setTxt("det-gravity", ap.gravity || "--");
@@ -12992,6 +13024,7 @@
           setTxt("det-desc", isEn ? obj.descEn : obj.descVi);
         }
 
+        if (window.SkyExoView) window.SkyExoView.detail(obj);   // SKY-238: planet, its star, its sisters
         const det = $("detail-sheet");
         if (det) {
           const SD = SHEETS.detail, wasOpen = !det.classList.contains("hidden");
@@ -16013,7 +16046,7 @@
         if (destSel) {
           const curD = ck.phase === "parked" ? "" : (ck.targetId || "");
           destSel.innerHTML = `<option value="">${isEn ? "— Choose a destination —" : "— Chọn điểm đến —"}</option>
-            <optgroup label="${isEn ? "🌍 Potentially Habitable Worlds" : "🌍 Hành tinh tiềm năng có sự sống"}">
+            <optgroup label="${isEn ? "🌍 Temperate worlds" : "🌍 Vùng ôn hòa"}">
               ${exo.map((e) => `<option value="${e.id}">🌍 ${escapeHtml(objDisplayName(e))} (ESI ${e.esi.toFixed(2)} • ${e.distLy} ly)</option>`).join("")}
             </optgroup>
             <optgroup label="${isEn ? "🪐 Solar System" : "🪐 Hệ Mặt Trời"}">
@@ -19668,6 +19701,7 @@
           const d = Math.hypot(o.x - x, (o.you ? o.y - 12 : o.y) - y);
           if (d <= 26 && d < bd) { bd = d; best = items[o.k] || null; }
         }
+        if (!best && window.SkyExoView) best = window.SkyExoView.uniTap(x, y, state.sys.level);   // SKY-238
         if (!best && state.sys.level !== "solar" && state.sys.level !== "earth" && E.uniPick && CM.hasGalaxyData()) {
           const pk = E.uniPick(x, y, 16);   // a galaxy point that has no label item
           if (pk) best = CM.galaxyItem(pk.src, pk.i);
@@ -19712,6 +19746,7 @@
         let ev = "";
         if (it.kind === "cluster" && it.members) ev = t("uniClusterN").replace("{n}", it.members.toLocaleString(state.lang === "en" ? "en-US" : "vi-VN"));
         if (it.zoa) ev = t("uniZoa");
+        if (window.SkyExoView) window.SkyExoView.uniCard(it);   // SKY-238
         const motionCard = s.level === "neigh" && uniEpochCard(it);
         if (it.satPlane) { const sp = CM.satPlane(); if (sp) ev = t("satPlane").replace("{n}", String(sp.count)).replace("{rms}", String(Math.round(sp.rms / 1000))); }
         if (it.sgPlane) { const R = 1e7, st = CM.sgStats(R); if (st) ev = t("sgStat").replace("{r}", String(R / 1e6)).replace("{n}", String(st.n)).replace("{pct}", String(Math.round(st.ratio * 100))); }
@@ -19722,7 +19757,7 @@
         if (home) ev = t("uniYouTip");
         if (!motionCard) setTxt("sys-card-events", ev); else if (ev) { const ce = $("sys-card-events"); setTxt("sys-card-events", (ce ? ce.textContent : "") + " " + ev); }
         show(["sys-card-surface", "sys-card-follow"], false);
-        sysAstRow(it.kind === "asteroid");   // SKY-109
+        sysAstRow(it.kind === "asteroid" && !/^sw:/.test(it.id));   // SKY-109; not under a small near-Earth asteroid (SKY-237)
         show(["sys-card-fly"], home || !!uniFlyDest(it));
         setTxt("sys-card-fly", t(home ? "uniFlyHome" : "sysCardFly"));
         uniLifeCard();   // SKY-065
@@ -21755,6 +21790,7 @@
           }
         });
 
+        if (window.SkyExoView) window.SkyExoView.skyMarks(ctx, (ra, dec) => exoSkyPoint(ra, dec, simDate, project3DSphere, "isFront"), 90 / state.globeZoom, state.projectedHits);   // SKY-238
         // Habitable Exoplanets (shown when locked or zoomed in >= 1.5x)
         MASTER_EXOPLANETS.forEach((ex) => {
           const isLocked = state.lockedTarget && state.lockedTarget.id === ex.id;
@@ -22244,6 +22280,7 @@
           state.projectedHits.push({ obj: b, x: p.x, y: p.y, r: 22 });
         });
 
+        if (window.SkyExoView) window.SkyExoView.skyMarks(ctx, (ra, dec) => exoSkyPoint(ra, dec, simDate, projectAltAz, "visible"), state.fov, state.projectedHits);   // SKY-238
         // Habitable Exoplanets (shown when locked or deeply zoomed)
         MASTER_EXOPLANETS.forEach((ex) => {
           const isLocked = state.lockedTarget && state.lockedTarget.id === ex.id;
@@ -23772,6 +23809,7 @@
           if (mel && !mel.hidden) { mel.hidden = true; return true; }
         }
         if (window.SkyMySkySession && window.SkyMySkySession.back()) return true;
+        if (window.SkyExoView && window.SkyExoView.back()) return true;   // SKY-238
         if (window.SkyDsoGallery && window.SkyDsoGallery.back()) return true;   // SKY-131
         if (voiceCtl && voiceCtl.isOpen()) { voiceCtl.close(); return true; }
         if (shown("help-chat")) { helpOpen(false); return true; }
@@ -28049,6 +28087,7 @@
           initV31System();
           initSheets();
           if (window.SkyBackNav) window.SkyBackNav.install(window, backStep);   // SKY-085
+          if (window.SkyExoView) window.SkyExoView.init({ lang: () => state.lang, reduced: comfortReduced, open: (o) => openDetailSheet(o), closed: () => { if (skyRenderLoop && skyRenderLoop.wake) skyRenderLoop.wake(); }, rerender: () => { const d = $("search-drawer"); if (d && !d.classList.contains("hidden")) renderSearchResults(); } });   // SKY-238
           const DSO_REMOTE_BASE = "./assets/dso/";   // SKY-132: where the -l pictures are (mobile/build.mjs points it at the site)
           if (window.SkyDsoGallery) window.SkyDsoGallery.init({   // SKY-131
             remoteBase: DSO_REMOTE_BASE,
@@ -28108,7 +28147,7 @@
             });
             skyRenderLoop = window.SkyLifecycle.createRenderLoop({
               onFrame: drawSkyFrame,
-              isActive: () => state.activeTab === "sky" && !(state.cos && state.cos.open),   // SKY-061: the history scene draws alone
+              isActive: () => state.activeTab === "sky" && !(state.cos && state.cos.open) && !$("exo-sys"),   // SKY-061, SKY-238: these scenes draw alone
               fpsCap: skyFpsCap,
               onQualityChange: (tier) => {
                 if (window.SkyWebGLEngine && window.SkyWebGLEngine.setQualityTier) {

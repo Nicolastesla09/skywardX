@@ -6551,7 +6551,7 @@ function dailySample() {
   const d = new Date(now - 0.2 * day), y = d.getUTCFullYear();
   const epoch = String(y % 100).padStart(2, "0") + ((d - Date.UTC(y, 0, 1)) / day + 1).toFixed(8).padStart(12, "0");
   return { v: 1, kind: "daily", made: new Date(now).toISOString(), counts: {},
-    close: [1, 2, 5, 9, 30].map((n) => ({ id: "2026 T" + n, name: n === 1 ? "99942 Apophis (2004 MN4)" : "2026 T" + n, t: iso(n), au: 0.002 * n, v: 7.4, h: 22.1 })),
+    close: [1, 2, 5, 9, 30].map((n) => ({ id: n === 1 ? "99942" : "2026 T" + n, name: n === 1 ? "99942 Apophis (2004 MN4)" : "2026 T" + n, t: iso(n), au: 0.002 * n, v: 7.4, h: 22.1 })),
     tle: { ISS: { l1: line("1 25544U 98067A   " + epoch + "  .00009385  00000+0  17180-3 0  999"), l2: line("2 25544  51.6326  49.8177 0006427 183.1613 176.9336 15.5006036460214") } } };
 }
 async function dailyPage(browser, url, w, h, data, lang = "vi") {
@@ -6594,6 +6594,23 @@ test("SKY-235: the close passes are a short list in 🔔 at the three sizes; wit
     const { context, page, errors } = await dailyPage(browser, srv.url, 384, 677, null);
     await openNews(page); await page.waitForTimeout(800);
     assert.equal(await page.locator("#news-close > *").count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-235: Show on the map opens the asteroid's card on the first visit to the map, and it stays", { skip, timeout: 180000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    const { context, page, errors } = await dailyPage(browser, srv.url, 384, 677, dailySample());
+    await openNews(page);
+    await page.locator("#news-close article button").first().click({ timeout: 30000 });
+    // the galaxy catalogue arrives after the map has opened; it used to close the card
+    await page.waitForFunction(() => window.SkyGalaxyData && window.SkySmallWorldsUI.following, null, { timeout: 40000 });
+    await page.waitForTimeout(2500);
+    assert.equal(await page.isVisible("#sys-card"), true);
+    assert.match(await page.textContent("#sys-card"), /Apophis/);
+    assert.equal(await page.isVisible("#sys-card-ast"), false);
     assert.deepEqual(errors, []);
     await context.close();
   } finally { await browser.close(); await srv.close(); }
@@ -6659,7 +6676,8 @@ for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
       await soon(async () => assert.ok(await page.locator("#search-results-list [data-sw]").count() >= 3));
       await page.evaluate(() => window.__skyDebug.search("99942"));
       const row = page.locator('#search-results-list [data-sw="99942"]');
-      assert.ok((await row.boundingBox()).height >= 44);
+      // the list is drawn again once, when the exoplanets have loaded
+      await soon(async () => assert.ok((await row.boundingBox())?.height >= 44));
       await row.click();
       await soon(async () => assert.equal(await page.textContent("#sys-card-name"), "Apophis"));
       assert.match(await page.textContent("#sys-card-events"), /38\.000 km.*32\.000 km/);
@@ -6713,5 +6731,149 @@ test("SKY-236: the small moons are quiet dots that open their cards; the planet 
       assert.deepEqual(errors, [], size);
       await page.close();
     }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* SKY-238: exoplanets from assets/live/exoplanets.json: search, the generated card, the system view, the map, at three sizes */
+async function exoPage(browser, base, w, h) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000 }), page = await ctx.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skw_news_init_v1", "1"); } catch (e) { /* no storage */ } });
+  await page.goto(base);
+  await page.waitForFunction(() => !!window.__skyDebug && !!window.SkyExoView);
+  await page.waitForTimeout(1200);
+  return { ctx, page, errors };
+}
+const exoType = (page, q) => page.evaluate((v) => {
+  document.getElementById("search-drawer").classList.remove("hidden");
+  const i = document.getElementById("search-input");
+  i.value = v;
+  i.dispatchEvent(new Event("input", { bubbles: true }));
+}, q);
+const exoPick = (page, id) => page.click(`#search-results-list [data-pick-id="${id}"]`);
+const smallButtons = (page, root) => page.evaluate((r) => [...document.querySelectorAll(r + " button")]
+  .filter((b) => b.offsetParent && (b.offsetHeight < 43.5 || b.offsetWidth < 43.5)).map((b) => b.className + " " + b.textContent), root);
+
+test("SKY-238: a planet from the file is found by any spelling, has its own card, and opens its system at three sizes", { skip, timeout: 420000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
+      const at = w + "x" + h, { ctx, page, errors } = await exoPage(browser, srv.url, w, h);
+      await exoType(page, "kepler 90 h");
+      await soon(async () => assert.ok(await page.$('#search-results-list [data-pick-id="KOI-351_h"]'), at + " found under its other name"));
+      await exoType(page, "Kepler-22 b");
+      await soon(async () => assert.ok(await page.$('#search-results-list [data-pick-id="Kepler-22_b"]'), at + " found"));
+      await exoPick(page, "Kepler-22_b");
+      await soon(async () => assert.match(await page.textContent("#det-exo-card"), /Chu kỳ.*290 ngày/, at));
+      const card = await page.textContent("#det-exo-card");
+      assert.match(card, /cân bằng/, at + " temperature is said to be equilibrium");
+      assert.match(card, /dưới 9,1× khối lượng Trái Đất/, at + " an upper limit is shown as a limit");
+      assert.match(card, /Độ lệch tâm quỹ đạodưới 0,72/, at);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("det-lbl-best").parentElement).display), "none", at + " no viewing advice for a planet");
+      assert.doesNotMatch(await page.innerText("#detail-sheet"), /TIỀM NĂNG SỰ SỐNG|Vùng ở được|habitable/i, at);
+      if (process.env.EXO_LOG) console.log(at, await page.innerText("#detail-sheet"));
+      assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("det-phys-card")).display), "none", at + " no star physics on a planet");
+      await page.click("#det-exo-card .exo-go");
+      await page.waitForSelector("#exo-sys canvas");
+      assert.deepEqual(await smallButtons(page, "#exo-sys"), [], at);
+      assert.equal(await overflowX(page), 0, at);
+      assert.equal(await page.evaluate(() => window.SkyExoView.back()), true, at + " Back closes it");
+      assert.equal(await page.locator("#exo-sys").count(), 0, at);
+      assert.deepEqual(errors, [], at);
+      await ctx.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-238: TRAPPIST-1 moves with its real periods; a host star, a hand card and the lists lead to planets", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await exoPage(browser, srv.url, 1366, 768);
+    await page.evaluate(() => window.SkyExo.load().then((s) => window.SkyExoView.openSystem(s.hosts.find((x) => x.name === "TRAPPIST-1").i, -1)));
+    await soon(async () => assert.ok((await page.evaluate(() => window.SkyExoView.debug()))?.frames > 3));
+    const view = () => page.evaluate(() => window.SkyExoView.debug());
+    const a = await view();
+    assert.equal(a.planets.map((p) => p.name.slice(-1)).join(""), "bcdefgh");
+    assert.ok(a.planets.every((p) => Math.abs(Math.hypot(p.x, p.z) - p.a) < 1e-6), "each on its orbit, at its true distance");
+    await page.waitForTimeout(1200);
+    const b = await view(), turn = (p, q) => (Math.atan2(-q.z, q.x) - Math.atan2(-p.z, p.x) + 4 * Math.PI) % (2 * Math.PI);
+    const moved = b.days - a.days;
+    assert.ok(moved > 0);
+    for (const k of [0, 3]) assert.ok(Math.abs(turn(a.planets[k], b.planets[k]) - (moved / a.planets[k].days * 2 * Math.PI) % (2 * Math.PI)) < 0.02, "period of " + a.planets[k].name);
+    assert.equal(await page.locator("#exo-sys .exo-trow").count(), 7, "the table of the whole system");
+    await page.click('#exo-sys .exo-trow[aria-label="TRAPPIST-1 e"]');
+    assert.match(await page.textContent("#exo-sys .exo-info"), /Có thể có nước lỏng nếu có khí quyển phù hợp/);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#exo-sys").count(), 0);
+
+    await exoType(page, "HD 209458");
+    await soon(async () => assert.ok(await page.$('#search-results-list [data-pick-id="NM:HIP108859"]')));
+    await exoPick(page, "NM:HIP108859");
+    await page.click("#thud-btn-info");
+    await soon(async () => assert.match(await page.textContent("#det-exo-card"), /HD 209458 b/, "the catalogue star shows its planet"));
+
+    await exoType(page, "Proxima b");
+    await soon(async () => assert.ok(await page.$('#search-results-list [data-pick-id="Proxima_b"]'), "the hand-written card wins"));
+    assert.equal(await page.locator('#search-results-list [data-pick-id="Proxima_Cen_b"]').count(), 0);
+
+    await page.evaluate(() => window.SkyExoView.openLists("earthlike"));
+    await page.waitForSelector("#exo-lists .exo-row");
+    assert.match(await page.textContent("#exo-lists .exo-sub"), /\d\.\d{3} hành tinh đã xác nhận/);
+    assert.deepEqual(await smallButtons(page, "#exo-lists"), []);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-238: the universe map shows the systems and a tap opens one; with no file the app still works", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await exoPage(browser, srv.url, 384, 677);
+    await page.evaluate(() => { window.__skyDebug.regOpen("Sun", "sys"); });
+    await page.waitForFunction(() => window.SkyWebGLEngine && window.SkyWebGLEngine.uniStatus, null, { timeout: 40000 });
+    await page.evaluate(() => window.__skyDebug.uniSetLevel("neigh"));
+    const E = () => page.evaluate(() => {
+      const S = window.SkyWebGLEngine.system, L = S && S.uni && S.uni.levels.neigh;
+      return L && L.exo ? L.exo.geometry.attributes.position.count : 0;
+    });
+    await soon(async () => assert.ok(await E() > 20, "systems within 22 light years"), 30000);
+    // tap a system point that carries no name of its own: the map's card offers its planets
+    await page.waitForTimeout(2500);
+    const points = await page.evaluate(() => {
+      const r = document.getElementById("sky-canvas").getBoundingClientRect(), found = new Map();
+      for (let y = r.height * 0.3; y < r.height * 0.7; y += 6) for (let x = 20; x < r.width - 20; x += 6) {
+        const it = window.SkyExoView.uniTap(x, y, "neigh");
+        if (it && !found.has(it.id)) found.set(it.id, { x: x + r.left, y: y + r.top });
+      }
+      return [...found.values()];
+    });
+    assert.ok(points.length, "systems on the screen");
+    let open = false;   // a named star close by may take the tap first: try the next system
+    for (const at of points.slice(0, 12)) {
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(600);
+      if (await page.locator("#sys-card-exo").isVisible()) { open = true; break; }
+    }
+    assert.ok(open, "the card leads into the system");
+    assert.equal(await page.evaluate(() => document.getElementById("sys-card-exo").previousElementSibling.id), "sys-card-fly", "with the card's other actions");
+    await page.click("#sys-card-exo");
+    await page.waitForSelector("#exo-sys canvas");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+
+    const bare = await browser.newContext({ viewport: { width: 384, height: 677 }, serviceWorkers: "block" }), p = await bare.newPage(), errs = [];
+    p.on("pageerror", (e) => errs.push(String(e)));
+    await p.route("**/assets/live/exoplanets.json*", (r) => r.fulfill({ status: 404, body: "" }));
+    await p.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); } catch (e) { /* no storage */ } });
+    await p.goto(srv.url);
+    await p.waitForFunction(() => !!window.__skyDebug);
+    await p.waitForTimeout(1000);
+    await exoType(p, "Proxima b");
+    await soon(async () => assert.ok(await p.$('#search-results-list [data-pick-id="Proxima_b"]')));
+    await exoType(p, "sao có hành tinh");
+    await p.waitForTimeout(800);
+    assert.equal(await p.locator("[data-exo-lists]").count(), 0, "no way into lists that have nothing in them");
+    assert.deepEqual(errs, []);
+    await bare.close();
   } finally { await browser.close(); await srv.close(); }
 });

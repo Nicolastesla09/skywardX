@@ -1,5 +1,14 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-235 đến SKY-238 · Bầu trời theo số liệu thật và tự làm mới
+
+- **Vệ tinh (SKY-236):** 53 vệ tinh, vị trí khớp JPL Horizons trong 1950–2050, lệch nhiều nhất 0,63°. Bốn vệ tinh Galileo của Sao Mộc vẫn theo Astronomy Engine. Ngoài khoảng năm đó thẻ ghi là ước tính. Dựng lại: `tools/build-moons.py`.
+- **Sao chổi, vật thể liên sao, tiểu hành tinh gần Trái Đất (SKY-237):** quỹ đạo từ JPL SBDB. 21 vật thể nổi tiếng (Halley, Hale-Bopp, Apophis…) dùng bảng quỹ đạo theo thời điểm, lệch dưới 0,2°; các vật khác là quỹ đạo hai vật, thẻ có nói. Đầu và đuôi sao chổi là hình vẽ. Đỉnh sáng ghi "khoảng cấp …" vì các nguồn lệch nhau.
+- **Ngoại hành tinh (SKY-238):** toàn bộ danh sách của NASA Exoplanet Archive. Số là giới hạn trên hay dưới thì ghi "dưới"/"trên" và không dùng để suy ra loại hành tinh. Cảnh từng hệ: khoảng cách và chu kỳ thật, kích thước phóng to, hình dáng là tưởng tượng, vị trí trên quỹ đạo chưa biết.
+- **Tác vụ hằng ngày (SKY-235):** `docs/DATA-UPDATES.md` nói cách chạy, tắt, và duyệt tin ở issue "Tin chờ duyệt". Số liệu tự lên app; tin tức thì không, phải tích ô.
+- Thẻ của vật nằm ngoài danh mục thiên hà (`moon:`, `ast:`, `sw:`, `XH:`) không bị đóng khi danh mục đó tải xong; thêm loại thẻ mới thì nhớ thêm vào `ensureGalaxyCatalog`.
+- **Chưa đo trên máy thật:** tốc độ khung hình của cảnh hệ hành tinh và lớp sao chổi, lần mở đầu tiên của một hành tinh (vẽ bề mặt một lần).
+
 ## SKY-233 · Kéo tua và chọn tốc độ trong Phòng thí nghiệm và phim Vòng đời
 
 - Thanh dưới là một thanh trượt: đặt ngón tay hay chuột vào đâu cũng kéo được, kể cả khi các nút đã mờ. Trong lúc kéo, cảnh, tên chương và câu thuyết minh đổi theo, giọng đọc im. Thả ra thì đọc từ câu đó. Bàn phím: mũi tên, Home, End.

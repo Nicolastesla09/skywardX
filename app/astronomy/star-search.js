@@ -19,6 +19,10 @@
     "hip:108859",
   ];
 
+  /* SKY-238: the whole list once assets/live/exoplanets.json has been read; the few above stay as the fallback */
+  let hostList = EXO_HOSTS;
+  function setHosts(keys) { hostList = Array.isArray(keys) && keys.length ? keys : EXO_HOSTS; }
+
   const GREEK = { Alp: "α", Bet: "β", Gam: "γ", Del: "δ", Eps: "ε", Zet: "ζ", Eta: "η", The: "θ", Iot: "ι", Kap: "κ", Lam: "λ", Mu: "μ", Nu: "ν", Xi: "ξ", Omi: "ο", Pi: "π", Rho: "ρ", Sig: "σ", Tau: "τ", Ups: "υ", Phi: "φ", Chi: "χ", Psi: "ψ", Ome: "ω" };
   const SUP = { 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
 
@@ -163,7 +167,7 @@
     let pick, order;
     if (prop === "exohost") {
       const set = new Set();
-      EXO_HOSTS.forEach((k) => { const p = k.split(":"); const m = /^(\d+(?:\.\d+)?)([a-z]?)$/.exec(p[1]); const j = lookup(I, p[0], Number(m[1]), m[2]); if (j >= 0) set.add(j); });
+      hostList.forEach((k) => { const p = k.split(":"); const m = /^(\d+(?:\.\d+)?)([a-z]?)$/.exec(p[1]); const j = lookup(I, p[0], Number(m[1]), m[2]); if (j >= 0) set.add(j); });
       pick = (i) => set.has(i); order = byDist;
     } else if (prop === "nearest") { pick = (i) => I.dist[i] > 0; order = byDist; }
     else if (prop === "brightest") { pick = (i) => I.mag[i] < 90; order = byMag; }
@@ -179,7 +183,7 @@
     return out.length > limit ? out.slice(0, limit) : out;
   }
 
-  const api = { parseQuery, spectInfo, bfName, build, lookup, entry, query, EXO_HOSTS, PC_LY, FIELDS };
+  const api = { parseQuery, spectInfo, bfName, build, lookup, entry, query, setHosts, EXO_HOSTS, PC_LY, FIELDS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.SkyStarSearch = api;
 })(typeof window !== "undefined" ? window : globalThis);

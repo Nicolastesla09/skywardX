@@ -105,3 +105,14 @@ See `assets/constellations/CREDITS.md` (Johan Meuris for Stellarium, Free Art Li
 - Source: JPL Horizons vectors (<https://ssd.jpl.nasa.gov/horizons/>), planet-centred (Pluto's small moons: from the
   Pluto–Charon barycentre), 1950–2050. Radii: JPL `sats/phys_par`; inner moons of Uranus, Sycorax and Caliban: NASA.
 - The file holds only our fitted coefficients. Rebuild: `python3 -I tools/build-moons.py --dir <scratch folder>`.
+
+## Exoplanets (SKY-238)
+
+`assets/live/exoplanets.json` is made by `tools/live/exoplanets.mjs` from the Planetary Systems Composite Parameters table (`pscomppars`) of the NASA Exoplanet Archive, operated by the California Institute of Technology under contract with NASA under the Exoplanet Exploration Program. Values the archive computed (radius or mass from a relation, orbit size, equilibrium temperature, light received) are flagged and shown as estimates. The pictures of the worlds in the system view are an artist's idea, drawn by the app from size and temperature only.
+
+## Comets, interstellar visitors, near-Earth asteroids and the daily numbers (SKY-235, SKY-237)
+
+- `assets/live/small-worlds.json`: NASA/JPL Small-Body Database (SBDB Query API). `assets/catalog/small-world-elements.js`:
+  osculating elements of 21 famous objects from JPL Horizons. Credit NASA/JPL.
+- `assets/live/daily.json`: close approaches and counts, NASA/JPL; spacecraft elements, CelesTrak; counts of exoplanets,
+  NASA Exoplanet Archive. Renewed as told in `docs/DATA-UPDATES.md`.

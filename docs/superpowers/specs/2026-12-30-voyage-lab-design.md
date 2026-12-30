@@ -1,4 +1,4 @@
-# Voyage: one ship, from Earth to the edge of the map (proposal, not approved yet)
+# Voyage: one ship, from Earth to the edge of the map (approved by the owner 2026-12-30)
 
 Owner's request, 2026-12-30: a travel laboratory. One ship with a cockpit flies from Earth to the regions of the existing cosmos map. Made for people who travel alone and leave the PC running for a day or a year. The journey continues between phone and computer. The app stays smooth however much data it has. Is a rewrite in Rust needed?
 
@@ -18,8 +18,8 @@ Owner's request, 2026-12-30: a travel laboratory. One ship with a cockpit flies 
 - Lab card "Du hành / Voyage" opens Starflight. No second cockpit.
 - Three ways to travel, always named on screen:
   - **Real voyage.** Constant 1 g, half the way speeding up, half slowing down. Computed on the clock, so the ship is under way while the device is off. Ship time: Moon 3.5 h, Mars at its closest 2.1 days, Jupiter 5.9 days, Neptune 15 days, Proxima 3.5 years, galactic centre 20 years. Aberration, Doppler shift and both clocks (ship, Earth) come from the relativity already in `physics-core.js`. The engine is the one invention, and the page says so.
-  - **Cruise.** The same road compressed to a time the traveller picks (10 minutes, 1 hour, a night). Labelled as compressed.
-  - **Jump.** As now. Labelled as fiction. The only way beyond the Local Group, where expansion makes the simple formula wrong.
+  - **Cruise.** The same road compressed to a time the traveller picks (10 minutes, 1 hour, a night). Labelled as compressed. Beyond 4 million light-years it still works, with the note that the expansion of space is left out.
+  - **Jump.** As now. Labelled as fiction. The real voyage stops at 4 million light-years: farther out, expansion makes the simple formula wrong.
 - Space is mostly empty, so a long flight needs events that are true: crossing the orbit of Neptune, the heliopause, the point where the Sun becomes an ordinary star, the hour a star has visibly moved. A log keeps them, with the traveller's own notes and pictures.
 - Position = anchor (nearest map place) + local offset in metres, both double. Error stays below a metre near any place.
 

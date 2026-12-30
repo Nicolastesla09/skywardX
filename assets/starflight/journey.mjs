@@ -1,0 +1,224 @@
+// SKY-230. The journey that is saved on this device: the ship, its course, its log and its two clocks,
+// and the true things passed on the way. Plain JSON under one key of localStorage.
+import { fleet } from "./mission.mjs";
+import { KM_PER_LY } from "./navigation.mjs";
+import { plan, along, at as roadAt } from "./voyage.mjs";
+const { Vector3 } = globalThis.THREE;
+export const KEY = "skyward_voyage_v1";
+const MAX_BYTES = 64 * 1024 - 1, MAX_ENTRIES = 400, MAX_NOTE = 500;
+const AU_LY = 149597870.7 / KM_PER_LY;
+const DAY = 86400, YEAR = 31557600;
+
+// Semi-major axes, au (NASA planetary fact sheets). Earth's own orbit is where most journeys start.
+const orbits = [["Mercury", .387, "Sao Thủy", "Mercury"], ["Venus", .723, "Sao Kim", "Venus"], ["Mars", 1.524, "Sao Hỏa", "Mars"],
+  ["Jupiter", 5.204, "Sao Mộc", "Jupiter"], ["Saturn", 9.583, "Sao Thổ", "Saturn"], ["Uranus", 19.19, "Sao Thiên Vương", "Uranus"],
+  ["Neptune", 30.07, "Sao Hải Vương", "Neptune"]];
+const MOON_KM = 384400;            // mean distance of the Moon
+const HELIOPAUSE_AU = 121.6;       // Voyager 1 crossed it in August 2012 at about this distance (NASA/JPL)
+const SUN_MV = 4.83;               // absolute magnitude of the Sun
+const sunAt = mag => Math.pow(10, (mag - SUN_MV) / 5 + 1) * 3.26156;   // light-years where the Sun has that magnitude
+const Z_SUN = 68, CENTRE_X = 26673, DISC_HALF = 1000, DISC_RADIUS = 5e4; // ly, the numbers of cosmic-map.js
+const ANDROMEDA_HALF = 2.53e6 / 2;
+const CMB_K = 2.725, DRAPER_K = 798; // the background today (Fixsen 2009); where a hot body starts to glow (Draper point)
+
+// Distances along the straight road at which it passes `radius` from `centre`; `outward`: only when starting inside.
+function sphere(start, dir, centre, radius, outward) {
+  const w = start.clone().sub(centre), b = w.dot(dir), c = w.lengthSq() - radius * radius;
+  const disc = b * b - c;
+  if (disc <= 0 || (outward && c >= 0)) return [];
+  const big = -(b + (b < 0 ? -1 : 1) * Math.sqrt(disc));   // the two roots without cancellation
+  return [big, c / big].filter(x => x > 0).sort((p, q) => p - q);
+}
+
+export function marks(course) {
+  const line = course.line, out = [];
+  if (!(line > 0)) return out;
+  const start = course.start, dir = course.end.clone().sub(start).normalize(), length = course.length;
+  const road = plan(length);
+  const add = (id, x, vi, en) => {
+    if (x > 0 && x <= line) out.push({ id, x: course.arc + x, vi, en });
+  };
+  const pass = (id, centre, radius, vi, en, outward) => {
+    // A crossing within a thousandth of the radius of the start is where we already are.
+    const x = sphere(start, dir, centre, radius, outward).find(v => v > radius * 1e-3);
+    if (x !== undefined) add(id, x, vi, en);
+  };
+  pass("orbit:Moon", course.earthAt, MOON_KM / KM_PER_LY, "Ngang quỹ đạo Mặt Trăng", "Passing the distance of the Moon's orbit");
+  for (const [id, au, vi, en] of orbits)
+    pass("orbit:" + id, course.sun, au * AU_LY, "Ngang quỹ đạo " + vi, "Passing the distance of " + en + "'s orbit");
+  pass("heliopause", course.sun, HELIOPAUSE_AU * AU_LY, "Qua nhật quyển, ra không gian liên sao (cỡ nơi Voyager 1 đã qua)",
+    "Through the heliopause into interstellar space, as far as where Voyager 1 crossed it");
+  pass("lightday", course.sun, 1 / 365.25, "Cách Mặt Trời một ngày ánh sáng", "One light-day from the Sun", true);
+  pass("lightyear", course.sun, 1, "Cách Mặt Trời một năm ánh sáng", "One light-year from the Sun", true);
+  pass("sun:1", course.sun, sunAt(1), "Mặt Trời chỉ còn là một ngôi sao sáng cấp 1", "The Sun is now just a first-magnitude star", true);
+  pass("sun:6", course.sun, sunAt(6), "Mặt Trời mờ tới cấp 6, gần giới hạn mắt thường", "The Sun has faded to magnitude 6, near the limit of the naked eye", true);
+  pass("andromeda", course.sun, ANDROMEDA_HALF, "Xa nhà bằng nửa đường tới thiên hà Tiên Nữ", "As far from home as half way to Andromeda", true);
+  // Leaving the disc: through its faces or past its rim, whichever comes first.
+  const height = start.y + Z_SUN, rim = new Vector3(start.x - CENTRE_X, 0, start.z);
+  if (Math.abs(height) < DISC_HALF && rim.length() < DISC_RADIUS) {
+    const flat = new Vector3(dir.x, 0, dir.z), a = flat.lengthSq(), exits = [];
+    if (dir.y) exits.push(((dir.y > 0 ? DISC_HALF : -DISC_HALF) - height) / dir.y);
+    if (a > 0) {
+      const b = rim.dot(flat), c = rim.lengthSq() - DISC_RADIUS * DISC_RADIUS;
+      exits.push((-b + Math.sqrt(b * b - a * c)) / a);
+    }
+    add("disc", Math.min(...exits), "Rời đĩa Ngân Hà", "Leaving the disc of the Milky Way");
+  }
+  // The speeds are reached on the way up, at gamma - 1 = distance in c2/g.
+  const c2g = 299792458 / 9.80665 / YEAR;
+  const speedAt = (id, gamma, vi, en) => {
+    const x = (gamma - 1) * c2g;
+    if (x < length / 2) add(id, x - course.arc, vi, en);
+  };
+  speedAt("halfc", 2 / Math.sqrt(3), "Đạt nửa vận tốc ánh sáng", "Half the speed of light");
+  const d = DRAPER_K / CMB_K;
+  speedAt("cmb", (d + 1 / d) / 2, "Bức xạ nền vũ trụ phía trước dịch vào vùng ánh sáng thấy được",
+    "The cosmic background ahead is shifted into visible light");
+  add("midpoint", length / 2 - course.arc, "Nửa đường: quay đuôi tàu để giảm tốc", "Midpoint: turning tail first to slow down");
+  // Days aboard are days somebody lived through: a compressed trip does not count.
+  if (course.mode === "real") for (const [id, after, vi, en] of [["day", DAY, "Ngày đầu tiên trên tàu", "First day aboard"],
+    ["week", 7 * DAY, "Tuần đầu tiên trên tàu", "First week aboard"], ["month", YEAR / 12, "Tháng đầu tiên trên tàu", "First month aboard"],
+    ["year", YEAR, "Năm đầu tiên trên tàu", "First year aboard"]]) {
+    const ship = after - (course.aboard || 0);
+    if (ship > 0 && ship <= road.ship) out.push({ id: "aboard:" + id, ship, vi, en });
+  }
+  return out;
+}
+
+const random = () => Math.random().toString(36).slice(2, 10);
+const bytes = text => new TextEncoder().encode(text).length;
+function read(storage) {
+  try { return storage.getItem(KEY); } catch { return null; }
+}
+function parse(raw) {
+  try {
+    const data = JSON.parse(raw);
+    if (data?.v === 1 && typeof data.id === "string" && Number.isFinite(data.rev) && Array.isArray(data.log)) return data;
+  } catch {}
+  return null;
+}
+
+export function open(storage, list, now = Date.now()) {
+  const raw = read(storage);
+  let data = raw === null ? null : parse(raw);
+  // A save this page cannot read is set aside, never thrown away.
+  const setAside = () => { try { storage.setItem(KEY + "_damaged", raw); } catch {} };
+  if (raw !== null && !data) setAside();
+  const fresh = () => ({ v: 1, id: now.toString(36) + "-" + random(), rev: 0, updated: now, craft: null,
+    anchor: null, at: null, local: null, q: null, target: null, course: null, visited: [], log: [], clocks: { ship: 0, earth: 0, real: 0 } });
+  data ||= fresh();
+  const clocks = data.clocks;
+  data.clocks = { ship: Number.isFinite(clocks?.ship) ? clocks.ship : 0, earth: Number.isFinite(clocks?.earth) ? clocks.earth : 0,
+    real: Number.isFinite(clocks?.real) ? clocks.real : 0 };
+  data.log = data.log.filter(e => e && typeof e === "object");
+  let course = null, pending = [], changed = false;
+
+  const entry = (type, at, rest) => { data.log.push({ type, at, ...rest }); changed = true; };
+  const named = place => ({ id: place.id, vi: place.name.vi, en: place.name.en });
+  // Add the road covered since the last look to the clocks, and collect what was passed.
+  function flush(c, moment) {
+    const s = c.state;
+    data.clocks.ship += s.ship - c.counted.ship;
+    if (c.mode === "real") data.clocks.real += s.ship - c.counted.ship;   // time the traveller really spent under way
+    data.clocks.earth += s.earth - c.counted.earth;
+    c.counted = { ship: s.ship, earth: s.earth };
+    const road = plan(c.length);
+    const due = marks(c).filter(m => !c.passed.includes(m.id) && (m.x !== undefined ? s.x >= m.x : s.ship >= m.ship))
+      .map(m => ({ ...m, ship: m.ship ?? along(road, m.x).ship })).sort((a, b) => a.ship - b.ship);
+    for (const m of due) {
+      c.passed.push(m.id);
+      // On a real voyage the moment is known; a compressed one is noticed when it happens.
+      const at = c.mode === "real" ? c.began + m.ship * 1000 : moment;
+      pending.push({ id: m.id, vi: m.vi, en: m.en, at, ship: m.ship, earth: roadAt(road, m.ship).earth });
+      entry("event", at, { id: m.id, vi: m.vi, en: m.en });
+    }
+  }
+  // Notice departures, arrivals and stops since the last look.
+  function track(ship, moment) {
+    const c = ship.course || null;
+    if (course && course !== c) {
+      flush(course, moment);
+      if (course.arrived) entry("arrive", course.wall ? Math.min(moment, course.began + course.seconds * 1000) : moment, named(course.target));
+      else entry("stop", moment, named(course.target));
+      course = null;
+    }
+    if (c && !course) {
+      course = c;
+      if (!c.passed) {
+        c.aboard = data.clocks.real;
+        c.passed = [];
+        c.counted = { ship: 0, earth: 0 };
+        entry("depart", c.began, named(c.target));
+      }
+    }
+    if (course) flush(course, moment);
+  }
+
+  function write(moment) {
+    if (journey.stale) return false;
+    const stored = parse(read(storage) ?? "");
+    // Another tab has moved on: a later revision of this journey, or another journey saved since we opened.
+    if (stored && (stored.id === data.id ? stored.rev > data.rev : stored.updated >= now)) {
+      journey.stale = true;
+      return false;
+    }
+    data.log.splice(0, data.log.length - MAX_ENTRIES);
+    const next = { ...data, rev: data.rev + 1, updated: moment };
+    let text = JSON.stringify(next);
+    while (bytes(text) > MAX_BYTES && next.log.length) {
+      next.log.shift();   // the oldest first
+      text = JSON.stringify(next);
+    }
+    try { storage.setItem(KEY, text); } catch { return false; }
+    data.rev = next.rev;
+    data.updated = moment;
+    changed = false;
+    return true;
+  }
+
+  const journey = {
+    stale: false,
+    get log() { return data.log; },
+    get clocks() { return { ...data.clocks }; },
+    save(ship, moment = Date.now()) {
+      track(ship, moment);
+      ship.sync();
+      Object.assign(data, { craft: ship.craft?.id ?? data.craft, anchor: ship.anchor.id, at: ship.anchor.pos.toArray(),
+        local: ship.local.toArray(), q: ship.orientation.toArray(), target: ship.target.id,
+        course: ship.pack(), visited: [...ship.visited] });
+      return write(moment);
+    },
+    restore(ship, moment = Date.now()) {
+      if (!data.anchor) return "new";
+      try {
+        ship.unpack(data);
+      } catch {
+        if (raw !== null) setAside();
+        data = fresh();
+        return "new";
+      }
+      ship.craft = fleet.find(v => v.id === data.craft) || ship.craft || fleet[2];
+      if (!ship.course) return "moored";
+      course = ship.course;
+      const reached = ship.resume(moment);
+      track(ship, moment);
+      return reached ? "arrived" : "under way";
+    },
+    note(text, moment = Date.now()) {
+      const words = [...String(text).trim()].slice(0, MAX_NOTE).join("");
+      if (!words) return;
+      entry("note", moment, { text: words });
+      write(moment);
+    },
+    watch(ship, moment = Date.now()) {
+      track(ship, moment);
+      const events = pending;
+      pending = [];
+      const due = changed || events.length;
+      changed = false;   // one try: a stale or full storage is not retried on every frame
+      if (due) journey.save(ship, moment);
+      return events;
+    }
+  };
+  return journey;
+}

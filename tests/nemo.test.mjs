@@ -22,16 +22,20 @@ test("Nemo: reaching 100 km is distinct from achieving orbital velocity",()=>{
   assert.equal(prev.shake,0);
 });
 test("Nemo: mission budgets and travel times respect distance and time dilation",()=>{
+  // SKY-230: the flagship has no range limit, the other two keep theirs.
+  assert.equal(passage(46.5e9,fleet[2]).allowed,true);
   for(const v of fleet){
-    assert.equal(passage(v.range,v).allowed,true);
-    assert.equal(passage(v.range+.001,v).allowed,false);
+    if(Number.isFinite(v.range)){
+      assert.equal(passage(v.range,v).allowed,true);
+      assert.equal(passage(v.range+.001,v).allowed,false);
+    }
     const trip=passage(4.23,v);
     assert.ok(trip.years>trip.properYears && trip.properYears>4.23);
   }
   assert.equal(recommend(4.23),fleet[0]);
   assert.equal(recommend(8.6),fleet[1]);
   assert.equal(recommend(1344),fleet[2]);
-  assert.equal(recommend(21000),undefined);
+  assert.equal(recommend(21000),fleet[2]);
   assert.throws(()=>recommend(-1));
 });
 test("Nemo: four distinct Blender meshes have paint, engine sockets and finite bounds",async()=>{

@@ -1,5 +1,7 @@
 import { fleet, passage } from "./mission.mjs";
-import { catalogue, Flight, SOLAR_PLANETS } from "./navigation.mjs";
+import { Flight } from "./navigation.mjs";
+import { places, settle } from "./places.mjs";
+import { open as openJourney } from "./journey.mjs";
 import { universe } from "./universe.mjs";
 import { chaseRotation, exterior } from "./exterior.mjs";
 import { cockpit } from "./cabin.mjs";
@@ -47,7 +49,8 @@ async function boot(){
   const heal = living ? living.heal : () => {};
   const transit = living ? living.transit : () => {};
   const condition = living ? living.condition : () => ({ phase: "whole", integrity: 100, reserve: 100 });
-  const list=catalogue(SkyNearStarsHYG,NebulaList.LIST,SOLAR_PLANETS), ship=new Flight(list);
+  const list=places({stars:SkyNearStarsHYG,clouds:NebulaList.LIST,map:SkyCosmicMap,galaxies:window.SkyGalaxyData,astronomy:Astronomy}), ship=new Flight(list);
+  const journey=openJourney({getItem:key=>store(key),setItem:(key,value)=>localStorage.setItem(key,value)},list);
   ship.craft=fleet[2];
   const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
   const prefs={gain:1, alternate:false, left:store("skyward_pilot_left")==="1"};
@@ -340,21 +343,16 @@ async function boot(){
   document.addEventListener("visibilitychange",()=>{
     sound.hush(document.hidden);if(document.hidden){silence();stopScan()}
   });
+  const SHELLS="skyward_voyage_shells";
   function save(){
     if(port)return;
-    try{sessionStorage.setItem("starflight",JSON.stringify({p:ship.position.toArray(),q:ship.orientation.toArray(),id:ship.target.id,craft:ship.craft.id,shells,seen:[...ship.visited]}))}catch{}
+    journey.save(ship);
+    store(SHELLS,JSON.stringify(shells));
   }
   function restore(){
-    try{
-      const state=JSON.parse(sessionStorage.getItem("starflight"));
-      if(!state||state.p.length!==3||state.q.length!==4||![...state.p,...state.q].every(Number.isFinite))return;
-      const target=list.find(b=>b.id===state.id);
-      if(!target||Math.hypot(...state.p)>1e8)return;
-      ship.position.fromArray(state.p);ship.orientation.fromArray(state.q).normalize();
-      ship.craft=fleet.find(v=>v.id===state.craft)||fleet[2];
-      for(const v of fleet)shells[v.id]=mantle(state.shells?.[v.id]);
-      ship.target=target;ship.visited=new Set(state.seen);return true;
-    }catch{}
+    if(journey.restore(ship)==="new")return;
+    try{const kept=JSON.parse(store(SHELLS))||{};for(const v of fleet)shells[v.id]=mantle(kept[v.id])}catch{}
+    return true;
   }
   const resume=restore();
   const requestedTarget=params.get("target");
@@ -368,7 +366,7 @@ async function boot(){
   $("relaunch").onclick=()=>{
     // A reload also fires pagehide. Do not recreate the orbit checkpoint we just cleared.
     window.removeEventListener("pagehide",save);
-    try{sessionStorage.removeItem("starflight")}catch{}
+    try{localStorage.removeItem("skyward_voyage_v1")}catch{}
     location.reload();
   };
   if(fullMode && !resume){
@@ -466,7 +464,7 @@ async function boot(){
       if(done){announce(arrival);arrival=null}
     }else{
       const distance=ship.course?.distance;
-      const reached=ship.step(dt,axes);
+      const reached=ship.step(dt,axes,Date.now());
       if(reached){
         transit(current(),distance,false);
         announce(reached);

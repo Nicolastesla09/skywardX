@@ -43,9 +43,28 @@ export function description(body,lang) {
       Moon:t("Vệ tinh tự nhiên của Trái Đất, bề mặt phủ hố va chạm và biển dung nham cổ.","Earth's natural satellite, covered in impact craters and ancient basaltic maria."),
       Mars:t("Hành tinh đá có khí quyển CO₂ mỏng, bề mặt giàu oxit sắt và chỏm băng theo mùa.","A rocky planet with a thin CO₂ atmosphere, iron-oxide dust and seasonal polar caps."),
       Jupiter:t("Hành tinh khí khổng lồ lớn nhất Hệ Mặt Trời, nổi bật với các dải mây song song và Vết Đỏ Lớn.","The largest gas giant in the Solar System, marked by zonal cloud bands and the Great Red Spot."),
-      Saturn:t("Hành tinh khí có hệ vành băng rộng và mảnh dựa trên dữ liệu quang phổ Cassini UVIS.","A gas giant encircled by wide, thin icy rings mapped from Cassini UVIS profiles.")
+      Saturn:t("Hành tinh khí có hệ vành băng rộng và mảnh dựa trên dữ liệu quang phổ Cassini UVIS.","A gas giant encircled by wide, thin icy rings mapped from Cassini UVIS profiles."),
+      // NASA Science planet pages (science.nasa.gov); Pluto: New Horizons.
+      Mercury:t("Hành tinh nhỏ nhất và gần Mặt Trời nhất, gần như không có khí quyển nên ngày rất nóng, đêm rất lạnh.","The smallest planet and the closest to the Sun. With almost no atmosphere it swings from scorching days to freezing nights."),
+      Venus:t("Khí quyển CO₂ rất dày và mây axit sulfuric giữ nhiệt, khiến đây là hành tinh nóng nhất, khoảng 465 °C.","A thick CO₂ atmosphere under sulfuric acid clouds traps heat and makes it the hottest planet, about 465 °C."),
+      Uranus:t("Hành tinh băng khổng lồ có trục quay nghiêng khoảng 98°, gần như nằm lăn trên quỹ đạo.","An ice giant whose axis is tilted by about 98°, so it rolls along its orbit on its side."),
+      Neptune:t("Hành tinh xa Mặt Trời nhất, một hành tinh băng khổng lồ màu xanh với những cơn gió mạnh nhất Hệ Mặt Trời.","The farthest planet from the Sun, a blue ice giant with the strongest winds in the Solar System."),
+      Pluto:t("Hành tinh lùn ở vành đai Kuiper. Tàu New Horizons bay qua năm 2015 và thấy những đồng bằng băng nitơ.","A dwarf planet of the Kuiper belt. New Horizons flew past in 2015 and found plains of nitrogen ice.")
     };
     return info[body.id]||t("Thiên thể thuộc Hệ Mặt Trời.","Solar System world.");
+  }
+  if(body.type==="sun")return t("Ngôi sao loại G2V của chúng ta, chứa hơn 99% khối lượng cả Hệ Mặt Trời.",
+    "Our own G2V star, holding more than 99% of the mass of the whole Solar System.");
+  if(body.type==="hole")return t("Hố đen khoảng 4 triệu lần khối lượng Mặt Trời ở tâm Ngân Hà. Kính Event Horizon công bố ảnh bóng của nó năm 2022.",
+    "A black hole of about 4 million solar masses at the centre of the Milky Way. The Event Horizon Telescope showed its shadow in 2022.");
+  if(body.type==="galaxy"||body.type==="cluster"||body.type==="edge"){
+    const mly=(body.pos.length()/1e6).toLocaleString(lang==="vi"?"vi-VN":"en-US",{maximumFractionDigits:2});
+    if(body.type==="galaxy")return (body.kind?.[lang]||t("Thiên hà","Galaxy"))+t(", cách Mặt Trời khoảng ",", about ")+mly+
+      t(" triệu năm ánh sáng."," million light-years from the Sun.");
+    if(body.type==="cluster")return t("Một đám hàng trăm đến hàng nghìn thiên hà giữ nhau bằng hấp dẫn, cách khoảng ",
+      "Hundreds to thousands of galaxies held together by gravity, about ")+mly+t(" triệu năm ánh sáng."," million light-years away.");
+    return t("Giới hạn của phần vũ trụ quan sát được, khoảng 46,5 tỉ năm ánh sáng. Đó là giới hạn tầm nhìn, không phải một bức tường.",
+      "The limit of the observable universe, about 46.5 billion light-years. It is as far as we can see, not a wall.");
   }
   const label=body.spectrum;
   if(!label)return t("HYG chưa có loại quang phổ của sao này.","No spectral class in this catalogue.");

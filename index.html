@@ -1411,6 +1411,10 @@
                   class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="sys-tgl-craft-lbl">🛰 Tàu</span>
                 </button>
+                <button id="sys-tgl-comets" type="button" title="☄ Sao chổi" aria-pressed="true"
+                  class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
+                  <span id="sys-tgl-comets-lbl">☄ Sao chổi</span>
+                </button>
                 <button id="sys-btn-surface" type="button" title="Bề mặt"
                   class="px-2.5 py-1 rounded-lg glass-hud border-[rgba(229,193,108,0.35)] text-[12px] font-mono text-gold hover:bg-gold/15 transition flex items-center justify-center gap-1">
                   <span id="sys-btn-surface-lbl">🔭 Bề mặt</span>
@@ -3519,6 +3523,10 @@
     <script src="./app/astronomy/surface-landmarks.js"></script>
     <script src="./app/astronomy/tno.js"></script>
     <script src="./app/astronomy/small-bodies.js"></script>
+    <script src="./assets/catalog/small-world-elements.js"></script>
+    <script src="./app/astronomy/small-worlds.js"></script>
+    <script src="./app/ui/small-worlds-ui.js"></script>
+    <script src="./assets/sky-small-worlds.js"></script>
     <script src="./app/astronomy/view-fit.js"></script>
     <script src="./app/astronomy/galactic-path.js"></script>
     <script src="./app/astronomy/tonight.js"></script>
@@ -3638,7 +3646,7 @@
       const SYS_IDS = new Set(["Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
       const SYS_SPEEDS = { day: 86400, month: 2629746, year: 31557600 };
       function loadSysPrefs() {
-        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, axes: "off", axesEvery: false, level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 12, motionCompress: 12, lastBody: "" };
+        const d = { scale: "log", orbits: true, grid: true, labels: true, trails: true, pluto: true, axes: "off", axesEvery: false, comets: true, level: "solar", plane: "ecl", drop: true, motion: false, motionFrame: "gc", motionSpan: 12, motionCompress: 12, lastBody: "" };
         try {
           const o = JSON.parse(window.localStorage.getItem(SYS_STORE_KEY) || "null");
           if (o && typeof o === "object") {
@@ -3802,6 +3810,7 @@
           sysTglLabels: "🏷 Nhãn",
           sysTglTrails: "〰 Vệt",
           sysTglPluto: "♇ Pluto",
+          sysTglComets: "☄ Sao chổi", uniTypeComet: "Sao chổi",
           sysTglSurface: "🔭 Bề mặt",
           sysCardSurface: "🪐 Xem bề mặt",
           sysCardFollow: "◎ Bám theo",
@@ -4368,6 +4377,7 @@
           sysTglLabels: "🏷 Labels",
           sysTglTrails: "〰 Trails",
           sysTglPluto: "♇ Pluto",
+          sysTglComets: "☄ Comets", uniTypeComet: "Comet",
           sysTglSurface: "🔭 Surface",
           sysCardSurface: "🪐 View surface",
           sysCardFollow: "◎ Follow",
@@ -7856,7 +7866,7 @@
           if (E && E.uniInvalidate) E.uniInvalidate(["galaxy", "local", "lani", "universe"]);   // same tick: no frame sees new items with old levels
           state.catReady.galaxies = true;
           const s = state.sys;
-          if (s.uniSel && !/^(moon|ast):/.test(String(s.uniSel.id))) {   // re-resolve the open card against the rebuilt items; a moon or asteroid card is not one of them (SKY-118)
+          if (s.uniSel && !/^(moon|ast|sw|XH):/.test(String(s.uniSel.id))) {   // re-resolve the open card against the rebuilt items; a moon, an asteroid, a comet (sw) or an exoplanet host (XH) is not one of them (SKY-118)
             const id = s.uniSel.id, f = CM.levelItems(s.level).find((x) => x.id === id) || ((CM.findGalaxy(id) || {}).item) || null;
             if (f) s.uniSel = f; else hideSysCard();
           }
@@ -10300,7 +10310,8 @@
         const listEl = $("search-results-list");
         if (!listEl) return;
         const sysHit = !state.searchSimilarTargetId && (sysSearchMatch(qNorm) || (!qNorm && state.searchCat === "planet"));
-        if (!filtered.length && !fxHits.length && !sysHit && !topicHits.length) {
+        const swHtml = window.SkySmallWorldsUI && !state.searchSimilarTargetId ? window.SkySmallWorldsUI.searchHtml(state.searchQuery, () => renderSearchResults()) : "";   // SKY-237
+        if (!filtered.length && !fxHits.length && !sysHit && !topicHits.length && !swHtml) {
           listEl.innerHTML = `
             <div class="p-6 text-center text-xs text-muted space-y-2">
               <p>${isEn ? "No results for" : "Không thấy kết quả cho"} "<span class="text-ivory">${escapeHtml(state.searchQuery)}</span>".</p>
@@ -10364,7 +10375,7 @@
         const loadingHtml = (lazyNeeded && REG.loading) || hygWait ? `<p class="px-2 py-2 text-[12px] font-mono text-muted" data-reg-loading="1">${escapeHtml(hygWait ? t("searchHygLoading") : t("searchLoadingMore"))}</p>` : "";
         const hygProp = qNorm && HYG.prop && HYG.n ? HYG.prop : null;
         const propHtml = hygProp ? `<div class="px-1 pt-0.5" data-hyg-prop="${hygProp.prop}"><p class="text-[12px] font-mono font-semibold text-gold">⭐ ${escapeHtml(t("hygProp_" + hygProp.prop))}${hygProp.naked ? " · " + escapeHtml(t("hygNaked")) : ""}</p><p class="text-[12px] text-muted">${escapeHtml(t("hygPropNote"))}</p></div>` : "";
-        listEl.innerHTML = topicHtml + sysHtml + fxHtml + propHtml + filtered.slice(0, state.searchQuery ? (state.searchMore || 20) : 60).map((item) => {
+        listEl.innerHTML = swHtml + topicHtml + sysHtml + fxHtml + propHtml + filtered.slice(0, state.searchQuery ? (state.searchMore || 20) : 60).map((item) => {
           const ent = regEntryFor(item.id);
           const noPos = !!item.regOnly && !item.hasPos;
           const hor = noPos ? { az: 0, alt: -90 } : getObjHorizontal(item, now);
@@ -10425,6 +10436,7 @@
         const moreBtn = listEl.querySelector("[data-search-more]");
         if (moreBtn) moreBtn.addEventListener("click", () => { state.searchMore = (state.searchMore || 20) + 40; renderSearchResults(); });
 
+        if (swHtml) window.SkySmallWorldsUI.bind(listEl);
         listEl.querySelectorAll("[data-topic-play]").forEach((card) => {
           const go = (e) => storyPlayList([storyTargetTopic(card.dataset.topicPlay)], e, "search");
           card.addEventListener("click", go);
@@ -19155,6 +19167,7 @@
         sysDeepFrame(f, dt);   // SKY-062
         sysLifeFrame(f, dt);   // SKY-065
         f.focusId = s.focusId; f.selectedId = s.selectedId; f.focusMoon = s.moonFocus || "";
+        if (window.SkySmallWorldsUI) window.SkySmallWorldsUI.frame(f, s);   // SKY-237
         f.tnoSel = s.uniSel && String(s.uniSel.id).indexOf("tno:") === 0 ? s.uniSel.id.slice(4) : "";
         f.trailDir = rate < 0 ? -1 : 1;
         f.level = s.level;
@@ -19479,6 +19492,7 @@
             ctx.strokeText(txt, c[j][0], c[j][1] + 10); ctx.fillText(txt, c[j][0], c[j][1] + 10);
           }
         }
+        if (window.SkySmallWorldsUI && s.frame.show.comets) window.SkySmallWorldsUI.draw(ctx, { selected: s.frame.worldSel, labels: sysLabelsOn(), ring: state.showMarkers, placeAt: sysPlaceAt, reserve: sysReserve });
         // SKY-110: the two best-known catalogue asteroids are named on the map; the others open on a tap
         if (aux.small && aux.small.named && sysLabelsOn()) {
           ctx.font = '500 10px "JetBrains Mono", monospace';
@@ -19675,13 +19689,13 @@
         sysCardFold(false);
         if (it.id !== prevUni && SHEETS.system) SHEETS.system.reveal();
         const show = (ids, on) => ids.forEach((x) => { const el = $(x); if (el) el.classList.toggle("hidden", !on); });
-        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon", tno: "uniTypeTno", tnoCand: "uniTypeTnoCand", asteroid: "uniTypeSmall" }[it.kind] || "uniTypeStar";
+        const kindKey = { star: "uniTypeStar", galaxy: "uniTypeGalaxy", bh: "uniTypeBh", cluster: "uniTypeCluster", group: "uniTypeGroup", region: "uniTypeRegion", arm: "uniTypeArm", you: "uniTypeYou", moon: "uniTypeMoon", tno: "uniTypeTno", tnoCand: "uniTypeTnoCand", asteroid: "uniTypeSmall", comet: "uniTypeComet" }[it.kind] || "uniTypeStar";
         const gt = it.kind === "galaxy" && it.gtype ? (CM.GAL_TYPES[it.gtype] || CM.GAL_TYPES.unk) : null;
         const st = CM.hasGalaxyData() ? CM.galaxyStats() : null;
         setTxt("sys-card-name", it.you ? t("uniYouHere") : uniItemText(it));
         if (gt) setTxt("sys-card-con", gt[state.lang === "en" ? "en" : "vi"] + (it.hubble ? " • " + it.hubble : ""));
         else if (it.realData && st) setTxt("sys-card-con", t("uniRealCount").replace("{n}", (st.ngc + st.lv).toLocaleString(state.lang === "en" ? "en-US" : "vi-VN")));
-        else setTxt("sys-card-con", t(kindKey) + (it.spec ? " • " + it.spec : ""));
+        else setTxt("sys-card-con", it.typeText ? it.typeText[state.lang === "en" ? "en" : "vi"] : t(kindKey) + (it.spec ? " • " + it.spec : ""));
         const hasDist = !it.you && !it.realData && it.dist > 0 && s.level !== "earth";
         show(["sys-card-l-helio", "sys-card-helio"], hasDist);
         const hasCz = !!gt && it.cz > 0, hasLb = !!gt && it.dist > 0;
@@ -19945,6 +19959,7 @@
         const near = sysSmallHitAt(x, y, 8);
         if (near && !(hit && sysHitDist(hit, x, y) <= Math.max(10, hit.r))) { showUniCard(near); return; }
         if (hit) sysSelect(hit.id, { focus: false });
+        else if (window.SkySmallWorldsUI && (() => { const b = canvas.getBoundingClientRect(); return window.SkySmallWorldsUI.tap((x - b.left) * (cw / Math.max(1, b.width)), (y - b.top) * (ch / Math.max(1, b.height))); })()) return;
         else { const tn = sysTnoHitAt(x, y) || sysSmallHitAt(x, y); if (tn) showUniCard(tn); else hideSysCard(); }
       }
       /* SKY-110: a tap near a named catalogue asteroid, Trojan or Kuiper-belt object opens its card */
@@ -20281,6 +20296,7 @@
         { const b = $("sys-tgl-axes"); if (b) { b.title = t("sysTglAxesTip"); b.setAttribute("aria-label", t("sysTglAxes") + ". " + t("sysTglAxesTip")); } }
         { const b = $("sys-axes-every"); if (b) { b.textContent = t("sysAxesEvery"); b.setAttribute("aria-pressed", pf.axes === "on" && pf.axesEvery ? "true" : "false"); b.hidden = s.level !== "solar"; } }
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
+        tg("sys-tgl-comets", "comets", "sysTglComets", pf.comets !== false);   // SKY-237
         { const b = $("sys-motion-badge"); if (b) { b.hidden = true; b.textContent = ""; } }   // SKY-222: badge removed from 3D stage
         tg("sys-tgl-gal", "motion", "sysTglGal", !!pf.motion);   // SKY-100: the galactic-frame trails, one tap from the rail
         { const b = $("sys-tgl-gal"); if (b) { b.title = t("sysTglGalTip"); b.hidden = s.level !== "solar"; b.classList.toggle("hidden", s.level !== "solar"); } }   // SKY-112: the class too, .flex beats [hidden]
@@ -20345,6 +20361,7 @@
           hide("sys-tgl-axes", !timeOn);
           hide("sys-tgl-trails", lv !== "solar");
           hide("sys-tgl-pluto", lv !== "solar");
+          hide("sys-tgl-comets", lv !== "solar");
           syncCraftToggles();
           hide("sys-btn-surface", !timeOn);
           syncRailMore();
@@ -20398,6 +20415,7 @@
         setSkyMode("system3d");
         ensureGalaxyCatalog();
         ensureSmallBodies();
+        if (window.SkySmallWorldsUI) window.SkySmallWorldsUI.ensure();   // SKY-237
         if (entering) {
           s.speed = "live"; s.paused = false; s.dir = 1;
           s.dist = 0; s.camLat = 32; s.camLon = 0; s.velLon = 0; s.velLat = 0;
@@ -20669,6 +20687,16 @@
           state.sys.axesAt = 0; saveSysPrefs(); syncSystemUI();
         });
         on("sys-tgl-pluto", "click", () => sysToggle("pluto"));
+        on("sys-tgl-comets", "click", () => sysToggle("comets"));
+        // SKY-237: what app/ui/small-worlds-ui.js needs from here
+        if (window.SkySmallWorldsUI) window.SkySmallWorldsUI.init({
+          $, lang: () => state.lang, esc: escapeHtml, simMs: () => getSimDate().getTime(), lightTime: sysFmtLight, showCard: showUniCard,
+          scale: () => state.sys.prefs.scale, setScale: setSysScale,
+          openMap: () => { if (state.skyMode !== "system3d" || state.sys.level !== "solar") openSystemView({ level: "solar" }); if (state.sys.prefs.motion) setSysMotion(false); if (state.sys.focusId !== "Sun") sysFocus("Sun"); },
+          setLayer: (v) => { if ((state.sys.prefs.comets !== false) !== v) sysToggle("comets"); },
+          fly: (dist, lat, lon) => { const s = state.sys; s.targetDist = Math.max(sysMinDist(), dist); if (!s.dist) s.dist = s.targetDist; s.velLon = 0; s.velLat = 0; s.flyId = ""; sysCamTo(lat, mod360(lon), 900); },
+          closeSearch: () => $("search-drawer").classList.add("hidden"),
+        });
         on("sys-btn-surface", "click", () => openPlanetOrbitMode(s.selectedId || (s.focusId !== "Sun" ? s.focusId : "Earth")));
         on("sys-live", "click", sysLive);
         on("sys-reverse", "click", sysToggleReverse);

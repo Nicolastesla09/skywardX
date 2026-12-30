@@ -154,7 +154,7 @@ Equilibrium air: N2, O2, NO, N, O from partition functions; constants as tabulat
 | Sphere, Mach 3, 6, 12, 24 to 32 cells per radius: stand-off against Billig | within 8 % |
 | Stagnation pressure against the Rayleigh pitot formula (24 cells per radius or more) | within 4 % |
 | Sharp 20 degree cone, Mach 2 and 3: surface pressure against Taylor-Maccoll (integrated in the script) | within 0.1 % |
-| Equilibrium air, Mach 20 cylinder: stagnation pressure against the normal shock of the same gas; stand-off against the cold-gas one scaled by the density jumps | see "gas" in cfd-checks.json |
+| Equilibrium air, Mach 20 cylinder, 48 and 96 cells per radius: stagnation pressure against the normal shock of the same gas; stand-off against Billig cold-gas scaled by the density jumps | pressure 1.7 and 1.1 % low; stand-off 0.156 R against 0.159 R (2 % low) |
 | Ship, 65 degrees: normal force coefficient from the solved pressure (1.03 to 1.20) against the Newtonian 1.35 sin^2 used by core.js (1.11) | within 8 % |
 | Ship, belly centre line: pressure coefficient 1.47 to 1.56 against modified Newtonian (about 1.5) | agrees |
 

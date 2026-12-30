@@ -125,10 +125,18 @@
   "density_ratio": 14.53,
   "ideal_density_ratio": 5.93,
   "T2": 6305,
-  "sphere_standoff": 0.0,
-  "ideal_billig": 0.1442,
-  "wall_T": 260,
-  "wall_p": 12794.221470789038,
-  "shock_p": 39185.1
+  "standoff_scaled": 0.1592,
+  "grids": [
+   {
+    "cells_per_radius": 48,
+    "standoff": 0.1562,
+    "pitot_ratio": 0.9826
+   },
+   {
+    "cells_per_radius": 96,
+    "standoff": 0.1562,
+    "pitot_ratio": 0.9885
+   }
+  ]
  }
 }

@@ -639,11 +639,11 @@
       const entry = S.phase === "entry", I = cur.info, st = I.standoff;
       const put = (p, lift, vi, en) => labels.push([p, lift, L(vi, en)]);
       if (entry) {
-        if (st.length > 1) {
+        if (st.length > 1 && !H.uLost.value) {
           const [y, d] = st[1], z = C.radius(y) + d;
           if (S.view === "photo") put(world(0, y - 3, z + 5), 0, "Sóng xung kích, cách bụng " + d.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " m", "Shock wave, " + d.toFixed(1) + " m off the belly");
         }
-        if (S.view === "photo") put(world(0, 32, -13), 0, "Vệt khí nóng", "Hot wake");
+        if (S.view === "photo" && !H.uLost.value) put(world(0, 32, -13), 0, "Vệt khí nóng", "Hot wake");
         if (H.uLost.value) put(world(-4.5 * Math.sin(LOST.th), LOST.y, 4.5 * Math.cos(LOST.th)), 1.4, "Mất một viên gạch", "One tile lost");
       } else if (S.view === "schlieren") {
         if (I.mach >= 1.2) put(world(7, 50, 0), 0, "Sóng xung kích mũi", "Bow shock");

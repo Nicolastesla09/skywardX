@@ -3044,6 +3044,26 @@ async function tapHit(page, kind, id) {
   await page.waitForTimeout(350);
 }
 const closeCard = (page) => page.evaluate(() => window.SkyCard && window.SkyCard.hide());
+/* SKY-232: planets outside the view have no labels at the edge any more: turn the ship's window until one is seen.
+   Without an id: look all the way round and return every view's planet marks. */
+async function lookRound(page, id) {
+  return page.evaluate(async (id) => {
+    const views = [], c = document.getElementById("sky-canvas"), frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (const pitch of [0, 40, -40, 75, -75]) for (let yaw = 0; yaw < 360; yaw += 20) {
+      window.__skyDebug.ckLook(yaw > 180 ? yaw - 360 : yaw, pitch);
+      await frame();
+      const r = c.getBoundingClientRect(), marks = window.__skyDebug.hits().filter((o) => o.kind === "planet");
+      if (!id) views.push(marks);
+      else if (marks.some((o) => o.id === id && document.elementFromPoint(o.x + r.left, o.y + r.top) === c)) return true;
+    }
+    return id ? false : views;
+  }, id);
+}
+async function tapPlanet(page, id) {
+  assert.ok(await lookRound(page, id), id + " is found by turning the view");
+  await page.waitForTimeout(400);
+  await tapHit(page, "planet", id);
+}
 
 test("SKY-118: in Du hành every named thing can be tapped, and one planet leads to the next", { skip, timeout: 600000 }, async () => {
   const srv = await serveRepo();
@@ -3063,13 +3083,13 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
         assert.ok(c.inside && c.acts.every((a) => a.h >= 44), size + " card on screen with big buttons " + JSON.stringify(c));
         await closeCard(page);
       }
-      const marks = (await skyHits(page)).filter((o) => o.kind === "planet").map((o) => o.id).sort();
+      const views = await lookRound(page), marks = [...new Set(views.flat().map((o) => o.id))].sort();
       // SKY-158: only what the eye could find from there: Neptune (magnitude about 7) is not marked from Saturn
       assert.deepEqual(marks, ["Earth", "Jupiter", "Mars", "Mercury", "Sun", "Uranus", "Venus"], size + " every planet that can be seen has a mark");
-      const boxes = (await skyHits(page)).filter((o) => o.kind === "planet").map((o) => o.label);
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i], b = boxes[j];
-        assert.ok(!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h), size + " marks do not overlap " + JSON.stringify([a, b]));
+      const boxes = views.flat().map((o) => o.label).filter(Boolean);
+      for (const view of views) for (let i = 0; i < view.length; i++) for (let j = i + 1; j < view.length; j++) {
+        const a = view[i].label, b = view[j].label;
+        if (a && b) assert.ok(!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h), size + " marks do not overlap " + JSON.stringify([a, b]));
       }
       const onButtons = await page.evaluate((boxes) => {
         const c = document.getElementById("sky-canvas").getBoundingClientRect();
@@ -3077,6 +3097,8 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
         return boxes.filter((b) => ui.some((r) => b.x + c.left < r.right && r.left < b.x + c.left + b.w && b.y + c.top < r.bottom && r.top < b.y + c.top + b.h)).length;
       }, boxes);
       assert.equal(onButtons, 0, size + " no mark lies on a button");
+      await page.evaluate(() => window.__skyDebug.ckLook(0, 0));
+      await page.waitForTimeout(400);
       // a drag turns the view and opens nothing
       const before = (await skyHits(page)).find((o) => o.id === "Titan");
       await page.mouse.move(before.x, before.y); await page.mouse.down();
@@ -3088,7 +3110,7 @@ test("SKY-118: in Du hành every named thing can be tapped, and one planet leads
       // Saturn → Mars → Jupiter with taps only
       await cockpit("Saturn", 1);
       for (const [from, to, vi] of [["Saturn", "Mars", "Sao Hỏa"], ["Mars", "Jupiter", "Sao Mộc"]]) {
-        await tapHit(page, "planet", to);
+        await tapPlanet(page, to);
         const c = await card(page);
         assert.equal(c && c.title, vi, size + " card of " + to);
         assert.match(c.text, /AU/);
@@ -3380,7 +3402,7 @@ test("SKY-158: travelling shows only what could be seen from there", { skip, tim
     for (const [here, there, listed] of [["Earth", "Moon", ["Earth", /Moon/]], ["Moon", "Earth", ["Mars", /Phobos/]]]) {
       const at = await arrive(here);
       assert.deepEqual(at.hits.filter((o) => o.kind === "companion"), [], here);
-      await tapHit(page, "planet", there);
+      await tapPlanet(page, there);
       const c = await card(page);
       assert.match(c ? c.text : "", /\d{3}[.,]\d{3} km/, here + " -> " + there);
       assert.doesNotMatch(c.text, /0,0 AU/);
@@ -3393,7 +3415,8 @@ test("SKY-158: travelling shows only what could be seen from there", { skip, tim
     }
     // from Pluto the Sun is marked; Mercury, lost in its glare, is not
     const pluto = await arrive("Pluto");
-    const marks = pluto.hits.filter((o) => o.kind === "planet").map((o) => o.id);
+    assert.ok(!pluto.words.some((w) => /[◀▶]| AU/.test(w)), "no distances at the edges: " + JSON.stringify(pluto.words));
+    const marks = (await lookRound(page)).flat().map((o) => o.id);
     assert.ok(marks.includes("Sun"), "Sun " + marks);
     assert.ok(!marks.includes("Mercury"), "Mercury " + marks);
     assert.deepEqual(errors, []);
@@ -6170,4 +6193,56 @@ test("SKY-231: with no server, an old one or a page of HTML, the voyage still wo
   } finally {
     await browser.close();
   }
+});
+
+test("SKY-232: the voice goes on when the eye hides the toolbars, can be paused there, and its sheet comes back", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
+      const { page, errors } = await openSky(browser, srv.url, w, h), size = w + "x" + h;
+      const told = () => page.evaluate(() => window.__skyDebug.story());
+      const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
+      const immersive = () => page.evaluate(() => document.getElementById("phone-shell").classList.contains("immersive"));
+      await page.evaluate(() => { window.__skyDebug.startCockpit("Mars", 1); window.__skyDebug.openDetail("Mars"); });
+      await page.waitForTimeout(1500);
+      await click("det-btn-story");
+      await page.waitForFunction(() => window.__skyDebug.story().state === "playing", null, { timeout: 20000 });
+      const key = (await told()).key;
+      await page.click("#btn-immersive", { timeout: 3000 }).catch(() => click("btn-immersive"));   // the open sheet may lie over it
+      await page.waitForTimeout(1500);
+      assert.equal(await immersive(), true);
+      let now = await told();
+      assert.deepEqual([now.state, now.key], ["playing", key], size + " still speaking");
+      // pause and stop: on the screen, big enough, clear of the two other buttons
+      const box = await page.evaluate(() => {
+        const of = (id) => document.getElementById(id).getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const mine = ["story-pp", "story-stop"].map(of), others = ["btn-immersive-show", "btn-immersive-labels"].map(of);
+        return { big: mine.every((r) => r.width >= 44 && r.height >= 44), inside: mine.every((r) => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight), clear: !mine.some((a) => others.some((b) => hit(a, b))) };
+      });
+      assert.deepEqual(box, { big: true, inside: true, clear: true }, size);
+      if (process.env.SKY_SHOTS) await page.screenshot({ path: process.env.SKY_SHOTS + "/listen-" + size + ".png" });
+      await page.click("#story-pp");
+      assert.equal((await told()).state, "paused", size);
+      await page.click("#story-pp");
+      await page.waitForFunction(() => window.__skyDebug.story().state === "playing");
+      await page.click("#btn-immersive-show");
+      await page.waitForTimeout(1500);
+      now = await told();
+      assert.deepEqual([now.state, now.key], ["playing", key], size + " and after coming back");
+      assert.equal(await page.evaluate(() => !!document.querySelector("#detail-sheet #story-bar")), true, size + " the bar is back in its sheet");
+      assert.equal(await visible(page, "#detail-sheet"), true, size);
+      // stopped while hidden: nothing is left, and no sheet opens on the way back
+      await click("btn-immersive");
+      await page.waitForTimeout(500);
+      await page.click("#story-stop");
+      assert.equal(await page.evaluate(() => document.getElementById("story-bar")), null, size);
+      await page.click("#btn-immersive-show");
+      await page.waitForTimeout(500);
+      assert.equal(await visible(page, "#detail-sheet"), false, size);
+      // SKY-232: no labels of planets that are not in the view
+      if (process.env.SKY_SHOTS) await page.screenshot({ path: process.env.SKY_SHOTS + "/mars-" + size + ".png" });
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
 });

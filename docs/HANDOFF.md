@@ -1,5 +1,11 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-232 · Nút con mắt không còn tắt giọng đọc; bỏ nhãn hành tinh ở mép màn hình
+
+- Trước đây 👁 đóng bảng chứa thanh nghe, `storyDock` không còn chỗ đặt thanh nên tắt giọng. Giờ có chỗ riêng `#imm-story`: tạm dừng và dừng ở góc dưới trái; phụ đề hiện khi bật 🏷 hoặc khi máy không có giọng đọc. Hiện lại giao diện thì bảng cũ mở lại.
+- Trong Du hành, hành tinh ngoài khung nhìn không còn nhãn kèm khoảng cách ở mép (`app/ui/cockpit-picks.js`). Hành tinh trong khung nhìn vẫn có tên và chạm được; khoảng cách nằm trong thẻ khi chạm.
+- Test: e2e `SKY-232` ở ba cỡ màn hình; `SKY-118`, `SKY-158` giờ xoay khung nhìn để tìm hành tinh. Ảnh: `docs/verification/sky-232/`.
+
 ## SKY-231 · Đồng bộ chuyến du hành giữa điện thoại và máy tính
 
 - Máy chủ: `worker/src/voyage.js`, bảng ở `worker/migrations/0003_voyage.sql`. Một dòng cho mỗi tài khoản, và mã 6 ký tự dùng một lần trong 10 phút cho người không đăng nhập. Không đọc hay đổi quyền Pro. Máy người dùng: `assets/starflight/sync.mjs`. Kế hoạch: `docs/superpowers/plans/2026-12-30-sky-231-voyage-sync.md`.

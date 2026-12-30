@@ -77,18 +77,6 @@
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
-  function chip(ctx, rect, text, color) {
-    ctx.fillStyle = "rgba(7, 10, 18, 0.82)";
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(rect.x, rect.y, rect.w, rect.h, rect.h / 2); else ctx.rect(rect.x, rect.y, rect.w, rect.h);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#F4F0E8";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(text, rect.x + rect.w / 2, rect.y + rect.h / 2 + 0.5);
-  }
-
   /* o = {parent, ms, R, Rpx (planet radius on screen at zoom 1), cw, camPos, centre, project(x,y,z), bounds, taken,
      disc:{x,y,r}, labels, name(id)} */
   function drawMoons(ctx, hits, SM, A, o) {
@@ -140,9 +128,9 @@
     ctx.restore();
   }
 
-  /* o = {marks:[{id, p (projection: visible, x, y, side), name, text, mag}], bounds, taken, disc, labels}
+  /* o = {marks:[{id, p (projection: visible, x, y), name, mag}], bounds, taken, disc, labels}
      A mark in the view is a sharp point of light in its true direction, sized by its magnitude, with its small name;
-     one outside the view is a pill at the edge. Without labels only the points are left (SKY-157/158). */
+     one outside the view is not marked: turn the view to find it (SKY-232). Without labels only the points are left (SKY-157/158). */
   function drawMarks(ctx, hits, o) {
     ctx.save();
     ctx.font = '600 11px "JetBrains Mono", monospace';
@@ -159,7 +147,7 @@
     points.forEach((k) => {
       let label = null;
       if (o.labels !== false) {
-        const text = k.name || k.text, w = Math.ceil(ctx.measureText(text).width) + 4, h = 14;
+        const text = k.name, w = Math.ceil(ctx.measureText(text).width) + 4, h = 14;
         label = hits.place(k.p.x, k.p.y, k.r + 3, w, h, o.bounds, o.taken);
         if (label) {
           o.taken.push(label);
@@ -177,17 +165,6 @@
       }
       hits.add({ kind: "planet", id: k.id, x: k.p.x, y: k.p.y, r: Math.max(5, k.r), label, pri: 1 });
     });
-    if (o.labels !== false) {
-      all.filter((k) => !k.on).sort((a, b) => a.p.y - b.p.y).forEach((k) => {
-        const text = k.p.side < 0 ? "◀ " + k.text : k.text + " ▶";
-        const w = Math.ceil(ctx.measureText(text).width) + 18, h = 28;
-        const rect = hits.place(k.p.side < 0 ? o.bounds.x : o.bounds.x + o.bounds.w, Math.max(o.bounds.y, Math.min(o.bounds.y + o.bounds.h, k.p.y)), 0, w, h, o.bounds, o.taken);
-        if (!rect) return;
-        o.taken.push({ x: rect.x, y: rect.y - 3, w: rect.w, h: rect.h + 6 });
-        chip(ctx, rect, text, PLANET_DOT[k.id] || "#E8E2D4");
-        hits.add({ kind: "planet", id: k.id, x: rect.x + rect.w / 2, y: rect.y + rect.h / 2, r: 0, label: rect, pri: 1 });
-      });
-    }
     ctx.restore();
   }
 

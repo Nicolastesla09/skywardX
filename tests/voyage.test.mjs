@@ -7,6 +7,7 @@ globalThis.THREE = require("../assets/vendor/three.min.js");
 const { G, REAL_MAX_LY, plan, at, along, optics } = await import("../assets/starflight/voyage.mjs");
 const { places, settle } = await import("../assets/starflight/places.mjs");
 const { Flight, KM_PER_LY } = await import("../assets/starflight/navigation.mjs");
+const { galaxyAxis } = await import("../assets/starflight/galaxy-axis.mjs");
 const { KEY, open, marks } = await import("../assets/starflight/journey.mjs");
 const { description } = await import("../assets/starflight/survey.mjs");
 const { fleet } = await import("../assets/starflight/mission.mjs");
@@ -260,7 +261,7 @@ test("cruise: eased over the chosen time, clocks of the same road, steering ends
   for (let i = 0; i < 1802; i++) ship.step(1 / 60, {}, T0 + 30000 + i * 1000 / 60);
   assert.equal(ship.course, null);
   assert.equal(ship.anchor, by("M31"));
-  close(ship.local.length(), 2.6 * by("M31").unit, 1);
+  close(ship.local.length(), 1.1 * by("M31").unit, 1);
   ship.sail(by("earth"), { mode: "cruise", seconds: 60, now: T0 });
   ship.step(.1, { yaw: .5 }, T0 + 100);
   assert.equal(ship.course, null);
@@ -444,4 +445,17 @@ test("journey: a jump and a picture go into the log under the same limits as not
   for (let i = 0; i < 500; i++) journey.record("jump", { id: "M31" }, T0 + 10 + i);
   assert.ok(journey.log.length <= 400);
   assert.ok(Buffer.byteLength(storage.getItem(KEY)) < 64 * 1024);
+});
+
+test("a galaxy is met from at least 35 degrees above its disc, by road and by jump", () => {
+  const discs = list.filter((p) => p.type === "galaxy");
+  assert.ok(discs.length > 20);
+  for (const g of discs) {
+    const ship = world(), axis = new THREE.Vector3(...galaxyAxis(g));
+    const height = (v) => Math.abs(v.clone().normalize().dot(axis));
+    assert.ok(height(ship.sail(g, { mode: "cruise", seconds: 60, now: T0 }).endOff) > Math.sin(34.99 * Math.PI / 180), g.id);
+    ship.arrive(g);
+    assert.ok(height(ship.local) > Math.sin(34.99 * Math.PI / 180), g.id);
+    close(ship.local.length(), 1.1 * g.unit, 1e-6 * g.unit);
+  }
 });

@@ -153,6 +153,18 @@ button svg { width: 22px; height: 22px; display: block; fill: none; stroke: curr
   #orbit-pip { right: auto; left: calc(228px + var(--sl)); }
 }
 
+/* ---------- SKY-229: the stations of the workshop, and a colour scale ---------- */
+#stations { display: flex; gap: 2px; margin: 0 -6px 6px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+#stations::-webkit-scrollbar { display: none; }
+#stations button { flex: none; padding: 0 10px; border-radius: 0; font-size: 13px; font-weight: 600; color: var(--mut); white-space: nowrap; }
+#stations button[aria-pressed="true"] { color: var(--sel-tint, #ffe8b5); box-shadow: inset 0 -2px 0 var(--gold); }
+#legend { position: fixed; z-index: 3; left: calc(12px + var(--sl)); top: calc(66px + var(--st)); width: 150px; font-size: 11.5px; line-height: 1.35; text-shadow: 0 1px 3px #000; pointer-events: none; }
+#legend i { display: block; height: 8px; margin: 4px 0 3px; border-radius: 4px; }
+#legend div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+@media (max-width: 899px), (max-height: 500px), (orientation: portrait) { #stations { margin-right: 38px; } }
+html.night-vision #legend i { filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(4); }
+html.night-vision #stations button, html.night-vision #legend { color: #ffaca0 !important; }
+
 /* ---------- full view ---------- */
 body.full #top, body.full #panel, body.full #flight-hud, body.full #orbit-pip { display: none !important; }
 #full-exit, #full-home { display: none; position: fixed; z-index: 5; top: calc(8px + var(--st)); right: calc(8px + var(--sr)); width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 50%; background: rgba(0,0,0,.45); transition: opacity .3s ease; }

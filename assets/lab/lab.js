@@ -17,6 +17,7 @@
     window.LabDyson,
     window.LabBent[1],
     window.LabCosmosFlight,
+    window.LabShip,
   ].filter(Boolean);
 
   const low = K.tier === 0;
@@ -221,7 +222,7 @@
         else if (was && !told && storyFull) setFull(false);
         if (was !== told) {
           if (full) wake();
-          if (S.set && ns.scriptId === (S.cur && S.cur.id)) panel();
+          if (S.set && ns.scriptId === (S.set.story ? S.set.story() : S.cur && S.cur.id)) panel();
         }
       },
       onChapter: (ch) => { if (S.set && typeof S.set.onChapter === "function") S.set.onChapter(ch); },
@@ -259,6 +260,8 @@
     },
     say,
     lang: () => lang,
+    // SKY-229: a new place for the eye: no glide from the old one
+    cut: () => { camSnap = true; S.yaw = S.pitch = S.yawCur = S.pitchCur = 0; S.zoom = S.zoomCur = 1; },
     refresh: (light) => { if (light) numbers(); else panel(); },
   };
 
@@ -353,7 +356,7 @@
       tags.push(e);
     }
     // labels never sit on the panel, the tracker, the captions or the exit button
-    const covers = ["panel", "flight-hud", "orbit-pip", "narration", "full-home", "full-exit"].map(boxOf).filter(Boolean);
+    const covers = ["panel", "flight-hud", "orbit-pip", "legend", "narration", "full-home", "full-exit"].map(boxOf).filter(Boolean);
     if (full && body.classList.contains("idle") && covers.length && boxOf("full-exit")) covers.splice(-2);
     const used = [];
     tags.forEach((e, i) => {
@@ -391,12 +394,48 @@
       d.className = b ? "" : "all";
       put(box.children[i * 2 + 1], b);
     });
+    legend();
     if (typeof S.set.updateHud === "function") S.set.updateHud(num, S.t);
+  }
+
+  /* SKY-229: an experiment made of several stations shows them as a strip that stays when the panel is folded,
+     and may hang a colour scale beside the scene */
+  let strip = "", scale = "";
+  function stations() {
+    const s = S.set.stations, box = $("stations");
+    box.hidden = !s;
+    if (!s) { strip = ""; return; }
+    if (strip !== lang + S.cur.id) {
+      strip = lang + S.cur.id;
+      box.setAttribute("aria-label", say(S.cur.name));
+      box.replaceChildren(...s.list.map(([id, name]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.dataset.station = id; b.textContent = say(name);
+        b.onclick = () => { Snd.wake(); if (narration) narration.stop(); s.set(id); };
+        return b;
+      }));
+    }
+    for (const b of box.children) {
+      const on = b.dataset.station === s.get();
+      if (on && b.getAttribute("aria-pressed") !== "true") box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2 });
+      b.setAttribute("aria-pressed", String(on));
+    }
+  }
+  function legend() {
+    const g = S.set.legend && S.set.legend(), box = $("legend"), key = g ? lang + JSON.stringify(g) : "";
+    if (key === scale) return;
+    scale = key;
+    box.hidden = !g;
+    if (!g) return;
+    put(box.children[0], say(g.title));
+    box.children[1].style.background = g.css;
+    box.children[2].replaceChildren(...g.ticks.map((t) => { const e = document.createElement("span"); e.textContent = t; return e; }));
   }
 
   let shape = "";
   function panel() {
     if (!S.set) return;
+    stations();
     const C = S.set.controls();
     const key = lang + S.cur.id + C.map((c) => c.type + (c.proOnly ? "P" : "") + (c.options ? c.options.map((o) => o[0]).join() : "")).join("|");
     const box = $("ctl");
@@ -620,6 +659,7 @@
     if ($("orbit-pip")) $("orbit-pip").hidden = !isOrbit;
     document.body.classList.toggle("has-flight-hud", isOrbit);
     $("load").hidden = false;
+    $("legend").hidden = true; scale = "";
     put($("load").firstElementChild, X().load);
     S.set = null;
     await new Promise((r) => setTimeout(r, 20));
@@ -635,6 +675,7 @@
       S.cur = e; S.set = s;
       S.yaw = S.pitch = S.yawCur = S.pitchCur = 0;
       S.zoom = S.zoomCur = 1;
+      if (s.onEnter) s.onEnter();
       camSnap = true;
       const q = new URLSearchParams(location.search);
       q.set("exp", e.id);
@@ -687,7 +728,12 @@
   for (const n of ["pointerup", "pointercancel"]) V.addEventListener(n, (e) => { pts.delete(e.pointerId); gap = 0; aim = null; });
   // a tap (not a drag) shows or hides the controls of the full view
   V.addEventListener("pointerup", (e) => {
-    if (!full || !tap || tap.id !== e.pointerId || tap.far >= 8) return;
+    if (!tap || tap.id !== e.pointerId || tap.far >= 8) return;
+    if (S.set && S.set.tap) {
+      ray.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 }, cam3.cam);
+      if (S.set.tap(ray)) { panel(); return; }
+    }
+    if (!full) return;
     if (body.classList.contains("idle")) wake();
     else { clearTimeout(idleTimer); body.classList.add("idle"); }
   });

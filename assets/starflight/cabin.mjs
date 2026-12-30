@@ -136,7 +136,7 @@ export function cockpit() {
   const glass=new T.MeshBasicMaterial({map:hologram,transparent:true,depthWrite:false,opacity:.76});
   mesh(new T.PlaneGeometry(1.44,.76),glass,0,0,-.88);
   let last=-1;
-  function display(t,ship,range,speed,label,launch=null){
+  function display(t,ship,range,speed,label,launch=null,word=""){
     if(t>=last && t-last<.11)return;
     last=t;
     const accent=launch?"#94eafa":ship.craft.color;
@@ -178,10 +178,10 @@ export function cockpit() {
       g.fillStyle=col;g.beginPath();g.moveTo(0,-82);g.lineTo(17,35);g.lineTo(0,14);g.lineTo(-17,35);g.fill();g.restore();
       const x=i?282:24;
       g.fillStyle=accent;g.font="bold 28px monospace";
-      g.fillText(launch?"ELYTRA":ship.craft.name.toUpperCase(),x,50);
-      g.fillStyle="#e7fffa";g.font="bold 42px monospace";g.fillText(i?speed:label,x,112,330);
+      g.fillText(launch?"Elytra":ship.craft.name,x,50);
+      g.fillStyle="#e7fffa";g.font="bold "+(i&&speed.length>13?30:42)+"px monospace";g.fillText(i?speed:label,x,112,330);
       g.font="30px monospace";g.fillStyle="#ffc580";
-      g.fillText(i?(launch?launch.q.toFixed(1)+" kPa":ship.course?"CRUISE":"MANUAL"):range,x,163,315);
+      g.fillText(i?(launch?launch.q.toFixed(1)+" kPa":word):range,x,163,315);
       for(let j=0;j<32;j++){
         g.fillStyle=j<1+value*31?col:"#235766";g.fillRect(x+j*10,196,6,j%5?16:26);
       }

@@ -1,268 +1,224 @@
+// SKY-230. What is seen through the glass. heavens.mjs draws the far sky (stars, Milky Way, galaxies, cosmic
+// background), worlds.mjs the near things; here they meet one camera. view "true" shows what the ship would see at
+// its speed (aberration, Doppler shift); "plain" leaves relativity out of the picture.
+import { Heavens, flight, smoothstep } from "./heavens.mjs";
+import { Worlds } from "./worlds.mjs";
+
 const T = window.THREE, K = window.FilmKit;
-const load = path => new T.TextureLoader().loadAsync("./assets/planets/earth_" + path + ".webp");
 
-function milkyWay() {
-  const texture = new T.TextureLoader().load("./assets/nasa_milkyway_2k.webp");
-  const dome = new T.Mesh(new T.SphereGeometry(1,48,32),new T.ShaderMaterial({
-    uniforms:{sky:{value:texture}}, side:T.BackSide, depthWrite:false,
-    vertexShader:`
-      varying vec2 tex;
-      void main(){
-        tex=uv;
-        vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
-        gl_Position=p.xyww;
-      }`,
-    fragmentShader:`
-      varying vec2 tex; uniform sampler2D sky;
-      void main(){
-        vec3 c=texture2D(sky,tex).rgb;
-        gl_FragColor=vec4(pow(c,vec3(2.2))*vec3(.052,.069,.096)+vec3(.0005,.001,.003),1.);
-      }`
-  }));
-  dome.rotation.set(.31,-.92,-.44);
-  dome.frustumCulled=false;
-  dome.renderOrder=-20;
-  return dome;
-}
-
-async function planet() {
-  const [day, night, weather] = await Promise.all(["day_2k", "night_2k", "clouds"].map(load));
-  const uniforms = { day:{value:day}, night:{value:night}, weather:{value:weather}, time:{value:0} };
-  const vertexShader = `
-    varying vec2 vUv;
-    varying vec3 n,eye;
-    void main(){
-      vUv=uv; n=mat3(modelMatrix)*normal;
-      vec4 p=modelMatrix*vec4(position,1.);
-      eye=cameraPosition-p.xyz;
-      gl_Position=projectionMatrix*viewMatrix*p;
-    }`;
-  const light = `varying vec3 n,eye; const vec3 sun=vec3(.803,.548,.234);`;
-  const material = new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:light+`
-    varying vec2 vUv; uniform sampler2D day,night,weather; uniform float time;
-    void main(){
-      vec3 N=normalize(n),V=normalize(eye);
-      float h=dot(N,sun), rim=1.-max(0.,dot(N,V));
-      vec3 land=texture2D(day,vUv).rgb;
-      float sea=smoothstep(.02,.22,land.b-land.r);
-      float cloud=texture2D(weather,vUv+vec2(time*.0002,0.)).r;
-      vec3 albedo=mix(pow(land,vec3(2.2)),vec3(.93),smoothstep(.1,.95,cloud));
-      vec3 c=albedo*(.018+1.7*max(h,0.));
-      c+=pow(texture2D(night,vUv).rgb,vec3(1.5))*(1.-smoothstep(-.3,.12,h))*.65;
-      c+=vec3(1.,.85,.65)*sea*pow(max(0.,dot(reflect(-sun,N),V)),55.)*.6;
-      c+=vec3(.07,.34,1.)*pow(rim,3.)*smoothstep(-.4,.38,h);
-      gl_FragColor=vec4(c,1.);
-    }`});
-  const earth = new T.Mesh(new T.SphereGeometry(1,96,64),material);
-  const air = new T.Mesh(new T.SphereGeometry(1.028,96,64),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,vertexShader,
-    fragmentShader:light+`
-      void main(){
-        vec3 N=normalize(n);
-        float a=pow(1.-abs(dot(N,normalize(eye))),6.)*smoothstep(-.4,.45,dot(N,sun));
-        gl_FragColor=vec4(vec3(.12,.5,1.)*a,.8);
-      }`}));
-  earth.add(air);
-  return earth;
-}
-
-// Real catalogue positions are recomputed relative to the observer in double precision.
-// The seeded unresolved field behind them is illustrative.
-function landmarks(list) {
-  const positions = new T.BufferAttribute(new Float32Array(list.length*3),3);
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position",positions);
-  const material = new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-    vertexShader:`void main(){
-      vec4 p=modelViewMatrix*vec4(position,1.);
-      gl_Position=projectionMatrix*p;
-      gl_PointSize=clamp(12.-log(1.+length(p.xyz))*1.35,3.,11.);
-    }`,
-    fragmentShader:`void main(){
-      float r=length(gl_PointCoord-.5);
-      gl_FragColor=vec4(vec3(.69,.83,1.),exp(-r*r*85.)+.22*exp(-r*7.));
-    }`
+// Scripts this picture needs that the page may not have loaded yet.
+function need(global, src) {
+  if (global()) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = () => ok(); s.onerror = () => no(Error("No script " + src));
+    document.head.append(s);
   });
-  const points = new T.Points(geometry,material);
-  points.frustumCulled=false;
-  return {points, update(ship,local,cam) {
-    const v = new T.Vector3();
-    list.forEach((b,i)=>{
-      v.subVectors(b.pos,ship.position);
-      if (b===local) { positions.setXYZ(i,cam.position.x,cam.position.y,cam.position.z); return; }
-      positions.setXYZ(i,v.x+cam.position.x,v.y+cam.position.y,v.z+cam.position.z);
-    });
-    positions.needsUpdate=true;
-  }};
 }
 
 export async function universe(canvas, ship, low, warn) {
-  const film = new K.Camera(canvas,low);
-  const {cam,r} = film;
+  await Promise.all([
+    need(() => K.map, "./assets/films/hd.js"),
+    need(() => window.SkyGalaxy, "./assets/galaxy-volume.js"),
+    need(() => window.SkyPhysicsCore, "./assets/physics-core.js"),
+    need(() => window.SkyBlackHoleShaders, "./assets/blackhole-shaders.js")
+  ]);
+  if (low && K.tier > 1) K.tier = 1;
+  const film = new K.Camera(canvas, low);
+  const { cam, r } = film;
   if (!r.capabilities.isWebGL2) throw Error("WebGL2");
-  const scene = {back:new T.Scene(),front:new T.Scene(),bloom:.095};
-  const field = K.stars(low?7500:15500,194), star = new K.Star(), earth = await planet();
-  const stars = landmarks(ship.list);
-  field.material.uniforms.uK.value=.77;
-  scene.back.add(milkyWay(),field,stars.points);
-  scene.front.add(earth,star.g);
-  const cloud = new window.NebulaCloud.Cloud(low);
-  let loaded, pending, cluster, failed;
-  async function prepare(body) {
-    if (body === loaded || body === pending || body === failed) return;
-    pending=body;
-    try {
-      const image = new Image();
-      image.src="./assets/dso/"+body.id+"-m.webp";
-      await image.decode();
-      if (pending!==body) return;
-      const block=cloud.build(r,image,body.cloud);
-      if (cluster) {
-        scene.front.remove(cluster);
-        cluster.geometry.dispose();
-        cluster.material.dispose();
-      }
-      cluster=window.NebulaCloud.stars(cloud,block,body.cloud);
-      scene.front.add(cluster);
-      cloud.fresh=true;
-      loaded=body;
-    } catch (error) {
-      if (pending===body) { failed=body; warn(error); }
-    } finally { if (pending===body) pending=null; }
+  r.info.autoReset = false;
+  const tier = K.tier ?? (low ? 0 : 2);
+
+  const pending = new Set();
+  let drawn = 0;
+  const track = promise => {
+    pending.add(promise);
+    promise.catch(warn).finally(() => pending.delete(promise));
+  };
+  const heavens = new Heavens({ T, K, r, tier, map: window.SkyCosmicMap, list: ship.list, track });
+  const worlds = new Worlds({ T, K, r, tier, list: ship.list, rel: heavens.rel, astronomy: window.Astronomy, nearStars: window.SkyNearStarsHYG, track, warn });
+  track(heavens.load(ship.list));
+  const scene = { back: heavens.scene, front: worlds.scene, gas: null, bloom: .085, expo: 1 };
+
+  /* ---- the nebula one can fly into ---- */
+  const cloud = window.NebulaCloud && new window.NebulaCloud.Cloud(tier === 0);
+  const veil = { uPic: { value: null }, uFade: { value: 1 } }, veilScene = new T.Scene();
+  veilScene.add(K.full(K.mat({ transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcAlphaFactor, uniforms: veil, vertexShader: K.FULL,
+    fragmentShader: "in vec2 v; out vec4 o; uniform sampler2D uPic; uniform float uFade; void main(){ vec2 s = .8 / vec2(textureSize(uPic, 0)); o = .25 * (texture(uPic, v + s) + texture(uPic, v - s) + texture(uPic, v + vec2(s.x, -s.y)) + texture(uPic, v - vec2(s.x, -s.y))); float l = max(o.r, max(o.g, o.b)); o.rgb *= mix(.42, 1.22, smoothstep(0., .5, l)); o *= uFade; }" })));
+  const gas = cloud && {
+    on: true, over: veilScene,
+    draw(renderer, camera, target, t) { cloud.draw(renderer, camera, target, t); veil.uPic.value = cloud.lay.uPic.value; }
+  };
+  let loaded = null, loading = null, stars = null, failed = null;
+  function prepare(body) {
+    if (body === loaded || body === loading || body === failed) return;
+    loading = body;
+    track((async () => {
+      try {
+        const image = new Image();
+        image.src = "./assets/dso/" + body.id + "-m.webp";
+        await image.decode();
+        if (loading !== body) return;
+        const block = cloud.build(r, image, body.cloud);
+        if (stars) { worlds.scene.remove(stars); stars.geometry.dispose(); stars.material.dispose(); }
+        stars = window.NebulaCloud.stars(cloud, block, body.cloud);
+        stars.renderOrder = 1;
+        worlds.scene.add(stars);
+        cloud.fresh = true;
+        loaded = body;
+      } catch (error) {
+        if (loading === body) { failed = body; warn(error); }
+      } finally { if (loading === body) loading = null; }
+    })());
   }
+  const nebulae = ship.list.filter(p => p.type === "gas" && p.cloud);
+  function nebula(beta) {
+    let body = null, units = Infinity;
+    for (const p of nebulae) {
+      const u = ship.to(p, offset).length() / p.unit;
+      if (u < units) { units = u; body = p; }
+    }
+    const fade = cloud && units < 10 ? smoothstep(10, 5.5, units) * (1 - smoothstep(.2, .5, beta)) : 0;
+    if (fade > 0) prepare(body); else failed = null;
+    const on = fade > .001 && loaded === body;
+    scene.gas = on ? gas : null;
+    if (on) {
+      veil.uFade.value = fade;
+      cam.position.copy(ship.to(body, offset)).divideScalar(-body.unit);
+    } else cam.position.set(0, 0, 0);
+    if (stars) { stars.visible = on; stars.material.uniforms.uPx.value = film.H * fade; }
+    return on ? fade : 0;
+  }
+
+  /* ---- the sky as Sgr A* bends it: a picture of all directions, taken from the ship ---- */
+  let cube = null, cubeCamera = null, cubeAt = new T.Vector3(), cubeTime = -1e9, cubeWaiting = 0;
+  function takeCube(time) {
+    const size = [256, 384, 640][tier];
+    if (!cube) {
+      cube = new T.WebGLCubeRenderTarget(size, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
+      cubeCamera = new T.CubeCamera(.01, 1e4, cube);
+      cubeCamera.updateMatrixWorld(true);
+    }
+    const hole = worlds.hole, far = ship.to(hole, offset).length();
+    if (worlds.cube.value && cubeAt.distanceTo(ship.position) < .02 * far && time - cubeTime < 30 && cubeWaiting === pending.size) return;
+    cubeAt.copy(ship.position); cubeTime = time; cubeWaiting = pending.size;
+    const rest = flight(null);
+    cubeCamera.children.forEach((face, i) => {
+      heavens.update(ship, face, rest, 1, size);
+      heavens.prepare(face, size, size);
+      r.setRenderTarget(cube, i); r.clear(); r.render(heavens.scene, face);
+    });
+    r.setRenderTarget(null);
+    worlds.cube.value = cube.texture;
+  }
+
   function resize() {
-    film.size(innerWidth,innerHeight,devicePixelRatio || 1);
+    film.size(innerWidth, innerHeight, devicePixelRatio || 1);
     // Keep cockpit instruments sharp even if the expensive HDR sky is downsampled.
     // Limit the final pass on large displays to avoid undoing the mobile budget.
-    const crisp=Math.min(1,Math.sqrt(1000000/(innerWidth*innerHeight)));
-    if(film.W<innerWidth*crisp)r.setSize(Math.round(innerWidth*crisp),Math.round(innerHeight*crisp),false);
-    field.material.uniforms.uPx.value=Math.max(.8,film.H/720);
+    const crisp = Math.min(1, Math.sqrt(1000000 / (innerWidth * innerHeight)));
+    if (film.W < innerWidth * crisp) r.setSize(Math.round(innerWidth * crisp), Math.round(innerHeight * crisp), false);
   }
   resize();
-  const texLoader = new T.TextureLoader();
-  const planetMeshes = new Map(), planetPending = new Set();
-  const sunDir = new T.Vector3(.803, .548, .234).normalize();
-  let ringTex = null;
-  function ensurePlanet(body) {
-    if (planetMeshes.has(body.id) || planetPending.has(body.id)) return planetMeshes.get(body.id) || null;
-    planetPending.add(body.id);
-    const grp = new T.Group();
-    const mat = new T.ShaderMaterial({
-      uniforms: {
-        uMap: { value: null },
-        uHasMap: { value: 0 },
-        uSun: { value: sunDir },
-        uAtmo: { value: new T.Color(body.atmo || "#000000") },
-        uHasAtmo: { value: body.atmo ? 1 : 0 },
-        uBase: { value: new T.Color(body.atmo || "#b9b5ad") },
+
+  const offset = new T.Vector3();
+  let cover = 0, override = null, held = null;
+  const api = { film, draw, resize, ready, view: "true" };
+
+  function draw(time, wide = 0, look) {
+    r.info.reset();
+    if (held) { look = held.look; wide = 0; time = held.time ?? time; }
+    const motion = api.view === "true" ? override || ship.motion() : null;
+    const f = flight(motion);
+    cam.quaternion.copy(ship.orientation);
+    if (look) cam.quaternion.multiply(look);
+    cam.fov = (innerWidth < innerHeight ? 79 : 59) + wide;
+    cam.near = .003; cam.far = 35000;
+    cam.updateProjectionMatrix();
+    const fade = nebula(f.beta);
+    cam.updateMatrixWorld();
+    const light = 1 / (1 + 2.8 * cover);
+    cover = worlds.update(ship, cam, f, film.W, film.H, held?.date ?? Date.now(), time);
+    if (worlds.holeWeight > .002) takeCube(time);
+    heavens.update(ship, cam, f, 1 / (1 + 2.8 * cover), film.H);
+    heavens.prepare(cam, film.W, film.H);
+    scene.expo = 1 + .12 * fade;
+    film.draw(scene, time);
+    drawn++;
+    return light;
+  }
+
+  // Resolves when what `place` needs has arrived and been drawn (tests and pictures).
+  function ready(place) {
+    const from = drawn;
+    let still = 0;
+    return new Promise(done => {
+      const look = () => {
+        still = drawn > from + 1 && !pending.size && (!place?.cloud || loaded === place || failed === place) ? still + 1 : 0;
+        if (still > 2) done(); else setTimeout(look, 60);
+      };
+      look();
+    });
+  }
+
+  // For the Starflight launch from the Pacific, which lights its own planet.
+  let ground = null;
+  Object.defineProperty(api, "earth", {
+    get() {
+      const load = name => ({ value: new T.TextureLoader().load("./assets/planets/earth_" + name + ".webp") });
+      return ground ||= { day: load("day_2k"), weather: load("clouds") };
+    }
+  });
+
+  if (new URLSearchParams(location.search).get("debug") === "1") hook();
+  // A handle for pictures and tests, only with ?debug=1: put the ship anywhere, give it any speed.
+  function hook() {
+    const byId = id => ship.list.find(p => p.id === id);
+    window.__voyageSky = {
+      tune: heavens,
+      ids: ship.list.map(p => p.id),
+      place: id => { const p = byId(id); return p && { id, type: p.type, pos: p.pos.toArray(), unit: p.unit }; },
+      // o: {id | at:[x,y,z], dist (units from the place), from:[x,y,z] (direction from the place to the ship),
+      //     aim:[x,y,z] | aimId, yaw, pitch (radians), beta, view, time, date}
+      async set(o = {}) {
+        const p = o.id ? byId(o.id) : null;
+        ship.stop();
+        if (p) {
+          ship.arrive(p);
+          if (o.from || o.dist) {
+            const from = o.from ? new T.Vector3(...o.from).normalize() : ship.local.clone().normalize();
+            const d = o.dist ? o.dist * p.unit : ship.local.length();
+            ship.local.copy(from.multiplyScalar(d));
+            ship.sync();
+          }
+        }
+        if (o.at) { ship.position.set(...o.at); ship.sync(); }
+        const aim = o.aimId ? ship.to(byId(o.aimId)) : o.aim ? new T.Vector3(...o.aim) : p ? ship.to(p) : null;
+        if (aim && aim.lengthSq() > 0) ship.orientation.setFromRotationMatrix(new T.Matrix4().lookAt(new T.Vector3(), aim, new T.Vector3(0, 1, 0)));
+        const look = new T.Quaternion().setFromEuler(new T.Euler(o.pitch || 0, o.yaw || 0, 0, "YXZ"));
+        held = { look, time: o.time ?? 7, date: o.date };
+        const beta = o.gamma ? Math.sqrt(1 - 1 / (o.gamma * o.gamma)) : o.beta || 0;
+        heavens.force = o.photo;
+        override = beta ? { beta, gamma: o.gamma || 1 / Math.sqrt(1 - beta * beta), dir: new T.Vector3(0, 0, -1).applyQuaternion(ship.orientation) } : null;
+        api.view = o.view || "true";
       },
-      vertexShader: `
-        varying vec2 vUv; varying vec3 vN, vEye;
-        void main(){
-          vUv = uv; vN = mat3(modelMatrix) * normal;
-          vec4 p = modelMatrix * vec4(position, 1.);
-          vEye = cameraPosition - p.xyz;
-          gl_Position = projectionMatrix * viewMatrix * p;
-        }`,
-      fragmentShader: `
-        varying vec2 vUv; varying vec3 vN, vEye;
-        uniform sampler2D uMap; uniform float uHasMap, uHasAtmo; uniform vec3 uSun, uAtmo, uBase;
-        void main(){
-          vec3 N = normalize(vN), V = normalize(vEye);
-          float ndl = dot(N, uSun);
-          float rim = pow(1. - max(0., dot(N, V)), 3.2);
-          vec3 albedo = uHasMap > 0.5 ? pow(texture2D(uMap, vUv).rgb, vec3(2.2)) : pow(uBase, vec3(2.2));
-          vec3 c = albedo * (0.025 + 1.55 * max(ndl, 0.));
-          if (uHasAtmo > 0.5) c += pow(uAtmo, vec3(2.2)) * rim * smoothstep(-0.35, 0.45, ndl) * 0.72;
-          c = c / (1. + c * 0.3);
-          gl_FragColor = vec4(pow(max(c, 0.), vec3(1. / 2.2)), 1.);
-        }`,
-    });
-    grp.add(new T.Mesh(new T.SphereGeometry(1, 72, 48), mat));
-    if (body.rings) {
-      const rg = new T.RingGeometry(1.24, 2.33, 96, 1);
-      const pos = rg.attributes.position, uv = rg.attributes.uv;
-      for (let i = 0; i < pos.count; i++) {
-        const r = Math.hypot(pos.getX(i), pos.getY(i));
-        uv.setXY(i, (r - 1.24) / (2.33 - 1.24), 0.5);
+      release() { held = null; override = null; },
+      ready: id => ready(byId(id)),
+      // one picture now: its mean brightness (0..1, display values) and what it cost
+      frame({ picture = false, settle = 1 } = {}) {
+        for (let i = 0; i < settle; i++) draw(held?.time ?? 7, 0, held?.look);
+        const gl = r.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+        r.setRenderTarget(null);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += .299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2];
+        return { mean: sum / (w * h) / 255, calls: r.info.render.calls, triangles: r.info.render.triangles, points: r.info.render.points,
+          textures: r.info.memory.textures, geometries: r.info.memory.geometries, width: w, height: h, tier,
+          picture: picture ? r.domElement.toDataURL("image/png") : null };
       }
-      const rMat = new T.ShaderMaterial({
-        transparent: true, depthWrite: false, side: T.DoubleSide,
-        uniforms: { uMap: { value: ringTex }, uHasMap: { value: ringTex ? 1 : 0 }, uSun: { value: sunDir } },
-        vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-        fragmentShader: `
-          varying vec2 vUv; varying vec3 vW; uniform sampler2D uMap; uniform float uHasMap; uniform vec3 uSun;
-          void main(){
-            vec3 c = uHasMap > 0.5 ? texture2D(uMap, vec2(vUv.x, 0.5)).rgb : vec3(0.75, 0.7, 0.58);
-            float t = clamp(length(c) * 0.9, 0.05, 0.92);
-            float b = dot(vW, uSun);
-            float perp = length(vW - uSun * b);
-            float sh = b < 0.0 ? smoothstep(0.96, 1.05, perp) : 1.0;
-            vec3 col = mix(vec3(0.84, 0.76, 0.62), vec3(0.62, 0.56, 0.48), vUv.x) * (0.2 + 0.85 * sh);
-            gl_FragColor = vec4(col, t * smoothstep(0., .04, vUv.x) * smoothstep(1., .96, vUv.x));
-          }`,
-      });
-      const rMesh = new T.Mesh(rg, rMat);
-      rMesh.rotation.x = Math.PI * 0.5;
-      grp.add(rMesh);
-      grp.rotation.z = 0.46; // Saturn axial tilt ~26.7°
-      if (!ringTex) {
-        texLoader.load("./assets/planets/saturn_rings_uvis.png", (tx) => {
-          tx.wrapS = T.ClampToEdgeWrapping; tx.wrapT = T.ClampToEdgeWrapping;
-          ringTex = tx; rMat.uniforms.uMap.value = tx; rMat.uniforms.uHasMap.value = 1;
-        });
-      }
-    }
-    grp.visible = false;
-    scene.front.add(grp);
-    planetMeshes.set(body.id, grp);
-    texLoader.load(body.map, (tx) => {
-      mat.uniforms.uMap.value = tx;
-      mat.uniforms.uHasMap.value = 1;
-      planetPending.delete(body.id);
-    }, undefined, () => {
-      planetPending.delete(body.id);
-    });
-    return grp;
+    };
   }
-  const relative = new T.Vector3();
-  function draw(time,wide,look) {
-    const body=ship.closest(), d=ship.position.distanceTo(body.pos)/body.unit;
-    const gas=body.type==="gas" && d<10;
-    if (gas) prepare(body);
-    else failed=null;
-    scene.gas=gas && loaded===body ? cloud : null;
-    if (cluster) { cluster.visible=!!scene.gas; cluster.material.uniforms.uPx.value=film.H; }
-    earth.visible=body.type==="earth" && d<2000;
-    star.g.visible=body.type==="star" && d<2000;
-    let activePlanet = null;
-    planetMeshes.forEach((m) => { m.visible = false; });
-    if (body.type === "planet" && d < 2000) {
-      activePlanet = ensurePlanet(body);
-      if (activePlanet) {
-        activePlanet.visible = true;
-        activePlanet.rotation.y = time * 0.015;
-      }
-    }
-    relative.subVectors(ship.position,body.pos).divideScalar(body.unit);
-    cam.position.set(0,0,0);
-    if (gas || earth.visible || star.g.visible || activePlanet) cam.position.copy(relative);
-    cam.quaternion.copy(ship.orientation).multiply(look);
-    cam.fov=(innerWidth<innerHeight?79:59)+wide;
-    cam.far=35000;
-    cam.near=.003;
-    if (earth.visible) {
-      earth.rotation.y=-3.35+time*.003;
-      earth.material.uniforms.time.value=time;
-    }
-    if (star.g.visible) {
-      const temperature={O:30000,B:16000,A:9300,F:6800,G:5600,K:4300,M:3000,D:12000};
-      star.set({K:temperature[body.spectrum[0]]||4100,gain:1.85,glow:1,t:time, R:1});
-    }
-    stars.update(ship,gas||earth.visible||star.g.visible||activePlanet?body:null,cam);
-    scene.expo=scene.gas?1.13:1;
-    film.draw(scene,time);
-  }
-  return {film,draw,resize,earth:earth.material.uniforms};
+  return api;
 }

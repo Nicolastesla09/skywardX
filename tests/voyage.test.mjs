@@ -181,13 +181,37 @@ test("real voyage: arrives where the planet will be, never goes back, arrives on
   settle(list, T0);
 });
 
-test("real voyage: the end point is taken from fix at the arrival time", () => {
+test("real voyage: the length of the road is the gap between the two moving bodies at half time", () => {
   const ship = world(), asked = [];
-  const course = ship.sail(by("Jupiter"), { mode: "real", now: T0, fix: (id, ms) => (asked.push(ms), fix(id, ms)) });
-  assert.equal(asked.length, 2);
-  close(asked[1], T0 + course.seconds * 1000, 600000);
-  const there = fix("Jupiter", T0 + course.seconds * 1000);
-  close(course.end.distanceTo(there), 3.35 * by("Jupiter").unit, 1e-10);
+  const course = ship.sail(by("Jupiter"), { mode: "real", now: T0, fix: (id, ms) => (asked.push([id, ms]), fix(id, ms)) });
+  const half = T0 + course.seconds * 500;
+  assert.deepEqual(asked.map(([id]) => id), ["Jupiter", "earth", "Jupiter", "earth"]);
+  close(asked[3][1], half, 600000);
+  close(course.length, fix("Jupiter", half).distanceTo(fix("earth", half)), 6 * by("Jupiter").unit);
+});
+
+test("real voyage to the Moon: three and a half hours, riding with the Earth at first and with the Moon at the end", () => {
+  const ship = world(), moon = by("Moon"), home = by("earth");
+  const course = ship.sail(moon, { mode: "real", now: T0 }), total = course.seconds;
+  assert.ok(total > 3.2 * 3600 && total < 3.7 * 3600, total / 3600 + " h");
+  // every ten seconds the bodies move on; the push the ship would feel stays near one g all the way
+  const step = 10, points = [];
+  for (let t = 0; t <= total; t += step) {
+    settle(list, T0 + t * 1000); ship.step(.1, {}, T0 + t * 1000);
+    points.push(ship.to(home).negate().multiplyScalar(KM_PER_LY * 1000));    // metres from the Earth
+  }
+  close(points[1].distanceTo(points[0]), .5 * 9.80665 * step * step, 300);
+  // The way round the Earth (course.arc) is a drawn path, not a flown one; the law holds on the straight road after it.
+  const n = 18, straight = along(course.road, course.arc).ship / step; let most = 0;
+  for (let i = Math.ceil(straight) + 1; i + 2 * n < points.length; i += n) {
+    const a = points[i].clone().add(points[i + 2 * n]).addScaledVector(points[i + n], -2).length() / (n * step) ** 2;
+    most = Math.max(most, a);
+  }
+  assert.ok(most < 1.15 * 9.80665, "push " + most);
+  settle(list, T0 + total * 1000 + 1000);
+  assert.equal(ship.step(.1, {}, T0 + total * 1000 + 1000), moon);
+  close(ship.to(moon).length(), 3.35 * moon.unit, 1e-13);
+  settle(list, T0);
 });
 
 test("real voyage: tail first after the midpoint, brake ends it, far targets are refused", () => {

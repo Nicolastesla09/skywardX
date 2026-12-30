@@ -1,5 +1,5 @@
 import { description } from "./survey.mjs";
-import { measure } from "./map.mjs";
+import { measure, span } from "./map.mjs";
 const normalize=text=>text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]/g,"");
 
 export function answer(question,ship,lang,last=null){
@@ -13,12 +13,16 @@ export function answer(question,ship,lang,last=null){
     .sort((a,b)=>b.key.length-a.key.length)[0]?.b;
   const nearest=ship.closest();
   const range=b=>measure(ship.position.distanceTo(b.pos),lang);
+  const course=ship.course;
+  if(!target && course && /baolau|khinao|bangio|howlong|when|arriv/.test(q)){
+    return {body:course.target,text:t("Còn "+span(course.seconds-course.t,lang)+" nữa tới ",span(course.seconds-course.t,lang)+" to go to ")+course.target.name[lang]+"."};
+  }
   if(!target && /odau|whereami|vitr[i]|nearest|gannhat/.test(q)){
     return {body:nearest,text:t("Mốc gần nhất là ","Nearest landmark: ")+nearest.name[lang]+" · "+range(nearest)+"."};
   }
   if(!target && /huongdan|cachlai|howtofly|controls/.test(q)){
-    return {text:t("Dùng hai cần để đẩy và xoay. Phanh để dừng. Bạn có thể ngắt chuyến bằng cách tự lái.",
-      "Use the sticks to thrust and steer. Brake to stop, or steer to interrupt cruise.")};
+    return {text:t("Dùng hai cần để đẩy và xoay. Phanh để dừng. Tự lái ngắt được chuyến đi nén ngắn. Chuyến đi thật hoặc dài chỉ dừng khi bạn bấm Phanh và xác nhận.",
+      "Use the sticks to thrust and steer. Brake to stop. Steering ends a short compressed trip. A real or long voyage stops only when you press Brake and confirm.")};
   }
   const subject=target||last||ship.target;
   if(/baoxa|khoangcach|howfar|distance/.test(q)){

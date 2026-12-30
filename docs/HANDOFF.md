@@ -1,5 +1,22 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-231 · Đồng bộ chuyến du hành giữa điện thoại và máy tính
+
+- Máy chủ: `worker/src/voyage.js`, bảng ở `worker/migrations/0003_voyage.sql`. Một dòng cho mỗi tài khoản, và mã 6 ký tự dùng một lần trong 10 phút cho người không đăng nhập. Không đọc hay đổi quyền Pro. Máy người dùng: `assets/starflight/sync.mjs`. Kế hoạch: `docs/superpowers/plans/2026-12-30-sky-231-voyage-sync.md`.
+- **Chưa chạy thật cho tới khi chủ dự án cập nhật Worker** (`docs/CLOUDFLARE.md`): migration `0003`, rồi `wrangler deploy`. Trước đó `/api/voyage` trả 404 và trang tự ẩn phần đồng bộ.
+- Chỉ gửi quyết định, không gửi vị trí: tàu đang bay thì vị trí tính từ đồng hồ. Mỗi lúc một máy cầm lái; máy kia xem cùng chuyến và giành lái được. Hai hành trình khác nhau thì hỏi người dùng; chuyến không chọn nằm ở bản dự phòng trong nhật ký.
+- Đã thử trên `wrangler dev` (workerd và D1 tại chỗ), chưa thử trên D1 thật và app Android thật. Giới hạn nhận mã 600 lần trong 10 phút tính chung mọi người: khoảng 60 địa chỉ cùng phá thì tính năng mã tạm nghẽn.
+
+## SKY-230 · Phòng du hành
+
+- Mở: nút "Du hành" trong Phòng thí nghiệm, hoặc `starflight.html`. Đặc tả: `docs/superpowers/specs/2026-12-30-voyage-lab-design.md`; kế hoạch: `docs/superpowers/plans/2026-12-30-sky-230-voyage-road.md`.
+- Luật bay `assets/starflight/voyage.mjs`: gia tốc riêng 1 g tới giữa đường rồi hãm, thuyết tương đối hẹp, không tính vũ trụ giãn nở nên chuyến thật dừng ở 4 triệu năm ánh sáng. Động cơ là hư cấu và trang nói rõ. Mặt Trăng khoảng 3,5 giờ, Proxima 3,5 năm trên tàu.
+- `navigation.mjs`: vị trí = nơi neo + độ lệch, nên vẫn chính xác ở xa. Hai đầu đường bay đi cùng thiên thể của nó. Đoạn vòng qua thiên thể lúc khởi hành là đường vẽ, không phải đường bay 1 g.
+- `journey.mjs` lưu hành trình trong `localStorage` (`skyward_voyage_v1`), ảnh trong IndexedDB. Tàu bay tiếp theo đồng hồ khi trang đóng.
+- Bầu trời `universe.mjs`, `heavens.mjs`, `worlds.mjs`: 65.637 sao đo được, thiên hà từ ảnh thật hoặc mô hình, quang sai và Doppler theo tốc độ. Cái gì đo, cái gì mô hình: `assets/starflight/CREDITS.md`. Độ nghiêng các thiên hà gõ tay theo số thường gặp, chưa đối chiếu nguồn.
+- Bay liền 1.004 ngày (đồng hồ tăng tốc, 20 phút thật): bộ nhớ, texture và buffer không tăng. Chưa chạy một đêm thật, chưa đo nhiệt và tốc độ khung hình trên máy thật.
+- App Android không lưu được ảnh ra ngoài (WebView không hỗ trợ), trang có báo.
+
 ## SKY-229 · Xưởng tàu vũ trụ
 
 - Mở: `lab.html?exp=ship&station=<anatomy|material|future|fea|cfd|heal|make>`. Khung ở `assets/lab/ship/ship.js`; mỗi trạm là một tệp cùng tên, chỉ tải khi được mở. Lời kể ở `assets/lab/ship/story/`. Kế hoạch: `docs/superpowers/plans/2026-12-30-sky-229-spacecraft-workshop.md`.

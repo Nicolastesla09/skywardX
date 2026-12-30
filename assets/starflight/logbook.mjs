@@ -40,7 +40,14 @@ export function readFile(raw,list){
   if(typeof raw!=="string"||raw.length>MAX_FILE)bad();
   const file=object(JSON.parse(raw));
   if(file.app!==FILE_APP||file.v!==1)bad();
-  const j=object(file.journey);
+  const journey=cleanJourney(file.journey,list);
+  const pictures=Object.entries(file.pictures&&typeof file.pictures==="object"?file.pictures:{}).slice(0,MAX_PICTURES)
+    .filter(([id,url])=>ID.test(id)&&typeof url==="string"&&url.length<=MAX_PICTURE&&PICTURE.test(url));
+  return {journey,pictures};
+}
+// A journey from a file, the server or a code: only known fields of known shapes, accepted by the flight model.
+export function cleanJourney(raw,list){
+  const j=object(raw);
   if(j.v!==1||!ID.test(j.id)||!Number.isSafeInteger(j.rev)||j.rev<0||j.rev>1e12||!Array.isArray(j.log))bad();
   const journey={v:1,id:j.id,rev:j.rev,updated:positive(j.updated,8.6e15),craft:text(j.craft,20)||null,
     anchor:text(j.anchor,80)||bad(),at:numbers(j.at,3),local:numbers(j.local,3),q:numbers(j.q,4),target:text(j.target,80),
@@ -52,9 +59,7 @@ export function readFile(raw,list){
   probe.unpack(structuredClone(journey));
   if(probe.course)probe.resume(Date.now());
   if(!probe.position.toArray().every(Number.isFinite))bad();
-  const pictures=Object.entries(file.pictures&&typeof file.pictures==="object"?file.pictures:{}).slice(0,MAX_PICTURES)
-    .filter(([id,url])=>ID.test(id)&&typeof url==="string"&&url.length<=MAX_PICTURE&&PICTURE.test(url));
-  return {journey,pictures};
+  return journey;
 }
 
 function database(){
@@ -167,6 +172,81 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
       }catch{}
     }
   }
+  // SKY-231: going on with the voyage on another device.
+  let sync=null, codeBusy=false;
+  const code=$("codeText");
+  $("elsewhereTitle").textContent=t("Đi tiếp trên máy khác","Go on at another device");
+  $("signIn").textContent=t("Đăng nhập","Sign in");
+  $("signIn").href="./index.html?lang="+lang;
+  $("useAccount").textContent=t("Gửi vào tài khoản này","Send to this account");
+  $("makeCode").textContent=t("Lấy mã chuyển sang máy khác","Get a code for another device");
+  $("codeLabel").textContent=t("Nhập mã","Enter a code");
+  $("claimCode").textContent=t("Nhận chuyến đi","Fetch the journey");
+  const time=ms=>new Date(ms).toLocaleTimeString(lang==="vi"?"vi-VN":"en-US",{hour:"2-digit",minute:"2-digit"});
+  const codeSay=message=>{$("codeStatus").textContent=message};
+  const why=error=>error==="bad_code"?t("Mã sai, đã dùng rồi hoặc đã hết hạn.","That code is wrong, used already or out of time."):
+    error==="rate_limited"?t("Thử nhiều lần quá. Đợi vài phút rồi thử lại.","Too many tries. Wait a few minutes."):
+    error==="too_large"?t("Chuyến đi này quá lớn để gửi.","This journey is too large to send."):
+    t("Chưa đồng bộ được. Chuyến đi vẫn được lưu trên máy này.","Cannot sync right now. The journey is still saved on this device.");
+  function syncState(){
+    const state=sync?.state||"unknown";
+    const line=state==="ok"?t("Đã đồng bộ với tài khoản của bạn lúc ","Synced with your account at ")+time(Date.now())+".":
+      state==="out"?t("Đăng nhập thì chuyến đi tự đi theo bạn. Đăng nhập ở trang chính, thẻ Tôi.","Sign in and the journey follows you. Sign in on the main page, under Me."):
+      state==="declined"?t("Chuyến đi này không được gửi vào tài khoản đang đăng nhập.","This journey is not sent to the account signed in now."):
+      state==="undecided"?t("Có hai chuyến đi khác nhau. Chưa gửi gì cho tới khi bạn chọn.","There are two different journeys. Nothing is sent until you choose."):
+      state==="unreachable"||state==="unreadable"?why():"";
+    if($("syncStatus").textContent!==line)$("syncStatus").textContent=line;
+    $("elsewhere").hidden=state==="absent";   // no server behind the codes: do not offer them
+    $("signIn").hidden=state!=="out";
+    $("useAccount").hidden=state!=="declined";
+  }
+  $("useAccount").onclick=()=>sync.allow();
+  $("makeCode").onclick=async()=>{
+    if(codeBusy)return;
+    codeBusy=true;codeSay("");$("codeShown").hidden=true;
+    const made=await sync.makeCode();
+    codeBusy=false;
+    if(!made.ok){codeSay(why(made.error));return}
+    $("codeValue").textContent=made.code;
+    $("codeUntil").textContent=t("Dùng được một lần, tới "+time(made.until)+". Máy kia nhận một bản chép: từ đó mỗi máy đi chuyến của riêng nó.",
+      "Works once, until "+time(made.until)+". The other device gets a copy: from then on each has a journey of its own.");
+    $("codeShown").hidden=false;
+    $("codeShown").scrollIntoView({block:"nearest"});
+  };
+  async function fetchByCode(){
+    codeBusy=true;codeSay("");
+    const got=await sync.claim(code.value);
+    codeBusy=false;
+    if(!got.ok){codeSay(why(got.error));return}
+    let done=false;
+    try{done=replaceHere(got.journey)}catch{}
+    if(!done){codeSay(t("Máy này không nhận được chuyến đi.","This device could not take the journey."));return}
+    code.value="";draw();
+    codeSay(t("Đã nhận chuyến đi. Đây là bản chép: từ giờ máy này và máy kia đi riêng.","The journey is here. It is a copy: this device and the other go their own ways now."));
+    sync.run();
+  }
+  let replaceHere=()=>false, worthAsking=()=>false;
+  $("codeForm").onsubmit=e=>{
+    e.preventDefault();
+    if(codeBusy||!code.value.trim())return;
+    if(!worthAsking()){fetchByCode();return}
+    confirm({title:t("Thay chuyến đi trên máy này?","Replace the journey on this device?"),
+      text:t("Chuyến đi theo mã sẽ thay cho chuyến ở đây. Chuyến ở đây được giữ lại để bạn lấy lại trong nhật ký.","The journey behind the code takes the place of the one here. The one here is kept, and the log can restore it."),
+      keep:t("Giữ chuyến này","Keep this one"),leave:t("Nhận chuyến kia","Take the other")},fetchByCode);
+  };
+  // Keep a journey aside where "restore the previous journey" looks for it.
+  function aside(other){
+    try{localStorage.setItem(BACKUP,JSON.stringify(other));$("restorePrevious").hidden=false}catch{}
+  }
+  function connect(client,{replace,occupied}){
+    sync=client;replaceHere=replace;worthAsking=occupied;syncState();
+  }
+  function enter(typed){
+    code.value=String(typed).replace(/[^A-Za-z0-9 -]/g,"").slice(0,16).toUpperCase();
+    $("elsewhere").open=true;
+    show();
+    $("codeForm").scrollIntoView({block:"center"});
+  }
   // A jump or a picture, after what led to it has been written.
   function add(type,extra){
     const b=here();
@@ -278,5 +358,10 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
   }
   $("awayClose").onclick=()=>{$("away").hidden=true};
   $("awayLog").onclick=()=>{$("away").hidden=true;show()};
-  return {show,add,away,draw:()=>{if(dialog.open)draw()}};
+  // Another tab or a watching device: what would overwrite the journey is not offered.
+  function watching(on){
+    $("importLog").hidden=on;
+    $("restorePrevious").classList.toggle("off",on);
+  }
+  return {show,add,away,connect,enter,aside,watching,syncState,draw:()=>{if(dialog.open)draw()}};
 }

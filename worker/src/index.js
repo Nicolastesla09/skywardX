@@ -9,6 +9,7 @@ import * as billing from "./billing.js";
 import * as googleAuth from "./google-auth.js";
 import * as revenuecat from "./revenuecat.js";
 import * as feedback from "./feedback.js";
+import * as voyage from "./voyage.js";
 
 const ENC = new TextEncoder();
 
@@ -208,6 +209,9 @@ const NATIVE_API_PATHS = new Set([
   "/api/deactivate",
   "/api/asset-url",
   "/api/feedback",
+  "/api/voyage",
+  "/api/voyage/code",
+  "/api/voyage/claim",
 ]);
 
 function resolveAllowedOrigin(req, env, path) {
@@ -435,6 +439,13 @@ export default {
         async (limit, windowSec) => checkRateLimit(db, "fb:" + await sha256Hex((env.JWT_SECRET || "") + ip), limit, windowSec));
     }
 
+    const allow = (key, limit, windowSec) => checkRateLimit(db, key, limit, windowSec);
+    // A code needs no account either.
+    if (post && (path === "/api/voyage/code" || path === "/api/voyage/claim")) {
+      const handle = path === "/api/voyage/code" ? voyage.makeCode : voyage.claim;
+      return handle(req, env, await sha256Hex((env.JWT_SECRET || "") + ip), reply, allow, hmacSha256Hex);
+    }
+
     const cookies = parseCookies(req);
     const bearer = extractBearerToken(req);
     const claims = await verifyJwt(bearer || cookies.skyw_session, env.JWT_SECRET);
@@ -604,6 +615,12 @@ export default {
       const res = await googleAuth.deleteUserAccount(env, sess.user.id);
       if (!res.ok) return reply({ error: res.error }, res.status);
       return reply({ deleted: true }, 200, { "Set-Cookie": cookie("", 0) });
+    }
+
+    if ((get || post) && path === "/api/voyage") {
+      const sess = await googleAuth.loadUserSession(env, claims, now);
+      if (!sess) return reply({ error: "unauthorized", now: Date.now() }, 401);
+      return get ? voyage.read(env, sess.user.id, reply) : voyage.save(req, env, sess.user.id, reply, allow);
     }
 
     if (post && path === "/api/entitlements/revenuecat/sync") {

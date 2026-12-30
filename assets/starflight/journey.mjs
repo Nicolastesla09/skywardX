@@ -130,15 +130,20 @@ export function open(storage, list, now = Date.now()) {
       // On a real voyage the moment is known; a compressed one is noticed when it happens.
       const at = c.mode === "real" ? c.began + m.ship * 1000 : moment;
       pending.push({ id: m.id, vi: m.vi, en: m.en, at, ship: m.ship, earth: roadAt(road, m.ship).earth });
-      entry("event", at, { id: m.id, vi: m.vi, en: m.en });
+      if (!had("event", m.id, c)) entry("event", at, { id: m.id, vi: m.vi, en: m.en });
     }
   }
   // Notice departures, arrivals and stops since the last look.
+  // A passing or an arrival already written for this voyage, perhaps by another device.
+  const had = (type, id, c) => data.log.some(e => e.type === type && e.id === id && e.at >= c.began - 60000);
   function track(ship, moment) {
     const c = ship.course || null;
     if (course && course !== c) {
       flush(course, moment);
-      if (course.arrived) entry("arrive", course.wall ? Math.min(moment, course.began + course.seconds * 1000) : moment, named(course.target));
+      if (course.arrived) {
+        if (!had("arrive", course.target.id, course))
+          entry("arrive", course.wall ? Math.min(moment, course.began + course.seconds * 1000) : moment, named(course.target));
+      }
       else entry("stop", moment, named(course.target));
       course = null;
     }
@@ -154,11 +159,11 @@ export function open(storage, list, now = Date.now()) {
     if (course) flush(course, moment);
   }
 
-  function write(moment) {
+  function write(moment, replacing = false) {
     if (journey.stale) return false;
     const stored = parse(read(storage) ?? "");
     // Another tab has moved on: a later revision of this journey, or another journey saved since we opened.
-    if (stored && (stored.id === data.id ? stored.rev > data.rev : stored.updated >= now)) {
+    if (!replacing && stored && (stored.id === data.id ? stored.rev > data.rev : stored.updated >= now)) {
       journey.stale = true;
       return false;
     }
@@ -179,6 +184,8 @@ export function open(storage, list, now = Date.now()) {
   const journey = {
     stale: false,
     get log() { return data.log; },
+    // The journey as it is saved, to compare and send.
+    get data() { return structuredClone(data); },
     get clocks() { return { ...data.clocks }; },
     save(ship, moment = Date.now()) {
       track(ship, moment);
@@ -203,6 +210,28 @@ export function open(storage, list, now = Date.now()) {
       const reached = ship.resume(moment);
       track(ship, moment);
       return reached ? "arrived" : "under way";
+    },
+    /* Take in a journey from another device or merged with one. `move` false: only what was lived through
+       (log, visited places, clocks) is new, and the ship is left as it is. The caller has cleaned it. */
+    take(next, ship, move = true, moment = Date.now()) {
+      if (!this.save(ship, moment)) return false;   // also tells whether another tab has taken over
+      data = { ...structuredClone(next), rev: data.rev };
+      pending = [];
+      if (move) {
+        ship.unpack(data);
+        ship.craft = fleet.find(v => v.id === data.craft) || ship.craft;
+        course = ship.course;
+        if (course) ship.resume(moment);
+      } else {
+        ship.visited = new Set(data.visited);
+        course = ship.course || null;
+        if (course && data.course) Object.assign(course, { passed: [...data.course.passed], counted: { ...data.course.counted }, aboard: data.course.aboard });
+        data.course = ship.pack();
+      }
+      if (course) track(ship, moment);
+      write(moment, true);   // the save just above proved that this tab holds the journey
+      this.save(ship, moment);
+      return true;
     },
     note(text, moment = Date.now()) {
       const words = [...String(text).trim()].slice(0, MAX_NOTE).join("");

@@ -25,7 +25,7 @@ export const RATE_WINDOW_SEC = 600;
 const KINDS = new Set(["idea", "bug", "other"]);
 
 // Reads at most `max` bytes, whatever Content-Length says.
-async function readLimited(req, max) {
+export async function readLimited(req, max) {
   if (Number(req.headers.get("Content-Length")) > max) return null;
   if (!req.body) return "";
   const chunks = [];

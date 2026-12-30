@@ -410,7 +410,10 @@ export async function deleteUserAccount(env, userId) {
   const user = await env.DB.prepare("SELECT id, is_owner FROM users WHERE id = ?").bind(userId).first();
   if (!user) return { ok: false, status: 404, error: "not_found" };
   if (user.is_owner) return { ok: false, status: 403, error: "owner_protected" };
+  // The Worker may be deployed before migration 0003: deleting an account must still work then.
+  const voyages = await env.DB.prepare("SELECT 1 AS found FROM sqlite_master WHERE type = 'table' AND name = ?").bind("voyages").first();
   await env.DB.batch([
+    ...(voyages ? [env.DB.prepare("DELETE FROM voyages WHERE user_id = ?").bind(userId)] : []),
     env.DB.prepare("DELETE FROM user_entitlements WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM user_sessions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),

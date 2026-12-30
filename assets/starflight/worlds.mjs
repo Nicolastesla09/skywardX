@@ -409,7 +409,7 @@ export class Worlds {
     // the camera exposes for the disc over the last part of the approach: the sky darkens as the disc grows,
     // so the disc arrives nearly white on a dark sky without a jump of the picture's brightness
     const near = smoothstep(Math.log10(40), Math.log10(14), Math.log10(to.length() / hole.unit));
-    this.lensU.uSkyExpo.value = 1 - .75 * near * near;
+    this.lensU.uSkyExpo.value = 1 - .81 * near * near;
     this.lensU.uTime.value = time;
   }
 }

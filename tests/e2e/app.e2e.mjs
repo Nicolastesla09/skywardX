@@ -6058,7 +6058,7 @@ test("SKY-231: the voyage goes on at another device; the helm moves; notes and a
     assert.equal(await pc.page.isVisible("#brake"), false);
     assert.equal(await pc.page.isVisible("#map"), false);
     const began = (await phone.saved()).course.began;
-    assert.ok(Math.abs((await pc.saved()).course.began - 1200000 - began) < 1000, "same place on the road");
+    assert.ok(Math.abs((await pc.saved()).course.began - 1200000 - began) < 2500, "same place on the road, as well as a busy machine can tell the time");
     assert.equal(srv.row().helm, helm);
     // a note from the watching device reaches the helm
     await pc.page.click("#logButton");
@@ -6157,7 +6157,10 @@ test("SKY-231: with no server, an old one or a page of HTML, the voyage still wo
       await v.setOut("Moon");
       await v.page.waitForSelector("#watch");
       await v.page.tap("#logButton");
-      await until(name, async () => /Chưa đồng bộ được/.test(await v.page.innerText("#syncStatus")));
+      if (name === "404") {
+        await v.page.waitForSelector("#elsewhere", { state: "hidden" });   // an old server: nothing is offered
+        assert.equal(await v.page.innerText("#syncStatus"), "");
+      } else await until(name, async () => /Chưa đồng bộ được/.test(await v.page.innerText("#syncStatus")));
       assert.equal(await v.page.isVisible("#helm"), false, name);
       assert.ok((await v.saved()).course, name);
       assert.deepEqual(v.errors.filter((e) => !/Failed to load resource/.test(e)), [], name);

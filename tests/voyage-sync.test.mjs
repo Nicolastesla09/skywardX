@@ -230,3 +230,34 @@ test("a row that is gone is written again from base 0; no server, signed out and
   assert.equal(pc.state, "out");
   assert.equal(pc.data.id, "a");
 });
+
+test("a course set out of reach gives way to the new helm but is put aside", async () => {
+  const srv = server(), pc = device(srv, "pc-000001", running()), phone = device(srv, "phone-001", journey({ id: "new" }));
+  await pc.sync.run();
+  await phone.sync.run();
+  await phone.sync.run({ take: true });
+  // the phone sets another course; the computer, offline, one of its own
+  phone.data.course = { ...course(T + 60000), target: { ...course().target, id: "Jupiter" } };
+  await phone.sync.run();
+  pc.data.course = { ...course(T + 90000), target: { ...course().target, id: "Saturn" } };
+  await pc.sync.run();
+  assert.equal(pc.data.course.target.id, "Jupiter");
+  assert.equal(pc.backup?.course.target.id, "Saturn");
+  // an ordinary change by the helm puts nothing aside
+  pc.backup = null;
+  phone.data.course = { ...course(T + 120000), target: { ...course().target, id: "Neptune" } };
+  await phone.sync.run();
+  await pc.sync.run();
+  assert.equal(pc.data.course.target.id, "Neptune");
+  assert.equal(pc.backup, null);
+});
+
+test("a server from before the voyage offers nothing, a signed-out one still does", async () => {
+  const state = [];
+  const make = status => syncer({ request: async path => path === "session" ? { ok: true, authenticated: false } : { ok: false, status },
+    device: "pc-000001", storage: { getItem: () => null, setItem() {} }, prepare: () => journey(), peek: () => journey(),
+    clean: structuredClone, apply: () => true, keep() {}, choose: {}, onChange: s => state.push(s) });
+  await make(404).run();
+  await make(401).run();
+  assert.deepEqual(state, ["absent", "out"]);
+});

@@ -196,6 +196,7 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
       state==="undecided"?t("Có hai chuyến đi khác nhau. Chưa gửi gì cho tới khi bạn chọn.","There are two different journeys. Nothing is sent until you choose."):
       state==="unreachable"||state==="unreadable"?why():"";
     if($("syncStatus").textContent!==line)$("syncStatus").textContent=line;
+    $("elsewhere").hidden=state==="absent";   // no server behind the codes: do not offer them
     $("signIn").hidden=state!=="out";
     $("useAccount").hidden=state!=="declined";
   }

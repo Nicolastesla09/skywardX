@@ -104,19 +104,23 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
   let state = "unknown", watching = false, sent = null, running = null, again = null, who = null, helm = null;
   const report = next => { state = next; onChange(state, watching); };
   function clock(answer) {
-    if (Number.isFinite(answer.now)) { kept.skew = skewOf(answer.now, now(), kept.skew || 0); store(); }
+    if (Number.isFinite(answer.now)) { kept.skew = skewOf(answer.now, answer.at ?? now(), kept.skew || 0); store(); }
     return kept.skew || 0;
   }
   const failed = answer => {
     if (answer.status === 401) { who = null; watching = false; return report("out"); }
-    report("unreachable");
+    report(answer.status === 404 ? "absent" : "unreachable");   // absent: a server from before the voyage
   };
 
   async function round(take) {
     if (!prepare()) return;
     const session = await request("session");
     if (!session.ok) return failed(session);
-    if (!session.authenticated || !session.user?.id) { who = null; watching = false; return report("out"); }
+    if (!session.authenticated || !session.user?.id) {
+      who = null; watching = false;
+      if (state !== "out") return failed(await request("voyage"));   // signed out is 401, an old server 404
+      return report("out");
+    }
     who = nameOf(String(session.user.id));
     const got = await request("voyage");
     if (!got.ok) return failed(got);
@@ -151,14 +155,18 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
           if (pick === "theirs") {
             if (!apply(theirs, { backup: local })) return;
             watching = helm !== device;
-            if (watching && !take) { kept.who = who; kept.rev = remote.rev; store(); sent = mark(peek()); return report("ok"); }
+            if (watching && !take) { kept.who = who; kept.rev = remote.rev; kept.place = place(peek()); store(); sent = mark(peek()); return report("ok"); }
             merged = theirs;
           } else {
             keep(theirs);
             rejected = theirs.id;
             merged = local;
           }
-        } else if (mark(merged) !== mark(local) && !apply(merged)) return;
+        } else if (mark(merged) !== mark(local)) {
+          // A course set here while out of reach gives way to the helm's; it is put aside, not dropped.
+          const lost = local.course && kept.place !== place(local) && place(merged) !== place(local) && !arrivedOn(merged, local.course);
+          if (!apply(merged, lost ? { backup: local } : {})) return;
+        }
         // Our journey takes the place of an empty one, or we hold or take the helm: we write as ourselves.
         const ours = merged.id !== theirs.id || helm === device || take;
         watching = !ours;
@@ -168,7 +176,7 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
           send = { body: merged, base: remote.rev, as: ours ? device : helm, take: ours && helm !== device };
       }
       if (!send) {
-        kept.who = who; kept.rev = remote?.rev || 0; store();
+        kept.who = who; kept.rev = remote?.rev || 0; kept.place = place(peek()); store();
         sent = mark(peek());
         return report("ok");
       }
@@ -177,7 +185,7 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
       skew = clock(answer);
       if (answer.accepted) {
         helm = send.as;
-        kept.who = who; kept.rev = answer.rev; store();
+        kept.who = who; kept.rev = answer.rev; kept.place = place(send.body); store();
         sent = mark(send.body);
         return report("ok");
       }
@@ -222,7 +230,7 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
       const local = prepare();
       if (!local || !has(local) || mark(local) === sent) return;
       request("voyage", { base: kept.rev || 0, device, take: false, body: fit(shift(local, kept.skew || 0)) }, true)
-        .then(answer => { if (answer.accepted) { kept.rev = answer.rev; store(); sent = mark(local); } });
+        .then(answer => { if (answer.accepted) { kept.rev = answer.rev; kept.place = place(local); store(); sent = mark(local); } });
     },
     // The question about another account may be asked again.
     allow() { delete kept.refused; kept.who = who; store(); return run(); },
@@ -268,14 +276,16 @@ export function api(global = window) {
         } catch {}
       }
       const text = body ? JSON.stringify(body) : undefined;
+      const asked = Date.now();
       const res = await global.fetch(`${base}/api/${path}`, {
         credentials: native() ? "omit" : "include", cache: "no-store", redirect: "error", headers, signal: controller.signal,
         // a browser refuses a keepalive request above 64 KB
         ...(body ? { method: "POST", body: text, keepalive: keepalive && new TextEncoder().encode(text).length < 60000 } : {}),
       });
-      const data = await res.json();
-      if (res.ok && data?.ok === true) return data;
-      return { ok: false, error: data?.error || "unavailable", status: res.status, now: data?.now };
+      const at = (asked + Date.now()) / 2;   // our clock at about the moment the server read its own
+      const data = await res.json().catch(() => null);   // a 404 may come as a page
+      if (res.ok && data?.ok === true) return { ...data, at };
+      return { ok: false, error: data?.error || "unavailable", status: res.status, now: data?.now, at };
     } catch {
       return { ok: false, error: "network" };
     } finally {

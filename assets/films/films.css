@@ -37,29 +37,38 @@ body.cinema.idle #full-exit, body.cinema.idle #full-home { opacity: 0; pointer-e
 /* ---------- the story's kind, the time line and the controls ---------- */
 #nar-kind { margin-left: 10px; font-weight: 400; color: var(--mut); white-space: nowrap; }
 body.no-story #nar-cap { min-height: 0; }
+#narration.seeking #nar-kind { display: none; }
 #nar-ctl { display: flex; flex-direction: column; }
-#nar-progress { position: relative; height: 36px; flex: none; transition: height .25s ease; }
+#nar-progress { display: block; position: relative; height: 36px; flex: none; transition: height .25s ease; }
+/* SKY-233: 44 px to the finger */
+#nar-progress::after { content: ""; position: absolute; left: -8px; right: -8px; bottom: 0; height: 44px; }
 #nar-progress::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: linear-gradient(90deg, var(--gold) var(--p, 0%), rgba(244,240,232,.24) var(--p, 0%)); }
 #ticks i { position: absolute; top: 50%; width: 2px; height: 9px; margin: -4.5px 0 0 -1px; border-radius: 2px; background: rgba(244,240,232,.55); }
-#seek { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; -webkit-appearance: none; appearance: none; pointer-events: auto; touch-action: none; cursor: pointer; }
+#seek { position: absolute; left: 0; right: 0; top: 50%; width: 100%; height: 36px; margin: -18px 0 0; background: none; -webkit-appearance: none; appearance: none; pointer-events: none; }
 #seek::-webkit-slider-runnable-track { height: 100%; background: none; }
 #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 36px; border: 0; background: radial-gradient(circle, #fff3d6 0 6px, transparent 6.5px); }
 #seek::-moz-range-track { background: none; }
 #seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff3d6; }
-body.idle #nar-progress { height: 8px; }
-body.idle #seek { opacity: 0; pointer-events: none; }
+#nar-progress.dragging #seek::-webkit-slider-thumb { background: radial-gradient(circle, #fff3d6 0 7px, rgba(255,243,214,.3) 7.5px 10px, transparent 10.5px); }
+body.idle #nar-progress, body.peek #nar-progress { height: 8px; }
+body.idle:not(.peek) #seek { opacity: 0; }
 #nar-bar button[aria-pressed="false"] { color: var(--mut); }
 #nar-bar #fly { width: auto; border-radius: 12px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--gold); white-space: nowrap; }
+/* SKY-233: a narrow phone has no room for "Fly there" in the row of buttons: it stands by the clock */
+@media (max-width: 479px) {
+  #nar-bar #fly { position: fixed; top: calc(54px + var(--st)); right: calc(12px + var(--sr)); background: rgba(20,24,36,.82); }
+  body:has(#fly:not([hidden])) #head { right: calc(104px + var(--sr)); }
+}
 @media (orientation: landscape) and (max-height: 500px) {
   #head { top: calc(50px + var(--st)); }
   #clock { font-size: 20px; }
   #nar-ctl { flex-direction: row-reverse; align-items: center; gap: 12px; }
   #nar-ctl #nar-progress { flex: 1; min-width: 0; height: 44px; }
-  body.idle #nar-ctl #nar-progress { height: 8px; }
+  body.idle #nar-ctl #nar-progress, body.peek #nar-ctl #nar-progress { height: 8px; }
   #narration #nar-bar #nar-pause { height: 44px; width: 44px; }
   #narration #nar-src { margin-top: 0; }
   body.full #narration > * { max-width: 46rem; }   /* in px-like units: smaller type then really takes fewer lines */
-  body.idle #nar-bar { width: 0; }
+  body.idle #nar-bar, body.peek #nar-bar { width: 0; }
 }
 
 /* ---------- scene labels, loading ---------- */

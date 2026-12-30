@@ -6390,3 +6390,145 @@ test("SKY-234: braking fast the cockpit looks at the goal once, and the panel's 
     await srv.close();
   }
 });
+
+/* SKY-233: the time line is dragged by finger or mouse, and there is a speed button. The voice is a stand-in that
+   counts what it is asked to say. */
+const fakeVoice = () => {
+  window.__said = [];
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speaking: false, getVoices: () => [{ lang: "vi-VN", name: "vi" }, { lang: "en-US", name: "en" }], speak(u) { this.speaking = true; window.__said.push({ text: u.text, rate: u.rate }); }, cancel() { this.speaking = false; } } });
+};
+async function playPage(browser, w, h, touch) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), page = await ctx.newPage(), bad = [];
+  page.on("pageerror", (e) => bad.push(String(e))); page.setDefaultTimeout(120000); await page.addInitScript(fakeVoice);
+  const cdp = await ctx.newCDPSession(page);
+  // a real finger (or mouse): down, move, up, cancel
+  const hand = async (type, x, y) => {
+    if (touch) return cdp.send("Input.dispatchTouchEvent", { type: { down: "touchStart", move: "touchMove", up: "touchEnd", cancel: "touchCancel" }[type], touchPoints: type === "up" || type === "cancel" ? [] : [{ x, y }] });
+    if (type === "down") { await page.mouse.move(x, y); await page.mouse.down(); } else if (type === "move") await page.mouse.move(x, y, { steps: 4 }); else await page.mouse.up();
+  };
+  const press = async (sel) => { const b = await page.locator(sel).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
+  // the controls on screen, with their sliding finished, and held there: a slow machine lets three seconds pass between two steps
+  const settle = () => page.evaluate(() => document.getElementById("narration").getAnimations({ subtree: true }).forEach((a) => a.finish()));
+  const awake = async () => { await page.evaluate(() => { clearInterval(window.__awake); const wake = () => document.getElementById("narration").dispatchEvent(new FocusEvent("focusin", { bubbles: true })); wake(); window.__awake = setInterval(wake, 500); }); await settle(); };
+  const quiet = async () => { await page.evaluate(() => clearInterval(window.__awake)); await page.waitForFunction(() => document.body.classList.contains("idle")); await page.waitForTimeout(400); await settle(); };
+  return { ctx, page, bad, hand, press, awake, quiet };
+}
+const openStory = async (page, base) => {
+  await page.goto(base + "lab.html?low&exp=ship&station=anatomy"); await page.waitForFunction(() => window.LAB && window.LAB.S.ready === "ship" && document.querySelector("#ctl button"));
+  await page.evaluate(() => [...document.querySelectorAll("#ctl button")].find((b) => /Nghe kể chuyện/.test(b.textContent)).click());
+  await page.waitForFunction(() => document.body.classList.contains("full") && window.__said.length === 1);
+  await page.evaluate(() => { window.__scenes = []; const s = window.LAB.S.set, was = s.onChapter; s.onChapter = (ch) => { window.__scenes.push(ch.id); was.call(s, ch); }; });
+};
+const openFilm = async (page, base) => { await page.goto(base + "films.html?low&film=earth"); await page.waitForFunction(() => window.FILMS && window.FILMS.ready === "earth"); await page.click("#nar-pause"); await page.waitForFunction(() => window.__said.length === 1); };
+// where the thumb is drawn
+const thumbX = () => { const b = document.querySelector("#nar-progress b"); if (b) { const r = b.getBoundingClientRect(); return r.left + r.width / 2; } const s = document.getElementById("seek"), r = s.getBoundingClientRect(); return r.left + 7 + (s.value / 1000) * (r.width - 14); };
+
+for (const [w, h, touch] of [[384, 677, true], [773, 337, true], [1366, 768, false]]) test(`SKY-233: the time line is dragged and the speed chosen at ${w}x${h}`, { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    for (const kind of ["lab", "film"]) {
+      const { ctx, page, bad, hand, press, awake, quiet } = await playPage(browser, w, h, touch), at = `${kind} ${w}x${h}`;
+      await (kind === "lab" ? openStory : openFilm)(page, base);
+      const read = () => page.evaluate((k) => ({ caption: document.getElementById("nar-title").textContent + "|" + document.getElementById("nar-text").textContent, scene: k === "lab" ? window.__scenes.join() : document.getElementById("clock").textContent, said: window.__said.length }), kind);
+      // first from a quiet full view: the thin line takes the finger in the same touch
+      for (const from of ["quiet", "awake"]) {
+        if (from === "quiet") await quiet(); else await awake();
+        if (!touch) { await page.mouse.move(w / 2, h / 3); await awake(); }
+        const line = await page.locator("#nar-progress").boundingBox(), x = (f) => Math.round(line.x + line.width * f);
+        const y = Math.round(line.y + line.height / 2 - (touch && from === "quiet" ? 14 : 0)), tag = at + " from " + from;
+        assert.ok(await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py).closest("#nar-progress"), [x(0.15), y]), tag + ": the line is under the finger");
+        const before = await read();
+        await hand("down", x(0.15), y);
+        const seen = [];
+        let last = 0;
+        for (const f of from === "quiet" ? [0.3, 0.5, 0.7] : [0.85, 0.6, 0.4]) {
+          await hand("move", x(f), y);
+          await page.waitForFunction(([src, px]) => Math.abs(new Function("return (" + src + ")()")() - px) <= 6, [thumbX.toString(), x(f)], { timeout: 30000 })
+            .catch(async () => assert.fail(`${tag}: the thumb is at ${await page.evaluate(thumbX)}, the pointer at ${x(f)}`));
+          const now = await page.evaluate(thumbX); if (from === "quiet") assert.ok(now > last, tag + " moves one way"); else if (last) assert.ok(now < last, tag + " moves back"); last = now;
+          await page.waitForTimeout(250);
+          seen.push(await read());
+        }
+        assert.equal(new Set([before.caption, ...seen.map((s) => s.caption)]).size, 4, tag + " the words follow " + JSON.stringify(seen));
+        assert.ok(new Set(seen.map((s) => s.scene)).size === 3, tag + " the scene follows " + JSON.stringify(seen.map((s) => s.scene)));
+        assert.equal(seen.at(-1).said, before.said, tag + " silent while held");
+        await hand("up", x(0), y);
+        await page.waitForFunction((n) => window.__said.length === n + 1, before.said);
+        const went = await page.evaluate((k) => (k === "lab" ? [window.LAB.ctx.narration.state.paused, window.LAB.ctx.narration.position(), window.LAB.ctx.narration.state.text] : [!window.FILMS.S.on, window.FILMS.S.t, window.FILMS.engine.state.text]), kind);
+        assert.equal(went[0], false, tag + " still playing");
+        assert.ok(seen.at(-1).caption.endsWith("|" + went[2]), tag + " goes on from the sentence let go on");
+        await page.waitForFunction(([k, t]) => (k === "lab" ? window.LAB.ctx.narration.position() : window.FILMS.S.t) > t, [kind, went[1]]);
+        await page.waitForTimeout(300);
+        assert.equal((await read()).said, before.said + 1, tag + " one sentence for one drag");
+      }
+      // the speed menu: six choices, big enough, closed by Escape or a tap outside
+      await awake(); await press("#nar-rate"); await page.waitForSelector("#nar-rates:not([hidden])");
+      const menu = await page.$$eval("#nar-rates [role=menuitemradio]", (b) => b.map((e) => { const r = e.getBoundingClientRect(); return [e.textContent, r.height, r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth]; }));
+      assert.deepEqual(menu.map((m) => m[0]), ["0,5×", "0,75×", "1×", "1,25×", "1,5×", "2×"]); assert.ok(menu.every((m) => m[1] >= 43.5 && m[2]), at + JSON.stringify(menu));
+      await page.keyboard.press("Escape"); assert.ok(!(await page.isVisible("#nar-rates")), at + " Escape closes"); assert.ok(kind === "film" || await page.evaluate(() => document.body.classList.contains("full")), at + " and only the menu");
+      await awake(); await press("#nar-rate"); if (touch) await page.touchscreen.tap(w / 2, 90); else await page.mouse.click(w / 2, 90);
+      await page.waitForSelector("#nar-rates", { state: "hidden" });
+      await awake(); await press("#nar-rate"); await press('#nar-rates [data-rate="1.5"]');
+      await page.waitForFunction(() => document.getElementById("nar-rate").textContent === "1,5×" && Math.abs(window.__said.at(-1).rate - 0.96 * 1.5) < 1e-9);
+      // a drag on the scene still turns the camera
+      const yaw = () => page.evaluate((k) => (k === "lab" ? window.LAB.S.yaw : window.FILMS.S.yaw), kind), was = await yaw();
+      await hand("down", w * 0.3, h * 0.25); await hand("move", w * 0.5, h * 0.25); await hand("move", w * 0.7, h * 0.25); await hand("up", w * 0.7, h * 0.25);
+      await page.waitForFunction(([k, a]) => Math.abs((k === "lab" ? window.LAB.S.yaw : window.FILMS.S.yaw) - a) > 0.1, [kind, was]);
+      // kept for the next visit, and the same in the lab and the films
+      if (kind === "lab") { await openStory(page, base); assert.ok(Math.abs((await page.evaluate(() => window.__said[0].rate)) - 0.96 * 1.5) < 1e-9, at + " after a reload"); await openFilm(page, base); }
+      else await openFilm(page, base);
+      assert.equal(await page.textContent("#nar-rate"), "1,5×", at + " after a reload");
+      assert.deepEqual(bad, [], at); await ctx.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-233: paused stays paused, a cancelled touch changes nothing, the keyboard moves the line", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    const { ctx, page, bad, hand, press, awake } = await playPage(browser, 384, 677, true);
+    await openStory(page, base); await awake();
+    const state = () => page.evaluate(() => { const n = window.LAB.ctx.narration, s = n.state; return { index: s.index, line: s.line, paused: s.paused, at: n.position(), said: window.__said.length, now: document.getElementById("nar-progress").getAttribute("aria-valuetext") }; });
+    const line = await page.locator("#nar-progress").boundingBox(), x = (f) => line.x + line.width * f, y = line.y + line.height / 2;
+    const start = await state();
+    await hand("down", x(0.5), y); await hand("move", x(0.8), y); await page.waitForTimeout(300); await hand("cancel");
+    await page.waitForFunction((n) => window.__said.length === n + 1, start.said);
+    let now = await state(); assert.deepEqual([now.index, now.line, now.paused], [start.index, start.line, false], "back where it was");
+    await awake(); await press("#nar-pause"); const still = await state(); await page.waitForTimeout(1500); assert.equal((await state()).at, still.at, "keeps still while paused");
+    await awake(); await hand("down", x(0.2), y); await hand("move", x(0.6), y); await hand("up");
+    await page.waitForFunction((i) => window.LAB.ctx.narration.state.index > i, still.index);
+    now = await state(); assert.deepEqual([now.paused, now.said], [true, still.said], "stays paused and silent");
+    await page.focus("#nar-progress"); assert.match(now.now, /, \d+:\d\d \/ \d+:\d\d$/);
+    await page.keyboard.press("Home"); assert.equal((await state()).at, 0);
+    await page.keyboard.press("ArrowRight"); const one = await state(); assert.ok(one.at > 0 && one.at < 20, "forward " + one.at);
+    await page.keyboard.press("ArrowLeft"); assert.equal((await state()).at, 0, "and back");
+    await page.keyboard.press("End"); assert.ok((await state()).at > 120, "the last sentence");
+    assert.deepEqual(bad, []); await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-233: the bar stays in one row of 44 px buttons on small phones", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    for (const [w, h] of [[320, 640], [360, 640], [384, 677]]) {
+      const { ctx, page, bad, awake } = await playPage(browser, w, h, true);
+      const check = async (at) => {
+        await awake();
+        const got = await page.evaluate(() => {
+          const shown = [...document.querySelectorAll("#nar-bar button")].filter((b) => !b.hidden && getComputedStyle(b).position !== "fixed").map((b) => [b.id, b.getBoundingClientRect(), b.scrollWidth - b.clientWidth]);
+          const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+          const fly = document.getElementById("fly"), f = fly && !fly.hidden ? fly.getBoundingClientRect() : null;
+          return { small: shown.filter(([, r]) => r.width < 43.5 || r.height < 43.5).map((s) => s[0]), cut: shown.filter(([, r, more]) => r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || more > 0).map((s) => s[0]), rows: new Set(shown.map(([, r]) => Math.round((r.top + r.bottom) / 10))).size, over: shown.filter(([, a], i) => shown.some(([, b], j) => j !== i && over(a, b))).map((s) => s[0]), fly: f ? { small: f.height < 43.5 || f.width < 43.5, out: f.right > innerWidth, over: ["clock", "line", "top", "narration"].filter((id) => { const e = document.getElementById(id); const r = id === "top" ? [...e.querySelectorAll("button")].map((x) => x.getBoundingClientRect()) : [e.getBoundingClientRect()]; return r.some((x) => x.width && over(f, x)); }) } : null };
+        });
+        assert.deepEqual([got.small, got.cut, got.rows, got.over], [[], [], 1, []], at + " " + w + " " + JSON.stringify(got));
+        if (got.fly) assert.deepEqual(got.fly, { small: false, out: false, over: [] }, at + " " + w + " fly there");
+      };
+      await page.addInitScript(() => localStorage.setItem("skyward_lab_nar_mode", "both"));
+      await openStory(page, base); await check("lab");
+      await openFilm(page, base); await check("film");
+      await page.evaluate(() => window.FILMS.seek(window.FILMS.S.film.chapters.find((c) => c[4])[0] + 3)); await page.waitForSelector("#fly:not([hidden])"); await check("film with Fly there");
+      assert.deepEqual(bad, []); await ctx.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

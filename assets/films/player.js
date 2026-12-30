@@ -1,16 +1,17 @@
 /* SKY-174: the film page: choosing a film, the time line, sound, and turning the camera by hand.
-   SKY-226: the story is told aloud with the lab's engine and caption look; with the story on, film time follows the words. */
+   SKY-226: the story is told aloud with the lab's engine and caption look; with the story on, film time follows the words.
+   SKY-233: the time line is dragged by finger or mouse, and film and voice run at a chosen speed. */
 (function () {
   "use strict";
-  const T = window.THREE, K = window.FilmKit, ST = window.FilmStoryTime, $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
+  const T = window.THREE, K = window.FilmKit, ST = window.FilmStoryTime, N = window.LabNarration, $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
   const FILMS = [window.FilmUniverse, window.FilmSun, window.FilmEarth, window.FilmCollide].filter(Boolean), low = K.tier === 0;
   const NAR_KEY = "skyward_lab_nar_mode", MODES = ["vi", "en", "both"], body = document.body;
   let lang = Q.get("lang") || store.get("skyward_lang_v1") || "vi"; if (lang !== "en") lang = "vi";
   let mode = MODES.includes(store.get(NAR_KEY)) && !Q.has("lang") ? store.get(NAR_KEY) : lang;
   const say = (o) => (o ? o[lang] : "");
-  const TX = { vi: { h: "Vòng đời", lab: "Về phòng thí nghiệm", back: "Về màn chính SkywardX", sky: "Màn chính", all: "Các vòng đời khác", play: "Phát", pause: "Tạm dừng", prev: "Chương trước", next: "Chương sau", words: "Kể chuyện", sound: "Tắt tiếng", unmute: "Bật tiếng", narLang: "Ngôn ngữ kể chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", seek: "Thời điểm trong phim", load: "Đang dựng cảnh…", fail: "Máy này không mở được cảnh 3D.", fly: "Bay thử", flyLong: "Bay thử trên mặt đất thời này", kind: { obs: "Đo được", mod: "Mô hình khoa học", hyp: "Giả thuyết" }, about: "khoảng", min: "phút" },
-    en: { h: "Life cycles", lab: "Back to the lab", back: "Back to the SkywardX home screen", sky: "Home", all: "Other life cycles", play: "Play", pause: "Pause", prev: "Previous chapter", next: "Next chapter", words: "Story", sound: "Mute", unmute: "Unmute", narLang: "Story language", full: "Full screen", exit: "Leave full screen", seek: "Moment in the film", load: "Building the scene…", fail: "This device cannot open the 3D scene.", fly: "Fly there", flyLong: "Fly over the ground of this time", kind: { obs: "Measured", mod: "Scientific model", hyp: "Hypothesis" }, about: "about", min: "min" } };
-  const X = () => TX[lang], S = { t: 0, s: 0, on: false, film: null, set: null, yaw: 0, pitch: 0, zoom: 1, calm: 0, story: store.get("skyward_film_words") !== "0" }; let cam3 = null, last = 0, job = 0;
+  const TX = { vi: { h: "Vòng đời", lab: "Về phòng thí nghiệm", back: "Về màn chính SkywardX", sky: "Màn chính", all: "Các vòng đời khác", play: "Phát", pause: "Tạm dừng", prev: "Chương trước", next: "Chương sau", words: "Kể chuyện", sound: "Tắt tiếng", unmute: "Bật tiếng", narLang: "Ngôn ngữ kể chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", seek: "Thời điểm trong phim", speed: "Tốc độ", load: "Đang dựng cảnh…", fail: "Máy này không mở được cảnh 3D.", fly: "Bay thử", flyLong: "Bay thử trên mặt đất thời này", kind: { obs: "Đo được", mod: "Mô hình khoa học", hyp: "Giả thuyết" }, about: "khoảng", min: "phút" },
+    en: { h: "Life cycles", lab: "Back to the lab", back: "Back to the SkywardX home screen", sky: "Home", all: "Other life cycles", play: "Play", pause: "Pause", prev: "Previous chapter", next: "Next chapter", words: "Story", sound: "Mute", unmute: "Unmute", narLang: "Story language", full: "Full screen", exit: "Leave full screen", seek: "Moment in the film", speed: "Speed", load: "Building the scene…", fail: "This device cannot open the 3D scene.", fly: "Fly there", flyLong: "Fly over the ground of this time", kind: { obs: "Measured", mod: "Scientific model", hyp: "Hypothesis" }, about: "about", min: "min" } };
+  const X = () => TX[lang], S = { t: 0, s: 0, on: false, film: null, set: null, yaw: 0, pitch: 0, zoom: 1, calm: 0, story: store.get("skyward_film_words") !== "0", rate: N.rateOf(store.get(N.RATE_KEY)) }; let cam3 = null, last = 0, job = 0;
 
   /* sound: a slow chord of tones, air, and a deep blow at the great moments; nothing is recorded */
   const Snd = { on: store.get("skyward_film_sound") !== "0", c: null,
@@ -34,13 +35,14 @@
   const follow = ST.follower();
   // aimed: the sentence the film is following; pace: how long this voice takes, against the first guess
   let aimed = "", told = null, pace = 1, tail = false, quiet = false;
-  const engine = window.LabNarration.createEngine({ scripts: SCRIPTS, onState: hear });
+  const engine = N.createEngine({ scripts: SCRIPTS, onState: hear });
   engine.setMuted(!Snd.on);
+  engine.setRate(S.rate);
   const telling = () => engine.state.active;
   function hear(ns) {
     if (quiet || !S.film) return;
     if (!ns.active) { if (told) { told = null; aimed = ""; tail = true; } refresh(); return; } // the story ran out: the film finishes by itself
-    const key = [ns.index, ns.line, ns.part, ns.paused, ns.muted, ns.mode].join();
+    const key = [ns.index, ns.line, ns.part, ns.paused, ns.muted, ns.mode, ns.rate].join();
     if (key !== aimed) {
       // learn the voice's speed from a sentence it has just finished
       if (told && told.speech && !ns.paused && !ns.muted && told.mode === ns.mode && (told.line !== ns.line || told.part !== ns.part || told.index !== ns.index) && follow.elapsed > 0.5) pace = K.clamp(K.mix(pace, follow.elapsed / told.guess, 0.3), 0.6, 1.7);
@@ -84,7 +86,7 @@
     $("nar-text2").classList.toggle("dim", speaking !== "en");
     for (const id of ["nar-text", "nar-text2"]) $(id).setAttribute("aria-live", live && ns.speech ? "off" : "polite");
     put($("nar-src"), sc.src ? sc.src[ui] : "");
-    $("fly").hidden = !q;
+    if (!scrub) $("fly").hidden = !q; // under a finger the row keeps its buttons, so the line keeps its width
     if (q) $("fly").onclick = () => { location.href = "./explore.html?" + q + "&lang=" + lang; };
     fit();
   }
@@ -105,7 +107,7 @@
     const L = S.story && !(S.set.fade < 0.15) ? S.set.labels || [] : [];
     while (tags.length < L.length) { const e = document.createElement("span"); e.className = "tag"; $("tags").appendChild(e); tags.push(e); }
     // names never sit on the clock or the captions
-    const covers = L.length ? [$("head"), $("narration")].map((e) => e.getBoundingClientRect()) : [];
+    const covers = L.length ? [$("head"), $("narration"), $("fly")].map((e) => e.getBoundingClientRect()) : [];
     if (covers.length) covers[0] = { left: 0, top: covers[0].top, bottom: covers[0].bottom, right: covers[0].left + Math.max($("clock").textContent.length * 12, 180) };
     for (let i = 0; i < tags.length; i++) { const e = tags[i], l = L[i]; if (!l) { e.hidden = true; continue; } tmp.copy(l[0]); tmp.y += l[1]; tmp.project(cam3.cam); const x = (tmp.x * 0.5 + 0.5) * cam3.w, y = (0.5 - tmp.y * 0.5) * cam3.h, ok = tmp.z < 1 && x > 6 && x < cam3.w - 60 && y > 64 && !covers.some((b) => x > b.left - 40 && x < b.right + 40 && y > b.top - 6 && y < b.bottom + 24); e.hidden = !ok; if (ok) { const s = say(l[2]); if (e.textContent !== s) e.textContent = s; e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -115%)`; } }
   }
@@ -114,15 +116,16 @@
   const held = () => { const a = document.activeElement; return !!(a && a !== body && a.matches(":focus-visible") && a.closest("#narration, #top, #full-exit")); };
   function loop(now) {
     requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; if (!S.set || document.hidden) return; const was = S.t;
-    S.s += S.on ? dt : dt * 0.25; // the gas and the seas keep a little life while paused
+    S.s += S.on ? dt * S.rate : dt * 0.25; // the gas and the seas keep a little life while paused
     if (Q.has("fixed") && !S.on) S.s = S.t; // the same moment gives the same picture
     else cam3.tune(dt, S.set.gas); // before drawing: a change of size clears the canvas
     if (S.on && !scrub) {
-      if (S.story && telling()) S.t = follow.step(S.t, dt);
-      else { S.t = Math.min(S.film.dur, S.t + dt); if (S.t >= S.film.dur) play(false); }
+      const spoken = S.story && telling();
+      S.t = ST.tick(S.t, dt, S.rate, spoken ? follow : null, S.film.dur);
+      if (!spoken && S.t >= S.film.dur) play(false);
       for (const [b, k] of S.film.booms || []) if (was < b && S.t >= b) Snd.boom(k);
     }
-    if (S.on && now > S.calm && !held()) body.classList.add("idle");
+    if (S.on && now > S.calm && !scrub && !speed.open && !held()) body.classList.add("idle");
     draw(); Snd.frame(Object.assign({ bright: 0.4, air: 0.2, key: 1 }, S.film.mood ? S.film.mood(S.t) : null), S.story && telling() && engine.state.speech);
     if (window.FILMS) window.FILMS.frames++;
   }
@@ -157,10 +160,10 @@
   /* ---------- the chooser ---------- */
   function url(id) { const q = new URLSearchParams(location.search); if (id) q.set("film", id); else q.delete("film"); history.replaceState(null, "", "?" + q); }
   async function open(id, go) {
-    const f = FILMS.find((x) => x.id === id); if (!f) return; const my = ++job; hush(); S.on = false; S.set = null; $("pick").hidden = true; $("load").hidden = false; $("load").firstElementChild.textContent = X().load; url(id); S.film = f; S.yaw = S.pitch = 0; S.zoom = 1; S.t = 0; S.s = 0; shown = ""; pace = 1; if (go) Snd.wake(); await new Promise((r) => setTimeout(r, 40));
+    const f = FILMS.find((x) => x.id === id); if (!f) return; const my = ++job; speed.close(); hush(); S.on = false; S.set = null; $("pick").hidden = true; $("load").hidden = false; $("load").firstElementChild.textContent = X().load; url(id); S.film = f; S.yaw = S.pitch = 0; S.zoom = 1; S.t = 0; S.s = 0; shown = ""; pace = 1; if (go) Snd.wake(); await new Promise((r) => setTimeout(r, 40));
     try { if (!cam3) { cam3 = new K.Camera($("view"), low); size(); } const s = f.made || (f.made = await f.build(low)); if (my !== job) return; S.set = s; size(); names(); $("ticks").innerHTML = f.chapters.slice(1).map((c) => `<i style="left:${(c[0] / f.dur * 100).toFixed(2)}%"></i>`).join(""); draw(); $("load").hidden = true; play(!!go); if (window.FILMS) window.FILMS.ready = id; } catch (e) { console.error(e); if (my === job) { $("load").firstElementChild.textContent = X().fail; S.set = null; setTimeout(menu, 2600); } }
   }
-  function menu() { job++; hush(); S.on = false; S.set = null; setFull(false); Snd.frame({ bright: 0, air: 0, key: 1 }); url(""); $("load").hidden = true; $("pick").hidden = false; cards(); }
+  function menu() { job++; speed.close(); hush(); S.on = false; S.set = null; setFull(false); Snd.frame({ bright: 0, air: 0, key: 1 }); url(""); $("load").hidden = true; $("pick").hidden = false; cards(); }
   // how long a film lasts: told aloud it takes as long as its sentences
   function length(f) {
     const sec = S.story ? scriptOf(f).reduce((n, c) => n + c[lang].reduce((m, s) => m + ST.estimate(s), 0), 0) : f.dur;
@@ -179,6 +182,7 @@
     label("nar-mute", Snd.on ? X().sound : X().unmute); $("nar-mute").toggleAttribute("data-muted", !Snd.on);
     put($("nar-lang"), mode === "both" ? "VI+EN" : mode.toUpperCase()); label("nar-lang", X().narLang + ": " + $("nar-lang").textContent);
     put($("fly"), X().fly); label("fly", X().flyLong);
+    speed.paint();
     $("words").setAttribute("aria-pressed", S.story); $("view").setAttribute("aria-label", S.film ? say(S.film.name) : X().h);
     buttons(); shown = "";
     if (S.set) captions();
@@ -210,11 +214,50 @@
   $("nar-lang").onclick = () => { setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); wake(); };
   $("nar-mute").onclick = () => { Snd.on = !Snd.on; store.set("skyward_film_sound", Snd.on ? "1" : "0"); Snd.wake(); engine.setMuted(!Snd.on); names(); wake(); };
   $("words").onclick = () => { S.story = !S.story; store.set("skyward_film_words", S.story ? "1" : "0"); if (!S.story) hush(); else if (S.on) tell(); names(); wake(); };
-  // while the thumb is held only the picture moves; the story follows when it is let go
-  let scrub = false;
-  $("seek").oninput = () => { scrub = true; S.t = K.clamp($("seek").value / 1000 * S.film.dur, 0, S.film.dur); tail = false; wake(); captions(); };
-  const letGo = () => { if (!scrub) return; scrub = false; seek($("seek").value / 1000 * S.film.dur); };
-  for (const n of ["change", "pointerup", "pointercancel", "blur"]) $("seek").addEventListener(n, letGo);
+  /* SKY-233: while the thumb is held the picture and the words of that moment move and the voice is silent;
+     letting go says one sentence. The finger is read here, not by the range, so both pages drag alike. */
+  let scrub = null;
+  function grab() {
+    if (scrub || !S.set) return !!scrub;
+    scrub = { t: S.t, box: $("seek").getBoundingClientRect() };
+    // from a quiet view the buttons come back after the finger leaves, so the line does not move under it
+    if (body.classList.contains("idle")) body.classList.add("peek");
+    $("nar-progress").classList.add("dragging");
+    $("narration").classList.add("seeking");
+    engine.hold();
+    return true;
+  }
+  // the time shown beside the chapter's name, clear of the finger and of the words: of the telling when the story is on, else of the film
+  let lineKey = "", line = null;
+  function moment() {
+    if (!S.story) return S.t;
+    const seg = ST.find(shares(), starts(), S.t);
+    if (lineKey !== segKey) { lineKey = segKey; line = N.timeline(scriptOf(S.film), mode); }
+    const p = line.parts.find((x) => x.index === seg.ch && x.line === seg.line && x.part === seg.part);
+    return p.a + K.clamp((S.t - seg.a) / (seg.b - seg.a), 0, 1) * (p.b - p.a);
+  }
+  function drag(value) {
+    if (!grab()) return;
+    $("seek").value = value;
+    S.t = K.clamp($("seek").value / 1000 * S.film.dur, 0, S.film.dur); tail = false; wake(); captions();
+    put($("nar-title").firstElementChild, S.film.chapters[chapter(S.t)][1][mode === "both" ? lang : mode] + " · " + N.clock(moment()));
+  }
+  function letGo(cancelled) {
+    if (!scrub) return;
+    const was = scrub.t; scrub = null;
+    body.classList.remove("peek"); $("nar-progress").classList.remove("dragging"); $("narration").classList.remove("seeking"); shown = "";
+    // a touch taken away by the system changes nothing
+    if (cancelled) { S.t = was; engine.release(); captions(); wake(); } else seek(S.t);
+  }
+  N.scrubber($("nar-progress"), { begin: grab, at: (x) => { if (scrub) drag((x - scrub.box.left - 7) / (scrub.box.width - 14) * 1000); }, end: letGo });
+  // the keyboard moves the range itself
+  $("seek").oninput = () => drag($("seek").value);
+  for (const n of ["change", "blur"]) $("seek").addEventListener(n, () => letGo());
+  const speed = N.speedMenu($("nar-rate"), {
+    rate: () => S.rate,
+    pick: (r) => { S.rate = r; store.set(N.RATE_KEY, String(r)); engine.setRate(r); wake(); },
+    words: () => ({ lang, speed: X().speed }),
+  });
   /* one finger turns, two fingers or the wheel move closer; a short tap shows or hides the buttons */
   const pts = new Map(); let gap = 0, moved = 0; const V = $("view");
   V.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; gap = 0; try { V.setPointerCapture(e.pointerId); } catch (_) {} });

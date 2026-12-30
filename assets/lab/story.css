@@ -13,22 +13,41 @@
 #narration.tight p.dim { display: none; }
 #nar-src { font-size: 12px; color: var(--mut); line-height: 1.4; }
 #narration #nar-src { margin-top: 4px; }
-#nar-progress { display: flex; gap: 4px; }
-#nar-progress button { flex: 1; min-width: 0; height: 44px; padding: 0; border-radius: 4px; position: relative; pointer-events: auto; }
-#nar-progress button:hover { background: none; }
-#nar-progress button::before, #nar-progress i { content: ""; position: absolute; left: 0; top: 50%; margin-top: -1.5px; height: 3px; border-radius: 2px; }
-#nar-progress button::before { right: 0; background: rgba(244,240,232,.24); }
-#nar-progress i { background: var(--gold); }
+/* SKY-233: the time line is one slider, 44 px to the finger; the thumb follows it at once */
+#nar-progress { display: flex; gap: 3px; position: relative; height: 44px; flex: none; pointer-events: auto; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+#nar-progress .seg { position: relative; flex: 1 1 0; min-width: 0; }
+#nar-progress .seg::before, #nar-progress .seg i { content: ""; position: absolute; left: 0; right: 0; top: 50%; margin-top: -1.5px; height: 3px; border-radius: 2px; }
+#nar-progress .seg::before { background: rgba(244,240,232,.24); }
+#nar-progress .seg i { background: var(--gold); transform-origin: left; transform: scaleX(0); }
+#nar-progress b { position: absolute; left: 0; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff3d6; box-shadow: 0 0 6px rgba(0,0,0,.6); pointer-events: none; }
+#nar-progress.dragging b { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
 #nar-bar { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 4px; }
 #nar-bar button { pointer-events: auto; flex: none; display: grid; place-items: center; padding: 0; width: 44px; height: 44px; border-radius: 50%; }
 #nar-bar #nar-pause { width: 52px; height: 52px; }
 #nar-pause svg { width: 30px; height: 30px; }
+#nar-bar #nar-rate { width: 48px; font-size: 13px; font-weight: 700; border-radius: 12px; font-variant-numeric: tabular-nums; }
+#nar-rates { position: fixed; z-index: 8; display: grid; gap: 2px; padding: 6px; border-radius: 16px; background: #0c0f18; box-shadow: 0 18px 48px rgba(0,0,0,.6); max-height: calc(100vh - 16px); overflow: auto; }
+#nar-rates button { min-width: 92px; min-height: 44px; font-variant-numeric: tabular-nums; }
+#nar-rates button[aria-checked="true"] { color: var(--gold); font-weight: 700; background: var(--fill); }
 #nar-bar #nar-lang { width: 58px; font-size: 13px; font-weight: 700; letter-spacing: .02em; border-radius: 12px; }
 #nar-pause:not([data-paused]) .i-play, #nar-pause[data-paused] .i-pause, #nar-mute:not([data-muted]) .i-off, #nar-mute[data-muted] .i-on { display: none; }
 #nar-src, #nar-bar { transition: opacity .25s ease, max-height .25s ease; max-height: 60px; overflow: hidden; flex: none; }
-body.full.idle #nar-src, body.full.idle #nar-bar { opacity: 0; max-height: 0; margin: 0; }
-body.full.idle #nar-bar button { pointer-events: none; }
-body.full.idle #nar-progress button { height: 8px; min-height: 0; pointer-events: none; }
+body.full.idle #nar-src, body.full.idle #nar-bar, body.full.peek #nar-src, body.full.peek #nar-bar { opacity: 0; max-height: 0; margin-top: 0; margin-bottom: 0; }
+body.full.idle #nar-bar button, body.full.peek #nar-bar button { pointer-events: none; }
+/* quiet: a thin line that still takes a finger, over the lowest 44 px */
+body.full.idle #nar-progress, body.full.peek #nar-progress { height: 8px; }
+body.full.idle #nar-progress::after, body.full.peek #nar-progress::after { content: ""; position: absolute; left: -8px; right: -8px; bottom: -6px; height: 44px; }
+body.full.idle:not(.peek) #nar-progress b { opacity: 0; }
+/* seven or eight buttons on a small phone: each stays 44 px wide, in one row */
+@media (max-width: 399px) {
+  #narration #nar-bar { width: auto; align-self: stretch; margin-left: -12px; margin-right: -12px; }
+  #nar-bar #nar-lang { width: 50px; }
+}
+@media (max-width: 359px) {
+  #nar-bar { gap: 0; }
+  #nar-bar #nar-pause { width: 48px; }
+  #nar-bar #nar-lang, #nar-bar #nar-rate { width: 44px; font-size: 12.5px; }
+}
 @media (orientation: portrait) {
   #narration.both { font-size: 16px; }
 }
@@ -38,6 +57,7 @@ body.full.idle #nar-progress button { height: 8px; min-height: 0; pointer-events
   #narration.both { font-size: 15px; }
   #narration.both > * { max-width: 48em; }
   #nar-cap { min-height: calc(1.42em + 22px); }
+  #nar-rates { grid-template-columns: repeat(3, 1fr); }
   #nar-bar #nar-pause { height: 48px; }
 }
 @media (min-width: 900px) and (min-height: 501px) {

@@ -5811,7 +5811,9 @@ async function voyagePage(browser, srv, size = { width: 384, height: 677 }, extr
   const page = await context.newPage(), errors = [];
   page.setDefaultTimeout(150000);
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // The page has no touch listeners of its own. Playwright's tap() cancels a touch that lands while the button is still
+  // covered and taps again; on a busy machine Chromium reports that as an error.
+  page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Ignored attempt to cancel a touchstart event")) errors.push(m.text()); });
   const base = srv.url.replace(/[^/]*$/, "");
   const open = async (query = "lang=vi") => { await page.goto(base + "starflight.html?" + query); await page.waitForSelector("#loading", { state: "hidden" }); };
   const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEPT);

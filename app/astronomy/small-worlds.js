@@ -127,18 +127,18 @@
   /* Great and well-watched comets: JPL's M1 and K1 miss them by many magnitudes (Hale-Bopp: 5 instead of -1), so near
      those visits a light curve m = M + 5 log delta + K log r is used, its M and K set so that the recorded peak comes
      out. The peaks are commonly quoted figures and sources differ by up to a magnitude (Hale-Bopp -0.7 to -1.8,
-     Hyakutake 0 to 0.4; Tsuchinshan-ATLAS about -4.9 on 9 October 2024 from Wikipedia and Astronomy.com). Those for
-     Halley are the plan's round figures, not checked against a source. fwd: its dust threw
+     Hyakutake 0 to 0.4; Tsuchinshan-ATLAS about -4.9 on 9 October 2024 from Wikipedia and Astronomy.com). Halley
+     in 1986: 2.1 to 2.4; in 1910 the sources disagree too much, so that peak shapes the curve but is not shown. fwd: its dust threw
      sunlight forward that month. Fields: perihelion JD, M, K, recorded peak, year, month. */
   const CURVES = {
-    "1P": [{ tp: 2418782, M: 4.6, K: 8, peak: 0, year: 1910, month: 5 }, { tp: 2446471, M: 3.1, K: 8, peak: 2.1, year: 1986, month: 3 }],
+    "1P": [{ tp: 2418782, M: 4.6, K: 8, peak: 0, year: 1910, month: 5, unsure: true }, { tp: 2446471, M: 3.1, K: 8, peak: 2.1, year: 1986, month: 3 }],
     "1995 O1": [{ tp: 2450540, M: -1.1, K: 7.5, peak: -0.8, year: 1997, month: 4 }],
     "1996 B2": [{ tp: 2450204, M: 4.8, K: 6, peak: 0, year: 1996, month: 3 }],
     "2020 F3": [{ tp: 2459034, M: 5.95, K: 10, peak: 0.9, year: 2020, month: 7 }],
     "2023 A3": [{ tp: 2460581, M: 5.27, K: 8, peak: -4.9, year: 2024, month: 10, fwd: true }],
   };
   const curveAt = (o, jd) => (CURVES[o.pdes] || []).find((c) => jd != null && Math.abs(jd - c.tp) < 300) || null;
-  const recorded = (o) => CURVES[o.pdes] || [];
+  const recorded = (o) => (CURVES[o.pdes] || []).filter((c) => !c.unsure);
   /* how much brighter dust looks against the light than from the side (Marcus 2007), as a factor; 1 at 90 degrees */
   function forward(cosScatter) {
     const lobe = (g) => Math.pow((1 + g * g) / (1 + g * g - 2 * g * cosScatter), 1.5);

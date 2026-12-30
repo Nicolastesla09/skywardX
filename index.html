@@ -7866,7 +7866,7 @@
           if (E && E.uniInvalidate) E.uniInvalidate(["galaxy", "local", "lani", "universe"]);   // same tick: no frame sees new items with old levels
           state.catReady.galaxies = true;
           const s = state.sys;
-          if (s.uniSel && !/^(moon|ast):/.test(String(s.uniSel.id))) {   // re-resolve the open card against the rebuilt items; a moon or asteroid card is not one of them (SKY-118)
+          if (s.uniSel && !/^(moon|ast|sw|XH):/.test(String(s.uniSel.id))) {   // re-resolve the open card against the rebuilt items; a moon, an asteroid, a comet (sw) or an exoplanet host (XH) is not one of them (SKY-118)
             const id = s.uniSel.id, f = CM.levelItems(s.level).find((x) => x.id === id) || ((CM.findGalaxy(id) || {}).item) || null;
             if (f) s.uniSel = f; else hideSysCard();
           }

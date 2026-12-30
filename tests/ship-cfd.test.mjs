@@ -57,8 +57,12 @@ test("baked cases: at entry a shock stands off the belly, closer the more the ga
   const { cases } = json("cfd.json");
   for (const id of ["entry-06", "entry-12", "entry-22"]) {
     const c = cases[id];
-    for (const [y, d] of c.standoff.slice(0, 3)) assert.ok(d > 0.6 && d < 3.5, `${id} y=${y}: ${d} m`);
-    assert.ok(c.ratio > 6, id + " equilibrium air packs more than the six of cold air");
+    // the density jump of cold air at the speed square to the shock; air that comes apart packs tighter than that
+    const M = c.mach * Math.sin((c.alpha * Math.PI) / 180), cold = (6 * M * M) / (M * M + 5);
+    assert.ok(c.ratio > 1.05 * cold && c.ratio < 20, `${id}: density jump ${c.ratio}, cold air ${cold}`);
+    // Billig's stand-off of a cylinder in cold air, scaled by the density jump; 20 % because the layer is only 2 to 4 cells thick
+    const expect = 4.5 * 0.386 * Math.exp(4.67 / (M * M)) * (cold / c.ratio), [y, d] = c.standoff[1];
+    assert.ok(Math.abs(d / expect - 1) < 0.2, `${id} y=${y}: ${d} m, expected ${expect} m`);
   }
   assert.ok(cases["entry-22"].standoff[1][1] < cases["entry-06"].standoff[1][1] * 1.1);
 });

@@ -429,3 +429,19 @@ test("journey: plain JSON under 64 KB, at most 400 entries and 500 characters", 
   for (const k of ["v", "id", "rev", "updated", "craft", "anchor", "local", "q", "target", "course", "visited", "log", "clocks"])
     assert.ok(k in data, k);
 });
+
+test("journey: a jump and a picture go into the log under the same limits as notes", () => {
+  const storage = store(), ship = world(), journey = open(storage, list, T0);
+  journey.save(ship, T0);
+  assert.equal(journey.record("jump", { id: "M31", vi: "Tiên Nữ", en: "Andromeda", extra: "x" }, T0 + 1), true);
+  journey.record("picture", { id: "earth", pic: "p".repeat(200), vi: "a".repeat(900) }, T0 + 2);
+  assert.equal(journey.record("event", { id: "made-up" }, T0 + 3), false);
+  const kept = JSON.parse(storage.getItem(KEY)).log;
+  assert.deepEqual(kept.map((e) => e.type), ["jump", "picture"]);
+  assert.equal(kept[0].extra, undefined);
+  assert.equal(kept[1].pic.length, 64);
+  assert.equal(kept[1].vi.length, 300);
+  for (let i = 0; i < 500; i++) journey.record("jump", { id: "M31" }, T0 + 10 + i);
+  assert.ok(journey.log.length <= 400);
+  assert.ok(Buffer.byteLength(storage.getItem(KEY)) < 64 * 1024);
+});

@@ -76,6 +76,30 @@ async function pictures(write,run){
   }finally{db.close()}
 }
 
+// A WebView inside the app drops a browser download without a word, so it is not counted as a way there.
+const native=()=>!!window.Capacitor?.isNativePlatform?.();
+// The same ways as the sky's photo (SKY-078): the phone's share sheet where it takes files, else a download.
+// "shared", "saved", "cancelled", or "no" when this device has neither.
+async function give(blob,name){
+  try{
+    const file=new File([blob],name,{type:blob.type});
+    if(navigator.share&&navigator.canShare?.({files:[file]})){
+      await navigator.share({files:[file],title:name});
+      return "shared";
+    }
+  }catch(e){if(e?.name==="AbortError")return "cancelled"}
+  if(native())return "no";
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);link.download=name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  return "saved";
+}
+const blobOf=url=>{
+  const [head,data]=url.split(",");
+  return new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:head.slice(5,head.indexOf(";"))});
+};
+
 export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
   const t=(vi,en)=>lang==="vi"?vi:en;
   const dialog=$("voyageLog"), words=$("noteText");
@@ -86,6 +110,10 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
   $("shoot").textContent=t("Chụp cảnh ngoài kính","Picture of the view");
   $("exportLog").textContent=t("Lưu ra tệp","Save to a file");
   $("importLog").textContent=t("Mở từ tệp","Open a file");
+  $("restorePrevious").textContent=t("Lấy lại hành trình trước","Restore the previous journey");
+  $("copyButton").textContent=t("Chép chữ","Copy the text");
+  $("copyText").setAttribute("aria-label",t("Chuyến đi dạng chữ","The journey as text"));
+  const BACKUP=KEY+"_before_import";
   function say(message){$("logStatus").textContent=message}
   function totals(){
     const c=journey.clocks;
@@ -128,13 +156,22 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
         const url=await pictures(false,store=>store.get(id));
         if(typeof url!=="string"||!PICTURE.test(url))continue;
         const image=new Image();image.src=url;image.alt=alt;row.append(image);
+        const keep=document.createElement("button");
+        keep.type="button";keep.textContent=t("Lưu ảnh","Save the picture");
+        keep.onclick=async()=>{
+          const how=await give(blobOf(url),"skywardx-voyage-"+id+(url.startsWith("data:image/png")?".png":url.startsWith("data:image/webp")?".webp":".jpg"));
+          say(how==="no"?t("Máy này không lưu được ảnh ra ngoài. Ảnh vẫn nằm trong nhật ký.","This device cannot save the picture elsewhere. It stays in the log."):
+            how==="saved"?t("Đã lưu ảnh.","Picture saved."):"");
+        };
+        row.append(keep);
       }catch{}
     }
   }
-  // Entries the journey has no call for (a jump, a picture) go onto the same list and are saved with it.
+  // A jump or a picture, after what led to it has been written.
   function add(type,extra){
     const b=here();
-    journey.log.push({type,at:Date.now(),id:b.id,vi:b.name.vi,en:b.name.en,...extra});
+    save();
+    journey.record(type,{id:b.id,vi:b.name.vi,en:b.name.en,...extra});
     return save();
   }
   $("noteForm").onsubmit=e=>{
@@ -163,13 +200,19 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
         const url=await pictures(false,store=>store.get(e.pic)).catch(()=>null);
         if(url)kept[e.pic]=url;
       }
-      const link=document.createElement("a");
-      link.href=URL.createObjectURL(new Blob([JSON.stringify({app:FILE_APP,v:1,journey:saved,pictures:kept})],{type:"application/json"}));
-      link.download="skywardx-voyage-"+new Date().toISOString().slice(0,10)+".json";
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),10000);
-      say(t("Đã lưu tệp chuyến đi.","Journey file saved."));
+      const out=JSON.stringify({app:FILE_APP,v:1,journey:saved,pictures:kept});
+      const how=await give(new Blob([out],{type:"application/json"}),"skywardx-voyage-"+new Date().toISOString().slice(0,10)+".json");
+      if(how==="no"){
+        // Last way: the journey as text, without the pictures, to keep somewhere and save as a .json file.
+        $("copyText").value=JSON.stringify({app:FILE_APP,v:1,journey:saved,pictures:{}});
+        $("copyBox").hidden=false;
+        say(t("Máy này không lưu được tệp. Hãy chép đoạn chữ dưới đây và giữ thành một tệp .json.","This device cannot save a file. Copy the text below and keep it as a .json file."));
+      } else say(how==="saved"?t("Đã lưu tệp chuyến đi.","Journey file saved."):how==="shared"?t("Đã gửi tệp chuyến đi.","Journey file shared."):"");
     }catch{say(t("Không lưu được tệp.","The file could not be saved."))}
+  };
+  $("copyButton").onclick=async()=>{
+    try{await navigator.clipboard.writeText($("copyText").value);say(t("Đã chép.","Copied."))}
+    catch{$("copyText").focus();$("copyText").select();say(t("Hãy bôi đen và chép bằng tay.","Select the text and copy it by hand."))}
   };
   $("importLog").onclick=()=>$("importFile").click();
   $("importFile").onchange=async()=>{
@@ -185,20 +228,36 @@ export function logbook({lang,list,journey,save,snapshot,replace,here,confirm}){
       text:t("Chuyến đi, nhật ký và đồng hồ trong tệp sẽ thay cho những gì đang có ở đây.","The journey, log and clocks in the file take the place of what is here."),
       keep:t("Giữ chuyến này","Keep this one"),leave:t("Thay bằng tệp","Use the file")},async()=>{
       try{
-        const now=Date.now(), old=localStorage.getItem(KEY);
-        let rev=read.journey.rev;
-        try{rev=Math.max(rev,JSON.parse(old).rev||0)}catch{}
-        const next={...read.journey,rev:rev+1,updated:now};
-        let out=JSON.stringify(next);
-        while(new TextEncoder().encode(out).length>MAX_SAVE&&next.log.length){next.log.shift();out=JSON.stringify(next)}
         for(const [id,url] of read.pictures)await pictures(true,store=>store.put(url,id)).catch(()=>{});
-        if(old)localStorage.setItem(KEY+"_before_import",old);
-        replace(()=>localStorage.setItem(KEY,out));
+        take(read.journey);
       }catch{show(t("Máy này không đủ chỗ để nhận chuyến đi.","Not enough room on this device for that journey."))}
+    });
+  };
+  // Put a journey in the place of the one here, which is set aside so that it can be fetched back.
+  function take(journey){
+    const now=Date.now(), old=localStorage.getItem(KEY);
+    let rev=journey.rev;
+    try{rev=Math.max(rev,JSON.parse(old).rev||0)}catch{}
+    const next={...journey,rev:rev+1,updated:now};
+    let out=JSON.stringify(next);
+    while(new TextEncoder().encode(out).length>MAX_SAVE&&next.log.length){next.log.shift();out=JSON.stringify(next)}
+    if(old)localStorage.setItem(BACKUP,old);
+    replace(()=>localStorage.setItem(KEY,out));
+  }
+  $("restorePrevious").onclick=()=>{
+    let kept;
+    try{kept=readFile(JSON.stringify({app:FILE_APP,v:1,journey:JSON.parse(localStorage.getItem(BACKUP))}),list).journey}
+    catch{say(t("Bản giữ lại không đọc được. Không có gì thay đổi.","The kept copy cannot be read. Nothing changed."));return}
+    confirm({title:t("Lấy lại hành trình trước?","Restore the previous journey?"),
+      text:t("Hành trình đang có sẽ được giữ lại thay chỗ, nên bạn vẫn đổi lại được.","The journey here now is kept in its place, so you can swap back."),
+      keep:t("Giữ chuyến này","Keep this one"),leave:t("Lấy lại","Restore")},()=>{
+      try{take(kept)}catch{show(t("Máy này không đủ chỗ để nhận chuyến đi.","Not enough room on this device for that journey."))}
     });
   };
   function show(message=""){
     say(message);
+    $("copyBox").hidden=true;
+    try{$("restorePrevious").hidden=!localStorage.getItem(BACKUP)}catch{$("restorePrevious").hidden=true}
     if(!dialog.open)dialog.showModal();
     draw();
   }

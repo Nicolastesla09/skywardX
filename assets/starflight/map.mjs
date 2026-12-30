@@ -124,36 +124,53 @@ export function chart(ship,lang,depart) {
     const dot=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
     ctx.fillStyle="#050c15";ctx.fillRect(0,0,w,h);
     ctx.font="11px 'Be Vietnam Pro', sans-serif";
+    points=shown.map(b=>({b,p:project(b)})).filter(({p})=>p[2]<=far*1.05);
+    const [dx,dy]=project(target);
+    // Words never cover each other or the dot of another place: what does not fit is left out.
+    const dots=[{of:target,box:[dx-9,dy-9,dx+9,dy+9]},{of:"ship",box:[cx-6,cy-7,cx+6,cy+6]},
+      ...points.filter(({b})=>b!==target).map(({b,p:[x,y]})=>({of:b,box:[x-3,y-3,x+3,y+3]}))];
+    // The caption in the corner is HTML over the picture: its place is taken too.
+    const note=$("scale");note.textContent=tr("Vòng tròn chia theo bậc mười lần","Rings step by powers of ten");
+    const boxes=[[note.offsetLeft,note.offsetTop,note.offsetLeft+note.offsetWidth,note.offsetTop+note.offsetHeight]];
+    const meets=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+    const fits=(box,own)=>box[0]>=1&&box[2]<=w-1&&box[1]>=1&&box[3]<=h-1&&
+      !boxes.some(o=>meets(box,o))&&!dots.some(d=>d.of!==own&&meets(box,d.box));
+    const words=[];
+    const label=(x,y,text,color,own,must)=>{
+      const size=ctx.measureText(text).width;
+      // right or left of the dot, above or below it
+      const places=[[x+7,y-4],[x-7-size,y-4],[x+7,y+13],[x-7-size,y+13],[x-size/2,y-11],[x-size/2,y+20]];
+      let at=places.find(([lx,ly])=>fits([lx,ly-10,lx+size,ly+3],own));
+      if(!at){
+        if(!must)return;
+        at=[Math.max(2,Math.min(w-size-2,x+7)),Math.max(12,Math.min(h-4,y-4))];
+      }
+      boxes.push([at[0],at[1]-10,at[0]+size,at[1]+3]);
+      words.push([text,at[0],at[1],color]);
+    };
+    const colour=b=>b.cloud?"#edafef":b.type==="planet"||b.type==="sun"?"#f3c97b":ship.visited.has(b.id)?"#79efd5":"#cfebff";
+    label(dx,dy,name(target),"#ffe3a0",target,true);
+    label(cx,cy,tr("Tàu","Ship"),"#92fff3","ship",true);
     ctx.strokeStyle="#90c5dc38";
     const decades=Math.log10(far/near), every=Math.max(1,Math.ceil(decades/3));
-    const boxes=[];
-    let lastY=1e9;
     for(let e=Math.ceil(Math.log10(near));e<=Math.log10(far);e+=every){
       const r=radius(10**e);
       ctx.beginPath();ctx.ellipse(cx,cy,r*wide,r,0,0,Math.PI*2);ctx.stroke();
-      if(lastY-(cy+r)>13||lastY===1e9){ctx.fillStyle="#8fb0c4";ctx.textAlign="center";const words=measure(10**e,lang),half=ctx.measureText(words).width/2;
-        ctx.fillText(words,cx,cy+r-3);boxes.push([cx-half,cy+r-13,cx+half,cy+r-1]);lastY=cy+r+26}
+      // the distance of a ring is written wherever on the ring there is room
+      const text=measure(10**e,lang),half=ctx.measureText(text).width/2;
+      for(const turn of [.5,1.5,.75,.25,1.25,1.75,.65,.35]){
+        const x=cx+Math.cos(turn*Math.PI)*r*wide,y=cy+Math.sin(turn*Math.PI)*r+3;
+        const box=[x-half,y-10,x+half,y+3];
+        if(fits(box)){boxes.push(box);words.push([text,x-half,y,"#8fb0c4"]);break}
+      }
     }
-    ctx.textAlign="left";
-    points=shown.map(b=>({b,p:project(b)})).filter(({p})=>p[2]<=far*1.05);
-    const label=(x,y,text,color,must)=>{
-      const size=ctx.measureText(text).width;
-      const lx=Math.max(3,Math.min(w-size-3,x+7)), ly=Math.max(11,Math.min(h-3,y-5));
-      const box=[lx,ly-10,lx+size,ly+2];
-      if(!must&&boxes.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))return;
-      boxes.push(box);
-      ctx.fillStyle=color;ctx.fillText(text,lx,ly);
-    };
-    const [dx,dy]=project(target);
     ctx.strokeStyle="#ffe3a0";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(dx,dy);ctx.stroke();ctx.setLineDash([]);
-    const colour=b=>b.cloud?"#edafef":b.type==="planet"||b.type==="sun"?"#f3c97b":ship.visited.has(b.id)?"#79efd5":"#cfebff";
     for(const {b,p:[x,y]} of points) dot(x,y,b===target?4:2.2,colour(b));
     ctx.strokeStyle="#ffd18a";ctx.beginPath();ctx.arc(dx,dy,8,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle="#92fff3";ctx.beginPath();ctx.moveTo(cx,cy-7);ctx.lineTo(cx+5,cy+5);ctx.lineTo(cx,cy+2);ctx.lineTo(cx-5,cy+5);ctx.fill();
-    label(dx,dy,name(target),"#ffe3a0",true);
-    label(cx,cy+16,tr("Tàu","Ship"),"#92fff3");
-    for(const {b,p:[x,y]} of points)if(b.level===steps[step][0]&&b!==target)label(x,y,name(b),colour(b));
-    $("scale").textContent=tr("Vòng tròn chia theo bậc mười lần","Rings step by powers of ten");
+    for(const {b,p:[x,y]} of points.filter(({b})=>b.level===steps[step][0]&&b!==target).sort((a,b)=>a.p[2]-b.p[2]))
+      label(x,y,name(b),colour(b),b,false);
+    for(const [text,x,y,color] of words){ctx.fillStyle=color;ctx.fillText(text,x,y)}
   }
   const vessel=$("vessel");
   vessel.setAttribute("aria-label",tr("Chọn tàu","Select ship"));

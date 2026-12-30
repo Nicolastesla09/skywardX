@@ -5854,6 +5854,8 @@ test("SKY-230: a compressed trip to Andromeda, the edge of the real voyage, and 
     await page.tap("#fly");
     await page.waitForSelector("#watch");
     assert.match(await page.innerText("#watchMode"), /Đi nén/);
+    await page.tap("#watchFold").catch(() => {});
+    await page.waitForFunction(() => /Sắp tới: .+, sau .+(giây|phút)/.test(document.getElementById("watchNext").textContent));
     await page.tap("#logButton");
     await page.fill("#noteText", "<b>Đêm đầu</b>");
     await page.tap("#noteAdd");
@@ -5882,6 +5884,12 @@ test("SKY-230: a compressed trip to Andromeda, the edge of the real voyage, and 
     await Promise.all([page.waitForEvent("load"), page.tap("#leaveYes")]);
     await page.waitForSelector("#loading", { state: "hidden" });
     assert.ok((await v.saved()).log.some((e) => e.text === "Từ máy kia"));
+    await page.tap("#logButton");
+    await page.tap("#restorePrevious");
+    await Promise.all([page.waitForEvent("load"), page.tap("#leaveYes")]);
+    await page.waitForSelector("#loading", { state: "hidden" });
+    assert.ok(!(await v.saved()).log.some((e) => e.text === "Từ máy kia"));
+    assert.ok((await v.saved()).log.some((e) => e.text === "<b>Đêm đầu</b>"));
     assert.deepEqual(v.errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
@@ -5943,6 +5951,12 @@ test("SKY-230: chart, watch and log on three screens without overlap, targets of
       }), selectors);
       await page.tap("#map");
       await page.tap('[data-id="Proxima Centauri"]');
+      if (width === 384) {
+        const share = await page.evaluate(() => document.getElementById("picture").offsetHeight / document.getElementById("atlas").offsetHeight);
+        assert.ok(share >= .4, "picture " + share);
+        const foot = await page.evaluate(() => document.getElementById("sail").getBoundingClientRect().bottom <= document.getElementById("atlas").getBoundingClientRect().bottom);
+        assert.ok(foot, "the main button is in the foot");
+      }
       assert.deepEqual(await free(['[data-level="neigh"]', "#atlas .close", "#stars", "#clouds", "#search", '[data-id="Proxima Centauri"]', "#sail", "#length", "#fly", "#jump", "#track", "#vessel"]), [], at + " chart");
       await page.tap("#sail");
       await page.waitForSelector("#watch");

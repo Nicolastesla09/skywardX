@@ -205,15 +205,14 @@ body:has(#tissue[open]) > :is(header,footer,.stick,#instruments,#bearing,#reticl
 /* SKY-230. The chart: seven steps, a logarithmic ruler, the list, then how to travel there. */
 input[type=search],textarea {user-select:text}
 select,textarea {font:inherit;font-size:14px;background:#102632;color:var(--ice);border-radius:10px;border:1px solid var(--edge);min-height:44px;padding:0 8px;min-width:0}
-#atlas[open] {display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,340px);grid-template-rows:auto minmax(0,1fr);
-  grid-template-areas:"head head" "chart route" "list route";height:min(94dvh,760px);overflow:hidden}
+#atlas[open] {display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,340px);grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"head head" "chart route" "chart more" "list more";height:min(94dvh,760px);overflow:hidden}
 .atlas-head {grid-area:head;min-width:0}
 #steps {display:flex;gap:4px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:thin}
 #steps button {flex:none;padding:0 10px;font-size:13px;min-height:44px}
 #steps button[aria-pressed=true] {border-color:var(--ice)}
-.layout {display:contents}
-.layout section {grid-area:chart;position:relative;min-height:0;background:#050c15;border-radius:13px;overflow:hidden}
-#atlas[open] {grid-template-rows:auto minmax(0,1.1fr) minmax(0,1fr)}
+#chartList {display:contents}
+#picture {grid-area:chart;position:relative;min-height:0;background:#050c15;border-radius:13px;overflow:hidden}
 #chart {width:100%;height:100%;position:absolute;cursor:crosshair;touch-action:none}
 #scale {position:absolute;bottom:4px;left:8px;color:#8fa8bd;pointer-events:none;font-size:10px}
 aside {grid-area:list;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0;min-width:0}
@@ -225,6 +224,8 @@ aside {grid-area:list;display:grid;grid-template-columns:auto minmax(0,1fr);grid
 #targets small {flex-shrink:0;color:#afc5d8}
 #route {grid-area:route;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
 #route>* {flex-shrink:0}
+#more {grid-area:more;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+#more>* {flex-shrink:0}
 .dest strong {font-size:18px;font-weight:600}
 .dest small {margin-top:2px}
 #facts {display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:14px;line-height:1.35}
@@ -239,28 +240,33 @@ aside {grid-area:list;display:grid;grid-template-columns:auto minmax(0,1fr);grid
 #estimate {font-size:12px;color:#c9dce3;line-height:1.4}
 #fiction {font-size:11px;color:#a9bccb;line-height:1.45;margin:0}
 @media(max-width:640px) {
-  #atlas[open] {width:96vw;padding:8px;gap:6px;overflow:auto;height:min(96dvh,780px);max-height:96dvh;
-    grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "chart" "list" "route";grid-template-rows:auto 132px minmax(190px,1fr) auto;align-content:start}
-  .atlas-head {flex-wrap:wrap;gap:4px}
-  .atlas-head h1 {flex:1}
-  .atlas-head .close {order:1;min-height:44px}
-  #steps {order:2;flex-basis:100%}
-  #route {overflow:visible;gap:6px}
+  /* The picture takes two fifths, the chosen place and its button stay at the foot, the list scrolls between. */
+  #atlas[open] {width:96vw;padding:6px 8px;gap:6px;height:98dvh;max-height:98dvh;
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "chart" "list" "route";grid-template-rows:auto 41% minmax(0,1fr) auto}
+  .atlas-head h1 {display:none}
+  .atlas-head .close {min-height:44px}
+  #chartList {grid-area:list;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;overscroll-behavior:contain}
+  aside {flex:0 0 max(150px,calc(100% - 50px))}
+  #more {overflow:visible;gap:6px}
+  #route {overflow:visible;gap:4px;border-top:1px solid var(--edge);padding-top:4px}
   .dest {display:flex;align-items:baseline;gap:8px}
   .dest strong {font-size:16px}
-  #facts {font-size:13px;gap:3px 8px}
+  #facts {font-size:12px;line-height:1.3;gap:2px 8px}
+  #facts small {font-size:10px}
+  #sail {min-height:44px}
   #fiction {font-size:10px}
   #ways button {padding:0 8px}
 }
 @media(max-height:500px) {
   #atlas[open] {width:98vw;height:98dvh;max-height:98dvh;padding:6px 8px;gap:6px;
-    grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:"head head head" "chart list route";grid-template-rows:auto minmax(0,1fr)}
+    grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:"head head head" "chart list route" "chart list more";grid-template-rows:auto auto minmax(0,1fr)}
   .atlas-head h1 {display:none}
   aside {grid-template-rows:auto auto minmax(0,1fr)}
   .tabs,#search {grid-column:1/-1}
   .tabs button {flex:1;min-height:44px}
   #search {min-height:44px}
-  #route {gap:5px}
+  #route {gap:4px;overflow:visible}
+  #more {gap:5px}
   .dest strong {font-size:15px}
   #facts {font-size:12px;gap:2px 8px}
   #sail {min-height:44px;font-size:14px}
@@ -329,6 +335,10 @@ footer button {white-space:nowrap}
 #noteForm {display:flex;gap:6px;margin-bottom:8px}
 #noteText {flex:1;padding:8px;resize:vertical;font-size:16px}
 .log-tools button {font-size:13px;padding:0 8px}
+#restorePrevious {width:100%;margin-top:8px;font-size:13px}
+#copyBox textarea {width:100%;font-size:12px;user-select:text}
+#copyBox button {width:100%}
+#entries button {margin-top:6px;font-size:13px}
 #logStatus {color:var(--gold);margin:6px 0;min-height:1em}
 #entries {list-style:none;padding:0;margin:0}
 #entries li {border-top:1px solid var(--edge);padding:8px 0}

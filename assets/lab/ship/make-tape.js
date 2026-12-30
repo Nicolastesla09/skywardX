@@ -110,7 +110,7 @@
       },
       view() {
         if (o.view === "far") return { at: [0, 1.05, -0.4], dist: 5.2, yaw: 0.5, pitch: 0.34, fov: 36, floor: 0.2, min: 2.5, max: 9 };
-        return { at: [state.x * 0.92, AY + R - 0.05, 0.03], dist: 1.35, yaw: 0.5, pitch: 0.66, fov: 34, floor: 0.2, min: 0.5, max: 6 };
+        return { at: [env.calm ? 0 : state.x * 0.92, AY + R - 0.05, 0.03], dist: env.calm ? 2.9 : 1.35, yaw: 0.5, pitch: 0.66, fov: 34, floor: 0.2, min: 0.5, max: 6 };
       },
       dof(p, cam) { return o.view === "far" ? { focus: cam.dist, range: 1, amount: 0.005 } : { focus: cam.dist, range: 0.28, amount: 0.01 }; },
       labels: () => {

@@ -39,6 +39,17 @@
 
   const LIGHTS = `
     uniform vec3 uKey, uKeyC, uP[4], uPC[4]; uniform float uAmb;
+    float gAniso = 0.;   /* how far fine sheet marks draw reflections out, up and down */
+    float hline(float v){ return fract(sin(v * 91.345) * 47453.7) - .5; }
+    /* cold rolled, brushed stainless: marks under a millimetre (gone once finer than the pixels), thin sheet's slow swells */
+    void satin(float along, float across, inout vec3 albedo, inout float rough, inout vec3 N){
+      float u = across / .0006 + along * .35, keep = 1. - smoothstep(.3, .9, fwidth(u));
+      float line = mix(hline(floor(u)), hline(floor(u) + 1.), smoothstep(0., 1., fract(u))) * keep;
+      float cloud = texture(uN, vec3(along * .3, across * .7, .37)).r - .5;
+      albedo *= 1. + .035 * line + .03 * cloud; rough = .33 + .03 * line + .03 * cloud;
+      N = normalize(N + (texture(uN, vec3(along * .19, across * .31, .21)).rgb - .5) * .04);
+      gAniso = .22;
+    }
     float ggx(vec3 N, vec3 V, vec3 L, float rough){ vec3 H = normalize(L + V); float a = max(rough * rough, .012), nh = max(dot(N, H), 0.), nl = max(dot(N, L), 0.), nv = max(dot(N, V), .05), a2 = a * a, q = nh * nh * (a2 - 1.) + 1.;
       return a2 / (3.14159 * q * q) * nl / (4. * (nv * (1. - a * .5) + a * .5) * (nl * (1. - a * .5) + a * .5) + 1e-4); }
     vec3 shade(vec3 albedo, float rough, float metal, vec3 N, vec3 V, vec3 W, float ao){
@@ -46,7 +57,12 @@
       float nv = max(dot(N, V), 0.); vec3 F = F0 + (max(vec3(1. - rough), F0) - F0) * pow(1. - nv, 5.);
       vec3 R = reflect(-V, N); float so = clamp(pow(nv + ao, 2.) - 1. + ao, 0., 1.);
       vec3 c = dif * (env(N, 1.) * 1.5 + vec3(.05, .046, .042) * (1. - .4 * N.y)) * ao * uAmb;
-      c += env(R, rough) * F * so * uAmb;
+      vec3 seen = env(R, rough);
+      if (gAniso > 0.) {
+        vec3 along = normalize(vec3(1e-4, 1., 0.) - N * N.y); seen *= .2;
+        for (int k = -2; k <= 2; k++) if (k != 0) seen += env(reflect(-V, normalize(N + along * (float(k) * gAniso * .5))), rough) * .2;
+      }
+      c += seen * F * so * uAmb;
       vec3 F1 = F0 + (1. - F0) * .02;
       c += (dif * max(dot(N, uKey), 0.) * .318 + F1 * ggx(N, V, uKey, rough)) * uKeyC * mix(1., ao, .5);
       for (int i = 0; i < 4; i++) { vec3 D = uP[i] - W; float d2 = dot(D, D); if (dot(uPC[i], uPC[i]) < 1e-10) continue; vec3 L = D * inversesqrt(d2 + 1e-8);
@@ -61,8 +77,8 @@
       base = mix(base, vec3(.62, .44, .16), smoothstep(560., 650., peak));
       base = mix(base, vec3(.34, .17, .10), smoothstep(690., 760., peak));
       base = mix(base, vec3(.19, .09, .24), smoothstep(770., 830., peak));
-      base = mix(base, vec3(.07, .16, .40), smoothstep(840., 920., peak));
-      return mix(base, vec3(.20, .21, .23), smoothstep(1050., 1400., peak)); }`;
+      base = mix(base, vec3(.06, .15, .42), smoothstep(830., 880., peak));
+      return mix(base, vec3(.23, .235, .245), smoothstep(930., 1040., peak)); }`;
 
   const SURF = {
     plain: 0, paint: 1, brushed: 2, floor: 3, powder: 4, carbon: 5, cast: 6,
@@ -306,5 +322,33 @@
     return { c, g: c.getContext("2d"), t };
   }
 
-  M.lib = { V3, ENV, LIGHTS, HEAT, rig, light, mat, paint, PAL, withAo, loadModels, floor, sparks, smoke, flare, screen, instanced, seeds, HASH };
+  /* what a mill and a fitter leave on the sheet: the maker's ink stencil (made up) and chalk, 4 m along by 1.83 m up */
+  let marked = null;
+  function marks() {
+    if (marked) return marked;
+    const s = screen(2048, 1024), g = s.g;
+    g.fillStyle = "#000"; g.fillRect(0, 0, 2048, 1024);
+    g.save(); g.scale(2048 / 4, 1024 / 1.83); g.lineCap = "round";
+    const text = (t, x, y, size, col, font) => { g.save(); g.translate(x, y); g.scale(size / 100, size / 100); g.fillStyle = col; g.font = font || "bold 100px monospace"; g.fillText(t, 0, 0); g.restore(); };
+    for (const x of [0.25, 2.3]) { text("304L  4.0 x 1830  HEAT 71-204", x, 0.62, 0.055, "#00ff00"); text("ROLLING DIRECTION  >>>", x + 0.2, 1.37, 0.045, "#00ff00"); }
+    g.strokeStyle = "#ff0000"; g.lineWidth = 0.008;
+    text("R-02 / A", 1.35, 0.98, 0.14, "#ff0000", "italic 100px cursive");
+    text("OK  12", 3.25, 0.5, 0.09, "#ff0000", "italic 100px cursive");
+    g.beginPath(); g.ellipse(3.37, 0.47, 0.19, 0.1, 0.1, 0, 6.1); g.stroke();
+    g.beginPath(); g.moveTo(1.1, 1.14); g.lineTo(1.9, 1.12); g.moveTo(1.82, 1.08); g.lineTo(1.9, 1.12); g.lineTo(1.82, 1.17); g.stroke();
+    for (let x = 0.05; x < 4; x += 0.5) { g.beginPath(); g.moveTo(x, 1.7); g.lineTo(x + 0.01, 1.77); g.stroke(); }
+    g.restore();
+    s.t.wrapS = T.RepeatWrapping;
+    return (marked = s.t);
+  }
+  const MARKS = `
+    uniform sampler2D uMarks;
+    /* m: metres along the sheet, h: metres up it */
+    void marks(float m, float h, inout vec3 albedo, inout float rough, inout float metal){
+      vec3 k = texture(uMarks, vec2(m / 4., h / 1.83)).rgb; float dust = .45 + .9 * texture(uN, vec3(m * 6., h * 6., .4)).b;
+      float chalk = clamp(k.r * dust, 0., 1.), ink = k.g * clamp(dust + .2, 0., 1.);
+      albedo = mix(albedo, vec3(.03, .035, .06), ink * .85); albedo = mix(albedo, vec3(.72, .72, .68), chalk * .85);
+      metal *= 1. - .8 * max(ink, chalk); rough = mix(rough, .75, max(ink, chalk)); }`;
+
+  M.lib = { marks, MARKS, V3, ENV, LIGHTS, HEAT, rig, light, mat, paint, PAL, withAo, loadModels, floor, sparks, smoke, flare, screen, instanced, seeds, HASH };
 })();

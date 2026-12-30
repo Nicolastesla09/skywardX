@@ -19,7 +19,7 @@
     const hall2 = make("hall", "all", G); hall2.position.set(-11, 0, 3); hall2.rotation.y = Math.PI / 2; back.add(hall2);
 
     /* ---- the strip ---- */
-    const U = { uF: { value: 8 }, uTurn: { value: 0 }, uHead: { value: 3 }, uSpeed: { value: 0.1 }, uT: { value: 4 }, uKink: { value: 0.1 }, uTig: { value: 0 } };
+    const U = { uF: { value: 8 }, uTurn: { value: 0 }, uHead: { value: 3 }, uSpeed: { value: 0.1 }, uT: { value: 4 }, uKink: { value: 0.1 }, uTig: { value: 0 }, uMarks: { value: env.lib.marks() } };
     const stripMat = mat({
       rig: G, color: [0.44, 0.43, 0.41], rough: 0.3, metal: 1, side: T.DoubleSide, uniforms: U,
       vhead: "uniform float uF, uTurn, uKink, uT; out float vM, vY, vKind;",
@@ -35,13 +35,10 @@
         float slope = -2. * s / .045 * uKink * exp(-s * s / .045) * step(uTurn, .001);
         if (abs(s) < .8) Nn = normalize(Nn + vec3(-slope, 0., 0.));
         p = P; n = normal.y != 0. ? vec3(0., normal.y, 0.) : Nn * normal.z;`,
-      head: "uniform float uF, uHead, uSpeed, uTig; in float vM, vY, vKind;",
+      head: "uniform float uF, uHead, uSpeed, uTig; in float vM, vY, vKind;" + env.lib.MARKS,
       frag: `if (vM > uF + ${(-COILX + 1.4).toFixed(2)}) discard;
-        vec3 sq = vec3(vM * .9, vY * 38., vM * .3);
-        float brush = texture(uN, sq * .9).b, mill = fbm(vec3(vM * .35, vY * .55, .3)), can = texture(uN, vec3(vM * .16, vY * .22, .7)).r;
-        albedo *= .82 + .2 * brush + .2 * mill; rough = clamp(rough + (brush - .5) * .2 + (mill - .5) * .25, .1, .8);
-        /* thin sheet is never flat: slow swells */
-        N = normalize(N + (texture(uN, vec3(vM * .21, vY * .33, .21)).rgb - .5) * .075);
+        satin(vM, vY, albedo, rough, N);
+        if (vKind < .5 && !gl_FrontFacing) marks(-vM, vY - ${Y0}, albedo, rough, metal);
         float d = min(vM, ${LEN.toFixed(4)} - vM);                        /* metres from the seam */
         if (d < .09 && vKind < .5 && uHead < ${(Y0 + H + 0.05).toFixed(2)}) {
           float wob = (texture(uN, vec3(vY * 3., d * 9., .4)).r - .5) * .006;
@@ -117,7 +114,7 @@
 
     const state = { phase: "roll", F: 6, head: 3 };
     const P = {
-      back, expo: 0.95, bloom: 0.05, dur: 46,
+      back, expo: 0.84, bloom: 0.015, grade: { sat: 1.06, lift: [0, 0, 0] }, dur: 46,
       update(p, dt, t) {
         const fed = p < 0.55 ? 5.2 + (LEN - 5.2) * sm(0, 0.55, p) : LEN;
         const turn = SEAM * sm(0.56, 0.66, p);
@@ -150,11 +147,13 @@
       },
       view(p) {
         if (o.view === "far") return { at: [-0.7, 0.8, 0.9], dist: 15.5, yaw: 0.34, pitch: 0.42, fov: 36, floor: 0.3, min: 6, max: 30 };
+        if (env.calm) return p < 0.6 ? { at: [-0.5, 1.0, R - 0.9], dist: 7.2, yaw: 0.35, pitch: 0.42, fov: 36, floor: 0.25, min: 1.5, max: 22 }
+          : { at: [sx, 1.15, sz], dist: 2.9, yaw: SEAM + 0.62, pitch: 0.18, fov: 36, floor: 0.25, min: 0.6, max: 12 };
         if (p < 0.6) return { at: [-0.5, 1.0, R - 0.9], dist: 7.2, yaw: 0.22 + 0.25 * sm(0, 0.55, p), pitch: 0.42, fov: 36, floor: 0.25, min: 1.5, max: 22 };
         const k = sm(0.6, 0.68, p), y = state.head, a0 = [-0.5, 1.0, R - 0.9];
         return { at: [a0[0] + (sx - a0[0]) * k, a0[1] + (Math.min(1.9, Math.max(0.45, y + 0.13)) - a0[1]) * k, a0[2] + (sz - a0[2]) * k], dist: 7.2 - 6.25 * k, yaw: 0.47 + (SEAM + 0.62 - 0.47) * k, pitch: 0.42 - 0.24 * k, fov: 34, floor: 0.12, min: 0.45, max: 14 };
       },
-      dof(p, cam) { return { focus: cam.dist, range: cam.dist * (cam.dist < 2 ? 0.14 : 0.3), amount: cam.dist < 2 ? 0.013 : 0.007 }; },
+      dof(p, cam) { return { focus: cam.dist, range: cam.dist * (cam.dist < 2 ? 0.14 : 0.3), amount: cam.dist < 2 ? 0.006 : 0.004 }; },
       labels: (p) => {
         const at = (x, y, z, s, b) => { const l = pool[b]; l[0].set(x, y, z); l[2] = s; return l; };
         if (o.view === "far") return [at(COILX, 2.2, R + COILR, L("Cuộn thép", "Steel coil"), 0), at(0, 2.7, R, L("Ba con lăn", "Three rolls"), 1), at(-R * 0.8, 2.2, -R * 0.6, L("Vòng 9 m", "9 m ring"), 2)];

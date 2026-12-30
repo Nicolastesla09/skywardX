@@ -110,26 +110,31 @@ test("make: baked models are within the weight allowed and every chunk lies insi
   assert.ok(chunks > 30, "chunks " + chunks);
 });
 
+/* what the lab hands to a station, reading the real data files */
+function kit() {
+  const data = new URL("../assets/lab/ship/data/", import.meta.url);
+  return {
+    K: { ...globalThis.FilmKit, tier: 1 },
+    ctx: { lang: () => "vi", cut() {}, refresh() {} },
+    bin: async (f) => { const b = readFileSync(new URL(f, data)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); },
+    json: async (f) => JSON.parse(readFileSync(new URL(f, data))),
+  };
+}
+
 /* the station itself, headless: a stand-in for the film kit and the page, the real models and the real processes */
 async function station(search) {
   const g = globalThis;
   g.window = g;
   g.THREE = require("../assets/vendor/three.min.js");
   const ink = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => ((o[k] = v), true) });
-  g.document = { querySelector: () => ({}), createElement: () => ({ getContext: () => ink }) };
+  g.document = { querySelector: () => ({}), getElementById: () => null, body: { appendChild() {} }, createElement: () => ({ getContext: () => ink, setAttribute() {}, remove() {}, style: {} }) };
   g.location = { search };
   g.innerWidth = 1366; g.innerHeight = 768;
   g.matchMedia = () => ({ matches: false });
   g.FilmKit = { NOISE: "", noiseBlock: () => null, rng: (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, mat: (o) => new g.THREE.ShaderMaterial(o) };
   for (const f of ["make-phys", "make-lib", "make-print", "make-ring", "make-mill", "make-stack", "make-weld", "make-tape", "make-test", "make"]) require("../assets/lab/ship/" + f + ".js");
   g.ShipMakePhys = P; // in node make-phys.js hands itself to require, not to window
-  const data = new URL("../assets/lab/ship/data/", import.meta.url);
-  const st = g.ShipStations.make.build({
-    K: { ...g.FilmKit, tier: 1 },
-    ctx: { lang: () => "vi", cut() {}, refresh() {} },
-    bin: async (f) => { const b = readFileSync(new URL(f, data)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); },
-    json: async (f) => JSON.parse(readFileSync(new URL(f, data))),
-  });
+  const st = g.ShipStations.make.build(kit());
   await st.ready;
   return st;
 }
@@ -158,4 +163,18 @@ test("make: clock and numbers belong to the shown moment before any frame, while
   assert.match(bar().fmt(), /ép [1-9]\d* %/);
   pick().set("fsw"); bar().set(200); const a = bar().fmt(); bar().set(700);
   assert.notEqual(bar().fmt(), a, "follows the drag");
+});
+
+test("make: with reduced motion asked for, the eye does not follow the tool, the head or the torch", async () => {
+  globalThis.matchMedia = () => ({ matches: true });
+  const st = globalThis.ShipStations.make.build(kit());
+  await st.ready;
+  const bar = () => st.controls().find((c) => c.type === "range" && c.max === 1000);
+  const eye = (p, t) => { let v; bar().set(p); st.frame(0.016, t, (c) => { v = c; }, null); return JSON.stringify([v.at, v.dist, v.yaw, v.pitch]); };
+  const pick = () => st.controls().find((c) => c.type === "opts" && c.options.some((o) => o[0] === "fsw"));
+  // each pair lies inside one phase of its process, where the tool travels and the picture must not
+  for (const [id, a, b] of [["mill", 200, 800], ["fsw", 200, 800], ["waam", 200, 800], ["tape", 200, 800], ["stack", 250, 450], ["stack", 650, 900], ["ring", 100, 500], ["ring", 700, 950], ["dome", 650, 900], ["test", 50, 250]]) {
+    pick().set(id);
+    assert.equal(eye(a, 1), eye(b, 9), id + " " + a + " " + b);
+  }
 });

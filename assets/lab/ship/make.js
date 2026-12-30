@@ -41,6 +41,7 @@
       if (cur && key !== done) { done = key; cur.update(st.p, 0, clockT); }
     }
     function show(id, p) {
+      if (cur && cur.hide && id !== st.proc) cur.hide();
       st.proc = id; cur = proc(id);
       if (p != null) st.p = p;
       if (shown) kit.ctx.cut();
@@ -89,7 +90,7 @@
       get expo() { return cur ? cur.expo : 1; }, get bloom() { return cur ? cur.bloom : 0.06; }, get dof() { return cur && cur._dof; },
       get grade() { return cur && cur.grade || { sat: 1.04, lift: [0.004, 0.006, 0.012] }; }, shutter: 0.4,
       labels: [],
-      enter() {}, leave() {},
+      enter() {}, leave() { if (cur && cur.hide) cur.hide(); done = null; },
       frame(dt, t, view, eye) {
         if (!cur) { view({ at: [0, 0, 0], dist: 5, yaw: 0, pitch: 0.3, fov: 40, min: 1, max: 20 }); return; }
         if (st.playing) { st.p += dt / cur.dur; if (st.p >= 1) { st.p = st.chapterEnd ? 1 : 0; if (st.chapterEnd) st.playing = false; } }

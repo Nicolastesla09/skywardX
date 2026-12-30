@@ -9,6 +9,54 @@
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
   /* ============================================================== friction stir ============================== */
+  /* the tool, turning about y, shoulder face at y = 0: threaded pin, shoulder, turned grooves, clamp collar with screws */
+  function stirTool(env, G, RS) {
+    const { mat, withAo } = env.lib, group = new T.Group();
+    const steel = mat({
+      rig: G, color: [0.27, 0.27, 0.28], rough: 0.3, metal: 1, side: T.DoubleSide,
+      frag: `float a = atan(vO.z, vO.x), k = 1. - smoothstep(.25, .7, fwidth(vO.y / .0011));
+        float turn = sin((vO.y / .0011 + .22 * sin(a) + a / 6.2831853) * 6.2831853) * k;      /* lathe marks, a shade out of true */
+        float smear = fbm(vec3(cos(a) * 3., vO.y * 160., sin(a) * 3.));
+        albedo *= .9 + .12 * turn + .3 * (smear - .5); rough = clamp(.3 + .07 * turn + .2 * (smear - .5), .14, .6);
+        float scribe = 1. - smoothstep(.03, .07, abs(a - 1.2)); if (vO.y > .012) albedo = mix(albedo, vec3(.75), scribe * .7);   /* a witness line */
+        N = normalize(N + vec3(0., turn * .12, 0.));`,
+    });
+    const lathe = (pts, m) => {
+      for (let i = 1; i < pts.length; i++) {
+        const g = new T.LatheGeometry([new T.Vector2(...pts[i - 1]), new T.Vector2(...pts[i])], 64);
+        const mesh = new T.Mesh(withAo(g), m || steel); mesh.frustumCulled = false; group.add(mesh);
+      }
+    };
+    lathe([[0.0001, 0.0004], [RS - 0.0012, 0], [RS, 0.0012], [RS, 0.006], [RS - 0.0012, 0.0068], [RS - 0.0012, 0.0086], [RS, 0.0094], [RS, 0.0135],
+      [RS - 0.0012, 0.0143], [RS - 0.0012, 0.0161], [RS, 0.0169], [RS, 0.022], [0.0185, 0.028], [0.0185, 0.036], [0.025, 0.036], [0.026, 0.037], [0.026, 0.054], [0.025, 0.055], [0.019, 0.055], [0.019, 0.075], [0.0001, 0.075]]);
+    const dark = mat({ rig: G, color: [0.05, 0.05, 0.055], rough: 0.35, metal: 0.9 });
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU + 0.4;
+      for (const [r, h, x, m] of [[0.0043, 0.0024, 0.0268, steel], [0.0022, 0.0026, 0.0274, dark]]) {
+        const s = new T.Mesh(withAo(new T.CylinderGeometry(r, r, h, x > 0.027 ? 6 : 20)), m);
+        s.position.set(Math.cos(a) * x, 0.0455, Math.sin(a) * x); s.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(Math.cos(a), 0, Math.sin(a))); group.add(s);
+      }
+    }
+    /* aluminium wiped on to the shoulder's rim: the thin bright line where it rides on the plate */
+    lathe([[RS - 0.0006, -0.00005], [RS + 0.00015, 0.00025], [RS, 0.0007]], mat({ rig: G, color: [0.7, 0.72, 0.74], rough: 0.35, metal: 1, side: T.DoubleSide }));
+    /* the pin: a left hand thread on a taper, cut as one surface */
+    {
+      const na = 48, ny = 90, pos = [], idx = [];
+      for (let j = 0; j <= ny; j++) {
+        const y = -0.0076 + 0.0078 * j / ny;
+        for (let i = 0; i <= na; i++) {
+          const a = i / na * TAU, f = (y / 0.0014 - i / na) % 1, tooth = Math.min(1, Math.abs(((f + 1) % 1) - 0.5) * 2.6);
+          const r = j === 0 ? 0.0001 : (0.0038 + 0.0022 * (y + 0.0076) / 0.0076) + 0.0009 * (tooth - 0.6);
+          pos.push(r * Math.cos(a), y, r * Math.sin(a));
+        }
+      }
+      for (let j = 0; j < ny; j++) for (let i = 0; i < na; i++) { const a = j * (na + 1) + i, b = a + na + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const mesh = new T.Mesh(withAo(g), steel); mesh.frustumCulled = false; group.add(mesh);
+    }
+    return group;
+  }
+
   M.proc.fsw = function (env) {
     const { lib, make } = env, { V3, rig, light, mat, floor, sparks, withAo } = lib;
     const o = { rpm: 400, v: 300, fast: 1, view: "work" };
@@ -18,12 +66,13 @@
     const hall = make("hall", "all", G); hall.position.set(0, -0.9, 2); hall.scale.setScalar(0.8); back.add(hall);
     back.add(make("fsw", "bed", G));
     const legs = new T.Mesh(withAo(new T.BoxGeometry(1.8, 0.56, 0.6)), lib.paint("paint_dark", G)); legs.position.y = -0.62; back.add(legs);
-    const U = { uX: { value: X0 }, uPitch: { value: 0.00075 }, uDown: { value: 0 }, uEnd: { value: 0 } };
+    const U = { uX: { value: X0 }, uPitch: { value: 0.00075 }, uDown: { value: 0 }, uEnd: { value: 0 }, uCut: { value: 0 } };
     const plateMat = mat({
       rig: G, color: [0.45, 0.46, 0.47], rough: 0.4, metal: 1, uniforms: U,
-      head: "uniform float uX, uPitch, uDown, uEnd;",
-      frag: `float roll = texture(uN, vec3(vW.x * 1.6, vW.z * 55., .4)).b, st = fbm(vW * 9.);
-        albedo *= .86 + .2 * roll + .05 * st; rough += (st - .5) * .07 + (roll - .5) * .08;
+      head: "uniform float uX, uPitch, uDown, uEnd, uCut;",
+      frag: `if (uCut > .5 && vW.x > uX) discard;
+        float roll = texture(uN, vec3(vW.x * 1.6, vW.z * 55., .4)).b, st = fbm(vW * 9.);
+        albedo *= .91 + .1 * roll + .05 * st; rough += (st - .5) * .07 + (roll - .5) * .04;
         if (vW.y > -.0005) {
           float z = vW.z, az = abs(z);
           if (az < .00045 && !(vW.x < uX && vW.x > ${X0} && uDown > 0.)) { albedo *= .18; rough = .7; }                  /* the butt joint, still open ahead */
@@ -35,8 +84,8 @@
               float ph = min(vW.x + c, uX + c) / uPitch, keep = 1. - smoothstep(.3, .65, fwidth((vW.x + c) / uPitch));
               float f = fract(ph), ridge = (smoothstep(.0, .7, f) - smoothstep(.7, 1., f) - .5) * keep;
               vec2 dir = normalize(vec2(c, z));
-              N = normalize(N + vec3(dir.x, 0., dir.y) * ridge * .13);
-              albedo = vec3(.50, .51, .53) * (1. + .08 * ridge + .10 * (st - .5)); rough = .44 + .02 * ridge;
+              N = normalize(N + vec3(dir.x, 0., dir.y) * ridge * .2);
+              albedo = vec3(.50, .51, .53) * (1. + .2 * ridge + .10 * (st - .5)); rough = .44 + .02 * ridge;
               albedo *= 1. - .3 * smoothstep(${RS * 0.86}, ${RS}, az);
               ao *= 1. - .22 * smoothstep(${RS * 0.8}, ${RS}, az);
             }
@@ -59,17 +108,43 @@
       mesh.frustumCulled = false; return { mesh, g, per: m * 6, n };
     })();
     back.add(flash.mesh);
-    const tool = make("fsw", "tool", G), head = make("fsw", "head", G); back.add(tool, head);
+    const tool = stirTool(env, G, RS), head = make("fsw", "head", G); back.add(tool, head);
+    /* the cut face across the joint, polished and etched, at the tool's axis */
+    const cutU = { uX: U.uX };
+    const face = new T.Mesh(withAo(new T.PlaneGeometry(0.498, TH)), mat({
+      rig: G, color: [0.02, 0.02, 0.022], rough: 0.8, metal: 0, uniforms: cutU,
+      /* a macrograph: its tones are its own, the shop's lamps hardly touch it */
+      frag: `float z = vW.z, y = vW.y, az = abs(z);
+        float w = mix(.0108, ${RS.toFixed(5)}, smoothstep(-.0036, 0., y)) + (fbm(vW * 700.) - .5) * .0008;   /* basin: wide under the shoulder */
+        float d = az - w;
+        /* rolled grain of the parent sheet: flat, level streaks, swept upwards beside the stirred zone */
+        float bend = .0030 * exp(-max(d, 0.) / .0025);
+        float g = texture(uN, vec3(z * 14., (y - bend) * 300., .3)).r - .5;
+        vec3 c = vec3(.25, .26, .28) * (1. + .7 * g);
+        float haz = 1. - smoothstep(.0085, .0092, d); c = mix(c, vec3(.155, .11, .085) * (1. + .5 * g), haz);     /* heat affected: etches brown */
+        float tm = 1. - smoothstep(.0031, .0035, d); float flow = sin((y - bend * 1.6) / .00075 * 6.2831853);
+        c = mix(c, vec3(.11, .12, .15) * (1. + .55 * flow + .5 * g), tm);                                       /* dragged, not remade */
+        float r = length(vec2(z * .8, (y + .004) * 1.45)) + (fbm(vW * 500.) - .5) * .00025;
+        float ring = sin(r / .00125 * 6.2831853) * (1. - smoothstep(.35, .8, fwidth(r / .00125)));
+        vec3 nug = vec3(.40, .42, .45) * (1. + .55 * ring + .14 * (fbm(vW * 2400.) - .5));                      /* fine new grain, in rings */
+        c = mix(c, nug, 1. - smoothstep(-.00015, .00015, d));
+        if (y > -.00016 || y < -${(TH - 0.00016).toFixed(5)}) c = vec3(.75, .77, .8);                           /* the plate's two skins */
+        emit = c;`,
+    }));
+    face.rotation.y = Math.PI / 2; face.visible = false; back.add(face);
     const man = make("person", "all", G); man.position.set(-1.6, -0.9, 0.7); man.rotation.y = 1.9; back.add(man);
     const pitch = () => o.v / 1000 / o.rpm;
     const state = { x: X0, down: 0, y: 0.03 };
     const P = {
-      back, expo: 0.95, bloom: 0.035,
+      back, expo: 0.78, bloom: 0.015, grade: { sat: 1.04, lift: [0, 0, 0] },
       get dur() { return (X1 - X0) / (o.v / 60000) / (o.fast * 0.82); },
       update(p, dt, t) {
-        const x = X0 + (X1 - X0) * clamp01((p - 0.08) / 0.84), inP = sm(0.015, 0.075, p), outP = sm(0.93, 0.975, p);
-        const y = 0.045 * (1 - inP) + 0.05 * outP - 0.0002;
-        state.x = x; state.y = y; state.down = p > 0.055 ? 1 : 0;
+        const cut = o.view === "cut";
+        /* less movement asked for: the cut is shown still, half way along */
+        const x = cut && env.calm ? 0 : X0 + (X1 - X0) * clamp01((p - 0.08) / 0.84), inP = sm(0.015, 0.075, p), outP = sm(0.93, 0.975, p);
+        const y = cut ? -0.0002 : 0.045 * (1 - inP) + 0.05 * outP - 0.0002;
+        U.uCut.value = cut ? 1 : 0; face.visible = cut; face.position.set(x, -TH / 2, 0);
+        state.x = x; state.y = y; state.down = p > 0.055 || cut ? 1 : 0;
         U.uX.value = x; U.uPitch.value = pitch(); U.uDown.value = state.down; U.uEnd.value = p > 0.94 ? 1 : 0;
         tool.position.set(x, y, 0); head.position.set(x, y, 0);
         tool.rotation.y = t * o.rpm / 60 * TAU;
@@ -81,16 +156,22 @@
       },
       view() {
         if (o.view === "far") return { at: [0, 0.05, 0], dist: 3, yaw: 0.55, pitch: 0.42, fov: 36, min: 1, max: 6 };
-        return { at: [state.x - 0.022, 0.006, 0], dist: 0.19, yaw: -0.62, pitch: 0.66, fov: 34, min: 0.1, max: 2.5 };
+        if (env.calm) return { at: [0, 0.006, 0], dist: 1.35, yaw: -0.4, pitch: 0.6, fov: 36, min: 0.3, max: 4 };
+        const up = window.innerHeight > window.innerWidth;
+        if (o.view === "cut") return { at: [state.x, -0.005, 0], dist: up ? 0.062 : 0.07, yaw: 1.42, pitch: 0.13, fov: 34, min: 0.035, max: 1 };
+        /* low and well back: the tool, the joint ahead and the ridges behind in one look */
+        return { at: [state.x - 0.012, 0.012, 0], dist: up ? 0.27 : 0.25, yaw: up ? -0.95 : -0.5, pitch: up ? 0.56 : 0.44, fov: 34, min: 0.08, max: 2.5 };
       },
-      dof(p, cam) { return o.view === "far" ? { focus: cam.dist, range: 0.5, amount: 0.006 } : { focus: cam.dist, range: 0.04, amount: 0.012 }; },
+      dof(p, cam) { return o.view === "far" ? { focus: cam.dist, range: 0.5, amount: 0.006 } : { focus: cam.dist, range: o.view === "cut" ? 0.03 : 0.09, amount: 0.009 }; },
       labels: (p) => {
         const x = state.x;
-        lab[0][0].set(x, state.y + 0.045, 0.02); lab[1][0].set(x - 0.075, 0.001, 0.004); lab[2][0].set(x - 0.045, 0.002, -RS - 0.002); lab[3][0].set(x + 0.04, 0, 0.012);
-        if (o.view === "far") return [lab[0], lab[1]];
+        if (o.view === "cut") { cutLab[0][0].set(x + 0.005, 0.006, 0); cutLab[1][0].set(x, -0.012, 0.006); cutLab[2][0].set(x, -0.019, -0.012); return cutLab; }
+        lab[0][0].set(x, state.y + 0.045, 0.02); lab[1][0].set(x - 0.075, 0.001, 0.004); lab[2][0].set(x - 0.045, 0.002, -RS - 0.002); lab[3][0].set(x + (window.innerHeight > window.innerWidth ? 0.012 : 0.04), 0, 0.012);
+        if (o.view === "far" || env.calm) return [lab[0], lab[1]];
         return p > 0.94 ? [[lab[4][0].set(X1, 0.001, 0), 0, lab[4][2]], lab[1]] : lab.slice(0, 4);
       },
     };
+    const cutLab = [[V3(), 0, L("Chốt có ren", "Threaded pin")], [V3(), 0, L("Vùng khuấy, vân vòng", "Stir zone, onion rings")], [V3(), 0, L("Vùng ảnh hưởng nhiệt", "Heat-affected zone")]];
     const lab = [[V3(), 0, L("Vai dao và chốt khuấy", "Shoulder and stirring pin")], [V3(), 0, L("Vết bán nguyệt", "Half-moon marks")], [V3(), 0, L("Ba via", "Flash")], [V3(), 0, L("Khe ghép chưa hàn", "Joint not yet welded")], [V3(), 0, L("Lỗ chốt để lại", "Keyhole left by the pin")]];
     P.read = (p, num) => ({
       big: L("Hàn mà kim loại không hề nóng chảy", "A weld in which nothing melts"),
@@ -105,7 +186,7 @@
       ],
     });
     P.controls = () => [
-      { type: "opts", label: L("Nhìn", "View"), options: [["work", L("Sát dao", "At the tool")], ["far", L("Cả bàn", "The bench")]], get: () => o.view, set: (v) => { o.view = v; env.kit.ctx.cut(); } },
+      { type: "opts", label: L("Nhìn", "View"), options: [["work", L("Sát dao", "At the tool")], ["cut", L("Cắt mở", "Cut open")], ["far", L("Cả bàn", "The bench")]], get: () => o.view, set: (v) => { o.view = v; env.kit.ctx.cut(); } },
       { type: "opts", label: L("Phát nhanh", "Play speed"), options: [[1, L("Đúng thực", "Real time")], [5, L("×5", "×5")]], get: () => o.fast, set: (v) => { o.fast = v; } },
       { type: "range", label: L("Tốc độ quay", "Rotation"), min: 200, max: 800, step: 50, get: () => o.rpm, set: (v) => { o.rpm = v; }, fmt: (v) => v + " rpm" },
       { type: "range", label: L("Tốc độ đi", "Travel"), min: 100, max: 600, step: 25, get: () => o.v, set: (v) => { o.v = v; }, fmt: (v) => v + " mm/min" },
@@ -210,7 +291,7 @@
       },
       view() {
         if (o.view === "far") return { at: [0.55, 0.85, 0], dist: 4.6, yaw: 0.4, pitch: 0.3, fov: 36, floor: 0.2, min: 2, max: 9 };
-        return { at: [R - 0.02, state.tip.y - 0.03, 0], dist: 0.62, yaw: 0.34, pitch: 0.3, fov: 34, floor: 0.2, min: 0.2, max: 4 };
+        return { at: [R - 0.02, env.calm ? Y0 + H / 2 : state.tip.y - 0.03, 0], dist: 0.62, yaw: 0.34, pitch: 0.3, fov: 34, floor: 0.2, min: 0.2, max: 4 };
       },
       dof(p, cam) { return o.view === "far" ? { focus: cam.dist, range: 0.8, amount: 0.006 } : { focus: cam.dist, range: 0.12, amount: 0.012 }; },
       labels: () => {

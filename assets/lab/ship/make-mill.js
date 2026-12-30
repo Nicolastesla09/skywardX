@@ -213,13 +213,15 @@
       },
       view() {
         if (o.view === "far") return { at: [0, 0.1, 0], dist: 2.9, yaw: 0.62, pitch: 0.52, fov: 36, min: 1, max: 6 };
+        /* less movement asked for: the eye stays put over the whole plate and only the tool travels */
+        if (env.calm) return { at: [0, -0.005, 0], dist: 1.75, yaw: 0.62, pitch: 0.72, fov: 36, min: 0.5, max: 4 };
         return { at: [smooth.x + 0.02, -0.005, smooth.z], dist: 0.52, yaw: 0.78, pitch: 0.58, fov: 34, min: 0.18, max: 2.5 };
       },
       dof(p, cam) { return o.view === "far" ? { focus: cam.dist, range: 0.5, amount: 0.006 } : { focus: cam.dist, range: 0.07, amount: 0.014 }; },
       labels: () => {
         const a = state.at;
         lab[0][0].set(a.x, a.y + 0.11, a.z); lab[1][0].set(a.x + 0.1, a.y + 0.075, a.z + 0.05); lab[2][0].set(a.x - TRI * 0.75, -0.003, a.z + 0.05); lab[3][0].set(a.x + 0.19, 0.004, a.z - 0.1);
-        return o.view === "far" ? [lab[0], lab[3]] : lab;
+        return o.view === "far" || env.calm ? [lab[0], lab[2]] : lab;
       },
     };
     const lab = [[V3(), 0, L("Dao phay 16 mm", "16 mm end mill")], [V3(), 0, L("Dung dịch tưới nguội", "Coolant")], [V3(), 0, L("Gân và hốc tam giác", "Ribs and triangle pockets")], [V3(), 0, L("Phoi nhôm", "Aluminium chips")]];

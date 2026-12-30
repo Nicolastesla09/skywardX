@@ -10,7 +10,7 @@
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
   M.proc.test = function (env) {
-    const { lib, make, phys, st } = env, { V3, rig, light, mat, floor, smoke, screen, withAo } = lib;
+    const { lib, make, phys, st } = env, { V3, rig, light, mat, floor, smoke, withAo } = lib;
     const o = { bar: 7, big: 3 };
     const back = new T.Scene(), G = rig({ key: [0.3, 0.72, 0.62], keyC: [1.05, 1.02, 0.98], amb: 0.85 });
     const R = 4.5, TH = 0.004, Y0 = 0.66, HC = 5.5, DH = 2.2, A0 = 0.35, FLAW = 2.62;
@@ -68,60 +68,79 @@
     back.add(fog.mesh, vent.mesh, roll.mesh);
     const person = (x, z, ry) => { const g = make("person", "all", G); g.position.set(x, 0, z); g.rotation.y = ry; back.add(g); return g; };
     person(-7.4, 3.6, 2.2); person(5.9, 4.2, -2.3);
-    const inspector = person(0, 0, 0);
-    /* the probe on the wall, and its instrument */
+        /* the probe on the wall, and its instrument */
     const out = V3(Math.sin(A0), 0, Math.cos(A0)), tan = V3(Math.cos(A0), 0, -Math.sin(A0)), up = V3(0, 1, 0);
     const probe = make("probe", "ut", G); probe.scale.setScalar(1.6); back.add(probe);
     probe.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(tan, out, tan.clone().cross(out)));
-    const scr = screen(512, 384), plot = screen(640, 480);
-    const flat = (s) => env.K.mat({ uniforms: { uT: { value: s.t } }, vertexShader: "out vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "in vec2 v; out vec4 o; uniform sampler2D uT; void main(){ o = vec4(pow(texture(uT, v).rgb, vec3(2.2)) * 1.15, 1.); }" });
-    const panel = (s, w, h) => {
-      const g = new T.Group();
-      g.add(new T.Mesh(withAo(new T.BoxGeometry(w * 1.1, h * 1.14, w * 0.09)), lib.paint("paint_dark", G)));
-      const face = new T.Mesh(new T.PlaneGeometry(w, h), flat(s)); face.position.z = w * 0.047; g.add(face);
-      back.add(g); return g;
-    };
-    const inst = panel(scr, 0.28, 0.21), board = panel(plot, 3.4, 2.55);
-    inst.rotation.y = A0 + 0.22; inst.rotation.order = "YXZ";
-    board.position.set(7.2, 2.9, 3.6); board.rotation.y = 0.15;
-    const stand = new T.Mesh(withAo(new T.BoxGeometry(0.1, 1.6, 0.1)), lib.paint("steel", G)); stand.position.set(7.2, 0.8, 3.5); back.add(stand);
-
+    /* ---- the instrument's screen and the curve ----
+       a flat canvas over the picture: it keeps its pixels on a phone, whatever the lens does */
+    const cv = document.createElement("canvas"); cv.id = "ship-chart-make"; cv.setAttribute("role", "img");
+    cv.style.cssText = "position:fixed;z-index:2;pointer-events:none;border-radius:10px;background:rgba(8,11,18,.92);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.45)";
+    const g = cv.getContext("2d"), F = (px, bold) => (bold ? "600 " : "") + px + "px system-ui, sans-serif";
+    let CW = 300, CH = 190, shift = [0, 0];
+    const rectOf = (id) => { const e = document.getElementById(id); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? r : null; };
+    /* where the chart goes in the free part of the screen, and how far (px) the subject must step aside for it */
+    function place() {
+      const w = window.innerWidth, h = window.innerHeight, tall = h > w, panel = rectOf("panel"), right = tall || !panel ? w : panel.left, bottom = tall && panel ? panel.top : h, top = 56;
+      let x, y;
+      if (tall) { CW = w - 16; CH = Math.round(Math.max(150, Math.min(210, (bottom - top) * 0.46))); x = 8; y = top; shift = [0, CH * 0.75]; }
+      else if (h < 500) { CW = Math.round(Math.min(250, right * 0.48)); CH = Math.round(Math.min(200, bottom - top - 8)); x = 8; y = top; shift = [CW * 0.8, 10]; }
+      else { CW = Math.round(Math.min(440, right * 0.4)); CH = Math.round(CW * 0.66); x = right - CW - 16; y = Math.round((h - CH) / 2); shift = [-CW * 0.35, 0]; }
+      cv.style.left = x + "px"; cv.style.top = y + "px"; cv.style.width = CW + "px"; cv.style.height = CH + "px";
+    }
     const amp = [];                                     /* the C-scan strip as the probe has walked it */
     const state = { phase: "ut", y: 2.2, p: 0, s: 0, strain: 0, grow: 0, level: 0, yield: phys.COLD.y0, max: 0, drawn: "" };
+    function begin() {
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      if (cv.width !== Math.round(CW * dpr) || cv.height !== Math.round(CH * dpr)) { cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, CW, CH); g.textAlign = "left"; g.textBaseline = "alphabetic";
+    }
     function drawScope(y, found) {
-      const g = scr.g, W = 512, H = 384;
-      g.fillStyle = "#04121a"; g.fillRect(0, 0, W, H);
-      g.strokeStyle = "#12374a"; g.lineWidth = 1; for (let i = 0; i <= 10; i++) { g.beginPath(); g.moveTo(i * W / 10, 0); g.lineTo(i * W / 10, 250); g.stroke(); } for (let i = 0; i <= 5; i++) { g.beginPath(); g.moveTo(0, i * 50); g.lineTo(W, i * 50); g.stroke(); }
+      const vi = env.kit.ctx.lang() !== "en", base = CH - 64, sx = (CW - 20) / 512, sy = (base - 30) / 235;
+      begin();
+      g.font = F(13, true); g.fillStyle = "#ffe8b5"; g.fillText(vi ? "Tiếng vọng tại đầu dò" : "Echoes at the probe", 10, 19, CW - 20);
+      g.strokeStyle = "rgba(160,180,210,.18)"; g.lineWidth = 1; for (let i = 0; i <= 8; i++) { const x = 10 + i * (CW - 20) / 8; g.beginPath(); g.moveTo(x, 28); g.lineTo(x, base); g.stroke(); }
       /* A-scan: the pulse sent, the far wall, and between them whatever answers early */
       const near = Math.max(0, 1 - Math.abs(y - FLAW) / 0.05);
-      g.strokeStyle = "#6dffb0"; g.lineWidth = 3; g.beginPath();
-      for (let x = 0; x <= W; x++) {
+      g.strokeStyle = "#6dffb0"; g.lineWidth = 1.5; g.lineJoin = "round"; g.beginPath();
+      for (let x = 0; x <= 512; x += 2) {
         const e = (c, h, w) => h * Math.exp(-(((x - c) / w) ** 2));
         const a = e(30, 190, 10) + e(400, 150 * (1 - 0.6 * near), 9) + e(236, 170 * near, 8) + 4 + 4 * Math.abs(Math.sin(x * 1.7 + y * 90) * Math.sin(x * 0.31));
-        g[x ? "lineTo" : "moveTo"](x, 235 - a * (0.75 + 0.25 * Math.cos(x * 1.25)));
+        g[x ? "lineTo" : "moveTo"](10 + x * sx, base - a * (0.75 + 0.25 * Math.cos(x * 1.25)) * sy);
       }
       g.stroke();
-      for (let i = 0; i < 128; i++) { const v = amp[i]; if (v == null) continue; g.fillStyle = v > 0.1 ? "rgb(255," + Math.round(220 - 180 * v) + ",40)" : "rgb(20,90,150)"; g.fillRect(i * 4, 268, 4, 70); }
-      g.fillStyle = "#bfe8ff"; g.font = "bold 30px system-ui, sans-serif"; g.fillText(st.lang === "en" ? (found ? "POROSITY" : "scanning weld") : (found ? "CÓ RỖ KHÍ" : "đang dò mối hàn"), 14, 372);
-      scr.t.needsUpdate = true;
+      g.font = F(11); g.fillStyle = "#b9c6dc";
+      g.fillText(vi ? "xung phát" : "pulse", 10, base + 14); g.textAlign = "right"; g.fillText(vi ? "đáy tấm" : "far face", 10 + 440 * sx, base + 14);
+      if (found) { g.textAlign = "center"; g.fillStyle = "#ffb13d"; g.fillText(vi ? "chỗ rỗ" : "pore", 10 + 236 * sx, base + 14); }
+      /* C-scan: the seam as far as it has been walked */
+      for (let i = 0; i < 128; i++) { const v = amp[i]; if (v == null) continue; g.fillStyle = v > 0.1 ? "rgb(255," + Math.round(220 - 180 * v) + ",40)" : "rgb(30,105,170)"; g.fillRect(10 + i * (CW - 20) / 128, base + 22, (CW - 20) / 128 + 0.5, 18); }
+      g.textAlign = "left"; g.font = F(13, true); g.fillStyle = found ? "#ffb13d" : "#bfe8ff";
+      g.fillText(vi ? (found ? "Có rỗ khí trong mối hàn" : "Đang dò dọc mối hàn") : found ? "Porosity in the weld" : "Scanning along the weld", 10, CH - 8, CW - 20);
+      cv.setAttribute("aria-label", found ? (vi ? "Có rỗ khí" : "Porosity") : vi ? "Đang dò" : "Scanning");
     }
     function drawPlot() {
-      const g = plot.g, W = 640, H = 480, X = (e) => 70 + e / 0.14 * 540, Y = (s) => 410 - s / 1200e6 * 370;
-      g.fillStyle = "#0b1016"; g.fillRect(0, 0, W, H);
-      g.strokeStyle = "#26323f"; g.lineWidth = 1; g.fillStyle = "#8fa2b5"; g.font = "22px system-ui, sans-serif";
-      for (let s = 0; s <= 1200; s += 300) { g.beginPath(); g.moveTo(70, Y(s * 1e6)); g.lineTo(610, Y(s * 1e6)); g.stroke(); g.fillText(String(s), 14, Y(s * 1e6) + 7); }
-      g.fillText("MPa", 14, 28); g.fillText(st.lang === "en" ? "strain %" : "biến dạng %", 460, 462);
-      g.font = "bold 28px system-ui, sans-serif"; for (let e = 0; e <= 12; e += 4) g.fillText(String(e), X(e / 100) - 6, 438);
-      g.strokeStyle = "#4b6074"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(phys.COLD.y0 / phys.COLD.E), Y(phys.COLD.y0));
+      const vi = env.kit.ctx.lang() !== "en", X = (e) => 40 + e / 0.14 * (CW - 52), Y = (s) => CH - 36 - s / 1200e6 * (CH - 82);
+      begin();
+      const title = vi ? "Ứng suất và biến dạng, 77 K" : "Stress against strain, 77 K";
+      g.font = F(13, true); g.fillStyle = "#ffe8b5"; g.fillText(title, 10, 19, CW - 20);
+      g.font = F(11); g.fillStyle = "#b9c6dc"; g.fillText("MPa", 10, 35); g.textAlign = "right"; g.fillText(vi ? "biến dạng, %" : "strain, %", CW - 10, CH - 7);
+      g.strokeStyle = "rgba(160,180,210,.2)"; g.lineWidth = 1;
+      for (let s = 0; s <= 1200; s += 300) { g.beginPath(); g.moveTo(40, Y(s * 1e6)); g.lineTo(CW - 12, Y(s * 1e6)); g.stroke(); g.fillText(String(s), 35, Y(s * 1e6) + 4); }
+      g.textAlign = "center"; for (let e = 0; e <= 12; e += 4) g.fillText(String(e), X(e / 100), CH - 22);
+      g.lineJoin = g.lineCap = "round";
+      g.strokeStyle = "#7c93aa"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(phys.COLD.y0 / phys.COLD.E), Y(phys.COLD.y0));
       for (let i = 0; i <= 60; i++) { const s = phys.COLD.y0 + i / 60 * 750e6; g.lineTo(X(s / phys.COLD.E + phys.hoopStrain(s)), Y(s)); } g.stroke();
       /* the path walked: up the curve, then straight down the elastic slope */
-      const ep = phys.hoopStrain(state.max);
-      g.strokeStyle = "#ffb13d"; g.lineWidth = 6; g.beginPath(); g.moveTo(X(0), Y(0));
-      const top = state.max; if (top > phys.COLD.y0) { g.lineTo(X(phys.COLD.y0 / phys.COLD.E), Y(phys.COLD.y0)); for (let i = 1; i <= 40; i++) { const s = phys.COLD.y0 + (top - phys.COLD.y0) * i / 40; g.lineTo(X(s / phys.COLD.E + phys.hoopStrain(s)), Y(s)); } }
+      const ep = phys.hoopStrain(state.max), top = state.max;
+      g.strokeStyle = "#ffb13d"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(0), Y(0));
+      if (top > phys.COLD.y0) { g.lineTo(X(phys.COLD.y0 / phys.COLD.E), Y(phys.COLD.y0)); for (let i = 1; i <= 40; i++) { const s = phys.COLD.y0 + (top - phys.COLD.y0) * i / 40; g.lineTo(X(s / phys.COLD.E + phys.hoopStrain(s)), Y(s)); } }
       g.lineTo(X(ep + state.s / phys.COLD.E), Y(state.s)); g.stroke();
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(X(ep + state.s / phys.COLD.E), Y(state.s), 10, 0, TAU); g.fill();
-      if (top > phys.COLD.y0) { g.setLineDash([8, 8]); g.strokeStyle = "#6dffb0"; g.lineWidth = 3; g.beginPath(); g.moveTo(70, Y(state.yield)); g.lineTo(610, Y(state.yield)); g.stroke(); g.setLineDash([]); g.fillStyle = "#6dffb0"; g.font = "bold 24px system-ui, sans-serif"; g.fillText((st.lang === "en" ? "new yield " : "chảy mới ") + Math.round(state.yield / 1e6), 340, Y(state.yield) - 12); }
-      plot.t.needsUpdate = true;
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(X(ep + state.s / phys.COLD.E), Y(state.s), 5, 0, TAU); g.fill();
+      if (top > phys.COLD.y0) {
+        g.setLineDash([5, 5]); g.strokeStyle = "#6dffb0"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(40, Y(state.yield)); g.lineTo(CW - 12, Y(state.yield)); g.stroke(); g.setLineDash([]);
+        g.textAlign = "right"; g.font = F(12, true); g.fillStyle = "#6dffb0"; g.fillText((vi ? "giới hạn chảy mới " : "new yield ") + Math.round(state.yield / 1e6) + " MPa", CW - 12, Y(state.yield) - 7);
+      }
+      cv.setAttribute("aria-label", title);
     }
     let maxSeen = 0;
     const P = {
@@ -133,15 +152,12 @@
         const y = 2.25 + clamp01(p / 0.27) * 0.62;
         state.y = y;
         const found = y >= FLAW - 0.03;
-        probe.visible = inst.visible = inspector.visible = ut; U.uProbe.value = ut ? y : -9;
+        probe.visible = ut; U.uProbe.value = ut ? y : -9;
         const onWall = out.clone().multiplyScalar(R).setY(y).addScaledVector(tan, -0.075);
         probe.position.copy(onWall).addScaledVector(up, 0.003 * Math.sin(t * 9));
-        inst.position.copy(out).multiplyScalar(R + 0.16).addScaledVector(tan, 0.22).setY(y + 0.07);
-        inspector.position.copy(out).multiplyScalar(R + 0.62).addScaledVector(tan, -0.55); inspector.position.y = 1.0; inspector.rotation.y = A0 + Math.PI - 0.6;
-        inspector.visible = false;
+        place();
         if (ut) {
           amp.length = 0; for (let i = 0; i < 128 && 2.25 + i / 127 * 0.62 <= y; i++) amp[i] = Math.max(0, 1 - Math.abs(2.25 + i / 127 * 0.62 - FLAW) / 0.04);
-          const key = "u" + y.toFixed(3) + st.lang; if (key !== state.drawn) { drawScope(y, found); state.drawn = key; }
         }
         /* fill, press, hold, let go */
         const level = sm(0.32, 0.5, p), press = p < 0.52 ? 0 : p < 0.74 ? sm(0.52, 0.74, p) : p < 0.86 ? 1 : 1 - sm(0.86, 0.97, p);
@@ -151,12 +167,11 @@
         state.strain = phys.hoopStrain(state.max) + s / phys.COLD.E;
         state.yield = Math.max(phys.COLD.y0, state.max);
         state.grow = R * state.strain;
+        const key = (ut ? "u" + y.toFixed(3) : "p" + Math.round(state.s / 1e6) + "|" + Math.round(state.max / 1e6)) + env.kit.ctx.lang() + "|" + CW + "x" + CH;
+        if (key !== state.drawn) { if (ut) drawScope(y, found); else drawPlot(); state.drawn = key; }
+        if (!cv.isConnected) document.body.appendChild(cv);
         U.uLevel.value = Y0 - 0.4 + level * (HC + DH + 0.6); U.uFrost.value = sm(0.31, 0.42, p); U.uGrow.value = state.grow * o.big;
-        /* a tall screen has no room beside the tank: the graph stands in front of it */
-        const tall = window.innerHeight > window.innerWidth;
-        board.position.set(tall ? 2.2 : 7.2, tall ? 1.5 : 2.9, tall ? 7 : 3.6); stand.position.set(board.position.x, 0.8, board.position.z - 0.1); board.scale.setScalar(tall ? 0.8 : 1);
-        board.visible = !ut; stand.visible = !ut; hoops.visible = !ut;
-        if (!ut) { const key = "p" + Math.round(state.s / 1e6) + "|" + Math.round(state.max / 1e6) + st.lang; if (key !== state.drawn) { drawPlot(); state.drawn = key; } }
+        hoops.visible = !ut;
         fog.mesh.visible = p > 0.34; fog.u.uT.value = t; fog.u.uFrom.value.set(0.4, 2.5, R + state.grow * o.big + 0.4); roll.mesh.visible = fog.mesh.visible; roll.u.uT.value = t; roll.u.uFrom.value.set(0.5, 0.3, R + state.grow * o.big + 0.7);
         vent.mesh.visible = (p > 0.34 && p < 0.52) || p > 0.87; vent.u.uT.value = t; vent.u.uFrom.value.set(0.2, Y0 + HC + DH + 0.05, 0);
         light(G, 0, ut ? onWall.clone().addScaledVector(out, 0.3).addScaledVector(up, 0.2) : V3(4, 1.2, 6.5), ut ? [1, 0.93, 0.83] : [1, 0.7, 0.4], ut ? 0.12 : 5);
@@ -164,17 +179,23 @@
         light(G, 2, [8, 3, 1], [1, 0.68, 0.38], 9);
         light(G, 3, [1, 10, 3], [1, 0.96, 0.9], 16);
       },
+      hide() { cv.remove(); state.drawn = ""; },
       view(p) {
-        if (p < 0.3) return { at: out.clone().multiplyScalar(R).addScaledVector(tan, 0.04).setY(state.y).toArray(), dist: 0.95, yaw: A0 - 0.28, pitch: 0.12, fov: 34, floor: 0.3, min: 0.4, max: 6 };
-        return { at: [0.9, 3.1, 1], dist: 19.5, yaw: 0.22, pitch: 0.27, fov: 36, floor: 0.3, min: 8, max: 34 };
+        /* step the subject aside from the chart: a shift of so many pixels, turned into metres at the eye's distance */
+        const h = window.innerHeight, tall = h > window.innerWidth, aside = (at, dist, yaw) => {
+          const m = dist * (tall ? 1.55 : 1) * 2 * Math.tan((tall ? 42.5 : 35) * Math.PI / 360) / h;
+          return [at[0] - Math.cos(yaw) * shift[0] * m, at[1] + shift[1] * m, at[2] + Math.sin(yaw) * shift[0] * m];
+        };
+        if (p < 0.3) return { at: aside(out.clone().multiplyScalar(R).addScaledVector(tan, 0.04).setY(env.calm ? 2.55 : state.y).toArray(), env.calm ? 1.5 : 0.95, A0 - 0.28), dist: env.calm ? 1.5 : 0.95, yaw: A0 - 0.28, pitch: 0.12, fov: 34, floor: 0.3, min: 0.4, max: 6 };
+        return { at: aside([0.9, 3.1, 1], 19.5, 0.22), dist: 19.5, yaw: 0.22, pitch: 0.27, fov: 36, floor: 0.3, min: 8, max: 34 };
       },
       dof(p, cam) { return p < 0.3 ? { focus: cam.dist, range: 0.16, amount: 0.012 } : { focus: cam.dist, range: 6, amount: 0.004 }; },
       labels: (p) => {
         const set = (i, v, s) => { lab[i][0].copy(v); lab[i][2] = s; return lab[i]; };
-        if (p < 0.3) return [set(0, probe.position.clone().addScaledVector(out, 0.09), L("Đầu dò siêu âm", "Ultrasonic probe")), set(1, inst.position.clone().addScaledVector(up, 0.15), L("Màn hiện tiếng vọng", "Echo screen")), set(2, out.clone().multiplyScalar(R).setY(state.y - 0.16), L("Mối hàn dọc", "Vertical seam"))];
-        const list = [set(0, board.position.clone().setY(board.position.y + 1.5 * board.scale.y), L("Đường ứng suất, biến dạng", "Stress and strain"))];
-        if (p > 0.36) list.push(set(1, V3(-1.6, Math.min(U.uLevel.value, 5.6), R * 0.94), L("Sương giá theo mức nitơ lỏng", "Frost up to the liquid nitrogen")));
-        if (p > 0.55) list.push(set(2, V3(3.2, Y0 + HC * 0.75, R * 0.72), o.big > 1 ? L("Phồng vẽ to 3 lần, vạch đỏ là cỡ cũ", "Swell drawn 3 times, red is the old size") : L("Vòng đỏ là cỡ cũ", "Red is the old size")));
+        if (p < 0.3) return [set(0, probe.position.clone().addScaledVector(out, 0.09), L("Đầu dò siêu âm", "Ultrasonic probe")), set(1, out.clone().multiplyScalar(R).setY(state.y - 0.16), L("Mối hàn dọc", "Vertical seam"))];
+        const list = [];
+        if (p > 0.36) list.push(set(0, V3(-1.6, Math.min(U.uLevel.value, 5.6), R * 0.94), L("Sương giá theo mức nitơ lỏng", "Frost up to the liquid nitrogen")));
+        if (p > 0.55) list.push(set(1, V3(3.2, Y0 + HC * 0.75, R * 0.72), o.big > 1 ? L("Phồng vẽ to 3 lần, vạch đỏ là cỡ cũ", "Swell drawn 3 times, red is the old size") : L("Vòng đỏ là cỡ cũ", "Red is the old size")));
         return list;
       },
     };

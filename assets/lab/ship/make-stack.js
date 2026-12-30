@@ -8,11 +8,8 @@
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
-  /* thin stainless sheet: brushed, slightly swelling */
-  const STEEL = `vec3 sq = vec3(vO.x * .9 + vO.z * .9, vW.y * 34., vO.x * .3);
-    float brush = texture(uN, sq * .9).b, mill = fbm(vO * .7 + 3.);
-    albedo *= .84 + .07 * brush + .24 * mill; rough = clamp(rough + .06 + (brush - .5) * .06 + (mill - .5) * .3, .16, .8);
-    N = normalize(N + (texture(uN, vO * .23).rgb - .5) * .07);`;
+  /* thin stainless sheet (the lines of it run level) */
+  const STEEL = `satin((vO.x + vO.z) * 1., vW.y, albedo, rough, N);`;
   M.share = { STEEL };
 
   M.proc.stack = function (env) {
@@ -21,12 +18,13 @@
     const back = new T.Scene(), G = rig({ key: [-0.4, 0.72, 0.56], keyC: [1.1, 1.05, 0.98], amb: 0.9 });
     back.add(floor(G, [[0, 0, 0.1, 0.1, 0]], { ring: R, lane: 7.4 }));
     const hall = make("hall", "all", G); hall.position.set(0, 0, -1.2); back.add(hall);
-    const U = { uArc: { value: 0 }, uOn: { value: 0 }, uSpot: { value: 0 }, uCol: { value: V3(0.44, 0.43, 0.41) } };
+    const U = { uArc: { value: 0 }, uOn: { value: 0 }, uSpot: { value: 0 }, uCol: { value: V3(0.44, 0.43, 0.41) }, uMarks: { value: lib.marks() } };
     /* a ring: outer and inner skin, the girth seam glowing behind the torch, spot nuggets in columns */
     const wall = (lower) => mat({
       rig: G, color: [0.44, 0.43, 0.41], rough: 0.3, metal: 1, side: T.DoubleSide, uniforms: U,
-      head: "uniform float uArc, uOn, uSpot;",
+      head: "uniform float uArc, uOn, uSpot;" + lib.MARKS,
       frag: STEEL + `float a = atan(vW.x, vW.z); if (a < 0.) a += 6.2831853;
+        if (gl_FrontFacing) marks(a * ${R.toFixed(1)} + ${lower ? "1.3" : "3.1"}, mod(vW.y - .24, ${H.toFixed(2)}), albedo, rough, metal);
         float seamY = ${(0.24 + H).toFixed(3)}, d = abs(vW.y - seamY);
         /* the rings' own vertical welds */
         float v = abs(a - ${lower ? "4.2" : "2.1"}) * 4.5; if (v < .012) { albedo *= .75; rough = .4; } else if (v < .03) albedo = tint(albedo, 700.);
@@ -100,7 +98,7 @@
     const state = { phase: "set", spots: 0, arc: 0 };
     const A0 = 0.5;
     const P = {
-      back, expo: 0.95, bloom: 0.06, dur: 60,
+      back, expo: 0.82, bloom: 0.018, grade: { sat: 1.06, lift: [0, 0, 0] }, dur: 60,
       update(p, dt, t) {
         const set = sm(0, 0.16, p), turn = clamp01((p - 0.19) / 0.33), inside = p >= 0.55;
         state.phase = p < 0.18 ? "set" : p < 0.55 ? "weld" : "spot";
@@ -144,12 +142,14 @@
       view(p) {
         if (o.view === "far") return { at: [0, 1.8, 0], dist: 17, yaw: 0.6, pitch: 0.36, fov: 36, floor: 0.3, min: 6, max: 30 };
         if (p < 0.18) return { at: [0, 2.3, 1], dist: 14.5, yaw: 0.5, pitch: 0.24, fov: 36, floor: 0.3, min: 5, max: 28 };
+        if (env.calm) return p < 0.55 ? { at: [0, 1.9, 1], dist: 15, yaw: 0.6, pitch: 0.34, fov: 36, floor: 0.3, min: 5, max: 28 }
+          : { at: [(R - 0.05) * Math.sin(0.55), 2, (R - 0.05) * Math.cos(0.55)], dist: 3.6, yaw: 0.55 + Math.PI - 0.75, pitch: 0.16, fov: 40, floor: 0.4, min: 0.6, max: 8 };
         if (p < 0.55) { const a = state.ang; return { at: [R * Math.sin(a), 0.24 + H, R * Math.cos(a)], dist: 1.35, yaw: a + 0.7, pitch: 0.2, fov: 34, min: 0.6, max: 14 }; }
         /* inside the ring, looking out at the wall being spotted */
         const a = (2 + 3 + 0.5) / NS * TAU;
         return { at: [(R - 0.05) * Math.sin(state.sa), Math.min(3.2, Math.max(0.9, state.sy)), (R - 0.05) * Math.cos(state.sa)], dist: 1.25, yaw: a + Math.PI - 0.75, pitch: 0.16, fov: 40, floor: 0.4, min: 0.6, max: 6 };
       },
-      dof(p, cam) { return { focus: cam.dist, range: cam.dist * 0.18, amount: cam.dist < 3 ? 0.012 : 0.006 }; },
+      dof(p, cam) { return { focus: cam.dist, range: cam.dist * 0.18, amount: cam.dist < 3 ? 0.006 : 0.004 }; },
       labels: (p) => {
         const h = state.hot || V3();
         if (o.view === "far" || p < 0.18) { lab[0][0].set(0, 0.24 + 2 * H + 1.7, R); lab[0][2] = L("Vòng trên hạ xuống", "Upper ring coming down"); lab[1][0].set(-R, 1.2, 1); lab[1][2] = L("Vòng dưới trên gối đỡ", "Lower ring on its blocks"); return o.view === "far" && p > 0.18 ? [lab[1]] : lab.slice(0, 2); }
@@ -249,12 +249,13 @@
 
     /* the jig and the gores already on it */
     const domeMat = mat({
-      rig: G, color: [0.2, 0.196, 0.188], rough: 0.4, metal: 1, side: T.DoubleSide, uniforms: { uArc: { value: 0 } }, vhead: "out vec2 vU;", vert: "vU = uv;",
-      head: "uniform float uArc; in vec2 vU;",
+      rig: G, color: [0.24, 0.235, 0.225], rough: 0.32, metal: 1, side: T.DoubleSide, uniforms: { uArc: { value: 0 }, uMarks: { value: lib.marks() } }, vhead: "out vec2 vU;", vert: "vU = uv;",
+      head: "uniform float uArc; in vec2 vU;" + lib.MARKS,
       frag: STEEL + `float a = atan(vW.x, vW.z); if (a < 0.) a += 6.2831853;
         float seam = a / ${(TAU / NG).toFixed(6)} - .5, is = floor(seam + .5), d = abs(seam - is) * ${(TAU / NG * R).toFixed(4)} * length(vW.xz) / ${R.toFixed(1)};
         float order = mod(is, ${NG}.), done = uArc - order;            /* seams are welded in turn, from the rim upwards */
         float along = vU.y;
+        marks(vU.x * .9 + order * 1.7, vU.y * 1.83, albedo, rough, metal);
         if (d < .09 && done > 0.) {
           if (along < done) { float bw = .011, peak = 300. + 1700. * exp(-max(d - bw, 0.) / .026);
             if (d > bw) albedo = tint(albedo, peak); else { float rip = fract(along * 420.); albedo = vec3(.33, .34, .36) * (.75 + .5 * rip); rough = .26; }
@@ -287,7 +288,7 @@
     mtx.makeBasis(goreGeo.userData.tv, goreGeo.userData.ty, goreGeo.userData.tu); qb.setFromRotationMatrix(mtx);
     const onJig = goreGeo.userData.mid.clone().setY(goreGeo.userData.mid.y + JY), inPress = V3(PX, seatY, 0);
     const P = {
-      back, expo: 0.85, bloom: 0.05, dur: 54,
+      back, expo: 0.82, bloom: 0.018, grade: { sat: 1.06, lift: [0, 0, 0] }, dur: 54,
       update(p, dt, t) {
         const down = sm(0.04, 0.2, p) * (1 - sm(0.27, 0.36, p));
         const form = p < 0.04 ? 0 : p < 0.27 ? Math.pow(sm(0.04, 0.2, p), 1) * 1.035 : 1.035 - 0.035 * sm(0.27, 0.34, p);
@@ -322,6 +323,7 @@
         if (o.view === "far") return { at: [-4, 1.6, 0], dist: 21, yaw: 0.34, pitch: 0.34, fov: 36, floor: 0.3, min: 8, max: 34 };
         const press_ = { at: [PX, BED + 0.55, 0], dist: 10, yaw: 0.36, pitch: 0.16, fov: 36 };
         const jig = { at: [0, 1.7, 1], dist: 13, yaw: 0.34, pitch: 0.34, fov: 36 };
+        if (env.calm) return p < 0.38 ? press_ : jig;
         const k = sm(0.38, 0.54, p), w = sm(0.56, 0.62, p), a = state.at || V3(0, 2, R);
         const c = { at: press_.at.map((v, i) => v + (jig.at[i] - v) * k), dist: press_.dist + (jig.dist - press_.dist) * k, yaw: 0.35, pitch: press_.pitch + (jig.pitch - press_.pitch) * k, fov: 36, floor: 0.3, min: 0.8, max: 30 };
         if (w > 0) { c.at = c.at.map((v, i) => v + (a.getComponent(i) - v) * w); c.dist = 13 - 11 * w; c.yaw = 0.35 + (Math.atan2(a.x, a.z) + 0.45 - 0.35) * w; c.pitch = 0.34 - 0.06 * w; }

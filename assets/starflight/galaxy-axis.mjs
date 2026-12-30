@@ -5,8 +5,8 @@
 // (NED / HyperLEDA, rounded, typed by hand). A negative inclination keeps the outline and turns the other side of the
 // disc towards us. The maps in data/gal-*.webp were turned face-on with the same figures. Other galaxies get a tilt made
 // from their name, because the catalogue does not carry it.
-export const TILT = { LMC: [30, 140], SMC: [60, 45], M31: [-74, 37], M33: [54, 23], M51: [22, 170], M81: [59, 157],
-  M82: [80, 65], M101: [18, 39], M104: [84, 89], M64: [60, 115], M63: [59, 105], M106: [68, 160], NGC253: [78, 52], M83: [25, 45] };
+export const TILT = { LMC: [30, 140], NGC292: [40, 45], M31: [-76, 37], M33: [54, 23], M51: [22, 170], M81: [59, 157],
+  M82: [80, 65], M101: [18, 39], M104: [84, 89], M64: [60, 115], M63: [59, 105], M106: [68, 160], NGC253: [78, 52], M83: [25, 45], M74: [9, 25] };
 
 // Half-width of the drawn disc, in the place's `unit`; and the distance from the centre, in `unit`, at which a disc
 // seen from 35 degrees or more above its plane fills about 70 % of the window's height (vertical field of 59 degrees).

@@ -443,7 +443,7 @@ export class Heavens {
         uCore: U(new T.Vector3(...(own ? MAPS[own].core : [1, .82, .58]).map(x => x * x))), uBulge: U(new T.Vector2(...bulge)),
         uTint: U(dSph ? new T.Vector3(.60, .54, .50) : new T.Vector3(1, .74, .48)),
         uCast: U(mw ? new T.Vector3(1.05, .86, .66) : new T.Vector3(1, 1, 1)), uFade: U(1), uPix: U(.002), uJit: U(0), uGain: U(mw ? .34 : .62), uDisc: U(sphere ? 0 : name === "M104" ? .55 : 1),
-        uDust: U(name === "M104" ? 2.4 : irregular ? .25 : .8), uThick: U(irregular ? .022 : .0055), uBall: U(sphere ? 1 : name === "M104" ? .5 : 0),
+        uDust: U(name === "M104" ? 2.4 : irregular ? .25 : .8), uThick: U(irregular && name !== "NGC292" ? .022 : irregular ? .0065 : .0055), uBall: U(sphere ? 1 : name === "M104" ? .5 : 0),
         uFine: U(1), uJet: U(name === "M87" ? 1.1 : 0), uWind: U(name === "M82" ? 1 : 0), uRing: U(name === "M104" ? 1 : 0)
       },
       vertexShader: K.FULL, fragmentShader: REL + PIXEL + GALAXY

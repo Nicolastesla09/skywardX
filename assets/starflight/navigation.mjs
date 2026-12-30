@@ -352,8 +352,8 @@ export class Flight {
     if (!(dt > 0)) return;
     if (brake) { this.stop(); return; }
     if (this.course) {
-      // Only the brake ends a real voyage: a touch or a gust of tilt must not.
-      if (this.course.mode === "real" || !(yaw || pitch || roll || thrust || strafe || lift)) return this.advance(dt, now);
+      // Only the brake ends a real voyage or a long cruise: a touch or a gust of tilt must not.
+      if (this.course.wall || !(yaw || pitch || roll || thrust || strafe || lift)) return this.advance(dt, now);
       this.stop(); // discard the compressed cruise velocity on manual override
     }
     const delta = new Euler(pitch * dt, -yaw * 1.35 * dt, -roll * dt, "YXZ");

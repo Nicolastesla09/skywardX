@@ -75,7 +75,8 @@ export function marks(course) {
   speedAt("cmb", (d + 1 / d) / 2, "Bức xạ nền vũ trụ phía trước dịch vào vùng ánh sáng thấy được",
     "The cosmic background ahead is shifted into visible light");
   add("midpoint", length / 2 - course.arc, "Nửa đường: quay đuôi tàu để giảm tốc", "Midpoint: turning tail first to slow down");
-  for (const [id, after, vi, en] of [["day", DAY, "Ngày đầu tiên trên tàu", "First day aboard"],
+  // Days aboard are days somebody lived through: a compressed trip does not count.
+  if (course.mode === "real") for (const [id, after, vi, en] of [["day", DAY, "Ngày đầu tiên trên tàu", "First day aboard"],
     ["week", 7 * DAY, "Tuần đầu tiên trên tàu", "First week aboard"], ["month", YEAR / 12, "Tháng đầu tiên trên tàu", "First month aboard"],
     ["year", YEAR, "Năm đầu tiên trên tàu", "First year aboard"]]) {
     const ship = after - (course.aboard || 0);
@@ -104,10 +105,11 @@ export function open(storage, list, now = Date.now()) {
   const setAside = () => { try { storage.setItem(KEY + "_damaged", raw); } catch {} };
   if (raw !== null && !data) setAside();
   const fresh = () => ({ v: 1, id: now.toString(36) + "-" + random(), rev: 0, updated: now, craft: null,
-    anchor: null, at: null, local: null, q: null, target: null, course: null, visited: [], log: [], clocks: { ship: 0, earth: 0 } });
+    anchor: null, at: null, local: null, q: null, target: null, course: null, visited: [], log: [], clocks: { ship: 0, earth: 0, real: 0 } });
   data ||= fresh();
   const clocks = data.clocks;
-  data.clocks = { ship: Number.isFinite(clocks?.ship) ? clocks.ship : 0, earth: Number.isFinite(clocks?.earth) ? clocks.earth : 0 };
+  data.clocks = { ship: Number.isFinite(clocks?.ship) ? clocks.ship : 0, earth: Number.isFinite(clocks?.earth) ? clocks.earth : 0,
+    real: Number.isFinite(clocks?.real) ? clocks.real : 0 };
   data.log = data.log.filter(e => e && typeof e === "object");
   let course = null, pending = [], changed = false;
 
@@ -117,6 +119,7 @@ export function open(storage, list, now = Date.now()) {
   function flush(c, moment) {
     const s = c.state;
     data.clocks.ship += s.ship - c.counted.ship;
+    if (c.mode === "real") data.clocks.real += s.ship - c.counted.ship;   // time the traveller really spent under way
     data.clocks.earth += s.earth - c.counted.earth;
     c.counted = { ship: s.ship, earth: s.earth };
     const road = plan(c.length);
@@ -142,7 +145,7 @@ export function open(storage, list, now = Date.now()) {
     if (c && !course) {
       course = c;
       if (!c.passed) {
-        c.aboard = data.clocks.ship;
+        c.aboard = data.clocks.real;
         c.passed = [];
         c.counted = { ship: 0, earth: 0 };
         entry("depart", c.began, named(c.target));

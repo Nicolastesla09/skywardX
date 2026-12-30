@@ -1,6 +1,6 @@
 // SKY-230. Every place a voyage can go to. Sun at the origin, light-years, scene axes of Starflight
 // (+X galactic centre, +Y galactic north, -Z towards l = 90), the same as the world frame of cosmic-map.js.
-import { catalogue, equatorial, KM_PER_LY } from "./navigation.mjs";
+import { catalogue, equatorial, galactic, KM_PER_LY } from "./navigation.mjs";
 const { Vector3 } = globalThis.THREE;
 const AU_LY = 149597870.7 / KM_PER_LY;
 const LY_PER_PC = 3.26156;
@@ -65,7 +65,8 @@ function far(map, galaxies) {
     if (level === "galaxy") { p[0] += map.R0_LY; p[2] -= map.Z_SUN_LY; }
     const pos = new Vector3(p[0], p[2], -p[1]);
     let place = null;
-    if (it.id === "SgrA") place = { id: "SgrA", type: "hole", level, name: L(it.vi, it.en), pos, unit: SGR_A_KM / KM_PER_LY };
+    if (it.id === "SgrA") place = { id: "SgrA", type: "hole", level, name: L(it.vi, it.en),
+      pos: galactic(266.41683, -29.00781, map.R0_LY), unit: SGR_A_KM / KM_PER_LY };
     else if (it.kind === "cluster") place = { id: it.id, type: "cluster", level, name: L(it.vi, it.en), pos, unit: CLUSTER_LY, approx: true };
     else if (it.id === "Horizon") place = { id: it.id, type: "edge", level, name: L(it.vi, it.en), pos, unit: EDGE_LY, approx: true };
     else if (it.kind === "galaxy" && it.id !== "MilkyWay") {   // the Milky Way is where we are; its centre is Sgr A*

@@ -4676,7 +4676,7 @@
     }
     if (!mesh) {
       if (!S.moonGeo) S.moonGeo = new THREE.SphereGeometry(1, 64, 48);
-      mesh = S.moonMeshes[m.id] = new THREE.Mesh(S.moonGeo, ML.moonMaterial(THREE, m.id));
+      mesh = S.moonMeshes[m.id] = new THREE.Mesh(ML.lumpGeometry(THREE, m.id) || S.moonGeo, ML.moonMaterial(THREE, m.id));
       mesh.frustumCulled = false; S.scene.add(mesh);
     }
     mesh.visible = true;
@@ -5792,26 +5792,28 @@
         if (pb.id === "Pluto") base = Math.max(base, pb.group.scale.x * 2.5);   // SKY-159: Charon (half its size) never touches the disc
         const w = pb.world;
         const dPl = w.distanceTo(cam.position), pe = S.screenById[pb.id], RN = 40;
-        let e1x = 0, e1y = 0, e1z = 0, e2x = 0, e2y = 0, e2z = 0, ring = !!(f.show.orbits && fm.pole);
-        if (ring) {   // two unit vectors spanning the orbit plane (world = (x, z, -y) of the ecliptic pole)
-          T.a.set(fm.pole.x, fm.pole.z, -fm.pole.y).normalize();
-          T.b.set(0, 1, 0); if (Math.abs(T.a.y) > 0.9) T.b.set(1, 0, 0);
-          T.c.crossVectors(T.a, T.b).normalize(); T.b.crossVectors(T.c, T.a).normalize();
-          e1x = T.c.x; e1y = T.c.y; e1z = T.c.z; e2x = T.b.x; e2y = T.b.y; e2z = T.b.z;
-        }
-        mo.parent = pb.id; mo.exact = !!fm.list[0].exact;
+        const SM = global.SkyMoons;
+        mo.parent = pb.id; mo.exact = fm.list.every((m) => m.exact);
         for (let i = 0; i < fm.list.length; i++) {
           const m = fm.list[i], o = mo.list[i] || (mo.list[i] = { id: "", x: 0, y: 0, vis: false, behind: false, ring: new Float32Array(RN * 2), rd: new Float32Array(RN), rn: 0 });
           const l = Math.hypot(m.x, m.y, m.z) || 1, r = base * m.k;
           const wx = w.x + (m.x / l) * r, wy = w.y + (m.z / l) * r, wz = w.z - (m.y / l) * r;
           o.id = m.id;
-          const globe = sysMoonMesh(THREE, S, f, pb, m, wx, wy, wz, cam, wpp, ts);
+          o.major = m.major;
+          // SKY-236: the many small moons are dots until chosen, or close enough to have a face
+          const chosen = m.id === f.focusMoon;
+          const seen = m.major || chosen || pb.group.scale.x * m.rKm / (SM.PARENT_KM[pb.id] * wpp * Math.max(1e-9, Math.hypot(wx - cam.position.x, wy - cam.position.y, wz - cam.position.z))) >= 2;
+          const globe = seen ? sysMoonMesh(THREE, S, f, pb, m, wx, wy, wz, cam, wpp, ts) : null;
           o.r = globe ? globe.scale.y / (wpp * Math.max(1e-9, globe.position.distanceTo(cam.position))) : 0;
           sysProject(S, cam, wx, wy, wz, cw, ch, o);
           o.behind = Math.hypot(wx - cam.position.x, wy - cam.position.y, wz - cam.position.z) > dPl;
           if (o.behind && pe && Math.hypot(o.x - pe.x, o.y - pe.y) < pe.r + 2) o.vis = false;   // hidden behind the planet's disc
           o.rn = 0;
-          if (ring) {
+          if (f.show.orbits && m.n && (m.major || chosen)) {   // each moon's own orbit plane (world = (x, z, -y) of the ecliptic)
+            T.a.set(m.n.x, m.n.z, -m.n.y).normalize();
+            T.b.set(0, 1, 0); if (Math.abs(T.a.y) > 0.9) T.b.set(1, 0, 0);
+            T.c.crossVectors(T.a, T.b).normalize(); T.b.crossVectors(T.c, T.a).normalize();
+            const e1x = T.c.x, e1y = T.c.y, e1z = T.c.z, e2x = T.b.x, e2y = T.b.y, e2z = T.b.z;
             const P = S.T.v;
             for (let k = 0; k < RN; k++) {
               const a = (k / RN) * Math.PI * 2, c = Math.cos(a) * r, s2 = Math.sin(a) * r;
@@ -7499,7 +7501,8 @@
     const S = engine.system, m = S && S.moonMeshes[id];
     if (String(id).indexOf("ast:") === 0) return AST_R;   // SKY-109: known before the mesh is in
     const pb = S && global.SkyMoons && global.SkyMoons.byId(id);
-    if (!m || !m.visible || !pb) return 0;
+    // SKY-236: a small moon has no globe until it is chosen, so its size is answered without one
+    if (!pb || (pb.major && (!m || !m.visible))) return 0;
     return S.byBody[pb.parent].group.scale.x * pb.rKm / global.SkyMoons.PARENT_KM[pb.parent];
   };
   /* SKY-102: world radius of the true-scale Earth (universe level "earth"), 0 until built */

@@ -47,7 +47,7 @@ test("Charon stands over Pluto's longitude 0 at every date, so the heart (175 E)
     const CO = 0.9174821430670688, SO = 0.3977769691083922;
     const e = { x: eq.x, y: CO * eq.y + SO * eq.z, z: -SO * eq.y + CO * eq.z };
     const cos = (c.x * e.x + c.y * e.y + c.z * e.z) / Math.hypot(c.x, c.y, c.z);
-    assert.ok(cos > 0.999999, "sub-Charon point " + cos);
+    assert.ok(cos > 0.999, "sub-Charon point " + cos);   // SKY-236: Charon is where JPL puts it, 1.5 degrees from the IAU spin angle
     const heart = RT.bodyToEqj(basis, 25, 175);
     assert.ok(heart.x * eq.x + heart.y * eq.y + heart.z * eq.z < -0.8);
   }

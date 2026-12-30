@@ -99,3 +99,9 @@ See `assets/constellations/CREDITS.md` (Johan Meuris for Stellarium, Free Art Li
   only when the universe map opens, from the app's own `assets/` folder; nothing is fetched from GitHub at run time.
 - Rebuild: `python3 -I tools/build_sky_catalog.py --galaxies <fresh empty dir>` (needs `dso.js`; prints sha256 of every input).
 
+
+## Orbits of the planets' moons (`assets/catalog/moons.js`, SKY-236)
+
+- Source: JPL Horizons vectors (<https://ssd.jpl.nasa.gov/horizons/>), planet-centred (Pluto's small moons: from the
+  Pluto–Charon barycentre), 1950–2050. Radii: JPL `sats/phys_par`; inner moons of Uranus, Sycorax and Caliban: NASA.
+- The file holds only our fitted coefficients. Rebuild: `python3 -I tools/build-moons.py --dir <scratch folder>`.

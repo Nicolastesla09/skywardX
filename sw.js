@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky229-1";
+const CACHE_NAME = "skywardx-v3.6-sky230-1";
 const NETWORK_TIMEOUT_MS = 1500;
 const CORE_ASSETS = [
   "./",
@@ -247,7 +247,9 @@ self.addEventListener("fetch", (event) => {
     if (data && cached && request.cache !== "reload") return cached;
     const network = (async () => {
       const response = await fetch(request, { cache: "no-cache" });
-      if (response.status === 200 && !response.redirected && !url.search &&
+      // SKY-230: the lab opens the cockpit with parameters; a voyage of days must also open again without a network.
+      const kept = !url.search || page === "./starflight.html" || page === "./lab.html";
+      if (response.status === 200 && !response.redirected && kept &&
           !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
         // Cache writes must never make a good response fail on a full phone.
         await cache.put(key, response.clone()).catch(() => {});

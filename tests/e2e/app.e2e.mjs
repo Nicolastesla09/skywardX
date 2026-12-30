@@ -6613,3 +6613,57 @@ test("SKY-235: a craft's card takes the TLE of the daily file, shows its day and
     await context.close();
   } finally { await browser.close(); await srv.close(); }
 });
+
+/* ---------------- SKY-237: comets, interstellar visitors, near-Earth asteroids ---------------- */
+for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
+  test(`SKY-237 comets and near-Earth asteroids on the map, by search and by name (${w}x${h})`, { skip }, async () => {
+    const srv = await serveRepo();
+    const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+    try {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 900, hasTouch: w < 900 });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      page.on("console", (m) => { if (/Shader Error|WebGLProgram|GL_INVALID/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.clock.setFixedTime(Date.parse("1986-02-25T00:00:00Z"));   // Halley at its last visit
+      await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) { /* no storage */ } });
+      await page.goto(srv.url);
+      await page.waitForFunction(() => document.readyState === "complete");
+      await page.waitForTimeout(1200);
+      await page.evaluate(() => window.__skyDebug.openSystem({}));
+      const state = () => page.evaluate(() => { const W = window.SkySmallWorldsGL.current; return W && W.on ? { neos: W.neos.visible && W.neos.geometry.attributes.position.count, tails: W.active.filter((a) => a.tail).length, follow: window.SkySmallWorldsUI.following } : null; });
+      await soon(async () => assert.ok((await state())?.neos > 3000, "near-Earth asteroids are drawn"));
+      assert.equal(await page.evaluate(() => window.SkySmallWorldsUI.show("Halley")), true);
+      await soon(async () => { const s = await state(); assert.ok(s.follow === "1P" && s.tails >= 1, JSON.stringify(s)); });
+      assert.equal(await page.textContent("#sys-card-name"), "1P/Halley");
+      const text = await page.textContent("#sys-card-events");
+      assert.match(text, /hình vẽ/);
+      assert.match(text, /28\/7\/2061/);
+      assert.match(text, /Đỉnh sáng đã ghi nhận/);
+      // the rest is behind "Chi tiết"
+      const more = page.locator("#sys-card-sw summary");
+      assert.match(await more.textContent(), /Chi tiết/);
+      assert.ok((await more.boundingBox()).height >= 44);
+      await more.click();
+      assert.match(await page.textContent("#sys-card-sw p"), /NASA\/JPL/);
+      assert.match(await page.textContent("#sys-card-helio"), /AU/);
+      assert.ok(await overflowX(page) <= 0);
+      await page.click("#sys-card-close");
+      await soon(async () => assert.equal((await state()).follow, ""));
+      // the layer switch takes them all off and back
+      await page.evaluate(() => document.getElementById("sys-tgl-comets").click());
+      await soon(async () => assert.equal(await state(), null));
+      await page.evaluate(() => document.getElementById("sys-tgl-comets").click());
+      await soon(async () => assert.ok(await state()));
+      // search: a number, then the list of comets; a row is a full touch target and opens its card
+      await page.evaluate(() => { document.getElementById("search-drawer").classList.remove("hidden"); window.__skyDebug.search("sao chổi"); });
+      await soon(async () => assert.ok(await page.locator("#search-results-list [data-sw]").count() >= 3));
+      await page.evaluate(() => window.__skyDebug.search("99942"));
+      const row = page.locator('#search-results-list [data-sw="99942"]');
+      assert.ok((await row.boundingBox()).height >= 44);
+      await row.click();
+      await soon(async () => assert.equal(await page.textContent("#sys-card-name"), "Apophis"));
+      assert.match(await page.textContent("#sys-card-events"), /38\.000 km.*32\.000 km/);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); await srv.close(); }
+  });
+}

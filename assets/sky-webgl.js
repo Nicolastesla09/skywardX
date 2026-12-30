@@ -3991,6 +3991,7 @@
     // small-body zones (illustrative distributions, static): asteroid belt, Kuiper belt, heliopause, Oort cloud
     const zones = sysMakeZones(THREE, SS, scene);
     const tno = sysMakeTno(THREE, scene);
+    const worlds = global.SkySmallWorldsGL ? global.SkySmallWorldsGL.create(THREE, scene, { vert: SMALL_VERT, frag: SMALL_FRAG }) : null;   // SKY-237
     // line fades (SYS_FADE_GLSL) for the orbits, the grid, the heliopause and the dwarf-planet orbits: shared uniforms
     const nfU = { camDist: { value: 1 }, planeN: { value: new THREE.Vector3(0, 1, 0) }, edgeOn: { value: 1 } };
     sysNearFadeMat(grid.material, nfU);
@@ -4138,7 +4139,7 @@
     engine.system = {
       scene, cam, skyBox, skyUniforms, deepStarMat, celestialRoot, grid, gridPos, gridGeo, gridScale: "", drop, dropPos, dropGeo, pn: [0, 1, 0], dropN: 0, motLines, motPos, motRes, motWidth, motN: MOT_N, motCount: 0, motSeq: -1, motOn: false,
       craft: (function () { try { return makeCraftLayer(THREE, scene, 0); } catch (e) { return null; } })(),
-      nfU, orbits, orbitById, bodies, byBody, mats, faintRings, moonMeshes: {}, moonGeo: null, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", tno, tnoScale: "",
+      nfU, orbits, orbitById, bodies, byBody, mats, faintRings, moonMeshes: {}, moonGeo: null, saturnRingMat, sunGlow, moonRing, screen, screenById, aux, coarse, zones, zoneScale: "", worlds, tno, tnoScale: "",
       focus: new THREE.Vector3(), focusId: "", focusSnapAt: 0, basisSeq: -1, lastTs: 0,
       moonWorld: new THREE.Vector3(), scaleKey: "", lastScale: "",
       f3: new Float64Array(3),
@@ -4468,7 +4469,8 @@
       // colours: S-types (inner belt) warm grey, C-types (outer belt) dark grey, Trojans and Hildas reddish D-types,
       // cold classical Kuiper belt red, hot classical and scattered disc more neutral
       vec3 c = mix(vec3(0.78, 0.68, 0.56), vec3(0.55, 0.53, 0.52), smoothstep(2.4, 3.1, a));
-      if (aPop > 0.5 && aPop < 2.5) c = vec3(0.72, 0.52, 0.42);
+      if (aPop > 4.5) c = vec3(0.98, 0.66, 0.36);   // SKY-237: near-Earth asteroids
+      else if (aPop > 0.5 && aPop < 2.5) c = vec3(0.72, 0.52, 0.42);
       else if (aPop > 2.5 && aPop < 3.5) c = vec3(0.86, 0.56, 0.42);
       else if (aPop > 3.5) c = vec3(0.68, 0.64, 0.66);
       vCol = c * (0.85 + 0.3 * vSeed);
@@ -5630,6 +5632,7 @@
       if (zOn) sysSmallBodiesFrame(SS, S, f, scale, ch);
       if (S.aux.small) S.aux.small.on = zOn;
     }
+    if (S.worlds) S.worlds.frame({ on: lv === "solar" && !!f.show.comets, scale, simMs: Number.isFinite(f.simMs) ? f.simMs : Date.now(), cam, cw, ch, dpr: engine.renderer.getPixelRatio(), coarse: S.coarse, selected: f.worldSel, ts });   // SKY-237
     if (S.tno) {
       // beyond 34 AU: only the log scale frames them; the dots follow the simulation clock
       if (S.tnoScale !== scale) sysRemapTno(SS, S, scale);

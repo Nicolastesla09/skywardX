@@ -1,156 +1,270 @@
+// The chart of every place (SKY-230: seven steps of the cosmos map, a logarithmic ruler, three ways to travel)
+// and the words for distances, times and speeds that the whole cockpit shares. Node may import this file.
 import { fleet, recommend, passage } from "./mission.mjs";
-import { KM_PER_LY } from "./navigation.mjs";
+import { Flight, KM_PER_LY } from "./navigation.mjs";
 const $=id=>document.getElementById(id);
+const locale=lang=>lang==="vi"?"vi-VN":"en-US";
+const num=(n,lang,digits=1)=>n.toLocaleString(locale(lang),{maximumFractionDigits:digits});
+const big=(n,lang)=>{
+  const t=(vi,en)=>lang==="vi"?vi:en;
+  if(n>=1e9)return num(n/1e9,lang)+t(" tỉ"," billion");
+  if(n>=1e6)return num(n/1e6,lang)+t(" triệu"," million");
+  if(n>=1e4)return num(n/1e3,lang)+t(" nghìn"," thousand");
+  return num(n,lang,n<10?2:n<100?1:0);
+};
 export function measure(d,lang) {
-  const unit = d>=.001 ? " ly" : " km";
-  const n = d>=.001 ? d : d*KM_PER_LY;
-  return n.toLocaleString(lang==="vi"?"vi-VN":"en-US",{maximumFractionDigits:n<10?3:1})+unit;
+  if(d<.001)return big(d*KM_PER_LY,lang)+" km";
+  return big(d,lang)+(lang==="vi"?" năm ánh sáng":d===1?" light-year":" light-years");
 }
+const YEAR=31557600, DAY=86400;
+// A length of time in the two largest units that matter.
+export function span(seconds,lang) {
+  const t=(vi,en)=>lang==="vi"?vi:en;
+  const s=Math.max(0,seconds);
+  const unit=(n,vi,en)=>num(n,lang)+" "+t(vi,n===1?en:en+"s");
+  if(s>=2*YEAR)return s>=1e4*YEAR?big(s/YEAR,lang)+t(" năm"," years"):unit(Math.round(s/YEAR*10)/10,"năm","year");
+  if(s>=60*DAY)return unit(Math.round(s/DAY),"ngày","day");
+  const d=Math.floor(s/DAY),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;
+  if(d)return unit(d,"ngày","day")+(h?" "+unit(h,"giờ","hour"):"");
+  if(h)return unit(h,"giờ","hour")+(m?" "+unit(m,"phút","minute"):"");
+  if(m)return unit(m,"phút","minute");
+  return unit(Math.floor(s),"giây","second");
+}
+// A running clock: years and days, then hours, minutes and seconds.
+export function clock(seconds,lang) {
+  const t=(vi,en)=>lang==="vi"?vi:en;
+  let s=Math.floor(Math.max(0,seconds));
+  if(s>=1e4*YEAR)return span(s,lang);
+  const years=Math.floor(s/YEAR);s-=Math.round(years*YEAR);
+  const days=Math.floor(Math.max(0,s)/DAY);s=Math.max(0,s-days*DAY);
+  const two=n=>String(Math.floor(n)).padStart(2,"0");
+  return (years?num(years,lang)+t(" năm "," y "):"")+(years||days?days+t(" ngày "," d "):"")+
+    two(s/3600)+":"+two(s/60%60)+":"+two(s%60);
+}
+export function speed(beta,lang) {
+  const t=(vi,en)=>lang==="vi"?vi:en;
+  if(beta<.001)return num(beta*299792.458,lang,beta<3e-5?2:0)+t(" km mỗi giây"," km per second");
+  // Show enough nines, and never round up to the speed of light.
+  const nines=Math.min(10,Math.max(1,Math.ceil(-Math.log10(1-beta)))),digits=Math.max(beta<.1?2:0,nines-1);
+  const k=10**digits;
+  return num(Math.floor(beta*100*k)/k,lang,digits)+t("% tốc độ ánh sáng","% of light speed");
+}
+export const date=(ms,lang)=>Number.isFinite(ms)&&Math.abs(ms)<8.6e15?
+  new Date(ms).toLocaleString(locale(lang),{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+
+// The seven levels of the cosmos map; `near` and `far` are the inner and outer ring of the chart at that step, ly.
+const steps=[
+  ["earth","Trái Đất","Earth",2e-9,1e-7],
+  ["solar","Hệ Mặt Trời","Solar System",1e-7,2e-3],
+  ["neigh","Sao gần","Near stars",3,24],
+  ["galaxy","Ngân Hà","Milky Way",20,1e5],
+  ["local","Nhóm Địa Phương","Local Group",2e4,1.5e7],
+  ["lani","Siêu đám","Superclusters",2e6,1e9],
+  ["universe","Toàn vũ trụ","Universe",2e7,6e10]
+];
+const lengths=[60,600,3600,28800];
+const plain=text=>text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+
 export function chart(ship,lang,depart) {
   const dialog=$("atlas"), canvas=$("chart"), ctx=canvas.getContext("2d");
   const tr=(vi,en)=>lang==="vi"?vi:en;
   const distance=b=>ship.position.distanceTo(b.pos);
   const name=b=>b.name[lang];
-  let target, gas, overview=false, points=[],visible=[];
-  $("mapTitle").textContent=tr("Bản đồ Không Gian","Space chart");
-  $("search").placeholder=tr("Tìm hành tinh, sao hoặc tinh vân","Find a planet, star or nebula");
+  let target, gas=false, step=0, points=[], shown=[], rows=new Map();
+  $("mapTitle").textContent=tr("Bản đồ","Chart");
+  $("search").placeholder=tr("Tìm nơi muốn tới","Find a place");
   $("search").setAttribute("aria-label",$("search").placeholder);
-  $("stars").textContent=tr("Hành tinh & Sao","Planets & Stars");
+  $("stars").textContent=tr("Mọi nơi","All places");
   $("clouds").textContent=tr("Tinh vân","Nebulae");
   $("track").textContent=tr("Đánh dấu","Mark");
-  $("fly").textContent=tr("Bay đến","Cruise");
-  $("jump").textContent=tr("Nhảy đến","Jump");
-  // Galactic plane, centred on the Sun. Linear scale keeps the plotted course straight.
+  $("sail").textContent=tr("Đi thật","Real voyage");
+  $("fly").textContent=tr("Đi nén","Compressed");
+  $("jump").textContent=tr("Nhảy","Jump");
+  $("jump").title=tr("Nhảy tức thời là giả tưởng","An instant jump is fiction");
+  $("fiction").textContent=tr("Đường bay và thời gian tính theo vật lý thật. Động cơ đẩy 1 g suốt nhiều năm và các con tàu là hư cấu.",
+    "Road and times follow real physics. The engine that pushes at 1 g for years, and the ships, are fiction.");
+  const length=$("length");
+  length.setAttribute("aria-label",tr("Đi nén trong bao lâu","How long the compressed trip takes"));
+  length.replaceChildren(...lengths.map(s=>new Option(span(s,lang),s)));
+  $("steps").setAttribute("aria-label",tr("Tầng bản đồ","Map level"));
+  const stepButtons=steps.map(([id,vi,en],i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.dataset.level=id;b.textContent=tr(vi,en);
+    b.onclick=()=>{
+      step=i;
+      if(gas||$("search").value){gas=false;$("search").value="";refresh()}
+      mark();paint();
+      const head=$("targets").querySelector('[data-head="'+id+'"]');
+      if(head)$("targets").scrollTop=head.offsetTop;
+    };
+    return b;
+  });
+  $("steps").replaceChildren(...stepButtons);
+  function mark() {
+    stepButtons.forEach((b,i)=>{
+      b.setAttribute("aria-pressed",String(i===step));
+      if(i===step&&dialog.open)$("steps").scrollLeft=b.offsetLeft-$("steps").clientWidth/2+b.offsetWidth/2;
+    });
+  }
+  // The ship in the middle, every distance on a logarithmic ruler: a straight course stays a straight line.
   function paint() {
     if(!dialog.open)return;
     const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(devicePixelRatio,2);
+    if(!w||!h)return;
     canvas.width=w*k;canvas.height=h*k;ctx.scale(k,k);
-    const local=!overview && !gas && target.pos.length()<21;
-    const solar=!overview && !gas && target.type==="planet";
-    const radius=overview?57000:solar?Math.max(0.00025,ship.position.length()*1.35,target.pos.length()*1.35):local?21:Math.max(9300,ship.position.length()*1.12,target.pos.length()*1.12);
-    const centre=overview?26670:0;
-    $("zoom").textContent=overview?tr("Thu gần","Zoom in"):tr("Toàn cảnh","Galaxy");
-    const scale=Math.min(w,h)*.44/radius;
-    const project=v=>[w/2-v.z*scale,h/2-(v.x-centre)*scale];
-    const dot=(x,y,r,c)=>{
-      ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    const [,, , near,far]=steps[step];
+    const R=Math.max(20,Math.min(w,h)/2-6), cx=w/2, cy=h/2;
+    // A wide picture is stretched sideways; straight roads stay straight.
+    const wide=Math.max(1,Math.min(2.4,w/h));
+    const radius=d=>R*Math.max(0,Math.min(1,.08+.92*Math.log(Math.max(d,near/3)/near)/Math.log(far/near)));
+    const project=b=>{
+      const v=ship.to(b), d=v.length(), flat=Math.hypot(v.x,v.z)||1, r=radius(d);
+      return [cx-v.z/flat*r*wide, cy-v.x/flat*r, d];
     };
-    const glow=ctx.createRadialGradient(w*.6,0,1,w*.6,0,w*.9);
-    glow.addColorStop(0,"#173e52");glow.addColorStop(1,"#030911");
-    ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-    for(let i=1;i<520;i++)dot(w*(Math.sin(i*13.7)*.5+.5),h*(Math.sin(i*1.12)*.5+.5),.55,"#a3dcff55");
-    if(overview){
-      // Illustrative four-arm disc. Its origin is the galactic centre, unlike the local view.
-      const random=FilmKit.rng(811);
-      for(let i=0;i<11000;i++){
-        const u=random(),r=scale*(1100+50000*u);
-        const angle=(i%4)*Math.PI/2+Math.log(u+.035)*3.5+(random()-.5)*.58;
-        const dust=scale*6000*(random()-.5);
-        dot(w/2+Math.cos(angle)*r+dust,h/2+Math.sin(angle)*r+dust,random()*1.7,u<.3?"#ffe4b739":"#abdcff38");
-      }
+    const dot=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
+    ctx.fillStyle="#050c15";ctx.fillRect(0,0,w,h);
+    ctx.font="11px 'Be Vietnam Pro', sans-serif";
+    ctx.strokeStyle="#90c5dc38";
+    const decades=Math.log10(far/near), every=Math.max(1,Math.ceil(decades/3));
+    const boxes=[];
+    let lastY=1e9;
+    for(let e=Math.ceil(Math.log10(near));e<=Math.log10(far);e+=every){
+      const r=radius(10**e);
+      ctx.beginPath();ctx.ellipse(cx,cy,r*wide,r,0,0,Math.PI*2);ctx.stroke();
+      if(lastY-(cy+r)>13||lastY===1e9){ctx.fillStyle="#8fb0c4";ctx.textAlign="center";const words=measure(10**e,lang),half=ctx.measureText(words).width/2;
+        ctx.fillText(words,cx,cy+r-3);boxes.push([cx-half,cy+r-13,cx+half,cy+r-1]);lastY=cy+r+26}
     }
-    ctx.strokeStyle="#90c5dc30";
-    for(let i=1;i<=4;i++){
-      ctx.beginPath();ctx.arc(w/2,h/2,i*radius*scale/4,0,Math.PI*2);ctx.stroke();
-    }
-    for(let i=0;i<12;i++){
-      ctx.beginPath();ctx.moveTo(w/2,h/2);
-      ctx.lineTo(w/2+Math.cos(i*Math.PI/6)*radius*scale,h/2+Math.sin(i*Math.PI/6)*radius*scale);ctx.stroke();
-    }
-    const [dx,dy]=project(target.pos);
-    let [sx,sy]=project(ship.position);
-    const factor=Math.max(1,Math.abs(sx-w/2)/(w*.45),Math.abs(sy-h/2)/(h*.41));
-    sx=w/2+(sx-w/2)/factor;sy=h/2+(sy-h/2)/factor;
-    ctx.strokeStyle="#ffe3a0";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(dx,dy);ctx.stroke();ctx.setLineDash([]);
-    points=visible.map(b=>({b,p:project(b.pos)}));
-    ctx.font="12px 'Be Vietnam Pro', sans-serif";
-    const label=(x,y,text,color)=>{
+    ctx.textAlign="left";
+    points=shown.map(b=>({b,p:project(b)})).filter(({p})=>p[2]<=far*1.05);
+    const label=(x,y,text,color,must)=>{
       const size=ctx.measureText(text).width;
-      ctx.fillStyle=color;ctx.fillText(text,Math.max(5,Math.min(w-size-6,x+10)),Math.max(15,Math.min(h-25,y-10)));
+      const lx=Math.max(3,Math.min(w-size-3,x+7)), ly=Math.max(11,Math.min(h-3,y-5));
+      const box=[lx,ly-10,lx+size,ly+2];
+      if(!must&&boxes.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))return;
+      boxes.push(box);
+      ctx.fillStyle=color;ctx.fillText(text,lx,ly);
     };
-    for(const {b,p:[x,y]} of points) {
-      const c=b.cloud?"#edafef":b.type==="planet"?"#f3c97b":ship.visited.has(b.id)?"#79efd5":"#cfebff";
-      dot(x,y,b.cloud?10:b.type==="planet"?7:4,c+"22");dot(x,y,b.cloud?4:b.type==="planet"?3:2,c);
-      if(!overview&&(gas||b.type==="planet"||b.id==="Sirius") && b!==target && Math.hypot(dx-x,dy-y)>42 && Math.hypot(sx-x,sy-y)>42)
-        label(x,y,b.cloud?b.id:name(b),c);
-    }
-    ctx.strokeStyle="#ffd18a";ctx.beginPath();ctx.arc(dx,dy,9,0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle="#92fff3";ctx.beginPath();ctx.moveTo(sx,sy-8);ctx.lineTo(sx+6,sy+6);ctx.lineTo(sx,sy+3);ctx.lineTo(sx-6,sy+6);ctx.fill();
-    label(dx,dy,name(target),"#ffe3a0");
-    if(Math.hypot(dx-sx,dy-sy)>32)label(sx,sy+25,tr("Tàu","Ship"),"#92fff3");
-    $("scale").textContent=overview?tr("Mô hình · Ngân Hà","Milky Way · Model"):tr("↑ Tâm Ngân Hà · Vòng ","↑ Galactic centre · Ring ")+measure(radius/4,lang);
+    const [dx,dy]=project(target);
+    ctx.strokeStyle="#ffe3a0";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(dx,dy);ctx.stroke();ctx.setLineDash([]);
+    const colour=b=>b.cloud?"#edafef":b.type==="planet"||b.type==="sun"?"#f3c97b":ship.visited.has(b.id)?"#79efd5":"#cfebff";
+    for(const {b,p:[x,y]} of points) dot(x,y,b===target?4:2.2,colour(b));
+    ctx.strokeStyle="#ffd18a";ctx.beginPath();ctx.arc(dx,dy,8,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#92fff3";ctx.beginPath();ctx.moveTo(cx,cy-7);ctx.lineTo(cx+5,cy+5);ctx.lineTo(cx,cy+2);ctx.lineTo(cx-5,cy+5);ctx.fill();
+    label(dx,dy,name(target),"#ffe3a0",true);
+    label(cx,cy+16,tr("Tàu","Ship"),"#92fff3");
+    for(const {b,p:[x,y]} of points)if(b.level===steps[step][0]&&b!==target)label(x,y,name(b),colour(b));
+    $("scale").textContent=tr("Vòng tròn chia theo bậc mười lần","Rings step by powers of ten");
   }
   const vessel=$("vessel");
-  vessel.setAttribute("aria-label",tr("Chọn chiến hạm","Select ship"));
-  const number=n=>n.toLocaleString(lang==="vi"?"vi-VN":"en-US",{maximumFractionDigits:2});
+  vessel.setAttribute("aria-label",tr("Chọn tàu","Select ship"));
+  // The real road from where the ship is now, or why there is none.
+  function estimate() {
+    const probe=new Flight(ship.list);
+    probe.anchor=ship.anchor;probe.local.copy(ship.local);probe.sync();
+    try{return probe.sail(target,{mode:"real",now:Date.now()})}catch(e){if(e instanceof RangeError)return null;throw e}
+  }
+  function facts() {
+    const c=estimate(), box=$("facts"), here=c&&c.seconds<60;
+    $("sail").disabled=!c||here;
+    if(!c||here){
+      const p=document.createElement("p");
+      p.textContent=here?tr("Tàu đang ở đây.","The ship is already here."):
+        tr("Xa hơn 4 triệu năm ánh sáng, vũ trụ giãn nở đáng kể trên đường đi nên phép tính chuyến đi thật không còn đúng. Bạn vẫn có thể đi nén hoặc nhảy.",
+          "Beyond 4 million light-years the universe expands noticeably on the way, so the real voyage cannot be computed. You can still go compressed or jump.");
+      box.replaceChildren(p);return;
+    }
+    box.replaceChildren(...[[tr("Bạn trên tàu","You, aboard"),span(c.seconds,lang)],[tr("Trái Đất trôi qua","On Earth"),span(c.road.earth,lang)],
+      [tr("Tới nơi","You arrive"),date(Date.now()+c.seconds*1000,lang)],[tr("Nhanh nhất","Top speed"),speed(c.road.beta,lang)]].map(([term,value])=>{
+      const cell=document.createElement("div"),a=document.createElement("small"),b=document.createElement("span");
+      a.textContent=term;b.textContent=value;cell.append(a,b);return cell;
+    }));
+  }
   function budget(){
     const craft=fleet.find(v=>v.id===vessel.value);
     if(!craft)return;
-    const {allowed,years,properYears}=passage(distance(target),craft);
-    const eta=n=>n<.01?"<0.01":number(n);
-    const prefix=craft.metres+" m · "+number(craft.beta)+" c · ";
-    $("estimate").textContent=prefix+(allowed?
-      tr("Bay ≥ "+eta(years)+" năm Trái Đất · "+eta(properYears)+" năm trên tàu",
-         "Cruise ≥ "+eta(years)+" Earth years · "+eta(properYears)+" on board"):
-      tr("Ngoài tầm. Chọn hạm lớn hơn.","Out of range. Select a larger ship."));
+    const {allowed}=passage(distance(target),craft);
+    $("estimate").textContent=!allowed?tr("Ngoài tầm nhảy và đi nén. Chọn tàu lớn hơn.","Too far to jump or compress. Choose a larger ship."):
+      craft.range===Infinity?tr("Nhảy và đi nén tới mọi nơi","Jumps and compresses to any place"):
+      tr("Nhảy và đi nén tới ","Jumps and compresses up to ")+measure(craft.range,lang);
     $("fly").disabled=$("jump").disabled=!allowed;
+    length.disabled=!allowed;
   }
   vessel.onchange=budget;
   function select(body) {
     const best=recommend(distance(body));
     const current=body===target?vessel.value:"";
+    if(body!==target)step=Math.max(0,steps.findIndex(s=>s[0]===body.level));
     target=body;
-    vessel.replaceChildren(...fleet.map(v=>new Option(v.name+" · "+number(v.range)+" ly"+(v===best?" ★":""),v.id)));
+    vessel.replaceChildren(...fleet.map(v=>new Option(v.name+(v===best?" ★":""),v.id)));
     vessel.value=current||best?.id||fleet.at(-1).id;
-    budget();
     $("destination").textContent=name(body);
-    $("distance").textContent=measure(distance(body),lang)+tr(" · Nhảy giả tưởng"," · Fictional jump");
-    for(const b of $("targets").children)b.setAttribute("aria-pressed",String(b.dataset.id===body.id));
-    paint();
+    $("distance").textContent=measure(distance(body),lang);
+    budget();facts();
+    for(const [b,row] of rows)row.setAttribute("aria-pressed",String(b===body));
+    mark();paint();
+  }
+  function reveal() {
+    const row=rows.get(target), list=$("targets");
+    if(row)list.scrollTop=Math.max(0,row.offsetTop-list.clientHeight/2);
   }
   function refresh() {
     $("stars").setAttribute("aria-pressed",String(!gas));
     $("clouds").setAttribute("aria-pressed",String(gas));
-    const q=$("search").value.trim().toLowerCase();
-    visible=ship.list.filter(b=>q?[b.id,b.name.vi,b.name.en].some(s=>s.toLowerCase().includes(q)):!!b.cloud===gas);
-    visible.sort((a,b)=>a.id==="earth"?-1:b.id==="earth"?1:(a.type==="planet"?0:1)-(b.type==="planet"?0:1)||distance(a)-distance(b));
-    const rows=visible.map(b=>{
+    const q=plain($("search").value.trim());
+    const found=ship.list.filter(b=>q?[b.id,b.name.vi,b.name.en].some(s=>plain(s).includes(q)):!!b.cloud===gas);
+    const level=b=>steps.findIndex(s=>s[0]===b.level);
+    found.sort((a,b)=>level(a)-level(b)||(a.id==="earth"?-1:b.id==="earth"?1:0)||distance(a)-distance(b));
+    shown=q||gas?found:ship.list.filter(b=>!b.cloud);
+    rows=new Map();
+    const nodes=[];
+    let group=null;
+    for(const b of found){
+      if(!q&&!gas&&b.level!==group){
+        group=b.level;
+        const head=document.createElement("h2"), s=steps[level(b)];
+        head.dataset.head=group;head.textContent=tr(s[1],s[2]);nodes.push(head);
+      }
       const row=document.createElement("button");
-      row.dataset.id=b.id;
+      row.type="button";row.dataset.id=b.id;
       row.textContent=(ship.visited.has(b.id)?"✓ ":"")+name(b);
       const d=document.createElement("small");
       d.textContent=measure(distance(b),lang);
       row.append(d);row.onclick=()=>select(b);
-      return row;
-    });
-    $("targets").replaceChildren(...rows);
+      rows.set(b,row);nodes.push(row);
+    }
+    $("targets").replaceChildren(...nodes);
     $("targets").scrollTop=0;
-    const empty=!rows.length;
-    $("track").disabled=$("fly").disabled=$("jump").disabled=empty;
-    $("assignment").hidden=empty;
+    const empty=!found.length;
+    $("assignment").hidden=$("ways").hidden=$("sail").hidden=$("facts").hidden=empty;
+    for(const id of ["track","fly","jump","sail"])$(id).disabled=empty;
     if(empty){
       $("destination").textContent=tr("Không tìm thấy","No results");$("distance").textContent="";
       points=[];ctx.clearRect(0,0,canvas.width,canvas.height);return;
     }
-    if(!visible.includes(target)){target=visible[0];vessel.replaceChildren()}
-    select(target);
-    rows[visible.indexOf(target)].scrollIntoView({block:"nearest"});
+    if(!found.includes(target)){target=null;select(found[0])}
+    else select(target);
+    reveal();
   }
   canvas.onclick=e=>{
     const hit=points.map(({b,p})=>({b,d:Math.hypot(p[0]-e.offsetX,p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0];
     if(hit && hit.d<24){
-      select(hit.b);
-      $("targets").children[visible.indexOf(target)].scrollIntoView({block:"nearest"});
+      if(!rows.has(hit.b)){gas=!!hit.b.cloud;$("search").value="";refresh()}
+      select(hit.b);reveal();
     }
   };
-  $("zoom").onclick=()=>{if(visible.length){overview=!overview;paint()}};
   $("stars").onclick=()=>{gas=false;$("search").value="";refresh()};
   $("clouds").onclick=()=>{gas=true;$("search").value="";refresh()};
   $("search").oninput=refresh;
-  for(const id of ["track","fly","jump"]) $(id).onclick=()=>{dialog.close();depart(target,id,fleet.find(v=>v.id===vessel.value))};
-  new ResizeObserver(()=>{if(visible.length)paint()}).observe(canvas);
+  for(const id of ["track","fly","jump","sail"]) $(id).onclick=()=>{
+    const craft=fleet.find(v=>v.id===vessel.value), seconds=Number(length.value);
+    dialog.close();depart(target,id,craft,seconds);
+  };
+  new ResizeObserver(()=>{if(shown.length)paint()}).observe(canvas);
   return (choice=ship.target)=>{
-    vessel.replaceChildren();target=choice;overview=false;gas=!!choice.cloud;$("search").value="";
+    target=choice;gas=!!choice.cloud;$("search").value="";
+    step=Math.max(0,steps.findIndex(s=>s[0]===choice.level));
+    vessel.replaceChildren();
     dialog.showModal();refresh();
+    mark();
   };
 }

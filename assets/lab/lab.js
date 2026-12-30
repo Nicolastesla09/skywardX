@@ -590,6 +590,16 @@
       b.onclick = () => { closeMenus(); if (narration) narration.stop(); location.href = lifeHref(f.id); };
       return b;
     });
+    // SKY-230: the long journey has its own page, the cockpit
+    const voyage = () => {
+      const b = document.createElement("button"), s = document.createElement("span");
+      b.type = "button"; b.dataset.go = "voyage";
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 2.500 4 6 4 10l2 4-4-1-2 4-2-4-4 1 2-4c0-4 1-7.500 4-10zM12 9v2"/></svg>';
+      s.textContent = lang === "vi" ? "Du hành" : "Voyage";
+      b.append(s);
+      b.onclick = () => { closeMenus(); if (narration) narration.stop(); location.href = "./starflight.html?from=lab&lang=" + lang; };
+      return b;
+    };
     put($("btn-life").lastElementChild, X().life);
     $("btn-life").setAttribute("aria-label", X().life);
     $("life-menu").replaceChildren(...films());
@@ -603,7 +613,7 @@
       b.setAttribute("aria-current", String(S.cur === e));
       b.onclick = () => { Snd.wake(); closeMenus(); open(e.id); };
       return b;
-    }), head(X().life), ...films());
+    }), voyage(), head(X().life), ...films());
     const c = $("tabs").querySelector('[aria-current="true"]');
     if (c) c.scrollIntoView({ block: "nearest", inline: "center" });
     shape = "";

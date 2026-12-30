@@ -215,13 +215,16 @@ export class Flight {
     let origin = this.closest();
     if (origin.locate && this.to(origin).length() > 1000 * origin.unit) origin = this.anchor;
     const out = this.to(origin).negate();            // from the body we leave to the ship
-    fix ||= target.locate && ((id, ms) => target.locate(ms));
-    const geometry = endAt => {
+    const where = (p, ms) => fix ? new Vector3().copy(fix(p.id, ms)) : p.locate ? p.locate(ms) : p.pos;
+    // `gap` runs from the body we leave to the goal. Both ends of the road ride with their bodies, so the ship starts
+    // with the Earth's own 30 km/s and never has to win it back: the length is the gap at half time, not the way the
+    // Earth travels meanwhile.
+    const geometry = gap => {
       const endOff = standoff(target);
       // Cruise stops on the near side. Otherwise an approach from -Z would cross the star.
-      const back = this.to(target).add(endAt).sub(target.pos).negate();
+      const back = out.clone().sub(gap);
       if (target.type !== "gas" && back.lengthSq() > 0) endOff.copy(back.setLength(endOff.length()));
-      const toEnd = this.to(target).add(endAt).sub(target.pos).add(endOff);
+      const toEnd = gap.clone().sub(out).add(endOff);
       const startOff = out.clone(), dir = toEnd.clone().normalize();
       let outward = null, tangent = null;
       // If the destination is below the launch horizon, follow a short arc around
@@ -235,24 +238,26 @@ export class Flight {
         outward = out.clone();
         startOff.copy(tangent);
       }
-      const line = endAt.clone().sub(origin.pos).add(endOff).sub(startOff).length();
+      const line = gap.clone().add(endOff).sub(startOff).length();
       const arc = real && outward ? outward.length() * Math.PI / 2 : 0;
-      return { endAt, endOff, startOff, outward, tangent, line, arc, direct: toEnd.length() };
+      return { gap, endOff, startOff, outward, tangent, line, arc, direct: toEnd.length() };
     };
-    let g = geometry(target.pos.clone());
-    if (fix) for (let pass = 0; pass < 2; pass++) {
-      const duration = real ? plan(g.arc + g.line).ship : seconds || 60;
-      g = geometry(new Vector3().copy(fix(target.id, now + duration * 1000)));
+    let g = geometry(target.pos.clone().sub(origin.pos));
+    if (target.locate) for (let pass = 0; pass < 2; pass++) {
+      const half = now + (real ? plan(g.arc + g.line).ship : seconds || 60) * 500;
+      g = geometry(where(target, half).clone().sub(where(origin, half)));
     }
     const length = g.arc + g.line;
     if (real && length > REAL_MAX_LY) throw RangeError("Too far for a real voyage");
     const road = plan(length);
     const duration = real ? road.ship : Math.max(2, seconds || 11 + 2 * Math.log10(1 + g.direct));
     const earth = this.list.find(p => p.id === "earth");
+    const endAt = origin.pos.clone().add(g.gap);     // the goal, seen from the moving body we leave
+    delete g.gap;
     const c = {
       mode: real ? "real" : "cruise", wall: wall ?? (real || duration >= WALL_SECONDS),
-      began: now, seconds: duration, t: 0, origin, target, ...g, length, distance: length, road,
-      start: origin.pos.clone().add(g.startOff), end: g.endAt.clone().add(g.endOff),
+      began: now, seconds: duration, t: 0, origin, target, ...g, endAt, length, distance: length, road,
+      start: origin.pos.clone().add(g.startOff), end: endAt.clone().add(g.endOff),
       earthAt: (earth || origin).pos.clone(), sun: (this.list.find(p => p.id === "Sun")?.pos || zero).clone(),
       initial: this.orientation.clone(), arrived: false
     };
@@ -262,15 +267,17 @@ export class Flight {
     c.state = real ? at(road, 0) : along(road, 0);
     return c;
   }
+  // The straight part of the road now, between two ends that ride with their bodies.
+  road(c) { return c.target.pos.clone().sub(c.origin.pos).add(c.endOff).sub(c.startOff); }
   // Put the ship on the road of a course: s of the line done, f = 1 - s, each exact near its own end.
   place(c, s, f) {
-    const line = c.endAt.clone().sub(c.origin.pos).add(c.endOff).sub(c.startOff);
+    const line = this.road(c);
     if (s <= f) {
       this.anchor = c.origin;
       this.local.copy(c.startOff).addScaledVector(line, s);
     } else {
       this.anchor = c.target;
-      this.local.copy(c.endAt).sub(c.target.pos).add(c.endOff).addScaledVector(line, -f);
+      this.local.copy(c.endOff).addScaledVector(line, -f);
     }
     return line.normalize();
   }
@@ -322,8 +329,8 @@ export class Flight {
     }
   }
   attitude(c, share) {
-    const line = c.endAt.clone().sub(c.origin.pos).add(c.endOff).sub(c.startOff);
-    const heading = facing(zero, c.endAt.clone().sub(c.origin.pos).sub(c.startOff));
+    const line = this.road(c);
+    const heading = facing(zero, line.clone().sub(c.endOff));
     const final = facing(c.endOff, zero);
     if (c.mode !== "real") {
       this.orientation.slerpQuaternions(c.initial, heading, Math.min(1, share * 5));
@@ -340,7 +347,7 @@ export class Flight {
     const c = this.course;
     if (!c) return null;
     const { beta, gamma, phase, x, left, ship, earth } = c.state;
-    const dir = (c.dir || c.endAt.clone().sub(c.origin.pos).add(c.endOff).sub(c.startOff)).clone().normalize();
+    const dir = (c.dir || this.road(c)).clone().normalize();
     return { mode: c.mode, beta, gamma, dir, phase, x, left, distance: c.length, ship, earth,
       factor: c.mode === "real" ? 1 : c.road.ship / c.seconds };
   }

@@ -25,6 +25,7 @@ Alloy properties and absorptivity; joint strength shares (laser .85, TIG .8, spo
 - Heat-tint band widths and colours, frost, sparks, smoke and chip shapes are drawn by eye.
 - The ink stencil and chalk marks on the steel (grade, heat number, ring number) are made up and drawn in the browser.
 - Stir-weld ridges are spaced one advance per turn from the sliders; their height and shading are exaggerated.
+- "Cut open" stir weld: the zones of the cross-section (onion rings, dragged metal, heat-affected zone), their widths and etch tones, and the tool and pin thread are drawn by eye from the usual description, not from a micrograph.
 - With reduced motion asked for, the camera holds one overview per phase instead of following the tool.
 
 ### Sources seen only as search result excerpts (no page could be opened in full)

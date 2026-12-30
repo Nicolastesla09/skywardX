@@ -885,7 +885,7 @@
             lines = [[L("Sợi graphene đã đo", "Graphene fibre measured"), press(f.s)], [L("Một tờ cỡ xentimét đã đo", "A centimetre sheet measured"), press(27.4e9)], [L("Thiết kế cho tờ lớn (đề xuất 2024)", "Design value for large sheets (2024)"), press(57e9)], [L("Hình dệt là vẽ, không phải ảnh chụp", "The weave is drawn, not photographed"), ""]];
           } else if (v === "gyroid") {
             const g = P.gyroid(0.046 * 7900 / 2300);
-            big = L("Gyroid graphene: nhẹ bằng một phần hai mươi thép, bền gấp mười", "Graphene gyroid: a twentieth of steel's weight, ten times its strength");
+            big = L("Trong mô phỏng, gyroid graphene nhẹ bằng một phần hai mươi thép mà bền gấp mười", "On the computer, a graphene gyroid has a twentieth of the density of steel and ten times its strength");
             why = L("Đó là kết quả mô phỏng nguyên tử, chưa ai làm ra khối thật; nhẹ đi thì sức bền tụt nhanh hơn bọt nhựa.", "That is a molecular simulation, not a block anyone has made; lighter, it loses strength faster than plastic foam.");
             lines = [[L("Khối lượng riêng ở 4,6 % của thép", "Density at 4.6 % of steel"), num(g.rho, 0) + " kg/m³"], [L("Bền kéo theo luật co giãn", "Tensile strength from the scaling law"), press(g.tensile)], [L("Sức bền tỉ lệ (mật độ)", "Strength goes as (density)"), "^" + num(2.01)], [L("Độ cứng tỉ lệ (mật độ)", "Stiffness goes as (density)"), "^" + num(2.73)], [L("Chu kỳ ô trên hình", "Cell period drawn"), size(6e-9)], [L("Nguyên tử trong một ô", "Atoms in one cell"), gyr ? num(gyr.n, 0) : "…"]];
           } else if (v === "atoms") {

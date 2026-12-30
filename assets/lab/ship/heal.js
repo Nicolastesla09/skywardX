@@ -267,161 +267,255 @@
       hull.add(m);
     }
 
-    /* the cut itself: one box per particle of the solver, carried where the solver put it */
-    const DEEP = 3.2;
-    const sectionMat = (ox) => K.mat({ uniforms: Object.assign({ uCode: { value: 0 }, uSeam: { value: 0 }, uGlow: { value: 0 }, uFrame: { value: 0 }, uDeep: { value: DEEP } }, uW),
-      vertexShader: "in vec3 iPos, iS; in vec2 iRef; in vec4 iA; out vec3 p, n, l; out vec2 ref; out vec4 a; out float grain; uniform float uDeep; void main(){ float c = cos(iPos.z), s = sin(iPos.z); vec2 q = mat2(c, s, -s, c) * position.xy * iS.x; vec3 w = vec3(iPos.xy + q, (position.z - .5) * uDeep * iS.y + iS.z); grain = step(iS.y, .99); n = vec3(mat2(c, s, -s, c) * normal.xy, normal.z); p = (modelMatrix * vec4(w, 1.)).xyz; l = position; ref = iRef + position.xy; a = iA; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }",
-      fragmentShader: K.NOISE + "uniform float uCode, uSeam, uGlow, uFrame, uT; in vec3 p, n, l; in vec2 ref; in vec4 a; in float grain; out vec4 o;" + lightGLSL + `
-        /* broken pieces: a jittered cell pattern; x the distance to the nearest edge, y a number per piece */
+    /* the cut itself. Unbroken stone is one smooth face: a sheet whose points are the solver's particles, carried where
+       the solver put them, with their damage in a texture that the shader reads with a cubic filter. Only particles that
+       came loose are drawn one by one, as angular chips (their shapes, turn and thickness by eye). */
+    const DEEP = 3.2, ZS = 8;
+    const sectionMat = (tex, wall) => K.mat({ side: T.DoubleSide, uniforms: Object.assign({ uMap: { value: tex }, uWall: wall, uGlow: { value: 0 } }, uW),
+      vertexShader: "in vec2 aRef; in float aFace; out vec3 p, n; out vec2 ref; out float face; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; n = normal; ref = aRef; face = aFace; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: K.NOISE + "uniform sampler2D uMap; uniform float uWall, uGlow, uT; in vec3 p, n; in vec2 ref; in float face; out vec4 o;" + lightGLSL + `
+        const vec2 RES = vec2(360., 48.);
+        /* cubic B-spline through four bilinear taps */
+        vec4 cubic(vec2 uv){
+          vec2 x = uv * RES - .5, i = floor(x), f = x - i, f2 = f * f, f3 = f2 * f;
+          vec2 w0 = (1. - 3. * f + 3. * f2 - f3) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3;
+          vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (i - .5 + w1 / g0) / RES, h1 = (i + 1.5 + w3 / g1) / RES;
+          return g0.y * (g0.x * texture(uMap, h0) + g1.x * texture(uMap, vec2(h1.x, h0.y))) + g1.y * (g0.x * texture(uMap, vec2(h0.x, h1.y)) + g1.x * texture(uMap, h1));
+        }
         vec2 shard(vec2 x){ vec2 i = floor(x), f = x - i; float d1 = 9., d2 = 9., id = 0.;
           for (int u = -1; u < 2; u++) for (int v = -1; v < 2; v++) { vec2 g = vec2(u, v), c = i + g; vec2 h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); float d = length(g + h - f);
             if (d < d1) { d2 = d1; d1 = d; id = fract(h.x * 7.3 + h.y * 3.1); } else if (d < d2) d2 = d; }
           return vec2(d2 - d1, id); }
+        float blockX(float j, float y){ return (j - 3.5) * 3. + (mod(j, 2.) > .5 ? -.3 : .3) * sin(6.2831853 * y / 2.4); }
         void main(){
-          float dam = a.x, on = a.y, open = a.z, metal = a.w;
-          vec3 q = vec3(ref, p.z) ;
-          float g = fbm(q * .55), f = texture(uN, q * 1.9).b, f2 = texture(uN, q * 4.3 + .3).b;
-          vec3 alb; float m = 0., rough = .45;
-          if (metal > .5) { alb = vec3(.74, .75, .78) * (.8 + .3 * fbm(vec3(ref.x * 3., ref.y * .7, p.z))); m = .9; rough = .34; }
-          else {
-            /* sintered and ground: one even, fine-grained grey-beige, matt */
-            alb = vec3(.140, .128, .108) * (.95 + .10 * f2) * (.96 + .08 * g);
-            alb *= 1. - .10 * smoothstep(.70, .80, texture(uN, q * 9.).r);
-            m = .03; rough = .72;
-          }
-          vec3 N = normalize(n + (vec3(f, f2, g) - .5) * .06);
-          /* the outer face carries a black glassy coat; the other faces out of the cut are fracture or joint surfaces */
-          if (n.z < .5) { alb *= .8; rough = .8; m *= .4; if (ref.y > 2.35 && n.y > .7) { alb = vec3(.03, .032, .04); rough = .35; } }
-          else if (ref.y > 2.28 && metal < .5) { alb = vec3(.035, .036, .045); rough = .3; }
+          /* a piece that has flown off is not joined to the rest by a stretched skin */
+          if (length(fwidth(p.xy)) > 3.6 * length(fwidth(ref)) + .02) discard;
+          float top = step(.5, face) * step(face, 1.5), depth = -p.z;
+          vec3 q = vec3(ref, p.z);
+          vec2 at = ref;
+          if (face > .5 && face < 2.5) at.x += (texture(uN, vec3(ref.x * .4, p.z * .9, .3)).r - .5) * depth * .9;   // on the outer faces a crack wanders
+          /* grain: the edge of a break follows the grains */
+          float fine = texture(uN, q * 3.1).b - .5, fine2 = texture(uN, q * 7.7 + .3).b - .5;
+          at += vec2(texture(uN, q * 2.3).r - .5, texture(uN, q * 2.3 + .5).r - .5) * .07;
+          vec2 uv = vec2((at.x + 9.) / 18., at.y / 2.4);
+          vec4 s = cubic(uv);
+          float fade = 1.;
+          if (face > .5 && face < 2.5) fade = 1. - smoothstep(.25, 1.5, depth + fine * 1.4);     // the slice says nothing about the depth: by eye
+          if (s.g * fade > .5 + fine * .35) discard;                                            // gone: its chips are drawn apart
+          float D = s.r * fade + fine * .07 + fine2 * .04;
+          /* the slope of the same field gives the broken lips their lit and shaded sides */
+          vec2 e = vec2(1.2 / RES.x, 1.2 / RES.y);
+          vec2 slope = vec2(texture(uMap, uv + vec2(e.x, 0.)).r - texture(uMap, uv - vec2(e.x, 0.)).r, texture(uMap, uv + vec2(0., e.y)).r - texture(uMap, uv - vec2(0., e.y)).r) * fade;
+
+          float metal = 0., joint = 9.;
+          for (int j = 1; j <= 6; j++) joint = min(joint, abs(ref.x - blockX(float(j), ref.y)));
+          float aa = max(fwidth(ref.x), .006);
+          if (uWall > 1.5) metal = 1. - smoothstep(.075 - aa, .075 + aa, joint);
+          vec3 alb = vec3(.140, .128, .108) * (.96 + .09 * fine2) * (.96 + .09 * texture(uN, q * .55).b);
+          alb *= 1. - .16 * smoothstep(.20, .34, texture(uN, q * 9.).r - .5);
+          float m = .03, rough = .72;
+          if (metal > 0.) { alb = mix(alb, vec3(.70, .71, .74) * (.9 + .2 * fine), metal); m = mix(m, .9, metal); rough = mix(rough, .36, metal); }
+          if (uWall > 1.5) alb *= 1. - .55 * (1. - smoothstep(0., aa * 1.6, abs(joint - .085)));
+          if (uWall > .5 && uWall < 1.5) alb *= 1. - .85 * (1. - smoothstep(.012, .012 + aa * 1.3, joint));
+          vec3 N = normalize(n + (vec3(fine, fine2, fine - fine2)) * .10);
+          /* the outer face carries a black glassy coat */
+          if (face > .5) { alb *= .75; rough = .8; }
+          if (top > .5) { alb = vec3(.03, .032, .04) * (.9 + .3 * fine2); rough = .38; m = 0.; }
+          else if (face < .5) { float coat = smoothstep(2.27, 2.29, ref.y) * (1. - metal); alb = mix(alb, vec3(.035, .036, .045), coat); rough = mix(rough, .3, coat); }
           vec3 c = lit(alb, N, p, m, rough);
-          float broke = step(on, uFrame) * smoothstep(.22, .34, dam);
-          float closes = (open < (metal > .5 ? uSeam : uCode) + .5) ? 1. : 0.;
-          if (grain > .5) {
-            /* a loose chip: fresh broken ceramic, a little paler */
-            vec2 sh = shard(q.xy * 7.);
-            c = lit(vec3(.17, .152, .124) * (.55 + .9 * sh.y) * (metal > .5 ? 2.2 : 1.), normalize(n + (vec3(sh.y, fract(sh.y * 13.), .5) - .5) * .9), p, metal * .6, .8);
-          } else if (broke > 0.) {
-            /* a crack is a thin dark line with a lighter chipped edge; where the stone is crushed there is powder and angular pieces */
-            float crushed = smoothstep(.58, .76, dam + (f - .5) * .16);
-            float core = smoothstep(.27, .38, dam + (f2 - .5) * .12);
-            vec3 crack = vec3(.006, .005, .004);
-            c = mix(c, vec3(.215, .197, .165) * (.9 + .2 * f2), smoothstep(.22, .28, dam) * (1. - core));
+
+          float chip = smoothstep(.15, .21, D) * (1. - smoothstep(.22, .27, D));
+          float core = smoothstep(.228, .278, D);
+          if (chip + core > 0.) {
+            c = mix(c, lit(vec3(.27, .245, .20) * (.85 + .4 * fine2), normalize(n + vec3(slope * 2.2, 0.)), p, .03, .8), chip * .85);
+            /* the inside: dark, darker the further from the lips */
+            vec3 inside = vec3(.022, .018, .014) * (1. - smoothstep(.25, .42, D)) + vec3(.004, .003, .003);
+            inside += vec3(.05, .042, .032) * max(0., slope.y * 1.6 - slope.x * .8) * (1. - smoothstep(.3, .45, D));
+            float crushed = smoothstep(.58, .76, D);
             if (crushed > 0.) {
-              vec2 big = shard(q.xy * 3.6 + .7), small = shard(q.xy * 11.);
-              float isBig = step(.55, big.y);
-              vec2 sh = isBig > .5 ? big : small;
+              vec2 big = shard(ref * 3.6 + .7), small = shard(ref * 11.);
+              vec2 sh = big.y > .55 ? big : small;
               vec3 tilt = vec3(fract(sh.y * 17.), fract(sh.y * 31.), .5) - .5;
               vec3 piece = lit(vec3(.135, .120, .096) * (.45 + .9 * fract(sh.y * 5.)), normalize(n + tilt * 1.3), p, .03, .8);
-              vec3 powder = lit(vec3(.19, .170, .138) * (.6 + .8 * f2), normalize(n + (vec3(f, f2, g) - .5) * 1.2), p, .03, .9) * .7;
-              vec3 heap = sh.y > .25 ? piece : powder;
-              heap = mix(crack, heap, smoothstep(.02, .10, sh.x));
-              crack = mix(crack, heap, crushed); core = max(core, crushed);
+              vec3 powder = lit(vec3(.19, .170, .138) * (.6 + .8 * (fine2 + .5)), normalize(n + vec3(fine, fine2, .0) * 2.), p, .03, .9) * .7;
+              vec3 heap = mix(inside, sh.y > .25 ? piece : powder, smoothstep(.02, .12, sh.x));
+              inside = mix(inside, heap, crushed);
             }
-            if (closes > .5) {
+            float closes = smoothstep(.3, .6, s.b / max(s.r, .05));
+            if (closes > 0.) {
               /* filled by new oxide: pale, a little glassy, and still hot while the heat is on */
-              vec3 fill = lit(vec3(.80, .77, .68) * (.85 + .3 * f), N, p, .05, .35) * .8;
-              fill += vec3(1., .36, .06) * uGlow * (2.2 + 1.6 * sin(uT * 7. + ref.x * 9. + ref.y * 13.) + 2.5 * f2);
-              crack = mix(fill, crack, crushed * .6); core *= .9;
-            } else crack += vec3(1., .22, .03) * uGlow * .02;
-            c = mix(c, crack, broke * core);
+              vec3 fill = lit(vec3(.66, .63, .54) * (.85 + .5 * fine2), N, p, .05, .35) * .8;
+              fill += vec3(1., .36, .06) * uGlow * (2.2 + 1.6 * sin(uT * 7. + ref.x * 9. + ref.y * 13.) + 4. * max(fine2, 0.));
+              inside = mix(inside, mix(fill, inside, crushed * .6), closes);
+            }
+            inside += vec3(1., .22, .03) * uGlow * .03;
+            c = mix(c, inside, core);
           }
-          c += vec3(1., .45, .12) * uGlow * .05;
+          c += vec3(1., .40, .08) * uGlow * smoothstep(.06, .24, D) * smoothstep(0., .5, s.b / max(s.r, .05)) * (1. - core) * .55;
           o = vec4(c, 1.); }` });
 
-    let boxGeo = null;
-    function boxFor() {
-      /* five faces */
-      const b = new T.BoxGeometry(1, 1, 1);
-      const all = Array.from(b.index.array), f = (i) => all.slice(i * 6, i * 6 + 6);
-      const idx = [...f(0), ...f(1), ...f(2), ...f(4), ...f(3)];   // the back is never seen
-      b.setIndex(idx); b.translate(0, 0, 0);
-      const p = b.attributes.position, nr = b.attributes.normal;
-      for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 0.5);
-      return { index: b.index, p, nr };
-    }
+    /* three shapes of chip: a few-sided solid with its corners pushed about */
+    const chipGeo = [new T.TetrahedronGeometry(0.8), new T.OctahedronGeometry(0.68), new T.IcosahedronGeometry(0.6)].map((g0, k) => {
+      const g = g0.index ? g0.toNonIndexed() : g0, a = g.attributes.position;
+      const h = (x) => { const v = Math.sin(x) * 43758.5453; return v - Math.floor(v); };
+      for (let i = 0; i < a.count; i++) {
+        const x = a.getX(i), y = a.getY(i), z = a.getZ(i), id = Math.round(x * 50) * 7.1 + Math.round(y * 50) * 13.7 + Math.round(z * 50) * 29.3 + k;
+        const f = 0.55 + 0.9 * h(id);
+        a.setXYZ(i, x * f * 1.25, y * f * 0.8, z * f);
+      }
+      g.computeVertexNormals();
+      return g;
+    });
+    const chipMat = K.mat({ uniforms: uW,
+      vertexShader: "in float aM; out vec3 p, n; out float metal; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(instanceMatrix) * normal); metal = aM; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: K.NOISE + "in vec3 p, n; in float metal; out vec4 o;" + lightGLSL + "void main(){ float f = texture(uN, p * 3.).b; vec3 alb = mix(vec3(.19, .17, .138) * (.55 + .9 * f), vec3(.6, .61, .64), metal); o = vec4(lit(alb, n, p, metal * .85 + .03, mix(.8, .4, metal)), 1.); }" });
+
     class Cut {
       constructor() {
-        const n = meta.nx * meta.ny, d = meta.dx * S;
-        const b = boxGeo || (boxGeo = boxFor());
-        const g = this.g = new T.InstancedBufferGeometry();
-        const p = new Float32Array(b.p.array.length);
-        for (let i = 0; i < p.length; i += 3) { p[i] = b.p.array[i] * d * 1.06; p[i + 1] = b.p.array[i + 1] * d * 1.06; p[i + 2] = b.p.array[i + 2]; }
-        g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setAttribute("normal", b.nr); g.setIndex(b.index);
-        this.pos = new Float32Array(n * 3); this.size = new Float32Array(n * 3); this.ref = new Float32Array(n * 2); this.a = new Float32Array(n * 4);
-        for (let i = 0; i < n; i++) { this.ref[i * 2] = (-90 + (i % meta.nx + 0.5) * meta.dx * 1000) / 10; this.ref[i * 2 + 1] = (Math.floor(i / meta.nx) + 0.5) * meta.dx * S; }
-        g.setAttribute("iPos", this.iPos = new T.InstancedBufferAttribute(this.pos, 3).setUsage(T.DynamicDrawUsage));
-        g.setAttribute("iS", this.iS = new T.InstancedBufferAttribute(this.size, 3).setUsage(T.DynamicDrawUsage));
-        g.setAttribute("iRef", new T.InstancedBufferAttribute(this.ref, 2));
-        g.setAttribute("iA", this.iA = new T.InstancedBufferAttribute(this.a, 4));
-        g.instanceCount = n;
-        this.mat = sectionMat();
-        this.mesh = new T.Mesh(g, this.mat); this.mesh.frustumCulled = false;
-        this.key = ""; this.at = -1;
-      }
-      /* the undamaged wall: particles in place, with the seam of wall 2 and the joints as fine gaps */
-      load(run, wall) {
-        this.run = run; this.at = -1;
-        const n = meta.nx * meta.ny;
-        for (let i = 0; i < n; i++) {
-          this.a[i * 4] = run.dam[i] / 255; this.a[i * 4 + 1] = run.on[i] === 255 ? 1e4 : run.on[i];
-          this.a[i * 4 + 2] = run.open[i]; this.a[i * 4 + 3] = seamAt(wall, this.ref[i * 2], this.ref[i * 2 + 1]);
+        const { nx, ny } = meta, n = nx * ny;
+        this.tex = new T.DataTexture(new Uint8Array(n * 4), nx, ny, T.RGBAFormat);
+        this.tex.magFilter = this.tex.minFilter = T.LinearFilter;
+        /* points of the sheet: the face, then the outer and inner surfaces running back, then the two ends */
+        const map = [], z = [], face = [], idx = [];
+        const grid = (cols, rows, at) => {
+          const base = map.length;
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const v = at(c, r); map.push(v[0]); z.push(v[1]); face.push(v[2]); }
+          for (let r = 0; r + 1 < rows; r++) for (let c = 0; c + 1 < cols; c++) { const a = base + r * cols + c; idx.push(a, a + 1, a + cols, a + 1, a + cols + 1, a + cols); }
+        };
+        grid(nx, ny, (c, r) => [r * nx + c, 0, 0]);
+        grid(nx, ZS + 1, (c, r) => [(ny - 1) * nx + c, -DEEP * r / ZS, 1]);
+        grid(nx, 2, (c, r) => [c, -DEEP * (1 - r), 2]);
+        for (const c0 of [0, nx - 1]) grid(ny, 2, (c, r) => [c * nx + c0, -DEEP * r, 3]);
+        this.map = Int32Array.from(map);
+        const g = this.g = new T.BufferGeometry(), V_ = map.length;
+        const ref = new Float32Array(V_ * 2), nor = new Float32Array(V_ * 3), pos = new Float32Array(V_ * 3);
+        this.edge = new Float32Array(V_ * 2);                    // half a spacing outwards at the rim
+        for (let i = 0; i < V_; i++) {
+          const p = map[i], ix = p % nx, iy = (p / nx) | 0, d = meta.dx * S, f = face[i];
+          this.edge[i * 2] = (ix === 0 ? -d / 2 : ix === nx - 1 ? d / 2 : 0); this.edge[i * 2 + 1] = (iy === 0 ? -d / 2 : iy === ny - 1 ? d / 2 : 0);
+          ref[i * 2] = -9 + (ix + 0.5) * d + this.edge[i * 2]; ref[i * 2 + 1] = (iy + 0.5) * d + this.edge[i * 2 + 1];
+          if (f === 0) nor[i * 3 + 2] = 1; else if (f === 1) nor[i * 3 + 1] = 1; else if (f === 2) nor[i * 3 + 1] = -1; else nor[i * 3] = ix ? 1 : -1;
+          pos[i * 3 + 2] = z[i];
         }
-        this.iA.needsUpdate = true;
-        this.joint = new Int8Array(n);
-        if (wall) for (let i = 0; i < n; i++) this.joint[i] = blockAt(this.ref[i * 2], this.ref[i * 2 + 1]);
+        g.setIndex(idx);
+        g.setAttribute("position", this.aPos = new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage));
+        g.setAttribute("normal", new T.BufferAttribute(nor, 3));
+        g.setAttribute("aRef", new T.BufferAttribute(ref, 2));
+        g.setAttribute("aFace", new T.BufferAttribute(Float32Array.from(face), 1));
+        this.wall = { value: 0 };
+        this.mat = sectionMat(this.tex, this.wall);
+        const skin = new T.Mesh(g, this.mat); skin.frustumCulled = false;
+        this.mesh = new T.Group(); this.mesh.add(skin);
+        this.at_ = new Float32Array(n * 2); this.free = new Uint8Array(n); this.angle = new Float32Array(n);
+        this.chips = []; this.key = ""; this.paint = "";
+        this.um = 0; this.seamUm = 0;
+      }
+      load(run, wall) {
+        this.run = run; this.wall.value = wall; this.key = this.paint = "";
+        const { nx, ny } = meta, n = nx * ny;
+        this.metal = new Uint8Array(n);
+        for (let i = 0; i < n; i++) this.metal[i] = seamAt(wall, -9 + (i % nx + 0.5) * meta.dx * S, (Math.floor(i / nx) + 0.5) * meta.dx * S);
+        /* particles that are not part of any piece, ordered from the rim of each hole inwards */
+        const done = new Uint8Array(n), near = (i) => [i % nx ? i - 1 : -1, i % nx < nx - 1 ? i + 1 : -1, i - nx, i + nx].filter((j) => j >= 0 && j < n);
+        let left = [];
+        for (let i = 0; i < n; i++) if (run.piece[i] === 65535) left.push(i); else done[i] = 1;
+        this.loose = left.slice(); this.fill = [];
+        while (left.length) {
+          const now = [], later = [];
+          for (const i of left) { const js = near(i).filter((j) => done[j]); if (js.length) now.push([i, js]); else later.push(i); }
+          if (!now.length) break;
+          for (const [i, js] of now) { done[i] = 1; this.fill.push([i, js]); }
+          left = later;
+        }
+        for (const m of this.chips) this.mesh.remove(m);
+        this.chips = chipGeo.map((g0, k) => {
+          const count = Math.ceil(this.loose.length / 3) + 1, g = g0.clone(), aM = new Float32Array(count);
+          for (let j = k, c = 0; j < this.loose.length; j += 3, c++) aM[c] = this.metal[this.loose[j]];
+          g.setAttribute("aM", new T.InstancedBufferAttribute(aM, 1));
+          const m = new T.InstancedMesh(g, chipMat, count);
+          m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.count = 0;
+          this.mesh.add(m);
+          return m;
+        });
       }
       /* f: frame as a number with a fraction; extra: seconds of flight beyond the last frame */
-      pose(f, extra, wall) {
-        const run = this.run, key = f.toFixed(3) + "," + extra.toExponential(2) + "," + wall;
-        if (key === this.key && this.at === run) return;
-        this.key = key; this.at = run;
-        const { nx, ny, gx, gy, step } = meta, k0 = Math.min(run.F - 1, Math.floor(f)), k1 = Math.min(run.F - 1, k0 + 1), w = f - k0;
-        const t = run.t[k0] + (run.t[k1] - run.t[k0]) * w + extra;
-        const P = run.cen.length / 2, mo = run.mo, cs = new Float32Array(P), sn = new Float32Array(P), ox = new Float32Array(P), oy = new Float32Array(P), th = new Float32Array(P);
-        for (let p = 0; p < P; p++) {
-          const a = (k0 * P + p) * 3, b = (k1 * P + p) * 3;
-          th[p] = (mo[a + 2] + (mo[b + 2] - mo[a + 2]) * w) * 2e-4;
-          cs[p] = Math.cos(th[p]); sn[p] = Math.sin(th[p]);
-          ox[p] = run.cen[p * 2] + (mo[a] + (mo[b] - mo[a]) * w) * 2e-6;
-          oy[p] = run.cen[p * 2 + 1] + (mo[a + 1] + (mo[b + 1] - mo[a + 1]) * w) * 2e-6;
-        }
-        const res = run.res, r0 = k0 * gx * gy * 2, r1 = k1 * gx * gy * 2;
-        let loose = 0;
-        for (let i = 0; i < nx * ny; i++) {
-          const ix = i % nx, iy = (i / nx) | 0, X = -0.09 + (ix + 0.5) * meta.dx, Y = (iy + 0.5) * meta.dx, p = run.piece[i];
-          let x = X, y = Y, a = 0;
-          if (p === 65535) {
-            const j = loose++, t0 = run.on[i] === 255 ? 0 : run.t[run.on[i]], dt = Math.max(0, t - t0);
-            x += run.vel[j * 2] * 0.02 * dt; y += run.vel[j * 2 + 1] * 0.02 * dt;
-            a = dt * run.vel[j * 2] * 20;                 // tumbling, by eye
-          } else {
-            const qx = X - run.cen[p * 2], qy = Y - run.cen[p * 2 + 1];
-            x = ox[p] + cs[p] * qx - sn[p] * qy; y = oy[p] + sn[p] * qx + cs[p] * qy; a = th[p];
-            const u = Math.min(gx - 1.001, (ix + 0.5) / step), v = Math.min(gy - 1.001, (iy + 0.5) / step), u0 = u | 0, v0 = v | 0, fu = u - u0, fv = v - v0;
-            for (let c = 0; c < 2; c++) {
-              let s = 0;
-              for (let q = 0; q < 4; q++) {
-                const o = ((v0 + (q >> 1)) * gx + u0 + (q & 1)) * 2 + c;
-                s += (res[r0 + o] + (res[r1 + o] - res[r0 + o]) * w) * ((q & 1) ? fu : 1 - fu) * ((q >> 1) ? fv : 1 - fv);
-              }
-              if (c === 0) x += s * 4e-6; else y += s * 4e-6;
-            }
+      pose(f, extra, shown) {
+        const run = this.run, key = f.toFixed(3) + "," + extra.toExponential(2);
+        const paint = shown.toFixed(2) + "," + this.um.toFixed(2) + "," + this.seamUm.toFixed(2);
+        const moved = key !== this.key;
+        if (!moved && paint === this.paint) return;
+        this.key = key; this.paint = paint;
+        const { nx, ny, gx, gy, step } = meta, n = nx * ny, at = this.at_, free = this.free;
+        if (moved) {
+          const k0 = Math.min(run.F - 1, Math.floor(f)), k1 = Math.min(run.F - 1, k0 + 1), w = f - k0;
+          const t = run.t[k0] + (run.t[k1] - run.t[k0]) * w + extra;
+          const P = run.cen.length / 2, mo = run.mo, cs = new Float32Array(P), sn = new Float32Array(P), ox = new Float32Array(P), oy = new Float32Array(P);
+          for (let p = 0; p < P; p++) {
+            const a = (k0 * P + p) * 3, b = (k1 * P + p) * 3, th = (mo[a + 2] + (mo[b + 2] - mo[a + 2]) * w) * 2e-4;
+            cs[p] = Math.cos(th); sn[p] = Math.sin(th);
+            ox[p] = run.cen[p * 2] + (mo[a] + (mo[b] - mo[a]) * w) * 2e-6;
+            oy[p] = run.cen[p * 2 + 1] + (mo[a + 1] + (mo[b + 1] - mo[a + 1]) * w) * 2e-6;
           }
-          /* the dry joint as a hair-line: each block drawn a shade inside its own outline */
-          if (wall === 1) x += (this.joint[i] - 3) * 2.2e-4;
-          this.pos[i * 3] = x * S; this.pos[i * 3 + 1] = y * S; this.pos[i * 3 + 2] = a + (p === 65535 && Math.abs(x - X) + Math.abs(y - Y) > 2.5e-4 ? i * 2.39996 : 0);
-          /* the cut is flat; that a chip is a chip and not a rod is drawn by eye */
-          const off = Math.abs(x - X) + Math.abs(y - Y), free = p === 65535 && off > 2.5e-4;
-          const h1 = (i * 0.6180339887) % 1, h2 = (i * 0.7548776662) % 1;
-          this.size[i * 3] = free ? 0.3 + 1.3 * h1 * h1 * h1 : 1;
-          this.size[i * 3 + 1] = free ? 0.03 + 0.07 * h2 : 1;
-          this.size[i * 3 + 2] = free ? DEEP * (0.45 - 0.9 * h2 * h1) * Math.min(1, off / 3e-3) : 0;
+          const res = run.res, r0 = k0 * gx * gy * 2, r1 = k1 * gx * gy * 2;
+          let loose = 0;
+          free.fill(0);
+          for (let i = 0; i < n; i++) {
+            const ix = i % nx, iy = (i / nx) | 0, X = -0.09 + (ix + 0.5) * meta.dx, Y = (iy + 0.5) * meta.dx, p = run.piece[i];
+            let x = X, y = Y;
+            if (p === 65535) {
+              const j = loose++, t0 = run.on[i] === 255 ? 0 : run.t[run.on[i]], dt = Math.max(0, t - t0);
+              x += run.vel[j * 2] * 0.02 * dt; y += run.vel[j * 2 + 1] * 0.02 * dt;
+              this.angle[i] = dt * run.vel[j * 2] * 20;          // tumbling, by eye
+              free[i] = Math.abs(x - X) + Math.abs(y - Y) > 2.5e-4 ? 1 : 0;
+            } else {
+              const qx = X - run.cen[p * 2], qy = Y - run.cen[p * 2 + 1];
+              x = ox[p] + cs[p] * qx - sn[p] * qy; y = oy[p] + sn[p] * qx + cs[p] * qy;
+              const u = Math.min(gx - 1.001, (ix + 0.5) / step), v = Math.min(gy - 1.001, (iy + 0.5) / step), u0 = u | 0, v0 = v | 0, fu = u - u0, fv = v - v0;
+              for (let c = 0; c < 2; c++) {
+                let s = 0;
+                for (let q = 0; q < 4; q++) {
+                  const o = ((v0 + (q >> 1)) * gx + u0 + (q & 1)) * 2 + c;
+                  s += (res[r0 + o] + (res[r1 + o] - res[r0 + o]) * w) * ((q & 1) ? fu : 1 - fu) * ((q >> 1) ? fv : 1 - fv);
+                }
+                if (c === 0) x += s * 4e-6; else y += s * 4e-6;
+              }
+            }
+            at[i * 2] = x * S; at[i * 2 + 1] = y * S;
+          }
+          this.scatter();
+          /* the sheet under a hole takes its neighbours' movement, so that nothing is stretched after a chip */
+          const rest = (i, c) => (c ? (Math.floor(i / nx) + 0.5) * meta.dx * S : -9 + (i % nx + 0.5) * meta.dx * S);
+          const sheet = Float32Array.from(at);
+          for (const [i, js] of this.fill) for (let c = 0; c < 2; c++) { let s = 0; for (const j of js) s += sheet[j * 2 + c] - rest(j, c); sheet[i * 2 + c] = rest(i, c) + s / js.length; }
+          const pos = this.aPos.array, map = this.map, edge = this.edge;
+          for (let v = 0; v < map.length; v++) { const i = map[v]; pos[v * 3] = sheet[i * 2] + edge[v * 2]; pos[v * 3 + 1] = sheet[i * 2 + 1] + edge[v * 2 + 1]; }
+          this.aPos.needsUpdate = true;
         }
-        this.iPos.needsUpdate = true; this.iS.needsUpdate = true;
+        /* red: damage so far; green: gone from the sheet; blue: damage that the oxide (or the soft metal) has closed */
+        const px = this.tex.image.data, um = this.um > 0 ? pure.openCode(this.um) + 0.5 : -1, sm = this.seamUm > 0 ? pure.openCode(this.seamUm) + 0.5 : -1;
+        for (let i = 0; i < n; i++) {
+          const on = run.on[i] === 255 ? 1e4 : run.on[i], d = shown < 0 ? 0 : run.dam[i] * Math.min(1, Math.max(0, shown - on + 1));
+          px[i * 4] = d; px[i * 4 + 1] = free[i] ? 255 : 0; px[i * 4 + 2] = run.open[i] < (this.metal[i] ? sm : um) ? d : 0; px[i * 4 + 3] = 255;
+        }
+        this.tex.needsUpdate = true;
+      }
+      scatter() {
+        const at = this.at_, d = meta.dx * S, M = new T.Matrix4(), Q = new T.Quaternion(), P = V(0, 0, 0), Sc = V(1, 1, 1), axis = V(0, 0, 0);
+        const count = [0, 0, 0];
+        this.loose.forEach((i, j) => {
+          const k = j % 3, m = this.chips[k], c = count[k]++;
+          const h1 = (i * 0.6180339887) % 1, h2 = (i * 0.7548776662) % 1, h3 = (i * 0.5698402909) % 1;
+          if (!this.free[i]) { M.makeScale(0, 0, 0); m.setMatrixAt(c, M); return; }
+          axis.set(h1 - 0.5, h2 - 0.5, h3 - 0.5).normalize();
+          Q.setFromAxisAngle(axis, h3 * 12 + this.angle[i]);
+          const s = d * (0.45 + 2.1 * h1 * h1 * h1 * h1);
+          P.set(at[i * 2] + (h3 - 0.5) * d, at[i * 2 + 1] + (h2 - 0.5) * d, -0.05 - DEEP * 0.5 * h2 * h2);
+          m.setMatrixAt(c, M.compose(P, Q, Sc.set(s, s, s)));
+        });
+        this.chips.forEach((m, k) => { m.count = count[k]; m.instanceMatrix.needsUpdate = true; });
       }
     }
     const blockX = (j, y) => (j - 3.5) * 3 + ((j & 1) ? -1 : 1) * 0.3 * Math.sin(2 * Math.PI * y / 2.4);
-    const blockAt = (x, y) => { let b = 0; for (let j = 1; j <= 6; j++) if (x > blockX(j, y)) b = j; return b; };
     const seamAt = (wall, x, y) => { if (wall !== 2) return 0; for (let j = 1; j <= 6; j++) if (Math.abs(x - blockX(j, y)) < 0.075) return 1; return 0; };
 
     const cuts = [];
@@ -592,7 +686,7 @@
     const walls = () => (st.wall === 3 ? [0, 1, 2] : [st.wall]);
     const main = () => (st.wall === 3 ? 2 : st.wall);
     const info = (w) => meta.runs[keyOf(w)];
-    const TOP = [6.6, 1.8, -3.0];                   // heights of the three walls when compared
+    const TOP = [6.6, 1.8, -3.0], TOP_TALL = [9.6, 1.8, -6.0];                   // heights of the three walls when compared
     let ready3 = false;
     async function arm() {
       if (hv()) return ctx.refresh();
@@ -669,15 +763,18 @@
         } else {
           const cmp = st.wall === 3;
           at = [0, hv() ? 5.4 : cmp ? 3.0 : 1.3, -0.6];
-          dist = hv() ? (tall ? 32 : root.innerHeight < 500 ? 44 : 40) : cmp ? (tall ? 35 : 36) : tall ? 32 : root.innerHeight < 500 ? 24 : 27; yaw = 0.13; pitch = hv() ? 0.07 : cmp ? 0.10 : tall ? 0.30 : 0.24; fov = 30;
+          dist = hv() ? (tall ? 32 : root.innerHeight < 500 ? 44 : 40) : cmp ? (tall ? 34 : 36) : tall ? 27 : root.innerHeight < 500 ? 25 : 30; yaw = tall && cmp && !hv() ? 0.34 : 0.13; pitch = hv() ? 0.07 : cmp ? 0.10 : tall ? 0.26 : 0.24; fov = 30;
           space.material.uniforms.uLimb.value = tall ? 0.56 : 0.34;
           station.back = hull;
+          if (tall) TOP.splice(0, 3, ...TOP_TALL);
           station.expo = st.dip * 1.05;
           station.grade = { lift: [0.006, 0.01, 0.022], sat: 1.04 };
           step(dt, cam);
         }
         if (!calm && shake > 0.001) { at = [at[0] + Math.sin(clock * 83) * shake, at[1] + Math.cos(clock * 71) * shake, at[2]]; shake *= Math.exp(-dt * 7); }
         view({ at, dist, yaw: yaw + drift, pitch, fov, min: dist * 0.3, max: dist * 3.5, floor });
+        /* a tall screen: the camera rolls (there is no up in orbit) and the wall runs from corner to corner */
+        if (tall && st.set === "wall" && st.wall !== 3 && !hv()) cam.rotateZ(0.86);
         const d = cam.position.distanceTo(tmp.set(at[0], at[1], at[2]));
         if (st.set === "wall") { cam.updateMatrixWorld(); placeDial(cam, d); }
         station.dof = st.set === "wall" && hv() ? { focus: d, range: 9, amount: 0.008 } : st.set === "site" ? (st.view === "all" ? { focus: d, range: d * 0.35, amount: 0.006 } : { focus: d, range: d * 0.11, amount: 0.014 })
@@ -696,7 +793,6 @@
       if (!ready3 || !meta) { for (const c of cuts) c.mesh.visible = false; pellet.visible = false; return; }
       const list = walls(), w0 = main(), run = runs[keyOf(w0)];
       if (!run) return;
-      if (ctx.low) for (const c of cuts) c.g.setDrawRange(list.length > 1 ? 18 : 12, list.length > 1 ? 6 : 18);   // front only, or top and front and underside
       const F = run.F, lead = 0.9;                        // seconds of run-up before the first contact frame
       let extra = 0, pelletUp = 0;
       if (st.play >= 0) {
@@ -716,10 +812,9 @@
         if (!c.run) return;
         c.mesh.visible = true;
         c.mesh.position.y = list.length > 1 ? TOP[i] - 0.4 : 0;
-        c.mat.uniforms.uFrame.value = st.play >= 0 ? st.frame : -1;
-        c.pose(st.play >= 0 ? st.frame : 0, extra, w);
-        c.mat.uniforms.uCode.value = um > 0 ? pure.openCode(um) : -5;
-        c.mat.uniforms.uSeam.value = st.heat >= 0 && st.temp + 273.15 > SEAM_MELT ? pure.openCode(150 * Math.min(1, st.heat * 3)) : -5;
+        c.um = um;
+        c.seamUm = st.heat >= 0 && st.temp + 273.15 > SEAM_MELT ? 150 * Math.min(1, st.heat * 3) : 0;
+        c.pose(st.play >= 0 ? st.frame : 0, extra, st.play >= 0 ? st.frame : -1);
         c.mat.uniforms.uGlow.value = hot ? (st.heat < 1 ? Math.min(1, st.heat * 8) : 0.12) : 0;
       });
       for (let i = list.length; i < cuts.length; i++) cuts[i].mesh.visible = false;
@@ -828,13 +923,14 @@
         return;
       }
       const lx = root.innerHeight > root.innerWidth ? -4.2 : -5, rx = root.innerHeight > root.innerWidth ? 4.2 : 4.5;
-      tag(lx, 2.45, 0.05, "mặt ngoài, giáp chân không", "outer face, vacuum", 0.15);
-      tag(lx, st.liner ? -0.45 : 0, 0.05, "mặt trong, giáp khoang người", "inner face, cabin", -0.9);
-      if (st.wall === 2) tag(rx, 1.8, 0.05, "mạch kim loại mềm", "soft metal seam", 0.1);
-      if (st.wall === 1) tag(rx, 1.8, 0.05, "mạch khô", "dry joint", 0.1);
+      const tl = root.innerHeight > root.innerWidth;
+      if (!(tl && st.heat > 0.05)) tag(tl ? -3.4 : lx, tl ? 3.0 : 2.45, 0.05, "mặt ngoài, giáp chân không", "outer face, vacuum", 0.15);
+      if (!(tl && st.heat > 0.05)) tag(tl ? 1.6 : lx, tl ? -0.9 : st.liner ? -0.45 : 0, 0.05, "mặt trong, giáp khoang người", "inner face, cabin", -0.9);
+      if (st.wall === 2) tag(tl ? -3.6 : rx, tl ? -0.7 : 1.8, 0.05, "mạch kim loại mềm", "soft metal seam", 0.1);
+      if (st.wall === 1) tag(tl ? -3.6 : rx, tl ? -0.7 : 1.8, 0.05, "mạch khô", "dry joint", 0.1);
       if (st.liner) tag(5.5, -0.3, 0.05, "lót polyme tự khép", "self-closing polymer", -0.9);
-      if (ice.uK.value > 0 && struck()) tag(0.2, 3.9, 0, "khí thoát thành băng", "air escaping as ice", 0.2);
-      if (st.heat > 0.05) tag(1.4, 1.0, 0.1, st.temp >= 800 ? "oxit mới lấp vết nứt" : "quá nguội: vết nứt còn nguyên", st.temp >= 800 ? "new oxide fills the cracks" : "too cold: cracks stay", 0);
+      if (ice.uK.value > 0 && struck()) tag(root.innerHeight > root.innerWidth ? 2.4 : 0.2, root.innerHeight > root.innerWidth ? 3.0 : 3.9, 0, "khí thoát thành băng", "air escaping as ice", 0.2);
+      if (st.heat > 0.05) tag(root.innerHeight > root.innerWidth ? 3.6 : 1.4, root.innerHeight > root.innerWidth ? -0.8 : 1.0, 0.1, st.temp >= 800 ? "oxit mới lấp vết nứt" : "quá nguội: vết nứt còn nguyên", st.temp >= 800 ? "new oxide fills the cracks" : "too cold: cracks stay", 0);
     }
 
     /* ---------- words ---------- */

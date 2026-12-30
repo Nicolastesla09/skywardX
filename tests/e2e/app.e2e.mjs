@@ -54,11 +54,22 @@ const APP = pathToFileURL(fileURLToPath(new URL("../../index.html", import.meta.
    On file:// Chromium sometimes drops the whole localStorage of the previous page when it navigates (seen in about
    half the runs of SKY-048: 5 keys before, 0 after); over http, as on the real https site and in Capacitor, it never did
    (0 of 10). Only paths inside the repository are served. */
-async function serveRepo() {
+// `api`: (Request) => Response for /api/*. Without one, nobody is signed in.
+const nobody = () => Response.json({ ok: true, authenticated: false, now: Date.now() });
+async function serveRepo({ api = nobody } = {}) {
   const http = await import("node:http"), fs = await import("node:fs/promises"), path = await import("node:path");
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".webmanifest": "application/manifest+json" };
   const srv = http.createServer(async (req, res) => {
+    if (req.url.startsWith("/api/")) {
+      const parts = [];
+      for await (const part of req) parts.push(part);
+      const out = await api(new Request("http://" + req.headers.host + req.url, { method: req.method, headers: req.headers,
+        body: req.method === "POST" ? Buffer.concat(parts) : undefined }));
+      res.writeHead(out.status, Object.fromEntries(out.headers));
+      res.end(Buffer.from(await out.arrayBuffer()));
+      return;
+    }
     const rel = path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
     const file = path.join(root, rel || "index.html");
     if (!file.startsWith(root)) { res.writeHead(403); res.end(); return; }
@@ -5991,4 +6002,172 @@ test("SKY-230: chart, watch and log on three screens without overlap, targets of
       await v.context.close();
     }
   } finally { await browser.close(); await srv.close(); }
+});
+
+// The real Worker on an in-memory database built from its migrations, served from the page's own origin.
+async function voyageApi() {
+  const { DatabaseSync } = await import("node:sqlite"), fs = await import("node:fs");
+  const { default: worker, signJwt } = await import("../../worker/src/index.js");
+  const dir = new URL("../../worker/migrations/", import.meta.url), sql = new DatabaseSync(":memory:");
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) sql.exec(fs.readFileSync(new URL(f, dir), "utf8"));
+  const DB = {
+    prepare: (query) => ({ bind: (...args) => {
+      const s = sql.prepare(query);
+      return { first: async () => s.get(...args) ?? null, run: async () => ({ success: true, meta: { changes: Number(s.run(...args).changes) } }),
+        all: async () => ({ results: s.all(...args) }) };
+    } }),
+    batch: async (statements) => { const out = []; for (const s of statements) out.push(await s.run()); return out; },
+  };
+  const env = { DB, JWT_SECRET: "e2e-secret" };
+  const srv = await serveRepo({ api: (request) => worker.fetch(request, { ...env, ALLOWED_ORIGIN: new URL(request.url).origin }) });
+  const s = Math.floor(Date.now() / 1000);
+  sql.prepare("INSERT INTO users (id, google_sub, email, created_at, updated_at, last_login_at) VALUES ('u1', 'sub-u1', 'u1@example.test', ?, ?, ?)").run(s, s, s);
+  sql.prepare("INSERT INTO user_sessions (sid, user_id, platform, created_at, last_seen_at, expires_at) VALUES ('s1', 'u1', 'web', ?, ?, ?)").run(s, s, s + 86400);
+  const token = await signJwt({ typ: "user", uid: "u1", sid: "s1" }, env.JWT_SECRET, 86400);
+  const signIn = (context) => context.addCookies([{ name: "skyw_session", value: token, url: srv.url }]);
+  const row = () => {
+    const r = sql.prepare("SELECT rev, helm, body FROM voyages").get();
+    return r ? { ...r, body: JSON.parse(r.body) } : null;
+  };
+  return { ...srv, signIn, row };
+}
+const until = async (what, check) => {
+  for (let i = 0; i < 600; i++) {
+    if (await check()) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  assert.fail("never: " + what);
+};
+const again = (page) => page.evaluate(() => dispatchEvent(new Event("online")));
+
+test("SKY-231: the voyage goes on at another device; the helm moves; notes and a second journey are kept", { skip, timeout: 900000 }, async () => {
+  const srv = await voyageApi(), browser = await chromium.launch();
+  try {
+    const phone = await voyagePage(browser, srv), pc = await voyagePage(browser, srv, { width: 1366, height: 768 }, { hasTouch: false });
+    await srv.signIn(phone.context);
+    await srv.signIn(pc.context);
+    await phone.open();
+    await phone.setOut("Moon");
+    await until("the server has the course", () => srv.row()?.body.course);
+    const helm = srv.row().helm;
+    // the second device has a clock twenty minutes ahead
+    await pc.context.addInitScript(() => { const real = Date.now.bind(Date); Date.now = () => real() + 1200000; });
+    await pc.open();
+    await pc.page.waitForSelector("#helm");
+    assert.match(await pc.page.innerText("#helm"), /Máy khác đang cầm lái/);
+    assert.equal(await pc.page.isVisible("#brake"), false);
+    assert.equal(await pc.page.isVisible("#map"), false);
+    const began = (await phone.saved()).course.began;
+    assert.ok(Math.abs((await pc.saved()).course.began - 1200000 - began) < 2500, "same place on the road, as well as a busy machine can tell the time");
+    assert.equal(srv.row().helm, helm);
+    // a note from the watching device reaches the helm
+    await pc.page.click("#logButton");
+    await pc.page.fill("#noteText", "Ghi từ máy tính");
+    await pc.page.click("#noteAdd");
+    await until("the note is stored", () => srv.row().body.log.some((e) => e.text === "Ghi từ máy tính"));
+    assert.equal(srv.row().helm, helm);
+    await again(phone.page);
+    await until("the note is on the phone", async () => (await phone.saved()).log.some((e) => e.text === "Ghi từ máy tính"));
+    await pc.page.click("#voyageLog .close");
+    await pc.page.click("#takeHelm");
+    await pc.page.waitForSelector("#helm", { state: "hidden" });
+    assert.equal(await pc.page.isVisible("#brake"), true);
+    assert.notEqual(srv.row().helm, helm);
+    await again(phone.page);
+    await phone.page.waitForSelector("#helm");
+    // offline and back
+    await phone.context.setOffline(true);
+    await again(phone.page);
+    await phone.page.tap("#logButton");
+    await phone.page.fill("#noteText", "Viết khi mất mạng");
+    await phone.page.tap("#noteAdd");
+    await until("the line says so", async () => /Chưa đồng bộ được/.test(await phone.page.innerText("#syncStatus")));
+    await phone.context.setOffline(false);
+    await until("the offline note arrives", () => srv.row().body.log.some((e) => e.text === "Viết khi mất mạng"));
+    await again(pc.page);
+    await until("and reaches the helm", async () => (await pc.saved()).log.some((e) => e.text === "Viết khi mất mạng"));
+    const log = (await pc.saved()).log;
+    assert.equal(log.filter((e) => e.type === "depart").length, 1);
+    assert.equal(log.filter((e) => e.type === "note").length, 2);
+    // a third device with a voyage of its own is asked, and keeps the one it did not choose
+    const third = await voyagePage(browser, srv);
+    await third.open();
+    await third.setOut("Mars");
+    await third.page.waitForSelector("#watch");
+    const own = (await third.saved()).id;
+    await srv.signIn(third.context);
+    await third.open();
+    await third.page.waitForSelector("#choose[open]");
+    assert.match(await third.page.innerText("#choose"), /Sao Hỏa/);
+    assert.match(await third.page.innerText("#choose"), /Mặt Trăng/);
+    await third.page.tap('#choices [data-value="theirs"]');
+    await third.page.waitForSelector("#helm");
+    assert.equal((await third.saved()).id, srv.row().body.id);
+    assert.equal(await third.page.evaluate((k) => JSON.parse(localStorage.getItem(k + "_before_import")).id, KEPT), own);
+    const errors = [...phone.errors, ...pc.errors, ...third.errors].filter((e) => !/Failed to load resource/.test(e));
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});
+
+test("SKY-231: a code hands a copy to a device without an account, once", { skip, timeout: 900000 }, async () => {
+  const srv = await voyageApi(), browser = await chromium.launch();
+  try {
+    const phone = await voyagePage(browser, srv), pc = await voyagePage(browser, srv, { width: 773, height: 337 });
+    await phone.open();
+    await phone.setOut("Moon");
+    await phone.page.tap("#logButton");
+    await phone.page.tap("#elsewhereTitle");
+    await phone.page.tap("#makeCode");
+    await phone.page.waitForSelector("#codeValue");
+    const code = await phone.page.innerText("#codeValue");
+    assert.match(code, /^[A-Z2-9]{6}$/);
+    await pc.open("lang=vi&code=" + code.toLowerCase());
+    assert.equal(await pc.page.inputValue("#codeText"), code);
+    assert.doesNotMatch(pc.page.url(), /code=/);
+    await pc.page.tap("#claimCode");
+    await until("the journey arrives", async () => (await pc.saved())?.course);
+    const a = await phone.saved(), b = await pc.saved();
+    assert.ok(Math.abs(a.course.began - b.course.began) < 1000);
+    assert.notEqual(a.id, b.id);
+    assert.equal(await pc.page.isVisible("#helm"), false);
+    await pc.page.fill("#codeText", code);
+    await pc.page.tap("#claimCode");
+    await pc.page.tap("#leaveYes");   // there is a journey here now, so it asks first
+    await until("refused", async () => /Mã sai/.test(await pc.page.innerText("#codeStatus")));
+    assert.equal((await pc.saved()).id, b.id);
+    assert.deepEqual([...phone.errors, ...pc.errors].filter((e) => !/Failed to load resource/.test(e)), []);
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});
+
+test("SKY-231: with no server, an old one or a page of HTML, the voyage still works and says so once", { skip, timeout: 900000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const [name, api] of [["404", () => new Response("Not found", { status: 404 })],
+      ["503", () => Response.json({ ok: false, error: "unavailable" }, { status: 503 })],
+      ["html", () => new Response("<!doctype html><p>hello", { headers: { "Content-Type": "text/html" } })]]) {
+      const srv = await serveRepo({ api });
+      const v = await voyagePage(browser, srv);
+      await v.open();
+      await v.setOut("Moon");
+      await v.page.waitForSelector("#watch");
+      await v.page.tap("#logButton");
+      if (name === "404") {
+        await v.page.waitForSelector("#elsewhere", { state: "hidden" });   // an old server: nothing is offered
+        assert.equal(await v.page.innerText("#syncStatus"), "");
+      } else await until(name, async () => /Chưa đồng bộ được/.test(await v.page.innerText("#syncStatus")));
+      assert.equal(await v.page.isVisible("#helm"), false, name);
+      assert.ok((await v.saved()).course, name);
+      assert.deepEqual(v.errors.filter((e) => !/Failed to load resource/.test(e)), [], name);
+      await v.context.close();
+      await srv.close();
+    }
+  } finally {
+    await browser.close();
+  }
 });

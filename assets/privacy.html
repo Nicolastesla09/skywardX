@@ -26,7 +26,7 @@
   <li><b>Camera:</b> hình chỉ dùng để vẽ sao lên cảnh thật. Không tải lên. Ảnh chỉ rời máy khi chính bạn chia sẻ hoặc lưu nó.</li>
   <li><b>Giọng nói:</b> micro chỉ bật khi bạn bấm nút 🎤 và tắt khi bạn nói xong. Ứng dụng không ghi âm và không lưu gì. Nhưng dịch vụ nhận giọng nói của trình duyệt hoặc điện thoại có thể gửi âm thanh lên máy chủ của hãng làm ra nó (ví dụ Google với Chrome).</li>
   <li><b>Ngày giờ sinh:</b> của bạn và của người thân bạn thêm vào được lưu trên máy để tính Vía và Tử Vi, không đồng bộ vào tài khoản. File sao lưu bạn tự xuất có chứa các dữ liệu này.</li>
-  <li><b>Chuyến du hành:</b> hành trình, ghi chú và ảnh chụp ngoài kính của bạn được lưu trên máy. Tệp hành trình chỉ rời máy khi bạn tự lưu ra hoặc chia sẻ.</li>
+  <li><b>Chuyến du hành:</b> hành trình, ghi chú và ảnh chụp ngoài kính của bạn được lưu trên máy. Tệp hành trình chỉ rời máy khi bạn tự lưu ra hoặc chia sẻ. Ngoài ra, hành trình chỉ được gửi lên máy chủ khi bạn đăng nhập hoặc bấm lấy mã (xem mục dưới).</li>
   <li><b>Cài đặt và nhật ký lỗi:</b> lưu trên máy. Nhật ký lỗi chỉ được gửi khi bạn gửi góp ý và tự đánh dấu đính kèm (mặc định không đánh dấu).</li>
 </ul>
 
@@ -39,6 +39,7 @@
   <li><b>Máy chủ lưu trữ:</b> trang web được phục vụ bởi Cloudflare; như mọi máy chủ, họ xử lý địa chỉ IP và thông tin trình duyệt. <span class="legal">[cần xác nhận pháp lý]</span></li>
   <li><b>Góp ý:</b> được gửi tới máy chủ SkywardX và lưu trong cơ sở dữ liệu Cloudflare D1: loại góp ý, nội dung, tên và email nếu bạn điền, ngôn ngữ, thời điểm, chế độ xem bạn vừa mở, kích thước màn hình, thông tin trình duyệt và phiên bản ứng dụng. Nhật ký lỗi chỉ kèm khi bạn đánh dấu (mặc định không); email, mã bí mật và toạ độ được lọc bỏ, nhưng bộ lọc không bảo đảm bắt hết.</li>
   <li><b>Địa chỉ IP khi góp ý:</b> không lưu IP cùng góp ý. Bộ chống spam giữ một mã băm của IP. <b>Chưa có xoá tự động</b> cho góp ý và các mã băm này. <span class="legal">[cần xác nhận pháp lý: thời gian lưu]</span></li>
+  <li><b>Đi tiếp trên máy khác:</b> khi bạn đã đăng nhập, trang Du hành gửi hành trình (tàu, đường đi, vị trí trong vũ trụ, nơi đã ghé, nhật ký và ghi chú; không gửi ảnh) tới máy chủ SkywardX. Mỗi tài khoản giữ một bản trong Cloudflare D1 cho tới khi bạn xoá tài khoản. Khi bạn bấm lấy mã, một bản chép được giữ để máy khác nhận: mã dùng được một lần trong 10 phút, bản chép bị xoá khi mã được dùng, mã hết hạn thì bị xoá vào lần sau có người tạo mã.</li>
   <li><b>Link chia sẻ:</b> chỉ chứa thiên thể, thời điểm (UTC) và chế độ xem. Không chứa vị trí, hồ sơ hay ngày sinh. Ảnh chụp chỉ ghi tên thành phố khi công tắc "Ghi địa điểm" đang bật.</li>
 </ul>
 
@@ -47,7 +48,7 @@
   <li>Đăng nhập bằng Google: máy chủ lưu mã định danh Google, email, tên, ảnh đại diện, quyền sử dụng, và các phiên đăng nhập (nền tảng, tên thiết bị, thời gian).</li>
   <li>Để chống lạm dụng, máy chủ ghi địa chỉ IP trong bộ đếm giới hạn (khi đăng nhập, kích hoạt, thanh toán) và trong kích hoạt giấy phép. Các bản ghi này chưa được xoá tự động.</li>
   <li>Mua gói (khi được mở bán): thanh toán do Google Play, App Store (qua RevenueCat) hoặc cổng thanh toán trên web xử lý. Ứng dụng không nhận số thẻ.</li>
-  <li><b>Xoá tài khoản</b> trong phần Tài khoản sẽ xoá hồ sơ, các phiên và quyền sử dụng. Hồ sơ đơn hàng và giấy phép đã mua có thể được giữ lại. <span class="legal">[cần xác nhận pháp lý: thời gian lưu]</span></li>
+  <li><b>Xoá tài khoản</b> trong phần Tài khoản sẽ xoá hồ sơ, các phiên, quyền sử dụng và bản chuyến đi đã đồng bộ. Hồ sơ đơn hàng và giấy phép đã mua có thể được giữ lại. <span class="legal">[cần xác nhận pháp lý: thời gian lưu]</span></li>
 </ul>
 
 <h2>Còn phải bổ sung trước khi công bố</h2>

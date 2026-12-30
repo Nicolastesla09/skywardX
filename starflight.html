@@ -38,6 +38,7 @@
   <div><button id="awayLog"></button><button id="awayClose"></button></div>
 </section>
 <div id="stale" role="alert" hidden><span id="staleText"></span><button id="staleReload"></button></div>
+<div id="helm" role="status" hidden><span id="helmText"></span><button id="takeHelm"></button></div>
 <div id="instruments"><span id="range"></span><span id="speed"></span></div>
 <div class="stick" id="translation"><i></i><small></small></div>
 <div class="stick" id="rotation"><i></i><small></small></div>
@@ -76,11 +77,24 @@
   <button id="restorePrevious" hidden></button>
   <p id="logStatus" role="status"></p>
   <div id="copyBox" hidden><textarea id="copyText" rows="4" readonly></textarea><button id="copyButton"></button></div>
+  <p id="syncStatus" role="status"></p>
+  <p class="sync-actions"><a id="signIn" hidden></a><button id="useAccount" hidden></button></p>
+  <details id="elsewhere">
+    <summary id="elsewhereTitle"></summary>
+    <button id="makeCode"></button>
+    <div id="codeShown" hidden><strong id="codeValue"></strong><p id="codeUntil"></p></div>
+    <form id="codeForm"><label id="codeLabel" for="codeText"></label><input id="codeText" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"><button id="claimCode"></button></form>
+    <p id="codeStatus" role="status"></p>
+  </details>
   <ol id="entries"></ol>
 </dialog>
 <dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveText">
   <h1 id="leaveTitle"></h1><p id="leaveText"></p>
   <div><button id="leaveNo" autofocus></button><button id="leaveYes"></button></div>
+</dialog>
+<dialog id="choose" aria-labelledby="chooseTitle" aria-describedby="chooseText">
+  <h1 id="chooseTitle"></h1><p id="chooseText"></p>
+  <div id="choices"></div>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="row"><h1 id="settingsTitle"></h1><button class="icon close">×</button></div>
@@ -159,6 +173,7 @@
   <button id="advance" hidden></button>
 </div>
 <div id="loading" role="status">SkywardX · Starflight</div>
+<!-- native-api -->
 <script src="./assets/vendor/three.min.js"></script>
 <script src="./app/ui/voice-input.js"></script>
 <script src="./app/core/comfort.js"></script>

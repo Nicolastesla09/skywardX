@@ -6,7 +6,7 @@
 (function (global) {
   "use strict";
 
-  /* kind: 0 cratered, 1 Io, 2 Europa, 3 Ganymede, 4 Callisto, 5 haze (Titan), 6 two-faced (Iapetus), 7 bright ice (Enceladus) */
+  /* kind: 0 cratered, 1 Io, 2 Europa, 3 Ganymede, 4 Callisto, 5 haze (Titan), 6 two-faced (Iapetus), 7 bright ice (Enceladus), 8 sponge (Hyperion) */
   const LOOK = {
     Phobos: { kind: 0, a: 0x8a7d72, b: 0x655a52 }, Deimos: { kind: 0, a: 0x9b8d7e, b: 0x7b6e63 },
     Io: { kind: 1, a: 0xd9c25a, b: 0xb0652a }, Europa: { kind: 2, a: 0xd8d2c4, b: 0x8f6a4c },
@@ -17,6 +17,24 @@
     Iapetus: { kind: 6, a: 0xcfcbc0, b: 0x3f3226 }, Miranda: { kind: 0, a: 0xb4b6b8, b: 0x808386 },
     Ariel: { kind: 0, a: 0xbdb8b2, b: 0x8c8780 }, Umbriel: { kind: 0, a: 0x716e6b, b: 0x56534f },
     Titania: { kind: 0, a: 0xa89f97, b: 0x7c746d }, Oberon: { kind: 0, a: 0x96877c, b: 0x6b5e55 },
+    // SKY-236: the small ones, from their measured colour and darkness (no maps); lumpy = how far from a ball
+    Metis: { kind: 0, a: 0x8c6a58, b: 0x6b5044, lumpy: 0.1 }, Amalthea: { kind: 0, a: 0x9a5a45, b: 0x74402f, lumpy: 0.14 },
+    Thebe: { kind: 0, a: 0x8b6454, b: 0x684a3e, lumpy: 0.12 }, Himalia: { kind: 0, a: 0x6c6862, b: 0x504d49, lumpy: 0.12 },
+    Prometheus: { kind: 0, a: 0xc8c2b8, b: 0xa29c93, lumpy: 0.1 }, Pandora: { kind: 0, a: 0xc4bfb6, b: 0x9e9991, lumpy: 0.1 },
+    Epimetheus: { kind: 0, a: 0xbab5ac, b: 0x928d85, lumpy: 0.12 }, Janus: { kind: 0, a: 0xbdb8af, b: 0x95908a, lumpy: 0.09 },
+    Hyperion: { kind: 8, a: 0xbfa583, b: 0x7d654c, lumpy: 0.14 }, Phoebe: { kind: 0, a: 0x55524e, b: 0x35332f, lumpy: 0.08 },
+    Cordelia: { kind: 0, a: 0x5f5d5b, b: 0x474544, lumpy: 0.14 }, Ophelia: { kind: 0, a: 0x5f5d5b, b: 0x474544, lumpy: 0.14 },
+    Bianca: { kind: 0, a: 0x605e5c, b: 0x484645, lumpy: 0.12 }, Cressida: { kind: 0, a: 0x615f5d, b: 0x494746, lumpy: 0.1 },
+    Desdemona: { kind: 0, a: 0x605e5c, b: 0x484645, lumpy: 0.12 }, Juliet: { kind: 0, a: 0x62605e, b: 0x4a4847, lumpy: 0.12 },
+    Portia: { kind: 0, a: 0x63615f, b: 0x4b4948, lumpy: 0.08 }, Rosalind: { kind: 0, a: 0x605e5c, b: 0x484645, lumpy: 0.08 },
+    Belinda: { kind: 0, a: 0x605e5c, b: 0x484645, lumpy: 0.12 }, Puck: { kind: 0, a: 0x6a6765, b: 0x4f4d4b, lumpy: 0.05 },
+    Caliban: { kind: 0, a: 0x7a5c4e, b: 0x584138, lumpy: 0.12 }, Sycorax: { kind: 0, a: 0x815f4f, b: 0x5d4438, lumpy: 0.1 },
+    Naiad: { kind: 0, a: 0x5e5b58, b: 0x46443f, lumpy: 0.14 }, Thalassa: { kind: 0, a: 0x5e5b58, b: 0x46443f, lumpy: 0.14 },
+    Despina: { kind: 0, a: 0x605d5a, b: 0x484541, lumpy: 0.12 }, Galatea: { kind: 0, a: 0x605d5a, b: 0x484541, lumpy: 0.1 },
+    Larissa: { kind: 0, a: 0x66625e, b: 0x4c4945, lumpy: 0.1 }, Proteus: { kind: 0, a: 0x66625e, b: 0x4a4743, lumpy: 0.07 },
+    Nereid: { kind: 0, a: 0x8f8d89, b: 0x6b6966, lumpy: 0.08 },
+    Styx: { kind: 0, a: 0xb6b2ac, b: 0x8f8b86, lumpy: 0.14 }, Nix: { kind: 0, a: 0xd4d0c9, b: 0xa98a7c, lumpy: 0.1 },
+    Kerberos: { kind: 0, a: 0xb9b5af, b: 0x928e89, lumpy: 0.16 }, Hydra: { kind: 0, a: 0xd2cfc9, b: 0xaaa6a0, lumpy: 0.1 },
     Triton: { kind: 7, a: 0xd9c3bc, b: 0x9fa9a6 }, Charon: { kind: 0, a: 0xa6a19c, b: 0x74665f, map: "./assets/planets/charon_1k.webp" },
   };
 
@@ -81,7 +99,11 @@
       }
       if (uKind > 4.5 && uKind < 5.5) alb = mix(uB, uA, 0.5 + 0.5 * sin(p.y * 3.0 + n));   // Titan: smooth orange haze
       if (uKind > 5.5 && uKind < 6.5) alb = mix(alb, uB, smoothstep(-0.15, 0.35, p.z + 0.4 * (n - 0.5)));   // leading face dark
-      if (uKind > 6.5) {                          // bright ice with a few young fractures in the south
+      if (uKind > 7.5) {                          // Hyperion: a sponge of deep cups with dark floors
+        vec2 c = craters(p * 4.0), d = uDetail > 0.0 ? craters(p * 11.0) : vec2(0.0);
+        alb = mix(uA, uB, max(c.x, 0.8 * d.x * uDetail)) + uA * 0.2 * (c.y + d.y * uDetail);
+      }
+      if (uKind > 6.5 && uKind < 7.5) {           // bright ice with a few young fractures in the south
         alb = mix(uA, uB, smoothstep(0.55, 0.75, fbm(p * 6.0)) * 0.6);
         alb = mix(alb, uB, (1.0 - smoothstep(0.0, 0.03, abs(sin(p.x * 14.0 + 2.0 * n)))) * smoothstep(-0.55, -0.8, p.y));
       }
@@ -102,6 +124,34 @@
       gl_FragColor = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
     }
   `;
+
+  /* SKY-236: a body too small to have pulled itself round: a unit ball pushed in and out by a few broad waves,
+     the same shape for the same moon every time; null for a round one */
+  const lumps = {};
+  function lumpGeometry(THREE, id) {
+    const a = LOOK[id] && LOOK[id].lumpy;
+    if (!a) return null;
+    if (lumps[id]) return lumps[id];
+    let seed = 0;
+    for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) % 100003;
+    const rnd = () => (seed = (seed * 48271 + 1) % 2147483647) / 2147483647;
+    const waves = [];
+    for (let i = 0; i < 7; i++) {
+      const z = 2 * rnd() - 1, t = 2 * Math.PI * rnd(), s = Math.sqrt(1 - z * z);
+      waves.push([s * Math.cos(t), s * Math.sin(t), z, 1.4 + 0.5 * i, 6.283 * rnd(), 1 / (1 + 0.45 * i)]);
+    }
+    const norm = waves.reduce((n, w) => n + w[5], 0) / 2.2;
+    const geo = new THREE.SphereGeometry(1, 48, 32), p = geo.attributes.position;
+    for (let v = 0; v < p.count; v++) {
+      const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
+      let h = 0;
+      for (const w of waves) h += w[5] * Math.sin(w[3] * (x * w[0] + y * w[1] + z * w[2]) + w[4]);
+      const r = 1 + a * (h / norm);
+      p.setXYZ(v, x * r, y * r, z * r);
+    }
+    geo.computeVertexNormals();
+    return (lumps[id] = geo);
+  }
 
   const maps = {};   // url -> {tex, waiting: [material]}: one download, shared by every scene that draws the moon
   function wearMap(THREE, mat, url) {
@@ -182,7 +232,7 @@
     return mesh;
   }
 
-  const api = { LOOK, RINGS, moonMaterial, faintRing };
+  const api = { LOOK, RINGS, moonMaterial, faintRing, lumpGeometry };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.SkyMoonLooks = api;
 })(typeof window !== "undefined" ? window : globalThis);

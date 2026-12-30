@@ -3481,6 +3481,7 @@
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
+  <script src="./assets/catalog/moons.js"></script>
   <script src="./app/astronomy/planet-moons.js"></script>
   <script src="./app/astronomy/long-precession.js"></script>
   <script src="./assets/label-place.js"></script>
@@ -3776,7 +3777,7 @@
           edgeResetLbl: "↺ Góc nhìn thường",
           sysLIncl: "Nghiêng so với {p}",
           sysLAxis: "Trục quay nghiêng", sysLPrec: "Tuế sai trục", sysAxisRetro: " (quay ngược)", sysPrecYr: "≈ {n} năm/vòng", sysPrecNone: "chưa đo được",
-          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysMoonsExact: "{n} vệ tinh Galilê", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem.", sysMoonsApprox: "{n} vệ tinh chính", sysFaintRings: "vành đai rất mờ, được làm sáng và rộng hơn để nhìn thấy", sysAxisShort: "trục", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục", sysAxesEvery: "⟂ Trục mọi hành tinh", sysTglAxesTip: "Bật hoặc tắt trục của thiên thể đang chọn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
+          sysAxisSpin: "trục tự quay", sysAxisPrec: "trục tuế sai (⟂ quỹ đạo)", sysAxisSpinS: "tự quay", sysAxisPrecS: "tuế sai", sysDeepSun: "· Mặt Trời {a}, {p}", lifeFuture: "⏩ Tương lai", lifeNext: "Tiếp theo, sau {d}: ", lifeHypo: "có thể không xảy ra", lifeRot: "", lifeExpand: "(khoảng cách ×{k})", sysDeepPlay: "Tua", sysDeepPause: "Dừng", sysDeepToday: "⟲ Hôm nay", sysDeepExit: "Thoát thời gian sâu", sysDeepBtn: "⏳ Hình thành → kết thúc", sysDeepBorn: "⏪ Lúc hình thành", sysDeepEnd: "⏩ Lúc kết thúc", sysDeepEndEngulf: "⏩ Lúc bị nuốt", sysDeepEndSun: "⏩ Lúc lụi tàn", cosTitle: "💥 Lịch sử vũ trụ", cosOpen: "💥 Big Bang", cosPlay: "▶ Tua từ Big Bang", cosPause: "⏸ Dừng", cosResume: "▶ Tiếp tục", cosReplay: "↺ Xem lại", cosNow: "📍 Hôm nay", cosPrev: "Mốc trước", cosNext: "Mốc sau", cosClose: "Đóng", cosAfter: "{t} sau Big Bang", cosAhead: "{t} nữa", cosReadInfl: "Chưa có lý thuyết đã kiểm chứng cho lúc này", cosSmaller: "nhỏ hơn hôm nay {n} lần", cosBigger: "to gấp {n} lần hôm nay", cosToday: "kích thước hôm nay", cosSrc: "Nguồn:", cosHypo: "giả thuyết", cosApprox: "ước tính", cosLSun: "Mặt Trời", cosLMw: "Ngân Hà", cosLAnd: "Andromeda", cosLEarthQ: "Trái Đất?", cosLEarth: "Trái Đất", cosLMercury: "Sao Thủy", sysLtpBtn: "⏳ Trục qua các thiên niên kỷ", sysLtpNow: "⟲ Hiện tại", sysLtpYear: "năm {y}", sysLtpBC: "{y} TCN", sysLtpOut: "Năm {y} · nghiêng {o}° · {star}", sysLtpStar: "sao Bắc Cực: {n}, cách cực {d}°", sysLtpNone: "không có sao sáng nào gần cực (gần nhất: {n}, {d}°)", sysLtpNote: "Chỉ trục và cực trời đổi theo năm này; hành tinh vẫn ở ngày đang xem.", sysFaintRings: "vành đai rất mờ, được làm sáng và rộng hơn để nhìn thấy", sysAxisShort: "trục", sysTglGal: "🌀 Thiên hà", sysTglGalTip: "Xem hành tinh đi trong Ngân Hà: Mặt Trời chạy khoảng 220–250 km/s quanh tâm Ngân Hà nên quỹ đạo thành đường xoắn", sysTglAxes: "⟂ Trục", sysAxesEvery: "⟂ Trục mọi hành tinh", sysTglAxesTip: "Bật hoặc tắt trục của thiên thể đang chọn", sysBtnTime: "▶ Chuyển động", sysBtnTimeOn: "▾ Ẩn chuyển động", sysBtnTimeAria: "Mở bảng chuyển động: ngày giờ, tốc độ, tua lùi",
           satPlane: "Các vệ tinh của Ngân Hà không nằm rải đều mà tập trung gần một mặt phẳng gần như vuông góc với đĩa Ngân Hà. Mặt phẳng này được khớp từ vị trí của {n} vệ tinh trong dữ liệu, sai lệch quân phương khoảng {rms} nghìn năm ánh sáng. Ý nghĩa vật lý của nó còn đang tranh luận.",
           sgStat: "Trong bán kính {r} triệu năm ánh sáng, {n} thiên hà trong dữ liệu tập trung quanh một mặt phẳng: độ lệch quân phương khỏi mặt phẳng chỉ bằng khoảng {pct}% so với một phân bố đều trong khối cầu cùng cỡ.",
           m31Approach: "M31 đang tiến lại gần Ngân Hà với vận tốc khoảng 110 km/s. Một nghiên cứu năm 2025 ước tính khả năng hai thiên hà hợp nhất trong 10 tỉ năm tới là khoảng 50%.",
@@ -4343,7 +4344,7 @@
           edgeResetLbl: "↺ Normal view",
           sysLIncl: "Tilt to {p}",
           sysLAxis: "Axial tilt", sysLPrec: "Axial precession", sysAxisRetro: " (retrograde)", sysPrecYr: "≈ {n} years per turn", sysPrecNone: "not measured",
-          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysMoonsExact: "{n} Galilean moons", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown.", sysMoonsApprox: "{n} main moons", sysFaintRings: "very faint rings, drawn brighter and wider so they can be seen", sysAxisShort: "axis", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes", sysAxesEvery: "⟂ Every planet\u2019s axis", sysTglAxesTip: "Show or hide the picked body\u2019s axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
+          sysAxisSpin: "spin axis", sysAxisPrec: "precession axis (⟂ orbit)", sysAxisSpinS: "spin", sysAxisPrecS: "precession", sysDeepSun: "· the Sun {a}, {p}", lifeFuture: "⏩ The future", lifeNext: "Next, in {d}: ", lifeHypo: "may not happen", lifeRot: "", lifeExpand: "(distances ×{k})", sysDeepPlay: "Play", sysDeepPause: "Pause", sysDeepToday: "⟲ Today", sysDeepExit: "Leave deep time", sysDeepBtn: "⏳ Birth → end", sysDeepBorn: "⏪ When it formed", sysDeepEnd: "⏩ Its end", sysDeepEndEngulf: "⏩ When it is swallowed", sysDeepEndSun: "⏩ When it dies", cosTitle: "💥 History of the universe", cosOpen: "💥 Big Bang", cosPlay: "▶ Play from the Big Bang", cosPause: "⏸ Pause", cosResume: "▶ Resume", cosReplay: "↺ Replay", cosNow: "📍 Today", cosPrev: "Previous epoch", cosNext: "Next epoch", cosClose: "Close", cosAfter: "{t} after the Big Bang", cosAhead: "{t} from now", cosReadInfl: "No tested theory for this moment yet", cosSmaller: "{n} times smaller than today", cosBigger: "{n} times bigger than today", cosToday: "today\u2019s size", cosSrc: "Source:", cosHypo: "hypothesis", cosApprox: "estimate", cosLSun: "Sun", cosLMw: "Milky Way", cosLAnd: "Andromeda", cosLEarthQ: "Earth?", cosLEarth: "Earth", cosLMercury: "Mercury", sysLtpBtn: "⏳ Axes across the millennia", sysLtpNow: "⟲ Now", sysLtpYear: "year {y}", sysLtpBC: "{y} BC", sysLtpOut: "Year {y} · tilt {o}° · {star}", sysLtpStar: "pole star: {n}, {d}° from the pole", sysLtpNone: "no bright star near the pole (nearest: {n}, {d}°)", sysLtpNote: "Only the axes and the celestial pole follow this year; the planets stay at the date shown.", sysFaintRings: "very faint rings, drawn brighter and wider so they can be seen", sysAxisShort: "axis", sysTglGal: "🌀 Galaxy", sysTglGalTip: "See the planets travel through the Milky Way: the Sun moves at about 220–250 km/s around the Galactic centre, so the orbits become helices", sysTglAxes: "⟂ Axes", sysAxesEvery: "⟂ Every planet\u2019s axis", sysTglAxesTip: "Show or hide the picked body\u2019s axes", sysBtnTime: "▶ Motion", sysBtnTimeOn: "▾ Hide motion", sysBtnTimeAria: "Open the motion controls: date, speed, reverse",
           satPlane: "The satellites of the Milky Way are not scattered evenly but lie close to one plane, almost perpendicular to the Galactic disc. This plane is fitted to the positions of {n} satellites in the data, with an rms scatter of about {rms} thousand light-years. What it means physically is still debated.",
           sgStat: "Within {r} million light-years, the {n} galaxies in the data cluster around one plane: their rms distance from it is only about {pct}% of what an even distribution in a ball of the same size would give.",
           m31Approach: "M31 is approaching the Milky Way at about 110 km/s. A 2025 study estimated about a 50% chance that the two galaxies merge within the next 10 billion years.",
@@ -15417,7 +15418,7 @@
       }
 
       /* ---- SKY-118: what can be tapped in Du hành (app/ui/sky-hits.js, app/ui/cockpit-picks.js, app/ui/sky-card.js) ---- */
-      const MOON_NAME = (id) => MOON_VI[id] || id;
+      const MOON_NAME = (id) => id;   // the moons keep their international names in both languages
       function ckAtSolarBody(route) {
         const ck = state.cockpit, P = window.SkyCockpitPicks;
         return !!(P && window.Astronomy && ck.phase !== "parked" && ck.destType === "body" && ck.progress >= 0.99 && P.SOLAR.has(route.destObj.id));
@@ -15501,7 +15502,7 @@
       }
       function hideHitCard() { if (window.SkyCard) window.SkyCard.hide(); }
       function moonFacts(m, en) {
-        const num = (v) => Math.round(v).toLocaleString(en ? "en-US" : "vi-VN"), dec = fmtDec(m.periodD, 2), retro = m.retro ? (en ? " (retrograde)" : " (quay ngược)") : "";
+        const num = (v) => Math.round(v).toLocaleString(en ? "en-US" : "vi-VN"), dec = fmtDec(m.periodD, 2), retro = m.against ? (en ? " (retrograde)" : " (quay ngược)") : "";
         return en
           ? "Moon of " + sysName(m.parent) + " • radius " + num(m.rKm) + " km • " + num(m.aKm) + " km from the planet • " + dec + " days per orbit" + retro
           : "Vệ tinh của " + sysName(m.parent) + " • bán kính " + num(m.rKm) + " km • cách hành tinh " + num(m.aKm) + " km • " + dec + " ngày một vòng" + retro;
@@ -19071,7 +19072,7 @@
         const pid = !M || !Ast || s.level !== "solar" ? "" : (s.focusId && M.hasMoons(s.focusId) ? s.focusId : "");
         if (!pid || !f.vis[pid]) { f.moons = null; return; }
         const fm = f.moons || (s.moonsF = s.moonsF || { parent: "", list: [], pole: null });
-        try { fm.list = M.positions(Ast, pid, simMs); fm.pole = M.orbitPole(Ast, pid, simMs); fm.parent = pid; f.moons = fm; }
+        try { fm.list = M.positions(Ast, pid, simMs, true); fm.parent = pid; f.moons = fm; }   // SKY-236: every moon the data has
         catch (e) { f.moons = null; }
       }
       function sysDrawMoons(aux, labels) {
@@ -19097,8 +19098,8 @@
           const o = mo.list[i];
           if (!o.vis || sysOccluded(o)) continue;
           ctx.globalAlpha = o.behind ? 0.55 : 1;
-          if (!(o.r >= 2)) { ctx.fillStyle = "#D8D5CC"; ctx.beginPath(); ctx.arc(o.x, o.y, 2.6, 0, Math.PI * 2); ctx.fill(); }
-          if (o.r > 60 || o.id === state.sys.moonFocus) continue;
+          if (!(o.r >= 2)) { ctx.fillStyle = o.major ? "#D8D5CC" : "#B4AFA4"; ctx.beginPath(); ctx.arc(o.x, o.y, o.major ? 2.6 : 2, 0, Math.PI * 2); ctx.fill(); }
+          if (o.r > 60 || o.id === state.sys.moonFocus || !o.major) continue;   // SKY-236: names for the big ones only
           if (!labels) continue;
           const w = ctx.measureText(o.id).width, c = [[o.x + 5, o.y - 7], [o.x - 5 - w, o.y - 7], [o.x - w / 2, o.y - 18], [o.x - w / 2, o.y + 4]], j = sysPlaceAt(c, w, 13, o.depth);
           if (j < 0) continue;
@@ -19874,7 +19875,6 @@
         });
       }
       /* SKY-108: go to a moon of the followed planet: camera, info card, and back to the planet when the card closes */
-      const MOON_VI = { Phobos: "Phobos", Deimos: "Deimos", Io: "Io", Europa: "Europa", Ganymede: "Ganymede", Callisto: "Callisto" };
       function sysMoonOpen(id) {
         const s = state.sys, SM = window.SkyMoons, m = SM && SM.byId(id), E = sysEngine();
         if (!m || s.level !== "solar" || s.focusId !== m.parent) return false;
@@ -19884,9 +19884,10 @@
         const wpp = (2 * Math.tan(25 * DEG)) / Math.max(200, ch);
         s.targetDist = Math.max(sysMinDist(), R / (wpp * Math.min(0.14 * ch, 0.34 * cw)));
         s.flyId = m.parent;   // the day side, as seen from the Sun-planet line
-        showUniCard({ id: "moon:" + id, kind: "moon", vi: MOON_VI[id] || id, en: id, dist: 0, info: {
-          vi: moonFacts(m, false) + ". Một mặt luôn hướng về hành tinh.",
-          en: moonFacts(m, true) + ". One face always to the planet.",
+        const at = SM.position(window.Astronomy, id, getSimDate().getTime()), exact = !at || at.exact;
+        showUniCard({ id: "moon:" + id, kind: "moon", vi: id, en: id, dist: 0, info: {
+          vi: moonFacts(m, false) + ". " + SM.cardText(id, false, exact),
+          en: moonFacts(m, true) + ". " + SM.cardText(id, true, exact),
         } });
         return true;
       }
@@ -19932,8 +19933,9 @@
         const x = (clientX - rect.left) * (cw / Math.max(1, rect.width)), y = (clientY - rect.top) * (ch / Math.max(1, rect.height));
         let best = "", bd = 1e9;
         for (let i = 0; i < mo.n; i++) {
-          const o = mo.list[i], d = Math.hypot(o.x - x, o.y - y);
-          if (o.vis && d <= Math.max(16, o.r + 8) && d < bd) { bd = d; best = o.id; }
+          // SKY-236: a finger's reach (44 px across); a big moon wins over a small dot just as near
+          const o = mo.list[i], d = Math.hypot(o.x - x, o.y - y), w = d + (o.major ? 0 : 6);
+          if (o.vis && d <= Math.max(22, o.r + 8) && w < bd) { bd = w; best = o.id; }
         }
         return best;
       }
@@ -20071,7 +20073,7 @@
           const el = $("sys-card-moons"), mo = s.frame && s.frame.moons, sc = sysEngine() && sysEngine().getSystemScreen();
           const am = sc && sc.aux && sc.aux.moons, on = !!(el && mo && mo.parent === id && am && am.n);
           const ring = /^(Jupiter|Uranus|Neptune)$/.test(id) ? t("sysFaintRings") : "";   // SKY-108
-          const tx = [on ? t(am.exact ? "sysMoonsExact" : "sysMoonsApprox").replace("{n}", am.n) : "", ring].filter(Boolean).join(" • ");
+          const tx = [on ? window.SkyMoons.countLine(id, state.lang === "en", am.exact) : "", ring].filter(Boolean).join(" • ");
           if (el) { el.hidden = !tx; if (tx) setTxt("sys-card-moons", tx); }
         }
         sysAstRow(id === "Sun");   // SKY-109

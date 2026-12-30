@@ -92,6 +92,7 @@ const CORE_ASSETS = [
   "./assets/vendor/astronomy.browser.min.js",
   "./assets/orbit-realtime.js",
   "./assets/solar-system.js",
+  "./assets/catalog/moons.js",
   "./app/astronomy/planet-moons.js",
   "./app/astronomy/long-precession.js",
   "./assets/label-place.js",

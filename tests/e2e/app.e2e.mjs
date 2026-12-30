@@ -932,7 +932,7 @@ test("SKY-057: Earth's card drives its axes across the millennia: tilt of that y
   } finally { await browser.close(); }
 });
 
-test("SKY-056: zoomed in on the Earth the two axes are named; a selected planet shows its moons (Galilean: true positions)", { skip, timeout: 120000 }, async () => {
+test("SKY-056: zoomed in on the Earth the two axes are named; a selected planet shows its moons (SKY-236: true positions)", { skip, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -947,12 +947,12 @@ test("SKY-056: zoomed in on the Earth the two axes are named; a selected planet 
     await page.waitForTimeout(1500);
     const ax = await page.evaluate(() => { const a = window.SkyWebGLEngine.getSystemScreen().aux.axis; return { id: a.id, s: a.s.vis, p: a.p.vis }; });
     assert.deepEqual(ax, { id: "Earth", s: true, p: true });
-    for (const [id, n, first] of [["Jupiter", 4, "Io"], ["Saturn", 7, "Mimas"], ["Mars", 2, "Phobos"]]) {
+    for (const [id, n, first] of [["Jupiter", 8, "Metis"], ["Saturn", 13, "Prometheus"], ["Mars", 2, "Phobos"]]) {
       await page.evaluate((id) => window.__skyDebug.openSystem({ level: "solar", select: id, focus: true }), id);
       await page.waitForTimeout(1800);
       const m = await page.evaluate(() => { const m = window.SkyWebGLEngine.getSystemScreen().aux.moons; return m && { parent: m.parent, n: m.n, exact: m.exact, first: m.list[0].id, shown: m.list.slice(0, m.n).filter((o) => o.vis).length }; });
       assert.equal(m.parent, id); assert.equal(m.n, n); assert.equal(m.first, first);
-      assert.equal(m.exact, id === "Jupiter");
+      assert.equal(m.exact, true, "SKY-236: every moon stands where JPL puts it");
       assert.ok(m.shown >= 1, JSON.stringify(m));
     }
     assert.deepEqual(errors, []);
@@ -6667,3 +6667,51 @@ for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
     } finally { await browser.close(); await srv.close(); }
   });
 }
+
+/* ---- SKY-236: every moon of 20 km or more, where it really is; names for the big ones only; cards ---- */
+test("SKY-236: the small moons are quiet dots that open their cards; the planet says how many moons are known", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo();
+  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
+      const size = w + "x" + h, page = await browser.newPage({ viewport: { width: w, height: h } }), errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript(() => { try { localStorage.setItem("skw_firstrun_v1", "1"); localStorage.setItem("skyward_system_v1", JSON.stringify({ lastBody: "overview" })); } catch (e) {} });
+      await page.clock.setFixedTime(new Date("2026-12-23T06:00:00Z"));
+      await page.goto(srv.url);
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => {
+        window.__drawn = new Set();
+        const P = CanvasRenderingContext2D.prototype, f = P.fillText;
+        P.fillText = function (s) { window.__drawn.add(String(s)); return f.apply(this, arguments); };
+        window.__skyDebug.openSystem({});
+      });
+      await page.waitForTimeout(1000);
+      const follow = async (id) => { await page.evaluate((id) => window.__skyDebug.openSystem({ select: id, focus: true }), id); await page.waitForTimeout(2500); };
+      const moons = () => page.evaluate(() => { const m = window.SkyWebGLEngine.getSystemScreen().aux.moons; return { exact: m.exact, list: m.list.slice(0, m.n).map((o) => ({ id: o.id, vis: o.vis, x: o.x, y: o.y, rn: o.rn, major: o.major })) }; });
+      for (const [planet, n, known] of [["Uranus", 17, 29], ["Neptune", 8, 16], ["Saturn", 13, 293]]) {
+        await follow(planet);
+        const m = await moons();
+        assert.equal(m.list.length, n, size + " " + planet);
+        assert.equal(m.exact, true);
+        assert.ok(m.list.filter((o) => !o.major).every((o) => !o.rn), size + " no orbit rings for the small ones");
+        assert.match(await page.textContent("#sys-card-moons"), new RegExp("Đã biết " + known + " vệ tinh, ở đây vẽ " + n), size);
+      }
+      const drawn = await page.evaluate(() => [...window.__drawn]);
+      for (const small of ["Cordelia", "Portia", "Larissa", "Janus", "Pandora", "Hyperion"]) assert.ok(!drawn.includes(small), size + " no name for " + small);
+      // a tap on a small moon's dot opens its card
+      const free = (await moons()).list.find((o) => !o.major && o.vis && o.x > 8 && o.y > 8 && o.x < w - 8 && o.y < h - 8);
+      assert.ok(free, size + " a small moon on screen");
+      assert.equal(await page.evaluate((id) => window.__skyDebug.moonOpen(id), "Hyperion"), true, size);
+      await page.waitForTimeout(3000);
+      assert.equal(await page.textContent("#sys-card-name"), "Hyperion");
+      const text = await page.textContent("#sys-card");
+      assert.match(text, /bán kính 135 km/);
+      assert.match(text, /JPL Horizons, sai dưới 1°/);
+      assert.doesNotMatch(text, /minh họa/);
+      assert.ok(await page.evaluate(() => window.SkyWebGLEngine.moonRadiusWorld("Styx") >= 0));
+      assert.deepEqual(errors, [], size);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

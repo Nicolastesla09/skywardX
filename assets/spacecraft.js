@@ -30,6 +30,7 @@
   const FETCH_GAP_MS = 1500;
   const FETCH_TIMEOUT_MS = 12000;
   const STALE_DAYS = 14;
+  const DAILY_FRESH_MS = 7 * 86400e3;
   const RETRY_MS = 10 * 60e3;   // do not re-request the same NORAD id within 10 min (even when the answer was empty)
   const lastTry = {};
   const CELESTRAK = "https://celestrak.org/NORAD/elements/gp.php?CATNR=";
@@ -221,6 +222,22 @@
     return Number.isFinite(until) && until > now ? until : 0;
   }
 
+  // a copy from the browser or from CelesTrak never replaces newer elements from the daily file
+  function hold(id, rec) {
+    const cur = tleMem[id];
+    if (!(cur && cur.source === "daily" && cur.epoch > rec.epoch)) tleMem[id] = rec;
+  }
+  /* SKY-235: the TLEs that the daily job publishes (assets/live/daily.json; the website cannot reach CelesTrak).
+     Returns those of `ids` that still have no elements younger than DAILY_FRESH_MS. */
+  function useDaily(data, ids, now) {
+    const list = (data && data.tle) || {}, at = now == null ? Date.now() : now;
+    CRAFT.forEach((c) => {
+      const r = c.norad && list[c.id];
+      const rec = r && parseTleText(r.l1 + "\n" + r.l2, c.norad);
+      if (rec && !(tleMem[c.id] && tleMem[c.id].epoch >= rec.epoch)) tleMem[c.id] = { l1: rec.l1, l2: rec.l2, epoch: rec.epoch, fetchedAt: 0, source: "daily" };
+    });
+    return (ids || []).filter((id) => !(tleMem[id] && at - tleMem[id].epoch < DAILY_FRESH_MS));
+  }
   /* loadTles(ids, { now, fetchImpl, storage, gapMs, sleep, timeoutMs }) -> Promise<{ [id]: "live"|"cached"|"fresh"|"none" }>
      Never throws, never logs. One batch in flight at a time (a second call waits for the first, then re-checks the cache). */
   function loadTles(ids, opts) {
@@ -248,7 +265,7 @@
       const ent = cache[key];
       const okEnt = ent && validTleLine(ent.l1, 1) && validTleLine(ent.l2, 2);
       if (okEnt && now() - ent.fetchedAt < TLE_TTL_MS) {
-        tleMem[id] = { l1: ent.l1, l2: ent.l2, epoch: ent.epoch, fetchedAt: ent.fetchedAt, source: ent.live ? "live" : "cached" };
+        hold(id, { l1: ent.l1, l2: ent.l2, epoch: ent.epoch, fetchedAt: ent.fetchedAt, source: ent.live ? "live" : "cached" });
         out[id] = "fresh";
         continue;
       }
@@ -278,14 +295,14 @@
             if (rec) {
               const e2 = { l1: rec.l1, l2: rec.l2, epoch: rec.epoch, fetchedAt: now(), live: true };
               cache[key] = e2; cacheDirty = true;
-              tleMem[id] = { l1: rec.l1, l2: rec.l2, epoch: rec.epoch, fetchedAt: e2.fetchedAt, source: "live" };
+              hold(id, { l1: rec.l1, l2: rec.l2, epoch: rec.epoch, fetchedAt: e2.fetchedAt, source: "live" });
               out[id] = "live";
               continue;
             }
           }
         }
       }
-      if (okEnt) { tleMem[id] = { l1: ent.l1, l2: ent.l2, epoch: ent.epoch, fetchedAt: ent.fetchedAt, source: "cached" }; out[id] = "cached"; }
+      if (okEnt) { hold(id, { l1: ent.l1, l2: ent.l2, epoch: ent.epoch, fetchedAt: ent.fetchedAt, source: "cached" }); out[id] = "cached"; }
       else out[id] = "none";
     }
     if (cacheDirty) writeJson(storage, TLE_KEY, cache);
@@ -418,7 +435,7 @@
 
   /* ---------------------------------------------------------------- unified state */
   /* craftState(id, date) -> { id, kind, frame: "geo"|"helio", eqj (km | AU), accuracy, ... }.
-     accuracy: "live" | "cached" | "fallback" (near-Earth Kepler / embedded TLE) | "l2" | "deep" | "helio". */
+     accuracy: "live" | "daily" | "cached" | "fallback" (near-Earth Kepler / embedded TLE) | "l2" | "deep" | "helio". */
   function craftState(id, date) {
     const c = CRAFT_BY_ID[id];
     if (!c) return null;
@@ -430,7 +447,7 @@
         try { st = propagateTle(tle, d); } catch (e) { st = null; }
         if (st) {
           src = tle.source;
-          acc = tle.source === "live" ? "live" : (tle.source === "cached" ? "cached" : "fallback");
+          acc = tle.source === "live" || tle.source === "cached" || tle.source === "daily" ? tle.source : "fallback";
           // a TLE decades out of date is no better than the Kepler fallback
           if (Math.abs(st.ageDays) > 60 || st.altKm < 120) { st = null; acc = "fallback"; src = ""; }
         }
@@ -558,6 +575,10 @@
     const en = lang === "en";
     if (!st) return { key: "none", text: "" };
     if (st.accuracy === "live") return { key: "live", text: en ? `🛰 Live TLE (epoch ${ymd(st.epoch)})` : `🛰 TLE trực tiếp (epoch ${ymd(st.epoch)})` };
+    if (st.accuracy === "daily") {
+      const d = ymd(st.epoch);
+      return { key: "daily", text: (en ? `🛰 TLE of ${d}` : `🛰 TLE ngày ${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`) + (st.stale ? (en ? " ⚠ old" : " ⚠ cũ") : "") };
+    }
     if (st.accuracy === "cached") {
       const n = Math.max(0, Math.round(st.ageDays));
       return { key: "cached", text: (en ? `Cached TLE, ${n} days old` : `TLE lưu tạm, ${n} ngày tuổi`) + (st.stale ? (en ? " ⚠ old" : " ⚠ cũ") : "") };
@@ -571,7 +592,7 @@
   const api = {
     CRAFT, CRAFT_BY_ID, OBSERVATORIES, OBS_BY_ID, FALLBACK_TLES, PARKER,
     CONST: { AU_KM, RE_KM, LIGHT_DAY_AU, TLE_KEY, BLOCK_KEY, TLE_TTL_MS, BLOCK_MS, STALE_DAYS, CELESTRAK },
-    tleChecksum, validTleLine, tleEpochMs, parseTleText, loadTles, tleFor, clearTleMemory, ensureSgp4,
+    tleChecksum, validTleLine, tleEpochMs, parseTleText, loadTles, useDaily, tleFor, clearTleMemory, ensureSgp4,
     propagateTle, keplerFallback, l2Position, deepProbe, parkerOrbit, lightTimeText,
     craftState, compressR, orbitViewPos, trackPoints, topocentric, sunlit, sunAltDeg, nextPass, dir8, badgeInfo,
     ecl2eqj, eqj2ecl,

@@ -2941,6 +2941,8 @@
             <h3 id="news-sky-title" class="text-[12px] font-mono uppercase tracking-wider text-jade">Sắp diễn ra trên bầu trời · 7 ngày</h3>
             <div id="news-sky" class="space-y-2"></div>
           </div>
+          <!-- SKY-235: asteroids passing near in the coming weeks (app/ui/close-passes.js); empty without the data file -->
+          <div id="news-close" class="space-y-2"></div>
           <div id="news-past-wrap" class="space-y-2 hidden">
             <h3 id="news-past-title" class="text-[12px] font-mono uppercase tracking-wider text-muted">Đã qua · xem lại được</h3>
             <div id="news-past" class="space-y-2"></div>
@@ -3534,6 +3536,7 @@
     <script src="./app/first-run.js"></script>
     <script src="./app/news.js"></script>
     <script src="./app/core/live-data.js"></script>
+    <script src="./app/ui/close-passes.js"></script>
     <script src="./app/notify.js"></script>
     <script src="./app/time-jump.js"></script>
     <script src="./app/astronomy/my-star.js"></script>
@@ -10769,7 +10772,9 @@
         const cs = state.craft;
         cs.loading = true;
         const store = { getItem: (k) => storageGet(k), setItem: (k, v) => storageSet(k, v) };
-        return SC.ensureSgp4().then((ok) => (ok ? SC.loadTles(want, { storage: store }) : null))
+        // SKY-235: the daily file first; CelesTrak (Android, or a server without the site's policy) only for what it lacks
+        const daily = window.SkyLive ? window.SkyLive.load("daily") : Promise.resolve(null);
+        return Promise.all([SC.ensureSgp4(), daily]).then(([ok, d]) => { const rest = SC.useDaily(d, want); return ok && rest.length ? SC.loadTles(rest, { storage: store }) : null; })
           .then(() => { cs.loading = false; craftAfterLoad(); return true; })
           .catch(() => { cs.loading = false; craftAfterLoad(); return false; });
       }
@@ -10864,7 +10869,7 @@
         const ab = $("craft-acc");
         if (ab) {
           ab.textContent = acc ? acc.text : "";
-          const tone = !acc ? "" : (acc.key === "live" ? "border-jade/55 text-jade bg-jade/10" : (acc.key === "fallback" ? "border-vermilion/55 text-vermilion bg-vermilion/10" : (acc.key === "cached" ? "border-gold/55 text-gold bg-gold/10" : "border-[rgba(110,185,255,0.45)] text-[#8ED0FF] bg-[rgba(110,185,255,0.08)]")));
+          const tone = !acc ? "" : (acc.key === "live" ? "border-jade/55 text-jade bg-jade/10" : (acc.key === "fallback" ? "border-vermilion/55 text-vermilion bg-vermilion/10" : (acc.key === "daily" ? "border-jade/55 text-jade bg-jade/10" : acc.key === "cached" ? "border-gold/55 text-gold bg-gold/10" : "border-[rgba(110,185,255,0.45)] text-[#8ED0FF] bg-[rgba(110,185,255,0.08)]")));
           ab.className = `inline-block px-2 py-0.5 rounded-full border text-[12px] font-mono ${tone}`;
           ab.classList.toggle("hidden", !acc);
         }
@@ -13720,6 +13725,7 @@
         const sky = skyAll.filter((it) => it.status !== "missed"), past = skyAll.filter((it) => it.status === "missed").slice(0, 8);
         const skyEl = $("news-sky"), feedEl = $("news-feed");
         setTxt("news-past-title", en ? "Over · replay them" : "Đã qua · xem lại được");
+        if (window.SkyClosePasses) window.SkyClosePasses.render($("news-close"), state.lang, { tz: state.profile.tz, leave: () => switchTab("sky") });
         { const pw = $("news-past-wrap"), pe = $("news-past"); if (pw && pe) { pw.classList.toggle("hidden", !past.length); pe.replaceChildren(...past.map((it) => newsCard(it, false))); } }
         if (skyEl) {
           skyEl.replaceChildren(...sky.map((it) => newsCard(it, !s.has(it.id))));

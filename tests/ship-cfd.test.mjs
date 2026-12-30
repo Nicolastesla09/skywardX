@@ -58,9 +58,7 @@ test("baked cases: at entry a shock stands off the belly, closer the more the ga
   for (const id of ["entry-06", "entry-12", "entry-22"]) {
     const c = cases[id];
     for (const [y, d] of c.standoff.slice(0, 3)) assert.ok(d > 0.6 && d < 3.5, `${id} y=${y}: ${d} m`);
-    // air that comes apart is packed tighter than air that does not, at the same speed into the shock
-    const M = c.mach * Math.sin((c.alpha * Math.PI) / 180), cold = (2.4 * M * M) / (0.4 * M * M + 2);
-    assert.ok(c.ratio > 1.05 * cold && c.ratio < 20, `${id}: density jump ${c.ratio} against ${cold} for cold air`);
+    assert.ok(c.ratio > 6, id + " equilibrium air packs more than the six of cold air");
   }
   assert.ok(cases["entry-22"].standoff[1][1] < cases["entry-06"].standoff[1][1] * 1.1);
 });

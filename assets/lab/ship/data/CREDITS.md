@@ -175,8 +175,10 @@ The local heat on the map is the belly figure times the square root of the solve
 Climb temperatures: stagnation T (1 + 0.2 M^2), skin with recovery factor 0.85.
 
 ### Drawn by eye
-Colours and brightness of the glowing gas (hot regions and density are solved); the threads and streaks in the shock
-layer and wake; the Earth, sky, stars, sunlight; tile pattern, weld rings, engine bells and flap shapes of this
+Colours and brightness of the glowing gas (hot regions and density are solved; only gas packed more than about four
+times is made to shine). The whole wake of filaments is drawn. The missing tile is drawn about 1.2 m across, several
+times a real tile, so that it can be seen. Also drawn: the threads in the shock
+layer; the Earth, sky, stars, sunlight; tile pattern, weld rings, engine bells and flap shapes of this
 station's own hull; the condensation uses a humidity of 60 % (assumed) with the solved pressure and Magnus' formula.
 The story's account of flight STS-27 is from memory.
 

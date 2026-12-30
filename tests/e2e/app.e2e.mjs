@@ -6676,7 +6676,8 @@ for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) {
       await soon(async () => assert.ok(await page.locator("#search-results-list [data-sw]").count() >= 3));
       await page.evaluate(() => window.__skyDebug.search("99942"));
       const row = page.locator('#search-results-list [data-sw="99942"]');
-      assert.ok((await row.boundingBox()).height >= 44);
+      // the list is drawn again once, when the exoplanets have loaded
+      await soon(async () => assert.ok((await row.boundingBox())?.height >= 44));
       await row.click();
       await soon(async () => assert.equal(await page.textContent("#sys-card-name"), "Apophis"));
       assert.match(await page.textContent("#sys-card-events"), /38\.000 km.*32\.000 km/);

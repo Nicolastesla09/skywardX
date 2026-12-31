@@ -222,3 +222,35 @@ test("SKY-246: shared orbit encodes a fixed turn and viewing direction, with no 
   const tiny = new URL(orbitLink("https://example.test/", "Moon", 1e-6, [0.0000001, 0, 0, 1], ms));
   assert.ok(readOrbitLink(tiny.searchParams));
 });
+
+test("SKY-247: decoded terrain siblings can become visible together, with a per-frame budget", async () => {
+  const require = (await import("node:module")).createRequire(import.meta.url);
+  globalThis.THREE = require("../assets/vendor/three.min.js");
+  const { Ground } = await import("../assets/starflight/ground.mjs");
+  const g = Object.create(Ground.prototype);
+  let ms = 0, cost = .1;
+  g.arrived = Array.from({length: 8}, (_, i) => i);
+  g.receive = () => { ms += cost; g.arrived.shift(); };
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, [4, 5, 6, 7]);
+  cost = 4;
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, [5, 6, 7]);
+  cost = .1;
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, []);
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, []);
+});
+
+test("SKY-247: an isolated slow frame does not cut resolution, sustained stalls do, recovery restores it", async () => {
+  const { frameBudget } = await import("../assets/starflight/frame-budget.mjs");
+  const budget = frameBudget();
+  for (const dt of [1, .016, .27, .3]) assert.equal(budget.sample(dt), false);
+  assert.equal(budget.limited, false);
+  assert.equal(budget.sample(.4), true);
+  assert.equal(budget.limited, true);
+  for (let i = 0; i < 119; i++) assert.equal(budget.sample(.016), false);
+  assert.equal(budget.sample(.016), true);
+  assert.equal(budget.limited, false);
+});

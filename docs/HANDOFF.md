@@ -2,7 +2,8 @@
 
 ## Kiểm tra tiếp trên nhánh làm việc
 
-- SKY-246 chia sẻ bản đồ và quỹ đạo. Xem `docs/ADR-007-scene-links.md`. Liên kết Mặt Trăng ở 100 km đã qua bài kiểm tra không thay đổi hai bản lưu trong trình duyệt. Kiểm tra lại luồng thẻ M31 bằng nút chia sẻ mới với `node --test --test-name-pattern="SKY-246: a fresh" tests/e2e/app.e2e.mjs`.
+- SKY-247 đo tại 1366 × 768 bằng SwiftShader trên máy hai CPU. Với nhánh cũ hơn, đến giây 310 từ khi yêu cầu xuống thấp, hai mảnh vừa tải xong nhưng chưa vẽ. Với giới hạn khung hình mới, vẽ được mảnh đầu ở giây 134. Tải máy hai lượt khác nhau. Chưa kết luận về thời gian tải đủ. Xem `assets/starflight/ground.mjs` và `assets/starflight/frame-budget.mjs`. Không thay đổi giới hạn 300 giây.
+- SKY-246 (`470ccb5`) chia sẻ bản đồ và quỹ đạo. Xem `docs/ADR-007-scene-links.md`. Liên kết Mặt Trăng ở 100 km đã qua bài kiểm tra không thay đổi hai bản lưu trong trình duyệt. Đã kiểm tra thẻ M31 bằng cách bấm nút chia sẻ, sao chép và mở bằng phiên mới với `node --test --test-name-pattern="SKY-246: a fresh" tests/e2e/app.e2e.mjs`.
 - SKY-251 (`57fd147`) đổi mục chọn cảnh thành “Trên tàu”, giữ nút “Bay xuyên qua”. Nhãn thanh trượt và tiêu đề dùng cùng điều kiện xác định phía, cập nhật ngay khi qua hai cửa. Chạy riêng `node --test --test-name-pattern="SKY-251: .*1366x768" tests/e2e/app.e2e.mjs` với Chromium và SwiftShader đã qua sau 200 giây. Chưa chốt phần hình ảnh lỗ giun.
 - Bàn giao bên dưới là lịch sử trước lượt kiểm tra này.
 

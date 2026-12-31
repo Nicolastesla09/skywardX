@@ -9,6 +9,7 @@ function base(g, w, h) {
 }
 // the largest size, not above `size`, at which `text` fits in `room`
 function fit(g, text, size, room, family, weight) {
+  size = Math.max(11, Math.round(size));                      // never smaller than this on any screen
   g.font = `${weight} ${size}px ${family}`;
   const wide = g.measureText(text).width;
   if (wide > room) g.font = `${weight} ${Math.max(11, Math.floor(size * room / wide))}px ${family}`;
@@ -23,7 +24,7 @@ function words(g, text, x, y, size, room, color, family = SANS, weight = 500, al
 function frame(g, w, h, title, right) {
   const s = Math.max(11, Math.round(h * .085)), pad = Math.round(w * .06);
   words(g, title, pad, pad * .4 + s, s, w * .6, SOFT, SANS, 600);
-  if (right) words(g, right, w - pad, pad * .4 + s, s, w * .32, SOFT, MONO, 500, "right");
+  if (right && w >= 150) words(g, right, w - pad, pad * .4 + s, s, w * .32, SOFT, MONO, 500, "right");
   g.fillStyle = LINE;
   g.fillRect(pad, Math.round(pad * .8 + s), w - 2 * pad, 1);
   return { s, pad, top: pad * .8 + s };

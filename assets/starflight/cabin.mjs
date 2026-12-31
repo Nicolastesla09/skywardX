@@ -382,8 +382,8 @@ export function cockpit() {
   let shape = "", cssW = 0, cssH = 0, dpr = 1;
   const LAYOUT = {
     wide: { fov: 59, eye: [0, 0, 0], units: null },
-    short: { fov: 59, eye: [0, -.075, 0], units: { C: [0, -.242, -.70, 1.45], L: [-.424, -.246, -.685, 1.45], R: [.424, -.246, -.685, 1.45] } },
-    tall: { fov: 74, eye: [0, -.15, 0], units: { C: [0, -.268, -.70, 1.25], L: [-.094, -.438, -.58, .80], R: [.094, -.438, -.58, .80] } }
+    short: { fov: 59, eye: [0, -.106, 0], units: { C: [0, -.228, -.70, 1.18], L: [-.343, -.228, -.70, 1.18], R: [.343, -.228, -.70, 1.18] } },
+    tall: { fov: 74, eye: [0, -.13, 0], units: { C: [0, -.2275, -.70, .95], L: [-.2195, -.2275, -.70, .685], R: [.2195, -.2275, -.70, .685] } }
   };
   function layout(renderer, aspect) {
     const el = renderer.domElement;
@@ -476,7 +476,7 @@ export function cockpit() {
     u.uBounce.value.set(1, .93, .84).multiplyScalar(.8 * sunK);
     // the lamps are turned down when it is dark outside, so that the eyes keep the stars
     const bright = Math.min(1, k * 1.1 + sunK * .45);
-    const lamp = 2.5 + 1.5 * bright;
+    const lamp = 1.8 + 2.3 * bright;
     u.uGlow.value.set(1, .735, .47).multiplyScalar(.55 + .45 * bright);
     u.uLampCol.value.set(1, .735, .47).multiplyScalar(lamp);
     if (warp > 0) {
@@ -484,7 +484,7 @@ export function cockpit() {
       u.uGlow.value.lerp(out.set(.36, .52, 1), Math.min(1, warp));
     }
     u.uScreenCol.value.set(.20, .36, .50).multiplyScalar(.9);
-    u.uAmbient.value.set(.0085, .0095, .012);
+    u.uAmbient.value.set(.016, .018, .022);
     for (const part of Object.values(built.unitParts)) part.uniforms.uPlanet.value.set(linear[0], linear[1], linear[2]).multiplyScalar(k);
     built.sunK = sunK;
   }

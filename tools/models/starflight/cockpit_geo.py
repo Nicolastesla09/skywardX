@@ -15,7 +15,7 @@ MATS = [
     ((.008, .008, .009), .70, .00, 0, .35),                 # GASKET
     ((.52, .485, .42), .74, .00, 1, .55),                  # LINING   warm white composite cloth
     ((.055, .061, .071), .52, .10, 0, .45),                 # GRAPHITE console paint
-    ((.022, .022, .024), .93, .00, 1, 1.0),                 # CLOTH    glareshield
+    ((.016, .016, .018), .93, .00, 1, 1.0),                 # CLOTH    glareshield
     ((.46, .46, .45), .34, 1.0, 2, .60),                    # ALLOY
     ((.018, .085, .25), .34, .75, 2, .35),                  # BLUE     handrails
     ((.72, .33, .020), .46, .00, 0, .50),                   # AMBER
@@ -90,6 +90,8 @@ label("food", "LƯƠNG THỰC · FOOD", 82, 14)
 label("tools", "DỤNG CỤ · TOOLS", 82, 14)
 label("clothes", "ÁO QUẦN · CLOTHES", 82, 14)
 label("cables", "DÂY CÁP · CABLES", 82, 14)
+label("audio", "TAI NGHE\nAUDIO", 52, 20, "engrave")
+label("data", "DỮ LIỆU\nDATA", 52, 20, "engrave")
 label("hand", "TAY VỊN · HANDHOLD", 90, 11)
 label("cover", "CHE ỐNG ÁP · LINE COVER", 96, 12)
 label("panelA", "A1", 18, 11)
@@ -214,7 +216,8 @@ class Ship:
         O, r, u, n = (np.asarray(x, float) for x in F)
         loop, out = round_poly(corners, radius, seg=g.seg(14, 6), step=.09)
         FR = (O, r, u, n)
-        sw = lambda prof, mat, **kw: g.sweep(loop, out, FR, prof, mat, **kw)
+        K = .80                                                 # how far the frame reaches out from the glass
+        sw = lambda prof, mat, **kw: g.sweep(loop, out, FR, [(o * K, d) for o, d in prof], mat, **kw)
         sw([(0, -.066), (0, -.024)], FRAME)                                   # reveal
         sw([(0, -.024), (.0028, -.0165), (.0075, -.0135), (.012, -.0158), (.012, -.021)], GASKET, smooth=(1, 2, 3))
         sw([(.012, -.021), (.021, -.021)], RECESS)
@@ -227,7 +230,7 @@ class Ship:
         # the second pane's seal, deeper
         sw([(-.0005, -.052), (.0022, -.049), (.0001, -.046)], GASKET, smooth=(1,), dens=.4)
         # bolts, evenly spaced on the flange
-        mid = loop + out * .047
+        mid = loop + out * (.047 * K)
         seg = np.linalg.norm(np.diff(np.vstack([mid, mid[:1]]), axis=0), axis=1)
         L = seg.sum()
         acc = np.concatenate([[0], np.cumsum(seg)])
@@ -240,7 +243,7 @@ class Ship:
             s.bolt(g, O + r * q[0] + u * q[1] + n * .0131, n, wear=0)
         s.panes.append(dict(O=O - n * .060, r=r, u=u, n=n, loop=loop, out=out, sky=sky, name=name, corners=np.asarray(corners, float),
                             radius=float(np.mean(np.broadcast_to(radius, len(corners))))))
-        return loop + out * .0618
+        return loop + out * (.0618 * K)
 
     def facet(s, F, hole, polygon, mat=FRAME, dens=1.0, extra=48):
         g = s.pen("main")
@@ -332,17 +335,17 @@ class Ship:
         r, u, n = F[:, 0], F[:, 1], F[:, 2]
         c = np.asarray(c, float)
         at = lambda a, b, e: c + r * a + u * b + n * e
-        g.box(at(0, 0, d / 2), (w, h, d), WHITE, r=min(d * .48, .028), R=F, seg=4, dens=.8)
-        s.seam(g, at(0, 0, d + .0008), F, w - .044, h - .044, radius=.02, mat=GASKET, thick=.0022)
+        g.box(at(0, 0, d / 2), (w, h, d), WHITE, r=min(d * .48, .028), R=F, seg=4, dens=.6)
+        s.quilt(g, at(0, 0, d - .008), F, w - .022, h - .022, d=.006, puff=.016, cell=max(w, h), mat=WHITE)
         for a in (-.27, .27):
-            g.box(at(a * w, 0, d + .0012), (.022, h - .012, .0022), CABLE, r=.0008, R=F, seg=1, dens=.4)
+            g.box(at(a * w, 0, d + .0125), (.022, h - .012, .0030), CABLE, r=.0008, R=F, seg=1, dens=.4)
             for b in (-1, 1):
                 g.box(at(a * w, b * (h / 2 - .004), d / 2), (.022, .004, d * .7), CABLE, r=.001, R=F, seg=1, dens=.2)
                 g.box(at(a * w, b * (h / 2 + .012), .006), (.034, .018, .008), ALLOY, r=.003, R=F, seg=1, dens=.3)
-            g.box(at(a * w, -h * .2, d + .004), (.028, .020, .006), ALLOY, r=.002, R=F, seg=1, wear=.4, dens=.3)
+            g.box(at(a * w, -h * .2, d + .0155), (.028, .020, .006), ALLOY, r=.002, R=F, seg=1, wear=.4, dens=.3)
         if name:
-            s.plate(g, at(0, h * .17, d + .002), F, .085, .030, VELCRO, depth=.003, radius=.002, screws=False, dens=.6)
-            s.text(g, name, at(0, h * .17, d + .0026), F)
+            s.plate(g, at(0, h * .17, d + .0165), F, .085, .030, VELCRO, depth=.006, radius=.002, screws=False, dens=.6)
+            s.text(g, name, at(0, h * .17, d + .0171), F)
 
     # ------------------------------------------------------------------------------------------ the whole ship
     def build(s):
@@ -367,7 +370,7 @@ class Ship:
     def windows(s):
         g = s.pen("main")
         F = (V(0, 0, -1.25), V(1, 0, 0), V(0, 1, 0), V(0, 0, 1))
-        hole = s.window(F, [(-.775, -.215), (.775, -.215), (.705, .655), (-.705, .655)], .11, "front", 0)
+        hole = s.window(F, [(-.795, -.215), (.795, -.215), (.727, .663), (-.727, .663)], .11, "front", 0)
         s.facet(F, hole, [(-s.FOLD, -.95), (s.FOLD, -.95), (s.FOLD, s.TY), (-s.FOLD, s.TY)])
         zend = -1.25 + s.TOPD[2] * s.TOPL
         yend = s.TY + s.TOPD[1] * s.TOPL
@@ -380,7 +383,7 @@ class Ship:
             r = d * side
             F = (V(s.FOLD * side, 0, -1.25), r, V(0, 1, 0), n)
             m = lambda pts: [(side * a, b) for a, b in pts] if side > 0 else [(side * a, b) for a, b in pts][::-1]
-            corners = [(.066, -.37), (.615, -.34), (.615, .835), (.066, .655)]
+            corners = [(.052, -.37), (.625, -.34), (.625, .845), (.052, .663)]
             hole = s.window(F, m(corners), .095, "right" if side > 0 else "left", 2 if side > 0 else 1)
             s.facet(F, hole, m([(0, -.95), (te, -.95), (te, yend), (0, s.TY)]))
         F = (V(0, s.TY, -1.25), V(1, 0, 0), s.TOPD, V(0, -.866, .5))
@@ -432,19 +435,19 @@ class Ship:
     # the hood over the instruments: matt cloth, a stitched seam, a lamp hidden under its lip
     def glare_line(s, x):
         k = (abs(x) / .64) ** 4
-        return -.742 + .048 * k
+        return -.742 + .044 * min(k, 1.25)
 
     def glareshield(s):
         g = s.pen("main")
-        xs = np.linspace(-.638, .638, g.seg(96, 40))
+        xs = np.linspace(-.708, .708, g.seg(100, 44))
         # cross-section as (dz from the lip, y): a thin crisp lip and a top that shows a sliver of cloth
         prof = [(-.050, -.1415), (-.012, -.1415), (-.003, -.1395), (.0010, -.1345), (.0006, -.1275), (-.004, -.1228), (-.012, -.1212),
                 (-.040, -.1188), (-.044, -.1218), (-.048, -.1183), (-.11, -.1150), (-.20, -.1190), (-.30, -.140), (-.33, -.176)]
         pts = []
         for x in xs:
             zl = s.glare_line(x)
-            drop = .045 * max(0, (abs(x) - .52) / .118) ** 2
-            pts.append([V(x, y - drop, max(zl + dz, -1.075) if dz > -.3 else -1.075) for dz, y in prof])
+            drop = .030 * max(0, (abs(x) - .56) / .148) ** 2
+            pts.append([V(x, y + s.DY - drop, max(zl + dz, -1.075) if dz > -.3 else -1.075) for dz, y in prof])
         P = np.array(pts).transpose(1, 0, 2)                # (profile, x, 3)
         dv = np.gradient(P, axis=0)
         du = np.gradient(P, axis=1)
@@ -456,25 +459,44 @@ class Ship:
             g.poly([P[k, i] for k in range(len(prof))][::-sg], (sg, 0, 0), CLOTH)
         # the seam and its stitches
         if s.fine:
-            for k, off in enumerate(np.arange(-.63, .63, .0085)):
+            for k, off in enumerate(np.arange(-.70, .70, .0085)):
                 zl = s.glare_line(off)
-                drop = .045 * max(0, (abs(off) - .52) / .118) ** 2
+                drop = .030 * max(0, (abs(off) - .56) / .148) ** 2
                 for zz, yy in ((-.0370, -.1185), (-.0515, -.1180)):
-                    g.box(V(off, yy - drop + .0004, zl + zz), (.0055, .0011, .0013), THREAD, r=.0005, seg=1, skip=("-y",), dens=.2)
+                    g.box(V(off, yy + s.DY - drop + .0004, zl + zz), (.0055, .0011, .0013), THREAD, r=.0005, seg=1, skip=("-y",), dens=.2)
+        # cheeks: the console's side walls under the ends of the hood
+        for sg in (-1, 1):
+            F = frame(unit(V(-.42 * sg, .10, .90)))
+            c = V(.664 * sg, -.292 + s.DY, -.748)
+            loop, out = round_poly(rect(.092, .240), .030, seg=g.seg(8, 4))
+            g.slab(loop, out, (c, F[:, 0], F[:, 1], F[:, 2]), .075, FRAME, bevel=.012, dens=1.0, wear=.12)
+            for k in (-.104, .104):
+                for e in (-.028, .028):
+                    s.bolt(g, c + F[:, 1] * k + F[:, 0] * e, F[:, 2], r=.0046)
+            # a small jack plate on each: two round sockets under their label
+            s.plate(g, c + F[:, 1] * .012 + F[:, 2] * .006, F, .060, .110, KEYCAP, depth=.008, radius=.007, screws=False)
+            for k in (.020, -.014):
+                p1 = c + F[:, 1] * k + F[:, 2] * .006
+                g.lathe([(.0125, 0), (.0125, .004), (.0105, .0058), (.0076, .0058), (.0070, .001)], STEEL, at=p1, axis=F[:, 2], n=18,
+                        smooth=(2,), wear=.4, dens=.4)
+                g.disc(p1 + F[:, 2] * .0012, F[:, 2], .0072, RECESS)
+            s.text(g, "audio" if sg < 0 else "data", c + F[:, 1] * .050 + F[:, 2] * .0063, F, scale=.82)
         # piping under the lip
-        g.tube([V(x, -.1405 - .045 * max(0, (abs(x) - .52) / .118) ** 2, s.glare_line(x) - .006) for x in np.linspace(-.64, .64, 17)], .0026, GASKET,
+        g.tube([V(x, s.DY - .1405 - .030 * max(0, (abs(x) - .56) / .148) ** 2, s.glare_line(x) - .006) for x in np.linspace(-.70, .70, 19)], .0026, GASKET,
                n=8, samples=g.seg(80, 30))
         # the lamp under the lip (hidden from the eye, lights the instruments)
         for x in (-.36, 0, .36):
             z = s.glare_line(x) - .016
-            g.box(V(x, -.1438, z), (.27, .004, .016), ALLOY, r=.0012, seg=1, skip=("+y",), dens=.4)
-            g.quad(V(x - .125, -.146, z - .005), V(x + .125, -.146, z - .005), V(x + .125, -.146, z + .005), V(x - .125, -.146, z + .005),
+            g.box(V(x, -.1438 + s.DY, z), (.27, .004, .016), ALLOY, r=.0012, seg=1, skip=("+y",), dens=.4)
+            yy = -.146 + s.DY
+            g.quad(V(x - .125, yy, z - .005), V(x + .125, yy, z - .005), V(x + .125, yy, z + .005), V(x - .125, yy, z + .005),
                    LAMP, n=(0, -1, 0), dens=.3)
-            s.lamps.append(dict(p=V(x, -.147, z), n=V(0, -1, -.45), w=.25, h=.012, power=1.3, spec=False))
+            s.lamps.append(dict(p=V(x, yy - .001, z), n=V(0, -1, -.45), w=.25, h=.012, power=3.5, spec=False))
 
     # the instrument panel: three plates tilted to the eye
     TILT = 17.0
-    PANEL = V(0, -.247, -.787)
+    DY = -.016
+    PANEL = V(0, -.263, -.787)
 
     def PF(s):
         return rot((1, 0, 0), -s.TILT)                     # columns: right, up along the panel, out
@@ -803,6 +825,15 @@ class Ship:
                     r=.012, clamps=5)
             s.cable(g, [V(.735 * side, yend - .030, zend + .02), V(.73 * side, yend - .034, -.10), V(.76 * side, yend - .028, .42), V(.74 * side, yend - .030, back - .03)],
                     r=.008, mat=GASKET, clamps=4)
+        # two floods over the pilot's shoulders that wash the console from above and behind
+        for side in (-1, 1):
+            p0 = V(.30 * side, yend - .045, -.12)
+            aim = unit(V(0, -.33, -.76) - p0)
+            F = frame(aim)
+            g.box(p0 - aim * .030, (.10, .10, .050), FRAME, r=.018, R=F, seg=3, wear=.1, dens=.5)
+            g.lathe([(.040, 0), (.040, .006), (.033, .009)], ALLOY, at=p0 - aim * .006, axis=aim, n=20, dens=.3)
+            g.disc(p0 + aim * .0035, aim, .033, LAMP) if hasattr(g, "disc") else None
+            s.lamps.append(dict(p=p0 + aim * .006, n=aim, w=.06, h=.06, power=14.0, spec=False))
         s.text(g, "lights", V(.30, yend - .026, -.40), frame((0, -1, 0), up=(0, 0, 1)), scale=1.2)
 
         # side walls

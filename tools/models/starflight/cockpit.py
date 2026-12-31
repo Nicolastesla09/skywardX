@@ -232,7 +232,7 @@ def bake(ship, meshes, size, samples, out_names):
             a, b = b, a
         p = np.asarray(L["p"], float) + nrm * .006
         w, h = L["w"], L["h"]
-        long_a, long_b = (V(1, 0, 0), unit(np.cross(nrm, V(1, 0, 0)))) if abs(nrm[1]) > .8 else (V(0, 0, 1), V(0, 1, 0))
+        long_a, long_b = (V(0, 0, 1), V(0, 1, 0)) if abs(nrm[0]) > .8 else (V(1, 0, 0), unit(np.cross(nrm, V(1, 0, 0))))
         ha, hb = w / 2, h / 2
         pts = [p - long_a * ha - long_b * hb, p + long_a * ha - long_b * hb, p + long_a * ha + long_b * hb, p - long_a * ha + long_b * hb]
         # radiance so that a lamp's total light is its power

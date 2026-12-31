@@ -5152,6 +5152,38 @@ for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) test("SKY-176: the f
   } finally { await browser.close(); await srv.close(); }
 });
 
+/* SKY-250: the black hole scene: every preset and body runs without a shader fault, and the same moment of the film gives
+   the same state whichever way it was reached. */
+test("SKY-250: every hole, body and preset runs; scrubbing gives the same state both ways", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    const page = await browser.newPage({ viewport: { width: 683, height: 384 } }), bad = []; page.setDefaultTimeout(240000);
+    page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error") bad.push(m.text().slice(0, 300)); });
+    await page.goto(base + "lab.html?low&exp=hole"); await page.waitForFunction(() => window.LAB && window.LAB.S.ready === "hole");
+    const at = async (s) => {
+      await page.evaluate((s) => window.LAB.S.set.seek(s), s); const f = await page.evaluate(() => window.LAB.S.frames);
+      await page.waitForFunction((f) => window.LAB.S.frames >= f + 3, f);
+      return page.evaluate(() => { const n = window.LAB.S.set.now(); return { s: n.s, t: n.t, at: n.me.toArray(), len: n.len, torn: n.torn, disc: n.disc, spark: n.spark, probe: n.probe && [n.probe.r, n.probe.tau, n.probe.t] }; });
+    };
+    const pick = (label, value) => page.evaluate(([label, value]) => window.LAB.S.set.controls().find((c) => c.label && c.label.en === label).set(value), [label, value]);
+    const run = async (name) => {
+      const a = await at(20); await at(47); const b = await at(20); assert.deepEqual(b, a, name + ": the same both ways"); await at(58);
+      assert.ok((await page.evaluate(() => window.LAB.S.set.read((v) => String(v)).lines.length)) >= 4, name + " has its numbers"); assert.deepEqual(bad, [], name);
+    };
+    for (const hole of ["stellar", "sgr", "m87"]) for (const what of ["star", "planet"]) { await pick("Black hole", hole); await pick("Throw", what); await run(hole + " " + what); }
+    await pick("Black hole", "sgr"); for (const what of ["clock", "light"]) { await pick("Throw", what); await run(what); }
+    for (const preset of ["tear", "fall", "circle", "rose"]) { await pick("Try", preset); await run(preset); }
+    await pick("Try", "tear"); const moments = await page.$$eval("#tide-bar .tb-marks button", (b) => b.map((e) => e.dataset.mark)); assert.deepEqual(moments, ["approach", "rt", "closest", "stream", "half", "back", "strike", "disc", "fade"]);
+    // the time line with the keyboard, and the sources
+    await page.locator("#tide-bar .tb-seek").focus(); const before = await page.evaluate(() => window.LAB.S.set.state.s); await page.keyboard.press("ArrowRight"); await page.waitForFunction((v) => window.LAB.S.set.state.s > v, before);
+    await page.click('#tide-bar [data-mark="closest"]'); await page.waitForFunction(() => Math.abs(window.LAB.S.set.now().t) < 1e-6);
+    await page.click("#tide-bar .tb-src"); assert.match(await page.textContent("#tide-src"), /1206\.2350/); await page.keyboard.press("Escape"); assert.ok(!(await page.isVisible("#tide-src")));
+    // another experiment takes the time line away with it
+    await page.evaluate(() => window.LAB.open("drop")); await page.waitForFunction(() => window.LAB.S.ready === "drop"); assert.ok(!(await page.isVisible("#tide-bar")));
+    assert.deepEqual(bad, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-174: the four films start without a fault", { skip, timeout: 400000 }, async () => {
   const srv = await serveRepo(); const browser = await chromium.launch();
   try {

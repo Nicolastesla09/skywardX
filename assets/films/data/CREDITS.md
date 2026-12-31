@@ -96,3 +96,18 @@ wormhole, the engine plumes and the drawing of the pressure waves.
 - In the fly-along, matter away from the filament's path is dimmed to about a fourteenth so that the one thread can be
   read: a choice of lighting, the structure itself is the run's.
 - Also in the fly-along, threads finer than the run resolves are drawn into the gas with noise: by eye, not simulated.
+
+## A star torn apart by a black hole (`lab.html?exp=hole`, `assets/lab/tide.js`), SKY-250
+
+Nothing is downloaded or baked for this scene: it is computed in the player. Papers and what was taken from each are
+listed in the scene itself (button "i" on its time line). **Computed**: tidal radius r_t = R (M/m)^(1/3); spread of
+orbital energy G M R / r_t^2, half bound and half unbound; fall-back time and the t^-5/3 rate (t^-9/4 with a core left);
+share of mass torn off (the fits of Guillochon and Ramirez-Ruiz 2013, appendix A); the incoming parabola and its
+precession on exact Schwarzschild geodesics; each parcel of gas on its own orbit (Kepler's motion from the closest point,
+turned by the relativistic precession of the parabola, which is an approximation); light bent by the exact Schwarzschild
+null geodesics; sizes and times. **Model**: the planet is treated as a polytrope of index 5/3. **Chosen by eye**: colours,
+brightness, granules, threads, sparks, glow, the thin disc, the path of the gas after it strikes itself, a least width of
+about a pixel for the stream. Not simulated: the flow of the gas, a spinning hole, the travel time of light. Rees 1988,
+Evans and Kochanek 1989 and Phinney 1989 were not read directly; their results are taken as given in Gezari 2021
+(arXiv 2104.14580) and Bonnerot and Stone 2021 (arXiv 2008.11731). NASA and Hubble pictures of tidal disruption events
+were compared by eye; none is used.

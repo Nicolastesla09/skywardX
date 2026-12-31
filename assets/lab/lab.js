@@ -15,7 +15,7 @@
     window.LabGround[1],
     window.LabBent[0],
     window.LabDyson,
-    window.LabBent[1],
+    window.LabWorm,
     window.LabCosmosFlight,
     window.LabShip,
   ].filter(Boolean);

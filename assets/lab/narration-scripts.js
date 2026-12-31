@@ -273,7 +273,7 @@
 
     worm: [
       {
-        id: "contact", cam: "portal",
+        id: "contact", cam: "far",
         title: L("Cuộc gọi của Carl Sagan", "A call from Carl Sagan"),
         src: L("Kip Thorne, Black Holes and Time Warps, 1994", "Kip Thorne, Black Holes and Time Warps, 1994"),
         vi: [
@@ -294,7 +294,7 @@
         ],
       },
       {
-        id: "sphere", cam: "portal",
+        id: "sphere", cam: "far", throat: 0.05,
         title: L("Cửa vào là một quả cầu", "The door is a ball"),
         src: L("Kip Thorne, The Science of Interstellar, 2014", "Kip Thorne, The Science of Interstellar, 2014"),
         vi: [
@@ -303,7 +303,7 @@
           "Bạn có thể bay vòng quanh nó, và nhìn vào từ bất cứ phía nào.",
           "Bên trong quả cầu là bầu trời của một nơi khác, bị bóp méo như nhìn qua quả cầu pha lê.",
           "Những ngôi sao kia có thể ở cách ta hàng triệu năm ánh sáng, vậy mà ngay trước mũi tàu.",
-          "Bay thẳng vào, bạn không thấy đường hầm nào cả. Bầu trời lạ chỉ lớn dần, cho tới khi nó ở khắp xung quanh.",
+          "Nếu họng rất ngắn, bay thẳng vào bạn không thấy đường hầm nào cả. Bầu trời lạ chỉ lớn dần, cho tới khi nó ở khắp xung quanh.",
         ],
         en: [
           "Films often draw a wormhole as a round pit. But think about it for a moment.",
@@ -311,11 +311,11 @@
           "You could fly all the way around it, and look in from any side.",
           "Inside the ball is the sky of another place, bent as if seen through a crystal ball.",
           "Those stars may be millions of light-years away, and yet they are right in front of your ship.",
-          "Fly straight in and you see no tunnel at all. The strange sky simply grows, until it is all around you.",
+          "If the throat is very short, fly straight in and you see no tunnel at all. The strange sky simply grows, until it is all around you.",
         ],
       },
       {
-        id: "embed", cam: "embed",
+        id: "embed", cam: "map", throat: 1,
         title: L("Con kiến trên tờ giấy", "The ant on the page"),
         src: L("Stephen Hawking, Vũ trụ trong vỏ hạt dẻ, 2001", "Stephen Hawking, The Universe in a Nutshell, 2001"),
         vi: [
@@ -336,7 +336,7 @@
         ],
       },
       {
-        id: "exotic", cam: "embed",
+        id: "exotic", cam: "map",
         title: L("Thứ giữ cho cửa mở", "What holds the door open"),
         src: L("Kip Thorne, Black Holes and Time Warps, 1994", "Kip Thorne, Black Holes and Time Warps, 1994"),
         vi: [
@@ -357,7 +357,7 @@
         ],
       },
       {
-        id: "timemachine", cam: "portal", do: "fly",
+        id: "timemachine", cam: "fly", do: "fly",
         title: L("Bữa tiệc không ai tới", "The party nobody came to"),
         src: L("Stephen Hawking, Brief Answers to the Big Questions, 2018", "Stephen Hawking, Brief Answers to the Big Questions, 2018"),
         vi: [

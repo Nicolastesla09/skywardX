@@ -25,7 +25,7 @@ float through(int i, vec3 p, vec3 dir, float spread){
   if (t <= 0.) return 0.;
   vec3 h = p + dir * t - uPaneO[i];
   float soft = .002 + spread * t;
-  return smoothstep(soft, -soft, paneSdf(i, vec2(dot(h, uPaneR[i]), dot(h, uPaneU[i]))));
+  return 1. - smoothstep(-soft, soft, paneSdf(i, vec2(dot(h, uPaneR[i]), dot(h, uPaneU[i]))));
 }`;
 
 export const VERT = `
@@ -293,7 +293,7 @@ uniform sampler2D uCover, uMap0, uMap1, uMap2;
 uniform sampler2DArray uDetail;
 uniform vec3 uScrO[3], uScrR[3], uScrU[3];
 uniform vec2 uRes;
-uniform vec3 uLampP[${LAMPS}]; uniform vec2 uLampH[${LAMPS}];
+uniform vec3 uLampP[${LAMPS}]; uniform vec2 uLampH[${LAMPS}]; uniform float uLampS[${LAMPS}];
 uniform float uDim;
 void main(){
   float cover = texture(uCover, gl_FragCoord.xy / uRes).a;
@@ -319,18 +319,19 @@ void main(){
       col += s * in_ * .055 * uDim;
     }
     for (int i = 0; i < ${LAMPS}; i++) {
+      if (uLampS[i] <= 0.) continue;
       vec3 to = uLampP[i] - p;
       float along = dot(to, R);
       if (along <= 0.) continue;
       vec3 miss = to - R * along;
       vec2 d = vec2(length(miss.xz) / uLampH[i].x, abs(miss.y) / uLampH[i].y);
-      col += uLampCol * .035 * exp(-dot(d, d));
+      col += uLampCol * .009 * exp(-dot(d, d));
     }
   }
   // the edge of the pane: a thin pale line that the outside light catches
   float edge = vEdge.x;
-  float line = smoothstep(.30, .06, abs(edge - .42)) + .5 * smoothstep(.14, .0, abs(edge - .85));
-  col += (vec3(.020, .030, .028) + uSkyHere * .09) * line;
+  float line = 1. - smoothstep(.04, .21, abs(edge - .42)) + .35 * (1. - smoothstep(0., .12, abs(edge - .85)));
+  col += (vec3(.012, .013, .014) + uSkyHere * .035) * line;
   // wiped smears show only against a low sun
   float toSun = max(dot(V, uSunDir), 0.);
   if (toSun > .6 && uSunCol.g > 0.) {

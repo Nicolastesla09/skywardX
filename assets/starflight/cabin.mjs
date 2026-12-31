@@ -319,7 +319,7 @@ export function cockpit() {
       uSunDir: shared.uSunDir, uSunCol: shared.uSunCol, uLampCol: shared.uGlow, uDetail: shared.uDetail, uCover: { value: null },
       uRes: { value: new T.Vector2() }, uMap0: { value: units.L.texture }, uMap1: { value: units.C.texture }, uMap2: { value: units.R.texture },
       uScrO: { value: screenO }, uScrR: { value: screenR }, uScrU: { value: screenU }, uDim: { value: 1 },
-      uLampP: shared.uLampP, uLampH: { value: lamps.map(l => new T.Vector2(Math.max(.02, l.w / 2), Math.max(.012, l.h / 2))) }
+      uLampP: shared.uLampP, uLampS: shared.uLampS, uLampH: { value: lamps.map(l => new T.Vector2(Math.max(.02, l.w / 2), Math.max(.012, l.h / 2))) }
     };
     const glasses = panes.map((p, i) => {
       const O = new T.Vector3(...p.O), r = new T.Vector3(...p.r), u = new T.Vector3(...p.u), n = new T.Vector3(...p.n);
@@ -476,7 +476,8 @@ export function cockpit() {
     u.uBounce.value.set(1, .93, .84).multiplyScalar(.8 * sunK);
     // the lamps are turned down when it is dark outside, so that the eyes keep the stars
     const bright = Math.min(1, k * 1.1 + sunK * .45);
-    const lamp = 1.8 + 2.3 * bright;
+    // Keep the console legible far from a star, without raising the window glare.
+    const lamp = 3.1 + 1.3 * bright;
     u.uGlow.value.set(1, .735, .47).multiplyScalar(.55 + .45 * bright);
     u.uLampCol.value.set(1, .735, .47).multiplyScalar(lamp);
     if (warp > 0) {
@@ -484,7 +485,7 @@ export function cockpit() {
       u.uGlow.value.lerp(out.set(.36, .52, 1), Math.min(1, warp));
     }
     u.uScreenCol.value.set(.20, .36, .50).multiplyScalar(.9);
-    u.uAmbient.value.set(.016, .018, .022);
+    u.uAmbient.value.set(.48, .56, .67).multiplyScalar(1 - .955 * bright);
     for (const part of Object.values(built.unitParts)) part.uniforms.uPlanet.value.set(linear[0], linear[1], linear[2]).multiplyScalar(k);
     built.sunK = sunK;
   }

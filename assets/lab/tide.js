@@ -1049,7 +1049,7 @@
             sparkU.uF.value.set(Math.cos(sc.turn + Math.PI), 0, -Math.sin(sc.turn + Math.PI));
             sparkU.uG3.value.set(-Math.sin(sc.turn + Math.PI), 0, -Math.cos(sc.turn + Math.PI));
             sparkU.uLen.value = Math.max(1.0, sc.RI * 0.16); sparkU.uK.value = sparkK * 1.6;
-            spotU.uAt.value.copy(I).sub(eye); spotU.uS.value = Math.max(2.5, sc.RI * 0.22);
+            spotU.uAt.value.copy(I).sub(eye); spotU.uS.value = Math.min(Math.max(2.5, sc.RI * 0.22), spotU.uAt.value.length() * 0.09);   // seen from close by it must not fill the view
           }
         }
         sparks.visible = spot.visible = sparkK > 0.01;

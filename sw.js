@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky242-1";
+const CACHE_NAME = "skywardx-v3.6-sky245-1";
 const NETWORK_TIMEOUT_MS = 1500;
 /* SKY-239: the large files (assets/packs.json) live in "sky-data-v1", which a new release does not delete. The page
    and this worker use the same store code, so a copy is stale here exactly when it is stale there. */

@@ -2,7 +2,8 @@
 
 ## Tiếp nhận từ commit `21cb6e5`
 
-- SKY-244 đã sửa thước đo gần hai đầu đường và bố cục ba màn hình. Chạy `node --test tests/starflight-trip.test.mjs` (12 bài qua). Ảnh `docs/verification/sky-244/moon-trip.png` là ba thời điểm bay tới Mặt Trăng.
+- SKY-245 đã sửa hai cần lái che nút trong khoang và cách phân biệt chạm với kéo. Xem ảnh trong `docs/verification/sky-245`. Chạy `node --test tests/starflight-{controls,trip,pace,jump}.test.mjs` (32 bài qua). Còn kiểm tra dải khung hình bước nhảy và thử cảm ứng thật.
+- SKY-244 (`9157bde`) đã sửa thước đo gần hai đầu đường và bố cục ba màn hình. Chạy `node --test tests/starflight-trip.test.mjs` (12 bài qua). Ảnh `docs/verification/sky-244/moon-trip.png` là ba thời điểm bay tới Mặt Trăng.
 - SKY-242 (`ca8effc`) đã sửa bộ dựng gói, kho tải, service worker và nút Kiểm tra lại. Xem `docs/ADR-006-offline-packs.md`. 39 bài trong `tests/packs.test.mjs` và `tests/sw-strategy.test.mjs` qua. Cần thử trên Android thật.
 - Chạy lại trình duyệt với `node --test --test-name-pattern="SKY-239|SKY-242" tests/e2e/app.e2e.mjs`. Dùng Chromium có WebGL2. Test tải tiếp của SKY-239 đếm `own` vì chỉ chặn URL xưởng, còn dữ liệu cảnh mở đầu nay dùng chung. Test cần service worker thật để kiểm tra cả bộ nhớ đệm.
 - Phần bàn giao trước bên dưới mô tả trạng thái khi nhận nhánh. Chưa đưa lên `main`.

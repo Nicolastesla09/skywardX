@@ -1,19 +1,26 @@
 const $=id=>document.getElementById(id);
-export function controls(enabled, wake, look, brake, map, settings, prefs, camera, pace, jump) {
+export function controls(enabled, wake, look, brake, map, settings, prefs, camera, pace, jump, deckKey, pressKey) {
   const keys=new Set(),resetters=[];
   const tilt = new ExploreTilt.Tilt();
   const axes={yaw:0,pitch:0,thrust:0,strafe:0};
   function stick(id,xKey,yKey) {
     const pad=$(id),knob=pad.querySelector("i");
-    let owner=null;
+    let owner=null, tap=null;
     function release() {
-      owner=null;
+      owner=null;tap=null;pad.classList.remove("held");
       axes[xKey]=axes[yKey]=0;
       knob.style.transform="";
     }
     resetters.push(release);
     function move(e) {
       if(owner!==e.pointerId)return;
+      // A deck key beneath the touch area gets a tap. Dragging takes over
+      // the stick, without a burst of thrust while deciding between them.
+      if(tap){
+        if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8)return;
+        tap=null;
+      }
+      pad.classList.add("held");
       const rect=pad.getBoundingClientRect(),r=rect.width*.35;
       const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
       const n=Math.max(Math.hypot(x,y),.001);
@@ -23,10 +30,19 @@ export function controls(enabled, wake, look, brake, map, settings, prefs, camer
     }
     pad.onpointerdown=e=>{
       if(owner!==null||!enabled())return;
-      wake();owner=e.pointerId;pad.setPointerCapture(owner);move(e);
+      wake();owner=e.pointerId;pad.setPointerCapture(owner);
+      const key=deckKey?.(e);
+      if(key)tap={key,x:e.clientX,y:e.clientY};
+      move(e);
     };
     pad.onpointermove=move;
-    pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===owner)release()};
+    pad.onpointerup=e=>{
+      if(e.pointerId!==owner)return;
+      const key=tap && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8 && tap.key;
+      release();
+      if(key && enabled() && deckKey(e)===key)pressKey(key);
+    };
+    pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===owner)release()};
   }
   stick("rotation","yaw","pitch");
   stick("translation","strafe","thrust");

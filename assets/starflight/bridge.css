@@ -310,7 +310,6 @@ body.folded:not(.voyaging) #radio {top:calc(max(12px,env(safe-area-inset-top)) +
 footer button {white-space:nowrap}
 /* SKY-245: the pace of time and the jump. On a narrow screen they have a row of their own above the other keys. */
 #drive {display:contents}
-#pace[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
 #pace {font-variant-numeric:tabular-nums}
 #paceBar {flex:0 0 100%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 #gears {display:flex;gap:4px;max-width:100%;overflow-x:auto;padding:4px;border-radius:14px;background:#06101ad9;border:1px solid var(--edge);pointer-events:auto;scrollbar-width:thin}
@@ -318,8 +317,20 @@ footer button {white-space:nowrap}
 #gears button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
 #paceNote {margin:0;font-size:13px;line-height:1.35;color:var(--gold);text-align:center;max-width:min(560px,100%);background:#06101ad9;border-radius:10px;padding:3px 10px}
 #paceNote:empty {display:none}
-#leap {border-color:#ffd49366}
+#drive #pace {background:#103439;color:var(--ice);border-color:#83d9d5ad}
+#drive #pace:is(:hover,:active,[aria-pressed=true]) {background:var(--ice);color:#032120}
+#drive #leap {background:var(--gold);color:#241a06;border-color:transparent}
+#drive #leap:is(:hover,:active) {background:#ffe7bd}
+#drive :is(#leap,#pace):focus-visible {outline-color:#fff;outline-offset:2px}
+body.screens #map {background:#0c1824ed;color:var(--ice);border-color:var(--edge)}
+/* Leave the hand positions labelled without covering the real controls. */
+body.screens .stick:not(.held) {background:none;border-color:transparent;box-shadow:none}
+body.screens .stick:not(.held)::before,body.screens .stick:not(.held)::after,
+body.screens .stick:not(.held) i {visibility:hidden}
+body.screens .stick small {background:#06101ac9;border-radius:6px;padding:2px 6px;top:auto;bottom:6px}
+body.screens .stick.held small {visibility:hidden}
 body.screens:not(.jumping) #progress {display:none}
+@media (max-height:500px) { body.screens #instruments {display:none} }
 /* On a tall phone the sticks go below the deck's screens, so that nothing lies over what they say. */
 @media (max-width:640px) and (min-height:501px) { body.screens :is(#translation,#rotation) {bottom:calc(var(--foot) + var(--dock,48px) + 22px)} }
 body.jumping :is(#drive,#paceBar,#observe,#descend,#logButton,#map,.stick,#watch,#reticle,#bearing) {display:none}

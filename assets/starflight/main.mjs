@@ -460,7 +460,7 @@ async function boot(){
     params.set("lang",next);save();location.replace("?"+params);
   };
   const input=controls(()=>!document.body.classList.contains("launching")&&!modal()&&!jump.on&&!observer.on,wake,look,brake,()=>openMap(),settings,prefs,
-    ()=>switchView(views[(views.indexOf(viewpoint)+1)%views.length]),shift,offerJump);
+    ()=>switchView(views[(views.indexOf(viewpoint)+1)%views.length]),shift,offerJump,e=>under(e),pressKey);
   $("hand").onclick=()=>{
     prefs.left=!prefs.left;store("skyward_pilot_left",prefs.left?"1":"0");options();
   };
@@ -871,12 +871,14 @@ async function boot(){
     const from=press;press=null;
     // A press that did not travel is a click, however long it took (a drag is a look around).
     if(!from||Math.hypot(e.clientX-from.x,e.clientY-from.y)>8)return;
-    const key=under(e);
+    pressKey(under(e));
+  });
+  function pressKey(key){
     if(key==="speed")shift(1);
     else if(key==="jump")offerJump();
     else if(key==="map")openMap();
     else if(key==="log")$("logButton").click();
-  });
+  }
   r.domElement.addEventListener("pointermove",e=>{
     if(e.pointerType!=="mouse"||!cabin.hit)return;
     const key=e.buttons?null:under(e);

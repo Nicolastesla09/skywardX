@@ -662,11 +662,11 @@
         if (tallNow) {
           const h = window.innerHeight, box = document.getElementById("panel"), covered = Math.min(h * 0.6, box ? Math.min(box.getBoundingClientRect().height, h * 0.5) : 0);
           const free = window.innerWidth / Math.max(120, h - covered), by = Math.min(2.1, Math.max(1, 1.25 / free) * 1.25);
-          need = 7.9 / (Math.tan(fov * 1.18 * D2R / 2) * aspect) / by;
+          need = 8.9 / (Math.tan(fov * 1.18 * D2R / 2) * aspect) / by;
         }
         /* the eye arrives looking down into the mouth and swings to the side */
         const k = still ? 1 : smooth(0, 2.2, st.clock - (st.enter || 0));
-        view({ at: [-0.3, -0.25, 0], dist: need, yaw: 0.02 + 0.40 * k + (still ? 0 : 0.10 * Math.sin((st.clock - (st.enter || 0)) * 0.11)), pitch: 1.15 - (tallNow ? 0.68 : 0.83) * k, fov, min: 6, max: 90 });
+        view({ at: [-0.3, -0.25, 0], dist: need, yaw: 0.02 + 0.40 * k + (still ? 0 : 0.10 * Math.sin((st.clock - (st.enter || 0)) * 0.11)), pitch: 1.15 - (tallNow ? 0.80 : 0.83) * k, fov, min: 6, max: 90 });
         const dist = cam.position.length();
         sheetU.uFocus.value = dist; sheetU.uT.value = t;
                 S.bloom = 0.06; S.expo = 1.15;
@@ -686,12 +686,16 @@
         for (const r of parts.rays) { r.userData.u.uT.value = still ? 0 : t; r.userData.u.uRes.value.set(cam.aspect * 768, 768); }
         for (const r of [parts.way, parts.round]) r.userData.u.uRes.value.set(cam.aspect * 768, 768);
         const pl = S.places;
+        /* the goal lies on the lower layer: no label for it while the upper one is in the way */
+        const up = (parts.pf.Y - pl.B.y) / Math.max(1e-6, cam.position.y - pl.B.y);
+        const hx = pl.B.x + (cam.position.x - pl.B.x) * up, hz = pl.B.z + (cam.position.z - pl.B.z) * up;
+        const hidden = cam.position.y > parts.pf.Y && hx > BOX.x0 && hx < BOX.x1 && Math.abs(hz) < BOX.z && Math.hypot(hx, hz) > 1.6;
         S.labels = [
           [pl.A, 0.45, L("Nơi đi", "Start")],
-          [pl.B, -0.75, L("Nơi đến", "Goal")],
-          [pl.throat, 0, L("Đường tắt " + Math.round(info.short) + " ρ", "Short way " + Math.round(info.short) + " ρ")],
+          [pl.throat, tallNow ? -0.7 : 0, L("Đường tắt " + Math.round(info.short) + " ρ", "Short way " + Math.round(info.short) + " ρ")],
           [pl.fold, 0, L("Đường vòng " + Math.round(info.long) + " ρ", "Long way " + Math.round(info.long) + " ρ")],
         ];
+        if (!hidden) S.labels.push([pl.B, -0.75, L("Nơi đến", "Goal")]);
         return;
       }
       S.bloom = 0.045; S.expo = 1.15;

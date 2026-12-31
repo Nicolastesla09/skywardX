@@ -2,8 +2,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const P = require("../assets/lab/physics.js");
+const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 
 /* Runge-Kutta on dl/dt = p, dpsi/dt = B/r^2, dp/dt = B^2 r'/r^3, out to where space is flat */
 function direct(l, alpha, a, M) {
@@ -91,4 +93,14 @@ test("SKY-251: the embedding diagram comes from the same metric and can be built
       if (Math.abs(l - a) > 2 * e) assert.ok(Math.abs(Math.hypot(dz, dr) - e) < 1e-8, `length at ${l}`);
     }
   }
+});
+
+test("SKY-251: the lab loads the new wormhole scene and its story only asks for the views it has", () => {
+  const html = read("lab.html"), bent = read("assets/lab/bent.js"), lab = read("assets/lab/lab.js");
+  assert.ok(html.indexOf("assets/lab/worm.js") > 0 && html.indexOf("assets/lab/worm.js") < html.indexOf("assets/lab/lab.js"));
+  assert.doesNotMatch(bent, /buildWorm|makeCraft/);
+  assert.match(lab, /window\.LabWorm/);
+  const chapters = require("../assets/lab/narration-scripts.js").worm;
+  for (const c of chapters) assert.ok(["far", "fly", "map"].includes(c.cam), c.id + " " + c.cam);
+  for (const f of ["lab-worm-far_2k.webp", "lab-worm-far_4k.webp", "lab-worm-stars.bin"]) assert.ok(read("assets/films/data/hd/" + f).length > 1000, f);
 });

@@ -5189,12 +5189,18 @@ for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) test("SKY-251: the w
     await slide("Vị trí trên đường bay", 0.7); await frames(2); assert.match(await page.textContent("#big"), /phía bên kia/);
     await page.locator("#ctl .chk input").evaluate((c) => c.click()); await frames(3); assert.equal(await st("lookBack"), true); assert.ok(Math.abs((await st("turn")) - Math.PI) < 1e-6);
     await press("Bay về"); await page.waitForFunction((l) => window.LAB.S.set.state.l > l + 0.3, await st("l"));
+    /* stopped inside, one looks round: the view turns and the sky's own axis stays */
+    await page.locator("#ctl .chk input").evaluate((c) => c.click()); await slide("Vị trí trên đường bay", 0); await frames(30);
+    const eye = () => page.evaluate(() => ({ axis: window.LAB.S.set.state.vhat.toArray(), look: window.LAB.cam.cam.getWorldDirection(window.LAB.S.set.state.vhat.clone()).toArray() }));
+    const e0 = await eye(); await page.mouse.move(w * 0.25, h * 0.3); await page.mouse.down(); await page.mouse.move(w * 0.25 + 120, h * 0.3, { steps: 4 }); await page.mouse.up(); await frames(30); const e1 = await eye();
+    assert.deepEqual(e1.axis, e0.axis, "the way stays"); assert.ok(Math.hypot(...e1.look.map((v, i) => v - e0.look[i])) > 0.2, "looks round");
     assert.deepEqual((await fits()).small, []); assert.ok((await fits()).wide <= w);
     /* the diagram: both ways are written, the short one shorter */
     await press("Sơ đồ"); await page.waitForFunction(() => window.LAB.S.set.state.shown === "map" && window.LAB.S.set.info.short > 0);
     const info = await page.evaluate(() => window.LAB.S.set.info); assert.ok(info.short < info.long, JSON.stringify(info)); assert.match(await page.textContent("#lines"), /Đường tắt/);
     await press("Cho đua lại"); await slide("Chiều dài họng", 1); await frames(3); assert.ok((await page.evaluate(() => window.LAB.S.set.info.short)) > info.short, "a longer throat, a longer short way");
-    await press("Từ xa"); await page.waitForFunction(() => window.LAB.S.set.state.shown === "far");
+    await press("Từ xa"); await page.waitForFunction(() => window.LAB.S.set.state.shown === "far"); await frames(3);
+    assert.ok(await page.evaluate(() => { const s = window.LAB.S.set.state, d = window.LAB.cam.cam.getWorldDirection(s.vhat.clone()); return d.dot(s.vhat) < -0.999; }), "back from the drawing the mouth is ahead again");
     /* English */
     await page.click("#btn-more"); await page.click("#lang"); await page.keyboard.press("Escape"); await frames(2);
     assert.match((await page.textContent("#big")) + (await page.textContent("#ctl")), /Fly through/);

@@ -45,6 +45,143 @@
     return { at: (2.44 * bodyR * Math.cbrt(bhKg / bodyKg)) / Rs, size: bodyR / Rs };
   }
 
+  /* ---------- SKY-250: a body torn apart by a black hole ----------
+     Lengths in R_s, times in seconds unless a line says otherwise. Sources: Hills 1975 and Rees 1988 (tidal radius,
+     half the debris bound, t^-5/3), Evans and Kochanek 1989 (nearly flat spread of energy), Phinney 1989 (fall-back
+     rate), Stone, Sari and Loeb 2013 (arXiv 1210.3374: the spread is fixed at r_t whatever the depth), Guillochon and
+     Ramirez-Ruiz 2013 (arXiv 1206.2350: how much is torn off), Gezari 2021 (arXiv 2104.14580: fall-back time). */
+  const SUN_R = 6.957e8;
+  /* r_t = R (M / m)^(1/3), the distance at which the hole's tide beats the body's own gravity; size = R in R_s */
+  function tidalBody(bhKg, bodyKg, bodyR) { const Rs = rs(bhKg); return { at: bodyR * Math.cbrt(bhKg / bodyKg) / Rs, size: bodyR / Rs }; }
+  /* the spread of orbital energy frozen in at r_t, de = G M R / r_t^2; the most bound gas goes out to 2 amb and is back
+     after tfb; the fastest thrown-out gas leaves at vinf */
+  function tdeSpread(bhKg, bodyKg, bodyR) {
+    const rt = bodyR * Math.cbrt(bhKg / bodyKg), de = G * bhKg * bodyR / (rt * rt), a = G * bhKg / (2 * de);
+    return { de, vinf: Math.sqrt(2 * de), amb: a / rs(bhKg), tfb: 2 * Math.PI * Math.sqrt(a ** 3 / (G * bhKg)) };
+  }
+  /* share of the mass torn off at depth beta = r_t / r_p: the fits C(beta) of Guillochon and Ramirez-Ruiz 2013, appendix A,
+     for a polytrope of index 4/3 (a star like the Sun: all of it from beta 1.85) or 5/3 (a small star, or here a planet:
+     all of it from beta 0.9) */
+  function massStripped(beta, gamma) {
+    const soft = gamma > 1.5, lo = soft ? 0.5 : 0.6, full = soft ? 0.9 : 1.85;
+    if (!(beta > 0)) return 0; if (beta >= full) return 1; const b = Math.max(lo, beta), b2 = b * b;
+    const f = Math.exp(soft ? (3.1647 - 6.3777 * b + 3.1797 * b2) / (1 - 3.4137 * b + 2.4616 * b2) : (12.996 - 31.149 * b + 12.865 * b2) / (1 - 5.3232 * b + 6.4262 * b2));
+    return beta < lo ? Math.min(1, f) * Math.max(0, (beta - lo + 0.1) / 0.1) : Math.min(1, f);
+  }
+  /* share of the body's mass per unit x = E / de. All torn off: flat, soft at the edges, half bound and half not. A core
+     left over (share < 0.95): little near x = 0, shaped so that the fall-back goes as t^-9/4 (Coughlin and Nixon 2019) */
+  const X_MAX = 1.1, shell = (x) => { const a = Math.abs(x); return a <= 0.9 ? 1 : a >= X_MAX ? 0 : 0.5 * (1 + Math.cos(Math.PI * (a - 0.9) / 0.2)); };
+  const lean = (share) => (share < 0.95 ? 7 / 8 : 0);
+  const norm = {};
+  function dmde(x, share) {
+    const p = lean(share);
+    if (!(p in norm)) { let s = 0; const n = 4400; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * X_MAX; s += shell(u) * u ** p * X_MAX / n; } norm[p] = s; }
+    return share / 2 * shell(x) * Math.abs(x) ** p / norm[p];
+  }
+  /* gas with x < 0 is back at the hole after t = tfb (-x)^-3/2; so the rate at time t, in bodies per unit of tfb */
+  function fallbackRate(t, tfb, share) { if (!(t > 0)) return 0; const x = Math.pow(tfb / t, 2 / 3); return dmde(x, share) * (2 / 3) * x * tfb / t; }
+
+  /* the parabola of the incoming body, an exact Schwarzschild path (pull above) with the closest distance rp: how far round
+     it has gone, phi, at each distance. Beyond Newton's parabola it turns by 2 delta. null if it goes in (rp < 2). */
+  function parabolaGR(rp) {
+    if (!(rp > 2.0001)) return null;
+    const L = rp / Math.sqrt(rp - 1), s = { r: rp, pr: 0, phi: 0, L, E: 1, tau: 0, t: 0, light: false }, R = [rp], D = [0], far = Math.max(400 * rp, 2000);
+    while (s.r < far) { ride(s, 0.004 * s.r ** 1.5); R.push(s.r); D.push(s.phi - Math.acos(Math.max(-1, 2 * rp / s.r - 1))); }
+    /* delta rises as sqrt(1 - rp/r) near the closest point, so it is read on that scale */
+    const S = R.map((r) => Math.sqrt(Math.max(0, 1 - rp / r))), top = R[R.length - 1];
+    /* far out delta creeps to its limit as 1 / sqrt(r): the limit is read off the last stretch */
+    let q = R.length - 1; while (R[q] > top / 4) q--;
+    const tail = (D[D.length - 1] - D[q]) / (1 / Math.sqrt(R[q]) - 1 / Math.sqrt(top)), end = D[D.length - 1] + tail / Math.sqrt(top);
+    const delta = (r) => {
+      if (r <= rp) return 0; const k = Math.sqrt(1 - rp / r); let a = 0, b = S.length - 1;
+      if (r >= top) return end - tail / Math.sqrt(r); while (b - a > 1) { const m = (a + b) >> 1; if (S[m] < k) a = m; else b = m; }
+      return D[a] + (D[b] - D[a]) * (k - S[a]) / (S[b] - S[a] || 1);
+    };
+    return { rp, L, delta, precession: 2 * end };
+  }
+  /* Kepler's motion from the closest point rp, any energy (universal variable; inva = 1/a, mu = GM, in any one set of
+     units): distance and true anomaly at time t from that point. turns: whole orbits gone by (bound only). */
+  const stumpC = (z) => (z > 1e-6 ? (1 - Math.cos(Math.sqrt(z))) / z : z < -1e-6 ? (Math.cosh(Math.sqrt(-z)) - 1) / -z : 0.5 - z / 24);
+  const stumpS = (z) => { if (z > 1e-6) { const q = Math.sqrt(z); return (q - Math.sin(q)) / (q * z); } if (z < -1e-6) { const q = Math.sqrt(-z); return (Math.sinh(q) - q) / (q * -z); } return 1 / 6 - z / 120; };
+  function kepler(t, rp, inva, mu) {
+    let turns = 0;
+    if (inva > 0) { const P = 2 * Math.PI / Math.sqrt(mu * inva ** 3); turns = Math.round(t / P); t -= turns * P; }
+    const T = Math.sqrt(mu) * Math.abs(t), k = 1 - inva * rp;
+    let hi = Math.cbrt(6 * T) + 1e-12, lo = 0;
+    if (rp > 0) hi = Math.min(hi, T / rp + 1e-12) * 1.5;
+    if (inva < 0) hi = Math.min(hi, (Math.log(2 * T * (-inva) ** 1.5 / (1 - inva * rp) + 2) + 2) / Math.sqrt(-inva));
+    const f = (c) => k * c * c * c * stumpS(inva * c * c) + rp * c - T;
+    for (let i = 0; i < 80 && f(hi) < 0; i++) hi *= 1.6;
+    let c = hi;
+    for (let i = 0; i < 60; i++) {
+      const v = f(c); if (v > 0) hi = c; else lo = c;
+      const d = rp + c * c * stumpC(inva * c * c) * k; let n = c - v / d;
+      if (!(n > lo && n < hi)) n = (lo + hi) / 2;
+      if (Math.abs(n - c) < 1e-11 * (n + 1e-9)) { c = n; break; }
+      c = n;
+    }
+    const r = rp + c * c * stumpC(inva * c * c) * k, e = 1 - inva * rp;
+    const nu = e > 1e-9 ? Math.acos(Math.max(-1, Math.min(1, (rp * (1 + e) / r - 1) / e))) : 0;
+    return { r, nu: t < 0 ? -nu : nu, turns };
+  }
+  /* one parcel of the torn body: energy x (in units of de), at time t after the closest point. de is de / c^2, lengths in
+     R_s and times in R_s / c (mu = 1/2). The bend of Kepler's path by general relativity is that of the parabola. */
+  function parcel(path, de, x, t) {
+    const inva = -4 * x * de, k = kepler(t, path.rp, inva, 0.5), sign = k.nu < 0 ? -1 : 1;
+    const each = k.turns ? 2 * Math.PI + 2 * path.delta(Math.max(path.rp, 2 / inva - path.rp)) : 0;
+    return { r: k.r, phi: k.nu + sign * path.delta(k.r) + k.turns * each, turns: k.turns };
+  }
+  /* where the returning head of the stream runs into the gas still falling in: it has turned on by 2 delta */
+  function selfCrossing(path, de) {
+    const inva = 4 * de, e = 1 - inva * path.rp, turn = path.delta(2 / inva - path.rp);
+    return path.rp * (1 + e) / Math.max(1e-6, 1 - e * Math.cos(turn));
+  }
+
+  /* ---------- SKY-250: light from anywhere round a hole to an eye standing still at radius rc ----------
+     Light paths lie in a plane and obey u'' = -u + 1.5 u^2 with u = R_s / r. One table holds, for every angle alpha
+     between a line of sight and the direction to the hole, u along the path as it goes round (the angle phi at the
+     hole). A ray that goes in is carried on as u = 1 + (phi - phi there), one that gets away as u < 0: so at a given phi,
+     u falls steadily with alpha and can be searched. rows are packed round the critical angle of the shadow. */
+  const PHI_END = 3 * Math.PI, B_CRIT = 1.5 * Math.sqrt(3);
+  function lensRows(rc) { const s = Math.min(1, B_CRIT * Math.sqrt(Math.max(0, 1 - 1 / rc)) / rc), a = Math.asin(s); return rc >= 1.5 ? a : Math.PI - a; }
+  const lensAlpha = (v, ac) => { const k = 2 * v - 1; return ac + k * k * k * (k < 0 ? ac : Math.PI - ac); };
+  const lensV = (alpha, ac) => { const d = alpha - ac, k = Math.cbrt(d / (d < 0 ? ac : Math.PI - ac)); return (k + 1) / 2; };
+  function lensTable(rc, rows, cols, out) {
+    const u = out && out.u.length === rows * cols ? out.u : new Float32Array(rows * cols), esc = out && out.esc.length === rows ? out.esc : new Float32Array(rows);
+    const ac = lensRows(rc), h = PHI_END / (cols - 1), u0 = 1 / rc, f = (v) => -v + 1.5 * v * v;
+    for (let i = 0; i < rows; i++) {
+      const al = Math.min(Math.PI - 1e-4, Math.max(1e-4, lensAlpha(i / (rows - 1), ac)));
+      let y = u0, p = u0 * Math.sqrt(Math.max(0, 1 - u0)) / Math.tan(al), state = 0, at = 0, slope = 0;
+      u[i * cols] = u0; esc[i] = -1;
+      for (let j = 1; j < cols; j++) {
+        const phi = j * h;
+        if (!state) {
+          const n = Math.max(1, Math.min(24, Math.ceil(Math.abs(p) * h * 12))), q = h / n;
+          for (let s = 0; s < n && !state; s++) {
+            const y0 = y, k1y = p, k1p = f(y), k2y = p + q / 2 * k1p, k2p = f(y + q / 2 * k1y), k3y = p + q / 2 * k2p, k3p = f(y + q / 2 * k2y), k4y = p + q * k3p, k4p = f(y + q * k3y);
+            y += q / 6 * (k1y + 2 * k2y + 2 * k3y + k4y); p += q / 6 * (k1p + 2 * k2p + 2 * k3p + k4p);
+            const here = phi - h + (s + 1) * q;
+            if (y >= 1) { state = 1; at = here - q * (y - 1) / (y - y0); }
+            else if (y <= 0) { state = 2; at = here - q * y / (y - y0); slope = Math.min(-1e-3, (y - y0) / q); esc[i] = at; }
+          }
+        }
+        u[i * cols + j] = !state ? y : state === 1 ? 1 + (phi - at) : slope * (phi - at);
+      }
+      if (!state) esc[i] = PHI_END;
+    }
+    return { rc, ac, rows, cols, u, esc };
+  }
+  /* the angle from the hole at which the eye sees a point at radius r and angle dphi round the hole from the eye
+     (dphi over pi: the second, faint image on the other side) */
+  function lensFind(t, r, dphi) {
+    const { u, rows, cols } = t, x = Math.min(cols - 1.001, Math.max(0, dphi / PHI_END * (cols - 1))), j = Math.floor(x), f = x - j, want = 1 / r;
+    const at = (i) => u[i * cols + j] * (1 - f) + u[i * cols + j + 1] * f;
+    let a = 0, b = rows - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (at(m) > want) a = m; else b = m; }
+    const ua = at(a), ub = at(b), k = Math.max(0, Math.min(1, (ua - want) / (ua - ub || 1)));
+    return lensAlpha((a + k) / (rows - 1), t.ac);
+  }
+
   /* wormhole: radius of the sphere at distance l along the tunnel; rho throat, a half length, M how gently it opens */
   function worm(l, rho, a, M) { const d = Math.abs(l) - a; if (d <= 0) return { r: rho, dr: 0 }; const x = 2 * d / (Math.PI * M); return { r: rho + M * (x * Math.atan(x) - 0.5 * Math.log(1 + x * x)), dr: Math.sign(l) * 2 / Math.PI * Math.atan(x) }; }
   function wormRay(l, cos, rho, a, M) { let w = worm(l, rho, a, M), p = cos, B = w.r * Math.sqrt(Math.max(0, 1 - cos * cos)), psi = 0; for (let i = 0; i < 6000 && Math.abs(l) < 60 * rho; i++) { const h = 0.01 * w.r, pm = p + h / 2 * B * B * w.dr / w.r ** 3, lm = l + h / 2 * p, m = worm(lm, rho, a, M); psi += h * B / m.r ** 2; p += h * B * B * m.dr / m.r ** 3; l += h * pm; w = worm(l, rho, a, M); } return { l, p, psi, B }; }
@@ -153,7 +290,8 @@
   const api = {
     G, C, SUN, LY, YEAR, SOUND_MS, AU, HORIZON_LY, CMB_LY, L_SUN, EARTH_POWER_W, EARTH_KG, EARTH_R, JUPITER_KG, JUPITER_R,
     WORLDS, BALL, FEATHER, JUMP, fall, drop, jump, circ, esc, orbit, swing, thrown, ride, hstep, pull, circV, slow, rs,
-    tide, rocheBody, worm, wormRay, wormEmbed, wormExoticDensity, dysonHarvest, gamma, trip, seen, doppler,
+    tide, rocheBody, SUN_R, tidalBody, tdeSpread, massStripped, dmde, X_MAX, fallbackRate, parabolaGR, kepler, parcel, selfCrossing,
+    PHI_END, lensRows, lensAlpha, lensV, lensTable, lensFind, worm, wormRay, wormEmbed, wormExoticDensity, dysonHarvest, gamma, trip, seen, doppler,
     speedFromControl, COSMIC_LAYERS, cosmicMilestone,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api; root.LabPhysics = api;

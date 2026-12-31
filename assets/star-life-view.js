@@ -349,7 +349,7 @@ gl_FragColor = vec4(col, 1.);
   let giantMap = null;   // promise of a 512 x 256 RGBA map
   function loadGiant() {
     if (!giantMap) giantMap = (async () => {
-      const get = async (u) => { const r = await global.fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r; };
+      const get = async (u) => { const r = await (global.SkyPacks ? global.SkyPacks.fetch(u) : global.fetch(u)); if (!r.ok) throw new Error(u + " " + r.status); return r; };
       const meta = await (await get(GIANT + ".json")).json();
       let buf = new Uint8Array(await (await get(GIANT + ".bin")).arrayBuffer());
       if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new global.Response(new global.Blob([buf]).stream().pipeThrough(new global.DecompressionStream("gzip"))).arrayBuffer());

@@ -163,7 +163,10 @@ export class Worlds {
     const T = this.T;
     let done;
     const ready = new Promise(ok => { done = ok; });
-    t = new T.TextureLoader().load(url, () => { t.userData.ok = true; this.K.touch?.(); done(); }, undefined, () => { this.warn(Error("No picture " + url)); done(); });
+    // SKY-239: in the phone app the large maps come through the store; without a network the _2k ones inside serve
+    const ok = () => { t.userData.ok = true; this.K.touch?.(); done(); }, no = () => { this.warn(Error("No picture " + url)); done(); };
+    t = window.SkyPacks ? window.SkyPacks.texture(T, url, ok, no, url.includes("/films/data/") ? url.replace(/_(4k|8k)\./, "_2k.") : null)
+      : new T.TextureLoader().load(url, ok, undefined, no);
     t.encoding = srgb ? T.sRGBEncoding : T.LinearEncoding;
     t.wrapS = T.RepeatWrapping; t.anisotropy = 8;
     this.textures.set(url, t);

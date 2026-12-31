@@ -1,0 +1,55 @@
+/* SKY-239: the sheet of offline downloads. It stands on any page, so it brings its own colours. Its layer is under
+   the red night veil of index.html (2147483000). */
+.sp { position: fixed; inset: 0; z-index: 2147482500; display: flex; justify-content: center; align-items: flex-end; background: rgba(3,4,8,.72); color: #f4f0e8; font: 14px/1.5 "Be Vietnam Pro", system-ui, sans-serif; text-align: left; }
+.sp * { box-sizing: border-box; }
+/* the cockpit and other pages style bare header, button and small elements: the sheet keeps its own */
+.sp header { position: static; flex: none; height: auto; background: none; border-radius: 0; box-shadow: none; transform: none; }
+.sp .sp-text small { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-weight: 400; }
+.sp .sp-btn:hover, .sp .sp-x:hover { background: rgba(244,240,232,.08); color: #f4f0e8; }
+.sp-sheet { width: 100%; max-width: 620px; max-height: 100%; display: flex; flex-direction: column; background: #090c14; border: 1px solid rgba(244,240,232,.1); border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.sp header { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 8px 18px; border-bottom: 1px solid rgba(244,240,232,.08); }
+.sp h2 { flex: 1; margin: 0; font: 600 18px/1.3 "Be Vietnam Pro", system-ui, sans-serif; color: #f4f0e8; letter-spacing: 0; }
+.sp h3 { margin: 18px 0 6px; font: 600 12px/1.4 "Be Vietnam Pro", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #d9b86c; }
+.sp button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; min-width: 44px; margin: 0; border: 0; border-radius: 999px; background: none; -webkit-tap-highlight-color: transparent; }
+.sp button:focus-visible { outline: 2px solid #8fe3ff; outline-offset: 2px; }
+.sp button:disabled { opacity: .4; cursor: default; }
+.sp-x { font-size: 16px; }
+.sp-body { overflow: auto; overscroll-behavior: contain; padding: 0 18px 22px; }
+.sp p { margin: 0; }
+.sp-lead, .sp-note, .sp-used, .sp-label { color: #aab1c0; font-size: 13px; }
+.sp-lead { margin-top: 12px !important; }
+.sp ul { list-style: none; margin: 0; padding: 0; }
+.sp-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(244,240,232,.08); }
+.sp-row.sp-focus { background: linear-gradient(90deg, rgba(217,184,108,.12), transparent); box-shadow: -18px 0 0 rgba(217,184,108,.12); }
+.sp-text { flex: 1 1 150px; min-width: 0; }
+.sp-text b { display: block; font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+.sp-text small { display: block; color: #aab1c0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.sp-row[data-state="full"] .sp-text small { color: #8fd6b4; }
+.sp-act { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.sp-ask { font-size: 13px; }
+.sp .sp-btn { padding: 0 16px; font-size: 13.5px; font-weight: 600; border: 1px solid rgba(244,240,232,.18); white-space: nowrap; }
+.sp .sp-btn.gold { border-color: rgba(217,184,108,.55); color: #e8cb85; }
+.sp .sp-btn.quiet { border-color: transparent; color: #aab1c0; }
+.sp .sp-btn.danger { border-color: rgba(255,140,120,.55); color: #ffab9a; }
+.sp progress { flex: 1 0 100%; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgba(244,240,232,.12); appearance: none; -webkit-appearance: none; }
+.sp progress[hidden], .sp [hidden] { display: none; }
+.sp progress::-webkit-progress-bar { background: rgba(244,240,232,.12); }
+.sp progress::-webkit-progress-value { background: #d9b86c; }
+.sp progress::-moz-progress-bar { background: #d9b86c; }
+.sp .sp-error, .sp .sp-warn { flex: 1 0 100%; color: #ffc09a; font-size: 13px; margin-top: 6px; }
+.sp-seg { display: flex; gap: 6px; margin: 6px 0 8px; }
+.sp .sp-seg button { flex: 1; border: 1px solid rgba(244,240,232,.14); font-size: 13.5px; }
+.sp .sp-seg button[aria-pressed="true"] { border-color: #d9b86c; background: rgba(217,184,108,.16); color: #f0d795; font-weight: 600; }
+.sp-space .sp-used { margin-bottom: 8px; }
+@media (min-width: 700px) and (min-height: 501px) { .sp { align-items: center; padding: 24px; } .sp-sheet { border-radius: 18px; max-height: min(820px, 100%); } }
+@media (max-height: 500px) { .sp header { padding-top: 4px; padding-bottom: 4px; } .sp-sheet { border-radius: 0; height: 100%; } .sp-lead { margin-top: 6px !important; } .sp h3 { margin-top: 10px; } .sp-row { padding: 6px 0; } }
+/* the small button on a film card */
+.sp-mark { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: #f4f0e8; cursor: pointer; }
+.sp-mark::before { content: ""; position: absolute; inset: 7px; border-radius: 999px; background: rgba(7,9,15,.68); }
+.sp-mark svg { position: relative; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sp-mark[data-kept] { color: #8fd6b4; }
+.card-wrap { position: relative; display: flex; }
+.card-wrap > .card { flex: 1; min-width: 0; }
+/* a film that cannot play without a network */
+#load .sp-away { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+#load .sp-away button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(244,240,232,.22); background: rgba(20,24,36,.8); color: inherit; font: inherit; cursor: pointer; }

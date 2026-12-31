@@ -29,3 +29,16 @@
   Access-Control-Allow-Origin: *
 /assets/dso/*
   Access-Control-Allow-Origin: *
+/assets/films/data/*
+  Access-Control-Allow-Origin: *
+/assets/lab/ship/data/*
+  Access-Control-Allow-Origin: *
+/assets/audio/stories/*
+  Access-Control-Allow-Origin: *
+/assets/surface/*
+  Access-Control-Allow-Origin: *
+/assets/stars/gaia/*
+  Access-Control-Allow-Origin: *
+/assets/packs.json
+  Cache-Control: no-cache, must-revalidate
+  Access-Control-Allow-Origin: *

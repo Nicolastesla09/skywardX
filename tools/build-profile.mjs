@@ -40,6 +40,19 @@ export const FULL_ONLY_STARFLIGHT = new Set([
   "inspection.mjs",
 ]);
 
+// SKY-239: the large folders are not inside the phone app (app/core/packs.js fetches from the site and keeps what is
+// used). Only the small maps the voyage draws stay, so that it has its worlds without a network too.
+export const APP_KEEPS = ["sun-corona_2k", "sun-corona-lo_2k", "earth-day_2k", "earth-night_2k", "earth-cloud_2k", "moon-color_2k", "moon-height_2k"]
+  .map((name) => `assets/films/data/hd/${name}.webp`);
+
+function outsideApp(rel) {
+  if (/(^|\/)CREDITS\.md$/.test(rel)) return false;
+  if (rel === "surface" || rel.startsWith("surface/") || rel === "stars/gaia" || rel.startsWith("stars/gaia/")) return true;
+  // the two folders stay as folders (cpSync never looks inside a refused one); their files do not
+  if (rel === "films/data/hd") return false;
+  return /^(films\/data|lab\/ship\/data)\//.test(rel) && !APP_KEEPS.includes("assets/" + rel);
+}
+
 export function resolveProfile(env = process.env) {
   const raw = String((env && env.SKYWARD_BUILD_PROFILE) || "core").trim().toLowerCase();
   if (raw !== "core" && raw !== "full") {
@@ -67,6 +80,7 @@ export function includeAsset(srcPath, profile = "core", { isMobile = false } = {
   if (rel === null || rel === "") return true;
 
   if (isMobile) {
+    if (outsideApp(rel)) return false;   // SKY-239
     // SKY-115: ~60 MB of recorded stories stay on the site and are streamed.
     if (/^audio\/stories\/.*\.mp3$/.test(rel)) return false;
     // SKY-132: large -l DSO photos stay on the site too.

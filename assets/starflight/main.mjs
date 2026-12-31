@@ -42,6 +42,9 @@ $("surface").href+="&lang="+lang+"&from=starflight";
 set("accept","Xem bản đồ","Show map");
 set("decline","Để sau","Later");
 set("lang","English","Tiếng Việt");
+// SKY-239: what is downloaded for use without a network
+set("offline","Tải về dùng ngoại tuyến","Offline downloads");
+$("offline").onclick=()=>{$("settings").close();window.SkyPacksUI?.open({lang})};
 set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ, C đổi góc nhìn. Lái tay ngắt chuyến đi nén ngắn. Chuyến đi thật và chuyến từ 10 phút trở lên chỉ dừng khi bạn bấm Phanh rồi xác nhận, và vẫn đi tiếp khi bạn đóng trang.",
   "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart, C camera. Steering ends a short compressed trip. A real voyage, or one of 10 minutes or more, stops only when you press Brake and confirm, and goes on while the page is closed.");
 set("sources","Mặt Trời ở gốc tọa độ. Vị trí Mặt Trăng và hành tinh tính bằng Astronomy Engine cho lúc này; sao và thiên hà theo danh mục. Thời gian bay tính cả lúc tăng tốc và giảm tốc ở 1 g theo thuyết tương đối hẹp, bỏ qua giãn nở vũ trụ nên chuyến đi thật dừng ở 4 triệu năm ánh sáng. Động cơ làm được việc đó, các con tàu và bước nhảy là hư cấu. ★ là tàu nhỏ nhất đủ tầm để nhảy hoặc đi nén.",
@@ -537,6 +540,7 @@ async function boot(){
   }
   if(requested&&!resume)ship.target=requested;
   window.SkyBack={back(){
+    if(window.SkyPacksUI?.close()) return true;
     const popup=document.querySelector("dialog[open]");
     if(popup) popup.close();
     else if(jump.on)jump.skip();

@@ -1,5 +1,10 @@
 const CACHE_NAME = "skywardx-v3.6-sky238-1";
 const NETWORK_TIMEOUT_MS = 1500;
+/* SKY-239: the large files (assets/packs.json) live in "sky-data-v1", which a new release does not delete. The page
+   and this worker use the same store code, so a copy is stale here exactly when it is stale there. */
+if (typeof importScripts === "function") importScripts("./app/core/packs.js");
+const packs = globalThis.SkyPacks;
+if (packs) packs.manifestSource = async () => (await (await caches.open(CACHE_NAME)).match("./assets/packs.json")) || fetch("./assets/packs.json", { cache: "no-cache" });
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -151,6 +156,9 @@ const CORE_ASSETS = [
   "./app/news.js",
   "./app/core/live-data.js",
   "./app/core/packs.js",
+  "./assets/packs.json",
+  "./assets/packs.css",
+  "./app/ui/packs-ui.js",
   "./app/ui/close-passes.js",
   "./app/notify.js",
   "./app/time-jump.js",
@@ -224,17 +232,26 @@ const unredirectPages = (cache) => Promise.all([...new Set(Object.values(PAGES))
   if (stored && stored.redirected) await cache.put(key, plain(stored));
 }));
 
+// SKY-239: the pages and code of the packs a person keeps come along to the new release, or a kept film would not
+// open without a network after an update. One that fails must not stop the update.
+const keptCode = async (cache) => {
+  if (!packs) return;
+  const kept = await (await caches.open("sky-data-v1")).match("/__sky/kept");
+  const code = kept ? (await kept.json()).code || [] : [];
+  await Promise.all(code.map((path) => cache.add(new Request(path, { cache: "no-cache" })).catch(() => {})));
+};
+
 self.addEventListener("install", (ev) => {
   ev.waitUntil(
     // SKY-147: "no-cache" still asks the server about every file, but a file the page has just downloaded comes back
     // as a small 304 instead of a second full copy ("reload" fetched everything twice on a first visit).
-    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "no-cache" }))).then(() => unredirectPages(c))).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "no-cache" }))).then(() => keptCode(c)).then(() => unredirectPages(c))).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (ev) => {
   ev.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("skywardx-") && k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("skywardx-") && k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => packs && packs.prune().catch(() => {})).then(() => self.clients.claim())
   );
 });
 
@@ -244,6 +261,12 @@ self.addEventListener("fetch", (event) => {
   // Only intercept our own static files. Leave accounts, checkout and signed URLs alone.
   if (request.method !== "GET" || url.origin !== self.location.origin ||
       url.pathname.startsWith("/api/") || url.pathname === "/refresh.html") return;
+
+  // SKY-239: large files. The page's own store asks with "no-store" and keeps the answer itself.
+  if (packs && packs.large(url.pathname)) {
+    if (request.cache !== "no-store") event.respondWith(large(event, url.pathname.slice(1)));
+    return;
+  }
 
   const page = PAGES[url.pathname];
   const code = /\.(m?js|css|html|json)$/.test(url.pathname);
@@ -265,6 +288,7 @@ self.addEventListener("fetch", (event) => {
         // Cache writes must never make a good response fail on a full phone.
         await cache.put(key, response.clone()).catch(() => {});
       }
+      if (url.pathname === "/assets/packs.json") packs?.forget();
       return response;
     })();
     if (!cached) return network;
@@ -280,3 +304,26 @@ self.addEventListener("fetch", (event) => {
   })());
 });
 
+
+/* SKY-239: the kept copy, else the network (a whole answer is kept). A media element asking for a part of a kept
+   file gets that part (206): without it, sound does not play or seek in some browsers. */
+async function large(event, path) {
+  const request = event.request;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers?.get("Range") || "");
+  const kept = request.cache !== "reload" && await packs.kept(path);
+  if (kept) {
+    event.waitUntil(packs.flush());
+    if (!range || (!range[1] && !range[2])) return kept;
+    const body = await kept.blob(), size = body.size;
+    const from = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    const to = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+    if (from > to) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+    return new Response(body.slice(from, to + 1), { status: 206, headers: { "Content-Type": kept.headers.get("Content-Type"),
+      "Content-Range": `bytes ${from}-${to}/${size}`, "Content-Length": String(to - from + 1), "Accept-Ranges": "bytes" } });
+  }
+  const response = await fetch(request, { cache: "no-cache" });
+  if (response.status === 200 && !response.redirected && !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
+    event.waitUntil(packs.keep(path, response.clone()));
+  }
+  return response;
+}

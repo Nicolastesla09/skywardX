@@ -682,7 +682,7 @@
   function loadRuns(tier, got) {
     const h = { web: [], fil: [], nova: [], dawn: null, run: null };
     const vol = async (name, wrap) => { const t = await K.volume(name); if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
-    const run = async () => { const meta = await (await fetch("./assets/films/data/hd/universe-run.json")).json(), buf = await (await fetch("./assets/films/data/hd/universe-run.bin")).arrayBuffer(), n = meta.galaxies, A = meta.ages.length;
+    const run = async () => { const meta = await (await window.SkyPacks.fetch("./assets/films/data/hd/universe-run.json")).json(), buf = await (await window.SkyPacks.fetch("./assets/films/data/hd/universe-run.bin")).arrayBuffer(), n = meta.galaxies, A = meta.ages.length;
       meta.pos = new Uint16Array(buf, 0, n * A * 3); meta.mass = new Uint8Array(buf, n * A * 6, n); return meta; };
     const jobs = [
       async () => { h.fog = await vol("universe-fog"); h.fog.wrapS = h.fog.wrapT = h.fog.wrapR = T.RepeatWrapping; },
@@ -930,7 +930,7 @@
 
   /* the cosmic web from the baked file (tools/films/bake-universe-web.py): a slab of a box of side 1, round in outline. */
   async function loadWeb(low) {
-    const meta = await (await fetch("./assets/films/data/universe-web.json")).json(), buf = await (await fetch("./assets/films/data/universe-web.bin")).arrayBuffer(), dv = new DataView(buf);
+    const meta = await (await window.SkyPacks.fetch("./assets/films/data/universe-web.json")).json(), buf = await (await window.SkyPacks.fetch("./assets/films/data/universe-web.bin")).arrayBuffer(), dv = new DataView(buf);
     const read = (from, n) => { const q = new Float32Array(n * 3), d = new Float32Array(n * 3), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = (from + i) * 14; for (let k = 0; k < 3; k++) { q[i * 3 + k] = dv.getUint16(o + k * 2, true) / 65536; d[i * 3 + k] = dv.getInt16(o + 6 + k * 2, true) / 32767 * meta.dmax; } e[i * 2] = dv.getUint8(o + 12) / 255; e[i * 2 + 1] = dv.getUint8(o + 13) / 255; } return { q, d, e, n }; };
     return { pts: read(0, Math.min(meta.count, low ? 44000 : 60000)), nodes: read(meta.count, meta.nodes), lines: read(meta.count + meta.nodes, meta.segments * 2), half: meta.half, path: meta.path.map((p) => V3(...p)) };
   }

@@ -841,8 +841,8 @@
   let stonesData = null;
   function stoneModels(low) {
     return stonesData || (stonesData = (async () => {
-      const DATA = "./assets/films/data/", get = async (f, how) => { const r = await fetch(DATA + f); if (!r.ok) throw Error(f + " " + r.status); return r[how](); };
-      const map = (name) => new Promise((ok, no) => new T.TextureLoader().load(DATA + name + ".webp", (t) => { const max = low ? 512 : 1024; if (t.image.width > max) { const c = document.createElement("canvas"); c.width = c.height = max; c.getContext("2d").drawImage(t.image, 0, 0, max, max); t.image = c; } t.anisotropy = 4; t.needsUpdate = true; ok(t); }, undefined, no));
+      const DATA = "./assets/films/data/", get = async (f, how) => { const r = await window.SkyPacks.fetch(DATA + f); return r[how](); };
+      const map = (name) => new Promise((ok, no) => window.SkyPacks.texture(T, DATA + name + ".webp", (t) => { const max = low ? 512 : 1024; if (t.image.width > max) { const c = document.createElement("canvas"); c.width = c.height = max; c.getContext("2d").drawImage(t.image, 0, 0, max, max); t.image = c; } t.anisotropy = 4; t.needsUpdate = true; ok(t); }, no));
       try {
         const [info, bin, nm, ao] = await Promise.all([get("earth-models.json", "json"), get("earth-models.bin", "arrayBuffer"), map("earth-rocks-n"), map("earth-rocks-ao")]);
         const geo = info.meshes.filter((m) => /^rock\d/.test(m.name)).map((m) => {

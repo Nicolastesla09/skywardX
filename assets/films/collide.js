@@ -117,7 +117,7 @@
       /* the lake shot's real sky and real mountains; if either does not arrive, the painted ones stay */
       const within = (p) => Promise.race([p, new Promise((ok) => setTimeout(ok, 6000))]);
       if (K.map) { const m = K.map("sky_mw", { linear: true, sizes: ["2k", "4k"] }); skyShot.u.uSkyMap.value = m; await within(m.userData.ready.then(() => { skyShot.u.uMWOn.value = 1; })); }
-      await within(new Promise((ok) => new T.TextureLoader().load("./assets/films/data/hd/collide-lake.webp", (m) => { m.wrapS = T.RepeatWrapping; m.generateMipmaps = false; m.minFilter = T.LinearFilter; skyShot.u.uLake.value = m; skyShot.u.uLakeOn.value = 1; ok(); }, undefined, () => ok())));
+      await within(new Promise((ok) => window.SkyPacks.texture(T, "./assets/films/data/hd/collide-lake.webp", (m) => { m.wrapS = T.RepeatWrapping; m.generateMipmaps = false; m.minFilter = T.LinearFilter; skyShot.u.uLake.value = m; skyShot.u.uLakeOn.value = 1; ok(); }, () => ok())));
       /* close on one galaxy with the other beyond it: the camera stands d from "near", and "far" shows at the angle psi from
          it on the screen, in the screen direction ang */
       const toFar = V(), sideQ = V(), fromN = V();

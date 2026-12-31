@@ -39,12 +39,12 @@
   function build(ctx) {
     const empty = new T.Scene(), made = {}, once = {};
     const mem = { mat: "steel", t: 0.004, stringers: true, p: 6e5, g: 3 };
-    const fetched = (file, kind) => once[file] || (once[file] = fetch(DATA + file).then((r) => { if (!r.ok) throw new Error(file + " " + r.status); return r[kind](); }));
+    const fetched = (file, kind) => once[file] || (once[file] = window.SkyPacks.fetch(DATA + file).then((r) => r[kind]()));
     const ears = {};
     const kit = {
       T, K, FX, L, ctx, mem, get C() { return window.ShipCore; },
       bin: (f) => fetched(f, "arrayBuffer"), json: (f) => fetched(f, "json"),
-      tex: (f, linear) => { const t = new T.TextureLoader().load(DATA + f, () => K.touch && K.touch()); if (!linear) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; },
+      tex: (f, linear) => { const t = window.SkyPacks.texture(T, DATA + f, () => K.touch && K.touch()); if (!linear) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; },
       model: () => once.model || (once.model = window.ShipModel.load(kit)),
       hall: () => once.hall || (once.hall = window.ShipModel.hall(kit)),
       on: (e, f) => { (ears[e] = ears[e] || []).push(f); }, tell: (e) => { for (const f of ears[e] || []) f(); },

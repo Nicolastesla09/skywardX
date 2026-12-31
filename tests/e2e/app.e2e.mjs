@@ -6886,3 +6886,116 @@ test("SKY-238: the universe map shows the systems and a tap opens one; with no f
     await bare.close();
   } finally { await browser.close(); await srv.close(); }
 });
+
+/* SKY-239: offline downloads. */
+const PACK_GL = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+const packState = (page, id, state) => page.waitForSelector(`#packs-sheet [data-pack="${id}"][data-state="${state}"]`, { timeout: 60000 });
+for (const [width, height] of [[384, 677], [773, 337], [1366, 768]]) {
+  test(`SKY-239: ${width}x${height}: a film is downloaded from the Me tab, plays without a network, is deleted`, { skip, timeout: 180000 }, async () => {
+    const server = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+    try {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1000 }), page = await context.newPage(), errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(server.url);
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      await page.evaluate(() => document.querySelector('.nav-btn[data-tab="settings"]').click());
+      await page.locator("#set-offline").evaluate((b) => b.click());
+      await packState(page, "film-collide", "none");
+      // calm and touchable: nothing runs off the side, every button is 44 px
+      const bad = await page.evaluate(() => [...document.querySelectorAll("#packs-sheet button")].map((b) => b.getBoundingClientRect())
+        .filter((r) => r.width < 43.5 || r.height < 43.5 || r.right > innerWidth + 0.5 || r.left < -0.5).length);
+      assert.equal(bad, 0);
+      await page.click('#packs-sheet [data-pack="film-collide"] .sp-btn.gold');
+      await packState(page, "film-collide", "full");
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#packs-sheet").count(), 0);
+
+      await context.setOffline(true);
+      const root = server.url.replace("index.html?debug=1", "");
+      await page.goto(root + "films.html?film=universe");
+      await page.waitForSelector('#load .sp-away button[data-film="collide"]');
+      assert.match(await page.textContent("#load"), /chưa được tải về máy/);
+      await page.click('#load .sp-away button[data-film="collide"]');
+      await page.waitForFunction(() => window.FILMS && window.FILMS.ready === "collide", null, { timeout: 90000 });
+      await page.evaluate(() => window.SkyBack.back());
+      await page.click('.sp-mark[data-pack="film-collide"]');
+      await page.click('#packs-sheet [data-pack="film-collide"] .sp-btn.quiet');
+      await page.click('#packs-sheet [data-pack="film-collide"] .sp-btn.danger');
+      await packState(page, "film-collide", "none");
+      assert.equal(await page.evaluate(async () => (await SkyPacks.used()).files), 0);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); await server.close(); }
+  });
+}
+
+test("SKY-239: a download cut in the middle goes on later; a changed file alone is fetched again", { skip, timeout: 120000 }, async () => {
+  const { createHash } = await import("node:crypto"), { readFile } = await import("node:fs/promises");
+  const server = await serveRepo(), browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 384, height: 677 }, serviceWorkers: "block" }), page = await context.newPage();
+    const data = [];
+    let cut = true, changed = "";
+    await context.route("**/assets/lab/ship/data/**", (route) => {
+      const name = route.request().url().split("/").pop();
+      if (cut && name > "heal") return route.abort();
+      data.push(name);
+      return name === changed ? route.fulfill({ body: "new" }) : route.continue();
+    });
+    await context.route("**/assets/packs.json", async (route) => {
+      let text = await readFile(new URL("../../assets/packs.json", import.meta.url), "utf8");
+      if (changed) text = text.replace(new RegExp(`(${changed.replace(".", "\\.")}),[0-9a-f]{8},[0-9a-z]+`), `$1,${createHash("sha256").update("new").digest("hex").slice(0, 8)},3`);
+      await route.fulfill({ body: text, contentType: "application/json" });
+    });
+    await page.goto(server.url.replace("index.html?debug=1", "films.html"));
+    await page.evaluate(() => SkyPacksUI.open({ focus: "workshop" }));
+    await page.click('#packs-sheet [data-pack="workshop"] .sp-btn.gold');
+    await packState(page, "workshop", "part");
+    assert.match(await page.textContent('#packs-sheet [data-pack="workshop"] .sp-error'), /Mất mạng/);
+    const first = data.length;
+    assert.ok(first > 3);
+    cut = false; data.length = 0;
+    await page.click('#packs-sheet [data-pack="workshop"] .sp-btn.gold');
+    await packState(page, "workshop", "full");
+    const total = await page.evaluate(async () => (await SkyPacks.status("workshop")).total);
+    assert.equal(data.length, total - first, "only what was missing");
+
+    changed = "fea.json"; data.length = 0;
+    await page.reload();
+    await page.evaluate(() => SkyPacksUI.open({ focus: "workshop" }));
+    await packState(page, "workshop", "part");
+    await page.click('#packs-sheet [data-pack="workshop"] .sp-btn.gold');
+    await packState(page, "workshop", "full");
+    assert.deepEqual(data, ["fea.json"]);
+  } finally { await browser.close(); await server.close(); }
+});
+
+test("SKY-239: the phone app gets a film's files from the site and keeps them; without a network the small maps inside serve", { skip, timeout: 150000 }, async () => {
+  const { readFile } = await import("node:fs/promises"), { APP_KEEPS } = await import("../../tools/build-profile.mjs");
+  const server = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+  try {
+    const context = await browser.newContext({ viewport: { width: 384, height: 677 }, serviceWorkers: "block" }), page = await context.newPage(), errors = [];
+    const here = [], site = [];
+    let up = true;
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (/assets\/films\/data\/.*\.(webp|bin|json)$/.test(r.url()) && !r.url().startsWith("https://site.test")) here.push(r.url().split("/assets/")[1]); });
+    const file = (p) => readFile(new URL("../../" + p, import.meta.url), "utf8");
+    // the page as mobile/build.mjs writes it: the store knows what is inside, the site has another address
+    await context.route("**/app/core/packs.js", async (route) => route.fulfill({ contentType: "text/javascript", body: (await file("app/core/packs.js")).replace("var APP = null;", `var APP = ${JSON.stringify(APP_KEEPS)};`) }));
+    await context.route("**/app/core/site-config.js", async (route) => route.fulfill({ contentType: "text/javascript", body: (await file("app/core/site-config.js")).replace('var BUILD = "";', 'var BUILD = "https://site.test";') }));
+    await context.route("https://site.test/**", async (route) => {
+      const path = new URL(route.request().url()).pathname.slice(1);
+      if (!up) return route.abort();
+      site.push(path);
+      await route.fulfill({ body: await readFile(new URL("../../" + path, import.meta.url)), headers: { "Access-Control-Allow-Origin": "*", "Content-Type": path.endsWith("webp") ? "image/webp" : "application/octet-stream" } });
+    });
+    await page.goto(server.url.replace("index.html?debug=1", "films.html?film=sun"));
+    await page.waitForFunction(() => window.FILMS && window.FILMS.ready === "sun", null, { timeout: 90000 });
+    assert.ok(site.some((p) => p.startsWith("assets/films/data/")), "from the site");
+    assert.deepEqual(here.filter((p) => !APP_KEEPS.includes("assets/" + p)), [], "nothing large is asked of the app itself");
+    assert.ok(await page.evaluate(async () => (await SkyPacks.used()).files) > 0, "kept");
+    up = false;
+    assert.equal(await page.evaluate(() => SkyPacks.src("assets/films/data/hd/earth-night_4k.webp", "assets/films/data/hd/earth-night_2k.webp")), "./assets/films/data/hd/earth-night_2k.webp");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await server.close(); }
+});

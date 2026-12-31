@@ -51,7 +51,7 @@
     return starPic || (starPic = (async () => {
       const W = width, H = W / 2, px = new Uint8Array(W * H * 4);
       const get = (u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
-      const sets = await Promise.all([get("./assets/stars/hip7.bin"), get("./assets/films/data/hd/sky_faint.bin")]);
+      const sets = await Promise.all([get("./assets/stars/hip7.bin"), window.SkyPacks.fetch("./assets/films/data/hd/sky_faint.bin").then((r) => r.arrayBuffer()).catch(() => null)]);
       for (const buf of sets) {
         if (!buf) continue;
         const d = new DataView(buf), n = d.getUint32(4, true);

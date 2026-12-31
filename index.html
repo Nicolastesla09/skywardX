@@ -3026,6 +3026,7 @@
               <button id="set-opt-xray" type="button" role="switch" aria-checked="false"></button>
               <button id="set-opt-atmo" type="button" role="switch" aria-checked="true"></button>
               <button id="set-opt-nightvis" type="button" role="switch" aria-checked="false"></button>
+              <button id="set-offline" type="button" class="account-link block w-full text-center">Tải về dùng ngoại tuyến</button>
               <a id="check-update" href="./refresh.html" class="account-link block text-center">Kiểm tra cập nhật</a>
             </section>
 
@@ -3479,6 +3480,8 @@
 
   <script src="./app/core/comfort.js"></script>
   <script src="./app/core/site-config.js"></script>
+  <script src="./app/core/packs.js"></script>
+  <script src="./app/ui/packs-ui.js"></script>
   <script src="./assets/vendor/astronomy.browser.min.js"></script>
   <script src="./assets/orbit-realtime.js"></script>
   <script src="./assets/solar-system.js"></script>
@@ -4103,7 +4106,7 @@
           tuviRelNeedMore: "Hãy thêm ít nhất 2 người (Ba / Mẹ / Vợ / Chồng / Con trai / Con gái / Đối tác / Người yêu / Đối thủ...) để hệ thống luận giải tương quan chi tiết!",
           tuviRelGoAdd: "+ Thêm người vào danh sách",
           tuviLegSel: "Cung chọn", tuviLegTh: "Tam Hợp", tuviLegXc: "Xung Chiếu",
-          setTitle: "Cài đặt ứng dụng", setLangLbl: "Ngôn ngữ", setAccentLbl: "🎨 Màu giao diện ứng dụng",
+          setTitle: "Cài đặt ứng dụng", setOffline: "Tải về dùng ngoại tuyến", setLangLbl: "Ngôn ngữ", setAccentLbl: "🎨 Màu giao diện ứng dụng",
           pfPeopleTitle: "Hồ sơ đã lưu",
           pfPeopleSub: "Lưu trên thiết bị này",
           pfAddPersonBtn: "+ Thêm người",
@@ -4676,7 +4679,7 @@
           tuviRelNeedMore: "Add at least 2 people (Father / Mother / Wife / Husband / Son / Daughter / Partner / Lover / Rival) to view relationship synastry!",
           tuviRelGoAdd: "+ Add Another Person",
           tuviLegSel: "Selected", tuviLegTh: "Trine", tuviLegXc: "Opposite",
-          setTitle: "App Settings", setLangLbl: "Language", setAccentLbl: "🎨 App accent colour",
+          setTitle: "App Settings", setOffline: "Offline downloads", setLangLbl: "Language", setAccentLbl: "🎨 App accent colour",
           pfPeopleTitle: "Saved profiles",
           pfPeopleSub: "Stored on this device",
           pfAddPersonBtn: "+ Add Person",
@@ -11945,7 +11948,8 @@
         if (storyP) return storyP;
         const SSt = window.SkyStory;
         storyP = SSt.createPlayer({
-          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
+          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null,
+          makeAudio: window.SkyPacks && window.Audio ? (src) => window.SkyPacks.audio(src) : undefined, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
           onState: () => storySync(), onCaption: (i, txt) => storyCaption(i, txt), onNotice: (k) => showToast(t(k)), clipFor: voiceClipFor,
           getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
         });
@@ -12357,7 +12361,8 @@
       function guidePlayer() {
         if (guideP) return guideP;
         guideP = window.SkyStory.createPlayer({
-          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
+          synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null,
+          makeAudio: window.SkyPacks && window.Audio ? (src) => window.SkyPacks.audio(src) : undefined, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
           onState: () => guideSync(),
           onCaption: (i) => { const c = $("guide-bar-cap"); const v = i < 0 ? "" : (guideDisplay[i] || ""); if (c && c.textContent !== v) c.textContent = v; },
           onNotice: (k) => showToast(t(k)),
@@ -13244,7 +13249,8 @@
         state.cosMedia = window.SkyCosmosMedia.create({
           soundButton: $("cos-sound"), voiceButton: $("cos-voice"), lang: () => state.lang, get: (k) => storageGet(k), set: (k, v) => storageSet(k, v),
           createPlayer: () => window.SkyStory.createPlayer({
-            synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
+            synth: window.speechSynthesis || null, Utt: window.SpeechSynthesisUtterance || null,
+          makeAudio: window.SkyPacks && window.Audio ? (src) => window.SkyPacks.audio(src) : undefined, maxChunk: /Android/i.test(navigator.userAgent || "") ? 120 : 160,
             onNotice: (k) => showToast(t(k)), clipFor: voiceClipFor,
             getRate: () => storyPrefsGet().rate, getPrefVoice: (l) => (l === "en" ? storyPrefsGet().voiceEn : storyPrefsGet().voiceVi),
           }),
@@ -23802,6 +23808,7 @@
       }
       function backStep() {
         const shown = (id) => { const el = $(id); return !!(el && !el.hidden && !el.classList.contains("hidden")); };
+        if (window.SkyPacksUI && window.SkyPacksUI.close()) return true;   // SKY-239
         const dlg = document.querySelector("dialog[open]");
         if (dlg) { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } return true; }
         for (const mid of ["mysky-export-modal", "mysky-remind-modal", "mysky-birth-modal", "mysky-twoskies-modal"]) {
@@ -24917,6 +24924,7 @@
         on("set-opt-xray", "click", () => { state.xrayMode = !state.xrayMode; syncSkyToggleButtons(); });
         on("set-opt-atmo", "click", () => { state.atmosphereOn = !state.atmosphereOn; syncSkyToggleButtons(); });
         on("set-opt-nightvis", "click", redNightToggle);
+        on("set-offline", "click", () => { if (window.SkyPacksUI) window.SkyPacksUI.open({ lang: state.lang }); });   // SKY-239
 
         initFeedbackLink();
         initDomeCompass();
@@ -26755,6 +26763,7 @@
         setTxt("ceil-lbl", isEn ? "Ceiling Projector Mode" : "Chế Độ Chiếu Trần");
         setTxt("btn-ceiling-exit", isEn ? "Exit" : "Thoát");
         setTxt("set-mode-lbl", t("setModeLbl"));
+        setTxt("set-offline", t("setOffline"));   // SKY-239
 
         for (const [id, value, vi, en] of [
           ["ceiling", "ceiling", "🌌 Chiếu trần", "🌌 Ceiling projector"],

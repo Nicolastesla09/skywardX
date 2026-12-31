@@ -1,5 +1,10 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Kiểm tra tiếp trên nhánh làm việc
+
+- SKY-251 đổi mục chọn cảnh thành “Trên tàu”, giữ nút “Bay xuyên qua”. Nhãn thanh trượt và tiêu đề dùng cùng điều kiện xác định phía, cập nhật ngay khi qua hai cửa. Chạy riêng `node --test --test-name-pattern="SKY-251: .*1366x768" tests/e2e/app.e2e.mjs` với Chromium và SwiftShader đã qua sau 200 giây. Chưa chốt phần hình ảnh lỗ giun.
+- Bàn giao bên dưới là lịch sử trước lượt kiểm tra này.
+
 ## Tiến độ sau khi tiếp nhận `21cb6e5` trên `ccr-ecab452b-iac2fb`
 
 - SKY-245 (`65c680c`) đã sửa hai cần lái che nút trong khoang và cách phân biệt chạm với kéo. Xem ảnh trong `docs/verification/sky-245`. Chạy `node --test tests/starflight-{controls,trip,pace,jump}.test.mjs` (32 bài qua). Còn kiểm tra dải khung hình bước nhảy và thử cảm ứng thật.

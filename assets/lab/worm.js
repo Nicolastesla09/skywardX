@@ -558,6 +558,10 @@
     /* ---- controls ---- */
     const throatOf = (s) => 0.02 * Math.pow(500, s), sliderOf = (len) => Math.log(len / 0.02) / Math.log(500);
     const reach = () => st.a + 8;
+    // The sign of the proper distance distinguishes the two mouths, even when looking back.
+    const side = () => Math.abs(st.l) <= st.a ? 0 : Math.sign(st.l);
+    const positionLabel = () => side() === 0 ? L("trong họng", "in the throat")
+      : side() > 0 ? L("phía xuất phát", "starting side") : L("phía bên kia", "far side");
     const goFly = () => {
       const to = st.l > 0 ? -1 : 1;
       if (st.fly) { st.fly = 0; return; }
@@ -573,7 +577,7 @@
     S.controls = () => {
       const c = [{
         type: "seg", label: L("Cách xem", "View"), get: () => st.view, set: setView,
-        options: [["far", L("Từ xa", "From afar")], ["fly", L("Bay xuyên", "Fly through")], ["map", L("Sơ đồ", "Diagram")]],
+        options: [["far", L("Từ xa", "From afar")], ["fly", L("Trên tàu", "On board")], ["map", L("Sơ đồ", "Diagram")]],
       }];
       if (st.view === "far") c.push({ type: "btn", main: true, label: L("Bay xuyên qua", "Fly through"), act: () => { setView("fly"); if (st.l < 0) st.l = st.a + st.dist; goFly(); } });
       if (st.view === "map") c.push({ type: "btn", main: true, label: L("Cho đua lại", "Race again"), act: () => { st.race = st.clock; } });
@@ -581,7 +585,7 @@
       if (st.view === "fly") c.push(
         { type: "btn", main: true, label: st.fly ? L("Dừng lại", "Stop here") : st.l > 0 ? L("Bay vào", "Fly in") : L("Bay về", "Fly back"), act: goFly },
         { type: "range", label: L("Vị trí trên đường bay", "Place along the way"), min: -1, max: 1, step: 0.001, get: () => clamp(-st.l / reach(), -1, 1), set: (v) => { st.l = -v * reach(); st.fly = 0; },
-          fmt: () => ctx.say(Math.abs(st.l) <= st.a ? L("trong họng", "in the throat") : st.l > 0 ? L("phía ta", "our side") : L("phía bên kia", "far side")) },
+          fmt: () => ctx.say(positionLabel()) },
         { type: "check", label: L("Ngoảnh lại phía sau", "Look behind"), get: () => st.lookBack, set: (v) => { st.lookBack = v; } },
       );
       c.push(
@@ -613,8 +617,8 @@
         ],
       };
       const w = P.worm(st.l, 1, st.a, MM());
-      const where = Math.abs(st.l) <= st.a ? L("Trong họng: mỗi đầu là một bầu trời", "In the throat: a sky at each end")
-        : st.l > 0 ? (st.view === "far" ? L("Quả cầu ấy là cả một bầu trời khác", "That ball is a whole other sky") : L("Miệng lỗ giun ở trước mặt", "The mouth is ahead"))
+      const where = side() === 0 ? L("Trong họng: mỗi đầu là một bầu trời", "In the throat: a sky at each end")
+        : side() > 0 ? (st.view === "far" ? L("Quả cầu ấy là cả một bầu trời khác", "That ball is a whole other sky") : L("Ở phía xuất phát", "On the starting side"))
           : L("Đã sang phía bên kia", "You are on the far side");
       return {
         big: where,
@@ -706,10 +710,11 @@
         st.l = Math.abs(gap) < 0.002 || still ? goal : st.l + gap * (1 - Math.exp(-dt * 2.6));
       } else if (st.fly) {
         const x = Math.max(0, Math.abs(st.l) - st.a), speed = (still ? 0.6 : 1) * (0.42 + 0.33 * x + (x <= 0 ? Math.min(0.9, st.a * 0.2) : 0));
+        const previousSide = side();
         st.l += st.fly * dt * speed;
         const end = st.a + 7;
-        if (st.l * st.fly > end) { st.l = end * st.fly; st.fly = 0; ctx.refresh(); }
-        if (t - lastRead > 0.2) { lastRead = t; ctx.refresh(); }
+        if (st.l * st.fly > end) { st.l = end * st.fly; st.fly = 0; }
+        if (!st.fly || previousSide !== side() || t - lastRead > 0.2) { lastRead = t; ctx.refresh(); }
       }
       st.follow = st.view === "fly" ? 0 : Math.min(1, st.follow + dt / 1.4);
       const goalTurn = st.lookBack ? Math.PI : 0;

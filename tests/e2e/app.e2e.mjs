@@ -5214,12 +5214,17 @@ for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) test("SKY-251: the w
     await page.mouse.move(w * 0.25, h * 0.3); await page.mouse.down(); await page.mouse.move(w * 0.25 + 90, h * 0.3 + 30, { steps: 4 }); await page.mouse.up(); await frames(30);
     const v1 = await page.evaluate(() => window.LAB.S.set.state.vhat.toArray()); assert.ok(Math.hypot(v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]) > 0.2, "drag");
     assert.deepEqual((await fits()).small, []); assert.ok((await fits()).wide <= w);
+    assert.equal(await page.locator("#ctl button", { hasText: /Bay xuyên/ }).count(), 1);
+    const positionLabel = () => page.locator('#ctl input[aria-label="Vị trí trên đường bay"]').getAttribute("aria-valuetext");
     /* through: the main button flies in; the position slider and "look behind" work */
     await press("Bay xuyên qua"); assert.equal(await st("view"), "fly"); const l0 = await st("l"); await page.waitForFunction((l) => window.LAB.S.set.state.l < l - 0.3, l0);
     await press("Dừng lại"); const stopped = await st("l"); await frames(4); assert.equal(await st("l"), stopped, "stops where told");
+    assert.equal(await positionLabel(), "phía xuất phát");
     await slide("Vị trí trên đường bay", 0); await frames(2); assert.ok(Math.abs(await st("l")) < 1e-6, "mid-throat"); assert.match(await page.textContent("#big"), /Trong họng/);
+    assert.equal(await positionLabel(), "trong họng");
     await slide("Vị trí trên đường bay", 0.7); await frames(2); assert.match(await page.textContent("#big"), /phía bên kia/);
     await page.locator("#ctl .chk input").evaluate((c) => c.click()); await frames(3); assert.equal(await st("lookBack"), true); assert.ok(Math.abs((await st("turn")) - Math.PI) < 1e-6);
+    assert.equal(await positionLabel(), "phía bên kia");
     await press("Bay về"); await page.waitForFunction((l) => window.LAB.S.set.state.l > l + 0.3, await st("l"));
     /* stopped inside, one looks round: the view turns and the sky's own axis stays */
     await page.locator("#ctl .chk input").evaluate((c) => c.click()); await slide("Vị trí trên đường bay", 0); await frames(30);

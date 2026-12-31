@@ -19,6 +19,21 @@
   const X = P.X_MAX;
   const at3 = (r, phi, out) => (out || new T.Vector3()).set(r * Math.cos(phi), 0, -r * Math.sin(phi));
 
+  /* what was taken from where, and what is drawn by eye: shown from the "Sources" button of the time line */
+  const SOURCES = [
+    ["Hills 1975 · Rees, Nature 333, 1988", L("Bán kính thủy triều; chừng một nửa khí bị giữ lại; lượng khí rơi về giảm theo t⁻⁵ᐟ³. Đọc qua bài tổng quan của Gezari.", "The tidal radius; about half the gas stays bound; the fall-back dies as t⁻⁵ᐟ³. Read as given in Gezari's review.")],
+    ["Evans & Kochanek 1989 · Phinney 1989", L("Năng lượng trải gần đều; cách tính lượng khí rơi về. Đọc qua các bài tổng quan.", "A nearly flat spread of energy; how the fall-back rate follows from it. Read as given in the reviews.")],
+    ["Stone, Sari, Loeb 2013 · arXiv 1210.3374", L("Độ trải năng lượng được định ở bán kính thủy triều, dù sao lao sâu tới đâu.", "The spread of energy is set at the tidal radius, however deep the star goes.")],
+    ["Guillochon & Ramirez-Ruiz 2013 · arXiv 1206.2350", L("Bao nhiêu khối lượng bị bóc ra theo độ lao sâu β (sao như Mặt Trời mất hết từ β = 1,85).", "How much mass comes off at each depth β (a Sun-like star loses all of it from β = 1.85).")],
+    ["Gezari 2021 · arXiv 2104.14580", L("Thời gian quay về 41 ngày × (M/10⁶)¹ᐟ²; hố nặng hơn khoảng 10⁸ Mặt Trời nuốt trọn sao; t⁻⁹ᐟ⁴ khi còn lõi (dẫn Coughlin & Nixon 2019).", "Fall-back after 41 days × (M/10⁶)¹ᐟ²; above about 10⁸ Suns a star is swallowed whole; t⁻⁹ᐟ⁴ when a core is left (citing Coughlin & Nixon 2019).")],
+    ["Hayasaki, Stone, Loeb 2013, 2016 · Bonnerot et al. 2016 · arXiv 1210.1333, 1501.05207, 1501.04635", L("Quỹ đạo xoay theo thuyết tương đối làm dải khí tự đâm vào mình rồi thành đĩa; nhanh chậm tùy độ nguội của khí.", "Relativistic turning of the orbit makes the stream strike itself and settle into a disc; how fast depends on how the gas cools.")],
+    ["Bonnerot & Stone 2021 · arXiv 2008.11731", L("Bề rộng dải khí do trọng lực của chính nó giữ; hydro tái hợp làm nó phồng ra. Cú va đầu tiên có lẽ yếu hơn hình vẽ.", "The stream is held thin by its own gravity and puffs up as hydrogen recombines. The first collision is probably weaker than drawn.")],
+    ["Dai et al. 2018 · arXiv 1803.03265", L("Đĩa thật dày, mờ đục và thổi gió mạnh (ở đây không vẽ).", "A real disc is thick, murky and blows a strong wind (not drawn here).")],
+    ["NASA SVS · NASA/ESA Hubble", L("Ảnh mô phỏng và tranh minh hoạ dùng để so bằng mắt; không lấy hình nào. Trời sao: Deep Star Maps 2020 của NASA SVS.", "Simulation stills and artwork used to compare by eye; no picture taken. The sky: NASA SVS Deep Star Maps 2020.")],
+    [L("Tính đúng", "Computed"), L("Đường đi Schwarzschild, ánh sáng bị bẻ cong, kích thước, thời gian, dịch chuyển đỏ và xanh (hố không quay).", "Schwarzschild paths, bent light, sizes, times, red and blue shift (a hole that does not spin).")],
+    [L("Vẽ cho đẹp", "Drawn by eye"), L("Màu, độ sáng, hạt mặt sao, sợi khí, tia lửa, quầng sáng, đĩa mỏng, đường khí sau cú va, bề rộng tối thiểu một điểm ảnh. Không mô phỏng dòng chảy của khí. Nền trời là bầu trời của ta.", "Colours, brightness, the grain of the star, threads, sparks, glow, the thin disc, the path of the gas after the shock, a least width of one pixel. The gas's flow is not simulated. The backdrop is our own sky.")],
+  ];
+
   /* ---------- the story of one encounter: its numbers and its time line (no drawing) ---------- */
   function plunge(Lz) {
     // a body from far off with too little turning: it goes in; t is the time of someone far away
@@ -1172,7 +1187,7 @@
       const box = document.createElement("div");
       box.id = "tide-bar"; box.hidden = true;
       box.innerHTML = '<div class="tb-top"><button type="button" class="tb-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>' +
-        '<div class="tb-now"><b></b><span></span></div><canvas class="tb-curve" width="264" height="92" role="img"></canvas></div>' +
+        '<div class="tb-now"><b></b><span></span></div><canvas class="tb-curve" width="264" height="92" role="img"></canvas><button type="button" class="tb-src" aria-expanded="false">i</button></div>' +
         '<input class="tb-seek" type="range" min="0" max="1000" step="1"><div class="tb-marks" role="group"></div><div class="tb-scale"><i></i><span></span></div>';
       const css = document.createElement("style");
       css.textContent = `
@@ -1188,6 +1203,14 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
 #tide-bar .tb-now b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tide-bar .tb-now span{color:#bdb6a4;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tide-bar .tb-curve{width:132px;height:46px;flex:none}
+#tide-bar .tb-src{width:44px;flex:none;padding:0;font:italic 600 17px/1 Georgia,serif;color:#bdb6a4}
+#tide-src{position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:16px 18px;border-radius:16px;background:rgba(10,12,19,.97);border:1px solid rgba(240,226,190,.2);color:#efe9da;font:400 14px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
+#tide-src[hidden]{display:none}
+#tide-src h2{margin:0 0 10px;font-size:17px}
+#tide-src button{position:sticky;float:right;top:0;width:44px;height:44px;border:0;border-radius:10px;background:#262a36;color:inherit;font-size:22px;cursor:pointer}
+#tide-src dl{margin:0}
+#tide-src dt{font-weight:600;color:#ffe7b0;margin-top:10px;overflow-wrap:anywhere}
+#tide-src dd{margin:2px 0 0}
 #tide-bar .tb-seek{width:100%;height:44px;margin:-6px 0;accent-color:#e6c06a;touch-action:none;background:transparent;cursor:pointer}
 #tide-bar .tb-marks{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 #tide-bar .tb-marks button{flex:1 0 auto;font-size:12px;padding:0 8px}
@@ -1198,6 +1221,21 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
 @media (max-width:520px){#tide-bar{left:6px;padding:4px 6px}#tide-bar .tb-curve{width:96px}#tide-bar .tb-now span{font-size:12px}}
 `;
       document.head.appendChild(css); document.body.appendChild(box);
+      const sheet = document.createElement("div"); sheet.id = "tide-src"; sheet.hidden = true; sheet.setAttribute("role", "dialog");
+      document.body.appendChild(sheet);
+      const srcBtn = box.querySelector(".tb-src");
+      const openSources = (on) => {
+        if (on) {
+          const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", ctx.say(L("Đóng", "Close"))); x.onclick = () => openSources(false);
+          const h = document.createElement("h2"); h.textContent = ctx.say(L("Nguồn", "Sources"));
+          const list = document.createElement("dl");
+          for (const [who, what] of SOURCES) { const a = document.createElement("dt"), b = document.createElement("dd"); a.textContent = typeof who === "string" ? who : ctx.say(who); b.textContent = ctx.say(what); list.append(a, b); }
+          sheet.replaceChildren(x, h, list); sheet.setAttribute("aria-label", h.textContent); sheet.hidden = false; x.focus();
+        } else if (!sheet.hidden) { sheet.hidden = true; srcBtn.focus(); }
+        srcBtn.setAttribute("aria-expanded", String(!sheet.hidden));
+      };
+      srcBtn.onclick = () => openSources(sheet.hidden);
+      sheet.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); openSources(false); } });
       const play = box.querySelector(".tb-play"), path2 = play.querySelector("path"), name = box.querySelector(".tb-now b"), clock = box.querySelector(".tb-now span"),
         seek = box.querySelector(".tb-seek"), list = box.querySelector(".tb-marks"), cv = box.querySelector(".tb-curve"), bar = box.querySelector(".tb-scale i"), barText = box.querySelector(".tb-scale span");
       const say = (o) => ctx.say(o), put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
@@ -1205,6 +1243,7 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
       let lang = "", lastPhase = "", lastPlay = null, frames = 0, curveKey = "";
       const api = {
         box,
+        closeSources: () => openSources(false),
         playing() {
           if (lastPlay === st.run) return; lastPlay = st.run;
           path2.setAttribute("d", st.run ? "M7 5h3.5v14H7zM13.500 5H17v14h-3.500z" : "M8 5l11 7-11 7z");
@@ -1213,6 +1252,8 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
         marks() {
           lang = ctx.lang(); lastPhase = ""; lastPlay = null; curveKey = "";
           seek.setAttribute("aria-label", say(L("Dòng thời gian", "Time line")));
+          srcBtn.setAttribute("aria-label", say(L("Nguồn và cách vẽ", "Sources and how it is drawn")));
+          if (!sheet.hidden) openSources(true);
           list.setAttribute("aria-label", say(L("Những thời khắc", "Moments")));
           const marks = probe() ? [] : sc.marks;
           list.replaceChildren(...marks.map(([id, at, label]) => {
@@ -1301,7 +1342,7 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
     }
 
     S.onEnter = () => { ui.box.hidden = false; };
-    S.onLeave = () => { ui.box.hidden = true; };
+    S.onLeave = () => { ui.closeSources(); ui.box.hidden = true; };
     S.onKey = (code, down) => {
       if (!down) return;
       free_();

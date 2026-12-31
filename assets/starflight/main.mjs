@@ -36,6 +36,10 @@ $("back").ariaLabel=fromLab?t("Về phòng thí nghiệm","Back to the lab"):ful
 $("back").href=(fromLab?"./lab.html":fullMode?"./journey.html":"./index.html")+"?lang="+lang;
 $("map").querySelector("span").textContent=t("Bản đồ","Chart");
 set("logButton","Nhật ký","Log");
+for(const [button,icon] of [["pace","pace"],["leap","jump"]]){
+  $(button).insertAdjacentHTML("afterbegin",window.SkySymbols.svg(icon));
+}
+$("leap").querySelector("span").textContent=t("Bước nhảy","Jump");
 $("translation").lastElementChild.textContent=t("Lực đẩy","Thrust");
 $("rotation").lastElementChild.textContent=t("Hướng","Steer");
 set("brake","Phanh","Brake");
@@ -830,7 +834,7 @@ async function boot(){
     const c=ship.course, button=$("pace");
     const want=c?pace.want:gear;
     const label=c?t("Tốc độ ","Speed ")+times(factor>1||want>1?Math.max(1,factor):1):t("Số máy ","Gear ")+times(gear);
-    if(button.textContent!==label)button.textContent=label;
+    if(button.textContent!==label)button.querySelector("span").textContent=label;
     button.setAttribute("aria-pressed",String(c?want>1:gear>1));
     button.setAttribute("aria-label",c?t("Tốc độ: thời gian chạy nhanh ","Speed: time running faster, ")+times(want)+t(". Bấm để nhanh hơn.",". Press for more."):
       t("Số máy ","Engine gear ")+times(gear)+t(". Bấm để đổi.",". Press to change."));
@@ -952,7 +956,6 @@ async function boot(){
     $("speed").textContent=jump.on ? (jump.charging?t("Đang nạp ","Charging "):"")+Math.round(fraction*100)+"%" : rate;
     $("map").disabled=$("options").disabled=$("logButton").disabled=jump.on;
     set("brake",jump.charging?"Dừng nạp":jump.on?"Tua nhanh":long()?"Dừng chuyến":"Phanh",jump.charging?"Stop charge":jump.on?"Skip":long()?"Stop voyage":"Brake");
-    set("leap","Bước nhảy","Jump");
     if(!!c!==awake){awake=!!c;wakeLock.want("voyage",awake)}
     $("observe").hidden=!c&&!orbit.down;
     watchPanel();

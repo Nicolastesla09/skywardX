@@ -521,3 +521,8 @@ body.observe:not(.shown) > #low {opacity:0;visibility:hidden}
 #low.folded #shareOrbit {display:none}
 body.orbit-preview :is(footer,#options,#scan,#lowPace,#toDay,#climb) {display:none}
 body.orbit-preview #low .low-buttons {display:none}
+
+#drive .sky-symbol {width:20px;height:20px;flex:none}
+#drive #pace:not([aria-pressed=true]):not(:hover):not(:active) .symbol-accent {stroke:var(--gold)}
+#drive #leap .symbol-accent {stroke:#875400}
+@media (max-height:500px) and (max-width:850px) {#drive .sky-symbol {display:none}}

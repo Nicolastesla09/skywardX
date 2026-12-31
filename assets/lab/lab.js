@@ -724,6 +724,11 @@
     for (const [btn, id] of MENUS) if (menuOpen(id) && !$(id).contains(e.target) && !$(btn).contains(e.target)) showMenu(id, false);
   }, true);
 
+  const symbol = window.SkySymbols.svg;
+  for (const [id, icon] of [["home", "home"], ["full-home", "home"], ["btn-full", "full"],
+    ["full-exit", "exit"], ["btn-more", "more"], ["btn-life", "life"]]) {
+    $(id).querySelector("svg").outerHTML = symbol(icon);
+  }
   function names() {
     document.documentElement.lang = lang;
     document.title = X().h + " · SkywardX";
@@ -746,7 +751,7 @@
     const films = () => LIFE.map((f) => {
       const b = document.createElement("button"), s = document.createElement("span");
       b.type = "button"; b.dataset.life = f.id;
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.icon}"/></svg>`;
+      b.innerHTML = symbol(f.id);
       s.textContent = say(f.name);
       b.append(s);
       b.onclick = () => { closeMenus(); if (narration) narration.stop(); location.href = lifeHref(f.id); };
@@ -756,7 +761,7 @@
     const voyage = () => {
       const b = document.createElement("button"), s = document.createElement("span");
       b.type = "button"; b.dataset.go = "voyage";
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 2.500 4 6 4 10l2 4-4-1-2 4-2-4-4 1 2-4c0-4 1-7.500 4-10zM12 9v2"/></svg>';
+      b.innerHTML = symbol("voyage");
       s.textContent = lang === "vi" ? "Du hành" : "Voyage";
       b.append(s);
       b.onclick = () => { closeMenus(); if (narration) narration.stop(); location.href = "./starflight.html?from=lab&lang=" + lang; };
@@ -768,7 +773,7 @@
     $("tabs").replaceChildren(head(X().h), ...LIST.map((e) => {
       const b = document.createElement("button"), s = document.createElement("span");
       b.type = "button"; b.dataset.exp = e.id;
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${e.icon}"/></svg>`;
+      b.innerHTML = symbol(e.id);
       s.textContent = say(e.name);
       b.append(s);
       b.setAttribute("aria-label", say(e.name));

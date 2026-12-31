@@ -762,7 +762,7 @@
         }
         // a stream drawn thinner than it looks, by a share of the view, so that a long one still shows
         const d = Math.hypot(rx - eye.x, eye.y, rz - eye.z);
-        H = Math.max(H, d * cam.pxw * (q.state ? 3.5 : 1.4 + 3.6 * cooled * ease(3, 60, out)));
+        H = Math.max(H, d * cam.pxw * (q.state ? 3.5 : 2.4 + 4 * cooled * ease(3, 60, out)));
         colour(cool, g, rgb);
         lineAt(lineData, N, i, 0, rx - eye.x, -eye.y, rz - eye.z, H);
         lineAt(lineData, N, i, 1, rgb[0], rgb[1], rgb[2], bright);
@@ -829,11 +829,11 @@
       /* first the eye goes with the debris, then it draws back until the hole is in the picture too */
       const centre = probePts.reduce((a, p) => a.addScaledVector(p, 1 / probePts.length), new T.Vector3());
       probePts.push(centre.multiplyScalar(1 - ease(31.5, 37, s)));
-      const C = { at: probePts.reduce((a, p) => a.addScaledVector(p, 1 / probePts.length), new T.Vector3()), d: 12 * R, yaw: -0.15, pitch: 1.12, fit: 1 };
+      const C = { at: probePts.reduce((a, p) => a.addScaledVector(p, 1 / probePts.length), new T.Vector3()), d: 12 * R, yaw: 1.2, pitch: 0.86, fit: 1 };
       for (const q of probePts) C.d = Math.max(C.d, q.distanceTo(C.at) * 2.6);
       const RI = sc.strikes ? sc.RI : sc.Rc * 3, I = at3(RI, sc.turn + Math.PI, vA);
-      const D = { at: I.clone().multiplyScalar(0.45), d: Math.max(28, RI * 3.1), yaw: -0.55 + 0.004 * (s - 50), pitch: 0.62 };
-      const E = { at: new T.Vector3(), d: Math.max(28, sc.Rc * 4.2), yaw: -0.7 + 0.035 * (s - 58), pitch: mix(0.3, 0.2, ease(58, 66, s)) };
+      const D = { at: I.clone().multiplyScalar(0.45), d: Math.max(28, RI * 3.1), yaw: 0.95 + 0.004 * (s - 50), pitch: 0.62 };
+      const E = { at: new T.Vector3(), d: Math.max(28, sc.Rc * 4.2), yaw: 0.8 + 0.035 * (s - 58), pitch: mix(0.3, 0.2, ease(58, 66, s)) };
       let v = A;
       const go = (to, w, curveK) => {
         if (w <= 0) return;
@@ -875,7 +875,7 @@
       if (!full && panel.width && panel.left > innerWidth / 2) right = panel.left;
       if (bar.height) bottom = bar.top - 16;
       const top = innerHeight < 500 ? 48 : 70;
-      free.x0 = -0.9; free.x1 = Math.max(-0.2, right / innerWidth * 2 - 1 - 0.1); free.y1 = 1 - top / innerHeight * 2 - 0.06; free.y0 = Math.min(free.y1 - 0.5, 1 - bottom / innerHeight * 2 + 0.04);
+      free.x0 = -0.8; free.x1 = Math.max(-0.2, right / innerWidth * 2 - 1 - 0.16); free.y1 = 1 - top / innerHeight * 2 - 0.06; free.y0 = Math.min(free.y1 - 0.5, 1 - bottom / innerHeight * 2 + 0.04);
     }
     const mixAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 

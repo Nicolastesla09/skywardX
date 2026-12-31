@@ -280,7 +280,7 @@
       vec3 sky = vec3(0.);
       if (!in1) {
         vec3 dir = -uE * cos(esc) + t * sin(esc);
-        sky = milky(dir) * uSky2;
+        sky = mix(milky(dir) * uSky2, vec3(.006, .0055, .005), smoothstep(.12, .6, fwidth(esc)));
       }
       o = vec4(sum + sky * pass, 1.);
     }`;
@@ -324,7 +324,7 @@
       vec2 g = cells(p * 21., uT * .5), s = cells(p * 6.5 + 3.1, uT * .17);
       float lanes = smoothstep(.02, .28, g.y - g.x), body = 1. - .45 * g.x * g.x;
       float fine = mix(1., (.42 + .72 * lanes) * body, uFine * (1. - smoothstep(.012, .04, px)));
-      float big = .84 + .32 * texture(uN, p * 1.3 + uT * .006).r + .16 * (s.y - s.x);
+      float big = .62 + .5 * texture(uN, p * 1.3 + uT * .006).r + .26 * texture(uN, p * 3.4 - uT * .008).b + .2 * (s.y - s.x);
       float spot = 0., pen = 0.;
       for (int k = 0; k < 3; k++) {
         vec3 c = normalize(k == 0 ? vec3(.62, .25, .74) : k == 1 ? vec3(.50, .34, .80) : vec3(-.7, -.28, .65));
@@ -333,7 +333,7 @@
       }
       float fac = smoothstep(.55, .72, texture(uN, q * 2.6 + .2).r) * (1. - mu) * 1.1;
       /* darker and redder towards the limb (Eddington's 0.4 + 0.6 mu) */
-      vec3 limb = vec3(1.) - vec3(.52, .66, .82) * (1. - pow(mu, .72));
+      vec3 limb = vec3(1.) - vec3(.62, .76, .9) * (1. - pow(mu, .7));
       vec3 c = vec3(1.0, .63, .26) * limb * big * fine * (1. + .5 * fac);
       c *= 1. - .45 * pen * (1. - spot) - .84 * spot;
       /* torn open, the hot inside shows and the surface breaks into long threads */
@@ -516,7 +516,7 @@
     const bodyU = (o) => U(Object.assign({ uN, uT, uLine: { value: bodyTex }, uR: { value: 0.05 }, uX: { value: X }, uA, uB, uNn, uL3, uAxis, uTorn: { value: 0 }, uAlpha: { value: 1 }, uG: { value: 1 } }, o));
     // uN names both the noise block and the number of places on the line: the body shaders need both
     const named = (src) => src.replace(/uniform sampler2D uLine; uniform int uN;/, "uniform sampler2D uLine; uniform int uNL;").replace(/uN - 1/g, "uNL - 1");
-    const starMatU = bodyU({ uGain: { value: 1.35 }, uFine: { value: 1 }, uNL: { value: NB } });
+    const starMatU = bodyU({ uGain: { value: 1.15 }, uFine: { value: 1 }, uNL: { value: NB } });
     const ball = new T.SphereGeometry(1, low ? 96 : 192, low ? 64 : 128);
     const starMesh = new T.Mesh(ball, K.mat({ uniforms: starMatU, transparent: true, vertexShader: named(BODY_V), fragmentShader: STAR_F }));
     const day = K.map("earth-day", { sizes: ["2k"], color: [30, 60, 120] }), cloud = K.map("earth-cloud", { linear: true, sizes: ["2k"] });
@@ -783,6 +783,12 @@
 
     /* the outline of the ellipsoid on the screen: v^T Q v = 1 (v in units of the glow's half size) */
     const rv = new T.Vector3(), uv = new T.Vector3(), halfV = new T.Vector3(), col = new T.Vector3();
+    const J = [1, 0, 0, 1], pj = new T.Vector3();
+    /* how the hole's bending shears a small thing at `at`: the glow about it must be sheared the same way */
+    function shear(at, h, eye) {
+      const d = pj.copy(at).sub(eye).length(), c = seen(at, eye);
+      [rv, uv].forEach((axis, i) => { const o = seen(pj.copy(at).addScaledVector(axis, h), eye).sub(c); J[i] = o.dot(rv) * d / h; J[i + 2] = o.dot(uv) * d / h; });
+    }
     function outline(cam, k, Q, half) {
       rv.setFromMatrixColumn(cam.matrixWorld, 0); uv.setFromMatrixColumn(cam.matrixWorld, 1);
       // the body is the unit ball under M: the stretch along uA, uB, uNn plus the length laid out along uAxis
@@ -791,7 +797,7 @@
         col.set(0, 0, 0);
         for (const [axis, l] of [[uA.value, uL3.value.x], [uB.value, uL3.value.y], [uNn.value, uL3.value.z]]) col.addScaledVector(axis, axis.getComponent(j) * l * k);
         col.addScaledVector(half, uAxis.value.getComponent(j));
-        const x = col.dot(rv), y = col.dot(uv); a += x * x; b += x * y; c += y * y;
+        const u = col.dot(rv), w = col.dot(uv), x = J[0] * u + J[1] * w, y = J[2] * u + J[3] * w; a += x * x; b += x * y; c += y * y;
       }
       const det = Math.max(a * c - b * b, 1e-12);
       Q.set(c / det, -b / det, a / det);
@@ -1000,6 +1006,8 @@
         coronaU.uAt.value.copy(me).sub(eye); coronaU.uS.value = glowR;
         const e0 = (NB - 1) * 4;
         halfV.set(bodyData[e0] - bodyData[0], 0, bodyData[e0 + 2] - bodyData[2]).multiplyScalar(0.5 / glowR);
+        rv.setFromMatrixColumn(cam.matrixWorld, 0); uv.setFromMatrixColumn(cam.matrixWorld, 1);
+        shear(me, Math.max(bodyR, dist * 1e-4), eye);
         outline(cam, bodyR / glowR, coronaU.uQ.value, halfV);
         coronaU.uK.value = Math.max(1 - torn, 0.4) * alpha * Math.pow(g, 1.5) * (sc.taken && g < 1 ? 0.8 : 1);
         const gc = sc.taken ? [1.3, 0.66 * g, 0.24 * g * g] : [1.3, 0.66, 0.24];

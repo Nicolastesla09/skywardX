@@ -947,7 +947,8 @@
       mark.visible = probe();
 
       const labels = [];
-      const tag = (p, text) => labels.push([eye.clone().add(seen(p, eye).multiplyScalar(10)), 0, text]);
+      /* a label is centred on its point: one near the side of the screen would be cut, so it is left out */
+      const tag = (p, text) => { const at = eye.clone().add(seen(p, eye).multiplyScalar(10)); if (Math.abs(tmpV.copy(at).project(cam).x) < 1 - 210 / innerWidth) labels.push([at, 0, text]); };
       pin.visible = false;
       let torn = 0, len = 0, disc = 0, outer = 9, inner = 3, flareK = 0, sparkK = 0, bodyShown = false, starG = 1;
 
@@ -1032,16 +1033,16 @@
           const e = cam.matrixWorld.elements;
           len = buildLine(t, s, eye, { pxw, fx: -e[8], fy: -e[9], fz: -e[10] });
           const grow = sc.gone ? ease(1.3, 3.4, long) : ease(1.5, 6, long) * 0.8;
-          for (const u of streamU) { u.uGain.value = (0.85 + 0.7 * ease(100, 900, dist)) * grow; u.uSpread.value = 0.3 + 0.55 * ease(3, 30, long); }
+          for (const u of streamU) { u.uGain.value = (0.85 + 0.7 * ease(100, 900, dist)) * grow * (planet ? 1 - 0.55 * ease(0.9, 1.3, t / sc.tfb) : 1); u.uSpread.value = 0.3 + 0.55 * ease(3, 30, long); }
         }
         /* the gas that has struck itself settles into a small hot disc */
         if (!sc.taken && sc.share > 0.002) {
           const rate = P.fallbackRate(t, sc.tfb, sc.share), peak = P.fallbackRate(sc.tfb * 1.25, sc.tfb, sc.share) || 1;
           const grown = ease(1.02, 1.55, t / sc.tfb);
-          disc = grown * Math.pow(clamp(rate / peak, 0, 1), 0.3) * Math.min(1, sc.share * 1.5);
+          disc = grown * Math.pow(clamp(rate / peak, 0, 1), 0.3) * Math.min(1, sc.share * 1.5) * (planet ? 0.3 : 1);   // a planet holds little gas: a faint disc (by eye)
           outer = mix(Math.max(sc.Rc * 2.6, sc.strikes ? sc.RI * 0.8 : sc.Rc), sc.Rc, ease(1.1, 2.0, t / sc.tfb));
           inner = sc.Rc > 1000 ? sc.Rc * 0.12 : 3;
-          flareK = ease(1.0, 1.25, t / sc.tfb) * Math.pow(clamp(rate / peak, 0, 1), 0.45) * sc.share;
+          flareK = ease(1.0, 1.25, t / sc.tfb) * Math.pow(clamp(rate / peak, 0, 1), 0.45) * sc.share * (planet ? 0.15 : 1);
           if (sc.strikes) {
             sparkK = ease(0, sc.tfb * 0.02, t - sc.tfb - sc.tI) * clamp(rate / peak, 0, 1) * 1.4;
             const I = at3(sc.RI, sc.turn + Math.PI, vA);

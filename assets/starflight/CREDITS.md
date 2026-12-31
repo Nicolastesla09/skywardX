@@ -77,3 +77,52 @@
 - The cosmic background at the edge and dead ahead at very high speed: a Gaussian sky with the right statistics, in
   false colour, contrast far stronger than real.
 - Exposure: the picture is dimmed near a bright body, as a camera would.
+
+# Low orbit over real ground (SKY-240)
+
+`assets/surface/<world>/`, cut by `tools/build-surface.py` from the files below. All are public US government or
+public-domain data. Every tile is modified from its source: resampled, recompressed, heights rounded to steps of a few
+metres. Longitudes 0 or 180 centred as each file states; all tiles count from 180° W.
+
+| World | Heights | Colour |
+|---|---|---|
+| Moon | `Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014.tif` (LRO LOLA) merged between 60° S and 60° N with `Lunar_LRO_LOLAKaguya_DEMmerge_60N60S_512ppd.tif` (LOLA and Kaguya Terrain Camera), USGS Astrogeology | `lroc_color_poles.tif`, CGI Moon Kit, NASA SVS 4720 (NASA/GSFC/Arizona State University) |
+| Mars | `Mars_MGS_MOLA_DEM_mosaic_global_463m.tif` (MGS MOLA), USGS | `Mars_Viking_MDIM21_ClrMosaic_global_232m.tif` (Viking, NASA/USGS) |
+| Mercury | `Mercury_Messenger_USGS_DEM_Global_665m_v2.tif`, USGS | `Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif` (NASA/JHUAPL/Carnegie), most of its false colour taken out |
+| Pluto | `Pluto_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif` (NASA/JHUAPL/SwRI) | `Pluto_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif` (grey), tinted with `assets/planets/pluto_2k.webp` |
+| Earth | AWS Terrain Tiles (`terrarium`; SRTM, GMTED2010, ETOPO1 and others, https://registry.opendata.aws/terrain-tiles/), sea floor left flat at sea level | Blue Marble Next Generation, `world.200408.3x21600x21600.A1`…`D2.jpg` (NASA Earth Observatory) |
+
+- Pluto: New Horizons saw part of the planet well, part poorly and part not at all. Where the files hold nothing the
+  ground is flat and a plain dark grey. Nothing is made up there.
+- Models, not data: the light on the ground (Lommel-Seeliger for bare rock), the air of Mars and Earth, the shadows of
+  the relief (computed from the heights), the faint fill in the shadows. The clouds over the Earth are the fixed picture
+  `assets/films/data/hd/earth-cloud_*.webp` with fine detail added by noise; they are not today's weather.
+- The ground does not turn under the orbit, so the same places pass again every turn.
+- Fine detail below the data is made up: small craters and rough ground, lit by the same Sun and gone where the data
+  are fine enough. Below 1,200 m on the Moon and Pluto and Enceladus, 2,000 m on Mars and Ceres, 1,800 m on Mercury,
+  1,500 m on Charon. The panel says so.
+- Also models: the colours of Mars have more contrast and more ochre than the mosaic, and its haze is thinned; the
+  Earth's haze is thinned, its city lights are broken into grains by noise, and the green line of airglow at 95 km is
+  drawn by rule.
+- One file holds four sibling tiles, `level-x/2-y/2.bin`.
+
+## Moons and Ceres
+
+USGS Astrogeology mosaics (`https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/`), whole world at 4096 px at
+most (Charon 8192):
+
+| World | Files | Low orbit |
+|---|---|---|
+| Io | `Io_Galileo_SSI_Global_Mosaic_ClrMerge_1km.tif` | no |
+| Europa | `Europa_Voyager_GalileoSSI_global_mosaic_500m.tif` | no |
+| Ganymede | `Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m.tif` | no |
+| Callisto | `Callisto_Voyager_GalileoSSI_global_mosaic_1km.tif` | no |
+| Titan | `Titan_ISS_P19658_Mosaic_Global_4km.tif` (infrared, shown faintly under an added orange haze colour) | no |
+| Enceladus | `Enceladus_Cassini_ISS_Global_Mosaic_100m_HPF.tif` (large-scale shading removed by its makers; brightened here), `enceladus_2019pm_radius.tif` | 100 km |
+| Triton | `Triton_Voyager2_ClrMosaic_GlobalFill_600m.tif` (Voyager 2 saw part of it only) | no |
+| Charon | `Charon_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif`, `Charon_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif` | 200 km |
+| Ceres | `Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif`, `Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif` (DLR, Dawn) | 150 km |
+
+Moons without measured heights have no low orbit: their maps are coarse (1 to 2 km a pixel) and would only blur.
+Positions of the moons: `app/astronomy/planet-moons.js` (a fit to JPL Horizons). Ceres: two-body orbit from JPL Horizons
+elements of 22 December 2026. Which face a moon shows: always the one towards its planet.

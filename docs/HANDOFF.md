@@ -1,5 +1,17 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## SKY-239 đến SKY-241 · Tải khi cần, quỹ đạo thấp, sao đo thật
+
+- **Gói tải (SKY-239):** tệp lớn chỉ tải khi mở tới, giữ trong kho `sky-data-v1` (không mất khi app cập nhật), kiểm bằng mã băm và kích thước. Người dùng tải trước, tạm dừng, xoá trong tab Tôi. App điện thoại không còn mang theo phim (170 → 57 MB). Đổi tệp nào trong gói thì chạy `node tools/build-packs.mjs`.
+- **Quỹ đạo thấp (SKY-240):** nút "Quỹ đạo thấp" hiện khi tàu dừng ở Mặt Trăng (100 km), Sao Hỏa, Trái Đất, Sao Thủy, Sao Diêm Vương, Enceladus, Charon, Ceres. Mặt đất là ảnh và độ cao đo thật, tải từng ô. Tốc độ và chu kỳ tính từ khối lượng. Tàu thật không rời chỗ: mỗi khung hình nó cho mượn vị trí rồi lấy lại, nên hành trình đã lưu không đổi.
+  - Đường bay cố định trên mặt đất, thiên thể không tự quay bên dưới; bảng có nói.
+  - Chi tiết nhỏ hơn số liệu (1,2 đến 2 km tuỳ nơi) là dựng thêm, bảng có nói. Mây là một ảnh cố định.
+  - Dựng lại: `tools/build-surface.py`. Bốn ô con nằm chung một tệp.
+- **Sao Gaia (SKY-241):** 2,3 triệu sao, chia thành khối lập phương lồng nhau, chỉ tải khối có sao đủ sáng từ chỗ tàu. Đủ 98 % số sao mắt thường thấy được khi cách Mặt Trời 1.000 năm ánh sáng, 81 % ở 3.000, 58 % ở 5.000; từ 3.000 trở ra sao mô hình thay dần. Sao và dải Ngân Hà chung một mức phơi sáng, dải sáng được nén (`heavens.mjs`: `spread`, `faintLimit`). Cạnh thiên thể có nắng thì sao mờ tắt bớt. Máy yếu hoặc mạng tiết kiệm chỉ dùng danh mục HYG khi ở gần Mặt Trời.
+- Mất mạng thì trang vẫn chạy: mặt đất ở mức thô, sao mô hình, phim báo cần mạng.
+- **Chưa đo trên máy thật:** tốc độ khung hình với 0,5 triệu sao và ở quỹ đạo thấp, tải ngoại tuyến trên Android. Trình duyệt giả lập không có card đồ hoạ nên không nói được điều này.
+- Kế hoạch: `docs/superpowers/plans/2026-12-31-sky-239-241-streaming.md`. Ảnh: `docs/verification/sky-240/`, `sky-241/`.
+
 ## SKY-235 đến SKY-238 · Bầu trời theo số liệu thật và tự làm mới
 
 - **Vệ tinh (SKY-236):** 53 vệ tinh, vị trí khớp JPL Horizons trong 1950–2050, lệch nhiều nhất 0,63°. Bốn vệ tinh Galileo của Sao Mộc vẫn theo Astronomy Engine. Ngoài khoảng năm đó thẻ ghi là ước tính. Dựng lại: `tools/build-moons.py`.

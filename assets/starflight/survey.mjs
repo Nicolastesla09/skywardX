@@ -49,7 +49,16 @@ export function description(body,lang) {
       Venus:t("Khí quyển CO₂ rất dày và mây axit sulfuric giữ nhiệt, khiến đây là hành tinh nóng nhất, khoảng 465 °C.","A thick CO₂ atmosphere under sulfuric acid clouds traps heat and makes it the hottest planet, about 465 °C."),
       Uranus:t("Hành tinh băng khổng lồ có trục quay nghiêng khoảng 98°, gần như nằm lăn trên quỹ đạo.","An ice giant whose axis is tilted by about 98°, so it rolls along its orbit on its side."),
       Neptune:t("Hành tinh xa Mặt Trời nhất, một hành tinh băng khổng lồ màu xanh với những cơn gió mạnh nhất Hệ Mặt Trời.","The farthest planet from the Sun, a blue ice giant with the strongest winds in the Solar System."),
-      Pluto:t("Hành tinh lùn ở vành đai Kuiper. Tàu New Horizons bay qua năm 2015 và thấy những đồng bằng băng nitơ.","A dwarf planet of the Kuiper belt. New Horizons flew past in 2015 and found plains of nitrogen ice.")
+      Pluto:t("Hành tinh lùn ở vành đai Kuiper. Tàu New Horizons bay qua năm 2015 và thấy những đồng bằng băng nitơ.","A dwarf planet of the Kuiper belt. New Horizons flew past in 2015 and found plains of nitrogen ice."),
+      Io:t("Vệ tinh của Sao Mộc, nơi núi lửa hoạt động mạnh nhất Hệ Mặt Trời.","A moon of Jupiter, the most volcanic body in the Solar System."),
+      Europa:t("Vệ tinh của Sao Mộc, vỏ băng nứt nẻ phủ trên một đại dương.","A moon of Jupiter: a cracked shell of ice over an ocean."),
+      Ganymede:t("Vệ tinh của Sao Mộc, lớn nhất Hệ Mặt Trời, có từ trường riêng.","A moon of Jupiter, the largest in the Solar System, with a magnetic field of its own."),
+      Callisto:t("Vệ tinh của Sao Mộc, mặt băng và đá cổ dày đặc hố va chạm.","A moon of Jupiter with an ancient, heavily cratered face of ice and rock."),
+      Titan:t("Vệ tinh của Sao Thổ, khí quyển nitơ dày đặc sương mù, có hồ methane. Mặt đất chỉ thấy được qua tia hồng ngoại và radar.","A moon of Saturn with a thick hazy air of nitrogen and lakes of methane. Its ground shows only in infrared and radar."),
+      Enceladus:t("Vệ tinh băng của Sao Thổ, phun hơi nước từ gần cực nam.","An icy moon of Saturn that vents water from near its south pole."),
+      Triton:t("Vệ tinh lớn của Sao Hải Vương, quay ngược. Voyager 2 bay qua năm 1989 và chỉ thấy một phần.","Neptune's large moon, orbiting backwards. Voyager 2 passed in 1989 and saw only part of it."),
+      Charon:t("Vệ tinh lớn nhất của Sao Diêm Vương, to bằng nửa nó.","Pluto's largest moon, half its size."),
+      Ceres:t("Hành tinh lùn lớn nhất vành đai tiểu hành tinh. Tàu Dawn khảo sát năm 2015 đến 2018.","The largest body of the asteroid belt, a dwarf planet. The Dawn spacecraft surveyed it in 2015 to 2018.")
     };
     return info[body.id]||t("Thiên thể thuộc Hệ Mặt Trời.","Solar System world.");
   }

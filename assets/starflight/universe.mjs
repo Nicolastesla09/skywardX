@@ -124,7 +124,7 @@ export async function universe(canvas, ship, low, warn) {
 
   const offset = new T.Vector3();
   let cover = 0, override = null, held = null;
-  const api = { film, draw, resize, ready, view: "true" };
+  const api = { film, draw, resize, ready, view: "true", worlds, tier, low: null };
 
   function draw(time, wide = 0, look) {
     r.info.reset();
@@ -136,16 +136,27 @@ export async function universe(canvas, ship, low, warn) {
     cam.fov = (innerWidth < innerHeight ? 79 : 59) + wide;
     cam.near = .003; cam.far = 35000;
     cam.updateProjectionMatrix();
+    // SKY-240: in low orbit the ship lends its place and heading to the picture, and takes them back after it
+    const low = api.low, ms = held?.date ?? Date.now();
+    if (low?.on) {
+      low.borrow(ms, cam.fov);
+      cam.quaternion.copy(ship.orientation);
+      if (look) cam.quaternion.multiply(look);
+    }
     const fade = nebula(f.beta);
     cam.updateMatrixWorld();
     const light = 1 / (1 + 2.8 * cover);
-    cover = worlds.update(ship, cam, f, film.W, film.H, held?.date ?? Date.now(), time);
+    cover = worlds.update(ship, cam, f, film.W, film.H, ms, time);
+    if (low?.on) { low.draw(cam); cover = low.cover ?? cover; }
     if (worlds.holeWeight > .002) takeCube(time);
     heavens.update(ship, cam, f, 1 / (1 + 2.8 * cover), film.H);
     heavens.prepare(cam, film.W, film.H);
     along();
-    scene.expo = 1 + .12 * fade;
+    scene.expo = (1 + .12 * fade) * (low?.on ? low.expo : 1);
+    // the ground moves under a camera that the gathering believes to be still: gathered frames would smear it
+    if (low?.on) film.reset();
     film.draw(scene, time);
+    low?.giveBack();
     drawn++;
     return light;
   }

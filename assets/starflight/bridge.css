@@ -273,6 +273,16 @@ aside {grid-area:list;display:grid;grid-template-columns:auto minmax(0,1fr);grid
   #fiction {font-size:10px}
 }
 
+/* SKY-244: this trip. The drawing takes the whole chart; the clocks and the hours lie under it. */
+#atlas.trip[open] {grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "chart" "info";grid-template-rows:auto minmax(0,1fr) auto}
+#atlas.trip :is(#chartList,#more,#route,aside) {display:none}
+#atlas.trip #chart {cursor:default}
+#tripInfo {grid-area:info;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 14px;font-size:14px;line-height:1.35;padding:2px 4px}
+#tripInfo small {color:#9fc3d2;white-space:normal}
+#tripInfo span {display:block;font-variant-numeric:tabular-nums}
+@media(max-width:640px) { #tripInfo {grid-template-columns:1fr 1fr;font-size:13px} #tripInfo small {font-size:12px} }
+@media(max-height:500px) { #tripInfo {grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px} }
+
 /* Under way: something quiet to look at for a long time. */
 #watch {position:fixed;left:var(--pad);bottom:calc(var(--foot) + 62px);width:min(380px,calc(100vw - 2*var(--pad)));
   max-height:calc(100dvh - var(--foot) - 140px);overflow:auto;background:#06101ad9;border:1px solid var(--edge);border-radius:16px;padding:10px 12px}

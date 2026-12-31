@@ -845,8 +845,8 @@ async function boot(){
     last=now;
     if(document.hidden){requestAnimationFrame(frame);return}
     if($("atlas").open||$("settings").open||$("voyageLog").open){
-      // The road does not wait for a closed chart.
-      if(long()){
+      // The road does not wait for a closed chart; on the chart you watch the ship move.
+      if(long()||(ship.course&&$("atlas").open)){
         const length=ship.course.length, reached=ship.step(Math.max(.001,Math.min(.1,elapsed)),{},Date.now());
         if(reached)arrived(reached,length);
       }

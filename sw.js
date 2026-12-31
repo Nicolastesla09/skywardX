@@ -150,6 +150,7 @@ const CORE_ASSETS = [
   "./app/first-run.js",
   "./app/news.js",
   "./app/core/live-data.js",
+  "./app/core/packs.js",
   "./app/ui/close-passes.js",
   "./app/notify.js",
   "./app/time-jump.js",

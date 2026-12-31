@@ -6256,13 +6256,21 @@ const meets = (page, a, b) => page.evaluate(([a, b]) => {
   return p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
 }, [a, b]);
 
-// The quiet view comes back by itself after some idle seconds, and a slow machine may see that before its tap lands:
-// wake the cockpit and tap, until the tap has landed.
-const tapAwake = async (page, sel, ms) => {
-  for (let i = 0; ; i++) {
+// The quiet view comes back by itself after some idle seconds. page.tap waits for several frames first, which a machine
+// drawing without a graphics card may not manage in that time: wake the cockpit and touch the screen where the button is.
+const tapAwake = async (page, sel) => {
+  await page.evaluate((sel) => { window.__landed = false; document.querySelector(sel).addEventListener("click", () => { window.__landed = true; }, { once: true }); }, sel);
+  for (let i = 0; i < 20; i++) {
     await page.keyboard.press("Shift");
-    try { return await page.tap(sel, { timeout: ms }); } catch (e) { if (i > 40 || e.name !== "TimeoutError") throw e; }
+    const at = await page.evaluate((sel) => {
+      const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return el.contains(document.elementFromPoint(x, y)) ? [x, y] : null;
+    }, sel);
+    if (at) await page.touchscreen.tap(at[0], at[1]);
+    if (await page.evaluate(() => window.__landed)) return;
+    await page.waitForTimeout(250);
   }
+  throw Error("no touch reached " + sel);
 };
 
 test("SKY-234: the watch fades everything but one line, comes back at a touch, and faces the goal while braking", { skip, timeout: 900000 }, async () => {
@@ -6295,7 +6303,7 @@ test("SKY-234: the watch fades everything but one line, comes back at a touch, a
       await page.waitForSelector("footer", { state: "hidden" });   // five seconds later
       await page.mouse.click(width / 2, height / 3);
       await page.waitForSelector("footer", { state: "visible" });
-      await tapAwake(page, "#observe", 4500);
+      await tapAwake(page, "#observe");
       assert.equal(await watching234(page), false, at);
       assert.ok((await v.saved()).course, at);
       // braking: the ship flies tail first
@@ -6335,12 +6343,12 @@ test("SKY-234: the watch begins by itself, ends at any input, and a watching dev
     assert.equal(await page.isVisible("#leave"), false);
     await page.waitForSelector("footer", { state: "visible" });
     // never over a dialog
-    await tapAwake(page, "#logButton", 7500);
+    await tapAwake(page, "#logButton");
     await page.waitForTimeout(10000);
     assert.equal(await watching234(page), false);
     await page.click("#voyageLog .close");
     // switched off in the settings
-    await tapAwake(page, "#options", 7500);
+    await tapAwake(page, "#options");
     await page.tap("#autoWatch");
     await page.click("#settings .close");
     await page.waitForTimeout(10000);

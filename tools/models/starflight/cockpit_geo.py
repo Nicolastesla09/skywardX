@@ -11,11 +11,11 @@ FRAME, GASKET, LINING, GRAPHITE, CLOTH, ALLOY, BLUE, AMBER, HATCH, LABEL, KEYCAP
 DECALS = (LABEL, ENGRAVE)                                   # drawn blended, after everything else
 # colour of each as light meets it (linear), roughness, metalness, detail map (0 paint, 1 weave, 2 brushed), its strength
 MATS = [
-    ((.022, .024, .028), .44, .45, 0, .55),                 # FRAME    black anodised
+    ((.036, .039, .045), .42, .50, 0, .55),                 # FRAME    black anodised
     ((.008, .008, .009), .70, .00, 0, .35),                 # GASKET
-    ((.58, .54, .47), .72, .00, 1, .45),                    # LINING   warm white composite cloth
-    ((.040, .045, .053), .55, .10, 0, .80),                 # GRAPHITE console paint
-    ((.016, .016, .018), .93, .00, 1, 1.0),                 # CLOTH    glareshield
+    ((.52, .485, .42), .74, .00, 1, .55),                  # LINING   warm white composite cloth
+    ((.055, .061, .071), .52, .10, 0, .45),                 # GRAPHITE console paint
+    ((.022, .022, .024), .93, .00, 1, 1.0),                 # CLOTH    glareshield
     ((.46, .46, .45), .34, 1.0, 2, .60),                    # ALLOY
     ((.018, .085, .25), .34, .75, 2, .35),                  # BLUE     handrails
     ((.72, .33, .020), .46, .00, 0, .50),                   # AMBER
@@ -86,6 +86,10 @@ label("fire", "BÌNH CỨU HỎA\nFIRE EXTINGUISHER", 110, 32, "amber")
 label("hatch", "CỬA KHOANG · HATCH\nKIỂM ÁP TRƯỚC KHI MỞ", 170, 44)
 label("stow", "TỦ CẤT · STOWAGE", 100, 18)
 label("kit", "Y TẾ · MEDICAL", 90, 18)
+label("food", "LƯƠNG THỰC · FOOD", 82, 14)
+label("tools", "DỤNG CỤ · TOOLS", 82, 14)
+label("clothes", "ÁO QUẦN · CLOTHES", 82, 14)
+label("cables", "DÂY CÁP · CABLES", 82, 14)
 label("hand", "TAY VỊN · HANDHOLD", 90, 11)
 label("cover", "CHE ỐNG ÁP · LINE COVER", 96, 12)
 label("panelA", "A1", 18, 11)
@@ -284,6 +288,62 @@ class Ship:
             for i, (a, b) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
                 s.screw(g, np.asarray(c, float) + r * a * (w / 2 - inset) + u * b * (h / 2 - inset), n, r=.0038, ang=30 + 47 * i)
 
+    def quilt(s, g, c, F, w, h, d=.014, puff=.011, cell=.125, mat=LINING):
+        """a padded cover: rows of soft cushions between sewn seams, its edges rolled under"""
+        r, u, n = F[:, 0], F[:, 1], F[:, 2]
+        c = np.asarray(c, float)
+        nx, ny = max(1, int(round(w / cell))), max(1, int(round(h / cell)))
+        cw, ch = w / nx, h / ny
+        k = g.seg(10, 4)
+
+        def height(x, y):
+            edge = min(1.0, max(0.0, min(w / 2 - abs(x), h / 2 - abs(y)) / .022))
+            roll = math.sqrt(max(0.0, 1 - (1 - edge) ** 2))
+            p = abs(math.sin(math.pi * (x + w / 2) / cw) * math.sin(math.pi * (y + h / 2) / ch))
+            return roll * (d + puff * p ** .38)
+
+        for i in range(nx):
+            for j in range(ny):
+                # closer lines near the seams, where the cloth turns
+                t = .5 - .5 * np.cos(np.linspace(0, math.pi, k + 1))
+                xs = -w / 2 + (i + t) * cw
+                ys = -h / 2 + (j + t) * ch
+                P = np.zeros((len(xs), len(ys), 3))
+                N = np.zeros_like(P)
+                for a, x in enumerate(xs):
+                    for b, y in enumerate(ys):
+                        e = .0016
+                        xc = min(max(x, -w / 2 + i * cw + e), -w / 2 + (i + 1) * cw - e)
+                        yc = min(max(y, -h / 2 + j * ch + e), -h / 2 + (j + 1) * ch - e)
+                        dx = (height(xc + e, yc) - height(xc - e, yc)) / (2 * e)
+                        dy = (height(xc, yc + e) - height(xc, yc - e)) / (2 * e)
+                        P[a, b] = c + r * x + u * y + n * height(x, y)
+                        N[a, b] = unit(n - r * max(-4, min(4, dx)) - u * max(-4, min(4, dy)))
+                g.grid(P, N, mat, dens=.55)
+
+    def seam(s, g, c, F, w, h, radius=.016, mat=THREAD, thick=.0014):
+        """a sewn line set in from the edge of a soft panel"""
+        loop, _ = round_poly(rect(w, h), radius, seg=g.seg(4, 2))
+        pts = [np.asarray(c, float) + F[:, 0] * x + F[:, 1] * y for x, y in loop]
+        g.tube(pts + pts[:1], thick, mat, n=5, smooth=False, dens=.15)
+
+    def bag(s, g, c, F, w, h, d, name=None):
+        """a soft stowage bag held to the wall by two webbing straps"""
+        r, u, n = F[:, 0], F[:, 1], F[:, 2]
+        c = np.asarray(c, float)
+        at = lambda a, b, e: c + r * a + u * b + n * e
+        g.box(at(0, 0, d / 2), (w, h, d), WHITE, r=min(d * .48, .028), R=F, seg=4, dens=.8)
+        s.seam(g, at(0, 0, d + .0008), F, w - .044, h - .044, radius=.02, mat=GASKET, thick=.0022)
+        for a in (-.27, .27):
+            g.box(at(a * w, 0, d + .0012), (.022, h - .012, .0022), CABLE, r=.0008, R=F, seg=1, dens=.4)
+            for b in (-1, 1):
+                g.box(at(a * w, b * (h / 2 - .004), d / 2), (.022, .004, d * .7), CABLE, r=.001, R=F, seg=1, dens=.2)
+                g.box(at(a * w, b * (h / 2 + .012), .006), (.034, .018, .008), ALLOY, r=.003, R=F, seg=1, dens=.3)
+            g.box(at(a * w, -h * .2, d + .004), (.028, .020, .006), ALLOY, r=.002, R=F, seg=1, wear=.4, dens=.3)
+        if name:
+            s.plate(g, at(0, h * .17, d + .002), F, .085, .030, VELCRO, depth=.003, radius=.002, screws=False, dens=.6)
+            s.text(g, name, at(0, h * .17, d + .0026), F)
+
     # ------------------------------------------------------------------------------------------ the whole ship
     def build(s):
         s.windows()
@@ -372,18 +432,18 @@ class Ship:
     # the hood over the instruments: matt cloth, a stitched seam, a lamp hidden under its lip
     def glare_line(s, x):
         k = (abs(x) / .64) ** 4
-        return -.742 + .085 * k
+        return -.742 + .048 * k
 
     def glareshield(s):
         g = s.pen("main")
-        xs = np.linspace(-.645, .645, g.seg(96, 40))
+        xs = np.linspace(-.638, .638, g.seg(96, 40))
         # cross-section as (dz from the lip, y): a thin crisp lip and a top that shows a sliver of cloth
         prof = [(-.050, -.1415), (-.012, -.1415), (-.003, -.1395), (.0010, -.1345), (.0006, -.1275), (-.004, -.1228), (-.012, -.1212),
                 (-.040, -.1188), (-.044, -.1218), (-.048, -.1183), (-.11, -.1150), (-.20, -.1190), (-.30, -.140), (-.33, -.176)]
         pts = []
         for x in xs:
             zl = s.glare_line(x)
-            drop = .012 * max(0, (abs(x) - .5) / .145) ** 2
+            drop = .045 * max(0, (abs(x) - .52) / .118) ** 2
             pts.append([V(x, y - drop, max(zl + dz, -1.075) if dz > -.3 else -1.075) for dz, y in prof])
         P = np.array(pts).transpose(1, 0, 2)                # (profile, x, 3)
         dv = np.gradient(P, axis=0)
@@ -398,19 +458,19 @@ class Ship:
         if s.fine:
             for k, off in enumerate(np.arange(-.63, .63, .0085)):
                 zl = s.glare_line(off)
-                drop = .012 * max(0, (abs(off) - .5) / .145) ** 2
+                drop = .045 * max(0, (abs(off) - .52) / .118) ** 2
                 for zz, yy in ((-.0370, -.1185), (-.0515, -.1180)):
                     g.box(V(off, yy - drop + .0004, zl + zz), (.0055, .0011, .0013), THREAD, r=.0005, seg=1, skip=("-y",), dens=.2)
         # piping under the lip
-        g.tube([V(x, -.1405 - .012 * max(0, (abs(x) - .5) / .145) ** 2, s.glare_line(x) - .006) for x in np.linspace(-.64, .64, 17)], .0026, GASKET,
+        g.tube([V(x, -.1405 - .045 * max(0, (abs(x) - .52) / .118) ** 2, s.glare_line(x) - .006) for x in np.linspace(-.64, .64, 17)], .0026, GASKET,
                n=8, samples=g.seg(80, 30))
         # the lamp under the lip (hidden from the eye, lights the instruments)
         for x in (-.36, 0, .36):
-            z = s.glare_line(x) - .045
+            z = s.glare_line(x) - .016
             g.box(V(x, -.1438, z), (.27, .004, .016), ALLOY, r=.0012, seg=1, skip=("+y",), dens=.4)
             g.quad(V(x - .125, -.146, z - .005), V(x + .125, -.146, z - .005), V(x + .125, -.146, z + .005), V(x - .125, -.146, z + .005),
                    LAMP, n=(0, -1, 0), dens=.3)
-            s.lamps.append(dict(p=V(x, -.147, z), n=V(0, -1, 0), w=.25, h=.012, power=.55, spec=False))
+            s.lamps.append(dict(p=V(x, -.147, z), n=V(0, -1, -.45), w=.25, h=.012, power=1.3, spec=False))
 
     # the instrument panel: three plates tilted to the eye
     TILT = 17.0
@@ -427,33 +487,33 @@ class Ship:
         g = s.pen("main")
         F = s.PF()
         for u0, u1, name in ((-.625, -.447, "panelA"), (-.443, .443, "panelB"), (.447, .625, "panelC")):
-            c = s.pp((u0 + u1) / 2, -.021)
-            s.plate(g, c, F, u1 - u0, .258, GRAPHITE, depth=.022, radius=.009, screws=False, dens=1.4)
+            c = s.pp((u0 + u1) / 2, -.027)
+            s.plate(g, c, F, u1 - u0, .270, GRAPHITE, depth=.022, radius=.009, screws=False, dens=1.4)
             for a in (u0 + .011, u1 - .011):
-                for b in (-.137, .010):
+                for b in (-.149, .016):
                     s.screw(g, s.pp(a, b), F[:, 2], r=.0046, ang=35 + 90 * (a > 0) + 40 * (b > 0))
         # a dark tray behind, closing the seams
-        g.box(s.pp(0, -.02, -.035), (1.27, .29, .012), RECESS, r=.002, R=F, seg=1, dens=.2)
+        g.box(s.pp(0, -.027, -.035), (1.27, .30, .012), RECESS, r=.002, R=F, seg=1, dens=.2)
 
         # switch row under the units
         def row(u, v, items, name, hatch=False):
             w = .040 * len(items) + .010
-            s.plate(g, s.pp(u, v, .004), F, w, .058, HATCH if hatch else KEYCAP, depth=.006, radius=.005, screws=False)
+            s.plate(g, s.pp(u, v, .004), F, w, .056, HATCH if hatch else KEYCAP, depth=.006, radius=.005, screws=False)
             if hatch:
                 s.plate(g, s.pp(u, v, .0052), F, w - .012, .046, KEYCAP, depth=.002, radius=.003, screws=False)
             for i, kind in enumerate(items):
-                p = s.pp(u + (i - (len(items) - 1) / 2) * .040, v - .002, .0055 if hatch else .004)
+                p = s.pp(u + (i - (len(items) - 1) / 2) * .040, v + .006, .0055 if hatch else .004)
                 if kind == "k":
                     s.knob(g, p, F[:, 2], r=.0115, mark=-60 + 55 * i)
                 else:
                     s.toggle(g, p, F, up=kind == "u")
-            s.text(g, name, s.pp(u, v + .0365, .0012), F, scale=.95)
-        row(-.362, -.116, "uud", "power")
-        row(-.232, -.116, "dk", "air", False)
-        row(-.090, -.116, "uuu", "att")
-        row(.058, -.116, "dud", "dock", True)
-        row(.232, -.116, "ku", "radio")
-        row(.362, -.116, "duu", "lights")
+            s.text(g, name, s.pp(u, v - .0195, .0064 if hatch else .0048), F, scale=.9)
+        row(-.362, -.126, "uud", "power")
+        row(-.232, -.126, "dk", "air", False)
+        row(-.090, -.126, "uuu", "att")
+        row(.058, -.126, "dud", "dock", True)
+        row(.232, -.126, "ku", "radio")
+        row(.362, -.126, "duu", "lights")
 
         # the narrow strips between the units: a lit key, two switches, a knob
         for side, key, tag in ((-1, "map", TAG_MAP), (1, "log", TAG_LOG)):
@@ -469,7 +529,7 @@ class Ship:
                             s.pp(u + e * .0135, v + .014, .005)], .0017, ALLOY, n=8, smooth=False, wear=.6, dens=.4)
             s.led(g, s.pp(u, -.042, .005), F[:, 2], LED_GREEN if side < 0 else LED_AMBER)
             s.knob(g, s.pp(u, -.072, .005), F[:, 2], r=.0105, mark=side * 35)
-            s.hit[key + "Key"] = s.box_hit(p, F, .040, .034, .02)
+            s.hit[key + "Key"] = s.box_hit(p - F[:, 1] * .010, F, .052, .056, .02)
 
     def box_hit(s, c, F, w, h, d):
         return dict(c=[float(x) for x in c], r=[float(x) for x in F[:, 0]], u=[float(x) for x in F[:, 1]], n=[float(x) for x in F[:, 2]],
@@ -478,13 +538,13 @@ class Ship:
     # ------------------------------------------------------------------------------------------ display units
     def units_(s):
         F = s.PF()
-        spec = dict(L=(-.3255, .205, .170, 9.0), C=(0.0, .290, .170, 0.0), R=(.3255, .205, .170, -9.0))
+        spec = dict(L=(-.3255, .205, .160, 9.0), C=(0.0, .290, .160, 0.0), R=(.3255, .205, .160, -9.0))
         for nr, (name, (u, w, h, yaw)) in enumerate(spec.items(), 1):
             g = s.pen("unit" + name)
             R = np.eye(3)
             # local coords: screen in the plane z = 0, facing +z
-            W, H = w + .038, h + .040
-            cy = -.003
+            W, H = w + .038, h + .032
+            cy = -.002
             outer, oo = round_poly(rect(W, H, 0, cy), .010, seg=g.seg(8, 3))
             inner, io = round_poly(rect(w + .006, h + .006), .004, seg=g.seg(8, 3))
             O = V(0, 0, 0)
@@ -511,10 +571,10 @@ class Ship:
             for a in (-1, 1):
                 for b in (-1, 1):
                     s.screw(g, V(a * (W / 2 - .0085), cy + b * (H / 2 - .0085), .009), V(0, 0, 1), r=.0030, ang=20 + 70 * a + 25 * b)
-            s.text(g, "unit%d" % nr, V(W / 2 - .033, h / 2 + .0095, .009), I, scale=.82)
-            s.led(g, V(-W / 2 + .032, h / 2 + .0095, .009), V(0, 0, 1), LED_GREEN, r=.0022)
+            s.text(g, "unit%d" % nr, V(W / 2 - .033, h / 2 + .0085, .009), I, scale=.7)
+            s.led(g, V(-W / 2 + .032, h / 2 + .0085, .009), V(0, 0, 1), LED_GREEN, r=.0022)
             # where it sits
-            pos = s.pp(u, .002, .024)
+            pos = s.pp(u, .006, .024)
             M = F @ rot((0, 1, 0), yaw)
             s.units[name] = dict(pos=[float(x) for x in pos], R=M, w=w, h=h)
         # stand-offs from the panel to the units (stay with the panel)
@@ -534,7 +594,7 @@ class Ship:
         g.slab(loop, out, (C(0, 0, .030), r, u, n), .032, FRAME, bevel=.006, dens=1.6, wear=.12)
         # the gate: a bare plate with its slot and five notches
         loop, out = round_poly(rect(.046, .178), .008, seg=g.seg(5, 3))
-        g.slab(loop, out, (C(.004, 0, .033), r, u, n), .004, ALLOY, bevel=.0012, dens=1.6)
+        g.slab(loop, out, (C(.004, 0, .033), r, u, n), .004, KEYCAP, bevel=.0012, dens=1.6, wear=.35)
         slot = [(-.0055, -.076), (.0055, -.076)]
         notch = []
         for i in range(5):
@@ -542,6 +602,7 @@ class Ship:
             notch += [(.0055, y - .006), (.0135, y - .0035), (.0135, y + .0035), (.0055, y + .006)]
         slot += notch + [(.0055, .076), (-.0055, .076)]
         g.poly([C(.004 + x, y, .0333) for x, y in slot], n, RECESS, dens=.4)
+        g.tube([C(.004 + x, y, .0336) for x, y in slot + slot[:1]], .0011, ALLOY, n=6, smooth=False, wear=.5, dens=.3)
         for i in range(5):
             y = -.066 + i * .033
             s.text(g, "g%d" % i, C(-.0135, y, .0334), F, scale=.95)
@@ -715,14 +776,21 @@ class Ship:
                (0, 1, 0), DECK, dens=.35)
 
         def pad(c, F, w, h, d=.022, mat=LINING, screws=True, **kw):
-            s.plate(g, c + F[:, 2] * d, F, w, h, mat, depth=d + .002, radius=.022, bevel=.010, screws=screws, inset=.022, **kw)
+            s.plate(g, c + F[:, 2] * d, F, w, h, mat, depth=d + .002, radius=.022, bevel=.010, screws=screws, inset=.026, **kw)
+            if s.fine:
+                s.seam(g, c + F[:, 2] * (d + .0006), F, w - .085, h - .085)
 
         # ceiling: two rows of pads, a lamp strip on each side of the middle
         Fc = np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)
-        zs = [(zend + .012, -.19), (-.175, .33), (.345, back - .012)]
-        for z0, z1 in zs:
-            for x0, x1 in ((-W + .012, -.60), (-.455, .455), (.60, W - .012)):
-                pad(V((x0 + x1) / 2, yend, (z0 + z1) / 2), Fc, x1 - x0, z1 - z0, dens=.55)
+        zs = [(zend + .012, -.186), (-.180, .336), (.342, back - .012)]
+        for iz, (z0, z1) in enumerate(zs):
+            for x0, x1 in ((-W + .012, -.595), (-.460, .460), (.595, W - .012)):
+                c = V((x0 + x1) / 2, yend, (z0 + z1) / 2)
+                if x0 < 0 < x1 and iz < 2:
+                    for k, xx in enumerate((-.232, .232)):
+                        s.quilt(g, V(xx, yend, (z0 + z1) / 2), Fc, .452, z1 - z0, cell=.14)
+                else:
+                    pad(c, Fc, x1 - x0, z1 - z0, dens=.55)
         for side in (-1, 1):
             x = .528 * side
             g.box(V(x, yend - .014, .02), (.12, .028, .72), FRAME, r=.008, seg=2, dens=.3)
@@ -742,18 +810,31 @@ class Ship:
             F = frame((-side, 0, 0))
             X = W * side
             # z cells from front to back, y cells
-            for z0, z1 in ((zend + .012, -.205), (-.19, .33), (.345, back - .012)):
-                for y0, y1 in ((floor + .012, -.42), (-.405, .23), (.245, yend - .012)):
-                    pad(V(X, (y0 + y1) / 2, (z0 + z1) / 2), F, z1 - z0, y1 - y0, dens=.5)
+            for iz, (z0, z1) in enumerate(((zend + .012, -.200), (-.194, .336), (.342, back - .012))):
+                for iy, (y0, y1) in enumerate(((floor + .012, -.416), (-.410, .236), (.242, yend - .012))):
+                    c = V(X, (y0 + y1) / 2, (z0 + z1) / 2)
+                    if iy == 2 and iz < 2:
+                        s.quilt(g, c, F, z1 - z0, y1 - y0, cell=.13)
+                    else:
+                        pad(c, F, z1 - z0, y1 - y0, dens=.5)
             d = .024
             at = lambda y, z, e=0.0: V(X - side * (d + e), y, z)
             # stowage lockers with their latches
-            for y in (-.20, .06):
+            for y in (-.20, .06) if side > 0 else ():
                 s.plate(g, at(y, -.45, .010), F, .30, .22, LINING, depth=.012, radius=.012, screws=False, dens=.8)
                 g.box(at(y + .06, -.45, .016), (.014, .022, .07), ALLOY, r=.004, seg=2, wear=.5)
                 for z in (-.57, -.33):
                     s.screw(g, at(y - .085, z, .010), V(-side, 0, 0), r=.0045, ang=50)
-            s.text(g, "stow" if side < 0 else "kit", at(-.19, -.45, .011), F)
+            s.text(g, "stow" if side < 0 else "kit", at(.19 if side < 0 else -.19, -.45, .011), F)
+            # soft bags strapped on, velcro squares where small things are stuck
+            if side < 0:
+                s.bag(g, at(-.18, -.45, -.001), F, .31, .23, .090, "food")
+                s.bag(g, at(.07, -.47, -.001), F, .25, .19, .070, "clothes")
+            else:
+                s.bag(g, at(-.19, -.06, -.001), F, .26, .22, .075, "tools")
+                s.bag(g, at(.08, -.09, -.001), F, .21, .18, .060, "cables")
+            for y, z, a, b in ((.20, -.66, .07, .035), (.17, -.55, .035, .035), (-.33, -.22, .11, .025), (.30, -.10, .05, .03), (-.34, -.66, .05, .025)):
+                s.plate(g, at(y, z, .002), F, a, b, VELCRO, depth=.004, radius=.002, screws=False, dens=.4)
             # a louvred air vent
             s.plate(g, at(-.60, -.40, .006), F, .32, .20, ALLOY, depth=.01, radius=.012, dens=.5)
             for j in range(8):

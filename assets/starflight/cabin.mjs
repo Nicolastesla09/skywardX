@@ -215,7 +215,7 @@ export function cockpit() {
       uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Vector3() },
       uMatC: { value: pad(head.mats.map(m => new T.Vector4(...m.c, m.r)), S.MATS_MAX) },
       uMatP: { value: pad(head.mats.map(m => new T.Vector4(m.m, m.d, m.s, 0)), S.MATS_MAX) },
-      uLed: { value: new Array(S.LEDS).fill(0) }, uHover: { value: 0 }, uBack: { value: .06 }, uTime: { value: 0 },
+      uLed: { value: new Array(S.LEDS).fill(0) }, uHover: { value: 0 }, uBack: { value: .13 }, uTime: { value: 0 },
       uLampP: { value: lamps.map(l => new T.Vector3(...l.p)) }, uLampN: { value: lamps.map(l => new T.Vector3(...l.n)) },
       uLampS: { value: lamps.map(l => l.w * l.h * (l.power ? 1 : 0)) },
       uPaneO: { value: panes.map(p => new T.Vector3(...p.O)) }, uPaneR: { value: panes.map(p => new T.Vector3(...p.r)) },
@@ -455,32 +455,35 @@ export function cockpit() {
     const planet = light?.planet || DEFAULT.planet;
     planetDir.copy(planet.dir || DEFAULT.planet.dir).normalize();
     const colour = planet.color || DEFAULT.planet.color, k = Math.max(0, planet.k ?? 0);
+    // what a planet throws in is far paler than it looks from here: half its colour is taken out
     const linear = colour.map(c => Math.pow(Math.max(0, c), 2.2));
+    const grey = .25 * linear[0] + .65 * linear[1] + .10 * linear[2];
+    for (let i = 0; i < 3; i++) linear[i] += (grey - linear[i]) * .5;
     u.uSunDir.value.copy(sunDir);
-    u.uSunCol.value.set(1, .955, .89).multiplyScalar(3.1 * Math.min(1.4, sunK));
+    u.uSunCol.value.set(1, .955, .89).multiplyScalar(4.2 * Math.min(1.4, sunK));
     const bounce = [0, 0, 0, 0];
     built.head.panes.forEach(p => {
       const i = PANES.indexOf(p.name);
       out.set(-p.n[0], -p.n[1], -p.n[2]);
       const facing = Math.pow(Math.max(0, .42 + .58 * planetDir.dot(out)), 1.6) + .04;
       const haze = .025 * sunK * Math.max(0, sunDir.dot(out));
-      u.uSky.value[i].set(linear[0], linear[1], linear[2]).multiplyScalar(11 * k * facing)
+      u.uSky.value[i].set(linear[0], linear[1], linear[2]).multiplyScalar(7.5 * k * facing)
         .add(out.set(.030 + haze * 4, .036 + haze * 4, .055 + haze * 4));
       out.set(-p.n[0], -p.n[1], -p.n[2]);
       bounce[i] = Math.max(0, sunDir.dot(out));
     });
     u.uBounceW.value.set(...bounce);
-    u.uBounce.value.set(1, .93, .84).multiplyScalar(.55 * sunK);
+    u.uBounce.value.set(1, .93, .84).multiplyScalar(.8 * sunK);
     // the lamps are turned down when it is dark outside, so that the eyes keep the stars
     const bright = Math.min(1, k * 1.1 + sunK * .45);
-    const lamp = 1.7 + 1.1 * bright;
+    const lamp = 2.5 + 1.5 * bright;
     u.uGlow.value.set(1, .735, .47).multiplyScalar(.55 + .45 * bright);
     u.uLampCol.value.set(1, .735, .47).multiplyScalar(lamp);
     if (warp > 0) {
       u.uLampCol.value.lerp(out.set(.36, .52, 1).multiplyScalar(lamp * 1.9), Math.min(1, warp));
       u.uGlow.value.lerp(out.set(.36, .52, 1), Math.min(1, warp));
     }
-    u.uScreenCol.value.set(.20, .36, .50).multiplyScalar(.5);
+    u.uScreenCol.value.set(.20, .36, .50).multiplyScalar(.9);
     u.uAmbient.value.set(.0085, .0095, .012);
     for (const part of Object.values(built.unitParts)) part.uniforms.uPlanet.value.set(linear[0], linear[1], linear[2]).multiplyScalar(k);
     built.sunK = sunK;

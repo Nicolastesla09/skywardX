@@ -189,7 +189,7 @@ void main(){
     vec3 Fs = F0 + (1. - F0) * pow(1. - max(dot(V, H), 0.), 5.);
     col += uSunCol * sun * nl * (diff + min(vec3(6.), D_GGX(nh, al) * vis * Fs));
     // cloth and soft covers catch a low sun along their edges
-    if (m == 4 || m == 14) col += uSunCol * sun * albedo * pow(1. - nv, 3.) * 1.6;
+    if (m == 4 || m == 14) col += uSunCol * sun * albedo * pow(1. - nv, 3.) * .45;
   }
 
   // what a polished face mirrors: the openings, the lamps, else the dim room
@@ -231,7 +231,8 @@ void main(){
     if (m == 10) col += vec3(.012, .008, .004) * (1. + on * 6.);
   }
 #ifdef DECAL
-  col += albedo * uBack * (vTag >= 24 && vTag == uHover ? 6. : 1.);
+  // engraved lettering is lit from behind, printed plates are not
+  if (m == 18) col += albedo * vec3(1., .82, .58) * uBack * (vTag >= 24 && vTag == uHover ? 5. : 1.);
   if (vTag >= 24 && vTag == uHover) col += vec3(.5, .28, .05);
 #endif
   outColor = vec4(col * alpha, alpha);

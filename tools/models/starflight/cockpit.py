@@ -7,7 +7,7 @@
 
 Writes assets/starflight/cockpit/: cockpit.skc (computers), cockpit-lo.skc (phones), labels.webp, lm-*.webp.
 Takes about half an hour on four processor cores."""
-import argparse, gzip, json, math, os, struct, sys, time
+import argparse, gzip, json, math, os, struct, sys, tempfile, time
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -232,8 +232,8 @@ def bake(ship, meshes, size, samples, out_names):
             a, b = b, a
         p = np.asarray(L["p"], float) + nrm * .006
         w, h = L["w"], L["h"]
-        long_a, long_b = (V(1, 0, 0), V(0, 0, 1)) if abs(nrm[1]) > .9 else (V(0, 0, 1), V(0, 1, 0))
-        ha, hb = (w / 2, h / 2) if abs(nrm[1]) > .9 else (w / 2, h / 2)
+        long_a, long_b = (V(1, 0, 0), unit(np.cross(nrm, V(1, 0, 0)))) if abs(nrm[1]) > .8 else (V(0, 0, 1), V(0, 1, 0))
+        ha, hb = w / 2, h / 2
         pts = [p - long_a * ha - long_b * hb, p + long_a * ha - long_b * hb, p + long_a * ha + long_b * hb, p - long_a * ha + long_b * hb]
         # radiance so that a lamp's total light is its power
         groups["lamp"].append(make("lamp%d" % i, pts, [(0, 1, 2, 3)], [emitter(L["power"] * .05 / max(w * h, 1e-4))]))
@@ -274,41 +274,95 @@ def chart_ids(meshes, size):
     return np.array(img, np.int32)
 
 
-def clean(E, ids, sigma=2.2, radius=4, passes=2):
-    """smooths the bake inside each chart, then grows the charts outwards so that nothing bleeds in"""
+def grow(E, inside, steps=6):
+    """spreads the charts outwards so that nothing bleeds in from the empty sheet"""
     E = E.copy()
-    inside = ids > 0
-    for _ in range(passes):
-        for axis in (1, 0):
-            acc = np.zeros_like(E)
-            wsum = np.zeros_like(E)
-            for k in range(-radius, radius + 1):
-                v = np.roll(E, k, axis)
-                i = np.roll(ids, k, axis)
-                w = math.exp(-k * k / (2 * sigma * sigma)) * ((i == ids) & inside)
-                # keep real shadow edges: a neighbour far darker or brighter counts less
-                w = w * np.exp(-((v - E) / (.55 * (E + v) * .5 + .012)) ** 2)
-                acc += v * w
-                wsum += w
-            E = np.where(wsum > 0, acc / np.maximum(wsum, 1e-9), E)
     filled = inside.copy()
-    for _ in range(6):
+    for _ in range(steps):
         acc = np.zeros_like(E)
         cnt = np.zeros_like(E)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             f = np.roll(filled, (dy, dx), (0, 1))
             acc += np.roll(E, (dy, dx), (0, 1)) * f
             cnt += f
-        grow = ~filled & (cnt > 0)
-        E[grow] = acc[grow] / cnt[grow]
-        filled |= grow
+        new = ~filled & (cnt > 0)
+        E[new] = acc[new] / cnt[new]
+        filled |= new
     E[~filled] = 0
     return E
+
+
+def despike(E):
+    """single bright paths a few samples happen to find: no surface here has a highlight one texel wide"""
+    around = np.stack([np.roll(E, (dy, dx), (0, 1)) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx])
+    around.sort(axis=0)
+    return np.minimum(E, around[6] * 1.25 + .004)
+
+
+def denoise(E, ids):
+    """Open Image Denoise through Blender's compositor; a colour per chart as its albedo keeps the charts apart"""
+    import bpy
+    size = E.shape[0]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 1
+    scene.render.compositor_device = "CPU"
+    scene.render.resolution_x = scene.render.resolution_y = size
+    scene.render.threads_mode = "FIXED"
+    scene.render.threads = 2
+    rng = np.random.default_rng(3)
+    guide = rng.uniform(.15, .95, (int(ids.max()) + 1, 3)).astype(np.float32)[ids]
+    # the light itself is denoised in a square-root scale, where its noise is nearly even
+    top = max(float(E.max()), 1e-3)
+
+    def image(name, rgb):
+        img = bpy.data.images.new(name, size, size, float_buffer=True, alpha=True)
+        px = np.ones((size, size, 4), np.float32)
+        px[..., :3] = rgb[::-1]
+        img.pixels.foreach_set(px.ravel())
+        return img
+
+    noisy = image("noisy", np.repeat(np.sqrt(E / top)[..., None], 3, 2).astype(np.float32))
+    tree = bpy.data.node_groups.new("c", "CompositorNodeTree")
+    scene.compositing_node_group = tree
+    a = tree.nodes.new("CompositorNodeImage")
+    a.image = noisy
+    g = tree.nodes.new("CompositorNodeImage")
+    g.image = image("guide", guide)
+    d = tree.nodes.new("CompositorNodeDenoise")
+    tree.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    o = tree.nodes.new("NodeGroupOutput")
+    tree.links.new(a.outputs["Image"], d.inputs["Image"])
+    tree.links.new(g.outputs["Image"], d.inputs["Albedo"])
+    tree.links.new(d.outputs["Image"], o.inputs[0])
+    cam = bpy.data.cameras.new("c")
+    ob = bpy.data.objects.new("c", cam)
+    scene.collection.objects.link(ob)
+    scene.camera = ob
+    scene.view_settings.view_transform = "Raw"
+    scene.render.image_settings.file_format = "OPEN_EXR"
+    with tempfile.TemporaryDirectory() as tmp:
+        scene.render.filepath = tmp + "/out.exr"
+        bpy.ops.render.render(write_still=True)
+        r = bpy.data.images.load(scene.render.filepath)
+        q = np.empty(size * size * 4, np.float32)
+        r.pixels.foreach_get(q)
+    out = q.reshape(size, size, 4)[::-1, :, 0]
+    return np.clip(out, 0, None) ** 2 * top
+
+
+def clean(E, ids):
+    inside = ids > 0
+    E = np.where(inside, E, 0)
+    E = grow(despike(grow(E, inside, 2)), inside)
+    return grow(np.where(inside, denoise(E, ids), 0), inside)
 
 
 def save_light(results, ids, prefix):
     scales = {}
     for key, E in results.items():
+        t0 = time.time()
         E = clean(E, ids)
         inside = E[ids > 0]
         top = float(np.percentile(inside, 99.7)) if inside.size else 1.0
@@ -316,6 +370,7 @@ def save_light(results, ids, prefix):
         scales[key] = round(top, 5)
         img = Image.fromarray((np.sqrt(np.clip(E / top, 0, 1)) * 255 + .5).astype(np.uint8), "L")
         img.save(OUT / ("%s-%s.webp" % (prefix, key)), "WEBP", quality=90, method=6)
+        print("  cleaned %-6s %4.0f s" % (key, time.time() - t0), flush=True)
     return scales
 
 
@@ -380,20 +435,23 @@ def read_scales(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-bake", action="store_true")
-    ap.add_argument("--samples", type=int, default=160)
+    ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--draft", action="store_true", help="half-size lightmaps, few samples: to look at a change")
     ap.add_argument("--only", choices=["hi", "lo"])
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     sheet, rects = draw_labels()
     sheet.save(OUT / "labels.webp", "WEBP", lossless=True, method=6, exact=True)
-    for key, lod, model, prefix in (("hi", 1.0, "cockpit.skc", "lm"), ("lo", .42, "cockpit-lo.skc", "lm-lo")):
+    if a.draft:
+        LM_SIZE["hi"], a.samples, a.only = 1024, 12, "hi"
+    for key, lod, model, prefix in (("hi", 1.0, "cockpit.skc", "lm"), ("lo", .36, "cockpit-lo.skc", "lm-lo")):
         if a.only and a.only != key:
             continue
         ship, meshes = build(lod, rects)
         if a.no_bake:
             scales = read_scales(OUT / model)
         else:
-            results = bake(ship, meshes, LM_SIZE[key], a.samples if key == "hi" else max(16, a.samples * 3 // 4), prefix)
+            results = bake(ship, meshes, LM_SIZE[key], a.samples if key == "hi" else max(8, a.samples * 3 // 4), prefix)
             scales = save_light(results, chart_ids(meshes, LM_SIZE[key]), prefix)
         write_model(OUT / model, ship, meshes, rects, scales, prefix)
 

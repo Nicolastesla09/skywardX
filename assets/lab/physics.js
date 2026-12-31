@@ -48,6 +48,118 @@
   /* wormhole: radius of the sphere at distance l along the tunnel; rho throat, a half length, M how gently it opens */
   function worm(l, rho, a, M) { const d = Math.abs(l) - a; if (d <= 0) return { r: rho, dr: 0 }; const x = 2 * d / (Math.PI * M); return { r: rho + M * (x * Math.atan(x) - 0.5 * Math.log(1 + x * x)), dr: Math.sign(l) * 2 / Math.PI * Math.atan(x) }; }
   function wormRay(l, cos, rho, a, M) { let w = worm(l, rho, a, M), p = cos, B = w.r * Math.sqrt(Math.max(0, 1 - cos * cos)), psi = 0; for (let i = 0; i < 6000 && Math.abs(l) < 60 * rho; i++) { const h = 0.01 * w.r, pm = p + h / 2 * B * B * w.dr / w.r ** 3, lm = l + h / 2 * p, m = worm(lm, rho, a, M); psi += h * B / m.r ** 2; p += h * B * B * m.dr / m.r ** 3; l += h * pm; w = worm(l, rho, a, M); } return { l, p, psi, B }; }
+  /* ---- the wormhole's light map (SKY-251) ----
+     The same Dneg metric with rho = 1 (eq. 5 of the paper). A ray keeps B (its angular momentum) and p^2 + B^2/r^2 = 1,
+     so the angle it sweeps round the wormhole is a plain integral, psi = integral of B dl / (r sqrt(r^2 - B^2)). Lengths:
+     x = distance outside a mouth, r(x) = 1 + flare(x). */
+  const flare = (x, M) => { const y = 2 * x / (Math.PI * M); return M * (y * Math.atan(y) - 0.5 * Math.log1p(y * y)); };
+  const flareSlope = (x, M) => 2 / Math.PI * Math.atan(2 * x / (Math.PI * M));
+  const GL_X = [-0.9602898564975363, -0.7966664774136267, -0.5255324099163290, -0.1834346424956498, 0.1834346424956498, 0.5255324099163290, 0.7966664774136267, 0.9602898564975363];
+  const GL_W = [0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.3626837833783620, 0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763];
+  function gauss(f, a, b, width) {
+    const n = Math.max(1, Math.ceil((b - a) / width)), h = (b - a) / n / 2;
+    let sum = 0;
+    for (let k = 0; k < n; k++) { const mid = a + (2 * k + 1) * h; for (let i = 0; i < 8; i++) sum += GL_W[i] * f(mid + h * GL_X[i]) * h; }
+    return sum;
+  }
+  /* where a ray with B = 1 + d > 1 turns back */
+  function wormTurn(d, M) {
+    let x = Math.max(Math.sqrt(Math.PI * M * d), d);
+    for (let i = 0; i < 60; i++) { const s = (flare(x, M) - d) / Math.max(1e-12, flareSlope(x, M)); x -= s; if (Math.abs(s) < 1e-13 * x) break; }
+    return x;
+  }
+  /* the angle swept between distance x1 outside a mouth and infinity by a ray with B = 1 + d; d > 0 turns at wormTurn(d),
+     so x1 must not be below it. The singular ends are taken out by x = c sinh v (d < 0) and x = xt cosh v (d > 0). */
+  function wormArc(x1, d, M) {
+    const B = 1 + d;
+    if (B <= 0) return 0;
+    const f = (x) => { const g = flare(x, M), r = 1 + g; return B / (r * Math.sqrt(Math.max(1e-300, (g - d) * (r + B)))); };
+    const far = 4000 * Math.max(1, M);
+    let sum = 0, split;
+    if (d > 0) {
+      const xt = wormTurn(d, M);
+      split = Math.max(4, 4 * M, 4 * xt);
+      if (x1 < split) sum += gauss((v) => f(xt * Math.cosh(v)) * xt * Math.sinh(v), x1 > xt ? Math.acosh(x1 / xt) : 0, Math.acosh(split / xt), 1.2);
+    } else {
+      const c = Math.max(1e-9, Math.sqrt(-Math.PI * M * d));
+      split = Math.max(4, 4 * M);
+      if (x1 < split) sum += gauss((v) => f(c * Math.sinh(v)) * c * Math.cosh(v), Math.asinh(x1 / c), Math.asinh(split / c), 1.2);
+    }
+    const from = Math.max(x1, split);
+    if (from < far) sum += gauss((w) => { const x = Math.exp(w); return f(x) * x; }, Math.log(from), Math.log(far), 1.4);
+    return sum + Math.asin(Math.min(1, B / (1 + flare(Math.max(far, x1), M))));
+  }
+  /* The camera sits at l (throat: |l| <= a). Angles alpha are counted from the direction of growing l. Rays with alpha below
+     the rim end on the sky at l = +infinity (branch 0), the others at -infinity (branch 1). */
+  function wormRim(l, a, M) {
+    if (Math.abs(l) <= a) return Math.PI / 2;
+    const s = Math.asin(1 / (1 + flare(Math.abs(l) - a, M)));
+    return l > 0 ? Math.PI - s : s;
+  }
+  /* psi of the ray that leaves at `off` radians from the rim, into branch 0 or 1 */
+  function wormSweep(l, a, M, branch, off) {
+    if (Math.abs(l) <= a) {
+      const d = -2 * Math.sin(off / 2) ** 2, dist = branch ? a + l : a - l;
+      return dist * (1 + d) / Math.max(1e-12, Math.sin(off)) + wormArc(0, d, M);
+    }
+    if (l < 0) { l = -l; branch = 1 - branch; }   // mirror image
+    const xc = l - a, rc = 1 + flare(xc, M), a0 = Math.asin(1 / rc);
+    if (branch) { // through the throat
+      const d = -2 * rc * Math.cos(a0 - off / 2) * Math.sin(off / 2), B = 1 + d;
+      if (B <= 0) return 0;
+      return 2 * wormArc(0, d, M) - wormArc(xc, d, M) + 2 * a * B / Math.sqrt(Math.max(1e-300, -d * (2 + d)));
+    }
+    const d = 2 * rc * Math.cos(a0 + off / 2) * Math.sin(off / 2), alpha = Math.PI - a0 - off;
+    if (alpha <= Math.PI / 2 || d <= 0) return wormArc(xc, Math.max(d, -1), M);
+    const xt = wormTurn(d, M);
+    return 2 * wormArc(xt, d, M) - wormArc(Math.max(xc, xt), d, M);
+  }
+  /* The map for one camera place: psi against the angle from the rim, on both sides, crowded logarithmically at the rim
+     where the sky is wound round and round. Row 0: alpha = rim - off; row 1: alpha = rim + off.
+     off(u) = EPS expm1(u K), u = i/(n-1), K = ln(1 + span/EPS). */
+  const WORM_EPS = 1e-6, WORM_MOST = 2000;
+  function wormMap(l, a, M, n, out) {
+    out = out || new Float32Array(n * 2);
+    const rim = wormRim(l, a, M), span = [rim, Math.PI - rim], K = span.map((s) => Math.log1p(s / WORM_EPS));
+    for (let b = 0; b < 2; b++) {
+      let last = WORM_MOST;
+      for (let i = 0; i < n; i++) {
+        const off = WORM_EPS * Math.expm1(Math.max(i, 0.25) / (n - 1) * K[b]);
+        const psi = span[b] < 1e-9 ? 0 : wormSweep(l, a, M, b, Math.min(off, span[b]));
+        last = out[b * n + i] = Math.max(0, Math.min(last, psi)); // the sweep only falls away from the rim
+      }
+    }
+    return { rim, K, n, table: out };
+  }
+  /* psi at any angle alpha, read from the map the way the shader reads it */
+  function wormLook(map, alpha) {
+    const b = alpha > map.rim ? 1 : 0, off = Math.abs(alpha - map.rim);
+    const u = Math.min(1, Math.log1p(off / WORM_EPS) / map.K[b]) * (map.n - 1), i = Math.min(map.n - 2, Math.floor(u)), f = u - i;
+    return { branch: b, psi: map.table[b * map.n + i] * (1 - f) + map.table[b * map.n + i + 1] * f };
+  }
+  /* the other way round, for drawing stars as points: the angle alpha that reaches sweep psi, psi = 0 .. top */
+  function wormBack(map, m, top, out) {
+    out = out || new Float32Array(m * 2);
+    const n = map.n, t = map.table;
+    for (let b = 0; b < 2; b++) {
+      let i = n - 2;
+      for (let k = 0; k < m; k++) {
+        const psi = k / (m - 1) * top;
+        while (i > 0 && t[b * n + i] < psi) i--;
+        const hi = t[b * n + i], lo = t[b * n + i + 1], f = hi > lo ? Math.min(1, Math.max(0, (hi - psi) / (hi - lo))) : 0;
+        const off = WORM_EPS * Math.expm1((i + f) / (n - 1) * map.K[b]);
+        out[b * m + k] = map.rim + (b ? off : -off);
+      }
+    }
+    return out;
+  }
+  /* height of the embedding diagram above the throat's middle, z(l) with dz/dl = sqrt(1 - (dr/dl)^2) (eq. 6) */
+  function wormHeight(l, a, M) {
+    const x = Math.abs(l) - a;
+    if (x <= 0) return l;
+    const rise = (v) => { const s = flareSlope(v, M); return Math.sqrt(Math.max(0, 1 - s * s)); };
+    return Math.sign(l) * (a + gauss(rise, 0, x, Math.max(0.25, M / 2)));
+  }
   /* Morris–Thorne / James–von Tunzelmann–Franklin–Thorne embedding height z(l) */
   function wormEmbed(l, rho, a, M, steps) {
     const L = Number.isFinite(l) ? l : 0;
@@ -153,7 +265,7 @@
   const api = {
     G, C, SUN, LY, YEAR, SOUND_MS, AU, HORIZON_LY, CMB_LY, L_SUN, EARTH_POWER_W, EARTH_KG, EARTH_R, JUPITER_KG, JUPITER_R,
     WORLDS, BALL, FEATHER, JUMP, fall, drop, jump, circ, esc, orbit, swing, thrown, ride, hstep, pull, circV, slow, rs,
-    tide, rocheBody, worm, wormRay, wormEmbed, wormExoticDensity, dysonHarvest, gamma, trip, seen, doppler,
+    tide, rocheBody, worm, wormRay, wormEmbed, flare, flareSlope, wormRim, wormSweep, wormMap, wormLook, wormBack, wormHeight, WORM_EPS, wormExoticDensity, dysonHarvest, gamma, trip, seen, doppler,
     speedFromControl, COSMIC_LAYERS, cosmicMilestone,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api; root.LabPhysics = api;

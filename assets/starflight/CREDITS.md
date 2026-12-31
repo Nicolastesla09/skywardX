@@ -35,9 +35,11 @@
   sky at the Sun. Bright stars without a good Gaia parallax and not in HYG are missing.
 - Drawn as one long exposure, the same for HYG and Gaia: the light of a star on screen follows its flux to the power
   0.57, and bright stars also spread into a wider disc with a soft glow. The range is compressed, the order is kept: a
-  brighter star is never drawn fainter. Stars are drawn to apparent magnitude 9.7 (middle and high device classes) or
-  8.8 (low class), up to 0.7 less where the frame has few pixels for its angle; colour is the black-body colour of B-V, a little saturated. HYG itself is complete only to about
-  magnitude 8 or 9, so near the Sun a low-class or metered device, which keeps HYG alone, shows fewer faint stars.
+  brighter star is never drawn fainter. A star's light is a share of the frame, the same at every resolution. Stars are
+  drawn to apparent magnitude 9.7 (middle and high device classes) or 8.8 (low class), about 1 less in a small frame,
+  and to about 6.5 beside a sunlit body, as a camera exposed for it would. Colour is the black-body colour of B-V,
+  stronger in bright stars, nearly neutral in faint ones. HYG itself is complete only to about magnitude 8 or 9, so
+  near the Sun a low-class or metered device, which keeps HYG alone, shows fewer faint stars.
 - On the middle and high classes the page loads Gaia's nodes at the Sun too (about 9 MB), unless the connection asks
   to save data or is 2g.
 - The stand-in sky and the model stars of the disc give way from 3,000 light-years of the Sun and are back in full at

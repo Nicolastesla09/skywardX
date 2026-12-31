@@ -82,6 +82,22 @@ export const POINT = `
 // Magnitude the camera still records, and stars the page may draw from Gaia, by device class.
 export const FAINTEST = [8.8, 9.7, 9.7];
 
+// A star's light is a share of the frame, not of pixels. Its size is set for a lens of LENS pixels (a frame of
+// 1366x768) and follows the lens; a point is never drawn under FLOOR pixels, and held there its intensity falls by
+// true area / drawn area, so that the sum of starlight is the same at every resolution.
+export const LENS = 679, FLOOR = .55;
+export function spread(sigma, scale) {
+  const real = sigma * scale, drawn = Math.max(FLOOR, real);
+  return { sigma: drawn, gain: (real / drawn) ** 2 };
+}
+// The faintest magnitude recorded. A frame of fewer pixels for its angle cannot tell the faint stars apart: they
+// stay in the Milky Way's glow, which already holds their light. A lit body in the frame (`cover`: the share of it
+// that is bright) closes the camera down, to about magnitude 6.5: the faint go first, the bright stay.
+export function faintLimit(base, scale, cover) {
+  const lens = base + Math.max(-1, Math.min(0, 2.5 * Math.log10(scale)));
+  return lens + (Math.min(lens, 6.5) - lens) * smooth(.0006, .008, cover);
+}
+
 /* ---------------------------------------------------------------- the sky ----------------------------------- */
 const IN_PHOTO = /^(LMC|SMC|M31|M33)$/;
 const R0 = 26670;   // Sun to galactic centre, as cosmic-map.js
@@ -232,24 +248,26 @@ const SPRITE_F = `${NOISE} in vec2 v; in vec3 col; in vec2 kind; out vec4 o;
     o = vec4(c * i * end * .85, 1.); }`;
 
 // Points: the catalogue stars, the unmeasured stars between far places, the faint galaxies beyond the catalogue.
-const STARS_V = `${REL} ${POINT} in vec2 aS; uniform vec3 uShip; uniform float uPx, uLight, uSpan, uMode; uniform vec3 uShift; uniform vec2 uRot; uniform float uCut; out vec3 c; out float big, sigma, size;
+const STARS_V = `${REL} ${POINT} in vec2 aS; uniform vec3 uShip; uniform float uPx, uLight, uSpan, uMode; uniform vec3 uShift; uniform vec2 uRot; uniform float uCut, uScale; out vec3 c; out float big, sigma, size;
   void main(){ float fade = 1.; vec3 rel;
     if (uMode < .5) { rel = position - uShip; rel.xz = vec2(rel.x * uRot.x - rel.z * uRot.y, rel.x * uRot.y + rel.z * uRot.x); }
     else { rel = (fract(position - uShift + .5) - .5) * uSpan; fade = smoothstep(.5, .3, length(rel) / uSpan) * smoothstep(.004, .03, length(rel) / uSpan); }
     float d = max(length(rel), 1e-4), D; vec3 dir = toShip(rel / d, D);
     vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * dir, 1.); q.z = q.w * .9999; gl_Position = q;
     float T = 4600. * (1. / (.92 * aS.y + 1.7) + 1. / (.92 * aS.y + .62));
-    float m, L; big = 0.; sigma = .6; size = 3.;
+    float m, L, sat = .3, gain = 1.; big = 0.; sigma = .6; size = 3.;
     if (uMode < 1.5) { m = aS.x + 5. * log(d / 32.6156) / 2.302585;
       if (D != 1.) m -= 2.5 * log(max(visRatio(T, D) / (D * D), 1e-12)) / 2.302585;
       L = starLight(m); fade *= 1. - smoothstep(uCut - .6, uCut + .5, m);
-      sigma = max(.55, (.62 + .15 * clamp(6. - m, 0., 9.)) * uPx);
+      float real = max(${FLOOR}, (.62 + .15 * clamp(6. - m, 0., 9.)) * .853) * uScale;       /* spread() */
+      sigma = max(${FLOOR}, real); gain = (real / sigma) * (real / sigma);
+      sat = mix(.15, 1.3, smoothstep(6.5, 3.5, m));   /* the eye and the film see colour in the bright ones */
       big = smoothstep(2.5, -2.5, m);                 /* the soft glow of the lens round the bright ones */
-      size = max(3., 6. * sigma) + 72. * big * uPx; }
+      size = max(3., 6. * sigma) + 61. * big * uScale; }
     else { size = max((1.3 + aS.x) * uPx, 1.5); sigma = size * .33; L = .035 * aS.x * aS.x + .006; if (D != 1.) L *= min(pow(visRatio(T, D), .5) / D, 14.); }
-    gl_PointSize = size; vec3 hue = bbody(T * D); hue = max(mix(vec3(dot(hue, vec3(.3, .55, .15))), hue, 1.35), 0.);
-    c = hue * L * uLight * fade;
-    if (max(c.r, max(c.g, c.b)) < .0022) gl_Position = vec4(2., 2., 2., 1.);
+    gl_PointSize = size; vec3 hue = bbody(T * D); hue = max(mix(vec3(dot(hue, vec3(.3, .55, .15))), hue, sat), 0.);
+    c = hue * L * gain * uLight * fade;
+    if (max(c.r, max(c.g, c.b)) < .0022 * min(1., uScale * uScale)) gl_Position = vec4(2., 2., 2., 1.);
   }`;
 const STARS_F = `in vec3 c; in float big, sigma, size; out vec4 o;
   void main(){ float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard;
@@ -474,7 +492,7 @@ export class Heavens {
       geo.setAttribute("position", new T.BufferAttribute(new Float32Array(3), 3));
       geo.setAttribute("aS", new T.BufferAttribute(new Float32Array(2), 2));
       geo.setDrawRange(0, 0);
-      const u = { ...this.rel, uShip: U(new T.Vector3()), uPx: U(1), uLight: U(1), uSpan: U(1), uMode: U(mode), uShift: U(new T.Vector3()), uRot: U(new T.Vector2(1, 0)), uCut: U(FAINTEST[this.tier]) };
+      const u = { ...this.rel, uShip: U(new T.Vector3()), uPx: U(1), uLight: U(1), uSpan: U(1), uMode: U(mode), uShift: U(new T.Vector3()), uRot: U(new T.Vector2(1, 0)), uCut: U(FAINTEST[this.tier]), uScale: U(1) };
       const m = K.mat({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: u, vertexShader: STARS_V, fragmentShader: STARS_F });
       const p = new T.Points(geo, m);
       p.frustumCulled = false; p.renderOrder = order; p.u = u;
@@ -584,9 +602,10 @@ export class Heavens {
     // Near the Sun HYG alone holds what a weak device or a metered connection is given; a better one adds Gaia's
     // fainter stars there too, so that no seam shows anywhere.
     const net = globalThis.navigator?.connection, spare = this.tier === 0 || net?.saveData || /2g/.test(net?.effectiveType || "");
-    // A frame of few pixels for its angle (a small upright screen) records less of the faint dust, or it turns to grain.
-    const faintest = FAINTEST[this.tier] + Math.max(-.7, Math.min(0, 2 * Math.log10(focal / 680)));
+    // The exposure the sky already gets (light = 1 / (1 + 2.8 cover)) also sets how faint the points go.
+    const scale = focal / LENS, faintest = faintLimit(FAINTEST[this.tier], scale, (1 / light - 1) / 2.8);
     this.stars.u.uCut.value = this.round.u.uCut.value = this.field.env.faintest = faintest;
+    this.stars.u.uScale.value = this.round.u.uScale.value = this.field.env.scale = scale;
     this.field.update(p, (spare ? smooth(15, 60, dSun) : 1) * (1 - edge), px, light, f.k);
     const measured = this.field.cover * (1 - smooth(3000, 6000, dSun));
     const round = smooth(300, 3000, dSun) * inside * (1 - measured);

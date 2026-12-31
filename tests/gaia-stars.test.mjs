@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { BYTES, CEILING, HIST, LIMIT, LOADED, apparent, cube, cutFor, parseNode, pick, readIndex, readNode, wanted } from "../assets/starflight/starfield.mjs";
-import { parseStars } from "../assets/starflight/heavens.mjs";
+import { FLOOR, LENS, faintLimit, parseStars, spread } from "../assets/starflight/heavens.mjs";
 
 const require = createRequire(import.meta.url);
 globalThis.THREE = require("../assets/vendor/three.min.js");
@@ -168,4 +168,28 @@ test("SKY-241: a place drawn as a body gets no point beside it", () => {
   const hidden = parseNode(file(DIR + "r.bin"), n.node, [{ x: x / d, y: y / d, z: z / d, d }]);
   assert.ok(hidden.count < n.count && hidden.count >= n.count - 3);
   assert.equal(hidden.pos.length, hidden.count * 3);
+});
+
+test("SKY-241: a star's light is a share of the frame, whatever the resolution", () => {
+  for (const sigma of [FLOOR, .7, 1.2, 2]) for (const scale of [.3, .44, .73, 1, 1.6]) {
+    const p = spread(sigma, scale);
+    assert.ok(p.sigma >= FLOOR);
+    // drawn light over the pixels of the frame (which go as scale squared) is the same at every resolution
+    assert.ok(Math.abs(p.gain * p.sigma ** 2 / scale ** 2 - sigma ** 2) < 1e-9, `${sigma} at ${scale}`);
+  }
+  assert.deepEqual(spread(1, 1), { sigma: 1, gain: 1 });
+});
+
+test("SKY-241: the camera records fewer faint stars in a small frame and beside a lit body", () => {
+  assert.equal(faintLimit(9.7, 1, 0), 9.7);
+  assert.equal(faintLimit(9.7, 2, 0), 9.7);
+  const small = faintLimit(9.7, 297 / LENS, 0);
+  assert.ok(small > 8.5 && small < 9, String(small));
+  let last = 9.7;
+  for (let cover = 0; cover <= .02; cover += .001) {
+    const m = faintLimit(9.7, 1, cover);
+    assert.ok(m <= last && m >= 6.5);
+    last = m;
+  }
+  assert.equal(last, 6.5);
 });

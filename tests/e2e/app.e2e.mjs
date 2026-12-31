@@ -6929,6 +6929,14 @@ test("SKY-241: one sky of measured stars, at the Sun and far from it; a weak dev
     assert.ok(last.geometries <= first.at(-1).geometries + 30, "no growth: " + first.at(-1).geometries + " then " + last.geometries);
     const beyond = await skyAt(page, 9000);
     assert.ok(beyond.standIn, "past their reach the stand-in sky is back");
+    // beside a sunlit body the camera is exposed for the body, also on a small frame (live sky: 0.094)
+    const moon = await page.evaluate(async () => {
+      const h = window.__voyageSky;
+      await h.set({ id: "Moon", dist: 4 });
+      await h.ready("Moon");
+      return { mean: h.frame({ settle: 4 }).mean, cut: h.tune.stars.u.uCut.value };
+    });
+    assert.ok(moon.mean < .104 && moon.cut < 6.6, "the Moon is the hero: " + JSON.stringify(moon));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

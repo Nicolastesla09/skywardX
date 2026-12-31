@@ -182,7 +182,7 @@ export class Starfield {
       try { this.loaded.set(node.path, { node, view: readNode(buffer, node), born: 0, points: null, hist: new Uint32Array(HIST.bins), at: null, limit: 0 }); }
       catch (_) { this.broken.set(node.path, now + AGAIN); }
     }
-    this.build(p, this.env.faintest + .5 + (k > 1.05 ? Math.min(3.5, 5 * Math.log10(k)) : 0), now);
+    this.build(p, Math.ceil((this.env.faintest + .5) * 4) / 4 + (k > 1.05 ? Math.min(3.5, 5 * Math.log10(k)) : 0), now);
     let all = 0, have = 0;
     for (const n of this.want) {
       all += n.count;
@@ -195,7 +195,7 @@ export class Starfield {
       if (!e.points) continue;
       const t = Math.min(1, (now - e.born) / 1000 / FADE), u = e.points.u;
       e.points.visible = true;
-      u.uShip.value.copy(p); u.uPx.value = px; u.uCut.value = this.cut; u.uLight.value = light * weight * t * t * (3 - 2 * t);
+      u.uShip.value.copy(p); u.uPx.value = px; u.uCut.value = this.cut; u.uScale.value = this.env.scale ?? 1; u.uLight.value = light * weight * t * t * (3 - 2 * t);
     }
   }
 

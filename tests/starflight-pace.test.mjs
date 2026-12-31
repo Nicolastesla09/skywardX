@@ -35,6 +35,8 @@ test("the gears are powers of ten, up to what still leaves ten seconds", () => {
   assert.deepEqual(gears(12300), [1, 10, 100, 1000]);
   assert.deepEqual(gears(15), [1]);
   assert.deepEqual(gears(100), [1, 10]);
+  assert.deepEqual(gears(55), [1, 3]);   // a compressed crossing still gives the key something to do
+  assert.deepEqual(gears(29), [1]);
   assert.equal(gears(9.0e8).at(-1), 1e7);
   assert.deepEqual(gears(0), [1]);
 });
@@ -74,10 +76,11 @@ test("up and down walk the gears; a chosen gear stays while the limit holds it b
   assert.equal(pace.down(c), 1);
   assert.equal(pace.down(c), 1);
   pace.set(1000, c);
-  c.t = 12250;   // fifty seconds left: nothing new above ×1 is offered, the chosen gear stays
-  assert.deepEqual(pace.offered(c), [1, 1000]);
+  c.t = 12250;   // fifty seconds left: only the short crossing's ×3 is new, and the chosen gear stays
+  assert.deepEqual(pace.offered(c), [1, 3, 1000]);
   for (let i = 0; i < 300; i++) assert.ok(pace.step(c, 1 / 60) <= limit(c));
   assert.equal(pace.set(1, c), 1);
+  c.t = 12290;
   assert.deepEqual(pace.offered(c), [1]);
 });
 

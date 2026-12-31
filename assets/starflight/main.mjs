@@ -346,6 +346,7 @@ async function boot(){
   $("leap").onclick=offerJump;
   // With ?debug=1 the jump can be walked through a tenth of a second at a time (pictures and tests).
   let queued=null;
+  if(params.get("debug")==="1")window.__deck=cabin;
   if(params.get("debug")==="1")window.__leap={
     hold(){queued=0},tick(seconds=.1){queued=(queued||0)+seconds},release(){queued=null},
     get at(){return {stage:jump.stage,t:jump.t,u:jump.u,queued}}
@@ -848,7 +849,10 @@ async function boot(){
   const images=pictures(ship,()=>{painted=0});
   let painted=0, light=null, lit=0;
   function screens(rate,b){
-    if(!cabin.screens?.centre||cameraMode()!=="cabin"||port)return;
+    const shown=Boolean(cabin.screens?.centre)&&cameraMode()==="cabin"&&!port;
+    // The deck's screens draw the road themselves: the thin bar under the view would only cross them.
+    document.body.classList.toggle("screens",shown);
+    if(!shown)return;
     const c=ship.course, now=performance.now();
     cabin.controls?.({speed:c?pace.offered(c).indexOf(pace.want)/Math.max(1,pace.offered(c).length-1):GEARS.indexOf(gear)/(GEARS.length-1)});
     if(now-painted<240)return;
@@ -862,10 +866,11 @@ async function boot(){
     const box=r.domElement.getBoundingClientRect();
     return cabin.hit((e.clientX-box.left)/box.width*2-1,1-(e.clientY-box.top)/box.height*2);
   };
-  r.domElement.addEventListener("pointerdown",e=>{press={x:e.clientX,y:e.clientY,at:performance.now()}});
+  r.domElement.addEventListener("pointerdown",e=>{press={x:e.clientX,y:e.clientY}});
   r.domElement.addEventListener("pointerup",e=>{
     const from=press;press=null;
-    if(!from||Math.hypot(e.clientX-from.x,e.clientY-from.y)>8||performance.now()-from.at>600)return;
+    // A press that did not travel is a click, however long it took (a drag is a look around).
+    if(!from||Math.hypot(e.clientX-from.x,e.clientY-from.y)>8)return;
     const key=under(e);
     if(key==="speed")shift(1);
     else if(key==="jump")offerJump();

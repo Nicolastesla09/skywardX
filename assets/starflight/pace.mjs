@@ -5,9 +5,11 @@ const LEAST = 10;                  // s of your time: the fastest gear still lea
 const EASE = 3;                    // s: close to a turn or an arrival the pace is 1 + left / EASE
 const TURNING = 60, SEEN = 5;      // the ship takes 60 s of its own to turn over (navigation.mjs); you see it in 5
 
-// The gears a voyage with `left` seconds to go offers.
+// The gears a voyage with `left` seconds to go offers. A crossing of a minute or so (a compressed one) still has a
+// gear for the key to take: ×3.
 export function gears(left) {
   const out = [1];
+  if (left >= 3 * LEAST && left < 10 * LEAST) out.push(3);
   for (let g = 10; g * LEAST <= left; g *= 10) out.push(g);
   return out;
 }

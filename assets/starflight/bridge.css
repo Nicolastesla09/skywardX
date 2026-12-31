@@ -319,6 +319,9 @@ footer button {white-space:nowrap}
 #paceNote {margin:0;font-size:13px;line-height:1.35;color:var(--gold);text-align:center;max-width:min(560px,100%);background:#06101ad9;border-radius:10px;padding:3px 10px}
 #paceNote:empty {display:none}
 #leap {border-color:#ffd49366}
+body.screens:not(.jumping) #progress {display:none}
+/* On a tall phone the sticks go below the deck's screens, so that nothing lies over what they say. */
+@media (max-width:640px) and (min-height:501px) { body.screens :is(#translation,#rotation) {bottom:calc(var(--foot) + var(--dock,48px) + 22px)} }
 body.jumping :is(#drive,#paceBar,#observe,#descend,#logButton,#map,.stick,#watch,#reticle,#bearing) {display:none}
 #leapCard {width:min(94vw,440px);padding:14px 16px}
 #leapLabel {margin:8px 0;font-size:13px;line-height:1.45;color:#e8d5b5}

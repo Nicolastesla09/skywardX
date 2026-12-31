@@ -389,8 +389,12 @@ export function drawSpeed(ctx, w, h, { beta = 0, rate, clocks, pace = 1, warp = 
     for (const [name, value] of clocks ? [[lang === "vi" ? "Tàu " : "Aboard ", clocks.ship], [lang === "vi" ? "Trái Đất " : "Earth ", clocks.earth]] : []) {
       if (y > h - 3) break;
       const line = name + clock(value, lang);
-      words(ctx, line, pad, y, { size: fitting(line, f, 400), align: "left", min: pad, max });
-      y += f * 1.35;
+      ctx.font = font(12);
+      // A screen too narrow for both words puts the time under its name.
+      for (const part of ctx.measureText(line).width > w - 2 * pad ? [name.trim(), clock(value, lang)] : [line]) {
+        words(ctx, part, pad, y, { size: fitting(part, f, 400), align: "left", min: pad, max });
+        y += f * 1.35;
+      }
     }
     if (pace > 1 && y <= h - 3) words(ctx, "×" + Math.round(pace).toLocaleString(lang === "vi" ? "vi-VN" : "en-US"), pad, y, { size: f, color: GOLD, align: "left", min: pad, max });
     ctx.restore();
@@ -437,11 +441,15 @@ export function drawGoal(ctx, w, h, { to, distance, attitude }, { lang = "vi", i
     ctx.font = font(f, 600);
     const name = wrap(ctx, to.name[lang], w - 2 * pad);
     name.forEach((line, i) => words(ctx, line, pad, pad + f * (1 + 1.2 * i), { size: f, weight: 600, color: GOLD, align: "left", min: pad, max }));
-    const r = Math.max(8, Math.min(w - 2 * pad, h - f * (3.4 + 1.2 * name.length)) / 2), cy = pad + f * (.4 + 1.2 * name.length) + r;
+    // How far, whole: the unit goes under the number where the screen is too narrow for both.
+    ctx.font = font(f);
+    let far = distance === undefined ? [] : [measure(distance, lang)];
+    if (far.length && ctx.measureText(far[0]).width > w - 2 * pad) far = far[0].replace(" ", "\n").split("\n");
+    const r = Math.max(8, Math.min(w - 2 * pad, h - f * (2.2 + 1.2 * far.length + 1.2 * name.length)) / 2), cy = pad + f * (.4 + 1.2 * name.length) + r;
     const picture = images?.(to, Math.round(r * 2));
     if (picture) ctx.drawImage(picture, w / 2 - r, cy - r, r * 2, r * 2);
     else disc(ctx, w / 2, cy, r * .5, "#20303c", MUTED, 1);
-    if (distance !== undefined) words(ctx, measure(distance, lang), w / 2, h - pad * .6, { size: f, min: pad, max });
+    far.forEach((line, i) => words(ctx, line, w / 2, h - pad * .6 - f * 1.2 * (far.length - 1 - i), { size: f, min: pad, max }));
     ctx.restore();
     return;
   }

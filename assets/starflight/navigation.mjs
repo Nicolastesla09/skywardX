@@ -267,7 +267,7 @@ export class Flight {
     delete g.gap;
     const c = {
       mode: real ? "real" : "cruise", wall: wall ?? (real || duration >= WALL_SECONDS),
-      began: now, seconds: duration, t: 0, origin, target, ...g, endAt, length, distance: length, road,
+      began: now, seconds: duration, t: 0, skip: 0, origin, target, ...g, endAt, length, distance: length, road,
       start: origin.pos.clone().add(g.startOff), end: endAt.clone().add(g.endOff),
       earthAt: (earth || origin).pos.clone(), sun: (this.list.find(p => p.id === "Sun")?.pos || zero).clone(),
       initial: this.orientation.clone(), arrived: false
@@ -300,7 +300,8 @@ export class Flight {
   advance(dt, now) {
     const c = this.course, real = c.mode === "real", before = this.position.clone();
     // The high water mark of the clock: a clock set back holds the ship, it never turns it round.
-    const t = c.wall ? (now - c.began) / 1000 : c.t + dt;
+    // SKY-245: `skip` is what was hurried on top of the clock.
+    const t = c.wall ? (now - c.began) / 1000 + c.skip : c.t + dt;
     if (t > c.t) c.t = Math.min(c.seconds, t);
     let line, done, share;
     if (real) {
@@ -362,6 +363,19 @@ export class Flight {
     return { mode: c.mode, beta, gamma, dir, phase, x, left, distance: c.length, ship, earth,
       factor: c.mode === "real" ? 1 : c.road.ship / c.seconds };
   }
+  /* SKY-245: hurry the voyage for a frame of dt seconds: `pace` voyage seconds go by in one of yours. The step()
+     that follows moves the ship. The departure moment stays (it names the voyage, journey.mjs and sync.mjs): what
+     was hurried is added up beside it. Never past the goal. */
+  hasten(pace, dt, now = Date.now()) {
+    const c = this.course;
+    if (!c || !(pace > 1) || !(dt > 0)) return;
+    const extra = Math.min((pace - 1) * dt, Math.max(0, c.seconds - c.t - dt));
+    if (!(extra > 0)) return;
+    // A clock set back holds the ship at c.t: the hurry is counted from there.
+    if (c.wall) c.skip = Math.max(c.skip + extra, c.t + dt + extra - (now - c.began) / 1000);
+    else c.t += extra;
+    c.hurried = now;
+  }
   // Catch up with the clock after the page was closed or hidden.
   resume(now = Date.now()) {
     if (this.course) return this.advance(0, now);
@@ -399,9 +413,10 @@ export class Flight {
     const c = this.course;
     if (!c) return null;
     const data = { mode: c.mode, wall: c.wall, began: c.began, seconds: c.seconds, t: c.t, line: c.line, arc: c.arc,
+      skip: c.skip, hurried: c.hurried || 0,
       origin: brief(c.origin), target: brief(c.target), initial: c.initial.toArray(),
       outward: c.outward?.toArray() || null, tangent: c.tangent?.toArray() || null,
-      aboard: c.aboard || 0, passed: c.passed || [], counted: c.counted || { ship: 0, earth: 0 } };
+      aboard: c.aboard || 0, passed: c.passed || [], counted: c.counted || { ship: 0, earth: 0, skip: 0 } };
     for (const key of VECTORS) data[key] = c[key].toArray();
     return data;
   }
@@ -430,7 +445,8 @@ export class Flight {
         origin: restore(course.origin), target: restore(course.target), initial: turn(course.initial),
         outward: course.outward ? vector(course.outward) : null, tangent: course.tangent ? vector(course.tangent) : null,
         aboard: number(course.aboard, 0), passed: Array.from(course.passed, String),
-        counted: { ship: number(course.counted.ship), earth: number(course.counted.earth) }, arrived: false };
+        skip: number(course.skip ?? 0, 0), hurried: number(course.hurried ?? 0, 0),
+        counted: { ship: number(course.counted.ship), earth: number(course.counted.earth), skip: number(course.counted.skip ?? 0, 0) }, arrived: false };
       for (const key of VECTORS) c[key] = vector(course[key]);
       c.state = c.mode === "real" ? at(road, c.t) : along(road, 0);
     }

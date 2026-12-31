@@ -248,7 +248,7 @@ export class Ground {
     if (this.world?.id === id) return this.world.ready;
     this.close();
     const generation = this.generation, T = this.T;
-    const world = this.world = { id, dir, failed: new Set(), files: new Map(), textures: [] };
+    const world = this.world = { id, dir, failed: new Set(), misses: 0, files: new Map(), textures: [] };
     world.ready = (async () => {
       const response = await this.load(ROOT + dir + "/index.json");
       const index = await response.json();
@@ -328,13 +328,13 @@ export class Ground {
     const fail = error => {
       this.jobs.delete(tile.key);
       if (generation !== this.generation) return;
-      // ask again later: the network may only be away for a while
-      world.failed.add(tile.key); setTimeout(() => world.failed.delete(tile.key), 8000);
+      // ask again later, and later still while nothing at all comes: the network may be away
+      world.failed.add(tile.key); setTimeout(() => world.failed.delete(tile.key), 8000 * 2 ** Math.min(4, Math.floor(world.misses++ / 20)));
       this.warn?.(error);
     };
     this.member(world, tile).then(buffer => {
       if (generation !== this.generation) return;          // the ship has gone elsewhere
-      this.fetched++;
+      this.fetched++; world.misses = 0;
       this.decoder().postMessage({ id: job.id, buffer, level: tile.l, x: tile.x, y: tile.y, radius: world.index.radius }, [buffer]);
       job.fail = fail;
     }).catch(fail);

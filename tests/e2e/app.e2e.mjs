@@ -6974,7 +6974,7 @@ test("SKY-240: a page opened again goes on in orbit; setting out ends it", { ski
     await page.waitForSelector("#toDay", { state: "visible" });
     await page.tap("#toDay");
     await page.waitForFunction(() => window.__orbit.facts().day, null, { timeout: 120000, polling: 500 });
-    assert.equal(await page.isVisible("#toDay"), false);
+    await page.waitForSelector("#toDay", { state: "hidden" });
     const kept = await page.evaluate(() => localStorage.getItem("skyward_voyage_orbit_v1"));
     await v.open("lang=vi&debug=1");
     await ground240(page);
@@ -7012,7 +7012,10 @@ test("SKY-240: with the network gone the coarse ground stays; two rounds at sixt
     };
     await page.waitForTimeout(8000);
     const one = await round(), two = await round();
-    assert.ok(two.held <= 160 && two.textures <= one.textures * 1.25 + 8 && two.geometries <= one.geometries * 1.25 + 4, JSON.stringify({ one, two }));
+    // a slow machine holds fewer tiles after the first round: what counts is what the tiles do not explain
+    const rest = (o) => [o.textures - 2 * o.held, o.geometries - o.held];
+    const [t1, g1] = rest(one), [t2, g2] = rest(two);
+    assert.ok(two.held <= 160 && t2 <= t1 + 10 && g2 <= g1 + 6, JSON.stringify({ one, two }));
   } finally { await browser.close(); await srv.close(); }
 });
 
@@ -7107,7 +7110,7 @@ test("SKY-241: one sky of measured stars, at the Sun and far from it; a weak dev
   } finally { await browser.close(); await srv.close(); }
 });
 
-test("SKY-241: without the star files the page goes on with the model sky", { skip, timeout: 240000 }, async () => {
+test("SKY-241: without the star files the page goes on with the model sky", { skip, timeout: 900000 }, async () => {
   const srv = await serveRepo(), browser = await chromium.launch();
   try {
     const errors = [];

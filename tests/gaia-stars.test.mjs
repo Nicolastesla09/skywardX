@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { BYTES, CEILING, HIST, LIMIT, LOADED, apparent, cube, cutFor, parseNode, pick, readIndex, readNode, wanted } from "../assets/starflight/starfield.mjs";
+import { BYTES, CEILING, HIST, LIMIT, LOADED, apparent, cube, cutFor, parseNode, pick, readIndex, readNode, wanted, Starfield } from "../assets/starflight/starfield.mjs";
 import { FLOOR, LENS, faintLimit, parseStars, spread } from "../assets/starflight/heavens.mjs";
 
 const require = createRequire(import.meta.url);
@@ -192,4 +192,26 @@ test("SKY-241: the camera records fewer faint stars in a small frame and beside 
     last = m;
   }
   assert.equal(last, 6.5);
+});
+
+test("with the network away the field stops asking, tries again with one node, less and less often, and comes back at once", async () => {
+  const field = new Starfield({ tier: 1, faintest: 9, hide: [], make() {}, drop() {} });
+  let asked = 0, up = false;
+  field.index = index;
+  field.get = path => { asked++; return up ? Promise.resolve({ arrayBuffer: () => file(DIR + path) }) : Promise.reject(Error("away")); };
+  field.want = wanted(index, { x: 0, y: 0, z: 0 }, { limit: LIMIT[1] });
+  field.on = true; field.at = { x: 0, y: 0, z: 0 };
+  assert.ok(field.want.length > 50);
+  const start = performance.now(), tick = async now => { field.pump(now); await new Promise(done => setImmediate(done)); };
+  for (let i = 0; i < 40; i++) await tick(start);
+  assert.ok(asked <= 8, "one handful, not every node: " + asked);
+  assert.ok(field.settled(), "the page does not wait for stars that cannot come");
+  const first = asked, pause = field.rest - performance.now();
+  await tick(field.rest + 1);
+  assert.equal(asked, first + 1, "one node tries for all");
+  field.rest = 0; field.missed();
+  assert.ok(field.rest - performance.now() > pause * 1.5, "each pause is longer");
+  up = true; field.awake();
+  for (let i = 0; i < 3; i++) await tick(performance.now());
+  assert.ok(field.ready.length >= 16 && !field.misses, "all hands again");
 });

@@ -128,6 +128,10 @@ export class Starfield {
     this.at = null;
     this.when = -1e9;
     this.retry = 0;
+    this.misses = 0;             // failures in a row; from the third on nothing is asked for until `rest`
+    this.rest = 0;
+    this.pauses = 0;
+    globalThis.addEventListener?.("online", () => this.awake());
     this.bytes = 0;
     this.opening = false;
     this.cut = env.faintest;
@@ -135,6 +139,13 @@ export class Starfield {
     this.aheadStop = null;
     this.on = false;
   }
+
+  // The network is away: ask less and less often instead of going through every node again and again.
+  missed(now = performance.now()) {
+    if (++this.misses < 3 || now < this.rest) return;
+    this.rest = now + Math.min(AGAIN * 2 ** this.pauses++, 300000);
+  }
+  awake() { this.misses = this.pauses = this.rest = this.retry = 0; this.broken.clear(); }
 
   get(path, signal) {
     const packs = globalThis.SkyPacks;
@@ -224,19 +235,21 @@ export class Starfield {
   }
 
   pump(now) {
+    if (now < this.rest) return;
+    const most = this.misses ? 1 : ASK;                  // after a failure one node tries the network for all
     for (const node of this.want) {
-      if (this.asked.size >= ASK) return;
+      if (this.asked.size >= most) return;
       const path = node.path;
       if (this.loaded.has(path) || this.asked.has(path) || (this.broken.get(path) || 0) > now || this.ready.some(a => a.node === node)) continue;
       const stop = new AbortController();
       this.asked.set(path, stop);
       this.get("r" + path + ".bin", stop.signal).then(r => r.arrayBuffer()).then(buffer => {
         if (this.asked.get(path) !== stop) return;       // the ship has gone elsewhere
-        this.asked.delete(path); this.bytes += buffer.byteLength;
+        this.asked.delete(path); this.bytes += buffer.byteLength; this.misses = this.pauses = this.rest = 0;
         this.ready.push({ node, buffer });
       }, () => {
         if (this.asked.get(path) !== stop) return;
-        this.asked.delete(path); this.broken.set(path, performance.now() + AGAIN);
+        this.asked.delete(path); this.broken.set(path, performance.now() + AGAIN); this.missed();
       });
     }
   }
@@ -265,7 +278,7 @@ export class Starfield {
     if (!this.on) return true;
     if (!this.index) return !this.opening && now < this.retry;
     return this.at !== null && !this.asked.size && !this.ready.length && !this.stale
-      && this.want.every(n => this.broken.has(n.path) || (this.loaded.get(n.path)?.born || now) <= now - FADE * 1000);
+      && this.want.every(n => (now < this.rest && !this.loaded.has(n.path)) || this.broken.has(n.path) || (this.loaded.get(n.path)?.born || now) <= now - FADE * 1000);
   }
 
   stats() {

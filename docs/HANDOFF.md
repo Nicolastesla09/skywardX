@@ -8,7 +8,7 @@
   - Chi tiết nhỏ hơn số liệu (1,2 đến 2 km tuỳ nơi) là dựng thêm, bảng có nói. Mây là một ảnh cố định.
   - Dựng lại: `tools/build-surface.py`. Bốn ô con nằm chung một tệp.
 - **Sao Gaia (SKY-241):** 2,3 triệu sao, chia thành khối lập phương lồng nhau, chỉ tải khối có sao đủ sáng từ chỗ tàu. Đủ 98 % số sao mắt thường thấy được khi cách Mặt Trời 1.000 năm ánh sáng, 81 % ở 3.000, 58 % ở 5.000; từ 3.000 trở ra sao mô hình thay dần. Sao và dải Ngân Hà chung một mức phơi sáng, dải sáng được nén (`heavens.mjs`: `spread`, `faintLimit`). Cạnh thiên thể có nắng thì sao mờ tắt bớt. Máy yếu hoặc mạng tiết kiệm chỉ dùng danh mục HYG khi ở gần Mặt Trời.
-- Mất mạng thì trang vẫn chạy: mặt đất ở mức thô, sao mô hình, phim báo cần mạng.
+- Mất mạng thì trang vẫn chạy: mặt đất ở mức thô, sao mô hình, phim báo cần mạng. Hỏng ba lần liên tiếp thì phần sao thôi hỏi, thử lại bằng một khối sau 20 giây, rồi thưa dần tới 5 phút; có mạng lại thì tải ngay.
 - **Chưa đo trên máy thật:** tốc độ khung hình với 0,5 triệu sao và ở quỹ đạo thấp, tải ngoại tuyến trên Android. Trình duyệt giả lập không có card đồ hoạ nên không nói được điều này.
 - Kế hoạch: `docs/superpowers/plans/2026-12-31-sky-239-241-streaming.md`. Ảnh: `docs/verification/sky-240/`, `sky-241/`.
 

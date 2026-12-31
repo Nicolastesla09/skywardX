@@ -13,6 +13,7 @@ import { consolePanel } from "./astra.mjs";
 import { surveyLog, description, comparison } from "./survey.mjs";
 import { controls } from "./controls.mjs";
 import { chart, measure, span, clock, speed, date } from "./map.mjs";
+import { lowOrbit } from "./flyover.mjs";
 const $=id=>document.getElementById(id);
 const store=(key,val)=>{
   try { if(val==null)return localStorage.getItem(key);localStorage.setItem(key,val); } catch {}
@@ -83,6 +84,8 @@ async function boot(){
     console.warn(error);say(t("Không tải được mây khí. Bạn vẫn có thể lái.","Cloud unavailable. Flight controls remain active."));
   });
   const {r,cam}=view.film;
+  // SKY-240: low orbit over real ground. It touches neither the flight nor the save.
+  const orbit=view.low=lowOrbit({view,ship,list,lang,t,store,calm,warn:error=>console.warn(error)});
   const jump=new ExploreJump(), cabin=cockpit(), look=new THREE.Quaternion();
   const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false, folded=false;
@@ -244,8 +247,8 @@ async function boot(){
       "Centre your target and scan. Try Proxima and Sirius, M42 and NGC 7293, M1 and M16.");
   }
   function companion(){
-    if(time>closeAt&&!$("radio").hidden)dismiss();
-    if(scanning || !voice.on || time<nextOffer || jump.on || ship.course || watching() || !$("radio").hidden)return;
+    if((time>closeAt||orbit.on&&suggestion)&&!$("radio").hidden)dismiss();
+    if(scanning || !voice.on || time<nextOffer || jump.on || ship.course || orbit.on || watching() || !$("radio").hidden)return;
     const choices=["Proxima Centauri","M42","Sirius","NGC7293","M1","M16","M20","NGC3372"];
     const id=choices.find(key=>!ship.visited.has(key));
     const next=list.find(b=>b.id===id);
@@ -285,6 +288,7 @@ async function boot(){
     }
     leaving(()=>{
       $("away").hidden=true;
+      orbit.end();
       if(ship.craft!==craft){
         ship.craft=craft;
         switchView(viewpoint);
@@ -434,17 +438,19 @@ async function boot(){
   const swift=()=>{const c=ship.course;return !!c&&c.mode==="real"&&view.view==="true"&&c.state.beta>.3};
   const observer=observatory({canvas:r.domElement,film:view.film,resize:view.resize,low,calm,t,store,
     idle:params.get("debug")==="1"&&+params.get("idle")||300,
-    underWay:()=>!!ship.course,
+    underWay:()=>!!ship.course||orbit.down,
     // Never over a dialog, the port, a jump, or a notice about who holds the voyage.
     busy:()=>!!port||jump.on||modal()||watching()||!$("stale").hidden||!$("away").hidden||!!document.querySelector("dialog[open]"),
-    aim:direction,swift,cameraMode:()=>cameraMode(),
+    aim:(kind,out)=>orbit.on?orbit.aim(kind,out,cam.fov):direction(kind,out),swift,cameraMode:()=>cameraMode(),
     line(){
+      if(orbit.on)return orbit.line();
       const c=ship.course;
       if(!c)return "";
       return c.target.name[lang]+" · "+t("còn ","")+span(Math.max(0,c.seconds-c.t),lang)+t(""," to go")+" · "+speed(c.state.beta,lang)+" · "+nextEvent(c);
     },
     changed(){toward=null;input.reset();dismiss();stopScan();if(ship.course){viewButtons();hudAt=-1}},
   });
+  if(params.get("debug")==="1")window.__orbit=orbit;
   if(params.get("debug")==="1")window.__watch={
     get on(){return observer.on},get fps(){return observer.fps},
     // where the goal stands in the picture: -1 to 1 each way, null behind the camera
@@ -764,24 +770,26 @@ async function boot(){
   function hud(){
     const c=ship.course;
     const b=pending||c?.target||ship.target;
-    const range=measure(c?c.state.left:ship.position.distanceTo(b.pos),lang);
-    const rate=c?speed(c.state.beta,lang):measure(ship.velocity.length(),lang)+"/s";
+    const low_=orbit.on?orbit.facts():null;
+    const range=low_?low_.height:measure(c?c.state.left:ship.position.distanceTo(b.pos),lang);
+    const rate=low_?low_.speed:c?speed(c.state.beta,lang):measure(ship.velocity.length(),lang)+"/s";
     const fraction=jump.on ? jump.progress() : c&&!c.wall ? c.t/c.seconds : null;
     $("progress").hidden=fraction===null;
     if(fraction!==null)$("progress").value=fraction;
+    orbit.panel();
     $("location").textContent=b.name[lang];
     const status=condition(current());
     const skin=status.phase==="whole"?"":t(" · Vỏ "," · Hull ")+status.integrity+"%";
-    const doing=jump.on?t("Bước nhảy","Jump"):c?c.mode==="real"?t("Đang đi thật","On a real voyage"):t("Đang bay tới","Cruising to"):t("Lái tay","Manual");
+    const doing=orbit.on?t("Quỹ đạo thấp","Low orbit"):jump.on?t("Bước nhảy","Jump"):c?c.mode==="real"?t("Đang đi thật","On a real voyage"):t("Đang bay tới","Cruising to"):t("Lái tay","Manual");
     $("mode").textContent=ship.craft.name+" · "+doing+skin;
     $("range").textContent=range;
     $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : rate;
     $("map").disabled=$("options").disabled=$("logButton").disabled=jump.on;
     set("brake",jump.on?"Tua nhanh":long()?"Dừng chuyến":"Phanh",jump.on?"Skip":long()?"Stop voyage":"Brake");
     if(!!c!==awake){awake=!!c;wakeLock.want("voyage",awake)}
-    $("observe").hidden=!c;
+    $("observe").hidden=!c&&!orbit.down;
     watchPanel();
-    if(cameraMode()==="cabin")cabin.display(time,ship,range,rate,b.name[lang],null,c?t("Đang bay","Under way"):t("Lái tay","Manual"));
+    if(cameraMode()==="cabin")cabin.display(time,ship,range,rate,b.name[lang],null,low_?t("Quỹ đạo thấp","Low orbit"):c?t("Đang bay","Under way"):t("Lái tay","Manual"));
   }
   // Once a second: the planets move on, the journey looks at what has been passed.
   function arrived(target,distance){
@@ -868,7 +876,7 @@ async function boot(){
     }
     time+=dt;
     const axes=input.read(!!ship.course);
-    if(watching()||observer.on)for(const key in axes)axes[key]=0;
+    if(watching()||observer.on||orbit.on)for(const key in axes)axes[key]=0;
     for(const key of ["yaw","pitch","roll"])axes[key]*=ship.craft.turn;
     if(scanning||jump.on||Object.values(axes).some(Boolean))reveal=0;
 
@@ -932,6 +940,7 @@ async function boot(){
     $("loading").hidden=true;
     requestAnimationFrame(frame);
   }
+  orbit.resume();
   frame(performance.now());
   const typed=params.get("code");
   if(typed!==null){

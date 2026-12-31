@@ -421,3 +421,42 @@ footer {width:max-content;max-width:calc(100vw - 8px)}
   footer button {padding:0 9px;font-size:13px}
   footer {gap:5px}
 }
+
+/* SKY-240: low orbit. A small panel where the travel panel stands; flying is the orbit's, so the sticks go. */
+#low {position:fixed;left:var(--pad);top:calc(max(12px,env(safe-area-inset-top)) + 68px);width:min(330px,calc(100vw - 2*var(--pad)));display:flex;flex-direction:column;
+  max-height:calc(100dvh - var(--foot) - 140px);overflow:hidden;background:#06101acc;border:1px solid var(--edge);border-radius:16px;padding:10px 12px}
+#low[hidden] {display:none}
+#lowTitle {font-size:15px;font-weight:600;white-space:normal}
+#lowFold {min-height:44px;padding:0 10px;font-size:13px;flex:none}
+#lowBody {min-height:0;overflow:auto}
+#lowFacts {display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 10px;margin-top:8px;font-size:13px;line-height:1.35}
+#lowFacts small {color:#9fc3d2;white-space:normal}
+#lowFacts span {display:block}
+#lowNight {margin:8px 0 0;font-size:13px}
+#lowNote,#lowMade {margin:6px 0 0;font-size:11px;line-height:1.4;color:#9fb6c4}
+#toDay[hidden] {display:none}
+#lowPace button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+/* not .watch-buttons: those belong to the watch panel */
+.low-buttons {display:flex;gap:6px;margin-top:8px;flex:none}
+.low-buttons button {flex:1;min-width:0;min-height:44px;font-size:12px;padding:0 8px}
+#low.folded :is(#lowBody,#climb) {display:none}
+#low.folded .low-buttons:has(#toDay[hidden]) {display:none}
+#low.folded {bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 56px);width:min(300px,calc(100vw - 2*var(--pad)))}
+body.orbiting :is(.stick,#reticle,#bearing,#scan,#brake,#instruments,#progress) {display:none}
+body.orbiting #radio {top:calc(max(12px,env(safe-area-inset-top)) + 56px)}
+body:has(#low.folded) #radio {top:calc(max(12px,env(safe-area-inset-top)) + 122px)}
+body.observe > #low {transition:opacity .8s,visibility .8s}
+body.observe:not(.shown) > #low {opacity:0;visibility:hidden}
+@media (max-width:600px) {
+  #low {right:var(--pad);width:auto;max-height:min(46dvh,calc(100dvh - var(--foot) - 140px))}
+  #low.folded {right:auto}
+  #low:not(.folded) {top:auto;bottom:calc(var(--foot) + 62px)}
+  #lowNote {display:none}
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #low,#low.folded {left:auto;right:var(--pad);top:auto;bottom:var(--foot);width:min(330px,44vw);max-height:calc(100dvh - var(--foot) - 70px);padding:6px 10px}
+  #lowNote {display:none}
+  body.orbiting footer {left:var(--pad);transform:none}
+  /* the radio keeps to the left, clear of the panel and under the title */
+  body.orbiting #radio,body.orbiting:has(#low.folded) #radio {left:var(--pad);top:62px;transform:none;width:min(300px,38vw)}
+}

@@ -35,6 +35,17 @@
   </div>
   <div class="watch-buttons"><button id="viewMode" hidden></button><button id="lookBack"></button><button id="lookGoal" hidden></button></div>
 </section>
+<section id="low" aria-labelledby="lowTitle" hidden>
+  <div class="watch-head"><div><small id="lowMode"></small><strong id="lowTitle"></strong></div><button id="lowFold"></button></div>
+  <div id="lowBody">
+    <div id="lowFacts"></div>
+    <p id="lowNight"></p>
+    <p id="lowNote"></p>
+    <p id="lowMade"></p>
+    <div id="lowPace" class="low-buttons" role="group" aria-label="×"></div>
+  </div>
+  <div class="low-buttons"><button id="toDay" hidden></button><button id="climb"></button></div>
+</section>
 <section id="away" aria-labelledby="awayTitle" hidden>
   <h1 id="awayTitle"></h1><p id="awayText"></p><ul id="awayEvents"></ul>
   <div><button id="awayLog"></button><button id="awayClose"></button></div>
@@ -47,6 +58,7 @@
 <footer>
   <button id="brake"></button>
   <button id="observe" hidden></button>
+  <button id="descend" hidden></button>
   <button id="logButton"></button>
   <button id="map"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5"/></svg><span></span></button>
 </footer>
@@ -187,6 +199,8 @@
 <script src="./app/ui/packs-ui.js"></script>
 <script src="./assets/catalog/near-stars.js"></script>
 <script src="./assets/vendor/astronomy.browser.min.js"></script>
+<script src="./assets/catalog/moons.js"></script>
+<script src="./app/astronomy/planet-moons.js"></script>
 <script src="./assets/cosmic-map.js"></script>
 <script src="./assets/catalog/galaxies.js"></script>
 <script src="./assets/films/kit.js"></script>

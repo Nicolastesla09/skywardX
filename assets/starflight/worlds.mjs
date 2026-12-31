@@ -19,10 +19,17 @@ const PHYS = {
   Saturn: { pole: [40.59, 83.54], day: .444, H: -8.95, flat: .098 },
   Uranus: { pole: [257.31, -15.18], day: -.718, H: -7.11, flat: .023 },
   Neptune: { pole: [299.36, 43.46], day: .671, H: -7, flat: .017 },
-  Pluto: { pole: [132.99, -6.16], day: -6.387, H: -.45 }
+  Pluto: { pole: [132.99, -6.16], day: -6.387, H: -.45 },
+  // SKY-240: moons turn one face to their planet (`of`), about nearly the planet's axis.
+  Io: { pole: [268.05, 64.5], of: "Jupiter", H: -1.68 }, Europa: { pole: [268.08, 64.51], of: "Jupiter", H: -1.41 },
+  Ganymede: { pole: [268.2, 64.57], of: "Jupiter", H: -2.09 }, Callisto: { pole: [268.72, 64.83], of: "Jupiter", H: -1.05 },
+  Titan: { pole: [39.48, 83.43], of: "Saturn", H: -1.2 }, Enceladus: { pole: [40.66, 83.52], of: "Saturn", H: 2.1 },
+  Triton: { pole: [299.36, 41.17], of: "Neptune", H: -1.24 }, Charon: { pole: [132.99, -6.16], of: "Pluto", H: .9 },
+  Ceres: { pole: [291.42, 66.76], day: .3781, H: 3.34 }
 };
 const BASE = { Mercury: "#8c8880", Venus: "#d8c79a", Moon: "#8a8782", Mars: "#a5643f", Jupiter: "#b6a48a", Saturn: "#c9b48a",
-  Uranus: "#9fc9cf", Neptune: "#4f74c4", Pluto: "#b7a48d", earth: "#2a4a6e" };
+  Uranus: "#9fc9cf", Neptune: "#4f74c4", Pluto: "#b7a48d", earth: "#2a4a6e", Io: "#b9a457", Europa: "#b3aea2", Ganymede: "#8d857a",
+  Callisto: "#5c574f", Titan: "#b4823f", Enceladus: "#d9dcdf", Triton: "#aab0a2", Charon: "#8a847c", Ceres: "#7d7b76" };
 const KELVIN = { O: 30000, B: 16000, A: 9300, F: 6800, G: 5770, K: 4500, M: 3200, D: 14000, s: 3400 };
 export const temperature = spectrum => KELVIN[String(spectrum || "")[0]] || 4500;
 
@@ -253,21 +260,32 @@ export class Worlds {
     for (const url of m.urls) if (!used.has(url)) { this.textures.get(url)?.dispose(); this.textures.delete(url); }
   }
 
-  // Orientation of a body at date ms: its axis, and which way longitude 0 points.
-  orient(body, m, ms) {
-    const T = this.T, phys = m.phys, [ra, dec] = phys.pole || [0, 90];
+  // The body's own axes at date ms, in the scene: x to longitude 0 on the equator, y to 90 E, z to the north pole.
+  basis(body, ms) {
+    const { prime, pole } = this.axes(body, PHYS[body.id] || {}, ms);
+    return { x: prime, y: pole.clone().cross(prime), z: pole };
+  }
+
+  axes(body, phys, ms) {
+    const T = this.T, [ra, dec] = phys.pole || [0, 90];
     const pole = equatorial(Math.cos(dec * deg) * Math.cos(ra * deg), Math.cos(dec * deg) * Math.sin(ra * deg), Math.sin(dec * deg)).normalize();
     let prime;
     if (body.id === "earth" && this.astronomy) {
       const a = this.astronomy.SiderealTime(new Date(ms)) * 15 * deg;
       prime = equatorial(Math.cos(a), Math.sin(a), 0);
-    } else if (body.id === "Moon") {
-      const earth = this.list.find(p => p.id === "earth");
-      prime = this.a.subVectors(earth.pos, body.pos).clone();
+    } else if (body.id === "Moon" || phys.of) {
+      const planet = this.list.find(p => p.id === (phys.of || "earth"));
+      prime = this.a.subVectors(planet.pos, body.pos).clone();
     } else {
       prime = new T.Vector3(1, 0, 0).applyAxisAngle(pole, ((ms / 86400000 / (phys.day || 1)) % 1) * 2 * Math.PI);
     }
     prime.addScaledVector(pole, -prime.dot(pole)).normalize();
+    return { prime, pole };
+  }
+
+  // Orientation of a body at date ms: its axis, and which way longitude 0 points.
+  orient(body, m, ms) {
+    const phys = m.phys, { prime, pole } = this.axes(body, phys, ms);
     const side = prime.clone().cross(pole), k = 1 - (phys.flat || 0);
     const set = (matrix, s, sy) => matrix.set(prime.x * s, pole.x * sy, side.x * s, prime.y * s, pole.y * sy, side.y * s, prime.z * s, pole.z * sy, side.z * s);
     set(m.base.uBody.value, 1, k);
@@ -301,7 +319,8 @@ export class Worlds {
         lit = (1 + Math.cos(phase)) / 2;
         k = body.id === "Mars" ? 4300 : /Uranus|Neptune|earth/.test(body.id) ? 8000 : 5200;
       }
-      const disc = smoothstep(.7, 2.2, radius);
+      const disc = body.id === this.landed ? 1 : smoothstep(.7, 2.2, radius);
+      if (body.id === this.landed) m = 99;
       this.gDir.array.set([dir.x, dir.y, dir.z], i * 3);
       this.gL.array.set([m, k, shining ? 1 : 0, d], i * 4);
       this.gCore.array[i] = 1 - disc;
@@ -312,7 +331,7 @@ export class Worlds {
         keep.push(body.id);
       }
       if (mesh) {
-        mesh.group.visible = radius > .6;
+        mesh.group.visible = radius > .6 && body.id !== this.landed;
         if (mesh.group.visible) {
           mesh.base.uRel.value.copy(to).divideScalar(body.unit);
           this.orient(body, mesh, ms);

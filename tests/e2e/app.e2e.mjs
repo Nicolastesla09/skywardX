@@ -6887,6 +6887,172 @@ test("SKY-238: the universe map shows the systems and a tap opens one; with no f
   } finally { await browser.close(); await srv.close(); }
 });
 
+/* SKY-240: low orbit over real ground. */
+// The spread of the light in the lower half of the picture as it is drawn now (0: nothing but one tone).
+const relief240 = (page) => page.evaluate(async () => {
+  const shot = window.__voyageSky.frame({ picture: true }), image = new Image();
+  image.src = shot.picture;
+  await image.decode();
+  const c = document.createElement("canvas"), w = (c.width = 200), h = (c.height = 100), g = c.getContext("2d");
+  g.drawImage(image, 0, image.height / 2, image.width, image.height / 2, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data;
+  let sum = 0, square = 0;
+  for (let i = 0; i < px.length; i += 4) { const v = (px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114) / 255; sum += v; square += v * v; }
+  return { mean: sum / (w * h), spread: Math.sqrt(Math.max(0, square / (w * h) - (sum / (w * h)) ** 2)) };
+});
+const ground240 = (page) => page.waitForFunction(() => window.__orbit.down && window.__orbit.ground.settled && window.__orbit.ground.drawn > 0, null, { timeout: 300000, polling: 500 });
+async function atMoon240(v) {
+  await v.open("lang=vi&debug=1");
+  await v.setOut("Moon", "#jump");
+  await v.page.waitForSelector("#descend", { state: "visible" });
+}
+
+test("SKY-240: down to low orbit and the ground is drawn, the pace, back up; the save is untouched", { skip, timeout: 1500000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    for (const [width, height] of [[384, 677], [773, 337], [1366, 768]]) {
+      const at = width + "x" + height, v = await voyagePage(browser, srv, { width, height }), { page } = v;
+      await v.open("lang=vi&debug=1");
+      await v.setOut("Moon", "#jump");
+      await page.waitForSelector("#descend", { state: "visible" });
+      const before = await v.saved();
+      await page.tap("#descend");
+      await ground240(page);
+      await page.waitForSelector("#low", { state: "visible" });
+      // on a small screen the panel folds itself after some seconds, to leave the ground in view
+      if (height < 700) {
+        await page.waitForSelector("#low.folded", { timeout: 120000 });
+        await page.tap("#lowFold");
+      }
+      assert.match(await page.innerText("#lowMade"), /dưới 1\.200 m là dựng thêm/, at);
+      assert.match(await page.innerText("#low"), /100 km/, at);
+      assert.match(await page.innerText("#low"), /1,63 km\/s/, at);
+      assert.match(await page.innerText("#low"), /vùng đêm|Trời sáng/, at);
+      const seen = await relief240(page);
+      // one flat tone would have a spread of nothing; a phone's narrow window shows less of the craters
+      assert.ok(seen.mean > .08 && seen.spread > .025, at + " the ground: " + JSON.stringify(seen));
+      // every control of the panel is large enough and can be reached
+      for (const q of ["#climb", "#lowFold", "#lowPace button:nth-child(3)", "#logButton", "#map", "#options"]) {
+        const box = await page.locator(q).boundingBox();
+        assert.ok(box.width >= 43.5 && box.height >= 43.5 && box.x >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, at + " " + q + " " + JSON.stringify(box));
+      }
+      const place = () => page.evaluate(() => window.__orbit.facts().where.lat);
+      await page.tap('#lowPace button[data-k="60"]');
+      const first = await place();
+      await page.waitForTimeout(1500);
+      assert.ok(Math.abs(await place() - first) > 1, at + " time runs sixty times as fast");
+      await page.tap("#lowFold");
+      assert.equal(await page.isVisible("#climb"), false, at);
+      await page.tap("#lowFold");
+      await page.tap("#climb");
+      await page.waitForSelector("#low", { state: "hidden" });
+      await page.waitForSelector("#descend", { state: "visible" });
+      const after = await v.saved();
+      assert.deepEqual([after.at, after.local, after.orientation, after.course], [before.at, before.local, before.orientation, before.course], at);
+      assert.equal(await page.evaluate(() => window.__orbit.ground.held), 0, at + " the tiles are given back");
+      assert.deepEqual(v.errors, [], at);
+      await v.context.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-240: a page opened again goes on in orbit; setting out ends it", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const v = await voyagePage(browser, srv), { page } = v;
+    await atMoon240(v);
+    await page.tap("#descend");
+    await ground240(page);
+    const state = await page.evaluate(() => localStorage.getItem("skyward_voyage_orbit_v1"));
+    assert.equal(JSON.parse(state).body, "Moon");
+    // on the night side one button moves the ship round its circle to just before the Sun comes up
+    for (let turn = 0; turn < 1; turn += .05) {
+      await page.evaluate((t) => window.__orbit.seek(t, 1), turn);
+      await page.waitForTimeout(400);
+      if (await page.evaluate(() => { const f = window.__orbit.facts(); return !f.day && !!f.until; })) break;
+    }
+    await page.waitForSelector("#toDay", { state: "visible" });
+    await page.tap("#toDay");
+    await page.waitForFunction(() => window.__orbit.facts().day, null, { timeout: 120000, polling: 500 });
+    assert.equal(await page.isVisible("#toDay"), false);
+    const kept = await page.evaluate(() => localStorage.getItem("skyward_voyage_orbit_v1"));
+    await v.open("lang=vi&debug=1");
+    await ground240(page);
+    assert.equal(await page.evaluate(() => localStorage.getItem("skyward_voyage_orbit_v1")), kept, "the clock carries it, nothing is rewritten");
+    await page.tap("#map");
+    await page.tap('[data-id="Mars"]');
+    await page.tap("#jump");
+    await page.waitForSelector("#low", { state: "hidden" });
+    assert.equal(await page.evaluate(() => localStorage.getItem("skyward_voyage_orbit_v1")), null);
+    await page.waitForSelector("#descend", { state: "visible" });
+    assert.deepEqual(v.errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-240: with the network gone the coarse ground stays; two rounds at sixty do not grow the memory", { skip, timeout: 1500000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const v = await voyagePage(browser, srv), { page } = v;
+    // only the two coarsest levels get through
+    await page.route(/assets\/surface\/moon\/[2-9]-/, (r) => r.abort());
+    await atMoon240(v);
+    await page.tap("#descend");
+    await page.waitForFunction(() => window.__orbit.down && window.__orbit.ground.covered && window.__orbit.ground.drawn > 0, null, { timeout: 300000, polling: 500 });
+    await page.waitForTimeout(3000);
+    const seen = await relief240(page);
+    assert.ok(seen.spread > .015, "coarse ground " + JSON.stringify(seen));
+    assert.deepEqual(v.errors.filter((e) => !/Failed to load resource/.test(e)), []);
+    await page.unroute(/assets\/surface\/moon\/[2-9]-/);
+    const round = async () => {
+      for (let i = 0; i < 10; i++) {
+        await page.evaluate((t) => window.__orbit.seek(t, 60), i / 10);
+        await page.waitForTimeout(1200);
+      }
+      return page.evaluate(() => { const o = window.__orbit, f = window.__voyageSky.frame(); return { held: o.ground.held, textures: f.textures, geometries: f.geometries }; });
+    };
+    await page.waitForTimeout(8000);
+    const one = await round(), two = await round();
+    assert.ok(two.held <= 160 && two.textures <= one.textures * 1.25 + 8 && two.geometries <= one.geometries * 1.25 + 4, JSON.stringify({ one, two }));
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-240: the pictures lie where the heights lie", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const v = await voyagePage(browser, srv), { page } = v;
+    await v.open();
+    const light = await page.evaluate(async () => {
+      // mean brightness of the picture within a few texels of a place, from the level 3 tiles
+      const at = async (dir, lat, lon) => {
+        const size = 22.5, x = Math.floor((lon + 180) / size), y = Math.floor((90 - lat) / size);
+        const buffer = await (await fetch(`./assets/surface/${dir}/3-${x >> 1}-${y >> 1}.bin`)).arrayBuffer(), d = new DataView(buffer);
+        let from = 0;
+        for (let k = (y & 1) * 2 + (x & 1); k > 0; k--) from += 26 + d.getUint32(from + 18, true) + d.getUint32(from + 22, true);
+        const length = d.getUint32(from + 18, true);
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(buffer, from + 26, length)], { type: "image/webp" }), { colorSpaceConversion: "none" });
+        const c = document.createElement("canvas"), n = (c.width = c.height = bitmap.width), g = c.getContext("2d");
+        g.drawImage(bitmap, 0, 0);
+        const px = g.getImageData(Math.round(((lon + 180) / size - x) * (n - 2)) - 2, Math.round(((90 - lat) / size - y) * (n - 2)) - 2, 7, 7).data;
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114;
+        return sum / 49;
+      };
+      return {
+        aristarchus: await at("moon", 23.7, -47.45), procellarum: await at("moon", 21, -55), mirrored: await at("moon", 23.7, 47.45),
+        syrtis: await at("mars", 8.4, 69.5), arabia: await at("mars", 22, 25),
+        kuiper: await at("mercury", -11.3, -31.2), near: await at("mercury", -20, -45),
+        sputnik: await at("pluto", 20, 178), cthulhu: await at("pluto", -5, 100),
+        himalaya: await at("earth", 30, 90), indian: await at("earth", -15, 80),
+      };
+    });
+    assert.ok(light.aristarchus > light.procellarum * 1.5 && light.aristarchus > light.mirrored * 1.3, JSON.stringify(light));
+    assert.ok(light.arabia > light.syrtis * 1.25, JSON.stringify(light));
+    assert.ok(light.kuiper > light.near * 1.1, JSON.stringify(light));
+    assert.ok(light.sputnik > light.cthulhu * 1.6, JSON.stringify(light));
+    assert.ok(light.himalaya > light.indian * 1.5, JSON.stringify(light));
+  } finally { await browser.close(); await srv.close(); }
+});
+
 /* SKY-241: the measured stars far from the Sun */
 async function starSky(browser, srv, errors, tier = 1) {
   const page = await browser.newPage({ viewport: { width: 773, height: 337 }, serviceWorkers: "block", reducedMotion: "reduce" });

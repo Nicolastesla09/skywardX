@@ -75,3 +75,9 @@ The location picker (assets/location-map.js) reuses earth_day_2k.webp and earth_
   - United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
 
 Engine, wind, rain, thunder and gun sounds are synthesised by `assets/explore/sound.js`; no recordings are used. Weather is simulated by `assets/explore/weather.js`.
+
+## Moons and Ceres (SKY-240)
+
+`callisto`, `ceres`, `enceladus`, `europa`, `ganymede`, `io`, `titan`, `triton` `_1k.webp`, made by
+`tools/build-surface.py` from the files listed in `assets/starflight/CREDITS.md`, resized to 1024x512. Public domain
+(NASA/USGS; Ceres: DLR/Dawn).

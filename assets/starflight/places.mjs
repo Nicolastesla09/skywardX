@@ -36,8 +36,36 @@ function bodies(astronomy) {
       return inAU({ x: e.x + m.x, y: e.y + m.y, z: e.z + m.z });
     }, { map: picture("moon_2k.jpg"), atmo: null, rings: false }),
     ...solar.map(([id, name, km, file, atmo]) => make(id, "planet", "solar", name, km, helio(id),
-      { map: picture(file), atmo, rings: id === "Saturn" }))
+      { map: picture(file), atmo, rings: id === "Saturn" })),
+    ...(globalThis.SkyMoons ? MOONS : []).map(([id, planet, name, km, atmo]) => make(id, "planet", "solar", name, km, ms => {
+      const m = globalThis.SkyMoons.position(astronomy, id, ms);
+      return helio(planet)(ms).add(fromEcliptic(m.x, m.y, m.z));
+    }, { map: picture(id.toLowerCase() + "_1k.webp"), atmo: atmo || null, rings: false, of: planet })),
+    make("Ceres", "planet", "solar", L("Ceres", "Ceres"), 469.7, ceres, { map: picture("ceres_1k.webp"), atmo: null, rings: false })
   ];
+}
+
+// SKY-240. The large moons (where app/astronomy/planet-moons.js has them: a fit to JPL Horizons, J2000 ecliptic AU from
+// the planet) and Ceres. [id, planet, name, mean radius km, air colour]
+const MOONS = [
+  ["Io", "Jupiter", L("Io", "Io"), 1821.6], ["Europa", "Jupiter", L("Europa", "Europa"), 1560.8],
+  ["Ganymede", "Jupiter", L("Ganymede", "Ganymede"), 2634.1], ["Callisto", "Jupiter", L("Callisto", "Callisto"), 2410.3],
+  ["Titan", "Saturn", L("Titan", "Titan"), 2574.7, "#d79a52"], ["Enceladus", "Saturn", L("Enceladus", "Enceladus"), 252.1],
+  ["Triton", "Neptune", L("Triton", "Triton"), 1353.4], ["Charon", "Pluto", L("Charon", "Charon"), 606]
+];
+// Osculating heliocentric J2000 ecliptic elements of Ceres from JPL Horizons at JD 2461396.5, the same numbers as
+// assets/sky-shapes.js; used two-body, so they drift slowly far from that date.
+const CERES = { a: 2.766610035849, e: .079891137881, i: 10.586243229186, om: 80.247440231309, w: 73.073064418253, ma: 316.641677726, epoch: 2461396.5 };
+const rad = Math.PI / 180, OBLIQUITY = 23.4392911 * rad;
+const fromEcliptic = (x, y, z) => inAU({ x, y: y * Math.cos(OBLIQUITY) - z * Math.sin(OBLIQUITY), z: y * Math.sin(OBLIQUITY) + z * Math.cos(OBLIQUITY) });
+function ceres(ms) {
+  const o = CERES, days = ms / 86400000 + 2440587.5 - o.epoch, M = o.ma * rad + 0.01720209895 / Math.pow(o.a, 1.5) * days;
+  let E = M;
+  for (let k = 0; k < 8; k++) E -= (E - o.e * Math.sin(E) - M) / (1 - o.e * Math.cos(E));
+  const x = o.a * (Math.cos(E) - o.e), y = o.a * Math.sqrt(1 - o.e * o.e) * Math.sin(E);
+  const cw = Math.cos(o.w * rad), sw = Math.sin(o.w * rad), cn = Math.cos(o.om * rad), sn = Math.sin(o.om * rad), ci = Math.cos(o.i * rad), si = Math.sin(o.i * rad);
+  const u = x * cw - y * sw, v = x * sw + y * cw;
+  return fromEcliptic(u * cn - v * ci * sn, u * sn + v * ci * cn, v * si);
 }
 
 // Messier and Caldwell galaxies, the two Magellanic Clouds, the three best known dwarfs of the Milky Way,

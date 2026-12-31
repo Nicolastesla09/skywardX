@@ -221,3 +221,124 @@ test("files kept while the store is still looking at what it holds are not count
   await new Promise((ok) => setTimeout(ok, 300));
   assert.equal((await d.P.used()).files, 1);
 });
+
+// SKY-242
+const moonFile = "assets/surface/moon/b.bin";
+test("phone uses the live list, keeps it across restarts, and can use the older copy during a network outage", async () => {
+  const d = device({ phone: [] });
+  const get = d.window.fetch;
+  d.window.fetch = (u) => u === "./assets/packs.json" ? new Response(manifest(bodies)) : get(u);
+  d.net.files[moonFile] = "new";
+  await d.P.download("surface-moon");
+  assert.ok(d.kept.has("https://app.test/__sky/manifest"));
+  const next = device({ phone: [], kept: d.kept });
+  const fetchLocal = next.window.fetch;
+  next.window.fetch = (u) => {
+    if (u.startsWith("https:")) throw new TypeError("offline");
+    return fetchLocal(u);
+  };
+  assert.equal((await next.P.status("surface-moon")).state, "full");
+  assert.equal(await (await next.P.fetch(moonFile)).text(), "new");
+  next.window.fetch = fetchLocal;
+  next.P.forget();
+  assert.equal((await next.P.status("surface-moon")).state, "part");
+  next.net.up = false;
+  assert.equal(await (await next.P.fetch(moonFile)).text(), "new");
+  next.net.up = true;
+  assert.equal(await (await next.P.fetch(moonFile)).text(), bodies[moonFile]);
+  await rest();
+  assert.equal((await next.P.status("surface-moon")).state, "full");
+});
+
+for (const phone of [null, []]) for (const subtle of [false, true]) {
+  test(`a bad download retries once and Resume fetches just that file (phone=${!!phone}, hash=${subtle})`, async () => {
+    const d = device({ phone });
+    if (!subtle) d.window.crypto = undefined;
+    await d.P.manifest();
+    d.net.files[moonFile] = subtle ? "xxxxxx" : "b";
+    await assert.rejects(d.P.download("surface-moon"), { code: "changed" });
+    assert.equal(d.files().filter((f) => f === moonFile).length, 2);
+    assert.equal((await d.P.status("surface-moon")).state, "part");
+    d.asked.length = 0;
+    d.net.files[moonFile] = bodies[moonFile];
+    await d.P.download("surface-moon");
+    assert.deepEqual(d.files(), [moonFile]);
+  });
+}
+
+test("Check again reads actual bytes, even if the index and headers still look good", async () => {
+  const d = device();
+  await d.P.download("surface-moon");
+  const key = "https://app.test/" + moonFile;
+  d.kept.set(key, new Response("xxxxxx", { headers: d.kept.get(key).headers }));
+  d.asked.length = 0;
+  await d.P.check("surface-moon");
+  assert.deepEqual(d.files(), [moonFile]);
+  assert.equal(await d.kept.get(key).clone().text(), bodies[moonFile]);
+  assert.equal((await d.P.status("surface-moon")).state, "full");
+});
+
+test("a missing page keeps a fully streamed pack resumable until the page is saved", async () => {
+  const d = device();
+  (await d.P.packs()).find(p => p.id === "surface-moon").code.push("starflight.html");
+  await d.P.fetch(moonFile);
+  await d.P.fetch("assets/surface/moon/a.bin");
+  await rest();
+  await assert.rejects(d.P.download("surface-moon"), { code: "status" });
+  assert.equal((await d.P.status("surface-moon")).state, "part");
+  d.net.files["starflight.html"] = "<html></html>";
+  d.asked.length = 0;
+  await d.P.download("surface-moon");
+  assert.deepEqual(d.files(), ["starflight.html"]);
+  assert.equal((await d.P.status("surface-moon")).state, "full");
+});
+
+test("a malformed live list never replaces a usable phone list", async () => {
+  const d = device({ phone: [] });
+  await d.P.download("surface-moon");
+  const next = device({ kept: d.kept, phone: [] });
+  next.window.fetch = () => new Response('{"v":1,"packs":[{"id":"bad","f":{"a":"broken"}}]}');
+  assert.equal((await next.P.status("surface-moon")).state, "full");
+});
+
+test("every surface and far-star pack includes the core flight graph, worker, lazy scripts and models", async () => {
+  const { P, window } = device();
+  window.fetch = () => new Response(read("assets/packs.json"));
+  const ids = (await P.packs()).map(p => p.id).filter(id => /^(surface-|stars-far)/.test(id));
+  assert.ok(ids.includes("surface-moon") && ids.includes("stars-far"));
+  for (const id of ids) {
+    const files = new Set(await P.codeFor([id]));
+    for (const path of ["starflight.html", "assets/films/hd.js", "assets/starflight/main.mjs", "assets/starflight/ground-worker.js",
+      "assets/starflight/cockpit/cockpit-lo.skc", "assets/starflight/cockpit/cockpit.skc", "assets/starflight/fleet/rig.json",
+      "assets/starflight/living.mjs", "assets/starflight/data/stars.bin", "assets/dso/M42-s.webp"]) {
+      assert.ok(files.has("./" + path), id + " needs " + path);
+    }
+  }
+  for (const id of ["lab", "workshop"]) {
+    const files = await P.codeFor([id]);
+    for (const path of ["lab.html", "assets/lab/ship/model.js", "assets/explore/data/p_apollo11.bin", "assets/starflight/pacific.mjs"]) {
+      assert.ok(files.includes("./" + path), id + " needs " + path);
+    }
+  }
+});
+
+test("an older phone stamp with the right hash but a short body is replaced while online", async () => {
+  const d = device({ phone: [] });
+  const key = "https://app.test/" + moonFile;
+  d.kept.set(key, new Response("b", { headers: { "X-Sky-Hash": hash(bodies[moonFile]), "X-Sky-Bytes": "1" } }));
+  assert.equal(await (await d.P.fetch(moonFile)).text(), bodies[moonFile]);
+  assert.deepEqual(d.files(), [moonFile]);
+});
+
+test("concurrent downloads keep both page lists and completion flags", async () => {
+  const d = device();
+  const packs = await d.P.packs();
+  packs.find(p => p.id === "surface-moon").code.push("starflight.html");
+  packs.find(p => p.id === "film-x").code.push("films.html");
+  d.net.files["starflight.html"] = "flight";
+  d.net.files["films.html"] = "film";
+  await Promise.all([d.P.download("surface-moon"), d.P.download("film-x")]);
+  const saved = await d.kept.get("https://app.test/__sky/kept").clone().json();
+  assert.deepEqual(saved.code.sort(), ["./films.html", "./starflight.html"]);
+  for (const id of ["surface-moon", "film-x"]) assert.equal((await d.P.status(id)).state, "full");
+});

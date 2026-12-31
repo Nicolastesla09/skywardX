@@ -169,12 +169,12 @@ function release({ kept = new Map(), core = new Map(), network }) {
   const run = async (type) => { let done; listeners[type]({ waitUntil: (p) => { done = p; } }); await done; };
   return { get, run, added, gone, kept, stores };
 }
-const list = (hashes) => new Response(JSON.stringify({ v: 1, packs: [{ id: "voice-vi", vi: "a", en: "a", f: { "assets/audio/stories/": Object.entries(hashes).map(([n, h]) => `${n},${h},4`).join(";") } }] }));
+const list = (hashes, bytes = 4) => new Response(JSON.stringify({ v: 1, packs: [{ id: "voice-vi", vi: "a", en: "a", f: { "assets/audio/stories/": Object.entries(hashes).map(([n, h]) => `${n},${h},${bytes}`).join(";") } }] }));
 const sound = (hash) => new Response("abcdefgh", { headers: { "Content-Type": "audio/mpeg", "X-Sky-Hash": hash, "X-Sky-Bytes": "8" } });
 const at = (n) => "https://app.test/assets/audio/stories/" + n;
 
 test("SKY-239: a part of a kept recording is answered with 206, without a network", async () => {
-  const h = release({ kept: new Map([[at("a.mp3"), sound("11111111")]]), core: new Map([["https://app.test/assets/packs.json", list({ "a.mp3": "11111111" })]]), network: async () => { throw new TypeError("offline"); } });
+  const h = release({ kept: new Map([[at("a.mp3"), sound("11111111")]]), core: new Map([["https://app.test/assets/packs.json", list({ "a.mp3": "11111111" }, 8)]]), network: async () => { throw new TypeError("offline"); } });
   const part = await h.get("/assets/audio/stories/a.mp3", { range: "bytes=2-4" });
   assert.equal(part.status, 206);
   assert.equal(part.headers.get("Content-Range"), "bytes 2-4/8");

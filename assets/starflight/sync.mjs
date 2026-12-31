@@ -274,6 +274,7 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
 export function api(global = window) {
   const native = () => !!global.Capacitor?.isNativePlatform?.();
   return async function request(path, body, keepalive = false) {
+    if (global.navigator?.onLine === false) return { ok: false, error: "network" };
     const origin = global.location?.origin || "";
     const dev = origin === "http://127.0.0.1:3000" || origin === "http://localhost:3000";
     const base = String(global.SKYWARD_API_BASE || "").replace(/\/+$/, "") || (dev && !native() ? "http://127.0.0.1:8787" : "");

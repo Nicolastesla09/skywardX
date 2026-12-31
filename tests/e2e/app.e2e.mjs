@@ -7252,7 +7252,7 @@ test("SKY-239: a download cut in the middle goes on later; a changed file alone 
   const { createHash } = await import("node:crypto"), { readFile } = await import("node:fs/promises");
   const server = await serveRepo(), browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ viewport: { width: 384, height: 677 }, serviceWorkers: "block" }), page = await context.newPage();
+    const context = await browser.newContext({ viewport: { width: 384, height: 677 } }), page = await context.newPage();
     const data = [];
     let cut = true, changed = "";
     await context.route("**/assets/lab/ship/data/**", (route) => {
@@ -7276,7 +7276,8 @@ test("SKY-239: a download cut in the middle goes on later; a changed file alone 
     cut = false; data.length = 0;
     await page.click('#packs-sheet [data-pack="workshop"] .sp-btn.gold');
     await packState(page, "workshop", "full");
-    const total = await page.evaluate(async () => (await SkyPacks.status("workshop")).total);
+    // This route counts the workshop files only. The default lab scene is a shared dependency.
+    const total = await page.evaluate(async () => (await SkyPacks.status("workshop")).own);
     assert.equal(data.length, total - first, "only what was missing");
 
     changed = "fea.json"; data.length = 0;
@@ -7316,5 +7317,39 @@ test("SKY-239: the phone app gets a film's files from the site and keeps them; w
     up = false;
     assert.equal(await page.evaluate(() => SkyPacks.src("assets/films/data/hd/earth-night_4k.webp", "assets/films/data/hd/earth-night_2k.webp")), "./assets/films/data/hd/earth-night_2k.webp");
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); await server.close(); }
+});
+
+// SKY-242: the destination must not have been opened online, even once.
+for (const [pack, url, scene] of [
+  ["workshop", "lab.html?low&exp=ship", "ship"],
+  ["lab", "lab.html?low", "drop"],
+  ["surface-ceres", "starflight.html?debug=1&tier=0"],
+  ["stars-far", "starflight.html?debug=1&tier=1"],
+]) test(`SKY-242: first offline visit with ${pack}`, { skip, timeout: 240000 }, async () => {
+  const server = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+  try {
+    const context = await browser.newContext({ viewport: { width: 384, height: 677 }, hasTouch: true });
+    const home = await context.newPage();
+    // SKY-239 exercises the Me tab. Here an inert page keeps the sky renderer and
+    // its background downloads out of the cache before the first visit.
+    await home.goto(new URL("feedback.html", server.url).href);
+    await home.addScriptTag({ url: "./app/core/packs.js" });
+    await home.evaluate(id => SkyPacks.download(id), pack);
+    assert.ok(await home.evaluate(() => !!navigator.serviceWorker.controller));
+    assert.equal(await home.evaluate(async id => (await SkyPacks.status(id)).state, pack), "full");
+    await home.close();
+
+    await context.setOffline(true);
+    const page = await context.newPage(), errors = [];
+    page.on("requestfailed", r => errors.push(r.url() + " " + r.failure().errorText));
+    page.on("response", r => { if (!r.ok()) errors.push(r.url() + " " + r.status()); });
+    page.on("pageerror", e => errors.push(e.message));
+    try {
+      await page.goto(new URL(url, server.url).href);
+      await page.waitForFunction(id => id ? window.LAB?.S.ready === id :
+        window.__deck?.ready && document.querySelector("#loading").hidden, scene, { timeout: 90000 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    } finally { assert.deepEqual(errors, []); }
   } finally { await browser.close(); await server.close(); }
 });

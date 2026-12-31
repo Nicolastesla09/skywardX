@@ -1,5 +1,11 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Tiếp nhận từ commit `21cb6e5`
+
+- SKY-242 đã sửa bộ dựng gói, kho tải, service worker và nút Kiểm tra lại. Xem `docs/ADR-006-offline-packs.md`. 39 bài trong `tests/packs.test.mjs` và `tests/sw-strategy.test.mjs` qua. Cần thử trên Android thật.
+- Chạy lại trình duyệt với `node --test --test-name-pattern="SKY-239|SKY-242" tests/e2e/app.e2e.mjs`. Dùng Chromium có WebGL2. Test tải tiếp của SKY-239 đếm `own` vì chỉ chặn URL xưởng, còn dữ liệu cảnh mở đầu nay dùng chung. Test cần service worker thật để kiểm tra cả bộ nhớ đệm.
+- Phần bàn giao trước bên dưới mô tả trạng thái khi nhận nhánh. Chưa đưa lên `main`.
+
 ## ĐANG LÀM · SKY-242 đến SKY-251 (bàn giao, cập nhật 2026-12-31 09:30 UTC)
 
 > Phần này để một AI khác nhận việc giữa chừng. Đọc `AGENTS.md`, `CLAUDE.md`, rồi kế hoạch `docs/superpowers/plans/2026-12-31-sky-242-251-cockpit-and-lab.md` (tiêu chí từng việc, số liệu vật lý, giao diện giữa các phần).
@@ -17,14 +23,14 @@
 | **SKY-245 Tốc độ, bước nhảy** (`pace.mjs`, `jump-view.mjs`, `main.mjs`) | Bản nháp: tua thời gian ×10, ×100…, vật lý không đổi, tự chậm lại trước khi quay đầu và tới nơi; nhảy có nạp, dừng được, bỏ qua được | Hai cần lái HTML che cần tốc độ và tay nhảy (chỉ hiện khi chạm); nút Tốc độ, Bước nhảy phải nổi nhất; xem dải khung hình khi nhảy tới Sao Thổ, tinh vân Orion, M31 |
 | **SKY-250 Sao bị hố đen xé** (`assets/lab/tide.js`, `physics.js`, `tools/films/bake-tide.py`) | Vật lý, tỉ lệ, dòng thời gian, thanh kéo đã xong và có test | Hình khí chưa đạt: đang thay bằng mô phỏng hạt khí SPH (ngôi sao bị kéo dài; dòng khí quay về và đĩa). Bề mặt sao phải giống ảnh SDO, không như da nứt. Lòng hố đen phải đen tuyền |
 | **SKY-251 Lỗ giun** (`assets/lab/worm.js`, `tools/films/bake-lab-worm.c`) | Bẻ cong ánh sáng theo arXiv:1502.03809, bay xuyên, sơ đồ gập không gian đã xong và có test | Bầu trời phía bên kia làm lại từ ảnh thật Webb/Hubble (ghi nguồn); nhiều sao hơn; dải Ngân Hà phía ta bị nâu; vòng ngoài cùng bị đứt nét; tấm dưới của sơ đồ như dung nham; sơ đồ trên điện thoại còn nhỏ; nhãn "phía ta" sai khi đã sang bên kia; hai nút "Bay xuyên" trùng nhau |
-| **SKY-242 Dùng khi mất mạng** | Chưa bắt đầu, đã tìm ra nguyên nhân | Xem mục dưới |
+| **SKY-242 Dùng khi mất mạng** | Đã sửa, xem đầu tệp | Thử thêm trên Android thật |
 | **SKY-246 Chia sẻ đúng cảnh** | Chưa bắt đầu, đã tìm ra nguyên nhân | `shareObjId()` trong `index.html` chỉ đọc `state.sys.selectedId`; thẻ thiên hà dùng `state.sys.uniSel`. Thêm cấp bản đồ, camera, thời gian; mở lại phải chờ danh mục tải xong; quỹ đạo thấp chia sẻ được chỗ đang nhìn; không bao giờ kèm vị trí người dùng |
 | **SKY-247 Quỹ đạo thấp trên máy chậm, test cũ** | Chưa bắt đầu | Test quỹ đạo thấp chờ `ground.settled` quá 300 giây trên máy GitHub: tìm nguyên nhân, sửa trang chứ không nới thời gian. Khoảng 30 test trình duyệt cũ còn lỗi (danh sách dưới có 33, vài bài lúc qua lúc không): trang sai thì sửa trang, test lỗi thời thì cập nhật và nói lý do, không bỏ qua |
 | **SKY-248 Tỉ lệ cảnh Phóng vệ tinh** (`assets/lab/ground.js` `buildOrbit`, `orbit-pip.js`) | Chưa bắt đầu | Tàu vài chục mét đang vẽ dài hàng nghìn km. Hai góc nhìn đúng tỉ lệ: cạnh tàu (Trái Đất đầy nửa dưới, ở 456 km chân trời thấp hơn 21°) và toàn quỹ đạo (tàu chỉ là một điểm sáng có tên), chuyển mượt giữa hai góc |
 | **SKY-249 Icon phòng thí nghiệm** | Chưa bắt đầu | Một bộ thống nhất, hai màu ngà và vàng, đặt ở `assets/lab/icons.js`; hiện mỗi cảnh chỉ là một `path` (`lab.js` khoảng dòng 749 đến 771) |
 | **Sau cùng** | | Lối vào cho người mới: mở app → tới Mặt Trăng → quỹ đạo 100 km → hố va chạm → chia sẻ cảnh. Rồi lượt chê và sửa thứ hai, chạy hết test, ảnh vào `docs/verification/sky-243…251/`, tăng tên kho trong `sw.js`, cập nhật `PROGRESS.md`, hỏi rồi mới đưa lên `main` |
 
-### SKY-242: đã đo được gì
+### SKY-242 trước khi sửa
 - Tải xong gói rồi tắt mạng, mở trang lần đầu: phim mở được; mọi gói `surface-*` và `stars-far` **không** mở được `starflight.html` (gói thiếu phần `code`); `workshop` thiếu 8 tệp và đứng ở "Đang dựng thí nghiệm…"; `lab` thiếu 4 tệp.
 - App điện thoại bỏ qua kiểm mã băm (`if (hash && !APP)` trong `app/core/packs.js`), nên tệp hỏng vẫn báo tải xong. **Đừng chỉ xoá `!APP`:** danh sách trong app cũ hơn trang sau mỗi lần phát hành, nên tệp tốt sẽ bị từ chối. Phải so với `packs.json` đang có trên trang.
 

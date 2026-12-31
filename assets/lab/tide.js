@@ -313,7 +313,7 @@
     }`;
 
   const STAR_F = CELL + K.NOISE + `
-    in vec3 q, n, e; in float len; out vec4 o; uniform float uT, uTorn, uAlpha, uGain, uG, uFine;
+    in vec3 q, n, e; in float len; out vec4 o; uniform float uT, uTorn, uAlpha, uGain, uG, uFine; uniform vec3 uA, uB;
     void main(){
       if (len < .5) discard;
       vec3 V = normalize(e), N = normalize(n); float mu = clamp(dot(N, V), 0., 1.);
@@ -340,12 +340,13 @@
       float soft = 1.;
       if (uTorn > 0.) {
         float w = texture(uN, q * .9 + uT * .004).r - .5;
-        float th = texture(uN, vec3(q.y * 1.7 + w * .35, q.z * 1.7 - w * .3, q.x * .09 + uT * .006)).r;
-        float fi = texture(uN, vec3(q.y * 4.3 + w * .5, q.z * 4.3, q.x * .2 - uT * .01)).b;
-        float thr = smoothstep(.3, .75, th * .7 + fi * .3);
+        vec3 a3 = vec3(dot(q, uA), q.y, dot(q, uB));                      // threads lie along the way the tide pulls
+        float th = texture(uN, vec3(a3.y * 2.6 + w * .35, a3.z * 2.6 - w * .3, a3.x * .11 + uT * .006)).r;
+        float fi = texture(uN, vec3(a3.y * 6.1 + w * .5, a3.z * 6.1, a3.x * .3 - uT * .01)).b;
+        float thr = mix(.5, smoothstep(.3, .75, th * .6 + fi * .4), .35 + .65 * smoothstep(.45, 1., uTorn));
         float core = pow(mu, 1.4);
         c = mix(c, mix(vec3(1.15, .42, .08), vec3(1.6, 1.12, .66), thr * (.4 + .6 * core)) * (.35 + .75 * thr + .55 * core), min(1., uTorn * 1.3));
-        soft = mix(1., smoothstep(.02, .95, mu) * (.5 + .7 * thr), min(1., uTorn * 1.5));
+        soft = mix(1., smoothstep(.05, 1., mu) * (.25 + .9 * thr), min(1., uTorn * 1.15));
       }
       float a = uAlpha * clamp(soft, 0., 1.);
       o = vec4(c * uGain * uG, a);
@@ -974,14 +975,22 @@
         // the long axis lags a little behind the line to the hole
         const lag = q.phi - (sc.taken ? 0 : 0.42 * ease(-Tp * 4, Tp, t));
         uA.value.set(Math.cos(lag), 0, -Math.sin(lag)); uB.value.set(Math.sin(lag), 0, Math.cos(lag));
-        uAxis.value.set(1, 0, 0);
         sc.stretchK = sc.gone || sc.taken ? 1 : sc.share;
         buildBody(t, eye);
         /* how long the body has become, against its own width: past a few times it is a stream */
         const a = bodyData, i1 = 0, i2 = (NB - 1) * 4, long = Math.hypot(a[i2] - a[i1], a[i2 + 1] - a[i1 + 1], a[i2 + 2] - a[i1 + 2]) / (2 * R);
         torn = torn1;
+        /* once drawn out, the body's long axis is the line its own parcels make */
+        if (!sc.taken && long > 0.05) {
+          let turn = Math.atan2(-(a[i2 + 2] - a[i1 + 2]), a[i2] - a[i1]) - lag;
+          turn -= Math.PI * Math.round(turn / Math.PI);
+          const ax = lag + turn * ease(0.05, 1.2, long);
+          uA.value.set(Math.cos(ax), 0, -Math.sin(ax)); uB.value.set(Math.sin(ax), 0, Math.cos(ax));
+        }
+        // the body's points take their energies in order along that same axis
+        uAxis.value.copy(uA.value).multiplyScalar(uA.value.x * (a[i2] - a[i1]) + uA.value.z * (a[i2 + 2] - a[i1 + 2]) < 0 ? -1 : 1);
         const left = sc.gone ? 1 : Math.cbrt(1 - sc.share);
-        let alpha = sc.gone ? 1 - ease(2.5, 6, long) : 1;
+        let alpha = sc.gone ? 1 - ease(1.6, 3.8, long) : 1;
         // a core that survives draws itself together again after the closest point
         if (!sc.gone && t > Tp * 1.5) { const back2 = ease(Tp * 1.5, Tp * 8, t); uL3.value.lerp(tmpV.set(1, 1, 1), back2); sc.stretchK = sc.share * (1 - back2); buildBody(t, eye); torn = torn1 * (1 - back2 * 0.8); }
         const bodyR = R * (sc.gone ? 1 : mix(1, left, ease(-Tp, Tp * 4, t)));
@@ -1009,7 +1018,7 @@
         rv.setFromMatrixColumn(cam.matrixWorld, 0); uv.setFromMatrixColumn(cam.matrixWorld, 1);
         shear(me, Math.max(bodyR, dist * 1e-4), eye);
         outline(cam, bodyR / glowR, coronaU.uQ.value, halfV);
-        coronaU.uK.value = Math.max(1 - torn, 0.4) * alpha * Math.pow(g, 1.5) * (sc.taken && g < 1 ? 0.8 : 1);
+        coronaU.uK.value = (1 - ease(0.15, 0.8, torn)) * alpha * Math.pow(g, 1.5) * (sc.taken && g < 1 ? 0.8 : 1);
         const gc = sc.taken ? [1.3, 0.66 * g, 0.24 * g * g] : [1.3, 0.66, 0.24];
         coronaU.uC.value.set(...gc);
         mark.visible = !!(sc.taken && pix < 2 && g > 0.02) || (planet && pix < 1.5 && meshOn);
@@ -1022,7 +1031,7 @@
         if (streamOn) {
           const e = cam.matrixWorld.elements;
           len = buildLine(t, s, eye, { pxw, fx: -e[8], fy: -e[9], fz: -e[10] });
-          const grow = sc.gone ? ease(1.8, 5, long) : ease(1.5, 6, long) * 0.8;
+          const grow = sc.gone ? ease(1.3, 3.4, long) : ease(1.5, 6, long) * 0.8;
           for (const u of streamU) { u.uGain.value = (0.85 + 0.7 * ease(100, 900, dist)) * grow; u.uSpread.value = 0.3 + 0.55 * ease(3, 30, long); }
         }
         /* the gas that has struck itself settles into a small hot disc */
@@ -1225,7 +1234,7 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
 #tide-bar .tb-marks button[aria-current="step"]{background:rgba(230,192,106,.24);color:#ffe7b0}
 #tide-bar .tb-scale{position:absolute;right:6px;bottom:calc(100% + 6px);display:flex;align-items:center;gap:8px;font-size:12px;color:#d8d2c0;text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none}
 #tide-bar .tb-scale i{display:block;height:5px;border:1px solid #d8d2c0;border-top:0}
-@media (max-height:500px){#tide-bar{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding:2px 8px 4px;bottom:4px}#tide-bar[hidden]{display:none}#tide-bar .tb-curve{display:none}#tide-bar .tb-top{min-height:44px;max-width:250px}#tide-bar .tb-seek{margin:0;align-self:center}#tide-bar .tb-marks{grid-column:1/-1}}
+@media (max-height:500px){#tide-bar{display:flex;flex-wrap:wrap;column-gap:8px;padding:2px 8px 4px;bottom:4px}#tide-bar[hidden]{display:none}#tide-bar .tb-curve{display:none}#tide-bar .tb-top{min-height:44px;flex:1 1 220px}#tide-bar .tb-seek{margin:0;flex:1 1 140px;width:auto;align-self:center}#tide-bar .tb-marks{flex:1 0 100%;min-width:0}}
 @media (max-width:520px){#tide-bar{left:6px;padding:4px 6px}#tide-bar .tb-curve{width:96px}#tide-bar .tb-now span{font-size:12px}}
 `;
       document.head.appendChild(css); document.body.appendChild(box);

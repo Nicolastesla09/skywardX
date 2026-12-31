@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { CORE_EXPLORE_KEEP, includeAsset } from "../tools/build-profile.mjs";
+import { APP_KEEPS, CORE_EXPLORE_KEEP, includeAsset } from "../tools/build-profile.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (f) => readFileSync(new URL(f, root), "utf8");
@@ -28,7 +28,10 @@ test("SKY-226: the films', the lab's and the flight's files pass the default bui
     const parts = rel.split("/");
     for (let i = 1; i <= parts.length; i++) {
       const path = "/repo/assets/" + parts.slice(0, i).join("/");
-      for (const isMobile of [false, true]) assert.equal(includeAsset(path, "core", { isMobile }), true, `${path} (for ${rel})`);
+      // SKY-239: the phone app fetches the films' data when needed; only the voyage's small maps are inside
+      const inApp = !rel.startsWith("films/data/") || APP_KEEPS.includes("assets/" + rel) || rel.endsWith("CREDITS.md") || rel === "films/data/hd" || (i < parts.length);
+      assert.equal(includeAsset(path, "core", { isMobile: false }), true, `${path} (for ${rel})`);
+      assert.equal(includeAsset(path, "core", { isMobile: true }), inApp, `${path} in the app (for ${rel})`);
     }
   }
 });

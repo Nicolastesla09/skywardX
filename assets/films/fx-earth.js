@@ -8,11 +8,11 @@
 
   /* ---------- the models ---------- */
   /* on phones the maps are made smaller before they go to the graphics chip */
-  const texture = (name, max) => new Promise((ok, no) => new T.TextureLoader().load(DATA + name + ".webp", (t) => { if (max && t.image.width > max) { const c = document.createElement("canvas"); c.width = c.height = max; c.getContext("2d").drawImage(t.image, 0, 0, max, max); t.image = c; } t.anisotropy = 4; t.needsUpdate = true; ok(t); }, undefined, no));
+  const texture = (name, max) => new Promise((ok, no) => window.SkyPacks.texture(T, DATA + name + ".webp", (t) => { if (max && t.image.width > max) { const c = document.createElement("canvas"); c.width = c.height = max; c.getContext("2d").drawImage(t.image, 0, 0, max, max); t.image = c; } t.anisotropy = 4; t.needsUpdate = true; ok(t); }, no));
   let cache = null;
   function models(low) {
     return cache || (cache = (async () => {
-      const get = async (f, how) => { const r = await fetch(DATA + f); if (!r.ok) throw Error(f + " " + r.status); return r[how](); };
+      const get = async (f, how) => { const r = await window.SkyPacks.fetch(DATA + f); return r[how](); };
       const [info, bin] = await Promise.all([get("earth-models.json", "json"), get("earth-models.bin", "arrayBuffer")]), geo = {};
       for (const m of info.meshes) {
         const g = new T.BufferGeometry(), p = new Int16Array(bin, m.pos, m.verts * 3), n = new Int8Array(bin, m.nor, m.verts * 4), u = new Uint16Array(bin, m.uv, m.verts * 2);

@@ -431,7 +431,7 @@
     body.scale.setScalar(1 / 9.45);
     g.add(body);
     const ready = (async () => {
-      const r = await fetch("./assets/films/data/hd/lab-x1.bin");
+      const r = await window.SkyPacks.fetch("./assets/films/data/hd/lab-x1.bin");
       if (!r.ok) throw new Error("x1 " + r.status);
       let bytes = new Uint8Array(await r.arrayBuffer());
       if (bytes[0] === 31 && bytes[1] === 139) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());

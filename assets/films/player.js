@@ -9,8 +9,8 @@
   let lang = Q.get("lang") || store.get("skyward_lang_v1") || "vi"; if (lang !== "en") lang = "vi";
   let mode = MODES.includes(store.get(NAR_KEY)) && !Q.has("lang") ? store.get(NAR_KEY) : lang;
   const say = (o) => (o ? o[lang] : "");
-  const TX = { vi: { h: "Vòng đời", lab: "Về phòng thí nghiệm", back: "Về màn chính SkywardX", sky: "Màn chính", all: "Các vòng đời khác", play: "Phát", pause: "Tạm dừng", prev: "Chương trước", next: "Chương sau", words: "Kể chuyện", sound: "Tắt tiếng", unmute: "Bật tiếng", narLang: "Ngôn ngữ kể chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", seek: "Thời điểm trong phim", speed: "Tốc độ", load: "Đang dựng cảnh…", fail: "Máy này không mở được cảnh 3D.", fly: "Bay thử", flyLong: "Bay thử trên mặt đất thời này", kind: { obs: "Đo được", mod: "Mô hình khoa học", hyp: "Giả thuyết" }, about: "khoảng", min: "phút" },
-    en: { h: "Life cycles", lab: "Back to the lab", back: "Back to the SkywardX home screen", sky: "Home", all: "Other life cycles", play: "Play", pause: "Pause", prev: "Previous chapter", next: "Next chapter", words: "Story", sound: "Mute", unmute: "Unmute", narLang: "Story language", full: "Full screen", exit: "Leave full screen", seek: "Moment in the film", speed: "Speed", load: "Building the scene…", fail: "This device cannot open the 3D scene.", fly: "Fly there", flyLong: "Fly over the ground of this time", kind: { obs: "Measured", mod: "Scientific model", hyp: "Hypothesis" }, about: "about", min: "min" } };
+  const TX = { vi: { h: "Vòng đời", away: "Phim này chưa được tải về máy, nên chưa xem được khi không có mạng.", awaySome: "Phim này chưa được tải về máy. Khi không có mạng, bạn xem được:", lab: "Về phòng thí nghiệm", back: "Về màn chính SkywardX", sky: "Màn chính", all: "Các vòng đời khác", play: "Phát", pause: "Tạm dừng", prev: "Chương trước", next: "Chương sau", words: "Kể chuyện", sound: "Tắt tiếng", unmute: "Bật tiếng", narLang: "Ngôn ngữ kể chuyện", full: "Toàn màn hình", exit: "Thoát toàn màn hình", seek: "Thời điểm trong phim", speed: "Tốc độ", load: "Đang dựng cảnh…", fail: "Máy này không mở được cảnh 3D.", fly: "Bay thử", flyLong: "Bay thử trên mặt đất thời này", kind: { obs: "Đo được", mod: "Mô hình khoa học", hyp: "Giả thuyết" }, about: "khoảng", min: "phút" },
+    en: { h: "Life cycles", away: "This film is not on your device, so it cannot play without a network.", awaySome: "This film is not on your device. Without a network you can watch:", lab: "Back to the lab", back: "Back to the SkywardX home screen", sky: "Home", all: "Other life cycles", play: "Play", pause: "Pause", prev: "Previous chapter", next: "Next chapter", words: "Story", sound: "Mute", unmute: "Unmute", narLang: "Story language", full: "Full screen", exit: "Leave full screen", seek: "Moment in the film", speed: "Speed", load: "Building the scene…", fail: "This device cannot open the 3D scene.", fly: "Fly there", flyLong: "Fly over the ground of this time", kind: { obs: "Measured", mod: "Scientific model", hyp: "Hypothesis" }, about: "about", min: "min" } };
   const X = () => TX[lang], S = { t: 0, s: 0, on: false, film: null, set: null, yaw: 0, pitch: 0, zoom: 1, calm: 0, story: store.get("skyward_film_words") !== "0", rate: N.rateOf(store.get(N.RATE_KEY)) }; let cam3 = null, last = 0, job = 0;
 
   /* sound: a slow chord of tones, air, and a deep blow at the great moments; nothing is recorded */
@@ -160,16 +160,34 @@
   /* ---------- the chooser ---------- */
   function url(id) { const q = new URLSearchParams(location.search); if (id) q.set("film", id); else q.delete("film"); history.replaceState(null, "", "?" + q); }
   async function open(id, go) {
-    const f = FILMS.find((x) => x.id === id); if (!f) return; const my = ++job; speed.close(); hush(); S.on = false; S.set = null; $("pick").hidden = true; $("load").hidden = false; $("load").firstElementChild.textContent = X().load; url(id); S.film = f; S.yaw = S.pitch = 0; S.zoom = 1; S.t = 0; S.s = 0; shown = ""; pace = 1; if (go) Snd.wake(); await new Promise((r) => setTimeout(r, 40));
+    const f = FILMS.find((x) => x.id === id); if (!f) return; const my = ++job; speed.close(); hush(); S.on = false; S.set = null; $("pick").hidden = true; $("load").hidden = false; $("load").firstElementChild.textContent = X().load; url(id); S.film = f; S.yaw = S.pitch = 0; S.zoom = 1; S.t = 0; S.s = 0; shown = ""; pace = 1; if (go) Snd.wake(); $("load").querySelector(".sp-away")?.remove(); $("load").style.alignContent = ""; await new Promise((r) => setTimeout(r, 40));
+    if (navigator.onLine === false && await away(id, my)) return;
     try { if (!cam3) { cam3 = new K.Camera($("view"), low); size(); } const s = f.made || (f.made = await f.build(low)); if (my !== job) return; S.set = s; size(); names(); $("ticks").innerHTML = f.chapters.slice(1).map((c) => `<i style="left:${(c[0] / f.dur * 100).toFixed(2)}%"></i>`).join(""); draw(); $("load").hidden = true; play(!!go); if (window.FILMS) window.FILMS.ready = id; } catch (e) { console.error(e); if (my === job) { $("load").firstElementChild.textContent = X().fail; S.set = null; setTimeout(menu, 2600); } }
   }
   function menu() { job++; speed.close(); hush(); S.on = false; S.set = null; setFull(false); Snd.frame({ bright: 0, air: 0, key: 1 }); url(""); $("load").hidden = true; $("pick").hidden = false; cards(); }
+  // SKY-239: without a network a film that is not on the device says so, and offers the ones that are
+  async function away(id, my) {
+    const P = window.SkyPacks;
+    if (!P) return false;
+    const whole = async (x) => { const s = await P.status("film-" + x); return s.total > 0 && s.have === s.total; };
+    if (await whole(id)) return false;
+    const have = [];
+    for (const f of FILMS) if (await whole(f.id)) have.push(f);
+    if (my !== job) return true;
+    const box = document.createElement("div"); box.className = "sp-away";
+    for (const f of have) { const b = document.createElement("button"); b.type = "button"; b.dataset.film = f.id; b.textContent = say(f.name); b.onclick = () => open(f.id, true); box.append(b); }
+    const list = document.createElement("button"); list.type = "button"; list.textContent = X().all; list.onclick = menu; box.append(list);
+    $("load").firstElementChild.textContent = have.length ? X().awaySome : X().away;
+    $("load").style.alignContent = "center";
+    $("load").append(box);
+    return true;
+  }
   // how long a film lasts: told aloud it takes as long as its sentences
   function length(f) {
     const sec = S.story ? scriptOf(f).reduce((n, c) => n + c[lang].reduce((m, s) => m + ST.estimate(s), 0), 0) : f.dur;
     return X().about + " " + Math.max(1, Math.round(sec / 60)) + " " + X().min;
   }
-  function cards() { $("cards").innerHTML = ""; for (const f of FILMS) { const b = document.createElement("button"), n = document.createElement("b"), d = document.createElement("small"), e = document.createElement("em"), i = document.createElement("img"); b.type = "button"; b.className = "card"; b.dataset.film = f.id; i.src = `./assets/films/${f.id}.webp`; i.alt = ""; i.width = 640; i.height = 360; n.textContent = say(f.name); d.textContent = say(f.sub); e.textContent = length(f); b.append(i, n, d, e); b.onclick = () => open(f.id, true); $("cards").append(b); } }
+  function cards() { $("cards").innerHTML = ""; for (const f of FILMS) { const b = document.createElement("button"), n = document.createElement("b"), d = document.createElement("small"), e = document.createElement("em"), i = document.createElement("img"); b.type = "button"; b.className = "card"; b.dataset.film = f.id; i.src = `./assets/films/${f.id}.webp`; i.alt = ""; i.width = 640; i.height = 360; n.textContent = say(f.name); d.textContent = say(f.sub); e.textContent = length(f); b.append(i, n, d, e); b.onclick = () => open(f.id, true); const w = document.createElement("div"); w.className = "card-wrap"; w.append(b); if (window.SkyPacksUI) w.append(window.SkyPacksUI.mark("film-" + f.id, say(f.name), lang)); $("cards").append(w); } }
   const label = (id, text) => { if ($(id).getAttribute("aria-label") !== text) { $(id).setAttribute("aria-label", text); $(id).title = text; } };
   const fromLab = () => Q.get("from") === "lab";
   function names() {
@@ -270,6 +288,6 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden && S.on) play(false); if (document.hidden && Snd.c) Snd.c.suspend(); else if (Snd.c && Snd.on) Snd.c.resume(); });
   addEventListener("pagehide", () => hush());
   addEventListener("keydown", (e) => { if (!S.set) return; const k = e.key; if (k === "Tab") wake(); if (k === "Escape") { if (cinema) setFull(false); else menu(); } else if (k === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); play(!S.on); } else if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); seek(S.t + (k === "ArrowRight" ? 5 : -5)); } });
-  window.SkyBack = { back() { if (!$("pick").hidden) home(); else if (cinema) setFull(false); else menu(); return true; } };   // the Back key of Android
+  window.SkyBack = { back() { if (window.SkyPacksUI && window.SkyPacksUI.close()) return true; if (!$("pick").hidden) home(); else if (cinema) setFull(false); else menu(); return true; } };   // the Back key of Android
   window.FILMS = { S, frames: 0, ready: "", open, seek, play, engine, get cam() { return cam3; } }; names(); cards(); requestAnimationFrame(loop); if (Q.get("film")) open(Q.get("film"), false).then(() => { if (Q.has("t")) seek(+Q.get("t")); });
 })();

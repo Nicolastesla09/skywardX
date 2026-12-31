@@ -127,7 +127,7 @@
 
   /* ---- maps ---- */
   const maps = new Map();
-  const image = (url) => new Promise((ok, no) => { const i = new root.Image(); i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = () => no(new Error("no picture " + url)); i.src = url; });
+  const image = (url) => root.SkyPacks.src(url).then((src) => new Promise((ok, no) => { const i = new root.Image(); i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = () => no(new Error("no picture " + url)); i.src = src; }));
   K.map = function (name, o) {
     o = o || {};
     const key = name + (o.linear ? "|l" : "");
@@ -160,7 +160,7 @@
 
   /* ---- volumes ---- */
   K.volume = async function (name, o) {
-    const [h, r] = await Promise.all([root.fetch(BASE + name + ".vol.json"), root.fetch(BASE + name + ".vol.bin")]);
+    const [h, r] = await Promise.all([root.SkyPacks.fetch(BASE + name + ".vol.json"), root.SkyPacks.fetch(BASE + name + ".vol.bin")]);
     if (!h.ok || !r.ok) throw new Error("volume " + name);
     const head = await h.json();
     let bytes = new Uint8Array(await r.arrayBuffer());
@@ -185,7 +185,7 @@
   let starData = null;
   function stars() {
     return starData || (starData = (async () => {
-      const get = (u) => root.fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+      const get = (u) => (root.SkyPacks.large(u) ? root.SkyPacks.fetch(u) : root.fetch(u)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
       const [bright, faint] = await Promise.all([get("./assets/stars/hip7.bin"), K.tier ? get(BASE + "sky_faint.bin") : null]);
       const pos = [], col = [];
       for (const buf of [bright, faint]) {

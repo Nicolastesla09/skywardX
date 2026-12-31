@@ -139,3 +139,69 @@ test("SKY-230: the cockpit opened from the lab opens again without a network", a
   assert.equal(await body(again.response), "cockpit");
   await again.settle();
 });
+
+/* SKY-239: the worker with the store of large files, a cache for each name. */
+function release({ kept = new Map(), core = new Map(), network }) {
+  const listeners = {}, waits = [], added = [];
+  const stores = { "sky-data-v1": kept, core };
+  const open = (name) => {
+    const map = name === "sky-data-v1" ? kept : core;
+    const key = (k) => new URL(typeof k === "string" ? k : k.url, "https://app.test/").href;
+    return { match: async (k) => map.get(key(k))?.clone(), put: async (k, r) => void map.set(key(k), r), delete: async (k) => map.delete(key(k)),
+      keys: async () => [...map.keys()].map((url) => ({ url })), addAll: async () => {}, add: async (r) => void added.push(r.url) };
+  };
+  const names = ["skywardx-old", "sky-data-v1"], gone = [];
+  const ctx = { self: { location: { origin: "https://app.test" }, addEventListener: (t, fn) => { listeners[t] = fn; }, skipWaiting() {}, clients: { claim() {} } },
+    caches: { open: async (n) => open(n), keys: async () => names, delete: async (n) => void gone.push(n) },
+    fetch: network, URL, Request: class { constructor(u) { this.url = u; } }, Response, Promise, setTimeout, clearTimeout, console };
+  ctx.importScripts = (file) => vm.runInContext(readFileSync(new URL("../" + file.replace("./", ""), import.meta.url), "utf8"), ctx);
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  const get = async (path, { range, cache = "default" } = {}) => {
+    let responded;
+    listeners.fetch({ request: { method: "GET", url: "https://app.test" + path, cache, headers: new Headers(range ? { Range: range } : {}) },
+      respondWith: (p) => { responded = p; }, waitUntil: (p) => waits.push(p) });
+    const response = await responded;
+    await new Promise((r) => setTimeout(r, 30));
+    await Promise.all(waits);
+    return response;
+  };
+  const run = async (type) => { let done; listeners[type]({ waitUntil: (p) => { done = p; } }); await done; };
+  return { get, run, added, gone, kept, stores };
+}
+const list = (hashes) => new Response(JSON.stringify({ v: 1, packs: [{ id: "voice-vi", vi: "a", en: "a", f: { "assets/audio/stories/": Object.entries(hashes).map(([n, h]) => `${n},${h},4`).join(";") } }] }));
+const sound = (hash) => new Response("abcdefgh", { headers: { "Content-Type": "audio/mpeg", "X-Sky-Hash": hash, "X-Sky-Bytes": "8" } });
+const at = (n) => "https://app.test/assets/audio/stories/" + n;
+
+test("SKY-239: a part of a kept recording is answered with 206, without a network", async () => {
+  const h = release({ kept: new Map([[at("a.mp3"), sound("11111111")]]), core: new Map([["https://app.test/assets/packs.json", list({ "a.mp3": "11111111" })]]), network: async () => { throw new TypeError("offline"); } });
+  const part = await h.get("/assets/audio/stories/a.mp3", { range: "bytes=2-4" });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("Content-Range"), "bytes 2-4/8");
+  assert.equal(await part.text(), "cde");
+  assert.equal(await (await h.get("/assets/audio/stories/a.mp3", { range: "bytes=-3" })).text(), "fgh");
+  assert.equal(await (await h.get("/assets/audio/stories/a.mp3")).text(), "abcdefgh");
+});
+
+test("SKY-239: a large file goes to sky-data-v1 and not to the release cache; the page's own request passes", async () => {
+  let n = 0;
+  const h = release({ core: new Map([["https://app.test/assets/packs.json", list({ "b.mp3": "9f86d081" })]]), network: async () => { n++; return new Response("test"); } });
+  assert.equal(await (await h.get("/assets/audio/stories/b.mp3")).text(), "test");
+  assert.ok(h.kept.has(at("b.mp3")));
+  assert.ok(!h.stores.core.has(at("b.mp3")));
+  assert.equal(await (await h.get("/assets/audio/stories/b.mp3")).text(), "test");
+  assert.equal(n, 1);
+  assert.equal(await h.get("/assets/audio/stories/b.mp3", { cache: "no-store" }), undefined);
+});
+
+test("SKY-239: a release keeps sky-data-v1, drops only copies whose hash changed, and brings kept pages along", async () => {
+  const kept = new Map([[at("same.mp3"), sound("11111111")], [at("changed.mp3"), sound("22222222")],
+    ["https://app.test/__sky/kept", new Response(JSON.stringify({ packs: ["voice-vi"], code: ["./films.html"] }))]]);
+  const h = release({ kept, core: new Map([["https://app.test/assets/packs.json", list({ "same.mp3": "11111111", "changed.mp3": "33333333" })]]), network: async () => new Response("") });
+  await h.run("install");
+  await h.run("activate");
+  assert.deepEqual(h.gone, ["skywardx-old"]);
+  assert.ok(h.kept.has(at("same.mp3")));
+  assert.ok(!h.kept.has(at("changed.mp3")));
+  assert.deepEqual(h.added, ["./films.html"]);
+});

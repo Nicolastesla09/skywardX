@@ -204,7 +204,7 @@
 
   async function hall(kit) {
     const BASE = "./assets/lab/ship/data/";
-    const [head, panoImg, floorImg] = await Promise.all([unpack(kit, "hall.bin"), picture(BASE + "hall_pano.webp"), picture(BASE + "hall_floor.webp")]);
+    const [head, panoImg, floorImg] = await Promise.all([unpack(kit, "hall.bin"), window.SkyPacks.src(BASE + "hall_pano.webp").then(picture), window.SkyPacks.src(BASE + "hall_floor.webp").then(picture)]);
     const [HX, HZ, HH] = head.box, F = head.floor, EYE = new T.Vector3(...head.eye), span = head.floorSpan;
     const env = envFrom(panoImg), back = texOf(panoImg), floorTex = texOf(floorImg);
     floorTex.wrapS = T.ClampToEdgeWrapping;

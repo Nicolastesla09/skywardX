@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { includeAsset, resolveProfile } from "../tools/build-profile.mjs";
+import { APP_KEEPS, includeAsset, resolveProfile } from "../tools/build-profile.mjs";
 
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
 const profile = resolveProfile(process.env);
@@ -43,6 +43,8 @@ function replaceIn(file, from, to) {
   writeFileSync(file, text.replace(from, to));
 }
 replaceIn("www/app/core/site-config.js", 'var BUILD = "";', `var BUILD = ${JSON.stringify(SITE)};`);
+// SKY-239: the films', the workshop's and the voices' files stay on the site; the store is told what is inside
+replaceIn("www/app/core/packs.js", "var APP = null;", `var APP = ${JSON.stringify(APP_KEEPS)};`);
 cpSync("../feedback.html", "www/feedback.html");
 replaceIn("www/feedback.html", "<!-- native-api -->", `<script>window.SKYWARD_API_BASE = ${originEnv("SKYWARD_API_ORIGIN")};</script>`);
 if (profile === "full") {

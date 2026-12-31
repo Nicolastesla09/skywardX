@@ -87,7 +87,7 @@
   const BASE = "./assets/films/data/hd/";
 
   async function inflate(url, kind) {
-    const r = await fetch(url);
+    const r = await (url.indexOf(BASE) === 0 ? window.SkyPacks.fetch(url) : fetch(url));
     if (!r.ok) throw new Error(url + " " + r.status);
     let bytes = new Uint8Array(await r.arrayBuffer());
     if (kind === "deflate" || (bytes[0] === 31 && bytes[1] === 139)) {

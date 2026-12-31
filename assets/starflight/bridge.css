@@ -518,3 +518,6 @@ body.observe:not(.shown) > #low {opacity:0;visibility:hidden}
   /* the radio keeps to the left, clear of the panel and under the title */
   body.orbiting #radio,body.orbiting:has(#low.folded) #radio {left:var(--pad);top:62px;transform:none;width:min(300px,38vw)}
 }
+#low.folded #shareOrbit {display:none}
+body.orbit-preview :is(footer,#options,#scan,#lowPace,#toDay,#climb) {display:none}
+body.orbit-preview #low .low-buttons {display:none}

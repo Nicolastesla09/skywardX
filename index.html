@@ -1907,6 +1907,9 @@
             <div id="sys-card" class="hidden absolute left-2.5 right-2.5 z-30 px-3 py-2 rounded-2xl bg-[rgba(7,9,15,0.95)] border border-gold/60 shadow-2xl text-[12px] font-mono space-y-1">
               <div id="sys-card-head" class="flex items-center justify-between gap-2">
                 <div class="min-w-0 flex-1"><span id="sys-card-name" class="font-bold text-ivory truncate block">--</span><span id="sys-card-con" class="text-gold text-[12px] block truncate"></span></div>
+                <button id="sys-card-share" type="button" aria-label="Chia sẻ" class="shrink-0 rounded-lg bg-surface border border-gold/45 text-gold" style="width:44px;height:44px">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4m-6.8 7l6.8 4"/></svg>
+                </button>
                 <button id="sys-card-fold" type="button" aria-expanded="true" aria-controls="sys-card-more" aria-label="Thu gọn thẻ" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">▾</button>
                 <button id="sys-card-close" type="button" class="shrink-0 px-2 py-0.5 rounded bg-surface border border-[rgba(244,240,232,0.16)] text-ivory">✕</button>
               </div>
@@ -18349,7 +18352,12 @@
         if (rb && !rb.hidden) return ($("replay-title") || {}).textContent || "";
         const em = state.sys && state.sys.embody;
         if (state.skyMode === "system3d" && em) return (en ? "Playing " : "Nhập vai ") + embName(em);
-        if (state.skyMode === "system3d") return en ? "The universe map" : "Bản đồ vũ trụ";
+        if (state.skyMode === "system3d") {
+          const { uniSel, selectedId } = state.sys;
+          if (uniSel && !uniSel.you) return uniItemText(uniSel);
+          if (selectedId) return sysName(selectedId);
+          return en ? "The universe map" : "Bản đồ vũ trụ";
+        }
         if (state.lockedTarget) { try { return objDisplayName(state.lockedTarget); } catch (e) { return ""; } }
         return "";
       }
@@ -18488,7 +18496,6 @@
       function catalogHas(id) { return getMasterCatalog().some((x) => x.id === id); }
       function shareObjId() {
         if (state.skyMode === "orbit3d") return state.orbit.targetId || "";
-        if (state.skyMode === "system3d") return (state.sys && state.sys.selectedId) || "";
         const d = $("detail-sheet"), open = d && !d.classList.contains("hidden") && state.detailTargetObj;
         return (open ? state.detailTargetObj.id : state.lockedTarget && state.lockedTarget.id) || "";
       }
@@ -18496,7 +18503,45 @@
         if (isPrivateMySky()) return "";
         const S = window.SkyShareLink; if (!S) return "";
         const now = state.yearOffset === 0 && state.cosmicEpochYears === 0;   // the far past/future has no link time
-        return S.build({ base: S.siteBase(window), id: shareObjId(), ms: now ? getSimDate().getTime() : NaN, mode: state.skyMode, knownId: catalogHas });
+        const scene = state.skyMode === "system3d" ? S.mapView(state.sys) : { id: shareObjId() };
+        const knownId = scene.level ? id => (scene.level === "solar" && SYS_IDS.has(id)) || !!S.mapItem(window, scene.level, id) : catalogHas;
+        return S.build({ base: S.siteBase(window), ...scene, ms: now ? getSimDate().getTime() : NaN, mode: state.skyMode, knownId });
+      }
+      async function openSharedMap({ level, id, camera }) {
+        openSystemView({ level });
+        const s = state.sys, events = new AbortController();
+        // A slow catalogue must not pull someone back after they have started exploring.
+        for (const event of ["pointerdown", "wheel", "keydown"]) {
+          window.addEventListener(event, () => events.abort(), { signal: events.signal, capture: true, passive: true });
+        }
+        const current = () => !events.signal.aborted && state.skyMode === "system3d" && s.level === level;
+        try {
+          if (id && level === "solar" && SYS_IDS.has(id)) {
+            sysSelect(id, { focus: true });
+          } else if (id) {
+            if (level === "solar" && id.startsWith("sw:")) await window.SkySmallWorldsUI?.ensure();
+            else if (id.startsWith("XH:")) await window.SkyExo?.load();
+            else if (level === "neigh") await ensureNearMotion();
+            else if (level !== "solar" && level !== "earth") await ensureGalaxyCatalog();
+            if (!current()) return;
+            const hit = window.SkyShareLink.mapItem(window, level, id);
+            if (hit?.card) showUniCard(hit.card);
+            else if (hit?.world) await window.SkySmallWorldsUI.show(hit.world.pdes);
+            else if (hit?.moon) {
+              sysShowBody(hit.moon.parent);
+              // Major moons acquire their physical radius when their parent's first frame is drawn.
+              for (let frame = 0; current() && frame < 120; frame++) {
+                if (sysMoonOpen(hit.moon.id)) break;
+                await new Promise(resolve => requestAnimationFrame(resolve));
+              }
+            }
+          }
+          if (camera && current()) {
+            s.flyId = ""; s.camTw = null; s.velLat = s.velLon = 0;
+            s.camLon = camera[0]; s.camLat = camera[1];
+            s.dist = s.targetDist = Math.max(sysMinDist(), Math.min(camera[2], sysMaxDist()));
+          }
+        } finally { events.abort(); }
       }
       async function snapCopyLink() {
         const en = state.lang === "en";
@@ -18529,6 +18574,11 @@
           const b = $("shared-bar"); if (b) b.hidden = false;
           sharedRender(); SHARED.timer = setInterval(sharedRender, 1000);
         }
+        try { history.replaceState(history.state, "", S.strip(location.href)); } catch (e) { /* keep the address */ }
+        if (p.level) {
+          openSharedMap(p).catch(() => showToast(state.lang === "en" ? "Could not load the shared map" : "Chưa tải được bản đồ đã chia sẻ"));
+          return;
+        }
         if (p.mode) setSkyMode(p.mode);
         const open = (tries) => {
           const obj = getMasterCatalog().find((x) => x.id === p.id);
@@ -18536,12 +18586,12 @@
           else if (tries > 0) setTimeout(() => open(tries - 1), 1000);   // the deeper catalogs load after start
         };
         if (p.id) setTimeout(() => open(10), 300);
-        try { history.replaceState(history.state, "", S.strip(location.href)); } catch (e) { /* keep the address */ }
       }
       function snapInit() {
         on("snap-link", "click", snapCopyLink);
         on("shared-now", "click", () => { sharedHide(); goLiveTime(); });
         on("btn-snap", "click", snapOpen);
+        on("sys-card-share", "click", snapOpen);
         on("replay-snap", "click", snapOpen);
         on("thud-btn-share", "click", snapOpen);   // SKY-145: on short screens the rail's 📸 is under this card
         on("snap-x", "click", snapClose);
@@ -20353,6 +20403,7 @@
         setTxt("sys-date-apply", t("sysDateSet"));
         sysCustomSync();
         setTxt("sys-card-surface", t("sysCardSurface"));
+        $("sys-card-share").ariaLabel = state.lang === "en" ? "Share" : "Chia sẻ";
         setTxt("sys-card-fly", t(state.sys.uniSel && state.sys.uniSel.you ? "uniFlyHome" : "sysCardFly"));
         setTxt("sys-card-l-helio", t("sysLHelio"));
         setTxt("sys-card-l-earth", t("sysLEarth"));

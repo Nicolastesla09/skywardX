@@ -130,7 +130,7 @@ export async function universe(canvas, ship, low, warn) {
   // heading; 0 gives the sky back to the ship's true motion.
   api.boost = (beta, dir) => { override = beta > 0 ? { beta, gamma: 1 / Math.sqrt((1 - beta) * (1 + beta)), dir: dir.clone() } : null; };
 
-  function draw(time, wide = 0, look) {
+  function draw(time, wide = 0, look, date) {
     r.info.reset();
     if (held) { look = held.look; wide = 0; time = held.time ?? time; }
     const motion = api.view === "true" ? override || ship.motion() : null;
@@ -141,7 +141,7 @@ export async function universe(canvas, ship, low, warn) {
     cam.near = .003; cam.far = 35000;
     cam.updateProjectionMatrix();
     // SKY-240: in low orbit the ship lends its place and heading to the picture, and takes them back after it
-    const low = api.low, ms = held?.date ?? Date.now();
+    const low = api.low, ms = held?.date ?? date ?? Date.now();
     if (low?.on) {
       low.borrow(ms, cam.fov);
       cam.quaternion.copy(ship.orientation);

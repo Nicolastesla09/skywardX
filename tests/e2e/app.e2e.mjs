@@ -4480,10 +4480,10 @@ test("SKY-147: a first visit downloads each file once, and the app then works wi
 });
 
 test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean browser opens them and offers the way back to now", { skip, timeout: 180000 }, async () => {
-  const browser = await chromium.launch();
+  const server = await serveRepo(), browser = await chromium.launch();
   try {
     const sender = await openTrust(browser, {
-      lang: "en", firstRun: false, url: APP + "&obj=Jupiter",
+      lang: "en", firstRun: false, url: server.url + "&obj=Jupiter",
       init: () => {
         window.__copied = []; window.__shared = [];
         Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (s) => { if (window.__refuse) throw new Error("denied"); window.__copied.push(s); } } });
@@ -4493,9 +4493,9 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
     });
     const { page } = sender;
     await page.waitForTimeout(3000);   // the link's object is locked shortly after start
-    // app/core/site-config.js sets SkySite at load ("" on file://), so the public address is put in afterwards
+    // app/core/site-config.js sets SkySite at load ("" on localhost), so the public address is put in afterwards
     await page.evaluate(() => { window.SkySite = { origin: "https://public.example.test" }; });
-    await page.click("#btn-snap");
+    await page.click("#thud-btn-share");
     await page.waitForSelector("#snap-link:not([hidden])", { timeout: 20000 });
     await page.click("#snap-link");
     await page.waitForFunction(() => window.__copied.length === 1);
@@ -4514,7 +4514,7 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
 
     // a clean browser, three days later, first visit
     for (const [lang, width, height] of [["vi", 360, 740], ["en", 390, 844], ["en", 1366, 768]]) {
-      const url = APP + "&" + new URL(link).search.slice(1) + "&lat=1&token=nope";
+      const url = server.url + "&" + new URL(link).search.slice(1) + "&lat=1&token=nope";
       const { context, page: p, errors } = await openTrust(browser, { lang, width, height, url, fixed: EVENING + 3 * 86400000 });
       await p.waitForSelector("#shared-bar:not([hidden])", { timeout: 20000 });
       await p.waitForFunction(() => /Jupiter|Mộc/.test(document.getElementById("target-hud")?.textContent || ""), null, { timeout: 30000 });
@@ -4534,12 +4534,12 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
     }
 
     // no public address (http, localhost): no link is offered
-    const local = await openTrust(browser, { lang: "en", firstRun: false });
-    await local.page.click("#btn-snap");
+    const local = await openTrust(browser, { lang: "en", firstRun: false, url: server.url + "&obj=Jupiter" });
+    await local.page.click("#thud-btn-share");
     await local.page.waitForSelector("#snap-sheet:not([hidden])", { timeout: 20000 });
     assert.ok(await local.page.isHidden("#snap-link"));
     await local.context.close();
-  } finally { await browser.close(); }
+  } finally { await browser.close(); await server.close(); }
 });
 
 test("SKY-144: a visitor without GPS sees a labelled demo sky, picks a city on the card, and location is never asked unprompted", { skip, timeout: 180000 }, async () => {
@@ -7356,5 +7356,63 @@ for (const [pack, url, scene] of [
         window.__deck?.ready && document.querySelector("#loading").hidden, scene, { timeout: 90000 });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     } finally { assert.deepEqual(errors, []); }
+  } finally { await browser.close(); await server.close(); }
+});
+
+test("SKY-246: a fresh browser restores the selected galaxy, level and map camera", { skip, timeout: 180000 }, async () => {
+  const server = await serveRepo(), browser = await chromium.launch();
+  try {
+    const sender = await openTrust(browser, { firstRun: false, url: server.url });
+    await sender.page.evaluate(() => {
+      window.SkySite = { origin: "https://public.example.test" };
+      const d = window.__skyDebug;
+      d.uniOpen("local", "M31");
+      d.sysSetView(27.125, 105.5, 45);
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async s => { window.__mapLink = s; } } });
+    });
+    await sender.page.click("#sys-card-share");
+    await sender.page.click("#snap-link");
+    await sender.page.waitForFunction(() => !!window.__mapLink);
+    const link = await sender.page.evaluate(() => window.__mapLink);
+    assert.deepEqual(sender.errors, []);
+    await sender.context.close();
+    const q = new URL(link).searchParams;
+    assert.equal(q.get("obj"), "M31");
+    assert.equal(q.get("lv"), "local");
+    assert.equal(q.get("cam"), "105.5,27.125,45");
+    assert.deepEqual([...q.keys()].sort(), ["cam", "lv", "obj", "t", "view"]);
+    const { page, errors } = await openTrust(browser, { url: server.url + "&" + q });
+    await page.waitForFunction(() => window.__skyDebug.uniState().uniSel === "M31");
+    const [u, s] = await page.evaluate(() => [window.__skyDebug.uniState(), window.__skyDebug.sysState()]);
+    assert.equal(u.level, "local");
+    assert.ok(u.cardVisible);
+    assert.deepEqual([s.camLon, s.camLat, s.targetDist], [105.5, 27.125, 45]);
+    assert.equal(new URL(page.url()).search, "?debug=1");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await server.close(); }
+});
+
+test("SKY-246: opening a shared lunar view leaves the recipient's voyage and orbit intact", { skip, timeout: 300000 }, async () => {
+  const { orbitLink } = await import("../../assets/starflight/orbit-link.mjs");
+  const server = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+  try {
+    const page = await browser.newPage({ viewport: { width: 384, height: 677 }, reducedMotion: "reduce" });
+    const errors = [], ms = Date.UTC(2026, 3, 12);
+    page.on("pageerror", e => errors.push(e.message));
+    const keys = ["skyward_voyage_v1", "skyward_voyage_orbit_v1"];
+    await page.addInitScript(keys => keys.forEach(k => localStorage.setItem(k, "untouched-" + k)), keys);
+    const url = new URL(orbitLink(server.url, "Moon", Math.PI / 2, [0, 0, 0, 1], ms));
+    url.searchParams.set("debug", "1");
+    url.searchParams.set("tier", "0");
+    await page.goto(url.href);
+    await page.waitForFunction(() => window.__orbit?.ground.covered && document.querySelector("#loading").hidden, null, { timeout: 120000 });
+    const result = await page.evaluate(keys => {
+      const o = window.__orbit;
+      return [o.state.body, o.pose.ms, o.pose.angle, o.pose.height, keys.map(k => localStorage.getItem(k))];
+    }, keys);
+    assert.deepEqual(result, ["Moon", ms, Math.PI / 2, 100, keys.map(k => "untouched-" + k)]);
+    assert.ok(await page.isHidden("#climb"));
+    assert.ok(await page.isVisible("#back"));
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); await server.close(); }
 });

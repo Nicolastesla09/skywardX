@@ -18,6 +18,7 @@ import { consolePanel } from "./astra.mjs";
 import { surveyLog, description, comparison } from "./survey.mjs";
 import { controls } from "./controls.mjs";
 import { chart, measure, span, clock, speed, date } from "./map.mjs";
+import { orbitLink, readOrbitLink, previewOrbit } from "./orbit-link.mjs";
 import { lowOrbit } from "./flyover.mjs";
 const $=id=>document.getElementById(id);
 const store=(key,val)=>{
@@ -77,20 +78,37 @@ async function boot(){
       return probe.course?{when:data.updated,x:probe.course.state.x,course:probe.course}:null;
     }catch{return null}
   }
-  settle(list,Date.now());
-  const journey=openJourney(storage,list);
+  const shared=readOrbitLink(params);
+  settle(list,shared?.ms ?? Date.now());
   ship.craft=fleet[2];
-  const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
   const prefs={gain:1, alternate:false, left:store("skyward_pilot_left")==="1"};
   let scanning=false, port=null;
   const low=matchMedia("(pointer:coarse)").matches||navigator.hardwareConcurrency<=4;
   const calm=matchMedia("(prefers-reduced-motion: reduce)");
   const view=await universe($("space"),ship,low,error=>{
-    console.warn(error);say(t("Không tải được mây khí. Bạn vẫn có thể lái.","Cloud unavailable. Flight controls remain active."));
+    console.warn(error);if(!shared)say(t("Không tải được mây khí. Bạn vẫn có thể lái.","Cloud unavailable. Flight controls remain active."));
   });
   const {r,cam}=view.film;
   // SKY-240: low orbit over real ground. It touches neither the flight nor the save.
-  const orbit=view.low=lowOrbit({view,ship,list,lang,t,store,calm,warn:error=>console.warn(error)});
+  const orbit=view.low=lowOrbit({view,ship,list,lang,t,store,calm,shared,warn:error=>console.warn(error)});
+  if(params.get("debug")==="1")window.__orbit=orbit;
+  if(shared)return previewOrbit({shared,view,orbit,ship,list,lang,t});
+  const journey=openJourney(storage,list);
+  const log=surveyLog(list,{getItem:key=>store(key),setItem:(key,value)=>store(key,value)});
+  const shareBase=window.SkyShareLink?.siteBase(window);
+  set("shareOrbit","Chia sẻ","Share");
+  const orbitLook=new THREE.Quaternion();
+  $("shareOrbit").onclick=async()=>{
+    const p=orbit.pose;
+    if(!orbit.down||!p||!shareBase)return;
+    const url=orbitLink(shareBase,orbit.state.body,p.angle,orbitLook.toArray(),p.ms);
+    if(navigator.share){
+      try{await navigator.share({url});return}
+      catch(error){if(error.name==="AbortError")return}
+    }
+    try{await navigator.clipboard.writeText(url);say(t("Đã chép liên kết.","Link copied."))}
+    catch{window.prompt(t("Sao chép liên kết","Copy link"),url)}
+  };
   const jump=new Leap(), cabin=cockpit(), look=new THREE.Quaternion();
   const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false, folded=false;
@@ -506,7 +524,6 @@ async function boot(){
     },
     changed(){toward=null;input.reset();dismiss();stopScan();if(ship.course){viewButtons();hudAt=-1}},
   });
-  if(params.get("debug")==="1")window.__orbit=orbit;
   if(params.get("debug")==="1")window.__watch={
     get on(){return observer.on},get fps(){return observer.fps},
     // where the goal stands in the picture: -1 to 1 each way, null behind the camera
@@ -925,6 +942,7 @@ async function boot(){
     $("progress").hidden=fraction===null;
     if(fraction!==null)$("progress").value=fraction;
     orbit.panel();
+    $("shareOrbit").hidden=!shareBase||!orbit.down;
     $("location").textContent=b.name[lang];
     const status=condition(current());
     const skin=status.phase==="whole"?"":t(" · Vỏ "," · Hull ")+status.integrity+"%";
@@ -1079,6 +1097,7 @@ async function boot(){
     // The charge runs the sky's own relativity toward the goal; afterwards the sky is the ship's again.
     if(jump.on&&jump.beta>0){view.boost?.(jump.beta,(pending?ship.to(pending,heading):heading).normalize());boosted=true}
     else if(boosted){view.boost?.(0);boosted=false}
+    if(orbit.down)orbitLook.copy(rotation);
     view.draw(time,jump.wide,rotation);
     bearing();
     survey(dt);

@@ -203,3 +203,22 @@ test("moons and Ceres stand at their true distances and have their maps", async 
   const au = where("Ceres").length() * KM_PER_LY / 149597870.7;
   assert.ok(au > 2.54 && au < 2.99, "Ceres " + au);
 });
+
+test("SKY-246: shared orbit encodes a fixed turn and viewing direction, with no saved voyage fields", async () => {
+  const { orbitLink, readOrbitLink } = await import("../assets/starflight/orbit-link.mjs");
+  const ms = Date.UTC(2026, 3, 12), look = [0, 0, 0, 1];
+  for (const body of Object.keys(WORLDS)) {
+    const url = new URL(orbitLink("https://example.test/app/?token=secret#profile", body, -Math.PI / 2, look, ms));
+    assert.equal(url.pathname, "/app/starflight.html");
+    assert.equal(url.hash, "");
+    assert.deepEqual([...url.searchParams.keys()], ["low", "turn", "look", "t"]);
+    assert.deepEqual(readOrbitLink(url.searchParams), { body, turn: .75, look, ms });
+  }
+  for (const [key, value] of [["low", "__proto__"], ["low", "Sun"], ["turn", "1"], ["turn", "-1"], ["turn", "NaN"], ["look", "0,0,0,0"], ["look", "0,,0,1"], ["t", "0"]]) {
+    const url = new URL(orbitLink("https://example.test/", "Moon", 0, look, ms));
+    url.searchParams.set(key, value);
+    assert.equal(readOrbitLink(url.searchParams), null, key);
+  }
+  const tiny = new URL(orbitLink("https://example.test/", "Moon", 1e-6, [0.0000001, 0, 0, 1], ms));
+  assert.ok(readOrbitLink(tiny.searchParams));
+});

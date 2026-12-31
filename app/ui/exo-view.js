@@ -211,7 +211,9 @@
     const E = global.SkyWebGLEngine, s = X() && X().store();
     if (!s || !E || !E.uniExtraPick || !uniHosts[level]) return null;
     const k = E.uniExtraPick(x, y, level === "neigh" ? 18 : 10);
-    const h = k >= 0 ? s.hosts[uniHosts[level][k]] : null;
+    return uniHost(k >= 0 ? s.hosts[uniHosts[level][k]] : null);
+  }
+  function uniHost(h) {
     if (!h) return null;
     const line = (e) => (e ? h.planets.length + " confirmed planets. " : h.planets.length + " hành tinh đã xác nhận. ") + X().starText(h, e);
     return { id: "XH:" + X().idOf(h.name), kind: "star", vi: h.name, en: h.name, ra: h.ra, dec: h.dec, dist: X().distLy(h), exoHost: h.i, info: { vi: line(false), en: line(true) } };
@@ -905,5 +907,5 @@
   /* for the Back button: closes what is on top; false when nothing of ours is open */
   const back = () => closeSystem() || closeLists();
 
-  global.SkyExoView = { init, detail, hits, banner, bind, openLists, openSystem, closeSystem, back, skyMarks, setMarks, uniTap, uniCard, debug: () => (sys && sys.debug ? sys.debug() : null) };
+  global.SkyExoView = { init, detail, hits, banner, bind, openLists, openSystem, closeSystem, back, skyMarks, setMarks, uniTap, uniHost, uniCard, debug: () => (sys && sys.debug ? sys.debug() : null) };
 })(window);

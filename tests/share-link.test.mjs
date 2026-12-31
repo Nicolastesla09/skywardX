@@ -42,3 +42,49 @@ test("no public address, no link", () => {
 test("strip removes only our keys", () => {
   assert.equal(S.strip("https://x.test/?debug=1&obj=M31&t=2026-01-01T13:00Z&view=dome2d#preset=abc"), "/?debug=1#preset=abc");
 });
+
+test("SKY-246: the selected map card and virtual camera round-trip without observer data", () => {
+  const scene = S.mapView({
+    level: "local", selectedId: "", uniSel: { id: "M31", vi: "Thiên hà Tiên Nữ" },
+    camLon: -14.12501, camLat: 35.123456, dist: 22.125, lat: 12, lon: 108, profile: { name: "private" },
+  });
+  const url = S.build({ ...scene, base: "https://example.test/", mode: "system3d", ms, knownId: known });
+  const parsed = S.parse(new URL(url).search, known);
+  assert.deepEqual(parsed, { id: "M31", mode: "system3d", level: "local", camera: [345.875, 35.123, 22.125], ms });
+  assert.equal(S.strip(url + "&debug=1#here"), "/?debug=1#here");
+  assert.equal(S.mapView({ uniSel: { id: "you", you: true } }).id, "");
+  assert.equal(S.mapView({ selectedId: "Moon" }).id, "Moon");
+});
+
+test("SKY-246: map-only identifiers require both a valid map and a catalog match", () => {
+  for (const id of ["G:NGC1234", "moon:Europa", "sw:C/1995 O1", "XH:TRAPPIST-1"]) {
+    const sample = { base: "https://example.test/", mode: "system3d", level: "solar", id, knownId: v => v === id };
+    const search = new URL(S.build(sample)).search;
+    assert.equal(S.parse(search, sample.knownId).id, id);
+    assert.equal(S.parse(search, known).id, undefined);
+    assert.equal(S.parse(search.replace("system3d", "dome2d"), sample.knownId).id, undefined);
+  }
+  for (const camera of ["", "1,,2", "-1,0,3", "12,91,5", "0,1,0", "4,0,1e308", "8,3,4,5", "1,2,Infinity"]) {
+    assert.deepEqual(S.parse("?view=system3d&lv=solar&cam=" + camera, known), { mode: "system3d", level: "solar" });
+  }
+  assert.deepEqual(S.parse("?view=system3d&lv=__proto__&cam=1,2,3&obj=token:secret", () => true), { mode: "system3d" });
+  assert.deepEqual(S.parse("?view=dome2d&lv=local&cam=1,2,3", known), { mode: "dome2d" });
+});
+
+test("SKY-246: map cards resolve to catalogue records, never free text", () => {
+  const card = { id: "M31" }, moon = { id: "Europa", parent: "Jupiter" }, host = { name: "Star", pc: 100 };
+  const win = {
+    SkyCosmicMap: { levelItems: () => [card, { id: "you", you: true }], findGalaxy: () => null },
+    SkyMoons: { byId: id => id === moon.id ? moon : null },
+    SkySmallWorlds: { find: () => ({ id: "sw:1P" }) },
+    SkyExo: { store: () => ({ hosts: [host] }), idOf: name => name, distLy: h => h.pc * 3.26 },
+    SkyExoView: { uniHost: h => ({ id: "XH:" + h.name }) },
+  };
+  assert.deepEqual(S.mapItem(win, "local", "M31"), { card });
+  assert.deepEqual(S.mapItem(win, "solar", "moon:Europa"), { moon });
+  assert.deepEqual(S.mapItem(win, "solar", "sw:1P"), { world: { id: "sw:1P" } });
+  assert.equal(S.mapItem(win, "galaxy", "XH:Star").card.id, "XH:Star");
+  for (const [level, id] of [["earth", "you"], ["local", "x"], ["neigh", "XH:Star"], ["solar", "moon:x"], ["solar", "sw:x"]]) {
+    assert.equal(S.mapItem(win, level, id), null);
+  }
+});

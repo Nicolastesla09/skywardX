@@ -1,12 +1,22 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-## Tiếp nhận từ commit `21cb6e5`
+## Tiến độ sau khi tiếp nhận `21cb6e5` trên `ccr-ecab452b-iac2fb`
 
-- SKY-245 đã sửa hai cần lái che nút trong khoang và cách phân biệt chạm với kéo. Xem ảnh trong `docs/verification/sky-245`. Chạy `node --test tests/starflight-{controls,trip,pace,jump}.test.mjs` (32 bài qua). Còn kiểm tra dải khung hình bước nhảy và thử cảm ứng thật.
+- SKY-245 (`65c680c`) đã sửa hai cần lái che nút trong khoang và cách phân biệt chạm với kéo. Xem ảnh trong `docs/verification/sky-245`. Chạy `node --test tests/starflight-{controls,trip,pace,jump}.test.mjs` (32 bài qua). Còn kiểm tra dải khung hình bước nhảy và thử cảm ứng thật.
 - SKY-244 (`9157bde`) đã sửa thước đo gần hai đầu đường và bố cục ba màn hình. Chạy `node --test tests/starflight-trip.test.mjs` (12 bài qua). Ảnh `docs/verification/sky-244/moon-trip.png` là ba thời điểm bay tới Mặt Trăng.
 - SKY-242 (`ca8effc`) đã sửa bộ dựng gói, kho tải, service worker và nút Kiểm tra lại. Xem `docs/ADR-006-offline-packs.md`. 39 bài trong `tests/packs.test.mjs` và `tests/sw-strategy.test.mjs` qua. Cần thử trên Android thật.
 - Chạy lại trình duyệt với `node --test --test-name-pattern="SKY-239|SKY-242" tests/e2e/app.e2e.mjs`. Dùng Chromium có WebGL2. Test tải tiếp của SKY-239 đếm `own` vì chỉ chặn URL xưởng, còn dữ liệu cảnh mở đầu nay dùng chung. Test cần service worker thật để kiểm tra cả bộ nhớ đệm.
-- Phần bàn giao trước bên dưới mô tả trạng thái khi nhận nhánh. Chưa đưa lên `main`.
+### Kết quả kiểm tra
+
+- `node --test --test-concurrency=1 tests/*.test.mjs worker/test/*.test.mjs mobile/subscription.test.mjs` qua 1.142/1.142. Lint chuyện kể, kiểm tra địa điểm, dựng trang, test và build mobile đều qua. Bản dựng thử thiếu `SKYWARD_API_ORIGIN` nên không dùng để kiểm tra đăng nhập hay phản hồi.
+- Chromium với SwiftShader, chạy theo nhóm. SKY-242 mở lần đầu khi mất mạng qua cả xưởng, phòng thí nghiệm, Ceres và Gaia. Hai cảnh bay từng quá hạn khi chạy chung nhiều trình duyệt, chạy riêng thì qua với thời hạn cũ. SKY-239 qua tải tiếp, tải và xóa phim ở 384 × 677, cùng tình huống giả lập app lấy phim từ trang.
+- SKY-250 qua bài kiểm tra đổi mô hình và tua. SKY-251 qua 384 × 677 và 773 × 337. Bài 1366 × 768 quá hạn 600 giây khi chạy cùng các tác vụ dựng hình khác. Chưa xác định nguyên nhân. Chưa chạy hết các bài kiểm thử trình duyệt.
+
+### Việc kế tiếp
+
+Chạy riêng `node --test --test-name-pattern="SKY-251: .*1366x768" tests/e2e/app.e2e.mjs` trên máy có Chromium và WebGL2. Bài ở `tests/e2e/app.e2e.mjs:5196`. Kiểm tra cập nhật nhãn vị trí và hai nút Bay xuyên trong `assets/lab/worm.js:576–584`. Với SKY-246, bắt đầu ở `index.html:18489` và `app/core/share-link.js`.
+
+Phần bàn giao cũ bên dưới ghi lại trạng thái khi nhận nhánh. Chưa đưa lên `main`.
 
 ## ĐANG LÀM · SKY-242 đến SKY-251 (bàn giao, cập nhật 2026-12-31 09:30 UTC)
 

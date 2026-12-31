@@ -254,3 +254,22 @@ test("SKY-247: an isolated slow frame does not cut resolution, sustained stalls 
   assert.equal(budget.sample(.016), true);
   assert.equal(budget.limited, false);
 });
+
+test("SKY-247: a slow renderer yields while data is pending, but never blocks a decoded mesh or a climb", async () => {
+  const { frameBudget } = await import("../assets/starflight/frame-budget.mjs");
+  const budget = frameBudget(), ground = { world: { loaded: true }, jobs: new Map([[1, {}]]), arrived: [] };
+  const orbit = { ground, on: true, climbing: false };
+  assert.equal(budget.yieldTerrain(orbit, 0), false);
+  for (let i = 0; i < 3; i++) budget.sample(.4);
+  assert.equal(budget.yieldTerrain(orbit, 0), true);
+  assert.equal(budget.yieldTerrain(orbit, 250), false);
+  assert.equal(budget.yieldTerrain(orbit, 251), true);
+  ground.arrived.push({});
+  assert.equal(budget.yieldTerrain(orbit, 252), false);
+  ground.arrived.pop();
+  orbit.climbing = true;
+  assert.equal(budget.yieldTerrain(orbit, 253), false);
+  orbit.climbing = false;
+  ground.jobs.clear();
+  assert.equal(budget.yieldTerrain(orbit, 254), false);
+});

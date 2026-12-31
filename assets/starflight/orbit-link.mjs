@@ -42,6 +42,7 @@ export async function previewOrbit({ shared, view, orbit, ship, list, lang, t })
   window.addEventListener("resize", view.resize);
   let panelAt = -Infinity;
   function frame(now) {
+    if (view.yieldTerrain()) { requestAnimationFrame(frame); return; }
     view.draw(0, 0, look, shared.ms);
     if (now - panelAt >= 250) { orbit.panel(); panelAt = now; }
     if (orbit.ground.covered) $("loading").hidden = true;

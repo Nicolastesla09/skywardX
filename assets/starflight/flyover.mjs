@@ -226,6 +226,7 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn, shared 
     // for tests and pictures: a place on the circle (0..1 of one orbit) and a pace
     seek(turn, k = 1) { if (state) { const now = Date.now(); state = { ...state, s: turn * circular(WORLDS[state.body]).period, at: now, k }; write(); panel(); } },
     get on() { return !!state; },
+    get climbing() { return !!state && !to; },
     get down() { return !!state && way >= 1; },
     get way() { return way; },
     get cover() { return pose ? cover : null; },

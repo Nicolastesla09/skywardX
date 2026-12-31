@@ -129,7 +129,8 @@ export async function universe(canvas, ship, low, warn) {
 
   const offset = new T.Vector3();
   let cover = 0, override = null, held = null;
-  const api = { film, draw, resize, ready, view: "true", worlds, tier, low: null };
+  const api = { film, draw, resize, ready, view: "true", worlds, tier, low: null,
+    yieldTerrain: () => budget.yieldTerrain(api.low, performance.now()) };
 
   // SKY-245: the jump's charge runs the sky's own relativity for a few seconds: a share of the speed of light and a
   // heading; 0 gives the sky back to the ship's true motion.

@@ -1007,7 +1007,7 @@ async function boot(){
   }
   function frame(now){
     // Watching, not every frame of the display gets a picture; the time between is kept for the next one.
-    if(!observer.tick(now)){requestAnimationFrame(frame);return}
+    if(view.yieldTerrain()||!observer.tick(now)){requestAnimationFrame(frame);return}
     const began=performance.now();
     const elapsed=(now-last)/1000;
     const dt=Math.max(0,Math.min(.1,elapsed));

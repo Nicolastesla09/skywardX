@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-export function controls(enabled, wake, look, brake, map, settings, prefs, camera) {
+export function controls(enabled, wake, look, brake, map, settings, prefs, camera, pace, jump) {
   const keys=new Set(),resetters=[];
   const tilt = new ExploreTilt.Tilt();
   const axes={yaw:0,pitch:0,thrust:0,strafe:0};
@@ -42,16 +42,19 @@ export function controls(enabled, wake, look, brake, map, settings, prefs, camer
   };
   function center(){drag=null;look.identity()}
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=center;
-  const codes=["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","KeyR","KeyF","ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space","KeyM","KeyJ","KeyC","Escape"];
+  const codes=["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","KeyR","KeyF","ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space","KeyM","KeyJ","KeyC","Escape","Equal","Minus","NumpadAdd","NumpadSubtract"];
   addEventListener("keydown",e=>{
     if(!enabled()||e.ctrlKey||e.metaKey||e.altKey||!codes.includes(e.code))return;
     if(e.code==="Space" && e.target.matches("button:focus-visible"))return;
     e.preventDefault();
     if(e.repeat)return;
     wake();
-    if(e.code==="KeyM"||e.code==="KeyJ")map();
+    if(e.code==="KeyM")map();
+    else if(e.code==="KeyJ")jump();
     else if(e.code==="KeyC")camera();
     else if(e.code==="Escape")settings();
+    else if(e.code==="Equal"||e.code==="NumpadAdd")pace(1);
+    else if(e.code==="Minus"||e.code==="NumpadSubtract")pace(-1);
     else if(e.code==="Space")brake();
     else keys.add(e.code);
   });

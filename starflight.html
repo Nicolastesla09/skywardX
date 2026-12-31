@@ -56,6 +56,8 @@
 <div class="stick" id="translation"><i></i><small></small></div>
 <div class="stick" id="rotation"><i></i><small></small></div>
 <footer>
+  <div id="paceBar" role="group" hidden><div id="gears"></div><p id="paceNote" role="status"></p></div>
+  <div id="drive"><button id="pace"></button><button id="leap" aria-haspopup="dialog"></button></div>
   <button id="brake"></button>
   <button id="observe" hidden></button>
   <button id="descend" hidden></button>
@@ -65,6 +67,7 @@
 <dialog id="atlas" aria-labelledby="mapTitle">
   <div class="row atlas-head"><h1 id="mapTitle"></h1><nav id="steps"></nav><button class="icon close">×</button></div>
   <section id="picture"><canvas id="chart"></canvas><div id="scale"></div></section>
+  <div id="tripInfo" hidden></div>
   <div id="chartList">
     <aside>
       <div class="row tabs"><button id="stars"></button><button id="clouds"></button></div>
@@ -102,6 +105,13 @@
     <p id="codeStatus" role="status"></p>
   </details>
   <ol id="entries"></ol>
+</dialog>
+<dialog id="leapCard" aria-labelledby="leapTitle" aria-describedby="leapLabel">
+  <div class="row"><h1 id="leapTitle"></h1><button class="icon close">×</button></div>
+  <p id="leapLabel"></p>
+  <div id="leapPlaces" role="radiogroup"></div>
+  <p id="leapNote" role="status"></p>
+  <div class="leap-keys"><button id="leapAny"></button><button id="leapGo"></button></div>
 </dialog>
 <dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveText">
   <h1 id="leaveTitle"></h1><p id="leaveText"></p>
@@ -206,7 +216,6 @@
 <script src="./assets/films/kit.js"></script>
 <script src="./assets/nebula/list.js"></script>
 <script src="./assets/nebula/cloud.js"></script>
-<script src="./assets/explore/jump.js"></script>
 <script src="./assets/explore/sound.js"></script>
 <script src="./assets/story-player.js"></script>
 <script src="./assets/explore/tilt.js"></script>

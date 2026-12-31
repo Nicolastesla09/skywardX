@@ -94,8 +94,9 @@ export function marks(course, places = []) {
   add("midpoint", length / 2 - course.arc, "Nửa đường: quay đuôi tàu để giảm tốc", "Midpoint: turning tail first to slow down");
   // Days aboard are days somebody lived through: a compressed trip does not count.
   if (course.mode === "real") {
+    // SKY-245: hurried time was not lived, so those days come later on the ship's clock.
     const aboard = (id, after, vi, en) => {
-      const ship = after - (course.aboard || 0);
+      const ship = after - (course.aboard || 0) + (course.skip || 0);
       if (ship > 0 && ship <= road.ship) out.push({ id: "aboard:" + id, ship, vi, en });
     };
     aboard("day", DAY, "Ngày đầu tiên trên tàu", "First day aboard");
@@ -161,26 +162,31 @@ export function open(storage, list, now = Date.now()) {
   function flush(c, moment) {
     const s = c.state;
     data.clocks.ship += s.ship - c.counted.ship;
-    if (c.mode === "real") data.clocks.real += s.ship - c.counted.ship;   // time the traveller really spent under way
+    // Time the traveller really spent under way: the ship's time, less what was hurried (SKY-245).
+    if (c.mode === "real") data.clocks.real += s.ship - c.counted.ship - ((c.skip || 0) - (c.counted.skip || 0));
     data.clocks.earth += s.earth - c.counted.earth;
-    c.counted = { ship: s.ship, earth: s.earth };
+    c.counted = { ship: s.ship, earth: s.earth, skip: c.skip || 0 };
     const road = plan(c.length);
     const due = marks(c, list).filter(m => !c.passed.includes(m.id) && (m.x !== undefined ? s.x >= m.x : s.ship >= m.ship))
       .map(m => ({ ...m, ship: m.ship ?? along(road, m.x).ship }));
     const isDay = e => e.type === "event" && e.id?.startsWith("day:") && e.at >= c.began - 60000;
-    const day = c.mode === "real" ? Math.floor(((c.aboard || 0) + s.ship) / DAY) : 0;
+    const lived = (c.aboard || 0) - (c.skip || 0);   // plus the ship's time on this road
+    const day = c.mode === "real" ? Math.floor((lived + s.ship) / DAY) : 0;
     if (day > 1 && day !== 100 && day > Math.max(1, ...data.log.filter(isDay).map(e => +e.id.slice(4) || 0)))
-      due.push({ ...dayMark(day), ship: day * DAY - (c.aboard || 0), daily: true });
+      due.push({ ...dayMark(day), ship: day * DAY - lived, daily: true });
     due.sort((a, b) => a.ship - b.ship);
     for (const m of due) {
       if (m.daily) data.log = data.log.filter(e => !isDay(e));
       else c.passed.push(m.id);
       // On a real voyage the moment is known; a compressed one is noticed when it happens.
-      const at = c.mode === "real" ? c.began + m.ship * 1000 : moment;
+      const at = c.mode === "real" ? happened(c, m.ship, moment) : moment;
       pending.push({ id: m.id, vi: m.vi, en: m.en, at, ship: m.ship, earth: roadAt(road, m.ship).earth });
       if (!had("event", m.id, c)) entry("event", at, { id: m.id, vi: m.vi, en: m.en });
     }
   }
+  /* The time of day at which a course on the wall clock was at `ship` seconds. What a hurried course passed while
+     it was being hurried happened then, not before (SKY-245). */
+  const happened = (c, ship, moment) => Math.min(moment, Math.max(c.began + (ship - (c.skip || 0)) * 1000, c.hurried || 0));
   // Notice departures, arrivals and stops since the last look.
   // A passing or an arrival already written for this voyage, perhaps by another device.
   const had = (type, id, c) => data.log.some(e => e.type === type && e.id === id && e.at >= c.began - 60000);
@@ -190,7 +196,7 @@ export function open(storage, list, now = Date.now()) {
       flush(course, moment);
       if (course.arrived) {
         if (!had("arrive", course.target.id, course))
-          entry("arrive", course.wall ? Math.min(moment, course.began + course.seconds * 1000) : moment, named(course.target));
+          entry("arrive", course.wall ? happened(course, course.seconds, moment) : moment, named(course.target));
       }
       else entry("stop", moment, named(course.target));
       course = null;
@@ -200,7 +206,7 @@ export function open(storage, list, now = Date.now()) {
       if (!c.passed) {
         c.aboard = data.clocks.real;
         c.passed = [];
-        c.counted = { ship: 0, earth: 0 };
+        c.counted = { ship: 0, earth: 0, skip: 0 };
         entry("depart", c.began, named(c.target));
       }
     }

@@ -126,6 +126,10 @@ export async function universe(canvas, ship, low, warn) {
   let cover = 0, override = null, held = null;
   const api = { film, draw, resize, ready, view: "true", worlds, tier, low: null };
 
+  // SKY-245: the jump's charge runs the sky's own relativity for a few seconds: a share of the speed of light and a
+  // heading; 0 gives the sky back to the ship's true motion.
+  api.boost = (beta, dir) => { override = beta > 0 ? { beta, gamma: 1 / Math.sqrt((1 - beta) * (1 + beta)), dir: dir.clone() } : null; };
+
   function draw(time, wide = 0, look) {
     r.info.reset();
     if (held) { look = held.look; wide = 0; time = held.time ?? time; }

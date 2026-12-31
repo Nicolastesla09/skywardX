@@ -53,7 +53,7 @@
   const M = {
     approach: L("Đang tới", "Approach"), rt: L("Bán kính thủy triều", "Tidal radius"), closest: L("Gần nhất", "Closest"), half: L("Nửa văng ra", "Half flung out"),
     back: L("Lần đầu trở lại", "First return"), strike: L("Đâm vào chính nó", "Strikes itself"), disc: L("Đĩa khí", "Disc"), fade: L("Tắt dần", "Fading"),
-    pass: L("Đi tiếp", "Flies on"), stream: L("Thành dải khí", "A stream of gas"), edge: L("Sát mép", "At the edge"), red: L("Đỏ dần", "Reddening"), gone: L("Tắt hẳn", "Gone"),
+    pass: L("Đi tiếp", "Flies on"), deep: L("Lao vào", "Plunging"), stream: L("Thành dải khí", "A stream of gas"), edge: L("Sát mép", "At the edge"), red: L("Đỏ dần", "Reddening"), gone: L("Tắt hẳn", "Gone"),
   };
 
   function scenario(hole, body, beta) {
@@ -70,7 +70,7 @@
       const t0 = fall.when(2);
       at = (r) => fall.when(r) - t0;
       keys = [[0, at(14)], [10, at(6.5)], [20, at(3)], [28, at(2)], [36, at(1.3)], [46, at(1.02)], [56, at(1.0002)], [66, at(1.000001)]];
-      marks = [["approach", 0], ["closest", 24], ["edge", 36], ["red", 46], ["gone", 62]];
+      marks = [["approach", 0], ["deep", 24], ["edge", 36], ["red", 46], ["gone", 62]];
       sc.star = (t) => fall.at(t + t0);
     } else {
       const barker = (r) => { const D = Math.sqrt(Math.max(0, r / rp - 1)); return Math.sqrt(2 * rp ** 3 / 0.5) * (D + D * D * D / 3); };
@@ -461,7 +461,9 @@
     const S = { back, front, expo: 1.0, bloom: 0.055, labels: [], fade: 1 };
     const low = ctx.low, rich = K.tier === 2;
     const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const st = { hole: "sgr", what: "star", beta: 2, r: 8, v: 0, a: 90, far: false, disc: false, guides: false, camMode: "overview", s: 0, run: true, end: "" };
+    /* rate, until: the pace and the end of the stretch that a chapter of the story plays */
+    const st = { hole: "sgr", what: "star", beta: 2, r: 8, v: 0, a: 90, far: false, disc: false, guides: false, camMode: "overview", s: 0, run: true, end: "", rate: 1, until: Infinity };
+    const free_ = () => { st.rate = 1; st.until = Infinity; };
     const probe = () => st.what === "clock" || st.what === "light";
 
     /* the table of light paths, one for the eye's distance from the hole */
@@ -584,11 +586,14 @@
 
     const markU = U({ uAt: { value: new T.Vector3() }, uPxw: { value: 0.001 }, uS: { value: 26 }, uC: { value: new T.Vector3(1, 1, 1) } });
     const mark = new T.Mesh(plane, additive({ uniforms: markU, depthTest: false, vertexShader: MARK_V, fragmentShader: MARK_F }));
+    const pinU = U({ uAt: { value: new T.Vector3() }, uPxw: { value: 0.001 }, uS: { value: 11 }, uC: { value: new T.Vector3(0.5, 0.42, 0.26) } });
+    const pin = new T.Mesh(plane, additive({ uniforms: pinU, depthTest: false, vertexShader: MARK_V, fragmentShader: "in vec2 v; out vec4 o; uniform vec3 uC; void main(){ float r = length(v); o = vec4(uC * smoothstep(.12, 0., abs(r - .78)), 1.); }" }));
+    pin.frustumCulled = false; pin.renderOrder = 7; front.add(pin);
     mark.frustumCulled = false; mark.renderOrder = 7; front.add(mark);
 
     /* ---------- what happens at film second s ---------- */
     let sc = null, path = null;       // path: the recorded flight of a clock or a flash of light
-    const DUR = () => (probe() ? path.end : sc.END);
+    const DUR = () => (probe() ? path.dur : sc.END);
     function record() {
       const light = st.what === "light", s = P.thrown(st.r, st.v, st.a * D2R, light), rows = [[0, s.r, 0, 0]];
       let end = "", last = 0;
@@ -603,7 +608,7 @@
       const final = rows[rows.length - 1];
       // the column the film runs on: the probe's own clock, or the far one's
       const col = st.far && !light ? 3 : 0, total = final[col] + (col === 3 && end === "in" ? 14 : 0), speed = clamp(total / 40, 1.2, 6);
-      return { rows, end: end || "orbit", col, speed, end2: final, total, end_: final, light, dur: total / speed, get end3() { return final; } };
+      return { rows, end: end || "orbit", col, speed, last: final, dur: total / speed };
     }
     function probeAt(s) {
       const p = path, rows = p.rows, want = s * p.speed, c = p.col, last = rows[rows.length - 1];
@@ -618,10 +623,10 @@
     }
 
     function setUp(keep) {
-      st.beta = clamp(st.beta, 0.5, 3.5);
+      free_(); st.beta = clamp(st.beta, 0.5, 3.5);
       sc = scenario(st.hole, st.what === "planet" ? "planet" : "star", st.beta);
       if (probe()) {
-        const p = record(); path = p; path.end = p.dur;
+        const p = record(); path = p;
         st.end = p.end;
         plan.set(p.rows.filter((_, i) => i % Math.ceil(p.rows.length / 600) === 0).map((q) => [q[1] * Math.cos(q[2]), 0, -q[1] * Math.sin(q[2])]));
       } else {
@@ -731,11 +736,13 @@
         let H = 0.7 * Rstar * Math.pow(out, 0.25) * (0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - (x / X) ** 2))) * (1 + 1.6 * cooled * ease(3, 60, out));
         let bright = Math.min(1, P.dmde(x, 1) * 2.2) * Math.sqrt(share);
         let cool = 0.12 + 0.6 * cooled + 0.2 * ease(2, 30, out);
-        if (q.r < 3 * sc.rp && t > sc.tfb * 0.6) cool = 0.05;
+        cool = mix(cool, 0.05, ease(4 * sc.rp, 2 * sc.rp, q.r) * ease(0.5 * sc.tfb, 0.9 * sc.tfb, t));
+        if (!sc.strikes && t > 0 && x < 0) { const since = t - sc.tfb * Math.pow(-x, -1.5); if (since > 0) bright *= Math.exp(-since / (0.12 * sc.tfb)); }
+        if (t > 0 && x < 0) H = Math.min(H, 0.1 * q.r + Rstar * 0.2);
         if (q.state) {
           const set = 1 - Math.exp(-q.since * 2);
-          H = mix(H, 0.16 * q.r, set); cool = mix(0.0, 0.3, ease(0, 2.5, q.since));
-          bright *= (0.6 + 1.5 * Math.exp(-q.since * 5)) * Math.exp(-q.since * 0.8);
+          H = mix(H, (sc.Rc > 1000 ? 0.035 : 0.14) * q.r, set); cool = mix(0.0, 0.3, ease(0, 2.5, q.since));
+          bright *= (0.6 + 1.5 * Math.exp(-q.since * 5)) * Math.exp(-q.since * 0.8) * (sc.Rc > 1000 ? 0.35 : 1);
         }
         // a stream drawn thinner than it looks, by a share of the view, so that a long one still shows
         const d = Math.hypot(rx - eye.x, eye.y, rz - eye.z);
@@ -783,19 +790,20 @@
       const out = Math.atan2(me.x, me.z);                                   // the yaw that puts the eye beyond the body from the hole
       if (sc.taken) {
         // near the body while it comes; then the eye stays behind and watches it go
-        const t1 = sc.time(14), hold = sc.star(t1), h = at3(hold.r, hold.phi, vB), k = ease(9, 22, s);
+        const hold = sc.star(sc.time(14)), h = at3(hold.r, hold.phi, vB);
         const near = { at: me.clone(), d: R * 6.5, yaw: out + 0.42, pitch: 0.14 };
         const far = { at: new T.Vector3(0, 0, 0).lerp(h, 0.25), d: 7.5, yaw: Math.atan2(h.x, h.z) + 0.5, pitch: 0.2 };
         if (s <= 14) return near;
-        const w = ease(14, 26, s);
-        return { at: near.at.lerp(far.at, w), d: Math.exp(mix(Math.log(near.d), Math.log(far.d), Math.pow(w, 1.6))), yaw: mixAngle(near.yaw, far.yaw, w), pitch: mix(near.pitch, far.pitch, w) };
+        const w = ease(14, 30, s), d = Math.exp(mix(Math.log(near.d), Math.log(far.d), Math.pow(w, 1.3))), m = (d - near.d) / (far.d - near.d);
+        near.at = at3(q.r, q.phi, vA).lerp(far.at, m);
+        return { at: near.at, d, yaw: mixAngle(near.yaw, far.yaw, w), pitch: mix(near.pitch, far.pitch, w) };
       }
       const A = { at: me.clone(), d: R * mix(7.2, 6, ease(0, 9, s)), yaw: out - 0.5 + 0.1 * ease(0, 11, s), pitch: 0.13 };
       const Bs = { at: me.clone(), d: R * mix(8, 17, ease(16, 25, s)), yaw: out - mix(0.42, 0.62, ease(14, 25, s)), pitch: mix(0.16, 0.42, ease(14, 25, s)) };
       if (sc.share <= 0.002) { const w = ease(9, 15, s), far = ease(44, 66, s); return { at: me.clone(), d: Math.exp(mix(Math.log(A.d), Math.log(R * 12), w)) * mix(1, 6, far), yaw: mixAngle(A.yaw, Bs.yaw, w), pitch: mix(A.pitch, Bs.pitch, w) }; }
       /* the whole of the debris: the hole, the most bound gas, the middle and the fastest thrown out */
       probePts = [];
-      for (const x of [-1, -0.72, -0.45, -0.2, 0, 0.25, 0.55, 0.9]) { const g = gas(x, t); probePts.push(at3(g.r, g.phi)); }
+      for (const x of [-X, -1, -0.72, -0.45, -0.2, 0, 0.25, 0.55, 0.85, X]) { const g = gas(x, t); probePts.push(at3(g.r, g.phi)); }
       /* first the eye goes with the debris, then it draws back until the hole is in the picture too */
       const centre = probePts.reduce((a, p) => a.addScaledVector(p, 1 / probePts.length), new T.Vector3());
       probePts.push(centre.multiplyScalar(1 - ease(31.5, 37, s)));
@@ -855,8 +863,9 @@
     let lastRc = 0, state = null, measured = 0;
     S.frame = (dt, tWall, view, cam) => {
       if (st.run) {
-        st.s = Math.min(DUR(), st.s + dt);
-        if (st.s >= DUR()) { st.run = false; ui.playing(); ctx.refresh(true); }
+        const end = Math.min(DUR(), st.until);
+        st.s = Math.min(end, st.s + dt * st.rate);
+        if (st.s >= end) { st.run = false; free_(); ui.playing(); ctx.refresh(true); }
       }
       const s = st.s;
       uT.value = s;
@@ -866,7 +875,7 @@
         probeNow = probeAt(s);
         me = at3(probeNow.r, probeNow.phi, vS);
         shot = st.camMode === "chase" ? { at: me.clone().multiplyScalar(0.55), d: Math.max(8, probeNow.r * 1.45), yaw: Math.atan2(me.x, me.z) + 0.55, pitch: 0.34 }
-          : { at: new T.Vector3(), d: clamp(Math.max(st.r, path.end_[1] < 40 ? path.end_[1] : 0) * 2.6, 20, 46), yaw: 0.6 + s * 0.006, pitch: 0.62 };
+          : { at: new T.Vector3(), d: clamp(Math.max(st.r, path.last[1] < 40 ? path.last[1] : 0) * 2.6, 20, 46), yaw: 0.6 + s * 0.006, pitch: 0.62 };
       } else {
         t = sc.time(s);
         shot = shots(s, t, aspect);
@@ -875,6 +884,9 @@
       /* the visitor's own turning and zooming sit on top of the director's choice: the lab works them out for a
          camera at distance 100 from the origin, and that direction and ratio are used here */
       view({ at: [0, 0, 0], dist: 100, yaw: shot.yaw, pitch: shot.pitch, fov: 46, min: 0.5, max: 100000 });
+      /* the picture sits a little higher, so that the time line does not lie over what it is about */
+      if (cam.view && ui.box.offsetHeight) cam.setViewOffset(cam.view.fullWidth, cam.view.fullHeight, cam.view.offsetX, cam.view.offsetY + Math.round(ui.box.offsetHeight * 0.4), cam.view.width, cam.view.height);
+      cam.updateProjectionMatrix();
       const ratio = cam.position.length() / 100;
       const dir = tmpV.copy(cam.position).normalize();
       let aim = shot.at, range = shot.d * ratio;
@@ -914,6 +926,7 @@
 
       const labels = [];
       const tag = (p, text) => labels.push([eye.clone().add(seen(p, eye).multiplyScalar(10)), 0, text]);
+      pin.visible = false;
       let torn = 0, len = 0, disc = 0, outer = 9, inner = 3, flareK = 0, sparkK = 0, bodyShown = false, starG = 1;
 
       if (probe()) {
@@ -941,7 +954,7 @@
         const lag = q.phi - (sc.taken ? 0 : 0.42 * ease(-Tp * 4, Tp, t));
         uA.value.set(Math.cos(lag), 0, -Math.sin(lag)); uB.value.set(Math.sin(lag), 0, Math.cos(lag));
         uAxis.value.set(1, 0, 0);
-        sc.stretchK = 1;
+        sc.stretchK = sc.gone || sc.taken ? 1 : sc.share;
         buildBody(t, eye);
         /* how long the body has become, against its own width: past a few times it is a stream */
         const a = bodyData, i1 = 0, i2 = (NB - 1) * 4, long = Math.hypot(a[i2] - a[i1], a[i2 + 1] - a[i1 + 1], a[i2 + 2] - a[i1 + 2]) / (2 * R);
@@ -949,7 +962,7 @@
         const left = sc.gone ? 1 : Math.cbrt(1 - sc.share);
         let alpha = sc.gone ? 1 - ease(2.5, 6, long) : 1;
         // a core that survives draws itself together again after the closest point
-        if (!sc.gone && sc.share > 0 && t > Tp * 3) { const back2 = ease(Tp * 3, Tp * 30, t); uL3.value.lerp(tmpV.set(1, 1, 1), back2); sc.stretchK = 1 - back2; buildBody(t, eye); torn = torn1 * (1 - back2 * 0.8); }
+        if (!sc.gone && t > Tp * 1.5) { const back2 = ease(Tp * 1.5, Tp * 8, t); uL3.value.lerp(tmpV.set(1, 1, 1), back2); sc.stretchK = sc.share * (1 - back2); buildBody(t, eye); torn = torn1 * (1 - back2 * 0.8); }
         const bodyR = R * (sc.gone ? 1 : mix(1, left, ease(-Tp, Tp * 4, t)));
         let g = 1;
         if (sc.taken) {
@@ -958,12 +971,12 @@
           g = q.r > 2.5 ? 1 : Math.max(0, mix(1 - Math.sqrt(1 / q.r), 1, ease(1.0, 2.5, q.r)));
         }
         starG = g;
-        const meshOn = alpha > 0.01 && (!sc.taken || g > 0.004);
+        const meshOn = alpha > 0.01 && (!sc.taken || g > 0.02);
         const mesh = planet ? planetMesh : starMesh, other = planet ? starMesh : planetMesh;
         other.visible = false; mesh.visible = meshOn && pix > 0.6; bodyShown = meshOn;
         const mu = mesh.material.uniforms;
         mesh.material.depthWrite = alpha > 0.95 && torn < 0.5;
-        mu.uR.value = bodyR; mu.uTorn.value = torn; mu.uAlpha.value = alpha; mu.uG.value = Math.pow(g, 3);
+        mu.uR.value = bodyR; mu.uTorn.value = torn; mu.uAlpha.value = alpha; mu.uG.value = Math.pow(g, 1.5);
         if (!planet) starMatU.uFine.value = ease(6, 60, pix);
         if (planet) planetU.uSun.value.copy(eye).sub(me).normalize().add(tmpV.set(0.5, 0.45, -0.3)).normalize();
         /* the glow about the whole star; round a star too small to see, a point of light */
@@ -973,11 +986,11 @@
         const e0 = (NB - 1) * 4;
         halfV.set(bodyData[e0] - bodyData[0], 0, bodyData[e0 + 2] - bodyData[2]).multiplyScalar(0.5 / glowR);
         outline(cam, bodyR / glowR, coronaU.uQ.value, halfV);
-        coronaU.uK.value = Math.max(1 - torn, 0.4) * alpha * Math.pow(g, 3) * (sc.taken && g < 1 ? 0.8 : 1);
+        coronaU.uK.value = Math.max(1 - torn, 0.4) * alpha * Math.pow(g, 1.5) * (sc.taken && g < 1 ? 0.8 : 1);
         const gc = sc.taken ? [1.3, 0.66 * g, 0.24 * g * g] : [1.3, 0.66, 0.24];
         coronaU.uC.value.set(...gc);
-        mark.visible = !!(sc.taken && pix < 2 && g > 0.01) || (planet && pix < 1.5 && meshOn);
-        if (mark.visible) { markU.uAt.value.copy(me).sub(eye); const k = Math.pow(g, 2); markU.uC.value.set(1.5 * k, 0.9 * k * g, 0.5 * k * g * g); }
+        mark.visible = !!(sc.taken && pix < 2 && g > 0.02) || (planet && pix < 1.5 && meshOn);
+        if (mark.visible) { markU.uAt.value.copy(me).sub(eye); markU.uC.value.set(1.6 * g, 0.95 * g * g, 0.55 * g * g * g); }
 
         /* the stream */
         const streamOn = !sc.taken && sc.share > 0.002 && t > -Tp;
@@ -1011,9 +1024,12 @@
       spotU.uK.value = sparkK * (0.85 + 0.15 * Math.sin(s * 5.3) * Math.sin(s * 2.1));
         /* labels: what one would otherwise not find */
         const holePx = 2.6 / (rc * pxw);
-        if (holePx < 7 && !sc.taken && !(sc.tfb && t > sc.tfb * 0.9)) tag(new T.Vector3(0, 0, 0), L("Hố đen (chỉ là một điểm)", "Black hole (just a point)"));
-        if (bodyShown && pix < 14 && !planet && sc.gone === false) tag(me, L("Lõi còn lại", "Core left"));
-        else if (bodyShown && pix < 9 && t < Tp * 4) tag(me, planet ? L("Hành tinh", "Planet") : L("Ngôi sao", "Star"));
+        if (holePx < 7 && !sc.taken && !(sc.tfb && t > sc.tfb * 0.9)) {
+          tag(new T.Vector3(0, 0, 0), L("Hố đen (chỉ là một điểm)", "Black hole (just a point)"));
+          pin.visible = true; pinU.uAt.value.copy(eye).multiplyScalar(-1); pinU.uPxw.value = pxw;
+        }
+        if (bodyShown && pix < 14 && !planet && !sc.taken && !sc.gone && t > 0) tag(me, L("Lõi còn lại", "Core left"));
+        else if (bodyShown && pix < 9 && (sc.taken || t < Tp * 4)) tag(me, planet ? L("Hành tinh", "Planet") : L("Ngôi sao", "Star"));
         if (sparkK > 0.2) tag(at3(sc.RI, sc.turn + Math.PI), L("Dải khí đâm vào nhau", "The stream strikes itself"));
       }
       flare.visible = flareK > 0.01;
@@ -1054,7 +1070,7 @@
     }
     const BIG = {
       approach: L("Đang tới gần hố đen", "Coming towards the black hole"), rt: L("Thủy triều bắt đầu thắng", "The tide is winning"), closest: L("Điểm gần nhất: bị kéo dài và ép dẹt", "Closest: drawn out and pressed flat"),
-      stream: L("Ngôi sao đã thành một dải khí", "The star has become a stream"),
+      stream: L("Ngôi sao đã thành một dải khí", "The star has become a stream"), deep: L("Lao thẳng vào, không bị xé", "Plunging in, untorn"),
       half: L("Một nửa văng đi, một nửa sẽ quay lại", "Half flies off, half will return"), back: L("Khí đầu tiên đã quay về", "The first gas is back"), strike: L("Dải khí đâm vào chính nó", "The stream strikes itself"),
       disc: L("Đĩa khí nóng đang hình thành", "A small hot disc is forming"), fade: L("Ánh loé tắt dần", "The flare is fading"), pass: L("Thoát nguyên vẹn", "It gets away whole"), edge: L("Sát mép chân trời", "At the edge of the horizon"),
       red: L("Ánh sáng đỏ dần, chậm dần", "Its light reddens and slows"), gone: L("Đã tắt: bị nuốt trọn", "Gone: swallowed whole"),
@@ -1095,7 +1111,10 @@
         lines.push([L("Văng ra nhanh nhất", "Fastest thrown out"), n(sc.vinf / 1000, 0) + " km/s"]);
         lines.push([L("Quỹ đạo xoay mỗi vòng", "Orbit turns each time by"), n(sc.turn / D2R, sc.turn < 0.02 ? 3 : 0) + "°"]);
       }
-      return { big: BIG[id], why, lines };
+      let big = BIG[id];
+      if (sc.body === "planet" && id === "stream") big = L("Hành tinh đã thành một dải đá nóng chảy", "The planet has become a stream of molten rock");
+      if (sc.share <= 0.002 && id === "closest" && !sc.taken) big = L("Gần nhất: chỉ bị làm méo", "Closest: only bent out of shape");
+      return { big, why, lines };
     };
 
     /* ---------- controls ---------- */
@@ -1127,25 +1146,24 @@
       );
       list.push(
         { type: "check", label: L("Đường quỹ đạo", "Orbit guides"), get: () => st.guides, set: (v) => { st.guides = v; } },
-        { type: "btn", main: true, label: probe() ? L("Ném lại", "Throw again") : L("Xem lại từ đầu", "Play from the start"), act: () => { st.s = 0; st.run = true; ui.playing(); ctx.sound.whoosh(); } },
+        { type: "btn", main: true, label: probe() ? L("Ném lại", "Throw again") : L("Xem lại từ đầu", "Play from the start"), act: () => { free_(); st.s = 0; st.run = true; ui.playing(); ctx.sound.whoosh(); } },
         ctx.storyButton("hole"),
       );
       return list;
     };
 
+    /* each chapter of the story plays its own stretch of the film, slowly enough to be spoken over */
+    const CHAPTER = { arrive: ["sgr", "approach", 0, "rt", -3], tear: ["sgr", "rt", -3, "stream", 4], return: ["sgr", "half", -3, "strike", 2], disc: ["sgr", "disc", -4, "fade", 0], swallow: ["m87", "approach", 0, "gone", 0] };
     S.onChapter = (ch) => {
       if (!ch) return;
-      const to = (hole, what, mark) => {
-        if (st.hole !== hole || st.what !== what || (BODIES[what] && st.beta !== BODIES[what].beta)) { Object.assign(st, { hole, what, beta: BODIES[what] ? BODIES[what].beta : st.beta }); setUp(false); }
-        const m = sc.marks.find((k) => k[0] === mark);
-        st.s = m ? Math.max(0, m[1] - 3) : 0; st.run = true; ui.playing();
-      };
-      if (ch.do === "arrive") to("sgr", "star", "approach");
-      else if (ch.do === "tear") to("sgr", "star", "rt");
-      else if (ch.do === "return") to("sgr", "star", "back");
-      else if (ch.do === "disc") to("sgr", "star", "disc");
-      else if (ch.do === "swallow") to("m87", "star", "approach");
-      else if (ch.do === "clock") { Object.assign(st, { hole: "sgr", what: "clock", r: 8, v: 0, a: 90, far: true }); setUp(false); ui.playing(); }
+      const c = CHAPTER[ch.do];
+      if (c) {
+        const [hole, from, d0, end, d1] = c;
+        if (st.hole !== hole || st.what !== "star" || st.beta !== BODIES.star.beta) Object.assign(st, { hole, what: "star", beta: BODIES.star.beta });
+        setUp(false);
+        const at = (id) => (sc.marks.find((k) => k[0] === id) || [0, 0])[1];
+        st.s = Math.max(0, at(from) + d0); st.until = at(end) + d1; st.rate = clamp((st.until - st.s) / 38, 0.2, 1); st.run = !reduced; ui.playing();
+      } else if (ch.do === "clock") { Object.assign(st, { hole: "sgr", what: "clock", r: 8, v: 0, a: 90, far: true }); setUp(false); ui.playing(); }
       ctx.refresh();
     };
 
@@ -1170,13 +1188,13 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
 #tide-bar .tb-now b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tide-bar .tb-now span{color:#bdb6a4;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tide-bar .tb-curve{width:132px;height:46px;flex:none}
-#tide-bar .tb-seek{width:100%;height:28px;margin:0;accent-color:#e6c06a;touch-action:none;background:transparent}
+#tide-bar .tb-seek{width:100%;height:44px;margin:-6px 0;accent-color:#e6c06a;touch-action:none;background:transparent;cursor:pointer}
 #tide-bar .tb-marks{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 #tide-bar .tb-marks button{flex:1 0 auto;font-size:12px;padding:0 8px}
 #tide-bar .tb-marks button[aria-current="step"]{background:rgba(230,192,106,.24);color:#ffe7b0}
 #tide-bar .tb-scale{position:absolute;right:6px;bottom:calc(100% + 6px);display:flex;align-items:center;gap:8px;font-size:12px;color:#d8d2c0;text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none}
 #tide-bar .tb-scale i{display:block;height:5px;border:1px solid #d8d2c0;border-top:0}
-@media (max-height:500px){#tide-bar{padding:2px 8px 2px;bottom:4px}#tide-bar .tb-curve{display:none}#tide-bar .tb-top{min-height:44px}#tide-bar .tb-seek{height:20px}#tide-bar .tb-scale{display:none}}
+@media (max-height:500px){#tide-bar{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding:2px 8px 4px;bottom:4px}#tide-bar[hidden]{display:none}#tide-bar .tb-curve{display:none}#tide-bar .tb-top{min-height:44px;max-width:250px}#tide-bar .tb-seek{margin:0;align-self:center}#tide-bar .tb-marks{grid-column:1/-1}}
 @media (max-width:520px){#tide-bar{left:6px;padding:4px 6px}#tide-bar .tb-curve{width:96px}#tide-bar .tb-now span{font-size:12px}}
 `;
       document.head.appendChild(css); document.body.appendChild(box);
@@ -1199,7 +1217,7 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
           const marks = probe() ? [] : sc.marks;
           list.replaceChildren(...marks.map(([id, at, label]) => {
             const b = document.createElement("button"); b.type = "button"; b.textContent = say(label); b.dataset.mark = id;
-            b.onclick = () => { st.s = at; st.run = false; api.playing(); ctx.refresh(true); };
+            b.onclick = () => { free_(); st.s = at; st.run = false; api.playing(); ctx.refresh(true); };
             return b;
           }));
           list.hidden = !marks.length; cv.hidden = probe() || sc.taken || sc.share <= 0.002;
@@ -1277,8 +1295,8 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
         g.textAlign = "right"; g.fillStyle = "#e6c06a"; g.fillText(sc.share < 0.95 ? "t⁻⁹ᐟ⁴" : "t⁻⁵ᐟ³", w - 4, 16);
         cv.setAttribute("aria-label", say(L("Lượng khí rơi trở lại theo thời gian", "Gas falling back against time")));
       }
-      play.onclick = () => { ctx.sound.wake && ctx.sound.wake(); if (!st.run && st.s >= DUR() - 0.01) st.s = 0; st.run = !st.run; api.playing(); };
-      seek.oninput = () => { st.s = seek.value / 1000 * DUR(); st.run = false; api.playing(); ctx.refresh(true); };
+      play.onclick = () => { ctx.sound.wake && ctx.sound.wake(); free_(); if (!st.run && st.s >= DUR() - 0.01) st.s = 0; st.run = !st.run; api.playing(); };
+      seek.oninput = () => { free_(); st.s = seek.value / 1000 * DUR(); st.run = false; api.playing(); ctx.refresh(true); };
       return api;
     }
 
@@ -1286,11 +1304,12 @@ body.idle #tide-bar{opacity:0;pointer-events:none}
     S.onLeave = () => { ui.box.hidden = true; };
     S.onKey = (code, down) => {
       if (!down) return;
+      free_();
       if (code === "Space") { if (!st.run && st.s >= DUR() - 0.01) st.s = 0; st.run = !st.run; ui.playing(); }
       else if (code === "ArrowLeft" || code === "ArrowRight") { st.s = clamp(st.s + (code === "ArrowLeft" ? -1.5 : 1.5), 0, DUR()); st.run = false; ui.playing(); }
     };
-    S.seek = (s) => { st.s = clamp(s, 0, DUR()); st.run = false; };
-    S.go = () => { st.s = 0; st.run = true; };
+    S.seek = (s) => { free_(); st.s = clamp(s, 0, DUR()); st.run = false; };
+    S.go = () => { free_(); st.s = 0; st.run = true; };
 
     setUp(false);
     S.ready = Promise.all([

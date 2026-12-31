@@ -618,7 +618,9 @@ export function cockpit() {
       const name = id === "mapKey" ? "map" : id === "logKey" ? "log" : id;
       test(name, new T.Vector3(...box.c), [new T.Vector3(...box.r), new T.Vector3(...box.u), new T.Vector3(...box.n)], box.half);
     }
-    for (const [key, name] of [["L", "speed"], ["C", "map"], ["R", "map"]]) {
+    // where the small "log" key stands behind the moved displays (phones), the right display answers for it
+    for (const [key, name] of [["L", "speed"], ["C", "map"], ["R", shape === "wide" ? null : "log"]]) {
+      if (!name) continue;
       const part = built.unitParts[key], m = part.group.matrixWorld, s = part.group.scale.x;
       const axes = [0, 1, 2].map(i => new T.Vector3().setFromMatrixColumn(m, i).normalize());
       test(name, part.group.position, axes, [part.info.w / 2 * s, part.info.h / 2 * s, .006]);

@@ -172,17 +172,17 @@ def bake(ship, meshes, size, samples, out_names):
         nt.nodes.active = tex
         mats.append(mt)
 
-    P, T, M, UV, base = [], [], [], [], 0
-    for name, m in meshes.items():
-        p, _ = world_of(ship, name, m)
-        keep = ~np.isin(m.m[m.t[:, 0]], G.DECALS)
-        t = m.t[keep]
-        P.append(p)
-        T.append(t + base)
-        M.append(m.m[t[:, 0]])
-        UV.append(m.lm[t])
-        base += m.n
-    P, T, M, UV = np.concatenate(P), np.concatenate(T), np.concatenate(M), np.concatenate(UV)
+    def gather(decals):
+        P, T, M, UV, base = [], [], [], [], 0
+        for name, m in meshes.items():
+            p, _ = world_of(ship, name, m)
+            t = m.t[np.isin(m.m[m.t[:, 0]], G.DECALS) == decals]
+            P.append(p)
+            T.append(t + base)
+            M.append(m.m[t[:, 0]])
+            UV.append(m.lm[t])
+            base += m.n
+        return tuple(np.concatenate(x) for x in (P, T, M, UV))
 
     def to_bl(p):                                            # three (y up) -> Blender (z up)
         p = np.asarray(p, float)
@@ -202,8 +202,16 @@ def bake(ship, meshes, size, samples, out_names):
         scene.collection.objects.link(ob)
         return ob
 
-    cabin = make("cabin", P, T, mats, M, UV)
-    assert len(cabin.data.polygons) == len(T), "Blender dropped faces"
+    def lit(name, decals):
+        P, T, M, UV = gather(decals)
+        ob = make(name, P, T, mats, M, UV)
+        assert len(ob.data.polygons) == len(T), "Blender dropped faces"
+        return ob
+
+    cabin, placards = lit("cabin", False), lit("placards", True)
+    # the placards receive light but cast none: they lie a hair above what they are stuck to
+    for ray in ("camera", "diffuse", "glossy", "transmission", "volume_scatter", "shadow"):
+        setattr(placards, "visible_" + ray, False)
 
     def emitter(strength):
         mt = bpy.data.materials.new("e")
@@ -240,15 +248,17 @@ def bake(ship, meshes, size, samples, out_names):
     for nm in "LCR":
         groups["screen"].append(make("screen" + nm, screen_corners(ship, nm), [(0, 1, 2, 3)], [emitter(1.0)]))
 
-    bpy.context.view_layer.objects.active = cabin
-    cabin.select_set(True)
     results = {}
     for key in BAKES:
         for k, obs in groups.items():
             for o in obs:
                 o.hide_render = k != key
         t0 = time.time()
-        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=0, use_clear=True)
+        for ob, clear in ((cabin, True), (placards, False)):
+            cabin.select_set(ob is cabin)
+            placards.select_set(ob is placards)
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=0, use_clear=clear)
         px = np.empty(size * size * 4, np.float32)
         target.pixels.foreach_get(px)
         results[key] = px.reshape(size, size, 4)[::-1, :, 0].copy()

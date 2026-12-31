@@ -13,7 +13,7 @@ DECALS = (LABEL, ENGRAVE)                                   # drawn blended, aft
 MATS = [
     ((.036, .039, .045), .42, .50, 0, .55),                 # FRAME    black anodised
     ((.008, .008, .009), .70, .00, 0, .35),                 # GASKET
-    ((.52, .485, .42), .74, .00, 1, .55),                  # LINING   warm white composite cloth
+    ((.52, .485, .42), .74, .00, 1, .32),                  # LINING   warm white composite cloth
     ((.055, .061, .071), .52, .10, 0, .45),                 # GRAPHITE console paint
     ((.016, .016, .018), .93, .00, 1, 1.0),                 # CLOTH    glareshield
     ((.46, .46, .45), .34, 1.0, 2, .60),                    # ALLOY
@@ -291,38 +291,37 @@ class Ship:
             for i, (a, b) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
                 s.screw(g, np.asarray(c, float) + r * a * (w / 2 - inset) + u * b * (h / 2 - inset), n, r=.0038, ang=30 + 47 * i)
 
-    def quilt(s, g, c, F, w, h, d=.014, puff=.011, cell=.125, mat=LINING):
-        """a padded cover: rows of soft cushions between sewn seams, its edges rolled under"""
+    def quilt(s, g, c, F, w, h, d=.012, puff=.022, cell=.14, mat=LINING, rolls=True):
+        """a padded cover: soft rolls side by side between sewn creases (rolls=False: one cushion), its edges turned under"""
         r, u, n = F[:, 0], F[:, 1], F[:, 2]
         c = np.asarray(c, float)
-        nx, ny = max(1, int(round(w / cell))), max(1, int(round(h / cell)))
+        nx, ny = (1, max(1, int(round(h / cell)))) if rolls else (1, 1)
         cw, ch = w / nx, h / ny
-        k = g.seg(10, 4)
+        k = g.seg(10, 5)
 
         def height(x, y):
             edge = min(1.0, max(0.0, min(w / 2 - abs(x), h / 2 - abs(y)) / .022))
             roll = math.sqrt(max(0.0, 1 - (1 - edge) ** 2))
-            p = abs(math.sin(math.pi * (x + w / 2) / cw) * math.sin(math.pi * (y + h / 2) / ch))
-            return roll * (d + puff * p ** .38)
+            p = abs(math.sin(math.pi * (y + h / 2) / ch))
+            if not rolls:
+                p *= abs(math.sin(math.pi * (x + w / 2) / cw))
+            return roll * (d + puff * p ** .42)
 
-        for i in range(nx):
-            for j in range(ny):
-                # closer lines near the seams, where the cloth turns
-                t = .5 - .5 * np.cos(np.linspace(0, math.pi, k + 1))
-                xs = -w / 2 + (i + t) * cw
-                ys = -h / 2 + (j + t) * ch
-                P = np.zeros((len(xs), len(ys), 3))
-                N = np.zeros_like(P)
-                for a, x in enumerate(xs):
-                    for b, y in enumerate(ys):
-                        e = .0016
-                        xc = min(max(x, -w / 2 + i * cw + e), -w / 2 + (i + 1) * cw - e)
-                        yc = min(max(y, -h / 2 + j * ch + e), -h / 2 + (j + 1) * ch - e)
-                        dx = (height(xc + e, yc) - height(xc - e, yc)) / (2 * e)
-                        dy = (height(xc, yc + e) - height(xc, yc - e)) / (2 * e)
-                        P[a, b] = c + r * x + u * y + n * height(x, y)
-                        N[a, b] = unit(n - r * max(-4, min(4, dx)) - u * max(-4, min(4, dy)))
-                g.grid(P, N, mat, dens=.55)
+        # closer lines near the seams, where the cloth turns
+        t = .5 - .5 * np.cos(np.linspace(0, math.pi, k + 1))
+        xs = np.concatenate([[-w / 2, -w / 2 + .006, -w / 2 + .013, -w / 2 + .022], np.linspace(-w / 2 + .05, w / 2 - .05, 4),
+                             [w / 2 - .022, w / 2 - .013, w / 2 - .006, w / 2]]) if rolls else -w / 2 + t * cw
+        ys = np.concatenate([-h / 2 + (j + t[:-1]) * ch for j in range(ny)] + [[h / 2]])
+        P = np.zeros((len(xs), len(ys), 3))
+        N = np.zeros_like(P)
+        e = .006
+        for a, x in enumerate(xs):
+            for b, y in enumerate(ys):
+                dx = (height(min(x + e, w / 2), y) - height(max(x - e, -w / 2), y)) / (2 * e)
+                dy = (height(x, min(y + e, h / 2)) - height(x, max(y - e, -h / 2))) / (2 * e)
+                P[a, b] = c + r * x + u * y + n * height(x, y)
+                N[a, b] = unit(n - r * max(-2.5, min(2.5, dx)) - u * max(-2.5, min(2.5, dy)))
+        g.grid(P, N, mat, dens=.9)
 
     def seam(s, g, c, F, w, h, radius=.016, mat=THREAD, thick=.0014):
         """a sewn line set in from the edge of a soft panel"""
@@ -336,16 +335,18 @@ class Ship:
         c = np.asarray(c, float)
         at = lambda a, b, e: c + r * a + u * b + n * e
         g.box(at(0, 0, d / 2), (w, h, d), WHITE, r=min(d * .48, .028), R=F, seg=4, dens=.6)
-        s.quilt(g, at(0, 0, d - .008), F, w - .022, h - .022, d=.006, puff=.016, cell=max(w, h), mat=WHITE)
+        s.quilt(g, at(0, 0, d + .0004), F, w - .040, h - .040, d=.002, puff=.014, mat=WHITE, rolls=False)
         for a in (-.27, .27):
-            g.box(at(a * w, 0, d + .0125), (.022, h - .012, .0030), CABLE, r=.0008, R=F, seg=1, dens=.4)
+            g.box(at(a * w, 0, d + .0165), (.022, h - .012, .0030), CABLE, r=.0008, R=F, seg=1, dens=.4)
             for b in (-1, 1):
-                g.box(at(a * w, b * (h / 2 - .004), d / 2), (.022, .004, d * .7), CABLE, r=.001, R=F, seg=1, dens=.2)
-                g.box(at(a * w, b * (h / 2 + .012), .006), (.034, .018, .008), ALLOY, r=.003, R=F, seg=1, dens=.3)
-            g.box(at(a * w, -h * .2, d + .0155), (.028, .020, .006), ALLOY, r=.002, R=F, seg=1, wear=.4, dens=.3)
+                # the strap runs on over the edge of the bag down to its anchor on the wall
+                g.tube([at(a * w, b * (h / 2 - .016), d + .014), at(a * w, b * (h / 2 + .002), d * .75), at(a * w, b * (h / 2 + .012), .010)], .0045,
+                       CABLE, n=6, dens=.2)
+                g.box(at(a * w, b * (h / 2 + .016), .005), (.030, .014, .008), STEEL, r=.003, R=F, seg=1, dens=.3)
+            g.box(at(a * w, -h * .2, d + .0195), (.028, .020, .006), ALLOY, r=.002, R=F, seg=1, wear=.4, dens=.3)
         if name:
-            s.plate(g, at(0, h * .17, d + .0165), F, .085, .030, VELCRO, depth=.006, radius=.002, screws=False, dens=.6)
-            s.text(g, name, at(0, h * .17, d + .0171), F)
+            s.plate(g, at(0, h * .17, d + .0205), F, .092, .026, VELCRO, depth=.006, radius=.002, screws=False, dens=.6)
+            s.text(g, name, at(0, h * .17, d + .0211), F)
 
     # ------------------------------------------------------------------------------------------ the whole ship
     def build(s):
@@ -662,31 +663,32 @@ class Ship:
         O = (C(-.012, -.006, .016), r, u, n)
         g.sweep(loop, out, O, [(0, .0004), (0, .019), (.0016, .022), (.006, .022), (.008, .019), (.008, 0)], FRAME, smooth=(2, 4), wear=.1)
         g.poly([O[0] + r * x + u * y + n * .0006 for x, y in loop], n, KEYCAP, dens=1)
-        # charge ladder on the right, armed lamp above
+        # charge ladder on the right, armed lamp above, each on a dark strip so that the light reads
+        s.plate(g, C(.0445, .0045, .0188), F, .019, .160, KEYCAP, depth=.004, radius=.004, screws=False, dens=1.4)
         for i in range(8):
-            s.led(g, C(.045, -.064 + i * .0158, .016), n, LED_CHARGE + i, r=.0036)
-        s.led(g, C(.045, .072, .016), n, LED_ARMED, r=.0050)
+            s.led(g, C(.0445, -.064 + i * .0158, .0188), n, LED_CHARGE + i, r=.0038)
+        s.led(g, C(.0445, .072, .0188), n, LED_ARMED, r=.0048)
         s.text(g, "jump", C(0, .122, .006), F, scale=1.0, tag=TAG_JUMP)
         s.plate(g, C(0, -.0915, .019), F, .082, .017, FRAME, depth=.004, radius=.002, screws=False)
         s.text(g, "fiction", C(0, -.0915, .019), F, scale=1.0)
         for a, b in ((-.049, .092), (.049, .092)):
             s.screw(g, C(a, b, .016), n, r=.0038, ang=70 + 900 * a)
         # hinge barrel of the guard
-        hinge = C(-.012, .066, .040)
+        hinge = C(-.012, -.076, .040)                     # at the foot: the guard folds down and away from the hood
         for a in (-1, 1):
             g.box(hinge + r * a * .036 - n * .010, (.008, .014, .024), ALLOY, r=.002, R=F, wear=.2)
         g.tube([hinge - r * .040, hinge + r * .040], .0033, STEEL, n=10, smooth=False)
         # guard: a wire hoop with a smoked window, turning about the hinge
         gd = s.pen("guard")
-        L = .128
+        L = .136
         for a in (-1, 1):
-            gd.tube([V(a * .031, 0, 0), V(a * .033, -.012, .020), V(a * .033, -.040, .030), V(a * .033, -L + .010, .030), V(a * .033, -L, .022),
-                     V(a * .033, -L - .002, -.006)], .0035, AMBER, n=10, samples=g.seg(30, 12), wear=.5, tag=TAG_JUMP)
-        gd.tube([V(-.033, -L + .006, .030), V(.033, -L + .006, .030)], .0035, AMBER, n=10, smooth=False, wear=.5, tag=TAG_JUMP)
-        gd.tube([V(-.033, -.042, .030), V(.033, -.042, .030)], .0030, AMBER, n=10, smooth=False, wear=.3)
+            gd.tube([V(a * .031, 0, 0), V(a * .033, .012, .020), V(a * .033, .040, .030), V(a * .033, L - .010, .030), V(a * .033, L, .022),
+                     V(a * .033, L + .002, -.006)], .0035, AMBER, n=10, samples=g.seg(30, 12), wear=.5, tag=TAG_JUMP)
+        gd.tube([V(-.033, L - .006, .030), V(.033, L - .006, .030)], .0035, AMBER, n=10, smooth=False, wear=.5, tag=TAG_JUMP)
+        gd.tube([V(-.033, .044, .030), V(.033, .044, .030)], .0030, AMBER, n=10, smooth=False, wear=.3)
         for a in (-1, 1):
             gd.cyl(V(a * .031 - .006, 0, 0), (1, 0, 0), .0062, .012, ALLOY, n=12)
-        s.parts["guard"] = dict(pos=[float(x) for x in hinge], R=F, swing=112.0)
+        s.parts["guard"] = dict(pos=[float(x) for x in hinge], R=F, swing=-118.0)
         # the handle: a T grip on a stem that draws out of the well as the drive charges
         h = s.pen("handle")
         h.cyl(V(0, 0, -.012), (0, 0, 1), .013, .018, ALLOY, n=20)
@@ -789,11 +791,11 @@ class Ship:
         g = s.pen("main")
         XE, zend, yend, back, floor = s.XE, s.zend, s.yend, .86, -.95
         W = XE
-        # the shell itself, behind the panels (dark in the gaps)
-        g.quad(V(-W, yend, zend), V(W, yend, zend), V(W, yend, back), V(-W, yend, back), RECESS, n=(0, -1, 0), dens=.3)
-        g.quad(V(-W, floor, back), V(W, floor, back), V(W, yend, back), V(-W, yend, back), RECESS, n=(0, 0, -1), dens=.2)
+        # the shell itself, behind the panels (its grey structure shows in the gaps)
+        g.quad(V(-W, yend, zend), V(W, yend, zend), V(W, yend, back), V(-W, yend, back), GRAPHITE, n=(0, -1, 0), dens=.3)
+        g.quad(V(-W, floor, back), V(W, floor, back), V(W, yend, back), V(-W, yend, back), GRAPHITE, n=(0, 0, -1), dens=.2)
         for side in (-1, 1):
-            g.quad(V(W * side, floor, zend), V(W * side, floor, back), V(W * side, yend, back), V(W * side, yend, zend), RECESS, n=(-side, 0, 0), dens=.3)
+            g.quad(V(W * side, floor, zend), V(W * side, floor, back), V(W * side, yend, back), V(W * side, yend, zend), GRAPHITE, n=(-side, 0, 0), dens=.3)
         g.poly([V(-s.FOLD, floor, -1.25), V(-W, floor, zend), V(-W, floor, back), V(W, floor, back), V(W, floor, zend), V(s.FOLD, floor, -1.25)][::-1],
                (0, 1, 0), DECK, dens=.35)
 
@@ -810,7 +812,7 @@ class Ship:
                 c = V((x0 + x1) / 2, yend, (z0 + z1) / 2)
                 if x0 < 0 < x1 and iz < 2:
                     for k, xx in enumerate((-.232, .232)):
-                        s.quilt(g, V(xx, yend, (z0 + z1) / 2), Fc, .452, z1 - z0, cell=.14)
+                        s.quilt(g, V(xx, yend, (z0 + z1) / 2), Fc, .452, z1 - z0, cell=.13)
                 else:
                     pad(c, Fc, x1 - x0, z1 - z0, dens=.55)
         for side in (-1, 1):
@@ -845,7 +847,7 @@ class Ship:
                 for iy, (y0, y1) in enumerate(((floor + .012, -.416), (-.410, .236), (.242, yend - .012))):
                     c = V(X, (y0 + y1) / 2, (z0 + z1) / 2)
                     if iy == 2 and iz < 2:
-                        s.quilt(g, c, F, z1 - z0, y1 - y0, cell=.13)
+                        s.quilt(g, c, F, z1 - z0, y1 - y0, cell=.12)
                     else:
                         pad(c, F, z1 - z0, y1 - y0, dens=.5)
             d = .024

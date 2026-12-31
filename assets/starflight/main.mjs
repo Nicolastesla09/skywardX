@@ -12,6 +12,8 @@ import { cockpit } from "./cabin.mjs";
 import { Pace } from "./pace.mjs";
 import { roadPlaces, secondsTo, hasPassed, nextMark, pictures } from "./trip.mjs";
 import { paintScreens, lightOf } from "./screens.mjs";
+import { Leap } from "./jump-view.mjs";
+import { leapCard } from "./leap.mjs";
 import { consolePanel } from "./astra.mjs";
 import { surveyLog, description, comparison } from "./survey.mjs";
 import { controls } from "./controls.mjs";
@@ -89,7 +91,7 @@ async function boot(){
   const {r,cam}=view.film;
   // SKY-240: low orbit over real ground. It touches neither the flight nor the save.
   const orbit=view.low=lowOrbit({view,ship,list,lang,t,store,calm,warn:error=>console.warn(error)});
-  const jump=new ExploreJump(), cabin=cockpit(), look=new THREE.Quaternion();
+  const jump=new Leap(), cabin=cockpit(), look=new THREE.Quaternion();
   const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false, folded=false;
   let pending=null, arrival=null;
@@ -171,7 +173,7 @@ async function boot(){
     }
     options();
   }
-  const modal=()=>$("atlas").open||$("settings").open||$("voyageLog").open||$("leave").open||$("choose").open||inspector.panel.open;
+  const modal=()=>$("atlas").open||$("settings").open||$("voyageLog").open||$("leave").open||$("leapCard").open||$("choose").open||inspector.panel.open;
   // Under way on the wall clock: a real voyage, or a compressed one of ten minutes or more.
   const long=()=>!!ship.course?.wall;
   function silence(){voice.stop();sound.duck(false);spoken=false}
@@ -289,7 +291,7 @@ async function boot(){
       if(!long())ship.stop();
       ship.target=target;persist();return;
     }
-    leaving(()=>{
+    const run=()=>{
       $("away").hidden=true;
       orbit.end();
       if(ship.craft!==craft){
@@ -305,14 +307,56 @@ async function boot(){
         folded=!ship.course.wall;
         persist();hud();return;
       }
-      transit(current(),ship.position.distanceTo(target.pos),true);
-      ship.stop();persist();
-      if(calm.matches){ship.arrive(target);jumped(target);return}
-      pending=target;jump.start();sound.jump();
-    });
+      charge(target);
+    };
+    // A jump to where the voyage already goes only skips the rest of the road: nothing more to ask.
+    if(mode==="jump"&&ship.course?.target===target)run();else leaving(run);
+  }
+  /* SKY-245: the jump. The ship turns to the goal while it charges and is moved only once the old sky is out of
+     sight; until then it can be stopped, and everything is as it was. */
+  const turning={q:new THREE.Quaternion(),base:new THREE.Quaternion(),w:0}, heading=new THREE.Vector3(), facing=new THREE.Matrix4(), none=new THREE.Vector3(), upward=new THREE.Vector3(0,1,0);
+  let boosted=false;
+  function charge(target){
+    pending=target;toward=null;input.reset();observer.leave();pace.stop();
+    ship.to(target,heading);
+    turning.q.setFromRotationMatrix(facing.lookAt(none,heading,upward));turning.base.copy(ship.orientation);turning.w=0;
+    // While it charges the engines' own note rises with it (and falls if it is stopped); the sweep is the jump.
+    jump.start(calm.matches);sound.beep(180,240,.05,.2,"triangle");navigator.vibrate?.(30);
+    document.body.classList.add("jumping");
+    hud();$("brake").focus({preventScroll:true});
+  }
+  function jumpOver(){
+    document.body.classList.remove("jumping");
+    hud();$("leap").focus({preventScroll:true});
+  }
+  // The turn toward the goal, on top of whatever holds the ship.
+  function turn(dt){
+    if(jump.charging)turning.w=Math.min(1,turning.w+dt/1.4);
+    else if(!jump.on&&turning.w>0)turning.w=Math.max(0,turning.w-dt/.9);
+    else return;
+    if(!ship.course)ship.orientation.copy(turning.base);
+    ship.orientation.slerp(turning.q,turning.w*turning.w*(3-2*turning.w));
+  }
+  const leaps=leapCard(ship,lang,{jump:place=>depart(place,"jump",ship.craft),anywhere:place=>openMap(place)});
+  function offerJump(){
+    if(jump.on||modal()||watching()||port||document.body.classList.contains("launching")||document.querySelector("dialog[open]"))return;
+    input.reset();stopScan();dismiss();wake();observer.leave();settle(list,Date.now());
+    sound.click();leaps.show();
+  }
+  $("leap").onclick=offerJump;
+  // With ?debug=1 the jump can be walked through a tenth of a second at a time (pictures and tests).
+  let queued=null;
+  if(params.get("debug")==="1")window.__leap={
+    hold(){queued=0},tick(seconds=.1){queued=(queued||0)+seconds},release(){queued=null},
+    get at(){return {stage:jump.stage,t:jump.t,u:jump.u,queued}}
+  };
+  function jumpTime(elapsed){
+    if(queued===null)return Math.min(.25,Math.max(0,elapsed));
+    const step=Math.min(.1,queued);queued-=step;return step;
   }
   function jumped(target){
-    book.add("jump");
+    // The place jumped to, not whatever happens to be nearest there (a moon beside its planet).
+    book.add("jump",{id:target.id,vi:target.name.vi,en:target.name.en});
     announce(target);
   }
   const show=chart(ship,lang,depart,{pace:()=>factor});
@@ -325,11 +369,19 @@ async function boot(){
   function brake(){
     input.reset();
     if(observer.on)return;
-    if(jump.on){jump.skip();return}
+    if(jump.on){
+      // While it charges the jump is called off; after that it can only be hurried.
+      if(jump.charging){jump.stop();pending=null;sound.click();navigator.vibrate?.(0);say(t("Đã dừng nạp. Tàu không nhảy.","Charge stopped. The ship did not jump."));jumpOver()}
+      else jump.skip();
+      return;
+    }
     if(watching())return;
     leaving(()=>{ship.stop();sound.click();persist();hud()});
   }
   $("brake").onclick=()=>{observer.leave();brake()};
+  addEventListener("keydown",e=>{
+    if(jump.on&&(e.code==="Escape"||(e.code==="Space"&&!e.target.matches("button")))){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)brake()}
+  },{capture:true});
   $("map").onclick=()=>openMap();
   // A picture of what is outside is taken right after the next frame is drawn.
   let shoot=null;
@@ -407,7 +459,7 @@ async function boot(){
     params.set("lang",next);save();location.replace("?"+params);
   };
   const input=controls(()=>!document.body.classList.contains("launching")&&!modal()&&!jump.on&&!observer.on,wake,look,brake,()=>openMap(),settings,prefs,
-    ()=>switchView(views[(views.indexOf(viewpoint)+1)%views.length]),shift);
+    ()=>switchView(views[(views.indexOf(viewpoint)+1)%views.length]),shift,offerJump);
   $("hand").onclick=()=>{
     prefs.left=!prefs.left;store("skyward_pilot_left",prefs.left?"1":"0");options();
   };
@@ -552,7 +604,7 @@ async function boot(){
     if(window.SkyPacksUI?.close()) return true;
     const popup=document.querySelector("dialog[open]");
     if(popup) popup.close();
-    else if(jump.on)jump.skip();
+    else if(jump.on)brake();
     else $("back").click();
     return true;
   }};
@@ -725,7 +777,7 @@ async function boot(){
   const times=n=>"×"+Math.round(n).toLocaleString(lang==="vi"?"vi-VN":"en-US");
   function hurry(dt,elapsed){
     const c=ship.course;
-    if(c!==paced||watching()||elapsed>3||document.hidden){const was=pace.want;pace.stop();paced=c;if(was>1)paceView()}
+    if(c!==paced||jump.on||watching()||elapsed>3||document.hidden){const was=pace.want;pace.stop();paced=c;if(was>1)paceView()}
     const was=factor;
     factor=c?pace.step(c,dt):1;
     if(factor>1){
@@ -816,6 +868,7 @@ async function boot(){
     if(!from||Math.hypot(e.clientX-from.x,e.clientY-from.y)>8||performance.now()-from.at>600)return;
     const key=under(e);
     if(key==="speed")shift(1);
+    else if(key==="jump")offerJump();
     else if(key==="map")openMap();
     else if(key==="log")$("logButton").click();
   });
@@ -871,9 +924,10 @@ async function boot(){
     const doing=orbit.on?t("Quỹ đạo thấp","Low orbit"):jump.on?t("Bước nhảy","Jump"):c?c.mode==="real"?t("Đang đi thật","On a real voyage"):t("Đang bay tới","Cruising to"):t("Lái tay","Manual");
     $("mode").textContent=ship.craft.name+" · "+doing+skin;
     $("range").textContent=range;
-    $("speed").textContent=jump.on ? Math.round(fraction*100)+"%" : rate;
+    $("speed").textContent=jump.on ? (jump.charging?t("Đang nạp ","Charging "):"")+Math.round(fraction*100)+"%" : rate;
     $("map").disabled=$("options").disabled=$("logButton").disabled=jump.on;
-    set("brake",jump.on?"Tua nhanh":long()?"Dừng chuyến":"Phanh",jump.on?"Skip":long()?"Stop voyage":"Brake");
+    set("brake",jump.charging?"Dừng nạp":jump.on?"Tua nhanh":long()?"Dừng chuyến":"Phanh",jump.charging?"Stop charge":jump.on?"Skip":long()?"Stop voyage":"Brake");
+    set("leap","Bước nhảy","Jump");
     if(!!c!==awake){awake=!!c;wakeLock.want("voyage",awake)}
     $("observe").hidden=!c&&!orbit.down;
     watchPanel();
@@ -972,11 +1026,14 @@ async function boot(){
     if(scanning||jump.on||Object.values(axes).some(Boolean))reveal=0;
 
     if(jump.on){
-      const done=jump.step(dt);
+      // While it charges the ship still goes its way; a slow device still sees the jump end.
+      if(jump.charging){const course=ship.course,reached=ship.step(dt,{},Date.now());if(reached)arrived(reached,course.length)}
+      const done=jump.step(jumpTime(elapsed));
       if(pending&&jump.covered){
-        ship.arrive(pending);arrival=pending;pending=null;jump.arrive();
+        transit(current(),ship.position.distanceTo(pending.pos),true);
+        ship.arrive(pending);persist();arrival=pending;pending=null;turning.w=0;jump.arrive();sound.jump();navigator.vibrate?.([40,60,90]);
       }
-      if(done){jumped(arrival);arrival=null}
+      if(done){jumped(arrival);arrival=null;sound.chime("ok");jumpOver()}
     }else{
       const course=ship.course;
       hurry(Math.min(.5,Math.max(0,elapsed)),elapsed);
@@ -984,6 +1041,8 @@ async function boot(){
       if(reached)arrived(reached,course.length);
       else if(course&&!ship.course)persist();   // steered out of a short trip
     }
+    turn(dt);
+    cabin.controls?.({armed:leaps.open,charge:jump.on?jump.charge:0});
     keep();
     companion();
     if(time-hudAt>(long()&&factor===1?.5:.12) || $("map").disabled!==jump.on){hud();hudAt=time}
@@ -1010,13 +1069,13 @@ async function boot(){
       const a=reveal/4.2,k=a*a*(3-2*a);
       rotation.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.32*k,1.6*k,0,"YXZ")));
     }
+    // The charge runs the sky's own relativity toward the goal; afterwards the sky is the ship's again.
+    if(jump.on&&jump.beta>0){view.boost?.(jump.beta,(pending?ship.to(pending,heading):heading).normalize());boosted=true}
+    else if(boosted){view.boost?.(0);boosted=false}
     view.draw(time,jump.wide,rotation);
     bearing();
     survey(dt);
-    if(jump.on){
-      jump.pose(Math.tan(cam.fov*Math.PI/360),cam.aspect,0,0,0);
-      r.render(jump.scene,jump.cam);
-    }
+    if(jump.on)jump.draw(r);
     if(active==="external")models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse);
     if(active==="cabin"){
       if(cabin.screens&&performance.now()-lit>250){lit=performance.now();light=lightOf(ship)}

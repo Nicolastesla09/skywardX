@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-export function controls(enabled, wake, look, brake, map, settings, prefs, camera, pace) {
+export function controls(enabled, wake, look, brake, map, settings, prefs, camera, pace, jump) {
   const keys=new Set(),resetters=[];
   const tilt = new ExploreTilt.Tilt();
   const axes={yaw:0,pitch:0,thrust:0,strafe:0};
@@ -49,7 +49,8 @@ export function controls(enabled, wake, look, brake, map, settings, prefs, camer
     e.preventDefault();
     if(e.repeat)return;
     wake();
-    if(e.code==="KeyM"||e.code==="KeyJ")map();
+    if(e.code==="KeyM")map();
+    else if(e.code==="KeyJ")jump();
     else if(e.code==="KeyC")camera();
     else if(e.code==="Escape")settings();
     else if(e.code==="Equal"||e.code==="NumpadAdd")pace(1);

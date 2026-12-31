@@ -5,6 +5,7 @@
 
 import { galaxyFrame, hash, GALAXY_RADIUS } from "./galaxy-axis.mjs";
 import { MAPS } from "./data/gal-table.mjs";
+import { Starfield } from "./starfield.mjs";
 
 /* ---------------------------------------------------------------- pure --------------------------------------- */
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -71,11 +72,31 @@ export const REL = `
   vec3 shifted(vec3 c, float T, float D){ if (D == 1.) return c; return c * bbody(T * D) / max(bbody(T), vec3(.03)) * min(pow(visRatio(T, D), .5), 14.); }`;
 // Depth from the true distance, one scale for everything from a moon to the horizon.
 export const DEPTH = "float logDepth(float ly){ return clamp((log2(max(ly, 1e-12)) * .30103 + 12.) / 24., 0., 1.) * 2. - 1.; }";
-// A star as a camera records it: light falls with magnitude, a little compressed; size grows only for bright ones.
+// One camera for the whole sky, a long exposure as for the Milky Way behind the stars: the light recorded of a star
+// is its flux to the power .57 (a film's shoulder, the same for every star, so the order of brightness is true),
+// a bright one spreads into a wider disc. starSize is for the bodies that worlds.mjs draws as points.
 export const POINT = `
   float starFlux(float m){ return pow(10., -.30 * m); }
   float starSize(float f){ return clamp(1.25 + 2.7 * sqrt(f), 1.25, 9.); }
-  float starLight(float m){ return min(2.6 * starFlux(m), 7.) + .011 * smoothstep(10.2, 7.6, m); }`;
+  float starLight(float m){ return min(4. * pow(10., -.226 * m), 10.); }`;
+// Magnitude the camera still records, and stars the page may draw from Gaia, by device class.
+export const FAINTEST = [8.8, 9.7, 9.7];
+
+// A star's light is a share of the frame, not of pixels. Its size is set for a lens of LENS pixels (a frame of
+// 1366x768) and follows the lens; a point is never drawn under FLOOR pixels, and held there its intensity falls by
+// true area / drawn area, so that the sum of starlight is the same at every resolution.
+export const LENS = 679, FLOOR = .55;
+export function spread(sigma, scale) {
+  const real = sigma * scale, drawn = Math.max(FLOOR, real);
+  return { sigma: drawn, gain: (real / drawn) ** 2 };
+}
+// The faintest magnitude recorded. A frame of fewer pixels for its angle cannot tell the faint stars apart: they
+// stay in the Milky Way's glow, which already holds their light. A lit body in the frame (`cover`: the share of it
+// that is bright) closes the camera down, to about magnitude 6.5: the faint go first, the bright stay.
+export function faintLimit(base, scale, cover) {
+  const lens = base + Math.max(-1, Math.min(0, 2.5 * Math.log10(scale)));
+  return lens + (Math.min(lens, 6.5) - lens) * smooth(.0006, .008, cover);
+}
 
 /* ---------------------------------------------------------------- the sky ----------------------------------- */
 const IN_PHOTO = /^(LMC|SMC|M31|M33)$/;
@@ -227,26 +248,32 @@ const SPRITE_F = `${NOISE} in vec2 v; in vec3 col; in vec2 kind; out vec4 o;
     o = vec4(c * i * end * .85, 1.); }`;
 
 // Points: the catalogue stars, the unmeasured stars between far places, the faint galaxies beyond the catalogue.
-const STARS_V = `${REL} ${POINT} in vec2 aS; uniform vec3 uShip; uniform float uPx, uLight, uSpan, uMode; uniform vec3 uShift; uniform vec2 uRot; out vec3 c; out float big;
-  void main(){ vec3 rel; float fade = 1.;
+const STARS_V = `${REL} ${POINT} in vec2 aS; uniform vec3 uShip; uniform float uPx, uLight, uSpan, uMode; uniform vec3 uShift; uniform vec2 uRot; uniform float uCut, uScale; out vec3 c; out float big, sigma, size;
+  void main(){ float fade = 1.; vec3 rel;
     if (uMode < .5) { rel = position - uShip; rel.xz = vec2(rel.x * uRot.x - rel.z * uRot.y, rel.x * uRot.y + rel.z * uRot.x); }
     else { rel = (fract(position - uShift + .5) - .5) * uSpan; fade = smoothstep(.5, .3, length(rel) / uSpan) * smoothstep(.004, .03, length(rel) / uSpan); }
     float d = max(length(rel), 1e-4), D; vec3 dir = toShip(rel / d, D);
     vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * dir, 1.); q.z = q.w * .9999; gl_Position = q;
     float T = 4600. * (1. / (.92 * aS.y + 1.7) + 1. / (.92 * aS.y + .62));
-    float m, L, s;
+    float m, L, sat = .3, gain = 1.; big = 0.; sigma = .6; size = 3.;
     if (uMode < 1.5) { m = aS.x + 5. * log(d / 32.6156) / 2.302585;
       if (D != 1.) m -= 2.5 * log(max(visRatio(T, D) / (D * D), 1e-12)) / 2.302585;
-      float f = starFlux(m); s = starSize(f) * uPx; L = starLight(m); }
-    else { s = (1.3 + aS.x) * uPx; L = .035 * aS.x * aS.x + .006; if (D != 1.) L *= min(pow(visRatio(T, D), .5) / D, 14.); }
-    big = smoothstep(2.5, -.5, m) * step(uMode, 1.5); s *= 1. + 1.6 * big;
-    gl_PointSize = max(s, 1.5); vec3 hue = bbody(T * D); hue = mix(vec3(dot(hue, vec3(.3, .55, .15))), hue, .88);
-    c = hue * L * uLight * fade * min(1., s * s / 2.25);
-    if (max(c.r, max(c.g, c.b)) < .0016) gl_Position = vec4(2., 2., 2., 1.);
+      L = starLight(m); fade *= 1. - smoothstep(uCut - .6, uCut + .5, m);
+      float real = max(${FLOOR}, (.62 + .15 * clamp(6. - m, 0., 9.)) * .853) * uScale;       /* spread() */
+      sigma = max(${FLOOR}, real); gain = (real / sigma) * (real / sigma);
+      sat = mix(.15, 1.3, smoothstep(6.5, 3.5, m));   /* the eye and the film see colour in the bright ones */
+      big = smoothstep(2.5, -2.5, m);                 /* the soft glow of the lens round the bright ones */
+      size = max(3., 6. * sigma) + 61. * big * uScale; }
+    else { size = max((1.3 + aS.x) * uPx, 1.5); sigma = size * .33; L = .035 * aS.x * aS.x + .006; if (D != 1.) L *= min(pow(visRatio(T, D), .5) / D, 14.); }
+    gl_PointSize = size; vec3 hue = bbody(T * D); hue = max(mix(vec3(dot(hue, vec3(.3, .55, .15))), hue, sat), 0.);
+    c = hue * L * gain * uLight * fade;
+    if (max(c.r, max(c.g, c.b)) < .0022 * min(1., uScale * uScale)) gl_Position = vec4(2., 2., 2., 1.);
   }`;
-const STARS_F = `in vec3 c; in float big; out vec4 o;
+const STARS_F = `in vec3 c; in float big, sigma, size; out vec4 o;
   void main(){ float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard;
-    float a = mix(smoothstep(1., .15, r), exp(-r * r * 16.) * 1.5 + .09 * pow(1. - r, 2.) / (r + .12), big); o = vec4(c * a, 1.); }`;
+    float p = r * size * .5, a = exp(-p * p / (2. * sigma * sigma));
+    if (big > 0.) a += big * (.20 * exp(-r * r * 28.) + .016 * (1. - r) * (1. - r) / (r + .05));
+    o = vec4(c * a, 1.); }`;
 // The cosmic background squeezed into a few pixels ahead: what a ship at gamma of some hundreds really sees.
 const BEACON_V = `${REL} uniform float uPx; out vec3 c;
   void main(){ float T = 2.725 * uK; vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * uVel, 1.); q.z = q.w * .9999; gl_Position = q;
@@ -287,6 +314,8 @@ export class Heavens {
     this.scene.add(this.over);
     this.volumes = new Map();
 
+    // stars drawn as bodies: no point of a catalogue beside them
+    this.hide = list.filter(p => p.type === "star" && p.pos.length() > 1).map(p => { const d = p.pos.length(); return { x: p.pos.x / d, y: p.pos.y / d, z: p.pos.z / d, d }; });
     this.galaxies(env);
     this.points();
     this.maps = new Map();
@@ -463,13 +492,25 @@ export class Heavens {
       geo.setAttribute("position", new T.BufferAttribute(new Float32Array(3), 3));
       geo.setAttribute("aS", new T.BufferAttribute(new Float32Array(2), 2));
       geo.setDrawRange(0, 0);
-      const u = { ...this.rel, uShip: U(new T.Vector3()), uPx: U(1), uLight: U(1), uSpan: U(1), uMode: U(mode), uShift: U(new T.Vector3()), uRot: U(new T.Vector2(1, 0)) };
+      const u = { ...this.rel, uShip: U(new T.Vector3()), uPx: U(1), uLight: U(1), uSpan: U(1), uMode: U(mode), uShift: U(new T.Vector3()), uRot: U(new T.Vector2(1, 0)), uCut: U(FAINTEST[this.tier]), uScale: U(1) };
       const m = K.mat({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: u, vertexShader: STARS_V, fragmentShader: STARS_F });
       const p = new T.Points(geo, m);
       p.frustumCulled = false; p.renderOrder = order; p.u = u;
       this.scene.add(p);
       return p;
     };
+    // SKY-241: each node of measured stars is a layer of its own, drawn like the catalogue up to its faintest reach
+    this.field = new Starfield({
+      tier: this.tier, faintest: FAINTEST[this.tier], hide: this.hide, onDistances: d => this.truer(d),
+      make: (pos, data) => {
+        const p = layer(0, -8), geo = p.geometry;
+        geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+        geo.setAttribute("aS", new T.BufferAttribute(data, 2));
+        geo.setDrawRange(0, data.length / 2);
+        return p;
+      },
+      drop: p => { this.scene.remove(p); p.geometry.dispose(); p.material.dispose(); }
+    });
     this.stars = layer(0, -8);
     this.round = layer(0, -8);
     this.round.u.uShip.value.set(0, 0, 0);
@@ -494,19 +535,39 @@ export class Heavens {
     if (!res.ok) throw Error("stars " + res.status);
     const s = parseStars(await res.arrayBuffer()), near = bodies.filter(b => b.type === "star").map(b => b.pos);
     let n = 0;
+    const from = this.from = new Int32Array(s.count);     // the line of stars.bin each star came from
     for (let i = 0; i < s.count; i++) {
       const x = s.pos[i * 3], y = s.pos[i * 3 + 1], z = s.pos[i * 3 + 2], d = Math.hypot(x, y, z);
       if (d < 22 && near.some(p => Math.hypot(x - p.x, y - p.y, z - p.z) < .03 * d + .1)) continue;
+      from[n] = i;
       s.pos.copyWithin(n * 3, i * 3, i * 3 + 3); s.data.copyWithin(n * 2, i * 2, i * 2 + 2); n++;
     }
     const T = this.T, geo = this.stars.geometry;
     geo.dispose();
     geo.setAttribute("position", new T.BufferAttribute(s.pos, 3));
     geo.setAttribute("aS", new T.BufferAttribute(s.data, 2));
-    geo.setDrawRange(0, this.tier ? n : Math.min(n, 32000));
+    geo.setDrawRange(0, n);
     this.round.geometry.dispose();
     this.round.geometry = geo;
     this.count = n;
+    if (this.distances) this.truer(this.distances);
+  }
+
+  // SKY-241: Gaia's distances for the catalogue's own stars. Direction and brightness seen from the Sun stay.
+  truer(distances) {
+    this.distances = distances;
+    if (!this.from) return;                              // the catalogue is not here yet: load() calls again
+    const geo = this.stars.geometry, pos = geo.attributes.position, data = geo.attributes.aS;
+    for (let i = 0; i < this.count; i++) {
+      const v = distances[this.from[i]];
+      if (!v) continue;
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), d = Math.hypot(x, y, z), to = 10 ** (v / 10000), k = to / d;
+      if (this.hide.some(h => (x * h.x + y * h.y + z * h.z) / d > .9999999 && Math.abs(d - h.d) < .2 * h.d)) continue;
+      pos.setXYZ(i, x * k, y * k, z * k);
+      data.setX(i, data.getX(i) - 5 * Math.log10(k));
+    }
+    pos.needsUpdate = data.needsUpdate = true;
+    this.distances = null; this.from = null;             // once
   }
 
   // ship: the Flight; cam: the sky camera, already turned; f: flight(); light: exposure of the sky; H: picture height.
@@ -537,7 +598,17 @@ export class Heavens {
     this.stars.u.uPx.value = px; this.stars.u.uLight.value = light;
     // Away from the Sun the catalogue is left behind, but a sky from inside the disc is just as full of stars: the
     // same sky, turned as the photograph is, stands in for the stars nobody has measured from there.
-    const round = smooth(300, 3000, dSun) * inside;
+    // SKY-241: where Gaia measured enough (and its nodes are here) the stand-in sky and the model stars give way.
+    // Near the Sun HYG alone holds what a weak device or a metered connection is given; a better one adds Gaia's
+    // fainter stars there too, so that no seam shows anywhere.
+    const net = globalThis.navigator?.connection, spare = this.tier === 0 || net?.saveData || /2g/.test(net?.effectiveType || "");
+    // The exposure the sky already gets (light = 1 / (1 + 2.8 cover)) also sets how faint the points go.
+    const scale = focal / LENS, faintest = faintLimit(FAINTEST[this.tier], scale, (1 / light - 1) / 2.8);
+    this.stars.u.uCut.value = this.round.u.uCut.value = this.field.env.faintest = faintest;
+    this.stars.u.uScale.value = this.round.u.uScale.value = this.field.env.scale = scale;
+    this.field.update(p, (spare ? smooth(15, 60, dSun) : 1) * (1 - edge), px, light, f.k);
+    const measured = this.field.cover * (1 - smooth(3000, 6000, dSun));
+    const round = smooth(300, 3000, dSun) * inside * (1 - measured);
     this.round.visible = round > .003;
     if (this.round.visible) {
       this.round.u.uPx.value = px; this.round.u.uLight.value = light * round;
@@ -553,7 +624,7 @@ export class Heavens {
       layer.u.uShift.value.set(frac(p.x), frac(p.y), frac(p.z)); layer.u.uSpan.value = span;
       layer.u.uPx.value = px; layer.u.uLight.value = light * weight;
     };
-    wrap(this.field2, 2200, density * smooth(90, 900, dSun));
+    wrap(this.field2, 2200, density * smooth(90, 900, dSun) * (1 - measured));
     wrap(this.deep, 6e8, smooth(2.5e8, 1e9, dSun) * (1 - .8 * edge));
     this.beacon.visible = f.k > 100;
     this.beacon.material.uniforms.uPx.value = px;

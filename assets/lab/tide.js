@@ -240,7 +240,8 @@
       float c = dot(v, uE), a = acos(clamp(c, -1., 1.));
       vec3 t = v - c * uE; float tl = length(t); t = tl > 1e-6 ? t / tl : normalize(cross(uE, vec3(.3, .9, .2)));
       bool in1 = a < uAc;
-      float row = lensRow(a);
+      float row = lensRow(a), mid = .5 * float(uRows - 1);
+      row = in1 ? min(row, floor(mid)) : max(row, ceil(mid));     // never a mixture of a ray that falls in and one that gets out
       int i = int(clamp(row, 0., float(uRows) - 1.001)); float f = clamp(row - float(i), 0., 1.);
       float e0 = texelFetch(uEsc, ivec2(i, 0), 0).r, e1 = texelFetch(uEsc, ivec2(i + 1, 0), 0).r;
       float esc = e0 < 0. ? e1 : e1 < 0. ? e0 : mix(e0, e1, f);

@@ -188,3 +188,31 @@ test("the three screens are painted under way and at rest, and marked to be show
   assert.match(screens.right.ctx.texts.map(t => t.t).join(" "), /Moon/);
   assert.equal(attitude(ship, by("Moon"), "en").length > 0, true);
 });
+
+test("the compact route magnifies the departure and names the actual origin", () => {
+  const ship = world();
+  ship.sail(by("Moon"), { mode: "real", now: T0 });
+  ship.step(.1, {}, T0 + 30000);
+  const s = tripState(ship, T0 + 30000);
+  for (const [lang, phrase] of [["vi", "Vừa rời Trái Đất"], ["en", "Just left Earth"]]) {
+    const ctx = paper(), moves = [];
+    ctx.moveTo = (x, y) => moves.push([x, y]);
+    drawTrip(ctx, 190, 120, s, { lang, dense: true });
+    assert.ok(ctx.texts.some(t => t.t === phrase), JSON.stringify(ctx.texts));
+    const start = 11, end = 177;
+    assert.ok(moves.some(([x]) => Math.abs(x - (start + (end - start) * s.magnify.share)) < .01));
+    inside(ctx, 190, 120, 12, "departure");
+  }
+});
+
+test("compact speed leaves space for both clocks and keeps the speed unit", () => {
+  for (const lang of ["vi", "en"]) {
+    const ctx = paper();
+    drawSpeed(ctx, 105, 90, { beta: .000001, clocks: { ship: 30, earth: 31 } }, { lang });
+    const said = ctx.texts.map(t => t.t).join(" ");
+    assert.match(said, /km\/s/);
+    assert.match(said, /00:00:30/);
+    assert.match(said, /00:00:31/);
+    inside(ctx, 105, 90, 12, "compact clocks");
+  }
+});

@@ -42,13 +42,13 @@ export function clock(seconds,lang) {
   return (years?num(years,lang)+t(" năm "," y "):"")+(years||days?days+t(" ngày "," d "):"")+
     two(s/3600)+":"+two(s/60%60)+":"+two(s%60);
 }
-export function speed(beta,lang) {
+export function speed(beta,lang,compact=false) {
   const t=(vi,en)=>lang==="vi"?vi:en;
-  if(beta<.001)return num(beta*299792.458,lang,beta<3e-5?2:0)+t(" km mỗi giây"," km per second");
+  if(beta<.001)return num(beta*299792.458,lang,beta<3e-5?2:0)+(compact?" km/s":t(" km mỗi giây"," km per second"));
   // Show enough nines, and never round up to the speed of light.
   const nines=Math.min(10,Math.max(1,Math.ceil(-Math.log10(1-beta)))),digits=Math.max(beta<.1?2:0,nines-1);
   const k=10**digits;
-  return num(Math.floor(beta*100*k)/k,lang,digits)+t("% tốc độ ánh sáng","% of light speed");
+  return num(Math.floor(beta*100*k)/k,lang,digits)+(compact?"% c":t("% tốc độ ánh sáng","% of light speed"));
 }
 export const date=(ms,lang)=>Number.isFinite(ms)&&Math.abs(ms)<8.6e15?
   new Date(ms).toLocaleString(locale(lang),{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";

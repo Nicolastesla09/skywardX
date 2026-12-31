@@ -325,25 +325,47 @@ export function drawTrip(ctx, w, h, state, { lang = "vi", dense = false, images 
 
 // A screen too small for the whole drawing: from and to, the road with the ship, what is left.
 function drawSmall(ctx, w, h, state, lang, T) {
-  const f = Math.max(12, Math.min(h * .12, w * .06)), pad = Math.max(5, f * .5), max = w - pad;
+  const f = Math.max(12, Math.min(h * .12, w * .06)), pad = w < 140 ? 3 : f * .5, max = w - pad;
   const x0 = pad + 5, x1 = max - 7, X = share => x0 + (x1 - x0) * share;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const half = (w - 3 * pad) / 2;
-  words(ctx, state.from.name[lang], pad, pad + f * .85, { size: f, weight: 600, align: "left", min: pad, max: pad + half });
-  words(ctx, state.to.name[lang], max, pad + f * .85, { size: f, weight: 600, color: GOLD, align: "right", min: max - half, max });
-  const roadY = Math.max(pad + f * 2.7, h * .5), sx = X(state.share);
+  ctx.font = font(f, 600);
+  const names = [state.from.name[lang], state.to.name[lang]];
+  const widths = names.map(name => ctx.measureText(name).width);
+  const space = w - 2 * pad - 4;
+  const first = Math.max(Math.min(widths[0], space / 2), space - widths[1]);
+  words(ctx, names[0], pad, pad + f * .85, { size: f, weight: 600, align: "left", min: pad, max: pad + first });
+  words(ctx, names[1], max, pad + f * .85, { size: f, weight: 600, color: GOLD, align: "right", min: pad + first + 4, max });
+  // The compact display has room for one ruler. When it is magnified, only the
+  // near endpoint is a world. A tick marks the cut and the caption gives the scale.
+  const zoom = state.magnify, start = zoom?.end === "start";
+  const roadY = Math.max(pad + f * 2.7, h * .46);
+  const sx = X(zoom ? (start ? zoom.share : 1 - zoom.share) : state.share);
   stroke(ctx, [[sx, roadY], [x1, roadY]], FAINT, 2);
   stroke(ctx, [[x0, roadY], [sx, roadY]], GOLD, 4);
-  stroke(ctx, [[X(.5), roadY - 4], [X(.5), roadY + 4]], state.turn.done ? GOLD : MUTED, 1.5);
-  disc(ctx, x0, roadY, 3.5, GOLD);
-  disc(ctx, x1, roadY, 5, "#0a1520", GOLD, 2);
+  const tick = zoom ? (start ? x1 : x0) : X(.5);
+  stroke(ctx, [[tick, roadY - 4], [tick, roadY + 4]], state.turn.done ? GOLD : MUTED, 1.5);
+  if (!zoom || start) disc(ctx, x0, roadY, 3.5, GOLD);
+  if (!zoom || !start) disc(ctx, x1, roadY, 5, "#0a1520", GOLD, 2);
   dart(ctx, sx, roadY, f * .5, state.phase === "fall" && state.mode === "real");
-  // Too small to magnify: the words say that the ship is still at an end, where the picture cannot.
-  const near = !state.magnify ? "" : state.magnify.end === "start" ? (lang === "vi" ? "sát đầu đường" : "at the start")
-    : (lang === "vi" ? "sát cuối đường" : "at the end");
-  words(ctx, percent(state.share, lang), sx, roadY - f * .75, { size: f, weight: 600, min: pad, max });
-  const below = [...(near ? [[near, IVORY]] : []), [T.left + " " + measure(state.left, lang), IVORY], [state.pace > 1 ? "×" + Math.round(state.pace).toLocaleString(lang === "vi" ? "vi-VN" : "en-US") + " · " + span(state.secondsLeft, lang) : span(state.secondsLeft, lang), state.pace > 1 ? GOLD : MUTED]];
+  const near = start ? (lang === "vi" ? "Vừa rời " : "Just left ") + state.from.name[lang]
+    : (lang === "vi" ? "Sắp tới " : "Approaching ") + state.to.name[lang];
+  const label = zoom ? near : percent(state.share, lang);
+  words(ctx, label, zoom ? w / 2 : sx, roadY - f * .75, { size: f, weight: 600, min: pad, max });
+  const below = [];
+  ctx.font = font(f);
+  if (zoom) {
+    const scale = lang === "vi" ? "phóng to" : "magnified";
+    const detail = scale + " · " + measure(zoom.span, lang);
+    below.push([ctx.measureText(detail).width <= max - pad ? detail : scale, GOLD]);
+  }
+  let left = T.left + " " + measure(state.left, lang);
+  if (ctx.measureText(left).width > max - pad && state.left < .001) {
+    left = T.left + " " + (state.left * KM_PER_LY).toLocaleString(lang === "vi" ? "vi-VN" : "en-US", { maximumSignificantDigits: 6 }) + " km";
+  }
+  below.push([left, IVORY]);
+  const time = span(state.secondsLeft, lang);
+  below.push(state.pace > 1 ? ["×" + Math.round(state.pace).toLocaleString(lang === "vi" ? "vi-VN" : "en-US") + " · " + time, GOLD] : [time, MUTED]);
   let y = roadY + f * 1.55;
   for (const [text, color] of below) {
     if (y > h - 3) break;
@@ -358,12 +380,14 @@ export function drawIdle(ctx, w, h, { where, to, distance }, { lang = "vi" } = {
   const f = Math.max(12, Math.min(h * .1, w * .055)), pad = Math.max(6, f * .7), max = w - pad;
   ctx.save();
   ctx.font = font(f * 1.15, 600);
-  let y = pad + f;
-  for (const line of wrap(ctx, where, w - 2 * pad, 2)) {
+  const lines = wrap(ctx, where, w - 2 * pad, 3);
+  const repeat = to?.id === "earth";
+  let y = repeat ? (h - (lines.length - 1) * f * 1.45) / 2 + f * .4 : pad + f;
+  for (const line of lines) {
     words(ctx, line, w / 2, y, { size: f * 1.15, weight: 600, min: pad, max });
     y += f * 1.45;
   }
-  if (to && y + f * 2.6 < h) {
+  if (to && !repeat && y + f * 2.6 < h) {
     words(ctx, (lang === "vi" ? "Đang ngắm: " : "In view: ") + to.name[lang], w / 2, y + f * .9, { size: f, color: GOLD, min: pad, max });
     words(ctx, measure(distance, lang), w / 2, y + f * 2.4, { size: f, color: MUTED, min: pad, max });
   }
@@ -374,26 +398,31 @@ export function drawIdle(ctx, w, h, { where, to, distance }, { lang = "vi" } = {
 
 // Left: how fast, the two clocks, the pace of time.
 export function drawSpeed(ctx, w, h, { beta = 0, rate, clocks, pace = 1, warp = false }, { lang = "vi" } = {}) {
-  const f = Math.max(12, Math.min(h * .068, w * .06)), pad = f * .8, max = w - pad;
+  const f = Math.max(12, Math.min(h * (h < 190 ? .105 : .072), w * .075)), pad = f * .6, max = w - pad;
   // The type size at which the words still fit the screen, never under 12.
   const fitting = (text, size, weight) => { ctx.font = font(size, weight); return Math.max(12, Math.min(size, size * (w - 2 * pad) / ctx.measureText(text).width)); };
   ctx.save();
-  if (h < 190) {   // a small screen: the speed, then the two clocks
-    let y = pad + f * 1.3;
-    ctx.font = font(f * 1.3, 600);
-    for (const line of wrap(ctx, rate || speed(beta, lang), w - 2 * pad)) {
-      words(ctx, line, pad, y, { size: f * 1.3, weight: 600, color: warp ? GOLD : IVORY, align: "left", min: pad, max });
-      y += f * 1.45;
-    }
-    y += f * .25;
-    for (const [name, value] of clocks ? [[lang === "vi" ? "Tàu " : "Aboard ", clocks.ship], [lang === "vi" ? "Trái Đất " : "Earth ", clocks.earth]] : []) {
-      if (y > h - 3) break;
-      const line = name + clock(value, lang);
-      ctx.font = font(12);
-      // A screen too narrow for both words puts the time under its name.
-      for (const part of ctx.measureText(line).width > w - 2 * pad ? [name.trim(), clock(value, lang)] : [line]) {
-        words(ctx, part, pad, y, { size: fitting(part, f, 400), align: "left", min: pad, max });
-        y += f * 1.35;
+  if (h < 190) {
+    const value = rate || speed(beta, lang, true);
+    const big = fitting(value, f * 1.4, 600);
+    let y = pad + big;
+    words(ctx, value, pad, y, { size: big, weight: 600, color: warp ? GOLD : IVORY, align: "left", min: pad, max });
+    y += f * 1.45;
+    if (clocks) {
+      const labels = lang === "vi" ? ["Tàu", "Trái Đất"] : ["Aboard", "Earth"];
+      const times = [clocks.ship, clocks.earth].map(t => clock(t, lang));
+      const rows = labels.map((name, i) => name + " " + times[i]);
+      ctx.font = font(f);
+      const step = Math.min(f * 1.25, (h - 4 - y) / 3);
+      const split = rows.some(line => ctx.measureText(line).width > max - pad) && step >= f;
+      for (let i = 0; i < 2; i++) {
+        if (split) {
+          words(ctx, labels[i], pad, y, { size: f, color: MUTED, align: "left", min: pad, max });
+          y += step;
+        }
+        const text = split ? times[i] : rows[i];
+        if (y <= h - 3) words(ctx, text, pad, y, { size: fitting(text, f, 400), min: pad, max, align: "left" });
+        y += split ? step : f * 1.25;
       }
     }
     if (pace > 1 && y <= h - 3) words(ctx, "×" + Math.round(pace).toLocaleString(lang === "vi" ? "vi-VN" : "en-US"), pad, y, { size: f, color: GOLD, align: "left", min: pad, max });

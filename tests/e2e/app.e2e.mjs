@@ -6911,7 +6911,7 @@ test("SKY-240: down to low orbit and the ground is drawn, the pace, back up; the
   const srv = await serveRepo(), browser = await chromium.launch();
   try {
     for (const [width, height] of [[384, 677], [773, 337], [1366, 768]]) {
-      const at = width + "x" + height, v = await voyagePage(browser, srv, { width, height }), { page } = v;
+      const at = width + "x" + height, v = await voyagePage(browser, srv, { width, height }), { page } = v, entered = Date.now();
       await v.open("lang=vi&debug=1");
       await v.setOut("Moon", "#jump");
       await page.waitForSelector("#descend", { state: "visible" });
@@ -6948,7 +6948,10 @@ test("SKY-240: down to low orbit and the ground is drawn, the pace, back up; the
       await page.waitForSelector("#low", { state: "hidden" });
       await page.waitForSelector("#descend", { state: "visible" });
       const after = await v.saved();
-      assert.deepEqual([after.at, after.local, after.orientation, after.course], [before.at, before.local, before.orientation, before.course], at);
+      assert.deepEqual([after.local, after.orientation, after.course], [before.local, before.orientation, before.course], at);
+      // the place among the stars goes along with the Moon, about 30 km/s round the Sun, and no further
+      const km = Math.hypot(...after.at.map((x, i) => x - before.at[i])) * 9.4607e12;
+      assert.ok(km <= 33 * ((Date.now() - entered) / 1000 + 5), at + " moved " + km + " km");
       assert.equal(await page.evaluate(() => window.__orbit.ground.held), 0, at + " the tiles are given back");
       assert.deepEqual(v.errors, [], at);
       await v.context.close();

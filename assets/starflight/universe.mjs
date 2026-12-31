@@ -143,10 +143,22 @@ export async function universe(canvas, ship, low, warn) {
     if (worlds.holeWeight > .002) takeCube(time);
     heavens.update(ship, cam, f, 1 / (1 + 2.8 * cover), film.H);
     heavens.prepare(cam, film.W, film.H);
+    along();
     scene.expo = 1 + .12 * fade;
     film.draw(scene, time);
     drawn++;
     return light;
+  }
+
+  // SKY-241: on a voyage the stars of the places ahead are fetched before the ship is there.
+  let road = null, asked = 0;
+  function along() {
+    const c = ship.course, now = performance.now();
+    if (!c) { if (road !== null) { road = null; heavens.field.ahead([]); } return; }
+    if (c.began === road && now - asked < 15000) return;
+    road = c.began; asked = now;
+    heavens.field.ahead([.15, .4, .7, 1].map(f => offset.copy(c.end).sub(ship.position).multiplyScalar(f).add(ship.position).clone())
+      .filter(p => p.length() > 60 && p.length() < 12000));
   }
 
   // Resolves when what `place` needs has arrived and been drawn (tests and pictures).
@@ -155,7 +167,7 @@ export async function universe(canvas, ship, low, warn) {
     let still = 0;
     return new Promise(done => {
       const look = () => {
-        still = drawn > from + 1 && !pending.size && (!place?.cloud || loaded === place || failed === place) ? still + 1 : 0;
+        still = drawn > from + 1 && !pending.size && heavens.field.settled() && (!place?.cloud || loaded === place || failed === place) ? still + 1 : 0;
         if (still > 2) done(); else setTimeout(look, 60);
       };
       look();

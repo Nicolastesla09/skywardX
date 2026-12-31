@@ -6887,6 +6887,65 @@ test("SKY-238: the universe map shows the systems and a tap opens one; with no f
   } finally { await browser.close(); await srv.close(); }
 });
 
+/* SKY-241: the measured stars far from the Sun */
+async function starSky(browser, srv, errors, tier = 1) {
+  const page = await browser.newPage({ viewport: { width: 773, height: 337 }, serviceWorkers: "block", reducedMotion: "reduce" });
+  page.setDefaultTimeout(120000);
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(new URL("starflight.html?lang=en&debug=1&tier=" + tier, srv.url).href);
+  await page.waitForSelector("#loading", { state: "hidden" });
+  return page;
+}
+// put the ship `ly` light-years from the Sun towards Orion and report what the sky is made of
+const skyAt = (page, ly) => page.evaluate(async (ly) => {
+  const h = window.__voyageSky, at = [-.8 * ly, -.3 * ly, .52 * ly];
+  await h.set({ at: ly ? at : [0, 0, .001], aim: [-1, -.1, .2] });
+  await h.ready();
+  const f = h.frame();
+  return { ...h.tune.field.stats(), geometries: f.geometries, standIn: h.tune.round.visible, model: h.tune.field2.visible };
+}, ly);
+
+test("SKY-241: one sky of measured stars, at the Sun and far from it; a weak device keeps HYG at the Sun; memory stays level", { skip, timeout: 900000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const errors = [], asked = [];
+    // the weak class keeps HYG alone at the Sun
+    const weak = await starSky(browser, srv, errors, 0);
+    weak.on("request", (r) => { if (r.url().includes("/assets/stars/gaia/")) asked.push(r.url()); });
+    const bare = await skyAt(weak, 0);
+    assert.deepEqual([bare.nodes, asked.length], [0, 0], "nothing is fetched at the Sun by a weak device");
+    await weak.close();
+    const page = await starSky(browser, srv, errors);
+    const home = await skyAt(page, 0);
+    assert.ok(home.points > 150000 && home.cover > .99 && home.cut > 8.5, "the fainter stars at the Sun: " + JSON.stringify(home));
+    const far = await skyAt(page, 1500);
+    assert.ok(far.points > 50000 && far.cover > .99, JSON.stringify(far));
+    assert.ok(!far.standIn && !far.model, "the stand-in sky and the model stars give way");
+    const first = [];
+    for (const ly of [300, 900, 2500, 700, 1500]) first.push(await skyAt(page, ly));
+    let last;
+    for (let round = 0; round < 2; round++) for (const ly of [300, 900, 2500, 700, 1500]) last = await skyAt(page, ly);
+    assert.ok(last.points <= 700000 && last.held <= 2000000 && last.nodes < 600, JSON.stringify(last));
+    assert.ok(last.geometries <= first.at(-1).geometries + 30, "no growth: " + first.at(-1).geometries + " then " + last.geometries);
+    const beyond = await skyAt(page, 9000);
+    assert.ok(beyond.standIn, "past their reach the stand-in sky is back");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test("SKY-241: without the star files the page goes on with the model sky", { skip, timeout: 240000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const errors = [];
+    const page = await starSky(browser, srv, errors);
+    await page.route("**/assets/stars/gaia/**", (r) => r.abort("internetdisconnected"));
+    const far = await skyAt(page, 1500);
+    assert.equal(far.nodes, 0);
+    assert.ok(far.standIn && far.model, JSON.stringify(far));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 /* SKY-239: offline downloads. */
 const PACK_GL = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const packState = (page, id, state) => page.waitForSelector(`#packs-sheet [data-pack="${id}"][data-state="${state}"]`, { timeout: 60000 });

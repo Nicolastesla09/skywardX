@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 globalThis.THREE = require("../assets/vendor/three.min.js");
 const { places, settle } = await import("../assets/starflight/places.mjs");
 const { Flight, KM_PER_LY } = await import("../assets/starflight/navigation.mjs");
-const { tripState, drawTrip, drawSpeed, drawGoal, whereText, percent, magnify, roundSpan } = await import("../assets/starflight/trip.mjs");
+const { tripState, drawTrip, drawIdle, drawSpeed, drawGoal, whereText, percent, magnify, roundSpan } = await import("../assets/starflight/trip.mjs");
 const { fleet } = await import("../assets/starflight/mission.mjs");
 
 const Astronomy = require("../assets/vendor/astronomy.browser.min.js");
@@ -126,13 +126,13 @@ test("every word of the drawing is inside it and readable, at phone, PC and scre
     const ship = world(), course = ship.sail(by(id), { mode: "real", now: T0 });
     ship.step(.1, {}, T0 + Math.min(seconds, course.seconds - 1) * 1000);
     const state = tripState(ship, T0 + seconds * 1000, { pace: seconds === 30 ? 100 : 1 });
-    for (const [w, h, dense] of [[360, 300, false], [600, 420, false], [358, 230, false], [300, 190, true], [640, 360, true]])
+    for (const [w, h, dense] of [[360, 300, false], [600, 420, false], [358, 230, false], [300, 190, true], [640, 360, true], [190, 120, true], [120, 90, true]])
       for (const lang of ["vi", "en"]) {
         const ctx = paper();
         drawTrip(ctx, w, h, state, { lang, dense });
         inside(ctx, w, h, 12, `${id} ${w}x${h} ${lang}`);
         const said = ctx.texts.map(t => t.t).join(" | ");
-        if (state.magnify) assert.match(said, /phóng to|magnified/, "says it is magnified: " + said);
+        if (state.magnify) assert.match(said, /phóng to|magnified|sát |at the start|at the end/, "says it is magnified: " + said);
         for (const t of ctx.texts) assert.ok(!/^[A-ZÀ-Ỹ ]{6,}$/.test(t.t), "no capital labels: " + t.t);
       }
   }
@@ -140,12 +140,51 @@ test("every word of the drawing is inside it and readable, at phone, PC and scre
 
 test("the two side screens keep their words inside", () => {
   const ship = world();
-  for (const [w, h] of [[220, 240], [300, 200], [512, 512]]) for (const lang of ["vi", "en"]) {
+  for (const [w, h] of [[220, 240], [300, 200], [512, 512], [190, 120], [110, 90]]) for (const lang of ["vi", "en"]) {
     const left = paper();
     drawSpeed(left, w, h, { beta: .999999, clocks: { ship: 3.2e7, earth: 8.1e9 }, pace: 1e6 }, { lang });
     inside(left, w, h, 12, "speed " + w + "x" + h);
     const right = paper();
     drawGoal(right, w, h, { to: by("Moon"), distance: ship.position.distanceTo(by("Moon").pos), attitude: "Mũi tàu hướng tới đích" }, { lang });
     inside(right, w, h, 12, "goal " + w + "x" + h);
+    const idle = paper();
+    drawIdle(idle, w, h, { where: whereText(ship, lang), to: by("Moon"), distance: .1 }, { lang });
+    inside(idle, w, h, 12, "idle " + w + "x" + h);
   }
+});
+
+const { lightOf, attitude, paintScreens } = await import("../assets/starflight/screens.mjs");
+
+test("the light in the cockpit comes from where the Sun and the nearest world truly are", () => {
+  const ship = world(), sun = by("Sun");
+  const light = lightOf(ship);
+  const back = light.sun.clone().applyQuaternion(ship.orientation);
+  close(back.angleTo(sun.pos.clone().sub(ship.position)), 0, 1e-6, "Sun direction");
+  assert.ok(light.sunK > .9 && light.sunK < 1.1, "at 1 au: " + light.sunK);
+  assert.ok(light.planet.k > .02, "the Earth lights the deck: " + light.planet.k);
+  close(light.planet.dir.clone().applyQuaternion(ship.orientation).angleTo(by("earth").pos.clone().sub(ship.position)), 0, 1e-6, "Earth direction");
+  // behind the Earth the Sun is hidden
+  ship.anchor = by("earth"); ship.local.copy(sun.pos).sub(by("earth").pos).normalize().multiplyScalar(-3 * by("earth").unit); ship.sync();
+  assert.equal(lightOf(ship).sunK, 0);
+  // far out it is only a star
+  ship.anchor = by("Proxima Centauri"); ship.local.set(0, 0, by("Proxima Centauri").unit * 5); ship.sync();
+  assert.ok(lightOf(ship).sunK < .01);
+  assert.equal(lightOf(ship).planet.k, 0);
+});
+
+test("the three screens are painted under way and at rest, and marked to be shown", () => {
+  const ship = world(), dirty = [];
+  const screen = name => ({ ctx: Object.assign(paper(), {}), width: 200, height: 130, scale: 2, dirty: () => dirty.push(name) });
+  const screens = { left: screen("left"), centre: screen("centre"), right: screen("right") };
+  paintScreens(screens, ship, T0, { target: by("Moon"), rate: "0 km mỗi giây", lang: "vi" });
+  assert.deepEqual(dirty.sort(), ["centre", "left", "right"]);
+  assert.match(screens.centre.ctx.texts.map(t => t.t).join(" "), /Bạn ở đây/);
+  ship.sail(by("Moon"), { mode: "real", now: T0 });
+  ship.step(.1, {}, T0 + 100e3);
+  for (const s of Object.values(screens)) s.ctx.texts.length = 0;
+  paintScreens(screens, ship, T0 + 100e3, { target: by("Moon"), lang: "en" });
+  assert.match(screens.centre.ctx.texts.map(t => t.t).join(" "), /To go/);
+  assert.match(screens.left.ctx.texts.map(t => t.t).join(" "), /00:01:40/);
+  assert.match(screens.right.ctx.texts.map(t => t.t).join(" "), /Moon/);
+  assert.equal(attitude(ship, by("Moon"), "en").length > 0, true);
 });

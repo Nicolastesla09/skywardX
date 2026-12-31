@@ -32,8 +32,8 @@ small {color:var(--ice)}
 #reticle {left:50%;top:49%;width:24px;height:24px;transform:translate(-50%,-50%);border:1px solid #ddfff783;
   border-radius:50%;box-shadow:0 0 2px #0006;pointer-events:none}
 #reticle:after {content:'';position:absolute;inset:10px;background:white}
-#instruments {display:flex;gap:16px;justify-content:center;left:0;right:0;bottom:calc(var(--foot) + 58px);pointer-events:none;color:#ebfffe;text-shadow:0 0 5px black,0 1px 2px black}
-footer {display:flex;gap:8px;bottom:var(--foot);left:50%;transform:translateX(-50%)}
+#instruments {display:flex;gap:16px;justify-content:center;left:0;right:0;bottom:calc(var(--foot) + var(--dock,48px) + 10px);pointer-events:none;color:#ebfffe;text-shadow:0 0 5px black,0 1px 2px black}
+footer {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 2*var(--pad));bottom:var(--foot);left:50%;transform:translateX(-50%)}
 #map,#sail {background:var(--ice);color:#032120;border-color:transparent;white-space:nowrap}
 #map:active,#sail:active {background:#fff}
 .stick {bottom:calc(var(--foot) + 24px);width:clamp(100px,14vw,148px);aspect-ratio:1;border-radius:50%; touch-action:none;
@@ -52,8 +52,8 @@ h1 {font-size:clamp(17px,2.4vw,24px);font-weight:500;margin:0}
 .settings-grid {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 #settings a {color:var(--ice)}
 @media (max-width:640px) {
-  #translation,#rotation {bottom:calc(var(--foot) + 108px)}
-  #instruments {bottom:calc(var(--foot) + 63px)}
+  #translation,#rotation {bottom:calc(var(--foot) + var(--dock,48px) + 60px)}
+  #instruments {bottom:calc(var(--foot) + var(--dock,48px) + 15px)}
   #readout small {font-size:10px;letter-spacing:0}
 }
 @media (max-height:500px) {
@@ -284,8 +284,8 @@ aside {grid-area:list;display:grid;grid-template-columns:auto minmax(0,1fr);grid
 @media(max-height:500px) { #tripInfo {grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px} }
 
 /* Under way: something quiet to look at for a long time. */
-#watch {position:fixed;left:var(--pad);bottom:calc(var(--foot) + 62px);width:min(380px,calc(100vw - 2*var(--pad)));
-  max-height:calc(100dvh - var(--foot) - 140px);overflow:auto;background:#06101ad9;border:1px solid var(--edge);border-radius:16px;padding:10px 12px}
+#watch {position:fixed;left:var(--pad);bottom:calc(var(--foot) + var(--dock,48px) + 14px);width:min(380px,calc(100vw - 2*var(--pad)));
+  max-height:calc(100dvh - var(--foot) - var(--dock,48px) - 92px);overflow:auto;background:#06101ad9;border:1px solid var(--edge);border-radius:16px;padding:10px 12px}
 .watch-head {display:flex;align-items:center;gap:8px}
 .watch-head>div {flex:1;min-width:0}
 #watchTitle {font-size:15px;font-weight:600;white-space:normal}
@@ -308,6 +308,22 @@ body.voyaging #bearing,body.under-way #instruments,body.voyaging .stick,body.voy
 body.folded:not(.voyaging) #watch {bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 56px);width:min(300px,calc(100vw - 2*var(--pad)))}
 body.folded:not(.voyaging) #radio {top:calc(max(12px,env(safe-area-inset-top)) + 122px)}
 footer button {white-space:nowrap}
+/* SKY-245: the pace of time and the jump. On a narrow screen they have a row of their own above the other keys. */
+#drive {display:contents}
+#pace[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+#pace {font-variant-numeric:tabular-nums}
+#paceBar {flex:0 0 100%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#gears {display:flex;gap:4px;max-width:100%;overflow-x:auto;padding:4px;border-radius:14px;background:#06101ad9;border:1px solid var(--edge);pointer-events:auto;scrollbar-width:thin}
+#gears button {flex:none;min-width:48px;min-height:44px;padding:0 8px;font-size:13px;border-radius:9px;font-variant-numeric:tabular-nums}
+#gears button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+#paceNote {margin:0;font-size:13px;line-height:1.35;color:var(--gold);text-align:center;max-width:min(560px,100%);background:#06101ad9;border-radius:10px;padding:3px 10px}
+#paceNote:empty {display:none}
+body.orbiting :is(#drive,#paceBar),body.launching :is(#drive,#paceBar),body.watching :is(#drive,#paceBar) {display:none}
+@media (max-width:640px) {
+  footer {width:calc(100vw - 2*var(--pad))}
+  #drive {display:flex;flex:0 0 100%;justify-content:center;gap:8px}
+  #drive button {flex:1;max-width:180px}
+}
 @media(max-width:640px) {
   #watch {right:var(--pad);width:auto;max-height:min(62dvh,calc(100dvh - var(--foot) - 140px))}
   body.folded:not(.voyaging) #watch {right:auto}

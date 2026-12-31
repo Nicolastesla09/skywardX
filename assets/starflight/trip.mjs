@@ -181,6 +181,7 @@ export const TEXT = {
    opts: lang, dense (a screen seen from the seat: bigger type, fewer words), images(place, size) → canvas or null. */
 export function drawTrip(ctx, w, h, state, { lang = "vi", dense = false, images } = {}) {
   const T = TEXT[lang === "en" ? "en" : "vi"];
+  if (h < 170 || w < 250) return drawSmall(ctx, w, h, state, lang, T);
   const f = dense ? Math.max(12, Math.min(h * .068, w * .034)) : Math.max(12, Math.min(15, w / 46, h / 17));
   const big = f * 1.2, small = Math.max(12, f * .92);
   const pad = Math.max(8, f * .9), x0 = pad + 6, x1 = w - pad - f * 1.15, X = share => x0 + (x1 - x0) * share;
@@ -322,6 +323,53 @@ export function drawTrip(ctx, w, h, state, { lang = "vi", dense = false, images 
   ctx.restore();
 }
 
+// A screen too small for the whole drawing: from and to, the road with the ship, what is left.
+function drawSmall(ctx, w, h, state, lang, T) {
+  const f = Math.max(12, Math.min(h * .12, w * .06)), pad = Math.max(5, f * .5), max = w - pad;
+  const x0 = pad + 5, x1 = max - 7, X = share => x0 + (x1 - x0) * share;
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const half = (w - 3 * pad) / 2;
+  words(ctx, state.from.name[lang], pad, pad + f * .85, { size: f, weight: 600, align: "left", min: pad, max: pad + half });
+  words(ctx, state.to.name[lang], max, pad + f * .85, { size: f, weight: 600, color: GOLD, align: "right", min: max - half, max });
+  const roadY = Math.max(pad + f * 2.7, h * .5), sx = X(state.share);
+  stroke(ctx, [[sx, roadY], [x1, roadY]], FAINT, 2);
+  stroke(ctx, [[x0, roadY], [sx, roadY]], GOLD, 4);
+  stroke(ctx, [[X(.5), roadY - 4], [X(.5), roadY + 4]], state.turn.done ? GOLD : MUTED, 1.5);
+  disc(ctx, x0, roadY, 3.5, GOLD);
+  disc(ctx, x1, roadY, 5, "#0a1520", GOLD, 2);
+  dart(ctx, sx, roadY, f * .5, state.phase === "fall" && state.mode === "real");
+  // Too small to magnify: the words say that the ship is still at an end, where the picture cannot.
+  const near = !state.magnify ? "" : state.magnify.end === "start" ? (lang === "vi" ? "sát đầu đường" : "at the start")
+    : (lang === "vi" ? "sát cuối đường" : "at the end");
+  words(ctx, percent(state.share, lang), sx, roadY - f * .75, { size: f, weight: 600, min: pad, max });
+  const below = [...(near ? [[near, IVORY]] : []), [T.left + " " + measure(state.left, lang), IVORY], [state.pace > 1 ? "×" + Math.round(state.pace).toLocaleString(lang === "vi" ? "vi-VN" : "en-US") + " · " + span(state.secondsLeft, lang) : span(state.secondsLeft, lang), state.pace > 1 ? GOLD : MUTED]];
+  let y = roadY + f * 1.55;
+  for (const [text, color] of below) {
+    if (y > h - 3) break;
+    words(ctx, text, w / 2, y, { size: f, color, min: pad, max });
+    y += f * 1.25;
+  }
+  ctx.restore();
+}
+
+// With no course: where the ship is, and the place marked.
+export function drawIdle(ctx, w, h, { where, to, distance }, { lang = "vi" } = {}) {
+  const f = Math.max(12, Math.min(h * .1, w * .055)), pad = Math.max(6, f * .7), max = w - pad;
+  ctx.save();
+  ctx.font = font(f * 1.15, 600);
+  let y = pad + f;
+  for (const line of wrap(ctx, where, w - 2 * pad, 2)) {
+    words(ctx, line, w / 2, y, { size: f * 1.15, weight: 600, min: pad, max });
+    y += f * 1.45;
+  }
+  if (to && y + f * 2.6 < h) {
+    words(ctx, (lang === "vi" ? "Đang ngắm: " : "In view: ") + to.name[lang], w / 2, y + f * .9, { size: f, color: GOLD, min: pad, max });
+    words(ctx, measure(distance, lang), w / 2, y + f * 2.4, { size: f, color: MUTED, min: pad, max });
+  }
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- the two side screens of the cockpit
 
 // Left: how fast, the two clocks, the pace of time.
@@ -330,6 +378,24 @@ export function drawSpeed(ctx, w, h, { beta = 0, rate, clocks, pace = 1, warp = 
   // The type size at which the words still fit the screen, never under 12.
   const fitting = (text, size, weight) => { ctx.font = font(size, weight); return Math.max(12, Math.min(size, size * (w - 2 * pad) / ctx.measureText(text).width)); };
   ctx.save();
+  if (h < 190) {   // a small screen: the speed, then the two clocks
+    let y = pad + f * 1.3;
+    ctx.font = font(f * 1.3, 600);
+    for (const line of wrap(ctx, rate || speed(beta, lang), w - 2 * pad)) {
+      words(ctx, line, pad, y, { size: f * 1.3, weight: 600, color: warp ? GOLD : IVORY, align: "left", min: pad, max });
+      y += f * 1.45;
+    }
+    y += f * .25;
+    for (const [name, value] of clocks ? [[lang === "vi" ? "Tàu " : "Aboard ", clocks.ship], [lang === "vi" ? "Trái Đất " : "Earth ", clocks.earth]] : []) {
+      if (y > h - 3) break;
+      const line = name + clock(value, lang);
+      words(ctx, line, pad, y, { size: fitting(line, f, 400), align: "left", min: pad, max });
+      y += f * 1.35;
+    }
+    if (pace > 1 && y <= h - 3) words(ctx, "×" + Math.round(pace).toLocaleString(lang === "vi" ? "vi-VN" : "en-US"), pad, y, { size: f, color: GOLD, align: "left", min: pad, max });
+    ctx.restore();
+    return;
+  }
   let y = pad + f * .8;
   words(ctx, lang === "vi" ? "Vận tốc" : "Speed", pad, y, { size: f, color: MUTED, align: "left", min: pad, max });
   y += f * 2;
@@ -367,6 +433,18 @@ export function drawSpeed(ctx, w, h, { beta = 0, rate, clocks, pace = 1, warp = 
 export function drawGoal(ctx, w, h, { to, distance, attitude }, { lang = "vi", images } = {}) {
   const f = Math.max(12, Math.min(h * .085, w * .06)), pad = f * .8, max = w - pad;
   ctx.save();
+  if (h < 170) {   // a small screen: the name, the picture, how far
+    ctx.font = font(f, 600);
+    const name = wrap(ctx, to.name[lang], w - 2 * pad);
+    name.forEach((line, i) => words(ctx, line, pad, pad + f * (1 + 1.2 * i), { size: f, weight: 600, color: GOLD, align: "left", min: pad, max }));
+    const r = Math.max(8, Math.min(w - 2 * pad, h - f * (3.4 + 1.2 * name.length)) / 2), cy = pad + f * (.4 + 1.2 * name.length) + r;
+    const picture = images?.(to, Math.round(r * 2));
+    if (picture) ctx.drawImage(picture, w / 2 - r, cy - r, r * 2, r * 2);
+    else disc(ctx, w / 2, cy, r * .5, "#20303c", MUTED, 1);
+    if (distance !== undefined) words(ctx, measure(distance, lang), w / 2, h - pad * .6, { size: f, min: pad, max });
+    ctx.restore();
+    return;
+  }
   words(ctx, to.name[lang], pad, pad + f, { size: f * 1.25, weight: 600, color: GOLD, align: "left", min: pad, max });
   const r = Math.max(10, Math.min(w - 2 * pad, h - f * 6.6) / 2), cx = w / 2, cy = pad + f * 1.9 + r;
   const picture = images?.(to, Math.round(r * 2));

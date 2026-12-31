@@ -393,8 +393,9 @@ export class Flight {
     const body = this.closest(), distance = this.to(body).length();
     const scale = soft.has(body.type) ? Math.max(body.unit * 0.36, distance * 0.18)
       : Math.max(body.unit * 0.9, distance * 0.42);
+    // SKY-245: by hand the speed lever is the engine's gear.
     const request = new Vector3(strafe, lift, -thrust).clampLength(0, 1)
-      .applyQuaternion(this.orientation).multiplyScalar(scale);
+      .applyQuaternion(this.orientation).multiplyScalar(scale * (this.gear || 1));
     this.velocity.lerp(request, 1 - Math.exp(-5 * dt));
     if (this.velocity.length() < scale * 0.0001) this.velocity.setScalar(0);
     const moving = this.velocity.lengthSq() > 0;

@@ -19,7 +19,8 @@ export function limit(c) {
   let most = 1 + left / EASE;
   if (c.mode === "real") {
     const turn = c.seconds / 2;
-    if (c.t < turn) most = Math.min(most, 1 + (turn - c.t) / EASE);
+    // Nearing the turn it comes down to the pace the turn itself is watched at, not to a crawl.
+    if (c.t < turn) most = Math.min(most, Math.max(1 + TURNING / SEEN, 1 + (turn - c.t) / EASE));
     else if (c.t < turn + TURNING) most = Math.min(most, 1 + TURNING / SEEN);
   }
   return Math.max(1, most);
@@ -29,23 +30,24 @@ export class Pace {
   constructor() { this.stop(); }
   // Back to ×1 at once: the page is hidden, the voyage is over, someone else steers.
   stop() { this.want = 1; this.now = 1; }
-  // The gear in use for this course: the wish, as long as what is left still allows it.
-  gear(c) {
-    const offered = gears(c.seconds - c.t);
-    return offered.filter(g => g <= this.want).at(-1);
+  // The gears to choose from now: what still leaves ten seconds, and the one already chosen. A chosen gear stays
+  // until the course ends; near the turn and the goal the limit holds it back.
+  offered(c) {
+    const out = gears(c.seconds - c.t);
+    return out.includes(this.want) ? out : [...out, this.want].sort((a, b) => a - b);
   }
   set(want, c) {
-    this.want = gears(c.seconds - c.t).filter(g => g <= want).at(-1) || 1;
+    this.want = this.offered(c).filter(g => g <= want).at(-1) || 1;
     return this.want;
   }
   // One gear up; above the highest, back to ×1.
   up(c) {
-    const offered = gears(c.seconds - c.t), next = offered[offered.indexOf(this.gear(c)) + 1];
-    return this.want = next || 1;
+    const out = this.offered(c);
+    return this.want = out[out.indexOf(this.want) + 1] || 1;
   }
   down(c) {
-    const offered = gears(c.seconds - c.t);
-    return this.want = offered[Math.max(0, offered.indexOf(this.gear(c)) - 1)];
+    const out = this.offered(c);
+    return this.want = out[Math.max(0, out.indexOf(this.want) - 1)];
   }
   /* The pace for a frame of dt seconds: it goes to the wish on a logarithmic scale (so ×1 to ×1000 feels as even as
      ×1 to ×10) and never above the limit. 1 means: as the clock goes. */

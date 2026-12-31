@@ -42,7 +42,8 @@ test("the gears are powers of ten, up to what still leaves ten seconds", () => {
 test("the pace gives way before the half-way turn, during it and before arrival", () => {
   const c = (mode, t) => ({ mode, t, seconds: 12000 });
   close(limit(c("real", 0)), 1 + 6000 / 3, 1e-9, "far from the turn");
-  close(limit(c("real", 5997)), 2, 1e-9, "three seconds short of the turn");
+  close(limit(c("real", 5997)), 13, 1e-9, "three seconds short of the turn: the pace the turn is watched at");
+  close(limit(c("real", 5940)), 21, 1e-9, "a minute short of it, coming down");
   assert.ok(limit(c("real", 6000)) <= 13 && limit(c("real", 6030)) <= 13, "the ship is seen turning");
   assert.ok(limit(c("real", 6100)) > 1000, "and then it runs again");
   close(limit(c("real", 11997)), 2, 1e-9, "three seconds short of the goal");
@@ -66,15 +67,18 @@ test("the pace eases in over about a second, keeps under the limit, and drops at
   assert.equal(pace.want, 1);
 });
 
-test("up and down walk the gears, and a wish too high for what is left is taken down", () => {
+test("up and down walk the gears; a chosen gear stays while the limit holds it back", () => {
   const pace = new Pace(), c = { mode: "real", t: 0, seconds: 12300 };
   assert.deepEqual([pace.up(c), pace.up(c), pace.up(c), pace.up(c)], [10, 100, 1000, 1]);
   assert.equal(pace.up(c), 10);
   assert.equal(pace.down(c), 1);
   assert.equal(pace.down(c), 1);
   pace.set(1000, c);
-  c.t = 12250;   // fifty seconds left: nothing above ×1 leaves ten seconds... but the wish is only forgotten
-  assert.equal(pace.gear(c), 1);
+  c.t = 12250;   // fifty seconds left: nothing new above ×1 is offered, the chosen gear stays
+  assert.deepEqual(pace.offered(c), [1, 1000]);
+  for (let i = 0; i < 300; i++) assert.ok(pace.step(c, 1 / 60) <= limit(c));
+  assert.equal(pace.set(1, c), 1);
+  assert.deepEqual(pace.offered(c), [1]);
 });
 
 test("hurried, a real voyage runs `pace` voyage seconds a second and keeps its departure moment", () => {

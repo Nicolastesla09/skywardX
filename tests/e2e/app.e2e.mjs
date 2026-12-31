@@ -5192,6 +5192,54 @@ test("SKY-174: the four films start without a fault", { skip, timeout: 400000 },
   } finally { await browser.close(); await srv.close(); }
 });
 
+/* SKY-251: the wormhole: three views, their controls, the flight through, and the sky in the mouth. */
+for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) test("SKY-251: the wormhole's views and controls work at " + w + "x" + h, { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" }), bad = []; page.setDefaultTimeout(180000);
+    page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|program|webgl/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
+    await page.goto(base + "lab.html?low&exp=worm"); await page.waitForFunction(() => window.LAB && window.LAB.S.ready === "worm");
+    const st = (k) => page.evaluate((key) => window.LAB.S.set.state[key], k), press = (re) => page.locator("#ctl button", { hasText: re }).first().evaluate((b) => b.click());
+    const slide = (label, value) => page.evaluate(([l, v]) => { const i = [...document.querySelectorAll("#ctl input[type=range]")].find((x) => x.getAttribute("aria-label") === l); i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }, [label, value]);
+    const frames = (n) => page.evaluate((k) => new Promise((ok) => { let i = 0; const f = () => (++i >= k ? ok() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+    const fits = () => page.evaluate(() => ({ wide: document.documentElement.scrollWidth, small: [...document.querySelectorAll("#ctl button, #ctl .chk")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent) }));
+    /* from afar: the far sky stands in the middle of the mouth (the gas there is red or blue-green), ours around it */
+    await frames(3);
+    assert.equal(await st("view"), "far"); assert.match(await page.textContent("#big"), /bầu trời khác/);
+    await slide("Khoảng cách tới miệng", 1.2); await frames(3); assert.ok(Math.abs((await st("l")) - (await st("a")) - 1.2) < 0.01, "the distance slider moves the eye");
+    await slide("Chiều dài họng", 1); await frames(2); assert.ok(Math.abs((await st("a")) - 5) < 0.01, "long throat"); await slide("Chiều dài họng", 0); await frames(2); assert.ok((await st("a")) < 0.02, "short throat");
+    await slide("Độ thoải của miệng", 1.2); await frames(2); assert.equal(await st("w"), 1.2); await slide("Độ thoải của miệng", 0.45); await slide("Chiều dài họng", 0.62);
+    /* dragging turns the eye round the mouth, which stays ahead */
+    const v0 = await page.evaluate(() => window.LAB.S.set.state.vhat.toArray());
+    await page.mouse.move(w * 0.25, h * 0.3); await page.mouse.down(); await page.mouse.move(w * 0.25 + 90, h * 0.3 + 30, { steps: 4 }); await page.mouse.up(); await frames(30);
+    const v1 = await page.evaluate(() => window.LAB.S.set.state.vhat.toArray()); assert.ok(Math.hypot(v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]) > 0.2, "drag");
+    assert.deepEqual((await fits()).small, []); assert.ok((await fits()).wide <= w);
+    /* through: the main button flies in; the position slider and "look behind" work */
+    await press("Bay xuyên qua"); assert.equal(await st("view"), "fly"); const l0 = await st("l"); await page.waitForFunction((l) => window.LAB.S.set.state.l < l - 0.3, l0);
+    await press("Dừng lại"); const stopped = await st("l"); await frames(4); assert.equal(await st("l"), stopped, "stops where told");
+    await slide("Vị trí trên đường bay", 0); await frames(2); assert.ok(Math.abs(await st("l")) < 1e-6, "mid-throat"); assert.match(await page.textContent("#big"), /Trong họng/);
+    await slide("Vị trí trên đường bay", 0.7); await frames(2); assert.match(await page.textContent("#big"), /phía bên kia/);
+    await page.locator("#ctl .chk input").evaluate((c) => c.click()); await frames(3); assert.equal(await st("lookBack"), true); assert.ok(Math.abs((await st("turn")) - Math.PI) < 1e-6);
+    await press("Bay về"); await page.waitForFunction((l) => window.LAB.S.set.state.l > l + 0.3, await st("l"));
+    /* stopped inside, one looks round: the view turns and the sky's own axis stays */
+    await page.locator("#ctl .chk input").evaluate((c) => c.click()); await slide("Vị trí trên đường bay", 0); await frames(30);
+    const eye = () => page.evaluate(() => ({ axis: window.LAB.S.set.state.vhat.toArray(), look: window.LAB.cam.cam.getWorldDirection(window.LAB.S.set.state.vhat.clone()).toArray() }));
+    const e0 = await eye(); await page.mouse.move(w * 0.25, h * 0.3); await page.mouse.down(); await page.mouse.move(w * 0.25 + 120, h * 0.3, { steps: 4 }); await page.mouse.up(); await frames(30); const e1 = await eye();
+    assert.deepEqual(e1.axis, e0.axis, "the way stays"); assert.ok(Math.hypot(...e1.look.map((v, i) => v - e0.look[i])) > 0.2, "looks round");
+    assert.deepEqual((await fits()).small, []); assert.ok((await fits()).wide <= w);
+    /* the diagram: both ways are written, the short one shorter */
+    await press("Sơ đồ"); await page.waitForFunction(() => window.LAB.S.set.state.shown === "map" && window.LAB.S.set.info.short > 0);
+    const info = await page.evaluate(() => window.LAB.S.set.info); assert.ok(info.short < info.long, JSON.stringify(info)); assert.match(await page.textContent("#lines"), /Đường tắt/);
+    await press("Cho đua lại"); await slide("Chiều dài họng", 1); await frames(3); assert.ok((await page.evaluate(() => window.LAB.S.set.info.short)) > info.short, "a longer throat, a longer short way");
+    await press("Từ xa"); await page.waitForFunction(() => window.LAB.S.set.state.shown === "far"); await frames(3);
+    assert.ok(await page.evaluate(() => { const s = window.LAB.S.set.state, d = window.LAB.cam.cam.getWorldDirection(s.vhat.clone()); return d.dot(s.vhat) < -0.999; }), "back from the drawing the mouth is ahead again");
+    /* English */
+    await page.click("#btn-more"); await page.click("#lang"); await page.keyboard.press("Escape"); await frames(2);
+    assert.match((await page.textContent("#big")) + (await page.textContent("#ctl")), /Fly through/);
+    assert.deepEqual(bad, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 /* SKY-228: from the lab, its full view, a film and the films' list, one press leads to the star screen; never a loop between the lab and the films. */
 test("SKY-228: the way back to the star screen is in sight everywhere", { skip, timeout: 600000 }, async () => {
   const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");

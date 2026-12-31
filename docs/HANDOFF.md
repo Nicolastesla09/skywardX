@@ -1,5 +1,45 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## ĐANG LÀM · SKY-242 đến SKY-251 (bàn giao, cập nhật 2026-12-31 09:30 UTC)
+
+> Phần này để một AI khác nhận việc giữa chừng. Đọc `AGENTS.md`, `CLAUDE.md`, rồi kế hoạch `docs/superpowers/plans/2026-12-31-sky-242-251-cockpit-and-lab.md` (tiêu chí từng việc, số liệu vật lý, giao diện giữa các phần).
+
+### Đang ở đâu
+- `main` = trang thật (https://skywardx.pages.dev), đang ở SKY-241, đã xong và sạch. **Mọi việc dưới đây chỉ nằm ở nhánh `ccr-ecab452b-iac2fb`, chủ dự án chưa cho đưa lên `main`: phải hỏi trước.**
+- Nhánh đã gộp bản nháp của khoang lái, chuyến đi, hố đen, lỗ giun. Sau khi gộp: `node --test tests/*.test.mjs` 1.055/1.055 qua, `build-site` và test `mobile` qua. **Chưa chạy** toàn bộ test trình duyệt trên bản gộp.
+- Chủ dự án muốn: người trong nghề phải nể; xem ảnh thật trước; dựng bản thô chạy được rồi dành phần lớn thời gian để nhìn, phóng to, sửa chỗ tệ nhất trước; xem các khung hình liền nhau; sau đó nhờ một người chê mới, khó tính, rồi làm thêm một lượt; cuối cùng nói thật chỗ còn yếu và chỗ chưa kiểm tra được. Lập kế hoạch bằng Opus, viết mã bằng Sonnet 5.6 mức high.
+
+### Từng việc
+| Việc | Trạng thái | Còn phải làm |
+|---|---|---|
+| **SKY-243 Khoang lái** (`assets/starflight/cabin.mjs`, `cockpit/`, nguồn Blender `tools/models/starflight/`) | Bản nháp chạy được: khung kính bắt bu lông, ba màn hình, cần tốc độ, tay nhảy có nắp, ánh sáng nướng sẵn, nắng thật | Khoang quá tối ngoài không gian; viền kính xanh quá gắt; vệt cam mờ trên kính trước; viền màn hình lấm bẩn; hai đầu tấm che nắng lơ lửng; phần dưới màn hình bị thanh nút che; kiểm ở 384x677, 773x337, 1366x768, 1871x897 |
+| **SKY-244 Tôi đang ở đâu** (`trip.mjs`, `map.mjs`) | Bản nháp: bản đồ có mục "Chuyến đi", màn hình giữa vẽ đường từ nơi đi tới nơi đến | Lúc vừa khởi hành cần phóng to đầu đường; đổi "sát đầu đường" thành "vừa rời Trái Đất"; màn hình trái chữ quá nhỏ |
+| **SKY-245 Tốc độ, bước nhảy** (`pace.mjs`, `jump-view.mjs`, `main.mjs`) | Bản nháp: tua thời gian ×10, ×100…, vật lý không đổi, tự chậm lại trước khi quay đầu và tới nơi; nhảy có nạp, dừng được, bỏ qua được | Hai cần lái HTML che cần tốc độ và tay nhảy (chỉ hiện khi chạm); nút Tốc độ, Bước nhảy phải nổi nhất; xem dải khung hình khi nhảy tới Sao Thổ, tinh vân Orion, M31 |
+| **SKY-250 Sao bị hố đen xé** (`assets/lab/tide.js`, `physics.js`, `tools/films/bake-tide.py`) | Vật lý, tỉ lệ, dòng thời gian, thanh kéo đã xong và có test | Hình khí chưa đạt: đang thay bằng mô phỏng hạt khí SPH (ngôi sao bị kéo dài; dòng khí quay về và đĩa). Bề mặt sao phải giống ảnh SDO, không như da nứt. Lòng hố đen phải đen tuyền |
+| **SKY-251 Lỗ giun** (`assets/lab/worm.js`, `tools/films/bake-lab-worm.c`) | Bẻ cong ánh sáng theo arXiv:1502.03809, bay xuyên, sơ đồ gập không gian đã xong và có test | Bầu trời phía bên kia làm lại từ ảnh thật Webb/Hubble (ghi nguồn); nhiều sao hơn; dải Ngân Hà phía ta bị nâu; vòng ngoài cùng bị đứt nét; tấm dưới của sơ đồ như dung nham; sơ đồ trên điện thoại còn nhỏ; nhãn "phía ta" sai khi đã sang bên kia; hai nút "Bay xuyên" trùng nhau |
+| **SKY-242 Dùng khi mất mạng** | Chưa bắt đầu, đã tìm ra nguyên nhân | Xem mục dưới |
+| **SKY-246 Chia sẻ đúng cảnh** | Chưa bắt đầu, đã tìm ra nguyên nhân | `shareObjId()` trong `index.html` chỉ đọc `state.sys.selectedId`; thẻ thiên hà dùng `state.sys.uniSel`. Thêm cấp bản đồ, camera, thời gian; mở lại phải chờ danh mục tải xong; quỹ đạo thấp chia sẻ được chỗ đang nhìn; không bao giờ kèm vị trí người dùng |
+| **SKY-247 Quỹ đạo thấp trên máy chậm, test cũ** | Chưa bắt đầu | Test quỹ đạo thấp chờ `ground.settled` quá 300 giây trên máy GitHub: tìm nguyên nhân, sửa trang chứ không nới thời gian. 30 test trình duyệt cũ còn lỗi (danh sách dưới): trang sai thì sửa trang, test lỗi thời thì cập nhật và nói lý do, không bỏ qua |
+| **SKY-248 Tỉ lệ cảnh Phóng vệ tinh** (`assets/lab/ground.js` `buildOrbit`, `orbit-pip.js`) | Chưa bắt đầu | Tàu vài chục mét đang vẽ dài hàng nghìn km. Hai góc nhìn đúng tỉ lệ: cạnh tàu (Trái Đất đầy nửa dưới, ở 456 km chân trời thấp hơn 21°) và toàn quỹ đạo (tàu chỉ là một điểm sáng có tên), chuyển mượt giữa hai góc |
+| **SKY-249 Icon phòng thí nghiệm** | Chưa bắt đầu | Một bộ thống nhất, hai màu ngà và vàng, đặt ở `assets/lab/icons.js`; hiện mỗi cảnh chỉ là một `path` (`lab.js` khoảng dòng 749 đến 771) |
+| **Sau cùng** | | Lối vào cho người mới: mở app → tới Mặt Trăng → quỹ đạo 100 km → hố va chạm → chia sẻ cảnh. Rồi lượt chê và sửa thứ hai, chạy hết test, ảnh vào `docs/verification/sky-243…251/`, tăng tên kho trong `sw.js`, cập nhật `PROGRESS.md`, hỏi rồi mới đưa lên `main` |
+
+### SKY-242: đã đo được gì
+- Tải xong gói rồi tắt mạng, mở trang lần đầu: phim mở được; mọi gói `surface-*` và `stars-far` **không** mở được `starflight.html` (gói thiếu phần `code`); `workshop` thiếu 8 tệp và đứng ở "Đang dựng thí nghiệm…"; `lab` thiếu 4 tệp.
+- App điện thoại bỏ qua kiểm mã băm (`if (hash && !APP)` trong `app/core/packs.js`), nên tệp hỏng vẫn báo tải xong. **Đừng chỉ xoá `!APP`:** danh sách trong app cũ hơn trang sau mỗi lần phát hành, nên tệp tốt sẽ bị từ chối. Phải so với `packs.json` đang có trên trang.
+
+### Cách chạy và những bẫy đã gặp
+- Test: `node --test tests/*.test.mjs worker/test/*.test.mjs mobile/subscription.test.mjs`; `node tools/lint_stories.js`; `node tools/check_location_data.js`; `node tools/build-site.mjs`; `cd mobile && npm test && npm run build`. Trình duyệt: `node --test --test-name-pattern="SKY-…" tests/e2e/app.e2e.mjs` (cả bộ rất lâu, chia ba phần chạy song song).
+- Đổi tệp nằm trong gói tải thì chạy `node tools/build-packs.mjs`.
+- Đưa lên `main` (khi được phép): bot dữ liệu cũng ghi vào `main`, nên gộp `origin/main` vào nhánh trước; không đẩy đè.
+- Máy thử không có card đồ hoạ: không kết luận được về độ mượt trên máy thật.
+- Test trình duyệt cũ còn lỗi: SKY-046, SKY-053, SKY-055, SKY-059, SKY-061, SKY-066, SKY-069, SKY-076, SKY-078, SKY-080, SKY-095…100, SKY-101…106, SKY-112, SKY-119, SKY-122, SKY-129, SKY-131, SKY-134, SKY-136, SKY-137, SKY-145, SKY-161, SKY-166, SKY-168, SKY-170, SKY-170, SKY-176, SKY-177, SKY-178, SKY-185, SKY-188, SKY-192, SKY-193.
+
+### Việc của chủ dự án
+- Bật đồng bộ chuyến du hành: sao lưu theo `docs/CLOUDFLARE.md`, rồi trong `worker/` chạy `npx wrangler d1 migrations apply skywardx-licenses --remote` và `npx wrangler deploy`.
+- Tin thiên văn chờ duyệt ở issue "Tin chờ duyệt": chỉ chủ dự án tích ô.
+- Tác vụ hằng ngày `sky-data.yml` (03:23 UTC): tới 08:41 UTC ngày 31/12 GitHub chưa tự chạy lần nào, chỉ có lần chạy tay thành công. Xem lại ngày 1/1; nếu vẫn không chạy thì đổi giờ.
+
 ## SKY-239 đến SKY-241 · Tải khi cần, quỹ đạo thấp, sao đo thật
 
 - **Gói tải (SKY-239):** tệp lớn chỉ tải khi mở tới, giữ trong kho `sky-data-v1` (không mất khi app cập nhật), kiểm bằng mã băm và kích thước. Người dùng tải trước, tạm dừng, xoá trong tab Tôi. App điện thoại không còn mang theo phim (170 → 57 MB). Đổi tệp nào trong gói thì chạy `node tools/build-packs.mjs`.

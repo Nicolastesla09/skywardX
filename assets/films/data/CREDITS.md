@@ -84,6 +84,7 @@ so there is no third-party licence to credit. They are models made for the pictu
 | `lab-moon-props.bin` | `bake-lab-moon-props.py` | our own models made in Blender: astronaut suit parts and boulders, with shading baked into the vertices |
 | `lab-x1.bin` | `bake-lab-x1.py` | our own model of the Bell X-1, made in Blender from its published proportions |
 | `lab-mojave*.webp` | `bake-lab-mojave.py` | colour: Copernicus Sentinel-2 L2A, 2023, from the public cloud-optimised files on AWS ("Contains modified Copernicus Sentinel data 2023"; free and open, commercial use allowed), small gaps from NASA Blue Marble (public domain); heights: Terrain Tiles on AWS (credit lines as in `assets/planets/CREDITS.md`) |
+| `lab-worm-far_{2k,4k}.webp`, `lab-worm-stars.bin` | `bake-lab-worm.py` (with `bake-lab-worm.c`) | SKY-251: the sky on the far side of the wormhole. Our own, computed: gas and dust as a volume of noise fields lit by three invented clusters, dust columns drawn as layers, a galaxy seen from inside behind them, and invented stars. No survey, photograph or other person's work goes into it |
 
 The Lab also draws with the Moon colour, Earth and sky maps listed in other sections of this file, and the bright
 stars in `assets/stars/`.
@@ -91,7 +92,8 @@ stars in `assets/stars/`.
 Measured: Moon, Mojave and Earth maps, star positions. Computed: light paths round the black hole and through the
 wormhole, the disc's Doppler shift, redshift and temperature law, the crater sizes. Chosen by eye: exposure and colour
 grading, the disc's gas pattern, where the Earth and the Sun stand in the lunar sky, the sky on the far side of the
-wormhole, the engine plumes and the drawing of the pressure waves.
+wormhole (an invented star-forming region; nobody knows what lies beyond a thing that has never been seen), the colours
+of the wormhole diagram and its layers pressed flat away from the mouth, the engine plumes and the drawing of the pressure waves.
 | `*-lo.vol.bin`, `sun-*-lo_2k.webp` | `bake-sun-lo.py` | half-size copies of the files above, for weak phones |
 - In the fly-along, matter away from the filament's path is dimmed to about a fourteenth so that the one thread can be
   read: a choice of lighting, the structure itself is the run's.

@@ -125,10 +125,11 @@ export async function loadHull(id,{low}={}){
       return (await res.json())[id];
     }
     if(wantLo){
+      let loRes=null;
       try{
-        const loRes=await fetch("./assets/starflight/fleet/"+id+"-lo.skm");
-        if(loRes.ok)return await unpack(await loRes.arrayBuffer());
+        loRes=await fetch("./assets/starflight/fleet/"+id+"-lo.skm");
       }catch(_){/* fallback to desktop hull */}
+      if(loRes && loRes.ok)return await unpack(await loRes.arrayBuffer());
     }
     const res=await fetch("./assets/starflight/fleet/"+id+".skm");
     if(!res.ok)throw new Error("Missing "+id+".skm");
@@ -209,7 +210,7 @@ export async function exterior(id, matId){
         vec3 heatTint=mix(vec3(1.),vec3(.78,.72,.84),heat*.55);
         vec3 c=mix(baseCol*(.22+direct*.98),shellLight(p,paint,kind,grazing,direct),matNacre);
         c*=heatTint*(bounce+light*.92)*(.92-.24*occlusion)*panelAO;
-        c+=vec3(.03,.18,.38)*power*smoothstep(5.,7.4,p.z)*exp(-seam*seam);
+        c+=vec3(.02,.11,.24)*power*smoothstep(5.8,8.2,p.z)*exp(-seam*seam);
         float locShin=mix(24.,170.,1.-effRough);
         float locGlint=pow(max(0.,dot(N,H)),kind>19.?160.:locShin)*mix(.28,1.35,effMetal);
         c+=reflected*grazing*mix(.22,.72,effMetal)+light*locGlint*.24;
@@ -217,10 +218,11 @@ export async function exterior(id, matId){
         if(abs(kind-21.)<.4) c=vec3(.20,.64,1.65)*(.38+2.8*power);
         if(abs(kind-22.)<.4) c=paint*2.5;
         if(abs(kind-23.)<.4){
-          // Class 23: bare brushed refractory alloy (RCS pods, docking collar, antennas, nozzle lip)
-          vec3 bare=vec3(.64,.68,.73)*cavity*mix(vec3(1.),vec3(.92,.72,.58),heat*.75);
-          vec3 bBlue=mix(bare,vec3(.42,.48,.68),smoothstep(6.8,8.9,p.z)*.35);
-          c=(bBlue*(.22+direct*1.05)*light+reflected*(.35+grazing*.95)+light*pow(max(0.,dot(N,H)),120.)*1.05)*panelAO;
+          // Class 23: bare brushed refractory alloy (RCS pods, docking collar, antennas, nozzle lip).
+          // Cap grazing glint on thin seam bevels so no harsh white vertical slivers pop on dark carbon hulls.
+          vec3 bare=vec3(.48,.52,.58)*cavity*mix(vec3(1.),vec3(.88,.68,.54),heat*.75);
+          vec3 bBlue=mix(bare,vec3(.34,.40,.58),smoothstep(6.8,8.9,p.z)*.35);
+          c=(bBlue*(.22+direct*.96)*light+reflected*(.22+grazing*.48)+light*pow(max(0.,dot(N,H)),96.)*.52)*panelAO;
         }
         if(abs(kind-24.)<.4){
           // Class 24: matte dark ceramic/carbon heat-shield tiles (belly, gear bays, nozzle shroud)
@@ -244,7 +246,7 @@ export async function exterior(id, matId){
     matRough.value=m.roughness;
     matNacre.value=m.nacre;
   }
-  // One fading plume with Mach shock rings and one camera-facing glow at each engine mouth.
+  // One subtle glow billboard and Mach-shock plume at each engine mouth (no aft blowout!).
   const uTime={value:0};
   const glow=new T.ShaderMaterial({
     uniforms:{power},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -262,9 +264,9 @@ export async function exterior(id, matId){
       void main(){
         float r=dot(v,v);
         float p=clamp(power,0.,1.35);
-        float a=exp(-r*64.)*.28+exp(-r*230.)*.62;
-        float lvl=mix(.03,.76,smoothstep(0.,.9,p));
-        gl_FragColor=vec4(mix(vec3(.14,.46,1.),vec3(.52,.86,1.),clamp(p*.6,0.,1.)),a*lvl);
+        float a=exp(-r*72.)*.20+exp(-r*250.)*.52;
+        float lvl=mix(.02,.48,smoothstep(0.,.95,p));
+        gl_FragColor=vec4(mix(vec3(.14,.46,1.),vec3(.48,.82,1.),clamp(p*.55,0.,1.)),a*lvl);
       }`
   });
   const plume=new T.ShaderMaterial({
@@ -275,9 +277,9 @@ export async function exterior(id, matId){
       void main(){
         vec3 p=position;
         age=position.z;
-        float len=mix(.12,5.6,clamp(power,0.,1.35));
-        float flare=mix(.55,1.15,clamp(power,0.,1.2));
-        p.xy*=mix(1.,flare,age);
+        float len=mix(.12,5.8,clamp(power,0.,1.35));
+        float flare=mix(.52,1.12,clamp(power,0.,1.2));
+        p.xy*=mix(.92,flare,age);
         p.z*=len;
         vec4 q=modelViewMatrix*vec4(p,1.);
         edge=abs(dot(normalize(normalMatrix*normal),normalize(q.xyz)));
@@ -287,14 +289,16 @@ export async function exterior(id, matId){
       varying float age,edge;
       uniform float power,uTime;
       void main(){
-        float mach=0.72+0.28*pow(max(0.,sin(age*26.-uTime*34.)),4.)*smoothstep(0.05,0.2,age)*(1.-age);
-        float core=exp(-age*3.8);
-        float a=pow(1.-clamp(age,0.,1.),1.6)*(.16+1.45*edge)*mach*clamp(power,0.,1.35);
-        vec3 col=mix(vec3(.48,.94,1.),vec3(.08,.30,1.),age)+vec3(.45,.62,.95)*core*clamp(power,0.,1.);
+        float root=smoothstep(0.0,0.16,age);
+        float mach=0.74+0.26*pow(max(0.,sin(age*26.-uTime*34.)),4.)*smoothstep(0.08,0.24,age)*(1.-age);
+        float core=exp(-age*3.5);
+        float rim=pow(edge,1.35);
+        float a=pow(1.-clamp(age,0.,1.),1.65)*root*(.10+1.15*rim)*mach*clamp(power,0.,1.35);
+        vec3 col=mix(vec3(.42,.88,1.),vec3(.07,.28,.98),age)+vec3(.30,.46,.75)*core*clamp(power,0.,1.);
         gl_FragColor=vec4(col,a);
       }`
   });
-  const plane=new T.PlaneGeometry(rig.nozzleRadius*9,rig.nozzleRadius*9);
+  const plane=new T.PlaneGeometry(rig.nozzleRadius*4.8,rig.nozzleRadius*4.8);
   const nozzle=new T.CylinderGeometry(.18,rig.nozzleRadius*.79,1,24,1,true);
   nozzle.rotateX(Math.PI/2);
   nozzle.translate(0,0,.5);
@@ -345,9 +349,14 @@ export async function exterior(id, matId){
     camera.updateProjectionMatrix();
     camera.quaternion.copy(rot);
     const distMult=(camOpts && camOpts.distMult) ? Math.max(1,camOpts.distMult) : 1;
-    const distance=Math.max(28,(id==="mobula"?21:16)/aspect)*distMult;
-    const offset=aspect<1 ? .19:.119;
-    const shoulder=Math.max(0,Math.min(.27,(aspect-1)*.28));
+    const isShort=typeof innerHeight==="number" && innerHeight<500;
+    const portrait=aspect<1;
+    // Frame generously on narrow/short screens and push ship cleanly clear of #watch (bottom-left) & #cameras (bottom-center).
+    const baseDist=portrait ? Math.max(44,29/Math.max(.35,aspect)) : isShort ? Math.max(38,24/aspect) : Math.max(34,(id==="mobula"?25:19)/aspect);
+    const distance=baseDist*distMult;
+    const offset=portrait ? -0.10 : isShort ? -0.02 : (c ? 0.045 : 0.075);
+    const watchShift=(c && !portrait && !isShort) ? -0.105 : 0;
+    const shoulder=(portrait||isShort) ? 0 : Math.max(0,Math.min(.22,(aspect-1)*.22))+watchShift;
     camera.position.set(distance*shoulder,distance*offset,distance).applyQuaternion(rot);
     // Subtle engine vibration strictly during active thrust/ramp-up; zero when coasting or calm.
     const shakeAmp=(!inspect && !(camOpts && camOpts.calm) && demand>0.18)

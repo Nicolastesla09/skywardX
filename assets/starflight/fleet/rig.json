@@ -67,8 +67,8 @@
       ]
     ],
     "nozzleRadius": 0.84,
-    "triangles": 21512,
-    "loTriangles": 11724
+    "triangles": 21832,
+    "loTriangles": 12108
   },
   "elytra": {
     "engines": [

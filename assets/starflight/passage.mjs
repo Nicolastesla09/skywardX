@@ -15,11 +15,11 @@ export const HELIOPAUSE_AU = 121.6;
 export const SHIP_SAFE_R = 11.5;
 export const CAM_SAFE_R = 7.5;
 
-const MAX_DUST = 220;
+const MAX_DUST = 240;
 const MAX_ROCKS = 14;
-const DUST_BOX_X = 96;
-const DUST_BOX_Y = 72;
-const DUST_BOX_Z = 96;
+const DUST_BOX_X = 76;
+const DUST_BOX_Y = 56;
+const DUST_BOX_Z = 82;
 const ROCK_SPAWN_MIN = 82;
 const ROCK_SPAWN_MAX = 102;
 const ROCK_CULL_R = 108;
@@ -433,7 +433,7 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
         uFade: { value: 1 },
         uIsComet: { value: isComet ? 1 : 0 },
       },
-      transparent: true,
+      transparent: false,
       depthTest: true,
       depthWrite: true,
       vertexShader: `
@@ -457,31 +457,55 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
         varying vec2 vUv;
         varying vec3 vObjN;
         varying vec3 vObjP;
-        // Passed via mat3 from vertex shader? No, recompute in model matrix uniform? Use modelView/custom uRot!
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float vnoise3(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
         void main() {
-          if (uFade < 0.01) discard;
+          // Opaque screen-door fade near far culling boundary (never lets stars bleed through solid rock!)
+          if (uFade < 0.995) {
+            float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+            if (dither > uFade) discard;
+          }
           vec3 nObj = texture2D(uNM, vUv).rgb * 2.0 - 1.0;
           if (dot(nObj, nObj) < 0.05) nObj = vObjN;
-          nObj = normalize(nObj);
+          // Fine object-space regolith micro-bump so close-ups read as dusty stone, not molded clay
+          float g0 = vnoise3(vObjP * 22.0);
+          float gx = vnoise3(vObjP * 22.0 + vec3(0.18, 0.0, 0.0)) - g0;
+          float gy = vnoise3(vObjP * 22.0 + vec3(0.0, 0.18, 0.0)) - g0;
+          float gz = vnoise3(vObjP * 22.0 + vec3(0.0, 0.0, 0.18)) - g0;
+          nObj = normalize(nObj + vec3(gx, gy, gz) * 0.55);
           vec3 aoPack = texture2D(uAO, vUv).rgb;
-          float ao = clamp(aoPack.r, 0.14, 1.0);
+          float ao = clamp(aoPack.r, 0.28, 1.0);
           float dustMask = aoPack.g;
-          // uSun is transformed into the rock's object space on CPU (exact, zero matrix math per pixel)
+          float grit = 0.78 + 0.44 * vnoise3(vObjP * 34.0);
+          // Harsh single solar light: soften crater bounce floor so sunlit pits never turn into black cow-spots,
+          // while night hemisphere stays near-black (~0.015) with ZERO artificial blue ambient fill!
           float mu = max(dot(nObj, uSun), 0.0);
           float rawNdl = dot(normalize(vObjN), uSun);
-          // Self-shadow darkening on night hemisphere so zero fake blue fill leaks across terminators
-          float lit = mu * smoothstep(-0.18, 0.06, rawNdl);
-          vec3 albedo = uBase * uTint;
+          float lit = mu * smoothstep(-0.34, 0.08, rawNdl);
+          vec3 albedo = uBase * uTint * grit;
           if (uIsComet > 0.5) {
-            // Ultra-dark charcoal nucleus with subtle brighter frost peeking out of shadowed crevices
-            albedo = mix(albedo * 0.78, vec3(0.42, 0.48, 0.56), smoothstep(0.58, 0.96, dustMask) * 0.42);
+            albedo = mix(albedo * 0.80, vec3(0.42, 0.48, 0.56), smoothstep(0.58, 0.96, dustMask) * 0.42);
           } else {
             albedo *= mix(0.76, 1.18, dustMask);
           }
-          // Harsh single solar light, near-black shadow side (~0.012), NO artificial blue ambient fill
-          vec3 c = albedo * (0.012 * ao + lit * (1.28 * ao + 0.14));
+          float directAO = mix(0.56, 1.0, ao);
+          vec3 c = albedo * (0.015 * ao + lit * 1.32 * directAO);
           c = pow(max(c, vec3(0.0)), vec3(0.4545));
-          gl_FragColor = vec4(c, uFade);
+          gl_FragColor = vec4(c, 1.0);
         }`,
     });
   }
@@ -570,8 +594,8 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
         d.x = (rand() - 0.5) * DUST_BOX_X;
         d.y = (rand() - 0.5) * DUST_BOX_Y;
         d.z = (rand() - 0.5) * DUST_BOX_Z;
-        d.speed = 0.65 + rand() * 0.9;
-        d.size = 0.045 + rand() * 0.055;
+        d.speed = 0.72 + rand() * 0.95;
+        d.size = 0.088 + rand() * 0.068;
         d.tint = rand();
       }
     }
@@ -614,11 +638,11 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       vertexShader: `
         attribute float aFade;
         varying float vFade;
-        varying float vTip;
+        varying float vAlong;
         varying float vCross;
         void main() {
           vFade = aFade;
-          vTip = 1.0 - abs(position.z) * 1.8;
+          vAlong = position.z + 0.5; // 0 = trailing tail, 1 = bright leading head
           vCross = 1.0 - max(abs(position.x), abs(position.y)) * 1.9;
           vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
@@ -627,14 +651,16 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
         uniform float uOpacity;
         uniform vec3 uColor;
         varying float vFade;
-        varying float vTip;
+        varying float vAlong;
         varying float vCross;
         void main() {
-          float tip = smoothstep(0.0, 0.85, max(vTip, 0.0));
+          float head = smoothstep(0.0, 0.85, vAlong) * smoothstep(1.0, 0.78, vAlong);
           float cross = smoothstep(0.0, 1.0, max(vCross, 0.0));
-          float a = clamp(vFade * uOpacity * tip * cross * 1.25, 0.0, 0.9);
+          float a = clamp(vFade * uOpacity * head * cross * 1.65, 0.0, 0.92);
           if (a < 0.004) discard;
-          gl_FragColor = vec4(uColor * (1.0 + 0.7 * tip), a);
+          // Warm-tinted leading edge fading to cool blue trailing wake for instant direction readability
+          vec3 tint = mix(vec3(0.55, 0.78, 1.0), vec3(1.0, 0.97, 0.90), smoothstep(0.4, 0.95, vAlong));
+          gl_FragColor = vec4(uColor * tint * (1.05 + 0.8 * vAlong), a);
         }`,
     });
     dustMesh = new T.InstancedMesh(dGeo, dustMat, MAX_DUST);
@@ -826,10 +852,15 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       vertexShader: `
         varying float vLen;
         varying float vBand;
+        varying vec3 vN;
+        varying vec3 vMv;
         void main() {
           vLen = clamp(position.z, 0.0, 1.0);
           vBand = uv.x;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vMv = mv.xyz;
+          vN = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
         uniform vec3 uCol;
@@ -838,12 +869,17 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
         uniform float uPow;
         varying float vLen;
         varying float vBand;
+        varying vec3 vN;
+        varying vec3 vMv;
         void main() {
-          float streak = 0.72 + 0.28 * sin(vBand * 37.699);
-          float headFade = smoothstep(0.0, 0.06, vLen);
-          float a = pow(max(1.0 - vLen, 0.0), uPow) * headFade * streak * uAlpha * uMult;
+          // Soft Fresnel edge falloff removes hard cone edges completely
+          float edgeSoft = pow(abs(dot(normalize(vN), normalize(-vMv))), 2.2);
+          // Non-periodic layered filament wisps (no zebra stripes!)
+          float wisp = 0.76 + 0.14 * sin(vBand * 11.3 + vLen * 3.1) + 0.10 * sin(vBand * 23.7 - vLen * 5.4);
+          float headFade = smoothstep(0.0, 0.11, vLen);
+          float a = pow(max(1.0 - vLen, 0.0), uPow) * headFade * edgeSoft * wisp * uAlpha * uMult;
           if (a < 0.003) discard;
-          gl_FragColor = vec4(uCol * (1.0 + 0.5 * (1.0 - vLen)), a);
+          gl_FragColor = vec4(uCol * (0.95 + 0.45 * (1.0 - vLen)), a);
         }`,
     });
     for (let i = 0; i < 2; i++) {
@@ -851,21 +887,21 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       grp.visible = false;
       const nuc = new T.Mesh(nucGeo, nucMat);
       nuc.scale.setScalar(22);
-      const ionMat = makeTailMat(0.42, 0.74, 1.0, 0.58, 1.85);
+      const ionMat = makeTailMat(0.42, 0.74, 1.0, 0.68, 1.80);
       const ion = new T.Mesh(ionGeo, ionMat);
-      ion.scale.set(20, 20, 620);
-      const dustTailMat = makeTailMat(1.0, 0.84, 0.60, 0.46, 1.45);
+      ion.scale.set(24, 24, 640);
+      const dustTailMat = makeTailMat(1.0, 0.84, 0.60, 0.54, 1.42);
       const dustTail = new T.Mesh(dustCurveGeo, dustTailMat);
-      dustTail.scale.set(290, 220, 480);
+      dustTail.scale.set(310, 230, 490);
       const coma = new T.Mesh(sGeo, new T.ShaderMaterial({
         uniforms: { uAlpha: { value: 0 } },
         transparent: true,
         depthWrite: false,
         blending: T.AdditiveBlending,
         vertexShader: `varying vec2 vUv; void main(){ vUv = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `uniform float uAlpha; varying vec2 vUv; void main(){ float r = dot(vUv, vUv); float a = (exp(-r*68.0)*0.65 + exp(-r*16.0)*0.22) * uAlpha; gl_FragColor = vec4(0.68, 0.88, 1.0, a); }`,
+        fragmentShader: `uniform float uAlpha; varying vec2 vUv; void main(){ float r = dot(vUv, vUv); float a = (exp(-r*72.0)*0.34 + exp(-r*16.0)*0.16) * uAlpha; gl_FragColor = vec4(0.68, 0.88, 1.0, a); }`,
       }));
-      coma.scale.setScalar(110);
+      coma.scale.setScalar(92);
       grp.add(nuc, ion, dustTail, coma);
       farScene.add(grp);
       comets.push({
@@ -936,7 +972,7 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       tmpPos.copy(driftDir).multiplyScalar(-ahead)
         .addScaledVector(tmpSide, lat)
         .addScaledVector(tmpUp, elev);
-      if (clearsSafety(tmpPos, driftDir, SHIP_SAFE_R + r.scale + 0.8, camPos, CAM_SAFE_R + r.scale + 0.6)) {
+      if (clearsSafety(tmpPos, driftDir, SHIP_SAFE_R + r.scale * 1.45 + 1.2, camPos, CAM_SAFE_R + r.scale * 1.45 + 0.8)) {
         r.x = tmpPos.x; r.y = tmpPos.y; r.z = tmpPos.z;
         r.active = true;
         return true;
@@ -1037,13 +1073,13 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       }
     }
 
-    // 1. Update dust streaks
+    // 1. Update dust streaks — bold, direction-readable parallax ribbons around the ship
     const targetDust = Math.round(MAX_DUST * curZone.dustDensity * (isCalm ? 0.35 : 1));
     const dFadeAttr = dustMesh.geometry.attributes.aFade;
-    const streakLen = isCalm ? 0.09 : (0.14 + Math.min(3.4, smoothSpeed * 0.095));
+    const streakLen = isCalm ? 0.14 : (0.95 + Math.min(5.2, smoothSpeed * 0.24));
     const moveDust = smoothSpeed > 0.005;
     dustMesh.count = targetDust;
-    dustMat.uniforms.uOpacity.value = Math.min(1, 0.34 + (smoothSpeed / 10) * 0.62) * (curZone.relativistic ? 0.6 : 1);
+    dustMat.uniforms.uOpacity.value = moveDust ? Math.min(0.95, 0.56 + (smoothSpeed / 12) * 0.38) * (curZone.relativistic ? 0.65 : 1) : 0;
     tmpQuat.setFromUnitVectors(zVec, motion.dir);
 
     let localMinShip = Infinity;
@@ -1125,13 +1161,8 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
         slot.invQ.copy(slot.mesh.quaternion).invert();
         slot.localSun.copy(tmpSun).applyQuaternion(slot.invQ);
         slot.mat.uniforms.uSun.value.copy(slot.localSun);
-        // Wait: ensure smooth exit fade never leaks faint stars across solid lit boulders
+        // Opaque screen-door fade (never toggles mat.transparent at runtime, zero star bleed!)
         slot.mat.uniforms.uFade.value = fade;
-        const needAlpha = fade < 0.98;
-        if (slot.mat.transparent !== needAlpha) {
-          slot.mat.transparent = needAlpha;
-          slot.mat.needsUpdate = false;
-        }
         if (curZone.ice) slot.mat.uniforms.uTint.value.setRGB(1.45, 1.65, 1.92);
         else slot.mat.uniforms.uTint.value.setRGB(1, 1, 1);
         liveRocks++;
@@ -1309,6 +1340,24 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       return { geometries: lastRenderer.info.memory.geometries, textures: lastRenderer.info.memory.textures };
     },
     reseed(n) { currentSeed = (Number(n) | 0); resetPools(); },
+    // Also allow staging one comet nucleus up close for verification
+    stageComet(bodyId = "comet_67p", along = -1200, lat = 460, elev = 190) {
+      if (!built) build();
+      const slot = comets[0];
+      if (!slot) return false;
+      const asset = cometAssets.find(a => a.id === bodyId) || cometAssets[0];
+      if (asset) {
+        slot.asset = asset;
+        slot.nucMat = makeRockLodMaterial(asset.albedo, asset.nm, asset.ao, true);
+        slot.nuc.geometry = asset.lods[1];
+        slot.nuc.material = slot.nucMat;
+      }
+      makeBasis(curDrift, tmpSide, tmpUp);
+      slot.pos.copy(curDrift).multiplyScalar(along).addScaledVector(tmpSide, lat).addScaledVector(tmpUp, elev);
+      slot.vel.set(0, 0, 0);
+      slot.t = 6; slot.dur = 40; slot.active = true;
+      return true;
+    },
     triggerComet(along = -1350, lat = 480, elev = 120) {
       if (!built) build();
       const slot = comets[0];
@@ -1319,8 +1368,8 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       slot.t = 4; slot.dur = 26; slot.active = true;
       return true;
     },
-    // Places one specified Blender rock close to the camera for 200% inspection captures
-    stageRock(bodyId = "bennu", distZ = -22, latX = 5.5, elevY = 2.0, scale = 3.2) {
+    // Places one specified Blender rock cleanly in sunlit view (returns false if not loaded yet)
+    stageRock(bodyId = "bennu", distZ = 14, latX = 13, elevY = 5.5, scale = 5.2) {
       if (!rocksReady || !rockSlots.length) return false;
       const asset = rockAssets.find(a => a.id === bodyId) || rockAssets[0];
       const slot = rockSlots[0];
@@ -1332,6 +1381,18 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       slot.mat.uniforms.uAO.value = asset.ao;
       r.active = true; r.x = latX; r.y = elevY; r.z = distZ; r.scale = scale / 1.35; r.speed = 0; r.spin = 0;
       return true;
+    },
+    // Returns normalized screen position [u, v] of rock slot 0 using the active camera (for exact 200% zoom crops)
+    projectRock(aspect = 16 / 9, rotArr = null) {
+      const slot = rockSlots[0];
+      if (!slot || !slot.mesh.visible) return null;
+      const cam = new T.PerspectiveCamera(aspect < 1 ? 60 : 47, aspect, 0.5, 110);
+      if (rotArr) cam.quaternion.set(rotArr[0], rotArr[1], rotArr[2], rotArr[3]);
+      cam.position.set(0, 0, 34);
+      if (rotArr) cam.position.applyQuaternion(cam.quaternion);
+      cam.updateMatrixWorld();
+      const v = slot.mesh.position.clone().project(cam);
+      return [(v.x + 1) * 0.5, (1 - v.y) * 0.5];
     },
     triggerFlyby(bodyId) {
       if (!built) build();

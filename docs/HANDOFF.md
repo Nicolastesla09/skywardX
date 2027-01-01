@@ -1,5 +1,51 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 01/01/2027 · nhánh `feat/sky-253-254-flight-view` (Hoàn tất Gói A → F)
+
+**Chỉ đẩy nhánh `feat/sky-253-254-flight-view`, không đẩy `main`** (`origin/main` giữ nguyên `835a6d1`).
+
+### Chuỗi commit trên `feat/sky-253-254-flight-view`
+- `49a8c80` — kế hoạch SKY-253/254.
+- `98733b6` / `835a6d1` — **Gói A + B (`SKY-253`)**: chuyển `#cameras` ra ngoài footer với popover responsive (`>=44×44px`).
+- `fb60b00` — **Gói C (`SKY-254` bản thô)**: `passage.mjs` 2 lớp vẽ, hướng trôi thật, vùng không gian, hành tinh bay ngang, chế độ Điện ảnh/Thực tế.
+- `c6f9985` — **Gói D (`SKY-254` bản đẹp)**: `tools/models/starflight/rocks.py` + 8 mẫu Blender 5.3.1 (6 tiểu hành tinh: `bennu`, `ryugu`, `itokawa`, `eros`, `ida`, `mathilde`; 2 nhân sao chổi: `comet_67p`, `comet_hartley`), 3 mức LOD (`20.000 / 5.000 / 1.200` tam giác), bản đồ normal/AO kiểu cube-atlas `3×2` (tổng máy tính **3,10 MB** / trần 6 MB; điện thoại **0,79 MB** / trần 1,5 MB), tải lười qua `SkyPacks.fetch` + `createImageBitmap(flipY)` (không dùng `blob:`), sao chổi hai đuôi vật lý (ion thẳng ngược hướng Mặt Trời, bụi cong theo tiếp tuyến quỹ đạo độc lập hướng bay tàu), `chaseCameraRig()` tự đổi góc `tail → flank → bow` (nhường ngay khi kéo, chờ 8 giây mới chạy lại), lửa động cơ theo lực đẩy thực kèm rung nhẹ khi tăng lực.
+- `a6fd2cc` — **Gói E (bốn con tàu)**: nâng cấp `tools/models/starflight/fleet.py` + `assets/starflight/exterior.mjs` (giữ nguyên dáng và tọa độ động cơ trong `rig.json`), thêm khe tấm vỏ không đều, cửa khoang ghép nối có cổ kim loại & đèn báo, cảm biến quang học, ăng-ten, cụm RCS, cửa càng/đệm hạ cánh, lòng ống xả nhiều lớp gốm-kim loại + vết nhiệt đuôi; 8 lớp vật liệu phân biệt rõ (`0, 1, 2, 20, 21, 22, 23, 24`) và 5 vật liệu chọn sẵn (`titanium`, `steel`, `carbon`, `ceramic`, `akasha`); bản nhẹ `-lo.skm` cho điện thoại (`elytra 7.724t / lo 4.588t`, `nautilus 15.664t / lo 8.036t`, `mobula 15.888t / lo 8.036t`, `pelagos 21.832t / lo 12.108t` sau tinh chỉnh Gói F).
+- **Gói F (Ruthless Visual Critic + lượt đánh bóng cuối)**:
+  - Subagent `Ruthless Visual Critic` soát toàn bộ ảnh `docs/verification/sky-254/` (và ngữ cảnh `sky-253`), nêu các lỗi P0/P1: vệt bụi quá mảnh khó thấy hướng bay, đá trong suốt lộ sao & cắt ngang vòi phun khi stage gần, bóng hố AO quá gắt/mặt trơn đất sét, đuôi sao chổi viền cứng & sọc vằn, `#watch` đè đuôi tàu ở desktop và joystick đè tàu ở `384x677`/`773x337`, glow động cơ chói lòa, Akasha sọc ngựa vằn Moiré, tia sáng trắng mảnh dọc sườn, vòng Pelagos chưa có cổ ngàm & khe xanh lộ, chụp nhầm Mars thay vì Saturn, ảnh crop đá hụt khung.
+  - Đã sửa trực tiếp trong `passage.mjs`, `exterior.mjs`, `nacre.mjs`, `fleet.py` (tăng độ rõ & gradient ấm→lạnh của vệt bụi; đổi vật liệu đá sang đặc `transparent: false` + dither fade + micro-bump đá bụi 3D + nâng sàn `directAO` trong hố giữ mặt tối `0.015` không ánh xanh giả; đuôi sao chổi Fresnel mềm không sọc vằn; thu gọn glow `4.8×` & mờ gốc lửa; làm dịu Akasha + `fwidth` damping; làm mịn vòng Pelagos & thêm cổ ngàm tối `TILE = 24`; lùi/dịch camera thoáng `#watch` và hoàn toàn sạch trên `384x677` & `773x337`; dọn 15 ảnh cũ/hụt khung).
+  - Sửa 2 chỗ đồng bộ kiểm thử: `exterior.mjs` chỉ fallback `-lo.skm → .skm` khi HTTP không `ok` (không nuốt lỗi hỏng byte); `tests/e2e/app.e2e.mjs` (`SKY-188` dùng `pelagos*.skm` trên màn cảm ứng `844x390`; `SKY-254` chờ `rocksReady` + 1 vòng warmup `#cabin/#external` trước snapshot bộ nhớ 50 lần bật/tắt).
+
+### Kiểm chứng cuối (Gói F)
+- **WebGL2 GPU:** `ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002584) Direct3D11 vs_5_0 ps_5_0, D3D11)`.
+- **Hiệu năng RTX 3050 (`1366x768`, 120 khung):**
+  - Chạy rảnh (10 đá Blender `lod0:2, lod1:2, lod2:6`): **60,0 fps (`16,67 ms`)**, `passageMeanMs = 0,149 ms`, `p95 = 0,3 ms`, `max = 0,4 ms` (thấp xa ngưỡng 3 ms).
+  - Lượt chạy sau đánh bóng (khi CPU đang tải nặng song song với E2E SwiftShader & unit suite): `passageMeanMs = 0,19 ms`, `p95 = 0,5 ms`, `max = 1,0 ms` (`19,9 fps` do tải CPU song song).
+- **Bộ nhớ (50 lần bật/tắt):** `101/55 → 101/55` (Gói D) và `311/43 → 311/43` (Gói F) — **0 rò rỉ**.
+- **Mở Ngoài tàu khi mất mạng:** `197` tệp cached, `rocksReady = true`, 0 lỗi thiếu tài nguyên, 0 `pageerror` (404 duy nhất là `/api/session` trên server tĩnh).
+- **Verification Gate (`AGENTS.md` §7):**
+  - `worker/test/account.test.mjs`: **24/24 qua**.
+  - `mobile/subscription.test.mjs`: **10/10 qua**.
+  - `tests/*.test.mjs`: **1.091/1.092 qua** (lỗi duy nhất là regex `\n` CRLF Windows trên `_headers` trong `tests/packs.test.mjs`; test hash `assets/packs.json` **qua**).
+  - `tools/lint_stories.js`: `lint ok`; `tools/check_location_data.js`: `OK`; `tools/build-site.mjs`: exit 0.
+  - `mobile`: `npm.cmd test` **10/10 qua**, `npm.cmd run build` exit 0 (thiếu `SKYWARD_API_ORIGIN` cục bộ).
+- **E2E mục tiêu (`tests/e2e/app.e2e.mjs`):** `SKY-188` **qua** (`59,4 s`), `SKY-253` **qua** (`310,7 s`), `SKY-254` **qua** (`70,4 s`).
+
+### Ảnh & dải khung hình chính (`docs/verification/sky-254/`)
+- Bay & so sánh hướng trôi: `f-moon-accel-titanium.png`, `f-strip-24-accel.png`, `f-moon-brake.png`, `f-strip-24-brake.png`, `f-autocam-{tail,flank,bow}.png`.
+- Responsive sạch UI: `f-mobile-384x677.png`, `f-short-773x337.png`.
+- Saturn thật & sao chổi hai đuôi: `f-saturn-flyby.png`, `f-saturn-realistic.png`, `f-comet_67p.png`, `f-comet_hartley.png`.
+- 6 tiểu hành tinh có nắng: `f-rock-{bennu,ryugu,itokawa,eros,ida,mathilde}.png`.
+- 4 tàu & 5 vật liệu & Lab: `e-ship-{nautilus,mobula,pelagos}.png`, `e-mat-{titanium,steel,carbon,ceramic,akasha}.png`, `f-pelagos-akasha-soft.png`, `f-ship-elytra-lab.png`, `e-lab-launch.png`.
+
+### Chỗ yếu và chưa kiểm tra được
+- **Chưa kiểm tra trên điện thoại vật lý** (FPS, nhiệt độ, cảm ứng thật).
+- Chưa chạy lại toàn bộ 164 bài e2e sau Gói F (đã chạy `SKY-188`, `SKY-253`, `SKY-254`).
+- `tests/packs.test.mjs` vẫn còn 1 lỗi kiểm tra EOL `\n` trên `_headers` khi checkout Windows CRLF.
+- Một số mục P2 nhỏ từ critic (icon thanh nav `lab.html` hơi chật ở `1366px`, rãnh sống lưng `Elytra` hơi sâu, vẫn còn vài hạt bụi mờ trong ảnh tĩnh nếu không xem ở tốc độ cao/dải khung).
+
+### Lệnh tiếp theo
+- Đọc kỹ `docs/verification/sky-254/` và review PR/nhánh `feat/sky-253-254-flight-view` trước khi quyết định gộp vào `main`.
+
 ## Bàn giao ngày 01/01/2027 · nhánh `feat/sky-253-254-flight-view` (Gói C — SKY-254 bản thô)
 
 Gốc nhánh hiện tại: `835a6d1` (đã gộp `origin/main` gồm Gói A/B `SKY-253` + commit bot `c273af3`). **Chỉ đẩy nhánh `feat/sky-253-254-flight-view`, không đẩy `main`.**

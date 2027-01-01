@@ -275,12 +275,14 @@ def cruiser(index, lo=False):
             drive(s * 1.1, -.51, 8.35, .84, lo=lo)
 
     if index == 2:
-        # Pelagos dual signature hoops — reduced ring segment count to fund aerospace details while < 30,000 tris
-        hoop_seg = 32 if lo else 52
-        vane_count = 10 if lo else 16
+        # Pelagos dual signature hoops — smoother bevelled cross-section + matte mounting collars
+        # (no exposed cyan slit through the junction), kept cleanly < 30,000 tris.
+        hoop_seg = 36 if lo else 60
+        vane_count = 10 if lo else 14
         for z, r in [(-3.9, 3.49), (4.56, 4.16)]:
-            ring(0, 0, z, r, .19, .37, jade, 1, hoop_seg)
-            ring(0, 0, z + .37, r, .036, .025, frost, LAMP, hoop_seg)
+            ring(0, 0, z, r, .18, .30, jade, 1, hoop_seg)
+            # Subtle recessed accent groove (not an unsealed bright cyan slit cutting the hull!)
+            ring(0, 0, z + .24, r + .14, .022, .018, frost, LAMP, hoop_seg)
             for j in range(vane_count):
                 a = j * 2 * pi / vane_count
                 points = []
@@ -288,16 +290,18 @@ def cruiser(index, lo=False):
                 for k in range(p_steps):
                     u = k / (p_steps - 1)
                     angle = a + u * (2 * pi / vane_count)
-                    w = .056 + .079 * math.sin(pi * u)
+                    w = .044 + .038 * math.sin(pi * u)
                     points.append([((r + .16 + w * math.cos(b)) * math.cos(angle),
                                     (r + .16 + w * math.cos(b)) * math.sin(angle),
-                                    z + .56 * math.sin(b) * (.48 + 2.5 * w) + .51 * u - .245)
+                                    z + .34 * math.sin(b) * (.55 + 1.8 * w) + .24 * u - .12)
                                    for b in np.arange(6 if lo else 8) * (2 * pi / (6 if lo else 8))])
                 v, t, _, _ = loft(np.array(points))
                 model.add(v, t, pearl if j % 4 == 0 else jade, 0 if j % 4 == 0 else 1)
             for s in (-1, 1):
+                # Dark matte ceramic mounting collar + refractory alloy pylon bracket at ring-hull junction
                 shell([(z - .84, s * .7, 0, .09, .15), (z, s * 1.94, 0, r - 1.87, .36),
                        (z + .61, s * 1.23, 0, .31, .09)], alloy, METAL, 8 if lo else 10)
+                shell([(z - .42, s * 2.02, 0, .32, .42), (z + .42, s * 2.02, 0, .32, .42)], soot, TILE, 8, .85)
     else:
         drive(0, -.28, 8.57, .84, lo=lo)
 

@@ -5785,7 +5785,7 @@ test("SKY-188: external view loads on demand, keeps the destination and recovers
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
     let requests=0;
-    await page.route("**/fleet/pelagos.skm",route=>{
+    await page.route("**/fleet/pelagos*.skm",route=>{
       requests++;
       // The first download has corrupt content. A second request gets the original model.
       return requests===1?route.fulfill({status:200,body:"unavailable"}):route.continue();
@@ -7656,8 +7656,15 @@ test("SKY-254: cinematic passage drifts by true velocity, respects zones, keeps 
     const fall = await page.evaluate(() => ({ drift: window.__passage.drift, vis: window.__passage.visualSpeed }));
     assert.ok(fall.drift[2] < -0.9, "braking drift should be -Z: " + JSON.stringify(fall.drift));
 
-    // Toggle 50 times (cinematic<->realistic and cabin<->external): zero geometry/texture leak
-    await page.waitForFunction(() => window.__passage.memory()?.geometries > 0, null, { timeout: 60000 });
+    // Toggle 50 times (cinematic<->realistic and cabin<->external): zero geometry/texture leak once loaded & warmed up
+    await page.waitForFunction(() => window.__passage.rocksReady && window.__passage.memory()?.geometries > 0, null, { timeout: 60000 });
+    await page.evaluate(async () => {
+      const wait2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      document.getElementById("cabin").click(); await wait2();
+      document.getElementById("external").click(); await wait2();
+      window.__passage.setMode("realistic"); await wait2();
+      window.__passage.setMode("cinematic"); await wait2();
+    });
     const beforeMem = await page.evaluate(() => window.__passage.memory());
     assert.ok(beforeMem && beforeMem.geometries > 0);
     for (let i = 0; i < 50; i++) {

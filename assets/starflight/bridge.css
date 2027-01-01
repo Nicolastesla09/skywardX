@@ -32,6 +32,7 @@ small {color:var(--ice)}
 #reticle {left:50%;top:49%;width:24px;height:24px;transform:translate(-50%,-50%);border:1px solid #ddfff783;
   border-radius:50%;box-shadow:0 0 2px #0006;pointer-events:none}
 #reticle:after {content:'';position:absolute;inset:10px;background:white}
+body[data-view="external"] #reticle {display:none}
 #instruments {display:flex;gap:16px;justify-content:center;left:0;right:0;bottom:calc(var(--foot) + var(--dock,48px) + 10px);pointer-events:none;color:#ebfffe;text-shadow:0 0 5px black,0 1px 2px black}
 body:not([data-view="external"]):not([data-view="clear"]) #instruments {display:none}
 footer {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 2*var(--pad));bottom:var(--foot);left:50%;transform:translateX(-50%)}
@@ -58,13 +59,16 @@ h1 {font-size:clamp(17px,2.4vw,24px);font-weight:500;margin:0}
   #readout small {font-size:10px;letter-spacing:0}
 }
 @media (max-height:500px) {
-  #radio {top:6px;width:45%;font-size:12px;padding:6px}
+  #radio {top:8px;width:min(54vw,420px);font-size:11px;padding:4px 10px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.2}
+  #radio b {margin-right:2px}
+  #answers {margin-top:0;gap:4px}
+  #answers button {min-height:28px;padding:0 8px;font-size:11px;white-space:nowrap}
   #readout {max-width:18vw}
   header {gap:6px}
   #options {margin-left:auto}
   #readout small {letter-spacing:0;font-size:9px}
   #translation,#rotation {bottom:calc(var(--foot) + 16px);width:94px}
-  #instruments {bottom:calc(var(--foot) + var(--dock,48px) + 8px)}
+  #instruments {bottom:calc(var(--foot) + var(--dock,48px) + 4px);font-size:10px}
 }
 #bearing {position:fixed;color:var(--gold);font-size:16px;pointer-events:none;text-shadow:0 1px 4px black}
 .left-handed #translation {left:auto;right:max(var(--pad),4vw)}

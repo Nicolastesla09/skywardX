@@ -1,85 +1,110 @@
 {
   "nautilus": {
+    "hq": true,
     "engines": [
       [
-        -2.1,
-        0,
-        9
+        -1.34,
+        -0.58,
+        8.75
       ],
       [
-        2.1,
-        0,
-        9
+        1.34,
+        -0.58,
+        8.75
       ],
       [
-        0,
-        -0.28,
-        8.57
+        0.0,
+        1.08,
+        8.75
       ]
     ],
     "nozzleRadius": 0.84,
-    "triangles": 15664,
-    "loTriangles": 8036
+    "triangles": 44344,
+    "loTriangles": 35560,
+    "mapRes": 512,
+    "loMapRes": 256
   },
   "mobula": {
+    "hq": true,
     "engines": [
       [
-        -4.2,
-        0,
-        9
+        -3.18,
+        -0.05,
+        8.85
       ],
       [
-        4.2,
-        0,
-        9
+        3.18,
+        -0.05,
+        8.85
       ],
       [
-        0,
-        -0.28,
-        8.57
+        0.0,
+        0.12,
+        8.65
       ]
     ],
-    "nozzleRadius": 0.84,
-    "triangles": 15888,
-    "loTriangles": 8036
+    "nozzleRadius": 0.86,
+    "triangles": 44612,
+    "loTriangles": 34740,
+    "mapRes": 512,
+    "loMapRes": 256
   },
   "pelagos": {
+    "hq": true,
     "engines": [
       [
-        -2.52,
-        0,
-        9
+        -1.38,
+        1.04,
+        9.0
       ],
       [
-        -1.1,
-        -0.51,
-        8.35
+        1.38,
+        1.04,
+        9.0
       ],
       [
-        2.52,
-        0,
-        9
+        -1.38,
+        -1.04,
+        9.0
       ],
       [
-        1.1,
-        -0.51,
-        8.35
+        1.38,
+        -1.04,
+        9.0
       ]
     ],
-    "nozzleRadius": 0.84,
-    "triangles": 21832,
-    "loTriangles": 12108
+    "nozzleRadius": 0.86,
+    "triangles": 64288,
+    "loTriangles": 47280,
+    "mapRes": 512,
+    "loMapRes": 256
   },
   "elytra": {
+    "hq": true,
     "engines": [
       [
-        0,
-        0,
-        7.75
+        0.0,
+        0.08,
+        7.85
       ]
     ],
-    "nozzleRadius": 1.16,
-    "triangles": 7724,
-    "loTriangles": 4588
+    "nozzleRadius": 1.08,
+    "triangles": 19896,
+    "loTriangles": 16720,
+    "mapRes": 512,
+    "loMapRes": 256,
+    "omsEngines": [
+      [
+        -1.28,
+        0.32,
+        6.28
+      ],
+      [
+        1.28,
+        0.32,
+        6.28
+      ]
+    ],
+    "omsRadius": 0.32
   }
 }

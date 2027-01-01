@@ -114,18 +114,30 @@ export function chaseRotation(){
   };
 }
 
-export async function loadHull(id){
+export async function loadHull(id,{low}={}){
   await import("../craft-models.js");
   const {parse,unpack}=window.SkyCraftFiles;
-  const [model,rig]=await Promise.all([id+".skm","rig.json"].map(async name=>{
-    const res=await fetch("./assets/starflight/fleet/"+name);
-    if(!res.ok)throw new Error("Missing "+name);
-    return name.endsWith(".json")?(await res.json())[id]:await unpack(await res.arrayBuffer());
+  const wantLo=low!=null?Boolean(low):(typeof matchMedia==="function"&&(matchMedia("(pointer: coarse)").matches||matchMedia("(max-width: 639.98px)").matches));
+  const [model,rig]=await Promise.all(["hull","rig.json"].map(async slot=>{
+    if(slot==="rig.json"){
+      const res=await fetch("./assets/starflight/fleet/rig.json");
+      if(!res.ok)throw new Error("Missing rig.json");
+      return (await res.json())[id];
+    }
+    if(wantLo){
+      try{
+        const loRes=await fetch("./assets/starflight/fleet/"+id+"-lo.skm");
+        if(loRes.ok)return await unpack(await loRes.arrayBuffer());
+      }catch(_){/* fallback to desktop hull */}
+    }
+    const res=await fetch("./assets/starflight/fleet/"+id+".skm");
+    if(!res.ok)throw new Error("Missing "+id+".skm");
+    return await unpack(await res.arrayBuffer());
   }));
   const [mesh]=parse(model,{vertexColors:true}).prims;
   const geo=new T.BufferGeometry();
-  for (const [id,size] of [["position",3],["normal",3],["uv",2],["color",4]]) {
-    geo.setAttribute(id,new T.BufferAttribute(mesh[id],size));
+  for (const [k,size] of [["position",3],["normal",3],["uv",2],["color",4]]) {
+    geo.setAttribute(k,new T.BufferAttribute(mesh[k],size));
   }
   geo.setIndex(new T.BufferAttribute(mesh.index,1));
 
@@ -171,19 +183,53 @@ export async function exterior(id, matId){
         vec3 reflected=vec3(.16,.38,.72)*smoothstep(-.3,.3,R.y)+vec3(.26,.22,.16)*pow(max(0.,dot(R,sun)),14.);
         float seam=abs(p.y);
         float occlusion=(1.-smoothstep(.65,1.32,seam))*smoothstep(1.2,5.,p.z);
-        float cavity=clamp(dot(paint,vec3(.333))*1.45,.32,1.08);
-        vec3 pf=abs(fract(vec3(p.x*1.1,p.y*1.1,p.z*.8))-.5);
-        float panelAO=1.-smoothstep(.46,.495,max(pf.x,pf.z))*.2;
-        vec3 baseCol=pow(max(matTint,vec3(.001)),vec3(2.2))*cavity;
-        if(kind>.5&&kind<1.5)baseCol*=0.44;
-        if(kind>1.5&&kind<3.)baseCol=pow(max(matAccent,vec3(.001)),vec3(2.2))*cavity;
-        vec3 c=mix(baseCol*(.26+direct*.96),shellLight(p,paint,kind,grazing,direct),matNacre);
-        c*=(bounce+light*.92)*(.9-.26*occlusion)*panelAO;
-        c+=vec3(.03,.18,.38)*power*smoothstep(5.,6.9,p.z)*exp(-seam*seam);
-        c+=reflected*grazing*mix(.28,.65,matMetal)+light*glint*.22;
-        if(abs(kind-20.)<.4) c=reflected*(.36+grazing*1.2)+light*glint*1.6;
-        if(abs(kind-21.)<.4) c=vec3(.2,.62,1.6)*(.55+3.*power);
-        if(abs(kind-22.)<.4) c=paint*2.4;
+        float cavity=clamp(dot(paint,vec3(.333))*1.45,.28,1.08);
+        // Irregular staggered aerospace panel seams (non-uniform chord lengths along Z)
+        float rowId=floor(p.z*.42+sin(p.x*1.7)*.18);
+        float zOff=fract(sin(rowId*12.9898)*43.5453)*.65;
+        vec2 p1=abs(fract(vec2(p.x*.95+zOff,p.z*.55+zOff*.35))-.5);
+        vec2 p2=abs(fract(vec2(p.x*2.1,p.z*1.35))-.5);
+        float seamLine=max(smoothstep(.468,.496,max(p1.x,p1.y)),smoothstep(.482,.498,max(p2.x,p2.y))*.55);
+        float panelAO=1.-seamLine*.28;
+        float tileVar=.92+.14*fract(sin(dot(floor(vec2(p.x*.95+zOff,p.z*.55)),vec2(12.9898,78.233)))*43758.5453);
+        vec3 baseCol=pow(max(matTint,vec3(.001)),vec3(2.2))*cavity*tileVar;
+        float effMetal=matMetal;
+        float effRough=matRough;
+        if(kind>.5&&kind<1.5){
+          // Class 1: flexible dark membrane / bellows (satin dielectric, distinct from armor plates)
+          baseCol*=0.36; effMetal=min(matMetal,.18); effRough=max(matRough,.58);
+        }
+        if(kind>1.5&&kind<3.){
+          // Class 2: metallic accent alloy ridges
+          baseCol=pow(max(matAccent,vec3(.001)),vec3(2.2))*cavity;
+          effMetal=max(matMetal,.82); effRough=min(matRough,.24);
+        }
+        // Aft thermal scorch / heat tint transition near engine cowlings
+        float heat=smoothstep(5.2,8.8,p.z);
+        vec3 heatTint=mix(vec3(1.),vec3(.78,.72,.84),heat*.55);
+        vec3 c=mix(baseCol*(.22+direct*.98),shellLight(p,paint,kind,grazing,direct),matNacre);
+        c*=heatTint*(bounce+light*.92)*(.92-.24*occlusion)*panelAO;
+        c+=vec3(.03,.18,.38)*power*smoothstep(5.,7.4,p.z)*exp(-seam*seam);
+        float locShin=mix(24.,170.,1.-effRough);
+        float locGlint=pow(max(0.,dot(N,H)),kind>19.?160.:locShin)*mix(.28,1.35,effMetal);
+        c+=reflected*grazing*mix(.22,.72,effMetal)+light*locGlint*.24;
+        if(abs(kind-20.)<.4) c=reflected*(.38+grazing*1.35)+light*glint*1.8+vec3(.015,.045,.08);
+        if(abs(kind-21.)<.4) c=vec3(.20,.64,1.65)*(.38+2.8*power);
+        if(abs(kind-22.)<.4) c=paint*2.5;
+        if(abs(kind-23.)<.4){
+          // Class 23: bare brushed refractory alloy (RCS pods, docking collar, antennas, nozzle lip)
+          vec3 bare=vec3(.64,.68,.73)*cavity*mix(vec3(1.),vec3(.92,.72,.58),heat*.75);
+          vec3 bBlue=mix(bare,vec3(.42,.48,.68),smoothstep(6.8,8.9,p.z)*.35);
+          c=(bBlue*(.22+direct*1.05)*light+reflected*(.35+grazing*.95)+light*pow(max(0.,dot(N,H)),120.)*1.05)*panelAO;
+        }
+        if(abs(kind-24.)<.4){
+          // Class 24: matte dark ceramic/carbon heat-shield tiles (belly, gear bays, nozzle shroud)
+          vec2 tUv=abs(fract(vec2(p.x*3.4,p.z*2.8))-.5);
+          float tSeam=smoothstep(.44,.495,max(tUv.x,tUv.y));
+          float tVar=.84+.32*fract(sin(dot(floor(vec2(p.x*3.4,p.z*2.8)),vec2(39.346,11.135)))*43758.5);
+          vec3 tileCol=vec3(.024,.026,.032)*tVar*(1.-tSeam*.45);
+          c=tileCol*(.18+direct*.92)*light+reflected*grazing*.12;
+        }
         c=c*(1.+c*.45)/(1.+c);
         gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.4545)),1.);
       }`

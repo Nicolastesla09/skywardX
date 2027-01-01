@@ -18,7 +18,8 @@
       ]
     ],
     "nozzleRadius": 0.84,
-    "triangles": 19432
+    "triangles": 15664,
+    "loTriangles": 8036
   },
   "mobula": {
     "engines": [
@@ -39,7 +40,8 @@
       ]
     ],
     "nozzleRadius": 0.84,
-    "triangles": 19880
+    "triangles": 15888,
+    "loTriangles": 8036
   },
   "pelagos": {
     "engines": [
@@ -65,7 +67,8 @@
       ]
     ],
     "nozzleRadius": 0.84,
-    "triangles": 29552
+    "triangles": 21512,
+    "loTriangles": 11724
   },
   "elytra": {
     "engines": [
@@ -76,6 +79,7 @@
       ]
     ],
     "nozzleRadius": 1.16,
-    "triangles": 7216
+    "triangles": 7724,
+    "loTriangles": 4588
   }
 }

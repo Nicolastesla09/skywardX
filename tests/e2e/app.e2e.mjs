@@ -5152,6 +5152,29 @@ for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) test("SKY-176: the f
   } finally { await browser.close(); await srv.close(); }
 });
 
+test("SKY-248: overview uses a labelled point and the close camera sees a metre-scale hull", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 773, height: 337 }, reducedMotion: "reduce", locale: "en-US" });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+    await page.goto(new URL("lab.html?low&exp=orbit&world=earth&lang=en", srv.url).href);
+    await page.waitForFunction(() => window.LAB?.S.ready === "orbit" && LAB.S.set.labels.length, null, { timeout: 120000 });
+    assert.equal(await page.locator("#tags span").first().textContent(), "Elytra");
+    await page.locator("#ctl").getByRole("button", { name: "Track ship", exact: true }).first().click();
+    await page.waitForFunction(() => LAB.S.set.foreground);
+    const size = await page.evaluate(() => {
+      const f = LAB.S.set.foreground, box = new THREE.Box3().setFromObject(f.scene);
+      return [box.getSize(new THREE.Vector3()).x, f.camera.position.length()];
+    });
+    assert.ok(Math.abs(size[0] - 48) < .01 && Math.abs(size[1] - 124.8) < .01, JSON.stringify(size));
+    await page.locator("#ctl").getByRole("button", { name: "Overview", exact: true }).first().click();
+    await page.waitForFunction(() => !LAB.S.set.foreground && LAB.S.set.labels.length);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 /* SKY-250: the black hole scene: every preset and body runs without a shader fault, and the same moment of the film gives
    the same state whichever way it was reached. */
 test("SKY-250: every hole, body and preset runs; scrubbing gives the same state both ways", { skip, timeout: 600000 }, async () => {

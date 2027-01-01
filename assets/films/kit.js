@@ -193,6 +193,11 @@
         if (gather && still) { const i = n % N; pe[8] += ((halton(i + 1, 2) - 0.5) * 0.9) / this.W; pe[9] += ((halton(i + 1, 3) - 0.5) * 0.9) / this.H; }
         if (S.gas && S.gas.on) S.gas.draw(r, c, this.gas, t);
         r.setRenderTarget(this.hdr); r.clear(); r.render(S.back, c); if (S.gas && S.gas.on) r.render(S.gas.over, this.flat); if (S.front) r.render(S.front, c);
+        // Objects within metres of the lens need a separate depth range from a planet.
+        if (S.foreground) {
+          r.clearDepth();
+          r.render(S.foreground.scene, S.foreground.camera);
+        }
         pe[8] = ox; pe[9] = oy;
         let pic = this.hdr;
         if (gather) {

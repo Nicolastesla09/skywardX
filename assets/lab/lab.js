@@ -485,10 +485,15 @@
       const l = list[i];
       if (!l) { e.hidden = true; return; }
       tmp.copy(l[0]); tmp.y += l[1]; tmp.project(cam3.cam);
-      const x = (tmp.x * 0.5 + 0.5) * innerWidth, y0 = (0.5 - tmp.y * 0.5) * innerHeight;
-      let y = y0;
-      const ok = tmp.z < 1 && x > 30 && x < innerWidth - 40 && y > (full ? 30 : 62)
+      let x = (tmp.x * 0.5 + 0.5) * innerWidth, y = (0.5 - tmp.y * 0.5) * innerHeight;
+      const fits = (x, y) => tmp.z < 1 && x > 30 && x < innerWidth - 40 && y > (full ? 30 : 62) && y < innerHeight
         && !covers.some((b) => x > b.left - 44 && x < b.right + 20 && y > b.top - 8 && y < b.bottom + 28);
+      if (l[3] === false && !fits(x, y)) {
+        // On short screens the HUD can occupy the space above the orbit marker.
+        const offset = [[0, 42], [56, 18], [-56, 18], [0, 66]].find(([dx, dy]) => fits(x + dx, y + dy));
+        if (offset) { x += offset[0]; y += offset[1]; }
+      }
+      const ok = fits(x, y);
       e.hidden = !ok;
       if (ok) {
         while (used.some((u) => Math.abs(u[0] - x) < 160 && Math.abs(u[1] - y) < 26)) y -= 26;
@@ -845,6 +850,7 @@
     aim = null;
     if (S.set && S.set.drag && pts.size === 1) {
       for (const l of S.set.labels) {
+        if (l[3] === false) continue; // information only, no aiming handle
         tmp.copy(l[0]).project(cam3.cam);
         if (Math.hypot((tmp.x * 0.5 + 0.5) * innerWidth - e.clientX, (0.5 - tmp.y * 0.5) * innerHeight - e.clientY) < 46) aim = e.pointerId;
       }
@@ -1004,7 +1010,10 @@
   requestAnimationFrame(loop);
   open(Q.get("exp") || "drop", (s) => {
     const st = s.state, w = Q.get("world");
-    if (w && "world" in st && window.LabPhysics.WORLDS[w] && s.controls()[0].options.some((o) => o[0] === w)) s.controls()[0].set(w);
+    if (w && "world" in st && window.LabPhysics.WORLDS[w]) {
+      const world = s.controls().find(c => c.options?.some(o => o[0] === w));
+      world?.set(w);
+    }
     if (Q.get("hole") && "hole" in st && s.controls()[0].options.some((o) => o[0] === Q.get("hole"))) s.controls()[0].set(Q.get("hole"));
   });
 })();

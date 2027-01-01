@@ -149,3 +149,30 @@ test("SKY-221: Basic/Pro mode toggle syncs header, settings, and lab pills with 
   assert.match(sw, /assets\/lab\/fleet-catalog\.js/);
   assert.match(sw, /assets\/lab\/orbit-pip\.js/);
 });
+
+test("SKY-248: the limb is 21 degrees below horizontal at 456 km over Earth", () => {
+  const view = Pip.flightView(1, 5, 6371000, 1 + 456 / 6371, 48, 16 / 9);
+  assert.ok(Math.abs(view.dip * 180 / Math.PI - 21.06) < .02);
+  assert.ok(Math.abs(view.distanceM - 124.8) < 1e-8);
+  assert.equal(view.centre, 1);
+});
+
+test("SKY-248: the camera centres the ship first and approaches in physical units on four worlds", () => {
+  for (const radius of [6371000, 1737400, 3389500, 69911000]) {
+    for (const ship of Cat.SHIPS) {
+      const pose = t => Pip.flightView(t, 6, radius, 1 + 400000 / radius, ship.lengthM, .5);
+      assert.equal(pose(0).distance, 6);
+      assert.equal(pose(0).centre, 0);
+      assert.equal(pose(1 / 3).centre, 1);
+      assert.equal(pose(1 / 3).distance, 6);
+      let last = Infinity;
+      for (let i = 0; i <= 100; ++i) {
+        const { distanceM, dip } = pose(i / 100);
+        assert.ok(distanceM <= last && distanceM > 0);
+        assert.ok(Math.abs(Math.cos(dip) - radius / (radius + 400000)) < 1e-12);
+        last = distanceM;
+      }
+      assert.ok(Math.abs(last / ship.lengthM - 5.2) < 1e-8);
+    }
+  }
+});

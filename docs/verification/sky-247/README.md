@@ -23,3 +23,5 @@ Số mảnh đang vẽ nhỏ hơn số đã tải vì mảnh con thay mảnh cha
 Trong cùng lượt thử, chọn Nhảy, Quỹ đạo thấp, Mở bảng, Tới miệng hố Copernicus rồi Chia sẻ. Hai ảnh `crater.jpg` và `crater-view.jpg` ghi lại bảng mở và bảng thu gọn. Cả hai màn hình trong khoang hiện 100 km. Tàu tiếp tục di chuyển trong khi chụp.
 
 Trình duyệt giả lập dịch vụ chia sẻ của thiết bị và tên miền xuất bản. Mở đường dẫn trả về trên máy chủ thử trong phiên mới, giữ nguyên bốn trường của liên kết. Phiên nhận ghi nhận cùng mốc thời gian, cùng góc quỹ đạo (0,14845643 vòng), đúng tên Copernicus và độ cao 100 km. Hai bản lưu có sẵn của người nhận đều không thay đổi. Chưa thử hộp thoại chia sẻ gốc trên điện thoại.
+
+Ảnh `recipient.jpg` chụp khi địa hình đã tải đủ trong phiên nhận. Đây là chế độ xem cố định, không có bảng điều khiển chuyến đi.

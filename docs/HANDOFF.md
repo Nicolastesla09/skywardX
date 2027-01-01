@@ -1,11 +1,26 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-## Kiểm tra tiếp trên nhánh làm việc
+## Bàn giao ngày 01/01/2027 · nhánh `ccr-ecab452b-iac2fb`
 
-- SKY-247 đo tại 1366 × 768 bằng SwiftShader trên máy hai CPU. Với nhánh cũ hơn, đến giây 310 từ khi yêu cầu xuống thấp, hai mảnh vừa tải xong nhưng chưa vẽ. Với giới hạn khung hình mới, vẽ được mảnh đầu ở giây 134. Tải máy hai lượt khác nhau. Chưa kết luận về thời gian tải đủ. Xem `assets/starflight/ground.mjs` và `assets/starflight/frame-budget.mjs`. Không thay đổi giới hạn 300 giây.
-- SKY-246 (`470ccb5`) chia sẻ bản đồ và quỹ đạo. Xem `docs/ADR-007-scene-links.md`. Liên kết Mặt Trăng ở 100 km đã qua bài kiểm tra không thay đổi hai bản lưu trong trình duyệt. Đã kiểm tra thẻ M31 bằng cách bấm nút chia sẻ, sao chép và mở bằng phiên mới với `node --test --test-name-pattern="SKY-246: a fresh" tests/e2e/app.e2e.mjs`.
-- SKY-251 (`57fd147`) đổi mục chọn cảnh thành “Trên tàu”, giữ nút “Bay xuyên qua”. Nhãn thanh trượt và tiêu đề dùng cùng điều kiện xác định phía, cập nhật ngay khi qua hai cửa. Chạy riêng `node --test --test-name-pattern="SKY-251: .*1366x768" tests/e2e/app.e2e.mjs` với Chromium và SwiftShader đã qua sau 200 giây. Chưa chốt phần hình ảnh lỗ giun.
-- Bàn giao bên dưới là lịch sử trước lượt kiểm tra này.
+Chủ dự án yêu cầu đưa lên `main` khi xong hết. Chưa đủ điều kiện. Các phần từ “Tiến độ sau khi tiếp nhận” trở xuống là lịch sử, gồm cả những nhận định đã được thay thế.
+
+### Đã kiểm tra
+
+- SKY-243 (`a8ddf18`) tăng sáng trong khoang khi không có nắng và giảm phản chiếu trên kính. Cần kiểm tra lại chân tấm che và viền màn hình.
+- SKY-244 (`9157bde`, `1375491`) phóng đầu và cuối đường bay. Khi hạ thấp, hai màn hình lấy độ cao từ bảng quỹ đạo. Ảnh `docs/verification/sky-247/crater-view.jpg` cho thấy cả hai ghi 100 km.
+- SKY-246 (`470ccb5`) chia sẻ bản đồ và quỹ đạo, xem ADR-007. Đã kiểm tra Sao Mộc, thẻ M31 rồi mở lại trong phiên mới và quỹ đạo Mặt Trăng có bản lưu từ trước.
+- SKY-247 (`ffd1577`, `2f27e66`, `70396f5`) giảm tải khi khung hình liên tục quá chậm, xử lý tối đa bốn mảnh trong 2 ms và nhường thời gian khi đợi giải mã. Thử riêng 1366 × 768 từ gần Mặt Trăng, vẽ mảnh đầu sau 3,2 giây, tải đủ sau 123,3 giây. Giữ hạn 300 giây. Đây là lần đo riêng trên SwiftShader, chưa chạy hết SKY-240. Xem phương pháp trong `docs/verification/sky-247`.
+- SKY-247 cũng thêm gợi ý cho lần đầu mở từ nút Tàu bay khi chưa có đích. Chromium 384 × 677 đã mở bản đồ, nhảy tới Mặt Trăng, xuống quỹ đạo và chọn Copernicus. Liên kết từ nút Chia sẻ mở đúng góc, thời gian và độ cao trên phiên nhận. Không thay đổi hai bản lưu của phiên nhận. Dùng máy chủ cục bộ và giả lập dịch vụ chia sẻ.
+- SKY-248 (`438890f`) xem ADR-008 và ảnh trong `docs/verification/sky-248`. Đã kiểm tra cả hai góc nhìn và nhãn ở 773 × 337. Cần kiểm tra thêm đoạn chuyển cảnh từ Điểm Nemo, góc nhìn thật trên các hành tinh còn lại và các tàu lớn.
+- SKY-249 (`311a4ef`) 20 biểu tượng dùng chung. Đã kiểm tra 13 mục trong menu tiếng Việt ở 384 × 817.
+- SKY-251 (`57fd147`, `bd42c24`) phân biệt nút Trên tàu và Bay xuyên qua. Nhãn đổi phía khi qua cửa. Tinh chỉnh màu sơ đồ, kích cỡ dọc và khử răng cưa ở viền. Bài 1366 × 768 chạy riêng đã qua trước lượt chỉnh màu. Ảnh sơ đồ và viền mới ở 384 × 677 trong `docs/verification/sky-251`.
+
+### Xác minh và việc tiếp theo
+
+- `node --test --test-concurrency=2 tests/*.test.mjs worker/test/*.test.mjs mobile/subscription.test.mjs` qua 1.155 bài, sau đó chạy lại nhóm 106 bài liên quan sau chỉnh tên địa danh. Không cộng hai số này. Đã chạy lại dựng gói, lint chuyện kể, kiểm tra địa điểm, build trang, test và build mobile. Thiếu `SKYWARD_API_ORIGIN` khi dựng cục bộ nên chưa kiểm tra đăng nhập và phản hồi.
+- Chạy tiếp `node --test --test-name-pattern="SKY-240: down" tests/e2e/app.e2e.mjs` trên Chromium có WebGL2, riêng với các bài dựng hình khác. Xem `assets/starflight/orbit.mjs:112` và `assets/starflight/flyover.mjs:149` nếu tên miệng hố khác vị trí. Kiểm tra cả bộ trình duyệt, đặc biệt danh sách cũ bên dưới. Chưa biết số lỗi còn lại trên bản này.
+- SKY-250 còn thiếu bộ dữ liệu khí SPH trong `assets/films/data/hd/tide-*`. Công cụ `tools/films/bake-tide.py` có trong repo, phần hiển thị `assets/lab/tide.js:221` vẫn dùng cách vẽ khí hiện tại. SKY-251 còn bầu trời xa và xem chuyển động liên tiếp. SKY-245 cần xem dải khung hình bước nhảy. Cần lượt đánh giá hình ảnh cuối và thử thiết bị Android thật.
+- Khi đủ điều kiện, lấy lại `origin/main` để giữ dữ liệu cập nhật tự động, kiểm tra trên bản gộp trước khi đưa lên trang thật. Không đẩy đè.
 
 ## Tiến độ sau khi tiếp nhận `21cb6e5` trên `ccr-ecab452b-iac2fb`
 

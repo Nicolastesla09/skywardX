@@ -38,19 +38,41 @@ test("Nemo: mission budgets and travel times respect distance and time dilation"
   assert.equal(recommend(21000),fleet[2]);
   assert.throws(()=>recommend(-1));
 });
-test("Nemo: four distinct Blender meshes have paint, engine sockets and finite bounds",async()=>{
+import {statSync} from "node:fs";
+test("Nemo: four distinct HQ Blender meshes have UVs, baked PBR maps, dark throats, and meet budgets",async()=>{
   const files=require("../assets/craft-models.js");
   const rigs=require("../assets/starflight/fleet/rig.json");
   const counts=new Set();
   for(const id of [...fleet.map(v=>v.id),"elytra"]){
-    const buf=readFileSync(new URL("../assets/starflight/fleet/"+id+".skm",import.meta.url));
+    const skmPath=new URL("../assets/starflight/fleet/"+id+".skm",import.meta.url);
+    const loPath=new URL("../assets/starflight/fleet/"+id+"-lo.skm",import.meta.url);
+    const buf=readFileSync(skmPath);
     const data=await files.unpack(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength));
     const g=files.parse(data,{vertexColors:true});
     const {position,color,uv}=g.prims[0];
     assert.equal(position.length/3,color.length/4);
-    assert.ok(uv.includes(21)&&position.every(Number.isFinite));
+    assert.ok(position.every(Number.isFinite));
+    // Real normalized [0,1] UVs + material class IDs in COLOR_0.a including refractory engine throat (8)
+    assert.ok(uv.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+    let hasThroat=false, hasAlloy=false;
+    for(let i=3;i<color.length;i+=4){
+      const cid=Math.round(color[i]*255);
+      if(cid===8)hasThroat=true;
+      if(cid===4)hasAlloy=true;
+    }
+    assert.ok(hasThroat&&hasAlloy,id+" must tag engine throat (8) and refractory alloy (4)");
     assert.equal(g.triangles,rigs[id].triangles);
-    assert.ok(rigs[id].engines.length>=1 && g.triangles<30000);
+    assert.equal(rigs[id].hq,true);
+    assert.ok(rigs[id].engines.length>=1 && g.triangles<300000);
+    assert.ok(rigs[id].loTriangles>0 && rigs[id].loTriangles<60000);
+    // Verify baked maps exist & fit desktop (<12 MB) and mobile (<3 MB) budgets
+    let hiBytes=statSync(skmPath).size, loBytes=statSync(loPath).size;
+    for(const kind of ["nm","ao","rm"]){
+      hiBytes+=statSync(new URL(`../assets/starflight/fleet/${id}-${kind}.webp`,import.meta.url)).size;
+      loBytes+=statSync(new URL(`../assets/starflight/fleet/${id}-${kind}-lo.webp`,import.meta.url)).size;
+    }
+    assert.ok(hiBytes<12_000_000,id+" desktop bytes exceed 12 MB: "+hiBytes);
+    assert.ok(loBytes<3_000_000,id+" mobile bytes exceed 3 MB: "+loBytes);
     counts.add(g.triangles);
   }
   assert.equal(counts.size,4);

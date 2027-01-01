@@ -1,8 +1,10 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-## Bàn giao ngày 02/01/2027 · nhánh `feat/sky-257-258-nebula-panel` (`SKY-258` + `SKY-257`)
+## Bàn giao ngày 02/01/2027 · Đã gộp đủ vào `main` (`SKY-255`, `SKY-256`, `SKY-257`, `SKY-258`)
 
-**TUYỆT ĐỐI KHÔNG đẩy hay gộp vào `main`** (`origin/main` giữ nguyên `9327a83`). Chỉ đẩy `feat/sky-257-258-nebula-panel`.
+Cả hai nhánh `feat/sky-255-256-quality` (`427081a`) và `feat/sky-257-258-nebula-panel` (`68c2404`) đã được gộp sạch vào `main` theo yêu cầu của chủ dự án (`assets/packs.json` dựng lại đầy đủ cả PBR hạm đội lẫn khối tinh vân `SVL1`).
+
+## Chi tiết `feat/sky-257-258-nebula-panel` (`SKY-258` + `SKY-257`)
 
 ### 1. `SKY-258` — Phóng to / thu nhỏ hộp thoại hồ sơ (commit `07e21cd`)
 - **Tệp sửa:** `app/ui/panel-drag.js`, `assets/panel-drag.css`, `index.html`, `tests/panel-drag.test.mjs`, `docs/verification/sky-258/`.
@@ -55,6 +57,40 @@
   - Chưa test trên **điện thoại vật lý** (FPS, nhiệt, cảm ứng, bộ nhớ VRAM khi tải `-lo.vol`).
   - Chưa chạy lại `cd mobile && npm test && npm run build` trong worktree mới vì `mobile/node_modules` chưa được cài đặt cục bộ tại worktree này.
   - Chưa chụp kiểm chứng trực tiếp tinh vân SVL1 trong luồng bay thật của `starflight.html` (chỉ kiểm chứng offline `capture-sky257.mjs` và live `nebula.html` ở 4 cỡ màn hình).
+## Chi tiết `feat/sky-255-256-quality` (`SKY-255` + `SKY-256`)
+
+### Chuỗi commit trên `feat/sky-255-256-quality`
+- `d2f51ce` — **SKY-255**: làm gọn bảng `#cockpit-route-sheet` ("Chọn điểm đến" / "Xác nhận chuyến bay") với CSS/JS tách riêng (`assets/cockpit-route-sheet.css`, `assets/cockpit-route-sheet.js`), thêm vào `sw.js`, test `tests/sky-255-route-sheet.test.mjs` (**2/2 qua**). Mặc định chỉ có tiêu đề/đóng, dòng Từ/Tới + Đổi, 2 gợi ý (`Mặt Trăng`, `Sao Hỏa`), 1 dòng gọn `"9,55 AU · Ánh sáng 79 phút · Voyager 3 năm"` (bỏ `"79,4m"`, bỏ `"Dự kiến tắt"`), `"Tùy chọn thêm"` thu gọn, `🚀 Du hành` + `Chỉ chọn`, và liên kết `"Bay tàu không gian →"`. Chữ `>=13px`, vùng chạm `>=44px`, **không cuộn ngang/dọc ở `384×677`** (`scrollH = clientH = 560`), hỗ trợ đầy đủ VI/EN và chế độ đêm đỏ (`night-vision`). Ảnh trước/sau: `docs/verification/sky-255/`.
+- Commit kế tiếp — **SKY-256**: dựng lại hoàn toàn 4 con tàu nhìn từ ngoài trong **Blender 5.3.1** (`tools/models/starflight/fleet_hq_parts.py`, `tools/models/starflight/fleet_hq.py`) dựa trên tài liệu công khai NASA/ESA (Orion/ESM, ISS HRS/PVTCS, gạch nhiệt TPS, ống xả RS-25; ghi nguồn tại `assets/starflight/CREDITS.md`), không vá công thức `fleet.py` cũ, không logo hãng thật.
+  - **Định dạng & ngân sách mới** (`assets/starflight/fleet/`, gzipped GLB `.skm` đủ UV `[0,1]`, mã lớp vật liệu `0..9` trong `COLOR_0.a`, kèm 3 bản đồ WebP nướng BVH: `-nm.webp`, `-ao.webp`, `-rm.webp` và bản `-lo` cho điện thoại):
+    - `pelagos`: desktop **64.288 tam giác / 1,54 MB** (< 300k / 12 MB) | mobile **47.280 / 1,07 MB** (< 60k / 3 MB).
+    - `nautilus`: desktop **44.344 / 1,13 MB** | mobile **35.560 / 0,82 MB**.
+    - `mobula`: desktop **44.612 / 1,15 MB** | mobile **34.740 / 0,81 MB**.
+    - `elytra`: desktop **19.896 / 0,65 MB** | mobile **16.720 / 0,47 MB** (có thêm `omsEngines` trong `rig.json`).
+  - **Dựng hình & hiển thị (`exterior.mjs`, `fleet-catalog.js`, `bridge.css`):** Shader GGX PBR, lấy mẫu normal/AO/roughness/heat, ánh phản chiếu bầu trời + ánh hắt hành tinh mặt tối, ACES filmic, specular AA `1.15`, họng ống xả rỗng tối sâu khi nghỉ (không còn đĩa xanh phẳng), luồng phụt chân không nở ra khi đẩy kèm đường cong ga mũ và Mach-shock, MLI vàng Kapton nhăn đa tầng hữu cơ, gạch TPS đen nhám, 5 vật liệu chọn sẵn (`titanium`, `steel`, `carbon`, `ceramic`, `akasha` xà cừ Fresnel), ống kính telephoto `36°` cân khung hình `384×677` / `773×337` / `1366×768` / `1871×897`, ẩn `#reticle` khi xem ngoài tàu, rút gọn `#radio` trên màn ngang thấp `<500px` (`white-space:nowrap`).
+  - Cập nhật `tests/nemo.test.mjs` khớp hợp đồng UV/maps/ngân sách mới (giữ nguyên toàn bộ test), cập nhật `assets/packs.json`.
+
+### Kiểm chứng thực tế trên phần cứng
+- **WebGL2 GPU xác nhận:** `ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002584) Direct3D11 vs_5_0 ps_5_0, D3D11)` (không phải SwiftShader).
+- **Hiệu năng riêng lớp tàu `pelagos` ở `1366×768` (RTX 3050, 120 khung):** v1 `1,696 ms` (~590 fps), v2 `2,956 ms` (~338 fps), v3 **`3,390 ms` (~295 fps)**, **0 lỗi WebGL (`ERRORS: 0`)**.
+- **Quy trình kiểm duyệt:**
+  1. Duyệt 8 góc đất sét (`clay-<id>-*.png`) + cận cảnh lòng ống xả trước khi nướng bản đồ (phát hiện và sửa nắp phẳng bịt miệng ống xả, khớp vòng rời, xuyên giằng tản nhiệt, vách tròn thừa dưới bụng `elytra`, thanh chéo thừa `mobula`).
+  2. **Critic Pass #1** (agent phụ mới): trung bình thấp hơn chuẩn 8/10 → đã sửa toàn bộ 5 nhóm lỗi chính (lửa + đường cong ga, MLI hết sọc, vách sau 48 cạnh + ống dẫn, `elytra` vách nâng dẹt + `omsEngines`, `mobula` nacelle + cánh dihedral, tách 5 vật liệu, khung hình `773×337`).
+  3. **Critic Pass #2** (agent phụ mới, blind v2): điểm trung bình **5,57 / 10** (`live-starflight-1366x768.png` và `1871x897.png` cao nhất **7,5 / 10**, **0/15 ≥ 8/10**). Đã tiếp tục **Pass #3** sửa các lỗi cụ thể: bỏ vết cắt "hàm cá mập" dưới cằm `mobula`, đưa kính lái `elytra` nhô rõ khỏi mặt dốc, làm dày kiềng 3 chân chảo ăng-ten, sửa dấu `pitch` cho `Top 3/4`, đổi `5mats` sang góc trước 3/4 để thấy toàn thân đổi vật liệu, làm dịu rìa lửa lông vũ & bỏ quả cầu trắng miệng ống xả, thêm độ sâu lòng ống xả nghỉ, sửa wrap nút `Show map` ở `773×337`.
+- **Verification Gate (`AGENTS.md` §7):**
+  - `worker/test/account.test.mjs`: **24/24 qua**.
+  - `mobile/subscription.test.mjs`: **10/10 qua**.
+  - `tests/*.test.mjs`: **1.092 / 1.094 qua** (2 lỗi duy nhất đều có sẵn từ baseline trước khi sửa: CRLF Windows trên `cfd-checks.json` & regex `\n` trên `_headers` trong `tests/packs.test.mjs`).
+  - `tools/lint_stories.js`: `lint ok`; `tools/check_location_data.js`: `OK`; `tools/build-site.mjs`: exit 0.
+  - `mobile`: `npm.cmd test` **10/10 qua**, `npm.cmd run build` exit 0 (cảnh báo `SKYWARD_API_ORIGIN is not set`).
+
+### Chỗ còn yếu & chưa kiểm tra được (trung thực)
+- **Điểm chuyên gia:** Sau Pass #3 mình đã tự kiểm lại các ảnh v3 chính nhưng **chưa chạy thêm Critic Pass #3**; bản v2 bị Critic Pass #2 chấm trung bình **5,57/10** (0/15 ảnh ≥ 8/10) nên vẫn chưa đạt mức CGI điện ảnh/NASA photorealistic:
+  - `pbr-elytra-zoom.png` (92% thrust): lòng ống xả chính còn hơi sáng trắng đều khi nhìn chéo vào vì dải `smoothstep(8.7, 6.85, vP.z)` chưa chuẩn hóa theo chiều dài riêng của `elytra` (`z_exit = 7.85`).
+  - Nắp bụng TPS của `elytra` và sườn cong `mobula`/`nautilus` vẫn dùng ghép khối hình học cứng, chưa có chi tiết đường ống/bơm/piston vi mô như phim Hollywood.
+  - Ở `773×337` và `384×677` live, giao diện HUD và `ASTRA` vẫn chiếm nhiều diện tích dọc, chevron mũi tên vàng đôi khi nằm sát thân tàu, và cánh tản nhiệt nhìn gần cạnh vẫn hơi răng cưa.
+  - `pbr-pelagos-zoom.png` / `strip-pelagos-24frames.png`: lúc cháy 92–100% luồng phụt còn hơi đều tay, chưa có nhiễu hạt khí động phức tạp.
+- **Chưa kiểm tra được:** Chưa test trên **điện thoại vật lý** (FPS, nhiệt, cảm ứng, pin); chưa chạy lại trọn bộ 164 E2E `app.e2e.mjs` (đã test toàn bộ unit test + build + kiểm tra `starflight.html` 4 cỡ + `lab.html` trực tiếp); chưa chụp riêng màn phóng Point Nemo đang chạy (chỉ xác minh `lab.html` load sạch và `fleet-catalog.js` tương thích).
 
 ## Bàn giao ngày 01/01/2027 · nhánh `feat/sky-253-254-flight-view` (Hoàn tất Gói A → F)
 

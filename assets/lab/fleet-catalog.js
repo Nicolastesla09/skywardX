@@ -211,10 +211,10 @@
       maxTempC: 600,
       massFactor: 0.95,
       thermalMargin: 1.10,
-      color: [0.58, 0.64, 0.72],
+      color: [0.64, 0.62, 0.58],
       accent: [0.84, 0.62, 0.28],
       metalness: 0.86,
-      roughness: 0.26,
+      roughness: 0.34,
       nacre: 0,
     },
     {
@@ -226,10 +226,10 @@
       maxTempC: 870,
       massFactor: 1.12,
       thermalMargin: 1.35,
-      color: [0.84, 0.88, 0.92],
-      accent: [0.16, 0.19, 0.24],
-      metalness: 0.95,
-      roughness: 0.15,
+      color: [0.88, 0.90, 0.93],
+      accent: [0.18, 0.21, 0.26],
+      metalness: 0.97,
+      roughness: 0.14,
       nacre: 0,
     },
     {
@@ -241,10 +241,10 @@
       maxTempC: 1650,
       massFactor: 0.78,
       thermalMargin: 1.65,
-      color: [0.13, 0.16, 0.21],
+      color: [0.25, 0.27, 0.31],
       accent: [0.88, 0.50, 0.20],
-      metalness: 0.45,
-      roughness: 0.40,
+      metalness: 0.34,
+      roughness: 0.42,
       nacre: 0,
     },
     {
@@ -382,10 +382,11 @@
     const vertexShader = [
       "varying vec3 vN, vP, vW, vC;",
       "varying vec2 vUv;",
+      "varying float vClass;",
       "void main() {",
       "  vP = position;",
       "  vUv = uv;",
-      useVC ? "  vC = color.rgb;" : "  vC = vec3(1.0);",
+      useVC ? "  vC = color.rgb;\n  vClass = color.a * 255.0;" : "  vC = vec3(1.0);\n  vClass = 0.0;",
       "  vec4 wp = modelMatrix * vec4(position, 1.0);",
       "  vW = wp.xyz;",
       "  vN = normalize(mat3(modelMatrix) * normal);",
@@ -397,6 +398,7 @@
       precision highp float;
       varying vec3 vN, vP, vW, vC;
       varying vec2 vUv;
+      varying float vClass;
       uniform vec3 uSun, uLight, uEarthBounce, uBaseColor, uAccentColor;
       uniform float uMetal, uRough, uNacre, uPower, uPartKind, uUseVC, uLinear;
       uniform float uGap, uScar, uBeat, uGuard;
@@ -425,26 +427,25 @@
         float ndv = max(0.0, dot(N, V));
         float ndh = max(0.0, dot(N, H));
         float fres = pow(1.0 - ndv, 4.0);
-        float kind = uUseVC > 0.5 ? vUv.x : uPartKind;
+        // HQ Blender .skm hulls store material class ID in color.a (0..9); rockets pass uPartKind
+        int cid = uUseVC > 0.5 ? int(vClass + 0.5) : int(uPartKind + 0.5);
+        float kind = uUseVC > 0.5 ? (cid == 6 ? 20.0 : cid == 8 ? 21.0 : cid == 9 ? 22.0 : cid == 4 ? 23.0 : cid == 5 ? 24.0 : float(cid)) : uPartKind;
 
-        // Micro-panel plating grid & brushed aerospace finish (no fwidth needed)
         vec2 plateUv = vec2(vP.x * 0.9 + vP.y * 0.35, vP.z * 0.65);
         vec2 pf = abs(fract(plateUv * 1.4) - 0.5);
         float seam = smoothstep(0.465, 0.495, max(pf.x, pf.y));
         float tileTone = hash21(floor(plateUv * 1.4));
         float brushed = vnoise(vec2(vP.z * 14.0, (vP.x + vP.y) * 2.4)) * 0.14;
-        float aoPanel = 1.0 - seam * 0.24;
-
-        // Cavity darkening factor from vertex colors on Blender .skm hulls
-        float cavity = uUseVC > 0.5 ? clamp(dot(vC, vec3(0.333)) * 1.45, 0.32, 1.08) : 1.0;
+        float aoPanel = 1.0 - seam * 0.20;
 
         vec3 baseLinear = pow(max(uBaseColor, vec3(0.001)), vec3(2.2));
         vec3 accentLinear = pow(max(uAccentColor, vec3(0.001)), vec3(2.2));
-        vec3 albedo = mix(baseLinear * (0.86 + 0.16 * tileTone + brushed), accentLinear, smoothstep(0.65, 0.98, tileTone) * 0.08);
+        vec3 albedo = baseLinear * (0.90 + 0.14 * tileTone + brushed);
         if (uUseVC > 0.5) {
-          albedo *= cavity;
-          if (kind > 0.5 && kind < 1.5) albedo = mix(baseLinear * 0.34, vec3(0.04, 0.055, 0.075), 0.58) * cavity;
-          if (kind > 1.5 && kind < 3.0) albedo = mix(accentLinear, vec3(0.76, 0.46, 0.16), 0.35) * cavity;
+          if (cid == 1) albedo = vec3(0.09, 0.10, 0.12);
+          else if (cid == 2) albedo = mix(vC, accentLinear, 0.5);
+          else if (cid == 3) albedo = vec3(0.84, 0.86, 0.88);
+          else if (cid == 7) albedo = vec3(0.82, 0.58, 0.18);
         }
 
         // Refined Akasha iridescent veining & healing mantle glow
@@ -487,7 +488,9 @@
         if (abs(kind - 20.0) < 0.45) {
           c = env * (0.45 + 1.35 * fres) + uLight * pow(ndh, 180.0) * 1.8 + vec3(0.02, 0.06, 0.11);
         } else if (abs(kind - 21.0) < 0.45) {
-          c = vec3(0.24, 0.72, 1.85) * (0.65 + 2.4 * uPower);
+          // Dark refractory engine throat interior — dark when idle, glows strictly with uPower
+          float thrustLvl = smoothstep(0.05, 0.85, uPower);
+          c = mix(vec3(0.02, 0.02, 0.025), vec3(0.95, 0.62, 0.28) * 1.9, thrustLvl);
         } else if (abs(kind - 22.0) < 0.45) {
           c = (uUseVC > 0.5 ? max(vC, vec3(0.35)) : accentLinear) * 2.35;
         } else if (abs(kind - 23.0) < 0.45) {

@@ -1,4 +1,4 @@
-/* SKY-135: draggable panels (app/ui/panel-drag.js) and the tools panel's labels. */
+/* SKY-135, SKY-258: draggable & resizable panels (app/ui/panel-drag.js) and the tools panel's labels. */
 .pd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; position: relative; }
 .pd-handle::before { content: ""; position: absolute; left: 50%; top: -6px; width: 36px; height: 3px; margin-left: -18px; border-radius: 2px; background: rgba(var(--sel-rgb, 223, 188, 114), 0.58); }
 .pd-handle:focus-visible { outline: 2px solid var(--sel, var(--gold, #dfbc72)); outline-offset: 2px; }
@@ -6,7 +6,119 @@
 .sk-sheet.pd-panel .sk-head.pd-handle::before,
 .sk-sheet.pd-panel .sk-grab.pd-handle::before { display: none; }
 .sk-sheet.pd-panel .sk-grab::before { background: rgba(var(--sel-rgb, 223, 188, 114), 0.65); }
-.pd-panel.pd-dragging { box-shadow: 0 22px 64px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(var(--sel-rgb, 223, 188, 114), 0.75); }
+.pd-panel.pd-dragging,
+.pd-panel.pd-resizing { box-shadow: 0 22px 64px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(var(--sel-rgb, 223, 188, 114), 0.75); }
+
+/* SKY-258: resizable detail & craft sheets */
+.pd-resizable { overflow: hidden; }
+.pd-resizable .sk-head { flex-wrap: nowrap; min-width: 0; }
+.pd-resizable .sk-head > button { white-space: nowrap; flex-shrink: 0; }
+.pd-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 240, 232, 0.16);
+  background: rgba(11, 14, 23, 0.9);
+  color: rgba(244, 240, 232, 0.85);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+.pd-expand-btn:hover,
+.pd-expand-btn:focus-visible {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.78);
+  color: var(--sel, var(--gold, #dfbc72));
+  outline: none;
+}
+.pd-expand-btn[aria-pressed="true"] {
+  border-color: rgba(var(--sel-rgb, 223, 188, 114), 0.7);
+  background: rgba(var(--sel-rgb, 223, 188, 114), 0.14);
+  color: var(--sel, var(--gold, #dfbc72));
+}
+@media (min-width: 1024px) {
+  .pd-expand-btn { min-width: 36px; min-height: 36px; padding: 0 6px; border-radius: 8px; }
+}
+
+/* Override pc-panels.css max-width & sk-sheet max-height whenever resized or expanded */
+.phone-shell #detail-sheet.sk-sheet.pd-resizable[data-pd-sized="1"],
+.phone-shell #craft-sheet.sk-sheet.pd-resizable[data-pd-sized="1"],
+.phone-shell #detail-sheet.sk-sheet.pd-resizable.pd-expanded,
+.phone-shell #craft-sheet.sk-sheet.pd-resizable.pd-expanded,
+#detail-sheet.sk-sheet.pd-resizable.pd-expanded,
+#craft-sheet.sk-sheet.pd-resizable.pd-expanded {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  max-height: none;
+}
+/* Mobile fullscreen toggle stays neatly inside #tab-panel-sky (above bottom nav!) */
+#detail-sheet.sk-sheet.pd-resizable.pd-expanded:not(.pd-panel),
+#craft-sheet.sk-sheet.pd-resizable.pd-expanded:not(.pd-panel) {
+  top: 6px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  transform: none !important;
+  border-radius: 18px 18px 0 0;
+}
+.pd-resizable[data-pd-sized="1"] .sk-body,
+.pd-resizable.pd-expanded .sk-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 8 resize handles (edges & corners) */
+.pd-resizer { position: absolute; z-index: 6; touch-action: none; }
+.pd-resizer:focus-visible { outline: 2px solid var(--sel, var(--gold, #dfbc72)); outline-offset: -2px; background: rgba(var(--sel-rgb, 223, 188, 114), 0.18); }
+.pd-resizer.pd-n { top: 0; left: 14px; right: 14px; height: 8px; }
+.pd-resizer.pd-s { bottom: 0; left: 14px; right: 14px; height: 8px; }
+.pd-resizer.pd-e { right: 0; top: 14px; bottom: 14px; width: 8px; }
+.pd-resizer.pd-w { left: 0; top: 14px; bottom: 14px; width: 8px; }
+.pd-resizer.pd-ne { top: 0; right: 0; width: 16px; height: 16px; }
+.pd-resizer.pd-nw { top: 0; left: 0; width: 16px; height: 16px; }
+.pd-resizer.pd-se { bottom: 0; right: 0; width: 16px; height: 16px; }
+.pd-resizer.pd-sw { bottom: 0; left: 0; width: 16px; height: 16px; }
+.pd-resizer.pd-se::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(var(--sel-rgb, 223, 188, 114), 0.55);
+  border-bottom: 2px solid rgba(var(--sel-rgb, 223, 188, 114), 0.55);
+  border-radius: 0 0 2px 0;
+  pointer-events: none;
+}
+
+/* Red night-vision support */
+.night-vision .pd-expand-btn {
+  border-color: rgba(255, 68, 68, 0.35);
+  background: rgba(20, 2, 2, 0.94);
+  color: #ff6b6b;
+}
+.night-vision .pd-expand-btn:hover,
+.night-vision .pd-expand-btn:focus-visible,
+.night-vision .pd-expand-btn[aria-pressed="true"] {
+  border-color: #ff4444;
+  color: #ffaaaa;
+  background: rgba(80, 10, 10, 0.72);
+}
+.night-vision .pd-resizer.pd-se::after {
+  border-color: rgba(255, 68, 68, 0.65);
+}
+.night-vision .pd-panel.pd-resizing,
+.night-vision .pd-panel.pd-dragging {
+  box-shadow: 0 22px 64px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 68, 68, 0.75);
+}
 
 /* the tools panel scrolls inside itself; its title bar and close button stay */
 #sky-tools-popover { overflow-y: auto; overscroll-behavior: contain; }
@@ -15,9 +127,8 @@
 
 /* no label is cut: it wraps, and on/off shows as colour, a dot and aria-pressed */
 #sky-tools-popover :is(button, button span) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.25; }
-/* the two-column switches: a little smaller, so "Constellations:" stays one word; the dot sits in the corner */
 #sky-tools-popover [id^="btn-toggle-"] { position: relative; padding-left: 3px; padding-right: 3px; font-size: 11px; letter-spacing: -0.02em; }
-#sky-tools-popover [id^="btn-toggle-"] { padding-top: 9px; padding-bottom: 5px; }   /* the dot has its own strip above the words */
+#sky-tools-popover [id^="btn-toggle-"] { padding-top: 9px; padding-bottom: 5px; }
 #sky-tools-popover [id^="btn-toggle-"][aria-pressed="true"]::after { content: ""; position: absolute; top: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
 #pf-sources summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

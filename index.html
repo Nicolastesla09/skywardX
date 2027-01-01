@@ -20589,6 +20589,7 @@
         function measure() { // layout reads only; on show / content change / resize
           if (el.classList.contains("hidden")) return false;
           const w = wide(), sy = body.scrollTop;
+          if (el.dataset.pdSized === "1" || el.classList.contains("pd-expanded")) return false;
           if (el.style.height) el.style.height = "";   // measure the natural height
           if (w && sy) body.scrollTop = sy;
           const cs = getComputedStyle(el), pb = parseFloat(cs.paddingBottom) || 0;
@@ -20603,9 +20604,10 @@
           const sn = S.eff(); S.ty = tyOf(sn);
           if (sn !== "full" && body.scrollTop) body.scrollTop = 0; // a scrolled body must not show deep content at mid / peek
           if (!anim || skReduced()) el.setAttribute("data-noanim", "");
-          el.dataset.snap = sn;
-          el.style.transform = (wide() || freeFloat()) ? (el.dataset.pdMoved ? "none" : "") : `translate3d(0,${S.ty}px,0)`;
-          el.style.height = (wide() || freeFloat()) && sn === "peek" ? S.h.peek + "px" : "";
+          const pdLocked = el.dataset.pdSized === "1" || el.classList.contains("pd-expanded");
+          el.dataset.snap = pdLocked ? "full" : sn;
+          el.style.transform = pdLocked ? "none" : (wide() || freeFloat()) ? (el.dataset.pdMoved ? "none" : "") : `translate3d(0,${S.ty}px,0)`;
+          if (!pdLocked) el.style.height = (wide() || freeFloat()) && sn === "peek" ? S.h.peek + "px" : "";
           el.toggleAttribute("data-scroll", sn === "full" && body.scrollHeight > body.clientHeight + 1);
           grab.setAttribute("aria-expanded", sn === "mid" || sn === "full" ? "true" : "false");
           const gl = t(sn === "full" ? "skGrabCollapse" : "skGrabExpand");
@@ -25414,7 +25416,8 @@
         });
         ["detail-sheet", "craft-sheet", "story-lib"].forEach((id) => {
           const el = $(id);
-          if (el) window.SkyPanelDrag.attach(el, [el.querySelector(".sk-head"), el.querySelector(".sk-grab")], { key: id, stage: tabSky || stage, enabled: modalPcOnly });
+          const isRes = id === "detail-sheet" || id === "craft-sheet";
+          if (el) window.SkyPanelDrag.attach(el, [el.querySelector(".sk-head"), el.querySelector(".sk-grab")], { key: id, stage: tabSky || stage, enabled: modalPcOnly, resizable: isRes, minW: 320, minH: 240 });
         });
         {
           const hc = $("help-chat");

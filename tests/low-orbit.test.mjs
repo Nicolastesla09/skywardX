@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
-import { WORLDS, circular, plane, at, latLon, vec, seconds, theta, paced, restoreState, daylight, arrival, nameAt, lookDown, lookingDown, descent } from "../assets/starflight/orbit.mjs";
+import { WORLDS, circular, plane, at, latLon, vec, seconds, theta, paced, restoreState, daylight, arrival, lunarApproach, nameAt, lookDown, lookingDown, descent } from "../assets/starflight/orbit.mjs";
 import { cap, visible, screenError, key, parent } from "../assets/starflight/quadtree.mjs";
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -272,4 +272,23 @@ test("SKY-247: a slow renderer yields while data is pending, but never blocks a 
   orbit.climbing = false;
   ground.jobs.clear();
   assert.equal(budget.yieldTerrain(orbit, 254), false);
+});
+
+test("SKY-247: the local noon crater lies in the centre ray's footprint on either phone orientation", () => {
+  const w = WORLDS.Moon, p = plane(w), radius = w.radius + w.height;
+  for (const [name, lat, lon, width] of w.names.filter(([name]) => /Tycho|Copernicus|Keeler/.test(name.en))) {
+    const sun = vec(lat, lon);
+    for (const fov of [59, 79]) {
+      const spot = lunarApproach(sun, fov);
+      assert.equal(spot.name, name);
+      assert.equal(nameAt(w, p, spot.angle).name, name);
+      assert.ok(spot.angle >= 0 && spot.angle < 2 * Math.PI);
+      const { up, ahead } = at(p, spot.angle), dip = lookDown(w.radius, w.height, fov);
+      const ray = ahead.map((x, i) => x * Math.cos(dip) - up[i] * Math.sin(dip));
+      const b = -radius * dot(ray, up);
+      const t = b - Math.sqrt(b * b - radius * radius + w.radius * w.radius);
+      const hit = up.map((x, i) => (x * radius + t * ray[i]) / w.radius);
+      assert.ok(w.radius * Math.acos(Math.min(1, dot(hit, sun))) < width);
+    }
+  }
 });

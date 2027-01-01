@@ -25852,7 +25852,8 @@
             openPlanetOrbitMode(id); return;
           }
           const sfTarget = id && /^(moon|mars|jupiter|saturn|earth)$/i.test(String(id)) ? "&target=" + encodeURIComponent(String(id).charAt(0).toUpperCase() + String(id).slice(1).toLowerCase()) : "";
-          location.href = "./starflight.html?lang=" + encodeURIComponent(state.lang) + sfTarget;
+          const intro = !sfTarget && e?.currentTarget?.id === "btn-explore" ? "&intro=moon" : "";
+          location.href = "./starflight.html?lang=" + encodeURIComponent(state.lang) + sfTarget + intro;
         };
         on("film-open", "click", () => { location.href = "./films.html"; }); on("btn-explore", "click", openExplore); on("sys-card-explore", "click", openExplore);
         on("ck-explore-card", "click", openExplore);

@@ -6,16 +6,16 @@ const L = (vi, en) => ({ vi, en });
 
 // gm km^3/s^2 (JPL DE440), height of the orbit km, the two places the circle passes through (lat, east lon; the same
 // numbers cut the tiles in tools/build-surface.py), and the named places near it (IAU gazetteer, lat, east lon,
-// half width km).
+// half width km, optional feature type).
 export const WORLDS = {
   Moon: { dir: "moon", radius: 1737.4, gm: 4902.800, height: 100, track: [[-43.3, -11.4], [9.6, -20.1]], names: [
-    [L("Miệng hố Plato", "Plato crater"), 51.6, -9.4, 90], [L("Biển Mưa", "Mare Imbrium"), 34.7, -14.9, 500],
-    [L("Miệng hố Eratosthenes", "Eratosthenes crater"), 14.5, -11.3, 60], [L("Miệng hố Copernicus", "Copernicus crater"), 9.6, -20.1, 90],
+    [L("Miệng hố Plato", "Plato crater"), 51.6, -9.4, 90, "crater"], [L("Biển Mưa", "Mare Imbrium"), 34.7, -14.9, 500],
+    [L("Miệng hố Eratosthenes", "Eratosthenes crater"), 14.5, -11.3, 60, "crater"], [L("Miệng hố Copernicus", "Copernicus crater"), 9.6, -20.1, 90, "crater"],
     [L("Biển Đảo", "Mare Insularum"), 7.8, -30.6, 250], [L("Biển Mây", "Mare Nubium"), -20.6, -17.3, 350],
-    [L("Miệng hố Tycho", "Tycho crater"), -43.3, -11.4, 85], [L("Miệng hố Clavius", "Clavius crater"), -58.6, -14.7, 120],
-    [L("Cực Nam", "South pole"), -89, 0, 200], [L("Miệng hố Von Kármán", "Von Kármán crater"), -44.4, 176.2, 90],
-    [L("Miệng hố Jules Verne", "Jules Verne crater"), -34.9, 147, 75], [L("Miệng hố Daedalus", "Daedalus crater"), -5.9, 179.4, 50],
-    [L("Miệng hố Keeler", "Keeler crater"), -10.2, 161.9, 80], [L("Biển Moscow", "Mare Moscoviense"), 27.3, 147.9, 140],
+    [L("Miệng hố Tycho", "Tycho crater"), -43.3, -11.4, 85, "crater"], [L("Miệng hố Clavius", "Clavius crater"), -58.6, -14.7, 120, "crater"],
+    [L("Cực Nam", "South pole"), -89, 0, 200], [L("Miệng hố Von Kármán", "Von Kármán crater"), -44.4, 176.2, 90, "crater"],
+    [L("Miệng hố Jules Verne", "Jules Verne crater"), -34.9, 147, 75, "crater"], [L("Miệng hố Daedalus", "Daedalus crater"), -5.9, 179.4, 50, "crater"],
+    [L("Miệng hố Keeler", "Keeler crater"), -10.2, 161.9, 80, "crater"], [L("Biển Moscow", "Mare Moscoviense"), 27.3, 147.9, 140],
     [L("Cực Bắc", "North pole"), 89, 0, 200]] },
   Mars: { dir: "mars", radius: 3389.5, gm: 42828.37, height: 300, track: [[18.65, -133.8], [-8, -70]], names: [
     [L("Núi lửa Olympus Mons", "Olympus Mons"), 18.65, -133.8, 300], [L("Cao nguyên Tharsis", "Tharsis plateau"), 2, -112, 900],
@@ -106,20 +106,45 @@ export function arrival(p, sun, elevation = 24) {
   return mod(noon + Math.acos(Math.min(1, Math.sin(elevation * rad) / size)), 2 * Math.PI);
 }
 
+// SKY-247. Tycho and Copernicus are on the track. On the far side the
+// track passes within 62 km of Keeler's centre. Choose the best-lit approach.
+// Subtract the angle from nadir to the centre ray's hit on the lunar sphere.
+export function lunarApproach(sun, fov) {
+  const world = WORLDS.Moon, p = plane(world);
+  const dip = lookDown(world.radius, world.height, fov);
+  const ahead = Math.asin((1 + world.height / world.radius) * Math.cos(dip)) - (Math.PI / 2 - dip);
+  let best;
+  for (const [name, lat, lon, width, kind] of world.names) {
+    if (kind !== "crater") continue;
+    const v = vec(lat, lon);
+    if (Math.abs(Math.asin(dot(v, p.n))) * world.radius > width) continue;
+    const light = dot(v, sun);
+    if (!best || light > best.light) {
+      const angle = Math.atan2(dot(v, p.e2), dot(v, p.e1));
+      best = { name, light, angle: mod(angle - ahead, Math.PI * 2) };
+    }
+  }
+  return best;
+}
+
 // The name of the ground below, or else of the next named ground ahead on the track.
 export function nameAt(world, p, angle, sideways = 450) {
   const { up } = at(p, angle);
   const apart = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) * world.radius;
-  let here = null, near = 1, next = null, ahead = Infinity;
+  let here = null, near = 1, next = null, ahead = Infinity, crossing = null;
   for (const [name, lat, lon, half] of world.names) {
     const v = vec(lat, lon), d = apart(up, v);
     if (d / half < near) { near = d / half; here = name; }
     const off = Math.abs(Math.asin(Math.max(-1, Math.min(1, dot(v, p.n))))) * world.radius;
     if (off > half + sideways) continue;
     const go = mod(Math.atan2(dot(v, p.e2), dot(v, p.e1)) - angle, 2 * Math.PI) * world.radius;
+    // Copernicus and Mare Insularum project to almost the same point along
+    // the track. Prefer the crater we cross to a region off to one side.
+    if (off <= half && go < 300 && (!crossing || go < crossing.ahead)) crossing = { name, ahead: go };
     if (go < ahead) { ahead = go; next = name; }
   }
-  return here ? { name: here, ahead: 0 } : next ? { name: next, ahead } : null;
+  if (here) return { name: here, ahead: 0 };
+  return crossing || (next ? { name: next, ahead } : null);
 }
 
 // How far below the horizontal the limb lies, and how far down to look so that it crosses the upper third of a

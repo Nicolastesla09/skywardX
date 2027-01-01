@@ -492,7 +492,8 @@ footer {width:max-content;max-width:calc(100vw - 8px)}
 #lowFacts span {display:block}
 #lowNight {margin:8px 0 0;font-size:13px}
 #lowNote,#lowMade {margin:6px 0 0;font-size:11px;line-height:1.4;color:#9fb6c4}
-#toDay[hidden] {display:none}
+#toCrater {width:100%;min-height:44px;margin-top:8px;color:var(--gold);font-size:13px}
+#toCrater[hidden],#toDay[hidden] {display:none}
 #lowPace button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
 /* not .watch-buttons: those belong to the watch panel */
 .low-buttons {display:flex;gap:6px;margin-top:8px;flex:none}

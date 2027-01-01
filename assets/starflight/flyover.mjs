@@ -1,7 +1,7 @@
 // SKY-240. Low orbit on the page: the way down and up, the pose of the ship while it goes round, the small panel.
 // The ship itself is never moved for good: each frame it lends its place and heading to the picture and takes them
 // back, so the saved voyage (skyward_voyage_v1) stands where it stood, at the stop above the world.
-import { WORLDS, FACTORS, DOWN_SECONDS, circular, plane, at, latLon, theta, seconds, paced, restoreState, daylight, arrival, nameAt, lookDown, lookingDown, descent } from "./orbit.mjs";
+import { WORLDS, FACTORS, DOWN_SECONDS, circular, plane, at, latLon, theta, seconds, paced, restoreState, daylight, arrival, lunarApproach, nameAt, lookDown, lookingDown, descent } from "./orbit.mjs";
 import { Ground, FINE } from "./ground.mjs";
 import { KM_PER_LY } from "./navigation.mjs";
 import { smoothstep } from "./heavens.mjs";
@@ -146,6 +146,13 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn, shared 
   $("climb").onclick = climb;
   $("lowFold").onclick = () => { folded = !folded; foldAt = 0; panel(); };
   set("toDay", "Tới vùng sáng", "To daylight");
+  function toCrater(fov) {
+    if (!pose || state?.body !== "Moon" || !to || way < 1 || shared) return;
+    const spot = lunarApproach(pose.sun, fov);
+    state = { ...state, s: spot.angle / (2 * Math.PI) * pose.orbit.period, k: 1, at: Date.now() };
+    foldAt = 0;
+    write(); window.FilmKit.touch?.();
+  }
   // round the same circle, forward, to a little before the Sun comes up
   $("toDay").onclick = () => {
     if (!state || !pose) return;
@@ -191,6 +198,11 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn, shared 
     const f = facts();
     if (!f) return;
     $("lowTitle").textContent = f.place;
+    $("toCrater").hidden = shared || state.body !== "Moon" || !to || way < 1;
+    if (!$("toCrater").hidden) {
+      const { name } = lunarApproach(pose.sun, film.cam.fov);
+      set("toCrater", "Tới " + name.vi[0].toLowerCase() + name.vi.slice(1), "Go to " + name.en);
+    }
     const cells = [[t("Độ cao", "Height"), f.height], [t("Tốc độ", "Speed"), f.speed], [t("Một vòng", "One orbit"), f.period]];
     const box = $("lowFacts");
     while (box.children.length < cells.length) { const d = document.createElement("div"); d.append(document.createElement("small"), document.createElement("span")); box.append(d); }
@@ -221,7 +233,7 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn, shared 
   }
 
   return {
-    ground, here, enter, climb, end, resume, panel, facts, line, aim,
+    ground, here, enter, climb, end, resume, panel, facts, line, aim, toCrater,
     borrow, draw, giveBack,
     // for tests and pictures: a place on the circle (0..1 of one orbit) and a pace
     seek(turn, k = 1) { if (state) { const now = Date.now(); state = { ...state, s: turn * circular(WORLDS[state.body]).period, at: now, k }; write(); panel(); } },

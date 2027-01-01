@@ -219,6 +219,11 @@ async function boot(){
   function announce(b) {
     nextOffer=time+21;
     if(!voice.on)return;
+    if(intro&&b.id==="Moon"){
+      say(t("Đã tới Mặt Trăng. Chọn Quỹ đạo thấp để xem miệng hố từ độ cao 100 km.",
+        "At the Moon. Choose Low orbit to see a crater from 100 km up."));
+      return;
+    }
     const info=b.type==="earth"?t("Đã về nhà.","Welcome home."):description(b,lang);
     say(b.name[lang]+". "+info);
   }
@@ -496,6 +501,11 @@ async function boot(){
     options();
   };
   $("settings").addEventListener("close",input.reset);
+  $("toCrater").onclick=()=>{
+    if(!orbit.down||orbit.climbing||orbit.state.body!=="Moon")return;
+    input.reset();toward=null;dismiss();
+    orbit.toCrater(cam.fov);
+  };
   options();
   document.addEventListener("pointerdown",wake,{capture:true});
   window.addEventListener("resize",view.resize);
@@ -582,6 +592,7 @@ async function boot(){
     const events=journey.watch(ship);
     if(seen&&(status==="under way"||status==="arrived"))comeBack(seen,events,status==="arrived");
   }
+  const intro=!resume&&!fullMode&&!params.has("target")&&!params.has("code")&&params.get("intro")==="moon";
   const requestedTarget=params.get("target");
   const requested=requestedTarget&&list.find(b=>b.id.toLowerCase()===requestedTarget.toLowerCase());
   $("exitPort").href=$("back").href;
@@ -1135,6 +1146,11 @@ async function boot(){
   sync.run();
   // With a journey saved, another place is only shown: nothing moves until the traveller says so.
   // After the first frame, so that the sky is drawn behind the chart.
+  if(intro){
+    nextOffer=time+75;
+    say(t("Muốn xem miệng hố trên Mặt Trăng? Mở bản đồ rồi chọn Nhảy.",
+      "Want to see a lunar crater? Open the chart and choose Jump."),list.find(p=>p.id==="Moon"));
+  }
   if(requested&&resume&&!port){$("away").hidden=true;openMap(requested)}
 }
 boot().catch(e=>{

@@ -216,3 +216,19 @@ test("compact speed leaves space for both clocks and keeps the speed unit", () =
     inside(ctx, 105, 90, 12, "compact clocks");
   }
 });
+
+test("SKY-244: both deck displays use orbital height, even while the saved ship is moored", () => {
+  const ship = world(), target = by("Moon");
+  for (const height of [130, 230]) {
+    const screen = () => ({ ctx: paper(), width: 200, height, dirty() {} });
+    const screens = { centre: screen(), right: screen() };
+    const lowOrbitFacts = { place: "Miệng hố Tycho", height: "100 km" };
+    paintScreens(screens, ship, T0, { target, lowOrbitFacts, lang: "vi" });
+    for (const s of Object.values(screens)) {
+      const text = s.ctx.texts.map(t => t.t).join(" ");
+      assert.match(text, /100 km/);
+      assert.doesNotMatch(text, /Trái Đất|Mũi tàu|Đang ngắm/);
+    }
+    assert.match(screens.centre.ctx.texts.map(t => t.t).join(" "), /Tycho/);
+  }
+});

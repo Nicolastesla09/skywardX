@@ -233,3 +233,4 @@ Earth orbit replaces the Moon as the starting point. See the top of docs/HANDOFF
 - SKY-243 Increased the indirect cabin light in darkness, reduced the blue edge and dimmed the windshield reflections. See docs/verification/sky-243. Visor mounts and bezel textures remain open.
 - SKY-249 Shared 20 two-tone SVG icons between the lab menu, films and flight controls. Checked all 13 menu entries on Chromium at 384 × 817 in Vietnamese, see docs/verification/sky-249. Cache sky249-1.
 - SKY-248 The orbit overview marks the vehicle with a named point. A second depth range renders the hull in metres. Checked the 456 km Earth example and motion in Chromium, plus the 773 × 337 test and 7 fleet tests. See ADR-008 and docs/verification/sky-248.
+- SKY-244 In low orbit, the centre and right displays now show the live orbital height. The old display used the distance to the centre of the body at the saved mooring. All 13 trip tests passed.

@@ -463,16 +463,17 @@ export function drawSpeed(ctx, w, h, { beta = 0, rate, clocks, pace = 1, warp = 
 }
 
 // Right: the goal, its picture, how far, and which way the ship is turned.
-export function drawGoal(ctx, w, h, { to, distance, attitude }, { lang = "vi", images } = {}) {
+export function drawGoal(ctx, w, h, { to, distance, height, attitude }, { lang = "vi", images } = {}) {
   const f = Math.max(12, Math.min(h * .085, w * .06)), pad = f * .8, max = w - pad;
   ctx.save();
+  const range = height ?? (distance === undefined ? "" : measure(distance, lang));
   if (h < 170) {   // a small screen: the name, the picture, how far
     ctx.font = font(f, 600);
     const name = wrap(ctx, to.name[lang], w - 2 * pad);
     name.forEach((line, i) => words(ctx, line, pad, pad + f * (1 + 1.2 * i), { size: f, weight: 600, color: GOLD, align: "left", min: pad, max }));
     // How far, whole: the unit goes under the number where the screen is too narrow for both.
     ctx.font = font(f);
-    let far = distance === undefined ? [] : [measure(distance, lang)];
+    let far = range ? [range] : [];
     if (far.length && ctx.measureText(far[0]).width > w - 2 * pad) far = far[0].replace(" ", "\n").split("\n");
     const r = Math.max(8, Math.min(w - 2 * pad, h - f * (2.2 + 1.2 * far.length + 1.2 * name.length)) / 2), cy = pad + f * (.4 + 1.2 * name.length) + r;
     const picture = images?.(to, Math.round(r * 2));
@@ -487,7 +488,7 @@ export function drawGoal(ctx, w, h, { to, distance, attitude }, { lang = "vi", i
   const picture = images?.(to, Math.round(r * 2));
   if (picture) ctx.drawImage(picture, cx - r, cy - r, r * 2, r * 2);
   else disc(ctx, cx, cy, r * .5, "#20303c", MUTED, 1);
-  if (distance !== undefined) words(ctx, measure(distance, lang), cx, h - pad - f * 1.5, { size: f * 1.1, weight: 600, min: pad, max });
+  if (range) words(ctx, range, cx, h - pad - f * 1.5, { size: f * 1.1, weight: 600, min: pad, max });
   if (attitude) words(ctx, attitude, cx, h - pad, { size: f, color: MUTED, min: pad, max });
   ctx.restore();
 }

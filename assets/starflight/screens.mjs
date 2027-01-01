@@ -66,15 +66,19 @@ function clear(screen) {
   g.fillRect(0, 0, screen.width, screen.height);
   return g;
 }
-/* Paint the three displays. `now` in ms; view: { target, rate, beta, pace, warp, lang, images }. */
-export function paintScreens(screens, ship, now, { target, rate, beta = 0, pace = 1, warp = false, lang = "vi", images } = {}) {
+/* Paint the three displays. `now` in ms; view: { target, lowOrbitFacts, rate, beta, pace, warp, lang, images }. */
+export function paintScreens(screens, ship, now, { target, lowOrbitFacts, rate, beta = 0, pace = 1, warp = false, lang = "vi", images } = {}) {
   const state = tripState(ship, now, { pace });
   const goal = state ? ship.course.target : target;
-  const distance = ship.position.distanceTo(goal.pos);
+  // Low orbit only borrows the flight position while painting the terrain.
+  // Here the ship is back at its mooring, so take the same readings as the panel.
+  const orbit = !state && lowOrbitFacts;
+  const distance = orbit ? undefined : ship.position.distanceTo(goal.pos);
   const { left, centre, right } = screens;
   if (centre) {
     const g = clear(centre);
     if (state) drawTrip(g, centre.width, centre.height, state, { lang, dense: true, images });
+    else if (orbit) drawIdle(g, centre.width, centre.height, { where: orbit.place + " · " + orbit.height }, { lang });
     else drawIdle(g, centre.width, centre.height, { where: whereText(ship, lang), to: goal, distance }, { lang });
     centre.dirty();
   }
@@ -83,7 +87,8 @@ export function paintScreens(screens, ship, now, { target, rate, beta = 0, pace 
     left.dirty();
   }
   if (right) {
-    drawGoal(clear(right), right.width, right.height, { to: goal, distance, attitude: attitude(ship, goal, lang) }, { lang, images });
+    drawGoal(clear(right), right.width, right.height, { to: goal, distance, height: orbit?.height,
+      attitude: orbit ? (lang === "vi" ? "Quỹ đạo thấp" : "Low orbit") : attitude(ship, goal, lang) }, { lang, images });
     right.dirty();
   }
 }

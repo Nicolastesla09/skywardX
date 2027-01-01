@@ -869,7 +869,7 @@ async function boot(){
   /* SKY-244: the cockpit's three displays and the light that falls into it. */
   const images=pictures(ship,()=>{painted=0});
   let painted=0, light=null, lit=0;
-  function screens(rate,b){
+  function screens(rate,b,lowOrbitFacts){
     const shown=Boolean(cabin.screens?.centre)&&cameraMode()==="cabin"&&!port;
     // The deck's screens draw the road themselves: the thin bar under the view would only cross them.
     document.body.classList.toggle("screens",shown);
@@ -878,7 +878,7 @@ async function boot(){
     cabin.controls?.({speed:c?pace.offered(c).indexOf(pace.want)/Math.max(1,pace.offered(c).length-1):GEARS.indexOf(gear)/(GEARS.length-1)});
     if(now-painted<240)return;
     painted=now;
-    paintScreens(cabin.screens,ship,Date.now(),{target:b,rate:c?undefined:rate,beta:0,pace:factor,warp:jump.on,lang,images});
+    paintScreens(cabin.screens,ship,Date.now(),{target:b,lowOrbitFacts,rate:c?undefined:rate,beta:0,pace:factor,warp:jump.on,lang,images});
   }
   // The keys of the deck answer to a finger and to the mouse.
   let press=null;
@@ -961,7 +961,7 @@ async function boot(){
     watchPanel();
     paceView();
     if(cameraMode()==="cabin")cabin.display(time,ship,range,rate,b.name[lang],null,low_?t("Quỹ đạo thấp","Low orbit"):c?t("Đang bay","Under way"):t("Lái tay","Manual"));
-    screens(rate,b);
+    screens(rate,low_?list.find(p=>p.id===orbit.state.body):b,low_);
   }
   // Once a second: the planets move on, the journey looks at what has been passed.
   function arrived(target,distance){

@@ -212,6 +212,7 @@ const CORE_ASSETS = [
   "./assets/dso.css",
   "./assets/dso/manifest.js",
   "./assets/nebula/list.js",
+  "./assets/nebula/volumetric.mjs",
   "./app/astronomy/dso-morph.js",
   "./app/astronomy/dso-extra.js",
   "./assets/dso-render.js",

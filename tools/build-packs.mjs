@@ -41,6 +41,7 @@ function flightCode() {
   for (const dir of ["assets/starflight/cockpit/", "assets/starflight/data/", "assets/planets/"]) {
     for (const path of walk(dir)) if (!path.endsWith(".mjs")) seen.add(path);
   }
+  for (const path of walk("assets/nebula/")) if (!path.endsWith(".mjs")) seen.add(path);
   for (const { id } of nebulae.LIST) seen.add(`assets/dso/${id}-s.webp`);
   return [...seen];
 }

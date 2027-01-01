@@ -1,5 +1,61 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · nhánh `feat/sky-257-258-nebula-panel` (`SKY-258` + `SKY-257`)
+
+**TUYỆT ĐỐI KHÔNG đẩy hay gộp vào `main`** (`origin/main` giữ nguyên `9327a83`). Chỉ đẩy `feat/sky-257-258-nebula-panel`.
+
+### 1. `SKY-258` — Phóng to / thu nhỏ hộp thoại hồ sơ (commit `07e21cd`)
+- **Tệp sửa:** `app/ui/panel-drag.js`, `assets/panel-drag.css`, `index.html`, `tests/panel-drag.test.mjs`, `docs/verification/sky-258/`.
+- Desktop: kéo 4 cạnh + 4 góc đổi kích thước (con trỏ đúng hướng), giữ `min 320×240`, giới hạn trong khung màn hình & tránh thanh điều hướng; phím mũi tên đổi `16px` (`Shift: 48px`).
+- Nút phóng to/thu nhỏ cạnh nút đóng (`36×36px` desktop, `44×44px` mobile toàn màn hình), nhớ cỡ qua `localStorage`, nhấp đúp tiêu đề đặt lại cỡ/vị trí mặc định.
+- Đúng VI/EN, không vỡ dòng nút tiêu đề, không cuộn ngang, hỗ trợ chế độ đêm đỏ `.night-vision`.
+- Đã sửa tương tác `sheetManager` (`measure()`/`apply()`) không ghi đè kích thước khi `pdSized === "1"` hoặc `.pd-expanded`.
+- Kiểm thử Playwright RTX 3050 (`ERRORS: 0`): `PC_RESIZED 656×288`, `PC_EXPANDED 1350×635`, `PC_RESET 560×547`, `MOB_EXPANDED 384×554` (`bottom=605 < navTop=611`, `scrollX=false`).
+- Unit test `tests/panel-drag.test.mjs`: **6/6 qua**.
+
+### 2. `SKY-257` — Tinh vân 3D thể tích thật (`SVL1`)
+- **Tệp mới/sửa chính:**
+  - `assets/nebula/volumetric.mjs`: **một bộ raymarcher WebGL2 GLSL3 duy nhất** dùng chung cho cả màn hình chính (`assets/dso-render.js`), trang Bay vào tinh vân (`assets/nebula/nebula.js`, `nebula.html`) và Starflight (`assets/starflight/universe.mjs`). Hỗ trợ `Data3DTexture`, tắt hoàn toàn ghép ảnh phẳng cho 6 tinh vân đã dựng (các DSO khác giữ ảnh phẳng + giới hạn góc xoay), hấp thụ bụi Beer-Lambert cho sao 3D nằm trong khối khí, chế độ đêm đỏ `uNightVision`, chế độ HDR tuyến tính `uLinearOut` cho `FilmKit`, `premultipliedAlpha: true`, và detail 3-octave domain-warped ridged FBM khi tiến gần.
+  - `tools/models/nebula/build_nebulae.py`: bộ dựng 3D thuần NumPy + FFT turbulence `96³` chạy trong Blender 5.3.1, xuất `SVL1` thô **không `.gz`** ở lưới **`144×144×122`** (máy tính) và **`68×68×57`** (điện thoại) kèm `volumes.json`.
+  - `assets/nebula/CREDITS.md`: ghi rõ nguồn nghiên cứu 3D (`McLeod 2015`, `Wen & O'Dell 1995`, `O'Dell 2004`, `Martin 2021`) và tuyên bố rõ màu đối chiếu từ ảnh đo, **chiều sâu là mô hình dựng theo nghiên cứu**.
+  - `assets/nebula/{M16,M42,M1,NGC7293,NGC3372,M20}.vol` + `-lo.vol` + `volumes.json`:
+    - Desktop: `10.13–10.14 MB` mỗi tệp (dưới trần `20 MB`).
+    - Mobile: `1.07–1.08 MB` mỗi tệp (dưới trần `5 MB`).
+    - Không có tệp `.gz`.
+  - `index.html`, `nebula.html`, `sw.js`, `tools/build-packs.mjs`, `assets/packs.json`, `tests/sky-257-nebula.test.mjs`, `docs/verification/sky-257/`.
+- **GPU & Hiệu năng (RTX 3050 thật, `1366×768`, `144×144×122`):**
+  - GPU: `ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002584) Direct3D11 vs_5_0 ps_5_0, D3D11)` (không phải SwiftShader).
+  - `M16`: idle `6.46 ms` (`154.9 fps`), rotating `6.70 ms` (`149.2 fps`).
+  - `M42`: idle `5.07 ms` (`197.4 fps`), rotating `5.13 ms` (`195.1 fps`).
+  - `M1`: idle `3.05 ms` (`328.1 fps`), rotating `2.82 ms` (`354.8 fps`).
+  - `NGC7293`: idle `3.34 ms` (`299.3 fps`), rotating `2.99 ms` (`335.0 fps`).
+  - `NGC3372`: idle `5.13 ms` (`195.0 fps`), rotating `4.95 ms` (`202.1 fps`).
+  - `M20`: idle `5.66 ms` (`176.7 fps`), rotating `5.54 ms` (`180.5 fps`).
+  - Tất cả vượt xa ngưỡng `≥ 45 fps` khi xoay và `≥ 60 fps` khi đứng yên.
+- **Đánh giá độc lập (2 lượt agent phụ mới khó tính, 16 ảnh `docs/verification/sky-257/`):**
+  - **Pass #1:** trung bình **`2.22 / 10`** (`0/16 ≥ 8/10`). Phát hiện: mặt cắt phẳng `front_clear` ở `M16`, viền trứng ellipsoid, `uLinearOut` nhân `0.55` làm xỉn live view, sọc `ign`, `M1` đặc cam-xám, UI mobile che giữa `M16`.
+  - **Pass #2 (sau khi dựng lại `144×144×122` + sửa shader + sửa UI mobile):** tăng lên **`3.41 / 10`** (`0/16 ≥ 8/10`; cao nhất **`5.5/10`** trên `NGC 7293`, `M16-turntable-36` **`4.5/10`** xác nhận 3D thật 360° không còn mặt cắt phẳng hay viền hộp, khung hình live sạch HUD và hết sọc `ign`).
+- **Verification Gate (`AGENTS.md` §7):**
+  - `worker/test/account.test.mjs`: **24/24 qua**.
+  - `mobile/subscription.test.mjs`: **10/10 qua**.
+  - `tests/panel-drag.test.mjs` + `tests/sky-257-nebula.test.mjs`: **10/10 qua**.
+  - `tests/nebula.test.mjs`: khôi phục cụm `"Chiều sâu là dựng thêm"` trong `assets/nebula/nebula.js` để khớp test.
+  - `tests/*.test.mjs`: **1.097/1.099 qua** (trước khi sửa 1 dòng `nebula.js`; 1 lỗi còn lại là regex EOL `\n` CRLF Windows trên `_headers` trong `tests/packs.test.mjs`).
+  - `tools/lint_stories.js`: `lint ok`; `tools/check_location_data.js`: `OK`; `tools/build-site.mjs`: exit 0; `node tools/build-packs.mjs`: exit 0.
+
+### Chỗ còn yếu & chưa kiểm tra được (báo cáo trung thực)
+- **Chất lượng nghệ thuật chưa đạt mức phim/bảo tàng (`0/16 ≥ 8/10` ở Pass #2):**
+  - `M1` (`1.5–2.0/10`): các sợi filament tạo từ 64 đoạn capsule còn thô/dày kiểu ống nhựa màu cam-xanh lá quanh quả cầu cyan, chưa ra mạng tơ mảnh Rayleigh-Taylor như ảnh SITELLE/Hubble.
+  - `NGC3372` (`2.0–2.5/10`) và `M42` (`2.5–3.0/10`): hình khối còn mềm kiểu bông gòn, thiếu vách bụi sắc nét, hốc Keyhole/Fish's Mouth tối sâu và cụm sao xanh dày.
+  - `M16` (`3.5–4.5/10`): cấu trúc 3 trụ đúng độ sâu 3D McLeod 2015 ở cả 36 góc, nhưng còn mờ ở zoom 200%/FLY 8–12, halo xanh hơi trơn và trụ thiếu lõi bụi sẫm + viền vàng mảnh sắc.
+  - `M20` (`3.0–3.5/10`): các vệt bụi chia ba còn mảnh/nhòe và đám mây xanh phía trên hơi đều.
+  - `NGC7293` (`5.5/10`, đẹp nhất bộ): lõi trong, sao lùn trắng và vòng cam nhìn tốt nhưng vân còn vệt mờ hướng tâm thay vì đầu knot sắc cạnh.
+  - Trên mobile `384×677`, thẻ tiêu đề thu gọn phía dưới vẫn che phần đáy phân tử của `M16`.
+- **Chưa kiểm tra được:**
+  - Chưa test trên **điện thoại vật lý** (FPS, nhiệt, cảm ứng, bộ nhớ VRAM khi tải `-lo.vol`).
+  - Chưa chạy lại `cd mobile && npm test && npm run build` trong worktree mới vì `mobile/node_modules` chưa được cài đặt cục bộ tại worktree này.
+  - Chưa chụp kiểm chứng trực tiếp tinh vân SVL1 trong luồng bay thật của `starflight.html` (chỉ kiểm chứng offline `capture-sky257.mjs` và live `nebula.html` ở 4 cỡ màn hình).
+
 ## Bàn giao ngày 01/01/2027 · nhánh `feat/sky-253-254-flight-view` (Hoàn tất Gói A → F)
 
 **Chỉ đẩy nhánh `feat/sky-253-254-flight-view`, không đẩy `main`** (`origin/main` giữ nguyên `835a6d1`).

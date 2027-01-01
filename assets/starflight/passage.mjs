@@ -228,7 +228,60 @@ export function pickFlyby(course, list, ship, triggeredSet, { active = null, max
   return eligible.length ? eligible[eligible.length - 1] : null;
 }
 
-// Deterministic faceted rock geometry (displaced icosahedron, no smooth sphere look — Gói D replaces with Blender models).
+// Deterministic pure helper: gas/ion tail is strictly anti-solar (-sunDir).
+// Dust tail curves toward an orbital-plane tangent perpendicular to -sunDir — NEVER along ship velocity!
+export function cometTailAxes(sunDir) {
+  const sx = sunDir?.x ?? DEFAULT_SUN.x, sy = sunDir?.y ?? DEFAULT_SUN.y, sz = sunDir?.z ?? DEFAULT_SUN.z;
+  const sl = Math.hypot(sx, sy, sz) || 1;
+  const anti = { x: -sx / sl, y: -sy / sl, z: -sz / sl };
+  // Cross with ecliptic-like +Y pole (fallback +X if sun is nearly polar)
+  let rx = 0, ry = 1, rz = 0;
+  if (Math.abs(anti.y) > 0.92) { rx = 1; ry = 0; rz = 0; }
+  let tx = anti.y * rz - anti.z * ry;
+  let ty = anti.z * rx - anti.x * rz;
+  let tz = anti.x * ry - anti.y * rx;
+  const tl = Math.hypot(tx, ty, tz) || 1;
+  tx /= tl; ty /= tl; tz /= tl;
+  // Orthogonal "up" completing right-handed frame (X=tangent, Y=up, Z=antiSun)
+  const ux = anti.y * tz - anti.z * ty;
+  const uy = anti.z * tx - anti.x * tz;
+  const uz = anti.x * ty - anti.y * tx;
+  return { antiSun: anti, dustTangent: { x: tx, y: ty, z: tz }, up: { x: ux, y: uy, z: uz } };
+}
+
+// Curved tapered dust tail geometry: starts along +Z (anti-solar) and sweeps smoothly along +X
+// (orbital-plane tangent). Aligned to cometTailAxes(), strictly independent of ship velocity.
+function makeCurvedDustTailGeo(lenSegs = 18, radSegs = 12) {
+  const pos = [], uvs = [], idx = [];
+  for (let i = 0; i <= lenSegs; i++) {
+    const u = i / lenSegs;
+    const cx = 0.62 * u * u; // clearly curved lag behind orbital tangent
+    const cz = u;
+    const rx = 0.05 + 0.28 * Math.pow(u, 0.85);
+    const ry = 0.036 + 0.13 * Math.pow(u, 0.9);
+    for (let j = 0; j <= radSegs; j++) {
+      const th = (j / radSegs) * Math.PI * 2;
+      pos.push(cx + Math.cos(th) * rx, Math.sin(th) * ry, cz);
+      uvs.push(j / radSegs, u);
+    }
+  }
+  const stride = radSegs + 1;
+  for (let i = 0; i < lenSegs; i++) {
+    for (let j = 0; j < radSegs; j++) {
+      const a = i * stride + j;
+      const b = a + stride;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Deterministic faceted rock geometry (fallback only while async Blender LOD pack loads).
 function makeRockGeometry(seed = 7) {
   const geo = new T.IcosahedronGeometry(1, 2);
   const pos = geo.attributes.position;
@@ -291,6 +344,16 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
 
   let dustMesh = null, dustMat = null, dustData = null;
   let rockMesh = null, rockMat = null, rockData = null;
+  const rockLodGroup = new T.Group();
+  nearGroup.add(rockLodGroup);
+  const rockSlots = [];
+  let rocksLoadStarted = false;
+  let rocksReady = false;
+  let rockAssets = []; // asteroids: [{ id, albedo, spinRate, lods:[geo0,geo1,geo2], nm, ao }]
+  let cometAssets = []; // comets: [{ id, albedo, spinRate, lods:[geo0,geo1,geo2], nm, ao }]
+  let rockLodCounts = { lod0: 0, lod1: 0, lod2: 0 };
+  const isMobileDevice = () => typeof matchMedia === "function" && (matchMedia("(pointer: coarse)").matches || matchMedia("(max-width: 639.98px)").matches);
+  let lastCometTailInfo = { antiSun: [0, 0, 1], dustTangent: [1, 0, 0], dustDependsOnDrift: false };
   let planetMesh = null, planetMat = null, ringMesh = null, ringMat = null;
   let starMesh = null, starMat = null;
   const comets = [];
@@ -309,6 +372,10 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
   const tmpScale = new T.Vector3();
   const tmpMat = new T.Matrix4();
   const tmpAxis = new T.Vector3();
+  const tmpBasisX = new T.Vector3();
+  const tmpBasisY = new T.Vector3();
+  const tmpBasisZ = new T.Vector3();
+  const tmpBasisM = new T.Matrix4();
   const upVec = new T.Vector3(0, 1, 0);
   const zVec = new T.Vector3(0, 0, 1);
   const colTmp = new T.Color();
@@ -322,6 +389,177 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
     tex.wrapT = T.ClampToEdgeWrapping;
     texCache.set(file, tex);
     return tex;
+  }
+
+  async function smartFetch(url) {
+    if (globalThis.SkyPacks && typeof globalThis.SkyPacks.fetch === "function") {
+      try { return await globalThis.SkyPacks.fetch(url); } catch (_) { /* fall back to fetch */ }
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Missing " + url);
+    return res;
+  }
+
+  async function loadLinearTex(url) {
+    const res = await smartFetch(url);
+    if (typeof createImageBitmap === "function") {
+      const blob = await res.blob();
+      const bmp = await createImageBitmap(blob, { imageOrientation: "flipY" });
+      const tex = new T.Texture(bmp);
+      tex.flipY = false;
+      tex.wrapS = T.ClampToEdgeWrapping;
+      tex.wrapT = T.ClampToEdgeWrapping;
+      tex.minFilter = T.LinearMipmapLinearFilter;
+      tex.magFilter = T.LinearFilter;
+      tex.generateMipmaps = true;
+      if ("NoColorSpace" in T) tex.colorSpace = T.NoColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const tex = texLoader.load(url);
+    tex.wrapS = T.ClampToEdgeWrapping;
+    tex.wrapT = T.ClampToEdgeWrapping;
+    return tex;
+  }
+
+  function makeRockLodMaterial(albedo, nmTex, aoTex, isComet = false) {
+    return new T.ShaderMaterial({
+      uniforms: {
+        uSun: { value: new T.Vector3(DEFAULT_SUN.x, DEFAULT_SUN.y, DEFAULT_SUN.z).normalize() },
+        uBase: { value: new T.Color(albedo[0], albedo[1], albedo[2]) },
+        uTint: { value: new T.Color(1, 1, 1) },
+        uNM: { value: nmTex },
+        uAO: { value: aoTex },
+        uFade: { value: 1 },
+        uIsComet: { value: isComet ? 1 : 0 },
+      },
+      transparent: true,
+      depthTest: true,
+      depthWrite: true,
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vObjN;
+        varying vec3 vObjP;
+        void main() {
+          vUv = uv;
+          vObjP = position;
+          vObjN = normalize(normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 uSun;
+        uniform vec3 uBase;
+        uniform vec3 uTint;
+        uniform sampler2D uNM;
+        uniform sampler2D uAO;
+        uniform float uFade;
+        uniform float uIsComet;
+        varying vec2 vUv;
+        varying vec3 vObjN;
+        varying vec3 vObjP;
+        // Passed via mat3 from vertex shader? No, recompute in model matrix uniform? Use modelView/custom uRot!
+        void main() {
+          if (uFade < 0.01) discard;
+          vec3 nObj = texture2D(uNM, vUv).rgb * 2.0 - 1.0;
+          if (dot(nObj, nObj) < 0.05) nObj = vObjN;
+          nObj = normalize(nObj);
+          vec3 aoPack = texture2D(uAO, vUv).rgb;
+          float ao = clamp(aoPack.r, 0.14, 1.0);
+          float dustMask = aoPack.g;
+          // uSun is transformed into the rock's object space on CPU (exact, zero matrix math per pixel)
+          float mu = max(dot(nObj, uSun), 0.0);
+          float rawNdl = dot(normalize(vObjN), uSun);
+          // Self-shadow darkening on night hemisphere so zero fake blue fill leaks across terminators
+          float lit = mu * smoothstep(-0.18, 0.06, rawNdl);
+          vec3 albedo = uBase * uTint;
+          if (uIsComet > 0.5) {
+            // Ultra-dark charcoal nucleus with subtle brighter frost peeking out of shadowed crevices
+            albedo = mix(albedo * 0.78, vec3(0.42, 0.48, 0.56), smoothstep(0.58, 0.96, dustMask) * 0.42);
+          } else {
+            albedo *= mix(0.76, 1.18, dustMask);
+          }
+          // Harsh single solar light, near-black shadow side (~0.012), NO artificial blue ambient fill
+          vec3 c = albedo * (0.012 * ao + lit * (1.28 * ao + 0.14));
+          c = pow(max(c, vec3(0.0)), vec3(0.4545));
+          gl_FragColor = vec4(c, uFade);
+        }`,
+    });
+  }
+
+  function makeRockGeoFromSkm(parsed) {
+    const [pr] = parsed.prims;
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.BufferAttribute(pr.position, 3));
+    geo.setAttribute("normal", new T.BufferAttribute(pr.normal, 3));
+    geo.setAttribute("uv", new T.BufferAttribute(pr.uv, 2));
+    geo.setIndex(new T.BufferAttribute(pr.index, 1));
+    geo.computeBoundingSphere();
+    return geo;
+  }
+
+  function loadRocksLazy() {
+    if (rocksLoadStarted) return;
+    rocksLoadStarted = true;
+    const mobile = isMobileDevice();
+    (async () => {
+      try {
+        await import("../craft-models.js");
+        const { parse, unpack } = globalThis.SkyCraftFiles;
+        const manifest = await (await smartFetch("./assets/starflight/rocks/manifest.json")).json();
+        const loadedAsteroids = [];
+        const loadedComets = [];
+        await Promise.all(manifest.bodies.map(async (b) => {
+          const lodIds = mobile ? ["lod1", "lod2"] : ["lod0", "lod1", "lod2"];
+          const nmUrl = `./assets/starflight/rocks/${b.id}-nm${mobile ? "-lo" : ""}.webp`;
+          const aoUrl = `./assets/starflight/rocks/${b.id}-ao${mobile ? "-lo" : ""}.webp`;
+          const [geos, nm, ao] = await Promise.all([
+            Promise.all(lodIds.map(async (lid) => {
+              const res = await smartFetch(`./assets/starflight/rocks/${b.id}-${lid}.skm`);
+              const raw = await unpack(await res.arrayBuffer());
+              return makeRockGeoFromSkm(parse(raw));
+            })),
+            loadLinearTex(nmUrl),
+            loadLinearTex(aoUrl),
+          ]);
+          const entry = {
+            id: b.id,
+            kind: b.kind,
+            albedo: b.albedo,
+            spinRate: b.spinRate || 0.14,
+            lods: mobile ? [geos[0], geos[0], geos[1]] : geos,
+            nm, ao,
+          };
+          if (b.kind === "comet") loadedComets.push(entry);
+          else loadedAsteroids.push(entry);
+        }));
+        rockAssets = loadedAsteroids;
+        cometAssets = loadedComets;
+        if (rockAssets.length && !rockSlots.length) {
+          for (let i = 0; i < MAX_ROCKS; i++) {
+            const asset = rockAssets[i % rockAssets.length];
+            const mat = makeRockLodMaterial(asset.albedo, asset.nm, asset.ao, false);
+            const mesh = new T.Mesh(asset.lods[2], mat);
+            mesh.visible = false;
+            mesh.frustumCulled = false;
+            rockLodGroup.add(mesh);
+            rockSlots.push({ mesh, mat, asset, localSun: new T.Vector3(), invQ: new T.Quaternion() });
+          }
+        }
+        if (cometAssets.length) {
+          comets.forEach((c, idx) => {
+            const asset = cometAssets[idx % cometAssets.length];
+            c.asset = asset;
+            c.nucMat = makeRockLodMaterial(asset.albedo, asset.nm, asset.ao, true);
+            c.nuc.geometry = asset.lods[1];
+            c.nuc.material = c.nucMat;
+          });
+        }
+        rocksReady = rockAssets.length > 0;
+        if (rocksReady && rockMesh) rockMesh.visible = false;
+      } catch (err) {
+        console.warn("SKY-254 rock LOD pack unavailable, keeping procedural fallback:", err);
+      }
+    })();
   }
 
   function resetPools() {
@@ -572,59 +810,67 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
     starMesh.visible = false;
     farScene.add(starMesh);
 
-    // 5. Far-layer distant comets (inner Solar System only; tail ALWAYS anti-solar, never velocity-aligned!)
+    // 5. Far-layer distant comets (inner Solar System only; straight anti-solar gas tail + curved orbital-tangent dust tail!)
     const nucGeo = makeRockGeometry(23);
     const nucMat = new T.MeshBasicMaterial({ color: 0x262422 });
-    const ionGeo = new T.ConeGeometry(1, 1, 12, 1, true);
+    const ionGeo = new T.ConeGeometry(1, 1, 14, 1, true);
     ionGeo.translate(0, 0.5, 0);
     ionGeo.rotateX(Math.PI / 2); // +Z axis = tail direction
-    const makeTailMat = (r, g, b, mult) => new T.ShaderMaterial({
-      uniforms: { uCol: { value: new T.Color(r, g, b) }, uAlpha: { value: 0 }, uMult: { value: mult } },
+    const dustCurveGeo = makeCurvedDustTailGeo(18, 12);
+    const makeTailMat = (r, g, b, mult, power) => new T.ShaderMaterial({
+      uniforms: { uCol: { value: new T.Color(r, g, b) }, uAlpha: { value: 0 }, uMult: { value: mult }, uPow: { value: power } },
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
       side: T.DoubleSide,
       vertexShader: `
         varying float vLen;
+        varying float vBand;
         void main() {
-          vLen = position.z;
+          vLen = clamp(position.z, 0.0, 1.0);
+          vBand = uv.x;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
         uniform vec3 uCol;
         uniform float uAlpha;
         uniform float uMult;
+        uniform float uPow;
         varying float vLen;
+        varying float vBand;
         void main() {
-          float a = pow(max(1.0 - vLen, 0.0), 2.1) * uAlpha * uMult;
+          float streak = 0.72 + 0.28 * sin(vBand * 37.699);
+          float headFade = smoothstep(0.0, 0.06, vLen);
+          float a = pow(max(1.0 - vLen, 0.0), uPow) * headFade * streak * uAlpha * uMult;
           if (a < 0.003) discard;
-          gl_FragColor = vec4(uCol, a);
+          gl_FragColor = vec4(uCol * (1.0 + 0.5 * (1.0 - vLen)), a);
         }`,
     });
     for (let i = 0; i < 2; i++) {
       const grp = new T.Group();
       grp.visible = false;
       const nuc = new T.Mesh(nucGeo, nucMat);
-      nuc.scale.setScalar(16);
-      const ionMat = makeTailMat(0.45, 0.72, 1.0, 0.52);
+      nuc.scale.setScalar(22);
+      const ionMat = makeTailMat(0.42, 0.74, 1.0, 0.58, 1.85);
       const ion = new T.Mesh(ionGeo, ionMat);
-      ion.scale.set(22, 22, 540);
-      const dustTailMat = makeTailMat(0.95, 0.86, 0.68, 0.30);
-      const dustTail = new T.Mesh(ionGeo, dustTailMat);
-      dustTail.scale.set(42, 34, 340);
+      ion.scale.set(20, 20, 620);
+      const dustTailMat = makeTailMat(1.0, 0.84, 0.60, 0.46, 1.45);
+      const dustTail = new T.Mesh(dustCurveGeo, dustTailMat);
+      dustTail.scale.set(290, 220, 480);
       const coma = new T.Mesh(sGeo, new T.ShaderMaterial({
         uniforms: { uAlpha: { value: 0 } },
         transparent: true,
         depthWrite: false,
         blending: T.AdditiveBlending,
         vertexShader: `varying vec2 vUv; void main(){ vUv = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `uniform float uAlpha; varying vec2 vUv; void main(){ float a = exp(-dot(vUv,vUv)*42.0) * 0.55 * uAlpha; gl_FragColor = vec4(0.68, 0.88, 1.0, a); }`,
+        fragmentShader: `uniform float uAlpha; varying vec2 vUv; void main(){ float r = dot(vUv, vUv); float a = (exp(-r*68.0)*0.65 + exp(-r*16.0)*0.22) * uAlpha; gl_FragColor = vec4(0.68, 0.88, 1.0, a); }`,
       }));
-      coma.scale.setScalar(88);
+      coma.scale.setScalar(110);
       grp.add(nuc, ion, dustTail, coma);
       farScene.add(grp);
       comets.push({
-        active: false, grp, ion, dustTail, coma, ionMat, dustTailMat,
+        active: false, grp, nuc, nucMat: null, asset: null, spin: 0.09 + i * 0.03, angle: i * 1.7,
+        ion, dustTail, coma, ionMat, dustTailMat, invQ: new T.Quaternion(), localSun: new T.Vector3(),
         pos: new T.Vector3(), vel: new T.Vector3(), t: 0, dur: 18,
       });
     }
@@ -727,7 +973,7 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
     if (mode === "realistic") hide();
   }
 
-  function update({ ship, dt = 0.016, rot, viewMode = "true", paceFactor = 1, jumpK = 0, orbitOn = false, aspect = 16 / 9, renderer = null } = {}) {
+  function update({ ship, dt = 0.016, rot, viewMode = "true", paceFactor = 1, jumpK = 0, orbitOn = false, aspect = 16 / 9, renderer = null, distMult = 1 } = {}) {
     if (renderer) lastRenderer = renderer;
     if (mode !== "cinematic" || !ship) {
       hide();
@@ -735,6 +981,7 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
     }
     const t0 = performance.now();
     build();
+    loadRocksLazy();
     visible = true;
     nearGroup.visible = true;
 
@@ -766,7 +1013,7 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
 
     // Camera position in ship-local frame (mirrors exterior.mjs)
     const id = ship.craft?.id;
-    const distance = Math.max(28, (id === "mobula" ? 21 : 16) / Math.max(0.2, aspect));
+    const distance = Math.max(28, (id === "mobula" ? 21 : 16) / Math.max(0.2, aspect)) * Math.max(1, distMult || 1);
     const offset = aspect < 1 ? 0.19 : 0.119;
     const shoulder = Math.max(0, Math.min(0.27, (aspect - 1) * 0.28));
     tmpCam.set(distance * shoulder, distance * offset, distance);
@@ -832,45 +1079,104 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
     dustMesh.instanceMatrix.needsUpdate = true;
     dFadeAttr.needsUpdate = true;
 
-    // 2. Update rocks / icy bodies (near layer, shares ship depth buffer!)
+    // 2. Update rocks / icy bodies (near layer, shares ship depth buffer! Uses Blender 3-LOD meshes once loaded)
     const showRocks = (curZone.rocks || curZone.ice) && smoothSpeed > 0.02;
     const targetRocks = showRocks ? (curZone.rocks ? (isCalm ? 4 : 10) : (isCalm ? 1 : 3)) : 0;
-    if (curZone.ice) rockMat.uniforms.uBase.value.setRGB(0.68, 0.76, 0.84);
-    else rockMat.uniforms.uBase.value.setRGB(0.46, 0.43, 0.39);
-    const rFadeAttr = rockMesh.geometry.attributes.aFade;
+    const mobile = isMobileDevice();
     let liveRocks = 0;
-    for (let i = 0; i < MAX_ROCKS; i++) {
-      const r = rockData[i];
-      if (i >= targetRocks) { r.active = false; continue; }
-      if (!r.active) spawnRock(r, motion.dir, tmpCam, liveRocks < targetRocks / 2);
-      if (!r.active) continue;
-      r.x += motion.dir.x * smoothSpeed * r.speed * stepDt;
-      r.y += motion.dir.y * smoothSpeed * r.speed * stepDt;
-      r.z += motion.dir.z * smoothSpeed * r.speed * stepDt;
-      r.angle += r.spin * stepDt * (isCalm ? 0.3 : 1);
-      const sd = Math.hypot(r.x, r.y, r.z);
-      const cd = Math.hypot(r.x - tmpCam.x, r.y - tmpCam.y, r.z - tmpCam.z);
-      if (sd > ROCK_CULL_R) {
-        spawnRock(r, motion.dir, tmpCam, false);
-        if (!r.active) continue;
-      } else {
-        if (sd < localMinShip) localMinShip = sd;
+    let c0 = 0, c1 = 0, c2 = 0;
+    if (rocksReady && rockSlots.length) {
+      rockMesh.visible = false;
+      rockLodGroup.visible = showRocks;
+      for (let i = 0; i < MAX_ROCKS; i++) {
+        const r = rockData[i];
+        const slot = rockSlots[i];
+        if (!slot) continue;
+        if (i >= targetRocks) { r.active = false; slot.mesh.visible = false; continue; }
+        if (!r.active) spawnRock(r, motion.dir, tmpCam, liveRocks < targetRocks / 2);
+        if (!r.active) { slot.mesh.visible = false; continue; }
+        r.x += motion.dir.x * smoothSpeed * r.speed * stepDt;
+        r.y += motion.dir.y * smoothSpeed * r.speed * stepDt;
+        r.z += motion.dir.z * smoothSpeed * r.speed * stepDt;
+        r.angle += (r.spin * 0.65 + (slot.asset.spinRate || 0.12) * Math.sign(r.spin || 1)) * stepDt * (isCalm ? 0.3 : 1);
+        const sd = Math.hypot(r.x, r.y, r.z);
+        if (sd > ROCK_CULL_R) {
+          spawnRock(r, motion.dir, tmpCam, false);
+          if (!r.active) { slot.mesh.visible = false; continue; }
+        }
+        const curSd = Math.hypot(r.x, r.y, r.z);
+        const cd = Math.hypot(r.x - tmpCam.x, r.y - tmpCam.y, r.z - tmpCam.z);
+        if (curSd < localMinShip) localMinShip = curSd;
         if (cd < localMinCam) localMinCam = cd;
+        // Distance-based LOD selection (desktop: 0/1/2; mobile: 1/2)
+        let lodIdx = 2;
+        if (!mobile && cd < 38) lodIdx = 0;
+        else if (cd < 68) lodIdx = 1;
+        const wantGeo = slot.asset.lods[lodIdx];
+        if (slot.mesh.geometry !== wantGeo) slot.mesh.geometry = wantGeo;
+        if (lodIdx === 0) c0++; else if (lodIdx === 1) c1++; else c2++;
+        const fade = Math.max(0, Math.min(1, (104 - curSd) / 24)) * Math.max(0, Math.min(1, (curSd - SHIP_SAFE_R) / 4));
+        slot.mesh.visible = fade > 0.01;
+        slot.mesh.position.set(r.x, r.y, r.z);
+        tmpAxis.set(r.ax, r.ay, r.az);
+        slot.mesh.quaternion.setFromAxisAngle(tmpAxis, r.angle);
+        slot.mesh.scale.setScalar(r.scale * 1.35);
+        // Transform harsh Sun direction into rock's object space for crisp object-space normal map lighting
+        slot.invQ.copy(slot.mesh.quaternion).invert();
+        slot.localSun.copy(tmpSun).applyQuaternion(slot.invQ);
+        slot.mat.uniforms.uSun.value.copy(slot.localSun);
+        // Wait: ensure smooth exit fade never leaks faint stars across solid lit boulders
+        slot.mat.uniforms.uFade.value = fade;
+        const needAlpha = fade < 0.98;
+        if (slot.mat.transparent !== needAlpha) {
+          slot.mat.transparent = needAlpha;
+          slot.mat.needsUpdate = false;
+        }
+        if (curZone.ice) slot.mat.uniforms.uTint.value.setRGB(1.45, 1.65, 1.92);
+        else slot.mat.uniforms.uTint.value.setRGB(1, 1, 1);
+        liveRocks++;
       }
-      const dist = Math.hypot(r.x, r.y, r.z);
-      const fade = Math.max(0, Math.min(1, (104 - dist) / 24)) * Math.max(0, Math.min(1, (dist - SHIP_SAFE_R) / 4));
-      rFadeAttr.setX(liveRocks, fade);
-      tmpPos.set(r.x, r.y, r.z);
-      tmpAxis.set(r.ax, r.ay, r.az);
-      tmpQuat.setFromAxisAngle(tmpAxis, r.angle);
-      tmpScale.setScalar(r.scale);
-      tmpMat.compose(tmpPos, tmpQuat, tmpScale);
-      rockMesh.setMatrixAt(liveRocks, tmpMat);
-      liveRocks++;
+      rockLodCounts = { lod0: c0, lod1: c1, lod2: c2 };
+    } else {
+      rockLodGroup.visible = false;
+      rockMesh.visible = true;
+      if (curZone.ice) rockMat.uniforms.uBase.value.setRGB(0.68, 0.76, 0.84);
+      else rockMat.uniforms.uBase.value.setRGB(0.46, 0.43, 0.39);
+      const rFadeAttr = rockMesh.geometry.attributes.aFade;
+      for (let i = 0; i < MAX_ROCKS; i++) {
+        const r = rockData[i];
+        if (i >= targetRocks) { r.active = false; continue; }
+        if (!r.active) spawnRock(r, motion.dir, tmpCam, liveRocks < targetRocks / 2);
+        if (!r.active) continue;
+        r.x += motion.dir.x * smoothSpeed * r.speed * stepDt;
+        r.y += motion.dir.y * smoothSpeed * r.speed * stepDt;
+        r.z += motion.dir.z * smoothSpeed * r.speed * stepDt;
+        r.angle += r.spin * stepDt * (isCalm ? 0.3 : 1);
+        const sd = Math.hypot(r.x, r.y, r.z);
+        const cd = Math.hypot(r.x - tmpCam.x, r.y - tmpCam.y, r.z - tmpCam.z);
+        if (sd > ROCK_CULL_R) {
+          spawnRock(r, motion.dir, tmpCam, false);
+          if (!r.active) continue;
+        } else {
+          if (sd < localMinShip) localMinShip = sd;
+          if (cd < localMinCam) localMinCam = cd;
+        }
+        const dist = Math.hypot(r.x, r.y, r.z);
+        const fade = Math.max(0, Math.min(1, (104 - dist) / 24)) * Math.max(0, Math.min(1, (dist - SHIP_SAFE_R) / 4));
+        rFadeAttr.setX(liveRocks, fade);
+        tmpPos.set(r.x, r.y, r.z);
+        tmpAxis.set(r.ax, r.ay, r.az);
+        tmpQuat.setFromAxisAngle(tmpAxis, r.angle);
+        tmpScale.setScalar(r.scale);
+        tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+        rockMesh.setMatrixAt(liveRocks, tmpMat);
+        liveRocks++;
+      }
+      rockMesh.count = liveRocks;
+      rockMesh.instanceMatrix.needsUpdate = true;
+      rFadeAttr.needsUpdate = true;
+      rockLodCounts = { lod0: 0, lod1: 0, lod2: liveRocks };
     }
-    rockMesh.count = liveRocks;
-    rockMesh.instanceMatrix.needsUpdate = true;
-    rFadeAttr.needsUpdate = true;
 
     // 3. Far-layer passing planet / star flyby (from real journey marks)
     farHasContent = false;
@@ -911,9 +1217,19 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       starMesh.visible = false;
     }
 
-    // 4. Far-layer distant comets (inner Solar System only; anti-solar ion & curved dust tails!)
+    // 4. Far-layer distant comets (inner Solar System only; straight anti-solar gas tail + curved dust tail!)
     let liveComets = 0;
-    const antiSun = tmpSun.clone().negate();
+    const tailAxes = cometTailAxes(tmpSun);
+    tmpBasisX.set(tailAxes.dustTangent.x, tailAxes.dustTangent.y, tailAxes.dustTangent.z);
+    tmpBasisY.set(tailAxes.up.x, tailAxes.up.y, tailAxes.up.z);
+    tmpBasisZ.set(tailAxes.antiSun.x, tailAxes.antiSun.y, tailAxes.antiSun.z);
+    tmpBasisM.makeBasis(tmpBasisX, tmpBasisY, tmpBasisZ);
+    tmpQuat.setFromRotationMatrix(tmpBasisM);
+    lastCometTailInfo = {
+      antiSun: [tailAxes.antiSun.x, tailAxes.antiSun.y, tailAxes.antiSun.z],
+      dustTangent: [tailAxes.dustTangent.x, tailAxes.dustTangent.y, tailAxes.dustTangent.z],
+      dustDependsOnDrift: false,
+    };
     if (curZone.comets && !orbitOn && smoothSpeed > 0.05) {
       cometCooldown -= stepDt;
       if (cometCooldown <= 0) {
@@ -932,13 +1248,21 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       const fade = Math.min(1, u / 0.12) * Math.min(1, (1 - u) / 0.18);
       c.grp.visible = true;
       c.grp.position.copy(c.pos);
+      c.angle += (c.asset?.spinRate || c.spin) * stepDt * (isCalm ? 0.3 : 1);
+      c.nuc.rotation.set(0.35, c.angle, 0.18);
+      if (c.nucMat) {
+        c.invQ.copy(c.nuc.quaternion).invert();
+        c.localSun.copy(tmpSun).applyQuaternion(c.invQ);
+        c.nucMat.uniforms.uSun.value.copy(c.localSun);
+        c.nucMat.uniforms.uFade.value = fade;
+      }
       // Straight gas/ion tail points STRICTLY opposite the Sun (never along travel velocity!)
-      c.ion.quaternion.setFromUnitVectors(zVec, antiSun);
-      // Dust tail lags slightly away from anti-solar axis toward -velocity
-      tmpAxis.copy(antiSun).multiplyScalar(0.92).addScaledVector(motion.dir, 0.28).normalize();
-      c.dustTail.quaternion.setFromUnitVectors(zVec, tmpAxis);
+      c.ion.quaternion.setFromUnitVectors(zVec, tmpBasisZ);
+      // Curved warm dust tail lies in the solar-orbital plane perpendicular to -sunDir (independent of ship velocity!)
+      c.dustTail.quaternion.copy(tmpQuat);
       c.ionMat.uniforms.uAlpha.value = fade;
       c.dustTailMat.uniforms.uAlpha.value = fade;
+      c.coma.position.copy(tmpSun).multiplyScalar(14); // slightly sunward asymmetric coma
       c.coma.material.uniforms.uAlpha.value = fade;
       if (rot) c.coma.quaternion.copy(rot);
       farHasContent = true;
@@ -973,6 +1297,10 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
     get speedKms() { return curSpeedKms; },
     get visualSpeed() { return smoothSpeed; },
     get counts() { return { ...activeCounts }; },
+    get rocksReady() { return rocksReady; },
+    get rockLodCounts() { return { ...rockLodCounts }; },
+    get rockMeshCount() { return rockSlots.filter(s => s.mesh.visible).length; },
+    get cometTailInfo() { return { ...lastCometTailInfo }; },
     get frameMs() { return curFrameMs; },
     get minShipClearance() { return minShipClear; },
     get minCamClearance() { return minCamClear; },
@@ -981,6 +1309,30 @@ export function createPassage({ list = [], calm = { matches: false }, seed = 254
       return { geometries: lastRenderer.info.memory.geometries, textures: lastRenderer.info.memory.textures };
     },
     reseed(n) { currentSeed = (Number(n) | 0); resetPools(); },
+    triggerComet(along = -1350, lat = 480, elev = 120) {
+      if (!built) build();
+      const slot = comets[0];
+      if (!slot) return false;
+      makeBasis(curDrift, tmpSide, tmpUp);
+      slot.pos.copy(curDrift).multiplyScalar(along).addScaledVector(tmpSide, lat).addScaledVector(tmpUp, elev);
+      slot.vel.copy(curDrift).multiplyScalar(80);
+      slot.t = 4; slot.dur = 26; slot.active = true;
+      return true;
+    },
+    // Places one specified Blender rock close to the camera for 200% inspection captures
+    stageRock(bodyId = "bennu", distZ = -22, latX = 5.5, elevY = 2.0, scale = 3.2) {
+      if (!rocksReady || !rockSlots.length) return false;
+      const asset = rockAssets.find(a => a.id === bodyId) || rockAssets[0];
+      const slot = rockSlots[0];
+      const r = rockData[0];
+      slot.asset = asset;
+      slot.mesh.geometry = asset.lods[0];
+      slot.mat.uniforms.uBase.value.setRGB(asset.albedo[0], asset.albedo[1], asset.albedo[2]);
+      slot.mat.uniforms.uNM.value = asset.nm;
+      slot.mat.uniforms.uAO.value = asset.ao;
+      r.active = true; r.x = latX; r.y = elevY; r.z = distZ; r.scale = scale / 1.35; r.speed = 0; r.spin = 0;
+      return true;
+    },
     triggerFlyby(bodyId) {
       if (!built) build();
       const body = list.find(p => p.id === bodyId);

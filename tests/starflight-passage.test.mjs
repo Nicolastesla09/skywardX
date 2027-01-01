@@ -25,8 +25,9 @@ const { places } = await import("../assets/starflight/places.mjs");
 const { open: openJourney } = await import("../assets/starflight/journey.mjs");
 const {
   rng, visualSpeed, zoneOf, driftVector, clearsSafety, pushOutsideSafety,
-  pickFlyby, createPassage, SHIP_SAFE_R, CAM_SAFE_R, INNER_AU, HELIOPAUSE_AU,
+  pickFlyby, createPassage, cometTailAxes, SHIP_SAFE_R, CAM_SAFE_R, INNER_AU, HELIOPAUSE_AU,
 } = await import("../assets/starflight/passage.mjs");
+const { chaseCameraRig } = await import("../assets/starflight/exterior.mjs");
 
 const AU_LY = 149597870.7 / KM_PER_LY;
 
@@ -223,4 +224,65 @@ test("SKY-254: seeded PRNG is deterministic and passage never alters saved journ
 
 test("SKY-254: AU constant sanity aligns inner/heliosphere boundaries", () => {
   assert.ok(INNER_AU * AU_LY > 0 && HELIOPAUSE_AU > INNER_AU);
+});
+
+test("SKY-254: comet tail axes point anti-solar and never depend on ship drift", () => {
+  const sun = { x: 0.6, y: 0.3, z: 0.74 };
+  const a = cometTailAxes(sun);
+  const sl = Math.hypot(sun.x, sun.y, sun.z);
+  const dotAnti = (a.antiSun.x * sun.x + a.antiSun.y * sun.y + a.antiSun.z * sun.z) / sl;
+  assert.ok(Math.abs(dotAnti + 1) < 1e-6, "ion tail must point strictly -sunDir, got dot=" + dotAnti);
+  const dotOrtho = a.antiSun.x * a.dustTangent.x + a.antiSun.y * a.dustTangent.y + a.antiSun.z * a.dustTangent.z;
+  assert.ok(Math.abs(dotOrtho) < 1e-6, "dust tangent must be orthogonal to antiSun");
+  assert.equal(cometTailAxes.length, 1, "cometTailAxes must accept only sunDir (zero velocity input)");
+});
+
+test("SKY-254: auto-camera cycles smoothly, yields immediately on drag, and resumes after 8 seconds", () => {
+  const rig = chaseCameraRig();
+  assert.equal(rig.COOLDOWN_S, 8.0);
+  // Start at tail shot
+  let st = rig.update(0.1, { enabled: true });
+  assert.equal(st.name, "tail");
+  assert.ok(st.distMult >= 1.0);
+  // Advance past tail hold (14s) -> flank shot
+  for (let i = 0; i < 160; i++) st = rig.update(0.1, { enabled: true });
+  assert.equal(st.name, "flank");
+  assert.ok(Math.abs(st.yaw) > 0.25 && st.distMult >= 1.0);
+  // Dragging yields immediately
+  rig.setDragging(true);
+  st = rig.update(0.05, { enabled: true });
+  assert.equal(st.weight, 0);
+  assert.equal(st.name, "manual");
+  // Release drag -> stays suppressed for 8.0s
+  rig.setDragging(false);
+  for (let i = 0; i < 70; i++) st = rig.update(0.1, { enabled: true }); // 7.0s
+  assert.equal(st.weight, 0, "must still be paused at 7.0s after drag release");
+  for (let i = 0; i < 20; i++) st = rig.update(0.1, { enabled: true }); // 9.0s total
+  assert.ok(st.weight > 0.1, "must resume after 8.0s cooldown");
+  // Forced bow shot never gets closer than base distance
+  rig.force("bow");
+  st = rig.update(0.1, { enabled: true });
+  assert.equal(st.name, "bow");
+  assert.ok(st.distMult >= 1.0);
+});
+
+test("SKY-254: 8 Blender rock/comet LOD models parse cleanly and meet desktop/mobile budgets", async () => {
+  const files = require("../assets/craft-models.js");
+  const manifest = JSON.parse(readFileSync(new URL("../assets/starflight/rocks/manifest.json", import.meta.url), "utf8"));
+  assert.equal(manifest.bodies.length, 8);
+  assert.equal(manifest.bodies.filter(b => b.kind === "asteroid").length, 6);
+  assert.equal(manifest.bodies.filter(b => b.kind === "comet").length, 2);
+  assert.ok(manifest.desktopBytes <= 6_000_000, "desktop budget exceeded: " + manifest.desktopBytes);
+  assert.ok(manifest.mobileBytes <= 1_500_000, "mobile budget exceeded: " + manifest.mobileBytes);
+  for (const b of manifest.bodies) {
+    assert.ok(b.tris.lod0 > b.tris.lod1 && b.tris.lod1 > b.tris.lod2);
+    for (const lid of ["lod0", "lod1", "lod2"]) {
+      const buf = readFileSync(new URL(`../assets/starflight/rocks/${b.id}-${lid}.skm`, import.meta.url));
+      const raw = await files.unpack(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+      const g = files.parse(raw);
+      assert.equal(g.triangles, b.tris[lid], `${b.id}-${lid} tri mismatch`);
+      assert.ok(g.prims[0].uv && g.prims[0].position.every(Number.isFinite));
+      assert.ok(g.prims[0].uv.every(u => u >= 0 && u <= 1));
+    }
+  }
 });

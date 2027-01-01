@@ -31,6 +31,9 @@ function modules(page) {
   if (seen.has("assets/starflight/exterior.mjs")) {
     for (const path of walk("assets/starflight/fleet/")) seen.add(path);
   }
+  if (seen.has("assets/starflight/passage.mjs")) {
+    for (const path of walk("assets/starflight/rocks/")) seen.add(path);
+  }
   return seen;
 }
 function flightCode() {

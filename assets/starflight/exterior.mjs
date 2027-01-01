@@ -4,6 +4,102 @@ import {nacre,surfaceSignals} from "./nacre.mjs";
 const T=globalThis.THREE;
 const sunlight = new T.Vector3(.803,.548,.234).normalize();
 
+const AUTO_SHOTS = [
+  { name: "tail", yaw: 0, pitch: 0, distMult: 1.0, hold: 14.0 },
+  { name: "flank", yaw: 0.64, pitch: -0.05, distMult: 1.08, hold: 9.0 },
+  { name: "bow", yaw: 2.36, pitch: -0.10, distMult: 1.14, hold: 5.5 },
+];
+
+// Pure/testable auto-camera rig for Chase view: slowly cycles tail -> flank -> bow.
+// User drag yields immediately and holds off for 8.0 s after release before resuming.
+export function chaseCameraRig() {
+  let shotIdx = 0;
+  let shotAge = 0;
+  let side = 1;
+  let cooldown = 0;
+  let holding = false;
+  let blend = 1; // 1 = auto-cam active, 0 = yielded to user
+  let yaw = 0, pitch = 0, distMult = 1.0;
+  let forced = null;
+
+  function targetShot() {
+    if (forced !== null) return forced;
+    const base = AUTO_SHOTS[shotIdx];
+    return {
+      name: base.name,
+      yaw: base.name === "tail" ? 0 : base.yaw * side,
+      pitch: base.pitch,
+      distMult: base.distMult,
+    };
+  }
+
+  return {
+    COOLDOWN_S: 8.0,
+    setDragging(active) {
+      holding = !!active;
+      if (holding) {
+        blend = 0;
+        cooldown = 8.0;
+      } else if (cooldown < 8.0) {
+        cooldown = 8.0;
+      }
+    },
+    touch() {
+      blend = 0;
+      cooldown = 8.0;
+    },
+    force(name) {
+      if (!name || name === "auto") { forced = null; return; }
+      const hit = AUTO_SHOTS.find(s => s.name === name);
+      if (hit) {
+        forced = { name: hit.name, yaw: hit.yaw, pitch: hit.pitch, distMult: hit.distMult };
+        yaw = hit.yaw; pitch = hit.pitch; distMult = hit.distMult;
+        blend = 1; cooldown = 0; holding = false;
+      }
+    },
+    reset() {
+      shotIdx = 0; shotAge = 0; cooldown = 0; holding = false;
+      yaw = 0; pitch = 0; distMult = 1.0; blend = 1; forced = null;
+    },
+    update(dt, { enabled = true } = {}) {
+      const step = Math.max(0, Math.min(0.25, dt || 0));
+      if (!enabled) {
+        const k = 1 - Math.exp(-6 * step);
+        yaw += (0 - yaw) * k;
+        pitch += (0 - pitch) * k;
+        distMult += (1 - distMult) * k;
+        return { name: "tail", yaw, pitch, distMult, weight: 0, cooldown };
+      }
+      if (holding) {
+        cooldown = 8.0;
+        blend = 0;
+      } else if (cooldown > 0) {
+        cooldown = Math.max(0, cooldown - step);
+        blend = 0;
+      } else {
+        blend = Math.min(1, blend + step * 0.45);
+        if (forced === null) {
+          shotAge += step;
+          if (shotAge >= AUTO_SHOTS[shotIdx].hold) {
+            shotAge = 0;
+            shotIdx = (shotIdx + 1) % AUTO_SHOTS.length;
+            if (shotIdx === 1) side = -side;
+          }
+        }
+      }
+      const tgt = targetShot();
+      const ty = tgt.yaw * blend;
+      const tp = tgt.pitch * blend;
+      const td = 1 + (tgt.distMult - 1) * blend;
+      const k = holding ? 1 : (1 - Math.exp(-(blend > 0 ? 1.35 : 8.5) * step));
+      yaw += (ty - yaw) * k;
+      pitch += (tp - pitch) * k;
+      distMult += (td - distMult) * k;
+      return { name: blend > 0.05 ? tgt.name : "manual", yaw, pitch, distMult, weight: blend, cooldown };
+    },
+  };
+}
+
 export function chaseRotation(){
   const previous = new T.Quaternion(), relative = new T.Quaternion();
   let reset = true;
@@ -102,7 +198,8 @@ export async function exterior(id, matId){
     matRough.value=m.roughness;
     matNacre.value=m.nacre;
   }
-  // One fading plume and one camera-facing glow at each engine mouth.
+  // One fading plume with Mach shock rings and one camera-facing glow at each engine mouth.
+  const uTime={value:0};
   const glow=new T.ShaderMaterial({
     uniforms:{power},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
@@ -118,29 +215,37 @@ export async function exterior(id, matId){
       varying vec2 v;
       void main(){
         float r=dot(v,v);
-        float a=exp(-r*35.)*.46+exp(-r*152.);
-        gl_FragColor=vec4(.22,.65,1.,a*(.46+power));
+        float p=clamp(power,0.,1.35);
+        float a=exp(-r*64.)*.28+exp(-r*230.)*.62;
+        float lvl=mix(.03,.76,smoothstep(0.,.9,p));
+        gl_FragColor=vec4(mix(vec3(.14,.46,1.),vec3(.52,.86,1.),clamp(p*.6,0.,1.)),a*lvl);
       }`
   });
   const plume=new T.ShaderMaterial({
-    uniforms:{power},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+    uniforms:{power,uTime},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
     vertexShader:`
       uniform float power;
       varying float age, edge;
       void main(){
         vec3 p=position;
         age=position.z;
-        p.z*=3.9*power;
+        float len=mix(.12,5.6,clamp(power,0.,1.35));
+        float flare=mix(.55,1.15,clamp(power,0.,1.2));
+        p.xy*=mix(1.,flare,age);
+        p.z*=len;
         vec4 q=modelViewMatrix*vec4(p,1.);
         edge=abs(dot(normalize(normalMatrix*normal),normalize(q.xyz)));
         gl_Position=projectionMatrix*q;
       }`,
     fragmentShader:`
       varying float age,edge;
-      uniform float power;
+      uniform float power,uTime;
       void main(){
-        float a=pow(1.-clamp(age,0.,1.),1.7)*(.16+1.5*edge)*power;
-        gl_FragColor=vec4(mix(vec3(.45,.92,1.),vec3(.06,.25,1.),age),a);
+        float mach=0.72+0.28*pow(max(0.,sin(age*26.-uTime*34.)),4.)*smoothstep(0.05,0.2,age)*(1.-age);
+        float core=exp(-age*3.8);
+        float a=pow(1.-clamp(age,0.,1.),1.6)*(.16+1.45*edge)*mach*clamp(power,0.,1.35);
+        vec3 col=mix(vec3(.48,.94,1.),vec3(.08,.30,1.),age)+vec3(.45,.62,.95)*core*clamp(power,0.,1.);
+        gl_FragColor=vec4(col,a);
       }`
   });
   const plane=new T.PlaneGeometry(rig.nozzleRadius*9,rig.nozzleRadius*9);
@@ -156,7 +261,8 @@ export async function exterior(id, matId){
   }
   const inv=new T.Quaternion();
   let attached=null;
-  function draw(r,aspect,ship,rot,axes,warp,dt,mantle,clock,inspect=false,nearLayer=null){
+  let lastDemand=0, surge=0;
+  function draw(r,aspect,ship,rot,axes,warp,dt,mantle,clock,inspect=false,nearLayer=null,camOpts=null){
     const want=!inspect&&nearLayer?nearLayer:null;
     if(attached!==want){
       if(attached)scene.remove(attached);
@@ -164,6 +270,7 @@ export async function exterior(id, matId){
       if(attached)scene.add(attached);
     }
     surface.update(mantle,clock);
+    uTime.value=clock||0;
     const body=ship.closest();
     const nearStar=body.type==="star" && ship.position.distanceTo(body.pos)<body.unit*100;
     inv.copy(ship.orientation).invert();
@@ -176,16 +283,34 @@ export async function exterior(id, matId){
       light.value.set(1.26,1.12,.94);
     }
     sun.value.applyQuaternion(inv);
-    const demand=Math.max(axes.thrust,ship.course ? .78:0,warp);
+    // Real thrust demand: high during powered burn/acceleration/braking, low idle while coasting or stationary.
+    const c=ship.course;
+    const phase=c?.state?.phase;
+    const burning=!!c && (phase==="rise"||phase==="fall"||!phase);
+    const manual=Math.max(0,axes?.thrust||0);
+    const demand=Math.max(manual,burning?(c.mode==="real"?.88:.76):.0,warp>0?warp*1.35:0);
+    const ramp=demand-lastDemand;
+    if(ramp>0.04)surge=Math.min(1,surge+ramp*1.4);
+    lastDemand=demand;
+    surge*=Math.exp(-3.2*dt);
     power.value+=(demand-power.value)*(1-Math.exp(-7*dt));
     camera.aspect=aspect;
     camera.fov=aspect<1?60:47;
     camera.updateProjectionMatrix();
     camera.quaternion.copy(rot);
-    const distance=Math.max(28,(id==="mobula"?21:16)/aspect);
+    const distMult=(camOpts && camOpts.distMult) ? Math.max(1,camOpts.distMult) : 1;
+    const distance=Math.max(28,(id==="mobula"?21:16)/aspect)*distMult;
     const offset=aspect<1 ? .19:.119;
     const shoulder=Math.max(0,Math.min(.27,(aspect-1)*.28));
     camera.position.set(distance*shoulder,distance*offset,distance).applyQuaternion(rot);
+    // Subtle engine vibration strictly during active thrust/ramp-up; zero when coasting or calm.
+    const shakeAmp=(!inspect && !(camOpts && camOpts.calm) && demand>0.18)
+      ? Math.min(0.085, (0.022*demand + 0.05*surge)) : 0;
+    if(shakeAmp>0){
+      const t=(clock||0)*58;
+      camera.position.x+=Math.sin(t*1.31)*shakeAmp;
+      camera.position.y+=Math.cos(t*1.97)*shakeAmp*0.72;
+    }
     if(inspect){
       // Fixed macro lens between the two rings. Keep the tear in focus on narrow screens.
       camera.position.set(2.1,1.72+Math.max(6.2,5.25/aspect),1.48);

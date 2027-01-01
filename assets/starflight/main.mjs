@@ -7,7 +7,7 @@ import { observatory } from "./watch.mjs";
 import { logbook, cleanJourney } from "./logbook.mjs";
 import { syncer, api, has, place, DEVICE_KEY } from "./sync.mjs";
 import { universe } from "./universe.mjs";
-import { chaseRotation, exterior } from "./exterior.mjs";
+import { chaseRotation, chaseCameraRig, exterior } from "./exterior.mjs";
 import { createPassage, PASSAGE_KEY } from "./passage.mjs";
 import { cockpit } from "./cabin.mjs";
 import { Pace } from "./pace.mjs";
@@ -143,7 +143,26 @@ async function boot(){
   const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false, folded=false;
   let pending=null, arrival=null;
-  const chase=chaseRotation(), views=["cabin","external","clear"];
+  const chase=chaseRotation(), autoCam=chaseCameraRig(), autoQuat=new THREE.Quaternion(), autoEuler=new THREE.Euler(0,0,0,"YXZ");
+  const views=["cabin","external","clear"];
+  if(params.get("debug")==="1"){
+    let lastAutoState={name:"tail",yaw:0,pitch:0,distMult:1,weight:1,cooldown:0};
+    window.__passage.setCameraAngle=name=>autoCam.force(name);
+    window.__passage.setDragging=flag=>autoCam.setDragging(flag);
+    Object.defineProperty(window.__passage,"autoCam",{get:()=>({...lastAutoState}),enumerable:true});
+    window.__passage.__setAutoState=s=>{lastAutoState=s};
+  }
+  let camDragging=false, camDragStart=null;
+  r.domElement.addEventListener("pointerdown",e=>{camDragStart={x:e.clientX,y:e.clientY}});
+  r.domElement.addEventListener("pointermove",e=>{
+    if(camDragStart && !camDragging && Math.hypot(e.clientX-camDragStart.x,e.clientY-camDragStart.y)>5){
+      camDragging=true;autoCam.setDragging(true);
+    }
+  });
+  const endCamDrag=()=>{camDragStart=null;if(camDragging){camDragging=false;autoCam.setDragging(false)}};
+  r.domElement.addEventListener("pointerup",endCamDrag);
+  r.domElement.addEventListener("pointercancel",endCamDrag);
+  r.domElement.addEventListener("lostpointercapture",endCamDrag);
   const models=new Map(),pendingModels=new Map();
   const shells=Object.fromEntries(fleet.map(v=>[v.id,mantle()]));
   const current=()=>shells[ship.craft.id];
@@ -1185,10 +1204,22 @@ async function boot(){
     bearing();
     survey(dt);
     if(jump.on)jump.draw(r);
+    let camOpts=null;
     if(active==="external"){
-      scenery.update({ship,dt,rot:rotation,viewMode:view.view,paceFactor:factor,jumpK:jump.k,orbitOn:orbit.on,aspect:cam.aspect,renderer:r});
+      const manualSteer=Math.abs(axes.yaw)>0.05||Math.abs(axes.pitch)>0.05||Math.abs(axes.roll)>0.05;
+      if(manualSteer)autoCam.touch();
+      const autoOk=!calm.matches&&!jump.on&&!observer.on&&!orbit.on&&!scanning&&reveal<=0&&!!ship.course;
+      const ac=autoCam.update(dt,{enabled:autoOk});
+      if(window.__passage?.__setAutoState)window.__passage.__setAutoState(ac);
+      if(ac.weight>0.001){
+        autoEuler.set(ac.pitch,ac.yaw,0,"YXZ");
+        autoQuat.setFromEuler(autoEuler);
+        rotation=rotation.clone().multiply(autoQuat);
+      }
+      camOpts={distMult:ac.distMult,calm:calm.matches};
+      scenery.update({ship,dt,rot:rotation,viewMode:view.view,paceFactor:factor,jumpK:jump.k,orbitOn:orbit.on,aspect:cam.aspect,renderer:r,distMult:ac.distMult});
       scenery.drawFar(r,cam.aspect,rotation);
-      models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse,false,scenery.nearGroup);
+      models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse,false,scenery.nearGroup,camOpts);
     }else scenery.hide();
     if(active==="cabin"){
       if(cabin.screens&&performance.now()-lit>250){lit=performance.now();light=lightOf(ship)}

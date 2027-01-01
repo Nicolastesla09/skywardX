@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "desktopBudgetBytes": 6000000,
+  "mobileBudgetBytes": 1500000,
+  "desktopBytes": 3095747,
+  "mobileBytes": 791425,
+  "bodies": [
+    {
+      "id": "bennu",
+      "kind": "asteroid",
+      "albedo": [
+        0.16,
+        0.155,
+        0.15
+      ],
+      "spinRate": 0.14,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 17555,
+        "lod1": 4863,
+        "lod2": 1359
+      },
+      "bytes": {
+        "lod0": 273210,
+        "lod1": 72772,
+        "lod2": 19936,
+        "nm": 30260,
+        "ao": 17760,
+        "nmLo": 9008,
+        "aoLo": 5166
+      }
+    },
+    {
+      "id": "ryugu",
+      "kind": "asteroid",
+      "albedo": [
+        0.15,
+        0.145,
+        0.14
+      ],
+      "spinRate": 0.12,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 19356,
+        "lod1": 5394,
+        "lod2": 1399
+      },
+      "bytes": {
+        "lod0": 286153,
+        "lod1": 76712,
+        "lod2": 20149,
+        "nm": 29438,
+        "ao": 16886,
+        "nmLo": 8156,
+        "aoLo": 4560
+      }
+    },
+    {
+      "id": "itokawa",
+      "kind": "asteroid",
+      "albedo": [
+        0.46,
+        0.42,
+        0.36
+      ],
+      "spinRate": 0.18,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 15044,
+        "lod1": 4153,
+        "lod2": 1171
+      },
+      "bytes": {
+        "lod0": 251938,
+        "lod1": 67310,
+        "lod2": 18407,
+        "nm": 17842,
+        "ao": 9214,
+        "nmLo": 5068,
+        "aoLo": 2542
+      }
+    },
+    {
+      "id": "eros",
+      "kind": "asteroid",
+      "albedo": [
+        0.48,
+        0.43,
+        0.37
+      ],
+      "spinRate": 0.22,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 13630,
+        "lod1": 3790,
+        "lod2": 1062
+      },
+      "bytes": {
+        "lod0": 240085,
+        "lod1": 64388,
+        "lod2": 17421,
+        "nm": 12918,
+        "ao": 6620,
+        "nmLo": 3940,
+        "aoLo": 1970
+      }
+    },
+    {
+      "id": "ida",
+      "kind": "asteroid",
+      "albedo": [
+        0.44,
+        0.42,
+        0.39
+      ],
+      "spinRate": 0.19,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 15111,
+        "lod1": 4204,
+        "lod2": 1138
+      },
+      "bytes": {
+        "lod0": 252022,
+        "lod1": 67598,
+        "lod2": 18100,
+        "nm": 16008,
+        "ao": 8872,
+        "nmLo": 4576,
+        "aoLo": 2504
+      }
+    },
+    {
+      "id": "mathilde",
+      "kind": "asteroid",
+      "albedo": [
+        0.14,
+        0.135,
+        0.13
+      ],
+      "spinRate": 0.1,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 17560,
+        "lod1": 4599,
+        "lod2": 1229
+      },
+      "bytes": {
+        "lod0": 273119,
+        "lod1": 70816,
+        "lod2": 18858,
+        "nm": 30428,
+        "ao": 19666,
+        "nmLo": 8854,
+        "aoLo": 5238
+      }
+    },
+    {
+      "id": "comet_67p",
+      "kind": "comet",
+      "albedo": [
+        0.11,
+        0.105,
+        0.1
+      ],
+      "spinRate": 0.08,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 17926,
+        "lod1": 5018,
+        "lod2": 1391
+      },
+      "bytes": {
+        "lod0": 274239,
+        "lod1": 73528,
+        "lod2": 20035,
+        "nm": 22704,
+        "ao": 14454,
+        "nmLo": 6302,
+        "aoLo": 4020
+      }
+    },
+    {
+      "id": "comet_hartley",
+      "kind": "comet",
+      "albedo": [
+        0.16,
+        0.165,
+        0.17
+      ],
+      "spinRate": 0.11,
+      "tris": {
+        "lod0": 20000,
+        "lod1": 5000,
+        "lod2": 1200
+      },
+      "verts": {
+        "lod0": 15509,
+        "lod1": 4230,
+        "lod2": 1245
+      },
+      "bytes": {
+        "lod0": 254432,
+        "lod1": 67507,
+        "lod2": 18766,
+        "nm": 15296,
+        "ao": 9880,
+        "nmLo": 4482,
+        "aoLo": 2736
+      }
+    }
+  ]
+}

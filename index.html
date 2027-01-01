@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="./assets/physics-lab.css" />
   <link rel="stylesheet" href="./assets/ui-upgrade.css" />
   <link rel="stylesheet" href="./assets/skyward.css" />
+  <link rel="stylesheet" href="./assets/cockpit-route-sheet.css" />
   <style>
     /* SKY-089: comfort settings. Text size scales the reading pages (not the sky canvas, whose hit tests use pixels). */
     html { --ui-zoom: 1; }
@@ -2059,94 +2060,111 @@
             </div>
           </div>
 
-          <!-- Cockpit Coordinate & Route Planner Overlay -->
-          <div id="cockpit-route-sheet" class="hidden absolute inset-0 z-40 bg-obsidian/92 backdrop-blur-md px-3 pt-3 flex flex-col gap-2 overflow-y-auto no-scrollbar">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[rgba(244,240,232,0.12)]">
-              <h3 id="ck-route-title" class="font-display text-lg text-gold">🧭 Lập Lộ Trình Bay Tự Do</h3>
-              <button id="btn-close-route" type="button" class="px-2.5 py-1 rounded-lg bg-surface border border-[rgba(244,240,232,0.16)] text-xs font-mono text-ivory hover:border-gold">✕</button>
+          <!-- Cockpit Coordinate & Route Planner Overlay (SKY-255 compact layout) -->
+          <div id="cockpit-route-sheet" class="hidden absolute inset-0 z-40 bg-obsidian/94 backdrop-blur-md flex flex-col overflow-y-auto no-scrollbar">
+            <div class="ck-rs-head">
+              <h3 id="ck-route-title" class="font-display text-gold">Xác nhận chuyến bay</h3>
+              <button id="btn-close-route" type="button" aria-label="Đóng" class="bg-surface border border-[rgba(244,240,232,0.16)] font-mono text-ivory hover:border-gold">✕</button>
             </div>
-            <!-- SKY-166: the low flight, the trip to the core and Earth through time live on their own page -->
-            <button id="ck-explore-card" type="button" class="shrink-0 w-full text-left px-3 py-2 rounded-xl bg-gold/15 border border-gold/45 hover:bg-gold/25 transition flex items-center gap-3" style="min-height:52px">
-              <span class="text-lg" aria-hidden="true">🏔</span>
-              <span class="flex-1 min-w-0"><b id="ck-explore-title" class="block text-xs text-gold">Bay sát mặt đất</b><span id="ck-explore-sub" class="block text-[12px] text-muted leading-snug">Sao Hỏa, Mặt Trăng, Trái Đất thời xưa, lòng hành tinh</span></span>
-              <span class="text-gold" aria-hidden="true">→</span>
-            </button>
-            <div id="ck-pick-block" class="p-2 rounded-xl bg-surface/85 border border-jade/35 space-y-2 text-xs">
-              <div class="flex items-center justify-end gap-1.5">
-                <div class="flex shrink-0 rounded-lg overflow-hidden border border-gold/40 text-[12px] font-mono">
-                  <button id="ck-pick-single" type="button" class="px-2 py-1.5 bg-gold text-obsidian font-bold">Một điểm</button>
-                  <button id="ck-pick-multi" type="button" class="px-2 py-1.5 bg-obsidian text-gold">Nhiều chặng</button>
-                </div>
-              </div>
-              <div id="ck-stops" class="hidden flex flex-wrap gap-1.5"></div>
-              <p id="ck-pick-summary" class="text-[12px] font-mono text-gold leading-snug"></p>
-            </div>
-            <div class="space-y-2 text-xs">
-              <div class="p-2.5 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-1.5">
-                <label id="ck-lbl-dest" for="ck-dest-mode" class="block text-[12px] font-mono uppercase tracking-wider text-jade">Điểm đến (Destination)</label>
-                <select id="ck-dest-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
-                  <option value="body">✨ Hành tinh / Ngoại hành tinh / Ngôi sao</option>
-                  <option value="coords">📐 Tọa độ không gian bất kỳ (RA / Dec / ly)</option>
-                </select>
-                <div id="ck-dest-body-panel" class="pt-1 space-y-1.5">
-                  <input id="ck-pick-search" type="search" autocomplete="off" placeholder="🔎 Gõ tên: Sao Hỏa, Sirius, M31, hố đen…" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  <div id="ck-pick-results" class="space-y-1 max-h-52 overflow-y-auto no-scrollbar"></div>
-                  <select id="ck-dest-body" aria-hidden="true" tabindex="-1" class="hidden w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
-                </div>
-                <div id="ck-dest-coords-panel" class="hidden space-y-2 pt-1">
-                  <input id="ck-dest-name" type="text" value="Custom Sector" placeholder="Tên điểm đến" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  <div class="grid grid-cols-3 gap-2">
-                    <input id="ck-dest-ra" type="number" step="0.1" min="0" max="360" value="180" placeholder="RA°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                    <input id="ck-dest-dec" type="number" step="0.1" min="-90" max="90" value="25" placeholder="Dec°" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                    <input id="ck-dest-dist" type="number" step="0.1" min="0.01" value="42" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  </div>
-                </div>
-              </div>
 
-              <div class="p-2.5 rounded-xl bg-surface/85 border border-[rgba(244,240,232,0.12)] space-y-1.5">
-                <label id="ck-lbl-origin" for="ck-origin-mode" class="block text-[12px] font-mono uppercase tracking-wider text-gold">Điểm xuất phát (Origin)</label>
-                <select id="ck-origin-mode" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono text-xs outline-none focus:border-gold">
-                  <option value="gps">📍 Vị trí hiện tại (Trái Đất / GPS)</option>
-                  <option value="body">🪐 Thiên thể / Ngoại hành tinh bất kỳ</option>
-                  <option value="coords">📐 Tọa độ không gian tùy chỉnh (RA / Dec / ly)</option>
-                </select>
-                <div id="ck-origin-gps-panel" class="space-y-2 pt-1">
+            <div class="ck-rs-rows">
+              <div class="ck-rs-row">
+                <span id="ck-lbl-from-k" class="ck-rs-k">Từ</span>
+                <span id="ck-origin-summary-val" class="ck-rs-v">Trái Đất</span>
+                <button id="ck-origin-change" type="button" aria-expanded="false" aria-controls="ck-origin-edit-panel" class="ck-rs-change">Đổi</button>
+              </div>
+              <div id="ck-origin-edit-panel" class="hidden ck-rs-subpanel">
+                <div id="ck-origin-gps-panel" class="space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <span id="ck-orig-loc-badge" class="text-[12px] font-mono text-jade truncate">📍 TP.HCM</span>
-                    <button id="ck-btn-open-loc-picker" type="button" class="shrink-0 px-2 py-1 rounded-lg bg-gold/15 border border-gold/45 text-gold font-mono text-[12px] hover:bg-gold/25 transition">📍 Đổi địa điểm / Gợi ý</button>
-                  </div>
-                  <div class="flex gap-1.5">
-                    <input id="ck-orig-address" type="text" placeholder="Nhập địa chỉ cụ thể (VD: Quận 1, TP.HCM)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory text-[12px] placeholder:text-muted outline-none focus:border-gold" />
-                    <button id="ck-btn-search-orig-addr" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-gold text-obsidian font-mono font-bold text-[12px] hover:brightness-110">🔍 Tìm</button>
-                  </div>
-                  <p id="ck-orig-addr-msg" class="hidden text-[12px] font-mono leading-snug"></p>
-                  <div id="ck-orig-geo-results" class="hidden space-y-1 pt-1"></div>
-                  <div id="ck-orig-nearby-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-                  <div class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
-                    <input id="ck-orig-lat" type="number" step="0.0001" min="-90" max="90" value="10.8231" placeholder="Lat" class="px-2 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[12px] outline-none focus:border-gold" />
-                    <input id="ck-orig-lon" type="number" step="0.0001" min="-180" max="180" value="106.6297" placeholder="Lon" class="px-2 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted font-mono text-[12px] outline-none focus:border-gold" />
-                    <button id="ck-btn-get-gps" type="button" class="px-2.5 py-1 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono text-[12px] hover:bg-jade/25">◎ GPS</button>
+                    <span id="ck-orig-loc-badge" class="text-[13px] font-mono text-jade truncate">📍 TP.HCM</span>
+                    <button id="ck-btn-open-loc-picker" type="button" class="shrink-0 px-3 rounded-lg bg-gold/15 border border-gold/45 text-gold font-mono hover:bg-gold/25 transition">Đổi địa điểm</button>
                   </div>
                 </div>
-                <div id="ck-origin-body-panel" class="hidden pt-1">
-                  <select id="ck-orig-body" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold"></select>
+                <div id="ck-origin-body-panel" class="hidden">
+                  <select id="ck-orig-body" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold"></select>
                 </div>
-                <div id="ck-origin-coords-panel" class="hidden grid grid-cols-3 gap-2 pt-1">
-                  <input id="ck-orig-ra" type="number" step="0.1" min="0" max="360" value="0" placeholder="RA° (0-360)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  <input id="ck-orig-dec" type="number" step="0.1" min="-90" max="90" value="0" placeholder="Dec° (-90..90)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
-                  <input id="ck-orig-dist" type="number" step="0.1" min="0" value="0" placeholder="Dist (ly)" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono text-xs outline-none focus:border-gold" />
+                <div id="ck-origin-coords-panel" class="hidden grid grid-cols-3 gap-2">
+                  <input id="ck-orig-ra" type="number" step="0.1" min="0" max="360" value="0" placeholder="RA°" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
+                  <input id="ck-orig-dec" type="number" step="0.1" min="-90" max="90" value="0" placeholder="Dec°" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
+                  <input id="ck-orig-dist" type="number" step="0.1" min="0" value="0" placeholder="ly" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
                 </div>
               </div>
 
-              <div id="ck-route-preview" class="p-2.5 rounded-xl bg-obsidian/90 border border-gold/35 font-mono text-[12px] text-ivory/90 leading-relaxed">--</div>
-
+              <div class="ck-rs-row">
+                <span id="ck-lbl-to-k" class="ck-rs-k">Tới</span>
+                <span id="ck-dest-summary-val" class="ck-rs-v">Chưa chọn</span>
+                <button id="ck-dest-change" type="button" aria-expanded="false" aria-controls="ck-dest-edit-panel" class="ck-rs-change">Đổi</button>
+              </div>
+              <div id="ck-dest-edit-panel" class="hidden ck-rs-subpanel">
+                <div id="ck-dest-body-panel" class="space-y-1.5">
+                  <input id="ck-pick-search" type="search" autocomplete="off" placeholder="Gõ tên: Sao Hỏa, Sirius, M31, hố đen…" class="w-full px-3 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
+                  <select id="ck-dest-body" aria-hidden="true" tabindex="-1" class="hidden"></select>
+                </div>
+              </div>
             </div>
-            <!-- always in view: the travel button stays pinned to the bottom of the planner -->
-            <div id="ck-route-foot" class="flex gap-2 border-t border-[rgba(244,240,232,0.12)]" style="position:sticky;bottom:0;margin:auto -12px 0;padding:8px 12px;background:rgba(11,13,18,0.96);z-index:2">
-              <button id="ck-btn-launch-route" type="button" class="flex-1 py-2.5 rounded-xl bg-gold text-obsidian font-mono font-bold text-xs tracking-wide hover:bg-gold/90 transition">
-                🚀 Du hành
+
+            <div id="ck-pick-results"></div>
+            <div id="ck-route-preview">--</div>
+
+            <button id="ck-more-toggle" type="button" aria-expanded="false" aria-controls="ck-more-panel" class="ck-rs-more-btn">
+              <span id="ck-more-label">Tùy chọn thêm</span>
+              <span class="ck-rs-caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="ck-more-panel" class="hidden ck-rs-subpanel">
+              <div id="ck-pick-block" class="space-y-2">
+                <div class="flex items-center justify-start gap-2">
+                  <div class="flex shrink-0 rounded-lg overflow-hidden border border-gold/40 font-mono">
+                    <button id="ck-pick-single" type="button" class="px-3 bg-gold text-obsidian font-bold">Một điểm</button>
+                    <button id="ck-pick-multi" type="button" class="px-3 bg-obsidian text-gold">Nhiều chặng</button>
+                  </div>
+                </div>
+                <div id="ck-stops" class="hidden flex flex-wrap gap-1.5"></div>
+                <p id="ck-pick-summary" class="font-mono text-gold leading-snug"></p>
+              </div>
+
+              <label id="ck-lbl-dest" for="ck-dest-mode" class="block font-mono text-jade">Loại điểm đến</label>
+              <select id="ck-dest-mode" class="w-full px-3 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono outline-none focus:border-gold">
+                <option value="body">Hành tinh / Ngoại hành tinh / Ngôi sao</option>
+                <option value="coords">Tọa độ (RA / Dec / ly)</option>
+              </select>
+              <div id="ck-dest-coords-panel" class="hidden space-y-2">
+                <input id="ck-dest-name" type="text" value="Custom Sector" placeholder="Tên điểm đến" class="w-full px-3 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
+                <div class="grid grid-cols-3 gap-2">
+                  <input id="ck-dest-ra" type="number" step="0.1" min="0" max="360" value="180" placeholder="RA°" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
+                  <input id="ck-dest-dec" type="number" step="0.1" min="-90" max="90" value="25" placeholder="Dec°" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
+                  <input id="ck-dest-dist" type="number" step="0.1" min="0.01" value="42" placeholder="ly" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory font-mono outline-none focus:border-gold" />
+                </div>
+              </div>
+
+              <label id="ck-lbl-origin" for="ck-origin-mode" class="block font-mono text-gold">Loại điểm đi</label>
+              <select id="ck-origin-mode" class="w-full px-3 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.18)] text-ivory font-mono outline-none focus:border-gold">
+                <option value="gps">Vị trí hiện tại (GPS)</option>
+                <option value="body">Thiên thể bất kỳ</option>
+                <option value="coords">Tọa độ (RA / Dec / ly)</option>
+              </select>
+              <div class="flex gap-1.5">
+                <input id="ck-orig-address" type="text" placeholder="Địa chỉ (VD: Quận 1, TP.HCM)…" class="flex-1 min-w-0 px-3 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.16)] text-ivory placeholder:text-muted outline-none focus:border-gold" />
+                <button id="ck-btn-search-orig-addr" type="button" class="shrink-0 px-3 rounded-lg bg-gold text-obsidian font-mono font-bold">Tìm</button>
+              </div>
+              <p id="ck-orig-addr-msg" class="hidden font-mono leading-snug"></p>
+              <div id="ck-orig-geo-results" class="hidden space-y-1"></div>
+              <div id="ck-orig-nearby-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+              <div class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
+                <input id="ck-orig-lat" type="number" step="0.0001" min="-90" max="90" value="10.8231" placeholder="Lat" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted font-mono outline-none focus:border-gold" />
+                <input id="ck-orig-lon" type="number" step="0.0001" min="-180" max="180" value="106.6297" placeholder="Lon" class="px-2.5 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-muted font-mono outline-none focus:border-gold" />
+                <button id="ck-btn-get-gps" type="button" class="px-3 rounded-lg bg-jade/15 border border-jade/45 text-jade font-mono">◎ GPS</button>
+              </div>
+            </div>
+
+            <div id="ck-route-foot">
+              <div class="ck-rs-actions">
+                <button id="ck-btn-launch-route" type="button" class="flex-1 bg-gold text-obsidian font-mono font-bold tracking-wide hover:bg-gold/90 transition">🚀 Du hành</button>
+                <button id="ck-pick-select" type="button" class="shrink-0 px-4 bg-surface border border-gold/45 text-gold font-mono hover:bg-gold/15 transition">Chỉ chọn</button>
+              </div>
+              <button id="ck-explore-card" type="button">
+                <span id="ck-explore-title">Bay tàu không gian</span>
+                <span aria-hidden="true">→</span>
               </button>
-              <button id="ck-pick-select" type="button" class="shrink-0 px-3 py-2.5 rounded-xl bg-surface border border-gold/45 text-gold font-mono text-xs hover:bg-gold/15 transition">Chỉ chọn</button>
             </div>
           </div>
 
@@ -3565,6 +3583,7 @@
     <script src="./app/ui/fling.js"></script>
     <script src="./app/ui/sky-hits.js"></script>
     <script src="./app/ui/cockpit-picks.js"></script>
+    <script src="./assets/cockpit-route-sheet.js"></script>
     <script src="./app/astronomy/ship-sight.js"></script>
     <script src="./app/ui/sky-card.js"></script>
     <script src="./app/ui/ring-card.js"></script>
@@ -11535,20 +11554,15 @@
         if (!box || !inp) return;
         const q = inp.value.trim();
         const cat = getMasterCatalog();
-        let res, head = "";
-        if (q) {
-          res = searchCatalog(q, { limit: 12, exclude: ["ourGalaxy", "Earth"] });
-        } else {
-          res = CK_DEST_SUGGEST.map((id) => cat.find((x) => x.id === id)).filter(Boolean);
-          head = `<p class="text-[12px] font-mono uppercase tracking-wider text-muted pt-0.5">${isEn ? "Suggestions — or type any name above" : "Gợi ý — hoặc gõ tên bất kỳ ở trên"}</p>`;
-        }
+        box.classList.toggle("ck-rs-searching", !!q);
+        const res = q
+          ? searchCatalog(q, { limit: 12, exclude: ["ourGalaxy", "Earth"] })
+          : CK_DEST_SUGGEST.map((id) => cat.find((x) => x.id === id)).filter(Boolean);
         const sel = $("ck-dest-body");
         const chosenId = state.ckPick.multi ? null : (sel && sel.value);
-        const chosen = chosenId ? cat.find((x) => x.id === chosenId) : null;
-        const chosenHtml = chosen && !q ? `<p class="text-[12px] font-mono text-jade">✓ ${isEn ? "Selected" : "Đã chọn"}: <span class="text-ivory">${escapeHtml(objDisplayName(chosen))}</span></p>` : "";
-        const typeLbl = (o) => { if (o.id === "Moon") return isEn ? "Natural satellite" : "Vệ tinh tự nhiên"; try { return typeMeta(o.type, o).label; } catch (e) { return o.type; } };
-        box.innerHTML = chosenHtml + head + (res.map((o) => `<button type="button" data-ck-pick="${escapeHtml(o.id)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-obsidian/80 border ${o.id === chosenId ? "border-gold" : "border-[rgba(244,240,232,0.14)]"} hover:border-gold text-[12px] font-mono text-ivory flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(o.symbol || "✦")} ${escapeHtml(objDisplayName(o))}</span><span class="text-muted text-[12px] shrink-0">${escapeHtml(typeLbl(o))}</span></button>`).join("")
-          || (q ? ckNoMatchHint(q, isEn) : ""));
+        const typeLbl = (o) => { if (o.id === "Moon") return isEn ? "Moon" : "Vệ tinh"; try { return typeMeta(o.type, o).label; } catch (e) { return o.type; } };
+        box.innerHTML = res.map((o) => `<button type="button" data-ck-pick="${escapeHtml(o.id)}" class="${o.id === chosenId ? "border-gold" : ""}"><span>${escapeHtml(o.symbol || "✦")} ${escapeHtml(objDisplayName(o))}</span>${q ? `<span class="ck-rs-type shrink-0">${escapeHtml(typeLbl(o))}</span>` : ""}</button>`).join("")
+          || (q ? ckNoMatchHint(q, isEn) : "");
       }
       function ensureDestOption(id) {
         const sel = $("ck-dest-body");
@@ -16152,20 +16166,20 @@
       }
       function updateCockpitRoutePreview() {
         const isEn = state.lang === "en";
+        const rs = window.SkyRouteSheet;
         if (!syncCockpitLaunchEnabled()) {
-          setHtml("ck-route-preview", `<p class="text-[12px] font-mono text-muted">${isEn ? "No destination yet — search above or pick from the list, then press 🚀 Launch." : "Chưa chọn điểm đến — tìm ở trên hoặc chọn trong danh sách, rồi bấm 🚀 Du hành."}</p>`);
+          if (rs) rs.syncLabels(state.lang, (state.cockpit.originLocName || state.profile.locName || "").trim() || (isEn ? "Earth" : "Trái Đất"), isEn ? "Not chosen" : "Chưa chọn");
+          setTxt("ck-route-preview", isEn ? "Pick a destination above to see travel time." : "Chọn điểm đến ở trên để xem thời gian bay.");
           return;
         }
-        const { oLabel, dLabel, distLy, dAp } = computePreviewRouteFromForm();
-        const shutdownTxt = dAp ? (isEn ? (dAp.shutdownEn || dAp.fateEn) : (dAp.shutdownVi || dAp.fateVi)) : "--";
-        setHtml("ck-route-preview", `
-          <div class="flex items-center justify-between gap-2 text-[12px] font-mono">
-            <span class="text-ivory font-semibold truncate">${escapeHtml(oLabel)} → ${escapeHtml(dLabel)}</span>
-            <span class="text-gold font-bold shrink-0">${formatDistance(distLy, state.lang)}</span>
-          </div>
-          <p class="text-[12px] font-mono text-jade mt-1">${isEn ? "Light travel:" : "Ánh sáng bay:"} ${formatTravelTimes(distLy, state.lang)}</p>
-          <p class="text-[12px] text-muted mt-0.5">${isEn ? "Est. shutdown:" : "Dự kiến tắt:"} <span class="text-ivory/90">${escapeHtml(shutdownTxt)}</span></p>
-        `);
+        const { oLabel, dLabel, distLy } = computePreviewRouteFromForm();
+        const shortOrig = oLabel.replace(/\s*\([^)]*\)\s*$/, "").trim() || oLabel;
+        if (rs) {
+          rs.syncLabels(state.lang, shortOrig, dLabel);
+          setTxt("ck-route-preview", rs.formatCompactRoute(distLy, state.lang));
+        } else {
+          setTxt("ck-route-preview", `${formatDistance(distLy, state.lang)} · ${formatTravelTimes(distLy, state.lang)}`);
+        }
       }
 
       function openCockpitRouteSheet(opts) {
@@ -16208,6 +16222,7 @@
         syncCockpitRouteFormVisibility();
         syncLocationUI();
         renderCockpitOriginNearbyChips();
+        if (window.SkyRouteSheet) { window.SkyRouteSheet.wire(); window.SkyRouteSheet.resetCollapsed(); }
         updateCockpitRoutePreview();
         renderCockpitPicker();
         const sh = $("cockpit-route-sheet");

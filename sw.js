@@ -56,6 +56,8 @@ const CORE_ASSETS = [
   "./app/ui/whatif-sheet.js",
   "./assets/physics-lab.css",
   "./assets/ui-upgrade.css",
+  "./assets/cockpit-route-sheet.css",
+  "./assets/cockpit-route-sheet.js",
   "./app/core/lifecycle.js",
   "./app/core/storage.js",
   "./app/core/share-link.js",

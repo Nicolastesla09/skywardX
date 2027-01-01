@@ -1,0 +1,288 @@
+/* SKY-255: Compact, low-border, >=13px / >=44px cockpit route confirmation sheet.
+   Zero vertical/horizontal scroll at 384x677 when collapsed. Full VI/EN + red night-vision support. */
+#cockpit-route-sheet {
+  overflow-x: hidden;
+  padding: 12px 14px 0;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #07090f;
+}
+
+#cockpit-route-sheet .hidden {
+  display: none !important;
+}
+
+#cockpit-route-sheet .ck-rs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(244, 240, 232, 0.12);
+}
+
+#cockpit-route-sheet .ck-rs-head h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+#cockpit-route-sheet #btn-close-route {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  border-radius: 10px;
+}
+
+#cockpit-route-sheet .ck-rs-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#cockpit-route-sheet .ck-rs-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(244, 240, 232, 0.08);
+}
+
+#cockpit-route-sheet .ck-rs-k {
+  flex: 0 0 38px;
+  font-size: 13px;
+  color: rgba(244, 240, 232, 0.62);
+}
+
+#cockpit-route-sheet .ck-rs-v {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f4f0e8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cockpit-route-sheet .ck-rs-change {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 58px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 188, 114, 0.35);
+  background: transparent;
+  color: #dfbc72;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#cockpit-route-sheet .ck-rs-change[aria-expanded="true"] {
+  background: rgba(223, 188, 114, 0.16);
+}
+
+/* Suggestions: compact 2-button pill row when search is empty */
+#cockpit-route-sheet #ck-pick-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#cockpit-route-sheet #ck-pick-results > p {
+  flex: 0 0 100%;
+  margin: 0;
+  font-size: 13px;
+}
+
+#cockpit-route-sheet #ck-pick-results > [data-ck-pick] {
+  flex: 1 1 calc(50% - 4px);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 240, 232, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f4f0e8;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+#cockpit-route-sheet #ck-pick-results.ck-rs-searching > [data-ck-pick] {
+  flex: 1 1 100%;
+  border-radius: 10px;
+  justify-content: space-between;
+}
+
+#cockpit-route-sheet #ck-pick-results > [data-ck-pick].border-gold,
+#cockpit-route-sheet #ck-pick-results > [data-ck-pick]:hover {
+  border-color: #dfbc72;
+  color: #dfbc72;
+}
+
+#cockpit-route-sheet #ck-pick-results .ck-rs-type {
+  font-size: 13px;
+  opacity: 0.68;
+}
+
+#cockpit-route-sheet #ck-route-preview {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: #7ee3c3;
+  line-height: 1.4;
+}
+
+#cockpit-route-sheet .ck-rs-more-btn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  border: 0;
+  border-top: 1px solid rgba(244, 240, 232, 0.1);
+  background: transparent;
+  color: rgba(244, 240, 232, 0.78);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#cockpit-route-sheet .ck-rs-more-btn .ck-rs-caret {
+  transition: transform 0.15s ease;
+}
+
+#cockpit-route-sheet .ck-rs-more-btn[aria-expanded="true"] .ck-rs-caret {
+  transform: rotate(180deg);
+}
+
+#cockpit-route-sheet .ck-rs-subpanel {
+  padding: 8px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#cockpit-route-sheet input,
+#cockpit-route-sheet select,
+#cockpit-route-sheet #ck-more-panel button,
+#cockpit-route-sheet #ck-dest-edit-panel button,
+#cockpit-route-sheet #ck-origin-edit-panel button {
+  min-height: 44px;
+  font-size: 13px;
+}
+
+#cockpit-route-sheet #ck-route-foot {
+  position: sticky;
+  bottom: 0;
+  margin: auto -14px 0;
+  padding: 10px 14px 6px;
+  background: #07090f;
+  border-top: 1px solid rgba(244, 240, 232, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 5;
+}
+
+#cockpit-route-sheet .ck-rs-actions {
+  display: flex;
+  gap: 8px;
+}
+
+#cockpit-route-sheet #ck-btn-launch-route,
+#cockpit-route-sheet #ck-pick-select {
+  min-height: 44px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+
+#cockpit-route-sheet #ck-explore-card {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: rgba(223, 188, 114, 0.92);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+#cockpit-route-sheet #ck-explore-card:hover {
+  color: #f4f0e8;
+}
+
+/* Red night-vision mode compatibility */
+html.night-vision #cockpit-route-sheet,
+.phone-shell.night-vision #cockpit-route-sheet {
+  background: rgba(18, 2, 2, 0.96) !important;
+  color: #ff6b6b;
+}
+
+html.night-vision #cockpit-route-sheet .ck-rs-v,
+html.night-vision #cockpit-route-sheet #ck-route-title,
+html.night-vision #cockpit-route-sheet #btn-close-route,
+html.night-vision #cockpit-route-sheet #ck-pick-select,
+html.night-vision #cockpit-route-sheet #ck-route-preview,
+html.night-vision #cockpit-route-sheet .ck-rs-change,
+html.night-vision #cockpit-route-sheet .ck-rs-more-btn,
+html.night-vision #cockpit-route-sheet #ck-explore-card,
+html.night-vision #cockpit-route-sheet #ck-pick-results > [data-ck-pick],
+.phone-shell.night-vision #cockpit-route-sheet .ck-rs-v,
+.phone-shell.night-vision #cockpit-route-sheet #ck-route-title,
+.phone-shell.night-vision #cockpit-route-sheet #btn-close-route,
+.phone-shell.night-vision #cockpit-route-sheet #ck-pick-select,
+.phone-shell.night-vision #cockpit-route-sheet #ck-route-preview,
+.phone-shell.night-vision #cockpit-route-sheet .ck-rs-change,
+.phone-shell.night-vision #cockpit-route-sheet .ck-rs-more-btn,
+.phone-shell.night-vision #cockpit-route-sheet #ck-explore-card,
+.phone-shell.night-vision #cockpit-route-sheet #ck-pick-results > [data-ck-pick] {
+  color: #ff6b6b !important;
+  border-color: rgba(255, 80, 80, 0.38) !important;
+  background-color: rgba(40, 4, 4, 0.5) !important;
+}
+
+html.night-vision #cockpit-route-sheet #ck-route-foot,
+.phone-shell.night-vision #cockpit-route-sheet #ck-route-foot {
+  background: #140202 !important;
+  border-top-color: rgba(255, 80, 80, 0.25) !important;
+}
+
+html.night-vision #cockpit-route-sheet #ck-btn-launch-route,
+.phone-shell.night-vision #cockpit-route-sheet #ck-btn-launch-route {
+  background: #8e1e1e !important;
+  color: #ffd5d5 !important;
+}
+
+/* Keep collapsed 384x677 view strictly free of vertical scroll */
+@media (max-height: 700px) {
+  #cockpit-route-sheet {
+    padding-top: 8px;
+    gap: 6px;
+  }
+  #cockpit-route-sheet .ck-rs-head {
+    padding-bottom: 6px;
+  }
+  #cockpit-route-sheet #ck-route-preview {
+    padding: 4px 0;
+  }
+}

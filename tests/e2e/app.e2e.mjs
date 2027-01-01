@@ -7592,3 +7592,83 @@ test("SKY-253: camera view switcher works across 4 viewports, keyboard, flight s
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
+
+test("SKY-254: cinematic passage drifts by true velocity, respects zones, keeps save identical, and toggles 50x with no leak", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+  try {
+    const v = await voyagePage(browser, srv, { width: 1366, height: 768 });
+    const { page } = v;
+    await v.open("lang=vi&debug=1&seed=254");
+    await page.click("#external");
+    await page.waitForSelector('#space[data-view="external"]');
+    await page.waitForFunction(() => window.__passage && window.__passage.mode === "cinematic");
+    // Stationary at Earth: visualSpeed must be 0
+    const rest = await page.evaluate(() => ({ v: window.__passage.visualSpeed, s: window.__passage.speedKms, z: window.__passage.zone }));
+    assert.equal(rest.s, 0);
+    assert.equal(rest.v, 0);
+    assert.equal(rest.z, "inner");
+    // Settings toggle & #sources explanation exist; no overlay disclaimer text added on canvas
+    await page.click("#options");
+    assert.match(await page.innerText("#passageMode"), /Điện ảnh/);
+    assert.ok((await page.innerText("#passageInfo")).length > 10);
+    assert.match(await page.innerText("#sources"), /Điện ảnh/);
+    await page.click("#passageMode");
+    assert.match(await page.innerText("#passageMode"), /Thực tế/);
+    assert.equal(await page.evaluate(() => window.__passage.mode), "realistic");
+    await page.click("#passageMode");
+    assert.equal(await page.evaluate(() => window.__passage.mode), "cinematic");
+    await page.click("#settings .close");
+
+    // Start real voyage to Moon: accelerating (rise) -> drift nose->tail (+Z)
+    await v.setOut("Moon");
+    await page.waitForFunction(() => window.__passage.visualSpeed > 0.05 && window.__passage.counts.dust > 0 && window.__passage.drift[2] > 0.9, null, { timeout: 60000 });
+    const rise = await page.evaluate(() => ({
+      drift: window.__passage.drift,
+      speed: window.__passage.speedKms,
+      vis: window.__passage.visualSpeed,
+      shipClear: window.__passage.minShipClearance,
+      camClear: window.__passage.minCamClearance,
+      counts: window.__passage.counts,
+      saved: localStorage.getItem("skyward_voyage_v1"),
+    }));
+    assert.ok(rise.drift[2] > 0.9, "accelerating drift should be +Z: " + JSON.stringify(rise.drift));
+    assert.ok(rise.vis > 0, "visualSpeed > 0 while under way");
+    assert.ok(rise.shipClear >= 11, "ship clearance " + rise.shipClear);
+    assert.ok(rise.camClear >= 7, "cam clearance " + rise.camClear);
+    assert.ok(rise.counts.dust > 0, "dust active in cinematic mode");
+
+    // Save invariance between cinematic and realistic modes
+    await page.evaluate(() => window.__passage.setMode("realistic"));
+    await page.waitForFunction(() => window.__passage.counts.dust === 0 && window.__passage.counts.rocks === 0, null, { timeout: 60000 });
+    const realCounts = await page.evaluate(() => window.__passage.counts);
+    assert.equal(realCounts.dust, 0);
+    assert.equal(realCounts.rocks, 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem("skyward_voyage_v1")), rise.saved, "realistic toggle must not change save");
+    await page.evaluate(() => window.__passage.setMode("cinematic"));
+    await page.waitForFunction(() => window.__passage.counts.dust > 0, null, { timeout: 60000 });
+
+    // Braking phase (tail-first): drift must flip to tail->nose (-Z)
+    await v.later(9500);
+    await v.open("lang=vi&debug=1&seed=254");
+    if (await page.isVisible("#awayClose")) await page.click("#awayClose");
+    await page.waitForSelector('#space[data-view="external"]');
+    await page.waitForFunction(() => window.__passage.drift[2] < -0.9, null, { timeout: 60000 });
+    const fall = await page.evaluate(() => ({ drift: window.__passage.drift, vis: window.__passage.visualSpeed }));
+    assert.ok(fall.drift[2] < -0.9, "braking drift should be -Z: " + JSON.stringify(fall.drift));
+
+    // Toggle 50 times (cinematic<->realistic and cabin<->external): zero geometry/texture leak
+    await page.waitForFunction(() => window.__passage.memory()?.geometries > 0, null, { timeout: 60000 });
+    const beforeMem = await page.evaluate(() => window.__passage.memory());
+    assert.ok(beforeMem && beforeMem.geometries > 0);
+    for (let i = 0; i < 50; i++) {
+      await page.evaluate(m => window.__passage.setMode(m), i % 2 === 0 ? "realistic" : "cinematic");
+      if (i % 5 === 0) await page.evaluate(() => { document.getElementById("cabin").click(); document.getElementById("external").click(); });
+    }
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const afterMem = await page.evaluate(() => window.__passage.memory());
+    assert.ok(afterMem.geometries <= beforeMem.geometries, `geometry leak: ${beforeMem.geometries} -> ${afterMem.geometries}`);
+    assert.ok(afterMem.textures <= beforeMem.textures, `texture leak: ${beforeMem.textures} -> ${afterMem.textures}`);
+    assert.deepEqual(v.errors, []);
+    await v.context.close();
+  } finally { await browser.close(); await srv.close(); }
+});

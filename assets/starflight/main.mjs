@@ -8,6 +8,7 @@ import { logbook, cleanJourney } from "./logbook.mjs";
 import { syncer, api, has, place, DEVICE_KEY } from "./sync.mjs";
 import { universe } from "./universe.mjs";
 import { chaseRotation, exterior } from "./exterior.mjs";
+import { createPassage, PASSAGE_KEY } from "./passage.mjs";
 import { cockpit } from "./cabin.mjs";
 import { Pace } from "./pace.mjs";
 import { roadPlaces, secondsTo, hasPassed, nextMark, pictures } from "./trip.mjs";
@@ -65,8 +66,8 @@ set("offline","Tải về dùng ngoại tuyến","Offline downloads");
 $("offline").onclick=()=>{$("settings").close();window.SkyPacksUI?.open({lang})};
 set("help","Cần trái tiến, lùi và trượt ngang. Cần phải xoay, ngẩng và chúi. Kéo kính để nhìn quanh. WASD di chuyển, phím mũi tên lái, Q/E lăn, R/F lên xuống, Space phanh, J mở bản đồ, C đổi góc nhìn. Lái tay ngắt chuyến đi nén ngắn. Chuyến đi thật và chuyến từ 10 phút trở lên chỉ dừng khi bạn bấm Phanh rồi xác nhận, và vẫn đi tiếp khi bạn đóng trang.",
   "Left stick moves forward, backward and sideways. Right stick steers. Drag glass to look. WASD move, arrows steer, Q/E roll, R/F lift, Space brake, J chart, C camera. Steering ends a short compressed trip. A real voyage, or one of 10 minutes or more, stops only when you press Brake and confirm, and goes on while the page is closed.");
-set("sources","Mặt Trời ở gốc tọa độ. Vị trí Mặt Trăng và hành tinh tính bằng Astronomy Engine cho lúc này; sao và thiên hà theo danh mục. Thời gian bay tính cả lúc tăng tốc và giảm tốc ở 1 g theo thuyết tương đối hẹp, bỏ qua giãn nở vũ trụ nên chuyến đi thật dừng ở 4 triệu năm ánh sáng. Động cơ làm được việc đó, các con tàu và bước nhảy là hư cấu. ★ là tàu nhỏ nhất đủ tầm để nhảy hoặc đi nén. Xa Mặt Trời, vị trí các sao là số đo của Gaia DR3 (ESA); Dải Ngân Hà và các sao ngoài tầm đo là mô hình. Như ảnh phơi sáng lâu, khoảng sáng tối giữa các sao được nén lại: sao sáng hơn vẫn luôn hiện sáng hơn.",
-  "The Sun is at the origin. The Moon and planets are placed for the present moment by Astronomy Engine; stars and galaxies follow their catalogues. Flight times include speeding up and braking at 1 g under special relativity and leave out the expansion of space, so the real voyage stops at 4 million light-years. The engine that could do this, the ships and the jump are fiction. ★ marks the smallest ship able to jump or compress that far. Far from the Sun the places of the stars are measurements by ESA's Gaia (DR3); the Milky Way and the stars beyond their reach are a model. As on a long exposure, the range of star brightness is compressed: a brighter star always looks brighter.");
+set("sources","Mặt Trời ở gốc tọa độ. Vị trí Mặt Trăng và hành tinh tính bằng Astronomy Engine cho lúc này; sao và thiên hà theo danh mục. Thời gian bay tính cả lúc tăng tốc và giảm tốc ở 1 g theo thuyết tương đối hẹp, bỏ qua giãn nở vũ trụ nên chuyến đi thật dừng ở 4 triệu năm ánh sáng. Động cơ làm được việc đó, các con tàu và bước nhảy là hư cấu. ★ là tàu nhỏ nhất đủ tầm để nhảy hoặc đi nén. Xa Mặt Trời, vị trí các sao là số đo của Gaia DR3 (ESA); Dải Ngân Hà và các sao ngoài tầm đo là mô hình. Như ảnh phơi sáng lâu, khoảng sáng tối giữa các sao được nén lại: sao sáng hơn vẫn luôn hiện sáng hơn. Ở góc nhìn Ngoài tàu, chế độ Điện ảnh thêm bụi, đá, sao chổi và hành tinh bay ngang minh họa để cảm nhận tốc độ (không đổi vị trí tàu hay bản lưu); chọn Thực tế để tắt mọi vật minh họa.",
+  "The Sun is at the origin. The Moon and planets are placed for the present moment by Astronomy Engine; stars and galaxies follow their catalogues. Flight times include speeding up and braking at 1 g under special relativity and leave out the expansion of space, so the real voyage stops at 4 million light-years. The engine that could do this, the ships and the jump are fiction. ★ marks the smallest ship able to jump or compress that far. Far from the Sun the places of the stars are measurements by ESA's Gaia (DR3); the Milky Way and the stars beyond their reach are a model. As on a long exposure, the range of star brightness is compressed: a brighter star always looks brighter. In Chase view, Cinematic mode adds illustrative dust, rocks, comets, and passing planets to show motion (without changing ship state or save); pick Realistic to turn them off.");
 for(const b of document.querySelectorAll(".close")){
   b.ariaLabel=t("Đóng","Close");b.onclick=()=>b.closest("dialog").close();
 }
@@ -121,6 +122,24 @@ async function boot(){
     catch{window.prompt(t("Sao chép liên kết","Copy link"),url)}
   };
   const jump=new Leap(), cabin=cockpit(), look=new THREE.Quaternion();
+  const scenery=createPassage({list,calm,seed:Number(params.get("seed"))||254});
+  scenery.setMode(store(PASSAGE_KEY)==="realistic"?"realistic":"cinematic");
+  if(params.get("debug")==="1")window.__passage=scenery.debug;
+  function passageButton(){
+    const cin=scenery.mode==="cinematic";
+    set("passageMode",cin?"Ngoài tàu: Điện ảnh":"Ngoài tàu: Thực tế",cin?"Chase view: Cinematic":"Chase view: Realistic");
+    $("passageMode").setAttribute("aria-pressed",String(cin));
+    set("passageInfo",
+      cin?"Bụi, đá, sao chổi và hành tinh bay ngang là minh họa theo hướng bay thật để cảm nhận tốc độ. Không ảnh hưởng hành trình hay bản lưu."
+         :"Đã tắt mọi vật minh họa. Chỉ vẽ tàu và bầu trời theo dữ liệu.",
+      cin?"Dust, rocks, comets, and passing planets illustrate true motion cues. They do not change the voyage or save."
+         :"Illustrative passage objects are off. Showing only the ship and data-driven sky.");
+  }
+  $("passageMode").onclick=()=>{
+    const next=scenery.mode==="cinematic"?"realistic":"cinematic";
+    scenery.setMode(next);store(PASSAGE_KEY,next);passageButton();
+  };
+  passageButton();
   const voice=new ExploreCopilot.Voice(), sound=new ExploreSound();
   let time=0, closeAt=0, suggestion=null, nextOffer=1.5, spoken=false, folded=false;
   let pending=null, arrival=null;
@@ -1166,7 +1185,11 @@ async function boot(){
     bearing();
     survey(dt);
     if(jump.on)jump.draw(r);
-    if(active==="external")models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse);
+    if(active==="external"){
+      scenery.update({ship,dt,rot:rotation,viewMode:view.view,paceFactor:factor,jumpK:jump.k,orbitOn:orbit.on,aspect:cam.aspect,renderer:r});
+      scenery.drawFar(r,cam.aspect,rotation);
+      models.get(ship.craft.id).draw(r,cam.aspect,ship,rotation,axes,jump.k,dt,current(),pulse,false,scenery.nearGroup);
+    }else scenery.hide();
     if(active==="cabin"){
       if(cabin.screens&&performance.now()-lit>250){lit=performance.now();light=lightOf(ship)}
       cabin.draw(r,cam.aspect,observer.on?rotation:look,calm.matches?0:axes.thrust,jump.k,1,light);

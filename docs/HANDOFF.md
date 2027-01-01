@@ -1,5 +1,42 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 01/01/2027 · nhánh `feat/sky-253-254-flight-view` (Gói C — SKY-254 bản thô)
+
+Gốc nhánh hiện tại: `835a6d1` (đã gộp `origin/main` gồm Gói A/B `SKY-253` + commit bot `c273af3`). **Chỉ đẩy nhánh `feat/sky-253-254-flight-view`, không đẩy `main`.**
+
+### Đã làm (Gói C — SKY-254 bản thô)
+- **Tệp mới:** `assets/starflight/passage.mjs` (thuần + bộ dựng 3D hai lớp) và `tests/starflight-passage.test.mjs`.
+- **Nối tối thiểu:** `assets/starflight/exterior.mjs`, `assets/starflight/main.mjs`, `assets/starflight/bridge.css`, `starflight.html`, `assets/packs.json` (chỉ chèn đường dẫn `assets/starflight/passage.mjs` vào `flight-common.code`; **không** chạy `build-packs.mjs` trên Windows để giữ nguyên hash LF của CI Linux), `tests/e2e/app.e2e.mjs`.
+- Chỉ vẽ ở góc `Ngoài tàu`, không đổi `ship`, `course`, `journey`, đồng hồ, bản lưu hay đồng bộ.
+- Hướng trôi lấy từ hướng di chuyển thật đổi sang hệ tàu (không lấy theo mũi tàu): tăng tốc `rise` → `+Z` (mũi → đuôi); hãm `fall` (bay đuôi trước) → `-Z` (đuôi → mũi). Tàu đứng yên hoặc ở quỹ đạo thấp → `visualSpeed = 0`.
+- Tốc độ trôi trên hình theo hàm `log` có trần, làm mượt theo thời gian. Giảm chuyển động (`prefers-reduced-motion`): không kéo vệt, ít vật hơn, trôi chậm.
+- Hai lớp vẽ: **xa** (`farCam`, sau `view.draw` và trước tàu) cho hành tinh/sao bay ngang & sao chổi; **gần** (gắn vào scene & depth buffer của tàu trong `exterior.mjs`) cho bụi instancing (mềm biên dọc/ngang bằng `smoothstep`) & đá/vật băng.
+- Theo vùng: `≤ 50 au` (bụi, đá, sao chổi đuôi ngược hướng Mặt Trời), `50–121,6 au` (bụi, ít vật băng), `> 121,6 au` (bụi rất thưa, sao bay ngang từ `star:`). Vượt `0,3 c` ở chế độ `"như mắt thấy"`: ẩn đá/vật băng/sao chổi. **Không vẽ sao băng ngoài không gian.**
+- Hành tinh bay ngang từ mốc `orbit:*`: mỗi lần 1 vật, 8–12 giây, dùng ảnh `assets/planets`, ánh sáng theo Mặt Trời; bỏ qua nơi đi, nơi đến, vật thật rộng `> 1°`, và các mốc đã vượt qua khi mở lại chuyến bay giữa chừng (đã kiểm chứng trên Proxima 1,27 năm ánh sáng không còn Neptune cũ).
+- Nút `"Ngoài tàu: Điện ảnh / Thực tế"` trong `#settings` (mặc định Điện ảnh, nhớ qua `skyward_passage_mode`), giải thích ngắn ngay dưới nút và trong `#sources` (không đặt chú thích đè lên cảnh theo SKY-219).
+- Đường đi mọi vật được kiểm tra tránh vùng an toàn quanh tàu (`SHIP_SAFE_R = 11.5`) và camera (`CAM_SAFE_R = 7.5`). PRNG có hạt giống (`mulberry32`), có `window.__passage` khi `debug=1`.
+
+### Kiểm chứng Gói C
+- **Đo trên RTX 3050 (`1366x768`, 120 khung):** `passageMeanMs = 0.213 ms`, `passageP95Ms = 0.6 ms`, `passageMaxMs = 1.6 ms` (thấp hơn nhiều mức trần 3 ms). Lưu ý trung bình cả khung ở Chromium headless là `30 fps` (`33.32 ms`) do chi phí render bầu trời/hậu kỳ có sẵn của `heavens.mjs`/`kit.js`, không phải do `passage.mjs`.
+- **Bộ nhớ (tắt/mở 50 lần):** `293 geometries / 25 textures` trước và sau — **0 rò rỉ**.
+- **Ba chuyến & dải 24 khung hình** trong `docs/verification/sky-254/`: `moon-accel.png`, `moon-accel-zoom200.png`, `strip-24-moon-accel.png`, `moon-brake.png`, `strip-24-moon-brake.png`, `saturn-flyby.png`, `saturn-realistic.png`, `strip-24-saturn-flyby.png`, `proxima-relativistic.png`. Đã kiểm chứng Mars lên rõ với đường phân chia sáng tối mượt ở `strip-24-saturn-flyby.png`, `MOON_RISE drift = +Z`, `MOON_BRAKE drift = -Z`, `PROXIMA zone = interstellar, rel = true, dust = 9, rocks = 0, comets = 0, flyby = null`.
+- **Tests & Gate:**
+  - `worker/test/account.test.mjs`: **24/24 qua**.
+  - `mobile/subscription.test.mjs`: **10/10 qua**.
+  - `tests/starflight-passage.test.mjs`: **7/7 qua**.
+  - `tests/*.test.mjs`: **1.087/1.089 qua** (2 lỗi duy nhất vẫn là CRLF Windows ở `tests/packs.test.mjs`; `flight-common.code` khớp `buildPacks()`).
+  - `tools/lint_stories.js`: `lint ok`; `tools/check_location_data.js`: `OK`; `tools/build-site.mjs`: ok; `mobile` `npm test && npm run build`: **10/10 qua**, build ok.
+  - E2E mục tiêu: `SKY-188` **qua**, `SKY-253` **qua**, `SKY-254` **qua** (62 s).
+
+### Chỗ yếu và chưa kiểm tra được
+- Hình đá hiện là bản thô thủ tục (Gói D sẽ thay bằng 6 thiên thạch + 2 nhân sao chổi dựng từ Blender).
+- Đuôi sao chổi hiện còn là hình nón đơn giản, bản đẹp sẽ làm ở Gói D.
+- Chưa có điện thoại thật để kiểm tra FPS/nhiệt/cảm ứng (chỉ đo trên PC RTX 3050 và Chromium giả lập).
+- Chưa đo riêng tốc độ khung hình toàn trang (30 fps trong headless Chromium ở `1366x768`) trên trình duyệt thường có vsync 60 Hz.
+
+### Việc tiếp theo
+- **DỪNG chờ Claude soát Gói C (kèm dải 24 khung hình).** Sau khi duyệt sẽ bắt đầu Gói D (`tools/models/starflight/rocks.py` — thiên thạch & sao chổi Blender bản đẹp).
+
 ## Bàn giao ngày 01/01/2027 · nhánh `feat/sky-253-254-flight-view` (Gói A + Gói B)
 
 Worktree riêng: `skywardX-sky-253-254` (từ `origin/main` @ `4a59733`). Commit kế hoạch: `49a8c80` (`docs/superpowers/plans/2027-01-01-sky-253-254-flight-view.md`). Không đẩy lên `main`, không đẩy đè.

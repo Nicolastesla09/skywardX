@@ -155,7 +155,14 @@ export async function exterior(id, matId){
     }
   }
   const inv=new T.Quaternion();
-  function draw(r,aspect,ship,rot,axes,warp,dt,mantle,clock,inspect=false){
+  let attached=null;
+  function draw(r,aspect,ship,rot,axes,warp,dt,mantle,clock,inspect=false,nearLayer=null){
+    const want=!inspect&&nearLayer?nearLayer:null;
+    if(attached!==want){
+      if(attached)scene.remove(attached);
+      attached=want;
+      if(attached)scene.add(attached);
+    }
     surface.update(mantle,clock);
     const body=ship.closest();
     const nearStar=body.type==="star" && ship.position.distanceTo(body.pos)<body.unit*100;

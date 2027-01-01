@@ -194,3 +194,9 @@ html.night-vision #nar-progress .seg::before { background: rgba(255,72,56,.28); 
 html.night-vision #nar-progress i, html.night-vision #nar-progress b { background: #ff5b4a; }
 html.night-vision #nar-rates { background: #120202; color: #ffaca0; }
 html.night-vision #grab::before { background: rgba(255,72,56,.4); }
+
+/* SKY-249. Light edges, warm highlights. Night vision uses the page's tint. */
+button svg.sky-symbol, #btn-more svg.sky-symbol {color:var(--iv);stroke-width:1.5}
+.sky-symbol .symbol-accent {stroke:var(--gold)}
+button[aria-current=true] .sky-symbol {filter:drop-shadow(0 0 3px var(--gold))}
+button[aria-current=true] .sky-symbol .symbol-accent {fill:var(--gold);fill-opacity:.3}

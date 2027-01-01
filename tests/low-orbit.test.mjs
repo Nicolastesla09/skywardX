@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
-import { WORLDS, circular, plane, at, latLon, vec, seconds, theta, paced, restoreState, daylight, arrival, nameAt, lookDown, lookingDown, descent } from "../assets/starflight/orbit.mjs";
+import { WORLDS, circular, plane, at, latLon, vec, seconds, theta, paced, restoreState, daylight, arrival, lunarApproach, nameAt, lookDown, lookingDown, descent } from "../assets/starflight/orbit.mjs";
 import { cap, visible, screenError, key, parent } from "../assets/starflight/quadtree.mjs";
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -202,4 +202,93 @@ test("moons and Ceres stand at their true distances and have their maps", async 
   }
   const au = where("Ceres").length() * KM_PER_LY / 149597870.7;
   assert.ok(au > 2.54 && au < 2.99, "Ceres " + au);
+});
+
+test("SKY-246: shared orbit encodes a fixed turn and viewing direction, with no saved voyage fields", async () => {
+  const { orbitLink, readOrbitLink } = await import("../assets/starflight/orbit-link.mjs");
+  const ms = Date.UTC(2026, 3, 12), look = [0, 0, 0, 1];
+  for (const body of Object.keys(WORLDS)) {
+    const url = new URL(orbitLink("https://example.test/app/?token=secret#profile", body, -Math.PI / 2, look, ms));
+    assert.equal(url.pathname, "/app/starflight.html");
+    assert.equal(url.hash, "");
+    assert.deepEqual([...url.searchParams.keys()], ["low", "turn", "look", "t"]);
+    assert.deepEqual(readOrbitLink(url.searchParams), { body, turn: .75, look, ms });
+  }
+  for (const [key, value] of [["low", "__proto__"], ["low", "Sun"], ["turn", "1"], ["turn", "-1"], ["turn", "NaN"], ["look", "0,0,0,0"], ["look", "0,,0,1"], ["t", "0"]]) {
+    const url = new URL(orbitLink("https://example.test/", "Moon", 0, look, ms));
+    url.searchParams.set(key, value);
+    assert.equal(readOrbitLink(url.searchParams), null, key);
+  }
+  const tiny = new URL(orbitLink("https://example.test/", "Moon", 1e-6, [0.0000001, 0, 0, 1], ms));
+  assert.ok(readOrbitLink(tiny.searchParams));
+});
+
+test("SKY-247: decoded terrain siblings can become visible together, with a per-frame budget", async () => {
+  const require = (await import("node:module")).createRequire(import.meta.url);
+  globalThis.THREE = require("../assets/vendor/three.min.js");
+  const { Ground } = await import("../assets/starflight/ground.mjs");
+  const g = Object.create(Ground.prototype);
+  let ms = 0, cost = .1;
+  g.arrived = Array.from({length: 8}, (_, i) => i);
+  g.receive = () => { ms += cost; g.arrived.shift(); };
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, [4, 5, 6, 7]);
+  cost = 4;
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, [5, 6, 7]);
+  cost = .1;
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, []);
+  g.receiveReady(() => ms);
+  assert.deepEqual(g.arrived, []);
+});
+
+test("SKY-247: an isolated slow frame does not cut resolution, sustained stalls do, recovery restores it", async () => {
+  const { frameBudget } = await import("../assets/starflight/frame-budget.mjs");
+  const budget = frameBudget();
+  for (const dt of [1, .016, .27, .3]) assert.equal(budget.sample(dt), false);
+  assert.equal(budget.limited, false);
+  assert.equal(budget.sample(.4), true);
+  assert.equal(budget.limited, true);
+  for (let i = 0; i < 119; i++) assert.equal(budget.sample(.016), false);
+  assert.equal(budget.sample(.016), true);
+  assert.equal(budget.limited, false);
+});
+
+test("SKY-247: a slow renderer yields while data is pending, but never blocks a decoded mesh or a climb", async () => {
+  const { frameBudget } = await import("../assets/starflight/frame-budget.mjs");
+  const budget = frameBudget(), ground = { world: { loaded: true }, jobs: new Map([[1, {}]]), arrived: [] };
+  const orbit = { ground, on: true, climbing: false };
+  assert.equal(budget.yieldTerrain(orbit, 0), false);
+  for (let i = 0; i < 3; i++) budget.sample(.4);
+  assert.equal(budget.yieldTerrain(orbit, 0), true);
+  assert.equal(budget.yieldTerrain(orbit, 250), false);
+  assert.equal(budget.yieldTerrain(orbit, 251), true);
+  ground.arrived.push({});
+  assert.equal(budget.yieldTerrain(orbit, 252), false);
+  ground.arrived.pop();
+  orbit.climbing = true;
+  assert.equal(budget.yieldTerrain(orbit, 253), false);
+  orbit.climbing = false;
+  ground.jobs.clear();
+  assert.equal(budget.yieldTerrain(orbit, 254), false);
+});
+
+test("SKY-247: the local noon crater lies in the centre ray's footprint on either phone orientation", () => {
+  const w = WORLDS.Moon, p = plane(w), radius = w.radius + w.height;
+  for (const [name, lat, lon, width] of w.names.filter(([name]) => /Tycho|Copernicus|Keeler/.test(name.en))) {
+    const sun = vec(lat, lon);
+    for (const fov of [59, 79]) {
+      const spot = lunarApproach(sun, fov);
+      assert.equal(spot.name, name);
+      assert.equal(nameAt(w, p, spot.angle).name, name);
+      assert.ok(spot.angle >= 0 && spot.angle < 2 * Math.PI);
+      const { up, ahead } = at(p, spot.angle), dip = lookDown(w.radius, w.height, fov);
+      const ray = ahead.map((x, i) => x * Math.cos(dip) - up[i] * Math.sin(dip));
+      const b = -radius * dot(ray, up);
+      const t = b - Math.sqrt(b * b - radius * radius + w.radius * w.radius);
+      const hit = up.map((x, i) => (x * radius + t * ray[i]) / w.radius);
+      assert.ok(w.radius * Math.acos(Math.min(1, dot(hit, sun))) < width);
+    }
+  }
 });

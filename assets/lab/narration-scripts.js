@@ -144,7 +144,7 @@
 
     hole: [
       {
-        id: "horizon", cam: "overview",
+        id: "horizon", cam: "overview", do: "arrive",
         title: L("Ngôi sao tối", "The dark star"),
         src: L("Stephen Hawking, Lược sử thời gian, 1988", "Stephen Hawking, A Brief History of Time, 1988"),
         vi: [
@@ -152,60 +152,75 @@
           "Ném hòn đá lên trời, nó rơi lại. Ném đủ nhanh, nó thoát khỏi Trái Đất. Vậy nếu một ngôi sao nặng đến mức ánh sáng cũng không đủ nhanh để thoát thì sao?",
           "Ta sẽ không bao giờ nhìn thấy nó. Nhưng ta vẫn cảm nhận được sức kéo của nó.",
           "Ý tưởng bị lãng quên hơn một trăm năm, cho tới khi phương trình của Einstein cho ra đúng thứ ấy.",
-          "Vòng tối bạn đang nhìn không phải là một vật thể. Nó là một ranh giới, gọi là chân trời sự kiện.",
-          "Đi qua đó, bạn không va phải thứ gì. Chỉ là từ giây phút ấy, mọi con đường phía trước đều dẫn vào trong.",
+          "Ở giữa Ngân Hà có một vật như thế, nặng hơn bốn triệu Mặt Trời. Một ngôi sao giống Mặt Trời đang đi về phía nó.",
+          "Vòng tối bạn thấy đằng sau ngôi sao không phải là một vật thể. Nó là chỗ ánh sáng không quay ra được, và nó bẻ cong cả dải Ngân Hà phía sau.",
         ],
         en: [
           "In 1783 an English clergyman called John Michell had a strange idea.",
           "Throw a stone up and it falls back. Throw it fast enough and it leaves the Earth. So what if a star were so heavy that even light was too slow to leave?",
           "We would never see it. But we would still feel its pull.",
           "The idea was forgotten for more than a century, until Einstein's equations produced exactly such a thing.",
-          "The dark circle you are looking at is not an object. It is a border, called the event horizon.",
-          "Crossing it, you would bump into nothing. But from that moment on, every road ahead of you leads inwards.",
+          "At the middle of the Milky Way there is such a thing, as heavy as more than four million Suns. A star like the Sun is on its way towards it.",
+          "The dark circle behind the star is not an object. It is where light cannot come back from, and it bends the whole Milky Way behind it.",
         ],
       },
       {
-        id: "disc", cam: "overview",
+        id: "tear", cam: "chase", do: "tear",
+        title: L("Kéo thành sợi mì", "Stretched like spaghetti"),
+        src: L("Martin Rees, tạp chí Nature, 1988; Guillochon và Ramirez-Ruiz, 2013", "Martin Rees, Nature, 1988; Guillochon and Ramirez-Ruiz, 2013"),
+        vi: [
+          "Phía gần hố đen của ngôi sao bị kéo mạnh hơn phía xa. Trên Trái Đất, chính sự chênh lệch ấy tạo ra thủy triều.",
+          "Càng tới gần, chênh lệch ấy càng lớn. Tới một khoảng cách nhất định, nó thắng sức hút giữ cho ngôi sao thành hình cầu.",
+          "Ngôi sao bị kéo dài về phía hố đen, và bị ép dẹt như một chiếc bánh ở điểm gần nhất.",
+          "Chỉ trong vài giờ, quả cầu lửa đã thành một dải khí dài. Hawking từng ví người rơi vào hố đen như sợi mì, và chữ ấy ở lại trong khoa học.",
+          "Kích thước ở đây đúng tỉ lệ. Ngôi sao chỉ to bằng chừng một phần hai mươi bán kính chân trời của hố đen này.",
+        ],
+        en: [
+          "The side of the star nearer the hole is pulled harder than the far side. On Earth, that same difference makes the tides.",
+          "The closer it comes, the larger the difference. At a certain distance it beats the gravity that holds the star together as a ball.",
+          "The star is drawn out towards the hole, and pressed flat like a pancake at the closest point.",
+          "Within hours the ball of fire is a long stream of gas. Hawking likened a person falling into a hole to spaghetti, and the word stayed in science.",
+          "Sizes here are to scale. The star is only about a twentieth as large as the radius of this hole's horizon.",
+        ],
+      },
+      {
+        id: "return", cam: "overview", do: "return",
+        title: L("Một nửa đi, một nửa về", "Half leaves, half returns"),
+        src: L("Suvi Gezari, tổng quan về sao bị xé, 2021", "Suvi Gezari, review of torn stars, 2021"),
+        vi: [
+          "Lúc bị xé, phần ngoài của ngôi sao đang chạy nhanh hơn một chút, phần trong chậm hơn một chút.",
+          "Vì thế khoảng một nửa số khí văng đi mãi mãi, với tốc độ hàng nghìn cây số mỗi giây.",
+          "Nửa còn lại vẫn bị hố đen giữ. Phần gần nhất quay về sau chừng ba tháng, phần xa hơn lần lượt kéo về sau đó.",
+          "Quỹ đạo quanh hố đen không khép kín. Mỗi vòng nó xoay đi một góc, đúng như Einstein tính.",
+          "Vì thế đầu dải khí quay về đâm vào phần đuôi còn đang rơi tới. Chỗ va chạm nóng lên và bắn tóe.",
+          "Lượng khí rơi về lúc đầu tăng vọt, rồi giảm dần theo một nhịp mà các nhà thiên văn đã thấy trên bầu trời.",
+        ],
+        en: [
+          "When the star comes apart, its outer side is moving a little faster and its inner side a little slower.",
+          "So about half of the gas flies away for good, at thousands of kilometres a second.",
+          "The other half is still held. The nearest of it comes back after about three months, and the rest follows in turn.",
+          "A path round a black hole does not close on itself. Each time round it turns by an angle, just as Einstein worked out.",
+          "So the head of the stream comes back into the tail that is still falling in. Where they meet, the gas heats and sprays.",
+          "The gas falling back rises sharply and then dies away, at a pace that astronomers have watched in the sky.",
+        ],
+      },
+      {
+        id: "disc", cam: "overview", do: "disc",
         title: L("Nhìn thấy cả phía sau lưng", "Seeing behind its back"),
         src: L("Kip Thorne, The Science of Interstellar, 2014", "Kip Thorne, The Science of Interstellar, 2014"),
         vi: [
-          "Hố đen không phát sáng. Thứ rực rỡ quanh nó là khí đang xoáy vào, cọ xát dữ dội đến mức nóng hàng triệu độ.",
-          "Chiếc đĩa ấy thật ra phẳng như vành của Sao Thổ. Vậy vầng sáng vòng lên phía trên ở đâu ra?",
-          "Đó là phần đĩa nằm phía sau hố đen. Ánh sáng của nó bị bẻ cong vòng qua đỉnh rồi mới tới mắt bạn.",
-          "Hố đen trở thành một thấu kính khổng lồ, cho bạn thấy cả mặt trước lẫn mặt sau cùng một lúc.",
-          "Để ý một bên đĩa sáng hơn bên kia. Bên đó khí đang lao về phía bạn, nhanh đến gần một nửa tốc độ ánh sáng.",
-          "Còn vòng sáng mảnh sát mép tối là những tia sáng đã lượn quanh hố đen trước khi kịp thoát ra.",
+          "Khí va vào nhau mất dần tốc độ, rồi xoáy thành một chiếc đĩa nhỏ quanh hố đen, nóng đến mức sáng hơn cả một thiên hà nhỏ.",
+          "Chiếc đĩa nằm phẳng. Vậy phần sáng vòng lên phía trên vùng tối ở đâu ra?",
+          "Đó là phần đĩa nằm phía sau. Ánh sáng của nó bị bẻ cong vòng qua đỉnh rồi mới tới mắt bạn.",
+          "Một bên đĩa sáng hơn bên kia. Bên đó khí đang lao về phía bạn, nhanh đến gần một nửa tốc độ ánh sáng.",
+          "Đĩa vẽ ở đây mỏng cho dễ nhìn. Người ta nghĩ đĩa thật dày hơn, mờ đục hơn và thổi gió mạnh ra ngoài.",
         ],
         en: [
-          "A black hole gives off no glow. What shines around it is gas spiralling in, rubbing so fiercely that it heats up to millions of degrees.",
-          "That disc is really as flat as Saturn's rings. So where does the arch of light above it come from?",
+          "The colliding gas loses speed and swirls into a small disc round the hole, so hot that it outshines a small galaxy.",
+          "The disc lies flat. So where does the light arching over the dark region come from?",
           "It is the part of the disc behind the hole. Its light is bent over the top before it reaches your eyes.",
-          "The black hole has become a giant lens, showing you its front and its back at the same time.",
-          "Notice that one side is brighter than the other. There the gas is rushing towards you, at close to half the speed of light.",
-          "And the thin ring at the edge of the darkness is light that looped around the hole before it managed to escape.",
-        ],
-      },
-      {
-        id: "roche", cam: "chase", do: "tear",
-        title: L("Kéo thành sợi mì", "Stretched like spaghetti"),
-        src: L("Stephen Hawking, Lược sử thời gian, 1988", "Stephen Hawking, A Brief History of Time, 1988"),
-        vi: [
-          "Bây giờ hãy thả một hành tinh cỡ Trái Đất về phía Sao Nhân Mã A, hố đen ở giữa Ngân Hà, nặng hơn bốn triệu Mặt Trời.",
-          "Phía gần của hành tinh bị kéo mạnh hơn phía xa. Trên Trái Đất, chính sự chênh lệch ấy tạo ra thủy triều.",
-          "Nhưng ở đây, thủy triều không chỉ nâng nước biển. Nó nâng cả đá.",
-          "Lúc còn cách hố đen khoảng mười bốn lần bán kính chân trời, hành tinh không còn tự giữ nổi mình.",
-          "Vỏ đá nứt ra, lòng đất nóng chảy tràn vào khoảng không, kéo thành hai dải dài rực sáng.",
-          "Một dải cuộn vào hố đen. Dải kia bị hất văng ra xa, mang theo những mảnh vụn của một thế giới.",
-          "Hawking từng đùa rằng một phi hành gia rơi vào đó sẽ bị kéo dài như sợi mì. Các nhà vật lý thích hình ảnh ấy đến mức nó thành thuật ngữ thật.",
-        ],
-        en: [
-          "Now drop a planet the size of the Earth towards Sagittarius A star, the black hole in the middle of the Milky Way, as heavy as more than four million Suns.",
-          "The near side of the planet is pulled harder than the far side. On Earth, that same difference makes the tides.",
-          "But here the tide does not only lift the sea. It lifts the rock.",
-          "At about fourteen times the radius of the horizon, the planet can no longer hold itself together.",
-          "The crust cracks open, and the molten inside spills into space in two long, glowing streams.",
-          "One stream curls into the hole. The other is flung away, carrying the crumbs of a world.",
-          "Hawking joked that an astronaut falling in would be stretched like spaghetti. Physicists liked the picture so much that it became a real technical term.",
+          "One side of the disc is brighter than the other. There the gas is rushing towards you, at close to half the speed of light.",
+          "The disc drawn here is thin, so that it can be seen. A real one is thought to be thicker, murkier, and to blow a strong wind outwards.",
         ],
       },
       {
@@ -214,17 +229,17 @@
         src: L("Kip Thorne, Black Holes and Time Warps, 1994", "Kip Thorne, Black Holes and Time Warps, 1994"),
         vi: [
           "Đổi sang M87, hố đen nặng bằng sáu tỷ rưỡi Mặt Trời. Đây cũng là hố đen đầu tiên con người chụp được ảnh, công bố năm 2019.",
-          "Bạn nghĩ nó sẽ xé hành tinh dữ dội hơn? Ngược lại.",
+          "Bạn nghĩ nó sẽ xé ngôi sao dữ dội hơn? Ngược lại.",
           "Chân trời của nó rộng tới mức chứa vừa cả hệ Mặt Trời. Ở mép một vật lớn như vậy, sức kéo thay đổi rất từ tốn.",
-          "Hành tinh đi qua chân trời gần như nguyên vẹn. Nếu có ai trên đó, họ có thể chẳng nhận ra điều gì khác thường.",
-          "Không có tiếng nổ, không có biển báo. Chỉ là từ đây, không tin nhắn nào của họ ra được bên ngoài nữa.",
+          "Ngôi sao đi qua chân trời gần như nguyên vẹn. Không có tiếng nổ, không có dải khí.",
+          "Người đứng xa chỉ thấy ánh sáng của nó đỏ dần, yếu dần, rồi tắt.",
         ],
         en: [
           "Now switch to M 87, a black hole as heavy as six and a half billion Suns. It is also the first black hole ever photographed, in a picture published in 2019.",
-          "You might expect it to tear the planet apart even more violently. The opposite is true.",
+          "You might expect it to tear the star apart even more violently. The opposite is true.",
           "Its horizon is wide enough to hold our whole planetary system. At the edge of something so large, the pull changes very gently.",
-          "The planet crosses the horizon almost untouched. Anyone living there might notice nothing unusual.",
-          "There is no bang, and no warning sign. But from here on, none of their messages will ever get out.",
+          "The star crosses the horizon almost untouched. There is no bang, and no stream of gas.",
+          "Someone watching from far away only sees its light grow redder, fainter, and go out.",
         ],
       },
       {
@@ -273,7 +288,7 @@
 
     worm: [
       {
-        id: "contact", cam: "portal",
+        id: "contact", cam: "far",
         title: L("Cuộc gọi của Carl Sagan", "A call from Carl Sagan"),
         src: L("Kip Thorne, Black Holes and Time Warps, 1994", "Kip Thorne, Black Holes and Time Warps, 1994"),
         vi: [
@@ -294,7 +309,7 @@
         ],
       },
       {
-        id: "sphere", cam: "portal",
+        id: "sphere", cam: "far", throat: 0.05,
         title: L("Cửa vào là một quả cầu", "The door is a ball"),
         src: L("Kip Thorne, The Science of Interstellar, 2014", "Kip Thorne, The Science of Interstellar, 2014"),
         vi: [
@@ -303,7 +318,7 @@
           "Bạn có thể bay vòng quanh nó, và nhìn vào từ bất cứ phía nào.",
           "Bên trong quả cầu là bầu trời của một nơi khác, bị bóp méo như nhìn qua quả cầu pha lê.",
           "Những ngôi sao kia có thể ở cách ta hàng triệu năm ánh sáng, vậy mà ngay trước mũi tàu.",
-          "Bay thẳng vào, bạn không thấy đường hầm nào cả. Bầu trời lạ chỉ lớn dần, cho tới khi nó ở khắp xung quanh.",
+          "Nếu họng rất ngắn, bay thẳng vào bạn không thấy đường hầm nào cả. Bầu trời lạ chỉ lớn dần, cho tới khi nó ở khắp xung quanh.",
         ],
         en: [
           "Films often draw a wormhole as a round pit. But think about it for a moment.",
@@ -311,11 +326,11 @@
           "You could fly all the way around it, and look in from any side.",
           "Inside the ball is the sky of another place, bent as if seen through a crystal ball.",
           "Those stars may be millions of light-years away, and yet they are right in front of your ship.",
-          "Fly straight in and you see no tunnel at all. The strange sky simply grows, until it is all around you.",
+          "If the throat is very short, fly straight in and you see no tunnel at all. The strange sky simply grows, until it is all around you.",
         ],
       },
       {
-        id: "embed", cam: "embed",
+        id: "embed", cam: "map", throat: 1,
         title: L("Con kiến trên tờ giấy", "The ant on the page"),
         src: L("Stephen Hawking, Vũ trụ trong vỏ hạt dẻ, 2001", "Stephen Hawking, The Universe in a Nutshell, 2001"),
         vi: [
@@ -336,7 +351,7 @@
         ],
       },
       {
-        id: "exotic", cam: "embed",
+        id: "exotic", cam: "map",
         title: L("Thứ giữ cho cửa mở", "What holds the door open"),
         src: L("Kip Thorne, Black Holes and Time Warps, 1994", "Kip Thorne, Black Holes and Time Warps, 1994"),
         vi: [
@@ -357,7 +372,7 @@
         ],
       },
       {
-        id: "timemachine", cam: "portal", do: "fly",
+        id: "timemachine", cam: "fly", do: "fly",
         title: L("Bữa tiệc không ai tới", "The party nobody came to"),
         src: L("Stephen Hawking, Brief Answers to the Big Questions, 2018", "Stephen Hawking, Brief Answers to the Big Questions, 2018"),
         vi: [

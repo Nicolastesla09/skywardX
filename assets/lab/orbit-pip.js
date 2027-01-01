@@ -30,6 +30,18 @@
     return vi ? "HEO · Quỹ đạo cao" : "HEO · High Orbit";
   }
 
+  // SKY-248. Distances in the orbital scene are in body radii. Centre the
+  // target before approaching it, then cover equal ratios of distance per step.
+  function flightView(progress, overview, radiusM, orbitalRadius, lengthM, aspect) {
+    const ease = x => x * x * (3 - 2 * x);
+    const centre = ease(Math.min(1, progress * 3));
+    const zoom = ease(Math.max(0, (progress * 3 - 1) / 2));
+    const dip = Math.acos(1 / Math.max(1, orbitalRadius));
+    const beside = lengthM * 2.6 / Math.min(1, aspect);
+    const distance = overview * (beside / (overview * radiusM)) ** zoom;
+    return { centre, dip, distance, distanceM: distance * radiusM };
+  }
+
   function fmtCoord(deg, pos, neg) {
     const d = Math.abs(deg).toFixed(1);
     return `${d}°${deg >= 0 ? pos : neg}`;
@@ -169,7 +181,7 @@
         const tracking = state.camFocus === "ship";
         focusBtn.textContent = tracking
           ? (lang === "en" ? "Overview" : "Toàn cảnh")
-          : (lang === "en" ? "Track ship" : "Soi tàu");
+          : (lang === "en" ? "Track ship" : "Theo tàu");
         focusBtn.setAttribute("aria-pressed", String(tracking));
       }
       if (sectorEl) {
@@ -355,5 +367,5 @@
     return { update, setMinimized };
   }
 
-  return { create, classifySector };
+  return { create, classifySector, flightView };
 });

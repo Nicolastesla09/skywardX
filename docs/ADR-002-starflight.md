@@ -19,3 +19,7 @@ Treat Akasha as game lore. Replace the painted metal plates of the four flight v
 ## SKY-194 · Verify the desktop after the focus transition
 
 The desktop layout test must measure the selected planet after the renderer has focused it. Software WebGL can still present the first frame after a fixed wall-clock delay. Release the completed phone scene, then wait until the renderer reports Saturn and its rendered timestamp reaches the transition deadline. The position and card-width assertions stay independent of that wait. No changes to flight or camera code.
+
+## SKY-244 · Compact chart
+
+Use one scale at a time in the small display. Within the magnified section a tick marks the cut, a disc marks the real endpoint and the ship position uses the same distance fraction as the large chart inset. Keep km/s or percent of c on the narrow speed display. Clock and journey values still come from the course.

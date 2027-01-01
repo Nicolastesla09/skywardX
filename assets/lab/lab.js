@@ -15,7 +15,7 @@
     window.LabGround[1],
     window.LabBent[0],
     window.LabDyson,
-    window.LabBent[1],
+    window.LabWorm,
     window.LabCosmosFlight,
     window.LabShip,
   ].filter(Boolean);
@@ -485,10 +485,15 @@
       const l = list[i];
       if (!l) { e.hidden = true; return; }
       tmp.copy(l[0]); tmp.y += l[1]; tmp.project(cam3.cam);
-      const x = (tmp.x * 0.5 + 0.5) * innerWidth, y0 = (0.5 - tmp.y * 0.5) * innerHeight;
-      let y = y0;
-      const ok = tmp.z < 1 && x > 30 && x < innerWidth - 40 && y > (full ? 30 : 62)
+      let x = (tmp.x * 0.5 + 0.5) * innerWidth, y = (0.5 - tmp.y * 0.5) * innerHeight;
+      const fits = (x, y) => tmp.z < 1 && x > 30 && x < innerWidth - 40 && y > (full ? 30 : 62) && y < innerHeight
         && !covers.some((b) => x > b.left - 44 && x < b.right + 20 && y > b.top - 8 && y < b.bottom + 28);
+      if (l[3] === false && !fits(x, y)) {
+        // On short screens the HUD can occupy the space above the orbit marker.
+        const offset = [[0, 42], [56, 18], [-56, 18], [0, 66]].find(([dx, dy]) => fits(x + dx, y + dy));
+        if (offset) { x += offset[0]; y += offset[1]; }
+      }
+      const ok = fits(x, y);
       e.hidden = !ok;
       if (ok) {
         while (used.some((u) => Math.abs(u[0] - x) < 160 && Math.abs(u[1] - y) < 26)) y -= 26;
@@ -724,6 +729,11 @@
     for (const [btn, id] of MENUS) if (menuOpen(id) && !$(id).contains(e.target) && !$(btn).contains(e.target)) showMenu(id, false);
   }, true);
 
+  const symbol = window.SkySymbols.svg;
+  for (const [id, icon] of [["home", "home"], ["full-home", "home"], ["btn-full", "full"],
+    ["full-exit", "exit"], ["btn-more", "more"], ["btn-life", "life"]]) {
+    $(id).querySelector("svg").outerHTML = symbol(icon);
+  }
   function names() {
     document.documentElement.lang = lang;
     document.title = X().h + " · SkywardX";
@@ -746,7 +756,7 @@
     const films = () => LIFE.map((f) => {
       const b = document.createElement("button"), s = document.createElement("span");
       b.type = "button"; b.dataset.life = f.id;
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.icon}"/></svg>`;
+      b.innerHTML = symbol(f.id);
       s.textContent = say(f.name);
       b.append(s);
       b.onclick = () => { closeMenus(); if (narration) narration.stop(); location.href = lifeHref(f.id); };
@@ -756,7 +766,7 @@
     const voyage = () => {
       const b = document.createElement("button"), s = document.createElement("span");
       b.type = "button"; b.dataset.go = "voyage";
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 2.500 4 6 4 10l2 4-4-1-2 4-2-4-4 1 2-4c0-4 1-7.500 4-10zM12 9v2"/></svg>';
+      b.innerHTML = symbol("voyage");
       s.textContent = lang === "vi" ? "Du hành" : "Voyage";
       b.append(s);
       b.onclick = () => { closeMenus(); if (narration) narration.stop(); location.href = "./starflight.html?from=lab&lang=" + lang; };
@@ -768,7 +778,7 @@
     $("tabs").replaceChildren(head(X().h), ...LIST.map((e) => {
       const b = document.createElement("button"), s = document.createElement("span");
       b.type = "button"; b.dataset.exp = e.id;
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${e.icon}"/></svg>`;
+      b.innerHTML = symbol(e.id);
       s.textContent = say(e.name);
       b.append(s);
       b.setAttribute("aria-label", say(e.name));
@@ -840,6 +850,7 @@
     aim = null;
     if (S.set && S.set.drag && pts.size === 1) {
       for (const l of S.set.labels) {
+        if (l[3] === false) continue; // information only, no aiming handle
         tmp.copy(l[0]).project(cam3.cam);
         if (Math.hypot((tmp.x * 0.5 + 0.5) * innerWidth - e.clientX, (0.5 - tmp.y * 0.5) * innerHeight - e.clientY) < 46) aim = e.pointerId;
       }
@@ -999,7 +1010,10 @@
   requestAnimationFrame(loop);
   open(Q.get("exp") || "drop", (s) => {
     const st = s.state, w = Q.get("world");
-    if (w && "world" in st && window.LabPhysics.WORLDS[w] && s.controls()[0].options.some((o) => o[0] === w)) s.controls()[0].set(w);
+    if (w && "world" in st && window.LabPhysics.WORLDS[w]) {
+      const world = s.controls().find(c => c.options?.some(o => o[0] === w));
+      world?.set(w);
+    }
     if (Q.get("hole") && "hole" in st && s.controls()[0].options.some((o) => o[0] === Q.get("hole"))) s.controls()[0].set(Q.get("hole"));
   });
 })();

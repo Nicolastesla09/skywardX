@@ -4480,10 +4480,10 @@ test("SKY-147: a first visit downloads each file once, and the app then works wi
 });
 
 test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean browser opens them and offers the way back to now", { skip, timeout: 180000 }, async () => {
-  const browser = await chromium.launch();
+  const server = await serveRepo(), browser = await chromium.launch();
   try {
     const sender = await openTrust(browser, {
-      lang: "en", firstRun: false, url: APP + "&obj=Jupiter",
+      lang: "en", firstRun: false, url: server.url + "&obj=Jupiter",
       init: () => {
         window.__copied = []; window.__shared = [];
         Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (s) => { if (window.__refuse) throw new Error("denied"); window.__copied.push(s); } } });
@@ -4493,9 +4493,9 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
     });
     const { page } = sender;
     await page.waitForTimeout(3000);   // the link's object is locked shortly after start
-    // app/core/site-config.js sets SkySite at load ("" on file://), so the public address is put in afterwards
+    // app/core/site-config.js sets SkySite at load ("" on localhost), so the public address is put in afterwards
     await page.evaluate(() => { window.SkySite = { origin: "https://public.example.test" }; });
-    await page.click("#btn-snap");
+    await page.click("#thud-btn-share");
     await page.waitForSelector("#snap-link:not([hidden])", { timeout: 20000 });
     await page.click("#snap-link");
     await page.waitForFunction(() => window.__copied.length === 1);
@@ -4514,7 +4514,7 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
 
     // a clean browser, three days later, first visit
     for (const [lang, width, height] of [["vi", 360, 740], ["en", 390, 844], ["en", 1366, 768]]) {
-      const url = APP + "&" + new URL(link).search.slice(1) + "&lat=1&token=nope";
+      const url = server.url + "&" + new URL(link).search.slice(1) + "&lat=1&token=nope";
       const { context, page: p, errors } = await openTrust(browser, { lang, width, height, url, fixed: EVENING + 3 * 86400000 });
       await p.waitForSelector("#shared-bar:not([hidden])", { timeout: 20000 });
       await p.waitForFunction(() => /Jupiter|Mộc/.test(document.getElementById("target-hud")?.textContent || ""), null, { timeout: 30000 });
@@ -4534,12 +4534,12 @@ test("SKY-145: Copy link and Web Share carry object, UTC time and view; a clean 
     }
 
     // no public address (http, localhost): no link is offered
-    const local = await openTrust(browser, { lang: "en", firstRun: false });
-    await local.page.click("#btn-snap");
+    const local = await openTrust(browser, { lang: "en", firstRun: false, url: server.url + "&obj=Jupiter" });
+    await local.page.click("#thud-btn-share");
     await local.page.waitForSelector("#snap-sheet:not([hidden])", { timeout: 20000 });
     assert.ok(await local.page.isHidden("#snap-link"));
     await local.context.close();
-  } finally { await browser.close(); }
+  } finally { await browser.close(); await server.close(); }
 });
 
 test("SKY-144: a visitor without GPS sees a labelled demo sky, picks a city on the card, and location is never asked unprompted", { skip, timeout: 180000 }, async () => {
@@ -5152,11 +5152,119 @@ for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) test("SKY-176: the f
   } finally { await browser.close(); await srv.close(); }
 });
 
+test("SKY-248: overview uses a labelled point and the close camera sees a metre-scale hull", { skip, timeout: 300000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 773, height: 337 }, reducedMotion: "reduce", locale: "en-US" });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+    await page.goto(new URL("lab.html?low&exp=orbit&world=earth&lang=en", srv.url).href);
+    await page.waitForFunction(() => window.LAB?.S.ready === "orbit" && LAB.S.set.labels.length, null, { timeout: 120000 });
+    assert.equal(await page.locator("#tags span").first().textContent(), "Elytra");
+    await page.locator("#ctl").getByRole("button", { name: "Track ship", exact: true }).first().click();
+    await page.waitForFunction(() => LAB.S.set.foreground);
+    const size = await page.evaluate(() => {
+      const f = LAB.S.set.foreground, box = new THREE.Box3().setFromObject(f.scene);
+      return [box.getSize(new THREE.Vector3()).x, f.camera.position.length()];
+    });
+    assert.ok(Math.abs(size[0] - 48) < .01 && Math.abs(size[1] - 124.8) < .01, JSON.stringify(size));
+    await page.locator("#ctl").getByRole("button", { name: "Overview", exact: true }).first().click();
+    await page.waitForFunction(() => !LAB.S.set.foreground && LAB.S.set.labels.length);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* SKY-250: the black hole scene: every preset and body runs without a shader fault, and the same moment of the film gives
+   the same state whichever way it was reached. */
+test("SKY-250: every hole, body and preset runs; scrubbing gives the same state both ways", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    const page = await browser.newPage({ viewport: { width: 683, height: 384 } }), bad = []; page.setDefaultTimeout(240000);
+    page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error") bad.push(m.text().slice(0, 300)); });
+    await page.goto(base + "lab.html?low&exp=hole"); await page.waitForFunction(() => window.LAB && window.LAB.S.ready === "hole");
+    const at = async (s) => {
+      await page.evaluate((s) => window.LAB.S.set.seek(s), s); const f = await page.evaluate(() => window.LAB.S.frames);
+      await page.waitForFunction((f) => window.LAB.S.frames >= f + 3, f);
+      return page.evaluate(() => { const n = window.LAB.S.set.now(); return { s: n.s, t: n.t, at: n.me.toArray(), len: n.len, torn: n.torn, disc: n.disc, spark: n.spark, probe: n.probe && [n.probe.r, n.probe.tau, n.probe.t] }; });
+    };
+    const pick = (label, value) => page.evaluate(([label, value]) => window.LAB.S.set.controls().find((c) => c.label && c.label.en === label).set(value), [label, value]);
+    const run = async (name) => {
+      const a = await at(20); await at(47); const b = await at(20); assert.deepEqual(b, a, name + ": the same both ways"); await at(58);
+      assert.ok((await page.evaluate(() => window.LAB.S.set.read((v) => String(v)).lines.length)) >= 4, name + " has its numbers"); assert.deepEqual(bad, [], name);
+    };
+    for (const hole of ["stellar", "sgr", "m87"]) for (const what of ["star", "planet"]) { await pick("Black hole", hole); await pick("Throw", what); await run(hole + " " + what); }
+    await pick("Black hole", "sgr"); for (const what of ["clock", "light"]) { await pick("Throw", what); await run(what); }
+    for (const preset of ["tear", "fall", "circle", "rose"]) { await pick("Try", preset); await run(preset); }
+    await pick("Try", "tear"); const moments = await page.$$eval("#tide-bar .tb-marks button", (b) => b.map((e) => e.dataset.mark)); assert.deepEqual(moments, ["approach", "rt", "closest", "stream", "half", "back", "strike", "disc", "fade"]);
+    // the time line with the keyboard, and the sources
+    await page.locator("#tide-bar .tb-seek").focus(); const before = await page.evaluate(() => window.LAB.S.set.state.s); await page.keyboard.press("ArrowRight"); await page.waitForFunction((v) => window.LAB.S.set.state.s > v, before);
+    await page.click('#tide-bar [data-mark="closest"]'); await page.waitForFunction(() => Math.abs(window.LAB.S.set.now().t) < 1e-6);
+    await page.click("#tide-bar .tb-src"); assert.match(await page.textContent("#tide-src"), /1206\.2350/); await page.keyboard.press("Escape"); assert.ok(!(await page.isVisible("#tide-src")));
+    // another experiment takes the time line away with it
+    await page.evaluate(() => window.LAB.open("drop")); await page.waitForFunction(() => window.LAB.S.ready === "drop"); assert.ok(!(await page.isVisible("#tide-bar")));
+    assert.deepEqual(bad, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test("SKY-174: the four films start without a fault", { skip, timeout: 400000 }, async () => {
   const srv = await serveRepo(); const browser = await chromium.launch();
   try {
     { const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|program/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
       for (const f of ["universe", "sun", "earth", "collide"]) { await page.goto(srv.url.replace(/[^/]*$/, "") + "films.html?low&film=" + f); await page.waitForFunction(() => window.FILMS && window.FILMS.frames > 3, null, { timeout: 90000 }); } assert.deepEqual(bad, []); await page.close(); }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/* SKY-251: the wormhole: three views, their controls, the flight through, and the sky in the mouth. */
+for (const [w, h] of [[384, 677], [773, 337], [1366, 768]]) test("SKY-251: the wormhole's views and controls work at " + w + "x" + h, { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(); const browser = await chromium.launch(); const base = srv.url.replace(/[^/]*$/, "");
+  try {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" }), bad = []; page.setDefaultTimeout(180000);
+    page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && /shader|program|webgl/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
+    await page.goto(base + "lab.html?low&exp=worm"); await page.waitForFunction(() => window.LAB && window.LAB.S.ready === "worm");
+    const st = (k) => page.evaluate((key) => window.LAB.S.set.state[key], k), press = (re) => page.locator("#ctl button", { hasText: re }).first().evaluate((b) => b.click());
+    const slide = (label, value) => page.evaluate(([l, v]) => { const i = [...document.querySelectorAll("#ctl input[type=range]")].find((x) => x.getAttribute("aria-label") === l); i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }, [label, value]);
+    const frames = (n) => page.evaluate((k) => new Promise((ok) => { let i = 0; const f = () => (++i >= k ? ok() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+    const fits = () => page.evaluate(() => ({ wide: document.documentElement.scrollWidth, small: [...document.querySelectorAll("#ctl button, #ctl .chk")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent) }));
+    /* from afar: the far sky stands in the middle of the mouth (the gas there is red or blue-green), ours around it */
+    await frames(3);
+    assert.equal(await st("view"), "far"); assert.match(await page.textContent("#big"), /bầu trời khác/);
+    await slide("Khoảng cách tới miệng", 1.2); await frames(3); assert.ok(Math.abs((await st("l")) - (await st("a")) - 1.2) < 0.01, "the distance slider moves the eye");
+    await slide("Chiều dài họng", 1); await frames(2); assert.ok(Math.abs((await st("a")) - 5) < 0.01, "long throat"); await slide("Chiều dài họng", 0); await frames(2); assert.ok((await st("a")) < 0.02, "short throat");
+    await slide("Độ thoải của miệng", 1.2); await frames(2); assert.equal(await st("w"), 1.2); await slide("Độ thoải của miệng", 0.45); await slide("Chiều dài họng", 0.62);
+    /* dragging turns the eye round the mouth, which stays ahead */
+    const v0 = await page.evaluate(() => window.LAB.S.set.state.vhat.toArray());
+    await page.mouse.move(w * 0.25, h * 0.3); await page.mouse.down(); await page.mouse.move(w * 0.25 + 90, h * 0.3 + 30, { steps: 4 }); await page.mouse.up(); await frames(30);
+    const v1 = await page.evaluate(() => window.LAB.S.set.state.vhat.toArray()); assert.ok(Math.hypot(v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]) > 0.2, "drag");
+    assert.deepEqual((await fits()).small, []); assert.ok((await fits()).wide <= w);
+    assert.equal(await page.locator("#ctl button", { hasText: /Bay xuyên/ }).count(), 1);
+    const positionLabel = () => page.locator('#ctl input[aria-label="Vị trí trên đường bay"]').getAttribute("aria-valuetext");
+    /* through: the main button flies in; the position slider and "look behind" work */
+    await press("Bay xuyên qua"); assert.equal(await st("view"), "fly"); const l0 = await st("l"); await page.waitForFunction((l) => window.LAB.S.set.state.l < l - 0.3, l0);
+    await press("Dừng lại"); const stopped = await st("l"); await frames(4); assert.equal(await st("l"), stopped, "stops where told");
+    assert.equal(await positionLabel(), "phía xuất phát");
+    await slide("Vị trí trên đường bay", 0); await frames(2); assert.ok(Math.abs(await st("l")) < 1e-6, "mid-throat"); assert.match(await page.textContent("#big"), /Trong họng/);
+    assert.equal(await positionLabel(), "trong họng");
+    await slide("Vị trí trên đường bay", 0.7); await frames(2); assert.match(await page.textContent("#big"), /phía bên kia/);
+    await page.locator("#ctl .chk input").evaluate((c) => c.click()); await frames(3); assert.equal(await st("lookBack"), true); assert.ok(Math.abs((await st("turn")) - Math.PI) < 1e-6);
+    assert.equal(await positionLabel(), "phía bên kia");
+    await press("Bay về"); await page.waitForFunction((l) => window.LAB.S.set.state.l > l + 0.3, await st("l"));
+    /* stopped inside, one looks round: the view turns and the sky's own axis stays */
+    await page.locator("#ctl .chk input").evaluate((c) => c.click()); await slide("Vị trí trên đường bay", 0); await frames(30);
+    const eye = () => page.evaluate(() => ({ axis: window.LAB.S.set.state.vhat.toArray(), look: window.LAB.cam.cam.getWorldDirection(window.LAB.S.set.state.vhat.clone()).toArray() }));
+    const e0 = await eye(); await page.mouse.move(w * 0.25, h * 0.3); await page.mouse.down(); await page.mouse.move(w * 0.25 + 120, h * 0.3, { steps: 4 }); await page.mouse.up(); await frames(30); const e1 = await eye();
+    assert.deepEqual(e1.axis, e0.axis, "the way stays"); assert.ok(Math.hypot(...e1.look.map((v, i) => v - e0.look[i])) > 0.2, "looks round");
+    assert.deepEqual((await fits()).small, []); assert.ok((await fits()).wide <= w);
+    /* the diagram: both ways are written, the short one shorter */
+    await press("Sơ đồ"); await page.waitForFunction(() => window.LAB.S.set.state.shown === "map" && window.LAB.S.set.info.short > 0);
+    const info = await page.evaluate(() => window.LAB.S.set.info); assert.ok(info.short < info.long, JSON.stringify(info)); assert.match(await page.textContent("#lines"), /Đường tắt/);
+    await press("Cho đua lại"); await slide("Chiều dài họng", 1); await frames(3); assert.ok((await page.evaluate(() => window.LAB.S.set.info.short)) > info.short, "a longer throat, a longer short way");
+    await press("Từ xa"); await page.waitForFunction(() => window.LAB.S.set.state.shown === "far"); await frames(3);
+    assert.ok(await page.evaluate(() => { const s = window.LAB.S.set.state, d = window.LAB.cam.cam.getWorldDirection(s.vhat.clone()); return d.dot(s.vhat) < -0.999; }), "back from the drawing the mouth is ahead again");
+    /* English */
+    await page.click("#btn-more"); await page.click("#lang"); await page.keyboard.press("Escape"); await frames(2);
+    assert.match((await page.textContent("#big")) + (await page.textContent("#ctl")), /Fly through/);
+    assert.deepEqual(bad, []);
   } finally { await browser.close(); await srv.close(); }
 });
 
@@ -7172,7 +7280,7 @@ test("SKY-239: a download cut in the middle goes on later; a changed file alone 
   const { createHash } = await import("node:crypto"), { readFile } = await import("node:fs/promises");
   const server = await serveRepo(), browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ viewport: { width: 384, height: 677 }, serviceWorkers: "block" }), page = await context.newPage();
+    const context = await browser.newContext({ viewport: { width: 384, height: 677 } }), page = await context.newPage();
     const data = [];
     let cut = true, changed = "";
     await context.route("**/assets/lab/ship/data/**", (route) => {
@@ -7196,7 +7304,8 @@ test("SKY-239: a download cut in the middle goes on later; a changed file alone 
     cut = false; data.length = 0;
     await page.click('#packs-sheet [data-pack="workshop"] .sp-btn.gold');
     await packState(page, "workshop", "full");
-    const total = await page.evaluate(async () => (await SkyPacks.status("workshop")).total);
+    // This route counts the workshop files only. The default lab scene is a shared dependency.
+    const total = await page.evaluate(async () => (await SkyPacks.status("workshop")).own);
     assert.equal(data.length, total - first, "only what was missing");
 
     changed = "fea.json"; data.length = 0;
@@ -7235,6 +7344,98 @@ test("SKY-239: the phone app gets a film's files from the site and keeps them; w
     assert.ok(await page.evaluate(async () => (await SkyPacks.used()).files) > 0, "kept");
     up = false;
     assert.equal(await page.evaluate(() => SkyPacks.src("assets/films/data/hd/earth-night_4k.webp", "assets/films/data/hd/earth-night_2k.webp")), "./assets/films/data/hd/earth-night_2k.webp");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await server.close(); }
+});
+
+// SKY-242: the destination must not have been opened online, even once.
+for (const [pack, url, scene] of [
+  ["workshop", "lab.html?low&exp=ship", "ship"],
+  ["lab", "lab.html?low", "drop"],
+  ["surface-ceres", "starflight.html?debug=1&tier=0"],
+  ["stars-far", "starflight.html?debug=1&tier=1"],
+]) test(`SKY-242: first offline visit with ${pack}`, { skip, timeout: 240000 }, async () => {
+  const server = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+  try {
+    const context = await browser.newContext({ viewport: { width: 384, height: 677 }, hasTouch: true });
+    const home = await context.newPage();
+    // SKY-239 exercises the Me tab. Here an inert page keeps the sky renderer and
+    // its background downloads out of the cache before the first visit.
+    await home.goto(new URL("feedback.html", server.url).href);
+    await home.addScriptTag({ url: "./app/core/packs.js" });
+    await home.evaluate(id => SkyPacks.download(id), pack);
+    assert.ok(await home.evaluate(() => !!navigator.serviceWorker.controller));
+    assert.equal(await home.evaluate(async id => (await SkyPacks.status(id)).state, pack), "full");
+    await home.close();
+
+    await context.setOffline(true);
+    const page = await context.newPage(), errors = [];
+    page.on("requestfailed", r => errors.push(r.url() + " " + r.failure().errorText));
+    page.on("response", r => { if (!r.ok()) errors.push(r.url() + " " + r.status()); });
+    page.on("pageerror", e => errors.push(e.message));
+    try {
+      await page.goto(new URL(url, server.url).href);
+      await page.waitForFunction(id => id ? window.LAB?.S.ready === id :
+        window.__deck?.ready && document.querySelector("#loading").hidden, scene, { timeout: 90000 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    } finally { assert.deepEqual(errors, []); }
+  } finally { await browser.close(); await server.close(); }
+});
+
+test("SKY-246: a fresh browser restores the selected galaxy, level and map camera", { skip, timeout: 180000 }, async () => {
+  const server = await serveRepo(), browser = await chromium.launch();
+  try {
+    const sender = await openTrust(browser, { firstRun: false, url: server.url });
+    await sender.page.evaluate(() => {
+      window.SkySite = { origin: "https://public.example.test" };
+      const d = window.__skyDebug;
+      d.uniOpen("local", "M31");
+      d.sysSetView(27.125, 105.5, 45);
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async s => { window.__mapLink = s; } } });
+    });
+    await sender.page.click("#sys-card-share");
+    await sender.page.click("#snap-link");
+    await sender.page.waitForFunction(() => !!window.__mapLink);
+    const link = await sender.page.evaluate(() => window.__mapLink);
+    assert.deepEqual(sender.errors, []);
+    await sender.context.close();
+    const q = new URL(link).searchParams;
+    assert.equal(q.get("obj"), "M31");
+    assert.equal(q.get("lv"), "local");
+    assert.equal(q.get("cam"), "105.5,27.125,45");
+    assert.deepEqual([...q.keys()].sort(), ["cam", "lv", "obj", "t", "view"]);
+    const { page, errors } = await openTrust(browser, { url: server.url + "&" + q });
+    await page.waitForFunction(() => window.__skyDebug.uniState().uniSel === "M31");
+    const [u, s] = await page.evaluate(() => [window.__skyDebug.uniState(), window.__skyDebug.sysState()]);
+    assert.equal(u.level, "local");
+    assert.ok(u.cardVisible);
+    assert.deepEqual([s.camLon, s.camLat, s.targetDist], [105.5, 27.125, 45]);
+    assert.equal(new URL(page.url()).search, "?debug=1");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await server.close(); }
+});
+
+test("SKY-246: opening a shared lunar view leaves the recipient's voyage and orbit intact", { skip, timeout: 300000 }, async () => {
+  const { orbitLink } = await import("../../assets/starflight/orbit-link.mjs");
+  const server = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+  try {
+    const page = await browser.newPage({ viewport: { width: 384, height: 677 }, reducedMotion: "reduce" });
+    const errors = [], ms = Date.UTC(2026, 3, 12);
+    page.on("pageerror", e => errors.push(e.message));
+    const keys = ["skyward_voyage_v1", "skyward_voyage_orbit_v1"];
+    await page.addInitScript(keys => keys.forEach(k => localStorage.setItem(k, "untouched-" + k)), keys);
+    const url = new URL(orbitLink(server.url, "Moon", Math.PI / 2, [0, 0, 0, 1], ms));
+    url.searchParams.set("debug", "1");
+    url.searchParams.set("tier", "0");
+    await page.goto(url.href);
+    await page.waitForFunction(() => window.__orbit?.ground.covered && document.querySelector("#loading").hidden, null, { timeout: 120000 });
+    const result = await page.evaluate(keys => {
+      const o = window.__orbit;
+      return [o.state.body, o.pose.ms, o.pose.angle, o.pose.height, keys.map(k => localStorage.getItem(k))];
+    }, keys);
+    assert.deepEqual(result, ["Moon", ms, Math.PI / 2, 100, keys.map(k => "untouched-" + k)]);
+    assert.ok(await page.isHidden("#climb"));
+    assert.ok(await page.isVisible("#back"));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await server.close(); }
 });

@@ -5,16 +5,16 @@
   "use strict";
   if (typeof document === "undefined") return;
   const TX = {
-    vi: { title: "Tải về dùng ngoại tuyến", lead: "Tải trước để xem khi không có mạng.", close: "Đóng", get: "Tải về", pause: "Tạm dừng", on: "Tiếp tục", del: "Xoá", ask: "Xoá khỏi máy?", yes: "Xoá", no: "Giữ lại",
+    vi: { title: "Tải về dùng ngoại tuyến", lead: "Tải trước để xem khi không có mạng.", close: "Đóng", get: "Tải về", pause: "Tạm dừng", on: "Tiếp tục", check: "Kiểm tra lại", del: "Xoá", ask: "Xoá khỏi máy?", yes: "Xoá", no: "Giữ lại",
       kept: "Đã tải", of: "trên", shared: "kèm phần dùng chung", films: "Phim", voice: "Giọng đọc", lab: "Phòng thí nghiệm", ground: "Bề mặt hành tinh", stars: "Sao", space: "Dung lượng", used: "Ứng dụng đang giữ", room: "Máy còn cho phép khoảng",
       ceiling: "Giữ tối đa khi xem trực tuyến", note: "Mục đã tải không tính vào giới hạn này.", loading: "Đang xem…",
       full: "Máy đã hết chỗ. Xoá bớt mục khác rồi thử lại.", refused: "Trình duyệt này không cho lưu (ví dụ cửa sổ riêng tư). Khi có mạng mọi thứ vẫn xem được.",
-      offline: "Mất mạng. Phần đã tải vẫn còn, có mạng lại thì bấm Tiếp tục.", changed: "Ứng dụng vừa có bản mới. Tải lại trang rồi bấm Tiếp tục.", status: "Máy chủ chưa đưa được tệp này. Thử lại sau.", unknown: "Chưa tải được. Thử lại sau." },
-    en: { title: "Offline downloads", lead: "Download now to watch without a network.", close: "Close", get: "Download", pause: "Pause", on: "Resume", del: "Delete", ask: "Delete from this device?", yes: "Delete", no: "Keep",
+      offline: "Mất mạng. Phần đã tải vẫn còn, có mạng lại thì bấm Tiếp tục.", changed: "Tệp tải về bị lỗi hoặc đã đổi phiên bản. Tải lại trang rồi bấm Tiếp tục.", status: "Máy chủ chưa đưa được tệp này. Thử lại sau.", unknown: "Chưa tải được. Thử lại sau." },
+    en: { title: "Offline downloads", lead: "Download now to watch without a network.", close: "Close", get: "Download", pause: "Pause", on: "Resume", check: "Check again", del: "Delete", ask: "Delete from this device?", yes: "Delete", no: "Keep",
       kept: "Downloaded", of: "of", shared: "with the shared part", films: "Films", voice: "Story voice", lab: "Laboratory", ground: "Planet surfaces", stars: "Stars", space: "Storage", used: "The app is holding", room: "This device allows about",
       ceiling: "Keep at most while streaming", note: "Downloads do not count towards this limit.", loading: "Looking…",
       full: "The device is out of space. Delete something and try again.", refused: "This browser does not allow saving (a private window, for one). Everything still plays with a network.",
-      offline: "The network dropped. What came is kept; press Resume when you are back online.", changed: "The app has just been updated. Reload the page, then press Resume.", status: "The server could not send a file. Try later.", unknown: "The download did not work. Try later." },
+      offline: "The network dropped. What came is kept; press Resume when you are back online.", changed: "A file is damaged or has changed. Reload the page, then press Resume.", status: "The server could not send a file. Try later.", unknown: "The download did not work. Try later." },
   };
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>';
   let lang = "vi", T = TX.vi, root = null, back = null, rows = new Map(), errors = new Map(), asking = null, drawing = 0;
@@ -25,9 +25,9 @@
   const button = (cls, text, act, label) => { const b = el("button", cls, text); b.type = "button"; if (label) b.setAttribute("aria-label", label); b.onclick = act; return b; };
   const group = (id) => (id.startsWith("film-") ? "films" : id.startsWith("voice-") ? "voice" : id === "lab" || id === "workshop" ? "lab" : id.startsWith("surface-") ? "ground" : "stars");
 
-  async function run(id) {
+  async function run(id, check = false) {
     errors.delete(id);
-    const going = global.SkyPacks.download(id, () => paint(id));
+    const going = global.SkyPacks[check ? "check" : "download"](id, () => paint(id));
     paint(id);
     try { await going; }
     catch (e) { errors.set(id, T[e.code] || T.unknown); }
@@ -56,7 +56,7 @@
     const name = row.name.textContent, del = () => { asking = id; paint(id); };
     if (kind === "ask") row.act.append(el("span", "sp-ask", T.ask), button("sp-btn danger", T.yes, async () => { asking = null; errors.delete(id); await global.SkyPacks.remove(id); paint(id); space(); }), button("sp-btn quiet", T.no, () => { asking = null; paint(id); }));
     else if (kind === "busy") row.act.append(button("sp-btn", T.pause, async () => { await global.SkyPacks.pause(id); paint(id); space(); }, T.pause + ": " + name));
-    else if (kind === "full") row.act.append(button("sp-btn quiet", T.del, del, T.del + ": " + name));
+    else if (kind === "full") row.act.append(button("sp-btn", T.check, () => run(id, true), T.check + ": " + name), button("sp-btn quiet", T.del, del, T.del + ": " + name));
     else if (kind === "part") row.act.append(button("sp-btn quiet", T.del, del, T.del + ": " + name), button("sp-btn gold", T.on, () => run(id), T.on + ": " + name));
     else row.act.append(button("sp-btn gold", T.get, () => run(id), T.get + ": " + name));
     if (had) row.act.querySelector("button").focus();

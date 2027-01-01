@@ -2,6 +2,7 @@
 // and the words for distances, times and speeds that the whole cockpit shares. Node may import this file.
 import { fleet, recommend, passage } from "./mission.mjs";
 import { Flight, KM_PER_LY } from "./navigation.mjs";
+import { tripState, drawTrip, pictures, percent, whereText } from "./trip.mjs";
 const $=id=>document.getElementById(id);
 const locale=lang=>lang==="vi"?"vi-VN":"en-US";
 const num=(n,lang,digits=1)=>n.toLocaleString(locale(lang),{maximumFractionDigits:digits});
@@ -41,13 +42,13 @@ export function clock(seconds,lang) {
   return (years?num(years,lang)+t(" năm "," y "):"")+(years||days?days+t(" ngày "," d "):"")+
     two(s/3600)+":"+two(s/60%60)+":"+two(s%60);
 }
-export function speed(beta,lang) {
+export function speed(beta,lang,compact=false) {
   const t=(vi,en)=>lang==="vi"?vi:en;
-  if(beta<.001)return num(beta*299792.458,lang,beta<3e-5?2:0)+t(" km mỗi giây"," km per second");
+  if(beta<.001)return num(beta*299792.458,lang,beta<3e-5?2:0)+(compact?" km/s":t(" km mỗi giây"," km per second"));
   // Show enough nines, and never round up to the speed of light.
   const nines=Math.min(10,Math.max(1,Math.ceil(-Math.log10(1-beta)))),digits=Math.max(beta<.1?2:0,nines-1);
   const k=10**digits;
-  return num(Math.floor(beta*100*k)/k,lang,digits)+t("% tốc độ ánh sáng","% of light speed");
+  return num(Math.floor(beta*100*k)/k,lang,digits)+(compact?"% c":t("% tốc độ ánh sáng","% of light speed"));
 }
 export const date=(ms,lang)=>Number.isFinite(ms)&&Math.abs(ms)<8.6e15?
   new Date(ms).toLocaleString(locale(lang),{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
@@ -65,12 +66,12 @@ const steps=[
 const lengths=[60,600,3600,28800];
 const plain=text=>text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
 
-export function chart(ship,lang,depart) {
+export function chart(ship,lang,depart,{pace=()=>1}={}) {
   const dialog=$("atlas"), canvas=$("chart"), ctx=canvas.getContext("2d");
   const tr=(vi,en)=>lang==="vi"?vi:en;
   const distance=b=>ship.position.distanceTo(b.pos);
   const name=b=>b.name[lang];
-  let target, gas=false, step=0, points=[], shown=[], rows=new Map();
+  let target, gas=false, step=0, points=[], shown=[], rows=new Map(), onTrip=false, timer=0, told=0;
   $("mapTitle").textContent=tr("Bản đồ","Chart");
   $("search").placeholder=tr("Tìm nơi muốn tới","Find a place");
   $("search").setAttribute("aria-label",$("search").placeholder);
@@ -91,27 +92,68 @@ export function chart(ship,lang,depart) {
     const b=document.createElement("button");
     b.type="button";b.dataset.level=id;b.textContent=tr(vi,en);
     b.onclick=()=>{
-      step=i;
-      if(gas||$("search").value){gas=false;$("search").value="";refresh()}
+      const back=onTrip;
+      step=i;leaveTrip();
+      if(back||gas||$("search").value){gas=false;$("search").value="";refresh()}
       mark();paint();
       const head=$("targets").querySelector('[data-head="'+id+'"]');
       if(head)$("targets").scrollTop=head.offsetTop;
     };
     return b;
   });
-  $("steps").replaceChildren(...stepButtons);
+  // SKY-244: the first tab while a course is on: this trip.
+  const tripButton=document.createElement("button");
+  tripButton.type="button";tripButton.id="tripTab";tripButton.textContent=tr("Chuyến đi","This trip");
+  tripButton.onclick=()=>{enterTrip();mark()};
+  $("steps").replaceChildren(tripButton,...stepButtons);
   function mark() {
+    tripButton.hidden=!ship.course;
+    tripButton.setAttribute("aria-pressed",String(onTrip));
     stepButtons.forEach((b,i)=>{
-      b.setAttribute("aria-pressed",String(i===step));
-      if(i===step&&dialog.open)$("steps").scrollLeft=b.offsetLeft-$("steps").clientWidth/2+b.offsetWidth/2;
+      b.setAttribute("aria-pressed",String(!onTrip&&i===step));
+      if(!onTrip&&i===step&&dialog.open)$("steps").scrollLeft=b.offsetLeft-$("steps").clientWidth/2+b.offsetWidth/2;
     });
+    if(onTrip&&dialog.open)$("steps").scrollLeft=0;
+  }
+  const images=pictures(ship,()=>paint());
+  function enterTrip(){
+    onTrip=true;told=0;dialog.classList.add("trip");$("tripInfo").hidden=false;$("scale").hidden=true;
+    $("chart").setAttribute("role","img");
+    paint();
+  }
+  function leaveTrip(){
+    onTrip=false;dialog.classList.remove("trip");$("tripInfo").hidden=true;$("scale").hidden=false;
+    $("chart").removeAttribute("role");$("chart").removeAttribute("aria-label");
+  }
+  function paintTrip(w,h){
+    const state=tripState(ship,Date.now(),{pace:pace()});
+    ctx.fillStyle="#050c15";ctx.fillRect(0,0,w,h);
+    drawTrip(ctx,w,h,state,{lang,images});
+    const cells=[[tr("Đồng hồ trên tàu","Clock aboard"),clock(state.clocks.ship,lang)],[tr("Đồng hồ Trái Đất","Clock on Earth"),clock(state.clocks.earth,lang)],
+      [tr("Khởi hành","Departed"),date(ship.course.began,lang)],[tr("Thời gian đã qua","Time gone by"),percent(state.timeShare,lang)]];
+    const box=$("tripInfo");
+    while(box.children.length<cells.length){const d=document.createElement("div");d.append(document.createElement("small"),document.createElement("span"));box.append(d)}
+    cells.forEach(([term,value],i)=>{
+      const [a,b]=box.children[i].children;
+      if(a.textContent!==term)a.textContent=term;
+      if(b.textContent!==value)b.textContent=value;
+    });
+    // The picture in words, renewed now and then so a screen reader is not flooded.
+    if(Date.now()-told<5000)return;
+    told=Date.now();
+    canvas.setAttribute("aria-label",
+      tr("Bạn đang ở đây: đã đi ","You are here: ")+measure(state.x,lang)+tr(" từ "," from ")+state.from.name[lang]+
+      " ("+percent(state.share,lang)+"), "+tr("còn ","")+measure(state.left,lang)+tr(" tới "," to go to ")+state.to.name[lang]+", "+
+      tr("tới sau ","arriving in ")+span(state.secondsLeft,lang)+".");
   }
   // The ship in the middle, every distance on a logarithmic ruler: a straight course stays a straight line.
   function paint() {
     if(!dialog.open)return;
     const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(devicePixelRatio,2);
     if(!w||!h)return;
-    canvas.width=w*k;canvas.height=h*k;ctx.scale(k,k);
+    if(canvas.width!==Math.round(w*k)||canvas.height!==Math.round(h*k)){canvas.width=Math.round(w*k);canvas.height=Math.round(h*k)}
+    ctx.setTransform(k,0,0,k,0,0);ctx.clearRect(0,0,w,h);
+    if(onTrip){points=[];if(ship.course)paintTrip(w,h);return}
     const [,, , near,far]=steps[step];
     const R=Math.max(20,Math.min(w,h)/2-6), cx=w/2, cy=h/2;
     // A wide picture is stretched sideways; straight roads stay straight.
@@ -126,8 +168,12 @@ export function chart(ship,lang,depart) {
     ctx.font="11px 'Be Vietnam Pro', sans-serif";
     points=shown.map(b=>({b,p:project(b)})).filter(({p})=>p[2]<=far*1.05);
     const [dx,dy]=project(target);
+    // SKY-244: the road of the course: where it started and where it goes, from where the ship is now.
+    const c=ship.course;
+    const started=c&&project({pos:c.start}), ahead=c&&project({pos:c.target.pos});
     // Words never cover each other or the dot of another place: what does not fit is left out.
     const dots=[{of:target,box:[dx-9,dy-9,dx+9,dy+9]},{of:"ship",box:[cx-6,cy-7,cx+6,cy+6]},
+      ...(c?[{of:"start",box:[started[0]-4,started[1]-4,started[0]+4,started[1]+4]}]:[]),
       ...points.filter(({b})=>b!==target).map(({b,p:[x,y]})=>({of:b,box:[x-3,y-3,x+3,y+3]}))];
     // The caption in the corner is HTML over the picture: its place is taken too.
     const note=$("scale");note.textContent=tr("Vòng tròn chia theo bậc mười lần","Rings step by powers of ten");
@@ -146,11 +192,15 @@ export function chart(ship,lang,depart) {
         at=[Math.max(2,Math.min(w-size-2,x+7)),Math.max(12,Math.min(h-4,y-4))];
       }
       boxes.push([at[0],at[1]-10,at[0]+size,at[1]+3]);
-      words.push([text,at[0],at[1],color]);
+      words.push([text,at[0],at[1],color,ctx.font]);
     };
     const colour=b=>b.cloud?"#edafef":b.type==="planet"||b.type==="sun"?"#f3c97b":ship.visited.has(b.id)?"#79efd5":"#cfebff";
     label(dx,dy,name(target),"#ffe3a0",target,true);
-    label(cx,cy,tr("Tàu","Ship"),"#92fff3","ship",true);
+    ctx.font="600 12px 'Be Vietnam Pro', sans-serif";
+    label(cx,cy,c?tr("Bạn đang ở đây","You are here"):whereText(ship,lang),"#f7f2e6","ship",true);
+    ctx.font="11px 'Be Vietnam Pro', sans-serif";
+    // Named by its body unless the body itself is on this chart with its own name.
+    if(c)label(started[0],started[1],points.some(({b})=>b.id===c.origin.id)?tr("Xuất phát","Start"):tr("Xuất phát: ","From: ")+c.origin.name[lang],"#ffd493","start",true);
     ctx.strokeStyle="#90c5dc38";
     const decades=Math.log10(far/near), every=Math.max(1,Math.ceil(decades/3));
     for(let e=Math.ceil(Math.log10(near));e<=Math.log10(far);e+=every){
@@ -161,16 +211,22 @@ export function chart(ship,lang,depart) {
       for(const turn of [.5,1.5,.75,.25,1.25,1.75,.65,.35]){
         const x=cx+Math.cos(turn*Math.PI)*r*wide,y=cy+Math.sin(turn*Math.PI)*r+3;
         const box=[x-half,y-10,x+half,y+3];
-        if(fits(box)){boxes.push(box);words.push([text,x-half,y,"#8fb0c4"]);break}
+        if(fits(box)){boxes.push(box);words.push([text,x-half,y,"#8fb0c4",ctx.font]);break}
       }
     }
-    ctx.strokeStyle="#ffe3a0";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(dx,dy);ctx.stroke();ctx.setLineDash([]);
+    if(c){
+      // behind, bright; ahead, thin
+      ctx.strokeStyle="#ffd493";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(started[0],started[1]);ctx.lineTo(cx,cy);ctx.stroke();
+      ctx.strokeStyle="#f3efe4";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(ahead[0],ahead[1]);ctx.stroke();
+      dot(started[0],started[1],3.5,"#ffd493");
+    }
+    if(!c||target!==c.target){ctx.strokeStyle="#ffe3a0";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(dx,dy);ctx.stroke();ctx.setLineDash([])}
     for(const {b,p:[x,y]} of points) dot(x,y,b===target?4:2.2,colour(b));
     ctx.strokeStyle="#ffd18a";ctx.beginPath();ctx.arc(dx,dy,8,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle="#92fff3";ctx.beginPath();ctx.moveTo(cx,cy-7);ctx.lineTo(cx+5,cy+5);ctx.lineTo(cx,cy+2);ctx.lineTo(cx-5,cy+5);ctx.fill();
     for(const {b,p:[x,y]} of points.filter(({b})=>b.level===steps[step][0]&&b!==target).sort((a,b)=>a.p[2]-b.p[2]))
       label(x,y,name(b),colour(b),b,false);
-    for(const [text,x,y,color] of words){ctx.fillStyle=color;ctx.fillText(text,x,y)}
+    for(const [text,x,y,color,face] of words){ctx.fillStyle=color;ctx.font=face;ctx.fillText(text,x,y)}
   }
   const vessel=$("vessel");
   vessel.setAttribute("aria-label",tr("Chọn tàu","Select ship"));
@@ -276,12 +332,28 @@ export function chart(ship,lang,depart) {
     const craft=fleet.find(v=>v.id===vessel.value), seconds=Number(length.value);
     dialog.close();depart(target,id,craft,seconds);
   };
-  new ResizeObserver(()=>{if(shown.length)paint()}).observe(canvas);
-  return (choice=ship.target)=>{
-    target=choice;gas=!!choice.cloud;$("search").value="";
-    step=Math.max(0,steps.findIndex(s=>s[0]===choice.level));
+  new ResizeObserver(()=>{if(shown.length||onTrip)paint()}).observe(canvas);
+  // The ship moves while the chart is open: this trip five times a second, the other steps once a second.
+  let turns=0;
+  function tick(){
+    if(!dialog.open){clearInterval(timer);timer=0;return}
+    turns++;
+    if(onTrip&&!ship.course){   // arrived, or stopped elsewhere: the chart of where we are
+      leaveTrip();step=Math.max(0,steps.findIndex(s=>s[0]===target.level));refresh();mark();return;
+    }
+    if(onTrip||(ship.course&&turns%5===0))paint();
+  }
+  dialog.addEventListener("close",()=>{clearInterval(timer);timer=0;leaveTrip()});
+  // With no place asked for and a course on, the chart opens on this trip.
+  return choice=>{
+    const trip=!choice&&!!ship.course;
+    target=choice||ship.target;gas=!!target.cloud;$("search").value="";
+    step=Math.max(0,steps.findIndex(s=>s[0]===target.level));
     vessel.replaceChildren();
+    leaveTrip();
     dialog.showModal();refresh();
+    if(trip)enterTrip();
     mark();
+    if(!timer)timer=setInterval(tick,200);
   };
 }

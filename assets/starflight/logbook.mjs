@@ -24,7 +24,8 @@ function road(c){
     seconds:number(c.seconds),t:number(c.t),line:number(c.line),arc:number(c.arc),origin:place(c.origin),target:place(c.target),
     initial:numbers(c.initial,4),outward:c.outward?numbers(c.outward,3):null,tangent:c.tangent?numbers(c.tangent,3):null,
     aboard:positive(c.aboard,1e13),passed:Array.isArray(c.passed)?c.passed.slice(0,256).map(x=>text(x,40)):[],
-    counted:{ship:number(c.counted?.ship),earth:number(c.counted?.earth)}};
+    skip:positive(c.skip,1e13),hurried:positive(c.hurried,8.6e15),
+    counted:{ship:number(c.counted?.ship),earth:number(c.counted?.earth),skip:positive(c.counted?.skip,1e13)}};
   for(const key of ["startOff","endAt","endOff","start","end","earthAt","sun"])out[key]=numbers(c[key],3);
   return out;
 }

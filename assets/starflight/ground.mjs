@@ -370,7 +370,17 @@ export class Ground {
     return this.worker;
   }
 
-  // One decoded tile goes to the graphics card per frame, so that no frame waits long.
+  // A split needs four siblings. Drain one ready batch, yielding early if mesh
+  // preparation is expensive. Requests and memory still use the original caps.
+  receiveReady(now = () => performance.now()) {
+    if (!this.arrived?.length) return;
+    const until = now() + 2;
+    for (let i = 0; i < 4 && this.arrived.length; i++) {
+      this.receive();
+      if (now() >= until) break;
+    }
+  }
+
   receive() {
     const data = this.arrived?.shift();
     if (!data) return;
@@ -426,7 +436,7 @@ export class Ground {
     const world = this.world;
     if (!world?.loaded) return;
     this.frame++;
-    this.receive();
+    this.receiveReady();
     const s = world.shared, T = this.T, cam = view.camera;
     s.uRot.value.copy(view.rot); s.uSun.value.set(...view.sun).normalize(); s.uEyeB.value.set(...view.eye); s.uEye.value.set(...view.eye);
     // the camera's axes in the body frame, for culling

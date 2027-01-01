@@ -39,12 +39,13 @@
   <div class="watch-head"><div><small id="lowMode"></small><strong id="lowTitle"></strong></div><button id="lowFold"></button></div>
   <div id="lowBody">
     <div id="lowFacts"></div>
+    <button id="toCrater" hidden></button>
     <p id="lowNight"></p>
     <p id="lowNote"></p>
     <p id="lowMade"></p>
     <div id="lowPace" class="low-buttons" role="group" aria-label="×"></div>
   </div>
-  <div class="low-buttons"><button id="toDay" hidden></button><button id="climb"></button></div>
+  <div class="low-buttons"><button id="toDay" hidden></button><button id="shareOrbit" hidden></button><button id="climb"></button></div>
 </section>
 <section id="away" aria-labelledby="awayTitle" hidden>
   <h1 id="awayTitle"></h1><p id="awayText"></p><ul id="awayEvents"></ul>
@@ -56,6 +57,8 @@
 <div class="stick" id="translation"><i></i><small></small></div>
 <div class="stick" id="rotation"><i></i><small></small></div>
 <footer>
+  <div id="paceBar" role="group" hidden><div id="gears"></div><p id="paceNote" role="status"></p></div>
+  <div id="drive"><button id="pace"><span></span></button><button id="leap" aria-haspopup="dialog"><span></span></button></div>
   <button id="brake"></button>
   <button id="observe" hidden></button>
   <button id="descend" hidden></button>
@@ -65,6 +68,7 @@
 <dialog id="atlas" aria-labelledby="mapTitle">
   <div class="row atlas-head"><h1 id="mapTitle"></h1><nav id="steps"></nav><button class="icon close">×</button></div>
   <section id="picture"><canvas id="chart"></canvas><div id="scale"></div></section>
+  <div id="tripInfo" hidden></div>
   <div id="chartList">
     <aside>
       <div class="row tabs"><button id="stars"></button><button id="clouds"></button></div>
@@ -102,6 +106,13 @@
     <p id="codeStatus" role="status"></p>
   </details>
   <ol id="entries"></ol>
+</dialog>
+<dialog id="leapCard" aria-labelledby="leapTitle" aria-describedby="leapLabel">
+  <div class="row"><h1 id="leapTitle"></h1><button class="icon close">×</button></div>
+  <p id="leapLabel"></p>
+  <div id="leapPlaces" role="radiogroup"></div>
+  <p id="leapNote" role="status"></p>
+  <div class="leap-keys"><button id="leapAny"></button><button id="leapGo"></button></div>
 </dialog>
 <dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveText">
   <h1 id="leaveTitle"></h1><p id="leaveText"></p>
@@ -195,6 +206,7 @@
 <script src="./app/ui/voice-input.js"></script>
 <script src="./app/core/comfort.js"></script>
 <script src="./app/core/site-config.js"></script>
+<script src="./app/core/share-link.js"></script>
 <script src="./app/core/packs.js"></script>
 <script src="./app/ui/packs-ui.js"></script>
 <script src="./assets/catalog/near-stars.js"></script>
@@ -206,12 +218,12 @@
 <script src="./assets/films/kit.js"></script>
 <script src="./assets/nebula/list.js"></script>
 <script src="./assets/nebula/cloud.js"></script>
-<script src="./assets/explore/jump.js"></script>
 <script src="./assets/explore/sound.js"></script>
 <script src="./assets/story-player.js"></script>
 <script src="./assets/explore/tilt.js"></script>
 <script src="./assets/explore/copilot.js"></script>
 <script src="./assets/lab/fleet-catalog.js"></script>
+<script src="./assets/lab/icons.js"></script>
 <script type="module" src="./assets/starflight/main.mjs"></script>
 </body>
 </html>

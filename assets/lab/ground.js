@@ -1269,7 +1269,7 @@
     const S = { back, front, expo: 1.0, bloom: 0.045, labels: [], fade: 1 };
     const Cat = window.SkyFleetCatalog;
     const initShip = Cat ? Cat.loadSavedShip() : "elytra";
-    const initShipDef = Cat ? Cat.getShip(initShip) : { id: "elytra", defaultMat: "titanium", defaultV: 1.0, scaleOrbit: 0.017 };
+    const initShipDef = Cat ? Cat.getShip(initShip) : { id: "elytra", defaultMat: "titanium", defaultV: 1.0 };
     const initMat = Cat ? Cat.loadSavedMaterial(initShipDef.defaultMat) : "titanium";
 
     const st = {
@@ -1336,35 +1336,47 @@
     const shaftRib = new FX.Ribbon(4, { width: 0.014, screenSpace: true, color: [1.8, 1.35, 0.55, 0.95], pulse: 0.5, pulseSpeed: 1.8, pulseFreq: 1.5 });
     front.add(planRib.mesh, shaftRib.mesh);
 
-    // Exhaust plume template shared by active orbiting vehicles
-    const plumeGeo = new T.ConeGeometry(0.022, 0.16, 24, 24, true);
-    const plumeMat = K.mat({
-      uniforms: {}, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: "out float vY, vF; void main(){ vY = uv.y; vec4 q = modelViewMatrix * vec4(position, 1.); vF = abs(dot(normalize(normalMatrix * normal), normalize(q.xyz))); gl_Position = projectionMatrix * q; }",
-      fragmentShader: "in float vY, vF; out vec4 o; void main(){ float d = pow(.5 + .5 * cos(vY * 38.), 6.) * (1. - vY); vec3 c = mix(vec3(.5, .7, 1.5), vec3(1.0, .42, .14), smoothstep(.05, .7, vY)) + vec3(2., 1.7, 1.3) * d; o = vec4(c * pow(1. - vY, 1.6) * pow(vF, 1.6) * 1.6, 1.); }",
+    // A point is a locator, not a hull at planetary scale. The same angular
+    // projection is used for the actual hull, drawn in metres at the origin.
+    const pointGeo = new T.BufferGeometry();
+    pointGeo.setAttribute("position", new T.Float32BufferAttribute([0, 0, 0], 3));
+    const pointMat = K.mat({
+      uniforms: {}, transparent: true, depthWrite: false,
+      vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = 11.; }",
+      fragmentShader: `out vec4 o; void main(){
+        float d = length(gl_PointCoord - .5) * 2.;
+        o = vec4(vec3(2.4, 1.95, .85), 1. - smoothstep(.24, 1., d));
+      }`,
     });
-    const makePlume = (tailOffset) => {
-      const pm = new T.Mesh(plumeGeo, plumeMat);
-      pm.rotation.x = Math.PI;
-      pm.position.set(0, tailOffset - 0.08, 0);
-      return pm;
-    };
+    const marker = () => new T.Points(pointGeo, pointMat);
+    const close = { scene: new T.Scene(), camera: new T.PerspectiveCamera() };
+    const lengthM = () => Cat ? Cat.getShip(st.ship).lengthM : 48;
+    const hull = new T.Group();
+    close.scene.add(hull);
+    function installHull(model) {
+      // The catalogue meshes have different native units. Measure bow to tail
+      // after the model has been rotated to face +Y, excluding any exhaust.
+      const box = new T.Box3().setFromObject(model);
+      const height = box.max.y - box.min.y;
+      if (!(height > 0)) return;
+      model.position.sub(box.getCenter(new T.Vector3()));
+      hull.clear();
+      hull.add(model);
+      hull.scale.setScalar(lengthM() / height);
+    }
 
     // Ship container builder (bow -> +Y in orbital frame, dorsal -> +Z toward camera)
     const hullCache = new Map();
     let extModRef = null;
-    let shipTemplate = new T.Group();
-    let activeTailOffset = -0.10;
     const hullFallback = new T.Group();
     hullFallback.add(
       new T.Mesh(new T.BoxGeometry(0.036, 0.075, 0.036), lit([0.85, 0.78, 0.62], { glow: 0.35 })),
       new T.Mesh(new T.BoxGeometry(0.18, 0.042, 0.004), lit([0.10, 0.26, 0.68], { glow: 0.55 }))
     );
-    shipTemplate.add(hullFallback);
+    installHull(hullFallback);
 
     const tip = new T.Mesh(new T.SphereGeometry(1, 20, 14), lit([1, 0.85, 0.42], { glow: 1.8 }));
-    const pad = new T.Group();
-    pad.add(shipTemplate.clone());
+    const pad = marker();
     front.add(pad, tip);
 
     const sats = [], cols = [[1.4, 1.15, 0.48], [0.35, 1.45, 1.15], [1.45, 0.65, 1.2], [0.55, 1.0, 1.85]];
@@ -1398,19 +1410,15 @@
     async function rebuildOrbitShip(shipId, matId) {
       const myJob = ++shipJob;
       const sid = Cat ? Cat.getShip(shipId).id : "elytra";
-      const sDef = Cat ? Cat.getShip(sid) : { id: "elytra", kind: "skm", scaleOrbit: 0.017, tailZ: 7.75 };
+      const sDef = Cat ? Cat.getShip(sid) : { id: "elytra", kind: "skm" };
       const mid = Cat ? Cat.getMaterial(matId || sDef.defaultMat).id : "titanium";
       const mDef = Cat ? Cat.getMaterial(mid) : null;
 
       let inner = null;
-      let tailOffset = -0.10;
       if (sDef.kind === "rocket" && Cat) {
         const rObj = Cat.buildRocketGroup(T, sid, mDef, { linear: true, sunDir: sun, power: 0.72 });
         inner = rObj.group;
-        const sc = sDef.scaleOrbit || 0.018;
-        inner.scale.setScalar(sc);
         inner.rotation.set(Math.PI / 2, 0, 0);
-        tailOffset = -rObj.tailZ * sc;
       } else {
         try {
           if (!extModRef) extModRef = await import("../starflight/exterior.mjs");
@@ -1424,27 +1432,13 @@
             ? Cat.createHullShaderMaterial(T, mDef, { linear: true, vertexColors: true, sunDir: sun, power: 0.55 })
             : lit([0.78, 0.81, 0.86], { spec: 1.0 });
           inner = new T.Mesh(cached.geo, skin);
-          const sc = sDef.scaleOrbit || 0.015;
-          inner.scale.setScalar(sc);
           inner.rotation.set(Math.PI / 2, 0, 0);
-          tailOffset = -(sDef.tailZ || 8.0) * sc;
         } catch (err) {
           console.warn("Hull load fallback:", sid, err);
         }
       }
       if (myJob !== shipJob) return;
-      if (inner) {
-        shipTemplate = new T.Group();
-        shipTemplate.add(inner);
-        activeTailOffset = tailOffset;
-        pad.clear();
-        pad.add(inner.clone());
-        for (const sat of sats) {
-          sat.g.clear();
-          sat.g.add(inner.clone());
-          sat.g.add(makePlume(activeTailOffset));
-        }
-      }
+      installHull(inner || hullFallback);
       if (nemoObj && nemoObj.ast && typeof nemoObj.ast.setVehicle === "function") {
         await nemoObj.ast.setVehicle(sid, mid);
       }
@@ -1491,12 +1485,11 @@
         front.remove(old.g, old.rib.mesh);
         old.rib.dispose();
       }
-      const s = start(), g = shipTemplate.clone();
-      g.add(makePlume(activeTailOffset));
+      const s = start(), g = marker();
       const c = cols[sats.length % cols.length];
       const rib = new FX.Ribbon(240, { width: 0.011, screenSpace: true, color: [c[0], c[1], c[2], 0.72], pulse: 0.35, pulseSpeed: 0.6, pulseFreq: 2.0 });
       front.add(g, rib.mesh);
-      const sat = { s, g, rib, buf: new Float32Array(240 * 3), n: 0, live: true, kind: st.o.kind, k: 0, acc: 0 };
+      const sat = { s, g, rib, buf: new Float32Array(240 * 3), n: 0, live: true, kind: st.o.kind, acc: 0 };
       sats.push(sat);
       st.last = sat;
       ctx.sound.whoosh();
@@ -1583,7 +1576,7 @@
     };
 
     S.drag = (x, y) => {
-      if (st.phase === "nemo") return;
+      if (st.phase === "nemo" || focus > 0) return;
       const r = r0(), dx = x, dy = y - r, l = Math.hypot(dx, dy);
       if (l < 0.05) return;
       st.v = Math.round(Math.min(1.8, l * 0.9) * 100) / 100;
@@ -1896,27 +1889,28 @@
       return true;
     };
 
-    let camD = 6;
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let camD = 6, focus = 0;
+    const radial = new T.Quaternion(), tilt = new T.Quaternion();
+    const zAxis = new T.Vector3(0, 0, 1), xAxis = new T.Vector3(1, 0, 0);
     const shaftBuf = new Float32Array(6);
     S.frame = (dt, t, view, cam) => {
       if (S.fade < 1) S.fade = Math.min(1, S.fade + dt * 2.2);
       earth.group.rotation.y = 4.2 + t * 0.025;
       earth.update(t);
       otherBall.rotation.y = 4.2 + t * 0.02;
-      arrows.visible = st.field;
       planRib.update(t, cam);
       shaftRib.update(t, cam);
 
       const sp = 1.05 * Math.max(1, Math.pow(r0(), 1.1));
-      const shipScale = st.camFocus === "ship" ? 1.35 : Math.max(0.85, camD * 0.165);
+
       for (const o of sats) {
         o.rib.update(t, cam);
-        if (!o.live) { o.k += dt; o.g.scale.setScalar(Math.max(0.001, 1 - o.k * 2.5)); continue; }
+        if (!o.live) { o.g.visible = false; continue; }
         P.swing(1, o.s, dt * sp);
         const d = Math.hypot(o.s.r[0], o.s.r[1]);
         o.g.position.set(o.s.r[0], o.s.r[1], 0);
         o.g.rotation.z = Math.atan2(o.s.v[1], o.s.v[0]) - Math.PI / 2;
-        o.g.scale.setScalar(shipScale);
         o.acc += dt;
         if (o.acc > 0.03) {
           o.acc = 0;
@@ -1931,20 +1925,54 @@
       const sInit = start();
       pad.position.set(0, r0(), 0);
       pad.rotation.z = Math.atan2(sInit.v[1], sInit.v[0]) - Math.PI / 2;
-      pad.scale.setScalar(shipScale);
       const l = Math.hypot(sInit.v[0], sInit.v[1]) || 1, len = st.v / 0.9;
       tip.position.set(sInit.v[0] / l * len, r0() + sInit.v[1] / l * len, 0);
       tip.scale.setScalar(camD * 0.015);
       shaftBuf[0] = 0; shaftBuf[1] = r0(); shaftBuf[2] = 0;
       shaftBuf[3] = tip.position.x; shaftBuf[4] = tip.position.y; shaftBuf[5] = 0;
       shaftRib.setPoints(shaftBuf, 2, false);
-      S.labels = (st.phase === "nemo" || st.camFocus === "ship") ? [] : [[tip.position, 0.12, L("Kéo để ngắm", "Drag to aim")]];
+      const live = st.last?.live;
+      const tracked = live ? st.last.g : pad;
+      const pos = tracked.position;
+      const following = st.camFocus === "ship";
+      focus = reduceMotion.matches ? Number(following) : K.clamp(focus + (following ? dt : -dt) / 1.55, 0, 1);
+      view({ at: [0, 0, 0], dist: camD * 1.25, yaw: 0, pitch: 0, fov: 42, min: 1.6, max: 180 });
+      const eye = window.LabOrbitPip.flightView(focus, cam.position.length(), W().R, pos.length(), lengthM(), cam.aspect);
+      const wide = focus < .34;
+      const showPoint = eye.distanceM > lengthM() * 130;
+      pad.visible = !live && showPoint;
+      for (const o of sats) {
+        o.g.visible = o.live && (wide || (o === st.last && showPoint));
+        o.rib.mesh.visible = wide;
+      }
+      arrows.visible = st.field && wide;
+      planRib.mesh.visible = tip.visible = shaftRib.mesh.visible = wide;
+      const name = Cat?.getShip(st.ship).name || "Elytra";
+      S.labels = wide ? [[pos, camD * .025, L(name, name), false],
+        [tip.position, .12, L("Kéo để ngắm", "Drag to aim")]] : [];
 
-      if (st.camFocus === "ship") {
-        const active = st.last && st.last.live ? st.last.g.position : pad.position;
-        view({ at: [active.x, active.y, active.z], dist: 0.78, yaw: 0.36, pitch: 0.24, fov: 44, min: 0.38, max: 6 });
-      } else {
-        view({ at: [0, 0, 0], dist: camD * 1.25, yaw: 0, pitch: 0.0, fov: 42, min: 1.6, max: 60 });
+      // Radial up follows the ship around the world. Look down by the
+      // geometric dip to put the limb just below the cabin, even on Jupiter.
+      if (focus > 0) {
+        radial.setFromAxisAngle(zAxis, -Math.atan2(pos.x, pos.y));
+        tilt.setFromAxisAngle(xAxis, -Math.max(0, eye.dip - .055));
+        cam.quaternion.slerp(radial.multiply(tilt), eye.centre);
+        cam.position.set(0, 0, eye.distance).applyQuaternion(cam.quaternion).addScaledVector(pos, eye.centre);
+        cam.near = Math.min(.05, Math.max(.00001, (cam.position.length() - 1) * .2));
+        cam.__d = eye.distance;
+        cam.updateProjectionMatrix();
+        cam.updateMatrixWorld(true);
+      }
+      S.foreground = null;
+      if (eye.distanceM < lengthM() * 1500 && eye.centre === 1) {
+        const c = close.camera;
+        c.copy(cam);
+        c.near = eye.distanceM * .1;
+        c.far = eye.distanceM * 2;
+        c.position.set(0, 0, eye.distanceM).applyQuaternion(c.quaternion);
+        c.updateProjectionMatrix();
+        hull.rotation.z = tracked.rotation.z;
+        S.foreground = close;
       }
     };
 

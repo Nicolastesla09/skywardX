@@ -9,7 +9,10 @@ export function shift(journey, ms) {
   const out = structuredClone(journey);
   if (!ms) return out;
   out.updated += ms;
-  if (out.course) out.course.began += ms;
+  if (out.course) {
+    out.course.began += ms;
+    if (out.course.hurried) out.course.hurried += ms;
+  }
   for (const e of out.log) e.at += ms;
   return out;
 }
@@ -72,14 +75,17 @@ export function merge(mine, theirs, helm) {
   if (c && other.course && sameRoad(c, other.course)) {
     // The clocks above include what either side has counted of this road, so the course must remember the same.
     c.passed = [...new Set([...c.passed, ...other.course.passed])];
-    c.counted = { ship: Math.max(c.counted.ship, other.course.counted.ship), earth: Math.max(c.counted.earth, other.course.counted.earth) };
+    const skipped = Math.max(c.counted.skip || 0, other.course.counted.skip || 0);
+    c.counted = { ship: Math.max(c.counted.ship, other.course.counted.ship), earth: Math.max(c.counted.earth, other.course.counted.earth),
+      ...(skipped ? { skip: skipped } : {}) };
     c.aboard = Math.max(c.aboard || 0, other.course.aboard || 0);
   }
   return out;
 }
 
-// Where the ship is by decision: its course, or where it lies.
-export const place = j => JSON.stringify([j.craft, j.course ? [j.course.mode, j.course.target.id, Math.round(j.course.began / 1000)]
+// Where the ship is by decision: its course (hurried or not, SKY-245), or where it lies.
+export const place = j => JSON.stringify([j.craft, j.course ? [j.course.mode, j.course.target.id, Math.round(j.course.began / 1000),
+    ...(j.course.skip ? [Math.round(j.course.skip)] : [])]
   : [j.anchor, j.local?.map(x => +x.toPrecision(6))]]);
 // Changes only when something worth sending changed, not with every frame.
 export const mark = j => JSON.stringify([j.id, place(j), [...j.visited].sort(),
@@ -168,7 +174,9 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
           }
         } else if (mark(merged) !== mark(local)) {
           // A course set here while out of reach gives way to the helm's; it is put aside, not dropped.
-          const lost = local.course && kept.place !== place(local) && place(merged) !== place(local) && !arrivedOn(merged, local.course);
+          // The same road, only further on or less far (SKY-245), is not a course lost.
+          const lost = local.course && kept.place !== place(local) && place(merged) !== place(local) && !arrivedOn(merged, local.course) &&
+            !(merged.course && sameRoad(local.course, merged.course));
           if (!apply(merged, lost ? { backup: local } : {})) return;
         }
         // Our journey takes the place of an empty one, or we hold or take the helm: we write as ourselves.
@@ -266,6 +274,7 @@ export function syncer({ request, device, storage, now = Date.now, prepare, peek
 export function api(global = window) {
   const native = () => !!global.Capacitor?.isNativePlatform?.();
   return async function request(path, body, keepalive = false) {
+    if (global.navigator?.onLine === false) return { ok: false, error: "network" };
     const origin = global.location?.origin || "";
     const dev = origin === "http://127.0.0.1:3000" || origin === "http://localhost:3000";
     const base = String(global.SKYWARD_API_BASE || "").replace(/\/+$/, "") || (dev && !native() ? "http://127.0.0.1:8787" : "");

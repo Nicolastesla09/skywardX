@@ -84,6 +84,7 @@ so there is no third-party licence to credit. They are models made for the pictu
 | `lab-moon-props.bin` | `bake-lab-moon-props.py` | our own models made in Blender: astronaut suit parts and boulders, with shading baked into the vertices |
 | `lab-x1.bin` | `bake-lab-x1.py` | our own model of the Bell X-1, made in Blender from its published proportions |
 | `lab-mojave*.webp` | `bake-lab-mojave.py` | colour: Copernicus Sentinel-2 L2A, 2023, from the public cloud-optimised files on AWS ("Contains modified Copernicus Sentinel data 2023"; free and open, commercial use allowed), small gaps from NASA Blue Marble (public domain); heights: Terrain Tiles on AWS (credit lines as in `assets/planets/CREDITS.md`) |
+| `lab-worm-far_{2k,4k}.webp`, `lab-worm-stars.bin` | `bake-lab-worm.py` (with `bake-lab-worm.c`) | SKY-251: the sky on the far side of the wormhole. Our own, computed: gas and dust as a volume of noise fields lit by three invented clusters, dust columns drawn as layers, a galaxy seen from inside behind them, and invented stars. No survey, photograph or other person's work goes into it |
 
 The Lab also draws with the Moon colour, Earth and sky maps listed in other sections of this file, and the bright
 stars in `assets/stars/`.
@@ -91,8 +92,24 @@ stars in `assets/stars/`.
 Measured: Moon, Mojave and Earth maps, star positions. Computed: light paths round the black hole and through the
 wormhole, the disc's Doppler shift, redshift and temperature law, the crater sizes. Chosen by eye: exposure and colour
 grading, the disc's gas pattern, where the Earth and the Sun stand in the lunar sky, the sky on the far side of the
-wormhole, the engine plumes and the drawing of the pressure waves.
+wormhole (an invented star-forming region; nobody knows what lies beyond a thing that has never been seen), the colours
+of the wormhole diagram and its layers pressed flat away from the mouth, the engine plumes and the drawing of the pressure waves.
 | `*-lo.vol.bin`, `sun-*-lo_2k.webp` | `bake-sun-lo.py` | half-size copies of the files above, for weak phones |
 - In the fly-along, matter away from the filament's path is dimmed to about a fourteenth so that the one thread can be
   read: a choice of lighting, the structure itself is the run's.
 - Also in the fly-along, threads finer than the run resolves are drawn into the gas with noise: by eye, not simulated.
+
+## A star torn apart by a black hole (`lab.html?exp=hole`, `assets/lab/tide.js`), SKY-250
+
+Nothing is downloaded or baked for this scene: it is computed in the player. Papers and what was taken from each are
+listed in the scene itself (button "i" on its time line). **Computed**: tidal radius r_t = R (M/m)^(1/3); spread of
+orbital energy G M R / r_t^2, half bound and half unbound; fall-back time and the t^-5/3 rate (t^-9/4 with a core left);
+share of mass torn off (the fits of Guillochon and Ramirez-Ruiz 2013, appendix A); the incoming parabola and its
+precession on exact Schwarzschild geodesics; each parcel of gas on its own orbit (Kepler's motion from the closest point,
+turned by the relativistic precession of the parabola, which is an approximation); light bent by the exact Schwarzschild
+null geodesics; sizes and times. **Model**: the planet is treated as a polytrope of index 5/3. **Chosen by eye**: colours,
+brightness, granules, threads, sparks, glow, the thin disc, the path of the gas after it strikes itself, a least width of
+about a pixel for the stream. Not simulated: the flow of the gas, a spinning hole, the travel time of light. Rees 1988,
+Evans and Kochanek 1989 and Phinney 1989 were not read directly; their results are taken as given in Gezari 2021
+(arXiv 2104.14580) and Bonnerot and Stone 2021 (arXiv 2008.11731). NASA and Hubble pictures of tidal disruption events
+were compared by eye; none is used.

@@ -1,7 +1,7 @@
 // SKY-240. Low orbit on the page: the way down and up, the pose of the ship while it goes round, the small panel.
 // The ship itself is never moved for good: each frame it lends its place and heading to the picture and takes them
 // back, so the saved voyage (skyward_voyage_v1) stands where it stood, at the stop above the world.
-import { WORLDS, FACTORS, DOWN_SECONDS, circular, plane, at, latLon, theta, seconds, paced, restoreState, daylight, arrival, nameAt, lookDown, lookingDown, descent } from "./orbit.mjs";
+import { WORLDS, FACTORS, DOWN_SECONDS, circular, plane, at, latLon, theta, seconds, paced, restoreState, daylight, arrival, lunarApproach, nameAt, lookDown, lookingDown, descent } from "./orbit.mjs";
 import { Ground, FINE } from "./ground.mjs";
 import { KM_PER_LY } from "./navigation.mjs";
 import { smoothstep } from "./heavens.mjs";
@@ -10,7 +10,7 @@ import { span } from "./map.mjs";
 export const KEY = "skyward_voyage_orbit_v1";
 const rad = Math.PI / 180;
 
-export function lowOrbit({ view, ship, list, lang, t, store, calm, warn }) {
+export function lowOrbit({ view, ship, list, lang, t, store, calm, warn, shared }) {
   const T = window.THREE, $ = id => document.getElementById(id);
   const { worlds, film } = view;
   const sun = list.find(p => p.id === "Sun");
@@ -25,7 +25,7 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn }) {
   const origin = new T.Vector3();
   let pose = null, lent = false;
   const body = () => list.find(p => p.id === state?.body);
-  const write = () => { if (state && to) store(KEY, JSON.stringify(state)); else { try { localStorage.removeItem(KEY); } catch {} } };
+  const write = () => { if (shared) return; if (state && to) store(KEY, JSON.stringify(state)); else { try { localStorage.removeItem(KEY); } catch {} } };
 
   // The world the ship is standing at, if it can be flown low.
   function here() {
@@ -47,6 +47,7 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn }) {
     const s = arrival(pl, orientation(p, now)) / (2 * Math.PI) * period;
     // the circle's clock starts at the bottom of the way down
     state = state?.body === p.id ? state : { body: p.id, k: 1, s, at: now + (instant || calm.matches ? 0 : DOWN_SECONDS * 1000) };
+    if (shared) state = { body: p.id, k: 1, s: shared.turn * period, at: shared.ms };
     to = 1; last = performance.now();
     folded = false; foldAt = small.matches ? last + (instant ? 8000 : DOWN_SECONDS * 1000 + 6000) : 0;
     write(); chrome();
@@ -117,7 +118,7 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn }) {
     ship.orientation.slerp(look, smoothstep(0, .3, way));
     ship.local.copy(eye).applyMatrix3(basis).divideScalar(KM_PER_LY);
     const pEye = eye.toArray(), su = sunB[0] * out.x + sunB[1] * out.y + sunB[2] * out.z;
-    pose = { eye: pEye, sun: sunB, angle, height, world, plane: pl, orbit, dt, su };
+    pose = { ms, eye: pEye, sun: sunB, angle, height, world, plane: pl, orbit, dt, su };
     // what the camera exposes for: lit ground hides the stars, the night side brings them out
     // The faint stars close down between a cover of .0006 and .008 (faintLimit): that stretch has its own slow ramp,
     // twelve degrees of Sun height wide, and the exposure for daylight follows it. Over the night side it is 0.
@@ -145,6 +146,13 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn }) {
   $("climb").onclick = climb;
   $("lowFold").onclick = () => { folded = !folded; foldAt = 0; panel(); };
   set("toDay", "Tới vùng sáng", "To daylight");
+  function toCrater(fov) {
+    if (!pose || state?.body !== "Moon" || !to || way < 1 || shared) return;
+    const spot = lunarApproach(pose.sun, fov);
+    state = { ...state, s: spot.angle / (2 * Math.PI) * pose.orbit.period, k: 1, at: Date.now() };
+    foldAt = 0;
+    write(); window.FilmKit.touch?.();
+  }
   // round the same circle, forward, to a little before the Sun comes up
   $("toDay").onclick = () => {
     if (!state || !pose) return;
@@ -190,6 +198,11 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn }) {
     const f = facts();
     if (!f) return;
     $("lowTitle").textContent = f.place;
+    $("toCrater").hidden = shared || state.body !== "Moon" || !to || way < 1;
+    if (!$("toCrater").hidden) {
+      const { name } = lunarApproach(pose.sun, film.cam.fov);
+      set("toCrater", "Tới " + name.vi[0].toLowerCase() + name.vi.slice(1), "Go to " + name.en);
+    }
     const cells = [[t("Độ cao", "Height"), f.height], [t("Tốc độ", "Speed"), f.speed], [t("Một vòng", "One orbit"), f.period]];
     const box = $("lowFacts");
     while (box.children.length < cells.length) { const d = document.createElement("div"); d.append(document.createElement("small"), document.createElement("span")); box.append(d); }
@@ -220,11 +233,12 @@ export function lowOrbit({ view, ship, list, lang, t, store, calm, warn }) {
   }
 
   return {
-    ground, here, enter, climb, end, resume, panel, facts, line, aim,
+    ground, here, enter, climb, end, resume, panel, facts, line, aim, toCrater,
     borrow, draw, giveBack,
     // for tests and pictures: a place on the circle (0..1 of one orbit) and a pace
     seek(turn, k = 1) { if (state) { const now = Date.now(); state = { ...state, s: turn * circular(WORLDS[state.body]).period, at: now, k }; write(); panel(); } },
     get on() { return !!state; },
+    get climbing() { return !!state && !to; },
     get down() { return !!state && way >= 1; },
     get way() { return way; },
     get cover() { return pose ? cover : null; },

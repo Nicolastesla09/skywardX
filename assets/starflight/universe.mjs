@@ -2,6 +2,7 @@
 // background), worlds.mjs the near things; here they meet one camera. view "true" shows what the ship would see at
 // its speed (aberration, Doppler shift); "plain" leaves relativity out of the picture.
 import { Heavens, flight, smoothstep } from "./heavens.mjs";
+import { frameBudget } from "./frame-budget.mjs";
 import { Worlds } from "./worlds.mjs";
 
 const T = window.THREE, K = window.FilmKit;
@@ -113,20 +114,34 @@ export async function universe(canvas, ship, low, warn) {
     worlds.cube.value = cube.texture;
   }
 
+  const budget = frameBudget();
+  const maxPixels = film.px;
+  let prior = 0;
   function resize() {
+    film.px = budget.limited ? Math.min(maxPixels, 180000) : maxPixels;
     film.size(innerWidth, innerHeight, devicePixelRatio || 1);
     // Keep cockpit instruments sharp even if the expensive HDR sky is downsampled.
     // Limit the final pass on large displays to avoid undoing the mobile budget.
-    const crisp = Math.min(1, Math.sqrt(1000000 / (innerWidth * innerHeight)));
+    const crisp = Math.min(1, Math.sqrt((budget.limited ? 360000 : 1000000) / (innerWidth * innerHeight)));
     if (film.W < innerWidth * crisp) r.setSize(Math.round(innerWidth * crisp), Math.round(innerHeight * crisp), false);
   }
   resize();
 
   const offset = new T.Vector3();
   let cover = 0, override = null, held = null;
-  const api = { film, draw, resize, ready, view: "true", worlds, tier, low: null };
+  const api = { film, draw, resize, ready, view: "true", worlds, tier, low: null,
+    yieldTerrain: () => budget.yieldTerrain(api.low, performance.now()) };
 
-  function draw(time, wide = 0, look) {
+  // SKY-245: the jump's charge runs the sky's own relativity for a few seconds: a share of the speed of light and a
+  // heading; 0 gives the sky back to the ship's true motion.
+  api.boost = (beta, dir) => { override = beta > 0 ? { beta, gamma: 1 / Math.sqrt((1 - beta) * (1 + beta)), dir: dir.clone() } : null; };
+
+  function draw(time, wide = 0, look, date) {
+    // The normal quality guard takes 30 frames. At a few frames per second the
+    // terrain worker would wait seconds just to hand over each group of tiles.
+    const now = performance.now();
+    if (!film.fixed && !held && prior && budget.sample((now - prior) / 1000)) resize();
+    prior = now;
     r.info.reset();
     if (held) { look = held.look; wide = 0; time = held.time ?? time; }
     const motion = api.view === "true" ? override || ship.motion() : null;
@@ -137,7 +152,7 @@ export async function universe(canvas, ship, low, warn) {
     cam.near = .003; cam.far = 35000;
     cam.updateProjectionMatrix();
     // SKY-240: in low orbit the ship lends its place and heading to the picture, and takes them back after it
-    const low = api.low, ms = held?.date ?? Date.now();
+    const low = api.low, ms = held?.date ?? date ?? Date.now();
     if (low?.on) {
       low.borrow(ms, cam.fov);
       cam.quaternion.copy(ship.orientation);

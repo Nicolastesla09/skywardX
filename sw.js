@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky241-2";
+const CACHE_NAME = "skywardx-v3.6-sky247-2";
 const NETWORK_TIMEOUT_MS = 1500;
 /* SKY-239: the large files (assets/packs.json) live in "sky-data-v1", which a new release does not delete. The page
    and this worker use the same store code, so a copy is stale here exactly when it is stale there. */
@@ -237,7 +237,10 @@ const unredirectPages = (cache) => Promise.all([...new Set(Object.values(PAGES))
 const keptCode = async (cache) => {
   if (!packs) return;
   const kept = await (await caches.open("sky-data-v1")).match("/__sky/kept");
-  const code = kept ? (await kept.json()).code || [] : [];
+  if (!kept) return;
+  const choice = await kept.json();
+  const current = await packs.codeFor(choice.packs || []);
+  const code = current.length ? current : choice.code || [];
   await Promise.all(code.map((path) => cache.add(new Request(path, { cache: "no-cache" })).catch(() => {})));
 };
 
@@ -270,7 +273,7 @@ self.addEventListener("fetch", (event) => {
 
   const page = PAGES[url.pathname];
   const code = /\.(m?js|css|html|json)$/.test(url.pathname);
-  const data = /\.(webp|png|bin|woff2|mp3|skm)$/.test(url.pathname);
+  const data = /\.(webp|jpg|png|bin|woff2|mp3|skm|skc)$/.test(url.pathname);
   if (!page && !code && !data) return;
 
   event.respondWith((async () => {
@@ -278,15 +281,15 @@ self.addEventListener("fetch", (event) => {
     // Checkout parameters are read by the app, never persisted as cache keys.
     const key = page || request;
     const cached = await cache.match(key);
-    if (data && cached && request.cache !== "reload") return cached;
+    if (cached && (self.navigator?.onLine === false || (data && request.cache !== "reload"))) return cached;
     const network = (async () => {
       const response = await fetch(request, { cache: "no-cache" });
       // SKY-230: the lab opens the cockpit with parameters; a voyage of days must also open again without a network.
       const kept = !url.search || page === "./starflight.html" || page === "./lab.html";
-      if (response.status === 200 && !response.redirected && kept &&
+      if (response.status === 200 && (!response.redirected || (page && new URL(response.url).origin === url.origin)) && kept &&
           !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
         // Cache writes must never make a good response fail on a full phone.
-        await cache.put(key, response.clone()).catch(() => {});
+        await cache.put(key, plain(response.clone())).catch(() => {});
       }
       if (url.pathname === "/assets/packs.json") packs?.forget();
       return response;

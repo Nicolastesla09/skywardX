@@ -5796,7 +5796,8 @@ test("SKY-188: external view loads on demand, keeps the destination and recovers
     const view=id=>page.waitForSelector('#space[data-view="'+id+'"]');
     await view("cabin");
     assert.equal(requests,0);
-    await page.tap("#options");
+    assert.equal(await page.locator("#settings #cameras, #settings #external").count(),0);
+    await page.tap("#cameraPick");
     await page.tap("#external");
     await page.waitForFunction(()=>document.getElementById("words").textContent.includes("Không tải được mẫu tàu"));
     await view("cabin");
@@ -5808,7 +5809,7 @@ test("SKY-188: external view loads on demand, keeps the destination and recovers
     await view("cabin");
     await page.keyboard.press("c");
     await view("external");
-    await page.tap("#options");
+    await page.tap("#cameraPick");
     assert.equal(await page.getAttribute("#external","aria-pressed"),"true");
     await page.tap("#cabin");
     await view("cabin");
@@ -7438,4 +7439,156 @@ test("SKY-246: opening a shared lunar view leaves the recipient's voyage and orb
     assert.ok(await page.isVisible("#back"));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await server.close(); }
+});
+
+test("SKY-253: camera view switcher works across 4 viewports, keyboard, flight states, loading/error, and persists", { skip, timeout: 600000 }, async () => {
+  const srv = await serveRepo(), browser = await chromium.launch({ args: PACK_GL });
+  const visibleBox = (page, sel) => page.evaluate(s => {
+    const el = document.querySelector(s);
+    if (!el || el.hidden) return null;
+    const st = getComputedStyle(el);
+    if (st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height } : null;
+  }, sel);
+  const overlaps = (a, b) => !!(a && b && a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5);
+  try {
+    // 1. All four viewport sizes: wide segmented bar vs compact popover, touch targets >= 44px, instruments rule.
+    for (const [width, height] of [[384, 677], [773, 337], [1366, 768], [1871, 897]]) {
+      const compact = width < 640 || height < 500, at = `${width}x${height}`;
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: compact, serviceWorkers: "block" });
+      const page = await ctx.newPage(); page.setDefaultTimeout(90000);
+      const errors = []; page.on("pageerror", e => errors.push(e.message));
+      await page.goto(new URL("starflight.html?lang=vi", srv.url).href);
+      await page.waitForSelector("#loading", { state: "hidden" });
+      await page.waitForSelector('#space[data-view="cabin"]');
+      assert.equal(await page.locator("#settings #cameras, #settings #cabin, #settings #external, #settings #clear").count(), 0, at + " no duplicate in settings");
+      assert.equal(await visibleBox(page, "#instruments"), null, at + " instruments hidden in cabin");
+      if (compact) {
+        const pick = await visibleBox(page, "#cameraPick");
+        assert.ok(pick && pick.w >= 43.5 && pick.h >= 43.5, at + " pick >=44px " + JSON.stringify(pick));
+        assert.equal(await visibleBox(page, "#cameraMenu"), null, at + " menu closed initially");
+        // Tap outside closes (avoid ASTRA radio bar near top-centre)
+        await page.tap("#cameraPick");
+        await page.waitForSelector("#cameraMenu", { state: "visible" });
+        for (const id of ["#cabin", "#external", "#clear"]) {
+          const b = await visibleBox(page, id);
+          assert.ok(b && b.w >= 43.5 && b.h >= 43.5 && b.l >= -1 && b.r <= width + 1 && b.t >= -1 && b.b <= height + 1, at + " " + id + " " + JSON.stringify(b));
+          assert.equal(await page.locator(id + " svg").count(), 1, at + " icon " + id);
+        }
+        await page.mouse.click(16, Math.round(height * 0.45));
+        assert.equal(await visibleBox(page, "#cameraMenu"), null, at + " outside tap closes");
+        // Escape closes popover without opening #settings
+        await page.tap("#cameraPick");
+        await page.waitForSelector("#cameraMenu", { state: "visible" });
+        await page.keyboard.press("Escape");
+        assert.equal(await visibleBox(page, "#cameraMenu"), null, at + " Escape closes");
+        assert.equal(await page.evaluate(() => document.getElementById("settings").open), false, at + " Escape does not open settings");
+        // Back closes popover
+        await page.tap("#cameraPick");
+        await page.waitForSelector("#cameraMenu", { state: "visible" });
+        assert.equal(await page.evaluate(() => window.SkyBack.back()), true, at + " SkyBack handled");
+        assert.equal(await visibleBox(page, "#cameraMenu"), null, at + " SkyBack closes");
+        // Switch via popover to clear, then external
+        await page.tap("#cameraPick");
+        await page.tap("#clear");
+      } else {
+        assert.equal(await visibleBox(page, "#cameraPick"), null, at + " pick hidden on wide");
+        const boxes = [];
+        for (const id of ["#cabin", "#external", "#clear"]) {
+          const b = await visibleBox(page, id);
+          assert.ok(b && b.w >= 43.5 && b.h >= 43.5, at + " " + id + " >=44px " + JSON.stringify(b));
+          assert.equal(await page.locator(id + " svg").count(), 1, at + " icon " + id);
+          assert.ok((await page.innerText(id)).trim().length > 0, at + " label " + id);
+          boxes.push(b);
+        }
+        assert.ok(boxes[0].r <= boxes[1].l + 2 && boxes[1].r <= boxes[2].l + 2, at + " three joined inline buttons");
+        assert.equal(await page.getAttribute("#cabin", "aria-pressed"), "true", at);
+        await page.click("#clear");
+      }
+      await page.waitForSelector('#space[data-view="clear"]');
+      const instClear = await visibleBox(page, "#instruments"), footBox = await visibleBox(page, "footer");
+      assert.ok(instClear, at + " instruments visible in clear");
+      assert.equal(overlaps(instClear, footBox), false, at + " instruments clear of footer");
+      // External via keyboard C -> cabin -> external
+      await page.keyboard.press("c");
+      await page.waitForSelector('#space[data-view="cabin"]');
+      assert.equal(await visibleBox(page, "#instruments"), null, at + " instruments hidden back in cabin");
+      await page.keyboard.press("c");
+      await page.waitForSelector('#space[data-view="external"]');
+      const instExt = await visibleBox(page, "#instruments"), camBox = await visibleBox(page, "#cameras");
+      assert.ok(instExt && camBox, at + " instruments & cameras visible in external");
+      assert.equal(overlaps(instExt, camBox), false, at + " instruments clear of cameras");
+      assert.equal(overlaps(instExt, await visibleBox(page, "footer")), false, at + " instruments clear of footer ext");
+      assert.deepEqual(errors, [], at);
+      await ctx.close();
+    }
+
+    // 2. Loading (aria-busy & not aria-pressed while pending), error fallback, persistence, under way, Ngắm, jump.
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: "block" });
+    const page = await ctx.newPage(); page.setDefaultTimeout(90000);
+    const errors = []; page.on("pageerror", e => errors.push(e.message));
+    let req = 0, release;
+    const held = new Promise(r => { release = r; });
+    await page.route("**/fleet/pelagos.skm", async route => {
+      req++;
+      if (req === 1) { await held; return route.fulfill({ status: 200, body: "unavailable" }); }
+      return route.continue();
+    });
+    await page.goto(new URL("starflight.html?lang=vi", srv.url).href);
+    await page.waitForSelector("#loading", { state: "hidden" });
+    await page.click("#external");
+    await page.waitForFunction(() => document.getElementById("external").getAttribute("aria-busy") === "true");
+    assert.equal(await page.getAttribute("#external", "aria-pressed"), "false", "must not appear switched while loading");
+    assert.equal(await page.getAttribute("#cabin", "aria-pressed"), "true", "cabin remains active while loading");
+    assert.equal(await page.getAttribute("#space", "data-view"), "cabin");
+    release();
+    await page.waitForFunction(() => document.getElementById("words").textContent.includes("Không tải được mẫu tàu"));
+    assert.equal(await page.getAttribute("#external", "aria-busy"), "false");
+    assert.equal(await page.getAttribute("#external", "aria-pressed"), "false");
+    assert.equal(await page.getAttribute("#cabin", "aria-pressed"), "true");
+    // Retry succeeds and persists across reload
+    await page.click("#external");
+    await page.waitForSelector('#space[data-view="external"]');
+    assert.equal(await page.getAttribute("#external", "aria-busy"), "false");
+    assert.equal(await page.getAttribute("#external", "aria-pressed"), "true");
+    await page.reload();
+    await page.waitForSelector("#loading", { state: "hidden" });
+    await page.waitForSelector('#space[data-view="external"]');
+    assert.equal(await page.getAttribute("#external", "aria-pressed"), "true", "persisted external view");
+    await page.click("#clear");
+    await page.waitForSelector('#space[data-view="clear"]');
+    await page.reload();
+    await page.waitForSelector("#loading", { state: "hidden" });
+    await page.waitForSelector('#space[data-view="clear"]');
+    assert.equal(await page.getAttribute("#clear", "aria-pressed"), "true", "persisted clear view");
+    // Jump hides #cameras; stopping charge restores it
+    await page.click("#leap");
+    await page.waitForSelector("#leapCard[open]");
+    await page.click("#leapGo");
+    await page.waitForFunction(() => document.body.classList.contains("jumping"));
+    assert.equal(await visibleBox(page, "#cameras"), null, "hidden while jumping");
+    await page.click("#brake");
+    await page.waitForFunction(() => !document.body.classList.contains("jumping"));
+    assert.ok(await visibleBox(page, "#cameras"), "visible again after jump cancelled");
+    // Under way: #cameras visible & usable, #paceBar clear of #cameras; Ngắm hides #cameras
+    await page.click("#map");
+    await page.click('[data-id="Proxima Centauri"]');
+    await page.click("#sail");
+    await page.waitForSelector("#watch");
+    assert.ok(await visibleBox(page, "#cameras"), "visible under way");
+    await page.click("#cabin");
+    await page.waitForSelector('#space[data-view="cabin"]');
+    await page.click("#pace");
+    await page.waitForSelector("#paceBar", { state: "visible" });
+    assert.equal(overlaps(await visibleBox(page, "#paceBar"), await visibleBox(page, "#cameras")), false, "paceBar clear of cameras");
+    await page.click("#observe");
+    await page.waitForFunction(() => document.body.classList.contains("observe"));
+    assert.equal(await visibleBox(page, "#cameras"), null, "hidden in observe mode");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.body.classList.contains("observe"));
+    assert.ok(await visibleBox(page, "#cameras"), "visible after exiting observe");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
 });

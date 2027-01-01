@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./assets/fonts/fonts.css">
 <link rel="stylesheet" href="./assets/starflight/bridge.css">
 </head>
-<body>
+<body data-view="cabin">
 <canvas id="space" aria-hidden="true"></canvas>
 <canvas id="fade" aria-hidden="true" hidden></canvas>
 <p id="quiet"></p>
@@ -58,6 +58,12 @@
 <div class="stick" id="rotation"><i></i><small></small></div>
 <footer>
   <div id="paceBar" role="group" hidden><div id="gears"></div><p id="paceNote" role="status"></p></div>
+  <div id="cameras" role="group">
+    <button id="cameraPick" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="cameraMenu"></button>
+    <div id="cameraMenu" class="camera-list">
+      <button id="cabin" type="button"></button><button id="external" type="button"></button><button id="clear" type="button"></button>
+    </div>
+  </div>
   <div id="drive"><button id="pace"><span></span></button><button id="leap" aria-haspopup="dialog"><span></span></button></div>
   <button id="brake"></button>
   <button id="observe" hidden></button>
@@ -130,9 +136,6 @@
     <p id="response" role="status"></p><button id="askMap" hidden></button>
     <p id="privacy"></p><button id="mic"></button>
   </details>
-  <div id="cameras" role="group">
-    <button id="cabin"></button><button id="external"></button><button id="clear"></button>
-  </div>
   <div id="fleet-pick" role="group" aria-label="Ship" style="display:flex;gap:6px;margin-top:8px"></div>
   <div id="mat-pick" role="group" aria-label="Material" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
   <button id="shellButton"></button>

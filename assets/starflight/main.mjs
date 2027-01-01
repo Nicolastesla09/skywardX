@@ -44,9 +44,16 @@ $("translation").lastElementChild.textContent=t("Lực đẩy","Thrust");
 $("rotation").lastElementChild.textContent=t("Hướng","Steer");
 set("brake","Phanh","Brake");
 $("cameras").setAttribute("aria-label",t("Góc nhìn","Camera"));
-set("cabin","Khoang lái","Cockpit");
-set("external","Ngoài tàu","Chase");
-set("clear","Toàn kính","Clear");
+const camIcons={
+  cabin:'<svg class="sky-symbol" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M4 17 6 7a3 3 0 0 1 3-2h6a3 3 0 0 1 3 2l2 10H4Z"/><path class="symbol-accent" d="M7 14h10M12 8v3m-1.5-1.5h3"/></svg>',
+  external:'<svg class="sky-symbol" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="m12 4 4 8-4 2-4-2 4-8Zm-4 8-3 4 3 1m8-5 3 4-3 1"/><path class="symbol-accent" d="M10 15l2 5 2-5"/></svg>',
+  clear:'<svg class="sky-symbol" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9V5h4m8 0h4v4m0 6v4h-4M8 19H4v-4"/><path class="symbol-accent" d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2Z"/></svg>',
+};
+const camLabels={cabin:t("Khoang lái","Cockpit"),external:t("Ngoài tàu","Chase"),clear:t("Toàn kính","Clear")};
+for(const id of ["cabin","external","clear"]){
+  $(id).innerHTML=camIcons[id]+"<span></span>";
+  $(id).querySelector("span").textContent=camLabels[id];
+}
 set("settingsTitle","Khoang lái","Cockpit");
 set("surface","Xuống Vịnh Hạ Long ↗","Explore Ha Long Bay ↗");
 $("surface").href+="&lang="+lang+"&from=starflight";
@@ -154,7 +161,7 @@ async function boot(){
         b.setAttribute("aria-pressed",String(ship.craft.id===v.id));
         b.onclick=()=>{
           ship.craft=v;
-          if(viewpoint==="external")getModel(v.id).catch(()=>{});
+          if(viewpoint==="external")switchView("external");
           renderShipAndMatPickers(); options(); save();
         };
         return b;
@@ -176,22 +183,51 @@ async function boot(){
     }
   }
   renderShipAndMatPickers();
+  const CAMERA_KEY="skyward_voyage_camera";
+  const rawCam=store(CAMERA_KEY);
+  const savedView=views.includes(rawCam)?rawCam:"cabin";
+  const compactCamera=()=>matchMedia("(max-width: 639.98px), (max-height: 499.98px)").matches;
+  const cameraMenuOpen=()=>$("cameras").classList.contains("open");
+  function setCameraMenu(open,returnFocus=false){
+    const isOpen=Boolean(open&&compactCamera());
+    $("cameras").classList.toggle("open",isOpen);
+    $("cameraPick").setAttribute("aria-expanded",String(isOpen));
+    if(!isOpen&&returnFocus&&compactCamera())$("cameraPick").focus({preventScroll:true});
+  }
+  $("cameraPick").onclick=()=>setCameraMenu(!cameraMenuOpen());
+  document.addEventListener("pointerdown",e=>{
+    if(cameraMenuOpen()&&!$("cameras").contains(e.target))setCameraMenu(false);
+  },{capture:true});
+  addEventListener("keydown",e=>{
+    if(e.code==="Escape"&&cameraMenuOpen()){
+      e.preventDefault();e.stopImmediatePropagation();setCameraMenu(false,true);
+    }
+  },{capture:true});
+  window.addEventListener("resize",()=>{if(!compactCamera()&&cameraMenuOpen())setCameraMenu(false)});
   let viewpoint="cabin", reveal=0;
   const cameraMode=()=>viewpoint==="external"&&!models.get(ship.craft.id)?.draw?"cabin":viewpoint;
-  function switchView(next){
+  function switchView(next,{remember=true}={}){
+    if(!views.includes(next))return;
     viewpoint=next;
     chase.reset();
     const id=ship.craft.id;
     if(next==="external"){
       reveal=calm.matches?0:4.2;
-      if(!models.has(id)){
-        getModel(id).catch(()=>{
+      if(models.get(id)?.draw){
+        if(remember)store(CAMERA_KEY,"external");
+      }else{
+        getModel(id).then(()=>{
+          if(remember&&viewpoint==="external"&&ship.craft.id===id)store(CAMERA_KEY,"external");
+        }).catch(()=>{
           if(viewpoint==="external" && ship.craft.id===id){
             viewpoint="cabin";
+            if(remember)store(CAMERA_KEY,"cabin");
             say(t("Không tải được mẫu tàu. Bạn vẫn có thể lái trong khoang.","Ship model unavailable. Cockpit controls remain active."));
           }
         }).finally(options);
       }
+    }else if(remember){
+      store(CAMERA_KEY,next);
     }
     options();
   }
@@ -344,6 +380,7 @@ async function boot(){
   const turning={q:new THREE.Quaternion(),base:new THREE.Quaternion(),w:0}, heading=new THREE.Vector3(), facing=new THREE.Matrix4(), none=new THREE.Vector3(), upward=new THREE.Vector3(0,1,0);
   let boosted=false;
   function charge(target){
+    setCameraMenu(false);
     pending=target;toward=null;input.reset();observer.leave();pace.stop();
     ship.to(target,heading);
     turning.q.setFromRotationMatrix(facing.lookAt(none,heading,upward));turning.base.copy(ship.orientation);turning.w=0;
@@ -390,6 +427,7 @@ async function boot(){
   const show=chart(ship,lang,depart,{pace:()=>factor});
   function openMap(choice){
     if(jump.on||modal()||watching())return;
+    setCameraMenu(false);
     input.reset();stopScan();dismiss();settle(list,Date.now());show(choice);
   }
   $("accept").onclick=()=>openMap(suggestion);
@@ -424,10 +462,12 @@ async function boot(){
     }});
   $("logButton").onclick=()=>{
     if(jump.on||modal())return;
+    setCameraMenu(false);
     input.reset();stopScan();dismiss();$("away").hidden=true;book.show();
   };
   function settings(){
     if(jump.on||modal())return;
+    setCameraMenu(false);
     input.reset();stopScan();dismiss();journal();
     // Both lie under us only near Earth; a long voyage can also be given up from here.
     const earth=list.find(p=>p.id==="earth"), near=ship.position.distanceTo(earth.pos)<=earth.unit*30;
@@ -450,15 +490,23 @@ async function boot(){
     for(const [key,on] of [["tilt",input.tilt.on],["hand",prefs.left],["axes",prefs.alternate]])$(key).setAttribute("aria-pressed",on);
     set("sound",sound.on?"Âm thanh bật":"Đã tắt tiếng",sound.on?"Audio on":"Muted");
     set("companion",voice.on?"ASTRA bật":"ASTRA tắt",voice.on?"ASTRA on":"ASTRA off");
-    for(const id of views)$(id).setAttribute("aria-pressed",String(viewpoint===id));
+    const shownView=cameraMode();
+    const loadingExternal=viewpoint==="external"&&!models.get(ship.craft.id)?.draw&&pendingModels.has(ship.craft.id);
+    for(const id of views)$(id).setAttribute("aria-pressed",String(shownView===id));
     $("external").setAttribute("aria-busy",String(pendingModels.has(ship.craft.id)));
-    $("space").dataset.view=cameraMode();
+    const pick=$("cameraPick");
+    pick.setAttribute("aria-busy",String(loadingExternal));
+    pick.setAttribute("aria-label",t("Góc nhìn: ","Camera: ")+camLabels[shownView]+(loadingExternal?t(" (đang tải Ngoài tàu)"," (loading Chase)"):""));
+    pick.innerHTML=camIcons[shownView]+'<span></span><span class="cam-caret" aria-hidden="true">▾</span>';
+    pick.querySelector("span").textContent=loadingExternal?t("Đang tải…","Loading…"):camLabels[shownView];
+    $("space").dataset.view=shownView;
+    document.body.dataset.view=shownView;
     for(const [key,on] of [["sound",sound.on],["companion",voice.on]])$(key).setAttribute("aria-pressed",on);
   }
   $("sound").onclick=()=>{silence();sound.set(!sound.on);options()};
   $("companion").onclick=()=>{silence();voice.set(!voice.on);nextOffer=time+.5;options()};
   for(const id of views)$(id).onclick=()=>{
-    $("settings").close();
+    setCameraMenu(false,true);
     switchView(id);
   };
   $("shellButton").onclick=async()=>{
@@ -536,7 +584,7 @@ async function boot(){
       if(!c)return "";
       return c.target.name[lang]+" · "+t("còn ","")+span(Math.max(0,c.seconds-c.t),lang)+t(""," to go")+" · "+speed(c.state.beta,lang)+" · "+nextEvent(c);
     },
-    changed(){toward=null;input.reset();dismiss();stopScan();if(ship.course){viewButtons();hudAt=-1}},
+    changed(){setCameraMenu(false);toward=null;input.reset();dismiss();stopScan();if(ship.course){viewButtons();hudAt=-1}},
   });
   if(params.get("debug")==="1")window.__watch={
     get on(){return observer.on},get fps(){return observer.fps},
@@ -616,7 +664,7 @@ async function boot(){
     try{
       const {launch}=await import("./launch.mjs");
       port=await launch({view,cabin,ship,sound,calm,lang,onOrbit(){
-        port=null;options();input.reset();save();
+        port=null;if(savedView!=="cabin")switchView(savedView,{remember:false});options();input.reset();save();
         if(voice.on)say(t("Đã chuyển đến đài chỉ huy Pelagos. Bạn muốn thử một chuyến tới Proxima Centauri?",
           "Welcome aboard Pelagos. Shall I plot a course to Proxima Centauri?"),list.find(b=>b.id==="Proxima Centauri"));
         nextOffer=60;
@@ -630,6 +678,7 @@ async function boot(){
   }
   if(!port){
     document.body.classList.remove("launching");
+    if(savedView!=="cabin")switchView(savedView,{remember:false});
     persist();   // this tab now holds the journey
   }
   if(requested&&!resume)ship.target=requested;
@@ -637,6 +686,7 @@ async function boot(){
     if(window.SkyPacksUI?.close()) return true;
     const popup=document.querySelector("dialog[open]");
     if(popup) popup.close();
+    else if(cameraMenuOpen()) setCameraMenu(false,true);
     else if(jump.on)brake();
     else $("back").click();
     return true;

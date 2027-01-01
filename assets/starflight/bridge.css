@@ -33,6 +33,7 @@ small {color:var(--ice)}
   border-radius:50%;box-shadow:0 0 2px #0006;pointer-events:none}
 #reticle:after {content:'';position:absolute;inset:10px;background:white}
 #instruments {display:flex;gap:16px;justify-content:center;left:0;right:0;bottom:calc(var(--foot) + var(--dock,48px) + 10px);pointer-events:none;color:#ebfffe;text-shadow:0 0 5px black,0 1px 2px black}
+body:not([data-view="external"]):not([data-view="clear"]) #instruments {display:none}
 footer {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 2*var(--pad));bottom:var(--foot);left:50%;transform:translateX(-50%)}
 #map,#sail {background:var(--ice);color:#032120;border-color:transparent;white-space:nowrap}
 #map:active,#sail:active {background:#fff}
@@ -63,7 +64,7 @@ h1 {font-size:clamp(17px,2.4vw,24px);font-weight:500;margin:0}
   #options {margin-left:auto}
   #readout small {letter-spacing:0;font-size:9px}
   #translation,#rotation {bottom:calc(var(--foot) + 16px);width:94px}
-  #instruments {bottom:calc(var(--foot) + 52px)}
+  #instruments {bottom:calc(var(--foot) + var(--dock,48px) + 8px)}
 }
 #bearing {position:fixed;color:var(--gold);font-size:16px;pointer-events:none;text-shadow:0 1px 4px black}
 .left-handed #translation {left:auto;right:max(var(--pad),4vw)}
@@ -84,7 +85,7 @@ h1 {font-size:clamp(17px,2.4vw,24px);font-weight:500;margin:0}
 #privacy {font-size:12px;color:#b6c4d0}
 #response {color:#fff}
 
-#progress {position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 78px);width:min(42vw,270px);height:4px;accent-color:var(--ice)}
+#progress {position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + var(--dock,48px) + 28px);width:min(42vw,270px);height:4px;accent-color:var(--ice)}
 @media(max-width:370px) {
   header {gap:6px}
   #scan {min-width:58px;padding:0 6px}
@@ -92,9 +93,34 @@ h1 {font-size:clamp(17px,2.4vw,24px);font-weight:500;margin:0}
   #readout small {font-size:9px}
 }
 
-#cameras {display:flex;gap:4px;margin-top:14px}
-#cameras button {flex:1;padding:0 4px;font-size:13px}
-#cameras [aria-pressed=true] {border-color:var(--ice)}
+/* SKY-253: camera view switcher above footer buttons; segmented bar on wide screens, popover on narrow/short screens. */
+#cameras {flex:0 0 100%;display:flex;justify-content:center;position:relative;z-index:4;margin:0;pointer-events:none}
+#cameras > * {pointer-events:auto}
+#cameraPick {display:none;min-height:44px;min-width:44px;padding:0 14px;gap:8px;font-size:13px;border-radius:12px;background:#06101ae6;border:1px solid var(--edge)}
+#cameraPick .cam-caret {font-size:11px;opacity:.8;transition:transform .15s}
+#cameras.open #cameraPick .cam-caret {transform:rotate(180deg)}
+#cameraMenu {display:inline-flex;gap:0;padding:3px;border-radius:14px;background:#06101ae6;border:1px solid var(--edge)}
+#cameraMenu button {min-height:44px;min-width:44px;padding:0 14px;font-size:13px;border-radius:10px;border:1px solid transparent;background:transparent;gap:7px}
+#cameraMenu button[aria-pressed=true] {background:#223747;color:var(--ice);border-color:var(--ice)}
+#cameras .sky-symbol {width:18px;height:18px;flex:none}
+#cameras button[aria-pressed=true] .symbol-accent {stroke:var(--gold)}
+@keyframes cam-spin {to{transform:rotate(360deg)}}
+#cameras button[aria-busy=true] {border-color:var(--gold);color:var(--gold)}
+#cameras button[aria-busy=true]::after {content:'';width:12px;height:12px;flex:none;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:cam-spin .8s linear infinite}
+@media (prefers-reduced-motion:reduce) {
+  #cameras button[aria-busy=true]::after {animation:none;border-top-color:currentColor;opacity:.6}
+  #cameraPick .cam-caret {transition:none}
+}
+@media (max-width:639.98px),(max-height:499.98px) {
+  #cameraPick {display:inline-flex}
+  #cameraMenu {display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);flex-direction:column;min-width:176px;padding:4px;gap:4px;box-shadow:0 8px 24px #000a;background:#071320f5}
+  #cameras.open #cameraMenu {display:flex}
+  #cameraMenu button {width:100%;justify-content:flex-start;padding:0 14px}
+}
+@media (min-width:640px) and (max-height:499.98px) {
+  #cameraMenu {flex-direction:row;min-width:0;width:max-content;max-width:calc(100vw - 2*var(--pad))}
+  #cameraMenu button {width:auto;white-space:nowrap}
+}
 #tilt {grid-column:1/-1}
 /* Sea launch. The flight controls are unavailable until the transfer. */
 .launching > :is(header,footer,.stick,#instruments,#bearing,#reticle,#radio,#progress) {display:none}
@@ -333,7 +359,7 @@ body.screens:not(.jumping) #progress {display:none}
 @media (max-height:500px) { body.screens #instruments {display:none} }
 /* On a tall phone the sticks go below the deck's screens, so that nothing lies over what they say. */
 @media (max-width:640px) and (min-height:501px) { body.screens :is(#translation,#rotation) {bottom:calc(var(--foot) + var(--dock,48px) + 22px)} }
-body.jumping :is(#drive,#paceBar,#observe,#descend,#logButton,#map,.stick,#watch,#reticle,#bearing) {display:none}
+body.jumping :is(#cameras,#drive,#paceBar,#observe,#descend,#logButton,#map,.stick,#watch,#reticle,#bearing) {display:none}
 #leapCard {width:min(94vw,440px);padding:14px 16px}
 #leapLabel {margin:8px 0;font-size:13px;line-height:1.45;color:#e8d5b5}
 #leapPlaces {display:grid;gap:6px}
@@ -362,7 +388,9 @@ body.orbiting :is(#drive,#paceBar),body.launching :is(#drive,#paceBar),body.watc
 }
 @media(max-height:500px) {
   #watch {left:auto;right:var(--pad);bottom:var(--foot);width:min(430px,100vw - 368px - 2*var(--pad));max-height:calc(100dvh - var(--foot) - 70px);padding:6px 10px}
-  body.voyaging footer,body.under-way:not(.folded) footer {left:var(--pad);transform:none}
+  body.voyaging footer,body.under-way:not(.folded) footer {left:var(--pad);transform:none;max-width:356px;justify-content:flex-start}
+  body.voyaging #cameras,body.under-way:not(.folded) #cameras,body.orbiting #cameras,body.watching #cameras {justify-content:flex-start}
+  body.voyaging #cameraMenu,body.under-way:not(.folded) #cameraMenu,body.orbiting #cameraMenu,body.watching #cameraMenu {left:0;transform:none}
   body.under-way:not(.folded) #rotation,body.under-way:not(.folded) #translation {display:none}
   body.voyaging #radio {left:var(--pad);top:62px;transform:none;width:min(300px,38vw)}
   #watchNext {margin:4px 0;font-size:12px}
@@ -429,7 +457,7 @@ body.orbiting :is(#drive,#paceBar),body.launching :is(#drive,#paceBar),body.watc
 #choices button {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:48px;padding:8px 12px;white-space:normal;text-align:left;line-height:1.4}
 #choices b,#choices small {display:block;font-weight:600}
 #choices small {font-weight:400;font-size:12px;color:#9fc3d2}
-#helm {position:fixed;left:var(--pad);right:var(--pad);bottom:calc(var(--foot) + 58px);margin:auto;max-width:420px;z-index:1;display:flex;align-items:center;gap:8px;
+#helm {position:fixed;left:var(--pad);right:var(--pad);bottom:calc(var(--foot) + var(--dock,48px) + 10px);margin:auto;max-width:420px;z-index:1;display:flex;align-items:center;gap:8px;
   background:#2a1f10f2;border:1px solid var(--gold);border-radius:14px;padding:6px 6px 6px 12px;font-size:13px;line-height:1.35}
 #helm[hidden] {display:none}
 #helm span {flex:1}
@@ -454,7 +482,7 @@ body.observe:not(.shown) #quiet {opacity:.6;visibility:visible}
 body.observe > :is(header,footer,#watch,#radio,#helm,#instruments,#progress) {transition:opacity .8s,visibility .8s}
 body.observe:not(.shown) {cursor:none}
 body.observe:not(.shown) > :is(header,footer,#watch,#radio,#helm,#instruments,#progress) {opacity:0;visibility:hidden}
-body.observe > :is(#reticle,#bearing,.stick,#scan),body.observe #scan,body.observe #radio {display:none}
+body.observe > :is(#reticle,#bearing,.stick,#scan),body.observe #scan,body.observe #radio,body.observe #cameras {display:none}
 body.night.observe > :is(#space,#fade) {filter:brightness(.5)}
 /* dimmer, but still readable: about 4 to 1 against black */
 body.night.observe #quiet {color:#bcc3ca}
@@ -507,15 +535,15 @@ body:has(#low.folded) #radio {top:calc(max(12px,env(safe-area-inset-top)) + 122p
 body.observe > #low {transition:opacity .8s,visibility .8s}
 body.observe:not(.shown) > #low {opacity:0;visibility:hidden}
 @media (max-width:600px) {
-  #low {right:var(--pad);width:auto;max-height:min(46dvh,calc(100dvh - var(--foot) - 140px))}
+  #low {right:var(--pad);width:auto;max-height:min(46dvh,calc(100dvh - var(--foot) - var(--dock,48px) - 74px))}
   #low.folded {right:auto}
-  #low:not(.folded) {top:auto;bottom:calc(var(--foot) + 62px)}
+  #low:not(.folded) {top:auto;bottom:calc(var(--foot) + var(--dock,48px) + 10px)}
   #lowNote {display:none}
 }
 @media (max-height:500px) and (orientation:landscape) {
   #low,#low.folded {left:auto;right:var(--pad);top:auto;bottom:var(--foot);width:min(330px,44vw);max-height:calc(100dvh - var(--foot) - 70px);padding:6px 10px}
   #lowNote {display:none}
-  body.orbiting footer {left:var(--pad);transform:none}
+  body.orbiting footer {left:var(--pad);transform:none;max-width:calc(100vw - min(330px,44vw) - 3*var(--pad));justify-content:flex-start}
   /* the radio keeps to the left, clear of the panel and under the title */
   body.orbiting #radio,body.orbiting:has(#low.folded) #radio {left:var(--pad);top:62px;transform:none;width:min(300px,38vw)}
 }

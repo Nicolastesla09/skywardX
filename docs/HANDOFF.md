@@ -1,5 +1,49 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 01/01/2027 · nhánh `feat/sky-253-254-flight-view` (Gói A + Gói B)
+
+Worktree riêng: `skywardX-sky-253-254` (từ `origin/main` @ `4a59733`). Commit kế hoạch: `49a8c80` (`docs/superpowers/plans/2027-01-01-sky-253-254-flight-view.md`). Không đẩy lên `main`, không đẩy đè.
+
+### Gói A — Hiện trạng
+- **WebGL2 GPU xác nhận:** `ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002584) Direct3D11 vs_5_0 ps_5_0, D3D11)` (GPU phần cứng RTX 3050, không phải SwiftShader).
+- **Ảnh trước:** 12 ảnh `before-{384x677,773x337,1366x768,1871x897}-{cabin,external,clear}.png` trong `docs/verification/sky-253/`.
+- **Baseline `tests/e2e/app.e2e.mjs` (3 shard trên `origin/main` nguyên bản `4a59733`):** **164 bài — 129 qua, 34 lỗi, 1 huỷ** (`SKY-241` quá hạn 900 s dưới tải 3 shard song song).
+  - Shard 1/3: 55 bài (41 qua, 14 lỗi). Shard 2/3: 55 bài (41 qua, 13 lỗi, 1 huỷ). Shard 3/3: 54 bài (47 qua, 7 lỗi).
+  - Danh sách cũ đã biết còn lỗi: `SKY-046`, `SKY-053`, `SKY-055`, `SKY-059`, `SKY-061`, `SKY-066`, `SKY-069`, `SKY-076`, `SKY-078`, `SKY-080`, `SKY-095…100`, `SKY-101…106`, `SKY-112`, `SKY-119`, `SKY-122`, `SKY-129`, `SKY-131`, `SKY-134`, `SKY-136`, `SKY-137`, `SKY-161`, `SKY-166`, `SKY-168`, `SKY-170` (×2), `SKY-176`, `SKY-177`, `SKY-178`, `SKY-185`. (Ghi chú: `SKY-188`, `SKY-192`, `SKY-193`, `SKY-145` đã **qua** trên nền này.)
+  - 5 lỗi nền bổ sung trên bản `main`/môi trường Windows:
+    1. `SKY-230` (`chart, watch and log` dòng 6129) ở `773x337`: `['#viewMode']` lỗi do `footer` chạm `#watch`.
+    2. `SKY-234` (`watch fades` dòng 6431) ở `773x337`: `meets(footer, #watch)` trả `true` (cùng nguyên nhân).
+    3. `SKY-230` (`real voyage` dòng ~5947): quá hạn 150 s chờ `[data-id="Mars"]` hiển thị.
+    4. `SKY-239` (dòng 7301) & `SKY-242` (`workshop`, dòng 7366): lệch hash SHA-256 trên `assets/lab/ship/data/cfd-checks.json` do checkout CRLF trên Windows.
+    5. `SKY-241` (`one sky of measured stars`): quá hạn 900 s (huỷ) khi chạy 3 shard song song.
+
+### Gói B — SKY-253 (nút góc nhìn)
+- Tệp sửa: `starflight.html`, `assets/starflight/bridge.css`, `assets/starflight/main.mjs`, `tests/e2e/app.e2e.mjs`.
+- Chuyển `#cameras` từ `#settings` ra ngay trên hàng nút trong `<footer>` (không còn bản sao trong menu); giữ nguyên id `cabin`, `external`, `clear`, hàm `switchView()` và phím `C`.
+- Màn rộng (`>=640px` và `>=500px`): 3 nút liền nhau có icon hai tông và chữ, nút đang dùng có `aria-pressed="true"`. Màn hẹp hoặc thấp (`<640px` hoặc `<500px`): 1 nút `#cameraPick`, chạm mở 3 lựa chọn (cột dọc trên màn hẹp `<640px`, hàng ngang trên màn ngang thấp `>=640px & <500px` để tránh thẻ ASTRA `#radio`); đóng bằng chạm ngoài, `Esc` (không mở `#settings`), hoặc `window.SkyBack.back()`; vùng chạm `>=44×44px`.
+- Dùng được khi lái tay, đang bay và quỹ đạo thấp; ẩn khi phóng (`body.launching`), khi nhảy (`body.jumping`), ở chế độ Ngắm (`body.observe`) và khi xem liên kết chia sẻ quỹ đạo (`body.orbit-preview`).
+- Chọn `Ngoài tàu` khi mẫu chưa tải: `#external` (và `#cameraPick`) hiện `aria-busy="true"`, giữ `aria-pressed="false"` (không hiện như đã chuyển xong). Tải lỗi thì về khoang lái và giữ thông báo hiện có.
+- Nhớ lựa chọn bằng `localStorage` (`skyward_voyage_camera`); liên kết chia sẻ quỹ đạo không bị ảnh hưởng.
+- `#instruments` chỉ hiện ở `Ngoài tàu` và `Toàn kính` (`data-view` trên `body`), định vị theo `var(--dock,48px)` (cùng `#progress`, `#helm`, `#low` trên màn hẹp) để không chồng cụm nút hay `#paceBar`. Đồng thời giới hạn chiều rộng `footer` cạnh `#watch`/`#low` trên màn ngang `<500px` (đã hết lỗi chồng `footer` ↔ `#watch` ở `773x337` của `SKY-230` và `SKY-234`).
+- Ảnh trước và sau (26 ảnh, gồm 2 ảnh popover): `docs/verification/sky-253/`.
+
+### Kiểm chứng
+- `node --test worker/test/account.test.mjs`: **24/24 qua**.
+- `node --test mobile/subscription.test.mjs`: **10/10 qua**.
+- `node --test tests/*.test.mjs`: **1.080/1.082 qua** (2 lỗi đều ở `tests/packs.test.mjs` do Windows CRLF trên `assets/packs.json` và regex `\n` trong `_headers`; cố ý không chạy `tools/build-packs.mjs` để không ghi đè hash LF của CI Linux).
+- `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: xong (exit 0).
+- `cd mobile && npm test && npm run build`: **10/10 qua**, build ok (thiếu `SKYWARD_API_ORIGIN` cục bộ nên bản dựng thử không bật đăng nhập/phản hồi).
+- E2E mục tiêu: `SKY-188` **qua** (đã cập nhật theo vị trí mới trong footer qua `#cameraPick` ở `844x390`), `SKY-246` (shared lunar view) **qua**, `SKY-253` **qua** (4 cỡ màn hình, phím `C`/`Esc`/`SkyBack`, chạm ngoài, loading `aria-busy`/lỗi tải, lưu qua reload, nhảy, đang bay + `#paceBar`, Ngắm).
+- `SKY-230: chart` và `SKY-234: the watch fades` đã **qua** ở `384x677` và `773x337`, nhưng vẫn dừng ở `1366x768` do hành vi tự thu gọn `#watch` có sẵn từ SKY-244 (`assets/starflight/main.mjs` dòng ~950) làm ẩn `#viewMode`/`#lookBack`/`#lookGoal` bên trong thẻ đang thu gọn.
+
+### Chỗ yếu và chưa kiểm tra được
+- Chưa thử cảm ứng thật trên điện thoại vật lý (chỉ thử Chromium giả lập cảm ứng).
+- Chưa chạy lại toàn bộ 164 bài e2e sau sửa (chỉ chạy nhóm starflight mục tiêu ở trên).
+- Chưa có bài e2e riêng cho việc bấm đổi góc nhìn khi đang ở quỹ đạo thấp trên mạng thật (đã kiểm CSS/logic không ẩn `#cameras` ở `body.orbiting` và giữ nguyên `SKY-246`).
+
+### Việc tiếp theo
+- **DỪNG chờ Claude soát Gói A + Gói B.** Sau khi duyệt mới bắt đầu Gói C (`assets/starflight/passage.mjs` — SKY-254 bản thô).
+
 ## Bàn giao ngày 01/01/2027 · nhánh `ccr-ecab452b-iac2fb`
 
 Chủ dự án yêu cầu đưa lên `main` khi xong hết. Chưa đủ điều kiện. Các phần từ “Tiến độ sau khi tiếp nhận” trở xuống là lịch sử, gồm cả những nhận định đã được thay thế.

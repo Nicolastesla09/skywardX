@@ -70,7 +70,7 @@
       e1 = M * wide(e1, t, least); e2 = M * wide(e2, side, least);
       vec3 v = far_ ? patchOf(uSkyB, M * D, e1, e2) : patchOf(uSkyA, M * D, e1, e2);
       v = max(v + (hash(gl_FragCoord.xy) - .5) / 255., 0.);
-      return far_ ? v * v * uGainB : max(v * v * .22 - .0024, 0.) * uGainA;
+      return far_ ? v * v * uGainB : max(v * v * .22 - .0024, 0.) * vec3(.87, 1., 1.20) * uGainA;
     }
     void main(){
       vec3 n = normalize(d);
@@ -81,10 +81,17 @@
       float px = .5 * (length(dFdx(n)) + length(dFdy(n)));
       vec3 col;
       /* at the rim the two skies meet and the sky is wound up: several looks across one pixel */
-      if (abs(al - uRim) < 2.5 * px && uFine > .5) {
+      if (abs(al - uRim) < 2.5 * px) {
+        // A single ray flickers between skies at the critical angle. Even
+        // the low tier integrates the footprint on both sides of the rim.
+        int samples = uFine > .5 ? 6 : 3;
+        float stepPx = px / float(samples);
         col = vec3(0.);
-        for (int i = 0; i < 6; i++) col += look(al + (float(i) - 2.5) / 6. * px, w, px / 3.);
-        col /= 6.;
+        for (int i = 0; i < samples; i++) {
+          float offset = (float(i) + .5) * stepPx - .5 * px;
+          col += look(clamp(al + offset, 0., PI), w, px / 3.);
+        }
+        col /= float(samples);
       } else col = look(al, w, px);
       o = vec4(col, 1.);
     }`;
@@ -116,7 +123,7 @@
       c = aC.rgb * lum;
       if (lum < .004 || float(k) < uFirst) gl_Position = vec4(2., 2., 2., 1.);
     }`;
-  const starFrag = "in vec3 c; out vec4 o; void main(){ float d = length(gl_PointCoord - .5) * 2.; o = vec4(c * smoothstep(1., .15, d), 1.); }";
+  const starFrag = "in vec3 c; out vec4 o; void main(){ float d = length(gl_PointCoord - .5) * 2.; o = vec4(c * (1. - smoothstep(.15, 1., d)), 1.); }";
 
   /* star files of the site: count at byte 4, then per star ra, dec, magnitude, B-V as 16 bit numbers */
   async function starList(urls, turn, most) {
@@ -257,7 +264,7 @@
       /* the far layer */
       if (lower > 0.) {
         float cl = smoothstep(.40, .74, c1), rim = pow(1. - abs(fbm2(q * .23 + warp * 2.4) * 2. - 1.), 6.);
-        vec3 neb = vec3(.34, .055, .060) * cl * (.35 + 1.2 * c2) + vec3(.50, .24, .10) * rim * cl * .42 + vec3(.02, .17, .19) * smoothstep(.52, .80, c2) * (.4 + cl);
+        vec3 neb = vec3(.14, .047, .16) * cl * (.25 + .85 * c2) + vec3(.32, .18, .30) * rim * cl * .20 + vec3(.035, .25, .36) * smoothstep(.52, .80, c2) * (.4 + cl);
         neb *= 1. - .8 * smoothstep(.50, .66, dust);
         col += lower * (neb * .50 + field(q + 31., .19, .74, px) * .55 + field(q + 57., .08, .84, px) * .22);
       }
@@ -281,23 +288,23 @@
       vec2 q = vS.xy;
       float px = max(length(vec2(dFdx(q.x), dFdy(q.x))), length(vec2(dFdx(q.y), dFdy(q.y))));
       float r = length(q.x > -5.01 ? vec2(q.x, q.y) : vec2(9.));
-      float tube = smoothstep(uA + 1.2, uA + .1, abs(l));
+      float tube = 1. - smoothstep(uA + .1, uA + 1.2, abs(l));
       col += content(q, part, px) * (1. - tube) * (.75 + .5 * lit);
       /* the grid: rings of equal proper distance and meridians round the mouth, squares far from it */
       float nearK = 1. - smoothstep(2.1, 3.5, r), farK = smoothstep(1.7, 3.1, r);
       float gr = 0.;
       if (nearK > 0.) {
         float pl = fwidth(l);
-        float ang = vPhi * 3.8197186, pa = min(fwidth(ang), fwidth(fract(ang + .5)));
+        float ang = vPhi * 3.8197186, pa = max(1e-4, min(fwidth(ang), fwidth(fract(ang + .5))));
         float aline = (1. - smoothstep(pa * .45, pa * 1.45, abs(fract(ang + .5) - .5))) * (1. - smoothstep(.16, .4, pa));
         gr = nearK * max(gridLine(l - uA, .42, max(pl, 1e-4)), aline * .85);
       }
       float sq = max(gridLine(q.x, .55, max(fwidth(q.x), 1e-4)), gridLine(q.y, .55, max(fwidth(q.y), 1e-4)));
       gr = max(gr, sq * farK * .62);
-      vec3 gc = mix(vec3(.052, .090, .165), vec3(.115, .084, .088), smoothstep(.3, 1.7, part));
+      vec3 gc = mix(vec3(.052, .090, .165), vec3(.080, .125, .17), smoothstep(.3, 1.7, part));
       col += gc * gr * (.55 + .45 * lit) * (1. + 1.2 * tube);
       /* light caught at a glancing angle, and the two lips of the throat */
-      col += mix(vec3(.050, .095, .20), vec3(.13, .070, .085), smoothstep(uA, -uA - .4, l)) * fres * (1. + 1.6 * tube);
+      col += mix(vec3(.050, .095, .20), vec3(.13, .070, .085), 1. - smoothstep(-uA - .4, uA, l)) * fres * (1. + 1.6 * tube);
       float lip = exp(-pow((abs(l) - uA) / max(.028, fwidth(l)), 2.));
       col += vec3(.34, .50, .80) * lip * .38;
       float fog = 1. - exp(-max(dist - uFocus, 0.) * .045);
@@ -666,14 +673,14 @@
         if (tallNow) {
           const h = window.innerHeight, box = document.getElementById("panel"), covered = Math.min(h * 0.6, box ? Math.min(box.getBoundingClientRect().height, h * 0.5) : 0);
           const free = window.innerWidth / Math.max(120, h - covered), by = Math.min(2.1, Math.max(1, 1.25 / free) * 1.25);
-          need = 8.9 / (Math.tan(fov * 1.18 * D2R / 2) * aspect) / by;
+          need = 8.35 / (Math.tan(fov * 1.18 * D2R / 2) * aspect) / by;
         }
         /* the eye arrives looking down into the mouth and swings to the side */
         const k = still ? 1 : smooth(0, 2.2, st.clock - (st.enter || 0));
         view({ at: [-0.3, -0.25, 0], dist: need, yaw: 0.02 + 0.40 * k + (still ? 0 : 0.10 * Math.sin((st.clock - (st.enter || 0)) * 0.11)), pitch: 1.15 - (tallNow ? 0.80 : 0.83) * k, fov, min: 6, max: 90 });
         const dist = cam.position.length();
         sheetU.uFocus.value = dist; sheetU.uT.value = t;
-                S.bloom = 0.06; S.expo = 1.15;
+        S.bloom = 0.06; S.expo = 1.15;
         /* the ship takes the short way while a pulse of light goes the long way round */
         const cycle = 11, c = still ? 7.2 : (st.clock - (st.race || 0)) % cycle, light = info.long / 9.2;
         const sShip = clamp(c * 0.6 * light, 0, info.short), sLight = clamp(c * light, 0, info.long);

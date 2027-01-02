@@ -887,6 +887,7 @@
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/ar-camera.css" />
   <link rel="stylesheet" href="./assets/unified-zoom.css" />
+  <link rel="stylesheet" href="./assets/detail-card.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
@@ -2218,10 +2219,12 @@
             <div data-story-slot="detail" class="sk-story-slot"></div>
             <div class="sk-head flex items-center gap-2">
               <h3 id="det-title" class="flex-1 min-w-0 text-sm font-bold text-ivory leading-snug">--</h3>
+              <button id="btn-close-detail" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
+            </div>
+            <div id="det-head-actions" class="det-head-actions">
               <button id="det-btn-fly-mini" type="button" class="shrink-0 px-2 py-1 rounded-lg bg-gold/15 border border-gold/60 text-[12px] font-mono font-bold text-gold hover:bg-gold/25 transition" aria-label="Du hành tới đây">🚀 Du hành</button>
               <button id="det-btn-sound-mini" type="button" class="hidden shrink-0 px-2 py-1 rounded-lg bg-obsidian border border-jade/45 text-[12px] font-mono text-jade hover:bg-jade/15 transition">🎧 Nghe</button>
               <button id="det-btn-story" type="button" class="story-btn hidden shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-gold/45 text-xs text-gold" aria-label="Kể chuyện">🔊</button>
-              <button id="btn-close-detail" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-obsidian border border-[rgba(244,240,232,0.14)] text-xs text-muted hover:text-ivory">✕</button>
             </div>
             <div id="detail-body" class="sk-body space-y-3">
               <div data-tier="mid" class="space-y-2">
@@ -2229,21 +2232,15 @@
                   <span id="det-badge" class="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[12px] font-bold">--</span>
                   <span id="det-type-pill" class="px-2 py-0.5 rounded border border-white/15 font-mono text-[12px] font-semibold">--</span>
                 </div>
-                <p id="det-sub" data-i18n-allow-vi="glossary" class="text-xs text-muted">--</p>
-                <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
-                  <p id="det-lbl-mag" class="text-[12px] font-mono text-muted">CẤP SÁNG</p>
-                  <p id="det-mag" class="text-sm font-mono font-bold text-gold mt-0.5">--</p>
-                </div>
-                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
-                  <p id="det-lbl-az" class="text-[12px] font-mono text-muted">PHƯƠNG VỊ</p>
-                  <p id="det-az" class="text-sm font-mono font-bold text-ivory mt-0.5">--°</p>
-                </div>
-                <div class="p-2 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.08)]">
-                  <p id="det-lbl-alt" class="text-[12px] font-mono text-muted">ĐỘ CAO</p>
-                  <p id="det-alt" class="text-sm font-mono font-bold text-jade mt-0.5">--°</p>
-                </div>
-              </div>
+                <p id="det-sub" data-i18n-allow-vi="glossary" class="text-xs text-muted" hidden></p>
+                <p id="det-metrics-line" class="det-metrics-line">
+                  <span id="det-m-mag" class="det-m-item"><span id="det-lbl-mag" class="det-m-lbl">Độ sáng</span> <span id="det-mag">--</span></span>
+                  <span id="det-m-sep-1" class="det-m-sep" aria-hidden="true">·</span>
+                  <span id="det-m-az" class="det-m-item"><span id="det-lbl-az" class="det-m-lbl">Hướng</span> <span id="det-az">--°</span></span>
+                  <span id="det-m-sep-2" class="det-m-sep" aria-hidden="true">·</span>
+                  <span id="det-m-alt" class="det-m-item"><span id="det-lbl-alt" class="det-m-lbl">Cao</span> <span id="det-alt">--°</span></span>
+                </p>
+                <p id="det-vis-hint" class="det-vis-hint" hidden></p>
                 <button id="det-btn-follow" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-jade/10 border border-jade/50 text-jade font-bold text-xs hover:bg-jade/20 transition">🧭 Đi theo hướng này</button>
                 <button id="det-btn-life" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-obsidian border border-gold/50 text-gold font-mono font-bold text-xs hover:bg-gold/15 transition">⏳ Vòng đời ngôi sao</button>
                 <div data-wi-box hidden><button id="det-btn-whatif" type="button" class="wi-entry" hidden></button></div>
@@ -2262,7 +2259,7 @@
               <!-- Distance & Look-back Time + Discovery -->
               <div class="p-3 rounded-xl bg-obsidian/80 border border-[rgba(244,240,232,0.08)] space-y-1.5 text-xs leading-relaxed text-ivory/90">
                 <p><span id="det-lbl-dist" class="text-muted font-mono">Khoảng cách:</span> <span id="det-dist" class="text-ivory font-semibold">--</span></p>
-                <p><span id="det-lbl-lookback" class="text-muted font-mono">Look-back Time:</span> <span id="det-lookback" class="text-gold">--</span></p>
+                <p><span id="det-lbl-lookback" class="text-muted font-mono">Ánh sáng đi mất:</span> <span id="det-lookback" class="text-gold">--</span></p>
                 <p><span id="det-lbl-travel" class="text-muted font-mono">Thời gian bay:</span> <span id="det-travel" class="font-mono text-ivory/90">--</span></p>
                 <p><span class="text-muted font-mono">RA / Dec (J2000):</span> <span id="det-radec" class="font-mono text-gold">--</span></p>
                 <p><span id="det-lbl-discovery" class="text-muted font-mono">Phát hiện:</span> <span id="det-discovery" class="text-jade">--</span></p>
@@ -3611,6 +3608,7 @@
   <script src="./assets/nebula/volumetric.mjs"></script>
   <script src="./assets/ar-camera.js"></script>
   <script src="./assets/unified-zoom.js"></script>
+  <script src="./assets/detail-card.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
   <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
@@ -4077,7 +4075,7 @@
           targetLocked: "✓ ĐÃ KHÓA MỤC TIÊU TRONG TÂM",
           turnRight: "Xoay phải", turnLeft: "Xoay trái", tiltUp: "Ngẩng lên", tiltDown: "Hạ xuống",
           detMag: "CẤP SÁNG", detAz: "PHƯƠNG VỊ", detAlt: "ĐỘ CAO", detDist: "Khoảng cách:",
-          detLookback: "Look-back Time:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
+          detLookback: "Ánh sáng đi mất:", detTravel: "Thời gian bay:", detDiscovery: "Phát hiện:",
           detConstArtTitle: "✦ Hình minh họa & Thần thoại chòm sao",
           constArtCredit: "Hình chòm sao: Johan Meuris / Stellarium — Free Art License 1.3",
           conDataCredit: "Dữ liệu 88 chòm sao: d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn)",
@@ -7453,8 +7451,10 @@
         if (!Number.isFinite(ly) || ly <= 0) return "--";
         if (ly < 0.001) {
           const sec = ly * 31557600;
-          if (sec < 120) return isEn ? `${sec.toFixed(1)} light-seconds ago` : `${sec.toFixed(1)} giây ánh sáng trước`;
-          return isEn ? `${(sec / 60).toFixed(1)} light-minutes ago` : `${(sec / 60).toFixed(1)} phút ánh sáng trước`;
+          if (sec < 120) return isEn ? `${Math.round(sec)} sec ago` : `${Math.round(sec)} giây trước`;
+          const mins = sec / 60;
+          if (mins < 120) return isEn ? `${Math.round(mins)} min ago` : `${Math.round(mins)} phút trước`;
+          return isEn ? `${(mins / 60).toFixed(1)} hr ago` : `${(mins / 60).toFixed(1)} giờ trước`;
         }
         if (ly < 2500) {
           const yearEmit = Math.round(2026 - ly);
@@ -7476,7 +7476,9 @@
         let atC;
         if (ly < 0.001) {
           const mins = ly * 525960;
-          atC = mins < 2 ? `${(mins * 60).toFixed(1)}s` : `${mins.toFixed(1)}m`;
+          atC = window.SkyDetailCard
+            ? window.SkyDetailCard.formatSubDayDuration(mins, lang)
+            : (mins < 2 ? `${Math.max(1, Math.round(mins * 60))} ${isEn ? "sec" : "giây"}` : mins < 120 ? `${Math.round(mins)} ${isEn ? "min" : "phút"}` : `${(mins / 60).toFixed(1)} ${isEn ? "hr" : "giờ"}`);
         } else if (ly >= 1e6) {
           atC = `${(ly / 1e6).toFixed(2)}M ${isEn ? "yr" : "năm"}`;
         } else {
@@ -12650,13 +12652,14 @@
             mini.textContent = playing ? t32("detSoundStopShort", isEn ? "⏹ Stop" : "⏹ Dừng") : t32("detSoundPlayShort", isEn ? "🎧 Sound" : "🎧 Nghe");
             mini.setAttribute("aria-pressed", playing ? "true" : "false");
             mini.className = playing
-              ? "shrink-0 px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[12px] transition"
+              ? "is-playing shrink-0 px-2 py-1 rounded-lg bg-gold text-obsidian font-mono font-bold text-[12px] transition"
               : "shrink-0 px-2 py-1 rounded-lg bg-obsidian border border-jade/45 text-[12px] font-mono text-jade hover:bg-jade/15 transition";
           }
         }
         const card = $("det-sound-card");
         if (card) {
-          card.classList.toggle("hidden", !meta);
+          // SKY-261: keep #det-sound-card hidden for ALL object types (element stays in DOM for tests reading #det-sound-method)
+          card.classList.add("hidden");
           if (meta) {
             setTxt("det-sound-title", `${meta.icon} ${isEn ? meta.nameEn : meta.nameVi}`);
             const badge = $("det-sound-badge");
@@ -12697,12 +12700,23 @@
         }
 
         if (window.SkyDsoGallery) window.SkyDsoGallery.detail(obj);   // SKY-131
-        setTxt("det-title", objTitleWithId(obj));
-        { const dt = $("det-title"); if (dt) dt.title = objTitleWithId(obj); }
-        setTxt("det-sub", isEn ? (obj.vi || "") : (obj.en || ""));
-        setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "--");
-        setTxt("det-az", `${Math.round(hor.az)}°`);
-        setTxt("det-alt", `${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`);
+        const detTitleTxt = objTitleWithId(obj);
+        const detSubTxt = isEn ? (obj.vi || "") : (obj.en || "");
+        setTxt("det-title", detTitleTxt);
+        { const dt = $("det-title"); if (dt) dt.title = detTitleTxt; }
+        {
+          const ds = $("det-sub");
+          const hideSub = window.SkyDetailCard ? window.SkyDetailCard.shouldHideSub(detTitleTxt, detSubTxt) : (!detSubTxt || detSubTxt === detTitleTxt);
+          setTxt("det-sub", hideSub ? "" : detSubTxt);
+          if (ds) ds.hidden = hideSub;
+        }
+        if (window.SkyDetailCard) {
+          window.SkyDetailCard.applyMetrics({ mag: obj.mag, az: hor.az, alt: hor.alt, lang: state.lang });
+        } else {
+          setTxt("det-mag", obj.mag != null ? obj.mag.toFixed(1) : "");
+          setTxt("det-az", Number.isFinite(hor.az) ? `${Math.round(hor.az)}°` : "");
+          setTxt("det-alt", Number.isFinite(hor.alt) ? `${Math.round(hor.alt)}°` : "");
+        }
         {   // SKY-082: walk toward what you picked
           const fb = $("det-btn-follow"), ok = Number.isFinite(hor.az) && hor.alt > 0 && !hor.isHomeWorld && !hor.orbitOnly && !hor.craftOnly;
           if (fb) { fb.classList.toggle("hidden", !ok); fb.textContent = isEn ? "🧭 Walk toward it" : "🧭 Đi theo hướng này"; }

@@ -219,6 +219,8 @@ const CORE_ASSETS = [
   "./assets/ar-camera.js",
   "./assets/unified-zoom.css",
   "./assets/unified-zoom.js",
+  "./assets/detail-card.css",
+  "./assets/detail-card.js",
   "./app/astronomy/dso-morph.js",
   "./app/astronomy/dso-extra.js",
   "./assets/dso-render.js",

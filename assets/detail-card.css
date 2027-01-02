@@ -1,0 +1,186 @@
+/* SKY-261: Compact, readable celestial detail card (#detail-sheet).
+   - Row 1 (.sk-head): full object name (max 2 lines, no ellipsis) + expand + close ONLY.
+   - Row 2 (#det-head-actions): Travel, Listen/Stop, Story (all 44px tall).
+   - Borderless 1-line metrics (#det-metrics-line) + plain visibility hint (#det-vis-hint).
+   - #det-sound-card hidden for all objects (kept in DOM for tests reading #det-sound-method).
+   - Compatible with VI/EN, red .night-vision, and SKY-258 drag/resize (min 320x240). */
+
+#detail-sheet .sk-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-bottom: 6px;
+}
+
+#detail-sheet #det-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #F6F2EB;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  margin: 0;
+  padding-top: 2px;
+}
+
+#detail-sheet #btn-close-detail,
+#detail-sheet .pd-expand-btn {
+  flex: 0 0 auto;
+  min-width: 38px;
+  min-height: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (pointer: coarse) {
+  #detail-sheet #btn-close-detail,
+  #detail-sheet .pd-expand-btn {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+}
+
+/* Row 2: Travel / Listen / Story action strip directly under title */
+#det-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 8px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+#det-head-actions > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 11px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px;
+  font: 600 13px/1 "Be Vietnam Pro", system-ui, sans-serif !important;
+  white-space: nowrap;
+}
+#det-head-actions > button.hidden {
+  display: none !important;
+}
+#det-head-actions #det-btn-story {
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 0 12px !important;
+}
+#det-head-actions #det-btn-sound-mini.is-playing {
+  background: #DFBC72 !important;
+  border-color: #DFBC72 !important;
+  color: #0B0D12 !important;
+}
+
+/* Always hide #det-sound-card visually for ALL object types while keeping it in DOM for tests */
+#det-sound-card {
+  display: none !important;
+}
+
+/* Merged 1-row borderless metrics line */
+#det-metrics-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
+  padding: 2px 0 0;
+  border: 0;
+  background: transparent;
+  font: 500 13.5px/1.4 "Be Vietnam Pro", system-ui, sans-serif;
+  color: rgba(244, 240, 232, 0.92);
+}
+#det-metrics-line .det-m-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+#det-metrics-line .det-m-item[hidden],
+#det-metrics-line .det-m-sep[hidden] {
+  display: none !important;
+}
+#det-metrics-line .det-m-sep {
+  color: rgba(244, 240, 232, 0.42);
+  user-select: none;
+}
+#det-metrics-line .det-m-lbl {
+  color: rgba(244, 240, 232, 0.64);
+  font-size: 13px;
+  font-weight: 400;
+}
+#det-metrics-line #det-mag {
+  color: #F0CF82;
+  font-weight: 700;
+}
+#det-metrics-line #det-az {
+  color: #F4F0E8;
+  font-weight: 600;
+}
+#det-metrics-line #det-alt {
+  color: #6ADBB5;
+  font-weight: 600;
+}
+
+#det-vis-hint {
+  margin: 0;
+  font: 400 13px/1.35 "Be Vietnam Pro", system-ui, sans-serif;
+  color: rgba(244, 240, 232, 0.78);
+}
+#det-vis-hint[hidden],
+#det-sub[hidden] {
+  display: none !important;
+}
+
+/* Never scroll horizontally even when resized to 320x240 minimum */
+#detail-sheet,
+#detail-sheet .sk-body {
+  overflow-x: hidden !important;
+  max-width: 100%;
+}
+#detail-sheet[data-pd-sized="1"] #det-head-actions {
+  padding-bottom: 6px;
+}
+
+/* Red night-vision support */
+.night-vision #detail-sheet #det-title,
+.night-vision #detail-sheet #det-metrics-line,
+.night-vision #detail-sheet #det-vis-hint {
+  color: #f08a7c !important;
+}
+.night-vision #detail-sheet #det-metrics-line .det-m-lbl,
+.night-vision #detail-sheet #det-metrics-line .det-m-sep {
+  color: rgba(240, 138, 124, 0.68) !important;
+}
+.night-vision #detail-sheet #det-metrics-line #det-mag,
+.night-vision #detail-sheet #det-metrics-line #det-az,
+.night-vision #detail-sheet #det-metrics-line #det-alt {
+  color: #ff9f92 !important;
+}
+.night-vision #det-head-actions > button {
+  background: rgba(22, 3, 3, 0.92) !important;
+  border-color: rgba(196, 48, 38, 0.58) !important;
+  color: #f08a7c !important;
+}
+.night-vision #det-head-actions #det-btn-sound-mini.is-playing {
+  background: #8c1610 !important;
+  border-color: #d94c3e !important;
+  color: #ffdcd5 !important;
+}

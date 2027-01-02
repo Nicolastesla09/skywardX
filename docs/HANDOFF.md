@@ -1,5 +1,30 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-269-fly-m16` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-269-fly-m16`. Chỉ làm **M16**, KHÔNG đụng 5 tinh vân còn lại. Làm trước trong `nebula.html`.
+
+### `SKY-269` — Bay xuyên qua Cột Sáng Tạo (M16) bằng khối thể tích 3D thật
+- **Tệp mới/sửa chính:** `tools/nebula/build_m16_vol.py`, `assets/nebula/m16-vol.js`, `assets/nebula/m16/{m16-vol-pc.bin,m16-vol-lo.bin,m16-meta.json}`, `assets/nebula/nebula.js`, `assets/nebula/CREDITS.md`, `assets/packs.json`, `nebula.html`, `docs/verification/sky-269/`.
+- **Dữ liệu tham khảo NASA/STScI 2024 (đã ghi nguồn trong `assets/nebula/CREDITS.md`):**
+  - 4 mô hình STL chính thức 2024 (`pillar_1A/1B/2/3.stl`, `737,170` tam giác) + phim bay 3D đa bước sóng 2024 (`40` khung tham chiếu) + ảnh ESA/Webb NIRCam `weic2216a`/`weic2216b` + Hubble `heic1501a` + đối chiếu bố cục độ sâu McLeod 2015.
+  - Định dạng thưa `MVL1` (`176×208×176`, `2,540/12,584` brick, **`4,98 MB`** PC; `104×120×104`, `646/2,535` brick, **`1,27 MB`** mobile).
+- **Bộ vẽ WebGL2 & điều khiển bay (`nebula.html`):**
+  - Dò tia qua `Data3DTexture` 3D với `HalfFloatType` HDR (`k=0.86` PC = `1175×660`), không bóng ma khi di chuyển (`uBlend=1.0`), khử vân bậc thang bằng blue-noise, tự đổ bóng 2-tap hướng NGC 6611, viền Fresnel `[O III]` sát bề mặt, 5 quãng vi chi tiết ridged/curl thích ứng khoảng cách, bỏ ngưỡng cứng `if` và bỏ 3 đốm khói xanh lơ lửng, nâng góc nghiêng chéo JWST (`+0.42 rad` hướng lên-phải), cầu bụi mờ nối Cột 2–3, `44.000`/`14.000` sao nhiều màu + `96`/`44` sao tia nhiễu xạ 6 cánh JWST + `18.000`/`7.000` hạt bụi lặp vô tận quanh camera, lõi sao trẻ YSO nhỏ gọn (`max 16px`).
+  - Bay tự do 6 bậc tự do (bỏ `lookAt(0,0,0)` và `ORB_MIN_DIST=1.03` riêng cho M16), quán tính mềm, `"Bay xuyên qua"` tự bay 90 s nhường lái ngay khi chạm, `"Nhìn từ Trái Đất"` đưa về góc `+Z` (`z=2.08`). Câu minh bạch đúng nguyên văn VI/EN.
+- **Số liệu kiểm chứng trên GPU thật (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Direct3D11)`):**
+  - `60,7 FPS` (`avgFrameMs: 16,47`), `heapMB: 33,5`, `ERRORS: 0`.
+  - Độ nháy Pass cuối (Gate 4, thang 0–255): `gap_1a_1b: 0,22`, `crown_1a: 0,05`, `pillar3_tip: 0,05`, `back_view: 0,09`, `inside_core: 0,01`.
+  - Đường bay 60 khung (Gate 3): Pass #4 (nền xanh sáng) `maxBlack: 20,4%`, `avgBlack: 8,1%`, `badFramesOver50Pct: 0`; bản chốt cuối hạ nền trời sâu màu vũ trụ nên tỉ lệ điểm nền tối (`lum < ngưỡng`) tăng lên `avgBlack: 44%`, `maxBlack: 63,2%`, `20/60` khung >50% tối (do nền không gian thật tối sâu, tinh vân vẫn hiển thị đầy đủ trên mọi khung).
+  - Kiểm thử tự động: `node --test tests/*.test.mjs`: **`1.118/1.118` qua**; `cd mobile && npm test && npm run build`: **`10/10` qua**, build exit `0`.
+- **Lịch sử phản biện độc lập (báo trung thực, KHÔNG tự nâng điểm):**
+  - Pass #1: **`2,8/10`** (FAIL) · Pass #2: **`3,0/10`** (FAIL) · Pass #3: **`4,74/10`** (FAIL, 0/16 ≥ 8) · Pass #4: **`4,19/10`** (FAIL, 0/15 ≥ 8).
+  - Sau Pass #4 đã sửa ngay 3 lỗi hồi quy rõ nhất (đảo chiều nghiêng `+0.42 rad` lên-phải khớp ảnh Webb, bỏ 3 đốm khói xanh lơ lửng giả, hạ nền xanh gắt về xanh đen sâu vũ trụ và tăng nhẹ cầu nối Cột 2–3), **chưa chạy thêm Pass #5 phản biện**.
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - Chất lượng mỹ thuật **chưa đạt chuẩn 8/10** của phản biện VFX độc lập khi đặt cạnh ảnh JWST thật: khối thể tích `176×208×176` còn hơi mềm ở cận cảnh `03-inside-gap` / `04-crown-1a` / `08-pillar3-yso-tip`, Cột 3 vẫn tách mảnh so với Cột 2 từ nhiều góc nhìn (phản ánh dữ liệu STL NASA thưa bụi nền), thiếu tia sáng ion hoá `[O III]` mảnh mượt dạng sợi như ảnh Hubble/Webb, sao trẻ YSO chưa có cung xung kích Herbig-Haro sắc như phim NASA.
+  - Chưa tích hợp vào `Soi 3D` / `Du hành` trong app chính (chờ chủ dự án tự bay thử `nebula.html` và duyệt theo yêu cầu).
+  - Chưa thử trực tiếp trên điện thoại thật (cử chỉ chụm, hiệu năng WebGL2 mobile, `m16-vol-lo.bin`).
+
 ## Bàn giao ngày 02/01/2027 · Đã gộp vào `main` (`SKY-261`, `SKY-262`, `SKY-263`, `SKY-264`)
 
 Theo yêu cầu của chủ dự án ("đẩy lên main đi"), cả `feat/sky-263-nebula-soul` (`b5258c3`) và `feat/sky-264-radar-hud` (`033d706`, gồm sẵn `feat/sky-261-detail-card` + `feat/sky-262-unified-zoom`) đã được gộp sạch vào `main`.

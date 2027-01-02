@@ -891,6 +891,8 @@
   <link rel="stylesheet" href="./assets/radar-hud.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
+  <link rel="stylesheet" href="./assets/assistant-orb.css" />
+  <script src="./assets/search-orb.js"></script>
   <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/dso.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
@@ -3465,6 +3467,8 @@
           </svg>
           <span id="nav-lbl-eastern">Tử Vi</span>
         </button>
+        <!-- SKY-271: restored glowing assistant orb (ef719d6 SKY-178), tap = search, hold 400ms = voice -->
+        <button id="btn-ask" type="button" class="nav-ask" aria-haspopup="dialog" aria-expanded="false" aria-controls="search-drawer" aria-label="Tìm kiếm. Nhấn giữ để nói" title="Tìm kiếm. Nhấn giữ để nói"><span class="orb" aria-hidden="true"><i class="orb-b orb-b1"></i><i class="orb-b orb-b2"></i><i class="orb-b orb-b3"></i><i class="orb-b orb-b4"></i><i class="orb-b orb-b5"></i><i class="orb-gloss"></i></span></button>
         <button data-tab="news" type="button" aria-label="Thông báo" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/>
@@ -8477,6 +8481,7 @@
         const ids = ["search-drawer", "craft-sheet", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"];
         if (!keepDetail) ids.push("detail-sheet");
         ids.forEach((id) => { const el = $(id); if (el) el.classList.add("hidden"); });
+        if (window.SkySearchOrb && window.SkySearchOrb.onPicked) window.SkySearchOrb.onPicked();
       }
       function runSearchPick(el, fn, opts) {
         let ok = false;
@@ -8529,7 +8534,12 @@
             ok = lockOntoObject(ref) !== false;
           }
         }
-        if (ok) closeSearchOverlays({ keepDetail });
+        if (ok) {
+          if (window.SkySearchOrb && window.SkySearchOrb.recordRecent) {
+            window.SkySearchOrb.recordRecent({ id: e.id, label: (state.lang === "en" ? (e.en || e.name) : (e.vi || e.name)) || e.id });
+          }
+          closeSearchOverlays({ keepDetail });
+        }
         return ok;
       }
 
@@ -24274,6 +24284,7 @@
         if (state.starNavOn || SN.on) { snStop(); return true; }
         if (window.SkyCard && window.SkyCard.isOpen()) { hideHitCard(); return true; }
         if (shown("tonight-drawer")) { const b = $("btn-close-tonight"); if (b) b.click(); else $("tonight-drawer").classList.add("hidden"); return true; }
+        if (shown("search-drawer") && window.SkySearchOrb) { window.SkySearchOrb.close(); return true; }
         if (shown("detail-sheet")) { closeDetailSheet("esc"); return true; }
         if (shown("craft-sheet")) { closeCraftSheet(true); return true; }
         if (shown("story-lib")) { closeStoryLib("esc"); return true; }
@@ -24413,6 +24424,7 @@
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", t("navNews")); }
         if (typeof helpI18n === "function") helpI18n();
         if (voiceCtl) voiceCtl.refresh();
+        if (window.SkySearchOrb && window.SkySearchOrb.refresh) window.SkySearchOrb.refresh();
         { const zf = $("btn-zoom-fit"); if (zf) { const l = t("zoomFit"); zf.title = l; zf.setAttribute("aria-label", l); } }
         { const rt = $("btn-rocker-toggle"); if (rt) { const l = t("rockerToggle"); rt.title = l; rt.setAttribute("aria-label", l); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
@@ -25542,13 +25554,16 @@
         });
 
         // Search Drawer
-        const openSearch = () => {
+        const openSearch = (opts) => {
           const drawer = $("search-drawer");
           if (drawer) drawer.classList.remove("hidden");
           renderSearchChips();
           renderSearchResults();
           const inp = $("search-input");
-          if (inp) setTimeout(() => inp.focus(), 40);
+          if (inp) {
+            if (opts && opts.syncFocus) { try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } }
+            else setTimeout(() => inp.focus(), 40);
+          }
         };
         bindSearchSelects();
         on("btn-open-search", "click", openSearch);
@@ -25584,6 +25599,15 @@
           openPricing: () => openPricingModal(),
           snapshot: () => snapOpen(),
         });
+        if (window.SkySearchOrb && window.SkySearchOrb.init) {
+          window.SkySearchOrb.init({
+            getLang: () => state.lang,
+            getTab: () => state.activeTab,
+            switchTab,
+            openSearch,
+            voiceAsk: () => { if (voiceCtl && voiceCtl.ask) voiceCtl.ask(); },
+          });
+        }
         on("search-input", "input", (e) => {
           state.searchQuery = e.target.value;
           state.searchSimilarTargetId = ""; state.searchMore = 0;

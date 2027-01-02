@@ -1,5 +1,36 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-271-search-orb` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Nhánh này tạo từ `origin/main` (`3b6b36f`) và đã gộp sạch `origin/feat/sky-265-close-fix` (`432e19f`) + `origin/feat/sky-270-ui-hotfix` (`5f8d886`). Chỉ đẩy lên `origin/feat/sky-271-search-orb`.
+
+### `SKY-271` — Khôi phục quả cầu ánh sáng (`ef719d6`) dùng để tìm kiếm / giữ để nói
+- **Tệp mới/sửa chính:** `assets/assistant-orb.css`, `assets/search-orb.js`, `app/ui/voice-control.js`, `app/ui/help-chat.js`, `index.html` (sửa tối thiểu), `sw.js`, `assets/packs.json`, `tests/sky-271-search-orb.test.mjs`, `docs/verification/sky-271/`.
+- **Hình dáng & vị trí:**
+  - Khôi phục đúng quả cầu kính tối 5 đốm sáng màu chuyển động + ánh bóng + vòng sáng nghe từ `ef719d6:assets/assistant-orb.css` (bỏ luật ẩn từ `1024px` để hiện ở **mọi cỡ màn hình**, đường kính **`56px`**).
+  - Đặt trong `#app-bottom-nav` giữa `"Tử Vi"` và `"Thông Báo"`, giữ nguyên đủ 5 tab (`Bầu Trời · Vũ Trụ · Tử Vi · [Quả cầu] · Thông Báo · Tôi`), rãnh `68px` PC / `64px` mobile giữ khoảng hở sạch khi tab kế cạnh sáng.
+  - Ẩn `#sky-search-bar-wrap` ở mọi cỡ (`height: 0`, không còn khoảng trống thừa), giữ nguyên `#btn-open-search`, `#voice-mic-search`, `#btn-help-chat` còn `.click()` được trong DOM; cập nhật câu hướng dẫn giọng nói trong `app/ui/help-chat.js`.
+- **Hành vi (`assets/search-orb.js`):**
+  - Chạm nhanh: mở `#search-drawer` và focus đồng bộ `#search-input` ngay trong cùng cử chỉ (bật bàn phím tức thì trên điện thoại); đóng lại khi chạm lần nữa (trả về đúng tab trước nếu mở từ `Tử Vi`/`Thông Báo`/`Tôi`).
+  - Nhấn giữ `400 ms`: gọi giọng nói (vòng sáng `[data-listening]`, giữ thông báo quyền riêng tư lần đầu; trình duyệt không hỗ trợ thì mở `#search-drawer` kèm thông báo rõ `#sd-voice-note`).
+  - Kéo ngang `> 10 px` huỷ thao tác (không mở nhầm); phím `"/"` mở trên máy tính; `Esc` / Android Back đóng bảng trước; chọn kết quả từ tab khác thì tự chuyển về `Bầu Trời`, đóng bảng và lưu tối đa **5 mục vừa xem** (`skw_recent_picks_v1`).
+  - Trong `#search-drawer`: nút micro nằm trong ô nhập, `"Hỏi đáp"` là hàng riêng, lúc chưa gõ hiện gợi ý + 5 mục vừa xem, nâng `z-index: 65` để không bị `#wow-card` che, có fade đáy mềm.
+  - `aria-label` VI/EN: `"Tìm kiếm. Nhấn giữ để nói"` / `"Search. Hold to speak"`; tooltip khi rê chuột trên máy tính (`"Tìm (/) · Giữ để nói"`).
+  - Hỗ trợ đêm đỏ (cầu đỏ trầm), giảm chuyển động, ẩn ở chế độ ẩn giao diện / camera AR, tạm dừng animation khi tab bị ẩn (`visibilitychange`).
+- **Kiểm chứng trên GPU thật (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Direct3D11)`):**
+  - Cả 5 cỡ (`360×640`, `384×677`, `773×337`, `1366×768`, `1914×956`): `orbW: 56, orbH: 56, vis: true, clipped: [], overlap: false, scrollX: false`.
+  - Cả 5 tab (`sky`, `universe`, `eastern`, `news`, `settings`): `orbOk: true`.
+  - Cử chỉ thật: `afterSwipeOpen: false`, `tapOpen: {open:true, focused:true, hasMic:true, hasHelp:true, hasSug:true}`, `tapClose: {closed:true, activeTab:"news"}`, `slashOpen: true`, `escClosed: true`, `holdUnsupported: {open:true, noteVisible:true}`, `afterPick: {drawerClosed:true, tabPanelSkyVisible:true, recentCount:1}`, `immHidden: true`, `arHidden: true`, `nonEmptyFrames: 10/10`.
+- **Phản biện độc lập:** Pass #1 **`6,79/10`** (0 P0, 5 P1) → Pass #2 **`8,05/10` PASS** (0 P0, 1 P1: viền tối `3px` hơi tách quầng sáng so với `ef719d6`). Sau Pass #2 đã bỏ viền cứng `3px` (chỉ giữ rãnh `64/68px` rộng) và thêm fade đáy `#search-results-list`.
+- **Verification Gate (`AGENTS.md` §7):**
+  - `node --test tests/packs.test.mjs tests/typography.test.mjs tests/sky-271-search-orb.test.mjs`: **`35/35` qua**; `worker/test/account.test.mjs` + `mobile/subscription.test.mjs` + `sky-220` + `build-profile`: **`44/44` qua**; `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`; `cd mobile && npm test && npm run build`: **`10/10` qua**, build exit `0`.
+  - Full `tests/*.test.mjs`: toàn bộ qua trừ 2 mục đã vá ngay (`assistant-orb.css` `10.5px` → `11px`, và CRLF Windows cục bộ trên `_headers` / `assets/packs.json`).
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - Quả cầu nằm giữa `Tử Vi` và `Thông Báo` (3 tab trái / 2 tab phải) theo đúng chỉ định của chủ dự án nên không trùng tâm ngang tuyệt đối của màn hình.
+  - Trên thiết bị cảm ứng không có tooltip hover (giữ mặt cầu sạch đúng mẫu `ef719d6`), người mới cần học cử chỉ chạm / giữ lần đầu qua mục Hỏi đáp.
+  - Các chi tiết có sẵn ngoài phạm vi `SKY-271`: câu `"Tìm thấy 0 hiện tượng"` khi ô tìm trống, chữ vàng/xanh ở thẻ `Marsyas` khi bật đêm đỏ, dấu `"…"` ở thanh toạ độ trên `360px`.
+  - Chưa thử trực tiếp trên điện thoại thật (bàn phím ảo bật đồng bộ trong cùng cú chạm, nhấn giữ rung haptic, nhận giọng nói WebView Android/iOS).
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-270-ui-hotfix` (CHƯA gộp vào `main`)
 
 **Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-270-ui-hotfix`. Mỗi lỗi một commit riêng.

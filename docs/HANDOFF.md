@@ -1,5 +1,28 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-270-ui-hotfix` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-270-ui-hotfix`. Mỗi lỗi một commit riêng.
+
+### Chuỗi commit
+1. `86453d5` — **Test đỏ sẵn trên `main` (`3b6b36f`):** chạy `node tools/build-packs.mjs` để bổ sung `assets/nebula/soul.js` bị thiếu và khôi phục hash LF `d260c478,1uk` cho `assets/lab/ship/data/cfd-checks.json`. `tests/packs.test.mjs` từ `25/27` → **`27/27`**.
+2. `e8c7e09` — **LỖI 1 (thẻ hồ sơ, nhãn loại, thời gian Voyager):**
+   - `assets/radar-hud.css` & `assets/radar-hud.js`: bỏ `mask-image` vĩnh viễn làm mờ 12px mép trên khi `scrollTop = 0`; chỉ bật `.rh-scroll-top` khi đã cuộn xuống và `.rh-scroll-bot` khi còn nội dung phía dưới (`scroll` + `ResizeObserver` + `toggle`). Trả lại khoảng cách **`10px`** giữa `#det-head-actions` và `.sk-body`.
+   - `index.html`: sửa `typeMeta()` cho `Sun` → `SAO` / `STAR` và `Moon`/vệ tinh → `VỆ TINH` / `MOON` (không còn `"HÀNH TINH"`). Trong `openDetailSheet`, giữ **1 nhãn đúng loại duy nhất** (`#det-badge`), ẩn `#det-type-pill` trùng lặp (vẫn giữ DOM).
+   - `index.html` & `assets/radar-hud.js`: sửa làm tròn Voyager dưới 1 ngày sang giờ/phút: Mặt Trăng **`"1c: 1 giây • Voyager: 6 giờ"`** / **`"1c: 1 sec • Voyager: 6 hours"`** (trước là `"1 ngày"` / `"1 days"`).
+3. `05ee883` — **LỖI 2 (nút ✕ không đóng thẻ đã đổi cỡ):** thêm `:not(.hidden)` vào cả 6 bộ chọn của nhóm `"Override pc-panels.css max-width"` trong `assets/panel-drag.css` (không dùng `!important`).
+4. `e2fd289` — **LỖI 3 (chọn trong tìm kiếm mà bảng không đóng):** thêm điểm đóng chung `closeSearchOverlays(opts)` + `runSearchPick(el, fn, opts)` trong `index.html` cho mọi đường chọn (`openRegEntry`, `lockOntoObject`, nút phụ trong dòng).
+
+### Kiểm chứng thực tế (RTX 3050 D3D11, `ERRORS: 0`)
+- **Trước sửa (`docs/verification/sky-270/before-*.png`):** `Moon` hiện `"HÀNH TINH"` + `"Vệ tinh Tự nhiên"`, `"Voyager: 1 ngày"`, `gapPx: 0`, mờ mép trên tại `scrollTop: 0`; Bug 2 tái hiện thật (`#detail-sheet.hidden[data-pd-sized="1"]` chặn pointer click).
+- **Sau sửa (`docs/verification/sky-270/after-*.png`):**
+  - Bug 1: `Moon` → `"Vệ tinh Tự nhiên"` + `"Voyager: 6 giờ"` (`EN`: `"Natural Moon"` + `"Voyager: 6 hours"`); `Sun` → `"Sao Lùn Vàng"` + `"Voyager: 102 ngày"`; `Betelgeuse` → `"Siêu Khổng Lồ Đỏ"`; `M16` → `"Tinh Vân Phát Xạ / Hành Tinh"`; `typePillVis: false`; `gapPx: 10`; chu trình cuộn: `scrollTop=0` (`top:false, bot:true`) → `scrollTop=180` (`top:true, bot:true`) → `scrollTop=0` (`top:false, bot:true`).
+  - Bug 2 (chuột thật ✕ & `Esc`): `default`, `resized`, `expanded`, `reloaded` đều **`wX: 0, wEsc: 0`**.
+  - Bug 3 (`SgrA* → orbit3d`): chọn `M16`, `M31`, `Betelgeuse`, `Mars` đều **`drawerW: 0, detHidden: true`**.
+  - Đã kiểm ở `1871×897`, `1366×768`, `773×337`, `384×677`, thẻ hẹp **`320px`**, VI/EN, đêm đỏ.
+- **Verification Gate (`AGENTS.md` §7):** `worker` **`24/24`**, `mobile/subscription` **`10/10`**, `tests/*.test.mjs` **`1.118/1.118`**, `lint ok`, `check_location OK`, `build-site` exit `0`, `mobile` **`10/10`** + build exit `0`.
+- **Ngoài phạm vi hotfix (giữ nguyên do "Không thiết kế lại"):** ở ảnh `after-1366x768-bug3-sgra-to-m16.png` trên `main` gốc còn tồn tại chồng chéo `#orb-hint`/`#toast`/`#orbit-controls` (đã xử lý riêng trong `feat/sky-268-search-pick`). Chưa thử trên điện thoại vật lý.
+
 ## Bàn giao ngày 02/01/2027 · Đã gộp vào `main` (`SKY-261`, `SKY-262`, `SKY-263`, `SKY-264`)
 
 Theo yêu cầu của chủ dự án ("đẩy lên main đi"), cả `feat/sky-263-nebula-soul` (`b5258c3`) và `feat/sky-264-radar-hud` (`033d706`, gồm sẵn `feat/sky-261-detail-card` + `feat/sky-262-unified-zoom`) đã được gộp sạch vào `main`.

@@ -385,10 +385,24 @@ body.rh-explain-open #ck-hint {
   }
 }
 
-/* Smooth scroll-edge fade cue on #detail-sheet body */
+/* SKY-270: Restore gap between #det-head-actions and body; only fade edges that actually have scrolled/hidden content */
+#detail-sheet .sk-head + #det-head-actions { margin-top: 6px; }
+#detail-sheet #det-head-actions + .sk-body { margin-top: 10px; }
 #detail-sheet .sk-body {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#detail-sheet .sk-body.rh-scroll-top:not(.rh-scroll-bot) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 100%);
+}
+#detail-sheet .sk-body.rh-scroll-bot:not(.rh-scroll-top) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 16px), transparent 100%);
+}
+#detail-sheet .sk-body.rh-scroll-top.rh-scroll-bot {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 16px), transparent 100%);
 }
 
 /* ---------- 2. Full Profile Collapsible 2-Column Sections (#detail-sheet) ---------- */

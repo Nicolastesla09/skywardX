@@ -963,8 +963,8 @@
     if (Math.max(...bx) < 0 || Math.min(...bx) > cw || Math.max(...by) < 0 || Math.min(...by) > chv) return true;
     const isLocked = Boolean(opts && opts.isLocked);
     const zoomBoost = Math.max(0, Math.min(1, (opts && opts.zoomBoost) || 0));
-    let alpha = below && !isLocked ? 0.18 : (0.30 + 0.06 * zoomBoost);
-    if (isLocked) alpha = 0.45;
+    let alpha = below && !isLocked ? 0.04 : (0.07 + 0.04 * zoomBoost);
+    if (isLocked) alpha = 0.68;
     if (opts && opts.spot) alpha = 0.78;
     if (opts && opts.ghost) alpha *= 0.45;
     alpha *= Math.min(1, span / 40);
@@ -1066,15 +1066,15 @@
     const isLocked = Boolean(opts && opts.isLocked);
     const below = Boolean(p0.below);
     const zoomBoost = Math.max(0, Math.min(1, (opts && opts.zoomBoost) || 0));
-    let alpha = below && !isLocked ? 0.24 : (0.58 + zoomBoost * 0.18);
-    if (isLocked) alpha = 0.92;
+    let alpha = below && !isLocked ? 0.04 : (0.09 + zoomBoost * 0.05);
+    if (isLocked) alpha = 0.90;
     if (opts && opts.spot) alpha = 0.95;
     if (opts && opts.ghost) alpha *= 0.45;
 
     const sprite = getSprite(con.id);
     if (!sprite) return;
     ctx.save();
-    ctx.globalAlpha = Math.max(0.12, Math.min(0.95, alpha)) * ((opts && opts.alphaMul != null) ? opts.alphaMul : 1);
+    ctx.globalAlpha = Math.max(0.03, Math.min(0.95, alpha)) * ((opts && opts.alphaMul != null) ? opts.alphaMul : 1);
     ctx.transform(a, b, c, d, e, f);
     ctx.drawImage(sprite, 0, 0, SPRITE_SIZE, SPRITE_SIZE);
     ctx.restore();

@@ -886,6 +886,7 @@
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/ar-camera.css" />
+  <link rel="stylesheet" href="./assets/sky-readability.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
@@ -1753,9 +1754,9 @@
 
             <!-- Bottom Quick-Lock Bar: 2 chips + More (SKY-202: Role-play moved into More) -->
             <div id="sky-quick-bar" class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1 overflow-x-auto no-scrollbar z-10">
-              <button id="btn-chip-tonight" type="button" class="shrink-0 px-2 py-1 rounded-full bg-gold/25 border border-gold text-[12px] font-bold text-gold backdrop-blur-md">🌙 Đêm nay</button>
-              <button id="btn-chip-ar" type="button" class="shrink-0 px-2 py-1 rounded-full bg-jade/20 border border-jade text-[12px] font-bold text-jade backdrop-blur-md">📷 Camera</button>
-              <button id="btn-chip-more" type="button" aria-expanded="false" aria-controls="chip-more" class="shrink-0 px-2 py-1 rounded-full bg-surface/80 border border-[rgba(244,240,232,0.25)] text-[12px] font-bold text-ivory backdrop-blur-md">✨ Thêm</button>
+              <button id="btn-chip-tonight" type="button" class="shrink-0 px-2 py-1 rounded-full bg-gold/25 border border-gold text-[14px] font-bold text-white backdrop-blur-md">Đêm nay</button>
+              <button id="btn-chip-ar" type="button" class="shrink-0 px-2 py-1 rounded-full bg-jade/20 border border-jade text-[14px] font-bold text-white backdrop-blur-md">Camera</button>
+              <button id="btn-chip-more" type="button" aria-expanded="false" aria-controls="chip-more" class="shrink-0 px-2 py-1 rounded-full bg-surface/80 border border-[rgba(244,240,232,0.25)] text-[14px] font-bold text-white backdrop-blur-md">Thêm</button>
             </div>
 
             <!-- SKY-068: the less-used chips, one tap away -->
@@ -3611,6 +3612,7 @@
   <script src="./assets/nebula/list.js"></script>
   <script src="./assets/nebula/volumetric.mjs"></script>
   <script src="./assets/ar-camera.js"></script>
+  <script src="./assets/sky-readability.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
   <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
@@ -4186,10 +4188,10 @@
           lifeUniverse: "Vũ trụ", lifeSun: "Mặt Trời", lifeEarth: "Trái Đất", lifeCollide: "Ngân Hà và Andromeda", lifeStar: "Một ngôi sao",
           helpBtn: "Hỏi đáp",
           helpTitle: "Hỏi đáp — cách dùng app",
-          chipTonight: "🌙 Đêm nay",
-          chipCamera: "📷 Camera",
+          chipTonight: "Đêm nay",
+          chipCamera: "Camera",
           chipRoleplay: "🎭 Nhập vai",
-          chipMore: "✨ Thêm",
+          chipMore: "Thêm",
           rockerToggle: "Công cụ bầu trời",
           splashBy: "by LSN",
           langMenuAria: "Chọn ngôn ngữ",
@@ -4759,10 +4761,10 @@
           lifeUniverse: "The universe", lifeSun: "The Sun", lifeEarth: "The Earth", lifeCollide: "Milky Way and Andromeda", lifeStar: "One star",
           helpBtn: "Help",
           helpTitle: "Help — how to use the app",
-          chipTonight: "🌙 Tonight",
-          chipCamera: "📷 Camera",
+          chipTonight: "Tonight",
+          chipCamera: "Camera",
           chipRoleplay: "🎭 Role-play",
-          chipMore: "✨ More",
+          chipMore: "More",
           rockerToggle: "Sky tools",
           splashBy: "by LSN",
           langMenuAria: "Choose language",
@@ -15320,11 +15322,11 @@
               ctx.fill();
               ctx.stroke();
             }
-            /* SKY-083: a dark outline under every sky label, so it reads over the bright, gold-brown Milky Way */
+            /* SKY-083 / SKY-260: crisp dark outline under every sky label, readable even over the brightest Milky Way core */
             ctx.lineJoin = "round"; ctx.miterLimit = 2;
-            ctx.lineWidth = item.pillBg ? 2 : 3.2;
-            ctx.strokeStyle = "rgba(4, 6, 11, 0.88)";
-            if (!item.pillBg) { ctx.shadowColor = "rgba(4, 6, 11, 0.9)"; ctx.shadowBlur = 4; }
+            ctx.lineWidth = item.pillBg ? 2.5 : 4.2;
+            ctx.strokeStyle = "rgba(4, 6, 11, 0.96)";
+            if (!item.pillBg) { ctx.shadowColor = "rgba(4, 6, 11, 0.98)"; ctx.shadowBlur = 5; }
             ctx.strokeText(item.text, chosen.cx, chosen.cy);
             ctx.shadowBlur = 0;
             ctx.fillStyle = labelInk(item.color);

@@ -1,0 +1,179 @@
+/* SKY-260: High-readability floating sky controls, bottom edge scrim, and unified dark >=85% glass style.
+   Preserves red night vision (.night-vision), accent theme colors, Basic/Pro modes, and AR camera full-screen. */
+
+/* Soft bottom gradient scrim so lower controls & star names read cleanly over bright Milky Way / horizon */
+#sky-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 112px;
+  background: linear-gradient(to top, rgba(4, 6, 11, 0.72) 0%, rgba(4, 6, 11, 0.28) 54%, rgba(4, 6, 11, 0) 100%);
+  pointer-events: none;
+  z-index: 4;
+}
+.phone-shell.ar-full #sky-stage::after,
+.phone-shell.ceiling-mode #sky-stage::after {
+  display: none !important;
+}
+
+/* Primary bottom quick chips (#btn-chip-tonight, #btn-chip-ar, #btn-chip-more):
+   dark >=85% backing, crisp white 14px text, 44px height, line SVG icons */
+#sky-quick-bar {
+  gap: 6px !important;
+  z-index: 12;
+}
+#sky-quick-bar > button,
+#btn-chip-tonight,
+#btn-chip-ar,
+#btn-chip-more {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  background: rgba(8, 11, 18, 0.88) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #FFFFFF !important;
+  font: 600 14px/1 "Be Vietnam Pro", system-ui, sans-serif !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  white-space: nowrap !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease !important;
+}
+#btn-chip-tonight {
+  border: 1.5px solid rgba(223, 188, 114, 0.82) !important;
+}
+#btn-chip-ar {
+  border: 1.5px solid rgba(74, 194, 154, 0.82) !important;
+}
+#btn-chip-more {
+  border: 1.5px solid rgba(244, 240, 232, 0.38) !important;
+}
+#sky-quick-bar > button:hover {
+  background: rgba(18, 23, 34, 0.94) !important;
+}
+#sky-quick-bar > button:active {
+  transform: scale(0.96);
+}
+#sky-quick-bar > button:focus-visible {
+  outline: 2px solid #DFBC72;
+  outline-offset: 2px;
+}
+#sky-quick-bar > button svg.sk-chip-ic {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  display: block;
+}
+#btn-chip-tonight svg.sk-chip-ic { color: #F0CF82; }
+#btn-chip-ar svg.sk-chip-ic { color: #6ADBB5; }
+#btn-chip-more svg.sk-chip-ic { color: #E8E4DC; }
+
+/* Keep all 3 chips comfortably inside 384px phone width without horizontal scroll or clipping */
+@media (max-width: 400px) {
+  #sky-quick-bar {
+    gap: 6px !important;
+  }
+  #sky-quick-bar > button,
+  #btn-chip-tonight,
+  #btn-chip-ar,
+  #btn-chip-more {
+    padding: 0 11px !important;
+    font-size: 14px !important;
+    gap: 5px !important;
+  }
+}
+@media (max-width: 360px) {
+  #sky-quick-bar > button,
+  #btn-chip-tonight,
+  #btn-chip-ar,
+  #btn-chip-more {
+    padding: 0 9px !important;
+    font-size: 13px !important;
+    gap: 4px !important;
+  }
+}
+
+/* Unified dark >=85% backing on other floating sky buttons/pills */
+.glass-hud,
+#hud-status-pill,
+#btn-sky-location,
+#btn-mode-pick,
+#btn-fs-search,
+#spot-chip,
+#sky-right-rail > button:not(.voice-mic),
+#sky-rail-scroll button,
+#sky-compass-bar,
+#sky-zoom-rocker,
+#sky-dome-compass,
+#chip-more > button,
+#btn-immersive-show,
+#btn-immersive-labels,
+#guide-offer {
+  background: rgba(8, 11, 18, 0.88) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+#hud-status-pill {
+  color: #F4F0E8 !important;
+  border-color: rgba(244, 240, 232, 0.24) !important;
+}
+#btn-sky-location {
+  color: #8BE6C6 !important;
+  border-color: rgba(74, 194, 154, 0.56) !important;
+}
+#btn-mode-pick {
+  color: #FFFFFF !important;
+  border-color: rgba(244, 240, 232, 0.28) !important;
+}
+#sky-right-rail > button:not(.voice-mic) {
+  color: #F4F0E8 !important;
+  border-color: rgba(244, 240, 232, 0.24) !important;
+}
+#chip-more > button {
+  color: #F4F0E8 !important;
+  min-height: 40px;
+}
+
+/* Red night-vision parity: keep floating controls low-luminance crimson */
+html.night-vision #sky-stage::after,
+.phone-shell.night-vision #sky-stage::after {
+  background: linear-gradient(to top, rgba(14, 2, 2, 0.82) 0%, rgba(14, 2, 2, 0.34) 55%, rgba(14, 2, 2, 0) 100%) !important;
+}
+html.night-vision #sky-quick-bar > button,
+.phone-shell.night-vision #sky-quick-bar > button,
+html.night-vision .glass-hud,
+.phone-shell.night-vision .glass-hud,
+html.night-vision #hud-status-pill,
+.phone-shell.night-vision #hud-status-pill,
+html.night-vision #btn-sky-location,
+.phone-shell.night-vision #btn-sky-location,
+html.night-vision #btn-mode-pick,
+.phone-shell.night-vision #btn-mode-pick,
+html.night-vision #sky-right-rail > button:not(.voice-mic),
+.phone-shell.night-vision #sky-right-rail > button:not(.voice-mic),
+html.night-vision #chip-more > button,
+.phone-shell.night-vision #chip-more > button,
+html.night-vision #guide-offer,
+.phone-shell.night-vision #guide-offer {
+  background: rgba(18, 3, 3, 0.90) !important;
+  border-color: rgba(196, 48, 38, 0.62) !important;
+  color: #f08a7c !important;
+}
+html.night-vision #sky-quick-bar > button svg.sk-chip-ic,
+.phone-shell.night-vision #sky-quick-bar > button svg.sk-chip-ic {
+  color: #e06a5c !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sky-quick-bar > button {
+    transition: none !important;
+  }
+}

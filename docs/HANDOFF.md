@@ -1,5 +1,34 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-260-readability` (CHƯA gộp vào `main`)
+
+**Luật Git:** Không push, không merge vào `main` (`origin/main` giữ nguyên tại `e1e2219`). Chỉ đẩy lên `origin/feat/sky-260-readability`.
+
+### `SKY-260` — Bầu trời dễ nhìn
+- **Tệp mới/sửa chính:** `assets/sky-readability.css`, `assets/sky-readability.js`, `assets/sky-webgl.js`, `assets/constellation-art.js`, `index.html`, `sw.js`, `tests/sky-260-readability.test.mjs`, `docs/verification/sky-260/`.
+- **Nội dung thay đổi:**
+  1. Nút `"Đêm nay"`, `"Camera"`, `"Thêm"` (`#sky-quick-bar`): nền tối `rgba(8, 11, 18, 0.88)` (≥ 85%), chữ trắng `14px`, cao `44px`, thay toàn bộ emoji (`🌙`, `📷`, `✨`) bằng icon SVG nét hình học (`1.9px`, giữ nguyên VI/EN qua `MutationObserver` khi đổi ngôn ngữ). Đồng bộ nền tối `0.88` cho các nút/thanh nổi khác (`#hud-status-pill`, `#btn-sky-location`, `#btn-mode-pick`, `#sky-right-rail`, `#sky-zoom-rocker`, `#sky-compass-bar`, `#sky-dome-compass`, `#chip-more`, `#guide-offer`). Thêm dải tối mờ nhẹ `#sky-stage::after` (`112px`, tự ẩn trong chế độ camera `.ar-full`).
+  2. Dải Ngân Hà (`assets/sky-webgl.js` — `SKY_FRAG`): nén vùng sáng giữ nguyên sắc độ (`mwKnee = 0.20`, `mwCeil = 0.44`) dùng chung cho mọi chế độ bầu trời, mọi mức thu phóng và mọi giờ; giữ nguyên vân bụi tối và sao mờ.
+  3. Hình vẽ chòm sao (`assets/constellation-art.js`): mặc định rất mờ (`0.07 + 0.04*zoom` cho ảnh WebP, `0.09 + 0.05*zoom` cho vector; dưới chân trời `0.04`), sáng rõ khi chọn (`0.68` WebP / `0.90` vector).
+  4. Nhãn thiên thể (`index.html` — `flushLabelQueue`): tăng viền tối `lineWidth = item.pillBg ? 2.5 : 4.2`, `strokeStyle = rgba(4,6,11,0.96)`, bóng `rgba(4,6,11,0.98)` để đọc rõ ngay trên nền Ngân Hà sáng nhất.
+  5. Giữ nguyên chế độ đêm đỏ `.night-vision` (tông đỏ trầm `rgba(18,3,3,0.90)`), màu chủ đạo và chế độ Basic/Pro.
+- **Đo điểm ảnh thực tế trên RTX 3050 (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002584) Direct3D11 vs_5_0 ps_5_0, D3D11)`, `ERRORS: 0`):**
+  - `384×677` (nhìn thẳng tâm Ngân Hà): vùng trắng xoá `>=242` **`9,644% → 0,176%`** (`p95: 254,8 → 125,3`); tương phản nút: `Tonight` **`5,02 → 19,68:1`**, `Camera` **`4,95 → 19,57:1`**, `More` **`14,85 → 19,19:1`**, `Location` **`8,17 → 13,09:1`**.
+  - `773×337`: `blown>=242` **`0,414% → 0,107%`**; nút **`12,99–20,49:1`**.
+  - `1366×768`: `blown>=242` **`7,934% → 0,052%`**; nút **`12,18–19,68:1`**.
+  - `1366×768` zoom sâu `fov=26°` thẳng vào tâm Ngân Hà: `blown>=242` **`16,425% → 0,071%`** (`p95: 255 → 117,2`); `Tonight` **`3,97 → 19,32:1`**, `Camera` **`3,17 → 19,18:1`**, `Location` **`4,20 → 12,14:1`**.
+  - `1871×897`: `blown>=242` **`7,397% → 0,029%`**; nút **`12,49–19,68:1`**.
+- **Verification Gate (`AGENTS.md` §7):**
+  - Targeted tests (`worker`, `mobile/subscription`, `sky-260`, `sky-259`, `sky-255`, `sky-257`, `ar-fov`, `my-sky-export`): **58/58 qua** (`exit 0`).
+  - `node --test tests/*.test.mjs`: **1.108/1.110 qua** (2 lỗi duy nhất là CRLF Windows cục bộ trên `tests/packs.test.mjs`).
+  - `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+  - `cd mobile && npm test && npm run build`: **10/10 qua**, build exit `0`.
+- **Chỗ còn yếu & chưa kiểm tra được:**
+  - Ở `773×337` (điện thoại ngang thấp), `.phone-shell` vẫn bị bó `max-width: 430px` từ CSS cũ nên khung bầu trời rất thấp (`~100px`), khiến dải gợi ý `#guide-offer` che mất hàng nút nhanh ở đáy.
+  - Ở mức zoom cực sâu (`fov=26°`), trần nén `mwCeil = 0.44` loại sạch mảng trắng xoá nhưng làm vùng lõi bụi dày hơi xám lì (có thể thêm micro-contrast nhẹ ở bản sau nếu chủ dự án thích lõi tương phản gắt hơn).
+  - Các nút trong `#chip-more` (khi bấm mở menu `Thêm`) vẫn còn emoji cũ (`🎭`, `🧭`, `⚛`, `📖`, `🖼`, `🌍`, `🌌`).
+  - Chưa đo trực tiếp trên điện thoại thật ngoài trời ban đêm.
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-259-camera` (CHƯA gộp vào `main`)
 
 **Luật Git:** Không push, không merge vào `main` (`origin/main` giữ nguyên tại `aec803c`). Chỉ đẩy lên `origin/feat/sky-259-camera`.

@@ -267,6 +267,17 @@
         vec3 tex = texture2D(uMilkyWayMap, vec2(u, v)).rgb;
         tex = pow(tex, vec3(uGamma));
         mwCol = tex * uExposure * uCosmicTint;
+        // SKY-260: Soft luminance-preserving highlight compression so the Galactic Center
+        // never blows out to flat white at any zoom/hour while preserving dust lanes and faint stars.
+        float mwLum = dot(mwCol, vec3(0.2126, 0.7152, 0.0722));
+        if (mwLum > 0.0) {
+          float mwKnee = 0.20;
+          float mwCeil = 0.44;
+          float mwComp = mwLum <= mwKnee
+            ? mwLum
+            : mwKnee + (mwCeil - mwKnee) * (1.0 - exp(-(mwLum - mwKnee) / 0.26));
+          mwCol *= (mwComp / mwLum);
+        }
       }
 
       if (uSpecOn > 0.5 && (uSpecEnergy < -0.7 || uSpecEnergy > 0.7)) {

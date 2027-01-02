@@ -893,6 +893,8 @@
   <link rel="stylesheet" href="./assets/one-space.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
+  <link rel="stylesheet" href="./assets/assistant-orb.css" />
+  <script src="./assets/search-orb.js"></script>
   <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/dso.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
@@ -3468,6 +3470,8 @@
           </svg>
           <span id="nav-lbl-eastern">Tử Vi</span>
         </button>
+        <!-- SKY-271: restored glowing assistant orb (ef719d6 SKY-178), tap = search, hold 400ms = voice -->
+        <button id="btn-ask" type="button" class="nav-ask" aria-haspopup="dialog" aria-expanded="false" aria-controls="search-drawer" aria-label="Tìm kiếm. Nhấn giữ để nói" title="Tìm kiếm. Nhấn giữ để nói"><span class="orb" aria-hidden="true"><i class="orb-b orb-b1"></i><i class="orb-b orb-b2"></i><i class="orb-b orb-b3"></i><i class="orb-b orb-b4"></i><i class="orb-b orb-b5"></i><i class="orb-gloss"></i></span></button>
         <button data-tab="news" type="button" aria-label="Thông báo" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/>
@@ -7504,9 +7508,17 @@
         }
         // Voyager 1 ~ 17 km/s => ~17,635 years per light-year
         const voyagerYrs = ly * 17635;
+        const voyagerHours = voyagerYrs * 365.25 * 24;
         let vStr;
-        if (voyagerYrs < 1) vStr = `${Math.max(1, Math.round(voyagerYrs * 365))} ${isEn ? "days" : "ngày"}`;
-        else if (voyagerYrs >= 1e9) vStr = `${(voyagerYrs / 1e9).toFixed(1).replace(/\.0$/, "")} ${isEn ? "billion yr" : "tỷ năm"}`;
+        if (voyagerHours < 1) {
+          vStr = `${Math.max(1, Math.round(voyagerHours * 60))} ${isEn ? "min" : "phút"}`;
+        } else if (voyagerHours < 24) {
+          const hrs = Math.max(1, Math.round(voyagerHours));
+          vStr = `${hrs} ${isEn ? (hrs === 1 ? "hour" : "hours") : "giờ"}`;
+        } else if (voyagerYrs < 1) {
+          const days = Math.max(1, Math.round(voyagerYrs * 365.25));
+          vStr = `${days} ${isEn ? (days === 1 ? "day" : "days") : "ngày"}`;
+        } else if (voyagerYrs >= 1e9) vStr = `${(voyagerYrs / 1e9).toFixed(1).replace(/\.0$/, "")} ${isEn ? "billion yr" : "tỷ năm"}`;
         else if (voyagerYrs >= 1e6) vStr = `${(voyagerYrs / 1e6).toFixed(1).replace(/\.0$/, "")} ${isEn ? "million yr" : "triệu năm"}`;
         else vStr = `${Math.round(voyagerYrs).toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
         return `1c: ${atC} • Voyager: ${vStr}`;
@@ -8489,32 +8501,72 @@
         state.slewingTo = { az: hor.az, alt: hor.alt, fov: 56, globeZoom: 1.15 };
         syncZoomRockerPosition();
       }
+      /* SKY-270: Single shared overlay closer for ALL search pick paths */
+      function closeSearchOverlays(opts) {
+        const keepDetail = !!(opts && opts.keepDetail);
+        const ids = ["search-drawer", "craft-sheet", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"];
+        if (!keepDetail) ids.push("detail-sheet");
+        ids.forEach((id) => { const el = $(id); if (el) el.classList.add("hidden"); });
+        if (window.SkySearchOrb && window.SkySearchOrb.onPicked) window.SkySearchOrb.onPicked();
+      }
+      function runSearchPick(el, fn, opts) {
+        let ok = false;
+        try {
+          ok = fn() !== false;
+        } catch (err) {
+          ok = false;
+          showToast(state.lang === "en" ? `Could not open: ${err && err.message || "error"}` : `Không mở được: ${err && err.message || "lỗi"}`);
+          return false;
+        }
+        if (!ok) return false;
+        closeSearchOverlays(opts);
+        return true;
+      }
+
       /* one entry point for search results. how: "primary" | "sys" | "orbit" | "uni" | "sky" */
       function openRegEntry(e, how) {
         if (!e) return false;
         how = how || "primary";
-        const hide = (id) => { const el = $(id); if (el) el.classList.add("hidden"); };
         const ref = regRefOf(e);
-        if (how === "sys") { hide("search-drawer"); openSystemView({ select: e.id, focus: true, level: "solar" }); return true; }
-        if (how === "orbit") { hide("search-drawer"); hide("detail-sheet"); openPlanetOrbitMode(e.id); return true; }
-        if (how === "uni") { if (!e.uni) return false; hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
-        if (e.kind === "meteor") { openMeteorEntry(e); return true; }
-        const skyable = regNum(e.ra) && regNum(e.dec);
-        if (how === "primary" && ref.exoGen != null) {   // SKY-238
-          if (state.skyMode === "dome2d" || state.skyMode === "globe3d") lockOntoObject(ref);
-          hide("search-drawer"); openDetailSheet(ref); return true;
+        if (!ref) return false;
+        let ok = false;
+        let keepDetail = false;
+        if (how === "sys") { openSystemView({ select: e.id, focus: true, level: "solar" }); ok = true; }
+        else if (how === "orbit") { openPlanetOrbitMode(e.id); ok = true; }
+        else if (how === "uni") { ok = !!(e.uni && openUniEntry(e.uni.level, e.uni.id)); }
+        else if (e.kind === "meteor") { openMeteorEntry(e); ok = true; }
+        else {
+          const skyable = regNum(e.ra) && regNum(e.dec);
+          if (how === "primary" && ref.exoGen != null) {   // SKY-238
+            if (state.skyMode === "dome2d" || state.skyMode === "globe3d") lockOntoObject(ref);
+            openDetailSheet(ref);
+            keepDetail = true;
+            ok = true;
+          } else if (how === "sky") {
+            if (!skyable) return false;
+            ref.hasPos = true;
+            ok = lockOntoObject(ref) !== false;
+          } else if (e.route === "uni" && e.uni) {
+            ok = !!openUniEntry(e.uni.level, e.uni.id);
+          } else if (ref.regOnly) {        // a star known only to the cosmic map / near-motion list: system view selects it there, the sky locks it
+            if (state.skyMode === "system3d" && e.uni) ok = !!openUniEntry(e.uni.level, e.uni.id);
+            else if (!skyable) return false;
+            else { ref.hasPos = true; ok = lockOntoObject(ref) !== false; }
+          } else if (ref.ourGalaxy) {
+            openDetailSheet(ref);
+            keepDetail = true;
+            ok = true;
+          } else {
+            ok = lockOntoObject(ref) !== false;
+          }
         }
-        if (how === "sky") { if (!skyable) return false; ref.hasPos = true; lockOntoObject(ref); return true; }
-        // primary route by kind
-        if (e.route === "uni" && e.uni) { hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
-        if (ref.regOnly) {        // a star known only to the cosmic map / near-motion list: system view selects it there, the sky locks it
-          if (state.skyMode === "system3d" && e.uni) { hide("search-drawer"); return openUniEntry(e.uni.level, e.uni.id); }
-          if (!skyable) return false;
-          ref.hasPos = true; lockOntoObject(ref); return true;
+        if (ok) {
+          if (window.SkySearchOrb && window.SkySearchOrb.recordRecent) {
+            window.SkySearchOrb.recordRecent({ id: e.id, label: (state.lang === "en" ? (e.en || e.name) : (e.vi || e.name)) || e.id });
+          }
+          closeSearchOverlays({ keepDetail });
         }
-        if (ref.ourGalaxy) { hide("search-drawer"); openDetailSheet(ref); return true; }
-        lockOntoObject(ref);
-        return true;
+        return ok;
       }
 
       /* =================================================================
@@ -10127,6 +10179,8 @@
       };
       function typeMeta(tp, item) {
         const isEn = state.lang === "en";
+        if (item && (item.id === "Sun" || item.kind === "sun")) return { icon: "☀️", label: isEn ? "STAR" : "SAO", cls: "text-gold bg-gold/15" };
+        if (tp === "moon" || (item && (item.id === "Moon" || item.kind === "moon" || item.isMoon))) return { icon: "☾", label: isEn ? "MOON" : "VỆ TINH", cls: "text-ivory bg-elevated" };
         const rk = item && (item.regKind || (item.dwarf ? "dwarf" : (item.nearby ? "nm" : "")));
         if (rk && REG_KIND_META[rk]) { const m = REG_KIND_META[rk]; return { icon: m[0], label: isEn ? m[2] : m[1], cls: "text-ivory bg-elevated" }; }
         switch (tp) {
@@ -10544,14 +10598,14 @@
           card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); go(e); } });
         });
         listEl.querySelectorAll("[data-sys-open]").forEach((card) => {
-          const go = () => openSystemView({ level: "solar" });
+          const go = () => runSearchPick(card, () => { openSystemView({ level: "solar" }); return true; });
           card.addEventListener("click", go);
           card.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
           });
         });
         listEl.querySelectorAll("[data-sys-show-id]").forEach((btn) => {
-          const go = (e) => { e.stopPropagation(); openSystemView({ select: btn.dataset.sysShowId, focus: true, level: "solar" }); };
+          const go = (e) => { e.stopPropagation(); runSearchPick(btn, () => { openSystemView({ select: btn.dataset.sysShowId, focus: true, level: "solar" }); return true; }); };
           btn.addEventListener("click", go);
           btn.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); }
@@ -10559,15 +10613,15 @@
         });
 
         listEl.querySelectorAll("[data-orbit-id]").forEach((btn) => {
-          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.orbitId); if (en) openRegEntry(en, "orbit"); });
+          btn.addEventListener("click", (e) => { e.stopPropagation(); runSearchPick(btn, () => { const en = regEntryFor(btn.dataset.orbitId); return en ? openRegEntry(en, "orbit") : false; }); });
           btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
         });
         listEl.querySelectorAll("[data-uni-id]").forEach((btn) => {
-          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.uniId); if (en) openRegEntry(en, "uni"); });
+          btn.addEventListener("click", (e) => { e.stopPropagation(); runSearchPick(btn, () => { const en = regEntryFor(btn.dataset.uniId); return en ? openRegEntry(en, "uni") : false; }); });
           btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
         });
         listEl.querySelectorAll("[data-sky-id]").forEach((btn) => {
-          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.skyId); if (en) openRegEntry(en, "sky"); });
+          btn.addEventListener("click", (e) => { e.stopPropagation(); runSearchPick(btn, () => { const en = regEntryFor(btn.dataset.skyId); return en ? openRegEntry(en, "sky") : false; }); });
           btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
         });
         listEl.querySelectorAll("[data-story-id]").forEach((btn) => {
@@ -10597,15 +10651,16 @@
 
         listEl.querySelectorAll("[data-pick-id]").forEach((card) => {
           const activate = () => {
-            const en = regEntryFor(card.dataset.pickId);
-            if (en) { openRegEntry(en, "primary"); return; }
-            const picked = getCat().find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
-            if (picked && picked.ourGalaxy) {
-              const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
-              openDetailSheet(picked);
-              return;
-            }
-            if (picked) lockOntoObject(picked);
+            runSearchPick(card, () => {
+              const en = regEntryFor(card.dataset.pickId);
+              if (en) return openRegEntry(en, "primary");
+              const picked = getCat().find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
+              if (picked && picked.ourGalaxy) {
+                openDetailSheet(picked);
+                return true;
+              }
+              return picked ? lockOntoObject(picked) !== false : false;
+            });
           };
           card.addEventListener("click", activate);
           card.addEventListener("keydown", (e) => {
@@ -11297,12 +11352,14 @@
           return;
         }
         if (state.skyMode === "cockpit3d") {
+          closeSearchOverlays();
           startCockpitFlightTo(obj.id);
-          return;
+          return true;
         }
         if (state.skyMode === "orbit3d") {
+          closeSearchOverlays();
           openPlanetOrbitMode(obj.id);
-          return;
+          return true;
         }
         if (state.skyMode === "system3d") setSkyMode("dome2d");
         spotSet(obj);
@@ -12741,12 +12798,14 @@
         const real = !!(ASTRO_PROFILES[obj.id] || obj.type === "exoplanet" || obj.shutdownVi);
         const DASH = "—";
 
-        setTxt("det-badge", tm.label);
         const tpPill = $("det-type-pill");
-        if (tpPill && ap) {
-          tpPill.textContent = isEn ? ap.starTypeEn : ap.starTypeVi;
-          tpPill.style.color = ap.typeColor || "#DFBC72";
-          tpPill.style.borderColor = ap.typeColor || "rgba(223,188,114,0.4)";
+        const specificType = ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : "";
+        setTxt("det-badge", specificType || tm.label);
+        if (tpPill) {
+          tpPill.textContent = specificType || tm.label;
+          tpPill.style.color = (ap && ap.typeColor) || "#DFBC72";
+          tpPill.style.borderColor = (ap && ap.typeColor) || "rgba(223,188,114,0.4)";
+          tpPill.hidden = true;   // SKY-270: keep ONE accurate type label in #det-badge, drop duplicate pill
         }
 
         if (window.SkyDsoGallery) window.SkyDsoGallery.detail(obj);   // SKY-131
@@ -13105,7 +13164,9 @@
           setHtml("det-cat-list", rows.join(""));
           setTxt("det-cat-credit", obj.catCredit ? obj.catCredit[isEn ? "en" : "vi"] : t(isDso ? "catCreditDso" : "catCreditStar"));
           const pill = $("det-type-pill");
-          if (pill) pill.textContent = isDso ? (isEn ? obj.subEn : obj.subVi) : (isEn ? "Star" : "Sao");
+          const catTypeTxt = isDso ? (isEn ? obj.subEn : obj.subVi) : (isEn ? "Star" : "Sao");
+          if (pill) { pill.textContent = catTypeTxt; pill.hidden = true; }
+          if (catTypeTxt) setTxt("det-badge", catTypeTxt);
           setTxt("det-dist", distTxt);
           const hasD = Number.isFinite(obj.distLy) && obj.distLy > 0;
           setTxt("det-lookback", hasD ? formatLookbackTime(obj.distLy, lang) : "—");
@@ -24333,6 +24394,7 @@
         if (state.starNavOn || SN.on) { snStop(); return true; }
         if (window.SkyCard && window.SkyCard.isOpen()) { hideHitCard(); return true; }
         if (shown("tonight-drawer")) { const b = $("btn-close-tonight"); if (b) b.click(); else $("tonight-drawer").classList.add("hidden"); return true; }
+        if (shown("search-drawer") && window.SkySearchOrb) { window.SkySearchOrb.close(); return true; }
         if (shown("detail-sheet")) { closeDetailSheet("esc"); return true; }
         if (shown("craft-sheet")) { closeCraftSheet(true); return true; }
         if (shown("story-lib")) { closeStoryLib("esc"); return true; }
@@ -24478,6 +24540,7 @@
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", t("navNews")); }
         if (typeof helpI18n === "function") helpI18n();
         if (voiceCtl) voiceCtl.refresh();
+        if (window.SkySearchOrb && window.SkySearchOrb.refresh) window.SkySearchOrb.refresh();
         { const zf = $("btn-zoom-fit"); if (zf) { const l = t("zoomFit"); zf.title = l; zf.setAttribute("aria-label", l); } }
         { const rt = $("btn-rocker-toggle"); if (rt) { const l = t("rockerToggle"); rt.title = l; rt.setAttribute("aria-label", l); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
@@ -25607,13 +25670,16 @@
         });
 
         // Search Drawer
-        const openSearch = () => {
+        const openSearch = (opts) => {
           const drawer = $("search-drawer");
           if (drawer) drawer.classList.remove("hidden");
           renderSearchChips();
           renderSearchResults();
           const inp = $("search-input");
-          if (inp) setTimeout(() => inp.focus(), 40);
+          if (inp) {
+            if (opts && opts.syncFocus) { try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } }
+            else setTimeout(() => inp.focus(), 40);
+          }
         };
         bindSearchSelects();
         on("btn-open-search", "click", openSearch);
@@ -25649,6 +25715,15 @@
           openPricing: () => openPricingModal(),
           snapshot: () => snapOpen(),
         });
+        if (window.SkySearchOrb && window.SkySearchOrb.init) {
+          window.SkySearchOrb.init({
+            getLang: () => state.lang,
+            getTab: () => state.activeTab,
+            switchTab,
+            openSearch,
+            voiceAsk: () => { if (voiceCtl && voiceCtl.ask) voiceCtl.ask(); },
+          });
+        }
         on("search-input", "input", (e) => {
           state.searchQuery = e.target.value;
           state.searchSimilarTargetId = ""; state.searchMore = 0;

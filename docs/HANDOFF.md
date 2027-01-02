@@ -91,6 +91,60 @@
   - Chưa có bản dịch EN sâu cho từng dòng giải thích nhỏ bên trong dữ liệu động cũ của một số hành tinh/sao ít gặp ngoài bộ 10 thiên thể kiểm thử.
   - Chưa kiểm thử trực tiếp trên điện thoại thật (cử chỉ kéo/chụm, nút Back phần cứng Android, vùng an toàn notch, VoiceOver/TalkBack, hiệu năng WebView).
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-271-search-orb` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Nhánh này tạo từ `origin/main` (`3b6b36f`) và đã gộp sạch `origin/feat/sky-265-close-fix` (`432e19f`) + `origin/feat/sky-270-ui-hotfix` (`5f8d886`). Chỉ đẩy lên `origin/feat/sky-271-search-orb`.
+
+### `SKY-271` — Khôi phục quả cầu ánh sáng (`ef719d6`) dùng để tìm kiếm / giữ để nói
+- **Tệp mới/sửa chính:** `assets/assistant-orb.css`, `assets/search-orb.js`, `app/ui/voice-control.js`, `app/ui/help-chat.js`, `index.html` (sửa tối thiểu), `sw.js`, `assets/packs.json`, `tests/sky-271-search-orb.test.mjs`, `docs/verification/sky-271/`.
+- **Hình dáng & vị trí:**
+  - Khôi phục đúng quả cầu kính tối 5 đốm sáng màu chuyển động + ánh bóng + vòng sáng nghe từ `ef719d6:assets/assistant-orb.css` (bỏ luật ẩn từ `1024px` để hiện ở **mọi cỡ màn hình**, đường kính **`56px`**).
+  - Đặt trong `#app-bottom-nav` giữa `"Tử Vi"` và `"Thông Báo"`, giữ nguyên đủ 5 tab (`Bầu Trời · Vũ Trụ · Tử Vi · [Quả cầu] · Thông Báo · Tôi`), rãnh `68px` PC / `64px` mobile giữ khoảng hở sạch khi tab kế cạnh sáng.
+  - Ẩn `#sky-search-bar-wrap` ở mọi cỡ (`height: 0`, không còn khoảng trống thừa), giữ nguyên `#btn-open-search`, `#voice-mic-search`, `#btn-help-chat` còn `.click()` được trong DOM; cập nhật câu hướng dẫn giọng nói trong `app/ui/help-chat.js`.
+- **Hành vi (`assets/search-orb.js`):**
+  - Chạm nhanh: mở `#search-drawer` và focus đồng bộ `#search-input` ngay trong cùng cử chỉ (bật bàn phím tức thì trên điện thoại); đóng lại khi chạm lần nữa (trả về đúng tab trước nếu mở từ `Tử Vi`/`Thông Báo`/`Tôi`).
+  - Nhấn giữ `400 ms`: gọi giọng nói (vòng sáng `[data-listening]`, giữ thông báo quyền riêng tư lần đầu; trình duyệt không hỗ trợ thì mở `#search-drawer` kèm thông báo rõ `#sd-voice-note`).
+  - Kéo ngang `> 10 px` huỷ thao tác (không mở nhầm); phím `"/"` mở trên máy tính; `Esc` / Android Back đóng bảng trước; chọn kết quả từ tab khác thì tự chuyển về `Bầu Trời`, đóng bảng và lưu tối đa **5 mục vừa xem** (`skw_recent_picks_v1`).
+  - Trong `#search-drawer`: nút micro nằm trong ô nhập, `"Hỏi đáp"` là hàng riêng, lúc chưa gõ hiện gợi ý + 5 mục vừa xem, nâng `z-index: 65` để không bị `#wow-card` che, có fade đáy mềm.
+  - `aria-label` VI/EN: `"Tìm kiếm. Nhấn giữ để nói"` / `"Search. Hold to speak"`; tooltip khi rê chuột trên máy tính (`"Tìm (/) · Giữ để nói"`).
+  - Hỗ trợ đêm đỏ (cầu đỏ trầm), giảm chuyển động, ẩn ở chế độ ẩn giao diện / camera AR, tạm dừng animation khi tab bị ẩn (`visibilitychange`).
+- **Kiểm chứng trên GPU thật (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Direct3D11)`):**
+  - Cả 5 cỡ (`360×640`, `384×677`, `773×337`, `1366×768`, `1914×956`): `orbW: 56, orbH: 56, vis: true, clipped: [], overlap: false, scrollX: false`.
+  - Cả 5 tab (`sky`, `universe`, `eastern`, `news`, `settings`): `orbOk: true`.
+  - Cử chỉ thật: `afterSwipeOpen: false`, `tapOpen: {open:true, focused:true, hasMic:true, hasHelp:true, hasSug:true}`, `tapClose: {closed:true, activeTab:"news"}`, `slashOpen: true`, `escClosed: true`, `holdUnsupported: {open:true, noteVisible:true}`, `afterPick: {drawerClosed:true, tabPanelSkyVisible:true, recentCount:1}`, `immHidden: true`, `arHidden: true`, `nonEmptyFrames: 10/10`.
+- **Phản biện độc lập:** Pass #1 **`6,79/10`** (0 P0, 5 P1) → Pass #2 **`8,05/10` PASS** (0 P0, 1 P1: viền tối `3px` hơi tách quầng sáng so với `ef719d6`). Sau Pass #2 đã bỏ viền cứng `3px` (chỉ giữ rãnh `64/68px` rộng) và thêm fade đáy `#search-results-list`.
+- **Verification Gate (`AGENTS.md` §7):**
+  - `node --test tests/packs.test.mjs tests/typography.test.mjs tests/sky-271-search-orb.test.mjs`: **`35/35` qua**; `worker/test/account.test.mjs` + `mobile/subscription.test.mjs` + `sky-220` + `build-profile`: **`44/44` qua**; `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`; `cd mobile && npm test && npm run build`: **`10/10` qua**, build exit `0`.
+  - Full `tests/*.test.mjs`: toàn bộ qua trừ 2 mục đã vá ngay (`assistant-orb.css` `10.5px` → `11px`, và CRLF Windows cục bộ trên `_headers` / `assets/packs.json`).
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - Quả cầu nằm giữa `Tử Vi` và `Thông Báo` (3 tab trái / 2 tab phải) theo đúng chỉ định của chủ dự án nên không trùng tâm ngang tuyệt đối của màn hình.
+  - Trên thiết bị cảm ứng không có tooltip hover (giữ mặt cầu sạch đúng mẫu `ef719d6`), người mới cần học cử chỉ chạm / giữ lần đầu qua mục Hỏi đáp.
+  - Các chi tiết có sẵn ngoài phạm vi `SKY-271`: câu `"Tìm thấy 0 hiện tượng"` khi ô tìm trống, chữ vàng/xanh ở thẻ `Marsyas` khi bật đêm đỏ, dấu `"…"` ở thanh toạ độ trên `360px`.
+  - Chưa thử trực tiếp trên điện thoại thật (bàn phím ảo bật đồng bộ trong cùng cú chạm, nhấn giữ rung haptic, nhận giọng nói WebView Android/iOS).
+
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-270-ui-hotfix` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-270-ui-hotfix`. Mỗi lỗi một commit riêng.
+
+### Chuỗi commit
+1. `86453d5` — **Test đỏ sẵn trên `main` (`3b6b36f`):** chạy `node tools/build-packs.mjs` để bổ sung `assets/nebula/soul.js` bị thiếu và khôi phục hash LF `d260c478,1uk` cho `assets/lab/ship/data/cfd-checks.json`. `tests/packs.test.mjs` từ `25/27` → **`27/27`**.
+2. `e8c7e09` — **LỖI 1 (thẻ hồ sơ, nhãn loại, thời gian Voyager):**
+   - `assets/radar-hud.css` & `assets/radar-hud.js`: bỏ `mask-image` vĩnh viễn làm mờ 12px mép trên khi `scrollTop = 0`; chỉ bật `.rh-scroll-top` khi đã cuộn xuống và `.rh-scroll-bot` khi còn nội dung phía dưới (`scroll` + `ResizeObserver` + `toggle`). Trả lại khoảng cách **`10px`** giữa `#det-head-actions` và `.sk-body`.
+   - `index.html`: sửa `typeMeta()` cho `Sun` → `SAO` / `STAR` và `Moon`/vệ tinh → `VỆ TINH` / `MOON` (không còn `"HÀNH TINH"`). Trong `openDetailSheet`, giữ **1 nhãn đúng loại duy nhất** (`#det-badge`), ẩn `#det-type-pill` trùng lặp (vẫn giữ DOM).
+   - `index.html` & `assets/radar-hud.js`: sửa làm tròn Voyager dưới 1 ngày sang giờ/phút: Mặt Trăng **`"1c: 1 giây • Voyager: 6 giờ"`** / **`"1c: 1 sec • Voyager: 6 hours"`** (trước là `"1 ngày"` / `"1 days"`).
+3. `05ee883` — **LỖI 2 (nút ✕ không đóng thẻ đã đổi cỡ):** thêm `:not(.hidden)` vào cả 6 bộ chọn của nhóm `"Override pc-panels.css max-width"` trong `assets/panel-drag.css` (không dùng `!important`).
+4. `e2fd289` — **LỖI 3 (chọn trong tìm kiếm mà bảng không đóng):** thêm điểm đóng chung `closeSearchOverlays(opts)` + `runSearchPick(el, fn, opts)` trong `index.html` cho mọi đường chọn (`openRegEntry`, `lockOntoObject`, nút phụ trong dòng).
+
+### Kiểm chứng thực tế (RTX 3050 D3D11, `ERRORS: 0`)
+- **Trước sửa (`docs/verification/sky-270/before-*.png`):** `Moon` hiện `"HÀNH TINH"` + `"Vệ tinh Tự nhiên"`, `"Voyager: 1 ngày"`, `gapPx: 0`, mờ mép trên tại `scrollTop: 0`; Bug 2 tái hiện thật (`#detail-sheet.hidden[data-pd-sized="1"]` chặn pointer click).
+- **Sau sửa (`docs/verification/sky-270/after-*.png`):**
+  - Bug 1: `Moon` → `"Vệ tinh Tự nhiên"` + `"Voyager: 6 giờ"` (`EN`: `"Natural Moon"` + `"Voyager: 6 hours"`); `Sun` → `"Sao Lùn Vàng"` + `"Voyager: 102 ngày"`; `Betelgeuse` → `"Siêu Khổng Lồ Đỏ"`; `M16` → `"Tinh Vân Phát Xạ / Hành Tinh"`; `typePillVis: false`; `gapPx: 10`; chu trình cuộn: `scrollTop=0` (`top:false, bot:true`) → `scrollTop=180` (`top:true, bot:true`) → `scrollTop=0` (`top:false, bot:true`).
+  - Bug 2 (chuột thật ✕ & `Esc`): `default`, `resized`, `expanded`, `reloaded` đều **`wX: 0, wEsc: 0`**.
+  - Bug 3 (`SgrA* → orbit3d`): chọn `M16`, `M31`, `Betelgeuse`, `Mars` đều **`drawerW: 0, detHidden: true`**.
+  - Đã kiểm ở `1871×897`, `1366×768`, `773×337`, `384×677`, thẻ hẹp **`320px`**, VI/EN, đêm đỏ.
+- **Verification Gate (`AGENTS.md` §7):** `worker` **`24/24`**, `mobile/subscription` **`10/10`**, `tests/*.test.mjs` **`1.118/1.118`**, `lint ok`, `check_location OK`, `build-site` exit `0`, `mobile` **`10/10`** + build exit `0`.
+- **Ngoài phạm vi hotfix (giữ nguyên do "Không thiết kế lại"):** ở ảnh `after-1366x768-bug3-sgra-to-m16.png` trên `main` gốc còn tồn tại chồng chéo `#orb-hint`/`#toast`/`#orbit-controls` (đã xử lý riêng trong `feat/sky-268-search-pick`). Chưa thử trên điện thoại vật lý.
+
 ## Bàn giao ngày 02/01/2027 · Đã gộp vào `main` (`SKY-261`, `SKY-262`, `SKY-263`, `SKY-264`)
 
 Theo yêu cầu của chủ dự án ("đẩy lên main đi"), cả `feat/sky-263-nebula-soul` (`b5258c3`) và `feat/sky-264-radar-hud` (`033d706`, gồm sẵn `feat/sky-261-detail-card` + `feat/sky-262-unified-zoom`) đã được gộp sạch vào `main`.

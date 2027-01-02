@@ -116,8 +116,17 @@
     const en = lang === "en";
     if (!Number.isFinite(yrs) || yrs <= 0) return "";
     if (yrs < 1) {
+      const hours = yrs * 365.25 * 24;
+      if (hours < 1) {
+        const mins = Math.max(1, Math.round(hours * 60));
+        return en ? `${mins} min` : `${mins} phút`;
+      }
+      if (hours < 24) {
+        const hrs = Math.max(1, Math.round(hours));
+        return en ? `${hrs} ${hrs === 1 ? "hour" : "hours"}` : `${hrs} giờ`;
+      }
       const days = Math.max(1, Math.round(yrs * 365.25));
-      return en ? `${days} days` : `${days} ngày`;
+      return en ? `${days} ${days === 1 ? "day" : "days"}` : `${days} ngày`;
     }
     if (yrs >= 1e9) {
       const v = yrs / 1e9;
@@ -850,6 +859,16 @@
     return { det, sum, body };
   }
 
+  function syncDetailScrollMask() {
+    const doc = global.document;
+    const body = doc && doc.getElementById("detail-body");
+    if (!body) return;
+    const hasTop = body.scrollTop > 2;
+    const hasBot = (body.scrollHeight - body.clientHeight - body.scrollTop) > 2;
+    body.classList.toggle("rh-scroll-top", hasTop);
+    body.classList.toggle("rh-scroll-bot", hasBot);
+  }
+
   function enhanceDetailSheet(obj, lang) {
     if (global.SkyCalmCard) return; // SKY-266 calm-card owns #detail-sheet presentation
     const doc = global.document;
@@ -857,6 +876,16 @@
     const fullWrap = doc.querySelector('#detail-sheet [data-tier="full"]');
     if (!fullWrap) return;
     const en = lang === "en";
+    const bodyEl = doc.getElementById("detail-body");
+    if (bodyEl && !bodyEl.dataset.rhScrollHook) {
+      bodyEl.dataset.rhScrollHook = "1";
+      bodyEl.addEventListener("scroll", syncDetailScrollMask, { passive: true });
+      if (typeof global.ResizeObserver === "function") {
+        const ro = new global.ResizeObserver(syncDetailScrollMask);
+        ro.observe(bodyEl);
+      }
+      bodyEl.addEventListener("toggle", syncDetailScrollMask, true);
+    }
 
     if (!state.detailEnhanced) {
       state.detailEnhanced = true;
@@ -965,6 +994,11 @@
       descEl.classList.toggle("rh-prose-clamp", longText);
       readBtn.hidden = !longText;
       readBtn.textContent = en ? "Read more" : "Đọc thêm";
+    }
+    if (typeof global.requestAnimationFrame === "function") {
+      global.requestAnimationFrame(syncDetailScrollMask);
+    } else {
+      syncDetailScrollMask();
     }
   }
 

@@ -5264,44 +5264,89 @@
         uniLines(THREE, U, g, pos, 0xe8b25a, 0.4, "grid");
       }
     } else if (id === "local") {
+      const LG = global.SkyLocalGroup;
       const off = [CM.R0_LY, 0, -CM.Z_SUN_LY];
+      const homeD = Math.max(1, (U.Rf * 1.9) / Math.max(0.25, lv.frameLy ? lv.frameLy / lv.radiusLy : 1));
       const vol = L.vol = uniVolume(THREE, S), few = vol ? Math.round(vol.stars / 8) : 0;
-      if (vol) U.pointCount += vol.add(g, s, { key: "MW" + vol.map, size: vol.map, plan: GAL_PLAN.MW, at: off, edge: 50000, steps: vol.steps, stars: few, gain: 1.7 });
-      else uniPoints(THREE, U, g, CM.buildGalaxy(coarse ? 2200 : 3000, 99), s, off, 0.7);
-      const glows = [{ p: off, c: [1, 0.9, 0.7], size: vol ? 11 : 16 }];
-      const discs = (list) => list.forEach((q) => {   // M31 and M33 keep their illustrative discs; positions are real
-        const v = q.p;
-        if (vol && (q.id === "M31" || q.id === "M33")) {
-          const big = q.id === "M31"; U.pointCount += vol.add(g, s, { key: q.id + vol.map, size: vol.map, plan: GAL_PLAN[q.id], at: v, edge: big ? 76000 : 30000, steps: vol.steps, stars: big ? few : Math.round(few / 3), bulge: big ? 1.1 : 0.25, gain: 1.7, turn: big ? [77 * Math.PI / 180, 38 * Math.PI / 180, 0, "YXZ"] : [56 * Math.PI / 180, 23 * Math.PI / 180, 0, "YXZ"] });
-        } else if (q.id === "M31" || q.id === "M33") {
-          const d = CM.buildDisc(q.id === "M31" ? 2600 : 900, q.id === "M31" ? 31 : 32, q.id === "M31" ? 110000 : 30000, 2);
-          if (q.id === "M31") uniTilt(d, 77, 38); else uniTilt(d, 56, 23); // illustrative inclination / position angle
-          uniPoints(THREE, U, g, d, s, v, 0.8);
-          glows.push({ p: v, c: [1, 0.9, 0.7], size: q.id === "M31" ? 20 : 13 });
-        } else glows.push({ p: v, c: [0.75, 0.85, 1], size: q.type === "dwarf" && q.dist > 200000 ? 6 : 8 });
-      });
+      const mwHold = new THREE.Group();
+      mwHold.position.set(off[0] * s, off[2] * s, -off[1] * s);
+      g.add(mwHold);
+      L.mwHold = mwHold;
+      L.mwBaseWorld = 100000 * s;
+      L.lgHome = homeD;
+      if (vol) {
+        U.pointCount += vol.add(mwHold, s, { key: "MW" + vol.map, size: vol.map, plan: GAL_PLAN.MW, at: [0, 0, 0], edge: 50000, steps: vol.steps, stars: Math.max(few, 6000), gain: 1.75 });
+        // vol.add attaches vol.mesh to its parent; keep it unscaled at g so mwHold only scales the MW body + stars
+        if (vol.mesh && vol.mesh.parent === mwHold) { mwHold.remove(vol.mesh); g.add(vol.mesh); }
+      } else uniPoints(THREE, U, mwHold, CM.buildGalaxy(coarse ? 2200 : 3000, 99), s, [0, 0, 0], 0.8);
+
+      const heroList = real
+        ? L.items.filter((q) => q.id === "M31" || q.id === "M33" || q.id === "LMC" || q.id === "SMC")
+        : CM.LOCAL_GROUP.filter((q) => q.id === "M31" || q.id === "M33" || q.id === "LMC" || q.id === "SMC").map((q) => ({ id: q.id, type: q.type, dist: q.dist, p: CM.galToCart(q.l, q.b, q.dist) }));
+      const glows = [];
+      if (LG) {
+        L.lgHeroes = LG.createHeroGroup(THREE, g, heroList, s, homeD);
+        if (L.lgHeroes && L.lgHeroes.entries) U.pointCount += L.lgHeroes.entries.reduce((a, e) => a + (e.spec.stars || 0), 0);
+        L.dwarfMat = LG.makeDwarfMaterial(THREE);
+        L.bgMat = LG.makeDeepFieldMaterial(THREE);
+      } else {
+        glows.push({ p: off, c: [1, 0.9, 0.7], size: vol ? 11 : 16 });
+      }
       if (real) {
-        discs(L.items.filter((q) => q.id === "M31" || q.id === "M33"));
-        const P = CM.levelPoints("local"), r = uniGalaxyPoints(THREE, U, g, P, s, true);
-        addLayer(P, r, 1);
+        const P0 = CM.levelPoints("local");
+        // Filter out hero sprites (LMC, SMC, M31, M33) so they never render a duplicate dot behind real images
+        const keepIdx = [];
+        for (let i = 0; i < P0.n; i++) {
+          const refObj = P0.src[i] === 1 && CM.galaxyData ? (CM.galaxyData().lv || [])[P0.ref[i]] : null;
+          if (refObj && (refObj.id === "M31" || refObj.id === "M33" || refObj.id === "LMC" || refObj.id === "SMC")) continue;
+          keepIdx.push(i);
+        }
+        const m = keepIdx.length;
+        const pos = new Float32Array(m * 3), col = new Float32Array(m * 3), sz = new Float32Array(m), rad = new Float32Array(m);
+        for (let k = 0; k < m; k++) {
+          const i = keepIdx[k];
+          pos[k * 3] = P0.pos[i * 3] * s; pos[k * 3 + 1] = P0.pos[i * 3 + 2] * s; pos[k * 3 + 2] = -P0.pos[i * 3 + 1] * s;
+          col[k * 3] = P0.col[i * 3]; col[k * 3 + 1] = P0.col[i * 3 + 1]; col[k * 3 + 2] = P0.col[i * 3 + 2];
+          sz[k] = P0.size[i]; rad[k] = P0.rad[i] * s;
+        }
+        const dGeo = new THREE.BufferGeometry();
+        dGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        dGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+        dGeo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
+        dGeo.setAttribute("aRad", new THREE.BufferAttribute(rad, 1));
+        const dPts = new THREE.Points(dGeo, L.dwarfMat || U.galMat);
+        dPts.frustumCulled = false;
+        g.add(dPts);
+        U.pointCount += m;
+        L.layers.lv += m;
+        // Preserve full picking support over P0
+        const pPos = new Float32Array(P0.n * 3);
+        for (let i = 0; i < P0.n; i++) { pPos[i * 3] = P0.pos[i * 3] * s; pPos[i * 3 + 1] = P0.pos[i * 3 + 2] * s; pPos[i * 3 + 2] = -P0.pos[i * 3 + 1] * s; }
+        L.pick = { pos: pPos, k: 1, n: P0.n, src: P0.src, ref: P0.ref, size: P0.size, idx: null };
+
         const B = CM.galaxyBackdrop("local");
-        L.bg = uniBackdrop(THREE, U, g, B);
+        L.bg = LG ? LG.buildDeepFieldFromBackdrop(THREE, B, L.bgMat) : uniBackdrop(THREE, U, g, B);
+        if (LG) { g.add(L.bg); U.pointCount += B.n; L.bgFadeT0 = performance.now(); }
         L.layers.bg = B.n;
       } else {
-        discs(CM.LOCAL_GROUP.map((q) => ({ id: q.id, type: q.type, dist: q.dist, p: CM.galToCart(q.l, q.b, q.dist) })));
+        // Placeholder deep-field + faint dwarfs while assets/catalog/galaxies.js loads
+        if (LG && L.bgMat) { L.bg = LG.buildPlaceholderDeepField(THREE, L.bgMat); g.add(L.bg); }
+        CM.LOCAL_GROUP.forEach((q) => {
+          if (q.id === "M31" || q.id === "M33" || q.id === "LMC" || q.id === "SMC") return;
+          glows.push({ p: CM.galToCart(q.l, q.b, q.dist), c: [0.72, 0.82, 0.96], size: q.dist > 200000 ? 6 : 8 });
+        });
       }
-      uniGlows(THREE, U, g, glows, s);
+      if (glows.length) uniGlows(THREE, U, g, glows, s);
       if (real) {
-        uniPlaneRing(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.28);
-        const m31 = L.items.find((x) => x.id === "M31");   // M31 approaches: illustrative arrow towards the Milky Way's centre
+        uniPlaneRing(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.18);
+        const m31 = L.items.find((x) => x.id === "M31");   // M31 approaches: subtle illustrative arrow towards Milky Way
         if (m31) {
           const gc = [CM.R0_LY, 0, -CM.Z_SUN_LY], dx = gc[0] - m31.p[0], dy = gc[1] - m31.p[1], dz = gc[2] - m31.p[2], dl = Math.hypot(dx, dy, dz) || 1, A = 450000;
           const ux = dx / dl, uy = dy / dl, uz = dz / dl, p0 = m31.p, p1 = [p0[0] + ux * A, p0[1] + uy * A, p0[2] + uz * A];
           const pos = new Float32Array(18), put = (k, q) => { pos[k] = q[0] * s; pos[k + 1] = q[2] * s; pos[k + 2] = -q[1] * s; };
-          // arrow head: two short barbs rotated about the vertical (galactic z) axis
           const bx = (ang) => [p1[0] - A * 0.16 * (ux * Math.cos(ang) - uy * Math.sin(ang)), p1[1] - A * 0.16 * (ux * Math.sin(ang) + uy * Math.cos(ang)), p1[2] - A * 0.16 * uz];
           put(0, p0); put(3, p1); put(6, p1); put(9, bx(0.4)); put(12, p1); put(15, bx(-0.4));
-          uniLines(THREE, U, g, pos, 0xe8b25a, 0.55, "grid");
+          uniLines(THREE, U, g, pos, 0xe8b25a, 0.42, "grid");
         }
       }
     } else if (id === "lani") {
@@ -5473,6 +5518,22 @@
     if (L.flowPtMat) L.flowPtMat.uniforms.uPx.value = prr;
     U.galMat.uniforms.uProj.value = (engine.renderer.domElement.height / prr) / (2 * DEG_WORLD_TAN25);
     if (L.vol) L.vol.frame(fade, prr, U.galMat.uniforms.uProj.value, U.Rf * 1.9);
+    if (lv === "local" && global.SkyLocalGroup) {
+      const LG = global.SkyLocalGroup, proj = U.galMat.uniforms.uProj.value, dCam = f.camDist || L.lgHome || 133;
+      const homeRef = L.lgHome || 133;
+      if (L.mwHold && L.mwBaseWorld) {
+        const mwF = LG.enlargeFactor(L.mwBaseWorld, LG.MW_TARGET_PX, dCam, homeRef, proj);
+        L.mwHold.scale.setScalar(mwF);
+        L.mwHold.updateMatrixWorld(true);
+      }
+      if (L.lgHeroes) L.lgHeroes.update(S.cam, dCam, fade, prr, proj);
+      if (L.dwarfMat) { L.dwarfMat.uniforms.uFade.value = fade; L.dwarfMat.uniforms.uPx.value = prr; L.dwarfMat.uniforms.uProj.value = proj; }
+      if (L.bgMat) {
+        const bgK = L.bgFadeT0 ? Math.min(1, (performance.now() - L.bgFadeT0) / 600) : 1;
+        L.bgMat.uniforms.uFade.value = fade * bgK;
+        L.bgMat.uniforms.uPx.value = prr;
+      }
+    }
     {   // SKY-065: deep time on the map — the universe expands (scale = a(t)), the Milky Way turns (about its centre, world Y)
       const xf = f.uniXf, sc = xf ? xf.scale : 1, rot = xf ? xf.rot : 0, g = L.group;
       if (g.scale.x !== sc || g.rotation.y !== rot) { g.scale.setScalar(sc); g.rotation.set(0, rot, 0); g.updateMatrix(); g.updateMatrixWorld(true); }
@@ -7755,6 +7816,7 @@
     (ids || []).forEach((id) => {
       const L = U.levels[id];
       if (!L) return;
+      if (L.lgHeroes) { L.lgHeroes.dispose(); L.lgHeroes = null; }
       if (L.group) {
         U.root.remove(L.group);
         L.group.traverse((o) => {
